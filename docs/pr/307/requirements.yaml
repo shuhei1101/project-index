@@ -14,11 +14,15 @@ docs:
   - page: docs/module/MOD-104.py.yaml
     new: false
     change: 往復編集の書き出しで、触っていない項目のフロー形式の元の文字列を残す手順と単体テストを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T18:09:47.419049+00:00'
   - page: docs/module/MOD-84.py.yaml
     new: false
     change: 検査の手順に、フロー形式の中でカンマで分かれたキーの検査を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T18:09:47.419049+00:00'
   - page: docs/guide/文書のMCP.md
     new: false
     change: write_docs の検査に、フロー形式の中でカンマで分かれたキーの違反を追記する
