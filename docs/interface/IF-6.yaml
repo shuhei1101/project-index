@@ -2735,6 +2735,63 @@ flows:
       - '3 回とも `isError: true` の `InvalidArgumentError` で、違反の `path` が `operations[0].new_path`、決まりが `new_path（{指定した new_path}）が配信元の外を指します`、直し方が `配信元の直下からのパスを指定してください`'
       - '`anywhere/a1.yaml` は変わらず、配信元の外の `outside/a1.yaml`・一時フォルダ t の `a1.yaml` も作成されない'
     test: test_error_when_rename_path_outside_source
+  - name: 正常系（変更していない項目のフロー形式を保つ）
+    summary: 書き換えた文書の、変更していない項目のフロー形式のコレクションを元の記載方法のまま書き出す
+    setup:
+      - name: Mock
+        description: なし
+      - name: フロー形式を持つ文書
+        description: 'ワークツリー x の文書 1 が、`,` を含む二重引用符の値と引用符なしの値を持つフロー形式のマッピングの配列（`items: [{title: 導入, note: "2,000 円"}]`）と、フロー形式のマッピングだけを要素に持つ配列（`parts: [{title: 導入}]`）と、引用符なしの値（`weight: 1`）を持つ'
+      - name: 入力
+        description: '`update`（`id`: 文書 1・`set: {weight: 2}`）'
+    flow: |-
+      <!-- map: {"title": "正常系（変更していない項目のフロー形式を保つ）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant WT as ワークツリー x
+
+        C->>T: update 文書 1・set {weight: 2}
+        T->>T: 変更を当てて検査に通す
+        T->>WT: 文書 1 を書き換える
+        T-->>C: status updated・diff
+      ```
+
+      <!-- /map -->
+    expected:
+      - '書き換えた文書 1 の YAML の、`weight` の行以外の行が書き込み前の文字列と一致し、`items: [{title: 導入, note: "2,000 円"}]` と `parts: [{title: 導入}]` が残る'
+      - '`results[0].diff` が `weight` の行の `-`・`+` だけを持つ'
+    test: test_normal_when_flow_style_preserved
+  - name: 異常系（フロー形式のマッピングに値の無いエントリがある・ValidationFailedError）
+    summary: フロー形式のマッピングの中で `,` によって値の無いキーに分かれた箇所があれば、変更していない項目でも何も書かない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 分かれたキーを持つ文書
+        description: 'ワークツリー x の文書 1 が、`items: [{title: 導入, note: 母が 2,000 万円を失った}]`（`note: 母が 2` と値の無いエントリ `000 万円を失った` に読まれる）と、引用符なしの値（`weight: 1`）を持つ'
+      - name: 入力
+        description: '2 件。0 番目は文書 2 の通る `update`、1 番目は文書 1 の `update`（`set: {weight: 2}`）。`atomic` は既定（`true`）'
+    flow: |-
+      <!-- map: {"title": "異常系（フロー形式のマッピングに値の無いエントリがある・ValidationFailedError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+
+        C->>T: operations: 2 件
+        T->>T: 全ての操作を当て、書き出した文書 1 の YAML に値の指示子の無いフロー形式のエントリを見つける
+        T-->>C: isError（添字 1・キーの項目のパス・決まり・直し方）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError: true` で、添字 1 の違反として、パス `items[0].000 万円を失った`、決まり「フロー形式のマッピングの中で、引用符なしの文字列が `,` で分かれています」、直し方「直前のエントリの値を `,` の後ろまで含めて引用符で囲む」を返す'
+      - 文書 1 も文書 2 も書き換わらない
+      - '続けて文書 1 の `items` を `[{title: 導入, note: "母が 2,000 万円を失った"}]` に直接編集してから同じ `update` をすると、書き込まれ、`results[0].status` が `updated` になる'
+    test: test_error_when_flow_mapping_entry_without_value
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -3149,7 +3206,7 @@ constraints:
   - item: 書き込みの方式
     constraint: 一時ファイルに書いてから置き換える
   - item: 変更していない項目の書き出し
-    constraint: 変更していない項目は、コメント・順序・字下げ・引用符の種類（単一引用符・二重引用符・引用符なし）を元のまま書き出す
+    constraint: 変更していない項目は、コメント・順序・字下げ・引用符の種類（単一引用符・二重引用符・引用符なし）・フロー形式（`{}`・`[]`）のコレクションの記載方法を元のまま書き出す
     notes: 改行を含む引用符なしの文字列だけをブロックのリテラル（`|-`）で書く
   - item: 検査
     constraint: 全ての操作を当ててから 1 回だけスキーマと `validators[]` に通し、通った文書の点検するキーの値を mdmark の点検に通す
@@ -3312,6 +3369,9 @@ constraints:
   - item: 作成の ID
     constraint: '`create` の文書の ID は、操作の `id`、`data` の ID の列（種類の行の `metadata.id`。省くと `id`）の値の順に取る。どちらも無いとき、種類の行がスキーマを持ち、そのスキーマが最上位に `allOf`・`anyOf`・`oneOf`・`$ref` を持たず、最上位の `properties` を持ち、そこに ID の列が無く `new_path` があれば、正規化した `new_path` を ID にし、`data` の ID の列に値を入れず、ID が `ids.format` に合うかを検査しない。それ以外（スキーマを持たない種類と、最上位でスキーマを合成するか `properties` を持たない種類を含む）は `ids.format` から作り、`ids.format` も無ければ `id` の違反の `InvalidArgumentError` にする。決めた ID が既にある文書と重なるときは `id` の違反にする'
     notes: 作成する文書にはまだ ID の列の値が無いため、種類のスキーマで判定する（`rename` の「ID がパスの文書」は、既にある文書の ID の列の値で判定する）。読み込みは ID の列の値を持たない 1 ファイル 1 文書のパスを ID にするため、作成した ID と次の `search_docs` の ID が一致する
+  - item: フロー形式のマッピングの値の無いエントリ
+    constraint: 書き込む文書の YAML の文字列で、フロー形式のマッピング（`{}`）の中の、値の指示子 `:` を持たないエントリを違反にする。違反は、操作の添字・そのエントリのキーの項目のパス・決まり「フロー形式のマッピングの中で、引用符なしの文字列が `,` で分かれています」・直し方「直前のエントリの値を `,` の後ろまで含めて引用符で囲む」を持つ。操作で変更していない項目にある箇所も違反にする
+    notes: 'フロー形式の中の引用符なしの文字列は `,` で終わるため、`{description: 2,000 万円}` は `description: 2` と値が `null` のキー `000 万円` に読まれる。値が `null` のキーを意図して持つときは `{キー: null}` と `:` を付けて記載すれば違反にならない。対象は改名の参照元・`replace_text` で書き換える文書を含む、この呼び出しが書き換える全ての文書'
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ]
