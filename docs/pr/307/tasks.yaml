@@ -1,0 +1,88 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書（IF-6・MOD-104・MOD-84）が既にある
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: ruamel.yaml の往復編集と元の文字列の差し戻しで実現でき、未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローの連鎖は変わらない
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を持たない MCP の書き込みの修正で、モック要否の判定で作らない
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を持たない MCP の書き込みの修正で、モック要否の判定で作らない
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: シナリオ『エージェントが書き込む』の流れは変わらず、検査の違反の追加はインターフェース定義が持つ
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を持たない MCP の書き込みの修正で、モック要否の判定で作らない
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造は変わらない
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: インターフェース定義設計
+    status: todo
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツールの追加・構成の変更が無い
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを持たない
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルのノードを持たない
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を持たない
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を持たず、画面設計要否の判定で作らない
+    updated_by: planner
+    updated_at: '2026-11-29T17:53:38.180919+00:00'
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: todo
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo

@@ -1,0 +1,27 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: エージェントが文書を書き込むとき、触っていない項目の記載方法が保たれ、カンマで分かれたキーを持つ文書は検査で止まる。シナリオの流れは変わらないが、書き込みの結果がこの変更で変わる
+    depends_on: []
+docs:
+  - page: docs/interface/IF-6.yaml
+    new: false
+    change: 制約「変更していない項目の書き出し」にフロー形式の記載方法を含め、フロー形式の中でカンマで分かれたキーを違反にする検査の制約を追加する
+    status: todo
+  - page: docs/module/MOD-104.py.yaml
+    new: false
+    change: 往復編集の書き出しで、触っていない項目のフロー形式の元の文字列を残す手順と単体テストを追加する
+    status: todo
+  - page: docs/module/MOD-84.py.yaml
+    new: false
+    change: 検査の手順に、フロー形式の中でカンマで分かれたキーの検査を追加する
+    status: todo
+  - page: docs/guide/文書のMCP.md
+    new: false
+    change: write_docs の検査に、フロー形式の中でカンマで分かれたキーの違反を追記する
+    status: todo
+scope_out:
+  - item: aituber の content/prompts/node/generate-lines.yaml・content/evals/generate-lines/cases/with-memes.yaml の、カンマで分かれた値を引用符で囲む修正
+    reason: aituber のリポジトリのファイルで、起点 Issue の受付判断とユーザーの選んだ案 A でスコープに含めないと決めた
+    plan: none
