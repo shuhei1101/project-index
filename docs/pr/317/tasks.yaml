@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T19:10:14.896655+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: 'MOD-12・MOD-15・MOD-31・MOD-33・MOD-50・MOD-52・MOD-56・MOD-58 の関数・データモデルの実装とテストを確認し、実装済みの項目から status: planned を削除する'
+    updated_by: planner
+    updated_at: '2026-12-01T19:20:56.479218+00:00'
   - process: ドキュメント修正
     status: todo
     note: 'LIB-7・NFR-1 の項目の実装とテストを確認し、実装済みの項目から status: planned を削除する'
