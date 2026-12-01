@@ -1,0 +1,98 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書があり、棚卸しは要らない
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 設計書の status を実装に合わせるだけで、未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 複合 UC の流れは変わらない
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を作らない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を作らない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 'シナリオに status: planned は無く、流れも変わらない'
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を作らない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: データ設計
+    status: todo
+    note: 'CFG-1 の documents[].sqlite 系・sources[].direct_commit.on_conflict 系の実装とテストを確認し、実装済みの行から status: planned を削除する'
+  - process: インターフェース定義設計
+    status: todo
+    note: 'IF-1・IF-2・IF-3・IF-4・IF-5・IF-28 の request の行の実装とテストを確認し、実装済みの行から status: planned を削除する'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーの設計書を変えない
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM を呼ばない
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を呼ばない
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変えない
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を変えない（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: モジュール構成設計
+    status: todo
+    note: 'MOD-12・MOD-15・MOD-31・MOD-33・MOD-50・MOD-52・MOD-56・MOD-58 の関数・データモデルの実装とテストを確認し、実装済みの項目から status: planned を削除する'
+  - process: ドキュメント修正
+    status: todo
+    note: 'LIB-7・NFR-1 の項目の実装とテストを確認し、実装済みの項目から status: planned を削除する'
+  - process: 単体テスト作成
+    status: skipped
+    reason: コードを変えない
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: 実装
+    status: skipped
+    reason: コードを変えない
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
+  - process: 結合テスト作成
+    status: skipped
+    reason: コードを変えない
+    updated_by: planner
+    updated_at: '2026-12-01T19:10:14.896655+00:00'
