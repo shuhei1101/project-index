@@ -3601,3 +3601,36 @@ def test_write_docs_when_replace_text_flow_entry_without_value(
         "operations[0].doc-1#items[0].000 万円"
     ]
     assert (env.worktree / "docs/rule/doc-1.yaml").read_text(encoding="utf-8") == doc
+
+
+SPLIT_ITEMS_DOC = "id: doc-1\nname: 文書 1\nitems: [{title: 導入, note: 母が 2,000 万円}]\n"
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [{"items[0].title": "変更"}, {"items[0].note": "母が 2,000 万円"}],
+    ids=["other_key", "quoted_value"],
+)
+def test_write_docs_when_flow_split_key_remains(
+    make_env: Callable[..., WriteEnv], changed: dict[str, str]
+) -> None:
+    """同じマッピングの別のキーを変えても、元の文字列で見つけた分かれたキーが残れば違反にする（異常系）。"""
+    # 準備
+    env = make_env(
+        {
+            "docs/rule/doc-1.yaml": SPLIT_ITEMS_DOC,
+            "docs/rule/doc-2.yaml": DOC_2,
+            "schemas/rule.schema.yaml": SCHEMA,
+        }
+    )
+    operation = Operation(
+        op="update", id="doc-1", expected_version=content_hash(SPLIT_ITEMS_DOC), set=changed
+    )
+    # 実行・検証
+    with pytest.raises(ValidationFailedError) as exc_info:
+        env.write(operations=[operation])
+    assert [violation.path for violation in exc_info.value.violations] == [
+        "operations[0].items[0].000 万円"
+    ]
+    text = (env.worktree / "docs/rule/doc-1.yaml").read_text(encoding="utf-8")
+    assert text == SPLIT_ITEMS_DOC
