@@ -3571,7 +3571,7 @@ def test_write_docs_when_flow_entry_without_value(make_env: Callable[..., WriteE
     # 実行・検証
     with pytest.raises(ValidationFailedError) as exc_info:
         env.write(operations=[split])
-    assert [violation.path for violation in exc_info.value.violations] == ["items[0].000 万円"]
+    assert [violation.path for violation in exc_info.value.violations] == ["operations[0].items[0].000 万円"]
     assert (env.worktree / "docs/rule/doc-1.yaml").read_text(encoding="utf-8") == SPLIT_DOC
     result = env.write(operations=[other])
     assert result.results[0].status == "updated"
@@ -3583,18 +3583,20 @@ def test_write_docs_when_replace_text_flow_entry_without_value(
 ) -> None:
     """replace_text で置換した文書の値の無いフローのエントリを違反にする（異常系）。"""
     # 準備
-    doc = "id: doc-1\nname: 文書 1\nitems: [{title: 導入, note: 二千円}]\n"
+    doc = "id: doc-1\nname: 旧語\nitems: [{title: 導入, note: 母が 2,000 万円}]\n"
     env = make_env(
         {"docs/rule/doc-1.yaml": doc, "docs/rule/doc-2.yaml": DOC_2, "schemas/rule.schema.yaml": SCHEMA}
     )
     operation = Operation(
         op="replace_text",
         filter=Condition(field="id", op="eq", values=["doc-1"]),
-        old="二千円",
-        new="2,000 円",
+        old="旧語",
+        new="新語",
     )
     # 実行・検証
     with pytest.raises(ValidationFailedError) as exc_info:
         env.write(operations=[operation])
-    assert [violation.path for violation in exc_info.value.violations] == ["doc-1#items[0].000 円"]
+    assert [violation.path for violation in exc_info.value.violations] == [
+        "operations[0].doc-1#items[0].000 万円"
+    ]
     assert (env.worktree / "docs/rule/doc-1.yaml").read_text(encoding="utf-8") == doc
