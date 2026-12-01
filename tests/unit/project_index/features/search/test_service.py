@@ -772,3 +772,135 @@ def test_search_docs_when_sqlite_rows_with_ref(
     assert set(with_ref.notes) - set(without_ref.notes) == {
         "SQLite の表の行（notes_db）は ref によらず今の内容を返しています"
     }
+
+
+TAGGED_DOCS = {
+    **{
+        f"docs/r{number}.yaml": f"id: r{number}\nname: {number}\ntags: [topic:演出]\n"
+        for number in range(1, 7)
+    },
+    "docs/r7.yaml": "id: r7\nname: 7\n",
+}
+TAGGED = Condition(field="tags", op="eq", values=["topic:演出"])
+RANDOM = [OrderKey(field="@random")]
+
+
+def test_search_docs_when_random_order(make_env: Callable[..., SearchEnv]) -> None:
+    """種で決定する無作為の並びと続き（正常系）。"""
+    # 準備
+    env = make_env(TAGGED_DOCS)
+    # 実行
+    first = env.search(filter=TAGGED, order_by=RANDOM, seed=7, limit=2)
+    again = env.search(filter=TAGGED, order_by=RANDOM, seed=7, limit=2)
+    second = env.search(filter=TAGGED, order_by=RANDOM, seed=7, limit=2, cursor=first.next_cursor)
+    third = env.search(filter=TAGGED, order_by=RANDOM, seed=7, limit=2, cursor=second.next_cursor)
+    random_count = env.search(filter=TAGGED, order_by=RANDOM, seed=7, view="count", group_by="kind")
+    plain_count = env.search(filter=TAGGED, view="count", group_by="kind")
+    # 検証
+    assert [item.id for item in first.items] == ["r2", "r4"]
+    assert [item.id for item in again.items] == ["r2", "r4"]
+    assert [item.id for item in second.items] == ["r6", "r1"]
+    assert [item.id for item in third.items] == ["r3", "r5"]
+    assert third.next_cursor is None
+    assert first.seed == 7
+    assert first.total_count == 6
+    assert random_count.total_count == plain_count.total_count == 6
+    assert random_count.groups == plain_count.groups
+
+
+def test_search_docs_when_random_without_seed(make_env: Callable[..., SearchEnv]) -> None:
+    """種を省く（正常系）。"""
+    # 準備
+    env = make_env(TAGGED_DOCS)
+
+    def search(new_seed: Callable[[], int], **request: Any) -> SearchResult:
+        return search_docs(
+            SearchRequest(cwd=str(env.root), filter=TAGGED, order_by=RANDOM, limit=2, **request),
+            registry=env.registry,
+            store=env.store,
+            checker=env.checker,
+            seen=env.seen,
+            today=TODAY,
+            new_seed=new_seed,
+        )
+
+    # 実行
+    first = search(lambda: 42)
+    explicit = search(lambda: 99, seed=42)
+    second = search(lambda: 99, cursor=first.next_cursor)
+    # 検証
+    assert first.seed == 42
+    assert [item.id for item in first.items] == ["r6", "r5"]
+    assert [item.id for item in explicit.items] == ["r6", "r5"]
+    assert [item.id for item in second.items] == ["r2", "r4"]
+    assert second.seed == 42
+    with pytest.raises(InvalidArgumentError) as exc_info:
+        search(lambda: 99, seed=8, cursor=first.next_cursor)
+    assert exc_info.value.violations[0].path == "cursor"
+
+
+THREE_TAGGED = {
+    f"docs/r{number}.yaml": f"id: r{number}\nname: {number}\ntags: [topic:演出]\n"
+    for number in range(1, 4)
+}
+
+
+def test_search_docs_when_exclude_seen(make_env: Callable[..., SearchEnv]) -> None:
+    """返却済みを一覧・件数・集計から除く（正常系）。"""
+    # 準備
+    env = make_env(THREE_TAGGED)
+    env.search(filter=Condition(field="id", op="eq", values=["r1"]), view="full", session_id="s1")
+    # 実行
+    summary = env.search(filter=TAGGED, exclude_seen=True, session_id="s1")
+    counted = env.search(
+        filter=TAGGED, exclude_seen=True, session_id="s1", view="count", group_by="kind"
+    )
+    first_page = env.search(filter=TAGGED, exclude_seen=True, session_id="s1", view="full", limit=1)
+    second_page = env.search(
+        filter=TAGGED,
+        exclude_seen=True,
+        session_id="s1",
+        view="full",
+        limit=1,
+        cursor=first_page.next_cursor,
+    )
+    last = env.search(filter=TAGGED, exclude_seen=True, session_id="s1", view="full")
+    other_session = env.search(filter=TAGGED, exclude_seen=True, session_id="s2")
+    without_key = env.search(filter=TAGGED, exclude_seen=True)
+    # 検証
+    assert [item.id for item in summary.items] == ["r2", "r3"]
+    assert summary.seen_excluded_count == 1
+    assert any("exclude_seen を省く" in note for note in summary.notes)
+    assert counted.total_count == 2
+    assert counted.groups == [GroupCount(value="rules", count=2)]
+    assert [item.id for item in first_page.items] == ["r2"]
+    assert [item.id for item in second_page.items] == ["r3"]
+    assert last.items == []
+    assert last.total_count == 0
+    assert last.seen_excluded_count == 3
+    assert [item.id for item in other_session.items] == ["r1", "r2", "r3"]
+    assert other_session.seen_excluded_count is None
+    assert [item.id for item in without_key.items] == ["r1", "r2", "r3"]
+    assert without_key.seen_excluded_count is None
+
+
+def test_search_docs_when_exclude_seen_cursor_changed(make_env: Callable[..., SearchEnv]) -> None:
+    """続きの取得までに除いた文書を再返却した（異常系）。"""
+    # 準備
+    env = make_env(THREE_TAGGED)
+    r1 = Condition(field="id", op="eq", values=["r1"])
+    env.search(filter=r1, view="full", session_id="s1")
+    first_page = env.search(filter=TAGGED, exclude_seen=True, session_id="s1", view="full", limit=1)
+    env.search(filter=r1, view="full", session_id="s1", repeat_seen=True)
+    # 実行・検証
+    with pytest.raises(InvalidArgumentError) as exc_info:
+        env.search(
+            filter=TAGGED,
+            exclude_seen=True,
+            session_id="s1",
+            view="full",
+            limit=1,
+            cursor=first_page.next_cursor,
+        )
+    assert exc_info.value.violations[0].path == "cursor"
+    assert "1 ページ目から再取得" in exc_info.value.violations[0].fix

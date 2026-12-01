@@ -482,3 +482,28 @@ def test_exclusion_flags_when_schema_target(
     # 検証
     assert flags == [False, True, False]
     assert received == [None, None]
+
+
+def test_check_filter_when_random() -> None:
+    """`@random` と `seed` の誤った指定（異常系）。"""
+    # 準備
+    with_other_key = SearchRequest(order_by=[OrderKey(field="@random"), OrderKey(field="name")])
+    seed_without_random = SearchRequest(seed=7)
+    grouped = SearchRequest(group_by="@random")
+    negative_seed = SearchRequest(order_by=[OrderKey(field="@random")], seed=-1)
+    too_large_seed = SearchRequest(order_by=[OrderKey(field="@random")], seed=4294967296)
+    valid = SearchRequest(order_by=[OrderKey(field="@random")], seed=7)
+    # 実行
+    with_other_key_violations = check_filter(with_other_key, FIELDS)
+    seed_without_random_violations = check_filter(seed_without_random, FIELDS)
+    grouped_violations = check_filter(grouped, FIELDS)
+    negative_seed_violations = check_filter(negative_seed, FIELDS)
+    too_large_seed_violations = check_filter(too_large_seed, FIELDS)
+    valid_violations = check_filter(valid, FIELDS)
+    # 検証
+    assert [violation.path for violation in with_other_key_violations] == ["order_by"]
+    assert [violation.path for violation in seed_without_random_violations] == ["seed"]
+    assert [violation.path for violation in grouped_violations] == ["group_by"]
+    assert [violation.path for violation in negative_seed_violations] == ["seed"]
+    assert [violation.path for violation in too_large_seed_violations] == ["seed"]
+    assert valid_violations == []
