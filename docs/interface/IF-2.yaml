@@ -1744,7 +1744,6 @@ request:
     location: argument
     description: 中の条件か束に該当しない文書に該当する
     notes: '`and`・`or` の中にも置ける。中の `body`・`*` の条件は `@matches`・抜粋の判定に使わない'
-    status: planned
   - name: sections
     type: list[str]
     required: false
@@ -1753,7 +1752,6 @@ request:
     description: Markdown の本文から返す節の見出しの文字列。見出しの行から、次の同じか上の階層の見出しの前の行までを返す
     constraints: '`view: full` のときだけ。`lines` と同時に指定できない'
     notes: 見出しの `#` と前後の空白を除いた文字列と完全一致で当てる。当たる見出しが複数あれば全て返す。YAML の文書と当たる見出しの無い文書は本文を空で返し、`notes` で知らせる
-    status: planned
   - name: lines
     type: '{offset: int, limit: int}'
     required: false
@@ -1762,7 +1760,6 @@ request:
     description: 本文から返却する行の範囲
     constraints: '`view: full` のときだけ。`sections` と同時に指定できない'
     notes: 文書の種類を問わない
-    status: planned
   - name: lines.offset
     type: int
     required: false
@@ -1770,7 +1767,6 @@ request:
     location: argument
     description: 返却する最初の行の行番号（1 始まり）
     constraints: 1 以上
-    status: planned
   - name: lines.limit
     type: int
     required: false
@@ -1778,7 +1774,6 @@ request:
     location: argument
     description: 返却する行の数
     constraints: 1 以上
-    status: planned
   - name: outside_scope
     type: bool
     required: false
@@ -1786,7 +1781,6 @@ request:
     location: argument
     description: '`true` のとき、`cwd` が `scope` に該当しない配信元も、端末の設定の `sources[].outside_read` が真なら作業範囲の外（参考）として参照する'
     constraints: '`source` に ID を 1 つ渡したときだけ効く。配列・`*` は `scope` に当たる配信元だけを対象にする'
-    status: planned
   - name: term
     type: str
     required: false
@@ -1794,7 +1788,6 @@ request:
     location: argument
     description: 用語。`alias_type` を持つ documents の行の文書のうち、`name` か `aliases` の値がこの単語に一致する文書に該当する
     notes: 条件の比較と同じ正規化（NFKC と `casefold`）をして完全一致で比べる。`filter` と同時に渡すと両方に当たる文書を返す。`alias_type` を持つ行が無い配信元では 0 件で、`notes` で知らせる
-    status: planned
   - name: include_excluded
     type: bool
     required: false
@@ -1802,7 +1795,6 @@ request:
     location: argument
     description: '`true` のとき、配信元の設定の `documents[].search_exclude` に該当する文書も返却する'
     notes: '`filter` が `id` の `eq` だけの呼び出しでも、`false` なら該当する文書を返却しない'
-    status: planned
   - name: seed
     type: int
     required: false

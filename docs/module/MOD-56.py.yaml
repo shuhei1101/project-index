@@ -207,7 +207,6 @@ functions:
     process: |-
       1. `\n` で分け、行末の `\r` を除く
       2. 本文が改行で終わる場合、最後の空の要素を除く
-    status: planned
   - name: count_matches
     title: 当たった行の数
     kind: 関数
@@ -247,5 +246,4 @@ functions:
         condition: 任意の本文と空の条件
         mock: なし
         expected: '0'
-    status: planned
 visibility: internal

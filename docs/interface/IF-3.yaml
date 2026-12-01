@@ -488,7 +488,6 @@ request:
     location: argument
     description: '`true` のとき、`cwd` が `scope` に当たらない起点の配信元も、端末の設定の `sources[].outside_read` が真なら作業範囲の外（参考）としてたどる'
     notes: '`format: markdown` は先頭の行に「作業範囲の外（参考）」を出し、`format: json` は `outside_scope: true` を返す。外から読んだ呼び出しは作業場所と配信元の ID を要求のログに残す'
-    status: planned
   - name: include_excluded
     type: bool
     required: false
@@ -496,7 +495,6 @@ request:
     location: argument
     description: '`true` のとき、配信元の設定の `documents[].search_exclude` に該当する文書も関連の相手として返却し、その先もたどる'
     notes: '`from_ids`・`code_paths` の起点は、該当しても `false` のまま起点にする'
-    status: planned
 request_example: |-
   ```json
   {"from_ids": ["doc-1"], "depth": 2, "direction": "out", "suggest": true}

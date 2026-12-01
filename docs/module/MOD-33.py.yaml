@@ -152,7 +152,6 @@ data_models:
         type: datetime
         access: 公開
         description: 最初の親の commit の日時
-    status: planned
   - name: WorktreeInfo
     title: ワークツリーの情報
     container: project_index/features/history/types.py

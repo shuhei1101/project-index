@@ -212,7 +212,6 @@ request:
     default: '`false`'
     location: argument
     description: '`true` のとき、配信元の設定の `documents[].search_exclude` に該当する文書の単語も返却する'
-    status: planned
 request_example: |-
   ```json
   {"source": "sample"}

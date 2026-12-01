@@ -14,7 +14,6 @@ catalogs:
       - name: mdmark check --text
         kind: コマンド
         purpose: Markdown の文字列を、描画時の書き方の警告・知らない印・図の配置のずれで点検する
-        status: planned
         description: '[mdmark#328](https://github.com/shuhei1101/mdmark/pull/328) で develop に入り、v0.9.0 の master には無い。npm のレジストリに公開されず、Node 24 以降で動く。設定ファイルを渡さないときは、起動したフォルダから上へ `mdmark.config.yaml` を探し、無ければ既定の設定で点検する'
         params:
           - name: --text

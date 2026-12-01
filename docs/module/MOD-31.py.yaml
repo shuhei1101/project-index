@@ -535,7 +535,6 @@ functions:
         condition: ブランチの commit を `--no-ff` でマージした区間
         mock: なし（一時フォルダの git リポジトリ）
         expected: ブランチの commit を含み、マージ commit を含まない
-    status: planned
   - name: commit_date
     title: commit の日時
     kind: 関数
