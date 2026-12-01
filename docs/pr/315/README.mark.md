@@ -1,0 +1,1 @@
+# 端末の設定の配信元の 1 行の変更の request に direct_commit.write_api_kinds・write_api_config を記載する
