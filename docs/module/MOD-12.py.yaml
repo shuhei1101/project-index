@@ -165,5 +165,4 @@ functions:
         condition: '`"廃止予定\n廃止の予定\n廃止予定"` と `{value: 廃止.定, regex: true}`'
         mock: なし
         expected: '2'
-    status: planned
 visibility: internal

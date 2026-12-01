@@ -90,7 +90,6 @@ functions:
         condition: '`sections=["無い見出し"]`'
         mock: なし
         expected: '`[]`'
-    status: planned
   - name: join_ranges
     title: 範囲の本文
     kind: 関数
@@ -124,5 +123,4 @@ functions:
         condition: '`["a", "b", "c", "d"]` に `[BodyRange(1, 1), BodyRange(3, 4)]`'
         mock: なし
         expected: '`"a\nc\nd"`'
-    status: planned
 visibility: internal

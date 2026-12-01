@@ -202,7 +202,6 @@ functions:
         condition: '`["# a", "", "## b ##", "```", "## c", "```", "### d"]`'
         mock: なし
         expected: '`Heading(1, 1, "a")`・`Heading(3, 2, "b")`・`Heading(7, 3, "d")`（`c` を含まない）'
-    status: planned
   - name: as_datetime
     title: 日時への変換
     kind: 関数

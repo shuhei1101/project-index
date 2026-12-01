@@ -531,7 +531,6 @@ data_models:
         access: 公開
         default: None
         description: 返却する行の数。`None` は本文の末尾まで。`Field(ge=1)`
-    status: planned
   - name: BodyRange
     title: 本文の範囲
     container: project_index/features/search/types.py
@@ -550,7 +549,6 @@ data_models:
         type: int
         access: 公開
         description: 本文の行番号（1 始まり、この行を含む）
-    status: planned
   - name: Heading
     title: 見出しの行
     container: project_index/features/search/types.py
@@ -574,7 +572,6 @@ data_models:
         type: str
         access: 公開
         description: '`#` と前後の空白、末尾の閉じの `#` を除いた文字列'
-    status: planned
   - name: MatchWordsRequest
     title: 用語の一覧の要求
     container: project_index/features/search/types.py

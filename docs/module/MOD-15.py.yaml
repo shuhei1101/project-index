@@ -292,7 +292,6 @@ data_models:
         access: 公開
         default: 'False'
         description: 大文字小文字と全角半角（NFKC）を区別するか
-    status: planned
   - name: ContainsChange
     title: 語の増減
     container: project_index/features/changes/types.py
@@ -326,7 +325,6 @@ data_models:
         type: int
         access: 公開
         description: 後の端の文書の出現数（文書が無ければ 0）
-    status: planned
 constants:
   - name: LAST_READ_LABEL
     title: 前回読んだ時点の表示
