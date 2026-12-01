@@ -1,0 +1,6 @@
+confirmations:
+  - topic: PR ドキュメントを配信する設定（files_pr・pr_tasks の行）の dev-docs の画面で進めてよいか
+    decision: この画面で進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/project-index/pull/313#discussion_r4754396095
