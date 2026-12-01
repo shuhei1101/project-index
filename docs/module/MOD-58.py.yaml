@@ -308,7 +308,7 @@ data_models:
         type: int | None
         access: 公開
         default: None
-        description: '`order_by: [{field: @random}]` の種（0〜4294967295）。`None` はサーバーが決める'
+        description: '`order_by: [{field: @random}]` の種（0〜4294967295。範囲は`check_filter` の手順 7で違反にする）。`None` はサーバーが決める'
       - name: exclude_seen
         title: 返却済みを除く
         type: bool

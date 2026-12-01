@@ -85,10 +85,10 @@ functions:
       1. 条件の木を `and`・`or`・`not` の下までたどり、`field` が `fields` に無い・`exists` 以外で `values` が空・`regex` が正規表現にならない（正規表現の組み立て）・`gt` などで値が項目の型に合わない（比べる値の解釈）を違反にする。`fix` には近い項目（`difflib.get_close_matches`）か期待する型
       2. `field` が `@matches` の条件を違反にする（`rule`: `@matches は条件に使用できません`、`fix`: `fields か order_by に指定してください`）
       3. `Group` が `and`・`or`・`not` のうち 1 つだけを持たないものを違反にする（`rule`: `and・or・not のどれか 1 つだけを持ってください`）
-      4. `order_by[].field` が `fields` に無いもの、`group_by` が `fields` に無いか `@matches` のものを違反にする
+      4. `order_by[].field` が `fields` に無いもの、`group_by` が `fields` に無いか `@matches` のものを違反にする（`RANDOM_FIELD` はここで確認せず、7 だけで違反にする）
       5. `sections` と `lines` を両方持つ場合、`sections` のパスで違反にする（`rule`: `sections と lines は同時に指定できません`）
       6. `view` が `full` 以外で `sections`・`lines` を持つ場合、そのパスで違反にする（`rule`: `view: full のときだけ指定できます`）
-      7. `order_by` が `@random` を持ちキーが 2 つ以上ある場合は `order_by`、条件の木の `field`・`group_by`・`fields` の `@random` はそのパス、`seed` があり `order_by` が `[{field: @random}]` でない場合は `seed` で違反にする
+      7. `order_by` が `@random` を持ちキーが 2 つ以上ある場合は `order_by`、条件の木の `field`・`group_by`・`fields` の `@random` はそのパス、`seed` があり `order_by` が `[{field: @random}]` でない場合と `seed` が 0〜4294967295 の範囲外の場合は `seed` で違反にする
     unit_tests:
       - name: test_check_filter_when_group_keys
         case: 異常
@@ -123,9 +123,9 @@ functions:
       - name: test_check_filter_when_random
         case: 異常
         summary: '`@random` と `seed` の誤った指定'
-        condition: '`order_by: [{@random}, {id}]`、`order_by` なしで `seed: 7`、`group_by: @random`、`order_by: [{@random}]` と `seed: 7`'
+        condition: '`order_by: [{@random}, {id}]`、`order_by` なしで `seed: 7`、`group_by: @random`、`order_by: [{@random}]` と `seed: -1`・`seed: 4294967296`、`order_by: [{@random}]` と `seed: 7`'
         mock: なし
-        expected: 違反の `path` がそれぞれ `order_by`・`seed`・`group_by`。最後の組は違反なし
+        expected: 違反の `path` がそれぞれ `order_by`・`seed`・`group_by`（1 件だけ）・`seed`・`seed`。最後の組は違反なし
         exception: '-'
   - name: parse_compare_value
     title: 比べる値の解釈

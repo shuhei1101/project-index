@@ -149,7 +149,7 @@ functions:
          - 値は条件の比較と同じ `normalize`（NFKC と `casefold`）をした値でまとめ、1 つの文書の同じ値は 1 件と数える
          - `value` は、まとめた元の表記のうち付いている文書が最も多いもの（同数なら値の昇順で先のもの）にする
       9. `view` が `count` の場合、ここで返す
-      10. `order_by` のキーの順に並べる（`order_by` が `None` なら `id` の昇順。`@matches` は 7 で数えた数。日時の項目の空と値が無い文書は向きによらず末尾。同じ順位は配信元の順・`id` の昇順）。`order_by` が `None` で、`filter` が `id` の `eq` の条件 1 つのときは、その `values` の順に並べる
+      10. `order_by` のキーの順に並べる（`order_by` が `None` なら `id` の昇順。`@matches` は 7 で数えた数。日時の項目の空と値が無い文書は向きによらず末尾。同じ順位は配信元の順・`id` の昇順）。`order_by` が `None` で、`filter` が `id` の `eq` の条件 1 つのときは、その `values` の順に並べる。`order_by` が `[{field: @random}]` の場合、種を `seed`、無ければ `cursor` の `cursor_extras` の `s`、無ければ `new_seed` の順で決めて結果の `seed` にし、文書ごとに `{種}\n{配信元の ID}\n{id}` を UTF-8 にした SHA-256 の 16 進数の昇順（同じ値は配信元の ID・`id` の昇順）に並べる
       11. 始まりの位置を `skip` と、`cursor` があれば続きの位置を読む（指紋は要求のハッシュ）の和にし、`limit` 件を取り出す
       12. 文書ごとに返す項目を作る
           - `ids` は `id`、`summary` は `id` と `SUMMARY_FIELDS`、`full` はさらに `body` と全てのメタデータ。`fields` を足し `exclude_fields` を除く。`@matches` は 7 で数えた数
@@ -160,7 +160,7 @@ functions:
           - `view` が `summary`・`full` で `ref` が無く、`body` を `SEEN_MARK` にしていない場合、`path` を文書の場所（文書のストア.文書の場所）にし、`scope` を次のとおり決める。`body` を返さない（`snippets` も無い）なら `summary`、`snippets` を返すか `sections`・`lines` で切り出したか `body` を切ったか `records` の要素で `body_path` が無いなら `section`、それ以外は `full`
       13. 返した文書を順に読み取りの検査（文書の検査.検査する、`on="read"`。`stamps` にはこの呼び出しで 1 つ作った空の辞書を渡し、文書の間で使い回す）にかけ、違反を `{id}: {rule}（{path}）` で `notes` に足す
       14. 文書を足すごとに結果の文字数（抜粋は各行の `{行番号}:{行}` の文字数）を数え、`max_chars` を超える文書の手前で止める。止めたら `truncated` を `True` にし、`notes` に打ち切ったことと、`cursor` で続きを取るか `fields` を絞るか `view: ids` で取り直すことを足す
-      15. 返していない文書が残れば、続きの位置を作る（`next_cursor`）。`order_by` が `[{field: @random}]` なら 10 で種（`seed`、`cursor` の `s`、`new_seed` の順）とハッシュの昇順で並べ、`extras` に種 `s`・T0 `t`・ハッシュ `h` を入れる
+      15. 返していない文書が残れば、続きの位置を作る（`next_cursor`）。`extras` に、`order_by` が `[{field: @random}]` なら 10 で決めた種 `s` を、`exclude_seen` が `True` で会話キーがあれば並びによらず 5 の T0 の ISO 8601 `t` と除いた集まりのハッシュ `h` を入れる
       16. `sections`・`lines` が無い場合、本文を返した文書（`SEEN_MARK` にしたものを除く）を会話の記録に `body` で残す（会話キーは `session_id`・`agent_id`）
       17. 検索の結果を返す
     exceptions:
