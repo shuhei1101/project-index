@@ -2025,3 +2025,13 @@ files:
   description: 'PR #315「端末の設定の配信元の 1 行の変更の request に direct_commit.write_api_kinds・write_api_config を記載する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
   tags:
   - topic:pr
+- path: 315/索引のサーバー.mark.md
+  name: 'PR #315 索引のサーバーの計画書'
+  description: 'PR #315「端末の設定の配信元の 1 行の変更の request に direct_commit.write_api_kinds・write_api_config を記載する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 315/要件.mark.md
+  name: 'PR #315 要件と変更箇所の由来'
+  description: 'PR #315「端末の設定の配信元の 1 行の変更の request に direct_commit.write_api_kinds・write_api_config を記載する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
