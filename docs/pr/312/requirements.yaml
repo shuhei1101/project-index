@@ -15,4 +15,6 @@ docs:
   - page: docs/guide/配信元を登録する.md
     new: false
     change: 手順 4 に docs/pr/ を見つけたときの PR ドキュメントの行の候補、手順 5 にその行の記載と docs/pr/ が無い配信元での削除を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T12:15:01.832829+00:00'

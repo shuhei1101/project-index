@@ -84,8 +84,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T11:55:32.096911+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: docs/guide/配信元を登録する.md の手順 4・5
+    updated_by: planner
+    updated_at: '2026-12-01T12:15:05.075956+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: 雛形の project-index.yaml の期待値を持つテストが無く、コードも変わらない
