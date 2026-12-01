@@ -2035,3 +2035,8 @@ files:
   description: 'PR #315「端末の設定の配信元の 1 行の変更の request に direct_commit.write_api_kinds・write_api_config を記載する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
   tags:
   - topic:pr
+- path: 317/README.mark.md
+  name: 'PR #317 目次と概要'
+  description: 'PR #317「設計書に残っている status: planned のうち実装済みの項目から status を削除する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr

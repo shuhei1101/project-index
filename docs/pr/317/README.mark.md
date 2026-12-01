@@ -1,0 +1,1 @@
+# 設計書に残っている status: planned のうち実装済みの項目から status を削除する
