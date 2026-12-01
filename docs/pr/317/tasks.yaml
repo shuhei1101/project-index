@@ -45,8 +45,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T19:10:14.896655+00:00'
   - process: データ設計
-    status: todo
+    status: done
     note: 'CFG-1 の documents[].sqlite 系・sources[].direct_commit.on_conflict 系の実装とテストを確認し、実装済みの行から status: planned を削除する'
+    updated_by: planner
+    updated_at: '2026-12-01T19:12:23.083962+00:00'
   - process: インターフェース定義設計
     status: todo
     note: 'IF-1・IF-2・IF-3・IF-4・IF-5・IF-28 の request の行の実装とテストを確認し、実装済みの行から status: planned を削除する'
