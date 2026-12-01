@@ -228,6 +228,8 @@ Condition = {"field": str, "op": enum, "values": [str, ...], "match": "any" | "a
 | `groups` | `group_by` のときの値ごとの件数 |
 | `outside_scope` | 作業範囲の外から読んだか。[作業範囲の外](#作業範囲の外)のとおり |
 | `excluded_count` | 既定の検索から除いた件数。1 件以上除いたときだけ。[既定の検索から除く文書](#既定の検索から除く文書)のとおり |
+| `seed` | 無作為の並びに使用した種。`order_by` が `@random` のときだけ持つ。`seed` を省いた呼び出しはサーバーが決めた値 |
+| `seen_excluded_count` | `exclude_seen` で、この会話で本文を返却済みとして除いた件数。1 件以上除いたときだけ |
 | `items[]` | 文書。ID で絞ったときは指定した順。各文書に `id`・`version`、`view: full` で `body`。複数の配信元を指したときは `source` が付く |
 | `items[].path`・`items[].scope` | 文書の場所と返した範囲。[文書の場所と範囲](#文書の場所と範囲)のとおり。`view: ids`・`count` では持たない |
 | `items[].snippets` | `snippets` を渡したときの抜粋。下の「抜粋」 |
