@@ -1,0 +1,27 @@
+docs:
+  - page: project-index.yaml
+    new: false
+    change: root の行の exclude から docs/pr/** を外し、PR ドキュメントの Markdown の行（files_pr）と PR ドキュメントのタスク一覧の行（pr_tasks）を ai-monitor の行を手本に追加する
+    status: todo
+  - page: docs/pr/files.yml
+    new: true
+    change: PR ドキュメントの Markdown（README・要件・計画書など）のメタデータを 1 ファイル 1 行で持つ管理用の YAML を新規作成する
+    status: todo
+scope_out:
+  - item: setup の案内と配信元の雛形（templates）に PR ドキュメントの行を入れる
+    reason: Issue 本文で別の Issue で扱うとされ、起票済み
+    plan: '#311'
+  - item: nav（画面のタブとサイドバー）への PR ドキュメントの項目の追加
+    reason: 要望は作業 PR の本文のリンクから開けることで、サイドバーからたどることは含まない
+    plan: none
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: none
+    detail: 配信元の設定に行を追加して確認し、配信に入れる流れに沿って作業するが、流れそのものは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: none
+    detail: 画面のサーバーが読める文書に PR ドキュメントが加わるが、読み取りの流れは変えない
+    depends_on: []
