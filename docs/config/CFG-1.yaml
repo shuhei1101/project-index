@@ -149,7 +149,6 @@ settings:
     description: '`true` のとき、書き込みの API がこの配信元の配信元の設定（`project-index.yaml`）を直コミットで書き換えることを許可する。端末の設定の `sources[].direct_commit.write_api_config` も `true` の配信元だけが書き換えられる。コマンドを持つキー（`validators`・`converters`・`generators`）と、許可と書き込む先を決めるキー（`direct_commit`・`worktrees`）の書き換えは、この値によらず断る。`true` のときは `direct_commit.kinds` を省略できる'
     default: false（配信元の設定を書き込みの API で書き換えられない）
     reload: reload
-    status: planned
     visibility: user
   - key: sources[].direct_commit.write_api_config
     title: 書き込みの API から配信元の設定を直コミットできるか
@@ -159,5 +158,4 @@ settings:
     description: '`true` のとき、作業場所を持たない書き込みの API（画面のサーバーからの要求）から、この配信元の配信元の設定を直コミットで書き換えられる。配信元の設定の `direct_commit.config` が `true` でない配信元では使用せず、警告を返却する。`config` が配信元のフォルダの `project-index.yaml` 1 つでない配信元でも、書き込みの API は断る'
     default: false（書き込みの API から配信元の設定を書き換えられない）
     reload: reload
-    status: planned
     visibility: user

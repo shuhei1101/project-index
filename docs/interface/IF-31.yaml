@@ -515,7 +515,6 @@ request:
     default: ファイルの同じ配信元の行の今の値（同じ配信元の行が無ければ `false`）
     location: body
     description: 書き込みの API から配信元の設定を直コミットできるか
-    status: planned
 request_example: |-
   ```json
   {"expectedVersion": "a1b2c3", "sources": [

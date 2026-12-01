@@ -92,7 +92,6 @@ request:
     default: なし（今の値を残す）
     location: body
     description: 書き込みの API から配信元の設定を直コミットできるか
-    status: planned
 request_example: |-
   ```json
   {"expectedVersion": "a1b2c3", "source": {"outside_read": false}}
