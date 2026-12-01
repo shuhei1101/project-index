@@ -94,8 +94,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T11:55:32.096911+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: templates/project-index.yaml の PR ドキュメントの行と注記、templates/files.yaml の行の description
+    updated_by: planner
+    updated_at: '2026-12-01T12:22:54.273581+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: コマンド・MCP のツールの入出力は変わらない
