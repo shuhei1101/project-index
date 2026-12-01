@@ -1386,11 +1386,11 @@ scenarios:
         U->>SK: 配信元のワークツリーで /project-index:setup
         SK->>FS: 直下の docs/pr/ を探す
         FS-->>SK: docs/pr/
-        SK->>CL: project-index files --root {配信元のパス} --paths docs/pr/** --exclude *.yaml --exclude *.log（雛形の PR ドキュメントの行の exclude）
+        SK->>CL: project-index files --root {配信元のパス} --paths docs/pr/** --exclude *.yaml --exclude *.log --exclude *.py --exclude *.sh --exclude *.tsv（雛形の PR ドキュメントの行の exclude）
         CL-->>SK: 管理用の YAML に記載するファイル（12/README.md・12/要件.md）
-        SK-->>U: 雛形の PR ドキュメントの行・直下の行の exclude から docs/pr/** を除く修正・docs/pr/files.yml の追加の候補を表で示して確認する
+        SK-->>U: 雛形の PR ドキュメントの行と docs/pr/files.yml の追加の候補を表で示して確認する
         U-->>SK: 了承
-        SK->>FS: project-index.yaml に PR ドキュメントの行を記載し、直下の行の exclude から docs/pr/** を除く。docs/pr/files.yml を作って候補の行を記載する
+        SK->>FS: project-index.yaml に PR ドキュメントの行を記載し、docs/pr/files.yml を作って候補の行を記載する（直下の行は変えない）
         SK->>AD: check_project
         AD-->>SK: 違反 0 件・索引の同期の件数 0
         SK->>AD: reload
@@ -1399,9 +1399,9 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 確認の表に、PR ドキュメントの行の候補・直下の行の `exclude` から `docs/pr/**` を除く修正・`docs/pr/files.yml` の追加の候補（`12/README.md`・`12/要件.md`）が出て、`tasks.yaml`・`unit.log` の行の候補は出ない
-      - '`project-index.yaml` の documents に、`paths` が `docs/pr/files.yml`・`records: files`・`body_file: path`・`schema` が `schemas/files.schema.yaml` で、`exclude` が `*.yaml`・`*.log` を持つ行がある'
-      - '`project-index.yaml` の直下の行の `exclude` に `docs/pr/**` が無い'
+      - 確認の表に、PR ドキュメントの行の候補と `docs/pr/files.yml` の追加の候補（`12/README.md`・`12/要件.md`）が出て、`tasks.yaml`・`unit.log` の行の候補は出ない
+      - '`project-index.yaml` の documents に、`paths` が `docs/pr/files.yml`・`records: files`・`body_file: path`・`schema` が `schemas/files.schema.yaml` で、`exclude` が `*.yaml`・`*.log`・`*.py`・`*.sh`・`*.tsv` の行がある'
+      - '`project-index.yaml` の直下の行が変わらない（`exclude` の `docs/pr/**` も残る）'
       - '`project-index.yaml` に、PR ドキュメントのタスク一覧（`docs/pr/*/tasks.yaml`）を参照する行が無い'
       - '`docs/pr/files.yml` に `12/README.md`・`12/要件.md` の行が仮のメタデータつきで並び、直下の管理用の YAML に `docs/pr/` の下のファイルの行が無い'
       - '`check_project` が違反と索引の同期の件数を 0 で返却する'
@@ -1463,7 +1463,7 @@ scenarios:
         FS-->>SK: docs/pr/
         SK->>CL: project-index files --root {配信元のパス} --paths **/* --exclude-path docs/pr/**
         CL-->>SK: 直下の管理用の YAML に記載するファイル（docs/pr/ の下を含まない）
-        SK->>CL: project-index files --root {配信元のパス} --paths docs/pr/** --exclude *.yaml --exclude *.log（雛形の PR ドキュメントの行の exclude）
+        SK->>CL: project-index files --root {配信元のパス} --paths docs/pr/** --exclude *.yaml --exclude *.log --exclude *.py --exclude *.sh --exclude *.tsv（雛形の PR ドキュメントの行の exclude）
         CL-->>SK: docs/pr/files.yml に記載するファイル（12/README.md）
         SK-->>U: 管理用の YAML の追加の候補（src/app.py）と、PR ドキュメントの行と docs/pr/files.yml の追加の候補を表で示して確認する
         U-->>SK: 了承
@@ -1483,6 +1483,45 @@ scenarios:
       - '`check_project` が違反と索引の同期の件数を 0 で返却する'
       - '`reload` の後の `search_docs` が `docs/pr/12/README.md` を返却する'
     test: test_normal_when_first_run_range_includes_pr_folder
+  - name: 正常シナリオ（ローカル運用で docs/pr/ を見つける）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion には既定の選択肢で回答する）
+      - name: PR ドキュメントを持つローカル運用の配信元
+        description: '`正常シナリオ（ローカル運用で追加する）` を終えた後の company に、commit 済みの `docs/pr/12/README.md`・`docs/pr/12/tasks.yaml` を配置する。`project-index.local.yaml` に PR ドキュメントの documents の行は無い'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（ローカル運用で docs/pr/ を見つける）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SK as setup のスキル
+        participant CL as project-index の CLI
+        participant FS as company
+        participant AD as 管理の MCP
+
+        U->>SK: /project-index:setup {company のパス}
+        SK->>FS: 直下の docs/pr/ を探す
+        FS-->>SK: docs/pr/
+        SK->>CL: project-index files --root {company のパス} --paths docs/pr/** --exclude *.yaml --exclude *.log --exclude *.py --exclude *.sh --exclude *.tsv（雛形の PR ドキュメントの行の exclude）
+        CL-->>SK: docs/pr/files.local.yml に記載するファイル（docs/pr/12/README.md）
+        SK-->>U: PR ドキュメントの行と docs/pr/files.local.yml の追加の候補を表で示して確認する
+        U-->>SK: 了承
+        SK->>FS: project-index.local.yaml に PR ドキュメントの行を記載し、docs/pr/files.local.yml を作って候補の行を記載する
+        SK->>AD: check_project（project-index.local.yaml の絶対パス, storage.type: disk）
+        AD-->>SK: 違反 0 件・索引の同期の件数 0
+        SK->>AD: reload
+        SK-->>U: 記載した行と結果を出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`project-index.local.yaml` の documents に、`paths` が `docs/pr/files.local.yml`、`schema` が `schemas/files.schema.local.yaml` の PR ドキュメントの行がある'
+      - '`docs/pr/files.local.yml` に `12/README.md` の行だけが並び、`docs/pr/files.yml` は無い'
+      - company の `git status --porcelain` が空（作ったファイルを Git が無視する）
+      - '`check_project` が違反と索引の同期の件数を 0 で返却する'
+      - '`reload` の後の `search_docs` が `docs/pr/12/README.md` を返却する'
+    test: test_normal_when_local_operation_pr_folder_found
 lead: 利用者が `/project-index:setup` でフォルダを配信元として登録し、管理用の YAML を範囲のファイルに合わせるシナリオを定め、配信元の追加の流れを変えるときに参照する。
 tags:
   - name: topic:配信元
