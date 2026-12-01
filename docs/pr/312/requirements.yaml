@@ -3,7 +3,7 @@ scope_out:
     reason: 'Issue 本文のとおり、リポジトリごとの Issue で扱う（このリポジトリは #310）'
     plan: '#310'
   - item: 雛形への PR ドキュメントのタスク一覧（docs/pr/*/tasks.yaml）の行の追加
-    reason: AI Monitor だけが持つスキーマと変換を参照するため、推奨は入れない。単一ユースケース設計のレビューで確定する
+    reason: AI Monitor だけが持つスキーマと変換を参照し、雛形から指せる共通の参照先が無いため入れない（単一ユースケース設計で決めた）
     plan: none
 use_cases:
   - kind: single
