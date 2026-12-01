@@ -1,0 +1,72 @@
+# 単体テスト作成の Red の確認（テストコードの commit 898f3e59）
+
+## 1. ランナーでの全件実行（run_runner）
+$ gh workflow run test.yml --ref feat/search/random-order-exclude-seen -f layer=unit（TP-1 の run_runner）
+テストランナーの集計の行が無い（test.log の成果物を取得できず、--log-failed の出力だけ）。pytest は終了コード 2 で終了した
+test	層の全件を回す	2026-12-01T09:24:00.8138634Z ##[error]Process completed with exit code 2.
+
+## 2. 手元の全件実行（run_all）
+$ uv run pytest tests/unit/
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 1725 items / 1 error
+
+==================================== ERRORS ====================================
+___ ERROR collecting tests/unit/project_index/features/search/test_cursor.py ___
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_cursor.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/search/test_cursor.py:8: in <module>
+    from project_index.features.search.cursor import cursor_extras, decode_cursor, encode_cursor
+E   ImportError: cannot import name 'cursor_extras' from 'project_index.features.search.cursor' (/home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/src/project_index/features/search/cursor.py)
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/search/test_cursor.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 4.52s ===============================
+exit=2
+
+## 3. 収集のエラーを除いた手元の全件実行
+test_cursor.py の収集のエラー（未実装の cursor_extras の import）でほかのテストが回らないため、--continue-on-collection-errors を付けた。
+/tmp/pytest-of-shuhei2441 の所有者が実行ユーザーと違い tmp_path を使うテストが ERROR になったため、--basetemp を自分の一時フォルダに向けた。
+$ uv run pytest tests/unit/ --continue-on-collection-errors -q --basetemp=/tmp/claude-1000/pytest-309/base
+E   ImportError: cannot import name 'cursor_extras' from 'project_index.features.search.cursor' (/home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/src/project_index/features/search/cursor.py)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SearchRequest
+E       seed
+E         Extra inputs are not permitted [type=extra_forbidden, input_value=7, input_type=int]
+E           For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden
+E       TypeError: SearchResult.__init__() got an unexpected keyword argument 'seed'
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SearchRequest
+E       seed
+E         Extra inputs are not permitted [type=extra_forbidden, input_value=7, input_type=int]
+E           For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden
+E       TypeError: search_docs() got an unexpected keyword argument 'new_seed'
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SearchRequest
+E       exclude_seen
+E         Extra inputs are not permitted [type=extra_forbidden, input_value=True, input_type=bool]
+E           For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SearchRequest
+E       exclude_seen
+E         Extra inputs are not permitted [type=extra_forbidden, input_value=True, input_type=bool]
+E           For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden
+E       TypeError: SeenStore.returned() got an unexpected keyword argument 'before'
+E       assert False
+E        +  where False = isinstance(None, WorktreeLoadingError)
+ERROR tests/unit/project_index/features/search/test_cursor.py
+FAILED tests/unit/project_index/features/search/test_filters.py::test_check_filter_when_random
+FAILED tests/unit/project_index/features/search/test_render.py::test_render_search_markdown_when_seed
+FAILED tests/unit/project_index/features/search/test_service.py::test_search_docs_when_random_order
+FAILED tests/unit/project_index/features/search/test_service.py::test_search_docs_when_random_without_seed
+FAILED tests/unit/project_index/features/search/test_service.py::test_search_docs_when_exclude_seen
+FAILED tests/unit/project_index/features/search/test_service.py::test_search_docs_when_exclude_seen_cursor_changed
+FAILED tests/unit/project_index/features/seen/test_store.py::test_seen_store_returned_when_before
+FAILED tests/unit/project_index/server/mcp/test_docs.py::test_ensure_worktree_when_slow
+8 failed, 1717 passed, 1 error in 61.67s (0:01:01)
+exit=1
+
+## 判定
+- 追加したテストの fail・ERROR は全て実装が無いことによる（cursor_extras の import・SearchRequest の seed/exclude_seen・SearchResult の seed・search_docs の new_seed・SeenStore.returned の before・check_filter の @random と seed の検証）
+- 実装の前から pass した追加テストは無い
+- test_ensure_worktree_when_slow は作業 PR が触らない既存のテストで、単独で 3 回回して 3 回とも pass した（全件の負荷で時間に依存して落ちる）
