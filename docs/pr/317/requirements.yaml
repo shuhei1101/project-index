@@ -3,11 +3,15 @@ docs:
   - page: docs/library/LIB-7.yaml
     new: false
     change: 'mdmark check --text が実装とテストを持てば status: planned を削除する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T19:25:21.908132+00:00'
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
     change: '値を守るコードとテストを持つ要件から status: planned を削除する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T19:25:21.908132+00:00'
 scope_out:
   - item: 未実装と確認した項目の実装
     reason: '要望は status を実態に合わせることで、未実装の項目は status: planned を残せば実態と合う'
