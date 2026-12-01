@@ -8,15 +8,21 @@ docs:
   - page: docs/module/MOD-55.py.yaml
     new: false
     change: 無作為の並びと返却済みの除外の処理の手順を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T09:03:16.932111+00:00'
   - page: docs/module/MOD-58.py.yaml
     new: false
     change: SearchRequest と結果に追加する項目を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T09:03:16.932111+00:00'
   - page: docs/module/MOD-51.py.yaml
     new: false
-    change: 続きのカーソルに種と除外の時点を入れる場合、その項目を追加する
-    status: todo
+    change: 続きのカーソルに種と返却済みの除外の時刻・ハッシュを入れる `extras` と、取り出す `cursor_extras` を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T09:03:16.932111+00:00'
   - page: docs/guide/文書のMCP.md
     new: false
     change: search_docs の引数の表に無作為の並びと返却済みの除外を追加する
@@ -25,6 +31,24 @@ docs:
     new: false
     change: 偏りなく文書を選ぶときと未参照の文書だけを探すときの指定を description に追記する
     status: todo
+  - page: docs/module/MOD-53.py.yaml
+    new: false
+    change: '`@random`・`seed` の誤った指定の検証と定数 `RANDOM_FIELD` を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T09:03:16.932111+00:00'
+  - page: docs/module/MOD-54.py.yaml
+    new: false
+    change: 結果の先頭の行に種を出す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T09:03:16.932111+00:00'
+  - page: docs/module/MOD-59.py.yaml
+    new: false
+    change: 返却済みの記録を時刻より前に絞る `before` を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T09:03:16.932111+00:00'
 scope_out:
   - item: aituber の無作為に選ぶ MCP のツール
     reason: aituber のリポジトリの作業で、この作業 PR の無作為の並びを使用する後続
