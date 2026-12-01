@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import pytest
-
 import base64
 import json
+
+import pytest
 
 from project_index.features.search.cursor import cursor_extras, decode_cursor, encode_cursor
 from project_index.shared.errors import InvalidArgumentError
