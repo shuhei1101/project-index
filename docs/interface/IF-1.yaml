@@ -602,7 +602,6 @@ request:
     description: '`true` のとき、`cwd` が `scope` に該当しない配信元も、端末の設定の `sources[].outside_read` が真なら作業範囲の外（参考）として参照する'
     constraints: '`source` を渡したときはその配信元を作業範囲の外として読む。`source` を省いたときは、使える配信元の一覧に作業範囲の外で参照できる配信元の一覧を加える'
     notes: '`outside_scope` を省いた引数なしの一覧には作業範囲の外の配信元を載せない'
-    status: planned
 request_example: |-
   ```json
   {"source": "sample", "kind": "sample"}
