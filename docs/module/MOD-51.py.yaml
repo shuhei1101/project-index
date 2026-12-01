@@ -90,7 +90,7 @@ functions:
         expected: '`InvalidArgumentError` の違反の `path` が `cursor`'
         exception: 前回と引数が違う
   - name: cursor_extras
-    title: 続きで使用し直す値を読む
+    title: 続きで使用し直す値の取り出し
     kind: 関数
     container: project_index/features/search/cursor.py
     usecase: 共通
@@ -104,13 +104,13 @@ functions:
         type: str
         required: true
         passing: positional
-        description: 前回の `next_cursor`（`decode_cursor` で指紋を確かめた後に呼ぶ）
+        description: 前回の `next_cursor`（`decode_cursor` で指紋を確認した後に呼ぶ）
     returns:
       type: dict[str, int | str]
       description: '`"x"` の値。無ければ空の辞書'
     process: |-
-      1. Base64 と JSON を読む。読めない場合か `"x"` が辞書でない場合、`InvalidArgumentError`（`cursor を読み込めません`）を送る
-      2. `"x"` があればその辞書、無ければ空の辞書を返す
+      1. Base64 と JSON を解読する。解読できない場合か `"x"` が辞書でない場合、`InvalidArgumentError`（`cursor を読み込めません`）を送出する
+      2. `"x"` があればその辞書、無ければ空の辞書を返却する
     unit_tests:
       - name: test_cursor_extras
         case: 正常
@@ -124,4 +124,21 @@ functions:
         condition: '`encode_cursor(2, "f1")` を読む'
         mock: なし
         expected: '`{}`。`cursor` の文字列は `extras` を足す前と同じ'
+      - name: test_cursor_extras_when_broken
+        case: 異常
+        summary: 解読できない
+        condition: Base64 でない文字列と、`"x"` が配列の JSON を Base64 にした文字列
+        mock: なし
+        expected: どちらも `InvalidArgumentError` の違反の `path` が `cursor`
+        exception: 解読できない・`"x"` が辞書でない
+    exceptions:
+      - name: InvalidArgumentError
+        condition: 解読できない・`"x"` が辞書でない
+        message: '`cursor は前回と同じ引数で指定してください`'
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `encode_cursor` の `extras` | cursor・続き・next_cursor・指紋 | `encode_cursor`（位置と指紋だけを入れる） | 既存を広げる（続きの位置の同じ知識。省くと今と同じ文字列で、`list_changes` の呼び出しは変わらない） |
+    | `cursor_extras` | cursor・decode・続き | `decode_cursor`（位置を返却する） | 別に新規作成する（`decode_cursor` の戻り値を変えると `list_changes` の呼び出しも変わり、分岐用の引数が増える） |

@@ -120,7 +120,7 @@ classes:
           description: 記録のバージョンが今のバージョンと同じ ID
         process: |-
           1. `key` が `None` なら空の集合を返す
-          2. `returned` から、会話キー・配信元・種類が同じで `doc_id` が `versions` にある行を引き、`version` が同じ ID を返す。`before` がある場合、`at` が `before` より前（`at < before`）の行だけを引く
+          2. `returned` から、会話キー・配信元・種類が同じで `doc_id` が `versions` にある行を引き、`version` が同じ ID を返す。`before` がある場合、`at` が `before` より前（`at < before`）の行だけを対象にする
         unit_tests:
           - name: test_seen_store_returned
             case: 正常

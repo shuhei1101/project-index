@@ -177,7 +177,7 @@ functions:
         condition: 文書のストアが送る
         message: '`ref {value} を解決できません`'
       - name: InvalidArgumentError
-        condition: '知らない項目・型の合わない値・読めない `cursor`・`limit` が 1 未満・束のキーが 1 つでない・`@matches` を条件に使う・`sections` と `lines` を同時に渡す・`view: full` 以外で `sections`・`lines` を渡す'
+        condition: '知らない項目・型の合わない値・読めない `cursor`・`limit` が 1 未満・束のキーが 1 つでない・`@matches` を条件に使う・`sections` と `lines` を同時に渡す・`view: full` 以外で `sections`・`lines` を渡す・`@random`・`seed` の誤った指定・返却済みの除外の続きで除いた文書が 1 ページ目と違う'
         message: '`引数が正しくありません: {違反の数} 件`'
     unit_tests:
       - name: test_search_docs
@@ -338,8 +338,46 @@ functions:
         condition: SQLite の行の文書に該当する検索を `ref` ありとなしで呼ぶ
         mock: 文書のストアを、SQLite の行の文書を返す値に差し替える
         expected: '`ref` ありは `notes` に今の内容である旨が 1 行あり、`ref` なしはその行が無い'
+      - name: test_search_docs_when_random_order
+        case: 正常
+        summary: 種で決定する無作為の並びと続き
+        condition: '`r1`〜`r6` を `order_by: [{@random}]`・`seed: 7`・`limit: 2` で `cursor` を最後までたどる。期待する順はテストの中で `7\nsample\n{id}` の SHA-256 で計算する'
+        mock: なし
+        expected: '計算した順の 2 件ずつで `r1`〜`r6` を 1 回ずつ返却する。結果の `seed` が `7`。`view: count` と `group_by: kind` の件数は `order_by` を省いた呼び出しと同じ'
+        exception: '-'
+      - name: test_search_docs_when_random_without_seed
+        case: 正常
+        summary: 種を省く
+        condition: '`new_seed` に `lambda: 42` を指定し、`seed` を省いて `limit: 2` で呼び、続きを同じ引数と `cursor` で呼ぶ。`seed: 8` の呼び出しに 1 回目の `cursor` を指定する'
+        mock: '`new_seed`（42 を返却する）'
+        expected: '結果の `seed` が `42` で `seed: 42` を指定した呼び出しと同じ順。続きも種 42 の順。`seed: 8` の呼び出しは `InvalidArgumentError`（`path`: `cursor`）'
+        exception: '-'
+      - name: test_search_docs_when_exclude_seen
+        case: 正常
+        summary: 返却済みを一覧・件数・集計から除く
+        condition: '`session_id: s1` で `r1` を `view: full` で返却し、`exclude_seen: true` で `view: summary`・`view: count`・`group_by: kind`・`limit: 1` と `cursor`・`limit` なしを呼ぶ。`session_id: s2`・会話キーなしでも呼ぶ'
+        mock: なし（一時フォルダの `SeenStore`）
+        expected: '`r2`・`r3` と `seen_excluded_count: 1`・`notes` の通知、`total_count: 2`、`r1` を数えない集計、`limit: 1` は `r2`・続きは `r3`、最後は 0 件・`seen_excluded_count: 3`。`s2` と会話キーなしは `r1`〜`r3` で `seen_excluded_count` が `None`'
+        exception: '-'
+      - name: test_search_docs_when_exclude_seen_cursor_changed
+        case: 異常
+        summary: 続きの取得までに除いた文書を再返却した
+        condition: '`r1` を返却済みにし、`exclude_seen: true`・`view: full`・`limit: 1` で呼んだ後、`r1` を `repeat_seen: true` で返却し、1 回目の `cursor` で続きを呼ぶ'
+        mock: なし（一時フォルダの `SeenStore`）
+        expected: '`InvalidArgumentError` の違反の `path` が `cursor`、`fix` に 1 ページ目から再取得すること'
+        exception: 返却済みの除外の続きで除いた文書が 1 ページ目と違う
 refs:
   - to: IF-2
     type: requires
     when: インターフェース定義『文書の検索』の入出力を変えるときに、この設計書の関数と型を合わせる。
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 無作為の並び | random・shuffle・seed・並べ替え・order | `_order`（`order_by` のキーで並べる） | 既存を広げる（同じ並べ替えの知識。`@random` のときだけハッシュの昇順にする） |
+    | 種のハッシュ（`{種}\n{配信元の ID}\n{id}` の SHA-256） | hash・hashlib・sha256・value_hash | `value_hash`（`shared/hashing.py`。値の JSON の短いハッシュ） | 別に新規作成する（IF-2 が入力の形式と 16 進数の全桁を決めており、JSON にする `value_hash` と入力の形式が違う） |
+    | 除いた集まりのハッシュ | hash・value_hash・指紋 | `value_hash`（要求の指紋に使用） | 既存を使用する |
+    | 種を作る（`new_seed`） | seed・random・secrets・randbelow | なし | 別に新規作成する（同じ役割の既存が無い。外部との境界のため引数で差し替えられるようにする） |
+    | 返却済みの除外の通知（`notes` の文） | excluded_note・除きました・notes | `excluded_note`（`search_exclude` で除いた通知） | 別に新規作成する（除いた理由と除かずに取得する方法が違い、意味が違う） |
+    | 返却済みの除外（記録で除く） | seen・returned・返却済み・_seen_ids | `_seen_ids`（返す範囲の本文を省く ID）・`SeenStore.returned` | `SeenStore.returned` を広げて使用する（`before` を追加）。`_seen_ids` は返す範囲の本文の省略で役割が違うため別に新規作成する |

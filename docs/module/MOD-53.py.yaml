@@ -550,3 +550,8 @@ constants:
     usecase: 検索
     summary: '`order_by` にだけ指定できる、種から決定する無作為の順の計算項目'
     value: '"@random"'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `RANDOM_FIELD`（`order_by` だけの計算項目 `@random`） | @random・計算項目・COMPUTED_FIELDS・MATCHES | `MATCHES_FIELD`（`filters.py`）・`COMPUTED_FIELDS`（`fields.py`） | 別に新規作成する（`COMPUTED_FIELDS` は文書の値を持つ項目で `fields`・`filter` に使用でき、`@random` は文書の値を持たず `order_by` にだけ指定できるため意味が違う。`MATCHES_FIELD` と同じ `filters.py` に配置する） |
