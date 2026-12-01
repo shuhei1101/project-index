@@ -45,10 +45,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T18:48:53.983617+00:00'
   - process: データ設計
-    status: skipped
-    reason: データの構造は変わらない
+    status: done
     updated_by: planner
-    updated_at: '2026-12-01T18:48:53.983617+00:00'
+    updated_at: '2026-12-01T18:56:49.826409+00:00'
+    note: 'CFG-1 の direct_commit.config・sources[].direct_commit.write_api_config から status: planned を外す'
   - process: インターフェース定義設計
     status: done
     note: IF-33 の request に source.direct_commit.write_api_kinds・source.direct_commit.write_api_config の行を追加する
