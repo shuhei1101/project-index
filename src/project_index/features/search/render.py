@@ -114,6 +114,9 @@ def render_search_markdown(result: SearchResult, *, source_label: str) -> str:
     if result.per_source:
         counts = "・".join(f"{name} {count} 件" for name, count in result.per_source.items())
         head += f"（{counts}）"
+    # 無作為の並びは、同じ順を取り直せるように種を出す
+    if result.seed is not None:
+        head += f"・種 {result.seed}"
     lines = [*([OUTSIDE_SCOPE_LINE] if result.outside_scope else []), head, ""]
     if result.groups:
         lines.extend(["| 値 | 件数 |", "| --- | --- |"])

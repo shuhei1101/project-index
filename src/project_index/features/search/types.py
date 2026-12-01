@@ -134,6 +134,14 @@ class SearchRequest(BaseModel):
     max_chars_per_field: int | None = None
     snippets: Snippets | None = None
     repeat_seen: bool = False
+    seed: int | None = Field(
+        default=None,
+        description="order_by: [{field: @random}] の種（0〜4294967295）。省くとサーバーが決める",
+    )
+    exclude_seen: bool = Field(
+        default=False,
+        description="true のとき、この会話で本文を返却済みの文書を一覧・件数・集計から除く",
+    )
     format: Literal["markdown", "json"] = "markdown"
     cwd: str | None = Field(default=None, description=CWD_DESCRIPTION)
     outside_scope: bool = Field(
@@ -248,6 +256,10 @@ class SearchResult:
     outside_scope: bool = False
     # `search_exclude` に該当して除いた件数（1 件以上除いたときだけ）
     excluded_count: int | None = None
+    # 無作為の並びに使用した種（`order_by` が `@random` のときだけ）
+    seed: int | None = None
+    # この会話で本文を返却済みとして除いた件数（`exclude_seen` で 1 件以上除いたときだけ）
+    seen_excluded_count: int | None = None
 
 
 class MatchWordsRequest(BaseModel):
