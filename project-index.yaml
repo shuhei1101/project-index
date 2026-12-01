@@ -306,13 +306,30 @@ documents:
   - id: root
     title: リポジトリの直下と docs/ の直下のファイル
     paths: [files.yaml]
-    exclude: ["docs/pr/**"]
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
       ref: design-schemas/v9.2.0
     records: files
     body_file: path
+  - id: files_pr
+    title: PR ドキュメントの Markdown
+    paths: ["docs/pr/files.yml"]
+    exclude: ["*.yaml", "*.log", "*.py", "*.sh", "*.png", "*.tsv", "*.json", "*.jsonl", "*.gz", "*.txt", "*.out", "*.diff"]
+    schema:
+      source: knowledge
+      path: schemas/knowledge-files.schema.yaml
+      ref: design-schemas/v9.2.0
+    records: files
+    body_file: path
+  - id: pr_tasks
+    title: PR ドキュメントのタスク一覧
+    paths: ["docs/pr/*/tasks.yaml"]
+    schema:
+      source: ai-monitor
+      path: schemas/pr-tasks.schema.yaml
+      ref: 35f31504bee41fd940b50014314c205b091d910d
+    converter: ai-monitor-pr-tasks
   - id: prompts
     title: プロンプト
     paths: [content/prompts/**/*.yaml]
@@ -438,6 +455,8 @@ documents:
 converters:
   - id: prompt-doc
     run: [project-index, prompt-doc]
+  - id: ai-monitor-pr-tasks
+    run: [sh, -c, 'root="$PWD" && cd "$AI_MONITOR_HOME" && PYTHONPATH=src exec uv run python -m ai_monitor.design_docs dev-docs-convert --root "$root"']
 nav:
   tabs:
     - title: はじめに

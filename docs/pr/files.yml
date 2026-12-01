@@ -1,0 +1,2022 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v9.2.0/schemas/knowledge-files.schema.yaml
+files:
+- path: 3/README.md
+  name: 'PR #3 目次と概要'
+  description: 'PR #3「project-index のプロジェクトを立ち上げる」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 3/要件.md
+  name: 'PR #3 要件と変更箇所の由来'
+  description: 'PR #3「project-index のプロジェクトを立ち上げる」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 3/project-index.md
+  name: 'PR #3 project-index の計画書'
+  description: 'PR #3「project-index のプロジェクトを立ち上げる」のproject-index の計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 5/README.md
+  name: 'PR #5 目次と概要'
+  description: 'PR #5「release/v0.1.0」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 13/README.md
+  name: 'PR #13 目次と概要'
+  description: 'PR #13「dev/ を廃止して文書を docs/ 1 つにまとめ、ai-monitor#3307 と同じ構成へ移す」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 13/要件.md
+  name: 'PR #13 要件と変更箇所の由来'
+  description: 'PR #13「dev/ を廃止して文書を docs/ 1 つにまとめ、ai-monitor#3307 と同じ構成へ移す」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 13/プラグイン.md
+  name: 'PR #13 プラグインの計画書'
+  description: 'PR #13「dev/ を廃止して文書を docs/ 1 つにまとめ、ai-monitor#3307 と同じ構成へ移す」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 13/索引のサーバー.md
+  name: 'PR #13 索引のサーバーの計画書'
+  description: 'PR #13「dev/ を廃止して文書を docs/ 1 つにまとめ、ai-monitor#3307 と同じ構成へ移す」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 15/README.md
+  name: 'PR #15 目次と概要'
+  description: 'PR #15「dev-docs の文書の MCP・管理の MCP・配信元の読み込みとプラグインを移し、画面のサーバー向けの読み取り API と端末の設定の API を提供する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 15/要件.md
+  name: 'PR #15 要件と変更箇所の由来'
+  description: 'PR #15「dev-docs の文書の MCP・管理の MCP・配信元の読み込みとプラグインを移し、画面のサーバー向けの読み取り API と端末の設定の API を提供する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 15/プラグイン.md
+  name: 'PR #15 プラグインの計画書'
+  description: 'PR #15「dev-docs の文書の MCP・管理の MCP・配信元の読み込みとプラグインを移し、画面のサーバー向けの読み取り API と端末の設定の API を提供する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 15/索引のサーバー.md
+  name: 'PR #15 索引のサーバーの計画書'
+  description: 'PR #15「dev-docs の文書の MCP・管理の MCP・配信元の読み込みとプラグインを移し、画面のサーバー向けの読み取り API と端末の設定の API を提供する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 19/README.md
+  name: 'PR #19 目次と概要'
+  description: 'PR #19「リポジトリの直下の配信元の設定 dev-docs.yaml を project-index.yaml へ改名する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 19/要件.md
+  name: 'PR #19 要件と変更箇所の由来'
+  description: 'PR #19「リポジトリの直下の配信元の設定 dev-docs.yaml を project-index.yaml へ改名する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 21/README.md
+  name: 'PR #21 目次と概要'
+  description: 'PR #21「配信元の設定の paths[] の基準のフォルダの指定と、端末の設定の最上位の知らないキーの警告を追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 21/要件.md
+  name: 'PR #21 要件と変更箇所の由来'
+  description: 'PR #21「配信元の設定の paths[] の基準のフォルダの指定と、端末の設定の最上位の知らないキーの警告を追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 21/索引のサーバー.md
+  name: 'PR #21 索引のサーバーの計画書'
+  description: 'PR #21「配信元の設定の paths[] の基準のフォルダの指定と、端末の設定の最上位の知らないキーの警告を追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 22/README.md
+  name: 'PR #22 目次と概要'
+  description: 'PR #22「端末の設定の保存で、送信されなかった配信元の行のキー（outside_read など）をファイルの今の値で残す」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 22/要件.md
+  name: 'PR #22 要件と変更箇所の由来'
+  description: 'PR #22「端末の設定の保存で、送信されなかった配信元の行のキー（outside_read など）をファイルの今の値で残す」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 22/索引のサーバー.md
+  name: 'PR #22 索引のサーバーの計画書'
+  description: 'PR #22「端末の設定の保存で、送信されなかった配信元の行のキー（outside_read など）をファイルの今の値で残す」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 23/README.md
+  name: 'PR #23 目次と概要'
+  description: 'PR #23「dev-docs から移した文書を mdmark の書き方と表し方の優先順位に合わせる」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 23/要件.md
+  name: 'PR #23 要件と変更箇所の由来'
+  description: 'PR #23「dev-docs から移した文書を mdmark の書き方と表し方の優先順位に合わせる」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 23/プラグイン.md
+  name: 'PR #23 プラグインの計画書'
+  description: 'PR #23「dev-docs から移した文書を mdmark の書き方と表し方の優先順位に合わせる」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 23/索引のサーバー.md
+  name: 'PR #23 索引のサーバーの計画書'
+  description: 'PR #23「dev-docs から移した文書を mdmark の書き方と表し方の優先順位に合わせる」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 25/README.md
+  name: 'PR #25 目次と概要'
+  description: 'PR #25「dev-docs から移した処理の lint の既存の違反を解消し、ベースラインを除外する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 25/要件.md
+  name: 'PR #25 要件と変更箇所の由来'
+  description: 'PR #25「dev-docs から移した処理の lint の既存の違反を解消し、ベースラインを除外する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 25/プラグイン.md
+  name: 'PR #25 プラグインの計画書'
+  description: 'PR #25「dev-docs から移した処理の lint の既存の違反を解消し、ベースラインを除外する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 25/索引のサーバー.md
+  name: 'PR #25 索引のサーバーの計画書'
+  description: 'PR #25「dev-docs から移した処理の lint の既存の違反を解消し、ベースラインを除外する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 28/README.md
+  name: 'PR #28 目次と概要'
+  description: 'PR #28「端末の負荷が高い間にリビジョンの書き出しの git archive が待ち時間の上限で止まらないようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 28/要件.md
+  name: 'PR #28 要件と変更箇所の由来'
+  description: 'PR #28「端末の負荷が高い間にリビジョンの書き出しの git archive が待ち時間の上限で止まらないようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 28/索引のサーバー.md
+  name: 'PR #28 索引のサーバーの計画書'
+  description: 'PR #28「端末の負荷が高い間にリビジョンの書き出しの git archive が待ち時間の上限で止まらないようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 29/README.md
+  name: 'PR #29 目次と概要'
+  description: 'PR #29「端末の設定の配信元を、1 行ずつバージョンを照合して追加・変更・削除する API を追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 29/要件.md
+  name: 'PR #29 要件と変更箇所の由来'
+  description: 'PR #29「端末の設定の配信元を、1 行ずつバージョンを照合して追加・変更・削除する API を追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 29/索引のサーバー.md
+  name: 'PR #29 索引のサーバーの計画書'
+  description: 'PR #29「端末の設定の配信元を、1 行ずつバージョンを照合して追加・変更・削除する API を追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 32/README.md
+  name: 'PR #32 目次と概要'
+  description: 'PR #32「ソースコードとテストの管理用の YAML を配信元に加え、設計書への related（implements・tests）を張る」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 32/要件.md
+  name: 'PR #32 要件と変更箇所の由来'
+  description: 'PR #32「ソースコードとテストの管理用の YAML を配信元に加え、設計書への related（implements・tests）を張る」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 32/プラグイン.md
+  name: 'PR #32 プラグインの計画書'
+  description: 'PR #32「ソースコードとテストの管理用の YAML を配信元に加え、設計書への related（implements・tests）を張る」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 32/索引のサーバー.md
+  name: 'PR #32 索引のサーバーの計画書'
+  description: 'PR #32「ソースコードとテストの管理用の YAML を配信元に加え、設計書への related（implements・tests）を張る」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 34/README.md
+  name: 'PR #34 目次と概要'
+  description: 'PR #34「配信元の設定の files_guide の行の exclude から管理用の YAML に該当する *.yml を除外する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 34/要件.md
+  name: 'PR #34 要件と変更箇所の由来'
+  description: 'PR #34「配信元の設定の files_guide の行の exclude から管理用の YAML に該当する *.yml を除外する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 41/README.md
+  name: 'PR #41 目次と概要'
+  description: 'PR #41「write_docs で worktree を指定したとき、そのワークツリーの配信元の設定で種類を参照する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 41/要件.md
+  name: 'PR #41 要件と変更箇所の由来'
+  description: 'PR #41「write_docs で worktree を指定したとき、そのワークツリーの配信元の設定で種類を参照する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 41/索引のサーバー.md
+  name: 'PR #41 索引のサーバーの計画書'
+  description: 'PR #41「write_docs で worktree を指定したとき、そのワークツリーの配信元の設定で種類を参照する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 42/README.md
+  name: 'PR #42 目次と概要'
+  description: 'PR #42「スキーマの $defs の中の相対パスの $ref を解決し、解決できない参照は理由の分かるエラーで返却する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 42/要件.md
+  name: 'PR #42 要件と変更箇所の由来'
+  description: 'PR #42「スキーマの $defs の中の相対パスの $ref を解決し、解決できない参照は理由の分かるエラーで返却する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 42/索引のサーバー.md
+  name: 'PR #42 索引のサーバーの計画書'
+  description: 'PR #42「スキーマの $defs の中の相対パスの $ref を解決し、解決できない参照は理由の分かるエラーで返却する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 43/README.md
+  name: 'PR #43 目次と概要'
+  description: 'PR #43「PreToolUse のフックの出力に permissionDecision を付け、auto モードで書き換えた呼び出しが拒否されないようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 43/要件.md
+  name: 'PR #43 要件と変更箇所の由来'
+  description: 'PR #43「PreToolUse のフックの出力に permissionDecision を付け、auto モードで書き換えた呼び出しが拒否されないようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 43/プラグイン.md
+  name: 'PR #43 プラグインの計画書'
+  description: 'PR #43「PreToolUse のフックの出力に permissionDecision を付け、auto モードで書き換えた呼び出しが拒否されないようにする」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 48/README.md
+  name: 'PR #48 目次と概要'
+  description: 'PR #48「describe の単体テストの fixture で型の付いた request.keywords からテスト名を判定し、pyright の reportUnknownMemberType を解消する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 48/要件.md
+  name: 'PR #48 要件と変更箇所の由来'
+  description: 'PR #48「describe の単体テストの fixture で型の付いた request.keywords からテスト名を判定し、pyright の reportUnknownMemberType を解消する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 48/索引のサーバー.md
+  name: 'PR #48 索引のサーバーの計画書'
+  description: 'PR #48「describe の単体テストの fixture で型の付いた request.keywords からテスト名を判定し、pyright の reportUnknownMemberType を解消する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 49/README.md
+  name: 'PR #49 目次と概要'
+  description: 'PR #49「読み取り API の文書の一覧に値とバージョンを、文書の取得に行の要素の指定を、検索の結果に文書の ID を、配信元の設定に diff と解いたスキーマを追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 49/要件.md
+  name: 'PR #49 要件と変更箇所の由来'
+  description: 'PR #49「読み取り API の文書の一覧に値とバージョンを、文書の取得に行の要素の指定を、検索の結果に文書の ID を、配信元の設定に diff と解いたスキーマを追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 49/索引のサーバー.md
+  name: 'PR #49 索引のサーバーの計画書'
+  description: 'PR #49「読み取り API の文書の一覧に値とバージョンを、文書の取得に行の要素の指定を、検索の結果に文書の ID を、配信元の設定に diff と解いたスキーマを追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 50/README.md
+  name: 'PR #50 目次と概要'
+  description: 'PR #50「write_docs で worktree を省き cwd にワークツリーを指定すると TargetIsCloneError が返る不具合を修正する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 50/要件.md
+  name: 'PR #50 要件と変更箇所の由来'
+  description: 'PR #50「write_docs で worktree を省き cwd にワークツリーを指定すると TargetIsCloneError が返る不具合を修正する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 50/索引のサーバー.md
+  name: 'PR #50 索引のサーバーの計画書'
+  description: 'PR #50「write_docs で worktree を省き cwd にワークツリーを指定すると TargetIsCloneError が返る不具合を修正する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 52/README.md
+  name: 'PR #52 目次と概要'
+  description: 'PR #52「配信元の設定の取得（IF-23）の応答の例の github のキーを、実装の issueLabels に合わせる」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 52/要件.md
+  name: 'PR #52 要件と変更箇所の由来'
+  description: 'PR #52「配信元の設定の取得（IF-23）の応答の例の github のキーを、実装の issueLabels に合わせる」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 52/索引のサーバー.md
+  name: 'PR #52 索引のサーバーの計画書'
+  description: 'PR #52「配信元の設定の取得（IF-23）の応答の例の github のキーを、実装の issueLabels に合わせる」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 54/README.md
+  name: 'PR #54 目次と概要'
+  description: 'PR #54「読み取り API の文書の一覧と文書の取得に、resolve_metadata で解決した共通のキーを返却する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 54/要件.md
+  name: 'PR #54 要件と変更箇所の由来'
+  description: 'PR #54「読み取り API の文書の一覧と文書の取得に、resolve_metadata で解決した共通のキーを返却する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 54/索引のサーバー.md
+  name: 'PR #54 索引のサーバーの計画書'
+  description: 'PR #54「読み取り API の文書の一覧と文書の取得に、resolve_metadata で解決した共通のキーを返却する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 55/README.md
+  name: 'PR #55 目次と概要'
+  description: 'PR #55「配信元の設定に「使う場面」（when）を持たせ、describe と MCP の instructions で案内する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 55/要件.md
+  name: 'PR #55 要件と変更箇所の由来'
+  description: 'PR #55「配信元の設定に「使う場面」（when）を持たせ、describe と MCP の instructions で案内する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 55/索引のサーバー.md
+  name: 'PR #55 索引のサーバーの計画書'
+  description: 'PR #55「配信元の設定に「使う場面」（when）を持たせ、describe と MCP の instructions で案内する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 56/README.md
+  name: 'PR #56 目次と概要'
+  description: 'PR #56「サーバーのスキーマの title・description の文言を AI slop の単語の対応表に合わせて修正する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 56/要件.md
+  name: 'PR #56 要件と変更箇所の由来'
+  description: 'PR #56「サーバーのスキーマの title・description の文言を AI slop の単語の対応表に合わせて修正する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 56/索引のサーバー.md
+  name: 'PR #56 索引のサーバーの計画書'
+  description: 'PR #56「サーバーのスキーマの title・description の文言を AI slop の単語の対応表に合わせて修正する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 58/README.md
+  name: 'PR #58 目次と概要'
+  description: 'PR #58「スキーマの参照先の別のファイルの中で循環する $defs の参照を、参照元のファイルの定義へ向けて検査する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 58/要件.md
+  name: 'PR #58 要件と変更箇所の由来'
+  description: 'PR #58「スキーマの参照先の別のファイルの中で循環する $defs の参照を、参照元のファイルの定義へ向けて検査する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 58/索引のサーバー.md
+  name: 'PR #58 索引のサーバーの計画書'
+  description: 'PR #58「スキーマの参照先の別のファイルの中で循環する $defs の参照を、参照元のファイルの定義へ向けて検査する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 61/README.md
+  name: 'PR #61 目次と概要'
+  description: 'PR #61「配信元の ID の重なりで行を入れ替えたときに、除外した行の文書のキャッシュを破棄する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 61/要件.md
+  name: 'PR #61 要件と変更箇所の由来'
+  description: 'PR #61「配信元の ID の重なりで行を入れ替えたときに、除外した行の文書のキャッシュを破棄する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 61/索引のサーバー.md
+  name: 'PR #61 索引のサーバーの計画書'
+  description: 'PR #61「配信元の ID の重なりで行を入れ替えたときに、除外した行の文書のキャッシュを破棄する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 62/README.md
+  name: 'PR #62 目次と概要'
+  description: 'PR #62「文書のメタデータの visibility を共通のキーに追加し、読み取り API の文書の一覧・文書の取得で値を返却する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 62/要件.md
+  name: 'PR #62 要件と変更箇所の由来'
+  description: 'PR #62「文書のメタデータの visibility を共通のキーに追加し、読み取り API の文書の一覧・文書の取得で値を返却する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 62/索引のサーバー.md
+  name: 'PR #62 索引のサーバーの計画書'
+  description: 'PR #62「文書のメタデータの visibility を共通のキーに追加し、読み取り API の文書の一覧・文書の取得で値を返却する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 63/README.md
+  name: 'PR #63 目次と概要'
+  description: 'PR #63「設計書・公開ドキュメント・コメントに残る設定の項目名の文言を AI slop の単語の対応表に合わせて修正する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 63/要件.md
+  name: 'PR #63 要件と変更箇所の由来'
+  description: 'PR #63「設計書・公開ドキュメント・コメントに残る設定の項目名の文言を AI slop の単語の対応表に合わせて修正する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 63/索引のサーバー.md
+  name: 'PR #63 索引のサーバーの計画書'
+  description: 'PR #63「設計書・公開ドキュメント・コメントに残る設定の項目名の文言を AI slop の単語の対応表に合わせて修正する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 68/README.md
+  name: 'PR #68 目次と概要'
+  description: 'PR #68「設定の項目名以外に残る「控え」の文言を AI slop の単語の対応表に合わせて修正する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 68/要件.md
+  name: 'PR #68 要件と変更箇所の由来'
+  description: 'PR #68「設定の項目名以外に残る「控え」の文言を AI slop の単語の対応表に合わせて修正する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 68/索引のサーバー.md
+  name: 'PR #68 索引のサーバーの計画書'
+  description: 'PR #68「設定の項目名以外に残る「控え」の文言を AI slop の単語の対応表に合わせて修正する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 70/README.md
+  name: 'PR #70 目次と概要'
+  description: 'PR #70「設計書の文書を書き換える（クラス図の click の ID の参照・タグとエイリアスと用語の付与・「返し済み」「読める」「置き場所」「束ねる」の文言の修正）」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 70/要件.md
+  name: 'PR #70 要件と変更箇所の由来'
+  description: 'PR #70「設計書の文書を書き換える（クラス図の click の ID の参照・タグとエイリアスと用語の付与・「返し済み」「読める」「置き場所」「束ねる」の文言の修正）」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 70/プラグイン.md
+  name: 'PR #70 プラグインの計画書'
+  description: 'PR #70「設計書の文書を書き換える（クラス図の click の ID の参照・タグとエイリアスと用語の付与・「返し済み」「読める」「置き場所」「束ねる」の文言の修正）」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 70/索引のサーバー.md
+  name: 'PR #70 索引のサーバーの計画書'
+  description: 'PR #70「設計書の文書を書き換える（クラス図の click の ID の参照・タグとエイリアスと用語の付与・「返し済み」「読める」「置き場所」「束ねる」の文言の修正）」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 73/README.md
+  name: 'PR #73 目次と概要'
+  description: 'PR #73「フォルダ構成の設計書（layout）を作成し、今のフォルダ構成をレビューの観点で確認する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 73/要件.md
+  name: 'PR #73 要件と変更箇所の由来'
+  description: 'PR #73「フォルダ構成の設計書（layout）を作成し、今のフォルダ構成をレビューの観点で確認する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 77/README.md
+  name: 'PR #77 目次と概要'
+  description: 'PR #77「PR ドキュメントの dev/pr/13/ を docs/pr/13/ へ移し、dev/ フォルダを削除する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 77/要件.md
+  name: 'PR #77 要件と変更箇所の由来'
+  description: 'PR #77「PR ドキュメントの dev/pr/13/ を docs/pr/13/ へ移し、dev/ フォルダを削除する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 80/README.md
+  name: 'PR #80 目次と概要'
+  description: 'PR #80「AI Monitor v0.4.0 の配布物へ追従する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 80/要件.md
+  name: 'PR #80 要件と変更箇所の由来'
+  description: 'PR #80「AI Monitor v0.4.0 の配布物へ追従する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 82/README.md
+  name: 'PR #82 目次と概要'
+  description: 'PR #82「文書の MCP の時間切れの応答と書き込みの成否を一致させ、書き込まなかった理由を返却し、worktree を指定した読み取りを上限の内に返却する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 82/要件.md
+  name: 'PR #82 要件と変更箇所の由来'
+  description: 'PR #82「文書の MCP の時間切れの応答と書き込みの成否を一致させ、書き込まなかった理由を返却し、worktree を指定した読み取りを上限の内に返却する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 82/索引のサーバー.md
+  name: 'PR #82 索引のサーバーの計画書'
+  description: 'PR #82「文書の MCP の時間切れの応答と書き込みの成否を一致させ、書き込まなかった理由を返却し、worktree を指定した読み取りを上限の内に返却する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 90/README.md
+  name: 'PR #90 目次と概要'
+  description: 'PR #90「コミットできないリポジトリを配信元にできるようにする（端末の設定で disk を指定し、*.local.* のファイルで運用する）」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 90/要件.md
+  name: 'PR #90 要件と変更箇所の由来'
+  description: 'PR #90「コミットできないリポジトリを配信元にできるようにする（端末の設定で disk を指定し、*.local.* のファイルで運用する）」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 90/プラグイン.md
+  name: 'PR #90 プラグインの計画書'
+  description: 'PR #90「コミットできないリポジトリを配信元にできるようにする（端末の設定で disk を指定し、*.local.* のファイルで運用する）」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 90/索引のサーバー.md
+  name: 'PR #90 索引のサーバーの計画書'
+  description: 'PR #90「コミットできないリポジトリを配信元にできるようにする（端末の設定で disk を指定し、*.local.* のファイルで運用する）」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 92/README.md
+  name: 'PR #92 目次と概要'
+  description: 'PR #92「端末の設定の保存・1 行の追加で expectedVersion を必須にし、write_docs・delete_docs で records・body_file の本文のファイルを書き込む」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 92/要件.md
+  name: 'PR #92 要件と変更箇所の由来'
+  description: 'PR #92「端末の設定の保存・1 行の追加で expectedVersion を必須にし、write_docs・delete_docs で records・body_file の本文のファイルを書き込む」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 92/索引のサーバー.md
+  name: 'PR #92 索引のサーバーの計画書'
+  description: 'PR #92「端末の設定の保存・1 行の追加で expectedVersion を必須にし、write_docs・delete_docs で records・body_file の本文のファイルを書き込む」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 93/README.md
+  name: 'PR #93 目次と概要'
+  description: 'PR #93「文書のマーカーと prompt_doc が生成するマーカーを mdmark の JSON の記載へ移す」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 93/要件.md
+  name: 'PR #93 要件と変更箇所の由来'
+  description: 'PR #93「文書のマーカーと prompt_doc が生成するマーカーを mdmark の JSON の記載へ移す」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 93/索引のサーバー.md
+  name: 'PR #93 索引のサーバーの計画書'
+  description: 'PR #93「文書のマーカーと prompt_doc が生成するマーカーを mdmark の JSON の記載へ移す」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 94/README.md
+  name: 'PR #94 目次と概要'
+  description: 'PR #94「配信元ごとの最初の問い合わせの時間切れを解消し、reload の応答の時点と読み直しの完了を status で見分けられるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 94/要件.md
+  name: 'PR #94 要件と変更箇所の由来'
+  description: 'PR #94「配信元ごとの最初の問い合わせの時間切れを解消し、reload の応答の時点と読み直しの完了を status で見分けられるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 94/索引のサーバー.md
+  name: 'PR #94 索引のサーバーの計画書'
+  description: 'PR #94「配信元ごとの最初の問い合わせの時間切れを解消し、reload の応答の時点と読み直しの完了を status で見分けられるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 96/README.md
+  name: 'PR #96 目次と概要'
+  description: 'PR #96「AI Monitor v0.5.0 の配布物へ追従する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 96/要件.md
+  name: 'PR #96 要件と変更箇所の由来'
+  description: 'PR #96「AI Monitor v0.5.0 の配布物へ追従する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 99/README.md
+  name: 'PR #99 目次と概要'
+  description: 'PR #99「documents[].metadata の列名に、どの深さの同じ名前の列もまとめて取り出す記載を追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 99/要件.md
+  name: 'PR #99 要件と変更箇所の由来'
+  description: 'PR #99「documents[].metadata の列名に、どの深さの同じ名前の列もまとめて取り出す記載を追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 99/索引のサーバー.md
+  name: 'PR #99 索引のサーバーの計画書'
+  description: 'PR #99「documents[].metadata の列名に、どの深さの同じ名前の列もまとめて取り出す記載を追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 103/README.md
+  name: 'PR #103 目次と概要'
+  description: 'PR #103「起動から GET /sources に応答するまでの時間（起動の後の全ての配信元の読み込み）を短くする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 103/要件.md
+  name: 'PR #103 要件と変更箇所の由来'
+  description: 'PR #103「起動から GET /sources に応答するまでの時間（起動の後の全ての配信元の読み込み）を短くする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 103/索引のサーバー.md
+  name: 'PR #103 索引のサーバーの計画書'
+  description: 'PR #103「起動から GET /sources に応答するまでの時間（起動の後の全ての配信元の読み込み）を短くする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 105/README.md
+  name: 'PR #105 目次と概要'
+  description: 'PR #105「リビジョンを指して文書を読むとき、converters[] のスクリプトへ読んでいる commit を環境変数で渡す」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 105/要件.md
+  name: 'PR #105 要件と変更箇所の由来'
+  description: 'PR #105「リビジョンを指して文書を読むとき、converters[] のスクリプトへ読んでいる commit を環境変数で渡す」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 105/索引のサーバー.md
+  name: 'PR #105 索引のサーバーの計画書'
+  description: 'PR #105「リビジョンを指して文書を読むとき、converters[] のスクリプトへ読んでいる commit を環境変数で渡す」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 106/README.md
+  name: 'PR #106 目次と概要'
+  description: 'PR #106「setup で仮のメタデータを段階的に読んで付け、2 回目以降は変わったファイルだけを見直す」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 106/しきい値の測定/README.md
+  name: 'PR #106 しきい値の測定/README'
+  description: 'PR #106「setup で仮のメタデータを段階的に読んで付け、2 回目以降は変わったファイルだけを見直す」のしきい値の測定/READMEを記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 106/要件.md
+  name: 'PR #106 要件と変更箇所の由来'
+  description: 'PR #106「setup で仮のメタデータを段階的に読んで付け、2 回目以降は変わったファイルだけを見直す」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 106/プラグイン.md
+  name: 'PR #106 プラグインの計画書'
+  description: 'PR #106「setup で仮のメタデータを段階的に読んで付け、2 回目以降は変わったファイルだけを見直す」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 106/索引のサーバー.md
+  name: 'PR #106 索引のサーバーの計画書'
+  description: 'PR #106「setup で仮のメタデータを段階的に読んで付け、2 回目以降は変わったファイルだけを見直す」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 109/README.md
+  name: 'PR #109 目次と概要'
+  description: 'PR #109「mdmark の参照を既定で develop の最新にし、設定でバージョンを固定できるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 109/要件.md
+  name: 'PR #109 要件と変更箇所の由来'
+  description: 'PR #109「mdmark の参照を既定で develop の最新にし、設定でバージョンを固定できるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 109/プラグイン.md
+  name: 'PR #109 プラグインの計画書'
+  description: 'PR #109「mdmark の参照を既定で develop の最新にし、設定でバージョンを固定できるようにする」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 109/索引のサーバー.md
+  name: 'PR #109 索引のサーバーの計画書'
+  description: 'PR #109「mdmark の参照を既定で develop の最新にし、設定でバージョンを固定できるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 111/README.md
+  name: 'PR #111 目次と概要'
+  description: 'PR #111「開発ドキュメントのタブとサイドバーを規約『開発ドキュメントのナビゲーション』に従って nav で定義し、目次を並べない」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 111/要件.md
+  name: 'PR #111 要件と変更箇所の由来'
+  description: 'PR #111「開発ドキュメントのタブとサイドバーを規約『開発ドキュメントのナビゲーション』に従って nav で定義し、目次を並べない」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 113/README.md
+  name: 'PR #113 目次と概要'
+  description: 'PR #113「setup の検索の範囲を全てのファイルにし、関連の候補・alias-inject との突き合わせ・メタデータの偏りの洗い出しを追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 113/しきい値の測定/README.md
+  name: 'PR #113 しきい値の測定/README'
+  description: 'PR #113「setup の検索の範囲を全てのファイルにし、関連の候補・alias-inject との突き合わせ・メタデータの偏りの洗い出しを追加する」のしきい値の測定/READMEを記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 113/要件.md
+  name: 'PR #113 要件と変更箇所の由来'
+  description: 'PR #113「setup の検索の範囲を全てのファイルにし、関連の候補・alias-inject との突き合わせ・メタデータの偏りの洗い出しを追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 113/プラグイン.md
+  name: 'PR #113 プラグインの計画書'
+  description: 'PR #113「setup の検索の範囲を全てのファイルにし、関連の候補・alias-inject との突き合わせ・メタデータの偏りの洗い出しを追加する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 113/索引のサーバー.md
+  name: 'PR #113 索引のサーバーの計画書'
+  description: 'PR #113「setup の検索の範囲を全てのファイルにし、関連の候補・alias-inject との突き合わせ・メタデータの偏りの洗い出しを追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 114/README.md
+  name: 'PR #114 目次と概要'
+  description: 'PR #114「設計書のスキーマを knowledge の参照へ切り替え、schemas/ の設計書のスキーマと配布する設定のスキーマを分ける」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 114/要件.md
+  name: 'PR #114 要件と変更箇所の由来'
+  description: 'PR #114「設計書のスキーマを knowledge の参照へ切り替え、schemas/ の設計書のスキーマと配布する設定のスキーマを分ける」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 114/プラグイン.md
+  name: 'PR #114 プラグインの計画書'
+  description: 'PR #114「設計書のスキーマを knowledge の参照へ切り替え、schemas/ の設計書のスキーマと配布する設定のスキーマを分ける」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 114/索引のサーバー.md
+  name: 'PR #114 索引のサーバーの計画書'
+  description: 'PR #114「設計書のスキーマを knowledge の参照へ切り替え、schemas/ の設計書のスキーマと配布する設定のスキーマを分ける」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 116/README.md
+  name: 'PR #116 目次と概要'
+  description: 'PR #116「テスト実行方法の層ごとに実行場所を決め、ランナーで回せる層を GitHub Actions の workflow で回す」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 116/要件.md
+  name: 'PR #116 要件と変更箇所の由来'
+  description: 'PR #116「テスト実行方法の層ごとに実行場所を決め、ランナーで回せる層を GitHub Actions の workflow で回す」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 116/索引のサーバー.md
+  name: 'PR #116 索引のサーバーの計画書'
+  description: 'PR #116「テスト実行方法の層ごとに実行場所を決め、ランナーで回せる層を GitHub Actions の workflow で回す」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 121/README.md
+  name: 'PR #121 目次と概要'
+  description: 'PR #121「develop の結合テストの fail を修正し、write_docs の書き出しで元のファイルの字下げを維持する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 121/要件.md
+  name: 'PR #121 要件と変更箇所の由来'
+  description: 'PR #121「develop の結合テストの fail を修正し、write_docs の書き出しで元のファイルの字下げを維持する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 121/索引のサーバー.md
+  name: 'PR #121 索引のサーバーの計画書'
+  description: 'PR #121「develop の結合テストの fail を修正し、write_docs の書き出しで元のファイルの字下げを維持する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 122/README.md
+  name: 'PR #122 目次と概要'
+  description: 'PR #122「templates/files.schema.yaml を knowledge の knowledge-files.schema.yaml に合わせる」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 122/要件.md
+  name: 'PR #122 要件と変更箇所の由来'
+  description: 'PR #122「templates/files.schema.yaml を knowledge の knowledge-files.schema.yaml に合わせる」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 122/プラグイン.md
+  name: 'PR #122 プラグインの計画書'
+  description: 'PR #122「templates/files.schema.yaml を knowledge の knowledge-files.schema.yaml に合わせる」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 122/索引のサーバー.md
+  name: 'PR #122 索引のサーバーの計画書'
+  description: 'PR #122「templates/files.schema.yaml を knowledge の knowledge-files.schema.yaml に合わせる」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 123/README.md
+  name: 'PR #123 目次と概要'
+  description: 'PR #123「setup がプロンプトのスキーマを配置するとき、$ref 先の common.schema.yaml も配信元へ配置する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 123/要件.md
+  name: 'PR #123 要件と変更箇所の由来'
+  description: 'PR #123「setup がプロンプトのスキーマを配置するとき、$ref 先の common.schema.yaml も配信元へ配置する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 123/プラグイン.md
+  name: 'PR #123 プラグインの計画書'
+  description: 'PR #123「setup がプロンプトのスキーマを配置するとき、$ref 先の common.schema.yaml も配信元へ配置する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 125/README.md
+  name: 'PR #125 目次と概要'
+  description: 'PR #125「管理用の YAML に shared/deadline.py と test_deadline.py の行を追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 125/要件.md
+  name: 'PR #125 要件と変更箇所の由来'
+  description: 'PR #125「管理用の YAML に shared/deadline.py と test_deadline.py の行を追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 125/索引のサーバー.md
+  name: 'PR #125 索引のサーバーの計画書'
+  description: 'PR #125「管理用の YAML に shared/deadline.py と test_deadline.py の行を追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 127/README.md
+  name: 'PR #127 目次と概要'
+  description: 'PR #127「単体テストの test_check_port 系がランナーでときどき PortInUseError で fail する不具合を修正する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 127/要件.md
+  name: 'PR #127 要件と変更箇所の由来'
+  description: 'PR #127「単体テストの test_check_port 系がランナーでときどき PortInUseError で fail する不具合を修正する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 127/索引のサーバー.md
+  name: 'PR #127 索引のサーバーの計画書'
+  description: 'PR #127「単体テストの test_check_port 系がランナーでときどき PortInUseError で fail する不具合を修正する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 131/README.md
+  name: 'PR #131 目次と概要'
+  description: 'PR #131「setup がプロンプトの行を記載するとき、content/prompts/ の YAML を管理用の YAML の行に記載せず 1 つの文書として配信する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 131/要件.md
+  name: 'PR #131 要件と変更箇所の由来'
+  description: 'PR #131「setup がプロンプトの行を記載するとき、content/prompts/ の YAML を管理用の YAML の行に記載せず 1 つの文書として配信する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 131/プラグイン.md
+  name: 'PR #131 プラグインの計画書'
+  description: 'PR #131「setup がプロンプトの行を記載するとき、content/prompts/ の YAML を管理用の YAML の行に記載せず 1 つの文書として配信する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 131/索引のサーバー.md
+  name: 'PR #131 索引のサーバーの計画書'
+  description: 'PR #131「setup がプロンプトの行を記載するとき、content/prompts/ の YAML を管理用の YAML の行に記載せず 1 つの文書として配信する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 132/README.md
+  name: 'PR #132 目次と概要'
+  description: 'PR #132「project-index 自身の配信元の検索の対象とメタデータを見直し、「読み直し」の文言を「再読み込み」に統一する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 132/要件.md
+  name: 'PR #132 要件と変更箇所の由来'
+  description: 'PR #132「project-index 自身の配信元の検索の対象とメタデータを見直し、「読み直し」の文言を「再読み込み」に統一する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 132/プラグイン.md
+  name: 'PR #132 プラグインの計画書'
+  description: 'PR #132「project-index 自身の配信元の検索の対象とメタデータを見直し、「読み直し」の文言を「再読み込み」に統一する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 132/索引のサーバー.md
+  name: 'PR #132 索引のサーバーの計画書'
+  description: 'PR #132「project-index 自身の配信元の検索の対象とメタデータを見直し、「読み直し」の文言を「再読み込み」に統一する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 137/README.md
+  name: 'PR #137 目次と概要'
+  description: 'PR #137「migrate・端末の設定の保存・write_nav・確認の時点の記録の書き出しで元のファイルの配列の字下げを保つ」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 137/要件.md
+  name: 'PR #137 要件と変更箇所の由来'
+  description: 'PR #137「migrate・端末の設定の保存・write_nav・確認の時点の記録の書き出しで元のファイルの配列の字下げを保つ」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 137/索引のサーバー.md
+  name: 'PR #137 索引のサーバーの計画書'
+  description: 'PR #137「migrate・端末の設定の保存・write_nav・確認の時点の記録の書き出しで元のファイルの配列の字下げを保つ」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 139/README.md
+  name: 'PR #139 目次と概要'
+  description: 'PR #139「テスト実行方法の run_runner で、起動した run を API で参照できるまで待ってから gh run watch を呼ぶ」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 139/要件.md
+  name: 'PR #139 要件と変更箇所の由来'
+  description: 'PR #139「テスト実行方法の run_runner で、起動した run を API で参照できるまで待ってから gh run watch を呼ぶ」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 139/索引のサーバー.md
+  name: 'PR #139 索引のサーバーの計画書'
+  description: 'PR #139「テスト実行方法の run_runner で、起動した run を API で参照できるまで待ってから gh run watch を呼ぶ」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 141/README.md
+  name: 'PR #141 目次と概要'
+  description: 'PR #141「管理用の YAML に無いファイルの判定・worktree を指定した読み取り・setup の初回の索引の同期を修正する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 141/要件.md
+  name: 'PR #141 要件と変更箇所の由来'
+  description: 'PR #141「管理用の YAML に無いファイルの判定・worktree を指定した読み取り・setup の初回の索引の同期を修正する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 141/プラグイン.md
+  name: 'PR #141 プラグインの計画書'
+  description: 'PR #141「管理用の YAML に無いファイルの判定・worktree を指定した読み取り・setup の初回の索引の同期を修正する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 141/索引のサーバー.md
+  name: 'PR #141 索引のサーバーの計画書'
+  description: 'PR #141「管理用の YAML に無いファイルの判定・worktree を指定した読み取り・setup の初回の索引の同期を修正する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 143/README.md
+  name: 'PR #143 目次と概要'
+  description: 'PR #143「check_project で 2 つの documents の行が同じファイルを文書にする配置を検出し、項目のパスで配列の要素を x-key の値で指せるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 143/要件.md
+  name: 'PR #143 要件と変更箇所の由来'
+  description: 'PR #143「check_project で 2 つの documents の行が同じファイルを文書にする配置を検出し、項目のパスで配列の要素を x-key の値で指せるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 143/索引のサーバー.md
+  name: 'PR #143 索引のサーバーの計画書'
+  description: 'PR #143「check_project で 2 つの documents の行が同じファイルを文書にする配置を検出し、項目のパスで配列の要素を x-key の値で指せるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 147/README.md
+  name: 'PR #147 目次と概要'
+  description: 'PR #147「起動の直後のリビジョンの書き出しの最中でも、開いた配信元の文書の一覧が待たされずに返るようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 147/要件.md
+  name: 'PR #147 要件と変更箇所の由来'
+  description: 'PR #147「起動の直後のリビジョンの書き出しの最中でも、開いた配信元の文書の一覧が待たされずに返るようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 147/索引のサーバー.md
+  name: 'PR #147 索引のサーバーの計画書'
+  description: 'PR #147「起動の直後のリビジョンの書き出しの最中でも、開いた配信元の文書の一覧が待たされずに返るようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 147/計測/instA/analysis.md
+  name: 'PR #147 計測/instA/analysis'
+  description: 'PR #147「起動の直後のリビジョンの書き出しの最中でも、開いた配信元の文書の一覧が待たされずに返るようにする」の計測/instA/analysisを記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 147/計測/instB/analysis.md
+  name: 'PR #147 計測/instB/analysis'
+  description: 'PR #147「起動の直後のリビジョンの書き出しの最中でも、開いた配信元の文書の一覧が待たされずに返るようにする」の計測/instB/analysisを記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 148/README.md
+  name: 'PR #148 目次と概要'
+  description: 'PR #148「nav の auto.filter で、行の metadata で対応付けたキーを配信元の検査が使用できる項目として受け付ける」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 148/要件.md
+  name: 'PR #148 要件と変更箇所の由来'
+  description: 'PR #148「nav の auto.filter で、行の metadata で対応付けたキーを配信元の検査が使用できる項目として受け付ける」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 148/索引のサーバー.md
+  name: 'PR #148 索引のサーバーの計画書'
+  description: 'PR #148「nav の auto.filter で、行の metadata で対応付けたキーを配信元の検査が使用できる項目として受け付ける」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 152/README.md
+  name: 'PR #152 目次と概要'
+  description: 'PR #152「文書の ID の重なりを check_project と起動時の警告の索引の同期で通知する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 152/要件.md
+  name: 'PR #152 要件と変更箇所の由来'
+  description: 'PR #152「文書の ID の重なりを check_project と起動時の警告の索引の同期で通知する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 152/索引のサーバー.md
+  name: 'PR #152 索引のサーバーの計画書'
+  description: 'PR #152「文書の ID の重なりを check_project と起動時の警告の索引の同期で通知する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 155/README.md
+  name: 'PR #155 目次と概要'
+  description: 'PR #155「project-index 自身の配信元の直下に管理用の YAML を配置し、直下と docs/ 直下のファイルを記載する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 155/要件.md
+  name: 'PR #155 要件と変更箇所の由来'
+  description: 'PR #155「project-index 自身の配信元の直下に管理用の YAML を配置し、直下と docs/ 直下のファイルを記載する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 157/README.md
+  name: 'PR #157 目次と概要'
+  description: 'PR #157「write_docs に文書の改名と、複数の文書・項目にまたがる単語の一括置換の操作を追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 157/要件.md
+  name: 'PR #157 要件と変更箇所の由来'
+  description: 'PR #157「write_docs に文書の改名と、複数の文書・項目にまたがる単語の一括置換の操作を追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 157/索引のサーバー.md
+  name: 'PR #157 索引のサーバーの計画書'
+  description: 'PR #157「write_docs に文書の改名と、複数の文書・項目にまたがる単語の一括置換の操作を追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 159/README.md
+  name: 'PR #159 目次と概要'
+  description: 'PR #159「write_docs の add_to・remove_from で x-key の値で配列の要素を指し、管理用の YAML に無いファイルの判定で .git のファイルと .gitignore に該当するファイルを数えない」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 159/要件.md
+  name: 'PR #159 要件と変更箇所の由来'
+  description: 'PR #159「write_docs の add_to・remove_from で x-key の値で配列の要素を指し、管理用の YAML に無いファイルの判定で .git のファイルと .gitignore に該当するファイルを数えない」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 159/索引のサーバー.md
+  name: 'PR #159 索引のサーバーの計画書'
+  description: 'PR #159「write_docs の add_to・remove_from で x-key の値で配列の要素を指し、管理用の YAML に無いファイルの判定で .git のファイルと .gitignore に該当するファイルを数えない」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 164/README.md
+  name: 'PR #164 目次と概要'
+  description: 'PR #164「write_docs の unset で x-key の値で配列の要素を指し、要素の選び方を含むパスを unset.{パス} の違反にする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 164/要件.md
+  name: 'PR #164 要件と変更箇所の由来'
+  description: 'PR #164「write_docs の unset で x-key の値で配列の要素を指し、要素の選び方を含むパスを unset.{パス} の違反にする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 164/索引のサーバー.md
+  name: 'PR #164 索引のサーバーの計画書'
+  description: 'PR #164「write_docs の unset で x-key の値で配列の要素を指し、要素の選び方を含むパスを unset.{パス} の違反にする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 165/README.md
+  name: 'PR #165 目次と概要'
+  description: 'PR #165「write_docs の rename・replace_text を、records・body_file の行の本文のファイルの中の旧 ID・旧パスと単語にも適用する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 165/要件.md
+  name: 'PR #165 要件と変更箇所の由来'
+  description: 'PR #165「write_docs の rename・replace_text を、records・body_file の行の本文のファイルの中の旧 ID・旧パスと単語にも適用する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 165/索引のサーバー.md
+  name: 'PR #165 索引のサーバーの計画書'
+  description: 'PR #165「write_docs の rename・replace_text を、records・body_file の行の本文のファイルの中の旧 ID・旧パスと単語にも適用する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 169/README.md
+  name: 'PR #169 目次と概要'
+  description: 'PR #169「write_docs の参照の型の項目のパスで、x-key の値に `[` `]` を含む要素を指せるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 169/要件.md
+  name: 'PR #169 要件と変更箇所の由来'
+  description: 'PR #169「write_docs の参照の型の項目のパスで、x-key の値に `[` `]` を含む要素を指せるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 169/索引のサーバー.md
+  name: 'PR #169 索引のサーバーの計画書'
+  description: 'PR #169「write_docs の参照の型の項目のパスで、x-key の値に `[` `]` を含む要素を指せるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 171/README.md
+  name: 'PR #171 目次と概要'
+  description: 'PR #171「起動の直後の文書の一覧の読み込みの完了待ち・git archive と、文書の多い配信元の読み込みの時間を短くする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 171/要件.md
+  name: 'PR #171 要件と変更箇所の由来'
+  description: 'PR #171「起動の直後の文書の一覧の読み込みの完了待ち・git archive と、文書の多い配信元の読み込みの時間を短くする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 171/索引のサーバー.md
+  name: 'PR #171 索引のサーバーの計画書'
+  description: 'PR #171「起動の直後の文書の一覧の読み込みの完了待ち・git archive と、文書の多い配信元の読み込みの時間を短くする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 173/README.md
+  name: 'PR #173 目次と概要'
+  description: 'PR #173「test.yml の paths で pytest のノード ID（`{ファイル}::{関数}`）を受け付け、関数の単位で結合テストをランナーで回せるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 173/要件.md
+  name: 'PR #173 要件と変更箇所の由来'
+  description: 'PR #173「test.yml の paths で pytest のノード ID（`{ファイル}::{関数}`）を受け付け、関数の単位で結合テストをランナーで回せるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 173/索引のサーバー.md
+  name: 'PR #173 索引のサーバーの計画書'
+  description: 'PR #173「test.yml の paths で pytest のノード ID（`{ファイル}::{関数}`）を受け付け、関数の単位で結合テストをランナーで回せるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 176/README.md
+  name: 'PR #176 目次と概要'
+  description: 'PR #176「worktree を指した write_docs・search_docs・trace_related を、worktree の project-index.yaml の行のスキーマの参照とメタデータの対応で検査・読み取りする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 176/要件.md
+  name: 'PR #176 要件と変更箇所の由来'
+  description: 'PR #176「worktree を指した write_docs・search_docs・trace_related を、worktree の project-index.yaml の行のスキーマの参照とメタデータの対応で検査・読み取りする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 176/索引のサーバー.md
+  name: 'PR #176 索引のサーバーの計画書'
+  description: 'PR #176「worktree を指した write_docs・search_docs・trace_related を、worktree の project-index.yaml の行のスキーマの参照とメタデータの対応で検査・読み取りする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 179/README.md
+  name: 'PR #179 目次と概要'
+  description: 'PR #179「write_docs の remove_from で x-key を持つオブジェクトの配列から x-key の値で要素を削除し、削除できない値を違反にする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 179/要件.md
+  name: 'PR #179 要件と変更箇所の由来'
+  description: 'PR #179「write_docs の remove_from で x-key を持つオブジェクトの配列から x-key の値で要素を削除し、削除できない値を違反にする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 179/索引のサーバー.md
+  name: 'PR #179 索引のサーバーの計画書'
+  description: 'PR #179「write_docs の remove_from で x-key を持つオブジェクトの配列から x-key の値で要素を削除し、削除できない値を違反にする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 181/README.md
+  name: 'PR #181 目次と概要'
+  description: 'PR #181「検査の読み取りの結果のキャッシュのキーに validators の行の定義・スクリプトの内容・参照する場所を含め、変わる前の結果を返却しないようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 181/要件.md
+  name: 'PR #181 要件と変更箇所の由来'
+  description: 'PR #181「検査の読み取りの結果のキャッシュのキーに validators の行の定義・スクリプトの内容・参照する場所を含め、変わる前の結果を返却しないようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 181/索引のサーバー.md
+  name: 'PR #181 索引のサーバーの計画書'
+  description: 'PR #181「検査の読み取りの結果のキャッシュのキーに validators の行の定義・スクリプトの内容・参照する場所を含め、変わる前の結果を返却しないようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 183/README.md
+  name: 'PR #183 目次と概要'
+  description: 'PR #183「write_docs の add_to が x-key の値の重なりを確かめずに要素を追加することと、要素を置き換える手順を IF-6 とガイドに記載する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 183/要件.md
+  name: 'PR #183 要件と変更箇所の由来'
+  description: 'PR #183「write_docs の add_to が x-key の値の重なりを確かめずに要素を追加することと、要素を置き換える手順を IF-6 とガイドに記載する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 183/索引のサーバー.md
+  name: 'PR #183 索引のサーバーの計画書'
+  description: 'PR #183「write_docs の add_to が x-key の値の重なりを確かめずに要素を追加することと、要素を置き換える手順を IF-6 とガイドに記載する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 184/README.md
+  name: 'PR #184 目次と概要'
+  description: 'PR #184「変換の結果のキャッシュのキーに変換のスクリプトの状態を含め、スクリプトを書き換えた後に前の結果を返却しないようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 184/要件.md
+  name: 'PR #184 要件と変更箇所の由来'
+  description: 'PR #184「変換の結果のキャッシュのキーに変換のスクリプトの状態を含め、スクリプトを書き換えた後に前の結果を返却しないようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 184/索引のサーバー.md
+  name: 'PR #184 索引のサーバーの計画書'
+  description: 'PR #184「変換の結果のキャッシュのキーに変換のスクリプトの状態を含め、スクリプトを書き換えた後に前の結果を返却しないようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 188/README.md
+  name: 'PR #188 目次と概要'
+  description: 'PR #188「records を持つ行で create の配置先を決められないときの修正案を修正する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 188/要件.md
+  name: 'PR #188 要件と変更箇所の由来'
+  description: 'PR #188「records を持つ行で create の配置先を決められないときの修正案を修正する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 188/索引のサーバー.md
+  name: 'PR #188 索引のサーバーの計画書'
+  description: 'PR #188「records を持つ行で create の配置先を決められないときの修正案を修正する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 191/README.md
+  name: 'PR #191 目次と概要'
+  description: 'PR #191「records を持たない行で create の配置先のファイル名に glob が残るときの修正案を修正する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 191/要件.md
+  name: 'PR #191 要件と変更箇所の由来'
+  description: 'PR #191「records を持たない行で create の配置先のファイル名に glob が残るときの修正案を修正する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 191/索引のサーバー.md
+  name: 'PR #191 索引のサーバーの計画書'
+  description: 'PR #191「records を持たない行で create の配置先のファイル名に glob が残るときの修正案を修正する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 192/README.md
+  name: 'PR #192 目次と概要'
+  description: 'PR #192「write_docs の text_edits の field の違反に、# で始まる参照の型の項目のパスと位置での指し方を案内する fix を付ける」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 192/要件.md
+  name: 'PR #192 要件と変更箇所の由来'
+  description: 'PR #192「write_docs の text_edits の field の違反に、# で始まる参照の型の項目のパスと位置での指し方を案内する fix を付ける」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 192/索引のサーバー.md
+  name: 'PR #192 索引のサーバーの計画書'
+  description: 'PR #192「write_docs の text_edits の field の違反に、# で始まる参照の型の項目のパスと位置での指し方を案内する fix を付ける」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 194/README.md
+  name: 'PR #194 目次と概要'
+  description: 'PR #194「records を持たない行で create の配置先が paths に該当しないときを違反にする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 194/要件.md
+  name: 'PR #194 要件と変更箇所の由来'
+  description: 'PR #194「records を持たない行で create の配置先が paths に該当しないときを違反にする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 194/索引のサーバー.md
+  name: 'PR #194 索引のサーバーの計画書'
+  description: 'PR #194「records を持たない行で create の配置先が paths に該当しないときを違反にする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 196/README.md
+  name: 'PR #196 目次と概要'
+  description: 'PR #196「配信元の設定で書き込み時の日時を付けないようにし、body_file の列を持たない要素を本文なしの文書として配信する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 196/要件.md
+  name: 'PR #196 要件と変更箇所の由来'
+  description: 'PR #196「配信元の設定で書き込み時の日時を付けないようにし、body_file の列を持たない要素を本文なしの文書として配信する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 196/索引のサーバー.md
+  name: 'PR #196 索引のサーバーの計画書'
+  description: 'PR #196「配信元の設定で書き込み時の日時を付けないようにし、body_file の列を持たない要素を本文なしの文書として配信する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 201/README.md
+  name: 'PR #201 目次と概要'
+  description: 'PR #201「配信元の登録・見直しの手順とメタデータを付ける基準をガイドへ移し、配信元が無い端末でも MCP から取得できるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 201/要件.md
+  name: 'PR #201 要件と変更箇所の由来'
+  description: 'PR #201「配信元の登録・見直しの手順とメタデータを付ける基準をガイドへ移し、配信元が無い端末でも MCP から取得できるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 201/プラグイン.md
+  name: 'PR #201 プラグインの計画書'
+  description: 'PR #201「配信元の登録・見直しの手順とメタデータを付ける基準をガイドへ移し、配信元が無い端末でも MCP から取得できるようにする」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 201/索引のサーバー.md
+  name: 'PR #201 索引のサーバーの計画書'
+  description: 'PR #201「配信元の登録・見直しの手順とメタデータを付ける基準をガイドへ移し、配信元が無い端末でも MCP から取得できるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 205/README.md
+  name: 'PR #205 目次と概要'
+  description: 'PR #205「書き込みの後に管理用の YAML などの修正を促すフックの通知と、会話の指摘を登録するスキルを追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 205/要件.md
+  name: 'PR #205 要件と変更箇所の由来'
+  description: 'PR #205「書き込みの後に管理用の YAML などの修正を促すフックの通知と、会話の指摘を登録するスキルを追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 205/プラグイン.md
+  name: 'PR #205 プラグインの計画書'
+  description: 'PR #205「書き込みの後に管理用の YAML などの修正を促すフックの通知と、会話の指摘を登録するスキルを追加する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 205/索引のサーバー.md
+  name: 'PR #205 索引のサーバーの計画書'
+  description: 'PR #205「書き込みの後に管理用の YAML などの修正を促すフックの通知と、会話の指摘を登録するスキルを追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 206/README.md
+  name: 'PR #206 目次と概要'
+  description: 'PR #206「メタデータを付ける基準を判定フローチャートに整理し、エイリアスを付ける基準を加える」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 206/要件.md
+  name: 'PR #206 要件と変更箇所の由来'
+  description: 'PR #206「メタデータを付ける基準を判定フローチャートに整理し、エイリアスを付ける基準を加える」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 208/README.md
+  name: 'PR #208 目次と概要'
+  description: 'PR #208「history/blob.py とそのテストの行を管理用の YAML へ追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 208/要件.md
+  name: 'PR #208 要件と変更箇所の由来'
+  description: 'PR #208「history/blob.py とそのテストの行を管理用の YAML へ追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 208/索引のサーバー.md
+  name: 'PR #208 索引のサーバーの計画書'
+  description: 'PR #208「history/blob.py とそのテストの行を管理用の YAML へ追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 210/README.mark.md
+  name: 'PR #210 目次と概要'
+  description: 'PR #210「write_docs・delete_docs に、書き込みの後に既定のブランチへコミットしてプッシュする指定（直コミット方式）を追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 210/要件.mark.md
+  name: 'PR #210 要件と変更箇所の由来'
+  description: 'PR #210「write_docs・delete_docs に、書き込みの後に既定のブランチへコミットしてプッシュする指定（直コミット方式）を追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 210/索引のサーバー.mark.md
+  name: 'PR #210 索引のサーバーの計画書'
+  description: 'PR #210「write_docs・delete_docs に、書き込みの後に既定のブランチへコミットしてプッシュする指定（直コミット方式）を追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 212/README.mark.md
+  name: 'PR #212 目次と概要'
+  description: 'PR #212「metadata の `**.` で集める列を、集めた結果が空の文書でも列の欠けに数えない」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 212/要件.mark.md
+  name: 'PR #212 要件と変更箇所の由来'
+  description: 'PR #212「metadata の `**.` で集める列を、集めた結果が空の文書でも列の欠けに数えない」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 212/索引のサーバー.mark.md
+  name: 'PR #212 索引のサーバーの計画書'
+  description: 'PR #212「metadata の `**.` で集める列を、集めた結果が空の文書でも列の欠けに数えない」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 216/README.mark.md
+  name: 'PR #216 目次と概要'
+  description: 'PR #216「負荷の高い間でも、文書の取得の読み取り API で文書 1 件の取得が待たされないようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 216/要件.mark.md
+  name: 'PR #216 要件と変更箇所の由来'
+  description: 'PR #216「負荷の高い間でも、文書の取得の読み取り API で文書 1 件の取得が待たされないようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 216/索引のサーバー.mark.md
+  name: 'PR #216 索引のサーバーの計画書'
+  description: 'PR #216「負荷の高い間でも、文書の取得の読み取り API で文書 1 件の取得が待たされないようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 219/README.mark.md
+  name: 'PR #219 目次と概要'
+  description: 'PR #219「search_docs の filter と group_by で、配列の中のオブジェクトのキー（uses[].id など）で絞れるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 219/要件.mark.md
+  name: 'PR #219 要件と変更箇所の由来'
+  description: 'PR #219「search_docs の filter と group_by で、配列の中のオブジェクトのキー（uses[].id など）で絞れるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 219/索引のサーバー.mark.md
+  name: 'PR #219 索引のサーバーの計画書'
+  description: 'PR #219「search_docs の filter と group_by で、配列の中のオブジェクトのキー（uses[].id など）で絞れるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 220/README.mark.md
+  name: 'PR #220 目次と概要'
+  description: 'PR #220「write_docs の create で、既にある本文のファイルを指す記録を作成できるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 220/要件.mark.md
+  name: 'PR #220 要件と変更箇所の由来'
+  description: 'PR #220「write_docs の create で、既にある本文のファイルを指す記録を作成できるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 220/索引のサーバー.mark.md
+  name: 'PR #220 索引のサーバーの計画書'
+  description: 'PR #220「write_docs の create で、既にある本文のファイルを指す記録を作成できるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 223/README.mark.md
+  name: 'PR #223 目次と概要'
+  description: 'PR #223「write_docs の set で、x-key の値で指した配列の要素に今は無いキーを追加できるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 223/要件.mark.md
+  name: 'PR #223 要件と変更箇所の由来'
+  description: 'PR #223「write_docs の set で、x-key の値で指した配列の要素に今は無いキーを追加できるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 223/索引のサーバー.mark.md
+  name: 'PR #223 索引のサーバーの計画書'
+  description: 'PR #223「write_docs の set で、x-key の値で指した配列の要素に今は無いキーを追加できるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 225/README.mark.md
+  name: 'PR #225 目次と概要'
+  description: 'PR #225「test_secrets.py の import の並びの lint 違反（ruff I001）を解消する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 225/要件.mark.md
+  name: 'PR #225 要件と変更箇所の由来'
+  description: 'PR #225「test_secrets.py の import の並びの lint 違反（ruff I001）を解消する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 225/索引のサーバー.mark.md
+  name: 'PR #225 索引のサーバーの計画書'
+  description: 'PR #225「test_secrets.py の import の並びの lint 違反（ruff I001）を解消する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 227/README.mark.md
+  name: 'PR #227 目次と概要'
+  description: 'PR #227「search_docs などの使える項目に、スキーマの allOf・anyOf・oneOf と循環する $ref の先のキーを含める」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 227/要件.mark.md
+  name: 'PR #227 要件と変更箇所の由来'
+  description: 'PR #227「search_docs などの使える項目に、スキーマの allOf・anyOf・oneOf と循環する $ref の先のキーを含める」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 227/索引のサーバー.mark.md
+  name: 'PR #227 索引のサーバーの計画書'
+  description: 'PR #227「search_docs などの使える項目に、スキーマの allOf・anyOf・oneOf と循環する $ref の先のキーを含める」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 228/README.mark.md
+  name: 'PR #228 目次と概要'
+  description: 'PR #228「write_docs の既にある本文のファイルの取り込みで、文書でない配信元のファイルを断る」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 228/要件.mark.md
+  name: 'PR #228 要件と変更箇所の由来'
+  description: 'PR #228「write_docs の既にある本文のファイルの取り込みで、文書でない配信元のファイルを断る」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 228/索引のサーバー.mark.md
+  name: 'PR #228 索引のサーバーの計画書'
+  description: 'PR #228「write_docs の既にある本文のファイルの取り込みで、文書でない配信元のファイルを断る」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 231/README.mark.md
+  name: 'PR #231 目次と概要'
+  description: 'PR #231「リポジトリの直下の project-index.yaml の 1 行目の $schema を project-index のスキーマへ向ける」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 231/要件.mark.md
+  name: 'PR #231 要件と変更箇所の由来'
+  description: 'PR #231「リポジトリの直下の project-index.yaml の 1 行目の $schema を project-index のスキーマへ向ける」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 233/README.mark.md
+  name: 'PR #233 目次と概要'
+  description: 'PR #233「端末の設定の API の追加・保存・1 行の変更で sources[].direct_commit をファイルの行へ書き出す」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 233/要件.mark.md
+  name: 'PR #233 要件と変更箇所の由来'
+  description: 'PR #233「端末の設定の API の追加・保存・1 行の変更で sources[].direct_commit をファイルの行へ書き出す」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 233/索引のサーバー.mark.md
+  name: 'PR #233 索引のサーバーの計画書'
+  description: 'PR #233「端末の設定の API の追加・保存・1 行の変更で sources[].direct_commit をファイルの行へ書き出す」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 235/README.mark.md
+  name: 'PR #235 目次と概要'
+  description: 'PR #235「MOD-67 の SettingsSourceAddRequest.source の型を SourceEntry にする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 235/要件.mark.md
+  name: 'PR #235 要件と変更箇所の由来'
+  description: 'PR #235「MOD-67 の SettingsSourceAddRequest.source の型を SourceEntry にする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 235/索引のサーバー.mark.md
+  name: 'PR #235 索引のサーバーの計画書'
+  description: 'PR #235「MOD-67 の SettingsSourceAddRequest.source の型を SourceEntry にする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 236/README.mark.md
+  name: 'PR #236 目次と概要'
+  description: 'PR #236「常駐サーバーが何時間稼働しても、文書の MCP・管理の MCP が時間切れにならず応答するようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 236/要件.mark.md
+  name: 'PR #236 要件と変更箇所の由来'
+  description: 'PR #236「常駐サーバーが何時間稼働しても、文書の MCP・管理の MCP が時間切れにならず応答するようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 236/索引のサーバー.mark.md
+  name: 'PR #236 索引のサーバーの計画書'
+  description: 'PR #236「常駐サーバーが何時間稼働しても、文書の MCP・管理の MCP が時間切れにならず応答するようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 239/README.mark.md
+  name: 'PR #239 目次と概要'
+  description: 'PR #239「MCP サーバー・スキルの設計書を knowledge のテンプレートで作成し、実装を設計書に合わせる」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 239/要件.mark.md
+  name: 'PR #239 要件と変更箇所の由来'
+  description: 'PR #239「MCP サーバー・スキルの設計書を knowledge のテンプレートで作成し、実装を設計書に合わせる」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 239/プラグイン.mark.md
+  name: 'PR #239 プラグインの計画書'
+  description: 'PR #239「MCP サーバー・スキルの設計書を knowledge のテンプレートで作成し、実装を設計書に合わせる」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 239/索引のサーバー.mark.md
+  name: 'PR #239 索引のサーバーの計画書'
+  description: 'PR #239「MCP サーバー・スキルの設計書を knowledge のテンプレートで作成し、実装を設計書に合わせる」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 242/README.mark.md
+  name: 'PR #242 目次と概要'
+  description: 'PR #242「write_docs の項目のパスで `.` を含むマップのキーを指せるようにし、解決できない unset を見逃さないようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 242/要件.mark.md
+  name: 'PR #242 要件と変更箇所の由来'
+  description: 'PR #242「write_docs の項目のパスで `.` を含むマップのキーを指せるようにし、解決できない unset を見逃さないようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 242/索引のサーバー.mark.md
+  name: 'PR #242 索引のサーバーの計画書'
+  description: 'PR #242「write_docs の項目のパスで `.` を含むマップのキーを指せるようにし、解決できない unset を見逃さないようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 243/README.mark.md
+  name: 'PR #243 目次と概要'
+  description: 'PR #243「type: skill のエージェントフローから SKILL.md を生成するコマンドを追加し、generators に登録する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 243/要件.mark.md
+  name: 'PR #243 要件と変更箇所の由来'
+  description: 'PR #243「type: skill のエージェントフローから SKILL.md を生成するコマンドを追加し、generators に登録する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 243/プラグイン.mark.md
+  name: 'PR #243 プラグインの計画書'
+  description: 'PR #243「type: skill のエージェントフローから SKILL.md を生成するコマンドを追加し、generators に登録する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 243/索引のサーバー.mark.md
+  name: 'PR #243 索引のサーバーの計画書'
+  description: 'PR #243「type: skill のエージェントフローから SKILL.md を生成するコマンドを追加し、generators に登録する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 246/README.mark.md
+  name: 'PR #246 目次と概要'
+  description: 'PR #246「delete_docs でスキルの ref の参照先のエージェントフローを削除する操作を断る」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 246/要件.mark.md
+  name: 'PR #246 要件と変更箇所の由来'
+  description: 'PR #246「delete_docs でスキルの ref の参照先のエージェントフローを削除する操作を断る」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 246/索引のサーバー.mark.md
+  name: 'PR #246 索引のサーバーの計画書'
+  description: 'PR #246「delete_docs でスキルの ref の参照先のエージェントフローを削除する操作を断る」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 249/README.mark.md
+  name: 'PR #249 目次と概要'
+  description: 'PR #249「削除した type: skill のエージェントフローの SKILL.md を後片付けする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 249/要件.mark.md
+  name: 'PR #249 要件と変更箇所の由来'
+  description: 'PR #249「削除した type: skill のエージェントフローの SKILL.md を後片付けする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 249/索引のサーバー.mark.md
+  name: 'PR #249 索引のサーバーの計画書'
+  description: 'PR #249「削除した type: skill のエージェントフローの SKILL.md を後片付けする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 251/README.mark.md
+  name: 'PR #251 目次と概要'
+  description: 'PR #251「配信元の設定で、文書のメタデータの値によって既定の検索から除く文書を指定できるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 251/要件.mark.md
+  name: 'PR #251 要件と変更箇所の由来'
+  description: 'PR #251「配信元の設定で、文書のメタデータの値によって既定の検索から除く文書を指定できるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 251/索引のサーバー.mark.md
+  name: 'PR #251 索引のサーバーの計画書'
+  description: 'PR #251「配信元の設定で、文書のメタデータの値によって既定の検索から除く文書を指定できるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 256/README.mark.md
+  name: 'PR #256 目次と概要'
+  description: 'PR #256「画面のサーバーから、直コミットつきで文書を書き込める経路と、その呼び出しの許可の決め方を追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 256/要件.mark.md
+  name: 'PR #256 要件と変更箇所の由来'
+  description: 'PR #256「画面のサーバーから、直コミットつきで文書を書き込める経路と、その呼び出しの許可の決め方を追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 256/索引のサーバー.mark.md
+  name: 'PR #256 索引のサーバーの計画書'
+  description: 'PR #256「画面のサーバーから、直コミットつきで文書を書き込める経路と、その呼び出しの許可の決め方を追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 259/README.mark.md
+  name: 'PR #259 目次と概要'
+  description: 'PR #259「test_serve.py のプロンプトの結合テスト 2 件が指すプロンプトのパスを、改名後の MCP サーバー名に合わせる」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 259/要件.mark.md
+  name: 'PR #259 要件と変更箇所の由来'
+  description: 'PR #259「test_serve.py のプロンプトの結合テスト 2 件が指すプロンプトのパスを、改名後の MCP サーバー名に合わせる」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 259/索引のサーバー.mark.md
+  name: 'PR #259 索引のサーバーの計画書'
+  description: 'PR #259「test_serve.py のプロンプトの結合テスト 2 件が指すプロンプトのパスを、改名後の MCP サーバー名に合わせる」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 260/README.mark.md
+  name: 'PR #260 目次と概要'
+  description: 'PR #260「公開ドキュメントのページ名『読み取りAPI』を、書き込みの API も含む HTTP の API の一覧として見直す」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 260/要件.mark.md
+  name: 'PR #260 要件と変更箇所の由来'
+  description: 'PR #260「公開ドキュメントのページ名『読み取りAPI』を、書き込みの API も含む HTTP の API の一覧として見直す」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 260/索引のサーバー.mark.md
+  name: 'PR #260 索引のサーバーの計画書'
+  description: 'PR #260「公開ドキュメントのページ名『読み取りAPI』を、書き込みの API も含む HTTP の API の一覧として見直す」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 262/README.mark.md
+  name: 'PR #262 目次と概要'
+  description: 'PR #262「SQLite の表の行を読み取り専用の文書として配信し、タグの検索と別名の照合の対象にする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 262/要件.mark.md
+  name: 'PR #262 要件と変更箇所の由来'
+  description: 'PR #262「SQLite の表の行を読み取り専用の文書として配信し、タグの検索と別名の照合の対象にする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 262/索引のサーバー.mark.md
+  name: 'PR #262 索引のサーバーの計画書'
+  description: 'PR #262「SQLite の表の行を読み取り専用の文書として配信し、タグの検索と別名の照合の対象にする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 264/README.mark.md
+  name: 'PR #264 目次と概要'
+  description: 'PR #264「画面からの直コミットが衝突したときに、修正をブランチに残して端末のスクリプトを実行し、項目ごとのバージョンを返却する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 264/要件.mark.md
+  name: 'PR #264 要件と変更箇所の由来'
+  description: 'PR #264「画面からの直コミットが衝突したときに、修正をブランチに残して端末のスクリプトを実行し、項目ごとのバージョンを返却する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 264/索引のサーバー.mark.md
+  name: 'PR #264 索引のサーバーの計画書'
+  description: 'PR #264「画面からの直コミットが衝突したときに、修正をブランチに残して端末のスクリプトを実行し、項目ごとのバージョンを返却する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 265/README.mark.md
+  name: 'PR #265 目次と概要'
+  description: 'PR #265「配信元の設定の search_exclude に該当する文書を、読み取り API の文書の一覧・語での検索と list_match_words からも除く」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 265/要件.mark.md
+  name: 'PR #265 要件と変更箇所の由来'
+  description: 'PR #265「配信元の設定の search_exclude に該当する文書を、読み取り API の文書の一覧・語での検索と list_match_words からも除く」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 265/索引のサーバー.mark.md
+  name: 'PR #265 索引のサーバーの計画書'
+  description: 'PR #265「配信元の設定の search_exclude に該当する文書を、読み取り API の文書の一覧・語での検索と list_match_words からも除く」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 268/README.mark.md
+  name: 'PR #268 目次と概要'
+  description: 'PR #268「直コミットで本文（@body）の書き換えを断りメタデータだけを許可する種類を配信元の設定で決められるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 268/要件.mark.md
+  name: 'PR #268 要件と変更箇所の由来'
+  description: 'PR #268「直コミットで本文（@body）の書き換えを断りメタデータだけを許可する種類を配信元の設定で決められるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 268/索引のサーバー.mark.md
+  name: 'PR #268 索引のサーバーの計画書'
+  description: 'PR #268「直コミットで本文（@body）の書き換えを断りメタデータだけを許可する種類を配信元の設定で決められるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 271/README.mark.md
+  name: 'PR #271 目次と概要'
+  description: 'PR #271「serve がログのハンドラを閉じた後に、裏のスレッドがログのファイルを開き直して残さないようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 271/要件.mark.md
+  name: 'PR #271 要件と変更箇所の由来'
+  description: 'PR #271「serve がログのハンドラを閉じた後に、裏のスレッドがログのファイルを開き直して残さないようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 271/索引のサーバー.mark.md
+  name: 'PR #271 索引のサーバーの計画書'
+  description: 'PR #271「serve がログのハンドラを閉じた後に、裏のスレッドがログのファイルを開き直して残さないようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 273/README.mark.md
+  name: 'PR #273 目次と概要'
+  description: 'PR #273「結合テストの準備の _direct_commit_lines を分けて complexipy の上限以下にする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 273/要件.mark.md
+  name: 'PR #273 要件と変更箇所の由来'
+  description: 'PR #273「結合テストの準備の _direct_commit_lines を分けて complexipy の上限以下にする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 273/索引のサーバー.mark.md
+  name: 'PR #273 索引のサーバーの計画書'
+  description: 'PR #273「結合テストの準備の _direct_commit_lines を分けて complexipy の上限以下にする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 274/README.mark.md
+  name: 'PR #274 目次と概要'
+  description: 'PR #274「SKILL.md の自動生成（project-index skill-md）を廃止する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 274/要件.mark.md
+  name: 'PR #274 要件と変更箇所の由来'
+  description: 'PR #274「SKILL.md の自動生成（project-index skill-md）を廃止する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 274/プラグイン.mark.md
+  name: 'PR #274 プラグインの計画書'
+  description: 'PR #274「SKILL.md の自動生成（project-index skill-md）を廃止する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 274/索引のサーバー.mark.md
+  name: 'PR #274 索引のサーバーの計画書'
+  description: 'PR #274「SKILL.md の自動生成（project-index skill-md）を廃止する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 275/README.mark.md
+  name: 'PR #275 目次と概要'
+  description: 'PR #275「画面のサーバーの書き込みの API から配信元の設定（project-index.yaml）を直コミットで書き換えられるようにするか決めて対応する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 275/要件.mark.md
+  name: 'PR #275 要件と変更箇所の由来'
+  description: 'PR #275「画面のサーバーの書き込みの API から配信元の設定（project-index.yaml）を直コミットで書き換えられるようにするか決めて対応する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 275/索引のサーバー.mark.md
+  name: 'PR #275 索引のサーバーの計画書'
+  description: 'PR #275「画面のサーバーの書き込みの API から配信元の設定（project-index.yaml）を直コミットで書き換えられるようにするか決めて対応する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 278/README.mark.md
+  name: 'PR #278 目次と概要'
+  description: 'PR #278「prompt-doc がプロンプトの部品の x-each とロールごとのメッセージの区切りを描画する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 278/要件.mark.md
+  name: 'PR #278 要件と変更箇所の由来'
+  description: 'PR #278「prompt-doc がプロンプトの部品の x-each とロールごとのメッセージの区切りを描画する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 278/索引のサーバー.mark.md
+  name: 'PR #278 索引のサーバーの計画書'
+  description: 'PR #278「prompt-doc がプロンプトの部品の x-each とロールごとのメッセージの区切りを描画する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 280/README.mark.md
+  name: 'PR #280 目次と概要'
+  description: 'PR #280「配信元の設定の取得の API が、本文の直コミットを断る種類を返却する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 280/要件.mark.md
+  name: 'PR #280 要件と変更箇所の由来'
+  description: 'PR #280「配信元の設定の取得の API が、本文の直コミットを断る種類を返却する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 280/索引のサーバー.mark.md
+  name: 'PR #280 索引のサーバーの計画書'
+  description: 'PR #280「配信元の設定の取得の API が、本文の直コミットを断る種類を返却する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 282/README.mark.md
+  name: 'PR #282 目次と概要'
+  description: 'PR #282「改名の参照元の書き換えと書き込みの後の通知の判定が文書の MCP の実行スロットを埋めないようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 282/要件.mark.md
+  name: 'PR #282 要件と変更箇所の由来'
+  description: 'PR #282「改名の参照元の書き換えと書き込みの後の通知の判定が文書の MCP の実行スロットを埋めないようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 282/索引のサーバー.mark.md
+  name: 'PR #282 索引のサーバーの計画書'
+  description: 'PR #282「改名の参照元の書き換えと書き込みの後の通知の判定が文書の MCP の実行スロットを埋めないようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 287/README.mark.md
+  name: 'PR #287 目次と概要'
+  description: 'PR #287「同じ配信元の書き込みのロックを待つ間に文書の MCP の実行スロットを持ち続けないようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 287/要件.mark.md
+  name: 'PR #287 要件と変更箇所の由来'
+  description: 'PR #287「同じ配信元の書き込みのロックを待つ間に文書の MCP の実行スロットを持ち続けないようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 287/索引のサーバー.mark.md
+  name: 'PR #287 索引のサーバーの計画書'
+  description: 'PR #287「同じ配信元の書き込みのロックを待つ間に文書の MCP の実行スロットを持ち続けないようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 288/README.mark.md
+  name: 'PR #288 目次と概要'
+  description: 'PR #288「配信元の 1 行の変更の結合テストの期待値を応答の writeApiConfig に追随させる」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 288/要件.mark.md
+  name: 'PR #288 要件と変更箇所の由来'
+  description: 'PR #288「配信元の 1 行の変更の結合テストの期待値を応答の writeApiConfig に追随させる」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 288/索引のサーバー.mark.md
+  name: 'PR #288 索引のサーバーの計画書'
+  description: 'PR #288「配信元の 1 行の変更の結合テストの期待値を応答の writeApiConfig に追随させる」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 289/README.mark.md
+  name: 'PR #289 目次と概要'
+  description: 'PR #289「クローンが既に最新で稼働中のプロセスだけが更新前のコードのときも update で起動し直す」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 289/要件.mark.md
+  name: 'PR #289 要件と変更箇所の由来'
+  description: 'PR #289「クローンが既に最新で稼働中のプロセスだけが更新前のコードのときも update で起動し直す」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 289/索引のサーバー.mark.md
+  name: 'PR #289 索引のサーバーの計画書'
+  description: 'PR #289「クローンが既に最新で稼働中のプロセスだけが更新前のコードのときも update で起動し直す」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 290/README.mark.md
+  name: 'PR #290 目次と概要'
+  description: 'PR #290「dev-docs のメタデータの画面から直コミットしてよい種類を project-index.yaml の direct_commit に追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 290/要件.mark.md
+  name: 'PR #290 要件と変更箇所の由来'
+  description: 'PR #290「dev-docs のメタデータの画面から直コミットしてよい種類を project-index.yaml の direct_commit に追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 292/README.mark.md
+  name: 'PR #292 目次と概要'
+  description: 'PR #292「ref を指定した読み取りで、そのリビジョンにだけある文書を 500 にせず返却する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 292/要件.mark.md
+  name: 'PR #292 要件と変更箇所の由来'
+  description: 'PR #292「ref を指定した読み取りで、そのリビジョンにだけある文書を 500 にせず返却する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 292/索引のサーバー.mark.md
+  name: 'PR #292 索引のサーバーの計画書'
+  description: 'PR #292「ref を指定した読み取りで、そのリビジョンにだけある文書を 500 にせず返却する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 294/README.mark.md
+  name: 'PR #294 目次と概要'
+  description: 'PR #294「write_docs の create で、配置先のパスを new_path で指定できるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 294/要件.mark.md
+  name: 'PR #294 要件と変更箇所の由来'
+  description: 'PR #294「write_docs の create で、配置先のパスを new_path で指定できるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 294/索引のサーバー.mark.md
+  name: 'PR #294 索引のサーバーの計画書'
+  description: 'PR #294「write_docs の create で、配置先のパスを new_path で指定できるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 296/README.mark.md
+  name: 'PR #296 目次と概要'
+  description: 'PR #296「write_docs の rename で、配信元の外を指す new_path を断る」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 296/要件.mark.md
+  name: 'PR #296 要件と変更箇所の由来'
+  description: 'PR #296「write_docs の rename で、配信元の外を指す new_path を断る」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 296/索引のサーバー.mark.md
+  name: 'PR #296 索引のサーバーの計画書'
+  description: 'PR #296「write_docs の rename で、配信元の外を指す new_path を断る」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 298/README.mark.md
+  name: 'PR #298 目次と概要'
+  description: 'PR #298「write_docs の create で、id のキーを持たない種類の文書の ID を new_path から決める」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 298/要件.mark.md
+  name: 'PR #298 要件と変更箇所の由来'
+  description: 'PR #298「write_docs の create で、id のキーを持たない種類の文書の ID を new_path から決める」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 298/索引のサーバー.mark.md
+  name: 'PR #298 索引のサーバーの計画書'
+  description: 'PR #298「write_docs の create で、id のキーを持たない種類の文書の ID を new_path から決める」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 300/README.mark.md
+  name: 'PR #300 目次と概要'
+  description: 'PR #300「語での検索の結果の文書ごとに、一致した行の数を返却する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 300/要件.mark.md
+  name: 'PR #300 要件と変更箇所の由来'
+  description: 'PR #300「語での検索の結果の文書ごとに、一致した行の数を返却する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 300/索引のサーバー.mark.md
+  name: 'PR #300 索引のサーバーの計画書'
+  description: 'PR #300「語での検索の結果の文書ごとに、一致した行の数を返却する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 303/README.mark.md
+  name: 'PR #303 目次と概要'
+  description: 'PR #303「開発ドキュメントのサイドバーで、インターフェース定義とモジュール構成のグループを入れ子にする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 303/要件.mark.md
+  name: 'PR #303 要件と変更箇所の由来'
+  description: 'PR #303「開発ドキュメントのサイドバーで、インターフェース定義とモジュール構成のグループを入れ子にする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 303/索引のサーバー.mark.md
+  name: 'PR #303 索引のサーバーの計画書'
+  description: 'PR #303「開発ドキュメントのサイドバーで、インターフェース定義とモジュール構成のグループを入れ子にする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 305/README.mark.md
+  name: 'PR #305 目次と概要'
+  description: 'PR #305「管理用の YAML に、書き込みの API のファイルとテスト 8 件の行を追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 305/要件.mark.md
+  name: 'PR #305 要件と変更箇所の由来'
+  description: 'PR #305「管理用の YAML に、書き込みの API のファイルとテスト 8 件の行を追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 305/索引のサーバー.mark.md
+  name: 'PR #305 索引のサーバーの計画書'
+  description: 'PR #305「管理用の YAML に、書き込みの API のファイルとテスト 8 件の行を追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 307/README.mark.md
+  name: 'PR #307 目次と概要'
+  description: 'PR #307「write_docs で触っていない項目のフロー形式の書き方を保ち、カンマで分かれたキーを検査で違反にする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 307/要件.mark.md
+  name: 'PR #307 要件と変更箇所の由来'
+  description: 'PR #307「write_docs で触っていない項目のフロー形式の書き方を保ち、カンマで分かれたキーを検査で違反にする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 307/索引のサーバー.mark.md
+  name: 'PR #307 索引のサーバーの計画書'
+  description: 'PR #307「write_docs で触っていない項目のフロー形式の書き方を保ち、カンマで分かれたキーを検査で違反にする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 309/README.mark.md
+  name: 'PR #309 目次と概要'
+  description: 'PR #309「search_docs に種つきの無作為の並びと、この会話で返却済みの文書を一覧から除く指定を追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 309/要件.mark.md
+  name: 'PR #309 要件と変更箇所の由来'
+  description: 'PR #309「search_docs に種つきの無作為の並びと、この会話で返却済みの文書を一覧から除く指定を追加する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 309/索引のサーバー.mark.md
+  name: 'PR #309 索引のサーバーの計画書'
+  description: 'PR #309「search_docs に種つきの無作為の並びと、この会話で返却済みの文書を一覧から除く指定を追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 312/README.mark.md
+  name: 'PR #312 目次と概要'
+  description: 'PR #312「setup の案内と配信元の雛形に PR ドキュメント（docs/pr/**）を配信する行を入れる」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 312/要件.mark.md
+  name: 'PR #312 要件と変更箇所の由来'
+  description: 'PR #312「setup の案内と配信元の雛形に PR ドキュメント（docs/pr/**）を配信する行を入れる」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 312/プラグイン.mark.md
+  name: 'PR #312 プラグインの計画書'
+  description: 'PR #312「setup の案内と配信元の雛形に PR ドキュメント（docs/pr/**）を配信する行を入れる」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 313/README.mark.md
+  name: 'PR #313 目次と概要'
+  description: 'PR #313「配信元の設定で PR ドキュメント（docs/pr/**）を配信する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 313/要件.mark.md
+  name: 'PR #313 要件と変更箇所の由来'
+  description: 'PR #313「配信元の設定で PR ドキュメント（docs/pr/**）を配信する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 313/索引のサーバー.mark.md
+  name: 'PR #313 索引のサーバーの計画書'
+  description: 'PR #313「配信元の設定で PR ドキュメント（docs/pr/**）を配信する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
