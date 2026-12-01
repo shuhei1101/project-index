@@ -2800,7 +2800,7 @@ flows:
       - name: 分かれたキーを持つ文書
         description: 'ワークツリー x の文書 1 が `items: [{title: 導入, note: 母が 2,000 万円を失った}]` を持つ'
       - name: 入力
-        description: '`update`（`id`: 文書 1・`set` の `#items[0].note` に `母が 2,000 万円を失った`）。違反の直し方のとおり `note` の値だけを修正し、分かれたキー `000 万円を失った` は削除していない'
+        description: '`update`（`id`: 文書 1・`set` の `items[0].note` に `母が 2,000 万円を失った`）。違反の直し方のとおり `note` の値だけを修正し、分かれたキー `000 万円を失った` は削除していない'
     flow: |-
       <!-- map: {"title": "異常系（同じマッピングの別のキーを変えても分かれたキーが残る・ValidationFailedError）"} -->
 
@@ -2809,7 +2809,7 @@ flows:
         participant C as クライアント
         participant T as write_docs
 
-        C->>T: update 文書 1・set #items[0].note
+        C->>T: update 文書 1・set items[0].note
         T->>T: 元の文字列で値の無いエントリを見つけ、そのキーが書き込む文書に残ることを確かめる
         T-->>C: isError（添字 0・キーの項目のパス・決まり・直し方）
       ```

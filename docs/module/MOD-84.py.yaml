@@ -675,7 +675,7 @@ functions:
       - name: test_write_docs_when_flow_split_key_remains
         case: 異常
         summary: 同じマッピングの別のキーを変えても、元の文字列で見つけた分かれたキーが残れば違反にする
-        condition: '文書が `items: [{title: 導入, note: 母が 2,000 万円}]` を持ち、`set` の `#items[0].title` に `変更` を指定する `update` と、`#items[0].note` に `母が 2,000 万円` を指定する `update` をそれぞれ呼ぶ'
+        condition: '文書が `items: [{title: 導入, note: 母が 2,000 万円}]` を持ち、`set` の `items[0].title` に `変更` を指定する `update` と、`items[0].note` に `母が 2,000 万円` を指定する `update` をそれぞれ呼ぶ'
         mock: なし
         expected: どちらも `ValidationFailedError` で、違反の `path` が `operations[0].items[0].000 万円`。ファイルは書き換わらない
         exception: 検査に通らない
