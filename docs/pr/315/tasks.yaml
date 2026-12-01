@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T18:48:53.983617+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-33 の request に source.direct_commit.write_api_kinds・source.direct_commit.write_api_config の行を追加する
+    updated_by: planner
+    updated_at: '2026-12-01T18:51:24.834705+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェント・MCP サーバーを変えない
