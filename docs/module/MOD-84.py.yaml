@@ -663,14 +663,14 @@ functions:
         summary: フロー形式のマッピングの値の無いエントリを違反にする
         condition: '1 ファイル 1 文書の文書が `items: [{title: 導入, note: 母が 2,000 万円}]` を持ち、別の項目を `set` する `update`。加えて、`records` の行の管理用の YAML で、要素 0 が同じ値を持ち、要素 1 だけを `update`'
         mock: なし
-        expected: 1 ファイル 1 文書の `update` は `ValidationFailedError` で、違反の `path` が `items[0].000 万円`。ファイルは書き換わらない。`records` の要素 1 の `update` は違反にならず書き込まれる
+        expected: 1 ファイル 1 文書の `update` は `ValidationFailedError` で、違反の `path` が `operations[0].items[0].000 万円`。ファイルは書き換わらない。`records` の要素 1 の `update` は違反にならず書き込まれる
         exception: 検査に通らない
       - name: test_write_docs_when_replace_text_flow_entry_without_value
         case: 異常
         summary: replace_text で置換した文書の値の無いフローのエントリを違反にする
-        condition: '文書が `items: [{title: 導入, note: 二千円}]` を持ち、`replace_text`（`old`: `二千円`・`new`: `2,000 円`）'
+        condition: '文書が `name: 旧語` と `items: [{title: 導入, note: 母が 2,000 万円}]` を持ち、`replace_text`（`old`: `旧語`・`new`: `新語`）'
         mock: なし
-        expected: '`ValidationFailedError` で、違反の `path` が `{文書の ID}#items[0].000 円`。ファイルは書き換わらない'
+        expected: '`ValidationFailedError` で、違反の `path` が `operations[0].{文書の ID}#items[0].000 万円`。ファイルは書き換わらない'
         exception: 検査に通らない
   - name: delete_docs
     title: 文書の削除
