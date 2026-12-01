@@ -22,7 +22,6 @@ requirements:
     source: shuhei1101/dev-docs の非機能要件『待ち受けのアドレス』
     value: 127.0.0.1
     rationale: 文書の MCP・管理の MCP・読み取り API に認証が無く、書き込みも受けるため、他の端末から届かないアドレスで待ち受ける。dev-docs の画面のサーバーも同じ端末で動き、同じアドレスへつなぐ
-    status: planned
   - id: NFR-3
     name: 待ち受けのポート
     english_name: listen_port
@@ -33,7 +32,6 @@ requirements:
     value: '8786'
     overflow: 使用中のときは起動を止め、ポートと `PROJECT_INDEX_PORT` で変えられることを出す。確かめる時点は起動時
     rationale: 文書の MCP・管理の MCP・読み取り API を 1 つのポートで待ち受ける。`.mcp.json` も同じ値を読むため `PROJECT_INDEX_PORT` で上書きする。dev-docs の画面のサーバーの 8781 と重ならない番号
-    status: planned
   - id: NFR-4
     name: スクリプトの制限時間
     english_name: script_timeout
@@ -45,7 +43,6 @@ requirements:
     unit: 秒
     overflow: 制限時間を超えたスクリプトを止め、検査・変換の失敗として返す
     rationale: 検査・変換・生成のスクリプトは配信元の利用者が書くため、外部の上限は無い。dev-docs で使ってきた既定値をそのまま移す。端末の設定の `script_timeout_sec` で変えられる
-    status: planned
   - id: NFR-5
     name: 検索の件数の上限
     english_name: search_limit
@@ -56,7 +53,6 @@ requirements:
     unit: 件
     overflow: 100 を超えた値は 100 に丸め、`notes` で知らせる。黙って切り捨てない
     rationale: エージェントの文脈に載せる量を抑えるため。`search_docs`・`list_changes` の `limit` の上限で、既定は 20。dev-docs の値をそのまま移す
-    status: planned
   - id: NFR-6
     name: 結果全体の文字数の上限
     english_name: result_max_chars
@@ -67,7 +63,6 @@ requirements:
     unit: 文字
     overflow: 上限を超える手前で打ち切り、`truncated` と、続きを取る `next_cursor` を返す
     rationale: エージェントの文脈に載せる量を抑えるため。`search_docs`・`list_changes` の `max_chars` の上限で、既定は 20,000。dev-docs の値をそのまま移す
-    status: planned
   - id: NFR-7
     name: 1 回の操作の件数の上限
     english_name: operations_max
@@ -78,7 +73,6 @@ requirements:
     unit: 件
     overflow: 50 件を超える要求は `InvalidArgumentError` で断り、何も書かない
     rationale: 1 回の書き込み・削除で配信元の排他を握る時間と、検査の実行の時間を抑えるため。`write_docs` の `operations`・`delete_docs` の `targets` の件数の上限。dev-docs の値をそのまま移す
-    status: planned
   - id: NFR-8
     name: 起動から接続を受け付けるまでの時間
     english_name: listen_start_time
@@ -91,7 +85,6 @@ requirements:
     overflow: 超えても起動は止めない。再起動のスクリプトが 60 秒で打ち切る
     measurement: '`project-index serve` を子プロセスで起動してから、待ち受けのポートへの TCP の接続が通るまでの時間'
     rationale: 待ち受けの前に残るのは import と端末の設定・プロンプトの YAML の読み込みだけで、dev-docs の負荷のある端末の計測で約 8 秒。配信元の読み込みと検査は待ち受けの後に回すため含めない。60 秒に対して計測値の 2 倍強を決定値にする
-    status: planned
     verification:
       device: WSL2 の Ubuntu（Windows 11）
       version: Linux 6.6.87.2-microsoft-standard-WSL2
@@ -127,7 +120,6 @@ requirements:
       version: Linux 6.6.87.2-microsoft-standard-WSL2
       date: '2026-11-12'
       result: 合格
-    status: planned
   - id: NFR-10
     name: 文書の MCP の応答の上限
     english_name: tool_response_limit
@@ -155,7 +147,6 @@ requirements:
       version: Linux 6.6.87.2-microsoft-standard-WSL2、Claude Code 2.1.325
       date: '2026-11-15'
       result: 合格
-    status: planned
   - id: NFR-11
     name: 書き込みの期限
     english_name: write_deadline
@@ -178,7 +169,6 @@ requirements:
         notes: 32 × 1.5 = 48
     rationale: 置き換えを始めた後は最後まで書き込むため、検査と置き換えの開始を期限までに収め、応答の上限を外側の待ちとする入れ子の待ち（規約『資源の値の決め方』）で導く。端末の設定の `write_deadline_sec` で変えられる
     overflow: 期限を過ぎたら、ファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する
-    status: planned
   - id: NFR-12
     name: ワークツリーの読み込みを待つ上限
     english_name: worktree_load_wait
@@ -204,7 +194,6 @@ requirements:
         notes: (22 + 10) × 1.5 = 48
     rationale: 読み込みを待った後に検索して応答を組み立てるため、読み込みの待ちと検索を内側の待ち、応答の上限を外側の待ちとする入れ子の待ち（規約『資源の値の決め方』）で導く。端末の設定の `worktree_load_wait_sec` で変えられる
     overflow: 上限までに読み込みが終了しなければ `WorktreeLoadingError` を返却し、読み込みは続ける。次の呼び出しは同じ読み込みの終了を待つ
-    status: planned
   - id: NFR-13
     name: 同時に読み込む行の数
     english_name: load_workers
@@ -216,7 +205,6 @@ requirements:
     overflow: 行の数が上回る分は、読み終えたスレッドが続けて読む
     measurement: '#85 と同じ `/mnt/c` の配信元 14 件を、配信元の読み込み（`load_source`）を `ThreadPoolExecutor` で実行し、全ての行の読み込みの時間を測る'
     rationale: スループット × レイテンシ（規約『資源の値の決め方』）で導く。スループットの上限は GIL で進む CPU の部分で決まり、それより多く並べても CPU の待ちが増えるだけになる。同じ 14 件の計測で、スレッド 1 は 58.9 秒・4 は 20.8 秒・8 は 16.9 秒・10 は 14.5 秒・14 は 13.8 秒で、10 で頭打ちに近づく。ext4 の配信元 15 件は CPU の時間が実時間の大半（17.7 秒のうち 14.4 秒）で、スレッドを増やしても短くも長くもならない（1 は 14.6〜16.5 秒、8 は 15.8 秒）
-    status: planned
     breakdown:
       - part: 行ごとの読み込みの時間（レイテンシ）
         value: '4.05'
@@ -286,7 +274,6 @@ requirements:
         notes: 5 + 3
     rationale: 取得は書き込みの期限の中で止める。プッシュはファイルの置き換えの後に始まるため、応答の上限までの残りの時間から、止めたプッシュの確認と戻しと応答の組み立ての分を除いた時間をプッシュの制限時間にする（規約『資源の値の決め方』の入れ子の待ち）
     overflow: プッシュを制限時間で止め、リモートにコミットが入っていなければ戻して `PushFailedError` を返却する
-    status: planned
   - id: NFR-16
     name: 直コミットのプッシュの所要時間
     english_name: direct_commit_push_time
@@ -312,7 +299,6 @@ requirements:
         notes: 16 − 8 − 3。実測が無いため、小さなコミットのプッシュの見込みと合うかを測って確認する
     rationale: プッシュと生成はファイルの置き換えの後に進むため、書き込みの期限の後に残る時間を、生成・プッシュ・余裕で分ける（規約『資源の値の決め方』の入れ子の待ち）。生成の制限時間は、応答の上限までの残りからこの値と余裕を除いた時間
     overflow: 生成の時間が残らなければ生成を実行せずに戻して `DirectCommitGeneratorError`、プッシュは応答の上限までの残りから余裕を除いた時間で止める
-    status: planned
   - id: NFR-17
     name: 負荷の高い間の文書 1 件の取得の所要時間
     english_name: document_get_time_under_load
@@ -361,7 +347,6 @@ requirements:
     unit: 本
     overflow: 2 本とも使用中のときは、次の管理の MCP の要求は空くまで待つ。文書の MCP・読み取り API の実行スロットは使用しない
     rationale: '管理の MCP の要求は利用者の手で 1 件ずつ呼ぶため、同時に動くのは長い処理（`check_project`・`update` 等）1 件と、その間の `status`・`restart` 1 件まで。文書の MCP と同じ既定の実行スロットを使用すると、文書の MCP が詰まっている間 `status`・`restart` も待つ（PR #236 の PoC 結果の No.4）'
-    status: planned
   - id: NFR-19
     name: 稼働中の記録の間隔
     english_name: runtime_record_interval
@@ -372,7 +357,6 @@ requirements:
     unit: 秒
     overflow: 記録の 1 行の出力が間隔を超えて遅れたときは、遅れた分を詰めて出さず、次の間隔から出す
     rationale: '劣化は稼働から数十分〜数時間で表れるため（PR #236 の PoC 結果の No.1）、1 分ごとの記録で始まりを指せる。6 時間で 360 行に収まり、ログの量を抑えられる'
-    status: planned
   - id: NFR-20
     name: 文書の MCP の実行スロットの数
     english_name: docs_executor_workers
@@ -383,7 +367,6 @@ requirements:
     unit: 本
     overflow: 全て使用中のときは、次の要求は空くまで待つ。待ちの時間は稼働中の記録の要求ごとの行に残る
     rationale: '今の既定の実行スロット（`asyncio.to_thread`）と同じ本数。PR #236 の PoC では実行スロットは常に埋まっており、GIL のため本数を増やしても CPU の待ちが増えるだけで、減らすと待ちが増える。既定の実行スロットから分けるのは、再起動で `asyncio.Runner.close` が既定の実行スロットのスレッドの終了を最大 300 秒待つため'
-    status: planned
   - id: NFR-21
     name: SQLite の表から読み込む行の上限の既定
     english_name: sqlite_row_limit
@@ -394,7 +377,6 @@ requirements:
     unit: 行
     overflow: '`documents[].sqlite.limit` を記載しない行は、`order_by` の先頭から 1000 行を配信し、配信しなかった行の数を `describe()` の注意と `check_project` の警告で通知する。黙って切り捨てない'
     rationale: 行の多い表（発話・セリフ）を絞り忘れた行でも、索引のサーバーの記憶域と検索の所要時間が膨らまないようにする。今の最大の配信元 ai-monitor（1,212 文書）で作業範囲の外の配信元の検索の所要時間（NFR-9）を満たしているため、同じ桁の行数を既定にする。配信元の設定の `documents[].sqlite.limit` で行ごとに変えられる
-    status: planned
   - id: NFR-22
     name: 書き込みの API の応答の上限
     english_name: write_api_response_limit
@@ -417,7 +399,6 @@ requirements:
         notes: 45 × 0.8
     rationale: 衝突したときのスクリプトは任意の時間がかかるため、応答の上限を外側の待ちにして、スクリプトの制限時間を上限までの残りの時間で決める（規約『資源の値の決め方』の入れ子の待ち）。dev-docs の制限時間を変えたら合わせて再決定する
     overflow: 'スクリプトを上限までの残りの時間で止め、ブランチを残したまま `conflict.script.timedOut: true` を返却する'
-    status: planned
   - id: NFR-23
     name: 書き込みの API の書き込みの期限
     english_name: write_api_write_deadline
@@ -446,7 +427,6 @@ requirements:
         notes: 36 − (8 + 3 + 5)
     rationale: 書き込みの API は画面のサーバーから呼ばれるため、文書の MCP の応答の上限から導いた書き込みの期限ではなく、書き込みの API の応答の上限から、期限の後に要る取り込みとプッシュの余裕・生成とコミット・プッシュを差し引いて導く（規約『資源の値の決め方』の入れ子の待ち）。衝突したときの一時のワークツリーでの検査のやり直しと書き込みの開始もこの期限の中に収める。端末の設定では変えられない固定の値にし、端末の設定の `write_deadline_sec` は文書の MCP の書き込みにだけ使用する。外側の待ち（dev-docs の制限時間）を変えたら合わせて再決定する
     overflow: 期限を過ぎたら、ファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する
-    status: planned
   - id: NFR-24
     name: 書き込みの後の通知の判定の実行スロットの数
     english_name: post_write_executor_workers
@@ -458,7 +438,6 @@ requirements:
     unit: 本
     overflow: 4 本とも使用中のときは、空くのを待たずに通知せずに応答する（配信元の読み込みの間と同じ）。通知しなかったパスは通知済みに記録しない。文書の MCP・読み取り API の実行スロットは使用しない
     rationale: 本数 = 要求の頻度 × 所要時間 ×（1 + 安全率 20%）（規約『資源の値の決め方』の同時実行数）。所要時間はログに残らないため、フックが打ち切る 3 秒を上限にする（3 秒を超えた判定の結果は参照されない）。同時に動く判定は、任意の 3 秒の間に届いた要求の数を超えない。その数の最大 3 件に安全率を掛けて 3.6 件を切り上げ、4 本にする。空くのを待たずに応答するのは、フックが打ち切った後の判定が実行スロットに溜まらないようにするため。所要時間は仮の値で、実装の後に稼働中の記録の判定の行から p99.9 を測り、本数を再計算する
-    status: planned
     measurement: 稼働中の記録（起動の制約「稼働中の記録」）の `post_write` の行から、要求の頻度のピークと処理の時間の p99.9 を出す
     breakdown:
       - part: 要求の頻度
