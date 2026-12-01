@@ -558,7 +558,7 @@ def _check_and_commit(
     document = _new_document(documents, index, doc_id)
     violations = [
         *checker.check(session.target, document, on="write", new=new, deadline=session.deadline),
-        *_flow_violations(text, table, document),
+        *_flow_violations(text, _worktree_text(session, path), table, document),
     ]
     unchecked: list[UncheckedKey] = []
     # 検査に通った文書だけ、変えた Markdown の値を mdmark の点検に通す
@@ -587,21 +587,61 @@ def _check_and_commit(
     return document, unchecked
 
 
-def _flow_violations(text: str, table: DocumentTable, document: Document) -> list[Violation]:
-    """書き出した文字列の、フロー形式のマッピングの値の無いエントリを文書からのパスの違反にする。"""
+def _flow_violations(
+    text: str, original: str | None, table: DocumentTable, document: Document
+) -> list[Violation]:
+    """値の無いフローのエントリを、文書からのパスの違反にする（書き込む前の文字列の分も含める）。"""
     # `records` の文書: 書き換える要素の配下だけを、要素からのパスで見る
     prefix: ItemPath = ()
     if table.records is not None and document.record_index is not None:
         prefix = (*table.records.split("."), document.record_index)
+    paths = _entry_paths(text, prefix, document.path)
+    # 書き込む前の文字列で見つけた分かれたキー: 書き出しで `: null` が付くため、文書に残るものを加える
+    if original is not None:
+        paths += [
+            path
+            for path in _entry_paths(original, prefix, document.path)
+            if _has_item(document.data, path)
+        ]
     return [
         Violation(
-            path=_item_path_text(entry.path[len(prefix) :]),
+            path=_item_path_text(path),
             rule="フロー形式のマッピングの中で、引用符なしの文字列が `,` で分かれています",
             fix="直前のエントリの値を `,` の後ろまで含めて引用符で囲む",
         )
-        for entry in flow_entries_without_value(text, file=document.path)
+        for path in dict.fromkeys(paths)
+    ]
+
+
+def _worktree_text(session: _Session, path: str) -> str | None:
+    """この呼び出しの前の作業ツリーのファイルの文字列（無ければ `None`）。"""
+    absolute = session.target.base / path
+    return absolute.read_text(encoding="utf-8") if absolute.is_file() else None
+
+
+def _entry_paths(text: str, prefix: ItemPath, file: str) -> list[ItemPath]:
+    """値の無いフローのエントリのうち `prefix` の配下のものを、`prefix` からのパスで返す。"""
+    return [
+        entry.path[len(prefix) :]
+        for entry in flow_entries_without_value(text, file=file)
         if entry.path[: len(prefix)] == prefix
     ]
+
+
+def _has_item(data: object, path: ItemPath) -> bool:
+    """文書の値に、項目のパスが指す項目があるかを返す。"""
+    current = data
+    for part in path:
+        # 添字: 配列の範囲の中か / キー: 辞書にあるか
+        if isinstance(part, int):
+            if not is_list(current) or part >= len(current):
+                return False
+            current = current[part]
+        elif is_dict(current) and part in current:
+            current = current[part]
+        else:
+            return False
+    return True
 
 
 def _item_path_text(path: ItemPath) -> str:
