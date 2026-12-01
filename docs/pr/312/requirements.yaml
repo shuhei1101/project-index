@@ -1,0 +1,18 @@
+scope_out:
+  - item: 各リポジトリの配信元の設定（project-index.yaml）への PR ドキュメントの行の追加
+    reason: 'Issue 本文のとおり、リポジトリごとの Issue で扱う（このリポジトリは #310）'
+    plan: '#310'
+  - item: 雛形への PR ドキュメントのタスク一覧（docs/pr/*/tasks.yaml）の行の追加
+    reason: AI Monitor だけが持つスキーマと変換を参照するため、推奨は入れない。単一ユースケース設計のレビューで確定する
+    plan: none
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: changed
+    detail: docs/pr/ を持つ配信元を登録・見直すとき、PR ドキュメントを配信する行の候補を出して記載する流れを追加する
+    depends_on: []
+docs:
+  - page: docs/guide/配信元を登録する.md
+    new: false
+    change: 手順 4 に docs/pr/ を見つけたときの PR ドキュメントの行の候補、手順 5 にその行の記載と docs/pr/ が無い配信元での削除を追加する
+    status: todo
