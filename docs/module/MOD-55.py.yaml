@@ -126,6 +126,13 @@ functions:
         default: None
         passing: keyword
         description: テスト用。`None` は今日（ローカル）
+      - name: new_seed
+        title: 種を作る
+        type: Callable[[], int] | None
+        required: false
+        default: None
+        passing: keyword
+        description: テスト用。`None` は `secrets.randbelow(2**32)`
     returns:
       type: SearchResult
       description: 検索の結果
@@ -135,7 +142,7 @@ functions:
       3. 有効な文書の行ごとの文書に当てるスキーマ（文書のストア.文書に当てるスキーマ）で使える項目を作り、条件の確かめをする
          - 違反がある場合、違反と `describe(source, kind)` でスキーマを見ることを添えた `InvalidArgumentError` を送る
       4. `limit` が `LIMIT_MAX` を超えれば丸め、`max_chars` が `MAX_CHARS_LIMIT` を超えれば丸めて、それぞれ `notes` で知らせる。`limit` が 1 未満なら `InvalidArgumentError` を送る
-      5. 条件の照合で当たった文書を集め（`term` がある場合は、場所ごとにエイリアスの集め（文書のストア）をし、用語に当たる文書の ID（文書のストア）に入る文書だけを残す。`has_alias_rows` が `False` の場所は `{id}: alias_type を持つ documents の行が無いので term に該当する文書はありません` を `notes` に足す）、続けて `include_excluded` が `False` の場合、条件の照合と `term` で当たった文書のうち、文書の行ごとの除く条件の取り出しの条件に除く条件の照合で該当する文書を除き、除いた件数が 1 以上なら `excluded_count` にして `既定の検索から {件数} 件を除きました。include_excluded: true で取得できます` を `notes` に足す（`True` の場合は該当する文書の `excluded` を `True` にする）。除いた後の文書で `total_count` と（複数の配信元なら）`per_source` を数える。読んだ配信元の ID を `,` で繋いで `source_label` にする
+      5. 条件の照合で当たった文書を集め（`term` がある場合は、場所ごとにエイリアスの集め（文書のストア）をし、用語に当たる文書の ID（文書のストア）に入る文書だけを残す。`has_alias_rows` が `False` の場所は `{id}: alias_type を持つ documents の行が無いので term に該当する文書はありません` を `notes` に足す）、続けて `include_excluded` が `False` の場合、条件の照合と `term` で当たった文書のうち、文書の行ごとの除く条件の取り出しの条件に除く条件の照合で該当する文書を除き、除いた件数が 1 以上なら `excluded_count` にして `既定の検索から {件数} 件を除きました。include_excluded: true で取得できます` を `notes` に足す（`True` の場合は該当する文書の `excluded` を `True` にする）。続けて `exclude_seen` が `True` で会話キーがある場合、IF-2 の制約「返却済みの除外」のとおり除く（T0 は `cursor` があれば `cursor_extras` の `t`、無ければ記録を参照する前の今の UTC。除いた集まりのハッシュは `value_hash`。`cursor` の `h` と違えば `InvalidArgumentError`。除いた件数を `seen_excluded_count` と `notes` にする）。除いた後の文書で `total_count` と（複数の配信元なら）`per_source` を数える。読んだ配信元の ID を `,` で繋いで `source_label` にする
       6. 条件の木から、`field` が `body`・`*` の条件を `and`・`or` の下だけたどって集める（`not` の下はたどらない。以下、本文の条件）
       7. `fields` か `order_by` に `@matches` がある場合、当たった文書ごとに本文の全文と本文の条件で当たった行の数を数える（本文の条件が無ければ 0）
       8. `group_by` がある場合、当たった文書の値ごとの件数を `groups` にする（配列は要素ごとに数え、値が無い文書は `（なし）`）
@@ -153,7 +160,7 @@ functions:
           - `view` が `summary`・`full` で `ref` が無く、`body` を `SEEN_MARK` にしていない場合、`path` を文書の場所（文書のストア.文書の場所）にし、`scope` を次のとおり決める。`body` を返さない（`snippets` も無い）なら `summary`、`snippets` を返すか `sections`・`lines` で切り出したか `body` を切ったか `records` の要素で `body_path` が無いなら `section`、それ以外は `full`
       13. 返した文書を順に読み取りの検査（文書の検査.検査する、`on="read"`。`stamps` にはこの呼び出しで 1 つ作った空の辞書を渡し、文書の間で使い回す）にかけ、違反を `{id}: {rule}（{path}）` で `notes` に足す
       14. 文書を足すごとに結果の文字数（抜粋は各行の `{行番号}:{行}` の文字数）を数え、`max_chars` を超える文書の手前で止める。止めたら `truncated` を `True` にし、`notes` に打ち切ったことと、`cursor` で続きを取るか `fields` を絞るか `view: ids` で取り直すことを足す
-      15. 返していない文書が残れば、続きの位置を作る（`next_cursor`）
+      15. 返していない文書が残れば、続きの位置を作る（`next_cursor`）。`order_by` が `[{field: @random}]` なら 10 で種（`seed`、`cursor` の `s`、`new_seed` の順）とハッシュの昇順で並べ、`extras` に種 `s`・T0 `t`・ハッシュ `h` を入れる
       16. `sections`・`lines` が無い場合、本文を返した文書（`SEEN_MARK` にしたものを除く）を会話の記録に `body` で残す（会話キーは `session_id`・`agent_id`）
       17. 検索の結果を返す
     exceptions:

@@ -303,6 +303,18 @@ data_models:
         access: 公開
         default: 'False'
         description: '`True` のとき、文書の行の `search_exclude` に該当する文書も返す'
+      - name: seed
+        title: 無作為の並びの種
+        type: int | None
+        access: 公開
+        default: None
+        description: '`order_by: [{field: @random}]` の種（0〜4294967295）。`None` はサーバーが決める'
+      - name: exclude_seen
+        title: 返却済みを除く
+        type: bool
+        access: 公開
+        default: 'False'
+        description: '`True` で、この会話で同じバージョンの本文を返却済みの文書を一覧・件数・集計から除く'
   - name: SearchItem
     title: 検索の結果の文書
     container: project_index/features/search/types.py
@@ -451,6 +463,18 @@ data_models:
         access: 公開
         default: None
         description: '`include_excluded` が `False` で、条件に当たったうち `search_exclude` に該当して除いた件数。1 件以上のときだけ持つ'
+      - name: seed
+        title: 無作為の並びの種
+        type: int | None
+        access: 公開
+        default: None
+        description: '`order_by` が `@random` のときに並べた種'
+      - name: seen_excluded_count
+        title: 返却済みとして除いた件数
+        type: int | None
+        access: 公開
+        default: None
+        description: '`exclude_seen` で除いた件数。1 件以上のときだけ持つ'
   - name: SnippetLine
     title: 抜粋の行
     container: project_index/features/search/types.py
