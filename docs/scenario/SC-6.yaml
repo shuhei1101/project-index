@@ -1295,6 +1295,89 @@ scenarios:
       - '`data/notes.db` の中身は変わらない'
       - '`worktree` にワークツリー x（`data/notes.db` を持たない）のパスを指定した `search_docs` も、配信元のフォルダ（クローン本体）の `data/notes.db` を開いて `n1` を返却する'
     test: test_normal_when_sqlite_rows
+  - name: 正常シナリオ（無作為の順で検索する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。`cwd` はテストが引数に入れる）
+        notes: '-'
+      - name: 文書
+        description: sample の `docs/rule/` に、タグ `topic:演出` を持つ YAML の文書 `r1`〜`r6` の 6 件と、タグを持たない `r7` を配置する
+        notes: '-'
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`cwd` は sample のクローン本体'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（無作為の順で検索する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+        participant ST as 配信元の文書
+
+        A->>M: search_docs(filter: tags が topic:演出, 無作為の並び（種 7）, limit: 2)
+        M->>ST: 条件に該当する文書を参照する
+        M->>M: 該当した 6 件を種 7 で決定する順に並べる
+        M-->>A: 先頭の 2 件と、総件数 6 と、next_cursor
+        A->>M: 同じ引数と cursor
+        M-->>A: 続きの 2 件
+        A->>M: 同じ引数（cursor なし）をもう一度
+        M-->>A: 1 回目と同じ 2 件
+        A->>M: 種を省いた呼び出し
+        M-->>A: サーバーが決めた種の順の 2 件と、その種
+      ```
+
+      <!-- /map -->
+    expected:
+      - 種 7 の呼び出しを何度繰り返しても、同じ 2 件を同じ順で返却する
+      - '`cursor` で続きを取得し終えると、`r1`〜`r6` を 1 回ずつ返却し、`r7` は返却しない'
+      - '総件数・`view: count`・`group_by` の件数は、無作為の並びを指定しない呼び出しと同じになる'
+      - 種を省いた呼び出しは、サーバーが決めた種を結果に返却し、その種を指定した呼び出しは同じ順になる
+      - '種を変えた呼び出しに前の `cursor` を指定すると、`isError: true` で引数が前回と違うことを返却する'
+      - 無作為の並びを指定しない呼び出しの順は、指定する前と変わらない
+    test: test_normal_when_random_order
+  - name: 正常シナリオ（返却済みの文書を一覧から除く）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。`cwd`・`session_id`・`agent_id` はテストが引数に入れる）
+        notes: '-'
+      - name: 文書
+        description: sample の `docs/rule/` に、タグ `topic:演出` を持つ YAML の文書 `r1`〜`r3` の 3 件を配置する
+        notes: '-'
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`session_id` は `s1`、`agent_id` は空'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（返却済みの文書を一覧から除く）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+
+        A->>M: search_docs(filter: id が r1, view: full)
+        M->>M: 会話キーごとに返却した文書の id とハッシュを記録する
+        M-->>A: r1 の本文
+        A->>M: search_docs(filter: tags が topic:演出, 返却済みの除外, view: summary)
+        M->>M: この会話で同じバージョンの本文を返却済みの文書を除く
+        M-->>A: r2・r3 と、除いた文書の件数
+        A->>M: search_docs(filter: tags が topic:演出, 返却済みの除外, view: full)
+        M-->>A: r2・r3 の本文
+        A->>M: 同じ呼び出しをもう一度
+        M-->>A: 0 件と、除いた文書の件数と、除かずに取得する方法
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 回目の呼び出しが `r2`・`r3` だけを返却し、返却済みとして除いた文書が 1 件あることを返却する
+      - 4 回目の呼び出しが文書を返却せず、返却済みとして除いた文書が 3 件あることと、除かずに取得する方法を返却する
+      - '`view: count` と `group_by` の件数にも、除いた文書を数えない'
+      - '`r1` を書き換えてバージョンが変わった後の呼び出しは、`r1` を除かない'
+      - '`session_id` を `s2` に変えた呼び出しは、`r1`〜`r3` を返却する'
+      - 会話キーを持たない呼び出しは、何も除かない
+      - '`cursor` で続きを取得しても、1 ページ目で本文を返却した文書のせいで文書が飛ばされない'
+      - 返却済みの除外を指定しない呼び出しの一覧は、指定する前と変わらない
+    test: test_normal_when_exclude_seen
 lead: エージェントが文書の MCP で、作業場所から使用できる配信元の文書を探して参照するシナリオを定め、調査の流れを変えるときに参照する。
 tags:
   - name: topic:クエリ
@@ -1312,7 +1395,7 @@ trigger: エージェントが作業に要る文書を探す
 preconditions:
   - project-index が起動し、配信元を配信している
   - 呼び出しの引数に、フックが作業場所 `cwd` と会話キー `session_id`・`agent_id` を入れている
-success_guarantee: '`scope.read` に当たる配信元の文書だけが返る。配信元の設定の `documents[].search_exclude` に該当する文書は、`include_excluded: true` を付けた呼び出しだけが返却する。同じ会話で同じバージョンの本文は 2 回返らない。'
+success_guarantee: '`scope.read` に当たる配信元の文書だけが返る。配信元の設定の `documents[].search_exclude` に該当する文書は、`include_excluded: true` を付けた呼び出しだけが返却する。同じ会話で同じバージョンの本文は 2 回返らない。無作為の並びは同じ種・同じ条件なら同じ順で返却し、返却済みの除外を指定した呼び出しは、この会話で同じバージョンの本文を返却済みの文書を一覧に含めない。'
 minimal_guarantee: '読めない配信元・配信していない配信元・誤った条件を指した呼び出し、ワークツリーの読み込みが上限までに終了しない呼び出し、内部の処理が失敗した呼び出しは、`isError: true` で原因と次の手を返し、他の配信元の文書を返さない。'
 frequency: 作業のたび
 priority: 高
