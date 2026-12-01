@@ -97,6 +97,7 @@ scenarios:
       - 範囲から `.git`・`node_modules`・`.claude/worktrees` の下のファイルは除かれる
       - 管理用の YAML に `docs/logo.png` の行は無い（初回の setup でも除外の条件が当たる）。Git が無視する `dist/app.js` の行も無い（`default_ref` に無く配信できない）
       - '`check_project` が違反と索引の同期の件数を 0 で返す'
+      - '`docs/pr/` を持たない配信元のため、`project-index.yaml` に PR ドキュメントの行（`paths` が `docs/pr/files.yml` の行）が無い'
     test: test_normal_when_non_yaml_range
   - name: 正常シナリオ（2 回目以降）
     setup:
@@ -1364,6 +1365,163 @@ scenarios:
       - スキルの応答に、文書の MCP につながらないことと、`/project-index:global-setup` の案内が出る
       - スキルが手順のページの代わりに覚えている手順で質問や記載を進めない
     test: test_error_when_docs_mcp_unreachable
+  - name: 正常シナリオ（docs/pr/ を見つける）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion には既定の選択肢で回答する）
+      - name: PR ドキュメントを持つ配信元
+        description: '`docs/pr/12/` に `README.md`・`要件.md`・`tasks.yaml`・`テスト結果/unit.log` を持ち、`project-index.yaml` が直下の管理用の YAML を参照する行（`paths: [files.yaml]`・`records: files`・`body_file: path`・`exclude: ["docs/pr/**"]`）だけを持つ、端末の設定に登録済みの git リポジトリ'
+        notes: PR ドキュメントの documents の行と `docs/pr/files.yml` は無い。その commit でワークツリーを作る（クローン本体には `write_docs` で書き込めない）
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（docs/pr/ を見つける）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SK as setup のスキル
+        participant CL as project-index の CLI
+        participant FS as 配信元のフォルダ
+        participant AD as 管理の MCP
+
+        U->>SK: 配信元のワークツリーで /project-index:setup
+        SK->>FS: 直下の docs/pr/ を探す
+        FS-->>SK: docs/pr/
+        SK->>CL: project-index files --root {配信元のパス} --paths docs/pr/** --exclude *.yaml --exclude *.log --exclude *.py --exclude *.sh --exclude *.tsv（雛形の PR ドキュメントの行の exclude）
+        CL-->>SK: 管理用の YAML に記載するファイル（12/README.md・12/要件.md）
+        SK-->>U: 雛形の PR ドキュメントの行と docs/pr/files.yml の追加の候補を表で示して確認する
+        U-->>SK: 了承
+        SK->>FS: project-index.yaml に PR ドキュメントの行を記載し、docs/pr/files.yml を作って候補の行を記載する（直下の行は変えない）
+        SK->>AD: check_project
+        AD-->>SK: 違反 0 件・索引の同期の件数 0
+        SK->>AD: reload
+        SK-->>U: 記載した行と結果を出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - 確認の表に、PR ドキュメントの行の候補と `docs/pr/files.yml` の追加の候補（`12/README.md`・`12/要件.md`）が出て、`tasks.yaml`・`unit.log` の行の候補は出ない
+      - '`project-index.yaml` の documents に、`paths` が `docs/pr/files.yml`・`records: files`・`body_file: path`・`schema` が `schemas/files.schema.yaml` で、`exclude` が `*.yaml`・`*.log`・`*.py`・`*.sh`・`*.tsv` の行がある'
+      - '`project-index.yaml` の直下の行が変わらない（`exclude` の `docs/pr/**` も残る）'
+      - '`project-index.yaml` に、PR ドキュメントのタスク一覧（`docs/pr/*/tasks.yaml`）を参照する行が無い'
+      - '`docs/pr/files.yml` に `12/README.md`・`12/要件.md` の行が仮のメタデータつきで並び、直下の管理用の YAML に `docs/pr/` の下のファイルの行が無い'
+      - '`check_project` が違反と索引の同期の件数を 0 で返却する'
+      - '`reload` の後の `search_docs` が `docs/pr/12/README.md` と `docs/pr/12/要件.md` を返却する'
+    test: test_normal_when_pr_folder_found
+  - name: 正常シナリオ（docs/pr/ の行が既にある）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: PR ドキュメントの行を持つ配信元
+        description: '`正常シナリオ（docs/pr/ を見つける）` を終えた後の配信元'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（docs/pr/ の行が既にある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SK as setup のスキル
+        participant FS as 配信元のフォルダ
+        participant AD as 管理の MCP
+
+        U->>SK: 配信元のワークツリーで /project-index:setup
+        SK->>FS: 直下の docs/pr/ を探す
+        SK->>FS: project-index.yaml の documents の paths と比べる
+        SK->>AD: check_project
+        SK-->>U: PR ドキュメントの行の候補を出さずに結果を出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - PR ドキュメントの documents の行の候補が出ない
+      - '`project-index.yaml` が変わらない'
+    test: test_normal_when_pr_row_exists
+  - name: 正常シナリオ（初回の範囲が docs/pr/ を含む）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion には既定の選択肢で回答する）
+      - name: project-index
+        description: 正常シナリオと同じ
+      - name: PR ドキュメントを持つ配信元
+        description: '`docs/pr/12/` に `README.md`・`tasks.yaml` と `src/app.py` を持ち、`project-index.yaml` も管理用の YAML も無い git リポジトリ'
+        notes: 範囲の質問に既定の `**/*` を回答する
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（初回の範囲が docs/pr/ を含む）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SK as setup のスキル
+        participant CL as project-index の CLI
+        participant FS as 配信元のフォルダ
+        participant AD as 管理の MCP
+        participant CF as 端末の設定
+
+        U->>SK: /project-index:setup {配信元のパス}
+        SK->>U: scope・範囲を聞く
+        U-->>SK: 既定の値（範囲は **/*）
+        SK->>FS: 直下の docs/pr/ を探す
+        FS-->>SK: docs/pr/
+        SK->>CL: project-index files --root {配信元のパス} --paths **/* --exclude-path docs/pr/**
+        CL-->>SK: 直下の管理用の YAML に記載するファイル（docs/pr/ の下を含まない）
+        SK->>CL: project-index files --root {配信元のパス} --paths docs/pr/** --exclude *.yaml --exclude *.log --exclude *.py --exclude *.sh --exclude *.tsv（雛形の PR ドキュメントの行の exclude）
+        CL-->>SK: docs/pr/files.yml に記載するファイル（12/README.md）
+        SK-->>U: 管理用の YAML の追加の候補（src/app.py）と、PR ドキュメントの行と docs/pr/files.yml の追加の候補を表で示して確認する
+        U-->>SK: 了承
+        SK->>FS: 雛形の PR ドキュメントの行を残して project-index.yaml を作り、管理用の YAML と docs/pr/files.yml を記載する
+        SK->>AD: check_project（配信元のパス）
+        AD-->>SK: 違反 0 件・索引の同期の件数 0
+        SK->>CF: sources に行を記載する
+        SK->>AD: reload
+        SK-->>U: 追加した配信元と結果を出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - 直下の管理用の YAML に `src/app.py` と、setup が作った `project-index.yaml`・配置した `schemas/files.schema.yaml` の行が並び、`docs/pr/` の下のファイルの行は無い
+      - '`docs/pr/files.yml` に `12/README.md` の行だけが並び、`tasks.yaml` の行は無い'
+      - '`project-index.yaml` の documents に、`paths` が `docs/pr/files.yml` の行がある'
+      - '`check_project` が違反と索引の同期の件数を 0 で返却する'
+      - '`reload` の後の `search_docs` が `docs/pr/12/README.md` を返却する'
+    test: test_normal_when_first_run_range_includes_pr_folder
+  - name: 正常シナリオ（ローカル運用で docs/pr/ を見つける）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。Claude Code は `claude -p` で動かし、AskUserQuestion には既定の選択肢で回答する）
+      - name: PR ドキュメントを持つローカル運用の配信元
+        description: '`正常シナリオ（ローカル運用で追加する）` を終えた後の company に、commit 済みの `docs/pr/12/README.md`・`docs/pr/12/tasks.yaml` を配置する。`project-index.local.yaml` に PR ドキュメントの documents の行は無い'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（ローカル運用で docs/pr/ を見つける）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SK as setup のスキル
+        participant CL as project-index の CLI
+        participant FS as company
+        participant AD as 管理の MCP
+
+        U->>SK: /project-index:setup {company のパス}
+        SK->>FS: 直下の docs/pr/ を探す
+        FS-->>SK: docs/pr/
+        SK->>CL: project-index files --root {company のパス} --paths docs/pr/** --exclude *.yaml --exclude *.log --exclude *.py --exclude *.sh --exclude *.tsv（雛形の PR ドキュメントの行の exclude）
+        CL-->>SK: docs/pr/files.local.yml に記載するファイル（docs/pr/12/README.md）
+        SK-->>U: PR ドキュメントの行と docs/pr/files.local.yml の追加の候補を表で示して確認する
+        U-->>SK: 了承
+        SK->>FS: project-index.local.yaml に PR ドキュメントの行を記載し、docs/pr/files.local.yml を作って候補の行を記載する
+        SK->>AD: check_project（project-index.local.yaml の絶対パス, storage.type: disk）
+        AD-->>SK: 違反 0 件・索引の同期の件数 0
+        SK->>AD: reload
+        SK-->>U: 記載した行と結果を出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`project-index.local.yaml` の documents に、`paths` が `docs/pr/files.local.yml`、`schema` が `schemas/files.schema.local.yaml` の PR ドキュメントの行がある'
+      - '`docs/pr/files.local.yml` に `12/README.md` の行だけが並び、`docs/pr/files.yml` は無い'
+      - company の `git status --porcelain` が空（作ったファイルを Git が無視する）
+      - '`check_project` が違反と索引の同期の件数を 0 で返却する'
+      - '`reload` の後の `search_docs` が `docs/pr/12/README.md` を返却する'
+    test: test_normal_when_local_operation_pr_folder_found
 lead: 利用者が `/project-index:setup` でフォルダを配信元として登録し、管理用の YAML を範囲のファイルに合わせるシナリオを定め、配信元の追加の流れを変えるときに参照する。
 tags:
   - name: topic:配信元
