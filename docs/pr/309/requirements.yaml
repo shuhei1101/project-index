@@ -2,7 +2,9 @@ docs:
   - page: docs/interface/IF-2.yaml
     new: false
     change: 無作為の並び（種の指定と省いたときの扱い）と返却済みの除外の引数・制約と、cursor・件数・集計との組み合わせの正常系のフローを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T04:57:07.041223+00:00'
   - page: docs/module/MOD-55.py.yaml
     new: false
     change: 無作為の並びと返却済みの除外の処理の手順を追加する
