@@ -13,5 +13,5 @@ scope_out:
     plan: none
   - item: '#275 より前からあるほかの設計書の status: planned（CFG-1 の documents[].sqlite・sources[].direct_commit.on_conflict と IF-1・IF-2・IF-3・IF-4・IF-5・IF-28 など）の見直し'
     reason: 要望は配信元の設定の直コミット（#275）の行に限る。ほかの行が実装済みかは未確認で、今回の変更と無関係に成り立つ
-    plan: to_file
+    plan: '#316'
 docs: []
