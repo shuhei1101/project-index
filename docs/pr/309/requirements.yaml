@@ -1,0 +1,38 @@
+docs:
+  - page: docs/interface/IF-2.yaml
+    new: false
+    change: 無作為の並び（種の指定と省いたときの扱い）と返却済みの除外の引数・制約と、cursor・件数・集計との組み合わせの正常系のフローを追加する
+    status: todo
+  - page: docs/module/MOD-55.py.yaml
+    new: false
+    change: 無作為の並びと返却済みの除外の処理の手順を追加する
+    status: todo
+  - page: docs/module/MOD-58.py.yaml
+    new: false
+    change: SearchRequest と結果に追加する項目を追加する
+    status: todo
+  - page: docs/module/MOD-51.py.yaml
+    new: false
+    change: 続きのカーソルに種と除外の時点を入れる場合、その項目を追加する
+    status: todo
+  - page: docs/guide/文書のMCP.md
+    new: false
+    change: search_docs の引数の表に無作為の並びと返却済みの除外を追加する
+    status: todo
+  - page: content/prompts/mcp/project-index/tools/search-docs.yaml
+    new: false
+    change: 偏りなく文書を選ぶときと未参照の文書だけを探すときの指定を description に追記する
+    status: todo
+scope_out:
+  - item: aituber の無作為に選ぶ MCP のツール
+    reason: aituber のリポジトリの作業で、この作業 PR の無作為の並びを使用する後続
+    plan: shuhei1101/aituber#351
+  - item: trace_related・list_changes の返却済みの除外と無作為の並び
+    reason: 要望は search_docs の一覧に限る
+    plan: none
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: changed
+    detail: 条件で絞った文書を種で再現できる無作為の順で受け取る流れと、この会話で本文を参照済みの文書を一覧から除いて未参照の文書だけを探す流れを追加する
+    depends_on: []
