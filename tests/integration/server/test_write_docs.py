@@ -4650,3 +4650,109 @@ def test_error_when_source_lock_waiters_exceed_execution_slots(
     )
     assert all(elapsed < 3 for _, elapsed in results_w)
     assert doc_2.read_text(encoding="utf-8") == doc_2_before
+
+
+FLOW_DOC = (
+    'id: doc-1\nname: 文書 1\nitems: [{title: 導入, note: "2,000 円"}]\n'
+    "parts: [{title: 導入}]\nweight: 1\n"
+)
+
+
+def test_normal_when_flow_style_preserved(
+    make_source: Callable[..., Any],
+    make_server: Callable[..., Any],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+) -> None:
+    """書き換えた文書の、変更していない項目のフロー形式のコレクションを元の記載方法のまま書き出す（正常系）。"""
+    # 準備
+    files = sample_file_set(**{"docs/doc-1.yaml": FLOW_DOC})
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    target = worktree / "docs" / "doc-1.yaml"
+    # 実行
+    result = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=[_update("doc-1", _version(target), set={"weight": 2})],
+    )
+    # 検証
+    assert not result.is_error
+    assert target.read_text(encoding="utf-8") == FLOW_DOC.replace("weight: 1", "weight: 2")
+    assert result.data["results"][0]["diff"] == "- weight: 1\n+ weight: 2"
+
+
+SPLIT_FLOW_DOC = (
+    "id: doc-1\nname: 文書 1\nitems: [{title: 導入, note: 母が 2,000 万円を失った}]\nweight: 1\n"
+)
+
+
+def test_error_when_flow_mapping_entry_without_value(
+    make_source: Callable[..., Any],
+    make_server: Callable[..., Any],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+) -> None:
+    """フロー形式のマッピングの中で値の無いキーに分かれた箇所があれば、変更していない項目でも何も書かない（異常系）。"""
+    # 準備
+    files = sample_file_set(**{"docs/doc-1.yaml": SPLIT_FLOW_DOC})
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    first = worktree / "docs" / "doc-1.yaml"
+    second = worktree / "docs" / "doc-2.yaml"
+    second_before = second.read_text(encoding="utf-8")
+    # 実行
+    result = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=[
+            _update("doc-2", _version(second), set={"name": "通る"}),
+            _update("doc-1", _version(first), set={"weight": 2}),
+        ],
+    )
+    # 検証
+    assert result.is_error
+    assert "ValidationFailedError" in result.text
+    assert "operations[1].items[0].000 万円を失った" in result.text
+    assert "フロー形式のマッピングの中で、引用符なしの文字列が `,` で分かれています" in result.text
+    assert "直前のエントリの値を `,` の後ろまで含めて引用符で囲む" in result.text
+    assert first.read_text(encoding="utf-8") == SPLIT_FLOW_DOC
+    assert second.read_text(encoding="utf-8") == second_before
+    # 続けて分かれた値を引用符で囲むよう直接編集すると、同じ更新が書き込まれる
+    fixed = SPLIT_FLOW_DOC.replace("母が 2,000 万円を失った", '"母が 2,000 万円を失った"')
+    first.write_text(fixed, encoding="utf-8")
+    retried = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=[_update("doc-1", _version(first), set={"weight": 2})],
+    )
+    assert not retried.is_error
+    assert retried.data["results"][0]["status"] == "updated"
+
+
+def test_error_when_flow_mapping_split_key_remains(
+    make_source: Callable[..., Any],
+    make_server: Callable[..., Any],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+) -> None:
+    """同じマッピングの別のキーを変えても、元の文字列で見つけた分かれたキーが残るので何も書かない（異常系）。"""
+    # 準備
+    files = sample_file_set(**{"docs/doc-1.yaml": SPLIT_FLOW_DOC})
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    target = worktree / "docs" / "doc-1.yaml"
+    # 実行
+    result = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=[
+            _update("doc-1", _version(target), set={"items[0].note": "母が 2,000 万円を失った"})
+        ],
+    )
+    # 検証
+    assert result.is_error
+    assert "ValidationFailedError" in result.text
+    assert "operations[0].items[0].000 万円を失った" in result.text
+    assert target.read_text(encoding="utf-8") == SPLIT_FLOW_DOC

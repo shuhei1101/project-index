@@ -8,9 +8,11 @@ from ruamel.yaml.parser import Parser
 
 from project_index.shared import yaml_io as yaml_io_module
 from project_index.shared.yaml_io import (
+    FlowEntryWithoutValue,
     YamlLoadError,
     c_loader_available,
     dump_roundtrip,
+    flow_entries_without_value,
     load_roundtrip,
     load_yaml,
 )
@@ -161,3 +163,62 @@ def test_c_loader_available() -> None:
     result = yaml_io_module.c_loader_available()
     # 検証
     assert result is True
+
+
+def test_dump_roundtrip_when_flow_style_preserved() -> None:
+    """変えていないフロー形式のコレクションを元の文字列のまま書く（正常系）。"""
+    # 準備
+    original = "a: 1\nitems: [{title: 導入, note: 母が 2,000 万円}]\nparts: [{title: 導入}]\nq: {k: v, z: }\n"
+    doc = load_roundtrip(original)
+    doc["a"] = 2
+    # 実行
+    result = dump_roundtrip(doc, original=original)
+    # 検証
+    assert result == (
+        "a: 2\nitems: [{title: 導入, note: 母が 2,000 万円}]\nparts: [{title: 導入}]\nq: {k: v, z: }\n"
+    )
+
+
+def test_dump_roundtrip_when_flow_value_changed() -> None:
+    """値を変えたフロー形式のコレクションだけを書き直す（正常系）。"""
+    # 準備
+    original = "tags: [a, b]\nparts: [{title: 導入}]\n"
+    doc = load_roundtrip(original)
+    doc["tags"].append("c")
+    # 実行
+    result = dump_roundtrip(doc, original=original)
+    # 検証
+    assert result == "tags: [a, b, c]\nparts: [{title: 導入}]\n"
+
+
+def test_flow_entries_without_value() -> None:
+    """`,` で分かれたキーを見つける（正常系）。"""
+    # 準備
+    text = "items: [{title: 導入, note: 母が 2,000 万円を失った}]\n"
+    # 実行
+    result = flow_entries_without_value(text)
+    # 検証
+    assert len(result) == 1
+    assert isinstance(result[0], FlowEntryWithoutValue)
+    assert result[0].path == ("items", 0, "000 万円を失った")
+    assert result[0].line == 1
+
+
+def test_flow_entries_without_value_when_null_written() -> None:
+    """`:` を付けた値の無いエントリと引用符つきの値は集めない（正常系）。"""
+    # 準備
+    text = 'q: {k: v, z: , y: null}\nitems: [{note: "2,000 円"}]\nblock:\n  z:\n'
+    # 実行
+    result = flow_entries_without_value(text)
+    # 検証
+    assert result == []
+
+
+def test_flow_entries_without_value_when_syntax_error() -> None:
+    """構文の誤り（異常系）。"""
+    # 準備
+    text = "a: {b\n"
+    # 実行・検証
+    with pytest.raises(YamlLoadError) as exc_info:
+        flow_entries_without_value(text, file="x.yaml")
+    assert exc_info.value.file == "x.yaml"

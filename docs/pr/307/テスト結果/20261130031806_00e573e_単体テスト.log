@@ -1,0 +1,28 @@
+$ uv run pytest -p no:cacheprovider --basetemp=tmp/pt/run tests/unit/project_index/shared/test_yaml_io.py tests/unit/project_index/features/write/test_service.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-write-keep-flow-style
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 132 items / 1 error
+
+==================================== ERRORS ====================================
+_______ ERROR collecting tests/unit/project_index/shared/test_yaml_io.py _______
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/bug-write-keep-flow-style/tests/unit/project_index/shared/test_yaml_io.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_yaml_io.py:10: in <module>
+    from project_index.shared.yaml_io import (
+E   ImportError: cannot import name 'FlowEntryWithoutValue' from 'project_index.shared.yaml_io' (/home/shuhei2441/repo/project-index/.claude/worktrees/bug-write-keep-flow-style/src/project_index/shared/yaml_io.py)
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/shared/test_yaml_io.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.12s ===============================
+
+$ uv run pytest -p no:cacheprovider --basetemp=tmp/pt/run tests/unit/project_index/features/write/test_service.py
+
+tests/unit/project_index/features/write/test_service.py:3597: Failed
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/features/write/test_service.py::test_write_docs_when_flow_entry_without_value
+FAILED tests/unit/project_index/features/write/test_service.py::test_write_docs_when_replace_text_flow_entry_without_value
+======================== 2 failed, 130 passed in 14.54s ========================

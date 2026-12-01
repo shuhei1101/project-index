@@ -21,6 +21,11 @@ diagrams:
         class 往復編集の読み込み {
           <<function>>
         }
+        値の無いフローのエントリの検出 ..> 値の無いフローのエントリ : 返す
+        値の無いフローのエントリの検出 ..> YAMLを読めない : 送る
+        class 値の無いフローのエントリの検出 {
+          <<function>>
+        }
 classes:
   - name: YamlLoadError
     title: YAMLを読めない
@@ -228,6 +233,8 @@ functions:
       1. 字下げを決める。`original` が無い場合は `YAML_INDENT` にする。ある場合は、`original` の中で値を持たないキーの行（`{キー}:` で終わる行）の次の空行・コメントでない行が `- ` で始まる最初の箇所を探し、`- ` の列とキーの列の差を `offset`、`offset` に 2 を加えた値を `sequence` にする（`mapping` は `YAML_INDENT` の値）。見つからない場合は `YAML_INDENT` にする
       2. 幅を `YAML_WIDTH`、字下げを手順 1 の値にした往復編集の YAML で書き出す
       3. 引用符の種類を持つ文字列（往復編集の読み込みで引用符つきで読んだ値）は元の引用符で書く。改行を含む引用符なしの文字列の値は、ブロックのリテラル（`|-`）にして書く
+      4. `original` がある場合、`original` と手順 2 の文字列をそれぞれ往復編集の YAML の `compose` でノードにし、ほかのフロー形式のコレクションの中にないフロー形式のコレクション（`flow_style` が真のマッピング・配列）を、最上位からの項目のパス（マッピングはスカラーのキーの値、配列は添字。スカラーでないキーの配下は集めない）→ 文字列の範囲（`start_mark.index`〜`end_mark.index`）で集める
+      5. 両方にあるパスごとに、範囲の文字列をそれぞれ『YAMLの読み込み』で読んだ値が等しければ、手順 2 の文字列のその範囲を `original` の範囲の文字列で置き換える（後ろの範囲から置き換える）。値が違うパス（操作で変えた項目）と、どちらかの範囲を『YAMLの読み込み』で読み込めないパス（範囲の外のアンカーを指すエイリアスを持つ等）は手順 2 のままにする
     unit_tests:
       - name: test_dump_roundtrip
         case: 正常
@@ -253,6 +260,18 @@ functions:
         condition: '`a: 1\n` を読み、`items` に `[{key: k1, label: a}]` を入れて、読んだ文字列を `original` に渡す'
         mock: なし
         expected: '`a: 1\nitems:\n  - key: k1\n    label: a\n`（`YAML_INDENT` と同じ）'
+      - name: test_dump_roundtrip_when_flow_style_preserved
+        case: 正常
+        summary: 変えていないフロー形式のコレクションを元の文字列のまま書く
+        condition: '`a: 1\nitems: [{title: 導入, note: 母が 2,000 万円}]\nparts: [{title: 導入}]\nq: {k: v, z: }\n` を読み、`a` を `2` に変えて、読んだ文字列を `original` に渡す'
+        mock: なし
+        expected: '`a: 2\nitems: [{title: 導入, note: 母が 2,000 万円}]\nparts: [{title: 導入}]\nq: {k: v, z: }\n`'
+      - name: test_dump_roundtrip_when_flow_value_changed
+        case: 正常
+        summary: 値を変えたフロー形式のコレクションだけを書き直す
+        condition: '`tags: [a, b]\nparts: [{title: 導入}]\n` を読み、`tags` に `c` を加えて、読んだ文字列を `original` に渡す'
+        mock: なし
+        expected: '`tags: [a, b, c]\nparts: [{title: 導入}]\n`'
   - name: c_loader_available
     title: Cの解析の有無
     container: project_index/shared/yaml_io.py
@@ -274,4 +293,86 @@ functions:
         condition: '`uv sync` した環境'
         mock: なし
         expected: '`True`'
+  - name: flow_entries_without_value
+    title: 値の無いフローのエントリの検出
+    kind: 関数
+    container: project_index/shared/yaml_io.py
+    usecase: 書き込み
+    role: 検査
+    summary: YAML の文字列から、フロー形式のマッピングの中の値の指示子 `:` を持たないエントリを集める
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 文字列
+        type: str
+        required: true
+        passing: positional
+        description: YAML の文字列
+      - name: file
+        title: ファイル
+        type: str | None
+        required: false
+        default: None
+        passing: keyword
+        description: 誤りに載せるファイルのパス
+    returns:
+      type: list[FlowEntryWithoutValue]
+      description: 見つけたエントリを文字列の中の順で並べたもの。無ければ空
+    process: |-
+      1. 往復編集の YAML（`typ="rt"`・`pure=True`）の `compose` でノードにする。読めない場合、『YAMLの読み込み』と同じ形の `YamlLoadError` を送る。空の文字列は空の並びを返す
+      2. ノードを最上位からたどり、`flow_style` が真のマッピングのエントリのうち、値が空のスカラー（`value` が空で `start_mark.index` と `end_mark.index` が等しい）で、文字列のキーの `end_mark.index` から空白を飛ばした最初の文字が `:` でないものを、項目のパスとキーの `start_mark` の 1 始まりの行・列で集める。スカラーでないキーの配下はたどらない
+    exceptions:
+      - name: YamlLoadError
+        condition: YAML として読めない
+        message: '`{file}:{line}:{column}: {reason}`'
+    unit_tests:
+      - name: test_flow_entries_without_value
+        case: 正常
+        summary: '`,` で分かれたキーを見つける'
+        condition: '`items: [{title: 導入, note: 母が 2,000 万円を失った}]`'
+        mock: なし
+        expected: 1 件で、`path` が `("items", 0, "000 万円を失った")`、`line` が 1
+      - name: test_flow_entries_without_value_when_null_written
+        case: 正常
+        summary: '`:` を付けた値の無いエントリと引用符つきの値は集めない'
+        condition: '`q: {k: v, z: , y: null}\nitems: [{note: "2,000 円"}]\nblock:\n  z:\n`'
+        mock: なし
+        expected: 空の並び
+      - name: test_flow_entries_without_value_when_syntax_error
+        case: 異常
+        summary: 構文の誤り
+        condition: '`a: {b` を `file="x.yaml"` で'
+        mock: なし
+        expected: '`YamlLoadError` で、`file` が `x.yaml`'
+        exception: YAML として読めない
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `flow_entries_without_value`（フロー形式のマッピングの値の無いエントリを集める） | フロー形式・値の無い・flow_style・compose・start_mark・end_mark | なし（`flow_style` は `result.py`・`describe/service.py` の書き出しの設定だけ） | 別に新規作成する（同じ役割・似た役割の既存が無い） |
+    | `FlowEntryWithoutValue`（見つけたエントリのパスと位置） | エントリ・項目のパス・行・列 | `YamlLoadError`（ファイル・行・列を持つ例外） | 別に新規作成する（例外ではなく複数を返す値で、意味が違う） |
+data_models:
+  - name: FlowEntryWithoutValue
+    title: 値の無いフローのエントリ
+    container: project_index/shared/yaml_io.py
+    usecase: 書き込み
+    role: 値オブジェクト
+    summary: フロー形式のマッピングの中で、値の指示子 `:` を持たないエントリ 1 つを、項目のパスと位置で表す（frozen の dataclass）
+    properties:
+      - name: path
+        title: 項目のパス
+        type: tuple[str | int, ...]
+        access: 公開
+        description: 最上位からそのエントリのキーまでのパス。マッピングはキーの値、配列は添字
+      - name: line
+        title: 行
+        type: int
+        access: 公開
+        description: キーが始まる 1 始まりの行
+      - name: column
+        title: 列
+        type: int
+        access: 公開
+        description: キーが始まる 1 始まりの列
