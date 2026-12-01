@@ -1482,7 +1482,7 @@ flows:
       <!-- /map -->
     expected:
       - '2 回目が `r2`・`r3` を返却し、`total_count: 2`・`seen_excluded_count: 1` を持ち、`notes` に `exclude_seen` を省くと除かずに取得できることを出す'
-      - 3 回目が `r2` の本文と `next_cursor` を返却し、4 回目が `r3` の本文を返却する
+      - '3 回目が `r2` の本文と `next_cursor` を返却し、4 回目が `r3` の本文を返却する。4 回目の前に `r1` を `repeat_seen: true` で参照すると、4 回目は `InvalidArgumentError` を返却し、`fix` に 1 ページ目から再取得することを持つ'
       - '5 回目が文書を返却せず、`total_count: 0`・`seen_excluded_count: 3` を持つ'
       - '2 回目と同じ条件の `view: count` は 2 件、`group_by: kind` は `r1` を数えない'
       - '`r1` のファイルを変えた後の 2 回目と同じ呼び出しは `r1` も返却する'
@@ -1951,7 +1951,7 @@ exceptions:
   - name: WorktreeNotMatchedError
     condition: '`worktree` が配信元の `worktrees` に当たらない'
   - name: InvalidArgumentError
-    condition: '知らない項目・型の合わない値を条件・並べ替え・`group_by` に渡した、束に `and`・`or`・`not` のキーを 2 つ以上持たせた、`@matches` を条件に使った、`sections` と `lines` を同時に渡した、`view: full` 以外で `sections`・`lines` を渡した、`lines` の `offset`・`limit` が 1 未満、`storage.type: disk` の配信元に `ref`・`worktree` を渡した、`@random` を `order_by` のほかのキーと並べた・`filter`・`group_by`・`fields` に指定した、`order_by` が `@random` でない呼び出しに `seed` を指定した、`seed` が範囲外'
+    condition: '知らない項目・型の合わない値を条件・並べ替え・`group_by` に渡した、束に `and`・`or`・`not` のキーを 2 つ以上持たせた、`@matches` を条件に使った、`sections` と `lines` を同時に渡した、`view: full` 以外で `sections`・`lines` を渡した、`lines` の `offset`・`limit` が 1 未満、`storage.type: disk` の配信元に `ref`・`worktree` を渡した、`@random` を `order_by` のほかのキーと並べた・`filter`・`group_by`・`fields` に指定した、`order_by` が `@random` でない呼び出しに `seed` を指定した、`seed` が範囲外、`exclude_seen: true` の続きの取得で除いた文書の集まりが 1 ページ目と違う'
     notes: 項目のパス・期待する型・実際の値と、`describe(source, kind)` でスキーマを見ることを添える
   - name: RefNotFoundError
     condition: '`ref` を commit に解決できない'
@@ -2052,11 +2052,11 @@ constraints:
     constraint: '`ref` を指定しても、SQLite の行の文書は今の `sqlite.file` の行を返却し、`notes` にその旨を付ける。行の定義（`documents[]`）はそのリビジョンの配信元の設定から読む'
     notes: SQLite のファイルは Git で追跡しない前提で、過去の行を持たない
   - item: 無作為の並び
-    constraint: '`order_by: [{field: @random}]` は、条件と `search_exclude`・返却済みの除外を適用した後の文書を、種と文書の配信元の ID・ID を結んだ文字列の SHA-256 の昇順に並べてから `skip`・`cursor`・`limit` を適用する。`direction` は使用しない。件数・`group_by` は並びを指定しない呼び出しと同じ'
+    constraint: '`order_by: [{field: @random}]` は、条件と `search_exclude`・返却済みの除外を適用した後の文書を、文書ごとに `{seed の 10 進数}\n{配信元の ID}\n{文書の ID}`（区切りは改行 LF）を UTF-8 にした SHA-256 の 16 進数の文字列を求め、その昇順（同じ値は配信元の ID・文書の ID の昇順）に並べてから `skip`・`cursor`・`limit` を適用する。`direction` は使用しない。件数・`group_by` は並びを指定しない呼び出しと同じ'
     notes: 種を `next_cursor` に入れ、引数の照合に含める。種を省いた呼び出しの続きは `next_cursor` の種で並べる
   - item: 返却済みの除外
-    constraint: '`exclude_seen: true` は、会話キーの返却済みの記録（制約の「返却済みの記録」）のうち、文書の今のバージョンと同じ記録を持つ文書を、並べる前に除く。`cursor` を指定した呼び出しは、1 ページ目を呼んだ時刻（`next_cursor` に入れる）までの記録だけで除く'
-    notes: 前のページで本文を返却した文書も一覧の位置に残り、続きの文書が飛ばされない
+    constraint: '`exclude_seen: true` は、会話キーの返却済みの記録（制約の「返却済みの記録」）のうち、文書の今のバージョンと同じ記録を持つ文書を、並べる前に除く。1 ページ目は、記録を参照する前に取った時刻 T0 と、除いた文書（配信元の ID・文書の ID）の集まりのハッシュを `next_cursor` に入れる。`cursor` を指定した呼び出しは、返却した時刻（`at`）が T0 より前（`at < T0`）の記録だけで除き、除いた集まりのハッシュが 1 ページ目と違えば `InvalidArgumentError` を返却する'
+    notes: '前のページで本文を返却した文書も一覧の位置に残り、続きの文書が飛ばされない。続きの取得までに除いた文書をもう一度返却すると（`repeat_seen: true` など）、記録の `at` が上書きされて集まりが変わるため、一覧が変わった続きを返却しない。`fix` に `cursor` を省いて 1 ページ目から再取得することを添える'
 refs:
   - to: SC-6
     item: scenarios[正常シナリオ]
