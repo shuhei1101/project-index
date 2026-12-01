@@ -108,12 +108,19 @@ classes:
             required: true
             passing: positional
             description: 文書の ID → 今のバージョン
+          - name: before
+            title: この時刻より前
+            type: datetime | None
+            required: false
+            default: None
+            passing: keyword
+            description: 返却した時刻がこの時刻より前の記録だけを対象にする（`search_docs` の返却済みの除外の続きの取得）
         returns:
           type: set[str]
           description: 記録のバージョンが今のバージョンと同じ ID
         process: |-
           1. `key` が `None` なら空の集合を返す
-          2. `returned` から、会話キー・配信元・種類が同じで `doc_id` が `versions` にある行を引き、`version` が同じ ID を返す
+          2. `returned` から、会話キー・配信元・種類が同じで `doc_id` が `versions` にある行を引き、`version` が同じ ID を返す。`before` がある場合、`at` が `before` より前（`at < before`）の行だけを対象にする
         unit_tests:
           - name: test_seen_store_returned
             case: 正常
@@ -127,6 +134,12 @@ classes:
             condition: '`SessionKey("s1")` で記録し、`SessionKey("s1", "a1")` と `SessionKey("s2")` と `None` で引く'
             mock: なし
             expected: どれも空の集合
+          - name: test_seen_store_returned_when_before
+            case: 正常
+            summary: 時刻より前の記録だけ
+            condition: '`doc-1@v1` を記録し、時刻 T を取ってから `doc-2@v1` を記録し、`before=T` で引く'
+            mock: なし（一時フォルダの SQLite）
+            expected: '`{"doc-1"}`。`before` を省くと `{"doc-1", "doc-2"}`'
       - name: mark_returned
         title: 返したことを記録する
         summary: 返した文書のバージョンを記録し、本文なら内容と閲覧も記録する

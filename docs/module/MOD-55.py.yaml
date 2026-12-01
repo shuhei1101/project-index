@@ -126,6 +126,13 @@ functions:
         default: None
         passing: keyword
         description: テスト用。`None` は今日（ローカル）
+      - name: new_seed
+        title: 種を作る
+        type: Callable[[], int] | None
+        required: false
+        default: None
+        passing: keyword
+        description: テスト用。`None` は `secrets.randbelow(2**32)`
     returns:
       type: SearchResult
       description: 検索の結果
@@ -135,14 +142,14 @@ functions:
       3. 有効な文書の行ごとの文書に当てるスキーマ（文書のストア.文書に当てるスキーマ）で使える項目を作り、条件の確かめをする
          - 違反がある場合、違反と `describe(source, kind)` でスキーマを見ることを添えた `InvalidArgumentError` を送る
       4. `limit` が `LIMIT_MAX` を超えれば丸め、`max_chars` が `MAX_CHARS_LIMIT` を超えれば丸めて、それぞれ `notes` で知らせる。`limit` が 1 未満なら `InvalidArgumentError` を送る
-      5. 条件の照合で当たった文書を集め（`term` がある場合は、場所ごとにエイリアスの集め（文書のストア）をし、用語に当たる文書の ID（文書のストア）に入る文書だけを残す。`has_alias_rows` が `False` の場所は `{id}: alias_type を持つ documents の行が無いので term に該当する文書はありません` を `notes` に足す）、続けて `include_excluded` が `False` の場合、条件の照合と `term` で当たった文書のうち、文書の行ごとの除く条件の取り出しの条件に除く条件の照合で該当する文書を除き、除いた件数が 1 以上なら `excluded_count` にして `既定の検索から {件数} 件を除きました。include_excluded: true で取得できます` を `notes` に足す（`True` の場合は該当する文書の `excluded` を `True` にする）。除いた後の文書で `total_count` と（複数の配信元なら）`per_source` を数える。読んだ配信元の ID を `,` で繋いで `source_label` にする
+      5. 条件の照合で当たった文書を集め（`term` がある場合は、場所ごとにエイリアスの集め（文書のストア）をし、用語に当たる文書の ID（文書のストア）に入る文書だけを残す。`has_alias_rows` が `False` の場所は `{id}: alias_type を持つ documents の行が無いので term に該当する文書はありません` を `notes` に足す）、続けて `include_excluded` が `False` の場合、条件の照合と `term` で当たった文書のうち、文書の行ごとの除く条件の取り出しの条件に除く条件の照合で該当する文書を除き、除いた件数が 1 以上なら `excluded_count` にして `既定の検索から {件数} 件を除きました。include_excluded: true で取得できます` を `notes` に足す（`True` の場合は該当する文書の `excluded` を `True` にする）。続けて `exclude_seen` が `True` で会話キーがある場合、IF-2 の制約「返却済みの除外」のとおり除く（T0 は `cursor` があれば `cursor_extras` の `t`、無ければ記録を参照する前の今の UTC。除いた集まりのハッシュは `value_hash`。`cursor` の `h` と違えば `InvalidArgumentError`。除いた件数を `seen_excluded_count` と `notes` にする）。除いた後の文書で `total_count` と（複数の配信元なら）`per_source` を数える。読んだ配信元の ID を `,` で繋いで `source_label` にする
       6. 条件の木から、`field` が `body`・`*` の条件を `and`・`or` の下だけたどって集める（`not` の下はたどらない。以下、本文の条件）
       7. `fields` か `order_by` に `@matches` がある場合、当たった文書ごとに本文の全文と本文の条件で当たった行の数を数える（本文の条件が無ければ 0）
       8. `group_by` がある場合、当たった文書の値ごとの件数を `groups` にする（配列は要素ごとに数え、値が無い文書は `（なし）`）
          - 値は条件の比較と同じ `normalize`（NFKC と `casefold`）をした値でまとめ、1 つの文書の同じ値は 1 件と数える
          - `value` は、まとめた元の表記のうち付いている文書が最も多いもの（同数なら値の昇順で先のもの）にする
       9. `view` が `count` の場合、ここで返す
-      10. `order_by` のキーの順に並べる（`order_by` が `None` なら `id` の昇順。`@matches` は 7 で数えた数。日時の項目の空と値が無い文書は向きによらず末尾。同じ順位は配信元の順・`id` の昇順）。`order_by` が `None` で、`filter` が `id` の `eq` の条件 1 つのときは、その `values` の順に並べる
+      10. `order_by` のキーの順に並べる（`order_by` が `None` なら `id` の昇順。`@matches` は 7 で数えた数。日時の項目の空と値が無い文書は向きによらず末尾。同じ順位は配信元の順・`id` の昇順）。`order_by` が `None` で、`filter` が `id` の `eq` の条件 1 つのときは、その `values` の順に並べる。`order_by` が `[{field: @random}]` の場合、種を `seed`、無ければ `cursor` の `cursor_extras` の `s`、無ければ `new_seed` の順で決めて結果の `seed` にし、文書ごとに `{種}\n{配信元の ID}\n{id}` を UTF-8 にした SHA-256 の 16 進数の昇順（同じ値は配信元の ID・`id` の昇順）に並べる
       11. 始まりの位置を `skip` と、`cursor` があれば続きの位置を読む（指紋は要求のハッシュ）の和にし、`limit` 件を取り出す
       12. 文書ごとに返す項目を作る
           - `ids` は `id`、`summary` は `id` と `SUMMARY_FIELDS`、`full` はさらに `body` と全てのメタデータ。`fields` を足し `exclude_fields` を除く。`@matches` は 7 で数えた数
@@ -153,7 +160,7 @@ functions:
           - `view` が `summary`・`full` で `ref` が無く、`body` を `SEEN_MARK` にしていない場合、`path` を文書の場所（文書のストア.文書の場所）にし、`scope` を次のとおり決める。`body` を返さない（`snippets` も無い）なら `summary`、`snippets` を返すか `sections`・`lines` で切り出したか `body` を切ったか `records` の要素で `body_path` が無いなら `section`、それ以外は `full`
       13. 返した文書を順に読み取りの検査（文書の検査.検査する、`on="read"`。`stamps` にはこの呼び出しで 1 つ作った空の辞書を渡し、文書の間で使い回す）にかけ、違反を `{id}: {rule}（{path}）` で `notes` に足す
       14. 文書を足すごとに結果の文字数（抜粋は各行の `{行番号}:{行}` の文字数）を数え、`max_chars` を超える文書の手前で止める。止めたら `truncated` を `True` にし、`notes` に打ち切ったことと、`cursor` で続きを取るか `fields` を絞るか `view: ids` で取り直すことを足す
-      15. 返していない文書が残れば、続きの位置を作る（`next_cursor`）
+      15. 返していない文書が残れば、続きの位置を作る（`next_cursor`）。`extras` に、`order_by` が `[{field: @random}]` なら 10 で決めた種 `s` を、`exclude_seen` が `True` で会話キーがあれば並びによらず 5 の T0 の ISO 8601 `t` と除いた集まりのハッシュ `h` を入れる
       16. `sections`・`lines` が無い場合、本文を返した文書（`SEEN_MARK` にしたものを除く）を会話の記録に `body` で残す（会話キーは `session_id`・`agent_id`）
       17. 検索の結果を返す
     exceptions:
@@ -170,7 +177,7 @@ functions:
         condition: 文書のストアが送る
         message: '`ref {value} を解決できません`'
       - name: InvalidArgumentError
-        condition: '知らない項目・型の合わない値・読めない `cursor`・`limit` が 1 未満・束のキーが 1 つでない・`@matches` を条件に使う・`sections` と `lines` を同時に渡す・`view: full` 以外で `sections`・`lines` を渡す'
+        condition: '知らない項目・型の合わない値・読めない `cursor`・`limit` が 1 未満・束のキーが 1 つでない・`@matches` を条件に使う・`sections` と `lines` を同時に渡す・`view: full` 以外で `sections`・`lines` を渡す・`@random`・`seed` の誤った指定・返却済みの除外の続きで除いた文書が 1 ページ目と違う'
         message: '`引数が正しくありません: {違反の数} 件`'
     unit_tests:
       - name: test_search_docs
@@ -331,8 +338,46 @@ functions:
         condition: SQLite の行の文書に該当する検索を `ref` ありとなしで呼ぶ
         mock: 文書のストアを、SQLite の行の文書を返す値に差し替える
         expected: '`ref` ありは `notes` に今の内容である旨が 1 行あり、`ref` なしはその行が無い'
+      - name: test_search_docs_when_random_order
+        case: 正常
+        summary: 種で決定する無作為の並びと続き
+        condition: '`r1`〜`r6` を `order_by: [{@random}]`・`seed: 7`・`limit: 2` で `cursor` を最後までたどる。期待する順はテストの中で `7\nsample\n{id}` の SHA-256 で計算する'
+        mock: なし
+        expected: '計算した順の 2 件ずつで `r1`〜`r6` を 1 回ずつ返却する。結果の `seed` が `7`。`view: count` と `group_by: kind` の件数は `order_by` を省いた呼び出しと同じ'
+        exception: '-'
+      - name: test_search_docs_when_random_without_seed
+        case: 正常
+        summary: 種を省く
+        condition: '`new_seed` に `lambda: 42` を指定し、`seed` を省いて `limit: 2` で呼び、続きを同じ引数と `cursor` で呼ぶ。`seed: 8` の呼び出しに 1 回目の `cursor` を指定する'
+        mock: '`new_seed`（42 を返却する）'
+        expected: '結果の `seed` が `42` で `seed: 42` を指定した呼び出しと同じ順。続きも種 42 の順。`seed: 8` の呼び出しは `InvalidArgumentError`（`path`: `cursor`）'
+        exception: '-'
+      - name: test_search_docs_when_exclude_seen
+        case: 正常
+        summary: 返却済みを一覧・件数・集計から除く
+        condition: '`session_id: s1` で `r1` を `view: full` で返却し、`exclude_seen: true` で `view: summary`・`view: count`・`group_by: kind`・`limit: 1` と `cursor`・`limit` なしを呼ぶ。`session_id: s2`・会話キーなしでも呼ぶ'
+        mock: なし（一時フォルダの `SeenStore`）
+        expected: '`r2`・`r3` と `seen_excluded_count: 1`・`notes` の通知、`total_count: 2`、`r1` を数えない集計、`limit: 1` は `r2`・続きは `r3`、最後は 0 件・`seen_excluded_count: 3`。`s2` と会話キーなしは `r1`〜`r3` で `seen_excluded_count` が `None`'
+        exception: '-'
+      - name: test_search_docs_when_exclude_seen_cursor_changed
+        case: 異常
+        summary: 続きの取得までに除いた文書を再返却した
+        condition: '`r1` を返却済みにし、`exclude_seen: true`・`view: full`・`limit: 1` で呼んだ後、`r1` を `repeat_seen: true` で返却し、1 回目の `cursor` で続きを呼ぶ'
+        mock: なし（一時フォルダの `SeenStore`）
+        expected: '`InvalidArgumentError` の違反の `path` が `cursor`、`fix` に 1 ページ目から再取得すること'
+        exception: 返却済みの除外の続きで除いた文書が 1 ページ目と違う
 refs:
   - to: IF-2
     type: requires
     when: インターフェース定義『文書の検索』の入出力を変えるときに、この設計書の関数と型を合わせる。
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 無作為の並び | random・shuffle・seed・並べ替え・order | `_order`（`order_by` のキーで並べる） | 既存を広げる（同じ並べ替えの知識。`@random` のときだけハッシュの昇順にする） |
+    | 種のハッシュ（`{種}\n{配信元の ID}\n{id}` の SHA-256） | hash・hashlib・sha256・value_hash | `value_hash`（`shared/hashing.py`。値の JSON の短いハッシュ） | 別に新規作成する（IF-2 が入力の形式と 16 進数の全桁を決めており、JSON にする `value_hash` と入力の形式が違う） |
+    | 除いた集まりのハッシュ | hash・value_hash・指紋 | `value_hash`（要求の指紋に使用） | 既存を使用する |
+    | 種を作る（`new_seed`） | seed・random・secrets・randbelow | なし | 別に新規作成する（同じ役割の既存が無い。外部との境界のため引数で差し替えられるようにする） |
+    | 返却済みの除外の通知（`notes` の文） | excluded_note・除きました・notes | `excluded_note`（`search_exclude` で除いた通知） | 別に新規作成する（除いた理由と除かずに取得する方法が違い、意味が違う） |
+    | 返却済みの除外（記録で除く） | seen・returned・返却済み・_seen_ids | `_seen_ids`（返す範囲の本文を省く ID）・`SeenStore.returned` | `SeenStore.returned` を広げて使用する（`before` を追加）。`_seen_ids` は返す範囲の本文の省略で役割が違うため別に新規作成する |

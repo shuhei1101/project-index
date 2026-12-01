@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import dataclasses
+import hashlib
+import secrets
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -15,9 +17,10 @@ from project_index.features.documents.fields import is_markdown_body
 from project_index.features.documents.store import DocumentStore
 from project_index.features.documents.types import Document, LoadProblem
 from project_index.features.search.body_parts import join_ranges, select_ranges
-from project_index.features.search.cursor import decode_cursor, encode_cursor
+from project_index.features.search.cursor import cursor_extras, decode_cursor, encode_cursor
 from project_index.features.search.fields import field_values, known_fields
 from project_index.features.search.filters import (
+    RANDOM_FIELD,
     check_filter,
     exclusion_of,
     is_excluded,
@@ -46,7 +49,7 @@ from project_index.shared.errors import InvalidArgumentError, Violation
 from project_index.shared.hashing import value_hash
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from project_index.features.seen.store import SeenStore
     from project_index.features.sources.registry import SourceRegistry
@@ -501,6 +504,112 @@ def _hits(
     ]
 
 
+SEED_BOUND = 2**32
+
+
+def _random_order(hits: list[_Hit], seed: int) -> list[_Hit]:
+    """種と文書の配信元の ID・ID のハッシュの昇順に並べる（同じ値は配信元の ID・ID の昇順）。"""
+
+    def key(hit: _Hit) -> tuple[str, str, str]:
+        source_id = hit.target.source.id
+        text = f"{seed}\n{source_id}\n{hit.document.id}"
+        return (hashlib.sha256(text.encode("utf-8")).hexdigest(), source_id, hit.document.id)
+
+    return sorted(hits, key=key)
+
+
+def _new_seed() -> int:
+    """種を作る。"""
+    return secrets.randbelow(SEED_BOUND)
+
+
+def seen_excluded_note(count: int) -> str:
+    """この会話で本文を返却済みとして除いた件数の知らせを作る。"""
+    return f"この会話で本文を返却済みの {count} 件を除きました。exclude_seen を省くと除かずに取得できます"
+
+
+@dataclass(frozen=True)
+class _SeenExclusion:
+    """返却済みの除外の結果。"""
+
+    hits: list[_Hit]
+    count: int
+    # 1 ページ目の時刻 T0（ISO 8601）と、除いた文書の集まりのハッシュ
+    since: str
+    digest: str
+
+
+def _exclude_seen(
+    hits: list[_Hit],
+    seen: SeenStore,
+    key: SessionKey,
+    targets: list[Target],
+    extras: dict[str, int | str] | None,
+) -> _SeenExclusion:
+    """この会話で同じバージョンの本文を返却済みの文書を除く。"""
+    # 続きの取得は 1 ページ目の時刻より前の記録だけで除き、1 ページ目は記録を参照する前の時刻を取る
+    if extras is None:
+        since = datetime.now(UTC).isoformat()
+        before = None
+    else:
+        since = str(extras.get("t", ""))
+        before = datetime.fromisoformat(since) if since else None
+    excluded: set[tuple[str, str]] = set()
+    for target in targets:
+        source_id = target.source.id
+        versions = {
+            hit.document.id: hit.document.version
+            for hit in hits
+            if hit.target.source.id == source_id
+        }
+        returned = seen.returned(key, source_id, "body", versions, before=before)
+        excluded.update((source_id, document_id) for document_id in returned)
+    digest = value_hash(sorted(excluded))
+    # 続きの取得までに除いた文書をもう一度返却すると集まりが変わるため、続きを返さない
+    if extras is not None and extras.get("h") != digest:
+        raise InvalidArgumentError(
+            message="引数が正しくありません: 1 件",
+            violations=[
+                Violation(
+                    path="cursor",
+                    rule="返却済みの除外で除いた文書が 1 ページ目と変わりました",
+                    fix="cursor を省いて 1 ページ目から再取得してください",
+                )
+            ],
+        )
+    kept = [hit for hit in hits if (hit.target.source.id, hit.document.id) not in excluded]
+    return _SeenExclusion(hits=kept, count=len(excluded), since=since, digest=digest)
+
+
+def _seed(
+    request: SearchRequest,
+    extras: dict[str, int | str] | None,
+    new_seed: Callable[[], int] | None,
+) -> int | None:
+    """無作為の並びの種を、`seed`・`cursor` の種・作った種の順で決める（無作為の並びでなければ `None`）。"""
+    if [key.field for key in request.order_by or []] != [RANDOM_FIELD]:
+        return None
+    if request.seed is not None:
+        return request.seed
+    saved = (extras or {}).get("s")
+    # 続きの取得は 1 ページ目の種で並べる
+    if isinstance(saved, int):
+        return saved
+    return (new_seed or _new_seed)()
+
+
+def _next_extras(seed: int | None, seen_exclusion: _SeenExclusion | None) -> dict[str, int | str]:
+    """`next_cursor` に入れる、続きの取得で使用し直す値を作る。"""
+    extras: dict[str, int | str] = {}
+    if seed is not None:
+        extras["s"] = seed
+    # 返却済みの除外は並びによらず、1 ページ目の時刻と除いた集まりのハッシュを入れる
+    if seen_exclusion is not None:
+        extras["t"] = seen_exclusion.since
+        extras["h"] = seen_exclusion.digest
+    return extras
+
+
 def excluded_note(count: int) -> str:
     """既定の検索から除いた件数の知らせを作る。"""
     return f"既定の検索から {count} 件を除きました。include_excluded: true で取得できます"
@@ -534,6 +643,7 @@ def search_docs(
     checker: DocumentChecker,
     seen: SeenStore,
     today: date | None = None,
+    new_seed: Callable[[], int] | None = None,
 ) -> SearchResult:
     """`search_docs` の要求を処理して検索の結果を返す。"""
     today = today or datetime.now(UTC).astimezone().date()
@@ -559,6 +669,18 @@ def search_docs(
     )
     if excluded:
         notes.append(excluded_note(excluded))
+    key = SessionKey.of(request.session_id, request.agent_id)
+    extras = cursor_extras(request.cursor) if request.cursor else None
+    # 返却済みの除外は会話キーがある呼び出しだけで行う
+    seen_exclusion = (
+        _exclude_seen(hits, seen, key, targets, extras)
+        if request.exclude_seen and key is not None
+        else None
+    )
+    if seen_exclusion is not None:
+        hits = seen_exclusion.hits
+        if seen_exclusion.count:
+            notes.append(seen_excluded_note(seen_exclusion.count))
     multi = len(targets) >= MULTI_SOURCE_MIN
     result = SearchResult(
         total_count=len(hits),
@@ -570,14 +692,19 @@ def search_docs(
         source_label=",".join(target.source.id for target in targets),
         outside_scope=outside_scope,
         excluded_count=excluded or None,
+        seen_excluded_count=(seen_exclusion.count or None) if seen_exclusion else None,
     )
     if request.view == "count":
         return result
-    ordered = _id_ordered(_order(hits, request), request)
+    seed = _seed(request, extras, new_seed)
+    if seed is None:
+        ordered = _id_ordered(_order(hits, request), request)
+    else:
+        # 無作為の並び
+        ordered = _random_order(hits, seed)
     fingerprint = value_hash(request.model_dump(mode="json", exclude=FINGERPRINT_EXCLUDED))
     base = request.skip + (decode_cursor(request.cursor, fingerprint) if request.cursor else 0)
     window = ordered[base : base + limit]
-    key = SessionKey.of(request.session_id, request.agent_id)
     build = _Build(
         request=request,
         store=store,
@@ -611,7 +738,16 @@ def search_docs(
     return dataclasses.replace(
         result,
         returned=len(page.items),
-        next_cursor=encode_cursor(next_position - request.skip, fingerprint) if has_rest else None,
+        next_cursor=(
+            encode_cursor(
+                next_position - request.skip,
+                fingerprint,
+                extras=_next_extras(seed, seen_exclusion),
+            )
+            if has_rest
+            else None
+        ),
+        seed=seed,
         truncated=page.truncated,
         items=page.items,
     )

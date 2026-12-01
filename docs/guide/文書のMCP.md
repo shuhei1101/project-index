@@ -176,7 +176,8 @@ ID で絞れば取得、`view: summary` で一覧、`view: count` で件数、`g
 | `view` | `ids` / `summary` / `full` / `count` | `summary` | `ids` は ID だけ、`summary` は共通のメタデータ、`full` は本文込み、`count` は件数だけ |
 | `fields` | list[str] | `view` に従う | 返す項目に加える項目（`body`・種類ごとの項目・計算項目も可。`@matches` は文書ごとに本文の条件に当たった行の数を返す） |
 | `exclude_fields` | list[str] | なし | 返す項目から除く項目 |
-| `order_by` | list[{`field`, `direction`}] | `id` の昇順 | 複数キーの並べ替え。先のキーが優先。`direction` は `asc` / `desc`。日時が空の文書は末尾。`@chars` で文字数順、`@matches` でよく当たる順 |
+| `order_by` | list[{`field`, `direction`}] | `id` の昇順 | 複数キーの並べ替え。先のキーが優先。`direction` は `asc` / `desc`。日時が空の文書は末尾。`@chars` で文字数順、`@matches` でよく当たる順。`[{field: @random}]` は種（`seed`）で決定する無作為の順で、ほかのキーと並べられない |
+| `seed` | int | なし（サーバーが決めて結果の `seed` で返却する） | 無作為の並びの種（0〜4294967295）。同じ種・同じ条件なら同じ順になる。`order_by` が `[{field: @random}]` のときだけ指定できる。続きは `next_cursor` の種で並べる |
 | `group_by` | str | なし | 指定した項目の値ごとの件数を返す。配列の項目は要素ごとに数える。値は条件の比較と同じく正規化（NFKC と `casefold`）してから数え、表記だけが違う値（`MCP`・`ｍｃｐ`・`mcp`）は 1 つにまとめる。1 つの文書に付いた同じ値は 1 件と数える。まとめた値は、付いている文書が最も多い表記（同数なら値の昇順で先のもの）で返す |
 | `limit` | int | 20 | 返す件数。最大 100 で、超えたら 100 に丸めて `notes` で知らせる |
 | `cursor` | str | なし | 前回の `next_cursor`。ほかの引数は前回と同じにする |
@@ -187,6 +188,7 @@ ID で絞れば取得、`view: summary` で一覧、`view: count` で件数、`g
 | `sections` | list[str] | なし（本文の全文） | Markdown の本文から返すセクションの見出し。`view: full` のときだけで、`lines` と同時に渡せない。下の「本文の一部」 |
 | `lines` | {`offset`, `limit`} | なし（本文の全文） | 本文から返す行の範囲。`view: full` のときだけで、`sections` と同時に渡せない。文書の種類を問わない。下の「本文の一部」 |
 | `repeat_seen` | bool | `false` | この会話で返却済みの本文も返す |
+| `exclude_seen` | bool | `false` | この会話で同じバージョンの本文を返却済みの文書を、一覧・件数・集計から除く。除いた件数は `seen_excluded_count` と `notes` で知らせる。続きの取得の間に除いた文書をもう一度返却すると、`cursor` の続きは `InvalidArgumentError` になり、1 ページ目から再取得する |
 | `term` | str | なし（用語で絞らない） | 用語。`alias_type` を持つ documents の行の文書のうち、`name` か `aliases` の値がこの語に一致する文書に当たる。条件の比較と同じ正規化（NFKC と `casefold`）をして完全一致で比べ、部分一致はしない。`filter` と同時に渡すと両方に当たる文書を返す。`alias_type` を持つ行が無い配信元では 0 件で、`notes` で知らせる |
 
 <!-- /table -->
@@ -226,6 +228,8 @@ Condition = {"field": str, "op": enum, "values": [str, ...], "match": "any" | "a
 | `groups` | `group_by` のときの値ごとの件数 |
 | `outside_scope` | 作業範囲の外から読んだか。[作業範囲の外](#作業範囲の外)のとおり |
 | `excluded_count` | 既定の検索から除いた件数。1 件以上除いたときだけ。[既定の検索から除く文書](#既定の検索から除く文書)のとおり |
+| `seed` | 無作為の並びに使用した種。`order_by` が `@random` のときだけ持つ。`seed` を省いた呼び出しはサーバーが決めた値 |
+| `seen_excluded_count` | `exclude_seen` で、この会話で本文を返却済みとして除いた件数。1 件以上除いたときだけ |
 | `items[]` | 文書。ID で絞ったときは指定した順。各文書に `id`・`version`、`view: full` で `body`。複数の配信元を指したときは `source` が付く |
 | `items[].path`・`items[].scope` | 文書の場所と返した範囲。[文書の場所と範囲](#文書の場所と範囲)のとおり。`view: ids`・`count` では持たない |
 | `items[].snippets` | `snippets` を渡したときの抜粋。下の「抜粋」 |

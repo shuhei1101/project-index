@@ -149,3 +149,16 @@ def test_render_search_markdown_when_excluded() -> None:
     assert "| id | name | 除外 |" in markdown
     assert "| a1 | 素材 1 |  |" in markdown
     assert "| a2 | 素材 2 | ✓ |" in markdown
+
+
+def test_render_search_markdown_when_seed() -> None:
+    """無作為の並びの種（正常系）。"""
+    # 準備
+    with_seed = SearchResult(total_count=6, returned=2, view="summary", items=[], seed=7)
+    without_seed = SearchResult(total_count=6, returned=2, view="summary", items=[])
+    # 実行
+    with_seed_markdown = render_search_markdown(with_seed, source_label="sample")
+    without_seed_markdown = render_search_markdown(without_seed, source_label="sample")
+    # 検証
+    assert with_seed_markdown.splitlines()[0] == "sample: 該当 6 件・返却した 2 件・種 7"
+    assert without_seed_markdown.splitlines()[0] == "sample: 該当 6 件・返却した 2 件"

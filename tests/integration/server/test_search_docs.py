@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import re
@@ -2046,3 +2047,175 @@ def test_normal_when_sqlite_rows_with_ref(
     assert SQLITE_REF_NOTE in with_ref.data["notes"]
     assert [item["id"] for item in without_ref.data["items"]] == ["n1", "n2"]
     assert SQLITE_REF_NOTE not in without_ref.data.get("notes", [])
+
+
+R1 = {"field": "id", "op": "eq", "values": ["r1"]}
+TOPIC_STAGING = {"field": "tags", "op": "eq", "values": ["topic:演出"]}
+RANDOM = [{"field": "@random"}]
+
+
+def _staging_files(sample_file_set: Callable[..., dict[str, str]], count: int) -> dict[str, str]:
+    """タグ `topic:演出` を持つ文書 r1〜r{count} と、タグを持たない r7 の配信元のファイル一式を作る。"""
+    docs = {
+        f"docs/r{n}.yaml": f'id: r{n}\nname: 文書 {n}\ntags: ["topic:演出"]\n'
+        for n in range(1, count + 1)
+    }
+    files = sample_file_set(**docs, **{"docs/r7.yaml": "id: r7\nname: 文書 7\n"})
+    del files["docs/doc-1.yaml"], files["docs/doc-2.yaml"]
+    return files
+
+
+def _random_ids(seed: int, ids: list[str]) -> list[str]:
+    """IF-2 の制約「無作為の並び」のハッシュの昇順に、配信元 sample の文書の ID を並べる。"""
+
+    def digest(doc_id: str) -> str:
+        return hashlib.sha256(f"{seed}\nsample\n{doc_id}".encode()).hexdigest()
+
+    return sorted(ids, key=lambda doc_id: (digest(doc_id), doc_id))
+
+
+def _all_pages(env: Any, **arguments: Any) -> tuple[list[str], list[Any]]:
+    """next_cursor が無くなるまで取得し、返却した ID の並びと各ページの結果を返す。"""
+    pages = [env.call("search_docs", **arguments)]
+    while pages[-1].data.get("next_cursor"):
+        pages.append(env.call("search_docs", cursor=pages[-1].data["next_cursor"], **arguments))
+    return [item["id"] for page in pages for item in page.data["items"]], pages
+
+
+def test_normal_when_random_order(
+    make_source: Callable[..., Any],
+    make_server: Callable[..., Any],
+    sample_file_set: Callable[..., dict[str, str]],
+) -> None:
+    """order_by の @random で種から決定する順に並べ、種を省くとサーバーが決めた種を返却する（正常系）。"""
+    # 準備
+    source = make_source("sample", _staging_files(sample_file_set, 6))
+    env = make_server(source)
+    base = {"cwd": str(source.folder), "filter": TOPIC_STAGING, "format": "json"}
+    random_7 = {**base, "order_by": RANDOM, "seed": 7, "limit": 2}
+    staging = [f"r{n}" for n in range(1, 7)]
+    # 実行
+    first = env.call("search_docs", **random_7)
+    again = env.call("search_docs", **random_7)
+    all_ids, pages = _all_pages(env, **random_7)
+    unseeded_ids, unseeded_pages = _all_pages(env, **base, order_by=RANDOM, limit=2)
+    server_seed = unseeded_pages[0].data["seed"]
+    reseeded_ids, _ = _all_pages(env, **base, order_by=RANDOM, seed=server_seed, limit=2)
+    other_seed = env.call(
+        "search_docs", **{**random_7, "seed": 8}, cursor=first.data["next_cursor"]
+    )
+    random_count = env.call("search_docs", **base, order_by=RANDOM, seed=7, view="count")
+    plain_count = env.call("search_docs", **base, view="count")
+    random_groups = env.call(
+        "search_docs", **base, order_by=RANDOM, seed=7, group_by="kind", view="count"
+    )
+    plain_groups = env.call("search_docs", **base, group_by="kind", view="count")
+    plain = env.call("search_docs", **base)
+    # 検証
+    expected = _random_ids(7, staging)
+    assert [item["id"] for item in first.data["items"]] == expected[:2]
+    assert (first.data["total_count"], first.data["seed"]) == (6, 7)
+    assert [item["id"] for item in again.data["items"]] == expected[:2]
+    assert all_ids == expected
+    assert len(pages) == 3
+    assert isinstance(server_seed, int)
+    assert all(page.data["seed"] == server_seed for page in unseeded_pages)
+    assert unseeded_ids == reseeded_ids == _random_ids(server_seed, staging)
+    assert other_seed.is_error
+    assert "InvalidArgumentError" in other_seed.text
+    assert "cursor" in other_seed.text
+    assert random_count.data["total_count"] == plain_count.data["total_count"] == 6
+    assert random_groups.data["groups"] == plain_groups.data["groups"]
+    assert "seed" not in plain.data
+    assert [item["id"] for item in plain.data["items"]] == staging
+
+
+def test_normal_when_exclude_seen(
+    make_source: Callable[..., Any],
+    make_server: Callable[..., Any],
+    sample_file_set: Callable[..., dict[str, str]],
+) -> None:
+    """exclude_seen でこの会話で本文を返却済みの文書を一覧・件数・集計から除く（正常系）。"""
+    # 準備
+    files = _staging_files(sample_file_set, 3)
+    del files["docs/r7.yaml"]
+    source = make_source("sample", files)
+    env = make_server(source)
+    cwd = str(source.folder)
+    listing = {"cwd": cwd, "filter": TOPIC_STAGING, "exclude_seen": True, "format": "json"}
+    full_one = {**listing, "view": "full", "limit": 1}
+    # 実行
+    env.call("search_docs", cwd=cwd, session_id="s1", filter=R1, view="full")
+    second = env.call("search_docs", session_id="s1", view="summary", **listing)
+    counted = env.call("search_docs", session_id="s1", view="count", **listing)
+    grouped = env.call("search_docs", session_id="s1", group_by="kind", view="count", **listing)
+    third = env.call("search_docs", session_id="s1", **full_one)
+    fourth = env.call("search_docs", session_id="s1", cursor=third.data["next_cursor"], **full_one)
+    fifth = env.call("search_docs", session_id="s1", view="full", **listing)
+    env.call("search_docs", cwd=cwd, session_id="s3", filter=R1, view="full")
+    third_s3 = env.call("search_docs", session_id="s3", **full_one)
+    env.call("search_docs", cwd=cwd, session_id="s3", filter=R1, view="full", repeat_seen=True)
+    fourth_s3 = env.call(
+        "search_docs", session_id="s3", cursor=third_s3.data["next_cursor"], **full_one
+    )
+    other_session = env.call("search_docs", session_id="s2", view="summary", **listing)
+    no_session = env.call("search_docs", view="summary", **listing)
+    not_excluded = env.call(
+        "search_docs", cwd=cwd, session_id="s1", filter=TOPIC_STAGING, format="json"
+    )
+    (source.folder / "docs" / "r1.yaml").write_text(
+        'id: r1\nname: 変更後の文書 1\ntags: ["topic:演出"]\n', encoding="utf-8"
+    )
+    changed = env.call("search_docs", session_id="s1", view="summary", **listing)
+    # 検証
+    assert [item["id"] for item in second.data["items"]] == ["r2", "r3"]
+    assert (second.data["total_count"], second.data["seen_excluded_count"]) == (2, 1)
+    assert any("exclude_seen を省くと" in note for note in second.data["notes"])
+    assert counted.data["total_count"] == 2
+    assert grouped.data["groups"] == [{"value": "sample", "count": 2}]
+    assert [item["id"] for item in third.data["items"]] == ["r2"]
+    assert "name: 文書 2" in third.text
+    assert third.data["next_cursor"]
+    assert [item["id"] for item in fourth.data["items"]] == ["r3"]
+    assert "name: 文書 3" in fourth.text
+    assert not fifth.data.get("items")
+    assert (fifth.data["total_count"], fifth.data["seen_excluded_count"]) == (0, 3)
+    assert fourth_s3.is_error
+    assert "InvalidArgumentError" in fourth_s3.text
+    assert "cursor" in fourth_s3.text
+    assert "1 ページ目から再取得" in fourth_s3.text
+    for result in (other_session, no_session):
+        assert [item["id"] for item in result.data["items"]] == ["r1", "r2", "r3"]
+        assert "seen_excluded_count" not in result.data
+    assert [item["id"] for item in not_excluded.data["items"]] == ["r1", "r2", "r3"]
+    assert [item["id"] for item in changed.data["items"]] == ["r1"]
+
+
+def test_error_when_invalid_random_order(
+    make_source: Callable[..., Any],
+    make_server: Callable[..., Any],
+    sample_file_set: Callable[..., dict[str, str]],
+) -> None:
+    """@random をほかのキーと並べた・@random でない並びの seed・範囲外の seed・group_by の @random を断る（異常系）。"""
+    # 準備
+    source = make_source("sample", _staging_files(sample_file_set, 3))
+    env = make_server(source)
+    base = {"cwd": str(source.folder), "session_id": "s1", "view": "full", "format": "json"}
+    cases = [
+        ("order_by", {"order_by": [*RANDOM, {"field": "id"}]}),
+        ("seed", {"seed": 7}),
+        ("seed", {"order_by": RANDOM, "seed": -1}),
+        ("group_by", {"group_by": "@random"}),
+    ]
+    # 実行
+    results = [(path, env.call("search_docs", **base, **case)) for path, case in cases]
+    listed = env.call(
+        "search_docs", cwd=str(source.folder), session_id="s1", exclude_seen=True, format="json"
+    )
+    # 検証
+    for path, result in results:
+        assert result.is_error
+        assert "InvalidArgumentError" in result.text
+        assert path in result.text
+        assert "<document>" not in result.text
+    assert "seen_excluded_count" not in listed.data

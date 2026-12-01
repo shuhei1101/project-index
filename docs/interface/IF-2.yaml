@@ -1403,6 +1403,127 @@ flows:
       - '`notes` に、種類 `notes_db` の文書は `ref` によらず今の `data/notes.db` の行である旨が付く'
       - '`ref` を省いた呼び出しでは、この `notes` を付けない'
     test: test_normal_when_sqlite_rows_with_ref
+  - name: 正常系（無作為の並び）
+    summary: '`order_by: [{field: @random}]` で種から決定する順に並べ、種を省くとサーバーが決めた種を返却する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 文書
+        description: sample にタグ `topic:演出` を持つ文書 `r1`〜`r6` と、タグを持たない `r7`
+      - name: 入力
+        description: '`filter` が `tags` が `topic:演出`、`order_by: [{field: @random}]`、`seed: 7`、`limit: 2`。続きは同じ引数と `cursor`。最後は `seed` を省く'
+        notes: 期待する順は、制約の「無作為の並び」のハッシュをテストの中で計算する
+    flow: |-
+      <!-- map: {"title": "正常系（無作為の並び）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+
+        C->>T: filter（tags が topic:演出）, order_by: @random, seed: 7, limit: 2
+        T->>T: r1〜r6 を種 7 と ID のハッシュの順に並べる
+        T-->>C: 先頭の 2 件・total_count 6・seed 7・next_cursor
+        C->>T: 同じ引数と cursor（最後まで繰り返す）
+        T-->>C: 続きの 2 件ずつ
+        C->>T: seed を省いた呼び出し
+        T-->>C: サーバーが決めた seed と、その種の順の 2 件・next_cursor
+        C->>T: seed を省いたまま cursor
+        T-->>C: next_cursor の種の順の続き
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`seed: 7` の呼び出しが、制約のハッシュの昇順の先頭 2 件を返却し、`total_count: 6`・`seed: 7` を持つ。繰り返しても同じ 2 件を同じ順で返却する'
+      - '`cursor` で最後まで取得すると、`r1`〜`r6` を 1 回ずつ返却し、`r7` を返却しない'
+      - '`seed` を省いた呼び出しは `seed` を持ち、その値を `seed` に指定した呼び出しと同じ順になる。種を省いたまま `cursor` で取得した続きもその種の順になる'
+      - '`seed: 8` の呼び出しに `seed: 7` の `next_cursor` を指定すると `InvalidArgumentError` になる'
+      - '同じ `filter` の `view: count`・`group_by: kind` の件数は、`order_by` を省いた呼び出しと同じになる'
+      - '`order_by` を省いた呼び出しは `seed` を持たず、`r1`〜`r6` を `id` の昇順で返却する'
+    test: test_normal_when_random_order
+    refs:
+      - to: SC-6
+        item: scenarios[正常シナリオ（無作為の順で検索する）]
+        type: references
+        when: このインターフェースの入出力やフローを変えるときに、シナリオ『エージェントが調べる』の対応する流れと期待値を確認する。
+  - name: 正常系（返却済みの除外）
+    summary: '`exclude_seen: true` で、この会話で同じバージョンの本文を返却済みの文書を一覧・件数・集計から除く'
+    setup:
+      - name: Mock
+        description: なし（`state_dir` は一時フォルダ）
+      - name: 文書
+        description: sample にタグ `topic:演出` を持つ文書 `r1`〜`r3`
+      - name: 入力
+        description: 'どの呼び出しも `session_id: s1`。1 回目は `id` が `r1` を `view: full`。2 回目は `tags` が `topic:演出` を `exclude_seen: true`・`view: summary`。3 回目は 2 回目を `view: full`・`limit: 1` にしたもの。4 回目は 3 回目と同じ引数と `cursor`。5 回目は 3 回目から `limit` を除いたもの'
+    flow: |-
+      <!-- map: {"title": "正常系（返却済みの除外）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+        participant SD as state_dir
+
+        C->>T: filter（id が r1）, view: full
+        T->>SD: r1 の id とハッシュを記録する
+        T-->>C: r1 の本文
+        C->>T: filter（tags が topic:演出）, exclude_seen, view: summary
+        T-->>SD: 記録を参照する
+        T-->>C: r2・r3・seen_excluded_count 1
+        C->>T: 同じ条件, exclude_seen, view: full, limit: 1
+        T-->>C: r2 の本文・next_cursor（呼んだ時刻を含む）
+        C->>T: 同じ引数と cursor
+        T->>T: cursor の時刻までの記録（r1）だけで除く
+        T-->>C: r3 の本文
+        C->>T: 同じ条件, exclude_seen, view: full
+        T-->>C: 0 件・seen_excluded_count 3
+      ```
+
+      <!-- /map -->
+    expected:
+      - '2 回目が `r2`・`r3` を返却し、`total_count: 2`・`seen_excluded_count: 1` を持ち、`notes` に `exclude_seen` を省くと除かずに取得できることを出す'
+      - '3 回目が `r2` の本文と `next_cursor` を返却し、4 回目が `r3` の本文を返却する。4 回目の前に `r1` を `repeat_seen: true` で参照すると、4 回目は `InvalidArgumentError` を返却し、`fix` に 1 ページ目から再取得することを持つ'
+      - '5 回目が文書を返却せず、`total_count: 0`・`seen_excluded_count: 3` を持つ'
+      - '2 回目と同じ条件の `view: count` は 2 件、`group_by: kind` は `r1` を数えない'
+      - '`r1` のファイルを変えた後の 2 回目と同じ呼び出しは `r1` も返却する'
+      - '`session_id: s2` の 2 回目と同じ呼び出しと、`session_id` を省いた呼び出しは `r1`〜`r3` を返却し、`seen_excluded_count` を持たない'
+      - '`exclude_seen` を省いた 2 回目と同じ呼び出しは `r1`〜`r3` を `id` の昇順で返却する'
+    test: test_normal_when_exclude_seen
+    refs:
+      - to: SC-6
+        item: scenarios[正常シナリオ（返却済みの文書を一覧から除く）]
+        type: references
+        when: このインターフェースの入出力やフローを変えるときに、シナリオ『エージェントが調べる』の対応する流れと期待値を確認する。
+  - name: 異常系（無作為の並びの誤った指定・InvalidArgumentError）
+    summary: '`@random` をほかのキーと並べた・`@random` でない並びに `seed` を指定した・範囲外の `seed` を指定した呼び出しを断る'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 入力
+        description: '1 回目は `order_by: [{field: @random}, {field: id}]`。2 回目は `order_by` を省いて `seed: 7`。3 回目は `order_by: [{field: @random}]`・`seed: -1`。4 回目は `group_by: @random`'
+    flow: |-
+      <!-- map: {"title": "異常系（無作為の並びの誤った指定・InvalidArgumentError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+
+        C->>T: order_by: [@random, id]
+        T-->>C: InvalidArgumentError
+        C->>T: seed: 7（order_by なし）
+        T-->>C: InvalidArgumentError
+        C->>T: order_by: @random, seed: -1
+        T-->>C: InvalidArgumentError
+        C->>T: group_by: @random
+        T-->>C: InvalidArgumentError
+      ```
+
+      <!-- /map -->
+    expected:
+      - '4 回とも `isError: true` で `InvalidArgumentError` を返却し、違反した引数のパス（`order_by`・`seed`・`group_by`）と修正方法を持つ'
+      - 文書を返却せず、返却済みの記録も増えない
+    test: test_error_when_invalid_random_order
 lead: '条件に該当する文書の取得・一覧・件数・集計を返却する `search_docs` の入出力を定め、`search_docs` を修正するときに参照する。'
 tags:
   - name: topic:クエリ
@@ -1509,7 +1630,7 @@ request:
     default: 'なし（`id` の昇順。`filter` が `id` の `eq` の条件 1 つなら、その `values` の順）'
     location: argument
     description: 並べ替え。先のキーが優先
-    notes: '`@chars` で文字数順、`@matches` でよく当たる順。日時が空の文書は末尾'
+    notes: '`@chars` で文字数順、`@matches` でよく当たる順、`@random` で種（`seed`）から決定する無作為の順。日時が空の文書は末尾'
   - name: group_by
     type: str
     required: false
@@ -1682,6 +1803,22 @@ request:
     description: '`true` のとき、配信元の設定の `documents[].search_exclude` に該当する文書も返却する'
     notes: '`filter` が `id` の `eq` だけの呼び出しでも、`false` なら該当する文書を返却しない'
     status: planned
+  - name: seed
+    type: int
+    required: false
+    default: なし（サーバーが決め、レスポンスの `seed` と `next_cursor` に入れる）
+    location: argument
+    description: '無作為の並び（`order_by: [{field: @random}]`）の種'
+    constraints: 0〜4294967295
+    notes: '`order_by` が `@random` の呼び出しだけ指定できる。同じ種・同じ文書の集まりなら同じ順になる'
+    example: '7'
+  - name: exclude_seen
+    type: bool
+    required: false
+    default: '`false`'
+    location: argument
+    description: この会話で本文を返却済みの文書（今のバージョンと同じもの）を、一覧・件数・集計から除く
+    notes: 会話キー（`session_id`・`agent_id`）が無い呼び出しは何も除かない。除き方は制約の「返却済みの除外」
 request_example: |-
   ```json
   {
@@ -1778,6 +1915,14 @@ response:
     type: bool
     description: '`documents[].search_exclude` に該当する文書か'
     notes: '`include_excluded: true` で、該当する文書だけ `true` を持つ。`format: markdown` は表に `除外` の列を加え、該当する行に ✓ を出す'
+  - name: seed
+    type: int
+    description: 無作為の並びに使用した種
+    notes: '`order_by` が `@random` のときだけ持つ。`seed` を省いた呼び出しはサーバーが決めた値。`format: markdown` は先頭の行の後ろに `種 {seed}` を出す'
+  - name: seen_excluded_count
+    type: int
+    description: '`filter`・`term` に該当したうち、この会話で本文を返却済みとして除いた文書の件数'
+    notes: '`exclude_seen: true` で 1 件以上除いたときだけ持つ。`notes` にも件数と、`exclude_seen` を省くと除かずに取得できることを出す'
 response_example: |-
   ```markdown
   sample: 該当 2 件・返却した 2 件
@@ -1806,7 +1951,7 @@ exceptions:
   - name: WorktreeNotMatchedError
     condition: '`worktree` が配信元の `worktrees` に当たらない'
   - name: InvalidArgumentError
-    condition: '知らない項目・型の合わない値を条件・並べ替え・`group_by` に渡した、束に `and`・`or`・`not` のキーを 2 つ以上持たせた、`@matches` を条件に使った、`sections` と `lines` を同時に渡した、`view: full` 以外で `sections`・`lines` を渡した、`lines` の `offset`・`limit` が 1 未満、`storage.type: disk` の配信元に `ref`・`worktree` を渡した'
+    condition: '知らない項目・型の合わない値を条件・並べ替え・`group_by` に渡した、束に `and`・`or`・`not` のキーを 2 つ以上持たせた、`@matches` を条件に使った、`sections` と `lines` を同時に渡した、`view: full` 以外で `sections`・`lines` を渡した、`lines` の `offset`・`limit` が 1 未満、`storage.type: disk` の配信元に `ref`・`worktree` を渡した、`@random` を `order_by` のほかのキーと並べた・`filter`・`group_by`・`fields` に指定した、`order_by` が `@random` でない呼び出しに `seed` を指定した、`seed` が範囲外、`exclude_seen: true` の続きの取得で除いた文書の集まりが 1 ページ目と違う'
     notes: 項目のパス・期待する型・実際の値と、`describe(source, kind)` でスキーマを見ることを添える
   - name: RefNotFoundError
     condition: '`ref` を commit に解決できない'
@@ -1906,6 +2051,12 @@ constraints:
   - item: SQLite の行のリビジョン
     constraint: '`ref` を指定しても、SQLite の行の文書は今の `sqlite.file` の行を返却し、`notes` にその旨を付ける。行の定義（`documents[]`）はそのリビジョンの配信元の設定から読む'
     notes: SQLite のファイルは Git で追跡しない前提で、過去の行を持たない
+  - item: 無作為の並び
+    constraint: '`order_by: [{field: @random}]` は、条件と `search_exclude`・返却済みの除外を適用した後の文書を、文書ごとに `{seed の 10 進数}\n{配信元の ID}\n{文書の ID}`（区切りは改行 LF）を UTF-8 にした SHA-256 の 16 進数の文字列を求め、その昇順（同じ値は配信元の ID・文書の ID の昇順）に並べてから `skip`・`cursor`・`limit` を適用する。`direction` は使用しない。件数・`group_by` は並びを指定しない呼び出しと同じ'
+    notes: 種を `next_cursor` に入れ、引数の照合に含める。種を省いた呼び出しの続きは `next_cursor` の種で並べる
+  - item: 返却済みの除外
+    constraint: '`exclude_seen: true` は、会話キーの返却済みの記録（制約の「返却済みの記録」）のうち、文書の今のバージョンと同じ記録を持つ文書を、並べる前に除く。1 ページ目は、記録を参照する前に取った時刻 T0 と、除いた文書（配信元の ID・文書の ID）の集まりのハッシュを `next_cursor` に入れる。`cursor` を指定した呼び出しは、返却した時刻（`at`）が T0 より前（`at < T0`）の記録だけで除き、除いた集まりのハッシュが 1 ページ目と違えば `InvalidArgumentError` を返却する'
+    notes: '前のページで本文を返却した文書も一覧の位置に残り、続きの文書が飛ばされない。続きの取得までに除いた文書をもう一度返却すると（`repeat_seen: true` など）、記録の `at` が上書きされて集まりが変わるため、一覧が変わった続きを返却しない。`fix` に `cursor` を省いて 1 ページ目から再取得することを添える'
 refs:
   - to: SC-6
     item: scenarios[正常シナリオ]

@@ -71,17 +71,25 @@ class SeenStore:
         source_id: str,
         kind: ReturnKind,
         versions: Mapping[str, str],
+        *,
+        before: datetime | None = None,
     ) -> set[str]:
         """同じバージョンをこの会話で返却済みの文書の ID を返す。"""
         if key is None or not versions:
             return set()
         with self._lock:
             rows = self._conn.execute(
-                "SELECT doc_id, version FROM returned "
+                "SELECT doc_id, version, at FROM returned "
                 "WHERE session_id = ? AND agent_id = ? AND source_id = ? AND kind = ?",
                 (key.session_id, key.agent_id, source_id, kind),
             ).fetchall()
-        return {doc_id for doc_id, version in rows if versions.get(doc_id) == version}
+        return {
+            doc_id
+            for doc_id, version, at in rows
+            if versions.get(doc_id) == version
+            # `before` があれば、その時刻より前に返却した記録だけを対象にする
+            and (before is None or datetime.fromisoformat(at) < before)
+        }
 
     def mark_returned(
         self,

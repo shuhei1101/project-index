@@ -32,6 +32,9 @@ if TYPE_CHECKING:
 COMPARE_OPS = ("gt", "gte", "lt", "lte")
 NO_VALUE_OPS = ("exists", "not_exists")
 MATCHES_FIELD = "@matches"
+# `order_by` にだけ指定できる、種から決定する無作為の順の計算項目
+RANDOM_FIELD = "@random"
+SEED_MAX = 4294967295
 RELATIVE_DAYS = re.compile(r"^(?P<sign>[+-])(?P<days>\d+)d$")
 CLOSE_FIELDS = 3
 # 束が持つ `and`・`or`・`not` のうち、値を持たないキーの数（持つのは 1 つだけ）
@@ -171,7 +174,8 @@ def check_filter(request: SearchRequest, fields: Mapping[str, str]) -> list[Viol
     if request.filter is not None:
         violations.extend(_check_tree(request.filter, "filter", fields))
     for index, key in enumerate(request.order_by or []):
-        if key.field not in fields:
+        # `@random` は使える項目に入れず、_check_random だけで確かめる
+        if key.field != RANDOM_FIELD and key.field not in fields:
             violations.append(_unknown_field(f"order_by[{index}].field", key.field, fields))
     if request.group_by == MATCHES_FIELD:
         violations.append(
@@ -181,9 +185,62 @@ def check_filter(request: SearchRequest, fields: Mapping[str, str]) -> list[Viol
                 fix="fields か order_by に指定してください",
             )
         )
-    elif request.group_by is not None and request.group_by not in fields:
+    elif request.group_by not in (None, RANDOM_FIELD) and request.group_by not in fields:
         violations.append(_unknown_field("group_by", request.group_by, fields))
     violations.extend(_check_body_range(request))
+    violations.extend(_check_random(request))
+    return violations
+
+
+def _check_random(request: SearchRequest) -> list[Violation]:
+    """無作為の並び（`@random`）と種（`seed`）の指定を確かめる。"""
+    violations: list[Violation] = []
+    keys = [key.field for key in request.order_by or []]
+    # `@random` をほかのキーと並べると、後ろのキーが意味を持たない
+    if RANDOM_FIELD in keys and len(keys) >= 2:  # noqa: PLR2004
+        violations.append(
+            Violation(
+                path="order_by",
+                rule="@random はほかのキーと並べられません",
+                fix="order_by を [{field: @random}] だけにしてください",
+            )
+        )
+    if request.group_by == RANDOM_FIELD:
+        violations.append(
+            Violation(
+                path="group_by",
+                rule="@random は order_by にだけ指定できます",
+                fix="order_by: [{field: @random}] に指定してください",
+            )
+        )
+    violations.extend(
+        Violation(
+            path="fields",
+            rule="@random は order_by にだけ指定できます",
+            fix="order_by: [{field: @random}] に指定してください",
+        )
+        for name in request.fields
+        if name == RANDOM_FIELD
+    )
+    if request.seed is None:
+        return violations
+    # 種は無作為の並びのときだけ意味を持つ
+    if keys != [RANDOM_FIELD]:
+        violations.append(
+            Violation(
+                path="seed",
+                rule="seed は order_by: [{field: @random}] のときだけ指定できます",
+                fix="order_by を [{field: @random}] にするか seed を省いてください",
+            )
+        )
+    elif not 0 <= request.seed <= SEED_MAX:
+        violations.append(
+            Violation(
+                path="seed",
+                rule=f"seed は 0〜{SEED_MAX} で指定してください",
+                fix=f"0〜{SEED_MAX} の整数を指定するか seed を省いてください",
+            )
+        )
     return violations
 
 
