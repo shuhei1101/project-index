@@ -25,12 +25,16 @@ docs:
     updated_at: '2026-12-01T09:03:16.932111+00:00'
   - page: docs/guide/文書のMCP.md
     new: false
-    change: search_docs の引数の表に無作為の並びと返却済みの除外を追加する
-    status: todo
+    change: search_docs の引数の表に `seed`・`exclude_seen` の行と `order_by` の `@random` を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T09:16:15.365275+00:00'
   - page: content/prompts/mcp/project-index/tools/search-docs.yaml
     new: false
     change: 偏りなく文書を選ぶときと未参照の文書だけを探すときの指定を description に追記する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T09:16:15.365275+00:00'
   - page: docs/module/MOD-53.py.yaml
     new: false
     change: '`@random`・`seed` の誤った指定の検証と定数 `RANDOM_FIELD` を追加する'
