@@ -5,15 +5,20 @@ from __future__ import annotations
 import contextlib
 import importlib
 import re
+from dataclasses import dataclass
 from io import StringIO
 from typing import TYPE_CHECKING
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
 from ruamel.yaml.error import MarkedYAMLError, YAMLError
+from ruamel.yaml.nodes import MappingNode, Node, ScalarNode, SequenceNode
 
 if TYPE_CHECKING:
     from ruamel.yaml.main import Representer
+
+# 項目のパス（マッピングはキーの値、配列は添字）
+type ItemPath = tuple[str | int, ...]
 
 YAML_WIDTH = 4096
 YAML_INDENT = {"mapping": 2, "sequence": 4, "offset": 2}
@@ -44,6 +49,17 @@ class YamlLoadError(ValueError):
     def __str__(self) -> str:
         place = ":".join(str(part) for part in (self.file, self.line, self.column) if part)
         return f"{place}: {self.reason}" if place else self.reason
+
+
+@dataclass(frozen=True)
+class FlowEntryWithoutValue:
+    """フロー形式のマッピングの中で、値の指示子 `:` を持たないエントリ 1 つ。"""
+
+    # 最上位からそのエントリのキーまでのパス
+    path: ItemPath
+    # キーが始まる 1 始まりの行・列
+    line: int
+    column: int
 
 
 def _error_from(error: Exception, file: str | None, text: str) -> YamlLoadError:
@@ -111,7 +127,110 @@ def dump_roundtrip(doc: CommentedMap, *, original: str | None = None) -> str:
     yaml.representer.add_representer(str, _represent_str)
     stream = StringIO()
     yaml.dump(doc, stream)
-    return stream.getvalue()
+    dumped = stream.getvalue()
+    # 元の文字列があれば、値の変わらないフロー形式のコレクションを元の書き方に戻す
+    return dumped if original is None else _restore_flow_text(dumped, original)
+
+
+def flow_entries_without_value(text: str, *, file: str | None = None) -> list[FlowEntryWithoutValue]:
+    """フロー形式のマッピングの中の、値の指示子 `:` を持たないエントリを集める。"""
+    root = _compose(text, file=file)
+    entries: list[FlowEntryWithoutValue] = []
+    if root is not None:
+        _collect_entries_without_value(root, (), text, entries)
+    return entries
+
+
+def _compose(text: str, *, file: str | None) -> Node | None:
+    """往復編集の YAML でノードにする（空の文字列は `None`）。"""
+    try:
+        return YAML(typ="rt", pure=True).compose(text)
+    except MarkedYAMLError as error:
+        raise _error_from(error, file, text) from error
+
+
+def _children(node: Node, path: ItemPath) -> list[tuple[ItemPath, Node]]:
+    """マッピング・配列の子のノードを、項目のパスと並べて返す（スカラーでないキーの配下は除く）。"""
+    if isinstance(node, MappingNode):
+        return [
+            (path + (key.value,), value)
+            for key, value in node.value
+            if isinstance(key, ScalarNode)
+        ]
+    if isinstance(node, SequenceNode):
+        return [(path + (index,), value) for index, value in enumerate(node.value)]
+    return []
+
+
+def _collect_entries_without_value(
+    node: Node, path: ItemPath, text: str, entries: list[FlowEntryWithoutValue]
+) -> None:
+    """ノードの配下から、値の指示子を持たないフロー形式のマッピングのエントリを集める。"""
+    # フロー形式のマッピング: エントリごとに値の指示子の有無を確かめる
+    if isinstance(node, MappingNode) and node.flow_style:
+        for key, value in node.value:
+            if isinstance(key, ScalarNode) and _lacks_value_indicator(key, value, text):
+                entries.append(
+                    FlowEntryWithoutValue(
+                        path=path + (key.value,),
+                        line=key.start_mark.line + 1,
+                        column=key.start_mark.column + 1,
+                    )
+                )
+    for child_path, child in _children(node, path):
+        _collect_entries_without_value(child, child_path, text, entries)
+
+
+def _lacks_value_indicator(key: ScalarNode, value: Node, text: str) -> bool:
+    """値が空のスカラーで、キーの後ろの最初の空白でない文字が `:` でないかを返す。"""
+    empty = (
+        isinstance(value, ScalarNode)
+        and value.value == ""
+        and value.start_mark.index == value.end_mark.index
+    )
+    return empty and text[key.end_mark.index :].lstrip(" \t\r\n")[:1] != ":"
+
+
+def _flow_ranges(node: Node, path: ItemPath) -> dict[ItemPath, tuple[int, int]]:
+    """ほかのフロー形式の中にないフロー形式のコレクションを、パス → 文字列の範囲で集める。"""
+    # フロー形式のコレクション: 範囲を記録し、中はたどらない
+    if isinstance(node, (MappingNode, SequenceNode)) and node.flow_style:
+        return {path: (node.start_mark.index, node.end_mark.index)}
+    ranges: dict[ItemPath, tuple[int, int]] = {}
+    for child_path, child in _children(node, path):
+        ranges.update(_flow_ranges(child, child_path))
+    return ranges
+
+
+def _same_value(left: str, right: str) -> bool:
+    """2 つの範囲の文字列を読んだ値が等しいかを返す（どちらかを読めなければ `False`）。"""
+    try:
+        return load_yaml(left) == load_yaml(right)
+    except YamlLoadError:
+        # 範囲の外のアンカーを指すエイリアスなど、範囲だけでは読めない: 書き出したまま残す
+        return False
+
+
+def _restore_flow_text(dumped: str, original: str) -> str:
+    """書き出した文字列の、値の変わらないフロー形式のコレクションを元の文字列に戻す。"""
+    original_root = _compose(original, file=None)
+    dumped_root = _compose(dumped, file=None)
+    if original_root is None or dumped_root is None:
+        return dumped
+    original_ranges = _flow_ranges(original_root, ())
+    dumped_ranges = _flow_ranges(dumped_root, ())
+    result = dumped
+    # 後ろの範囲から置き換え、前の範囲の位置をずらさない
+    for path, (start, end) in sorted(
+        dumped_ranges.items(), key=lambda item: item[1][0], reverse=True
+    ):
+        if path not in original_ranges:
+            continue
+        source_start, source_end = original_ranges[path]
+        source = original[source_start:source_end]
+        if _same_value(source, dumped[start:end]):
+            result = result[:start] + source + result[end:]
+    return result
 
 
 def _indent_of(original: str) -> dict[str, int]:

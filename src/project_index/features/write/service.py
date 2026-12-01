@@ -131,7 +131,13 @@ from project_index.shared.files import replace_file
 from project_index.shared.hashing import content_hash, value_hash
 from project_index.shared.narrowing import is_dict, is_list
 from project_index.shared.paths import normalize_path
-from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip, load_yaml
+from project_index.shared.yaml_io import (
+    ItemPath,
+    dump_roundtrip,
+    flow_entries_without_value,
+    load_roundtrip,
+    load_yaml,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, MutableMapping, Sequence
@@ -550,9 +556,10 @@ def _check_and_commit(
             violations=[Violation(path="$", rule="文書として読み込めません")],
         )
     document = _new_document(documents, index, doc_id)
-    violations = checker.check(
-        session.target, document, on="write", new=new, deadline=session.deadline
-    )
+    violations = [
+        *checker.check(session.target, document, on="write", new=new, deadline=session.deadline),
+        *_flow_violations(text, table, document),
+    ]
     unchecked: list[UncheckedKey] = []
     # 検査に通った文書だけ、変えた Markdown の値を mdmark の点検に通す
     if not violations:
@@ -578,6 +585,32 @@ def _check_and_commit(
     session.bodies.update(bodies or {})
     session.commit(path, text, table)
     return document, unchecked
+
+
+def _flow_violations(text: str, table: DocumentTable, document: Document) -> list[Violation]:
+    """書き出した文字列の、フロー形式のマッピングの値の無いエントリを文書からのパスの違反にする。"""
+    # `records` の文書: 書き換える要素の配下だけを、要素からのパスで見る
+    prefix: ItemPath = ()
+    if table.records is not None and document.record_index is not None:
+        prefix = (*table.records.split("."), document.record_index)
+    return [
+        Violation(
+            path=_item_path_text(entry.path[len(prefix) :]),
+            rule="フロー形式のマッピングの中で、引用符なしの文字列が `,` で分かれています",
+            fix="直前のエントリの値を `,` の後ろまで含めて引用符で囲む",
+        )
+        for entry in flow_entries_without_value(text, file=document.path)
+        if entry.path[: len(prefix)] == prefix
+    ]
+
+
+def _item_path_text(path: ItemPath) -> str:
+    """項目のパスを、キーは `.`、添字は `[{n}]` でつないだ文字列にする。"""
+    text = ""
+    for part in path:
+        # 添字: `[{n}]` を続ける / キー: `.` でつなぐ（先頭は `.` を付けない）
+        text += f"[{part}]" if isinstance(part, int) else (f".{part}" if text else part)
+    return text
 
 
 def _body_paths(operation: Operation) -> list[str]:
