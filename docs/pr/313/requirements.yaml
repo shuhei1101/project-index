@@ -2,11 +2,15 @@ docs:
   - page: project-index.yaml
     new: false
     change: root の行の exclude から docs/pr/** を外し、PR ドキュメントの Markdown の行（files_pr）と PR ドキュメントのタスク一覧の行（pr_tasks）を ai-monitor の行を手本に追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T12:39:18.607248+00:00'
   - page: docs/pr/files.yml
     new: true
     change: PR ドキュメントの Markdown（README・要件・計画書など）のメタデータを 1 ファイル 1 行で持つ管理用の YAML を新規作成する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T12:39:18.607248+00:00'
 scope_out:
   - item: setup の案内と配信元の雛形（templates）に PR ドキュメントの行を入れる
     reason: Issue 本文で別の Issue で扱うとされ、起票済み
