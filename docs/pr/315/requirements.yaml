@@ -1,0 +1,14 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-12.yaml
+    impact: none
+    detail: 配信元の 1 行の変更で送信できるキーを設計書へ記載するだけで、端末の設定を変更する流れは変わらない
+    depends_on: []
+scope_out:
+  - item: IF-31・IF-32 の source.direct_commit のキーの追記
+    reason: IF-31 には sources[].direct_commit.write_api_kinds・write_api_config の行があり、IF-32 の source は IF-31 の sources[] の要素と同じキーを指すため欠けが無い
+    plan: none
+  - item: IF-33 の write_api_kinds・write_api_config を送信するフローと結合テストの追加
+    reason: 要望は request の行の記載で、direct_commit の送信したキーだけを重ねる振る舞いは既存のフロー『正常系（直コミットの作業場所の一部を変更する）』が受け持つ
+    plan: none
+docs: []
