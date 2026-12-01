@@ -3534,12 +3534,7 @@ def test_finish_commit_documents_when_conflict(
 
 
 SPLIT_DOC = "id: doc-1\nname: 文書 1\nitems: [{title: 導入, note: 母が 2,000 万円}]\n"
-SPLIT_RECORDS = (
-    "items:\n"
-    "- {id: r0, name: 母が 2,000 万円}\n"
-    "- id: r1\n"
-    "  name: 名前 1\n"
-)
+SPLIT_RECORDS = "items:\n- {id: r0, name: 母が 2,000 万円}\n- id: r1\n  name: 名前 1\n"
 
 
 def test_write_docs_when_flow_entry_without_value(make_env: Callable[..., WriteEnv]) -> None:
@@ -3571,7 +3566,9 @@ def test_write_docs_when_flow_entry_without_value(make_env: Callable[..., WriteE
     # 実行・検証
     with pytest.raises(ValidationFailedError) as exc_info:
         env.write(operations=[split])
-    assert [violation.path for violation in exc_info.value.violations] == ["operations[0].items[0].000 万円"]
+    assert [violation.path for violation in exc_info.value.violations] == [
+        "operations[0].items[0].000 万円"
+    ]
     assert (env.worktree / "docs/rule/doc-1.yaml").read_text(encoding="utf-8") == SPLIT_DOC
     result = env.write(operations=[other])
     assert result.results[0].status == "updated"
@@ -3585,7 +3582,11 @@ def test_write_docs_when_replace_text_flow_entry_without_value(
     # 準備
     doc = "id: doc-1\nname: 旧語\nitems: [{title: 導入, note: 母が 2,000 万円}]\n"
     env = make_env(
-        {"docs/rule/doc-1.yaml": doc, "docs/rule/doc-2.yaml": DOC_2, "schemas/rule.schema.yaml": SCHEMA}
+        {
+            "docs/rule/doc-1.yaml": doc,
+            "docs/rule/doc-2.yaml": DOC_2,
+            "schemas/rule.schema.yaml": SCHEMA,
+        }
     )
     operation = Operation(
         op="replace_text",

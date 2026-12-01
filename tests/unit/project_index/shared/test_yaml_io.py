@@ -168,9 +168,7 @@ def test_c_loader_available() -> None:
 def test_dump_roundtrip_when_flow_style_preserved() -> None:
     """変えていないフロー形式のコレクションを元の文字列のまま書く（正常系）。"""
     # 準備
-    original = (
-        "a: 1\nitems: [{title: 導入, note: 母が 2,000 万円}]\nparts: [{title: 導入}]\nq: {k: v, z: }\n"
-    )
+    original = "a: 1\nitems: [{title: 導入, note: 母が 2,000 万円}]\nparts: [{title: 導入}]\nq: {k: v, z: }\n"
     doc = load_roundtrip(original)
     doc["a"] = 2
     # 実行
