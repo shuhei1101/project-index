@@ -12,7 +12,7 @@ files:
     type: see_also
 - path: project-index.yaml
   name: 配信元の設定の雛形
-  description: setup が新しい配信元に作る `project-index.yaml` の既定の行（管理用の YAML の行とプロンプトの行）を受け持ち、配信元の設定の既定値を修正するときに参照する。
+  description: setup が新しい配信元に作る `project-index.yaml` の既定の行（管理用の YAML の行・プロンプトの行・PR ドキュメントの行）を受け持ち、配信元の設定の既定値を修正するときに参照する。
   tags:
   - topic:テンプレート
   - topic:設定
