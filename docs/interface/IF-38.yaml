@@ -80,21 +80,18 @@ request:
   required: false
   default: なし（配信元の設定を書き換えない）
   description: 配信元の設定（`project-index.yaml`）の書き換え。`writes`・`deletes` と同じ 1 つのコミットに入れる
-  status: planned
 - name: sourceConfig.content
   location: body
   type: str
   required: true
   description: 書き換えた後の `project-index.yaml` の内容の全体。[配信元の設定の原本の取得](id:IF-39) が返した `content` を書き換えたもの
   notes: '`sourceConfig` を送るときに必須'
-  status: planned
 - name: sourceConfig.expectedVersion
   location: body
   type: str
   required: true
   description: '[配信元の設定の原本の取得](id:IF-39) が返した `version`'
   notes: '`sourceConfig` を送るときに必須'
-  status: planned
 request_example: |-
   ```json
   {"writes": [{"op": "update", "id": "n1", "expected_version": "a1b2c3", "set": {"description": "新しい説明"}}], "deletes": [{"id": "n2", "expectedVersion": "d4e5f6"}], "message": "用語を更新する"}

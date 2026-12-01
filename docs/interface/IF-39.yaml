@@ -21,7 +21,6 @@ request:
     required: true
     location: path
     description: 配信元の ID
-    status: planned
 request_example: |-
   ```text
   GET /sources/sample/config/file

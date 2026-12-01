@@ -80,6 +80,18 @@ request:
     default: なし（今の値を残す）
     location: body
     description: 種類の ID → その種類の直コミットを呼べる作業場所の glob。送信したときは `kinds` を丸ごと置き換える
+  - name: source.direct_commit.write_api_kinds
+    type: list[str]
+    required: false
+    default: なし（今の値を残す）
+    location: body
+    description: 書き込みの API から直コミットできる種類の ID の並び。送信したときは `write_api_kinds` を丸ごと置き換える
+  - name: source.direct_commit.write_api_config
+    type: bool
+    required: false
+    default: なし（今の値を残す）
+    location: body
+    description: 書き込みの API から配信元の設定を直コミットできるか
 request_example: |-
   ```json
   {"expectedVersion": "a1b2c3", "source": {"outside_read": false}}
