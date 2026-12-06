@@ -296,6 +296,25 @@ def test_run_conflict_script(tmp_path: Path) -> None:
     assert result.stdout == "project-index/conflict/20261123-000807-0a1b2c3"
 
 
+def test_run_conflict_script_when_timeout_env(tmp_path: Path) -> None:
+    """制限時間を環境変数で指定する（正常系）。"""
+    # 準備
+    script = OnConflictScript(
+        command=[
+            sys.executable,
+            "-c",
+            "import os; print(os.environ['PROJECT_INDEX_SCRIPT_TIMEOUT_SEC'], end='')",
+        ]
+    )
+    env = dict(ENV)
+    # 実行
+    result = run_conflict_script(script, cwd=tmp_path, env=env, timeout_sec=12.5)
+    # 検証
+    assert result.exit_code == 0
+    assert result.stdout == "12.5"
+    assert env == ENV
+
+
 def test_run_conflict_script_when_failed(tmp_path: Path) -> None:
     """失敗しても終了コードと出力を返す（正常系）。"""
     # 準備
