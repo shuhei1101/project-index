@@ -2074,3 +2074,15 @@ files:
   tags:
   - topic:pr
   - pr:321
+- path: 321/索引のサーバー.mark.md
+  name: 'PR #321 索引のサーバーの計画書'
+  description: 'PR #321「records を持つ行の write_docs の create で、要素を追加する管理用の YAML を new_path で選べるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:321
+- path: 321/要件.mark.md
+  name: 'PR #321 要件と変更箇所の由来'
+  description: 'PR #321「records を持つ行の write_docs の create で、要素を追加する管理用の YAML を new_path で選べるようにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:321
