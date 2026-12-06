@@ -1,0 +1,1 @@
+# records を持つ行の write_docs の create で、要素を追加する管理用の YAML を new_path で選べるようにする
