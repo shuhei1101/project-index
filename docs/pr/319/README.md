@@ -1,0 +1,1 @@
+# 衝突したときのスクリプトへ制限時間を環境変数 PROJECT_INDEX_SCRIPT_TIMEOUT_SEC で渡す
