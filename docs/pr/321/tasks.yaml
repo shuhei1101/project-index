@@ -35,7 +35,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-06T09:12:28.148266+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-06T09:18:39.004341+00:00'
   - process: モック作成
     status: skipped
     reason: 画面を持たない MCP のツールの変更
