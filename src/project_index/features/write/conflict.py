@@ -38,6 +38,8 @@ logger = logging.getLogger(__name__)
 
 # 衝突したときに作るブランチの名前の頭
 CONFLICT_BRANCH_PREFIX = "project-index/conflict/"
+# 衝突したときのスクリプトを止めるまでの秒数を入れる環境変数
+SCRIPT_TIMEOUT_ENV = "PROJECT_INDEX_SCRIPT_TIMEOUT_SEC"
 # 応答に入れる衝突したときのスクリプトの標準出力・標準エラー出力の末尾の文字数
 SCRIPT_OUTPUT_TAIL_CHARS = 8000
 # 今のブランチでこの例外で断られた要求を衝突にする
@@ -159,7 +161,13 @@ def run_conflict_script(
     if timeout_sec <= 0:
         return ScriptRunResult(exit_code=None, timed_out=True, stdout="", stderr="")
     try:
-        result = run_script(script.command, cwd=cwd, env=dict(env), timeout_sec=timeout_sec)
+        # スクリプトが自分の期限を決められるよう、止めるまでの秒数を環境変数に加える
+        result = run_script(
+            script.command,
+            cwd=cwd,
+            env={**env, SCRIPT_TIMEOUT_ENV: str(timeout_sec)},
+            timeout_sec=timeout_sec,
+        )
     except ScriptFailedError as error:
         # 終了コードが 0 以外: ブランチは残したまま、終了コードと出力を返す
         logger.warning(
