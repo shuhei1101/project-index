@@ -52,6 +52,12 @@ constants:
     value: DocumentReferencedError
   - key: '3'
     value: ValidationFailedError
+- container: project_index/features/write/conflict.py
+  name: SCRIPT_TIMEOUT_ENV
+  title: 制限時間の環境変数の名前
+  summary: 衝突したときのスクリプトへスクリプトを止めるまでの秒数を指定する環境変数の名前
+  usecase: 直コミット
+  value: '"PROJECT_INDEX_SCRIPT_TIMEOUT_SEC"'
 functions:
 - name: verify_base_commit
   title: 編集を始めたときのコミットの確認
@@ -276,7 +282,7 @@ functions:
     type: Mapping[str, str]
     required: true
     passing: keyword
-    description: '`PROJECT_INDEX_SOURCE`・`PROJECT_INDEX_CONFLICT_BRANCH`・`PROJECT_INDEX_CONFLICT_COMMIT`・`PROJECT_INDEX_BASE_COMMIT`・`PROJECT_INDEX_TARGET_BRANCH`・`PROJECT_INDEX_COMMIT_MESSAGE`'
+    description: '`PROJECT_INDEX_SOURCE`・`PROJECT_INDEX_CONFLICT_BRANCH`・`PROJECT_INDEX_CONFLICT_COMMIT`・`PROJECT_INDEX_BASE_COMMIT`・`PROJECT_INDEX_TARGET_BRANCH`・`PROJECT_INDEX_COMMIT_MESSAGE`。`SCRIPT_TIMEOUT_ENV` はこの関数が加える'
   - name: timeout_sec
     title: 制限時間
     type: float
@@ -288,7 +294,7 @@ functions:
     description: 終了コード・制限時間で止めたか・標準出力と標準エラー出力の末尾 `SCRIPT_OUTPUT_TAIL_CHARS` 文字
   process: |-
     1. `timeout_sec` が 0 以下の場合、実行せずに `exit_code` を `None`・`timed_out` を `True` にして返す
-    2. `script.command` を `cwd`・`env`・`timeout_sec` で実行する（スクリプトの実行）
+    2. `env` のコピーに `SCRIPT_TIMEOUT_ENV` をキー、`timeout_sec` を `str` にした値を値にして加え、`script.command` を `cwd`・そのコピー・`timeout_sec` で実行する（スクリプトの実行）
        - 成功した場合、`exit_code` を 0 にする
        - `ScriptFailedError` の場合、例外の `exit_code`・`stdout`・`stderr` を入れる
          - `[warning]` 衝突したときのスクリプトが失敗した（コマンド・終了コード）
@@ -328,6 +334,12 @@ functions:
     condition: 無いコマンド
     mock: なし
     expected: '`exit_code` が `None`・`timed_out` が `False`・`stderr` に見つからない原因'
+  - name: test_run_conflict_script_when_timeout_env
+    case: 正常
+    summary: 制限時間を環境変数で指定する
+    condition: '`timeout_sec` が 12.5 で、`PROJECT_INDEX_SCRIPT_TIMEOUT_SEC` を出力するコマンド'
+    mock: なし（実際の子プロセス）
+    expected: '`stdout` が `12.5`。呼び出し側の `env` は変わらない'
 refs:
 - to: IF-38
   type: requires
@@ -335,3 +347,8 @@ refs:
 visibility: internal
 test_files:
 - tests/unit/project_index/features/write/test_conflict.py
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `SCRIPT_TIMEOUT_ENV`（衝突したときのスクリプトへ制限時間を指定する環境変数の名前） | PROJECT_INDEX_SCRIPT_TIMEOUT_SEC・_ENV・環境変数・制限時間・timeout | `COMMIT_ENV`（`convert/service.py`）・`VALIDATE_ON_ENV`（`validation/service.py`）・`PROMPTS_DIR_ENV`（`prompt_doc/runtime.py`）・`script_timeout_sec`（端末の設定） | 別に新規作成する（候補の `*_ENV` は変換・検査・プロンプトへ指定する別の値で、`script_timeout_sec` は制限時間の上限の設定で環境変数の名前ではない。名前は既存の `{値}_ENV` にそろえ、使用する `run_conflict_script` と同じ `conflict.py` に配置する） |
