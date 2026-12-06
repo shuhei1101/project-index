@@ -463,9 +463,26 @@ def _apply_existing(
     return document.path, _finish(table, new_content, container, document, text)
 
 
-def _requested_path(session: _Session, table: DocumentTable, new_path: str) -> str:
-    """`create` の `new_path` の配置先を返す（既にあるファイルは new_path の違反にする）。"""
-    path = requested_document_path(table, new_path)
+def _requested_path(session: _Session, table: DocumentTable, new_path: str) -> tuple[str, bool]:
+    """`create` の `new_path` の (配置先, 配列への追加か) を返す。
+
+    配列へ追加する配置先は無いファイル、追加しない配置先は既にあるファイルを new_path の違反にする。
+    """
+    path, append = requested_document_path(table, new_path)
+    # 配列へ追加する: 要素を追加する管理用の YAML が無ければ追加できない
+    if append:
+        if not session.exists(path):
+            raise _invalid(
+                [
+                    Violation(
+                        path="new_path",
+                        rule=f"new_path（{path}）がありません",
+                        fix="既にある管理用の YAML を指定してください",
+                    )
+                ]
+            )
+        return path, True
+    # 1 ファイル 1 文書: 既にあるファイルは上書きしない
     if session.exists(path):
         raise _invalid(
             [
@@ -476,7 +493,7 @@ def _requested_path(session: _Session, table: DocumentTable, new_path: str) -> s
                 )
             ]
         )
-    return path
+    return path, False
 
 
 def _apply_create(
@@ -494,7 +511,7 @@ def _apply_create(
     """
     if operation.new_path is not None:
         # 指定したパスに作る
-        path, append = _requested_path(session, table, operation.new_path), False
+        path, append = _requested_path(session, table, operation.new_path)
     else:
         # `paths` の先頭から決める
         path, append = new_document_path(table, doc_id)
@@ -1272,7 +1289,8 @@ _COMPOSING_KEYWORDS = ("allOf", "anyOf", "oneOf", "$ref")
 
 def _path_is_id(session: _Session, checker: DocumentChecker, table: DocumentTable) -> bool:
     """種類の文書の ID がファイルのパスか（最上位の properties に ID の列が無いスキーマ）。"""
-    # records の行は new_path を受けず、スキーマを持たない種類は ids.format で作る
+    # records の行の new_path は要素を追加する管理用の YAML を指し、文書のパスではない。
+    # スキーマを持たない種類は ids.format で作る
     if table.records is not None or table.schema_path is None:
         return False
     schema = checker.store.row_schema(session.target, table.id)

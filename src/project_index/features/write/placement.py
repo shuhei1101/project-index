@@ -104,12 +104,12 @@ def normalized_new_path(new_path: str) -> str:
     return path
 
 
-def requested_document_path(table: DocumentTable, new_path: str) -> str:
-    """`create` の `new_path` を正規化し、文書の行の文書になるパスかを確認して配置先にする。"""
-    if table.records is not None:
-        # 要素を追加する管理用の YAML は `paths` の先頭で決まるため、パスを受けない
-        rule = f"{table.id} は records を持つため create の new_path を受けません"
-        raise _requested_invalid(rule, "new_path を除いてください")
+def requested_document_path(table: DocumentTable, new_path: str) -> tuple[str, bool]:
+    """`create` の `new_path` を正規化し、文書の行の文書になるパスかを確認して配置先にする。
+
+    戻り値は (配信元の直下からのパス, `records` の配列へ追加するか)。
+    `records` を持つ行では、パスは要素を追加する管理用の YAML を指す。
+    """
     # `**` で始まる `paths` は配信元の外を指すパスにも当たるため、照合より先に断る
     path = normalized_new_path(new_path)
     if not table.matches(path):
@@ -117,4 +117,5 @@ def requested_document_path(table: DocumentTable, new_path: str) -> str:
         rule = f"new_path（{path}）が {table.id} の paths に該当しないか exclude に該当します"
         fix = f"{table.id} の documents[].paths に該当するパスを指定してください"
         raise _requested_invalid(rule, fix)
-    return path
+    # `records` を持つ行は、指定した管理用の YAML の配列へ要素を追加する
+    return path, table.records is not None
