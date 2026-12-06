@@ -83,10 +83,14 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-06T04:22:15.839665+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: docs/guide/設定.md の `sources[].direct_commit.on_conflict.command` の行の環境変数の一覧
+    updated_by: planner
+    updated_at: '2026-12-06T04:25:10.320510+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-06T04:27:49.359649+00:00'
   - process: 実装
     status: todo
   - process: 結合テスト作成
