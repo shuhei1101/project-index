@@ -396,6 +396,78 @@ def test_write_docs_when_create_new_path_exists(make_env: Callable[..., WriteEnv
     )
 
 
+# 要素を追加する管理用の YAML を 2 つ持つ `records` の行のファイル
+ASPECT_COMMON = "items:\n  - id: c1\n    name: 共通\n"
+ASPECT_EXTRA = "items:\n  - id: e1\n    name: 追加先\n"
+
+
+def _aspects_table() -> DocumentTable:
+    """`aspects/common.yaml`・`aspects/*.yaml` に要素を持つ `records` の行。"""
+    return DocumentTable(
+        id="aspect",
+        paths=["aspects/common.yaml", "aspects/*.yaml"],
+        schema_path="schemas/rule.schema.yaml",
+        records="items",
+    )
+
+
+def test_write_docs_when_create_records_with_new_path(make_env: Callable[..., WriteEnv]) -> None:
+    """records を持つ行で、指定した管理用の YAML の配列の末尾へ要素を追加する（正常系）。"""
+    # 準備
+    env = make_env(
+        {
+            "aspects/common.yaml": ASPECT_COMMON,
+            "aspects/extra.yaml": ASPECT_EXTRA,
+            "schemas/rule.schema.yaml": SCHEMA,
+        },
+        tables=[_aspects_table()],
+    )
+    operation = Operation(
+        op="create",
+        kind="aspect",
+        new_path="aspects/extra.yaml",
+        data={"id": "e2", "name": "追加"},
+    )
+    # 実行
+    result = env.write(operations=[operation])
+    # 検証
+    assert result.results[0].status == "created"
+    assert result.results[0].id == "e2"
+    assert (env.worktree / "aspects/extra.yaml").read_text(encoding="utf-8") == (
+        "items:\n  - id: e1\n    name: 追加先\n  - id: e2\n    name: 追加\n"
+    )
+    assert (env.worktree / "aspects/common.yaml").read_text(encoding="utf-8") == ASPECT_COMMON
+
+
+def test_write_docs_when_create_records_new_path_missing(
+    make_env: Callable[..., WriteEnv],
+) -> None:
+    """records を持つ行で、指定した管理用の YAML が無い（異常系）。"""
+    # 準備
+    env = make_env(
+        {
+            "aspects/common.yaml": ASPECT_COMMON,
+            "aspects/extra.yaml": ASPECT_EXTRA,
+            "schemas/rule.schema.yaml": SCHEMA,
+        },
+        tables=[_aspects_table()],
+    )
+    operation = Operation(
+        op="create",
+        kind="aspect",
+        new_path="aspects/none.yaml",
+        data={"id": "n1", "name": "無い"},
+    )
+    # 実行・検証
+    with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+        env.write(operations=[operation])
+    assert exc_info.value.violations[0].path == "operations[0].new_path"
+    assert "がありません" in exc_info.value.violations[0].rule
+    assert not (env.worktree / "aspects/none.yaml").exists()
+    assert (env.worktree / "aspects/common.yaml").read_text(encoding="utf-8") == ASPECT_COMMON
+    assert (env.worktree / "aspects/extra.yaml").read_text(encoding="utf-8") == ASPECT_EXTRA
+
+
 # ID の列を持たない種類のスキーマ（ID がパスの種類）
 DEFINITION_SCHEMA = (
     "title: definition\ntype: object\nadditionalProperties: false\n"

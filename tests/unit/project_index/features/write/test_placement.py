@@ -166,7 +166,7 @@ def test_requested_document_path() -> None:
     # 実行
     result = requested_document_path(table, "chars/c1/./a1.yaml")
     # 検証
-    assert result == "chars/c1/a1.yaml"
+    assert result == ("chars/c1/a1.yaml", False)
 
 
 @pytest.mark.parametrize(
@@ -213,20 +213,45 @@ def test_requested_document_path_when_outside_source(new_path: str) -> None:
     assert exc_info.value.violations[0].fix == "配信元の直下からのパスを指定してください"
 
 
-def test_requested_document_path_when_records() -> None:
-    """records を持つ行は new_path を受けない（異常系）。"""
-    # 準備
-    table = DocumentTable(
-        id="items",
-        paths=["data/list.yaml"],
+def _aspects_table() -> DocumentTable:
+    """要素を追加する管理用の YAML を `aspects/` に複数持つ `records` の行を返す。"""
+    return DocumentTable(
+        id="aspect",
+        paths=["aspects/common.yaml", "aspects/*.yaml"],
         schema_path="schemas/rule.schema.yaml",
+        exclude=["aspects/draft.yaml"],
         records="items",
     )
+
+
+def test_requested_document_path_when_records() -> None:
+    """records を持つ行は、要素を追加する管理用の YAML のパスを正規化して返却する（正常系）。"""
+    # 準備
+    table = _aspects_table()
+    # 実行
+    result = requested_document_path(table, "aspects/./extra.yaml")
+    # 検証
+    assert result == ("aspects/extra.yaml", True)
+
+
+@pytest.mark.parametrize(
+    "new_path",
+    [
+        pytest.param("other/x.yaml", id="outside-paths"),
+        pytest.param("aspects/draft.yaml", id="excluded"),
+    ],
+)
+def test_requested_document_path_when_records_outside_paths(new_path: str) -> None:
+    """records を持つ行でも、paths に該当しない・exclude に該当するパスを断る（異常系）。"""
+    # 準備
+    table = _aspects_table()
     # 実行・検証
-    with pytest.raises(InvalidArgumentError, match="records を持つため") as exc_info:
-        requested_document_path(table, "data/list.yaml")
+    with pytest.raises(
+        InvalidArgumentError, match="paths に該当しないか exclude に該当します"
+    ) as exc_info:
+        requested_document_path(table, new_path)
     assert exc_info.value.violations[0].path == "new_path"
-    assert exc_info.value.violations[0].fix == "new_path を除いてください"
+    assert new_path in exc_info.value.violations[0].rule
 
 
 @pytest.mark.parametrize(
