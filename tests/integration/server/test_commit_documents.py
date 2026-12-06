@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import sys
 from typing import TYPE_CHECKING, Any
 
@@ -480,6 +481,10 @@ def test_normal_when_conflict_kept_in_branch(
     assert "PROJECT_INDEX_SOURCE=sample\n" in dumped
     assert f"PROJECT_INDEX_CONFLICT_BRANCH={branch}\n" in dumped
     assert f"PROJECT_INDEX_CONFLICT_COMMIT={conflict['commit']}\n" in dumped
+    # 制限時間は応答の上限までの残りで変わるため、範囲で確認する
+    timeout = re.search(r"^PROJECT_INDEX_SCRIPT_TIMEOUT_SEC=(.+)$", dumped, re.MULTILINE)
+    assert timeout is not None
+    assert 0 < float(timeout[1]) <= env.handlers.terminal.script_timeout_sec
 
 
 def test_normal_when_conflict_without_script(

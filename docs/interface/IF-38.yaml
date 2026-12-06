@@ -235,7 +235,7 @@ constraints:
 - item: 衝突したときの断る理由
   constraint: '`baseCommit` の一時のワークツリーでも合格しない要求は、今のブランチで断ったエラーと `errors[]` で断る（一時のワークツリーの違反は返却しない）'
 - item: 衝突したときのスクリプト
-  constraint: 端末の設定の `sources[].direct_commit.on_conflict.command` を、ブランチを作って排他を放した後に、シェルを経由せずクローン本体を作業ディレクトリにして実行する。環境変数 `PROJECT_INDEX_SOURCE`（配信元の ID）・`PROJECT_INDEX_CONFLICT_BRANCH`・`PROJECT_INDEX_CONFLICT_COMMIT`・`PROJECT_INDEX_BASE_COMMIT`・`PROJECT_INDEX_TARGET_BRANCH`（コミットするブランチ）・`PROJECT_INDEX_COMMIT_MESSAGE` を加え、ほかはサーバーのプロセスの環境変数を引き継ぐ。制限時間は、要求を受けてから書き込みの API の応答の上限までの残りの時間と、端末の設定の `script_timeout_sec` の短い方にする。終了コードが 0 以外でも、制限時間で止めても、ブランチは削除せずに 200 で結果を返却する
+  constraint: 端末の設定の `sources[].direct_commit.on_conflict.command` を、ブランチを作って排他を放した後に、シェルを経由せずクローン本体を作業ディレクトリにして実行する。環境変数 `PROJECT_INDEX_SOURCE`（配信元の ID）・`PROJECT_INDEX_CONFLICT_BRANCH`・`PROJECT_INDEX_CONFLICT_COMMIT`・`PROJECT_INDEX_BASE_COMMIT`・`PROJECT_INDEX_TARGET_BRANCH`（コミットするブランチ）・`PROJECT_INDEX_COMMIT_MESSAGE`・`PROJECT_INDEX_SCRIPT_TIMEOUT_SEC`（スクリプトを止めるまでの秒数。次の文の制限時間と同じ値で、小数を含む）を加え、ほかはサーバーのプロセスの環境変数を引き継ぐ。制限時間は、要求を受けてから書き込みの API の応答の上限までの残りの時間と、端末の設定の `script_timeout_sec` の短い方にする。終了コードが 0 以外でも、制限時間で止めても、ブランチは削除せずに 200 で結果を返却する
   decided_by: NFR-1#requirements[書き込みの API の応答の上限]
 - item: 試しに書くときの衝突
   constraint: '`dryRun: true` で衝突したときも一時のワークツリーで許可と検査をやり直し、合格すれば `conflict` を `branch`・`commit`・`script` が `null` で返却する。ブランチを作らず、スクリプトを実行しない'
@@ -552,7 +552,7 @@ flows:
       E->>TW: 全ての操作を検査し、書き込み、generators を実行して 1 つのコミットにする
       E->>TW: コミットにブランチを作り、一時のワークツリーを削除する
       E->>E: 排他を放す
-      E->>SC: 環境変数に配信元・ブランチ・コミットを入れて実行する
+      E->>SC: 環境変数に配信元・ブランチ・コミット・制限時間を入れて実行する
       SC-->>E: 終了コード 0 と出力
       E-->>C: 200 applied: false, conflict（branch・commit・errors・script）
     ```
@@ -565,7 +565,7 @@ flows:
   - ブランチの先頭のコミットの親が `baseCommit`、説明が `message`、変更は n1・n2 のファイルと生成物だけ
   - リモートの `develop` は先の書き換えのコミットのままで、リモートにブランチは無い。develop のワークツリーは変わらない
   - '`git worktree list` に一時のワークツリーが無く、フォルダも無い'
-  - スクリプトが書き出したファイルに `PROJECT_INDEX_SOURCE=sample` と、ブランチの名前・コミットの SHA がある
+  - スクリプトが書き出したファイルに `PROJECT_INDEX_SOURCE=sample` と、ブランチの名前・コミットの SHA と、0 より大きく端末の設定の `script_timeout_sec` 以下の `PROJECT_INDEX_SCRIPT_TIMEOUT_SEC` がある
   test: test_normal_when_conflict_kept_in_branch
 - name: 正常系（衝突してスクリプトの指定が無い）
   summary: '`on_conflict` の無い配信元はブランチを残すだけにする'
