@@ -323,7 +323,7 @@ YAML として読めないファイルがあっても、そのファイルを除
 | `remove_from` | `update` | 配列の項目から一致する要素を削除する。`x-key` を持つ配列は `x-key` の値でも要素を指し、削除する要素が無い値は `InvalidArgumentError` |
 | `text_edits` | `update` | `[{field, old, new, replace_all}]`。`replace_all` が `false` のとき `old` が 1 か所だけ一致すること |
 | `new_id` | `rename` | 改名後の ID。`new_id`・`new_path` の少なくとも 1 つを指定する |
-| `new_path` | `create`・`rename` | `create` は作成するファイル、`rename` は改名後のファイルの配信元の直下からのパス。`rename` の `records`・`body_file` の行の文書は本文のファイルのパス |
+| `new_path` | `create`・`rename` | `create` は作成するファイル（`records` を持つ行は要素を追加する管理用の YAML）、`rename` は改名後のファイルの配信元の直下からのパス。`rename` の `records`・`body_file` の行の文書は本文のファイルのパス |
 | `filter` | `replace_text`（必須） | 置換する文書の条件。`search_docs` の `filter` と同じ |
 | `old`・`new` | `replace_text`（必須） | 置換する前と後の文字列。`old` は空にできない |
 | `fields` | `replace_text` | 置換する項目のパス。省くと全ての項目と拡張子が `.md` の本文のファイル。`@body` は本文のファイルを指す |
@@ -423,9 +423,9 @@ mdmark の CLI が `PATH` に無いか、点検が端末の設定の `script_tim
 フォルダの階層に glob を持つ行（`portrait/*/*.yaml` など）の文書も、`portrait/c1/a1.yaml` のようにフォルダを決めて作成できます。
 
 - `new_path` は正規化してから照合します
-- 文書の ID は、操作の `id` か `data` の ID の値を使用します。どちらも省くと、種類の行がスキーマを持ち、そのスキーマが最上位に `allOf`・`anyOf`・`oneOf`・`$ref` を持たず、最上位の `properties` に ID の列が無い種類（ID がパスの種類）では正規化した `new_path` を ID にし、`data` に ID を加えずに作成します。それ以外の種類（スキーマを持たない種類と、最上位でスキーマを合成するか `properties` を持たない種類を含む）は `ids.format` から作ります
-- 正規化した値が絶対パスか `..` を含むとき（配信元の外を指す）・種類の行の `paths` に該当しないか `exclude[]` に該当するとき・既にあるファイルを指すときは、`new_path` の違反の `InvalidArgumentError` で、何も書き込みません
-- `records` を持つ行の `create` は `new_path` を受けず、`InvalidArgumentError` です
+- 文書の ID は、操作の `id` か `data` の ID の値を使用します。どちらも省くと、種類の行が `records` を持たずスキーマを持ち、そのスキーマが最上位に `allOf`・`anyOf`・`oneOf`・`$ref` を持たず、最上位の `properties` に ID の列が無い種類（ID がパスの種類）では正規化した `new_path` を ID にし、`data` に ID を加えずに作成します。それ以外の種類（`records` を持つ種類と、スキーマを持たない種類と、最上位でスキーマを合成するか `properties` を持たない種類を含む）は `ids.format` から作ります
+- 正規化した値が絶対パスか `..` を含むとき（配信元の外を指す）・種類の行の `paths` に該当しないか `exclude[]` に該当するとき・既にあるファイル（`records` を持つ行は無いファイル）を指すときは、`new_path` の違反の `InvalidArgumentError` で、何も書き込みません
+- `records` を持つ行の `create` は、指定した管理用の YAML の `records` の配列の末尾へ要素を追加します。`body_file` を持つ行でも `new_path` は管理用の YAML を指し、本文のファイルは `data` の `body_file` の列で指します
 - `commit` を指定した `create` でも指定できます
 
 ### 改名
@@ -621,7 +621,7 @@ Git 管理外の配信元と `storage.type: disk` の配信元では、種類の
 | SourceNotServedError | 起動時の検証で外したか `enabled: false` の配信元を指した | 違反したキーのパスと理由 |
 | WorktreeNotMatchedError | `worktree` が配信元の `worktrees` に当たらない | 渡したパスと `worktrees` の値 |
 | TargetIsCloneError | Git の配信元（`storage.type: disk` を除く）で、書く先がクローン本体になる | クローン本体のパス（配信元の設定をワークツリーから読んでいても、ワークツリーの親のクローン本体）と、`worktree` でワークツリーを指すこと |
-| InvalidArgumentError | `filter`・`order_by`・`group_by`・Operation の中の知らない項目・型の合わない値、50 件を超える操作、必須のキーの欠け、`text_edits` の `old` が 1 か所に一致しない、`ref` を渡せない配信元に `ref`・`from`・`to` を渡した、`storage.type: disk` の配信元に `worktree` を渡した、`create` の配置先のファイル名が `documents[].exclude[]` に当たる、`create`・1 ファイル 1 文書の `rename` の `new_path` が配信元の外を指す、`create` の `new_path` が種類の行の `paths` に該当しないか `exclude[]` に該当するか既にあるファイルを指す、`records` を持つ行の `create` に `new_path` を渡した、共通のキーとその列名を同じ操作に両方渡した、束が `and`・`or`・`not` のキーを 2 つ以上持つ、`@matches` を条件に使った、`sections` と `lines` を同時に渡した、`view: full` 以外で `sections`・`lines` を渡した、`lines` の `offset`・`limit` が 1 未満、`contains.value` が空、`contains.regex: true` で `value` が正規表現として読めない、`main_tags` の `set`・`add_to` に `tags` に無い名前を渡した、`text_edits[].field` の `#` で始まる項目のパスが要素・キーを指せない | 項目のパス・期待する型・実際の値と、`describe(source, kind)` でスキーマを見ること |
+| InvalidArgumentError | `filter`・`order_by`・`group_by`・Operation の中の知らない項目・型の合わない値、50 件を超える操作、必須のキーの欠け、`text_edits` の `old` が 1 か所に一致しない、`ref` を渡せない配信元に `ref`・`from`・`to` を渡した、`storage.type: disk` の配信元に `worktree` を渡した、`create` の配置先のファイル名が `documents[].exclude[]` に当たる、`create`・1 ファイル 1 文書の `rename` の `new_path` が配信元の外を指す、`create` の `new_path` が種類の行の `paths` に該当しないか `exclude[]` に該当するか既にあるファイル（`records` を持つ行は無いファイル）を指す、共通のキーとその列名を同じ操作に両方渡した、束が `and`・`or`・`not` のキーを 2 つ以上持つ、`@matches` を条件に使った、`sections` と `lines` を同時に渡した、`view: full` 以外で `sections`・`lines` を渡した、`lines` の `offset`・`limit` が 1 未満、`contains.value` が空、`contains.regex: true` で `value` が正規表現として読めない、`main_tags` の `set`・`add_to` に `tags` に無い名前を渡した、`text_edits[].field` の `#` で始まる項目のパスが要素・キーを指せない | 項目のパス・期待する型・実際の値と、`describe(source, kind)` でスキーマを見ること |
 | RefNotFoundError | `ref`・`from`・`to` を commit に解決できない | 解決できなかった値 |
 | UnknownKindError | `kind` が配信元の種類に無い | その配信元の種類の一覧 |
 | DocumentNotFoundError | 指した ID の文書が無い | 見つからなかった ID と、近い ID の候補 |

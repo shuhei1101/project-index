@@ -124,7 +124,7 @@ functions:
     container: project_index/features/write/placement.py
     usecase: 書き込み
     role: 判定
-    summary: '`create` の `new_path` を正規化し、文書の行の文書になるパスかを確認して配置先にする'
+    summary: '`create` の `new_path` を正規化し、文書の行の文書になるパスかを確認して配置先（`records` を持つ行は要素を追加する管理用の YAML）にする'
     scope: public
     thread_safe: true
     args:
@@ -141,17 +141,13 @@ functions:
         passing: positional
         description: '`create` の `new_path`（配信元の直下からのパス）'
     returns:
-      type: str
-      description: 正規化した配信元の直下からのパス
+      type: tuple[str, bool]
+      description: (正規化した配信元の直下からのパス, `records` の配列へ足すか)
     process: |-
-      1. `records` がある場合、違反にする（要素を追加する管理用の YAML は `paths` の先頭で決定する）
-      2. 指定したパスの正規化で `new_path` を正規化する（配信元の外部を指すなら違反。`**` で始まる `paths` は外部を指すパスにも該当するため、文書の行.この行の文書になるかより先に確認する）
-      3. 正規化したパスが文書の行.この行の文書になるかが `False`（`paths` に該当しないか `exclude` に該当する）なら違反にする。当てはまらなければ返却する
-      4. 違反は `path` が `operations[{i}].new_path` の `InvalidArgumentError` で送信する（添字は書き込みが付ける）。`records` があるときは `rule` が `{kind} は records を持つため create の new_path を受けません`、`fix` が `new_path を除いてください`。配信元の外部を指すときは指定したパスの正規化の違反をそのまま送信する。`paths`・`exclude` の違反は `rule` が `new_path（{正規化したパス}）が {kind} の paths に該当しないか exclude に該当します`、`fix` が `{kind} の documents[].paths に該当するパスを指定してください`（`rename` の `new_path` の違反と同じ文言）。既にあるファイルかは確認しない（書き込みが確認する）
+      1. 指定したパスの正規化で `new_path` を正規化する（配信元の外部を指すなら違反。`**` で始まる `paths` は外部を指すパスにも該当するため、文書の行.この行の文書になるかより先に確認する）
+      2. 正規化したパスが文書の行.この行の文書になるかが `False`（`paths` に該当しないか `exclude` に該当する）なら違反にする。当てはまらなければ `(正規化したパス, records があるか)` を返却する
+      3. 違反は `path` が `operations[{i}].new_path` の `InvalidArgumentError` で送信する（添字は書き込みが付ける）。配信元の外部を指すときは指定したパスの正規化の違反をそのまま送信する。`paths`・`exclude` の違反は `rule` が `new_path（{正規化したパス}）が {kind} の paths に該当しないか exclude に該当します`、`fix` が `{kind} の documents[].paths に該当するパスを指定してください`（`rename` の `new_path` の違反と同じ文言）。ファイルがあるかは確認しない（書き込みが確認する）
     exceptions:
-      - name: InvalidArgumentError
-        condition: '`records` を持つ行に `new_path` を指定した'
-        message: '`{kind} は records を持つため create の new_path を受けません`'
       - name: InvalidArgumentError
         condition: 正規化したパスが `paths` に該当しないか `exclude` に該当する
         message: '`new_path（{パス}）が {kind} の paths に該当しないか exclude に該当します`'
@@ -164,7 +160,7 @@ functions:
         summary: 指定したパスを正規化して返却する
         condition: '`paths: [chars/*/*.yaml]`・`exclude: [chars/*/definition.yaml]` で `new_path` が `chars/c1/./a1.yaml`'
         mock: なし
-        expected: '`"chars/c1/a1.yaml"`'
+        expected: '`("chars/c1/a1.yaml", False)`'
       - name: test_requested_document_path_when_outside_paths
         case: 異常
         summary: paths に該当しない・exclude に該当するパスを断る
@@ -172,17 +168,23 @@ functions:
         mock: なし
         expected: どれも `InvalidArgumentError` の違反の `path` が `new_path`、`rule` に正規化したパスと `paths に該当しないか exclude に該当します` を含む
       - name: test_requested_document_path_when_records
-        case: 異常
-        summary: records を持つ行は new_path を受けない
-        condition: '`paths: [data/list.yaml]`・`records: items` で `new_path` が `data/list.yaml`'
+        case: 正常
+        summary: records を持つ行は、要素を追加する管理用の YAML のパスを正規化して返却する
+        condition: '`paths: [aspects/common.yaml, aspects/*.yaml]`・`exclude: [aspects/draft.yaml]`・`records: items` で `new_path` が `aspects/./extra.yaml`'
         mock: なし
-        expected: '`InvalidArgumentError` の違反の `path` が `new_path`、`fix` が `new_path を除いてください`'
+        expected: '`("aspects/extra.yaml", True)`'
       - name: test_requested_document_path_when_outside_source
         case: 異常
         summary: paths が ** で始まる行でも、配信元の外を指すパスを断る
         condition: '`paths: [**/*.yaml]` で `new_path` が `../outside/a2.yaml`・`chars/../../outside/a2.yaml`・`/tmp/a2.yaml`'
         mock: なし
         expected: どれも `InvalidArgumentError` の違反の `path` が `new_path`、`rule` に `配信元の外を指します`、`fix` が `配信元の直下からのパスを指定してください`
+      - name: test_requested_document_path_when_records_outside_paths
+        case: 異常
+        summary: records を持つ行でも、paths に該当しない・exclude に該当するパスを断る
+        condition: '`paths: [aspects/common.yaml, aspects/*.yaml]`・`exclude: [aspects/draft.yaml]`・`records: items` で `new_path` が `other/x.yaml`・`aspects/draft.yaml`'
+        mock: なし
+        expected: どちらも `InvalidArgumentError` の違反の `path` が `new_path`、`rule` に正規化したパスと `paths に該当しないか exclude に該当します` を含む
   - name: normalized_new_path
     title: 指定したパスの正規化
     kind: 関数

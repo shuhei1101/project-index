@@ -3265,12 +3265,6 @@ def test_normal_when_create_with_new_path(
         pytest.param("asset", "chars/c1/a1.yaml", "は既にあります", id="exists"),
         pytest.param("asset", "../outside/a2.yaml", "配信元の外を指します", id="parent"),
         pytest.param("asset", "{tmp}/a2.yaml", "配信元の外を指します", id="absolute"),
-        pytest.param(
-            "items",
-            "items/x.yaml",
-            "records を持つため create の new_path を受けません",
-            id="records",
-        ),
     ],
 )
 def test_error_when_create_path_invalid(
@@ -3281,7 +3275,7 @@ def test_error_when_create_path_invalid(
     new_path: str,
     reason: str,
 ) -> None:
-    """配置先に該当しない・既にあるファイル・配信元の外を指す `create` の `new_path` と、`records` を持つ行の `new_path` を断る（異常系）。"""
+    """配置先に該当しない・既にあるファイル・配信元の外を指す `create` の `new_path` を断る（異常系）。"""
     # 準備
     existing = "id: a1\nname: 既存\n"
     direct = make_direct_commit_source(
@@ -3311,6 +3305,164 @@ def test_error_when_create_path_invalid(
     assert (direct.x / "chars/c1/a1.yaml").read_text(encoding="utf-8") == existing
     assert not (direct.x.parent / "outside").exists()
     assert not (tmp_path / "a2.yaml").exists()
+
+
+ASPECTS_CONFIG = (
+    "name: sample\n"
+    "default_ref: develop\n"
+    "documents:\n"
+    "  - id: aspect\n"
+    "    paths: [aspects/common.yaml, aspects/*.yaml]\n"
+    "    exclude: [aspects/draft.yaml]\n"
+    "    schema: schemas/note.schema.yaml\n"
+    "    records: items\n"
+    "  - id: notes\n"
+    "    paths: [notes/index.yaml]\n"
+    "    schema: schemas/notes.schema.yaml\n"
+    "    records: items\n"
+    "    body_file: path\n"
+    "direct_commit:\n"
+    "  branch: develop\n"
+    "  kinds: [aspect]\n"
+)
+ASPECT_COMMON = "items:\n  - id: c1\n    name: 共通\n"
+ASPECT_REQ = "items:\n  - id: r1\n    name: 要件\n"
+ASPECT_NOTES = "items:\n  - id: n1\n    path: n1.md\n"
+
+
+def _aspects_files() -> dict[str, str]:
+    """ファイルを分けて要素を持つ種類 `aspect` と、本文のファイルを持つ種類 `notes` のファイルを返す。"""
+    return {
+        "aspects/common.yaml": ASPECT_COMMON,
+        "aspects/req.yaml": ASPECT_REQ,
+        "notes/index.yaml": ASPECT_NOTES,
+        "notes/n1.md": "# n1\n",
+        "schemas/notes.schema.yaml": NOTES_SCHEMA,
+    }
+
+
+def test_normal_when_create_records_with_new_path(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., Any],
+    run_git: Callable[..., str],
+) -> None:
+    """`records` を持つ行の `create` の `new_path` で、要素を追加する既にある管理用の YAML を選ぶ（正常系）。"""
+    # 準備
+    direct = make_direct_commit_source(config=ASPECTS_CONFIG, files=_aspects_files())
+    env = make_server(direct.spec)
+
+    def write(operation: dict[str, Any]) -> Any:
+        return env.call(
+            "write_docs", cwd=str(direct.folder), worktree=str(direct.x), operations=[operation]
+        )
+
+    # 実行
+    first = write(_create("aspect", "r2", "aspects/req.yaml"))
+    second = write(
+        {
+            "op": "create",
+            "kind": "notes",
+            "new_path": "notes/index.yaml",
+            "data": {"id": "n7", "path": "n7.md", "@body": "n7 の本文\n"},
+        }
+    )
+    third = write(_create("aspect", "c2"))
+    listed = env.call(
+        "search_docs",
+        cwd=str(direct.folder),
+        worktree=str(direct.x),
+        source="sample",
+        filter={"field": "id", "op": "eq", "values": ["r2"]},
+        fields=["kind"],
+        format="json",
+    )
+    fourth = env.call(
+        "write_docs",
+        cwd=str(direct.local),
+        source="sample",
+        operations=[_create("aspect", "r3", "aspects/req.yaml")],
+        commit={"message": "docs: 要件の観点を追加する"},
+    )
+    # 検証
+    remote_after = run_git(direct.bare, "rev-parse", "develop").strip()
+    changed = run_git(direct.bare, "show", "--name-only", "--format=%s", remote_after).split("\n")
+    for result in (first, second, third):
+        assert not result.is_error, result.text
+        assert result.data["results"][0]["status"] == "created"
+        assert result.data["results"][0]["version"]
+    assert [first.data["results"][0]["id"], second.data["results"][0]["id"]] == ["r2", "n7"]
+    assert third.data["results"][0]["id"] == "c2"
+    assert load_yaml((direct.x / "aspects/req.yaml").read_text(encoding="utf-8"))["items"] == [
+        {"id": "r1", "name": "要件"},
+        {"id": "r2", "name": "r2"},
+    ]
+    assert load_yaml((direct.x / "aspects/common.yaml").read_text(encoding="utf-8"))["items"] == [
+        {"id": "c1", "name": "共通"},
+        {"id": "c2", "name": "c2"},
+    ]
+    assert [item["values"]["kind"] for item in listed.data["items"]] == ["aspect"]
+    assert load_yaml((direct.x / "notes/index.yaml").read_text(encoding="utf-8"))["items"] == [
+        {"id": "n1", "path": "n1.md"},
+        {"id": "n7", "path": "n7.md"},
+    ]
+    assert (direct.x / "notes/n7.md").read_text(encoding="utf-8") == "n7 の本文\n"
+    assert not fourth.is_error, fourth.text
+    assert fourth.data["commit"]["sha"] == remote_after
+    assert changed[0] == "docs: 要件の観点を追加する"
+    assert "aspects/req.yaml" in changed[1:]
+    assert load_yaml((direct.develop / "aspects/req.yaml").read_text(encoding="utf-8"))[
+        "items"
+    ] == [{"id": "r1", "name": "要件"}, {"id": "r3", "name": "r3"}]
+    assert (direct.develop / "aspects/common.yaml").read_text(encoding="utf-8") == ASPECT_COMMON
+
+
+@pytest.mark.parametrize(
+    ("new_path", "reason"),
+    [
+        pytest.param(
+            "other/x.yaml", "paths に該当しないか exclude に該当します", id="outside_paths"
+        ),
+        pytest.param(
+            "aspects/draft.yaml", "paths に該当しないか exclude に該当します", id="excluded"
+        ),
+        pytest.param("aspects/none.yaml", "new_path（aspects/none.yaml）がありません", id="absent"),
+        pytest.param("../outside/x.yaml", "配信元の外を指します", id="parent"),
+    ],
+)
+def test_error_when_create_records_path_invalid(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., Any],
+    new_path: str,
+    reason: str,
+) -> None:
+    """`records` を持つ行の `create` で、配置先に該当しない・無いファイル・配信元の外を指す `new_path` を断る（異常系）。"""
+    # 準備
+    direct = make_direct_commit_source(config=ASPECTS_CONFIG, files=_aspects_files())
+    env = make_server(direct.spec)
+    before = sorted(
+        str(path.relative_to(direct.x)) for path in direct.x.rglob("*") if ".git" not in path.parts
+    )
+    # 実行
+    result = env.call(
+        "write_docs",
+        cwd=str(direct.folder),
+        worktree=str(direct.x),
+        operations=[_create("aspect", "r9", new_path)],
+    )
+    # 検証
+    after = sorted(
+        str(path.relative_to(direct.x)) for path in direct.x.rglob("*") if ".git" not in path.parts
+    )
+    assert result.is_error
+    assert "InvalidArgumentError" in result.text
+    assert "operations[0].new_path" in result.text
+    assert reason in result.text
+    # 最初に該当した違反だけを返却する（aspects/draft.yaml は無いファイルでもある）
+    assert result.text.count("operations[0].new_path") == 1
+    assert after == before
+    assert (direct.x / "aspects/common.yaml").read_text(encoding="utf-8") == ASPECT_COMMON
+    assert (direct.x / "aspects/req.yaml").read_text(encoding="utf-8") == ASPECT_REQ
+    assert not (direct.x.parent / "outside").exists()
 
 
 ANYWHERE_CONFIG = (

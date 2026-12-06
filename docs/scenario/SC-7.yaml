@@ -1140,7 +1140,7 @@ scenarios:
         notes: ワークツリー x に `chars/c1/a1.yaml` が既にある
       - name: project-index
         description: sample を配信している project-index
-        notes: 種類 `asset` の `create` を、`new_path` を変えて 1 件ずつ呼ぶ。続けて sample の `records` を持つ種類の `create` にも `new_path` を指定して呼ぶ
+        notes: 種類 `asset` の `create` を、`new_path` を変えて 1 件ずつ呼ぶ
     flow: |-
       <!-- map: {"title": "異常シナリオ（指定したパスに文書を作れない）"} -->
 
@@ -1163,7 +1163,6 @@ scenarios:
     expected:
       - '4 回とも `isError: true` で、添字 0 の `new_path` の違反として、指定した `new_path` と断った理由を返却する'
       - ワークツリー x のファイルは変わらず、既にある `chars/c1/a1.yaml` も書き換わらない
-      - '`records` を持つ行の種類の `create` に `new_path` を指定したときも、`new_path` の引数の誤りを返却する'
     test: test_error_when_create_new_path_invalid
   - name: 異常シナリオ（改名先のパスが配信元の外を指す）
     setup:
@@ -1196,6 +1195,79 @@ scenarios:
       - '2 回とも `isError: true` で、添字 0 の `new_path` の違反として、指定した `new_path` が配信元の外を指すことと、配信元の直下からのパスを指定する直し方を返却する'
       - '`anywhere/a1.yaml` は変わらず、配信元の外の `outside/a1.yaml`・一時フォルダ t の `a1.yaml` も作成されない'
     test: test_error_when_rename_new_path_outside_source
+  - name: 正常シナリオ（要素を追加する管理用の YAML を指定して文書を作る）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: ファイルを分けて要素を持つ種類
+        description: 'sample に、`paths` が `aspects/common.yaml`・`aspects/*.yaml`、`exclude` が `aspects/draft.yaml`、`records: items` の種類 `aspect` を追加し、ワークツリー x に `aspects/common.yaml`（要素 c1）と `aspects/req.yaml`（要素 r1）を配置したもの'
+        notes: '`body_file` を持たない'
+      - name: 本文のファイルを持つ種類
+        description: '正常シナリオ（本文のファイルを持つ文書を書く）と同じ行 `notes`（`notes/index.yaml`・`records: items`・`body_file: path`）'
+        notes: ワークツリー x に `notes/n7.md` は無い
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`worktree` にワークツリー x のパスを指定する'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（要素を追加する管理用の YAML を指定して文書を作る）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+        participant WT as ワークツリー x
+
+        A->>M: write_docs(operations: create・kind: aspect・new_path: aspects/req.yaml・data r2)
+        M->>M: new_path が aspect の paths に該当し、exclude に該当せず、既にあることを確認する
+        M->>M: スキーマと validators で検査する
+        M->>WT: aspects/req.yaml の items の末尾へ r2 を追加する
+        M-->>A: 作成した文書の id と version
+        A->>M: write_docs(operations: create・kind: notes・new_path: notes/index.yaml・data n7（path: n7.md・@body）)
+        M->>M: new_path が notes の paths に該当し、既にあることを確認する
+        M->>WT: notes/index.yaml の items の末尾へ n7 を追加し、notes/n7.md に本文を作成する
+        M-->>A: 作成した文書の id と version
+      ```
+
+      <!-- /map -->
+    expected:
+      - どちらの結果も `status` が `created` で、`id` と `version` を返却する
+      - '`aspects/req.yaml` の `items` が r1・r2 の順になり、`aspects/common.yaml` は変わらない。次の `search_docs` が r2 を種類 `aspect` の文書として返却する'
+      - '`new_path` を省いた種類 `aspect` の `create` は、今と同じく `aspects/common.yaml` の `items` の末尾へ追加する'
+      - '`notes/index.yaml` の `items` の末尾に n7 が入り、`notes/n7.md` が `@body` の本文で作成される。本文のファイルの場所は `data` の `path` の列で決まり、`new_path` は管理用の YAML だけを指す'
+    test: test_normal_when_create_records_with_new_path
+  - name: 異常シナリオ（要素を追加する管理用の YAML を指定できない）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: ファイルを分けて要素を持つ種類
+        description: 正常シナリオ（要素を追加する管理用の YAML を指定して文書を作る）と同じ種類 `aspect` と、ワークツリー x の `aspects/common.yaml`・`aspects/req.yaml`
+        notes: ワークツリー x に `aspects/draft.yaml`・`aspects/none.yaml` は無い
+      - name: project-index
+        description: sample を配信している project-index
+        notes: 種類 `aspect` の `create` を、`new_path` を変えて 1 件ずつ呼ぶ
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（要素を追加する管理用の YAML を指定できない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+
+        A->>M: write_docs(create・kind: aspect・new_path: other/x.yaml)
+        M-->>A: エラー（new_path が aspect の paths に該当しない）
+        A->>M: write_docs(create・kind: aspect・new_path: aspects/draft.yaml)
+        M-->>A: エラー（new_path が aspect の exclude に該当する）
+        A->>M: write_docs(create・kind: aspect・new_path: aspects/none.yaml)
+        M-->>A: エラー（new_path が無い）
+        A->>M: write_docs(create・kind: aspect・new_path: ../outside/x.yaml)
+        M-->>A: エラー（new_path が配信元の外を指す）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '4 回とも `isError: true` で、添字 0 の `new_path` の違反として、指定した `new_path` と断った理由を返却する'
+      - ワークツリー x の `aspects/common.yaml`・`aspects/req.yaml` は変わらず、`aspects/draft.yaml`・`aspects/none.yaml`・配信元の外の `outside/x.yaml` は作成されない
+    test: test_error_when_create_records_new_path_invalid
 lead: エージェントが文書の MCP で、作業ツリーの YAML の文書を検査に合格させてから作成・修正・削除するシナリオを定め、書き込みの流れを変えるときに参照する。
 tags:
   - name: topic:文書
@@ -1215,7 +1287,7 @@ preconditions:
   - 呼び出しの引数に、フックが作業場所 `cwd` と会話キーを入れている
   - エージェントが直す文書を `search_docs` で読み、`version` を持っている
 success_guarantee: 変更を当てた後の文書が配信元のスキーマと `validators[]` に通り、作業ツリー（Git 管理外の配信元はそのフォルダ）のファイルだけが書き換わる。新しいバージョンが返る。変えた Markdown の値は、mdmark の CLI を使えるときは点検に通っており、使えないとき（CLI が無い・制限時間を超えた）は点検できなかった理由が返る。
-minimal_guarantee: '検査に通らない書き込み、改名後の ID が既にある文書と重なる改名、種類の配置先に該当しないか既にあるファイルを指すパスを指定した作成、mdmark の警告がある Markdown の値の書き込み、`scope.write` に当たらない作業場所からの書き込み、クローン本体への書き込み、本文のファイルのパスが配信元の外を指す書き込み、`create`・`rename` の `new_path` が配信元の外を指す書き込み、書き込みの期限を過ぎた書き込みは、ファイルを 1 つも書き換えない（`atomic: true` のときは他の操作も書かない）。書き込まなかったときは `isError: true` で理由を返却する。'
+minimal_guarantee: '検査に通らない書き込み、改名後の ID が既にある文書と重なる改名、種類の配置先に該当しないか既にあるファイルを指すパスを指定した作成、要素を追加する管理用の YAML として種類の配置先に該当しないか無いファイルを指すパスを指定した作成、mdmark の警告がある Markdown の値の書き込み、`scope.write` に当たらない作業場所からの書き込み、クローン本体への書き込み、本文のファイルのパスが配信元の外を指す書き込み、`create`・`rename` の `new_path` が配信元の外を指す書き込み、書き込みの期限を過ぎた書き込みは、ファイルを 1 つも書き換えない（`atomic: true` のときは他の操作も書かない）。書き込まなかったときは `isError: true` で理由を返却する。'
 frequency: 作業のたび
 priority: 高
 refs:
