@@ -14,7 +14,9 @@ docs:
   - page: docs/guide/文書のMCP.md
     new: false
     change: '`new_path` の引数の説明と `create` の注意・InvalidArgumentError の条件から、`records` を持つ行の `create` の `new_path` を断る記述を除き、要素を追加する管理用の YAML を選ぶ説明に書き換える'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-06T11:11:01.421229+00:00'
 scope_out:
   - item: まだ無い管理用の YAML を `new_path` で指して新しく作る `create`
     reason: 要望は既にある管理用の YAML への追加だけで、無いファイルを指す `new_path` は違反にすると完了条件で定めている
