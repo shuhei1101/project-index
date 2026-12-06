@@ -854,6 +854,48 @@ scenarios:
       - '`isError: true` で、添字 0 の違反として、種類 `files` は本文のファイルを消す直コミットを断っていることを返却する'
       - sample のリモートと develop のワークツリーは変わらず、`guide.md` と `files.yml` の行も残る
     test: test_error_when_body_delete_not_allowed
+  - name: 正常シナリオ（要素を追加する管理用の YAML を指定して文書を作る）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: サンプルの配信元
+        description: '正常シナリオと同じ配信元に、`paths` が `aspects/common.yaml`・`aspects/*.yaml`、`records: items` の種類 `aspect` を追加し、`develop` に `aspects/common.yaml`（要素 c1）と `aspects/req.yaml`（要素 r1）をコミットしたもの'
+        notes: '`body_file` を持たない'
+      - name: sample のリモート
+        description: 正常シナリオと同じベアリポジトリ
+      - name: 直コミットの設定
+        description: 正常シナリオの設定に、種類 `aspect` の直コミットの許可を追加したもの
+      - name: 手元の作業場所
+        description: 正常シナリオと同じ空のフォルダ
+        notes: '`cwd` にこのパスを入れる'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（要素を追加する管理用の YAML を指定して文書を作る）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as 手元のセッション
+        participant M as 文書の MCP（/mcp）
+        participant WT as develop のワークツリー
+        participant R as sample のリモート
+
+        A->>M: write_docs(source: sample, operations: create・kind aspect・new_path: aspects/req.yaml・data r2, commit: message)
+        M->>M: 直コミットの設定で、種類 aspect と cwd が許可に該当することを確認する
+        M->>R: 最新を取得する
+        M->>WT: origin/develop を早送りで取り込む
+        M->>M: new_path が aspect の paths に該当し、既にあることを確認する
+        M->>M: スキーマと validators の検査に合格し、秘密の値が無いことを確認する
+        M->>WT: aspects/req.yaml の items の末尾へ r2 を追加し、generators を実行する
+        M->>WT: aspects/req.yaml と生成物だけをコミットする
+        M->>R: develop をプッシュする
+        M-->>A: 作った文書の id と version、コミットの SHA とブランチ
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が `applied: true` で、文書の `status` が `created`、コミットの SHA とブランチ `develop` を返却する'
+      - sample のリモートの `develop` に 1 コミットが増え、変更は `aspects/req.yaml` と `generators[]` の生成物だけで、`aspects/common.yaml` は変わらない
+      - リモートの `develop` の `aspects/req.yaml` の `items` が r1・r2 の順になる
+    test: test_normal_when_create_records_with_new_path
 refs:
   - to: SC-1
     item: scenarios[正常シナリオ]
