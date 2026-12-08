@@ -84,14 +84,14 @@ functions:
         description: '`documents[]` の行の番号'
       - name: row
         title: 行
-        type: dict[str, Any]
+        type: YamlObject
         required: true
         passing: positional
         description: SQLite の表の行
     returns:
       type: list[Violation]
       description: '`documents[{index}].sqlite.file` の違反（無ければ空）'
-    process: '1. `sqlite.file` が配信元の外（`outside_root`）を指せば、`documents[{index}].sqlite.file` に `配信元の外を指しています: {file}` の違反を返却する'
+    process: '1. `sqlite.file` が配信元の外（`outside_root`）を指せば、`documents[{index}].sqlite.file` に `配信元の外を指しています: {file}` の違反を返却する（`sqlite` が辞書でなければ `file` を空の文字列として扱う）'
   - name: duplicate_ids
     title: ID の重なり
     kind: 関数
@@ -110,14 +110,14 @@ functions:
         description: '`documents`・`validators`・`converters`・`generators`'
       - name: rows
         title: テーブルの行
-        type: list[dict[str, Any]]
+        type: Sequence[YamlObject]
         required: true
         passing: positional
         description: テーブルの行の並び
     returns:
       type: list[Violation]
       description: 2 回目以降に出た ID の行ごとの違反
-    process: '1. 行を順に確認して、前の行と同じ ID の行ごとに `{name}[{index}].id` に `ID が重なっています: {ID}` の違反を加える'
+    process: '1. 行を順に確認して、前の行と同じ ID（`id` を文字列にした値）の行ごとに `{name}[{index}].id` に `ID が重なっています: {ID}` の違反を加える'
   - name: document_row_violations
     title: 文書の行の違反
     kind: 関数
@@ -136,7 +136,7 @@ functions:
         description: '`documents[]` の行の番号'
       - name: row
         title: 行
-        type: dict[str, Any]
+        type: YamlObject
         required: true
         passing: positional
         description: '`documents[]` の 1 行'

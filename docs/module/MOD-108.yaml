@@ -42,7 +42,7 @@ notes:
 
     | 順 | 対象 | 置き換え |
     | --- | --- | --- |
-    | 1 | 配信元の設定・端末の設定の読み込み（配信元の merge.py・service.py・types.py、端末の設定の query.py） | 設定の値を `YamlObject` で受ける |
+    | 1 | 配信元の設定・端末の設定の読み込み（配信元の merge.py・service.py・types.py・config_rows.py、端末の設定の query.py） | 設定の値を `YamlObject` で受ける |
     | 2 | 文書のストア・書き込み（文書の値・`data`・`set`） | 文書の値を `YamlObject` で受け、操作のモデルの値も同じ型にする |
     | 3 | 検索・説明・管理の応答 | 応答の値を `JsonValue` で受ける |
     | 4 | 残りの分類 | ベースラインに残ったファイルの順に置き換える |

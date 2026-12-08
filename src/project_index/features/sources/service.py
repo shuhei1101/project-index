@@ -16,7 +16,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 from jsonschema.exceptions import SchemaError
 from jsonschema.validators import Draft202012Validator
@@ -61,6 +61,8 @@ from project_index.shared.schema_check import schema_violations
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from project_index.shared.json_types import YamlObject, YamlValue
 
 logger = logging.getLogger(__name__)
@@ -85,16 +87,23 @@ __all__ = [
 ]
 
 
-def _source_schema() -> dict[str, Any]:
+def _source_schema() -> YamlObject:
     """配布に同梱した配信元の設定のスキーマを読む。"""
     text = resources.files("project_index").joinpath(SOURCE_SCHEMA).read_text(encoding="utf-8")
     # 同梱したスキーマの最上位は、キーが文字列の辞書
-    return cast("dict[str, Any]", load_yaml(text))
+    return cast("YamlObject", load_yaml(text))
 
 
-def _as_schema(value: object) -> dict[str, Any]:
+def _as_schema(value: object) -> YamlObject:
     """読んだスキーマを、キーを文字列とする辞書として返す（辞書でなければ空の辞書）。"""
-    return cast("dict[str, Any]", value) if is_dict(value) else {}
+    # YAML から読んだ辞書のキーは文字列
+    return cast("YamlObject", value) if is_dict(value) else {}
+
+
+def _rows(value: YamlObject, key: str) -> list[YamlObject]:
+    """スキーマの検査を通った設定の、行の配列のキーの値を返す（無ければ空）。"""
+    # スキーマの検査を通った行の配列の要素は辞書
+    return cast("list[YamlObject]", value.get(key, []))
 
 
 def source_schema_json() -> str:
@@ -219,7 +228,7 @@ def excluded_rows(value: YamlObject, violations: ConfigViolations) -> tuple[Excl
     """行に閉じる違反を持つ行を、除外した行の並びにする（配信元に及ぶ違反があれば空）。"""
     if violations.source:
         return ()
-    documents = cast("list[dict[str, Any]]", value.get("documents", []))
+    documents = _rows(value, "documents")
     return tuple(
         ExcludedRow(
             index=index,
@@ -282,17 +291,16 @@ def _validate_steps(
     # スキーマの違反があれば、全てを配信元に及ぶ違反としてここで返す
     if violations:
         return [(violation, None) for violation in violations]
-    loaded = cast("dict[str, Any]", value)
-    documents: list[dict[str, Any]] = loaded.get("documents", [])
+    documents = _rows(value, "documents")
     # テーブルごとの ID の重なりは配信元に及ぶ
     tables = {"documents": documents}
-    tables.update({name: loaded.get(name, []) for name in SCRIPT_TABLES})
+    tables.update({name: _rows(value, name) for name in SCRIPT_TABLES})
     steps: list[tuple[Violation, _Scope]] = [
         (violation, None)
         for name, rows in tables.items()
         for violation in duplicate_ids(name, rows)
     ]
-    ids = {name: {row["id"] for row in loaded.get(name, [])} for name in SCRIPT_TABLES}
+    ids = {name: {str(row.get("id")) for row in _rows(value, name)} for name in SCRIPT_TABLES}
     row_violations = [
         violation
         for index, row in enumerate(documents)
@@ -302,7 +310,7 @@ def _validate_steps(
     # paths_base の違反は配信元に及ぶ
     steps.extend(
         (violation, None)
-        for violation in _paths_base_violations(loaded.get("paths_base"), config_root)
+        for violation in _paths_base_violations(_text(value.get("paths_base")), config_root)
     )
     return steps
 
@@ -331,7 +339,7 @@ def _row_violations(
 
 
 def _search_exclude_violations(
-    read_text: ReadText, read_ref: ReadRef, index: int, row: dict[str, Any]
+    read_text: ReadText, read_ref: ReadRef, index: int, row: YamlObject
 ) -> list[Violation]:
     """行の `search_exclude` を、行のスキーマから作った使える項目で確かめる。"""
     value = row["schema"]
@@ -344,6 +352,11 @@ def _search_exclude_violations(
     return check_exclusion(
         row["search_exclude"], f"documents[{index}].search_exclude", fields=fields
     )
+
+
+def _text(value: YamlValue) -> str | None:
+    """文字列の値を返す（文字列でなければ `None`）。"""
+    return value if isinstance(value, str) else None
 
 
 def _paths_base_violations(value: str | None, config_root: Path) -> list[Violation]:
@@ -408,7 +421,7 @@ def _check_schema(key_path: str, schema: object) -> Violation | None:
         rule = None
         try:
             # 辞書・真偽値でない値も、メタスキーマの検査に渡して SchemaError の理由を得る
-            Draft202012Validator.check_schema(cast("Any", schema))
+            Draft202012Validator.check_schema(cast("Mapping[str, object] | bool", schema))
         except SchemaError as error:
             rule = f"スキーマが正しくありません: {error.message}"
         with _checked_lock:
@@ -577,9 +590,9 @@ def compare_config_version(version: str) -> Literal["same", "older", "newer"]:
 
 def _read_configs(
     files: list[Path], first_text: str | None = None
-) -> tuple[list[dict[str, Any]], list[Violation]]:
+) -> tuple[list[YamlObject], list[Violation]]:
     """設定の YAML を順に読む。無い・読めない・辞書でないファイルは違反にする。"""
-    values: list[dict[str, Any]] = []
+    values: list[YamlObject] = []
     violations: list[Violation] = []
     for index, file in enumerate(files):
         path = f"config[{index}]"
@@ -598,7 +611,8 @@ def _read_configs(
         if not is_dict(value):
             violations.append(Violation(path=path, rule=f"最上位が辞書ではない: {file}"))
             continue
-        values.append(cast("dict[str, Any]", value))
+        # YAML から読んだ辞書のキーは文字列
+        values.append(cast("YamlObject", value))
     return values, violations
 
 
@@ -840,9 +854,9 @@ def _row_schemas(
     read_text: ReadText,
     read_ref: ReadRef,
     unit: _Unit = contextlib.nullcontext,
-) -> dict[str, dict[str, Any]]:
+) -> dict[str, YamlObject]:
     """種類の行ごとのスキーマを読む（ほかの配信元の参照は、検証で読んだ `$ref` まで解いたスキーマ）。"""
-    schemas: dict[str, dict[str, Any]] = {}
+    schemas: dict[str, YamlObject] = {}
     for row in config.documents:
         # 文書の行 1 つ分のスキーマの読み込みを 1 件にする（配信元の一覧が休ませる単位）
         with unit():

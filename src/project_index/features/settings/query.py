@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import os
 from importlib import resources
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from project_index.features.settings.types import (
     SettingsWarning,
@@ -23,6 +23,8 @@ from project_index.shared.yaml_io import YamlLoadError, load_yaml
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
     from pathlib import Path
+
+    from project_index.shared.json_types import YamlObject
 
 DEFAULT_CONFIG_HOME = "~/.config"
 CONFIG_FILE = "project-index/settings.yaml"
@@ -67,11 +69,11 @@ def state_dir_path(value: str | None, env: Mapping[str, str]) -> Path:
     return xdg_base_dir(env, XDG_STATE_HOME_ENV, DEFAULT_STATE_HOME) / STATE_SUBDIR
 
 
-def _settings_schema() -> dict[str, Any]:
+def _settings_schema() -> YamlObject:
     """配布に同梱した端末の設定のスキーマを読む。"""
     text = resources.files("project_index").joinpath(SETTINGS_SCHEMA).read_text(encoding="utf-8")
     # 同梱したスキーマの最上位は、キーが文字列の辞書
-    return cast("dict[str, Any]", load_yaml(text))
+    return cast("YamlObject", load_yaml(text))
 
 
 def validate_terminal_config(value: object) -> list[Violation]:
@@ -140,7 +142,8 @@ def read_settings_file(path: Path) -> tuple[str, str]:
 
 def unknown_top_level_keys(value: Iterable[object]) -> list[str]:
     """端末の設定の値の最上位の、スキーマの `properties` に無いキーをファイルの順に返す。"""
-    known = set(_settings_schema()["properties"])
+    properties = _settings_schema().get("properties")
+    known = set(properties) if isinstance(properties, dict) else set[str]()
     return [str(key) for key in value if key not in known]
 
 

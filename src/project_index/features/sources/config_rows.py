@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, cast
 
 from project_index.shared.errors import Violation
 from project_index.shared.narrowing import is_dict
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from project_index.shared.json_types import YamlObject, YamlValue
 
 __all__ = [
     "FILE_ROW_REQUIRED_KEYS",
@@ -51,11 +56,12 @@ def row_shape_violations(documents: object) -> list[Violation]:
         # 辞書でない行はスキーマの違反で返る
         if not is_dict(row):
             continue
-        violations.extend(_row_shape(index, cast("dict[str, Any]", row)))
+        # YAML から読んだ辞書のキーは文字列
+        violations.extend(_row_shape(index, cast("YamlObject", row)))
     return violations
 
 
-def _row_shape(index: int, row: dict[str, Any]) -> list[Violation]:
+def _row_shape(index: int, row: YamlObject) -> list[Violation]:
     """1 つの行の `sqlite` とファイルの行のキーの組み合わせの違反を返す。"""
     path = f"documents[{index}]"
     # SQLite の表の行: ファイルの行のキーを一緒に持てない
@@ -87,9 +93,10 @@ def _row_shape(index: int, row: dict[str, Any]) -> list[Violation]:
     ]
 
 
-def sqlite_row_violations(index: int, row: dict[str, Any]) -> list[Violation]:
+def sqlite_row_violations(index: int, row: YamlObject) -> list[Violation]:
     """SQLite の表の行の `sqlite.file` が配信元の外を指していれば違反にする。"""
-    file = row["sqlite"]["file"]
+    sqlite = row.get("sqlite")
+    file = str(sqlite.get("file", "")) if isinstance(sqlite, dict) else ""
     if not outside_root(file):
         return []
     return [
@@ -97,17 +104,23 @@ def sqlite_row_violations(index: int, row: dict[str, Any]) -> list[Violation]:
     ]
 
 
-def duplicate_ids(name: str, rows: list[dict[str, Any]]) -> list[Violation]:
+def duplicate_ids(name: str, rows: Sequence[YamlObject]) -> list[Violation]:
     """テーブルの行の ID の重なりを違反にする。"""
     violations: list[Violation] = []
     seen: set[str] = set()
     for index, row in enumerate(rows):
-        if row["id"] in seen:
+        row_id = str(row.get("id"))
+        if row_id in seen:
             violations.append(
-                Violation(path=f"{name}[{index}].id", rule=f"ID が重なっています: {row['id']}")
+                Violation(path=f"{name}[{index}].id", rule=f"ID が重なっています: {row_id}")
             )
-        seen.add(row["id"])
+        seen.add(row_id)
     return violations
+
+
+def _items(value: YamlValue) -> list[YamlValue]:
+    """配列の値を返す（配列でなければ空）。"""
+    return value if isinstance(value, list) else []
 
 
 # `documents[]` の行の参照のキーと、参照先のテーブル
@@ -119,13 +132,13 @@ REFERENCES = (
 
 
 def document_row_violations(
-    index: int, row: dict[str, Any], ids: dict[str, set[str]]
+    index: int, row: YamlObject, ids: dict[str, set[str]]
 ) -> list[Violation]:
     """`documents[]` の 1 行の、無い ID への参照・`body_file` の単独の記載・配信元の外を指すパスを違反にする。"""
     violations: list[Violation] = []
     for key, table in REFERENCES:
         refs = row.get(key, [])
-        targets = [refs] if isinstance(refs, str) else refs
+        targets = [refs] if isinstance(refs, str) else _items(refs)
         for position, ref in enumerate(targets):
             if ref in ids[table]:
                 continue
@@ -145,7 +158,7 @@ def document_row_violations(
             path=f"documents[{index}].paths[{position}]",
             rule=f"配信元の外を指しています: {pattern}",
         )
-        for position, pattern in enumerate(row.get("paths", []))
-        if outside_root(pattern)
+        for position, pattern in enumerate(_items(row.get("paths")))
+        if outside_root(str(pattern))
     )
     return violations

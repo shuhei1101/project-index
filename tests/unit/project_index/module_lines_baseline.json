@@ -8,7 +8,7 @@
   "project_index/features/search/filters.py": 502,
   "project_index/features/search/service.py": 699,
   "project_index/features/sources/registry.py": 634,
-  "project_index/features/sources/service.py": 1092,
+  "project_index/features/sources/service.py": 1106,
   "project_index/features/write/apply.py": 590,
   "project_index/features/write/direct_commit.py": 422,
   "project_index/features/write/types.py": 447,
