@@ -810,7 +810,7 @@ response:
   - name: excluded_rows[]
     type: list[ExcludedRow]
     description: 起動・`reload` で配信から除外する `documents[]` の行（行に閉じる違反を持つ行）の番号・種類・理由
-    notes: '各行の理由は `violations` にもある。配信元を配信しない違反（[起動](id:IF-15) の制約「行に閉じる違反」に該当しない違反）が 1 件でもあれば空。空のとき `format: json` はキーを持たない。markdown は違反の表の後に、配信ではこの行だけを除外することを出す'
+    notes: '各行の理由は `violations` にもある。SQLite のファイル・表・列の欠けの行は、起動で除外しないので含めない。配信元を配信しない違反（[起動](id:IF-15) の制約「行に閉じる違反」に該当しない違反）が 1 件でもあれば空。空のとき `format: json` はキーを持たない。markdown は違反の表の後に、配信ではこの行だけを除外することを出す'
 response_example: |-
   ```markdown
   /home/u/repo/sample（登録済み: sample）
