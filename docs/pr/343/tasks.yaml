@@ -79,7 +79,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-08T14:15:17.907907+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:50:36.054304+00:00'
   - process: ドキュメント修正
     status: todo
     note: docs/guide/HTTPのAPI.md
