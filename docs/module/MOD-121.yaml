@@ -96,4 +96,13 @@ diagrams:
 notes:
   受け持つこと: |-
     再読み込みは新しい一覧を作ってから差し替え、その間の要求には古い一覧で応える。
+  ファイルの分け方: |-
+    <!-- table: {"kind": "data"} -->
+
+    | ファイル | 受け持つこと |
+    | --- | --- |
+    | [service.py](id:MOD-70) | 配信元の読み込みと、設定全体の検証・スクリプトの確認 |
+    | [config_rows.py](id:MOD-267) | `documents[]` の行とテーブルの行に閉じる検査 |
+
+    <!-- /table -->
 visibility: internal

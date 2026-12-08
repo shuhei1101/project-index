@@ -213,7 +213,7 @@ classes:
           description: '試しに書く: 確認だけを行い、衝突したら一時のワークツリーでも確認する'
       - name: finish_conflict
         title: 衝突したときの結果
-        summary: 衝突したときのスクリプトを実行し、衝突したときの結果を返却する
+        summary: 衝突したときのスクリプトの結果を添えて、衝突したときの結果を返却する
         kind: メソッド
         scope: public
         args:
@@ -229,9 +229,15 @@ classes:
             required: true
             passing: positional
             description: 失敗した操作の例外
+          - name: script
+            title: 衝突したときのスクリプトの結果
+            type: ScriptRunResult | None
+            required: true
+            passing: positional
+            description: 衝突したときのスクリプトの実行の結果（スクリプトを持たないときは `None`）
         returns:
           type: CommitDocumentsResult
-          description: 衝突したときのスクリプトを実行し、衝突したときの結果を返却する
+          description: 衝突したときのスクリプトの結果を添えた、衝突したときの結果
       - name: result_of
         title: 結果の組み立て
         summary: 最後に適用した書き込みと削除の結果を返却する
@@ -267,6 +273,22 @@ classes:
         returns:
           type: CommitDocumentsResult
           description: 最後に適用した書き込みと削除の結果を返却する
+      - name: conflict_env
+        title: 衝突したときのスクリプトの環境変数
+        kind: メソッド
+        summary: 衝突したときのスクリプトに指定する環境変数を作る
+        scope: public
+        is_async: false
+        args:
+          - name: kept
+            title: 衝突したときのブランチとコミット
+            type: tuple[str, str] | None
+            required: true
+            passing: positional
+            description: 衝突したときのブランチとコミット（作れなかったときは `None`）
+        returns:
+          type: dict[str, str]
+          description: 配信元の ID・ブランチ・コミット・`base_commit` の 40 桁の SHA・コミットするブランチ・`message`
 functions:
   - name: protected_only
     title: 書き換えられないキーだけの違反か
@@ -286,4 +308,25 @@ functions:
     returns:
       type: bool
       description: 検査の不合格の違反が全て書き換えられないキーのときに真を返却する
+  - name: main_clone
+    title: クローン本体
+    kind: 関数
+    container: project_index/features/write/commit_documents_run.py
+    usecase: 書き込み
+    role: 解決
+    summary: 計画のリポジトリのクローン本体の直下を返却する
+    scope: public
+    is_async: false
+    args:
+      - name: plan
+        title: 直コミットの計画
+        type: CommitPlan
+        required: true
+        passing: positional
+        description: 直コミットの計画
+    returns:
+      type: Path
+      description: クローン本体の直下
+    process: 1. `plan.repo` の名前が `.git` ならその親、そうでなければ `plan.repo` を返却する
+    unit_tests: []
 visibility: internal

@@ -126,4 +126,13 @@ notes:
   受け持つこと: |-
     指定した項目だけを返す。
     語で探す部分（`match_words`・`snippet_lines`）は語での検索も使う。
+  ファイルの分け方: |-
+    <!-- table: {"kind": "data"} -->
+
+    | ファイル | 受け持つこと |
+    | --- | --- |
+    | [service.py](id:MOD-55) | `search_docs` の起点と、絞り込み・並べ替え・集計 |
+    | [hits.py](id:MOD-269) | 該当した文書と、無作為の並び・返却済みの文書の除外 |
+
+    <!-- /table -->
 visibility: internal

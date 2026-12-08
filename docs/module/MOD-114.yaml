@@ -178,6 +178,7 @@ notes:
     | --- | --- |
     | [service.py](id:MOD-84) | `write_docs`・`delete_docs` の起点 |
     | [operations.py](id:MOD-243) | `op` ごとのモデルと、件数と必須のキーの確認 |
+    | [apply.py](id:MOD-80)・[array_elements.py](id:MOD-270) | 項目の操作の適用と、オブジェクトの配列の要素への書き戻し |
     | [dispatch.py](id:MOD-254) | `op` ごとの適用への振り分けと、書き込みの前後の確認 |
     | [op_create.py](id:MOD-248)・[op_update.py](id:MOD-249)・[op_rename.py](id:MOD-252)・[op_replace_text.py](id:MOD-253) | `op` ごとの適用 |
     | [rename_plan.py](id:MOD-250)・[rename_referrers.py](id:MOD-251) | `rename` の計画と参照元の書き換え |

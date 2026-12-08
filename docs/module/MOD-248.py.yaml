@@ -29,7 +29,7 @@ functions:
         description: 文書の検査
       - name: operation
         title: 操作 1 件
-        type: Operation
+        type: CreateOp
         required: true
         passing: positional
         description: 操作 1 件

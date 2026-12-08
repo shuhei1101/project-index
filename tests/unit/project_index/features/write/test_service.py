@@ -8,15 +8,6 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from project_index.features.write.operations import (
-    CreateOp,
-    Operation,
-    RenameOp,
-    ReplaceOp,
-    ReplaceTextOp,
-    TextEdit,
-    UpdateOp,
-)
 
 from project_index.features.access import service as access_service
 from project_index.features.documents.store import DocumentStore
@@ -38,6 +29,15 @@ from project_index.features.write import dispatch as dispatch_module
 from project_index.features.write import rename_referrers as rename_referrers_module
 from project_index.features.write import session as session_module
 from project_index.features.write.locks import RepositoryLocks, SourceLocks
+from project_index.features.write.operations import (
+    CreateOp,
+    Operation,
+    RenameOp,
+    ReplaceOp,
+    ReplaceTextOp,
+    TextEdit,
+    UpdateOp,
+)
 from project_index.features.write.service import delete_docs, write_docs
 from project_index.features.write.types import (
     CommitSpec,

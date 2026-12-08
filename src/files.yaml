@@ -16,6 +16,15 @@ files:
   related:
   - to: MOD-3
     type: implements
+- path: project_index/commands.py
+  name: '`project-index` の `serve` 以外のサブコマンド（`files`・`outline`・`links`・`skew`・`changed`・`checkpoint`・`migrate`）の実行'
+  description: '`project-index` の `serve` 以外のサブコマンド（`files`・`outline`・`links`・`skew`・`changed`・`checkpoint`・`migrate`）の実行を受け持ち、起動の commands.py を修正するときに参照する。'
+  tags:
+  - topic:cli
+  - action:起動
+  related:
+  - to: MOD-264
+    type: implements
 - path: project_index/features/access/service.py
   name: 作業場所からの権限と、MCP の引数からの読み書きする場所の解決
   description: 作業場所からの権限と、MCP の引数からの読み書きする場所の解決を受け持ち、権限と作業場所の service.py を修正するときに参照する。
@@ -31,6 +40,16 @@ files:
   - topic:権限と作業場所
   related:
   - to: MOD-8
+    type: implements
+- path: project_index/features/admin/nav_operations.py
+  name: '`write_nav` の操作 1 件を、`nav` の複製のタブと group に適用する処理'
+  description: '`write_nav` の操作 1 件を、`nav` の複製のタブと group に適用する処理を受け持ち、管理の nav_operations.py を修正するときに参照する。'
+  tags:
+  - tool:mcp
+  - action:管理
+  - topic:nav
+  related:
+  - to: MOD-268
     type: implements
 - path: project_index/features/admin/render.py
   name: '管理の MCP の `format: markdown` の応答の文'
@@ -561,6 +580,16 @@ files:
   related:
   - to: MOD-51
     type: implements
+- path: project_index/features/search/excluded_kinds.py
+  name: '`search_docs` の `filter` の `kind` の条件が、行に閉じる違反で除外した行の種類を指すときの通知'
+  description: '`search_docs` の `filter` の `kind` の条件が、行に閉じる違反で除外した行の種類を指すときの通知を受け持ち、検索の excluded_kinds.py を修正するときに参照する。'
+  tags:
+  - action:検索
+  - topic:配信元
+  - topic:警告
+  related:
+  - to: MOD-265
+    type: implements
 - path: project_index/features/search/fields.py
   name: 項目の値・計算項目・使える項目・見出しの行
   description: 項目の値・計算項目・使える項目・見出しの行を受け持ち、検索の fields.py を修正するときに参照する。
@@ -576,6 +605,15 @@ files:
   - topic:検索
   related:
   - to: MOD-53
+    type: implements
+- path: project_index/features/search/hits.py
+  name: 条件に該当した文書と、その無作為の並び・この会話で返却済みの文書の除外
+  description: 条件に該当した文書と、その無作為の並び・この会話で返却済みの文書の除外を受け持ち、検索の hits.py を修正するときに参照する。
+  tags:
+  - topic:クエリ
+  - action:検索
+  related:
+  - to: MOD-269
     type: implements
 - path: project_index/features/search/render.py
   name: '`search_docs` の結果の Markdown'
@@ -715,6 +753,15 @@ files:
   related:
   - to: MOD-172
     type: implements
+- path: project_index/features/sources/config_rows.py
+  name: 配信元の設定の `documents[]` の行とテーブルの行に閉じる検査
+  description: 配信元の設定の `documents[]` の行とテーブルの行に閉じる検査を受け持ち、配信元の config_rows.py を修正するときに参照する。
+  tags:
+  - topic:配信元
+  - action:検証
+  related:
+  - to: MOD-267
+    type: implements
 - path: project_index/features/sources/merge.py
   name: 設定の YAML のマージ
   description: 設定の YAML のマージを受け持ち、配信元の merge.py を修正するときに参照する。
@@ -795,6 +842,84 @@ files:
   related:
   - to: MOD-80
     type: implements
+- path: project_index/features/write/array_elements.py
+  name: 列名が `[]`・`[{キー}]` を含む共通のキーへの操作を、オブジェクトの配列の要素へ適用する処理
+  description: 列名が `[]`・`[{キー}]` を含む共通のキーへの操作を、オブジェクトの配列の要素へ適用する処理を受け持ち、書き込みの array_elements.py を修正するときに参照する。
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-270
+    type: implements
+- path: project_index/features/write/body.py
+  name: 操作の `@body` と `body_file` の列の確認と、作る文書の本文
+  description: 操作の `@body` と `body_file` の列の確認と、作る文書の本文を受け持ち、書き込みの body.py を修正するときに参照する。
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-247
+    type: implements
+- path: project_index/features/write/commit_checks.py
+  name: 直コミットの本文と秘密の値の検査と、書き込みの後の生成
+  description: 直コミットの本文と秘密の値の検査と、書き込みの後の生成を受け持ち、書き込みの commit_checks.py を修正するときに参照する。
+  tags:
+  - topic:文書
+  - action:書き込み
+  - action:コミット
+  related:
+  - to: MOD-257
+    type: implements
+- path: project_index/features/write/commit_documents.py
+  name: 書き込みの API の要求を 1 つの直コミットにする起点
+  description: 書き込みの API の要求を 1 つの直コミットにする起点を受け持ち、書き込みの commit_documents.py を修正するときに参照する。
+  tags:
+  - topic:文書
+  - action:書き込み
+  - action:コミット
+  related:
+  - to: MOD-261
+    type: implements
+- path: project_index/features/write/commit_documents_apply.py
+  name: 書き込みの API の書き込みと削除の確認と適用
+  description: 書き込みの API の書き込みと削除の確認と適用を受け持ち、書き込みの commit_documents_apply.py を修正するときに参照する。
+  tags:
+  - topic:文書
+  - action:書き込み
+  - action:コミット
+  related:
+  - to: MOD-259
+    type: implements
+- path: project_index/features/write/commit_documents_run.py
+  name: 書き込みの API の 1 回の要求の、今のブランチと一時のワークツリーへの書き込み
+  description: 書き込みの API の 1 回の要求の、今のブランチと一時のワークツリーへの書き込みを受け持ち、書き込みの commit_documents_run.py を修正するときに参照する。
+  tags:
+  - topic:文書
+  - action:書き込み
+  - action:コミット
+  related:
+  - to: MOD-260
+    type: implements
+- path: project_index/features/write/commit_run.py
+  name: '`commit` を指定した `write_docs`・`delete_docs` を取り込みからプッシュまで進める処理'
+  description: '`commit` を指定した `write_docs`・`delete_docs` を取り込みからプッシュまで進める処理を受け持ち、書き込みの commit_run.py を修正するときに参照する。'
+  tags:
+  - topic:文書
+  - action:書き込み
+  - action:コミット
+  related:
+  - to: MOD-258
+    type: implements
+- path: project_index/features/write/commit_target.py
+  name: 直コミットの配信元と計画・書く場所・排他・期限
+  description: 直コミットの配信元と計画・書く場所・排他・期限を受け持ち、書き込みの commit_target.py を修正するときに参照する。
+  tags:
+  - topic:文書
+  - action:書き込み
+  - action:コミット
+  related:
+  - to: MOD-256
+    type: implements
 - path: project_index/features/write/conflict.py
   name: 書き込みの API が衝突したときのブランチへのコミットとスクリプトの実行
   description: 書き込みの API が衝突したときの、編集を始めたときのコミットの確認・一時のワークツリーでのブランチへのコミット・衝突したときのスクリプトの実行を受け持ち、書き込みの conflict.py を修正するときに参照する。
@@ -804,6 +929,15 @@ files:
   related:
   - to: MOD-238
     type: implements
+- path: project_index/features/write/delete_apply.py
+  name: 削除の対象の確認と参照の除外と、文書の削除の適用
+  description: 削除の対象の確認と参照の除外と、文書の削除の適用を受け持ち、書き込みの delete_apply.py を修正するときに参照する。
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-255
+    type: implements
 - path: project_index/features/write/direct_commit.py
   name: 直コミットの書き込む先の決定と、取得・確認・コミット・プッシュ・照合・戻し
   description: 直コミットの書き込む先の決定と、取得・確認・コミット・プッシュ・照合・戻しを受け持ち、書き込みの direct_commit.py を修正するときに参照する。
@@ -812,6 +946,24 @@ files:
   - topic:直コミット
   related:
   - to: MOD-178
+    type: implements
+- path: project_index/features/write/dispatch.py
+  name: 操作を種類ごとの適用へ振り分けて順に適用する処理と、書き込みの前後の確認
+  description: 操作を種類ごとの適用へ振り分けて順に適用する処理と、書き込みの前後の確認を受け持ち、書き込みの dispatch.py を修正するときに参照する。
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-254
+    type: implements
+- path: project_index/features/write/document_check.py
+  name: 新しい内容を文書にして検査し、合格したら記録する処理
+  description: 新しい内容を文書にして検査し、合格したら記録する処理を受け持ち、書き込みの document_check.py を修正するときに参照する。
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-245
     type: implements
 - path: project_index/features/write/hints.py
   name: '`write_docs` のスキーマの違反に、違反した項目のスキーマの説明を添える処理'
@@ -837,6 +989,60 @@ files:
   related:
   - to: MOD-82
     type: implements
+- path: project_index/features/write/op_create.py
+  name: '`create` の操作の適用'
+  description: '`create` の操作の適用を受け持ち、書き込みの op_create.py を修正するときに参照する。'
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-248
+    type: implements
+- path: project_index/features/write/op_rename.py
+  name: '`rename` の操作の適用'
+  description: '`rename` の操作の適用を受け持ち、書き込みの op_rename.py を修正するときに参照する。'
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-252
+    type: implements
+- path: project_index/features/write/op_replace_text.py
+  name: '`replace_text` の操作の適用'
+  description: '`replace_text` の操作の適用を受け持ち、書き込みの op_replace_text.py を修正するときに参照する。'
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-253
+    type: implements
+- path: project_index/features/write/op_update.py
+  name: '`update`・`replace` の操作の適用'
+  description: '`update`・`replace` の操作の適用を受け持ち、書き込みの op_update.py を修正するときに参照する。'
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-249
+    type: implements
+- path: project_index/features/write/operations.py
+  name: '`write_docs` の操作の `op` ごとのモデルと、件数と `op` ごとの必須のキーの確認'
+  description: '`write_docs` の操作の `op` ごとのモデルと、件数と `op` ごとの必須のキーの確認を受け持ち、書き込みの operations.py を修正するときに参照する。'
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-243
+    type: implements
+- path: project_index/features/write/owners.py
+  name: ファイルを持つ文書と、配信元の文書でないファイルの判定
+  description: ファイルを持つ文書と、配信元の文書でないファイルの判定を受け持ち、書き込みの owners.py を修正するときに参照する。
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-246
+    type: implements
 - path: project_index/features/write/placement.py
   name: 新しい文書の配置先
   description: 新しい文書の配置先を受け持ち、書き込みの placement.py を修正するときに参照する。
@@ -852,6 +1058,24 @@ files:
   - topic:書き込み
   related:
   - to: MOD-130
+    type: implements
+- path: project_index/features/write/rename_plan.py
+  name: '`rename` の改名の前後の ID とパスと、改名した文書と参照元の本文の書き換え'
+  description: '`rename` の改名の前後の ID とパスと、改名した文書と参照元の本文の書き換えを受け持ち、書き込みの rename_plan.py を修正するときに参照する。'
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-250
+    type: implements
+- path: project_index/features/write/rename_referrers.py
+  name: '`rename` で同じ配信元のほかの文書の参照を書き換える処理'
+  description: '`rename` で同じ配信元のほかの文書の参照を書き換える処理を受け持ち、書き込みの rename_referrers.py を修正するときに参照する。'
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-251
     type: implements
 - path: project_index/features/write/replace.py
   name: '`replace_text` の文書の配下の文字列の値の置換'
@@ -886,6 +1110,15 @@ files:
   - topic:書き込み
   related:
   - to: MOD-84
+    type: implements
+- path: project_index/features/write/session.py
+  name: 1 回の書き込み・削除の作業状態と、ファイルの内容と文書の行き来
+  description: 1 回の書き込み・削除の作業状態と、ファイルの内容と文書の行き来を受け持ち、書き込みの session.py を修正するときに参照する。
+  tags:
+  - topic:文書
+  - action:書き込み
+  related:
+  - to: MOD-244
     type: implements
 - path: project_index/features/write/source_config.py
   name: 書き込みの API の配信元の設定の直コミットの許可・原本の取得・書き換えられないキー・検査
@@ -936,6 +1169,25 @@ files:
   related:
   - to: MOD-89
     type: implements
+- path: project_index/reload.py
+  name: 配信元の一覧の再読み込みと、配信元の内容をキャッシュした部品のキャッシュの破棄・裏での検査
+  description: 配信元の一覧の再読み込みと、配信元の内容をキャッシュした部品のキャッシュの破棄・裏での検査を受け持ち、起動の reload.py を修正するときに参照する。
+  tags:
+  - topic:配信元
+  - action:読み込み
+  - topic:キャッシュ
+  related:
+  - to: MOD-263
+    type: implements
+- path: project_index/serve_logging.py
+  name: '`project-index serve` のログの出力先（標準エラーと `{状態の配置先}/project-index.log`）の設定と後片付け'
+  description: '`project-index serve` のログの出力先（標準エラーと `{状態の配置先}/project-index.log`）の設定と後片付けを受け持ち、起動の serve_logging.py を修正するときに参照する。'
+  tags:
+  - topic:ログ
+  - topic:サーバー
+  related:
+  - to: MOD-262
+    type: implements
 - path: project_index/server/app.py
   name: ルートと MCP のマウントをまとめたアプリの組み立て
   description: ルートと MCP のマウントをまとめたアプリの組み立てを受け持ち、起動の app.py を修正するときに参照する。
@@ -976,6 +1228,26 @@ files:
   related:
   - to: MOD-94
     type: implements
+- path: project_index/server/mcp/docs_tools.py
+  name: 文書の MCP のツールの表（名前・注釈・要求のモデル・サービスの呼び出し・描画）
+  description: 文書の MCP のツールの表（名前・注釈・要求のモデル・サービスの呼び出し・描画）を受け持ち、文書の MCP の docs_tools.py を修正するときに参照する。
+  tags:
+  - tool:mcp
+  - topic:ツール
+  - topic:テーブル
+  related:
+  - to: MOD-241
+    type: implements
+- path: project_index/server/mcp/prompt_ids.py
+  name: 2 つの MCP が描画するプロンプトの ID の並び
+  description: 2 つの MCP が描画するプロンプトの ID の並びを受け持ち、文書の MCP の prompt_ids.py を修正するときに参照する。
+  tags:
+  - tool:mcp
+  - topic:プロンプト
+  - topic:ツール
+  related:
+  - to: MOD-242
+    type: implements
 - path: project_index/server/mcp/result.py
   name: ツールの結果・エラーの変換と、2 つの MCP のツール名とプロンプトの ID
   description: ツールの結果・エラーの変換と、2 つの MCP のツール名とプロンプトの ID を受け持ち、文書の MCP の result.py を修正するときに参照する。
@@ -1008,6 +1280,16 @@ files:
   - topic:検査
   related:
   - to: MOD-147-1
+    type: implements
+- path: project_index/shared/json_types.py
+  name: YAML・JSON から読み込んだ値の再帰の型エイリアス
+  description: YAML・JSON から読み込んだ値の再帰の型エイリアスを受け持ち、共通の json_types.py を修正するときに参照する。
+  tags:
+  - topic:型ヒント
+  - topic:yaml
+  - topic:json
+  related:
+  - to: MOD-266
     type: implements
 - path: project_index/shared/runtime.py
   name: 実行スロットと稼働中の記録

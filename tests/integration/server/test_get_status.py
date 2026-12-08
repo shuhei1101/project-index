@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from project_index.features.describe import source_checks as source_checks_module
 from project_index.features.documents.store import check_sync
 from project_index.features.history.snapshot import SnapshotStore
-from project_index.server.mcp import docs as docs_mcp_module
+from project_index.server.mcp import docs_tools as docs_tools_module
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -207,7 +207,7 @@ def test_normal_when_requests_running(
     # 準備
     sample = make_source("sample")
     env = make_server(sample)
-    search = docs_mcp_module.search_docs
+    search = docs_tools_module.search_docs
     entered = threading.Event()
     release = threading.Event()
 
@@ -216,7 +216,7 @@ def test_normal_when_requests_running(
         release.wait(timeout=CHECK_WAIT_SEC)
         return search(*args, **kwargs)
 
-    monkeypatch.setattr(docs_mcp_module, "search_docs", blocked_search)
+    monkeypatch.setattr(docs_tools_module, "search_docs", blocked_search)
     # 実行
     with ThreadPoolExecutor(max_workers=1) as pool:
         future = pool.submit(env.call, "search_docs", source="sample", cwd=str(sample.folder))

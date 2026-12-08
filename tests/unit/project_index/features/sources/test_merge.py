@@ -1,8 +1,11 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from project_index.features.sources.merge import merge_configs
+
+if TYPE_CHECKING:
+    from project_index.shared.json_types import YamlObject
 
 
 def test_merge_configs() -> None:
@@ -48,7 +51,7 @@ def test_merge_configs_when_value_array() -> None:
 def test_merge_configs_when_single() -> None:
     """1 つだけはそのまま（正常系）。"""
     # 準備
-    value = {"name": "a", "documents": [{"id": "x", "paths": ["a/*"]}]}
+    value: YamlObject = {"name": "a", "documents": [{"id": "x", "paths": ["a/*"]}]}
     # 実行
     result = merge_configs([value])
     # 検証

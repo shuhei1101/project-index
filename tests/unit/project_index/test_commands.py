@@ -5,11 +5,11 @@ import json
 from typing import TYPE_CHECKING, Any
 
 import pytest
+
+from project_index import commands as commands_module
 from project_index.commands import (
     run_migrate,
 )
-
-from project_index import commands as commands_module
 from project_index.shared.yaml_io import load_yaml as load_yaml_value
 
 if TYPE_CHECKING:

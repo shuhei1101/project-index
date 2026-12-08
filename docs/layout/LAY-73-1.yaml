@@ -324,7 +324,7 @@ entries:
     content_types: [tool_config]
   - type: file
     name: pyproject.toml
-    contents: パッケージの定義と、依存・ruff・pyright・pytest の設定
+    contents: パッケージの定義と、依存・ruff・basedpyright・pytest の設定
     content_types: [tool_config]
   - type: file
     name: uv.lock
@@ -369,6 +369,15 @@ entries:
         contents: '`workflows/` の workflow の管理用の YAML'
         content_types:
           - file_list
+  - type: folder
+    name: .basedpyright
+    contents: basedpyright の型検査の既存の違反の基準
+    children:
+      - type: file
+        name: baseline.json
+        contents: '`reportExplicitAny` の既存の違反を記録した基準（`basedpyright --writebaseline` が書き出す）'
+        content_types:
+          - tool_config
 gitignore:
   - pattern: .venv/
     reason: uv が作る仮想環境（ロックから再インストールできる）

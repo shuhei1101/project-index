@@ -3,6 +3,10 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+
+from project_index.features.sources.types import DocumentTable
+from project_index.features.write import apply as apply_module
+from project_index.features.write.apply import apply_body, apply_operation
 from project_index.features.write.operations import (
     CreateOp,
     Operation,
@@ -10,10 +14,6 @@ from project_index.features.write.operations import (
     TextEdit,
     UpdateOp,
 )
-
-from project_index.features.sources.types import DocumentTable
-from project_index.features.write import apply as apply_module
-from project_index.features.write.apply import apply_body, apply_operation
 from project_index.shared.errors import InvalidArgumentError
 
 

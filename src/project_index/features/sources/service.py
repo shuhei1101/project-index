@@ -27,6 +27,13 @@ from project_index.features.search.fields import known_fields
 from project_index.features.search.filters import check_exclusion
 from project_index.features.settings.query import config_path, load_terminal_config
 from project_index.features.settings.types import SourceEntry, TerminalConfigInvalidError
+from project_index.features.sources.config_rows import (
+    document_row_violations,
+    duplicate_ids,
+    outside_root,
+    row_shape_violations,
+    sqlite_row_violations,
+)
 from project_index.features.sources.merge import merge_configs
 from project_index.features.sources.schema_ref import (
     RefSchema,
@@ -95,11 +102,6 @@ def source_schema_json() -> str:
     return json.dumps(_source_schema(), ensure_ascii=False, indent=2) + "\n"
 
 
-def _outside_root(pattern: str) -> bool:
-    """パスが `..` で配信元の外を指すか。"""
-    return ".." in Path(pattern).parts
-
-
 ReadText = Callable[[str], str | None]
 
 
@@ -127,7 +129,7 @@ def _file_violation(
     read_text: ReadText, key_path: str, relative: str, what: str
 ) -> Violation | None:
     """設定が指すファイルが配信元の下にあり、YAML として解析できるかを確かめる。"""
-    if _outside_root(relative):
+    if outside_root(relative):
         return Violation(path=key_path, rule=f"配信元の外を指しています: {relative}")
     text = read_text(relative)
     if text is None:
@@ -276,7 +278,7 @@ def _validate_steps(
     """配信元の設定を検証し、違反ごとに及ぶ範囲を添えて返す。"""
     violations = schema_violations(_source_schema(), value)
     # 行の形（SQLite の表の行かファイルの行か）の違反もスキーマの違反と一緒に返す
-    violations.extend(_row_shape_violations(value.get("documents", [])))
+    violations.extend(row_shape_violations(value.get("documents", [])))
     # スキーマの違反があれば、全てを配信元に及ぶ違反としてここで返す
     if violations:
         return [(violation, None) for violation in violations]
@@ -288,23 +290,14 @@ def _validate_steps(
     steps: list[tuple[Violation, _Scope]] = [
         (violation, None)
         for name, rows in tables.items()
-        for violation in _duplicate_ids(name, rows)
+        for violation in duplicate_ids(name, rows)
     ]
     ids = {name: {row["id"] for row in loaded.get(name, [])} for name in SCRIPT_TABLES}
-    row_violations: list[Violation] = []
-    for index, row in enumerate(documents):
-        row_violations.extend(_document_row_violations(index, row, ids))
-        # SQLite の表の行: スキーマのファイルを持たないので、ファイルのパスだけを確かめる
-        if "sqlite" in row:
-            row_violations.extend(_sqlite_row_violations(index, row))
-            continue
-        # 文書の行 1 つ分のスキーマの確かめを 1 件にする（配信元の一覧が休ませる単位）
-        with unit():
-            found = _schema_violation(read_text, read_ref, index, row["schema"])
-        if found is not None:
-            row_violations.append(found)
-        elif "search_exclude" in row:
-            row_violations.extend(_search_exclude_violations(read_text, read_ref, index, row))
+    row_violations = [
+        violation
+        for index, row in enumerate(documents)
+        for violation in _row_violations(read_text, read_ref, unit, index, row, ids)
+    ]
     steps.extend((violation, _row_scope(violation)) for violation in row_violations)
     # paths_base の違反は配信元に及ぶ
     steps.extend(
@@ -314,76 +307,27 @@ def _validate_steps(
     return steps
 
 
-# SQLite の表の行が一緒に持てない、ファイルの行のキー
-SQLITE_EXCLUSIVE_KEYS = (
-    "paths",
-    "exclude",
-    "schema",
-    "records",
-    "body_file",
-    "converter",
-    "validators",
-    "after_write",
-    "writable",
-)
-# ファイルの行が持つ必須のキー
-FILE_ROW_REQUIRED_KEYS = ("paths", "schema")
-
-
-def _row_shape_violations(documents: object) -> list[Violation]:
-    """`documents[]` の行ごとに、SQLite の表の行とファイルの行のキーの組み合わせを確かめる。"""
-    violations: list[Violation] = []
-    # 配列でない値はスキーマの違反で返る
-    if not isinstance(documents, list):
-        return violations
-    for index, row in enumerate(cast("list[object]", documents)):
-        # 辞書でない行はスキーマの違反で返る
-        if not is_dict(row):
-            continue
-        violations.extend(_row_shape(index, cast("dict[str, Any]", row)))
-    return violations
-
-
-def _row_shape(index: int, row: dict[str, Any]) -> list[Violation]:
-    """1 つの行の `sqlite` とファイルの行のキーの組み合わせの違反を返す。"""
-    path = f"documents[{index}]"
-    # SQLite の表の行: ファイルの行のキーを一緒に持てない
+def _row_violations(
+    read_text: ReadText,
+    read_ref: ReadRef,
+    unit: _Unit,
+    index: int,
+    row: YamlObject,
+    ids: dict[str, set[str]],
+) -> list[Violation]:
+    """文書の行 1 つ分の違反を返す。"""
+    violations = document_row_violations(index, row, ids)
+    # SQLite の表の行: スキーマのファイルを持たないので、ファイルのパスだけを確かめる
     if "sqlite" in row:
-        both = [key for key in SQLITE_EXCLUSIVE_KEYS if key in row]
-        if not both:
-            return []
-        return [
-            Violation(
-                path=path,
-                rule=f"sqlite と一緒に記載できないキーがあります: {', '.join(both)}",
-                fix="SQLite の表の行は sqlite だけで文書を決めます。ファイルの行のキーを削除してください",
-            )
-        ]
-    # sqlite も paths も schema も持たない行: どちらの行かが決まらない
-    if "paths" not in row and "schema" not in row:
-        return [
-            Violation(
-                path=path,
-                rule="sqlite か paths のどちらかが要ります",
-                fix="ファイルの文書は paths と schema、SQLite の表の行は sqlite を記載してください",
-            )
-        ]
-    # ファイルの行: paths と schema が要る
-    return [
-        Violation(path=f"{path}.{key}", rule="必須のキーが無い")
-        for key in FILE_ROW_REQUIRED_KEYS
-        if key not in row
-    ]
-
-
-def _sqlite_row_violations(index: int, row: dict[str, Any]) -> list[Violation]:
-    """SQLite の表の行の `sqlite.file` が配信元の外を指していれば違反にする。"""
-    file = row["sqlite"]["file"]
-    if not _outside_root(file):
-        return []
-    return [
-        Violation(path=f"documents[{index}].sqlite.file", rule=f"配信元の外を指しています: {file}")
-    ]
+        return [*violations, *sqlite_row_violations(index, row)]
+    # 文書の行 1 つ分のスキーマの確かめを 1 件にする（配信元の一覧が休ませる単位）
+    with unit():
+        found = _schema_violation(read_text, read_ref, index, row["schema"])
+    if found is not None:
+        return [*violations, found]
+    if "search_exclude" in row:
+        return [*violations, *_search_exclude_violations(read_text, read_ref, index, row)]
+    return list(violations)
 
 
 def _search_exclude_violations(
@@ -400,60 +344,6 @@ def _search_exclude_violations(
     return check_exclusion(
         row["search_exclude"], f"documents[{index}].search_exclude", fields=fields
     )
-
-
-def _duplicate_ids(name: str, rows: list[dict[str, Any]]) -> list[Violation]:
-    """テーブルの行の ID の重なりを違反にする。"""
-    violations: list[Violation] = []
-    seen: set[str] = set()
-    for index, row in enumerate(rows):
-        if row["id"] in seen:
-            violations.append(
-                Violation(path=f"{name}[{index}].id", rule=f"ID が重なっています: {row['id']}")
-            )
-        seen.add(row["id"])
-    return violations
-
-
-# `documents[]` の行の参照のキーと、参照先のテーブル
-REFERENCES = (
-    ("validators", "validators"),
-    ("converter", "converters"),
-    ("after_write", "generators"),
-)
-
-
-def _document_row_violations(
-    index: int, row: dict[str, Any], ids: dict[str, set[str]]
-) -> list[Violation]:
-    """`documents[]` の 1 行の、無い ID への参照・`body_file` の単独の記載・配信元の外を指すパスを違反にする。"""
-    violations: list[Violation] = []
-    for key, table in REFERENCES:
-        refs = row.get(key, [])
-        targets = [refs] if isinstance(refs, str) else refs
-        for position, ref in enumerate(targets):
-            if ref in ids[table]:
-                continue
-            # converter は 1 つの ID、それ以外は ID の配列
-            path = f"documents[{index}].{key}" + ("" if key == "converter" else f"[{position}]")
-            violations.append(
-                Violation(
-                    path=path, rule="存在しない ID", fix=f"{table}[] の ID を指してください: {ref}"
-                )
-            )
-    if "body_file" in row and "records" not in row:
-        violations.append(
-            Violation(path=f"documents[{index}].body_file", rule="records と一緒に記載してください")
-        )
-    violations.extend(
-        Violation(
-            path=f"documents[{index}].paths[{position}]",
-            rule=f"配信元の外を指しています: {pattern}",
-        )
-        for position, pattern in enumerate(row.get("paths", []))
-        if _outside_root(pattern)
-    )
-    return violations
 
 
 def _paths_base_violations(value: str | None, config_root: Path) -> list[Violation]:

@@ -398,7 +398,7 @@ functions:
       description: 書き込みと削除の直コミットと同じ
     process: |-
       1. `result` があればそのまま返す（`dry_run`）
-      2. `conflicted` があれば、書き込みと削除の直コミットの手順 6・7 の衝突した場合の処理（衝突したときのスクリプトの実行と結果の組み立て）をして返す
+      2. `conflicted` があれば、書き込みと削除の直コミットの手順 6 の衝突したときのスクリプトの実行（`cwd` は [クローン本体](id:MOD-260#functions[main_clone])、`env` は `run.conflict_env(kept)`）をし、その結果を `run.finish_conflict(kept, conflicted, 結果)` に指定して返却する
       3. それ以外は、手順 5 の配信元の再読み込みをして、手順 7 の結果を返す
     unit_tests:
       - name: test_finish_commit_documents_when_conflict

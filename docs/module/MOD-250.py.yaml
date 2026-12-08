@@ -48,7 +48,7 @@ functions:
         description: 書き込みの作業状態
       - name: operation
         title: 操作 1 件
-        type: Operation
+        type: RenameOp
         required: true
         passing: positional
         description: 操作 1 件

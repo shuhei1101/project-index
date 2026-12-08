@@ -3,8 +3,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from project_index.features.search.excluded_kinds import excluded_kind_notes
 
+from project_index.features.search.excluded_kinds import excluded_kind_notes
 from project_index.features.search.types import Condition
 from project_index.features.sources.types import ExcludedRow
 

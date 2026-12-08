@@ -4,9 +4,9 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import pytest
-from project_index.features.write.session import check_version
 
 from project_index.features.seen.types import LastRead
+from project_index.features.write.session import check_version
 from project_index.shared.errors import (
     VersionMismatchError,
 )

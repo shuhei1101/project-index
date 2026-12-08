@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from project_index.features.describe.types import (
+    DirectCommitGuide,
     KindSchemaResult,
     OutsideSource,
     SourceGuideResult,
@@ -99,15 +100,7 @@ def _source_guide(result: SourceGuideResult, head: list[str]) -> list[str]:
     )
     # 直コミットできる種類があれば、種類の表の後にブランチと種類を並べる
     if result.direct_commit is not None:
-        guide = result.direct_commit
-        lines.extend(["", DIRECT_COMMIT_HEADING, f"- ブランチ: {guide.branch}"])
-        if guide.branches:
-            lines.append(f"- 上書きできるブランチ: {', '.join(guide.branches)}")
-        names = [
-            f"{kind}（メタデータだけ）" if kind in guide.metadata_only_kinds else kind
-            for kind in guide.kinds
-        ]
-        lines.append(f"- 種類: {', '.join(names)}")
+        lines.extend(_direct_commit_lines(result.direct_commit))
     if result.refs is not None:
         lines.extend(
             [
@@ -116,6 +109,26 @@ def _source_guide(result: SourceGuideResult, head: list[str]) -> list[str]:
                 f"タグ: {', '.join(result.refs.get('tags', []))}",
             ]
         )
+    lines.extend(_tail_lines(result))
+    return lines
+
+
+def _direct_commit_lines(guide: DirectCommitGuide) -> list[str]:
+    """直コミットのブランチと種類の行を作る。"""
+    lines = ["", DIRECT_COMMIT_HEADING, f"- ブランチ: {guide.branch}"]
+    if guide.branches:
+        lines.append(f"- 上書きできるブランチ: {', '.join(guide.branches)}")
+    names = [
+        f"{kind}（メタデータだけ）" if kind in guide.metadata_only_kinds else kind
+        for kind in guide.kinds
+    ]
+    lines.append(f"- 種類: {', '.join(names)}")
+    return lines
+
+
+def _tail_lines(result: SourceGuideResult) -> list[str]:
+    """ワークツリーの表と警告の行を作る。"""
+    lines: list[str] = []
     if result.worktrees:
         lines.extend(["", "| ワークツリー | ブランチ |", "| --- | --- |"])
         lines.extend(

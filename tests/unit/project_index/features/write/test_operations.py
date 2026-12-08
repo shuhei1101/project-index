@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import TypeAdapter, ValidationError
+
+from project_index.features.search.types import Condition
 from project_index.features.write.operations import (
     OPERATIONS_MAX,
     CreateOp,
@@ -11,9 +14,6 @@ from project_index.features.write.operations import (
     UpdateOp,
     check_operations,
 )
-from pydantic import TypeAdapter, ValidationError
-
-from project_index.features.search.types import Condition
 from project_index.shared.errors import InvalidArgumentError
 
 

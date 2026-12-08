@@ -241,6 +241,38 @@ data_models:
     role: DTO
     summary: '`write_docs` の `operations` の 1 件'
     description: 型エイリアス `Annotated[CreateOp | UpdateOp | ReplaceOp | RenameOp | ReplaceTextOp, Field(discriminator="op")]`。`op` で 5 つのモデルのどれかに決まる。処理は `match` で振り分け、`case _` を `assert_never` にする
+  - name: GivenKeys
+    title: 項目の操作のキー
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    role: DTO
+    summary: 操作が持つ項目の操作のキーを、`op` によらずに並べた値（持たないキーは空）
+    description: '`@dataclass(frozen=True)`。'
+    properties:
+      - name: data
+        title: data
+        type: Mapping[str, Any]
+        description: '`create`・`replace` の `data`'
+      - name: set
+        title: set
+        type: Mapping[str, Any]
+        description: '`update` の `set`'
+      - name: unset
+        title: unset
+        type: list[str]
+        description: '`update` の `unset`'
+      - name: add_to
+        title: add_to
+        type: Mapping[str, list[Any]]
+        description: '`update` の `add_to`'
+      - name: remove_from
+        title: remove_from
+        type: Mapping[str, list[Any]]
+        description: '`update` の `remove_from`'
+      - name: text_edits
+        title: text_edits
+        type: list[TextEdit]
+        description: '`update` の `text_edits`'
 constants:
   - name: OPERATIONS_MAX
     title: 1 回の操作の上限
@@ -323,4 +355,24 @@ functions:
         mock: なし
         expected: '`pydantic.ValidationError`'
         exception: '`op` が持てないキー'
+  - name: given_keys
+    title: 項目の操作のキーの取り出し
+    kind: 関数
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    role: 変換
+    summary: 操作が持つ項目の操作のキーを `GivenKeys` に並べる
+    scope: public
+    is_async: false
+    args:
+      - name: operation
+        title: 操作 1 件
+        type: Operation
+        required: true
+        passing: positional
+        description: 操作 1 件
+    returns:
+      type: GivenKeys
+      description: 項目の操作のキー
+    process: 1. `op` で振り分け、`create`・`replace` は `data`、`update` は `set`・`unset`・`add_to`・`remove_from`・`text_edits` を入れ、`rename`・`replace_text` は全てを空にする（振り分けの漏れは `assert_never` で型検査が通知する）
 visibility: internal

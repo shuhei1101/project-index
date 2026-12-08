@@ -17,11 +17,11 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest",
-    "pyright",
     "ruff",
     "complexipy",
     "httpx>=0.28.1",
     "types-jsonschema>=4.26.0.20261006",
+    "basedpyright>=1.40.2",
 ]
 
 [project.scripts]
@@ -93,6 +93,7 @@ indent-style = "space"
 [tool.pyright]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
+reportExplicitAny = "error"   # 型引数の中を含む明示した Any（basedpyright）。今ある違反は .basedpyright/baseline.json に記録する
 exclude = ["**/node_modules", "**/__pycache__", "**/.*", "docs/pr/80/反映作業", "docs/pr/96/反映作業", "docs/pr/106/しきい値の測定", "docs/pr/113/しきい値の測定"]
 
 # 設計書が単体テストを置く _ 付きの関数・属性を、テストから呼ぶ

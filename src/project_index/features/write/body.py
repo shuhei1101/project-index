@@ -54,7 +54,9 @@ def _body_paths(operation: _BodyOp) -> list[str]:
     return paths
 
 
-def check_body(operation: _BodyOp, table: DocumentTable, existing: Document | None) -> None:
+def check_body(
+    operation: CreateOp | UpdateOp | ReplaceOp, table: DocumentTable, existing: Document | None
+) -> None:
     """`@body` を受け付ける操作かと、`body_file` の列の値を変えないかを確かめる。"""
     violations = _misplaced_body(operation)
     if table.body_file is None:
@@ -205,7 +207,7 @@ def _moved_body(operation: _BodyOp, column: str, existing: Document) -> list[Vio
 
 def create_body(
     session: WriteSession,
-    operation: _BodyOp,
+    operation: CreateOp | UpdateOp | ReplaceOp,
     table: DocumentTable,
     path: str,
     index: int,

@@ -4,9 +4,9 @@ import asyncio
 from typing import TYPE_CHECKING, Any
 
 from mcp.server.mcpserver import MCPServer
-from project_index.server.mcp.docs_tools import DOCS_TOOLS, _recheck_after  # pyright: ignore[reportPrivateUsage]
 
 from project_index.features.write.types import WriteResult
+from project_index.server.mcp.docs_tools import DOCS_TOOLS, _recheck_after  # pyright: ignore[reportPrivateUsage]
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -1141,6 +1141,64 @@ functions:
         condition: '`page` が `terms.yaml`・`doc_id` が `no-such`、`page` が `terms/term-2`（文書のページのパス）・`doc_id` が `term-2`'
         mock: なし
         expected: どちらも `None`
+  - name: not_found_error
+    title: 文書が無いことの例外
+    kind: 関数
+    container: project_index/features/documents/store.py
+    usecase: 共通
+    role: 変換
+    summary: 無い ID ごとに近い ID を添えた `DocumentNotFoundError` を作る
+    scope: public
+    is_async: false
+    args:
+      - name: source_id
+        title: 配信元の ID
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の ID
+      - name: missing
+        title: 無い ID
+        type: list[str]
+        required: true
+        passing: positional
+        description: 見つからなかった文書の ID
+      - name: known
+        title: ある ID
+        type: list[str]
+        required: true
+        passing: positional
+        description: 配信元の文書の ID
+    returns:
+      type: DocumentNotFoundError
+      description: 近い ID と次の手順を添えた例外
+    process: |-
+      1. `missing` の ID ごとに、`known` から `difflib.get_close_matches`（`CANDIDATE_COUNT` 件・`CANDIDATE_CUTOFF`）で近い ID を集める
+      2. `{source_id}: 文書 {missing を , でつないだもの} はありません` と、`search_docs で ID を探してください` の次の手順を添えた `DocumentNotFoundError` を返却する
+    unit_tests: []
+  - name: sqlite_root
+    title: SQLite のファイルを解くフォルダ
+    kind: 関数
+    container: project_index/features/documents/store.py
+    usecase: 共通
+    role: 解決
+    summary: SQLite のファイルを解く配信元のフォルダを返却する
+    scope: public
+    is_async: false
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 配信中の配信元
+    returns:
+      type: Path
+      description: SQLite のファイルの相対パスを解くフォルダ
+    process: |-
+      1. ワークツリーから作り直した配信元（`main_root`・`repo_root` があり、`root` が `repo_root` の配下）は、クローン本体の同じ場所（`main_root` / `root` の `repo_root` からの相対パス）を返却する
+      2. それ以外は `root` を返却する
+    unit_tests: []
 visibility: internal
 notes:
   SQLite の表の行: '`documents[].sqlite` を持つ行はファイルを集めず、読む場所によらず配信元の `_sqlite_rows` の `rows`（配信元のフォルダはクローン本体）を呼んで文書を加える。リビジョンやワークツリーの結果のキャッシュには SQLite の行の文書を含めず、返すたびに `rows` の結果をつなぐ。`rows` の `warnings` は、1 件ずつ `path` が `sqlite.file`・`reason` が `unreadable`・`detail` が `{行の id}: {警告}` の `LoadProblem` にして `problems` に加える。`schema`・`row_schema` は `sqlite` を持つ行に `columns_schema` の結果を返す'

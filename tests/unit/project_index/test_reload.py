@@ -4,11 +4,6 @@ import logging
 import time
 from typing import TYPE_CHECKING
 
-from project_index.reload import (
-    reload_changed_sources,
-    reload_sources,
-)
-
 from project_index import reload as reload_module
 from project_index.features.convert.service import ConvertService
 from project_index.features.describe.source_checks import SourceChecks
@@ -16,6 +11,10 @@ from project_index.features.documents.store import DocumentStore
 from project_index.features.history.snapshot import SnapshotStore
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.validation.service import DocumentChecker
+from project_index.reload import (
+    reload_changed_sources,
+    reload_sources,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -229,10 +228,9 @@ def test_log_source_check(
 ) -> None:
     """ずれのある並びだけを警告のログに書く（正常系）。"""
     # 準備
-    from project_index.reload import log_source_check
-
     from project_index.features.describe.source_checks import SourceCheck
     from project_index.features.documents.types import SyncReport
+    from project_index.reload import log_source_check
 
     source = make_served_source(id="sample")
     check = SourceCheck(
@@ -263,10 +261,9 @@ def test_log_source_check_when_duplicate_files(
 ) -> None:
     """重なったファイルを警告のログに書く（正常系）。"""
     # 準備
-    from project_index.reload import log_source_check
-
     from project_index.features.describe.source_checks import SourceCheck
     from project_index.features.documents.types import SyncReport
+    from project_index.reload import log_source_check
 
     source = make_served_source(id="sample")
     check = SourceCheck(
@@ -290,10 +287,9 @@ def test_log_source_check_when_duplicate_ids(
 ) -> None:
     """重なった ID を警告のログに書く（正常系）。"""
     # 準備
-    from project_index.reload import log_source_check
-
     from project_index.features.describe.source_checks import SourceCheck
     from project_index.features.documents.types import SyncReport
+    from project_index.reload import log_source_check
 
     source = make_served_source(id="sample")
     check = SourceCheck(
@@ -437,10 +433,9 @@ def test_log_source_check_when_sqlite(
 ) -> None:
     """SQLite の行の警告を警告のログに書く（正常系）。"""
     # 準備
-    from project_index.reload import log_source_check
-
     from project_index.features.describe.source_checks import SourceCheck
     from project_index.features.documents.types import SyncReport
+    from project_index.reload import log_source_check
 
     source = make_served_source(id="sample")
     check = SourceCheck(

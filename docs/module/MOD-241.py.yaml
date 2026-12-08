@@ -74,8 +74,8 @@ data_models:
           2. ツールは次の順で処理する。手順の全体を、要求の記録の範囲（`handlers.slots.request(ツール名)`）の中で行い、記録の配信元（`record.sources`）を、引数の `source` が ID ならその ID の 1 件、ID の並びならその並び（`"*"` を含むなら、配信元の読み込みを待った後の配信中の配信元の ID）、`source` を持たなければ空にして、記録の行はツールごとに 1 行にする
              - 要求を受けた時刻を `time.monotonic()` で記録し、呼び出しの期限（`write_deadline` は `limit_sec` が `handlers.terminal.write_deadline_sec`、`respond_by` は `TOOL_RESPONSE_LIMIT_SEC`）を作る
              - 引数で要求のモデル（`SearchRequest` など）を作る
-             - 要求が指す配信元を決め（指す配信元の決定）、`await handlers.registry.wait_for(...)` でその行の読み込みだけを待つ（初期化とツールの一覧は待たない）。待つ間も裏の処理の関所の要求の応答中（`handlers.gate.foreground`）の中にいて、要求が待っていない行の読み込みを休ませる
-             - `prepares_worktree` が `True` の場合、ワークツリーの読み込みの待ちを await する
+             - 要求が指す配信元の行の読み込みだけを、`mcp` の配信元の読み込みの待ち（[文書の MCP の待ち](id:MOD-241#classes[DocsWaits]).`wait_sources`）で待つ（初期化とツールの一覧は待たない）。待つ間も裏の処理の関所の要求の応答中（`handlers.gate.foreground`）の中にいて、要求が待っていない行の読み込みを休ませる
+             - `prepares_worktree` が `True` の場合、`mcp` のワークツリーの読み込みの待ち（`prepare_worktree`）を await する。`mcp` が文書の MCP の待ちを満たさないときは、要求を処理する前に `TypeError` を送出する
              - `locks_write` が `True` の場合、書き込みの排他のキーの解決（`write_lock_keys`）を文書の MCP の実行スロットで呼び、書き込みの関所.握る（`handlers.write_gates.hold(キー, limits.write_deadline)`）の中で、次のサービスの呼び出しをする（関所を待つ間は実行スロットを持たない）
              - `call(handlers, 要求, 呼び出しの期限)` を、裏の処理の関所の要求の応答中（`handlers.gate.foreground`）の中で 文書の MCP の実行スロット（`handlers.slots.run_docs`） で呼ぶ
              - 結果を、`render` に要求を添えた関数（`render` が `None` なら `None`）でツールの結果にする
@@ -133,10 +133,10 @@ functions:
     args:
       - name: result
         title: 結果
-        type: R（`WriteResult` か `DeleteResult`）
+        type: R
         required: true
         passing: positional
-        description: 文書の書き込み・文書の削除の結果
+        description: 書き込み・削除の結果。型引数 `R` は `WriteResult` か `DeleteResult`
       - name: cwd
         title: 作業場所
         type: str | None
@@ -182,3 +182,57 @@ tags:
     main: true
   - name: topic:ツール
   - name: topic:テーブル
+classes:
+  - name: DocsWaits
+    title: 文書の MCP の待ち
+    kind: インタフェース
+    container: project_index/server/mcp/docs_tools.py
+    usecase: 共通
+    role: インターフェース
+    summary: 要求が指す配信元とワークツリーの読み込みを待つ MCP が満たす `typing.Protocol`（`runtime_checkable`）
+    description: '[文書の MCP のサーバー](id:MOD-94#classes[DocsMCPServer]) が継承せず、構造で満たす。docs.py が docs_tools.py の表を import するため、docs_tools.py は docs.py を import せず、待ちの処理を MCP のメソッドとして呼ぶ。'
+    methods:
+      - name: wait_sources
+        title: 配信元の読み込みの待ち
+        kind: メソッド
+        summary: 要求が指す配信元の行の読み込みだけを待つ
+        scope: public
+        is_async: true
+        args:
+          - name: request
+            title: 要求
+            type: BaseModel
+            required: true
+            passing: positional
+            description: ツールの要求のモデル
+          - name: handlers
+            title: 配線済みの関数
+            type: Handlers
+            required: true
+            passing: positional
+            description: 起動の『配線済みの関数』
+        returns:
+          type: None
+          description: '-'
+      - name: prepare_worktree
+        title: ワークツリーの読み込みの待ち
+        kind: メソッド
+        summary: 要求が指すワークツリーの初めての読み込みを上限まで待つ
+        scope: public
+        is_async: true
+        args:
+          - name: request
+            title: 要求
+            type: BaseModel
+            required: true
+            passing: positional
+            description: ツールの要求のモデル
+          - name: handlers
+            title: 配線済みの関数
+            type: Handlers
+            required: true
+            passing: positional
+            description: 起動の『配線済みの関数』
+        returns:
+          type: None
+          description: '-'

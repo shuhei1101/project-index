@@ -10,7 +10,6 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from mcp.types import CallToolResult, TextContent
-from project_index.server.mcp.docs_tools import DOCS_TOOLS
 
 from project_index.features.search.types import SearchRequest, SearchResult
 from project_index.features.sources.registry import SourceRegistry
@@ -26,6 +25,7 @@ from project_index.server.mcp.docs import (
     DocsMCPServer,
     build_docs_mcp,
 )
+from project_index.server.mcp.docs_tools import DOCS_TOOLS
 from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID, tool_prompt_id
 from project_index.shared.deadline import Deadline
 from project_index.shared.errors import UnknownKindError, WorktreeLoadingError

@@ -259,10 +259,10 @@ functions:
     args:
       - name: operation
         title: 操作
-        type: Operation
+        type: O
         required: true
         passing: positional
-        description: 読み替える操作
+        description: 操作。型引数 `O` は `op` ごとのモデル（`CreateOp`・`UpdateOp`・`ReplaceOp`・`RenameOp`・`ReplaceTextOp`）で、受けた操作と同じモデルを返却する
       - name: table
         title: 文書の行
         type: DocumentTable
@@ -276,7 +276,7 @@ functions:
         passing: keyword
         description: 違反の `path` に付ける `operations` の位置
     returns:
-      type: Operation
+      type: O
       description: 読み替えた新しい操作（`operation` は書き換えない）
     process: |-
       1. `table.metadata` が空なら `operation` をそのまま返す
@@ -329,10 +329,10 @@ functions:
     args:
       - name: operation
         title: 操作
-        type: Operation
+        type: O
         required: true
         passing: positional
-        description: 書き戻す操作
+        description: 操作。型引数 `O` は `op` ごとのモデル（`CreateOp`・`UpdateOp`・`ReplaceOp`・`RenameOp`・`ReplaceTextOp`）で、受けた操作と同じモデルを返却する
       - name: table
         title: 文書の行
         type: DocumentTable
@@ -359,7 +359,7 @@ functions:
         passing: keyword
         description: 配列に無い名前を指定した共通のキーの `remove_from` を末尾へ足す並び。`None` なら集めない
     returns:
-      type: Operation
+      type: O
       description: 書き戻した新しい操作（`operation` は書き換えない）
     process: |-
       1. `table.metadata` のうち、列名が `**.` で始まる共通のキー（どの深さの列もまとめるキー。例 `related: **.refs[]`）を集める。`data`・`set`・`add_to`・`remove_from` のキー、`unset` の要素、`text_edits[].field` のうち、項目のパスの先頭のキーが集めたキーのものを、`path` が `operations[{index}].{項目}.{キー}`（`unset` は `operations[{index}].unset`、`text_edits` は `operations[{index}].text_edits[{n}].field`）、`rule` が `{共通のキー} は文書の中の複数の列（{列名}）をまとめたキーで、書き込めません`、`fix` が列名の項目のパス（`refs`・`functions[0].refs` など）で指定することの違反にし、違反があれば操作を当てずに `InvalidArgumentError` で送る
@@ -579,23 +579,4 @@ functions:
         condition: '`tags: tags[].name`・`main_tags: tags[main].name` の行で、指定した操作が `unset: [main_tags, tags]`、集めた並びが `unset.tags`'
         mock: なし
         expected: '`unset.tags`'
-  - name: missing_element
-    title: 要素が無い理由
-    kind: 関数
-    container: project_index/features/write/apply.py
-    usecase: 書き込み
-    role: 変換
-    summary: '`remove_from` の値・名前に該当する要素が無いことの理由を返却する'
-    scope: public
-    args:
-      - name: value
-        title: 値
-        type: object
-        required: true
-        passing: positional
-        description: '`remove_from` で指定した値か名前'
-    returns:
-      type: str
-      description: 違反の理由
-    process: 1. `{value} の要素がありません` を返却する
 visibility: internal

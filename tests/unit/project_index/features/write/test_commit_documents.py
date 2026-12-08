@@ -7,16 +7,6 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from project_index.features.write.commit_documents import (
-    commit_documents,
-    commit_documents_locked,
-    finish_commit_documents,
-)
-from project_index.features.write.operations import (
-    CreateOp,
-    Operation,
-    UpdateOp,
-)
 
 from project_index.features.access import service as access_service
 from project_index.features.documents.store import DocumentStore
@@ -33,7 +23,17 @@ from project_index.features.sources.types import (
 )
 from project_index.features.validation.service import DocumentChecker
 from project_index.features.write import commit_documents as commit_documents_module
+from project_index.features.write.commit_documents import (
+    commit_documents,
+    commit_documents_locked,
+    finish_commit_documents,
+)
 from project_index.features.write.locks import RepositoryLocks, SourceLocks
+from project_index.features.write.operations import (
+    CreateOp,
+    Operation,
+    UpdateOp,
+)
 from project_index.features.write.service import delete_docs, write_docs
 from project_index.features.write.types import (
     CommitDocumentsRequest,

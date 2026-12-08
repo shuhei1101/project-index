@@ -13,7 +13,7 @@ layers:
       ```bash
       uv run pytest tests/unit/
       ```
-    description: pytest で実行する。プロセスの外のもの（ネットワーク・常駐のサーバー）に依存しない。
+    description: pytest で実行する。プロセスの外のもの（ネットワーク・常駐のサーバー）に依存しない。モジュールの行数（`test_module_lines.py`）と設計書との一致（`test_module_docs.py`）の検査もこの層で実行する。
     prerequisites:
       - 外部依存なし
     run_one:
@@ -65,11 +65,12 @@ layers:
     name: lint
     run_all: |-
       ```bash
-      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run pyright || rc=1; uv run complexipy src tests || rc=1; exit $rc)
+      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright || rc=1; uv run complexipy src tests || rc=1; exit $rc)
       ```
-    description: ruff で linter・formatter の check を、pyright（strict）で型検査を、complexipy で cognitive complexity を検査する。型検査と cognitive complexity はプロジェクト全体に回す。
+    description: ruff で linter・formatter の check を、basedpyright（strict と明示した `Any` の `reportExplicitAny`）で型検査を、complexipy で cognitive complexity を検査する。型検査と cognitive complexity はプロジェクト全体に回す。
     prerequisites:
       - 検査の設定は `pyproject.toml` が持つ
+      - 型検査の既存の違反は `.basedpyright/baseline.json` の基準で除く
     location: local
 id: TP-1
 visibility: internal

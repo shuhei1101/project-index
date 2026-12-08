@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 from ruamel.yaml import YAML
 
+from project_index.shared.narrowing import is_dict, is_list
+
 REPO_ROOT = Path(__file__).parents[3]
 DOCS_DIR = REPO_ROOT / "docs" / "module"
 SRC_DIR = REPO_ROOT / "src"
@@ -124,29 +126,35 @@ def _source_module(path: Path) -> SourceModule:
     return module
 
 
-def _doc_args(element: dict[str, object]) -> dict[str, str | None]:
+def _items(value: object) -> list[dict[object, object]]:
+    """設計書の配列の値から、辞書の要素だけを返却する（無ければ空）。"""
+    return [item for item in value if is_dict(item)] if is_list(value) else []
+
+
+def _doc_args(element: dict[object, object]) -> dict[str, str | None]:
     """設計書の関数・メソッドの `args` を名前と注釈の文字列にする。"""
-    args = element.get("args") or []
     return {
         str(arg["name"]): _normalize(str(arg["type"]) if arg.get("type") else None)
-        for arg in args  # type: ignore[union-attr]
+        for arg in _items(element.get("args"))
     }
 
 
-def _doc_modules(doc: dict[str, object]) -> dict[str, DocModule]:
+def _doc_modules(doc: object) -> dict[str, DocModule]:
     """設計書の要素を `container` ごとに集める。"""
     modules: dict[str, DocModule] = {}
-    for element in doc.get("functions") or []:  # type: ignore[union-attr]
+    if not is_dict(doc):
+        return modules
+    for element in _items(doc.get("functions")):
         container = str(element["container"])
         modules.setdefault(container, DocModule()).functions[str(element["name"])] = _doc_args(
             element
         )
     for key in TYPE_KEYS:
-        for element in doc.get(key) or []:  # type: ignore[union-attr]
+        for element in _items(doc.get(key)):
             entry = modules.setdefault(str(element["container"]), DocModule())
             methods = element.get("methods")
             entry.types[str(element["name"])] = (
-                None if methods is None else {str(m["name"]): _doc_args(m) for m in methods}
+                None if methods is None else {str(m["name"]): _doc_args(m) for m in _items(methods)}
             )
             entry.descriptions.append(str(element.get("description") or ""))
     return modules

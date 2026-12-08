@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 
     from _typeshed import DataclassInstance
     from mcp.server.mcpserver import MCPServer
+    from mcp.types import ToolAnnotations
 
     from project_index.main import Handlers
     from project_index.shared.errors import ProjectIndexError
@@ -36,6 +37,11 @@ class ToolRow(Protocol):
     @property
     def name(self) -> str:
         """ツール名。"""
+        ...
+
+    @property
+    def annotations(self) -> ToolAnnotations:
+        """ツールの注釈。"""
         ...
 
     def register(self, mcp: MCPServer, handlers: Handlers) -> None:
