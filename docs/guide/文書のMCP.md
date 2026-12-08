@@ -1,6 +1,6 @@
 # 文書のMCP
 
-7 つのツールの引数・既定値・上限・エラーの一覧
+ツールの引数・既定値・上限・エラーの一覧
 
 ## 共通
 
@@ -241,6 +241,7 @@ Condition = {"field": str, "op": enum, "values": [str, ...], "match": "any" | "a
 
 YAML として読めないファイルがあっても、そのファイルを除いて返し、`notes` で知らせます。
 種類のスキーマの `$ref` を解決できない文書は結果に含め、解決できなかった `$ref` とスキーマのファイルのパスを `notes` で知らせます。
+`filter` の `kind` の条件が、`documents[]` の行に閉じる違反で配信から除外した行の種類を指すときは、その種類の文書を返却せず、配信元・種類・違反したキーのパスと理由を `notes` で知らせます。
 
 ### 使われているタグを引く
 
@@ -624,6 +625,7 @@ Git 管理外の配信元と `storage.type: disk` の配信元では、種類の
 | InvalidArgumentError | `filter`・`order_by`・`group_by`・Operation の中の知らない項目・型の合わない値、50 件を超える操作、必須のキーの欠け、`text_edits` の `old` が 1 か所に一致しない、`ref` を渡せない配信元に `ref`・`from`・`to` を渡した、`storage.type: disk` の配信元に `worktree` を渡した、`create` の配置先のファイル名が `documents[].exclude[]` に当たる、`create`・1 ファイル 1 文書の `rename` の `new_path` が配信元の外を指す、`create` の `new_path` が種類の行の `paths` に該当しないか `exclude[]` に該当するか既にあるファイル（`records` を持つ行は無いファイル）を指す、共通のキーとその列名を同じ操作に両方渡した、束が `and`・`or`・`not` のキーを 2 つ以上持つ、`@matches` を条件に使った、`sections` と `lines` を同時に渡した、`view: full` 以外で `sections`・`lines` を渡した、`lines` の `offset`・`limit` が 1 未満、`contains.value` が空、`contains.regex: true` で `value` が正規表現として読めない、`main_tags` の `set`・`add_to` に `tags` に無い名前を渡した、`text_edits[].field` の `#` で始まる項目のパスが要素・キーを指せない | 項目のパス・期待する型・実際の値と、`describe(source, kind)` でスキーマを見ること |
 | RefNotFoundError | `ref`・`from`・`to` を commit に解決できない | 解決できなかった値 |
 | UnknownKindError | `kind` が配信元の種類に無い | その配信元の種類の一覧 |
+| KindNotServedError | `kind` が、`documents[]` の行に閉じる違反で配信から除外した行の種類を指した | 除外した行の違反したキーのパスと理由 |
 | DocumentNotFoundError | 指した ID の文書が無い | 見つからなかった ID と、近い ID の候補 |
 | VersionMismatchError | `expected_version` が今のバージョンと違う | 今のバージョンと差分、`search_docs` で再取得して呼び直すこと |
 | ValidationFailedError | 変更を当てた後の文書がスキーマか `validators[]` に通らない、または種類のスキーマの `$ref` を解決できない（`atomic: true`） | 違反ごとの添字・パス・決まり・直し方。スキーマの違反には、違反した項目のスキーマの `title`・`description`・`x-rules`・`examples`・`x-bad-examples` のうちスキーマが持つもの |
