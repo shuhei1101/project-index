@@ -52,7 +52,7 @@ data_models:
     usecase: 共通
     role: DTO
     summary: 配信元の設定の `documents[]` の 1 行（同じ形式・スキーマ・検査で扱う文書のまとまり）
-    description: '`pydantic.BaseModel`（`frozen=True`）。既定値は [shuhei1101/dev-docs#3 汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) の資料 A-25 の `documents[]` のキー一覧。行の ID は MCP の `kind` になる。検証に通った `documents[]` の行を `model_validate` で組み立て、既定値はこのモデルだけが持つ。'
+    description: '`pydantic.BaseModel`。`model_config` は `ConfigDict(frozen=True, validate_by_name=True)`。既定値は [shuhei1101/dev-docs#3 汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) の資料 A-25 の `documents[]` のキー一覧。行の ID は MCP の `kind` になる。検証に通った `documents[]` の行を `model_validate` で組み立て、既定値はこのモデルだけが持つ。'
     properties:
       - name: id
         title: 文書の行の ID
@@ -63,7 +63,8 @@ data_models:
         title: ファイル
         type: list[str]
         access: 公開
-        description: ファイルのパスか glob の並び
+        description: ファイルのパスか glob の並び。`sqlite` を持つ行は省く。`sqlite` を持たない行が持つことは配信元の設定の検証が確認する
+        default: '[]'
       - name: title
         title: 名前
         type: str | None
@@ -80,7 +81,8 @@ data_models:
         title: スキーマ
         type: str | SchemaRef | None
         access: 公開
-        description: '`schema` の値（pydantic の属性と重なるので `alias="schema"`）。`sqlite` を持たない行で必須、`sqlite` を持つ行は `None`。文字列は設定ファイルのフォルダからの相対パス、`SchemaRef` はほかの配信元のリビジョンのスキーマ'
+        description: '`schema` の値（pydantic の属性と重なるので `validation_alias="schema"`）。`sqlite` を持つ行は省く。`sqlite` を持たない行が持つことは配信元の設定の検証が確認する。文字列は設定ファイルのフォルダからの相対パス、`SchemaRef` はほかの配信元のリビジョンのスキーマ'
+        default: None
       - name: validators
         title: 検査
         type: list[str]
@@ -714,7 +716,8 @@ data_models:
         title: 許可する種類
         type: list[str]
         access: 公開
-        description: '`documents[].id` の並び（1 つ以上）。`direct_commit.kinds[]` の文字列の要素と、オブジェクトの要素の `id` を記載の順に並べる'
+        description: '`documents[].id` の並び。`config: true` の配信元は省ける（省くと空）。`direct_commit.kinds[]` の文字列の要素と、オブジェクトの要素の `id` を記載の順に並べる'
+        default: '[]'
       - name: metadata_only_kinds
         title: 本文の直コミットを断る種類
         type: list[str]
