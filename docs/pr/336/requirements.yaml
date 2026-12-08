@@ -1,0 +1,39 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 起動時に配信元の設定を読み込んで検証する組み立て方が変わる。配信する配信元と既定の値は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: 文書を探すときの共通のキーの扱いとエイリアスの照合の定義の持ち方が変わる。探せる文書と結果は変わらず、主なタグの項目の種類だけが他のタグと同じ並びの扱いになる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: 書き込むときに共通のキーから読み書きする列を求める処理の持ち方が変わる。書き込みの結果は変わらない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-6.yaml
+    new: false
+    change: 使用する範囲に配信元の設定のモデル（DocumentTable・ScriptEntry・SourceConfig）と RefList を加え、model_validate など使用する API をカタログに追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T09:46:28.715975+00:00'
+  - page: docs/library/LIB-9.yaml
+    new: false
+    change: 取り込む aliases.schema.yaml からエイリアスの種類と種類ごとの必須のキーを読み込む使用方法を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T09:46:28.715975+00:00'
+scope_out:
+  - item: 端末の設定の load_terminal_config が変換するキーを tuple で並べている問題（#324 の問題 5）
+    reason: '端末の設定を pydantic-settings の Settings で読み込む #330 が同じ関数を書き換えるため、#324 の受付で #330 へ寄せた'
+    plan: '#330'
+  - item: MOD-71・MOD-33 以外のモジュール構成の設計書と実装のずれの修正と、一致を検知するテスト
+    reason: 要望に含まれない。#331 が扱う
+    plan: '#331'
+  - item: 明示した Any を名前の付いた型・モデルへ置き換えること（配信元の設定のモデル化で消える分を除く）
+    reason: 要望に含まれない。#328 が扱う
+    plan: '#328'

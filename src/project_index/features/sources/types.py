@@ -6,10 +6,11 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
 
 from project_index.features.sources.schema_ref import SchemaRef
 from project_index.shared.errors import UnknownKindError, Violation
+from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
     # settings.types が sources.types を import するため、型の注釈だけで参照する
@@ -53,27 +54,29 @@ class SqliteTable(BaseModel):
     columns: list[SqliteColumn]
 
 
-@dataclass(frozen=True)
-class DocumentTable:
+class DocumentTable(BaseModel):
     """配信元の設定の `documents[]` の 1 行。"""
 
+    model_config = ConfigDict(frozen=True, validate_by_name=True)
+
     id: str
-    paths: list[str]
+    # `sqlite` を持つ行は空
+    paths: list[str] = Field(default_factory=list[str])
     # 文字列は配信元の直下からの相対パス、`SchemaRef` はほかの配信元のリビジョンのスキーマ。`sqlite` を持つ行は `None`
-    schema_path: str | SchemaRef | None
+    schema_path: str | SchemaRef | None = Field(default=None, validation_alias="schema")
     title: str | None = None
     enabled: bool = True
-    validators: list[str] = field(default_factory=list[str])
+    validators: list[str] = Field(default_factory=list[str])
     converter: str | None = None
     writable: bool | None = None
-    after_write: list[str] = field(default_factory=list[str])
+    after_write: list[str] = Field(default_factory=list[str])
     search: bool = True
     records: str | None = None
     body_file: str | None = None
     # 偽なら Git 管理外の配信元でも、この行の文書を書き換えるときに `created`・`updated` を付けない
     write_dates: bool = True
-    metadata: dict[str, str] = field(default_factory=dict[str, str])
-    exclude: list[str] = field(default_factory=list[str])
+    metadata: dict[str, str] = Field(default_factory=dict[str, str])
+    exclude: list[str] = Field(default_factory=list[str])
     alias_type: str | None = None
     # `search_docs` の `filter` と同じ構造の、既定の検索から除く文書の条件（読み込んだ辞書のまま）
     search_exclude: dict[str, Any] | None = None
@@ -86,6 +89,10 @@ class DocumentTable:
         if self.sqlite is not None:
             return False
         return True if self.writable is None else self.writable
+
+    def column(self, key: str) -> str:
+        """共通のキーを読み書きする列名（`metadata` に無ければキーと同じ名前）。"""
+        return self.metadata.get(key, key)
 
     def excludes(self, path: str) -> bool:
         """`exclude` のどれかに当たるか（`/` を含む値はパス全体、含まない値はファイル名に当てる）。"""
@@ -107,35 +114,56 @@ class DocumentTable:
         return in_paths and not self.excludes(path)
 
 
-@dataclass(frozen=True)
-class ScriptEntry:
+class ScriptEntry(BaseModel):
     """`validators[]`・`converters[]`・`generators[]` の 1 行。"""
+
+    model_config = ConfigDict(frozen=True)
 
     id: str
     run: list[str]
-    on: list[Literal["read", "write", "delete"]] = field(default_factory=lambda: ["write"])
+    on: list[Literal["read", "write", "delete"]] = Field(default_factory=lambda: ["write"])
     # `converters[]` だけが使う。False の行の変換は変換の結果のキャッシュを参照も保存もしない
     cache: bool = True
 
 
-@dataclass(frozen=True)
-class DirectCommitConfig:
+class DirectCommitConfig(BaseModel):
     """配信元の設定の `direct_commit`。"""
 
+    model_config = ConfigDict(frozen=True)
+
     branch: str
-    # `direct_commit.kinds[]` の文字列の要素とオブジェクトの要素の `id` を、記載の順に並べたもの
-    kinds: list[str]
+    # `direct_commit.kinds[]` の文字列の要素とオブジェクトの要素の `id` を、記載の順に並べたもの（`config: true` の配信元は省ける）
+    kinds: list[str] = Field(default_factory=list[str])
     # 上書きできるブランチの名前か glob
-    branches: list[str] = field(default_factory=list[str])
+    branches: list[str] = Field(default_factory=list[str])
     # `kinds` のうち `body: false` の要素の種類（本文の直コミットを断り、メタデータだけを許可する）
-    metadata_only_kinds: list[str] = field(default_factory=list[str])
+    metadata_only_kinds: list[str] = Field(default_factory=list[str])
     # 書き込みの API が配信元の設定（`project-index.yaml`）を直コミットで書き換えることを許可するか
     config: bool = False
 
+    @model_validator(mode="before")
+    @classmethod
+    def _split_kinds(cls, value: object) -> object:
+        """`kinds[]` のオブジェクトの要素を、種類の ID と本文を断る種類に分ける。"""
+        if not is_dict(value):
+            return value
+        items: object = value.get("kinds")
+        if not is_list(items):
+            return value
+        kinds = [str(item["id"]) if is_dict(item) else str(item) for item in items]
+        metadata_only = [
+            str(item["id"]) for item in items if is_dict(item) and item.get("body") is False
+        ]
+        existing: object = value.get("metadata_only_kinds", [])
+        if is_list(existing):
+            metadata_only = [*(str(kind) for kind in existing), *metadata_only]
+        return {**value, "kinds": kinds, "metadata_only_kinds": metadata_only}
 
-@dataclass(frozen=True)
-class SourceConfig:
+
+class SourceConfig(BaseModel):
     """マージして検証を通した配信元の設定。"""
+
+    model_config = ConfigDict(frozen=True, validate_by_name=True)
 
     name: str
     version: str = SOURCE_CONFIG_VERSION
@@ -144,25 +172,34 @@ class SourceConfig:
     # `documents[].paths` の基準のフォルダ（設定ファイルのフォルダからの相対パス）。`None` は設定ファイルのフォルダ
     paths_base: str | None = None
     visibility: dict[str, Any] | None = None
-    worktrees: list[str] = field(default_factory=lambda: ["./.claude/worktrees/*"])
-    documents: list[DocumentTable] = field(default_factory=list[DocumentTable])
-    validators: list[ScriptEntry] = field(default_factory=list[ScriptEntry])
-    converters: list[ScriptEntry] = field(default_factory=list[ScriptEntry])
-    generators: list[ScriptEntry] = field(default_factory=list[ScriptEntry])
+    worktrees: list[str] = Field(default_factory=lambda: ["./.claude/worktrees/*"])
+    documents: list[DocumentTable] = Field(default_factory=list[DocumentTable])
+    validators: list[ScriptEntry] = Field(default_factory=list[ScriptEntry])
+    converters: list[ScriptEntry] = Field(default_factory=list[ScriptEntry])
+    generators: list[ScriptEntry] = Field(default_factory=list[ScriptEntry])
     nav: dict[str, Any] | None = None
-    ids_format: str | None = None
-    related_types: list[str] = field(
-        default_factory=lambda: ["references", "depends_on", "see_also", "implements", "tests"]
+    ids_format: str | None = Field(default=None, validation_alias=AliasPath("ids", "format"))
+    related_types: list[str] = Field(
+        default_factory=lambda: ["references", "depends_on", "see_also", "implements", "tests"],
+        validation_alias=AliasPath("related", "types"),
     )
-    diff_ignore_keys: list[str] = field(default_factory=lambda: ["updated"])
-    github_repository: str | None = None
-    github_issue_labels: list[str] = field(default_factory=list[str])
+    diff_ignore_keys: list[str] = Field(
+        default_factory=lambda: ["updated"], validation_alias=AliasPath("diff", "ignore_keys")
+    )
+    github_repository: str | None = Field(
+        default=None, validation_alias=AliasPath("github", "repository")
+    )
+    github_issue_labels: list[str] = Field(
+        default_factory=list[str], validation_alias=AliasPath("github", "issue_labels")
+    )
     # `decisions.folders`。設計書の `decisions` の検討事項の文書を探す話し合いの記録のフォルダ
-    decision_folders: list[str] = field(default_factory=list[str])
+    decision_folders: list[str] = Field(
+        default_factory=list[str], validation_alias=AliasPath("decisions", "folders")
+    )
     description: str = ""
     instructions: str = ""
     # 使う場面（どういうときにこの配信元で検索するか）の行
-    when: list[str] = field(default_factory=list[str])
+    when: list[str] = Field(default_factory=list[str])
     # `None` は直コミットを許可しない
     direct_commit: DirectCommitConfig | None = None
 

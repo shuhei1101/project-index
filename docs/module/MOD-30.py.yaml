@@ -258,7 +258,7 @@ data_models:
         description: 共通のキー `description`
       - name: alias_type
         title: 引用の種類
-        type: Literal['term', 'doc', 'command', 'url', 'skill', 'tool', 'path', 'env', 'avoid']
+        type: AliasType
         access: 公開
         description: 行の `alias_type`
       - name: avoid
@@ -329,3 +329,37 @@ data_models:
         default: 'False'
         description: 有効な documents の行に `alias_type` を持つ行があるか
 visibility: internal
+enums:
+  - name: AliasType
+    title: 引用の種類
+    container: project_index/features/documents/types.py
+    usecase: 共通
+    summary: エイリアスの `alias_type`（`Literal`）。値は取り込んだエイリアスのスキーマの `alias_type` の `enum` と同じにし、一致はエイリアスの単体テストで確認する
+    values:
+      - value: term
+        title: 用語
+        description: 用語
+      - value: doc
+        title: 文書
+        description: 文書の別名
+      - value: command
+        title: コマンド
+        description: コマンド
+      - value: url
+        title: URL
+        description: URL
+      - value: skill
+        title: スキル
+        description: スキル
+      - value: tool
+        title: ツール
+        description: ツール
+      - value: path
+        title: パス
+        description: パス
+      - value: env
+        title: 環境
+        description: 環境（URL かポート）
+      - value: avoid
+        title: 使用しない単語
+        description: 使用しない単語と置き換え先

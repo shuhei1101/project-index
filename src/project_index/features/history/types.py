@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
+
+from pydantic import BaseModel, Field
 
 
 @dataclass(frozen=True)
@@ -33,15 +35,14 @@ class CommitSummary:
     subject: str
 
 
-@dataclass(frozen=True)
-class RefList:
+class RefList(BaseModel):
     """リビジョンの一覧。"""
 
     git: bool
     default_ref: str
-    branches: list[NamedRef] = field(default_factory=list[NamedRef])
-    tags: list[NamedRef] = field(default_factory=list[NamedRef])
-    commits: list[CommitSummary] = field(default_factory=list[CommitSummary])
+    branches: list[NamedRef] = Field(default_factory=list[NamedRef])
+    tags: list[NamedRef] = Field(default_factory=list[NamedRef])
+    commits: list[CommitSummary] = Field(default_factory=list[CommitSummary])
 
 
 @dataclass(frozen=True)

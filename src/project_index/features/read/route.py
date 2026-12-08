@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import dataclasses
 from datetime import UTC, datetime
 from functools import partial
 from typing import TYPE_CHECKING, Annotated
@@ -149,7 +148,7 @@ def _search(
 def _refs(handlers: Handlers, source: str, commits: int) -> RefsResponse:
     """ブランチ・タグ・最近の commit を返す。"""
     result = list_refs(handlers.registry.get(source), commits=commits)
-    return RefsResponse.model_validate(dataclasses.asdict(result))
+    return RefsResponse.model_validate(result.model_dump())
 
 
 def build_read_router(handlers: Handlers) -> APIRouter:

@@ -3042,10 +3042,13 @@ def test_commit_documents_when_sqlite_kind(
     commit_env = make_commit_env(write_api_kinds=["rules"])
     env = commit_env.env
     make_notes_db(env.clone)
-    config = dataclasses.replace(
-        env.source.config,
-        documents=[*env.source.config.documents, notes_db_table()],
-        direct_commit=DirectCommitConfig(branch="data", kinds=["rules", "terms", "notes_db"]),
+    config = env.source.config.model_copy(
+        update={
+            "documents": [*env.source.config.documents, notes_db_table()],
+            "direct_commit": DirectCommitConfig(
+                branch="data", kinds=["rules", "terms", "notes_db"]
+            ),
+        }
     )
     source = dataclasses.replace(
         env.source, config=config, direct_commit_write_api_kinds=["rules", "notes_db"]
@@ -3257,9 +3260,8 @@ def test_commit_documents_when_conflict_kind_removed(
     started = commit_env.env.source
     removed = dataclasses.replace(
         started,
-        config=dataclasses.replace(
-            started.config,
-            direct_commit=DirectCommitConfig(branch="data", kinds=["terms"]),
+        config=started.config.model_copy(
+            update={"direct_commit": DirectCommitConfig(branch="data", kinds=["terms"])}
         ),
     )
 
@@ -3309,9 +3311,12 @@ def _source_config_env(
     started = commit_env.env.source
     source = dataclasses.replace(
         started,
-        config=dataclasses.replace(
-            started.config,
-            direct_commit=DirectCommitConfig(branch="data", kinds=["rules", "terms"], config=True),
+        config=started.config.model_copy(
+            update={
+                "direct_commit": DirectCommitConfig(
+                    branch="data", kinds=["rules", "terms"], config=True
+                )
+            }
         ),
         config_files=[started.root / "project-index.yaml"],
         direct_commit_write_api_config=write_api_config,

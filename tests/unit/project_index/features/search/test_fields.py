@@ -166,6 +166,24 @@ def test_known_fields_when_array_items() -> None:
     assert "uses.refs.to" not in fields
 
 
+def test_known_fields_metadata_types() -> None:
+    """共通のキーの型（正常系）。"""
+    # 準備
+    from project_index.features.documents.fields import METADATA_FIELD_TYPES
+
+    schema = {"type": "object"}
+    # 実行
+    fields = known_fields([schema])
+    # 検証
+    assert {key: fields[key] for key in METADATA_FIELD_TYPES} == dict(METADATA_FIELD_TYPES)
+    assert fields["tags"] == "array"
+    assert fields["main_tags"] == "array"
+    assert fields["related"] == "array"
+    assert fields["aliases"] == "array"
+    assert fields["avoid"] == "array"
+    assert fields["port"] == "number"
+
+
 def test_known_fields_when_composition() -> None:
     """allOf・anyOf・oneOf の要素のキー（正常系）。"""
     # 準備

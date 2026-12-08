@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 
 def _row_dict(row: DocumentTable) -> dict[str, Any]:
     """`documents[]` の 1 行を、配信元の設定のキー（`schema_path` は `schema`）の辞書にする。"""
-    data = dataclasses.asdict(row)
+    data = row.model_dump()
     data["schema"] = data.pop("schema_path")
     return data
 

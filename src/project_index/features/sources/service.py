@@ -37,13 +37,9 @@ from project_index.features.sources.schema_ref import (
 )
 from project_index.features.sources.types import (
     SOURCE_CONFIG_VERSION,
-    DirectCommitConfig,
-    DocumentTable,
-    ScriptEntry,
     ServedSource,
     SourceConfig,
     SourceStatus,
-    SqliteTable,
     StorageType,
 )
 from project_index.integrations.git import GitError, is_ignored, main_repo_root, worktree_heads
@@ -65,7 +61,6 @@ __all__ = [
     "SOURCE_SCHEMA",
     "assemble_source",
     "assemble_values",
-    "build_source_config",
     "check_scripts",
     "compare_config_version",
     "load_source",
@@ -603,115 +598,6 @@ def compare_config_version(version: str) -> Literal["same", "older", "newer"]:
     return "older" if mine < current else "newer"
 
 
-def _direct_commit_kind_id(item: object) -> str:
-    """`direct_commit.kinds[]` の要素（文字列か `id` を持つオブジェクト）から種類の ID を返す。"""
-    return str(item["id"]) if is_dict(item) else str(item)
-
-
-def build_source_config(value: dict[str, Any]) -> SourceConfig:
-    """検証を通した設定の値から `SourceConfig` を作る。"""
-    ids = value.get("ids", {})
-    related = value.get("related", {})
-    diff = value.get("diff", {})
-    github = value.get("github", {})
-    decisions = value.get("decisions", {})
-    options: dict[str, Any] = {}
-    for key in (
-        "version",
-        "enabled",
-        "default_ref",
-        "paths_base",
-        "visibility",
-        "worktrees",
-        "nav",
-    ):
-        if key in value:
-            options[key] = value[key]
-    if "types" in related:
-        options["related_types"] = list(related["types"])
-    if "ignore_keys" in diff:
-        options["diff_ignore_keys"] = list(diff["ignore_keys"])
-    if "repository" in github:
-        options["github_repository"] = github["repository"]
-    if "issue_labels" in github:
-        options["github_issue_labels"] = list(github["issue_labels"])
-    if "format" in ids:
-        options["ids_format"] = ids["format"]
-    if "folders" in decisions:
-        options["decision_folders"] = list(decisions["folders"])
-    if "direct_commit" in value:
-        direct = value["direct_commit"]
-        # `config: true` の配信元は `kinds` を省ける
-        kinds = direct.get("kinds", [])
-        options["direct_commit"] = DirectCommitConfig(
-            branch=direct["branch"],
-            kinds=[_direct_commit_kind_id(item) for item in kinds],
-            branches=list(direct.get("branches", [])),
-            metadata_only_kinds=[
-                str(item["id"]) for item in kinds if is_dict(item) and item.get("body") is False
-            ],
-            config=bool(direct.get("config", False)),
-        )
-    return SourceConfig(
-        name=value["name"],
-        description=value.get("description", ""),
-        instructions=value.get("instructions", ""),
-        when=list(value.get("when", [])),
-        documents=[_build_table(row) for row in value.get("documents", [])],
-        validators=[_build_script(row) for row in value.get("validators", [])],
-        converters=[_build_script(row) for row in value.get("converters", [])],
-        generators=[_build_script(row) for row in value.get("generators", [])],
-        **options,
-    )
-
-
-def _build_script(row: dict[str, Any]) -> ScriptEntry:
-    """スクリプトの行を作る。"""
-    return ScriptEntry(
-        id=row["id"],
-        run=list(row["run"]),
-        on=list(row.get("on", ["write"])),
-        cache=bool(row.get("cache", True)),
-    )
-
-
-def _build_table(row: dict[str, Any]) -> DocumentTable:
-    """文書の行を作る。"""
-    # SQLite の表の行: ファイルの行のキーを持たない
-    if "sqlite" in row:
-        return DocumentTable(
-            id=row["id"],
-            paths=[],
-            schema_path=None,
-            title=row.get("title"),
-            enabled=row.get("enabled", True),
-            search=row.get("search", True),
-            metadata=dict(row.get("metadata", {})),
-            alias_type=row.get("alias_type"),
-            search_exclude=row.get("search_exclude"),
-            sqlite=SqliteTable.model_validate(row["sqlite"]),
-        )
-    return DocumentTable(
-        id=row["id"],
-        paths=list(row["paths"]),
-        schema_path=row["schema"] if isinstance(row["schema"], str) else SchemaRef(**row["schema"]),
-        title=row.get("title"),
-        enabled=row.get("enabled", True),
-        validators=list(row.get("validators", [])),
-        converter=row.get("converter"),
-        writable=row.get("writable"),
-        after_write=list(row.get("after_write", [])),
-        search=row.get("search", True),
-        records=row.get("records"),
-        body_file=row.get("body_file"),
-        write_dates=row.get("write_dates", True),
-        metadata=dict(row.get("metadata", {})),
-        exclude=list(row.get("exclude", [])),
-        alias_type=row.get("alias_type"),
-        search_exclude=row.get("search_exclude"),
-    )
-
-
 def _read_configs(
     files: list[Path], first_text: str | None = None
 ) -> tuple[list[dict[str, Any]], list[Violation]]:
@@ -759,7 +645,11 @@ def read_default_ref_config(first: Path) -> tuple[str, str] | None:
     except OSError, YamlLoadError:
         value = None
     configured = value.get("default_ref") if is_dict(value) else None
-    default_ref = configured if isinstance(configured, str) else SourceConfig.default_ref
+    default_ref = (
+        configured
+        if isinstance(configured, str)
+        else SourceConfig.model_fields["default_ref"].default
+    )
     try:
         commit = resolve_ref(top, default_ref, date_base=default_ref, argument="default_ref").commit
     except ProjectIndexError as error:
@@ -920,7 +810,7 @@ def _build(
     violations = _validate(merged, read_text, read_ref, root, unit)
     if violations:
         return None, None, violations
-    config = build_source_config(merged)
+    config = SourceConfig.model_validate(merged)
     if top is not None and commit is not None:
         violations = _check_scripts_at(config, root, top, commit)
     else:

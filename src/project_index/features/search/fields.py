@@ -8,7 +8,12 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote
 
-from project_index.features.documents.fields import METADATA_KEYS, get_field, is_markdown_body
+from project_index.features.documents.fields import (
+    METADATA_FIELD_TYPES,
+    METADATA_KEYS,
+    get_field,
+    is_markdown_body,
+)
 from project_index.features.search.types import Heading
 from project_index.shared.errors import InvalidArgumentError
 from project_index.shared.narrowing import is_dict, is_list
@@ -22,8 +27,6 @@ if TYPE_CHECKING:
 COMPUTED_FIELDS = ("@chars", "@path", "@sections", "@matches")
 DATE_FIELDS = ("created", "updated")
 
-ARRAY_METADATA = ("tags", "related", "aliases", "avoid")
-NUMBER_METADATA = ("port",)
 HEADING = re.compile(r"^\s{0,3}(?P<level>#{1,6})\s+(?P<text>.+?)\s*#*\s*$")
 FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 SCHEMA_TYPES = {"string", "number", "boolean", "array", "object"}
@@ -120,13 +123,7 @@ def field_values(
 def _base_fields() -> dict[str, str]:
     """スキーマに依らず使える項目と型。"""
     fields = {"id": "string", "kind": "string", "created": "date", "updated": "date"}
-    for key in METADATA_KEYS:
-        if key in ARRAY_METADATA:
-            fields[key] = "array"
-        elif key in NUMBER_METADATA:
-            fields[key] = "number"
-        else:
-            fields[key] = "string"
+    fields.update(METADATA_FIELD_TYPES)
     fields.update({"body": "string", "*": "string", "version": "string"})
     fields.update(
         {"@chars": "number", "@path": "string", "@sections": "array", "@matches": "number"}

@@ -381,3 +381,10 @@ notes:
     | 種を作る（`new_seed`） | seed・random・secrets・randbelow | なし | 別に新規作成する（同じ役割の既存が無い。外部との境界のため引数で差し替えられるようにする） |
     | 返却済みの除外の通知（`notes` の文） | excluded_note・除きました・notes | `excluded_note`（`search_exclude` で除いた通知） | 別に新規作成する（除いた理由と除かずに取得する方法が違い、意味が違う） |
     | 返却済みの除外（記録で除く） | seen・returned・返却済み・_seen_ids | `_seen_ids`（返す範囲の本文を省く ID）・`SeenStore.returned` | `SeenStore.returned` を広げて使用する（`before` を追加）。`_seen_ids` は返す範囲の本文の省略で役割が違うため別に新規作成する |
+constants:
+  - name: ARRAY_FIELDS
+    title: 配列の項目
+    container: project_index/features/search/service.py
+    usecase: 検索
+    summary: 値が 1 つでも配列で返却する項目。`METADATA_FIELD_TYPES` の型が `array` のキーと `@sections`
+    value: (*(key for key, kind in METADATA_FIELD_TYPES.items() if kind == "array"), "@sections")
