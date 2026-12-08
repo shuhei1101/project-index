@@ -18,11 +18,15 @@ docs:
   - page: docs/library/LIB-6.yaml
     new: false
     change: 使用する範囲に配信元の設定のモデル（DocumentTable・ScriptEntry・SourceConfig）と RefList を加え、model_validate など使用する API をカタログに追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T09:46:28.715975+00:00'
   - page: docs/library/LIB-9.yaml
     new: false
     change: 取り込む aliases.schema.yaml からエイリアスの種類と種類ごとの必須のキーを読み込む使用方法を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T09:46:28.715975+00:00'
 scope_out:
   - item: 端末の設定の load_terminal_config が変換するキーを tuple で並べている問題（#324 の問題 5）
     reason: '端末の設定を pydantic-settings の Settings で読み込む #330 が同じ関数を書き換えるため、#324 の受付で #330 へ寄せた'
