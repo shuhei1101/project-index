@@ -172,20 +172,8 @@ functions:
       description: 文書の MCP（`stateless_http`・`json_response` はアプリの組み立てが `streamable_http_app()` の引数で渡す）
     process: |-
       1. `DocsMCPServer(DOCS_MCP_NAME, instructions=functools.partial(_docs_instructions, handlers))` を作る（接続ごとに instructions を描く文書の MCP）
-      2. [文書の MCP のツールの表](id:MOD-241#constants[DOCS_TOOLS]) の行ごとに、`description` を `handlers.prompts.render(tool_prompt_id(DOCS_MCP_SERVER, 行の name))` にして、行の `annotations` の注釈でツールを登録する。引数は行の `request`（インターフェース定義の `request`）をキーワード引数で受ける（`list_changes` の `from` は `from_: Annotated[str | None, Field(validation_alias="from")]` で受け、ツールの入力のスキーマでは `from` を出す。`alias` は関数の呼び出しで `TypeError` になるため使わない）
-         - 要求のモデルのフィールドが `description` を持つ場合、その説明を入力のスキーマの項目の説明に出す（`Annotated[型, Field(description=...)]`）
-         - 今のツールの説明（`search_docs`・`write_docs`・`list_changes` の引数の説明の文と `trace_related` の説明を含む）は、削らずに各ツールの YAML へ移す
-         - 引数の型の誤り・`Literal` に無い値は、SDK が関数を呼ぶ前に `isError` の結果にする。入力のスキーマに無いキーは SDK が捨てる
-      3. 各ツールは次の順で処理する。手順の全体を、要求の記録の範囲（`handlers.slots.request(ツール名)`）の中で行い、記録の配信元（`record.sources`）を、引数の `source` が ID ならその ID の 1 件、ID の並びならその並び（`"*"` を含むなら、配信元の読み込みを待った後の配信中の配信元の ID）、`source` を持たなければ空にして、記録の行はツールごとに 1 行にする
-         - 要求を受けた時刻を `time.monotonic()` で記録し、呼び出しの期限（`write_deadline` は `limit_sec` が `handlers.terminal.write_deadline_sec`、`respond_by` は `TOOL_RESPONSE_LIMIT_SEC`）を作る
-         - 引数で要求のモデル（`SearchRequest` など）を作る
-         - 要求が指す配信元を決め（指す配信元の決定）、`await handlers.registry.wait_for(...)` でその行の読み込みだけを待つ（初期化とツールの一覧は待たない）。待つ間も裏の処理の関所の要求の応答中（`handlers.gate.foreground`）の中にいて、要求が待っていない行の読み込みを休ませる
-         - 行の `prepares_worktree` が `True` の場合、ワークツリーの読み込みの待ちを await する
-         - 行の `locks_write` が `True` の場合、書き込みの排他のキーの解決（`write_lock_keys`）を文書の MCP の実行スロットで呼び、書き込みの関所.握る（`handlers.write_gates.hold(キー, limits.write_deadline)`）の中で、次のサービスの呼び出しをする（関所を待つ間は実行スロットを持たない）
-         - 行の `call(handlers, 要求, 呼び出しの期限)` を、裏の処理の関所の要求の応答中（`handlers.gate.foreground`）の中で 文書の MCP の実行スロット（`handlers.slots.run_docs`） で呼ぶ
-         - 結果を、行の `render` に要求を添えた関数（`render` が `None` なら `None`）でツールの結果にする
-         - `ProjectIndexError` と `pydantic.ValidationError` はツールのエラーの変換の `CallToolResult(is_error=True)` をそのまま返す。それ以外の例外（`asyncio.CancelledError` を除く）は `[error]` ツールの処理に失敗した（ツール名・例外のトレースバック）を書き、想定外の例外の変換の結果を返す
-      4. 作った MCP を返す
+      2. [文書の MCP のツールの表](id:MOD-241#constants[DOCS_TOOLS]) の行ごとに、行のツールの登録（`行.register(mcp, handlers)`）を呼ぶ
+      3. 作った MCP を返す
     unit_tests:
       - name: test_build_docs_mcp
         case: 正常

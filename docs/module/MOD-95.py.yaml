@@ -54,6 +54,39 @@ diagrams:
           <<function>>
         }
         click 管理の MCP の組み立て href "id:MOD-93#functions[build_admin_mcp]"
+classes:
+  - name: ToolRow
+    title: ツールの表の行
+    container: project_index/server/mcp/result.py
+    usecase: 共通
+    role: インターフェース
+    summary: 文書の MCP・管理の MCP のツールの表の行が満たす `typing.Protocol`
+    description: '読み取り専用の `name: str`（ツール名）とツールの登録を持つ。要求と結果の型の異なる行を、型引数を持たない 1 つの型で表に並べる。[文書の MCP のツールの行](id:MOD-241#data_models[DocsTool])・[管理の MCP のツールの行](id:MOD-93#data_models[AdminTool]) は継承せず、構造で満たす。'
+    kind: インタフェース
+    methods:
+      - name: register
+        title: ツールの登録
+        kind: メソッド
+        role: 入口
+        summary: 行のツールを MCP に登録する
+        scope: public
+        args:
+          - name: mcp
+            title: MCP
+            type: mcp.server.mcpserver.MCPServer
+            required: true
+            passing: positional
+            description: ツールを登録する MCP
+          - name: handlers
+            title: 配線済みの関数
+            type: Handlers
+            required: true
+            passing: positional
+            description: 起動の『配線済みの関数』
+        returns:
+          type: None
+          description: '-'
+        process: 1. 行のツールを `mcp` に登録する（処理は行の型が持つ）
 constants:
   - name: DOCS_INSTRUCTIONS_PROMPT_ID
     title: 文書の MCP の instructions のプロンプト

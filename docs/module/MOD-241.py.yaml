@@ -10,7 +10,7 @@ data_models:
     usecase: 共通
     role: DTO
     summary: 文書の MCP のツール 1 つの登録に要る値を持つ行
-    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。要求のモデルの型 `RequestT`（`BaseModel` の派生）と結果の型 `ResultT` を型引数に持つ（`class DocsTool[RequestT: BaseModel, ResultT]`）。'
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。要求のモデルの型 `RequestT`（`BaseModel` の派生）と結果の型 `ResultT` を型引数に持つ（`class DocsTool[RequestT: BaseModel, ResultT]`）。[ツールの表の行](id:MOD-95#classes[ToolRow]) を構造で満たす。'
     properties:
       - name: name
         title: ツール名
@@ -42,13 +42,58 @@ data_models:
         type: bool
         default: 'False'
         description: '`True` のツールは、書き込みの排他のキーの解決の結果で書き込みの関所を握ってからサービスを呼ぶ'
+    methods:
+      - name: register
+        title: ツールの登録
+        kind: メソッド
+        role: 入口
+        summary: この行のツールを MCP に登録する
+        description: 要求と結果は型引数 `RequestT`・`ResultT` のまま扱い、`Any` にしない。
+        scope: public
+        args:
+          - name: mcp
+            title: MCP
+            type: mcp.server.mcpserver.MCPServer
+            required: true
+            passing: positional
+            description: ツールを登録する MCP
+          - name: handlers
+            title: 配線済みの関数
+            type: Handlers
+            required: true
+            passing: positional
+            description: 起動の『配線済みの関数』
+        returns:
+          type: None
+          description: '-'
+        process: |-
+          1. `description` を `handlers.prompts.render(tool_prompt_id(DOCS_MCP_SERVER, self.name))` にして、`annotations` の注釈でツールを `mcp` に登録する。引数は `request`（インターフェース定義の `request`）をキーワード引数で受ける（`list_changes` の `from` は `from_: Annotated[str | None, Field(validation_alias="from")]` で受け、ツールの入力のスキーマでは `from` を出す。`alias` は関数の呼び出しで `TypeError` になるため使わない）
+             - 要求のモデルのフィールドが `description` を持つ場合、その説明を入力のスキーマの項目の説明に出す（`Annotated[型, Field(description=...)]`）
+             - 今のツールの説明（`search_docs`・`write_docs`・`list_changes` の引数の説明の文と `trace_related` の説明を含む）は、削らずに各ツールの YAML へ移す
+             - 引数の型の誤り・`Literal` に無い値は、SDK が関数を呼ぶ前に `isError` の結果にする。入力のスキーマに無いキーは SDK が捨てる
+          2. ツールは次の順で処理する。手順の全体を、要求の記録の範囲（`handlers.slots.request(ツール名)`）の中で行い、記録の配信元（`record.sources`）を、引数の `source` が ID ならその ID の 1 件、ID の並びならその並び（`"*"` を含むなら、配信元の読み込みを待った後の配信中の配信元の ID）、`source` を持たなければ空にして、記録の行はツールごとに 1 行にする
+             - 要求を受けた時刻を `time.monotonic()` で記録し、呼び出しの期限（`write_deadline` は `limit_sec` が `handlers.terminal.write_deadline_sec`、`respond_by` は `TOOL_RESPONSE_LIMIT_SEC`）を作る
+             - 引数で要求のモデル（`SearchRequest` など）を作る
+             - 要求が指す配信元を決め（指す配信元の決定）、`await handlers.registry.wait_for(...)` でその行の読み込みだけを待つ（初期化とツールの一覧は待たない）。待つ間も裏の処理の関所の要求の応答中（`handlers.gate.foreground`）の中にいて、要求が待っていない行の読み込みを休ませる
+             - `prepares_worktree` が `True` の場合、ワークツリーの読み込みの待ちを await する
+             - `locks_write` が `True` の場合、書き込みの排他のキーの解決（`write_lock_keys`）を文書の MCP の実行スロットで呼び、書き込みの関所.握る（`handlers.write_gates.hold(キー, limits.write_deadline)`）の中で、次のサービスの呼び出しをする（関所を待つ間は実行スロットを持たない）
+             - `call(handlers, 要求, 呼び出しの期限)` を、裏の処理の関所の要求の応答中（`handlers.gate.foreground`）の中で 文書の MCP の実行スロット（`handlers.slots.run_docs`） で呼ぶ
+             - 結果を、`render` に要求を添えた関数（`render` が `None` なら `None`）でツールの結果にする
+             - `ProjectIndexError` と `pydantic.ValidationError` はツールのエラーの変換の `CallToolResult(is_error=True)` をそのまま返す。それ以外の例外（`asyncio.CancelledError` を除く）は `[error]` ツールの処理に失敗した（ツール名・例外のトレースバック）を書き、想定外の例外の変換の結果を返す
+        unit_tests:
+          - name: test_docs_tool_register
+            case: 正常
+            summary: 1 行の登録
+            condition: 表の 1 行の `register` を空の `MCPServer` に呼び、`list_tools` を呼ぶ
+            mock: 配線済みの関数（偽物）
+            expected: その行の `name` と `annotations` のツールが 1 つ並ぶ
 constants:
   - name: DOCS_TOOLS
     title: 文書の MCP のツールの表
     container: project_index/server/mcp/docs_tools.py
     usecase: 共通
     summary: 文書の MCP が登録するツールの行（登録の順）
-    description: 型は `tuple[DocsTool[Any, Any], ...]`（要求と結果の型の異なる行を 1 つの表に並べるため `Any` にする）。
+    description: 型は `tuple[ToolRow, ...]`（要求と結果の型の異なる行を、型引数を持たない [ツールの表の行](id:MOD-95#classes[ToolRow]) で並べる）。
     entries:
       - key: search_docs
         value: 注釈 `readOnlyHint=True`、要求 `SearchRequest`、呼び出し 文書の検索（`registry`・`store`・`checker`・`seen`）、描画 `render_search_markdown(result, source_label=result.source_label)`、`prepares_worktree=True`

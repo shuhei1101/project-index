@@ -98,7 +98,7 @@ constants:
     container: project_index/server/mcp/admin.py
     usecase: 共通
     summary: 管理の MCP が登録するツールの行（登録の順）
-    description: 型は `tuple[AdminTool[Any, Any], ...]`（要求と結果の型の異なる行を 1 つの表に並べるため `Any` にする）。
+    description: 型は `tuple[ToolRow, ...]`（要求と結果の型の異なる行を、型引数を持たない [ツールの表の行](id:MOD-95#classes[ToolRow]) で並べる）。
     entries:
       - key: status
         value: 注釈 `readOnlyHint=True`、要求 `FormatRequest`、呼び出し 状態の取得（`env` は `os.environ`）、描画 状態の文、`waits_loaded=False`
@@ -142,10 +142,8 @@ functions:
       description: 管理の MCP
     process: |-
       1. `MCPServer(ADMIN_MCP_NAME)` を作る
-      2. [管理の MCP のツールの表](id:MOD-93#constants[ADMIN_TOOLS]) の行ごとに、`description` を `handlers.prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, 行の name))` にして、行の `annotations` の注釈でツールを登録する。引数は行の `request` の要求のモデルのフィールドをキーワード引数で受ける
-      3. 各ツールは、引数で行の `request` の要求のモデルを作り、行の `waits_loaded` が `True` なら `await handlers.registry.wait_loaded()` で配信元の読み込みを待ってから、行の `call(handlers, 要求)` を 管理の MCP の実行スロット（`handlers.slots.run_admin`） で呼び、行の `render` で結果をツールの結果にする
-         - `ProjectIndexError` と `pydantic.ValidationError` はツールのエラーの変換の結果を返す。それ以外の例外は `[error]` ツールの処理に失敗した（ツール名・例外）を書いて MCP の既定に任せる
-      4. 作った MCP を返す
+      2. [管理の MCP のツールの表](id:MOD-93#constants[ADMIN_TOOLS]) の行ごとに、行のツールの登録（`行.register(mcp, handlers)`）を呼ぶ
+      3. 作った MCP を返す
     unit_tests:
       - name: test_build_admin_mcp
         case: 正常
@@ -186,7 +184,7 @@ data_models:
     usecase: 共通
     role: DTO
     summary: 管理の MCP のツール 1 つの登録に要る値を持つ行
-    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。要求のモデルの型 `RequestT`（`BaseModel` の派生）と結果の型 `ResultT` を型引数に持つ（`class AdminTool[RequestT: BaseModel, ResultT]`）。'
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。要求のモデルの型 `RequestT`（`BaseModel` の派生）と結果の型 `ResultT` を型引数に持つ（`class AdminTool[RequestT: BaseModel, ResultT]`）。[ツールの表の行](id:MOD-95#classes[ToolRow]) を構造で満たす。'
     properties:
       - name: name
         title: ツール名
@@ -213,3 +211,38 @@ data_models:
         type: bool
         default: 'False'
         description: '`True` のツールは、サービスを呼ぶ前に `await handlers.registry.wait_loaded()` で配信元の読み込みを待つ'
+    methods:
+      - name: register
+        title: ツールの登録
+        kind: メソッド
+        role: 入口
+        summary: この行のツールを MCP に登録する
+        description: 要求と結果は型引数 `RequestT`・`ResultT` のまま扱い、`Any` にしない。
+        scope: public
+        args:
+          - name: mcp
+            title: MCP
+            type: mcp.server.mcpserver.MCPServer
+            required: true
+            passing: positional
+            description: ツールを登録する MCP
+          - name: handlers
+            title: 配線済みの関数
+            type: Handlers
+            required: true
+            passing: positional
+            description: 起動の『配線済みの関数』
+        returns:
+          type: None
+          description: '-'
+        process: |-
+          1. `description` を `handlers.prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, self.name))` にして、`annotations` の注釈でツールを `mcp` に登録する。引数は `request` の要求のモデルのフィールドをキーワード引数で受ける
+          2. ツールは、引数で `request` の要求のモデルを作り、`waits_loaded` が `True` なら `await handlers.registry.wait_loaded()` で配信元の読み込みを待ってから、`call(handlers, 要求)` を 管理の MCP の実行スロット（`handlers.slots.run_admin`） で呼び、`render` で結果をツールの結果にする
+             - `ProjectIndexError` と `pydantic.ValidationError` はツールのエラーの変換の結果を返す。それ以外の例外は `[error]` ツールの処理に失敗した（ツール名・例外）を書いて MCP の既定に任せる
+        unit_tests:
+          - name: test_admin_tool_register
+            case: 正常
+            summary: 1 行の登録
+            condition: 表の 1 行の `register` を空の `MCPServer` に呼び、`list_tools` を呼ぶ
+            mock: 配線済みの関数（偽物）
+            expected: その行の `name` と `annotations` のツールが 1 つ並ぶ
