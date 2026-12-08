@@ -23,7 +23,7 @@ from project_index.features.describe.types import (
     SourceGuideResult,
     SourceListResult,
 )
-from project_index.features.describe.warnings import collect_warnings
+from project_index.features.describe.warnings import collect_warnings, excluded_row_warnings
 from project_index.features.history.query import list_refs, list_worktrees
 from project_index.shared.errors import InvalidArgumentError, Violation
 from project_index.shared.paths import normalize_path
@@ -136,6 +136,7 @@ def _source_guide(
         refs=refs,
         worktrees=worktrees,
         direct_commit=_direct_commit_guide(target, cwd),
+        warnings=excluded_row_warnings(source.id, source.excluded_rows),
     )
 
 

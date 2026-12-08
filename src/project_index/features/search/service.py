@@ -18,6 +18,7 @@ from project_index.features.documents.store import DocumentStore
 from project_index.features.documents.types import Document, LoadProblem
 from project_index.features.search.body_parts import join_ranges, select_ranges
 from project_index.features.search.cursor import cursor_extras, decode_cursor, encode_cursor
+from project_index.features.search.excluded_kinds import excluded_kind_notes
 from project_index.features.search.fields import field_values, known_fields
 from project_index.features.search.filters import (
     RANDOM_FIELD,
@@ -289,6 +290,7 @@ def _load_targets(
     schemas: list[dict[str, Any]] = []
     for index, target in enumerate(targets):
         result = store.load(target)
+        notes.extend(excluded_kind_notes(target.source, request.filter))
         notes.extend(_problem_notes(result.problems))
         documents = result.documents
         # リビジョンを指した: SQLite の表の行は今の行を返した旨を種類ごとに添える
@@ -526,7 +528,7 @@ def _new_seed() -> int:
     return secrets.randbelow(SEED_BOUND)
 
 
-def seen_excluded_note(count: int) -> str:
+def _seen_excluded_note(count: int) -> str:
     """この会話で本文を返却済みとして除いた件数の知らせを作る。"""
     return f"この会話で本文を返却済みの {count} 件を除きました。exclude_seen を省くと除かずに取得できます"
 
@@ -683,7 +685,7 @@ def search_docs(
     if seen_exclusion is not None:
         hits = seen_exclusion.hits
         if seen_exclusion.count:
-            notes.append(seen_excluded_note(seen_exclusion.count))
+            notes.append(_seen_excluded_note(seen_exclusion.count))
     multi = len(targets) >= MULTI_SOURCE_MIN
     result = SearchResult(
         total_count=len(hits),

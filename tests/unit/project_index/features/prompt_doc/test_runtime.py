@@ -11,7 +11,8 @@ from project_index.features.prompt_doc.runtime import (
     prompts_dir,
 )
 from project_index.features.prompt_doc.types import PromptInvalidError
-from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID, mcp_prompt_ids
+from project_index.server.mcp.prompt_ids import mcp_prompt_ids
+from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID
 
 if TYPE_CHECKING:
     from pathlib import Path

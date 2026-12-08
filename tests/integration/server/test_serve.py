@@ -29,11 +29,11 @@ from project_index.features.write.types import DeleteRequest, WriteRequest
 from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC
 from project_index.server.app import build_app
 from project_index.server.mcp.admin import NoArguments
+from project_index.server.mcp.prompt_ids import mcp_prompt_ids
 from project_index.server.mcp.result import (
     ADMIN_MCP_SERVER,
     DOCS_INSTRUCTIONS_PROMPT_ID,
     DOCS_MCP_SERVER,
-    mcp_prompt_ids,
     tool_prompt_id,
 )
 from project_index.shared.yaml_io import load_yaml as load_yaml_value

@@ -64,6 +64,11 @@ RUNNING_HEADER = [
 ]
 
 
+# 除外した行の表の見出し
+EXCLUDED_HEADER = ["| 配信元 | 行 | 種類 | 理由 |", "| --- | --- | --- | --- |"]
+EXCLUDED_ROWS_LINE = "配信では次の行だけを除外します"
+
+
 def render_status(status: ServerStatus) -> str:
     """サーバーの状態を Markdown にする。"""
     # 起動した commit があれば先頭 7 文字を添える
@@ -92,6 +97,14 @@ def render_status(status: ServerStatus) -> str:
             f"| {item.tool} | {'・'.join(item.sources) or '-'} | {item.executor} "
             f"| {item.state} | {item.seconds:.1f} |"
             for item in status.running
+        )
+    # 行に閉じる違反で除外した行があれば、配信元の表の後に表で出す
+    excluded = [(state.id, row) for state in status.sources for row in state.excluded_rows]
+    if excluded:
+        lines.extend(["", "除外した行:", "", *EXCLUDED_HEADER])
+        lines.extend(
+            f"| {source_id} | documents[{row.index}] | {row.kind} | {'<br>'.join(row.errors)} |"
+            for source_id, row in excluded
         )
     return "\n".join(lines)
 
@@ -142,6 +155,10 @@ def _violation_lines(result: CheckProjectResult) -> list[str]:
     """違反（無ければ「なし」）と警告の件数と行を作る。"""
     lines = [f"違反: {len(result.violations)} 件" if result.violations else "違反: なし"]
     lines.extend(_violation_line(item) for item in result.violations)
+    # 行に閉じる違反は、配信ではその行だけを除外する
+    if result.excluded_rows:
+        lines.append(EXCLUDED_ROWS_LINE)
+        lines.extend(f"- documents[{row.index}]（{row.kind}）" for row in result.excluded_rows)
     if result.warnings:
         lines.append(f"警告: {len(result.warnings)} 件")
         lines.extend(_violation_line(item) for item in result.warnings)

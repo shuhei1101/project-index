@@ -121,6 +121,9 @@ def _source_guide(result: SourceGuideResult, head: list[str]) -> list[str]:
         lines.extend(
             f"| {_cell(item.path)} | {_cell(item.branch or '')} |" for item in result.worktrees
         )
+    if result.warnings:
+        lines.extend(["", WARNINGS_LINE])
+        lines.extend(f"- {warning}" for warning in result.warnings)
     return lines
 
 

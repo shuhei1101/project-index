@@ -22,6 +22,7 @@ from project_index.features.admin.types import (
     CheckProjectRequest,
     CheckProjectResult,
     CheckSync,
+    ExcludedRowItem,
     NavOperation,
     NotServedItem,
     ReloadResult,
@@ -128,6 +129,7 @@ def _source_states(
                     config_version=config_version,
                     version_state=version_state(config_version, SOURCE_CONFIG_VERSION),
                     sync=None if check is None else SyncCounts.of(check.report),
+                    excluded_rows=[ExcludedRowItem.of(row) for row in status.excluded_rows],
                 )
             )
             continue
@@ -370,12 +372,23 @@ def check_project(request: CheckProjectRequest, *, handlers: Handlers) -> CheckP
         worktree_branches=source_worktree_branches(source),
         terminal_kinds=_terminal_direct_commit_kinds(handlers, candidate.root),
     )
+    # 行に閉じる違反は、配信では行だけを除外するので、違反と除外する行の両方に載せる
+    row_violations = [
+        Violation(path=path, rule=rule)
+        for row in source.excluded_rows
+        for path, _, rule in (error.partition(": ") for error in row.errors)
+    ]
     return CheckProjectResult(
         path=result.path,
         registered_id=registered_id,
         config_version=candidate.config_version,
         version_state=state,
-        violations=[*report.alias_violations, *sqlite_violations, *commit_violations],
+        violations=[
+            *row_violations,
+            *report.alias_violations,
+            *sqlite_violations,
+            *commit_violations,
+        ],
         missing_paths=missing_paths,
         script_errors=[],
         sync=CheckSync(
@@ -388,6 +401,7 @@ def check_project(request: CheckProjectRequest, *, handlers: Handlers) -> CheckP
             items=items[:SYNC_ITEMS_LIMIT],
         ),
         warnings=[*nav_warnings(handlers.store, source), *sqlite_warnings, *commit_warnings],
+        excluded_rows=[ExcludedRowItem.of(row) for row in source.excluded_rows],
         alias_schema_version=alias_schema_version(),
     )
 

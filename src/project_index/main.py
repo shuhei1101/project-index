@@ -33,7 +33,7 @@ from project_index.features.settings.query import (
 from project_index.features.settings.types import TerminalConfig, TerminalConfigInvalidError
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.sources.types import ServedSource, SourceStatus
-from project_index.server.mcp.result import mcp_prompt_ids
+from project_index.server.mcp.prompt_ids import mcp_prompt_ids
 from project_index.shared.background import BackgroundGate
 from project_index.shared.runtime import ExecutionSlots
 from project_index.shared.version import read_head

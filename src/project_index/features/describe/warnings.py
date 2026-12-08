@@ -9,10 +9,13 @@ from project_index.features.settings.query import SETTINGS_VERSION
 from project_index.features.sources.types import SOURCE_CONFIG_VERSION
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from project_index.features.access.types import SourceAccess
     from project_index.features.describe.source_checks import SourceCheck, SourceChecks
     from project_index.features.settings.types import TerminalConfig
     from project_index.features.sources.registry import SourceRegistry
+    from project_index.features.sources.types import ExcludedRow
 
 TERMINAL_LABEL = "端末の設定"
 
@@ -44,6 +47,10 @@ def collect_warnings(
     # 端末の設定の警告（使える配信元が無くても載せる）
     warnings.extend(_terminal_warnings(terminal))
     warnings.extend(config_warnings)
+    # 行に閉じる違反で除外した行
+    for item in available:
+        source = registry.get(item.source_id)
+        warnings.extend(excluded_row_warnings(source.id, source.excluded_rows))
     # 検証で外した配信元（使える配信元かによらない）
     warnings.extend(
         f"{status.id}: 配信していません（{status.errors[0].path}: {status.errors[0].rule}）。"
@@ -52,6 +59,15 @@ def collect_warnings(
         if status.status == "not_served" and status.errors
     )
     return warnings
+
+
+def excluded_row_warnings(source_id: str, rows: Sequence[ExcludedRow]) -> list[str]:
+    """行に閉じる違反で配信から除外した行ごとの警告の文を返却する。"""
+    return [
+        f"{source_id}: documents[{row.index}]（{row.kind}）を配信から除外しました"
+        f"（{'・'.join(row.errors)}）。check_project で確認できます"
+        for row in rows
+    ]
 
 
 def _sync_warnings(source_id: str, check: SourceCheck) -> list[str]:
