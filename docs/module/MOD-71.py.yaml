@@ -290,7 +290,7 @@ data_models:
     usecase: 共通
     role: DTO
     summary: マージして検証を通した配信元の設定
-    description: '`pydantic.BaseModel`（`frozen=True`）。キーの意味と既定値は [shuhei1101/dev-docs#3 汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) の資料 A-25 のキー一覧。検証に通った設定の値を `model_validate` で組み立て、既定値はこのモデルだけが持つ。入れ子のキー（`ids.format`・`related.types`・`diff.ignore_keys`・`github.repository`・`github.issue_labels`・`decisions.folders`）は `validation_alias` の `AliasPath` で平らな属性に入れる。'
+    description: '`pydantic.BaseModel`（`frozen=True`）。キーの意味と既定値は [shuhei1101/dev-docs#3 汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) の資料 A-25 のキー一覧。検証に通った設定の値を `model_validate` で組み立て、既定値はこのモデルだけが持つ。入れ子のキー（`ids.format`・`related.types`・`diff.ignore_keys`・`github.repository`・`github.issue_labels`・`decisions.folders`）は `validation_alias` の `AliasPath` で平らな属性に入れる。`model_config` は `ConfigDict(frozen=True, validate_by_name=True)` にし、属性名でも組み立てられるようにする。'
     properties:
       - name: version
         title: 設定のバージョン
@@ -697,7 +697,7 @@ data_models:
     usecase: 直コミット
     role: 設定
     summary: 配信元の設定の `direct_commit`
-    description: '`pydantic.BaseModel`（`frozen=True`）。`model_validator`（`mode="before"`）で `direct_commit.kinds[]` の文字列とオブジェクトの要素から `kinds`・`metadata_only_kinds` を作る。キーの意味はガイド『設定』の配信元の設定の `direct_commit`。'
+    description: '`pydantic.BaseModel`（`frozen=True`）。`model_validator`（`mode="before"`）で `direct_commit.kinds[]` の文字列とオブジェクトの要素から `kinds`・`metadata_only_kinds` を作る。文字列の要素はそのまま `kinds` に入れ、オブジェクトの要素は `id` を `kinds` に、`body: false` の `id` を `metadata_only_kinds` に加える（入力にある `metadata_only_kinds` は残す）ため、属性名の `kinds`・`metadata_only_kinds` を指定した組み立てもそのまま通る。キーの意味はガイド『設定』の配信元の設定の `direct_commit`。'
     properties:
       - name: branch
         title: コミットするブランチ
@@ -837,5 +837,5 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `DocumentTable.column` | column・列名・metadata・共通のキー | 書き込みの apply.py の `_to_column`（項目のパスの先頭を、配列の要素を指さない列名へ読み替える）・`table.metadata.get(key, key)` の直書き（書き込みの service.py・文書のストアの fields.py・sqlite_rows.py） | 別に新規作成する（`_to_column` は項目のパスと絞った対応を受け、入力・出力が違う）。直書きはこのメソッドへ置き換える |
+    | `DocumentTable.column` | column・列名・metadata・共通のキー | 書き込みの apply.py の `_to_column`（項目のパスの先頭を、配列の要素を指さない列名へ読み替える）・`table.metadata.get(key, key)` の直書き（書き込みの service.py・文書のストアの fields.py・sqlite_rows.py） | 別に新規作成する（`_to_column` は項目のパスと絞った対応を受け、入力・出力が違う）。直書きと、直書きを包む `_related_column`（書き込みの service.py）・`_id_column`（sqlite_rows.py）は削除し、このメソッドへ置き換える |
     | 設定の値からのモデルの組み立て（`model_validate`） | build_source_config・_build_table・_build_script・model_validate | 配信元の service.py の `build_source_config`・`_build_table`・`_build_script`（キーの並びと `.get` の既定値で組み立てる） | 既存を広げる（同じ設定の型と既定値の知識。モデルが既定値と入れ子のキーを持ち、`model_validate` で組み立てて 3 つの関数を削除する） |

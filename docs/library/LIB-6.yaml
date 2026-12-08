@@ -16,7 +16,7 @@ catalogs:
         purpose: MCP のツールの引数・読み取り API の本文を要求のモデルとして検証する
       - name: ConfigDict
         kind: クラス
-        purpose: '`extra="forbid"`・`populate_by_name` など要求のモデルの設定'
+        purpose: '`extra="forbid"`・`populate_by_name` など要求のモデルの設定と、配信元の設定のモデルを属性名でも組み立てる `validate_by_name`'
       - name: Field
         kind: 関数
         purpose: '`from_` の別名 `from`・`schema_path` の別名 `schema` と既定値・範囲を付ける'
