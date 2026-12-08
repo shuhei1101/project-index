@@ -45,8 +45,13 @@ from project_index.features.search.fields import known_fields
 from project_index.features.search.filters import check_filter, match_filter
 from project_index.features.search.types import SearchRequest
 from project_index.features.seen.types import LastRead, SessionKey
-from project_index.features.sources.service import SCRIPT_TABLES, build_source_config
-from project_index.features.sources.types import DirectCommitConfig, DocumentTable, ServedSource
+from project_index.features.sources.service import SCRIPT_TABLES
+from project_index.features.sources.types import (
+    DirectCommitConfig,
+    DocumentTable,
+    ServedSource,
+    SourceConfig,
+)
 from project_index.features.validation.service import DocumentChecker
 from project_index.features.write.apply import (
     BODY_KEY,
@@ -226,11 +231,6 @@ def _check_operations(operations: list[Operation]) -> None:
     ]
     if violations:
         raise _invalid(violations)
-
-
-def _related_column(table: DocumentTable) -> str:
-    """参照を持つ列（種類の行の `metadata.related` の列名。無ければ `related`）。"""
-    return table.metadata.get("related", "related")
 
 
 @dataclass(frozen=True)
@@ -518,7 +518,7 @@ def _apply_create(
     data = apply_operation(None, operation)
     # ID の列を持つ文書だけ ID を入れる（ID がパスの文書は、読み込みがパスを ID にする）
     if not path_as_id:
-        set_field(data, table.metadata.get("id", "id"), doc_id)
+        set_field(data, table.column("id"), doc_id)
     if _writes_dates(session, table):
         _stamp(data, "create", now, None)
     if append:
@@ -1301,7 +1301,7 @@ def _path_is_id(session: _Session, checker: DocumentChecker, table: DocumentTabl
     # properties を持たない: 項目を定めていないため、ID の列を持つものとして扱う
     if not isinstance(properties, Mapping):
         return False
-    return table.metadata.get("id", "id") not in properties
+    return table.column("id") not in properties
 
 
 def _new_id(
@@ -1490,7 +1490,7 @@ def _apply_existing_one(
 
 def _skip_columns(table: DocumentTable) -> list[str]:
     """参照の書き換えと置換で触らない列（ID の列と `body_file` の列）。"""
-    columns = [table.metadata.get("id", "id")]
+    columns = [table.column("id")]
     if table.body_file is not None:
         columns.append(table.body_file)
     return columns
@@ -1603,7 +1603,7 @@ def _plan_rename(
     session: _Session, operation: Operation, table: DocumentTable, existing: Document
 ) -> _RenamePlan:
     """改名の前後の ID とパスを決める（引数の誤りは `InvalidArgumentError`）。"""
-    id_column = table.metadata.get("id", "id")
+    id_column = table.column("id")
     has_id = get_field(existing.data, id_column) is not None
     if operation.new_id is not None and not has_id:
         rule = f"{existing.id} は ID がパスの文書のため new_id を受けません"
@@ -1648,7 +1648,7 @@ def _renamed_content(
     """改名した文書の新しい内容（ID・本文のファイルの列・自分を指す参照を書き換えたもの）。"""
     text = session.text(existing.path)
     current, container = _content_for(table, text, existing, existing.path)
-    id_column = table.metadata.get("id", "id")
+    id_column = table.column("id")
     if get_field(current, id_column) is not None and plan.new_id != plan.old_id:
         set_field(current, id_column, plan.new_id)
     if table.body_file is not None and plan.moved is not None:
@@ -1657,7 +1657,7 @@ def _renamed_content(
     # 改名した文書の中の、自分を指す参照（パスは解き直さない）
     rewrite_references(
         current,
-        related_column=_related_column(table),
+        related_column=table.column("related"),
         old_id=plan.old_id,
         new_id=plan.new_id,
         moved=None,
@@ -1800,7 +1800,7 @@ def _rewrite_referrer(
         current, container = _content_for(table, text, document, document.path)
     changes = rewrite_references(
         current,
-        related_column=_related_column(table),
+        related_column=table.column("related"),
         old_id=plan.old_id,
         new_id=plan.new_id,
         moved=plan.moved,
@@ -1926,7 +1926,7 @@ def _columns(paths: list[str] | None, table: DocumentTable) -> list[str] | None:
     result: list[str] = []
     for path in paths:
         head, dot, rest = path.partition(".")
-        column = table.metadata.get(head, head)
+        column = table.column(head)
         result.append(f"{column}{dot}{rest}")
     return result
 
@@ -2078,7 +2078,7 @@ def _referrers(session: _Session, doc_id: str, leaving: set[str]) -> list[Docume
 def _unlink(session: _Session, referrer: Document, removed: set[str]) -> tuple[str, str]:
     """参照元の `related` の列から、消す文書を指す行を除いた、(パス, 新しい内容) を返す。"""
     table = session.target.source.table(referrer.kind)
-    column = _related_column(table)
+    column = table.column("related")
     text = session.text(referrer.path)
     current, container = _content_for(table, text, referrer, referrer.path)
     arrays = field_arrays(current, column)
@@ -3200,7 +3200,8 @@ class _CommitDocumentsRun:
         )
         _check_source_config_secrets(self.config_current, value)
         return dataclasses.replace(
-            target, source=dataclasses.replace(target.source, config=build_source_config(value))
+            target,
+            source=dataclasses.replace(target.source, config=SourceConfig.model_validate(value)),
         )
 
     def reload_after_push(self, reload_sources: Callable[[], object]) -> bool | None:

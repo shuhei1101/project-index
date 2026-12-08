@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from project_index.features.access.service import resolve_read_targets
 from project_index.features.access.types import Target
 from project_index.features.documents.aliases import collect_aliases, term_ids
-from project_index.features.documents.fields import is_markdown_body
+from project_index.features.documents.fields import METADATA_FIELD_TYPES, is_markdown_body
 from project_index.features.documents.store import DocumentStore
 from project_index.features.documents.types import Document, LoadProblem
 from project_index.features.search.body_parts import join_ranges, select_ranges
@@ -59,7 +59,10 @@ NONE_LABEL = "（なし）"
 MULTI_SOURCE_MIN = 2
 BODY = "body"
 MATCHES = "@matches"
-ARRAY_FIELDS = ("tags", "main_tags", "related", "aliases", "avoid", "@sections")
+ARRAY_FIELDS = (
+    *(key for key, kind in METADATA_FIELD_TYPES.items() if kind == "array"),
+    "@sections",
+)
 FINGERPRINT_EXCLUDED = {"cursor", "limit", "max_chars"}
 
 

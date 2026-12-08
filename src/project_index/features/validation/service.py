@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import dataclasses
 import logging
 import threading
 from collections import OrderedDict
@@ -209,7 +208,7 @@ class DocumentChecker:
     ) -> _ReadKey:
         """読み取りの `validators[]` の結果をキャッシュするキーを作る。"""
         # 行の全ての項目（`run`・`on` など）が変われば別の結果にする
-        entry_hash = value_hash(dataclasses.asdict(entry))
+        entry_hash = value_hash(entry.model_dump())
         at = script_at(target)
         # クローン本体で config_commit があればスクリプトはその commit から取り出して動かすため commit で、
         # それ以外（ワークツリー・config_commit の無い配信元）は作業ツリーのスクリプトの状態で区別する

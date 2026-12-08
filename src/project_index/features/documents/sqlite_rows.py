@@ -83,11 +83,6 @@ def _sqlite_of(table: DocumentTable) -> SqliteTable:
     return table.sqlite
 
 
-def _id_column(table: DocumentTable) -> str:
-    """共通のキー `id` に対応する列の名前。"""
-    return table.metadata.get("id", "id")
-
-
 def _resolve_file(source_root: Path, sqlite: SqliteTable) -> Path | None:
     """`sqlite.file` を配信元のフォルダで解き、配下でなければ `None` を返す。"""
     root = source_root.resolve()
@@ -135,7 +130,7 @@ def _document(data: dict[str, Any], index: int, source_id: str, table: DocumentT
     sqlite = _sqlite_of(table)
     # 空の配列の列（`aliases: []` など）は、共通のキーを持たない文書と同じに扱う
     metadata = {key: value for key, value in resolve_metadata(data, table).items() if value != []}
-    document_id = str(data[_id_column(table)])
+    document_id = str(data[table.column("id")])
     metadata["id"] = document_id
     if not metadata.get("name"):
         metadata["name"] = document_id
@@ -195,7 +190,7 @@ def read_rows(source_root: Path, source_id: str, table: DocumentTable) -> Sqlite
     if path is None:
         return SqliteRows(warnings=[f"配信元の外のファイルを指しています: {sqlite.file}"])
     signature = file_signature(path)
-    id_column = _id_column(table)
+    id_column = table.column("id")
     # id に対応する列が columns[] に無い: 文書の ID を決められないので行を読まない
     if id_column not in {column.name for column in sqlite.columns}:
         return SqliteRows(
@@ -304,7 +299,7 @@ def _table_violations(
         if column not in actual or column not in listed
     )
     # id に対応する列（metadata に id が無ければ列 id）: 文書の ID にするので columns[] に要る
-    id_column = _id_column(table)
+    id_column = table.column("id")
     if "id" not in table.metadata and (id_column not in actual or id_column not in listed):
         violations.append(
             Violation(

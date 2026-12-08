@@ -342,7 +342,7 @@ def check_project(request: CheckProjectRequest, *, handlers: Handlers) -> CheckP
         pattern
         for table in source.config.documents
         for pattern in table.paths
-        if not collect_files(source.root, replace(table, paths=[pattern]))
+        if not collect_files(source.root, table.model_copy(update={"paths": [pattern]}))
     ]
     report = check_sync(handlers.store, source)
     # SQLite の表の行: クローン本体のファイルで表と列を確かめる

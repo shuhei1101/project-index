@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING, Any
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, Literal
 
 from project_index.shared.errors import InvalidArgumentError, Violation
 from project_index.shared.narrowing import is_dict, is_list
@@ -16,27 +17,34 @@ if TYPE_CHECKING:
     from project_index.features.documents.types import Document
     from project_index.features.sources.types import DocumentTable
 
-METADATA_KEYS = (
-    "id",
-    "name",
-    "description",
-    "tags",
-    "main_tags",
-    "related",
-    "status",
-    "alias_type",
-    "aliases",
-    "command",
-    "cwd",
-    "url",
-    "avoid",
-    "skill",
-    "tool",
-    "path",
-    "port",
-    "replacement",
-    "visibility",
+# 共通のキーの値の型。検索の使える項目の型と、結果の値を配列で返却するかを決める
+type MetadataFieldType = Literal["string", "array", "number"]
+
+# `documents[].metadata` で列名を対応づける共通のキー（エイリアスのキーを含む）と型
+METADATA_FIELD_TYPES: Mapping[str, MetadataFieldType] = MappingProxyType(
+    {
+        "id": "string",
+        "name": "string",
+        "description": "string",
+        "tags": "array",
+        "main_tags": "array",
+        "related": "array",
+        "status": "string",
+        "alias_type": "string",
+        "aliases": "array",
+        "command": "string",
+        "cwd": "string",
+        "url": "string",
+        "avoid": "array",
+        "skill": "string",
+        "tool": "string",
+        "path": "string",
+        "port": "number",
+        "replacement": "string",
+        "visibility": "string",
+    }
 )
+METADATA_KEYS = tuple(METADATA_FIELD_TYPES)
 
 PART_PATTERN = re.compile(r"^([^.\[\]]+)((?:\[(?:\d+|[A-Za-z][A-Za-z0-9_]*)?\])*)$")
 INDEX_PATTERN = re.compile(r"\[(\d+|[A-Za-z][A-Za-z0-9_]*)?\]")
@@ -509,7 +517,7 @@ def resolve_metadata(data: Mapping[str, Any], table: DocumentTable) -> dict[str,
     """文書の行の `metadata` の列名の対応で、文書の内容から共通のキーの値を取る。"""
     result: dict[str, Any] = {}
     for key in METADATA_KEYS:
-        value = get_field(data, table.metadata.get(key, key))
+        value = get_field(data, table.column(key))
         if value is not None:
             result[key] = value
     if table.alias_type is not None:
