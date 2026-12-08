@@ -8578,14 +8578,6 @@
                     "endColumn": 34,
                     "lineCount": 1
                 }
-            },
-            {
-                "code": "reportExplicitAny",
-                "range": {
-                    "startColumn": 31,
-                    "endColumn": 34,
-                    "lineCount": 1
-                }
             }
         ],
         "./tests/integration/server/test_session_start.py": [

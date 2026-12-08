@@ -22,6 +22,8 @@ if TYPE_CHECKING:
 
     import pytest
 
+    from tests.integration.server.conftest import ServerEnv
+
 FILES_SCHEMA = Path(__file__).parents[3] / "templates" / "files.schema.yaml"
 BROKEN_CONFIG = "name: broken\ndocuments:\n  - id: sample\n    schema: schemas/sample.schema.yaml\n"
 BY_ID = {"field": "id", "op": "eq", "values": ["doc-2", "doc-1"]}
@@ -2219,3 +2221,29 @@ def test_error_when_invalid_random_order(
         assert path in result.text
         assert "<document>" not in result.text
     assert "seen_excluded_count" not in listed.data
+
+
+def test_normal_when_kind_excluded(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    partial_file_set: Callable[[], dict[str, str]],
+) -> None:
+    """除外した行の種類を条件に指すと、その種類の文書を返却せず、除外の理由を notes で知らせる（正常系）。"""
+    # 準備
+    partial = make_source("partial", partial_file_set())
+    env = make_server(partial)
+    # 実行
+    result = env.call(
+        "search_docs",
+        cwd=str(partial.folder),
+        source="partial",
+        filter={"field": "kind", "op": "eq", "values": ["rules", "specs"]},
+        view="ids",
+        format="json",
+    )
+    # 検証
+    assert not result.is_error
+    assert [item["id"] for item in result.data["items"]] == ["rule-1"]
+    notes = [n for n in result.data["notes"] if n.startswith("partial: 種類 specs ")]
+    assert len(notes) == 1
+    assert "documents[1].schema: " in notes[0]

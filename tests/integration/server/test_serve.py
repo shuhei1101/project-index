@@ -51,6 +51,8 @@ if TYPE_CHECKING:
     import pytest
     from pydantic import BaseModel
 
+    from tests.integration.server.conftest import ServerEnv
+
 
 def load_yaml(text: str) -> Any:
     """形の分かっている YAML の文字列を読む。"""
@@ -1542,28 +1544,85 @@ def test_normal_when_direct_commit_config_invalid(
 
 
 def test_normal_when_search_exclude_invalid(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """check_project と同じ検証で search_exclude に違反する配信元を外して配信する（正常系）。"""
+    """search_exclude に違反する行だけを除外し、同じ配信元のほかの行は配信する（正常系）。"""
     # 準備
     sample = make_source("sample")
-    extra = "    search_exclude: {field: status, op: like, values: [inactive]}\n"
-    broken = make_source(
-        "broken",
-        sample_file_set(**{"project-index.yaml": sample_config_text(extra, name="broken")}),
+    extra = (
+        "    search_exclude: {field: status, op: like, values: [inactive]}\n"
+        "  - id: notes\n"
+        "    paths: [notes/*.yaml]\n"
+        "    schema: schemas/sample.schema.yaml\n"
     )
+    files = sample_file_set(**{"project-index.yaml": sample_config_text(extra, name="broken")})
+    files["notes/note-1.yaml"] = "id: note-1\nname: メモ 1\n"
+    broken = make_source("broken", files)
     caplog.set_level(logging.ERROR)
     # 実行
     env = make_server(sample, broken)
+    response = env.client.get("/sources/broken/docs")
     # 検証
-    assert env.client.get("/sources/broken/docs").status_code == 404
+    assert response.status_code == 200
+    assert [row["kind"] for row in response.json()["documents"]] == ["notes"]
     assert env.client.get("/sources/sample/docs").status_code == 200
-    assert env.call("describe", cwd=str(sample.folder)).is_error is False
-    assert "broken: documents[0].search_exclude.op:" in caplog.text
+    logs = [record.getMessage() for record in caplog.records]
+    assert any(
+        m.startswith("broken: documents[0].search_exclude.op:")
+        and "この行だけを除外して配信を続けます" in m
+        for m in logs
+    )
+
+
+def test_normal_when_document_row_invalid(
+    make_source: Callable[..., SourceSpec],
+    make_builtin_clone: Callable[[], Path],
+    partial_file_set: Callable[[], dict[str, str]],
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    start_serve: Callable[..., Any],
+    wait_until_serving: Callable[..., None],
+) -> None:
+    """スキーマを読み込めない行だけを除外し、同じ配信元のほかの行は配信する（正常系）。"""
+    # 準備
+    make_builtin_clone()
+    sample = make_source("sample")
+    partial = make_source("partial", partial_file_set())
+    settings = write_settings(sample, partial)
+    port = free_port()
+    process = start_serve(settings, port)
+    wait_until_serving(process, port)
+    # 実行
+    docs = httpx.get(f"http://127.0.0.1:{port}/sources/partial/docs", timeout=10)
+    status = _mcp(
+        port,
+        "/_admin/mcp/",
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {"name": "status", "arguments": {"format": "json"}},
+        },
+    )
+    process.terminate()
+    process.wait(timeout=15)
+    output = process.stdout.read() if process.stdout else ""
+    errors = process.stderr.read() if process.stderr else ""
+    # 検証
+    assert docs.status_code == 200
+    assert [row["kind"] for row in docs.json()["documents"]] == ["rules"]
+    error_lines = [line for line in errors.splitlines() if "partial: documents[1].schema:" in line]
+    assert error_lines
+    assert all("この行だけを除外して配信を続けます" in line for line in error_lines)
+    assert "partial" in output
+    states = status.json()["result"]["structuredContent"]["sources"]
+    excluded = next(state for state in states if state["id"] == "partial")["excluded_rows"]
+    assert [(row["index"], row["kind"]) for row in excluded] == [(1, "specs")]
+    assert excluded[0]["errors"][0].startswith("documents[1].schema: ")
 
 
 def test_normal_when_sqlite_file_unopenable(

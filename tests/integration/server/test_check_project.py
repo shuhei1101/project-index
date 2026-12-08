@@ -15,6 +15,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from tests.integration.server.conftest import ServerEnv
+
 # どの文書にも当たらない `auto` の条件のタブ `none` を持つ nav
 NONE_NAV = (
     "nav:\n"
@@ -789,6 +791,41 @@ def test_normal_when_search_exclude_invalid(
     paths = [item["path"] for item in result.data["violations"]]
     assert "documents[0].search_exclude.op" in paths
     assert "documents[1].search_exclude.field" in paths
+
+
+def test_normal_when_row_violation(
+    tmp_path: Path,
+    make_server: Callable[..., ServerEnv],
+    write_files: Callable[[Path, dict[str, str]], None],
+    partial_file_set: Callable[[], dict[str, str]],
+) -> None:
+    """行に閉じる違反を違反として返却し、配信で除外する行を添える（正常系）。"""
+    # 準備
+    env = make_server()
+    folder = tmp_path / "partial"
+    write_files(folder, partial_file_set())
+    both = tmp_path / "both"
+    write_files(both, partial_file_set())
+    config = (both / "project-index.yaml").read_text(encoding="utf-8")
+    (both / "project-index.yaml").write_text(
+        config.replace("    paths: [rules/*.yaml]\n", "", 1), encoding="utf-8"
+    )
+    # 実行
+    result = env.call_admin("check_project", path=str(folder), format="json")
+    markdown = env.call_admin("check_project", path=str(folder))
+    with_source = env.call_admin("check_project", path=str(both), format="json")
+    # 検証
+    schema_items = [
+        item for item in result.data["violations"] if item["path"] == "documents[1].schema"
+    ]
+    assert schema_items
+    excluded = result.data["excluded_rows"]
+    assert [(row["index"], row["kind"]) for row in excluded] == [(1, "specs")]
+    assert excluded[0]["errors"][0] == f"documents[1].schema: {schema_items[0]['rule']}"
+    assert "配信では次の行だけを除外します" in markdown.text
+    assert "- documents[1]（specs）" in markdown.text
+    assert "documents[0].paths" in [item["path"] for item in with_source.data["violations"]]
+    assert "excluded_rows" not in with_source.data
 
 
 SQLITE_VIOLATION_ROWS = (

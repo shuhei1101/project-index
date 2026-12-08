@@ -237,6 +237,37 @@ def sample_files(**overrides: str) -> dict[str, str]:
     return files
 
 
+# `documents[1]`（種類 `specs`）の `schema` が YAML として読み込めない配信元 partial の設定
+PARTIAL_CONFIG = (
+    "name: partial\n"
+    "default_ref: develop\n"
+    "documents:\n"
+    "  - id: rules\n"
+    "    paths: [rules/*.yaml]\n"
+    "    schema: schemas/sample.schema.yaml\n"
+    "  - id: specs\n"
+    "    paths: [specs/*.yaml]\n"
+    "    schema: schemas/broken.schema.yaml\n"
+)
+
+
+def partial_files() -> dict[str, str]:
+    """`rules`・`specs` の文書を 1 件ずつ持ち、`specs` の行のスキーマだけが読み込めない配信元のファイル一式を返す。"""
+    return {
+        "project-index.yaml": PARTIAL_CONFIG,
+        "schemas/sample.schema.yaml": SAMPLE_SCHEMA,
+        "schemas/broken.schema.yaml": "type: [object\n",
+        "rules/rule-1.yaml": sample_doc("rule-1", "規約 1"),
+        "specs/spec-1.yaml": sample_doc("spec-1", "仕様 1"),
+    }
+
+
+@pytest.fixture
+def partial_file_set() -> Callable[[], dict[str, str]]:
+    """`specs` の行のスキーマだけが読み込めない配信元のファイル一式を作る関数を返す。"""
+    return partial_files
+
+
 def note_direct_commit_files(name: str) -> dict[str, str]:
     """文書の種類 `note` と、`note` の直コミットを許可する `direct_commit` を持つ配信元のファイル一式を返す。"""
     config = (

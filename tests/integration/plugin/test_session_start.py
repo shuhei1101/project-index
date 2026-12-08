@@ -11,6 +11,9 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from contextlib import AbstractContextManager
+
+    from tests.integration.plugin.conftest import ContextServer, HookRun
 
 HOOKS_DIR = Path(__file__).parents[3] / "plugins" / "project-index" / "hooks"
 EVENT = {"session_id": "s1", "cwd": "/repo/sample", "source": "startup"}
@@ -160,6 +163,38 @@ def test_normal_when_xdg_config_home_set(
         for pid_file in (xdg_pid, home_pid):
             with contextlib.suppress(OSError, ValueError):
                 os.kill(int(_wait_for(pid_file, 1)), signal.SIGTERM)
+
+
+def test_normal_when_port_in_terminal_config(
+    tmp_path: Path,
+    run_hook: Callable[..., HookRun],
+    context_server: Callable[..., AbstractContextManager[ContextServer]],
+    free_port: Callable[[], int],
+) -> None:
+    """PROJECT_INDEX_PORT が無ければ端末の設定の port へ接続して確認する（正常系）。"""
+    # 準備
+    clone, args_file, pid_file = _clone_with_recorder(tmp_path)
+    settings = tmp_path / "settings.yaml"
+    with context_server() as server:
+        settings.write_text(
+            f'version: "1"\nclone: {clone}\nport: {server.port}\n', encoding="utf-8"
+        )
+        base = {"PROJECT_INDEX_CONFIG": str(settings)}
+        # 実行
+        result = run_hook("session_start", EVENT, {**base, "PROJECT_INDEX_PORT": ""})
+        started_by_config = args_file.exists()
+        other = run_hook("session_start", EVENT, {**base, "PROJECT_INDEX_PORT": str(free_port())})
+    # 検証
+    try:
+        assert result.code == 0
+        assert result.stdout == ""
+        assert not started_by_config
+        assert server.bodies == []
+        assert other.code == 0
+        assert _wait_for(args_file) == "-m project_index serve"
+    finally:
+        with contextlib.suppress(OSError, ValueError):
+            os.kill(int(_wait_for(pid_file, 1)), signal.SIGTERM)
 
 
 def test_normal_when_terminal_config_missing(

@@ -28,7 +28,7 @@ from tests.integration.server.conftest import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tests.integration.server.conftest import DirectCommitSource
+    from tests.integration.server.conftest import DirectCommitSource, ServerEnv, SourceSpec
 
 
 def load_yaml(text: str) -> Any:
@@ -1376,6 +1376,41 @@ def test_error_when_unknown_kind(
     assert "no-such-kind" in result.text
     assert "sample" in result.text
     assert sorted(path.name for path in (worktree / "docs").iterdir()) == files
+
+
+def test_error_when_kind_excluded(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    partial_file_set: Callable[[], dict[str, str]],
+) -> None:
+    """行に閉じる違反で除外した行の種類の create を、違反したキーのパスと理由を添えて断る（異常系）。"""
+    # 準備
+    source = make_source("partial", partial_file_set())
+    worktree = add_worktree(source.folder, "x")
+    env = make_server(source)
+    files = sorted(path.name for path in (worktree / "specs").iterdir())
+    specs = {"op": "create", "kind": "specs", "data": {"id": "spec-2", "name": "仕様 2"}}
+    rules = {"op": "create", "kind": "rules", "data": {"id": "rule-2", "name": "規約 2"}}
+    # 実行
+    result = env.call(
+        "write_docs", cwd=str(source.folder), worktree=str(worktree), operations=[specs]
+    )
+    mixed = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=[specs, rules],
+        atomic=False,
+    )
+    # 検証
+    assert result.is_error
+    assert "KindNotServedError" in result.text
+    assert "specs" in result.text
+    assert "documents[1].schema" in result.text
+    assert sorted(path.name for path in (worktree / "specs").iterdir()) == files
+    assert [item["status"] for item in mixed.data["results"]] == ["failed", "created"]
+    assert (worktree / "rules" / "rule-2.yaml").is_file()
 
 
 def test_error_when_document_not_found(

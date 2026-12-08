@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
     import pytest
 
-    from tests.integration.server.conftest import DirectCommitSource
+    from tests.integration.server.conftest import DirectCommitSource, ServerEnv, SourceSpec
 
 BROKEN_CONFIG = "name: broken\ndocuments:\n  - id: sample\n    schema: schemas/sample.schema.yaml\n"
 INSTRUCTIONS = "この配信元の文書は、まず概要を読んでから個別の文書を開く。"
@@ -326,6 +326,51 @@ def test_error_when_unknown_kind(
     assert "UnknownKindError" in result.text
     assert "no-such-kind" in result.text
     assert "sample" in result.text
+
+
+def test_normal_when_document_row_excluded(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    partial_file_set: Callable[[], dict[str, str]],
+) -> None:
+    """行に閉じる違反で除外した行を、引数なしと source だけの呼び出しの警告に返却する（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    partial = make_source("partial", partial_file_set(), scope_read=[sample.folder])
+    env = make_server(sample, partial)
+    cwd = str(sample.folder)
+    # 実行
+    listed = env.call("describe", cwd=cwd)
+    listed_json = env.call("describe", cwd=cwd, format="json")
+    described = env.call("describe", cwd=cwd, source="partial", format="json")
+    # 検証
+    expected = "partial: documents[1]（specs）を配信から除外しました（documents[1].schema: "
+    assert WARNINGS_LINE in listed.text
+    assert expected in listed.text
+    assert [w for w in listed_json.data["warnings"] if w.startswith(expected)]
+    kinds = [kind["id"] for kind in described.data["kinds"]]
+    assert "rules" in kinds
+    assert "specs" not in kinds
+    assert [w for w in described.data["warnings"] if w.startswith(expected)]
+
+
+def test_error_when_kind_excluded(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    partial_file_set: Callable[[], dict[str, str]],
+) -> None:
+    """行に閉じる違反で除外した行の種類を指す kind を、違反したキーのパスと理由を添えて断る（異常系）。"""
+    # 準備
+    sample = make_source("sample")
+    partial = make_source("partial", partial_file_set(), scope_read=[sample.folder])
+    env = make_server(sample, partial)
+    # 実行
+    result = env.call("describe", cwd=str(sample.folder), source="partial", kind="specs")
+    # 検証
+    assert result.is_error
+    assert "KindNotServedError" in result.text
+    assert "specs" in result.text
+    assert "documents[1].schema" in result.text
 
 
 def _outside_logs(caplog: pytest.LogCaptureFixture) -> list[str]:
