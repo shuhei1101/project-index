@@ -1,0 +1,266 @@
+id: MOD-256
+title: 索引のサーバー / 書き込み / commit_target.py
+lead: 直コミットの配信元と計画・書く場所・排他・期限を受け持ち、書き込みの commit_target.py を修正するときに参照する。
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+  - name: action:コミット
+test_files:
+  - tests/unit/project_index/features/write/test_commit_target.py
+constants:
+  - name: DEFAULT_WRITE_DEADLINE_SEC
+    title: 既定の書き込みの期限
+    container: project_index/features/write/commit_target.py
+    usecase: 直コミット
+    summary: 既定の書き込みの期限（秒）
+    value: '32'
+  - name: DEFAULT_RESPOND_BY_SEC
+    title: 既定の応答の上限
+    container: project_index/features/write/commit_target.py
+    usecase: 直コミット
+    summary: 既定の応答の上限（秒）
+    value: '48'
+functions:
+  - name: default_limits
+    title: 既定の呼び出しの期限
+    kind: 関数
+    container: project_index/features/write/commit_target.py
+    usecase: 直コミット
+    role: サービス
+    summary: 直コミットの期限を、既定値で今から数える
+    scope: public
+    returns:
+      type: CallLimits
+      description: 直コミットの期限を、既定値で今から数える
+  - name: commit_branch_lock
+    title: コミットするブランチの排他
+    kind: 関数
+    container: project_index/features/write/commit_target.py
+    usecase: 直コミット
+    role: サービス
+    summary: コミットするブランチのワークツリーへ書くときだけ、リポジトリの排他を返却する
+    scope: public
+    args:
+      - name: repo_locks
+        title: リポジトリの排他
+        type: RepositoryLocks
+        required: true
+        passing: positional
+        description: リポジトリの排他
+      - name: target
+        title: 書く場所
+        type: Target
+        required: true
+        passing: positional
+        description: 書く場所
+      - name: limits
+        title: 呼び出しの期限
+        type: CallLimits | None
+        required: true
+        passing: positional
+        description: 呼び出しの期限
+    returns:
+      type: contextlib.AbstractContextManager[None]
+      description: コミットするブランチのワークツリーへ書くときだけ、リポジトリの排他を返却する
+  - name: remaining_sec
+    title: 書き込みの期限までの残り
+    kind: 関数
+    container: project_index/features/write/commit_target.py
+    usecase: 直コミット
+    role: サービス
+    summary: 書き込みの期限までの残りの秒数（期限を持たない呼び出しは None）
+    scope: public
+    args:
+      - name: limits
+        title: 呼び出しの期限
+        type: CallLimits | None
+        required: true
+        passing: positional
+        description: 呼び出しの期限
+    returns:
+      type: float | None
+      description: 書き込みの期限までの残りの秒数（期限を持たない呼び出しは None）
+  - name: write_lock_keys
+    title: 書き込みの排他のキーの解決
+    kind: 関数
+    container: project_index/features/write/commit_target.py
+    usecase: 書き込み
+    role: サービス
+    summary: 書き込み・削除・直コミットの要求が握る排他のキーを、書く場所を解いて返す
+    description: 文書の MCP と書き込みの API が、書き込みの関所を握る前に文書の MCP の実行スロットで呼ぶ。Git を呼ぶが、排他は握らない。返すキーは、続く文書の書き込み・文書の削除・書き込みと削除の直コミットが握る排他と同じにする
+    scope: public
+    thread_safe: true
+    args:
+      - name: request
+        title: 要求
+        type: WriteRequest | DeleteRequest | CommitDocumentsRequest
+        required: true
+        passing: positional
+        description: ツールの引数か、書き込みの API の本文から作った要求
+      - name: registry
+        title: 配信元の一覧
+        type: SourceRegistry
+        required: true
+        passing: keyword
+        description: 配信中の配信元
+    returns:
+      type: WriteLockKeys
+      description: 握るリポジトリと配信元
+    process: |-
+      1. `CommitDocumentsRequest` と、`commit` を持つ `WriteRequest`・`DeleteRequest` の場合、それぞれ書き込みと削除の直コミット・文書の書き込みの直コミットと同じ方法で配信元とリポジトリ（直コミットの計画の `repo`）を決め、`WriteLockKeys(repo, source_id)` を返す
+      2. それ以外の場合、書く場所を解き（書く場所の解決）、コミットするブランチのワークツリーへの書き込み（文書の書き込みがリポジトリごとの排他を握る条件）なら `repo` をそのワークツリーの `git rev-parse --git-common-dir` の絶対パス、それ以外は `None` にして返す
+      3. 書く場所を解けないときの例外は、文書の書き込みと同じ例外をそのまま送る
+    unit_tests:
+      - name: test_write_lock_keys
+        case: 正常
+        summary: コミットするブランチでないワークツリーへの書き込みは配信元だけ
+        condition: 一時フォルダの git の配信元で、コミットするブランチでないワークツリーを指す `WriteRequest`
+        mock: なし（一時フォルダの git）
+        expected: '`repo` が `None`、`source_id` が配信元の ID'
+      - name: test_write_lock_keys_when_commit_branch
+        case: 正常
+        summary: コミットするブランチのワークツリーへの書き込みはリポジトリも握る
+        condition: コミットするブランチを指すワークツリーへ `commit` を省いた `WriteRequest`
+        mock: なし（一時フォルダの git）
+        expected: '`repo` がクローンの `git rev-parse --git-common-dir` の絶対パス'
+      - name: test_write_lock_keys_when_commit
+        case: 正常
+        summary: 直コミットは直コミットの計画のリポジトリ
+        condition: '`commit` を持つ `DeleteRequest` と `CommitDocumentsRequest`'
+        mock: なし（一時フォルダの git）
+        expected: どちらも `repo` が直コミットの計画の `repo` と同じ
+  - name: commit_target
+    title: 直コミットの配信元と計画
+    kind: 関数
+    container: project_index/features/write/commit_target.py
+    usecase: 直コミット
+    role: サービス
+    summary: 直コミットの配信元・計画と、作業場所から直コミットできる種類を決める
+    scope: public
+    args:
+      - name: registry
+        title: 配信元の一覧
+        type: SourceRegistry
+        required: true
+        passing: positional
+        description: 配信元の一覧
+      - name: source_id
+        title: 配信元の ID
+        type: str | None
+        required: true
+        passing: positional
+        description: 配信元の ID
+      - name: cwd
+        title: 要求の `cwd`
+        type: str | None
+        required: true
+        passing: positional
+        description: 要求の `cwd`
+      - name: commit
+        title: コミットの指定
+        type: CommitSpec
+        required: true
+        passing: positional
+        description: コミットの指定
+    returns:
+      type: tuple[ServedSource, CommitPlan, frozenset[str]]
+      description: 直コミットの配信元・計画と、作業場所から直コミットできる種類を決める
+  - name: commit_write_target
+    title: コミットするブランチの書く場所
+    kind: 関数
+    container: project_index/features/write/commit_target.py
+    usecase: 直コミット
+    role: サービス
+    summary: 取り込んだ後のコミットするブランチのワークツリーの設定で、書く場所を作る（scope.write は確認しない）
+    scope: public
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 配信元
+      - name: plan
+        title: 計画
+        type: CommitPlan
+        required: true
+        passing: positional
+        description: 計画
+    returns:
+      type: Target
+      description: 取り込んだ後のコミットするブランチのワークツリーの設定で、書く場所を作る（scope.write は確認しない）
+  - name: check_commit_content
+    title: 直コミットの内容の確認
+    kind: 関数
+    container: project_index/features/write/commit_target.py
+    usecase: 直コミット
+    role: 検証
+    summary: 書き換わる文書の種類が直コミットを許すか、本文を断る種類の本文と秘密の値を確認する
+    scope: public
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 配信元
+      - name: committable
+        title: 作業場所から直コミットできる種類
+        type: frozenset[str]
+        required: true
+        passing: positional
+        description: 作業場所から直コミットできる種類
+      - name: changed
+        title: 書き換わる文書の並び
+        type: list[tuple[int, str, str]]
+        required: true
+        passing: positional
+        description: 書き換わる文書の並び
+      - name: before
+        title: 変更を適用する前の文書
+        type: Mapping[str, Document]
+        required: true
+        passing: positional
+        description: 変更を適用する前の文書
+      - name: after
+        title: 変更を適用した後の文書
+        type: Mapping[str, Document]
+        required: true
+        passing: positional
+        description: 変更を適用した後の文書
+      - name: deleted
+        title: 消す文書
+        type: frozenset[str]
+        required: false
+        default: frozenset()
+        passing: positional
+        description: 消す文書
+    returns:
+      type: None
+      description: なし
+  - name: write_api_commit_target
+    title: 書き込みの API の直コミットの配信元と計画
+    kind: 関数
+    container: project_index/features/write/commit_target.py
+    usecase: 直コミット
+    role: サービス
+    summary: 書き込みの API の直コミットの配信元・計画と、直コミットできる種類を決める
+    scope: public
+    args:
+      - name: registry
+        title: 配信元の一覧
+        type: SourceRegistry
+        required: true
+        passing: positional
+        description: 配信元の一覧
+      - name: request
+        title: 要求
+        type: CommitDocumentsRequest
+        required: true
+        passing: positional
+        description: 要求
+    returns:
+      type: tuple[ServedSource, CommitPlan, frozenset[str]]
+      description: 書き込みの API の直コミットの配信元・計画と、直コミットできる種類を決める
+visibility: internal

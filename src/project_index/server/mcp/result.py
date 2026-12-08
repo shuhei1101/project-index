@@ -7,9 +7,9 @@ import json
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 
-from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ValidationError
 from ruamel.yaml import YAML
 
@@ -24,46 +24,31 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from _typeshed import DataclassInstance
+    from mcp.server.mcpserver import MCPServer
+    from mcp.types import ToolAnnotations
 
+    from project_index.main import Handlers
     from project_index.shared.errors import ProjectIndexError
 
-TOOL_ANNOTATIONS = {
-    "search_docs": ToolAnnotations(read_only_hint=True),
-    "describe": ToolAnnotations(read_only_hint=True),
-    "list_changes": ToolAnnotations(read_only_hint=True),
-    "trace_related": ToolAnnotations(read_only_hint=True),
-    "write_docs": ToolAnnotations(read_only_hint=False, destructive_hint=False),
-    "delete_docs": ToolAnnotations(read_only_hint=False, destructive_hint=True),
-    "list_match_words": ToolAnnotations(read_only_hint=True),
-    "status": ToolAnnotations(read_only_hint=True),
-    "reload": ToolAnnotations(read_only_hint=False, destructive_hint=False),
-    "restart": ToolAnnotations(read_only_hint=False, destructive_hint=True),
-    "update": ToolAnnotations(read_only_hint=False, destructive_hint=True),
-    "check_project": ToolAnnotations(read_only_hint=True),
-    "try_convert": ToolAnnotations(read_only_hint=True),
-    "write_nav": ToolAnnotations(read_only_hint=False, destructive_hint=False),
-}
 
-# 文書の MCP が登録するツールの名前（登録の順）
-DOCS_TOOL_NAMES = (
-    "search_docs",
-    "describe",
-    "list_changes",
-    "trace_related",
-    "write_docs",
-    "delete_docs",
-    "list_match_words",
-)
-# 管理の MCP が登録するツールの名前（登録の順）
-ADMIN_TOOL_NAMES = (
-    "status",
-    "reload",
-    "restart",
-    "update",
-    "check_project",
-    "try_convert",
-    "write_nav",
-)
+class ToolRow(Protocol):
+    """文書の MCP・管理の MCP のツールの表の行が満たす型（要求と結果の型の異なる行を 1 つの表に並べる）。"""
+
+    @property
+    def name(self) -> str:
+        """ツール名。"""
+        ...
+
+    @property
+    def annotations(self) -> ToolAnnotations:
+        """ツールの注釈。"""
+        ...
+
+    def register(self, mcp: MCPServer, handlers: Handlers) -> None:
+        """行のツールを MCP に登録する。"""
+        ...
+
+
 # 文書の MCP のサーバー名（プラグインの `.mcp.json` のキー）
 DOCS_MCP_SERVER = "project-index"
 # 管理の MCP のサーバー名（プラグインの `.mcp.json` のキー）
@@ -75,15 +60,6 @@ DOCS_INSTRUCTIONS_PROMPT_ID = f"mcp/{DOCS_MCP_SERVER}/instructions"
 def tool_prompt_id(server: str, tool: str) -> str:
     """ツールの description を描画するプロンプトの ID を作る（プロンプトの ID はハイフンだけを許す）。"""
     return f"mcp/{server}/tools/{tool.replace('_', '-')}"
-
-
-def mcp_prompt_ids() -> list[str]:
-    """2 つの MCP が描画するプロンプトの ID を並べる。"""
-    return [
-        DOCS_INSTRUCTIONS_PROMPT_ID,
-        *(tool_prompt_id(DOCS_MCP_SERVER, name) for name in DOCS_TOOL_NAMES),
-        *(tool_prompt_id(ADMIN_MCP_SERVER, name) for name in ADMIN_TOOL_NAMES),
-    ]
 
 
 DESCRIBE_HINT = "describe で使用方法（使用できる配信元・種類・スキーマ）を確認してください"

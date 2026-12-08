@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from project_index import main as main_module
+from project_index import commands as commands_module
 from project_index.__main__ import build_parser, main
-from project_index.main import run_migrate, run_serve
+from project_index.main import run_serve
 
 PYPROJECT_PATH = Path(__file__).parents[3] / "pyproject.toml"
 
@@ -43,7 +43,7 @@ def test_build_parser_when_migrate() -> None:
     assert args.record is False
     assert args.allow_destructive is False
     assert args.source == "/tmp/a/project-index.yaml"
-    assert args.handler is run_migrate
+    assert args.handler is commands_module.run_migrate
 
 
 def test_build_parser_when_files() -> None:
@@ -59,7 +59,7 @@ def test_build_parser_when_files() -> None:
     assert args.root == "/tmp/a"
     assert args.paths == ["src/**", "docs/**"]
     assert args.exclude == []
-    assert args.handler is main_module.run_files
+    assert args.handler is commands_module.run_files
 
 
 def test_build_parser_when_files_exclude_path() -> None:
@@ -93,7 +93,7 @@ def test_build_parser_when_outline() -> None:
     assert args.cmd == "outline"
     assert args.paths == ["docs/**"]
     assert args.exclude == []
-    assert args.handler is main_module.run_outline
+    assert args.handler is commands_module.run_outline
 
 
 def test_build_parser_when_changed() -> None:
@@ -105,7 +105,7 @@ def test_build_parser_when_changed() -> None:
     # 検証
     assert args.cmd == "changed"
     assert args.files_yaml == "files.yaml"
-    assert args.handler is main_module.run_changed
+    assert args.handler is commands_module.run_changed
 
 
 def test_build_parser_when_checkpoint() -> None:
@@ -119,7 +119,7 @@ def test_build_parser_when_checkpoint() -> None:
     # 検証
     assert args.cmd == "checkpoint"
     assert args.reviewed == ["a.md"]
-    assert args.handler is main_module.run_checkpoint
+    assert args.handler is commands_module.run_checkpoint
 
 
 def test_build_parser_when_prompt_doc() -> None:
@@ -188,7 +188,7 @@ def test_build_parser_when_links() -> None:
     assert args.cmd == "links"
     assert args.paths == ["docs/**"]
     assert args.exclude == []
-    assert args.handler is main_module.run_links
+    assert args.handler is commands_module.run_links
 
 
 def test_build_parser_when_skew() -> None:
@@ -213,4 +213,4 @@ def test_build_parser_when_skew() -> None:
     assert args.files_yaml == ["docs/files.yaml", "src/files.yaml"]
     assert args.draft is None
     assert args.only_draft is True
-    assert args.handler is main_module.run_skew
+    assert args.handler is commands_module.run_skew

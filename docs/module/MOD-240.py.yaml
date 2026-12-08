@@ -1,0 +1,194 @@
+id: MOD-240
+title: プラグイン / フックの端末の設定 / terminal_settings.py
+lead: フックが接続先のポートと端末の設定のパスを決める規則と既定値を受け持ち、フックの terminal_settings.py を修正するときに参照する。
+test_files:
+  - tests/unit/plugins/project_index/hooks/test_terminal_settings.py
+constants:
+  - name: PORT_ENV
+    title: ポートの環境変数
+    container: hooks/terminal_settings.py
+    usecase: 共通
+    summary: 接続先のポートを指定する環境変数の名前
+    value: '"PROJECT_INDEX_PORT"'
+  - name: CONFIG_ENV
+    title: 端末の設定の環境変数
+    container: hooks/terminal_settings.py
+    usecase: 共通
+    summary: 端末の設定のパスを指定する環境変数の名前
+    value: '"PROJECT_INDEX_CONFIG"'
+  - name: XDG_CONFIG_HOME_ENV
+    title: 設定の置き場の環境変数
+    container: hooks/terminal_settings.py
+    usecase: 共通
+    summary: 設定の置き場の親を指定する環境変数の名前
+    value: '"XDG_CONFIG_HOME"'
+  - name: DEFAULT_PORT
+    title: 既定のポート
+    container: hooks/terminal_settings.py
+    usecase: 共通
+    summary: '`PROJECT_INDEX_PORT` と端末の設定の `port` がどちらも無いときのポート'
+    value: '8786'
+  - name: DEFAULT_CONFIG_HOME
+    title: 設定の置き場の既定の親
+    container: hooks/terminal_settings.py
+    usecase: 共通
+    summary: '`XDG_CONFIG_HOME` が無いか空の文字列か相対パスのときの設定の置き場の親'
+    value: '"~/.config"'
+  - name: CONFIG_FILE
+    title: 端末の設定の相対パス
+    container: hooks/terminal_settings.py
+    usecase: 共通
+    summary: 設定の置き場の親から端末の設定までの相対パス
+    value: '"project-index/settings.yaml"'
+functions:
+  - name: config_path
+    title: 端末の設定のパス
+    container: hooks/terminal_settings.py
+    usecase: 共通
+    role: 解決
+    summary: サーバーと同じ規則で端末の設定のパスを決める
+    kind: 関数
+    scope: public
+    is_async: false
+    args:
+      - name: env
+        title: 環境変数
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: '`os.environ`'
+    returns:
+      type: Path
+      description: '`~` を展開した端末の設定のパス'
+    process: |-
+      1. `CONFIG_ENV` が空でなければ、その値の `~` を展開して返却する
+      2. `XDG_CONFIG_HOME_ENV` が空でなく絶対パスならその値、そうでなければ `DEFAULT_CONFIG_HOME` の `~` を展開し、その下の `CONFIG_FILE` を返却する
+    unit_tests:
+      - name: test_config_path
+        case: 正常
+        summary: PROJECT_INDEX_CONFIG が優先
+        condition: '`{"PROJECT_INDEX_CONFIG": "/tmp/x/settings.yaml", "XDG_CONFIG_HOME": "/tmp/c"}`'
+        mock: なし
+        expected: '`Path("/tmp/x/settings.yaml")`'
+      - name: test_config_path_when_xdg_config_home_set
+        case: 正常
+        summary: XDG_CONFIG_HOME の下
+        condition: '`{"XDG_CONFIG_HOME": "/tmp/c"}`'
+        mock: なし
+        expected: '`Path("/tmp/c/project-index/settings.yaml")`'
+      - name: test_config_path_when_unset_or_relative
+        case: 正常
+        summary: 未設定・空の文字列・相対パスは既定
+        condition: '`{}`・`{"XDG_CONFIG_HOME": ""}`・`{"XDG_CONFIG_HOME": "rel"}`（`HOME` を `/home/u` に monkeypatch）'
+        mock: なし
+        expected: どれも `Path("/home/u/.config/project-index/settings.yaml")`
+      - name: test_config_path_when_server_rules
+        case: 正常
+        summary: サーバーの規則と一致する
+        condition: '`{}`・`{"XDG_CONFIG_HOME": "/tmp/c"}`・`{"PROJECT_INDEX_CONFIG": "/tmp/x/settings.yaml", "XDG_CONFIG_HOME": "/tmp/c"}`（`HOME` を `/home/u` に monkeypatch）'
+        mock: なし
+        expected: どの環境変数でもサーバーの `config_path` と同じパスを返却し、定数の値がサーバーの同じ名前の定数と、`DEFAULT_PORT` が `TerminalConfig.port` の既定と等しい
+  - name: top_level_value
+    title: トップレベルの値の読み取り
+    container: hooks/terminal_settings.py
+    usecase: 共通
+    role: 解決
+    summary: 端末の設定のトップレベルの `{key}:` の行の値だけを読み込む
+    description: 標準ライブラリに YAML のパーサーが無いため、行を読み込む。
+    kind: 関数
+    scope: public
+    is_async: false
+    args:
+      - name: config
+        title: 端末の設定
+        type: Path
+        required: true
+        passing: positional
+        description: 端末の設定のパス（`~` を展開済み）
+      - name: key
+        title: キー
+        type: str
+        required: true
+        passing: positional
+        description: トップレベルのキー（`clone`・`port`）
+    returns:
+      type: str | None
+      description: 値の文字列。ファイルか行が無いか値が空なら `None`
+    process: |-
+      1. ファイルを UTF-8 で読み込む
+         - `OSError` の場合、`None` を返却する
+      2. 行頭が `{key}:` の最初の行の値を取り、`#` 以降のコメントと前後の空白・引用符を除いて返却する（字下げした行は該当しない）
+      3. 行が無いか値が空なら `None` を返却する
+    unit_tests:
+      - name: test_top_level_value
+        case: 正常
+        summary: 引用符とコメントを除く
+        condition: '`clone: "~/project-index"  # クローン` の行と、字下げした `clone:` を持つ `sources` の行'
+        mock: なし
+        expected: '`"~/project-index"`'
+      - name: test_top_level_value_when_missing
+        case: 正常
+        summary: 行かファイルが無い
+        condition: '`port:` の無いファイルと、無いファイル'
+        mock: なし
+        expected: どちらも `None`
+  - name: connect_port
+    title: 接続先のポート
+    container: hooks/terminal_settings.py
+    usecase: 共通
+    role: 解決
+    summary: '`PROJECT_INDEX_PORT` → 端末の設定の `port` → `DEFAULT_PORT` の順で接続先のポートを決める'
+    kind: 関数
+    scope: public
+    is_async: false
+    args:
+      - name: env
+        title: 環境変数
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: '`os.environ`'
+    returns:
+      type: int
+      description: 接続先のポート
+    process: |-
+      1. `PORT_ENV` の値が整数として解釈できれば返却する
+      2. 端末の設定のパスのトップレベルの `port` の値が整数として解釈できれば返却する
+      3. どちらも無いか整数として解釈できなければ `DEFAULT_PORT` を返却する
+    unit_tests:
+      - name: test_connect_port_when_env_set
+        case: 正常
+        summary: 環境変数が優先
+        condition: '`PROJECT_INDEX_PORT=9001` と、`port: 9002` を持つ端末の設定'
+        mock: なし
+        expected: '`9001`'
+      - name: test_connect_port_when_terminal_config
+        case: 正常
+        summary: 端末の設定の port
+        condition: '`PROJECT_INDEX_PORT` が無く、`port: 9002` を持つ端末の設定'
+        mock: なし
+        expected: '`9002`'
+      - name: test_connect_port_when_not_integer
+        case: 正常
+        summary: 整数として解釈できない値は無いものとして扱う
+        condition: '`PROJECT_INDEX_PORT=abc` と `port: x` の端末の設定、`PROJECT_INDEX_PORT=abc` と無い端末の設定'
+        mock: なし
+        expected: どちらも `8786`
+notes:
+  受け持つこと: SessionStart・PostToolUse のフックが共通に使用する、端末の設定の場所とポートの規則と既定値。標準ライブラリだけで動かす
+  読み込み方: フックは `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/{フック}.py` で起動し、`sys.path` の先頭がフックのフォルダになるため、このファイルを同じフォルダのモジュールとして import する
+  サーバーとの一致: 原本はサーバーの端末の設定（[query.py](id:MOD-64) の `PORT_ENV`・`CONFIG_ENV`・`DEFAULT_CONFIG_HOME`・`CONFIG_FILE`・`config_path` と [types.py](id:MOD-67) の `TerminalConfig.port` の既定）。単体テスト `test_config_path_when_server_rules` で、定数の値と、複数の環境変数での `config_path` の結果が一致することを確認する
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `config_path` | [session_start.py](id:MOD-5) の `config_path` | 既存を広げる（共通の配置先へ移動する） | 同じ役割を PostToolUse のフックも使用するため、フックの共通のモジュールへ移動する |
+    | `top_level_value` | [session_start.py](id:MOD-5) の `read_clone` | 既存を広げる（共通の配置先へ移動する） | `clone` と `port` の 2 つのキーで同じ行の読み込みを使用するため、キーを引数にして移動する |
+    | `connect_port` | サーバーの [query.py](id:MOD-64) の `listen_port` | 別に新規作成する | フックはサーバーのパッケージを import できない（標準ライブラリだけで動かす）。規則の一致は単体テストで確認する |
+    | 定数 | サーバーの [query.py](id:MOD-64) の定数 | 別に新規作成する | 同上 |
+visibility: internal
+tags:
+  - name: topic:フック
+    main: true
+  - name: topic:設定
+  - name: topic:端末
+  - name: topic:ポート

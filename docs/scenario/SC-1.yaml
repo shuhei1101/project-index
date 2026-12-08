@@ -25,7 +25,7 @@ preconditions:
   - project-index のマーケットプレースを追加し、プラグイン `project-index` をユーザースコープで入れてある
   - 配信する配信元が、YAML の文書とそのスキーマを持つフォルダ（git リポジトリか Git 管理外のフォルダ）である
 success_guarantee: 端末の設定に並べた配信元の文書が、文書の MCP と読み取り API で参照できる。エージェントの書き込みは、`scope.write` に当たる作業場所から呼んだセッションの作業ツリーにだけ反映される。コミットの指定を付けた書き込みは、直コミットを許可した種類の文書だけを、直コミットの設定のブランチへ 1 コミットでプッシュし、直後からリモートに残る。画面のサーバーが書き込みの API で送信した複数の文書の書き込みと削除は、作業場所を持たない要求の直コミットを端末の設定で許可した配信元だけで、1 つのコミットにまとめてプッシュする。エージェントが配信元の範囲のファイルを書き換えた後に、管理用の YAML の修正の通知がファイルごとに 1 回だけ文脈に入る。利用者が会話で伝えた指摘は、登録した後のセッションの文書の MCP で参照できる。
-minimal_guarantee: 設定・スクリプトの検証に失敗した配信元があっても、他の配信元の配信と管理の MCP・読み取り API は止まらない。検査に合格しない書き込みと、`scope` に当たらない作業場所からの呼び出しは、ファイルを書き換えない。直コミットで断られた呼び出しは、リモートを変えず、ワークツリーにこの呼び出しが書き込んだ変更を残さない。書き込みの API の要求は、1 つでも検査に合格しなければ、どの文書も書き込まずコミットしない。
+minimal_guarantee: 設定・スクリプトの検証に失敗した配信元があっても、他の配信元の配信と管理の MCP・読み取り API は止まらない。違反が配信元の設定の `documents[]` の 1 つの行に閉じるときは、その行の文書だけを配信せず、同じ配信元のほかの行の文書は配信する。検査に合格しない書き込みと、`scope` に当たらない作業場所からの呼び出しは、ファイルを書き換えない。直コミットで断られた呼び出しは、リモートを変えず、ワークツリーにこの呼び出しが書き込んだ変更を残さない。書き込みの API の要求は、1 つでも検査に合格しなければ、どの文書も書き込まずコミットしない。
 frequency: 導入は端末ごとに 1 回。起動はセッションごと。読み書きは作業のたび
 priority: 高
 scenarios:
@@ -113,7 +113,7 @@ scenarios:
       - 端末の設定の `sources` に sample と notes の行があり、`check_project` が違反と索引の同期の件数を 0 で返却する
       - '`try_convert` が sample の `converters[]` を指す種類の文書を、変換のスクリプトが出した Markdown で返却し、sample のフォルダは変わらない'
       - 管理の MCP の `status` が `sample` と `notes` を配信中として返却する
-      - 文書の MCP のツールは `describe`・`search_docs`・`trace_related`・`list_changes`・`list_match_words`・`write_docs`・`delete_docs` の 7 つで、配信元を追加しても変わらない
+      - 文書の MCP のツールは `describe`・`search_docs`・`trace_related`・`list_changes`・`list_match_words`・`write_docs`・`delete_docs` で、配信元を追加しても変わらない
       - sample のワークツリーで呼んだ `describe` が、使用できる配信元として `sample`（読み書き）と `notes`（読み取りだけ）を返却する
       - 'sample のワークツリーで `source` を省いて呼んだ `search_docs` がワークツリーの文書を返却し、`source: *` が sample と notes の結果を各行の `source` つきで返却する'
       - '`commit` を指定しない `write_docs` の変更は sample のワークツリーの YAML だけに入り、sample のクローン本体は変わらない。project-index は commit しない（ワークツリーに増えた commit は、エージェントが commit した 1 件だけ）'
@@ -205,6 +205,46 @@ scenarios:
       - SC-4#scenarios[異常シナリオ（設定の検証に失敗する）]
       - SC-6#scenarios[異常シナリオ（配信していない配信元を指す）]
       - SC-11#scenarios[異常シナリオ（配信していない配信元を指す）]
+      - SC-10#scenarios[正常シナリオ]
+  - name: 異常シナリオ（配信元の設定の 1 つの行が違反する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を HTTP で呼ぶ）
+      - name: project-index のクローン
+        description: テスト用の一時フォルダにクローンした project-index
+        notes: テスト用の空きポートを `PROJECT_INDEX_PORT` に入れる
+      - name: 一部が壊れた配信元
+        description: '`documents[]` に 2 つの行を持ち、1 つの行だけが読み込めないスキーマのファイルを指す配信元'
+        notes: id `partial`。合格する行の種類の文書を 1 件、違反する行の種類の文書を 1 件持つ。配信元の設定のスキーマには違反しない
+      - name: 端末の設定
+        description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
+        notes: '`sources` に partial の 1 行'
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（配信元の設定の 1 つの行が違反する）"} -->
+
+      ```mermaid
+      flowchart TD
+        subgraph P1["起動"]
+          S2["起動する:異常シナリオ（配信元の設定の 1 つの行が違反する）"]
+        end
+        subgraph P2["修正"]
+          S8["設定・スクリプトを変える:正常シナリオ"]
+        end
+        S2 --> S8
+        click S2 "id:SC-4#scenarios[異常シナリオ（配信元の設定の 1 つの行が違反する）]"
+        click S8 "id:SC-10#scenarios[正常シナリオ]"
+      ```
+
+      <!-- /map -->
+    expected:
+      - 起動の直後、partial の合格する行の種類の文書を `search_docs` と読み取り API の文書の取得が返却する
+      - 違反した行の種類を指した `search_docs` は、違反したキーのパスと理由を返却し、その種類の文書を返却しない
+      - 管理の MCP の `status` が partial を配信中として返却し、警告に除外した行と理由がある。引数なしの `describe` の警告にも同じ行がある
+      - エラーログに除外した行の違反が残る
+      - 違反した行のスキーマを修正して `reload` した後、その種類の文書を `search_docs` が返却し、`status` の警告から除外した行が消える
+    test: test_error_when_document_row_invalid
+    uses:
+      - SC-4#scenarios[異常シナリオ（配信元の設定の 1 つの行が違反する）]
       - SC-10#scenarios[正常シナリオ]
 notes:
   移した元: shuhei1101/dev-docs の SC-155-13 のうち、索引の側（文書の MCP・管理の MCP・配信元の読み込み）の工程を移した。利用者が画面で参照する・コメントを指定する工程は dev-docs の画面のサーバーが持つ。

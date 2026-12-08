@@ -209,18 +209,6 @@ def test_tool_prompt_id() -> None:
     assert result == "mcp/docs/tools/search-docs"
 
 
-def test_mcp_prompt_ids() -> None:
-    """instructions と 14 のツール（正常系）。"""
-    from project_index.server.mcp.result import mcp_prompt_ids
-
-    # 準備・実行
-    result = mcp_prompt_ids()
-    # 検証
-    assert len(result) == 15
-    assert result[0] == "mcp/project-index/instructions"
-    assert "mcp/project-index-admin/tools/check-project" in result
-
-
 def test_tool_unexpected_error() -> None:
     """GitError（正常系）。"""
     # 準備

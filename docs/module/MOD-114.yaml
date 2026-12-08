@@ -39,7 +39,7 @@ diagrams:
         文書の書き込み ..> 直コミットを進める : commit
         文書の書き込み ..> 秘密の値の検出 : commit
         文書の削除 ..> 直コミットを進める : commit
-        書き込みの API の入口 ..> 書き込みと削除の直コミット
+        書き込みの API の起点 ..> 書き込みと削除の直コミット
         書き込みと削除の直コミット ..> 操作を当てる
         書き込みと削除の直コミット ..> 文書の検査
         書き込みと削除の直コミット ..> 秘密の値の検出
@@ -47,7 +47,7 @@ diagrams:
         書き込みと削除の直コミット ..> 衝突したときのブランチへのコミット : baseCommit
         書き込みと削除の直コミット ..> 衝突したときのスクリプトの実行 : on_conflict
         書き込みと削除の直コミット ..> 配信元の設定の検査 : sourceConfig
-        書き込みの API の入口 ..> 配信元の設定の原本の取得
+        書き込みの API の起点 ..> 配信元の設定の原本の取得
         class 配信元の設定の検査 {
           <<function>>
         }
@@ -64,14 +64,14 @@ diagrams:
         }
         click 衝突したときのブランチへのコミット href "id:MOD-238#functions[keep_in_branch]"
         click 衝突したときのスクリプトの実行 href "id:MOD-238#functions[run_conflict_script]"
-        class 書き込みの API の入口 {
+        class 書き込みの API の起点 {
           <<function>>
         }
         class 書き込みと削除の直コミット {
           <<function>>
         }
-        click 書き込みの API の入口 href "id:MOD-183#functions[build_write_router]"
-        click 書き込みと削除の直コミット href "id:MOD-84#functions[commit_documents]"
+        click 書き込みの API の起点 href "id:MOD-183#functions[build_write_router]"
+        click 書き込みと削除の直コミット href "id:MOD-261#functions[commit_documents]"
         直コミットを進める ..> リポジトリごとの排他
         class 直コミットを進める {
           <<function>>
@@ -152,7 +152,7 @@ diagrams:
         click 書く場所の解決 href "id:MOD-7#functions[resolve_write_target]"
         click 配信元ごとの排他 href "id:MOD-82#classes[SourceLocks]"
         click 文書を集める href "id:MOD-29#classes[DocumentStore].methods[load]"
-        click バージョンの確かめ href "id:MOD-84#functions[check_version]"
+        click バージョンの確かめ href "id:MOD-244#functions[check_version]"
         click オブジェクトの配列への書き戻し href "id:MOD-80#functions[expand_array_keys]"
         click 列名への読み替え href "id:MOD-80#functions[to_columns]"
         click 操作を当てる href "id:MOD-80#functions[apply_operation]"
@@ -169,4 +169,23 @@ notes:
   受け持つこと: |-
     Git 管理外の配信元はそのフォルダのファイルを書き換える。
     書き込み・削除は配信元ごとに 1 つずつ行い、`commit` を省いた呼び出しでは commit しない。`commit` を指定した呼び出しは、リポジトリごとの排他の中で、コミットするブランチのワークツリーへ書き込んでコミットし、プッシュする（直コミット）。
+  ファイルの分け方: |-
+    `op` を追加するときは、[書き込みの操作](id:MOD-243#data_models[Operation]) にモデルを追加し、`op_{op}.py` に適用を追加して、[操作 1 件の適用](id:MOD-254#functions[apply_one]) の `match` に振り分けを追加する（`assert_never` が振り分けの漏れを型検査で通知する）。
+
+    <!-- table: {"kind": "data"} -->
+
+    | ファイル | 受け持つこと |
+    | --- | --- |
+    | [service.py](id:MOD-84) | `write_docs`・`delete_docs` の起点 |
+    | [operations.py](id:MOD-243) | `op` ごとのモデルと、件数と必須のキーの確認 |
+    | [apply.py](id:MOD-80)・[array_elements.py](id:MOD-270) | 項目の操作の適用と、オブジェクトの配列の要素への書き戻し |
+    | [dispatch.py](id:MOD-254) | `op` ごとの適用への振り分けと、書き込みの前後の確認 |
+    | [op_create.py](id:MOD-248)・[op_update.py](id:MOD-249)・[op_rename.py](id:MOD-252)・[op_replace_text.py](id:MOD-253) | `op` ごとの適用 |
+    | [rename_plan.py](id:MOD-250)・[rename_referrers.py](id:MOD-251) | `rename` の計画と参照元の書き換え |
+    | [session.py](id:MOD-244)・[document_check.py](id:MOD-245)・[body.py](id:MOD-247)・[owners.py](id:MOD-246) | 作業状態・検査と記録・本文のファイル・ファイルの持ち主の、`op` に共通の処理 |
+    | [delete_apply.py](id:MOD-255) | 削除の適用 |
+    | [commit_target.py](id:MOD-256)・[commit_checks.py](id:MOD-257)・[commit_run.py](id:MOD-258) | `write_docs`・`delete_docs` の直コミット |
+    | [commit_documents.py](id:MOD-261)・[commit_documents_apply.py](id:MOD-259)・[commit_documents_run.py](id:MOD-260) | 書き込みの API の直コミット |
+
+    <!-- /table -->
 visibility: internal

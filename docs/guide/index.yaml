@@ -25,9 +25,9 @@ items:
 - page: 会話の指摘を登録する.md
   summary: 会話で利用者が AI に伝えた指摘を、ルール・用語・文書として登録する手順
 - page: 文書のMCP.md
-  summary: 7 つのツールの引数・既定値・上限・エラーの一覧
+  summary: ツールの引数・既定値・上限・エラーの一覧
 - page: 管理のMCP.md
-  summary: 管理の MCP の 7 つのツールの引数・返す内容・エラーの一覧
+  summary: 管理の MCP のツールの引数・返す内容・エラーの一覧
 - page: HTTPのAPI.md
   summary: 読み取り API・端末の設定の API・書き込みの API のエンドポイント・入出力・エラーの一覧
 - page: CLI.md

@@ -192,7 +192,7 @@ def make_handlers(make_terminal_config: Callable[..., TerminalConfig]) -> Callab
 def bundled_prompts() -> Any:
     """同梱したプロンプトの YAML を、サーバーが描画する全ての ID で読んだ一式を返す。"""
     from project_index.features.prompt_doc.runtime import DEFAULT_PROMPTS_DIR, load_prompts
-    from project_index.server.mcp.result import mcp_prompt_ids
+    from project_index.server.mcp.prompt_ids import mcp_prompt_ids
 
     return load_prompts(DEFAULT_PROMPTS_DIR, required=mcp_prompt_ids())
 
@@ -414,6 +414,7 @@ def settings_version_2(monkeypatch: pytest.MonkeyPatch) -> None:
         "project_index.features.migrate.service.SETTINGS_VERSION",
         "project_index.features.admin.service.SETTINGS_VERSION",
         "project_index.main.SETTINGS_VERSION",
+        "project_index.commands.SETTINGS_VERSION",
     ):
         monkeypatch.setattr(target, "2", raising=False)
 

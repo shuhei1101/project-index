@@ -146,7 +146,7 @@ functions:
         description: 文書に載せる配信元の ID
       - name: dates
         title: git の日時
-        type: Mapping[str, FileDates]
+        type: Mapping[str, FileDates] | None
         required: false
         default: '{}'
         passing: keyword
@@ -250,7 +250,7 @@ functions:
         description: 文書に載せる配信元の ID
       - name: dates
         title: git の日時
-        type: Mapping[str, FileDates]
+        type: Mapping[str, FileDates] | None
         required: false
         default: '{}'
         passing: keyword

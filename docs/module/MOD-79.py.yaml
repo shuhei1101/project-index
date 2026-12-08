@@ -474,4 +474,94 @@ data_models:
         access: 公開
         default: '[]'
         description: 配信元の設定の `DirectCommitConfig.metadata_only_kinds` を、作業場所と端末の設定の `sources[].direct_commit` で絞らずに記載の順のままコピーしたもの。`direct_commit` を持たない配信元は空
+  - name: RefItem
+    title: ブランチかタグ
+    container: project_index/features/read/types.py
+    usecase: リビジョンの一覧
+    role: DTO
+    summary: ブランチかタグ 1 つ
+    description: '`ApiModel`。'
+    properties:
+      - name: name
+        title: 名前
+        type: str
+        access: 公開
+        description: ブランチかタグの名前
+      - name: commit
+        title: commit
+        type: str
+        access: 公開
+        description: 指す commit の SHA
+  - name: CommitItem
+    title: commit
+    container: project_index/features/read/types.py
+    usecase: リビジョンの一覧
+    role: DTO
+    summary: 最近の commit 1 件
+    description: '`ApiModel`。'
+    properties:
+      - name: commit
+        title: commit
+        type: str
+        access: 公開
+        description: commit の SHA
+      - name: date
+        title: 日時
+        type: str
+        access: 公開
+        description: commit の日時（ISO 8601）
+      - name: subject
+        title: 件名
+        type: str
+        access: 公開
+        description: commit のメッセージの 1 行目
+  - name: RefsResponse
+    title: リビジョンの一覧の応答
+    container: project_index/features/read/types.py
+    usecase: リビジョンの一覧
+    role: DTO
+    summary: GET `/sources/{source}/refs` の応答
+    description: '`ApiModel`。'
+    properties:
+      - name: git
+        title: Git の配信元か
+        type: bool
+        access: 公開
+        description: '`False` のときリビジョンを持たない'
+      - name: default_ref
+        title: 既定のリビジョン
+        type: str
+        access: 公開
+        description: '`default_ref`'
+      - name: branches
+        title: ブランチ
+        type: list[RefItem]
+        access: 公開
+        default: '[]'
+        description: ブランチの並び
+      - name: tags
+        title: タグ
+        type: list[RefItem]
+        access: 公開
+        default: '[]'
+        description: タグの並び
+      - name: commits
+        title: 最近の commit
+        type: list[CommitItem]
+        access: 公開
+        default: '[]'
+        description: 最近の commit の並び
+  - name: DecisionListResponse
+    title: 検討事項の一覧の応答
+    container: project_index/features/read/types.py
+    usecase: 検討事項
+    role: DTO
+    summary: GET `/sources/{source}/decisions` の応答
+    description: '`ApiModel`。'
+    properties:
+      - name: decisions
+        title: 検討事項
+        type: list[DecisionItem]
+        access: 公開
+        description: 検討事項の並び
 visibility: internal

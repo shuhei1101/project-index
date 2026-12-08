@@ -56,11 +56,6 @@ class SeenStore:
             self._conn.executescript(SEEN_SCHEMA)
             self._conn.commit()
 
-    def close(self) -> None:
-        """接続を閉じる。"""
-        with self._lock:
-            self._conn.close()
-
     def __del__(self) -> None:
         with contextlib.suppress(AttributeError, sqlite3.Error):
             self._conn.close()

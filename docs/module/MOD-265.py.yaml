@@ -1,0 +1,53 @@
+id: MOD-265
+title: 索引のサーバー / 検索 / excluded_kinds.py
+lead: '`search_docs` の `filter` の `kind` の条件が、行に閉じる違反で除外した行の種類を指すときの通知を受け持ち、検索の excluded_kinds.py を修正するときに参照する。'
+tags:
+  - name: action:検索
+    main: true
+  - name: topic:配信元
+  - name: topic:警告
+test_files:
+  - tests/unit/project_index/features/search/test_excluded_kinds.py
+functions:
+  - name: excluded_kind_notes
+    title: 除外した種類の通知
+    kind: 関数
+    container: project_index/features/search/excluded_kinds.py
+    usecase: 検索
+    role: 変換
+    summary: '`filter` の `kind` の条件が値に持つ種類のうち、配信元が除外した行の種類の通知を返却する'
+    scope: public
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 参照する場所の配信元
+      - name: filter
+        title: 条件
+        type: Condition | Group | None
+        required: true
+        passing: positional
+        description: '`search_docs` の `filter`'
+    returns:
+      type: list[str]
+      description: 種類ごとに 1 行の通知。該当しなければ空
+    process: |-
+      1. `source.excluded_rows` が空か `filter` が `None` なら空を返却する
+      2. 条件の木をたどり、`field` が `kind` の条件の `values` を集める（`not` の下の条件も含める）
+      3. 集めた値のうち `excluded_rows` の種類に該当するものごとに、`{source.id}: 種類 {kind} は配信から除外しています（{errors を ・ でつないだもの}）` を種類の名前の順に並べる
+    unit_tests:
+      - name: test_excluded_kind_notes
+        case: 正常
+        summary: 除外した種類を指す
+        condition: '`excluded_rows` に `specs` を持つ配信元、`filter` が `kind` の `eq` で `[rules, specs]`'
+        mock: なし
+        expected: '`specs` と `documents[1].schema` の理由を含む 1 行'
+      - name: test_excluded_kind_notes_when_not_excluded
+        case: 正常
+        summary: 除外した種類を指さない
+        condition: 同じ配信元で、`filter` が `kind` の `eq` で `[rules]` のものと `None`
+        mock: なし
+        expected: どちらも空
+visibility: internal

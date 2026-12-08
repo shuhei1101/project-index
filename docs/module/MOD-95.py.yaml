@@ -1,6 +1,6 @@
 id: MOD-95
 title: 索引のサーバー / 文書のMCP / result.py
-lead: ツールの結果・エラーの変換と、2 つの MCP のツール名とプロンプトの ID を受け持ち、文書の MCP の result.py を修正するときに参照する。
+lead: ツールの結果・エラーの変換と、2 つの MCP のサーバー名とプロンプトの ID を受け持ち、文書の MCP の result.py を修正するときに参照する。
 tags:
   - name: tool:mcp
     main: true
@@ -54,67 +54,40 @@ diagrams:
           <<function>>
         }
         click 管理の MCP の組み立て href "id:MOD-93#functions[build_admin_mcp]"
+classes:
+  - name: ToolRow
+    title: ツールの表の行
+    container: project_index/server/mcp/result.py
+    usecase: 共通
+    role: インターフェース
+    summary: 文書の MCP・管理の MCP のツールの表の行が満たす `typing.Protocol`
+    description: '読み取り専用の `name: str`（ツール名）・`annotations: ToolAnnotations`（ツールの注釈）とツールの登録を持つ。要求と結果の型の異なる行を、型引数を持たない 1 つの型で表に並べる。[文書の MCP のツールの行](id:MOD-241#data_models[DocsTool])・[管理の MCP のツールの行](id:MOD-93#data_models[AdminTool]) は継承せず、構造で満たす。'
+    kind: インタフェース
+    methods:
+      - name: register
+        title: ツールの登録
+        kind: メソッド
+        role: 入口
+        summary: 行のツールを MCP に登録する
+        scope: public
+        args:
+          - name: mcp
+            title: MCP
+            type: mcp.server.mcpserver.MCPServer
+            required: true
+            passing: positional
+            description: ツールを登録する MCP
+          - name: handlers
+            title: 配線済みの関数
+            type: Handlers
+            required: true
+            passing: positional
+            description: 起動の『配線済みの関数』
+        returns:
+          type: None
+          description: '-'
+        process: 1. 行のツールを `mcp` に登録する（処理は行の型が持つ）
 constants:
-  - name: TOOL_ANNOTATIONS
-    title: ツールの注釈
-    container: project_index/server/mcp/result.py
-    usecase: 共通
-    summary: ツールごとの `ToolAnnotations`
-    entries:
-      - key: search_docs
-        value: '`readOnlyHint=True`'
-        description: インターフェース定義『文書の検索』
-      - key: describe
-        value: '`readOnlyHint=True`'
-        description: インターフェース定義『配信元の説明』
-      - key: list_changes
-        value: '`readOnlyHint=True`'
-        description: インターフェース定義『変更の一覧』
-      - key: trace_related
-        value: '`readOnlyHint=True`'
-        description: インターフェース定義『関連のたどり』
-      - key: write_docs
-        value: '`readOnlyHint=False`・`destructiveHint=False`'
-        description: インターフェース定義『文書の書き込み』
-      - key: delete_docs
-        value: '`readOnlyHint=False`・`destructiveHint=True`'
-        description: インターフェース定義『文書の削除』
-      - key: list_match_words
-        value: '`readOnlyHint=True`'
-        description: インターフェース定義『用語の一覧』
-      - key: status
-        value: '`readOnlyHint=True`'
-        description: インターフェース定義『状態の取得』
-      - key: reload
-        value: '`readOnlyHint=False`・`destructiveHint=False`'
-        description: インターフェース定義『設定の再読み込み』
-      - key: restart
-        value: '`readOnlyHint=False`・`destructiveHint=True`'
-        description: インターフェース定義『再起動』
-      - key: update
-        value: '`readOnlyHint=False`・`destructiveHint=True`'
-        description: インターフェース定義『更新』
-      - key: check_project
-        value: '`readOnlyHint=True`'
-        description: インターフェース定義『配信元の検査』
-      - key: try_convert
-        value: '`readOnlyHint=True`'
-        description: インターフェース定義『試しの変換』
-      - key: write_nav
-        value: '`readOnlyHint=False`・`destructiveHint=False`'
-        description: インターフェース定義『画面の構成の書き込み』
-  - name: DOCS_TOOL_NAMES
-    title: 文書の MCP のツール名
-    container: project_index/server/mcp/result.py
-    usecase: 共通
-    summary: 文書の MCP が登録するツールの名前（登録の順）
-    value: ("search_docs", "describe", "list_changes", "trace_related", "write_docs", "delete_docs", "list_match_words")
-  - name: ADMIN_TOOL_NAMES
-    title: 管理の MCP のツール名
-    container: project_index/server/mcp/result.py
-    usecase: 共通
-    summary: 管理の MCP が登録するツールの名前（登録の順）
-    value: ("status", "reload", "restart", "update", "check_project", "try_convert", "write_nav")
   - name: DOCS_INSTRUCTIONS_PROMPT_ID
     title: 文書の MCP の instructions のプロンプト
     container: project_index/server/mcp/result.py
@@ -265,7 +238,7 @@ functions:
         type: str
         required: true
         passing: positional
-        description: '`DOCS_TOOL_NAMES`・`ADMIN_TOOL_NAMES` の名前'
+        description: '[文書の MCP のツールの表](id:MOD-241#constants[DOCS_TOOLS])・[管理の MCP のツールの表](id:MOD-93#constants[ADMIN_TOOLS]) の行の `name`'
     returns:
       type: str
       description: '`mcp/{server}/tools/{ツール名の _ を - にした名前}`'
@@ -277,27 +250,6 @@ functions:
         condition: '`tool_prompt_id("docs", "search_docs")`'
         mock: なし
         expected: '`mcp/docs/tools/search-docs`'
-  - name: mcp_prompt_ids
-    title: MCP のプロンプトの ID
-    kind: 関数
-    container: project_index/server/mcp/result.py
-    usecase: 共通
-    role: 変換
-    summary: 2 つの MCP が描画するプロンプトの ID を並べる（起動の `required` に渡す）
-    scope: public
-    is_async: false
-    thread_safe: true
-    returns:
-      type: list[str]
-      description: '`DOCS_INSTRUCTIONS_PROMPT_ID` と、両方の MCP のツールごとの `tool_prompt_id`'
-    process: 1. `DOCS_INSTRUCTIONS_PROMPT_ID`、`DOCS_TOOL_NAMES` の `tool_prompt_id(DOCS_MCP_SERVER, …)`、`ADMIN_TOOL_NAMES` の `tool_prompt_id(ADMIN_MCP_SERVER, …)` をこの順に並べる
-    unit_tests:
-      - name: test_mcp_prompt_ids
-        case: 正常
-        summary: instructions と 14 のツール
-        condition: 引数なし
-        mock: なし
-        expected: 15 件で、先頭が `mcp/project-index/instructions`、`mcp/project-index-admin/tools/check-project` を含む
   - name: tool_unexpected_error
     title: 想定外の例外の変換
     kind: 関数

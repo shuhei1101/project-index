@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import functools
 import inspect
 import logging
 import os
-from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING, Any, Literal
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.types import CallToolResult
+from mcp.types import CallToolResult, ToolAnnotations
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from project_index.features.admin.render import (
@@ -28,15 +28,21 @@ from project_index.features.admin.service import (
 )
 from project_index.features.admin.types import (
     CheckProjectRequest,
+    CheckProjectResult,
     FormatRequest,
+    ReloadResult,
+    ServerStatus,
     TryConvertRequest,
+    TryConvertResult,
     WriteNavRequest,
+    WriteNavResult,
 )
+from project_index.features.lifecycle.types import RestartResult, UpdateResult
 from project_index.features.lifecycle.update import update_clone
 from project_index.features.settings.query import load_terminal_config
 from project_index.server.mcp.result import (
     ADMIN_MCP_SERVER,
-    TOOL_ANNOTATIONS,
+    ToolRow,
     to_tool_result,
     tool_error,
     tool_prompt_id,
@@ -45,7 +51,6 @@ from project_index.shared.errors import ProjectIndexError
 
 if TYPE_CHECKING:
     from project_index.main import Handlers
-    from project_index.shared.runtime import ExecutionSlots
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +58,7 @@ ADMIN_MCP_NAME = "project-index-admin"
 
 __all__ = [
     "ADMIN_MCP_NAME",
+    "ADMIN_TOOLS",
     "build_admin_mcp",
     "check_project",
     "get_status",
@@ -85,104 +91,116 @@ def _signature(model: type[BaseModel]) -> inspect.Signature:
     return inspect.Signature(parameters, return_annotation=CallToolResult)
 
 
-def _register(
-    mcp: MCPServer,
-    name: str,
-    description: str,
-    model: type[BaseModel],
-    call: Callable[[Any], Any],
-    render: Callable[[Any], str] | None = None,
-    *,
-    slots: ExecutionSlots,
-    wait_loaded: Callable[[], Awaitable[None]] | None = None,
-) -> None:
-    """要求のモデルを引数に持つツールを 1 つ登録する（`wait_loaded` があれば呼ぶ前に待つ）。"""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AdminTool[RequestT: BaseModel, ResultT]:
+    """管理の MCP のツール 1 つの登録に要る値を持つ行。"""
 
-    async def tool(**arguments: object) -> CallToolResult:
-        try:
-            request = model(**arguments)
-            if wait_loaded is not None:
-                await wait_loaded()
-            # 文書の MCP の実行スロットが埋まっていても待たない、管理の MCP の専用の実行スロット
-            result = await slots.run_admin(call, request)
-            fmt: Literal["markdown", "json"] = getattr(request, "format", "json")
-            return to_tool_result(result, fmt, render)
-        except (ProjectIndexError, ValidationError) as error:
-            return tool_error(error)
-        except Exception:
-            logger.exception("ツールの処理に失敗した（%s）", name)
-            raise
+    name: str
+    annotations: ToolAnnotations
+    request: type[RequestT]
+    call: Callable[[Handlers, RequestT], ResultT]
+    # `None` は常に JSON
+    render: Callable[[ResultT], str] | None
+    # サービスを呼ぶ前に、配信元の読み込みを待つ
+    waits_loaded: bool = False
 
-    tool.__signature__ = _signature(model)  # type: ignore[attr-defined]
-    tool.__doc__ = description
-    mcp.tool(name=name, description=description, annotations=TOOL_ANNOTATIONS[name])(tool)
+    def register(self, mcp: MCPServer, handlers: Handlers) -> None:
+        """この行のツールを MCP に登録する。"""
+        description = handlers.prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, self.name))
+
+        async def tool(**arguments: object) -> CallToolResult:
+            try:
+                request = self.request(**arguments)
+                if self.waits_loaded:
+                    await handlers.registry.wait_loaded()
+                # 文書の MCP の実行スロットが埋まっていても待たない、管理の MCP の専用の実行スロット
+                result = await handlers.slots.run_admin(self.call, handlers, request)
+                fmt: Literal["markdown", "json"] = getattr(request, "format", "json")
+                return to_tool_result(result, fmt, self.render)
+            except (ProjectIndexError, ValidationError) as error:
+                return tool_error(error)
+            except Exception:
+                logger.exception("ツールの処理に失敗した（%s）", self.name)
+                raise
+
+        tool.__signature__ = _signature(self.request)  # type: ignore[attr-defined]
+        tool.__doc__ = description
+        mcp.tool(name=self.name, description=description, annotations=self.annotations)(tool)
+
+
+def _update(handlers: Handlers, request: NoArguments) -> UpdateResult:
+    """呼ばれた時点の端末の設定を再読み込みして（違反なら更新せずに伝える）クローンを更新する。"""
+    return update_clone(
+        handlers.terminal.clone,
+        control=handlers.restart,
+        mdmark_ref=load_terminal_config(handlers.terminal.file).mdmark_ref,
+    )
+
+
+READ_ONLY = ToolAnnotations(read_only_hint=True)
+
+# 管理の MCP が登録するツールの行（登録の順）
+ADMIN_TOOLS: tuple[ToolRow, ...] = (
+    AdminTool[FormatRequest, ServerStatus](
+        name="status",
+        annotations=READ_ONLY,
+        request=FormatRequest,
+        call=lambda handlers, request: get_status(handlers, env=os.environ),
+        render=render_status,
+    ),
+    AdminTool[FormatRequest, ReloadResult](
+        name="reload",
+        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False),
+        request=FormatRequest,
+        call=lambda handlers, request: reload_config(handlers),
+        render=render_reload,
+        waits_loaded=True,
+    ),
+    AdminTool[NoArguments, RestartResult](
+        name="restart",
+        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True),
+        request=NoArguments,
+        call=lambda handlers, request: handlers.restart.request(),
+        render=None,
+    ),
+    AdminTool[NoArguments, UpdateResult](
+        name="update",
+        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True),
+        request=NoArguments,
+        call=_update,
+        render=None,
+        waits_loaded=True,
+    ),
+    AdminTool[CheckProjectRequest, CheckProjectResult](
+        name="check_project",
+        annotations=READ_ONLY,
+        request=CheckProjectRequest,
+        call=lambda handlers, request: check_project(request, handlers=handlers),
+        render=render_check,
+        waits_loaded=True,
+    ),
+    AdminTool[TryConvertRequest, TryConvertResult](
+        name="try_convert",
+        annotations=READ_ONLY,
+        request=TryConvertRequest,
+        call=lambda handlers, request: try_convert(request, handlers=handlers),
+        render=None,
+        waits_loaded=True,
+    ),
+    AdminTool[WriteNavRequest, WriteNavResult](
+        name="write_nav",
+        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False),
+        request=WriteNavRequest,
+        call=lambda handlers, request: write_nav(request, handlers=handlers),
+        render=render_write_nav,
+        waits_loaded=True,
+    ),
+)
 
 
 def build_admin_mcp(handlers: Handlers) -> MCPServer:
-    """6 つのツールを持つ管理の MCP を作る。"""
+    """管理の MCP のツールの表のツールを持つ管理の MCP を作る。"""
     mcp = MCPServer(ADMIN_MCP_NAME)
-    register = functools.partial(_register, slots=handlers.slots)
-    register(
-        mcp,
-        "status",
-        handlers.prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, "status")),
-        FormatRequest,
-        lambda request: get_status(handlers, env=os.environ),
-        render_status,
-    )
-    register(
-        mcp,
-        "reload",
-        handlers.prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, "reload")),
-        FormatRequest,
-        lambda request: reload_config(handlers),
-        render_reload,
-        wait_loaded=lambda: handlers.registry.wait_loaded(),
-    )
-    register(
-        mcp,
-        "restart",
-        handlers.prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, "restart")),
-        NoArguments,
-        lambda request: handlers.restart.request(),
-    )
-    register(
-        mcp,
-        "update",
-        handlers.prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, "update")),
-        NoArguments,
-        lambda request: update_clone(
-            handlers.terminal.clone,
-            control=handlers.restart,
-            # 呼ばれた時点の端末の設定を再読み込みする（違反なら更新せずに伝える）
-            mdmark_ref=load_terminal_config(handlers.terminal.file).mdmark_ref,
-        ),
-        wait_loaded=lambda: handlers.registry.wait_loaded(),
-    )
-    register(
-        mcp,
-        "check_project",
-        handlers.prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, "check_project")),
-        CheckProjectRequest,
-        lambda request: check_project(request, handlers=handlers),
-        render_check,
-        wait_loaded=lambda: handlers.registry.wait_loaded(),
-    )
-    register(
-        mcp,
-        "try_convert",
-        handlers.prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, "try_convert")),
-        TryConvertRequest,
-        lambda request: try_convert(request, handlers=handlers),
-        wait_loaded=lambda: handlers.registry.wait_loaded(),
-    )
-    register(
-        mcp,
-        "write_nav",
-        handlers.prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, "write_nav")),
-        WriteNavRequest,
-        lambda request: write_nav(request, handlers=handlers),
-        render_write_nav,
-        wait_loaded=lambda: handlers.registry.wait_loaded(),
-    )
+    for row in ADMIN_TOOLS:
+        row.register(mcp, handlers)
     return mcp

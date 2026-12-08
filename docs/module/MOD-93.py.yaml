@@ -24,19 +24,23 @@ diagrams:
     diagram: |-
       classDiagram
         direction TD
+        管理の MCP の組み立て ..> 管理の MCP のツールの表
         管理の MCP の組み立て ..> ツールの結果
         管理の MCP の組み立て ..> ツールのエラーの変換
-        管理の MCP の組み立て ..> 状態の取得
-        管理の MCP の組み立て ..> 設定の再読み込み
-        管理の MCP の組み立て ..> 配信元の検査
-        管理の MCP の組み立て ..> 試しの変換
-        管理の MCP の組み立て ..> 再起動の制御
-        管理の MCP の組み立て ..> クローンの更新
-        管理の MCP の組み立て ..> 状態の文
-        管理の MCP の組み立て ..> 再読み込みの文
-        管理の MCP の組み立て ..> 検査の文
+        管理の MCP のツールの表 ..> 状態の取得
+        管理の MCP のツールの表 ..> 設定の再読み込み
+        管理の MCP のツールの表 ..> 配信元の検査
+        管理の MCP のツールの表 ..> 試しの変換
+        管理の MCP のツールの表 ..> 再起動の制御
+        管理の MCP のツールの表 ..> クローンの更新
+        管理の MCP のツールの表 ..> 状態の文
+        管理の MCP のツールの表 ..> 再読み込みの文
+        管理の MCP のツールの表 ..> 検査の文
         class 管理の MCP の組み立て {
           <<function>>
+        }
+        class 管理の MCP のツールの表 {
+          <<constant>>
         }
         class ツールの結果 {
           <<function>>
@@ -89,6 +93,34 @@ constants:
     usecase: 共通
     summary: '`initialize` で返すサーバーの名前'
     value: '"project-index-admin"'
+  - name: ADMIN_TOOLS
+    title: 管理の MCP のツールの表
+    container: project_index/server/mcp/admin.py
+    usecase: 共通
+    summary: 管理の MCP が登録するツールの行（登録の順）
+    description: 型は `tuple[ToolRow, ...]`（要求と結果の型の異なる行を、型引数を持たない [ツールの表の行](id:MOD-95#classes[ToolRow]) で並べる）。
+    entries:
+      - key: status
+        value: 注釈 `readOnlyHint=True`、要求 `FormatRequest`、呼び出し 状態の取得（`env` は `os.environ`）、描画 状態の文、`waits_loaded=False`
+        description: インターフェース定義『状態の取得』
+      - key: reload
+        value: 注釈 `readOnlyHint=False`・`destructiveHint=False`、要求 `FormatRequest`、呼び出し 設定の再読み込み、描画 再読み込みの文、`waits_loaded=True`
+        description: インターフェース定義『設定の再読み込み』
+      - key: restart
+        value: 注釈 `readOnlyHint=False`・`destructiveHint=True`、要求 `NoArguments`、呼び出し 再起動の制御の再起動の要求（`handlers.restart.request()`）、描画 `None`、`waits_loaded=False`
+        description: インターフェース定義『再起動』
+      - key: update
+        value: 注釈 `readOnlyHint=False`・`destructiveHint=True`、要求 `NoArguments`、呼び出し クローンの更新（クローンは端末の設定の `clone`、`control` は `handlers.restart`、`mdmark_ref` は呼ばれた時点で端末の設定のファイル `handlers.terminal.file` を再読み込みした値（端末の設定の読み込み）。再読み込みが `TerminalConfigInvalidError` を送出したらクローンの更新を呼ばずに伝える）、描画 `None`、`waits_loaded=True`
+        description: インターフェース定義『更新』
+      - key: check_project
+        value: 注釈 `readOnlyHint=True`、要求 `CheckProjectRequest`、呼び出し 配信元の検査、描画 検査の文、`waits_loaded=True`
+        description: インターフェース定義『配信元の検査』
+      - key: try_convert
+        value: 注釈 `readOnlyHint=True`、要求 `TryConvertRequest`、呼び出し 試しの変換、描画 `None`、`waits_loaded=True`
+        description: インターフェース定義『試しの変換』
+      - key: write_nav
+        value: 注釈 `readOnlyHint=False`・`destructiveHint=False`、要求 `WriteNavRequest`、呼び出し 画面の構成の書き込み、描画 画面の構成の書き込みの文、`waits_loaded=True`
+        description: インターフェース定義『画面の構成の書き込み』
 functions:
   - name: build_admin_mcp
     title: 管理の MCP の組み立て
@@ -96,7 +128,7 @@ functions:
     container: project_index/server/mcp/admin.py
     usecase: 共通
     role: 入口
-    summary: '7 つのツールを持つ管理の MCP を作る'
+    summary: '管理の MCP のツールの表のツールを持つ管理の MCP を作る'
     scope: public
     args:
       - name: handlers
@@ -110,24 +142,15 @@ functions:
       description: 管理の MCP
     process: |-
       1. `MCPServer(ADMIN_MCP_NAME)` を作る
-      2. `ADMIN_TOOL_NAMES` のツールを、`description` を `handlers.prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, 名前))` にして `TOOL_ANNOTATIONS` の注釈で登録する（今の説明の文は各ツールの YAML へ移す）。引数はインターフェース定義の `request` をキーワード引数で受ける
-      3. 各ツールは次のサービスを 管理の MCP の実行スロット（`handlers.slots.run_admin`） で呼び、結果をツールの結果にする。`status`・`restart` 以外は、呼ぶ前に `await handlers.registry.wait_loaded()` で配信元の読み込みを待つ
-         - `status`: 状態の取得（`env` は `os.environ`）。`render` は状態の文
-         - `reload`: 設定の再読み込み。`render` は再読み込みの文
-         - `restart`: 再起動の制御の再起動の要求（`handlers.restart.request()`）。`render` は `None`
-         - `update`: クローンの更新（クローンは端末の設定の `clone`、`control` は `handlers.restart`、`mdmark_ref` は呼ばれた時点で端末の設定のファイル `handlers.terminal.file` を再読み込みした値（端末の設定の読み込み））。再読み込みが `TerminalConfigInvalidError` を送出したらクローンの更新を呼ばずに伝える。`render` は `None`
-         - `check_project`: 配信元の検査。`render` は検査の文
-         - `try_convert`: 試しの変換。`render` は `None`
-         - `write_nav`: 画面の構成の書き込み。`render` は画面の構成の書き込みの文
-         - `ProjectIndexError` と `pydantic.ValidationError` はツールのエラーの変換の結果を返す。それ以外の例外は `[error]` ツールの処理に失敗した（ツール名・例外）を書いて MCP の既定に任せる
-      4. 作った MCP を返す
+      2. [管理の MCP のツールの表](id:MOD-93#constants[ADMIN_TOOLS]) の行ごとに、行のツールの登録（`行.register(mcp, handlers)`）を呼ぶ
+      3. 作った MCP を返す
     unit_tests:
       - name: test_build_admin_mcp
         case: 正常
         summary: ツールと注釈
         condition: '`list_tools` を呼ぶ'
         mock: 配線済みの関数（偽物）
-        expected: 7 つのツールが並び、`write_nav` の `destructiveHint` が `False`、`restart`・`update` の `destructiveHint` が `True`、`status`・`check_project`・`try_convert` の `readOnlyHint` が `True`
+        expected: '`ADMIN_TOOLS` の行の数のツールが表の順に並び、`write_nav` の `destructiveHint` が `False`、`restart`・`update` の `destructiveHint` が `True`、`status`・`check_project`・`try_convert` の `readOnlyHint` が `True`'
       - name: test_build_admin_mcp_when_call
         case: 正常
         summary: サービスへの受け渡し
@@ -145,5 +168,81 @@ functions:
         summary: ツールの説明をプロンプトの YAML から描画する
         condition: '`list_tools` と `initialize` を呼ぶ'
         mock: 配線済みの関数（偽物。`prompts` は同梱した YAML を読んだ一式）
-        expected: 7 つのツールの説明がそれぞれ `prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, 名前))` と同じで、`instructions` が無い
+        expected: 全てのツールの説明がそれぞれ `prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, 名前))` と同じで、`instructions` が無い
 visibility: internal
+data_models:
+  - name: NoArguments
+    title: 引数の無い要求
+    container: project_index/server/mcp/admin.py
+    usecase: 共通
+    role: DTO
+    summary: 引数を持たないツール（`restart`・`update`）の要求のモデル
+    description: '`pydantic.BaseModel`。`model_config = ConfigDict(extra="forbid")` で、フィールドを持たない。'
+  - name: AdminTool
+    title: 管理の MCP のツールの行
+    container: project_index/server/mcp/admin.py
+    usecase: 共通
+    role: DTO
+    summary: 管理の MCP のツール 1 つの登録に要る値を持つ行
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。要求のモデルの型 `RequestT`（`BaseModel` の派生）と結果の型 `ResultT` を型引数に持つ（`class AdminTool[RequestT: BaseModel, ResultT]`）。[ツールの表の行](id:MOD-95#classes[ToolRow]) を構造で満たす。'
+    properties:
+      - name: name
+        title: ツール名
+        type: str
+        description: MCP のツール名。プロンプトの ID（ツールのプロンプトの ID）にも使用する
+      - name: annotations
+        title: 注釈
+        type: mcp.types.ToolAnnotations
+        description: ツールの `readOnlyHint`・`destructiveHint`
+      - name: request
+        title: 要求のモデル
+        type: type[RequestT]
+        description: 引数を受ける要求のモデル。ツールの入力のスキーマもこのモデルから作る
+      - name: call
+        title: サービスの呼び出し
+        type: Callable[[Handlers, RequestT], ResultT]
+        description: 配線済みの関数と要求を受けてサービスを呼ぶ関数。管理の MCP の実行スロットの中で呼ばれる
+      - name: render
+        title: Markdown の組み立て
+        type: Callable[[ResultT], str] | None
+        description: '結果から `format: markdown` の文を作る関数。`None` は常に JSON'
+      - name: waits_loaded
+        title: 配信元の読み込みを待つ
+        type: bool
+        default: 'False'
+        description: '`True` のツールは、サービスを呼ぶ前に `await handlers.registry.wait_loaded()` で配信元の読み込みを待つ'
+    methods:
+      - name: register
+        title: ツールの登録
+        kind: メソッド
+        role: 入口
+        summary: この行のツールを MCP に登録する
+        description: 要求と結果は型引数 `RequestT`・`ResultT` のまま扱い、`Any` にしない。
+        scope: public
+        args:
+          - name: mcp
+            title: MCP
+            type: mcp.server.mcpserver.MCPServer
+            required: true
+            passing: positional
+            description: ツールを登録する MCP
+          - name: handlers
+            title: 配線済みの関数
+            type: Handlers
+            required: true
+            passing: positional
+            description: 起動の『配線済みの関数』
+        returns:
+          type: None
+          description: '-'
+        process: |-
+          1. `description` を `handlers.prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, self.name))` にして、`annotations` の注釈でツールを `mcp` に登録する。引数は `request` の要求のモデルのフィールドをキーワード引数で受ける
+          2. ツールは、引数で `request` の要求のモデルを作り、`waits_loaded` が `True` なら `await handlers.registry.wait_loaded()` で配信元の読み込みを待ってから、`call(handlers, 要求)` を 管理の MCP の実行スロット（`handlers.slots.run_admin`） で呼び、`render` で結果をツールの結果にする
+             - `ProjectIndexError` と `pydantic.ValidationError` はツールのエラーの変換の結果を返す。それ以外の例外は `[error]` ツールの処理に失敗した（ツール名・例外）を書いて MCP の既定に任せる
+        unit_tests:
+          - name: test_admin_tool_register
+            case: 正常
+            summary: 1 行の登録
+            condition: 表の 1 行の `register` を空の `MCPServer` に呼び、`list_tools` を呼ぶ
+            mock: 配線済みの関数（偽物）
+            expected: その行の `name` と `annotations` のツールが 1 つ並ぶ

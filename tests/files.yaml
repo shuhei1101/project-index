@@ -439,6 +439,16 @@ files:
   related:
   - to: plugins/project-index/hooks/session_start.py
     type: tests
+- path: unit/plugins/project_index/hooks/test_terminal_settings.py
+  name: フックの端末の設定の場所とポートの規則の単体テスト
+  description: フックの端末の設定の terminal_settings.py の単体テストを受け持ち、フックの端末の設定の terminal_settings.py のテストを修正するときに参照する。
+  tags:
+  - topic:フック
+  - topic:端末の設定
+  - tool:pytest
+  related:
+  - to: plugins/project-index/hooks/terminal_settings.py
+    type: tests
 - path: unit/project_index/conftest.py
   name: 索引のサーバーの単体テストの共通の準備
   description: 端末の設定・配信元の行・配信中の配信元・部品の見本を作るフィクスチャを受け持ち、索引のサーバーの単体テストの準備を修正するときに参照する。
@@ -908,6 +918,16 @@ files:
   related:
   - to: src/project_index/features/search/cursor.py
     type: tests
+- path: unit/project_index/features/search/test_excluded_kinds.py
+  name: 除外した種類の通知の単体テスト
+  description: 検索の excluded_kinds.py の単体テストを受け持ち、検索の excluded_kinds.py のテストを修正するときに参照する。
+  tags:
+  - topic:検索
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/features/search/excluded_kinds.py
+    type: tests
 - path: unit/project_index/features/search/test_fields.py
   name: 項目の値・計算項目・使える項目・見出しの行の単体テスト
   description: 検索の fields.py の単体テストを受け持ち、検索の fields.py のテストを修正するときに参照する。
@@ -1133,6 +1153,24 @@ files:
   related:
   - to: src/project_index/features/write/apply.py
     type: tests
+- path: unit/project_index/features/write/test_commit_documents.py
+  name: 直コミットの書き込みとコミットの単体テスト
+  description: 書き込みの commit_documents.py の単体テストを受け持ち、書き込みの commit_documents.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/commit_documents.py
+    type: tests
+- path: unit/project_index/features/write/test_commit_target.py
+  name: 直コミットの書き込みのロックのキーの単体テスト
+  description: 書き込みの commit_target.py の単体テストを受け持ち、書き込みの commit_target.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/commit_target.py
+    type: tests
 - path: unit/project_index/features/write/test_conflict.py
   name: 書き込みの API が衝突したときのブランチへのコミットとスクリプトの実行の単体テスト
   description: 書き込みの conflict.py の単体テストを受け持ち、書き込みの conflict.py のテストを修正するときに参照する。
@@ -1188,6 +1226,15 @@ files:
   related:
   - to: src/project_index/features/write/locks.py
     type: tests
+- path: unit/project_index/features/write/test_operations.py
+  name: '`write_docs` の操作のモデルと引数の検査の単体テスト'
+  description: 書き込みの operations.py の単体テストを受け持ち、書き込みの operations.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/operations.py
+    type: tests
 - path: unit/project_index/features/write/test_placement.py
   name: 新しい文書の配置先の単体テスト
   description: 書き込みの placement.py の単体テストを受け持ち、書き込みの placement.py のテストを修正するときに参照する。
@@ -1242,6 +1289,15 @@ files:
   related:
   - to: src/project_index/features/write/service.py
     type: tests
+- path: unit/project_index/features/write/test_session.py
+  name: 書き込みのバージョンの確かめの単体テスト
+  description: 書き込みの session.py の単体テストを受け持ち、書き込みの session.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/session.py
+    type: tests
 - path: unit/project_index/integrations/test_git.py
   name: git の実行と、リポジトリの直下の解決の単体テスト
   description: 履歴の git.py の単体テストを受け持ち、履歴の git.py のテストを修正するときに参照する。
@@ -1287,8 +1343,26 @@ files:
   related:
   - to: src/project_index/server/mcp/docs.py
     type: tests
+- path: unit/project_index/server/mcp/test_docs_tools.py
+  name: 文書の MCP のツールの表と登録の単体テスト
+  description: 文書のMCPの docs_tools.py の単体テストを受け持ち、文書のMCPの docs_tools.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のMCP
+  - tool:pytest
+  related:
+  - to: src/project_index/server/mcp/docs_tools.py
+    type: tests
+- path: unit/project_index/server/mcp/test_prompt_ids.py
+  name: 2 つの MCP のプロンプトの ID の単体テスト
+  description: 文書のMCPの prompt_ids.py の単体テストを受け持ち、文書のMCPの prompt_ids.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のMCP
+  - tool:pytest
+  related:
+  - to: src/project_index/server/mcp/prompt_ids.py
+    type: tests
 - path: unit/project_index/server/mcp/test_result.py
-  name: ツールの結果・エラーの変換と、2 つの MCP のツール名とプロンプトの IDの単体テスト
+  name: ツールの結果・エラーの変換の単体テスト
   description: 文書のMCPの result.py の単体テストを受け持ち、文書のMCPの result.py のテストを修正するときに参照する。
   tags:
   - topic:文書のMCP
@@ -1431,6 +1505,15 @@ files:
   related:
   - to: src/project_index/shared/yaml_io.py
     type: tests
+- path: unit/project_index/test_commands.py
+  name: '`migrate`・`files`・`outline`・`changed`・`checkpoint`・`links`・`skew` の実行の単体テスト'
+  description: 起動の commands.py の単体テストを受け持ち、起動の commands.py のテストを修正するときに参照する。
+  tags:
+  - topic:起動
+  - tool:pytest
+  related:
+  - to: src/project_index/commands.py
+    type: tests
 - path: unit/project_index/test_main.py
   name: '`project-index` コマンドの引数の組み立てと mainの単体テスト'
   description: '`project-index` のサブコマンドごとの引数の組み立てと `--version`・`--help`・引数なしの終了を確認する単体テストを受け持ち、コマンドの引数を追加・変更するときに参照する。'
@@ -1440,9 +1523,38 @@ files:
   related:
   - to: src/project_index/__main__.py
     type: tests
+- path: unit/project_index/test_module_docs.py
+  name: モジュール構成の設計書と実装の定義の一致の単体テスト
+  description: '`docs/module/*.py.yaml` の要素と `src/` のファイルを `ast` で解析した定義を比べる単体テストを受け持ち、照合の決まりを修正するときに参照する。'
+  tags:
+  - topic:パッケージ
+  - topic:設計書
+  - tool:pytest
+  related:
+  - to: MOD-1
+    type: tests
+- path: unit/project_index/test_module_lines.py
+  name: モジュールの行数の単体テスト
+  description: '`src/project_index` の `.py` の行数を基準のファイルと比べる単体テストを受け持ち、行数の上限や基準の扱いを修正するときに参照する。'
+  tags:
+  - topic:パッケージ
+  - tool:pytest
+  related:
+  - to: MOD-1
+    type: tests
+- path: unit/project_index/test_reload.py
+  name: 配信元の再読み込みの単体テスト
+  description: 起動の reload.py の単体テストを受け持ち、起動の reload.py のテストを修正するときに参照する。
+  tags:
+  - topic:起動
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/reload.py
+    type: tests
 - path: unit/project_index/test_serve.py
-  name: '`project-index serve`・`project-index migrate` の部品の配線と、配信元の再読み込みの単体テスト'
-  description: '`serve`・`migrate`・`changed`・`checkpoint` の実行と、部品の配線・配信元の再読み込み・待ち受けのポートの検査を確認する単体テストを受け持ち、起動と配線を変えるときに参照する。'
+  name: '`project-index serve` の部品の配線と待ち受けの単体テスト'
+  description: '`serve` の部品の配線・待ち受けのポートの検査を確認する単体テストを受け持ち、起動と配線を変えるときに参照する。'
   tags:
   - topic:起動
   - tool:pytest

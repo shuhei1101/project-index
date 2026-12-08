@@ -6,7 +6,7 @@ tags:
   - name: topic:lint
   - name: tool:uv
   - name: tool:ruff
-  - name: tool:pyright
+  - name: tool:basedpyright
 categories:
   - name: 環境構築（クローン直後）
     commands: |-
@@ -119,10 +119,18 @@ categories:
       ```bash
       uv run project-index files --root {配信元のフォルダ} --paths {範囲の glob}
       ```
+
+      3. 明示した `Any` を修正したら、型検査の既存の違反の基準（`.basedpyright/baseline.json`）を更新し、修正と一緒に commit する（基準へ新規の違反を追加しない）
+
+      ```bash
+      uv run basedpyright --writebaseline
+      ```
+
+      4. 400 行以上のモジュールを分けて行数が減ったら、行数の基準（`tests/unit/project_index/module_lines_baseline.json`）のその行を減った行数へ更新し（400 行未満になったら行を削除し）、修正と一緒に commit する
     verification:
       state: 済
-      date: '2026-11-12'
-      detail: 作業 PR の worktree で `migrate --plan --source dev-docs.yaml` が終了コード 0 で終わり、`files --root docs/guide --paths "*.md"` がファイル名を出すことを確認した
+      date: '2026-12-08'
+      detail: 作業 PR の worktree で `migrate --plan --source dev-docs.yaml` が終了コード 0 で終わり、`files --root docs/guide --paths "*.md"` がファイル名を出すことを確認した（2026-11-12）。3 は実行して基準を書き出した後の `uv run basedpyright` が 0 errors で終わり、4 は更新の後に `test_module_lines.py` が通ることを確認した
 id: CMD-1
 visibility: internal
 prerequisites:

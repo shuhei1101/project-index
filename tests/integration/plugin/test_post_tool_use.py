@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import re
+import shutil
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from contextlib import AbstractContextManager
+
+    from tests.integration.plugin.conftest import ContextServer, HookRun
 
 HOOKS_DIR = Path(__file__).parents[3] / "plugins" / "project-index" / "hooks"
 NOTICE = "書き込んだファイルは配信元の管理用の YAML の範囲にあります。"
@@ -22,6 +26,8 @@ def _hooks_with_notice_timeout(tmp_path: Path, seconds: float) -> Path:
     folder = tmp_path / "hooks"
     folder.mkdir()
     (folder / "post_tool_use.py").write_text(replaced, encoding="utf-8")
+    # フックは同じフォルダの端末の設定のモジュールを import する
+    shutil.copy(HOOKS_DIR / "terminal_settings.py", folder)
     return folder
 
 
@@ -55,6 +61,29 @@ def test_normal(
     assert result.output == {
         "hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": NOTICE}
     }
+
+
+def test_normal_when_port_in_terminal_config(
+    tmp_path: Path,
+    run_hook: Callable[..., HookRun],
+    context_server: Callable[..., AbstractContextManager[ContextServer]],
+) -> None:
+    """PROJECT_INDEX_PORT が無ければ端末の設定の port へ問い合わせる（正常系）。"""
+    # 準備
+    event, target = _edit_event(tmp_path)
+    settings = tmp_path / "settings.yaml"
+    with context_server(response={"notices": [], "additional_context": NOTICE}) as server:
+        settings.write_text(f'version: "1"\nport: {server.port}\n', encoding="utf-8")
+        # 実行
+        result = run_hook(
+            "post_tool_use",
+            event,
+            {"PROJECT_INDEX_PORT": "", "PROJECT_INDEX_CONFIG": str(settings)},
+        )
+    # 検証
+    assert result.code == 0
+    assert server.bodies == [{"session_id": "s1", "paths": [str(target)]}]
+    assert result.output["hookSpecificOutput"]["additionalContext"] == NOTICE
 
 
 def test_normal_when_mcp_tool(

@@ -26,7 +26,7 @@ diagrams:
       class 書き込みと削除の直コミット {
         <<function>>
       }
-      click 書き込みと削除の直コミット href "id:MOD-84#functions[commit_documents]"
+      click 書き込みと削除の直コミット href "id:MOD-261#functions[commit_documents]"
 functions:
 - name: build_write_router
   title: 書き込みの API の入口

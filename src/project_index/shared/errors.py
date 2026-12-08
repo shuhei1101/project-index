@@ -145,6 +145,15 @@ class UnknownKindError(ProjectIndexError):
 
 
 @dataclass(kw_only=True)
+class KindNotServedError(ProjectIndexError):
+    """除外した行の種類。"""
+
+    status: ClassVar[int] = 400
+    kind: str
+    violations: list[Violation] = field(default_factory=list[Violation])
+
+
+@dataclass(kw_only=True)
 class DocumentNotFoundError(ProjectIndexError):
     """無い文書。"""
 

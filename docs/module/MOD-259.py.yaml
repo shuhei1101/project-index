@@ -1,0 +1,134 @@
+id: MOD-259
+title: 索引のサーバー / 書き込み / commit_documents_apply.py
+lead: 書き込みの API の書き込みと削除の確認と適用を受け持ち、書き込みの commit_documents_apply.py を修正するときに参照する。
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+  - name: action:コミット
+data_models:
+  - name: CommittedDocuments
+    title: 書き込みの API の適用の結果
+    container: project_index/features/write/commit_documents_apply.py
+    usecase: 直コミット
+    role: 値
+    summary: 書き込みの API の書き込みと削除を適用した結果
+    description: '`@dataclass`。'
+    properties:
+      - name: applied
+        title: 操作を順に適用した結果
+        type: AppliedOperations
+        description: 操作を順に適用した結果
+      - name: deleted
+        title: 消す文書
+        type: DeletedDocuments | None
+        description: 消す文書
+      - name: tables
+        title: 種類の行の並び
+        type: list[DocumentTable]
+        description: 種類の行の並び
+functions:
+  - name: check_commit_documents_size
+    title: 書き込みの API の件数の確認
+    kind: 関数
+    container: project_index/features/write/commit_documents_apply.py
+    usecase: 直コミット
+    role: 検証
+    summary: 書き込みと削除の件数の合計と、書き込みの操作の必須のキーを確認する
+    scope: public
+    args:
+      - name: request
+        title: 要求
+        type: CommitDocumentsRequest
+        required: true
+        passing: positional
+        description: 要求
+    returns:
+      type: None
+      description: なし
+  - name: check_commit_documents_content
+    title: 書き込みの API の内容の確認
+    kind: 関数
+    container: project_index/features/write/commit_documents_apply.py
+    usecase: 直コミット
+    role: 検証
+    summary: 書き換わる文書の種類・本文を断る種類の本文・秘密の値を確認する（許可していない種類を先に判定する）
+    scope: public
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 配信元
+      - name: committable
+        title: 作業場所から直コミットできる種類
+        type: frozenset[str]
+        required: true
+        passing: positional
+        description: 作業場所から直コミットできる種類
+      - name: changed
+        title: 書き換わる文書の並び
+        type: list[tuple[str, int, str, str]]
+        required: true
+        passing: positional
+        description: 書き換わる文書の並び
+      - name: before
+        title: 変更を適用する前の文書
+        type: Mapping[str, Document]
+        required: true
+        passing: positional
+        description: 変更を適用する前の文書
+      - name: after
+        title: 変更を適用した後の文書
+        type: Mapping[str, Document]
+        required: true
+        passing: positional
+        description: 変更を適用した後の文書
+      - name: deleted
+        title: 消す文書
+        type: frozenset[str]
+        required: false
+        default: frozenset()
+        passing: positional
+        description: 消す文書
+    returns:
+      type: None
+      description: なし
+  - name: apply_commit_documents
+    title: 書き込みの API の適用
+    kind: 関数
+    container: project_index/features/write/commit_documents_apply.py
+    usecase: 直コミット
+    role: サービス
+    summary: 書き込み・削除の順に適用し、書き換わる文書と書き込む前の文書を返却する
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: 文書の検査
+      - name: request
+        title: 要求
+        type: CommitDocumentsRequest
+        required: true
+        passing: positional
+        description: 要求
+      - name: now
+        title: 今の時刻
+        type: datetime
+        required: true
+        passing: positional
+        description: 今の時刻
+    returns:
+      type: tuple[CommittedDocuments, list[tuple[str, int, str, str]], dict[str, Document]]
+      description: 書き込み・削除の順に適用し、書き換わる文書と書き込む前の文書を返却する
+visibility: internal

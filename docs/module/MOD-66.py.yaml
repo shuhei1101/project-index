@@ -29,7 +29,7 @@ diagrams:
         }
         click 端末の設定の入口 href "id:MOD-65#functions[build_settings_router]"
         click 端末の設定の検証 href "id:MOD-64#functions[validate_terminal_config]"
-        click 配信元の再読み込み href "id:MOD-89#functions[reload_sources]"
+        click 配信元の再読み込み href "id:MOD-263#functions[reload_sources]"
 functions:
   - name: save_sources
     title: 配信元の保存

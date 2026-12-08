@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from typing import Self
 
     from project_index.features.documents.types import SyncReport
+    from project_index.features.sources.types import ExcludedRow
 
 # `check_project` が返す同期のずれの内訳の件数
 SYNC_ITEMS_LIMIT = 50
@@ -65,6 +66,22 @@ class SyncItem:
 
 
 @dataclass(frozen=True)
+class ExcludedRowItem:
+    """`status`・`check_project` が返却する、行に閉じる違反で配信から除外する `documents[]` の行。"""
+
+    # `documents[]` の行の番号（0 始まり）
+    index: int
+    kind: str
+    # `{キーのパス}: {理由}`
+    errors: list[str]
+
+    @classmethod
+    def of(cls, row: ExcludedRow) -> Self:
+        """配信元の除外した行から作る。"""
+        return cls(index=row.index, kind=row.kind, errors=list(row.errors))
+
+
+@dataclass(frozen=True)
 class SourceState:
     """`status` と `reload` が返す配信元 1 つの状態。"""
 
@@ -74,6 +91,8 @@ class SourceState:
     config_version: str | None
     version_state: VersionState | None
     sync: SyncCounts | None
+    # `serving` のとき、行に閉じる違反で配信から除外した行
+    excluded_rows: list[ExcludedRowItem] = field(default_factory=list[ExcludedRowItem])
 
 
 @dataclass(frozen=True)
@@ -171,6 +190,8 @@ class CheckProjectResult:
     sync: CheckSync | None
     warnings: list[Violation] = field(default_factory=list[Violation])
     alias_schema_version: str = ""
+    # 起動・`reload` で配信から除外する行。配信元に及ぶ違反があれば空
+    excluded_rows: list[ExcludedRowItem] = field(default_factory=list[ExcludedRowItem])
 
 
 class TryConvertRequest(BaseModel):

@@ -183,6 +183,36 @@ flows:
       - '`additionalContext` に返却済みの記録を削除できなかったこと、打ち切った秒数（`FORGET_TIMEOUT_SEC`）と、前に返却した文書は `repeat_seen: true` で再取得できる旨がある'
       - プロセスを起動していない
     test: test_normal_when_forget_failed
+  - name: 正常系（端末の設定のポート）
+    summary: '`PROJECT_INDEX_PORT` が無ければ端末の設定の `port` へ接続して確認する'
+    setup:
+      - name: Mock
+        description: 受けた要求を記録する HTTP サーバーを一時のポートで立てる
+      - name: 端末の設定
+        description: '`port:` にそのポートを持つ `settings.yaml` を `PROJECT_INDEX_CONFIG` で指し、`PROJECT_INDEX_PORT` を未設定にする'
+      - name: 入力
+        description: '`source: startup` と `session_id`・`cwd` の JSON を stdin に渡す'
+    flow: |-
+      <!-- map: {"title": "正常系（端末の設定のポート）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant H as セッション開始のフック
+        participant S as project-index
+
+        C->>H: stdin（session_id・cwd・source）
+        H->>H: 端末の設定の port を接続先にする
+        H-->>S: そのポートへの接続
+        H-->>C: 出力なし（終了コード 0）
+      ```
+
+      <!-- /map -->
+    expected:
+      - stdout が空
+      - 終了コード 0、プロセスを起動していない
+      - 同じ端末の設定で `PROJECT_INDEX_PORT` に別の空きポートを指定すると、つながらずに端末の設定の `clone` で起動する
+    test: test_normal_when_port_in_terminal_config
 lead: サーバーの起動と返却済みの記録の削除の依頼をする SessionStart のフックの入出力を定め、セッション開始のフックを修正するときに参照する。
 tags:
   - name: topic:フック
@@ -231,7 +261,7 @@ request:
   - name: PROJECT_INDEX_PORT
     type: int
     required: false
-    default: '`8786`'
+    default: 'なし（端末の設定の `port`、無ければ `8786`）'
     description: サーバーのポート
     notes: 環境変数
   - name: PROJECT_INDEX_CONFIG
@@ -277,12 +307,12 @@ constraints:
   - item: 言語
     constraint: Python 3.14 の標準ライブラリだけ。`uv` を前提にしない
   - item: 接続の確かめ
-    constraint: '`127.0.0.1:${PROJECT_INDEX_PORT}` への TCP 接続を 0.5 秒で打ち切る'
+    constraint: '`127.0.0.1` の接続先のポートへの TCP 接続を 0.5 秒で打ち切る'
   - item: 端末の設定のパス
     constraint: '`PROJECT_INDEX_CONFIG`、無ければ `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`。`XDG_CONFIG_HOME` が空の文字列か相対パスなら未設定として扱う'
     notes: '[起動](id:IF-15) の `端末の設定と状態の置き場` と同じ規則を、サーバーのパッケージを import せずに持つ'
   - item: 端末の設定の読み方
-    constraint: トップレベルの `clone:` の行だけを読む（`~` を展開し、引用符を外す）
+    constraint: トップレベルの `clone:`・`port:` の行だけを読む（`~` を展開し、引用符を外す）
     notes: 標準ライブラリに YAML のパーサーが無いため
   - item: 起動
     constraint: '`{clone}/.venv/bin/python -m project_index serve` を `start_new_session=True`・入出力を `DEVNULL` で起動し、待たずに戻る'
@@ -298,5 +328,8 @@ constraints:
   - item: 配信元を読み込んでいるサーバー
     constraint: 待ち受けているサーバーが配信元を読み込んでいる間も、`POST /_admin/session-start` は読み込みを待たずに答える。フックの流れは `正常系（待ち受けている）`・`正常系（/clear の後）` と同じ
     notes: '[セッションの開始](id:IF-21#flows[正常系（配信元を読み込んでいる）])'
+  - item: 接続先のポート
+    constraint: '`PROJECT_INDEX_PORT` → 端末の設定の `port` → 既定 `8786` の順で決める。`PROJECT_INDEX_PORT` と `port:` の値が整数として読めないときは、無いものとして次へ進む'
+    notes: '[起動](id:IF-15) の `待ち受けのポート` と同じ順を、サーバーのパッケージを import せずに持つ。[ツール実行後のフック](id:IF-36) も同じ規則で決める'
 test_file: tests/integration/plugin/test_session_start.py
 visibility: internal

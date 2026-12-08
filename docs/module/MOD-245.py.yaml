@@ -1,0 +1,82 @@
+id: MOD-245
+title: 索引のサーバー / 書き込み / document_check.py
+lead: 新しい内容を文書にして検査し、合格したら記録する処理を受け持ち、書き込みの document_check.py を修正するときに参照する。
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+functions:
+  - name: check_and_commit
+    title: 検査と記録
+    kind: 関数
+    container: project_index/features/write/document_check.py
+    usecase: 書き込み
+    role: 検証
+    summary: 新しい内容を文書にして検査し、通れば記録する（点検できなかった Markdown のキーも返却する）
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: 文書の検査
+      - name: table
+        title: 種類の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: 種類の行
+      - name: path
+        title: 配信元の直下からのファイルのパス
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の直下からのファイルのパス
+      - name: text
+        title: 文字列
+        type: str
+        required: true
+        passing: positional
+        description: 文字列
+      - name: index
+        title: 操作の添字
+        type: int | None
+        required: true
+        passing: keyword
+        description: 操作の添字
+      - name: doc_id
+        title: 文書の ID
+        type: str | None
+        required: true
+        passing: keyword
+        description: 文書の ID
+      - name: new
+        title: 配列への追加か
+        type: bool
+        required: true
+        passing: keyword
+        description: 配列への追加か
+      - name: previous
+        title: 書き込む前の内容
+        type: Mapping[str, Any] | None
+        required: true
+        passing: keyword
+        description: 書き込む前の内容
+      - name: bodies
+        title: 本文のファイルのパス → 本文
+        type: Mapping[str, str] | None
+        required: false
+        default: None
+        passing: keyword
+        description: 本文のファイルのパス → 本文
+    returns:
+      type: tuple[Document, list[UncheckedKey]]
+      description: 新しい内容を文書にして検査し、通れば記録する（点検できなかった Markdown のキーも返却する）
+visibility: internal

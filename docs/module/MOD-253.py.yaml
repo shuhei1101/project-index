@@ -1,0 +1,53 @@
+id: MOD-253
+title: 索引のサーバー / 書き込み / op_replace_text.py
+lead: '`replace_text` の操作の適用を受け持ち、書き込みの op_replace_text.py を修正するときに参照する。'
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+functions:
+  - name: apply_replace_text
+    title: 一括置換の適用
+    kind: 関数
+    container: project_index/features/write/op_replace_text.py
+    usecase: 書き込み
+    role: サービス
+    summary: '`replace_text` 1 件を、`filter` に該当する文書ごとに適用して検査し、全て通れば記録する'
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: 文書の検査
+      - name: operation
+        title: 操作 1 件
+        type: ReplaceTextOp
+        required: true
+        passing: positional
+        description: 操作 1 件
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: positional
+        description: 操作の添字
+      - name: now
+        title: 今の時刻
+        type: datetime
+        required: true
+        passing: positional
+        description: 今の時刻
+    returns:
+      type: list[tuple[WriteResultItem, DocumentTable]]
+      description: '`replace_text` 1 件を、`filter` に該当する文書ごとに適用して検査し、全て通れば記録する'
+    process: |-
+      1. `replace_text` の場合、`filter` を検索の条件の確かめで確かめ、今の文書のうち条件の照合に当たる書き込みを許す種類の文書ごとに、`fields` から `@body` を除いて列名への読み替えにかけて文字列の値の置換（`skip` は ID の列と `body_file` の列。`fields` が `@body` だけのときは空の並び）を当てる。`fields` が無いか `@body` を含み、本文のファイルの拡張子が `.md` で、同じ本文のファイルを前に扱っていなければ、書く予定の内容で読んだ本文を本文の置換にかけ、件数を足して置換した本文を本文のファイルのパス → 本文で持つ。件数が 0 の文書は飛ばす。Git 管理外の配信元では、置換した文書の種類の行の `write_dates` が真なら `updated` に `now` を入れる。置換した文書を検査し（検査するの違反に、`create`・`update`・`replace` と同じく値の無いフローのエントリの検出による違反を加える）、1 件でも違反があれば違反に文書の `id` を添えてその操作全体を `failed` にし、どの文書の変更も持たない。結果は置換した文書ごとの `updated`（`count` つき）の行を同じ添字で並べる
+visibility: internal

@@ -18,12 +18,14 @@ from project_index.features.write.types import WriteRequest, WriteResult
 from project_index.integrations.git import GitError
 from project_index.main import build_handlers
 from project_index.server.mcp import docs as docs_module
+from project_index.server.mcp import docs_tools as docs_tools_module
 from project_index.server.mcp.docs import (
     INSTRUCTIONS_MAX_CHARS,
     TOOL_RESPONSE_LIMIT_SEC,
     DocsMCPServer,
     build_docs_mcp,
 )
+from project_index.server.mcp.docs_tools import DOCS_TOOLS
 from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID, tool_prompt_id
 from project_index.shared.deadline import Deadline
 from project_index.shared.errors import UnknownKindError, WorktreeLoadingError
@@ -40,16 +42,6 @@ if TYPE_CHECKING:
     from project_index.features.sources.types import ServedSource
     from project_index.shared.deadline import CallLimits
 
-TOOL_NAMES = {
-    "search_docs",
-    "write_docs",
-    "delete_docs",
-    "describe",
-    "list_changes",
-    "trace_related",
-    "list_match_words",
-}
-
 
 def test_build_docs_mcp(make_mcp_handlers: Callable[..., Any]) -> None:
     """ツールと注釈（正常系）。"""
@@ -59,7 +51,7 @@ def test_build_docs_mcp(make_mcp_handlers: Callable[..., Any]) -> None:
     tools = asyncio.run(mcp.list_tools())
     # 検証
     by_name = {tool.name: tool for tool in tools}
-    assert set(by_name) == TOOL_NAMES
+    assert [tool.name for tool in tools] == [row.name for row in DOCS_TOOLS]
     assert by_name["delete_docs"].annotations is not None
     assert by_name["delete_docs"].annotations.destructive_hint is True
     assert by_name["search_docs"].annotations is not None
@@ -105,7 +97,7 @@ def test_build_docs_mcp_when_call(
         received.append(request)
         return SearchResult(total_count=0, returned=0, view="summary")
 
-    monkeypatch.setattr(docs_module, "search_docs", fake_search_docs)
+    monkeypatch.setattr(docs_tools_module, "search_docs", fake_search_docs)
     mcp = build_docs_mcp(make_mcp_handlers())
     # 実行
     result = asyncio.run(mcp.call_tool("search_docs", {"source": "sample", "format": "json"}))
@@ -128,7 +120,7 @@ def test_build_docs_mcp_when_foreground(
         seen.append(handlers.gate.active)
         return SearchResult(total_count=0, returned=0, view="summary")
 
-    monkeypatch.setattr(docs_module, "search_docs", fake_search_docs)
+    monkeypatch.setattr(docs_tools_module, "search_docs", fake_search_docs)
     mcp = build_docs_mcp(handlers)
     # 実行
     asyncio.run(mcp.call_tool("search_docs", {"source": "sample", "format": "json"}))
@@ -151,8 +143,8 @@ def test_build_docs_mcp_when_error(
     def failing_write_docs(*args: Any, **kwargs: Any) -> Any:
         raise UnknownKindError(message="種類がありません", kinds=["rules"])
 
-    monkeypatch.setattr(docs_module, "write_docs", failing_write_docs)
-    monkeypatch.setattr(docs_module, "write_lock_keys", _fixed_lock_keys)
+    monkeypatch.setattr(docs_tools_module, "write_docs", failing_write_docs)
+    monkeypatch.setattr(docs_tools_module, "write_lock_keys", _fixed_lock_keys)
     mcp = build_docs_mcp(make_mcp_handlers())
     arguments: dict[str, Any] = {"operations": [{"op": "create", "kind": "x", "data": {}}]}
     # 実行
@@ -175,7 +167,8 @@ def test_build_docs_mcp_when_descriptions(
     # 検証
     by_name = {tool.name: tool for tool in tools}
     assert {name: tool.description for name, tool in by_name.items()} == {
-        name: bundled_prompts.render(tool_prompt_id("project-index", name)) for name in TOOL_NAMES
+        name: bundled_prompts.render(tool_prompt_id("project-index", name))
+        for name in [row.name for row in DOCS_TOOLS]
     }
     search_description = by_name["search_docs"].description or ""
     for word in (
@@ -234,7 +227,7 @@ def test_build_docs_mcp_when_loading(
     # 実行
     results = asyncio.run(scenario())
     # 検証
-    assert {tool.name for tool in observed["tools"]} == TOOL_NAMES
+    assert {tool.name for tool in observed["tools"]} == {row.name for row in DOCS_TOOLS}
     assert observed["done_before"] == [False] * 13
     assert observed["executor_threads"] == []
     assert len(results) == 13
@@ -430,8 +423,8 @@ def test_build_docs_mcp_when_unexpected_error(
     def failing_search_docs(*args: Any, **kwargs: Any) -> Any:
         raise GitError(["archive", "abc"], -1, "20 秒を超えたため止めました", timed_out=True)
 
-    monkeypatch.setattr(docs_module, "search_docs", failing_search_docs)
-    caplog.set_level(logging.ERROR, logger=docs_module.__name__)
+    monkeypatch.setattr(docs_tools_module, "search_docs", failing_search_docs)
+    caplog.set_level(logging.ERROR, logger=docs_tools_module.__name__)
     mcp = build_docs_mcp(make_mcp_handlers())
     # 実行
     result = asyncio.run(mcp.call_tool("search_docs", {"source": "sample"}))
@@ -457,8 +450,8 @@ def test_build_docs_mcp_when_limits(
         received.append(kwargs["limits"])
         return WriteResult(applied=False, results=[])
 
-    monkeypatch.setattr(docs_module, "write_docs", recording_write_docs)
-    monkeypatch.setattr(docs_module, "write_lock_keys", _fixed_lock_keys)
+    monkeypatch.setattr(docs_tools_module, "write_docs", recording_write_docs)
+    monkeypatch.setattr(docs_tools_module, "write_lock_keys", _fixed_lock_keys)
     handlers = make_mcp_handlers(terminal=make_terminal_config(write_deadline_sec=32))
     mcp = build_docs_mcp(handlers)
     arguments: dict[str, Any] = {"operations": [{"op": "create", "kind": "x", "data": {}}]}
@@ -702,8 +695,8 @@ def test_build_docs_mcp_when_write_gate(
         called.append(request.cwd or "")
         return WriteResult(applied=False, results=[])
 
-    monkeypatch.setattr(docs_module, "write_lock_keys", fake_write_lock_keys)
-    monkeypatch.setattr(docs_module, "write_docs", fake_write_docs)
+    monkeypatch.setattr(docs_tools_module, "write_lock_keys", fake_write_lock_keys)
+    monkeypatch.setattr(docs_tools_module, "write_docs", fake_write_docs)
     gates = WriteGates()
     mcp = build_docs_mcp(make_mcp_handlers(write_gates=gates))
 

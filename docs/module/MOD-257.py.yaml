@@ -1,0 +1,230 @@
+id: MOD-257
+title: 索引のサーバー / 書き込み / commit_checks.py
+lead: 直コミットの本文と秘密の値の検査と、書き込みの後の生成を受け持ち、書き込みの commit_checks.py を修正するときに参照する。
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+  - name: action:コミット
+data_models:
+  - name: BodyChange
+    title: 本文の変更
+    container: project_index/features/write/commit_checks.py
+    usecase: 直コミット
+    role: 値
+    summary: 変更を適用する前と後の文書と、削除する文書の ID
+    description: '`@dataclass(frozen=True)`。'
+    properties:
+      - name: before
+        title: 変更を適用する前の文書
+        type: Mapping[str, Document]
+        description: 変更を適用する前の文書
+      - name: after
+        title: 変更を適用した後の文書
+        type: Mapping[str, Document]
+        description: 変更を適用した後の文書
+      - name: deleted
+        title: 消す文書
+        type: frozenset[str]
+        default: frozenset()
+        description: 消す文書
+functions:
+  - name: body_violations
+    title: 本文の直コミットの違反
+    kind: 関数
+    container: project_index/features/write/commit_checks.py
+    usecase: 直コミット
+    role: サービス
+    summary: 本文の直コミットを断る種類で、本文のファイルが書き換わる・作られる・移る・消える違反
+    scope: public
+    args:
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: positional
+        description: 操作の添字
+      - name: doc_id
+        title: 文書の ID
+        type: str
+        required: true
+        passing: positional
+        description: 文書の ID
+      - name: kind
+        title: 種類の行の ID
+        type: str
+        required: true
+        passing: positional
+        description: 種類の行の ID
+      - name: change
+        title: 変更を適用する前と後の文書
+        type: BodyChange
+        required: true
+        passing: positional
+        description: 変更を適用する前と後の文書
+      - name: settings
+        title: 端末の設定の直コミットの設定
+        type: DirectCommitConfig | None
+        required: true
+        passing: positional
+        description: 端末の設定の直コミットの設定
+    returns:
+      type: list[Violation]
+      description: 本文の直コミットを断る種類で、本文のファイルが書き換わる・作られる・移る・消える違反
+  - name: secret_violations
+    title: 秘密の値の違反
+    kind: 関数
+    container: project_index/features/write/commit_checks.py
+    usecase: 直コミット
+    role: サービス
+    summary: 書き換わった文書の値と本文の追加の行から、秘密の値の書式に該当する箇所を違反にする
+    scope: public
+    args:
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: positional
+        description: 操作の添字
+      - name: doc_id
+        title: 文書の ID
+        type: str
+        required: true
+        passing: positional
+        description: 文書の ID
+      - name: before
+        title: 変更を適用する前の文書
+        type: Mapping[str, Document]
+        required: true
+        passing: positional
+        description: 変更を適用する前の文書
+      - name: after
+        title: 変更を適用した後の文書
+        type: Mapping[str, Document]
+        required: true
+        passing: positional
+        description: 変更を適用した後の文書
+    returns:
+      type: list[Violation]
+      description: 書き換わった文書の値と本文の追加の行から、秘密の値の書式に該当する箇所を違反にする
+  - name: written_documents
+    title: 書き換わる文書
+    kind: 関数
+    container: project_index/features/write/commit_checks.py
+    usecase: 直コミット
+    role: サービス
+    summary: 書き換わる文書の（添字・ID・種類）と、改名の前の ID で引いた書き込む前の文書を返却する
+    scope: public
+    args:
+      - name: applied
+        title: 操作を順に適用した結果
+        type: AppliedOperations
+        required: true
+        passing: positional
+        description: 操作を順に適用した結果
+      - name: before
+        title: 変更を適用する前の文書
+        type: Mapping[str, Document]
+        required: true
+        passing: positional
+        description: 変更を適用する前の文書
+    returns:
+      type: tuple[list[tuple[int, str, str]], dict[str, Document]]
+      description: 書き換わる文書の（添字・ID・種類）と、改名の前の ID で引いた書き込む前の文書を返却する
+  - name: deleted_documents
+    title: 消す文書と参照を除外する文書
+    kind: 関数
+    container: project_index/features/write/commit_checks.py
+    usecase: 直コミット
+    role: サービス
+    summary: 削除する文書と参照を除外する文書の（`targets` の添字・ID・種類）を返却する
+    scope: public
+    args:
+      - name: request
+        title: 要求
+        type: DeleteRequest
+        required: true
+        passing: positional
+        description: 要求
+      - name: deleted
+        title: 消す文書
+        type: DeletedDocuments
+        required: true
+        passing: positional
+        description: 消す文書
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+    returns:
+      type: list[tuple[int, str, str]]
+      description: 削除する文書と参照を除外する文書の（`targets` の添字・ID・種類）を返却する
+  - name: pending_paths
+    title: 書く予定のファイル
+    kind: 関数
+    container: project_index/features/write/commit_checks.py
+    usecase: 直コミット
+    role: サービス
+    summary: 書く予定のファイル（本文のファイル・削除するファイルを含む）の、ワークツリーの直下からのパス
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: plan
+        title: 計画
+        type: CommitPlan
+        required: true
+        passing: positional
+        description: 計画
+    returns:
+      type: list[str]
+      description: 書く予定のファイル（本文のファイル・削除するファイルを含む）の、ワークツリーの直下からのパス
+  - name: run_commit_generators
+    title: 直コミットの書き込みの後の生成
+    kind: 関数
+    container: project_index/features/write/commit_checks.py
+    usecase: 直コミット
+    role: サービス
+    summary: 直コミットの `after_write` の生成を実行し、実行できない・失敗したら送出する
+    scope: public
+    args:
+      - name: target
+        title: 書く場所
+        type: Target
+        required: true
+        passing: positional
+        description: 書く場所
+      - name: tables
+        title: 種類の行の並び
+        type: list[DocumentTable]
+        required: true
+        passing: positional
+        description: 種類の行の並び
+      - name: paths
+        title: ワークツリーの直下からのパス
+        type: list[Path]
+        required: true
+        passing: positional
+        description: ワークツリーの直下からのパス
+      - name: timeout_sec
+        title: スクリプトの制限時間（秒）
+        type: float
+        required: true
+        passing: positional
+        description: スクリプトの制限時間（秒）
+      - name: limits
+        title: 呼び出しの期限
+        type: CallLimits
+        required: true
+        passing: positional
+        description: 呼び出しの期限
+    returns:
+      type: None
+      description: なし
+visibility: internal

@@ -9,12 +9,14 @@ from typing import TYPE_CHECKING, Any
 from project_index.features.describe import source_checks as source_checks_module
 from project_index.features.documents.store import check_sync
 from project_index.features.history.snapshot import SnapshotStore
-from project_index.server.mcp import docs as docs_mcp_module
+from project_index.server.mcp import docs_tools as docs_tools_module
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     import pytest
+
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
 
 LOADING_LINE = (
     "配信元: 読み込み中（読み込みが終わっていない配信元を指す文書の MCP の呼び出しは待たされます）"
@@ -207,7 +209,7 @@ def test_normal_when_requests_running(
     # 準備
     sample = make_source("sample")
     env = make_server(sample)
-    search = docs_mcp_module.search_docs
+    search = docs_tools_module.search_docs
     entered = threading.Event()
     release = threading.Event()
 
@@ -216,7 +218,7 @@ def test_normal_when_requests_running(
         release.wait(timeout=CHECK_WAIT_SEC)
         return search(*args, **kwargs)
 
-    monkeypatch.setattr(docs_mcp_module, "search_docs", blocked_search)
+    monkeypatch.setattr(docs_tools_module, "search_docs", blocked_search)
     # 実行
     with ThreadPoolExecutor(max_workers=1) as pool:
         future = pool.submit(env.call, "search_docs", source="sample", cwd=str(sample.folder))
@@ -241,3 +243,27 @@ def test_normal_when_requests_running(
     # 空の値のキーは結果から落とす
     assert "running" not in after.data
     assert "実行中の要求:" not in after_markdown.text
+
+
+def test_normal_when_document_row_excluded(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    partial_file_set: Callable[[], dict[str, str]],
+) -> None:
+    """行に閉じる違反で除外した行を、配信中の配信元の状態と一緒に返却する（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    partial = make_source("partial", partial_file_set())
+    env = make_server(sample, partial)
+    # 実行
+    markdown = env.call_admin("status")
+    result = env.call_admin("status", format="json")
+    # 検証
+    states = {state["id"]: state for state in result.data["sources"]}
+    assert states["partial"]["status"] == "serving"
+    excluded = states["partial"]["excluded_rows"]
+    assert [(row["index"], row["kind"]) for row in excluded] == [(1, "specs")]
+    assert excluded[0]["errors"][0].startswith("documents[1].schema: ")
+    assert "除外した行:" in markdown.text
+    assert "| partial | documents[1] | specs | documents[1].schema: " in markdown.text
+    assert "excluded_rows" not in states["sample"]

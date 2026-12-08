@@ -13,7 +13,8 @@ import sys
 import urllib.request
 from typing import Any, cast
 
-DEFAULT_PORT = 8786
+from terminal_settings import connect_port
+
 # `POST /_admin/post-write` を待つ秒数
 NOTICE_TIMEOUT_SEC = 3
 # 管理用の YAML を自分で扱う文書の MCP と、管理の MCP のツールの名前の接頭辞
@@ -60,7 +61,7 @@ def collect_paths(tool_name: str, tool_input: dict[str, Any], cwd: str) -> list[
 
 def query_notice(event: dict[str, Any], paths: list[str]) -> str | None:
     """`POST /_admin/post-write` に送信し、返った文面を返す（失敗したときは None）。"""
-    port = int(os.environ.get("PROJECT_INDEX_PORT") or DEFAULT_PORT)
+    port = connect_port(os.environ)
     payload: dict[str, Any] = {"session_id": event["session_id"], "paths": paths}
     # サブエージェントのときだけ agent_id を送信する
     if event.get("agent_id"):

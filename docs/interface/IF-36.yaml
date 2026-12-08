@@ -41,6 +41,24 @@ request:
     default: なし（`agent_id` を送信しない）
     location: argument
     description: サブエージェントの ID
+  - name: PROJECT_INDEX_PORT
+    type: int
+    required: false
+    default: なし（端末の設定の `port`、無ければ `8786`）
+    description: サーバーのポート
+    notes: 環境変数
+  - name: PROJECT_INDEX_CONFIG
+    type: str
+    required: false
+    default: '`${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`'
+    description: 端末の設定のパス
+    notes: 環境変数
+  - name: XDG_CONFIG_HOME
+    type: str
+    required: false
+    default: '`~/.config`'
+    description: '`PROJECT_INDEX_CONFIG` が無いときに端末の設定を探すフォルダの親'
+    notes: 環境変数。空の文字列か相対パスは未設定として扱う
 request_example: |-
   ```json
   {"tool_name": "Edit", "tool_input": {"file_path": "/home/u/repo/sample/.claude/worktrees/x/docs/guide.md", "old_string": "a", "new_string": "b"}, "session_id": "8f1c...", "cwd": "/home/u/repo/sample/.claude/worktrees/x", "hook_event_name": "PostToolUse"}
@@ -188,6 +206,36 @@ flows:
     expected:
       - stdout が空で終了コード 0
     test: test_normal_when_input_unparsable
+  - name: 正常系（端末の設定のポート）
+    summary: '`PROJECT_INDEX_PORT` が無ければ端末の設定の `port` へ問い合わせる'
+    setup:
+      - name: Mock
+        description: '`POST /_admin/post-write` に固定の `additional_context` を返す HTTP サーバーを一時のポートで立てる'
+      - name: 端末の設定
+        description: '`port:` にそのポートを持つ `settings.yaml` を `PROJECT_INDEX_CONFIG` で指し、`PROJECT_INDEX_PORT` を未設定にする'
+      - name: 入力
+        description: '`tool_name: Edit` と `tool_input.file_path` を持つ JSON'
+    flow: |-
+      <!-- map: {"title": "正常系（端末の設定のポート）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant H as ツール実行後のフック
+        participant S as POST /_admin/post-write
+
+        C->>H: stdin（tool_name・tool_input・session_id・cwd）
+        H->>H: 端末の設定の port を接続先にする
+        H->>S: session_id・paths（file_path）
+        S-->>H: additional_context
+        H-->>C: additionalContext（終了コード 0）
+      ```
+
+      <!-- /map -->
+    expected:
+      - Mock が `paths` に `file_path` の 1 件を受けている
+      - 出力の `additionalContext` が Mock の `additional_context`
+    test: test_normal_when_port_in_terminal_config
 exceptions:
   - name: なし（問い合わせに失敗した）
     condition: 接続できない・`NOTICE_TIMEOUT_SEC` 秒で返らない・200 以外・応答の JSON が読めない
@@ -204,10 +252,12 @@ constraints:
     constraint: 文書の MCP（`mcp__plugin_project-index_project-index__`）と管理の MCP（`mcp__plugin_project-index_project-index-admin__`）のツール
     notes: '`write_docs`・`delete_docs` は管理用の YAML を自分で扱うため'
   - item: 問い合わせ
-    constraint: '`urllib.request` で `http://127.0.0.1:${PROJECT_INDEX_PORT:-8786}/_admin/post-write` に JSON（`session_id`・`agent_id`・`paths`）を 1 回送信し、`NOTICE_TIMEOUT_SEC`（3 秒）で打ち切る'
+    constraint: '`urllib.request` で `http://127.0.0.1:{接続先のポート}/_admin/post-write` に JSON（`session_id`・`agent_id`・`paths`）を 1 回送信し、`NOTICE_TIMEOUT_SEC`（3 秒）で打ち切る'
   - item: タイムアウト
     constraint: '`hooks.json` の `timeout` は 5 秒'
     notes: 内側の待ちの 3 秒に 50% を乗せて切り上げた値（規約『資源の値の決め方』の入れ子の待ち）。`NOTICE_TIMEOUT_SEC` を決め直したら合わせて決め直す
+  - item: 接続先のポート
+    constraint: '[セッション開始のフック](id:IF-19) の `接続先のポート`・`端末の設定のパス` と同じ規則で決める。端末の設定はトップレベルの `port:` の行だけを読む'
 test_file: tests/integration/plugin/test_post_tool_use.py
 visibility: internal
 tags:

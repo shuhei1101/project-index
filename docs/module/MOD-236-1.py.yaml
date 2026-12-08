@@ -228,7 +228,7 @@ classes:
             description: 要求が指す配信元の ID の並び
           - name: executor
             title: 実行スロット
-            type: Literal['docs', 'post_write']
+            type: Executor
             required: false
             default: "'docs'"
             passing: keyword
@@ -270,7 +270,7 @@ classes:
             description: 実行スロットで動かす同期の関数
           - name: args
             title: 引数
-            type: Any
+            type: object
             required: false
             passing: positional
             description: '`*args`。`func` に渡す位置引数'
@@ -327,7 +327,7 @@ classes:
             description: 実行スロットで動かす同期の関数
           - name: args
             title: 引数
-            type: Any
+            type: object
             required: false
             passing: positional
             description: '`*args`。`func` に渡す位置引数'
@@ -367,7 +367,7 @@ classes:
             description: 実行スロットで動かす同期の関数
           - name: args
             title: 引数
-            type: Any
+            type: object
             required: false
             passing: positional
             description: '`*args`。`func` に渡す位置引数'

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
 
 from project_index.features.sources.schema_ref import SchemaRef
-from project_index.shared.errors import UnknownKindError, Violation
+from project_index.shared.errors import KindNotServedError, UnknownKindError, Violation
+from project_index.shared.json_types import YamlObject
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
@@ -79,7 +80,7 @@ class DocumentTable(BaseModel):
     exclude: list[str] = Field(default_factory=list[str])
     alias_type: str | None = None
     # `search_docs` の `filter` と同じ構造の、既定の検索から除く文書の条件（読み込んだ辞書のまま）
-    search_exclude: dict[str, Any] | None = None
+    search_exclude: YamlObject | None = None
     # SQLite の表を指す行（`paths` は空で、文書は表の 1 行 1 件）
     sqlite: SqliteTable | None = None
 
@@ -171,13 +172,13 @@ class SourceConfig(BaseModel):
     default_ref: str = "develop"
     # `documents[].paths` の基準のフォルダ（設定ファイルのフォルダからの相対パス）。`None` は設定ファイルのフォルダ
     paths_base: str | None = None
-    visibility: dict[str, Any] | None = None
+    visibility: YamlObject | None = None
     worktrees: list[str] = Field(default_factory=lambda: ["./.claude/worktrees/*"])
     documents: list[DocumentTable] = Field(default_factory=list[DocumentTable])
     validators: list[ScriptEntry] = Field(default_factory=list[ScriptEntry])
     converters: list[ScriptEntry] = Field(default_factory=list[ScriptEntry])
     generators: list[ScriptEntry] = Field(default_factory=list[ScriptEntry])
-    nav: dict[str, Any] | None = None
+    nav: YamlObject | None = None
     ids_format: str | None = Field(default=None, validation_alias=AliasPath("ids", "format"))
     related_types: list[str] = Field(
         default_factory=lambda: ["references", "depends_on", "see_also", "implements", "tests"],
@@ -218,7 +219,7 @@ class ServedSource:
     scope_read: list[str]
     scope_write: list[str]
     worktree_globs: list[str]
-    schemas: dict[str, dict[str, Any]]
+    schemas: dict[str, YamlObject]
     main_root: Path | None = None
     config_commit: str | None = None
     outside_read: bool = True
@@ -240,6 +241,8 @@ class ServedSource:
     direct_commit_on_conflict: OnConflictScript | None = None
     # 配信を続け、直コミットだけを断る違反
     direct_commit_problems: list[Violation] = field(default_factory=list[Violation])
+    # 行に閉じる違反で `config.documents` から除外した行
+    excluded_rows: tuple[ExcludedRow, ...] = ()
 
     @property
     def config_root(self) -> Path:
@@ -256,6 +259,17 @@ class ServedSource:
         for row in enabled:
             if row.id == kind:
                 return row
+        for excluded in self.excluded_rows:
+            if excluded.kind == kind:
+                raise KindNotServedError(
+                    message=f"{self.id}: 種類 {kind} は配信から除外しています（{'・'.join(excluded.errors)}）",
+                    kind=kind,
+                    violations=[
+                        Violation(path=path, rule=rule)
+                        for path, _, rule in (error.partition(": ") for error in excluded.errors)
+                    ],
+                    next_steps=["check_project で配信元の設定の違反を確認してください"],
+                )
         raise UnknownKindError(
             message=f"{self.id}: 種類 {kind} はありません",
             kinds=[row.id for row in enabled],
@@ -283,3 +297,17 @@ class SourceStatus:
     errors: list[Violation] = field(default_factory=list[Violation])
     config_version: tuple[str, str] | None = None
     config: tuple[str, ...] = ()
+    # `serving` のとき、行に閉じる違反で除外した行
+    excluded_rows: tuple[ExcludedRow, ...] = ()
+
+
+@dataclass(frozen=True)
+class ExcludedRow:
+    """行に閉じる違反で配信から除外した `documents[]` の 1 行。"""
+
+    # `documents[]` の行の番号（0 始まり。除外する前の番号）
+    index: int
+    # 行の `id`
+    kind: str
+    # 違反ごとに `{キーのパス}: {理由}`
+    errors: tuple[str, ...]

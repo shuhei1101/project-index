@@ -87,6 +87,7 @@ classes:
       | `NavInvalidError` | 画面の構成の違反 | `violations: list[Violation]` | 400 |
       | `RefNotFoundError` | 無いリビジョン | `argument: str`・`value: str` | 404 |
       | `UnknownKindError` | 知らない種類 | `kinds: list[str]` | 400 |
+      | `KindNotServedError` | 除外した行の種類 | `kind: str`・`violations: list[Violation]`（除外した行の違反したキーのパスと理由） | 400 |
       | `DocumentNotFoundError` | 無い文書 | `missing: list[str]`・`candidates: dict[str, list[str]]` | 404 |
       | `ValidationFailedError` | 検査の不合格 | `violations: list[Violation]` | 422 |
       | `VersionMismatchError` | バージョンの不一致 | `doc_id: str`・`current: str`・`diff: str`・`violations: list[Violation]`（配信元の設定のバージョンの不一致だけがパス `sourceConfig` の違反を持つ） | 409 |

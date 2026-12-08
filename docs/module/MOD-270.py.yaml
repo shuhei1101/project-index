@@ -1,0 +1,258 @@
+id: MOD-270
+title: 索引のサーバー / 書き込み / array_elements.py
+lead: 列名が `[]`・`[{キー}]` を含む共通のキーへの操作を、オブジェクトの配列の要素へ適用する処理を受け持ち、書き込みの array_elements.py を修正するときに参照する。
+constants:
+  - name: ALL_KEY_PATTERN
+    title: 全ての要素のキーの列名
+    container: project_index/features/write/array_elements.py
+    usecase: 書き込み
+    summary: '`{配列}[].{項目}` の列名に該当する正規表現'
+    value: re.compile(r"^(?P<array>[^\[\]]+)\[\]\.(?P<item>[^.\[\]]+)$")
+  - name: SELECTED_KEY_PATTERN
+    title: 選んだ要素のキーの列名
+    container: project_index/features/write/array_elements.py
+    usecase: 書き込み
+    summary: '`{配列}[{真偽値のキー}].{項目}` の列名に該当する正規表現'
+    value: re.compile(r"^(?P<array>[^\[\]]+)\[(?P<flag>[^.\[\]]+)\]\.(?P<item>[^.\[\]]+)$")
+functions:
+  - name: missing_element
+    title: 要素が無い理由
+    kind: 関数
+    container: project_index/features/write/array_elements.py
+    usecase: 書き込み
+    role: 変換
+    summary: '`remove_from` の値・名前に該当する要素が無いことの理由を返却する'
+    scope: public
+    is_async: false
+    args:
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: '`remove_from` で指定した値か名前'
+    returns:
+      type: str
+      description: 違反の理由
+    process: 1. `{value} の要素がありません` を返却する
+  - name: array_keys
+    title: 配列の要素のキー
+    kind: 関数
+    container: project_index/features/write/array_elements.py
+    usecase: 書き込み
+    role: 変換
+    summary: 全ての要素のキーと選んだ要素のキーを、種類の行の `metadata` から集める
+    scope: public
+    is_async: false
+    args:
+      - name: metadata
+        title: 共通のキーの列名
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 種類の行の `metadata`（共通のキー → 列名）
+    returns:
+      type: tuple[dict[str, tuple[str, str]], dict[str, tuple[str, str, str]]]
+      description: 全ての要素のキー（キー → 配列・項目）と選んだ要素のキー（キー → 配列・真偽値のキー・項目）
+    process: |-
+      1. 列名が `**.` で始まるキーは除く（どの深さの列もまとめるキーで、配列の要素へ書き戻さない）
+      2. 列名が `ALL_KEY_PATTERN` に該当するキーを全ての要素のキー、`SELECTED_KEY_PATTERN` に該当するキーを選んだ要素のキーに集める
+  - name: apply_all_key
+    title: 全ての要素のキーの適用
+    kind: 関数
+    container: project_index/features/write/array_elements.py
+    usecase: 書き込み
+    role: サービス
+    summary: 全ての要素のキーへの操作を配列へ適用し、配列と列を削除したかを返却する
+    scope: public
+    is_async: false
+    args:
+      - name: elements
+        title: 配列の要素
+        type: list[dict[object, object]]
+        required: true
+        passing: positional
+        description: 書き戻す前の配列の複製
+      - name: item
+        title: 名前の項目
+        type: str
+        required: true
+        passing: positional
+        description: 要素の名前を持つ項目
+      - name: key
+        title: 共通のキー
+        type: str
+        required: true
+        passing: positional
+        description: 操作が指す共通のキー
+      - name: keys
+        title: 項目の操作のキー
+        type: GivenKeys
+        required: true
+        passing: positional
+        description: 操作が持つ項目の操作のキー
+      - name: data
+        title: data
+        type: Mapping[str, Any]
+        required: true
+        passing: positional
+        description: 操作の `data`
+      - name: skipped
+        title: 何もしなかった操作
+        type: list[SkippedOperation]
+        required: true
+        passing: positional
+        description: 配列に無い名前の `remove_from` を加える並び
+    returns:
+      type: tuple[list[dict[object, object]], bool]
+      description: 当てた後の配列と、`unset` で配列の列を削除するか
+    process: |-
+      1. `data`・`set` のキーがあれば、指定した名前の並びで配列を作り直す（元からあった名前の要素は他のキーを保つ）
+      2. `remove_from` の名前の要素を除き、配列に無い名前を `skipped` に加える
+      3. `add_to` の名前のうち配列に無いものを `{item: 名前}` の要素で末尾に追加する
+      4. 配列と、キーが `unset` にあるかを返却する
+  - name: apply_selected_key
+    title: 選んだ要素のキーの適用
+    kind: 関数
+    container: project_index/features/write/array_elements.py
+    usecase: 書き込み
+    role: サービス
+    summary: 選んだ要素のキーへの操作を配列へ適用し、配列に無い名前の違反を返却する
+    scope: public
+    is_async: false
+    args:
+      - name: elements
+        title: 配列の要素
+        type: list[dict[object, object]]
+        required: true
+        passing: positional
+        description: 書き戻す配列（その場で書き換える）
+      - name: names_of
+        title: 真偽値のキーと名前の項目
+        type: tuple[str, str]
+        required: true
+        passing: positional
+        description: 要素に立てる真偽値のキーと、要素の名前を持つ項目
+      - name: key
+        title: 共通のキー
+        type: str
+        required: true
+        passing: positional
+        description: 操作が指す共通のキー
+      - name: keys
+        title: 項目の操作のキー
+        type: GivenKeys
+        required: true
+        passing: positional
+        description: 操作が持つ項目の操作のキー
+      - name: data
+        title: data
+        type: Mapping[str, Any]
+        required: true
+        passing: positional
+        description: 操作の `data`
+      - name: label
+        title: 配列の名前
+        type: str
+        required: true
+        passing: keyword
+        description: 違反に記載する配列の名前
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: keyword
+        description: '`operations` の中の位置'
+      - name: skipped
+        title: 何もしなかった操作
+        type: list[SkippedOperation]
+        required: true
+        passing: keyword
+        description: 配列に無い名前の `remove_from` を加える並び
+    returns:
+      type: list[Violation]
+      description: 配列に無い名前の違反
+    process: |-
+      1. `data`・`set` のキーがあれば、指定した名前の要素だけに真偽値のキーを設定し、他の要素から削除する（配列に無い名前は違反）
+      2. `remove_from` の名前の要素から真偽値のキーを削除し、配列に無い名前を `skipped` に加える
+      3. `add_to` の名前の要素に真偽値のキーを設定する（配列に無い名前は違反）
+      4. キーが `unset` にあれば、全ての要素から真偽値のキーを削除する
+  - name: name_violations
+    title: 名前の値の違反
+    kind: 関数
+    container: project_index/features/write/array_elements.py
+    usecase: 書き込み
+    role: 検証
+    summary: 集めたキーへの文字列の置き換えと、名前（文字列）の配列でない値を違反にして返却する
+    scope: public
+    is_async: false
+    args:
+      - name: keys
+        title: 項目の操作のキー
+        type: GivenKeys
+        required: true
+        passing: positional
+        description: 操作が持つ項目の操作のキー
+      - name: data
+        title: data
+        type: Mapping[str, Any]
+        required: true
+        passing: positional
+        description: 操作の `data`
+      - name: collected
+        title: 集めたキー
+        type: set[str]
+        required: true
+        passing: positional
+        description: 配列の要素のキー
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: keyword
+        description: '`operations` の中の位置'
+    returns:
+      type: list[Violation]
+      description: 違反
+    process: |-
+      1. 集めたキーを指す `text_edits` ごとに `{field} は文字列の項目ではありません` の違反を加える
+      2. `data`・`set`・`add_to`・`remove_from` の集めたキーの値が名前（文字列）の配列でなければ、`{key} は名前（文字列）の配列で指定します` の違反を加える
+  - name: any_depth_violations
+    title: どの深さの列もまとめるキーの違反
+    kind: 関数
+    container: project_index/features/write/array_elements.py
+    usecase: 書き込み
+    role: 検証
+    summary: 列名が `**.` で始まる共通のキーへの操作を違反にして返却する
+    scope: public
+    is_async: false
+    args:
+      - name: keys
+        title: 項目の操作のキー
+        type: GivenKeys
+        required: true
+        passing: positional
+        description: 操作が持つ項目の操作のキー
+      - name: metadata
+        title: 共通のキーの列名
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 種類の行の `metadata`
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: keyword
+        description: '`operations` の中の位置'
+    returns:
+      type: list[Violation]
+      description: 違反
+    process: |-
+      1. 列名が `**.` で始まるキーが無ければ空を返却する
+      2. `data`・`set`・`add_to`・`remove_from`・`unset`・`text_edits` の項目のパスの先頭のキーがそのキーなら、`{key} は文書の中の複数の列（{列名}）をまとめたキーで、書き込めません` の違反を加える
+visibility: internal
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み

@@ -8,6 +8,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import tempfile
 import threading
 from collections.abc import Callable, Iterable
@@ -15,7 +16,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path, PurePosixPath
-from typing import Any, Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 from jsonschema.exceptions import SchemaError
 from jsonschema.validators import Draft202012Validator
@@ -26,6 +27,13 @@ from project_index.features.search.fields import known_fields
 from project_index.features.search.filters import check_exclusion
 from project_index.features.settings.query import config_path, load_terminal_config
 from project_index.features.settings.types import SourceEntry, TerminalConfigInvalidError
+from project_index.features.sources.config_rows import (
+    document_row_violations,
+    duplicate_ids,
+    outside_root,
+    row_shape_violations,
+    sqlite_row_violations,
+)
 from project_index.features.sources.merge import merge_configs
 from project_index.features.sources.schema_ref import (
     RefSchema,
@@ -37,6 +45,7 @@ from project_index.features.sources.schema_ref import (
 )
 from project_index.features.sources.types import (
     SOURCE_CONFIG_VERSION,
+    ExcludedRow,
     ServedSource,
     SourceConfig,
     SourceStatus,
@@ -51,6 +60,11 @@ from project_index.shared.paths import match_glob, normalize_path
 from project_index.shared.schema_check import schema_violations
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from project_index.shared.json_types import YamlObject, YamlValue
+
 logger = logging.getLogger(__name__)
 
 SOURCE_SCHEMA = "schemas/project-index.schema.yaml"
@@ -62,7 +76,9 @@ __all__ = [
     "assemble_source",
     "assemble_values",
     "check_scripts",
+    "check_source_config",
     "compare_config_version",
+    "excluded_rows",
     "load_source",
     "load_source_at",
     "read_default_ref_config",
@@ -71,26 +87,28 @@ __all__ = [
 ]
 
 
-def _source_schema() -> dict[str, Any]:
+def _source_schema() -> YamlObject:
     """配布に同梱した配信元の設定のスキーマを読む。"""
     text = resources.files("project_index").joinpath(SOURCE_SCHEMA).read_text(encoding="utf-8")
     # 同梱したスキーマの最上位は、キーが文字列の辞書
-    return cast("dict[str, Any]", load_yaml(text))
+    return cast("YamlObject", load_yaml(text))
 
 
-def _as_schema(value: object) -> dict[str, Any]:
+def _as_schema(value: object) -> YamlObject:
     """読んだスキーマを、キーを文字列とする辞書として返す（辞書でなければ空の辞書）。"""
-    return cast("dict[str, Any]", value) if is_dict(value) else {}
+    # YAML から読んだ辞書のキーは文字列
+    return cast("YamlObject", value) if is_dict(value) else {}
+
+
+def _rows(value: YamlObject, key: str) -> list[YamlObject]:
+    """スキーマの検査を通った設定の、行の配列のキーの値を返す（無ければ空）。"""
+    # スキーマの検査を通った行の配列の要素は辞書
+    return cast("list[YamlObject]", value.get(key, []))
 
 
 def source_schema_json() -> str:
     """配信元の設定のスキーマを、配布する JSON Schema の文字列にする。"""
     return json.dumps(_source_schema(), ensure_ascii=False, indent=2) + "\n"
-
-
-def _outside_root(pattern: str) -> bool:
-    """パスが `..` で配信元の外を指すか。"""
-    return ".." in Path(pattern).parts
 
 
 ReadText = Callable[[str], str | None]
@@ -120,7 +138,7 @@ def _file_violation(
     read_text: ReadText, key_path: str, relative: str, what: str
 ) -> Violation | None:
     """設定が指すファイルが配信元の下にあり、YAML として解析できるかを確かめる。"""
-    if _outside_root(relative):
+    if outside_root(relative):
         return Violation(path=key_path, rule=f"配信元の外を指しています: {relative}")
     text = read_text(relative)
     if text is None:
@@ -163,7 +181,7 @@ def _ref_reader(lookup: SchemaRefLookup | None) -> ReadRef:
 
 
 def validate_source_config(
-    value: dict[str, Any], *, root: Path, lookup: SchemaRefLookup | None = None
+    value: YamlObject, *, root: Path, lookup: SchemaRefLookup | None = None
 ) -> list[Violation]:
     """マージした設定をスキーマ・行の参照・ファイルの有無で確かめ、違反を全て返す。"""
     return _validate(value, _disk_reader(root), _ref_reader(lookup), root)
@@ -189,118 +207,139 @@ def _schema_violation(
     return _check_schema(key_path, schema)
 
 
+@dataclass(frozen=True)
+class ConfigViolations:
+    """配信元の設定の違反を、配信元に及ぶものと `documents[]` の行に閉じるものに分けたもの。"""
+
+    # 1 件でもあれば配信元を配信しない
+    source: tuple[Violation, ...]
+    # `documents[]` の行の番号 → その行の違反
+    rows: dict[int, tuple[Violation, ...]]
+
+
+def check_source_config(
+    value: YamlObject, *, root: Path, lookup: SchemaRefLookup | None = None
+) -> ConfigViolations:
+    """マージした配信元の設定を検証し、違反を配信元に及ぶものと行に閉じるものに分ける。"""
+    return _classify(_validate_steps(value, _disk_reader(root), _ref_reader(lookup), root))
+
+
+def excluded_rows(value: YamlObject, violations: ConfigViolations) -> tuple[ExcludedRow, ...]:
+    """行に閉じる違反を持つ行を、除外した行の並びにする（配信元に及ぶ違反があれば空）。"""
+    if violations.source:
+        return ()
+    documents = _rows(value, "documents")
+    return tuple(
+        ExcludedRow(
+            index=index,
+            kind=str(documents[index]["id"]),
+            errors=tuple(f"{item.path}: {item.rule}" for item in violations.rows[index]),
+        )
+        for index in sorted(violations.rows)
+    )
+
+
+# 違反の及ぶ範囲。`None` は配信元、整数はその番号の `documents[]` の行
+type _Scope = int | None
+_ROW_PATH = re.compile(r"documents\[(\d+)\]")
+
+
+def _row_scope(violation: Violation) -> _Scope:
+    """パスが `documents[{番号}]` で始まる違反はその行、ほかは配信元に及ぶ。"""
+    found = _ROW_PATH.match(violation.path)
+    return int(found.group(1)) if found else None
+
+
+def _classify(steps: list[tuple[Violation, _Scope]]) -> ConfigViolations:
+    """範囲つきの違反を、配信元に及ぶものと行ごとのものに分ける。"""
+    rows: dict[int, list[Violation]] = {}
+    source: list[Violation] = []
+    for violation, scope in steps:
+        if scope is None:
+            source.append(violation)
+        else:
+            rows.setdefault(scope, []).append(violation)
+    return ConfigViolations(
+        source=tuple(source), rows={index: tuple(items) for index, items in rows.items()}
+    )
+
+
 def _validate(
-    value: dict[str, Any],
+    value: YamlObject,
     read_text: ReadText,
     read_ref: ReadRef,
     config_root: Path,
     unit: _Unit = contextlib.nullcontext,
 ) -> list[Violation]:
     """配信元の設定の検証を、ファイルを `read_text` で読んで行う。"""
+    return [
+        violation for violation, _ in _validate_steps(value, read_text, read_ref, config_root, unit)
+    ]
+
+
+def _validate_steps(
+    value: YamlObject,
+    read_text: ReadText,
+    read_ref: ReadRef,
+    config_root: Path,
+    unit: _Unit = contextlib.nullcontext,
+) -> list[tuple[Violation, _Scope]]:
+    """配信元の設定を検証し、違反ごとに及ぶ範囲を添えて返す。"""
     violations = schema_violations(_source_schema(), value)
     # 行の形（SQLite の表の行かファイルの行か）の違反もスキーマの違反と一緒に返す
-    violations.extend(_row_shape_violations(value.get("documents", [])))
-    # スキーマの違反があれば、ここで返す
+    violations.extend(row_shape_violations(value.get("documents", [])))
+    # スキーマの違反があれば、全てを配信元に及ぶ違反としてここで返す
     if violations:
-        return violations
-    documents: list[dict[str, Any]] = value.get("documents", [])
-    # テーブルごとに ID の重なりを確かめる
+        return [(violation, None) for violation in violations]
+    documents = _rows(value, "documents")
+    # テーブルごとの ID の重なりは配信元に及ぶ
     tables = {"documents": documents}
-    tables.update({name: value.get(name, []) for name in SCRIPT_TABLES})
-    for name, rows in tables.items():
-        violations.extend(_duplicate_ids(name, rows))
-    ids = {name: {row["id"] for row in value.get(name, [])} for name in SCRIPT_TABLES}
-    for index, row in enumerate(documents):
-        violations.extend(_document_row_violations(index, row, ids))
-        # SQLite の表の行: スキーマのファイルを持たないので、ファイルのパスだけを確かめる
-        if "sqlite" in row:
-            violations.extend(_sqlite_row_violations(index, row))
-            continue
-        # 文書の行 1 つ分のスキーマの確かめを 1 件にする（配信元の一覧が休ませる単位）
-        with unit():
-            found = _schema_violation(read_text, read_ref, index, row["schema"])
-        if found is not None:
-            violations.append(found)
-        elif "search_exclude" in row:
-            violations.extend(_search_exclude_violations(read_text, read_ref, index, row))
-    violations.extend(_paths_base_violations(value.get("paths_base"), config_root))
-    return violations
+    tables.update({name: _rows(value, name) for name in SCRIPT_TABLES})
+    steps: list[tuple[Violation, _Scope]] = [
+        (violation, None)
+        for name, rows in tables.items()
+        for violation in duplicate_ids(name, rows)
+    ]
+    ids = {name: {str(row.get("id")) for row in _rows(value, name)} for name in SCRIPT_TABLES}
+    row_violations = [
+        violation
+        for index, row in enumerate(documents)
+        for violation in _row_violations(read_text, read_ref, unit, index, row, ids)
+    ]
+    steps.extend((violation, _row_scope(violation)) for violation in row_violations)
+    # paths_base の違反は配信元に及ぶ
+    steps.extend(
+        (violation, None)
+        for violation in _paths_base_violations(_text(value.get("paths_base")), config_root)
+    )
+    return steps
 
 
-# SQLite の表の行が一緒に持てない、ファイルの行のキー
-SQLITE_EXCLUSIVE_KEYS = (
-    "paths",
-    "exclude",
-    "schema",
-    "records",
-    "body_file",
-    "converter",
-    "validators",
-    "after_write",
-    "writable",
-)
-# ファイルの行が持つ必須のキー
-FILE_ROW_REQUIRED_KEYS = ("paths", "schema")
-
-
-def _row_shape_violations(documents: object) -> list[Violation]:
-    """`documents[]` の行ごとに、SQLite の表の行とファイルの行のキーの組み合わせを確かめる。"""
-    violations: list[Violation] = []
-    # 配列でない値はスキーマの違反で返る
-    if not isinstance(documents, list):
-        return violations
-    for index, row in enumerate(cast("list[object]", documents)):
-        # 辞書でない行はスキーマの違反で返る
-        if not is_dict(row):
-            continue
-        violations.extend(_row_shape(index, cast("dict[str, Any]", row)))
-    return violations
-
-
-def _row_shape(index: int, row: dict[str, Any]) -> list[Violation]:
-    """1 つの行の `sqlite` とファイルの行のキーの組み合わせの違反を返す。"""
-    path = f"documents[{index}]"
-    # SQLite の表の行: ファイルの行のキーを一緒に持てない
+def _row_violations(
+    read_text: ReadText,
+    read_ref: ReadRef,
+    unit: _Unit,
+    index: int,
+    row: YamlObject,
+    ids: dict[str, set[str]],
+) -> list[Violation]:
+    """文書の行 1 つ分の違反を返す。"""
+    violations = document_row_violations(index, row, ids)
+    # SQLite の表の行: スキーマのファイルを持たないので、ファイルのパスだけを確かめる
     if "sqlite" in row:
-        both = [key for key in SQLITE_EXCLUSIVE_KEYS if key in row]
-        if not both:
-            return []
-        return [
-            Violation(
-                path=path,
-                rule=f"sqlite と一緒に記載できないキーがあります: {', '.join(both)}",
-                fix="SQLite の表の行は sqlite だけで文書を決めます。ファイルの行のキーを削除してください",
-            )
-        ]
-    # sqlite も paths も schema も持たない行: どちらの行かが決まらない
-    if "paths" not in row and "schema" not in row:
-        return [
-            Violation(
-                path=path,
-                rule="sqlite か paths のどちらかが要ります",
-                fix="ファイルの文書は paths と schema、SQLite の表の行は sqlite を記載してください",
-            )
-        ]
-    # ファイルの行: paths と schema が要る
-    return [
-        Violation(path=f"{path}.{key}", rule="必須のキーが無い")
-        for key in FILE_ROW_REQUIRED_KEYS
-        if key not in row
-    ]
-
-
-def _sqlite_row_violations(index: int, row: dict[str, Any]) -> list[Violation]:
-    """SQLite の表の行の `sqlite.file` が配信元の外を指していれば違反にする。"""
-    file = row["sqlite"]["file"]
-    if not _outside_root(file):
-        return []
-    return [
-        Violation(path=f"documents[{index}].sqlite.file", rule=f"配信元の外を指しています: {file}")
-    ]
+        return [*violations, *sqlite_row_violations(index, row)]
+    # 文書の行 1 つ分のスキーマの確かめを 1 件にする（配信元の一覧が休ませる単位）
+    with unit():
+        found = _schema_violation(read_text, read_ref, index, row["schema"])
+    if found is not None:
+        return [*violations, found]
+    if "search_exclude" in row:
+        return [*violations, *_search_exclude_violations(read_text, read_ref, index, row)]
+    return list(violations)
 
 
 def _search_exclude_violations(
-    read_text: ReadText, read_ref: ReadRef, index: int, row: dict[str, Any]
+    read_text: ReadText, read_ref: ReadRef, index: int, row: YamlObject
 ) -> list[Violation]:
     """行の `search_exclude` を、行のスキーマから作った使える項目で確かめる。"""
     value = row["schema"]
@@ -315,58 +354,9 @@ def _search_exclude_violations(
     )
 
 
-def _duplicate_ids(name: str, rows: list[dict[str, Any]]) -> list[Violation]:
-    """テーブルの行の ID の重なりを違反にする。"""
-    violations: list[Violation] = []
-    seen: set[str] = set()
-    for index, row in enumerate(rows):
-        if row["id"] in seen:
-            violations.append(
-                Violation(path=f"{name}[{index}].id", rule=f"ID が重なっています: {row['id']}")
-            )
-        seen.add(row["id"])
-    return violations
-
-
-# `documents[]` の行の参照のキーと、参照先のテーブル
-REFERENCES = (
-    ("validators", "validators"),
-    ("converter", "converters"),
-    ("after_write", "generators"),
-)
-
-
-def _document_row_violations(
-    index: int, row: dict[str, Any], ids: dict[str, set[str]]
-) -> list[Violation]:
-    """`documents[]` の 1 行の、無い ID への参照・`body_file` の単独の記載・配信元の外を指すパスを違反にする。"""
-    violations: list[Violation] = []
-    for key, table in REFERENCES:
-        refs = row.get(key, [])
-        targets = [refs] if isinstance(refs, str) else refs
-        for position, ref in enumerate(targets):
-            if ref in ids[table]:
-                continue
-            # converter は 1 つの ID、それ以外は ID の配列
-            path = f"documents[{index}].{key}" + ("" if key == "converter" else f"[{position}]")
-            violations.append(
-                Violation(
-                    path=path, rule="存在しない ID", fix=f"{table}[] の ID を指してください: {ref}"
-                )
-            )
-    if "body_file" in row and "records" not in row:
-        violations.append(
-            Violation(path=f"documents[{index}].body_file", rule="records と一緒に記載してください")
-        )
-    violations.extend(
-        Violation(
-            path=f"documents[{index}].paths[{position}]",
-            rule=f"配信元の外を指しています: {pattern}",
-        )
-        for position, pattern in enumerate(row.get("paths", []))
-        if _outside_root(pattern)
-    )
-    return violations
+def _text(value: YamlValue) -> str | None:
+    """文字列の値を返す（文字列でなければ `None`）。"""
+    return value if isinstance(value, str) else None
 
 
 def _paths_base_violations(value: str | None, config_root: Path) -> list[Violation]:
@@ -431,7 +421,7 @@ def _check_schema(key_path: str, schema: object) -> Violation | None:
         rule = None
         try:
             # 辞書・真偽値でない値も、メタスキーマの検査に渡して SchemaError の理由を得る
-            Draft202012Validator.check_schema(cast("Any", schema))
+            Draft202012Validator.check_schema(cast("Mapping[str, object] | bool", schema))
         except SchemaError as error:
             rule = f"スキーマが正しくありません: {error.message}"
         with _checked_lock:
@@ -600,9 +590,9 @@ def compare_config_version(version: str) -> Literal["same", "older", "newer"]:
 
 def _read_configs(
     files: list[Path], first_text: str | None = None
-) -> tuple[list[dict[str, Any]], list[Violation]]:
+) -> tuple[list[YamlObject], list[Violation]]:
     """設定の YAML を順に読む。無い・読めない・辞書でないファイルは違反にする。"""
-    values: list[dict[str, Any]] = []
+    values: list[YamlObject] = []
     violations: list[Violation] = []
     for index, file in enumerate(files):
         path = f"config[{index}]"
@@ -621,7 +611,8 @@ def _read_configs(
         if not is_dict(value):
             violations.append(Violation(path=path, rule=f"最上位が辞書ではない: {file}"))
             continue
-        values.append(cast("dict[str, Any]", value))
+        # YAML から読んだ辞書のキーは文字列
+        values.append(cast("YamlObject", value))
     return values, violations
 
 
@@ -761,7 +752,7 @@ def _assemble(
 
 
 def assemble_values(
-    values: dict[str, Any],
+    values: YamlObject,
     *,
     root: Path,
     source_id: str | None,
@@ -786,7 +777,7 @@ def assemble_values(
 
 
 def _build(
-    merged: dict[str, Any],
+    merged: YamlObject,
     *,
     files: list[Path],
     root: Path,
@@ -807,10 +798,12 @@ def _build(
     commit = at[0] if at and top is not None else None
     read_text = _commit_reader(root, top, commit) if top and commit else _disk_reader(root)
     read_ref = _ref_reader(lookup)
-    violations = _validate(merged, read_text, read_ref, root, unit)
-    if violations:
-        return None, None, violations
-    config = SourceConfig.model_validate(merged)
+    checked = _classify(_validate_steps(merged, read_text, read_ref, root, unit))
+    # 配信元に及ぶ違反があれば、行に閉じる違反も含めて配信しない
+    if checked.source:
+        return None, None, [*checked.source, *(v for items in checked.rows.values() for v in items)]
+    excluded = excluded_rows(merged, checked)
+    config = SourceConfig.model_validate(_without_rows(merged, set(checked.rows)))
     if top is not None and commit is not None:
         violations = _check_scripts_at(config, root, top, commit)
     else:
@@ -840,8 +833,20 @@ def _build(
         config_dir=PurePosixPath(root.relative_to(docs_root).as_posix()),
         storage=storage,
         builtin=builtin,
+        excluded_rows=excluded,
     )
     return served, config, []
+
+
+def _without_rows(merged: YamlObject, indexes: set[int]) -> YamlObject:
+    """`documents[]` から番号の行を除外した設定の値を返す。"""
+    if not indexes:
+        return merged
+    documents = cast("list[YamlValue]", merged.get("documents", []))
+    return {
+        **merged,
+        "documents": [row for index, row in enumerate(documents) if index not in indexes],
+    }
 
 
 def _row_schemas(
@@ -849,9 +854,9 @@ def _row_schemas(
     read_text: ReadText,
     read_ref: ReadRef,
     unit: _Unit = contextlib.nullcontext,
-) -> dict[str, dict[str, Any]]:
+) -> dict[str, YamlObject]:
     """種類の行ごとのスキーマを読む（ほかの配信元の参照は、検証で読んだ `$ref` まで解いたスキーマ）。"""
-    schemas: dict[str, dict[str, Any]] = {}
+    schemas: dict[str, YamlObject] = {}
     for row in config.documents:
         # 文書の行 1 つ分のスキーマの読み込みを 1 件にする（配信元の一覧が休ませる単位）
         with unit():
@@ -869,6 +874,13 @@ def _log_violations(source_id: str, violations: list[Violation]) -> None:
     """配信しない理由を、違反ごとに `{id}: {パス}: {理由}` でエラーログに書く。"""
     for violation in violations:
         logger.error("%s: %s: %s", source_id, violation.path, violation.rule)
+
+
+def _log_excluded(source_id: str, rows: tuple[ExcludedRow, ...]) -> None:
+    """除外した行の違反ごとに、配信を続けることをエラーログに書く。"""
+    for row in rows:
+        for error in row.errors:
+            logger.error("%s: %s（この行だけを除外して配信を続けます）", source_id, error)
 
 
 def _declared_version(files: list[Path]) -> str | None:
@@ -895,7 +907,7 @@ def load_source(
     *,
     index: int,
     lookup: SchemaRefLookup | None = None,
-    unit: _Unit | None = None,
+    unit: Callable[[], AbstractContextManager[None]] | None = None,
 ) -> tuple[ServedSource | None, SourceStatus]:
     """端末の設定の 1 行から配信元の設定を読んで検証し、配信中の配信元と状態を作る。
 
@@ -969,12 +981,14 @@ def load_source(
             config.version,
             SOURCE_CONFIG_VERSION,
         )
+    _log_excluded(source_id, served.excluded_rows)
     return _with_direct_commit(served, entry), SourceStatus(
         id=source_id,
         index=index,
         status="serving",
         config_version=config_version,
         config=config_files,
+        excluded_rows=served.excluded_rows,
     )
 
 

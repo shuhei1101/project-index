@@ -39,6 +39,24 @@ data_models:
         title: 重なった ID
         type: int
         description: '`SyncReport.duplicate_ids` の件数'
+    methods:
+      - name: of
+        title: 同期のずれの内訳から作る
+        kind: メソッド
+        role: 変換
+        summary: '`SyncReport` の並びの件数から作る（`@classmethod`）'
+        scope: public
+        args:
+          - name: report
+            title: 同期のずれ
+            type: SyncReport
+            required: true
+            passing: positional
+            description: 索引の同期の結果
+        returns:
+          type: Self
+          description: 並びごとの件数
+        process: 1. 並びごとの件数を数えて返却する
   - name: SyncItem
     title: 同期のずれの内訳
     container: project_index/features/admin/types.py
@@ -87,6 +105,12 @@ data_models:
         title: 索引の同期の件数
         type: SyncCounts | None
         description: 配信中のときだけ
+      - name: excluded_rows
+        title: 除外した行
+        type: list[ExcludedRowItem]
+        access: 公開
+        default: '[]'
+        description: '`serving` のとき、行に閉じる違反で配信から除外した行。空のとき `format: json` はキーを持たない'
   - name: TerminalState
     title: 端末の設定の状態
     container: project_index/features/admin/types.py
@@ -290,6 +314,12 @@ data_models:
         access: 公開
         description: エイリアスのスキーマの取り込み元のタグ
         default: '""'
+      - name: excluded_rows
+        title: 除外する行
+        type: list[ExcludedRowItem]
+        access: 公開
+        default: '[]'
+        description: '起動・`reload` で配信から除外する行。配信元に及ぶ違反があれば空。空のとき `format: json` はキーを持たない'
   - name: TryConvertRequest
     title: 試しの変換の要求
     container: project_index/features/admin/types.py
@@ -467,6 +497,29 @@ data_models:
         type: list[Violation]
         access: 公開
         description: '`count` が 0 の `auto` の警告（nav の警告と同じ文）'
+  - name: ExcludedRowItem
+    title: 除外した行の項目
+    container: project_index/features/admin/types.py
+    usecase: 配信元の検査
+    role: DTO
+    summary: '`status`・`check_project` が返却する、行に閉じる違反で配信から除外する `documents[]` の行'
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: index
+        title: 行の番号
+        type: int
+        access: 公開
+        description: '`documents[]` の行の番号（0 始まり）'
+      - name: kind
+        title: 種類
+        type: str
+        access: 公開
+        description: 行の種類の ID
+      - name: errors
+        title: 理由
+        type: list[str]
+        access: 公開
+        description: '`{キーのパス}: {理由}`'
 enums:
   - name: VersionState
     title: 設定のバージョンの新旧

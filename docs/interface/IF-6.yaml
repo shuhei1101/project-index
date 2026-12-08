@@ -2893,6 +2893,38 @@ flows:
       - 無いファイルの違反の決まりは `new_path（aspects/none.yaml）がありません`
       - ワークツリー x の `aspects/common.yaml`・`aspects/req.yaml` は変わらず、`aspects/draft.yaml`・`aspects/none.yaml`・配信元の外の `outside/x.yaml` は作成されない
     test: test_error_when_create_records_path_invalid
+  - name: 異常系（除外した行の種類・KindNotServedError）
+    summary: 行に閉じる違反で除外した行の種類の `create` を、違反したキーのパスと理由を添えて断る
+    setup:
+      - name: Mock
+        description: なし
+      - name: 配信元
+        description: '`documents[0]`（種類 `rules`）は正しいスキーマ、`documents[1]`（種類 `specs`）の `schema` は YAML として読み込めないファイルを指す partial'
+      - name: 入力
+        description: '`source: partial` で `kind: specs` の `create`'
+    flow: |-
+      <!-- map: {"title": "異常系（除外した行の種類・KindNotServedError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+
+        C->>T: operations: create・kind: specs
+        T-->>C: isError（除外した種類と、違反したキーのパスと理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError: true` で、`specs` を行に閉じる違反で除外したことと `documents[1].schema` の違反と理由を返却する'
+      - ファイルは増えない
+      - '同じ呼び出しの `kind: rules` の `create` は、`atomic: false` なら書き込める'
+    test: test_error_when_kind_excluded
+    refs:
+      - to: IF-15
+        item: constraints[行に閉じる違反]
+        type: references
+        when: 除外した行の種類を判定するとき
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -3301,6 +3333,9 @@ exceptions:
   - name: ReadOnlyKindError
     condition: 操作が SQLite の表の行の種類（`documents[].sqlite` を持つ行）の文書を指すか、その種類に create する
     notes: '操作を適用する前に確かめる。`atomic: true`（既定）は何も書き込まずに送出し、`atomic: false` はその操作を `results[].status: failed` にして通る操作だけを書き込む。`fix` で書き込みはデータを持つアプリのツールで行う旨を示す'
+  - name: KindNotServedError
+    condition: '`create` の `kind` が、[起動](id:IF-15) の制約「行に閉じる違反」で除外した行の種類を指した'
+    notes: 除外した行の違反したキーのパスと理由を返却する。種類を持たないときの `UnknownKindError` と分ける
 constraints:
   - item: 件数
     constraint: 1 回の `operations` は最大 50 件
@@ -3473,6 +3508,9 @@ constraints:
   - item: フロー形式のマッピングの値の無いエントリ
     constraint: この呼び出しが書き換える文書（`records` の行は書き換える要素）の範囲の YAML の文字列で、フロー形式のマッピング（`{}`）の中の、値の指示子 `:` を持たないエントリを違反にする。違反は、操作の添字・そのエントリのキーの文書からの項目のパス・決まり「フロー形式のマッピングの中で、引用符なしの文字列が `,` で分かれています」・直し方「直前のエントリの値を `,` の後ろまで含めて引用符で囲む」を持つ。操作で変更していない項目にある箇所も違反にする。既にあるファイルへ書き込むときは、この呼び出しの前のファイルの文字列でも同じ範囲の値の無いエントリを探し、そのキーが書き込む文書に残っていれば同じ違反にする
     notes: 'フロー形式の中の引用符なしの文字列は `,` で終わるため、`{description: 2,000 万円}` は `description: 2` と値が `null` のキー `000 万円` に読まれる。同じマッピングの別のキーを変えると、書き出しで分かれたキーに `: null` が付き、書き出した文字列だけでは意図して記載した null と見分けられないため、元の文字列でも探す。値が `null` のキーを意図して持つときは `{キー: null}` と `:` を付けて記載すれば違反にならない。対象は改名の参照元・`replace_text` で書き換える文書を含む、この呼び出しが書き換える全ての文書。`records` の行で、同じ管理用の YAML の書き換えない要素にある箇所は違反にせず、その要素を書き換えるときに違反にする'
+  - item: 除外した行の種類
+    constraint: '[起動](id:IF-15) の制約「行に閉じる違反」で除外した行の種類への `create` は `KindNotServedError` で断る。除外した行は `UnknownKindError` と同じく書き込み先の配信元の設定（ワークツリーならワークツリーの設定）で判定する。除外した行の文書は配信元に無いので、`update`・`replace`・`rename` で指すと `DocumentNotFoundError` にし、`replace_text` の対象にもしない'
+    notes: 除外した行の文書は読み込んでいないので、ID から種類を決められない。除外の理由は [配信元の説明](id:IF-1) の警告で確認する
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ]

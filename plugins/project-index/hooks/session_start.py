@@ -15,15 +15,10 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import Any, cast
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping
+from terminal_settings import config_path, connect_port, top_level_value
 
-DEFAULT_PORT = 8786
-# `XDG_CONFIG_HOME` が無いか空の文字列か相対パスのときの設定の置き場の親
-DEFAULT_CONFIG_HOME = "~/.config"
-CONFIG_FILE = "project-index/settings.yaml"
 # ポートへの TCP 接続を打ち切る秒数
 CONNECT_TIMEOUT_SEC = 0.5
 # `POST /_admin/session-start` を打ち切る秒数（実装の後に応答の時間を測って決め直す）
@@ -35,7 +30,6 @@ RECONNECT_GUIDE = (
     "project-index を起動しました。"
     "このセッションで文書の MCP を使用するには /mcp で project-index に再接続してください。"
 )
-CLONE_KEY = "clone:"
 
 
 def is_listening(port: int) -> bool:
@@ -45,30 +39,6 @@ def is_listening(port: int) -> bool:
     except OSError:
         return False
     return True
-
-
-def config_path(env: Mapping[str, str]) -> Path:
-    """サーバーと同じ規則で端末の設定のパスを決める。"""
-    value = env.get("PROJECT_INDEX_CONFIG")
-    if value:
-        return Path(value).expanduser()
-    home = env.get("XDG_CONFIG_HOME") or ""
-    base = Path(home) if os.path.isabs(home) else Path(DEFAULT_CONFIG_HOME).expanduser()
-    return base / CONFIG_FILE
-
-
-def read_clone(config: Path) -> Path | None:
-    """端末の設定のトップレベルの `clone:` の行だけを読む（標準ライブラリに YAML が無いため）。"""
-    try:
-        text = config.read_text(encoding="utf-8")
-    except OSError:
-        return None
-    for line in text.splitlines():
-        # 行頭が `clone:` の最初の行だけを見る（字下げした行は別のキー）
-        if line.startswith(CLONE_KEY):
-            value = line[len(CLONE_KEY) :].split("#", 1)[0].strip().strip("\"'")
-            return Path(value).expanduser() if value else None
-    return None
 
 
 def start_server(clone: Path) -> None:
@@ -151,13 +121,14 @@ def _forget_context(port: int, event: dict[str, Any]) -> str | None:
 
 def _context(event: dict[str, Any]) -> str | None:
     """フックの入力から、セッションの文脈に入れる文を決める（入れないときは `None`）。"""
-    port = int(os.environ.get("PROJECT_INDEX_PORT") or DEFAULT_PORT)
+    port = connect_port(os.environ)
     # 待ち受けているサーバーには、記録の削除だけを依頼する
     if is_listening(port):
         return _forget_context(port, event)
     # 落ちているサーバーは、端末の設定のクローンで起動する
     config = config_path(os.environ)
-    return _start_context(read_clone(config), config)
+    clone = top_level_value(config, "clone")
+    return _start_context(Path(clone).expanduser() if clone else None, config)
 
 
 def main() -> int:

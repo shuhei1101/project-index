@@ -1524,6 +1524,34 @@ flows:
       - '4 回とも `isError: true` で `InvalidArgumentError` を返却し、違反した引数のパス（`order_by`・`seed`・`group_by`）と修正方法を持つ'
       - 文書を返却せず、返却済みの記録も増えない
     test: test_error_when_invalid_random_order
+  - name: 正常系（除外した行の種類を指す）
+    summary: 行に閉じる違反で除外した行の種類を条件に指すと、その種類の文書を返却せず、除外の理由を `notes` で知らせる
+    setup:
+      - name: Mock
+        description: なし
+      - name: 配信元
+        description: '`documents[0]`（種類 `rules`）は正しいスキーマ、`documents[1]`（種類 `specs`）の `schema` は YAML として読み込めないファイルを指す partial'
+      - name: 入力
+        description: '`source: partial`, `filter: {field: kind, op: eq, values: [rules, specs]}`'
+    flow: |-
+      <!-- map: {"title": "正常系（除外した行の種類を指す）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+
+        C->>T: source: partial, filter: kind が rules・specs
+        T->>T: 除外した行の種類 specs を条件から見つける
+        T-->>C: rules の文書と、specs を除外した理由の notes
+      ```
+
+      <!-- /map -->
+    expected:
+      - 結果に `rules` の文書があり、`specs` の文書は無い
+      - '`notes` に partial・`specs`・`documents[1].schema` と読み込めない理由の 1 行がある'
+      - '`isError` ではない'
+    test: test_normal_when_kind_excluded
 lead: '条件に該当する文書の取得・一覧・件数・集計を返却する `search_docs` の入出力を定め、`search_docs` を修正するときに参照する。'
 tags:
   - name: topic:クエリ
@@ -2049,6 +2077,9 @@ constraints:
   - item: 返却済みの除外
     constraint: '`exclude_seen: true` は、会話キーの返却済みの記録（制約の「返却済みの記録」）のうち、文書の今のバージョンと同じ記録を持つ文書を、並べる前に除く。1 ページ目は、記録を参照する前に取った時刻 T0 と、除いた文書（配信元の ID・文書の ID）の集まりのハッシュを `next_cursor` に入れる。`cursor` を指定した呼び出しは、返却した時刻（`at`）が T0 より前（`at < T0`）の記録だけで除き、除いた集まりのハッシュが 1 ページ目と違えば `InvalidArgumentError` を返却する'
     notes: '前のページで本文を返却した文書も一覧の位置に残り、続きの文書が飛ばされない。続きの取得までに除いた文書をもう一度返却すると（`repeat_seen: true` など）、記録の `at` が上書きされて集まりが変わるため、一覧が変わった続きを返却しない。`fix` に `cursor` を省いて 1 ページ目から再取得することを添える'
+  - item: 除外した行の種類
+    constraint: '`filter` の `kind` の条件が、[起動](id:IF-15) の制約「行に閉じる違反」で除外した行の種類を値に持つときは、その種類の文書を返却せず、`notes` に配信元・種類・違反したキーのパスと理由を種類ごとに 1 行で出す。`isError` にしない'
+    notes: ほかの種類の文書と同じ結果に並べるため、「読めなかったファイルの知らせ」と同じく `notes` で知らせる
 refs:
   - to: SC-6
     item: scenarios[正常シナリオ]

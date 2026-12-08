@@ -1,6 +1,6 @@
 # 文書のMCP
 
-7 つのツールの引数・既定値・上限・エラーの一覧
+ツールの引数・既定値・上限・エラーの一覧
 
 ## 共通
 
@@ -241,6 +241,7 @@ Condition = {"field": str, "op": enum, "values": [str, ...], "match": "any" | "a
 
 YAML として読めないファイルがあっても、そのファイルを除いて返し、`notes` で知らせます。
 種類のスキーマの `$ref` を解決できない文書は結果に含め、解決できなかった `$ref` とスキーマのファイルのパスを `notes` で知らせます。
+`filter` の `kind` の条件が、`documents[]` の行に閉じる違反で配信から除外した行の種類を指すときは、その種類の文書を返却せず、配信元・種類・違反したキーのパスと理由を `notes` で知らせます。
 
 ### 使われているタグを引く
 
@@ -503,13 +504,13 @@ Git 管理外の配信元と `storage.type: disk` の配信元では、種類の
 | --- | --- |
 | なし | 今の作業場所から使える配信元の一覧（`id`・権限 `read` / `write` / `commit`・作業中か・`description`・`when`・直コミットできる種類 `direct_commit_kinds[]`）と、作業場所、使える配信元の警告（`warnings[]`）。`commit` は直コミットだけを呼べる作業場所 |
 | `outside_scope: true`（`source` なし） | 引数なしと同じ一覧に加えて、作業範囲の外（参考）で参照できる配信元（`scope` に当たらず `sources[].outside_read` が真）の一覧（`outside_sources[]` の `id`・`description`・`when`） |
-| `source` | その配信元の使う場面（`when`）・説明書（`instructions`）と種類（`kinds[]`）の一覧。Git の配信元（`storage.type: disk` を除く）は、ブランチ・タグ（`refs.branches[]`・`refs.tags[]`）と、`worktrees` に当たるワークツリー（`worktrees[]` の `path`・`branch`）の一覧も返す。今の作業場所から直コミットできる種類があれば、`direct_commit`（`branch`・`branches[]`・`kinds[]`・本文の直コミットを断る種類 `metadata_only_kinds[]`）も返す |
+| `source` | その配信元の使う場面（`when`）・説明書（`instructions`）と種類（`kinds[]`）の一覧。Git の配信元（`storage.type: disk` を除く）は、ブランチ・タグ（`refs.branches[]`・`refs.tags[]`）と、`worktrees` に当たるワークツリー（`worktrees[]` の `path`・`branch`）の一覧も返す。今の作業場所から直コミットできる種類があれば、`direct_commit`（`branch`・`branches[]`・`kinds[]`・本文の直コミットを断る種類 `metadata_only_kinds[]`）も返す。行に閉じる違反で配信から除外した行があれば、その行の警告（`warnings[]`）も返し、除外した行の種類は `kinds[]` に含めない |
 | `source`・`kind` | その種類の共通のキーと列名の対応（`metadata`）と、スキーマ（YAML のまま） |
 
 `when` は、`markdown` では一覧の表の `when` 列（行を `<br>` でつなぐ）と、説明書の前の「使う場面:」の箇条書きで出し、`json` では記載の無い配信元のキーを持ちません。
 引数なしの一覧はその時点の配信元で答え、一覧に出した配信元の `default_ref` の commit の確認と組み立て直しを裏で行います。
 
-`warnings[]` は、使える配信元の同期のずれ（metadata の列の欠け・管理用の YAML に無いファイル・ファイルが無い行・どの文書にも当たらない関連・2 つ以上の行が文書にするファイル・ID が重なる文書）・エイリアスのキーの違反・どの文書にも当たらない `nav` の条件、配信元と端末の設定のバージョンが古いこと、検証で外した配信元、端末の設定の最上位の知らないキー（端末の設定のファイルとキーのパスを 1 件にまとめる）です。
+`warnings[]` は、使える配信元の同期のずれ（metadata の列の欠け・管理用の YAML に無いファイル・ファイルが無い行・どの文書にも当たらない関連・2 つ以上の行が文書にするファイル・ID が重なる文書）・エイリアスのキーの違反・どの文書にも当たらない `nav` の条件、配信元と端末の設定のバージョンが古いこと、検証で外した配信元、行に閉じる違反で配信から除外した `documents[]` の行（配信元の ID・行の番号・種類・違反したキーのパスと理由）、端末の設定の最上位の知らないキー（端末の設定のファイルとキーのパスを 1 件にまとめる）です。
 `markdown` では配信元の表の後に「注意」の見出しの下に 1 行ずつ出し、0 件のときは見出しごと出しません。
 使える配信元が無い作業場所では、表の代わりに `/project-index:setup` で配信元にできることを返し、端末の設定のバージョン・端末の設定の最上位の知らないキーと検証で外した配信元の警告は載せます。
 詳しい内容は管理の MCP の `check_project` で確認します。
@@ -624,6 +625,7 @@ Git 管理外の配信元と `storage.type: disk` の配信元では、種類の
 | InvalidArgumentError | `filter`・`order_by`・`group_by`・Operation の中の知らない項目・型の合わない値、50 件を超える操作、必須のキーの欠け、`text_edits` の `old` が 1 か所に一致しない、`ref` を渡せない配信元に `ref`・`from`・`to` を渡した、`storage.type: disk` の配信元に `worktree` を渡した、`create` の配置先のファイル名が `documents[].exclude[]` に当たる、`create`・1 ファイル 1 文書の `rename` の `new_path` が配信元の外を指す、`create` の `new_path` が種類の行の `paths` に該当しないか `exclude[]` に該当するか既にあるファイル（`records` を持つ行は無いファイル）を指す、共通のキーとその列名を同じ操作に両方渡した、束が `and`・`or`・`not` のキーを 2 つ以上持つ、`@matches` を条件に使った、`sections` と `lines` を同時に渡した、`view: full` 以外で `sections`・`lines` を渡した、`lines` の `offset`・`limit` が 1 未満、`contains.value` が空、`contains.regex: true` で `value` が正規表現として読めない、`main_tags` の `set`・`add_to` に `tags` に無い名前を渡した、`text_edits[].field` の `#` で始まる項目のパスが要素・キーを指せない | 項目のパス・期待する型・実際の値と、`describe(source, kind)` でスキーマを見ること |
 | RefNotFoundError | `ref`・`from`・`to` を commit に解決できない | 解決できなかった値 |
 | UnknownKindError | `kind` が配信元の種類に無い | その配信元の種類の一覧 |
+| KindNotServedError | `kind` が、`documents[]` の行に閉じる違反で配信から除外した行の種類を指した | 除外した行の違反したキーのパスと理由 |
 | DocumentNotFoundError | 指した ID の文書が無い | 見つからなかった ID と、近い ID の候補 |
 | VersionMismatchError | `expected_version` が今のバージョンと違う | 今のバージョンと差分、`search_docs` で再取得して呼び直すこと |
 | ValidationFailedError | 変更を当てた後の文書がスキーマか `validators[]` に通らない、または種類のスキーマの `$ref` を解決できない（`atomic: true`） | 違反ごとの添字・パス・決まり・直し方。スキーマの違反には、違反した項目のスキーマの `title`・`description`・`x-rules`・`examples`・`x-bad-examples` のうちスキーマが持つもの |

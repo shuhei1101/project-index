@@ -1,0 +1,39 @@
+id: MOD-242
+title: 索引のサーバー / 文書のMCP / prompt_ids.py
+lead: 2 つの MCP が描画するプロンプトの ID の並びを受け持ち、文書の MCP の prompt_ids.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/server/mcp/test_prompt_ids.py
+functions:
+  - name: mcp_prompt_ids
+    title: MCP のプロンプトの ID
+    kind: 関数
+    container: project_index/server/mcp/prompt_ids.py
+    usecase: 共通
+    role: 変換
+    summary: 2 つの MCP が描画するプロンプトの ID を並べる（起動の `required` に指定する）
+    scope: public
+    is_async: false
+    thread_safe: true
+    returns:
+      type: list[str]
+      description: '`DOCS_INSTRUCTIONS_PROMPT_ID` と、両方の MCP のツールごとの `tool_prompt_id`'
+    process: 1. `DOCS_INSTRUCTIONS_PROMPT_ID`、[文書の MCP のツールの表](id:MOD-241#constants[DOCS_TOOLS]) の行の `name` の `tool_prompt_id(DOCS_MCP_SERVER, …)`、[管理の MCP のツールの表](id:MOD-93#constants[ADMIN_TOOLS]) の行の `name` の `tool_prompt_id(ADMIN_MCP_SERVER, …)` をこの順に並べる
+    unit_tests:
+      - name: test_mcp_prompt_ids
+        case: 正常
+        summary: instructions と両方の表のツール
+        condition: 引数なし
+        mock: なし
+        expected: 件数が `1 + len(DOCS_TOOLS) + len(ADMIN_TOOLS)` で、先頭が `mcp/project-index/instructions`、`mcp/project-index-admin/tools/check-project` を含む
+notes:
+  配置: 文書の MCP のツールの表と管理の MCP のツールの表の両方を参照するため、どちらの組み立てにも属さないファイルに配置する（[result.py](id:MOD-95) から表を参照すると、表が参照するサービスと循環する）
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `mcp_prompt_ids` | [result.py](id:MOD-95) の `mcp_prompt_ids` | 既存を移動する | ツール名の並びの原本を 2 つのツールの表に移動したため、表を参照できる場所へ移動する |
+visibility: internal
+tags:
+  - name: tool:mcp
+  - name: topic:プロンプト
+    main: true
+  - name: topic:ツール

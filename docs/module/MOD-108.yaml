@@ -35,4 +35,15 @@ diagrams:
 notes:
   例外の配置先: どの分類の関数も、呼び出し側へ返す失敗は `shared/errors.py` の子クラスで送る。スクリプトの実行の失敗（スクリプトの実行の分類）と YAML を読めないことは、それぞれの分類の例外で送り、呼び出し側が `Violation` か本文の誤りに変える。
   受け持つこと: 端末の設定の API への書き込みの要求のオリジンの確認も受け持つ。
+  名前の付いた型: |-
+    YAML・JSON から読み込んだ値は `Any` でなく [YAML の値](id:MOD-266#data_models[YamlValue])・[JSON の値](id:MOD-266#data_models[JsonValue]) で受ける。
+    構造が決定する値は、受けた後にモデルか `TypedDict` へ変換する。
+    置き換えは次の順に進め、置き換えたファイルを basedpyright のベースラインから除外する。
+
+    | 順 | 対象 | 置き換え |
+    | --- | --- | --- |
+    | 1 | 配信元の設定・端末の設定の読み込み（配信元の merge.py・service.py・types.py・config_rows.py、端末の設定の query.py） | 設定の値を `YamlObject` で受ける |
+    | 2 | 文書のストア・書き込み（文書の値・`data`・`set`） | 文書の値を `YamlObject` で受け、操作のモデルの値も同じ型にする |
+    | 3 | 検索・説明・管理の応答 | 応答の値を `JsonValue` で受ける |
+    | 4 | 残りの分類 | ベースラインに残ったファイルの順に置き換える |
 visibility: internal

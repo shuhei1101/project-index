@@ -1,0 +1,59 @@
+id: MOD-246
+title: 索引のサーバー / 書き込み / owners.py
+lead: ファイルを持つ文書と、配信元の文書でないファイルの判定を受け持ち、書き込みの owners.py を修正するときに参照する。
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+functions:
+  - name: file_owner
+    title: ファイルを持つ文書
+    kind: 関数
+    container: project_index/features/write/owners.py
+    usecase: 書き込み
+    role: サービス
+    summary: ファイルを持つ文書の説明（文書の ID か、行の管理用の YAML）。どの文書のファイルでもなければ `None`
+    description: 同じ呼び出しの前の操作が作る・取り込む本文のファイルも、記録済みの文書の `body_path` に含まれる。
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: path
+        title: 配信元の直下からのファイルのパス
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の直下からのファイルのパス
+    returns:
+      type: str | None
+      description: ファイルを持つ文書の説明（文書の ID か、行の管理用の YAML）。どの文書のファイルでもなければ `None`
+  - name: non_document_owner
+    title: 文書でないファイルの説明
+    kind: 関数
+    container: project_index/features/write/owners.py
+    usecase: 書き込み
+    role: サービス
+    summary: 配信元の文書でないファイル（設定・スクリプト・除除外したファイル・スキーマ）の説明。該当しなければ `None`
+    description: '`path` は `root` からのパス。設定・スクリプト・除除外したファイル・スキーマの順に照合する。'
+    scope: public
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 配信元
+      - name: path
+        title: 配信元の直下からのファイルのパス
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の直下からのファイルのパス
+    returns:
+      type: str | None
+      description: 配信元の文書でないファイル（設定・スクリプト・除除外したファイル・スキーマ）の説明。該当しなければ `None`
+visibility: internal

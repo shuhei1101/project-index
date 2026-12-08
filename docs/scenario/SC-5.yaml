@@ -41,7 +41,7 @@ scenarios:
       - 端末の設定の `sources` に sample の行があり、`scope.write` が sample のパス、`scope.read` が `{sample のパス}/**` になっている
       - '`check_project` が違反と索引の同期の件数を 0 で返す'
       - sample のフォルダで呼んだ `describe` が `sample`（読み書き）を返す
-      - '`reload` の前後で `/mcp` のセッションが切れず、ツールは 7 つのまま'
+      - '`reload` の前後で `/mcp` のセッションが切れず、ツールの並びが変わらない'
       - スキルの応答に、書き込んだ行の表と `check_project` の結果がある
       - 配信元の `schemas/files.schema.yaml` が、knowledge の `schemas/knowledge-files.schema.yaml` のファイルの行のキー（`id`・`aliases`・`inject_when`・`category`）と `checkpoint` を持ち、配信元のフォルダの外部のファイルを `$ref` で指さない
       - スキルが、端末の設定の `sources` に project-index の行が無いまま、文書の MCP から配信元の登録の手順のページを取得し、そのページの手順で質問と記載を進める

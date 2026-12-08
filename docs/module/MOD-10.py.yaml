@@ -38,7 +38,7 @@ functions:
       1. アドレスを `http://{terminal.bind}:{ポート}/` にする（待ち受けのポートの決定）
       2. バージョンを 起動時に読んだ値（動いているバージョン。更新で配布のメタデータが入れ替わっても変わらない）、プロセス ID を `os.getpid()`、起動した commit を `handlers.restart.running_commit` で得る
       3. 端末の設定の `version` を `SETTINGS_VERSION` と比べる（バージョンの新旧）
-      4. `loading` を配信元の一覧の読み込み中（`registry.loading`）にし、配信元ごとの状態を作る（配信元の状態の一覧）。読み込み中は、状態を `registry.statuses_with_loading()` から作り、`loading` の行は `sync`・設定のバージョンを持たない
+      4. `loading` を配信元の一覧の読み込み中（`registry.loading`）にし、配信元ごとの状態を作る（配信元の状態の一覧）。`serving` の行は、配信元の状態の `excluded_rows` を `ExcludedRowItem` にして `excluded_rows` に入れる。読み込み中は、状態を `registry.statuses_with_loading()` から作り、`loading` の行は `sync`・設定のバージョンを持たない
       6. `running` を実行スロットの実行中の要求の一覧（`handlers.slots.running()`）にする
       5. `checking` を配信元の検査のキャッシュの検査の最中（`checks.checking`）、`exporting` をリビジョンの書き出しの書き出しの最中（`snapshots.exporting`）にする
     exceptions:
@@ -164,7 +164,7 @@ functions:
       1. 配信元を読む（検査する配信元の読み込み。`storage` は `request.storage_type`）
       2. 端末の設定の `sources[]` のうち、`config` の先頭のファイルのフォルダが設定ファイルのフォルダ（`config_root`）と同じ行の ID を `registered_id` にする
       3. `config_version` があれば新旧を求める（バージョンの新旧）
-      4. 取り得た値に応じて分ける
+      4. 取り得た値に応じて分ける。違反を [配信元の設定の違反の分類](id:MOD-70#functions[check_source_config]) で分け、[除外した行の組み立て](id:MOD-70#functions[excluded_rows]) の結果を `ExcludedRowItem` にして `excluded_rows` に入れる（配信元に及ぶ違反があれば空）
          - `violations` がある場合、`missing_paths`・`script_errors` を空、`sync` を `None` にして返す
          - 配信元を組み立てられた場合、`records` を持つ有効な行ごとに、`$ref` を解いた行のスキーマ（起動時のスキーマ）から records の行の 1 行のスキーマ（`records_item_schema`）を引く。`None` なら `path` が `documents[{番号}].schema`、`rule` が `records: {records} の行のスキーマに properties.{records}.items がありません` の違反を `violations` に入れ、`missing_paths`・`script_errors` を空、`sync` を `None` にして返す
          - `script_violations` がある場合、`script_errors` に入れ、`sync` を `None` にする
@@ -286,7 +286,7 @@ functions:
       2. 端末の設定の `sources[]` のうち `config` の先頭のファイルが同じ `project-index.yaml` の行で、2 つ目以降のファイルが `nav` を持つ場合、`nav` を持つファイルのパスを `rule` に添えた `InvalidArgumentError` を送る（重ねた設定の `nav` が配信に出るため）
       3. `nav`（無ければ `{tabs: []}`）の複製に操作を順に当てる。タブは `title`、項目は `item` を ` > ` で分けた `group` の名前でたどる
          - `add` は、`item` が無ければタブの並びの末尾に `value` のタブ、あれば指した group の `items` の末尾に `value` の項目を加える。同じ名前のタブ・group があれば `InvalidArgumentError`
-         - `update` は指したタブか group に `value` のキーだけを重ね、`remove` は指したタブか group を除く
+         - `update` は指したタブか group に `value` のキーだけを重ね、`remove` は指したタブか group を除く（`match operation.op` で振り分け、`case _` は `assert_never` にする）
          - 指したタブ・group が無い、`item` が `group` でない項目に当たる、`add`・`update` で `value` が無い場合、今のタブ・group の名前を添えた `InvalidArgumentError` を送る（`path` は `operations[{n}]`）
       4. 書いた後の `nav` を検証する。`nav` を置き換えた設定で `SOURCE_SCHEMA` の `nav` の下の違反と、`root` の配信元を組み立てて（`assemble_source`。`lookup` はサーバーの端末の設定から作った引き当て）集めた文書と、nav の条件の項目（読み取り API）で作った使える項目での nav の条件の確かめの違反があれば、`NavInvalidError` を送り、ファイルを書き換えない
       5. 往復編集の `nav` のキーだけを置き換えて書く（`dump_roundtrip`・`replace_file`。`dump_roundtrip` の `original` は手順 1 で読んだ設定のファイルの文字列）
@@ -488,6 +488,13 @@ functions:
         required: true
         passing: keyword
         description: '`None` はファイルを読む'
+      - name: lookup
+        title: 参照先のスキーマの引き方
+        type: SchemaRefLookup | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`assemble_source` へ指定する。`None` は `schema` がオブジェクトの行を読めない'
       - name: storage
         title: 読み書きの方法
         type: StorageType | None
@@ -576,6 +583,13 @@ functions:
         default: 'True'
         passing: keyword
         description: '`False` のときは検査の結果を参照せず、`serving` の行の `sync` を `None` にする（再読み込みの応答）'
+      - name: loading
+        title: 読み込み中か
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: '`True` のときは `registry.statuses_with_loading()` から行を作り、`loading` の行は `sync`・設定のバージョンを持たない'
     returns:
       type: list[SourceState]
       description: '`sources[]` の順の配信元の状態'

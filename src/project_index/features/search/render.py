@@ -108,8 +108,8 @@ def _full(item: SearchItem, *, outside_scope: bool = False) -> list[str]:
     return lines
 
 
-def render_search_markdown(result: SearchResult, *, source_label: str) -> str:
-    """`format: markdown` の本文を作る。"""
+def _head(result: SearchResult, source_label: str) -> str:
+    """件数の行を作る。"""
     head = f"{source_label}: 該当 {result.total_count} 件・返却した {result.returned} 件"
     if result.per_source:
         counts = "・".join(f"{name} {count} 件" for name, count in result.per_source.items())
@@ -117,19 +117,34 @@ def render_search_markdown(result: SearchResult, *, source_label: str) -> str:
     # 無作為の並びは、同じ順を取り直せるように種を出す
     if result.seed is not None:
         head += f"・種 {result.seed}"
-    lines = [*([OUTSIDE_SCOPE_LINE] if result.outside_scope else []), head, ""]
+    return head
+
+
+def _items_lines(result: SearchResult) -> list[str]:
+    """返却する文書の行を作る（`view: full` は文書ごと、それ以外は表）。"""
+    if not result.items:
+        return []
+    if result.view != "full":
+        return [*_table(result), ""]
+    lines: list[str] = []
+    for item in result.items:
+        lines.extend(_full(item, outside_scope=result.outside_scope))
+        lines.append("")
+    return lines
+
+
+def render_search_markdown(result: SearchResult, *, source_label: str) -> str:
+    """`format: markdown` の本文を作る。"""
+    lines = [
+        *([OUTSIDE_SCOPE_LINE] if result.outside_scope else []),
+        _head(result, source_label),
+        "",
+    ]
     if result.groups:
         lines.extend(["| 値 | 件数 |", "| --- | --- |"])
         lines.extend(f"| {_cell(group.value)} | {group.count} |" for group in result.groups)
         lines.append("")
-    if result.items:
-        if result.view == "full":
-            for item in result.items:
-                lines.extend(_full(item, outside_scope=result.outside_scope))
-                lines.append("")
-        else:
-            lines.extend(_table(result))
-            lines.append("")
+    lines.extend(_items_lines(result))
     lines.extend(f"> {note}" for note in result.notes)
     if result.next_cursor:
         lines.append(f"続き: cursor={result.next_cursor}")

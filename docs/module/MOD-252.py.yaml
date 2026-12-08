@@ -1,0 +1,59 @@
+id: MOD-252
+title: 索引のサーバー / 書き込み / op_rename.py
+lead: '`rename` の操作の適用を受け持ち、書き込みの op_rename.py を修正するときに参照する。'
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+functions:
+  - name: apply_rename
+    title: 改名の適用
+    kind: 関数
+    container: project_index/features/write/op_rename.py
+    usecase: 書き込み
+    role: サービス
+    summary: '`rename` 1 件を適用して、改名した文書と参照元を検査し、通れば記録する'
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: 文書の検査
+      - name: operation
+        title: 操作 1 件
+        type: RenameOp
+        required: true
+        passing: positional
+        description: 操作 1 件
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: positional
+        description: 操作の添字
+      - name: last_reads
+        title: 文書の ID → 前回参照したときの記録
+        type: Mapping[str, LastRead]
+        required: true
+        passing: positional
+        description: 文書の ID → 前回参照したときの記録
+      - name: now
+        title: 今の時刻
+        type: datetime
+        required: true
+        passing: positional
+        description: 今の時刻
+    returns:
+      type: list[tuple[WriteResultItem, DocumentTable]]
+      description: '`rename` 1 件を適用して、改名した文書と参照元を検査し、通れば記録する'
+    process: |-
+      1. `rename` の場合、文書が無ければ近い ID を添えた `DocumentNotFoundError`。バージョンの確かめをし、`new_id`・`new_path` の引数の誤り（どちらも無い・ID の列の値を持たない文書への `new_id`・`body_file` を持たない `records` の文書と本文のファイルを持たない要素（`body_path` が `None`）への `new_path`・1 ファイル 1 文書の `new_path` が配信元の外を指す（指定したパスの正規化で、`paths` の照合より先に確認する）・`new_path` が行の `paths` に当たらないか `exclude[]` に当たるか既にあるファイル）は添字つきの `InvalidArgumentError`。`new_id` が `ids.format` に合わないか既にある ID なら `new_id` の違反。`new_path` が無い 1 ファイル 1 文書は改名後のパスで移す先を決める。改名後の ID は、ID の列の値を持つ文書は `new_id`（省いたら改名前の ID）、ID がパスの文書は改名後のパス（`records: files` は本文のファイルのパス、1 ファイル 1 文書は YAML のパス）にする。ID の列の値を持つ文書だけ ID の列に `new_id` を入れ（ID がパスの文書は ID の列に何も入れない）、`body_file` の文書は `body_file` の列を管理用の YAML のフォルダからの相対にして本文のファイルを移す（改名後の本文のパスへ今の本文を、改名前の本文のパスへ `None` を持つ）。1 ファイル 1 文書は改名後のパスへ ID を入れた内容を、改名前のパスへ `None` を持つ。続けて、同じ配信元のほかの文書のうち、ファイルの文字列（同じパスは 1 回だけ読み込み、書く予定の内容があればそれ）か、拡張子が `.md` の本文のファイルの文字列が、改名前の ID か、パスが変わるときの改名前のファイル名（`urllib.parse.quote` した値を含む）を含む文書を参照の書き換え（`related_column` はその文書の種類の行の `column("related")`、`skip` は ID の列と `body_file` の列、`old_id` は改名前の ID、`new_id` は改名後の ID、`moved` はパスが変わったときの（改名前のパス, 改名後のパス）で変わらなければ `None`）にかけ、`body_file` の行の文書のうち本文のファイルの拡張子が `.md` の文書は、同じ本文のファイルを前に扱っていなければ、書く予定の内容で読んだ本文を本文の参照の書き換え（`base_dir` は本文のファイルのフォルダ、ほかは同じ）にもかけ、書き換えた本文を本文のファイルのパス → 本文で持つ。要素か本文のどちらかを書き換えた文書を参照元として検査し（検査するの違反に、`create`・`update`・`replace` と同じく値の無いフローのエントリの検出による違反を加える）（本文だけを書き換えた文書は要素の内容をそのまま書き出し、書き換えた本文を組み立てに渡す）、`references` は要素の箇所に本文の箇所を続ける。改名した文書の改名後の内容も、同じ `old_id`・`new_id` で `moved` を `None` にした参照の書き換えにかける（自分を指す `{旧 ID}#...`・`id:{旧 ID}` を書き換える）。Git 管理外の配信元では、改名した文書と参照元の文書のそれぞれの種類の行の `write_dates` が真なら `updated` に `now` を入れる。どちらも含まない文書は YAML として読み込まない。同じファイルの `records` の要素の文書は、ファイルごとに往復編集の読み込みの結果（入れ物）を 1 つだけ持ち、全ての要素の参照の書き換えをその入れ物に当ててから、ファイルの文字列を 1 回だけ往復編集で書き出し、書き換えた要素の文書ごとにその文字列で参照元として検査する（ファイルを読み込むのは 1 回だけ）。結果は改名した文書の `renamed` の行と、参照元ごとの `updated`（`references` つき）の行を同じ添字で並べる
+visibility: internal

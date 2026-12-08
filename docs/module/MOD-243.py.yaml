@@ -1,0 +1,378 @@
+id: MOD-243
+title: 索引のサーバー / 書き込み / operations.py
+lead: '`write_docs` の操作の `op` ごとのモデルと、件数と `op` ごとの必須のキーの確認を受け持ち、書き込みの operations.py を修正するときに参照する。'
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+test_files:
+  - tests/unit/project_index/features/write/test_operations.py
+data_models:
+  - name: TextEdit
+    title: 文字列の置き換え
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    role: DTO
+    summary: 文字列の項目の一部を置き換える操作
+    description: '`pydantic.BaseModel`（`extra="forbid"`）。'
+    properties:
+      - name: field
+        title: 項目
+        type: str
+        access: 公開
+        description: 文字列の項目のパス
+      - name: old
+        title: 置き換える前
+        type: str
+        access: 公開
+        description: 空の文字列は受けない
+      - name: new
+        title: 置き換えた後
+        type: str
+        access: 公開
+        description: 置き換えた後の文字列
+      - name: replace_all
+        title: 全て置き換えるか
+        type: bool
+        access: 公開
+        default: 'False'
+        description: '`False` のときは `old` が 1 か所だけ一致すること'
+  - name: CreateOp
+    title: 作成の操作
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    role: DTO
+    summary: '`op` が `create` の `operations` の 1 件'
+    description: '`pydantic.BaseModel`（`extra="forbid"`）。`create` が持てるキーだけを持ち、ほかのキーは要求のモデルの検証が断る。必須のキーは操作の確認（`check_operations`）が確認する。'
+    properties:
+      - name: op
+        title: 操作
+        type: Literal['create']
+        access: 公開
+        description: 判別子（`create`）
+      - name: kind
+        title: 種類
+        type: str | None
+        access: 公開
+        default: None
+        description: '`create` で必須'
+      - name: id
+        title: 文書の ID
+        type: str | None
+        access: 公開
+        default: None
+        description: '`update`・`replace`・`rename` で必須。`create` で省くと、`records` を持たずスキーマを持ち、そのスキーマが最上位で合成せず（`allOf`・`anyOf`・`oneOf`・`$ref` を持たない）最上位の `properties` に ID の列を持たない種類で `new_path` があれば正規化した `new_path`、それ以外（`records` を持つ種類と、スキーマを持たない種類を含む）は `ids.format` から作る'
+      - name: data
+        title: 全項目
+        type: dict[str, Any] | None
+        access: 公開
+        default: None
+        description: '`create`・`replace` で必須'
+      - name: new_path
+        title: 作成・改名後のパス
+        type: str | None
+        access: 公開
+        default: None
+        description: '`create`・`rename` だけ。配信元の直下からのパス'
+  - name: UpdateOp
+    title: 部分更新の操作
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    role: DTO
+    summary: '`op` が `update` の `operations` の 1 件'
+    description: '`pydantic.BaseModel`（`extra="forbid"`）。`update` が持てるキーだけを持ち、ほかのキーは要求のモデルの検証が断る。必須のキーは操作の確認（`check_operations`）が確認する。'
+    properties:
+      - name: op
+        title: 操作
+        type: Literal['update']
+        access: 公開
+        description: 判別子（`update`）
+      - name: id
+        title: 文書の ID
+        type: str | None
+        access: 公開
+        default: None
+        description: '`update`・`replace`・`rename` で必須。`create` で省くと、`records` を持たずスキーマを持ち、そのスキーマが最上位で合成せず（`allOf`・`anyOf`・`oneOf`・`$ref` を持たない）最上位の `properties` に ID の列を持たない種類で `new_path` があれば正規化した `new_path`、それ以外（`records` を持つ種類と、スキーマを持たない種類を含む）は `ids.format` から作る'
+      - name: expected_version
+        title: 読んだときのバージョン
+        type: str | dict[str, str] | None
+        access: 公開
+        default: None
+        description: '`update`・`replace`・`rename` で必須。`update` は項目のパス → 値のハッシュも受ける'
+      - name: set
+        title: 入れる値
+        type: dict[str, Any]
+        access: 公開
+        default: '{}'
+        description: 項目のパス → 値（`update` だけ）
+      - name: unset
+        title: 消す項目
+        type: list[str]
+        access: 公開
+        default: '[]'
+        description: '`update` だけ'
+      - name: add_to
+        title: 配列への追加
+        type: dict[str, list[Any]]
+        access: 公開
+        default: '{}'
+        description: '`update` だけ'
+      - name: remove_from
+        title: 配列からの削除
+        type: dict[str, list[Any]]
+        access: 公開
+        default: '{}'
+        description: '`update` だけ'
+      - name: text_edits
+        title: 文字列の置き換え
+        type: list[TextEdit]
+        access: 公開
+        default: '[]'
+        description: '`update` だけ'
+  - name: ReplaceOp
+    title: 置き換えの操作
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    role: DTO
+    summary: '`op` が `replace` の `operations` の 1 件'
+    description: '`pydantic.BaseModel`（`extra="forbid"`）。`replace` が持てるキーだけを持ち、ほかのキーは要求のモデルの検証が断る。必須のキーは操作の確認（`check_operations`）が確認する。'
+    properties:
+      - name: op
+        title: 操作
+        type: Literal['replace']
+        access: 公開
+        description: 判別子（`replace`）
+      - name: id
+        title: 文書の ID
+        type: str | None
+        access: 公開
+        default: None
+        description: '`update`・`replace`・`rename` で必須。`create` で省くと、`records` を持たずスキーマを持ち、そのスキーマが最上位で合成せず（`allOf`・`anyOf`・`oneOf`・`$ref` を持たない）最上位の `properties` に ID の列を持たない種類で `new_path` があれば正規化した `new_path`、それ以外（`records` を持つ種類と、スキーマを持たない種類を含む）は `ids.format` から作る'
+      - name: expected_version
+        title: 読んだときのバージョン
+        type: str | dict[str, str] | None
+        access: 公開
+        default: None
+        description: '`update`・`replace`・`rename` で必須。`update` は項目のパス → 値のハッシュも受ける'
+      - name: data
+        title: 全項目
+        type: dict[str, Any] | None
+        access: 公開
+        default: None
+        description: '`create`・`replace` で必須'
+  - name: RenameOp
+    title: 改名の操作
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    role: DTO
+    summary: '`op` が `rename` の `operations` の 1 件'
+    description: '`pydantic.BaseModel`（`extra="forbid"`）。`rename` が持てるキーだけを持ち、ほかのキーは要求のモデルの検証が断る。必須のキーは操作の確認（`check_operations`）が確認する。'
+    properties:
+      - name: op
+        title: 操作
+        type: Literal['rename']
+        access: 公開
+        description: 判別子（`rename`）
+      - name: id
+        title: 文書の ID
+        type: str | None
+        access: 公開
+        default: None
+        description: '`update`・`replace`・`rename` で必須。`create` で省くと、`records` を持たずスキーマを持ち、そのスキーマが最上位で合成せず（`allOf`・`anyOf`・`oneOf`・`$ref` を持たない）最上位の `properties` に ID の列を持たない種類で `new_path` があれば正規化した `new_path`、それ以外（`records` を持つ種類と、スキーマを持たない種類を含む）は `ids.format` から作る'
+      - name: expected_version
+        title: 読んだときのバージョン
+        type: str | dict[str, str] | None
+        access: 公開
+        default: None
+        description: '`update`・`replace`・`rename` で必須。`update` は項目のパス → 値のハッシュも受ける'
+      - name: new_id
+        title: 改名後の ID
+        type: str | None
+        access: 公開
+        default: None
+        description: '`rename` だけ。`new_id`・`new_path` の少なくとも 1 つが必須'
+      - name: new_path
+        title: 作成・改名後のパス
+        type: str | None
+        access: 公開
+        default: None
+        description: '`create`・`rename` だけ。配信元の直下からのパス'
+  - name: ReplaceTextOp
+    title: 一括置換の操作
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    role: DTO
+    summary: '`op` が `replace_text` の `operations` の 1 件'
+    description: '`pydantic.BaseModel`（`extra="forbid"`）。`replace_text` が持てるキーだけを持ち、ほかのキーは要求のモデルの検証が断る。必須のキーは操作の確認（`check_operations`）が確認する。'
+    properties:
+      - name: op
+        title: 操作
+        type: Literal['replace_text']
+        access: 公開
+        description: 判別子（`replace_text`）
+      - name: filter
+        title: 置換する文書の条件
+        type: Condition | Group | None
+        access: 公開
+        default: None
+        description: '`replace_text` で必須。型は [検索の types.py](id:MOD-58) の条件の木'
+      - name: old
+        title: 置換する前
+        type: str | None
+        access: 公開
+        default: None
+        description: '`replace_text` で必須。空の文字列は受けない'
+      - name: new
+        title: 置換した後
+        type: str | None
+        access: 公開
+        default: None
+        description: '`replace_text` で必須'
+      - name: fields
+        title: 置換する項目
+        type: list[str] | None
+        access: 公開
+        default: None
+        description: '`replace_text` だけ。`None` は全ての項目'
+  - name: Operation
+    title: 書き込みの操作
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    role: DTO
+    summary: '`write_docs` の `operations` の 1 件'
+    description: 型エイリアス `Annotated[CreateOp | UpdateOp | ReplaceOp | RenameOp | ReplaceTextOp, Field(discriminator="op")]`。`op` で 5 つのモデルのどれかに決まる。処理は `match` で振り分け、`case _` を `assert_never` にする
+  - name: GivenKeys
+    title: 項目の操作のキー
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    role: DTO
+    summary: 操作が持つ項目の操作のキーを、`op` によらずに並べた値（持たないキーは空）
+    description: '`@dataclass(frozen=True)`。'
+    properties:
+      - name: data
+        title: data
+        type: Mapping[str, Any]
+        description: '`create`・`replace` の `data`'
+      - name: set
+        title: set
+        type: Mapping[str, Any]
+        description: '`update` の `set`'
+      - name: unset
+        title: unset
+        type: list[str]
+        description: '`update` の `unset`'
+      - name: add_to
+        title: add_to
+        type: Mapping[str, list[Any]]
+        description: '`update` の `add_to`'
+      - name: remove_from
+        title: remove_from
+        type: Mapping[str, list[Any]]
+        description: '`update` の `remove_from`'
+      - name: text_edits
+        title: text_edits
+        type: list[TextEdit]
+        description: '`update` の `text_edits`'
+constants:
+  - name: OPERATIONS_MAX
+    title: 1 回の操作の上限
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    summary: '`operations`・`targets` の件数の上限'
+    value: '50'
+functions:
+  - name: invalid_argument
+    title: 引数の違反
+    kind: 関数
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    role: サービス
+    summary: 引数の違反を `InvalidArgumentError` にする
+    scope: public
+    args:
+      - name: violations
+        title: 違反の並び
+        type: list[Violation]
+        required: true
+        passing: positional
+        description: 違反の並び
+    returns:
+      type: InvalidArgumentError
+      description: 引数の違反を `InvalidArgumentError` にする
+  - name: check_operations
+    title: 操作の確認
+    kind: 関数
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    role: 検証
+    summary: 件数と `op` ごとの必須のキーを確認する
+    scope: public
+    args:
+      - name: operations
+        title: 操作の並び
+        type: list[Operation]
+        required: true
+        passing: positional
+        description: 操作の並び
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. 件数が 1〜`OPERATIONS_MAX` 件でなければ、`path` が `operations`、`rule` が `1〜{OPERATIONS_MAX} 件にしてください（今: {件数} 件）`、`fix` が `操作を分けて呼んでください` の違反で `InvalidArgumentError` を送出する
+      2. 操作ごとに `match operation` で `op` のモデルへ振り分け（`case _` は `assert_never`）、必須のキーが `None` なら `path` が `operations[{添字}].{キー}`、`rule` が `{op} には {キー} が要ります` の違反にする。必須のキーは `CreateOp` が `kind`・`data`、`UpdateOp`・`RenameOp` が `id`・`expected_version`、`ReplaceOp` が `id`・`expected_version`・`data`、`ReplaceTextOp` が `filter`・`old`・`new`
+         - `RenameOp` で `new_id`・`new_path` が両方 `None` なら、`path` が `operations[{添字}].new_id`、`rule` が `rename には new_id か new_path が要ります`、`fix` が `改名後の ID（new_id）かパス（new_path）を指定してください` の違反にする
+         - `ReplaceTextOp` で `old` が空の文字列なら、`path` が `operations[{添字}].old`、`rule` が `old は空にできません`、`fix` が `置換する前の文字列を指定してください` の違反にする
+      3. 違反があれば `InvalidArgumentError` を送出する
+    exceptions:
+      - name: InvalidArgumentError
+        condition: 件数が範囲の外か、必須のキーが無い
+        message: '`引数が正しくありません: {件数} 件`'
+    unit_tests:
+      - name: test_check_operations
+        case: 正常
+        summary: 全ての `op` の必須のキーがそろう
+        condition: 5 つの `op` の操作を 1 件ずつ
+        mock: なし
+        expected: 送出しない
+      - name: test_check_operations_when_missing
+        case: 異常
+        summary: 必須のキーが無い
+        condition: '`kind` の無い `create`、`new_id`・`new_path` の無い `rename`、`old` が空の `replace_text`'
+        mock: なし
+        expected: '`InvalidArgumentError` の違反の `path` が `operations[0].kind`・`operations[1].new_id`・`operations[2].old`'
+        exception: 必須のキーが無い
+      - name: test_check_operations_when_too_many
+        case: 異常
+        summary: 件数の上限を超える
+        condition: '`OPERATIONS_MAX` + 1 件'
+        mock: なし
+        expected: '`InvalidArgumentError` の違反の `path` が `operations`'
+        exception: 件数が範囲の外
+      - name: test_operation_when_key_not_allowed
+        case: 異常
+        summary: '`op` が持てないキー'
+        condition: '`set` を持つ `create` の辞書を `TypeAdapter(Operation)` で検証する'
+        mock: なし
+        expected: '`pydantic.ValidationError`'
+        exception: '`op` が持てないキー'
+  - name: given_keys
+    title: 項目の操作のキーの取り出し
+    kind: 関数
+    container: project_index/features/write/operations.py
+    usecase: 書き込み
+    role: 変換
+    summary: 操作が持つ項目の操作のキーを `GivenKeys` に並べる
+    scope: public
+    is_async: false
+    args:
+      - name: operation
+        title: 操作 1 件
+        type: Operation
+        required: true
+        passing: positional
+        description: 操作 1 件
+    returns:
+      type: GivenKeys
+      description: 項目の操作のキー
+    process: 1. `op` で振り分け、`create`・`replace` は `data`、`update` は `set`・`unset`・`add_to`・`remove_from`・`text_edits` を入れ、`rename`・`replace_text` は全てを空にする（振り分けの漏れは `assert_never` で型検査が通知する）
+visibility: internal

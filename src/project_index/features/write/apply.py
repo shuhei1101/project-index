@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import copy
 import re
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
 from project_index.features.documents.fields import (
-    ANY_DEPTH_PREFIX,
     REF_PATH_PREFIX,
     array_x_key,
     delete_field,
@@ -18,6 +16,23 @@ from project_index.features.documents.fields import (
     set_field,
     set_field_at,
 )
+from project_index.features.write.array_elements import (
+    any_depth_violations,
+    apply_all_key,
+    apply_selected_key,
+    array_keys,
+    missing_element,
+    name_violations,
+)
+from project_index.features.write.operations import (
+    CreateOp,
+    RenameOp,
+    ReplaceOp,
+    ReplaceTextOp,
+    TextEdit,
+    UpdateOp,
+    given_keys,
+)
 from project_index.features.write.types import SkippedOperation
 from project_index.shared.errors import InvalidArgumentError, Violation
 from project_index.shared.narrowing import is_dict, is_list
@@ -26,7 +41,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, MutableMapping, Sequence
 
     from project_index.features.sources.types import DocumentTable
-    from project_index.features.write.types import Operation, TextEdit
+    from project_index.features.write.operations import Operation
 
 
 def _merge(target: dict[object, object], value: dict[object, object]) -> None:
@@ -93,11 +108,6 @@ TEXT_EDIT_FIELD_FIX = (
 )
 
 
-def missing_element(value: object) -> str:
-    """`remove_from` の値・名前に該当する要素が無いことの理由を返す。"""
-    return f"{value} の要素がありません"
-
-
 def _violation(path: str, rule: str, fix: str = "") -> Violation:
     """操作を当てられない違反 1 件を作る。"""
     return Violation(path=path, rule=rule, fix=fix)
@@ -117,13 +127,14 @@ def apply_operation(
     # 集めない呼び出しも同じ手順で当て、集めた並びを捨てる
     collected: list[SkippedOperation] = skipped if skipped is not None else []
     # 本文は要素に当てない（本文の適用が当てる）
-    if operation.op in ("create", "replace"):
+    if isinstance(operation, CreateOp | ReplaceOp):
         data = {key: value for key, value in (operation.data or {}).items() if key != BODY_KEY}
         return copy.deepcopy(data)
+    given = given_keys(operation)
     # 往復編集の内容（CommentedMap）は型を保ったまま複製する
     content = cast("dict[str, Any]", copy.deepcopy(current if current is not None else {}))
     violations: list[Violation] = []
-    for path, value in operation.set.items():
+    for path, value in given.set.items():
         if path == BODY_KEY:
             continue
         try:
@@ -132,12 +143,12 @@ def apply_operation(
             violations.extend(
                 _violation(f"set.{path}", violation.rule) for violation in error.violations
             )
-    violations.extend(_unset(content, operation.unset, schema, collected))
+    violations.extend(_unset(content, given.unset, schema, collected))
     # 同じ配列の要素を削除してから追加する（違反は add_to・remove_from の順に並べる）
-    removed = _remove_from(content, operation.remove_from, schema, collected)
-    violations.extend(_add_to(content, operation.add_to, schema))
+    removed = _remove_from(content, given.remove_from, schema, collected)
+    violations.extend(_add_to(content, given.add_to, schema))
     violations.extend(removed)
-    violations.extend(_text_edits(content, operation.text_edits, schema))
+    violations.extend(_text_edits(content, given.text_edits, schema))
     if violations:
         raise InvalidArgumentError(message="操作を適用できません", violations=violations)
     return content
@@ -319,10 +330,9 @@ def _value_at(content: Mapping[str, Any], tokens: list[str | int]) -> object:
 
 def apply_body(current_body: str | None, operation: Operation, *, index: int) -> str | None:
     """操作の `@body` を本文に当てて、新しい本文を返す（本文を変えない操作は `None`）。"""
+    keys = given_keys(operation)
     item, given = (
-        ("data", operation.data or {})
-        if operation.op in ("create", "replace")
-        else ("set", operation.set)
+        ("data", keys.data) if isinstance(operation, CreateOp | ReplaceOp) else ("set", keys.set)
     )
     if BODY_KEY in given and not isinstance(given[BODY_KEY], str):
         raise InvalidArgumentError(
@@ -337,7 +347,7 @@ def apply_body(current_body: str | None, operation: Operation, *, index: int) ->
         )
     if item == "data":
         return given.get(BODY_KEY)
-    edits = [(n, edit) for n, edit in enumerate(operation.text_edits) if edit.field == BODY_KEY]
+    edits = [(n, edit) for n, edit in enumerate(keys.text_edits) if edit.field == BODY_KEY]
     if BODY_KEY not in given and not edits:
         return None
     return _edit_body(given.get(BODY_KEY, current_body or ""), edits, index=index)
@@ -396,16 +406,28 @@ def _check_overlap(
         )
 
 
-def to_columns(operation: Operation, table: DocumentTable, *, index: int) -> Operation:
+def to_columns[O: (CreateOp | UpdateOp | ReplaceOp | RenameOp | ReplaceTextOp)](
+    operation: O, table: DocumentTable, *, index: int
+) -> O:
     """操作のキーのうち、種類の行の `metadata` に書いた共通のキーを列名へ読み替えた操作を返す。"""
     # 配列の要素を指す列名は、オブジェクトの配列への書き戻しで読み替え済み
     metadata = {key: column for key, column in table.metadata.items() if "[" not in column}
     if not metadata:
         return operation
+    if isinstance(operation, UpdateOp):
+        return _update_to_columns(operation, metadata, index=index)
+    if isinstance(operation, CreateOp | ReplaceOp) and operation.data is not None:
+        _check_overlap(operation.data, metadata, item="data", index=index)
+        return operation.model_copy(update={"data": _data_to_columns(operation.data, metadata)})
+    return operation
+
+
+def _update_to_columns(operation: UpdateOp, metadata: Mapping[str, str], *, index: int) -> UpdateOp:
+    """`update` の操作のキーの共通のキーを列名へ読み替えた操作を返す。"""
     for item in ("set", "add_to", "remove_from"):
         _check_overlap(getattr(operation, item), metadata, item=item, index=index)
     _check_overlap(operation.unset, metadata, item="unset", index=index)
-    update: dict[str, Any] = {
+    update: dict[str, object] = {
         "set": {_to_column(path, metadata): value for path, value in operation.set.items()},
         "add_to": {_to_column(path, metadata): value for path, value in operation.add_to.items()},
         "remove_from": {
@@ -417,9 +439,6 @@ def to_columns(operation: Operation, table: DocumentTable, *, index: int) -> Ope
             for edit in operation.text_edits
         ],
     }
-    if operation.data is not None:
-        _check_overlap(operation.data, metadata, item="data", index=index)
-        update["data"] = _data_to_columns(operation.data, metadata)
     return operation.model_copy(update=update)
 
 
@@ -434,34 +453,11 @@ def _data_to_columns(data: Mapping[str, Any], metadata: Mapping[str, str]) -> di
     return result
 
 
-ALL_KEY_PATTERN = re.compile(r"^(?P<array>[^\[\]]+)\[\]\.(?P<item>[^.\[\]]+)$")
-SELECTED_KEY_PATTERN = re.compile(
-    r"^(?P<array>[^\[\]]+)\[(?P<flag>[^.\[\]]+)\]\.(?P<item>[^.\[\]]+)$"
-)
-
-
-def _array_keys(
-    metadata: Mapping[str, str],
-) -> tuple[dict[str, tuple[str, str]], dict[str, tuple[str, str, str]]]:
-    """全ての要素のキー（キー → 配列・項目）と選んだ要素のキー（キー → 配列・真偽値のキー・項目）を集める。"""
-    all_keys: dict[str, tuple[str, str]] = {}
-    selected_keys: dict[str, tuple[str, str, str]] = {}
-    for key, column in metadata.items():
-        # `**.` の列名はどの深さの列もまとめるキーで、配列の要素へ書き戻さない
-        if column.startswith(ANY_DEPTH_PREFIX):
-            continue
-        if matched := ALL_KEY_PATTERN.match(column):
-            all_keys[key] = (matched["array"], matched["item"])
-        elif matched := SELECTED_KEY_PATTERN.match(column):
-            selected_keys[key] = (matched["array"], matched["flag"], matched["item"])
-    return all_keys, selected_keys
-
-
 def _original(
     operation: Operation, current: Mapping[str, Any] | None, array: str
 ) -> list[dict[object, object]]:
     """書き戻す前の配列の複製（`update` は今の内容、`create`・`replace` は `data` の列名の値）。"""
-    source = current if operation.op == "update" else operation.data
+    source = current if isinstance(operation, UpdateOp) else given_keys(operation).data
     value = get_field(source, array) if source is not None else None
     if not is_list(value):
         return []
@@ -469,172 +465,6 @@ def _original(
     if len(elements) != len(value):
         return []
     return copy.deepcopy(elements)
-
-
-def _rebuild(
-    elements: list[dict[object, object]], item: str, names: Iterable[object]
-) -> list[dict[object, object]]:
-    """渡した名前の並びで配列を作り直す（元からあった名前の要素は他のキーを保つ）。"""
-    by_name = {element.get(item): element for element in elements}
-    return [by_name.get(name, {item: name}) for name in names]
-
-
-def _apply_all_key(
-    elements: list[dict[object, object]],
-    item: str,
-    key: str,
-    operation: Operation,
-    data: Mapping[str, Any],
-    skipped: list[SkippedOperation],
-) -> tuple[list[dict[object, object]], bool]:
-    """全ての要素のキーへの操作を当て、配列と列を削除したかを返す。"""
-    if key in data:
-        elements = _rebuild(elements, item, data[key])
-    if key in operation.set:
-        elements = _rebuild(elements, item, operation.set[key])
-    # 同じ名前を削除してから追加する
-    if key in operation.remove_from:
-        elements = _remove_names(elements, item, key, operation.remove_from[key], skipped)
-    if key in operation.add_to:
-        present = {element.get(item) for element in elements}
-        for name in operation.add_to[key]:
-            if name not in present:
-                elements.append({item: name})
-                present.add(name)
-    return elements, key in operation.unset
-
-
-def _remove_names(
-    elements: list[dict[object, object]],
-    item: str,
-    key: str,
-    removed: list[Any],
-    skipped: list[SkippedOperation],
-) -> list[dict[object, object]]:
-    """項目が `removed` の名前の要素を除き、配列に無い名前を `skipped` に足す。"""
-    present = {element.get(item) for element in elements}
-    skipped.extend(_missing_names(removed, present, key))
-    return [element for element in elements if element.get(item) not in removed]
-
-
-def _missing_names(
-    names: Iterable[object], present: set[object], key: str
-) -> list[SkippedOperation]:
-    """`remove_from` の名前のうち、配列に無い名前を何もしなかった操作にする。"""
-    return [
-        SkippedOperation(path=f"remove_from.{key}", reason=missing_element(name))
-        for name in names
-        if name not in present
-    ]
-
-
-def _mark(elements: list[dict[object, object]], flag: str, item: str, chosen: set[object]) -> None:
-    """選んだ名前の要素だけに真偽値のキーを立て、他の要素からは削除する。"""
-    for element in elements:
-        if element.get(item) in chosen:
-            element[flag] = True
-        else:
-            element.pop(flag, None)
-
-
-def _known(
-    names: Iterable[object], by_name: Mapping[object, object], where: str, problem: _Problem
-) -> tuple[list[object], list[Violation]]:
-    """配列にある名前と、配列に無い名前の違反を返す。"""
-    found: list[object] = []
-    violations: list[Violation] = []
-    for name in names:
-        if name in by_name:
-            found.append(name)
-        else:
-            violations.append(
-                Violation(
-                    path=f"operations[{problem.index}].{where}.{problem.key}",
-                    rule=f"{name} は {problem.label} にありません",
-                )
-            )
-    return found, violations
-
-
-@dataclass(frozen=True)
-class _Problem:
-    """選んだ要素のキーの違反に記載する、操作の位置・キー・配列の名前。"""
-
-    index: int
-    key: str
-    label: str
-
-
-def _apply_selected_key(
-    elements: list[dict[object, object]],
-    names_of: tuple[str, str],
-    key: str,
-    operation: Operation,
-    data: Mapping[str, Any],
-    *,
-    label: str,
-    index: int,
-    skipped: list[SkippedOperation],
-) -> list[Violation]:
-    """選んだ要素のキーへの操作を配列へ当て、配列に無い名前の違反を返す。"""
-    flag, item = names_of
-    by_name = {element.get(item): element for element in elements}
-    problem = _Problem(index=index, key=key, label=label)
-    violations: list[Violation] = []
-    # data・set は渡した名前の要素だけを選び直す
-    for where, values in (("data", data), ("set", operation.set)):
-        if key in values:
-            chosen, missing = _known(values[key], by_name, where, problem)
-            violations.extend(missing)
-            _mark(elements, flag, item, set(chosen))
-    # 同じ名前の真偽値のキーを削除してから立てる
-    if key in operation.remove_from:
-        skipped.extend(_missing_names(operation.remove_from[key], set(by_name), key))
-        for name in operation.remove_from[key]:
-            if name in by_name:
-                by_name[name].pop(flag, None)
-    if key in operation.add_to:
-        chosen, missing = _known(operation.add_to[key], by_name, "add_to", problem)
-        violations.extend(missing)
-        for name in chosen:
-            by_name[name][flag] = True
-    if key in operation.unset:
-        _mark(elements, flag, item, set())
-    return violations
-
-
-def _name_violations(
-    operation: Operation, data: Mapping[str, Any], collected: set[str], *, index: int
-) -> list[Violation]:
-    """集めたキーへの文字列の置き換えと、名前（文字列）の配列でない値を違反にする。"""
-    violations = [
-        Violation(
-            path=f"operations[{index}].text_edits[{number}].field",
-            rule=f"{edit.field} は文字列の項目ではありません",
-        )
-        for number, edit in enumerate(operation.text_edits)
-        if edit.field in collected
-    ]
-    for field, values in (
-        ("data", data),
-        ("set", operation.set),
-        ("add_to", operation.add_to),
-        ("remove_from", operation.remove_from),
-    ):
-        violations.extend(
-            Violation(
-                path=f"operations[{index}].{field}.{key}",
-                rule=f"{key} は名前（文字列）の配列で指定します",
-            )
-            for key, value in values.items()
-            if key in collected and not _is_names(value)
-        )
-    return violations
-
-
-def _is_names(value: object) -> bool:
-    """値が名前（文字列）の配列か。"""
-    return is_list(value) and all(isinstance(name, str) for name in value)
 
 
 def _raise_if(violations: list[Violation]) -> None:
@@ -645,81 +475,36 @@ def _raise_if(violations: list[Violation]) -> None:
         )
 
 
-def _head_key(path: str) -> str:
-    """項目のパスの先頭のキー。"""
-    return re.split(r"[.\[]", path, maxsplit=1)[0]
-
-
-def _any_depth_violations(
-    operation: Operation, metadata: Mapping[str, str], *, index: int
-) -> list[Violation]:
-    """列名が `**.` で始まる共通のキーへの操作を違反にする。"""
-    columns = {
-        key: column for key, column in metadata.items() if column.startswith(ANY_DEPTH_PREFIX)
-    }
-    if not columns:
-        return []
-    targets: list[tuple[str, str]] = [
-        (f"operations[{index}].{field}.{path}", path)
-        for field, values in (
-            ("data", operation.data or {}),
-            ("set", operation.set),
-            ("add_to", operation.add_to),
-            ("remove_from", operation.remove_from),
-        )
-        for path in values
-    ]
-    targets += [(f"operations[{index}].unset", path) for path in operation.unset]
-    targets += [
-        (f"operations[{index}].text_edits[{number}].field", edit.field)
-        for number, edit in enumerate(operation.text_edits)
-    ]
-    return [
-        Violation(
-            path=where,
-            rule=(f"{key} は文書の中の複数の列（{columns[key]}）をまとめたキーで、書き込めません"),
-            fix="列名の項目のパス（`refs`・`functions[0].refs` など）で指定してください",
-        )
-        for where, path in targets
-        if (key := _head_key(path)) in columns
-    ]
-
-
-def expand_array_keys(
-    operation: Operation,
+def expand_array_keys[O: (CreateOp | UpdateOp | ReplaceOp | RenameOp | ReplaceTextOp)](
+    operation: O,
     table: DocumentTable,
     current: Mapping[str, Any] | None,
     *,
     index: int,
     skipped: list[SkippedOperation] | None = None,
-) -> Operation:
+) -> O:
     """列名が `[]`・`[{キー}]` を含む共通のキーへの操作を、オブジェクトの配列の列の置き換えにした操作を返す。"""
     # どの深さの列もまとめるキーは、書き込む場所を 1 つに決められない
-    _raise_if(_any_depth_violations(operation, table.metadata, index=index))
+    keys = given_keys(operation)
+    _raise_if(any_depth_violations(keys, table.metadata, index=index))
     # 集めない呼び出しも同じ手順で当て、集めた並びを捨てる
     collected_skips: list[SkippedOperation] = skipped if skipped is not None else []
-    all_keys, selected_keys = _array_keys(table.metadata)
+    all_keys, selected_keys = array_keys(table.metadata)
     collected = set(all_keys) | set(selected_keys)
     if not collected:
         return operation
-    data = operation.data or {}
+    data = keys.data
     used = (
-        set(operation.set)
-        | set(operation.add_to)
-        | set(operation.remove_from)
-        | set(operation.unset)
-        | set(data)
+        set(keys.set) | set(keys.add_to) | set(keys.remove_from) | set(keys.unset) | set(data)
     ) & collected
     # 集めたキーの値が名前（文字列）の配列でなければ、操作を当てる前に違反にする
-    _raise_if(_name_violations(operation, data, collected, index=index))
+    _raise_if(name_violations(keys, data, collected, index=index))
     arrays: dict[str, list[dict[object, object]]] = {}
     unset_arrays: set[str] = set()
     for key in sorted(used & set(all_keys), key=list(all_keys).index):
         array, item = all_keys[key]
         elements = arrays.get(array, _original(operation, current, array))
-        arrays[array], removed = _apply_all_key(
-            elements, item, key, operation, data, collected_skips
-        )
+        arrays[array], removed = apply_all_key(elements, item, key, keys, data, collected_skips)
         if removed:
             unset_arrays.add(array)
     violations: list[Violation] = []
@@ -731,11 +516,11 @@ def expand_array_keys(
             f"{array}[].{item}",
         )
         violations.extend(
-            _apply_selected_key(
+            apply_selected_key(
                 elements,
                 (flag, item),
                 key,
-                operation,
+                keys,
                 data,
                 label=label,
                 index=index,
@@ -758,17 +543,18 @@ def _array_update(
     unset_arrays: set[str],
 ) -> dict[str, Any]:
     """集めたキーを除いた操作に、書き戻した配列の列の置き換えを足した更新を作る。"""
-    update_set = _without(operation.set, collected)
-    unset = [k for k in operation.unset if k not in collected]
+    keys = given_keys(operation)
+    update_set = _without(keys.set, collected)
+    unset = [k for k in keys.unset if k not in collected]
     update: dict[str, Any] = {
         "set": update_set,
-        "add_to": _without(operation.add_to, collected),
-        "remove_from": _without(operation.remove_from, collected),
+        "add_to": _without(keys.add_to, collected),
+        "remove_from": _without(keys.remove_from, collected),
         "unset": unset,
     }
     kept = {array: elements for array, elements in arrays.items() if array not in unset_arrays}
     # update は列の置き換えか削除、create・replace は data へ書き戻す
-    if operation.op == "update":
+    if isinstance(operation, UpdateOp):
         unset.extend(array for array in arrays if array in unset_arrays)
         update_set.update(kept)
         return update
@@ -790,12 +576,12 @@ def to_given_keys(
     """『操作を当てる』が集めた項目のパスを、列名への読み替えの前に指定したキーへ戻す。"""
     plain = {key: column for key, column in table.metadata.items() if "[" not in column}
     # オブジェクトの配列への書き戻しが `unset` に足すのは、全ての要素のキーの配列の列名だけ
-    all_keys, _ = _array_keys(table.metadata)
+    all_keys, _ = array_keys(table.metadata)
     array_of = {key: array for key, (array, _) in all_keys.items()}
     result: list[SkippedOperation] = []
     for item in skipped:
         where, _, rest = item.path.partition(".")
-        keys = given.unset if where == "unset" else list(given.remove_from)
+        keys = given_keys(given).unset if where == "unset" else list(given_keys(given).remove_from)
         original = next(
             (key for key in keys if _to_column(key, plain) == rest or array_of.get(key) == rest),
             rest,

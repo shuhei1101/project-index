@@ -169,4 +169,45 @@ data_models:
         type: str | None
         access: 公開
         description: checkout しているブランチ。detached HEAD は `None`
+  - name: NamedRef
+    title: 名前の付いたリビジョン
+    container: project_index/features/history/types.py
+    usecase: リビジョンの一覧
+    role: DTO
+    summary: ブランチかタグの名前と commit
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: name
+        title: 名前
+        type: str
+        access: 公開
+        description: ブランチかタグの名前
+      - name: commit
+        title: commit
+        type: str
+        access: 公開
+        description: 指す commit の SHA
+  - name: CommitSummary
+    title: commit の概要
+    container: project_index/features/history/types.py
+    usecase: リビジョンの一覧
+    role: DTO
+    summary: 最近の commit 1 つ
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: commit
+        title: commit
+        type: str
+        access: 公開
+        description: commit の SHA
+      - name: date
+        title: 日時
+        type: str
+        access: 公開
+        description: commit の日時（ISO 8601）
+      - name: subject
+        title: 件名
+        type: str
+        access: 公開
+        description: commit のメッセージの 1 行目
 visibility: internal

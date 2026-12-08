@@ -870,6 +870,38 @@ functions:
         condition: '`direct_commit_write_api_kinds: [note]`、`direct_commit_problems` に 1 件'
         mock: なし
         expected: 空
+  - name: base_of
+    title: 文書の基準のフォルダ
+    kind: 関数
+    container: project_index/features/access/service.py
+    usecase: 共通
+    role: 解決
+    summary: 文書の相対パスを解くフォルダを返却する
+    scope: public
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 読む場所の配信元
+      - name: worktree
+        title: ワークツリー
+        type: Path | None
+        required: true
+        passing: positional
+        description: 読む場所のワークツリー。クローン本体は `None`
+    returns:
+      type: Path
+      description: 文書の相対パスの基準のフォルダ
+    process: "1. `worktree` が `None` なら `source.root` を返却する\n2. `source.root` が `source.repo_root` の下なら、`worktree` に `root` の `repo_root` からの相対パスをつないで返却する\n3. それ以外は `worktree` を返却する"
+    unit_tests:
+      - name: test_base_of
+        case: 正常
+        summary: ワークツリーの同じ場所
+        condition: '`root` が `/r/content`、`repo_root` が `/r`、`worktree` が `/w`'
+        mock: なし
+        expected: '`Path("/w/content")`。`worktree` が `None` なら `Path("/r/content")`'
 refs:
   - to: IF-2
     type: requires

@@ -1,0 +1,182 @@
+id: MOD-269
+title: 索引のサーバー / 検索 / hits.py
+lead: 条件に該当した文書と、その無作為の並び・この会話で返却済みの文書の除外を受け持ち、検索の hits.py を修正するときに参照する。
+data_models:
+  - name: Hit
+    title: 該当した文書
+    container: project_index/features/search/hits.py
+    usecase: 文書の検索
+    role: DTO
+    summary: 条件に該当した文書と、読んだ場所
+    description: '`@dataclass(frozen=True)`。'
+    properties:
+      - name: target
+        title: 読んだ場所
+        type: Target
+        description: 文書を読んだ配信元と場所
+      - name: document
+        title: 文書
+        type: Document
+        description: 該当した文書
+      - name: source_index
+        title: 配信元の位置
+        type: int
+        description: 読んだ場所の並びの中の位置
+      - name: matches
+        title: 該当した行の数
+        type: int
+        default: '0'
+        description: '`@matches`（本文の条件に該当した本文の全文の行の数）。使用しない呼び出しでは 0'
+      - name: excluded
+        title: 除外に該当するか
+        type: bool
+        default: 'False'
+        description: '`search_exclude` に該当するか（`include_excluded` の呼び出しで返却するときに使用する）'
+  - name: SeenExclusion
+    title: 返却済みの除外の結果
+    container: project_index/features/search/hits.py
+    usecase: 文書の検索
+    role: DTO
+    summary: この会話で返却済みの文書を除いた結果
+    description: '`@dataclass(frozen=True)`。'
+    properties:
+      - name: hits
+        title: 残した文書
+        type: list[Hit]
+        description: 除いた後の該当した文書
+      - name: count
+        title: 除いた件数
+        type: int
+        description: 除いた文書の件数
+      - name: since
+        title: 1 ページ目の時刻
+        type: str
+        description: 1 ページ目の時刻 T0（ISO 8601）
+      - name: digest
+        title: 除いた集まりのハッシュ
+        type: str
+        description: 除いた（配信元の ID・文書の ID）の集まりのハッシュ
+constants:
+  - name: SEED_BOUND
+    title: 種の上限
+    container: project_index/features/search/hits.py
+    usecase: 文書の検索
+    summary: 作る種の上限（この値未満）
+    value: 2**32
+functions:
+  - name: random_order
+    title: 無作為の並び
+    kind: 関数
+    container: project_index/features/search/hits.py
+    usecase: 文書の検索
+    role: 変換
+    summary: 種と文書の配信元の ID・ID のハッシュの昇順に並べる
+    scope: public
+    is_async: false
+    args:
+      - name: hits
+        title: 該当した文書
+        type: list[Hit]
+        required: true
+        passing: positional
+        description: 並べる文書
+      - name: seed
+        title: 種
+        type: int
+        required: true
+        passing: positional
+        description: 並びを決める種
+    returns:
+      type: list[Hit]
+      description: 並べた文書
+    process: 1. `{seed}\n{配信元の ID}\n{文書の ID}` の SHA-256 の 16 進数・配信元の ID・文書の ID の昇順に並べて返却する
+  - name: make_seed
+    title: 種の作成
+    kind: 関数
+    container: project_index/features/search/hits.py
+    usecase: 文書の検索
+    role: 生成
+    summary: 無作為の並びの種を作る
+    scope: public
+    is_async: false
+    args: []
+    returns:
+      type: int
+      description: '`0` 以上 `SEED_BOUND` 未満の種'
+    process: 1. `secrets.randbelow(SEED_BOUND)` を返却する
+  - name: seen_excluded_note
+    title: 返却済みの除外の通知
+    kind: 関数
+    container: project_index/features/search/hits.py
+    usecase: 文書の検索
+    role: 変換
+    summary: この会話で本文を返却済みとして除いた件数の通知を作る
+    scope: public
+    is_async: false
+    args:
+      - name: count
+        title: 除いた件数
+        type: int
+        required: true
+        passing: positional
+        description: 除いた文書の件数
+    returns:
+      type: str
+      description: 通知の文
+    process: 1. `この会話で本文を返却済みの {count} 件を除きました。exclude_seen を省くと除かずに取得できます` を返却する
+  - name: exclude_seen
+    title: 返却済みの文書の除外
+    kind: 関数
+    container: project_index/features/search/hits.py
+    usecase: 文書の検索
+    role: サービス
+    summary: この会話で同じバージョンの本文を返却済みの文書を除く
+    scope: public
+    is_async: false
+    args:
+      - name: hits
+        title: 該当した文書
+        type: list[Hit]
+        required: true
+        passing: positional
+        description: 除く前の文書
+      - name: seen
+        title: 会話の記録
+        type: SeenStore
+        required: true
+        passing: positional
+        description: 返却済みの記録
+      - name: key
+        title: 会話のキー
+        type: SessionKey
+        required: true
+        passing: positional
+        description: 会話を指すキー
+      - name: targets
+        title: 読んだ場所
+        type: list[Target]
+        required: true
+        passing: positional
+        description: 配信元ごとの読んだ場所
+      - name: extras
+        title: 続きの値
+        type: dict[str, int | str] | None
+        required: true
+        passing: positional
+        description: '`cursor` から取り出した値（1 ページ目は `None`）'
+    returns:
+      type: SeenExclusion
+      description: 残した文書・除いた件数・1 ページ目の時刻・除いた集まりのハッシュ
+    exceptions:
+      - name: InvalidArgumentError
+        condition: 続きの取得で、除いた文書の集まりのハッシュが 1 ページ目と違う
+    process: |-
+      1. 1 ページ目は記録を参照する前の時刻を取り、続きの取得は `extras` の `t` の時刻より前の記録だけで除く
+      2. 配信元ごとに、同じバージョンの本文を返却済みの文書の ID を会話の記録から検索し、除く集まりにする
+      3. 続きの取得で集まりのハッシュが `extras` の `h` と違えば、`cursor` に `返却済みの除外で除いた文書が 1 ページ目と変わりました` の `InvalidArgumentError` を送出する
+      4. 除く集まりに無い文書を残し、`SeenExclusion` を返却する
+visibility: internal
+tags:
+  - name: topic:クエリ
+    main: true
+  - name: action:検索

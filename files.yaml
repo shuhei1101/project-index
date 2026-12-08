@@ -1,5 +1,17 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v9.2.0/schemas/knowledge-files.schema.yaml
 files:
+- path: .basedpyright/baseline.json
+  name: 型検査の既存の違反の基準
+  description: basedpyright の `reportExplicitAny` の既存の違反を記録した基準を受け持ち、明示した `Any` を修正したときや基準を更新するときに参照する。
+  tags:
+  - tool:basedpyright
+  - topic:型検査
+  - topic:lint
+  related:
+  - to: CMD-1
+    type: see_also
+  - to: TP-1
+    type: see_also
 - path: .gitignore
   name: Git の追跡から除外するファイルの一覧
   description: 仮想環境・キャッシュ・生成した Markdown・ビルドの成果物を Git の追跡から除外する設定を受け持ち、追跡しないファイルを追加・修正するときに参照する。
@@ -56,7 +68,7 @@ files:
     type: see_also
 - path: pyproject.toml
   name: Python のパッケージの定義
-  description: パッケージの名前・依存・CLI のエントリポイント・ruff と pyright と pytest の設定を受け持ち、依存やツールの設定を追加・修正するときに参照する。
+  description: パッケージの名前・依存・CLI のエントリポイント・ruff と basedpyright と pytest の設定を受け持ち、依存やツールの設定を追加・修正するときに参照する。
   tags:
   - topic:パッケージ
   - topic:エントリポイント

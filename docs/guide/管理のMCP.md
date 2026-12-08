@@ -1,6 +1,6 @@
 # 管理のMCP
 
-管理の MCP の 7 つのツールの引数・返す内容・エラーの一覧
+管理の MCP のツールの引数・返す内容・エラーの一覧
 
 ## 共通
 
@@ -74,6 +74,7 @@
 | `sources[].config_version` | str / null | 配信元の設定の `version` |
 | `sources[].version_state` | `current` / `old` / `newer` / null | 配信元の設定の `version` の比較 |
 | `sources[].sync` | obj / null | 索引の同期の件数。`serving` のとき。配信元の検査が済んでいなければ `null` |
+| `sources[].excluded_rows[]` | list | `documents[]` の行に閉じる違反で配信から除外した行（`index`・`kind`・`errors[]`）。`serving` のとき。除外した行が無ければ `format: json` はキーを持たない。markdown は配信元の表の後に「除外した行」の表で出す |
 | `loading` | bool | 配信元を読み込んでいる間は `true`。その間の `sources[]` は空 |
 | `checking` | bool | 起動の後・`reload`・端末の設定の保存の後に裏で実行する配信元の検査が済んでいない間は `true` |
 | `exporting` | bool | 配信元ごとの `default_ref` の commit を裏で書き出している間は `true` |
@@ -236,6 +237,7 @@ http://127.0.0.1:8786/ project-index 0.2.0（pid 4242・commit 5b7054a）
 | `sync.items[]` | list | 件数の内訳（種類とパス）。先頭 50 件まで。件数は全件を数える |
 | `warnings[].path` | str | 警告したキーのパス（`nav.tabs[2].items[0].auto.filter`） |
 | `warnings[].rule` | str | 警告の理由。`nav` の `auto` の条件がどの文書にも当たらないときは、タブの名前と条件 |
+| `excluded_rows[]` | list | 起動・`reload` で配信から除外する `documents[]` の行（`index`・`kind`・`errors[]`）。各行の理由は `violations` にもある。配信元を配信しない違反が 1 件でもあれば空で、空のとき `format: json` はキーを持たない |
 | `alias_schema_version` | str | 取り込んだエイリアスのスキーマの取り込み元のタグ（`shuhei1101/alias-inject` のタグ） |
 
 <!-- /table -->

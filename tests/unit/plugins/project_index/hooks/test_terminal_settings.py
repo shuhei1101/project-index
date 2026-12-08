@@ -1,0 +1,164 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from types import ModuleType
+
+
+def test_config_path(load_hook: Callable[[str], ModuleType]) -> None:
+    """PROJECT_INDEX_CONFIG が優先（正常系）。"""
+    # 準備
+    hook = load_hook("terminal_settings")
+    env = {"PROJECT_INDEX_CONFIG": "/tmp/x/settings.yaml", "XDG_CONFIG_HOME": "/tmp/c"}
+    # 実行
+    result = hook.config_path(env)
+    # 検証
+    assert result == Path("/tmp/x/settings.yaml")
+
+
+def test_config_path_when_xdg_config_home_set(load_hook: Callable[[str], ModuleType]) -> None:
+    """XDG_CONFIG_HOME の下（正常系）。"""
+    # 準備
+    hook = load_hook("terminal_settings")
+    env = {"XDG_CONFIG_HOME": "/tmp/c"}
+    # 実行
+    result = hook.config_path(env)
+    # 検証
+    assert result == Path("/tmp/c/project-index/settings.yaml")
+
+
+@pytest.mark.parametrize("env", [{}, {"XDG_CONFIG_HOME": ""}, {"XDG_CONFIG_HOME": "rel"}])
+def test_config_path_when_unset_or_relative(
+    load_hook: Callable[[str], ModuleType],
+    monkeypatch: pytest.MonkeyPatch,
+    env: dict[str, str],
+) -> None:
+    """未設定・空の文字列・相対パスは既定（正常系）。"""
+    # 準備
+    hook = load_hook("terminal_settings")
+    monkeypatch.setenv("HOME", "/home/u")
+    # 実行
+    result = hook.config_path(env)
+    # 検証
+    assert result == Path("/home/u/.config/project-index/settings.yaml")
+
+
+def test_top_level_value(load_hook: Callable[[str], ModuleType], tmp_path: Path) -> None:
+    """引用符とコメントを除く（正常系）。"""
+    # 準備
+    hook = load_hook("terminal_settings")
+    config = tmp_path / "settings.yaml"
+    config.write_text(
+        'version: "1"\nclone: "~/project-index"  # クローン\nsources:\n  - id: a\n    clone: /other\n',
+        encoding="utf-8",
+    )
+    # 実行
+    result = hook.top_level_value(config, "clone")
+    # 検証
+    assert result == "~/project-index"
+
+
+def test_top_level_value_when_missing(
+    load_hook: Callable[[str], ModuleType], tmp_path: Path
+) -> None:
+    """行かファイルが無い（正常系）。"""
+    # 準備
+    hook = load_hook("terminal_settings")
+    no_line = tmp_path / "no_line.yaml"
+    no_line.write_text('version: "1"\nclone: /clone\n', encoding="utf-8")
+    # 実行
+    result_no_line = hook.top_level_value(no_line, "port")
+    result_no_file = hook.top_level_value(tmp_path / "missing.yaml", "port")
+    # 検証
+    assert result_no_line is None
+    assert result_no_file is None
+
+
+def test_connect_port_when_env_set(load_hook: Callable[[str], ModuleType], tmp_path: Path) -> None:
+    """環境変数が優先（正常系）。"""
+    # 準備
+    hook = load_hook("terminal_settings")
+    config = tmp_path / "settings.yaml"
+    config.write_text('version: "1"\nport: 9002\n', encoding="utf-8")
+    env = {"PROJECT_INDEX_PORT": "9001", "PROJECT_INDEX_CONFIG": str(config)}
+    # 実行
+    result = hook.connect_port(env)
+    # 検証
+    assert result == 9001
+
+
+def test_connect_port_when_terminal_config(
+    load_hook: Callable[[str], ModuleType], tmp_path: Path
+) -> None:
+    """端末の設定の port（正常系）。"""
+    # 準備
+    hook = load_hook("terminal_settings")
+    config = tmp_path / "settings.yaml"
+    config.write_text('version: "1"\nport: 9002\n', encoding="utf-8")
+    env = {"PROJECT_INDEX_CONFIG": str(config)}
+    # 実行
+    result = hook.connect_port(env)
+    # 検証
+    assert result == 9002
+
+
+def test_connect_port_when_not_integer(
+    load_hook: Callable[[str], ModuleType], tmp_path: Path
+) -> None:
+    """整数として解釈できない値は無いものとして扱う（正常系）。"""
+    # 準備
+    hook = load_hook("terminal_settings")
+    config = tmp_path / "settings.yaml"
+    config.write_text('version: "1"\nport: x\n', encoding="utf-8")
+    env_invalid = {"PROJECT_INDEX_PORT": "abc", "PROJECT_INDEX_CONFIG": str(config)}
+    env_missing = {
+        "PROJECT_INDEX_PORT": "abc",
+        "PROJECT_INDEX_CONFIG": str(tmp_path / "missing.yaml"),
+    }
+    # 実行
+    result_invalid = hook.connect_port(env_invalid)
+    result_missing = hook.connect_port(env_missing)
+    # 検証
+    assert result_invalid == 8786
+    assert result_missing == 8786
+
+
+def test_config_path_when_server_rules(
+    load_hook: Callable[[str], ModuleType], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """サーバーの規則と一致する（正常系）。"""
+    from project_index.features.settings import query
+    from project_index.features.settings.types import TerminalConfig
+
+    # 準備
+    hook = load_hook("terminal_settings")
+    monkeypatch.setenv("HOME", "/home/u")
+    envs = [
+        {},
+        {"XDG_CONFIG_HOME": "/tmp/c"},
+        {"PROJECT_INDEX_CONFIG": "/tmp/x/settings.yaml", "XDG_CONFIG_HOME": "/tmp/c"},
+    ]
+    # 実行
+    hook_paths = [hook.config_path(env) for env in envs]
+    server_paths = [query.config_path(env) for env in envs]
+    # 検証
+    assert hook_paths == server_paths
+    assert (
+        hook.PORT_ENV,
+        hook.CONFIG_ENV,
+        hook.XDG_CONFIG_HOME_ENV,
+        hook.DEFAULT_CONFIG_HOME,
+        hook.CONFIG_FILE,
+    ) == (
+        query.PORT_ENV,
+        query.CONFIG_ENV,
+        query.XDG_CONFIG_HOME_ENV,
+        query.DEFAULT_CONFIG_HOME,
+        query.CONFIG_FILE,
+    )
+    assert TerminalConfig.model_fields["port"].default == hook.DEFAULT_PORT

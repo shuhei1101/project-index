@@ -39,8 +39,8 @@ scenarios:
     expected:
       - '`127.0.0.1:8786` で待ち受け、`0.0.0.0` では待ち受けない'
       - 読み取り API の sample の文書の取得と読み取り API の notes の文書の取得が 200 を返す
-      - '`/mcp` のツールが `search_docs`・`write_docs`・`delete_docs`・`describe`・`list_changes`・`trace_related`・`list_match_words` の 7 つ'
-      - '`/_admin/mcp` のツールが `status`・`reload`・`restart`・`update`・`check_project`・`try_convert`・`write_nav` の 7 つ'
+      - '`/mcp` のツールが `search_docs`・`write_docs`・`delete_docs`・`describe`・`list_changes`・`trace_related`・`list_match_words`'
+      - '`/_admin/mcp` のツールが `status`・`reload`・`restart`・`update`・`check_project`・`try_convert`・`write_nav`'
       - 標準出力に待ち受けたアドレスと、配信している配信元の id（sample・notes と、組み込みの配信元 project-index）が出る
     test: test_normal
   - name: 正常シナリオ（設定の YAML を重ねる）
@@ -301,7 +301,7 @@ scenarios:
     expected:
       - フックが 0 の終了コードで戻り、セッションの文脈に `/mcp` の再接続の案内が入る
       - '`127.0.0.1:8786` を待ち受ける project-index のプロセスが 1 つだけあり、セッションを終えても残る'
-      - つなぎ直した後、`/mcp` のツールが 7 つ返る
+      - つなぎ直した後、`/mcp` が正常シナリオと同じツールを返却する
     test: test_normal_when_started_by_session_start
   - name: 正常シナリオ（SessionStart で XDG_CONFIG_HOME の下の端末の設定から起動する）
     setup:
@@ -337,7 +337,7 @@ scenarios:
     expected:
       - フックが 0 の終了コードで戻り、セッションの文脈に `/mcp` の再接続の案内が入る
       - '`127.0.0.1:8786` を待ち受ける project-index のプロセスが 1 つだけあり、端末の設定の `clone` のクローンから起動している'
-      - つなぎ直した後、`/mcp` のツールが 7 つ返る
+      - つなぎ直した後、`/mcp` が正常シナリオと同じツールを返却する
     test: test_normal_when_started_by_session_start_with_xdg_config_home
   - name: 正常シナリオ（待ち受けているサーバーがあるときは文脈を注入しない）
     setup:
@@ -868,6 +868,42 @@ scenarios:
       - '`data/notes.db` を作らない'
       - '`data/notes.db` を配置した後の次の取得で、`notes_db` の文書を返却する'
     test: test_error_when_sqlite_file_unopenable
+  - name: 異常シナリオ（配信元の設定の 1 つの行が違反する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: サンプルの配信元
+        description: 検証に通る配信元
+        notes: id `sample`
+      - name: 一部が壊れた配信元
+        description: '`documents[]` に 2 つの行を持ち、1 つの行だけが読み込めないスキーマのファイルを指す配信元'
+        notes: id `partial`。`documents[0]`（種類 `rules`）は正しいスキーマ、`documents[1]`（種類 `specs`）の `schema` は YAML として読み込めないファイルを指す。それぞれの種類の文書を 1 件ずつ持ち、配信元の設定のスキーマには違反しない
+      - name: 端末の設定
+        description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
+        notes: '`sources` に sample と partial の 2 行'
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（配信元の設定の 1 つの行が違反する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant DD as project-index
+
+        U->>DD: project-index serve
+        DD->>DD: sample の設定を検証して配信元に加える
+        DD->>DD: partial の設定の検証で documents[1] のスキーマを読み込めない
+        DD->>DD: documents[1] を除いた設定で partial を配信元に加え、除外した行を配信元の状態に持ち、エラーログに残す
+        DD-->>U: sample と partial を配信する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 読み取り API の partial の `rules` の文書の取得と sample の文書の取得が 200 を返却する
+      - 読み取り API の partial の `specs` の文書の取得が 404 を返却する
+      - エラーログに partial の id・違反したキーのパス `documents[1].schema`・理由が残る
+      - 標準出力の配信している配信元に partial が出る
+      - 管理の MCP の `status` が partial を配信中として返却し、警告に除外した行（`documents[1]`・種類 `specs`）と理由がある
+    test: test_error_when_document_row_invalid
 lead: 利用者が `project-index serve` で端末の設定の配信元を配信し始めるシナリオを定め、起動の流れを変えるときに参照する。
 tags:
   - name: topic:サーバー
@@ -883,8 +919,8 @@ trigger: '利用者が `project-index serve` を実行するか、ポートに�
 preconditions:
   - '`PROJECT_INDEX_CONFIG`（既定 `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）に端末の設定がある'
   - '`PROJECT_INDEX_PORT`（既定 8786）のポートが空いている'
-success_guarantee: 検証に通った配信元が読み取り API と `/mcp` の文書の MCP で参照できる。`/mcp` のツールは配信元の数によらず 7 つ。
-minimal_guarantee: 検証に失敗した配信元があっても、他の配信元と `/_admin/mcp` は配信する。失敗した配信元の id・違反したキーのパス・理由がエラーログに残る。
+success_guarantee: 検証に通った配信元が読み取り API と `/mcp` の文書の MCP で参照できる。`/mcp` のツールは配信元の数によらず変わらない。
+minimal_guarantee: 検証に失敗した配信元があっても、他の配信元と `/_admin/mcp` は配信する。違反が `documents[]` の 1 つの行に閉じるときは、その行の文書だけを配信せず、同じ配信元のほかの行の文書は配信する。除外した行は管理の MCP の `status` の警告にも出る。失敗した配信元の id・違反したキーのパス・理由がエラーログに残る。
 frequency: 端末の起動ごと・project-index の更新ごと
 priority: 高
 refs:

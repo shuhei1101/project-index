@@ -1,0 +1,467 @@
+id: MOD-264
+title: 索引のサーバー / 起動 / commands.py
+lead: '`project-index` の `serve` 以外のサブコマンド（`files`・`outline`・`links`・`skew`・`changed`・`checkpoint`・`migrate`）の実行を受け持ち、起動の commands.py を修正するときに参照する。'
+tags:
+  - name: topic:cli
+    main: true
+  - name: action:起動
+test_files:
+  - tests/unit/project_index/test_commands.py
+diagrams:
+  - name: 設定の移し替え
+    diagram: |-
+      classDiagram
+        direction TD
+        設定の移し替えの実行 ..> 対象の決定
+        設定の移し替えの実行 ..> 当てる手順の一覧
+        設定の移し替えの実行 ..> 移し替えの適用
+        class 設定の移し替えの実行 {
+          <<function>>
+        }
+        class 対象の決定 {
+          <<function>>
+        }
+        class 当てる手順の一覧 {
+          <<function>>
+        }
+        class 移し替えの適用 {
+          <<function>>
+        }
+        click 対象の決定 href "id:MOD-37#functions[resolve_target]"
+        click 当てる手順の一覧 href "id:MOD-37#functions[plan_migration]"
+        click 移し替えの適用 href "id:MOD-37#functions[apply_migration]"
+functions:
+  - name: run_migrate
+    title: 設定の移し替えの実行
+    container: project_index/commands.py
+    usecase: 設定の移し替え
+    role: 入口
+    summary: '`project-index migrate` の解析結果で対象を決め、当てる手順を表示するか当てる'
+    kind: 関数
+    scope: public
+    side_effects: 対象の設定とバックアップを書く。標準出力・標準エラーに書く
+    args:
+      - name: args
+        title: 解析結果
+        type: argparse.Namespace
+        required: true
+        passing: positional
+        description: '`migrate` の解析結果（`plan`・`record`・`source`・`allow_destructive`）'
+    returns:
+      type: int
+      description: 終了コード。移し替えた・要らなかった・表示したとき 0
+    process: |-
+      1. 対象を決め（対象の決定。`env` は `os.environ`）、当てる手順を求める（当てる手順の一覧）
+      2. `plan` の場合、手順ごとに `{version}: {description}` を標準出力に 1 行ずつ出し（破壊的な手順は末尾に ` [destructive]`）、0 を返す。手順が空なら何も出さない
+      3. `record` の場合、手順を空にして適用し（移し替えの適用）、`{ファイル} の version を {current} にしました（バックアップ: {パス}）` を標準出力に出して 0 を返す
+      4. それ以外で手順が空の場合、`移し替えは要りません（version {current}）` を標準出力に出して 0 を返す
+      5. 手順を当て（移し替えの適用。`allow_destructive` は解析結果、`now` は現在時刻）、`{ファイル} を version {current} に移し替えました（バックアップ: {パス}）` を標準出力に出して 0 を返す
+         - 手順 1〜5 で `MigrationError` の場合、本文を標準エラーに出し、例外の `exit_code` を返す
+    exceptions:
+      - name: なし（終了コード 2）
+        condition: 対象が無い・読めない・`version` が無い（`MigrationConfigInvalidError`）
+        message: '`{ファイル}: {理由}`'
+      - name: なし（終了コード 4）
+        condition: 当てた結果が新しいスキーマに違反する・読んだ後に変わった（`MigrationFailedError`）
+        message: '違反を `{キーのパス}: {理由}` で 1 行ずつ'
+      - name: なし（終了コード 5）
+        condition: 破壊的な手順があり `--allow-destructive` が無い（`DestructiveStepBlockedError`）
+        message: 破壊的な手順と `--allow-destructive` の案内
+      - name: なし（終了コード 6）
+        condition: 対象の `version` が project-index の参照できるバージョンより新しい（`ConfigNewerError`）
+        message: '`{ファイル}: 設定のバージョン {対象} が project-index で読み込める {現在} より新しい。project-index を更新してください`'
+    unit_tests:
+      - name: test_run_migrate_when_plan
+        case: 正常
+        summary: 当てる手順を表示するだけで書き換えない
+        condition: '`version: "1"` の端末の設定。`2` の手順に `rename` と `delete`。`--plan`'
+        mock: 手順の配置先（一時フォルダ）・`SETTINGS_VERSION`（`2`）
+        expected: '0 を返し、標準出力が `2: ` で始まる 2 行で `delete` の行だけ末尾が `[destructive]`。対象は変わらない'
+      - name: test_run_migrate
+        case: 正常
+        summary: 手順を当ててバックアップを取る
+        condition: '`version: "1"` の端末の設定。`2` の手順に `rename` だけ'
+        mock: 手順の配置先・`SETTINGS_VERSION`（`2`）
+        expected: '0 を返し、対象が改名後で `version: "2"`。標準出力にバックアップのパス'
+      - name: test_run_migrate_when_current
+        case: 正常
+        summary: 同じバージョンなら何もしない
+        condition: '`version` が `SETTINGS_VERSION` と同じ'
+        mock: なし
+        expected: 0 を返し、標準出力に `移し替えは要りません`。バックアップを作らない
+      - name: test_run_migrate_when_record
+        case: 正常
+        summary: '`--record` は version だけを書き換える'
+        condition: '`version: "1"`、`--record`'
+        mock: 手順の配置先・`SETTINGS_VERSION`（`2`）
+        expected: 0 を返し、`version` だけが `2` に変わる
+      - name: test_run_migrate_when_destructive
+        case: 異常
+        summary: 破壊的な手順で止める
+        condition: '`2` の手順に `delete`。`--allow-destructive` なし'
+        mock: 手順の配置先・`SETTINGS_VERSION`（`2`）
+        expected: 5 を返し、標準エラーに `--allow-destructive`。対象は変わらない
+        exception: なし（終了コード 5）
+      - name: test_run_migrate_when_newer
+        case: 異常
+        summary: 新しすぎる設定を書き換えない
+        condition: '`version: "9"` の端末の設定'
+        mock: なし
+        expected: 6 を返し、標準エラーに `project-index を更新してください`
+        exception: なし（終了コード 6）
+      - name: test_run_migrate_when_config_invalid
+        case: 異常
+        summary: 対象が無い
+        condition: '`--source` に無いファイル'
+        mock: なし
+        expected: 2 を返し、標準エラーにファイルのパス
+        exception: なし（終了コード 2）
+    callees:
+      - MOD-37#functions[resolve_target]
+      - MOD-37#functions[plan_migration]
+      - MOD-37#functions[apply_migration]
+  - name: run_files
+    title: 載せるファイルの一覧の実行
+    container: project_index/commands.py
+    usecase: 載せるファイルの一覧
+    role: 入口
+    summary: '`project-index files` の解析結果で範囲を集め、載せるファイルを 1 行ずつ出す'
+    kind: 関数
+    scope: public
+    side_effects: 標準出力・標準エラーに書く
+    args:
+      - name: args
+        title: 解析結果
+        type: argparse.Namespace
+        required: true
+        passing: positional
+        description: '`files` の解析結果（`root`・`paths`・`exclude`・`exclude_path`）'
+    returns:
+      type: int
+      description: 終了コード。出し終えたとき 0
+    process: |-
+      1. `root` を `Path` にし、フォルダでなければ「`{root}: フォルダがありません`」を標準エラーに出して 2 を返す
+      2. 載せるファイルの一覧（`indexable_files`。`paths`・`exclude`・`exclude_paths`（解析結果の `exclude_path`）は解析結果）で集め、パスを 1 行ずつ標準出力に出して 0 を返す
+    exceptions:
+      - name: なし（終了コード 2）
+        condition: '`--root` が無いかフォルダでない（インターフェース定義の `RootNotFound`）'
+        message: '`{root}: フォルダがありません`'
+    unit_tests:
+      - name: test_run_files
+        case: 正常
+        summary: 載せるファイルを 1 行ずつ出す
+        condition: '`src/a.py`・`src/uv.lock` を置き、`paths=["src/**"]`・`exclude=[]`'
+        mock: なし（`tmp_path`・`capsys`）
+        expected: 0 を返し、標準出力が `src/a.py` の 1 行だけ
+        exception: '-'
+      - name: test_run_files_when_root_not_found
+        case: 異常
+        summary: フォルダが無い
+        condition: '`root` に無いパス'
+        mock: なし（`capsys`）
+        expected: 2 を返し、標準出力が空で、標準エラーに渡したパス
+        exception: なし（終了コード 2）
+      - name: test_run_files_when_exclude_path_given
+        case: 正常
+        summary: 除外のパスを渡す
+        condition: '`src/a.py`・`content/prompts/p.yaml` を置き、`paths=["**"]`・`exclude=[]`・`exclude_path=["content/prompts/**/*.yaml"]`'
+        mock: なし（`tmp_path`・`capsys`）
+        expected: 0 を返し、標準出力が `src/a.py` の 1 行だけ
+        exception: '-'
+    refs:
+      - to: MOD-26
+        item: functions[indexable_files]
+        type: references
+        when: 呼び出し先の `indexable_files` の引数・戻り値を変えるときに、呼び出す側の処理を合わせる。
+  - name: run_outline
+    title: ファイルのアウトラインの実行
+    container: project_index/commands.py
+    usecase: ファイルのアウトライン
+    role: 入口
+    summary: '`project-index outline` の解析結果でアウトラインを取り出し、1 ファイル 1 行の JSON で出す'
+    kind: 関数
+    scope: public
+    side_effects: 標準出力・標準エラーに書く
+    args:
+      - name: args
+        title: 解析結果
+        type: argparse.Namespace
+        required: true
+        passing: positional
+        description: '`outline` の解析結果（`root`・`paths`・`exclude`）'
+    returns:
+      type: int
+      description: 終了コード。出し終えたとき 0
+    process: |-
+      1. `root` を `Path` にし、フォルダでなければ「`{root}: フォルダがありません`」を標準エラーに出して 2 を返す
+      2. ファイルのアウトラインの一覧（`outline_files`）を作り、1 件ずつ 1 行の JSON（`to_json_line`）で標準出力に出して 0 を返す
+    exceptions:
+      - name: なし（終了コード 2）
+        condition: '`--root` が無いかフォルダでない（インターフェース定義の `RootNotFound`）'
+        message: '`{root}: フォルダがありません`'
+    unit_tests:
+      - name: test_run_outline
+        case: 正常
+        summary: 1 ファイル 1 行の JSON を出す
+        condition: '`docs/a.md`・`docs/b.md` を置き、`paths=["docs/**"]`・`exclude=[]`'
+        mock: なし（`tmp_path`・`capsys`）
+        expected: 0 を返し、標準出力が 2 行で、各行を `json.loads` した `path` が `docs/a.md`・`docs/b.md`
+        exception: '-'
+      - name: test_run_outline_when_root_not_found
+        case: 異常
+        summary: フォルダが無い
+        condition: '`root` に無いパス'
+        mock: なし（`capsys`）
+        expected: 2 を返し、標準出力が空で、標準エラーに渡したパス
+        exception: なし（終了コード 2）
+    refs:
+      - to: MOD-106-6
+        item: functions[outline_files]
+        type: references
+        when: 呼び出し先の `outline_files` の引数・戻り値を変えるときに、呼び出す側の処理を合わせる。
+      - to: MOD-106-6
+        item: functions[to_json_line]
+        type: references
+        when: 呼び出し先の `to_json_line` の引数・戻り値を変えるときに、呼び出す側の処理を合わせる。
+  - name: run_changed
+    title: 中身が変わったファイルの一覧の実行
+    container: project_index/commands.py
+    usecase: 中身が変わったファイルの一覧
+    role: 入口
+    summary: '`project-index changed` の解析結果で変わったファイルを集め、起点とあわせて 1 つの JSON で出す'
+    kind: 関数
+    scope: public
+    side_effects: 標準出力・標準エラーに書く
+    args:
+      - name: args
+        title: 解析結果
+        type: argparse.Namespace
+        required: true
+        passing: positional
+        description: '`changed` の解析結果（`root`・`files_yaml`）'
+    returns:
+      type: int
+      description: 終了コード。出し終えたとき 0
+    process: |-
+      1. `root` を `Path` にし、フォルダでなければ「`{root}: フォルダがありません`」を標準エラーに出して 2 を返す
+      2. 中身が変わったファイルの一覧（`find_changed`）を作る
+         - `FilesYamlNotFoundError` の場合、「`{パス}: 管理用の YAML がありません`」を標準エラーに出して 2 を返す
+         - `ValueError`（確認の時点の読み取りが送る `checkpoint` の形の違い）の場合、「`{管理用の YAML}: checkpoint の {メッセージ}`」を標準エラーに出して 2 を返す
+      3. `missing_commit` があれば、「記録した commit `{commit}` が無いため、起点を `{base.kind}` に切り替えました」を標準エラーに出す
+      4. `{"base": {"kind", "value"}, "files": [...]}` を `json.dumps(ensure_ascii=False)` で標準出力に出して 0 を返す
+    exceptions:
+      - name: なし（終了コード 2）
+        condition: '`--root` が無いかフォルダでない（`RootNotFound`）'
+        message: '`{root}: フォルダがありません`'
+      - name: なし（終了コード 2・管理用の YAML）
+        condition: '`--files-yaml` が無い（`FilesYamlNotFound`）'
+        message: '`{パス}: 管理用の YAML がありません`'
+      - name: なし（終了コード 2・checkpoint）
+        condition: '`checkpoint` の形が違う（`InvalidCheckpoint`）'
+        message: '`{管理用の YAML}: checkpoint の {メッセージ}`'
+    unit_tests:
+      - name: test_run_changed
+        case: 正常
+        summary: 起点とファイルを JSON で出す
+        condition: '`find_changed` が `base=(CHECKPOINT_COMMIT, "abc")`・`files=("a.md",)` を返す'
+        mock: '`find_changed`（monkeypatch）'
+        expected: '0 を返し、標準出力を `json.loads` した結果が `{"base": {"kind": "checkpoint_commit", "value": "abc"}, "files": ["a.md"]}`、標準エラーが空'
+        exception: '-'
+      - name: test_run_changed_when_commit_missing
+        case: 正常
+        summary: 起点を切り替えた旨を出す
+        condition: '`find_changed` が `missing_commit="dead"` を持つ結果を返す'
+        mock: '`find_changed`（monkeypatch）'
+        expected: 0 を返し、標準エラーに `dead` と起点の種類
+        exception: '-'
+      - name: test_run_changed_when_files_yaml_not_found
+        case: 異常
+        summary: 管理用の YAML が無い
+        condition: '`files_yaml` に無いパス'
+        mock: なし（`tmp_path`・`capsys`）
+        expected: 2 を返し、標準出力が空で、標準エラーに渡したパス
+        exception: なし（終了コード 2・管理用の YAML）
+      - name: test_run_changed_when_checkpoint_invalid
+        case: 異常
+        summary: 壊れた checkpoint
+        condition: '`find_changed` が `ValueError("checked_at: ISO 8601 の日時")` を送る'
+        mock: '`find_changed`（monkeypatch）'
+        expected: 2 を返し、標準出力が空で、標準エラーに `checked_at`
+        exception: なし（終了コード 2・checkpoint）
+    refs:
+      - to: MOD-106-8
+        item: functions[find_changed]
+        type: references
+        when: 呼び出し先の `find_changed` の引数・戻り値を変えるときに、呼び出す側の処理を合わせる。
+  - name: run_checkpoint
+    title: 確認の時点の記録の実行
+    container: project_index/commands.py
+    usecase: 確認の時点の記録
+    role: 入口
+    summary: '`project-index checkpoint` の解析結果で確認の時点を記録し、記録した値を JSON で出す'
+    kind: 関数
+    scope: public
+    side_effects: 管理用の YAML を書き換え、標準出力・標準エラーに書く
+    args:
+      - name: args
+        title: 解析結果
+        type: argparse.Namespace
+        required: true
+        passing: positional
+        description: '`checkpoint` の解析結果（`root`・`files_yaml`・`reviewed`）'
+    returns:
+      type: int
+      description: 終了コード。記録したとき 0
+    process: |-
+      1. `root` を `Path` にし、フォルダでなければ「`{root}: フォルダがありません`」を標準エラーに出して 2 を返す
+      2. 確認の時点の記録（`record_checkpoint`。`now` は `datetime.now(UTC)`）を呼ぶ
+         - `FilesYamlNotFoundError` の場合、「`{パス}: 管理用の YAML がありません`」を標準エラーに出して 2 を返す
+         - `ReviewedFileNotFoundError` の場合、「`{パス}: ファイルがありません`」を標準エラーに出して 2 を返す
+      3. 記録した値（Git の配信元は `commit`・`reviewed`、Git 管理外は `checked_at`）を `json.dumps(ensure_ascii=False)` で標準出力に出して 0 を返す
+    exceptions:
+      - name: なし（終了コード 2）
+        condition: '`--root` が無いかフォルダでない（`RootNotFound`）'
+        message: '`{root}: フォルダがありません`'
+      - name: なし（終了コード 2・管理用の YAML）
+        condition: '`--files-yaml` が無い（`FilesYamlNotFound`）'
+        message: '`{パス}: 管理用の YAML がありません`'
+      - name: なし（終了コード 2・見直したファイル）
+        condition: '`--reviewed` のファイルが無い（`ReviewedFileNotFound`）'
+        message: '`{パス}: ファイルがありません`'
+    unit_tests:
+      - name: test_run_checkpoint
+        case: 正常
+        summary: 記録した値を JSON で出す
+        condition: '`record_checkpoint` が `commit="abc"`・`reviewed=()` を返す'
+        mock: '`record_checkpoint`（monkeypatch。渡された引数を控える）'
+        expected: '0 を返し、標準出力が `{"commit": "abc", "reviewed": []}`、`now` が UTC のタイムゾーン付き'
+        exception: '-'
+      - name: test_run_checkpoint_when_files_yaml_not_found
+        case: 異常
+        summary: 管理用の YAML が無い
+        condition: '`files_yaml` に無いパス'
+        mock: なし（`tmp_path`・`capsys`）
+        expected: 2 を返し、標準エラーに渡したパス
+        exception: なし（終了コード 2・管理用の YAML）
+      - name: test_run_checkpoint_when_reviewed_missing
+        case: 異常
+        summary: 見直したファイルが無い
+        condition: '`files.yaml` を置いた Git 管理外のフォルダで `reviewed=["missing.md"]`'
+        mock: なし（`tmp_path`・`capsys`）
+        expected: 2 を返し、標準エラーに `missing.md`
+        exception: なし（終了コード 2・見直したファイル）
+    refs:
+      - to: MOD-106-9
+        item: functions[record_checkpoint]
+        type: references
+        when: 呼び出し先の `record_checkpoint` の引数・戻り値を変えるときに、呼び出す側の処理を合わせる。
+  - name: run_links
+    title: 本文が指すファイルの一覧の実行
+    container: project_index/commands.py
+    usecase: 本文が指すファイルの一覧
+    role: 入口
+    summary: '`project-index links` の解析結果で本文が指すファイルを集め、1 ファイル 1 行の JSON で出す'
+    kind: 関数
+    scope: public
+    side_effects: 標準出力・標準エラーに書く
+    args:
+      - name: args
+        title: 解析結果
+        type: argparse.Namespace
+        required: true
+        passing: positional
+        description: '`links` の解析結果（`root`・`paths`・`exclude`）'
+    returns:
+      type: int
+      description: 終了コード。出し終えたとき 0
+    process: |-
+      1. `root` を `Path` にし、フォルダでなければ「`{root}: フォルダがありません`」を標準エラーに出して 2 を返す
+      2. 本文が指すファイルの一覧（`links_files`）を作り、1 件ずつ 1 行の JSON（`to_json_line`）で標準出力に出して 0 を返す
+    exceptions:
+      - name: なし（終了コード 2）
+        condition: '`--root` が無いかフォルダでない（インターフェース定義の `RootNotFound`）'
+        message: '`{root}: フォルダがありません`'
+    unit_tests:
+      - name: test_run_links
+        case: 正常
+        summary: 1 ファイル 1 行の JSON を出す
+        condition: '`[B](./b.md)` を本文に持つ `docs/a.md` と `docs/b.md` を置き、`paths=["docs/**"]`・`exclude=[]`'
+        mock: なし（`tmp_path`・`capsys`）
+        expected: '0 を返し、標準出力が 1 行で、`json.loads` した `path` が `docs/a.md`、`targets` が `[{"path": "docs/b.md", "via": "link"}]`'
+        exception: '-'
+      - name: test_run_links_when_root_not_found
+        case: 異常
+        summary: フォルダが無い
+        condition: '`root` に無いパス'
+        mock: なし（`capsys`）
+        expected: 2 を返し、標準出力が空で、標準エラーに渡したパス
+        exception: なし（終了コード 2）
+    refs:
+      - to: MOD-113-3
+        item: functions[links_files]
+        type: references
+        when: 呼び出し先の `links_files` の引数・戻り値を変えるときに、呼び出す側の処理を合わせる。
+      - to: MOD-113-3
+        item: functions[to_json_line]
+        type: references
+        when: 呼び出し先の `to_json_line` の引数・戻り値を変えるときに、呼び出す側の処理を合わせる。
+  - name: run_skew
+    title: メタデータの偏りの一覧の実行
+    container: project_index/commands.py
+    usecase: メタデータの偏りの一覧
+    role: 入口
+    summary: '`project-index skew` の解析結果で行を読み、偏りを 1 つの JSON で出す'
+    kind: 関数
+    scope: public
+    side_effects: 標準出力・標準エラーに書く
+    args:
+      - name: args
+        title: 解析結果
+        type: argparse.Namespace
+        required: true
+        passing: positional
+        description: '`skew` の解析結果（`root`・`files_yaml`・`draft`・`only_draft`）'
+    returns:
+      type: int
+      description: 終了コード。出し終えたとき 0
+    process: |-
+      1. `root` を `Path` にし、フォルダでなければ「`{root}: フォルダがありません`」を標準エラーに出して 2 を返す
+      2. 行の読み込み（`load_rows`）で行と行の案のパスを得る
+         - `SkewInputError` の場合、「`{パス}: {理由}`」を標準エラーに出して 2 を返す
+      3. 偏りの洗い出し（`find_skew`）で結果を作り、JSON（`to_json`）で標準出力に出して 0 を返す
+    exceptions:
+      - name: なし（終了コード 2）
+        condition: '`--root` が無いかフォルダでない（`InputNotFound`）'
+        message: '`{root}: フォルダがありません`'
+      - name: なし（終了コード 2・入力）
+        condition: '`--files-yaml` か `--draft` が無いか読めない（`InputNotFound`）'
+        message: '`{パス}: {理由}`'
+    unit_tests:
+      - name: test_run_skew
+        case: 正常
+        summary: 偏りを JSON で出す
+        condition: '`files.yaml` に `topic:x` を持つ `a.md` とタグを持たない `b.md`・`c.md` の 3 行を置き、`files_yaml=["files.yaml"]`・`draft=None`・`only_draft=False`'
+        mock: なし（`tmp_path`・`capsys`）
+        expected: '0 を返し、標準出力を `json.loads` した結果が `rows: 3`・`singleton_tags: [{"tag": "topic:x", "path": "a.md"}]`・`dominant_tags: []`'
+        exception: '-'
+      - name: test_run_skew_when_input_not_found
+        case: 異常
+        summary: 管理用の YAML が無い
+        condition: '`files_yaml` に無いパス'
+        mock: なし（`tmp_path`・`capsys`）
+        expected: 2 を返し、標準出力が空で、標準エラーに渡したパス
+        exception: なし（終了コード 2・入力）
+    refs:
+      - to: MOD-113-6
+        item: functions[load_rows]
+        type: references
+        when: 呼び出し先の `load_rows` の引数・戻り値を変えるときに、呼び出す側の処理を合わせる。
+      - to: MOD-113-6
+        item: functions[find_skew]
+        type: references
+        when: 呼び出し先の `find_skew` の引数・戻り値を変えるときに、呼び出す側の処理を合わせる。
+      - to: MOD-113-6
+        item: functions[to_json]
+        type: references
+        when: 呼び出し先の `to_json` の引数・戻り値を変えるときに、呼び出す側の処理を合わせる。
+visibility: internal

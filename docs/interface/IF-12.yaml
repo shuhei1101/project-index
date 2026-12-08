@@ -665,6 +665,32 @@ flows:
       - '`warnings[]` に `notes_db` の配信しない行の数 1 がある'
       - '`data/notes.db` のバイト列は変わらない'
     test: test_normal_when_sqlite_row_violations
+  - name: 正常系（行に閉じる違反がある）
+    summary: 行に閉じる違反を違反として返却し、配信で除外する行を添える
+    setup:
+      - name: Mock
+        description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
+      - name: 配信元
+        description: '`documents[0]`（種類 `rules`）は正しいスキーマ、`documents[1]`（種類 `specs`）の `schema` は YAML として読み込めないファイルを指すフォルダ'
+    flow: |-
+      <!-- map: {"title": "正常系（行に閉じる違反がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as check_project
+
+        C->>T: path
+        T->>T: 起動と同じ関数で検証し、違反を行に閉じるものと配信元に及ぶものに分ける
+        T-->>C: violations・excluded_rows
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`violations` に `documents[1].schema` と読み込めない理由がある'
+      - '`excluded_rows` に `index: 1`・`kind: specs` と同じ理由の要素がある'
+      - 同じフォルダに `documents[0].paths` が無い違反も加えると、`excluded_rows` が空になる
+    test: test_normal_when_row_violation
 lead: 配信元の設定・管理用の YAML・スクリプトを検証する管理の MCP の `check_project` の入出力を定め、`check_project` を修正するときに参照する。
 tags:
   - name: action:検査
@@ -781,6 +807,10 @@ response:
     type: int
     description: ID が先の文書と重なり、配信から除外した文書の件数
     notes: '`sync.items[]` の要素は `{文書の id}: {先の文書の行の id}（{ファイル}）・{除外した文書の行の id}（{ファイル}）`（除外した文書のパスの順）'
+  - name: excluded_rows[]
+    type: list[ExcludedRow]
+    description: 起動・`reload` で配信から除外する `documents[]` の行（行に閉じる違反を持つ行）の番号・種類・理由
+    notes: '各行の理由は `violations` にもある。SQLite のファイル・表・列の欠けの行は、起動で除外しないので含めない。配信元を配信しない違反（[起動](id:IF-15) の制約「行に閉じる違反」に該当しない違反）が 1 件でもあれば空。空のとき `format: json` はキーを持たない。markdown は違反の表の後に、配信ではこの行だけを除外することを出す'
 response_example: |-
   ```markdown
   /home/u/repo/sample（登録済み: sample）

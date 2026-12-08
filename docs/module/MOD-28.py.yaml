@@ -45,7 +45,7 @@ functions:
         description: '相対の `$ref`（`共通.schema.yaml#/$defs/markdown` など）を解く基準のファイル。`read` を渡すときはリポジトリの直下からのパス'
       - name: read
         title: 読み取り
-        type: Callable[[str], str | None] | None
+        type: ReadText | None
         required: false
         default: None
         passing: keyword

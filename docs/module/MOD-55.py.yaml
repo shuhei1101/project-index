@@ -138,7 +138,7 @@ functions:
       description: 検索の結果
     process: |-
       1. 読む場所を解く（読む場所の解決。`source`・`ref`・`worktree`・`cwd`・`outside_scope`）。結果の `outside_scope` は読んだ場所のどれかが作業範囲の外なら `True`
-      2. 場所ごとに文書を集める（文書のストア.文書を集める）。`problems` は `path` と `reason` の組ごとに最初に出た順でまとめ、件数が 1 なら `{path} を読み込めないので除きました（{detail}）`、2 以上なら `{path} の {件数} 件を読み込めないので除きました（先頭: {先頭の detail}）` で `notes` に足す
+      2. 場所ごとに文書を集める（文書のストア.文書を集める）。場所ごとに [除外した種類の通知](id:MOD-265#functions[excluded_kind_notes]) を呼び、返却した行を `notes` に追加する。`problems` は `path` と `reason` の組ごとに最初に出た順でまとめ、件数が 1 なら `{path} を読み込めないので除きました（{detail}）`、2 以上なら `{path} の {件数} 件を読み込めないので除きました（先頭: {先頭の detail}）` で `notes` に足す
       3. 有効な文書の行ごとの文書に当てるスキーマ（文書のストア.文書に当てるスキーマ）で使える項目を作り、条件の確かめをする
          - 違反がある場合、違反と `describe(source, kind)` でスキーマを見ることを添えた `InvalidArgumentError` を送る
       4. `limit` が `LIMIT_MAX` を超えれば丸め、`max_chars` が `MAX_CHARS_LIMIT` を超えれば丸めて、それぞれ `notes` で知らせる。`limit` が 1 未満なら `InvalidArgumentError` を送る
@@ -366,6 +366,25 @@ functions:
         mock: なし（一時フォルダの `SeenStore`）
         expected: '`InvalidArgumentError` の違反の `path` が `cursor`、`fix` に 1 ページ目から再取得すること'
         exception: 返却済みの除外の続きで除いた文書が 1 ページ目と違う
+  - name: excluded_note
+    title: 除いた件数の通知
+    kind: 関数
+    container: project_index/features/search/service.py
+    usecase: 検索
+    role: 変換
+    summary: 既定の検索から除いた件数の通知を作る
+    scope: public
+    args:
+      - name: count
+        title: 件数
+        type: int
+        required: true
+        passing: positional
+        description: '`search_exclude` で除いた文書の件数'
+    returns:
+      type: str
+      description: '`notes` の 1 行'
+    process: '1. `既定の検索から {count} 件を除きました。include_excluded: true で取得できます` を返却する'
 refs:
   - to: IF-2
     type: requires

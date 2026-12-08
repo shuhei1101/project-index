@@ -1,0 +1,56 @@
+id: MOD-268
+title: 索引のサーバー / 管理 / nav_operations.py
+lead: '`write_nav` の操作 1 件を、`nav` の複製のタブと group に適用する処理を受け持ち、管理の nav_operations.py を修正するときに参照する。'
+constants:
+  - name: NAV_ITEM_SEPARATOR
+    title: 入れ子の group の区切り
+    container: project_index/features/admin/nav_operations.py
+    usecase: 画面の構成の書き込み
+    summary: '`item` の入れ子の group の名前を区切る文字列'
+    value: '" > "'
+functions:
+  - name: apply_nav_operation
+    title: nav の操作の適用
+    kind: 関数
+    container: project_index/features/admin/nav_operations.py
+    usecase: 画面の構成の書き込み
+    role: サービス
+    summary: '`nav` の複製に `write_nav` の操作 1 件を適用する'
+    scope: public
+    is_async: false
+    args:
+      - name: nav
+        title: nav の複製
+        type: dict[str, Any]
+        required: true
+        passing: positional
+        description: 書き換える `nav` の複製
+      - name: operation
+        title: 操作 1 件
+        type: NavOperation
+        required: true
+        passing: positional
+        description: '`write_nav` の `operations` の 1 件'
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: positional
+        description: '`operations` の中の位置'
+    returns:
+      type: None
+      description: '-'
+    exceptions:
+      - name: InvalidArgumentError
+        condition: '`add`・`update` に `value` が無い・タブや group が無い・既にある・group でない項目を指す'
+    process: |-
+      1. `op` が `add`・`update` で `value` が無ければ、`operations[{index}]` に `{op} には value が要ります` の `InvalidArgumentError` を送出する
+      2. `item` が無い操作はタブに適用する。`add` は同じ名前のタブがあれば `タブ {tab} は既にあります` を送出し、無ければ末尾に追加する。`update`・`delete` は名前で検索したタブ（無ければ今のタブの名前を添えた `タブ {tab} がありません`）を更新・削除する
+      3. `item` がある操作は、タブを検索し、`item` を `NAV_ITEM_SEPARATOR` で区切った名前の並びで入れ子の group をたどる（無ければ今の group の名前を添えた `group {名前} がありません`、group でなければ `{名前} は group ではありません`）
+      4. `add` は group の `items` に `value` を追加し（同じ `group` の名前があれば `group {名前} は既にあります`）、`update` は group を `value` で更新し、`delete` は親の並びから group を削除する
+visibility: internal
+tags:
+  - name: tool:mcp
+    main: true
+  - name: action:管理
+  - name: topic:nav

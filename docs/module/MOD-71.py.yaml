@@ -151,7 +151,7 @@ data_models:
         description: '`False` なら、Git 管理外の配信元と `storage.type: disk` の配信元でも、この行の文書を書き換えるときに `created`・`updated` を付けない'
       - name: search_exclude
         title: 既定の検索から除く条件
-        type: dict[str, Any] | None
+        type: YamlObject | None
         access: 公開
         default: None
         description: '`search_docs` の `filter` と同じ構造の条件の木（読み込んだ辞書のまま）。該当する文書を `search_docs`・`list_changes`・`trace_related` の既定の結果から除く。解釈と照合は検索の filters.py の `exclusion_of`・`is_excluded` が受け持つ'
@@ -256,6 +256,16 @@ data_models:
             mock: なし
             expected: '`path`・`name`'
             exception: '-'
+      - name: is_writable
+        title: 書き換えを許すか
+        kind: メソッド
+        role: 判定
+        summary: '`write_docs`・`delete_docs` を許すかを返却する（`@property`）'
+        scope: public
+        returns:
+          type: bool
+          description: SQLite の表の行は `False`、`writable` が無ければ `True`
+        process: "1. `sqlite` があれば `False` を返却する\n2. `writable` が `None` なら `True`、それ以外は `writable` を返却する"
   - name: ScriptEntry
     title: スクリプトの行
     container: project_index/features/sources/types.py
@@ -319,7 +329,7 @@ data_models:
         description: リビジョンを指さないときに読むリビジョン
       - name: visibility
         title: 公開範囲
-        type: dict[str, Any] | None
+        type: YamlObject | None
         access: 公開
         default: None
         description: Pages に出す文書の条件
@@ -360,7 +370,7 @@ data_models:
         description: 書き込み後の生成のスクリプト
       - name: nav
         title: 画面の構成
-        type: dict[str, Any] | None
+        type: YamlObject | None
         access: 公開
         default: None
         description: タブとサイドバー。`None` は dev-docs の画面のサーバーが文書の行ごとにタブを作る
@@ -503,7 +513,7 @@ data_models:
         description: 設定の `worktrees` を `main_root`（Git でなければ `root`）からの絶対パスにしたもの。`storage` が `disk` の配信元は空
       - name: schemas
         title: 種類のスキーマ
-        type: dict[str, dict[str, Any]]
+        type: dict[str, YamlObject]
         access: 公開
         description: '`documents[].id` → 読んだスキーマ（設定ファイルのフォルダからの相対パスのファイルを起動時に読む。作業中のワークツリーを読むときは文書のストアが再読み込みする）。`schema_path` が `SchemaRef` の行は、参照先のスキーマの読み取りで `$ref` まで解いたスキーマ'
       - name: storage
@@ -554,6 +564,12 @@ data_models:
         access: 公開
         default: 'False'
         description: 端末の設定の `sources[].direct_commit.write_api_config` と配信元の設定の `direct_commit.config` が両方とも真のとき `True`
+      - name: excluded_rows
+        title: 除外した行
+        type: tuple[ExcludedRow, ...]
+        access: 公開
+        default: ()
+        description: 行に閉じる違反で `config.documents` から除外した行
     methods:
       - name: table
         title: 文書の行を引く
@@ -572,7 +588,8 @@ data_models:
           description: 有効な文書の行
         process: |-
           1. `enabled` の文書の行から `id` が `kind` の行を返す
-             - 無い場合、有効な行の ID を `kinds` に載せた `UnknownKindError` を送る
+             - 無い場合、`excluded_rows` に `kind` の行があれば、`kind` とその行の理由を記載した `KindNotServedError` を送信する
+             - どちらにも無い場合、有効な行の ID を `kinds` に載せた `UnknownKindError` を送る
         exceptions:
           - name: UnknownKindError
             condition: '`kind` が有効な文書の行に無い'
@@ -693,6 +710,12 @@ data_models:
         access: 公開
         default: ()
         description: 再読み込みしたときの行の `config`。端末の設定の取得が行と状態を突き合わせる
+      - name: excluded_rows
+        title: 除外した行
+        type: tuple[ExcludedRow, ...]
+        access: 公開
+        default: ()
+        description: '`serving` のとき、行に閉じる違反で除外した行。管理の `status` が返却する'
   - name: DirectCommitConfig
     title: 直コミットの設定
     container: project_index/features/sources/types.py
@@ -795,6 +818,29 @@ data_models:
         type: list[SqliteColumn]
         access: 公開
         description: 配信する列の並び。1 つ以上
+  - name: ExcludedRow
+    title: 除外した行
+    container: project_index/features/sources/types.py
+    usecase: 共通
+    role: DTO
+    summary: 行に閉じる違反で配信から除外した `documents[]` の 1 行
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: index
+        title: 行の番号
+        type: int
+        access: 公開
+        description: '`documents[]` の行の番号（0 始まり。除外する前の番号）'
+      - name: kind
+        title: 種類
+        type: str
+        access: 公開
+        description: 行の `id`
+      - name: errors
+        title: 理由
+        type: tuple[str, ...]
+        access: 公開
+        description: '違反ごとに `{キーのパス}: {理由}`'
 enums:
   - name: SourceStatusKind
     title: 配信元の状態の種類

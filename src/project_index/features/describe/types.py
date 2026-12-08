@@ -87,6 +87,8 @@ class SourceGuideResult:
     worktrees: list[WorktreeInfo] | None = None
     # 今の作業場所から直コミットできる種類が 1 つ以上あるときだけ
     direct_commit: DirectCommitGuide | None = None
+    # 行に閉じる違反で除外した行ごとの警告（引数なしの警告と同じ文）
+    warnings: list[str] = field(default_factory=list[str])
 
 
 @dataclass(frozen=True)
