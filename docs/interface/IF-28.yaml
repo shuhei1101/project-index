@@ -129,7 +129,7 @@ flows:
       <!-- /map -->
     expected:
       - '1 回目が `totalCount: 1` で `items` が `a1` だけ、`excludedCount` が 1'
-      - '2 回目が `totalCount: 2` で `items` が `a1` と `a2`、`a1` と `a2` の `matchCount` がどちらも 1、`a2` だけが `excluded: true` を持ち、`excludedCount` を持たない'
+      - '2 回目が `totalCount: 2` で `items` が `a1` と `a2`、`a1` と `a2` の `matchCount` がどちらも 1、`a1` の `excluded` が `false`、`a2` の `excluded` が `true`、`excludedCount` が 0'
     test: test_normal_when_search_excluded
     refs:
       - to: SC-11
@@ -142,7 +142,7 @@ tags:
     main: true
   - name: action:検索
   - name: topic:api
-identifier: search_page
+identifier: search_words
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
 idempotent: true
 side_effects: なし
@@ -206,11 +206,11 @@ response:
   - name: excludedCount
     type: int
     description: 単語を含む文書のうち、`documents[].search_exclude` に該当して除いた文書の件数
-    notes: '`include_excluded` が `false` で 1 件以上除いたときだけ持つ'
+    notes: '`include_excluded` が `true` のときと、除いた文書が無いときは `0`'
   - name: items[].excluded
     type: bool
     description: '`documents[].search_exclude` に該当する文書か'
-    notes: '`include_excluded` が `true` で、該当する文書だけ `true` を持つ'
+    notes: '全ての `items` が持つ。`include_excluded` が `true` で該当する文書だけ `true`、ほかは `false`'
   - name: items[].matchCount
     type: int
     description: 文書の本文のうち、`snippets` と同じ判定（空白で区切った語のどれかを含む行）に該当した行の数
@@ -218,8 +218,8 @@ response:
 response_example: |-
   ```json
   {"totalCount": 1, "items": [
-    {"path": "docs/doc-2", "id": "doc-2", "filePath": "docs/doc-2.yaml", "name": "文書 2", "snippets": ["…一覧のページングは…"], "matchCount": 1}
-  ]}
+    {"path": "docs/doc-2", "id": "doc-2", "filePath": "docs/doc-2.yaml", "name": "文書 2", "snippets": ["…一覧のページングは…"], "matchCount": 1, "excluded": false}
+  ], "excludedCount": 0}
   ```
 status_codes:
   - code: '200'
@@ -242,10 +242,12 @@ constraints:
   - item: JSON のキー
     constraint: レスポンスのキーは camelCase。パス・クエリのパラメータ名は変えない
   - item: operationId
-    constraint: '`{tag}-{関数名}` の `view-search_page`'
+    constraint: '`{tag}-{関数名}` の `read-search_words`'
   - item: SQLite の表の行
     constraint: '`documents[].sqlite` を持つ行の文書も、`columns[]` の列の値を本文として検索の対象にする。`ref` によらず今の `sqlite.file` の行を引く'
   - item: 既定の検索から除く文書
     constraint: '`include_excluded` が `false` のとき、単語を含む文書のうち文書の行の `search_exclude` に該当する文書を `items`・`totalCount` から除き、除いた件数を `excludedCount` にする。条件の照合は `search_docs` の既定の検索から除く判定と同じ関数で行う'
+  - item: OpenAPI
+    constraint: 応答のスキーマは `schemas/openapi.json` の `components.schemas.SearchResult`。`items[].excluded` は既定（`default`）`false`、`excludedCount` は既定 `0` で、どちらも `null` を取らない
 test_file: tests/integration/server/test_search_page.py
 visibility: internal

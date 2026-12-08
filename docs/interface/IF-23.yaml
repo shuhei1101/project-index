@@ -174,16 +174,19 @@ response:
     description: 配信元の設定の `nav`（書いていなければ `null`）
   - name: documents
     type: list[DocumentRow]
-    description: 配信元の設定の `documents[]`
+    description: 配信元の設定の `documents[]`。行は配信元の設定の文書の行のモデルで、記載していないキーを既定値で埋めて返却する
+    notes: 既定値は配信元の設定の文書の行のモデルの既定（`search` の `true`・`metadata` の `{}`・`body_file` と `sqlite` の `null` など）。キーは配信元の設定の名前のまま（`schema_path` は `schema`）
   - name: decisions.folders
     type: list[str]
     description: 検討事項の文書のフォルダ（書いていなければ空）
+    notes: OpenAPI の既定（`default`）は `[]`
   - name: github
     type: GitHubTarget | None
     description: GitHub のリポジトリと起票のラベル
   - name: diff.ignore_keys
     type: list[str]
     description: 配信元の設定の `diff.ignore_keys`（差分で無視するキー。書いていなければ既定の値 `["updated"]`）
+    notes: OpenAPI の既定（`default`）は配信元の設定のモデルの既定 `["updated"]`
   - name: schemas
     type: dict[str, dict] | None
     description: '`documents[].id` ごとの種類のスキーマ（`$ref` を解いた形で、文書の取得の `schema` と同じ。`records` の行は要素 1 つのスキーマに、ファイル全体のスキーマの最上位の `$defs` を加えたもの）'
@@ -220,5 +223,7 @@ constraints:
     decided_by: NFR-1#requirements[通信]
   - item: JSON のキー
     constraint: レスポンスのキーは camelCase。パス・クエリのパラメータ名と、配信元の設定から写したキーの中身と、`schemas` の中身は変えない
+  - item: OpenAPI
+    constraint: 応答のスキーマは `schemas/openapi.json` の `components.schemas.SourceConfigResponse`。`documents[]`・`diff`・`decisions` は、キーと型と既定（`default`）を持つモデルで記載する
 test_file: tests/integration/server/test_get_source_config.py
 visibility: internal
