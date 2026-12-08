@@ -2092,3 +2092,9 @@ files:
   tags:
   - topic:pr
   - pr:323
+- path: 323/要件.mark.md
+  name: 'PR #323 要件と点検の結果'
+  description: 'PR #323「拡張しにくい構造・設計書と実装のずれ・規約の違反を点検し、改善の Issue を起票する」の点検の観点と方法、見つけたものと起票した Issue を記載し、その点検の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:323
