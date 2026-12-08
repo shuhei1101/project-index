@@ -16,6 +16,15 @@ files:
   related:
   - to: MOD-5
     type: implements
+- path: hooks/terminal_settings.py
+  name: フックの端末の設定
+  description: フックが接続先のポートと端末の設定のパスを決める規則と既定値を受け持ち、フックの terminal_settings.py を修正するときに参照する。
+  tags:
+  - topic:フック
+  - topic:設定
+  related:
+  - to: MOD-240
+    type: implements
 - path: .claude-plugin/plugin.json
   name: プラグインの定義
   description: プラグイン project-index の名前と説明を受け持ち、Claude Code に表示するプラグインの情報を修正するときに参照する。

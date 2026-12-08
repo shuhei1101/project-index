@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -22,6 +23,8 @@ def _hooks_with_notice_timeout(tmp_path: Path, seconds: float) -> Path:
     folder = tmp_path / "hooks"
     folder.mkdir()
     (folder / "post_tool_use.py").write_text(replaced, encoding="utf-8")
+    # フックは同じフォルダの端末の設定のモジュールを import する
+    shutil.copy(HOOKS_DIR / "terminal_settings.py", folder)
     return folder
 
 

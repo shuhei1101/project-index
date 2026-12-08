@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextlib
 import os
 import re
+import shutil
 import signal
 import time
 from pathlib import Path
@@ -43,6 +44,8 @@ def _hooks_with_forget_timeout(tmp_path: Path, seconds: int) -> Path:
     folder = tmp_path / "hooks"
     folder.mkdir()
     (folder / "session_start.py").write_text(replaced, encoding="utf-8")
+    # フックは同じフォルダの端末の設定のモジュールを import する
+    shutil.copy(HOOKS_DIR / "terminal_settings.py", folder)
     return folder
 
 
