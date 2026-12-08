@@ -102,7 +102,7 @@ flows:
       - '`detail` に、止めた処理がリビジョンの書き出しであることと上限の秒数がある'
     test: test_error_when_revision_export_times_out
   - name: 正常系（既定の検索から除く文書）
-    summary: '行の `search_exclude` に該当する文書を既定の結果から除き、`include_excluded=true` のときだけ `excluded: true` を付けて返却する'
+    summary: '行の `search_exclude` に該当する文書を既定の結果から除き、`include_excluded=true` のときだけ該当する文書の `excluded` を `true` にして返却する'
     setup:
       - name: Mock
         description: なし
@@ -142,6 +142,8 @@ tags:
     main: true
   - name: action:検索
   - name: topic:api
+  - name: tool:openapi
+  - name: topic:既定値
 identifier: search_words
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
 idempotent: true

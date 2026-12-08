@@ -144,6 +144,8 @@ tags:
   - name: topic:配信元
   - name: topic:api
   - name: action:読み取り
+  - name: tool:openapi
+  - name: topic:既定値
 identifier: get_source_config
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
 idempotent: true
