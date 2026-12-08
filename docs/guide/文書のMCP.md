@@ -504,13 +504,13 @@ Git 管理外の配信元と `storage.type: disk` の配信元では、種類の
 | --- | --- |
 | なし | 今の作業場所から使える配信元の一覧（`id`・権限 `read` / `write` / `commit`・作業中か・`description`・`when`・直コミットできる種類 `direct_commit_kinds[]`）と、作業場所、使える配信元の警告（`warnings[]`）。`commit` は直コミットだけを呼べる作業場所 |
 | `outside_scope: true`（`source` なし） | 引数なしと同じ一覧に加えて、作業範囲の外（参考）で参照できる配信元（`scope` に当たらず `sources[].outside_read` が真）の一覧（`outside_sources[]` の `id`・`description`・`when`） |
-| `source` | その配信元の使う場面（`when`）・説明書（`instructions`）と種類（`kinds[]`）の一覧。Git の配信元（`storage.type: disk` を除く）は、ブランチ・タグ（`refs.branches[]`・`refs.tags[]`）と、`worktrees` に当たるワークツリー（`worktrees[]` の `path`・`branch`）の一覧も返す。今の作業場所から直コミットできる種類があれば、`direct_commit`（`branch`・`branches[]`・`kinds[]`・本文の直コミットを断る種類 `metadata_only_kinds[]`）も返す |
+| `source` | その配信元の使う場面（`when`）・説明書（`instructions`）と種類（`kinds[]`）の一覧。Git の配信元（`storage.type: disk` を除く）は、ブランチ・タグ（`refs.branches[]`・`refs.tags[]`）と、`worktrees` に当たるワークツリー（`worktrees[]` の `path`・`branch`）の一覧も返す。今の作業場所から直コミットできる種類があれば、`direct_commit`（`branch`・`branches[]`・`kinds[]`・本文の直コミットを断る種類 `metadata_only_kinds[]`）も返す。行に閉じる違反で配信から除外した行があれば、その行の警告（`warnings[]`）も返し、除外した行の種類は `kinds[]` に含めない |
 | `source`・`kind` | その種類の共通のキーと列名の対応（`metadata`）と、スキーマ（YAML のまま） |
 
 `when` は、`markdown` では一覧の表の `when` 列（行を `<br>` でつなぐ）と、説明書の前の「使う場面:」の箇条書きで出し、`json` では記載の無い配信元のキーを持ちません。
 引数なしの一覧はその時点の配信元で答え、一覧に出した配信元の `default_ref` の commit の確認と組み立て直しを裏で行います。
 
-`warnings[]` は、使える配信元の同期のずれ（metadata の列の欠け・管理用の YAML に無いファイル・ファイルが無い行・どの文書にも当たらない関連・2 つ以上の行が文書にするファイル・ID が重なる文書）・エイリアスのキーの違反・どの文書にも当たらない `nav` の条件、配信元と端末の設定のバージョンが古いこと、検証で外した配信元、端末の設定の最上位の知らないキー（端末の設定のファイルとキーのパスを 1 件にまとめる）です。
+`warnings[]` は、使える配信元の同期のずれ（metadata の列の欠け・管理用の YAML に無いファイル・ファイルが無い行・どの文書にも当たらない関連・2 つ以上の行が文書にするファイル・ID が重なる文書）・エイリアスのキーの違反・どの文書にも当たらない `nav` の条件、配信元と端末の設定のバージョンが古いこと、検証で外した配信元、行に閉じる違反で配信から除外した `documents[]` の行（配信元の ID・行の番号・種類・違反したキーのパスと理由）、端末の設定の最上位の知らないキー（端末の設定のファイルとキーのパスを 1 件にまとめる）です。
 `markdown` では配信元の表の後に「注意」の見出しの下に 1 行ずつ出し、0 件のときは見出しごと出しません。
 使える配信元が無い作業場所では、表の代わりに `/project-index:setup` で配信元にできることを返し、端末の設定のバージョン・端末の設定の最上位の知らないキーと検証で外した配信元の警告は載せます。
 詳しい内容は管理の MCP の `check_project` で確認します。
