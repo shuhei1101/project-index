@@ -3,11 +3,17 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from project_index.features.write.operations import (
+    CreateOp,
+    Operation,
+    ReplaceOp,
+    TextEdit,
+    UpdateOp,
+)
 
 from project_index.features.sources.types import DocumentTable
 from project_index.features.write import apply as apply_module
 from project_index.features.write.apply import apply_body, apply_operation
-from project_index.features.write.types import Operation, TextEdit
 from project_index.shared.errors import InvalidArgumentError
 
 
@@ -27,7 +33,7 @@ def test_apply_operation() -> None:
     """部分更新の組み合わせ（正常系）。"""
     # 準備
     current = {"a": {"b": 1, "c": 2}, "tags": ["a", "b"], "d": "x"}
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -47,7 +53,7 @@ def test_apply_operation_when_text_edit_ambiguous() -> None:
     """一致が 2 か所（異常系）。"""
     # 準備
     current = {"description": "aXbXc"}
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -63,7 +69,7 @@ def test_apply_operation_when_text_edit_ambiguous() -> None:
 def test_apply_operation_when_replace() -> None:
     """置き換え（正常系）。"""
     # 準備
-    operation = Operation(op="replace", id="doc-1", expected_version="v1", data={"a": 3})
+    operation = ReplaceOp(op="replace", id="doc-1", expected_version="v1", data={"a": 3})
     # 実行
     result = apply_operation({"a": 1, "b": 2}, operation)
     # 検証
@@ -73,10 +79,10 @@ def test_apply_operation_when_replace() -> None:
 def test_apply_operation_when_body() -> None:
     """@body を要素に当てない（正常系）。"""
     # 準備
-    create = Operation(
+    create = CreateOp(
         op="create", kind="notes", data={"id": "n2", "path": "n2.md", "@body": "本文"}
     )
-    update = Operation(
+    update = UpdateOp(
         op="update",
         id="n1",
         expected_version="v1",
@@ -96,7 +102,7 @@ def test_apply_operation_when_body() -> None:
     [
         pytest.param(
             None,
-            Operation(
+            CreateOp(
                 op="create", kind="notes", data={"id": "n2", "path": "n2.md", "@body": "本文"}
             ),
             "本文",
@@ -104,13 +110,13 @@ def test_apply_operation_when_body() -> None:
         ),
         pytest.param(
             "a\nb",
-            Operation(op="update", id="n1", expected_version="v1", set={"@body": "x"}),
+            UpdateOp(op="update", id="n1", expected_version="v1", set={"@body": "x"}),
             "x",
             id="set",
         ),
         pytest.param(
             "a\nb",
-            Operation(
+            UpdateOp(
                 op="update",
                 id="n1",
                 expected_version="v1",
@@ -121,7 +127,7 @@ def test_apply_operation_when_body() -> None:
         ),
         pytest.param(
             "a\nb",
-            Operation(op="update", id="n1", expected_version="v1", set={"name": "y"}),
+            UpdateOp(op="update", id="n1", expected_version="v1", set={"name": "y"}),
             None,
             id="no_body",
         ),
@@ -140,7 +146,7 @@ def test_apply_body(current_body: str | None, operation: Operation, expected: st
 def test_apply_body_when_text_edit_ambiguous() -> None:
     """本文の old が 2 か所に一致する（異常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="n1",
         expected_version="v1",
@@ -156,12 +162,12 @@ def test_apply_body_when_text_edit_ambiguous() -> None:
     ("operation", "expected_path"),
     [
         pytest.param(
-            Operation(op="update", id="n1", expected_version="v1", set={"@body": None}),
+            UpdateOp(op="update", id="n1", expected_version="v1", set={"@body": None}),
             "operations[0].set.@body",
             id="update_null",
         ),
         pytest.param(
-            Operation(op="create", kind="notes", data={"id": "n2", "path": "n2.md", "@body": 123}),
+            CreateOp(op="create", kind="notes", data={"id": "n2", "path": "n2.md", "@body": 123}),
             "operations[0].data.@body",
             id="create_number",
         ),
@@ -180,7 +186,7 @@ def test_apply_body_when_not_string(operation: Operation, expected_path: str) ->
 def test_to_columns() -> None:
     """update の項目のパスを読み替える（正常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="d1",
         expected_version="v1",
@@ -200,7 +206,7 @@ def test_to_columns() -> None:
 def test_to_columns_when_data() -> None:
     """create の data を列へ入れる（正常系）。"""
     # 準備
-    operation = Operation(
+    operation = CreateOp(
         op="create",
         kind="decisions",
         data={"name": "A", "description": "d", "tags": ["x"]},
@@ -223,7 +229,7 @@ def test_to_columns_when_data() -> None:
 def test_to_columns_when_column_name(metadata: dict[str, str], values: dict[str, str]) -> None:
     """列名をそのまま渡す（正常系）。"""
     # 準備
-    operation = Operation(op="update", id="d1", expected_version="v1", set=values)
+    operation = UpdateOp(op="update", id="d1", expected_version="v1", set=values)
     # 実行
     result = apply_module.to_columns(operation, _decisions_table(metadata=metadata), index=0)
     # 検証
@@ -233,7 +239,7 @@ def test_to_columns_when_column_name(metadata: dict[str, str], values: dict[str,
 def test_to_columns_when_both() -> None:
     """共通のキーと列名を両方渡す（異常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update", id="d1", expected_version="v1", set={"name": "a", "title": "b"}
     )
     # 実行・検証
@@ -277,7 +283,7 @@ def test_expand_array_keys(change: dict[str, Any], expected: list[dict[str, Any]
 
     # 準備
     current = {"tags": [{"name": "a", "main": True}, {"name": "b"}]}
-    operation = Operation(op="update", id="r1", expected_version="v1", **change)
+    operation = UpdateOp(op="update", id="r1", expected_version="v1", **change)
     # 実行
     result = expand_array_keys(operation, _tags_table(), current, index=0)
     # 検証
@@ -315,7 +321,7 @@ def test_expand_array_keys_when_main(
 
     # 準備
     current = {"tags": [{"name": "a", "main": True}, {"name": "c"}, {"name": "d"}]}
-    operation = Operation(op="update", id="r1", expected_version="v1", **change)
+    operation = UpdateOp(op="update", id="r1", expected_version="v1", **change)
     # 実行
     result = expand_array_keys(operation, _tags_table(), current, index=0)
     # 検証
@@ -327,7 +333,7 @@ def test_expand_array_keys_when_create() -> None:
     from project_index.features.write.apply import expand_array_keys
 
     # 準備
-    operation = Operation(
+    operation = CreateOp(
         op="create",
         kind="rules",
         data={"name": "r2", "tags": ["a", "b"], "main_tags": ["b"]},
@@ -344,7 +350,7 @@ def test_expand_array_keys_when_unknown_name() -> None:
 
     # 準備
     current = {"tags": [{"name": "a", "main": True}, {"name": "b"}]}
-    operation = Operation(op="update", id="r1", expected_version="v1", set={"main_tags": ["z"]})
+    operation = UpdateOp(op="update", id="r1", expected_version="v1", set={"main_tags": ["z"]})
     # 実行・検証
     with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
         expand_array_keys(operation, _tags_table(), current, index=1)
@@ -357,7 +363,7 @@ def test_expand_array_keys_when_plain() -> None:
     from project_index.features.write.apply import expand_array_keys
 
     # 準備
-    operation = Operation(op="update", id="r1", expected_version="v1", set={"tags": ["x"]})
+    operation = UpdateOp(op="update", id="r1", expected_version="v1", set={"tags": ["x"]})
     # 実行
     result = expand_array_keys(
         operation, _tags_table(metadata={"name": "title"}), {"tags": []}, index=0
@@ -370,7 +376,7 @@ def test_expand_array_keys_when_plain() -> None:
     ("operation", "expected_path"),
     [
         pytest.param(
-            Operation(
+            CreateOp(
                 op="create",
                 kind="rules",
                 data={"name": "r2", "tags": [{"name": "a", "main": True}]},
@@ -379,14 +385,12 @@ def test_expand_array_keys_when_plain() -> None:
             id="create-data",
         ),
         pytest.param(
-            Operation(
-                op="update", id="r1", expected_version="v1", add_to={"tags": [{"name": "c"}]}
-            ),
+            UpdateOp(op="update", id="r1", expected_version="v1", add_to={"tags": [{"name": "c"}]}),
             "operations[2].add_to.tags",
             id="add-to",
         ),
         pytest.param(
-            Operation(
+            UpdateOp(
                 op="update",
                 id="r1",
                 expected_version="v1",
@@ -425,7 +429,7 @@ def test_expand_array_keys_when_string(change: dict[str, Any], expected_path: st
 
     # 準備
     current = {"tags": [{"name": "a", "main": True}, {"name": "b"}]}
-    operation = Operation(op="update", id="r1", expected_version="v1", **change)
+    operation = UpdateOp(op="update", id="r1", expected_version="v1", **change)
     # 実行・検証
     with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
         expand_array_keys(operation, _tags_table(), current, index=0)
@@ -446,22 +450,22 @@ def _nested_table() -> DocumentTable:
     ("operation", "expected_path"),
     [
         pytest.param(
-            Operation(op="update", id="n1", expected_version="v1", set={"related": []}),
+            UpdateOp(op="update", id="n1", expected_version="v1", set={"related": []}),
             "operations[0].set.related",
             id="set",
         ),
         pytest.param(
-            Operation(op="update", id="n1", expected_version="v1", unset=["related"]),
+            UpdateOp(op="update", id="n1", expected_version="v1", unset=["related"]),
             "operations[0].unset",
             id="unset",
         ),
         pytest.param(
-            Operation(op="create", kind="nested", data={"id": "n4", "related": []}),
+            CreateOp(op="create", kind="nested", data={"id": "n4", "related": []}),
             "operations[0].data.related",
             id="data",
         ),
         pytest.param(
-            Operation(
+            UpdateOp(
                 op="update",
                 id="n1",
                 expected_version="v1",
@@ -491,7 +495,7 @@ def test_expand_array_keys_when_any_depth_column_name() -> None:
 
     # 準備
     current: dict[str, Any] = {"id": "n1", "refs": [], "functions": [{"refs": []}]}
-    operation = Operation(op="update", id="n1", expected_version="v1", set={"refs": []})
+    operation = UpdateOp(op="update", id="n1", expected_version="v1", set={"refs": []})
     # 実行
     result = expand_array_keys(operation, _nested_table(), current, index=0)
     # 検証
@@ -523,7 +527,7 @@ def test_apply_operation_when_text_edit_ref_path() -> None:
             {"name": "save", "process": "a書き出す"},
         ]
     }
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -545,7 +549,7 @@ def test_apply_operation_when_text_edit_ref_path_unresolved() -> None:
     """参照の型の項目のパスが要素を指せない（異常系）。"""
     # 準備
     current = {"functions": [{"name": "load", "process": "a"}]}
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -583,7 +587,7 @@ def _functions_content() -> dict[str, Any]:
 def test_apply_operation_when_text_edit_not_string() -> None:
     """文字列でない項目を指す（異常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -601,7 +605,7 @@ def test_apply_operation_when_text_edit_not_string() -> None:
 def test_apply_operation_when_text_edit_path_invalid() -> None:
     """# で始まらない項目のパスの記載方法の誤り（異常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -647,7 +651,7 @@ def _models_content() -> dict[str, Any]:
 def test_apply_operation_when_add_to_ref_path() -> None:
     """参照の型の項目のパスで要素の中の配列へ追加・削除する（正常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -700,7 +704,7 @@ def _set_content() -> dict[str, Any]:
 def test_apply_operation_when_set_ref_path() -> None:
     """`#` で始まる `set` のキーで要素へキーを追加・マージする（正常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -725,7 +729,7 @@ def test_apply_operation_when_set_ref_path() -> None:
 def test_apply_operation_when_set_ref_path_element() -> None:
     """`#` で始まる `set` のキーで要素そのものへマージする（正常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -756,7 +760,7 @@ def test_apply_operation_when_set_ref_path_unresolved(key: str, message: str) ->
     """`set` のキーを解けない（異常系）。"""
     # 準備
     current = _set_content()
-    operation = Operation(op="update", id="doc-1", expected_version="v1", set={key: "n"})
+    operation = UpdateOp(op="update", id="doc-1", expected_version="v1", set={key: "n"})
     # 実行・検証
     with pytest.raises(InvalidArgumentError) as exc_info:
         apply_operation(current, operation, schema=_SET_SCHEMA)
@@ -769,7 +773,7 @@ def test_apply_operation_when_add_to_selector_path() -> None:
     """`#` で始まらず要素の選び方を含むキー（異常系）。"""
     # 準備
     current = _models_content()
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -789,7 +793,7 @@ def test_apply_operation_when_add_to_selector_path() -> None:
 def test_apply_operation_when_add_to_ref_path_unresolved() -> None:
     """参照の型の項目のパスを解けない・配列でない（異常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -808,7 +812,7 @@ def test_apply_operation_when_add_to_ref_path_unresolved() -> None:
 def test_apply_operation_when_add_to_index_path() -> None:
     """位置で指すキーは今までどおり（正常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -823,7 +827,7 @@ def test_apply_operation_when_add_to_index_path() -> None:
 def test_apply_operation_when_unset_ref_path() -> None:
     """参照の型の項目のパスで要素の中の項目を削除する（正常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -844,7 +848,7 @@ def test_apply_operation_when_unset_unresolved() -> None:
     """`unset` の要素を解けない（異常系）。"""
     # 準備
     current = _models_content()
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -890,7 +894,7 @@ def _flows_content() -> dict[str, Any]:
 def test_apply_operation_when_remove_from_x_key() -> None:
     """x-key の値と要素のオブジェクトで削除する（正常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -906,7 +910,7 @@ def test_apply_operation_when_remove_from_x_key_missing() -> None:
     """x-key を持つ配列に削除する要素が無い値（異常系）。"""
     # 準備
     current = _flows_content()
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -929,7 +933,7 @@ def test_apply_operation_when_remove_from_x_key_missing() -> None:
 def test_apply_operation_when_remove_from_without_x_key() -> None:
     """x-key を持たない配列は今までどおり（正常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -944,7 +948,7 @@ def test_apply_operation_when_remove_from_without_x_key() -> None:
 def test_apply_operation_when_remove_then_add() -> None:
     """1 つの操作で削除してから追加する（正常系）。"""
     # 準備
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="doc-1",
         expected_version="v1",
@@ -970,7 +974,7 @@ def test_expand_array_keys_when_remove_then_add() -> None:
 
     # 準備
     current = {"tags": [{"name": "a", "main": True}, {"name": "b"}]}
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="r1",
         expected_version="v1",
@@ -985,11 +989,13 @@ def test_expand_array_keys_when_remove_then_add() -> None:
 
 def test_apply_operation_when_skipped() -> None:
     """何もしなかった unset・remove_from を集める（正常系）。"""
-    from project_index.features.write.types import SkippedOperation
+    from project_index.features.write.types import (
+        SkippedOperation,
+    )
 
     # 準備
     current = {"notes": {"mcp/server.py の補足": "x"}, "labels": ["a"]}
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="d1",
         expected_version="v1",
@@ -1012,11 +1018,13 @@ def test_apply_operation_when_skipped() -> None:
 def test_expand_array_keys_when_remove_from_missing_name() -> None:
     """配列に無い名前の remove_from を集める（正常系）。"""
     from project_index.features.write.apply import expand_array_keys
-    from project_index.features.write.types import SkippedOperation
+    from project_index.features.write.types import (
+        SkippedOperation,
+    )
 
     # 準備
     current = {"tags": [{"name": "a", "main": True}]}
-    operation = Operation(
+    operation = UpdateOp(
         op="update",
         id="r1",
         expected_version="v1",
@@ -1036,10 +1044,12 @@ def test_expand_array_keys_when_remove_from_missing_name() -> None:
 def test_to_given_keys() -> None:
     """列名の項目のパスを指定したキーへ戻す（正常系）。"""
     from project_index.features.write.apply import to_given_keys
-    from project_index.features.write.types import SkippedOperation
+    from project_index.features.write.types import (
+        SkippedOperation,
+    )
 
     # 準備
-    given = Operation(op="update", id="d1", expected_version="v1", unset=["name", "other"])
+    given = UpdateOp(op="update", id="d1", expected_version="v1", unset=["name", "other"])
     table = _decisions_table(metadata={"name": "title"})
     skipped = [
         SkippedOperation(path="unset.title", reason="項目がありません"),
@@ -1054,10 +1064,12 @@ def test_to_given_keys() -> None:
 def test_to_given_keys_when_array_column() -> None:
     """書き戻しが足した配列の列名を共通のキーへ戻す（正常系）。"""
     from project_index.features.write.apply import to_given_keys
-    from project_index.features.write.types import SkippedOperation
+    from project_index.features.write.types import (
+        SkippedOperation,
+    )
 
     # 準備
-    given = Operation(op="update", id="d1", expected_version="v1", unset=["labels"])
+    given = UpdateOp(op="update", id="d1", expected_version="v1", unset=["labels"])
     table = _decisions_table(metadata={"labels": "items[].name"})
     skipped = [SkippedOperation(path="unset.items", reason="項目がありません")]
     # 実行
@@ -1069,10 +1081,12 @@ def test_to_given_keys_when_array_column() -> None:
 def test_to_given_keys_when_selected_key() -> None:
     """選んだ要素のキーへは戻さない（正常系）。"""
     from project_index.features.write.apply import to_given_keys
-    from project_index.features.write.types import SkippedOperation
+    from project_index.features.write.types import (
+        SkippedOperation,
+    )
 
     # 準備
-    given = Operation(op="update", id="r1", expected_version="v1", unset=["main_tags", "tags"])
+    given = UpdateOp(op="update", id="r1", expected_version="v1", unset=["main_tags", "tags"])
     skipped = [SkippedOperation(path="unset.tags", reason="項目がありません")]
     # 実行
     result = to_given_keys(skipped, given, _tags_table())

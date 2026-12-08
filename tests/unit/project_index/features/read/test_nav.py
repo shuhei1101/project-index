@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING
 
 from project_index.features.documents.store import DocumentStore
 from project_index.features.history.snapshot import SnapshotStore
+from project_index.features.read.nav import zero_count_warnings
+from project_index.features.read.types import NavAutoCount
 from project_index.features.sources.service import load_source
 
 if TYPE_CHECKING:
@@ -217,3 +219,21 @@ def test_nav_warnings_when_metadata_filter(
     result = nav_warnings(store, source, today=TODAY)
     # 検証
     assert result == []
+
+
+def test_zero_count_warnings() -> None:
+    """0 件だけを警告にする（正常系）。"""
+    # 準備
+    counts = [
+        NavAutoCount(path="nav.tabs[0].items[0].auto", tab="x", filter=NONE_FILTER, count=0),
+        NavAutoCount(path="nav.tabs[0].items[1].auto", tab="x", filter=MCP_FILTER, count=2),
+    ]
+    # 実行
+    result = zero_count_warnings(counts)
+    # 検証
+    assert [(item.path, item.rule) for item in result] == [
+        (
+            "nav.tabs[0].items[0].auto.filter",
+            'x: 条件 {"field": "tags", "op": "eq", "values": ["none"]} に該当する文書がありません',
+        )
+    ]

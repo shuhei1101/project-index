@@ -12,12 +12,15 @@ from jsonschema import Draft202012Validator
 from project_index.features.settings.types import SourceDirectCommit
 from project_index.features.sources import service as service_module
 from project_index.features.sources.service import (
+    ConfigViolations,
     assemble_source,
     assemble_values,
     check_scripts,
+    check_source_config,
     compare_config_version,
     direct_commit_checks,
     entry_source_id,
+    excluded_rows,
     load_source,
     load_source_at,
     source_worktree_branches,
@@ -26,6 +29,7 @@ from project_index.features.sources.service import (
 from project_index.features.sources.types import (
     DirectCommitConfig,
     DocumentTable,
+    ExcludedRow,
     ScriptEntry,
     ServedSource,
     SourceConfig,
@@ -149,6 +153,95 @@ def test_validate_source_config_when_schema_broken(
     # 検証
     assert [v.path for v in result] == ["documents[0].schema"]
     assert result[0].rule.startswith("スキーマを YAML として読み込めない:")
+
+
+SPEC_ROW = {"id": "specs", "paths": ["docs/spec/*.yaml"], "schema": "schemas/spec.schema.yaml"}
+
+
+@pytest.fixture
+def broken_spec_root(tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]) -> Path:
+    """`schemas/spec.schema.yaml` を YAML として読み込めない配信元のフォルダを返す。"""
+    root = tmp_path / "root"
+    write_files(
+        root, {"schemas/rule.schema.yaml": RULE_SCHEMA, "schemas/spec.schema.yaml": "a: [\n"}
+    )
+    return root
+
+
+def test_check_source_config_when_row_violation(broken_spec_root: Path) -> None:
+    """行に閉じる違反だけ（正常系）。"""
+    # 準備
+    value = _config_value()
+    value["documents"].append(dict(SPEC_ROW))
+    # 実行
+    result = check_source_config(value, root=broken_spec_root)
+    # 検証
+    assert result.source == ()
+    assert list(result.rows) == [1]
+    assert [v.path for v in result.rows[1]] == ["documents[1].schema"]
+
+
+def test_check_source_config_when_source_violation(broken_spec_root: Path) -> None:
+    """配信元に及ぶ違反（正常系）。"""
+    # 準備
+    value = _config_value()
+    value["documents"].append(dict(SPEC_ROW))
+    value["documents"].append(dict(SPEC_ROW))
+    # 実行
+    result = check_source_config(value, root=broken_spec_root)
+    # 検証
+    assert "documents[2].id" in [v.path for v in result.source]
+
+
+def test_check_source_config_when_schema_violation(source_root: Path) -> None:
+    """スキーマの違反は全て配信元に及ぶ（正常系）。"""
+    # 準備
+    value = _config_value(documents=[{"id": "rules", "schema": "schemas/rule.schema.yaml"}])
+    # 実行
+    result = check_source_config(value, root=source_root)
+    # 検証
+    assert result.rows == {}
+    assert [v.path for v in result.source] == ["documents[0].paths"]
+
+
+def test_excluded_rows() -> None:
+    """行に閉じる違反の行（正常系）。"""
+    # 準備
+    value = _config_value()
+    value["documents"].append(dict(SPEC_ROW))
+    violations = ConfigViolations(
+        source=(),
+        rows={
+            1: (Violation(path="documents[1].schema", rule="スキーマを YAML として読み込めない"),)
+        },
+    )
+    # 実行
+    result = excluded_rows(value, violations)
+    # 検証
+    assert result == (
+        ExcludedRow(
+            index=1,
+            kind="specs",
+            errors=("documents[1].schema: スキーマを YAML として読み込めない",),
+        ),
+    )
+
+
+def test_excluded_rows_when_source_violation() -> None:
+    """配信元に及ぶ違反があれば除外しない（正常系）。"""
+    # 準備
+    value = _config_value()
+    value["documents"].append(dict(SPEC_ROW))
+    violations = ConfigViolations(
+        source=(Violation(path="documents[2].id", rule="ID が重なる"),),
+        rows={
+            1: (Violation(path="documents[1].schema", rule="スキーマを YAML として読み込めない"),)
+        },
+    )
+    # 実行
+    result = excluded_rows(value, violations)
+    # 検証
+    assert result == ()
 
 
 def test_validate_source_config_when_body_file_without_records(source_root: Path) -> None:

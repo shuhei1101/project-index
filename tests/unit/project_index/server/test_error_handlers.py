@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from typing import ClassVar
 
@@ -7,8 +8,13 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from project_index.server.error_handlers import register_error_handlers
-from project_index.shared.errors import ProjectIndexError, ValidationFailedError, Violation
+from project_index.server.error_handlers import problem_of, register_error_handlers
+from project_index.shared.errors import (
+    InvalidArgumentError,
+    ProjectIndexError,
+    ValidationFailedError,
+    Violation,
+)
 
 
 class HiddenBody(BaseModel):
@@ -123,3 +129,18 @@ def test_register_error_handlers_when_details_snake() -> None:
     assert body["candidates"] == {"tests/test_main": ["rule-auth"]}
     assert "nextSteps" in body
     assert not any("_" in key for key in body)
+
+
+def test_problem_of() -> None:
+    """違反を errors にする（正常系）。"""
+    # 準備
+    error = InvalidArgumentError(
+        message="引数が正しくありません",
+        violations=[Violation(path="operations[0].kind", rule="必須です")],
+    )
+    # 実行
+    result = problem_of(error, {"x": 1})
+    # 検証
+    body = json.loads(bytes(result.body))
+    assert body["errors"] == [{"path": "operations[0].kind", "reason": "必須です"}]
+    assert body["x"] == 1

@@ -11,6 +11,7 @@ from project_index.features.access import service as service_module
 from project_index.features.access.service import (
     access_of,
     available_sources,
+    base_of,
     commit_read_worktree,
     committable_kinds,
     current_source,
@@ -83,6 +84,27 @@ def test_find_worktree_when_clone(sample: ServedSource) -> None:
     result = find_worktree(sample, Path("/r/docs"))
     # 検証
     assert result is None
+
+
+@pytest.mark.parametrize(
+    ("worktree", "expected"),
+    [
+        pytest.param(Path("/w"), Path("/w/content"), id="worktree"),
+        pytest.param(None, Path("/r/content"), id="clone"),
+    ],
+)
+def test_base_of(
+    make_served_source: Callable[..., ServedSource],
+    worktree: Path | None,
+    expected: Path,
+) -> None:
+    """ワークツリーの同じ場所（正常系）。"""
+    # 準備
+    source = make_served_source(root=Path("/r/content"), repo_root=Path("/r"))
+    # 実行
+    result = base_of(source, worktree)
+    # 検証
+    assert result == expected
 
 
 def test_access_of_when_write(sample: ServedSource) -> None:

@@ -4,28 +4,19 @@ import asyncio
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
 
+from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 
 from project_index.features.admin.types import CheckProjectRequest, CheckProjectResult
 from project_index.features.lifecycle.control import RestartControl
 from project_index.server.mcp import admin as admin_module
-from project_index.server.mcp.admin import build_admin_mcp
+from project_index.server.mcp.admin import ADMIN_TOOLS, build_admin_mcp
 from project_index.server.mcp.result import tool_prompt_id
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     import pytest
-
-TOOL_NAMES = {
-    "status",
-    "reload",
-    "restart",
-    "update",
-    "check_project",
-    "try_convert",
-    "write_nav",
-}
 
 
 def test_build_admin_mcp(make_mcp_handlers: Callable[..., Any]) -> None:
@@ -36,7 +27,7 @@ def test_build_admin_mcp(make_mcp_handlers: Callable[..., Any]) -> None:
     tools = asyncio.run(mcp.list_tools())
     # 検証
     by_name = {tool.name: tool for tool in tools}
-    assert set(by_name) == TOOL_NAMES
+    assert [tool.name for tool in tools] == [row.name for row in ADMIN_TOOLS]
     assert {
         name: by_name[name].annotations.destructive_hint  # type: ignore[union-attr]
         for name in ("restart", "update")
@@ -118,6 +109,19 @@ def test_build_admin_mcp_when_descriptions(
     # 検証
     assert {tool.name: tool.description for tool in tools} == {
         name: bundled_prompts.render(tool_prompt_id("project-index-admin", name))
-        for name in TOOL_NAMES
+        for name in [row.name for row in ADMIN_TOOLS]
     }
     assert instructions is None
+
+
+def test_admin_tool_register(make_mcp_handlers: Callable[..., Any]) -> None:
+    """1 行の登録（正常系）。"""
+    # 準備
+    row = ADMIN_TOOLS[0]
+    mcp = MCPServer("test")
+    # 実行
+    row.register(mcp, make_mcp_handlers())
+    tools = asyncio.run(mcp.list_tools())
+    # 検証
+    assert [tool.name for tool in tools] == [row.name]
+    assert tools[0].annotations == row.annotations
