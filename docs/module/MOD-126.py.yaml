@@ -66,13 +66,6 @@ functions:
     role: 入口
     summary: 配信元の一覧と状態・配信元の設定・文書の一覧と取得・検討事項・語での検索・リビジョンの一覧のルートを持つ `APIRouter` を作る
     scope: public
-    args:
-      - name: handlers
-        title: 配線済みの関数
-        type: Handlers
-        required: true
-        passing: positional
-        description: 起動の『配線済みの関数』。配信元の一覧・文書のストア・変換を引く
     returns:
       type: fastapi.APIRouter
       description: 8 つのルートを持つルーター
@@ -86,7 +79,8 @@ functions:
       7. GET `/sources/{source}/search` は、`search: false` の行の文書を除いた文書と、その除外の判定（`exclusion_flags`）を指定して語での検索を呼ぶ（クエリ `q`・`ref`・`limit`・`include_excluded`。`include_excluded` は `bool`、既定 `false`）
       8. GET `/sources/{source}/refs` は、配信元のリビジョンの一覧（`commits` はクエリ）を返す
       9. `UnknownSourceError`・`SourceNotServedError`・`RefNotFoundError`・`DocumentNotFoundError`・`DecisionNotFoundError` は例外の変換で 404 の problem+json（`missing` と値）になる
-      10. ルーターは `APIRouter(tags=["read"])` にする。各ルートの `name` は、`list_sources`・`get_source_config`・`list_documents`・`get_document`・`list_decisions`・`get_decision`・`search_words`・`list_refs`
+      10. ルーターは `APIRouter(tags=["read"], responses=PROBLEM_RESPONSES)` にする（[失敗の応答の宣言](id:MOD-91#constants[PROBLEM_RESPONSES])）。各ルートの `name` は、`list_sources`・`get_source_config`・`list_documents`・`get_document`・`list_decisions`・`get_decision`・`search_words`・`list_refs`
+      11. 各ルートは配線済みの関数を引数 `handlers: HandlersDep`（[配線済みの関数の依存](id:MOD-271#constants[HandlersDep])）で受け取る
     unit_tests:
       - name: test_build_read_router
         case: 正常
@@ -123,7 +117,7 @@ functions:
         summary: 語での検索に include_excluded を指定する
         condition: 行 `assets` が `search_exclude` を持ち、`a2` だけが該当する配信元で、`/sources/sample/search?q=夕焼け` と `&include_excluded=true` を GET、`/sources/sample/docs` を GET
         mock: 配線済みの関数（一時フォルダの配信元）
-        expected: '検索の 1 回目が `excludedCount: 1` で `items[]` に `excluded` のキーが無く、2 回目の `a2` が `excluded: true`。文書の一覧の全ての要素が `excluded` を持ち、`a2` だけ `true`'
+        expected: '検索の 1 回目が `excludedCount: 1` で `items[]` の `excluded` が全て `false`、2 回目の `a2` が `excluded: true`。文書の一覧の全ての要素が `excluded` を持ち、`a2` だけ `true`'
 refs:
   - to: IF-22
     type: requires

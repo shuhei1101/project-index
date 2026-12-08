@@ -1,0 +1,49 @@
+title: 索引のサーバー / 起動 / deps.py
+lead: ルートが配線済みの関数を受け取る依存の注入を受け持ち、起動の deps.py を修正するときに参照する。
+visibility: internal
+test_files:
+  - tests/unit/project_index/server/test_deps.py
+constants:
+  - name: HandlersDep
+    title: 配線済みの関数の依存
+    container: project_index/server/deps.py
+    usecase: 共通
+    summary: ルートの引数で配線済みの関数を受け取る型
+    value: type HandlersDep = Annotated[Handlers, Depends(get_handlers)]
+    description: '読み取り API・端末の設定の API・書き込みの API・セッションの開始・書き込みの後の通知のルートが、引数 `handlers: HandlersDep` で受け取る。ルーターを作るときに配線済みの関数を指定しないため、配線済みの関数を持たないアプリにもルーターを登録して OpenAPI を作れる'
+functions:
+  - name: get_handlers
+    title: 配線済みの関数の取得
+    kind: 関数
+    container: project_index/server/deps.py
+    usecase: 共通
+    role: 依存の注入
+    summary: アプリの組み立てが保持した配線済みの関数を返却する
+    scope: public
+    args:
+      - name: request
+        title: 要求
+        type: fastapi.Request
+        required: true
+        passing: injected
+        description: FastAPI が指定する要求
+    returns:
+      type: Handlers
+      description: アプリの組み立てが `app.state.handlers` に入れた配線済みの関数
+    process: 1. `request.app.state.handlers` を `Handlers` として返却する（`app.state` の値は `Any` のため、型を決めるのはこの関数だけにする）
+    unit_tests:
+      - name: test_get_handlers
+        case: 正常
+        summary: アプリに保持した配線済みの関数を返却する
+        condition: '`app.state.handlers` に配線済みの関数を入れたアプリで、引数 `handlers: HandlersDep` の値を記録するルートを GET'
+        mock: 配線済みの関数（偽物）
+        expected: ルートが受け取った値が、入れた配線済みの関数そのもの
+notes:
+  再利用と新規作成の判定: '`app.state.handlers` から配線済みの関数を取得する関数はコードと設計書に無いため、規約 python-fastapi-application の `route-reference-01`（`server/deps.py` の `get_handlers`）に従って新規に作成する（flowchart-reuse-choice の結果は新規作成）。'
+tags:
+  - name: topic:サーバー
+    main: true
+  - name: action:配線
+  - name: tool:fastapi
+  - name: topic:di
+id: MOD-271

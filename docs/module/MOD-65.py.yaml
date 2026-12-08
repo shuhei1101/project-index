@@ -36,13 +36,6 @@ functions:
     role: 入口
     summary: 端末の設定の取得・保存・1 行の追加・変更・削除のルートを持つ `APIRouter` を作る
     scope: public
-    args:
-      - name: handlers
-        title: 配線済みの関数
-        type: Handlers
-        required: true
-        passing: positional
-        description: 起動の『配線済みの関数』。端末の設定・配信元の状態・`reload_sources`・`settings_lock` を引く
     returns:
       type: fastapi.APIRouter
       description: 5 つのルートを持つルーター
@@ -55,7 +48,8 @@ functions:
       5. PATCH `/settings/sources/{source_id}` は、同じオリジンの確認を依存に持ち、本文を `SettingsSourcePatchRequest` で受けて『配信元の 1 行の変更』を `reload=handlers.reload_changed`・`lock=handlers.settings_lock` で 文書の MCP の実行スロット（`handlers.slots.run_docs`） で呼び、200 で `SettingsSourcesWriteResponse` を返す。`warnings` は PUT と同じ
          - `SourceRowNotFoundError` は例外の変換で 404 の problem+json になる
       6. DELETE `/settings/sources/{source_id}` は、同じオリジンの確認を依存に持ち、クエリ `expectedVersion`（必須）を受けて『配信元の 1 行の削除』を `reload=handlers.reload_changed`・`lock=handlers.settings_lock` で 文書の MCP の実行スロット（`handlers.slots.run_docs`） で呼び、200 で `SettingsSourcesWriteResponse` を返す。`warnings` は PUT と同じ
-      7. ルーターは `APIRouter(tags=["settings"])` にする。各ルートの `name`（`operation_id` は渡さず、アプリの組み立てが operationId を `settings-{name}` にする）は、GET が `get_settings_sources`、PUT が `put_settings_sources`、POST が `add_settings_source`、PATCH が `patch_settings_source`、DELETE が `delete_settings_source`
+      7. ルーターは `APIRouter(tags=["settings"], responses=PROBLEM_RESPONSES)` にする（[失敗の応答の宣言](id:MOD-91#constants[PROBLEM_RESPONSES])）。各ルートの `name`（`operation_id` は渡さず、アプリの組み立てが operationId を `settings-{name}` にする）は、GET が `get_settings_sources`、PUT が `put_settings_sources`、POST が `add_settings_source`、PATCH が `patch_settings_source`、DELETE が `delete_settings_source`
+      8. 各ルートは配線済みの関数を引数 `handlers: HandlersDep`（[配線済みの関数の依存](id:MOD-271#constants[HandlersDep])）で受け取る
     unit_tests:
       - name: test_build_settings_router_when_get
         case: 正常

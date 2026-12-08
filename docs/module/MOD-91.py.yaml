@@ -30,6 +30,17 @@ constants:
     usecase: 共通
     summary: problem+json の `type` に置く URI の頭（末尾にエラーの名前を付ける）
     value: '"urn:project-index:error:"'
+  - name: PROBLEM_RESPONSES
+    title: 失敗の応答の宣言
+    container: project_index/server/error_handlers.py
+    usecase: 共通
+    summary: ルーターが `APIRouter(responses=...)` に指定する失敗の応答
+    description: 読み取り API・端末の設定の API・書き込みの API のルーターが指定する。`4XX` を宣言すると FastAPI は既定の 422（`HTTPValidationError`）を追加しない
+    entries:
+      - key: '"4XX"'
+        value: '{"model": ProblemDetail, "description": "要求の誤り（problem+json）"}'
+      - key: '"5XX"'
+        value: '{"model": ProblemDetail, "description": "サーバーの失敗（problem+json）"}'
 functions:
   - name: register_error_handlers
     title: 例外の変換の登録
@@ -119,4 +130,105 @@ functions:
         condition: '`violations` に 1 件の `InvalidArgumentError` と `fields` に `{"x": 1}`'
         mock: なし
         expected: '`errors` に `path`・`reason` の 1 件、本文に `x`'
+      - name: test_problem_of_when_model
+        case: 正常
+        summary: 本文が失敗の応答の本文のモデルに合う
+        condition: '`fields` に `{"missing": "source", "value": "x"}` を指定した `UnknownSourceError` と、`violations` に 1 件の `InvalidArgumentError`'
+        mock: なし
+        expected: どちらの本文も `ProblemDetail.model_validate` が通り、`missing`・`value`・`errors[0].path` が本文と同じ
 visibility: internal
+data_models:
+  - name: ProblemDetail
+    title: 失敗の応答の本文
+    container: project_index/server/error_handlers.py
+    usecase: 共通
+    role: DTO
+    summary: problem+json の本文のキー
+    description: 共通の『読み取り API のモデル』（`ApiModel`）を継承し、`model_config` に `extra="allow"` を加える（例外ごとの `details()` のキーを持つ）。本文を組み立てるのは `problem_of` と例外の変換で、このモデルは `PROBLEM_RESPONSES` で OpenAPI に本文のスキーマを記載するために使用する
+    properties:
+      - name: type
+        title: 種類
+        type: str
+        access: 公開
+        description: '`PROBLEM_TYPE_BASE` にエラーの名前を付けた URI'
+      - name: title
+        title: タイトル
+        type: str
+        access: 公開
+        description: エラーの名前
+      - name: status
+        title: ステータスコード
+        type: int
+        access: 公開
+        description: 応答のステータスコード
+      - name: detail
+        title: 詳細
+        type: str
+        access: 公開
+        description: エラーの本文
+      - name: next_steps
+        title: 次の手
+        type: list[str]
+        access: 公開
+        default: '[]'
+        description: '`ProjectIndexError.next_steps`。応答のキーは `nextSteps`'
+      - name: errors
+        title: 違反
+        type: list[ProblemFieldError] | None
+        access: 公開
+        default: None
+        description: 違反ごとのパスと理由
+      - name: missing
+        title: 見つからなかったもの
+        type: Literal['source', 'not_served', 'ref', 'doc'] | None
+        access: 公開
+        default: None
+        description: 404 で見つからなかったもの
+      - name: value
+        title: 見つからなかった値
+        type: str | None
+        access: 公開
+        default: None
+        description: '`missing` の値（配信元の ID・リビジョン・文書のパスか ID）'
+      - name: argument
+        title: 引数
+        type: str | None
+        access: 公開
+        default: None
+        description: 見つからなかったリビジョンを指定した引数
+      - name: disabled
+        title: 無効の配信元か
+        type: bool | None
+        access: 公開
+        default: None
+        description: 配信していない配信元が端末の設定で無効か
+      - name: current
+        title: 今のバージョン
+        type: str | None
+        access: 公開
+        default: None
+        description: バージョンの不一致の今の文書のバージョン
+  - name: ProblemFieldError
+    title: 失敗の応答の違反
+    container: project_index/server/error_handlers.py
+    usecase: 共通
+    role: DTO
+    summary: problem+json の `errors[]` の 1 件
+    description: 共通の『読み取り API のモデル』（`ApiModel`）を継承する
+    properties:
+      - name: path
+        title: パス
+        type: str
+        access: 公開
+        description: 違反の項目のパス
+      - name: reason
+        title: 理由
+        type: str
+        access: 公開
+        description: 違反の理由
+      - name: fix
+        title: 直し方
+        type: str | None
+        access: 公開
+        default: None
+        description: 違反の直し方（あるときだけ）

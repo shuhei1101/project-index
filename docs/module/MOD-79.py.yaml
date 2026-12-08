@@ -62,10 +62,10 @@ data_models:
         description: '`SNIPPETS_PER_DOC` 件まで'
       - name: excluded
         title: 除く文書か
-        type: bool | None
+        type: bool
         access: 公開
-        default: None
-        description: '`include_excluded` で返却した `search_exclude` に該当する文書だけ `True`。`None` のときは応答のキーに出さない（`Field(exclude_if=lambda value: value is None)`）'
+        default: 'False'
+        description: '`include_excluded` で返却した `search_exclude` に該当する文書だけ `True`'
       - name: match_count
         title: 一致した行の数
         type: int
@@ -91,10 +91,10 @@ data_models:
         description: '`limit` 件まで'
       - name: excluded_count
         title: 除いた件数
-        type: int | None
+        type: int
         access: 公開
-        default: None
-        description: '`search_exclude` に該当して除いた文書の件数。`None` のときは応答のキーに出さない（`Field(exclude_if=lambda value: value is None)`）'
+        default: '0'
+        description: '`search_exclude` に該当して除いた文書の件数'
   - name: NavItem
     title: サイドバーの項目
     container: project_index/features/read/types.py
@@ -232,14 +232,14 @@ data_models:
         description: 配信元の設定の `nav`
       - name: documents
         title: documents
-        type: list[dict]
+        type: list[SourceDocumentRow]
         access: 公開
-        description: 配信元の設定の `documents[]`（スクリプトのコマンドを除く）
+        description: 配信元の設定の `documents[]`。既定値を埋めた行
       - name: decisions
         title: decisions
-        type: dict
+        type: SourceDecisions
         access: 公開
-        description: '`folders` を持つ'
+        description: '配信元の設定の `decisions`'
       - name: github
         title: github
         type: GitHubTarget | None
@@ -247,9 +247,9 @@ data_models:
         description: GitHub のリポジトリと起票のラベル
       - name: diff
         title: diff
-        type: dict[str, list[str]]
+        type: SourceDiff
         access: 公開
-        description: '`ignore_keys` を持つ（配信元の設定の `diff`。中のキー名は camelCase にしない）'
+        description: '配信元の設定の `diff`'
       - name: schemas
         title: 種類のスキーマ
         type: dict[str, dict] | None
@@ -564,4 +564,71 @@ data_models:
         type: list[DecisionItem]
         access: 公開
         description: 検討事項の並び
+  - name: SourceDocumentRow
+    title: 配信元の設定の文書の行の応答
+    container: project_index/features/read/types.py
+    usecase: 配信元の設定の取得
+    role: DTO
+    inherits: DocumentTable
+    summary: 配信元の設定の取得（IF-23）の `documents[]` の 1 件
+    description: 配信元の [文書の行](id:MOD-71#data_models[DocumentTable]) を継承し、プロパティと既定値も継承する。`ApiModel` を継承せず、キーは配信元の設定と同じ snake_case にする。`model_config` に `serialize_by_alias=True` を加える
+    properties:
+      - name: schema_path
+        title: スキーマ
+        type: str | SchemaRef | None
+        access: 公開
+        default: None
+        description: '`Field(default=None, validation_alias="schema", serialization_alias="schema")` で上書きし、応答のキーを `schema` にする'
+    methods:
+      - name: from_domain
+        title: 文書の行からの変換
+        kind: メソッド
+        summary: 配信元の設定の文書の行を応答の行にするクラスメソッド
+        scope: public
+        args:
+          - name: row
+            title: 文書の行
+            type: DocumentTable
+            required: true
+            passing: positional
+            description: 配信元の設定の `documents[]` の 1 行
+        returns:
+          type: Self
+          description: 既定値を埋めた応答の行
+        process: 1. `row.model_dump()` を `model_validate` して返却する
+        unit_tests:
+          - name: test_source_document_row_from_domain
+            case: 正常
+            summary: 既定値を埋めた行にする
+            condition: '`id` と `paths` だけを持つ文書の行'
+            mock: なし
+            expected: '`model_dump()` が `search: True`・`metadata: {}`・`body_file: None`・`sqlite: None` と `schema` のキーを持ち、`schema_path` のキーを持たない'
+  - name: SourceDiff
+    title: 配信元の設定の差分の応答
+    container: project_index/features/read/types.py
+    usecase: 配信元の設定の取得
+    role: DTO
+    summary: 配信元の設定の取得（IF-23）の `diff`
+    description: '`pydantic.BaseModel`。`ApiModel` を継承せず、キーは配信元の設定と同じ snake_case にする'
+    properties:
+      - name: ignore_keys
+        title: 差分で無視するキー
+        type: list[str]
+        access: 公開
+        default: '["updated"]'
+        description: '`diff.ignore_keys`。既定は値を記載せず、配信元の設定の `diff_ignore_keys` の既定（`SourceConfig.model_fields["diff_ignore_keys"].default`）を参照する'
+  - name: SourceDecisions
+    title: 配信元の設定の話し合いの記録の応答
+    container: project_index/features/read/types.py
+    usecase: 配信元の設定の取得
+    role: DTO
+    summary: 配信元の設定の取得（IF-23）の `decisions`
+    description: '`pydantic.BaseModel`。`ApiModel` を継承せず、キーは配信元の設定と同じ snake_case にする'
+    properties:
+      - name: folders
+        title: 話し合いの記録のフォルダ
+        type: list[str]
+        access: 公開
+        default: '[]'
+        description: '`decisions.folders`。既定は配信元の設定の `decision_folders` の既定（`SourceConfig.model_fields["decision_folders"].default`）を参照する'
 visibility: internal

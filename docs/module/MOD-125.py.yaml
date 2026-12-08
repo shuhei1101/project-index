@@ -93,9 +93,9 @@ functions:
       description: 配信元の設定の応答
     process: |-
       1. 重ねた後の配信元の設定（`target.source.config`）から `nav`・`documents`・`decisions`・`github` を取り出す
-      2. `documents[]` の各行から `validators`・`converters`・`generators` のコマンドを除く
-      3. `decisions` が無ければ `{folders: []}` にする
-      4. `diff` に `{ignore_keys: 配信元の設定の diff_ignore_keys}` を入れる
+      2. `documents[]` の各行を `SourceDocumentRow.from_domain` で既定値を埋めた応答の行にする（行は `validators`・`converters`・`generators` のコマンドを持たない）
+      3. `decisions` に `SourceDecisions(folders=配信元の設定の decision_folders)` を入れる
+      4. `diff` に `SourceDiff(ignore_keys=配信元の設定の diff_ignore_keys)` を入れる
       5. `direct_commit` に、配信元の設定の `direct_commit` の `metadata_only_kinds` を絞らずにコピーした `SourceConfigDirectCommit` を入れる。`direct_commit` が `None` の配信元は空の並びにする
       6. `schemas` が `True` の場合、有効な `documents[]` の行ごとに `store.row_schema(target, 行の id)` を行の id をキーにして入れる。`False` なら `None` にする
     unit_tests:

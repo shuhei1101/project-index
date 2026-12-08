@@ -52,7 +52,7 @@ data_models:
     usecase: 共通
     role: DTO
     summary: 配信元の設定の `documents[]` の 1 行（同じ形式・スキーマ・検査で扱う文書のまとまり）
-    description: '`pydantic.BaseModel`。`model_config` は `ConfigDict(frozen=True, validate_by_name=True)`。既定値は [shuhei1101/dev-docs#3 汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) の資料 A-25 の `documents[]` のキー一覧。行の ID は MCP の `kind` になる。検証に通った `documents[]` の行を `model_validate` で組み立て、既定値はこのモデルだけが持つ。'
+    description: '`pydantic.BaseModel`。`model_config` は `ConfigDict(frozen=True, validate_by_name=True)`。既定値は [shuhei1101/dev-docs#3 汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) の資料 A-25 の `documents[]` のキー一覧。行の ID は MCP の `kind` になる。検証に通った `documents[]` の行を `model_validate` で組み立て、既定値はこのモデルだけが持つ。既定値は `default_factory` でなく値で指定し、OpenAPI の `default` に出す（pydantic がインスタンスごとに複製する）。'
     properties:
       - name: id
         title: 文書の行の ID
@@ -302,7 +302,7 @@ data_models:
     usecase: 共通
     role: DTO
     summary: マージして検証を通した配信元の設定
-    description: '`pydantic.BaseModel`（`frozen=True`）。キーの意味と既定値は [shuhei1101/dev-docs#3 汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) の資料 A-25 のキー一覧。検証に通った設定の値を `model_validate` で組み立て、既定値はこのモデルだけが持つ。入れ子のキー（`ids.format`・`related.types`・`diff.ignore_keys`・`github.repository`・`github.issue_labels`・`decisions.folders`）は `validation_alias` の `AliasPath` で平らな属性に入れる。`model_config` は `ConfigDict(frozen=True, validate_by_name=True)` にし、属性名でも組み立てられるようにする。'
+    description: '`pydantic.BaseModel`（`frozen=True`）。キーの意味と既定値は [shuhei1101/dev-docs#3 汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) の資料 A-25 のキー一覧。検証に通った設定の値を `model_validate` で組み立て、既定値はこのモデルだけが持つ。`diff_ignore_keys`・`decision_folders` の既定は `default_factory` でなく値で指定する（応答のモデルが `model_fields` から既定を参照する）。入れ子のキー（`ids.format`・`related.types`・`diff.ignore_keys`・`github.repository`・`github.issue_labels`・`decisions.folders`）は `validation_alias` の `AliasPath` で平らな属性に入れる。`model_config` は `ConfigDict(frozen=True, validate_by_name=True)` にし、属性名でも組み立てられるようにする。'
     properties:
       - name: version
         title: 設定のバージョン
