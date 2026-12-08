@@ -2146,3 +2146,15 @@ files:
   tags:
   - topic:pr
   - pr:343
+- path: 343/要件.mark.md
+  name: 'PR #343 要件'
+  description: 'PR #343「読み取り API と端末の設定の API の OpenAPI をリポジトリに配置し、応答の型と既定値を他のリポジトリから参照できるようにする」の要件を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:343
+- path: 343/索引のサーバー.mark.md
+  name: 'PR #343 索引のサーバーの計画書'
+  description: 'PR #343「読み取り API と端末の設定の API の OpenAPI をリポジトリに配置し、応答の型と既定値を他のリポジトリから参照できるようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:343

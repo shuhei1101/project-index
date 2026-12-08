@@ -1,0 +1,79 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 画面のサーバーが取得する配信元の設定の文書の行に既定値が埋まり、検索の結果の除外の真偽と件数が常に値を持つ。読み取る流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 端末の設定の配信元の行の型と既定値を契約のファイルに記載する。変更の流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/interface/IF-23.yaml
+    new: false
+    change: 応答の documents[]・diff・decisions を型と既定を持つ構造にし、documents[] は既定値を埋めた行を返却する
+    status: todo
+  - page: docs/interface/IF-28.yaml
+    new: false
+    change: 応答の items[].excluded・excludedCount を既定 false・0 の非 nullable にする
+    status: todo
+  - page: docs/module/MOD-90.py.yaml
+    new: false
+    change: 読み取り API・端末の設定の API だけの OpenAPI を作る関数を追加する
+    status: todo
+  - page: docs/module/MOD-120.yaml
+    new: false
+    change: OpenAPI の書き出しの配置先とコマンドを分類の決まりに追加する
+    status: todo
+  - page: docs/module/MOD-79.py.yaml
+    new: false
+    change: SourceConfigResponse の documents・diff・decisions のモデルと、SearchItem・SearchResult の既定を修正する
+    status: todo
+  - page: docs/module/MOD-126.py.yaml
+    new: false
+    change: GET /sources の応答の型を OpenAPI に出す
+    status: todo
+  - page: docs/module/MOD-125.py.yaml
+    new: false
+    change: 配信元の設定の取得で文書の行を既定値を埋めたモデルで返却する
+    status: todo
+  - page: docs/module/MOD-65.py.yaml
+    new: false
+    change: GET /settings/sources の応答の型を OpenAPI に出す
+    status: todo
+  - page: docs/module/MOD-91.py.yaml
+    new: false
+    change: problem+json の本文のモデルと、OpenAPI の 4xx・5xx の応答を追加する
+    status: todo
+  - page: docs/layout/LAY-73-1.yaml
+    new: false
+    change: schemas/ に OpenAPI（openapi.json）を配置する
+    status: todo
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: OpenAPI を書き出すコマンドを追加する
+    status: todo
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: 配置した OpenAPI ともう一度書き出した結果の一致のテストを追加する
+    status: todo
+  - page: docs/library/LIB-1.yaml
+    new: false
+    change: OpenAPI を実行中のサーバーで公開せず、書き出しにだけ生成する利用方法を追加する
+    status: todo
+  - page: docs/guide/HTTPのAPI.md
+    new: false
+    change: OpenAPI の配置先と、他のリポジトリから参照する方法を追加する
+    status: todo
+  - page: schemas/files.yaml
+    new: false
+    change: schemas/openapi.json の行を追加する
+    status: todo
+scope_out:
+  - item: 書き込みの API（POST /sources/{source}/commits）を OpenAPI に含める
+    reason: 今の判断は含めない。起点 Issue の対象は読み取り API と端末の設定の API で、利用する側の追記にも書き込みの API は無い。/sources の下にあるため含めるかは判断が分かれ、レビューで確定する
+    plan: to_file
+  - item: 実行中のサーバーで OpenAPI（/openapi.json・/docs）を公開する
+    reason: 起点 Issue が実行中のサーバーの openapi_url=None を変えない範囲にしている
+    plan: none
