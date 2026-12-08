@@ -14,7 +14,6 @@ from project_index.features.sources import service as service_module
 from project_index.features.sources.service import (
     assemble_source,
     assemble_values,
-    build_source_config,
     check_scripts,
     compare_config_version,
     direct_commit_checks,
@@ -1697,7 +1696,7 @@ def test_validate_source_config_when_sqlite(source_root: Path) -> None:
     value = _config_value(documents=[{"id": "notes_db", "sqlite": _SQLITE}])
     # 実行
     violations = validate_source_config(value, root=source_root)
-    config = build_source_config(value)
+    config = SourceConfig.model_validate(value)
     # 検証
     assert violations == []
     table = config.documents[0]

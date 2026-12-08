@@ -93,6 +93,7 @@ def test_alias_schema_matches_alias_keys() -> None:
     assert unknown_in_metadata == set()
     assert {METADATA_FIELD_TYPES[key] for key in ALIAS_LIST_KEYS} == {"array"}
 
+
 def test_alias_schema_version() -> None:
     """取り込み元のタグ（正常系）。"""
     from project_index.features.documents.aliases import alias_schema_version

@@ -165,6 +165,7 @@ def test_known_fields_when_array_items() -> None:
     assert "uses.id" not in fields
     assert "uses.refs.to" not in fields
 
+
 def test_known_fields_metadata_types() -> None:
     """共通のキーの型（正常系）。"""
     # 準備
@@ -181,7 +182,6 @@ def test_known_fields_metadata_types() -> None:
     assert fields["aliases"] == "array"
     assert fields["avoid"] == "array"
     assert fields["port"] == "number"
-
 
 
 def test_known_fields_when_composition() -> None:

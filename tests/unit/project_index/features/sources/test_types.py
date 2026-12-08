@@ -5,7 +5,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from project_index.features.sources.types import DocumentTable, ServedSource, SourceConfig
+from project_index.features.sources.types import (
+    DirectCommitConfig,
+    DocumentTable,
+    ServedSource,
+    SourceConfig,
+)
 from project_index.shared.errors import UnknownKindError
 
 if TYPE_CHECKING:
@@ -94,6 +99,7 @@ def test_document_table_excludes_when_path_pattern() -> None:
     assert deeper_folder is False
     assert by_name is True
 
+
 def test_document_table_column() -> None:
     """記載した列名と記載していないキー（正常系）。"""
     # 準備
@@ -110,6 +116,40 @@ def test_document_table_column() -> None:
     assert written == "path"
     assert unwritten == "name"
 
+
+def test_direct_commit_config_when_object_kinds() -> None:
+    """設定のオブジェクトの要素を種類と本文を断る種類に分ける（正常系）。"""
+    # 準備
+    value = {"branch": "data", "kinds": ["note", {"id": "files", "body": False}, {"id": "memo"}]}
+    # 実行
+    result = DirectCommitConfig.model_validate(value)
+    # 検証
+    assert result.kinds == ["note", "files", "memo"]
+    assert result.metadata_only_kinds == ["files"]
+
+
+def test_direct_commit_config_when_attribute_names() -> None:
+    """属性の名前の値を受け付ける（正常系）。"""
+    # 準備
+    value = {"branch": "data", "kinds": ["note", "files"], "metadata_only_kinds": ["files"]}
+    # 実行
+    result = DirectCommitConfig.model_validate(value)
+    # 検証
+    assert result.kinds == ["note", "files"]
+    assert result.metadata_only_kinds == ["files"]
+
+
+def test_source_config_when_attribute_names() -> None:
+    """設定のキーと属性の名前のどちらでも作る（正常系）。"""
+    # 準備
+    by_key = {"name": "sample", "related": {"types": ["references"]}}
+    by_name = {"name": "sample", "related_types": ["references"]}
+    # 実行
+    from_key = SourceConfig.model_validate(by_key)
+    from_name = SourceConfig.model_validate(by_name)
+    # 検証
+    assert from_key.related_types == ["references"]
+    assert from_name.related_types == ["references"]
 
 
 def test_document_table_matches() -> None:

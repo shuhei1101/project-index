@@ -137,8 +137,8 @@ def test_describe_when_source_when_listed(
     # 準備
     sample = dataclasses.replace(
         folder_source,
-        config=dataclasses.replace(
-            folder_source.config, when=["規約を確かめるとき", "設計書を書く前"]
+        config=folder_source.config.model_copy(
+            update={"when": ["規約を確かめるとき", "設計書を書く前"]}
         ),
     )
     notes = make_served_source(
