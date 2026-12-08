@@ -231,6 +231,7 @@ scenarios:
           S8["設定・スクリプトを変える:正常シナリオ"]
         end
         S2 --> S8
+        click S2 "id:SC-4#scenarios[異常シナリオ（配信元の設定の 1 つの行が違反する）]"
         click S8 "id:SC-10#scenarios[正常シナリオ]"
       ```
 
@@ -243,9 +244,8 @@ scenarios:
       - 違反した行のスキーマを修正して `reload` した後、その種類の文書を `search_docs` が返却し、`status` の警告から除外した行が消える
     test: test_error_when_document_row_invalid
     uses:
+      - SC-4#scenarios[異常シナリオ（配信元の設定の 1 つの行が違反する）]
       - SC-10#scenarios[正常シナリオ]
-    notes:
-      起動のノード: S2 が指す SC-4 のシナリオは、単一ユースケース設計の工程で作る。作った後に S2 の `click` と `uses` を加える
 notes:
   移した元: shuhei1101/dev-docs の SC-155-13 のうち、索引の側（文書の MCP・管理の MCP・配信元の読み込み）の工程を移した。利用者が画面で参照する・コメントを指定する工程は dev-docs の画面のサーバーが持つ。
 id: SC-1

@@ -42,7 +42,7 @@ scenarios:
     expected:
       - '端末の設定の `settings.yaml` が、`version` に project-index のバージョン、`clone` に引数のパス、`sources: []` を持ち、端末の設定のスキーマの検証に通る'
       - Claude Code の設定の場所の `settings.json` の env の `PROJECT_INDEX_CONFIG` が、その `settings.yaml` の絶対パスを指す。env のほかのキーは変わらない
-      - '`127.0.0.1:8786` を待ち受ける project-index のプロセスが 1 つだけあり、`/mcp` のツールが 7 つ返る'
+      - '`127.0.0.1:8786` を待ち受ける project-index のプロセスが 1 つだけあり、`/mcp` が文書の MCP のツールを返却する'
       - スキルの最後の応答に、作った端末の設定のパスと `/project-index:setup` の案内がある
       - スキルの最後の応答に、mdmark の CLI の入れ方（端末の設定に `mdmark_ref` が無いので既定の `develop` を指した `npm install -g github:shuhei1101/mdmark#develop`）の案内がある
       - テストを流した端末の `~/.claude` と `~/.config/project-index` は変わらない
@@ -113,7 +113,7 @@ scenarios:
     expected:
       - '端末の設定が `$XDG_CONFIG_HOME/project-index/settings.yaml` にでき、`~/.config/project-index` は変わらない'
       - 既定の場所なので、Claude Code の設定の場所の `settings.json` の env に `PROJECT_INDEX_CONFIG` が無い
-      - '`127.0.0.1:8786` を待ち受ける project-index のプロセスが 1 つだけあり、`/mcp` のツールが 7 つ返る'
+      - '`127.0.0.1:8786` を待ち受ける project-index のプロセスが 1 つだけあり、`/mcp` が文書の MCP のツールを返却する'
     test: test_normal_when_xdg_config_home_set
   - name: 正常シナリオ（端末の設定が古い）
     setup:
