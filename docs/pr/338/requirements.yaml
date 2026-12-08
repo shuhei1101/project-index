@@ -55,43 +55,63 @@ docs:
   - page: docs/glossary/GLO-1.yaml
     new: false
     change: 用語 `docs-mcp`・`admin-mcp` の description からツールの数を除く（#326）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:40.071608+00:00'
   - page: docs/guide/README.md
     new: false
     change: 文書のMCP・管理のMCP の行の概要からツールの数を除く（#326）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:40.071608+00:00'
   - page: docs/guide/index.yaml
     new: false
     change: 文書のMCP・管理のMCP の summary からツールの数を除く（#326）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:40.071608+00:00'
   - page: docs/guide/リファレンス.md
     new: false
     change: 文書のMCP・管理のMCP の行の概要からツールの数を除く（#326）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:40.071608+00:00'
   - page: docs/guide/文書のMCP.md
     new: false
     change: 冒頭のツールの数を除く（#326）。除外した種類を指したときのエラーを記載する（#334）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:40.071608+00:00'
   - page: docs/guide/管理のMCP.md
     new: false
     change: 冒頭のツールの数を除く（#326）。`status`・`check_project` の返却に、配信から除外した行と理由を加える（#334）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:40.071608+00:00'
   - page: docs/guide/project-indexを入れる.md
     new: false
     change: 接続の確認の行からツールの数を除く（#326）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:40.071608+00:00'
   - page: docs/guide/配信元を配信する.md
     new: false
     change: 検証に失敗したときの動きに、`documents[]` の行に閉じる違反はその行だけを配信から除外する行を加える（#334）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:40.071608+00:00'
   - page: docs/guide/コアコンセプト-プラグイン.md
     new: false
     change: フックのポートを `PROJECT_INDEX_PORT` → 端末の設定の `port` → 既定の順で決めるように修正する（#332）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:40.071608+00:00'
   - page: docs/config/CFG-1.yaml
     new: false
     change: 待ち受けのポートの決め方をフックも同じ規則で参照することを記載する（#332）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:54:40.071608+00:00'
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: lint の層の型検査を basedpyright とベースラインに替え、モジュールの行数と設計書との一致の検査を加える（#328・#333・#331）
