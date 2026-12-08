@@ -206,6 +206,46 @@ scenarios:
       - SC-6#scenarios[異常シナリオ（配信していない配信元を指す）]
       - SC-11#scenarios[異常シナリオ（配信していない配信元を指す）]
       - SC-10#scenarios[正常シナリオ]
+  - name: 異常シナリオ（配信元の設定の 1 つの行が違反する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を HTTP で呼ぶ）
+      - name: project-index のクローン
+        description: テスト用の一時フォルダにクローンした project-index
+        notes: テスト用の空きポートを `PROJECT_INDEX_PORT` に入れる
+      - name: 一部が壊れた配信元
+        description: '`documents[]` に 2 つの行を持ち、1 つの行だけが読み込めないスキーマのファイルを指す配信元'
+        notes: id `partial`。合格する行の種類の文書を 1 件、違反する行の種類の文書を 1 件持つ。配信元の設定のスキーマには違反しない
+      - name: 端末の設定
+        description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
+        notes: '`sources` に partial の 1 行'
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（配信元の設定の 1 つの行が違反する）"} -->
+
+      ```mermaid
+      flowchart TD
+        subgraph P1["起動"]
+          S2["起動する:異常シナリオ（配信元の設定の 1 つの行が違反する）"]
+        end
+        subgraph P2["修正"]
+          S8["設定・スクリプトを変える:正常シナリオ"]
+        end
+        S2 --> S8
+        click S8 "id:SC-10#scenarios[正常シナリオ]"
+      ```
+
+      <!-- /map -->
+    expected:
+      - 起動の直後、partial の合格する行の種類の文書を `search_docs` と読み取り API の文書の取得が返却する
+      - 違反した行の種類を指した `search_docs` は、違反したキーのパスと理由を返却し、その種類の文書を返却しない
+      - 管理の MCP の `status` が partial を配信中として返却し、警告に除外した行と理由がある。引数なしの `describe` の警告にも同じ行がある
+      - エラーログに除外した行の違反が残る
+      - 違反した行のスキーマを修正して `reload` した後、その種類の文書を `search_docs` が返却し、`status` の警告から除外した行が消える
+    test: test_error_when_document_row_invalid
+    uses:
+      - SC-10#scenarios[正常シナリオ]
+    notes:
+      起動のノード: S2 が指す SC-4 のシナリオは、単一ユースケース設計の工程で作る。作った後に S2 の `click` と `uses` を加える
 notes:
   移した元: shuhei1101/dev-docs の SC-155-13 のうち、索引の側（文書の MCP・管理の MCP・配信元の読み込み）の工程を移した。利用者が画面で参照する・コメントを指定する工程は dev-docs の画面のサーバーが持つ。
 id: SC-1
