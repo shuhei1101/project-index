@@ -94,6 +94,23 @@ def test_document_table_excludes_when_path_pattern() -> None:
     assert deeper_folder is False
     assert by_name is True
 
+def test_document_table_column() -> None:
+    """記載した列名と記載していないキー（正常系）。"""
+    # 準備
+    table = DocumentTable(
+        id="rules",
+        paths=["docs/rule/*.yaml"],
+        schema_path="schemas/rule.schema.yaml",
+        metadata={"id": "path"},
+    )
+    # 実行
+    written = table.column("id")
+    unwritten = table.column("name")
+    # 検証
+    assert written == "path"
+    assert unwritten == "name"
+
+
 
 def test_document_table_matches() -> None:
     """paths に当たる（正常系）。"""

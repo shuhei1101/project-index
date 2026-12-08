@@ -51,6 +51,48 @@ def test_alias_schema() -> None:
     assert len(result["$defs"]["alias"]["properties"]["alias_type"]["enum"]) == 9
 
 
+def test_alias_schema_matches_alias_type() -> None:
+    """引用の種類がスキーマと一致する（正常系）。"""
+    from typing import get_args
+
+    from project_index.features.documents.aliases import ALIAS_REQUIRED_KEYS, alias_schema
+    from project_index.features.documents.types import AliasType
+
+    # 準備
+    schema = alias_schema()
+    # 実行
+    enum = set(schema["$defs"]["alias"]["properties"]["alias_type"]["enum"])
+    # 検証
+    assert set(get_args(AliasType)) == enum
+    assert set(ALIAS_REQUIRED_KEYS) == enum
+
+
+def test_alias_schema_matches_alias_keys() -> None:
+    """エイリアスのキーがスキーマと共通のキーに一致する（正常系）。"""
+    from project_index.features.documents.aliases import (
+        ALIAS_LIST_KEYS,
+        ALIAS_REQUIRED_KEYS,
+        ENTRY_KEYS,
+        alias_schema,
+    )
+    from project_index.features.documents.fields import METADATA_FIELD_TYPES
+
+    # 準備
+    schema_keys = set(alias_schema()["$defs"]["alias"]["properties"]["metadata"]["properties"])
+    required_keys = {
+        key
+        for keys in ALIAS_REQUIRED_KEYS.values()
+        for item in keys
+        for key in (item if isinstance(item, tuple) else (item,))
+    }
+    # 実行
+    unknown_in_code = (required_keys | set(ALIAS_LIST_KEYS) | set(ENTRY_KEYS)) - schema_keys
+    unknown_in_metadata = schema_keys - set(METADATA_FIELD_TYPES)
+    # 検証
+    assert unknown_in_code == set()
+    assert unknown_in_metadata == set()
+    assert {METADATA_FIELD_TYPES[key] for key in ALIAS_LIST_KEYS} == {"array"}
+
 def test_alias_schema_version() -> None:
     """取り込み元のタグ（正常系）。"""
     from project_index.features.documents.aliases import alias_schema_version
