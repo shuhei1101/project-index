@@ -258,6 +258,17 @@ data_models:
         title: 理由
         type: str
         description: 違反の理由
+    methods:
+      - name: line
+        title: 1 行の文
+        kind: メソッド
+        role: 変換
+        summary: 違反を 1 行の文にする
+        scope: public
+        returns:
+          type: str
+          description: '`{ファイル}: {キーのパス}: {理由}`'
+        process: '1. `{file}: {path}: {reason}` を返却する'
   - name: PromptEach
     title: 部品の繰り返し
     container: project_index/features/prompt_doc/types.py

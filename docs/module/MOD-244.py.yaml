@@ -1,0 +1,610 @@
+id: MOD-244
+title: 索引のサーバー / 書き込み / session.py
+lead: 1 回の書き込み・削除の作業状態と、ファイルの内容と文書の行き来を受け持ち、書き込みの session.py を修正するときに参照する。
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+test_files:
+  - tests/unit/project_index/features/write/test_session.py
+data_models:
+  - name: Snapshot
+    title: 操作の前の作業状態
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: 値
+    summary: 操作の前の作業状態
+    description: '`@dataclass(frozen=True)`。'
+    properties:
+      - name: docs
+        title: 文書の ID → 文書
+        type: dict[str, Document]
+        description: 文書の ID → 文書
+      - name: pending
+        title: 排他の中の直コミットの途中の結果
+        type: dict[str, str | None]
+        description: 排他の中の直コミットの途中の結果
+      - name: bodies
+        title: 本文のファイルのパス → 本文
+        type: dict[str, str | None]
+        description: 本文のファイルのパス → 本文
+      - name: markdown_stopped
+        title: Markdown の点検を止めた理由
+        type: str | None
+        description: Markdown の点検を止めた理由
+classes:
+  - name: WriteSession
+    title: 書き込みの作業状態
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: 値
+    summary: 1 回の書き込み・削除の作業状態（今の文書と、書き込み前の新しい内容）
+    description: '`@dataclass`。'
+    properties:
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        description: 文書のストア
+      - name: target
+        title: 書く場所
+        type: Target
+        description: 書く場所
+      - name: docs
+        title: 文書の ID → 文書
+        type: dict[str, Document]
+        default: dict[str, Document]()
+        description: 文書の ID → 文書
+      - name: pending
+        title: 排他の中の直コミットの途中の結果
+        type: dict[str, str | None]
+        default: dict[str, str | None]()
+        description: 排他の中の直コミットの途中の結果
+      - name: bodies
+        title: 本文のファイルのパス → 本文
+        type: dict[str, str | None]
+        default: dict[str, str | None]()
+        description: 本文のファイルのパス → 本文
+      - name: tables
+        title: 種類の行の並び
+        type: dict[str, DocumentTable]
+        default: dict[str, DocumentTable]()
+        description: 種類の行の並び
+      - name: markdown_stopped
+        title: Markdown の点検を止めた理由
+        type: str | None
+        default: None
+        description: Markdown の点検を止めた理由
+      - name: deadline
+        title: 書き込みの期限
+        type: Deadline | None
+        default: None
+        description: 書き込みの期限
+    kind: クラス
+    methods:
+      - name: source_id
+        title: 配信元の ID
+        summary: 配信元の ID
+        kind: メソッド
+        scope: public
+        returns:
+          type: str
+          description: 配信元の ID
+      - name: text
+        title: ファイルの内容
+        summary: ファイルの内容（まだ書いていない新しい内容があればそれ）
+        kind: メソッド
+        scope: public
+        args:
+          - name: path
+            title: 配信元の直下からのファイルのパス
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのファイルのパス
+        returns:
+          type: str
+          description: ファイルの内容（まだ書いていない新しい内容があればそれ）
+      - name: exists
+        title: ファイルの有無
+        summary: ファイルがあるか（書く予定のものを含む）
+        kind: メソッド
+        scope: public
+        args:
+          - name: path
+            title: 配信元の直下からのファイルのパス
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのファイルのパス
+        returns:
+          type: bool
+          description: ファイルがあるか（書く予定のものを含む）
+      - name: read_body
+        title: 本文の読み込み
+        summary: 本文のファイルの内容（書く予定の内容があればそれ。無いファイルは `None`）
+        kind: メソッド
+        scope: public
+        args:
+          - name: path
+            title: 配信元の直下からのファイルのパス
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのファイルのパス
+          - name: bodies
+            title: 本文のファイルのパス → 本文
+            type: Mapping[str, str | None] | None
+            required: false
+            default: None
+            passing: positional
+            description: 本文のファイルのパス → 本文
+        returns:
+          type: str | None
+          description: 本文のファイルの内容（書く予定の内容があればそれ。無いファイルは `None`）
+      - name: body_exists
+        title: 本文のファイルの有無
+        summary: 本文のファイルがあるか（書く予定のものを含む）
+        kind: メソッド
+        scope: public
+        args:
+          - name: path
+            title: 配信元の直下からのファイルのパス
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのファイルのパス
+        returns:
+          type: bool
+          description: 本文のファイルがあるか（書く予定のものを含む）
+      - name: build
+        title: 文書の組み立て
+        summary: 内容から文書を組み立てる（書かずに確認する）。本文は書く予定の内容で読む
+        kind: メソッド
+        scope: public
+        args:
+          - name: path
+            title: 配信元の直下からのファイルのパス
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのファイルのパス
+          - name: text
+            title: 文字列
+            type: str
+            required: true
+            passing: positional
+            description: 文字列
+          - name: table
+            title: 種類の行
+            type: DocumentTable
+            required: true
+            passing: positional
+            description: 種類の行
+          - name: bodies
+            title: 本文のファイルのパス → 本文
+            type: Mapping[str, str | None] | None
+            required: false
+            default: None
+            passing: positional
+            description: 本文のファイルのパス → 本文
+        returns:
+          type: list[Document]
+          description: 内容から文書を組み立てる（書かずに確認する）。本文は書く予定の内容で読む
+      - name: commit
+        title: 内容の記録
+        summary: 新しい内容を記録し、今の文書をそれに差し替える
+        kind: メソッド
+        scope: public
+        args:
+          - name: path
+            title: 配信元の直下からのファイルのパス
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのファイルのパス
+          - name: text
+            title: 文字列
+            type: str | None
+            required: true
+            passing: positional
+            description: 文字列
+          - name: table
+            title: 種類の行
+            type: DocumentTable
+            required: true
+            passing: positional
+            description: 種類の行
+        returns:
+          type: None
+          description: なし
+      - name: snapshot
+        title: 作業状態の控え
+        summary: 操作の前の状態を返却する（失敗した操作の変更を戻すため）
+        kind: メソッド
+        scope: public
+        returns:
+          type: Snapshot
+          description: 操作の前の状態を返却する（失敗した操作の変更を戻すため）
+      - name: restore
+        title: 作業状態の復元
+        summary: 操作の前の状態へ戻す
+        kind: メソッド
+        scope: public
+        args:
+          - name: snapshot
+            title: 操作の前の作業状態
+            type: Snapshot
+            required: true
+            passing: positional
+            description: 操作の前の作業状態
+        returns:
+          type: None
+          description: なし
+      - name: write_pending
+        title: 記録した内容の書き込み
+        summary: 記録した内容をファイルへ書き、削除する予定のファイルを消して、触ったパスを返却する
+        kind: メソッド
+        scope: public
+        returns:
+          type: list[Path]
+          description: 記録した内容をファイルへ書き、削除する予定のファイルを消して、触ったパスを返却する
+functions:
+  - name: check_version
+    title: バージョンの確かめ
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: 検証
+    summary: '`expected_version` が今の文書と同じかを確かめる'
+    scope: public
+    thread_safe: true
+    args:
+      - name: document
+        title: 今の文書
+        type: Document
+        required: true
+        passing: positional
+        description: 今の文書
+      - name: expected
+        title: 読んだときのバージョン
+        type: str | Mapping[str, str]
+        required: true
+        passing: positional
+        description: バージョンか、項目のパス → 値のハッシュ
+      - name: last_read
+        title: 前回読んだ内容
+        type: LastRead | None
+        required: true
+        passing: keyword
+        description: 差分を作る元（無ければ差分を空にする）
+    returns:
+      type: None
+      description: 同じなら何も返さない
+    process: |-
+      1. 文字列なら `document.version` と比べる。辞書なら項目ごとに今の値の値のハッシュと比べる
+      2. 違う場合、今のバージョンと、`last_read` があればその内容と今の本文の差分の行（変更.差分の行）を添えた `VersionMismatchError` を送る（`next_steps` に `search_docs` で再取得して呼び直すこと）
+    exceptions:
+      - name: VersionMismatchError
+        condition: バージョンが違う
+        message: '`{id} は参照した後に変わっています（今のバージョン {version}）`'
+    unit_tests:
+      - name: test_check_version_when_fields
+        case: 正常
+        summary: 項目ごとのハッシュ
+        condition: '`name` だけを変えた文書に、`{description: 今の値のハッシュ}`'
+        mock: なし
+        expected: 送らない
+      - name: test_check_version_when_mismatch
+        case: 異常
+        summary: 違うバージョン
+        condition: 古いバージョンと、その内容の前回読んだ内容
+        mock: なし
+        expected: '`VersionMismatchError` の `current` が今のバージョン、`diff` に `-`・`+` の行'
+        exception: バージョンが違う
+  - name: prefixed_violations
+    title: 添字つきの違反
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: サービス
+    summary: 失敗した操作の違反を、添字つきのパスに統一する
+    scope: public
+    args:
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: positional
+        description: 操作の添字
+      - name: error
+        title: 失敗した操作の例外
+        type: ProjectIndexError
+        required: true
+        passing: positional
+        description: 失敗した操作の例外
+    returns:
+      type: list[Violation]
+      description: 失敗した操作の違反を、添字つきのパスに統一する
+  - name: unique_tables
+    title: 重なりを除いた種類の行
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: サービス
+    summary: 文書の行を ID の重なりを除いて、出た順に返却する
+    scope: public
+    args:
+      - name: tables
+        title: 種類の行の並び
+        type: list[DocumentTable]
+        required: true
+        passing: positional
+        description: 種類の行の並び
+    returns:
+      type: list[DocumentTable]
+      description: 文書の行を ID の重なりを除いて、出た順に返却する
+  - name: stamp_dates
+    title: 日付の記入
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: サービス
+    summary: Git 管理外の配信元では `created`・`updated` を入れる
+    scope: public
+    args:
+      - name: content
+        title: 操作を適用する対象の内容
+        type: MutableMapping[str, Any]
+        required: true
+        passing: positional
+        description: 操作を適用する対象の内容
+      - name: op
+        title: 操作の種類
+        type: str
+        required: true
+        passing: positional
+        description: 操作の種類
+      - name: now
+        title: 今の時刻
+        type: datetime
+        required: true
+        passing: positional
+        description: 今の時刻
+      - name: old
+        title: 変更する前の内容
+        type: Mapping[str, Any] | None
+        required: true
+        passing: positional
+        description: 変更する前の内容
+    returns:
+      type: None
+      description: なし
+  - name: writes_dates
+    title: 日付を記入するか
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: サービス
+    summary: 書き換える文書に `created`・`updated` を付けるか（Git 管理外で、種類の行が許すとき）
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: table
+        title: 種類の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: 種類の行
+    returns:
+      type: bool
+      description: 書き換える文書に `created`・`updated` を付けるか（Git 管理外で、種類の行が許すとき）
+  - name: records_of
+    title: records の配列
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: サービス
+    summary: ファイルの内容から `records` の配列を返却する
+    scope: public
+    args:
+      - name: file_map
+        title: ファイルの内容の辞書
+        type: CommentedMap
+        required: true
+        passing: positional
+        description: ファイルの内容の辞書
+      - name: records
+        title: '`records` のキー'
+        type: str
+        required: true
+        passing: positional
+        description: '`records` のキー'
+    returns:
+      type: list[object]
+      description: ファイルの内容から `records` の配列を返却する
+  - name: content_for
+    title: 操作の対象の内容
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: サービス
+    summary: ファイルの内容から、操作を適用する対象（辞書）と、書き戻すための入れ物を返却する
+    scope: public
+    args:
+      - name: table
+        title: 種類の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: 種類の行
+      - name: text
+        title: 文字列
+        type: str
+        required: true
+        passing: positional
+        description: 文字列
+      - name: document
+        title: 対象の文書
+        type: Document | None
+        required: true
+        passing: positional
+        description: 対象の文書
+      - name: path
+        title: 配信元の直下からのファイルのパス
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の直下からのファイルのパス
+    returns:
+      type: tuple[CommentedMap, CommentedMap]
+      description: ファイルの内容から、操作を適用する対象（辞書）と、書き戻すための入れ物を返却する
+  - name: finish_write
+    title: 書き込む文字列の組み立て
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: サービス
+    summary: 操作を適用した内容を、元のファイルの配列の字下げのまま、ファイルの内容の文字列にする
+    scope: public
+    args:
+      - name: table
+        title: 種類の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: 種類の行
+      - name: content
+        title: 操作を適用する対象の内容
+        type: Mapping[str, Any]
+        required: true
+        passing: positional
+        description: 操作を適用する対象の内容
+      - name: container
+        title: 書き戻すための入れ物（`records` の配列）
+        type: CommentedMap | None
+        required: true
+        passing: positional
+        description: 書き戻すための入れ物（`records` の配列）
+      - name: document
+        title: 対象の文書
+        type: Document | None
+        required: true
+        passing: positional
+        description: 対象の文書
+      - name: original
+        title: 元のファイルの文字列
+        type: str
+        required: true
+        passing: positional
+        description: 元のファイルの文字列
+    returns:
+      type: str
+      description: 操作を適用した内容を、元のファイルの配列の字下げのまま、ファイルの内容の文字列にする
+  - name: document_diff
+    title: 文書の差分
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: サービス
+    summary: 差分の行。本文のファイルを持つ文書は、要素の差分の後に本文のファイルの差分を並べる
+    scope: public
+    args:
+      - name: before
+        title: 変更を適用する前の文書
+        type: Document | None
+        required: true
+        passing: positional
+        description: 変更を適用する前の文書
+      - name: after
+        title: 変更を適用した後の文書
+        type: Document
+        required: true
+        passing: positional
+        description: 変更を適用した後の文書
+      - name: body
+        title: 本文のファイルのパス → 本文
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 本文のファイルのパス → 本文
+    returns:
+      type: str
+      description: 差分の行。本文のファイルを持つ文書は、要素の差分の後に本文のファイルの差分を並べる
+  - name: writable_table
+    title: 書き込みを許す種類の行
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: サービス
+    summary: 書き込みを許す種類の行を返却する（許さなければ `InvalidArgumentError`）
+    scope: public
+    args:
+      - name: table
+        title: 種類の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: 種類の行
+      - name: path
+        title: 配信元の直下からのファイルのパス
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の直下からのファイルのパス
+    returns:
+      type: DocumentTable
+      description: 書き込みを許す種類の行を返却する（許さなければ `InvalidArgumentError`）
+  - name: skip_columns
+    title: 書き換えない列
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: サービス
+    summary: 参照の書き換えと置換で触らない列（ID の列と `body_file` の列）
+    scope: public
+    args:
+      - name: table
+        title: 種類の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: 種類の行
+    returns:
+      type: list[str]
+      description: 参照の書き換えと置換で触らない列（ID の列と `body_file` の列）
+  - name: new_document
+    title: 操作の対象の文書
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: サービス
+    summary: ファイルから組み立てた文書のうち、操作の対象を選ぶ
+    scope: public
+    args:
+      - name: documents
+        title: 文書の並び
+        type: list[Document]
+        required: true
+        passing: positional
+        description: 文書の並び
+      - name: index
+        title: 操作の添字
+        type: int | None
+        required: true
+        passing: positional
+        description: 操作の添字
+      - name: doc_id
+        title: 文書の ID
+        type: str | None
+        required: true
+        passing: positional
+        description: 文書の ID
+    returns:
+      type: Document
+      description: ファイルから組み立てた文書のうち、操作の対象を選ぶ
+visibility: internal

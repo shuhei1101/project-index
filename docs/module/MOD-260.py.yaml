@@ -1,0 +1,289 @@
+id: MOD-260
+title: 索引のサーバー / 書き込み / commit_documents_run.py
+lead: 書き込みの API の 1 回の要求の、今のブランチと一時のワークツリーへの書き込みを受け持ち、書き込みの commit_documents_run.py を修正するときに参照する。
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+  - name: action:コミット
+classes:
+  - name: CommitDocumentsRun
+    title: 書き込みの API の 1 回の書き込み
+    container: project_index/features/write/commit_documents_run.py
+    usecase: 直コミット
+    role: 値
+    summary: 書き込みの API の 1 回の要求の、今のブランチと一時のワークツリーへの書き込み
+    description: '`@dataclass`。'
+    properties:
+      - name: request
+        title: 要求
+        type: CommitDocumentsRequest
+        description: 要求
+      - name: source
+        title: 配信元
+        type: ServedSource
+        description: 配信元
+      - name: plan
+        title: 計画
+        type: CommitPlan
+        description: 計画
+      - name: committable
+        title: 作業場所から直コミットできる種類
+        type: frozenset[str]
+        description: 作業場所から直コミットできる種類
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        description: 文書のストア
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        description: 文書の検査
+      - name: timeout_sec
+        title: スクリプトの制限時間（秒）
+        type: float
+        description: スクリプトの制限時間（秒）
+      - name: state_dir
+        title: 状態の配置先
+        type: Path
+        description: 状態の配置先
+      - name: now
+        title: 今の時刻
+        type: datetime
+        description: 今の時刻
+      - name: limits
+        title: 呼び出しの期限
+        type: CallLimits
+        description: 呼び出しの期限
+      - name: base_sha
+        title: 編集を始めたときのコミットの SHA
+        type: str
+        default: "''"
+        description: 編集を始めたときのコミットの SHA
+      - name: done
+        title: 適用した結果の並び
+        type: list[CommittedDocuments]
+        default: list['_Committed']()
+        description: 適用した結果の並び
+      - name: config_current
+        title: 書き換える前の配信元の設定のバージョン
+        type: str | None
+        default: None
+        description: 書き換える前の配信元の設定のバージョン
+    kind: クラス
+    methods:
+      - name: prepare
+        title: 適用と確認
+        summary: 書く場所の内容と設定で、書き込みと削除を適用して直コミットの確認まで進める
+        kind: メソッド
+        scope: public
+        args:
+          - name: target
+            title: 書く場所
+            type: Target
+            required: true
+            passing: positional
+            description: 書く場所
+        returns:
+          type: tuple[WriteSession, CommittedDocuments]
+          description: 書く場所の内容と設定で、書き込みと削除を適用して直コミットの確認まで進める
+      - name: prepare_source_config
+        title: 配信元の設定の照合
+        summary: 書く場所の project-index.yaml とバージョンを照合して検査し、書き換えた後の設定の書く場所を返却する
+        kind: メソッド
+        scope: public
+        args:
+          - name: target
+            title: 書く場所
+            type: Target
+            required: true
+            passing: positional
+            description: 書く場所
+        returns:
+          type: Target
+          description: 書く場所の project-index.yaml とバージョンを照合して検査し、書き換えた後の設定の書く場所を返却する
+      - name: reload_after_push
+        title: プッシュの後の再読み込み
+        summary: 配信元の設定をプッシュしたときだけ配信元を再読み込みし、成否を返却する（失敗してもコミットは戻さない）
+        kind: メソッド
+        scope: public
+        args:
+          - name: reload_sources
+            title: 配信元を再読み込みする関数
+            type: Callable[[], object]
+            required: true
+            passing: positional
+            description: 配信元を再読み込みする関数
+        returns:
+          type: bool | None
+          description: 配信元の設定をプッシュしたときだけ配信元を再読み込みし、成否を返却する（失敗してもコミットは戻さない）
+      - name: verify_base
+        title: 編集を始めたときのコミットの確認
+        summary: 編集を始めたときのコミットがクローンにあり、コミットするブランチの祖先かを確認する
+        kind: メソッド
+        scope: public
+        returns:
+          type: None
+          description: なし
+      - name: write_pending
+        title: 記録した内容の書き込み
+        summary: 書き込みと削除を書き、生成を実行して、書いたファイルを返却する
+        kind: メソッド
+        scope: public
+        args:
+          - name: session
+            title: 書き込みの作業状態
+            type: WriteSession
+            required: true
+            passing: positional
+            description: 書き込みの作業状態
+          - name: committed
+            title: 書き込みの API の適用の結果
+            type: CommittedDocuments
+            required: true
+            passing: positional
+            description: 書き込みの API の適用の結果
+        returns:
+          type: list[Path]
+          description: 書き込みと削除を書き、生成を実行して、書いたファイルを返却する
+      - name: write_once
+        title: 今のブランチへの書き込み
+        summary: 今のブランチのワークツリーで適用して書く（直コミットを進めるが 1 つのコミットにする）
+        kind: メソッド
+        scope: public
+        args:
+          - name: dirty
+            title: 作業ツリーの汚れの確認
+            type: DirtyFiles
+            required: true
+            passing: positional
+            description: 作業ツリーの汚れの確認
+        returns:
+          type: list[Path]
+          description: 今のブランチのワークツリーで適用して書く（直コミットを進めるが 1 つのコミットにする）
+      - name: write_in_branch
+        title: 一時のワークツリーへの書き込み
+        summary: 一時のワークツリーを書く場所にして、同じ適用・確認・書き込み・生成を行う
+        kind: メソッド
+        scope: public
+        args:
+          - name: folder
+            title: 一時のワークツリーのフォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: 一時のワークツリーのフォルダ
+          - name: write
+            title: 書き込むか
+            type: bool
+            required: true
+            passing: keyword
+            description: 書き込むか
+        returns:
+          type: list[Path]
+          description: 一時のワークツリーを書く場所にして、同じ適用・確認・書き込み・生成を行う
+      - name: keep
+        title: 衝突したときのブランチへの保存
+        summary: 衝突した要求を、編集を始めたときのコミットの一時のワークツリーでブランチに残す
+        kind: メソッド
+        scope: public
+        args:
+          - name: error
+            title: 失敗した操作の例外
+            type: ProjectIndexError
+            required: true
+            passing: positional
+            description: 失敗した操作の例外
+          - name: write
+            title: 書き込むか
+            type: bool
+            required: true
+            passing: keyword
+            description: 書き込むか
+        returns:
+          type: tuple[str, str] | None
+          description: 衝突した要求を、編集を始めたときのコミットの一時のワークツリーでブランチに残す
+      - name: dry_run
+        title: 試しの書き込み
+        summary: '試しに書く: 確認だけを行い、衝突したら一時のワークツリーでも確認する'
+        kind: メソッド
+        scope: public
+        returns:
+          type: CommitDocumentsResult
+          description: '試しに書く: 確認だけを行い、衝突したら一時のワークツリーでも確認する'
+      - name: finish_conflict
+        title: 衝突したときの結果
+        summary: 衝突したときのスクリプトを実行し、衝突したときの結果を返却する
+        kind: メソッド
+        scope: public
+        args:
+          - name: kept
+            title: 衝突したときのブランチとコミット
+            type: tuple[str, str] | None
+            required: true
+            passing: positional
+            description: 衝突したときのブランチとコミット
+          - name: error
+            title: 失敗した操作の例外
+            type: ProjectIndexError
+            required: true
+            passing: positional
+            description: 失敗した操作の例外
+        returns:
+          type: CommitDocumentsResult
+          description: 衝突したときのスクリプトを実行し、衝突したときの結果を返却する
+      - name: result_of
+        title: 結果の組み立て
+        summary: 最後に適用した書き込みと削除の結果を返却する
+        kind: メソッド
+        scope: public
+        args:
+          - name: applied
+            title: 操作を順に適用した結果
+            type: bool
+            required: true
+            passing: keyword
+            description: 操作を順に適用した結果
+          - name: commit
+            title: コミットの指定
+            type: CommitResult | None
+            required: true
+            passing: keyword
+            description: コミットの指定
+          - name: conflict
+            title: 衝突したときの結果
+            type: ConflictResult | None
+            required: false
+            default: None
+            passing: keyword
+            description: 衝突したときの結果
+          - name: reloaded
+            title: 配信元を再読み込みできたか
+            type: bool | None
+            required: false
+            default: None
+            passing: keyword
+            description: 配信元を再読み込みできたか
+        returns:
+          type: CommitDocumentsResult
+          description: 最後に適用した書き込みと削除の結果を返却する
+functions:
+  - name: protected_only
+    title: 書き換えられないキーだけの違反か
+    kind: 関数
+    container: project_index/features/write/commit_documents_run.py
+    usecase: 直コミット
+    role: サービス
+    summary: 検査の不合格の違反が全て書き換えられないキーのときに真を返却する
+    scope: public
+    args:
+      - name: error
+        title: 失敗した操作の例外
+        type: ProjectIndexError
+        required: true
+        passing: positional
+        description: 失敗した操作の例外
+    returns:
+      type: bool
+      description: 検査の不合格の違反が全て書き換えられないキーのときに真を返却する
+visibility: internal

@@ -86,4 +86,37 @@ functions:
         condition: '`details()` が `{"settings_path": "x", "missing": {"source_id": "a"}, "candidates": {"tests/test_main": ["rule-auth"]}}` を返す `ProjectIndexError` を送るルートを GET'
         mock: なし（テスト用のルート）
         expected: 本文に `settingsPath`・`missing.sourceId`・`nextSteps` があり、snake_case のフィールド名が無い。`candidates` のキーは `tests/test_main` のまま
+  - name: problem_of
+    title: problem+json の応答
+    kind: 関数
+    container: project_index/server/error_handlers.py
+    usecase: 共通
+    role: 変換
+    summary: '`ProjectIndexError` を problem+json の応答にする'
+    scope: public
+    args:
+      - name: error
+        title: 例外
+        type: ProjectIndexError
+        required: true
+        passing: positional
+        description: 変換する例外
+      - name: fields
+        title: 追加する値
+        type: dict[str, Any] | None
+        required: false
+        default: None
+        passing: positional
+        description: 本文に追加する値
+    returns:
+      type: JSONResponse
+      description: problem+json の応答
+    process: "1. `nextSteps` に `error.next_steps`、例外のプロパティ（`details()`）をキーを camelCase にして入れる\n2. `violations` を持つ例外は、要素ごとに `path`・`reason`・`fix`（あれば）にして `errors` に入れる\n3. `fields` を重ね、`error.name`・`error.status`・`error.message` で problem+json の応答を作る"
+    unit_tests:
+      - name: test_problem_of
+        case: 正常
+        summary: 違反を errors にする
+        condition: '`violations` に 1 件の `InvalidArgumentError` と `fields` に `{"x": 1}`'
+        mock: なし
+        expected: '`errors` に `path`・`reason` の 1 件、本文に `x`'
 visibility: internal

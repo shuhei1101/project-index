@@ -579,4 +579,23 @@ functions:
         condition: '`tags: tags[].name`・`main_tags: tags[main].name` の行で、指定した操作が `unset: [main_tags, tags]`、集めた並びが `unset.tags`'
         mock: なし
         expected: '`unset.tags`'
+  - name: missing_element
+    title: 要素が無い理由
+    kind: 関数
+    container: project_index/features/write/apply.py
+    usecase: 書き込み
+    role: 変換
+    summary: '`remove_from` の値・名前に該当する要素が無いことの理由を返却する'
+    scope: public
+    args:
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: '`remove_from` で指定した値か名前'
+    returns:
+      type: str
+      description: 違反の理由
+    process: 1. `{value} の要素がありません` を返却する
 visibility: internal

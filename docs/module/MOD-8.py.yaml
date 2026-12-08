@@ -184,3 +184,30 @@ enums:
 test_files:
   - tests/unit/project_index/features/access/test_types.py
 visibility: internal
+functions:
+  - name: script_at
+    title: スクリプトを取り出す commit
+    kind: 関数
+    container: project_index/features/access/types.py
+    usecase: 共通
+    role: 解決
+    summary: クローン本体で動かすスクリプトを取り出すクローンと commit を返却する
+    scope: public
+    args:
+      - name: target
+        title: 読む場所
+        type: Target
+        required: true
+        passing: positional
+        description: 解いた読む場所
+    returns:
+      type: tuple[Path, str] | None
+      description: '`(メインのリポジトリの直下, 設定の commit)`。ワークツリーを読む場所か、設定の commit が無ければ `None`'
+    process: "1. `target.worktree` があるか、`source.main_root`・`source.config_commit` のどちらかが `None` なら `None` を返却する\n2. `(source.main_root, source.config_commit)` を返却する"
+    unit_tests:
+      - name: test_script_at
+        case: 正常
+        summary: クローン本体と設定の commit
+        condition: '`main_root` が `/r`、`config_commit` が `abc`、`worktree` が `None` の読む場所と、`worktree` が `/w` の読む場所'
+        mock: なし
+        expected: 前者は `(Path("/r"), "abc")`、後者は `None`

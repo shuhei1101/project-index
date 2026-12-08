@@ -8,5 +8,6 @@ tags:
 notes:
   移した元: shuhei1101/dev-docs の `plugins/dev-docs/` の `hooks/`・`skills/` と `.mcp.json` を移した。MCP のサーバーの名前を `project-index`・`project-index-admin` にしたため、ツールの完全名は `mcp__plugin_project-index_project-index__{ツール}` になる（確認ログ）
   バージョン: マーケットプレースに掲載するプラグインのため、`marketplace.json` の `plugins[].version` と `plugin.json` の `version` はどちらも持たない
+  フックの共通のモジュール: '`hooks/` の SessionStart・PostToolUse のフックが共通に使用する端末の設定の規則と既定値は [terminal_settings.py](id:MOD-240) に持ち、フックの間で重複して持たない'
 id: MOD-2
 visibility: internal

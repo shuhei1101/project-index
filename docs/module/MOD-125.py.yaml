@@ -340,7 +340,7 @@ functions:
     args:
       - name: source
         title: 配信元
-        type: Source
+        type: ServedSource
         required: true
         passing: positional
         description: 読み取りの場所が解決した配信元
@@ -368,7 +368,7 @@ functions:
     args:
       - name: source
         title: 配信元
-        type: Source
+        type: ServedSource
         required: true
         passing: positional
         description: 読み取りの場所が解決した配信元

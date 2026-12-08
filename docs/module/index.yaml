@@ -179,7 +179,7 @@ items:
   - page: MOD-88.py.yaml
     summary: '`validators[]`・`converters[]`・`generators[]` のスクリプトの制限時間つきの実行と、実行できるかの確かめ。'
   - page: MOD-89.py.yaml
-    summary: '`project-index serve`・`project-index migrate` の部品の配線と、配信元の再読み込み。'
+    summary: '`project-index serve` の部品の配線と待ち受け。'
   - page: MOD-90.py.yaml
     summary: ルートと MCP のマウントをまとめたアプリの組み立て。
   - page: MOD-91.py.yaml
@@ -223,7 +223,7 @@ items:
   - page: MOD-106.yaml
     summary: 会話キー（`session_id`・`agent_id`）ごとに、返した文書の ID とバージョン・本文を返した時点の内容・閲覧と編集を `state_dir` の SQLite に記録する。
   - page: MOD-107.yaml
-    summary: '`project-index` コマンドの入口。引数を読み、バージョン・ヘルプを出すか、サブコマンドの処理へ渡す。'
+    summary: '`project-index` コマンドの起点。引数を読み、バージョン・ヘルプを出すか、サブコマンドの処理へ渡す。'
   - page: MOD-108.yaml
     summary: どの分類からも使う例外の階層・YAML の読み書き・内容のハッシュ・パスの照合と、端末の設定の API への書き込みの要求のオリジンの確認。
   - page: MOD-109.yaml
@@ -322,3 +322,57 @@ items:
     summary: 書き込みの API が配信元の設定を直コミットで書き換えるときの許可・原本の取得・書き換えられないキー・検査。
   - page: MOD-237.py.yaml
     summary: SQLite の表の行の読み取り専用の読み込みとキャッシュ、表と列の確認。
+  - page: MOD-240.py.yaml
+    summary: フックが共通に使用する、接続先のポートと端末の設定のパスを決める規則と既定値。
+  - page: MOD-241.py.yaml
+    summary: 文書の MCP のツールの名前・注釈・要求のモデル・サービスの呼び出し・描画を 1 行に持つ表。
+  - page: MOD-242.py.yaml
+    summary: 2 つの MCP が描画するプロンプトの ID を、2 つのツールの表から並べる。
+  - page: MOD-243.py.yaml
+    summary: '`write_docs` の操作の `op` ごとのモデルと、件数と `op` ごとの必須のキーの確認。'
+  - page: MOD-244.py.yaml
+    summary: '1 回の書き込み・削除の作業状態と、ファイルの内容と文書の行き来。'
+  - page: MOD-245.py.yaml
+    summary: '新しい内容を文書にして検査し、合格したら記録する処理。'
+  - page: MOD-246.py.yaml
+    summary: 'ファイルを持つ文書と、配信元の文書でないファイルの判定。'
+  - page: MOD-247.py.yaml
+    summary: '操作の `@body` と `body_file` の列の確認と、作る文書の本文。'
+  - page: MOD-248.py.yaml
+    summary: '`create` の操作の適用。'
+  - page: MOD-249.py.yaml
+    summary: '`update`・`replace` の操作の適用。'
+  - page: MOD-250.py.yaml
+    summary: '`rename` の改名の前後の ID とパスと、改名した文書と参照元の本文の書き換え。'
+  - page: MOD-251.py.yaml
+    summary: '`rename` で同じ配信元のほかの文書の参照を書き換える処理。'
+  - page: MOD-252.py.yaml
+    summary: '`rename` の操作の適用。'
+  - page: MOD-253.py.yaml
+    summary: '`replace_text` の操作の適用。'
+  - page: MOD-254.py.yaml
+    summary: '操作を種類ごとの適用へ振り分けて順に適用する処理と、書き込みの前後の確認。'
+  - page: MOD-255.py.yaml
+    summary: '削除の対象の確認と参照の除外と、文書の削除の適用。'
+  - page: MOD-256.py.yaml
+    summary: '直コミットの配信元と計画・書く場所・排他・期限。'
+  - page: MOD-257.py.yaml
+    summary: '直コミットの本文と秘密の値の検査と、書き込みの後の生成。'
+  - page: MOD-258.py.yaml
+    summary: '`commit` を指定した `write_docs`・`delete_docs` を取り込みからプッシュまで進める処理。'
+  - page: MOD-259.py.yaml
+    summary: '書き込みの API の書き込みと削除の確認と適用。'
+  - page: MOD-260.py.yaml
+    summary: '書き込みの API の 1 回の要求の、今のブランチと一時のワークツリーへの書き込み。'
+  - page: MOD-261.py.yaml
+    summary: '書き込みの API の要求を 1 つの直コミットにする起点。'
+  - page: MOD-262.py.yaml
+    summary: '`project-index serve` のログの出力先の設定と後片付け。'
+  - page: MOD-263.py.yaml
+    summary: '配信元の一覧の再読み込みと、配信元の内容をキャッシュした部品のキャッシュの破棄・裏での検査。'
+  - page: MOD-264.py.yaml
+    summary: '`project-index` の `serve` 以外のサブコマンドの実行。'
+  - page: MOD-265.py.yaml
+    summary: '`search_docs` の `filter` が除外した行の種類を指すときの通知。'
+  - page: MOD-266.py.yaml
+    summary: 'YAML・JSON から読み込んだ値の再帰の型エイリアス。'

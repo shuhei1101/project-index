@@ -1,0 +1,214 @@
+id: MOD-258
+title: 索引のサーバー / 書き込み / commit_run.py
+lead: '`commit` を指定した `write_docs`・`delete_docs` を取り込みからプッシュまで進める処理を受け持ち、書き込みの commit_run.py を修正するときに参照する。'
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+  - name: action:コミット
+functions:
+  - name: commit_locks
+    title: 直コミットの排他
+    kind: 関数
+    container: project_index/features/write/commit_run.py
+    usecase: 直コミット
+    role: サービス
+    summary: リポジトリの排他、配信元の排他の順に握る
+    scope: public
+    args:
+      - name: repo_locks
+        title: リポジトリの排他
+        type: RepositoryLocks
+        required: true
+        passing: positional
+        description: リポジトリの排他
+      - name: locks
+        title: 配信元の排他
+        type: SourceLocks
+        required: true
+        passing: positional
+        description: 配信元の排他
+      - name: plan
+        title: 計画
+        type: CommitPlan
+        required: true
+        passing: positional
+        description: 計画
+      - name: limits
+        title: 呼び出しの期限
+        type: CallLimits
+        required: true
+        passing: positional
+        description: 呼び出しの期限
+    returns:
+      type: Generator[None]
+      description: リポジトリの排他、配信元の排他の順に握る
+  - name: write_with_commit
+    title: 直コミットの書き込み
+    kind: 関数
+    container: project_index/features/write/commit_run.py
+    usecase: 直コミット
+    role: サービス
+    summary: '`commit` を指定した `write_docs` を、取り込みからプッシュまで進める'
+    scope: public
+    args:
+      - name: request
+        title: 要求
+        type: WriteRequest
+        required: true
+        passing: positional
+        description: 要求
+      - name: commit
+        title: コミットの指定
+        type: CommitSpec
+        required: true
+        passing: positional
+        description: コミットの指定
+      - name: registry
+        title: 配信元の一覧
+        type: SourceRegistry
+        required: true
+        passing: keyword
+        description: 配信元の一覧
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        required: true
+        passing: keyword
+        description: 文書のストア
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: keyword
+        description: 文書の検査
+      - name: seen
+        title: 返却済みの記録
+        type: SeenStore
+        required: true
+        passing: keyword
+        description: 返却済みの記録
+      - name: locks
+        title: 配信元の排他
+        type: SourceLocks
+        required: true
+        passing: keyword
+        description: 配信元の排他
+      - name: repo_locks
+        title: リポジトリの排他
+        type: RepositoryLocks
+        required: true
+        passing: keyword
+        description: リポジトリの排他
+      - name: timeout_sec
+        title: スクリプトの制限時間（秒）
+        type: float
+        required: true
+        passing: keyword
+        description: スクリプトの制限時間（秒）
+      - name: now
+        title: 今の時刻
+        type: datetime
+        required: true
+        passing: keyword
+        description: 今の時刻
+      - name: limits
+        title: 呼び出しの期限
+        type: CallLimits
+        required: true
+        passing: keyword
+        description: 呼び出しの期限
+    returns:
+      type: WriteResult
+      description: '`commit` を指定した `write_docs` を、取り込みからプッシュまで進める'
+  - name: delete_with_commit
+    title: 直コミットの削除
+    kind: 関数
+    container: project_index/features/write/commit_run.py
+    usecase: 直コミット
+    role: サービス
+    summary: '`commit` を指定した `delete_docs` を、取り込みからプッシュまで進める'
+    scope: public
+    args:
+      - name: request
+        title: 要求
+        type: DeleteRequest
+        required: true
+        passing: positional
+        description: 要求
+      - name: commit
+        title: コミットの指定
+        type: CommitSpec
+        required: true
+        passing: positional
+        description: コミットの指定
+      - name: registry
+        title: 配信元の一覧
+        type: SourceRegistry
+        required: true
+        passing: keyword
+        description: 配信元の一覧
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        required: true
+        passing: keyword
+        description: 文書のストア
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: keyword
+        description: 文書の検査
+      - name: locks
+        title: 配信元の排他
+        type: SourceLocks
+        required: true
+        passing: keyword
+        description: 配信元の排他
+      - name: repo_locks
+        title: リポジトリの排他
+        type: RepositoryLocks
+        required: true
+        passing: keyword
+        description: リポジトリの排他
+      - name: timeout_sec
+        title: スクリプトの制限時間（秒）
+        type: float
+        required: true
+        passing: keyword
+        description: スクリプトの制限時間（秒）
+      - name: limits
+        title: 呼び出しの期限
+        type: CallLimits
+        required: true
+        passing: keyword
+        description: 呼び出しの期限
+    returns:
+      type: DeleteResult
+      description: '`commit` を指定した `delete_docs` を、取り込みからプッシュまで進める'
+  - name: renamed_error
+    title: 書き込みの API の添字の違反
+    kind: 関数
+    container: project_index/features/write/commit_run.py
+    usecase: 直コミット
+    role: サービス
+    summary: 違反のパスの `operations[{添字}]` を、書き込みの API の `writes`・`deletes` の添字にする
+    scope: public
+    args:
+      - name: error
+        title: 失敗した操作の例外
+        type: ProjectIndexError
+        required: true
+        passing: positional
+        description: 失敗した操作の例外
+      - name: name
+        title: 項目名
+        type: str
+        required: true
+        passing: positional
+        description: 項目名
+    returns:
+      type: ProjectIndexError
+      description: 違反のパスの `operations[{添字}]` を、書き込みの API の `writes`・`deletes` の添字にする
+visibility: internal

@@ -256,6 +256,32 @@ functions:
       1. 有効な文書の行ごとに、文書に当てるスキーマ（文書のストア.文書に当てるスキーマ）を読む
       2. 全ての行のスキーマから使える項目（検索）を作り、行の metadata の項目（検索。行と、その行のスキーマだけで作った使える項目の組を指定する）で行の `metadata` のキーを加える
       3. 使える項目と、行の ID → その行の `metadata` を返却する
+  - name: zero_count_warnings
+    title: 0 件の auto の警告
+    kind: 関数
+    container: project_index/features/read/nav.py
+    usecase: 画面の構成
+    role: 変換
+    summary: '`count` が 0 の `auto` を警告にする'
+    scope: public
+    args:
+      - name: counts
+        title: auto の件数
+        type: Sequence[NavAutoCount]
+        required: true
+        passing: positional
+        description: '`auto` ごとの件数'
+    returns:
+      type: list[Violation]
+      description: 警告の並び
+    process: '1. `count` が 0 の要素ごとに、`path` を `{path}.filter`（`filter` が無ければ `path`）、`rule` を `{tab}: 条件 {filter の JSON} に該当する文書がありません` にした `Violation` を並べる'
+    unit_tests:
+      - name: test_zero_count_warnings
+        case: 正常
+        summary: 0 件だけを警告にする
+        condition: '`count` が 0 と 2 の `auto`'
+        mock: なし
+        expected: 0 件の `auto` の 1 件
 notes:
   決まり: タブとサイドバーの組み立ては dev-docs の画面のサーバーが持つ。
 visibility: internal

@@ -1,0 +1,74 @@
+id: MOD-262
+title: 索引のサーバー / 起動 / serve_logging.py
+lead: '`project-index serve` のログの出力先（標準エラーと `{状態の配置先}/project-index.log`）の設定と後片付けを受け持ち、起動の serve_logging.py を修正するときに参照する。'
+tags:
+  - name: topic:ログ
+    main: true
+  - name: topic:サーバー
+constants:
+  - name: LOG_FILE
+    title: ログのファイル名
+    container: project_index/serve_logging.py
+    usecase: 起動
+    summary: 状態の配置先に書くログのファイル名
+    value: "'project-index.log'"
+  - name: LOG_MAX_BYTES
+    title: ログの切り替えの大きさ
+    container: project_index/serve_logging.py
+    usecase: 起動
+    summary: ログのファイルを切り替えるバイト数
+    value: '5_000_000'
+  - name: LOG_BACKUPS
+    title: ログの世代の数
+    container: project_index/serve_logging.py
+    usecase: 起動
+    summary: 残す古いログのファイルの数
+    value: '3'
+  - name: LOG_FORMAT
+    title: ログの書式
+    container: project_index/serve_logging.py
+    usecase: 起動
+    summary: ログの 1 行の書式
+    value: "'%(asctime)s %(levelname)s %(name)s: %(message)s'"
+functions:
+  - name: setup_logging
+    title: ログの設定
+    kind: 関数
+    container: project_index/serve_logging.py
+    usecase: 起動
+    role: 設定
+    summary: ログを標準エラーと `{log_dir}/project-index.log` に出力する設定にし、追加したハンドラを返却する
+    scope: public
+    args:
+      - name: log_dir
+        title: ログの配置先
+        type: Path
+        required: true
+        passing: positional
+        description: 端末の設定の状態の配置先
+    returns:
+      type: list[logging.Handler]
+      description: root のロガーに追加したハンドラ
+    process: |-
+      1. `log_dir` を作る
+      2. 標準エラーのハンドラと、閉じた後に届いたログを捨てて開き直さない `RotatingFileHandler`（`LOG_MAX_BYTES`・`LOG_BACKUPS`・UTF-8）を `LOG_FORMAT` で作る
+      3. root のロガーを `INFO` にして 2 つのハンドラを追加し、返却する
+  - name: close_logging
+    title: ログの後片付け
+    kind: 関数
+    container: project_index/serve_logging.py
+    usecase: 起動
+    role: 設定
+    summary: 追加したログのハンドラを root のロガーから除外して閉じる
+    scope: public
+    args:
+      - name: log_handlers
+        title: 追加したハンドラ
+        type: list[logging.Handler]
+        required: true
+        passing: positional
+        description: '`setup_logging` が返却したハンドラ'
+    returns:
+      type: None
+      description: なし
+visibility: internal

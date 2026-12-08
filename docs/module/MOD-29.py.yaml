@@ -838,6 +838,46 @@ classes:
             mock: なし（`tmp_path`）
             expected: '`None`'
             exception: '-'
+      - name: read_root
+        title: 読むフォルダ
+        kind: メソッド
+        role: 解決
+        summary: 読む場所の文書を読むフォルダを決める
+        scope: public
+        args:
+          - name: target
+            title: 読む場所
+            type: Target
+            required: true
+            passing: positional
+            description: 解いた読む場所
+        returns:
+          type: Path
+          description: '`ref` が無ければ `target.base`、あればリビジョンを書き出したフォルダ'
+        process: "1. `target.ref` が `None` なら `target.base` を返却する\n2. それ以外は `ref` の commit のリビジョンを書き出したフォルダを返却する"
+      - name: sqlite_documents
+        title: SQLite の行の文書
+        kind: メソッド
+        role: 読み込み
+        summary: SQLite の表を指す行の文書と読み込めなかったファイルを返却する
+        scope: public
+        args:
+          - name: target
+            title: 読む場所
+            type: Target
+            required: true
+            passing: positional
+            description: 解いた読む場所
+          - name: tables
+            title: 文書の行
+            type: Sequence[DocumentTable]
+            required: true
+            passing: positional
+            description: '`sqlite` を持つ文書の行'
+        returns:
+          type: tuple[list[Document], list[LoadProblem]]
+          description: 文書と、開けない理由などの読み込めなかったファイル
+        process: "1. 配信元ごとの SQLite のキャッシュから、`sqlite_root` のフォルダで行ごとの文書を読む\n2. 文書と、警告を読み込めなかったファイルにしたものを返却する"
 constants:
   - name: CANDIDATE_COUNT
     title: 近い ID の候補の数

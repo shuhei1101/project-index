@@ -1,0 +1,139 @@
+id: MOD-241
+title: 索引のサーバー / 文書のMCP / docs_tools.py
+lead: 文書の MCP のツールの表（名前・注釈・要求のモデル・サービスの呼び出し・描画）を受け持ち、文書の MCP の docs_tools.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/server/mcp/test_docs_tools.py
+data_models:
+  - name: DocsTool
+    title: 文書の MCP のツールの行
+    container: project_index/server/mcp/docs_tools.py
+    usecase: 共通
+    role: DTO
+    summary: 文書の MCP のツール 1 つの登録に要る値を持つ行
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。要求のモデルの型 `RequestT`（`BaseModel` の派生）と結果の型 `ResultT` を型引数に持つ（`class DocsTool[RequestT: BaseModel, ResultT]`）。'
+    properties:
+      - name: name
+        title: ツール名
+        type: str
+        description: MCP のツール名。プロンプトの ID（ツールのプロンプトの ID）と要求の記録の行の名前にも使用する
+      - name: annotations
+        title: 注釈
+        type: mcp.types.ToolAnnotations
+        description: ツールの `readOnlyHint`・`destructiveHint`
+      - name: request
+        title: 要求のモデル
+        type: type[RequestT]
+        description: 引数を受ける要求のモデル。ツールの入力のスキーマもこのモデルから作る
+      - name: call
+        title: サービスの呼び出し
+        type: Callable[[Handlers, RequestT, CallLimits], ResultT]
+        description: 配線済みの関数・要求・呼び出しの期限を受けてサービスを呼ぶ関数。文書の MCP の実行スロットの中で呼ばれる
+      - name: render
+        title: Markdown の組み立て
+        type: Callable[[ResultT, RequestT], str] | None
+        description: '結果と要求から `format: markdown` の文を作る関数。`None` は常に JSON（書き込み・削除）'
+      - name: prepares_worktree
+        title: ワークツリーの読み込みを待つ
+        type: bool
+        default: 'False'
+        description: '`True` のツールは、サービスを呼ぶ前にワークツリーの読み込みの待ちを await する'
+      - name: locks_write
+        title: 書き込みの関所を握る
+        type: bool
+        default: 'False'
+        description: '`True` のツールは、書き込みの排他のキーの解決の結果で書き込みの関所を握ってからサービスを呼ぶ'
+constants:
+  - name: DOCS_TOOLS
+    title: 文書の MCP のツールの表
+    container: project_index/server/mcp/docs_tools.py
+    usecase: 共通
+    summary: 文書の MCP が登録するツールの行（登録の順）
+    description: 型は `tuple[DocsTool[Any, Any], ...]`（要求と結果の型の異なる行を 1 つの表に並べるため `Any` にする）。
+    entries:
+      - key: search_docs
+        value: 注釈 `readOnlyHint=True`、要求 `SearchRequest`、呼び出し 文書の検索（`registry`・`store`・`checker`・`seen`）、描画 `render_search_markdown(result, source_label=result.source_label)`、`prepares_worktree=True`
+        description: インターフェース定義『文書の検索』
+      - key: describe
+        value: 注釈 `readOnlyHint=True`、要求 `DescribeRequest`、呼び出し 配信元の説明（`registry`・`store`・`terminal`・`checks`）、描画 `render_describe_markdown(result)`
+        description: インターフェース定義『配信元の説明』
+      - key: list_changes
+        value: 注釈 `readOnlyHint=True`、要求 `ChangesRequest`、呼び出し 変更の一覧（`registry`・`store`・`seen`）、描画 `render_changes_markdown(result, source_label=str(request.source or "作業中の配信元"))`
+        description: インターフェース定義『変更の一覧』
+      - key: trace_related
+        value: 注釈 `readOnlyHint=True`、要求 `RelatedRequest`、呼び出し 関連のたどり（`registry`・`store`・`seen`）、描画 `render_related_markdown(result)`
+        description: インターフェース定義『関連のたどり』
+      - key: write_docs
+        value: 注釈 `readOnlyHint=False`・`destructiveHint=False`、要求 `WriteRequest`、呼び出し 文書の書き込み（`registry`・`store`・`checker`・`seen`・`locks`・`repo_locks`・`timeout_sec=handlers.terminal.script_timeout_sec`・`limits`）の結果を書き込みの後の検査の流し直しへ指定する、描画 `None`、`prepares_worktree=True`・`locks_write=True`
+        description: インターフェース定義『文書の書き込み』
+      - key: delete_docs
+        value: 注釈 `readOnlyHint=False`・`destructiveHint=True`、要求 `DeleteRequest`、呼び出し 文書の削除（`registry`・`store`・`checker`・`locks`・`repo_locks`・`timeout_sec=handlers.terminal.script_timeout_sec`・`limits`）の結果を書き込みの後の検査の流し直しへ指定する、描画 `None`、`prepares_worktree=True`・`locks_write=True`
+        description: インターフェース定義『文書の削除』
+      - key: list_match_words
+        value: 注釈 `readOnlyHint=True`、要求 `MatchWordsRequest`、呼び出し 用語の一覧（`registry`・`store`）、描画 `render_match_words_markdown(result)`
+        description: インターフェース定義『用語の一覧』
+    refs:
+      - to: IF-2
+        type: requires
+        when: インターフェース定義『文書の検索』のツールの名前・注釈を変えるときに、表の行を合わせる。
+functions:
+  - name: _recheck_after
+    title: 書き込みの後の検査の流し直し
+    kind: 関数
+    container: project_index/server/mcp/docs_tools.py
+    usecase: 書き込み
+    role: 変換
+    summary: 書き込み・削除を適用したとき、作業場所から書き込める配信元を裏で検査し直して結果を返却する
+    scope: internal
+    is_async: false
+    args:
+      - name: result
+        title: 結果
+        type: R（`WriteResult` か `DeleteResult`）
+        required: true
+        passing: positional
+        description: 文書の書き込み・文書の削除の結果
+      - name: cwd
+        title: 作業場所
+        type: str | None
+        required: true
+        passing: positional
+        description: 要求の `cwd`
+      - name: handlers
+        title: 配線済みの関数
+        type: Handlers
+        required: true
+        passing: positional
+        description: '`registry`・`checks`・`store` を使用する'
+    returns:
+      type: R
+      description: 受け取った結果
+    process: |-
+      1. `result.applied` が `True` の場合、作業場所から使用できる配信元（`available_sources(cwd, registry=handlers.registry)`）のうち `access` が `write` の配信元を `handlers.registry.get` で引き、配信元の検査のキャッシュ.裏での検査の流し直し（`handlers.checks.refresh_later(handlers.store, 配信元)`）を呼ぶ
+      2. 結果を返却する
+    unit_tests:
+      - name: test_recheck_after
+        case: 正常
+        summary: 適用したときは書き込める配信元を検査し直す
+        condition: '`applied=True` の結果と、書き込める配信元 sample と参照だけの配信元 other がある作業場所'
+        mock: 配信元の検査のキャッシュ（受け取った配信元を記録する偽物）
+        expected: 受け取った結果をそのまま返却し、`refresh_later` に sample だけが渡る
+      - name: test_recheck_after_when_not_applied
+        case: 正常
+        summary: 適用していないときは検査し直さない
+        condition: '`applied=False` の結果'
+        mock: 配信元の検査のキャッシュ（呼ばれた回数を記録する偽物）
+        expected: '`refresh_later` が呼ばれない'
+notes:
+  受け持つこと: 文書の MCP のツールを 1 行で定める表。ツールを追加・削除するときはこの表の行だけを変え、組み立て・プロンプトの ID・注釈を別々に変えない
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `DocsTool` | [result.py](id:MOD-95) の `TOOL_ANNOTATIONS`・`DOCS_TOOL_NAMES` と [docs.py](id:MOD-94) の `_register` の引数 | 既存を広げる（1 つの行の型にまとめる） | 名前・注釈・要求・呼び出し・描画が別々の場所にあり、ツールの追加で 3 か所を統一する必要があるため、1 行の型にまとめる |
+    | `DOCS_TOOLS` | [docs.py](id:MOD-94) の `build_docs_mcp` の `register` の 7 回の呼び出し | 既存を広げる（呼び出しを表の行へ移動する） | 同上 |
+    | `_recheck_after` | [docs.py](id:MOD-94) の `_recheck_after` | 既存を移動する | 表の `write_docs`・`delete_docs` の行の呼び出しが使用するため、表と同じファイルへ移動する |
+visibility: internal
+tags:
+  - name: tool:mcp
+    main: true
+  - name: topic:ツール
+  - name: topic:テーブル

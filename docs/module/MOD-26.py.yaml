@@ -187,20 +187,20 @@ functions:
         description: 配信元の直下に当たるフォルダ
       - name: paths
         title: 範囲
-        type: list[str]
+        type: Sequence[str]
         required: true
         passing: positional
         description: '`root` からの glob（`documents[].paths` と同じ書き方）'
       - name: exclude
         title: 除外の名前
-        type: list[str]
+        type: Sequence[str]
         required: false
         default: '[]'
         passing: keyword
         description: ファイル名の glob。`/` を含む値は `root` からのパスの glob（`documents[].exclude[]` と同じ書き方）
       - name: exclude_paths
         title: 除外のパス
-        type: list[str]
+        type: Sequence[str]
         required: false
         default: '[]'
         passing: keyword

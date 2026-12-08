@@ -1,0 +1,38 @@
+id: MOD-266
+title: 索引のサーバー / 共通 / json_types.py
+lead: YAML・JSON から読み込んだ値の再帰の型エイリアスを受け持ち、共通の json_types.py を修正するときに参照する。
+tags:
+  - name: topic:型ヒント
+    main: true
+  - name: topic:yaml
+  - name: topic:json
+data_models:
+  - name: JsonValue
+    title: JSON の値
+    container: project_index/shared/json_types.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: JSON で表せる値
+    description: '`type JsonValue = str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]`。MCP の応答・読み取り API の本文など、JSON に書き出す値を受ける。'
+  - name: JsonObject
+    title: JSON のオブジェクト
+    container: project_index/shared/json_types.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: キーが文字列の JSON のオブジェクト
+    description: '`type JsonObject = dict[str, JsonValue]`。'
+  - name: YamlValue
+    title: YAML の値
+    container: project_index/shared/json_types.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: YAML として読み込んだ値
+    description: '`type YamlValue = str | int | float | bool | None | date | datetime | list[YamlValue] | dict[str, YamlValue]`。文書・設定の YAML を読み込んだ値（YAMLの読み込みの戻り値）を受ける。構造が決定する値は、受けた後にモデルか `TypedDict` へ変換する。'
+  - name: YamlObject
+    title: YAML のオブジェクト
+    container: project_index/shared/json_types.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: キーが文字列の YAML のマッピング
+    description: '`type YamlObject = dict[str, YamlValue]`。文書・設定の値の最上位を受ける。'
+visibility: internal

@@ -566,7 +566,7 @@ functions:
         description: 文書の解決済みのメタデータ（`Document.metadata`）
       - name: ids
         title: 文書の ID の集合
-        type: AbstractSet[str]
+        type: Set[str]
         required: true
         passing: positional
         description: 配信元の全ての文書の ID

@@ -435,3 +435,34 @@ functions:
 notes:
   決まり: 変数の値にパスを持たせて描画し、描画結果の値を区切りで囲む。
 visibility: internal
+classes:
+  - name: TracedInt
+    title: パスを持つ整数
+    container: project_index/features/prompt_doc/render.py
+    usecase: プロンプト
+    role: 値
+    summary: 変数のパスを持つ `int`
+    kind: クラス
+    inherits: int
+    description: テンプレートが参照した数の変数のパスを `path` に持つ。
+    properties:
+      - name: path
+        title: 変数のパス
+        type: str
+        access: 公開
+        description: テンプレートの変数のパス
+  - name: TracedFloat
+    title: パスを持つ小数
+    container: project_index/features/prompt_doc/render.py
+    usecase: プロンプト
+    role: 値
+    summary: 変数のパスを持つ `float`
+    kind: クラス
+    inherits: float
+    description: テンプレートが参照した数の変数のパスを `path` に持つ。
+    properties:
+      - name: path
+        title: 変数のパス
+        type: str
+        access: 公開
+        description: テンプレートの変数のパス

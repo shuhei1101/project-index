@@ -1,0 +1,60 @@
+id: MOD-251
+title: 索引のサーバー / 書き込み / rename_referrers.py
+lead: '`rename` で同じ配信元のほかの文書の参照を書き換える処理を受け持ち、書き込みの rename_referrers.py を修正するときに参照する。'
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+data_models:
+  - name: ChangedDocument
+    title: 書き換えた文書
+    container: project_index/features/write/rename_referrers.py
+    usecase: 書き込み
+    role: 値
+    summary: 書き換えた文書と、その種類の行・参照の箇所・本文のファイルのパス → 本文
+    description: 型エイリアス `tuple[Document, DocumentTable, list[ReferenceChange], dict[str, str]]`。
+functions:
+  - name: rewrite_referrers
+    title: 参照元の書き換え
+    kind: 関数
+    container: project_index/features/write/rename_referrers.py
+    usecase: 書き込み
+    role: サービス
+    summary: 同じ配信元のほかの文書の、改名前の ID・パスを指す箇所を書き換える
+    description: ファイルの文字列か `.md` の本文が改名前の ID・ファイル名を含む文書だけを読み込み、 `records` の行のファイルは 1 回だけ読み込んで、全ての要素の書き換えを適用してから 1 回だけ書き出す。
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: 文書の検査
+      - name: plan
+        title: 計画
+        type: RenamePlan
+        required: true
+        passing: positional
+        description: 計画
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: positional
+        description: 操作の添字
+      - name: now
+        title: 今の時刻
+        type: datetime
+        required: true
+        passing: positional
+        description: 今の時刻
+    returns:
+      type: list[tuple[WriteResultItem, DocumentTable]]
+      description: 同じ配信元のほかの文書の、改名前の ID・パスを指す箇所を書き換える
+visibility: internal

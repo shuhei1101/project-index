@@ -414,7 +414,7 @@ functions:
     args:
       - name: value
         title: 設定の値
-        type: dict[str, Any]
+        type: Iterable[object]
         required: true
         passing: positional
         description: YAML として読んだ端末の設定

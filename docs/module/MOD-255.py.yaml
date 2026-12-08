@@ -1,0 +1,88 @@
+id: MOD-255
+title: 索引のサーバー / 書き込み / delete_apply.py
+lead: 削除の対象の確認と参照の除外と、文書の削除の適用を受け持ち、書き込みの delete_apply.py を修正するときに参照する。
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+data_models:
+  - name: DeletedDocuments
+    title: 削除の対象と参照を除外した結果
+    container: project_index/features/write/delete_apply.py
+    usecase: 書き込み
+    role: 値
+    summary: 削除の対象を確認して参照を除外した結果
+    description: '`@dataclass`。'
+    properties:
+      - name: results
+        title: 結果の行
+        type: list[WriteResultItem]
+        description: 結果の行
+      - name: accepted
+        title: 削除を受け付けた文書
+        type: list[Document]
+        description: 削除を受け付けた文書
+      - name: unlinked
+        title: （参照を除外した文書の ID, 新しいバージョン）
+        type: list[tuple[str, str]]
+        description: （参照を除外した文書の ID, 新しいバージョン）
+      - name: unlink_plan
+        title: 参照元の ID → 参照を除外する文書の ID
+        type: dict[str, set[str]]
+        description: 参照元の ID → 参照を除外する文書の ID
+functions:
+  - name: remove_documents
+    title: 文書の削除の適用
+    kind: 関数
+    container: project_index/features/write/delete_apply.py
+    usecase: 書き込み
+    role: サービス
+    summary: ファイル 1 つの文書はファイルを消し、`records` の文書は配列から要素を除く
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: documents
+        title: 文書の並び
+        type: list[Document]
+        required: true
+        passing: positional
+        description: 文書の並び
+    returns:
+      type: None
+      description: なし
+  - name: apply_deletes
+    title: 削除の対象の確認と参照の除外
+    kind: 関数
+    container: project_index/features/write/delete_apply.py
+    usecase: 書き込み
+    role: サービス
+    summary: 削除の対象を確認し、参照を除外する（`atomic` で失敗があれば送出する）
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: 文書の検査
+      - name: request
+        title: 要求
+        type: DeleteRequest
+        required: true
+        passing: positional
+        description: 要求
+    returns:
+      type: DeletedDocuments
+      description: 削除の対象を確認し、参照を除外する（`atomic` で失敗があれば送出する）
+visibility: internal

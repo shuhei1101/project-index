@@ -11,24 +11,6 @@ tags:
 test_files:
   - tests/unit/plugins/project_index/hooks/test_session_start.py
 constants:
-  - name: DEFAULT_PORT
-    title: 既定のポート
-    container: hooks/session_start.py
-    usecase: 起動
-    summary: '`PROJECT_INDEX_PORT` が無いときのポート'
-    value: '8786'
-  - name: DEFAULT_CONFIG_HOME
-    title: 設定の置き場の既定の親
-    container: hooks/session_start.py
-    usecase: 起動
-    summary: '`XDG_CONFIG_HOME` が無いか空の文字列か相対パスのときの設定の置き場の親'
-    value: '"~/.config"'
-  - name: CONFIG_FILE
-    title: 端末の設定の相対パス
-    container: hooks/session_start.py
-    usecase: 起動
-    summary: 設定の置き場の親から端末の設定までの相対パス
-    value: '"project-index/settings.yaml"'
   - name: CONNECT_TIMEOUT_SEC
     title: 接続の打ち切り
     container: hooks/session_start.py
@@ -68,13 +50,13 @@ functions:
       type: int
       description: 常に 0
     process: |-
-      1. stdin を JSON として読み、`session_id`・`cwd`・`source`・`agent_id` を取る。ポートは `PROJECT_INDEX_PORT`（無ければ `DEFAULT_PORT`）
+      1. stdin を JSON として読み、`session_id`・`cwd`・`source`・`agent_id` を取る。ポートは接続先のポート（[terminal_settings.py](id:MOD-240#functions[connect_port])）
          - JSON として読めない場合、何も出さず 0 を返す
       2. ポートにつながるか確かめる（待ち受けの確かめ）
       3. つながる場合、`source` が `FORGET_REASONS` で `session_id` があるときだけ記録の削除を依頼する（記録の削除の依頼。`reason` に `source`）。依頼しないときと依頼が成功したときは文を作らない
          - `TimeoutError`、または `reason` が `TimeoutError` の `urllib.error.URLError` の場合、`project-index の返却済みの記録を削除できませんでした（{FORGET_TIMEOUT_SEC} 秒で打ち切りました）。前に返却した文書は repeat_seen: true で再取得できます。` を `additionalContext` にする
          - そのほかの `OSError`・`ValueError` の場合、`project-index の返却済みの記録を削除できませんでした（{理由}）。前に返却した文書は repeat_seen: true で再取得できます。` を `additionalContext` にする
-      4. つながらない場合、端末の設定（端末の設定のパス）からクローンを読み（クローンの読み取り）、サーバーを起動し（サーバーの起動）、`RECONNECT_GUIDE` を `additionalContext` にする
+      4. つながらない場合、端末の設定（[端末の設定のパス](id:MOD-240#functions[config_path])）のトップレベルの `clone` の値（[トップレベルの値の読み取り](id:MOD-240#functions[top_level_value])）の `~` を展開してクローンにし、サーバーを起動し（サーバーの起動）、`RECONNECT_GUIDE` を `additionalContext` にする
          - 端末の設定・`clone`・`{clone}/.venv/bin/python` のどれかが無い場合、`project-index を起動できませんでした（{無いもののパス}）。/project-index:global-setup で端末の設定を作ってください。` を `additionalContext` にする
          - 起動が `OSError` の場合、理由を添えて同じ文を `additionalContext` にする
       5. 文を作った場合だけ `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ...}}` を標準出力に出す。予期しない例外も含め 0 を返す
@@ -156,85 +138,6 @@ functions:
         condition: OS が払い出して閉じたポート
         mock: なし
         expected: '`False`'
-  - name: config_path
-    title: 端末の設定のパス
-    container: hooks/session_start.py
-    usecase: 起動
-    role: 解決
-    summary: サーバーと同じ規則で端末の設定のパスを決める
-    kind: 関数
-    scope: public
-    is_async: false
-    args:
-      - name: env
-        title: 環境変数
-        type: Mapping[str, str]
-        required: true
-        passing: positional
-        description: '`os.environ`'
-    returns:
-      type: Path
-      description: '`~` を展開した端末の設定のパス'
-    process: |-
-      1. `PROJECT_INDEX_CONFIG` が空でなければ、その値の `~` を展開して返す
-      2. `XDG_CONFIG_HOME` が空でなく絶対パスならその値、そうでなければ `DEFAULT_CONFIG_HOME` の `~` を展開し、その下の `CONFIG_FILE` を返す
-    unit_tests:
-      - name: test_config_path
-        case: 正常
-        summary: PROJECT_INDEX_CONFIG が優先
-        condition: '`{"PROJECT_INDEX_CONFIG": "/tmp/x/settings.yaml", "XDG_CONFIG_HOME": "/tmp/c"}`'
-        mock: なし
-        expected: '`Path("/tmp/x/settings.yaml")`'
-      - name: test_config_path_when_xdg_config_home_set
-        case: 正常
-        summary: XDG_CONFIG_HOME の下
-        condition: '`{"XDG_CONFIG_HOME": "/tmp/c"}`'
-        mock: なし
-        expected: '`Path("/tmp/c/project-index/settings.yaml")`'
-      - name: test_config_path_when_unset_or_relative
-        case: 正常
-        summary: 未設定・空の文字列・相対パスは既定
-        condition: '`{}`・`{"XDG_CONFIG_HOME": ""}`・`{"XDG_CONFIG_HOME": "rel"}`（`HOME` を `/home/u` に monkeypatch）'
-        mock: なし
-        expected: どれも `Path("/home/u/.config/project-index/settings.yaml")`
-  - name: read_clone
-    title: クローンの読み取り
-    container: hooks/session_start.py
-    usecase: 起動
-    role: 解決
-    summary: 端末の設定のトップレベルの `clone:` の行だけを読む
-    description: 標準ライブラリに YAML のパーサーが無いため、行を読む。
-    kind: 関数
-    scope: public
-    is_async: false
-    args:
-      - name: config
-        title: 端末の設定
-        type: Path
-        required: true
-        passing: positional
-        description: 端末の設定のパス（`~` を展開済み）
-    returns:
-      type: Path | None
-      description: '`~` を展開したクローンのパス。ファイルか行が無ければ `None`'
-    process: |-
-      1. ファイルを UTF-8 で読む
-         - `OSError` の場合、`None` を返す
-      2. 行頭が `clone:` の最初の行の値を取り、`#` 以降のコメントと前後の空白・引用符を外して `~` を展開する
-      3. 行が無いか値が空なら `None` を返す
-    unit_tests:
-      - name: test_read_clone
-        case: 正常
-        summary: 引用符と ~ を扱う
-        condition: '`clone: "~/project-index"  # クローン` の行と、字下げした `clone:` を持つ `sources` の行'
-        mock: なし
-        expected: ホームの下の `project-index`
-      - name: test_read_clone_when_missing
-        case: 正常
-        summary: 行かファイルが無い
-        condition: '`clone:` の無いファイルと、無いファイル'
-        mock: なし
-        expected: どちらも `None`
   - name: start_server
     title: サーバーの起動
     container: hooks/session_start.py

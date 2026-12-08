@@ -1,0 +1,61 @@
+id: MOD-249
+title: 索引のサーバー / 書き込み / op_update.py
+lead: '`update`・`replace` の操作の適用を受け持ち、書き込みの op_update.py を修正するときに参照する。'
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+functions:
+  - name: apply_update
+    title: 部分更新・置き換えの適用
+    kind: 関数
+    container: project_index/features/write/op_update.py
+    usecase: 書き込み
+    role: サービス
+    summary: '`update`・`replace` 1 件を適用して検査し、通れば記録する'
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: 文書の検査
+      - name: operation
+        title: 操作 1 件
+        type: Operation
+        required: true
+        passing: positional
+        description: 操作 1 件
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: positional
+        description: 操作の添字
+      - name: last_reads
+        title: 文書の ID → 前回参照したときの記録
+        type: Mapping[str, LastRead]
+        required: true
+        passing: positional
+        description: 文書の ID → 前回参照したときの記録
+      - name: now
+        title: 今の時刻
+        type: datetime
+        required: true
+        passing: positional
+        description: 今の時刻
+    returns:
+      type: tuple[WriteResultItem, DocumentTable]
+      description: '`update`・`replace` 1 件を適用して検査し、通れば記録する'
+    process: |-
+      1. `update`・`replace` の場合、文書が無ければ近い ID を添えた `DocumentNotFoundError`。バージョンの確かめ（前回読んだ内容は会話の記録）。Git 管理外の配信元で、文書の種類の行の `write_dates` が真なら `updated` に `now` を入れ、`replace` は `created` を引き継ぐ
+      2. 以降は [作成の適用](id:MOD-248#functions[apply_create]) の手順 2〜7 と同じに進める
+      3. `update` は、オブジェクトの配列への書き戻しと操作を当てるに同じ空の `skipped` の並びを渡し、集めた並びを指定したキーへの戻し（`given` は書き戻しの前の操作）にかけて、成功した行の `skipped` に入れる
+visibility: internal

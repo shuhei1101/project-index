@@ -84,7 +84,7 @@ functions:
     args:
       - name: value
         title: 設定の値
-        type: dict[str, Any]
+        type: YamlObject
         required: true
         passing: positional
         description: マージした値
@@ -369,8 +369,9 @@ functions:
       2. `entry.config` の各ファイルを順に読む（YAMLの読み込み）。先頭のファイルは、`entry.storage` が `disk` でない Git の配信元なら『default_ref の設定の読み込み』の内容を読み、commit を設定の commit にする（`ValidationFailedError` は違反を持つ `not_served` を返す）。2 つ目以降のファイルはディスクから読む
          - 無い・読めない・辞書でない場合、`config[{n}]` のパスの違反を持つ `not_served` を返す
       3. 読んだ値をマージする（設定のマージ）。設定ファイルのフォルダは先頭のファイルのフォルダにする
-      4. マージした値を検証する（配信元の設定の検証）。`documents[].schema` の確かめ（検証の手順 5）は、文書の行 1 つごとに `unit` の 1 件の中で行う
-         - 違反がある場合、その違反を持つ `not_served` を返す。設定の `version` を設定のバージョンの比較にかけて `older` なら、エラーログに `project-index migrate --source {先頭の設定のファイル}` で移し替えられることを足す
+      4. マージした値を検証し、違反を配信元に及ぶものと行に閉じるものに分ける（[配信元の設定の違反の分類](id:MOD-70#functions[check_source_config])）。`documents[].schema` の確かめ（検証の手順 5）は、文書の行 1 つごとに `unit` の 1 件の中で行う
+         - 配信元に及ぶ違反がある場合、全ての違反を持つ `not_served` を返す。設定の `version` を設定のバージョンの比較にかけて `older` なら、エラーログに `project-index migrate --source {先頭の設定のファイル}` で移し替えられることを足す
+         - 行に閉じる違反だけの場合、その行を `documents[]` から除外した値で続け、[除外した行の組み立て](id:MOD-70#functions[excluded_rows]) の結果を `ServedSource` と `serving` の状態の `excluded_rows` に入れる。`[error]` 行ごとに `{id}: {パス}: {理由}（この行だけを除外して配信を続けます）` を記載する
       5. `SourceConfig.model_validate` で `SourceConfig` にする。設定の `enabled` が `False` の場合、`disabled` を返す
       6. スクリプトを設定ファイルのフォルダで確かめる（スクリプトの確かめ。設定の commit がある場合は、そのリビジョンにスクリプトのファイルがあるか）
          - 違反がある場合、その違反を持つ `not_served` を返す
@@ -717,7 +718,7 @@ functions:
       description: 配信中の配信元・設定・違反。読めないか検証に失敗したら `(None, None, 違反)`、スクリプトの確かめに失敗したら `(None, 設定, 違反)`
     process: |-
       1. 設定のファイルを順に読む。無い・読めない・辞書でないファイルは違反にする
-      2. マージして検証する（`merge_configs`・`validate_source_config`）
+      2. マージして検証する（`merge_configs`・`check_source_config`）。行に閉じる違反だけなら、その行を除外した値で続け、除外した行を配信中の配信元の `excluded_rows` に入れる
       3. 設定を作り、スクリプトを確かめる（`check_scripts`）
       4. paths の基準のフォルダを解く（『paths の基準のフォルダの解決』。範囲の違反は手順 2 の検証で返している）
       5. スキーマ・ワークツリーの glob を解いて配信中の配信元を作る
@@ -900,7 +901,7 @@ functions:
     args:
       - name: values
         title: 設定の値
-        type: dict[str, Any]
+        type: YamlObject
         required: true
         passing: positional
         description: マージした配信元の設定の値
@@ -1090,8 +1091,124 @@ functions:
         condition: '`master` のクローン本体と、`.claude/worktrees/` の下の `develop` のワークツリー'
         mock: なし（一時フォルダで `git init`）
         expected: '`{develop}`'
+  - name: check_source_config
+    title: 配信元の設定の違反の分類
+    kind: 関数
+    container: project_index/features/sources/service.py
+    usecase: 共通
+    role: 検証
+    summary: マージした配信元の設定を検証し、違反を配信元に及ぶものと行に閉じるものに分ける
+    scope: public
+    args:
+      - name: value
+        title: マージした値
+        type: YamlObject
+        required: true
+        passing: positional
+        description: 設定のマージの結果
+      - name: root
+        title: 設定ファイルのフォルダ
+        type: Path
+        required: true
+        passing: keyword
+        description: '`validate_source_config` と同じ'
+      - name: lookup
+        title: 参照先のスキーマの引き方
+        type: SchemaRefLookup | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`validate_source_config` と同じ'
+    returns:
+      type: ConfigViolations
+      description: 分けた違反
+    process: |-
+      1. 配信元の設定の検証（`validate_source_config`）で違反を集める
+      2. スキーマの違反（検証の手順 1）があれば、全てを `source` にして返却する
+      3. それ以外は違反ごとに分ける
+         - ID の重なり（検証の手順 2）と `paths_base` の違反（検証の手順 8）は `source`
+         - パスが `documents[{番号}]` で始まるほかの違反は、`rows` のその番号
+         - どれにも該当しない違反は `source`
+    unit_tests:
+      - name: test_check_source_config_when_row_violation
+        case: 正常
+        summary: 行に閉じる違反だけ
+        condition: '`documents[1].schema` が YAML として読めないファイルを指す設定'
+        mock: なし（一時フォルダ）
+        expected: '`source` が空、`rows` が `{1: (documents[1].schema の違反,)}`'
+      - name: test_check_source_config_when_source_violation
+        case: 正常
+        summary: 配信元に及ぶ違反
+        condition: '`documents[1].schema` の違反に加えて、2 つの行の `id` が重なる設定'
+        mock: なし（一時フォルダ）
+        expected: '`source` に `id` の重なりの違反がある'
+      - name: test_check_source_config_when_schema_violation
+        case: 正常
+        summary: スキーマの違反は全て配信元に及ぶ
+        condition: '`documents[0]` に `paths` が無い設定'
+        mock: なし
+        expected: '`rows` が空で、`source` に `documents[0]` の違反がある'
+  - name: excluded_rows
+    title: 除外した行の組み立て
+    kind: 関数
+    container: project_index/features/sources/service.py
+    usecase: 共通
+    role: 変換
+    summary: 行に閉じる違反を持つ行を、除外した行の並びにする
+    scope: public
+    args:
+      - name: value
+        title: マージした値
+        type: YamlObject
+        required: true
+        passing: positional
+        description: 設定のマージの結果
+      - name: violations
+        title: 分けた違反
+        type: ConfigViolations
+        required: true
+        passing: positional
+        description: '`check_source_config` の結果'
+    returns:
+      type: tuple[ExcludedRow, ...]
+      description: 行の番号の順の除外した行。`violations.source` が 1 件でもあれば空
+    process: |-
+      1. `violations.source` があれば空を返却する
+      2. `violations.rows` の番号の順に、`value["documents"][番号]["id"]` を種類、違反ごとの `{path}: {rule}` を理由にした `ExcludedRow` を並べる
+    unit_tests:
+      - name: test_excluded_rows
+        case: 正常
+        summary: 行に閉じる違反の行
+        condition: '`rows` が `{1: (documents[1].schema の違反,)}`、`documents[1].id` が `specs`'
+        mock: なし
+        expected: '`(ExcludedRow(index=1, kind="specs", errors=("documents[1].schema: ...",)),)`'
+      - name: test_excluded_rows_when_source_violation
+        case: 正常
+        summary: 配信元に及ぶ違反があれば除外しない
+        condition: '`source` に 1 件'
+        mock: なし
+        expected: 空
 refs:
   - to: IF-15
     type: requires
     when: インターフェース定義『起動』の入出力を変えるときに、この設計書の関数と型を合わせる。
 visibility: internal
+data_models:
+  - name: ConfigViolations
+    title: 配信元の設定の違反の分類
+    container: project_index/features/sources/service.py
+    usecase: 共通
+    role: DTO
+    summary: 配信元の設定の違反を、配信元に及ぶものと `documents[]` の行に閉じるものに分けたもの
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: source
+        title: 配信元に及ぶ違反
+        type: tuple[Violation, ...]
+        access: 公開
+        description: 1 件でもあれば配信元を配信しない
+      - name: rows
+        title: 行に閉じる違反
+        type: dict[int, tuple[Violation, ...]]
+        access: 公開
+        description: '`documents[]` の行の番号 → その行の違反'

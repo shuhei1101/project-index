@@ -136,7 +136,7 @@ classes:
             description: 書き込み・削除の検査で渡す。`None` は期限を持たない（読み取りの検査）
           - name: stamps
             title: スクリプトの状態のメモ
-            type: dict[tuple[str, tuple[str, ...], bool], str] | None
+            type: ScriptStamps | None
             required: false
             default: None
             passing: keyword
@@ -369,7 +369,7 @@ classes:
             description: '`source.script("validators", id)` で引いた行'
           - name: stamps
             title: スクリプトの状態のメモ
-            type: dict[tuple[str, tuple[str, ...], bool], str] | None
+            type: ScriptStamps | None
             required: true
             passing: keyword
             description: 検査するの `stamps`

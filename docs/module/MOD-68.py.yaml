@@ -42,12 +42,12 @@ functions:
     args:
       - name: values
         title: 設定の値
-        type: Sequence[dict[str, Any]]
+        type: Sequence[YamlObject]
         required: true
         passing: positional
         description: '`sources[].config` の順に読んだ値'
     returns:
-      type: dict[str, Any]
+      type: YamlObject
       description: 重ねた値（引数は書き換えない）
     process: |-
       1. 先頭の値の深いコピーを結果にし、続く値を順に重ねる

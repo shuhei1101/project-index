@@ -25,7 +25,7 @@ diagrams:
           <<function>>
         }
         click 配信元の1行の変更 href "id:MOD-66#functions[patch_source]"
-        click 変わった配信元の再読み込み href "id:MOD-89#functions[reload_changed_sources]"
+        click 変わった配信元の再読み込み href "id:MOD-263#functions[reload_changed_sources]"
         端末の設定の読み込み ..> 端末の設定 : 返す
         class 端末の設定の入口 {
           <<function>>
@@ -54,7 +54,7 @@ diagrams:
         click 同じオリジンの確認 href "id:MOD-96#functions[require_same_origin]"
         click 端末の設定の検証 href "id:MOD-64#functions[validate_terminal_config]"
         click 端末の設定の読み込み href "id:MOD-64#functions[load_terminal_config]"
-        click 配信元の再読み込み href "id:MOD-89#functions[reload_sources]"
+        click 配信元の再読み込み href "id:MOD-263#functions[reload_sources]"
         click 端末の設定 href "id:MOD-67#data_models[TerminalConfig]"
 notes:
   受け持つこと: |-
