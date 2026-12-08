@@ -2140,3 +2140,9 @@ files:
   tags:
   - topic:pr
   - pr:338
+- path: 343/README.md
+  name: 'PR #343 目次と概要'
+  description: 'PR #343「読み取り API と端末の設定の API の OpenAPI をリポジトリに配置し、応答の型と既定値を他のリポジトリから参照できるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:343
