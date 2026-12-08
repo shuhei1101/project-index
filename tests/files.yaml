@@ -1523,6 +1523,25 @@ files:
   related:
   - to: src/project_index/__main__.py
     type: tests
+- path: unit/project_index/test_module_docs.py
+  name: モジュール構成の設計書と実装の定義の一致の単体テスト
+  description: '`docs/module/*.py.yaml` の要素と `src/` のファイルを `ast` で解析した定義を比べる単体テストを受け持ち、照合の決まりを修正するときに参照する。'
+  tags:
+  - topic:パッケージ
+  - topic:設計書
+  - tool:pytest
+  related:
+  - to: MOD-1
+    type: tests
+- path: unit/project_index/test_module_lines.py
+  name: モジュールの行数の単体テスト
+  description: '`src/project_index` の `.py` の行数を基準のファイルと比べる単体テストを受け持ち、行数の上限や基準の扱いを修正するときに参照する。'
+  tags:
+  - topic:パッケージ
+  - tool:pytest
+  related:
+  - to: MOD-1
+    type: tests
 - path: unit/project_index/test_reload.py
   name: 配信元の再読み込みの単体テスト
   description: 起動の reload.py の単体テストを受け持ち、起動の reload.py のテストを修正するときに参照する。
