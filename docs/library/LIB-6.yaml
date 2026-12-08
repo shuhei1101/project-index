@@ -26,6 +26,15 @@ catalogs:
       - name: ValidationError
         kind: クラス
         purpose: 要求のモデルの検証の誤り。文書の MCP のツールのエラーの変換が `isError` の結果にする
+      - name: BaseModel.model_validate
+        kind: メソッド
+        purpose: 検証に通った配信元の設定の値から、既定値を持つ設定のモデルを組み立てる
+      - name: AliasPath
+        kind: クラス
+        purpose: 配信元の設定の入れ子のキー（`ids.format` など）を `validation_alias` で平らな属性に入れる
+      - name: model_validator
+        kind: 関数
+        purpose: '`direct_commit.kinds[]` の文字列とオブジェクトの要素を属性に分ける前処理（`mode="before"`）'
 lead: MCP のツールの引数と読み取り API の本文を検証する pydantic の利用方法を定め、要求のモデルを追加・修正するときに参照する。
 tags:
   - name: topic:ライブラリ

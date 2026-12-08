@@ -58,8 +58,52 @@ constants:
     title: 共通のキー
     container: project_index/features/documents/fields.py
     usecase: 共通
-    summary: '`documents[].metadata` で列名を対応づける共通のキー（エイリアスのキーを含む）'
-    value: ("id", "name", "description", "tags", "main_tags", "related", "status", "alias_type", "aliases", "command", "cwd", "url", "avoid", "skill", "tool", "path", "port", "replacement", "visibility")
+    summary: '`METADATA_FIELD_TYPES` のキーの並び'
+    value: tuple(METADATA_FIELD_TYPES)
+  - name: METADATA_FIELD_TYPES
+    title: 共通のキーと型
+    container: project_index/features/documents/fields.py
+    usecase: 共通
+    summary: '`documents[].metadata` で列名を対応づける共通のキー（エイリアスのキーを含む）と、キーごとの型（`MetadataFieldType`）。共通のキーと型はここだけに持ち、`METADATA_KEYS` と検索の配列の項目はここから作る'
+    entries:
+      - key: id
+        value: string
+      - key: name
+        value: string
+      - key: description
+        value: string
+      - key: tags
+        value: array
+      - key: main_tags
+        value: array
+      - key: related
+        value: array
+      - key: status
+        value: string
+      - key: alias_type
+        value: string
+      - key: aliases
+        value: array
+      - key: command
+        value: string
+      - key: cwd
+        value: string
+      - key: url
+        value: string
+      - key: avoid
+        value: array
+      - key: skill
+        value: string
+      - key: tool
+        value: string
+      - key: path
+        value: string
+      - key: port
+        value: number
+      - key: replacement
+        value: string
+      - key: visibility
+        value: string
 functions:
   - name: parse_field_path
     title: 項目のパスの分解
@@ -398,7 +442,7 @@ functions:
       type: dict[str, Any]
       description: 共通のキー → 値。値が無いキーは含まない
     process: |-
-      1. `METADATA_KEYS` のキーごとに、`table.metadata` の列名（書かれていないキーは同じ名前の列）の値を『項目の取得』で取る。列名が `[]`・`[{キー}]` を含むときは選んだ要素の値の配列（`tags: tags[].name`・`main_tags: tags[main].name`）、先頭が `**.` のときは文書の中のどの深さからも集めた値の配列（`related: **.refs[]`）になる
+      1. `METADATA_KEYS` のキーごとに、`table.column(key)` の列名の値を『項目の取得』で取る。列名が `[]`・`[{キー}]` を含むときは選んだ要素の値の配列（`tags: tags[].name`・`main_tags: tags[main].name`）、先頭が `**.` のときは文書の中のどの深さからも集めた値の配列（`related: **.refs[]`）になる
       2. `table.alias_type` がある場合、`alias_type` の値をその値にする
       3. 値が `None` のキーを除いて返す
     unit_tests:
@@ -898,3 +942,25 @@ functions:
         expected: '`None`'
         exception: '-'
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `METADATA_FIELD_TYPES` | metadata・共通のキー・型・array・number・METADATA_KEYS | `METADATA_KEYS`（キーの並び）・検索の fields.py の `ARRAY_METADATA`・`NUMBER_METADATA`・検索の service.py の `ARRAY_FIELDS` | 既存を広げる（共通のキーの同じ知識。`METADATA_KEYS` を型を持つ表に広げ、`ARRAY_METADATA`・`NUMBER_METADATA` を削除し、`ARRAY_FIELDS` はこの表から作る） |
+    | `MetadataFieldType` | type・型・SCHEMA_TYPES・Literal | 検索の fields.py の `SCHEMA_TYPES`（スキーマの `type` に記載できる値） | 別に新規作成する（`SCHEMA_TYPES` は `boolean`・`object` を含み、共通のキーが取る型と範囲が違う） |
+enums:
+  - name: MetadataFieldType
+    title: 共通のキーの型
+    container: project_index/features/documents/fields.py
+    usecase: 共通
+    summary: 共通のキーの値の型（`Literal`）。検索の使える項目の型と、結果の値を配列で返却するかを決める
+    values:
+      - value: string
+        title: 文字列
+        description: 値を 1 つ持つ
+      - value: array
+        title: 配列
+        description: 値を並びで持つ。結果は要素が 1 つでも配列で返却する
+      - value: number
+        title: 数
+        description: 数として比べる

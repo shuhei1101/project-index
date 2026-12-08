@@ -142,7 +142,7 @@ functions:
       type: dict[str, str]
       description: 項目のパス → 型（`string`・`number`・`boolean`・`array`・`object`・`date`）
     process: |-
-      1. `id`・`kind`・`created`・`updated`・`METADATA_KEYS`・`body`・`*`・`COMPUTED_FIELDS` を入れる
+      1. `id`・`kind`・`created`・`updated`・`METADATA_FIELD_TYPES`（キーごとの型のまま）・`body`・`*`・`COMPUTED_FIELDS` を入れる
       2. スキーマの `properties` を再帰でたどり、`a.b` のパスと `type`（`format: date`・`date-time` は `date`）を足す。配列の `items` の `properties` は `a[].b` のパスで追加し（入れ子の配列は `a[].b[].c`）、`a.b` のパスでは追加しない。最上位のスキーマの `items` は `[]` を付けずにたどる
          - `allOf`・`anyOf`・`oneOf` の各要素は、それらを持つスキーマと同じパスの接頭辞でたどる（要素の `type` は、それらを持つスキーマのパスの型に使用しない）
          - `$ref` が最上位の `$defs` を指す（`#/$defs/{名前}`。名前は JSON Pointer として復元する）スキーマは、たどっているスキーマ自身の最上位の `$defs`（別の種類のスキーマの `$defs` は参照しない）のその定義を同じパスの接頭辞でたどる。たどっている途中の定義へ戻る `$ref` と、最上位の `$defs` を指さない `$ref`・`$defs` に無い名前を指す `$ref` はたどらない
@@ -172,6 +172,12 @@ functions:
         condition: "スキーマが `x: {$ref: 'other.schema.yaml#/$defs/a'}` と `y: {$ref: '#/$defs/missing'}` を持ち、`$defs` に `missing` が無い"
         mock: なし
         expected: '`x`・`y` が `string` で、`x.` と `y.` で始まる項目が無い。例外を送出しない'
+      - name: test_known_fields_metadata_types
+        case: 正常
+        summary: 共通のキーの型
+        condition: スキーマが `properties` を持たない
+        mock: なし
+        expected: 共通のキーの型が `METADATA_FIELD_TYPES` と同じで、`tags`・`main_tags`・`related`・`aliases`・`avoid` が `array`、`port` が `number`
   - name: heading_lines
     title: 見出しの行
     kind: 関数

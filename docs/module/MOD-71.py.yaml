@@ -52,7 +52,7 @@ data_models:
     usecase: 共通
     role: DTO
     summary: 配信元の設定の `documents[]` の 1 行（同じ形式・スキーマ・検査で扱う文書のまとまり）
-    description: '`pydantic.BaseModel`（`frozen=True`）。既定値は [shuhei1101/dev-docs#3 汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) の資料 A-25 の `documents[]` のキー一覧。行の ID は MCP の `kind` になる。'
+    description: '`pydantic.BaseModel`（`frozen=True`）。既定値は [shuhei1101/dev-docs#3 汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) の資料 A-25 の `documents[]` のキー一覧。行の ID は MCP の `kind` になる。検証に通った `documents[]` の行を `model_validate` で組み立て、既定値はこのモデルだけが持つ。'
     properties:
       - name: id
         title: 文書の行の ID
@@ -229,6 +229,31 @@ data_models:
             mock: なし
             expected: '`False`'
             exception: '-'
+      - name: column
+        title: 共通のキーの列名
+        kind: メソッド
+        scope: public
+        summary: 共通のキーを読み書きする列名を返却する
+        description: 共通のキーから列名を求める箇所（メタデータの解決・書き込み・SQLite の表の行）は全てこのメソッドで求める。
+        args:
+          - name: key
+            title: 共通のキー
+            type: str
+            required: true
+            passing: positional
+            description: '`METADATA_FIELD_TYPES` のキー'
+        returns:
+          type: str
+          description: '`metadata` に記載した列名。記載していなければ `key`'
+        process: 1. `metadata` に `key` があればその値、無ければ `key` を返却する
+        unit_tests:
+          - name: test_document_table_column
+            case: 正常
+            summary: 記載した列名と記載していないキー
+            condition: '`metadata: {id: path}` で `id`・`name`'
+            mock: なし
+            expected: '`path`・`name`'
+            exception: '-'
   - name: ScriptEntry
     title: スクリプトの行
     container: project_index/features/sources/types.py
@@ -265,7 +290,7 @@ data_models:
     usecase: 共通
     role: DTO
     summary: マージして検証を通した配信元の設定
-    description: '`pydantic.BaseModel`（`frozen=True`）。キーの意味と既定値は [shuhei1101/dev-docs#3 汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) の資料 A-25 のキー一覧。ドットを含むキー（`ids.format`・`related.types`・`diff.ignore_keys`・`github.repository`・`github.issue_labels`）は入れ子のモデルで持つ。'
+    description: '`pydantic.BaseModel`（`frozen=True`）。キーの意味と既定値は [shuhei1101/dev-docs#3 汎用の開発ドキュメントサーバーを作る](https://github.com/shuhei1101/dev-docs/issues/3) の資料 A-25 のキー一覧。検証に通った設定の値を `model_validate` で組み立て、既定値はこのモデルだけが持つ。入れ子のキー（`ids.format`・`related.types`・`diff.ignore_keys`・`github.repository`・`github.issue_labels`・`decisions.folders`）は `validation_alias` の `AliasPath` で平らな属性に入れる。'
     properties:
       - name: version
         title: 設定のバージョン
@@ -390,7 +415,7 @@ data_models:
         type: list[str]
         access: 公開
         default: '[]'
-        description: 配信元の設定の `when`（どういうときにこの配信元で探すか）の行。`build_source_config` が `value.get("when", [])` を並びにして入れる。`describe` の一覧・説明書と、文書の MCP の instructions の配信元と使う場面の一覧（1 行目）に出す
+        description: 配信元の設定の `when`（どういうときにこの配信元で探すか）の行。省くと空。`describe` の一覧・説明書と、文書の MCP の instructions の配信元と使う場面の一覧（1 行目）に出す
       - name: direct_commit
         title: 直コミットの設定
         type: DirectCommitConfig | None
@@ -672,7 +697,7 @@ data_models:
     usecase: 直コミット
     role: 設定
     summary: 配信元の設定の `direct_commit`
-    description: '`dataclass(frozen=True)`。キーの意味はガイド『設定』の配信元の設定の `direct_commit`。'
+    description: '`pydantic.BaseModel`（`frozen=True`）。`model_validator`（`mode="before"`）で `direct_commit.kinds[]` の文字列とオブジェクトの要素から `kinds`・`metadata_only_kinds` を作る。キーの意味はガイド『設定』の配信元の設定の `direct_commit`。'
     properties:
       - name: branch
         title: コミットするブランチ
@@ -808,3 +833,9 @@ constants:
     summary: このサーバーが参照できる配信元の設定の `version`（整数の文字列。大きいほど新しい）
     value: '"3"'
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `DocumentTable.column` | column・列名・metadata・共通のキー | 書き込みの apply.py の `_to_column`（項目のパスの先頭を、配列の要素を指さない列名へ読み替える）・`table.metadata.get(key, key)` の直書き（書き込みの service.py・文書のストアの fields.py・sqlite_rows.py） | 別に新規作成する（`_to_column` は項目のパスと絞った対応を受け、入力・出力が違う）。直書きはこのメソッドへ置き換える |
+    | 設定の値からのモデルの組み立て（`model_validate`） | build_source_config・_build_table・_build_script・model_validate | 配信元の service.py の `build_source_config`・`_build_table`・`_build_script`（キーの並びと `.get` の既定値で組み立てる） | 既存を広げる（同じ設定の型と既定値の知識。モデルが既定値と入れ子のキーを持ち、`model_validate` で組み立てて 3 つの関数を削除する） |

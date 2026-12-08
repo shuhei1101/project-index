@@ -371,7 +371,7 @@ functions:
       3. 読んだ値をマージする（設定のマージ）。設定ファイルのフォルダは先頭のファイルのフォルダにする
       4. マージした値を検証する（配信元の設定の検証）。`documents[].schema` の確かめ（検証の手順 5）は、文書の行 1 つごとに `unit` の 1 件の中で行う
          - 違反がある場合、その違反を持つ `not_served` を返す。設定の `version` を設定のバージョンの比較にかけて `older` なら、エラーログに `project-index migrate --source {先頭の設定のファイル}` で移し替えられることを足す
-      5. `SourceConfig` にする。設定の `enabled` が `False` の場合、`disabled` を返す
+      5. `SourceConfig.model_validate` で `SourceConfig` にする。設定の `enabled` が `False` の場合、`disabled` を返す
       6. スクリプトを設定ファイルのフォルダで確かめる（スクリプトの確かめ。設定の commit がある場合は、そのリビジョンにスクリプトのファイルがあるか）
          - 違反がある場合、その違反を持つ `not_served` を返す
       7. 設定のバージョンを比べる（設定のバージョンの比較）
