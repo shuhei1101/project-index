@@ -36,7 +36,8 @@ from project_index.features.search.types import (
     SearchRequest,
     SearchResult,
 )
-from project_index.features.write.service import delete_docs, write_docs, write_lock_keys
+from project_index.features.write.commit_target import write_lock_keys
+from project_index.features.write.service import delete_docs, write_docs
 from project_index.features.write.types import (
     DeleteRequest,
     DeleteResult,

@@ -1,0 +1,249 @@
+"""`create` の操作の適用。"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any
+
+from ruamel.yaml.comments import CommentedMap
+
+from project_index.features.documents.fields import (
+    get_field,
+    resolve_metadata,
+    set_field,
+)
+from project_index.features.write.apply import (
+    apply_operation,
+    expand_array_keys,
+    to_columns,
+)
+from project_index.features.write.ids import generate_id
+from project_index.features.write.placement import (
+    new_document_path,
+    normalized_new_path,
+    requested_document_path,
+)
+from project_index.features.write.types import (
+    WriteResultItem,
+)
+from project_index.shared.errors import (
+    Violation,
+)
+from project_index.shared.yaml_io import (
+    dump_roundtrip,
+    load_roundtrip,
+)
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from project_index.features.sources.types import (
+        DocumentTable,
+    )
+    from project_index.features.validation.service import DocumentChecker
+    from project_index.features.write.session import WriteSession
+
+from project_index.features.write.body import check_body, create_body
+from project_index.features.write.document_check import check_and_commit
+from project_index.features.write.operations import CreateOp, invalid_argument
+from project_index.features.write.session import (
+    document_diff,
+    records_of,
+    stamp_dates,
+    writable_table,
+    writes_dates,
+)
+
+
+def _requested_path(session: WriteSession, table: DocumentTable, new_path: str) -> tuple[str, bool]:
+    """`create` の `new_path` の (配置先, 配列への追加か) を返す。
+
+    配列へ追加する配置先は無いファイル、追加しない配置先は既にあるファイルを new_path の違反にする。
+    """
+    path, append = requested_document_path(table, new_path)
+    # 配列へ追加する: 要素を追加する管理用の YAML が無ければ追加できない
+    if append:
+        if not session.exists(path):
+            raise invalid_argument(
+                [
+                    Violation(
+                        path="new_path",
+                        rule=f"new_path（{path}）がありません",
+                        fix="既にある管理用の YAML を指定してください",
+                    )
+                ]
+            )
+        return path, True
+    # 1 ファイル 1 文書: 既にあるファイルは上書きしない
+    if session.exists(path):
+        raise invalid_argument(
+            [
+                Violation(
+                    path="new_path",
+                    rule=f"new_path（{path}）は既にあります",
+                    fix="別のパスを指定してください",
+                )
+            ]
+        )
+    return path, False
+
+
+def _create_content(
+    session: WriteSession,
+    operation: CreateOp,
+    table: DocumentTable,
+    doc_id: str,
+    now: datetime,
+    *,
+    path_as_id: bool = False,
+) -> tuple[str, str, bool]:
+    """`create` を当てた、(ファイルのパス, 新しい内容, 配列への追加か) を返す。
+
+    `path_as_id` が真なら、ID はファイルのパスなので ID の列に値を入れない。
+    """
+    if operation.new_path is not None:
+        # 指定したパスに作る
+        path, append = _requested_path(session, table, operation.new_path)
+    else:
+        # `paths` の先頭から決める
+        path, append = new_document_path(table, doc_id)
+    data = apply_operation(None, operation)
+    # ID の列を持つ文書だけ ID を入れる（ID がパスの文書は、読み込みがパスを ID にする）
+    if not path_as_id:
+        set_field(data, table.column("id"), doc_id)
+    if writes_dates(session, table):
+        stamp_dates(data, "create", now, None)
+    if append:
+        text = session.text(path) if session.exists(path) else ""
+        file_map = load_roundtrip(text, file=path) if text else CommentedMap()
+        if table.records is None:
+            msg = "文書の行に records がありません"
+            raise RuntimeError(msg)
+        if get_field(file_map, table.records) is None:
+            set_field(file_map, table.records, [])
+        records_of(file_map, table.records).append(data)
+        # 既にある管理用の YAML へ追加するときは、元のファイルの配列の字下げに合わせる
+        return path, dump_roundtrip(file_map, original=text or None), True
+    if session.exists(path):
+        raise invalid_argument(
+            [Violation(path="id", rule=f"{path} は既にあります", fix="別の ID にしてください")]
+        )
+    return path, dump_roundtrip(CommentedMap(data)), False
+
+
+# スキーマを合成するキーワード（最上位にあると、ID の列を最上位の properties の外から取り込みうる）
+_COMPOSING_KEYWORDS = ("allOf", "anyOf", "oneOf", "$ref")
+
+
+def _path_is_id(session: WriteSession, checker: DocumentChecker, table: DocumentTable) -> bool:
+    """種類の文書の ID がファイルのパスか（最上位の properties に ID の列が無いスキーマ）。"""
+    # records の行の new_path は要素を追加する管理用の YAML を指し、文書のパスではない。
+    # スキーマを持たない種類は ids.format で作る
+    if table.records is not None or table.schema_path is None:
+        return False
+    schema = checker.store.row_schema(session.target, table.id)
+    # 最上位でスキーマを合成する: ID の列を取り込みうるため、ID の列を持つものとして扱う
+    if any(key in schema for key in _COMPOSING_KEYWORDS):
+        return False
+    properties: object = schema.get("properties")
+    # properties を持たない: 項目を定めていないため、ID の列を持つものとして扱う
+    if not isinstance(properties, Mapping):
+        return False
+    return table.column("id") not in properties
+
+
+def _new_id(
+    session: WriteSession,
+    operation: CreateOp,
+    table: DocumentTable,
+    columns: Mapping[str, Any],
+    created_ids: set[str],
+    path_id: str | None = None,
+) -> str:
+    """作る文書の ID を決める（指定が無ければ `path_id`、それも無ければ `ids.format` で作る）。"""
+    source = session.target.source
+    doc_id = operation.id or columns.get("id") or path_id
+    if doc_id is None:
+        if source.config.ids_format is None:
+            raise invalid_argument(
+                [
+                    Violation(
+                        path="id",
+                        rule="id が要ります（ids.format が無いため作れません）",
+                        fix="id を指定するか、project-index.yaml に ids.format を設定してください",
+                    )
+                ]
+            )
+        doc_id = generate_id(
+            source.config.ids_format,
+            kind=table.id,
+            data=columns,
+            existing={*session.docs, *created_ids},
+        )
+    doc_id = str(doc_id)
+    if doc_id in session.docs or doc_id in created_ids:
+        raise invalid_argument(
+            [Violation(path="id", rule=f"{doc_id} は既にあります", fix="別の ID にしてください")]
+        )
+    return doc_id
+
+
+def apply_create(
+    session: WriteSession,
+    checker: DocumentChecker,
+    operation: CreateOp,
+    index: int,
+    created_ids: set[str],
+    now: datetime,
+) -> tuple[WriteResultItem, DocumentTable]:
+    """`create` 1 件を当てて検査し、通れば記録する。"""
+    if operation.kind is None:
+        msg = "create に kind がありません"
+        raise RuntimeError(msg)
+    table = writable_table(session.target.source.table(operation.kind), "kind")
+    operation = expand_array_keys(operation, table, None, index=index)
+    operation = to_columns(operation, table, index=index)
+    check_body(operation, table, None)
+    columns = resolve_metadata(operation.data or {}, table)
+    # ID の値が無く、ID がパスの種類に new_path を指定した: 正規化した new_path を ID にする
+    path_id = (
+        normalized_new_path(operation.new_path)
+        if operation.id is None
+        and columns.get("id") is None
+        and operation.new_path is not None
+        and _path_is_id(session, checker, table)
+        else None
+    )
+    doc_id = _new_id(session, operation, table, columns, created_ids, path_id)
+    path, text, appended = _create_content(
+        session, operation, table, doc_id, now, path_as_id=path_id is not None
+    )
+    body = create_body(session, operation, table, path, index)
+    # 配列へ追加した文書は、配列の末尾の要素
+    index_in_file = (
+        len(records_of(load_roundtrip(text), table.records or "")) - 1 if appended else None
+    )
+    document, unchecked = check_and_commit(
+        session,
+        checker,
+        table,
+        path,
+        text,
+        index=index_in_file,
+        doc_id=doc_id,
+        new=True,
+        previous=None,
+        bodies=body,
+    )
+    created_ids.add(document.id)
+    return (
+        WriteResultItem(
+            index=index,
+            id=document.id,
+            status="created",
+            version=document.version,
+            diff=document_diff(None, document, body),
+            unchecked=unchecked,
+        ),
+        table,
+    )

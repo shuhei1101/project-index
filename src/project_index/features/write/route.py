@@ -10,11 +10,11 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
 from project_index.features.admin.service import reload_config
-from project_index.features.write.service import (
+from project_index.features.write.commit_documents import (
     commit_documents_locked,
     finish_commit_documents,
-    write_lock_keys,
 )
+from project_index.features.write.commit_target import write_lock_keys
 from project_index.features.write.source_config import read_source_config_file
 from project_index.features.write.types import (
     CommitDocumentsBody,
@@ -27,7 +27,7 @@ from project_index.shared.deadline import CallLimits, Deadline
 from project_index.shared.errors import SourceNotServedError, UnknownSourceError
 
 if TYPE_CHECKING:
-    from project_index.features.write.service import CommitDocumentsPending
+    from project_index.features.write.commit_documents import CommitDocumentsPending
     from project_index.features.write.types import CommitDocumentsRequest, CommitDocumentsResult
     from project_index.main import Handlers
 
