@@ -82,6 +82,12 @@ functions:
         condition: '`{}`・`{"XDG_CONFIG_HOME": ""}`・`{"XDG_CONFIG_HOME": "rel"}`（`HOME` を `/home/u` に monkeypatch）'
         mock: なし
         expected: どれも `Path("/home/u/.config/project-index/settings.yaml")`
+      - name: test_config_path_when_server_rules
+        case: 正常
+        summary: サーバーの規則と一致する
+        condition: '`{}`・`{"XDG_CONFIG_HOME": "/tmp/c"}`・`{"PROJECT_INDEX_CONFIG": "/tmp/x/settings.yaml", "XDG_CONFIG_HOME": "/tmp/c"}`（`HOME` を `/home/u` に monkeypatch）'
+        mock: なし
+        expected: どの環境変数でもサーバーの `config_path` と同じパスを返却し、定数の値がサーバーの同じ名前の定数と、`DEFAULT_PORT` が `TerminalConfig.port` の既定と等しい
   - name: top_level_value
     title: トップレベルの値の読み取り
     container: hooks/terminal_settings.py
@@ -171,7 +177,7 @@ functions:
 notes:
   受け持つこと: SessionStart・PostToolUse のフックが共通に使用する、端末の設定の場所とポートの規則と既定値。標準ライブラリだけで動かす
   読み込み方: フックは `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/{フック}.py` で起動し、`sys.path` の先頭がフックのフォルダになるため、このファイルを同じフォルダのモジュールとして import する
-  サーバーとの一致: 原本はサーバーの端末の設定（[query.py](id:MOD-64) の `PORT_ENV`・`CONFIG_ENV`・`DEFAULT_CONFIG_HOME`・`CONFIG_FILE`・`config_path` と [types.py](id:MOD-67) の `TerminalConfig.port` の既定）。単体テスト `test_rules_match_server` で、定数の値と、複数の環境変数での `config_path` の結果が一致することを確認する
+  サーバーとの一致: 原本はサーバーの端末の設定（[query.py](id:MOD-64) の `PORT_ENV`・`CONFIG_ENV`・`DEFAULT_CONFIG_HOME`・`CONFIG_FILE`・`config_path` と [types.py](id:MOD-67) の `TerminalConfig.port` の既定）。単体テスト `test_config_path_when_server_rules` で、定数の値と、複数の環境変数での `config_path` の結果が一致することを確認する
   再利用と新規作成の判定: |-
     | 候補 | 既存 | 判定 | 理由 |
     | --- | --- | --- | --- |
