@@ -1,0 +1,118 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: changed
+    detail: 文書の MCP のツールの並びを記載した箇所から、ツールの数の記載を除く。スキーマのエラーがある種類を除いて配信が続く流れに追随する
+    depends_on:
+      - docs/scenario/SC-4.yaml
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: changed
+    detail: 配信元の設定の 1 つの行に閉じる違反は、その行の種類だけを配信から除外し、ほかの文書は配信する分岐を加える。ツールの数の記載を除く
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: changed
+    detail: 接続の確認からツールの数の記載を除く。型検査の道具を替えるため、入れて起動する流れを E2E で確認する。フックが端末の設定のポートへつなぐ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: changed
+    detail: 設定の再読み込みの前後のツールの数の記載を除く
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: following
+    detail: スキーマを変えて再読み込みしたとき、違反した行だけが配信から除外される流れに追随する
+    depends_on:
+      - docs/scenario/SC-4.yaml
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: MCP のツールの登録の作り方を変えるため、文書を探して参照する流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: 書き込みの操作の作り方と処理のファイルを分けるため、作成・修正・削除の流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-14.yaml
+    impact: run_only
+    detail: ツール実行後のフックの接続先のポートの決め方を変えるため、書き込みの後の通知が届くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 書き込みの処理のファイルを分けるため、直コミットの流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: run_only
+    detail: 状態の確認の警告に除外した行が加わり、管理の MCP のツールの登録の作り方を変えるため、状態の確認と起動し直しの流れを確認する
+    depends_on: []
+docs:
+  - page: docs/glossary/GLO-1.yaml
+    new: false
+    change: 用語 `docs-mcp`・`admin-mcp` の description からツールの数を除く（#326）
+    status: todo
+  - page: docs/guide/README.md
+    new: false
+    change: 文書のMCP・管理のMCP の行の概要からツールの数を除く（#326）
+    status: todo
+  - page: docs/guide/index.yaml
+    new: false
+    change: 文書のMCP・管理のMCP の summary からツールの数を除く（#326）
+    status: todo
+  - page: docs/guide/リファレンス.md
+    new: false
+    change: 文書のMCP・管理のMCP の行の概要からツールの数を除く（#326）
+    status: todo
+  - page: docs/guide/文書のMCP.md
+    new: false
+    change: 冒頭のツールの数を除く（#326）。除外した種類を指したときのエラーを記載する（#334）
+    status: todo
+  - page: docs/guide/管理のMCP.md
+    new: false
+    change: 冒頭のツールの数を除く（#326）。`status`・`check_project` の返却に、配信から除外した行と理由を加える（#334）
+    status: todo
+  - page: docs/guide/project-indexを入れる.md
+    new: false
+    change: 接続の確認の行からツールの数を除く（#326）
+    status: todo
+  - page: docs/guide/配信元を配信する.md
+    new: false
+    change: 検証に失敗したときの動きに、`documents[]` の行に閉じる違反はその行だけを配信から除外する行を加える（#334）
+    status: todo
+  - page: docs/guide/コアコンセプト-プラグイン.md
+    new: false
+    change: フックのポートを `PROJECT_INDEX_PORT` → 端末の設定の `port` → 既定の順で決めるように修正する（#332）
+    status: todo
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: 待ち受けのポートの決め方をフックも同じ規則で参照することを記載する（#332）
+    status: todo
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: lint の層の型検査を basedpyright とベースラインに替え、モジュールの行数と設計書との一致の検査を加える（#328・#333・#331）
+    status: todo
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: basedpyright の実行とベースラインの更新、行数の基準の更新のコマンドを記載する（#328・#333）
+    status: todo
+scope_out:
+  - item: プラグインの `.mcp.json` の接続先のポートが、端末の設定の `port` を参照しないこと（`${PROJECT_INDEX_PORT:-8786}`）
+    reason: 判断が分かれる。#332 の終了の条件はフックとサーバーで、`.mcp.json` はコードを実行できず端末の設定を参照できないため、別の仕組みが要る。今回の変更がマージされなくても成り立つため、起票するかをレビューで確定する
+    plan: to_file
+  - item: 明示した `Any` の全ての箇所の置き換え
+    reason: '#328 は検査の設定と順番の先頭の置き換えまでを範囲にし、残りはベースラインの件数を段階的に減らすと定めるため。残りは今回記載する順番を前提にする'
+    plan: to_file
+  - item: 400 行以上の全てのモジュールの分割
+    reason: '#333 は検査と分ける順番の先頭の分割までを範囲にし、残りは基準を段階的に減らすと定めるため。残りは今回記載する順番を前提にする'
+    plan: to_file
+  - item: 端末の設定と環境変数を pydantic-settings の Settings で読み込むこと・os.environ の禁止
+    reason: 要望に含まれない（#332 はフックとサーバーの規則の一致まで）
+    plan: '#330'
+  - item: import-linter・ty・ruff の FAST・TID251 の導入と依存の向きの修正
+    reason: 要望に含まれない（#328 は明示した Any の検査だけ）
+    plan: '#329'
