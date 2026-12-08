@@ -39,7 +39,7 @@ flows:
     expected:
       - '`127.0.0.1` で待ち受け、`0.0.0.0` では待ち受けない'
       - '`/sources/sample/docs` と `/sources/notes/docs` が 200 を返す'
-      - '`/mcp` のツールが `search_docs`・`write_docs`・`delete_docs`・`describe`・`list_changes`・`trace_related` の 6 つ'
+      - '`/mcp` のツールが `search_docs`・`write_docs`・`delete_docs`・`describe`・`list_changes`・`trace_related`・`list_match_words`'
       - '`/_admin/mcp` に MCP のセッションを張れる'
       - 標準出力に待ち受けたアドレスと sample・notes、組み込みの配信元 `project-index（組み込み）` が出る
     test: test_normal
@@ -497,8 +497,8 @@ flows:
       <!-- /map -->
     expected:
       - 文書の MCP の instructions が、使う場面・grep と Read が向く場面・ツールの順序・タグの付け方を持ち、4,096 字以内
-      - 文書の MCP の 7 つのツールの description が、それぞれの YAML を描画した文と同じ
-      - 管理の MCP の 7 つのツールの description が、それぞれの YAML を描画した文と同じ
+      - 文書の MCP のツールの表の全てのツールの description が、それぞれの YAML を描画した文と同じ
+      - 管理の MCP のツールの表の全てのツールの description が、それぞれの YAML を描画した文と同じ
       - どの文にも `MUST`・`必ず`・`禁止` の語が無い
       - ツールの名前と引数のスキーマは変わらない
     test: test_normal_when_mcp_text_from_prompts
@@ -1134,12 +1134,12 @@ flows:
       - sample と notes2 への `commit` を指定した `write_docs` は `DirectCommitNotConfiguredError`・`CommitWorktreeNotFoundError` で断られる
     test: test_normal_when_direct_commit_config_invalid
   - name: 正常系（既定の検索から除く条件に違反がある）
-    summary: '`check_project` と同じ検証で `search_exclude` に違反する配信元を外して配信する'
+    summary: '`search_exclude` に違反する行だけを除外し、同じ配信元のほかの行は配信する'
     setup:
       - name: Mock
         description: なし
-      - name: 壊れた配信元
-        description: '`documents[0].search_exclude` が `{field: status, op: like, values: [inactive]}` の配信元'
+      - name: 違反する行を持つ配信元
+        description: '`documents[0].search_exclude` が `{field: status, op: like, values: [inactive]}` で、`documents[1]` は検証に通る配信元'
         notes: id `broken`
       - name: 端末の設定
         description: '`sources` に sample・broken の 2 行'
@@ -1152,15 +1152,15 @@ flows:
         participant T as project-index serve
 
         U->>T: project-index serve
-        T->>T: broken の search_exclude の検証に失敗する
-        T->>T: broken を配信せず、エラーログに残す
-        T-->>U: sample だけを配信する
+        T->>T: broken の documents[0].search_exclude の検証に失敗する
+        T->>T: documents[0] を除外した設定で broken を配信元に加え、エラーログに残す
+        T-->>U: sample と broken を配信する
       ```
 
       <!-- /map -->
     expected:
-      - '`/sources/broken/docs` が 404、`/sources/sample/docs` と `/mcp` は応答する'
-      - 'エラーログに `broken: documents[0].search_exclude:` と、比べ方 `like` を使用できない理由がある'
+      - broken の `documents[1]` の文書を `/sources/broken/docs` が返却し、`documents[0]` の文書は返却しない
+      - 'エラーログに `broken: documents[0].search_exclude:` と、比べ方 `like` を使用できない理由と、その行だけを除外したことがある'
     test: test_normal_when_search_exclude_invalid
   - name: 正常系（SQLite のファイルを開けない）
     summary: SQLite のファイルを開けない行だけを配信せずに警告し、ほかの行は配信する
@@ -1191,6 +1191,42 @@ flows:
       - '`data/notes.db` を作らない'
       - '`data/notes.db` を配置した後の次の `search_docs` が、起動し直さずに `notes_db` の文書を返却する'
     test: test_normal_when_sqlite_file_unopenable
+  - name: 正常系（配信元の設定の 1 つの行が違反する）
+    summary: スキーマを読み込めない行だけを除外し、同じ配信元のほかの行は配信する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 一部が壊れた配信元
+        description: '`documents[0]`（種類 `rules`）は正しいスキーマ、`documents[1]`（種類 `specs`）の `schema` は YAML として読み込めないファイルを指す配信元'
+        notes: id `partial`。それぞれの種類の文書を 1 件ずつ持つ
+      - name: 端末の設定
+        description: '`sources` に sample・partial の 2 行'
+    flow: |-
+      <!-- map: {"title": "正常系（配信元の設定の 1 つの行が違反する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as クライアント
+        participant T as project-index serve
+
+        U->>T: project-index serve
+        T->>T: partial の documents[1].schema を読み込めない
+        T->>T: documents[1] を除外した設定で partial を配信元に加え、除外した行を配信元の状態に持ち、エラーログに残す
+        T-->>U: sample と partial を配信する
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`/sources/partial/docs` が `rules` の文書を返却し、`specs` の文書を返却しない'
+      - 'エラーログに `partial: documents[1].schema:` と読み込めない理由と、その行だけを除外したことがある'
+      - 標準出力の配信している配信元に partial がある
+      - partial の配信元の状態に、除外した行の番号 1・種類 `specs`・`documents[1].schema` の違反がある
+    test: test_normal_when_document_row_invalid
+    refs:
+      - to: SC-4
+        item: scenarios[異常シナリオ（配信元の設定の 1 つの行が違反する）]
+        type: references
+        when: このインターフェースの入出力やフローを変えるときに、シナリオ『起動する』の対応する流れと期待値を確認する。
 lead: 端末の設定を読み、検証に合格した配信元を 1 プロセス・1 ポートで配信する `project-index serve` の入出力を定め、起動を修正するときに参照する。
 tags:
   - name: topic:サーバー
@@ -1267,7 +1303,7 @@ response:
     description: 待ち受けたアドレスと、配信している配信元の ID
   - name: エラーログ
     type: str
-    description: '検証に失敗した配信元ごとに `{id}: {キーのパス}: {理由}`。その配信元の設定の `version` が古いときは、`project-index migrate --source` で移し替えられることも出す。`direct_commit.kinds[]` に `documents[]` に無い種類がある配信元は、配信を続け、直コミットだけを断ることを出す'
+    description: '検証に失敗した配信元ごとに `{id}: {キーのパス}: {理由}`。行に閉じる違反は、同じ書式で、その行だけを除外して配信を続けることを添える。その配信元の設定の `version` が古いときは、`project-index migrate --source` で移し替えられることも出す。`direct_commit.kinds[]` に `documents[]` に無い種類がある配信元は、配信を続け、直コミットだけを断ることを出す'
   - name: 警告のログ
     type: str
     description: 設定のバージョンが古い配信元の ID・設定のバージョン・サーバーが参照できるバージョン。配信元と documents の行ごとに、`metadata` に書いた列が無い文書の件数・管理用の YAML に無いファイル・ファイルが無い行（`missing_body_file`）・どの文書にも当たらない `related[].to`（`source` を持たない行）・2 つ以上の有効な documents の行が文書にするファイル・ID が先の文書と重なり配信から除外した文書が 0 件でなければ、その件数とパス。`alias_type` を持つ行の文書のエイリアスのキーの違反（文書のパスと内容）と、どの文書にも当たらない `nav` の `auto` の条件（タブと条件）。端末の設定の最上位の知らないキー（端末の設定のファイルとキーのパス）。`direct_commit.branch` を指すワークツリーが `worktrees[]` に無いこと（直コミットを断る）と、端末の設定の `sources[].direct_commit.kinds`・`sources[].direct_commit.write_api_kinds` の種類のうち配信元の `direct_commit.kinds[]` に無いもの。端末の設定の `sources[].direct_commit.write_api_config` が `true` で、配信元の設定の `direct_commit.config` が `true` でない配信元（配信元の設定の直コミットを断る）
@@ -1277,7 +1313,7 @@ response:
     notes: 待ち受けた後は停止の合図まで終わらない
 exceptions:
   - name: なし（正常終了）
-    condition: 待ち受けを始めた（検証に失敗した配信元があっても、その配信元を外して待ち受ける）
+    condition: 待ち受けを始めた（検証に失敗した配信元があっても、その配信元を外して待ち受ける。行に閉じる違反はその行だけを除外する）
   - name: TerminalConfigInvalidError
     condition: 端末の設定が無い・スキーマに違反する（最上位の知らないキーは違反にしない）
     notes: '標準エラーに `{ファイル}: {キーのパス}: {理由}` を全て出し、終了コード 2 で終わる'
@@ -1295,10 +1331,10 @@ constraints:
     constraint: '`127.0.0.1`'
     decided_by: NFR-1#requirements[通信]
   - item: 待ち受けのポート
-    constraint: 既定 8786
+    constraint: '`PROJECT_INDEX_PORT` → 端末の設定の `port` → 既定 8786 の順で決める'
     decided_by: NFR-1#requirements[待ち受けのポート]
   - item: 配信する入口
-    constraint: 読み取り API（`/sources`・`/settings/sources` の下）、文書の MCP `/mcp`（ツール 7 つ、instructions を持つ）、管理の MCP `/_admin/mcp`（ツール 7 つ、instructions を持たない）、SessionStart のフックが呼ぶ `POST /_admin/session-start`。`/mcp`・`/_admin/mcp` はスラッシュの有無によらず同じ MCP が応え、リダイレクトを挟まない
+    constraint: 読み取り API（`/sources`・`/settings/sources` の下）、文書の MCP `/mcp`（文書の MCP のツールの表のツール、instructions を持つ）、管理の MCP `/_admin/mcp`（管理の MCP のツールの表のツール、instructions を持たない）、SessionStart のフックが呼ぶ `POST /_admin/session-start`。`/mcp`・`/_admin/mcp` はスラッシュの有無によらず同じ MCP が応え、リダイレクトを挟まない
     notes: プラグインの `.mcp.json` の接続先はスラッシュ無し。読み取り API のルートより先に MCP へ届け、POST が 405 にならないようにする
   - item: 設定のマージ
     constraint: '`sources[].config` を上から順に読み、同じキーは後が優先、`documents[]` は `id` で行ごとに上書き・追加する'
@@ -1336,7 +1372,7 @@ constraints:
   - item: ほかの配信元のスキーマの参照
     constraint: '`documents[].schema` でほかの配信元を指す行は、配信元の検査の制約「ほかの配信元のスキーマの参照」のとおりに読む'
   - item: 参照先が見つからない配信元
-    constraint: 参照先のスキーマを読めない行を持つ配信元は、`documents[{番号}].schema` の違反として配信から外し、エラーログに残す（違反の条件は配信元の検査と同じ）
+    constraint: 参照先のスキーマを読めない行は、`documents[{番号}].schema` の違反として制約「行に閉じる違反」のとおりその行だけを配信から除外し、エラーログに残す（違反の条件は配信元の検査と同じ）
   - item: リビジョンの先の書き出し
     constraint: 全ての行の読み込みの後に、検査の終了を待たずに Git の配信元ごとに `default_ref` の commit を裏のスレッドで書き出す。`reload`・端末の設定の保存の後と、`default_ref` が進んで配信元を組み立て直した後も同じく書き出す。待ち受け・配信元の読み込み・要求は書き出しを待たない。文書の一覧は書き出しを使用せずに commit の blob から読み込む。そのほかの読み取り（文書の取得・語での検索・配信元の設定の取得）で同じ commit を読む要求は、書き出しの最中ならその終了を待ち、書き出し直さない
     notes: 書き出しが `git archive` の待ち時間の上限を超えたときは警告のログに残して止め、配信元は配信し続ける。その commit を読む次の要求が書き出し直す。書き出しの最中かは管理の MCP の `status` の `exporting` で返す
@@ -1374,6 +1410,9 @@ constraints:
   - item: 書き込みの後の通知の判定の実行スロット
     constraint: '`POST /_admin/post-write` は、文書の MCP・読み取り API・管理の MCP と別の専用の実行スロットで動かす。停止・再起動は、文書の MCP・読み取り API の実行スロットと同じく、終わらないスレッドの終了を待たない'
     decided_by: NFR-1#requirements[書き込みの後の通知の判定の実行スロットの数]
+  - item: 行に閉じる違反
+    constraint: 配信元の設定の検証の違反のうち、`documents[{番号}]` の下の次の違反は行に閉じる違反とし、その行を除いた配信元の設定で配信元を組み立てる。`schema` を読み込めない・JSON Schema として正しくない・参照先のスキーマを読み込めない、`search_exclude` の違反、無い ID を指す `validators`・`converter` などの参照、`records` を持たない `body_file`、配信元の外部を指す `paths[]`・`sqlite.file`。配信元の設定のスキーマの違反（`documents[]` の行の構造を含む）・ID の重なり・`paths_base` の違反は、今までどおり配信元を配信しない
+    notes: 除外した行の番号・種類・違反したキーのパスと理由を配信元の状態に持ち、[状態の取得](id:IF-8)・[配信元の説明](id:IF-1)・[文書の検索](id:IF-2) が返却する。除外した行の文書は、ほかの行の `related` の参照先にも入らない。全ての行を除外した配信元も、文書を持たない配信元として配信する
 refs:
   - to: SC-4
     item: scenarios[正常シナリオ]

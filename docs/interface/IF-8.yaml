@@ -193,6 +193,32 @@ flows:
       - 合図の前の markdown に、実行中の要求の表が出る
       - 合図の後の結果に `running` のキーが無く、markdown に実行中の要求の表が出ない
     test: test_normal_when_requests_running
+  - name: 正常系（配信元の設定の行を除外した）
+    summary: 行に閉じる違反で除外した行を、配信中の配信元の状態と一緒に返却する
+    setup:
+      - name: Mock
+        description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
+      - name: 配信元
+        description: '`documents[1]`（種類 `specs`）の `schema` が YAML として読み込めないファイルを指す partial'
+    flow: |-
+      <!-- map: {"title": "正常系（配信元の設定の行を除外した）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as status
+
+        C->>T: 引数なし
+        T->>T: 配信元ごとの状態と除外した行を読み込む
+        T-->>C: 配信元の表と除外した行の表
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'partial が `serving` で、`excluded_rows` に `index: 1`・`kind: specs`・`documents[1].schema` と理由の要素がある'
+      - markdown の「除外した行」の表に partial の行 1 がある
+      - '除外した行を持たない配信元は `format: json` に `excluded_rows` のキーを持たない'
+    test: test_normal_when_document_row_excluded
 lead: 待ち受けのアドレス・バージョン・端末の設定・配信元ごとの状態を返却する管理の MCP の `status` の入出力を定め、`status` を修正するときに参照する。
 tags:
   - name: topic:サーバー
@@ -313,6 +339,19 @@ response:
     type: str | None
     description: 動いているプロセスが起動した時点の、端末の設定の `clone` の HEAD
     notes: 起動した時点で HEAD を読めなかった（`clone` が git のリポジトリでない）ときは `null`。markdown ではバージョンの行に短縮した commit を添える
+  - name: sources[].excluded_rows[]
+    type: list[ExcludedRow]
+    description: 行に閉じる違反で配信から除外した `documents[]` の行
+    notes: '`serving` のとき。除外した行が無ければ `format: json` はキーを持たない。markdown は配信元の表の後に「除外した行」の見出しと、配信元・行・種類・理由の表で出す（[起動](id:IF-15) の制約「行に閉じる違反」）'
+  - name: sources[].excluded_rows[].index
+    type: int
+    description: '`documents[]` の行の番号（0 始まり）'
+  - name: sources[].excluded_rows[].kind
+    type: str
+    description: 行の種類の ID
+  - name: sources[].excluded_rows[].errors[]
+    type: str
+    description: '除外した理由（`{キーのパス}: {理由}`）'
 response_example: |-
   ```markdown
   http://127.0.0.1:8786/ project-index 0.2.0（pid 4242・commit 5b7054a）
