@@ -45,7 +45,9 @@ docs:
   - page: docs/library/LIB-347-1.yaml
     new: true
     change: pydantic-settings（YAML の読み込みを含む）の利用方法の外部ライブラリの設計書を新設する（管理用の YAML の行も追加する）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:29:55.761370+00:00'
 scope_out:
   - item: プラグインのフック（plugins/project-index/hooks/）の os.environ の参照を Settings へ移すこと
     reason: フックは Claude Code が標準ライブラリだけの Python で起動し、pydantic-settings を import できない。TID251 の除外にし、規約に従わない理由を CFG-1 に記載する

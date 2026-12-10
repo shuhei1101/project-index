@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T15:33:36.196713+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: Settings とロガーのモジュールの新設、環境変数を参照する関数と子プロセスへ引き継ぐ環境変数の関数の配置
+    updated_by: planner
+    updated_at: '2026-12-10T16:29:54.576855+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
