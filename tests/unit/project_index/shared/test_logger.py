@@ -3,9 +3,12 @@ from __future__ import annotations
 import json
 import logging
 import sys
-from types import TracebackType
+from typing import TYPE_CHECKING
 
 from project_index.shared.logger import JsonLinesFormatter, get_logger
+
+if TYPE_CHECKING:
+    from types import TracebackType
 
 
 def _record(message: str, *args: object, **extra: object) -> logging.LogRecord:
@@ -48,7 +51,8 @@ def test_json_lines_formatter_when_extra() -> None:
 def _exc_info() -> tuple[type[BaseException], BaseException, TracebackType | None]:
     """`ValueError` を送出して捕まえた例外の情報を返す。"""
     try:
-        raise ValueError("壊れた")
+        message = "壊れた"
+        raise ValueError(message)
     except ValueError:
         kind, error, traceback = sys.exc_info()
         assert kind is not None

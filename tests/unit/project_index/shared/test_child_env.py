@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import os
+from typing import TYPE_CHECKING
 
-import pytest
 from project_index.shared.child_env import child_process_env
+
+if TYPE_CHECKING:
+    import pytest
 
 
 def test_child_process_env(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 
-def test_load_terminal_config(tmp_path: Path, settings=load_settings()) -> None:
+def test_load_terminal_config(tmp_path: Path) -> None:
     """既定値を埋める（正常系）。"""
     # 準備
     path = tmp_path / "settings.yaml"
