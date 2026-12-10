@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
+from project_index.shared.child_process import ScriptResult, ScriptTimeoutError
 
 from project_index.features.documents.store import DocumentStore
 from project_index.features.history.snapshot import SnapshotStore
@@ -19,7 +20,6 @@ from project_index.features.sources.types import (
 from project_index.features.validation import service as service_module
 from project_index.features.validation.markdown import MarkdownCheck
 from project_index.features.validation.service import DocumentChecker
-from project_index.integrations.scripts import ScriptResult, ScriptTimeoutError
 from project_index.shared.deadline import Deadline
 from project_index.shared.errors import WriteDeadlineExceededError
 from tests.conftest import load_yaml
@@ -110,13 +110,13 @@ def test_document_checker_check_when_on_read(
     """通す時点とキャッシュ（正常系）。"""
     # 準備
     calls: list[list[str]] = []
-    real = service_module.run_script
+    real = service_module.run_script_at
 
     def counting(run: Sequence[str], **kwargs: object) -> object:
         calls.append(list(run))
         return cast("Callable[..., object]", real)(run, **kwargs)
 
-    monkeypatch.setattr(service_module, "run_script", counting)
+    monkeypatch.setattr(service_module, "run_script_at", counting)
     read_run = _script([])
     target = make_checked_target(
         [
@@ -298,7 +298,7 @@ def test_document_checker_check_when_deadline_capped(
             list(run), "制限時間（2 秒）を超えたため、スクリプトを止めました。"
         )
 
-    monkeypatch.setattr(service_module, "run_script", stopping)
+    monkeypatch.setattr(service_module, "run_script_at", stopping)
     target = make_checked_target(
         [ScriptEntry(id="v", run=_script([]), on=["write"])], row_validators=["v"]
     )
@@ -323,7 +323,7 @@ def test_document_checker_check_when_deadline_passed(
         calls.append(run)
         raise AssertionError
 
-    monkeypatch.setattr(service_module, "run_script", counting)
+    monkeypatch.setattr(service_module, "run_script_at", counting)
     target = make_checked_target(
         [ScriptEntry(id="v", run=_script([]), on=["write"])], row_validators=["v"]
     )
@@ -349,7 +349,7 @@ def test_document_checker_check_when_script_timed_out(
             list(run), "制限時間（1 秒）を超えたため、スクリプトを止めました。"
         )
 
-    monkeypatch.setattr(service_module, "run_script", stopping)
+    monkeypatch.setattr(service_module, "run_script_at", stopping)
     target = make_checked_target(
         [ScriptEntry(id="v", run=_script([]), on=["write"])], row_validators=["v"]
     )
@@ -373,7 +373,7 @@ def _count_runs(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
         calls.append(list(run))
         return ScriptResult(stdout="[]", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", counting)
+    monkeypatch.setattr(service_module, "run_script_at", counting)
     return calls
 
 
@@ -685,7 +685,7 @@ def test_document_checker_check_delete(
         calls.append((list(run), kwargs.get("env")))
         return ScriptResult(stdout="[]", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", recording)
+    monkeypatch.setattr(service_module, "run_script_at", recording)
     target = make_checked_target(
         [
             ScriptEntry(id="d", run=["delete-check"], on=["delete"]),
@@ -734,7 +734,7 @@ def test_document_checker_check_delete_when_deadline_passed(
         calls.append(run)
         raise AssertionError
 
-    monkeypatch.setattr(service_module, "run_script", counting)
+    monkeypatch.setattr(service_module, "run_script_at", counting)
     target = make_checked_target(
         [ScriptEntry(id="d", run=_script([]), on=["delete"])], row_validators=["d"]
     )

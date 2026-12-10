@@ -25,7 +25,7 @@ from project_index.features.sources.types import (
     ServedSource,
     SourceConfig,
 )
-from project_index.main import Handlers, build_handlers
+from project_index.main import build_handlers
 from project_index.shared.errors import UnknownKindError, ValidationFailedError
 from project_index.shared.narrowing import as_yaml_object
 from project_index.shared.settings import load_settings
@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from project_index.features.sources.registry import SourceRegistry
+    from project_index.server.deps import Handlers
 
 SCHEMA_TEXT = "description: 規約の文書\ntype: object\n"
 # 偽の配信元では警告を求めないので、端末の設定はどの値でもよい

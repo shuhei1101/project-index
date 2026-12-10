@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from project_index.features.describe.source_checks import SourceChecks
 from project_index.features.describe.warnings import collect_warnings
-from project_index.main import Handlers, build_handlers
+from project_index.main import build_handlers
 from project_index.shared.settings import load_settings
 from project_index.shared.source_access import SourceAccess
 
@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.settings.types import SourceEntry, TerminalConfig
+    from project_index.server.deps import Handlers
 
 MISSING_FILES_CONFIG = (
     "name: a\n"

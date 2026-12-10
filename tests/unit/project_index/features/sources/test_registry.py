@@ -7,9 +7,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from project_index.features.search.filters import search_exclude_violations
+from project_index.features.settings.types import SourceStatus
 from project_index.features.sources import registry as registry_module
 from project_index.features.sources.registry import SourceRegistry
-from project_index.features.sources.types import ServedSource, SourceStatus
+from project_index.features.sources.types import ServedSource
 from project_index.shared.background import BackgroundGate
 from project_index.shared.errors import SourceNotServedError, UnknownSourceError, Violation
 
@@ -47,7 +49,12 @@ def test_source_registry_reload(
     ]
 
     def fake_load(
-        entry: object, *, index: int, lookup: object = None, unit: object = None
+        entry: object,
+        *,
+        index: int,
+        lookup: object = None,
+        unit: object = None,
+        exclusion_check: object,
     ) -> object:
         return results[index]
 
@@ -55,7 +62,7 @@ def test_source_registry_reload(
     terminal = make_terminal_config(
         sources=[make_entry(f"/tmp/{name}/project-index.yaml", source_id=name) for name in "abc"]
     )
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     # 実行
     statuses = registry.reload(terminal)
     # 検証
@@ -74,7 +81,12 @@ def test_source_registry_reload_when_duplicate_name(
 
     # 準備
     def fake_load(
-        entry: object, *, index: int, lookup: object = None, unit: object = None
+        entry: object,
+        *,
+        index: int,
+        lookup: object = None,
+        unit: object = None,
+        exclusion_check: object,
     ) -> object:
         return make_served_source(id="a"), make_status("a", index)
 
@@ -82,7 +94,7 @@ def test_source_registry_reload_when_duplicate_name(
     terminal = make_terminal_config(
         sources=[make_entry("/tmp/x/project-index.yaml"), make_entry("/tmp/y/project-index.yaml")]
     )
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     # 実行
     statuses = registry.reload(terminal)
     # 検証
@@ -108,7 +120,12 @@ def test_source_registry_reload_when_reading(
     served: list[ServedSource] = [old, new]
 
     def blocking_load(
-        entry: SourceEntry, *, index: int, lookup: object = None, unit: object = None
+        entry: SourceEntry,
+        *,
+        index: int,
+        lookup: object = None,
+        unit: object = None,
+        exclusion_check: object,
     ) -> LoadResult:
         source = served.pop(0)
         if source is new:
@@ -120,7 +137,7 @@ def test_source_registry_reload_when_reading(
     terminal = make_terminal_config(
         sources=[make_entry("/tmp/a/project-index.yaml", source_id="a")]
     )
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     registry.reload(terminal)
     worker = threading.Thread(target=registry.reload, args=(terminal,))
     worker.start()
@@ -141,7 +158,7 @@ def test_source_registry_get(
 ) -> None:
     """配信中を引く（正常系）。"""
     # 準備
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     source = make_served_source(id="a")
     registry._snapshot = ({"a": source}, [make_status("a", 0)])
     # 実行
@@ -155,7 +172,7 @@ def test_source_registry_get_when_not_served(
 ) -> None:
     """外した配信元（異常系）。"""
     # 準備
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     errors = [Violation(path="documents[0].paths", rule="必須のキーが無い")]
     registry._snapshot = ({}, [make_status("b", 0, "not_served", errors=errors)])
     # 実行・検証
@@ -168,7 +185,7 @@ def test_source_registry_get_when_not_served(
 def test_source_registry_get_when_unknown() -> None:
     """無い配信元（異常系）。"""
     # 準備
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     # 実行・検証
     with pytest.raises(UnknownSourceError):
         registry.get("z")
@@ -187,7 +204,7 @@ def test_source_registry_get_when_default_ref_moved(
     terminal = make_terminal_config(
         sources=[make_entry(str(root / "project-index.yaml"), source_id="a")]
     )
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     registry.reload(terminal)
     commit_all(
         root,
@@ -219,7 +236,7 @@ def test_source_registry_get_when_default_ref_moved_with_on_rebuilt(
         sources=[make_entry(str(root / "project-index.yaml"), source_id="a")]
     )
     rebuilt: list[ServedSource] = []
-    registry = SourceRegistry(on_rebuilt=rebuilt.append)
+    registry = SourceRegistry(on_rebuilt=rebuilt.append, exclusion_check=search_exclude_violations)
     registry.reload(terminal)
     commit_all(
         root,
@@ -253,7 +270,7 @@ def test_source_registry_refresh_later(
     terminal = make_terminal_config(
         sources=[make_entry(str(root / "project-index.yaml"), source_id="a")]
     )
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     registry.reload(terminal)
     commit_all(
         root,
@@ -281,7 +298,7 @@ def test_source_registry_refresh_later_when_running(
     terminal = make_terminal_config(
         sources=[make_entry(str(root / "project-index.yaml"), source_id="a")]
     )
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     registry.reload(terminal)
     started = threading.Event()
     release = threading.Event()
@@ -321,7 +338,7 @@ def test_source_registry_refresh_later_when_not_git(
     # 準備
     config = make_source_dir("notes")
     terminal = make_terminal_config(sources=[make_entry(str(config), source_id="notes")])
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     registry.reload(terminal)
     # 実行
     threads = registry.refresh_later(["notes", "z"])
@@ -342,7 +359,12 @@ def test_source_registry_reload_when_loading(
     release = threading.Event()
 
     def blocking_load(
-        entry: SourceEntry, *, index: int, lookup: object = None, unit: object = None
+        entry: SourceEntry,
+        *,
+        index: int,
+        lookup: object = None,
+        unit: object = None,
+        exclusion_check: object,
     ) -> LoadResult:
         entered.set()
         release.wait(timeout=5)
@@ -352,7 +374,7 @@ def test_source_registry_reload_when_loading(
     terminal = make_terminal_config(
         sources=[make_entry("/tmp/a/project-index.yaml", source_id="a")]
     )
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     observed: dict[str, object] = {}
 
     async def scenario() -> None:
@@ -391,7 +413,12 @@ def test_source_registry_reload_when_failed(
 
     # 準備
     def failing_load(
-        entry: SourceEntry, *, index: int, lookup: object = None, unit: object = None
+        entry: SourceEntry,
+        *,
+        index: int,
+        lookup: object = None,
+        unit: object = None,
+        exclusion_check: object,
     ) -> LoadResult:
         msg = "読めない"
         raise RuntimeError(msg)
@@ -400,7 +427,7 @@ def test_source_registry_reload_when_failed(
     terminal = make_terminal_config(
         sources=[make_entry("/tmp/a/project-index.yaml", source_id="a")]
     )
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     errors: list[BaseException] = []
 
     def reload_in_thread() -> None:
@@ -494,12 +521,14 @@ def test_source_registry_load(
         (None, make_status("c", 2, "disabled")),
     ]
 
-    def fake_load(entry: object, *, index: int, lookup: object, unit: object = None) -> object:
+    def fake_load(
+        entry: object, *, index: int, lookup: object, unit: object = None, exclusion_check: object
+    ) -> object:
         return results[index]
 
     monkeypatch.setattr(registry_module, "load_source", fake_load)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b", "c"))
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     # 実行
     registry.load(terminal)
     # 検証
@@ -524,7 +553,7 @@ def test_source_registry_load_when_schema_ref(
     loader = _Loader(make_served_source, make_status)
     monkeypatch.setattr(registry_module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b"))
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     # 実行
     registry.load(terminal)
     # 検証
@@ -548,7 +577,7 @@ def test_source_registry_load_when_lookup_failed(
 
     monkeypatch.setattr(registry_module, "terminal_lookup", failing_lookup)
     terminal = make_terminal_config(sources=_entries(make_entry, "a"))
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     errors: list[BaseException] = []
 
     def work() -> None:
@@ -583,7 +612,7 @@ def test_source_registry_load_when_row_loading(
     loader = _Loader(make_served_source, make_status, blocked=("b",))
     monkeypatch.setattr(registry_module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b"))
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
     loader.entered["b"].wait(timeout=5)
@@ -609,7 +638,7 @@ def test_source_registry_load_when_slow_row(
     loader = _Loader(make_served_source, make_status, blocked=("slow",))
     monkeypatch.setattr(registry_module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "slow", "a"))
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
     loader.entered["slow"].wait(timeout=5)
@@ -642,7 +671,7 @@ def test_source_registry_statuses_with_loading(
         make_entry("/tmp/b/project-index.yaml", source_id=None),
     ]
     terminal = make_terminal_config(sources=entries)
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
     loader.entered["b"].wait(timeout=5)
@@ -675,7 +704,9 @@ def test_source_registry_load_when_requested(
     monkeypatch.setattr(registry_module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b", "c"))
     waiting = threading.Event()
-    registry = SourceRegistry(loading=True, on_waiting=waiting.set)
+    registry = SourceRegistry(
+        loading=True, on_waiting=waiting.set, exclusion_check=search_exclude_violations
+    )
     observed: dict[str, object] = {}
 
     async def scenario() -> None:
@@ -710,7 +741,7 @@ def test_source_registry_load_when_row_failed(
     loader = _Loader(make_served_source, make_status, failing=("broken",))
     monkeypatch.setattr(registry_module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "broken", "sample"))
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
 
     async def scenario() -> None:
         waiter = asyncio.ensure_future(registry.wait_for(ids=["broken"]))
@@ -750,7 +781,9 @@ def test_source_registry_load_when_duplicate_loaded_later(
         ]
     )
     waiting = threading.Event()
-    registry = SourceRegistry(loading=True, on_waiting=waiting.set)
+    registry = SourceRegistry(
+        loading=True, on_waiting=waiting.set, exclusion_check=search_exclude_violations
+    )
 
     async def scenario() -> None:
         worker = threading.Thread(target=registry.load, args=(terminal,))
@@ -795,7 +828,12 @@ def test_source_registry_load_when_duplicate_loaded_later_with_on_rebuilt(
     )
     waiting = threading.Event()
     rebuilt: list[ServedSource] = []
-    registry = SourceRegistry(on_rebuilt=rebuilt.append, loading=True, on_waiting=waiting.set)
+    registry = SourceRegistry(
+        on_rebuilt=rebuilt.append,
+        loading=True,
+        on_waiting=waiting.set,
+        exclusion_check=search_exclude_violations,
+    )
 
     async def scenario() -> None:
         worker = threading.Thread(target=registry.load, args=(terminal,))
@@ -827,7 +865,9 @@ def test_source_registry_load_when_duplicate_loaded_earlier_with_on_rebuilt(
     monkeypatch.setattr(registry_module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "x", "y", with_id=False))
     rebuilt: list[ServedSource] = []
-    registry = SourceRegistry(on_rebuilt=rebuilt.append, loading=True)
+    registry = SourceRegistry(
+        on_rebuilt=rebuilt.append, loading=True, exclusion_check=search_exclude_violations
+    )
     # 実行
     registry.load(terminal)
     # 検証
@@ -850,7 +890,7 @@ def test_source_registry_wait_for(
     loader = _Loader(make_served_source, make_status, blocked=("b",))
     monkeypatch.setattr(registry_module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b"))
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     observed: dict[str, object] = {}
 
     async def scenario() -> None:
@@ -894,7 +934,7 @@ def test_source_registry_wait_for_when_cwd(
             ),
         ]
     )
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     observed: dict[str, object] = {}
 
     async def scenario() -> None:
@@ -932,7 +972,7 @@ def test_source_registry_wait_for_when_id_less_row(
             make_entry("/tmp/m/project-index.yaml"),
         ]
     )
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     observed: dict[str, object] = {}
 
     async def scenario() -> None:
@@ -965,7 +1005,7 @@ def test_source_registry_wait_for_when_cancelled(
     loader = _Loader(make_served_source, make_status, blocked=("b",))
     monkeypatch.setattr(registry_module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b"))
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     observed: dict[str, object] = {}
 
     async def scenario() -> None:
@@ -1003,7 +1043,7 @@ def test_source_registry_get_when_row_loading(
     loader = _Loader(make_served_source, make_status, blocked=("a",))
     monkeypatch.setattr(registry_module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b"))
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
     loader.entered["a"].wait(timeout=5)
@@ -1033,7 +1073,7 @@ def test_source_registry_reload_changed(
     # 準備
     loader = _Loader(make_served_source, make_status)
     monkeypatch.setattr(registry_module, "load_source", loader)
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     registry.reload(make_terminal_config(sources=_entries(make_entry, "a", "b")))
     before = registry.get("a")
     changed = [
@@ -1060,7 +1100,7 @@ def test_source_registry_reload_changed_when_added(
     # 準備
     loader = _Loader(make_served_source, make_status)
     monkeypatch.setattr(registry_module, "load_source", loader)
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     registry.reload(make_terminal_config(sources=_entries(make_entry, "a")))
     loader.order.clear()
     # 実行
@@ -1081,7 +1121,7 @@ def test_source_registry_reload_changed_when_deleted(
     # 準備
     loader = _Loader(make_served_source, make_status)
     monkeypatch.setattr(registry_module, "load_source", loader)
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     registry.reload(make_terminal_config(sources=_entries(make_entry, "a", "b", "c")))
     loader.order.clear()
     # 実行
@@ -1108,12 +1148,14 @@ def test_source_registry_reload_changed_when_not_served(
         "broken": (None, make_status("broken", 1, "not_served")),
     }
 
-    def fake_load(entry: SourceEntry, *, index: int, lookup: SchemaRefLookup) -> LoadResult:
+    def fake_load(
+        entry: SourceEntry, *, index: int, lookup: SchemaRefLookup, exclusion_check: object
+    ) -> LoadResult:
         order.append(str(entry.id))
         return results[str(entry.id)]
 
     monkeypatch.setattr(registry_module, "load_source", fake_load)
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "broken"))
     registry.reload(terminal)
     order.clear()
@@ -1181,13 +1223,17 @@ def test_source_registry_load_when_gated(
     gate = BackgroundGate(sleep=slept.append)
     waiting = threading.Event()
     gated_loader = _UnitLoader(gate, make_served_source, make_status, hold={"a": waiting})
-    registry = SourceRegistry(loading=True, on_waiting=waiting.set, gate=gate)
+    registry = SourceRegistry(
+        loading=True, on_waiting=waiting.set, gate=gate, exclusion_check=search_exclude_violations
+    )
     idle_slept: list[float] = []
     idle_gate = BackgroundGate(sleep=idle_slept.append)
     idle_loader = _UnitLoader(
         idle_gate, make_served_source, make_status, together=threading.Barrier(2, timeout=5)
     )
-    idle_registry = SourceRegistry(loading=True, gate=idle_gate)
+    idle_registry = SourceRegistry(
+        loading=True, gate=idle_gate, exclusion_check=search_exclude_violations
+    )
 
     async def scenario() -> None:
         worker = threading.Thread(
@@ -1221,7 +1267,7 @@ def test_source_registry_docs_served(
 ) -> None:
     """組み込みの配信元を末尾に加える（正常系）。"""
     # 準備
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     source = make_served_source(id="a")
     builtin = make_served_source(id="project-index", builtin=True, scope_write=[])
     registry._snapshot = ({"a": source}, [make_status("a", 0)])
@@ -1238,7 +1284,7 @@ def test_source_registry_get_for_docs(
 ) -> None:
     """組み込みの配信元を参照する（正常系）。"""
     # 準備
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     builtin = make_served_source(id="project-index", builtin=True, scope_write=[])
     registry._builtin = builtin
     # 実行
@@ -1255,7 +1301,7 @@ def test_source_registry_get_for_docs_when_row(
 ) -> None:
     """行の配信元は get と同じ（正常系）。"""
     # 準備
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     source = make_served_source(id="a")
     registry._snapshot = ({"a": source}, [make_status("a", 0)])
     # 実行
@@ -1294,7 +1340,7 @@ def test_source_registry_load_when_builtin(
             "docs/guide/a.md": "# a\n",
         },
     )
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     terminal = make_terminal_config(clone=clone, sources=[])
     registered = make_terminal_config(
         clone=clone,

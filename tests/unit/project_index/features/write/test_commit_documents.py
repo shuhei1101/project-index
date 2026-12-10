@@ -129,7 +129,7 @@ def make_env(
 ) -> Callable[..., WriteEnv]:
     """git リポジトリとそのワークツリー x を持つ配信元と、書き込みの部品を作る関数を返す。"""
 
-    def keep_source(source: ServedSource, _root: Path) -> ServedSource:
+    def keep_source(source: ServedSource, _root: Path, *, exclusion_check: object) -> ServedSource:
         # 配信元はメモリ上の設定で作るため、ワークツリーの設定の再読み込みは受け取った配信元のまま返す
         return source
 
@@ -709,7 +709,7 @@ def test_commit_documents_when_conflict_kind_removed(
 
     monkeypatch.setattr(commit_env.env.registry, "get_for_docs", get_for_docs)
 
-    def load_at(source: ServedSource, root: Path) -> ServedSource:
+    def load_at(source: ServedSource, root: Path, *, exclusion_check: object) -> ServedSource:
         # 一時のワークツリーでは、編集を始めたときの設定を読んだことにする
         return source if root == commit_env.develop else started
 

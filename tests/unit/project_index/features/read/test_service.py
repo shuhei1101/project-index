@@ -673,7 +673,7 @@ def test_get_document_when_sqlite_row(
     make_view_env: Callable[..., SimpleNamespace], make_notes_db: Callable[..., Path]
 ) -> None:
     """SQLite の行の文書の schema を列の説明から作る（正常系）。"""
-    from project_index.features.documents.sqlite_rows import columns_schema
+    from project_index.features.sources.config_rows import columns_schema
 
     # 準備
     table = notes_db_table()

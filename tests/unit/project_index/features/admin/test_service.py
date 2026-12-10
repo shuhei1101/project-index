@@ -18,6 +18,7 @@ from project_index.features.admin.service import (
     version_state,
 )
 from project_index.features.admin.types import CheckProjectRequest, TryConvertRequest
+from project_index.features.search.filters import search_exclude_violations
 from project_index.features.settings.types import (
     SourceEntry,
     TerminalConfig,
@@ -25,7 +26,7 @@ from project_index.features.settings.types import (
 )
 from project_index.features.sources import registry as registry_module
 from project_index.features.sources.registry import SourceRegistry
-from project_index.main import Handlers, build_handlers
+from project_index.main import build_handlers
 from project_index.shared.errors import (
     ConfigNotFoundError,
     ConfigParseError,
@@ -43,7 +44,9 @@ if TYPE_CHECKING:
 
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import SyncReport
-    from project_index.features.sources.types import ServedSource, SourceStatus
+    from project_index.features.settings.types import SourceStatus
+    from project_index.features.sources.types import ServedSource
+    from project_index.server.deps import Handlers
 
 
 BROKEN_CONFIG = "name: {name}\ndocuments:\n  - id: rules\n    schema: schemas/rule.schema.yaml\n"
@@ -190,7 +193,12 @@ def test_get_status_when_loading(
     release = threading.Event()
 
     def load_source(
-        entry: SourceEntry, *, index: int, lookup: object, unit: object = None
+        entry: SourceEntry,
+        *,
+        index: int,
+        lookup: object,
+        unit: object = None,
+        exclusion_check: object,
     ) -> tuple[ServedSource, SourceStatus]:
         del lookup
         if entry.id == "beta":
@@ -205,7 +213,7 @@ def test_get_status_when_loading(
             make_entry("/tmp/beta/project-index.yaml", source_id="beta"),
         ]
     )
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
     entered.wait(timeout=5)
@@ -1200,7 +1208,7 @@ def test_get_status_when_checking_and_exporting(
     """裏の検査と書き出しの最中を返す（正常系）。"""
     # 準備
     handlers = make_handlers(
-        registry=SourceRegistry(),
+        registry=SourceRegistry(exclusion_check=search_exclude_violations),
         checks=SimpleNamespace(checking=True),
         snapshots=SimpleNamespace(exporting=True),
     )

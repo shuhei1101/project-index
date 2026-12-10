@@ -5,11 +5,12 @@ import threading
 import time
 from typing import TYPE_CHECKING, cast
 
+from project_index.server.routes import read as route_module
 from ruamel.yaml import YAML
 
 from project_index.features.documents import store as store_module
 from project_index.features.documents.store import check_sync
-from project_index.features.read import route as route_module
+from project_index.features.search.filters import search_exclude_violations
 from project_index.features.settings.query import load_terminal_config
 from project_index.features.sources import service as sources_service_module
 from project_index.features.sources.service import load_source, validate_source_config
@@ -413,7 +414,7 @@ def _validation_seconds_per_row(tmp_path: Path, write_files: Callable[..., None]
     write_files(root, files)
     value = cast("YamlObject", load_yaml(files["project-index.yaml"]))
     started = time.perf_counter()
-    validate_source_config(value, root=root)
+    validate_source_config(value, root=root, exclusion_check=search_exclude_violations)
     return (time.perf_counter() - started) / CALIBRATION_ROWS
 
 
@@ -479,7 +480,7 @@ def test_normal_when_other_sources_loading(
     [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
     entry = load_terminal_config(env.settings_path, settings=load_settings()).sources[0]
     # 休まずに読み込んだときの配信元（関所を渡さないので休まない）
-    unpaused, _ = load_source(entry, index=0)
+    unpaused, _ = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     assert reached
     assert [status for status, _ in responses] == [200]
     assert [dig(row, "kind") for row in as_yaml_list(dig(responses[0][1], "documents"))] == [

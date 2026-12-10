@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from project_index.features.documents.store import DocumentStore
     from project_index.features.settings.types import SourceEntry, TerminalConfig
     from project_index.features.sources.types import ServedSource
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
     from project_index.shared.settings import Settings
 
 

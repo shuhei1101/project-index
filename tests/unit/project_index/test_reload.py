@@ -9,6 +9,7 @@ from project_index.features.convert.service import ConvertService
 from project_index.features.describe.source_checks import SourceChecks
 from project_index.features.documents.store import DocumentStore
 from project_index.features.history.snapshot import SnapshotStore
+from project_index.features.search.filters import search_exclude_violations
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.validation.service import DocumentChecker
 from project_index.reload import (
@@ -22,8 +23,8 @@ if TYPE_CHECKING:
 
     import pytest
 
-    from project_index.features.settings.types import SourceEntry, TerminalConfig
-    from project_index.features.sources.types import ServedSource, SourceStatus
+    from project_index.features.settings.types import SourceEntry, SourceStatus, TerminalConfig
+    from project_index.features.sources.types import ServedSource
 
 
 SYNC_SCHEMA = "title: rule\ntype: object\nproperties:\n  id: {type: string}\nrequired: [id]\n"
@@ -156,7 +157,7 @@ def test_reload_sources_when_out_of_sync(
     with caplog.at_level(logging.WARNING):
         statuses = reload_sources(
             terminal,
-            registry=SourceRegistry(),
+            registry=SourceRegistry(exclusion_check=search_exclude_violations),
             store=store,
             checker=DocumentChecker(store, timeout_sec=10),
             converter=ConvertService(tmp_path / "converted", store, 10),
@@ -199,7 +200,7 @@ def test_reload_sources_when_alias_and_nav(
     with caplog.at_level(logging.WARNING):
         statuses = reload_sources(
             terminal,
-            registry=SourceRegistry(),
+            registry=SourceRegistry(exclusion_check=search_exclude_violations),
             store=store,
             checker=DocumentChecker(store, timeout_sec=10),
             converter=ConvertService(tmp_path / "converted", store, 10),
@@ -347,7 +348,7 @@ def test_check_and_export_later(
             make_entry(str(tmp_path / "b" / "project-index.yaml"), source_id="b"),
         ]
     )
-    registry = SourceRegistry()
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
     registry.reload(terminal)
     snapshots = SnapshotStore(tmp_path / "snapshots")
     store = DocumentStore(snapshots)

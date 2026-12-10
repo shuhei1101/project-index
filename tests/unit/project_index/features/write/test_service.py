@@ -66,12 +66,12 @@ from tests.conftest import dig, load_yaml
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    from project_index.shared.child_process import ScriptResult
     from ruamel.yaml.comments import CommentedMap
 
     from project_index.features.access.types import Target
     from project_index.features.documents.types import Document
     from project_index.features.settings.types import OnConflictScript
-    from project_index.integrations.scripts import ScriptResult
     from project_index.shared.json_types import YamlObject
 
 
@@ -141,7 +141,7 @@ def make_env(
 ) -> Callable[..., WriteEnv]:
     """git リポジトリとそのワークツリー x を持つ配信元と、書き込みの部品を作る関数を返す。"""
 
-    def keep_source(source: ServedSource, _root: Path) -> ServedSource:
+    def keep_source(source: ServedSource, _root: Path, *, exclusion_check: object) -> ServedSource:
         # 配信元はメモリ上の設定で作るため、ワークツリーの設定の再読み込みは受け取った配信元のまま返す
         return source
 
@@ -1928,7 +1928,7 @@ def test_write_docs_when_no_time_for_generators(
         calls.append(run)
         raise AssertionError
 
-    monkeypatch.setattr(dispatch_module, "run_script", counting)
+    monkeypatch.setattr(dispatch_module, "run_script_at", counting)
     generators = [ScriptEntry(id="index", run=[sys.executable, "-c", "pass"])]
     table = DocumentTable(
         id="rules",

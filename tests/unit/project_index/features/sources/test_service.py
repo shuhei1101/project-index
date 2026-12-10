@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING, cast
 import pytest
 from jsonschema import Draft202012Validator
 
-from project_index.features.settings.types import SourceDirectCommit
+from project_index.features.search.filters import search_exclude_violations
+from project_index.features.settings.types import ExcludedRow, SourceDirectCommit
 from project_index.features.sources import service as service_module
 from project_index.features.sources.service import (
     ConfigViolations,
@@ -29,7 +30,6 @@ from project_index.features.sources.service import (
 from project_index.features.sources.types import (
     DirectCommitConfig,
     DocumentTable,
-    ExcludedRow,
     ScriptEntry,
     ServedSource,
     SourceConfig,
@@ -75,7 +75,9 @@ def test_validate_source_config(source_root: Path) -> None:
     # 準備
     value = _config_value()
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert result == []
 
@@ -85,7 +87,9 @@ def test_validate_source_config_when_required_missing(source_root: Path) -> None
     # 準備
     value = _config_value(documents=[{"id": "rules", "schema": "schemas/rule.schema.yaml"}])
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert result == [Violation(path="documents[0].paths", rule="必須のキーが無い")]
 
@@ -95,7 +99,9 @@ def test_validate_source_config_when_unknown_key(source_root: Path) -> None:
     # 準備
     value = _config_value(mcp={})
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert [(v.path, v.rule) for v in result] == [("mcp", "知らないキー")]
 
@@ -110,7 +116,9 @@ def test_validate_source_config_when_duplicate_id(source_root: Path) -> None:
     }
     value = _config_value(documents=[row, dict(row)])
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert [v.path for v in result] == ["documents[1].id"]
 
@@ -126,7 +134,9 @@ def test_validate_source_config_when_dangling_reference(source_root: Path) -> No
     }
     value = _config_value(documents=[row], validators=[])
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert [(v.path, v.rule) for v in result] == [("documents[0].validators[0]", "存在しない ID")]
 
@@ -137,7 +147,9 @@ def test_validate_source_config_when_schema_missing(source_root: Path) -> None:
     row: YamlValue = {"id": "rules", "paths": ["docs/*.yaml"], "schema": "schemas/none.yaml"}
     value = _config_value(documents=[row])
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert [v.path for v in result] == ["documents[0].schema"]
 
@@ -151,7 +163,7 @@ def test_validate_source_config_when_schema_broken(
     write_files(root, {"schemas/rule.schema.yaml": "a: [\n"})
     value = _config_value()
     # 実行
-    result = validate_source_config(value, root=root)
+    result = validate_source_config(value, root=root, exclusion_check=search_exclude_violations)
     # 検証
     assert [v.path for v in result] == ["documents[0].schema"]
     assert result[0].rule.startswith("スキーマを YAML として読み込めない:")
@@ -180,7 +192,9 @@ def test_check_source_config_when_row_violation(broken_spec_root: Path) -> None:
     value = _config_value()
     as_yaml_list(value["documents"]).append(dict(SPEC_ROW))
     # 実行
-    result = check_source_config(value, root=broken_spec_root)
+    result = check_source_config(
+        value, root=broken_spec_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert result.source == ()
     assert list(result.rows) == [1]
@@ -194,7 +208,9 @@ def test_check_source_config_when_source_violation(broken_spec_root: Path) -> No
     as_yaml_list(value["documents"]).append(dict(SPEC_ROW))
     as_yaml_list(value["documents"]).append(dict(SPEC_ROW))
     # 実行
-    result = check_source_config(value, root=broken_spec_root)
+    result = check_source_config(
+        value, root=broken_spec_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert "documents[2].id" in [v.path for v in result.source]
 
@@ -204,7 +220,7 @@ def test_check_source_config_when_schema_violation(source_root: Path) -> None:
     # 準備
     value = _config_value(documents=[{"id": "rules", "schema": "schemas/rule.schema.yaml"}])
     # 実行
-    result = check_source_config(value, root=source_root)
+    result = check_source_config(value, root=source_root, exclusion_check=search_exclude_violations)
     # 検証
     assert result.rows == {}
     assert [v.path for v in result.source] == ["documents[0].paths"]
@@ -261,7 +277,9 @@ def test_validate_source_config_when_body_file_without_records(source_root: Path
     }
     value = _config_value(documents=[row])
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert [(v.path, v.rule) for v in result] == [
         ("documents[0].body_file", "records と一緒に記載してください")
@@ -279,8 +297,12 @@ def test_validate_source_config_when_write_dates(source_root: Path) -> None:
     valid = _config_value(documents=[{**row, "write_dates": False}])
     invalid = _config_value(documents=[{**row, "write_dates": "no"}])
     # 実行
-    valid_result = validate_source_config(valid, root=source_root)
-    invalid_result = validate_source_config(invalid, root=source_root)
+    valid_result = validate_source_config(
+        valid, root=source_root, exclusion_check=search_exclude_violations
+    )
+    invalid_result = validate_source_config(
+        invalid, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert valid_result == []
     assert [v.path for v in invalid_result] == ["documents[0].write_dates"]
@@ -296,7 +318,9 @@ def test_validate_source_config_when_outside_root(source_root: Path) -> None:
     }
     value = _config_value(documents=[row])
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert [v.path for v in result] == ["documents[0].paths[0]"]
 
@@ -312,7 +336,9 @@ def test_validate_source_config_when_exclude_has_slash(source_root: Path) -> Non
     }
     value = _config_value(documents=[row])
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert result == []
 
@@ -330,7 +356,9 @@ def test_validate_source_config_when_legacy_keys(source_root: Path) -> None:
     }
     value = _config_value(documents=[row])
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     by_path = {v.path: v.rule for v in result}
     assert by_path["documents[0].type"] == "知らないキー"
@@ -346,7 +374,9 @@ def test_validate_source_config_when_tag_master(
     write_files(source_root, {"tags.yaml": "python: Python の規約\n"})
     value = _config_value(tags="tags.yaml")
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert [(v.path, v.rule) for v in result] == [("tags", "知らないキー")]
 
@@ -429,7 +459,7 @@ def test_load_source(
     root = git_repo(sample_files)
     entry = make_entry(str(root / "project-index.yaml"))
     # 実行
-    served, status = load_source(entry, index=0)
+    served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert served is not None
     assert served.id == "sample"
@@ -454,7 +484,7 @@ def test_load_source_when_on_conflict(
     direct_commit = SourceDirectCommit.model_validate({"on_conflict": {"command": ["notify"]}})
     entry = make_entry(str(root / "project-index.yaml"), direct_commit=direct_commit)
     # 実行
-    served, _status = load_source(entry, index=0)
+    served, _status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert served is not None
     assert served.direct_commit_on_conflict is not None
@@ -474,7 +504,7 @@ def test_load_source_when_merged(
     write_files(tmp_path / "local", {"local.yaml": "description: 後の値\n"})
     entry = make_entry([str(root / "project-index.yaml"), str(tmp_path / "local" / "local.yaml")])
     # 実行
-    served, _ = load_source(entry, index=0)
+    served, _ = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert served is not None
     assert served.config.description == "後の値"
@@ -486,7 +516,7 @@ def test_load_source_when_disabled(make_entry: Callable[..., SourceEntry]) -> No
     # 準備
     entry = make_entry("/tmp/none/project-index.yaml", source_id="a", enabled=False)
     # 実行
-    served, status = load_source(entry, index=0)
+    served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert served is None
     assert status.status == "disabled"
@@ -497,7 +527,7 @@ def test_load_source_when_config_missing(make_entry: Callable[..., SourceEntry])
     # 準備
     entry = make_entry("/tmp/none.yaml", source_id="a")
     # 実行
-    served, status = load_source(entry, index=0)
+    served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert served is None
     assert status.status == "not_served"
@@ -514,7 +544,7 @@ def test_load_source_when_config_broken(
     write_files(tmp_path, {"project-index.yaml": "name: [\n"})
     entry = make_entry(str(tmp_path / "project-index.yaml"), source_id="sample")
     # 実行
-    served, status = load_source(entry, index=0)
+    served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert served is None
     assert status.status == "not_served"
@@ -539,7 +569,7 @@ def test_load_source_when_invalid(
     entry = make_entry(str(tmp_path / "project-index.yaml"), source_id="sample")
     # 実行
     with caplog.at_level(logging.ERROR):
-        served, status = load_source(entry, index=0)
+        served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert served is None
     assert status.status == "not_served"
@@ -562,7 +592,7 @@ def test_load_source_when_script_missing(
     write_files(tmp_path, {**sample_files, "project-index.yaml": config})
     entry = make_entry(str(tmp_path / "project-index.yaml"), source_id="sample")
     # 実行
-    served, status = load_source(entry, index=0)
+    served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert served is None
     assert status.status == "not_served"
@@ -590,7 +620,7 @@ def test_load_source_when_version_old(
     entry = make_entry(str(tmp_path / "project-index.yaml"), source_id="sample")
     # 実行
     with caplog.at_level(logging.WARNING):
-        served, status = load_source(entry, index=0)
+        served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert served is not None
     assert status.status == "serving"
@@ -620,7 +650,7 @@ def test_load_source_when_legacy(
     entry = make_entry(str(tmp_path / "project-index.yaml"), source_id="sample")
     # 実行
     with caplog.at_level(logging.ERROR):
-        served, status = load_source(entry, index=0)
+        served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert served is None
     assert status.status == "not_served"
@@ -640,7 +670,7 @@ def test_load_source_when_not_git(
     write_files(tmp_path / "plain", sample_files)
     entry = make_entry(str(tmp_path / "plain" / "project-index.yaml"))
     # 実行
-    served, _ = load_source(entry, index=0)
+    served, _ = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert served is not None
     assert served.is_git is False
@@ -684,7 +714,7 @@ def test_load_source_at(
         sample_files["project-index.yaml"] + extra, encoding="utf-8"
     )
     # 実行
-    result = load_source_at(cloned_source, worktree)
+    result = load_source_at(cloned_source, worktree, exclusion_check=search_exclude_violations)
     # 検証
     assert [row.id for row in result.config.documents] == ["rules", "notes"]
     assert result.root == worktree
@@ -697,7 +727,7 @@ def test_load_source_at_when_config_missing(cloned_source: ServedSource, worktre
     (worktree / "project-index.yaml").unlink()
     # 実行・検証
     with pytest.raises(ValidationFailedError) as exc_info:
-        load_source_at(cloned_source, worktree)
+        load_source_at(cloned_source, worktree, exclusion_check=search_exclude_violations)
     assert [v.path for v in exc_info.value.violations] == ["config[0]"]
 
 
@@ -720,7 +750,7 @@ def test_load_source_at_when_ignored_config(
     path = tmp_path / "wt"
     run_git(root, "worktree", "add", "-b", "feat/x", str(path))
     # 実行
-    result = load_source_at(source, path)
+    result = load_source_at(source, path, exclusion_check=search_exclude_violations)
     # 検証
     assert result.config_files[0] == local
     assert result.root == path
@@ -735,7 +765,7 @@ def test_load_source_at_when_invalid(cloned_source: ServedSource, worktree: Path
     )
     # 実行・検証
     with pytest.raises(ValidationFailedError) as exc_info:
-        load_source_at(cloned_source, worktree)
+        load_source_at(cloned_source, worktree, exclusion_check=search_exclude_violations)
     assert [v.path for v in exc_info.value.violations] == ["documents[0].paths"]
 
 
@@ -753,8 +783,8 @@ def test_load_source_at_when_unchanged(
 
     monkeypatch.setattr(service_module, "assemble_source", counting_assemble_source)
     # 実行
-    first = load_source_at(cloned_source, worktree)
-    second = load_source_at(cloned_source, worktree)
+    first = load_source_at(cloned_source, worktree, exclusion_check=search_exclude_violations)
+    second = load_source_at(cloned_source, worktree, exclusion_check=search_exclude_violations)
     # 検証
     assert second is first
     assert calls == [worktree]
@@ -772,12 +802,12 @@ def test_load_source_at_when_config_changed(
     """設定が変われば作り直す（正常系）。"""
     # 準備
     extra = "  - id: notes\n    paths: [docs/note/*.yaml]\n    schema: schemas/rule.schema.yaml\n"
-    first = load_source_at(cloned_source, worktree)
+    first = load_source_at(cloned_source, worktree, exclusion_check=search_exclude_violations)
     (worktree / "project-index.yaml").write_text(
         sample_files["project-index.yaml"] + extra, encoding="utf-8"
     )
     # 実行（ワークツリーの設定を変えた）
-    changed = load_source_at(cloned_source, worktree)
+    changed = load_source_at(cloned_source, worktree, exclusion_check=search_exclude_violations)
     # 実行（元の配信元を再読み込みした別のオブジェクト）
     reloaded_base = make_served_source(
         id="sample",
@@ -786,7 +816,7 @@ def test_load_source_at_when_config_changed(
         is_git=True,
         repo_root=cloned_source.root,
     )
-    rebuilt = load_source_at(reloaded_base, worktree)
+    rebuilt = load_source_at(reloaded_base, worktree, exclusion_check=search_exclude_violations)
     # 準備（無視した先頭の設定がワークツリーに無い配信元）
     files = {k: v for k, v in sample_files.items() if k != "project-index.yaml"}
     ignored_root = git_repo({**files, ".gitignore": "project-index.local.yaml\n"}, name="ignored")
@@ -801,12 +831,16 @@ def test_load_source_at_when_config_changed(
     )
     ignored_worktree = tmp_path / "ignored-wt"
     run_git(ignored_root, "worktree", "add", "-b", "feat/y", str(ignored_worktree))
-    before_local = load_source_at(ignored_source, ignored_worktree)
+    before_local = load_source_at(
+        ignored_source, ignored_worktree, exclusion_check=search_exclude_violations
+    )
     (ignored_worktree / "project-index.local.yaml").write_text(
         sample_files["project-index.yaml"] + extra, encoding="utf-8"
     )
     # 実行（ワークツリーの同じパスに無視した設定を置いた）
-    after_local = load_source_at(ignored_source, ignored_worktree)
+    after_local = load_source_at(
+        ignored_source, ignored_worktree, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert changed is not first
     assert [row.id for row in changed.config.documents] == ["rules", "notes"]
@@ -838,6 +872,7 @@ def test_assemble_source(
         scope_read=[],
         scope_write=None,
         root_override=root,
+        exclusion_check=search_exclude_violations,
     )
     # 検証
     assert served is not None
@@ -860,7 +895,11 @@ def test_assemble_source_when_script_missing(
     write_files(tmp_path, {**sample_files, "project-index.yaml": config_text})
     # 実行
     served, config, violations = assemble_source(
-        [tmp_path / "project-index.yaml"], source_id=None, scope_read=[], scope_write=None
+        [tmp_path / "project-index.yaml"],
+        source_id=None,
+        scope_read=[],
+        scope_write=None,
+        exclusion_check=search_exclude_violations,
     )
     # 検証
     assert served is None
@@ -966,8 +1005,10 @@ def test_validate_source_config_when_nav_filter(source_root: Path) -> None:
     )
     # 実行
     results = [
-        validate_source_config(valid, root=source_root),
-        validate_source_config(invalid, root=source_root),
+        validate_source_config(valid, root=source_root, exclusion_check=search_exclude_violations),
+        validate_source_config(
+            invalid, root=source_root, exclusion_check=search_exclude_violations
+        ),
     ]
     # 検証
     assert results[0] == []
@@ -982,7 +1023,9 @@ def test_validate_source_config_when_cache_outside_converters(source_root: Path)
         validators=[{"id": "v", "run": ["python3", "scripts/v.py"], "cache": False}]
     )
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert [violation.path for violation in result] == ["validators[0].cache"]
 
@@ -995,7 +1038,7 @@ def test_load_source_when_default_ref(
     root, develop = develop_ahead
     entry = make_entry(str(root / "project-index.yaml"))
     # 実行
-    served, status = load_source(entry, index=0)
+    served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert status.status == "serving"
     assert served is not None
@@ -1022,7 +1065,7 @@ def test_load_source_when_worktree_config(
     run_git(root, "worktree", "add", "-b", "develop", str(worktree))
     entry = make_entry(str(worktree / "project-index.yaml"))
     # 実行
-    served, _ = load_source(entry, index=0)
+    served, _ = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert served is not None
     assert served.worktree_globs == [str(root.resolve() / ".claude/worktrees/*")]
@@ -1047,7 +1090,7 @@ def test_load_source_when_converter_cache(
     )
     entry = make_entry(str(tmp_path / "project-index.yaml"), source_id="sample")
     # 実行
-    served, status = load_source(entry, index=0)
+    served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert status.status == "serving"
     assert served is not None
@@ -1172,7 +1215,9 @@ def test_validate_source_config_when_paths_outside_base(source_root: Path) -> No
     }
     value = _config_value(paths_base="../..", documents=[row])
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert [(v.path, v.rule) for v in result] == [
         ("documents[0].paths[1]", "配信元の外を指しています: ../outside/*.yaml")
@@ -1190,7 +1235,9 @@ def test_validate_source_config_when_paths_base_and_paths_invalid(source_root: P
     }
     value = _config_value(paths_base="sub", documents=[row])
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert sorted(v.path for v in result) == ["documents[0].paths[1]", "paths_base"]
 
@@ -1205,7 +1252,7 @@ def test_load_source_when_paths_base_set(
     repo = git_repo(brain_files)
     entry = make_entry(str(repo / "content/node-docs/brain/project-index.yaml"))
     # 実行
-    served, status = load_source(entry, index=0)
+    served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert status.status == "serving"
     assert served is not None
@@ -1240,7 +1287,7 @@ def test_load_source_when_paths_base_invalid(
     repo = git_repo(files)
     entry = make_entry(str(repo / "content/node-docs/brain/project-index.yaml"))
     # 実行
-    served, status = load_source(entry, index=0)
+    served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert served is None
     assert status.status == "not_served"
@@ -1258,13 +1305,15 @@ def test_load_source_at_when_paths_base_set(
     # 準備
     repo = git_repo(brain_files)
     served, _ = load_source(
-        make_entry(str(repo / "content/node-docs/brain/project-index.yaml")), index=0
+        make_entry(str(repo / "content/node-docs/brain/project-index.yaml")),
+        index=0,
+        exclusion_check=search_exclude_violations,
     )
     assert served is not None
     worktree = tmp_path / "wt"
     run_git(repo, "worktree", "add", "-b", "feat/x", str(worktree))
     # 実行
-    result = load_source_at(served, worktree)
+    result = load_source_at(served, worktree, exclusion_check=search_exclude_violations)
     # 検証
     assert result.root == worktree
     assert result.config_dir == PurePosixPath("content/node-docs/brain")
@@ -1370,7 +1419,12 @@ def test_assemble_source_when_disk_storage(local_repo: Path) -> None:
     config_file = local_repo / "project-index.local.yaml"
     # 実行
     served, _, violations = assemble_source(
-        [config_file], source_id=None, scope_read=[], scope_write=None, storage="disk"
+        [config_file],
+        source_id=None,
+        scope_read=[],
+        scope_write=None,
+        storage="disk",
+        exclusion_check=search_exclude_violations,
     )
     # 検証
     assert violations == []
@@ -1397,6 +1451,7 @@ def test_assemble_source_when_git_storage_outside_work_tree(
         scope_read=[],
         scope_write=None,
         storage="git",
+        exclusion_check=search_exclude_violations,
     )
     # 検証
     assert served is None
@@ -1411,7 +1466,7 @@ def test_load_source_when_disk_storage(
     # 準備
     entry = make_entry(str(local_repo / "project-index.local.yaml"), storage={"type": "disk"})
     # 実行
-    served, status = load_source(entry, index=0)
+    served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 検証
     assert status.status == "serving"
     assert served is not None
@@ -1430,7 +1485,7 @@ def test_load_source_when_git_storage_outside_work_tree(
     write_files(tmp_path / "plain", sample_files)
     entry = make_entry(str(tmp_path / "plain" / "project-index.yaml"), storage={"type": "git"})
     # 実行
-    served, status = load_source(entry, index=1)
+    served, status = load_source(entry, index=1, exclusion_check=search_exclude_violations)
     # 検証
     assert served is None
     assert status.status == "not_served"
@@ -1469,9 +1524,11 @@ def test_load_source_when_unit(
         entered.append("unit")
         yield
 
-    plain, _ = load_source(entry, index=0)
+    plain, _ = load_source(entry, index=0, exclusion_check=search_exclude_violations)
     # 実行
-    served, status = load_source(entry, index=0, unit=unit)
+    served, status = load_source(
+        entry, index=0, unit=unit, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert status.status == "serving"
     assert served is not None
@@ -1516,8 +1573,8 @@ def test_validate_source_config_when_schema_checked_once(
 
     monkeypatch.setattr(Draft202012Validator, "check_schema", classmethod(counting))
     # 実行
-    first = validate_source_config(value, root=root)
-    second = validate_source_config(value, root=root)
+    first = validate_source_config(value, root=root, exclusion_check=search_exclude_violations)
+    second = validate_source_config(value, root=root, exclusion_check=search_exclude_violations)
     # 検証
     assert len(calls) == 2
     assert [v.path for v in first] == ["documents[2].schema", "documents[3].schema"]
@@ -1543,6 +1600,7 @@ def test_assemble_values(
         outside_read=True,
         storage="disk",
         builtin=True,
+        exclusion_check=search_exclude_violations,
     )
     # 検証
     assert violations == []
@@ -1580,6 +1638,7 @@ def test_assemble_values_when_metadata_only_kinds(
         scope_write=[],
         outside_read=True,
         storage="disk",
+        exclusion_check=search_exclude_violations,
     )
     # 検証
     assert violations == []
@@ -1609,6 +1668,7 @@ def test_assemble_values_when_invalid(
         scope_write=[],
         outside_read=True,
         storage="disk",
+        exclusion_check=search_exclude_violations,
     )
     # 検証
     assert served is None
@@ -1704,6 +1764,7 @@ def test_assemble_values_when_config_only(
         scope_write=[],
         outside_read=True,
         storage="disk",
+        exclusion_check=search_exclude_violations,
     )
     # 検証
     assert violations == []
@@ -1755,7 +1816,9 @@ def test_validate_source_config_when_search_exclude_invalid(source_root: Path) -
         ]
     )
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert [v.path for v in result] == [
         "documents[0].search_exclude.op",
@@ -1777,7 +1840,9 @@ def test_validate_source_config_when_search_exclude(source_root: Path) -> None:
         ]
     )
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert result == []
 
@@ -1794,7 +1859,9 @@ def test_validate_source_config_when_sqlite(source_root: Path) -> None:
     # 準備
     value = _config_value(documents=[{"id": "notes_db", "sqlite": _SQLITE}])
     # 実行
-    violations = validate_source_config(value, root=source_root)
+    violations = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     config = SourceConfig.model_validate(value)
     # 検証
     assert violations == []
@@ -1824,7 +1891,9 @@ def test_validate_source_config_when_sqlite_with_file_keys(
     # 準備
     value = _config_value(documents=[{"id": "notes_db", **row}])
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert [v.path for v in result] == ["documents[0]"]
     assert key in result[0].rule
@@ -1850,6 +1919,8 @@ def test_validate_source_config_when_sqlite_invalid(
     # 準備
     value = _config_value(documents=[{"id": "notes_db", "sqlite": {**_SQLITE, **override}}])
     # 実行
-    result = validate_source_config(value, root=source_root)
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
     # 検証
     assert [v.path for v in result] == [path]
