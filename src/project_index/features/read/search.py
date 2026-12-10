@@ -55,10 +55,8 @@ def search_words(
                 document.body, words, context_lines=CONTEXT_LINES, max_count=SNIPPETS_PER_DOC
             ),
             match_count=count_matches(document.body, [condition]),
-            excluded=True if flag else None,
+            excluded=flag,
         )
         for document, flag in matched[:limit]
     ]
-    return SearchResult(
-        total_count=len(matched), items=items, excluded_count=excluded_count or None
-    )
+    return SearchResult(total_count=len(matched), items=items, excluded_count=excluded_count)

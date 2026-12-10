@@ -35,7 +35,8 @@ def _client(
     )
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     register_error_handlers(app)
-    app.include_router(build_session_start_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_session_start_router())
     return TestClient(app), config.parent
 
 

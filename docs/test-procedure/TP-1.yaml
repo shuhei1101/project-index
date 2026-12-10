@@ -13,7 +13,7 @@ layers:
       ```bash
       uv run pytest tests/unit/
       ```
-    description: pytest で実行する。プロセスの外のもの（ネットワーク・常駐のサーバー）に依存しない。モジュールの行数（`test_module_lines.py`）と設計書との一致（`test_module_docs.py`）の検査もこの層で実行する。
+    description: pytest で実行する。プロセスの外のもの（ネットワーク・常駐のサーバー）に依存しない。モジュールの行数（`test_module_lines.py`）と設計書との一致（`test_module_docs.py`）と、配置した OpenAPI との一致（`test_openapi.py`）の検査もこの層で実行する。
     prerequisites:
       - 外部依存なし
     run_one:

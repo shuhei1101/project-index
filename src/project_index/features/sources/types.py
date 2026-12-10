@@ -62,22 +62,22 @@ class DocumentTable(BaseModel):
 
     id: str
     # `sqlite` を持つ行は空
-    paths: list[str] = Field(default_factory=list[str])
+    paths: list[str] = Field(default=[])
     # 文字列は配信元の直下からの相対パス、`SchemaRef` はほかの配信元のリビジョンのスキーマ。`sqlite` を持つ行は `None`
     schema_path: str | SchemaRef | None = Field(default=None, validation_alias="schema")
     title: str | None = None
     enabled: bool = True
-    validators: list[str] = Field(default_factory=list[str])
+    validators: list[str] = Field(default=[])
     converter: str | None = None
     writable: bool | None = None
-    after_write: list[str] = Field(default_factory=list[str])
+    after_write: list[str] = Field(default=[])
     search: bool = True
     records: str | None = None
     body_file: str | None = None
     # 偽なら Git 管理外の配信元でも、この行の文書を書き換えるときに `created`・`updated` を付けない
     write_dates: bool = True
-    metadata: dict[str, str] = Field(default_factory=dict[str, str])
-    exclude: list[str] = Field(default_factory=list[str])
+    metadata: dict[str, str] = Field(default={})
+    exclude: list[str] = Field(default=[])
     alias_type: str | None = None
     # `search_docs` の `filter` と同じ構造の、既定の検索から除く文書の条件（読み込んだ辞書のまま）
     search_exclude: YamlObject | None = None
@@ -185,7 +185,7 @@ class SourceConfig(BaseModel):
         validation_alias=AliasPath("related", "types"),
     )
     diff_ignore_keys: list[str] = Field(
-        default_factory=lambda: ["updated"], validation_alias=AliasPath("diff", "ignore_keys")
+        default=["updated"], validation_alias=AliasPath("diff", "ignore_keys")
     )
     github_repository: str | None = Field(
         default=None, validation_alias=AliasPath("github", "repository")
@@ -195,7 +195,7 @@ class SourceConfig(BaseModel):
     )
     # `decisions.folders`。設計書の `decisions` の検討事項の文書を探す話し合いの記録のフォルダ
     decision_folders: list[str] = Field(
-        default_factory=list[str], validation_alias=AliasPath("decisions", "folders")
+        default=[], validation_alias=AliasPath("decisions", "folders")
     )
     description: str = ""
     instructions: str = ""

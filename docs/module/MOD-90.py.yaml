@@ -17,9 +17,7 @@ diagrams:
         待ち受けの開始 ..> アプリの組み立て
         アプリの組み立て ..> 文書の MCP の組み立て
         アプリの組み立て ..> 管理の MCP の組み立て
-        アプリの組み立て ..> 端末の設定の入口
-        アプリの組み立て ..> 読み取り API の入口
-        アプリの組み立て ..> セッションの開始のルーター
+        アプリの組み立て ..> ルーターの登録
         アプリの組み立て ..> 例外の変換の登録
         アプリの組み立て ..> 操作の識別子
         アプリの組み立て ..> アプリの寿命
@@ -39,13 +37,7 @@ diagrams:
         class 管理の MCP の組み立て {
           <<function>>
         }
-        class 端末の設定の入口 {
-          <<function>>
-        }
-        class 読み取り API の入口 {
-          <<function>>
-        }
-        class セッションの開始のルーター {
+        class ルーターの登録 {
           <<function>>
         }
         class 例外の変換の登録 {
@@ -60,11 +52,54 @@ diagrams:
         click 待ち受けの開始 href "id:MOD-89#functions[run_serve]"
         click 文書の MCP の組み立て href "id:MOD-94#functions[build_docs_mcp]"
         click 管理の MCP の組み立て href "id:MOD-93#functions[build_admin_mcp]"
-        click 端末の設定の入口 href "id:MOD-65#functions[build_settings_router]"
-        click 読み取り API の入口 href "id:MOD-126#functions[build_read_router]"
-        click セッションの開始のルーター href "id:MOD-61#functions[build_session_start_router]"
         click 例外の変換の登録 href "id:MOD-91#functions[register_error_handlers]"
         click アプリの寿命 href "id:MOD-92#functions[build_lifespan]"
+  - name: ルーター
+    diagram: |-
+      classDiagram
+        direction TD
+        アプリの組み立て ..> ルーターの登録
+        OpenAPI の作成 ..> ルーターの登録
+        ルーターの登録 ..> 読み取り API の入口
+        ルーターの登録 ..> 端末の設定の入口
+        ルーターの登録 ..> 書き込みの API の入口
+        ルーターの登録 ..> セッションの開始のルーター
+        ルーターの登録 ..> 書き込みの後の通知のルーター
+        読み取り API の入口 ..> 配線済みの関数の取得 : 要求ごとに受け取る
+        class アプリの組み立て {
+          <<function>>
+        }
+        class OpenAPI の作成 {
+          <<function>>
+        }
+        class ルーターの登録 {
+          <<function>>
+        }
+        class 読み取り API の入口 {
+          <<function>>
+        }
+        class 端末の設定の入口 {
+          <<function>>
+        }
+        class 書き込みの API の入口 {
+          <<function>>
+        }
+        class セッションの開始のルーター {
+          <<function>>
+        }
+        class 書き込みの後の通知のルーター {
+          <<function>>
+        }
+        class 配線済みの関数の取得 {
+          <<function>>
+        }
+        click OpenAPI の作成 href "id:MOD-272#functions[build_openapi]"
+        click 読み取り API の入口 href "id:MOD-126#functions[build_read_router]"
+        click 端末の設定の入口 href "id:MOD-65#functions[build_settings_router]"
+        click 書き込みの API の入口 href "id:MOD-183#functions[build_write_router]"
+        click セッションの開始のルーター href "id:MOD-61#functions[build_session_start_router]"
+        click 書き込みの後の通知のルーター href "id:MOD-176#functions[build_post_write_router]"
+        click 配線済みの関数の取得 href "id:MOD-271#functions[get_handlers]"
 classes:
   - name: SlashlessMcpPathMiddleware
     title: MCP のパスの補い
@@ -161,11 +196,11 @@ functions:
       description: 組み立てたアプリ
     process: |-
       1. 文書の MCP と管理の MCP を組み立てる（文書の MCP の組み立て・管理の MCP の組み立て）
-      2. 2 つの MCP と会話の記録を渡して寿命を作り（アプリの寿命）、`FastAPI(lifespan=..., docs_url=None, redoc_url=None, openapi_url=None, generate_unique_id_function=route_operation_id)` を作る（操作の識別子）
+      2. 2 つの MCP と会話の記録を渡して寿命を作り（アプリの寿命）、`FastAPI(lifespan=..., docs_url=None, redoc_url=None, openapi_url=None, generate_unique_id_function=route_operation_id)` を作り（操作の識別子）、`app.state.handlers` に配線済みの関数を入れる（ルートは配線済みの関数の取得で受け取る）
       3. 例外の変換を登録する（例外の変換の登録）
       4. `DOCS_MCP_PATH` に文書の MCP、`ADMIN_MCP_PATH` に管理の MCP の `streamable_http_app(streamable_http_path="/", stateless_http=True, json_response=True)` をマウントする
       5. `app.add_middleware(SlashlessMcpPathMiddleware, paths=(DOCS_MCP_PATH, ADMIN_MCP_PATH))` で、スラッシュ無しの MCP のパスをルーティングの前に補う（MCP のパスの補い）
-      6. 読み取り API の入口・端末の設定の入口・書き込みの API の入口・セッションの開始（セッションの開始のルーター）・書き込みの後の通知（書き込みの後の通知のルーター）のルーターを登録する
+      6. ルーターを登録する（ルーターの登録）
       7. アプリを返す
     unit_tests:
       - name: test_build_app
@@ -212,4 +247,30 @@ functions:
         condition: '`tags=[]`・`name="x"` のルート'
         mock: なし
         expected: '`x`'
+  - name: include_routers
+    title: ルーターの登録
+    kind: 関数
+    container: project_index/server/app.py
+    usecase: 起動
+    role: 合成
+    summary: 読み取り API・端末の設定の API・書き込みの API・セッションの開始・書き込みの後の通知のルーターをアプリに登録する
+    scope: public
+    args:
+      - name: app
+        title: アプリ
+        type: fastapi.FastAPI
+        required: true
+        passing: positional
+        description: 登録先
+    returns:
+      type: None
+      description: なし
+    process: 1. 読み取り API の入口・端末の設定の入口・書き込みの API の入口・セッションの開始のルーター・書き込みの後の通知のルーターの順に作り、`app.include_router` で登録する（どのルーターも作るときに配線済みの関数を受け取らない）
+    unit_tests:
+      - name: test_include_routers
+        case: 正常
+        summary: 配線済みの関数を持たないアプリに全てのルートを登録する
+        condition: '`app.state.handlers` を持たない `FastAPI()` を指定する'
+        mock: なし
+        expected: アプリのルートに `/sources/{source}/docs/{path}`・`/settings/sources`（GET・PUT・POST）・`POST /sources/{source}/commits`・`POST /_admin/session-start`・`POST /_admin/post-write` がある
 visibility: internal

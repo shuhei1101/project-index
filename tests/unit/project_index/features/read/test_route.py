@@ -27,7 +27,8 @@ def _client(handlers: Any) -> TestClient:
     """読み取り API のルーターと例外の変換を載せたアプリのテスト用のクライアントを作る。"""
     app = FastAPI()
     register_error_handlers(app)
-    app.include_router(build_read_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_read_router())
     return TestClient(app)
 
 
@@ -157,9 +158,9 @@ def test_build_read_router_when_include_excluded(
     # 検証
     assert default["excludedCount"] == 1
     assert [item["id"] for item in default["items"]] == ["a1"]
-    assert "excluded" not in default["items"][0]
-    assert "excludedCount" not in included
-    assert [item.get("excluded") for item in included["items"]] == [None, True]
+    assert [item["excluded"] for item in default["items"]] == [False]
+    assert included["excludedCount"] == 0
+    assert [item["excluded"] for item in included["items"]] == [False, True]
     assert [item["excluded"] for item in documents["documents"]] == [False, True]
 
 

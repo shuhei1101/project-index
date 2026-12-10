@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_serializer
 
+from project_index.features.search.types import Condition, Group
+from project_index.features.sources.schema_ref import SchemaRef
+from project_index.features.sources.types import DocumentTable, SourceConfig
 from project_index.shared.api_model import ApiModel
 
 
@@ -56,8 +59,8 @@ class SearchItem(ApiModel):
     snippets: list[str]
     # 本文のうち snippets と同じ条件に該当した行の数（snippets の上限に関わらず全ての行を数える）
     match_count: int
-    # `include_excluded` で返却した `search_exclude` に該当する文書だけ `True`。`None` は応答に出さない
-    excluded: bool | None = Field(default=None, exclude_if=lambda value: value is None)
+    # `include_excluded` で返却した `search_exclude` に該当する文書だけ `True`
+    excluded: bool = False
 
 
 class SearchResult(ApiModel):
@@ -65,8 +68,8 @@ class SearchResult(ApiModel):
 
     total_count: int
     items: list[SearchItem]
-    # `search_exclude` に該当して除いた文書の件数。`None` は応答に出さない
-    excluded_count: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    # `search_exclude` に該当して除いた文書の件数
+    excluded_count: int = 0
 
 
 class RefItem(ApiModel):
@@ -101,17 +104,112 @@ class SourceConfigDirectCommit(ApiModel):
     metadata_only_kinds: list[str] = Field(default_factory=list[str])
 
 
+class SourceNavAuto(BaseModel):
+    """配信元の設定の `nav` の項目の `auto`。"""
+
+    document: str | None = None
+    # 項目のパスか、フォルダでグループ化する `@folder`
+    group_by: str | None = None
+    filter: Condition | Group | None = None
+
+
+class SourceNavItem(BaseModel):
+    """配信元の設定の `nav.tabs[].items[]`（入れ子を含む）の 1 件。"""
+
+    # 画面が参照する `group`・`page`・`title` などの追加のキーは値のまま持つ
+    model_config = ConfigDict(extra="allow")
+
+    items: list[SourceNavItem] | None = None
+    auto: SourceNavAuto | None = None
+
+
+class SourceNavTab(BaseModel):
+    """配信元の設定の `nav.tabs[]` の 1 件。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str
+    items: list[SourceNavItem]
+
+
+class SourceNav(BaseModel):
+    """配信元の設定の `nav`。キーは配信元の設定のまま snake_case にする。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tabs: list[SourceNavTab] = Field(default=[])
+
+
+class SourceDocumentRow(DocumentTable):
+    """配信元の設定の取得の `documents[]` の 1 件。キーは配信元の設定のまま snake_case にする。"""
+
+    model_config = ConfigDict(serialize_by_alias=True)
+
+    schema_path: str | SchemaRef | None = Field(
+        default=None, validation_alias="schema", serialization_alias="schema"
+    )
+
+    @classmethod
+    def from_domain(cls, row: DocumentTable) -> Self:
+        """配信元の設定の文書の行を、既定値を埋めた応答の行にする。"""
+        return cls.model_validate(row.model_dump())
+
+
+class SourceDiff(BaseModel):
+    """配信元の設定の取得の `diff`。"""
+
+    ignore_keys: list[str] = Field(default=SourceConfig.model_fields["diff_ignore_keys"].default)
+
+
+class SourceDecisions(BaseModel):
+    """配信元の設定の取得の `decisions`。"""
+
+    folders: list[str] = Field(default=SourceConfig.model_fields["decision_folders"].default)
+
+
 class SourceConfigResponse(ApiModel):
     """GET `/sources/{source}/config` の応答。"""
 
-    nav: dict[str, Any] | None
-    documents: list[dict[str, Any]]
-    decisions: dict[str, list[str]]
+    nav: SourceNav | None
+    documents: list[SourceDocumentRow]
+    decisions: SourceDecisions
     github: GitHubTarget | None
-    # 中のキー `ignore_keys` は配信元の設定から写したまま camelCase にしないため辞書で持つ
-    diff: dict[str, list[str]]
+    diff: SourceDiff
     direct_commit: SourceConfigDirectCommit
     schemas: dict[str, dict[str, Any]] | None = None
+
+    @field_serializer("nav")
+    def serialize_nav(self, nav: SourceNav | None) -> dict[str, JsonValue] | None:
+        """`nav` を配信元の設定に記載したキーだけの辞書にする。"""
+        if nav is None:
+            return None
+        return nav.model_dump(by_alias=True, mode="json", exclude_unset=True)
+
+
+class DocumentCommonKeys(BaseModel):
+    """文書の一覧・文書の取得の `common_keys`。キーは `METADATA_KEYS` の名前のまま snake_case にする。"""
+
+    id: str | None = None
+    name: str | None = None
+    description: str | None = None
+    # 文字列か `name` を持つオブジェクトの並び
+    tags: list[JsonValue] | None = None
+    main_tags: list[JsonValue] | None = None
+    # `to`・`type` を持つオブジェクトの並び
+    related: list[JsonValue] | None = None
+    status: str | None = None
+    alias_type: str | None = None
+    aliases: list[JsonValue] | None = None
+    command: str | None = None
+    cwd: str | None = None
+    url: str | None = None
+    avoid: list[JsonValue] | None = None
+    skill: str | None = None
+    tool: str | None = None
+    path: str | None = None
+    port: int | None = None
+    replacement: str | None = None
+    visibility: str | None = None
 
 
 class DocumentListItem(ApiModel):
@@ -125,8 +223,16 @@ class DocumentListItem(ApiModel):
     tags: list[str] = Field(default_factory=list[str])
     visibility: str | None = None
     body_path: str | None = None
-    # 中のキーは `METADATA_KEYS` の名前のまま返すため辞書で持つ
-    common_keys: dict[str, Any] | None = None
+    common_keys: DocumentCommonKeys | None = None
+
+    @field_serializer("common_keys")
+    def serialize_common_keys(
+        self, common_keys: DocumentCommonKeys | None
+    ) -> dict[str, JsonValue] | None:
+        """`common_keys` を文書に有るキーだけの辞書にする。"""
+        if common_keys is None:
+            return None
+        return common_keys.model_dump(mode="json", exclude_unset=True)
 
 
 class DocumentListEntry(DocumentListItem):

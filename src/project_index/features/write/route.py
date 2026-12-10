@@ -21,7 +21,8 @@ from project_index.features.write.types import (
     CommitDocumentsResponse,
     SourceConfigFileResponse,
 )
-from project_index.server.error_handlers import problem_of
+from project_index.server.deps import HandlersDep
+from project_index.server.error_handlers import PROBLEM_RESPONSES, problem_of
 from project_index.server.origin import require_same_origin
 from project_index.shared.deadline import CallLimits, Deadline
 from project_index.shared.errors import SourceNotServedError, UnknownSourceError
@@ -62,13 +63,17 @@ def _finish(handlers: Handlers, pending: CommitDocumentsPending) -> CommitDocume
     )
 
 
-def build_write_router(handlers: Handlers) -> APIRouter:
+def build_write_router() -> APIRouter:
     """書き込みの API のルートを持つルーターを作る。"""
-    router = APIRouter(tags=["write"], dependencies=[Depends(require_same_origin)])
+    router = APIRouter(
+        tags=["write"],
+        dependencies=[Depends(require_same_origin)],
+        responses=PROBLEM_RESPONSES,
+    )
 
     @router.post("/sources/{source}/commits", name="commit_documents")
     async def commit_documents_route(
-        source: str, body: CommitDocumentsBody
+        handlers: HandlersDep, source: str, body: CommitDocumentsBody
     ) -> CommitDocumentsResponse:
         # 期限は要求を受けた時刻から数える
         started = time.monotonic()
@@ -103,7 +108,9 @@ def build_write_router(handlers: Handlers) -> APIRouter:
         name="get_source_config_file",
         response_model=SourceConfigFileResponse,
     )
-    def get_source_config_file(source: str) -> SourceConfigFileResponse | JSONResponse:
+    def get_source_config_file(
+        handlers: HandlersDep, source: str
+    ) -> SourceConfigFileResponse | JSONResponse:
         try:
             served = handlers.registry.get_for_docs(source)
         except UnknownSourceError as error:

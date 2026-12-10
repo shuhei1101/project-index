@@ -25,13 +25,6 @@ functions:
     scope: public
     is_async: false
     thread_safe: true
-    args:
-      - name: handlers
-        title: 部品
-        type: Handlers
-        required: true
-        passing: positional
-        description: 起動時に作った部品
     returns:
       type: APIRouter
       description: '`POST /_admin/session-start` を持つルーター'
@@ -40,6 +33,7 @@ functions:
       2. 要求ごとに、本文を `SessionStartRequest.model_validate` で検証する
          - 検証に失敗した場合、違反を `{キー}: {理由}` にして `ValidationFailedError` を送出する
       3. 記録を削除し、応答にする（セッションの開始、文書の MCP の実行スロット（`handlers.slots.run_docs`））
+      4. 配線済みの関数を引数 `handlers: HandlersDep`（[配線済みの関数の依存](id:MOD-271#constants[HandlersDep])）で受け取る
     exceptions:
       - name: ValidationFailedError
         condition: '`session_id`・`reason` が無い、型が違う、`reason` が選択肢の外'

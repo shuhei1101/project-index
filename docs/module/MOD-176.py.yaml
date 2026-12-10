@@ -15,13 +15,6 @@ functions:
     scope: public
     is_async: false
     thread_safe: true
-    args:
-      - name: handlers
-        title: 部品
-        type: Handlers
-        required: true
-        passing: positional
-        description: 起動時に作った部品
     returns:
       type: APIRouter
       description: '`POST /_admin/post-write` を持つルーター'
@@ -32,6 +25,7 @@ functions:
       3. 配信元の一覧が読み込み中（`handlers.registry.loading`）なら、`notices` を空・`additional_context` を空文字にして返す（以降の手順は実行しない）
       4. 要求の記録の範囲（`handlers.slots.request("post_write", sources=source_ids_of(paths, served), executor="post_write")`）の中で、書き込みの後の通知の判定を 書き込みの後の通知の判定の実行スロット（`handlers.slots.try_run_post_write`） で呼び、応答にする
          - `None`（実行スロットが全て使用中）なら、`notices` を空・`additional_context` を空文字にして返す
+      5. 配線済みの関数を引数 `handlers: HandlersDep`（[配線済みの関数の依存](id:MOD-271#constants[HandlersDep])）で受け取る
     exceptions:
       - name: ValidationFailedError
         condition: '`session_id` が無い、`paths` が空、型が違う'

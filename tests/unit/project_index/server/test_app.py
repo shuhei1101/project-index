@@ -5,11 +5,12 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from fastapi.routing import APIRoute
+from fastapi import FastAPI
+from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 
 from project_index.server import app as app_module
-from project_index.server.app import build_app, route_operation_id
+from project_index.server.app import build_app, include_routers, route_operation_id
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -170,3 +171,32 @@ def test_route_operation_id_when_no_tag() -> None:
     result = route_operation_id(route)
     # 検証
     assert result == "x"
+
+
+def _route_methods(app: FastAPI) -> set[tuple[str, str]]:
+    """アプリに登録したルートのパスとメソッドの組を返却する。"""
+    # include したルーターは app.routes に展開されないため、ルートごとに展開する
+    return {
+        (context.path, method)
+        for context in iter_route_contexts(app.routes)
+        if isinstance(context.original_route, APIRoute) and context.path is not None
+        for method in context.methods or set()
+    }
+
+
+def test_include_routers() -> None:
+    """配線済みの関数を持たないアプリに全てのルートを登録する（正常系）。"""
+    # 準備
+    app = FastAPI()
+    # 実行
+    include_routers(app)
+    # 検証
+    assert {
+        ("/sources/{source}/docs/{path:path}", "GET"),
+        ("/settings/sources", "GET"),
+        ("/settings/sources", "PUT"),
+        ("/settings/sources", "POST"),
+        ("/sources/{source}/commits", "POST"),
+        ("/_admin/session-start", "POST"),
+        ("/_admin/post-write", "POST"),
+    } <= _route_methods(app)

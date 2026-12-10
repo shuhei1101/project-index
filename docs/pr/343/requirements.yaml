@@ -1,0 +1,156 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 画面のサーバーが取得する配信元の設定の文書の行に既定値が埋まり、検索の結果の除外の真偽と件数が常に値を持つ。読み取る流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 端末の設定の配信元の行の型と既定値を契約のファイルに記載する。変更の流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/interface/IF-23.yaml
+    new: false
+    change: 応答の documents[]・diff・decisions を型と既定を持つ構造にし、documents[] は既定値を埋めた行を返却する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:19:36.921945+00:00'
+  - page: docs/interface/IF-28.yaml
+    new: false
+    change: 応答の items[].excluded・excludedCount を既定 false・0 の非 nullable にし、識別子と operationId を実装の read-search_words に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:19:36.921945+00:00'
+  - page: docs/module/MOD-90.py.yaml
+    new: false
+    change: ルーターの登録を関数に分け、配線済みの関数を app.state に保持する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:50:54.569933+00:00'
+  - page: docs/module/MOD-120.yaml
+    new: false
+    change: 受け持つことに OpenAPI の作成を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:50:54.569933+00:00'
+  - page: docs/module/MOD-79.py.yaml
+    new: false
+    change: SourceConfigResponse の documents・diff・decisions のモデルと、SearchItem・SearchResult の既定を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:50:54.569933+00:00'
+  - page: docs/module/MOD-126.py.yaml
+    new: false
+    change: ルートが配線済みの関数を依存の注入で受け取り、失敗の応答を problem+json で宣言する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:50:54.569933+00:00'
+  - page: docs/module/MOD-125.py.yaml
+    new: false
+    change: 配信元の設定の取得で文書の行を既定値を埋めたモデルで返却する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:50:54.569933+00:00'
+  - page: docs/module/MOD-65.py.yaml
+    new: false
+    change: ルートが配線済みの関数を依存の注入で受け取り、失敗の応答を problem+json で宣言する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:50:54.569933+00:00'
+  - page: docs/module/MOD-91.py.yaml
+    new: false
+    change: problem+json の本文のモデルと、OpenAPI の 4xx・5xx の応答を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:50:54.569933+00:00'
+  - page: docs/layout/LAY-73-1.yaml
+    new: false
+    change: schemas/ に OpenAPI（openapi.json）を配置する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:50:54.569933+00:00'
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: OpenAPI を書き出すコマンドを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:50:54.569933+00:00'
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: 単体テストの層で配置した OpenAPI との一致を検査する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:50:54.569933+00:00'
+  - page: docs/library/LIB-1.yaml
+    new: false
+    change: OpenAPI の作成・失敗の応答の宣言・依存の注入で使用する API を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:50:54.569933+00:00'
+  - page: docs/guide/HTTPのAPI.md
+    new: false
+    change: OpenAPI の配置先と、他のリポジトリから参照する方法を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T14:38:32.758029+00:00'
+  - page: schemas/files.yaml
+    new: false
+    change: schemas/openapi.json の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T15:03:49.089734+00:00'
+  - page: docs/interface/IF-29.yaml
+    new: false
+    change: operationId を実装のタグに合わせて read-list_refs に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:19:36.921945+00:00'
+  - page: docs/module/MOD-271.py.yaml
+    new: true
+    change: ルートが配線済みの関数を受け取る依存の注入を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:51:01.585690+00:00'
+  - page: docs/module/MOD-272.py.yaml
+    new: true
+    change: 読み取り API・端末の設定の API の OpenAPI の作成と生成を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:51:01.585690+00:00'
+  - page: docs/module/MOD-71.py.yaml
+    change: 文書の行と配信元の設定の既定値を値で指定する決まりを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:51:01.585690+00:00'
+  - page: docs/module/MOD-183.py.yaml
+    change: ルートが配線済みの関数を依存の注入で受け取り、失敗の応答を problem+json で宣言する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:51:01.585690+00:00'
+  - page: docs/module/MOD-61.py.yaml
+    change: ルートが配線済みの関数を依存の注入で受け取る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:51:01.585690+00:00'
+  - page: docs/module/MOD-176.py.yaml
+    change: ルートが配線済みの関数を依存の注入で受け取る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:51:01.585690+00:00'
+scope_out:
+  - item: 書き込みの API（POST /sources/{source}/commits）を OpenAPI に含める
+    reason: 今の判断は含めない。起点 Issue の対象は読み取り API と端末の設定の API で、利用する側の追記にも書き込みの API は無い。/sources の下にあるため含めるかは判断が分かれ、レビューで確定する
+    plan: '344'
+  - item: 実行中のサーバーで OpenAPI（/openapi.json・/docs）を公開する
+    reason: 起点 Issue が実行中のサーバーの openapi_url=None を変えない範囲にしている
+    plan: none
+  - item: 配信元の設定の取得の schemas（種類ごとの JSON Schema）の中身に型を付ける
+    reason: 中身は配信元が種類ごとに定める任意の JSON Schema で、project-index がキーを定めていないため型にできない。辞書のまま返却する
+    plan: none
+  - item: 共通のキーの値が型に合わない文書を、読み込みで検査して管理の MCP の状態（同期の報告）に出す
+    reason: この作業では読み取り API の変換で合わない値を除き、サーバーのログに警告を出す。同期の報告へ出すには管理の MCP のインターフェース（IF-8・IF-12）と文書のストアの読み込みを変える必要があり、OpenAPI を配置する要望に含まれない
+    plan: '345'
+  - item: docs/module/index.yaml に MOD-267〜MOD-270 の行が無い
+    reason: 設計書は存在するが一覧の行が欠けている。この作業の変更とは関係しない既存のずれ
+    plan: '346'

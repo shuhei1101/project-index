@@ -19,6 +19,8 @@ diagrams:
         読み取り API の入口 ..> 文書の取得
         読み取り API の入口 ..> 検討事項の ID の一覧
         読み取り API の入口 ..> 検討事項の文書の取得
+        文書の一覧 ..> 共通のキーの変換
+        文書の取得 ..> 共通のキーの変換
         文書の取得 ..> 文書のページの特定
         文書の取得 ..> 変換
         文書の取得 ..> リビジョンのファイルの日時
@@ -40,6 +42,9 @@ diagrams:
           <<function>>
         }
         class 検討事項の文書の取得 {
+          <<function>>
+        }
+        class 共通のキーの変換 {
           <<function>>
         }
         class 文書のページの特定 {
@@ -93,9 +98,9 @@ functions:
       description: 配信元の設定の応答
     process: |-
       1. 重ねた後の配信元の設定（`target.source.config`）から `nav`・`documents`・`decisions`・`github` を取り出す
-      2. `documents[]` の各行から `validators`・`converters`・`generators` のコマンドを除く
-      3. `decisions` が無ければ `{folders: []}` にする
-      4. `diff` に `{ignore_keys: 配信元の設定の diff_ignore_keys}` を入れる
+      2. `documents[]` の各行を `SourceDocumentRow.from_domain` で既定値を埋めた応答の行にする（行は `validators`・`converters`・`generators` のコマンドを持たない）
+      3. `decisions` に `SourceDecisions(folders=配信元の設定の decision_folders)` を入れる
+      4. `diff` に `SourceDiff(ignore_keys=配信元の設定の diff_ignore_keys)` を入れる
       5. `direct_commit` に、配信元の設定の `direct_commit` の `metadata_only_kinds` を絞らずにコピーした `SourceConfigDirectCommit` を入れる。`direct_commit` が `None` の配信元は空の並びにする
       6. `schemas` が `True` の場合、有効な `documents[]` の行ごとに `store.row_schema(target, 行の id)` を行の id をキーにして入れる。`False` なら `None` にする
     unit_tests:
@@ -169,7 +174,7 @@ functions:
       description: 文書の一覧の応答
     process: |-
       1. `store.load(target, from_blobs=True)` で、リビジョンを書き出さずに文書を読み込む
-      2. 文書ごとに `id`・`path`・`kind`・メタデータ（`name`・`description`・`tags`・`visibility`）・`body_path`・`version` と、`values` が `True` のときだけ `value`（文書の `data`）、`common_keys` が `True` のときだけ `common_keys`（文書の `metadata`）を `DocumentListEntry` にする。`excluded` には、除外の判定（`exclusion_flags(target, documents, store=store, today=今日, schema_target=target から ref を外した場所)`）のその文書の値を入れる（一覧からは除かない）。種類のスキーマは起動時のスキーマを使用し、リビジョンを書き出さない
+      2. 文書ごとに `id`・`path`・`kind`・メタデータ（`name`・`description`・`tags`・`visibility`）・`body_path`・`version` と、`values` が `True` のときだけ `value`（文書の `data`）、`common_keys` が `True` のときだけ `common_keys`（文書の `metadata` を共通のキーの変換にかけた値）を `DocumentListEntry` にする。`excluded` には、除外の判定（`exclusion_flags(target, documents, store=store, today=今日, schema_target=target から ref を外した場所)`）のその文書の値を入れる（一覧からは除かない）。種類のスキーマは起動時のスキーマを使用し、リビジョンを書き出さない
       3. `documents[]` の行の順、行の中はパスの順に並べ、`ref` に解決したリビジョンの名前を入れて返す
     unit_tests:
       - name: test_list_documents
@@ -202,6 +207,12 @@ functions:
         condition: '`test_list_documents_when_search_excluded` と同じ配信元で、`ref` を持つ読み取りの場所を指定する'
         mock: '`store.load`（`ref` を外した場所の読み込みの結果を返す）・`store.snapshots.checkout`（呼ばれたら失敗する偽物）'
         expected: '`a2` の `excluded` だけが `True` で、`checkout` を呼ばない'
+      - name: test_list_documents_when_common_keys_mismatch
+        case: 異常
+        summary: 型に合わない共通のキーを持つ文書があっても一覧を返却する
+        condition: '`name: 2024` の YAML の文書と、型に合う文書を持つ配信元で、`common_keys` が `True`'
+        mock: なし（`caplog` で警告を取る）
+        expected: '2 件とも返却し、`name: 2024` の文書の `common_keys` が `name` を記載しておらず、その文書のパスと `name` を含む警告が出る'
   - name: get_document
     title: 文書の取得
     kind: 関数
@@ -249,7 +260,7 @@ functions:
       1. 文書のストアの『文書のページの特定』（`store.find_page(target, path, doc_id=doc_id)`）で `path` の文書を引く（文書のファイル、無ければ本文のファイルが `path` と同じ最初の文書。`doc_id` を指したときは、そのうち文書の ID が `doc_id` と同じ文書）。`ref` のある読む場所では、保持した読み込みの結果と索引で引き、配信元の全ての文書を照合しない。文書が無い場合だけ、読めなかったファイルの理由を `store.load(target)` の `problems` から引く（`ref` の無い読む場所で読み込みを 2 回走らせない）
          - 無い場合、`DocumentNotFoundError` を送出する
          - 読めなかったファイルがある場合、`value` を `None`、ファイルのパスと行と列を `conversion_error` に入れ、`updated_at` を手順 5 の取り方でそのファイルのパスから入れて返却する
-      2. 文書の値・種類のスキーマ（`store.row_schema(target, kind)` の `$ref` を解いた形）・メタデータ（`common_keys` に文書の `metadata` を入れる）・本文と本文のファイルのパス（管理用の YAML の行の文書だけ）を集める
+      2. 文書の値・種類のスキーマ（`store.row_schema(target, kind)` の `$ref` を解いた形）・メタデータ（`common_keys` に文書の `metadata` を共通のキーの変換にかけた値を入れる）・本文と本文のファイルのパス（管理用の YAML の行の文書だけ）を集める
          - YAML として読み込めない文書は、`value` を `None` にし、ファイルのパスと行と列を `conversion_error` に入れる
       3. 文書の種類の行が `converter` を持つ場合だけ、`converter.convert(target, document)` の `markdown` か `failure` を入れる
       4. `value` が `dict` のとき、最上位のキーごとに `value_hash(value[キー])` を `item_versions` に入れる（書き込みの照合と同じ計算）
@@ -413,6 +424,47 @@ functions:
         mock: なし
         expected: '`DecisionNotFoundError` で、ファイルを読まない'
         exception: 形式に当たらない
+  - name: common_keys_of
+    title: 共通のキーの変換
+    kind: 関数
+    container: project_index/features/read/service.py
+    usecase: 読み取り API
+    role: 変換
+    summary: 文書の `metadata` のうち、宣言した型に合う値だけを文書の共通のキーにする
+    scope: public
+    args:
+      - name: metadata
+        title: メタデータ
+        type: Mapping[str, object]
+        required: true
+        passing: positional
+        description: 文書のストアが読み込んだ文書の `metadata`（`resolve_metadata` の結果）
+      - name: path
+        title: 文書のパス
+        type: str
+        required: true
+        passing: keyword
+        description: 警告に記録する文書のファイルのパス
+    returns:
+      type: DocumentCommonKeys
+      description: 型に合うキーだけを記載した文書の共通のキー
+    process: |-
+      1. `metadata` のキーごとに、値を `COMMON_KEY_ADAPTERS` のそのキーの `TypeAdapter` で strict に検証する（`"8080"` を `8080` に変えない。呼び出しのたびに `TypeAdapter` を作らない）
+      2. 合わないキーは除き、モジュールの logger の `warning` に文書のパス・キー・値の型の名前を出す
+      3. 合うキーだけの辞書を `DocumentCommonKeys.model_validate` して返却する（除いたキーは記載していないキーになり、応答に出ない）
+    unit_tests:
+      - name: test_common_keys_of
+        case: 正常
+        summary: 型に合う値をそのまま共通のキーにする
+        condition: '`{"id": "a", "name": "n", "tags": ["x", {"name": "y"}], "port": 8080}`'
+        mock: なし
+        expected: '`model_dump(exclude_unset=True)` が入力と同じで、警告を出さない'
+      - name: test_common_keys_of_when_mismatch
+        case: 異常
+        summary: 型に合わない値を除いて警告する
+        condition: '`{"id": "a", "name": 2024, "tags": "x", "port": "8080"}` と `path="docs/a.yaml"`'
+        mock: なし（`caplog` で警告を取る）
+        expected: '`model_dump(exclude_unset=True)` が `{"id": "a"}` で、`docs/a.yaml` と `name`・`tags`・`port` を含む警告が 3 件出る'
 refs:
   - to: IF-23
     type: requires
@@ -430,3 +482,10 @@ refs:
     type: requires
     when: インターフェース定義『検討事項の文書の取得』の入出力を変えるときに、この設計書の関数と型を合わせる。
 visibility: internal
+constants:
+  - name: COMMON_KEY_ADAPTERS
+    title: 共通のキーの型の検証
+    container: project_index/features/read/service.py
+    usecase: 読み取り API
+    summary: 文書の共通のキーごとの `TypeAdapter`。モジュールの読み込みで 1 回だけ作り、共通のキーの変換で再利用する
+    value: '{名前: TypeAdapter(フィールド.annotation) for 名前, フィールド in DocumentCommonKeys.model_fields.items()}'

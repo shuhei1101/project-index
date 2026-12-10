@@ -9,6 +9,15 @@
 応答の JSON のキーは camelCase で、パス・クエリのパラメータ名は変えません。
 エラーは RFC 9457 の `application/problem+json` で返し、404 は `missing`（`source`・`not_served`・`ref`・`doc`）に見つからなかったものを入れます。
 
+## OpenAPI
+
+読み取り API・端末の設定の API と、書き込みの API の `GET /sources/{source}/config/file` の入出力は、OpenAPI の文書としてリポジトリの `schemas/openapi.json` に配置しています。
+応答のスキーマはモデルの既定値を `default` に持ち、失敗の応答（`4XX`・`5XX`）は `application/problem+json` の `ProblemDetail` です。
+operationId は `{タグ}-{名前}`（`read-list_documents` など）です。
+`info.version` は、契約を壊す変更（ルート・キーの削除、型の変更）のときだけ上がります。
+他のリポジトリからは、commit かタグで固定した `https://raw.githubusercontent.com/shuhei1101/project-index/{commit かタグ}/schemas/openapi.json` を取り込みます。
+実行中のサーバーは OpenAPI（`/openapi.json`・`/docs`）を公開しません。
+
 ## 読み取り API
 
 <!-- table: {"kind": "data"} -->

@@ -62,10 +62,10 @@ data_models:
         description: '`SNIPPETS_PER_DOC` 件まで'
       - name: excluded
         title: 除く文書か
-        type: bool | None
+        type: bool
         access: 公開
-        default: None
-        description: '`include_excluded` で返却した `search_exclude` に該当する文書だけ `True`。`None` のときは応答のキーに出さない（`Field(exclude_if=lambda value: value is None)`）'
+        default: 'False'
+        description: '`include_excluded` で返却した `search_exclude` に該当する文書だけ `True`'
       - name: match_count
         title: 一致した行の数
         type: int
@@ -91,10 +91,10 @@ data_models:
         description: '`limit` 件まで'
       - name: excluded_count
         title: 除いた件数
-        type: int | None
+        type: int
         access: 公開
-        default: None
-        description: '`search_exclude` に該当して除いた文書の件数。`None` のときは応答のキーに出さない（`Field(exclude_if=lambda value: value is None)`）'
+        default: '0'
+        description: '`search_exclude` に該当して除いた文書の件数'
   - name: NavItem
     title: サイドバーの項目
     container: project_index/features/read/types.py
@@ -227,19 +227,19 @@ data_models:
     properties:
       - name: nav
         title: nav
-        type: list[dict] | None
+        type: SourceNav | None
         access: 公開
-        description: 配信元の設定の `nav`
+        description: 配信元の設定の `nav` を `SourceNav.model_validate` した値（コンストラクタに既定値を指定すると記載したキーとして扱われるため使用しない）
       - name: documents
         title: documents
-        type: list[dict]
+        type: list[SourceDocumentRow]
         access: 公開
-        description: 配信元の設定の `documents[]`（スクリプトのコマンドを除く）
+        description: 配信元の設定の `documents[]`。既定値を埋めた行
       - name: decisions
         title: decisions
-        type: dict
+        type: SourceDecisions
         access: 公開
-        description: '`folders` を持つ'
+        description: '配信元の設定の `decisions`'
       - name: github
         title: github
         type: GitHubTarget | None
@@ -247,9 +247,9 @@ data_models:
         description: GitHub のリポジトリと起票のラベル
       - name: diff
         title: diff
-        type: dict[str, list[str]]
+        type: SourceDiff
         access: 公開
-        description: '`ignore_keys` を持つ（配信元の設定の `diff`。中のキー名は camelCase にしない）'
+        description: '配信元の設定の `diff`'
       - name: schemas
         title: 種類のスキーマ
         type: dict[str, dict] | None
@@ -260,6 +260,38 @@ data_models:
         type: SourceConfigDirectCommit
         access: 公開
         description: 配信元の設定の直コミットの値（`metadata_only_kinds` だけ）。`direct_commit` を持たない配信元も空の `metadata_only_kinds` で入れる
+    methods:
+      - name: serialize_nav
+        title: nav の出力
+        kind: メソッド
+        summary: '`nav` を配信元の設定に記載したキーだけの辞書にする `field_serializer("nav")`'
+        scope: public
+        args:
+          - name: nav
+            title: nav
+            type: SourceNav | None
+            required: true
+            passing: positional
+            description: '`nav` の値'
+        returns:
+          type: dict[str, JsonValue] | None
+          description: 記載したキーだけの `nav`。`nav` が `None` なら `None`
+        process: |-
+          1. `nav` が `None` なら `None` を返却する
+          2. `nav.model_dump(by_alias=True, mode="json", exclude_unset=True)` を返却する
+        unit_tests:
+          - name: test_source_config_response_serialize_nav
+            case: 正常
+            summary: 配信元の設定に記載したキーだけを返却する
+            condition: '`{"tabs": [{"title": "t", "items": [{"page": "p"}, {"group": "g", "auto": {"document": "d", "filter": {"and": [{"field": "k", "op": "exists"}]}}}]}]}` を `SourceNav.model_validate` した `nav`'
+            mock: なし
+            expected: '`model_dump(mode="json")` の `nav` が入力と同じ辞書で、`items`・`auto`・`group_by`・`values`・`match`・`case_sensitive`・`or`・`not` を加えない'
+          - name: test_source_config_response_serialize_nav_when_none
+            case: 正常
+            summary: nav が無いときは null にする
+            condition: '`nav` が `None`'
+            mock: なし
+            expected: '`model_dump(mode="json")` の `nav` が `None`'
   - name: DocumentListItem
     title: 文書の一覧の要素
     container: project_index/features/read/types.py
@@ -309,9 +341,35 @@ data_models:
         description: 管理用の YAML の行の文書だけ
       - name: common_keys
         title: 共通のキー
-        type: dict[str, Any] | None
+        type: DocumentCommonKeys | None
         access: 公開
-        description: 文書のストアが読み込んだ文書の `metadata`（`resolve_metadata` の結果）をそのまま入れる。中のキーは `METADATA_KEYS` の名前のまま。文書の一覧は求めたときだけ入れ、それ以外は `None`。文書の取得は常に入れる
+        description: 文書のストアが読み込んだ文書の `metadata`（`resolve_metadata` の結果）を文書の共通のキーにして入れる。中のキーは `METADATA_KEYS` の名前のまま。文書の一覧は求めたときだけ入れ、それ以外は `None`。文書の取得は常に入れる
+    methods:
+      - name: serialize_common_keys
+        title: 共通のキーの出力
+        kind: メソッド
+        summary: '`common_keys` を文書に有るキーだけの辞書にする `field_serializer("common_keys")`'
+        scope: public
+        args:
+          - name: common_keys
+            title: 共通のキー
+            type: DocumentCommonKeys | None
+            required: true
+            passing: positional
+            description: '`common_keys` の値'
+        returns:
+          type: dict[str, JsonValue] | None
+          description: 文書に有るキーだけの共通のキー。`common_keys` が `None` なら `None`
+        process: |-
+          1. `common_keys` が `None` なら `None` を返却する
+          2. `common_keys.model_dump(mode="json", exclude_unset=True)` を返却する
+        unit_tests:
+          - name: test_document_list_item_serialize_common_keys
+            case: 正常
+            summary: 文書に有るキーだけを返却する
+            condition: '`{"id": "a", "tags": ["x"]}` を `DocumentCommonKeys.model_validate` した `common_keys`'
+            mock: なし
+            expected: '`model_dump(mode="json", by_alias=True)` の `commonKeys` が `{"id": "a", "tags": ["x"]}` で、他のキーを加えない'
   - name: DocumentListEntry
     title: 文書の一覧の値つきの要素
     container: project_index/features/read/types.py
@@ -564,4 +622,273 @@ data_models:
         type: list[DecisionItem]
         access: 公開
         description: 検討事項の並び
+  - name: SourceDocumentRow
+    title: 配信元の設定の文書の行の応答
+    container: project_index/features/read/types.py
+    usecase: 配信元の設定の取得
+    role: DTO
+    inherits: DocumentTable
+    summary: 配信元の設定の取得（IF-23）の `documents[]` の 1 件
+    description: 配信元の [文書の行](id:MOD-71#data_models[DocumentTable]) を継承し、プロパティと既定値も継承する。`ApiModel` を継承せず、キーは配信元の設定と同じ snake_case にする。`model_config` に `serialize_by_alias=True` を加える
+    properties:
+      - name: schema_path
+        title: スキーマ
+        type: str | SchemaRef | None
+        access: 公開
+        default: None
+        description: '`Field(default=None, validation_alias="schema", serialization_alias="schema")` で上書きし、応答のキーを `schema` にする'
+    methods:
+      - name: from_domain
+        title: 文書の行からの変換
+        kind: メソッド
+        summary: 配信元の設定の文書の行を応答の行にするクラスメソッド
+        scope: public
+        args:
+          - name: row
+            title: 文書の行
+            type: DocumentTable
+            required: true
+            passing: positional
+            description: 配信元の設定の `documents[]` の 1 行
+        returns:
+          type: Self
+          description: 既定値を埋めた応答の行
+        process: 1. `row.model_dump()` を `model_validate` して返却する
+        unit_tests:
+          - name: test_source_document_row_from_domain
+            case: 正常
+            summary: 既定値を埋めた行にする
+            condition: '`id` と `paths` だけを持つ文書の行'
+            mock: なし
+            expected: '`model_dump()` が `search: True`・`metadata: {}`・`body_file: None`・`sqlite: None` と `schema` のキーを持ち、`schema_path` のキーを持たない'
+  - name: SourceDiff
+    title: 配信元の設定の差分の応答
+    container: project_index/features/read/types.py
+    usecase: 配信元の設定の取得
+    role: DTO
+    summary: 配信元の設定の取得（IF-23）の `diff`
+    description: '`pydantic.BaseModel`。`ApiModel` を継承せず、キーは配信元の設定と同じ snake_case にする'
+    properties:
+      - name: ignore_keys
+        title: 差分で無視するキー
+        type: list[str]
+        access: 公開
+        default: '["updated"]'
+        description: '`diff.ignore_keys`。既定は値を記載せず、配信元の設定の `diff_ignore_keys` の既定（`SourceConfig.model_fields["diff_ignore_keys"].default`）を参照する'
+  - name: SourceDecisions
+    title: 配信元の設定の話し合いの記録の応答
+    container: project_index/features/read/types.py
+    usecase: 配信元の設定の取得
+    role: DTO
+    summary: 配信元の設定の取得（IF-23）の `decisions`
+    description: '`pydantic.BaseModel`。`ApiModel` を継承せず、キーは配信元の設定と同じ snake_case にする'
+    properties:
+      - name: folders
+        title: 話し合いの記録のフォルダ
+        type: list[str]
+        access: 公開
+        default: '[]'
+        description: '`decisions.folders`。既定は配信元の設定の `decision_folders` の既定（`SourceConfig.model_fields["decision_folders"].default`）を参照する'
+  - name: SourceNav
+    title: 配信元の設定の nav
+    container: project_index/features/read/types.py
+    usecase: 読み取り API
+    role: DTO
+    summary: 配信元の設定の取得の `nav`
+    description: pydantic の `BaseModel`（`extra="forbid"`）。キーは配信元の設定のまま snake_case で返却するため、共通の『読み取り API のモデル』（`ApiModel`）を継承しない。構造は配信元の設定のスキーマ（`schemas/project-index.schema.json`）の `nav` に合わせる。
+    properties:
+      - name: tabs
+        title: タブ
+        type: list[SourceNavTab]
+        access: 公開
+        default: '[]'
+        description: '`nav.tabs`'
+  - name: SourceNavTab
+    title: 配信元の設定の nav のタブ
+    container: project_index/features/read/types.py
+    usecase: 読み取り API
+    role: DTO
+    summary: '`nav.tabs[]` の 1 件'
+    description: pydantic の `BaseModel`（`extra="forbid"`）。配信元の設定のスキーマの `nav.tabs[]` は追加のキーを許可しない。
+    properties:
+      - name: title
+        title: タブの名前
+        type: str
+        access: 公開
+        description: '`nav.tabs[].title`'
+      - name: items
+        title: 項目
+        type: list[SourceNavItem]
+        access: 公開
+        description: '`nav.tabs[].items`'
+  - name: SourceNavItem
+    title: 配信元の設定の nav の項目
+    container: project_index/features/read/types.py
+    usecase: 読み取り API
+    role: DTO
+    summary: '`nav.tabs[].items[]`（入れ子を含む）の 1 件'
+    description: pydantic の `BaseModel`（`extra="allow"`）。配信元の設定のスキーマの `$defs/nav_item` は `items`・`auto` だけを定め、追加のキー（画面が参照する `group`・`page`・`title` など）を許可するため、追加のキーは値のまま返却する。応答には配信元の設定に記載したキーだけを返却する（配信元の設定の応答の `serialize_nav`）。
+    properties:
+      - name: items
+        title: 入れ子の項目
+        type: list[SourceNavItem] | None
+        access: 公開
+        default: None
+        description: '`items`'
+      - name: auto
+        title: 文書の自動の並び
+        type: SourceNavAuto | None
+        access: 公開
+        default: None
+        description: '`auto`'
+  - name: SourceNavAuto
+    title: 配信元の設定の nav の auto
+    container: project_index/features/read/types.py
+    usecase: 読み取り API
+    role: DTO
+    summary: '`nav` の項目の `auto`'
+    description: pydantic の `BaseModel`。応答には配信元の設定に記載したキーだけを返却する（配信元の設定の応答の `serialize_nav`）。`filter` の `Condition` が持つ既定値（`values`・`match`・`case_sensitive`）も、記載していなければ返却しない。
+    properties:
+      - name: document
+        title: 文書の行の ID
+        type: str | None
+        access: 公開
+        default: None
+        description: '`auto.document`'
+      - name: group_by
+        title: グループ化の項目
+        type: str | None
+        access: 公開
+        default: None
+        description: '`auto.group_by`。項目のパスか、フォルダでグループ化する `@folder`'
+      - name: filter
+        title: 条件
+        type: Condition | Group | None
+        access: 公開
+        default: None
+        description: '`auto.filter`。型は文書の検索の [条件](id:MOD-58) と同じモデル'
+  - name: DocumentCommonKeys
+    title: 文書の共通のキー
+    container: project_index/features/read/types.py
+    usecase: 読み取り API
+    role: DTO
+    summary: 文書の一覧・文書の取得の `common_keys`
+    description: pydantic の `BaseModel`。キーは `METADATA_KEYS` の名前のまま snake_case で返却するため、共通の『読み取り API のモデル』（`ApiModel`）を継承しない。フィールドは `METADATA_FIELD_TYPES` の 1 キー = 1 フィールドで、型は `string` を `str | None`、`array` を `list[JsonValue] | None`、`number` を `int | None` にする。読み取り API の共通のキーの変換（`common_keys_of`）で作り、文書に無いキーと型に合わないキーは `None` になる。応答には文書に有るキーだけを返却する（文書の一覧の要素の `serialize_common_keys`）。
+    properties:
+      - name: id
+        title: ID
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `id`
+      - name: name
+        title: 名前
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `name`
+      - name: description
+        title: 概要
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `description`
+      - name: tags
+        title: タグ
+        type: list[JsonValue] | None
+        access: 公開
+        default: None
+        description: 共通のキー `tags`（文字列か `name` を持つオブジェクトの並び）
+      - name: main_tags
+        title: 主なタグ
+        type: list[JsonValue] | None
+        access: 公開
+        default: None
+        description: 共通のキー `main_tags`
+      - name: related
+        title: 関連
+        type: list[JsonValue] | None
+        access: 公開
+        default: None
+        description: 共通のキー `related`（`to`・`type` を持つオブジェクトの並び）
+      - name: status
+        title: 状態
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `status`
+      - name: alias_type
+        title: エイリアスの種類
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `alias_type`
+      - name: aliases
+        title: 別名
+        type: list[JsonValue] | None
+        access: 公開
+        default: None
+        description: 共通のキー `aliases`
+      - name: command
+        title: コマンド
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `command`
+      - name: cwd
+        title: 作業場所
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `cwd`
+      - name: url
+        title: URL
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `url`
+      - name: avoid
+        title: 使用しない単語
+        type: list[JsonValue] | None
+        access: 公開
+        default: None
+        description: 共通のキー `avoid`
+      - name: skill
+        title: スキル
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `skill`
+      - name: tool
+        title: ツール
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `tool`
+      - name: path
+        title: パス
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `path`
+      - name: port
+        title: ポート
+        type: int | None
+        access: 公開
+        default: None
+        description: 共通のキー `port`
+      - name: replacement
+        title: 置き換え先
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `replacement`
+      - name: visibility
+        title: 公開範囲
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `visibility`
 visibility: internal
+test_files:
+  - tests/unit/project_index/features/read/test_types.py

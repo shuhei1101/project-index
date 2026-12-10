@@ -35,7 +35,8 @@ from project_index.features.read.types import (
 )
 from project_index.features.search.filters import exclusion_flags
 from project_index.features.settings.types import SettingsSourcesResponse
-from project_index.server.error_handlers import problem_of
+from project_index.server.deps import HandlersDep
+from project_index.server.error_handlers import PROBLEM_RESPONSES, problem_of
 from project_index.shared.errors import (
     DecisionNotFoundError,
     DocumentNotFoundError,
@@ -151,12 +152,14 @@ def _refs(handlers: Handlers, source: str, commits: int) -> RefsResponse:
     return RefsResponse.model_validate(result.model_dump())
 
 
-def build_read_router(handlers: Handlers) -> APIRouter:
+def build_read_router() -> APIRouter:
     """読み取り API のルートを持つルーターを作る。"""
-    router = APIRouter(tags=["read"])
+    router = APIRouter(tags=["read"], responses=PROBLEM_RESPONSES)
 
     @router.get("/sources", name="list_sources")
-    async def sources(include_loading: bool = False) -> SettingsSourcesResponse:
+    async def sources(
+        handlers: HandlersDep, include_loading: bool = False
+    ) -> SettingsSourcesResponse:
         if include_loading:
             return SettingsSourcesResponse.from_statuses(handlers.registry.statuses_with_loading())
         await handlers.registry.wait_loaded()
@@ -165,14 +168,20 @@ def build_read_router(handlers: Handlers) -> APIRouter:
     @router.get(
         "/sources/{source}/config", name="get_source_config", response_model=SourceConfigResponse
     )
-    async def config(source: str, schemas: bool = False) -> SourceConfigResponse | Response:
+    async def config(
+        handlers: HandlersDep, source: str, schemas: bool = False
+    ) -> SourceConfigResponse | Response:
         return await _run(handlers, source, "", partial(_source_config, handlers, source, schemas))
 
     @router.get(
         "/sources/{source}/docs", name="list_documents", response_model=DocumentListResponse
     )
     async def documents(
-        source: str, ref: str | None = None, values: bool = False, common_keys: bool = False
+        handlers: HandlersDep,
+        source: str,
+        ref: str | None = None,
+        values: bool = False,
+        common_keys: bool = False,
     ) -> DocumentListResponse | Response:
         return await _run(
             handlers, source, "", partial(_documents, handlers, source, ref, values, common_keys)
@@ -184,6 +193,7 @@ def build_read_router(handlers: Handlers) -> APIRouter:
         response_model=DocumentValueResponse,
     )
     async def document(
+        handlers: HandlersDep,
         source: str,
         path: str,
         ref: str | None = None,
@@ -196,7 +206,7 @@ def build_read_router(handlers: Handlers) -> APIRouter:
     @router.get(
         "/sources/{source}/decisions", name="list_decisions", response_model=DecisionListResponse
     )
-    async def decisions(source: str) -> DecisionListResponse | Response:
+    async def decisions(handlers: HandlersDep, source: str) -> DecisionListResponse | Response:
         return await _run(handlers, source, "", partial(_decisions, handlers, source))
 
     @router.get(
@@ -204,13 +214,16 @@ def build_read_router(handlers: Handlers) -> APIRouter:
         name="get_decision",
         response_model=DecisionResponse,
     )
-    async def decision(source: str, decision_id: str) -> DecisionResponse | Response:
+    async def decision(
+        handlers: HandlersDep, source: str, decision_id: str
+    ) -> DecisionResponse | Response:
         return await _run(
             handlers, source, decision_id, partial(_decision, handlers, source, decision_id)
         )
 
     @router.get("/sources/{source}/search", name="search_words", response_model=SearchResult)
     async def search(
+        handlers: HandlersDep,
         source: str,
         q: Annotated[str, Query(min_length=1, max_length=SEARCH_QUERY_MAX)],
         ref: str | None = None,
@@ -226,6 +239,7 @@ def build_read_router(handlers: Handlers) -> APIRouter:
 
     @router.get("/sources/{source}/refs", name="list_refs", response_model=RefsResponse)
     async def refs(
+        handlers: HandlersDep,
         source: str,
         commits: Annotated[int, Query(ge=0, le=REFS_COMMITS_MAX)] = REFS_COMMITS_DEFAULT,
     ) -> RefsResponse | Response:
