@@ -59,7 +59,7 @@ class SearchItem(ApiModel):
     snippets: list[str]
     # 本文のうち snippets と同じ条件に該当した行の数（snippets の上限に関わらず全ての行を数える）
     match_count: int
-    # `include_excluded` で返却した `search_exclude` に該当する文書だけ `True`。`None` は応答に出さない
+    # `include_excluded` で返却した `search_exclude` に該当する文書だけ `True`
     excluded: bool = False
 
 
@@ -68,7 +68,7 @@ class SearchResult(ApiModel):
 
     total_count: int
     items: list[SearchItem]
-    # `search_exclude` に該当して除いた文書の件数。`None` は応答に出さない
+    # `search_exclude` に該当して除いた文書の件数
     excluded_count: int = 0
 
 
