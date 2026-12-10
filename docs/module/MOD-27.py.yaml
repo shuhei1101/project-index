@@ -498,3 +498,37 @@ functions:
         mock: なし
         expected: '`True`・`True`・`True`・`False`・`False`'
 visibility: internal
+data_models:
+  - name: _Common
+    title: ファイルの文書の共通の引数
+    container: project_index/features/documents/loader.py
+    usecase: 共通
+    role: TypedDict
+    summary: 1 つのファイルから作る全ての文書で同じ引数
+    description: ファイルの読み込みが組み立て、要素ごとに文書を作る処理へキーワード引数で指定する。
+    properties:
+      - name: path
+        title: ファイル
+        type: str
+        description: 読み込んだファイルの配信元の直下からのパス
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        description: ファイルが該当する文書の行
+      - name: source_id
+        title: 配信元の ID
+        type: str
+        description: 文書を持つ配信元の ID
+      - name: dates
+        title: ファイルの日時
+        type: Mapping[str, FileDates]
+        description: パス → ファイルの作成・更新の日時
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_Common` | `TypedDict`・`common: dict[str, Any]`・共通の引数 | このファイルの `common`（`dict[str, Any]` の辞書）と、文書の MCP / docs.py の `_WaitTarget`（別の引数の `TypedDict`） | 既存を置き換える: 値の型が異なる引数を 1 つの辞書で指定するため、`dict` の注釈では値の型を `Any` 以外で表せない。キーごとに型を持つ `TypedDict` にする |
+
+    <!-- /table -->

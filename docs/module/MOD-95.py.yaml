@@ -140,7 +140,7 @@ functions:
       description: ツールの結果
     process: |-
       1. `fmt` が `markdown` で `render` がある場合、`content` に `render(result)` の text を 1 つ入れ、`structuredContent` を持たない結果を返す
-      2. それ以外は、結果を JSON にできる辞書にし（`dataclasses.asdict`、`None` のキーは落とす。`from_` などの別名は別名のキーで出す。`SnippetLine` は `text` が空でも `line`・`text`・`hit` を全て出す。`total_lines` を持つ検索の項目は `ranges` が空でも `ranges: []` を出す。`ContainsChange` は `from_` を `from` のキーで出し、commit の端は `input` が空なので `{commit, date}` になる）、`structuredContent` にその辞書を、`content` に同じ JSON の text を入れる
+      2. それ以外は、結果を JSON にできる辞書にし（`dataclasses.asdict`、`None` のキーは落とす。`from_` などの別名は別名のキーで出す。`SnippetLine` は `text` が空でも `line`・`text`・`hit` を全て出す。`total_lines` を持つ検索の項目は `ranges` が空でも `ranges: []` を出す。`ContainsChange` は `from_` を `from` のキーで出し、commit の端は `input` が空なので `{commit, date}` になる。構造を変えて出す結果の型（`ChangesResult`・`RelatedItem`・`DeleteResult`・`ContainsChange`・`SearchItem`・`SnippetLine`・`KindSummary`）は、型ごとの変換を `match` の分岐（`_shaped`）で選ぶ）、`structuredContent` にその辞書を、`content` に同じ JSON の text を入れる
     unit_tests:
       - name: test_to_tool_result
         case: 正常
@@ -278,3 +278,12 @@ functions:
         mock: なし
         expected: '`isError` が `True`、text が `UnexpectedError: GitError: git archive abc: 20 秒を超えたため止めました`'
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_shaped` | `_SHAPES`・`isinstance(value, kind)`・型と変換の組 | このファイルの `_SHAPES`（型と変換の組の表。`type[Any]`・`Callable[[Any], object]` の注釈を持つ） | 既存を置き換える: 表の注釈は型ごとに異なる引数の変換を 1 つの型で並べるため `Any` を除けない。表を `match` の分岐に変え、型ごとの変換を、引数の型を絞り込んだ呼び出しにする |
+
+    <!-- /table -->
