@@ -1,0 +1,76 @@
+title: 索引のサーバー / 共通 / source_access.py
+lead: 作業場所から使える配信元と権限の型を受け持ち、共通の source_access.py を修正するときに参照する。
+data_models:
+  - name: SourceAccess
+    title: 使える配信元
+    container: project_index/shared/source_access.py
+    usecase: 共通
+    role: DTO
+    summary: 今の作業場所から使える配信元 1 つと権限
+    description: '`dataclass(frozen=True)`。`describe()` の一覧と、権限のエラー（共通 / errors.py の `SourceNotReadableError`・`SourceNotWritableError`）に添える一覧に使う。共通のエラーが参照するため、共通の分類に配置する。'
+    properties:
+      - name: source_id
+        title: 配信元の ID
+        type: str
+        access: 公開
+        description: '`sources[].id`'
+      - name: access
+        title: 権限
+        type: AccessLevel
+        access: 公開
+        description: 読み取りか読み書き
+      - name: current
+        title: 作業中か
+        type: bool
+        access: 公開
+        description: 作業中の配信元か
+      - name: description
+        title: 配信元の説明
+        type: str
+        access: 公開
+        description: 配信元の設定の `description`
+      - name: when
+        title: 使う場面
+        type: list[str]
+        access: 公開
+        default: '[]'
+        description: 配信元の設定の `when`
+      - name: direct_commit_kinds
+        title: 直コミットできる種類
+        type: list[str]
+        access: 公開
+        default: '[]'
+        description: 今の作業場所から直コミットできる種類（`committable_kinds`）。使える配信元の一覧で設定する
+enums:
+  - name: AccessLevel
+    title: 権限
+    container: project_index/shared/source_access.py
+    usecase: 共通
+    summary: 作業場所からの配信元の権限
+    description: '`Literal` の型エイリアス。'
+    values:
+      - value: read
+        title: 読み取り
+        description: '`scope.read` だけに当たる'
+      - value: write
+        title: 読み書き
+        description: '`scope.write` に当たる（読むこともできる）'
+      - value: commit
+        title: 直コミットだけ
+        description: '`scope` に当たらず、端末の設定の `sources[].direct_commit` の呼べる作業場所に当たる（`describe` とコミットするブランチのワークツリーを参照する `search_docs` と、`commit` を指定した書き込み・削除だけ）'
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `SourceAccess`・`AccessLevel` の配置先 | `SourceAccess`・`AccessLevel`・使える配信元 | 権限と作業場所 / types.py の `SourceAccess`・`AccessLevel`（共通 / errors.py から参照すると import が循環する） | 既存を使用する: 定義をこのファイルへ移し、権限と作業場所・説明・共通 / errors.py から参照する |
+
+    <!-- /table -->
+visibility: internal
+tags:
+  - name: topic:権限
+    main: true
+  - name: topic:型ヒント
+  - name: topic:配信元
+id: MOD-350-1

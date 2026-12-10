@@ -80,7 +80,7 @@ data_models:
     properties:
       - name: schema
         title: スキーマの説明
-        type: YamlObject | None
+        type: dict[str, object] | None
         access: 公開
         default: None
         description: 違反した項目のスキーマの定義から取り出した `title`・`description`・`x-rules`・`examples`・`x-bad-examples` のうち持つもの

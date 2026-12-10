@@ -6,6 +6,7 @@ tags:
     main: true
   - name: topic:スキーマ
   - name: tool:jsonschema
+  - name: topic:検査
 test_files:
   - tests/unit/project_index/shared/test_schema_check.py
 diagrams:
@@ -193,7 +194,7 @@ functions:
       description: 違反の並び。無ければ空
     process: |-
       1. `Draft202012Validator` を作る（`registry` があれば渡す）
-      2. 検査器の誤りの列挙（`iter_validation_errors`）で誤りを全て取り、`absolute_path` を文字列にした並びの順に並べる
+      2. 検査器を任意の値を受ける検査器（`SchemaValidator`）へ読み替え、検査器の誤りの列挙（`iter_validation_errors`）で誤りを全て取り、`absolute_path` を文字列にした並びの順に並べる
       3. 誤りごとに違反の並びにしてつなぎ（誤りの違反への変換）、返す
     unit_tests:
       - name: test_schema_violations
@@ -220,16 +221,16 @@ functions:
     container: project_index/shared/schema_check.py
     usecase: 共通
     role: 検査
-    summary: jsonschema の検査器で、YAML・JSON から読んだ任意の値の誤りを全て並べる
+    summary: 検査器で、YAML・JSON から読んだ任意の値の誤りを全て並べる
     scope: public
     thread_safe: true
     args:
       - name: validator
         title: 検査器
-        type: object
+        type: SchemaValidator
         required: true
         passing: positional
-        description: jsonschema の検査器（`Draft202012Validator` など、`iter_errors` を持つもの）
+        description: 任意の値を受ける検査器（jsonschema の検査器は呼び出し側で `cast` して指定する）
       - name: value
         title: 値
         type: object
@@ -240,8 +241,7 @@ functions:
       type: list[ValidationError]
       description: 誤りの並び（検査器が出した順）
     process: |-
-      1. 型スタブの `iter_errors` は引数を JSON の値の型に限る多重定義を持つため、任意の値を受けて誤りを並べる検査器（`_ErrorIterator` の Protocol）として呼ぶ
-      2. 返った誤りを配列にして返す
+      1. `validator.iter_errors(value)` を最後まで回し、配列にして返す
     unit_tests:
       - name: test_iter_validation_errors
         case: 正常
@@ -256,6 +256,32 @@ notes:
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `iter_validation_errors` | `iter_errors`・`_iter_errors`・`validator.iter_errors(` | この設計書の非公開の `_iter_errors`（スキーマの違反だけが使用する）と、検査 / rules.py・書き込み / hints.py の `validator.iter_errors(dict(data))` の直接の呼び出し | 既存を広げる: `_iter_errors` を公開の関数にし、検査 / rules.py・書き込み / hints.py からも使用する |
+    | `SchemaValidator` | `iter_errors`・`Protocol`・検査器 | 検査 / markdown.py の `_Validator`（`iter_errors(self, instance: object)` を持つ `Protocol`） | 既存を広げる: `_Validator` をこのファイルの公開の `Protocol` に移し、検査 / markdown.py もこの型で受ける |
+    | `iter_validation_errors` | `iter_errors`・`_iter_errors`・`validator.iter_errors(` | この設計書の非公開の `_iter_errors`（スキーマの違反だけが使用する）と、検査 / rules.py・検査 / markdown.py・書き込み / hints.py の `validator.iter_errors(dict(data))` の直接の呼び出し | 既存を広げる: `_iter_errors` を公開の関数にし、検査 / rules.py・検査 / markdown.py・書き込み / hints.py からも使用する |
 
     <!-- /table -->
+data_models:
+  - name: SchemaValidator
+    title: 任意の値を受ける検査器
+    container: project_index/shared/schema_check.py
+    usecase: 共通
+    role: Protocol
+    summary: YAML・JSON から読んだ任意の値を受けて誤りを並べる検査器
+    description: '`Protocol`。jsonschema の型スタブの検査器は `iter_errors` の引数を JSON の値の型に限るため、呼び出し側が `cast` でこの型へ読み替えてから検査器の誤りの列挙へ渡す。検査 / markdown.py の `extend` で作った検査器もこの型で受ける。'
+    methods:
+      - name: iter_errors
+        title: 誤りの列挙
+        kind: メソッド
+        summary: 値の誤りを並べる
+        scope: public
+        args:
+          - name: instance
+            title: 値
+            type: object
+            required: true
+            passing: positional
+            description: 検査する値
+        returns:
+          type: Iterator[ValidationError]
+          description: 誤りの並び
+        process: 1. jsonschema の検査器が誤りを並べる

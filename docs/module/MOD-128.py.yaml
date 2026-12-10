@@ -4,6 +4,10 @@ lead: YAML・JSON から読んだ型の決まっていない値を辞書・配�
 tags:
   - name: topic:ユーティリティ
     main: true
+  - name: topic:yaml
+  - name: topic:json
+  - name: action:絞り込み
+  - name: topic:型ヒント
 test_files:
   - tests/unit/project_index/shared/test_narrowing.py
 functions:
