@@ -19,7 +19,9 @@ docs:
   - page: schemas/openapi.json
     new: false
     change: 既定値を持つ配列・辞書に `default` か `required` を持たせ、`SourceDirectCommit` を要求と応答の実際のキーどおりに書き出し直す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T21:25:31.022472+00:00'
 scope_out:
   - item: 書き込みの API（`POST /sources/{source}/commits`）を `schemas/openapi.json` に含めるか
     reason: 要望に含まれない。同じ `server/openapi.py`・`schemas/openapi.json` を変える別の論点
