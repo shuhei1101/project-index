@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 
     from project_index.features.documents.store import DocumentStore
     from project_index.features.settings.types import SourceEntry, TerminalConfig
+    from project_index.main import Handlers
 
 
 def load_yaml(text: str) -> Any:
@@ -217,9 +218,10 @@ def test_run_serve_when_restart(serve_settings: Path, monkeypatch: pytest.Monkey
     captured: dict[str, Any] = {}
     real_build_handlers = main_module.build_handlers
 
-    def spy_build_handlers(terminal: TerminalConfig, settings: Settings) -> Any:
-        captured["handlers"] = real_build_handlers(terminal, settings)
-        return captured["handlers"]
+    def spy_build_handlers(terminal: TerminalConfig, settings: Settings) -> Handlers:
+        handlers = real_build_handlers(terminal, settings)
+        captured["handlers"] = handlers
+        return handlers
 
     configs: list[dict[str, Any]] = []
     real_config = uvicorn.Config
@@ -289,9 +291,10 @@ def test_run_serve_when_log_after_close(
     entered = threading.Event()
     released = threading.Event()
 
-    def spy_build_handlers(terminal: TerminalConfig, settings: Settings) -> Any:
-        captured["handlers"] = real_build_handlers(terminal, settings)
-        return captured["handlers"]
+    def spy_build_handlers(terminal: TerminalConfig, settings: Settings) -> Handlers:
+        handlers = real_build_handlers(terminal, settings)
+        captured["handlers"] = handlers
+        return handlers
 
     def hold_late_record(record: logging.LogRecord) -> bool:
         # 裏のスレッドの記録だけを、ハンドラーを閉じた後まで止める
