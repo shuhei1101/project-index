@@ -138,7 +138,7 @@ flows:
       - name: Mock
         description: なし
       - name: 端末の設定
-        description: '`sources[0]` に必須のキー `config` が無く、`port` が文字列'
+        description: '`sources[0]` に必須のキー `config` が無く、`port` が文字列。`log_level` が許可しない値 `VERBOSE`'
         notes: '`sources[0]` に知らないキー `enable`（`enabled` の打ち間違い）を持つ'
     flow: |-
       <!-- map: {"title": "異常系（端末の設定が違反する・TerminalConfigInvalidError）"} -->
@@ -159,6 +159,7 @@ flows:
       - '標準エラーに `{ファイル}: sources[0].config` と `{ファイル}: port` の違反が両方並ぶ'
       - '標準エラーの違反に、`sources[0]` の知らないキー `{ファイル}: sources[0].enable` が含まれる'
       - '`PROJECT_INDEX_CONFIG` が無いファイルを指すときも、そのパスを出して終了コード 2 で終わる'
+      - '標準エラーの違反に `{ファイル}: log_level` が含まれる'
     test: test_error_when_terminal_config_invalid
     decisions:
       - D-308
@@ -1256,6 +1257,36 @@ flows:
       - 'broken の行は `level` が `ERROR` で、`msg` に `broken: documents[0].paths:` がある'
       - '`/sources/sample/docs` が 200 を返却する'
     test: test_normal_when_logging_json_lines
+  - name: 正常系（ログのレベルを変える）
+    summary: ログのレベルを `PROJECT_INDEX_LOG_LEVEL` と端末の設定の `log_level` の順で決め、下限より低いログを出力しない
+    setup:
+      - name: Mock
+        description: なし（`project-index serve` を子プロセスで起動し、空きポートを `PROJECT_INDEX_PORT` に入れる）
+      - name: 端末の設定
+        description: '`PROJECT_INDEX_CONFIG` が指す一時フォルダの `settings.yaml`。`sources` に sample の 1 行、`log_level: ERROR`。最上位に知らないキー `prot` を持つ'
+      - name: 環境変数
+        description: '`PROJECT_INDEX_LOG_LEVEL` に `WARNING` を入れる'
+    flow: |-
+      <!-- map: {"title": "正常系（ログのレベルを変える）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as テスト
+        participant S as project-index serve
+        participant FS as ディスク
+
+        C->>S: 起動（PROJECT_INDEX_LOG_LEVEL=WARNING、log_level: ERROR）
+        S->>S: 環境変数を優先して下限を WARNING にする
+        S->>FS: 知らないキーの警告のログを記載する
+        C->>FS: log_dir の project-index.log を参照する
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`project-index.log` に知らないキー `prot` の `level` が `WARNING` の行がある（端末の設定の `ERROR` より環境変数が優先する）'
+      - '`project-index.log` に `level` が `INFO` の行が無い'
+      - '`/sources/sample/docs` が 200 を返却する'
+    test: test_normal_when_log_level_set
 lead: 端末の設定を読み、検証に合格した配信元を 1 プロセス・1 ポートで配信する `project-index serve` の入出力を定め、起動を修正するときに参照する。
 tags:
   - name: topic:サーバー
