@@ -1,0 +1,1 @@
+# import-linter の契約と ruff の FAST・TID251 の banned-api を入れ、依存の向きの違反を修正する

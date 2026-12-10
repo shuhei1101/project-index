@@ -2218,3 +2218,9 @@ files:
   tags:
   - topic:pr
   - pr:351
+- path: 352/README.md
+  name: 'PR #352 目次と概要'
+  description: 'PR #352「import-linter の契約と ruff の FAST・TID251 の banned-api を入れ、依存の向きの違反を修正する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:352
