@@ -42,6 +42,12 @@ constants:
     usecase: OpenAPI の作成
     summary: 全てのルートを OpenAPI に含めるルーターのタグ
     value: ("read", "settings")
+  - name: OPENAPI_VERSION
+    title: OpenAPI のバージョン
+    container: project_index/server/openapi.py
+    usecase: OpenAPI の作成
+    summary: OpenAPI の `info.version`。パッケージのバージョンに依らず、契約を壊す変更（ルート・キーの削除、型の変更）のときだけ上げる
+    value: '"1"'
 functions:
   - name: is_contract_route
     title: 契約のルートの判定
@@ -90,7 +96,7 @@ functions:
       description: OpenAPI の文書
     process: |-
       1. `FastAPI(docs_url=None, redoc_url=None, openapi_url=None, generate_unique_id_function=route_operation_id)` を作り、ルーターを登録する（ルーターの登録。配線済みの関数は指定しない）
-      2. `fastapi.openapi.utils.get_openapi` を、`title` を `OPENAPI_TITLE`、`version` を起動した時点のバージョン（`RUNNING_VERSION`）、`routes` を契約のルートの判定が `True` のルート、`separate_input_output_schemas=False` で呼ぶ（要求と応答で同じモデルを 1 つの名前にする）
+      2. `fastapi.openapi.utils.get_openapi` を、`title` を `OPENAPI_TITLE`、`version` を `OPENAPI_VERSION`、`routes` を契約のルートの判定が `True` のルート、`separate_input_output_schemas=False` で呼ぶ（要求と応答で同じモデルを 1 つの名前にする）
       3. 各操作の応答 `4XX`・`5XX` の `content` の `application/json` のスキーマを `application/problem+json` へ移し、`application/json` を除く
       4. 文書を返却する
     unit_tests:
