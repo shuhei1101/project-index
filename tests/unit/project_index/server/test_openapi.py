@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import cast
 
 from fastapi import APIRouter, FastAPI
+from pydantic import BaseModel
 from starlette.routing import Mount
 
 from project_index.server.openapi import build_openapi, is_contract_route, openapi_json
@@ -49,6 +50,29 @@ def _failure_contents(document: object) -> list[object]:
         for operation in _operations(document)
         for status in ("4XX", "5XX")
     ]
+
+
+def _subclasses(model: type[BaseModel]) -> list[type[BaseModel]]:
+    """モデルを継承した全てのモデルを返却する。"""
+    children = model.__subclasses__()
+    return [*children, *(grandchild for child in children for grandchild in _subclasses(child))]
+
+
+def _project_models(names: set[str]) -> list[type[BaseModel]]:
+    """project-index のモデルのうち、名前が OpenAPI の `components.schemas` にあるものを返却する。"""
+    return [
+        model
+        for model in set(_subclasses(BaseModel))
+        if model.__module__.startswith("project_index.") and model.__name__ in names
+    ]
+
+
+def _property_key(model: type[BaseModel], name: str) -> str:
+    """フィールドの OpenAPI のプロパティのキー（検証の名前）を返却する。"""
+    info = model.model_fields[name]
+    if isinstance(info.validation_alias, str):
+        return info.validation_alias
+    return info.alias or name
 
 
 def _status_codes(document: object) -> set[str]:
@@ -132,6 +156,7 @@ def test_build_openapi_when_schemas() -> None:
         "SettingsSourcesResponse",
         "SettingsSourcesView",
         "SettingsSourcesWriteResponse",
+        "SettingsSourceDirectCommit",
         "SourceEntry",
         "SourceDocumentRow",
         "SourceNav",
@@ -166,6 +191,61 @@ def test_build_openapi_when_schemas() -> None:
         False,
     )
     assert _at(schemas, "SourceEntry", "properties", "outside_read", "default") is True
+
+
+def test_build_openapi_when_factory_defaults() -> None:
+    """`default_factory` の既定値を `default` で記載する（正常系）。"""
+    # 準備
+    lists = [
+        ("RefsResponse", "branches"),
+        ("RefsResponse", "tags"),
+        ("RefsResponse", "commits"),
+        ("DocumentListEntry", "tags"),
+        ("SourceScope", "read"),
+        ("Condition", "values"),
+        ("SourceDirectCommit", "write_api_kinds"),
+    ]
+    dicts = [("DocumentValueResponse", "itemVersions"), ("SourceDirectCommit", "kinds")]
+    # 実行
+    schemas = _at(build_openapi(), "components", "schemas")
+    # 検証
+    lacking = [
+        f"{model.__name__}.{_property_key(model, name)}"
+        for model in _project_models(set(_keys(schemas)))
+        for name, info in model.model_fields.items()
+        if info.default_factory is not None
+        and "default"
+        not in _keys(_at(schemas, model.__name__, "properties", _property_key(model, name)))
+        and _property_key(model, name)
+        not in cast(
+            "list[str]", cast("dict[str, object]", _at(schemas, model.__name__)).get("required", [])
+        )
+    ]
+    assert lacking == []
+    assert [_at(schemas, schema, "properties", key, "default") for schema, key in lists] == [
+        []
+    ] * len(lists)
+    assert [_at(schemas, schema, "properties", key, "default") for schema, key in dicts] == [
+        {}
+    ] * len(dicts)
+
+
+def test_build_openapi_when_direct_commit_keys() -> None:
+    """直コミットを呼べる作業場所を要求と応答の実際のキーで記載する（正常系）。"""
+    # 準備
+    response_keys = ["scope", "kinds", "writeApiKinds", "writeApiConfig"]
+    request_keys = ["scope", "kinds", "write_api_kinds", "write_api_config", "on_conflict"]
+    # 実行
+    schemas = _at(build_openapi(), "components", "schemas")
+    # 検証
+    row = _at(schemas, "SettingsSourceRow", "properties", "directCommit")
+    assert {"$ref": "#/components/schemas/SettingsSourceDirectCommit"} in cast(
+        "list[object]", _at(row, "anyOf")
+    )
+    assert _keys(_at(schemas, "SettingsSourceDirectCommit", "properties")) == response_keys
+    assert _keys(_at(schemas, "SourceDirectCommit", "properties")) == request_keys
+    default = _at(schemas, "SourceEntry", "properties", "direct_commit", "default")
+    assert set(_keys(default)) <= set(request_keys)
 
 
 def test_build_openapi_when_problem() -> None:
