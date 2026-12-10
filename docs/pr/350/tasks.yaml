@@ -93,7 +93,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T20:07:05.195853+00:00'
   - process: 実装
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T20:32:04.754709+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: 入出力を変えないため追加する結合テストは無い。tests/integration の Any の置き換えは実装の工程で扱う
