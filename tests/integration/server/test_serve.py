@@ -46,6 +46,7 @@ from tests.integration.server.conftest import (
 )
 
 if TYPE_CHECKING:
+    import subprocess
     from collections.abc import Callable
 
     import pytest
@@ -565,16 +566,20 @@ def test_error_when_terminal_config_invalid(
     assert _listening_addresses(port) == set()
 
 
-def _json_lines(text: str) -> list[dict[str, Any]]:
+def _json_lines(text: str) -> list[dict[str, str]]:
     """空でない行を 1 行ずつ JSON として解釈する（解釈できなければ例外）。"""
-    return [json.loads(line) for line in text.splitlines() if line.strip()]
+    return [
+        {str(key): str(value) for key, value in json.loads(line).items()}
+        for line in text.splitlines()
+        if line.strip()
+    ]
 
 
 def test_normal_when_logging_json_lines(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
     tmp_path: Path,
 ) -> None:
@@ -607,10 +612,10 @@ def test_normal_when_logging_json_lines(
 
 
 def test_normal_when_log_level_set(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
     tmp_path: Path,
 ) -> None:
