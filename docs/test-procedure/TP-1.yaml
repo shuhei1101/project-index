@@ -65,9 +65,9 @@ layers:
     name: lint
     run_all: |-
       ```bash
-      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright || rc=1; uv run complexipy src tests || rc=1; exit $rc)
+      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright || rc=1; uv run complexipy src tests || rc=1; uv run lint-imports || rc=1; exit $rc)
       ```
-    description: ruff で linter・formatter の check を、basedpyright（strict と明示した `Any` の `reportExplicitAny`）で型検査を、complexipy で cognitive complexity を検査する。型検査と cognitive complexity はプロジェクト全体に回す。
+    description: ruff で linter・formatter の check を、basedpyright（strict と明示した `Any` の `reportExplicitAny`）で型検査を、complexipy で cognitive complexity を、import-linter で依存の向きの契約（`[tool.importlinter]`）を検査する。型検査と cognitive complexity はプロジェクト全体に回す。
     prerequisites:
       - 検査の設定は `pyproject.toml` が持つ
     location: local

@@ -38,11 +38,15 @@ docs:
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: lint の層（TL-6）の run_all に uv run lint-imports を追加し、説明に依存の向きの検査を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T23:40:09.483315+00:00'
   - page: docs/layout/LAY-73-1.yaml
     new: false
     change: pyproject.toml の中身の説明に import-linter の設定を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T23:40:09.483315+00:00'
 scope_out:
   - item: ty を dev 依存へ追加する
     reason: Issue の起票の後に、knowledge の規約『スタイル』・『pyproject.toml 標準テンプレート』から ty が除外され、basedpyright が唯一の型検査になった（shuhei1101/knowledge#654）。標準に無い検査を追加しないため対象外にする。要望に含まれていた項目のため、レビューで確定する
