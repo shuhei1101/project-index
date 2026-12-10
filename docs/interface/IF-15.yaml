@@ -1227,6 +1227,35 @@ flows:
         item: scenarios[異常シナリオ（配信元の設定の 1 つの行が違反する）]
         type: references
         when: このインターフェースの入出力やフローを変えるときに、シナリオ『起動する』の対応する流れと期待値を確認する。
+  - name: 正常系（ログを JSON Lines で記載する）
+    summary: 警告のログとエラーログを、1 行 1 JSON で標準エラーと `log_dir` の `project-index.log` に記載する
+    setup:
+      - name: Mock
+        description: なし（`project-index serve` を子プロセスで起動し、空きポートを `PROJECT_INDEX_PORT` に入れる）
+      - name: 端末の設定
+        description: '`PROJECT_INDEX_CONFIG` が指す一時フォルダの `settings.yaml`。`sources` に sample と、`documents[0].paths` を持たない broken の 2 行。最上位に知らないキー `prot` を持つ'
+    flow: |-
+      <!-- map: {"title": "正常系（ログを JSON Lines で記載する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as テスト
+        participant S as project-index serve
+        participant FS as ディスク
+
+        C->>S: 起動
+        S->>FS: 知らないキーの警告のログを 1 行の JSON で記載する
+        S->>FS: broken の違反のエラーログを 1 行の JSON で記載する
+        C->>FS: log_dir の project-index.log を参照する
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`project-index.log` と標準エラーの各行が JSON として解釈でき、`ts`・`level`・`name`・`msg` を持つ'
+      - 知らないキーの行は `level` が `WARNING` で、`msg` に端末の設定のファイルと `prot` が日本語のままある
+      - 'broken の行は `level` が `ERROR` で、`msg` に `broken: documents[0].paths:` がある'
+      - '`/sources/sample/docs` が 200 を返却する'
+    test: test_normal_when_logging_json_lines
 lead: 端末の設定を読み、検証に合格した配信元を 1 プロセス・1 ポートで配信する `project-index serve` の入出力を定め、起動を修正するときに参照する。
 tags:
   - name: topic:サーバー
@@ -1238,7 +1267,7 @@ aliases:
 identifier: serve
 permissions: なし
 idempotent: false
-side_effects: '`bind`:`port` で待ち受ける。`log_dir` に検証の失敗と警告のログを書く'
+side_effects: '`bind`:`port` で待ち受ける。検証の失敗と警告のログを、JSON Lines で標準エラーと `log_dir` の `project-index.log` に記載する'
 callers:
   - SC-4#scenarios[正常シナリオ]
   - SC-4#scenarios[正常シナリオ（設定とスキーマを default_ref から読む）]
@@ -1413,6 +1442,13 @@ constraints:
   - item: 行に閉じる違反
     constraint: 配信元の設定の検証の違反のうち、配信元の設定のスキーマの違反（`documents[]` の行の構造を含む）・ID の重なり・`paths_base` の違反は配信元に及ぶ違反とし、今までどおり配信元を配信しない。それ以外の `documents[{番号}]` の下の違反は全て行に閉じる違反とし、その行を除いた配信元の設定で配信元を組み立てる。SQLite のファイル・表・列の欠けは、[配信元の検査](id:IF-12) では違反にするが、起動では制約「SQLite の表の行」のとおり行を残して警告にし、除外した行に含めない
     notes: '行に閉じる違反の例: `schema` を読み込めない・JSON Schema として正しくない・参照先のスキーマを読み込めない・`records` の要素のスキーマを取り出せない、`search_exclude` の違反、無い ID を指す `validators`・`converter` の参照、`records` を持たない `body_file`、配信元の外部を指す `paths[]`・`sqlite.file`。除外した行の番号・種類・違反したキーのパスと理由を配信元の状態に持ち、[状態の取得](id:IF-8)・[配信元の説明](id:IF-1)・[文書の検索](id:IF-2)・[文書の書き込み](id:IF-6) が返却する。除外した行の文書は、ほかの行の `related` の参照先にも入らない。全ての行を除外した配信元も、文書を持たない配信元として配信する'
+  - item: ログの形式
+    constraint: エラーログ・警告のログを含む全てのログを、1 行 1 JSON の JSON Lines で、標準エラーと `log_dir` の `project-index.log`（回転するファイル）へ出力する。項目は `ts`（タイムゾーン付きの ISO 8601 の時刻）・`level`・`name`（ロガーの名前）・`msg`（エラーログ・警告のログの本文の書式のまま）と、`extra` で指定した項目、例外があれば `exc`（トレースバック）。日本語はエスケープせずに出力する
+    decided_by: CFG-1#
+    notes: 規約『JSON Lines 構造化ログ』の出力先は標準出力だが、SessionStart のフックが裏で起動したサーバーの出力を受け取る側が無いため、標準エラーとファイルへ出力する（CFG-1 の規約に従わない点）
+  - item: 設定の読み込み
+    constraint: リクエストの環境変数と端末の設定は、起動の起点で pydantic-settings の Settings を 1 回だけ作って読み込み、各処理へ引数で指定する。優先順位・既定値・違反の扱いは、制約「待ち受けのポート」「端末の設定と状態の置き場」「端末の設定の知らないキー」と例外 `TerminalConfigInvalidError` のとおり
+    decided_by: CFG-1#
 refs:
   - to: SC-4
     item: scenarios[正常シナリオ]
