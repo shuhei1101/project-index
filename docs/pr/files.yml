@@ -2176,3 +2176,9 @@ files:
   tags:
   - topic:pr
   - pr:347
+- path: 350/README.md
+  name: 'PR #350 目次と概要'
+  description: 'PR #350「明示した Any の残りの全ての箇所を具体的な型へ置き換え、basedpyright のベースラインを 0 件にする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:350
