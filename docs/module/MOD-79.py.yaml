@@ -773,7 +773,7 @@ data_models:
     usecase: 読み取り API
     role: DTO
     summary: 文書の一覧・文書の取得の `common_keys`
-    description: pydantic の `BaseModel`。キーは `METADATA_KEYS` の名前のまま snake_case で返却するため、共通の『読み取り API のモデル』（`ApiModel`）を継承しない。フィールドは `METADATA_FIELD_TYPES` の 1 キー = 1 フィールドで、型は `string` を `str | None`、`array` を `list[JsonValue] | None`、`number` を `int | None` にする。文書の `metadata` を `model_validate` して作り、文書に無いキーは `None` になる。応答には文書に有るキーだけを返却する（文書の一覧の要素の `serialize_common_keys`）。
+    description: pydantic の `BaseModel`。キーは `METADATA_KEYS` の名前のまま snake_case で返却するため、共通の『読み取り API のモデル』（`ApiModel`）を継承しない。フィールドは `METADATA_FIELD_TYPES` の 1 キー = 1 フィールドで、型は `string` を `str | None`、`array` を `list[JsonValue] | None`、`number` を `int | None` にする。読み取り API の共通のキーの変換（`common_keys_of`）で作り、文書に無いキーと型に合わないキーは `None` になる。応答には文書に有るキーだけを返却する（文書の一覧の要素の `serialize_common_keys`）。
     properties:
       - name: id
         title: ID
