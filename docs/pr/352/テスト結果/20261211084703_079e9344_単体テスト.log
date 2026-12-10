@@ -1,0 +1,22 @@
+$ run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit ...)  # TP-1 TL-1 の run_runner
+# 回した commit: 079e9344（テストコードの末尾）
+# Red: 単体テストの conftest が import する search_exclude_violations（検索 / filters.py）がまだ実装に無く、全ての単体テストが収集で止まる。fail は実装が無いことによるものだけ
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 39 items / 1 error
+
+==================================== ERRORS ====================================
+__________________ ERROR collecting tests/unit/project_index ___________________
+tests/unit/project_index/conftest.py:16: in <module>
+    from project_index.features.search.filters import search_exclude_violations
+E   ImportError: cannot import name 'search_exclude_violations' from 'project_index.features.search.filters' (/home/runner/work/project-index/project-index/src/project_index/features/search/filters.py)
+=========================== short test summary info ============================
+ERROR tests/unit/project_index - ImportError: cannot import name 'search_exclude_violations' from 'project_index.features.search.filters' (/home/runner/work/project-index/project-index/src/project_index/features/search/filters.py)
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.35s ===============================
+exit=1
