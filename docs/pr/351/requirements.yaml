@@ -1,0 +1,27 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: none
+    detail: 画面のサーバーが受け取る応答の中身は変わらず、他のリポジトリが取り込む応答の型の記載だけが変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-12.yaml
+    impact: none
+    detail: 端末の設定の配信元を変える流れと送受信するキーは変わらず、他のリポジトリが取り込む要求と応答の型の記載だけが変わる
+    depends_on: []
+docs:
+  - page: docs/guide/HTTPのAPI.md
+    new: false
+    change: OpenAPI のセクションに、既定値を持つ配列・辞書の記載と、端末の設定の要求（snake_case）と応答（camelCase）でスキーマを分けた `direct_commit` の取り込み方を追記する
+    status: todo
+  - page: schemas/openapi.json
+    new: false
+    change: 既定値を持つ配列・辞書に `default` か `required` を持たせ、`SourceDirectCommit` を要求と応答の実際のキーどおりに書き出し直す
+    status: todo
+scope_out:
+  - item: 書き込みの API（`POST /sources/{source}/commits`）を `schemas/openapi.json` に含めるか
+    reason: 要望に含まれない。同じ `server/openapi.py`・`schemas/openapi.json` を変える別の論点
+    plan: '#344'
+  - item: 読み取り API・端末の設定の API の応答そのもののキー・値の変更
+    reason: 要望は OpenAPI を実際の応答に合わせることで、応答は変えない
+    plan: none
