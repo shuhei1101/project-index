@@ -1592,3 +1592,40 @@ files:
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
   reviewed: []
+- path: unit/project_index/shared/test_logger.py
+  name: JSON Lines のフォーマッタとロガーの取得の単体テスト
+  description: 共通の logger.py の単体テストを受け持ち、共通の logger.py のテストを修正するときに参照する。
+  tags:
+  - topic:ログ
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/logger.py
+    type: tests
+- path: unit/project_index/shared/test_settings.py
+  name: 環境変数と端末の設定を重ねる Settings の単体テスト
+  description: 共通の settings.py の単体テストを受け持ち、共通の settings.py のテストを修正するときに参照する。
+  tags:
+  - topic:設定
+  - topic:環境変数
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/settings.py
+    type: tests
+- path: unit/project_index/shared/test_child_env.py
+  name: 子プロセスへ引き継ぐ環境変数の単体テスト
+  description: 共通の child_env.py の単体テストを受け持ち、共通の child_env.py のテストを修正するときに参照する。
+  tags:
+  - topic:環境変数
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/child_env.py
+    type: tests
+- path: unit/project_index/test_serve_logging.py
+  name: serve のログの出力先の設定の単体テスト
+  description: 起動の serve_logging.py の単体テストを受け持ち、ログの設定と後片付けのテストを修正するときに参照する。
+  tags:
+  - topic:ログ
+  - tool:pytest
+  related:
+  - to: src/project_index/serve_logging.py
+    type: tests

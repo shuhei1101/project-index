@@ -79,3 +79,5 @@ functions:
       type: None
       description: なし
 visibility: internal
+test_files:
+  - tests/unit/project_index/test_serve_logging.py
