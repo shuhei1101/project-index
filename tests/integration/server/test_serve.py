@@ -131,6 +131,8 @@ FORBIDDEN_WORDS = ("MUST", "必ず", "禁止")
 # 読み込み中の要求が答えないことを確かめる間と、読み終えた後に答えを待つ上限
 LOADING_HOLD_SEC = 1
 LOADING_REQUEST_SEC = 30
+# JSON の本文で非 ASCII の文字をエスケープした \uXXXX（U+0080 以上）
+NON_ASCII_ESCAPE = re.compile(r"\\u(?!00[0-7][0-9a-fA-F])")
 # ツールの名前 → 引数のスキーマの元の要求のモデル
 DOCS_TOOL_MODELS: dict[str, type[BaseModel]] = {
     "search_docs": SearchRequest,
@@ -604,6 +606,10 @@ def test_normal_when_logging_json_lines(
     warnings = [line for line in file_lines if line["level"] == "WARNING" and "prot" in line["msg"]]
     assert warnings
     assert str(settings) in warnings[0]["msg"]
+    # 日本語はエスケープせずに出力する（json.loads の前の本文で確認する。制御文字の \\u00XX は除く）
+    for raw in (file_text, error):
+        assert "端末の設定に project-index が知らないキーがある" in raw
+        assert NON_ASCII_ESCAPE.search(raw) is None
     assert any(
         line["level"] == "ERROR" and "broken: documents[0].paths:" in line["msg"]
         for line in file_lines
