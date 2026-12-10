@@ -97,7 +97,9 @@ docs:
   - page: schemas/files.yaml
     new: false
     change: schemas/openapi.json の行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T15:03:49.089734+00:00'
   - page: docs/interface/IF-29.yaml
     new: false
     change: operationId を実装のタグに合わせて read-list_refs に修正する
@@ -148,4 +150,7 @@ scope_out:
     plan: none
   - item: 共通のキーの値が型に合わない文書を、読み込みで検査して管理の MCP の状態（同期の報告）に出す
     reason: この作業では読み取り API の変換で合わない値を除き、サーバーのログに警告を出す。同期の報告へ出すには管理の MCP のインターフェース（IF-8・IF-12）と文書のストアの読み込みを変える必要があり、OpenAPI を配置する要望に含まれない
+    plan: to_file
+  - item: docs/module/index.yaml に MOD-267〜MOD-270 の行が無い
+    reason: 設計書は存在するが一覧の行が欠けている。この作業の変更とは関係しない既存のずれ
     plan: to_file
