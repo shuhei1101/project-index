@@ -1,0 +1,22 @@
+$ uv run pytest poc -v -p no:cacheprovider -o addopts=""
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/poc-server-pydantic-settings-terminal-config/.venv/bin/python3
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/poc-server-pydantic-settings-terminal-config
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 12 items
+
+poc/test_terminal_settings.py::test_1_location PASSED                    [  8%]
+poc/test_terminal_settings.py::test_2_port_order PASSED                  [ 16%]
+poc/test_terminal_settings.py::test_3_state_dir_order PASSED             [ 25%]
+poc/test_terminal_settings.py::test_4_log_level PASSED                   [ 33%]
+poc/test_terminal_settings.py::test_5_port_env_message[abc] PASSED       [ 41%]
+poc/test_terminal_settings.py::test_5_port_env_message[0] PASSED         [ 50%]
+poc/test_terminal_settings.py::test_5_port_env_message[70000] PASSED     [ 58%]
+poc/test_terminal_settings.py::test_6_same_as_current[port: abc\nsources:\n  - id: a\n] PASSED [ 66%]
+poc/test_terminal_settings.py::test_6_same_as_current[prot: 1\nmindstella: {}\n] PASSED [ 75%]
+poc/test_terminal_settings.py::test_6_same_as_current[sources:\n  - id: a\n    path: /tmp/a\n  - id: b\n    path: /tmp/b\n] PASSED [ 83%]
+poc/test_terminal_settings.py::test_7_missing PASSED                     [ 91%]
+poc/test_terminal_settings.py::test_8_text_is_used PASSED                [100%]
+
+============================== 12 passed in 0.20s ==============================

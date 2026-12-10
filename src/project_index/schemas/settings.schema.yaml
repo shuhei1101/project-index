@@ -119,6 +119,10 @@ properties:
                   items:
                     type: string
                     minLength: 1
+  log_level:
+    type: string
+    title: ログのレベル
+    enum: [DEBUG, INFO, WARNING, ERROR, CRITICAL]
   state_dir:
     type: string
     title: 状態の配置先
