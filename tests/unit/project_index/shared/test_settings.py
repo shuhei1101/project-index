@@ -166,6 +166,21 @@ def test_load_settings_when_lowercase_file_keys_in_env(monkeypatch: pytest.Monke
     assert result.log_level == "INFO"
 
 
+def test_load_settings_when_empty_envs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """空の環境変数は未設定として端末の設定の値を使う（正常系）。"""
+    # 準備
+    _set_env(
+        monkeypatch,
+        {"PROJECT_INDEX_PORT": "", "PROJECT_INDEX_STATE_DIR": "", "PROJECT_INDEX_LOG_LEVEL": ""},
+    )
+    # 実行
+    result = load_settings({"port": 9002, "state_dir": "/tmp/a", "log_level": "ERROR"})
+    # 検証
+    assert result.port == 9002
+    assert result.resolved_state_dir == Path("/tmp/a")
+    assert result.log_level == "ERROR"
+
+
 @pytest.mark.parametrize("raw", ["abc", "0", "70000"])
 def test_load_settings_when_port_env_invalid(monkeypatch: pytest.MonkeyPatch, raw: str) -> None:
     """ポートの環境変数の違反（異常系）。"""
