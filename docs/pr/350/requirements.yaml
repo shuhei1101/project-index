@@ -88,15 +88,21 @@ docs:
   - page: docs/dev-command/CMD-1.yaml
     new: false
     change: 管理作業の 3（明示した Any を修正したらベースラインを更新する）を削除する（ベースラインを削除するため）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T19:19:18.420153+00:00'
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: lint の前提の「型検査の既存の違反は .basedpyright/baseline.json の基準で除く」を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T19:19:18.420153+00:00'
   - page: docs/layout/LAY-73-1.yaml
     new: false
     change: .basedpyright/baseline.json の行を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T19:19:18.420153+00:00'
 scope_out:
   - item: docs/pr/*/反映作業/ のスクリプトの Any の置き換え
     reason: 'マージ済みの PR の 1 回きりのスクリプトで、型検査から除外する（Issue #341 の受付判断で決定した）'

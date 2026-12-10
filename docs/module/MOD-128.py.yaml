@@ -85,7 +85,7 @@ functions:
       type: YamlObject
       description: 辞書ならその辞書（コピーしない）、辞書でなければ空の辞書
     process: |-
-      1. `value` が辞書なら、キーを文字列とする YAML のオブジェクトとして読み替えて返す（YAML から読んだ辞書のキーは文字列）
+      1. `value` が辞書なら、キーを文字列とする YAML のオブジェクトとして読み替えて返す（配信元の文書・設定・スキーマの YAML のマッピングのキーは文字列であることを前提にする。値は変えない）
       2. 辞書でなければ空の辞書を返す
     unit_tests:
       - name: test_as_yaml_object
