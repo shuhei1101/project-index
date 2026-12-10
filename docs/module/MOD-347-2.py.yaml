@@ -79,7 +79,7 @@ data_models:
     role: DTO
     inherits: pydantic_settings.BaseSettings
     summary: 環境変数 → 端末の設定の本文 → 既定の順に重ねた、環境変数で上書きできる設定の値
-    description: '`SettingsConfigDict(extra="ignore", case_sensitive=True, frozen=True)`。各フィールドの `validation_alias` は環境変数の名前 1 つだけにする（`AliasChoices` に端末の設定のキーを並べると、小文字の環境変数 `port` などにも一致するため）。端末の設定の本文の値は、設定の読み込みが `FILE_KEY_ENV` で環境変数の名前へ読み替えて init の引数にする。`settings_customise_sources`（引数は全て名前で受ける）は環境変数のソースを init の引数より先に並べ、dotenv・secrets のソースは使用しない。`port` の `field_validator`（`mode="before"`）は文字列の値（環境変数）が 1〜65535 の整数でなければ `{PORT_ENV}: 1〜65535 の整数にしてください（{値}）` の `ValueError` にする。端末の設定の本文の値は端末の設定のスキーマで検証してから指定する'
+    description: '`SettingsConfigDict(extra="ignore", case_sensitive=True, frozen=True, env_ignore_empty=True)`。空の文字列の環境変数は未設定として扱い、端末の設定の値・既定へ進む（変更前の振る舞いとフックの規則に合わせる）。各フィールドの `validation_alias` は環境変数の名前 1 つだけにする（`AliasChoices` に端末の設定のキーを並べると、小文字の環境変数 `port` などにも一致するため）。端末の設定の本文の値は、設定の読み込みが `FILE_KEY_ENV` で環境変数の名前へ読み替えて init の引数にする。`settings_customise_sources`（引数は全て名前で受ける）は環境変数のソースを init の引数より先に並べ、dotenv・secrets のソースは使用しない。`port` の `field_validator`（`mode="before"`）は文字列の値（環境変数）が 1〜65535 の整数でなければ `{PORT_ENV}: 1〜65535 の整数にしてください（{値}）` の `ValueError` にする。端末の設定の本文の値は端末の設定のスキーマで検証してから指定する'
     properties:
       - name: config
         title: 端末の設定のパス
@@ -321,6 +321,12 @@ functions:
         mock: なし（monkeypatch）
         expected: '`violations` が 2 件。ポートの `rule` は `PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（abc）` で `Value error, ` を含まない'
         exception: '`PROJECT_INDEX_PORT` が 1〜65535 の整数でない・`PROJECT_INDEX_LOG_LEVEL` が許可しない値'
+      - name: test_load_settings_when_empty_envs
+        case: 正常
+        summary: 空の環境変数は未設定として端末の設定の値になる
+        condition: '`PROJECT_INDEX_PORT`・`PROJECT_INDEX_STATE_DIR`・`PROJECT_INDEX_LOG_LEVEL` が空の文字列、本文が `{"port": 9002, "state_dir": "/tmp/a", "log_level": "ERROR"}`'
+        mock: なし（monkeypatch）
+        expected: '`port` が 9002、`resolved_state_dir` が `Path("/tmp/a")`、`log_level` が `ERROR`'
 notes:
   既定値: 環境変数で上書きできるキー（端末の設定の場所・`port`・`state_dir`・`log_level`・プロンプトのフォルダ）の既定値は、この Settings のフィールドだけに持つ。端末の設定だけのキー（`bind`・`seen_retention_days` など）の既定値は[端末の設定](id:MOD-67#data_models[TerminalConfig])のフィールドに持つ。どちらも規約『pydantic-settings による設定管理』の「既定値は YAML だけに配置する」に従わない点として CFG-1 に記載する
   作る回数: '`serve` と各サブコマンドの起点で `load_settings()` を 1 回呼び、端末の設定の場所を決める。端末の設定の読み込み（起動・`reload`・端末の設定の API）は、検証した本文の辞書で `load_settings(file_values)` を呼ぶ'
