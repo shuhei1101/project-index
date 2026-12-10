@@ -229,7 +229,7 @@ data_models:
         title: nav
         type: SourceNav | None
         access: 公開
-        description: 配信元の設定の `nav`
+        description: 配信元の設定の `nav` を `SourceNav.model_validate` した値（コンストラクタに既定値を指定すると記載したキーとして扱われるため使用しない）
       - name: documents
         title: documents
         type: list[SourceDocumentRow]
@@ -260,6 +260,38 @@ data_models:
         type: SourceConfigDirectCommit
         access: 公開
         description: 配信元の設定の直コミットの値（`metadata_only_kinds` だけ）。`direct_commit` を持たない配信元も空の `metadata_only_kinds` で入れる
+    methods:
+      - name: serialize_nav
+        title: nav の出力
+        kind: メソッド
+        summary: '`nav` を配信元の設定に記載したキーだけの辞書にする `field_serializer("nav")`'
+        scope: public
+        args:
+          - name: nav
+            title: nav
+            type: SourceNav | None
+            required: true
+            passing: positional
+            description: '`nav` の値'
+        returns:
+          type: dict[str, JsonValue] | None
+          description: 記載したキーだけの `nav`。`nav` が `None` なら `None`
+        process: |-
+          1. `nav` が `None` なら `None` を返却する
+          2. `nav.model_dump(by_alias=True, mode="json", exclude_unset=True)` を返却する
+        unit_tests:
+          - name: test_source_config_response_serialize_nav
+            case: 正常
+            summary: 配信元の設定に記載したキーだけを返却する
+            condition: '`{"tabs": [{"title": "t", "items": [{"page": "p"}, {"group": "g", "auto": {"document": "d", "filter": {"and": [{"field": "k", "op": "exists"}]}}}]}]}` を `SourceNav.model_validate` した `nav`'
+            mock: なし
+            expected: '`model_dump(mode="json")` の `nav` が入力と同じ辞書で、`items`・`auto`・`group_by`・`values`・`match`・`case_sensitive`・`or`・`not` を加えない'
+          - name: test_source_config_response_serialize_nav_when_none
+            case: 正常
+            summary: nav が無いときは null にする
+            condition: '`nav` が `None`'
+            mock: なし
+            expected: '`model_dump(mode="json")` の `nav` が `None`'
   - name: DocumentListItem
     title: 文書の一覧の要素
     container: project_index/features/read/types.py
@@ -312,6 +344,32 @@ data_models:
         type: DocumentCommonKeys | None
         access: 公開
         description: 文書のストアが読み込んだ文書の `metadata`（`resolve_metadata` の結果）を文書の共通のキーにして入れる。中のキーは `METADATA_KEYS` の名前のまま。文書の一覧は求めたときだけ入れ、それ以外は `None`。文書の取得は常に入れる
+    methods:
+      - name: serialize_common_keys
+        title: 共通のキーの出力
+        kind: メソッド
+        summary: '`common_keys` を文書に有るキーだけの辞書にする `field_serializer("common_keys")`'
+        scope: public
+        args:
+          - name: common_keys
+            title: 共通のキー
+            type: DocumentCommonKeys | None
+            required: true
+            passing: positional
+            description: '`common_keys` の値'
+        returns:
+          type: dict[str, JsonValue] | None
+          description: 文書に有るキーだけの共通のキー。`common_keys` が `None` なら `None`
+        process: |-
+          1. `common_keys` が `None` なら `None` を返却する
+          2. `common_keys.model_dump(mode="json", exclude_unset=True)` を返却する
+        unit_tests:
+          - name: test_document_list_item_serialize_common_keys
+            case: 正常
+            summary: 文書に有るキーだけを返却する
+            condition: '`{"id": "a", "tags": ["x"]}` を `DocumentCommonKeys.model_validate` した `common_keys`'
+            mock: なし
+            expected: '`model_dump(mode="json", by_alias=True)` の `commonKeys` が `{"id": "a", "tags": ["x"]}` で、他のキーを加えない'
   - name: DocumentListEntry
     title: 文書の一覧の値つきの要素
     container: project_index/features/read/types.py
@@ -669,7 +727,7 @@ data_models:
     usecase: 読み取り API
     role: DTO
     summary: '`nav.tabs[].items[]`（入れ子を含む）の 1 件'
-    description: pydantic の `BaseModel`（`extra="allow"`）。配信元の設定のスキーマの `$defs/nav_item` は `items`・`auto` だけを定め、追加のキー（画面が参照する `group`・`page`・`title` など）を許可するため、追加のキーは値のまま返却する。値が `None` のキーは出力から除き、配信元の設定に無いキーを加えない。
+    description: pydantic の `BaseModel`（`extra="allow"`）。配信元の設定のスキーマの `$defs/nav_item` は `items`・`auto` だけを定め、追加のキー（画面が参照する `group`・`page`・`title` など）を許可するため、追加のキーは値のまま返却する。応答には配信元の設定に記載したキーだけを返却する（配信元の設定の応答の `serialize_nav`）。
     properties:
       - name: items
         title: 入れ子の項目
@@ -689,7 +747,7 @@ data_models:
     usecase: 読み取り API
     role: DTO
     summary: '`nav` の項目の `auto`'
-    description: pydantic の `BaseModel`。値が `None` のキーは出力から除く。
+    description: pydantic の `BaseModel`。応答には配信元の設定に記載したキーだけを返却する（配信元の設定の応答の `serialize_nav`）。`filter` の `Condition` が持つ既定値（`values`・`match`・`case_sensitive`）も、記載していなければ返却しない。
     properties:
       - name: document
         title: 文書の行の ID
@@ -715,7 +773,7 @@ data_models:
     usecase: 読み取り API
     role: DTO
     summary: 文書の一覧・文書の取得の `common_keys`
-    description: pydantic の `BaseModel`。キーは `METADATA_KEYS` の名前のまま snake_case で返却するため、共通の『読み取り API のモデル』（`ApiModel`）を継承しない。フィールドは `METADATA_FIELD_TYPES` の 1 キー = 1 フィールドで、型は `string` を `str | None`、`array` を `list[JsonValue] | None`、`number` を `int | None` にする。文書に無いキーは `None` で、出力から除く。
+    description: pydantic の `BaseModel`。キーは `METADATA_KEYS` の名前のまま snake_case で返却するため、共通の『読み取り API のモデル』（`ApiModel`）を継承しない。フィールドは `METADATA_FIELD_TYPES` の 1 キー = 1 フィールドで、型は `string` を `str | None`、`array` を `list[JsonValue] | None`、`number` を `int | None` にする。文書の `metadata` を `model_validate` して作り、文書に無いキーは `None` になる。応答には文書に有るキーだけを返却する（文書の一覧の要素の `serialize_common_keys`）。
     properties:
       - name: id
         title: ID
