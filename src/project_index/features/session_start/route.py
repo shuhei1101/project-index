@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import functools
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Body
 from pydantic import ValidationError
@@ -12,6 +12,7 @@ from project_index.features.session_start.service import start_session
 from project_index.features.session_start.types import SessionStartRequest, SessionStartResponse
 from project_index.server.deps import HandlersDep
 from project_index.shared.errors import ValidationFailedError, Violation
+from project_index.shared.json_types import YamlObject
 
 
 def build_session_start_router() -> APIRouter:
@@ -22,7 +23,7 @@ def build_session_start_router() -> APIRouter:
     @router.post("/_admin/session-start", include_in_schema=False)
     async def post_session_start(
         handlers: HandlersDep,
-        payload: Annotated[dict[str, Any], Body()],
+        payload: Annotated[YamlObject, Body()],
     ) -> SessionStartResponse:
         # 既存のハンドラーは本文の検証の失敗を 400 にするため、辞書で受けて自分で検証する
         try:

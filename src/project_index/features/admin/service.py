@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ruamel.yaml.comments import CommentedMap
 
@@ -50,10 +50,7 @@ from project_index.features.read.nav import (
     nav_warnings,
     zero_count_warnings,
 )
-from project_index.features.settings.query import (
-    SETTINGS_VERSION,
-    load_terminal_config,
-)
+from project_index.features.settings.query import SETTINGS_VERSION, load_terminal_config
 from project_index.features.sources.schema_ref import SchemaRefLookup, terminal_lookup
 from project_index.features.sources.service import (
     assemble_source,
@@ -83,6 +80,7 @@ if TYPE_CHECKING:
     from project_index.features.documents.types import Document
     from project_index.features.sources.types import DocumentTable, StorageType
     from project_index.main import Handlers
+    from project_index.shared.json_types import YamlObject
 
 logger = logging.getLogger(__name__)
 
@@ -528,7 +526,7 @@ def _overlaid_nav(handlers: Handlers, config_file: Path) -> Path | None:
 
 def _nav_documents(
     handlers: Handlers, source: ServedSource
-) -> tuple[list[Any], dict[str, str], dict[str, dict[str, str]]]:
+) -> tuple[list[Document], dict[str, str], dict[str, dict[str, str]]]:
     """配信元の文書と、nav の条件の使える項目と、行の ID → `metadata` を返す。"""
     target = Target(source, source.root, None, None, "read")
     documents = handlers.store.load(target).documents
@@ -572,7 +570,7 @@ def write_nav(request: WriteNavRequest, *, handlers: Handlers) -> WriteNavResult
             ],
         )
     current = doc.get("nav")
-    nav: dict[str, Any] = (
+    nav: YamlObject = (
         json.loads(json.dumps(current)) if isinstance(current, Mapping) else {"tabs": []}
     )
     for index, operation in enumerate(request.operations):
@@ -595,7 +593,7 @@ def write_nav(request: WriteNavRequest, *, handlers: Handlers) -> WriteNavResult
     nav_violations = [
         item for item in violations if item.path == "nav" or item.path.startswith("nav.")
     ]
-    documents: list[Any] = []
+    documents: list[Document] = []
     fields: dict[str, str] = {}
     columns: dict[str, dict[str, str]] = {}
     if source is not None:

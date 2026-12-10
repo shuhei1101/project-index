@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from project_index.features.read.types import NavAutoCount
 from project_index.features.sources.types import ServedSource, SourceStatusKind, StorageType
 from project_index.shared.errors import Violation
+from project_index.shared.json_types import YamlObject
 from project_index.shared.runtime import RunningRequest
 
 if TYPE_CHECKING:
@@ -246,7 +247,7 @@ class NavOperation(BaseModel):
         default=None,
         description="タブの中の `group` の名前。入れ子は ` > ` で区切る。省くとタブそのもの",
     )
-    value: dict[str, Any] | None = Field(
+    value: YamlObject | None = Field(
         default=None,
         description="タブか項目の中身（`nav` と同じ書式）。`add`・`update` で必須",
     )

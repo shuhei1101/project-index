@@ -8,16 +8,11 @@ import re
 import unicodedata
 from datetime import UTC, date, datetime, timedelta
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from pydantic import TypeAdapter, ValidationError
 
-from project_index.features.search.fields import (
-    NO_COLUMNS,
-    as_datetime,
-    field_values,
-    known_fields,
-)
+from project_index.features.search.fields import NO_COLUMNS, as_datetime, field_values, known_fields
 from project_index.features.search.types import Condition, Group, SearchRequest
 from project_index.shared.errors import Violation
 
@@ -308,7 +303,7 @@ TEXT_CHECKS: dict[str, Callable[[str, str], bool]] = {
     "contains": lambda text, wanted: wanted in text,
 }
 # 大小の演算子ごとの判定（文書の値, 比べる値）
-COMPARATORS: dict[str, Callable[[Any, Any], bool]] = {
+COMPARATORS: dict[str, Callable[[datetime | float | str, datetime | float | str], bool]] = {
     "gt": operator.gt,
     "gte": operator.ge,
     "lt": operator.lt,
@@ -321,7 +316,9 @@ def _nfkc_unless(condition: Condition, text: str) -> str:
     return text if condition.case_sensitive else unicodedata.normalize("NFKC", text)
 
 
-def _test_compare(op: str, values: list[Any], expected: str, field_type: str, today: date) -> bool:
+def _test_compare(
+    op: str, values: list[object], expected: str, field_type: str, today: date
+) -> bool:
     """`gt`・`gte`・`lt`・`lte` の比べる値 1 つが、文書の値のどれかに当たるかを返す。"""
     target = parse_compare_value(expected, field_type, today=today)
     for value in values:
@@ -333,7 +330,7 @@ def _test_compare(op: str, values: list[Any], expected: str, field_type: str, to
 
 
 def _test(
-    condition: Condition, values: list[Any], expected: str, field_type: str, today: date
+    condition: Condition, values: list[object], expected: str, field_type: str, today: date
 ) -> bool:
     """比べる値 1 つが、文書の値の並びのどれかに当たるかを返す。"""
     op = condition.op

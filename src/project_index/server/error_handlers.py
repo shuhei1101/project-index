@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
@@ -77,7 +77,7 @@ def _problem(
     name: str,
     status: int,
     detail: str,
-    extra: dict[str, Any],
+    extra: dict[str, object],
     headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     """problem+json の応答を作る。"""
@@ -91,9 +91,11 @@ def _problem(
     return JSONResponse(body, status_code=status, media_type=PROBLEM_JSON, headers=headers)
 
 
-def problem_of(error: ProjectIndexError, fields: dict[str, Any] | None = None) -> JSONResponse:
+def problem_of(
+    error: ProjectIndexError, fields: Mapping[str, object] | None = None
+) -> JSONResponse:
     """`ProjectIndexError` を problem+json の応答にする（`fields` は本文に足す値）。"""
-    extra: dict[str, Any] = {
+    extra: dict[str, object] = {
         "nextSteps": error.next_steps,
         **{to_camel(key): _camelize(value) for key, value in error.details().items()},
     }

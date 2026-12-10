@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Literal
 
 from project_index.features.access.service import resolve_read_targets
 from project_index.features.changes.compare import changed_keys, count_occurrences, diff_lines
@@ -48,7 +48,7 @@ from project_index.features.search.types import (
 from project_index.features.seen.types import SessionKey
 from project_index.shared.errors import InvalidArgumentError, LastReadNotFoundError, Violation
 from project_index.shared.hashing import value_hash
-from project_index.shared.narrowing import is_dict
+from project_index.shared.narrowing import as_yaml_object, is_dict
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
@@ -59,6 +59,7 @@ if TYPE_CHECKING:
     from project_index.features.seen.store import SeenStore
     from project_index.features.sources.registry import SourceRegistry
     from project_index.features.sources.types import DocumentTable
+    from project_index.shared.json_types import YamlObject
 
 SHORT_COMMIT = 7
 MULTI_SOURCE_MIN = 2
@@ -72,7 +73,7 @@ def _invalid(violations: list[Violation]) -> InvalidArgumentError:
     )
 
 
-def _content(document: Document) -> dict[str, Any]:
+def _content(document: Document) -> YamlObject:
     """比べる内容（`body_path` のある文書は `body` も 1 つのキーにする）。"""
     if document.body_path is None:
         return dict(document.data)
@@ -203,14 +204,13 @@ def _recorded_document(
     return replace(now, data=data, body=content)
 
 
-def _element_data(content: str, fallback: dict[str, Any]) -> dict[str, Any]:
+def _element_data(content: str, fallback: YamlObject) -> YamlObject:
     """要素を書き出した YAML を辞書に戻す（読めなければ今の内容）。"""
     try:
         value = load_yaml(content)
     except YamlLoadError:
         return fallback
-    # YAML から読んだ辞書のキーは文字列として扱う
-    return cast("dict[str, Any]", value) if is_dict(value) else fallback
+    return as_yaml_object(value) if is_dict(value) else fallback
 
 
 def _range_documents(
@@ -564,7 +564,7 @@ def _change_item(
     sides: _Sides,
     doc_id: str,
     change: ChangeKind,
-    values: dict[str, tuple[Any, Any]],
+    values: dict[str, tuple[object, object]],
     pair: tuple[Document | None, Document | None],
 ) -> ChangeItem:
     """変更の項目 1 件を作る（`to` が無ければ後の文書の場所を添える）。"""

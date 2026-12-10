@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from project_index.features.sources.service import assemble_values, entry_source_id
 from project_index.features.sources.types import SOURCE_CONFIG_VERSION
@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
     from project_index.features.settings.types import TerminalConfig
     from project_index.features.sources.types import ServedSource
+    from project_index.shared.json_types import YamlObject
 
 __all__ = ["BUILTIN_ROW_ID", "BUILTIN_SCHEMA_PATH", "BUILTIN_SOURCE_ID", "load_builtin_source"]
 
@@ -35,7 +36,7 @@ def load_builtin_source(terminal: TerminalConfig) -> tuple[ServedSource | None, 
     # 行を取り出せなかった: 理由を返して加えない
     if isinstance(row, str):
         return None, row
-    values: dict[str, Any] = {
+    values: YamlObject = {
         "version": SOURCE_CONFIG_VERSION,
         "name": BUILTIN_SOURCE_ID,
         "documents": [{**row, "schema": BUILTIN_SCHEMA_PATH}],
@@ -55,7 +56,7 @@ def load_builtin_source(terminal: TerminalConfig) -> tuple[ServedSource | None, 
     return served, None
 
 
-def _guide_row(config_file: Path) -> dict[str, Any] | str:
+def _guide_row(config_file: Path) -> YamlObject | str:
     """クローンの設定からガイドの行を取り出す。取り出せなければ理由の文字列を返す。"""
     if not config_file.is_file():
         return f"{config_file} がありません"
@@ -68,5 +69,5 @@ def _guide_row(config_file: Path) -> dict[str, Any] | str:
     for row in rows:
         # ガイドの行: そのまま返す（キーの検査は組み立ての検証が行う）
         if is_dict(row) and row.get("id") == BUILTIN_ROW_ID:
-            return cast("dict[str, Any]", row)
+            return cast("YamlObject", row)
     return f"{config_file} に documents の行 {BUILTIN_ROW_ID} がありません"

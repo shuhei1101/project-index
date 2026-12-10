@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 import jinja2
 from jinja2.environment import TemplateExpression
@@ -193,8 +193,8 @@ def _traced_scalar(value: object, path: str) -> object:
 
 
 def build_values(
-    vars_: Mapping[str, PromptVar], values: Mapping[str, Any]
-) -> tuple[dict[str, Any], list[str]]:
+    vars_: Mapping[str, PromptVar], values: Mapping[str, object]
+) -> tuple[dict[str, object], list[str]]:
     """例の組の値を `example` で埋め、型を確かめてパス付きの値にする。"""
     # 組に無い変数を example で埋める（example: null も値として埋める）
     filled = dict(values)
@@ -327,7 +327,7 @@ def group_parts(parts: Sequence[PromptPart]) -> list[list[PromptPart]]:
     return groups
 
 
-def _group_values(group: Sequence[PromptPart], values: Mapping[str, Any]) -> list[dict[str, Any]]:
+def _group_values(group: list[PromptPart], values: Mapping[str, object]) -> list[dict[str, object]]:
     """まとまりを描画する回ごとの値を返す（x-each は要素ごとに `as` の名前で要素を加える）。"""
     each = group[0].each
     # x-each の無いまとまり: 組の値で 1 回描画する
@@ -345,7 +345,7 @@ def _group_values(group: Sequence[PromptPart], values: Mapping[str, Any]) -> lis
 
 
 def _render_part(
-    compiled_part: CompiledPart, values: Mapping[str, Any], lang: str, state: _Rendering
+    compiled_part: CompiledPart, values: Mapping[str, object], lang: str, state: _Rendering
 ) -> None:
     """部品 1 つを描画し、本文が空でなければ状態に追加する。"""
     part = compiled_part.part
@@ -378,7 +378,7 @@ def render_example(
     *,
     compiled: Mapping[str, CompiledPart],
     syntax_errors: Sequence[PartSyntaxError],
-    values: Mapping[str, Any],
+    values: Mapping[str, object],
     lang: str,
 ) -> RenderedExample:
     """例の組を 1 言語で描画し、メッセージ・使わなかった部品・字数を返す。"""

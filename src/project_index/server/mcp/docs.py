@@ -6,7 +6,7 @@ import asyncio
 import functools
 import logging
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, TypedDict
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import DiscoverResult, RequestParams
@@ -50,7 +50,15 @@ __all__ = [
 ]
 
 
-def _wait_target(request: BaseModel) -> dict[str, Any]:
+class _WaitTarget(TypedDict, total=False):
+    """配信元の行の読み込みの待ちの引数。"""
+
+    ids: list[str]
+    cwd: str
+    every: bool
+
+
+def _wait_target(request: BaseModel) -> _WaitTarget:
     """要求のモデルから、待つ配信元の行を決める指す行の待ちの引数を作る。"""
     source: object = getattr(request, "source", None)
     if source == "*" or (is_list(source) and "*" in source):
@@ -58,12 +66,12 @@ def _wait_target(request: BaseModel) -> dict[str, Any]:
     if isinstance(source, str):
         return {"ids": [source]}
     if is_list(source):
-        return {"ids": list(source)}
+        return {"ids": [str(item) for item in source]}
     # 作業範囲の外の一覧は、全ての配信元の説明を並べる
     if getattr(request, "outside_scope", False):
         return {"every": True}
-    cwd = getattr(request, "worktree", None) or getattr(request, "cwd", None)
-    return {"cwd": cwd} if cwd else {}
+    cwd: object = getattr(request, "worktree", None) or getattr(request, "cwd", None)
+    return {"cwd": str(cwd)} if cwd else {}
 
 
 def _worktree_target(
@@ -181,14 +189,14 @@ class DocsMCPServer(MCPServer):
         # mcp は接続ごとに instructions を作るフックを持たず、どちらの経路も属性を読む
         def create_with_instructions(
             notification_options: NotificationOptions | None = None,
-            experimental_capabilities: dict[str, dict[str, Any]] | None = None,
-            extensions: dict[str, dict[str, Any]] | None = None,
+            experimental_capabilities: dict[str, dict[str, object]] | None = None,
+            extensions: dict[str, dict[str, object]] | None = None,
         ) -> InitializationOptions:
             server.instructions = instructions()
             return create(notification_options, experimental_capabilities, extensions)
 
         async def discover_with_instructions(
-            ctx: ServerRequestContext[Any], params: RequestParams
+            ctx: ServerRequestContext[object], params: RequestParams
         ) -> DiscoverResult:
             server.instructions = instructions()
             return await discover(ctx, params)

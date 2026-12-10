@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 from project_index.features.sources.service import validate_source_config
 from project_index.features.write.direct_commit import resolve_commit_plan
@@ -18,12 +18,12 @@ from project_index.shared.narrowing import is_dict
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     from pathlib import Path
 
     from project_index.features.sources.schema_ref import SchemaRefLookup
     from project_index.features.sources.types import ServedSource
     from project_index.shared.errors import Violation
+    from project_index.shared.json_types import YamlMapping, YamlObject
 
 # 書き込みの API が書き換えを断るトップレベルのキー（コマンドと、許可・書き込む先を決めるキー）
 PROTECTED_KEYS = ("validators", "converters", "generators", "direct_commit", "worktrees")
@@ -99,9 +99,7 @@ def read_source_config_file(source: ServedSource) -> SourceConfigFile:
     )
 
 
-def protected_key_violations(
-    before: Mapping[str, Any], after: Mapping[str, Any]
-) -> list[WriteViolation]:
+def protected_key_violations(before: YamlMapping, after: YamlMapping) -> list[WriteViolation]:
     """書き換える前と後で PROTECTED_KEYS の値が違うキーを違反にする。"""
     # 無いキーは None として比べ、値のハッシュで比べてコメントと書き方の違いは無視する
     return [
@@ -115,13 +113,13 @@ def protected_key_violations(
     ]
 
 
-def _load_mapping(text: str) -> dict[str, Any] | None:
+def _load_mapping(text: str) -> YamlObject | None:
     """YAML のマップとして読む（読めないかマップでなければ None）。"""
     try:
         value = load_yaml(text)
     except YamlLoadError:
         return None
-    return cast("dict[str, Any]", value) if is_dict(value) else None
+    return cast("YamlObject", value) if is_dict(value) else None
 
 
 def check_source_config_content(
@@ -130,7 +128,7 @@ def check_source_config_content(
     current: str,
     root: Path,
     lookup: SchemaRefLookup | None = None,
-) -> dict[str, Any]:
+) -> YamlObject:
     """書き換えた後の配信元の設定を、書き換えられないキー・スキーマ・起動の検証にかける。"""
     # 1. 書き換えた後の内容を読む。読めないかマップでなければ、ほかの検査をせずに断る
     after = _load_mapping(content)

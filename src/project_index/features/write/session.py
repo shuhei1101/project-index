@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ruamel.yaml.comments import CommentedMap
 
@@ -39,11 +39,12 @@ from project_index.shared.yaml_io import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, MutableMapping
+    from collections.abc import Mapping
     from datetime import datetime
     from pathlib import Path
 
     from project_index.features.seen.types import LastRead
+    from project_index.shared.json_types import YamlMapping, YamlObject
 
 from project_index.features.write.operations import invalid_argument
 
@@ -218,7 +219,10 @@ def prefixed_violations(index: int, error: ProjectIndexError) -> list[Violation]
 
 
 def stamp_dates(
-    content: MutableMapping[str, Any], op: str, now: datetime, old: Mapping[str, Any] | None
+    content: YamlObject,
+    op: str,
+    now: datetime,
+    old: YamlMapping | None,
 ) -> None:
     """Git 管理外の配信元では `created`・`updated` を入れる。"""
     stamp = now.isoformat()
@@ -260,7 +264,7 @@ def content_for(
 
 def finish_write(
     table: DocumentTable,
-    content: Mapping[str, Any],
+    content: YamlMapping,
     container: CommentedMap | None,
     document: Document | None,
     original: str,
@@ -310,7 +314,7 @@ def document_diff(before: Document | None, after: Document, body: Mapping[str, s
     return "\n".join(lines)
 
 
-def _element_text(data: Mapping[str, Any]) -> str:
+def _element_text(data: YamlMapping) -> str:
     """`records` の要素を YAML に書き出した文字列。"""
     return dump_roundtrip(data if isinstance(data, CommentedMap) else CommentedMap(data))
 

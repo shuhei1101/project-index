@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from pydantic import ValidationError
 
@@ -40,13 +40,14 @@ if TYPE_CHECKING:
     from ruamel.yaml.comments import CommentedMap
 
     from project_index.features.sources.types import SourceStatus
+    from project_index.shared.json_types import YamlObject
 
 logger = logging.getLogger(__name__)
 
 
-def _to_yaml_row(entry: SourceEntry) -> dict[str, Any]:
+def _to_yaml_row(entry: SourceEntry) -> YamlObject:
     """既定値と同じキーを書かない `sources[]` の 1 行にする。"""
-    row: dict[str, Any] = {}
+    row: YamlObject = {}
     if entry.id is not None:
         row["id"] = entry.id
     row["config"] = list(entry.config)
@@ -56,7 +57,7 @@ def _to_yaml_row(entry: SourceEntry) -> dict[str, Any]:
         row["outside_read"] = False
     if entry.storage is not None:
         row["storage"] = {"type": entry.storage.type}
-    scope: dict[str, Any] = {}
+    scope: YamlObject = {}
     if entry.scope.read:
         scope["read"] = list(entry.scope.read)
     if entry.scope.write is not None:
@@ -70,9 +71,9 @@ def _to_yaml_row(entry: SourceEntry) -> dict[str, Any]:
     return row
 
 
-def _direct_commit_row(direct_commit: SourceDirectCommit) -> dict[str, Any]:
+def _direct_commit_row(direct_commit: SourceDirectCommit) -> YamlObject:
     """`direct_commit` の空でない `scope`・`kinds`・`write_api_kinds` と真の `write_api_config` だけを持つ辞書にする。"""
-    row: dict[str, Any] = {}
+    row: YamlObject = {}
     if direct_commit.scope:
         row["scope"] = list(direct_commit.scope)
     if direct_commit.kinds:
@@ -129,7 +130,7 @@ def _fill_unsent(entry: SourceEntry, current: Mapping[str, SourceEntry]) -> Sour
     if found is None:
         return entry
     sent = entry.model_fields_set
-    updates: dict[str, Any] = {
+    updates: dict[str, object] = {
         key: getattr(found, key)
         for key in ("enabled", "outside_read", "storage")
         if key not in sent
@@ -209,7 +210,7 @@ def _find_row(rows: Sequence[object], source_id: str) -> tuple[int, SourceEntry]
 def _apply_patch(entry: SourceEntry, patch: SourcePatch) -> SourceEntry:
     """行に、変更で送ったキーだけを重ねる。"""
     sent = patch.model_fields_set
-    updates: dict[str, Any] = {
+    updates: dict[str, object] = {
         key: getattr(patch, key)
         for key in ("config", "enabled", "outside_read", "storage")
         if key in sent

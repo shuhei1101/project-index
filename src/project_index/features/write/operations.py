@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Annotated, Any, Literal, assert_never
+from typing import Annotated, Literal, assert_never
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from project_index.features.search.types import Condition, Group
 from project_index.shared.errors import InvalidArgumentError, Violation
+from project_index.shared.json_types import YamlMapping, YamlObject, YamlValue
 
 OPERATIONS_MAX = 50
 
@@ -33,7 +34,7 @@ class CreateOp(BaseModel):
     op: Literal["create"]
     kind: str | None = None
     id: str | None = None
-    data: dict[str, Any] | None = None
+    data: YamlObject | None = None
     new_path: str | None = None
 
 
@@ -45,10 +46,10 @@ class UpdateOp(BaseModel):
     op: Literal["update"]
     id: str | None = None
     expected_version: str | dict[str, str] | None = None
-    set: dict[str, Any] = Field(default_factory=dict[str, Any])
+    set: YamlObject = Field(default_factory=dict[str, YamlValue])
     unset: list[str] = Field(default_factory=list[str])
-    add_to: dict[str, list[Any]] = Field(default_factory=dict[str, list[Any]])
-    remove_from: dict[str, list[Any]] = Field(default_factory=dict[str, list[Any]])
+    add_to: dict[str, list[YamlValue]] = Field(default_factory=dict[str, list[YamlValue]])
+    remove_from: dict[str, list[YamlValue]] = Field(default_factory=dict[str, list[YamlValue]])
     text_edits: list[TextEdit] = Field(default_factory=list[TextEdit])
 
 
@@ -60,7 +61,7 @@ class ReplaceOp(BaseModel):
     op: Literal["replace"]
     id: str | None = None
     expected_version: str | dict[str, str] | None = None
-    data: dict[str, Any] | None = None
+    data: YamlObject | None = None
 
 
 class RenameOp(BaseModel):
@@ -166,11 +167,11 @@ def _operation_violations(index: int, operation: Operation) -> list[Violation]:
 class GivenKeys:
     """操作が持つ項目の操作のキーを、`op` によらずに並べた値（持たないキーは空）。"""
 
-    data: Mapping[str, Any]
-    set: Mapping[str, Any]
+    data: YamlMapping
+    set: YamlMapping
     unset: list[str]
-    add_to: Mapping[str, list[Any]]
-    remove_from: Mapping[str, list[Any]]
+    add_to: Mapping[str, list[YamlValue]]
+    remove_from: Mapping[str, list[YamlValue]]
     text_edits: list[TextEdit]
 
 

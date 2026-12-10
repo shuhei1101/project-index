@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import copy
 import re
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from project_index.features.documents.fields import (
     REF_PATH_PREFIX,
@@ -38,10 +38,11 @@ from project_index.shared.errors import InvalidArgumentError, Violation
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, MutableMapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from project_index.features.sources.types import DocumentTable
     from project_index.features.write.operations import Operation
+    from project_index.shared.json_types import YamlMapping, YamlObject, YamlValue
 
 
 def _merge(target: dict[object, object], value: dict[object, object]) -> None:
@@ -54,12 +55,7 @@ def _merge(target: dict[object, object], value: dict[object, object]) -> None:
             target[key] = copy.deepcopy(item)
 
 
-def _set(
-    content: MutableMapping[str, Any],
-    path: str,
-    value: object,
-    schema: Mapping[str, Any] | None,
-) -> None:
+def _set(content: YamlObject, path: str, value: object, schema: YamlMapping | None) -> None:
     """項目のパスへ値を入れる（オブジェクトなら今の値へマージする）。"""
     # `#` で始まらない項目のパス: 今までどおり項目のパスで読み書きする（途中の項目は作る）
     if not path.startswith(REF_PATH_PREFIX):
@@ -82,7 +78,7 @@ def _set(
         set_field_at(content, tokens, copy.deepcopy(value))
 
 
-def _find_at(content: Mapping[str, Any], tokens: list[str | int]) -> tuple[bool, object]:
+def _find_at(content: YamlMapping, tokens: list[str | int]) -> tuple[bool, object]:
     """解いた並びで指した値を返す。最後のキーが無ければ `(False, None)` を返す。"""
     parent = _value_at(content, tokens[:-1])
     last = tokens[-1]
@@ -114,12 +110,12 @@ def _violation(path: str, rule: str, fix: str = "") -> Violation:
 
 
 def apply_operation(
-    current: Mapping[str, Any] | None,
+    current: YamlMapping | None,
     operation: Operation,
     *,
-    schema: Mapping[str, Any] | None = None,
+    schema: YamlMapping | None = None,
     skipped: list[SkippedOperation] | None = None,
-) -> dict[str, Any]:
+) -> YamlObject:
     """文書の内容に 1 件の操作を当てた新しい内容を返す。
 
     `skipped` があれば、何もしなかった `unset` の要素・`remove_from` のキーを末尾へ足す。
@@ -132,7 +128,7 @@ def apply_operation(
         return copy.deepcopy(data)
     given = given_keys(operation)
     # 往復編集の内容（CommentedMap）は型を保ったまま複製する
-    content = cast("dict[str, Any]", copy.deepcopy(current if current is not None else {}))
+    content = cast("YamlObject", copy.deepcopy(current if current is not None else {}))
     violations: list[Violation] = []
     for path, value in given.set.items():
         if path == BODY_KEY:
@@ -155,9 +151,9 @@ def apply_operation(
 
 
 def _unset(
-    content: dict[str, Any],
+    content: YamlObject,
     unset: Iterable[str],
-    schema: Mapping[str, Any] | None,
+    schema: YamlMapping | None,
     skipped: list[SkippedOperation],
 ) -> list[Violation]:
     """項目を削除する（無い項目は飛ばして `skipped` に足す）。"""
@@ -173,7 +169,7 @@ def _unset(
 
 
 def _add_to(
-    content: dict[str, Any], add_to: Mapping[str, list[Any]], schema: Mapping[str, Any] | None
+    content: YamlObject, add_to: Mapping[str, list[YamlValue]], schema: YamlMapping | None
 ) -> list[Violation]:
     """配列の項目へ値を追加する（`#` で始まらないキーの項目が無ければ空の配列を作る）。"""
     violations: list[Violation] = []
@@ -191,9 +187,9 @@ def _add_to(
 
 
 def _remove_from(
-    content: dict[str, Any],
-    remove_from: Mapping[str, list[Any]],
-    schema: Mapping[str, Any] | None,
+    content: YamlObject,
+    remove_from: Mapping[str, list[YamlValue]],
+    schema: YamlMapping | None,
     skipped: list[SkippedOperation],
 ) -> list[Violation]:
     """配列の項目から値を削除する（項目が無ければ何もせず `skipped` に足す）。"""
@@ -220,8 +216,8 @@ def _remove_from(
 
 
 def _remove_values(
-    existing: list[Any],
-    values: list[Any],
+    existing: list[object],
+    values: list[YamlValue],
     key: str | None,
     path: str,
     skipped: list[SkippedOperation],
@@ -262,7 +258,7 @@ def _matches(item: object, value: object, key: str) -> bool:
 
 
 def _text_edits(
-    content: dict[str, Any], edits: list[TextEdit], schema: Mapping[str, Any] | None
+    content: YamlObject, edits: list[TextEdit], schema: YamlMapping | None
 ) -> list[Violation]:
     """文字列の項目の一部を置き換える。"""
     violations: list[Violation] = []
@@ -310,7 +306,7 @@ def _old_violation(text: str, edit: TextEdit, prefix: str) -> Violation | None:
 
 
 def _edit_target(
-    content: dict[str, Any], field: str, schema: Mapping[str, Any] | None
+    content: YamlObject, field: str, schema: YamlMapping | None
 ) -> tuple[object, Callable[[str], None]]:
     """置き換える項目の今の値と、新しい値を書く関数を返す。"""
     # `#` で始まらない項目のパスは、今までどおり項目のパスで読み書きする
@@ -320,11 +316,11 @@ def _edit_target(
     return _value_at(content, tokens), lambda text: set_field_at(content, tokens, text)
 
 
-def _value_at(content: Mapping[str, Any], tokens: list[str | int]) -> object:
+def _value_at(content: YamlMapping, tokens: list[str | int]) -> object:
     """解いた並びで指した値を返す（解いた並びは必ずたどれる）。"""
-    current: Any = content
+    current: object = content
     for token in tokens:
-        current = current[token]
+        current = cast("Mapping[str | int, object]", current)[token]  # 辞書か配列
     return current
 
 
@@ -345,12 +341,12 @@ def apply_body(current_body: str | None, operation: Operation, *, index: int) ->
                 )
             ],
         )
-    if item == "data":
-        return given.get(BODY_KEY)
+    if item == "data":  # `@body` の値は、上で文字列であることを確かめた
+        return cast("str | None", given.get(BODY_KEY))
     edits = [(n, edit) for n, edit in enumerate(keys.text_edits) if edit.field == BODY_KEY]
     if BODY_KEY not in given and not edits:
         return None
-    return _edit_body(given.get(BODY_KEY, current_body or ""), edits, index=index)
+    return _edit_body(cast("str", given.get(BODY_KEY, current_body or "")), edits, index=index)
 
 
 def _edit_body(body: str, edits: list[tuple[int, TextEdit]], *, index: int) -> str:
@@ -442,9 +438,9 @@ def _update_to_columns(operation: UpdateOp, metadata: Mapping[str, str], *, inde
     return operation.model_copy(update=update)
 
 
-def _data_to_columns(data: Mapping[str, Any], metadata: Mapping[str, str]) -> dict[str, Any]:
+def _data_to_columns(data: YamlMapping, metadata: Mapping[str, str]) -> YamlObject:
     """`data` の共通のキーを列名のパスへ書き直した内容を返す。"""
-    result: dict[str, Any] = {}
+    result: YamlObject = {}
     for key, value in data.items():
         if key in metadata:
             set_field(result, metadata[key], copy.deepcopy(value))
@@ -454,7 +450,7 @@ def _data_to_columns(data: Mapping[str, Any], metadata: Mapping[str, str]) -> di
 
 
 def _original(
-    operation: Operation, current: Mapping[str, Any] | None, array: str
+    operation: Operation, current: YamlMapping | None, array: str
 ) -> list[dict[object, object]]:
     """書き戻す前の配列の複製（`update` は今の内容、`create`・`replace` は `data` の列名の値）。"""
     source = current if isinstance(operation, UpdateOp) else given_keys(operation).data
@@ -478,7 +474,7 @@ def _raise_if(violations: list[Violation]) -> None:
 def expand_array_keys[O: (CreateOp | UpdateOp | ReplaceOp | RenameOp | ReplaceTextOp)](
     operation: O,
     table: DocumentTable,
-    current: Mapping[str, Any] | None,
+    current: YamlMapping | None,
     *,
     index: int,
     skipped: list[SkippedOperation] | None = None,
@@ -537,16 +533,16 @@ def expand_array_keys[O: (CreateOp | UpdateOp | ReplaceOp | RenameOp | ReplaceTe
 
 def _array_update(
     operation: Operation,
-    data: Mapping[str, Any],
+    data: YamlMapping,
     collected: set[str],
     arrays: dict[str, list[dict[object, object]]],
     unset_arrays: set[str],
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """集めたキーを除いた操作に、書き戻した配列の列の置き換えを足した更新を作る。"""
     keys = given_keys(operation)
     update_set = _without(keys.set, collected)
     unset = [k for k in keys.unset if k not in collected]
-    update: dict[str, Any] = {
+    update: dict[str, object] = {
         "set": update_set,
         "add_to": _without(keys.add_to, collected),
         "remove_from": _without(keys.remove_from, collected),
@@ -556,7 +552,7 @@ def _array_update(
     # update は列の置き換えか削除、create・replace は data へ書き戻す
     if isinstance(operation, UpdateOp):
         unset.extend(array for array in arrays if array in unset_arrays)
-        update_set.update(kept)
+        update_set.update(cast("YamlObject", kept))  # 書き戻す配列の要素は、文書の YAML の辞書
         return update
     rebuilt = copy.deepcopy(_without(data, collected))
     for array, elements in kept.items():

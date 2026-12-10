@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from typing import TypeIs
+from typing import TYPE_CHECKING, TypeIs, cast
+
+if TYPE_CHECKING:
+    from project_index.shared.json_types import YamlObject, YamlValue
 
 
 def is_dict(value: object) -> TypeIs[dict[object, object]]:
@@ -13,3 +16,19 @@ def is_dict(value: object) -> TypeIs[dict[object, object]]:
 def is_list(value: object) -> TypeIs[list[object]]:
     """値が配列かを判定し、真なら `list[object]` に絞り込む。"""
     return isinstance(value, list)
+
+
+def as_yaml_object(value: object) -> YamlObject:
+    """YAML から読んだ値を、キーを文字列とする辞書として返す（辞書でなければ空の辞書）。"""
+    # YAML から読んだ辞書のキーは文字列
+    return cast("YamlObject", value) if isinstance(value, dict) else {}
+
+
+def as_yaml_list(value: object) -> list[YamlValue]:
+    """YAML から読んだ値を配列として返す（配列でなければ空の配列）。"""
+    return cast("list[YamlValue]", value) if isinstance(value, list) else []
+
+
+def as_optional_str(value: object) -> str | None:
+    """値を文字列にする（`None` は `None` のまま）。"""
+    return None if value is None else str(value)

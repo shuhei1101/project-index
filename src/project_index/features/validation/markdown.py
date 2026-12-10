@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING
 
 from jsonschema import Draft202012Validator
 from jsonschema import validators as jsonschema_validators
@@ -18,13 +18,14 @@ from project_index.integrations.mdmark import (
     check_markdown,
 )
 from project_index.shared.errors import Violation
-from project_index.shared.schema_check import format_path
+from project_index.shared.schema_check import SchemaValidator, format_path, iter_validation_errors
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Mapping
     from pathlib import Path
 
     from project_index.shared.deadline import Deadline
+    from project_index.shared.json_types import YamlMapping, YamlObject
 
 logger = logging.getLogger(__name__)
 
@@ -33,16 +34,8 @@ BLOCKING_KINDS = frozenset({"diagram_invalid", "syntax_warning"})
 MEDIA_TYPE_KEYWORD = "contentMediaType"
 
 
-class _Validator(Protocol):
-    """`extend` で作った検査器のうち使うメソッド。"""
-
-    def iter_errors(self, instance: object) -> Iterator[ValidationError]:
-        """値の誤りを並べる。"""
-        ...
-
-
 # 型スタブの `extend` は型を持たないため、検査器の型を返す関数として読む
-_EXTEND: Callable[..., Callable[[dict[str, Any]], _Validator]] = vars(jsonschema_validators)[
+_EXTEND: Callable[..., Callable[[YamlObject], SchemaValidator]] = vars(jsonschema_validators)[
     "extend"
 ]
 
@@ -69,7 +62,7 @@ def _mark_markdown(
     validator: object,
     value: object,
     instance: object,
-    schema: Mapping[str, Any],
+    schema: YamlMapping,
 ) -> Iterator[ValidationError]:
     """`contentMediaType` が Markdown の文字列の位置に、目印の誤りを出す。"""
     if value == MARKDOWN_MEDIA_TYPE and isinstance(instance, str):
@@ -85,7 +78,7 @@ def _marked(errors: Iterable[ValidationError]) -> Iterator[ValidationError]:
             yield from _marked(error.context)
 
 
-def markdown_values(data: Mapping[str, Any], schema: Mapping[str, Any]) -> dict[str, str]:
+def markdown_values(data: YamlMapping, schema: YamlMapping) -> dict[str, str]:
     """文書の内容のうち、スキーマで Markdown と宣言した文字列の値を項目のパスごとに返す。"""
     if not schema:
         return {}
@@ -97,7 +90,7 @@ def markdown_values(data: Mapping[str, Any], schema: Mapping[str, Any]) -> dict[
     try:
         return {
             format_path(error.absolute_path): str(error.instance)
-            for error in _marked(validator.iter_errors(dict(data)))
+            for error in _marked(iter_validation_errors(validator, data))
         }
     except Unresolvable as error:
         # 解決できない `$ref` はスキーマの検査が違反にするので、Markdown のキーは無いものとする
@@ -106,7 +99,9 @@ def markdown_values(data: Mapping[str, Any], schema: Mapping[str, Any]) -> dict[
 
 
 def changed_markdown(
-    data: Mapping[str, Any], previous: Mapping[str, Any] | None, schema: Mapping[str, Any]
+    data: YamlMapping,
+    previous: YamlMapping | None,
+    schema: YamlMapping,
 ) -> dict[str, str]:
     """操作の前と値が違う Markdown のキーの値を返す（`previous` が `None` なら全て）。"""
     current = markdown_values(data, schema)

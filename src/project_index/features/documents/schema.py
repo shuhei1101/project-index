@@ -5,9 +5,9 @@ from __future__ import annotations
 import logging
 import os.path
 import posixpath
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from pathlib import Path, PurePath, PurePosixPath
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 from urllib.parse import quote, unquote, urldefrag
 
 from project_index.shared.narrowing import is_dict, is_list
@@ -15,6 +15,7 @@ from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
     from project_index.features.sources.types import DocumentTable, ServedSource
+    from project_index.shared.json_types import YamlMapping, YamlObject
 
 type ReadText = Callable[[str], str | None]
 
@@ -228,8 +229,8 @@ class _Resolver:
 
 
 def resolve_schema_refs(
-    schema: Mapping[str, Any], base: Path | PurePosixPath, *, read: ReadText | None = None
-) -> dict[str, Any]:
+    schema: YamlMapping, base: Path | PurePosixPath, *, read: ReadText | None = None
+) -> YamlObject:
     """種類のスキーマの `$ref` を参照先の中身で置き換えたスキーマを返す。"""
     defs: object = schema.get("$defs")
     names = {name for name in defs if isinstance(name, str)} if is_dict(defs) else set[str]()
@@ -245,10 +246,10 @@ def resolve_schema_refs(
             **result,
             "$defs": {**(resolved_defs if is_dict(resolved_defs) else {}), **resolver.hoisted_defs},
         }
-    return cast("dict[str, Any]", result)
+    return cast("YamlObject", result)
 
 
-def startup_schema(source: ServedSource, table: DocumentTable) -> dict[str, Any]:
+def startup_schema(source: ServedSource, table: DocumentTable) -> YamlObject:
     """配信元が起動時に読んだ行のスキーマを、`$ref` を解いて返す。"""
     startup = source.schemas.get(table.id, {})
     # ほかの配信元の参照は、起動時に参照先のリビジョンで `$ref` まで解いてある
@@ -257,11 +258,11 @@ def startup_schema(source: ServedSource, table: DocumentTable) -> dict[str, Any]
     return resolve_schema_refs(startup, source.config_root / table.schema_path)
 
 
-def records_item_schema(schema: Mapping[str, Any], records: str) -> dict[str, Any] | None:
+def records_item_schema(schema: YamlMapping, records: str) -> YamlObject | None:
     """ファイル全体のスキーマから `records` の要素 1 つのスキーマ（`properties.{records}.items`）を取り出す。"""
     properties: object = schema.get("properties")
     array = properties.get(records) if is_dict(properties) else None
     items = array.get("items") if is_dict(array) else None
     if not is_dict(items):
         return None
-    return cast("dict[str, Any]", items)
+    return cast("YamlObject", items)

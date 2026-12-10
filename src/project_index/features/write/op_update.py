@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ruamel.yaml.comments import CommentedMap
 
@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from project_index.features.validation.service import DocumentChecker
     from project_index.features.write.operations import ReplaceOp, UpdateOp
     from project_index.features.write.session import WriteSession
+    from project_index.shared.json_types import YamlMapping
 
 from project_index.features.write.body import check_body, create_body
 from project_index.features.write.document_check import check_and_commit
@@ -51,7 +52,7 @@ def _update_content(
     document: Document,
     table: DocumentTable,
     now: datetime,
-    schema: Mapping[str, Any],
+    schema: YamlMapping,
     *,
     skipped: list[SkippedOperation] | None = None,
 ) -> tuple[str, str]:

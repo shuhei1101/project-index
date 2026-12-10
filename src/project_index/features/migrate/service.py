@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from ruamel.yaml.scalarstring import DoubleQuotedScalarString
 
@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from ruamel.yaml.comments import CommentedMap
 
     from project_index.shared.errors import Violation
+    from project_index.shared.json_types import YamlObject
     from project_index.shared.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -82,7 +83,7 @@ def _violations(target: MigrationTarget, value: object) -> list[Violation]:
     if target.kind == "settings":
         return validate_terminal_config(value)
     # 辞書でない値も、配信元の設定のスキーマの検査が違反にする
-    return validate_source_config(cast("dict[str, Any]", value), root=target.file.parent)
+    return validate_source_config(cast("YamlObject", value), root=target.file.parent)
 
 
 def apply_migration(

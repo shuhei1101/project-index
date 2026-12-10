@@ -8,7 +8,7 @@ import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from project_index.features.access import service as access_service
 from project_index.features.access.service import (
@@ -60,9 +60,10 @@ from project_index.shared.yaml_io import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable
 
     from project_index.features.write.types import SourceConfigWrite
+    from project_index.shared.json_types import YamlMapping, YamlObject
 
 from project_index.features.write.commit_checks import pending_paths, run_commit_generators
 from project_index.features.write.commit_documents_apply import (
@@ -305,10 +306,10 @@ class CommitDocumentsRun:
         )
 
 
-def _check_source_config_secrets(current: str, value: Mapping[str, Any]) -> None:
+def _check_source_config_secrets(current: str, value: YamlMapping) -> None:
     """書き換えた後の配信元の設定の変わった値から、秘密の値の書式に該当する箇所を断る。"""
     before = load_yaml(current)
-    findings = secret_findings(cast("dict[str, Any]", before) if is_dict(before) else None, value)
+    findings = secret_findings(cast("YamlObject", before) if is_dict(before) else None, value)
     if findings:
         raise ValidationFailedError(
             message=f"配信元の設定が検査に合格しません（{len(findings)} 件）",

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from urllib.parse import unquote
 
 from project_index.features.documents.fields import (
@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
     from project_index.features.documents.types import Document
     from project_index.features.sources.types import DocumentTable
+    from project_index.shared.json_types import YamlMapping
 
 COMPUTED_FIELDS = ("@chars", "@path", "@sections", "@matches")
 DATE_FIELDS = ("created", "updated")
@@ -112,7 +113,7 @@ def _raw_values(document: Document, field: str, columns: Mapping[str, str]) -> o
 
 def field_values(
     document: Document, field: str, *, columns: Mapping[str, str] = NO_COLUMNS
-) -> list[Any]:
+) -> list[object]:
     """文書から項目の値を引き、比べられる値の並びにする。"""
     value = _raw_values(document, field, columns)
     if value is None:
@@ -209,7 +210,7 @@ def _walk(
     _walk(schema.get("items"), items_prefix, fields, defs, visiting)
 
 
-def known_fields(schemas: Iterable[Mapping[str, Any]]) -> dict[str, str]:
+def known_fields(schemas: Iterable[YamlMapping]) -> dict[str, str]:
     """配信元の種類のスキーマから、条件・並べ替え・集計に使える項目の一覧を作る。"""
     fields = _base_fields()
     for schema in schemas:

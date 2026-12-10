@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import posixpath
 from datetime import date, datetime, time
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, TypedDict, cast
 
 from project_index.features.documents.fields import get_field, resolve_metadata
 from project_index.features.documents.indexable import is_excluded_file, walk_files
@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
     from project_index.features.history.types import FileDates
     from project_index.features.sources.types import DocumentTable
+    from project_index.shared.json_types import YamlMapping, YamlObject
 
 
 def collect_files(
@@ -30,6 +31,15 @@ def collect_files(
     """
     candidates = walk_files(root) if files is None else files
     return sorted({path for path in candidates if table.matches(path)})
+
+
+class _Common(TypedDict):
+    """文書を作るときにファイルの全ての文書で同じ引数。"""
+
+    path: str
+    table: DocumentTable
+    source_id: str
+    dates: Mapping[str, FileDates]
 
 
 def _as_datetime(value: object) -> datetime | None:
@@ -47,7 +57,7 @@ def _as_datetime(value: object) -> datetime | None:
     return None
 
 
-def _timestamps(data: Mapping[str, Any], key: str, file_dates: FileDates | None) -> datetime | None:
+def _timestamps(data: YamlMapping, key: str, file_dates: FileDates | None) -> datetime | None:
     """git の日時、無ければ内容の項目の日時を返す。"""
     if file_dates is not None:
         return file_dates.created if key == "created" else file_dates.updated
@@ -64,7 +74,7 @@ def resolve_body_path(path: str, value: object) -> str | None:
     return relative
 
 
-def lacks_body_file(data: Mapping[str, Any], column: str) -> bool:
+def lacks_body_file(data: YamlMapping, column: str) -> bool:
     """`body_file` の行の要素が、本文のファイルを持たない要素か（列が無いか値が `None`・空の文字列）。"""
     value = get_field(data, column)
     return value is None or value == ""
@@ -95,7 +105,7 @@ def _body_file(
 
 def _build(
     *,
-    data: dict[str, Any],
+    data: YamlObject,
     body: str,
     body_path: str | None,
     index: int | None,
@@ -146,7 +156,7 @@ def documents_from_text(
 ) -> tuple[list[Document], list[LoadProblem]]:
     """1 つのファイルの内容の文字列を、文書の行に従って 1 件以上の文書にする。"""
     dates = dates or {}
-    common: dict[str, Any] = {"path": path, "table": table, "source_id": source_id, "dates": dates}
+    common: _Common = {"path": path, "table": table, "source_id": source_id, "dates": dates}
     try:
         loaded = load_yaml(text, file=path)
     except YamlLoadError as error:
@@ -164,7 +174,7 @@ def documents_from_text(
             LoadProblem(path=path, reason="not_mapping", detail="最上位が辞書ではありません")
         ]
     # YAML から読んだ辞書のキーは文字列として扱う
-    data = cast("dict[str, Any]", loaded)
+    data = cast("YamlObject", loaded)
     if table.records is None:
         return [
             _build(
@@ -181,15 +191,15 @@ def documents_from_text(
 
 
 def _record_documents(
-    loaded: dict[str, Any],
+    loaded: YamlObject,
     records_key: str,
     root: Path,
-    common: dict[str, Any],
+    common: _Common,
     read_body: Callable[[str], str | None] | None,
 ) -> tuple[list[Document], list[LoadProblem]]:
     """`records` の配列の要素ごとに文書を作る。"""
-    path: str = common["path"]
-    table: DocumentTable = common["table"]
+    path = common["path"]
+    table = common["table"]
     records = get_field(loaded, records_key)
     documents: list[Document] = []
     problems: list[LoadProblem] = []
@@ -203,7 +213,7 @@ def _record_documents(
                 )
             )
             continue
-        data = cast("dict[str, Any]", record)
+        data = cast("YamlObject", record)
         body_path: str | None = None
         # 本文のファイルを持つ行で、要素が本文のファイルを指すか
         if table.body_file is not None and not lacks_body_file(data, table.body_file):

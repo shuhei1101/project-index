@@ -13,7 +13,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING
 
 from project_index.features.access.types import Target
 from project_index.features.documents.aliases import collect_aliases
@@ -42,7 +42,7 @@ from project_index.features.history.types import FileDates
 from project_index.integrations.git import GitError, ignored_paths, run_git
 from project_index.shared.background import BackgroundGate
 from project_index.shared.errors import DocumentNotFoundError
-from project_index.shared.narrowing import is_dict
+from project_index.shared.narrowing import as_yaml_object, is_dict
 from project_index.shared.runtime import current_record
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
@@ -52,6 +52,7 @@ if TYPE_CHECKING:
 
     from project_index.features.history.snapshot import SnapshotStore
     from project_index.features.sources.types import DocumentTable, ServedSource
+    from project_index.shared.json_types import YamlObject
 
 logger = logging.getLogger(__name__)
 
@@ -246,8 +247,8 @@ class DocumentStore:
         self._seen_keys: dict[tuple[Path, frozenset[str]], set[_FileKey]] = {}
         # 絶対パス → そのパスを持つ `_files` のキー（`_files` と一緒に更新する）
         self._keys_by_path: dict[Path, set[_FileKey]] = {}
-        self._schemas: dict[Path, tuple[int, int, dict[str, Any]]] = {}
-        self._revision_schemas: dict[tuple[Path, str, str], dict[str, Any]] = {}
+        self._schemas: dict[Path, tuple[int, int, YamlObject]] = {}
+        self._revision_schemas: dict[tuple[Path, str, str], YamlObject] = {}
         self._revision_files: dict[_RevisionKey, _CachedRevisionFile] = {}
         self._trees: dict[tuple[Path, str], dict[str, str]] = {}
         # (`repo_root`, 配信元の ID, 解いた commit, 行の定義のハッシュ) → ファイルの収集の結果
@@ -258,7 +259,7 @@ class DocumentStore:
         self._worktrees: dict[Path, _WorktreeWalk] = {}
         self._worktree_locks: dict[Path, threading.Lock] = {}
         # (配信元の ID, 文書の行の ID, 文書の行の定義のハッシュ) → `$ref` を解いた起動時のスキーマ
-        self._startup_schemas: dict[tuple[str, str, str], dict[str, Any]] = {}
+        self._startup_schemas: dict[tuple[str, str, str], YamlObject] = {}
         # 配信元の ID → SQLite の表の行のキャッシュ（ワークツリー・リビジョンごとに分けない）
         self._sqlite_rows: dict[str, SqliteRowCache] = {}
         # `clear` のたびに増やし、`clear` の前に解き始めたスキーマを書き戻さない
@@ -845,7 +846,7 @@ class DocumentStore:
             raise not_found_error(target.source.id, missing, list(by_id))
         return [by_id[document_id] for document_id in ids]
 
-    def schema(self, target: Target, kind: str) -> dict[str, Any]:
+    def schema(self, target: Target, kind: str) -> YamlObject:
         """読む場所に合わせた種類のスキーマを返す。"""
         source = target.source
         table = source.table(kind)
@@ -878,13 +879,12 @@ class DocumentStore:
             return self._startup_schema(source, table)
         if not is_dict(raw):
             return self._startup_schema(source, table)
-        # YAML から読んだ辞書のキーは文字列として扱う
-        resolved = resolve_schema_refs(cast("dict[str, Any]", raw), path)
+        resolved = resolve_schema_refs(as_yaml_object(raw), path)
         with self._lock:
             self._schemas[path] = (stat.st_mtime_ns, stat.st_size, resolved)
         return resolved
 
-    def _startup_schema(self, source: ServedSource, table: DocumentTable) -> dict[str, Any]:
+    def _startup_schema(self, source: ServedSource, table: DocumentTable) -> YamlObject:
         """起動時のスキーマの `$ref` を解いた結果を、配信元と行の定義ごとに 1 回だけ作って返す。"""
         # ワークツリーの設定で作り直した配信元は、行の定義（`schema` の `ref` など）が違えば別のキーになる
         key = (source.id, table.id, _table_hash(table))
@@ -901,8 +901,8 @@ class DocumentStore:
         return resolved
 
     def _revision_schema(
-        self, target: Target, schema_path: str, startup: dict[str, Any], base: Path
-    ) -> dict[str, Any]:
+        self, target: Target, schema_path: str, startup: YamlObject, base: Path
+    ) -> YamlObject:
         """リビジョンの種類のスキーマを、commit とスキーマのファイルの相対パスでキャッシュして返す。"""
         source = target.source
         repo_root = source.repo_root or source.root
@@ -920,12 +920,12 @@ class DocumentStore:
             return resolve_schema_refs(startup, base)
         if not is_dict(raw):
             return resolve_schema_refs(startup, base)
-        resolved = resolve_schema_refs(cast("dict[str, Any]", raw), path)
+        resolved = resolve_schema_refs(as_yaml_object(raw), path)
         with self._lock:
             self._revision_schemas[key] = resolved
         return resolved
 
-    def row_schema(self, target: Target, kind: str) -> dict[str, Any]:
+    def row_schema(self, target: Target, kind: str) -> YamlObject:
         """文書 1 件の内容に当てるスキーマを返す（`records` を持つ行は 1 行のスキーマ）。"""
         schema = self.schema(target, kind)
         records = target.source.table(kind).records

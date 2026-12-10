@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from importlib import resources
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 from ruamel.yaml.comments import CommentedMap
 
@@ -14,11 +14,13 @@ from project_index.features.migrate.types import (
     MigrationFailedError,
     MigrationStep,
 )
-from project_index.shared.narrowing import is_dict, is_list
+from project_index.shared.narrowing import as_optional_str, is_dict, is_list
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
     from importlib.resources.abc import Traversable
+
+    from project_index.shared.json_types import YamlObject, YamlValue
 
 OPERATIONS = ("rename", "add", "delete", "lift", "unwrap")
 ARRAY_SUFFIX = "[]"
@@ -78,16 +80,12 @@ def _step_of(row: object, label: str, version: str) -> MigrationStep:
         op=op,
         path=str(row.get("path", "")),
         description=str(row.get("description", "")),
-        to=_optional_str(row.get("to")),
-        value=row.get("value"),
-        match=cast("dict[str, Any]", match) if is_dict(match) else None,
-        take=_optional_str(row.get("take")),
+        to=as_optional_str(row.get("to")),
+        # 手順の YAML から読んだ値
+        value=cast("YamlValue", row.get("value")),
+        match=cast("YamlObject", match) if is_dict(match) else None,
+        take=as_optional_str(row.get("take")),
     )
-
-
-def _optional_str(value: object) -> str | None:
-    """値があれば文字列にする。"""
-    return None if value is None else str(value)
 
 
 @dataclass(frozen=True)

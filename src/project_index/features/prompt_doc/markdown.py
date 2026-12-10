@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import html
 import re
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pydantic
 
@@ -31,6 +31,8 @@ from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
+
+    from project_index.shared.json_types import YamlMapping
 
 # 全てのセクションの言語のタブを揃えて切り替える mdmark の group
 LANG_TAB_GROUP = "lang"
@@ -89,14 +91,14 @@ def prompt_to_markdown(doc: PromptDoc) -> str:
         lines += _template_section(part, langs, syntax_errors, paths)
     # 例: 既定の例と examples の組を並べる（2 つ目以降は閉じて始める）
     lines += ["## 例", ""]
-    groups: list[tuple[str, Mapping[str, Any]]] = [(DEFAULT_EXAMPLE_NAME, {})]
+    groups: list[tuple[str, YamlMapping]] = [(DEFAULT_EXAMPLE_NAME, {})]
     groups += [(example.name, example.values) for example in doc.examples]
     for index, (name, values) in enumerate(groups):
         lines += [f"### {name}", ""]
         if index > 0:
             lines += ['<!-- section: {"open": false} -->', ""]
 
-        def example_tab(lang: str, values: Mapping[str, Any] = values) -> list[str]:
+        def example_tab(lang: str, values: YamlMapping = values) -> list[str]:
             """例の組の 1 言語の描画の結果。"""
             rendered = render_example(
                 doc, compiled=compiled, syntax_errors=syntax_errors, values=values, lang=lang

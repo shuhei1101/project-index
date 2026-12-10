@@ -7,7 +7,7 @@ import json
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
+from typing import TYPE_CHECKING, Literal, Protocol, cast
 
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, ValidationError
@@ -18,6 +18,7 @@ from project_index.features.describe.types import KindSummary
 from project_index.features.related.types import RelatedItem
 from project_index.features.search.types import SearchItem, SnippetLine
 from project_index.features.write.types import DeleteResult
+from project_index.shared.json_types import YamlObject
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
@@ -65,7 +66,7 @@ def tool_prompt_id(server: str, tool: str) -> str:
 DESCRIBE_HINT = "describe で使用方法（使用できる配信元・種類・スキーマ）を確認してください"
 
 
-def _fields(value: DataclassInstance) -> dict[str, Any]:
+def _fields(value: DataclassInstance) -> YamlObject:
     """dataclass のフィールドを、JSON に出さない内部のフィールドを除いて辞書にする。"""
     return {
         item.name: getattr(value, item.name)
@@ -127,23 +128,32 @@ def _kind_summary(value: KindSummary) -> object:
     return data
 
 
-# 形を変えて出す結果の型と、その変換
-_SHAPES: tuple[tuple[type[Any], Callable[[Any], object]], ...] = (
-    (ChangesResult, _changes),
-    (RelatedItem, _related),
-    (DeleteResult, _deleted),
-    (ContainsChange, _contains),
-    (SearchItem, _search_item),
-    (SnippetLine, _snippet_line),
-    (KindSummary, _kind_summary),
-)
+def _shaped(value: object) -> tuple[bool, object]:
+    """形を変えて出す結果の型なら、変換した値を返す（`(変換したか, 値)`）。"""
+    match value:
+        case ChangesResult():
+            return True, _changes(value)
+        case RelatedItem():
+            return True, _related(value)
+        case DeleteResult():
+            return True, _deleted(value)
+        case ContainsChange():
+            return True, _contains(value)
+        case SearchItem():
+            return True, _search_item(value)
+        case SnippetLine():
+            return True, _snippet_line(value)
+        case KindSummary():
+            return True, _kind_summary(value)
+        case _:
+            return False, None
 
 
 def _plain(value: object) -> object:
     """結果を JSON にできる辞書・配列・文字列にする（`None` と空の値は落とす）。"""
-    for kind, shape in _SHAPES:
-        if isinstance(value, kind):
-            return shape(value)
+    shaped, converted = _shaped(value)
+    if shaped:
+        return converted
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         return _plain(_fields(value))
     # pydantic のモデル（SQLite の列の説明など）: 辞書にしてから直す

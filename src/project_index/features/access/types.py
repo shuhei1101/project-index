@@ -2,32 +2,17 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
 from project_index.features.sources.types import ServedSource
-
-AccessLevel = Literal["read", "write", "commit"]
+from project_index.shared.source_access import AccessLevel
 
 # 文書の MCP のツールの入力のスキーマで、`cwd` の説明に入れる文
 CWD_DESCRIPTION = (
     "作業場所。PreToolUse のフックがセッションの作業場所で上書きするため、指定しても使わない。"
     "ワークツリーを指すときは worktree を指定する"
 )
-
-
-@dataclass(frozen=True)
-class SourceAccess:
-    """今の作業場所から使える配信元 1 つと権限。"""
-
-    source_id: str
-    access: AccessLevel
-    current: bool
-    description: str
-    when: list[str] = field(default_factory=list[str])
-    # 今の作業場所から直コミットできる種類
-    direct_commit_kinds: list[str] = field(default_factory=list[str])
 
 
 @dataclass(frozen=True)

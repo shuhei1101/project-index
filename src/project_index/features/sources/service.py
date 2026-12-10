@@ -55,7 +55,7 @@ from project_index.integrations.git import GitError, is_ignored, main_repo_root,
 from project_index.integrations.git import repo_root as git_repo_root
 from project_index.integrations.scripts import ScriptNotFoundError, check_runnable
 from project_index.shared.errors import ProjectIndexError, ValidationFailedError, Violation
-from project_index.shared.narrowing import is_dict
+from project_index.shared.narrowing import as_yaml_object, is_dict
 from project_index.shared.paths import match_glob, normalize_path
 from project_index.shared.schema_check import schema_violations
 from project_index.shared.settings import SettingsEnvInvalidError, load_settings
@@ -93,12 +93,6 @@ def _source_schema() -> YamlObject:
     text = resources.files("project_index").joinpath(SOURCE_SCHEMA).read_text(encoding="utf-8")
     # 同梱したスキーマの最上位は、キーが文字列の辞書
     return cast("YamlObject", load_yaml(text))
-
-
-def _as_schema(value: object) -> YamlObject:
-    """読んだスキーマを、キーを文字列とする辞書として返す（辞書でなければ空の辞書）。"""
-    # YAML から読んだ辞書のキーは文字列
-    return cast("YamlObject", value) if is_dict(value) else {}
 
 
 def _rows(value: YamlObject, key: str) -> list[YamlObject]:
@@ -350,7 +344,7 @@ def _search_exclude_violations(
         if isinstance(value, str)
         else read_ref(SchemaRef.model_validate(value)).schema
     )
-    fields = known_fields([_as_schema(schema)])
+    fields = known_fields([as_yaml_object(schema)])
     return check_exclusion(
         row["search_exclude"], f"documents[{index}].search_exclude", fields=fields
     )
@@ -866,7 +860,7 @@ def _row_schemas(
                 # SQLite の表の行: 列の説明から作ったスキーマ
                 schemas[row.id] = columns_schema(row)
             elif isinstance(row.schema_path, str):
-                schemas[row.id] = _as_schema(load_yaml(read_text(row.schema_path) or ""))
+                schemas[row.id] = as_yaml_object(load_yaml(read_text(row.schema_path) or ""))
             elif row.schema_path is not None:
                 schemas[row.id] = read_ref(row.schema_path).schema
     return schemas

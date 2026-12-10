@@ -6,7 +6,7 @@ import json
 import sqlite3
 import threading
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 from ruamel.yaml.comments import CommentedMap
 
@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.sources.types import DocumentTable, SqliteTable
+    from project_index.shared.json_types import YamlObject, YamlValue
 
 __all__ = [
     "SqliteRowCache",
@@ -109,9 +110,9 @@ def _select(sqlite: SqliteTable, id_column: str) -> tuple[str, str]:
 
 def _decode(
     values: tuple[object, ...], sqlite: SqliteTable, row_id: str, warnings: list[str]
-) -> dict[str, Any]:
+) -> YamlObject:
     """行の値を `columns[]` の並びの辞書にし、`json` の列を配列・オブジェクトにする。"""
-    data: dict[str, Any] = {}
+    data: YamlObject = {}
     for column, value in zip(sqlite.columns, values, strict=True):
         # json の列: 文字列を JSON として読み、読めない値は空にして警告する
         if column.type == "json" and isinstance(value, str):
@@ -121,11 +122,12 @@ def _decode(
                 data[column.name] = None
                 warnings.append(f"{row_id}: 列 {column.name} の値を JSON として読めません")
             continue
-        data[column.name] = value
+        # SQLite が返す列の値を、そのまま文書の値にする
+        data[column.name] = cast("YamlValue", value)
     return data
 
 
-def _document(data: dict[str, Any], index: int, source_id: str, table: DocumentTable) -> Document:
+def _document(data: YamlObject, index: int, source_id: str, table: DocumentTable) -> Document:
     """行の辞書から 1 件の文書を作る（本文は列の YAML、バージョンは本文のハッシュ）。"""
     sqlite = _sqlite_of(table)
     # 空の配列の列（`aliases: []` など）は、共通のキーを持たない文書と同じに扱う
@@ -347,11 +349,11 @@ def inspect_table(
     return [], warnings
 
 
-def columns_schema(table: DocumentTable) -> dict[str, Any]:
+def columns_schema(table: DocumentTable) -> YamlObject:
     """`columns[]` から、読み取り API と `describe` が返す JSON Schema を作る。"""
-    properties: dict[str, Any] = {}
+    properties: YamlObject = {}
     for column in _sqlite_of(table).columns:
-        node: dict[str, Any] = {"title": column.description}
+        node: YamlObject = {"title": column.description}
         schema_type = COLUMN_SCHEMA_TYPES.get(column.type)
         if schema_type is not None:
             node["type"] = schema_type
