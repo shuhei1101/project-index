@@ -2224,3 +2224,15 @@ files:
   tags:
   - topic:pr
   - pr:352
+- path: 352/要件.mark.md
+  name: 'PR #352 要件'
+  description: 'PR #352「import-linter の契約と ruff の FAST・TID251 の banned-api を入れ、依存の向きの違反を修正する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:352
+- path: 352/索引のサーバー.mark.md
+  name: 'PR #352 索引のサーバーの計画書'
+  description: 'PR #352「import-linter の契約と ruff の FAST・TID251 の banned-api を入れ、依存の向きの違反を修正する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:352
