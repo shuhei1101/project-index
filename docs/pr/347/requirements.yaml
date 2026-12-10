@@ -33,15 +33,15 @@ docs:
   - page: docs/config/CFG-1.yaml
     new: false
     change: 環境変数と端末の設定を Settings の 1 か所で読み込み、既定値もそこだけに持つこと、ログを JSON Lines で出力すること、ログのレベル（`PROJECT_INDEX_LOG_LEVEL`・`log_level`、既定 `INFO`）、規約に従わない点（ログの出力先を標準エラーとファイルにすること・プラグインのフックが標準ライブラリだけで端末の設定を参照することなど）とその理由を記載する
-    status: todo
-  - page: docs/nonfunctional/NFR-1.yaml
-    new: false
-    change: ログの出力先（標準エラーと回転するログのファイル）など、規約『ロガー』『設定』に従わない点が残るなら、その理由を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:41:40.476215+00:00'
   - page: docs/guide/設定.md
     new: false
     change: ログの形式が JSON Lines になることと、ログのレベルの環境変数 `PROJECT_INDEX_LOG_LEVEL` と端末の設定のキー `log_level` を追加し、環境変数・端末の設定の説明を Settings の既定値と一致させる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:41:40.476215+00:00'
   - page: docs/library/LIB-347-1.yaml
     new: true
     change: pydantic-settings（YAML の読み込みを含む）の利用方法の外部ライブラリの設計書を新設する（管理用の YAML の行も追加する）

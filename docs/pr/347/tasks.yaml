@@ -85,7 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T16:29:54.576855+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
+    note: CFG-1・公開ドキュメント『設定』・LIB-347-1
+    updated_by: planner
+    updated_at: '2026-12-10T16:41:53.009117+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
