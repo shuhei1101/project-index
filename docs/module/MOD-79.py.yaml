@@ -890,3 +890,5 @@ data_models:
         default: None
         description: 共通のキー `visibility`
 visibility: internal
+test_files:
+  - tests/unit/project_index/features/read/test_types.py
