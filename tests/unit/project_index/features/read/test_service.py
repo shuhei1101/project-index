@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+import logging
 from datetime import datetime
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -10,6 +11,7 @@ import pytest
 from project_index.features.documents.types import LoadProblem, LoadResult
 from project_index.features.read.paths import read_target
 from project_index.features.read.service import (
+    common_keys_of,
     get_decision,
     get_document,
     get_source_config,
@@ -140,7 +142,7 @@ def test_get_source_config_when_no_decisions(
     # 実行
     response = get_source_config(_target(env), store=env.handlers.store)
     # 検証
-    assert response.decisions == {"folders": []}
+    assert response.decisions.model_dump() == {"folders": []}
 
 
 @pytest.mark.parametrize(
@@ -161,7 +163,7 @@ def test_get_source_config_when_diff(
     # 実行
     response = get_source_config(_target(env), store=env.handlers.store)
     # 検証
-    assert response.diff == expected
+    assert response.diff.model_dump() == expected
 
 
 @pytest.mark.parametrize(
@@ -263,10 +265,10 @@ def test_list_documents_when_common_keys(make_view_env: Callable[..., SimpleName
     response = list_documents(target, store=env.handlers.store, common_keys=True)
     # 検証
     item = response.documents[0]
-    assert item.common_keys == metadata
     assert item.common_keys is not None
-    assert item.common_keys["related"] == [{"to": "D-2"}]
-    assert item.common_keys["alias_type"] == "term"
+    assert item.common_keys.model_dump(exclude_unset=True) == metadata
+    assert item.common_keys.related == [{"to": "D-2"}]
+    assert item.common_keys.alias_type == "term"
     assert item.value is None
 
 
@@ -328,6 +330,70 @@ def test_list_documents_when_ref_and_search_excluded(
     assert [item.excluded for item in response.documents] == [False, True, False]
 
 
+MISMATCH_TABLES = [
+    DocumentTable(id="rules", paths=["docs/*.yaml"], schema_path="schemas/rule.schema.yaml"),
+]
+MISMATCH_FILES = {
+    "schemas/rule.schema.yaml": "type: object\n",
+    "docs/a.yaml": "id: a\nname: 2024\n",
+    "docs/b.yaml": "id: b\nname: B\n",
+}
+
+
+def test_list_documents_when_common_keys_mismatch(
+    make_view_env: Callable[..., SimpleNamespace], caplog: pytest.LogCaptureFixture
+) -> None:
+    """型に合わない共通のキーを持つ文書があっても一覧を返却する（異常系）。"""
+    # 準備
+    env = make_view_env(MISMATCH_FILES, tables=MISMATCH_TABLES)
+    caplog.set_level(logging.WARNING)
+    # 実行
+    response = list_documents(_target(env), store=env.handlers.store, common_keys=True)
+    # 検証
+    assert [item.id for item in response.documents] == ["a", "b"]
+    first = response.documents[0].common_keys
+    assert first is not None
+    assert first.model_dump(exclude_unset=True) == {"id": "a"}
+    second = response.documents[1].common_keys
+    assert second is not None
+    assert second.model_dump(exclude_unset=True) == {"id": "b", "name": "B"}
+    assert len(caplog.records) == 1
+    assert "docs/a.yaml" in caplog.records[0].getMessage()
+    assert "name" in caplog.records[0].getMessage()
+
+
+def test_common_keys_of(caplog: pytest.LogCaptureFixture) -> None:
+    """型に合う値をそのまま共通のキーにする（正常系）。"""
+    # 準備
+    metadata = {"id": "a", "name": "n", "tags": ["x", {"name": "y"}], "port": 8080}
+    caplog.set_level(logging.WARNING)
+    # 実行
+    result = common_keys_of(metadata, path="docs/a.yaml")
+    # 検証
+    assert result.model_dump(exclude_unset=True) == {
+        "id": "a",
+        "name": "n",
+        "tags": ["x", {"name": "y"}],
+        "port": 8080,
+    }
+    assert caplog.records == []
+
+
+def test_common_keys_of_when_mismatch(caplog: pytest.LogCaptureFixture) -> None:
+    """型に合わない値を除いて警告する（異常系）。"""
+    # 準備
+    metadata = {"id": "a", "name": 2024, "tags": "x", "port": "8080"}
+    caplog.set_level(logging.WARNING)
+    # 実行
+    result = common_keys_of(metadata, path="docs/a.yaml")
+    # 検証
+    assert result.model_dump(exclude_unset=True) == {"id": "a"}
+    messages = [record.getMessage() for record in caplog.records]
+    assert len(messages) == 3
+    assert all("docs/a.yaml" in message for message in messages)
+    assert ["name" in messages[0], "tags" in messages[1], "port" in messages[2]] == [True, True, True]
+
+
 def test_get_document(
     make_view_env: Callable[..., SimpleNamespace], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -348,7 +414,8 @@ def test_get_document(
     assert response.value == {"id": "a", "name": "A"}
     assert response.model_dump(by_alias=True)["schema"] == {"type": "object"}
     assert response.metadata is not None
-    assert response.metadata.common_keys == {"id": "a", "name": "A"}
+    assert response.metadata.common_keys is not None
+    assert response.metadata.common_keys.model_dump(exclude_unset=True) == {"id": "a", "name": "A"}
     assert response.markdown is None
     assert calls == []
 

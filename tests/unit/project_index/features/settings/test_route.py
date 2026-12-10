@@ -75,7 +75,8 @@ def test_build_settings_router_when_get(
     terminal = make_terminal_config(file=tmp_path / "settings.yaml")
     handlers = make_handlers(terminal=terminal, registry=FakeRegistry(statuses))
     app = FastAPI()
-    app.include_router(build_settings_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_settings_router())
     client = TestClient(app)
     # 実行
     response = client.get("/settings/sources")
@@ -122,7 +123,8 @@ def test_build_settings_router_when_pending_reload(
     terminal = make_terminal_config(file=tmp_path / "settings.yaml")
     handlers = make_handlers(terminal=terminal, registry=FakeRegistry(statuses))
     app = FastAPI()
-    app.include_router(build_settings_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_settings_router())
     client = TestClient(app)
     # 実行
     response = client.get("/settings/sources")
@@ -154,7 +156,8 @@ def test_build_settings_router_when_put(
     monkeypatch.setattr(route_module, "save_sources", fake_save_sources)
     handlers = make_handlers(settings_lock=threading.Lock(), registry=SourceRegistry())
     app = FastAPI()
-    app.include_router(build_settings_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_settings_router())
     client = TestClient(app)
     body = {
         "expectedVersion": "a1b2c3",
@@ -189,7 +192,8 @@ def test_build_settings_router_when_post(
     monkeypatch.setattr(route_module, "add_source", fake_add_source)
     handlers = make_handlers(settings_lock=threading.Lock(), registry=SourceRegistry())
     app = FastAPI()
-    app.include_router(build_settings_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_settings_router())
     client = TestClient(app)
     body = {
         "expectedVersion": "a1b2c3",
@@ -221,7 +225,8 @@ def test_build_settings_router_when_loading(
     registry = SourceRegistry(loading=True)
     handlers = make_handlers(terminal=terminal, registry=registry)
     app = FastAPI()
-    app.include_router(build_settings_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_settings_router())
     observed: dict[str, Any] = {}
 
     async def scenario() -> httpx.Response:
@@ -255,7 +260,8 @@ def test_build_settings_router_when_get_version(
     terminal = make_terminal_config(file=tmp_path / "settings.yaml")
     handlers = make_handlers(terminal=terminal, registry=FakeRegistry([]))
     app = FastAPI()
-    app.include_router(build_settings_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_settings_router())
     client = TestClient(app)
     # 実行
     response = client.get("/settings/sources")
@@ -282,7 +288,8 @@ def test_build_settings_router_when_patch(
     monkeypatch.setattr(route_module, "patch_source", fake_patch_source)
     handlers = make_handlers(registry=SourceRegistry())
     app = FastAPI()
-    app.include_router(build_settings_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_settings_router())
     client = TestClient(app)
     body = {"expectedVersion": "a1b2c3", "source": {"outside_read": False}}
     # 実行
@@ -314,7 +321,8 @@ def test_build_settings_router_when_delete(
     monkeypatch.setattr(route_module, "delete_source", fake_delete_source)
     handlers = make_handlers(registry=SourceRegistry())
     app = FastAPI()
-    app.include_router(build_settings_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_settings_router())
     client = TestClient(app)
     # 実行
     response = client.delete("/settings/sources/extra?expectedVersion=a1b2c3")
@@ -340,7 +348,8 @@ def test_build_settings_router_when_delete_without_version(
     monkeypatch.setattr(route_module, "delete_source", fake_delete_source)
     handlers = make_handlers(registry=SourceRegistry())
     app = FastAPI()
-    app.include_router(build_settings_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_settings_router())
     client = TestClient(app)
     # 実行
     response = client.delete("/settings/sources/extra")
@@ -370,7 +379,8 @@ def test_build_settings_router_when_write_without_version(
     handlers = make_handlers(settings_lock=threading.Lock(), registry=SourceRegistry())
     app = FastAPI()
     register_error_handlers(app)
-    app.include_router(build_settings_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_settings_router())
     client = TestClient(app)
     row = {"id": "a", "config": ["/tmp/a/project-index.yaml"]}
     # 実行
@@ -418,7 +428,8 @@ def test_build_settings_router_when_unknown_top_level_key(
         terminal=terminal, settings_lock=threading.Lock(), registry=FakeRegistry(statuses)
     )
     app = FastAPI()
-    app.include_router(build_settings_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_settings_router())
     client = TestClient(app)
     row = {"id": "a", "config": ["/tmp/a/project-index.yaml"]}
     # 実行
@@ -458,7 +469,8 @@ def test_build_settings_router_when_direct_commit(
     terminal = make_terminal_config(file=tmp_path / "settings.yaml")
     handlers = make_handlers(terminal=terminal, registry=FakeRegistry(statuses))
     app = FastAPI()
-    app.include_router(build_settings_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_settings_router())
     client = TestClient(app)
     # 実行
     response = client.get("/settings/sources")
@@ -497,7 +509,8 @@ def test_build_settings_router_when_on_conflict(
     terminal = make_terminal_config(file=tmp_path / "settings.yaml")
     handlers = make_handlers(terminal=terminal, registry=FakeRegistry(statuses))
     app = FastAPI()
-    app.include_router(build_settings_router(handlers))
+    app.state.handlers = handlers
+    app.include_router(build_settings_router())
     client = TestClient(app)
     # 実行
     response = client.get("/settings/sources")

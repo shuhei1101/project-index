@@ -8,10 +8,11 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from project_index.server.error_handlers import problem_of, register_error_handlers
+from project_index.server.error_handlers import ProblemDetail, problem_of, register_error_handlers
 from project_index.shared.errors import (
     InvalidArgumentError,
     ProjectIndexError,
+    UnknownSourceError,
     ValidationFailedError,
     Violation,
 )
@@ -144,3 +145,23 @@ def test_problem_of() -> None:
     body = json.loads(bytes(result.body))
     assert body["errors"] == [{"path": "operations[0].kind", "reason": "必須です"}]
     assert body["x"] == 1
+
+
+def test_problem_of_when_model() -> None:
+    """本文が失敗の応答の本文のモデルに合う（正常系）。"""
+    # 準備
+    unknown = UnknownSourceError(message="配信元がありません", source_id="x")
+    invalid = InvalidArgumentError(
+        message="引数が正しくありません",
+        violations=[Violation(path="operations[0].kind", rule="必須です")],
+    )
+    # 実行
+    unknown_body = json.loads(bytes(problem_of(unknown, {"missing": "source", "value": "x"}).body))
+    invalid_body = json.loads(bytes(problem_of(invalid).body))
+    # 検証
+    unknown_model = ProblemDetail.model_validate(unknown_body)
+    invalid_model = ProblemDetail.model_validate(invalid_body)
+    assert unknown_model.missing == "source"
+    assert unknown_model.value == "x"
+    assert invalid_model.errors is not None
+    assert invalid_model.errors[0].path == "operations[0].kind"

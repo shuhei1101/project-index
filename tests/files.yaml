@@ -873,6 +873,15 @@ files:
   related:
   - to: src/project_index/features/read/service.py
     type: tests
+- path: unit/project_index/features/read/test_types.py
+  name: 読み取り API の応答のモデル（nav・共通のキー・文書の行）の単体テスト
+  description: 読み取り APIの types.py の単体テストを受け持ち、読み取り APIの types.py のテストを修正するときに参照する。
+  tags:
+  - topic:読み取りAPI
+  - tool:pytest
+  related:
+  - to: src/project_index/features/read/types.py
+    type: tests
 - path: unit/project_index/features/related/test_graph.py
   name: 関連の取り出しとたどりの単体テスト
   description: 関連の graph.py の単体テストを受け持ち、関連の graph.py のテストを修正するときに参照する。
@@ -1379,6 +1388,15 @@ files:
   related:
   - to: src/project_index/server/app.py
     type: tests
+- path: unit/project_index/server/test_deps.py
+  name: ルートが配線済みの関数を受け取る依存の注入の単体テスト
+  description: 起動の deps.py の単体テストを受け持ち、起動の deps.py のテストを修正するときに参照する。
+  tags:
+  - topic:起動
+  - tool:pytest
+  related:
+  - to: src/project_index/server/deps.py
+    type: tests
 - path: unit/project_index/server/test_error_handlers.py
   name: 例外の problem+json への変換の単体テスト
   description: 起動の error_handlers.py の単体テストを受け持ち、起動の error_handlers.py のテストを修正するときに参照する。
@@ -1396,6 +1414,16 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/server/lifespan.py
+    type: tests
+- path: unit/project_index/server/test_openapi.py
+  name: 読み取り API・端末の設定の API の OpenAPI の作成と、配置した OpenAPI との一致の単体テスト
+  description: 起動の openapi.py の単体テストを受け持ち、起動の openapi.py のテストや配置した OpenAPI を修正するときに参照する。
+  tags:
+  - topic:起動
+  - tool:openapi
+  - tool:pytest
+  related:
+  - to: src/project_index/server/openapi.py
     type: tests
 - path: unit/project_index/server/test_origin.py
   name: 端末の設定の API への、ブラウザからの別のオリジンの書き込みの確認の単体テスト
