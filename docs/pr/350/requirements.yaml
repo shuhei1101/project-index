@@ -87,15 +87,15 @@ use_cases:
 docs:
   - page: docs/dev-command/CMD-1.yaml
     new: false
-    change: 管理作業の 3（明示した Any を修正したらベースラインを更新する）を、ベースラインが 0 件になった後の扱いに修正する
+    change: 管理作業の 3（明示した Any を修正したらベースラインを更新する）を削除する（ベースラインを削除するため）
     status: todo
   - page: docs/test-procedure/TP-1.yaml
     new: false
-    change: lint の前提の「型検査の既存の違反はベースラインで除く」を、ベースラインが 0 件になった後の扱いに修正する
+    change: lint の前提の「型検査の既存の違反は .basedpyright/baseline.json の基準で除く」を削除する
     status: todo
   - page: docs/layout/LAY-73-1.yaml
     new: false
-    change: .basedpyright/baseline.json の行を、ベースラインのファイルの扱いに合わせて修正する
+    change: .basedpyright/baseline.json の行を削除する
     status: todo
 scope_out:
   - item: docs/pr/*/反映作業/ のスクリプトの Any の置き換え

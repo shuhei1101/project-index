@@ -80,7 +80,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T18:23:10.706741+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:51:49.565056+00:00'
   - process: ドキュメント修正
     status: todo
     note: CMD-1・TP-1・LAY-73-1 のベースラインの記載
