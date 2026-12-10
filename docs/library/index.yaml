@@ -22,3 +22,5 @@ items:
   summary: SQLite のデータベースを開いて SQL を実行する Python の標準ライブラリ。URI の `mode=ro` で読み取り専用に開ける。
 - page: LIB-171-1.yaml
   summary: ruamel.yaml の読み込みの字句の解析と構文の解析を C（libyaml）で行う拡張。`YAML(pure=False)` のときに ruamel.yaml が使用する。
+- page: LIB-347-1.yaml
+  summary: 環境変数・設定ファイル・引数などのソースを優先順位つきで重ね、型と検証つきの設定のオブジェクトを作る pydantic の拡張。

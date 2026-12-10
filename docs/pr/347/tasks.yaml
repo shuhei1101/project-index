@@ -15,9 +15,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T15:33:36.196713+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-10T15:48:01.563869+00:00'
+    updated_at: '2026-12-10T16:12:03.358492+00:00'
     note: pydantic-settings で、環境変数で決まる YAML の場所を settings_customise_sources で組めるか・環境変数名と YAML のキー名が異なるフィールドの優先順位・今のスキーマの検証と知らないキーの警告と違反のメッセージを同じにできるかを確かめ、LIB-347-1 の verification に記録する
   - process: 複合ユースケース設計
     status: skipped
