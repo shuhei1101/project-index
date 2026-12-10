@@ -70,7 +70,7 @@ diagrams:
         click 文書 href "id:MOD-30#data_models[Document]"
         click 読み込みの結果 href "id:MOD-30#data_models[LoadResult]"
         click メタデータの解決 href "id:MOD-25#functions[resolve_metadata]"
-        click スキーマの参照の解決 href "id:MOD-28#functions[resolve_schema_refs]"
+        click スキーマの参照の解決 href "id:MOD-352-3#functions[resolve_schema_refs]"
         click 項目の取得 href "id:MOD-25#functions[get_field]"
         click 読めなかったファイル href "id:MOD-30#data_models[LoadProblem]"
         click メタデータのずれの確かめ href "id:MOD-29#functions[check_sync]"

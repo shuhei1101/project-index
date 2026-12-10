@@ -282,7 +282,7 @@ functions:
          - `add` は、`item` が無ければタブの並びの末尾に `value` のタブ、あれば指した group の `items` の末尾に `value` の項目を加える。同じ名前のタブ・group があれば `InvalidArgumentError`
          - `update` は指したタブか group に `value` のキーだけを重ね、`remove` は指したタブか group を除く（`match operation.op` で振り分け、`case _` は `assert_never` にする）
          - 指したタブ・group が無い、`item` が `group` でない項目に当たる、`add`・`update` で `value` が無い場合、今のタブ・group の名前を添えた `InvalidArgumentError` を送る（`path` は `operations[{n}]`）
-      4. 書いた後の `nav` を検証する。`nav` を置き換えた設定で `SOURCE_SCHEMA` の `nav` の下の違反と、`root` の配信元を組み立てて（`assemble_source`。`lookup` はサーバーの端末の設定から作った引き当て）集めた文書と、nav の条件の項目（読み取り API）で作った使える項目での nav の条件の確かめの違反があれば、`NavInvalidError` を送り、ファイルを書き換えない
+      4. 書いた後の `nav` を検証する。`nav` を置き換えた設定で `SOURCE_SCHEMA` の `nav` の下の違反と、`root` の配信元を組み立てて（`assemble_source`。`lookup` はサーバーの端末の設定から作った引き当て、`exclusion_check` は検索 / filters.py の `search_exclude_violations`）集めた文書と、nav の条件の項目（読み取り API）で作った使える項目での nav の条件の確かめの違反があれば、`NavInvalidError` を送り、ファイルを書き換えない
       5. 往復編集の `nav` のキーだけを置き換えて書く（`dump_roundtrip`・`replace_file`。`dump_roundtrip` の `original` は手順 1 で読んだ設定のファイルの文字列）
       6. nav の条件の数えを 4 の文書と、nav の条件の項目の項目・行の ID → `metadata`（`columns`）で求め、`count` が 0 の `auto` を nav の警告と同じ文の `warnings` にする
       7. `WriteNavResult` を返す（`nav` は書いた `nav` を YAML にした文字列）
@@ -507,7 +507,7 @@ functions:
       3. 文字列を YAML として読み、辞書なら `version` を文字列にして `config_version` にする（`load_yaml`）
          - 読めない場合、`ConfigParseError` を送出する
       4. `config` がある場合、一時フォルダに `project-index.yaml` を書き、そのファイルを読む対象にする
-      5. 配信元を組み立てる（`assemble_source`、`root_override` は `root`、`scope_read` は空、`scope_write` は `None`、`lookup` はサーバーの端末の設定から作った引き当て（端末の設定からの引き当て）、`storage` は引数の `storage`）
+      5. 配信元を組み立てる（`assemble_source`、`root_override` は `root`、`scope_read` は空、`scope_write` は `None`、`lookup` はサーバーの端末の設定から作った引き当て（端末の設定からの引き当て）、`storage` は引数の `storage`、`exclusion_check` は検索 / filters.py の `search_exclude_violations`）
       6. 戻り値を分ける
          - 設定が `None` の場合、違反を `violations` に入れる
          - 設定があり配信元が `None` の場合、違反を `script_violations` に入れる

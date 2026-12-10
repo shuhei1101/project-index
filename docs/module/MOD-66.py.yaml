@@ -72,6 +72,12 @@ functions:
         required: true
         passing: keyword
         description: '今の内容のバージョンと照合する'
+      - name: source_id_of
+        title: 行の配信元の ID の解決
+        type: SourceIdOf
+        required: true
+        passing: injected
+        description: 配信元 / service.py の `entry_source_id`
     returns:
       type: SourceWriteResult
       description: 再読み込みした後の配信元ごとの状態と、書き換えた後の端末の設定の内容のバージョン
@@ -243,6 +249,12 @@ functions:
         required: true
         passing: keyword
         description: '今の内容のバージョンと照合する'
+      - name: source_id_of
+        title: 行の配信元の ID の解決
+        type: SourceIdOf
+        required: true
+        passing: injected
+        description: 配信元 / service.py の `entry_source_id`
     returns:
       type: SourceAddResult
       description: '`added` と再読み込みした後の状態か、`exists` と内容が同じか。どちらも端末の設定の内容のバージョンを持つ'
@@ -376,6 +388,12 @@ functions:
         required: true
         passing: injected
         description: 配信元の保存と同じ排他
+      - name: source_id_of
+        title: 行の配信元の ID の解決
+        type: SourceIdOf
+        required: true
+        passing: injected
+        description: 配信元 / service.py の `entry_source_id`
     returns:
       type: SourceWriteResult
       description: 再読み込みした後の配信元ごとの状態と、書き換えた後の内容のバージョン
@@ -509,6 +527,12 @@ functions:
         required: true
         passing: injected
         description: 配信元の保存と同じ排他
+      - name: source_id_of
+        title: 行の配信元の ID の解決
+        type: SourceIdOf
+        required: true
+        passing: injected
+        description: 配信元 / service.py の `entry_source_id`
     returns:
       type: SourceWriteResult
       description: 削除した後の配信元ごとの状態と、書き換えた後の内容のバージョン

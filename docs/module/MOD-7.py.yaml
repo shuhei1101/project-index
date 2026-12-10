@@ -433,7 +433,7 @@ functions:
          - どちらも無く、`cwd` が配信元のワークツリーの中の場合、そのワークツリーを `ref` なしで読む
          - どちらも無く、作業中の配信元か Git の管理外の配信元の場合、`root` を `ref` なしで読む
          - それ以外は `root` を `default_ref` で読む
-      5. ワークツリーを `ref` なしで読む場所は、配信元の『作業場所の配信元の読み込み』（`load_source_at`）でそのワークツリーの設定から作り直した配信元を `Target.source` に持たせる。`ValidationFailedError` はそのまま伝える。`reload_worktree` が `False` なら再読み込みせず、配信中の配信元を持たせる
+      5. ワークツリーを `ref` なしで読む場所は、配信元の『作業場所の配信元の読み込み』（`load_source_at`。`exclusion_check` は `registry.exclusion_check`）でそのワークツリーの設定から作り直した配信元を `Target.source` に持たせる。`ValidationFailedError` はそのまま伝える。`reload_worktree` が `False` なら再読み込みせず、配信中の配信元を持たせる
       6. `ref` で読む場所は、`ref` を履歴の『リビジョンの解決』（`date_base` は配信元の `default_ref`）で 1 回だけ解き、解いた commit を `Target.commit` に持たせる。ブランチ名の `ref` も要求ごとに解き直し、要求をまたいで commit をキャッシュしない
       7. `Target` の並びを返す
     exceptions:

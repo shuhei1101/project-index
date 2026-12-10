@@ -1,6 +1,6 @@
 id: MOD-183
-title: 索引のサーバー / 書き込み / route.py
-lead: 画面のサーバーが呼ぶ書き込みの API のルーター（`POST /sources/{source}/commits`）を受け持ち、書き込みの route.py を修正するときに参照する。
+title: 索引のサーバー / 起動 / routes/write.py
+lead: 画面のサーバーが呼ぶ書き込みの API のルーター（`POST /sources/{source}/commits`）を受け持ち、起動の routes/write.py を修正するときに参照する。
 tags:
 - name: topic:api
   main: true
@@ -9,7 +9,7 @@ tags:
 - name: tool:fastapi
 - name: topic:ルート
 test_files:
-- tests/unit/project_index/features/write/test_route.py
+- tests/unit/project_index/server/routes/test_write.py
 diagrams:
 - name: 全体
   diagram: |-
@@ -31,7 +31,7 @@ functions:
 - name: build_write_router
   title: 書き込みの API の入口
   kind: 関数
-  container: project_index/features/write/route.py
+  container: project_index/server/routes/write.py
   usecase: 直コミット
   role: 入口
   summary: 書き込みの API の `POST /sources/{source}/commits` と配信元の設定の原本の取得の `GET /sources/{source}/config/file` のルートを持つ `APIRouter` を作る
@@ -110,7 +110,7 @@ visibility: internal
 constants:
 - name: WRITE_API_RESPONSE_LIMIT_SEC
   title: 書き込みの API の応答の上限
-  container: project_index/features/write/route.py
+  container: project_index/server/routes/write.py
   usecase: 直コミット
   summary: 要求を受けてから応答を返すまでの秒数
   value: '36'
@@ -118,7 +118,7 @@ constants:
     導き方: '[非機能要件](id:NFR-1) の NFR-22'
 - name: WRITE_API_WRITE_DEADLINE_SEC
   title: 書き込みの API の書き込みの期限
-  container: project_index/features/write/route.py
+  container: project_index/server/routes/write.py
   usecase: 直コミット
   summary: 要求を受けてから検査とファイルの置き換えの開始を終えるまでの秒数
   value: '20'

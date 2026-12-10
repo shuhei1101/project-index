@@ -1,6 +1,6 @@
 id: MOD-71
 title: 索引のサーバー / 配信元 / types.py
-lead: 配信元の設定・文書の行・スクリプト・配信中の配信元・状態の型を受け持ち、配信元の types.py を修正するときに参照する。
+lead: 配信元の設定・文書の行・スクリプト・配信中の配信元の型を受け持ち、配信元の types.py を修正するときに参照する。
 tags:
   - name: topic:配信元
     main: true
@@ -45,6 +45,7 @@ diagrams:
           +コマンド: list
         }
         click 配信元の読み込み href "id:MOD-70#functions[load_source]"
+        click 配信元の状態 href "id:MOD-67#data_models[SourceStatus]"
 data_models:
   - name: DocumentTable
     title: 文書の行
@@ -669,53 +670,6 @@ data_models:
             condition: '`config_dir` が `content/node-docs/brain`、`config_path("note.schema.yaml")`'
             mock: なし
             expected: '`"content/node-docs/brain/note.schema.yaml"`。`config_dir` が `.` なら `"note.schema.yaml"`'
-  - name: SourceStatus
-    title: 配信元の状態
-    container: project_index/features/sources/types.py
-    usecase: 共通
-    role: DTO
-    summary: 端末の設定の 1 行が配信中か、外したならその理由
-    description: '`dataclass(frozen=True)`。端末の設定の取得・保存・起動のログが使う。'
-    properties:
-      - name: id
-        title: 配信元の ID
-        type: str
-        access: 公開
-        description: '`sources[].id`。設定を読めず `id` も無いときは `sources[{n}]`'
-      - name: index
-        title: 行の位置
-        type: int
-        access: 公開
-        description: '`sources[]` の中の 0 始まりの位置'
-      - name: status
-        title: 状態
-        type: SourceStatusKind
-        access: 公開
-        description: 配信中・検証で外した・無効
-      - name: errors
-        title: 違反
-        type: list[Violation]
-        access: 公開
-        default: '[]'
-        description: '`not_served` のときの理由。パスは設定のキーのパス（`documents[0].paths`）'
-      - name: config_version
-        title: 設定のバージョン
-        type: tuple[str, str] | None
-        access: 公開
-        default: None
-        description: 設定のバージョンがサーバーの参照できるバージョンより古いとき、`(設定, サーバー)`
-      - name: config
-        title: 配信元の設定のパス
-        type: tuple[str, ...]
-        access: 公開
-        default: ()
-        description: 再読み込みしたときの行の `config`。端末の設定の取得が行と状態を突き合わせる
-      - name: excluded_rows
-        title: 除外した行
-        type: tuple[ExcludedRow, ...]
-        access: 公開
-        default: ()
-        description: '`serving` のとき、行に閉じる違反で除外した行。管理の `status` が返却する'
   - name: DirectCommitConfig
     title: 直コミットの設定
     container: project_index/features/sources/types.py
@@ -818,62 +772,6 @@ data_models:
         type: list[SqliteColumn]
         access: 公開
         description: 配信する列の並び。1 つ以上
-  - name: ExcludedRow
-    title: 除外した行
-    container: project_index/features/sources/types.py
-    usecase: 共通
-    role: DTO
-    summary: 行に閉じる違反で配信から除外した `documents[]` の 1 行
-    description: '`dataclass(frozen=True)`。'
-    properties:
-      - name: index
-        title: 行の番号
-        type: int
-        access: 公開
-        description: '`documents[]` の行の番号（0 始まり。除外する前の番号）'
-      - name: kind
-        title: 種類
-        type: str
-        access: 公開
-        description: 行の `id`
-      - name: errors
-        title: 理由
-        type: tuple[str, ...]
-        access: 公開
-        description: '違反ごとに `{キーのパス}: {理由}`'
-enums:
-  - name: SourceStatusKind
-    title: 配信元の状態の種類
-    container: project_index/features/sources/types.py
-    usecase: 共通
-    summary: 配信元の状態
-    description: '`Literal` の型エイリアス。'
-    values:
-      - value: serving
-        title: 配信中
-        description: 検証を通って配信している
-      - value: not_served
-        title: 配信していない
-        description: 起動時か再読み込みの検証で外した
-      - value: disabled
-        title: 無効
-        description: '端末の設定か配信元の設定で `enabled: false`'
-      - value: loading
-        title: 読み込み中
-        description: 起動の後の行ごとの読み込みが終わっていない。`statuses_with_loading` だけが返す
-  - name: StorageType
-    title: 読み書きの方法の種類
-    container: project_index/features/sources/types.py
-    usecase: 共通
-    role: 型エイリアス
-    summary: 配信元の読み書きの方法（`Literal`）。端末の設定の `sources[].storage.type` と `check_project` の引数も使用する
-    values:
-      - value: git
-        title: Git
-        description: '`default_ref` のリビジョンから参照し、ワークツリーへ書き込む'
-      - value: disk
-        title: ディスク
-        description: Git を参照せず、登録したフォルダのファイルを参照し、書き込む
 constants:
   - name: SOURCE_CONFIG_VERSION
     title: 配信元の設定の参照できるバージョン
@@ -888,3 +786,32 @@ notes:
     | --- | --- | --- | --- |
     | `DocumentTable.column` | column・列名・metadata・共通のキー | 書き込みの apply.py の `_to_column`（項目のパスの先頭を、配列の要素を指さない列名へ読み替える）・`table.metadata.get(key, key)` の直書き（書き込みの service.py・文書のストアの fields.py・sqlite_rows.py） | 別に新規作成する（`_to_column` は項目のパスと絞った対応を受け、入力・出力が違う）。直書きと、直書きを包む `_related_column`（書き込みの service.py）・`_id_column`（sqlite_rows.py）は削除し、このメソッドへ置き換える |
     | 設定の値からのモデルの組み立て（`model_validate`） | build_source_config・_build_table・_build_script・model_validate | 配信元の service.py の `build_source_config`・`_build_table`・`_build_script`（キーの並びと `.get` の既定値で組み立てる） | 既存を広げる（同じ設定の型と既定値の知識。モデルが既定値と入れ子のキーを持ち、`model_validate` で組み立てて 3 つの関数を削除する） |
+function_types:
+  - name: ExclusionCheck
+    title: 除く条件の検査
+    container: project_index/features/sources/types.py
+    usecase: 共通
+    role: 関数型
+    summary: 文書の行の `search_exclude` を、行のスキーマから作った使用できる項目で検査し、違反を返却する
+    args:
+      - name: value
+        title: 条件
+        type: object
+        required: true
+        passing: positional
+        description: 設定から読み込んだ `search_exclude` の値
+      - name: path
+        title: キーのパス
+        type: str
+        required: true
+        passing: positional
+        description: 違反の `path` の先頭（`documents[{n}].search_exclude`）
+      - name: schema
+        title: 行のスキーマ
+        type: YamlObject
+        required: true
+        passing: positional
+        description: 行の `schema` から読み込んだスキーマ
+    returns:
+      type: list[Violation]
+      description: 違反の並び。無ければ空

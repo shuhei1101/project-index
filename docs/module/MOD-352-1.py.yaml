@@ -1,0 +1,32 @@
+title: 索引のサーバー / 共通 / exit_codes.py
+lead: '`project-index` のコマンドが返却する終了コードを受け持ち、共通の exit_codes.py を修正するときに参照する。'
+visibility: internal
+constants:
+  - name: EXIT_CONFIG_INVALID
+    title: 設定の違反の終了コード
+    container: project_index/shared/exit_codes.py
+    usecase: 起動
+    summary: 端末の設定が無い・違反するときの終了コード
+    value: '2'
+  - name: EXIT_PORT_IN_USE
+    title: ポート使用中の終了コード
+    container: project_index/shared/exit_codes.py
+    usecase: 起動
+    summary: ポートで待ち受けられないときの終了コード
+    value: '3'
+  - name: EXIT_PROMPT_INVALID
+    title: プロンプトの違反の終了コード
+    container: project_index/shared/exit_codes.py
+    usecase: 起動
+    summary: プロンプトの YAML が無い・違反するときの終了コード
+    value: '4'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `exit_codes.py` | EXIT_・終了コード | 起動の main.py の定数、設定の移し替えの types.py の定数（移し替えだけの終了コード） | 新規作成する。main.py は機能から参照できず、移し替えも使用する終了コードを共通に配置する |
+tags:
+  - name: topic:終了コード
+    main: true
+  - name: action:起動
+id: MOD-352-1

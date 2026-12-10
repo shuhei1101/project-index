@@ -149,4 +149,5 @@ notes:
     | [serve_logging.py](id:MOD-262) | `serve` のログの出力先 |
     | [reload.py](id:MOD-263) | 配信元の一覧の再読み込みとキャッシュの破棄 |
     | [commands.py](id:MOD-264) | `serve` 以外のサブコマンド |
+    | `server/routes/` | 複数の機能を呼ぶ HTTP のルーター（[読み取り API](id:MOD-126)・[書き込みの API](id:MOD-183)・[端末の設定](id:MOD-65)・[セッションの開始](id:MOD-61)・[書き込みの後の通知](id:MOD-176)） |
 visibility: internal

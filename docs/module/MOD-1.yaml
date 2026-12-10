@@ -56,5 +56,16 @@ notes:
     | 修飾名（`fastapi.FastAPI` と `FastAPI`） | `.` で区切った最後の名前で比べる |
     | 例外の子クラス | 基底の例外の `description` に `` `{名前}` `` で記載してあれば、設計書にあるものとして扱う |
     | `type` 文の型エイリアス | 照合しない |
+  依存の向き: |-
+    `pyproject.toml` の import-linter の契約で、上の層から下の層への import だけを許可する（`TYPE_CHECKING` の中の import は対象外）。
+
+    | 契約 | 層（上から） |
+    | --- | --- |
+    | パッケージ全体（layers） | 起点（`__main__`・`main`・`commands`・`reload`・`serve_logging`）→ `server` → `features` → `integrations` → `shared` |
+    | `features` の中（layers） | `describe`・`migrate` → `admin`・`write` → `changes`・`read`・`related` → `links`・`outline`・`post_write`・`search` → `convert`・`documents`・`validation` → `access` → `session_start`・`sources` → `checkpoint`・`history`・`lifecycle`・`prompt_doc`・`seen`・`settings`・`skew` |
+    | `integrations` の中（independence） | 互いに参照しない |
+
+    下の層が上の層の処理を使用するときは、下の層の `types.py` に関数の型エイリアスを配置し、上の層から注入する。
+    複数の機能を呼ぶ HTTP のルーターは `server/routes/` に配置する。
 id: MOD-1
 visibility: internal

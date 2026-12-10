@@ -1,6 +1,6 @@
 id: MOD-267
 title: 索引のサーバー / 配信元 / config_rows.py
-lead: 配信元の設定の `documents[]` の行とテーブルの行に閉じる検査を受け持ち、配信元の config_rows.py を修正するときに参照する。
+lead: 配信元の設定の `documents[]` の行とテーブルの行に閉じる検査と、`sqlite` を持つ行の列の説明のスキーマを受け持ち、配信元の config_rows.py を修正するときに参照する。
 constants:
   - name: SQLITE_EXCLUSIVE_KEYS
     title: SQLite の表の行が一緒に持てないキー
@@ -153,8 +153,33 @@ functions:
       1. `REFERENCES` のキーごとに、参照先のテーブルに無い ID を `存在しない ID` の違反にする（`converter` は `documents[{index}].converter`、それ以外は `documents[{index}].{キー}[{位置}]`）
       2. `body_file` を `records` なしで持てば、`documents[{index}].body_file` に `records と一緒に記載してください` の違反を加える
       3. `paths` のうち配信元の外（`outside_root`）を指すものごとに、`documents[{index}].paths[{位置}]` に `配信元の外を指しています: {パス}` の違反を加える
+  - name: columns_schema
+    title: 列の説明のスキーマ
+    kind: 関数
+    scope: public
+    summary: '`columns[]` から、読み取り API と `describe` が返す JSON Schema を作る'
+    container: project_index/features/sources/config_rows.py
+    args:
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: '`sqlite` を持つ行'
+    returns:
+      type: YamlObject
+      description: '`type: object` で、列ごとに `title`（`description`）と型（`text` は `string`、`integer`、`real` は `number`、`json` は型を持たない）を持つ `properties`'
+    unit_tests:
+      - name: test_columns_schema
+        case: 正常
+        summary: 列の並びと型と説明を写す
+        condition: '`id`（text）・`count`（integer）・`tags`（json）の 3 列'
+        mock: なし
+        expected: '`properties` が 3 列の順で、`id` が `string`・`count` が `integer`・`tags` は `type` を持たず、各 `title` が列の説明'
 visibility: internal
 tags:
   - name: topic:配信元
     main: true
   - name: action:検証
+test_files:
+  - tests/unit/project_index/features/sources/test_config_rows.py

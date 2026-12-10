@@ -56,7 +56,7 @@ diagrams:
         click IDの形の検査 href "id:MOD-73#functions[check_id_format]"
         click 関連の種類の検査 href "id:MOD-73#functions[check_related]"
         click 検査の出力の解釈 href "id:MOD-74#functions[parse_validator_output]"
-        click スクリプトの実行 href "id:MOD-88#functions[run_script]"
+        click スクリプトの実行 href "id:MOD-352-2#functions[run_script_at]"
         click 違反 href "id:MOD-98#data_models[Violation]"
         click 変えたMarkdownの値 href "id:MOD-72#functions[changed_markdown]"
         click Markdownの値の点検 href "id:MOD-72#functions[check_markdown_values]"
@@ -380,7 +380,7 @@ classes:
           1. 検査の行の定義のハッシュを、行の全ての項目（`id`・`run`・`on`・`cache`）から『値のハッシュ』で作る
           2. スクリプトの状態を作る
              - `script_at(target)` が commit を返す場合（クローン本体で `config_commit` がある）、その commit の SHA にする（スクリプトはその commit から取り出して動かす）
-             - それ以外（ワークツリー・`config_commit` の無い配信元）の場合、`stamps` に (`config_base`, `run`, `target.source.is_git`) の状態があればそれを使い、無ければスクリプトの実行の『スクリプトの状態』（`script_stamp(target.config_base, run, use_git=target.source.is_git)`）で作って `stamps` に入れる（`_cached_stamp`）
+             - それ以外（ワークツリー・`config_commit` の無い配信元）の場合、`stamps` に (`config_base`, `run`, `target.source.is_git`) の状態があればそれを使い、無ければ配信元の scripts.py の『スクリプトの状態』（`script_stamp(target.config_base, run, use_git=target.source.is_git)`）で作って `stamps` に入れる（`_cached_stamp`）
           3. 参照する場所を、`target.worktree` があればその絶対パス、無ければ空の文字列にする
           4. (配信元の ID, 種類, 検査の ID, 文書のバージョン, 行の定義のハッシュ, スクリプトの状態, 参照する場所) を返す
       - name: check_delete
@@ -497,4 +497,4 @@ functions:
       description: スクリプトの状態
     process: |-
       1. (`config_base`, `run`, `source.is_git`) が `stamps` にあればその値を返す
-      2. 無ければスクリプトの実行の『スクリプトの状態』（`script_stamp`）で作り、`stamps` があれば入れて返す
+      2. 無ければ配信元の scripts.py の『スクリプトの状態』（`script_stamp`）で作り、`stamps` があれば入れて返す

@@ -25,7 +25,7 @@ diagrams:
         class 変換の結果 {
           +Markdown: str
         }
-        click スクリプトの実行 href "id:MOD-88#functions[run_script]"
+        click スクリプトの実行 href "id:MOD-352-2#functions[run_script_at]"
         click 変換の結果 href "id:MOD-18#data_models[Converted]"
 classes:
   - name: ConvertService
@@ -199,7 +199,7 @@ classes:
         process: |-
           1. 変換のスクリプトの状態を作る
              - `script_at(target)` が commit を返却する場合（クローン本体で `config_commit` がある）、その commit の SHA にする（スクリプトはその commit から取り出して動かす）
-             - それ以外（ワークツリー・disk・Git の管理外の配信元）の場合、スクリプトの実行の『スクリプトの状態』（`script_stamp(target.config_base, run, use_git=target.source.is_git)`）にする
+             - それ以外（ワークツリー・disk・Git の管理外の配信元）の場合、配信元の scripts.py の『スクリプトの状態』（`script_stamp(target.config_base, run, use_git=target.source.is_git)`）にする
           2. (配信元の ID, 種類, 変換の ID, 文書のバージョン, `run` の『値のハッシュ』, `RUNNING_VERSION`, スクリプトの状態) を NUL でつないだ SHA-256 の先頭 32 文字を名前にした `cache_dir` の下の `.md` のパスを返却する
 constants:
   - name: CONVERT_CACHE_KEEP

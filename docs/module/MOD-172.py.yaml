@@ -39,6 +39,12 @@ functions:
         required: true
         passing: positional
         description: 読み込んだ端末の設定（`clone` と `sources[]`）
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: keyword
+        description: 設定の値からの配信元の組み立てへ指定する
     returns:
       type: tuple[ServedSource | None, str | None]
       description: （組み込みの配信元、加えなかった理由）。加えたときは理由が `None`、端末の設定に行があるときは両方 `None`
@@ -47,7 +53,7 @@ functions:
       2. `clone` の直下の `project-index.yaml` を読み込む。無い・YAML として読めない場合、`(None, 理由)` を返却する
       3. `documents[]` から `id` が `BUILTIN_ROW_ID` の行を取り出す。無い場合、`(None, 理由)` を返却する
       4. 取り出した行の `schema` を `BUILTIN_SCHEMA_PATH` に差し替え、`version` と `name`（`BUILTIN_SOURCE_ID`）と `documents`（その行だけ）を持つ設定の値を作る（クローンの設定のほかのキーは持たない）
-      5. 設定の値からの配信元の組み立て（`assemble_values`）を、`root` を `clone`・`source_id` を `BUILTIN_SOURCE_ID`・`scope_read` と `scope_write` を空・`outside_read` を真・`storage` を `disk`・`builtin` を真で呼ぶ
+      5. 設定の値からの配信元の組み立て（`assemble_values`）を、`root` を `clone`・`source_id` を `BUILTIN_SOURCE_ID`・`scope_read` と `scope_write` を空・`outside_read` を真・`storage` を `disk`・`builtin` を真・`exclusion_check` を引数の `exclusion_check` で呼ぶ
       6. 違反があれば `(None, 違反の 1 件目の理由)`、無ければ `(配信元, None)` を返却する
     unit_tests:
       - name: test_load_builtin_source

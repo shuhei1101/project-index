@@ -126,6 +126,11 @@ classes:
         access: 内部 (_)
         default: None
         description: 最後に読み込んだ端末の設定から作った組み込みの配信元。加えないときは `None`
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        access: 公開
+        description: 初期化の引数 `exclusion_check` で受け取り、配信元の読み込みと組み込みの配信元の読み込みへ指定する。権限と作業場所が作業場所の配信元の読み込みへ指定する
     methods:
       - name: reload
         title: 再読み込みする

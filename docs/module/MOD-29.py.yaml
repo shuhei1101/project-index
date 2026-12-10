@@ -56,7 +56,7 @@ diagrams:
         click metadataの列の欠け href "id:MOD-25#functions[missing_ref_fields]"
         click 索引に無いファイル href "id:MOD-27#functions[unindexed_files]"
         click メタデータのずれ href "id:MOD-30#data_models[SyncReport]"
-        click スキーマの参照の解決 href "id:MOD-28#functions[resolve_schema_refs]"
+        click スキーマの参照の解決 href "id:MOD-352-3#functions[resolve_schema_refs]"
         click ファイルの収集 href "id:MOD-27#functions[collect_files]"
         click ファイルの読み込み href "id:MOD-27#functions[load_file]"
         click 文書 href "id:MOD-30#data_models[Document]"

@@ -1,6 +1,6 @@
 id: MOD-126
-title: 索引のサーバー / 読み取り API / route.py
-lead: 読み取り API のルーター（`/sources` の下）を受け持ち、読み取り API の route.py を修正するときに参照する。
+title: 索引のサーバー / 起動 / routes/read.py
+lead: 読み取り API のルーター（`/sources` の下）を受け持ち、起動の routes/read.py を修正するときに参照する。
 tags:
   - name: topic:api
     main: true
@@ -9,7 +9,7 @@ tags:
   - name: tool:fastapi
   - name: topic:ルート
 test_files:
-  - tests/unit/project_index/features/read/test_route.py
+  - tests/unit/project_index/server/routes/test_read.py
 diagrams:
   - name: 全体
     diagram: |-
@@ -61,7 +61,7 @@ functions:
   - name: build_read_router
     title: 読み取り API の入口
     kind: 関数
-    container: project_index/features/read/route.py
+    container: project_index/server/routes/read.py
     usecase: 共通
     role: 入口
     summary: 配信元の一覧と状態・配信元の設定・文書の一覧と取得・検討事項・語での検索・リビジョンの一覧のルートを持つ `APIRouter` を作る

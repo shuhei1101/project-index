@@ -289,29 +289,6 @@ functions:
         condition: '`metadata: {name: title}`・`columns` が `title` だけの行'
         mock: なし
         expected: '`documents[0].sqlite.columns` の違反 1 件で、警告が空'
-  - name: columns_schema
-    title: 列の説明のスキーマ
-    kind: 関数
-    scope: public
-    summary: '`columns[]` から、読み取り API と `describe` が返す JSON Schema を作る'
-    container: project_index/features/documents/sqlite_rows.py
-    args:
-      - name: table
-        title: 文書の行
-        type: DocumentTable
-        required: true
-        passing: positional
-        description: '`sqlite` を持つ行'
-    returns:
-      type: YamlObject
-      description: '`type: object` で、列ごとに `title`（`description`）と型（`text` は `string`、`integer`、`real` は `number`、`json` は型を持たない）を持つ `properties`'
-    unit_tests:
-      - name: test_columns_schema
-        case: 正常
-        summary: 列の並びと型と説明を写す
-        condition: '`id`（text）・`count`（integer）・`tags`（json）の 3 列'
-        mock: なし
-        expected: '`properties` が 3 列の順で、`id` が `string`・`count` が `integer`・`tags` は `type` を持たず、各 `title` が列の説明'
 refs:
   - to: IF-2
     item: constraints[SQLite の表の行]
