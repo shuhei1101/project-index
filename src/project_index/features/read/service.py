@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import dataclasses
+import logging
 from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
+
+from pydantic import TypeAdapter, ValidationError
 
 from project_index.features.convert.decisions import DECISION_DOCS_DIR, DECISION_ID
 from project_index.features.read.types import (
     ConversionError,
     DecisionItem,
     DecisionResponse,
+    DocumentCommonKeys,
     DocumentListEntry,
     DocumentListItem,
     DocumentListResponse,
@@ -20,27 +24,33 @@ from project_index.features.read.types import (
     GitHubTarget,
     SourceConfigDirectCommit,
     SourceConfigResponse,
+    SourceDecisions,
+    SourceDiff,
+    SourceDocumentRow,
+    SourceNav,
 )
 from project_index.features.search.filters import exclusion_flags
 from project_index.shared.errors import DecisionNotFoundError, DocumentNotFoundError
 from project_index.shared.hashing import value_hash
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
     from project_index.features.access.types import Target
     from project_index.features.convert.service import ConvertService
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import Document, LoadProblem
-    from project_index.features.sources.types import DocumentTable, ServedSource
+    from project_index.features.sources.types import ServedSource
 
 
-def _row_dict(row: DocumentTable) -> dict[str, Any]:
-    """`documents[]` の 1 行を、配信元の設定のキー（`schema_path` は `schema`）の辞書にする。"""
-    data = row.model_dump()
-    data["schema"] = data.pop("schema_path")
-    return data
+logger = logging.getLogger(__name__)
+
+# 文書の共通のキーごとの型の検証。呼び出しのたびに作らないよう、モジュールの読み込みで 1 回だけ作る
+COMMON_KEY_ADAPTERS: dict[str, TypeAdapter[object]] = {
+    name: TypeAdapter[object](cast("type[object]", field.annotation))
+    for name, field in DocumentCommonKeys.model_fields.items()
+}
 
 
 def get_source_config(
@@ -56,11 +66,12 @@ def get_source_config(
         else None
     )
     return SourceConfigResponse(
-        nav=config.nav,
-        documents=[_row_dict(row) for row in config.documents],
-        decisions={"folders": list(config.decision_folders)},
+        # コンストラクタに既定値を指定すると記載したキーとして扱われるため model_validate で作る
+        nav=SourceNav.model_validate(config.nav) if config.nav is not None else None,
+        documents=[SourceDocumentRow.from_domain(row) for row in config.documents],
+        decisions=SourceDecisions(folders=list(config.decision_folders)),
         github=github,
-        diff={"ignore_keys": list(config.diff_ignore_keys)},
+        diff=SourceDiff(ignore_keys=list(config.diff_ignore_keys)),
         # 書き込みの API が本文の直コミットを断る種類と同じ値（direct_commit が無い配信元は空）
         direct_commit=SourceConfigDirectCommit(
             metadata_only_kinds=(
@@ -82,6 +93,26 @@ def _tag_names(tags: object) -> list[str]:
     return [str(tag) for tag in cast("list[object]", tags)]
 
 
+def common_keys_of(metadata: Mapping[str, object], *, path: str) -> DocumentCommonKeys:
+    """文書の `metadata` のうち、宣言した型に合う値だけを文書の共通のキーにする。"""
+    matched: dict[str, object] = {}
+    for key, value in metadata.items():
+        adapter = COMMON_KEY_ADAPTERS.get(key)
+        if adapter is None:
+            continue
+        try:
+            # strict にして "8080" を 8080 に変えない
+            matched[key] = adapter.validate_python(value, strict=True)
+        except ValidationError:
+            logger.warning(
+                "文書の共通のキーの型が合わないので除きました: %s の %s（%s）",
+                path,
+                key,
+                type(value).__name__,
+            )
+    return DocumentCommonKeys.model_validate(matched)
+
+
 def _metadata(document: Document, *, common_keys: bool) -> DocumentListItem:
     """文書の ID・パス・種類・共通のメタデータと、求めたときだけ共通のキーを一覧の 1 件にする。"""
     metadata = document.metadata
@@ -94,7 +125,7 @@ def _metadata(document: Document, *, common_keys: bool) -> DocumentListItem:
         tags=_tag_names(metadata.get("tags")),
         visibility=metadata.get("visibility"),
         body_path=document.body_path,
-        common_keys=dict(metadata) if common_keys else None,
+        common_keys=common_keys_of(metadata, path=document.path) if common_keys else None,
     )
 
 

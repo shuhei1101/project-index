@@ -9,6 +9,16 @@ files:
   related:
   - to: MOD-43
     type: see_also
+- path: openapi.json
+  name: 読み取り API・端末の設定の API の OpenAPI
+  description: 読み取り API・端末の設定の API の応答の型と既定値を記載した OpenAPI を受け持ち、他のリポジトリが API の型を取り込むときと、OpenAPI を作り直すときに参照する。
+  tags:
+  - topic:スキーマ
+  - topic:api
+  - tool:openapi
+  related:
+  - to: MOD-272
+    type: see_also
 - path: project-index.schema.json
   name: 配信元の設定の JSON Schema
   description: '`project-index.yaml` のキーの JSON Schema を受け持ち、エディタの補完と配信元の設定の 1 行目の `$schema` が指すスキーマを修正するときに参照する。'

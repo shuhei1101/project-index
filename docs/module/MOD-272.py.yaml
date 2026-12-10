@@ -96,9 +96,10 @@ functions:
       description: OpenAPI の文書
     process: |-
       1. `FastAPI(docs_url=None, redoc_url=None, openapi_url=None, generate_unique_id_function=route_operation_id)` を作り、ルーターを登録する（ルーターの登録。配線済みの関数は指定しない）
-      2. `fastapi.openapi.utils.get_openapi` を、`title` を `OPENAPI_TITLE`、`version` を `OPENAPI_VERSION`、`routes` を契約のルートの判定が `True` のルート、`separate_input_output_schemas=False` で呼ぶ（要求と応答で同じモデルを 1 つの名前にする）
-      3. 各操作の応答 `4XX`・`5XX` の `content` の `application/json` のスキーマを `application/problem+json` へ移し、`application/json` を除く
-      4. 文書を返却する
+      2. `fastapi.openapi.utils.get_openapi` を、`title` を `OPENAPI_TITLE`、`version` を `OPENAPI_VERSION`、`routes` を `fastapi.routing.iter_route_contexts(app.routes)` で展開したルートのうち `original_route` を契約のルートの判定にかけて `True` のルート（include したルーターは `app.routes` に展開されない）、`separate_input_output_schemas=False` で呼ぶ（要求と応答で同じモデルを 1 つの名前にする）
+      3. `get_openapi` は `None` の値を書き出さず `default: null` が削除されるため、`components.schemas` の各スキーマを、同じルートから `fastapi.openapi.utils` の `get_fields_from_routes`・`get_flat_models_from_fields`・`get_model_name_map`・`get_definitions`（`separate_input_output_schemas=False`）で作ったスキーマに差し替える
+      4. 各操作の応答 `4XX`・`5XX` の `content` の `application/json` のスキーマを `application/problem+json` へ移し、`application/json` を除く
+      5. 文書を返却する
     unit_tests:
       - name: test_build_openapi
         case: 正常
@@ -111,7 +112,7 @@ functions:
         summary: 応答のモデルの名前と既定値を記載する
         condition: 引数なしで呼ぶ
         mock: なし
-        expected: '`components.schemas` に `SourceConfigResponse`・`DocumentListResponse`・`DocumentValueResponse`・`DecisionListResponse`・`DecisionResponse`・`SearchResult`・`RefsResponse`・`SettingsSourcesResponse`・`SettingsSourcesView`・`SettingsSourcesWriteResponse`・`SourceEntry`・`SourceDocumentRow`・`SourceNav`・`SourceNavTab`・`SourceNavItem`・`SourceNavAuto`・`DocumentCommonKeys`・`ProblemDetail` があり、`-Input`・`-Output` で終わる名前が無い。`SourceDiff.ignore_keys` の `default` が `["updated"]`、`SourceDecisions.folders` が `[]`、`SourceDocumentRow` の `search` が `true`・`metadata` が `{}`・`body_file` と `sqlite` が `null`、`SearchItem.excluded` が `false`、`SearchResult.excludedCount` が `0`、`SourceEntry.outsideRead` が `true` で、`excluded`・`excludedCount` が `null` を許可しない'
+        expected: '`components.schemas` に `SourceConfigResponse`・`DocumentListResponse`・`DocumentValueResponse`・`DecisionListResponse`・`DecisionResponse`・`SearchResult`・`RefsResponse`・`SettingsSourcesResponse`・`SettingsSourcesView`・`SettingsSourcesWriteResponse`・`SourceEntry`・`SourceDocumentRow`・`SourceNav`・`SourceNavTab`・`SourceNavItem`・`SourceNavAuto`・`DocumentCommonKeys`・`ProblemDetail` があり、`-Input`・`-Output` で終わる名前が無い。`SourceDiff.ignore_keys` の `default` が `["updated"]`、`SourceDecisions.folders` が `[]`、`SourceDocumentRow` の `search` が `true`・`metadata` が `{}`・`body_file` と `sqlite` が `null`、`SearchItem.excluded` が `false`、`SearchResult.excludedCount` が `0`、`SourceEntry.outside_read` が `true` で、`excluded`・`excludedCount` が `null` を許可しない'
       - name: test_build_openapi_when_problem
         case: 正常
         summary: 失敗の応答を problem+json で記載する

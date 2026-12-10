@@ -32,6 +32,8 @@ from project_index.features.settings.types import (
     SourceEntry,
 )
 from project_index.features.sources.types import SourceStatus
+from project_index.server.deps import HandlersDep
+from project_index.server.error_handlers import PROBLEM_RESPONSES
 from project_index.server.origin import require_same_origin
 
 if TYPE_CHECKING:
@@ -130,12 +132,12 @@ def _settings_view(handlers: Handlers) -> SettingsSourcesView:
     )
 
 
-def build_settings_router(handlers: Handlers) -> APIRouter:
+def build_settings_router() -> APIRouter:
     """端末の設定の取得・保存・1 行の追加・変更・削除のルートを持つルーターを作る。"""
-    router = APIRouter(tags=["settings"])
+    router = APIRouter(tags=["settings"], responses=PROBLEM_RESPONSES)
 
     @router.get("/settings/sources", name="get_settings_sources")
-    async def get_sources() -> SettingsSourcesView:
+    async def get_sources(handlers: HandlersDep) -> SettingsSourcesView:
         await handlers.registry.wait_loaded()
         return await handlers.slots.run_docs(functools.partial(_settings_view, handlers))
 
@@ -144,7 +146,9 @@ def build_settings_router(handlers: Handlers) -> APIRouter:
         name="put_settings_sources",
         dependencies=[Depends(require_same_origin)],
     )
-    async def put_sources(body: SettingsSourcesRequest) -> SettingsSourcesWriteResponse:
+    async def put_sources(
+        handlers: HandlersDep, body: SettingsSourcesRequest
+    ) -> SettingsSourcesWriteResponse:
         await handlers.registry.wait_loaded()
         result = await handlers.slots.run_docs(
             functools.partial(
@@ -168,7 +172,7 @@ def build_settings_router(handlers: Handlers) -> APIRouter:
         dependencies=[Depends(require_same_origin)],
     )
     async def add_one(
-        body: SettingsSourceAddRequest, response: Response
+        handlers: HandlersDep, body: SettingsSourceAddRequest, response: Response
     ) -> SettingsSourceAddResponse:
         await handlers.registry.wait_loaded()
         result = await handlers.slots.run_docs(
@@ -198,7 +202,7 @@ def build_settings_router(handlers: Handlers) -> APIRouter:
         dependencies=[Depends(require_same_origin)],
     )
     async def patch_one(
-        source_id: str, body: SettingsSourcePatchRequest
+        handlers: HandlersDep, source_id: str, body: SettingsSourcePatchRequest
     ) -> SettingsSourcesWriteResponse:
         await handlers.registry.wait_loaded()
         result = await handlers.slots.run_docs(
@@ -223,7 +227,9 @@ def build_settings_router(handlers: Handlers) -> APIRouter:
         dependencies=[Depends(require_same_origin)],
     )
     async def delete_one(
-        source_id: str, expected_version: Annotated[str, Query(alias="expectedVersion")]
+        handlers: HandlersDep,
+        source_id: str,
+        expected_version: Annotated[str, Query(alias="expectedVersion")],
     ) -> SettingsSourcesWriteResponse:
         await handlers.registry.wait_loaded()
         result = await handlers.slots.run_docs(

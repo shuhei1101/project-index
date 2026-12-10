@@ -35,6 +35,12 @@ catalogs:
       - name: Depends / Annotated
         kind: 関数
         purpose: ルートが `app.state` の配線済みの関数を要求ごとに受け取る（ルーターを作るときに配線済みの関数を受け取らない）
+      - name: fastapi.routing.iter_route_contexts
+        kind: 関数
+        purpose: include したルーターは `app.routes` に展開されないため、ルートごとに展開して OpenAPI に含めるルートを判定する
+      - name: fastapi.openapi.utils.get_definitions / get_fields_from_routes / get_flat_models_from_fields / get_model_name_map
+        kind: 関数
+        purpose: '`get_openapi` が書き出しで削除する `default: null` を残したモデルのスキーマを、`get_openapi` と同じ手順で作る'
 lead: 読み取り API・端末の設定の API・MCP を 1 つのアプリにまとめる fastapi の利用方法を定め、HTTP のルート・例外の変換・MCP のマウントを修正するときに参照する。
 tags:
   - name: topic:ライブラリ

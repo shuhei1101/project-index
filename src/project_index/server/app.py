@@ -51,6 +51,16 @@ def route_operation_id(route: APIRoute) -> str:
     return f"{route.tags[0]}-{route.name}" if route.tags else route.name
 
 
+def include_routers(app: FastAPI) -> None:
+    """読み取り API・端末の設定の API・書き込みの API・セッションの開始・書き込みの後の通知のルーターをアプリに登録する。"""
+    # どのルーターも作るときに配線済みの関数を受け取らず、ルートが要求ごとに `app.state` から受け取る
+    app.include_router(build_read_router())
+    app.include_router(build_settings_router())
+    app.include_router(build_write_router())
+    app.include_router(build_session_start_router())
+    app.include_router(build_post_write_router())
+
+
 def build_app(handlers: Handlers) -> FastAPI:
     """読み取り API・端末の設定の API・文書の MCP・管理の MCP・セッションの開始・書き込みの後の通知を 1 つの FastAPI のアプリにまとめる。"""
     docs_mcp = build_docs_mcp(handlers)
@@ -72,9 +82,5 @@ def build_app(handlers: Handlers) -> FastAPI:
             ),
         )
     app.add_middleware(SlashlessMcpPathMiddleware, paths=(DOCS_MCP_PATH, ADMIN_MCP_PATH))
-    app.include_router(build_read_router(handlers))
-    app.include_router(build_settings_router(handlers))
-    app.include_router(build_write_router(handlers))
-    app.include_router(build_session_start_router(handlers))
-    app.include_router(build_post_write_router(handlers))
+    include_routers(app)
     return app

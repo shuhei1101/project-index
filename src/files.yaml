@@ -1196,6 +1196,15 @@ files:
   related:
   - to: MOD-90
     type: implements
+- path: project_index/server/deps.py
+  name: ルートが配線済みの関数を受け取る依存の注入
+  description: ルートが配線済みの関数を受け取る依存の注入を受け持ち、起動の deps.py を修正するときに参照する。
+  tags:
+  - topic:起動
+  - topic:di
+  related:
+  - to: MOD-271
+    type: implements
 - path: project_index/server/error_handlers.py
   name: 例外の problem+json への変換
   description: 例外の problem+json への変換を受け持ち、起動の error_handlers.py を修正するときに参照する。
@@ -1255,6 +1264,15 @@ files:
   - topic:文書のMCP
   related:
   - to: MOD-95
+    type: implements
+- path: project_index/server/openapi.py
+  name: 読み取り API・端末の設定の API の OpenAPI の作成
+  description: 読み取り API・端末の設定の API の OpenAPI の作成を受け持ち、起動の openapi.py を修正するときに参照する。
+  tags:
+  - topic:起動
+  - tool:openapi
+  related:
+  - to: MOD-272
     type: implements
 - path: project_index/server/origin.py
   name: 端末の設定の API への、ブラウザからの別のオリジンの書き込みの確認

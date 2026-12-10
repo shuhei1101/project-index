@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from pydantic import ConfigDict, Field
 from pydantic.alias_generators import to_camel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from project_index.shared.api_model import ApiModel
 from project_index.shared.errors import InvalidArgumentError, ProjectIndexError
 from project_index.shared.narrowing import is_dict, is_list
 from project_index.shared.schema_check import format_path
@@ -25,6 +27,38 @@ PROBLEM_TYPE_BASE = "urn:project-index:error:"
 PROBLEM_JSON = "application/problem+json"
 BAD_REQUEST = 400
 NOT_PARSEABLE_PARTS = ("body", "query", "path")
+
+
+class ProblemFieldError(ApiModel):
+    """problem+json の `errors[]` の 1 件。"""
+
+    path: str
+    reason: str
+    fix: str | None = None
+
+
+class ProblemDetail(ApiModel):
+    """problem+json の本文のキー（例外ごとの `details()` のキーも持つ）。"""
+
+    model_config = ConfigDict(extra="allow")
+
+    type: str
+    title: str
+    status: int
+    detail: str
+    next_steps: list[str] = Field(default=[])
+    errors: list[ProblemFieldError] | None = None
+    missing: Literal["source", "not_served", "ref", "doc"] | None = None
+    value: str | None = None
+    argument: str | None = None
+    disabled: bool | None = None
+    current: str | None = None
+
+
+PROBLEM_RESPONSES: dict[int | str, dict[str, object]] = {
+    "4XX": {"model": ProblemDetail, "description": "要求の誤り（problem+json）"},
+    "5XX": {"model": ProblemDetail, "description": "サーバーの失敗（problem+json）"},
+}
 
 
 def _camelize(value: object) -> object:

@@ -435,7 +435,7 @@ functions:
     args:
       - name: metadata
         title: メタデータ
-        type: Mapping[str, Any]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 文書のストアが読み込んだ文書の `metadata`（`resolve_metadata` の結果）

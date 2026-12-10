@@ -64,7 +64,11 @@ ignore = [
 
 [tool.ruff.lint.flake8-type-checking]
 # pydantic・dataclass・FastAPI は注釈の型を実行時に引くため、TYPE_CHECKING へ移さない
-runtime-evaluated-base-classes = ["pydantic.BaseModel", "project_index.shared.api_model.ApiModel"]
+runtime-evaluated-base-classes = [
+    "pydantic.BaseModel",
+    "project_index.shared.api_model.ApiModel",
+    "project_index.features.sources.types.DocumentTable",
+]
 runtime-evaluated-decorators = ["dataclasses.dataclass", "pydantic.dataclasses.dataclass"]
 
 [tool.ruff.lint.per-file-ignores]
