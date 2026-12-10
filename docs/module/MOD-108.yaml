@@ -46,4 +46,5 @@ notes:
     | 2 | 文書のストア・書き込み（文書の値・`data`・`set`） | 文書の値を `YamlObject` で受け、操作のモデルの値も同じ型にする |
     | 3 | 検索・説明・管理の応答 | 応答の値を `JsonValue` で受ける |
     | 4 | 残りの分類 | ベースラインに残ったファイルの順に置き換える |
+  設定と環境変数: プロセスの環境変数を参照するのは [設定](id:MOD-347-2#data_models[Settings]) と [子プロセスの環境変数](id:MOD-347-3#functions[child_process_env]) だけにする。ruff の `TID251` の `banned-api` で `os.environ` を禁止し、`project_index/shared/settings.py`・`project_index/shared/child_env.py`・`plugins/project-index/hooks/`（標準ライブラリだけで動くフック）を `per-file-ignores` で除外する。ログは [JSON Lines のフォーマッタ](id:MOD-347-1#data_models[JsonLinesFormatter]) で出力する
 visibility: internal

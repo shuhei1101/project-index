@@ -7,7 +7,7 @@ tags:
   - name: topic:端末
 files:
   - file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    manages: 端末の設定（配信元の一覧と権限（直コミットを呼べる作業場所と、作業場所を持たない書き込みの API から直コミットできる種類と配信元の設定の直コミットの許可・書き込みの API が衝突したときに実行するスクリプト `sources[].direct_commit` を含む）・`state_dir`・`log_dir`・`port`・`bind`・`seen_retention_days`・`script_timeout_sec`・`write_deadline_sec`・`worktree_load_wait_sec`・`mdmark_ref`）
+    manages: 端末の設定（配信元の一覧と権限（直コミットを呼べる作業場所と、作業場所を持たない書き込みの API から直コミットできる種類と配信元の設定の直コミットの許可・書き込みの API が衝突したときに実行するスクリプト `sources[].direct_commit` を含む）・`state_dir`・`log_dir`・`log_level`・`port`・`bind`・`seen_retention_days`・`script_timeout_sec`・`write_deadline_sec`・`worktree_load_wait_sec`・`mdmark_ref`）
     notes: git 管理外。場所は環境変数 `PROJECT_INDEX_CONFIG` で上書きする。キーの一覧は公開ドキュメント『設定』、型は [端末の設定の型](id:MOD-67) の `TerminalConfig`
   - file: project-index.yaml
     manages: 配信元の設定（文書の範囲・種類・参照するブランチ・検査と変換と生成のスクリプト・`nav`・`decisions`・`github`・直コミットを許可する種類・配信元の設定の直コミットの許可・コミットするブランチ `direct_commit`・読み取り専用で配信する SQLite の表 `documents[].sqlite`）
@@ -18,6 +18,14 @@ files:
 notes:
   状態のフォルダ: 会話記録の SQLite・リビジョンの書き出し・変換の結果は `${XDG_STATE_HOME:-~/.local/state}/project-index` に配置する。場所は環境変数 `PROJECT_INDEX_STATE_DIR`、無ければ端末の設定のキー `state_dir` で上書きする
   待ち受けのポート: 環境変数 `PROJECT_INDEX_PORT` を優先し、無ければ端末の設定のキー `port`（既定 8786）。プラグインの `.mcp.json` も同じ環境変数を参照する。SessionStart・PostToolUse のフックは同じ順（`PROJECT_INDEX_PORT` → 端末の設定の `port` → 既定）で接続先のポートを決める
+  設定の読み込み: 環境変数（`PROJECT_INDEX_CONFIG`・`PROJECT_INDEX_PORT`・`PROJECT_INDEX_STATE_DIR`・`PROJECT_INDEX_LOG_LEVEL`・`PROJECT_INDEX_PROMPTS_DIR`・`XDG_CONFIG_HOME`・`XDG_STATE_HOME`）と端末の設定は、pydantic-settings の [設定](id:MOD-347-2#data_models[Settings]) で環境変数 → 端末の設定 → 既定の順に重ねて読み込む。環境変数で上書きできるキーの既定値は Settings のフィールドだけに持ち、端末の設定だけのキーの既定値は [端末の設定の型](id:MOD-67#data_models[TerminalConfig]) のフィールドに持つ
+  ログ: ロガーから出力するログは 1 行 1 JSON（`ts`・`level`・`name`・`msg`、`extra` の項目、例外の `exc`）で、標準エラーと `{log_dir}/project-index.log` へ出力する。出力するレベルの下限は `PROJECT_INDEX_LOG_LEVEL`、無ければ端末の設定の `log_level`（既定 `INFO`）
+  規約に従わない点: |-
+    | 規約 | 定め | このサーバー | 理由 |
+    | --- | --- | --- | --- |
+    | JSON Lines 構造化ログ（`python-shared-logger`） | 出力先は標準出力。ファイルへの保存は起動する側 | 標準エラーと `{log_dir}/project-index.log` | 標準出力は待ち受けたアドレスの行に使用しているためログを混ぜない。SessionStart のフックは起動したサーバーの標準出力と標準エラーを捨てるため、ファイルにも出力する |
+    | pydantic-settings による設定管理（`python-shared-settings`） | 既定値は YAML だけに配置する | 既定値を Settings と端末の設定の型のフィールドに持つ | 端末の設定は利用者が記載する 1 つのファイルで、既定値の層を別の YAML に持つと、既定値とスキーマの 2 か所を合わせる必要が出る |
+    | pydantic-settings による設定管理 | `os.environ` を直接参照しない | 子プロセスへ環境変数全体を引き継ぐ [子プロセスの環境変数](id:MOD-347-3#functions[child_process_env]) と、プラグインのフックが `os.environ` を参照する | Settings は定めたキーだけを持ち、`PATH` などを子プロセスへ渡せない。フックは Claude Code が標準ライブラリだけの Python で起動し、pydantic-settings を import できない。どちらも ruff の `TID251` の除外にする |
 id: CFG-1
 visibility: internal
 settings:
@@ -146,4 +154,15 @@ settings:
     description: '`true` のとき、作業場所を持たない書き込みの API（画面のサーバーからの要求）から、この配信元の配信元の設定を直コミットで書き換えられる。配信元の設定の `direct_commit.config` が `true` でない配信元では使用せず、警告を返却する。`config` が配信元のフォルダの `project-index.yaml` 1 つでない配信元でも、書き込みの API は断る'
     default: false（書き込みの API から配信元の設定を書き換えられない）
     reload: reload
+    visibility: user
+  - key: log_level
+    title: ログのレベル
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: "'DEBUG' | 'INFO' | 'WARNING' | 'ERROR' | 'CRITICAL'"
+    required: false
+    allowed: '`DEBUG`・`INFO`・`WARNING`・`ERROR`・`CRITICAL`。それ以外は端末の設定の違反にして起動を止める'
+    default: INFO
+    description: 出力するログのレベルの下限
+    env_var: PROJECT_INDEX_LOG_LEVEL
+    reload: restart
     visibility: user

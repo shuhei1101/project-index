@@ -29,6 +29,7 @@ from project_index.features.settings.types import (
 from project_index.features.sources.service import entry_source_id
 from project_index.shared.errors import Violation
 from project_index.shared.files import replace_file
+from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip
 
 if TYPE_CHECKING:
@@ -239,7 +240,7 @@ def _write_and_reload(
     # 書き換える前の本文の配列の字下げで書く
     replace_file(path, dump_roundtrip(document, original=original))
     text, version = read_settings_file(path)
-    statuses = reload(load_terminal_config(path, text=text))
+    statuses = reload(load_terminal_config(path, settings=load_settings(), text=text))
     return SourceWriteResult(statuses=statuses, version=version)
 
 

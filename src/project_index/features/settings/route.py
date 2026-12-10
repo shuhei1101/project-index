@@ -78,7 +78,7 @@ def _settings_view(handlers: Handlers) -> SettingsSourcesView:
     """端末の設定を再読み込みし、`sources[]` の各行に同じ `config` の配信元の状態を重ねる。"""
     # 排他を取らずに 1 回だけ読み、内容のバージョンと行を同じ本文から求める
     text, version = read_settings_file(handlers.terminal.file)
-    terminal = load_terminal_config(handlers.terminal.file, text=text)
+    terminal = load_terminal_config(handlers.terminal.file, settings=handlers.settings, text=text)
     statuses = handlers.registry.statuses()
     items = {
         status.index: item

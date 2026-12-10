@@ -1,0 +1,22 @@
+$ run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit ...)（テスト実行方法 TL-1 の run_runner）
+実行: https://github.com/shuhei1101/project-index/actions/runs/48598898578
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 39 items / 1 error
+
+==================================== ERRORS ====================================
+__________________ ERROR collecting tests/unit/project_index ___________________
+tests/unit/project_index/conftest.py:9: in <module>
+    from project_index.shared.settings import load_settings
+E   ModuleNotFoundError: No module named 'project_index.shared.settings'
+=========================== short test summary info ============================
+ERROR tests/unit/project_index - ModuleNotFoundError: No module named 'project_index.shared.settings'
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.11s ===============================
+
+Red: 実装（project_index.shared.settings・logger・child_env）が無いため、単体テストの層の conftest の import で全件が収集の時点で止まる。fail は実装の無いことによるものだけ。

@@ -25,7 +25,7 @@ from project_index.features.documents.sqlite_rows import columns_schema
 from project_index.features.history.query import export_paths_at, read_file_at, resolve_ref
 from project_index.features.search.fields import known_fields
 from project_index.features.search.filters import check_exclusion
-from project_index.features.settings.query import config_path, load_terminal_config
+from project_index.features.settings.query import load_terminal_config
 from project_index.features.settings.types import SourceEntry, TerminalConfigInvalidError
 from project_index.features.sources.config_rows import (
     document_row_violations,
@@ -58,6 +58,7 @@ from project_index.shared.errors import ProjectIndexError, ValidationFailedError
 from project_index.shared.narrowing import is_dict
 from project_index.shared.paths import match_glob, normalize_path
 from project_index.shared.schema_check import schema_violations
+from project_index.shared.settings import SettingsEnvInvalidError, load_settings
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
@@ -158,8 +159,9 @@ type _Unit = Callable[[], AbstractContextManager[None]]
 def _settings_lookup() -> SchemaRefLookup:
     """端末の設定のファイルから参照先の配信元の引き当てを作る（読めなければ何も引けない）。"""
     try:
-        terminal = load_terminal_config(config_path(os.environ))
-    except TerminalConfigInvalidError:
+        settings = load_settings()
+        terminal = load_terminal_config(settings.config_file, settings=settings)
+    except SettingsEnvInvalidError, TerminalConfigInvalidError:
         return lambda _source_id: None
     return terminal_lookup(terminal)
 

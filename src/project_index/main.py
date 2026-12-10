@@ -20,18 +20,14 @@ from project_index.features.post_write.notified import NotifiedStore
 from project_index.features.post_write.types import NOTICE_PROMPT_ID
 from project_index.features.prompt_doc.runtime import PromptSet, load_prompts, prompts_dir
 from project_index.features.prompt_doc.types import PromptInvalidError
-from project_index.features.settings.query import (
-    config_path,
-    listen_port,
-    load_terminal_config,
-    log_unknown_keys,
-)
+from project_index.features.settings.query import load_terminal_config, log_unknown_keys
 from project_index.features.settings.types import TerminalConfig, TerminalConfigInvalidError
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.sources.types import ServedSource, SourceStatus
 from project_index.server.mcp.prompt_ids import mcp_prompt_ids
 from project_index.shared.background import BackgroundGate
 from project_index.shared.runtime import ExecutionSlots
+from project_index.shared.settings import Settings, SettingsEnvInvalidError, load_settings
 from project_index.shared.version import read_head
 from project_index.shared.yaml_io import c_loader_available
 
@@ -69,6 +65,8 @@ class Handlers:
     """入口（読み取り API・MCP）が使う部品を 1 回だけ作ってまとめたもの。"""
 
     terminal: TerminalConfig
+    # 起動時に 1 回だけ作った Settings（環境変数の値）
+    settings: Settings
     registry: SourceRegistry
     store: Any
     snapshots: Any
@@ -119,12 +117,17 @@ def run_serve(args: argparse.Namespace) -> int:
     from project_index.server.app import build_app
 
     try:
-        terminal = load_terminal_config(config_path(os.environ))
-        port = listen_port(terminal, os.environ)
+        settings = load_settings()
+        terminal = load_terminal_config(settings.config_file, settings=settings)
+    except SettingsEnvInvalidError as error:
+        for violation in error.violations:
+            print(violation.rule, file=sys.stderr)
+        return EXIT_CONFIG_INVALID
     except TerminalConfigInvalidError as error:
         _report_invalid(error)
         return EXIT_CONFIG_INVALID
-    log_handlers = setup_logging(terminal.log_dir)
+    port = terminal.listen_port
+    log_handlers = setup_logging(terminal.log_dir, level=terminal.log_level)
     log_unknown_keys(terminal)
     try:
         try:
@@ -133,7 +136,7 @@ def run_serve(args: argparse.Namespace) -> int:
             _report_port(terminal.bind, port)
             return EXIT_PORT_IN_USE
         try:
-            handlers = build_handlers(terminal)
+            handlers = build_handlers(terminal, settings)
         except PromptInvalidError as error:
             for problem in error.problems:
                 print(problem.line(), file=sys.stderr, flush=True)
@@ -210,7 +213,7 @@ def check_port(bind: str, port: int) -> None:
             raise
 
 
-def build_handlers(terminal: TerminalConfig) -> Handlers:
+def build_handlers(terminal: TerminalConfig, settings: Settings) -> Handlers:
     """端末の設定から部品を 1 回だけ作り、配線済みの関数にする（配信元は読まない）。"""
     from project_index.features.convert.service import ConvertService
     from project_index.features.describe.source_checks import SourceChecks
@@ -221,7 +224,7 @@ def build_handlers(terminal: TerminalConfig) -> Handlers:
     from project_index.features.write.locks import RepositoryLocks, SourceLocks, WriteGates
 
     # プロンプトの YAML が違反するときは、state_dir を作る前に止める
-    prompts = load_prompts(prompts_dir(os.environ), required=[*mcp_prompt_ids(), NOTICE_PROMPT_ID])
+    prompts = load_prompts(prompts_dir(settings), required=[*mcp_prompt_ids(), NOTICE_PROMPT_ID])
     state_dir = terminal.state_dir
     state_dir.mkdir(parents=True, exist_ok=True)
     # C の解析を使用できない: Python 実装で読み続ける（読み込みが遅くなる）
@@ -288,6 +291,7 @@ def build_handlers(terminal: TerminalConfig) -> Handlers:
 
     return Handlers(
         terminal=terminal,
+        settings=settings,
         registry=registry,
         store=store,
         snapshots=snapshots,

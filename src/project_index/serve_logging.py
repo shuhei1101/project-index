@@ -7,13 +7,16 @@ import sys
 from logging.handlers import RotatingFileHandler
 from typing import TYPE_CHECKING
 
+from project_index.shared.logger import JsonLinesFormatter
+
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from project_index.shared.settings import LogLevel
 
 LOG_FILE = "project-index.log"
 LOG_MAX_BYTES = 5_000_000
 LOG_BACKUPS = 3
-LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
 
 class _ClosedDropRotatingFileHandler(RotatingFileHandler):
@@ -45,10 +48,10 @@ class _ClosedDropRotatingFileHandler(RotatingFileHandler):
         super().emit(record)
 
 
-def setup_logging(log_dir: Path) -> list[logging.Handler]:
-    """ログを標準エラーと `{log_dir}/project-index.log` に書く設定にし、足したハンドラを返す。"""
+def setup_logging(log_dir: Path, *, level: LogLevel) -> list[logging.Handler]:
+    """ログを JSON Lines で標準エラーと `{log_dir}/project-index.log` に書く設定にし、足したハンドラを返す。"""
     log_dir.mkdir(parents=True, exist_ok=True)
-    formatter = logging.Formatter(LOG_FORMAT)
+    formatter = JsonLinesFormatter()
     handlers: list[logging.Handler] = [
         logging.StreamHandler(sys.stderr),
         _ClosedDropRotatingFileHandler(
@@ -56,7 +59,7 @@ def setup_logging(log_dir: Path) -> list[logging.Handler]:
         ),
     ]
     root = logging.getLogger()
-    root.setLevel(logging.INFO)
+    root.setLevel(level)
     for handler in handlers:
         handler.setFormatter(formatter)
         root.addHandler(handler)

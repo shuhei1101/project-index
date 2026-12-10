@@ -14,6 +14,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 from project_index.integrations.git import GitError, run_git
+from project_index.shared.child_env import child_process_env
 from project_index.shared.hashing import value_hash
 
 if TYPE_CHECKING:
@@ -168,14 +169,7 @@ def _child_env(env: Mapping[str, str | None] | None) -> dict[str, str] | None:
     # 重ねる値が無い: サーバーの環境をそのまま引き継ぐ
     if env is None:
         return None
-    merged = dict(os.environ)
-    for key, value in env.items():
-        # 値が None のキーは子プロセスに渡さない
-        if value is None:
-            merged.pop(key, None)
-        else:
-            merged[key] = value
-    return merged
+    return child_process_env(env)
 
 
 def _run(

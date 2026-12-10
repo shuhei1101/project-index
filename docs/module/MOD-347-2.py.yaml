@@ -1,0 +1,341 @@
+id: MOD-347-2
+title: 索引のサーバー / 共通 / settings.py
+lead: 環境変数と端末の設定の値を優先順位つきで重ねる Settings を受け持ち、共通の settings.py を修正するときに参照する。
+visibility: internal
+test_files:
+  - tests/unit/project_index/shared/test_settings.py
+constants:
+  - name: PORT_ENV
+    title: ポートの環境変数
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: 待ち受けのポートを上書きする環境変数の名前（違反のメッセージにも使用する）
+    value: '"PROJECT_INDEX_PORT"'
+  - name: CONFIG_FILE
+    title: 端末の設定の相対パス
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: 設定の置き場の親から端末の設定までの相対パス
+    value: '"project-index/settings.yaml"'
+  - name: STATE_SUBDIR
+    title: 状態の置き場のフォルダ名
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: 状態の置き場の親の下のフォルダ名
+    value: '"project-index"'
+  - name: FILE_KEY_ENV
+    title: 端末の設定のキーと環境変数の対応
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: 環境変数で上書きできる端末の設定のキーから、その環境変数の名前への対応
+    value: '`{"port": "PROJECT_INDEX_PORT", "state_dir": "PROJECT_INDEX_STATE_DIR", "log_level": "PROJECT_INDEX_LOG_LEVEL"}`'
+  - name: CONFIG_ENV
+    title: 端末の設定の環境変数
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: 端末の設定のパスを指定する環境変数の名前（`config` の `validation_alias`）
+    value: '"PROJECT_INDEX_CONFIG"'
+  - name: XDG_CONFIG_HOME_ENV
+    title: 設定の置き場の親の環境変数
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: XDG Base Directory Specification の設定の置き場の親の環境変数の名前（`xdg_config_home` の `validation_alias`）
+    value: '"XDG_CONFIG_HOME"'
+  - name: DEFAULT_CONFIG_HOME
+    title: 設定の置き場の既定の親
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: '`XDG_CONFIG_HOME` が空か相対パスのときの設定の置き場の親'
+    value: '"~/.config"'
+  - name: DEFAULT_STATE_HOME
+    title: 状態の置き場の既定の親
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: '`XDG_STATE_HOME` が空か相対パスのときの状態の置き場の親'
+    value: '"~/.local/state"'
+  - name: PORT_MIN
+    title: ポートの下限
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: '`PROJECT_INDEX_PORT` に指定できるポートの下限'
+    value: '1'
+  - name: PORT_MAX
+    title: ポートの上限
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: '`PROJECT_INDEX_PORT` に指定できるポートの上限'
+    value: '65535'
+  - name: LogLevel
+    title: ログのレベルの型
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: ログのレベルに指定できる値の型（`type` 文の別名。`Settings.log_level`・端末の設定の `log_level`・ログの設定の `level` の注釈に使用する）
+    value: '`Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]`'
+data_models:
+  - name: Settings
+    title: 設定
+    container: project_index/shared/settings.py
+    usecase: 起動
+    role: DTO
+    inherits: pydantic_settings.BaseSettings
+    summary: 環境変数 → 端末の設定の本文 → 既定の順に重ねた、環境変数で上書きできる設定の値
+    description: '`SettingsConfigDict(extra="ignore", case_sensitive=True, frozen=True, env_ignore_empty=True)`。空の文字列の環境変数は未設定として扱い、端末の設定の値・既定へ進む（変更前の振る舞いとフックの規則に合わせる）。各フィールドの `validation_alias` は環境変数の名前 1 つだけにする（`AliasChoices` に端末の設定のキーを並べると、小文字の環境変数 `port` などにも一致するため）。端末の設定の本文の値は、設定の読み込みが `FILE_KEY_ENV` で環境変数の名前へ読み替えて init の引数にする。`settings_customise_sources`（引数は全て名前で受ける）は環境変数のソースを init の引数より先に並べ、dotenv・secrets のソースは使用しない。`port` の `field_validator`（`mode="before"`）は文字列の値（環境変数）が 1〜65535 の整数でなければ `{PORT_ENV}: 1〜65535 の整数にしてください（{値}）` の `ValueError` にする。端末の設定の本文の値は端末の設定のスキーマで検証してから指定する'
+    properties:
+      - name: config
+        title: 端末の設定のパス
+        type: str | None
+        access: 公開
+        default: None
+        description: 環境変数 `PROJECT_INDEX_CONFIG`（`validation_alias`）
+      - name: xdg_config_home
+        title: 設定の置き場の親
+        type: str | None
+        access: 公開
+        default: None
+        description: '`validation_alias="XDG_CONFIG_HOME"`'
+      - name: xdg_state_home
+        title: 状態の置き場の親
+        type: str | None
+        access: 公開
+        default: None
+        description: '`validation_alias="XDG_STATE_HOME"`'
+      - name: prompts_dir
+        title: プロンプトのフォルダ
+        type: str | None
+        access: 公開
+        default: None
+        description: '`validation_alias="PROJECT_INDEX_PROMPTS_DIR"`。無ければプロンプトの文書の変換の既定のフォルダ'
+      - name: port
+        title: 待ち受けのポート
+        type: int
+        access: 公開
+        default: '8786'
+        description: '`validation_alias="PROJECT_INDEX_PORT"`（端末の設定の `port` は読み替えてこの名前で init に指定する）。非機能要件の `listen_port`'
+      - name: state_dir
+        title: 状態の置き場の上書き
+        type: str | None
+        access: 公開
+        default: None
+        description: '`validation_alias="PROJECT_INDEX_STATE_DIR"`（端末の設定の `state_dir` は読み替えて指定する）'
+      - name: log_level
+        title: ログのレベル
+        type: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+        access: 公開
+        default: '"INFO"'
+        description: '`validation_alias="PROJECT_INDEX_LOG_LEVEL"`（端末の設定の `log_level` は読み替えて指定する）。出力するログのレベルの下限'
+    methods:
+      - name: config_file
+        title: 端末の設定の場所
+        kind: メソッド
+        container: project_index/shared/settings.py
+        usecase: 起動
+        role: 読み取り
+        summary: （`@property`）`config`、無ければ `{XDG の設定の置き場の親}/CONFIG_FILE` を正規化した絶対パスで返却する
+        scope: public
+        returns:
+          type: Path
+          description: 端末の設定のパス
+        process: |-
+          1. `config` が空でなければ、その値を『パスの正規化』にかけて返却する
+          2. 無ければ、`xdg_config_home` が空でなく絶対パスならその値、そうでなければ `DEFAULT_CONFIG_HOME` の下の `CONFIG_FILE` を返却する
+        unit_tests:
+          - name: test_config_file
+            case: 正常
+            summary: 環境変数の値
+            condition: '`PROJECT_INDEX_CONFIG=/tmp/x/settings.yaml`'
+            mock: なし（monkeypatch）
+            expected: '`Path("/tmp/x/settings.yaml")`'
+          - name: test_config_file_when_xdg_config_home_set
+            case: 正常
+            summary: XDG_CONFIG_HOME の下
+            condition: '`XDG_CONFIG_HOME=/tmp/c`'
+            mock: なし（monkeypatch）
+            expected: '`Path("/tmp/c/project-index/settings.yaml")`'
+          - name: test_config_file_when_unset_or_relative
+            case: 正常
+            summary: 未設定・空・相対パスは既定
+            condition: 環境変数なし・`XDG_CONFIG_HOME=`・`XDG_CONFIG_HOME=rel`（`HOME` を `/home/u`）
+            mock: なし（monkeypatch）
+            expected: どれも `Path("/home/u/.config/project-index/settings.yaml")`
+      - name: resolved_state_dir
+        title: 状態の置き場
+        kind: メソッド
+        container: project_index/shared/settings.py
+        usecase: 起動
+        role: 読み取り
+        summary: （`@property`）`state_dir`（環境変数が端末の設定より優先）、無ければ `{XDG の状態の置き場の親}/STATE_SUBDIR` を返却する
+        scope: public
+        returns:
+          type: Path
+          description: 正規化した絶対パス
+        process: |-
+          1. `state_dir` が空でなければ、その値を『パスの正規化』にかけて返却する
+          2. 無ければ、`xdg_state_home` が空でなく絶対パスならその値、そうでなければ `DEFAULT_STATE_HOME` の下の `STATE_SUBDIR` を返却する
+        unit_tests:
+          - name: test_resolved_state_dir
+            case: 正常
+            summary: 環境変数が端末の設定より優先
+            condition: '本文の `state_dir: /tmp/a`、`PROJECT_INDEX_STATE_DIR=/tmp/b`'
+            mock: なし（monkeypatch）
+            expected: '`Path("/tmp/b")`。環境変数が無ければ `Path("/tmp/a")`'
+          - name: test_resolved_state_dir_when_unset
+            case: 正常
+            summary: XDG_STATE_HOME と既定
+            condition: '`XDG_STATE_HOME=/tmp/c`、空・相対パス・未設定（`HOME` を `/home/u`）'
+            mock: なし（monkeypatch）
+            expected: '`Path("/tmp/c/project-index")`、それ以外は `Path("/home/u/.local/state/project-index")`'
+      - name: settings_customise_sources
+        title: 設定のソースの並び
+        kind: メソッド
+        container: project_index/shared/settings.py
+        usecase: 起動
+        role: 設定
+        summary: （`@classmethod`）環境変数のソースを init の引数（端末の設定の本文）より先に並べる
+        scope: public
+        args:
+          - name: settings_cls
+            title: 設定のクラス
+            type: type[BaseSettings]
+            required: true
+            passing: positional
+            description: pydantic-settings が指定する
+          - name: init_settings
+            title: init の引数のソース
+            type: PydanticBaseSettingsSource
+            required: true
+            passing: positional
+            description: 端末の設定の本文のキーを環境変数の名前にした値
+          - name: env_settings
+            title: 環境変数のソース
+            type: PydanticBaseSettingsSource
+            required: true
+            passing: positional
+            description: 環境変数
+          - name: dotenv_settings
+            title: dotenv のソース
+            type: PydanticBaseSettingsSource
+            required: true
+            passing: positional
+            description: 使用しない
+          - name: file_secret_settings
+            title: secrets のソース
+            type: PydanticBaseSettingsSource
+            required: true
+            passing: positional
+            description: 使用しない
+        returns:
+          type: tuple[PydanticBaseSettingsSource, ...]
+          description: 優先する順のソース
+        process: 1. `(env_settings, init_settings)` を返却する
+  - name: SettingsEnvInvalidError
+    title: 環境変数の違反
+    container: project_index/shared/settings.py
+    usecase: 起動
+    role: 例外
+    inherits: ProjectIndexError
+    summary: 環境変数の値が Settings の検証に通らないことを、違反した環境変数ごとの本文で表す
+    properties:
+      - name: violations
+        title: 違反
+        type: list[Violation]
+        access: 公開
+        description: '違反した環境変数ごとの `Violation`（`path` が環境変数の名前、`rule` が `{環境変数}: ...` で始まる日本語の本文）。全ての違反を持つ'
+functions:
+  - name: load_settings
+    title: 設定の読み込み
+    kind: 関数
+    container: project_index/shared/settings.py
+    usecase: 起動
+    role: 読み込み
+    summary: 環境変数と、指定した端末の設定の本文の辞書から Settings を作る
+    scope: public
+    args:
+      - name: file_values
+        title: 端末の設定の値
+        type: Mapping[str, object] | None
+        required: false
+        default: None
+        passing: positional
+        description: スキーマを通した端末の設定の本文の辞書。`None` なら環境変数だけで作る（端末の設定の場所を決めるとき）
+    returns:
+      type: Settings
+      description: 環境変数 → `file_values` → 既定の順に重ねた設定
+    process: |-
+      1. `file_values` のキーのうち `FILE_KEY_ENV` にあるものを環境変数の名前へ読み替えた辞書を作る（それ以外のキーは渡さない）
+      2. その辞書を init の引数にして `Settings` を作る（環境変数はソースの順で本文より優先）
+         - `ValidationError` の場合、`errors()` の全てのエラーを `Violation` にして `SettingsEnvInvalidError` を送る。`path` は `loc` の環境変数の名前。`rule` は、`type` が `value_error` なら `ctx["error"]` の本文（`Value error, ` を付けない）、`literal_error` なら `{環境変数}: {許可する値を・でつないだもの} のどれかにしてください（{値}）`
+    exceptions:
+      - name: SettingsEnvInvalidError
+        condition: '`PROJECT_INDEX_PORT` が 1〜65535 の整数でない・`PROJECT_INDEX_LOG_LEVEL` が許可しない値'
+        message: '`PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（{value}）` など'
+    unit_tests:
+      - name: test_load_settings_port_order
+        case: 正常
+        summary: ポートの順
+        condition: '`PROJECT_INDEX_PORT=9001` と `{"port": 9002}`、環境変数なしで `{"port": 9002}`、どちらも無し'
+        mock: なし（monkeypatch）
+        expected: 9001・9002・8786
+      - name: test_load_settings_log_level_order
+        case: 正常
+        summary: ログのレベルの順
+        condition: '`PROJECT_INDEX_LOG_LEVEL=WARNING` と `{"log_level": "ERROR"}`、環境変数なし、どちらも無し'
+        mock: なし（monkeypatch）
+        expected: '`WARNING`・`ERROR`・`INFO`'
+      - name: test_load_settings_when_port_env_invalid
+        case: 異常
+        summary: ポートの環境変数の違反
+        condition: '`PROJECT_INDEX_PORT` が `abc`・`0`・`70000`'
+        mock: なし（monkeypatch）
+        expected: '`SettingsEnvInvalidError` の `violations[0].rule` が `PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（{値}）`'
+        exception: '`PROJECT_INDEX_PORT` が 1〜65535 の整数でない・`PROJECT_INDEX_LOG_LEVEL` が許可しない値'
+      - name: test_load_settings_when_log_level_env_invalid
+        case: 異常
+        summary: ログのレベルの環境変数の違反
+        condition: '`PROJECT_INDEX_LOG_LEVEL=VERBOSE`'
+        mock: なし（monkeypatch）
+        expected: '`SettingsEnvInvalidError` の `violations[0].path` が `PROJECT_INDEX_LOG_LEVEL`'
+        exception: '`PROJECT_INDEX_PORT` が 1〜65535 の整数でない・`PROJECT_INDEX_LOG_LEVEL` が許可しない値'
+      - name: test_load_settings_when_xdg_and_prompts_env
+        case: 正常
+        summary: XDG・プロンプトの環境変数を参照する
+        condition: '`XDG_CONFIG_HOME=/tmp/c`・`XDG_STATE_HOME=/tmp/s`・`PROJECT_INDEX_PROMPTS_DIR=/tmp/p`'
+        mock: なし（monkeypatch）
+        expected: '`xdg_config_home` が `/tmp/c`、`xdg_state_home` が `/tmp/s`、`prompts_dir` が `/tmp/p`'
+      - name: test_load_settings_when_lowercase_file_keys_in_env
+        case: 正常
+        summary: 小文字の端末の設定のキーと同じ名前の環境変数を参照しない
+        condition: '環境変数 `port=9300`・`state_dir=/tmp/x`・`log_level=ERROR` と、本文 `{"port": 9002}`'
+        mock: なし（monkeypatch）
+        expected: '`port` が 9002、`state_dir` が `None`、`log_level` が `INFO`'
+      - name: test_load_settings_when_log_level_env_message
+        case: 異常
+        summary: ログのレベルの違反の本文
+        condition: '`PROJECT_INDEX_LOG_LEVEL=VERBOSE`'
+        mock: なし（monkeypatch）
+        expected: '`violations[0].rule` が `PROJECT_INDEX_LOG_LEVEL: DEBUG・INFO・WARNING・ERROR・CRITICAL のどれかにしてください（VERBOSE）`'
+        exception: '`PROJECT_INDEX_PORT` が 1〜65535 の整数でない・`PROJECT_INDEX_LOG_LEVEL` が許可しない値'
+      - name: test_load_settings_when_two_envs_invalid
+        case: 異常
+        summary: 2 つの環境変数の違反を全て持つ
+        condition: '`PROJECT_INDEX_PORT=abc`・`PROJECT_INDEX_LOG_LEVEL=VERBOSE`'
+        mock: なし（monkeypatch）
+        expected: '`violations` が 2 件。ポートの `rule` は `PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（abc）` で `Value error, ` を含まない'
+        exception: '`PROJECT_INDEX_PORT` が 1〜65535 の整数でない・`PROJECT_INDEX_LOG_LEVEL` が許可しない値'
+      - name: test_load_settings_when_empty_envs
+        case: 正常
+        summary: 空の環境変数は未設定として端末の設定の値になる
+        condition: '`PROJECT_INDEX_PORT`・`PROJECT_INDEX_STATE_DIR`・`PROJECT_INDEX_LOG_LEVEL` が空の文字列、本文が `{"port": 9002, "state_dir": "/tmp/a", "log_level": "ERROR"}`'
+        mock: なし（monkeypatch）
+        expected: '`port` が 9002、`resolved_state_dir` が `Path("/tmp/a")`、`log_level` が `ERROR`'
+notes:
+  既定値: 環境変数で上書きできるキー（端末の設定の場所・`port`・`state_dir`・`log_level`・プロンプトのフォルダ）の既定値は、この Settings のフィールドだけに持つ。端末の設定だけのキー（`bind`・`seen_retention_days` など）の既定値は[端末の設定](id:MOD-67#data_models[TerminalConfig])のフィールドに持つ。どちらも規約『pydantic-settings による設定管理』の「既定値は YAML だけに配置する」に従わない点として CFG-1 に記載する
+  作る回数: '`serve` と各サブコマンドの起点で `load_settings()` を 1 回呼び、端末の設定の場所を決める。端末の設定の読み込み（起動・`reload`・端末の設定の API）は、検証した本文の辞書で `load_settings(file_values)` を呼ぶ'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `Settings`・`load_settings` | 設定・環境変数・env・config_path・state_dir_path・listen_port | 端末の設定 / query.py の `xdg_base_dir`・`config_path`・`state_dir_path`・`listen_port` | 既存を置き換える。場所・状態の置き場・ポートの決め方を Settings に移し、query.py の 4 つの関数と環境変数の定数は削除する |
+    | `SettingsEnvInvalidError` | 違反・InvalidError | `TerminalConfigInvalidError`（features/settings） | 新規作成。共通の分類は features を import しないため、端末の設定の読み込みが `TerminalConfigInvalidError` に変える |
+tags:
+  - name: topic:設定
+  - name: topic:環境変数
+  - name: tool:pydantic

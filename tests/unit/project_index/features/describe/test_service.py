@@ -27,6 +27,7 @@ from project_index.features.sources.types import (
 )
 from project_index.main import Handlers, build_handlers
 from project_index.shared.errors import UnknownKindError, ValidationFailedError
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     import threading
@@ -42,6 +43,8 @@ TERMINAL = TerminalConfig(
     clone=Path("/w/clone"),
     state_dir=Path("/w/state"),
     log_dir=Path("/w/state/logs"),
+    listen_port=8786,
+    log_level="INFO",
 )
 
 
@@ -206,7 +209,7 @@ def test_describe_when_warned(
     # 準備
     config = make_source_dir("sample", unindexed=1)
     terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.reload_sources(terminal)
     _wait_checked(handlers)
     # 実行
@@ -459,7 +462,7 @@ def test_describe_when_sqlite_kind(
     # 準備
     config = make_sqlite_source_dir()
     terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.reload_sources(terminal)
     _wait_checked(handlers)
     cwd = str(config.parent)

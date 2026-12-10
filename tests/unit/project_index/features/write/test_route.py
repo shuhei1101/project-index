@@ -18,6 +18,7 @@ from project_index.features.write.types import CommitDocumentsResult, CommitResu
 from project_index.main import build_handlers
 from project_index.server.error_handlers import register_error_handlers
 from project_index.shared.errors import DirectCommitNotPermittedError, SourceConfigNotPermittedError
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Callable
@@ -65,7 +66,7 @@ def _handlers(
     """配信元 sample 1 つを読み込んだ配線済みの関数を返す。"""
     config = make_source_dir("sample")
     terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.reload_sources(terminal)
     return handlers
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import inspect
 import logging
-import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
@@ -133,7 +132,9 @@ def _update(handlers: Handlers, request: NoArguments) -> UpdateResult:
     return update_clone(
         handlers.terminal.clone,
         control=handlers.restart,
-        mdmark_ref=load_terminal_config(handlers.terminal.file).mdmark_ref,
+        mdmark_ref=load_terminal_config(
+            handlers.terminal.file, settings=handlers.settings
+        ).mdmark_ref,
     )
 
 
@@ -145,7 +146,7 @@ ADMIN_TOOLS: tuple[ToolRow, ...] = (
         name="status",
         annotations=READ_ONLY,
         request=FormatRequest,
-        call=lambda handlers, request: get_status(handlers, env=os.environ),
+        call=lambda handlers, request: get_status(handlers),
         render=render_status,
     ),
     AdminTool[FormatRequest, ReloadResult](

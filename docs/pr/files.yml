@@ -2158,3 +2158,21 @@ files:
   tags:
   - topic:pr
   - pr:343
+- path: 347/README.md
+  name: 'PR #347 目次と概要'
+  description: 'PR #347「サーバーのログを JSON Lines にし、環境変数と端末の設定を pydantic-settings の Settings で読み込む」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:347
+- path: 347/要件.mark.md
+  name: 'PR #347 要件'
+  description: 'PR #347「サーバーのログを JSON Lines にし、環境変数と端末の設定を pydantic-settings の Settings で読み込む」の要件を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:347
+- path: 347/索引のサーバー.mark.md
+  name: 'PR #347 索引のサーバーの計画書'
+  description: 'PR #347「サーバーのログを JSON Lines にし、環境変数と端末の設定を pydantic-settings の Settings で読み込む」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:347

@@ -9,6 +9,7 @@ from project_index.features.describe.source_checks import SourceChecks
 from project_index.features.documents.types import SyncReport
 from project_index.main import Handlers, build_handlers
 from project_index.shared.background import BackgroundGate
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -28,7 +29,7 @@ def _sample(
     terminal = make_terminal_config(
         sources=[make_entry(str(make_source_dir("sample", unindexed=1)), source_id="sample")]
     )
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.reload_sources(terminal)
     return handlers, handlers.registry.get("sample")
 

@@ -119,6 +119,11 @@ properties:
                   items:
                     type: string
                     minLength: 1
+  log_level:
+    type: string
+    title: ログのレベル
+    description: 出力するログのレベルの下限。環境変数 `PROJECT_INDEX_LOG_LEVEL` が優先する。
+    enum: [DEBUG, INFO, WARNING, ERROR, CRITICAL]
   state_dir:
     type: string
     title: 状態の配置先

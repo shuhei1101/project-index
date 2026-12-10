@@ -34,6 +34,7 @@ from project_index.shared.errors import (
     DocumentNotFoundError,
     ValidationFailedError,
 )
+from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import load_yaml as load_yaml_value
 
 if TYPE_CHECKING:
@@ -103,7 +104,7 @@ def _handlers(
 ) -> Handlers:
     """端末の設定の行から、部品を本物で配線して配信元を読んだ配線済みの関数を作る。"""
     terminal = make_terminal_config(sources=list(entries), **overrides)
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.reload_sources(terminal)
     _wait_checked(handlers)
     return handlers
@@ -135,10 +136,11 @@ def test_get_status(
         make_entry(str(tmp_path / "broken" / "project-index.yaml"), source_id="broken"),
         make_entry(str(off), source_id="off", enabled=False),
         port=8790,
+        listen_port=8790,
     )
     handlers.restart.running_commit = "5fd0f9a0123456789abcdef0123456789abcdef0"
     # 実行
-    status = get_status(handlers, env={})
+    status = get_status(handlers)
     # 検証
     assert status.address == "http://127.0.0.1:8790/"
     assert status.commit == "5fd0f9a0123456789abcdef0123456789abcdef0"
@@ -169,7 +171,7 @@ def test_get_status_when_running(
     handlers = _handlers(make_terminal_config, make_entry(str(sample), source_id="sample"))
     # 実行
     with handlers.slots.request("write_docs", sources=["sample"]):
-        status = get_status(handlers, env={})
+        status = get_status(handlers)
     # 検証
     assert [(item.tool, item.sources, item.executor) for item in status.running] == [
         ("write_docs", ["sample"], "docs")
@@ -217,7 +219,7 @@ def test_get_status_when_loading(
         snapshots=SimpleNamespace(exporting=False),
     )
     # 実行
-    status = get_status(handlers, env={})
+    status = get_status(handlers)
     release.set()
     worker.join(timeout=5)
     # 検証
@@ -233,9 +235,9 @@ def test_get_status_when_port_env(
 ) -> None:
     """PROJECT_INDEX_PORT のポートをアドレスに使う（正常系）。"""
     # 準備
-    handlers = _handlers(make_terminal_config)
+    handlers = _handlers(make_terminal_config, listen_port=8799)
     # 実行
-    status = get_status(handlers, env={"PROJECT_INDEX_PORT": "8799"})
+    status = get_status(handlers)
     # 検証
     assert status.address == "http://127.0.0.1:8799/"
 
@@ -1090,7 +1092,7 @@ def test_source_states_when_not_checked(
 
     alpha = make_source_dir("alpha", unindexed=1)
     terminal = make_terminal_config(sources=[make_entry(str(alpha), source_id="alpha")])
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.registry.reload(terminal)
     calls: list[str] = []
 
@@ -1118,7 +1120,7 @@ def test_source_states_without_refresh(
     # 準備
     alpha = make_source_dir("alpha", unindexed=1)
     terminal = make_terminal_config(sources=[make_entry(str(alpha), source_id="alpha")])
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.registry.reload(terminal)
     [served] = handlers.registry.served()
     calls: list[str] = []
@@ -1199,7 +1201,7 @@ def test_get_status_when_checking_and_exporting(
         snapshots=SimpleNamespace(exporting=True),
     )
     # 実行
-    status = get_status(handlers, env={})
+    status = get_status(handlers)
     # 検証
     assert status.checking is True
     assert status.exporting is True

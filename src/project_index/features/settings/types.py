@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from project_index.features.sources.types import SourceStatus, StorageType
 from project_index.shared.api_model import ApiModel
 from project_index.shared.errors import ProjectIndexError, Violation
+from project_index.shared.settings import LogLevel
 
 
 class SourceScope(BaseModel):
@@ -111,6 +112,10 @@ class TerminalConfig(BaseModel):
     clone: Path
     state_dir: Path
     log_dir: Path
+    # 待ち受けのポートの決定値（PROJECT_INDEX_PORT → port → 8786）
+    listen_port: int
+    # 出力するログのレベルの下限（PROJECT_INDEX_LOG_LEVEL → log_level → INFO）
+    log_level: LogLevel
     port: int = 8786
     bind: str = "127.0.0.1"
     sources: list[SourceEntry] = Field(default_factory=list[SourceEntry])

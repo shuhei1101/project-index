@@ -15250,14 +15250,6 @@
             {
                 "code": "reportExplicitAny",
                 "range": {
-                    "startColumn": 56,
-                    "endColumn": 59,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportExplicitAny",
-                "range": {
                     "startColumn": 28,
                     "endColumn": 31,
                     "lineCount": 1
@@ -15316,14 +15308,6 @@
                 "range": {
                     "startColumn": 24,
                     "endColumn": 27,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportExplicitAny",
-                "range": {
-                    "startColumn": 56,
-                    "endColumn": 59,
                     "lineCount": 1
                 }
             },

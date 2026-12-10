@@ -15,6 +15,7 @@ from project_index.features.migrate.types import (
     MigrationStep,
     MigrationTarget,
 )
+from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import load_roundtrip, load_yaml
 
 if TYPE_CHECKING:
@@ -52,10 +53,12 @@ def _target(file: Path, current: str = "2") -> MigrationTarget:
     return MigrationTarget(kind="settings", file=file, current=current)
 
 
-def test_resolve_target() -> None:
+def test_resolve_target(monkeypatch: pytest.MonkeyPatch) -> None:
     """端末の設定を対象にする（正常系）。"""
+    # 準備
+    monkeypatch.setenv("PROJECT_INDEX_CONFIG", "/tmp/s.yaml")
     # 実行
-    target = resolve_target(None, env={"PROJECT_INDEX_CONFIG": "/tmp/s.yaml"})
+    target = resolve_target(None, settings=load_settings())
     # 検証
     assert target.kind == "settings"
     assert target.file == Path("/tmp/s.yaml")
@@ -66,7 +69,7 @@ def test_resolve_target_when_source(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     # 準備
     monkeypatch.setenv("HOME", str(tmp_path))
     # 実行
-    target = resolve_target("~/repo/a/project-index.yaml", env={})
+    target = resolve_target("~/repo/a/project-index.yaml", settings=load_settings())
     # 検証
     assert target.kind == "project-index"
     assert target.file == tmp_path / "repo" / "a" / "project-index.yaml"

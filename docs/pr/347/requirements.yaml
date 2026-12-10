@@ -1,0 +1,63 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 入れてから参照・書き込み・設定の変更・更新を経ても配信が続く流れは変わらないが、設定の読み込みとログの出力を全て差し替えるため回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: run_only
+    detail: 依存に pydantic-settings を追加するため、利用者の入れ方で入れて接続できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 更新で増えた依存が入り、移し替えが同じ端末の設定の場所を対象にすることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 環境変数と端末の設定の優先順位・既定の値は変えず、起動のログだけが JSON Lines になる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: run_only
+    detail: 状態の確認が返却する設定の場所とポートが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 端末の設定の保存と再読み込みが、Settings を経由した読み込みでも同じ配信元を返却することを確認する
+    depends_on: []
+docs:
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: 環境変数と端末の設定を Settings の 1 か所で読み込み、既定値もそこだけに持つこと、ログを JSON Lines で出力すること、ログのレベル（`PROJECT_INDEX_LOG_LEVEL`・`log_level`、既定 `INFO`）、規約に従わない点（ログの出力先を標準エラーとファイルにすること・プラグインのフックが標準ライブラリだけで端末の設定を参照することなど）とその理由を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:41:40.476215+00:00'
+  - page: docs/guide/設定.md
+    new: false
+    change: ログの形式が JSON Lines になることと、ログのレベルの環境変数 `PROJECT_INDEX_LOG_LEVEL` と端末の設定のキー `log_level` を追加し、環境変数・端末の設定の説明を Settings の既定値と一致させる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:41:40.476215+00:00'
+  - page: docs/library/LIB-347-1.yaml
+    new: true
+    change: pydantic-settings（YAML の読み込みを含む）の利用方法の外部ライブラリの設計書を新設する（管理用の YAML の行も追加する）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T16:29:55.761370+00:00'
+scope_out:
+  - item: プラグインのフック（plugins/project-index/hooks/）の os.environ の参照を Settings へ移すこと
+    reason: フックは Claude Code が標準ライブラリだけの Python で起動し、pydantic-settings を import できない。TID251 の除外にし、規約に従わない理由を CFG-1 に記載する
+    plan: none
+  - item: プラグインの .mcp.json の接続先のポートが端末の設定の port を参照しないこと
+    reason: 要望に含まれない。.mcp.json はコードを実行できず、Settings では解消しない
+    plan: '#340'
+  - item: ruff の select への TID の追加と、banned-api の os.environ 以外の行（fastapi.HTTPException・asyncio.gather・asyncio.wait_for・BaseHTTPMiddleware）・import-linter・ty・FAST
+    reason: 要望に含まれない。#329 の範囲。この PR は banned-api の表へ os.environ の行を追加する（#329 が先に入っていなければ select へ TID251 だけを追加する）
+    plan: '#329'
+  - item: ログを観測基盤（OpenTelemetry）へ送信する仕組みと request_id・trace_id の付与
+    reason: 要望は「送信する場合の項目も規約に合わせる」で、送信する仕組みそのものは含まない。JSON Lines の項目名（ts・level・name・msg・exc）は規約に合わせ、送信を入れるときに項目を変えずに済むようにする
+    plan: none

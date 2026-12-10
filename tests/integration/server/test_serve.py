@@ -46,6 +46,7 @@ from tests.integration.server.conftest import (
 )
 
 if TYPE_CHECKING:
+    import subprocess
     from collections.abc import Callable
 
     import pytest
@@ -130,6 +131,8 @@ FORBIDDEN_WORDS = ("MUST", "必ず", "禁止")
 # 読み込み中の要求が答えないことを確かめる間と、読み終えた後に答えを待つ上限
 LOADING_HOLD_SEC = 1
 LOADING_REQUEST_SEC = 30
+# JSON の本文で非 ASCII の文字をエスケープした \uXXXX（U+0080 以上）
+NON_ASCII_ESCAPE = re.compile(r"\\u(?!00[0-7][0-9a-fA-F])")
 # ツールの名前 → 引数のスキーマの元の要求のモデル
 DOCS_TOOL_MODELS: dict[str, type[BaseModel]] = {
     "search_docs": SearchRequest,
@@ -541,7 +544,8 @@ def test_error_when_terminal_config_invalid(
     # 準備
     settings = tmp_path / "settings.yaml"
     settings.write_text(
-        'version: "1"\nclone: /tmp/clone\nport: "not-a-number"\nsources:\n  - id: a\n    enable: false\n',
+        'version: "1"\nclone: /tmp/clone\nport: "not-a-number"\nlog_level: VERBOSE\n'
+        "sources:\n  - id: a\n    enable: false\n",
         encoding="utf-8",
     )
     port = free_port()
@@ -558,9 +562,86 @@ def test_error_when_terminal_config_invalid(
     assert f"{settings}: sources[0].config" in invalid_error
     assert f"{settings}: port" in invalid_error
     assert f"{settings}: sources[0].enable" in invalid_error
+    assert f"{settings}: log_level" in invalid_error
     assert missing_code == 2
     assert str(missing_file) in missing_error
     assert _listening_addresses(port) == set()
+
+
+def _json_lines(text: str) -> list[dict[str, str]]:
+    """空でない行を 1 行ずつ JSON として解釈する（解釈できなければ例外）。"""
+    return [
+        {str(key): str(value) for key, value in json.loads(line).items()}
+        for line in text.splitlines()
+        if line.strip()
+    ]
+
+
+def test_normal_when_logging_json_lines(
+    make_source: Callable[..., SourceSpec],
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    start_serve: Callable[..., subprocess.Popen[str]],
+    wait_until_serving: Callable[..., None],
+    tmp_path: Path,
+) -> None:
+    """警告のログとエラーログを、1 行 1 JSON で標準エラーと project-index.log に記載する（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    broken = make_source("broken", {"project-index.yaml": BROKEN_CONFIG})
+    settings = write_settings(sample, broken, extra="prot: 1")
+    port = free_port()
+    process = start_serve(settings, port)
+    wait_until_serving(process, port)
+    # 実行
+    sample_docs = httpx.get(f"http://127.0.0.1:{port}/sources/sample/docs", timeout=10)
+    process.terminate()
+    process.wait(timeout=15)
+    error = process.stderr.read() if process.stderr else ""
+    file_text = (tmp_path / "state" / "logs" / "project-index.log").read_text(encoding="utf-8")
+    # 検証
+    file_lines = _json_lines(file_text)
+    error_lines = _json_lines(error)
+    assert all({"ts", "level", "name", "msg"} <= set(line) for line in file_lines + error_lines)
+    warnings = [line for line in file_lines if line["level"] == "WARNING" and "prot" in line["msg"]]
+    assert warnings
+    assert str(settings) in warnings[0]["msg"]
+    # 日本語はエスケープせずに出力する（json.loads の前の本文で確認する。制御文字の \\u00XX は除く）
+    for raw in (file_text, error):
+        assert "端末の設定に project-index が知らないキーがある" in raw
+        assert NON_ASCII_ESCAPE.search(raw) is None
+    assert any(
+        line["level"] == "ERROR" and "broken: documents[0].paths:" in line["msg"]
+        for line in file_lines
+    )
+    assert sample_docs.status_code == 200
+
+
+def test_normal_when_log_level_set(
+    make_source: Callable[..., SourceSpec],
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    start_serve: Callable[..., subprocess.Popen[str]],
+    wait_until_serving: Callable[..., None],
+    tmp_path: Path,
+) -> None:
+    """ログのレベルを PROJECT_INDEX_LOG_LEVEL と端末の設定の log_level の順で決める（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    settings = write_settings(sample, extra="log_level: ERROR\nprot: 1")
+    port = free_port()
+    process = start_serve(settings, port, extra_env={"PROJECT_INDEX_LOG_LEVEL": "WARNING"})
+    wait_until_serving(process, port)
+    # 実行
+    sample_docs = httpx.get(f"http://127.0.0.1:{port}/sources/sample/docs", timeout=10)
+    process.terminate()
+    process.wait(timeout=15)
+    file_text = (tmp_path / "state" / "logs" / "project-index.log").read_text(encoding="utf-8")
+    # 検証
+    file_lines = _json_lines(file_text)
+    assert any(line["level"] == "WARNING" and "prot" in line["msg"] for line in file_lines)
+    assert all(line["level"] != "INFO" for line in file_lines)
+    assert sample_docs.status_code == 200
 
 
 def test_error_when_port_in_use(

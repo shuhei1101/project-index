@@ -10,6 +10,7 @@ dependencies = [
     "jsonschema>=4.26.0",
     "mcp>=2.3.0",
     "pydantic>=2.14.1",
+    "pydantic-settings>=2.16.4",
     "ruamel-yaml[oldlibyaml]==0.19.1",
     "uvicorn>=0.54.0",
 ]
@@ -56,6 +57,7 @@ select = [
     "ASYNC",   # async の中でブロックする処理を呼ばない
     "S",   # セキュリティ（assert・シェル・pickle・yaml.load など）
     "PT",   # pytest の書き方
+    "TID251",   # 使用しない API（banned-api）
 ]
 ignore = [
     "E501",   # 行長は formatter に任せる
@@ -71,6 +73,9 @@ runtime-evaluated-base-classes = [
 ]
 runtime-evaluated-decorators = ["dataclasses.dataclass", "pydantic.dataclasses.dataclass"]
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"os.environ".msg = "環境変数は project_index.shared.settings の Settings で参照し、子プロセスへ引き継ぐときは child_process_env を使用する"
+
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = [
     "S101", "PLR2004",   # テストの assert と期待値の数値は許す
@@ -78,7 +83,11 @@ runtime-evaluated-decorators = ["dataclasses.dataclass", "pydantic.dataclasses.d
     "S108",   # テストデータのパス文字列（ファイルは作らない）
     "PLC2701",   # 設計書が単体テストを置く _ 付きの関数を import する
     "S603", "S607",   # conftest が固定の引数で git を呼ぶ
+    "TID251",   # テストは環境変数を直接確かめる
 ]
+# 環境変数を参照するのは Settings と子プロセスへ引き継ぐ関数、標準ライブラリだけで動くフックだけ
+"src/project_index/shared/settings.py" = ["TID251"]
+"src/project_index/shared/child_env.py" = ["TID251"]
 # FastAPI のルート・依存と MCP のツールは、関数の注釈の型を実行時に引く
 "src/project_index/features/*/route.py" = ["TC"]
 "src/project_index/server/mcp/*.py" = ["TC"]
@@ -87,8 +96,8 @@ runtime-evaluated-decorators = ["dataclasses.dataclass", "pydantic.dataclasses.d
 "src/project_index/main.py" = ["T20"]
 "src/project_index/commands.py" = ["T20"]
 "src/project_index/features/prompt_doc/cli.py" = ["T20"]
-"plugins/project-index/hooks/*.py" = ["T20"]
-"docs/pr/**/*.py" = ["T20", "S603", "S607"]   # 反映作業のスクリプトは print で結果を出し、固定の引数で git を呼ぶ
+"plugins/project-index/hooks/*.py" = ["T20", "TID251"]
+"docs/pr/**/*.py" = ["T20", "S603", "S607", "TID251"]   # 反映作業のスクリプトは print で結果を出し、固定の引数で git を呼ぶ
 
 [tool.ruff.format]
 quote-style = "double"

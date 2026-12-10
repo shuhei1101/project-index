@@ -26,6 +26,7 @@ from project_index.features.sources.registry import SourceRegistry
 from project_index.integrations.git import GitError
 from project_index.main import Handlers, build_handlers, start_loading
 from project_index.server.app import build_app
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     import httpx
@@ -722,8 +723,8 @@ def make_server(tmp_path: Path) -> Iterator[Callable[..., ServerEnv]]:
         settings_path.write_text(
             _settings_text(tmp_path, state_dir, list(specs), settings_extra), encoding="utf-8"
         )
-        terminal = load_terminal_config(settings_path)
-        handlers = build_handlers(terminal)
+        terminal = load_terminal_config(settings_path, settings=load_settings())
+        handlers = build_handlers(terminal, load_settings())
         handlers.reload_sources(terminal)
         app = build_app(handlers)
         client = stack.enter_context(
@@ -817,7 +818,9 @@ def make_loading_server(
         settings_path.write_text(
             _settings_text(tmp_path, state_dir, list(specs), ""), encoding="utf-8"
         )
-        handlers = build_handlers(load_terminal_config(settings_path))
+        handlers = build_handlers(
+            load_terminal_config(settings_path, settings=load_settings()), load_settings()
+        )
         thread = start_loading(handlers)
         client = stack.enter_context(
             TestClient(build_app(handlers), base_url=LOCAL_BASE_URL, raise_server_exceptions=False)
@@ -1144,7 +1147,10 @@ def started_count() -> Callable[[Path], int]:
 
     def _count(state_dir: Path) -> int:
         log = state_dir / "logs" / "project-index.log"
-        return log.read_text(encoding="utf-8").count(STARTED_LINE) if log.exists() else 0
+        # 1 行の JSON に extra の color_message も同じ文言を持つため、出現数でなく行数を数える
+        if not log.exists():
+            return 0
+        return sum(STARTED_LINE in line for line in log.read_text(encoding="utf-8").splitlines())
 
     return _count
 

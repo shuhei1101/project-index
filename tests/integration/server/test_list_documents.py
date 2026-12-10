@@ -14,6 +14,7 @@ from project_index.features.settings.query import load_terminal_config
 from project_index.features.sources import service as sources_service_module
 from project_index.features.sources.service import load_source, validate_source_config
 from project_index.main import build_handlers
+from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import load_yaml
 from tests.integration.server.conftest import BACKGROUND_WAIT_SEC, FILES_SCHEMA_TEMPLATE
 
@@ -282,8 +283,10 @@ def _check_seconds_per_file(
 ) -> float:
     """休まない検査の、同じ形の文書 1 件あたりの秒数を測る。"""
     spec = make_source("calibration", large_files(CALIBRATION_COUNT), git=False)
-    terminal = load_terminal_config(write_settings(spec, name="calibration.yaml"))
-    handlers = build_handlers(terminal)
+    terminal = load_terminal_config(
+        write_settings(spec, name="calibration.yaml"), settings=load_settings()
+    )
+    handlers = build_handlers(terminal, load_settings())
     handlers.registry.load(terminal)
     [source] = handlers.registry.served()
     # 要求のスレッドで流すため、関所は休まない
@@ -455,7 +458,7 @@ def test_normal_when_other_sources_loading(
     held = [at for at in checks if held_from <= at <= released_at]
     after = [at for at in checks if at > released_at]
     [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
-    entry = load_terminal_config(env.settings_path).sources[0]
+    entry = load_terminal_config(env.settings_path, settings=load_settings()).sources[0]
     # 休まずに読み込んだときの配信元（関所を渡さないので休まない）
     unpaused, _ = load_source(entry, index=0)
     assert reached

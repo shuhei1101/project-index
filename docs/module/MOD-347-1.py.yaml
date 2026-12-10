@@ -1,0 +1,93 @@
+id: MOD-347-1
+title: 索引のサーバー / 共通 / logger.py
+lead: ログを JSON Lines の 1 行にするフォーマッタと、モジュールごとのロガーの取得を受け持ち、共通の logger.py を修正するときに参照する。
+visibility: internal
+test_files:
+  - tests/unit/project_index/shared/test_logger.py
+data_models:
+  - name: JsonLinesFormatter
+    title: JSON Lines のフォーマッタ
+    container: project_index/shared/logger.py
+    usecase: 起動
+    role: 変換
+    inherits: logging.Formatter
+    summary: ログの記録を `ts`・`level`・`name`・`msg` と `extra` の項目・`exc` を持つ 1 行の JSON にする
+    methods:
+      - name: format
+        title: 1 行の JSON にする
+        kind: メソッド
+        container: project_index/shared/logger.py
+        usecase: 起動
+        role: 変換
+        summary: ログの記録を 1 行の JSON の文字列にする
+        scope: public
+        args:
+          - name: record
+            title: ログの記録
+            type: logging.LogRecord
+            required: true
+            passing: positional
+            description: ハンドラが受けた記録
+        returns:
+          type: str
+          description: 改行を含まない 1 行の JSON
+        process: |-
+          1. `ts`（記録の時刻を UTC のタイムゾーン付き ISO 8601 にしたもの）・`level`（`levelname`）・`name`・`msg`（`getMessage()`）の辞書を作る
+          2. 記録の属性のうち `LogRecord` の予約の属性でないもの（`extra` で指定した項目）を辞書に加える
+          3. `exc_info` があれば、トレースバックの文字列を `exc` に入れる
+          4. `json.dumps(..., ensure_ascii=False, default=str)` で返却する
+        unit_tests:
+          - name: test_json_lines_formatter
+            case: 正常
+            summary: 項目と日本語
+            condition: '`logger.warning("知らないキーがある（%s）", "prot")`'
+            mock: なし
+            expected: 1 行の JSON で `level` が `WARNING`、`msg` が `知らないキーがある（prot）` をエスケープせずに持ち、`ts` が `+00:00` で終わる
+          - name: test_json_lines_formatter_when_extra
+            case: 正常
+            summary: extra の項目
+            condition: '`extra={"source": "a", "count": 2}`'
+            mock: なし
+            expected: '`source` が `a`、`count` が 2。予約の属性（`args`・`lineno` など）は持たない'
+          - name: test_json_lines_formatter_when_exception
+            case: 正常
+            summary: 例外
+            condition: '`logger.exception(...)` を `ValueError` の中で呼ぶ'
+            mock: なし
+            expected: '`exc` に `ValueError` のトレースバックを持ち、出力は 1 行'
+functions:
+  - name: get_logger
+    title: ロガーの取得
+    kind: 関数
+    container: project_index/shared/logger.py
+    usecase: 共通
+    role: 取得
+    summary: モジュールの名前のロガーを返却する
+    scope: public
+    args:
+      - name: name
+        title: ロガーの名前
+        type: str
+        required: true
+        passing: positional
+        description: 呼び出すモジュールの `__name__`
+    returns:
+      type: logging.Logger
+      description: '`name` のロガー'
+    process: 1. `logging.getLogger(name)` を返却する
+    unit_tests:
+      - name: test_get_logger
+        case: 正常
+        summary: 名前のロガー
+        condition: '`project_index.x`'
+        mock: なし
+        expected: '`name` が `project_index.x` のロガー'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `JsonLinesFormatter` | Formatter・JSON・ログの書式・LOG_FORMAT | `serve_logging.py` の `LOG_FORMAT` と `logging.Formatter`（テキスト） | 新規作成。テキストの書式を置き換え、`LOG_FORMAT` は削除する |
+    | `get_logger` | getLogger・ロガーの取得 | 各モジュールの `logging.getLogger(__name__)` | 新規作成。規約『JSON Lines 構造化ログ』の取得の関数にし、各モジュールは触ったときに置き換える（出力は同じロガーなので一括では変えない） |
+tags:
+  - name: topic:ログ
+  - name: topic:ユーティリティ

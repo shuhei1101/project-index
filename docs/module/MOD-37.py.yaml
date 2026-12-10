@@ -26,19 +26,19 @@ functions:
         required: true
         passing: positional
         description: '`--source` の値'
-      - name: env
-        title: 環境変数
-        type: Mapping[str, str]
+      - name: settings
+        title: 設定
+        type: Settings
         required: true
         passing: keyword
-        description: '`PROJECT_INDEX_CONFIG` を引く'
+        description: 起点で作った [設定](id:MOD-347-2#data_models[Settings])。端末の設定の場所を引く
     returns:
       type: MigrationTarget
       description: 移し替えの対象
     process: |-
       1. `source` に応じて分ける
          - ある場合、`kind` を `project-index`、`file` を `source` を正規化したパス、`current` を `SOURCE_CONFIG_VERSION` にする
-         - 無い場合、`kind` を `settings`、`file` を `config_path(env)`、`current` を `SETTINGS_VERSION` にする
+         - 無い場合、`kind` を `settings`、`file` を `settings.config_file`、`current` を `SETTINGS_VERSION` にする
     unit_tests:
       - name: test_resolve_target
         case: 正常

@@ -218,6 +218,12 @@ items:
     summary: 動いているプロセスが起動した時点の project-index のバージョン。
   - page: MOD-104.py.yaml
     summary: YAML の読み込みと、往復編集の読み書き。
+  - page: MOD-347-1.py.yaml
+    summary: ログを JSON Lines の 1 行にするフォーマッタと、モジュールごとのロガーの取得。
+  - page: MOD-347-2.py.yaml
+    summary: 環境変数と端末の設定の値を優先順位つきで重ねる Settings。
+  - page: MOD-347-3.py.yaml
+    summary: 子プロセスへ引き継ぐ環境変数の組み立て。
   - page: MOD-105.yaml
     summary: 配信元の設定の `validators[]`・`converters[]`・`generators[]` のコマンドを、配信元の直下で子プロセスとして制限時間つきで動かす。
   - page: MOD-106.yaml

@@ -21,6 +21,7 @@ from project_index.features.sources.types import (
 )
 from project_index.main import Handlers, build_handlers
 from project_index.shared.errors import UnknownSourceError
+from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip
 
 if TYPE_CHECKING:
@@ -42,6 +43,22 @@ SAMPLE_CONFIG = (
     "    paths: [docs/rule/*.yaml]\n"
     "    schema: schemas/rule.schema.yaml\n"
 )
+
+
+SETTINGS_ENV_NAMES = (
+    "PROJECT_INDEX_CONFIG",
+    "PROJECT_INDEX_PORT",
+    "PROJECT_INDEX_STATE_DIR",
+    "PROJECT_INDEX_LOG_LEVEL",
+    "PROJECT_INDEX_PROMPTS_DIR",
+)
+
+
+@pytest.fixture(autouse=True)
+def _clean_settings_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """開発の端末の環境変数が Settings に入らないよう、Settings が参照する環境変数を空にする。"""
+    for name in SETTINGS_ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture
@@ -67,6 +84,8 @@ def make_terminal_config(tmp_path: Path) -> Callable[..., TerminalConfig]:
             "clone": tmp_path / "clone",
             "state_dir": state_dir,
             "log_dir": state_dir / "logs",
+            "listen_port": 8786,
+            "log_level": "INFO",
         }
         values.update(overrides)
         return TerminalConfig(**values)
@@ -370,9 +389,9 @@ def write_settings(tmp_path: Path) -> Callable[..., Path]:
 def make_real_handlers() -> Callable[[Path], Handlers]:
     """端末の設定のファイルを読み、部品を本物で配線した配線済みの関数を作る関数を返す。"""
 
-    def _make(settings: Path) -> Handlers:
-        terminal = load_terminal_config(settings)
-        handlers = build_handlers(terminal)
+    def _make(settings_path: Path) -> Handlers:
+        terminal = load_terminal_config(settings_path, settings=load_settings())
+        handlers = build_handlers(terminal, load_settings())
         handlers.reload_sources(terminal)
         return handlers
 

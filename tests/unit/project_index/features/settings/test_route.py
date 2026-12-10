@@ -21,6 +21,7 @@ from project_index.features.settings.types import (
 from project_index.features.sources.registry import SourceRegistry
 from project_index.server.error_handlers import register_error_handlers
 from project_index.shared.errors import Violation
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -221,7 +222,7 @@ def test_build_settings_router_when_loading(
     config = make_source_dir("sample")
     settings = f'version: "1"\nclone: /tmp/clone\nsources:\n  - id: sample\n    config: {config}\n'
     write_files(tmp_path, {"settings.yaml": settings})
-    terminal = load_terminal_config(tmp_path / "settings.yaml")
+    terminal = load_terminal_config(tmp_path / "settings.yaml", settings=load_settings())
     registry = SourceRegistry(loading=True)
     handlers = make_handlers(terminal=terminal, registry=registry)
     app = FastAPI()

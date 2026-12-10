@@ -30,6 +30,7 @@ from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID, tool_pr
 from project_index.shared.deadline import Deadline
 from project_index.shared.errors import UnknownKindError, WorktreeLoadingError
 from project_index.shared.runtime import DOCS_WORKERS
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -201,7 +202,7 @@ def test_build_docs_mcp_when_loading(
     config = make_source_dir("sample")
     terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
     registry = SourceRegistry(loading=True)
-    handlers = dataclasses.replace(build_handlers(terminal), registry=registry)
+    handlers = dataclasses.replace(build_handlers(terminal, load_settings()), registry=registry)
     mcp = build_docs_mcp(handlers)
     observed: dict[str, Any] = {}
 
