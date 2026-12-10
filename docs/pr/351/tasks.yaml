@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T20:57:19.937173+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: skipped
+    reason: IF-30 は応答の `directCommit` を camelCase（`writeApiKinds`・`writeApiConfig`）、IF-31・IF-33 は要求の `direct_commit` を snake_case（`write_api_kinds`・`write_api_config`）で既に記載し、IF-23 などの既定値を持つ配列も常に返却すると記載している。食い違いは OpenAPI の書き出しだけにあり、API の入出力は変えない
+    updated_by: planner
+    updated_at: '2026-12-10T21:01:14.740604+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツールは変わらない
