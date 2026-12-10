@@ -1147,7 +1147,10 @@ def started_count() -> Callable[[Path], int]:
 
     def _count(state_dir: Path) -> int:
         log = state_dir / "logs" / "project-index.log"
-        return log.read_text(encoding="utf-8").count(STARTED_LINE) if log.exists() else 0
+        # 1 行の JSON に extra の color_message も同じ文言を持つため、出現数でなく行数を数える
+        if not log.exists():
+            return 0
+        return sum(STARTED_LINE in line for line in log.read_text(encoding="utf-8").splitlines())
 
     return _count
 
