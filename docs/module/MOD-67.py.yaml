@@ -795,4 +795,4 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `SettingsSourceDirectCommit`（取得の応答の `directCommit`） | DirectCommit・直コミット・direct_commit・応答 | `SourceDirectCommit`（この設計書）・`SourceConfigDirectCommit`（[読み取り API / types.py](id:MOD-79)）・`DirectCommitConfig`（[配信元 / types.py](id:MOD-71)） | 別に新規作成。`SourceDirectCommit` は同じ知識だが、要求（snake_case、`on_conflict` を受けて断る）と応答（camelCase、`on_conflict` を持たない）でキーが違い、1 つのモデルでは OpenAPI に両方を記載できない。規約 [入出力 Pydantic スキーマ](id:python-fastapi-schema#io-pydantic-schema-03) のとおり応答のスキーマを分け、変換を応答の側の `from_domain` に持たせる。他の 2 つは配信元の設定の `direct_commit` で意味が違う |
+    | `SettingsSourceDirectCommit`（取得の応答の `directCommit`） | DirectCommit・直コミット・direct_commit・応答 | `SourceDirectCommit`（この設計書）・`SourceConfigDirectCommit`（[読み取り API / types.py](id:MOD-79)）・`DirectCommitConfig`（[配信元 / types.py](id:MOD-71)） | 別に新規作成。`SourceDirectCommit` は同じ知識だが、要求（snake_case、`on_conflict` を受けて断る）と応答（camelCase、`on_conflict` を持たない）でキーが違い、1 つのモデルでは OpenAPI に両方を記載できない。規約『入出力 Pydantic スキーマ』の「変換メソッドをスキーマ側に持つ」のとおり応答のスキーマを分け、変換を応答の側の `from_domain` に持たせる。他の 2 つは配信元の設定の `direct_commit` で意味が違う |
