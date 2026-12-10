@@ -64,7 +64,7 @@ data_models:
         description: '`update`・`replace`・`rename` で必須。`create` で省くと、`records` を持たずスキーマを持ち、そのスキーマが最上位で合成せず（`allOf`・`anyOf`・`oneOf`・`$ref` を持たない）最上位の `properties` に ID の列を持たない種類で `new_path` があれば正規化した `new_path`、それ以外（`records` を持つ種類と、スキーマを持たない種類を含む）は `ids.format` から作る'
       - name: data
         title: 全項目
-        type: dict[str, Any] | None
+        type: YamlObject | None
         access: 公開
         default: None
         description: '`create`・`replace` で必須'
@@ -101,7 +101,7 @@ data_models:
         description: '`update`・`replace`・`rename` で必須。`update` は項目のパス → 値のハッシュも受ける'
       - name: set
         title: 入れる値
-        type: dict[str, Any]
+        type: YamlObject
         access: 公開
         default: '{}'
         description: 項目のパス → 値（`update` だけ）
@@ -113,13 +113,13 @@ data_models:
         description: '`update` だけ'
       - name: add_to
         title: 配列への追加
-        type: dict[str, list[Any]]
+        type: dict[str, list[YamlValue]]
         access: 公開
         default: '{}'
         description: '`update` だけ'
       - name: remove_from
         title: 配列からの削除
-        type: dict[str, list[Any]]
+        type: dict[str, list[YamlValue]]
         access: 公開
         default: '{}'
         description: '`update` だけ'
@@ -156,7 +156,7 @@ data_models:
         description: '`update`・`replace`・`rename` で必須。`update` は項目のパス → 値のハッシュも受ける'
       - name: data
         title: 全項目
-        type: dict[str, Any] | None
+        type: YamlObject | None
         access: 公開
         default: None
         description: '`create`・`replace` で必須'
@@ -251,11 +251,11 @@ data_models:
     properties:
       - name: data
         title: data
-        type: Mapping[str, Any]
+        type: YamlMapping
         description: '`create`・`replace` の `data`'
       - name: set
         title: set
-        type: Mapping[str, Any]
+        type: YamlMapping
         description: '`update` の `set`'
       - name: unset
         title: unset
@@ -263,11 +263,11 @@ data_models:
         description: '`update` の `unset`'
       - name: add_to
         title: add_to
-        type: Mapping[str, list[Any]]
+        type: Mapping[str, list[YamlValue]]
         description: '`update` の `add_to`'
       - name: remove_from
         title: remove_from
-        type: Mapping[str, list[Any]]
+        type: Mapping[str, list[YamlValue]]
         description: '`update` の `remove_from`'
       - name: text_edits
         title: text_edits

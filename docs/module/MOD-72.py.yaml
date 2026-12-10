@@ -117,13 +117,13 @@ functions:
     args:
       - name: data
         title: 文書の内容
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 文書の内容（`records` の行は要素 1 つ）
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 文書に当てるスキーマ（文書のストア.文書に当てるスキーマ）
@@ -174,19 +174,19 @@ functions:
     args:
       - name: data
         title: 操作の後の内容
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 書こうとしている文書の内容
       - name: previous
         title: 操作の前の内容
-        type: Mapping[str, Any] | None
+        type: YamlMapping | None
         required: true
         passing: positional
         description: '`create` は `None`'
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 文書に当てるスキーマ

@@ -78,8 +78,8 @@ classes:
       | 子クラス | 論理名 | 追加のプロパティ | HTTP |
       | --- | --- | --- | --- |
       | `UnknownSourceError` | 無い配信元 | `source_id` | 404 |
-      | `SourceNotReadableError` | 読めない配信元 | `available: list[SourceAccess]` | 403 |
-      | `SourceNotWritableError` | 書き込めない配信元 | `available: list[SourceAccess]` | 403 |
+      | `SourceNotReadableError` | 読めない配信元 | `available: Sequence[object]`（`SourceAccess` の並び） | 403 |
+      | `SourceNotWritableError` | 書き込めない配信元 | `available: Sequence[object]`（`SourceAccess` の並び） | 403 |
       | `SourceNotServedError` | 配信していない配信元 | `violations: list[Violation]`・`disabled: bool` | 404 |
       | `WorktreeNotMatchedError` | ワークツリーに当たらない | `given: str`・`patterns: list[str]` | 400 |
       | `TargetIsCloneError` | 書く先がクローン本体 | `clone: str` | 409 |
@@ -152,7 +152,7 @@ classes:
         summary: 子クラスが持つ追加のプロパティを辞書で返す
         scope: public
         returns:
-          type: dict[str, Any]
+          type: dict[str, object]
           description: 追加のプロパティ名 → 値。`Violation` と `SourceAccess` は辞書にする
         process: |-
           1. `dataclasses.fields` で子クラスの追加のプロパティを並べ、名前 → 値の辞書にして返す

@@ -303,7 +303,7 @@ functions:
         passing: positional
         description: '`sqlite` を持つ行'
     returns:
-      type: dict[str, Any]
+      type: YamlObject
       description: '`type: object` で、列ごとに `title`（`description`）と型（`text` は `string`、`integer`、`real` は `number`、`json` は型を持たない）を持つ `properties`'
     unit_tests:
       - name: test_columns_schema

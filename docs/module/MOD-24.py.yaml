@@ -50,7 +50,7 @@ functions:
     scope: public
     thread_safe: true
     returns:
-      type: dict[str, Any]
+      type: YamlObject
       description: スキーマ（`functools.cache` で 1 回だけ読む）
     process: |-
       1. `importlib.resources.files("project_index") / ALIAS_SCHEMA_PATH` を YAML として読む（YAMLの読み込み）

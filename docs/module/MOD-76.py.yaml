@@ -58,7 +58,7 @@ functions:
     args:
       - name: nav
         title: 画面の構成
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: '`project-index.yaml` の `nav`'
@@ -119,7 +119,7 @@ functions:
     args:
       - name: nav
         title: 画面の構成
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: '`project-index.yaml` の `nav`'

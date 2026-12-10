@@ -21,7 +21,7 @@ functions:
     args:
       - name: nav
         title: nav の複製
-        type: dict[str, Any]
+        type: YamlObject
         required: true
         passing: positional
         description: 書き換える `nav` の複製

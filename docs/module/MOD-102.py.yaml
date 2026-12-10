@@ -171,7 +171,7 @@ functions:
     args:
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 検査に使う JSON Schema
@@ -183,7 +183,7 @@ functions:
         description: 検査する値
       - name: registry
         title: 参照の解決先
-        type: Registry[Any] | None
+        type: SchemaRegistry | None
         required: false
         default: None
         passing: keyword
@@ -193,7 +193,7 @@ functions:
       description: 違反の並び。無ければ空
     process: |-
       1. `Draft202012Validator` を作る（`registry` があれば渡す）
-      2. `iter_errors` で誤りを全て取り、`absolute_path` を文字列にした並びの順に並べる
+      2. 検査器の誤りの列挙（`iter_validation_errors`）で誤りを全て取り、`absolute_path` を文字列にした並びの順に並べる
       3. 誤りごとに違反の並びにしてつなぎ（誤りの違反への変換）、返す
     unit_tests:
       - name: test_schema_violations
@@ -214,4 +214,48 @@ functions:
         condition: 'スキーマ `{"$ref": "common.json#/$defs/name"}`、`common.json` に `{"$defs": {"name": {"type": "string"}}}`（`$schema` は Draft 2020-12）を登録した `registry`、値 `1`'
         mock: なし
         expected: '`[Violation(path="$", rule="型が違う（期待: string）")]`'
+  - name: iter_validation_errors
+    title: 検査器の誤りの列挙
+    kind: 関数
+    container: project_index/shared/schema_check.py
+    usecase: 共通
+    role: 検査
+    summary: jsonschema の検査器で、YAML・JSON から読んだ任意の値の誤りを全て並べる
+    scope: public
+    thread_safe: true
+    args:
+      - name: validator
+        title: 検査器
+        type: object
+        required: true
+        passing: positional
+        description: jsonschema の検査器（`Draft202012Validator` など、`iter_errors` を持つもの）
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: 検査する値
+    returns:
+      type: list[ValidationError]
+      description: 誤りの並び（検査器が出した順）
+    process: |-
+      1. 型スタブの `iter_errors` は引数を JSON の値の型に限る多重定義を持つため、任意の値を受けて誤りを並べる検査器（`_ErrorIterator` の Protocol）として呼ぶ
+      2. 返った誤りを配列にして返す
+    unit_tests:
+      - name: test_iter_validation_errors
+        case: 正常
+        summary: YAML から読んだ値の誤りを並べる
+        condition: 'スキーマ `{"type": "object", "properties": {"a": {"type": "string"}}}` の `Draft202012Validator`、値 `{"a": 1}`'
+        mock: なし
+        expected: 誤りが 1 件で、`absolute_path` が `["a"]`
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `iter_validation_errors` | `iter_errors`・`_iter_errors`・`validator.iter_errors(` | この設計書の非公開の `_iter_errors`（スキーマの違反だけが使用する）と、検査 / rules.py・書き込み / hints.py の `validator.iter_errors(dict(data))` の直接の呼び出し | 既存を広げる: `_iter_errors` を公開の関数にし、検査 / rules.py・書き込み / hints.py からも使用する |
+
+    <!-- /table -->

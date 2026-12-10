@@ -107,13 +107,13 @@ functions:
     args:
       - name: before
         title: 書き込む前
-        type: Mapping[str, Any] | None
+        type: YamlMapping | None
         required: true
         passing: positional
         description: 書き込む前の文書の値（`create` は `None`）
       - name: after
         title: 書き込んだ後
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 書き込んだ後の文書の値

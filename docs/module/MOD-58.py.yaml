@@ -335,7 +335,7 @@ data_models:
         description: 複数の配信元を指したときだけ
       - name: values
         title: 項目
-        type: dict[str, Any]
+        type: dict[str, object]
         access: 公開
         description: 返す項目 → 値（長い文字列は末尾を切って `…（残り {n} 文字）` を付けたもの）。`body` は返却済みなら `SEEN_MARK`
       - name: snippets

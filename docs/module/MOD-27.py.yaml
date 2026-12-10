@@ -474,7 +474,7 @@ functions:
     args:
       - name: data
         title: 要素
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: '`records` の配列の 1 要素'

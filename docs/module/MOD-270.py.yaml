@@ -93,7 +93,7 @@ functions:
         description: 操作が持つ項目の操作のキー
       - name: data
         title: data
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 操作の `data`
@@ -147,7 +147,7 @@ functions:
         description: 操作が持つ項目の操作のキー
       - name: data
         title: data
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 操作の `data`
@@ -195,7 +195,7 @@ functions:
         description: 操作が持つ項目の操作のキー
       - name: data
         title: data
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 操作の `data`
