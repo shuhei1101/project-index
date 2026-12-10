@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 from ruamel.yaml.comments import CommentedMap
@@ -145,7 +145,7 @@ def test_load_yaml_when_c(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[str] = []
     real: Callable[..., None] = vars(Parser)["__init__"]
 
-    def counting(self: Parser, *args: Any, **kwargs: Any) -> None:
+    def counting(self: Parser, *args: object, **kwargs: object) -> None:
         calls.append("parser")
         real(self, *args, **kwargs)
 

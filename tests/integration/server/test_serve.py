@@ -8,7 +8,7 @@ import socket
 import threading
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import httpx
 
@@ -36,7 +36,8 @@ from project_index.server.mcp.result import (
     DOCS_MCP_SERVER,
     tool_prompt_id,
 )
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from project_index.shared.narrowing import as_yaml_list, as_yaml_object
+from tests.conftest import contents, dig, load_yaml, strings
 from tests.integration.server.conftest import (
     DIRECT_RULE_SCHEMA,
     NOTE_LIST_SCRIPT,
@@ -50,14 +51,11 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     import pytest
+    from fastapi import FastAPI
     from pydantic import BaseModel
 
-    from tests.integration.server.conftest import ServerEnv
-
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
+    from project_index.shared.json_types import YamlObject
+    from tests.integration.server.conftest import LoadingServerEnv, ServerEnv, ToolResult
 
 
 BROKEN_CONFIG = "name: broken\ndocuments:\n  - id: sample\n    schema: schemas/sample.schema.yaml\n"
@@ -83,7 +81,7 @@ MCP_HEADERS = {
     "Accept": "application/json, text/event-stream",
     "Content-Type": "application/json",
 }
-INITIALIZE = {
+INITIALIZE: YamlObject = {
     "jsonrpc": "2.0",
     "id": 1,
     "method": "initialize",
@@ -159,9 +157,14 @@ def _kind_row(kind: str) -> str:
     return f"  - id: {kind}\n    paths: [{kind}/*.yaml]\n    schema: schemas/sample.schema.yaml\n"
 
 
-def _tool_data(result: dict[str, Any]) -> Any:
-    """ツールの結果の本文を JSON として読む。"""
-    return json.loads("".join(part["text"] for part in result["content"]))
+def _tool_data(result: YamlObject) -> YamlObject:
+    """ツールの結果の本文を JSON として読む（本文は JSON のオブジェクト）。"""
+    return cast(
+        "YamlObject",
+        json.loads(
+            "".join(str(dig(part, "text")) for part in as_yaml_list(dig(result, "content")))
+        ),
+    )
 
 
 def _listening_addresses(port: int) -> set[str]:
@@ -202,7 +205,7 @@ def _rendered(prompts: PromptSet, server: str, names: dict[str, type[BaseModel]]
     return {name: prompts.render(tool_prompt_id(server, name)) for name in names}
 
 
-def _mcp(port: int, path: str, payload: dict[str, Any]) -> httpx.Response:
+def _mcp(port: int, path: str, payload: YamlObject) -> httpx.Response:
     """MCP の JSON-RPC を 1 つ送る。"""
     return httpx.post(
         f"http://127.0.0.1:{port}{path}", headers=MCP_HEADERS, json=payload, timeout=10
@@ -210,11 +213,11 @@ def _mcp(port: int, path: str, payload: dict[str, Any]) -> httpx.Response:
 
 
 def test_normal(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     make_builtin_clone: Callable[[], Path],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
 ) -> None:
     """端末の設定の 2 つの配信元を配信し始める（正常系）。"""
@@ -260,10 +263,10 @@ def test_normal(
 
 
 def test_normal_when_mcp_path_without_slash(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
 ) -> None:
     """スラッシュ無しの /mcp・/_admin/mcp への POST に、リダイレクトを挟まずに MCP が応える（正常系）。"""
@@ -289,8 +292,8 @@ def test_normal_when_mcp_path_without_slash(
 
 
 def test_normal_when_configs_merged(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -329,13 +332,13 @@ def test_normal_when_configs_merged(
     # 検証
     assert "上書きの説明" in described.text
     assert "基本の説明" not in described.text
-    assert [item["id"] for item in overridden.data["items"]] == ["doc-9"]
-    assert [item["id"] for item in added.data["items"]] == ["doc-x"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(overridden.data, "items"))] == ["doc-9"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(added.data, "items"))] == ["doc-x"]
 
 
 def test_normal_when_config_version_old(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
     caplog: pytest.LogCaptureFixture,
@@ -355,8 +358,8 @@ def test_normal_when_config_version_old(
 
 
 def test_normal_when_source_invalid(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
     caplog: pytest.LogCaptureFixture,
@@ -383,9 +386,9 @@ def test_normal_when_source_invalid(
 
 
 def test_normal_when_schema_from_other_source(
-    make_source: Callable[..., Any],
-    make_schemas_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_schemas_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     ref_config_text: Callable[..., str],
 ) -> None:
     """参照先の配信元が検証で外れていても、ほかの配信元のリビジョンのスキーマで参照する側の配信元を組み立てる（正常系）。"""
@@ -410,12 +413,12 @@ def test_normal_when_schema_from_other_source(
     result = env.call(
         "describe", cwd=str(sample.folder), source="sample", kind="note", format="json"
     )
-    assert result.data["schema"]["title"] == "note"
+    assert dig(result.data, "schema", "title") == "note"
 
 
 def test_normal_when_metadata_out_of_sync(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
     caplog: pytest.LogCaptureFixture,
@@ -491,8 +494,8 @@ def test_normal_when_metadata_out_of_sync(
 
 
 def test_normal_when_source_config_legacy(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """前の形式の配信元を外して配信し、違反と移し替えの案内をエラーログに残す（正常系）。"""
@@ -538,7 +541,7 @@ def test_normal_when_source_config_legacy(
 def test_error_when_terminal_config_invalid(
     tmp_path: Path,
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
 ) -> None:
     """端末の設定がスキーマに違反すると待ち受けずに終わる（異常系）。"""
     # 準備
@@ -645,10 +648,10 @@ def test_normal_when_log_level_set(
 
 
 def test_error_when_port_in_use(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
 ) -> None:
     """ポートで待ち受けられないと終わる（異常系）。"""
     # 準備
@@ -668,12 +671,12 @@ def test_error_when_port_in_use(
 
 
 def test_normal_when_config_read_from_default_ref(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
     sample_file_set: Callable[..., dict[str, str]],
@@ -711,19 +714,23 @@ def test_normal_when_config_read_from_default_ref(
             call_tool(client, port, "/mcp/", "describe", cwd=cwd, source="notes", format="json")
         )
     # 検証
-    assert "kind_a" in {kind["id"] for kind in first["kinds"]}
-    assert {"kind_a", "kind_b"} <= {kind["id"] for kind in second["kinds"]}
-    assert str(worktree) in {item["path"] for item in first["worktrees"]}
-    assert "kind_n" in {kind["id"] for kind in disk["kinds"]}
+    assert "kind_a" in {str(dig(kind, "id")) for kind in as_yaml_list(dig(first, "kinds"))}
+    assert {"kind_a", "kind_b"} <= {
+        str(dig(kind, "id")) for kind in as_yaml_list(dig(second, "kinds"))
+    }
+    assert str(worktree) in {
+        str(dig(item, "path")) for item in as_yaml_list(dig(first, "worktrees"))
+    }
+    assert "kind_n" in {str(dig(kind, "id")) for kind in as_yaml_list(dig(disk, "kinds"))}
 
 
 def test_normal_when_alias_and_nav_warned(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     alias_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """エイリアスのキーの違反と 0 件に当たる nav の条件を警告のログに出し、配信を始める（正常系）。"""
@@ -753,17 +760,22 @@ def test_normal_when_alias_and_nav_warned(
     assert "terms/broken.yaml" in logs
     assert "文字列か文字列の並び" in logs
     assert "none" in logs
-    sources = {item["id"]: item for item in status["structuredContent"]["sources"]}
+    sources = {
+        str(dig(item, "id")): as_yaml_object(item)
+        for item in as_yaml_list(dig(status, "structuredContent", "sources"))
+    }
     assert sources["sample"]["status"] == "serving"
     assert not found.get("items")
-    assert "壊れた用語" not in {item["word"] for item in words["words"]}
+    assert "壊れた用語" not in {
+        str(dig(item, "word")) for item in as_yaml_list(dig(words, "words"))
+    }
 
 
 def test_normal_when_mcp_text_from_prompts(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
 ) -> None:
     """文書の MCP の instructions と 2 つの MCP のツールの description をプロンプトの YAML から描画して返す（正常系）。"""
@@ -803,19 +815,19 @@ def _instructions(port: int) -> str:
     return text
 
 
-def _wait_loaded(call_tool: Callable[..., dict[str, Any]], port: int, cwd: str) -> None:
+def _wait_loaded(call_tool: Callable[..., YamlObject], port: int, cwd: str) -> None:
     """全ての行の読み込みを待つ（作業範囲の外の一覧は全ての行を待つ）。"""
     with httpx.Client(timeout=LOADING_REQUEST_SEC) as client:
         call_tool(client, port, "/mcp/", "describe", cwd=cwd, outside_scope=True)
 
 
 def test_normal_when_source_guide_listed(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -860,12 +872,12 @@ def test_normal_when_source_guide_listed(
 
 
 def test_normal_when_source_guide_exceeds_limit(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -903,12 +915,12 @@ def test_normal_when_source_guide_exceeds_limit(
 
 
 def test_normal_when_source_guide_changed_before_connect(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     commit_all: Callable[..., str],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -943,16 +955,18 @@ def test_normal_when_source_guide_changed_before_connect(
     # 検証
     assert "`sample`: 前の使う場面" in before
     assert "`sample`: 後の使う場面" in after
-    assert [item["when"] for item in listed["sources"]] == [["後の使う場面"]]
+    assert [dig(item, "when") for item in as_yaml_list(dig(listed, "sources"))] == [
+        ["後の使う場面"]
+    ]
     assert process.poll() is None
 
 
 def test_error_when_prompt_invalid(
     tmp_path: Path,
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """プロンプトの YAML がスキーマに違反すると待ち受けずに終わる（異常系）。"""
@@ -978,9 +992,9 @@ def test_error_when_prompt_invalid(
 
 
 def test_normal_when_requested_while_loading(
-    make_source: Callable[..., Any],
-    make_loading_server: Callable[..., Any],
-    serve_in_thread: Callable[[Any, int], None],
+    make_source: Callable[..., SourceSpec],
+    make_loading_server: Callable[..., LoadingServerEnv],
+    serve_in_thread: Callable[[FastAPI, int], None],
     free_port: Callable[[], int],
 ) -> None:
     """配信元を読む前に待ち受け、読む間に届いた要求は読み終えてから答える（正常系）。"""
@@ -1012,7 +1026,7 @@ def test_normal_when_requested_while_loading(
 
 
 def test_normal_when_other_source_loading(
-    make_source: Callable[..., Any], make_loading_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_loading_server: Callable[..., LoadingServerEnv]
 ) -> None:
     """読み込み済みの配信元への要求は、他の配信元の読み込みを待たない（正常系）。"""
     # 準備
@@ -1020,7 +1034,7 @@ def test_normal_when_other_source_loading(
     notes = make_source("notes")
     loading = make_loading_server(sample, notes, blocked=("notes",))
     env = loading.env
-    results: dict[str, Any] = {}
+    results: dict[str, ToolResult] = {}
 
     def search_notes() -> None:
         results["notes"] = env.call("search_docs", cwd=str(notes.folder), source="notes")
@@ -1046,8 +1060,8 @@ def test_normal_when_other_source_loading(
 
 
 def test_normal_when_requested_source_loaded_first(
-    make_source: Callable[..., Any],
-    make_loading_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_loading_server: Callable[..., LoadingServerEnv],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """待っている要求が指す配信元を、端末の設定の順より先に読み込む（正常系）。"""
@@ -1057,12 +1071,13 @@ def test_normal_when_requested_source_loaded_first(
     a, b, c = (make_source(source_id) for source_id in ("a", "b", "c"))
     loading = make_loading_server(a, b, c, blocked=("a",), held=("b",))
     env = loading.env
-    results: dict[str, Any] = {}
+    results: dict[str, ToolResult] = {}
+    loaded: list[str] = []
 
     def search_c() -> None:
         results["c"] = env.call("search_docs", cwd=str(c.folder), source="c")
         # c の答えが届いた時点で読み込みを終えていた配信元
-        results["loaded"] = list(loading.loaded)
+        loaded.extend(loading.loaded)
 
     # 実行
     c_thread = threading.Thread(target=search_c)
@@ -1076,11 +1091,11 @@ def test_normal_when_requested_source_loaded_first(
     assert loading.order == ["a", "c", "b"]
     assert not results["c"].is_error
     assert results["c"].text.startswith("c: ")
-    assert results["loaded"] == ["a", "c"]
+    assert loaded == ["a", "c"]
 
 
 def test_normal_when_slow_source_not_blocking(
-    make_source: Callable[..., Any], make_loading_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_loading_server: Callable[..., LoadingServerEnv]
 ) -> None:
     """読み込みの遅い行が止まっていても、後ろの行を並列に読み込んで配信する（正常系）。"""
     # 準備
@@ -1098,15 +1113,17 @@ def test_normal_when_slow_source_not_blocking(
     assert "doc-1" in found.text
     assert before.data["loading"] is True
     assert after.data["loading"] is False
-    assert [(item["id"], item["status"]) for item in after.data["sources"]] == [
+    assert [
+        (dig(item, "id"), dig(item, "status")) for item in as_yaml_list(dig(after.data, "sources"))
+    ] == [
         ("slow", "serving"),
         ("sample", "serving"),
     ]
 
 
 def test_error_when_source_load_failed(
-    make_source: Callable[..., Any],
-    make_loading_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_loading_server: Callable[..., LoadingServerEnv],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """読み込みが例外で止まった行を配信せず、残りの行を読み込み続ける（異常系）。"""
@@ -1122,16 +1139,18 @@ def test_error_when_source_load_failed(
     loading.thread.join(timeout=LOADING_REQUEST_SEC)
     status = env.call_admin("status", format="json")
     # 検証
-    sources = {item["id"]: item for item in status.data["sources"]}
+    sources = {dig(item, "id"): item for item in as_yaml_list(dig(status.data, "sources"))}
     assert failed.is_error
     assert "SourceNotServedError" in failed.text
     assert not found.is_error
     assert "doc-1" in found.text
     assert status.data["loading"] is False
-    assert sources["broken"]["status"] == "not_served"
-    assert any("sources[0]" in error for error in sources["broken"]["errors"])
-    assert any("broken を読み込めない" in error for error in sources["broken"]["errors"])
-    assert sources["sample"]["status"] == "serving"
+    assert dig(sources, "broken", "status") == "not_served"
+    assert any("sources[0]" in error for error in strings(dig(sources, "broken", "errors")))
+    assert any(
+        "broken を読み込めない" in error for error in strings(dig(sources, "broken", "errors"))
+    )
+    assert dig(sources, "sample", "status") == "serving"
     assert "broken を読み込めない" in caplog.text
 
 
@@ -1139,8 +1158,8 @@ IGNORED_KIND_ROW = "  - id: kind_a\n    paths: [kind_a/*.yaml]\n    schema: sche
 
 
 def test_normal_when_ignored_config_first(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
     sample_file_set: Callable[..., dict[str, str]],
@@ -1163,14 +1182,14 @@ def test_normal_when_ignored_config_first(
     # 検証
     assert result.is_error is False
     data = result.data
-    assert "kind_a" in {kind["id"] for kind in data["kinds"]}
+    assert "kind_a" in {str(dig(kind, "id")) for kind in as_yaml_list(dig(data, "kinds"))}
     assert not (sample.folder / "schemas" / "a.schema.yaml").exists()
     assert env.handlers.registry.get("sample").root == sample.folder
 
 
 def test_normal_when_first_config_not_committed(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
     caplog: pytest.LogCaptureFixture,
@@ -1193,9 +1212,9 @@ def test_normal_when_first_config_not_committed(
 
 
 def test_normal_when_xdg_dirs_set(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
     tmp_path: Path,
 ) -> None:
@@ -1264,8 +1283,8 @@ BRAIN_CONFIG = (
 
 
 def test_normal_when_paths_base_set(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """paths_base を持つ配信元を、paths を基準のフォルダから解いて配信し、スキーマは describe と読み取り API の配信元の設定とも設定ファイルのフォルダから解く（正常系）。"""
     # 準備
@@ -1287,22 +1306,24 @@ def test_normal_when_paths_base_set(
     schema = env.call("describe", cwd=cwd, source="brain", kind="note", format="json")
     config = env.client.get("/sources/brain/config", params={"schemas": "true"})
     # 検証
-    assert sorted(item["id"] for item in found.data["items"]) == ["a", "b"]
+    assert sorted(
+        as_yaml_list(dig(item, "id")) for item in as_yaml_list(dig(found.data, "items"))
+    ) == ["a", "b"]
     assert sorted(row["path"] for row in listed.json()["documents"]) == [
         "content/node-docs/shared/b.yaml",
         "docs/knowhow/a.yaml",
     ]
-    assert schema.data["schema"]["title"] == "note"
+    assert dig(schema.data, "schema", "title") == "note"
     assert config.json()["schemas"]["note"]["title"] == "note"
 
 
 def test_normal_when_terminal_config_has_unknown_top_level_key(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
 ) -> None:
     """端末の設定の最上位の知らないキーを違反にせず、警告のログと引数なしの describe の警告に残して配信を始める（正常系）。"""
     # 準備
@@ -1324,9 +1345,9 @@ def test_normal_when_terminal_config_has_unknown_top_level_key(
     assert docs.status_code == 200
     assert str(settings) in logs
     assert "mindstella, prot" in logs
-    unknown = [w for w in described["warnings"] if "mindstella" in w]
+    unknown = [w for w in strings(dig(described, "warnings")) if "mindstella" in w]
     assert len(unknown) == 1
-    assert "prot" in unknown[0]
+    assert "prot" in contents(dig(unknown, 0))
 
 
 EXPORTED_LINE = "リビジョンを書き出した"
@@ -1341,8 +1362,8 @@ def _exported(caplog: pytest.LogCaptureFixture) -> list[str]:
 
 
 def test_normal_when_default_ref_exported_in_background(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -1367,8 +1388,8 @@ def test_normal_when_default_ref_exported_in_background(
 
 
 def test_normal_when_background_export_times_out(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     time_out_archive: Callable[..., list[str]],
     caplog: pytest.LogCaptureFixture,
@@ -1393,9 +1414,9 @@ def test_normal_when_background_export_times_out(
     assert len(stopped) == 1
     assert commit in stopped[0]
     assert f"{GIT_ARCHIVE_TIMEOUT_SEC:g} 秒" in stopped[0]
-    assert [(item["id"], item["status"]) for item in status.data["sources"]] == [
-        ("sample", "serving")
-    ]
+    assert [
+        (dig(item, "id"), dig(item, "status")) for item in as_yaml_list(dig(status.data, "sources"))
+    ] == [("sample", "serving")]
     assert status.data["exporting"] is False
     assert exported_before == []
     assert response.status_code == 200
@@ -1405,8 +1426,8 @@ def test_normal_when_background_export_times_out(
 
 
 def test_normal_when_disk_storage(
-    make_local_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_local_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Git のリポジトリの中の disk の配信元を、登録したフォルダの設定・スキーマ・スクリプトで配信する（正常系）。"""
@@ -1425,8 +1446,8 @@ def test_normal_when_disk_storage(
 
 
 def test_normal_when_git_storage_outside_work_tree(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Git の作業ツリーの外部のフォルダに storage.type: git を指定した配信元を外して配信する（正常系）。"""
@@ -1448,9 +1469,9 @@ def test_normal_when_git_storage_outside_work_tree(
 def test_normal_when_builtin_source_added(
     make_builtin_clone: Callable[[], Path],
     write_settings: Callable[..., Path],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
     tmp_path: Path,
 ) -> None:
@@ -1476,7 +1497,9 @@ def test_normal_when_builtin_source_added(
     assert "project-index（組み込み）" in output
     assert "project-index" not in [row["id"] for row in sources.json()["sources"]]
     assert not guide.is_error
-    assert sorted(doc["id"] for doc in guide.data["items"]) == [
+    assert sorted(
+        as_yaml_list(dig(doc, "id")) for doc in as_yaml_list(dig(guide.data, "items"))
+    ) == [
         "docs/guide/メタデータを付ける基準.md",
         "docs/guide/配信元を登録する.md",
     ]
@@ -1489,7 +1512,7 @@ def test_normal_when_builtin_source_registered(
     make_builtin_clone: Callable[[], Path],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
 ) -> None:
     """端末の設定に project-index の行があるときは、組み込みの配信元を加えない（正常系）。"""
@@ -1526,8 +1549,8 @@ def test_normal_when_builtin_source_registered(
 
 
 def test_normal_when_builtin_source_unavailable(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -1551,8 +1574,8 @@ def test_normal_when_builtin_source_unavailable(
 
 def test_normal_when_direct_commit_config_invalid(
     tmp_path: Path,
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -1665,7 +1688,7 @@ def test_normal_when_document_row_invalid(
     partial_file_set: Callable[[], dict[str, str]],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
 ) -> None:
     """スキーマを読み込めない行だけを除外し、同じ配信元のほかの行は配信する（正常系）。"""
@@ -1707,8 +1730,8 @@ def test_normal_when_document_row_invalid(
 
 
 def test_normal_when_sqlite_file_unopenable(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """SQLite のファイルを開けない行だけを配信せずに警告し、ほかの行は配信する（正常系）。"""
@@ -1735,12 +1758,16 @@ def test_normal_when_sqlite_file_unopenable(
     )
     # 検証
     logs = [record.getMessage() for record in caplog.records if "notes_db" in record.getMessage()]
-    assert [item["id"] for item in yaml_docs.data["items"]] == ["doc-1", "doc-2"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(yaml_docs.data, "items"))] == [
+        "doc-1",
+        "doc-2",
+    ]
     assert any(
-        w.startswith("sample: notes_db: ") and "data/notes.db" in w for w in listed.data["warnings"]
+        w.startswith("sample: notes_db: ") and "data/notes.db" in w
+        for w in strings(dig(listed.data, "warnings"))
     )
     assert len(logs) == 1
     assert "sample" in logs[0]
     assert "data/notes.db" in logs[0]
     assert db_created is False
-    assert [item["id"] for item in rows.data["items"]] == ["n1", "n2"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(rows.data, "items"))] == ["n1", "n2"]

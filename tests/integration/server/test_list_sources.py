@@ -1,19 +1,21 @@
 from __future__ import annotations
 
 import dataclasses
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from tests.integration.server.conftest import sample_config
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from tests.integration.server.conftest import LoadingServerEnv, ServerEnv, SourceSpec
+
 BROKEN_CONFIG = "name: broken\ndocuments:\n  - id: sample\n    schema: schemas/sample.schema.yaml\n"
 
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """配信元ごとの ID・状態・配信していない理由を返す（正常系）。"""
@@ -35,7 +37,7 @@ def test_normal(
     assert any("documents[0]" in error["path"] for error in sources[1]["errors"])
 
 
-def test_normal_when_no_source(make_server: Callable[..., Any]) -> None:
+def test_normal_when_no_source(make_server: Callable[..., ServerEnv]) -> None:
     """端末の設定に配信元が無いときは空の一覧を返す（正常系）。"""
     # 準備
     env = make_server()
@@ -47,8 +49,8 @@ def test_normal_when_no_source(make_server: Callable[..., Any]) -> None:
 
 
 def test_normal_when_include_loading(
-    make_source: Callable[..., Any],
-    make_loading_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_loading_server: Callable[..., LoadingServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """include_loading=true のとき、読み込みが終わっていない配信元を loading で返す（正常系）。"""

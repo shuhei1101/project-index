@@ -21,6 +21,7 @@ from project_index.features.read.service import (
 from project_index.features.sources.types import DirectCommitConfig, DocumentTable, ScriptEntry
 from project_index.shared.errors import DecisionNotFoundError, DocumentNotFoundError
 from project_index.shared.hashing import value_hash
+from tests.conftest import dig
 from tests.unit.project_index.conftest import notes_db_table
 
 if TYPE_CHECKING:
@@ -221,7 +222,7 @@ def test_get_source_config_when_schemas(make_view_env: Callable[..., SimpleNames
     assert response.schemas is not None
     assert list(response.schemas) == ["design", "files_guide"]
     assert response.schemas["design"] == env.handlers.store.row_schema(target, "design")
-    assert response.schemas["design"]["properties"]["title"] == {"type": "string"}
+    assert dig(response.schemas, "design", "properties", "title") == {"type": "string"}
     assert response.schemas["files_guide"] == env.handlers.store.row_schema(target, "files_guide")
 
 

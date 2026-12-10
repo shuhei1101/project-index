@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from mcp.server.mcpserver import MCPServer
 
@@ -13,6 +13,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.sources.types import ServedSource
+    from project_index.main import Handlers
+    from tests.unit.project_index.conftest import FakeRegistry
 
 
 class _RecordingChecks:
@@ -28,9 +30,9 @@ class _RecordingChecks:
 
 def test_recheck_after(
     tmp_path: Path,
-    make_mcp_handlers: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
 ) -> None:
     """適用したときは書き込める配信元を検査し直す（正常系）。"""
     # 準備
@@ -53,9 +55,9 @@ def test_recheck_after(
 
 def test_recheck_after_when_not_applied(
     tmp_path: Path,
-    make_mcp_handlers: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
 ) -> None:
     """適用していないときは検査し直さない（正常系）。"""
     # 準備
@@ -73,7 +75,7 @@ def test_recheck_after_when_not_applied(
     assert checks.calls == []
 
 
-def test_docs_tool_register(make_mcp_handlers: Callable[..., Any]) -> None:
+def test_docs_tool_register(make_mcp_handlers: Callable[..., Handlers]) -> None:
     """1 行の登録（正常系）。"""
     # 準備
     row = DOCS_TOOLS[0]

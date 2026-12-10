@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 import threading
 import time
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from ruamel.yaml import YAML
 
@@ -14,8 +14,10 @@ from project_index.features.settings.query import load_terminal_config
 from project_index.features.sources import service as sources_service_module
 from project_index.features.sources.service import load_source, validate_source_config
 from project_index.main import build_handlers
+from project_index.shared.narrowing import as_yaml_list
 from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import load_yaml
+from tests.conftest import dig
 from tests.integration.server.conftest import BACKGROUND_WAIT_SEC, FILES_SCHEMA_TEMPLATE
 
 if TYPE_CHECKING:
@@ -23,6 +25,13 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     import pytest
+
+    from project_index.features.access.types import Target
+    from project_index.features.sources.service import ReadRef, ReadText
+    from project_index.features.sources.types import DocumentTable
+    from project_index.shared.errors import Violation
+    from project_index.shared.json_types import YamlObject, YamlValue
+    from tests.integration.server.conftest import LoadingServerEnv, ServerEnv, SourceSpec
 
 DESIGN_SCHEMA = (
     "type: object\n"
@@ -62,7 +71,9 @@ def main_files() -> dict[str, str]:
     }
 
 
-def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]) -> None:
+def test_normal(
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
     """指定のリビジョンの文書の ID・パス・種類・メタデータを返す（正常系）。"""
     # 準備
     env = make_server(make_source("sample", main_files(), branch="main"))
@@ -100,7 +111,7 @@ def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]
 
 
 def test_normal_when_values_requested(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """`values` を指したときだけ、各文書の値を返す（正常系）。"""
     # 準備
@@ -119,7 +130,7 @@ def test_normal_when_values_requested(
 
 
 def test_normal_when_common_keys_requested(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """`common_keys` を指したときだけ、各文書の共通のキーを返す（正常系）。"""
     # 準備（種類 design の行に、name を title から・related を links から取る対応と alias_type を持たせる）
@@ -152,8 +163,8 @@ def test_normal_when_common_keys_requested(
 
 
 def test_normal_when_ref_given(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
 ) -> None:
@@ -184,7 +195,7 @@ def test_normal_when_ref_given(
 
 
 def test_error_when_not_found(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """無い配信元・配信していない配信元・解決できないリビジョンを断る（異常系）。"""
     # 準備
@@ -201,8 +212,8 @@ def test_error_when_not_found(
 
 
 def test_normal_when_revision_export_times_out(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
     time_out_archive: Callable[..., list[str]],
@@ -230,8 +241,8 @@ def test_normal_when_revision_export_times_out(
 
 
 def test_normal_when_disk_storage(
-    make_local_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_local_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """disk の配信元は ref を無視して登録したフォルダの文書を返す（正常系）。"""
@@ -279,7 +290,7 @@ def large_files(count: int) -> dict[str, str]:
 
 
 def _check_seconds_per_file(
-    make_source: Callable[..., Any], write_settings: Callable[..., Path]
+    make_source: Callable[..., SourceSpec], write_settings: Callable[..., Path]
 ) -> float:
     """休まない検査の、同じ形の文書 1 件あたりの秒数を測る。"""
     spec = make_source("calibration", large_files(CALIBRATION_COUNT), git=False)
@@ -295,7 +306,7 @@ def _check_seconds_per_file(
     return (time.perf_counter() - started) / CALIBRATION_COUNT
 
 
-def _wait_exported(env: Any) -> None:
+def _wait_exported(env: ServerEnv) -> None:
     """裏のリビジョンの書き出しが済むまで待つ（裏の検査は待たない）。"""
     deadline = time.monotonic() + BACKGROUND_WAIT_SEC
     while env.handlers.snapshots.exporting and time.monotonic() < deadline:
@@ -303,8 +314,8 @@ def _wait_exported(env: Any) -> None:
 
 
 def test_normal_when_background_check_running(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     write_settings: Callable[..., Path],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -320,18 +331,18 @@ def test_normal_when_background_check_running(
     real_list_documents = route_module.list_documents
     real_load_file = store_module.load_file
 
-    def held_list_documents(target: Any, **kwargs: Any) -> Any:
+    def held_list_documents(target: Target, **kwargs: object) -> object:
         # sample の一覧だけを、合図まで応答の最中に保つ
         if target.source.id == "sample":
             entered.set()
             release.wait(timeout=BACKGROUND_WAIT_SEC)
-        return real_list_documents(target, **kwargs)
+        return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
 
-    def recorded_load_file(root: Path, path: str, table: Any, **kwargs: Any) -> Any:
+    def recorded_load_file(root: Path, path: str, table: DocumentTable, **kwargs: object) -> object:
         # 裏の検査が large の文書のファイルを読み込んだ時刻を記録する
         if threading.current_thread().name == CHECK_THREAD and kwargs["source_id"] == "large":
             reads.append(time.perf_counter())
-        return real_load_file(root, path, table, **kwargs)
+        return cast("Callable[..., object]", real_load_file)(root, path, table, **kwargs)
 
     monkeypatch.setattr(route_module, "list_documents", held_list_documents)
     monkeypatch.setattr(store_module, "load_file", recorded_load_file)
@@ -339,10 +350,13 @@ def test_normal_when_background_check_running(
     env = make_server(large, make_source("sample", main_files(), branch="main"))
     # sample の default_ref の裏の書き出しを済ませ、応答の最中に休むのを裏の検査だけにする
     _wait_exported(env)
-    responses: list[Any] = []
-    request = threading.Thread(
-        target=lambda: responses.append(env.client.get("/sources/sample/docs"))
-    )
+    responses: list[tuple[int, YamlValue]] = []
+
+    def list_docs() -> None:
+        response = env.client.get("/sources/sample/docs")
+        responses.append((response.status_code, response.json()))
+
+    request = threading.Thread(target=list_docs)
     # 実行
     request.start()
     reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
@@ -360,7 +374,7 @@ def test_normal_when_background_check_running(
     [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
     unpaused = check_sync(env.handlers.store, served)
     assert reached
-    assert [response.status_code for response in responses] == [200]
+    assert [status for status, _ in responses] == [200]
     assert len(reads) == count
     # 応答の最中も止まらずに進み、合図の後も検査が続いた
     assert held
@@ -397,7 +411,7 @@ def _validation_seconds_per_row(tmp_path: Path, write_files: Callable[..., None]
     root = tmp_path / "row-calibration"
     files = many_rows_files(CALIBRATION_ROWS)
     write_files(root, files)
-    value = cast("dict[str, Any]", load_yaml(files["project-index.yaml"]))
+    value = cast("YamlObject", load_yaml(files["project-index.yaml"]))
     started = time.perf_counter()
     validate_source_config(value, root=root)
     return (time.perf_counter() - started) / CALIBRATION_ROWS
@@ -406,8 +420,8 @@ def _validation_seconds_per_row(tmp_path: Path, write_files: Callable[..., None]
 def test_normal_when_other_sources_loading(
     tmp_path: Path,
     write_files: Callable[..., None],
-    make_source: Callable[..., Any],
-    make_loading_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_loading_server: Callable[..., LoadingServerEnv],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """応答の最中は、要求が指さない配信元の行の読み込みが休みを挟んで進む（正常系）。"""
@@ -423,14 +437,16 @@ def test_normal_when_other_sources_loading(
     real_list_documents = route_module.list_documents
     real_schema_violation = sources_service_module._schema_violation
 
-    def held_list_documents(target: Any, **kwargs: Any) -> Any:
+    def held_list_documents(target: Target, **kwargs: object) -> object:
         # sample の一覧だけを、合図まで応答の最中に保つ
         if target.source.id == "sample":
             entered.set()
             release.wait(timeout=BACKGROUND_WAIT_SEC)
-        return real_list_documents(target, **kwargs)
+        return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
 
-    def recorded_schema_violation(read_text: Any, read_ref: Any, index: int, value: Any) -> Any:
+    def recorded_schema_violation(
+        read_text: ReadText, read_ref: ReadRef, index: int, value: object
+    ) -> Violation | None:
         # large の文書の行ごとのスキーマの検証を実行した時刻を記録する
         if value == LARGE_ROW_SCHEMA:
             checks.append(time.perf_counter())
@@ -441,10 +457,13 @@ def test_normal_when_other_sources_loading(
     # large を先に並べ、起動の読み込みを合図で止めずに始める
     loading = make_loading_server(large, sample, blocked=())
     env = loading.env
-    responses: list[Any] = []
-    request = threading.Thread(
-        target=lambda: responses.append(env.client.get("/sources/sample/docs"))
-    )
+    responses: list[tuple[int, YamlValue]] = []
+
+    def list_docs() -> None:
+        response = env.client.get("/sources/sample/docs")
+        responses.append((response.status_code, response.json()))
+
+    request = threading.Thread(target=list_docs)
     # 実行
     request.start()
     reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
@@ -462,8 +481,8 @@ def test_normal_when_other_sources_loading(
     # 休まずに読み込んだときの配信元（関所を渡さないので休まない）
     unpaused, _ = load_source(entry, index=0)
     assert reached
-    assert [response.status_code for response in responses] == [200]
-    assert [row["kind"] for row in responses[0].json()["documents"]] == [
+    assert [status for status, _ in responses] == [200]
+    assert [dig(row, "kind") for row in as_yaml_list(dig(responses[0][1], "documents"))] == [
         "design",
         "design",
         "notes",
@@ -480,8 +499,8 @@ def test_normal_when_other_sources_loading(
 
 
 def test_normal_when_same_commit_listed_twice(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -494,9 +513,9 @@ def test_normal_when_same_commit_listed_twice(
     calls: list[str] = []
     real_collect_files = store_module.collect_files
 
-    def counted_collect_files(root: Path, table: Any, **kwargs: Any) -> Any:
+    def counted_collect_files(root: Path, table: DocumentTable, **kwargs: object) -> object:
         calls.append(table.id)
-        return real_collect_files(root, table, **kwargs)
+        return cast("Callable[..., object]", real_collect_files)(root, table, **kwargs)
 
     monkeypatch.setattr(store_module, "collect_files", counted_collect_files)
     first = env.client.get("/sources/sample/docs", params={"values": "true"})
@@ -521,7 +540,7 @@ def test_normal_when_same_commit_listed_twice(
 
 
 def test_normal_when_yaml_unreadable_by_c(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """C の読み込みで読めない YAML も、pure で読み直して同じ値で返す（正常系）。"""
     # 準備
@@ -530,14 +549,14 @@ def test_normal_when_yaml_unreadable_by_c(
         "files:\n  - path: guide.md\n    name: 手引き\n    tags: [scope:a, topic:b]\n"
     )
     env = make_server(make_source("sample", files, branch="main"))
-    pure = cast("dict[str, Any]", YAML(typ="safe", pure=True).load(files["notes/files.yaml"]))
+    pure = cast("YamlObject", YAML(typ="safe", pure=True).load(files["notes/files.yaml"]))
     # 実行
     response = env.client.get("/sources/sample/docs", params={"values": "true"})
     # 検証
     documents = response.json()["documents"]
     assert response.status_code == 200
     assert documents[2]["tags"] == ["scope:a", "topic:b"]
-    assert documents[2]["value"] == pure["files"][0]
+    assert dig(documents, 2, "value") == dig(pure, "files", 0)
 
 
 ASSETS_ROW = (
@@ -550,8 +569,8 @@ ASSETS_ROW = (
 
 
 def test_normal_when_search_excluded(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:

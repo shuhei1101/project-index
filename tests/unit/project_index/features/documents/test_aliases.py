@@ -1,8 +1,11 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
+from project_index.features.documents.types import AliasEntry
 from project_index.features.sources.types import DocumentTable, ServedSource, SourceConfig
+from project_index.shared.narrowing import as_yaml_list, as_yaml_object
+from tests.conftest import dig
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -11,7 +14,7 @@ if TYPE_CHECKING:
 
 
 def _alias_document(
-    make_document: Callable[..., Document], doc_id: str, kind: str, path: str, **metadata: Any
+    make_document: Callable[..., Document], doc_id: str, kind: str, path: str, **metadata: object
 ) -> Document:
     """`metadata` にエイリアスのキーを持つ文書を作る。"""
     values = {"id": doc_id, **metadata}
@@ -46,9 +49,9 @@ def test_alias_schema() -> None:
     # 実行
     result = alias_schema()
     # 検証
-    keys = result["$defs"]["alias"]["properties"]["metadata"]["properties"]
+    keys = as_yaml_object(dig(result, "$defs", "alias", "properties", "metadata", "properties"))
     assert {"name", "aliases", "description", "avoid", "replacement"} <= set(keys)
-    assert len(result["$defs"]["alias"]["properties"]["alias_type"]["enum"]) == 9
+    assert len(as_yaml_list(dig(result, "$defs", "alias", "properties", "alias_type", "enum"))) == 9
 
 
 def test_alias_schema_matches_alias_type() -> None:
@@ -61,7 +64,9 @@ def test_alias_schema_matches_alias_type() -> None:
     # 準備
     schema = alias_schema()
     # 実行
-    enum = set(schema["$defs"]["alias"]["properties"]["alias_type"]["enum"])
+    enum = set(
+        map(str, as_yaml_list(dig(schema, "$defs", "alias", "properties", "alias_type", "enum")))
+    )
     # 検証
     assert set(get_args(AliasType)) == enum
     assert set(ALIAS_REQUIRED_KEYS) == enum
@@ -78,7 +83,11 @@ def test_alias_schema_matches_alias_keys() -> None:
     from project_index.features.documents.fields import METADATA_FIELD_TYPES
 
     # 準備
-    schema_keys = set(alias_schema()["$defs"]["alias"]["properties"]["metadata"]["properties"])
+    schema_keys = set(
+        as_yaml_object(
+            dig(alias_schema(), "$defs", "alias", "properties", "metadata", "properties")
+        )
+    )
     required_keys = {
         key
         for keys in ALIAS_REQUIRED_KEYS.values()
@@ -272,10 +281,8 @@ def test_collect_aliases_when_no_alias_rows(
     assert result.has_alias_rows is False
 
 
-def _scope_entry() -> Any:
+def _scope_entry() -> AliasEntry:
     """「作業範囲」（`aliases: [scope, 担当範囲]`）のエイリアスを作る。"""
-    from project_index.features.documents.types import AliasEntry
-
     return AliasEntry(
         id="scope",
         name="作業範囲",

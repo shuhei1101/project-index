@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.shared.hashing import content_hash
 from tests.integration.server.conftest import direct_commit_config
@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from tests.integration.server.conftest import DirectCommitSource
+    from tests.integration.server.conftest import DirectCommitSource, ServerEnv
 
 URL = "/sources/sample/config/file"
 # コメントを含み、配信元の設定の直コミットを許可した配信元の設定
@@ -21,7 +21,7 @@ SOURCE_CONFIG = "# 配信元の設定\n" + direct_commit_config().replace(
 
 def test_normal(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """重ねる前の project-index.yaml の内容とバージョンを返却する（正常系）。"""
     # 準備
@@ -59,7 +59,7 @@ def test_normal(
 
 def test_error_when_not_allowed(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """配信元の設定の直コミットを許可していない配信元には内容を返却しない（異常系）。"""
     # 準備
@@ -76,7 +76,7 @@ def test_error_when_not_allowed(
 
 def test_error_when_split(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     tmp_path: Path,
 ) -> None:
     """端末の設定の config が project-index.yaml 1 つでない配信元は断る（異常系）。"""
@@ -96,7 +96,7 @@ def test_error_when_split(
 
 def test_error_when_source_not_found(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """無い配信元・配信していない配信元を断る（異常系）。"""
     # 準備

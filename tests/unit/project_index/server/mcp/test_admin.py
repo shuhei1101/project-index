@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
@@ -17,9 +17,13 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     import pytest
+    import uvicorn
+
+    from project_index.features.prompt_doc.runtime import PromptSet
+    from project_index.main import Handlers
 
 
-def test_build_admin_mcp(make_mcp_handlers: Callable[..., Any]) -> None:
+def test_build_admin_mcp(make_mcp_handlers: Callable[..., Handlers]) -> None:
     """ツールと注釈（正常系）。"""
     # 準備
     mcp = build_admin_mcp(make_mcp_handlers())
@@ -41,13 +45,13 @@ def test_build_admin_mcp(make_mcp_handlers: Callable[..., Any]) -> None:
 
 
 def test_build_admin_mcp_when_call(
-    make_mcp_handlers: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+    make_mcp_handlers: Callable[..., Handlers], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """サービスへの受け渡し（正常系）。"""
     # 準備
     received: list[CheckProjectRequest] = []
 
-    def fake_check_project(request: CheckProjectRequest, **kwargs: Any) -> CheckProjectResult:
+    def fake_check_project(request: CheckProjectRequest, **kwargs: object) -> CheckProjectResult:
         received.append(request)
         return CheckProjectResult(
             path="/tmp/a",
@@ -71,11 +75,13 @@ def test_build_admin_mcp_when_call(
     assert result.structured_content is not None
 
 
-def test_build_admin_mcp_when_restart_in_progress(make_mcp_handlers: Callable[..., Any]) -> None:
+def test_build_admin_mcp_when_restart_in_progress(
+    make_mcp_handlers: Callable[..., Handlers],
+) -> None:
     """再起動の途中をエラーにする（正常系）。"""
     # 準備
     control = RestartControl()
-    control.attach(cast("Any", SimpleNamespace(should_exit=False)))
+    control.attach(cast("uvicorn.Server", SimpleNamespace(should_exit=False)))
     mcp = build_admin_mcp(make_mcp_handlers(restart=control))
     # 実行
     first = asyncio.run(mcp.call_tool("restart", {}))
@@ -91,7 +97,7 @@ def test_build_admin_mcp_when_restart_in_progress(make_mcp_handlers: Callable[..
 
 
 def test_build_admin_mcp_when_descriptions(
-    make_mcp_handlers: Callable[..., Any], bundled_prompts: Any
+    make_mcp_handlers: Callable[..., Handlers], bundled_prompts: PromptSet
 ) -> None:
     """ツールの説明をプロンプトの YAML から描画する（正常系）。"""
     from mcp import Client
@@ -114,7 +120,7 @@ def test_build_admin_mcp_when_descriptions(
     assert instructions is None
 
 
-def test_admin_tool_register(make_mcp_handlers: Callable[..., Any]) -> None:
+def test_admin_tool_register(make_mcp_handlers: Callable[..., Handlers]) -> None:
     """1 行の登録（正常系）。"""
     # 準備
     row = ADMIN_TOOLS[0]

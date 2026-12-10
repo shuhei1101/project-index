@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -19,9 +19,11 @@ from project_index.shared.errors import Violation, WriteDeadlineExceededError
 if TYPE_CHECKING:
     from pathlib import Path
 
-MARKDOWN = {"type": "string", "contentMediaType": "text/markdown"}
+    from project_index.shared.json_types import YamlObject
 
-BODY_LEAD_SCHEMA: dict[str, Any] = {
+MARKDOWN: YamlObject = {"type": "string", "contentMediaType": "text/markdown"}
+
+BODY_LEAD_SCHEMA: YamlObject = {
     "type": "object",
     "properties": {"body": MARKDOWN, "lead": MARKDOWN},
 }
@@ -30,7 +32,7 @@ BODY_LEAD_SCHEMA: dict[str, Any] = {
 def test_markdown_values() -> None:
     """入れ子と配列と参照をたどる（正常系）。"""
     # 準備
-    schema = {
+    schema: YamlObject = {
         "type": "object",
         "$defs": {"md": {"type": "string", "contentMediaType": "text/markdown"}},
         "properties": {
@@ -42,7 +44,7 @@ def test_markdown_values() -> None:
             "name": {"type": "string"},
         },
     }
-    data = {"body": "a", "items": [{"note": "b"}], "name": "c"}
+    data: YamlObject = {"body": "a", "items": [{"note": "b"}], "name": "c"}
     # 実行
     result = markdown_values(data, schema)
     # 検証
@@ -52,7 +54,10 @@ def test_markdown_values() -> None:
 def test_markdown_values_when_unresolvable(caplog: pytest.LogCaptureFixture) -> None:
     """解決できない参照（正常系）。"""
     # 準備
-    schema = {"type": "object", "properties": {"body": {"$ref": "missing.schema.yaml#/$defs/md"}}}
+    schema: YamlObject = {
+        "type": "object",
+        "properties": {"body": {"$ref": "missing.schema.yaml#/$defs/md"}},
+    }
     # 実行
     with caplog.at_level(logging.WARNING):
         result = markdown_values({"body": "a"}, schema)
@@ -64,7 +69,7 @@ def test_markdown_values_when_unresolvable(caplog: pytest.LogCaptureFixture) -> 
 def test_markdown_values_when_any_of() -> None:
     """anyOf の中のキー（正常系）。"""
     # 準備
-    schema = {
+    schema: YamlObject = {
         "type": "object",
         "properties": {
             "body": {
@@ -85,10 +90,10 @@ def test_markdown_values_when_any_of() -> None:
     "data",
     [pytest.param({"body": 1}, id="not_string"), pytest.param({}, id="missing")],
 )
-def test_markdown_values_when_not_string(data: dict[str, Any]) -> None:
+def test_markdown_values_when_not_string(data: YamlObject) -> None:
     """文字列でない値と無い値（正常系）。"""
     # 準備
-    schema = {"type": "object", "properties": {"body": MARKDOWN}}
+    schema: YamlObject = {"type": "object", "properties": {"body": MARKDOWN}}
     # 実行
     result = markdown_values(data, schema)
     # 検証
@@ -124,7 +129,7 @@ def test_check_markdown_values(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         MdmarkFinding(line=1, kind="unknown_mark", message="B"),
     ]
 
-    def fake_check(text: str, **kwargs: Any) -> object:
+    def fake_check(text: str, **kwargs: object) -> object:
         return findings
 
     monkeypatch.setattr(markdown_module, "check_markdown", fake_check)
@@ -145,7 +150,7 @@ def test_check_markdown_values_when_missing(
     # 準備
     calls: list[str] = []
 
-    def _fake(text: str, **kwargs: Any) -> list[MdmarkFinding]:
+    def _fake(text: str, **kwargs: object) -> list[MdmarkFinding]:
         calls.append(text)
         raise MdmarkUnavailableError(reason="R", continuable=False)
 
@@ -168,7 +173,7 @@ def test_check_markdown_values_when_continuable(
     # 準備
     calls: list[str] = []
 
-    def _fake(text: str, **kwargs: Any) -> list[MdmarkFinding]:
+    def _fake(text: str, **kwargs: object) -> list[MdmarkFinding]:
         calls.append(text)
         if text == "x":
             raise MdmarkUnavailableError(reason="R", continuable=True)
@@ -190,7 +195,7 @@ def test_check_markdown_values_when_stopped(
     # 準備
     calls: list[str] = []
 
-    def _fake(text: str, **kwargs: Any) -> list[MdmarkFinding]:
+    def _fake(text: str, **kwargs: object) -> list[MdmarkFinding]:
         calls.append(text)
         return []
 
@@ -220,8 +225,8 @@ def test_check_markdown_values_when_deadline_capped(
     clock = _Clock(0)
     received: list[float] = []
 
-    def _fake(text: str, **kwargs: Any) -> list[MdmarkFinding]:
-        received.append(kwargs["timeout_sec"])
+    def _fake(text: str, **kwargs: object) -> list[MdmarkFinding]:
+        received.append(cast("float", kwargs["timeout_sec"]))
         clock.now = 3
         raise MdmarkUnavailableError(reason="制限時間を超えました", continuable=False)
 

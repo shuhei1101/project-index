@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -18,15 +18,17 @@ from project_index.shared.settings import load_settings
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from project_index.shared.json_types import YamlObject, YamlValue
+
 # 本文に置かない言い回し
 FORBIDDEN_WORDS = ("MUST", "必ず", "禁止")
 # 文書の MCP の instructions の字数の上限
 INSTRUCTIONS_MAX_CHARS = 4096
 
 
-def _prompt(prompt_id: str, **overrides: Any) -> dict[str, Any]:
+def _prompt(prompt_id: str, **overrides: YamlValue) -> YamlObject:
     """検査を通る最小のプロンプトの値を返す。"""
-    value: dict[str, Any] = {
+    value: YamlObject = {
         "id": prompt_id,
         "name": f"{prompt_id} の名前",
         "description": f"{prompt_id} の説明",
@@ -38,7 +40,7 @@ def _prompt(prompt_id: str, **overrides: Any) -> dict[str, Any]:
     return value
 
 
-def _write(directory: Path, relative: str, value: dict[str, Any] | str) -> Path:
+def _write(directory: Path, relative: str, value: YamlObject | str) -> Path:
     """プロンプトの YAML を書く（JSON は YAML として解析できる）。"""
     path = directory / relative
     path.parent.mkdir(parents=True, exist_ok=True)

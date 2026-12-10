@@ -5,7 +5,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -61,19 +61,18 @@ from project_index.shared.errors import (
     WriteDeadlineExceededError,
 )
 from project_index.shared.hashing import content_hash, value_hash
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from tests.conftest import dig, load_yaml
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
+
+    from ruamel.yaml.comments import CommentedMap
 
     from project_index.features.access.types import Target
     from project_index.features.documents.types import Document
     from project_index.features.settings.types import OnConflictScript
-
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
+    from project_index.integrations.scripts import ScriptResult
+    from project_index.shared.json_types import YamlObject
 
 
 DOC_1 = "id: doc-1\nname: 文書 1\n"
@@ -102,12 +101,10 @@ class WriteEnv:
     workplace: Path | None = None
 
     def write(
-        self, now: datetime | None = None, limits: CallLimits | None = None, **request: Any
+        self, now: datetime | None = None, limits: CallLimits | None = None, **request: object
     ) -> WriteResult:
-        # 期限を渡すテストだけ `limits` を渡す
-        extra: dict[str, Any] = {} if limits is None else {"limits": limits}
         return write_docs(
-            WriteRequest(cwd=str(self.workplace or self.worktree), **request),
+            WriteRequest.model_validate({"cwd": str(self.workplace or self.worktree), **request}),
             registry=self.registry,
             store=self.store,
             checker=self.checker,
@@ -116,21 +113,19 @@ class WriteEnv:
             repo_locks=self.repo_locks,
             timeout_sec=10,
             now=now,
-            **extra,
+            limits=limits,
         )
 
-    def delete(self, limits: CallLimits | None = None, **request: Any) -> DeleteResult:
-        # 期限を渡すテストだけ `limits` を渡す
-        extra: dict[str, Any] = {} if limits is None else {"limits": limits}
+    def delete(self, limits: CallLimits | None = None, **request: object) -> DeleteResult:
         return delete_docs(
-            DeleteRequest(cwd=str(self.worktree), **request),
+            DeleteRequest.model_validate({"cwd": str(self.worktree), **request}),
             registry=self.registry,
             store=self.store,
             checker=self.checker,
             locks=self.locks,
             repo_locks=self.repo_locks,
             timeout_sec=10,
-            **extra,
+            limits=limits,
         )
 
 
@@ -158,7 +153,7 @@ def make_env(
         tables: list[DocumentTable] | None = None,
         generators: list[ScriptEntry] | None = None,
         config_dir: str | None = None,
-        **config_overrides: Any,
+        **config_overrides: object,
     ) -> WriteEnv:
         clone = git_repo(
             files
@@ -874,7 +869,7 @@ def test_write_docs_when_mdmark_warning(
     # 準備
     env = make_env()
 
-    def _fake(target: Target, document: Document, **kwargs: Any) -> MarkdownCheck:
+    def _fake(target: Target, document: Document, **kwargs: object) -> MarkdownCheck:
         if document.id == "doc-2":
             violation = Violation(path="body", rule="mdmark の diagram_invalid（3 行目）", fix="A")
             return MarkdownCheck(violations=[violation], unchecked=[])
@@ -902,10 +897,10 @@ def test_write_docs_when_mdmark_unavailable(
     # 準備
     env = make_env()
     received: list[str | None] = []
-    previous: list[Any] = []
+    previous: list[object] = []
 
-    def _fake(target: Target, document: Document, **kwargs: Any) -> MarkdownCheck:
-        received.append(kwargs.get("stopped"))
+    def _fake(target: Target, document: Document, **kwargs: object) -> MarkdownCheck:
+        received.append(cast("str | None", kwargs.get("stopped")))
         previous.append(kwargs.get("previous"))
         return MarkdownCheck(
             violations=[], unchecked=[UncheckedKey(path="body", reason="R")], stopped="R"
@@ -1676,7 +1671,7 @@ def test_delete_docs_when_unlink_nested(make_env: Callable[..., WriteEnv]) -> No
     data = load_yaml(text)
     assert not (env.worktree / "nested/n2.yaml").exists()
     assert data["refs"] == [{"to": "n3", "type": "references"}]
-    assert data["functions"][0]["refs"] == []
+    assert dig(data, "functions", 0, "refs") == []
     assert result.unlinked == [("n1", content_hash(text))]
 
 
@@ -1903,7 +1898,7 @@ def test_write_docs_when_deadline_passed_not_atomic(
     # 準備
     env = make_env()
 
-    def _passed(target: Target, document: Document, **kwargs: Any) -> list[Violation]:
+    def _passed(target: Target, document: Document, **kwargs: object) -> list[Violation]:
         raise WriteDeadlineExceededError(
             message="書き込みの期限（32 秒）を超えたため、ファイルを書き換えずに止めました（経過 33.0 秒）",
             deadline_sec=32,
@@ -1927,9 +1922,9 @@ def test_write_docs_when_no_time_for_generators(
 ) -> None:
     """応答の上限まで時間が無ければ生成を動かさない（正常系）。"""
     # 準備
-    calls: list[Any] = []
+    calls: list[object] = []
 
-    def counting(run: Any, **kwargs: Any) -> Any:
+    def counting(run: Sequence[str], **kwargs: object) -> ScriptResult:
         calls.append(run)
         raise AssertionError
 
@@ -2014,8 +2009,8 @@ def _count_roundtrip_loads(monkeypatch: pytest.MonkeyPatch) -> list[str | None]:
     loaded: list[str | None] = []
     real = session_module.load_roundtrip
 
-    def counting(text: str, *args: Any, **kwargs: Any) -> Any:
-        loaded.append(kwargs.get("file"))
+    def counting(text: str, *args: object, **kwargs: object) -> CommentedMap:
+        loaded.append(cast("str | None", kwargs.get("file")))
         return real(text, *args, **kwargs)
 
     # 文書の内容は session.py、参照元の管理用の YAML は rename_referrers.py で読み込む
@@ -2091,12 +2086,14 @@ def test_write_docs_when_rename_records_referrers(
     ],
 )
 def test_write_docs_when_rename_invalid(
-    make_env: Callable[..., WriteEnv], changes: dict[str, Any], error: type[Exception]
+    make_env: Callable[..., WriteEnv], changes: YamlObject, error: type[Exception]
 ) -> None:
     """改名の引数の誤り（異常系）。"""
     # 準備
     env = make_env()
-    operation = RenameOp(op="rename", id="doc-2", expected_version=content_hash(DOC_2), **changes)
+    operation = RenameOp.model_validate(
+        {"op": "rename", "id": "doc-2", "expected_version": content_hash(DOC_2), **changes}
+    )
     # 実行・検証
     with pytest.raises(error):
         env.write(operations=[operation])
@@ -2576,12 +2573,12 @@ def test_write_docs_when_direct_commit_generator_failed(
     assert run_git(commit_env.bare, "rev-parse", "data").strip() == remote_head
 
 
-def _not_atomic(_env: CommitEnv) -> dict[str, Any]:
+def _not_atomic(_env: CommitEnv) -> dict[str, object]:
     """atomic: false の引数。"""
     return {"atomic": False}
 
 
-def _with_worktree(env: CommitEnv) -> dict[str, Any]:
+def _with_worktree(env: CommitEnv) -> dict[str, object]:
     """コミットするブランチのワークツリーを指す worktree の引数。"""
     return {"worktree": str(env.develop)}
 
@@ -2594,7 +2591,7 @@ def _with_worktree(env: CommitEnv) -> dict[str, Any]:
     ],
 )
 def test_write_docs_when_direct_commit_invalid_arguments(
-    extra: Callable[[CommitEnv], dict[str, Any]], make_commit_env: Callable[..., CommitEnv]
+    extra: Callable[[CommitEnv], dict[str, object]], make_commit_env: Callable[..., CommitEnv]
 ) -> None:
     """引数の組み合わせ（異常系）。"""
     # 準備
@@ -2602,7 +2599,8 @@ def test_write_docs_when_direct_commit_invalid_arguments(
     operation = CreateOp(op="create", kind="rules", data={"id": "doc-9", "name": "文書 9"})
     # 実行・検証
     with pytest.raises(InvalidArgumentError, match="commit"):
-        commit_env.env.write(
+        # 引数の組み合わせはパラメーターごとに変わる
+        cast("Callable[..., WriteResult]", commit_env.env.write)(
             operations=[operation],
             source="sample",
             commit=CommitSpec(message="docs: 追加する"),
@@ -2947,7 +2945,7 @@ def test_write_docs_when_flow_split_key_remains(
         }
     )
     operation = UpdateOp(
-        op="update", id="doc-1", expected_version=content_hash(SPLIT_ITEMS_DOC), set=changed
+        op="update", id="doc-1", expected_version=content_hash(SPLIT_ITEMS_DOC), set={**changed}
     )
     # 実行・検証
     with pytest.raises(ValidationFailedError) as exc_info:

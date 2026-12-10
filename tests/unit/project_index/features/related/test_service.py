@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -36,9 +36,9 @@ class RelatedEnv:
     seen: SeenStore
     root: Path
 
-    def trace(self, **request: Any) -> RelatedResult:
+    def trace(self, **request: object) -> RelatedResult:
         return trace_related(
-            RelatedRequest(cwd=str(self.root), **request),
+            RelatedRequest.model_validate({"cwd": str(self.root), **request}),
             registry=self.registry,
             store=self.store,
             seen=self.seen,

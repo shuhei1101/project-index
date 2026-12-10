@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 from project_index.shared.hashing import content_hash
+from project_index.shared.narrowing import as_yaml_list
+from tests.conftest import contents, dig, objects, strings
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -37,8 +39,8 @@ def _when_line(*lines: str) -> str:
 
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -55,7 +57,10 @@ def test_normal(
     # 検証
     assert f"| {'<br>'.join(SAMPLE_WHEN)} |" in result.text
     assert "| notes | read |  |  |" in result.text
-    assert [item.get("when") for item in as_json.data["sources"]] == [list(SAMPLE_WHEN), None]
+    assert [item.get("when") for item in objects(dig(as_json.data, "sources"))] == [
+        list(SAMPLE_WHEN),
+        None,
+    ]
     assert not result.is_error
     assert result.text.startswith(f"作業場所: {sample.folder}")
     assert "sample のクローン本体" in result.text.splitlines()[0]
@@ -65,8 +70,8 @@ def test_normal(
 
 
 def test_normal_when_warned(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_sync_file_set: Callable[..., dict[str, str]],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -107,13 +112,13 @@ def test_normal_when_warned(
         for line in warnings
     )
     assert all("check_project" in line or "project-index migrate" in line for line in warnings)
-    assert len(as_json.data["warnings"]) == 3
+    assert len(as_yaml_list(dig(as_json.data, "warnings"))) == 3
 
 
 def test_normal_when_no_source_available(
-    tmp_path: Any,
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    tmp_path: Path,
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """どの scope にも当たらない作業場所では、setup の案内と、使える配信元によらない警告を返す（正常系）。"""
     # 準備
@@ -138,12 +143,12 @@ def test_normal_when_no_source_available(
         for line in result.text.splitlines()
     )
     assert "sources" not in body
-    assert len(body["warnings"]) == 1
+    assert len(as_yaml_list(dig(body, "warnings"))) == 1
 
 
 def test_normal_when_rechecked_after_write(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
@@ -189,8 +194,8 @@ def test_normal_when_rechecked_after_write(
 
 
 def test_normal_when_source(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -221,8 +226,8 @@ def test_normal_when_source(
 
 
 def test_normal_when_kind(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -254,14 +259,14 @@ def test_normal_when_kind(
     assert markdown.text.index("| name | title |") < markdown.text.index(schema.strip())
     assert as_json.structured is not None
     assert as_json.structured == as_json.data
-    assert as_json.data["schema"]["properties"]["name"]["type"] == "string"
+    assert dig(as_json.data, "schema", "properties", "name", "type") == "string"
     assert as_json.data["metadata"] == {"name": "title", "description": "meta.summary"}
     assert "共通のキー" not in plain_markdown.text
     assert plain_json.data.get("metadata", {}) == {}
 
 
 def test_error_when_source_not_readable(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """scope に当たらない配信元の説明を断る（異常系）。"""
     # 準備
@@ -292,7 +297,7 @@ def test_error_when_source_not_readable(
 
 
 def test_error_when_source_not_served(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """起動時の検証で外した配信元の説明を断る（異常系）。"""
     # 準備
@@ -313,7 +318,7 @@ def test_error_when_source_not_served(
 
 
 def test_error_when_unknown_kind(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """配信元に無い kind を断る（異常系）。"""
     # 準備
@@ -347,11 +352,11 @@ def test_normal_when_document_row_excluded(
     expected = "partial: documents[1]（specs）を配信から除外しました（documents[1].schema: "
     assert WARNINGS_LINE in listed.text
     assert expected in listed.text
-    assert [w for w in listed_json.data["warnings"] if w.startswith(expected)]
-    kinds = [kind["id"] for kind in described.data["kinds"]]
+    assert [w for w in strings(dig(listed_json.data, "warnings")) if w.startswith(expected)]
+    kinds = [dig(kind, "id") for kind in as_yaml_list(dig(described.data, "kinds"))]
     assert "rules" in kinds
     assert "specs" not in kinds
-    assert [w for w in described.data["warnings"] if w.startswith(expected)]
+    assert [w for w in strings(dig(described.data, "warnings")) if w.startswith(expected)]
 
 
 def test_error_when_kind_excluded(
@@ -379,8 +384,8 @@ def _outside_logs(caplog: pytest.LogCaptureFixture) -> list[str]:
 
 
 def test_normal_when_outside_scope(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
     caplog: pytest.LogCaptureFixture,
@@ -415,8 +420,8 @@ def test_normal_when_outside_scope(
 
 
 def test_error_when_outside_read_disabled(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """outside_read: false の配信元は outside_scope: true でも断る（異常系）。"""
@@ -441,8 +446,8 @@ def test_error_when_outside_read_disabled(
 
 
 def test_normal_when_outside_list(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     make_builtin_clone: Callable[[], Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -477,28 +482,37 @@ def test_normal_when_outside_list(
     assert "| notes |" not in outside
     assert "| closed |" not in outside
     assert "| project-index |" in outside
-    assert [row["id"] for row in as_json.data["outside_sources"]] == ["other", "project-index"]
-    assert as_json.data["outside_sources"][0] == {
+    assert [dig(row, "id") for row in as_yaml_list(dig(as_json.data, "outside_sources"))] == [
+        "other",
+        "project-index",
+    ]
+    assert dig(as_json.data, "outside_sources", 0) == {
         "id": "other",
         "description": OTHER_DESCRIPTION,
         "when": list(OTHER_WHEN),
     }
     assert as_json.data["sources"] == plain_json.data["sources"]
-    assert "project-index" not in [row["source_id"] for row in plain_json.data["sources"]]
+    assert "project-index" not in [
+        dig(row, "source_id") for row in as_yaml_list(dig(plain_json.data, "sources"))
+    ]
     assert logged == []
     assert OUTSIDE_LINE not in listed.text
 
 
-def _sample_when(env: Any, cwd: str, **arguments: Any) -> list[str] | None:
+def _sample_when(env: ServerEnv, cwd: str, **arguments: object) -> list[str] | None:
     """引数なしの一覧（`outside_scope` は引数のまま）の sample の `when` を返す。"""
     data = env.call("describe", cwd=cwd, format="json", **arguments).data
-    rows = [*data["sources"], *data.get("outside_sources", [])]
-    return next(row.get("when") for row in rows if row.get("id", row.get("source_id")) == "sample")
+    rows = [*objects(dig(data, "sources")), *objects(data.get("outside_sources", []))]
+    # `when` は文字列の並びか null
+    return cast(
+        "list[str] | None",
+        next(row.get("when") for row in rows if row.get("id", row.get("source_id")) == "sample"),
+    )
 
 
 def test_normal_when_source_when_changed(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -534,10 +548,10 @@ def test_normal_when_source_when_changed(
 
 
 def test_normal_when_refs_and_worktrees(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
-    add_worktree: Callable[..., Any],
+    add_worktree: Callable[..., Path],
 ) -> None:
     """source で、ブランチ・タグとワークツリーの一覧を返す（正常系）。"""
     # 準備
@@ -553,18 +567,20 @@ def test_normal_when_refs_and_worktrees(
     result = env.call("describe", cwd=cwd, source="sample", format="json")
     plain = env.call("describe", cwd=cwd, source="notes", format="json")
     # 検証
-    worktrees = {item["path"]: item.get("branch") for item in result.data["worktrees"]}
-    assert {"develop", "feat/x"} <= set(result.data["refs"]["branches"])
-    assert "v0.1.0" in result.data["refs"]["tags"]
+    worktrees = {
+        dig(item, "path"): item.get("branch") for item in objects(dig(result.data, "worktrees"))
+    }
+    assert {"develop", "feat/x"} <= set(as_yaml_list(dig(result.data, "refs", "branches")))
+    assert "v0.1.0" in contents(dig(result.data, "refs", "tags"))
     assert worktrees == {str(worktree): "feat/x"}
     assert "refs" not in plain.data
     assert "worktrees" not in plain.data
 
 
 def test_normal_when_kind_from_other_source(
-    make_source: Callable[..., Any],
-    make_schemas_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_schemas_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     ref_config_text: Callable[..., str],
 ) -> None:
     """documents[].schema でほかの配信元を指す種類は、参照したリビジョンのスキーマを $ref を解いて返す（正常系）。"""
@@ -590,13 +606,13 @@ def test_normal_when_kind_from_other_source(
     )
     # 検証
     assert not result.is_error
-    assert result.data["schema"]["properties"]["body"] == {"type": "string"}
+    assert dig(result.data, "schema", "properties", "body") == {"type": "string"}
 
 
 def test_normal_when_disk_storage(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
-    add_worktree: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
 ) -> None:
     """disk の配信元はブランチ・タグ・ワークツリーを返さない（正常系）。"""
     # 準備
@@ -616,7 +632,7 @@ def test_normal_when_disk_storage(
     assert "company は disk の配信元のため worktree を指定できません" in in_worktree.text
 
 
-def _wait_checked(env: Any) -> None:
+def _wait_checked(env: ServerEnv) -> None:
     """管理の MCP の `status` が `checking: false` を返すまで待つ（上限を超えたら AssertionError）。"""
     deadline = time.monotonic() + RECHECK_WAIT_SEC
     while env.call_admin("status", format="json").data["checking"]:
@@ -629,7 +645,7 @@ def _wait_checked(env: Any) -> None:
 def test_normal_when_direct_commit_workplace(
     tmp_path: Path,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """直コミットを呼べる作業場所から説明を読む（正常系）。"""
     # 準備
@@ -643,11 +659,13 @@ def test_normal_when_direct_commit_workplace(
     guide_text = env.call("describe", cwd=str(direct.local), source="sample")
     refused = env.call("describe", cwd=str(elsewhere), source="sample")
     # 検証
-    row = next(item for item in listed.data["sources"] if item["source_id"] == "sample")
-    assert row["access"] == "commit"
-    assert row["direct_commit_kinds"] == ["note"]
-    assert guide.data["direct_commit"]["branch"] == "develop"
-    assert guide.data["direct_commit"]["kinds"] == ["note"]
+    row = next(
+        item for item in objects(dig(listed.data, "sources")) if dig(item, "source_id") == "sample"
+    )
+    assert dig(row, "access") == "commit"
+    assert dig(row, "direct_commit_kinds") == ["note"]
+    assert dig(guide.data, "direct_commit", "branch") == "develop"
+    assert dig(guide.data, "direct_commit", "kinds") == ["note"]
     assert "| note |" in guide_text.text
     assert "直コミット:" in guide_text.text
     assert refused.is_error
@@ -664,7 +682,7 @@ MISSING_DB_ROW = (
 
 
 def test_normal_when_sqlite_kind(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """SQLite の表を指す行の種類で、スキーマの代わりに列の説明を返却し、開けない行と上限を超えた行を警告する（正常系）。"""
     from tests.integration.server.conftest import sqlite_files, write_notes_db
@@ -684,18 +702,20 @@ def test_normal_when_sqlite_kind(
     assert "| id | text | ID |" in kind.text
     assert "| tags | json | タグ |" in kind.text
     assert "write_docs・delete_docs と list_changes の対象外" in kind.text
-    assert [column["name"] for column in kind_json.data["columns"]] == [
+    assert [dig(column, "name") for column in as_yaml_list(dig(kind_json.data, "columns"))] == [
         "id",
         "title",
         "summary",
         "tags",
         "aliases",
     ]
-    assert {item["id"]: item.get("sqlite", False) for item in guide.data["kinds"]} == {
+    assert {
+        dig(item, "id"): item.get("sqlite", False) for item in objects(dig(guide.data, "kinds"))
+    } == {
         "sample": False,
         "notes_db": True,
         "missing_db": True,
     }
-    warnings = listed.data["warnings"]
+    warnings = strings(listed.data["warnings"])
     assert any(w.startswith("sample: missing_db: ") and "data/missing.db" in w for w in warnings)
     assert any(w.startswith("sample: notes_db: ") and "1 行" in w for w in warnings)

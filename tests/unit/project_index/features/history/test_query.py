@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -19,7 +19,7 @@ from project_index.features.history.types import CommitStep, FileChange, FileDat
 from project_index.shared.errors import RefNotFoundError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from project_index.features.sources.types import ServedSource, SourceConfig
 
@@ -57,9 +57,9 @@ def test_resolve_ref_when_date_cached(
     subcommands: list[str] = []
     real = query_module.run_git
 
-    def recording(args: Any, **kwargs: Any) -> Any:
+    def recording(args: Sequence[str], **kwargs: object) -> object:
         subcommands.append(next(iter(args)))
-        return real(args, **kwargs)
+        return cast("Callable[..., object]", real)(args, **kwargs)
 
     monkeypatch.setattr(query_module, "run_git", recording)
     # 実行
@@ -269,9 +269,9 @@ def test_commit_date(
     subcommands: list[str] = []
     real = query_module.run_git
 
-    def recording(args: Any, **kwargs: Any) -> Any:
+    def recording(args: Sequence[str], **kwargs: object) -> object:
         subcommands.append(next(iter(args)))
-        return real(args, **kwargs)
+        return cast("Callable[..., object]", real)(args, **kwargs)
 
     monkeypatch.setattr(query_module, "run_git", recording)
     # 実行
@@ -421,11 +421,11 @@ def archive_timeouts(monkeypatch: pytest.MonkeyPatch) -> list[object]:
     timeouts: list[object] = []
     real = query_module.run_git
 
-    def recording(args: Any, **kwargs: Any) -> Any:
+    def recording(args: Sequence[str], **kwargs: object) -> object:
         # git archive の呼び出しだけ、指定した timeout（指定が無ければ None）を記録する
         if list(args)[:1] == ["archive"]:
             timeouts.append(kwargs.get("timeout"))
-        return real(args, **kwargs)
+        return cast("Callable[..., object]", real)(args, **kwargs)
 
     monkeypatch.setattr(query_module, "run_git", recording)
     return timeouts

@@ -7,13 +7,15 @@ import threading
 from contextlib import AbstractContextManager, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
     from types import ModuleType
+
+    from project_index.shared.json_types import YamlObject
 
 HOOKS_DIR = Path(__file__).parents[5] / "plugins" / "project-index" / "hooks"
 
@@ -41,7 +43,7 @@ class ReceivedBodies:
 
     def __init__(self, port: int) -> None:
         self.port = port
-        self.bodies: list[dict[str, Any]] = []
+        self.bodies: list[YamlObject] = []
 
 
 @pytest.fixture
@@ -50,7 +52,7 @@ def context_server() -> Callable[..., AbstractContextManager[ReceivedBodies]]:
 
     @contextmanager
     def _serve(
-        response: dict[str, Any] | None = None, *, hold_sec: float = 0.0
+        response: YamlObject | None = None, *, hold_sec: float = 0.0
     ) -> Generator[ReceivedBodies]:
         released = threading.Event()
         received: list[ReceivedBodies] = []
@@ -73,7 +75,7 @@ def context_server() -> Callable[..., AbstractContextManager[ReceivedBodies]]:
                     # 呼び出し側が打ち切って閉じた接続への書き込み
                     return
 
-            def log_message(self, format: str, *args: Any) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 return
 
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)

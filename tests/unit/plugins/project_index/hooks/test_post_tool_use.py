@@ -4,13 +4,17 @@ import ast
 import io
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from contextlib import AbstractContextManager
     from types import ModuleType
+
+    from project_index.shared.json_types import YamlObject
+    from tests.unit.plugins.project_index.hooks.conftest import ReceivedBodies
 
 
 def _stdin(monkeypatch: pytest.MonkeyPatch, text: str) -> None:
@@ -30,7 +34,7 @@ def test_main(
     target = tmp_path / "a.md"
     target.write_text("# a\n", encoding="utf-8")
 
-    def fixed_query(event: dict[str, Any], paths: list[str]) -> str:
+    def fixed_query(event: YamlObject, paths: list[str]) -> str:
         return "管理用の YAML を確認する"
 
     monkeypatch.setattr(hook, "query_notice", fixed_query)
@@ -70,7 +74,7 @@ def test_main_when_skipped_tool(
     target = tmp_path / "a.yaml"
     target.write_text("id: a\n", encoding="utf-8")
 
-    def fail_query(event: dict[str, Any], paths: list[str]) -> str:
+    def fail_query(event: YamlObject, paths: list[str]) -> str:
         message = "問い合わせてはいけない"
         raise AssertionError(message)
 
@@ -178,7 +182,7 @@ def test_collect_paths_when_other_tool(
 
 def test_query_notice(
     load_hook: Callable[[str], ModuleType],
-    context_server: Callable[..., Any],
+    context_server: Callable[..., AbstractContextManager[ReceivedBodies]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """応答の文面を返す（正常系）。"""
@@ -195,7 +199,7 @@ def test_query_notice(
 
 def test_query_notice_when_timeout(
     load_hook: Callable[[str], ModuleType],
-    context_server: Callable[..., Any],
+    context_server: Callable[..., AbstractContextManager[ReceivedBodies]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """打ち切ったら None（異常系）。"""

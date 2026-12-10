@@ -15,10 +15,11 @@ if TYPE_CHECKING:
 
     from project_index.features.documents.types import Document
     from project_index.features.settings.types import SourceEntry
+    from project_index.shared.json_types import YamlObject
 
 
-MCP_FILTER = {"field": "tags", "op": "eq", "values": ["mcp"]}
-NONE_FILTER = {"field": "tags", "op": "eq", "values": ["none"]}
+MCP_FILTER: YamlObject = {"field": "tags", "op": "eq", "values": ["mcp"]}
+NONE_FILTER: YamlObject = {"field": "tags", "op": "eq", "values": ["none"]}
 TODAY = date(2026, 10, 31)
 
 
@@ -49,7 +50,7 @@ def test_nav_auto_counts(make_document: Callable[..., Document]) -> None:
     from project_index.features.search.fields import known_fields
 
     # 準備
-    nav = {
+    nav: YamlObject = {
         "tabs": [
             {"title": "mcp", "items": [{"auto": {"filter": MCP_FILTER}}]},
             {
@@ -77,7 +78,7 @@ def test_check_nav_filters() -> None:
     from project_index.features.search.fields import known_fields
 
     # 準備
-    nav = {
+    nav: YamlObject = {
         "tabs": [
             {
                 "title": "x",
@@ -166,7 +167,7 @@ def test_nav_auto_counts_when_metadata_column(make_document: Callable[..., Docum
         make_document(id="guide/a", kind="guide", path="guide/a.md", data={"section": "使い方"}),
         make_document(id="guide/b", kind="guide", path="guide/b.md", data={"section": "はじめに"}),
     ]
-    nav = {
+    nav: YamlObject = {
         "tabs": [
             {
                 "title": "使い方",

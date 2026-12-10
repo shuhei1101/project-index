@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from project_index.features.access.types import Target
     from project_index.features.documents.types import Document
     from project_index.features.sources.types import ServedSource, SourceConfig
+    from project_index.shared.json_types import YamlObject
 
 TODAY = date(2026, 10, 28)
 FIELDS = {
@@ -475,7 +476,7 @@ def test_exclusion_flags_when_schema_target(
     received: list[str | None] = []
     row_schema = store.row_schema
 
-    def _recording(target: Target, kind: str) -> dict[str, object]:
+    def _recording(target: Target, kind: str) -> YamlObject:
         received.append(target.ref)
         return row_schema(target, kind)
 

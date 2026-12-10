@@ -3,7 +3,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -46,9 +46,9 @@ class ChangesEnv:
     source: ServedSource
     clone: Path
 
-    def list(self, **request: Any) -> ChangesResult:
+    def list(self, **request: object) -> ChangesResult:
         return list_changes(
-            ChangesRequest(cwd=str(self.clone), **request),
+            ChangesRequest.model_validate({"cwd": str(self.clone), **request}),
             registry=self.registry,
             store=self.store,
             seen=self.seen,

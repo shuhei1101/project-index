@@ -8,8 +8,10 @@ import shutil
 import sqlite3
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
+from project_index.shared.narrowing import as_yaml_list, as_yaml_object
+from tests.conftest import contents, dig, objects, strings
 from tests.integration.server.conftest import (
     DirectCommitSource,
     SourceSpec,
@@ -22,7 +24,8 @@ if TYPE_CHECKING:
 
     import pytest
 
-    from tests.integration.server.conftest import ServerEnv
+    from project_index.shared.json_types import YamlValue
+    from tests.integration.server.conftest import ServerEnv, ToolResult
 
 FILES_SCHEMA = Path(__file__).parents[3] / "templates" / "files.schema.yaml"
 BROKEN_CONFIG = "name: broken\ndocuments:\n  - id: sample\n    schema: schemas/sample.schema.yaml\n"
@@ -204,7 +207,9 @@ def _notes_files(
     return {name: text for name, text in files.items() if not name.startswith("docs/")}
 
 
-def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]) -> None:
+def test_normal(
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
     """source を省いて作業中の配信元の一覧を返す（正常系）。"""
     # 準備
     source = make_source("sample")
@@ -226,8 +231,8 @@ def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]
 
 
 def test_normal_when_full(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """ID で絞って view: full で本文を返す（正常系）。"""
@@ -261,23 +266,37 @@ def test_normal_when_full(
     assert f'<document path="{folder}/docs/doc-1.yaml" scope="full">' in markdown.text
     assert as_json.structured is not None
     assert as_json.structured == as_json.data
-    assert [item["id"] for item in as_json.data["items"]] == ["doc-2", "doc-1"]
-    assert "id: doc-2" in as_json.data["items"][0]["values"]["body"]
-    assert [(item["path"], item["scope"]) for item in as_json.data["items"]] == [
+    assert [dig(item, "id") for item in as_yaml_list(dig(as_json.data, "items"))] == [
+        "doc-2",
+        "doc-1",
+    ]
+    assert "id: doc-2" in contents(dig(as_json.data, "items", 0, "values", "body"))
+    assert [
+        (dig(item, "path"), dig(item, "scope")) for item in as_yaml_list(dig(as_json.data, "items"))
+    ] == [
         (f"{folder}/docs/doc-2.yaml", "full"),
         (f"{folder}/docs/doc-1.yaml", "full"),
     ]
-    assert [item["scope"] for item in cut.data["items"]] == ["section", "section"]
-    assert [item["scope"] for item in snippets.data["items"]] == ["section"]
-    assert [item["scope"] for item in summary.data["items"]] == ["summary", "summary"]
+    assert [dig(item, "scope") for item in as_yaml_list(dig(cut.data, "items"))] == [
+        "section",
+        "section",
+    ]
+    assert [dig(item, "scope") for item in as_yaml_list(dig(snippets.data, "items"))] == ["section"]
+    assert [dig(item, "scope") for item in as_yaml_list(dig(summary.data, "items"))] == [
+        "summary",
+        "summary",
+    ]
     assert "<document>" in revision.text
     assert "path=" not in revision.text
-    assert all("path" not in item and "scope" not in item for item in revision_json.data["items"])
+    assert all(
+        "path" not in item and "scope" not in item
+        for item in objects(dig(revision_json.data, "items"))
+    )
 
 
 def test_normal_when_snippets(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """regex を行単位で当て、当たった行を行番号つきの抜粋で返す（正常系）。"""
@@ -318,18 +337,18 @@ def test_normal_when_snippets(
     )
     # 検証
     lines = markdown.text.splitlines()
-    item = as_json.data["items"][0]
+    item = dig(as_json.data, "items", 0)
     assert markdown.text.startswith("sample: 該当 1 件・返却した 1 件")
     assert "3:## 手順" in lines
     assert "4-description: 1 件目" in lines
     assert not any(line.startswith(("2-", "2:", "8-", "8:")) for line in lines)
-    assert [entry["id"] for entry in as_json.data["items"]] == ["doc-1"]
-    assert len(item["snippets"]) == 1
-    assert item["snippets"][0]["lines"] == [
+    assert [dig(entry, "id") for entry in as_yaml_list(dig(as_json.data, "items"))] == ["doc-1"]
+    assert len(as_yaml_list(dig(item, "snippets"))) == 1
+    assert dig(item, "snippets", 0, "lines") == [
         {"line": 3, "text": "## 手順", "hit": True},
         {"line": 4, "text": "description: 1 件目", "hit": False},
     ]
-    assert item["scope"] == "section"
+    assert dig(item, "scope") == "section"
     context_lines = contains.text.splitlines()
     assert context_lines.count("2-name: 文書 1") == 1
     assert context_lines.count("3:## 手順") == 1
@@ -339,8 +358,8 @@ def test_normal_when_snippets(
 
 
 def test_normal_when_count_grouped(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
@@ -360,8 +379,8 @@ def test_normal_when_count_grouped(
 
 
 def test_normal_when_ordered_and_limited(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
     commit_all: Callable[..., str],
@@ -400,22 +419,22 @@ def test_normal_when_ordered_and_limited(
         **arguments,
     )
     # 検証
-    ids = [item["id"] for item in first.data["items"]]
+    ids = [dig(item, "id") for item in as_yaml_list(dig(first.data, "items"))]
     assert len(ids) == 100
     assert (ids[0], ids[59], ids[60], ids[99]) == ("b-001", "b-060", "a-001", "a-040")
-    assert any("100" in note for note in first.data["notes"])
+    assert any("100" in note for note in strings(dig(first.data, "notes")))
     assert first.data["next_cursor"]
     assert second.data["truncated"] is True
     assert second.data["next_cursor"]
-    assert any("view: ids" in note for note in second.data["notes"])
-    second_ids = [item["id"] for item in second.data["items"]]
-    third_ids = [item["id"] for item in third.data["items"]]
+    assert any("view: ids" in note for note in strings(dig(second.data, "notes")))
+    second_ids = [dig(item, "id") for item in as_yaml_list(dig(second.data, "items"))]
+    third_ids = [dig(item, "id") for item in as_yaml_list(dig(third.data, "items"))]
     assert third_ids
     assert set(second_ids).isdisjoint(third_ids)
 
 
 def test_normal_when_source_all(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """source: * で参照できる全配信元を横断する（正常系）。"""
     # 準備
@@ -426,15 +445,15 @@ def test_normal_when_source_all(
     # 実行
     result = env.call("search_docs", cwd=str(sample.folder), source="*", format="json")
     # 検証
-    sources = {item["source"] for item in result.data["items"]}
+    sources = {str(dig(item, "source")) for item in as_yaml_list(dig(result.data, "items"))}
     assert not result.is_error
     assert sources == {"sample", "notes"}
     assert result.data["per_source"] == {"sample": 2, "notes": 2}
 
 
 def test_normal_when_worktree(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_doc_text: Callable[..., str],
 ) -> None:
@@ -464,8 +483,8 @@ def test_normal_when_worktree(
 
 
 def test_normal_when_worktree_adds_row(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_config_text: Callable[..., str],
     sample_doc_text: Callable[..., str],
@@ -497,15 +516,15 @@ def test_normal_when_worktree_adds_row(
     )
     by_clone = env.call("search_docs", cwd=str(source.folder), filter=notes, format="json")
     # 検証
-    assert [item["id"] for item in by_worktree.data["items"]] == ["N-1"]
-    assert [item["id"] for item in by_cwd.data["items"]] == ["N-1"]
-    assert {"value": "notes", "count": 1} in grouped.data["groups"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(by_worktree.data, "items"))] == ["N-1"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(by_cwd.data, "items"))] == ["N-1"]
+    assert {"value": "notes", "count": 1} in as_yaml_list(dig(grouped.data, "groups"))
     assert not by_clone.data.get("items")
 
 
 def test_normal_when_worktree_metadata_changed(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_config_text: Callable[..., str],
     sample_file_set: Callable[..., dict[str, str]],
@@ -537,9 +556,11 @@ def test_normal_when_worktree_metadata_changed(
     after = env.call("search_docs", worktree=str(worktree), **arguments)
     by_clone = env.call("search_docs", **arguments)
     # 検証
-    assert not before.data["items"][0]["values"].get("related")
-    assert after.data["items"][0]["values"]["related"] == [{"to": "doc-2", "type": "references"}]
-    assert not by_clone.data["items"][0]["values"].get("related")
+    assert not as_yaml_object(dig(before.data, "items", 0, "values")).get("related")
+    assert dig(after.data, "items", 0, "values", "related") == [
+        {"to": "doc-2", "type": "references"}
+    ]
+    assert not as_yaml_object(dig(by_clone.data, "items", 0, "values")).get("related")
 
 
 # `on: [read]` の検査 `check` を行 `sample` に持たせる設定の追記
@@ -559,8 +580,8 @@ def _violations_script(rule: str | None) -> str:
 
 
 def test_normal_when_worktree_validator_changed(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_config_text: Callable[..., str],
     sample_file_set: Callable[..., dict[str, str]],
@@ -594,16 +615,18 @@ def test_normal_when_worktree_validator_changed(
     third = env.call("search_docs", worktree=str(worktree), **arguments)
     by_clone = env.call("search_docs", **arguments)
     # 検証
-    assert not [note for note in first.data.get("notes", []) if note.startswith("doc-1:")]
-    assert "doc-1: check: rule-a（$）" in second.data.get("notes", [])
-    assert "doc-1: check: rule-b（$）" in third.data.get("notes", [])
-    assert not [note for note in third.data.get("notes", []) if "rule-a" in note]
-    assert not [note for note in by_clone.data.get("notes", []) if note.startswith("doc-1:")]
+    assert not [note for note in strings(first.data.get("notes", [])) if note.startswith("doc-1:")]
+    assert "doc-1: check: rule-a（$）" in strings(second.data.get("notes", []))
+    assert "doc-1: check: rule-b（$）" in strings(third.data.get("notes", []))
+    assert not [note for note in strings(third.data.get("notes", [])) if "rule-a" in note]
+    assert not [
+        note for note in strings(by_clone.data.get("notes", [])) if note.startswith("doc-1:")
+    ]
 
 
 def test_error_when_worktree_config_invalid(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -630,8 +653,8 @@ def test_error_when_worktree_config_invalid(
 
 
 def test_normal_when_seen(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_doc_text: Callable[..., str],
 ) -> None:
     """同じ会話で同じバージョンの本文を 2 回目は省く（正常系）。"""
@@ -659,8 +682,8 @@ def test_normal_when_seen(
     assert body not in second.text
     assert "<document>" in second.text
     assert "path=" not in second.text
-    assert "path" not in second_json.data["items"][0]
-    assert "scope" not in second_json.data["items"][0]
+    assert "path" not in contents(dig(second_json.data, "items", 0))
+    assert "scope" not in contents(dig(second_json.data, "items", 0))
     assert body in repeated.text
     assert body in other_session.text
     assert "1 件目" in summary.text
@@ -668,8 +691,8 @@ def test_normal_when_seen(
 
 
 def test_normal_when_files_index(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -712,15 +735,18 @@ def test_normal_when_files_index(
     )
     everything = env.call("search_docs", cwd=str(source.folder), view="summary", format="json")
     # 検証
-    item = one.data["items"][0]
-    names = {row["id"]: row["values"]["name"] for row in everything.data["items"]}
-    assert item["id"] == "src/a.py"
-    assert item["values"]["name"] == "a"
-    assert item["values"]["tags"] == ["auth", "code"]
-    assert item["values"]["path"] == "a.py"
-    assert item["path"] == f"{source.folder}/src/a.py"
-    assert item["scope"] == "full"
-    assert item["values"]["body"] == "a = 1\n"
+    item = dig(one.data, "items", 0)
+    names = {
+        dig(row, "id"): dig(row, "values", "name")
+        for row in as_yaml_list(dig(everything.data, "items"))
+    }
+    assert dig(item, "id") == "src/a.py"
+    assert dig(item, "values", "name") == "a"
+    assert dig(item, "values", "tags") == ["auth", "code"]
+    assert dig(item, "values", "path") == "a.py"
+    assert dig(item, "path") == f"{source.folder}/src/a.py"
+    assert dig(item, "scope") == "full"
+    assert dig(item, "values", "body") == "a = 1\n"
     assert f'<document path="{source.folder}/src/a.py" scope="full">' in markdown.text
     assert names["src/b.py"] == "部品 B"
     assert names["doc-2"] == "doc-2"
@@ -757,8 +783,8 @@ ABSENT_INDEX = (
 
 
 def test_normal_when_body_file_absent(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -783,26 +809,29 @@ def test_normal_when_body_file_absent(
         format="json",
     )
     # 検証
-    items = {item["id"]: item for item in result.data["items"]}
+    items = {
+        str(dig(item, "id")): as_yaml_object(item)
+        for item in as_yaml_list(dig(result.data, "items"))
+    }
     index_path = f"{source.folder}/notes/index.yaml"
-    loading = [note for note in result.data["notes"] if "notes/index.yaml" in note]
+    loading = [note for note in strings(dig(result.data, "notes")) if "notes/index.yaml" in note]
     assert not result.is_error
     assert sorted(items) == ["n1", "n3", "notes/index.yaml#1"]
-    assert items["n1"]["values"]["body"] == "# n1\n"
-    assert items["n1"]["path"] == f"{source.folder}/notes/n1.md"
-    assert items["notes/index.yaml#1"]["values"]["body"] == "title: 本文なし\n"
-    assert items["notes/index.yaml#1"]["values"]["name"] == "notes/index.yaml#1"
-    assert items["n3"]["values"]["body"] == "id: n3\npath: ''\n"
-    assert [items[key]["path"] for key in ("notes/index.yaml#1", "n3")] == [index_path] * 2
-    assert [items[key]["scope"] for key in ("notes/index.yaml#1", "n3")] == ["section"] * 2
+    assert dig(items, "n1", "values", "body") == "# n1\n"
+    assert dig(items, "n1", "path") == f"{source.folder}/notes/n1.md"
+    assert dig(items, "notes/index.yaml#1", "values", "body") == "title: 本文なし\n"
+    assert dig(items, "notes/index.yaml#1", "values", "name") == "notes/index.yaml#1"
+    assert dig(items, "n3", "values", "body") == "id: n3\npath: ''\n"
+    assert [dig(items, key, "path") for key in ("notes/index.yaml#1", "n3")] == [index_path] * 2
+    assert [dig(items, key, "scope") for key in ("notes/index.yaml#1", "n3")] == ["section"] * 2
     assert len(loading) == 1
-    assert loading[0].startswith(
+    assert str(dig(loading, 0)).startswith(
         "notes/index.yaml の 2 件を読み込めないので除きました（先頭: items[3]"
     )
 
 
 def test_normal_when_file_unreadable(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """YAML として読めないファイルを除いて返し、notes で知らせる（正常系）。"""
     # 準備
@@ -812,16 +841,16 @@ def test_normal_when_file_unreadable(
     # 実行
     result = env.call("search_docs", cwd=str(source.folder), view="summary", format="json")
     # 検証
-    notes = " ".join(result.data["notes"])
+    notes = " ".join(strings(dig(result.data, "notes")))
     assert not result.is_error
-    assert [item["id"] for item in result.data["items"]] == ["doc-2"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(result.data, "items"))] == ["doc-2"]
     assert "docs/doc-1.yaml" in notes
     assert re.search(r"1.*\d+", notes)
 
 
 def test_error_when_source_not_readable(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """scope.read に当たらない配信元を指すと断る（異常系）。"""
@@ -843,7 +872,7 @@ def test_error_when_source_not_readable(
 
 
 def test_error_when_source_not_served(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """起動時の検証で外した配信元を指すと、外した理由を返す（異常系）。"""
     # 準備
@@ -862,7 +891,7 @@ def test_error_when_source_not_served(
 
 
 def test_error_when_worktree_not_matched(
-    make_source: Callable[..., Any], make_server: Callable[..., Any], tmp_path: Path
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv], tmp_path: Path
 ) -> None:
     """worktrees に当たらない worktree を断る（異常系）。"""
     # 準備
@@ -880,7 +909,7 @@ def test_error_when_worktree_not_matched(
 
 
 def test_error_when_invalid_argument(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """スキーマに無い項目や型の合わない値を、直し方を添えて断る（異常系）。"""
     # 準備
@@ -947,7 +976,7 @@ def test_error_when_invalid_argument(
 
 
 def test_error_when_ref_not_found(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """解決できない ref を断る（異常系）。"""
     # 準備
@@ -966,8 +995,8 @@ def test_error_when_ref_not_found(
 
 
 def test_normal_when_excluded_name(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -1008,13 +1037,13 @@ def test_normal_when_excluded_name(
         format="json",
     )
     # 検証
-    assert [item["id"] for item in rule.data["items"]] == ["a", "Rb"]
-    assert [item["id"] for item in index.data["items"]] == ["rule-index"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(rule.data, "items"))] == ["a", "Rb"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(index.data, "items"))] == ["rule-index"]
 
 
 def test_normal_when_ordered_by_matches(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -1049,26 +1078,41 @@ def test_normal_when_ordered_by_matches(
     )
     without_fields = env.call("search_docs", cwd=cwd, filter=exclude_archive, format="json")
     # 検証
-    assert [(item["id"], item["values"]["@matches"]) for item in ordered.data["items"]] == [
+    assert [
+        (dig(item, "id"), dig(item, "values", "@matches"))
+        for item in as_yaml_list(dig(ordered.data, "items"))
+    ] == [
         ("notes/a.md", 3),
         ("notes/b.md", 1),
     ]
-    assert [(item["id"], item["values"]["@matches"]) for item in without_not.data["items"]] == [
+    assert [
+        (dig(item, "id"), dig(item, "values", "@matches"))
+        for item in as_yaml_list(dig(without_not.data, "items"))
+    ] == [
         ("notes/a.md", 3),
         ("notes/archive/c.md", 2),
         ("notes/b.md", 1),
     ]
-    assert [item["id"] for item in direct_only.data["items"]] == ["notes/a.md", "notes/b.md"]
-    assert [(item["id"], item["values"]["@matches"]) for item in under_not.data["items"]] == [
+    assert [dig(item, "id") for item in as_yaml_list(dig(direct_only.data, "items"))] == [
+        "notes/a.md",
+        "notes/b.md",
+    ]
+    assert [
+        (dig(item, "id"), dig(item, "values", "@matches"))
+        for item in as_yaml_list(dig(under_not.data, "items"))
+    ] == [
         ("notes/archive/c.md", 0),
         ("notes/b.md", 0),
     ]
-    assert all("@matches" not in item["values"] for item in without_fields.data["items"])
+    assert all(
+        "@matches" not in contents(dig(item, "values"))
+        for item in as_yaml_list(dig(without_fields.data, "items"))
+    )
 
 
 def test_normal_when_part_of_body(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -1109,30 +1153,30 @@ def test_normal_when_part_of_body(
     missing = env.call("search_docs", format="json", sections=["無い見出し"], **request)
     markdown = env.call("search_docs", sections=["決まったこと"], **request)
     # 検証
-    first = by_section.data["items"][0]
-    assert first["values"]["body"] == decided
-    assert first["scope"] == "section"
-    assert first["ranges"] == [{"start_line": 6, "end_line": 8}]
-    assert first["total_lines"] == 10
-    assert by_lines.data["items"][0]["values"]["body"] == "## 経緯\n経緯の本文"
-    assert by_lines.data["items"][0]["ranges"] == [{"start_line": 3, "end_line": 4}]
-    assert whole.data["items"][0]["values"]["body"] == text
-    assert whole.data["items"][0]["scope"] == "full"
-    assert "ranges" not in whole.data["items"][0]
-    assert "total_lines" not in whole.data["items"][0]
-    assert again.data["items"][0]["values"]["body"] == decided
-    assert snippeted.data["items"][0]["snippets"][0]["lines"] == [
+    first = dig(by_section.data, "items", 0)
+    assert dig(first, "values", "body") == decided
+    assert dig(first, "scope") == "section"
+    assert dig(first, "ranges") == [{"start_line": 6, "end_line": 8}]
+    assert dig(first, "total_lines") == 10
+    assert dig(by_lines.data, "items", 0, "values", "body") == "## 経緯\n経緯の本文"
+    assert dig(by_lines.data, "items", 0, "ranges") == [{"start_line": 3, "end_line": 4}]
+    assert dig(whole.data, "items", 0, "values", "body") == text
+    assert dig(whole.data, "items", 0, "scope") == "full"
+    assert "ranges" not in contents(dig(whole.data, "items", 0))
+    assert "total_lines" not in contents(dig(whole.data, "items", 0))
+    assert dig(again.data, "items", 0, "values", "body") == decided
+    assert dig(snippeted.data, "items", 0, "snippets", 0, "lines") == [
         {"line": 7, "text": "7 行目 検索", "hit": True}
     ]
-    assert missing.data["items"][0]["values"].get("body", "") == ""
-    assert missing.data["items"][0]["ranges"] == []
-    assert any("無い見出し" in note for note in missing.data["notes"])
+    assert as_yaml_object(dig(missing.data, "items", 0, "values")).get("body", "") == ""
+    assert dig(missing.data, "items", 0, "ranges") == []
+    assert any("無い見出し" in note for note in strings(dig(missing.data, "notes")))
     assert "notes/a.md: 6-8 行目 / 全 10 行" in markdown.text
 
 
 def test_normal_when_metadata_mapped(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -1180,10 +1224,10 @@ def test_normal_when_metadata_mapped(
         format="json",
     )
     # 検証
-    assert [item["id"] for item in by_name.data["items"]] == ["d1"]
-    assert by_name.data["items"][0]["values"]["name"] == "決定 1"
-    assert by_name.data["items"][0]["values"]["description"] == "要約 1"
-    assert [item["id"] for item in by_column.data["items"]] == ["d1"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(by_name.data, "items"))] == ["d1"]
+    assert dig(by_name.data, "items", 0, "values", "name") == "決定 1"
+    assert dig(by_name.data, "items", 0, "values", "description") == "要約 1"
+    assert [dig(item, "id") for item in as_yaml_list(dig(by_column.data, "items"))] == ["d1"]
 
 
 def _outside_logs(caplog: pytest.LogCaptureFixture) -> list[str]:
@@ -1204,8 +1248,8 @@ def _other_files(
 
 
 def test_normal_when_outside_scope(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
     caplog: pytest.LogCaptureFixture,
@@ -1228,14 +1272,20 @@ def test_normal_when_outside_scope(
     assert full.text.splitlines()[0] == OUTSIDE_LINE
     assert full.text.count('outside_scope="true"') == 2
     assert as_json.data["outside_scope"] is True
-    assert {item["id"] for item in as_json.data["items"]} == {"o-1", "o-2"}
+    assert {str(dig(item, "id")) for item in as_yaml_list(dig(as_json.data, "items"))} == {
+        "o-1",
+        "o-2",
+    }
     assert any(cwd in message and "other" in message for message in _outside_logs(caplog))
-    assert {item["id"] for item in everything.data["items"]} == {"doc-1", "doc-2"}
+    assert {str(dig(item, "id")) for item in as_yaml_list(dig(everything.data, "items"))} == {
+        "doc-1",
+        "doc-2",
+    }
 
 
 def test_error_when_outside_read_disabled(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """outside_read: false の配信元は outside_scope: true でも断る（異常系）。"""
@@ -1259,15 +1309,15 @@ def test_error_when_outside_read_disabled(
     assert OUTSIDE_HINT in guided.text
 
 
-def _term_ids(env: Any, cwd: str, term: str) -> list[str]:
+def _term_ids(env: ServerEnv, cwd: str, term: str) -> list[str]:
     """term で引いた文書の ID を並べる。"""
     result = env.call("search_docs", cwd=cwd, term=term, view="ids", format="json")
-    return [item["id"] for item in result.data.get("items", [])]
+    return [str(dig(item, "id")) for item in as_yaml_list(result.data.get("items", []))]
 
 
 def test_normal_when_term(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     alias_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
@@ -1292,11 +1342,11 @@ def test_normal_when_term(
     assert by_upper == ["scope"]
     assert by_part == []
     assert not no_rows.data.get("items")
-    assert any("alias_type" in note for note in no_rows.data["notes"])
+    assert any("alias_type" in note for note in strings(dig(no_rows.data, "notes")))
 
 
 def test_normal_when_tags_are_objects(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """tags[].name で取り出したタグと main_tags で絞り、数える（正常系）。"""
     # 準備
@@ -1325,17 +1375,17 @@ def test_normal_when_tags_are_objects(
         format="json",
     )
     # 検証
-    assert [item["id"] for item in by_tags.data["items"]] == ["r1", "r2"]
-    assert [item["id"] for item in by_main.data["items"]] == ["r1"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(by_tags.data, "items"))] == ["r1", "r2"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(by_main.data, "items"))] == ["r1"]
     # 表記違いの mcp・MCP は 1 つにまとめる（表記は同数なら値の昇順で先のもの）
     assert counted.data["groups"] == [{"value": "MCP", "count": 2}, {"value": "設計", "count": 2}]
-    values = picked.data["items"][0]["values"]
-    assert values["tags"] == ["mcp", "設計"]
-    assert values["main_tags"] == ["mcp"]
+    values = dig(picked.data, "items", 0, "values")
+    assert dig(values, "tags") == ["mcp", "設計"]
+    assert dig(values, "main_tags") == ["mcp"]
 
 
 def test_normal_when_array_item_keys(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """配列の中のオブジェクトのキーを uses[].id で指し、要素ごとの値で完全一致で絞り、数える（正常系）。"""
     # 準備
@@ -1368,20 +1418,20 @@ def test_normal_when_array_item_keys(
     )
     # 検証
     # compare は compare-x に部分一致しない
-    assert [item["id"] for item in compare.data["items"]] == ["t1"]
-    assert [item["id"] for item in both.data["items"]] == ["t1"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(compare.data, "items"))] == ["t1"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(both.data, "items"))] == ["t1"]
     assert counted.data["groups"] == [
         {"value": "compare", "count": 1},
         {"value": "compare-x", "count": 1},
         {"value": "list", "count": 1},
     ]
     assert not picked.is_error
-    assert picked.data["items"][0]["values"]["uses[].id"] == ["compare", "list"]
+    assert dig(picked.data, "items", 0, "values", "uses[].id") == ["compare", "list"]
 
 
 def test_normal_when_relative_ref_in_defs(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
@@ -1400,13 +1450,15 @@ def test_normal_when_relative_ref_in_defs(
     result = env.call("search_docs", cwd=str(source.folder), filter=DOC_1, format="json")
     # 検証
     assert not result.is_error
-    assert [item["id"] for item in result.data["items"]] == ["doc-1"]
-    assert [note for note in result.data.get("notes", []) if note.startswith("doc-1:")] == []
+    assert [dig(item, "id") for item in as_yaml_list(dig(result.data, "items"))] == ["doc-1"]
+    assert [
+        note for note in strings(result.data.get("notes", [])) if note.startswith("doc-1:")
+    ] == []
 
 
 def test_normal_when_cyclic_ref_in_other_file(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
@@ -1425,13 +1477,15 @@ def test_normal_when_cyclic_ref_in_other_file(
     result = env.call("search_docs", cwd=str(source.folder), filter=DOC_1, format="json")
     # 検証
     assert not result.is_error
-    assert [item["id"] for item in result.data["items"]] == ["doc-1"]
-    assert [note for note in result.data.get("notes", []) if note.startswith("doc-1:")] == []
+    assert [dig(item, "id") for item in as_yaml_list(dig(result.data, "items"))] == ["doc-1"]
+    assert [
+        note for note in strings(result.data.get("notes", [])) if note.startswith("doc-1:")
+    ] == []
 
 
 def test_normal_when_schema_ref_unresolvable(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
@@ -1448,9 +1502,9 @@ def test_normal_when_schema_ref_unresolvable(
     # 実行
     result = env.call("search_docs", cwd=str(source.folder), filter=DOC_1, format="json")
     # 検証
-    notes = " ".join(result.data["notes"])
+    notes = " ".join(strings(dig(result.data, "notes")))
     assert not result.is_error
-    assert [item["id"] for item in result.data["items"]] == ["doc-1"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(result.data, "items"))] == ["doc-1"]
     assert "doc-1:" in notes
     assert MISSING_REF in notes
     assert "schemas/sample.schema.yaml" in notes
@@ -1482,7 +1536,7 @@ def _loaded_logs(caplog: pytest.LogCaptureFixture, worktree: Path) -> list[str]:
     ]
 
 
-def _call_until_loaded(env: Any, **arguments: Any) -> Any:
+def _call_until_loaded(env: ServerEnv, **arguments: object) -> ToolResult:
     """読み込み中のエラーでなくなるまで、同じ `search_docs` を間を空けて送り直す。"""
     result = env.call("search_docs", **arguments)
     for _ in range(LOADING_RETRIES):
@@ -1494,8 +1548,8 @@ def _call_until_loaded(env: Any, **arguments: Any) -> Any:
 
 
 def test_normal_when_new_worktree(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -1546,8 +1600,8 @@ def test_normal_when_new_worktree(
 
 
 def test_error_when_worktree_loading(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_doc_text: Callable[..., str],
     tmp_path: Path,
@@ -1590,8 +1644,8 @@ def test_error_when_worktree_loading(
 
 
 def test_error_when_unexpected(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -1631,7 +1685,7 @@ def test_error_when_unexpected(
 def test_normal_when_disk_storage(
     git_repo: Callable[..., Path],
     write_files: Callable[[Path, dict[str, str]], None],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -1663,21 +1717,21 @@ def test_normal_when_disk_storage(
         format="json",
     )
     # 検証
-    rows = {item["id"]: item for item in result.data["items"]}
+    rows = {dig(item, "id"): item for item in as_yaml_list(dig(result.data, "items"))}
     assert not result.is_error
-    assert {item["path"] for item in result.data["items"]} == {
+    assert {str(dig(item, "path")) for item in as_yaml_list(dig(result.data, "items"))} == {
         f"{folder}/docs/doc-1.yaml",
         f"{folder}/docs/doc-2.yaml",
     }
-    assert str(rows["doc-1"]["values"]["created"]).startswith("2026-11-01")
-    assert str(rows["doc-1"]["values"]["updated"]).startswith("2026-11-02")
-    assert not rows["doc-2"]["values"].get("created")
-    assert not rows["doc-2"]["values"].get("updated")
+    assert str(dig(rows, "doc-1", "values", "created")).startswith("2026-11-01")
+    assert str(dig(rows, "doc-1", "values", "updated")).startswith("2026-11-02")
+    assert not as_yaml_object(dig(rows, "doc-2", "values")).get("created")
+    assert not as_yaml_object(dig(rows, "doc-2", "values")).get("updated")
 
 
 def test_error_when_ref_given_to_disk_source(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """disk の配信元への ref・worktree の指定を断る（異常系）。"""
@@ -1698,8 +1752,8 @@ def test_error_when_ref_given_to_disk_source(
 
 def test_normal_when_builtin_source_read(
     make_builtin_clone: Callable[[], Path],
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """組み込みの配信元の手順のページを、outside_scope: true と sections で一部のセクションだけ返す（正常系）。"""
     # 準備
@@ -1730,12 +1784,15 @@ def test_normal_when_builtin_source_read(
     assert refused.is_error
     assert "SourceNotReadableError" in refused.text
     assert "outside_scope: true" in refused.text
-    assert {item["id"] for item in everything.data["items"]} == {"doc-1", "doc-2"}
+    assert {str(dig(item, "id")) for item in as_yaml_list(dig(everything.data, "items"))} == {
+        "doc-1",
+        "doc-2",
+    }
 
 
 def test_normal_when_direct_commit_workplace(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
 ) -> None:
     """直コミットを呼べる作業場所から読む（正常系）。"""
@@ -1758,7 +1815,7 @@ def test_normal_when_direct_commit_workplace(
 
 
 def test_normal_when_schema_composition_keys(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """種類のスキーマの allOf・anyOf・oneOf と循環する $ref の先で定義したキーを項目として指し、絞り、数える（正常系）。"""
     # 準備
@@ -1802,16 +1859,16 @@ def test_normal_when_schema_composition_keys(
         filter={"field": "tree.children[].children[].name", "op": "eq", "values": ["leaf"]},
     )
     # 検証
-    assert [item["id"] for item in by_all_of.data["items"]] == ["t1"]
-    assert [item["id"] for item in by_top.data["items"]] == ["t1"]
-    assert [item["id"] for item in by_child.data["items"]] == ["t1"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(by_all_of.data, "items"))] == ["t1"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(by_top.data, "items"))] == ["t1"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(by_child.data, "items"))] == ["t1"]
     assert counted.data["groups"] == [
         {"value": "y1", "count": 1},
         {"value": "（なし）", "count": 1},
     ]
     assert not picked.is_error
     # 値が 1 つの項目は配列にせず返す
-    assert picked.data["items"][0]["values"]["tree.children[].name"] == "leaf"
+    assert dig(picked.data, "items", 0, "values", "tree.children[].name") == "leaf"
     # 同じ定義へ戻るより深いキーは使える項目にしない
     assert too_deep.is_error
     assert "InvalidArgumentError" in too_deep.text
@@ -1832,8 +1889,8 @@ def _scanned_counts(caplog: pytest.LogCaptureFixture) -> list[int]:
 
 
 def test_normal_when_many_worktrees_loaded(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -1872,8 +1929,8 @@ ASSETS_ROW = (
 
 
 def test_normal_when_search_excluded(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -1911,9 +1968,9 @@ def test_normal_when_search_excluded(
         "search_docs", cwd=cwd, filter=by_kind, group_by="status", view="count", format="json"
     )
     # 検証
-    assert [item["id"] for item in listed.data["items"]] == ["a1"]
+    assert [dig(item, "id") for item in objects(dig(listed.data, "items"))] == ["a1"]
     assert (listed.data["total_count"], listed.data["excluded_count"]) == (1, 1)
-    assert any("include_excluded: true" in note for note in listed.data["notes"])
+    assert any("include_excluded: true" in note for note in strings(dig(listed.data, "notes")))
     assert (
         by_id.data.get("items", []),
         by_id.data["total_count"],
@@ -1923,7 +1980,9 @@ def test_normal_when_search_excluded(
         0,
         1,
     )
-    assert [(item["id"], item.get("excluded")) for item in included.data["items"]] == [
+    assert [
+        (dig(item, "id"), item.get("excluded")) for item in objects(dig(included.data, "items"))
+    ] == [
         ("a1", None),
         ("a2", True),
     ]
@@ -1937,8 +1996,8 @@ SQLITE_REF_NOTE = "SQLite の表の行（notes_db）は ref によらず今の�
 
 
 def test_normal_when_sqlite_rows(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """SQLite の表を指す行の文書を、タグ・本文・用語で引く（正常系）。"""
@@ -1967,22 +2026,22 @@ def test_normal_when_sqlite_rows(
     )
     in_worktree = env.call("search_docs", cwd=cwd, worktree=str(worktree), filter=N1, format="json")
     # 検証
-    assert [item["id"] for item in tagged.data["items"]] == ["n1"]
-    assert tagged.data["items"][0]["values"]["kind"] == "notes_db"
-    assert tagged.data["items"][0]["values"]["name"] == "ゲーム実況 1"
-    assert tagged.data["items"][0]["values"]["description"] == "今日の目標 1"
+    assert [dig(item, "id") for item in as_yaml_list(dig(tagged.data, "items"))] == ["n1"]
+    assert dig(tagged.data, "items", 0, "values", "kind") == "notes_db"
+    assert dig(tagged.data, "items", 0, "values", "name") == "ゲーム実況 1"
+    assert dig(tagged.data, "items", 0, "values", "description") == "今日の目標 1"
     assert f'<document path="{db}" scope="full">' in full.text
     assert "title: ゲーム実況 1" in full.text
-    assert [item["id"] for item in by_term.data["items"]] == ["n1"]
-    assert [item["id"] for item in by_body.data["items"]] == ["n2"]
-    assert [item["id"] for item in in_worktree.data["items"]] == ["n1"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(by_term.data, "items"))] == ["n1"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(by_body.data, "items"))] == ["n2"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(in_worktree.data, "items"))] == ["n1"]
     assert not (worktree / "data" / "notes.db").exists()
     assert db.read_bytes() == before
 
 
 def test_normal_when_sqlite_file_changed(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """アプリが SQLite の行を書き換えた後の次の取得で、読み込み直した行を返却する（正常系）。"""
@@ -2015,10 +2074,13 @@ def test_normal_when_sqlite_file_changed(
     changed = env.call("search_docs", cwd=cwd, filter=NOTES_DB_KIND, format="json")
     again = env.call("search_docs", cwd=cwd, filter=N1, view="full", session_id="s1")
     # 検証
-    assert [item["id"] for item in unchanged.data["items"]] == ["n1", "n2"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(unchanged.data, "items"))] == ["n1", "n2"]
     assert opened_unchanged == []
     assert opened == [db]
-    assert [(item["id"], item["values"]["name"]) for item in changed.data["items"]] == [
+    assert [
+        (dig(item, "id"), dig(item, "values", "name"))
+        for item in as_yaml_list(dig(changed.data, "items"))
+    ] == [
         ("n1", "書き換えた"),
         ("n2", "雑談 1"),
         ("n3", "追加 1"),
@@ -2029,8 +2091,8 @@ def test_normal_when_sqlite_file_changed(
 
 
 def test_normal_when_sqlite_rows_with_ref(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
 ) -> None:
     """ref に過去のリビジョンを指定しても、SQLite の行は今のファイルの行を返却し、その旨を添える（正常系）。"""
@@ -2045,10 +2107,13 @@ def test_normal_when_sqlite_rows_with_ref(
     with_ref = env.call("search_docs", cwd=cwd, ref=previous, filter=NOTES_DB_KIND, format="json")
     without_ref = env.call("search_docs", cwd=cwd, filter=NOTES_DB_KIND, format="json")
     # 検証
-    assert [item["id"] for item in with_ref.data["items"]] == ["n1", "n2"]
-    assert SQLITE_REF_NOTE in with_ref.data["notes"]
-    assert [item["id"] for item in without_ref.data["items"]] == ["n1", "n2"]
-    assert SQLITE_REF_NOTE not in without_ref.data.get("notes", [])
+    assert [dig(item, "id") for item in as_yaml_list(dig(with_ref.data, "items"))] == ["n1", "n2"]
+    assert SQLITE_REF_NOTE in contents(dig(with_ref.data, "notes"))
+    assert [dig(item, "id") for item in as_yaml_list(dig(without_ref.data, "items"))] == [
+        "n1",
+        "n2",
+    ]
+    assert SQLITE_REF_NOTE not in strings(without_ref.data.get("notes", []))
 
 
 R1 = {"field": "id", "op": "eq", "values": ["r1"]}
@@ -2076,17 +2141,19 @@ def _random_ids(seed: int, ids: list[str]) -> list[str]:
     return sorted(ids, key=lambda doc_id: (digest(doc_id), doc_id))
 
 
-def _all_pages(env: Any, **arguments: Any) -> tuple[list[str], list[Any]]:
+def _all_pages(env: ServerEnv, **arguments: object) -> tuple[list[YamlValue], list[ToolResult]]:
     """next_cursor が無くなるまで取得し、返却した ID の並びと各ページの結果を返す。"""
     pages = [env.call("search_docs", **arguments)]
     while pages[-1].data.get("next_cursor"):
         pages.append(env.call("search_docs", cursor=pages[-1].data["next_cursor"], **arguments))
-    return [item["id"] for page in pages for item in page.data["items"]], pages
+    return [
+        dig(item, "id") for page in pages for item in as_yaml_list(dig(page.data, "items"))
+    ], pages
 
 
 def test_normal_when_random_order(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """order_by の @random で種から決定する順に並べ、種を省くとサーバーが決めた種を返却する（正常系）。"""
@@ -2101,7 +2168,7 @@ def test_normal_when_random_order(
     again = env.call("search_docs", **random_7)
     all_ids, pages = _all_pages(env, **random_7)
     unseeded_ids, unseeded_pages = _all_pages(env, **base, order_by=RANDOM, limit=2)
-    server_seed = unseeded_pages[0].data["seed"]
+    server_seed = dig(unseeded_pages[0].data, "seed")
     reseeded_ids, _ = _all_pages(env, **base, order_by=RANDOM, seed=server_seed, limit=2)
     other_seed = env.call(
         "search_docs", **{**random_7, "seed": 8}, cursor=first.data["next_cursor"]
@@ -2115,13 +2182,13 @@ def test_normal_when_random_order(
     plain = env.call("search_docs", **base)
     # 検証
     expected = _random_ids(7, staging)
-    assert [item["id"] for item in first.data["items"]] == expected[:2]
+    assert [dig(item, "id") for item in as_yaml_list(dig(first.data, "items"))] == expected[:2]
     assert (first.data["total_count"], first.data["seed"]) == (6, 7)
-    assert [item["id"] for item in again.data["items"]] == expected[:2]
+    assert [dig(item, "id") for item in as_yaml_list(dig(again.data, "items"))] == expected[:2]
     assert all_ids == expected
     assert len(pages) == 3
     assert isinstance(server_seed, int)
-    assert all(page.data["seed"] == server_seed for page in unseeded_pages)
+    assert all(dig(page.data, "seed") == server_seed for page in unseeded_pages)
     assert unseeded_ids == reseeded_ids == _random_ids(server_seed, staging)
     assert other_seed.is_error
     assert "InvalidArgumentError" in other_seed.text
@@ -2129,12 +2196,12 @@ def test_normal_when_random_order(
     assert random_count.data["total_count"] == plain_count.data["total_count"] == 6
     assert random_groups.data["groups"] == plain_groups.data["groups"]
     assert "seed" not in plain.data
-    assert [item["id"] for item in plain.data["items"]] == staging
+    assert [dig(item, "id") for item in as_yaml_list(dig(plain.data, "items"))] == staging
 
 
 def test_normal_when_exclude_seen(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """exclude_seen でこの会話で本文を返却済みの文書を一覧・件数・集計から除く（正常系）。"""
@@ -2170,15 +2237,15 @@ def test_normal_when_exclude_seen(
     )
     changed = env.call("search_docs", session_id="s1", view="summary", **listing)
     # 検証
-    assert [item["id"] for item in second.data["items"]] == ["r2", "r3"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(second.data, "items"))] == ["r2", "r3"]
     assert (second.data["total_count"], second.data["seen_excluded_count"]) == (2, 1)
-    assert any("exclude_seen を省くと" in note for note in second.data["notes"])
+    assert any("exclude_seen を省くと" in note for note in strings(dig(second.data, "notes")))
     assert counted.data["total_count"] == 2
     assert grouped.data["groups"] == [{"value": "sample", "count": 2}]
-    assert [item["id"] for item in third.data["items"]] == ["r2"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(third.data, "items"))] == ["r2"]
     assert "name: 文書 2" in third.text
     assert third.data["next_cursor"]
-    assert [item["id"] for item in fourth.data["items"]] == ["r3"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(fourth.data, "items"))] == ["r3"]
     assert "name: 文書 3" in fourth.text
     assert not fifth.data.get("items")
     assert (fifth.data["total_count"], fifth.data["seen_excluded_count"]) == (0, 3)
@@ -2187,15 +2254,23 @@ def test_normal_when_exclude_seen(
     assert "cursor" in fourth_s3.text
     assert "1 ページ目から再取得" in fourth_s3.text
     for result in (other_session, no_session):
-        assert [item["id"] for item in result.data["items"]] == ["r1", "r2", "r3"]
+        assert [dig(item, "id") for item in as_yaml_list(dig(result.data, "items"))] == [
+            "r1",
+            "r2",
+            "r3",
+        ]
         assert "seen_excluded_count" not in result.data
-    assert [item["id"] for item in not_excluded.data["items"]] == ["r1", "r2", "r3"]
-    assert [item["id"] for item in changed.data["items"]] == ["r1"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(not_excluded.data, "items"))] == [
+        "r1",
+        "r2",
+        "r3",
+    ]
+    assert [dig(item, "id") for item in as_yaml_list(dig(changed.data, "items"))] == ["r1"]
 
 
 def test_error_when_invalid_random_order(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """@random をほかのキーと並べた・@random でない並びの seed・範囲外の seed・group_by の @random を断る（異常系）。"""
@@ -2243,7 +2318,7 @@ def test_normal_when_kind_excluded(
     )
     # 検証
     assert not result.is_error
-    assert [item["id"] for item in result.data["items"]] == ["rule-1"]
-    notes = [n for n in result.data["notes"] if n.startswith("partial: 種類 specs ")]
+    assert [dig(item, "id") for item in as_yaml_list(dig(result.data, "items"))] == ["rule-1"]
+    notes = [n for n in strings(dig(result.data, "notes")) if n.startswith("partial: 種類 specs ")]
     assert len(notes) == 1
-    assert "documents[1].schema: " in notes[0]
+    assert "documents[1].schema: " in contents(dig(notes, 0))

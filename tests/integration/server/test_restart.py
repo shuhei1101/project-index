@@ -5,15 +5,21 @@ import os
 import shutil
 import threading
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import httpx
 
+from project_index.shared.narrowing import as_yaml_list, as_yaml_object
 from project_index.shared.runtime import DOCS_WORKERS
+from tests.conftest import dig
 
 if TYPE_CHECKING:
+    import subprocess
     from collections.abc import Callable
     from pathlib import Path
+
+    from project_index.shared.json_types import YamlObject
+    from tests.integration.server.conftest import SourceSpec
 
 MCP_HEADERS = {
     "Accept": "application/json, text/event-stream",
@@ -47,24 +53,27 @@ SLEEPY = "import sys\nimport time\nsys.stdin.read()\ntime.sleep(3)\nprint('# 眠
 
 
 def _status_after_loading(
-    call_tool: Callable[..., dict[str, Any]], client: httpx.Client, port: int
-) -> dict[str, Any]:
+    call_tool: Callable[..., YamlObject], client: httpx.Client, port: int
+) -> YamlObject:
     """`status` を `loading` が `false` になるまで呼び直し、その結果を返す。"""
     deadline = time.monotonic() + LOADING_WAIT_SEC
     while True:
         status = call_tool(client, port, "/_admin/mcp/", "status", format="json")
-        if not status["structuredContent"].get("loading") or time.monotonic() > deadline:
+        if (
+            not as_yaml_object(dig(status, "structuredContent")).get("loading")
+            or time.monotonic() > deadline
+        ):
             return status
         time.sleep(LOADING_POLL_SEC)
 
 
 def test_normal(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
 ) -> None:
@@ -88,24 +97,27 @@ def test_normal(
             f"http://127.0.0.1:{port}/mcp/", headers=MCP_HEADERS, json=INITIALIZE
         )
     # 検証
-    sources = {item["id"]: item for item in status["structuredContent"]["sources"]}
+    sources = {
+        str(dig(item, "id")): as_yaml_object(item)
+        for item in as_yaml_list(dig(status, "structuredContent", "sources"))
+    }
     assert process.poll() is None
     assert restarted["structuredContent"] == {"pid": process.pid, "restarting": True}
-    assert status["structuredContent"]["pid"] == process.pid
-    assert status["structuredContent"]["loading"] is False
+    assert dig(status, "structuredContent", "pid") == process.pid
+    assert dig(status, "structuredContent", "loading") is False
     assert sources["sample"]["status"] == "serving"
     assert started_count(state_dir) == started + 1
     assert reopened.status_code == 200
 
 
 def test_error_when_restart_in_progress(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
     sample_file_set: Callable[..., dict[str, str]],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
 ) -> None:
@@ -121,7 +133,7 @@ def test_error_when_restart_in_progress(
     process = start_serve(settings, port)
     wait_until_serving(process, port)
     started = started_count(state_dir)
-    results: dict[str, dict[str, Any]] = {}
+    results: dict[str, YamlObject] = {}
 
     def convert() -> None:
         with httpx.Client(timeout=30) as client:
@@ -150,7 +162,7 @@ def test_error_when_restart_in_progress(
     wait_for_restart(state_dir, port, started)
     # 検証
     outcomes = sorted(
-        (bool(results[label].get("isError")), results[label]["content"][0]["text"])
+        (bool(results[label].get("isError")), str(dig(results[label], "content", 0, "text")))
         for label in ("first", "second")
     )
     assert outcomes[0][0] is False
@@ -179,13 +191,13 @@ RELISTEN_LIMIT_SEC = CLOGGED_SCRIPT_TIMEOUT_SEC * 1.5 + 20
 
 
 def test_normal_when_docs_mcp_clogged(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    start_serve: Callable[..., Any],
+    start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
     add_worktree: Callable[..., Path],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
     tmp_path: Path,
@@ -245,7 +257,10 @@ def test_normal_when_docs_mcp_clogged(
     release.write_text("", encoding="utf-8")
     [thread.join(timeout=30) for thread in clogging]
     # 検証
-    sources = {item["id"]: item for item in status["structuredContent"]["sources"]}
+    sources = {
+        str(dig(item, "id")): as_yaml_object(item)
+        for item in as_yaml_list(dig(status, "structuredContent", "sources"))
+    }
     assert status_sec < STATUS_LIMIT_SEC
     assert restart_sec < RESTART_LIMIT_SEC
     assert relisten_sec < RELISTEN_LIMIT_SEC

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -11,15 +11,17 @@ from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from project_index.shared.json_types import YamlObject
 
-def _rename_step(version: str = "2") -> dict[str, Any]:
+
+def _rename_step(version: str = "2") -> YamlObject:
     """`steps.yaml` の改名の 1 行を返す。"""
     return {"op": "rename", "path": "a", "to": "b", "description": f"{version} で a を b にする"}
 
 
-def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
+def _step(op: str, path: str, **overrides: object) -> MigrationStep:
     """手順 1 つを作る。"""
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "version": "2",
         "op": op,
         "path": path,
@@ -28,7 +30,7 @@ def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
         "description": "手順",
     }
     values.update(overrides)
-    return MigrationStep(**values)
+    return cast("Callable[..., MigrationStep]", MigrationStep)(**values)
 
 
 def test_load_steps(write_steps: Callable[..., None]) -> None:

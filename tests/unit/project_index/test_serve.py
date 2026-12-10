@@ -11,7 +11,7 @@ import threading
 import time
 from contextlib import closing, contextmanager
 from logging.handlers import RotatingFileHandler
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import uvicorn
@@ -25,21 +25,18 @@ from project_index.main import (
     run_serve,
 )
 from project_index.shared.settings import load_settings
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from tests.conftest import load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
     from pathlib import Path
 
+    from project_index.features.describe.source_checks import SourceCheck
     from project_index.features.documents.store import DocumentStore
     from project_index.features.settings.types import SourceEntry, TerminalConfig
+    from project_index.features.sources.types import ServedSource
     from project_index.main import Handlers
     from project_index.shared.settings import Settings
-
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
 
 
 @pytest.fixture(autouse=True)
@@ -103,20 +100,20 @@ def test_run_serve(
     # 準備
     port = _free_port()
     monkeypatch.setenv("PROJECT_INDEX_PORT", str(port))
-    configs: list[dict[str, Any]] = []
+    configs: list[dict[str, object]] = []
     real_config = uvicorn.Config
 
-    def recording_config(*args: Any, **kwargs: Any) -> uvicorn.Config:
+    def recording_config(*args: object, **kwargs: object) -> uvicorn.Config:
         configs.append(kwargs)
-        return real_config(*args, **kwargs)
+        return cast("Callable[..., uvicorn.Config]", real_config)(*args, **kwargs)
 
-    def fake_run(self: uvicorn.Server, *args: Any, **kwargs: Any) -> None:
+    def fake_run(self: uvicorn.Server, *args: object, **kwargs: object) -> None:
         self.started = True
 
     threads: list[threading.Thread] = []
     real_start_loading = main_module.start_loading
 
-    def recording_start_loading(handlers: Any) -> threading.Thread:
+    def recording_start_loading(handlers: Handlers) -> threading.Thread:
         thread = real_start_loading(handlers)
         threads.append(thread)
         return thread
@@ -196,7 +193,7 @@ def test_run_serve_when_prompt_invalid(
     monkeypatch.setenv("PROJECT_INDEX_PORT", str(_free_port()))
     runs: list[uvicorn.Server] = []
 
-    def fake_run(self: uvicorn.Server, *args: Any, **kwargs: Any) -> None:
+    def fake_run(self: uvicorn.Server, *args: object, **kwargs: object) -> None:
         runs.append(self)
 
     monkeypatch.setattr(uvicorn.Server, "run", fake_run)
@@ -214,7 +211,7 @@ def test_run_serve_when_restart(serve_settings: Path, monkeypatch: pytest.Monkey
     """再起動の要求で同じプロセスを置き換える（正常系）。"""
     # 準備
     monkeypatch.setenv("PROJECT_INDEX_PORT", str(_free_port()))
-    captured: dict[str, Any] = {}
+    captured: dict[str, object] = {}
     real_build_handlers = main_module.build_handlers
 
     def spy_build_handlers(terminal: TerminalConfig, settings: Settings) -> Handlers:
@@ -222,16 +219,16 @@ def test_run_serve_when_restart(serve_settings: Path, monkeypatch: pytest.Monkey
         captured["handlers"] = handlers
         return handlers
 
-    configs: list[dict[str, Any]] = []
+    configs: list[dict[str, object]] = []
     real_config = uvicorn.Config
 
-    def recording_config(*args: Any, **kwargs: Any) -> uvicorn.Config:
+    def recording_config(*args: object, **kwargs: object) -> uvicorn.Config:
         configs.append(kwargs)
-        return real_config(*args, **kwargs)
+        return cast("Callable[..., uvicorn.Config]", real_config)(*args, **kwargs)
 
-    def fake_run(self: uvicorn.Server, *args: Any, **kwargs: Any) -> None:
+    def fake_run(self: uvicorn.Server, *args: object, **kwargs: object) -> None:
         self.started = True
-        captured["handlers"].restart.request()
+        cast("Handlers", captured["handlers"]).restart.request()
 
     executed: list[tuple[str, list[str]]] = []
 
@@ -254,7 +251,7 @@ def test_run_serve_when_stopped(serve_settings: Path, monkeypatch: pytest.Monkey
     # 準備
     monkeypatch.setenv("PROJECT_INDEX_PORT", str(_free_port()))
 
-    def fake_run(self: uvicorn.Server, *args: Any, **kwargs: Any) -> None:
+    def fake_run(self: uvicorn.Server, *args: object, **kwargs: object) -> None:
         self.started = True
 
     exited: list[int] = []
@@ -284,7 +281,7 @@ def test_run_serve_when_log_after_close(
     """閉じた後に裏のスレッドがログを出してもログのファイルを開き直さない（正常系）。"""
     # 準備
     monkeypatch.setenv("PROJECT_INDEX_PORT", str(_free_port()))
-    captured: dict[str, Any] = {}
+    captured: dict[str, object] = {}
     real_build_handlers = main_module.build_handlers
     # 裏のスレッドの記録がフィルターに入った合図と、その記録を先へ進める合図
     entered = threading.Event()
@@ -302,7 +299,7 @@ def test_run_serve_when_log_after_close(
             released.wait(timeout=30)
         return True
 
-    def fake_run(self: uvicorn.Server, *args: Any, **kwargs: Any) -> None:
+    def fake_run(self: uvicorn.Server, *args: object, **kwargs: object) -> None:
         file_handlers = [
             handler
             for handler in logging.getLogger().handlers
@@ -318,7 +315,7 @@ def test_run_serve_when_log_after_close(
         captured["thread"].start()
         entered.wait(timeout=30)
         self.started = True
-        captured["handlers"].restart.request()
+        cast("Handlers", captured["handlers"]).restart.request()
 
     executed: list[tuple[str, list[str]]] = []
 
@@ -331,10 +328,10 @@ def test_run_serve_when_log_after_close(
     # 実行
     run_serve(argparse.Namespace())
     released.set()
-    captured["thread"].join(timeout=30)
+    cast("threading.Thread", captured["thread"]).join(timeout=30)
     # 検証
     assert len(executed) == 1
-    assert captured["file_handler"].stream is None
+    assert cast("RotatingFileHandler", captured["file_handler"]).stream is None
     log_file = serve_settings.parent / "state" / "logs" / "project-index.log"
     assert "閉じた後のログ" not in log_file.read_text(encoding="utf-8")
 
@@ -575,7 +572,7 @@ def test_start_loading_when_failed(
     )
     handlers = build_handlers(terminal, load_settings())
 
-    def failing_refresh(store: DocumentStore, source: Any) -> Any:
+    def failing_refresh(store: DocumentStore, source: ServedSource) -> SourceCheck:
         msg = "検査に失敗した"
         raise RuntimeError(msg)
 

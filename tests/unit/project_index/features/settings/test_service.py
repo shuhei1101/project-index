@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import threading
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -20,18 +20,14 @@ from project_index.features.settings.types import (
     TerminalConfig,
     TerminalConfigInvalidError,
 )
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from project_index.shared.narrowing import as_yaml_list, as_yaml_object
+from tests.conftest import dig, load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
     from project_index.features.sources.types import SourceStatus
-
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
 
 
 SETTINGS_TEXT = (
@@ -113,10 +109,10 @@ def test_save_sources_when_defaults(
     )
     # 検証
     text = settings_path.read_text(encoding="utf-8")
-    row = load_yaml(text)["sources"][0]
+    row = dig(load_yaml(text), "sources", 0)
     assert "enabled" not in text
     assert "scope" not in text
-    assert row["config"] == ["/tmp/a/project-index.yaml"]
+    assert dig(row, "config") == ["/tmp/a/project-index.yaml"]
 
 
 def test_save_sources_when_outside_read_false(
@@ -178,10 +174,10 @@ def test_save_sources_when_unsent_keys(
         lock=threading.Lock(),
     )
     # 検証
-    row = load_yaml(path.read_text(encoding="utf-8"))["sources"][0]
-    assert row["enabled"] is False
-    assert row["outside_read"] is False
-    assert row["scope"] == {"read": ["/tmp/new/**"], "write": ["/tmp/write/**"]}
+    row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
+    assert dig(row, "enabled") is False
+    assert dig(row, "outside_read") is False
+    assert dig(row, "scope") == {"read": ["/tmp/new/**"], "write": ["/tmp/write/**"]}
 
 
 def test_save_sources_when_sent_keys_override(
@@ -213,7 +209,7 @@ def test_save_sources_when_sent_keys_override(
         lock=threading.Lock(),
     )
     # 検証
-    row = load_yaml(path.read_text(encoding="utf-8"))["sources"][0]
+    row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
     assert "outside_read" not in row
 
 
@@ -244,8 +240,8 @@ def test_save_sources_when_no_same_row(
         lock=threading.Lock(),
     )
     # 検証
-    row = load_yaml(path.read_text(encoding="utf-8"))["sources"][0]
-    assert row["id"] == "extra"
+    row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
+    assert dig(row, "id") == "extra"
     assert "outside_read" not in row
 
 
@@ -276,7 +272,7 @@ def test_save_sources_when_current_row_invalid(
         lock=threading.Lock(),
     )
     # 検証
-    row = load_yaml(path.read_text(encoding="utf-8"))["sources"][0]
+    row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
     assert row == {"id": "extra", "config": ["/tmp/extra/project-index.yaml"]}
     assert len(calls) == 1
 
@@ -327,7 +323,7 @@ def test_add_source(
     text = settings_path.read_text(encoding="utf-8")
     data = load_yaml(text)
     assert result.result == "added"
-    assert [row["config"] for row in data["sources"]] == [
+    assert [dig(row, "config") for row in as_yaml_list(dig(data, "sources"))] == [
         "/tmp/a/project-index.yaml",
         ["/tmp/b/project-index.yaml"],
     ]
@@ -565,9 +561,9 @@ def test_patch_source(
     # 検証
     text = two_rows_path.read_text(encoding="utf-8")
     rows = load_yaml(text)["sources"]
-    assert rows[0] == {"id": "sample", "config": ["/tmp/sample/project-index.yaml"]}
-    assert rows[1]["outside_read"] is False
-    assert rows[1]["scope"] == {"read": ["/tmp/extra/**"], "write": ["/tmp/write/**"]}
+    assert dig(rows, 0) == {"id": "sample", "config": ["/tmp/sample/project-index.yaml"]}
+    assert dig(rows, 1, "outside_read") is False
+    assert dig(rows, 1, "scope") == {"read": ["/tmp/extra/**"], "write": ["/tmp/write/**"]}
     assert "port: 8786  # ポート" in text
     assert len(calls) == 1
     assert result.version == read_settings_file(two_rows_path)[1]
@@ -592,8 +588,8 @@ def test_patch_source_when_scope_write_null(
         lock=threading.Lock(),
     )
     # 検証
-    row = load_yaml(two_rows_path.read_text(encoding="utf-8"))["sources"][1]
-    assert row["scope"] == {"read": ["/tmp/extra/**"]}
+    row = as_yaml_object(dig(load_yaml(two_rows_path.read_text(encoding="utf-8")), "sources", 1))
+    assert dig(row, "scope") == {"read": ["/tmp/extra/**"]}
 
 
 def _named_settings(tmp_path: Path) -> tuple[Path, Path]:
@@ -625,8 +621,8 @@ def test_patch_source_when_row_without_id(
         "notes", patch, expected_version=version, path=path, reload=reload, lock=threading.Lock()
     )
     # 検証
-    row = load_yaml(path.read_text(encoding="utf-8"))["sources"][0]
-    assert row["enabled"] is False
+    row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
+    assert dig(row, "enabled") is False
     assert "id" not in row
 
 
@@ -882,8 +878,8 @@ def test_save_sources_when_unsent_storage(
         lock=threading.Lock(),
     )
     # 検証
-    row = load_yaml(path.read_text(encoding="utf-8"))["sources"][0]
-    assert row["storage"] == {"type": "disk"}
+    row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
+    assert dig(row, "storage") == {"type": "disk"}
 
 
 INDENTLESS_TEXT = (
@@ -989,8 +985,8 @@ def test_save_sources_when_unsent_direct_commit(
     )
     # 検証
     rows = load_yaml(path.read_text(encoding="utf-8"))["sources"]
-    assert "direct_commit" not in rows[0]
-    assert rows[1]["direct_commit"] == {
+    assert "direct_commit" not in as_yaml_object(dig(rows, 0))
+    assert dig(rows, 1, "direct_commit") == {
         "scope": ["/tmp/other/**"],
         "kinds": {"note": ["/tmp/note/**"]},
     }
@@ -1029,8 +1025,8 @@ def test_save_sources_when_direct_commit_partial(
     )
     # 検証
     rows = load_yaml(settings_path.read_text(encoding="utf-8"))["sources"]
-    assert rows[0]["direct_commit"] == {"scope": ["/tmp/work/**"]}
-    assert "direct_commit" not in rows[1]
+    assert dig(rows, 0, "direct_commit") == {"scope": ["/tmp/work/**"]}
+    assert "direct_commit" not in as_yaml_object(dig(rows, 1))
 
 
 def test_add_source_when_direct_commit(
@@ -1077,9 +1073,9 @@ def test_add_source_when_direct_commit(
         lock=threading.Lock(),
     )
     # 検証
-    row = load_yaml(settings_path.read_text(encoding="utf-8"))["sources"][1]
+    row = as_yaml_object(dig(load_yaml(settings_path.read_text(encoding="utf-8")), "sources", 1))
     assert added.result == "added"
-    assert row["direct_commit"] == {"scope": ["/tmp/work/**"]}
+    assert dig(row, "direct_commit") == {"scope": ["/tmp/work/**"]}
     assert (same.result, same.same) == ("exists", True)
     assert (different.result, different.same) == ("exists", False)
 
@@ -1113,8 +1109,8 @@ def test_patch_source_when_direct_commit_kinds(
         lock=threading.Lock(),
     )
     # 検証
-    row = load_yaml(path.read_text(encoding="utf-8"))["sources"][0]
-    assert row["direct_commit"] == {
+    row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
+    assert dig(row, "direct_commit") == {
         "scope": ["/tmp/work/**"],
         "kinds": {"note": ["/tmp/note/**"]},
     }
@@ -1192,8 +1188,8 @@ def test_save_sources_when_on_conflict_kept(
         lock=threading.Lock(),
     )
     # 検証
-    row = load_yaml(path.read_text(encoding="utf-8"))["sources"][0]
-    assert row["direct_commit"]["on_conflict"] == {"command": ["/tmp/bin/notify", "--pr"]}
+    row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
+    assert dig(row, "direct_commit", "on_conflict") == {"command": ["/tmp/bin/notify", "--pr"]}
 
 
 def test_add_source_when_on_conflict_sent(

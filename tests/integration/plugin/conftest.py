@@ -10,9 +10,11 @@ from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
+
+from project_index.shared.json_types import YamlObject
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
@@ -29,9 +31,9 @@ class HookRun:
     stderr: str
 
     @property
-    def output(self) -> dict[str, Any]:
+    def output(self) -> YamlObject:
         """標準出力を JSON として読んだ値を返す。"""
-        value: dict[str, Any] = json.loads(self.stdout)
+        value: YamlObject = json.loads(self.stdout)
         return value
 
 
@@ -44,7 +46,7 @@ def run_hook() -> Callable[..., HookRun]:
 
     def _run(
         name: str,
-        event: dict[str, Any] | str,
+        event: YamlObject | str,
         env: dict[str, str],
         *,
         hooks_dir: Path = HOOKS_DIR,
@@ -81,7 +83,7 @@ class ContextServer:
     """`POST /_admin/session-start` を真似る HTTP サーバーのポートと、受けた本文・パス。"""
 
     port: int
-    bodies: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    bodies: list[YamlObject] = field(default_factory=list[YamlObject])
     paths: list[str] = field(default_factory=list[str])
 
 
@@ -91,7 +93,7 @@ def context_server() -> Callable[..., AbstractContextManager[ContextServer]]:
 
     @contextmanager
     def _serve(
-        *, hold_sec: float = 0.0, response: dict[str, Any] | None = None
+        *, hold_sec: float = 0.0, response: YamlObject | None = None
     ) -> Generator[ContextServer]:
         released = threading.Event()
         holder: list[ContextServer] = []
@@ -115,7 +117,7 @@ def context_server() -> Callable[..., AbstractContextManager[ContextServer]]:
                     # フックが打ち切って閉じた接続への書き込み
                     return
 
-            def log_message(self, format: str, *args: Any) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 return
 
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)

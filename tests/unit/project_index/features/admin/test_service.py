@@ -4,7 +4,7 @@ import threading
 import time
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -34,18 +34,16 @@ from project_index.shared.errors import (
     DocumentNotFoundError,
     ValidationFailedError,
 )
+from project_index.shared.narrowing import as_yaml_list
 from project_index.shared.settings import load_settings
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from tests.conftest import dig, load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from project_index.features.documents.store import DocumentStore
+    from project_index.features.documents.types import SyncReport
     from project_index.features.sources.types import ServedSource, SourceStatus
-
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
 
 
 BROKEN_CONFIG = "name: {name}\ndocuments:\n  - id: rules\n    schema: schemas/rule.schema.yaml\n"
@@ -184,7 +182,7 @@ def test_get_status_when_loading(
     make_entry: Callable[..., SourceEntry],
     make_served_source: Callable[..., ServedSource],
     make_status: Callable[..., SourceStatus],
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
 ) -> None:
     """読み込み中は配信元を待たずに、読み込み済みの行と loading の行を返す（正常系）。"""
     # 準備
@@ -193,7 +191,7 @@ def test_get_status_when_loading(
 
     def load_source(
         entry: SourceEntry, *, index: int, lookup: object, unit: object = None
-    ) -> tuple[Any, Any]:
+    ) -> tuple[ServedSource, SourceStatus]:
         del lookup
         if entry.id == "beta":
             entered.set()
@@ -297,7 +295,7 @@ def test_reload_config_when_checked_before_response(
     _wait_checked(handlers)
     reload_sources = handlers.reload_sources
 
-    def reload_and_wait(terminal: TerminalConfig) -> Any:
+    def reload_and_wait(terminal: TerminalConfig) -> list[SourceStatus]:
         statuses = reload_sources(terminal)
         _wait_checked(handlers)
         return statuses
@@ -885,8 +883,11 @@ def test_write_nav(nav_source: Path, make_terminal_config: Callable[..., Termina
     # 検証
     text = (nav_source / "project-index.yaml").read_text(encoding="utf-8")
     written = load_yaml(text)
-    assert [tab["title"] for tab in written["nav"]["tabs"]] == ["設計", "mcp"]
-    assert written["nav"]["tabs"][0]["items"][0]["title"] == "MCP のツール"
+    assert [dig(tab, "title") for tab in as_yaml_list(dig(written, "nav", "tabs"))] == [
+        "設計",
+        "mcp",
+    ]
+    assert dig(written, "nav", "tabs", 0, "items", 0, "title") == "MCP のツール"
     assert text.startswith(NAV_CONFIG.split("nav:\n")[0])
     assert [(count.tab, count.count) for count in result.counts] == [("mcp", 1)]
     assert result.warnings == []
@@ -920,7 +921,10 @@ def test_write_nav_when_zero_count(
     result = write_nav(request, handlers=handlers)
     # 検証
     written = load_yaml((nav_source / "project-index.yaml").read_text(encoding="utf-8"))
-    assert [tab["title"] for tab in written["nav"]["tabs"]] == ["設計", "none"]
+    assert [dig(tab, "title") for tab in as_yaml_list(dig(written, "nav", "tabs"))] == [
+        "設計",
+        "none",
+    ]
     assert len(result.warnings) == 1
     assert result.warnings[0].path == "nav.tabs[1].items[0].auto.filter"
     assert result.warnings[0].rule.startswith("none:")
@@ -1096,7 +1100,7 @@ def test_source_states_when_not_checked(
     handlers.registry.reload(terminal)
     calls: list[str] = []
 
-    def failing_check_sync(store: Any, source: Any) -> Any:
+    def failing_check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
         calls.append(source.id)
         msg = "check_sync を呼んだ"
         raise AssertionError(msg)
@@ -1125,7 +1129,7 @@ def test_source_states_without_refresh(
     [served] = handlers.registry.served()
     calls: list[str] = []
 
-    def failing_get(source_id: str) -> Any:
+    def failing_get(source_id: str) -> ServedSource:
         calls.append(source_id)
         msg = "registry.get を呼んだ"
         raise AssertionError(msg)
@@ -1191,7 +1195,7 @@ def test_check_project_when_paths_base_invalid(
 
 
 def test_get_status_when_checking_and_exporting(
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
 ) -> None:
     """裏の検査と書き出しの最中を返す（正常系）。"""
     # 準備

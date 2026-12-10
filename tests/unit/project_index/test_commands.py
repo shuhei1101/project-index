@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -10,16 +10,12 @@ from project_index import commands as commands_module
 from project_index.commands import (
     run_migrate,
 )
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from tests.conftest import load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from datetime import datetime
     from pathlib import Path
-
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
 
 
 def _write_settings_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str) -> Path:
@@ -30,9 +26,9 @@ def _write_settings_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: 
     return path
 
 
-def _migrate_args(**overrides: Any) -> argparse.Namespace:
+def _migrate_args(**overrides: object) -> argparse.Namespace:
     """`migrate` の解析結果を作る。"""
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "plan": False,
         "record": False,
         "source": None,
@@ -182,9 +178,9 @@ def test_run_migrate_when_config_invalid(
     assert str(missing) in capsys.readouterr().err
 
 
-def _files_args(**overrides: Any) -> argparse.Namespace:
+def _files_args(**overrides: object) -> argparse.Namespace:
     """`files` の解析結果を作る。"""
-    values: dict[str, Any] = {"root": "", "paths": ["src/**"], "exclude": [], "exclude_path": []}
+    values: dict[str, object] = {"root": "", "paths": ["src/**"], "exclude": [], "exclude_path": []}
     values.update(overrides)
     return argparse.Namespace(**values)
 
@@ -240,23 +236,23 @@ def test_run_files_when_root_not_found(tmp_path: Path, capsys: pytest.CaptureFix
     assert str(missing) in captured.err
 
 
-def _outline_args(**overrides: Any) -> argparse.Namespace:
+def _outline_args(**overrides: object) -> argparse.Namespace:
     """`outline` の解析結果を作る。"""
-    values: dict[str, Any] = {"root": "", "paths": ["docs/**"], "exclude": []}
+    values: dict[str, object] = {"root": "", "paths": ["docs/**"], "exclude": []}
     values.update(overrides)
     return argparse.Namespace(**values)
 
 
-def _changed_args(**overrides: Any) -> argparse.Namespace:
+def _changed_args(**overrides: object) -> argparse.Namespace:
     """`changed` の解析結果を作る。"""
-    values: dict[str, Any] = {"root": "", "files_yaml": "files.yaml"}
+    values: dict[str, object] = {"root": "", "files_yaml": "files.yaml"}
     values.update(overrides)
     return argparse.Namespace(**values)
 
 
-def _checkpoint_args(**overrides: Any) -> argparse.Namespace:
+def _checkpoint_args(**overrides: object) -> argparse.Namespace:
     """`checkpoint` の解析結果を作る。"""
-    values: dict[str, Any] = {"root": "", "files_yaml": "files.yaml", "reviewed": []}
+    values: dict[str, object] = {"root": "", "files_yaml": "files.yaml", "reviewed": []}
     values.update(overrides)
     return argparse.Namespace(**values)
 
@@ -385,9 +381,9 @@ def test_run_checkpoint(
     # 準備
     from project_index.features.checkpoint.types import Checkpoint
 
-    calls: list[dict[str, Any]] = []
+    calls: list[dict[str, object]] = []
 
-    def _record(root: Path, files_yaml: str, *, reviewed: list[str], now: Any) -> Checkpoint:
+    def _record(root: Path, files_yaml: str, *, reviewed: list[str], now: datetime) -> Checkpoint:
         calls.append({"reviewed": reviewed, "now": now})
         return Checkpoint(commit="abc", reviewed=(), checked_at=None)
 
@@ -397,7 +393,7 @@ def test_run_checkpoint(
     # 検証
     assert code == 0
     assert json.loads(capsys.readouterr().out) == {"commit": "abc", "reviewed": []}
-    assert calls[0]["now"].tzinfo is not None
+    assert cast("datetime", calls[0]["now"]).tzinfo is not None
 
 
 def test_run_checkpoint_when_files_yaml_not_found(
@@ -428,16 +424,16 @@ def test_run_checkpoint_when_reviewed_missing(
     assert "missing.md" in capsys.readouterr().err
 
 
-def _links_args(**overrides: Any) -> argparse.Namespace:
+def _links_args(**overrides: object) -> argparse.Namespace:
     """`links` の解析結果を作る。"""
-    values: dict[str, Any] = {"root": "", "paths": ["docs/**"], "exclude": []}
+    values: dict[str, object] = {"root": "", "paths": ["docs/**"], "exclude": []}
     values.update(overrides)
     return argparse.Namespace(**values)
 
 
-def _skew_args(**overrides: Any) -> argparse.Namespace:
+def _skew_args(**overrides: object) -> argparse.Namespace:
     """`skew` の解析結果を作る。"""
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "root": "",
         "files_yaml": ["files.yaml"],
         "draft": None,

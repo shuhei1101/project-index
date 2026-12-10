@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.settings.types import SourceEntry, TerminalConfig
+    from project_index.shared.json_types import YamlObject
 
 NOTE_SCHEMA_V1 = (
     "title: note\ntype: object\nproperties:\n  body:\n    $ref: common.schema.yaml#/$defs/text\n"
@@ -143,7 +144,7 @@ def test_read_schema_ref(schemas_repo: Path, run_git: Callable[..., str]) -> Non
     ],
 )
 def test_read_schema_ref_when_not_found(
-    values: dict[str, Any],
+    values: YamlObject,
     rule: str,
     tmp_path: Path,
     git_repo: Callable[..., Path],
@@ -171,7 +172,7 @@ def test_read_schema_ref_when_not_found(
     )
     # 実行・検証
     with pytest.raises(SchemaRefError, match=rule):
-        read_schema_ref(SchemaRef(**values), lookup=lookup)
+        read_schema_ref(cast("Callable[..., SchemaRef]", SchemaRef)(**values), lookup=lookup)
 
 
 def test_read_schema_ref_when_cached(
@@ -185,7 +186,7 @@ def test_read_schema_ref_when_cached(
     calls: list[str] = []
     real = schema_ref_module.read_file_at
 
-    def recording(repo: Path, commit: str, path: str) -> Any:
+    def recording(repo: Path, commit: str, path: str) -> str | None:
         calls.append(path)
         return real(repo, commit, path)
 

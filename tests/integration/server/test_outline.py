@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.__main__ import main
+from project_index.shared.narrowing import as_yaml_list
+from tests.conftest import dig
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
     import pytest
+
+    from project_index.shared.json_types import YamlObject
 
 GUIDE_MD = (
     "# 使い方\n\n配信元を追加する手順を説明する。\n\n"
@@ -23,6 +27,8 @@ TASKS_PY = '''"""タスク。
 """
 
 import yaml
+from tests.conftest import dig
+from project_index.shared.narrowing import as_yaml_list
 
 
 def save() -> None:
@@ -34,7 +40,7 @@ class Task:
 '''
 
 
-def _lines(output: str) -> list[dict[str, Any]]:
+def _lines(output: str) -> list[YamlObject]:
     """1 行 1 ファイルの JSON を読む。"""
     return [json.loads(line) for line in output.splitlines()]
 
@@ -63,11 +69,11 @@ def test_normal(
     assert list(rows) == ["docs/en.md", "docs/guide.md", "docs/log.md", "src/tasks.py"]
     assert rows["docs/guide.md"]["next_stage"] is False
     assert rows["docs/log.md"]["next_stage"] is True
-    assert {"few_headings", "mostly_code"} <= set(rows["docs/log.md"]["reasons"])
+    assert {"few_headings", "mostly_code"} <= set(as_yaml_list(dig(rows, "docs/log.md", "reasons")))
     assert rows["docs/en.md"]["next_stage"] is True
-    assert "not_japanese" in rows["docs/en.md"]["reasons"]
+    assert "not_japanese" in as_yaml_list(dig(rows, "docs/en.md", "reasons"))
     tasks = rows["src/tasks.py"]
-    assert tasks["existing_description"]["source"] == "docstring"
+    assert dig(tasks, "existing_description", "source") == "docstring"
     assert tasks["functions"] == ["save"]
     assert tasks["classes"] == ["Task"]
     assert tasks["imports"] == ["yaml"]

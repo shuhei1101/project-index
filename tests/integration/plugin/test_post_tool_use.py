@@ -4,12 +4,15 @@ import re
 import shutil
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
+
+from tests.conftest import dig
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from contextlib import AbstractContextManager
 
+    from project_index.shared.json_types import YamlObject
     from tests.integration.plugin.conftest import ContextServer, HookRun
 
 HOOKS_DIR = Path(__file__).parents[3] / "plugins" / "project-index" / "hooks"
@@ -31,12 +34,12 @@ def _hooks_with_notice_timeout(tmp_path: Path, seconds: float) -> Path:
     return folder
 
 
-def _edit_event(tmp_path: Path) -> tuple[dict[str, Any], Path]:
+def _edit_event(tmp_path: Path) -> tuple[YamlObject, Path]:
     """存在するファイルを Edit した PostToolUse の入力と、そのファイルを返す。"""
     target = tmp_path / "docs" / "guide.md"
     target.parent.mkdir(parents=True)
     target.write_text("# guide\n", encoding="utf-8")
-    event = {
+    event: YamlObject = {
         "session_id": "s1",
         "cwd": str(tmp_path),
         "tool_name": "Edit",
@@ -46,7 +49,9 @@ def _edit_event(tmp_path: Path) -> tuple[dict[str, Any], Path]:
 
 
 def test_normal(
-    tmp_path: Path, run_hook: Callable[..., Any], context_server: Callable[..., Any]
+    tmp_path: Path,
+    run_hook: Callable[..., HookRun],
+    context_server: Callable[..., AbstractContextManager[ContextServer]],
 ) -> None:
     """Edit の file_path を送信し、返った文面を additionalContext で返す（正常系）。"""
     # 準備
@@ -83,11 +88,13 @@ def test_normal_when_port_in_terminal_config(
     # 検証
     assert result.code == 0
     assert server.bodies == [{"session_id": "s1", "paths": [str(target)]}]
-    assert result.output["hookSpecificOutput"]["additionalContext"] == NOTICE
+    assert dig(result.output, "hookSpecificOutput", "additionalContext") == NOTICE
 
 
 def test_normal_when_mcp_tool(
-    tmp_path: Path, run_hook: Callable[..., Any], context_server: Callable[..., Any]
+    tmp_path: Path,
+    run_hook: Callable[..., HookRun],
+    context_server: Callable[..., AbstractContextManager[ContextServer]],
 ) -> None:
     """MCP のツールの引数の文字列の値のうち、存在するファイルのパスを集めて送信する（正常系）。"""
     # 準備
@@ -96,7 +103,7 @@ def test_normal_when_mcp_tool(
     relative = tmp_path / "sub" / "b.md"
     relative.parent.mkdir()
     relative.write_text("# b\n", encoding="utf-8")
-    event = {
+    event: YamlObject = {
         "session_id": "s1",
         "cwd": str(tmp_path),
         "tool_name": "mcp__test__write",
@@ -112,11 +119,13 @@ def test_normal_when_mcp_tool(
     # 検証
     assert result.code == 0
     assert server.bodies == [{"session_id": "s1", "paths": [str(absolute), str(relative)]}]
-    assert result.output["hookSpecificOutput"]["additionalContext"] == NOTICE
+    assert dig(result.output, "hookSpecificOutput", "additionalContext") == NOTICE
 
 
 def test_normal_when_tool_not_queried(
-    tmp_path: Path, run_hook: Callable[..., Any], context_server: Callable[..., Any]
+    tmp_path: Path,
+    run_hook: Callable[..., HookRun],
+    context_server: Callable[..., AbstractContextManager[ContextServer]],
 ) -> None:
     """文書の MCP のツールと、パスを持たない呼び出しでは問い合わせない（正常系）。"""
     # 準備
@@ -146,7 +155,9 @@ def test_normal_when_tool_not_queried(
 
 
 def test_normal_when_query_failed(
-    tmp_path: Path, run_hook: Callable[..., Any], context_server: Callable[..., Any]
+    tmp_path: Path,
+    run_hook: Callable[..., HookRun],
+    context_server: Callable[..., AbstractContextManager[ContextServer]],
 ) -> None:
     """サーバーが返らなければ、何も出力せずに終了コード 0 で戻る（正常系）。"""
     # 準備
@@ -165,7 +176,7 @@ def test_normal_when_query_failed(
     assert elapsed < 2
 
 
-def test_normal_when_input_unparsable(run_hook: Callable[..., Any]) -> None:
+def test_normal_when_input_unparsable(run_hook: Callable[..., HookRun]) -> None:
     """stdin が JSON として読めなければ何も出さず終了コード 0 で戻る（正常系）。"""
     # 実行
     result = run_hook("post_tool_use", "not json", {})

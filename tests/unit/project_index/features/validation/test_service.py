@@ -4,7 +4,7 @@ import dataclasses
 import sys
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -22,35 +22,32 @@ from project_index.features.validation.service import DocumentChecker
 from project_index.integrations.scripts import ScriptResult, ScriptTimeoutError
 from project_index.shared.deadline import Deadline
 from project_index.shared.errors import WriteDeadlineExceededError
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from tests.conftest import load_yaml
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from project_index.features.access.types import Target
     from project_index.features.documents.types import Document
+    from project_index.features.validation.service import ScriptStamps
+    from project_index.shared.json_types import YamlObject
 
 
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
-
-
-SCHEMA = {"type": "object", "required": ["name"]}
+SCHEMA: YamlObject = {"type": "object", "required": ["name"]}
 
 FILES_SCHEMA_TEMPLATE = Path(__file__).parents[5] / "templates" / "files.schema.yaml"
 
 
-def _script(violations: list[Any], exit_code: int = 0) -> list[str]:
+def _script(violations: list[object], exit_code: int = 0) -> list[str]:
     """決めた違反の JSON を出して終わるコマンドを返す。"""
     code = f"import json, sys; print(json.dumps({violations!r})); sys.exit({exit_code})"
     return [sys.executable, "-c", code]
 
 
-def _checker(schema: dict[str, Any]) -> DocumentChecker:
+def _checker(schema: YamlObject) -> DocumentChecker:
     """決めたスキーマを返す文書のストアの偽物で、文書の検査を作る。"""
 
-    def fixed_schema(target: object, kind: str) -> dict[str, Any]:
+    def fixed_schema(target: object, kind: str) -> YamlObject:
         return schema
 
     store = SimpleNamespace(schema=fixed_schema, row_schema=fixed_schema)
@@ -70,7 +67,7 @@ def make_checked_target(
         validators: list[ScriptEntry],
         *,
         row_validators: list[str],
-        **config_overrides: Any,
+        **config_overrides: object,
     ) -> Target:
         root = tmp_path / "ws"
         root.mkdir(exist_ok=True)
@@ -115,9 +112,9 @@ def test_document_checker_check_when_on_read(
     calls: list[list[str]] = []
     real = service_module.run_script
 
-    def counting(run: Any, **kwargs: Any) -> Any:
+    def counting(run: Sequence[str], **kwargs: object) -> object:
         calls.append(list(run))
-        return real(run, **kwargs)
+        return cast("Callable[..., object]", real)(run, **kwargs)
 
     monkeypatch.setattr(service_module, "run_script", counting)
     read_run = _script([])
@@ -224,7 +221,7 @@ def test_document_checker_check_when_records(
     assert result == []
 
 
-MARKDOWN_SCHEMA = {
+MARKDOWN_SCHEMA: YamlObject = {
     "type": "object",
     "properties": {"body": {"type": "string", "contentMediaType": "text/markdown"}},
 }
@@ -240,8 +237,8 @@ def test_document_checker_check_markdown(
     target = make_checked_target([], row_validators=[])
     calls: list[tuple[dict[str, str], Path]] = []
 
-    def _fake(values: dict[str, str], **kwargs: Any) -> MarkdownCheck:
-        calls.append((dict(values), kwargs["cwd"]))
+    def _fake(values: dict[str, str], **kwargs: object) -> MarkdownCheck:
+        calls.append((dict(values), cast("Path", kwargs["cwd"])))
         return MarkdownCheck(violations=[], unchecked=[])
 
     monkeypatch.setattr(service_module, "check_markdown_values", _fake)
@@ -260,9 +257,9 @@ def test_document_checker_check_markdown_when_unchanged(
     """Markdown の値を変えない（正常系）。"""
     # 準備
     target = make_checked_target([], row_validators=[])
-    calls: list[Any] = []
+    calls: list[object] = []
 
-    def record(*args: Any, **kwargs: Any) -> None:
+    def record(*args: object, **kwargs: object) -> None:
         calls.append(args)
 
     monkeypatch.setattr(service_module, "check_markdown_values", record)
@@ -294,8 +291,8 @@ def test_document_checker_check_when_deadline_capped(
     clock = _Clock(0)
     received: list[float] = []
 
-    def stopping(run: Any, **kwargs: Any) -> Any:
-        received.append(kwargs["timeout_sec"])
+    def stopping(run: Sequence[str], **kwargs: object) -> ScriptResult:
+        received.append(cast("float", kwargs["timeout_sec"]))
         clock.now = 3
         raise ScriptTimeoutError(
             list(run), "制限時間（2 秒）を超えたため、スクリプトを止めました。"
@@ -320,9 +317,9 @@ def test_document_checker_check_when_deadline_passed(
 ) -> None:
     """期限を過ぎた後はスクリプトを動かさない（異常系）。"""
     # 準備
-    calls: list[Any] = []
+    calls: list[object] = []
 
-    def counting(run: Any, **kwargs: Any) -> Any:
+    def counting(run: Sequence[str], **kwargs: object) -> ScriptResult:
         calls.append(run)
         raise AssertionError
 
@@ -346,7 +343,7 @@ def test_document_checker_check_when_script_timed_out(
     # 準備
     clock = _Clock(0)
 
-    def stopping(run: Any, **kwargs: Any) -> Any:
+    def stopping(run: Sequence[str], **kwargs: object) -> ScriptResult:
         clock.now = 1
         raise ScriptTimeoutError(
             list(run), "制限時間（1 秒）を超えたため、スクリプトを止めました。"
@@ -372,7 +369,7 @@ def _count_runs(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
     """スクリプトの実行を、呼ばれた `run` を記録して違反なしを返す偽物にする。"""
     calls: list[list[str]] = []
 
-    def counting(run: Any, **kwargs: Any) -> ScriptResult:
+    def counting(run: Sequence[str], **kwargs: object) -> ScriptResult:
         calls.append(list(run))
         return ScriptResult(stdout="[]", stderr="")
 
@@ -385,7 +382,7 @@ def _read_source(
     make_source_config: Callable[..., SourceConfig],
     make_served_source: Callable[..., ServedSource],
     run: list[str],
-    **overrides: Any,
+    **overrides: object,
 ) -> ServedSource:
     """`on: [read]` の検査 `check` を行 `rules` に持つ配信中の配信元を作る。"""
     table = DocumentTable(
@@ -611,9 +608,9 @@ def test_document_checker_check_when_stamps_shared(
     stamp_calls: list[Path] = []
     real = service_module.script_stamp
 
-    def counting(base: Path, run: Any, **kwargs: Any) -> Any:
+    def counting(base: Path, run: Sequence[str], **kwargs: object) -> object:
         stamp_calls.append(base)
-        return real(base, run, **kwargs)
+        return cast("Callable[..., object]", real)(base, run, **kwargs)
 
     monkeypatch.setattr(service_module, "script_stamp", counting)
     root = tmp_path / "ws"
@@ -624,7 +621,7 @@ def test_document_checker_check_when_stamps_shared(
     )
     target = make_target(source, worktree=root)
     checker = _checker({})
-    stamps: dict[Any, str] = {}
+    stamps: ScriptStamps = {}
     # 実行
     checker.check(target, make_document(id="doc-1"), on="read", stamps=stamps)
     checker.check(target, make_document(id="doc-2", version="aaaaaa"), on="read", stamps=stamps)
@@ -682,9 +679,9 @@ def test_document_checker_check_delete(
 ) -> None:
     """削除の時点の検査だけを環境変数つきで実行する（正常系）。"""
     # 準備
-    calls: list[tuple[list[str], Any]] = []
+    calls: list[tuple[list[str], object]] = []
 
-    def recording(run: Any, **kwargs: Any) -> ScriptResult:
+    def recording(run: Sequence[str], **kwargs: object) -> ScriptResult:
         calls.append((list(run), kwargs.get("env")))
         return ScriptResult(stdout="[]", stderr="")
 
@@ -731,9 +728,9 @@ def test_document_checker_check_delete_when_deadline_passed(
 ) -> None:
     """期限を過ぎた後は動かさない（異常系）。"""
     # 準備
-    calls: list[Any] = []
+    calls: list[object] = []
 
-    def counting(run: Any, **kwargs: Any) -> Any:
+    def counting(run: Sequence[str], **kwargs: object) -> ScriptResult:
         calls.append(run)
         raise AssertionError
 

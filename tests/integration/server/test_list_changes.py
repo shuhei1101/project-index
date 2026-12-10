@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.shared.hashing import content_hash
+from project_index.shared.narrowing import as_yaml_list
+from tests.conftest import contents, dig, objects, strings
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
     import pytest
+
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
 
 DOC_1 = {"field": "id", "op": "eq", "values": ["doc-1"]}
 SHORT_SHA = 7
@@ -19,13 +23,13 @@ OUTSIDE_LOG = "作業範囲の外を読んだ"
 
 
 def _changed_source(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
     sample_doc_text: Callable[..., str],
     *,
     date: str | None = None,
-) -> tuple[Any, str, str]:
+) -> tuple[SourceSpec, str, str]:
     """文書 1 の name を変えた commit を持つ sample と、親の commit・変更の commit を返す。"""
     source = make_source("sample", date=date)
     parent = run_git(source.folder, "rev-parse", "HEAD").strip()
@@ -37,11 +41,11 @@ def _changed_source(
 
 
 def _word_history(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
     sample_doc_text: Callable[..., str],
-) -> tuple[Any, str, str, str]:
+) -> tuple[SourceSpec, str, str, str]:
     """文書 1 に語が入り、書き換えられ、消えた 3 つの commit を持つ sample と、各 commit を返す。"""
     source = make_source("sample")
     base = run_git(source.folder, "rev-parse", "HEAD").strip()
@@ -64,8 +68,8 @@ def _word_history(
 
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
     sample_doc_text: Callable[..., str],
@@ -83,25 +87,25 @@ def test_normal(
     full = env.call("list_changes", view="full", format="json", **arguments)
     full_markdown = env.call("list_changes", view="full", **arguments)
     # 検証
-    items = summary.data["items"]
-    assert parent.startswith(summary.data["range"]["from"]["commit"])
-    assert changed.startswith(summary.data["range"]["to"]["commit"])
-    assert [(item["id"], item["change"], item["keys"]) for item in items] == [
+    items = as_yaml_list(summary.data["items"])
+    assert parent.startswith(str(dig(summary.data, "range", "from", "commit")))
+    assert changed.startswith(str(dig(summary.data, "range", "to", "commit")))
+    assert [(dig(item, "id"), dig(item, "change"), dig(item, "keys")) for item in items] == [
         ("doc-1", "modified", ["name"])
     ]
     assert parent[:SHORT_SHA] in markdown.text
     assert changed[:SHORT_SHA] in markdown.text
-    assert "- name: 文書 1" in full.data["items"][0]["diff"]
-    assert "+ name: 新しい名前" in full.data["items"][0]["diff"]
-    assert "path" not in full.data["items"][0]
-    assert "scope" not in full.data["items"][0]
+    assert "- name: 文書 1" in contents(dig(full.data, "items", 0, "diff"))
+    assert "+ name: 新しい名前" in contents(dig(full.data, "items", 0, "diff"))
+    assert "path" not in contents(dig(full.data, "items", 0))
+    assert "scope" not in contents(dig(full.data, "items", 0))
     assert "+ name: 新しい名前" in full_markdown.text
     assert "<document" not in full_markdown.text
 
 
 def test_normal_when_range_by_date_and_branch(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
     sample_doc_text: Callable[..., str],
@@ -122,14 +126,16 @@ def test_normal_when_range_by_date_and_branch(
         **{"from": "2026-01-15", "to": "feat/range"},
     )
     # 検証
-    assert parent.startswith(result.data["range"]["from"]["commit"])
-    assert changed.startswith(result.data["range"]["to"]["commit"])
-    assert [(item["id"], item["keys"]) for item in result.data["items"]] == [("doc-1", ["name"])]
+    assert parent.startswith(str(dig(result.data, "range", "from", "commit")))
+    assert changed.startswith(str(dig(result.data, "range", "to", "commit")))
+    assert [
+        (dig(item, "id"), dig(item, "keys")) for item in as_yaml_list(dig(result.data, "items"))
+    ] == [("doc-1", ["name"])]
 
 
 def test_normal_when_since_last_read(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """from を省き、この会話で前回読んだ内容と今の内容を比べる（正常系）。"""
@@ -177,15 +183,17 @@ def test_normal_when_since_last_read(
         format="json",
     )
     # 検証
-    assert [(item["id"], item["keys"]) for item in in_git.data["items"]] == [("doc-1", ["name"])]
-    assert in_git.data["items"][0]["path"] == f"{worktree}/docs/doc-1.yaml"
-    assert in_git.data["items"][0]["scope"] == "summary"
-    assert in_git_full.data["items"][0]["scope"] == "section"
-    assert [item["id"] for item in in_notes.data["items"]] == ["doc-2"]
+    assert [
+        (dig(item, "id"), dig(item, "keys")) for item in as_yaml_list(dig(in_git.data, "items"))
+    ] == [("doc-1", ["name"])]
+    assert dig(in_git.data, "items", 0, "path") == f"{worktree}/docs/doc-1.yaml"
+    assert dig(in_git.data, "items", 0, "scope") == "summary"
+    assert dig(in_git_full.data, "items", 0, "scope") == "section"
+    assert [dig(item, "id") for item in as_yaml_list(dig(in_notes.data, "items"))] == ["doc-2"]
 
 
 def test_error_when_ref_not_found(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """解決できない区間を断る（異常系）。"""
     # 準備
@@ -203,7 +211,7 @@ def test_error_when_ref_not_found(
 
 
 def test_error_when_last_read_not_found(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """読んだ記録の無い会話で from を省くと断る（異常系）。"""
     # 準備
@@ -218,7 +226,7 @@ def test_error_when_last_read_not_found(
 
 
 def test_error_when_invalid_argument(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """Git 管理外の配信元への区間の指定と、from の無い to を断る（異常系）。"""
     # 準備
@@ -252,8 +260,8 @@ def test_error_when_invalid_argument(
 
 
 def test_error_when_source_not_readable(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
     sample_doc_text: Callable[..., str],
@@ -284,8 +292,8 @@ def test_error_when_source_not_readable(
 
 
 def test_normal_when_contains(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
     sample_doc_text: Callable[..., str],
@@ -334,33 +342,45 @@ def test_normal_when_contains(
         **{"from": base},
     )
     # 検証
-    item = result.data["items"][0]
-    assert [(entry["id"], entry["change"]) for entry in result.data["items"]] == [
-        ("doc-1", "unchanged")
-    ]
+    item = dig(result.data, "items", 0)
     assert [
-        (change["kind"], change["to"]["commit"], change["count_before"], change["count_after"])
-        for change in item["contains_changes"]
+        (dig(entry, "id"), dig(entry, "change"))
+        for entry in as_yaml_list(dig(result.data, "items"))
+    ] == [("doc-1", "unchanged")]
+    assert [
+        (
+            dig(change, "kind"),
+            dig(change, "to", "commit"),
+            dig(change, "count_before"),
+            dig(change, "count_after"),
+        )
+        for change in as_yaml_list(dig(item, "contains_changes"))
     ] == [("added", added[:SHORT_SHA], 0, 1), ("removed", removed[:SHORT_SHA], 1, 0)]
     assert regex.data["items"] == result.data["items"]
-    assert [entry["id"] for entry in without_contains.data["items"]] == ["doc-2"]
-    assert "contains_changes" not in without_contains.data["items"][0]
-    assert f"added {added[:SHORT_SHA]}・removed {removed[:SHORT_SHA]}" in markdown.text
-    last_read_changes = since_last_read.data["items"][0]["contains_changes"]
-    assert [change["kind"] for change in last_read_changes] == ["added"]
-    assert last_read_changes[0]["from"] == since_last_read.data["range"]["from"]
-    assert last_read_changes[0]["to"] == since_last_read.data["range"]["to"]
-    by_id = {entry["id"]: entry["contains_changes"] for entry in to_worktree.data["items"]}
-    assert [(change["kind"], change["to"]["commit"]) for change in by_id["doc-2"]] == [
-        ("added", branch[:SHORT_SHA])
+    assert [dig(entry, "id") for entry in as_yaml_list(dig(without_contains.data, "items"))] == [
+        "doc-2"
     ]
-    assert by_id["doc-1"][-1]["kind"] == "added"
-    assert by_id["doc-1"][-1]["to"] == {"input": "作業ツリー"}
+    assert "contains_changes" not in contents(dig(without_contains.data, "items", 0))
+    assert f"added {added[:SHORT_SHA]}・removed {removed[:SHORT_SHA]}" in markdown.text
+    last_read_changes = as_yaml_list(dig(since_last_read.data, "items", 0, "contains_changes"))
+    assert [dig(change, "kind") for change in last_read_changes] == ["added"]
+    assert dig(last_read_changes, 0, "from") == dig(since_last_read.data, "range", "from")
+    assert dig(last_read_changes, 0, "to") == dig(since_last_read.data, "range", "to")
+    by_id = {
+        dig(entry, "id"): dig(entry, "contains_changes")
+        for entry in as_yaml_list(dig(to_worktree.data, "items"))
+    }
+    assert [
+        (dig(change, "kind"), dig(change, "to", "commit"))
+        for change in as_yaml_list(dig(by_id, "doc-2"))
+    ] == [("added", branch[:SHORT_SHA])]
+    assert dig(by_id, "doc-1", -1, "kind") == "added"
+    assert dig(by_id, "doc-1", -1, "to") == {"input": "作業ツリー"}
 
 
 def test_normal_when_outside_scope(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     sample_doc_text: Callable[..., str],
     caplog: pytest.LogCaptureFixture,
@@ -395,16 +415,16 @@ def test_normal_when_outside_scope(
     logs = [record.getMessage() for record in caplog.records if OUTSIDE_LOG in record.getMessage()]
     assert not result.is_error
     assert result.text.splitlines()[0] == OUTSIDE_LINE
-    assert [(item["id"], item["change"]) for item in as_json.data["items"]] == [
-        ("doc-1", "modified")
-    ]
+    assert [
+        (dig(item, "id"), dig(item, "change")) for item in as_yaml_list(dig(as_json.data, "items"))
+    ] == [("doc-1", "modified")]
     assert any(cwd in message and "other" in message for message in logs)
     assert refused.is_error
     assert "SourceNotReadableError" in refused.text
 
 
 def test_normal_when_disk_storage(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """disk の配信元は、前回読んだ時点から直接編集した文書を返す（正常系）。"""
     # 準備
@@ -419,11 +439,11 @@ def test_normal_when_disk_storage(
     result = env.call("list_changes", format="json", **arguments)
     # 検証
     assert not result.is_error
-    assert [item["id"] for item in result.data["items"]] == ["doc-2"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(result.data, "items"))] == ["doc-2"]
 
 
 def test_error_when_range_given_to_disk_source(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """disk の配信元への区間の指定を断る（異常系）。"""
     # 準備
@@ -448,8 +468,8 @@ ASSETS_ROW = (
 
 
 def test_normal_when_search_excluded(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
     sample_file_set: Callable[..., dict[str, str]],
@@ -483,12 +503,16 @@ def test_normal_when_search_excluded(
     default = env.call("list_changes", format="json", **arguments)
     included = env.call("list_changes", format="json", include_excluded=True, **arguments)
     # 検証
-    assert [(item["id"], item["keys"]) for item in default.data["items"]] == [
+    assert [
+        (dig(item, "id"), dig(item, "keys")) for item in objects(dig(default.data, "items"))
+    ] == [
         ("a1", ["name"]),
         ("a3", ["state"]),
     ]
     assert default.data["excluded_count"] == 2
-    assert [(item["id"], item.get("excluded")) for item in included.data["items"]] == [
+    assert [
+        (dig(item, "id"), item.get("excluded")) for item in objects(dig(included.data, "items"))
+    ] == [
         ("a1", None),
         ("a2", True),
         ("a3", None),
@@ -497,8 +521,8 @@ def test_normal_when_search_excluded(
 
 
 def test_normal_when_sqlite_rows_excluded(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
 ) -> None:
@@ -527,7 +551,9 @@ def test_normal_when_sqlite_rows_excluded(
     )
     by_last_read = env.call("list_changes", cwd=cwd, format="json", session_id="s1")
     # 検証
-    assert [item["id"] for item in by_range.data["items"]] == ["doc-1"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(by_range.data, "items"))] == ["doc-1"]
     assert by_kind.data.get("items", []) == []
-    assert any("notes_db" in note for note in by_kind.data["notes"])
-    assert "n1" not in [item["id"] for item in by_last_read.data.get("items", [])]
+    assert any("notes_db" in note for note in strings(dig(by_kind.data, "notes")))
+    assert "n1" not in [
+        dig(item, "id") for item in as_yaml_list(by_last_read.data.get("items", []))
+    ]

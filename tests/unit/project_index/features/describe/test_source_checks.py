@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import threading
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.features.describe import source_checks as source_checks_module
 from project_index.features.describe.source_checks import SourceChecks
@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
     import pytest
 
+    from project_index.features.documents.store import DocumentStore
     from project_index.features.settings.types import SourceEntry, TerminalConfig
     from project_index.features.sources.types import ServedSource
 
@@ -99,7 +100,7 @@ def _gated_check_sync(
     first_started = threading.Event()
     lock = threading.Lock()
 
-    def fake_check_sync(store: Any, source: Any) -> SyncReport:
+    def fake_check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
         with lock:
             calls.append(len(calls) + 1)
             number = len(calls)
@@ -216,7 +217,7 @@ def _recording_check_sync(
     running = 0
     lock = threading.Lock()
 
-    def fake_check_sync(store: Any, source: Any) -> SyncReport:
+    def fake_check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
         nonlocal running
         with lock:
             running += 1

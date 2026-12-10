@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 from jsonschema import Draft202012Validator
@@ -12,15 +12,13 @@ from project_index.features.documents import schema as schema_module
 from project_index.features.documents.schema import resolve_schema_refs, startup_schema
 from project_index.features.sources.schema_ref import SchemaRef
 from project_index.features.sources.types import DocumentTable, ServedSource, SourceConfig
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from project_index.shared.narrowing import as_yaml_object
+from tests.conftest import dig, load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
+    from project_index.shared.json_types import YamlObject
 
 
 FILES_SCHEMA_TEMPLATE = Path(__file__).parents[5] / "templates" / "files.schema.yaml"
@@ -34,7 +32,7 @@ def test_resolve_schema_refs(
     """同じファイルと別のファイルの参照（正常系）。"""
     # 準備
     write_files(tmp_path, {"schemas/共通.schema.yaml": COMMON_SCHEMA})
-    schema = {
+    schema: YamlObject = {
         "$defs": {"x": {"type": "integer"}},
         "properties": {
             "a": {"$ref": "#/$defs/x"},
@@ -44,14 +42,14 @@ def test_resolve_schema_refs(
     # 実行
     result = resolve_schema_refs(schema, tmp_path / "schemas" / "rule.schema.yaml")
     # 検証
-    assert result["properties"]["a"] == {"type": "integer"}
-    assert result["properties"]["b"] == {"type": "string", "title": "B"}
+    assert dig(result, "properties", "a") == {"type": "integer"}
+    assert dig(result, "properties", "b") == {"type": "string", "title": "B"}
 
 
 def test_resolve_schema_refs_when_cycle(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     """循環する参照（正常系）。"""
     # 準備
-    schema = {
+    schema: YamlObject = {
         "$defs": {
             "node": {
                 "type": "object",
@@ -64,8 +62,8 @@ def test_resolve_schema_refs_when_cycle(tmp_path: Path, caplog: pytest.LogCaptur
     with caplog.at_level(logging.WARNING):
         result = resolve_schema_refs(schema, tmp_path / "rule.schema.yaml")
     # 検証
-    children = result["properties"]["root"]["properties"]["children"]
-    assert children["items"] == {"$ref": "#/$defs/node"}
+    children = dig(result, "properties", "root", "properties", "children")
+    assert dig(children, "items") == {"$ref": "#/$defs/node"}
     assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 1
 
 
@@ -75,7 +73,7 @@ def test_resolve_schema_refs_when_relative_ref_in_defs(
     """`$defs` の中の相対パスの参照と循環する参照（正常系）。"""
     # 準備
     write_files(tmp_path, {"schemas/共通.schema.yaml": "$defs:\n  summary:\n    type: string\n"})
-    schema = {
+    schema: YamlObject = {
         "$defs": {
             "entry": {
                 "type": "object",
@@ -90,10 +88,12 @@ def test_resolve_schema_refs_when_relative_ref_in_defs(
     # 実行
     result = resolve_schema_refs(schema, tmp_path / "schemas" / "layout.schema.yaml")
     # 検証
-    entry = result["$defs"]["entry"]["properties"]
-    assert entry["summary"] == {"type": "string"}
-    assert entry["children"]["items"] == {"$ref": "#/$defs/entry"}
-    assert result["properties"]["entries"]["items"]["properties"]["summary"] == {"type": "string"}
+    entry = dig(result, "$defs", "entry", "properties")
+    assert dig(entry, "summary") == {"type": "string"}
+    assert dig(entry, "children", "items") == {"$ref": "#/$defs/entry"}
+    assert dig(result, "properties", "entries", "items", "properties", "summary") == {
+        "type": "string"
+    }
     assert "共通.schema.yaml" not in repr(result)
 
 
@@ -119,7 +119,7 @@ def test_resolve_schema_refs_when_cycle_in_other_file(
     """別のファイルの中で循環する参照（正常系）。"""
     # 準備
     write_files(tmp_path, {"schemas/共通.schema.yaml": TREE_SCHEMA})
-    schema = {"properties": {"tree": {"$ref": "共通.schema.yaml#/$defs/tree"}}}
+    schema: YamlObject = {"properties": {"tree": {"$ref": "共通.schema.yaml#/$defs/tree"}}}
     value = {"tree": {"name": "a", "children": [{"name": "b", "children": [{"name": "c"}]}]}}
     # 実行
     with caplog.at_level(logging.WARNING):
@@ -127,9 +127,9 @@ def test_resolve_schema_refs_when_cycle_in_other_file(
     # 検証
     # `共通.schema.yaml#/$defs/tree` を JSON Pointer の区切りとしてエスケープし、URL エンコードした名前を指す
     hoisted_ref = {"$ref": "#/$defs/%E5%85%B1%E9%80%9A.schema.yaml%23~1%24defs~1tree"}
-    hoisted = result["$defs"]["共通.schema.yaml#/$defs/tree"]
-    assert hoisted["properties"]["children"]["items"] == hoisted_ref
-    assert result["properties"]["tree"]["properties"]["children"]["items"] == hoisted_ref
+    hoisted = dig(result, "$defs", "共通.schema.yaml#/$defs/tree")
+    assert dig(hoisted, "properties", "children", "items") == hoisted_ref
+    assert dig(result, "properties", "tree", "properties", "children", "items") == hoisted_ref
     assert (
         list(validator_for(result, default=Draft202012Validator)(result).iter_errors(value)) == []
     )
@@ -142,7 +142,7 @@ def test_resolve_schema_refs_when_cycle_in_other_file_with_same_name(
     """別のファイルの中で循環する参照と同じ名前の定義（正常系）。"""
     # 準備
     write_files(tmp_path, {"schemas/共通.schema.yaml": TREE_SCHEMA})
-    schema = {
+    schema: YamlObject = {
         "$defs": {"tree": {"type": "string"}, "共通.schema.yaml#/$defs/tree": {"type": "integer"}},
         "properties": {"tree": {"$ref": "共通.schema.yaml#/$defs/tree"}},
     }
@@ -151,11 +151,11 @@ def test_resolve_schema_refs_when_cycle_in_other_file_with_same_name(
     result = resolve_schema_refs(schema, tmp_path / "schemas" / "rule.schema.yaml")
     # 検証
     hoisted_ref = {"$ref": "#/$defs/%E5%85%B1%E9%80%9A.schema.yaml%23~1%24defs~1tree-2"}
-    assert result["$defs"]["tree"] == {"type": "string"}
-    assert result["$defs"]["共通.schema.yaml#/$defs/tree"] == {"type": "integer"}
-    hoisted = result["$defs"]["共通.schema.yaml#/$defs/tree-2"]
-    assert hoisted["properties"]["children"]["items"] == hoisted_ref
-    assert result["properties"]["tree"]["properties"]["children"]["items"] == hoisted_ref
+    assert dig(result, "$defs", "tree") == {"type": "string"}
+    assert dig(result, "$defs", "共通.schema.yaml#/$defs/tree") == {"type": "integer"}
+    hoisted = dig(result, "$defs", "共通.schema.yaml#/$defs/tree-2")
+    assert dig(hoisted, "properties", "children", "items") == hoisted_ref
+    assert dig(result, "properties", "tree", "properties", "children", "items") == hoisted_ref
     assert (
         list(validator_for(result, default=Draft202012Validator)(result).iter_errors(value)) == []
     )
@@ -179,7 +179,7 @@ def test_resolve_schema_refs_when_cycle_back_to_base(
             )
         },
     )
-    schema = {
+    schema: YamlObject = {
         "$defs": {
             "node": {
                 "type": "object",
@@ -191,20 +191,20 @@ def test_resolve_schema_refs_when_cycle_back_to_base(
     # 実行
     result = resolve_schema_refs(schema, tmp_path / "schemas" / "rule.schema.yaml")
     # 検証
-    child = result["$defs"]["node"]["properties"]["child"]
-    assert child["properties"]["inner"] == {"$ref": "#/$defs/node"}
+    child = dig(result, "$defs", "node", "properties", "child")
+    assert dig(child, "properties", "inner") == {"$ref": "#/$defs/node"}
     assert "rule.schema.yaml" not in repr(result)
 
 
 def test_resolve_schema_refs_when_missing(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     """参照先が無い（正常系）。"""
     # 準備
-    schema = {"properties": {"a": {"$ref": "無い.schema.yaml#/$defs/x"}}}
+    schema: YamlObject = {"properties": {"a": {"$ref": "無い.schema.yaml#/$defs/x"}}}
     # 実行
     with caplog.at_level(logging.WARNING):
         result = resolve_schema_refs(schema, tmp_path / "rule.schema.yaml")
     # 検証
-    assert result["properties"]["a"] == {"$ref": "無い.schema.yaml#/$defs/x"}
+    assert dig(result, "properties", "a") == {"$ref": "無い.schema.yaml#/$defs/x"}
     assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 1
 
 
@@ -212,7 +212,7 @@ def test_resolve_schema_refs_when_read(caplog: pytest.LogCaptureFixture) -> None
     """読み取りの関数で参照先を読む（正常系）。"""
     # 準備
     files = {"schemas/共通.schema.yaml": "$defs:\n  x:\n    type: integer\n"}
-    schema = {
+    schema: YamlObject = {
         "properties": {
             "a": {"$ref": "共通.schema.yaml#/$defs/x"},
             "b": {"$ref": "../../out.schema.yaml#/$defs/y"},
@@ -224,8 +224,8 @@ def test_resolve_schema_refs_when_read(caplog: pytest.LogCaptureFixture) -> None
             schema, PurePosixPath("schemas/note.schema.yaml"), read=files.get
         )
     # 検証
-    assert result["properties"]["a"] == {"type": "integer"}
-    assert result["properties"]["b"] == {"$ref": "../../out.schema.yaml#/$defs/y"}
+    assert dig(result, "properties", "a") == {"type": "integer"}
+    assert dig(result, "properties", "b") == {"$ref": "../../out.schema.yaml#/$defs/y"}
 
 
 def test_startup_schema(
@@ -266,7 +266,9 @@ def test_records_item_schema() -> None:
     # 検証
     assert result is not None
     assert result["required"] == ["path"]
-    assert {"id", "aliases", "inject_when", "category"} <= result["properties"].keys()
+    assert {"id", "aliases", "inject_when", "category"} <= as_yaml_object(
+        dig(result, "properties")
+    ).keys()
 
 
 @pytest.mark.parametrize(
@@ -281,7 +283,7 @@ def test_records_item_schema() -> None:
         ),
     ],
 )
-def test_records_item_schema_when_missing(schema: dict[str, object], records: str) -> None:
+def test_records_item_schema_when_missing(schema: YamlObject, records: str) -> None:
     """要素のスキーマが無い（正常系）。"""
     # 実行
     result = schema_module.records_item_schema(schema, records)

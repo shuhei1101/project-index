@@ -5,7 +5,7 @@ import os
 import threading
 from datetime import datetime
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -22,20 +22,18 @@ from project_index.features.sources.types import DocumentTable, ServedSource, So
 from project_index.integrations import git as git_module
 from project_index.shared.background import BackgroundGate
 from project_index.shared.errors import DocumentNotFoundError, UnknownKindError
+from project_index.shared.narrowing import as_yaml_object
 from project_index.shared.runtime import ExecutionSlots
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from tests.conftest import dig, load_yaml
 from tests.unit.project_index.conftest import notes_db_table
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from types import ModuleType
 
     from project_index.features.access.types import Target
     from project_index.features.documents.types import Document
-
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
+    from project_index.shared.json_types import YamlObject
 
 
 OCT_01 = "2026-10-01T12:00:00+09:00"
@@ -57,7 +55,7 @@ def git_calls(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
     calls: list[list[str]] = []
     original = git_module.run_git
 
-    def _run(args: list[str], *rest: Any, **kwargs: Any) -> Any:
+    def _run(args: list[str], *rest: object, **kwargs: object) -> str | bytes:
         calls.append(list(args))
         return original(args, *rest, **kwargs)
 
@@ -96,9 +94,9 @@ def walk_calls(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
     calls: list[Path] = []
     original = indexable_module.walk_files
 
-    def _walk(root: Path, **kwargs: Any) -> Any:
+    def _walk(root: Path, **kwargs: object) -> object:
         calls.append(root)
-        return original(root, **kwargs)
+        return cast("Callable[..., object]", original)(root, **kwargs)
 
     for module in (indexable_module, loader_module, store_module):
         monkeypatch.setattr(module, "walk_files", _walk, raising=False)
@@ -164,9 +162,9 @@ def test_document_store_load_when_cached(
     calls: list[str] = []
     real = store_module.load_file
 
-    def recording(root: Path, path: str, *args: Any, **kwargs: Any) -> Any:
+    def recording(root: Path, path: str, *args: object, **kwargs: object) -> object:
         calls.append(path)
-        return real(root, path, *args, **kwargs)
+        return cast("Callable[..., object]", real)(root, path, *args, **kwargs)
 
     monkeypatch.setattr(store_module, "load_file", recording)
     document_store.load(workspace)
@@ -216,9 +214,9 @@ def test_document_store_load_when_table_changed(
     calls: list[str] = []
     real = store_module.load_file
 
-    def recording(root: Path, path: str, *args: Any, **kwargs: Any) -> Any:
+    def recording(root: Path, path: str, *args: object, **kwargs: object) -> object:
         calls.append(path)
-        return real(root, path, *args, **kwargs)
+        return cast("Callable[..., object]", real)(root, path, *args, **kwargs)
 
     monkeypatch.setattr(store_module, "load_file", recording)
     document_store.load(before_target)
@@ -315,9 +313,9 @@ def test_document_store_load_when_commit(
     calls: list[str] = []
     original = query_module.resolve_ref
 
-    def recording(repo_root: Path, ref: str, **kwargs: Any) -> Any:
+    def recording(repo_root: Path, ref: str, **kwargs: object) -> object:
         calls.append(ref)
-        return original(repo_root, ref, **kwargs)
+        return cast("Callable[..., object]", original)(repo_root, ref, **kwargs)
 
     monkeypatch.setattr(store_module, "resolve_ref", recording)
     # 実行
@@ -332,9 +330,9 @@ def _recording_load_file(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     calls: list[str] = []
     real = loader_module.load_file
 
-    def recording(root: Path, path: str, *args: Any, **kwargs: Any) -> Any:
+    def recording(root: Path, path: str, *args: object, **kwargs: object) -> object:
         calls.append(path)
-        return real(root, path, *args, **kwargs)
+        return cast("Callable[..., object]", real)(root, path, *args, **kwargs)
 
     monkeypatch.setattr(store_module, "load_file", recording)
     return calls
@@ -690,7 +688,7 @@ def test_document_store_schema_when_ref(
     # 実行
     result = document_store.schema(make_target(source), "rules")
     # 検証
-    assert result["properties"]["body"] == {"type": "string", "title": "Markdown"}
+    assert dig(result, "properties", "body") == {"type": "string", "title": "Markdown"}
 
 
 def test_document_store_schema_when_revision(
@@ -758,7 +756,7 @@ def test_document_store_schema_when_revision_shared_repo(
 
 def _row_schema_source(
     root: Path,
-    notes_schema: dict[str, Any],
+    notes_schema: YamlObject,
     make_source_config: Callable[..., SourceConfig],
     make_served_source: Callable[..., ServedSource],
 ) -> ServedSource:
@@ -819,10 +817,13 @@ def test_document_store_row_schema_when_records(
     # 検証
     assert result["required"] == ["path"]
     assert (
-        result["properties"].keys()
-        == files_schema["properties"]["files"]["items"]["properties"].keys()
+        as_yaml_object(dig(result, "properties")).keys()
+        == as_yaml_object(dig(files_schema, "properties", "files", "items", "properties")).keys()
     )
-    assert result["$defs"].keys() == files_schema["$defs"].keys()
+    assert (
+        as_yaml_object(dig(result, "$defs")).keys()
+        == as_yaml_object(dig(files_schema, "$defs")).keys()
+    )
 
 
 def test_document_store_row_schema_when_records_defs(
@@ -834,8 +835,11 @@ def test_document_store_row_schema_when_records_defs(
 ) -> None:
     """records の行は最上位の $defs を残す（正常系）。"""
     # 準備（files の要素が、自分を指す循環する定義 node を参照する）
-    node = {"type": "object", "properties": {"children": {"items": {"$ref": "#/$defs/node"}}}}
-    notes_schema = {
+    node: YamlObject = {
+        "type": "object",
+        "properties": {"children": {"items": {"$ref": "#/$defs/node"}}},
+    }
+    notes_schema: YamlObject = {
         "type": "object",
         "properties": {"files": {"type": "array", "items": {"$ref": "#/$defs/node"}}},
         "$defs": {"node": node},
@@ -847,7 +851,7 @@ def test_document_store_row_schema_when_records_defs(
     result = document_store.row_schema(make_target(source), "notes")
     # 検証
     assert result["$defs"] == {"node": node}
-    assert result["properties"]["children"]["items"] == {"$ref": "#/$defs/node"}
+    assert dig(result, "properties", "children", "items") == {"$ref": "#/$defs/node"}
 
 
 def test_document_store_row_schema_when_items_missing(
@@ -859,7 +863,7 @@ def test_document_store_row_schema_when_items_missing(
 ) -> None:
     """1 行のスキーマを取り出せない（正常系）。"""
     # 準備
-    notes_schema = {
+    notes_schema: YamlObject = {
         "type": "object",
         "required": ["files"],
         "properties": {"files": {"type": "array"}},
@@ -1535,12 +1539,12 @@ def worktree_target(
     return make_target(source, base=worktree, worktree=worktree)
 
 
-def _count_calls(monkeypatch: pytest.MonkeyPatch, module: Any, name: str) -> list[Any]:
+def _count_calls(monkeypatch: pytest.MonkeyPatch, module: ModuleType, name: str) -> list[object]:
     """モジュールの関数を本物を包んで差し替え、呼ばれた引数の並びを返す。"""
-    calls: list[Any] = []
+    calls: list[object] = []
     original = getattr(module, name)
 
-    def _wrapped(*args: Any, **kwargs: Any) -> Any:
+    def _wrapped(*args: object, **kwargs: object) -> object:
         calls.append(args)
         return original(*args, **kwargs)
 
@@ -1619,7 +1623,7 @@ def test_document_store_load_when_worktree_concurrent(
     release = threading.Event()
     original = store_module.walk_tree
 
-    def _blocking(root: Path) -> Any:
+    def _blocking(root: Path) -> tuple[list[str], dict[str, int]]:
         calls.append(root)
         entered.set()
         release.wait(timeout=10)
@@ -1693,10 +1697,10 @@ def test_document_store_schema_when_cleared_during_resolve(
 ) -> None:
     """解いている間に clear されたスキーマは記録しない（正常系）。"""
     # 準備
-    calls: list[Any] = []
+    calls: list[object] = []
     original = store_module.startup_schema
 
-    def clearing(source: ServedSource, table: DocumentTable) -> dict[str, Any]:
+    def clearing(source: ServedSource, table: DocumentTable) -> YamlObject:
         calls.append(table.id)
         resolved = original(source, table)
         document_store.clear()
@@ -1856,17 +1860,17 @@ def test_check_sync_when_background(
     original_missing = store_module.missing_ref_fields
     original_unresolved = store_module.unresolved_related
 
-    def recording_missing(*args: Any, **kwargs: Any) -> Any:
+    def recording_missing(*args: object, **kwargs: object) -> object:
         in_unit.append(gate.in_unit)
-        return original_missing(*args, **kwargs)
+        return cast("Callable[..., object]", original_missing)(*args, **kwargs)
 
-    def recording_unresolved(*args: Any, **kwargs: Any) -> Any:
+    def recording_unresolved(*args: object, **kwargs: object) -> object:
         in_unit.append(gate.in_unit)
-        return original_unresolved(*args, **kwargs)
+        return cast("Callable[..., object]", original_unresolved)(*args, **kwargs)
 
     monkeypatch.setattr(store_module, "missing_ref_fields", recording_missing)
     monkeypatch.setattr(store_module, "unresolved_related", recording_unresolved)
-    reports: list[Any] = []
+    reports: list[object] = []
 
     def work() -> None:
         with gate.background():
@@ -1911,9 +1915,9 @@ def _recording_collect_files(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     calls: list[str] = []
     real = loader_module.collect_files
 
-    def recording(root: Path, table: DocumentTable, **kwargs: Any) -> Any:
+    def recording(root: Path, table: DocumentTable, **kwargs: object) -> object:
         calls.append(table.id)
-        return real(root, table, **kwargs)
+        return cast("Callable[..., object]", real)(root, table, **kwargs)
 
     monkeypatch.setattr(store_module, "collect_files", recording)
     return calls

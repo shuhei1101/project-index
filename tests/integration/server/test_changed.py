@@ -4,15 +4,18 @@ import hashlib
 import json
 import os
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.__main__ import main
+from tests.conftest import dig
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
     import pytest
+
+    from project_index.shared.json_types import YamlObject
 
 ROWS_ABCD = "files:\n  - path: a.md\n  - path: b.md\n  - path: c.md\n  - path: d.md\n"
 
@@ -22,7 +25,7 @@ def _changed(root: Path, files_yaml: str = "files.yaml") -> int:
     return main(["changed", "--root", str(root), "--files-yaml", files_yaml])
 
 
-def _payload(capsys: pytest.CaptureFixture[str]) -> dict[str, Any]:
+def _payload(capsys: pytest.CaptureFixture[str]) -> YamlObject:
     """標準出力の JSON を読む。"""
     return json.loads(capsys.readouterr().out)
 
@@ -77,7 +80,7 @@ def test_normal_when_no_checkpoint_in_git(
     # 検証
     payload = _payload(capsys)
     assert code == 0
-    assert payload["base"]["kind"] == "files_yaml_commit"
+    assert dig(payload, "base", "kind") == "files_yaml_commit"
     assert payload["files"] == ["a.md"]
 
 
@@ -106,7 +109,7 @@ def test_normal_when_no_checkpoint_local_operation(
     # 検証
     payload = _payload(capsys)
     assert code == 0
-    assert payload["base"]["kind"] == "files_yaml_mtime"
+    assert dig(payload, "base", "kind") == "files_yaml_mtime"
     assert payload["files"] == ["b.md", "c.md"]
 
 
@@ -137,7 +140,7 @@ def test_normal_when_outside_git(
     # 検証
     payload = _payload(capsys)
     assert code == 0
-    assert payload["base"]["kind"] == "checkpoint_time"
+    assert dig(payload, "base", "kind") == "checkpoint_time"
     assert payload["files"] == ["b.md"]
 
 

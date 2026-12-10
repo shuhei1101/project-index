@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -17,11 +17,13 @@ from project_index.features.documents.fields import (
 )
 from project_index.features.sources.types import DocumentTable
 from project_index.shared.errors import InvalidArgumentError
+from tests.conftest import dig
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from project_index.features.documents.types import Document
+    from project_index.shared.json_types import YamlObject
 
 
 def test_parse_field_path() -> None:
@@ -88,7 +90,7 @@ def test_parse_field_path_when_any_depth_misplaced(path: str) -> None:
 def test_get_field() -> None:
     """入れ子と位置（正常系）。"""
     # 準備
-    data = {"a": {"b": [{"c": 1}]}}
+    data: YamlObject = {"a": {"b": [{"c": 1}]}}
     # 実行
     result = get_field(data, "a.b[0].c")
     # 検証
@@ -99,7 +101,7 @@ def test_get_field() -> None:
 def test_get_field_when_missing(path: str) -> None:
     """たどれない（正常系）。"""
     # 準備
-    data = {"a": {"b": [{"c": 1}]}}
+    data: YamlObject = {"a": {"b": [{"c": 1}]}}
     # 実行
     result = get_field(data, path)
     # 検証
@@ -109,7 +111,7 @@ def test_get_field_when_missing(path: str) -> None:
 def test_get_field_when_selector() -> None:
     """要素を選んで取り出す（正常系）。"""
     # 準備
-    data = {"tags": [{"name": "a", "main": True}, {"name": "b"}, "c"]}
+    data: YamlObject = {"tags": [{"name": "a", "main": True}, {"name": "b"}, "c"]}
     # 実行
     results = [
         get_field(data, "tags[].name"),
@@ -146,7 +148,7 @@ def test_get_field_when_selector() -> None:
         pytest.param({"a": 1}, "**.refs[]", None, id="missing"),
     ],
 )
-def test_get_field_when_any_depth(data: dict[str, Any], path: str, expected: object) -> None:
+def test_get_field_when_any_depth(data: YamlObject, path: str, expected: object) -> None:
     """どの深さの同じ名前の列も集める（正常系）。"""
     # 実行
     result = get_field(data, path)
@@ -157,7 +159,7 @@ def test_get_field_when_any_depth(data: dict[str, Any], path: str, expected: obj
 def test_set_field() -> None:
     """途中の辞書を作る（正常系）。"""
     # 準備
-    data: dict[str, Any] = {}
+    data: YamlObject = {}
     # 実行
     set_field(data, "a.b.c", 1)
     # 検証
@@ -167,7 +169,7 @@ def test_set_field() -> None:
 def test_set_field_when_append() -> None:
     """末尾へ追加（正常系）。"""
     # 準備
-    data: dict[str, Any] = {"a": [1]}
+    data: YamlObject = {"a": [1]}
     # 実行
     set_field(data, "a[1]", 2)
     # 検証
@@ -177,7 +179,7 @@ def test_set_field_when_append() -> None:
 def test_set_field_when_type_mismatch() -> None:
     """途中が文字列（異常系）。"""
     # 準備
-    data: dict[str, Any] = {"a": "x"}
+    data: YamlObject = {"a": "x"}
     # 実行・検証
     with pytest.raises(InvalidArgumentError):
         set_field(data, "a.b", 1)
@@ -186,7 +188,7 @@ def test_set_field_when_type_mismatch() -> None:
 def test_set_field_when_out_of_range() -> None:
     """飛んだ位置（異常系）。"""
     # 準備
-    data: dict[str, Any] = {"a": [1]}
+    data: YamlObject = {"a": [1]}
     # 実行・検証
     with pytest.raises(InvalidArgumentError):
         set_field(data, "a[3]", 2)
@@ -195,7 +197,7 @@ def test_set_field_when_out_of_range() -> None:
 def test_set_field_when_selector() -> None:
     """要素の選び方を含むパス（異常系）。"""
     # 準備
-    data: dict[str, Any] = {"tags": []}
+    data: YamlObject = {"tags": []}
     # 実行・検証
     with pytest.raises(InvalidArgumentError, match="`#` で始めて x-key の値で要素を指してください"):
         set_field(data, "tags[].name", "a")
@@ -204,7 +206,7 @@ def test_set_field_when_selector() -> None:
 def test_set_field_when_any_depth() -> None:
     """どの深さでもを含むパス（異常系）。"""
     # 準備
-    data: dict[str, Any] = {}
+    data: YamlObject = {}
     # 実行・検証
     with pytest.raises(InvalidArgumentError, match="を含む項目のパスには書き込めません"):
         set_field(data, "**.refs", [])
@@ -214,7 +216,7 @@ def test_set_field_when_any_depth() -> None:
 def test_delete_field() -> None:
     """キーと位置（正常系）。"""
     # 準備
-    data: dict[str, Any] = {"a": {"b": 1}, "c": [1, 2]}
+    data: YamlObject = {"a": {"b": 1}, "c": [1, 2]}
     # 実行
     key_deleted = delete_field(data, "a.b")
     index_deleted = delete_field(data, "c[0]")
@@ -227,7 +229,7 @@ def test_delete_field() -> None:
 def test_delete_field_when_missing() -> None:
     """無い値（正常系）。"""
     # 準備
-    data: dict[str, Any] = {}
+    data: YamlObject = {}
     # 実行
     result = delete_field(data, "a.b")
     # 検証
@@ -238,7 +240,7 @@ def test_delete_field_when_missing() -> None:
 def test_delete_field_when_any_depth() -> None:
     """どの深さでもを含むパス（異常系）。"""
     # 準備
-    data: dict[str, Any] = {"refs": []}
+    data: YamlObject = {"refs": []}
     # 実行・検証
     with pytest.raises(InvalidArgumentError, match="を含む項目のパスは削除できません"):
         delete_field(data, "**.refs")
@@ -255,7 +257,7 @@ def test_resolve_metadata() -> None:
         metadata={"name": "title"},
         alias_type="term",
     )
-    data = {"id": "a", "title": "A", "tags": ["x"], "visibility": "internal"}
+    data: YamlObject = {"id": "a", "title": "A", "tags": ["x"], "visibility": "internal"}
     # 実行
     result = resolve_metadata(data, table)
     # 検証
@@ -277,7 +279,7 @@ def test_resolve_metadata_when_nested_field() -> None:
         schema_path="schemas/rule.schema.yaml",
         metadata={"description": "meta.summary"},
     )
-    data = {"meta": {"summary": "s"}}
+    data: YamlObject = {"meta": {"summary": "s"}}
     # 実行
     result = resolve_metadata(data, table)
     # 検証
@@ -293,7 +295,7 @@ def test_resolve_metadata_when_any_depth() -> None:
         schema_path="schemas/nested.schema.yaml",
         metadata={"related": "**.refs[]"},
     )
-    n1 = {
+    n1: YamlObject = {
         "id": "n1",
         "refs": [{"to": "n2", "type": "references"}],
         "functions": [{"refs": [{"to": "n3", "type": "references"}]}],
@@ -318,7 +320,7 @@ def test_resolve_metadata_when_object_array() -> None:
         schema_path="schemas/rule.schema.yaml",
         metadata={"tags": "tags[].name", "main_tags": "tags[main].name"},
     )
-    data = {"tags": [{"name": "mcp", "main": True}, {"name": "設計"}]}
+    data: YamlObject = {"tags": [{"name": "mcp", "main": True}, {"name": "設計"}]}
     # 実行
     result = resolve_metadata(data, table)
     # 検証
@@ -351,7 +353,7 @@ def test_missing_ref_fields_when_any_depth() -> None:
         schema_path="schemas/module.schema.yaml",
         metadata={"related": "**.refs[]", "name": "title"},
     )
-    data = {"id": "n1", "functions": [{"name": "f"}]}
+    data: YamlObject = {"id": "n1", "functions": [{"name": "f"}]}
     # 実行
     result = fields_module.missing_ref_fields(data, table)
     # 検証
@@ -384,7 +386,7 @@ def test_is_markdown_body(
 def test_unresolved_related() -> None:
     """source を持たない関連だけを照合する（正常系）。"""
     # 準備
-    metadata = {
+    metadata: YamlObject = {
         "related": [
             {"to": "src/b.py"},
             {"to": "src/z.py"},
@@ -417,14 +419,14 @@ def test_field_arrays() -> None:
     from project_index.features.documents.fields import field_arrays
 
     # 準備
-    data: dict[str, Any] = {"refs": [1], "functions": [{"refs": [2]}, {"name": "g"}]}
+    data: YamlObject = {"refs": [1], "functions": [{"refs": [2]}, {"name": "g"}]}
     # 実行
     nested = field_arrays(data, "**.refs[]")
     top = field_arrays(data, "refs")
     nested[1].clear()
     # 検証
     assert nested == [[1], []]
-    assert data["functions"][0]["refs"] == []
+    assert dig(data, "functions", 0, "refs") == []
     assert top == [[1]]
 
 
@@ -435,7 +437,7 @@ def test_field_arrays() -> None:
         pytest.param({}, "**.refs[]", id="missing"),
     ],
 )
-def test_field_arrays_when_not_list(data: dict[str, Any], path: str) -> None:
+def test_field_arrays_when_not_list(data: YamlObject, path: str) -> None:
     """配列でない・無い列（正常系）。"""
     from project_index.features.documents.fields import field_arrays
 
@@ -445,7 +447,7 @@ def test_field_arrays_when_not_list(data: dict[str, Any], path: str) -> None:
     assert result == []
 
 
-_REF_SCHEMA: dict[str, Any] = {
+_REF_SCHEMA: YamlObject = {
     "type": "object",
     "properties": {
         "functions": {"$ref": "#/$defs/functions"},
@@ -465,7 +467,7 @@ _REF_SCHEMA: dict[str, Any] = {
 }
 
 
-def _ref_data() -> dict[str, Any]:
+def _ref_data() -> YamlObject:
     """参照の型の項目のパスのテストに使う内容を返す。"""
     return {
         "functions": [
@@ -531,7 +533,7 @@ def test_resolve_ref_path_when_missing_last_unresolved(path: str, message: str) 
 def test_resolve_ref_path_when_dict_key() -> None:
     """`.` を含む辞書のキー（正常系）。"""
     # 準備
-    data = {"notes": {"main.py の補足": "x"}}
+    data: YamlObject = {"notes": {"main.py の補足": "x"}}
     # 実行
     result = resolve_ref_path(data, _REF_SCHEMA, "notes[main.py の補足]")
     # 検証
@@ -558,7 +560,7 @@ def test_resolve_ref_path_when_unresolved(path: str, message: str) -> None:
         resolve_ref_path(data, _REF_SCHEMA, path)
 
 
-_NESTED_SCHEMA: dict[str, Any] = {
+_NESTED_SCHEMA: YamlObject = {
     "type": "object",
     "properties": {
         "request": {
@@ -574,7 +576,7 @@ _NESTED_SCHEMA: dict[str, Any] = {
 }
 
 
-def _nested_data() -> dict[str, Any]:
+def _nested_data() -> YamlObject:
     """値に `[` `]` を含む参照の型の項目のパスのテストに使う内容を返す。"""
     return {
         "request": [
@@ -632,14 +634,14 @@ def test_resolve_ref_path_when_unbalanced_brackets(path: str) -> None:
 def test_set_field_at() -> None:
     """`.` を含むキーへ書く（正常系）。"""
     # 準備
-    data: dict[str, Any] = {"notes": {"main.py の補足": "x"}}
+    data: YamlObject = {"notes": {"main.py の補足": "x"}}
     # 実行
     set_field_at(data, ["notes", "main.py の補足"], "y")
     # 検証
     assert data == {"notes": {"main.py の補足": "y"}}
 
 
-_MODELS_SCHEMA: dict[str, Any] = {
+_MODELS_SCHEMA: YamlObject = {
     "type": "object",
     "properties": {
         "models": {
@@ -657,7 +659,7 @@ _MODELS_SCHEMA: dict[str, Any] = {
 }
 
 
-def _models_data() -> dict[str, Any]:
+def _models_data() -> YamlObject:
     """`x-key` の配列 `models` を持つ内容を返す。"""
     return {
         "models": [
@@ -674,14 +676,14 @@ def test_resolve_array() -> None:
     # 実行
     result = resolve_array(data, _MODELS_SCHEMA, "#models[Row].properties", create=True)
     # 検証
-    assert result is data["models"][0]["properties"]
+    assert result is dig(data, "models", 0, "properties")
 
 
 def test_resolve_array_when_plain_missing() -> None:
     """要素の選び方を含まないパスの項目が無い（正常系）。"""
     # 準備
-    created: dict[str, Any] = {}
-    untouched: dict[str, Any] = {}
+    created: YamlObject = {}
+    untouched: YamlObject = {}
     # 実行
     result_created = resolve_array(created, {}, "tags", create=True)
     result_untouched = resolve_array(untouched, {}, "tags", create=False)
@@ -696,11 +698,11 @@ def test_resolve_array_when_plain_missing() -> None:
 def test_resolve_array_when_index() -> None:
     """位置で指すパス（正常系）。"""
     # 準備
-    data: dict[str, Any] = {"functions": [{"refs": ["x"]}]}
+    data: YamlObject = {"functions": [{"refs": ["x"]}]}
     # 実行
     result = resolve_array(data, {}, "functions[0].refs", create=True)
     # 検証
-    assert result is data["functions"][0]["refs"]
+    assert result is dig(data, "functions", 0, "refs")
 
 
 @pytest.mark.parametrize(
@@ -763,7 +765,7 @@ def test_delete_field_when_ref_path_unresolved(path: str) -> None:
     assert data == _models_data()
 
 
-_FLOWS_SCHEMA: dict[str, Any] = {
+_FLOWS_SCHEMA: YamlObject = {
     "type": "object",
     "properties": {
         "flows": {
@@ -774,7 +776,7 @@ _FLOWS_SCHEMA: dict[str, Any] = {
                 "properties": {"name": {"type": "string"}, "summary": {"type": "string"}},
             },
         },
-        "models": _MODELS_SCHEMA["properties"]["models"],
+        "models": dig(_MODELS_SCHEMA, "properties", "models"),
     },
 }
 
@@ -782,7 +784,7 @@ _FLOWS_SCHEMA: dict[str, Any] = {
 def test_array_x_key() -> None:
     """x-key を持つ配列（正常系）。"""
     # 準備
-    data: dict[str, Any] = {"flows": [{"name": "A"}], **_models_data()}
+    data: YamlObject = {"flows": [{"name": "A"}], **_models_data()}
     # 実行
     flows = fields_module.array_x_key(data, _FLOWS_SCHEMA, "flows")
     ref_path = fields_module.array_x_key(data, _FLOWS_SCHEMA, "#models[Row].properties")
@@ -796,7 +798,7 @@ def test_array_x_key() -> None:
 def test_array_x_key_when_ref() -> None:
     """`$ref` を解決した配列（正常系）。"""
     # 準備
-    schema: dict[str, Any] = {
+    schema: YamlObject = {
         "type": "object",
         "properties": {"steps": {"$ref": "#/$defs/steps"}},
         "$defs": {
@@ -807,7 +809,7 @@ def test_array_x_key_when_ref() -> None:
             }
         },
     }
-    data: dict[str, Any] = {"steps": [{"name": "s1"}]}
+    data: YamlObject = {"steps": [{"name": "s1"}]}
     # 実行
     result = fields_module.array_x_key(data, schema, "steps")
     # 検証
@@ -817,7 +819,7 @@ def test_array_x_key_when_ref() -> None:
 def test_array_x_key_when_no_schema() -> None:
     """スキーマに無い項目（正常系）。"""
     # 準備
-    data: dict[str, Any] = {"flows": [{"name": "A"}]}
+    data: YamlObject = {"flows": [{"name": "A"}]}
     # 実行
     result = fields_module.array_x_key(data, {}, "flows")
     # 検証

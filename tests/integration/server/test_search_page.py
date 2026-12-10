@@ -1,14 +1,18 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
 
-def _source(make_source: Callable[..., Any], sample_file_set: Callable[..., dict[str, str]]) -> Any:
+
+def _source(
+    make_source: Callable[..., SourceSpec], sample_file_set: Callable[..., dict[str, str]]
+) -> SourceSpec:
     """文書 2 の本文だけが語「ページング」を、語を含まない行を 2 行ずつ挟んだ 4 行に持つ sample を作る。"""
     description = "\n".join(
         [
@@ -31,8 +35,8 @@ def _source(make_source: Callable[..., Any], sample_file_set: Callable[..., dict
 
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """語を含む文書だけを一致した箇所つきで返す（正常系）。"""
@@ -62,8 +66,8 @@ def test_normal(
 
 
 def test_error_when_query_invalid(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """空の語と長すぎる語を断る（異常系）。"""
@@ -82,8 +86,8 @@ def test_error_when_query_invalid(
 
 
 def test_error_when_not_found(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """無い配信元・解決できないリビジョンを断る（異常系）。"""
@@ -101,8 +105,8 @@ def test_error_when_not_found(
 
 
 def test_error_when_revision_export_times_out(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
@@ -139,8 +143,8 @@ ASSETS_ROW = (
 
 
 def test_normal_when_search_excluded(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -16,23 +16,28 @@ from project_index.features.write.operations import (
 )
 from project_index.shared.errors import InvalidArgumentError
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
-def _decisions_table(**overrides: Any) -> DocumentTable:
+    from project_index.shared.json_types import YamlObject
+
+
+def _decisions_table(**overrides: object) -> DocumentTable:
     """共通のキーと列名の対応を持つ文書の行を返す。"""
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "id": "decisions",
         "paths": ["decisions/*.yaml"],
         "schema_path": "schemas/decision.schema.yaml",
         "metadata": {"name": "title", "description": "meta.summary"},
     }
     values.update(overrides)
-    return DocumentTable(**values)
+    return cast("Callable[..., DocumentTable]", DocumentTable)(**values)
 
 
 def test_apply_operation() -> None:
     """部分更新の組み合わせ（正常系）。"""
     # 準備
-    current = {"a": {"b": 1, "c": 2}, "tags": ["a", "b"], "d": "x"}
+    current: YamlObject = {"a": {"b": 1, "c": 2}, "tags": ["a", "b"], "d": "x"}
     operation = UpdateOp(
         op="update",
         id="doc-1",
@@ -229,7 +234,7 @@ def test_to_columns_when_data() -> None:
 def test_to_columns_when_column_name(metadata: dict[str, str], values: dict[str, str]) -> None:
     """列名をそのまま渡す（正常系）。"""
     # 準備
-    operation = UpdateOp(op="update", id="d1", expected_version="v1", set=values)
+    operation = UpdateOp(op="update", id="d1", expected_version="v1", set={**values})
     # 実行
     result = apply_module.to_columns(operation, _decisions_table(metadata=metadata), index=0)
     # 検証
@@ -249,16 +254,16 @@ def test_to_columns_when_both() -> None:
     assert "title" in exc_info.value.violations[0].rule
 
 
-def _tags_table(**overrides: Any) -> DocumentTable:
+def _tags_table(**overrides: object) -> DocumentTable:
     """`tags` を全ての要素のキー、`main_tags` を選んだ要素のキーにした文書の行を返す。"""
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "id": "rules",
         "paths": ["docs/rule/*.yaml"],
         "schema_path": "schemas/rule.schema.yaml",
         "metadata": {"tags": "tags[].name", "main_tags": "tags[main].name"},
     }
     values.update(overrides)
-    return DocumentTable(**values)
+    return cast("Callable[..., DocumentTable]", DocumentTable)(**values)
 
 
 @pytest.mark.parametrize(
@@ -277,13 +282,15 @@ def _tags_table(**overrides: Any) -> DocumentTable:
         ),
     ],
 )
-def test_expand_array_keys(change: dict[str, Any], expected: list[dict[str, Any]]) -> None:
+def test_expand_array_keys(change: YamlObject, expected: list[YamlObject]) -> None:
     """全ての要素のキーの追加・削除・置き換え（正常系）。"""
     from project_index.features.write.apply import expand_array_keys
 
     # 準備
-    current = {"tags": [{"name": "a", "main": True}, {"name": "b"}]}
-    operation = UpdateOp(op="update", id="r1", expected_version="v1", **change)
+    current: YamlObject = {"tags": [{"name": "a", "main": True}, {"name": "b"}]}
+    operation = cast("Callable[..., UpdateOp]", UpdateOp)(
+        op="update", id="r1", expected_version="v1", **change
+    )
     # 実行
     result = expand_array_keys(operation, _tags_table(), current, index=0)
     # 検証
@@ -313,15 +320,15 @@ def test_expand_array_keys(change: dict[str, Any], expected: list[dict[str, Any]
         ),
     ],
 )
-def test_expand_array_keys_when_main(
-    change: dict[str, Any], expected: list[dict[str, Any]]
-) -> None:
+def test_expand_array_keys_when_main(change: YamlObject, expected: list[YamlObject]) -> None:
     """選んだ要素のキーの操作（正常系）。"""
     from project_index.features.write.apply import expand_array_keys
 
     # 準備
-    current = {"tags": [{"name": "a", "main": True}, {"name": "c"}, {"name": "d"}]}
-    operation = UpdateOp(op="update", id="r1", expected_version="v1", **change)
+    current: YamlObject = {"tags": [{"name": "a", "main": True}, {"name": "c"}, {"name": "d"}]}
+    operation = cast("Callable[..., UpdateOp]", UpdateOp)(
+        op="update", id="r1", expected_version="v1", **change
+    )
     # 実行
     result = expand_array_keys(operation, _tags_table(), current, index=0)
     # 検証
@@ -349,7 +356,7 @@ def test_expand_array_keys_when_unknown_name() -> None:
     from project_index.features.write.apply import expand_array_keys
 
     # 準備
-    current = {"tags": [{"name": "a", "main": True}, {"name": "b"}]}
+    current: YamlObject = {"tags": [{"name": "a", "main": True}, {"name": "b"}]}
     operation = UpdateOp(op="update", id="r1", expected_version="v1", set={"main_tags": ["z"]})
     # 実行・検証
     with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
@@ -406,7 +413,7 @@ def test_expand_array_keys_when_objects(operation: Operation, expected_path: str
     from project_index.features.write.apply import expand_array_keys
 
     # 準備
-    current = (
+    current: YamlObject | None = (
         None if operation.op == "create" else {"tags": [{"name": "a", "main": True}, {"name": "b"}]}
     )
     # 実行・検証
@@ -423,13 +430,15 @@ def test_expand_array_keys_when_objects(operation: Operation, expected_path: str
         pytest.param({"set": {"main_tags": "a"}}, "operations[0].set.main_tags", id="main-tags"),
     ],
 )
-def test_expand_array_keys_when_string(change: dict[str, Any], expected_path: str) -> None:
+def test_expand_array_keys_when_string(change: YamlObject, expected_path: str) -> None:
     """配列でなく文字列 1 つ（異常系）。"""
     from project_index.features.write.apply import expand_array_keys
 
     # 準備
-    current = {"tags": [{"name": "a", "main": True}, {"name": "b"}]}
-    operation = UpdateOp(op="update", id="r1", expected_version="v1", **change)
+    current: YamlObject = {"tags": [{"name": "a", "main": True}, {"name": "b"}]}
+    operation = cast("Callable[..., UpdateOp]", UpdateOp)(
+        op="update", id="r1", expected_version="v1", **change
+    )
     # 実行・検証
     with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
         expand_array_keys(operation, _tags_table(), current, index=0)
@@ -481,7 +490,7 @@ def test_expand_array_keys_when_any_depth(operation: Operation, expected_path: s
     from project_index.features.write.apply import expand_array_keys
 
     # 準備
-    current: dict[str, Any] = {"id": "n1", "refs": [], "functions": [{"refs": []}]}
+    current: YamlObject = {"id": "n1", "refs": [], "functions": [{"refs": []}]}
     # 実行・検証
     with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
         expand_array_keys(operation, _nested_table(), current, index=0)
@@ -494,7 +503,7 @@ def test_expand_array_keys_when_any_depth_column_name() -> None:
     from project_index.features.write.apply import expand_array_keys
 
     # 準備
-    current: dict[str, Any] = {"id": "n1", "refs": [], "functions": [{"refs": []}]}
+    current: YamlObject = {"id": "n1", "refs": [], "functions": [{"refs": []}]}
     operation = UpdateOp(op="update", id="n1", expected_version="v1", set={"refs": []})
     # 実行
     result = expand_array_keys(operation, _nested_table(), current, index=0)
@@ -502,7 +511,7 @@ def test_expand_array_keys_when_any_depth_column_name() -> None:
     assert result == operation
 
 
-_FUNCTIONS_SCHEMA: dict[str, Any] = {
+_FUNCTIONS_SCHEMA: YamlObject = {
     "type": "object",
     "properties": {
         "functions": {
@@ -520,7 +529,7 @@ _FUNCTIONS_SCHEMA: dict[str, Any] = {
 def test_apply_operation_when_text_edit_ref_path() -> None:
     """参照の型の項目のパスで配列の要素の中を置き換える（正常系）。"""
     # 準備
-    current = {
+    current: YamlObject = {
         "functions": [
             {"name": "load", "process": "a書き出す"},
             {"name": "save", "process": "a書き出す"},
@@ -548,7 +557,7 @@ def test_apply_operation_when_text_edit_ref_path() -> None:
 def test_apply_operation_when_text_edit_ref_path_unresolved() -> None:
     """参照の型の項目のパスが要素を指せない（異常系）。"""
     # 準備
-    current = {"functions": [{"name": "load", "process": "a"}]}
+    current: YamlObject = {"functions": [{"name": "load", "process": "a"}]}
     operation = UpdateOp(
         op="update",
         id="doc-1",
@@ -573,7 +582,7 @@ def _assert_field_fix(fix: str) -> None:
     assert "`set`・`add_to`・`remove_from`" in fix
 
 
-def _functions_content() -> dict[str, Any]:
+def _functions_content() -> YamlObject:
     """`x-key` の配列 `functions` が `load`・`save`・`save` の内容を返却する。"""
     return {
         "functions": [
@@ -620,7 +629,7 @@ def test_apply_operation_when_text_edit_path_invalid() -> None:
     _assert_field_fix(violation.fix)
 
 
-_MODELS_SCHEMA: dict[str, Any] = {
+_MODELS_SCHEMA: YamlObject = {
     "type": "object",
     "properties": {
         "models": {
@@ -638,7 +647,7 @@ _MODELS_SCHEMA: dict[str, Any] = {
 }
 
 
-def _models_content() -> dict[str, Any]:
+def _models_content() -> YamlObject:
     """`x-key` の配列 `models` を持つ内容を返す。"""
     return {
         "models": [
@@ -669,7 +678,7 @@ def test_apply_operation_when_add_to_ref_path() -> None:
     }
 
 
-_SET_SCHEMA: dict[str, Any] = {
+_SET_SCHEMA: YamlObject = {
     "type": "object",
     "properties": {
         "models": {
@@ -690,7 +699,7 @@ _SET_SCHEMA: dict[str, Any] = {
 }
 
 
-def _set_content() -> dict[str, Any]:
+def _set_content() -> YamlObject:
     """`#` で始まる `set` のキーのテストに使う内容を返す。"""
     return {
         "models": [
@@ -864,7 +873,7 @@ def test_apply_operation_when_unset_unresolved() -> None:
     assert current == _models_content()
 
 
-_FLOWS_SCHEMA: dict[str, Any] = {
+_FLOWS_SCHEMA: YamlObject = {
     "type": "object",
     "properties": {
         "flows": {
@@ -880,7 +889,7 @@ _FLOWS_SCHEMA: dict[str, Any] = {
 }
 
 
-def _flows_content() -> dict[str, Any]:
+def _flows_content() -> YamlObject:
     """`x-key` の配列 `flows` を持つ内容を返す。"""
     return {
         "flows": [
@@ -973,7 +982,7 @@ def test_expand_array_keys_when_remove_then_add() -> None:
     from project_index.features.write.apply import expand_array_keys
 
     # 準備
-    current = {"tags": [{"name": "a", "main": True}, {"name": "b"}]}
+    current: YamlObject = {"tags": [{"name": "a", "main": True}, {"name": "b"}]}
     operation = UpdateOp(
         op="update",
         id="r1",
@@ -994,7 +1003,7 @@ def test_apply_operation_when_skipped() -> None:
     )
 
     # 準備
-    current = {"notes": {"mcp/server.py の補足": "x"}, "labels": ["a"]}
+    current: YamlObject = {"notes": {"mcp/server.py の補足": "x"}, "labels": ["a"]}
     operation = UpdateOp(
         op="update",
         id="d1",
@@ -1023,7 +1032,7 @@ def test_expand_array_keys_when_remove_from_missing_name() -> None:
     )
 
     # 準備
-    current = {"tags": [{"name": "a", "main": True}]}
+    current: YamlObject = {"tags": [{"name": "a", "main": True}]}
     operation = UpdateOp(
         op="update",
         id="r1",

@@ -1,18 +1,24 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
 from project_index.shared.errors import Violation
 from project_index.shared.schema_check import (
+    SchemaValidator,
     _as_list,
     _from_error,
-    _iter_errors,
     format_path,
+    iter_validation_errors,
     schema_violations,
 )
+
+if TYPE_CHECKING:
+    from referencing.jsonschema import SchemaRegistry
+
+    from project_index.shared.json_types import YamlObject
 
 
 def test_format_path() -> None:
@@ -68,8 +74,10 @@ def test_as_list_when_not_list() -> None:
 def test_from_error_when_required() -> None:
     """必須のキーが無い誤りは無いキーごと（正常系）。"""
     # 準備
-    schema: dict[str, Any] = {"properties": {"s": {"required": ["a", "b"]}}}
-    [error] = _iter_errors(Draft202012Validator(schema), {"s": {"a": 1}})
+    schema: YamlObject = {"properties": {"s": {"required": ["a", "b"]}}}
+    [error] = iter_validation_errors(
+        cast("SchemaValidator", Draft202012Validator(schema)), {"s": {"a": 1}}
+    )
     # 実行
     result = _from_error(error)
     # 検証
@@ -79,8 +87,10 @@ def test_from_error_when_required() -> None:
 def test_from_error_when_additional_properties() -> None:
     """知らないキーの誤りはキーごと（正常系）。"""
     # 準備
-    schema: dict[str, Any] = {"properties": {"a": {}}, "additionalProperties": False}
-    [error] = _iter_errors(Draft202012Validator(schema), {"a": 1, "x": 2})
+    schema: YamlObject = {"properties": {"a": {}}, "additionalProperties": False}
+    [error] = iter_validation_errors(
+        cast("SchemaValidator", Draft202012Validator(schema)), {"a": 1, "x": 2}
+    )
     # 実行
     result = _from_error(error)
     # 検証
@@ -90,8 +100,10 @@ def test_from_error_when_additional_properties() -> None:
 def test_from_error_when_type() -> None:
     """型の誤り（正常系）。"""
     # 準備
-    schema: dict[str, Any] = {"properties": {"a": {"type": "string"}}}
-    [error] = _iter_errors(Draft202012Validator(schema), {"a": 1})
+    schema: YamlObject = {"properties": {"a": {"type": "string"}}}
+    [error] = iter_validation_errors(
+        cast("SchemaValidator", Draft202012Validator(schema)), {"a": 1}
+    )
     # 実行
     result = _from_error(error)
     # 検証
@@ -101,8 +113,8 @@ def test_from_error_when_type() -> None:
 def test_from_error_when_enum() -> None:
     """列挙の誤り（最上位）（正常系）。"""
     # 準備
-    schema: dict[str, Any] = {"enum": ["x", "y"]}
-    [error] = _iter_errors(Draft202012Validator(schema), "z")
+    schema: YamlObject = {"enum": ["x", "y"]}
+    [error] = iter_validation_errors(cast("SchemaValidator", Draft202012Validator(schema)), "z")
     # 実行
     result = _from_error(error)
     # 検証
@@ -112,8 +124,8 @@ def test_from_error_when_enum() -> None:
 def test_from_error_when_other() -> None:
     """その他の誤りは誤りの message（正常系）。"""
     # 準備
-    schema: dict[str, Any] = {"minimum": 1}
-    [error] = _iter_errors(Draft202012Validator(schema), 0)
+    schema: YamlObject = {"minimum": 1}
+    [error] = iter_validation_errors(cast("SchemaValidator", Draft202012Validator(schema)), 0)
     # 実行
     result = _from_error(error)
     # 検証
@@ -123,7 +135,7 @@ def test_from_error_when_other() -> None:
 def test_schema_violations() -> None:
     """違反が無い（正常系）。"""
     # 準備
-    schema: dict[str, Any] = {"type": "object"}
+    schema: YamlObject = {"type": "object"}
     # 実行
     result = schema_violations(schema, {})
     # 検証
@@ -133,7 +145,7 @@ def test_schema_violations() -> None:
 def test_schema_violations_when_many() -> None:
     """違反を全て集め、項目のパスの順に並べる（正常系）。"""
     # 準備
-    schema: dict[str, Any] = {"properties": {"a": {"type": "string"}, "b": {"type": "string"}}}
+    schema: YamlObject = {"properties": {"a": {"type": "string"}, "b": {"type": "string"}}}
     # 実行
     result = schema_violations(schema, {"b": 1, "a": 1})
     # 検証
@@ -149,9 +161,20 @@ def test_schema_violations_when_registry() -> None:
             "$defs": {"name": {"type": "string"}},
         }
     )
-    registry: Registry[object] = Registry[object]().with_resource("common.json", common)
-    schema: dict[str, Any] = {"$ref": "common.json#/$defs/name"}
+    empty: SchemaRegistry = Registry()
+    registry = empty.with_resource("common.json", common)
+    schema: YamlObject = {"$ref": "common.json#/$defs/name"}
     # 実行
     result = schema_violations(schema, 1, registry=registry)
     # 検証
     assert result == [Violation(path="$", rule="型が違う（期待: string）")]
+
+
+def test_iter_validation_errors() -> None:
+    """YAML から読んだ値の誤りを並べる（正常系）。"""
+    # 準備
+    validator = Draft202012Validator({"type": "object", "properties": {"a": {"type": "string"}}})
+    # 実行
+    errors = iter_validation_errors(cast("SchemaValidator", validator), {"a": 1})
+    # 検証
+    assert [list(error.absolute_path) for error in errors] == [["a"]]

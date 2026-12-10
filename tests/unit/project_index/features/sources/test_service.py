@@ -4,7 +4,7 @@ import contextlib
 import json
 import logging
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from jsonschema import Draft202012Validator
@@ -35,18 +35,20 @@ from project_index.features.sources.types import (
     SourceConfig,
 )
 from project_index.shared.errors import ValidationFailedError, Violation
+from project_index.shared.narrowing import as_yaml_list
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
 
     from project_index.features.settings.types import SourceEntry
+    from project_index.shared.json_types import YamlObject, YamlValue
 
 RULE_SCHEMA = "title: rule\ntype: object\n"
 
 
-def _config_value(**overrides: Any) -> dict[str, Any]:
+def _config_value(**overrides: YamlValue) -> YamlObject:
     """検証を通る最小の配信元の設定の値を返す。"""
-    value: dict[str, Any] = {
+    value: YamlObject = {
         "name": "sample",
         "documents": [
             {
@@ -101,7 +103,7 @@ def test_validate_source_config_when_unknown_key(source_root: Path) -> None:
 def test_validate_source_config_when_duplicate_id(source_root: Path) -> None:
     """行の ID が重なる（正常系）。"""
     # 準備
-    row = {
+    row: YamlObject = {
         "id": "a",
         "paths": ["docs/*.yaml"],
         "schema": "schemas/rule.schema.yaml",
@@ -116,7 +118,7 @@ def test_validate_source_config_when_duplicate_id(source_root: Path) -> None:
 def test_validate_source_config_when_dangling_reference(source_root: Path) -> None:
     """無い ID を指す（正常系）。"""
     # 準備
-    row = {
+    row: YamlValue = {
         "id": "rules",
         "paths": ["docs/*.yaml"],
         "schema": "schemas/rule.schema.yaml",
@@ -132,7 +134,7 @@ def test_validate_source_config_when_dangling_reference(source_root: Path) -> No
 def test_validate_source_config_when_schema_missing(source_root: Path) -> None:
     """スキーマのファイルが無い（正常系）。"""
     # 準備
-    row = {"id": "rules", "paths": ["docs/*.yaml"], "schema": "schemas/none.yaml"}
+    row: YamlValue = {"id": "rules", "paths": ["docs/*.yaml"], "schema": "schemas/none.yaml"}
     value = _config_value(documents=[row])
     # 実行
     result = validate_source_config(value, root=source_root)
@@ -155,7 +157,11 @@ def test_validate_source_config_when_schema_broken(
     assert result[0].rule.startswith("スキーマを YAML として読み込めない:")
 
 
-SPEC_ROW = {"id": "specs", "paths": ["docs/spec/*.yaml"], "schema": "schemas/spec.schema.yaml"}
+SPEC_ROW: YamlObject = {
+    "id": "specs",
+    "paths": ["docs/spec/*.yaml"],
+    "schema": "schemas/spec.schema.yaml",
+}
 
 
 @pytest.fixture
@@ -172,7 +178,7 @@ def test_check_source_config_when_row_violation(broken_spec_root: Path) -> None:
     """行に閉じる違反だけ（正常系）。"""
     # 準備
     value = _config_value()
-    value["documents"].append(dict(SPEC_ROW))
+    as_yaml_list(value["documents"]).append(dict(SPEC_ROW))
     # 実行
     result = check_source_config(value, root=broken_spec_root)
     # 検証
@@ -185,8 +191,8 @@ def test_check_source_config_when_source_violation(broken_spec_root: Path) -> No
     """配信元に及ぶ違反（正常系）。"""
     # 準備
     value = _config_value()
-    value["documents"].append(dict(SPEC_ROW))
-    value["documents"].append(dict(SPEC_ROW))
+    as_yaml_list(value["documents"]).append(dict(SPEC_ROW))
+    as_yaml_list(value["documents"]).append(dict(SPEC_ROW))
     # 実行
     result = check_source_config(value, root=broken_spec_root)
     # 検証
@@ -208,7 +214,7 @@ def test_excluded_rows() -> None:
     """行に閉じる違反の行（正常系）。"""
     # 準備
     value = _config_value()
-    value["documents"].append(dict(SPEC_ROW))
+    as_yaml_list(value["documents"]).append(dict(SPEC_ROW))
     violations = ConfigViolations(
         source=(),
         rows={
@@ -231,7 +237,7 @@ def test_excluded_rows_when_source_violation() -> None:
     """配信元に及ぶ違反があれば除外しない（正常系）。"""
     # 準備
     value = _config_value()
-    value["documents"].append(dict(SPEC_ROW))
+    as_yaml_list(value["documents"]).append(dict(SPEC_ROW))
     violations = ConfigViolations(
         source=(Violation(path="documents[2].id", rule="ID が重なる"),),
         rows={
@@ -247,7 +253,7 @@ def test_excluded_rows_when_source_violation() -> None:
 def test_validate_source_config_when_body_file_without_records(source_root: Path) -> None:
     """`records` の無い行が `body_file` を持つ（正常系）。"""
     # 準備
-    row = {
+    row: YamlValue = {
         "id": "rules",
         "paths": ["docs/rule/*.yaml"],
         "schema": "schemas/rule.schema.yaml",
@@ -265,7 +271,7 @@ def test_validate_source_config_when_body_file_without_records(source_root: Path
 def test_validate_source_config_when_write_dates(source_root: Path) -> None:
     """`write_dates` の型（正常系）。"""
     # 準備
-    row = {
+    row: YamlObject = {
         "id": "rules",
         "paths": ["docs/rule/*.yaml"],
         "schema": "schemas/rule.schema.yaml",
@@ -283,7 +289,7 @@ def test_validate_source_config_when_write_dates(source_root: Path) -> None:
 def test_validate_source_config_when_outside_root(source_root: Path) -> None:
     """配信元の外を指す（正常系）。"""
     # 準備
-    row = {
+    row: YamlValue = {
         "id": "rules",
         "paths": ["../x/*.md"],
         "schema": "schemas/rule.schema.yaml",
@@ -298,7 +304,7 @@ def test_validate_source_config_when_outside_root(source_root: Path) -> None:
 def test_validate_source_config_when_exclude_has_slash(source_root: Path) -> None:
     """除外の名前に `/` を含む値を許す（正常系）。"""
     # 準備
-    row = {
+    row: YamlValue = {
         "id": "rules",
         "paths": ["docs/rule/*.yaml"],
         "schema": "schemas/rule.schema.yaml",
@@ -314,7 +320,7 @@ def test_validate_source_config_when_exclude_has_slash(source_root: Path) -> Non
 def test_validate_source_config_when_legacy_keys(source_root: Path) -> None:
     """前の形式のキー（正常系）。"""
     # 準備
-    row = {
+    row: YamlValue = {
         "id": "rules",
         "type": "yaml",
         "paths": ["docs/rule/*.yaml"],
@@ -741,9 +747,9 @@ def test_load_source_at_when_unchanged(
     calls: list[Path | None] = []
     original = service_module.assemble_source
 
-    def counting_assemble_source(*args: Any, **kwargs: Any) -> Any:
-        calls.append(kwargs.get("root_override"))
-        return original(*args, **kwargs)
+    def counting_assemble_source(*args: object, **kwargs: object) -> object:
+        calls.append(cast("Path | None", kwargs.get("root_override")))
+        return cast("Callable[..., object]", original)(*args, **kwargs)
 
     monkeypatch.setattr(service_module, "assemble_source", counting_assemble_source)
     # 実行
@@ -1159,7 +1165,7 @@ def brain_files() -> dict[str, str]:
 def test_validate_source_config_when_paths_outside_base(source_root: Path) -> None:
     """paths が基準のフォルダの外（正常系）。"""
     # 準備
-    row = {
+    row: YamlValue = {
         "id": "rules",
         "paths": ["docs/*.yaml", "../outside/*.yaml"],
         "schema": "schemas/rule.schema.yaml",
@@ -1177,7 +1183,7 @@ def test_validate_source_config_when_paths_base_and_paths_invalid(source_root: P
     """paths_base と paths の違反を並べる（正常系）。"""
     # 準備
     (source_root / "sub").mkdir()
-    row = {
+    row: YamlValue = {
         "id": "rules",
         "paths": ["docs/*.yaml", "../outside/*.yaml"],
         "schema": "schemas/rule.schema.yaml",
@@ -1504,9 +1510,9 @@ def test_validate_source_config_when_schema_checked_once(
     calls: list[object] = []
     real = Draft202012Validator.check_schema
 
-    def counting(cls: type[Draft202012Validator], schema: Any, **kwargs: Any) -> None:
+    def counting(cls: type[Draft202012Validator], schema: object, **kwargs: object) -> None:
         calls.append(schema)
-        real(schema, **kwargs)
+        cast("Callable[..., None]", real)(schema, **kwargs)
 
     monkeypatch.setattr(Draft202012Validator, "check_schema", classmethod(counting))
     # 実行
@@ -1554,7 +1560,7 @@ def test_assemble_values_when_metadata_only_kinds(
     """本文の直コミットを断る種類を読む（正常系）。"""
     # 準備
     write_files(tmp_path, sample_files)
-    rows = [
+    rows: YamlValue = [
         {"id": kind, "paths": [f"docs/{kind}/*.yaml"], "schema": "schemas/rule.schema.yaml"}
         for kind in ("note", "files", "memo")
     ]
@@ -1733,7 +1739,7 @@ def test_source_worktree_branches(
 def test_validate_source_config_when_search_exclude_invalid(source_root: Path) -> None:
     """既定の検索から除く条件の誤り（異常系）。"""
     # 準備
-    row = {"paths": ["docs/rule/*.yaml"], "schema": "schemas/rule.schema.yaml"}
+    row: YamlObject = {"paths": ["docs/rule/*.yaml"], "schema": "schemas/rule.schema.yaml"}
     value = _config_value(
         documents=[
             {
@@ -1776,7 +1782,7 @@ def test_validate_source_config_when_search_exclude(source_root: Path) -> None:
     assert result == []
 
 
-_SQLITE = {
+_SQLITE: YamlObject = {
     "file": "data/notes.db",
     "table": "notes",
     "columns": [{"name": "id", "description": "ID"}, {"name": "title", "description": "タイトル"}],
@@ -1812,7 +1818,7 @@ def test_validate_source_config_when_sqlite(source_root: Path) -> None:
     ],
 )
 def test_validate_source_config_when_sqlite_with_file_keys(
-    source_root: Path, row: dict[str, Any], key: str
+    source_root: Path, row: YamlObject, key: str
 ) -> None:
     """sqlite とファイルの行のキーを一緒に持つ行を違反にする（異常系）。"""
     # 準備
@@ -1838,7 +1844,7 @@ def test_validate_source_config_when_sqlite_with_file_keys(
     ],
 )
 def test_validate_source_config_when_sqlite_invalid(
-    source_root: Path, override: dict[str, Any], path: str
+    source_root: Path, override: YamlObject, path: str
 ) -> None:
     """sqlite のキーの型と範囲を検証する（異常系）。"""
     # 準備

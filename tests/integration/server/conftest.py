@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterator
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -26,10 +26,18 @@ from project_index.features.sources.registry import SourceRegistry
 from project_index.integrations.git import GitError
 from project_index.main import Handlers, build_handlers, start_loading
 from project_index.server.app import build_app
+from project_index.shared.json_types import YamlObject
 from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
+
     import httpx
+    from fastapi import FastAPI
+
+    from project_index.features.settings.types import SourceEntry
+    from project_index.features.sources.schema_ref import SchemaRefLookup
+    from project_index.features.sources.types import ServedSource, SourceStatus
 
 LOCAL_BASE_URL = "http://127.0.0.1:8786"
 # 読み込みを止めた配信元の合図を待つ上限と、読み込みのスレッドの終わりを待つ上限
@@ -100,12 +108,12 @@ class ToolResult:
 
     is_error: bool
     text: str
-    structured: dict[str, Any] | None
+    structured: YamlObject | None
 
     @property
-    def data(self) -> Any:
-        """本文を JSON として読んだ値を返す。"""
-        return json.loads(self.text)
+    def data(self) -> YamlObject:
+        """本文を JSON として読んだ値を返す（ツールの本文は JSON のオブジェクト）。"""
+        return cast("YamlObject", json.loads(self.text))
 
 
 @dataclass
@@ -162,11 +170,11 @@ class ServerEnv:
                 raise AssertionError(message)
             time.sleep(0.05)
 
-    def call(self, name: str, **arguments: Any) -> ToolResult:
+    def call(self, name: str, **arguments: object) -> ToolResult:
         """`/mcp` のツールを HTTP で呼ぶ。"""
         return self._call("/mcp/", name, arguments)
 
-    def call_admin(self, name: str, **arguments: Any) -> ToolResult:
+    def call_admin(self, name: str, **arguments: object) -> ToolResult:
         """`/_admin/mcp` のツールを HTTP で呼ぶ。"""
         return self._call("/_admin/mcp/", name, arguments)
 
@@ -179,7 +187,7 @@ class ServerEnv:
         )
         return [tool["name"] for tool in response.json()["result"]["tools"]]
 
-    def _call(self, path: str, name: str, arguments: dict[str, Any]) -> ToolResult:
+    def _call(self, path: str, name: str, arguments: dict[str, object]) -> ToolResult:
         """JSON-RPC の `tools/call` を送って結果を読む。"""
         response = self.client.post(
             path,
@@ -218,7 +226,7 @@ def sample_config(
     )
 
 
-def sample_doc(doc_id: str, name: str, **fields: Any) -> str:
+def sample_doc(doc_id: str, name: str, **fields: object) -> str:
     """`sample` の種類の文書の YAML を作る。"""
     lines = [f"id: {doc_id}", f"name: {name}"]
     for key, value in fields.items():
@@ -792,7 +800,13 @@ def make_loading_server(
         loaded: list[str] = []
         waiting = threading.Event()
 
-        def load(entry: Any, *, index: int, lookup: Any = None, unit: Any = None) -> Any:
+        def load(
+            entry: SourceEntry,
+            *,
+            index: int,
+            lookup: SchemaRefLookup | None = None,
+            unit: Callable[[], AbstractContextManager[None]] | None = None,
+        ) -> tuple[ServedSource | None, SourceStatus]:
             # `id` を持たない行は、配信元のフォルダの名前で見分ける
             name = entry.id or Path(entry.config[0]).parent.name
             order.append(name)
@@ -809,8 +823,10 @@ def make_loading_server(
 
         monkeypatch.setattr(registry_module, "load_source", load)
 
-        def make_registry(**kwargs: Any) -> SourceRegistry:
-            return SourceRegistry(**kwargs, on_waiting=waiting.set)
+        def make_registry(**kwargs: object) -> SourceRegistry:
+            return cast("Callable[..., SourceRegistry]", SourceRegistry)(
+                **kwargs, on_waiting=waiting.set
+            )
 
         monkeypatch.setattr(main_module, "SourceRegistry", make_registry)
         state_dir = tmp_path / "state"
@@ -852,13 +868,13 @@ def make_loading_server(
 
 
 @pytest.fixture
-def serve_in_thread() -> Iterator[Callable[[Any, int], None]]:
+def serve_in_thread() -> Iterator[Callable[[FastAPI, int], None]]:
     """アプリを uvicorn で 127.0.0.1 のポートに待ち受けさせる関数を返す（終了時に止める）。"""
     import uvicorn
 
     servers: list[tuple[uvicorn.Server, threading.Thread]] = []
 
-    def _serve(app: Any, port: int) -> None:
+    def _serve(app: FastAPI, port: int) -> None:
         server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None))
         thread = threading.Thread(target=server.run, daemon=True)
         thread.start()
@@ -985,7 +1001,7 @@ def migrations_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def write_steps(migrations_root: Path) -> Callable[..., None]:
     """移し替えの手順のファイル（`{kind}/{バージョン}/steps.yaml`）を書く関数を返す。"""
 
-    def _write(kind: str, version: str, steps: list[dict[str, Any]]) -> None:
+    def _write(kind: str, version: str, steps: list[YamlObject]) -> None:
         target = migrations_root / kind / version / "steps.yaml"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps({"steps": steps}, ensure_ascii=False), encoding="utf-8")
@@ -1119,12 +1135,12 @@ RESTART_WAIT_SEC = 90
 
 
 @pytest.fixture
-def call_tool() -> Callable[..., dict[str, Any]]:
+def call_tool() -> Callable[..., YamlObject]:
     """起動した子プロセスの MCP のツールを JSON-RPC で呼び、結果の辞書を返す関数を返す。"""
 
     def _call(
-        client: httpx.Client, port: int, endpoint: str, name: str, **arguments: Any
-    ) -> dict[str, Any]:
+        client: httpx.Client, port: int, endpoint: str, name: str, **arguments: object
+    ) -> YamlObject:
         response = client.post(
             f"http://127.0.0.1:{port}{endpoint}",
             headers=MCP_HEADERS,
@@ -1135,7 +1151,7 @@ def call_tool() -> Callable[..., dict[str, Any]]:
                 "params": {"name": name, "arguments": arguments},
             },
         )
-        result: dict[str, Any] = response.json()["result"]
+        result: YamlObject = response.json()["result"]
         return result
 
     return _call

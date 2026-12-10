@@ -4,7 +4,7 @@ import dataclasses
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -59,6 +59,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
 
+    from project_index.features.write.commit_documents import CommitDocumentsPending
     from project_index.shared.deadline import CallLimits
 
 
@@ -88,12 +89,10 @@ class WriteEnv:
     workplace: Path | None = None
 
     def write(
-        self, now: datetime | None = None, limits: CallLimits | None = None, **request: Any
+        self, now: datetime | None = None, limits: CallLimits | None = None, **request: object
     ) -> WriteResult:
-        # 期限を渡すテストだけ `limits` を渡す
-        extra: dict[str, Any] = {} if limits is None else {"limits": limits}
         return write_docs(
-            WriteRequest(cwd=str(self.workplace or self.worktree), **request),
+            WriteRequest.model_validate({"cwd": str(self.workplace or self.worktree), **request}),
             registry=self.registry,
             store=self.store,
             checker=self.checker,
@@ -102,21 +101,19 @@ class WriteEnv:
             repo_locks=self.repo_locks,
             timeout_sec=10,
             now=now,
-            **extra,
+            limits=limits,
         )
 
-    def delete(self, limits: CallLimits | None = None, **request: Any) -> DeleteResult:
-        # 期限を渡すテストだけ `limits` を渡す
-        extra: dict[str, Any] = {} if limits is None else {"limits": limits}
+    def delete(self, limits: CallLimits | None = None, **request: object) -> DeleteResult:
         return delete_docs(
-            DeleteRequest(cwd=str(self.worktree), **request),
+            DeleteRequest.model_validate({"cwd": str(self.worktree), **request}),
             registry=self.registry,
             store=self.store,
             checker=self.checker,
             locks=self.locks,
             repo_locks=self.repo_locks,
             timeout_sec=10,
-            **extra,
+            limits=limits,
         )
 
 
@@ -144,7 +141,7 @@ def make_env(
         tables: list[DocumentTable] | None = None,
         generators: list[ScriptEntry] | None = None,
         config_dir: str | None = None,
-        **config_overrides: Any,
+        **config_overrides: object,
     ) -> WriteEnv:
         clone = git_repo(
             files
@@ -330,12 +327,12 @@ def _no_reload() -> None:
 def _commit_documents(
     commit_env: CommitEnv,
     reload_sources: Callable[[], object] = _no_reload,
-    **request: Any,
+    **request: object,
 ) -> CommitDocumentsResult:
     """書き込みと削除の直コミットを、コミットの説明を付けて呼ぶ。"""
     env = commit_env.env
     return commit_documents(
-        CommitDocumentsRequest(
+        cast("Callable[..., CommitDocumentsRequest]", CommitDocumentsRequest)(
             source="sample", commit=CommitSpec(message="docs: 更新する"), **request
         ),
         registry=env.registry,
@@ -499,7 +496,7 @@ def test_commit_documents_when_sqlite_kind(
     env.registry = make_registry(source)
     git_calls: list[list[str]] = []
 
-    def recording(args: list[str], *_rest: Any, **_kwargs: Any) -> Any:
+    def recording(args: list[str], *_rest: object, **_kwargs: object) -> str | bytes:
         git_calls.append(list(args))
         msg = "git を呼んだ"
         raise AssertionError(msg)
@@ -929,11 +926,11 @@ def _git_common_dir(run_git: Callable[..., str], folder: Path) -> Path:
     return Path(run_git(folder, "rev-parse", "--path-format=absolute", "--git-common-dir").strip())
 
 
-def _commit_documents_locked(commit_env: CommitEnv, **request: Any) -> Any:
+def _commit_documents_locked(commit_env: CommitEnv, **request: object) -> CommitDocumentsPending:
     """排他の中の直コミットを、コミットの説明を付けて呼ぶ。"""
     env = commit_env.env
     return commit_documents_locked(
-        CommitDocumentsRequest(
+        cast("Callable[..., CommitDocumentsRequest]", CommitDocumentsRequest)(
             source="sample", commit=CommitSpec(message="docs: 更新する"), **request
         ),
         registry=env.registry,
@@ -976,10 +973,10 @@ def test_finish_commit_documents_when_conflict(
     held: list[bool] = []
     original = commit_documents_module.run_conflict_script
 
-    def recording(*args: Any, **kwargs: Any) -> Any:
+    def recording(*args: object, **kwargs: object) -> object:
         with env.locks.hold("sample", timeout=0):
             held.append(True)
-        return original(*args, **kwargs)
+        return cast("Callable[..., object]", original)(*args, **kwargs)
 
     monkeypatch.setattr(commit_documents_module, "run_conflict_script", recording)
     pending = _commit_documents_locked(commit_env, writes=_update_doc_1(), base_commit=base)
