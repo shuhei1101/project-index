@@ -1,0 +1,1 @@
+# schemas/openapi.json の既定値を持つ配列・辞書と、端末の設定の direct_commit のキーを実際の応答に合わせる
