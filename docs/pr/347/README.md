@@ -1,0 +1,1 @@
+# サーバーのログを JSON Lines にし、環境変数と端末の設定を pydantic-settings の Settings で読み込む
