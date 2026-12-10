@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Annotated, ClassVar, Literal
+from typing import Annotated, ClassVar, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -50,14 +50,12 @@ class SourceDirectCommit(BaseModel):
     # 種類の ID → glob。記載した種類は `scope` の代わりに使用する
     kinds: dict[str, list[str]] = Field(default_factory=dict[str, list[str]])
     # 作業場所を持たない書き込みの API から直コミットできる種類の ID。既定はどの種類もできない
-    write_api_kinds: list[str] = Field(
-        default_factory=list[str], serialization_alias="writeApiKinds"
-    )
+    write_api_kinds: list[str] = Field(default_factory=list[str])
     # 作業場所を持たない書き込みの API から配信元の設定を直コミットできるか。既定はできない
-    write_api_config: bool = Field(default=False, serialization_alias="writeApiConfig")
+    write_api_config: bool = False
     # 書き込みの API が衝突して修正をブランチに残した後に実行するスクリプト。
-    # 端末の設定のファイルからだけ読み、端末の設定の API は返さず、受け取ったら断る
-    on_conflict: OnConflictScript | None = Field(default=None, exclude=True)
+    # 端末の設定のファイルからだけ読み、端末の設定の API は受け取ったら断り、取得の応答は持たない
+    on_conflict: OnConflictScript | None = None
 
 
 class SourceEntry(BaseModel):
@@ -272,6 +270,33 @@ class SettingsSourceAddResponse(ApiModel):
     warnings: list[SettingsWarning] = Field(default_factory=list[SettingsWarning])
 
 
+class SettingsSourceDirectCommit(ApiModel):
+    """端末の設定の取得の `sources[].directCommit`（衝突したときのスクリプトを除く）。"""
+
+    scope: list[str]
+    kinds: dict[str, list[str]]
+    write_api_kinds: list[str]
+    write_api_config: bool
+
+    @classmethod
+    def from_domain(cls, direct_commit: SourceDirectCommit) -> Self | None:
+        """端末の設定の行の `direct_commit` から応答の構造を作る。"""
+        # 何も記載していない行（全て空で配信元の設定も直コミットできない）は応答に出さない
+        if not (
+            direct_commit.scope
+            or direct_commit.kinds
+            or direct_commit.write_api_kinds
+            or direct_commit.write_api_config
+        ):
+            return None
+        return cls(
+            scope=list(direct_commit.scope),
+            kinds={kind: list(globs) for kind, globs in direct_commit.kinds.items()},
+            write_api_kinds=list(direct_commit.write_api_kinds),
+            write_api_config=direct_commit.write_api_config,
+        )
+
+
 class SettingsSourceRow(ApiModel):
     """端末の設定の取得の `sources[]` の 1 行（行の値に配信元の状態を重ねたもの）。"""
 
@@ -285,8 +310,8 @@ class SettingsSourceRow(ApiModel):
     outside_read: bool
     # 書いていない行は JSON にキーを出さない
     storage: SourceStorage | None = Field(default=None, exclude_if=lambda value: value is None)
-    # scope・kinds がどちらも空の行は None にし、JSON にキーを出さない
-    direct_commit: SourceDirectCommit | None = Field(
+    # 何も記載していない行は None にし、JSON にキーを出さない
+    direct_commit: SettingsSourceDirectCommit | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
 

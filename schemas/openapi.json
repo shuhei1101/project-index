@@ -952,7 +952,8 @@
               "type": "string"
             },
             "title": "Values",
-            "type": "array"
+            "type": "array",
+            "default": []
           },
           "match": {
             "default": "any",
@@ -1401,7 +1402,8 @@
               "type": "string"
             },
             "title": "Tags",
-            "type": "array"
+            "type": "array",
+            "default": []
           },
           "visibility": {
             "anyOf": [
@@ -1505,7 +1507,8 @@
               "type": "string"
             },
             "title": "Tags",
-            "type": "array"
+            "type": "array",
+            "default": []
           },
           "visibility": {
             "anyOf": [
@@ -1676,7 +1679,8 @@
               "type": "string"
             },
             "title": "Itemversions",
-            "type": "object"
+            "type": "object",
+            "default": {}
           }
         },
         "required": [
@@ -1987,21 +1991,24 @@
               "$ref": "#/components/schemas/RefItem"
             },
             "title": "Branches",
-            "type": "array"
+            "type": "array",
+            "default": []
           },
           "tags": {
             "items": {
               "$ref": "#/components/schemas/RefItem"
             },
             "title": "Tags",
-            "type": "array"
+            "type": "array",
+            "default": []
           },
           "commits": {
             "items": {
               "$ref": "#/components/schemas/CommitItem"
             },
             "title": "Commits",
-            "type": "array"
+            "type": "array",
+            "default": []
           }
         },
         "required": [
@@ -2157,7 +2164,8 @@
               "$ref": "#/components/schemas/SettingsSourceStatus"
             },
             "title": "Sources",
-            "type": "array"
+            "type": "array",
+            "default": []
           },
           "version": {
             "title": "Version",
@@ -2168,7 +2176,8 @@
               "$ref": "#/components/schemas/SettingsWarning"
             },
             "title": "Warnings",
-            "type": "array"
+            "type": "array",
+            "default": []
           }
         },
         "required": [
@@ -2176,6 +2185,47 @@
           "version"
         ],
         "title": "SettingsSourceAddResponse",
+        "type": "object"
+      },
+      "SettingsSourceDirectCommit": {
+        "description": "端末の設定の取得の `sources[].directCommit`（衝突したときのスクリプトを除く）。",
+        "properties": {
+          "scope": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scope",
+            "type": "array"
+          },
+          "kinds": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Kinds",
+            "type": "object"
+          },
+          "writeApiKinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Writeapikinds",
+            "type": "array"
+          },
+          "writeApiConfig": {
+            "title": "Writeapiconfig",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scope",
+          "kinds",
+          "writeApiKinds",
+          "writeApiConfig"
+        ],
+        "title": "SettingsSourceDirectCommit",
         "type": "object"
       },
       "SettingsSourcePatchRequest": {
@@ -2240,7 +2290,8 @@
               "$ref": "#/components/schemas/SourceViolation"
             },
             "title": "Errors",
-            "type": "array"
+            "type": "array",
+            "default": []
           },
           "configVersion": {
             "anyOf": [
@@ -2271,7 +2322,7 @@
           "directCommit": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/SourceDirectCommit"
+                "$ref": "#/components/schemas/SettingsSourceDirectCommit"
               },
               {
                 "type": "null"
@@ -2313,7 +2364,8 @@
               "$ref": "#/components/schemas/SourceViolation"
             },
             "title": "Errors",
-            "type": "array"
+            "type": "array",
+            "default": []
           },
           "configVersion": {
             "anyOf": [
@@ -2372,7 +2424,8 @@
               "$ref": "#/components/schemas/SettingsWarning"
             },
             "title": "Warnings",
-            "type": "array"
+            "type": "array",
+            "default": []
           }
         },
         "required": [
@@ -2404,7 +2457,8 @@
               "$ref": "#/components/schemas/SettingsWarning"
             },
             "title": "Warnings",
-            "type": "array"
+            "type": "array",
+            "default": []
           }
         },
         "required": [
@@ -2430,7 +2484,8 @@
               "$ref": "#/components/schemas/SettingsWarning"
             },
             "title": "Warnings",
-            "type": "array"
+            "type": "array",
+            "default": []
           },
           "version": {
             "title": "Version",
@@ -2471,7 +2526,8 @@
               "type": "string"
             },
             "title": "Metadataonlykinds",
-            "type": "array"
+            "type": "array",
+            "default": []
           }
         },
         "title": "SourceConfigDirectCommit",
@@ -2635,7 +2691,8 @@
               "type": "string"
             },
             "title": "Scope",
-            "type": "array"
+            "type": "array",
+            "default": []
           },
           "kinds": {
             "additionalProperties": {
@@ -2645,14 +2702,16 @@
               "type": "array"
             },
             "title": "Kinds",
-            "type": "object"
+            "type": "object",
+            "default": {}
           },
           "write_api_kinds": {
             "items": {
               "type": "string"
             },
             "title": "Write Api Kinds",
-            "type": "array"
+            "type": "array",
+            "default": []
           },
           "write_api_config": {
             "default": false,
@@ -2908,8 +2967,9 @@
             "default": {
               "scope": [],
               "kinds": {},
-              "writeApiKinds": [],
-              "writeApiConfig": false
+              "write_api_kinds": [],
+              "write_api_config": false,
+              "on_conflict": null
             }
           }
         },
@@ -3127,7 +3187,8 @@
               "type": "string"
             },
             "title": "Read",
-            "type": "array"
+            "type": "array",
+            "default": []
           },
           "write": {
             "anyOf": [

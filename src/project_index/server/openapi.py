@@ -16,15 +16,18 @@ from fastapi.openapi.utils import (
     get_openapi,
 )
 from fastapi.routing import APIRoute, iter_route_contexts
+from pydantic import BaseModel, TypeAdapter
 
 from project_index.server.app import include_routers, route_operation_id
 from project_index.server.error_handlers import PROBLEM_JSON
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from enum import Enum
 
     from fastapi.routing import RouteContext
     from pydantic import JsonValue
+    from pydantic.fields import FieldInfo
     from starlette.routing import BaseRoute
 
 OPENAPI_TITLE = "project-index"
@@ -58,14 +61,49 @@ def _move_failures_to_problem(document: dict[str, JsonValue]) -> None:
                 content[PROBLEM_JSON] = content.pop(JSON_MEDIA)
 
 
+def _property_key(name: str, info: FieldInfo) -> str:
+    """フィールドの、検証のモードのスキーマのプロパティのキーを返却する。"""
+    if isinstance(info.validation_alias, str):
+        return info.validation_alias
+    return info.alias or name
+
+
+def _fill_factory_defaults(
+    definitions: dict[str, JsonValue], model_name_map: dict[type[BaseModel] | type[Enum], str]
+) -> None:
+    """`default_factory` で既定値を持つフィールドのプロパティに、ファクトリーの値を `default` で記載する。"""
+    for model, schema_name in model_name_map.items():
+        # Enum は既定値を持つフィールドを持たない
+        if not issubclass(model, BaseModel):
+            continue
+        schema = cast("dict[str, JsonValue]", definitions[schema_name])
+        properties = cast("dict[str, dict[str, JsonValue]]", schema.get("properties", {}))
+        required = cast("list[str]", schema.get("required", []))
+        for name, info in model.model_fields.items():
+            key = _property_key(name, info)
+            prop = properties.get(key)
+            # ファクトリーを持たないフィールド・既に記載したもの・必須のものは変えない
+            if info.default_factory is None or prop is None or "default" in prop or key in required:
+                continue
+            # モデルのフィールドは型注釈を必ず持つ
+            adapter = TypeAdapter[object](cast("type[object]", info.annotation))
+            value = info.get_default(call_default_factory=True)
+            prop["default"] = cast(
+                "JsonValue", adapter.dump_python(value, mode="json", by_alias=True)
+            )
+
+
 def _component_schemas(routes: Sequence[RouteContext]) -> dict[str, JsonValue]:
-    """ルートが参照するモデルのスキーマを、`get_openapi` と同じ手順で作る（`default: null` を残す）。"""
+    """ルートが参照するモデルのスキーマを、`get_openapi` と同じ手順で作る（`default: null` と既定値を残す）。"""
     fields = get_fields_from_routes(routes)
     model_name_map = get_model_name_map(get_flat_models_from_fields(fields, known_models=set()))
     _, definitions = get_definitions(
         fields=fields, model_name_map=model_name_map, separate_input_output_schemas=False
     )
-    return cast("dict[str, JsonValue]", definitions)
+    result = cast("dict[str, JsonValue]", definitions)
+    # get_definitions は default_factory の値を書き出さないため、ファクトリーの値で補う
+    _fill_factory_defaults(result, model_name_map)
+    return result
 
 
 def build_openapi() -> dict[str, JsonValue]:
