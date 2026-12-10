@@ -391,7 +391,11 @@ def test_common_keys_of_when_mismatch(caplog: pytest.LogCaptureFixture) -> None:
     messages = [record.getMessage() for record in caplog.records]
     assert len(messages) == 3
     assert all("docs/a.yaml" in message for message in messages)
-    assert ["name" in messages[0], "tags" in messages[1], "port" in messages[2]] == [True, True, True]
+    assert ["name" in messages[0], "tags" in messages[1], "port" in messages[2]] == [
+        True,
+        True,
+        True,
+    ]
 
 
 def test_get_document(
