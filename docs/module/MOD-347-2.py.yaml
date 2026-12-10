@@ -23,6 +23,12 @@ constants:
     usecase: 起動
     summary: 状態の置き場の親の下のフォルダ名
     value: '"project-index"'
+  - name: FILE_KEY_ENV
+    title: 端末の設定のキーと環境変数の対応
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: 環境変数で上書きできる端末の設定のキーから、その環境変数の名前への対応
+    value: '`{"port": "PROJECT_INDEX_PORT", "state_dir": "PROJECT_INDEX_STATE_DIR", "log_level": "PROJECT_INDEX_LOG_LEVEL"}`'
 data_models:
   - name: Settings
     title: 設定
@@ -31,7 +37,7 @@ data_models:
     role: DTO
     inherits: pydantic_settings.BaseSettings
     summary: 環境変数 → 端末の設定の本文 → 既定の順に重ねた、環境変数で上書きできる設定の値
-    description: '`SettingsConfigDict(extra="ignore", case_sensitive=True, frozen=True)`。`settings_customise_sources` は環境変数のソースを init の引数（端末の設定の本文の辞書）より先に並べ、dotenv・secrets のソースは使用しない。`port` の `field_validator`（`mode="before"`）は文字列の値（環境変数）が 1〜65535 の整数でなければ `{PORT_ENV}: 1〜65535 の整数にしてください（{値}）` の `ValueError` にする。端末の設定の本文の値は端末の設定のスキーマで検証してから渡す'
+    description: '`SettingsConfigDict(extra="ignore", case_sensitive=True, frozen=True)`。各フィールドの `validation_alias` は環境変数の名前 1 つだけにする（`AliasChoices` に端末の設定のキーを並べると、小文字の環境変数 `port` などにも一致するため）。端末の設定の本文の値は、設定の読み込みが `FILE_KEY_ENV` で環境変数の名前へ読み替えて init の引数にする。`settings_customise_sources`（引数は全て名前で受ける）は環境変数のソースを init の引数より先に並べ、dotenv・secrets のソースは使用しない。`port` の `field_validator`（`mode="before"`）は文字列の値（環境変数）が 1〜65535 の整数でなければ `{PORT_ENV}: 1〜65535 の整数にしてください（{値}）` の `ValueError` にする。端末の設定の本文の値は端末の設定のスキーマで検証してから指定する'
     properties:
       - name: config
         title: 端末の設定のパス
@@ -44,37 +50,37 @@ data_models:
         type: str | None
         access: 公開
         default: None
-        description: 環境変数 `XDG_CONFIG_HOME`
+        description: '`validation_alias="XDG_CONFIG_HOME"`'
       - name: xdg_state_home
         title: 状態の置き場の親
         type: str | None
         access: 公開
         default: None
-        description: 環境変数 `XDG_STATE_HOME`
+        description: '`validation_alias="XDG_STATE_HOME"`'
       - name: prompts_dir
         title: プロンプトのフォルダ
         type: str | None
         access: 公開
         default: None
-        description: 環境変数 `PROJECT_INDEX_PROMPTS_DIR`。無ければプロンプトの文書の変換の既定のフォルダ
+        description: '`validation_alias="PROJECT_INDEX_PROMPTS_DIR"`。無ければプロンプトの文書の変換の既定のフォルダ'
       - name: port
         title: 待ち受けのポート
         type: int
         access: 公開
         default: '8786'
-        description: '`AliasChoices("PROJECT_INDEX_PORT", "port")`。非機能要件の `listen_port`'
+        description: '`validation_alias="PROJECT_INDEX_PORT"`（端末の設定の `port` は読み替えてこの名前で init に指定する）。非機能要件の `listen_port`'
       - name: state_dir
         title: 状態の置き場の上書き
         type: str | None
         access: 公開
         default: None
-        description: '`AliasChoices("PROJECT_INDEX_STATE_DIR", "state_dir")`'
+        description: '`validation_alias="PROJECT_INDEX_STATE_DIR"`（端末の設定の `state_dir` は読み替えて指定する）'
       - name: log_level
         title: ログのレベル
         type: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
         access: 公開
         default: '"INFO"'
-        description: '`AliasChoices("PROJECT_INDEX_LOG_LEVEL", "log_level")`。出力するログのレベルの下限'
+        description: '`validation_alias="PROJECT_INDEX_LOG_LEVEL"`（端末の設定の `log_level` は読み替えて指定する）。出力するログのレベルの下限'
     methods:
       - name: config_file
         title: 端末の設定の場所
@@ -142,18 +148,13 @@ data_models:
     usecase: 起動
     role: 例外
     inherits: ProjectIndexError
-    summary: 環境変数の値が Settings の検証に通らないことを、環境変数の名前と理由で表す
+    summary: 環境変数の値が Settings の検証に通らないことを、違反した環境変数ごとの本文で表す
     properties:
-      - name: path
-        title: 環境変数の名前
-        type: str
+      - name: violations
+        title: 違反
+        type: list[Violation]
         access: 公開
-        description: 違反した環境変数（`PROJECT_INDEX_PORT`・`PROJECT_INDEX_LOG_LEVEL`）
-      - name: reason
-        title: 理由
-        type: str
-        access: 公開
-        description: '`ValueError` の本文か pydantic の検証の本文'
+        description: '違反した環境変数ごとの `Violation`（`path` が環境変数の名前、`rule` が `{環境変数}: ...` で始まる日本語の本文）。全ての違反を持つ'
 functions:
   - name: load_settings
     title: 設定の読み込み
@@ -175,8 +176,9 @@ functions:
       type: Settings
       description: 環境変数 → `file_values` → 既定の順に重ねた設定
     process: |-
-      1. `Settings(**file_values)` を作る（環境変数はソースの順で `file_values` より優先）
-         - `ValidationError` の場合、最初のエラーの環境変数の名前と理由で `SettingsEnvInvalidError` を送る
+      1. `file_values` のキーのうち `FILE_KEY_ENV` にあるものを環境変数の名前へ読み替えた辞書を作る（それ以外のキーは渡さない）
+      2. その辞書を init の引数にして `Settings` を作る（環境変数はソースの順で本文より優先）
+         - `ValidationError` の場合、`errors()` の全てのエラーを `Violation` にして `SettingsEnvInvalidError` を送る。`path` は `loc` の環境変数の名前。`rule` は、`type` が `value_error` なら `ctx["error"]` の本文（`Value error, ` を付けない）、`literal_error` なら `{環境変数}: {許可する値を・でつないだもの} のどれかにしてください（{値}）`
     exceptions:
       - name: SettingsEnvInvalidError
         condition: '`PROJECT_INDEX_PORT` が 1〜65535 の整数でない・`PROJECT_INDEX_LOG_LEVEL` が許可しない値'
@@ -194,25 +196,45 @@ functions:
         condition: '`PROJECT_INDEX_LOG_LEVEL=WARNING` と `{"log_level": "ERROR"}`、環境変数なし、どちらも無し'
         mock: なし（monkeypatch）
         expected: '`WARNING`・`ERROR`・`INFO`'
-      - name: test_load_settings_when_lowercase_env
-        case: 正常
-        summary: 小文字の環境変数を参照しない
-        condition: 環境変数 `port=9300`・`PORT=9301`
-        mock: なし（monkeypatch）
-        expected: '8786'
       - name: test_load_settings_when_port_env_invalid
         case: 異常
         summary: ポートの環境変数の違反
         condition: '`PROJECT_INDEX_PORT` が `abc`・`0`・`70000`'
         mock: なし（monkeypatch）
-        expected: '`SettingsEnvInvalidError` の `reason` が `PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（{値}）`'
+        expected: '`SettingsEnvInvalidError` の `violations[0].rule` が `PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（{値}）`'
         exception: '`PROJECT_INDEX_PORT` が 1〜65535 の整数でない・`PROJECT_INDEX_LOG_LEVEL` が許可しない値'
       - name: test_load_settings_when_log_level_env_invalid
         case: 異常
         summary: ログのレベルの環境変数の違反
         condition: '`PROJECT_INDEX_LOG_LEVEL=VERBOSE`'
         mock: なし（monkeypatch）
-        expected: '`SettingsEnvInvalidError` の `path` が `PROJECT_INDEX_LOG_LEVEL`'
+        expected: '`SettingsEnvInvalidError` の `violations[0].path` が `PROJECT_INDEX_LOG_LEVEL`'
+        exception: '`PROJECT_INDEX_PORT` が 1〜65535 の整数でない・`PROJECT_INDEX_LOG_LEVEL` が許可しない値'
+      - name: test_load_settings_when_xdg_and_prompts_env
+        case: 正常
+        summary: XDG・プロンプトの環境変数を参照する
+        condition: '`XDG_CONFIG_HOME=/tmp/c`・`XDG_STATE_HOME=/tmp/s`・`PROJECT_INDEX_PROMPTS_DIR=/tmp/p`'
+        mock: なし（monkeypatch）
+        expected: '`xdg_config_home` が `/tmp/c`、`xdg_state_home` が `/tmp/s`、`prompts_dir` が `/tmp/p`'
+      - name: test_load_settings_when_lowercase_file_keys_in_env
+        case: 正常
+        summary: 小文字の端末の設定のキーと同じ名前の環境変数を参照しない
+        condition: '環境変数 `port=9300`・`state_dir=/tmp/x`・`log_level=ERROR` と、本文 `{"port": 9002}`'
+        mock: なし（monkeypatch）
+        expected: '`port` が 9002、`state_dir` が `None`、`log_level` が `INFO`'
+      - name: test_load_settings_when_log_level_env_message
+        case: 異常
+        summary: ログのレベルの違反の本文
+        condition: '`PROJECT_INDEX_LOG_LEVEL=VERBOSE`'
+        mock: なし（monkeypatch）
+        expected: '`violations[0].rule` が `PROJECT_INDEX_LOG_LEVEL: DEBUG・INFO・WARNING・ERROR・CRITICAL のどれかにしてください（VERBOSE）`'
+        exception: '`PROJECT_INDEX_PORT` が 1〜65535 の整数でない・`PROJECT_INDEX_LOG_LEVEL` が許可しない値'
+      - name: test_load_settings_when_two_envs_invalid
+        case: 異常
+        summary: 2 つの環境変数の違反を全て持つ
+        condition: '`PROJECT_INDEX_PORT=abc`・`PROJECT_INDEX_LOG_LEVEL=VERBOSE`'
+        mock: なし（monkeypatch）
+        expected: '`violations` が 2 件。ポートの `rule` は `PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（abc）` で `Value error, ` を含まない'
         exception: '`PROJECT_INDEX_PORT` が 1〜65535 の整数でない・`PROJECT_INDEX_LOG_LEVEL` が許可しない値'
 notes:
   既定値: 環境変数で上書きできるキー（端末の設定の場所・`port`・`state_dir`・`log_level`・プロンプトのフォルダ）の既定値は、この Settings のフィールドだけに持つ。端末の設定だけのキー（`bind`・`seen_retention_days` など）の既定値は[端末の設定](id:MOD-67#data_models[TerminalConfig])のフィールドに持つ。どちらも規約『pydantic-settings による設定管理』の「既定値は YAML だけに配置する」に従わない点として CFG-1 に記載する

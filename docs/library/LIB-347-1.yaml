@@ -44,7 +44,7 @@ limitations:
   - item: YAML のソース
     content: '`YamlConfigSettingsSource` はファイルを参照し直すため使用しない。設定ファイルの本文は 1 回だけ参照し、検証した辞書を init の引数で指定する'
   - item: 環境変数の大文字と小文字
-    content: '`case_sensitive=False` にすると `AliasChoices` の設定ファイルのキー（`port`）が環境変数 `PORT` にも当たるため、`True` にする'
+    content: '`case_sensitive=True` は大文字と小文字を区別するだけで、`validation_alias` に並べた名前は全て環境変数として照合する（`AliasChoices("PROJECT_INDEX_PORT", "port")` は小文字の環境変数 `port` にも一致する）。`validation_alias` が無いフィールドは、フィールド名の小文字のまま照合するため大文字の環境変数（`XDG_CONFIG_HOME`）を参照しない。各フィールドの `validation_alias` は環境変数の名前 1 つだけにし、設定ファイルのキーは init に指定する前にその名前へ読み替える（2026-12-10 に reviewer が 2.16.4 で確認）'
 tags:
   - name: topic:ライブラリ
   - name: tool:pydantic

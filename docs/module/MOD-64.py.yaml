@@ -92,7 +92,7 @@ functions:
          - 違反が 1 つでもある場合、全ての違反を載せた `TerminalConfigInvalidError` を送る
       4. 最上位の知らないキーを集める（最上位の知らないキー）
       5. 検証した本文の辞書で [設定の読み込み](id:MOD-347-2#functions[load_settings]) を呼び、環境変数 → 本文 → 既定の順に重ねた設定を作る
-         - `SettingsEnvInvalidError` の場合、その `reason` を本文と違反にした `TerminalConfigInvalidError` を送る
+         - `SettingsEnvInvalidError` の場合、その `violations` を違反、最初の `rule` を本文にした `TerminalConfigInvalidError` を送る（起動は違反ごとに `{ファイル}: {パス}: {理由}` を出す）
       6. `TerminalConfig` を作る。`unknown_keys` に手順 4 のキーを入れ、`listen_port`・`state_dir`・`log_level` は手順 5 の設定の `port`・`resolved_state_dir`・`log_level` にする。`log_dir` は『パスの正規化』にかけ、無ければ `{state_dir}/logs` にする
     exceptions:
       - name: TerminalConfigInvalidError
@@ -106,7 +106,7 @@ functions:
         message: '違反ごとに `{path}: {キーのパス}: {理由}`'
       - name: TerminalConfigInvalidError
         condition: 環境変数（`PROJECT_INDEX_PORT`・`PROJECT_INDEX_LOG_LEVEL`）が Settings の検証に通らない
-        message: '`PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（{value}）` など（`SettingsEnvInvalidError` の `reason`）'
+        message: '`PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（{value}）` など（`SettingsEnvInvalidError` の `violations` の `rule`）'
     unit_tests:
       - name: test_load_terminal_config
         case: 正常
