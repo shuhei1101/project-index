@@ -54,13 +54,20 @@ functions:
         default: None
         passing: keyword
         description: スクリプトの実行にそのまま指定する、サーバーのプロセスの環境変数に重ねる値
+      - name: args
+        title: 追加の引数
+        type: Sequence[str]
+        required: false
+        default: ()
+        passing: keyword
+        description: スクリプトの実行にそのまま指定する、コマンドの後ろに付ける引数（生成に指定する文書のパス）。置き換えの対象にしない
     returns:
       type: ScriptResult
       description: 終了コード 0 で終えたときの出力
     process: |-
-      1. `at` が `None` なら、スクリプトの実行を `run` のまま呼んで返却する
+      1. `at` が `None` なら、スクリプトの実行を `run` のまま（`args` を指定して）呼んで返却する
       2. `run` の要素のうち、`-` で始まるものと絶対パスを除き、`cwd` からの相対パスで commit にファイルがあるもの（[リビジョンのファイルの読み取り](id:MOD-31#functions[read_file_at]) が `None` でない）のフォルダを [リビジョンのフォルダの取り出し](id:MOD-31#functions[export_paths_at]) で取り出し、その要素を取り出したファイルの絶対パスに置き換える。`cwd` がリポジトリの外なら置き換えない
-      3. 置き換えたコマンドをスクリプトの実行（`label` に元の `run`）で動かし、結果を返却する。抜けたら取り出した一時フォルダは削除される
+      3. 置き換えたコマンドをスクリプトの実行（`args` を指定し、`label` に元の `run`）で動かし、結果を返却する。抜けたら取り出した一時フォルダは削除される
     exceptions:
       - name: ScriptError
         condition: スクリプトの実行が送出する（`ScriptNotFoundError`・`ScriptTimeoutError`・`ScriptFailedError`）
