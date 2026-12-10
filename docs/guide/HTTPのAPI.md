@@ -13,6 +13,8 @@
 
 読み取り API・端末の設定の API と、書き込みの API の `GET /sources/{source}/config/file` の入出力は、OpenAPI の文書としてリポジトリの `schemas/openapi.json` に配置しています。
 応答のスキーマはモデルの既定値を `default` に持ち、失敗の応答（`4XX`・`5XX`）は `application/problem+json` の `ProblemDetail` です。
+配列・辞書の既定値（`[]`・`{}`）も `default` に持ちます。
+端末の設定の行の `direct_commit` は、要求（`PUT`・`POST /settings/sources` の本文の行・`PATCH /settings/sources/{id}` の `source`）では snake_case のキーの `SourceDirectCommit`、`GET /settings/sources` の応答の `sources[].directCommit` では camelCase のキーの `SettingsSourceDirectCommit` です。
 operationId は `{タグ}-{名前}`（`read-list_documents` など）です。
 `info.version` は、契約を壊す変更（ルート・キーの削除、型の変更）のときだけ上がります。
 他のリポジトリからは、commit かタグで固定した `https://raw.githubusercontent.com/shuhei1101/project-index/{commit かタグ}/schemas/openapi.json` を取り込みます。

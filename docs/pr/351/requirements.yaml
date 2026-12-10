@@ -13,7 +13,9 @@ docs:
   - page: docs/guide/HTTPのAPI.md
     new: false
     change: OpenAPI のセクションに、既定値を持つ配列・辞書の記載と、端末の設定の要求（snake_case）と応答（camelCase）でスキーマを分けた `direct_commit` の取り込み方を追記する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T21:16:40.563627+00:00'
   - page: schemas/openapi.json
     new: false
     change: 既定値を持つ配列・辞書に `default` か `required` を持たせ、`SourceDirectCommit` を要求と応答の実際のキーどおりに書き出し直す
