@@ -5,6 +5,7 @@ import sys
 from typing import TYPE_CHECKING
 
 import pytest
+
 from project_index.features.sources.scripts import run_script_at, script_stamp
 from project_index.shared.child_process import ScriptFailedError
 

@@ -478,6 +478,7 @@ class _Loader:
         index: int,
         lookup: SchemaRefLookup,
         unit: Callable[[], AbstractContextManager[None]] | None = None,
+        exclusion_check: object,
     ) -> LoadResult:
         # 設定のパス `/tmp/{名前}/project-index.yaml` から名前を取る
         name = Path(entry.config[0]).parent.name
@@ -1192,6 +1193,7 @@ class _UnitLoader:
         index: int,
         lookup: SchemaRefLookup,
         unit: Callable[[], AbstractContextManager[None]] | None = None,
+        exclusion_check: object,
     ) -> LoadResult:
         name = Path(entry.config[0]).parent.name
         if name in self._hold:

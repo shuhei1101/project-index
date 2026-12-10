@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING
 
 from jsonschema import Draft202012Validator
 from jsonschema.validators import validator_for
-from project_index.shared.schema_refs import resolve_schema_refs
 
+from project_index.shared.schema_refs import resolve_schema_refs
 from tests.conftest import dig
 
 if TYPE_CHECKING:

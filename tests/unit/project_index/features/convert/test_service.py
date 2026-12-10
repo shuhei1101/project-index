@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
-from project_index.shared.child_process import ScriptResult
 
 from project_index.features.convert import service as service_module
 from project_index.features.convert.service import ConvertService
@@ -18,6 +17,7 @@ from project_index.features.sources.types import (
     ServedSource,
     SourceConfig,
 )
+from project_index.shared.child_process import ScriptResult
 from project_index.shared.errors import ConverterNotDefinedError
 
 if TYPE_CHECKING:

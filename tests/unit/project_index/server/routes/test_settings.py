@@ -7,8 +7,6 @@ from typing import TYPE_CHECKING, cast
 import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from project_index.server.routes import settings as route_module
-from project_index.server.routes.settings import build_settings_router
 
 from project_index.features.search.filters import search_exclude_violations
 from project_index.features.settings.query import UNKNOWN_KEY_REASON, load_terminal_config
@@ -21,6 +19,8 @@ from project_index.features.settings.types import (
 )
 from project_index.features.sources.registry import SourceRegistry
 from project_index.server.error_handlers import register_error_handlers
+from project_index.server.routes import settings as route_module
+from project_index.server.routes.settings import build_settings_router
 from project_index.shared.errors import Violation
 from project_index.shared.settings import load_settings
 

@@ -66,12 +66,12 @@ from tests.conftest import dig, load_yaml
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from project_index.shared.child_process import ScriptResult
     from ruamel.yaml.comments import CommentedMap
 
     from project_index.features.access.types import Target
     from project_index.features.documents.types import Document
     from project_index.features.settings.types import OnConflictScript
+    from project_index.shared.child_process import ScriptResult
     from project_index.shared.json_types import YamlObject
 
 

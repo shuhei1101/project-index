@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+
 from project_index.shared.child_process import (
     ScriptFailedError,
     ScriptNotFoundError,

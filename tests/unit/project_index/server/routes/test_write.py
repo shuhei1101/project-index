@@ -9,14 +9,14 @@ from typing import TYPE_CHECKING, cast
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from project_index.server.routes import write as route_module
-from project_index.server.routes.write import build_write_router
 
 from project_index.features.write.locks import WriteLockKeys
 from project_index.features.write.source_config import SourceConfigFile
 from project_index.features.write.types import CommitDocumentsResult, CommitResult
 from project_index.main import build_handlers
 from project_index.server.error_handlers import register_error_handlers
+from project_index.server.routes import write as route_module
+from project_index.server.routes.write import build_write_router
 from project_index.shared.errors import DirectCommitNotPermittedError, SourceConfigNotPermittedError
 from project_index.shared.settings import load_settings
 from tests.conftest import dig

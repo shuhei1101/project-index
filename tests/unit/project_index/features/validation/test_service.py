@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from project_index.shared.child_process import ScriptResult, ScriptTimeoutError
 
 from project_index.features.documents.store import DocumentStore
 from project_index.features.history.snapshot import SnapshotStore
@@ -20,6 +19,7 @@ from project_index.features.sources.types import (
 from project_index.features.validation import service as service_module
 from project_index.features.validation.markdown import MarkdownCheck
 from project_index.features.validation.service import DocumentChecker
+from project_index.shared.child_process import ScriptResult, ScriptTimeoutError
 from project_index.shared.deadline import Deadline
 from project_index.shared.errors import WriteDeadlineExceededError
 from tests.conftest import load_yaml

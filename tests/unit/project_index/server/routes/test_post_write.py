@@ -4,11 +4,11 @@ from typing import TYPE_CHECKING
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from project_index.server.routes.post_write import build_post_write_router
 
 from project_index.features.seen.types import SessionKey
 from project_index.main import build_handlers
 from project_index.server.error_handlers import register_error_handlers
+from project_index.server.routes.post_write import build_post_write_router
 from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:

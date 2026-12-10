@@ -1,9 +1,9 @@
 {
-  "project_index/features/access/service.py": 428,
+  "project_index/features/access/service.py": 426,
   "project_index/features/admin/service.py": 626,
   "project_index/features/changes/service.py": 724,
   "project_index/features/documents/fields.py": 560,
-  "project_index/features/documents/store.py": 1237,
+  "project_index/features/documents/store.py": 1231,
   "project_index/features/prompt_doc/render.py": 412,
   "project_index/features/search/filters.py": 499,
   "project_index/features/search/service.py": 698,
