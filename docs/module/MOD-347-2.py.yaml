@@ -29,6 +29,30 @@ constants:
     usecase: 起動
     summary: 環境変数で上書きできる端末の設定のキーから、その環境変数の名前への対応
     value: '`{"port": "PROJECT_INDEX_PORT", "state_dir": "PROJECT_INDEX_STATE_DIR", "log_level": "PROJECT_INDEX_LOG_LEVEL"}`'
+  - name: CONFIG_ENV
+    title: 端末の設定の環境変数
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: 端末の設定のパスを指定する環境変数の名前（`config` の `validation_alias`）
+    value: '"PROJECT_INDEX_CONFIG"'
+  - name: XDG_CONFIG_HOME_ENV
+    title: 設定の置き場の親の環境変数
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: XDG Base Directory Specification の設定の置き場の親の環境変数の名前（`xdg_config_home` の `validation_alias`）
+    value: '"XDG_CONFIG_HOME"'
+  - name: DEFAULT_CONFIG_HOME
+    title: 設定の置き場の既定の親
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: '`XDG_CONFIG_HOME` が空か相対パスのときの設定の置き場の親'
+    value: '"~/.config"'
+  - name: DEFAULT_STATE_HOME
+    title: 状態の置き場の既定の親
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: '`XDG_STATE_HOME` が空か相対パスのときの状態の置き場の親'
+    value: '"~/.local/state"'
 data_models:
   - name: Settings
     title: 設定
@@ -95,7 +119,7 @@ data_models:
           description: 端末の設定のパス
         process: |-
           1. `config` が空でなければ、その値を『パスの正規化』にかけて返却する
-          2. 無ければ、`xdg_config_home` が空でなく絶対パスならその値、そうでなければ `~/.config` の下の `CONFIG_FILE` を返却する
+          2. 無ければ、`xdg_config_home` が空でなく絶対パスならその値、そうでなければ `DEFAULT_CONFIG_HOME` の下の `CONFIG_FILE` を返却する
         unit_tests:
           - name: test_config_file
             case: 正常
@@ -128,7 +152,7 @@ data_models:
           description: 正規化した絶対パス
         process: |-
           1. `state_dir` が空でなければ、その値を『パスの正規化』にかけて返却する
-          2. 無ければ、`xdg_state_home` が空でなく絶対パスならその値、そうでなければ `~/.local/state` の下の `STATE_SUBDIR` を返却する
+          2. 無ければ、`xdg_state_home` が空でなく絶対パスならその値、そうでなければ `DEFAULT_STATE_HOME` の下の `STATE_SUBDIR` を返却する
         unit_tests:
           - name: test_resolved_state_dir
             case: 正常
