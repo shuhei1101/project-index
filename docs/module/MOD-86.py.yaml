@@ -172,7 +172,7 @@ functions:
       description: 標準出力（`binary` が `False` なら UTF-8 で読んだ文字列）
     process: |-
       1. 待ち時間の上限を `timeout`（`None` の場合は `GIT_TIMEOUT_SEC`）にする
-      2. `["git", *args]` を `subprocess.run(cwd=cwd, env={**os.environ, **GIT_ENV}, stdin=DEVNULL, capture_output=True, timeout={上限})` で実行する
+      2. `["git", *args]` を `subprocess.run(cwd=cwd, env=child_process_env(GIT_ENV), stdin=DEVNULL, capture_output=True, timeout={上限})` で実行する（[子プロセスの環境変数](id:MOD-347-3#functions[child_process_env])）
          - `subprocess.TimeoutExpired` の場合（`subprocess.run` が子プロセスを止める）、`timed_out=True` の `GitError` を送る
          - `[warning]` git が待ち時間の上限を超えた（引数・`cwd`・秒数）
       3. 終了コードが 0 以外の場合、`GitError` を送る

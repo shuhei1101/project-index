@@ -1,6 +1,6 @@
 id: MOD-64
 title: 索引のサーバー / 端末の設定 / query.py
-lead: 端末の設定の場所・読み込みと検証・待ち受けのポートを受け持ち、端末の設定の query.py を修正するときに参照する。
+lead: 端末の設定の読み込みと検証を受け持ち、端末の設定の query.py を修正するときに参照する。
 tags:
   - name: topic:設定
     main: true
@@ -32,60 +32,6 @@ diagrams:
         click 配信元の保存 href "id:MOD-66#functions[save_sources]"
         click 端末の設定 href "id:MOD-67#data_models[TerminalConfig]"
 constants:
-  - name: DEFAULT_CONFIG_HOME
-    title: 設定の置き場の既定の親
-    container: project_index/features/settings/query.py
-    usecase: 端末の設定
-    summary: '`XDG_CONFIG_HOME` が無いときの設定の置き場の親'
-    value: '"~/.config"'
-  - name: CONFIG_FILE
-    title: 端末の設定の相対パス
-    container: project_index/features/settings/query.py
-    usecase: 端末の設定
-    summary: 設定の置き場の親から端末の設定までの相対パス
-    value: '"project-index/settings.yaml"'
-  - name: DEFAULT_STATE_HOME
-    title: 状態の置き場の既定の親
-    container: project_index/features/settings/query.py
-    usecase: 端末の設定
-    summary: '`XDG_STATE_HOME` が無いときの状態の置き場の親'
-    value: '"~/.local/state"'
-  - name: STATE_SUBDIR
-    title: 状態の置き場のフォルダ名
-    container: project_index/features/settings/query.py
-    usecase: 端末の設定
-    summary: 状態の置き場の親の下のフォルダ名
-    value: '"project-index"'
-  - name: XDG_CONFIG_HOME_ENV
-    title: 設定の置き場の親の環境変数
-    container: project_index/features/settings/query.py
-    usecase: 端末の設定
-    summary: XDG Base Directory Specification の設定の置き場の親の環境変数の名前
-    value: '"XDG_CONFIG_HOME"'
-  - name: XDG_STATE_HOME_ENV
-    title: 状態の置き場の親の環境変数
-    container: project_index/features/settings/query.py
-    usecase: 端末の設定
-    summary: XDG Base Directory Specification の状態の置き場の親の環境変数の名前
-    value: '"XDG_STATE_HOME"'
-  - name: STATE_DIR_ENV
-    title: 状態の置き場の環境変数
-    container: project_index/features/settings/query.py
-    usecase: 端末の設定
-    summary: 状態の置き場を上書きする環境変数の名前
-    value: '"PROJECT_INDEX_STATE_DIR"'
-  - name: CONFIG_ENV
-    title: 端末の設定の環境変数
-    container: project_index/features/settings/query.py
-    usecase: 端末の設定
-    summary: 端末の設定のパスを渡す環境変数の名前
-    value: '"PROJECT_INDEX_CONFIG"'
-  - name: PORT_ENV
-    title: ポートの環境変数
-    container: project_index/features/settings/query.py
-    usecase: 端末の設定
-    summary: 待ち受けのポートを上書きする環境変数の名前
-    value: '"PROJECT_INDEX_PORT"'
   - name: SETTINGS_SCHEMA
     title: 端末の設定のスキーマ
     container: project_index/features/settings/query.py
@@ -105,144 +51,6 @@ constants:
     summary: 端末の設定の API の `warnings[].reason`
     value: '"project-index が知らないキーです。値は使用せず、ファイルに残します"'
 functions:
-  - name: xdg_base_dir
-    title: XDG の置き場の親
-    kind: 関数
-    container: project_index/features/settings/query.py
-    usecase: 端末の設定
-    role: 読み取り
-    summary: XDG の環境変数の値を、空の文字列か相対パスなら既定に替えて返す
-    scope: public
-    args:
-      - name: env
-        title: 環境変数
-        type: Mapping[str, str]
-        required: true
-        passing: positional
-        description: '`os.environ`'
-      - name: name
-        title: 環境変数の名前
-        type: str
-        required: true
-        passing: positional
-        description: '`XDG_CONFIG_HOME_ENV` か `XDG_STATE_HOME_ENV`'
-      - name: default
-        title: 既定
-        type: str
-        required: true
-        passing: positional
-        description: '`DEFAULT_CONFIG_HOME` か `DEFAULT_STATE_HOME`'
-    returns:
-      type: Path
-      description: 正規化した絶対パス
-    process: |-
-      1. `name` の値が空でなく絶対パスならその値、そうでなければ `default` を『パスの正規化』にかけて返す（パスの正規化）
-    unit_tests:
-      - name: test_xdg_base_dir
-        case: 正常
-        summary: 絶対パスの値
-        condition: '`{"XDG_STATE_HOME": "/tmp/s"}`'
-        mock: なし
-        expected: '`Path("/tmp/s")`'
-      - name: test_xdg_base_dir_when_unset_or_relative
-        case: 正常
-        summary: 未設定・空の文字列・相対パスは既定
-        condition: '`{}`・`{"XDG_STATE_HOME": ""}`・`{"XDG_STATE_HOME": "rel"}`（`HOME` を `/home/u` に monkeypatch）'
-        mock: なし
-        expected: どれも `Path("/home/u/.local/state")`
-  - name: config_path
-    title: 端末の設定のパス
-    kind: 関数
-    container: project_index/features/settings/query.py
-    usecase: 起動
-    role: 読み取り
-    summary: 環境変数から端末の設定のパスを決める
-    scope: public
-    args:
-      - name: env
-        title: 環境変数
-        type: Mapping[str, str]
-        required: true
-        passing: positional
-        description: '`os.environ`'
-    returns:
-      type: Path
-      description: '`CONFIG_ENV` の値、無ければ `{XDG の設定の置き場の親}/CONFIG_FILE` を正規化した絶対パス'
-    process: |-
-      1. `CONFIG_ENV` が空でなければ、その値を『パスの正規化』にかけて返す（パスの正規化）
-      2. 無ければ、`XDG_CONFIG_HOME_ENV` と `DEFAULT_CONFIG_HOME` の XDG の置き場の親の下の `CONFIG_FILE` を返す（XDG の置き場の親）
-    unit_tests:
-      - name: test_config_path
-        case: 正常
-        summary: 環境変数の値
-        condition: '`{"PROJECT_INDEX_CONFIG": "/tmp/x/settings.yaml"}`'
-        mock: なし
-        expected: '`Path("/tmp/x/settings.yaml")`'
-      - name: test_config_path_when_unset
-        case: 正常
-        summary: 環境変数が無い
-        condition: '`{"HOME": "/home/u"}`（`HOME` を monkeypatch）'
-        mock: なし
-        expected: '`Path("/home/u/.config/project-index/settings.yaml")`'
-      - name: test_config_path_when_xdg_config_home_set
-        case: 正常
-        summary: XDG_CONFIG_HOME の下
-        condition: '`{"XDG_CONFIG_HOME": "/tmp/c"}`'
-        mock: なし
-        expected: '`Path("/tmp/c/project-index/settings.yaml")`'
-  - name: state_dir_path
-    title: 状態の置き場
-    kind: 関数
-    container: project_index/features/settings/query.py
-    usecase: 端末の設定
-    role: 読み取り
-    summary: 環境変数と端末の設定の `state_dir` から状態の置き場を決める
-    scope: public
-    args:
-      - name: value
-        title: 端末の設定の state_dir
-        type: str | None
-        required: true
-        passing: positional
-        description: 端末の設定の `state_dir`。無ければ `None`
-      - name: env
-        title: 環境変数
-        type: Mapping[str, str]
-        required: true
-        passing: positional
-        description: '`os.environ`'
-    returns:
-      type: Path
-      description: 正規化した絶対パス
-    process: |-
-      1. `STATE_DIR_ENV` が空でなければ、その値を『パスの正規化』にかけて返す（パスの正規化）
-      2. `value` があれば、その値を『パスの正規化』にかけて返す
-      3. 無ければ、`XDG_STATE_HOME_ENV` と `DEFAULT_STATE_HOME` の XDG の置き場の親の下の `STATE_SUBDIR` を返す（XDG の置き場の親）
-    unit_tests:
-      - name: test_state_dir_path
-        case: 正常
-        summary: 環境変数が端末の設定より優先
-        condition: '`value` が `/tmp/a`、`{"PROJECT_INDEX_STATE_DIR": "/tmp/b", "XDG_STATE_HOME": "/tmp/c"}`'
-        mock: なし
-        expected: '`Path("/tmp/b")`'
-      - name: test_state_dir_path_when_config_value
-        case: 正常
-        summary: 端末の設定の値
-        condition: '`value` が `/tmp/a`、`{"XDG_STATE_HOME": "/tmp/c"}`'
-        mock: なし
-        expected: '`Path("/tmp/a")`'
-      - name: test_state_dir_path_when_xdg_state_home_set
-        case: 正常
-        summary: XDG_STATE_HOME の下
-        condition: '`value` が `None`、`{"XDG_STATE_HOME": "/tmp/c"}`'
-        mock: なし
-        expected: '`Path("/tmp/c/project-index")`'
-      - name: test_state_dir_path_when_unset
-        case: 正常
-        summary: どれも無い
-        condition: '`value` が `None`、`{}`（`HOME` を `/home/u` に monkeypatch）'
-        mock: なし
-        expected: '`Path("/home/u/.local/state/project-index")`'
   - name: load_terminal_config
     title: 端末の設定の読み込み
     kind: 関数
@@ -258,33 +66,34 @@ functions:
         type: Path
         required: true
         passing: positional
-        description: 端末の設定のパス
-      - name: env
-        title: 環境変数
-        type: Mapping[str, str] | None
-        required: false
-        default: None
+        description: 端末の設定のパス（起動では `settings.config_file`、以降は `TerminalConfig.file`）
+      - name: settings
+        title: 設定
+        type: Settings
+        required: true
         passing: keyword
-        description: 状態の置き場を決める環境変数。`None` なら `os.environ`
+        description: 起点で環境変数だけから作った [設定](id:MOD-347-2#data_models[Settings])。環境変数の層を重ねるときに使用する
       - name: text
         title: 本文
         type: str | None
         required: false
         default: None
         passing: keyword
-        description: 既に参照した `settings.yaml` の本文（端末の設定の内容の読み込みが返した本文）。`None` ならファイルを読む
+        description: 既に参照した `settings.yaml` の本文（端末の設定の内容の読み込みが返した本文）。`None` ならファイルを参照する
     returns:
       type: TerminalConfig
       description: 既定値を埋めた端末の設定
     process: |-
-      1. `text` が渡された場合はそれを本文にし、無ければファイルを UTF-8 で読む
+      1. `text` が指定された場合はそれを本文にし、無ければファイルを UTF-8 で参照する
          - ファイルが無い場合、`TerminalConfigInvalidError` を送る
-      2. YAML として読む（YAMLの読み込み）
-         - 読めない場合、行と列を `Violation` にして `TerminalConfigInvalidError` を送る
-      3. 端末の設定の値を検証する（端末の設定の検証）
+      2. YAML として解析する（YAMLの読み込み）
+         - 解析できない場合、行と列を `Violation` にして `TerminalConfigInvalidError` を送る
+      3. 端末の設定の値を検証する（端末の設定の検証。`log_level` の値もスキーマで検証する）
          - 違反が 1 つでもある場合、全ての違反を載せた `TerminalConfigInvalidError` を送る
       4. 最上位の知らないキーを集める（最上位の知らないキー）
-      5. `TerminalConfig` を作る。`unknown_keys` に手順 4 のキーを入れる。`state_dir` は端末の設定の `state_dir` と `env` から決め（状態の置き場）、`log_dir` は『パスの正規化』にかけ、無ければ `{state_dir}/logs` にする
+      5. 検証した本文の辞書で [設定の読み込み](id:MOD-347-2#functions[load_settings]) を呼び、環境変数 → 本文 → 既定の順に重ねた設定を作る
+         - `SettingsEnvInvalidError` の場合、その `reason` を本文と違反にした `TerminalConfigInvalidError` を送る
+      6. `TerminalConfig` を作る。`unknown_keys` に手順 4 のキーを入れ、`listen_port`・`state_dir`・`log_level` は手順 5 の設定の `port`・`resolved_state_dir`・`log_level` にする。`log_dir` は『パスの正規化』にかけ、無ければ `{state_dir}/logs` にする
     exceptions:
       - name: TerminalConfigInvalidError
         condition: ファイルが無い
@@ -295,6 +104,9 @@ functions:
       - name: TerminalConfigInvalidError
         condition: スキーマに違反する
         message: '違反ごとに `{path}: {キーのパス}: {理由}`'
+      - name: TerminalConfigInvalidError
+        condition: 環境変数（`PROJECT_INDEX_PORT`・`PROJECT_INDEX_LOG_LEVEL`）が Settings の検証に通らない
+        message: '`PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（{value}）` など（`SettingsEnvInvalidError` の `reason`）'
     unit_tests:
       - name: test_load_terminal_config
         case: 正常
@@ -348,6 +160,26 @@ functions:
         mock: なし
         expected: '`TerminalConfigInvalidError` の違反に `sources[0].enable`'
         exception: スキーマに違反する
+      - name: test_load_terminal_config_when_env_overrides
+        case: 正常
+        summary: 環境変数が本文より優先
+        condition: '`port: 9000`・`log_level: ERROR` を持つ設定、`PROJECT_INDEX_PORT=9100`・`PROJECT_INDEX_LOG_LEVEL=WARNING`'
+        mock: なし（一時フォルダ・monkeypatch）
+        expected: '`listen_port` が 9100、`port` が 9000、`log_level` が `WARNING`'
+      - name: test_load_terminal_config_when_log_level_invalid
+        case: 異常
+        summary: 本文のログのレベルの違反
+        condition: '`log_level: VERBOSE`'
+        mock: なし
+        expected: '`TerminalConfigInvalidError` の違反に `log_level`。`log_level` は知らないキーに入らない'
+        exception: スキーマに違反する
+      - name: test_load_terminal_config_when_port_env_invalid
+        case: 異常
+        summary: ポートの環境変数の違反
+        condition: '`PROJECT_INDEX_PORT=abc`'
+        mock: なし（monkeypatch）
+        expected: '`TerminalConfigInvalidError` の本文が `PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（abc）`'
+        exception: 環境変数（`PROJECT_INDEX_PORT`・`PROJECT_INDEX_LOG_LEVEL`）が Settings の検証に通らない
   - name: validate_terminal_config
     title: 端末の設定の検証
     kind: 関数
@@ -481,7 +313,7 @@ functions:
     returns:
       type: None
       description: なし
-    process: 1. `config.unknown_keys` が空でなければ、`[warning]` 端末の設定に project-index が知らないキーがある（`config.file`・キーのパスを `, ` でつないだもの）を書く
+    process: 1. `config.unknown_keys` が空でなければ、`[warning]` 端末の設定に project-index が知らないキーがある（`config.file`・キーのパスを `, ` でつないだもの）を記載する（ロガーは [ロガーの取得](id:MOD-347-1#functions[get_logger]) で取得する）
     unit_tests:
       - name: test_log_unknown_keys
         case: 正常
@@ -489,64 +321,6 @@ functions:
         condition: '`unknown_keys` が `["mindstella", "prot"]`'
         mock: なし（`caplog`）
         expected: '`WARNING` の 1 行に、設定のファイルのパスと `mindstella, prot`。`unknown_keys` が空なら書かない'
-  - name: listen_port
-    title: 待ち受けのポート
-    kind: 関数
-    container: project_index/features/settings/query.py
-    usecase: 起動
-    role: 読み取り
-    summary: '`PROJECT_INDEX_PORT` を優先して待ち受けのポートを決める'
-    scope: public
-    args:
-      - name: config
-        title: 端末の設定
-        type: TerminalConfig
-        required: true
-        passing: positional
-        description: 読んだ端末の設定
-      - name: env
-        title: 環境変数
-        type: Mapping[str, str]
-        required: true
-        passing: positional
-        description: '`os.environ`'
-    returns:
-      type: int
-      description: 待ち受けるポート
-    process: |-
-      1. `PORT_ENV` が空でなければ整数にして返す
-         - 1〜65535 の整数でない場合、`TerminalConfigInvalidError` を送る
-      2. 無ければ端末の設定の `port` を返す
-    exceptions:
-      - name: TerminalConfigInvalidError
-        condition: '`PROJECT_INDEX_PORT` が 1〜65535 の整数でない'
-        message: '`PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（{value}）`'
-    unit_tests:
-      - name: test_listen_port
-        case: 正常
-        summary: 環境変数が優先
-        condition: '`port: 9000`、`PROJECT_INDEX_PORT=9100`'
-        mock: なし
-        expected: '9100'
-      - name: test_listen_port_when_unset
-        case: 正常
-        summary: 設定の値
-        condition: '`port: 9000`、環境変数なし'
-        mock: なし
-        expected: '9000'
-      - name: test_listen_port_when_invalid
-        case: 異常
-        summary: 整数でない
-        condition: '`PROJECT_INDEX_PORT=abc`'
-        mock: なし
-        expected: '`TerminalConfigInvalidError`'
-        exception: '`PROJECT_INDEX_PORT` が整数でない'
-      - name: test_listen_port_when_unknown_key_like_port
-        case: 正常
-        summary: 打ち間違いのキーの値を使わない
-        condition: '最上位に `prot: 9000` を持ち `port` を書かない設定を端末の設定の読み込みで読み、環境変数なし'
-        mock: なし（一時フォルダ）
-        expected: '8786'
   - name: read_settings_file
     title: 端末の設定の内容の読み込み
     kind: 関数

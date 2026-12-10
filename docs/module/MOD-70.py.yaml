@@ -100,7 +100,7 @@ functions:
         required: false
         default: None
         passing: keyword
-        description: '`documents[].schema` がオブジェクトの行の参照先を引く。`None` は端末の設定のファイル（`config_path`）を読んで作る（端末の設定からの引き当て）'
+        description: '`documents[].schema` がオブジェクトの行の参照先を引く。`None` は環境変数だけで作った設定（[設定の読み込み](id:MOD-347-2#functions[load_settings])）の `config_file` の端末の設定から作る（端末の設定からの引き当て）'
     returns:
       type: list[Violation]
       description: 違反の並び。無ければ空
@@ -353,7 +353,7 @@ functions:
         required: false
         default: None
         passing: keyword
-        description: 再読み込みする端末の設定から作った引き当て（配信元の設定の検証へ渡す。`None` は端末の設定のファイルから作る）
+        description: 再読み込みする端末の設定から作った引き当て（配信元の設定の検証へ渡す。`None` は環境変数だけで作った設定の `config_file` の端末の設定から作る）
       - name: unit
         title: 行の読み込みの 1 件
         type: Callable[[], AbstractContextManager[None]] | None
@@ -706,7 +706,7 @@ functions:
         type: SchemaRefLookup | None
         default: None
         passing: keyword
-        description: 配信元の設定の検証へ渡す（`None` は端末の設定のファイルから作る）
+        description: 配信元の設定の検証へ渡す（`None` は環境変数だけで作った設定の `config_file` の端末の設定から作る）
       - name: storage
         title: 読み書きの方法
         type: StorageType | None

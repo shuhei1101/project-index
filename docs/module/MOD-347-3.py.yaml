@@ -1,0 +1,48 @@
+id: MOD-347-3
+title: 索引のサーバー / 共通 / child_env.py
+lead: git と配信元のスクリプトの子プロセスへ引き継ぐ環境変数の組み立てを受け持ち、共通の child_env.py を修正するときに参照する。
+visibility: internal
+test_files:
+  - tests/unit/project_index/shared/test_child_env.py
+functions:
+  - name: child_process_env
+    title: 子プロセスの環境変数
+    kind: 関数
+    container: project_index/shared/child_env.py
+    usecase: 共通
+    role: 読み取り
+    summary: 動いているプロセスの環境変数全体に、指定した値を重ねた辞書を返却する
+    scope: public
+    args:
+      - name: overrides
+        title: 重ねる値
+        type: Mapping[str, str | None] | None
+        required: false
+        default: None
+        passing: positional
+        description: '`GIT_ENV` やスクリプトへ指定する `PROJECT_INDEX_*` の値。値が `None` のキーは子プロセスの環境から除く'
+    returns:
+      type: dict[str, str]
+      description: '`subprocess` の `env` に指定する辞書（呼ぶたびに新規に作る）'
+    process: 1. `os.environ` をコピーした辞書に `overrides` を重ね、値が `None` のキーを除いて返却する（この関数と Settings だけがプロセスの環境変数を参照する）
+    unit_tests:
+      - name: test_child_process_env
+        case: 正常
+        summary: 環境変数全体に重ねる
+        condition: '`PATH` を持つ環境、`overrides` が `{"LC_ALL": "C"}`'
+        mock: なし（monkeypatch）
+        expected: '`PATH` が元の値、`LC_ALL` が `C`。返却した辞書を書き換えても `os.environ` は変わらない'
+      - name: test_child_process_env_when_none
+        case: 正常
+        summary: 値が None のキーを除く
+        condition: '環境に `B=outer`、`overrides` が `{"B": None}`'
+        mock: なし（monkeypatch）
+        expected: 返却した辞書に `B` が無い
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `child_process_env` | os.environ・env=・GIT_ENV・subprocess | 履歴 / git.py・blob.py の `{**os.environ, **GIT_ENV}`、スクリプトの実行 / scripts.py の `dict(os.environ)` | 新規作成。同じ知識（子プロセスへ環境変数全体を引き継ぐ）が 3 か所にあり、1 か所にまとめて TID251 の除外にする |
+tags:
+  - name: topic:環境変数
+  - name: topic:ユーティリティ

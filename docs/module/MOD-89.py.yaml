@@ -179,6 +179,11 @@ data_models:
         type: WriteGates
         access: 公開
         description: 文書の MCP の実行スロットに入る前に、同じリポジトリ・同じ配信元への書き込みを 1 つずつ通す（書き込み）。文書の MCP の `write_docs`・`delete_docs` と書き込みの API が握る
+      - name: settings
+        title: 設定
+        type: Settings
+        access: 公開
+        description: 起点で環境変数だけから作った設定。`reload`・端末の設定の API・`update` が端末の設定を読み直すときに `load_terminal_config` へ指定する
 classes:
   - name: PortInUseError
     title: ポートが使用中
@@ -239,9 +244,10 @@ functions:
       type: int
       description: 終了コード。停止の合図で止まったとき 0
     process: |-
-      1. 端末の設定のパスを決め（端末の設定のパス）、端末の設定を読み（端末の設定の読み込み）、待ち受けのポートを決める（待ち受けのポート）
+      1. 環境変数だけで設定を作り（[設定の読み込み](id:MOD-347-2#functions[load_settings])）、`settings.config_file` の端末の設定を読む（端末の設定の読み込み。待ち受けのポートは `terminal.listen_port`）
+         - `SettingsEnvInvalidError` の場合、`{環境変数}: {理由}` を標準エラーに出し、`EXIT_CONFIG_INVALID` を返却する
          - `TerminalConfigInvalidError` の場合、違反ごとに `{ファイル}: {パス}: {理由}`（違反が無ければ例外の本文）を標準エラーに出し、`EXIT_CONFIG_INVALID` を返す
-      2. `log_dir` を作り、`logging` を設定する（[ログの設定](id:MOD-262#functions[setup_logging])）。ログは標準エラーと `{log_dir}/project-index.log`（`RotatingFileHandler`）に書く。ファイルのハンドラーは、閉じた後に届いたログを捨て、ファイルを開き直さない（root のロガーから除外する前にハンドラーを掴んだ裏のスレッドが、閉じた後にログを出しても、閉じられないファイルを残さない）。端末の設定の知らないキーを警告のログに書く（知らないキーのログ）
+      2. `log_dir` を作り、`logging` を設定する（[ログの設定](id:MOD-262#functions[setup_logging])。レベルは `terminal.log_level`）。ログは JSON Lines で標準エラーと `{log_dir}/project-index.log`（`RotatingFileHandler`）に書く。手順 1・3・4 の標準エラーへの出力と手順 5 の標準出力はロガーを通さずテキストのまま出す。ファイルのハンドラーは、閉じた後に届いたログを捨て、ファイルを開き直さない（root のロガーから除外する前にハンドラーを掴んだ裏のスレッドが、閉じた後にログを出しても、閉じられないファイルを残さない）。端末の設定の知らないキーを警告のログに書く（知らないキーのログ）
       3. ポートで待ち受けられるか確かめる（ポートの確かめ）
          - `PortInUseError` の場合、`{bind}:{port} は使用中です。PROJECT_INDEX_PORT で別のポートを指定できます` を標準エラーに出し、`EXIT_PORT_IN_USE` を返す
       4. 部品を配線し（部品の配線）、アプリを組み立てる（アプリの組み立て）
@@ -385,11 +391,17 @@ functions:
         required: true
         passing: positional
         description: 読んだ端末の設定
+      - name: settings
+        title: 設定
+        type: Settings
+        required: true
+        passing: positional
+        description: 起点で環境変数だけから作った [設定](id:MOD-347-2#data_models[Settings])。`Handlers.settings` に持たせ、端末の設定を読み直す処理へ渡す
     returns:
       type: Handlers
       description: 配線済みの関数
     process: |-
-      1. プロンプトの一式を読む（`load_prompts(prompts_dir(os.environ), required=[*mcp_prompt_ids(), NOTICE_PROMPT_ID])`）。`PromptInvalidError` はそのまま送る
+      1. プロンプトの一式を読む（`load_prompts(prompts_dir(settings), required=[*mcp_prompt_ids(), NOTICE_PROMPT_ID])`）。`PromptInvalidError` はそのまま送る
       2. `state_dir` を作る。YAML の『Cの解析の有無』が `False` の場合、`[warning]` YAML の C の解析を使用できないため Python 実装で読む（ruamel.yaml.clib を入れ直すよう促す）を 1 行書く
       3. 配信元の一覧・リビジョンの書き出し（`{state_dir}/snapshots`）・文書のストア・変換（`{state_dir}/converted`、制限時間は `script_timeout_sec`）・会話の記録（`{state_dir}/seen.sqlite3`、保持日数は `seen_retention_days`）・書き込みの後の通知済みの記録（`NotifiedStore`）・文書の検査（制限時間は `script_timeout_sec`）・配信元ごとの排他・再起動の制御（起動した時点の `terminal.clone` の HEAD（起動した時点のクローンの HEAD の読み取り）を `running_commit` に渡す）を作る。裏の処理の関所を 1 つ作り、リビジョンの書き出し・文書のストア・配信元の検査のキャッシュ・配信元の一覧（`gate`）に渡す。配信元の検査のキャッシュは `on_checked` に『配信元の検査の結果のログ』を渡して作る。配信元の一覧は `loading=True` で作り、組み立て直した配信元か ID の重なりで入れ替えた配信元を 1 つ受け取って『配信元のキャッシュの破棄』をこれらの部品で呼ぶ関数を `on_rebuilt` に渡す
       4. 『配信元の再読み込み』をこれらの部品でまとめた関数を作る（呼ぶのは配信元の読み込みの開始と配信元の保存）。関数は、再読み込みした後に起動時の端末の設定の `sources` と `unknown_keys` を新しい端末の設定の値に差し替え、新しい端末の設定の知らないキーを警告のログに書く（知らないキーのログ）

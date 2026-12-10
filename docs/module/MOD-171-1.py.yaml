@@ -61,7 +61,7 @@ classes:
           description: blob の内容。リポジトリに無い SHA は `None`
         process: |-
           1. `_lock` を取る
-          2. 子プロセスが無いか終わっていれば、`git cat-file --batch` を `repo_root` で起動する（標準入力と標準出力をパイプにし、標準エラーは捨てる）
+          2. 子プロセスが無いか終わっていれば、`git cat-file --batch` を `repo_root` で起動する（環境変数は [子プロセスの環境変数](id:MOD-347-3#functions[child_process_env]) に `GIT_ENV` を重ねたもの。標準入力と標準出力をパイプにし、標準エラーは捨てる）
           3. `{blob}\n` を書いて送り、1 行の見出し（`{SHA} {種類} {大きさ}`）を読む
              - 見出しが `{blob} missing` の場合、`None` を返す
           4. 大きさの分のバイト列と、続く改行 1 つを読む

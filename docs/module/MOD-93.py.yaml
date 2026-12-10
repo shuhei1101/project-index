@@ -101,7 +101,7 @@ constants:
     description: 型は `tuple[ToolRow, ...]`（要求と結果の型の異なる行を、型引数を持たない [ツールの表の行](id:MOD-95#classes[ToolRow]) で並べる）。
     entries:
       - key: status
-        value: 注釈 `readOnlyHint=True`、要求 `FormatRequest`、呼び出し 状態の取得（`env` は `os.environ`）、描画 状態の文、`waits_loaded=False`
+        value: 注釈 `readOnlyHint=True`、要求 `FormatRequest`、呼び出し 状態の取得、描画 状態の文、`waits_loaded=False`
         description: インターフェース定義『状態の取得』
       - key: reload
         value: 注釈 `readOnlyHint=False`・`destructiveHint=False`、要求 `FormatRequest`、呼び出し 設定の再読み込み、描画 再読み込みの文、`waits_loaded=True`
