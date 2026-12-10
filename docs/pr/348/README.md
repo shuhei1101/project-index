@@ -1,0 +1,1 @@
+# PoC: pydantic-settings で端末の設定と環境変数を今の優先順位で読み込めるか

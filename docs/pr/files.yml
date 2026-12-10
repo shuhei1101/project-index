@@ -2176,3 +2176,9 @@ files:
   tags:
   - topic:pr
   - pr:347
+- path: 348/README.md
+  name: 'PR #348 目次と概要'
+  description: 'PR #348「PoC: pydantic-settings で端末の設定と環境変数を今の優先順位で読み込めるか」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:348
