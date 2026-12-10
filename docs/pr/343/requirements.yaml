@@ -141,3 +141,6 @@ scope_out:
   - item: 実行中のサーバーで OpenAPI（/openapi.json・/docs）を公開する
     reason: 起点 Issue が実行中のサーバーの openapi_url=None を変えない範囲にしている
     plan: none
+  - item: 配信元の設定の取得の schemas（種類ごとの JSON Schema）の中身に型を付ける
+    reason: 中身は配信元が種類ごとに定める任意の JSON Schema で、project-index がキーを定めていないため型にできない。辞書のまま返却する
+    plan: none

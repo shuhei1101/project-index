@@ -227,7 +227,7 @@ data_models:
     properties:
       - name: nav
         title: nav
-        type: list[dict] | None
+        type: SourceNav | None
         access: 公開
         description: 配信元の設定の `nav`
       - name: documents
@@ -309,9 +309,9 @@ data_models:
         description: 管理用の YAML の行の文書だけ
       - name: common_keys
         title: 共通のキー
-        type: dict[str, Any] | None
+        type: DocumentCommonKeys | None
         access: 公開
-        description: 文書のストアが読み込んだ文書の `metadata`（`resolve_metadata` の結果）をそのまま入れる。中のキーは `METADATA_KEYS` の名前のまま。文書の一覧は求めたときだけ入れ、それ以外は `None`。文書の取得は常に入れる
+        description: 文書のストアが読み込んだ文書の `metadata`（`resolve_metadata` の結果）を文書の共通のキーにして入れる。中のキーは `METADATA_KEYS` の名前のまま。文書の一覧は求めたときだけ入れ、それ以外は `None`。文書の取得は常に入れる
   - name: DocumentListEntry
     title: 文書の一覧の値つきの要素
     container: project_index/features/read/types.py
@@ -631,4 +631,204 @@ data_models:
         access: 公開
         default: '[]'
         description: '`decisions.folders`。既定は配信元の設定の `decision_folders` の既定（`SourceConfig.model_fields["decision_folders"].default`）を参照する'
+  - name: SourceNav
+    title: 配信元の設定の nav
+    container: project_index/features/read/types.py
+    usecase: 読み取り API
+    role: DTO
+    summary: 配信元の設定の取得の `nav`
+    description: pydantic の `BaseModel`（`extra="forbid"`）。キーは配信元の設定のまま snake_case で返却するため、共通の『読み取り API のモデル』（`ApiModel`）を継承しない。構造は配信元の設定のスキーマ（`schemas/project-index.schema.json`）の `nav` に合わせる。
+    properties:
+      - name: tabs
+        title: タブ
+        type: list[SourceNavTab]
+        access: 公開
+        default: '[]'
+        description: '`nav.tabs`'
+  - name: SourceNavTab
+    title: 配信元の設定の nav のタブ
+    container: project_index/features/read/types.py
+    usecase: 読み取り API
+    role: DTO
+    summary: '`nav.tabs[]` の 1 件'
+    description: pydantic の `BaseModel`（`extra="forbid"`）。配信元の設定のスキーマの `nav.tabs[]` は追加のキーを許可しない。
+    properties:
+      - name: title
+        title: タブの名前
+        type: str
+        access: 公開
+        description: '`nav.tabs[].title`'
+      - name: items
+        title: 項目
+        type: list[SourceNavItem]
+        access: 公開
+        description: '`nav.tabs[].items`'
+  - name: SourceNavItem
+    title: 配信元の設定の nav の項目
+    container: project_index/features/read/types.py
+    usecase: 読み取り API
+    role: DTO
+    summary: '`nav.tabs[].items[]`（入れ子を含む）の 1 件'
+    description: pydantic の `BaseModel`（`extra="allow"`）。配信元の設定のスキーマの `$defs/nav_item` は `items`・`auto` だけを定め、追加のキー（画面が参照する `group`・`page`・`title` など）を許可するため、追加のキーは値のまま返却する。値が `None` のキーは出力から除き、配信元の設定に無いキーを加えない。
+    properties:
+      - name: items
+        title: 入れ子の項目
+        type: list[SourceNavItem] | None
+        access: 公開
+        default: None
+        description: '`items`'
+      - name: auto
+        title: 文書の自動の並び
+        type: SourceNavAuto | None
+        access: 公開
+        default: None
+        description: '`auto`'
+  - name: SourceNavAuto
+    title: 配信元の設定の nav の auto
+    container: project_index/features/read/types.py
+    usecase: 読み取り API
+    role: DTO
+    summary: '`nav` の項目の `auto`'
+    description: pydantic の `BaseModel`。値が `None` のキーは出力から除く。
+    properties:
+      - name: document
+        title: 文書の行の ID
+        type: str | None
+        access: 公開
+        default: None
+        description: '`auto.document`'
+      - name: group_by
+        title: グループ化の項目
+        type: str | None
+        access: 公開
+        default: None
+        description: '`auto.group_by`。項目のパスか、フォルダでグループ化する `@folder`'
+      - name: filter
+        title: 条件
+        type: Condition | Group | None
+        access: 公開
+        default: None
+        description: '`auto.filter`。型は文書の検索の [条件](id:MOD-58) と同じモデル'
+  - name: DocumentCommonKeys
+    title: 文書の共通のキー
+    container: project_index/features/read/types.py
+    usecase: 読み取り API
+    role: DTO
+    summary: 文書の一覧・文書の取得の `common_keys`
+    description: pydantic の `BaseModel`。キーは `METADATA_KEYS` の名前のまま snake_case で返却するため、共通の『読み取り API のモデル』（`ApiModel`）を継承しない。フィールドは `METADATA_FIELD_TYPES` の 1 キー = 1 フィールドで、型は `string` を `str | None`、`array` を `list[JsonValue] | None`、`number` を `int | None` にする。文書に無いキーは `None` で、出力から除く。
+    properties:
+      - name: id
+        title: ID
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `id`
+      - name: name
+        title: 名前
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `name`
+      - name: description
+        title: 概要
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `description`
+      - name: tags
+        title: タグ
+        type: list[JsonValue] | None
+        access: 公開
+        default: None
+        description: 共通のキー `tags`（文字列か `name` を持つオブジェクトの並び）
+      - name: main_tags
+        title: 主なタグ
+        type: list[JsonValue] | None
+        access: 公開
+        default: None
+        description: 共通のキー `main_tags`
+      - name: related
+        title: 関連
+        type: list[JsonValue] | None
+        access: 公開
+        default: None
+        description: 共通のキー `related`（`to`・`type` を持つオブジェクトの並び）
+      - name: status
+        title: 状態
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `status`
+      - name: alias_type
+        title: エイリアスの種類
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `alias_type`
+      - name: aliases
+        title: 別名
+        type: list[JsonValue] | None
+        access: 公開
+        default: None
+        description: 共通のキー `aliases`
+      - name: command
+        title: コマンド
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `command`
+      - name: cwd
+        title: 作業場所
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `cwd`
+      - name: url
+        title: URL
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `url`
+      - name: avoid
+        title: 使用しない単語
+        type: list[JsonValue] | None
+        access: 公開
+        default: None
+        description: 共通のキー `avoid`
+      - name: skill
+        title: スキル
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `skill`
+      - name: tool
+        title: ツール
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `tool`
+      - name: path
+        title: パス
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `path`
+      - name: port
+        title: ポート
+        type: int | None
+        access: 公開
+        default: None
+        description: 共通のキー `port`
+      - name: replacement
+        title: 置き換え先
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `replacement`
+      - name: visibility
+        title: 公開範囲
+        type: str | None
+        access: 公開
+        default: None
+        description: 共通のキー `visibility`
 visibility: internal
