@@ -91,7 +91,9 @@ docs:
   - page: docs/guide/HTTPのAPI.md
     new: false
     change: OpenAPI の配置先と、他のリポジトリから参照する方法を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T14:38:32.758029+00:00'
   - page: schemas/files.yaml
     new: false
     change: schemas/openapi.json の行を追加する
