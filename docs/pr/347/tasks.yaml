@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T15:33:36.196713+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-15（起動）のログの出力の形式と、環境変数・端末の設定を参照する起点
+    updated_by: planner
+    updated_at: '2026-12-10T15:40:16.114498+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・エージェントは変えない
