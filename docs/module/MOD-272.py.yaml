@@ -98,8 +98,9 @@ functions:
       1. `FastAPI(docs_url=None, redoc_url=None, openapi_url=None, generate_unique_id_function=route_operation_id)` を作り、ルーターを登録する（ルーターの登録。配線済みの関数は指定しない）
       2. `fastapi.openapi.utils.get_openapi` を、`title` を `OPENAPI_TITLE`、`version` を `OPENAPI_VERSION`、`routes` を `fastapi.routing.iter_route_contexts(app.routes)` で展開したルートのうち `original_route` を契約のルートの判定にかけて `True` のルート（include したルーターは `app.routes` に展開されない）、`separate_input_output_schemas=False` で呼ぶ（要求と応答で同じモデルを 1 つの名前にする）
       3. `get_openapi` は `None` の値を書き出さず `default: null` が削除されるため、`components.schemas` の各スキーマを、同じルートから `fastapi.openapi.utils` の `get_fields_from_routes`・`get_flat_models_from_fields`・`get_model_name_map`・`get_definitions`（`separate_input_output_schemas=False`）で作ったスキーマに差し替える
-      4. 各操作の応答 `4XX`・`5XX` の `content` の `application/json` のスキーマを `application/problem+json` へ移し、`application/json` を除く
-      5. 文書を返却する
+      4. `components.schemas` の各スキーマで、`default_factory` で既定値を持つフィールドのプロパティが `default` も `required` も持たないとき、ファクトリーの値を `pydantic.TypeAdapter(フィールドの型).dump_python(値, mode="json", by_alias=True)` で JSON の値にして `default` に記載する（`get_definitions` は `default_factory` の値を書き出さない）。対象は手順 3 の `get_model_name_map` が返却する pydantic のモデルで、プロパティのキーはフィールドの `validation_alias`（文字列のとき）、無ければ `alias`、無ければフィールド名にする
+      5. 各操作の応答 `4XX`・`5XX` の `content` の `application/json` のスキーマを `application/problem+json` へ移し、`application/json` を除く
+      6. 文書を返却する
     unit_tests:
       - name: test_build_openapi
         case: 正常
@@ -112,13 +113,25 @@ functions:
         summary: 応答のモデルの名前と既定値を記載する
         condition: 引数なしで呼ぶ
         mock: なし
-        expected: '`components.schemas` に `SourceConfigResponse`・`DocumentListResponse`・`DocumentValueResponse`・`DecisionListResponse`・`DecisionResponse`・`SearchResult`・`RefsResponse`・`SettingsSourcesResponse`・`SettingsSourcesView`・`SettingsSourcesWriteResponse`・`SourceEntry`・`SourceDocumentRow`・`SourceNav`・`SourceNavTab`・`SourceNavItem`・`SourceNavAuto`・`DocumentCommonKeys`・`ProblemDetail` があり、`-Input`・`-Output` で終わる名前が無い。`SourceDiff.ignore_keys` の `default` が `["updated"]`、`SourceDecisions.folders` が `[]`、`SourceDocumentRow` の `search` が `true`・`metadata` が `{}`・`body_file` と `sqlite` が `null`、`SearchItem.excluded` が `false`、`SearchResult.excludedCount` が `0`、`SourceEntry.outside_read` が `true` で、`excluded`・`excludedCount` が `null` を許可しない'
+        expected: '`components.schemas` に `SourceConfigResponse`・`DocumentListResponse`・`DocumentValueResponse`・`DecisionListResponse`・`DecisionResponse`・`SearchResult`・`RefsResponse`・`SettingsSourcesResponse`・`SettingsSourcesView`・`SettingsSourcesWriteResponse`・`SettingsSourceDirectCommit`・`SourceEntry`・`SourceDocumentRow`・`SourceNav`・`SourceNavTab`・`SourceNavItem`・`SourceNavAuto`・`DocumentCommonKeys`・`ProblemDetail` があり、`-Input`・`-Output` で終わる名前が無い。`SourceDiff.ignore_keys` の `default` が `["updated"]`、`SourceDecisions.folders` が `[]`、`SourceDocumentRow` の `search` が `true`・`metadata` が `{}`・`body_file` と `sqlite` が `null`、`SearchItem.excluded` が `false`、`SearchResult.excludedCount` が `0`、`SourceEntry.outside_read` が `true` で、`excluded`・`excludedCount` が `null` を許可しない'
       - name: test_build_openapi_when_problem
         case: 正常
         summary: 失敗の応答を problem+json で記載する
         condition: 引数なしで呼ぶ
         mock: なし
         expected: 全ての操作の応答に `4XX`・`5XX` があり、`content` が `application/problem+json` だけで `ProblemDetail` を指す。`422` と `HTTPValidationError` を持たない
+      - name: test_build_openapi_when_factory_defaults
+        case: 正常
+        summary: '`default_factory` の既定値を `default` で記載する'
+        condition: 引数なしで呼ぶ
+        mock: なし
+        expected: 契約のルートが参照するモデルの `default_factory` を持つ全てのフィールドのプロパティが `default` か `required` を持つ。`RefsResponse` の `branches`・`tags`・`commits`、`DocumentListEntry.tags`、`SourceScope.read`、`Condition.values`、`SourceDirectCommit.write_api_kinds` の `default` が `[]`、`DocumentValueResponse.itemVersions` と `SourceDirectCommit.kinds` の `default` が `{}`
+      - name: test_build_openapi_when_direct_commit_keys
+        case: 正常
+        summary: 直コミットを呼べる作業場所を要求と応答の実際のキーで記載する
+        condition: 引数なしで呼ぶ
+        mock: なし
+        expected: '`SettingsSourceRow.directCommit` が `SettingsSourceDirectCommit` を指し、そのプロパティが `scope`・`kinds`・`writeApiKinds`・`writeApiConfig` だけ。`SourceDirectCommit` のプロパティが `scope`・`kinds`・`write_api_kinds`・`write_api_config`・`on_conflict` だけ。`SourceEntry.direct_commit` の `default` のキーが全て `SourceDirectCommit` のプロパティ名'
   - name: openapi_json
     title: OpenAPI の生成
     kind: 関数
@@ -140,7 +153,12 @@ functions:
         mock: なし
         expected: ファイルの内容が `openapi_json()` と一致する。一致しないときは作り直すコマンドを添えて失敗する
 notes:
-  再利用と新規作成の判定: 配布するファイルを関数の出力から作り、単体テストで一致を確認する仕組みは、配信元の設定のスキーマの [配布のスキーマの生成](id:MOD-70#functions[source_schema_json]) と同じ方式を再利用する（flowchart-reuse-choice の結果は既存の方式の再利用）。OpenAPI の文書を作る関数はコードと設計書に無いため新規に作成する。
+  再利用と新規作成の判定: |-
+    配布するファイルを関数の出力から作り、単体テストで一致を確認する仕組みは、配信元の設定のスキーマの [配布のスキーマの生成](id:MOD-70#functions[source_schema_json]) と同じ方式を再利用する（flowchart-reuse-choice の結果は既存の方式の再利用）。OpenAPI の文書を作る関数はコードと設計書に無いため新規に作成する。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | OpenAPI の作成の手順 4（`default_factory` の既定値の補完） | default_factory・既定値・get_default・json_schema | `src/project_index/server/mcp/docs_tools.py`・`src/project_index/server/mcp/admin.py` の `_signature`（`get_default(call_default_factory=True)` で MCP のツールの引数の既定値を作る） | 別に新規作成。モデルの既定値を参照する役割は似るが、出力が MCP のツールの署名と OpenAPI のスキーマで意味が違い、共通するのは pydantic の `get_default` の呼び出し 1 行だけ |
 tags:
   - name: topic:サーバー
   - name: tool:openapi
@@ -149,4 +167,5 @@ tags:
   - name: topic:api
   - name: topic:スキーマ
   - name: action:生成
+  - name: topic:既定値
 id: MOD-272

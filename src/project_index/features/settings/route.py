@@ -22,13 +22,13 @@ from project_index.features.settings.service import (
 from project_index.features.settings.types import (
     SettingsSourceAddRequest,
     SettingsSourceAddResponse,
+    SettingsSourceDirectCommit,
     SettingsSourcePatchRequest,
     SettingsSourceRow,
     SettingsSourcesRequest,
     SettingsSourcesResponse,
     SettingsSourcesView,
     SettingsSourcesWriteResponse,
-    SourceDirectCommit,
     SourceEntry,
 )
 from project_index.features.sources.types import SourceStatus
@@ -61,19 +61,6 @@ def _match_status(
     return None
 
 
-def _direct_commit_of(entry: SourceEntry) -> SourceDirectCommit | None:
-    """行の direct_commit を、scope・kinds・write_api_kinds が全て空で write_api_config が偽なら None にして返す。"""
-    direct_commit = entry.direct_commit
-    if (
-        not direct_commit.scope
-        and not direct_commit.kinds
-        and not direct_commit.write_api_kinds
-        and not direct_commit.write_api_config
-    ):
-        return None
-    return entry.direct_commit
-
-
 def _settings_view(handlers: Handlers) -> SettingsSourcesView:
     """端末の設定を再読み込みし、`sources[]` の各行に同じ `config` の配信元の状態を重ねる。"""
     # 排他を取らずに 1 回だけ読み、内容のバージョンと行を同じ本文から求める
@@ -103,7 +90,7 @@ def _settings_view(handlers: Handlers) -> SettingsSourcesView:
                     status="pending_reload",
                     outside_read=entry.outside_read,
                     storage=entry.storage,
-                    direct_commit=_direct_commit_of(entry),
+                    direct_commit=SettingsSourceDirectCommit.from_domain(entry.direct_commit),
                 )
             )
             continue
@@ -121,7 +108,7 @@ def _settings_view(handlers: Handlers) -> SettingsSourcesView:
                 config_version=item.config_version,
                 outside_read=entry.outside_read,
                 storage=entry.storage,
-                direct_commit=_direct_commit_of(entry),
+                direct_commit=SettingsSourceDirectCommit.from_domain(entry.direct_commit),
             )
         )
     return SettingsSourcesView(
