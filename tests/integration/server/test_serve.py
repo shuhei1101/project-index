@@ -541,7 +541,8 @@ def test_error_when_terminal_config_invalid(
     # 準備
     settings = tmp_path / "settings.yaml"
     settings.write_text(
-        'version: "1"\nclone: /tmp/clone\nport: "not-a-number"\nsources:\n  - id: a\n    enable: false\n',
+        'version: "1"\nclone: /tmp/clone\nport: "not-a-number"\nlog_level: VERBOSE\n'
+        "sources:\n  - id: a\n    enable: false\n",
         encoding="utf-8",
     )
     port = free_port()
@@ -558,9 +559,78 @@ def test_error_when_terminal_config_invalid(
     assert f"{settings}: sources[0].config" in invalid_error
     assert f"{settings}: port" in invalid_error
     assert f"{settings}: sources[0].enable" in invalid_error
+    assert f"{settings}: log_level" in invalid_error
     assert missing_code == 2
     assert str(missing_file) in missing_error
     assert _listening_addresses(port) == set()
+
+
+def _json_lines(text: str) -> list[dict[str, Any]]:
+    """空でない行を 1 行ずつ JSON として解釈する（解釈できなければ例外）。"""
+    return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+
+def test_normal_when_logging_json_lines(
+    make_source: Callable[..., Any],
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    start_serve: Callable[..., Any],
+    wait_until_serving: Callable[..., None],
+    tmp_path: Path,
+) -> None:
+    """警告のログとエラーログを、1 行 1 JSON で標準エラーと project-index.log に記載する（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    broken = make_source("broken", {"project-index.yaml": BROKEN_CONFIG})
+    settings = write_settings(sample, broken, extra="prot: 1")
+    port = free_port()
+    process = start_serve(settings, port)
+    wait_until_serving(process, port)
+    # 実行
+    sample_docs = httpx.get(f"http://127.0.0.1:{port}/sources/sample/docs", timeout=10)
+    process.terminate()
+    process.wait(timeout=15)
+    error = process.stderr.read() if process.stderr else ""
+    file_text = (tmp_path / "state" / "logs" / "project-index.log").read_text(encoding="utf-8")
+    # 検証
+    file_lines = _json_lines(file_text)
+    error_lines = _json_lines(error)
+    assert all({"ts", "level", "name", "msg"} <= set(line) for line in file_lines + error_lines)
+    warnings = [line for line in file_lines if line["level"] == "WARNING" and "prot" in line["msg"]]
+    assert warnings
+    assert str(settings) in warnings[0]["msg"]
+    assert any(
+        line["level"] == "ERROR" and "broken: documents[0].paths:" in line["msg"]
+        for line in file_lines
+    )
+    assert sample_docs.status_code == 200
+
+
+def test_normal_when_log_level_set(
+    make_source: Callable[..., Any],
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    start_serve: Callable[..., Any],
+    wait_until_serving: Callable[..., None],
+    tmp_path: Path,
+) -> None:
+    """ログのレベルを PROJECT_INDEX_LOG_LEVEL と端末の設定の log_level の順で決める（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    settings = write_settings(sample, extra="log_level: ERROR\nprot: 1")
+    port = free_port()
+    process = start_serve(settings, port, extra_env={"PROJECT_INDEX_LOG_LEVEL": "WARNING"})
+    wait_until_serving(process, port)
+    # 実行
+    sample_docs = httpx.get(f"http://127.0.0.1:{port}/sources/sample/docs", timeout=10)
+    process.terminate()
+    process.wait(timeout=15)
+    file_text = (tmp_path / "state" / "logs" / "project-index.log").read_text(encoding="utf-8")
+    # 検証
+    file_lines = _json_lines(file_text)
+    assert any(line["level"] == "WARNING" and "prot" in line["msg"] for line in file_lines)
+    assert all(line["level"] != "INFO" for line in file_lines)
+    assert sample_docs.status_code == 200
 
 
 def test_error_when_port_in_use(
