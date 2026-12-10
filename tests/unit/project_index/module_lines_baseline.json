@@ -1,16 +1,16 @@
 {
-  "project_index/features/access/service.py": 431,
-  "project_index/features/admin/service.py": 628,
+  "project_index/features/access/service.py": 428,
+  "project_index/features/admin/service.py": 626,
   "project_index/features/changes/service.py": 724,
-  "project_index/features/documents/fields.py": 565,
+  "project_index/features/documents/fields.py": 560,
   "project_index/features/documents/store.py": 1237,
   "project_index/features/prompt_doc/render.py": 412,
-  "project_index/features/search/filters.py": 502,
-  "project_index/features/search/service.py": 699,
+  "project_index/features/search/filters.py": 499,
+  "project_index/features/search/service.py": 698,
   "project_index/features/sources/registry.py": 634,
-  "project_index/features/sources/service.py": 1108,
-  "project_index/features/write/apply.py": 590,
+  "project_index/features/sources/service.py": 1102,
+  "project_index/features/write/apply.py": 586,
   "project_index/features/write/direct_commit.py": 422,
   "project_index/features/write/types.py": 447,
-  "project_index/shared/errors.py": 441
+  "project_index/shared/errors.py": 440
 }

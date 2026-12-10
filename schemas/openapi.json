@@ -1445,15 +1445,13 @@
           "value": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/YamlObject"
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Value"
+            "default": null
           },
           "excluded": {
             "default": false,
@@ -1594,26 +1592,22 @@
           "value": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/YamlObject"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Value"
+            ]
           },
           "schema": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/YamlObject"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Schema"
+            ]
           },
           "metadata": {
             "anyOf": [
@@ -2558,8 +2552,7 @@
             "anyOf": [
               {
                 "additionalProperties": {
-                  "additionalProperties": true,
-                  "type": "object"
+                  "$ref": "#/components/schemas/YamlObject"
                 },
                 "type": "object"
               },

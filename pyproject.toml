@@ -79,7 +79,6 @@ runtime-evaluated-decorators = ["dataclasses.dataclass", "pydantic.dataclasses.d
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = [
     "S101", "PLR2004",   # テストの assert と期待値の数値は許す
-    "ANN401",   # 偽物の関数と fixture の可変長引数は Any で受ける
     "S108",   # テストデータのパス文字列（ファイルは作らない）
     "PLC2701",   # 設計書が単体テストを置く _ 付きの関数を import する
     "S603", "S607",   # conftest が固定の引数で git を呼ぶ
@@ -106,8 +105,8 @@ indent-style = "space"
 [tool.pyright]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
-reportExplicitAny = "error"   # 型引数の中を含む明示した Any（basedpyright）。今ある違反は .basedpyright/baseline.json に記録する
-exclude = ["**/node_modules", "**/__pycache__", "**/.*", "docs/pr/80/反映作業", "docs/pr/96/反映作業", "docs/pr/106/しきい値の測定", "docs/pr/113/しきい値の測定"]
+reportExplicitAny = "error"   # 型引数の中を含む明示した Any（basedpyright）
+exclude = ["**/node_modules", "**/__pycache__", "**/.*", "docs/pr/*/反映作業", "docs/pr/106/しきい値の測定", "docs/pr/113/しきい値の測定"]
 
 # 設計書が単体テストを置く _ 付きの関数・属性を、テストから呼ぶ
 [[tool.pyright.executionEnvironments]]
