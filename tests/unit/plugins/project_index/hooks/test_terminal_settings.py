@@ -128,12 +128,24 @@ def test_connect_port_when_not_integer(
     assert result_missing == 8786
 
 
+def _server_config_file(monkeypatch: pytest.MonkeyPatch, env: dict[str, str]) -> Path:
+    """環境変数を入れ替えてサーバーの設定を作り、端末の設定の場所を返す。"""
+    from project_index.shared.settings import load_settings
+
+    for name in ("PROJECT_INDEX_CONFIG", "XDG_CONFIG_HOME"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    return load_settings().config_file
+
+
 def test_config_path_when_server_rules(
     load_hook: Callable[[str], ModuleType], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """サーバーの規則と一致する（正常系）。"""
-    from project_index.features.settings import query
-    from project_index.features.settings.types import TerminalConfig
+    from project_index.shared.settings import Settings
+
+    from project_index.shared import settings as server
 
     # 準備
     hook = load_hook("terminal_settings")
@@ -145,7 +157,7 @@ def test_config_path_when_server_rules(
     ]
     # 実行
     hook_paths = [hook.config_path(env) for env in envs]
-    server_paths = [query.config_path(env) for env in envs]
+    server_paths = [_server_config_file(monkeypatch, env) for env in envs]
     # 検証
     assert hook_paths == server_paths
     assert (
@@ -155,10 +167,10 @@ def test_config_path_when_server_rules(
         hook.DEFAULT_CONFIG_HOME,
         hook.CONFIG_FILE,
     ) == (
-        query.PORT_ENV,
-        query.CONFIG_ENV,
-        query.XDG_CONFIG_HOME_ENV,
-        query.DEFAULT_CONFIG_HOME,
-        query.CONFIG_FILE,
+        server.PORT_ENV,
+        server.CONFIG_ENV,
+        server.XDG_CONFIG_HOME_ENV,
+        server.DEFAULT_CONFIG_HOME,
+        server.CONFIG_FILE,
     )
-    assert TerminalConfig.model_fields["port"].default == hook.DEFAULT_PORT
+    assert Settings.model_fields["port"].default == hook.DEFAULT_PORT

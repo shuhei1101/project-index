@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import uvicorn
+from project_index.shared.settings import load_settings
 
 from project_index import main as main_module
 from project_index.features.access.types import Target
@@ -29,6 +30,8 @@ from project_index.shared.yaml_io import load_yaml as load_yaml_value
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
     from pathlib import Path
+
+    from project_index.shared.settings import Settings
 
     from project_index.features.documents.store import DocumentStore
     from project_index.features.settings.types import SourceEntry, TerminalConfig
@@ -214,8 +217,8 @@ def test_run_serve_when_restart(serve_settings: Path, monkeypatch: pytest.Monkey
     captured: dict[str, Any] = {}
     real_build_handlers = main_module.build_handlers
 
-    def spy_build_handlers(terminal: TerminalConfig) -> Any:
-        captured["handlers"] = real_build_handlers(terminal)
+    def spy_build_handlers(terminal: TerminalConfig, settings: Settings) -> Any:
+        captured["handlers"] = real_build_handlers(terminal, settings)
         return captured["handlers"]
 
     configs: list[dict[str, Any]] = []
@@ -286,8 +289,8 @@ def test_run_serve_when_log_after_close(
     entered = threading.Event()
     released = threading.Event()
 
-    def spy_build_handlers(terminal: TerminalConfig) -> Any:
-        captured["handlers"] = real_build_handlers(terminal)
+    def spy_build_handlers(terminal: TerminalConfig, settings: Settings) -> Any:
+        captured["handlers"] = real_build_handlers(terminal, settings)
         return captured["handlers"]
 
     def hold_late_record(record: logging.LogRecord) -> bool:
@@ -393,7 +396,7 @@ def test_build_handlers(
         ],
     )
     # 実行
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     loading = handlers.registry.loading
     statuses_before = handlers.registry.statuses()
     handlers.reload_sources(terminal)
@@ -426,7 +429,7 @@ def test_build_handlers_when_prompt_invalid(
     terminal = make_terminal_config(state_dir=state_dir)
     # 実行
     with pytest.raises(PromptInvalidError):
-        build_handlers(terminal)
+        build_handlers(terminal, load_settings())
     # 検証
     assert not state_dir.exists()
 
@@ -472,7 +475,7 @@ def test_build_handlers_when_out_of_sync(
         sources=[make_entry(str(tmp_path / "ws" / "project-index.yaml"))]
     )
     # 実行
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     with caplog.at_level(logging.WARNING):
         handlers.reload_sources(terminal)
         _wait_until(lambda: not handlers.checks.checking)
@@ -508,7 +511,7 @@ def test_build_handlers_when_default_ref_moved(
     terminal = make_terminal_config(
         sources=[make_entry(str(root / "project-index.yaml"), source_id="a")]
     )
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.reload_sources(terminal)
     before = handlers.registry.get("a")
     handlers.store.load(Target(before, before.root, None, None, "read"))
@@ -542,7 +545,7 @@ def test_start_loading(
     terminal = make_terminal_config(
         sources=[make_entry(str(tmp_path / "ws" / "project-index.yaml"))]
     )
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     # 実行
     thread = main_module.start_loading(handlers)
     thread.join(timeout=30)
@@ -568,7 +571,7 @@ def test_start_loading_when_failed(
     terminal = make_terminal_config(
         sources=[make_entry(str(tmp_path / "ws" / "project-index.yaml"))]
     )
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
 
     def failing_refresh(store: DocumentStore, source: Any) -> Any:
         msg = "検査に失敗した"
@@ -592,7 +595,7 @@ def test_build_handlers_when_unknown_key_reloaded(
     """再読み込みで知らないキーを差し替える（正常系）。"""
     # 準備
     terminal = make_terminal_config()
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     new_terminal = make_terminal_config(unknown_keys=["mindstella"])
     caplog.set_level(logging.WARNING)
     # 実行
@@ -609,7 +612,7 @@ def test_build_handlers_when_unknown_key_reloaded_changed(
     """変わった配信元の再読み込みでも知らないキーを差し替える（正常系）。"""
     # 準備
     terminal = make_terminal_config(unknown_keys=["old"])
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     new_terminal = make_terminal_config(unknown_keys=["mindstella"])
     caplog.set_level(logging.WARNING)
     # 実行

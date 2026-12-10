@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from project_index.shared.settings import load_settings
 
 from project_index.features.write import route as route_module
 from project_index.features.write.locks import WriteLockKeys
@@ -65,7 +66,7 @@ def _handlers(
     """配信元 sample 1 つを読み込んだ配線済みの関数を返す。"""
     config = make_source_dir("sample")
     terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.reload_sources(terminal)
     return handlers
 

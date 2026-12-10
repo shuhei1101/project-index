@@ -4,6 +4,7 @@ import json
 from typing import TYPE_CHECKING, Any
 
 import pytest
+from project_index.shared.settings import load_settings
 
 from project_index.features.prompt_doc.runtime import (
     DEFAULT_PROMPTS_DIR,
@@ -95,19 +96,20 @@ def test_prompt_set_render_when_lang_missing(tmp_path: Path) -> None:
 def test_prompts_dir() -> None:
     """既定の配置先（正常系）。"""
     # 準備
-    env: dict[str, str] = {}
+    settings = load_settings()
     # 実行
-    result = prompts_dir(env)
+    result = prompts_dir(settings)
     # 検証
     assert result == DEFAULT_PROMPTS_DIR
 
 
-def test_prompts_dir_when_env(tmp_path: Path) -> None:
+def test_prompts_dir_when_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """環境変数で差し替える（正常系）。"""
     # 準備
-    env = {"PROJECT_INDEX_PROMPTS_DIR": str(tmp_path)}
+    monkeypatch.setenv("PROJECT_INDEX_PROMPTS_DIR", str(tmp_path))
+    settings = load_settings()
     # 実行
-    result = prompts_dir(env)
+    result = prompts_dir(settings)
     # 検証
     assert result == tmp_path.resolve()
 

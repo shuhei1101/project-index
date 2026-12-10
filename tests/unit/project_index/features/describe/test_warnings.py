@@ -3,6 +3,8 @@ from __future__ import annotations
 import time
 from typing import TYPE_CHECKING
 
+from project_index.shared.settings import load_settings
+
 from project_index.features.access.types import SourceAccess
 from project_index.features.describe.source_checks import SourceChecks
 from project_index.features.describe.warnings import collect_warnings
@@ -29,7 +31,7 @@ BROKEN_CONFIG = "name: b\ndocuments:\n  - id: rules\n    schema: schemas/rule.sc
 
 def _loaded_handlers(terminal: TerminalConfig) -> Handlers:
     """部品を本物で配線し、配信元を読んだ配線済みの関数を作る。"""
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.reload_sources(terminal)
     _wait_checked(handlers)
     return handlers

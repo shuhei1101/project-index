@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from project_index.shared.settings import load_settings
 
 from project_index.features.settings import route as route_module
 from project_index.features.settings.query import UNKNOWN_KEY_REASON, load_terminal_config
@@ -221,7 +222,7 @@ def test_build_settings_router_when_loading(
     config = make_source_dir("sample")
     settings = f'version: "1"\nclone: /tmp/clone\nsources:\n  - id: sample\n    config: {config}\n'
     write_files(tmp_path, {"settings.yaml": settings})
-    terminal = load_terminal_config(tmp_path / "settings.yaml")
+    terminal = load_terminal_config(tmp_path / "settings.yaml", settings=load_settings())
     registry = SourceRegistry(loading=True)
     handlers = make_handlers(terminal=terminal, registry=registry)
     app = FastAPI()

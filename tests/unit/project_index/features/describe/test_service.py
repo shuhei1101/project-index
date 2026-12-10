@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
+from project_index.shared.settings import load_settings
 
 from project_index.features.describe.service import describe
 from project_index.features.describe.source_checks import SourceChecks
@@ -206,7 +207,7 @@ def test_describe_when_warned(
     # 準備
     config = make_source_dir("sample", unindexed=1)
     terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.reload_sources(terminal)
     _wait_checked(handlers)
     # 実行
@@ -459,7 +460,7 @@ def test_describe_when_sqlite_kind(
     # 準備
     config = make_sqlite_source_dir()
     terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.reload_sources(terminal)
     _wait_checked(handlers)
     cwd = str(config.parent)

@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 from fastapi.testclient import TestClient
+from project_index.shared.settings import load_settings
 
 from project_index import main as main_module
 from project_index.features.history import snapshot as snapshot_module
@@ -722,8 +723,8 @@ def make_server(tmp_path: Path) -> Iterator[Callable[..., ServerEnv]]:
         settings_path.write_text(
             _settings_text(tmp_path, state_dir, list(specs), settings_extra), encoding="utf-8"
         )
-        terminal = load_terminal_config(settings_path)
-        handlers = build_handlers(terminal)
+        terminal = load_terminal_config(settings_path, settings=load_settings())
+        handlers = build_handlers(terminal, load_settings())
         handlers.reload_sources(terminal)
         app = build_app(handlers)
         client = stack.enter_context(
@@ -817,7 +818,9 @@ def make_loading_server(
         settings_path.write_text(
             _settings_text(tmp_path, state_dir, list(specs), ""), encoding="utf-8"
         )
-        handlers = build_handlers(load_terminal_config(settings_path))
+        handlers = build_handlers(
+            load_terminal_config(settings_path, settings=load_settings()), load_settings()
+        )
         thread = start_loading(handlers)
         client = stack.enter_context(
             TestClient(build_app(handlers), base_url=LOCAL_BASE_URL, raise_server_exceptions=False)

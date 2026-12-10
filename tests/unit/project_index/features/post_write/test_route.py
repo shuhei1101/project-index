@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from project_index.shared.settings import load_settings
 
 from project_index.features.post_write.route import build_post_write_router
 from project_index.features.seen.types import SessionKey
@@ -39,7 +40,7 @@ def _handlers(
     """管理用の YAML を持つ配信元 1 つの配線済みの関数と、配信元のフォルダを返す。"""
     config = make_source_dir("sample", unindexed=1)
     terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     # 読み込みを済ませない部品は、配信元の一覧が読み込み中のまま
     if loaded:
         handlers.reload_sources(terminal)

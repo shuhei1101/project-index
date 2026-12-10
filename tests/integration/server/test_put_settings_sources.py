@@ -3,6 +3,8 @@ from __future__ import annotations
 import dataclasses
 from typing import TYPE_CHECKING, Any
 
+from project_index.shared.settings import load_settings
+
 from project_index.features.settings.query import load_terminal_config
 from project_index.shared.yaml_io import load_yaml as load_yaml_value
 from tests.integration.server.conftest import note_direct_commit_files
@@ -39,7 +41,7 @@ def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]
     sample = make_source("sample")
     extra = make_source("extra")
     env = make_server(sample, settings_extra=SETTINGS_EXTRA)
-    sample_before = load_terminal_config(env.settings_path).sources[0]
+    sample_before = load_terminal_config(env.settings_path, settings=load_settings()).sources[0]
     # 実行
     response = env.client.put(
         "/settings/sources",
@@ -58,7 +60,7 @@ def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]
         ("sample", "serving"),
         ("extra", "serving"),
     ]
-    saved = load_terminal_config(env.settings_path)
+    saved = load_terminal_config(env.settings_path, settings=load_settings())
     assert [entry.id for entry in saved.sources] == ["sample", "extra"]
     assert saved.sources[0] == sample_before
     assert SETTINGS_EXTRA in text
@@ -214,7 +216,7 @@ def test_normal_when_unsent_keys_kept(
     sample = make_source("sample")
     extra = make_source("extra", outside_read=False, scope_write=[make_source("other").folder])
     env = make_server(sample, extra)
-    before = load_terminal_config(env.settings_path).sources[1]
+    before = load_terminal_config(env.settings_path, settings=load_settings()).sources[1]
     # 実行
     response = env.client.put(
         "/settings/sources",
@@ -279,7 +281,10 @@ def test_normal_when_version_matched(
     # 検証
     assert response.status_code == 200
     assert response.json()["version"] != version
-    assert [entry.id for entry in load_terminal_config(env.settings_path).sources] == ["sample"]
+    assert [
+        entry.id
+        for entry in load_terminal_config(env.settings_path, settings=load_settings()).sources
+    ] == ["sample"]
 
 
 def test_error_when_version_outdated(

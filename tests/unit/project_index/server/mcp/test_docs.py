@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from mcp.types import CallToolResult, TextContent
+from project_index.shared.settings import load_settings
 
 from project_index.features.search.types import SearchRequest, SearchResult
 from project_index.features.sources.registry import SourceRegistry
@@ -201,7 +202,7 @@ def test_build_docs_mcp_when_loading(
     config = make_source_dir("sample")
     terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
     registry = SourceRegistry(loading=True)
-    handlers = dataclasses.replace(build_handlers(terminal), registry=registry)
+    handlers = dataclasses.replace(build_handlers(terminal, load_settings()), registry=registry)
     mcp = build_docs_mcp(handlers)
     observed: dict[str, Any] = {}
 
