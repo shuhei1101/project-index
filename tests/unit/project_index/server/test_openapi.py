@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import cast
 
 from fastapi import APIRouter, FastAPI
 from starlette.routing import Mount
@@ -19,44 +19,45 @@ def _endpoint() -> None:
     """ルートの例に使用する何もしない関数。"""
 
 
-def _routes(app: FastAPI) -> list[Any]:
-    """ルーターを登録したアプリのルートを、Mount を除いて登録の順に返却する。"""
-    return [route for route in app.routes if not isinstance(route, Mount)]
+def _at(value: object, *keys: str) -> object:
+    """OpenAPI の文書の、キーを順にたどった先の値を返却する。"""
+    for key in keys:
+        value = cast("dict[str, object]", value)[key]
+    return value
 
 
-def _app_with(router: APIRouter) -> FastAPI:
-    """1 つのルーターだけを登録したアプリを作る。"""
-    app = FastAPI()
-    app.include_router(router)
-    return app
+def _keys(value: object) -> list[str]:
+    """OpenAPI の文書の辞書のキーを返却する。"""
+    return list(cast("dict[str, object]", value))
 
 
-def _operations(document: dict[str, Any]) -> list[dict[str, Any]]:
+def _operations(document: object) -> list[object]:
     """OpenAPI の文書の全ての操作を返却する。"""
-    return [
-        operation
-        for path_item in document["paths"].values()
-        for operation in path_item.values()
-    ]
+    paths = cast("dict[str, dict[str, object]]", _at(document, "paths"))
+    return [operation for path_item in paths.values() for operation in path_item.values()]
 
 
-def _operation_ids(document: dict[str, Any]) -> set[str]:
+def _operation_ids(document: object) -> set[object]:
     """OpenAPI の文書の全ての操作の operationId を返却する。"""
-    return {operation["operationId"] for operation in _operations(document)}
+    return {_at(operation, "operationId") for operation in _operations(document)}
 
 
-def _failure_contents(document: dict[str, Any]) -> list[dict[str, Any]]:
+def _failure_contents(document: object) -> list[object]:
     """全ての操作の 4XX・5XX の応答の content を返却する。"""
     return [
-        operation["responses"][status]["content"]
+        _at(operation, "responses", status, "content")
         for operation in _operations(document)
         for status in ("4XX", "5XX")
     ]
 
 
-def _status_codes(document: dict[str, Any]) -> set[str]:
+def _status_codes(document: object) -> set[str]:
     """全ての操作が宣言した応答のステータスコードを返却する。"""
-    return {status for operation in _operations(document) for status in operation["responses"]}
+    return {
+        status
+        for operation in _operations(document)
+        for status in _keys(_at(operation, "responses"))
+    }
 
 
 def test_is_contract_route() -> None:
@@ -68,11 +69,7 @@ def test_is_contract_route() -> None:
     settings.add_api_route("/settings/sources", _endpoint, methods=["PUT"])
     write = APIRouter(tags=["write"])
     write.add_api_route("/sources/{source}/config/file", _endpoint, methods=["GET"])
-    routes = [
-        *_routes(_app_with(read))[-1:],
-        *_routes(_app_with(settings))[-1:],
-        *_routes(_app_with(write))[-1:],
-    ]
+    routes = [*read.routes, *settings.routes, *write.routes]
     # 実行
     results = [is_contract_route(route) for route in routes]
     # 検証
@@ -86,11 +83,7 @@ def test_is_contract_route_when_excluded() -> None:
     write.add_api_route("/sources/{source}/commits", _endpoint, methods=["POST"])
     admin = APIRouter()
     admin.add_api_route("/_admin/post-write", _endpoint, methods=["POST"], include_in_schema=False)
-    routes = [
-        *_routes(_app_with(write))[-1:],
-        Mount("/mcp", app=FastAPI()),
-        *_routes(_app_with(admin))[-1:],
-    ]
+    routes = [*write.routes, Mount("/mcp", app=FastAPI()), *admin.routes]
     # 実行
     results = [is_contract_route(route) for route in routes]
     # 検証
@@ -120,8 +113,9 @@ def test_build_openapi() -> None:
     document = build_openapi()
     # 検証
     assert _operation_ids(document) == expected
-    assert "/sources/{source}/commits" not in document["paths"]
-    assert [path for path in document["paths"] if path.startswith("/_admin/")] == []
+    paths = _keys(_at(document, "paths"))
+    assert "/sources/{source}/commits" not in paths
+    assert [path for path in paths if path.startswith("/_admin/")] == []
 
 
 def test_build_openapi_when_schemas() -> None:
@@ -148,22 +142,30 @@ def test_build_openapi_when_schemas() -> None:
         "ProblemDetail",
     }
     # 実行
-    schemas = build_openapi()["components"]["schemas"]
+    schemas = _at(build_openapi(), "components", "schemas")
     # 検証
-    assert names <= set(schemas)
-    assert [name for name in schemas if name.endswith(("-Input", "-Output"))] == []
-    assert schemas["SourceDiff"]["properties"]["ignore_keys"]["default"] == ["updated"]
-    assert schemas["SourceDecisions"]["properties"]["folders"]["default"] == []
-    row = schemas["SourceDocumentRow"]["properties"]
-    assert row["search"]["default"] is True
-    assert row["metadata"]["default"] == {}
-    assert row["body_file"]["default"] is None
-    assert row["sqlite"]["default"] is None
-    excluded = schemas["SearchItem"]["properties"]["excluded"]
-    assert (excluded["type"], excluded["default"], "anyOf" in excluded) == ("boolean", False, False)
-    count = schemas["SearchResult"]["properties"]["excludedCount"]
-    assert (count["type"], count["default"], "anyOf" in count) == ("integer", 0, False)
-    assert schemas["SourceEntry"]["properties"]["outsideRead"]["default"] is True
+    assert names <= set(_keys(schemas))
+    assert [name for name in _keys(schemas) if name.endswith(("-Input", "-Output"))] == []
+    assert _at(schemas, "SourceDiff", "properties", "ignore_keys", "default") == ["updated"]
+    assert _at(schemas, "SourceDecisions", "properties", "folders", "default") == []
+    row = _at(schemas, "SourceDocumentRow", "properties")
+    assert _at(row, "search", "default") is True
+    assert _at(row, "metadata", "default") == {}
+    assert _at(row, "body_file", "default") is None
+    assert _at(row, "sqlite", "default") is None
+    excluded = _at(schemas, "SearchItem", "properties", "excluded")
+    assert (_at(excluded, "type"), _at(excluded, "default"), "anyOf" in _keys(excluded)) == (
+        "boolean",
+        False,
+        False,
+    )
+    count = _at(schemas, "SearchResult", "properties", "excludedCount")
+    assert (_at(count, "type"), _at(count, "default"), "anyOf" in _keys(count)) == (
+        "integer",
+        0,
+        False,
+    )
+    assert _at(schemas, "SourceEntry", "properties", "outside_read", "default") is True
 
 
 def test_build_openapi_when_problem() -> None:
@@ -178,7 +180,7 @@ def test_build_openapi_when_problem() -> None:
     contents = _failure_contents(document)
     assert contents == [expected] * len(contents)
     assert "422" not in _status_codes(document)
-    assert "HTTPValidationError" not in document["components"]["schemas"]
+    assert "HTTPValidationError" not in _keys(_at(document, "components", "schemas"))
 
 
 def test_openapi_json() -> None:

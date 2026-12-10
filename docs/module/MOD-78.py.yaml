@@ -111,7 +111,7 @@ functions:
     process: |-
       1. `q` を NFKC と `casefold` をして空白で分ける
       2. 語の照合に当たる文書を文書のページのパスの昇順に並べる。`excluded` で該当する文書は、`include_excluded` が `False` なら除いて件数を数え、`True` なら残す。残した文書の総件数を数える
-      3. 先頭から `limit` 件を、文書のページのパス・文書の ID・文書のファイルのパス（`path`）・名前と、本文の一致した箇所の抜き出し（前後 1 行、`SNIPPETS_PER_DOC` 件）と、本文の一致した行の数（抜き出しと同じ `body` の `contains` に語を並べた条件で、全ての行を数える）つきで返す。残した該当する文書は `excluded` を `True`、除いた件数が 1 件以上なら `excluded_count` に入れる
+      3. 先頭から `limit` 件を、文書のページのパス・文書の ID・文書のファイルのパス（`path`）・名前と、本文の一致した箇所の抜き出し（前後 1 行、`SNIPPETS_PER_DOC` 件）と、本文の一致した行の数（抜き出しと同じ `body` の `contains` に語を並べた条件で、全ての行を数える）つきで返す。残した文書の `excluded` は該当する文書を `True`、それ以外を `False` にし、除いた件数（0 件を含む）を `excluded_count` に入れる
     unit_tests:
       - name: test_search_words
         case: 正常
@@ -130,7 +130,7 @@ functions:
         summary: 除く文書を既定で除き、指定で excluded を付けて返却する
         condition: '`q="夕焼け"`、どちらも夕焼けを含む文書 `a1`・`a2`、`excluded=[False, True]`。`include_excluded` が `False` と `True`'
         mock: なし
-        expected: '`False` は `total_count` が 1・`items` が `a1`・`excluded_count` が 1。`True` は `total_count` が 2、`a2` だけ `excluded` が `True`、`excluded_count` が `None`'
+        expected: '`False` は `total_count` が 1・`items` が `a1`・`excluded_count` が 1。`True` は `total_count` が 2、`a1` の `excluded` が `False`・`a2` の `excluded` が `True`、`excluded_count` が 0'
       - name: test_search_words_when_many_matches
         case: 正常
         summary: 一致した行の数を snippets の上限に関わらず数える

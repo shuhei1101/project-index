@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 from fastapi import FastAPI
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 
 from project_index.server import app as app_module
@@ -175,11 +175,12 @@ def test_route_operation_id_when_no_tag() -> None:
 
 def _route_methods(app: FastAPI) -> set[tuple[str, str]]:
     """アプリに登録したルートのパスとメソッドの組を返却する。"""
+    # include したルーターは app.routes に展開されないため、ルートごとに展開する
     return {
-        (route.path, method)
-        for route in app.routes
-        if isinstance(route, APIRoute)
-        for method in route.methods
+        (context.path, method)
+        for context in iter_route_contexts(app.routes)
+        if isinstance(context.original_route, APIRoute) and context.path is not None
+        for method in context.methods or set()
     }
 
 

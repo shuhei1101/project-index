@@ -52,8 +52,8 @@ def test_search_words_when_excluded(make_document: Callable[..., Document]) -> N
     assert [item.id for item in default.items] == ["a1"]
     assert default.excluded_count == 1
     assert included.total_count == 2
-    assert [(item.id, item.excluded) for item in included.items] == [("a1", None), ("a2", True)]
-    assert included.excluded_count is None
+    assert [(item.id, item.excluded) for item in included.items] == [("a1", False), ("a2", True)]
+    assert included.excluded_count == 0
 
 
 def test_search_words_when_many_matches(make_document: Callable[..., Document]) -> None:

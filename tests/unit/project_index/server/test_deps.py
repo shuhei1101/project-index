@@ -5,7 +5,8 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from project_index.server.deps import HandlersDep
+# FastAPI がルートの引数の注釈を実行時に引くため TYPE_CHECKING へ移さない
+from project_index.server.deps import HandlersDep  # noqa: TC001
 
 
 def test_get_handlers() -> None:
