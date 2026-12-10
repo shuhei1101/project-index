@@ -144,7 +144,7 @@ def test_normal_when_search_excluded(
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
-    """行の search_exclude に該当する文書を既定の結果から除き、include_excluded=true のときだけ excluded: true を付けて返却する（正常系）。"""
+    """行の search_exclude に該当する文書を既定の結果から除き、include_excluded=true のときだけ該当する文書の excluded を true にして返却する（正常系）。"""
     # 準備
     files = sample_file_set(
         **{
@@ -164,9 +164,9 @@ def test_normal_when_search_excluded(
     assert [item["id"] for item in default["items"]] == ["a1"]
     assert default["excludedCount"] == 1
     assert included["totalCount"] == 2
-    assert [(item["id"], item.get("excluded")) for item in included["items"]] == [
-        ("a1", None),
+    assert [(item["id"], item["excluded"]) for item in included["items"]] == [
+        ("a1", False),
         ("a2", True),
     ]
     assert [item["matchCount"] for item in included["items"]] == [1, 1]
-    assert "excludedCount" not in included
+    assert included["excludedCount"] == 0
