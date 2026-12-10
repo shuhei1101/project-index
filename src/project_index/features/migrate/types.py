@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Literal
 
-from project_index.main import EXIT_CONFIG_INVALID
+from project_index.shared.exit_codes import EXIT_CONFIG_INVALID
 from project_index.shared.json_types import YamlObject, YamlValue
 
 # パッケージの中の手順のフォルダ。`{MIGRATIONS_DIR}/{kind}/{バージョン}/steps.yaml` を読む

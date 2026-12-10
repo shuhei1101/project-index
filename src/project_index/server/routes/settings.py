@@ -30,14 +30,15 @@ from project_index.features.settings.types import (
     SettingsSourcesView,
     SettingsSourcesWriteResponse,
     SourceEntry,
+    SourceStatus,
 )
-from project_index.features.sources.types import SourceStatus
+from project_index.features.sources.service import entry_source_id
 from project_index.server.deps import HandlersDep
 from project_index.server.error_handlers import PROBLEM_RESPONSES
 from project_index.server.origin import require_same_origin
 
 if TYPE_CHECKING:
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
 
 __all__ = [
     "add_source",
@@ -145,6 +146,7 @@ def build_settings_router() -> APIRouter:
                 path=handlers.terminal.file,
                 reload=handlers.reload_sources,
                 lock=handlers.settings_lock,
+                source_id_of=entry_source_id,
             )
         )
         # 書き換えの後の再読み込みで差し替わった端末の設定の知らないキーを警告にする
@@ -170,6 +172,7 @@ def build_settings_router() -> APIRouter:
                 path=handlers.terminal.file,
                 reload=handlers.reload_changed,
                 lock=handlers.settings_lock,
+                source_id_of=entry_source_id,
             )
         )
         # 同じ id の行があった: 追加せずに 409 で内容が同じかを返す
@@ -201,6 +204,7 @@ def build_settings_router() -> APIRouter:
                 path=handlers.terminal.file,
                 reload=handlers.reload_changed,
                 lock=handlers.settings_lock,
+                source_id_of=entry_source_id,
             )
         )
         # 書き換えの後の再読み込みで差し替わった端末の設定の知らないキーを警告にする
@@ -227,6 +231,7 @@ def build_settings_router() -> APIRouter:
                 path=handlers.terminal.file,
                 reload=handlers.reload_changed,
                 lock=handlers.settings_lock,
+                source_id_of=entry_source_id,
             )
         )
         # 書き換えの後の再読み込みで差し替わった端末の設定の知らないキーを警告にする

@@ -26,14 +26,10 @@ __all__ = [
     "SqliteRowCache",
     "SqliteRows",
     "SqliteSignature",
-    "columns_schema",
     "file_signature",
     "inspect_table",
     "read_rows",
 ]
-
-# 列の型 → 列の説明のスキーマの `type`（`json` は型を持たない）
-COLUMN_SCHEMA_TYPES = {"text": "string", "integer": "integer", "real": "number"}
 
 
 @dataclass(frozen=True)
@@ -347,15 +343,3 @@ def inspect_table(
         )
     warnings.extend(Violation(path=f"{prefix}.sqlite", rule=warning) for warning in rows.warnings)
     return [], warnings
-
-
-def columns_schema(table: DocumentTable) -> YamlObject:
-    """`columns[]` から、読み取り API と `describe` が返す JSON Schema を作る。"""
-    properties: YamlObject = {}
-    for column in _sqlite_of(table).columns:
-        node: YamlObject = {"title": column.description}
-        schema_type = COLUMN_SCHEMA_TYPES.get(column.type)
-        if schema_type is not None:
-            node["type"] = schema_type
-        properties[column.name] = node
-    return {"type": "object", "properties": properties}

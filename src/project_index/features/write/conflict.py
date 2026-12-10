@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from project_index.features.write.direct_commit import DIRECT_COMMIT_MARGIN_SEC, REMOTE
 from project_index.features.write.types import ScriptRunResult
 from project_index.integrations.git import GitError, run_git
-from project_index.integrations.scripts import (
+from project_index.shared.child_process import (
     ScriptFailedError,
     ScriptNotFoundError,
     ScriptTimeoutError,

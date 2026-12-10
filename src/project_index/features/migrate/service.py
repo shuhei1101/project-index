@@ -19,6 +19,7 @@ from project_index.features.migrate.types import (
     MigrationStep,
     MigrationTarget,
 )
+from project_index.features.search.filters import search_exclude_violations
 from project_index.features.settings.query import (
     SETTINGS_VERSION,
     validate_terminal_config,
@@ -83,7 +84,11 @@ def _violations(target: MigrationTarget, value: object) -> list[Violation]:
     if target.kind == "settings":
         return validate_terminal_config(value)
     # 辞書でない値も、配信元の設定のスキーマの検査が違反にする
-    return validate_source_config(cast("YamlObject", value), root=target.file.parent)
+    return validate_source_config(
+        cast("YamlObject", value),
+        root=target.file.parent,
+        exclusion_check=search_exclude_violations,
+    )
 
 
 def apply_migration(

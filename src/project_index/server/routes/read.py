@@ -49,7 +49,7 @@ from project_index.shared.errors import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
 
 REFS_COMMITS_DEFAULT = 20
 REFS_COMMITS_MAX = 100

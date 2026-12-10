@@ -26,7 +26,6 @@ from project_index.features.settings.types import (
     TerminalConfig,
     TerminalConfigInvalidError,
 )
-from project_index.features.sources.service import entry_source_id
 from project_index.shared.errors import Violation
 from project_index.shared.files import replace_file
 from project_index.shared.settings import load_settings
@@ -39,7 +38,7 @@ if TYPE_CHECKING:
 
     from ruamel.yaml.comments import CommentedMap
 
-    from project_index.features.sources.types import SourceStatus
+    from project_index.features.settings.types import SourceIdOf, SourceStatus
     from project_index.shared.json_types import YamlObject
 
 logger = logging.getLogger(__name__)
@@ -105,7 +104,7 @@ def _reject_on_conflict(direct_commit: SourceDirectCommit | None, key: str, path
     )
 
 
-def _current_entries(document: object) -> dict[str, SourceEntry]:
+def _current_entries(document: object, source_id_of: SourceIdOf) -> dict[str, SourceEntry]:
     """ファイルの `sources` の行を、配信元の ID ごとに引ける形にする（読めない行・ID が求まらない行は除く）。"""
     rows = cast("Mapping[str, list[object] | None]", document).get("sources") or []
     current: dict[str, SourceEntry] = {}
@@ -117,15 +116,17 @@ def _current_entries(document: object) -> dict[str, SourceEntry]:
             entry = SourceEntry.model_validate(json.loads(json.dumps(row)))
         except ValidationError:
             continue
-        source_id = entry_source_id(entry)
+        source_id = source_id_of(entry)
         if source_id is not None:
             current.setdefault(source_id, entry)
     return current
 
 
-def _fill_unsent(entry: SourceEntry, current: Mapping[str, SourceEntry]) -> SourceEntry:
+def _fill_unsent(
+    entry: SourceEntry, current: Mapping[str, SourceEntry], source_id_of: SourceIdOf
+) -> SourceEntry:
     """行に含めなかったキーを、ファイルの同じ配信元の行の値で埋める。"""
-    source_id = entry_source_id(entry)
+    source_id = source_id_of(entry)
     found = current.get(source_id) if source_id is not None else None
     if found is None:
         return entry
@@ -189,7 +190,9 @@ def _check_version(current: str, expected: str) -> None:
         )
 
 
-def _find_row(rows: Sequence[object], source_id: str) -> tuple[int, SourceEntry]:
+def _find_row(
+    rows: Sequence[object], source_id: str, source_id_of: SourceIdOf
+) -> tuple[int, SourceEntry]:
     """配信元の ID が `source_id` の最初の行の位置と行を返す（読めない行は探す対象から除く）。"""
     for index, row in enumerate(rows):
         if not isinstance(row, Mapping):
@@ -198,7 +201,7 @@ def _find_row(rows: Sequence[object], source_id: str) -> tuple[int, SourceEntry]
             entry = SourceEntry.model_validate(json.loads(json.dumps(row)))
         except ValidationError:
             continue
-        if entry_source_id(entry) == source_id:
+        if source_id_of(entry) == source_id:
             return index, entry
     raise SourceRowNotFoundError(
         message=f"端末の設定に {source_id} の行がありません",
@@ -252,6 +255,7 @@ def save_sources(
     path: Path,
     reload: Callable[[TerminalConfig], list[SourceStatus]],
     lock: threading.Lock,
+    source_id_of: SourceIdOf,
 ) -> SourceWriteResult:
     """`settings.yaml` の `sources` だけを書き換え、検証に通ったら書いて配信元を再読み込みする。"""
     with lock:
@@ -264,8 +268,8 @@ def save_sources(
         # sources だけを送られた行に置き換える（他のキーとコメントは保つ）
         document = load_roundtrip(text, file=str(path))
         # 送られなかったキーは、ファイルの同じ配信元の行の今の値で埋める
-        current = _current_entries(document)
-        filled = [_fill_unsent(entry, current) for entry in sources]
+        current = _current_entries(document, source_id_of)
+        filled = [_fill_unsent(entry, current, source_id_of) for entry in sources]
         document["sources"] = [_to_yaml_row(entry) for entry in filled]
         # 置き換えた後を検証し、違反があれば書かない
         _validate_or_raise(document, path)
@@ -281,6 +285,7 @@ def add_source(
     path: Path,
     reload: Callable[[TerminalConfig], list[SourceStatus]],
     lock: threading.Lock,
+    source_id_of: SourceIdOf,
 ) -> SourceAddResult:
     """同じ id の行が無ければ `sources` の末尾に 1 行追加して再読み込みし、あれば内容が同じかを返す。"""
     with lock:
@@ -294,13 +299,13 @@ def add_source(
         rows: list[object] = list(current_rows or [])
         row = _to_yaml_row(source)
         # 同じ実効の id（`id`、無ければ設定の `name`）の行がある: 既定値を書かない形にそろえて比べ、ファイルは書かない
-        source_id = entry_source_id(source)
+        source_id = source_id_of(source)
         if source_id is not None:
             for existing in rows:
                 if not isinstance(existing, Mapping):
                     continue
                 current = SourceEntry.model_validate(json.loads(json.dumps(existing)))
-                if entry_source_id(current) == source_id:
+                if source_id_of(current) == source_id:
                     return SourceAddResult(
                         result="exists", same=_to_yaml_row(current) == row, version=current_version
                     )
@@ -320,6 +325,7 @@ def patch_source(
     path: Path,
     reload: Callable[[TerminalConfig], list[SourceStatus]],
     lock: threading.Lock,
+    source_id_of: SourceIdOf,
 ) -> SourceWriteResult:
     """指した 1 行に送ったキーだけを重ねて `settings.yaml` を書き換え、変わった行の配信元を再読み込みする。"""
     with lock:
@@ -332,11 +338,11 @@ def patch_source(
         )
         # 衝突したときのスクリプトの指定の変更は、行を探す前に断る
         _reject_on_conflict(patch.direct_commit, "source", path)
-        index, entry = _find_row(rows, source_id)
+        index, entry = _find_row(rows, source_id, source_id_of)
         patched = _apply_patch(entry, patch)
         # id を省いた行の配信元の ID が変わる: 再読み込みする配信元が 1 つに決まらないため断る
         if entry.id is None:
-            new_id = entry_source_id(patched)
+            new_id = source_id_of(patched)
             if new_id != source_id:
                 raise TerminalConfigInvalidError(
                     file=path,
@@ -365,6 +371,7 @@ def delete_source(
     path: Path,
     reload: Callable[[TerminalConfig], list[SourceStatus]],
     lock: threading.Lock,
+    source_id_of: SourceIdOf,
 ) -> SourceWriteResult:
     """指した 1 行だけを `settings.yaml` の `sources` から削除し、その配信元を配信から除外する。"""
     with lock:
@@ -375,7 +382,7 @@ def delete_source(
         rows: list[object] = list(
             cast("Mapping[str, list[object] | None]", document).get("sources") or []
         )
-        index, _ = _find_row(rows, source_id)
+        index, _ = _find_row(rows, source_id, source_id_of)
         del rows[index]
         document["sources"] = rows
         # 削除した後を検証し、違反があれば書かない

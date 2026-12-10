@@ -12,9 +12,9 @@ if TYPE_CHECKING:
     from project_index.features.describe.source_checks import SourceCheck, SourceChecks
     from project_index.features.documents.store import DocumentStore
     from project_index.features.history.snapshot import SnapshotStore
-    from project_index.features.settings.types import TerminalConfig
+    from project_index.features.settings.types import SourceStatus, TerminalConfig
     from project_index.features.sources.registry import SourceRegistry
-    from project_index.features.sources.types import ServedSource, SourceStatus
+    from project_index.features.sources.types import ServedSource
     from project_index.features.validation.service import DocumentChecker
 
 

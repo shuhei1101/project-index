@@ -21,13 +21,17 @@ from typing import TYPE_CHECKING, Literal, cast
 from jsonschema.exceptions import SchemaError
 from jsonschema.validators import Draft202012Validator
 
-from project_index.features.documents.sqlite_rows import columns_schema
 from project_index.features.history.query import export_paths_at, read_file_at, resolve_ref
-from project_index.features.search.fields import known_fields
-from project_index.features.search.filters import check_exclusion
 from project_index.features.settings.query import load_terminal_config
-from project_index.features.settings.types import SourceEntry, TerminalConfigInvalidError
+from project_index.features.settings.types import (
+    ExcludedRow,
+    SourceEntry,
+    SourceStatus,
+    StorageType,
+    TerminalConfigInvalidError,
+)
 from project_index.features.sources.config_rows import (
+    columns_schema,
     document_row_violations,
     duplicate_ids,
     outside_root,
@@ -43,17 +47,10 @@ from project_index.features.sources.schema_ref import (
     read_schema_ref,
     terminal_lookup,
 )
-from project_index.features.sources.types import (
-    SOURCE_CONFIG_VERSION,
-    ExcludedRow,
-    ServedSource,
-    SourceConfig,
-    SourceStatus,
-    StorageType,
-)
+from project_index.features.sources.types import SOURCE_CONFIG_VERSION, ServedSource, SourceConfig
 from project_index.integrations.git import GitError, is_ignored, main_repo_root, worktree_heads
 from project_index.integrations.git import repo_root as git_repo_root
-from project_index.integrations.scripts import ScriptNotFoundError, check_runnable
+from project_index.shared.child_process import ScriptNotFoundError, check_runnable
 from project_index.shared.errors import ProjectIndexError, ValidationFailedError, Violation
 from project_index.shared.narrowing import as_yaml_object, is_dict
 from project_index.shared.paths import match_glob, normalize_path
@@ -64,6 +61,7 @@ from project_index.shared.yaml_io import YamlLoadError, load_yaml
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from project_index.features.sources.types import ExclusionCheck
     from project_index.shared.json_types import YamlObject, YamlValue
 
 logger = logging.getLogger(__name__)
@@ -177,10 +175,16 @@ def _ref_reader(lookup: SchemaRefLookup | None) -> ReadRef:
 
 
 def validate_source_config(
-    value: YamlObject, *, root: Path, lookup: SchemaRefLookup | None = None
+    value: YamlObject,
+    *,
+    root: Path,
+    exclusion_check: ExclusionCheck,
+    lookup: SchemaRefLookup | None = None,
 ) -> list[Violation]:
     """マージした設定をスキーマ・行の参照・ファイルの有無で確かめ、違反を全て返す。"""
-    return _validate(value, _disk_reader(root), _ref_reader(lookup), root)
+    return _validate(
+        value, _disk_reader(root), _ref_reader(lookup), root, exclusion_check=exclusion_check
+    )
 
 
 def _schema_violation(
@@ -214,10 +218,18 @@ class ConfigViolations:
 
 
 def check_source_config(
-    value: YamlObject, *, root: Path, lookup: SchemaRefLookup | None = None
+    value: YamlObject,
+    *,
+    root: Path,
+    exclusion_check: ExclusionCheck,
+    lookup: SchemaRefLookup | None = None,
 ) -> ConfigViolations:
     """マージした配信元の設定を検証し、違反を配信元に及ぶものと行に閉じるものに分ける。"""
-    return _classify(_validate_steps(value, _disk_reader(root), _ref_reader(lookup), root))
+    return _classify(
+        _validate_steps(
+            value, _disk_reader(root), _ref_reader(lookup), root, exclusion_check=exclusion_check
+        )
+    )
 
 
 def excluded_rows(value: YamlObject, violations: ConfigViolations) -> tuple[ExcludedRow, ...]:
@@ -266,10 +278,15 @@ def _validate(
     read_ref: ReadRef,
     config_root: Path,
     unit: _Unit = contextlib.nullcontext,
+    *,
+    exclusion_check: ExclusionCheck,
 ) -> list[Violation]:
     """配信元の設定の検証を、ファイルを `read_text` で読んで行う。"""
     return [
-        violation for violation, _ in _validate_steps(value, read_text, read_ref, config_root, unit)
+        violation
+        for violation, _ in _validate_steps(
+            value, read_text, read_ref, config_root, unit, exclusion_check=exclusion_check
+        )
     ]
 
 
@@ -279,6 +296,8 @@ def _validate_steps(
     read_ref: ReadRef,
     config_root: Path,
     unit: _Unit = contextlib.nullcontext,
+    *,
+    exclusion_check: ExclusionCheck,
 ) -> list[tuple[Violation, _Scope]]:
     """配信元の設定を検証し、違反ごとに及ぶ範囲を添えて返す。"""
     violations = schema_violations(_source_schema(), value)
@@ -300,7 +319,9 @@ def _validate_steps(
     row_violations = [
         violation
         for index, row in enumerate(documents)
-        for violation in _row_violations(read_text, read_ref, unit, index, row, ids)
+        for violation in _row_violations(
+            read_text, read_ref, unit, index, row, ids, exclusion_check
+        )
     ]
     steps.extend((violation, _row_scope(violation)) for violation in row_violations)
     # paths_base の違反は配信元に及ぶ
@@ -318,6 +339,7 @@ def _row_violations(
     index: int,
     row: YamlObject,
     ids: dict[str, set[str]],
+    exclusion_check: ExclusionCheck,
 ) -> list[Violation]:
     """文書の行 1 つ分の違反を返す。"""
     violations = document_row_violations(index, row, ids)
@@ -330,12 +352,19 @@ def _row_violations(
     if found is not None:
         return [*violations, found]
     if "search_exclude" in row:
-        return [*violations, *_search_exclude_violations(read_text, read_ref, index, row)]
+        return [
+            *violations,
+            *_search_exclude_violations(read_text, read_ref, index, row, exclusion_check),
+        ]
     return list(violations)
 
 
 def _search_exclude_violations(
-    read_text: ReadText, read_ref: ReadRef, index: int, row: YamlObject
+    read_text: ReadText,
+    read_ref: ReadRef,
+    index: int,
+    row: YamlObject,
+    exclusion_check: ExclusionCheck,
 ) -> list[Violation]:
     """行の `search_exclude` を、行のスキーマから作った使える項目で確かめる。"""
     value = row["schema"]
@@ -344,9 +373,8 @@ def _search_exclude_violations(
         if isinstance(value, str)
         else read_ref(SchemaRef.model_validate(value)).schema
     )
-    fields = known_fields([as_yaml_object(schema)])
-    return check_exclusion(
-        row["search_exclude"], f"documents[{index}].search_exclude", fields=fields
+    return exclusion_check(
+        row["search_exclude"], f"documents[{index}].search_exclude", as_yaml_object(schema)
     )
 
 
@@ -667,6 +695,7 @@ def assemble_source(
     root_override: Path | None = None,
     lookup: SchemaRefLookup | None = None,
     storage: StorageType | None = None,
+    exclusion_check: ExclusionCheck,
 ) -> tuple[ServedSource | None, SourceConfig | None, list[Violation]]:
     """設定を読み、マージ・検証・スクリプトの確かめをして、配信中の配信元を作る。"""
     return _assemble(
@@ -678,6 +707,7 @@ def assemble_source(
         root_override=root_override,
         lookup=lookup,
         storage=storage,
+        exclusion_check=exclusion_check,
     )
 
 
@@ -725,6 +755,7 @@ def _assemble(
     lookup: SchemaRefLookup | None = None,
     storage: StorageType | None = None,
     unit: _Unit = contextlib.nullcontext,
+    exclusion_check: ExclusionCheck,
 ) -> tuple[ServedSource | None, SourceConfig | None, list[Violation]]:
     """配信元の組み立て。`at` は（`default_ref` の commit, そのリビジョンの先頭の設定の内容）。"""
     values, violations = _read_configs(files, at[1] if at else None)
@@ -744,6 +775,7 @@ def _assemble(
         lookup=lookup,
         storage=storage,
         unit=unit,
+        exclusion_check=exclusion_check,
     )
 
 
@@ -757,6 +789,7 @@ def assemble_values(
     outside_read: bool,
     storage: StorageType | None,
     builtin: bool = False,
+    exclusion_check: ExclusionCheck,
 ) -> tuple[ServedSource | None, SourceConfig | None, list[Violation]]:
     """マージ済みの設定の値を検証し、スクリプトを確認して配信中の配信元を作る。"""
     return _build(
@@ -769,6 +802,7 @@ def assemble_values(
         outside_read=outside_read,
         storage=storage,
         builtin=builtin,
+        exclusion_check=exclusion_check,
     )
 
 
@@ -786,6 +820,7 @@ def _build(
     storage: StorageType | None = None,
     builtin: bool = False,
     unit: _Unit = contextlib.nullcontext,
+    exclusion_check: ExclusionCheck,
 ) -> tuple[ServedSource | None, SourceConfig | None, list[Violation]]:
     """マージした設定の値から配信元を組み立てる（`scope_write` はそのまま使用する）。"""
     top, violations = _storage_top(root, storage)
@@ -794,7 +829,9 @@ def _build(
     commit = at[0] if at and top is not None else None
     read_text = _commit_reader(root, top, commit) if top and commit else _disk_reader(root)
     read_ref = _ref_reader(lookup)
-    checked = _classify(_validate_steps(merged, read_text, read_ref, root, unit))
+    checked = _classify(
+        _validate_steps(merged, read_text, read_ref, root, unit, exclusion_check=exclusion_check)
+    )
     # 配信元に及ぶ違反があれば、行に閉じる違反も含めて配信しない
     if checked.source:
         return None, None, [*checked.source, *(v for items in checked.rows.values() for v in items)]
@@ -904,6 +941,7 @@ def load_source(
     index: int,
     lookup: SchemaRefLookup | None = None,
     unit: Callable[[], AbstractContextManager[None]] | None = None,
+    exclusion_check: ExclusionCheck,
 ) -> tuple[ServedSource | None, SourceStatus]:
     """端末の設定の 1 行から配信元の設定を読んで検証し、配信中の配信元と状態を作る。
 
@@ -939,6 +977,7 @@ def load_source(
         lookup=lookup,
         storage=storage,
         unit=unit or contextlib.nullcontext,
+        exclusion_check=exclusion_check,
     )
     violations = _entry_storage_violations(violations, index)
     source_id = entry.id or (config.name if config else fallback_id)
@@ -1048,7 +1087,9 @@ def _cached_source_at(source: ServedSource, root: Path) -> ServedSource | None:
     return entry.served
 
 
-def load_source_at(source: ServedSource, root: Path) -> ServedSource:
+def load_source_at(
+    source: ServedSource, root: Path, *, exclusion_check: ExclusionCheck
+) -> ServedSource:
     """配信中の配信元の設定を、作業ツリーかワークツリーの同じ場所から再読み込みする。"""
     cached = _cached_source_at(source, root)
     if cached is not None:
@@ -1065,6 +1106,7 @@ def load_source_at(source: ServedSource, root: Path) -> ServedSource:
         scope_write=source.scope_write,
         outside_read=source.outside_read,
         root_override=root / relative_root,
+        exclusion_check=exclusion_check,
     )
     if violations or served is None:
         raise ValidationFailedError(

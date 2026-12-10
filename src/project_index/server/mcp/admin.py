@@ -49,7 +49,7 @@ from project_index.server.mcp.result import (
 from project_index.shared.errors import ProjectIndexError
 
 if TYPE_CHECKING:
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
 
 logger = logging.getLogger(__name__)
 

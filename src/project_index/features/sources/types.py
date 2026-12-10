@@ -2,28 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Literal
+from typing import Literal
 
 from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
 
+from project_index.features.settings.types import ExcludedRow, OnConflictScript, StorageType
 from project_index.features.sources.schema_ref import SchemaRef
 from project_index.shared.errors import KindNotServedError, UnknownKindError, Violation
 from project_index.shared.json_types import YamlObject
 from project_index.shared.narrowing import is_dict, is_list
 
-if TYPE_CHECKING:
-    # settings.types が sources.types を import するため、型の注釈だけで参照する
-    from project_index.features.settings.types import OnConflictScript  # noqa: TC004
-
 SOURCE_CONFIG_VERSION = "3"
 
-type SourceStatusKind = Literal["serving", "not_served", "disabled", "loading"]
-
-# 配信元の読み書きの方法（`git` は default_ref から参照、`disk` は登録したフォルダのファイルを参照する）
-type StorageType = Literal["git", "disk"]
-
+# 文書の行の `search_exclude` を、行のスキーマから作った使用できる項目で検査する（値, キーのパス, 行のスキーマ）
+type ExclusionCheck = Callable[[object, str, YamlObject], list[Violation]]
 
 # `documents[].sqlite.limit` を省いた行が読み込む行の上限
 SQLITE_ROW_LIMIT = 1000
@@ -285,29 +280,3 @@ class ServedSource:
                 return row  # type: ignore[no-any-return]
         msg = f"{table}[{script_id}]"
         raise KeyError(msg)
-
-
-@dataclass(frozen=True)
-class SourceStatus:
-    """端末の設定の 1 行が配信中か、外したならその理由。"""
-
-    id: str
-    index: int
-    status: SourceStatusKind
-    errors: list[Violation] = field(default_factory=list[Violation])
-    config_version: tuple[str, str] | None = None
-    config: tuple[str, ...] = ()
-    # `serving` のとき、行に閉じる違反で除外した行
-    excluded_rows: tuple[ExcludedRow, ...] = ()
-
-
-@dataclass(frozen=True)
-class ExcludedRow:
-    """行に閉じる違反で配信から除外した `documents[]` の 1 行。"""
-
-    # `documents[]` の行の番号（0 始まり。除外する前の番号）
-    index: int
-    # 行の `id`
-    kind: str
-    # 違反ごとに `{キーのパス}: {理由}`
-    errors: tuple[str, ...]

@@ -13,7 +13,7 @@ from project_index.features.write.direct_commit import (
     CommitPlan,
 )
 from project_index.features.write.secrets import secret_findings
-from project_index.integrations.scripts import ScriptError, run_script
+from project_index.shared.child_process import ScriptError, run_script
 from project_index.shared.errors import (
     DirectCommitGeneratorError,
     Violation,

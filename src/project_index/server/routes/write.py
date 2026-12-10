@@ -30,7 +30,7 @@ from project_index.shared.errors import SourceNotServedError, UnknownSourceError
 if TYPE_CHECKING:
     from project_index.features.write.commit_documents import CommitDocumentsPending
     from project_index.features.write.types import CommitDocumentsRequest, CommitDocumentsResult
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
 
 # 書き込みの API の応答の上限（dev-docs が書き込みの API を待つ上限 45 秒 × 0.8）
 WRITE_API_RESPONSE_LIMIT_SEC = 36

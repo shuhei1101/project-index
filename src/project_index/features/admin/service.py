@@ -50,6 +50,7 @@ from project_index.features.read.nav import (
     nav_warnings,
     zero_count_warnings,
 )
+from project_index.features.search.filters import search_exclude_violations
 from project_index.features.settings.query import SETTINGS_VERSION, load_terminal_config
 from project_index.features.sources.schema_ref import SchemaRefLookup, terminal_lookup
 from project_index.features.sources.service import (
@@ -78,8 +79,9 @@ from project_index.shared.yaml_io import YamlLoadError, dump_roundtrip, load_rou
 if TYPE_CHECKING:
     from project_index.features.convert.types import Converted
     from project_index.features.documents.types import Document
-    from project_index.features.sources.types import DocumentTable, StorageType
-    from project_index.main import Handlers
+    from project_index.features.settings.types import StorageType
+    from project_index.features.sources.types import DocumentTable
+    from project_index.server.deps import Handlers
     from project_index.shared.json_types import YamlObject
 
 logger = logging.getLogger(__name__)
@@ -251,6 +253,7 @@ def _load_candidate(
             root_override=root,
             lookup=lookup,
             storage=storage,
+            exclusion_check=search_exclude_violations,
         )
     if loaded is None:
         return CandidateSource(
@@ -589,6 +592,7 @@ def write_nav(request: WriteNavRequest, *, handlers: Handlers) -> WriteNavResult
             scope_write=None,
             root_override=root,
             lookup=terminal_lookup(handlers.terminal),
+            exclusion_check=search_exclude_violations,
         )
     nav_violations = [
         item for item in violations if item.path == "nav" or item.path.startswith("nav.")

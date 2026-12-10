@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import Document
     from project_index.features.sources.types import DocumentTable
+    from project_index.shared.json_types import YamlObject
 
 COMPARE_OPS = ("gt", "gte", "lt", "lte")
 NO_VALUE_OPS = ("exists", "not_exists")
@@ -444,6 +445,11 @@ def check_exclusion(value: object, path: str, *, fields: Mapping[str, str]) -> l
             )
     # 計算項目は使える項目の一覧に無いこともあり、知らない項目の違反と重ならないようにする
     return _unique_paths(violations)
+
+
+def search_exclude_violations(value: object, path: str, schema: YamlObject) -> list[Violation]:
+    """行のスキーマから使用できる項目を作り、`search_exclude` の違反を返す。"""
+    return check_exclusion(value, path, fields=known_fields([schema]))
 
 
 def _unique_paths(violations: list[Violation]) -> list[Violation]:

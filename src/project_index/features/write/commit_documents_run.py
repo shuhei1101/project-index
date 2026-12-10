@@ -65,6 +65,7 @@ if TYPE_CHECKING:
     from project_index.features.write.types import SourceConfigWrite
     from project_index.shared.json_types import YamlMapping, YamlObject
 
+from project_index.features.search.filters import search_exclude_violations
 from project_index.features.write.commit_checks import pending_paths, run_commit_generators
 from project_index.features.write.commit_documents_apply import (
     CommittedDocuments,
@@ -328,7 +329,9 @@ def _conflict_write_target(source: ServedSource, plan: CommitPlan, folder: Path)
     """一時のワークツリーの設定で書く場所を作る（scope.write は確かめない）。"""
     relative = plan.base.relative_to(plan.worktree)
     root = folder if relative == Path() else Path(*folder.parts[: -len(relative.parts)])
-    reloaded = access_service.load_source_at(source, root)
+    reloaded = access_service.load_source_at(
+        source, root, exclusion_check=search_exclude_violations
+    )
     return Target(reloaded, base_of(reloaded, root), None, root, "commit")
 
 

@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from mcp.server.models import InitializationOptions
 
     from project_index.features.access.types import Target
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
 
 logger = logging.getLogger(__name__)
 

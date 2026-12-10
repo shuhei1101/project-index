@@ -11,10 +11,10 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
 from project_index.features.history.query import resolve_ref
+from project_index.features.settings.types import SourceStatus
 from project_index.features.sources.builtin import load_builtin_source
 from project_index.features.sources.schema_ref import SchemaRefLookup, terminal_lookup
 from project_index.features.sources.service import load_source
-from project_index.features.sources.types import ServedSource, SourceStatus
 from project_index.shared.background import BackgroundGate
 from project_index.shared.errors import (
     ProjectIndexError,
@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Sequence
 
     from project_index.features.settings.types import SourceEntry, TerminalConfig
+    from project_index.features.sources.types import ExclusionCheck, ServedSource
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +51,10 @@ class SourceRegistry:
         loading: bool = False,
         on_waiting: Callable[[], None] | None = None,
         gate: BackgroundGate | None = None,
+        exclusion_check: ExclusionCheck,
     ) -> None:
+        # 文書の行の `search_exclude` の検査。配信元の読み込みと、作業場所の配信元の読み込みへ指定する
+        self.exclusion_check = exclusion_check
         self._snapshot: tuple[dict[str, ServedSource], list[SourceStatus]] = ({}, [])
         self._reload_lock = threading.Lock()
         self._entries: dict[str, tuple[SourceEntry, int]] = {}
@@ -241,8 +245,8 @@ class SourceRegistry:
 
         return unit
 
-    @staticmethod
     def _load_row(
+        self,
         entry: SourceEntry,
         index: int,
         lookup: SchemaRefLookup,
@@ -250,7 +254,13 @@ class SourceRegistry:
     ) -> tuple[ServedSource | None, SourceStatus]:
         """行を読む。例外のときは、その行を配信しない状態にする。"""
         try:
-            return load_source(entry, index=index, lookup=lookup, unit=unit)
+            return load_source(
+                entry,
+                index=index,
+                lookup=lookup,
+                unit=unit,
+                exclusion_check=self.exclusion_check,
+            )
         except Exception as error:
             logger.exception("配信元の行の読み込みに失敗した（sources[%s]）", index)
             return None, SourceStatus(
@@ -319,7 +329,9 @@ class SourceRegistry:
             # ほかの配信元のスキーマの参照先は、再読み込みする端末の設定から引く
             lookup = terminal_lookup(terminal)
             for index, entry in enumerate(terminal.sources):
-                served, status = load_source(entry, index=index, lookup=lookup)
+                served, status = load_source(
+                    entry, index=index, lookup=lookup, exclusion_check=self.exclusion_check
+                )
                 # 配信する配信元の ID が先の行と重なるときは、後の行を外す
                 if served is not None and served.id in sources:
                     status = _duplicate_status(served.id, index, entry)
@@ -384,7 +396,9 @@ class SourceRegistry:
                     status = dataclasses.replace(old, index=index)
                 else:
                     # 変わった行か、配信していなかった行: 読み込む
-                    served, status = load_source(entry, index=index, lookup=lookup)
+                    served, status = load_source(
+                        entry, index=index, lookup=lookup, exclusion_check=self.exclusion_check
+                    )
                     loaded.append(index)
                 # 配信する配信元の ID が先の行と重なるときは、後の行を外す
                 if served is not None and served.id in sources:
@@ -484,7 +498,9 @@ class SourceRegistry:
             if latest.config_commit == current or source.id not in self._entries:
                 return latest
             entry, index = self._entries[source.id]
-            served, status = load_source(entry, index=index, lookup=self._lookup)
+            served, status = load_source(
+                entry, index=index, lookup=self._lookup, exclusion_check=self.exclusion_check
+            )
             next_sources = dict(sources)
             if served is None:
                 next_sources.pop(source.id, None)
@@ -539,10 +555,9 @@ class SourceRegistry:
             with self._refreshing_lock:
                 self._refreshing.discard(source_id)
 
-    @staticmethod
-    def _load_builtin(terminal: TerminalConfig) -> ServedSource | None:
+    def _load_builtin(self, terminal: TerminalConfig) -> ServedSource | None:
         """端末の設定から組み込みの配信元を作る。加えなかった理由があれば警告を書く。"""
-        builtin, reason = load_builtin_source(terminal)
+        builtin, reason = load_builtin_source(terminal, exclusion_check=self.exclusion_check)
         if reason is not None:
             logger.warning("組み込みの配信元を加えなかった（%s）", reason)
         return builtin

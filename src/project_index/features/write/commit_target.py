@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     )
     from project_index.features.write.locks import RepositoryLocks
 
+from project_index.features.search.filters import search_exclude_violations
 from project_index.features.write.commit_checks import (
     BodyChange,
     body_violations,
@@ -176,7 +177,9 @@ def commit_target(
 
 def commit_write_target(source: ServedSource, plan: CommitPlan) -> Target:
     """取り込んだ後のコミットするブランチのワークツリーの設定で、書く場所を作る（scope.write は確かめない）。"""
-    reloaded = access_service.load_source_at(source, plan.worktree)
+    reloaded = access_service.load_source_at(
+        source, plan.worktree, exclusion_check=search_exclude_violations
+    )
     return Target(reloaded, base_of(reloaded, plan.worktree), None, plan.worktree, "commit")
 
 

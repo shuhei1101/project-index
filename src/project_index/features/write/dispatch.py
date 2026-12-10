@@ -6,7 +6,8 @@ import logging
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, assert_never
 
-from project_index.features.access.types import Target
+from project_index.features.access.types import Target, script_at
+from project_index.features.sources.scripts import run_script_at
 from project_index.features.sources.types import (
     DocumentTable,
     ServedSource,
@@ -22,7 +23,7 @@ from project_index.features.write.types import (
     DeleteTarget,
     WriteResultItem,
 )
-from project_index.integrations.scripts import ScriptError, run_script
+from project_index.shared.child_process import ScriptError
 from project_index.shared.errors import (
     InvalidArgumentError,
     ProjectIndexError,
@@ -78,11 +79,12 @@ def run_generators(
                 continue
             try:
                 entry = target.source.script("generators", generator_id)
-                run_script(
+                run_script_at(
                     entry.run,
                     cwd=target.config_base,
                     args=[str(path) for path in paths],
                     timeout_sec=limit,
+                    at=script_at(target),
                 )
             except (ScriptError, KeyError) as error:
                 logger.warning(
