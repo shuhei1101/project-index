@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from project_index.shared.settings import load_settings
 
 from project_index.features.settings.query import (
     UNKNOWN_KEY_REASON,
@@ -17,6 +16,7 @@ from project_index.features.settings.query import (
     validate_terminal_config,
 )
 from project_index.features.settings.types import TerminalConfig, TerminalConfigInvalidError
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     from collections.abc import Callable

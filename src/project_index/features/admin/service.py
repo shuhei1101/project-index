@@ -52,7 +52,6 @@ from project_index.features.read.nav import (
 )
 from project_index.features.settings.query import (
     SETTINGS_VERSION,
-    listen_port,
     load_terminal_config,
 )
 from project_index.features.sources.schema_ref import SchemaRefLookup, terminal_lookup
@@ -146,9 +145,9 @@ def _source_states(
     return states
 
 
-def get_status(handlers: Handlers, *, env: Mapping[str, str]) -> ServerStatus:
+def get_status(handlers: Handlers) -> ServerStatus:
     """待ち受けのアドレス・バージョン・配信元ごとの状態を返す。"""
-    port = listen_port(handlers.terminal, env)
+    port = handlers.terminal.listen_port
     loading = handlers.registry.loading
     return ServerStatus(
         address=f"http://{handlers.terminal.bind}:{port}/",
@@ -172,7 +171,7 @@ def reload_config(handlers: Handlers) -> ReloadResult:
     # 端末の設定の保存と同じロックの中で、一度に 1 つだけ再読み込みする
     with handlers.settings_lock:
         before = _serving_ids(handlers)
-        terminal = load_terminal_config(handlers.terminal.file)
+        terminal = load_terminal_config(handlers.terminal.file, settings=handlers.settings)
         statuses = handlers.reload_sources(terminal)
         after = [status.id for status in statuses if status.status == "serving"]
         result = ReloadResult(

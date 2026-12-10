@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+
 from project_index.shared.settings import SettingsEnvInvalidError, load_settings
 
 ENV_NAMES = (

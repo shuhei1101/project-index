@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from project_index.shared.settings import load_settings
 
 from project_index.features.describe.service import describe
 from project_index.features.describe.source_checks import SourceChecks
@@ -28,6 +27,7 @@ from project_index.features.sources.types import (
 )
 from project_index.main import Handlers, build_handlers
 from project_index.shared.errors import UnknownKindError, ValidationFailedError
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     import threading
@@ -43,6 +43,8 @@ TERMINAL = TerminalConfig(
     clone=Path("/w/clone"),
     state_dir=Path("/w/state"),
     log_dir=Path("/w/state/logs"),
+    listen_port=8786,
+    log_level="INFO",
 )
 
 

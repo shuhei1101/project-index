@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import contextlib
-import os
 import subprocess
 import threading
 import weakref
 from typing import TYPE_CHECKING
 
 from project_index.integrations.git import GIT_ENV, GitError
+from project_index.shared.child_env import child_process_env
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -99,7 +99,7 @@ class BlobReader:
             self._process = subprocess.Popen(  # noqa: S603
                 _COMMAND,
                 cwd=self.repo_root,
-                env={**os.environ, **GIT_ENV},
+                env=child_process_env(GIT_ENV),
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,

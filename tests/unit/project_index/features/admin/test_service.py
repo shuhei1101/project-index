@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from project_index.shared.settings import load_settings
 
 from project_index.features.admin.service import (
     _load_candidate,
@@ -35,6 +34,7 @@ from project_index.shared.errors import (
     DocumentNotFoundError,
     ValidationFailedError,
 )
+from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import load_yaml as load_yaml_value
 
 if TYPE_CHECKING:
@@ -136,6 +136,7 @@ def test_get_status(
         make_entry(str(tmp_path / "broken" / "project-index.yaml"), source_id="broken"),
         make_entry(str(off), source_id="off", enabled=False),
         port=8790,
+        listen_port=8790,
     )
     handlers.restart.running_commit = "5fd0f9a0123456789abcdef0123456789abcdef0"
     # 実行

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -151,9 +150,10 @@ def run_migrate(args: argparse.Namespace) -> int:
         resolve_target,
     )
     from project_index.features.migrate.types import MigrationError
+    from project_index.shared.settings import load_settings
 
     try:
-        target = resolve_target(args.source, env=os.environ)
+        target = resolve_target(args.source, settings=load_settings())
         data, steps = plan_migration(target)
         # 手順を表示するだけで、書き換えない
         if args.plan:

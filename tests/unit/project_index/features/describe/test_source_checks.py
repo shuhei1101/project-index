@@ -4,13 +4,12 @@ import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from project_index.shared.settings import load_settings
-
 from project_index.features.describe import source_checks as source_checks_module
 from project_index.features.describe.source_checks import SourceChecks
 from project_index.features.documents.types import SyncReport
 from project_index.main import Handlers, build_handlers
 from project_index.shared.background import BackgroundGate
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     from collections.abc import Callable

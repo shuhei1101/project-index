@@ -1589,9 +1589,6 @@ files:
   related:
   - to: src/project_index/main.py
     type: tests
-checkpoint:
-  commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
-  reviewed: []
 - path: unit/project_index/shared/test_logger.py
   name: JSON Lines のフォーマッタとロガーの取得の単体テスト
   description: 共通の logger.py の単体テストを受け持ち、共通の logger.py のテストを修正するときに参照する。
@@ -1629,3 +1626,6 @@ checkpoint:
   related:
   - to: src/project_index/serve_logging.py
     type: tests
+checkpoint:
+  commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
+  reviewed: []

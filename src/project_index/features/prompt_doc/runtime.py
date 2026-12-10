@@ -26,9 +26,8 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
 
     from project_index.shared.errors import Violation
+    from project_index.shared.settings import Settings
 
-# 読むフォルダを `DEFAULT_PROMPTS_DIR` から差し替える環境変数
-PROMPTS_DIR_ENV = "PROJECT_INDEX_PROMPTS_DIR"
 # クローンの直下の `content/prompts`
 DEFAULT_PROMPTS_DIR = Path(__file__).resolve().parents[4] / "content" / "prompts"
 # プロンプトの YAML を検査するスキーマ（knowledge の `schemas/prompt.schema.yaml` のコピー）
@@ -77,9 +76,9 @@ class PromptSet:
         return "".join(rendered).rstrip("\n")
 
 
-def prompts_dir(env: Mapping[str, str]) -> Path:
+def prompts_dir(settings: Settings) -> Path:
     """読むフォルダを決める。"""
-    value = env.get(PROMPTS_DIR_ENV)
+    value = settings.prompts_dir
     return Path(value).resolve() if value else DEFAULT_PROMPTS_DIR
 
 

@@ -3,9 +3,8 @@ from __future__ import annotations
 import dataclasses
 from typing import TYPE_CHECKING, Any
 
-from project_index.shared.settings import load_settings
-
 from project_index.features.settings.query import load_terminal_config
+from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import load_yaml as load_yaml_value
 from tests.integration.server.conftest import note_direct_commit_files
 

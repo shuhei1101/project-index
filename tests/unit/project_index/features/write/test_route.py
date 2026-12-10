@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from project_index.shared.settings import load_settings
 
 from project_index.features.write import route as route_module
 from project_index.features.write.locks import WriteLockKeys
@@ -19,6 +18,7 @@ from project_index.features.write.types import CommitDocumentsResult, CommitResu
 from project_index.main import build_handlers
 from project_index.server.error_handlers import register_error_handlers
 from project_index.shared.errors import DirectCommitNotPermittedError, SourceConfigNotPermittedError
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Callable

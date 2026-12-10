@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from project_index.shared.child_env import child_process_env
 from project_index.shared.paths import normalize_path
 
 if TYPE_CHECKING:
@@ -58,7 +59,7 @@ def run_git(
         completed = subprocess.run(  # noqa: S603
             command,
             cwd=cwd,
-            env={**os.environ, **GIT_ENV},
+            env=child_process_env(GIT_ENV),
             stdin=subprocess.DEVNULL,
             capture_output=True,
             timeout=limit,

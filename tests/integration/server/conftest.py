@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 from fastapi.testclient import TestClient
-from project_index.shared.settings import load_settings
 
 from project_index import main as main_module
 from project_index.features.history import snapshot as snapshot_module
@@ -27,6 +26,7 @@ from project_index.features.sources.registry import SourceRegistry
 from project_index.integrations.git import GitError
 from project_index.main import Handlers, build_handlers, start_loading
 from project_index.server.app import build_app
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     import httpx

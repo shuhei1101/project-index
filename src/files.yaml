@@ -1455,6 +1455,31 @@ files:
     type: see_also
   - to: MOD-67
     type: see_also
+- path: project_index/shared/settings.py
+  name: 環境変数と端末の設定を重ねる Settings
+  description: 環境変数 → 端末の設定の本文 → 既定の順に重ねる Settings を受け持ち、共通の settings.py を修正するときに参照する。
+  tags:
+  - topic:設定
+  - topic:環境変数
+  related:
+  - to: MOD-347-2
+    type: implements
+- path: project_index/shared/logger.py
+  name: JSON Lines のフォーマッタとロガーの取得
+  description: ログを JSON Lines の 1 行にするフォーマッタとロガーの取得を受け持ち、共通の logger.py を修正するときに参照する。
+  tags:
+  - topic:ログ
+  related:
+  - to: MOD-347-1
+    type: implements
+- path: project_index/shared/child_env.py
+  name: 子プロセスへ引き継ぐ環境変数
+  description: git と配信元のスクリプトの子プロセスへ引き継ぐ環境変数の組み立てを受け持ち、共通の child_env.py を修正するときに参照する。
+  tags:
+  - topic:環境変数
+  related:
+  - to: MOD-347-3
+    type: implements
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
   reviewed: []

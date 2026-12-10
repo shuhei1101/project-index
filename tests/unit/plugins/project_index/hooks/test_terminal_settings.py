@@ -143,9 +143,8 @@ def test_config_path_when_server_rules(
     load_hook: Callable[[str], ModuleType], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """サーバーの規則と一致する（正常系）。"""
-    from project_index.shared.settings import Settings
-
     from project_index.shared import settings as server
+    from project_index.shared.settings import Settings
 
     # 準備
     hook = load_hook("terminal_settings")

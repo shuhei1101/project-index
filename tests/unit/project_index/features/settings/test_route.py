@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Any
 import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from project_index.shared.settings import load_settings
 
 from project_index.features.settings import route as route_module
 from project_index.features.settings.query import UNKNOWN_KEY_REASON, load_terminal_config
@@ -22,6 +21,7 @@ from project_index.features.settings.types import (
 from project_index.features.sources.registry import SourceRegistry
 from project_index.server.error_handlers import register_error_handlers
 from project_index.shared.errors import Violation
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     from collections.abc import Callable

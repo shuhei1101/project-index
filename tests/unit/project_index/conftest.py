@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from project_index.shared.settings import load_settings
 
 from project_index.features.access.types import Target
 from project_index.features.documents.types import Document
@@ -22,6 +21,7 @@ from project_index.features.sources.types import (
 )
 from project_index.main import Handlers, build_handlers
 from project_index.shared.errors import UnknownSourceError
+from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip
 
 if TYPE_CHECKING:

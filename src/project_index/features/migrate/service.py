@@ -21,7 +21,6 @@ from project_index.features.migrate.types import (
 )
 from project_index.features.settings.query import (
     SETTINGS_VERSION,
-    config_path,
     validate_terminal_config,
 )
 from project_index.features.sources.service import validate_source_config
@@ -32,26 +31,26 @@ from project_index.shared.paths import normalize_path
 from project_index.shared.yaml_io import YamlLoadError, dump_roundtrip, load_roundtrip, load_yaml
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     from datetime import datetime
     from pathlib import Path
 
     from ruamel.yaml.comments import CommentedMap
 
     from project_index.shared.errors import Violation
+    from project_index.shared.settings import Settings
 
 logger = logging.getLogger(__name__)
 
 SETUP_GUIDE = "手順で移せない設定です。/project-index:setup で移し替えてください"
 
 
-def resolve_target(source: str | None, *, env: Mapping[str, str]) -> MigrationTarget:
+def resolve_target(source: str | None, *, settings: Settings) -> MigrationTarget:
     """`--source` の有無で移し替える設定を決める。"""
     if source is not None:
         return MigrationTarget(
             kind="project-index", file=normalize_path(source), current=SOURCE_CONFIG_VERSION
         )
-    return MigrationTarget(kind="settings", file=config_path(env), current=SETTINGS_VERSION)
+    return MigrationTarget(kind="settings", file=settings.config_file, current=SETTINGS_VERSION)
 
 
 def plan_migration(target: MigrationTarget) -> tuple[CommentedMap, list[MigrationStep]]:

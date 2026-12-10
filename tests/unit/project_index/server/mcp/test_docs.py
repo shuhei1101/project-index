@@ -10,7 +10,6 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from mcp.types import CallToolResult, TextContent
-from project_index.shared.settings import load_settings
 
 from project_index.features.search.types import SearchRequest, SearchResult
 from project_index.features.sources.registry import SourceRegistry
@@ -31,6 +30,7 @@ from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID, tool_pr
 from project_index.shared.deadline import Deadline
 from project_index.shared.errors import UnknownKindError, WorktreeLoadingError
 from project_index.shared.runtime import DOCS_WORKERS
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence

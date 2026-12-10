@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from project_index.shared.settings import load_settings
 
 from project_index.features.migrate.service import apply_migration, plan_migration, resolve_target
 from project_index.features.migrate.types import (
@@ -16,6 +15,7 @@ from project_index.features.migrate.types import (
     MigrationStep,
     MigrationTarget,
 )
+from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import load_roundtrip, load_yaml
 
 if TYPE_CHECKING:

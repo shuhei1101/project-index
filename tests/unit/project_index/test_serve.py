@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import uvicorn
-from project_index.shared.settings import load_settings
 
 from project_index import main as main_module
 from project_index.features.access.types import Target
@@ -25,17 +24,17 @@ from project_index.main import (
     check_port,
     run_serve,
 )
+from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import load_yaml as load_yaml_value
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
     from pathlib import Path
 
-    from project_index.shared.settings import Settings
-
     from project_index.features.documents.store import DocumentStore
     from project_index.features.settings.types import SourceEntry, TerminalConfig
     from project_index.main import Handlers
+    from project_index.shared.settings import Settings
 
 
 def load_yaml(text: str) -> Any:

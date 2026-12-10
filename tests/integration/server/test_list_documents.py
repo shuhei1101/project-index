@@ -5,7 +5,6 @@ import threading
 import time
 from typing import TYPE_CHECKING, Any, cast
 
-from project_index.shared.settings import load_settings
 from ruamel.yaml import YAML
 
 from project_index.features.documents import store as store_module
@@ -15,6 +14,7 @@ from project_index.features.settings.query import load_terminal_config
 from project_index.features.sources import service as sources_service_module
 from project_index.features.sources.service import load_source, validate_source_config
 from project_index.main import build_handlers
+from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import load_yaml
 from tests.integration.server.conftest import BACKGROUND_WAIT_SEC, FILES_SCHEMA_TEMPLATE
 

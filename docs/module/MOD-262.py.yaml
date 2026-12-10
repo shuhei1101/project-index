@@ -42,10 +42,10 @@ functions:
         description: 端末の設定の状態の配置先
       - name: level
         title: ログのレベル
-        type: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+        type: LogLevel
         required: true
         passing: keyword
-        description: 端末の設定の `log_level`（`PROJECT_INDEX_LOG_LEVEL` を優先して決めた値）
+        description: 端末の設定の `log_level`（`PROJECT_INDEX_LOG_LEVEL` を優先して決めた値。[ログのレベルの型](id:MOD-347-2#constants[LogLevel])）
     returns:
       type: list[logging.Handler]
       description: root のロガーに追加したハンドラ

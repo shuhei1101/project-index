@@ -4,7 +4,6 @@ import json
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from project_index.shared.settings import load_settings
 
 from project_index.features.prompt_doc.runtime import (
     DEFAULT_PROMPTS_DIR,
@@ -14,6 +13,7 @@ from project_index.features.prompt_doc.runtime import (
 from project_index.features.prompt_doc.types import PromptInvalidError
 from project_index.server.mcp.prompt_ids import mcp_prompt_ids
 from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     from pathlib import Path

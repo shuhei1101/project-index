@@ -53,6 +53,24 @@ constants:
     usecase: 起動
     summary: '`XDG_STATE_HOME` が空か相対パスのときの状態の置き場の親'
     value: '"~/.local/state"'
+  - name: PORT_MIN
+    title: ポートの下限
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: '`PROJECT_INDEX_PORT` に指定できるポートの下限'
+    value: '1'
+  - name: PORT_MAX
+    title: ポートの上限
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: '`PROJECT_INDEX_PORT` に指定できるポートの上限'
+    value: '65535'
+  - name: LogLevel
+    title: ログのレベルの型
+    container: project_index/shared/settings.py
+    usecase: 起動
+    summary: ログのレベルに指定できる値の型（`type` 文の別名。`Settings.log_level`・端末の設定の `log_level`・ログの設定の `level` の注釈に使用する）
+    value: '`Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]`'
 data_models:
   - name: Settings
     title: 設定
@@ -166,6 +184,49 @@ data_models:
             condition: '`XDG_STATE_HOME=/tmp/c`、空・相対パス・未設定（`HOME` を `/home/u`）'
             mock: なし（monkeypatch）
             expected: '`Path("/tmp/c/project-index")`、それ以外は `Path("/home/u/.local/state/project-index")`'
+      - name: settings_customise_sources
+        title: 設定のソースの並び
+        kind: メソッド
+        container: project_index/shared/settings.py
+        usecase: 起動
+        role: 設定
+        summary: （`@classmethod`）環境変数のソースを init の引数（端末の設定の本文）より先に並べる
+        scope: public
+        args:
+          - name: settings_cls
+            title: 設定のクラス
+            type: type[BaseSettings]
+            required: true
+            passing: positional
+            description: pydantic-settings が指定する
+          - name: init_settings
+            title: init の引数のソース
+            type: PydanticBaseSettingsSource
+            required: true
+            passing: positional
+            description: 端末の設定の本文のキーを環境変数の名前にした値
+          - name: env_settings
+            title: 環境変数のソース
+            type: PydanticBaseSettingsSource
+            required: true
+            passing: positional
+            description: 環境変数
+          - name: dotenv_settings
+            title: dotenv のソース
+            type: PydanticBaseSettingsSource
+            required: true
+            passing: positional
+            description: 使用しない
+          - name: file_secret_settings
+            title: secrets のソース
+            type: PydanticBaseSettingsSource
+            required: true
+            passing: positional
+            description: 使用しない
+        returns:
+          type: tuple[PydanticBaseSettingsSource, ...]
+          description: 優先する順のソース
+        process: 1. `(env_settings, init_settings)` を返却する
   - name: SettingsEnvInvalidError
     title: 環境変数の違反
     container: project_index/shared/settings.py
