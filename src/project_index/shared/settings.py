@@ -46,9 +46,9 @@ def _xdg_base(value: str | None, default: str) -> Path:
 class Settings(BaseSettings):
     """環境変数 → 端末の設定の本文 → 既定の順に重ねた、環境変数で上書きできる設定の値。"""
 
-    # 環境変数名は validation_alias の 1 つだけと大文字小文字を区別して照合する
+    # 環境変数名は validation_alias の 1 つだけと大文字小文字を区別して照合し、空の値は未設定として扱う
     model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(
-        extra="ignore", case_sensitive=True, frozen=True
+        extra="ignore", case_sensitive=True, frozen=True, env_ignore_empty=True
     )
 
     config: str | None = Field(default=None, validation_alias=CONFIG_ENV)
