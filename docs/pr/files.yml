@@ -2182,3 +2182,21 @@ files:
   tags:
   - topic:pr
   - pr:350
+- path: 350/要件.mark.md
+  name: 'PR #350 要件'
+  description: 'PR #350「明示した Any の残りの全ての箇所を具体的な型へ置き換え、basedpyright のベースラインを 0 件にする」の要件を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:350
+- path: 350/索引のサーバー.mark.md
+  name: 'PR #350 索引のサーバーの計画書'
+  description: 'PR #350「明示した Any の残りの全ての箇所を具体的な型へ置き換え、basedpyright のベースラインを 0 件にする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:350
+- path: 350/プラグイン.mark.md
+  name: 'PR #350 プラグインの計画書'
+  description: 'PR #350「明示した Any の残りの全ての箇所を具体的な型へ置き換え、basedpyright のベースラインを 0 件にする」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:350
