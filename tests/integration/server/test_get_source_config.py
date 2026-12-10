@@ -1,11 +1,13 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
 
 NAV = (
     "nav:\n"
@@ -22,8 +24,8 @@ LOCAL_GITHUB = "github:\n  repository: owner/local\n  issue_labels: [local]\n"
 
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -103,7 +105,7 @@ FILES_SCHEMA = (
 
 
 def test_normal_when_schemas_requested(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """`schemas` を指したときだけ、`documents[]` の行ごとの `$ref` を解いた種類のスキーマを返す（正常系）。"""
     # 準備
@@ -159,8 +161,8 @@ METADATA_ONLY_CONFIG = (
 
 
 def test_normal_when_metadata_only_kinds(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -188,8 +190,8 @@ def test_normal_when_metadata_only_kinds(
 
 
 def test_error_when_source_not_found(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """無い配信元・配信していない配信元を断る（異常系）。"""
@@ -211,8 +213,8 @@ def test_error_when_source_not_found(
 
 
 def test_error_when_revision_export_times_out(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     time_out_archive: Callable[..., list[str]],
 ) -> None:

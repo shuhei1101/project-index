@@ -386,3 +386,5 @@ items:
     summary: 'ルートが配線済みの関数を受け取る依存の注入。'
   - page: MOD-272.py.yaml
     summary: '読み取り API・端末の設定の API の OpenAPI の作成と、配置する `schemas/openapi.json` の生成。'
+  - page: MOD-350-1.py.yaml
+    summary: 作業場所から使える配信元と権限の型。

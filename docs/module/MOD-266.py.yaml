@@ -35,4 +35,20 @@ data_models:
     role: 型エイリアス
     summary: キーが文字列の YAML のマッピング
     description: '`type YamlObject = dict[str, YamlValue]`。文書・設定の値の最上位を受ける。'
+  - name: YamlMapping
+    title: YAML の読み取り専用のマッピング
+    container: project_index/shared/json_types.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: キーが文字列の YAML のマッピングを読み取り専用で受ける型
+    description: '`type YamlMapping = Mapping[str, YamlValue]`。文書の内容・スキーマを読むだけの引数で受ける。書き換える引数は `YamlObject` で受ける。'
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `YamlMapping` | `Mapping[str, YamlValue]`・読み取り専用のマッピング | `YamlObject`（書き換えられる `dict` で、型引数が不変のため読むだけの引数には合わない） | 別途新規作成する |
+
+    <!-- /table -->

@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from project_index.features.documents.types import Document
+    from project_index.shared.json_types import YamlObject
 
 
 def test_field_values(make_document: Callable[..., Document]) -> None:
@@ -133,7 +134,7 @@ def test_field_values_when_array_item_keys(make_document: Callable[..., Document
 def test_known_fields_when_array_items() -> None:
     """配列の中のオブジェクトのキー（正常系）。"""
     # 準備
-    schema = {
+    schema: YamlObject = {
         "type": "object",
         "properties": {
             "uses": {
@@ -171,7 +172,7 @@ def test_known_fields_metadata_types() -> None:
     # 準備
     from project_index.features.documents.fields import METADATA_FIELD_TYPES
 
-    schema = {"type": "object"}
+    schema: YamlObject = {"type": "object"}
     # 実行
     fields = known_fields([schema])
     # 検証
@@ -187,7 +188,7 @@ def test_known_fields_metadata_types() -> None:
 def test_known_fields_when_composition() -> None:
     """allOf・anyOf・oneOf の要素のキー（正常系）。"""
     # 準備
-    schema = {
+    schema: YamlObject = {
         "type": "object",
         "allOf": [{"properties": {"top": {"type": "string"}}}],
         "properties": {
@@ -228,7 +229,7 @@ def test_known_fields_when_composition() -> None:
 def test_known_fields_when_recursive_ref() -> None:
     """循環して最上位の $defs を指して残った参照（正常系）。"""
     # 準備
-    schema = {
+    schema: YamlObject = {
         "type": "object",
         "properties": {
             "tree": {
@@ -262,7 +263,7 @@ def test_known_fields_when_recursive_ref() -> None:
 def test_known_fields_when_unresolvable_ref() -> None:
     """たどらない参照（正常系）。"""
     # 準備
-    schema = {
+    schema: YamlObject = {
         "type": "object",
         "properties": {
             "x": {"$ref": "other.schema.yaml#/$defs/a"},

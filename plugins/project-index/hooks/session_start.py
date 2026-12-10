@@ -15,7 +15,7 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
 from terminal_settings import config_path, connect_port, top_level_value
 
@@ -95,7 +95,7 @@ def _start_context(clone: Path | None, config: Path) -> str:
     return RECONNECT_GUIDE
 
 
-def _forget_context(port: int, event: dict[str, Any]) -> str | None:
+def _forget_context(port: int, event: dict[str, object]) -> str | None:
     """`/clear`・圧縮のときだけ記録の削除を依頼し、失敗したときだけ理由の文を返す。"""
     reason = str(event.get("source", "startup"))
     session_id = event.get("session_id")
@@ -119,7 +119,7 @@ def _forget_context(port: int, event: dict[str, Any]) -> str | None:
     return None
 
 
-def _context(event: dict[str, Any]) -> str | None:
+def _context(event: dict[str, object]) -> str | None:
     """フックの入力から、セッションの文脈に入れる文を決める（入れないときは `None`）。"""
     port = connect_port(os.environ)
     # 待ち受けているサーバーには、記録の削除だけを依頼する
@@ -140,7 +140,7 @@ def main() -> int:
     if not isinstance(loaded, dict):
         return 0
     # JSON の辞書のキーは文字列
-    event = cast("dict[str, Any]", loaded)
+    event = cast("dict[str, object]", loaded)
     try:
         context = _context(event)
     # フックはどの失敗でも終了コード 0 で戻り、セッションを止めない（失敗は文脈に書く）

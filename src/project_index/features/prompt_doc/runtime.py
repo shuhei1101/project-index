@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 import jinja2
 from pydantic import ValidationError
 from referencing import Registry, Resource
-from referencing.jsonschema import DRAFT202012
+from referencing.jsonschema import DRAFT202012, SchemaRegistry, SchemaResource
 
 from project_index.features.prompt_doc.render import (
     CompiledPart,
@@ -18,7 +18,7 @@ from project_index.features.prompt_doc.render import (
     render_example,
 )
 from project_index.features.prompt_doc.types import PromptDoc, PromptInvalidError, PromptProblem
-from project_index.shared.narrowing import is_dict
+from project_index.shared.narrowing import as_yaml_object, is_dict
 from project_index.shared.schema_check import format_path, schema_violations
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
 
     from project_index.shared.errors import Violation
+    from project_index.shared.json_types import YamlMapping, YamlObject
     from project_index.shared.settings import Settings
 
 # クローンの直下の `content/prompts`
@@ -55,12 +56,12 @@ class PromptSet:
     prompts: dict[str, LoadedPrompt]
     env: jinja2.Environment
 
-    def render(self, prompt_id: str, values: Mapping[str, Any] | None = None) -> str:
+    def render(self, prompt_id: str, values: Mapping[str, object] | None = None) -> str:
         """ID のプロンプトを変数の値で描画して 1 つの文にする。"""
         loaded = self.prompts[prompt_id]
         doc = loaded.doc
         # 渡されなかった変数は None にする（StrictUndefined で落とさない）
-        filled: dict[str, Any] = {name: None for name in doc.vars}
+        filled: dict[str, object] = {name: None for name in doc.vars}
         filled.update(values or {})
         rendered: list[str] = []
         for part in doc.parts:
@@ -82,13 +83,12 @@ def prompts_dir(settings: Settings) -> Path:
     return Path(value).resolve() if value else DEFAULT_PROMPTS_DIR
 
 
-def _schema_registry() -> Registry[Any]:
+def _schema_registry() -> SchemaRegistry:
     """プロンプトのスキーマが `$ref` で指す共通の型を解決する登録簿を作る。"""
-    common = load_yaml(COMMON_SCHEMA_PATH.read_text(encoding="utf-8"))
-    resource: Resource[Any] = Resource.from_contents(common, default_specification=DRAFT202012)
-    empty: Registry[Any] = Registry()
-    registry: Registry[Any] = empty.with_resource(COMMON_SCHEMA_PATH.name, resource)
-    return registry
+    common = as_yaml_object(load_yaml(COMMON_SCHEMA_PATH.read_text(encoding="utf-8")))
+    resource: SchemaResource = Resource.from_contents(common, default_specification=DRAFT202012)
+    empty: SchemaRegistry = Registry()
+    return empty.with_resource(COMMON_SCHEMA_PATH.name, resource)
 
 
 def _schema_reason(violation: Violation) -> str:
@@ -100,7 +100,7 @@ def _schema_reason(violation: Violation) -> str:
 
 
 def _read_prompt(
-    file: Path, *, directory: Path, schema: Mapping[str, Any], registry: Registry[Any]
+    file: Path, *, directory: Path, schema: YamlMapping, registry: SchemaRegistry
 ) -> tuple[PromptDoc | None, list[tuple[str, str]]]:
     """YAML として読み、スキーマ・id・モデルで検査したプロンプトか、(パス, 理由) の並びを返す。"""
     # YAML として読む
@@ -128,8 +128,8 @@ def _check_file(
     file: Path,
     *,
     directory: Path,
-    schema: Mapping[str, Any],
-    registry: Registry[Any],
+    schema: YamlMapping,
+    registry: SchemaRegistry,
     env: jinja2.Environment,
 ) -> tuple[LoadedPrompt | None, list[PromptProblem]]:
     """プロンプトの YAML 1 枚を読んで検査する（違反があれば先の検査を飛ばす）。"""
@@ -160,7 +160,7 @@ def _check_file(
 def load_prompts(directory: Path, *, required: Collection[str]) -> PromptSet:
     """フォルダのプロンプトの YAML を全て読んで検査し、描画できる一式にする。"""
     # 同梱したスキーマの最上位は、キーが文字列の辞書
-    schema = cast("dict[str, Any]", load_yaml(PROMPT_SCHEMA_PATH.read_text(encoding="utf-8")))
+    schema = cast("YamlObject", load_yaml(PROMPT_SCHEMA_PATH.read_text(encoding="utf-8")))
     registry = _schema_registry()
     env = build_environment()
     prompts: dict[str, LoadedPrompt] = {}

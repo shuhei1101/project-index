@@ -6,13 +6,14 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
 from project_index.shared.hashing import content_hash, value_hash
+from project_index.shared.narrowing import as_yaml_list
 from project_index.shared.runtime import DOCS_WORKERS
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from tests.conftest import contents, dig, load_yaml, objects
 from tests.integration.server.conftest import (
     DIRECT_RULE_SCHEMA,
     F1_BODY,
@@ -21,6 +22,7 @@ from tests.integration.server.conftest import (
     METADATA_ONLY_FILES,
     NOTE_LIST_SCRIPT,
     NOTE_SCHEMA,
+    ServerEnv,
     direct_commit_config,
     metadata_only_config,
 )
@@ -28,12 +30,8 @@ from tests.integration.server.conftest import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from tests.integration.server.conftest import DirectCommitSource, ServerEnv, SourceSpec
-
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
+    from project_index.shared.json_types import YamlObject, YamlValue
+    from tests.integration.server.conftest import DirectCommitSource, SourceSpec, ToolResult
 
 
 BROKEN_CONFIG = "name: broken\ndocuments:\n  - id: sample\n    schema: schemas/sample.schema.yaml\n"
@@ -89,7 +87,7 @@ def _version(path: Path) -> str:
     return content_hash(path.read_text(encoding="utf-8"))
 
 
-def _update(doc_id: str, version: str, **operation: Any) -> dict[str, Any]:
+def _update(doc_id: str, version: str, **operation: object) -> dict[str, object]:
     """`update` の操作を作る。"""
     return {"op": "update", "id": doc_id, "expected_version": version, **operation}
 
@@ -219,11 +217,11 @@ REF_PATH_DOC = (
 
 
 def _setup(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     files: dict[str, str] | None = None,
-) -> tuple[Any, Any, Path]:
+) -> tuple[SourceSpec, ServerEnv, Path]:
     """ワークツリー x を持つ sample を起動し、配信元・環境・ワークツリーを返す。"""
     source = make_source("sample", files)
     worktree = add_worktree(source.folder, "x")
@@ -231,8 +229,8 @@ def _setup(
 
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     run_git: Callable[..., str],
 ) -> None:
@@ -251,13 +249,13 @@ def test_normal(
         operations=[_update("doc-1", before, set={"name": "新しい名前"})],
     )
     # 検証
-    item = result.data["results"][0]
+    item = dig(result.data, "results", 0)
     written = load_yaml(target.read_text(encoding="utf-8"))
     assert not result.is_error
     assert result.data["applied"] is True
-    assert item["status"] == "updated"
-    assert item["version"] != before
-    assert "新しい名前" in item["diff"]
+    assert dig(item, "status") == "updated"
+    assert dig(item, "version") != before
+    assert "新しい名前" in contents(dig(item, "diff"))
     assert written["name"] == "新しい名前"
     assert written["description"] == "1 件目"
     assert (source.folder / "docs" / "doc-1.yaml").read_text(encoding="utf-8") == clone_text
@@ -265,8 +263,8 @@ def test_normal(
 
 
 def test_normal_when_create(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -293,19 +291,19 @@ def test_normal_when_create(
         ],
     )
     # 検証
-    item = result.data["results"][0]
-    created = worktree / "docs" / f"{item['id']}.yaml"
+    item = dig(result.data, "results", 0)
+    created = worktree / "docs" / f"{dig(item, 'id')}.yaml"
     assert not result.is_error
-    assert item["status"] == "created"
-    assert item["id"] == "sample-3"
-    assert item["version"]
+    assert dig(item, "status") == "created"
+    assert dig(item, "id") == "sample-3"
+    assert dig(item, "version")
     assert created.is_file()
-    assert item["id"] in (worktree / "generated" / "list.txt").read_text(encoding="utf-8")
+    assert str(dig(item, "id")) in (worktree / "generated" / "list.txt").read_text(encoding="utf-8")
 
 
 def test_normal_when_kind_added_in_worktree(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -323,11 +321,11 @@ def test_normal_when_kind_added_in_worktree(
         operations=[{"op": "create", "kind": "term", "id": "t1", "data": {"name": "用語 1"}}],
     )
     # 検証
-    item = result.data["results"][0]
+    item = dig(result.data, "results", 0)
     assert not result.is_error
-    assert item["status"] == "created"
-    assert item["id"] == "t1"
-    assert item["version"]
+    assert dig(item, "status") == "created"
+    assert dig(item, "id") == "t1"
+    assert dig(item, "version")
     assert (worktree / "terms" / "t1.yaml").is_file()
     assert not (source.folder / "terms").exists()
 
@@ -376,8 +374,8 @@ def _ref_config(ref: str) -> str:
 
 
 def test_normal_when_schema_ref_changed_in_worktree(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     run_git: Callable[..., str],
     commit_all: Callable[..., str],
@@ -438,7 +436,7 @@ def test_normal_when_schema_ref_changed_in_worktree(
     # 検証
     assert not as_objects.is_error
     assert as_objects.data["applied"] is True
-    assert as_objects.data["results"][0]["status"] == "updated"
+    assert dig(as_objects.data, "results", 0, "status") == "updated"
     assert load_yaml((changed / "notes" / "a.yaml").read_text(encoding="utf-8"))["refs"] == objects
     assert as_strings.is_error
     assert "ValidationFailedError" in as_strings.text
@@ -449,8 +447,8 @@ def test_normal_when_schema_ref_changed_in_worktree(
 
 
 def test_normal_when_operations_combined(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -492,7 +490,10 @@ def test_normal_when_operations_combined(
     # 検証
     doc_1 = load_yaml(first.read_text(encoding="utf-8"))
     doc_2 = load_yaml(second.read_text(encoding="utf-8"))
-    assert [item["status"] for item in result.data["results"]] == ["updated", "replaced"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(result.data, "results"))] == [
+        "updated",
+        "replaced",
+    ]
     assert "weight" not in doc_1
     assert doc_1["tags"] == ["b", "c"]
     assert doc_1["description"] == "新しい概要文"
@@ -500,8 +501,8 @@ def test_normal_when_operations_combined(
 
 
 def test_normal_when_dry_run(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """dry_run: true で検証と差分だけを返す（正常系）。"""
@@ -519,13 +520,13 @@ def test_normal_when_dry_run(
     )
     # 検証
     assert result.data["applied"] is False
-    assert "新しい名前" in result.data["results"][0]["diff"]
+    assert "新しい名前" in contents(dig(result.data, "results", 0, "diff"))
     assert target.read_text(encoding="utf-8") == before
 
 
 def test_normal_when_not_atomic(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """atomic: false で通る操作だけを書き、失敗を添字つきで返す（正常系）。"""
@@ -546,20 +547,20 @@ def test_normal_when_not_atomic(
         atomic=False,
     )
     # 検証
-    results = result.data["results"]
+    results = as_yaml_list(result.data["results"])
     assert not result.is_error
     assert result.data["applied"] is True
-    assert [item["status"] for item in results] == ["updated", "failed"]
-    assert results[1]["errors"][0]["path"]
-    assert results[1]["errors"][0]["rule"]
-    assert results[1]["errors"][0]["fix"]
+    assert [dig(item, "status") for item in results] == ["updated", "failed"]
+    assert dig(results, 1, "errors", 0, "path")
+    assert dig(results, 1, "errors", 0, "rule")
+    assert dig(results, 1, "errors", 0, "fix")
     assert load_yaml(first.read_text(encoding="utf-8"))["name"] == "新しい名前"
     assert second.read_text(encoding="utf-8") == second_before
 
 
 def test_normal_when_non_git_source(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -582,7 +583,7 @@ def test_normal_when_non_git_source(
         source="memo",
         operations=[{"op": "create", "kind": "sample", "data": {"name": "メモ 1"}}],
     )
-    target = memo.folder / "docs" / f"{created.data['results'][0]['id']}.yaml"
+    target = memo.folder / "docs" / f"{dig(created.data, 'results', 0, 'id')}.yaml"
     first = load_yaml(target.read_text(encoding="utf-8"))
     updated = env.call(
         "write_docs",
@@ -590,18 +591,18 @@ def test_normal_when_non_git_source(
         source="memo",
         operations=[
             _update(
-                created.data["results"][0]["id"],
-                created.data["results"][0]["version"],
+                str(dig(created.data, "results", 0, "id")),
+                str(dig(created.data, "results", 0, "version")),
                 set={"description": "追記"},
             )
         ],
     )
     second = load_yaml(target.read_text(encoding="utf-8"))
     # 検証
-    assert created.data["results"][0]["status"] == "created"
+    assert dig(created.data, "results", 0, "status") == "created"
     assert first["created"]
     assert first["updated"]
-    assert updated.data["results"][0]["status"] == "updated"
+    assert dig(updated.data, "results", 0, "status") == "updated"
     assert second["created"] == first["created"]
     assert str(second["updated"]) > str(first["updated"])
 
@@ -635,8 +636,8 @@ ITEM_1 = "id: i1\nname: I1\ndescription: 旧語\nrelated:\n  - to: m1\n    type:
 
 
 def test_normal_when_non_git_source_without_dates(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -730,7 +731,11 @@ def test_normal_when_non_git_source_without_dates(
     results = [created, updated, replaced, renamed, memo_renamed, text_replaced, memo_created]
     assert [result.is_error for result in results] == [False] * 7
     assert [result.data["applied"] for result in results] == [True] * 7
-    assert all(row["status"] != "failed" for result in results for row in result.data["results"])
+    assert all(
+        dig(row, "status") != "failed"
+        for result in results
+        for row in as_yaml_list(dig(result.data, "results"))
+    )
     item_2 = load_yaml((items / "i2.yaml").read_text(encoding="utf-8"))
     item_9 = load_yaml((items / "i9.yaml").read_text(encoding="utf-8"))
     memo_9 = load_yaml((memos / "m9.yaml").read_text(encoding="utf-8"))
@@ -745,8 +750,8 @@ def test_normal_when_non_git_source_without_dates(
 
 
 def test_error_when_validation_failed(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -784,7 +789,7 @@ def test_error_when_validation_failed(
 
 
 def test_error_when_source_not_writable(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """scope.write に当たらない作業場所からの書き込みを断る（異常系）。"""
     # 準備
@@ -809,8 +814,8 @@ def test_error_when_source_not_writable(
 
 
 def test_error_when_target_is_clone(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """Git の配信元のクローン本体には書かない（異常系）。"""
@@ -832,8 +837,8 @@ def test_error_when_target_is_clone(
 
 
 def test_error_when_target_is_clone_and_config_in_worktree(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """配信元の設定をワークツリーから読んでいても、返すクローン本体のパスはワークツリーの親のクローン本体（異常系）。"""
@@ -868,8 +873,8 @@ def test_error_when_target_is_clone_and_config_in_worktree(
 
 
 def test_error_when_version_mismatch(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_doc_text: Callable[..., str],
 ) -> None:
@@ -904,7 +909,7 @@ def test_error_when_version_mismatch(
     assert "VersionMismatchError" in mismatch.text
     assert _version_of(edited) in mismatch.text
     assert "直接編集した概要文" in mismatch.text
-    assert retried.data["results"][0]["status"] == "updated"
+    assert dig(retried.data, "results", 0, "status") == "updated"
     assert written["name"] == "新しい名前"
     assert written["description"] == "直接編集した概要文"
 
@@ -920,8 +925,8 @@ def _edit(field: str) -> dict[str, str]:
 
 
 def test_normal_when_text_edits_ref_path(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -980,15 +985,17 @@ def test_normal_when_text_edits_ref_path(
     )
     after_sixth = load_yaml(path.read_text(encoding="utf-8"))
     # 検証
-    assert [item["status"] for item in first.data["results"]] == ["updated"]
-    assert [item["process"] for item in after_first["functions"]] == [
+    assert [dig(item, "status") for item in as_yaml_list(dig(first.data, "results"))] == ["updated"]
+    assert [dig(item, "process") for item in as_yaml_list(dig(after_first, "functions"))] == [
         "1 書き出す",
         "2 保存する",
         "3 書き出す",
         "5 書き出す",
     ]
-    assert [item["status"] for item in second.data["results"]] == ["updated"]
-    assert [item["process"] for item in after_second["functions"]] == [
+    assert [dig(item, "status") for item in as_yaml_list(dig(second.data, "results"))] == [
+        "updated"
+    ]
+    assert [dig(item, "process") for item in as_yaml_list(dig(after_second, "functions"))] == [
         "1 書き出す",
         "2 保存する",
         "3 保存する",
@@ -1002,16 +1009,18 @@ def test_normal_when_text_edits_ref_path(
     assert "flows[35].expected[2]" in third.text
     assert "`set`・`add_to`・`remove_from`" in third.text
     assert after_third == before_third
-    assert [item["status"] for item in fourth.data["results"]] == ["updated"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(fourth.data, "results"))] == [
+        "updated"
+    ]
     assert after_fourth["notes"] == {"main.py の補足": "4 保存する", "a[b]": "6 書き出す"}
-    assert [item["status"] for item in fifth.data["results"]] == ["updated"]
-    assert [item["process"] for item in after_fifth["functions"]] == [
+    assert [dig(item, "status") for item in as_yaml_list(dig(fifth.data, "results"))] == ["updated"]
+    assert [dig(item, "process") for item in as_yaml_list(dig(after_fifth, "functions"))] == [
         "1 書き出す",
         "2 保存する",
         "3 保存する",
         "5 保存する",
     ]
-    assert [item["status"] for item in sixth.data["results"]] == ["updated"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(sixth.data, "results"))] == ["updated"]
     assert after_sixth["notes"] == {"main.py の補足": "4 保存する", "a[b]": "6 保存する"}
 
 
@@ -1030,8 +1039,8 @@ def test_normal_when_text_edits_ref_path(
     ],
 )
 def test_error_when_text_edits_ref_path_unresolved(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     field: str,
@@ -1092,8 +1101,8 @@ MODELS_DOC = (
 
 
 def test_normal_when_add_to_ref_path(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -1106,7 +1115,7 @@ def test_normal_when_add_to_ref_path(
     path = worktree / "docs" / "doc-1.yaml"
     arguments = {"cwd": str(source.folder), "worktree": str(worktree)}
 
-    def _call(**operation: Any) -> Any:
+    def _call(**operation: object) -> ToolResult:
         return env.call(
             "write_docs", operations=[_update("doc-1", _version(path), **operation)], **arguments
         )
@@ -1128,12 +1137,14 @@ def test_normal_when_add_to_ref_path(
     eighth = _call(unset=["#models[Zzz].properties"])
     after_unset_errors = path.read_text(encoding="utf-8")
     # 検証
-    assert [item["status"] for item in first.data["results"]] == ["updated"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(first.data, "results"))] == ["updated"]
     assert after_first["models"] == [
         {"name": "Row", "properties": ["a", "c"]},
         {"name": "Col", "properties": ["b"]},
     ]
-    assert [item["status"] for item in second.data["results"]] == ["updated"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(second.data, "results"))] == [
+        "updated"
+    ]
     assert after_second["models"] == [
         {"name": "Row", "properties": ["c"]},
         {"name": "Col", "properties": ["b"]},
@@ -1145,7 +1156,7 @@ def test_normal_when_add_to_ref_path(
     assert fifth.is_error
     assert "operations[0].add_to.#models[Row].name" in fifth.text
     assert after_errors == before_errors
-    assert [item["status"] for item in sixth.data["results"]] == ["updated"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(sixth.data, "results"))] == ["updated"]
     assert after_sixth["models"] == [
         {"name": "Row", "properties": ["c"]},
         {"name": "Col"},
@@ -1205,8 +1216,8 @@ SET_DOC = (
 
 
 def test_normal_when_set_ref_path(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -1219,7 +1230,7 @@ def test_normal_when_set_ref_path(
     path = worktree / "docs" / "doc-1.yaml"
     arguments = {"cwd": str(source.folder), "worktree": str(worktree)}
 
-    def _call(**operation: Any) -> Any:
+    def _call(**operation: object) -> ToolResult:
         return env.call(
             "write_docs", operations=[_update("doc-1", _version(path), **operation)], **arguments
         )
@@ -1241,11 +1252,13 @@ def test_normal_when_set_ref_path(
     ninth = _call(set={"#notes[a.b]": "v"})
     after_ninth = load_yaml(path.read_text(encoding="utf-8"))
     # 検証
-    assert [item["status"] for item in first.data["results"]] == ["updated"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(first.data, "results"))] == ["updated"]
     assert [line for line in after_first_lines if line not in before_first] == ["    label: l"]
     assert len(after_first_lines) == len(before_first) + 1
-    assert [item["status"] for item in second.data["results"]] == ["updated"]
-    assert [item["status"] for item in third.data["results"]] == ["updated"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(second.data, "results"))] == [
+        "updated"
+    ]
+    assert [dig(item, "status") for item in as_yaml_list(dig(third.data, "results"))] == ["updated"]
     assert after_third["models"] == [
         {"name": "Row", "properties": ["a"], "meta": {"x": 1, "y": 2}},
         {"name": "Col", "properties": ["b"], "label": "m"},
@@ -1263,7 +1276,7 @@ def test_normal_when_set_ref_path(
     assert eighth.is_error
     assert "にキー other がありません" in eighth.text
     assert after_errors == before_errors
-    assert [item["status"] for item in ninth.data["results"]] == ["updated"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(ninth.data, "results"))] == ["updated"]
     assert after_ninth["notes"] == {"main": "m", "a.b": "v"}
 
 
@@ -1300,8 +1313,8 @@ FLOWS_DOC = (
 
 
 def test_normal_when_remove_from_x_key(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -1314,7 +1327,7 @@ def test_normal_when_remove_from_x_key(
     path = worktree / "docs" / "doc-1.yaml"
     arguments = {"cwd": str(source.folder), "worktree": str(worktree)}
 
-    def _call(**operation: Any) -> Any:
+    def _call(**operation: object) -> ToolResult:
         return env.call(
             "write_docs", operations=[_update("doc-1", _version(path), **operation)], **arguments
         )
@@ -1336,27 +1349,31 @@ def test_normal_when_remove_from_x_key(
     )
     after_fifth = load_yaml(path.read_text(encoding="utf-8"))
     # 検証
-    assert [item["status"] for item in first.data["results"]] == ["updated"]
-    assert first.data["results"][0]["version"] != version_before
+    assert [dig(item, "status") for item in as_yaml_list(dig(first.data, "results"))] == ["updated"]
+    assert str(dig(first.data, "results", 0, "version")) != version_before
     assert after_first["flows"] == [
         {"name": "正常系", "summary": "s1"},
         {"name": "準正常系", "summary": "s3"},
     ]
-    assert [item["status"] for item in second.data["results"]] == ["updated"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(second.data, "results"))] == [
+        "updated"
+    ]
     assert after_second["flows"] == [{"name": "正常系", "summary": "s1"}]
     assert third.is_error
     assert "operations[0].remove_from.flows" in third.text
     assert "無い名前" in third.text
     assert after_error == before_error
-    assert [item["status"] for item in fourth.data["results"]] == ["updated"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(fourth.data, "results"))] == [
+        "updated"
+    ]
     assert after_fourth["notes"] == ["a"]
-    assert [item["status"] for item in fifth.data["results"]] == ["updated"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(fifth.data, "results"))] == ["updated"]
     assert after_fifth["flows"] == [{"name": "正常系", "summary": "s9"}]
 
 
 def test_error_when_unknown_kind(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """配信元に無い kind の create を断る（異常系）。"""
@@ -1409,13 +1426,16 @@ def test_error_when_kind_excluded(
     assert "specs" in result.text
     assert "documents[1].schema" in result.text
     assert sorted(path.name for path in (worktree / "specs").iterdir()) == files
-    assert [item["status"] for item in mixed.data["results"]] == ["failed", "created"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(mixed.data, "results"))] == [
+        "failed",
+        "created",
+    ]
     assert (worktree / "rules" / "rule-2.yaml").is_file()
 
 
 def test_error_when_document_not_found(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """無い id の update を断る（異常系）。"""
@@ -1436,8 +1456,8 @@ def test_error_when_document_not_found(
 
 
 def test_error_when_invalid_argument(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -1486,7 +1506,7 @@ def test_error_when_invalid_argument(
 
 
 def test_error_when_source_not_served(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """起動時の検証で外した配信元への書き込みを断る（異常系）。"""
     # 準備
@@ -1513,8 +1533,8 @@ def test_error_when_source_not_served(
 
 
 def test_error_when_worktree_not_matched(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     tmp_path: Path,
 ) -> None:
@@ -1539,8 +1559,8 @@ def test_error_when_worktree_not_matched(
 
 
 def test_error_when_placement_excluded(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -1572,8 +1592,8 @@ def test_error_when_placement_excluded(
 
 
 def test_error_when_placement_undecided(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -1605,8 +1625,8 @@ def test_error_when_placement_undecided(
 
 
 def test_normal_when_metadata_mapped(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -1629,7 +1649,7 @@ def test_normal_when_metadata_mapped(
     source, env, worktree = _setup(make_source, make_server, add_worktree, files)
     target = worktree / "decisions" / "d1.yaml"
 
-    def write(*operations: dict[str, Any]) -> Any:
+    def write(*operations: dict[str, object]) -> ToolResult:
         return env.call(
             "write_docs",
             cwd=str(source.folder),
@@ -1646,13 +1666,13 @@ def test_normal_when_metadata_mapped(
     by_column_text = target.read_text(encoding="utf-8")
     both = write(_update("d1", _version(target), set={"name": "a", "title": "b"}))
     # 検証
-    assert renamed.data["results"][0]["status"] == "updated"
-    assert "title: 新しい名前" in renamed.data["results"][0]["diff"]
+    assert dig(renamed.data, "results", 0, "status") == "updated"
+    assert "title: 新しい名前" in contents(dig(renamed.data, "results", 0, "diff"))
     assert "name:" not in renamed_text
-    assert created.data["results"][0]["status"] == "created"
+    assert dig(created.data, "results", 0, "status") == "created"
     assert "title: 決定 2" in created_text
     assert "name:" not in created_text
-    assert by_column.data["results"][0]["status"] == "updated"
+    assert dig(by_column.data, "results", 0, "status") == "updated"
     assert "title: 別の名前" in by_column_text
     assert both.is_error
     assert "InvalidArgumentError" in both.text
@@ -1661,7 +1681,7 @@ def test_normal_when_metadata_mapped(
 
 
 def test_normal_when_tool_description(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """ツールの説明に、範囲のファイルの作成・削除・改名で管理用の YAML の行を修正することと、`cwd` は指定しても使わず `worktree` でワークツリーを指すことを含める（正常系）。"""
     # 準備
@@ -1688,7 +1708,9 @@ def test_normal_when_tool_description(
     assert cwd_descriptions == dict.fromkeys(TOOLS_WITH_CWD, CWD_DESCRIPTION_TEXT)
 
 
-def _write_tags(env: Any, source: Any, worktree: Path, step: dict[str, Any]) -> tuple[Any, Any]:
+def _write_tags(
+    env: ServerEnv, source: SourceSpec, worktree: Path, step: YamlObject
+) -> tuple[ToolResult, YamlValue]:
     """r1 に update を 1 回当て、結果と書いた後の tags を返す。"""
     target = worktree / "rules" / "r1.yaml"
     result = env.call(
@@ -1701,8 +1723,8 @@ def _write_tags(env: Any, source: Any, worktree: Path, step: dict[str, Any]) -> 
 
 
 def test_normal_when_tags_are_objects(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -1779,8 +1801,8 @@ QUOTED_DOC = "id: doc-1\nname: \"A: b\"\ndescription: '2020-12'\nweight: 1\n"
 
 
 def test_normal_when_quotes_preserved(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -1801,7 +1823,7 @@ def test_normal_when_quotes_preserved(
     assert target.read_text(encoding="utf-8") == (
         "id: doc-1\nname: \"A: b\"\ndescription: '2020-12'\nweight: 2\n"
     )
-    assert result.data["results"][0]["diff"] == "- weight: 1\n+ weight: 2"
+    assert dig(result.data, "results", 0, "diff") == "- weight: 1\n+ weight: 2"
 
 
 UNINDENTED_ITEMS_DOC = (
@@ -1814,8 +1836,8 @@ INDENTED_ITEMS_DOC = (
 
 
 def test_normal_when_indent_preserved(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -1826,7 +1848,7 @@ def test_normal_when_indent_preserved(
     )
     source, env, worktree = _setup(make_source, make_server, add_worktree, files)
     added = {"items": [{"key": "k3", "label": "名称 3"}]}
-    results: dict[str, Any] = {}
+    results: dict[str, ToolResult] = {}
     # 実行
     for doc_id in ("doc-1", "doc-2"):
         target = worktree / "docs" / f"{doc_id}.yaml"
@@ -1843,8 +1865,8 @@ def test_normal_when_indent_preserved(
     assert (worktree / "docs" / "doc-2.yaml").read_text(encoding="utf-8") == (
         INDENTED_ITEMS_DOC + "  - key: k3\n    label: 名称 3\n"
     )
-    assert results["doc-1"].data["results"][0]["diff"] == "+ - key: k3\n+   label: 名称 3"
-    assert results["doc-2"].data["results"][0]["diff"] == "+   - key: k3\n+     label: 名称 3"
+    assert dig(results["doc-1"].data, "results", 0, "diff") == "+ - key: k3\n+   label: 名称 3"
+    assert dig(results["doc-2"].data, "results", 0, "diff") == "+   - key: k3\n+     label: 名称 3"
 
 
 MARKDOWN_SCHEMA = (
@@ -1896,19 +1918,19 @@ def _hide_mdmark(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _markdown_setup(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
-) -> tuple[Any, Any, Path]:
+) -> tuple[SourceSpec, ServerEnv, Path]:
     """`body` を Markdown のキーに持つ sample を起動する。"""
     files = sample_file_set(**{"schemas/sample.schema.yaml": MARKDOWN_SCHEMA})
     return _setup(make_source, make_server, add_worktree, files)
 
 
 def test_normal_when_mdmark_unavailable(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     tmp_path: Path,
@@ -1937,24 +1959,26 @@ def test_normal_when_mdmark_unavailable(
         operations=[_update("doc-1", _version(target), set={"body": FLOW_BODY + "\n2\n"})],
     )
     # 検証
-    first_item = first.data["results"][0]
-    second_item = second.data["results"][0]
+    first_item = dig(first.data, "results", 0)
+    second_item = dig(second.data, "results", 0)
     assert not first.is_error
     assert first.data["applied"] is True
-    assert first_item["status"] == "updated"
-    assert first_item["unchecked"][0]["path"] == "body"
-    assert "mdmark の CLI が PATH に見つかりません" in first_item["unchecked"][0]["reason"]
+    assert dig(first_item, "status") == "updated"
+    assert dig(first_item, "unchecked", 0, "path") == "body"
+    assert "mdmark の CLI が PATH に見つかりません" in contents(
+        dig(first_item, "unchecked", 0, "reason")
+    )
     assert not second.is_error
     assert second.data["applied"] is True
-    assert second_item["status"] == "updated"
-    assert "結果を出さずに終了コード 1" in second_item["unchecked"][0]["reason"]
-    assert "unknown option --text" in second_item["unchecked"][0]["reason"]
+    assert dig(second_item, "status") == "updated"
+    assert "結果を出さずに終了コード 1" in contents(dig(second_item, "unchecked", 0, "reason"))
+    assert "unknown option --text" in contents(dig(second_item, "unchecked", 0, "reason"))
     assert load_yaml(target.read_text(encoding="utf-8"))["body"] == FLOW_BODY + "\n2\n"
 
 
 def test_error_when_mdmark_warning(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     tmp_path: Path,
@@ -1997,13 +2021,13 @@ def test_error_when_mdmark_warning(
     assert second_after_error == second_before
     assert calls_after_error == "call\n"
     assert not embed.is_error
-    assert embed.data["results"][0]["status"] == "updated"
+    assert dig(embed.data, "results", 0, "status") == "updated"
     assert load_yaml(first.read_text(encoding="utf-8"))["body"] == "<!-- embed: x -->\n"
 
 
 def test_normal_when_relative_ref_in_defs(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -2037,13 +2061,13 @@ def test_normal_when_relative_ref_in_defs(
     # 検証
     assert not result.is_error
     assert result.data["applied"] is True
-    assert result.data["results"][0]["status"] == "updated"
+    assert dig(result.data, "results", 0, "status") == "updated"
     assert load_yaml(target.read_text(encoding="utf-8"))["description"] == "一件目"
 
 
 def test_normal_when_cyclic_ref_in_other_file(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -2075,13 +2099,13 @@ def test_normal_when_cyclic_ref_in_other_file(
     # 検証
     assert not result.is_error
     assert result.data["applied"] is True
-    assert result.data["results"][0]["status"] == "updated"
+    assert dig(result.data, "results", 0, "status") == "updated"
     assert load_yaml(target.read_text(encoding="utf-8"))["description"] == "一件目"
 
 
 def test_error_when_schema_ref_unresolvable(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -2142,8 +2166,8 @@ def _slow_validator_files(
 
 
 def test_error_when_write_deadline_exceeded(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -2178,12 +2202,12 @@ def test_error_when_write_deadline_exceeded(
     assert "ファイルを書き換えずに止めました" in result.text
     assert elapsed < 3
     assert target.read_text(encoding="utf-8") == before_text
-    assert searched.data["items"][0]["values"]["version"] == before
+    assert dig(searched.data, "items", 0, "values", "version") == before
 
 
 def test_error_when_validator_timed_out(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -2249,8 +2273,8 @@ def _notes_files(
 
 
 def test_normal_when_body_file(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -2291,7 +2315,11 @@ def test_normal_when_body_file(
         "write_docs",
         **common,
         operations=[
-            _update("n2", created.data["results"][0]["version"], set={"@body": "置き換えた本文\n"})
+            _update(
+                "n2",
+                str(dig(created.data, "results", 0, "version")),
+                set={"@body": "置き換えた本文\n"},
+            )
         ],
     )
     # 検証
@@ -2300,12 +2328,14 @@ def test_normal_when_body_file(
     assert index["items"] == [{"id": "n1", "path": "n1.md"}, {"id": "n2", "path": "n2.md"}]
     assert created_text == "本文\n"
     assert tried.data["applied"] is False
-    assert "@@ notes/n1.md" in tried.data["results"][0]["diff"]
-    assert "新しい行" in tried.data["results"][0]["diff"]
+    assert "@@ notes/n1.md" in contents(dig(tried.data, "results", 0, "diff"))
+    assert "新しい行" in contents(dig(tried.data, "results", 0, "diff"))
     assert tried_text == NOTE_1
     assert not edited.is_error
-    assert edited.data["results"][0]["version"] != n1_version
-    assert searched.data["items"][0]["values"]["version"] == edited.data["results"][0]["version"]
+    assert str(dig(edited.data, "results", 0, "version")) != n1_version
+    assert dig(searched.data, "items", 0, "values", "version") == dig(
+        edited.data, "results", 0, "version"
+    )
     assert (worktree / "notes" / "n1.md").read_text(encoding="utf-8") == "# n1\n新しい行\n"
     assert stale.is_error
     assert "VersionMismatchError" in stale.text
@@ -2335,8 +2365,8 @@ def _note_files(worktree: Path) -> list[str]:
 
 
 def test_normal_when_body_file_absent(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -2370,7 +2400,7 @@ def test_normal_when_body_file_absent(
         operations=[
             _update(
                 "n3",
-                titled.data["results"][0]["version"],
+                str(dig(titled.data, "results", 0, "version")),
                 set={"path": "n3.md", "@body": "本文\n"},
             )
         ],
@@ -2390,14 +2420,14 @@ def test_normal_when_body_file_absent(
     )
     # 検証
     assert not created.is_error
-    assert created.data["results"][0]["id"] == "n4"
+    assert str(dig(created.data, "results", 0, "id")) == "n4"
     assert after_create[0] == before
-    assert load_yaml(after_create[1])["items"][-1] == {"id": "n4"}
+    assert dig(load_yaml(after_create[1]), "items", -1) == {"id": "n4"}
     assert not titled.is_error
     assert after_title[0] == before
-    assert load_yaml(after_title[1])["items"][1] == {"id": "n3", "title": "t"}
+    assert dig(load_yaml(after_title[1]), "items", 1) == {"id": "n3", "title": "t"}
     assert not bodied.is_error
-    assert "@@ notes/n3.md" in bodied.data["results"][0]["diff"]
+    assert "@@ notes/n3.md" in contents(dig(bodied.data, "results", 0, "diff"))
     assert (worktree / "notes" / "n3.md").read_text(encoding="utf-8") == "本文\n"
     assert not renamed.is_error
     index = load_yaml((worktree / "notes" / "index.yaml").read_text(encoding="utf-8"))
@@ -2413,8 +2443,8 @@ def test_normal_when_body_file_absent(
 
 
 def test_error_when_body_without_body_file(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -2462,8 +2492,8 @@ def test_error_when_body_without_body_file(
 
 
 def test_error_when_body_file_outside_source(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -2511,8 +2541,8 @@ def test_error_when_body_file_outside_source(
 
 
 def test_error_when_body_not_accepted(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -2554,8 +2584,8 @@ EXISTING_BODIES = {"notes/n6.md": "# n6\n", "notes/n7.md": "# n7\n", "notes/n8.m
 
 
 def test_normal_when_existing_body_file_adopted(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -2610,13 +2640,15 @@ def test_normal_when_existing_body_file_adopted(
     assert (worktree / "notes" / "n7.md").read_text(encoding="utf-8") == "# n7\n"
     assert (worktree / "notes" / "n8.md").read_text(encoding="utf-8") == "# n8\n"
     assert "# n6" in searched.text
-    assert "@@" not in created.data["results"][0]["diff"]
-    assert "@@" not in updated.data["results"][0]["diff"]
-    assert "@@" not in replaced.data["results"][0]["diff"]
-    assert created.data["results"][0]["version"] == value_hash(
+    assert "@@" not in contents(dig(created.data, "results", 0, "diff"))
+    assert "@@" not in contents(dig(updated.data, "results", 0, "diff"))
+    assert "@@" not in contents(dig(replaced.data, "results", 0, "diff"))
+    assert str(dig(created.data, "results", 0, "version")) == value_hash(
         [{"id": "n6", "path": "n6.md"}, "# n6\n"]
     )
-    assert searched.data["items"][0]["values"]["version"] == created.data["results"][0]["version"]
+    assert dig(searched.data, "items", 0, "values", "version") == dig(
+        created.data, "results", 0, "version"
+    )
 
 
 DRAFTS_ROW = (
@@ -2631,8 +2663,8 @@ SKIPPED_DRAFT = "id: skip\nname: 除外\n"
 
 
 def test_error_when_existing_body_file_not_adoptable(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -2764,8 +2796,8 @@ def test_error_when_existing_body_file_not_adoptable(
 
 
 def test_normal_when_disk_storage(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -2784,7 +2816,7 @@ def test_normal_when_disk_storage(
         source="company",
         operations=[{"op": "create", "kind": "sample", "data": {"name": "メモ 1"}}],
     )
-    target = company.folder / "docs" / f"{created.data['results'][0]['id']}.yaml"
+    target = company.folder / "docs" / f"{dig(created.data, 'results', 0, 'id')}.yaml"
     first = load_yaml(target.read_text(encoding="utf-8"))
     updated = env.call(
         "write_docs",
@@ -2792,8 +2824,8 @@ def test_normal_when_disk_storage(
         source="company",
         operations=[
             _update(
-                created.data["results"][0]["id"],
-                created.data["results"][0]["version"],
+                str(dig(created.data, "results", 0, "id")),
+                str(dig(created.data, "results", 0, "version")),
                 set={"description": "追記"},
             )
         ],
@@ -2802,10 +2834,10 @@ def test_normal_when_disk_storage(
     # 検証
     assert not created.is_error
     assert "TargetIsCloneError" not in created.text
-    assert created.data["results"][0]["status"] == "created"
+    assert dig(created.data, "results", 0, "status") == "created"
     assert first["created"]
     assert first["updated"]
-    assert updated.data["results"][0]["status"] == "updated"
+    assert dig(updated.data, "results", 0, "status") == "updated"
     assert second["created"] == first["created"]
     assert str(second["updated"]) > str(first["updated"])
 
@@ -2818,8 +2850,8 @@ NESTED_N1 = (
 
 
 def test_error_when_recursive_metadata_key_written(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     nested_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -2916,14 +2948,14 @@ REFERRER_BODY = (
 )
 
 
-def _rename(doc_id: str, version: str, **operation: Any) -> dict[str, Any]:
+def _rename(doc_id: str, version: str, **operation: object) -> dict[str, object]:
     """`rename` の操作を作る。"""
     return {"op": "rename", "id": doc_id, "expected_version": version, **operation}
 
 
 def test_normal_when_rename(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -2958,22 +2990,24 @@ def test_normal_when_rename(
         format="json",
     )
     # 検証
-    results = {item["id"]: item for item in tried.data["results"]}
-    first = results["doc-9"]
-    referrer = results["doc-1"]
-    note = results["n1"]
-    written_note = next(item for item in renamed.data["results"] if item["id"] == "n1")
+    results = {dig(item, "id"): item for item in as_yaml_list(dig(tried.data, "results"))}
+    first = dig(results, "doc-9")
+    referrer = dig(results, "doc-1")
+    note = dig(results, "n1")
+    written_note = next(
+        item for item in as_yaml_list(dig(renamed.data, "results")) if dig(item, "id") == "n1"
+    )
     text = (worktree / "docs" / "doc-1.yaml").read_text(encoding="utf-8")
     assert tried.data["applied"] is False
     assert tried_exists
-    assert first["status"] == "renamed"
-    assert first["id"] == "doc-9"
-    assert first["renamed_from"] == "doc-2"
-    assert first["path"] == "docs/doc-9.yaml"
-    assert referrer["index"] == 0
-    assert referrer["id"] == "doc-1"
-    assert referrer["status"] == "updated"
-    assert len(referrer["references"]) == 4
+    assert dig(first, "status") == "renamed"
+    assert dig(first, "id") == "doc-9"
+    assert dig(first, "renamed_from") == "doc-2"
+    assert dig(first, "path") == "docs/doc-9.yaml"
+    assert dig(referrer, "index") == 0
+    assert dig(referrer, "id") == "doc-1"
+    assert dig(referrer, "status") == "updated"
+    assert len(as_yaml_list(dig(referrer, "references"))) == 4
     assert not renamed.is_error
     assert not (worktree / "docs" / "doc-2.yaml").exists()
     assert load_yaml((worktree / "docs" / "doc-9.yaml").read_text(encoding="utf-8")) == {
@@ -2994,15 +3028,15 @@ def test_normal_when_rename(
         '  click N href "id:doc-9#items[a]"\n'
     )
     assert (worktree / "docs" / "doc-3.yaml").read_text(encoding="utf-8") == doc_3
-    assert [item["id"] for item in searched.data["items"]] == ["doc-9"]
-    assert len(tried.data["results"]) == 3
-    assert note["index"] == 0
-    assert note["status"] == "updated"
-    assert note["references"] == [
+    assert [dig(item, "id") for item in as_yaml_list(dig(searched.data, "items"))] == ["doc-9"]
+    assert len(as_yaml_list(dig(tried.data, "results"))) == 3
+    assert dig(note, "index") == 0
+    assert dig(note, "status") == "updated"
+    assert dig(note, "references") == [
         {"path": "@body", "before": "id:doc-2", "after": "id:doc-9"},
         {"path": "@body", "before": "../docs/doc-2.yaml", "after": "../docs/doc-9.yaml"},
     ]
-    assert "@@ notes/n1.md" in note["diff"]
+    assert "@@ notes/n1.md" in contents(dig(note, "diff"))
     assert tried_body == REFERRER_BODY
     assert (worktree / "notes" / "n1.md").read_text(encoding="utf-8") == (
         "[文書 2](id:doc-9#items[a])\n"
@@ -3010,12 +3044,12 @@ def test_normal_when_rename(
         "[文書 20](id:doc-20) と、リンクでない文の doc-2\n"
     )
     assert (worktree / "notes" / "index.yaml").read_text(encoding="utf-8") == NOTES
-    assert written_note["version"] != n1_version
+    assert dig(written_note, "version") != n1_version
 
 
 def test_normal_when_rename_path_only(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -3040,8 +3074,8 @@ def test_normal_when_rename_path_only(
     )
     # 検証
     assert not result.is_error
-    assert result.data["results"][0]["id"] == "doc-2"
-    assert result.data["results"][0]["path"] == "docs/doc-2-old.yaml"
+    assert str(dig(result.data, "results", 0, "id")) == "doc-2"
+    assert dig(result.data, "results", 0, "path") == "docs/doc-2-old.yaml"
     assert not (worktree / "docs" / "doc-2.yaml").exists()
     assert load_yaml((worktree / "docs" / "doc-2-old.yaml").read_text(encoding="utf-8"))["id"] == (
         "doc-2"
@@ -3053,8 +3087,8 @@ def test_normal_when_rename_path_only(
 
 
 def test_normal_when_rename_body_file(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -3097,7 +3131,7 @@ def test_normal_when_rename_body_file(
     checked = env.call_admin("check_project", path=str(worktree), format="json")
     # 検証
     assert not renamed.is_error
-    assert renamed.data["results"][0]["id"] == "notes/sub/n9.md"
+    assert str(dig(renamed.data, "results", 0, "id")) == "notes/sub/n9.md"
     assert load_yaml((worktree / "notes" / "files.yaml").read_text(encoding="utf-8")) == {
         "files": [{"path": "sub/n9.md", "name": "メモ 1"}, {"path": "n2.md", "name": "メモ 2"}]
     }
@@ -3114,8 +3148,8 @@ def test_normal_when_rename_body_file(
 
 
 def test_error_when_rename_id_exists(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """`new_id` が既にある文書の ID と重なる `rename` を断る（異常系）。"""
@@ -3145,8 +3179,8 @@ def test_error_when_rename_id_exists(
     ],
 )
 def test_error_when_rename_path_invalid(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     new_path: str,
     reason: str,
@@ -3198,9 +3232,9 @@ DEFINITION_SCHEMA = (
 )
 
 
-def _create(kind: str, doc_id: str, new_path: str | None = None) -> dict[str, Any]:
+def _create(kind: str, doc_id: str, new_path: str | None = None) -> dict[str, object]:
     """`create` の操作を作る（`new_path` を省けば今までどおり配置先を決める）。"""
-    operation: dict[str, Any] = {
+    operation: dict[str, object] = {
         "op": "create",
         "kind": kind,
         "data": {"id": doc_id, "name": doc_id},
@@ -3212,7 +3246,7 @@ def _create(kind: str, doc_id: str, new_path: str | None = None) -> dict[str, An
 
 def test_normal_when_create_with_new_path(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """`create` の `new_path` で、フォルダの階層に glob を持つ種類の文書を指定したパスに作成する（正常系）。"""
@@ -3223,7 +3257,7 @@ def test_normal_when_create_with_new_path(
     )
     env = make_server(direct.spec)
 
-    def write(operation: dict[str, Any]) -> Any:
+    def write(operation: dict[str, object]) -> ToolResult:
         return env.call(
             "write_docs", cwd=str(direct.folder), worktree=str(direct.x), operations=[operation]
         )
@@ -3257,15 +3291,18 @@ def test_normal_when_create_with_new_path(
         fields=["kind"],
         format="json",
     )
-    kinds = {item["id"]: item["values"]["kind"] for item in listed.data["items"]}
+    kinds = {
+        dig(item, "id"): dig(item, "values", "kind")
+        for item in as_yaml_list(dig(listed.data, "items"))
+    }
     remote_after = run_git(direct.bare, "rev-parse", "develop").strip()
     changed = run_git(direct.bare, "show", "--name-only", "--format=%s", remote_after).split("\n")
     assert not first.is_error, first.text
-    assert first.data["results"][0]["status"] == "created"
-    assert first.data["results"][0]["id"] == "a1"
+    assert dig(first.data, "results", 0, "status") == "created"
+    assert str(dig(first.data, "results", 0, "id")) == "a1"
     assert not second.is_error, second.text
-    assert second.data["results"][0]["status"] == "created"
-    assert second.data["results"][0]["id"] == "chars/c1/definition.yaml"
+    assert dig(second.data, "results", 0, "status") == "created"
+    assert str(dig(second.data, "results", 0, "id")) == "chars/c1/definition.yaml"
     assert (direct.x / "chars/c1/a1.yaml").is_file()
     assert (direct.x / "chars/c1/definition.yaml").read_text(encoding="utf-8") == (
         "name: c1 の立ち絵の定義\n"
@@ -3275,8 +3312,8 @@ def test_normal_when_create_with_new_path(
     assert third.is_error
     assert "asset の新しい文書の配置先を決められません" in third.text
     assert not fourth.is_error, fourth.text
-    assert fourth.data["results"][0]["status"] == "created"
-    assert fourth.data["commit"]["sha"] == remote_after
+    assert dig(fourth.data, "results", 0, "status") == "created"
+    assert dig(fourth.data, "commit", "sha") == remote_after
     assert changed[0] == "docs: 表情を追加する"
     assert "chars/c2/a2.yaml" in changed[1:]
     assert (direct.develop / "chars/c2/a2.yaml").is_file()
@@ -3305,7 +3342,7 @@ def test_normal_when_create_with_new_path(
 def test_error_when_create_path_invalid(
     tmp_path: Path,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     kind: str,
     new_path: str,
     reason: str,
@@ -3378,7 +3415,7 @@ def _aspects_files() -> dict[str, str]:
 
 def test_normal_when_create_records_with_new_path(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """`records` を持つ行の `create` の `new_path` で、要素を追加する既にある管理用の YAML を選ぶ（正常系）。"""
@@ -3386,7 +3423,7 @@ def test_normal_when_create_records_with_new_path(
     direct = make_direct_commit_source(config=ASPECTS_CONFIG, files=_aspects_files())
     env = make_server(direct.spec)
 
-    def write(operation: dict[str, Any]) -> Any:
+    def write(operation: dict[str, object]) -> ToolResult:
         return env.call(
             "write_docs", cwd=str(direct.folder), worktree=str(direct.x), operations=[operation]
         )
@@ -3423,10 +3460,16 @@ def test_normal_when_create_records_with_new_path(
     changed = run_git(direct.bare, "show", "--name-only", "--format=%s", remote_after).split("\n")
     for result in (first, second, third):
         assert not result.is_error, result.text
-        assert result.data["results"][0]["status"] == "created"
-        assert result.data["results"][0]["version"]
-    assert [first.data["results"][0]["id"], second.data["results"][0]["id"]] == ["r2", "n7"]
-    assert third.data["results"][0]["id"] == "c2"
+        assert dig(result.data, "results", 0, "status") == "created"
+        assert str(dig(result.data, "results", 0, "version"))
+    assert [
+        str(dig(first.data, "results", 0, "id")),
+        str(dig(second.data, "results", 0, "id")),
+    ] == [
+        "r2",
+        "n7",
+    ]
+    assert str(dig(third.data, "results", 0, "id")) == "c2"
     assert load_yaml((direct.x / "aspects/req.yaml").read_text(encoding="utf-8"))["items"] == [
         {"id": "r1", "name": "要件"},
         {"id": "r2", "name": "r2"},
@@ -3435,14 +3478,16 @@ def test_normal_when_create_records_with_new_path(
         {"id": "c1", "name": "共通"},
         {"id": "c2", "name": "c2"},
     ]
-    assert [item["values"]["kind"] for item in listed.data["items"]] == ["aspect"]
+    assert [dig(item, "values", "kind") for item in as_yaml_list(dig(listed.data, "items"))] == [
+        "aspect"
+    ]
     assert load_yaml((direct.x / "notes/index.yaml").read_text(encoding="utf-8"))["items"] == [
         {"id": "n1", "path": "n1.md"},
         {"id": "n7", "path": "n7.md"},
     ]
     assert (direct.x / "notes/n7.md").read_text(encoding="utf-8") == "n7 の本文\n"
     assert not fourth.is_error, fourth.text
-    assert fourth.data["commit"]["sha"] == remote_after
+    assert dig(fourth.data, "commit", "sha") == remote_after
     assert changed[0] == "docs: 要件の観点を追加する"
     assert "aspects/req.yaml" in changed[1:]
     assert load_yaml((direct.develop / "aspects/req.yaml").read_text(encoding="utf-8"))[
@@ -3466,7 +3511,7 @@ def test_normal_when_create_records_with_new_path(
 )
 def test_error_when_create_records_path_invalid(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     new_path: str,
     reason: str,
 ) -> None:
@@ -3522,7 +3567,7 @@ ANYWHERE_CONFIG = (
 def test_error_when_rename_path_outside_source(
     tmp_path_factory: pytest.TempPathFactory,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     new_path: str,
 ) -> None:
     """`paths` が `**` で始まる種類でも、配信元の外を指す 1 ファイル 1 文書の `rename` の `new_path` を `paths` の照合より先に断る（異常系）。"""
@@ -3566,7 +3611,7 @@ WORD_DOC_2 = "id: doc-2\nname: 旧語\ntags: [a]\n"
 WORD_DOC_3 = "id: doc-3\nname: 旧語\n"
 
 
-def _replace_text(**operation: Any) -> dict[str, Any]:
+def _replace_text(**operation: object) -> dict[str, object]:
     """タグ `a` の文書の `旧語` を置換する `replace_text` の操作を作る。"""
     return {
         "op": "replace_text",
@@ -3594,8 +3639,8 @@ WORD_NOTE_2 = "# 旧語\n"
 
 
 def test_normal_when_replace_text(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -3638,13 +3683,16 @@ def test_normal_when_replace_text(
     )
     # 検証
     assert tried.data["applied"] is False
-    assert [(i["index"], i["id"], i["status"], i["count"]) for i in tried.data["results"]] == [
+    assert [
+        (dig(i, "index"), dig(i, "id"), dig(i, "status"), dig(i, "count"))
+        for i in as_yaml_list(dig(tried.data, "results"))
+    ] == [
         (0, "doc-1", "updated", 4),
         (0, "doc-2", "updated", 1),
         (0, "n1", "updated", 2),
     ]
-    assert all(item["diff"] for item in tried.data["results"])
-    assert "@@ notes/n1.md" in tried.data["results"][2]["diff"]
+    assert all(dig(item, "diff") for item in as_yaml_list(dig(tried.data, "results")))
+    assert "@@ notes/n1.md" in contents(dig(tried.data, "results", 2, "diff"))
     assert tried_text == WORD_DOC_1
     assert not replaced.is_error
     assert replaced_1 == (
@@ -3654,21 +3702,27 @@ def test_normal_when_replace_text(
     )
     assert replaced_2 == "id: doc-2\nname: 新語\ntags: [a]\n"
     assert (worktree / "docs" / "doc-3.yaml").read_text(encoding="utf-8") == WORD_DOC_3
-    assert [(item["id"], item["count"]) for item in narrowed.data["results"]] == [("doc-1", 2)]
+    assert [
+        (dig(item, "id"), dig(item, "count"))
+        for item in as_yaml_list(dig(narrowed.data, "results"))
+    ] == [("doc-1", 2)]
     assert narrowed_1 == WORD_DOC_1.replace("旧語と旧語", "新語と新語")
     assert narrowed_2 == WORD_DOC_2
     assert replaced_note_1 == "# 新語\n新語と別の語\n"
     assert replaced_note_2 == WORD_NOTE_2
     assert replaced_notes == WORD_NOTES
     assert narrowed_note_1 == WORD_NOTE_1
-    assert [(item["id"], item["count"]) for item in body_only.data["results"]] == [("n1", 2)]
+    assert [
+        (dig(item, "id"), dig(item, "count"))
+        for item in as_yaml_list(dig(body_only.data, "results"))
+    ] == [("n1", 2)]
     assert (worktree / "notes" / "n1.md").read_text(encoding="utf-8") == "# 新語\n新語と別の語\n"
     assert (worktree / "docs" / "doc-1.yaml").read_text(encoding="utf-8") == WORD_DOC_1
 
 
 def test_error_when_replace_text_validation_failed(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -3694,7 +3748,10 @@ def test_error_when_replace_text_validation_failed(
     assert "doc-2#name" in failed.text
     assert (worktree / "docs" / "doc-1.yaml").read_text(encoding="utf-8") == WORD_DOC_1
     assert (worktree / "docs" / "doc-2.yaml").read_text(encoding="utf-8") == WORD_DOC_2
-    assert [item["status"] for item in partial.data["results"]] == ["failed", "updated"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(partial.data, "results"))] == [
+        "failed",
+        "updated",
+    ]
     assert (worktree / "docs" / "doc-2.yaml").read_text(encoding="utf-8") == WORD_DOC_2
     assert "書き換えた" in (worktree / "docs" / "doc-3.yaml").read_text(encoding="utf-8")
 
@@ -3711,7 +3768,7 @@ SAMPLE_SCHEMA_ONE_LINE_NAME = (
 
 def test_error_when_builtin_source_written(
     make_builtin_clone: Callable[[], Path],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """scope.write を持たない組み込みの配信元への書き込みを断る（異常系）。"""
     # 準備
@@ -3750,7 +3807,7 @@ def _git_state(direct: DirectCommitSource, run_git: Callable[..., str]) -> tuple
 
 def test_normal_when_direct_commit(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットする（正常系）。"""
@@ -3774,10 +3831,10 @@ def test_normal_when_direct_commit(
     changed = run_git(direct.bare, "show", "--name-only", "--format=%s", remote_after).split("\n")
     assert not result.is_error, result.text
     assert data["applied"] is True
-    assert data["results"][0]["status"] == "created"
-    assert data["commit"]["branch"] == "develop"
-    assert data["commit"]["retried"] is False
-    assert data["commit"]["sha"] == remote_after
+    assert dig(data, "results", 0, "status") == "created"
+    assert dig(data, "commit", "branch") == "develop"
+    assert dig(data, "commit", "retried") is False
+    assert dig(data, "commit", "sha") == remote_after
     assert run_git(direct.bare, "rev-parse", f"{remote_after}~1").strip() == remote_before
     assert changed[0] == "docs: note を追加する"
     assert sorted(line for line in changed[1:] if line) == ["generated/notes.txt", "notes/n1.yaml"]
@@ -3789,7 +3846,7 @@ def test_normal_when_direct_commit(
 
 def test_normal_when_direct_commit_keeps_other_changes(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットで他の未コミットの変更を残す（正常系）。"""
@@ -3806,7 +3863,7 @@ def test_normal_when_direct_commit_keeps_other_changes(
         commit=NOTE_COMMIT,
     )
     # 検証
-    sha = result.data["commit"]["sha"]
+    sha = dig(result.data, "commit", "sha")
     changed = run_git(direct.bare, "show", "--name-only", "--format=", sha).split()
     assert not result.is_error, result.text
     assert "memo.txt" not in changed
@@ -3816,7 +3873,7 @@ def test_normal_when_direct_commit_keeps_other_changes(
 
 def test_normal_when_direct_commit_branch_overridden(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットのブランチを上書きする（正常系）。"""
@@ -3839,8 +3896,8 @@ def test_normal_when_direct_commit_branch_overridden(
     # 検証
     data_after = run_git(direct.bare, "rev-parse", "data").strip()
     assert not result.is_error, result.text
-    assert result.data["commit"]["branch"] == "data"
-    assert result.data["commit"]["sha"] == data_after
+    assert dig(result.data, "commit", "branch") == "data"
+    assert dig(result.data, "commit", "sha") == data_after
     assert run_git(direct.bare, "rev-parse", f"{data_after}~1").strip() == data_before
     assert "notes/n1.yaml" in run_git(direct.bare, "show", "--name-only", "--format=", data_after)
     assert run_git(direct.bare, "rev-parse", "develop").strip() == develop_before
@@ -3849,7 +3906,7 @@ def test_normal_when_direct_commit_branch_overridden(
 
 def test_normal_when_direct_commit_remote_ahead(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     push_from_other_clone: Callable[..., str],
 ) -> None:
@@ -3867,16 +3924,16 @@ def test_normal_when_direct_commit_remote_ahead(
         commit=NOTE_COMMIT,
     )
     # 検証
-    sha = result.data["commit"]["sha"]
+    sha = dig(result.data, "commit", "sha")
     assert not result.is_error, result.text
     assert run_git(direct.bare, "rev-parse", "develop").strip() == sha
     assert run_git(direct.bare, "rev-parse", f"{sha}~1").strip() == ahead
-    assert result.data["commit"]["retried"] is False
+    assert dig(result.data, "commit", "retried") is False
 
 
 def test_normal_when_direct_commit_push_rejected_once(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     install_hook: Callable[..., None],
 ) -> None:
@@ -3900,9 +3957,9 @@ def test_normal_when_direct_commit_push_rejected_once(
         commit=NOTE_COMMIT,
     )
     # 検証
-    sha = result.data["commit"]["sha"]
+    sha = dig(result.data, "commit", "sha")
     assert not result.is_error, result.text
-    assert result.data["commit"]["retried"] is True
+    assert dig(result.data, "commit", "retried") is True
     assert run_git(direct.bare, "rev-parse", "develop").strip() == sha
     assert run_git(direct.bare, "rev-parse", f"{sha}~1").strip() == remote_before
     assert run_git(direct.develop, "rev-parse", "HEAD").strip() == sha
@@ -3911,7 +3968,7 @@ def test_normal_when_direct_commit_push_rejected_once(
 def test_normal_when_direct_commit_dry_run(
     tmp_path: Path,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットを試しに書く（正常系）。"""
@@ -3932,7 +3989,7 @@ def test_normal_when_direct_commit_dry_run(
     # 検証
     assert not result.is_error, result.text
     assert result.data["applied"] is False
-    assert result.data["results"][0]["diff"]
+    assert dig(result.data, "results", 0, "diff")
     assert "commit" not in result.data
     assert _git_state(direct, run_git) == before
 
@@ -3941,7 +3998,7 @@ def test_normal_when_direct_commit_dry_run(
 class _Target:
     """直コミットを呼ぶ配信元と作業場所。"""
 
-    env: Any
+    env: ServerEnv
     source_id: str
     cwd: Path
     # 参照（ブランチ・タグ）を比べるリポジトリと、作業ツリーの状態を比べるフォルダ
@@ -3950,7 +4007,9 @@ class _Target:
 
 
 def _source_without_direct_commit(
-    make_direct: Callable[..., DirectCommitSource], make_server: Callable[..., Any], **_: Any
+    make_direct: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    **_: object,
 ) -> _Target:
     """direct_commit の無い sample。"""
     direct = make_direct(config=direct_commit_config().split("direct_commit:")[0])
@@ -3960,7 +4019,9 @@ def _source_without_direct_commit(
 
 
 def _source_with_missing_kind(
-    make_direct: Callable[..., DirectCommitSource], make_server: Callable[..., Any], **_: Any
+    make_direct: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    **_: object,
 ) -> _Target:
     """direct_commit.kinds に documents[] に無い meme を持つ sample。"""
     direct = make_direct(config=direct_commit_config(kinds=("note", "meme")))
@@ -3971,9 +4032,9 @@ def _source_with_missing_kind(
 
 def _disk_source(
     make_direct: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     *,
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     tmp_path: Path,
 ) -> _Target:
     """direct_commit を持つ disk の配信元 company。"""
@@ -4013,8 +4074,8 @@ def test_error_when_direct_commit_not_configured(
     reason: str,
     tmp_path: Path,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットの設定が無い（異常系）。"""
@@ -4041,7 +4102,7 @@ def test_error_when_direct_commit_not_configured(
 
 def test_error_when_direct_commit_kind_not_allowed(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットを許可していない種類（異常系）。"""
@@ -4071,7 +4132,7 @@ F1_VERSION = value_hash([{"id": "f1", "name": "案内", "path": "f1.md"}, F1_BOD
 
 def test_normal_when_direct_commit_metadata_only(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """本文の直コミットを断る種類のメタデータだけを直コミットする（正常系）。"""
@@ -4097,8 +4158,8 @@ def test_normal_when_direct_commit_metadata_only(
     changed = run_git(direct.bare, "show", "--name-only", "--format=", remote_after).split()
     assert not result.is_error, result.text
     assert result.data["applied"] is True
-    assert result.data["results"][0]["status"] == "updated"
-    assert result.data["commit"]["sha"] == remote_after
+    assert dig(result.data, "results", 0, "status") == "updated"
+    assert dig(result.data, "commit", "sha") == remote_after
     assert changed == ["files/index.yaml"]
     assert (direct.develop / "files" / "f1.md").read_text(encoding="utf-8") == F1_BODY
 
@@ -4149,9 +4210,9 @@ def test_normal_when_direct_commit_metadata_only(
     ],
 )
 def test_error_when_direct_commit_body_not_allowed(
-    operation: dict[str, Any],
+    operation: YamlObject,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """本文の直コミットを断る種類の本文が変わる（異常系）。"""
@@ -4180,7 +4241,7 @@ def test_error_when_direct_commit_body_not_allowed(
 
 def test_error_when_direct_commit_rewrites_other_kind(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットで許可していない種類の文書が書き換わる（異常系）。"""
@@ -4221,7 +4282,7 @@ def test_error_when_direct_commit_contains_secret(
     parts: tuple[str, ...],
     kind: str,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットで秘密の値を含む（異常系）。"""
@@ -4282,7 +4343,7 @@ def test_error_when_direct_commit_not_permitted(
     kind_globs: dict[str, list[Path]] | None,
     tmp_path: Path,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットを呼べる作業場所に該当しない（異常系）。"""
@@ -4308,7 +4369,7 @@ def test_error_when_direct_commit_not_permitted(
 
 def test_error_when_branch_not_allowed(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """上書きできないブランチ（異常系）。"""
@@ -4337,7 +4398,7 @@ def test_error_when_branch_not_allowed(
 
 def test_error_when_commit_worktree_not_found(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """コミットするブランチのワークツリーが無い（異常系）。"""
@@ -4364,7 +4425,7 @@ def test_error_when_commit_worktree_not_found(
 
 def test_error_when_unpushed_commits(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     commit_all: Callable[..., str],
 ) -> None:
@@ -4393,7 +4454,7 @@ def test_error_when_unpushed_commits(
 
 def test_error_when_uncommitted_changes(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットで書き込むファイルに未コミットの変更がある（異常系）。"""
@@ -4423,7 +4484,7 @@ def test_error_when_uncommitted_changes(
 def test_error_when_fetch_failed(
     tmp_path: Path,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """リモートから取得できない（異常系）。"""
@@ -4450,7 +4511,7 @@ def test_error_when_fetch_failed(
 
 def test_error_when_push_rejected(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     install_hook: Callable[..., None],
 ) -> None:
@@ -4479,7 +4540,7 @@ def test_error_when_push_rejected(
 def test_error_when_push_failed(
     tmp_path: Path,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """プッシュで通信に失敗する（異常系）。"""
@@ -4504,12 +4565,12 @@ def test_error_when_push_failed(
     assert not (direct.develop / "notes" / "n1.yaml").exists()
 
 
-def _not_atomic(_direct: DirectCommitSource) -> dict[str, Any]:
+def _not_atomic(_direct: DirectCommitSource) -> YamlObject:
     """atomic: false の引数。"""
     return {"atomic": False}
 
 
-def _develop_worktree(direct: DirectCommitSource) -> dict[str, Any]:
+def _develop_worktree(direct: DirectCommitSource) -> YamlObject:
     """develop のワークツリーを指す worktree の引数。"""
     return {"worktree": str(direct.develop)}
 
@@ -4522,10 +4583,10 @@ def _develop_worktree(direct: DirectCommitSource) -> dict[str, Any]:
     ],
 )
 def test_error_when_direct_commit_invalid_arguments(
-    extra: Callable[[DirectCommitSource], dict[str, Any]],
+    extra: Callable[[DirectCommitSource], YamlObject],
     rule: str,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットの引数の組み合わせの誤り（異常系）。"""
@@ -4551,7 +4612,7 @@ def test_error_when_direct_commit_invalid_arguments(
 
 def test_error_when_direct_commit_generator_failed(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットで生成が失敗する（異常系）。"""
@@ -4591,8 +4652,8 @@ SKIPPED_DOC = 'id: doc-1\nname: 文書 1\nnotes:\n  "mcp/server.py の補足": �
 
 
 def test_normal_when_operation_skipped(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -4605,7 +4666,7 @@ def test_normal_when_operation_skipped(
     path = worktree / "docs" / "doc-1.yaml"
     arguments = {"cwd": str(source.folder), "worktree": str(worktree)}
 
-    def _call(**operation: Any) -> Any:
+    def _call(**operation: object) -> ToolResult:
         return env.call(
             "write_docs", operations=[_update("doc-1", _version(path), **operation)], **arguments
         )
@@ -4619,23 +4680,27 @@ def test_normal_when_operation_skipped(
     second = _call(unset=["#notes[mcp/server.py の補足]"])
     after_second = load_yaml(path.read_text(encoding="utf-8"))
     # 検証
-    assert [item["status"] for item in first.data["results"]] == ["updated"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(first.data, "results"))] == ["updated"]
     assert after_first["labels"] == []
     assert after_first["notes"] == {"mcp/server.py の補足": "補足"}
-    assert first.data["results"][0]["skipped"] == [
+    assert dig(first.data, "results", 0, "skipped") == [
         {"path": "unset.notes.mcp/server.py の補足", "reason": "項目がありません"},
         {"path": "unset.notes.nonexistent", "reason": "項目がありません"},
         {"path": "remove_from.labels", "reason": "z の要素がありません"},
         {"path": "remove_from.missing", "reason": "項目がありません"},
     ]
-    assert [item["status"] for item in second.data["results"]] == ["updated"]
-    assert "notes" not in after_second or "mcp/server.py の補足" not in after_second["notes"]
-    assert "skipped" not in second.data["results"][0]
+    assert [dig(item, "status") for item in as_yaml_list(dig(second.data, "results"))] == [
+        "updated"
+    ]
+    assert "notes" not in after_second or "mcp/server.py の補足" not in as_yaml_list(
+        dig(after_second, "notes")
+    )
+    assert "skipped" not in contents(dig(second.data, "results", 0))
 
 
 def test_error_when_sqlite_kind_written(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """SQLite の表の行の種類への操作を含む呼び出しを、そのほかの操作も書き込まずに断る（異常系）。"""
@@ -4679,13 +4744,13 @@ def test_error_when_sqlite_kind_written(
     assert "operations[2]" in atomic.text
     assert "notes_db" in atomic.text
     assert first_after_atomic == first_before
-    results = not_atomic.data["results"]
+    results = as_yaml_list(not_atomic.data["results"])
     assert not_atomic.data["applied"] is True
-    assert [item["status"] for item in results] == ["updated", "failed", "failed"]
-    assert "notes_db" in results[1]["errors"][0]["rule"]
-    assert "notes_db" in results[2]["errors"][0]["rule"]
+    assert [dig(item, "status") for item in results] == ["updated", "failed", "failed"]
+    assert "notes_db" in contents(dig(results, 1, "errors", 0, "rule"))
+    assert "notes_db" in contents(dig(results, 2, "errors", 0, "rule"))
     assert load_yaml(first.read_text(encoding="utf-8"))["name"] == "新しい名前"
-    assert "n1" not in [item.get("id") for item in replaced.data.get("results", [])]
+    assert "n1" not in [item.get("id") for item in objects(replaced.data.get("results", []))]
     assert db.read_bytes() == db_before
 
 
@@ -4709,7 +4774,7 @@ def _slow_generator_files(
     return sample_file_set(**{"project-index.yaml": config, "scripts/slow.py": script})
 
 
-def _timed_call(env: Any, name: str, **arguments: Any) -> tuple[Any, float]:
+def _timed_call(env: ServerEnv, name: str, **arguments: object) -> tuple[ToolResult, float]:
     """ツールを呼び、結果と送信してから返却されるまでの秒数を返す。"""
     started = time.monotonic()
     result = env.call(name, **arguments)
@@ -4717,8 +4782,8 @@ def _timed_call(env: Any, name: str, **arguments: Any) -> tuple[Any, float]:
 
 
 def test_error_when_source_lock_wait_exceeds_deadline(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -4756,14 +4821,14 @@ def test_error_when_source_lock_wait_exceeds_deadline(
     assert "ファイルを書き換えずに止めました" in result_b.text
     assert elapsed_b < 3
     assert not result_a.is_error
-    assert result_a.data["applied"] is True
+    assert dig(result_a.data, "applied") is True
     assert "A の名前" in doc_1.read_text(encoding="utf-8")
     assert doc_2.read_text(encoding="utf-8") == doc_2_before
 
 
 def test_error_when_source_lock_waiters_exceed_execution_slots(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -4826,7 +4891,7 @@ def test_error_when_source_lock_waiters_exceed_execution_slots(
         call_a.result(timeout=30)
     # 検証
     assert not result_c.is_error
-    assert result_c.data["applied"] is True
+    assert dig(result_c.data, "applied") is True
     assert elapsed_c < 1
     assert not result_d.is_error
     assert elapsed_d < 1
@@ -4846,8 +4911,8 @@ FLOW_DOC = (
 
 
 def test_normal_when_flow_style_preserved(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -4866,7 +4931,7 @@ def test_normal_when_flow_style_preserved(
     # 検証
     assert not result.is_error
     assert target.read_text(encoding="utf-8") == FLOW_DOC.replace("weight: 1", "weight: 2")
-    assert result.data["results"][0]["diff"] == "- weight: 1\n+ weight: 2"
+    assert dig(result.data, "results", 0, "diff") == "- weight: 1\n+ weight: 2"
 
 
 SPLIT_FLOW_DOC = (
@@ -4875,8 +4940,8 @@ SPLIT_FLOW_DOC = (
 
 
 def test_error_when_flow_mapping_entry_without_value(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -4915,12 +4980,12 @@ def test_error_when_flow_mapping_entry_without_value(
         operations=[_update("doc-1", _version(first), set={"weight": 2})],
     )
     assert not retried.is_error
-    assert retried.data["results"][0]["status"] == "updated"
+    assert dig(retried.data, "results", 0, "status") == "updated"
 
 
 def test_error_when_flow_mapping_split_key_remains(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:

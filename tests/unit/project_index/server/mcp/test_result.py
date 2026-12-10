@@ -8,7 +8,6 @@ import pytest
 from mcp.types import TextContent
 from pydantic import ValidationError
 
-from project_index.features.access.types import SourceAccess
 from project_index.features.changes.types import (
     WORKTREE_LABEL,
     ChangeItem,
@@ -26,6 +25,7 @@ from project_index.features.search.types import (
 from project_index.integrations.git import GitError
 from project_index.server.mcp.result import to_tool_result, tool_error, tool_unexpected_error
 from project_index.shared.errors import SourceNotReadableError
+from project_index.shared.source_access import SourceAccess
 
 
 @dataclass

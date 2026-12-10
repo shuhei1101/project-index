@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import threading
 from collections import OrderedDict
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 from project_index.features.access.types import Target, script_at
 from project_index.features.validation.markdown import (
@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from project_index.features.sources.schema_ref import SchemaRef
     from project_index.features.sources.types import ScriptEntry
     from project_index.shared.deadline import Deadline
+    from project_index.shared.json_types import YamlMapping
 
 logger = logging.getLogger(__name__)
 
@@ -229,7 +230,7 @@ class DocumentChecker:
         target: Target,
         document: Document,
         *,
-        previous: Mapping[str, Any] | None,
+        previous: YamlMapping | None,
         stopped: str | None = None,
         deadline: Deadline | None = None,
     ) -> MarkdownCheck:

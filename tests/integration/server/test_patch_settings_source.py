@@ -1,37 +1,37 @@
 from __future__ import annotations
 
 import dataclasses
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from project_index.shared.narrowing import as_yaml_object
+from tests.conftest import dig, load_yaml
 from tests.integration.server.conftest import note_direct_commit_files, sample_config, sample_files
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
 
 
 ORIGIN = {"Origin": "http://127.0.0.1:8786"}
 SETTINGS_EXTRA = "# 取り込みの保持日数（コメントは保つ）\nseen_retention_days: 5\n"
 
 
-def _version(env: Any) -> str:
+def _version(env: ServerEnv) -> str:
     """端末の設定の取得の内容のバージョンを返す。"""
     return env.client.get("/settings/sources").json()["version"]
 
 
-def _append_unnamed_row(env: Any, source: Any) -> None:
+def _append_unnamed_row(env: ServerEnv, source: SourceSpec) -> None:
     """`id` を省いて配信元を指す行を、端末の設定の末尾に手で書き足す。"""
     with env.settings_path.open("a", encoding="utf-8") as file:
         file.write(f"  - config: [{source.config[0]}]\n")
 
 
-def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]) -> None:
+def test_normal(
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
     """指した行の送信したキーだけを変更し、その配信元だけを再読み込みする（正常系）。"""
     # 準備
     sample = make_source("sample")
@@ -53,9 +53,9 @@ def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]
     assert response.status_code == 200
     assert body["version"] != version
     assert ("extra", "serving") in [(row["id"], row["status"]) for row in body["sources"]]
-    assert rows[1]["outside_read"] is False
-    assert rows[1]["scope"] == before[1]["scope"]
-    assert rows[0] == before[0]
+    assert dig(rows, 1, "outside_read") is False
+    assert dig(rows, 1, "scope") == dig(before, 1, "scope")
+    assert dig(rows, 0) == dig(before, 0)
     assert SETTINGS_EXTRA in text
     assert env.handlers.registry.get("sample") is served
     assert env.client.get("/sources/sample/docs").status_code == 200
@@ -64,7 +64,7 @@ def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]
 
 
 def test_normal_when_row_without_id(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """id を省いた行を配信元の設定の name で指す（正常系）。"""
     # 準備
@@ -84,12 +84,12 @@ def test_normal_when_row_without_id(
     assert response.status_code == 200
     assert response.json()["sources"][1]["id"] == "sources[1]"
     assert response.json()["sources"][1]["status"] == "disabled"
-    assert rows[1]["enabled"] is False
-    assert "id" not in rows[1]
+    assert dig(rows, 1, "enabled") is False
+    assert "id" not in as_yaml_object(dig(rows, 1))
 
 
 def test_error_when_version_outdated(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """取得した後に書き換えられた端末の設定への変更を断る（異常系）。"""
     # 準備
@@ -111,7 +111,7 @@ def test_error_when_version_outdated(
 
 
 def test_error_when_row_not_found(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """指した ID の行が無い変更を断る（異常系）。"""
     # 準備
@@ -129,7 +129,7 @@ def test_error_when_row_not_found(
 
 
 def test_error_when_schema_invalid(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """配信元の ID が変わる変更と、変更後がスキーマに通らない変更を断る（異常系）。"""
     # 準備
@@ -159,7 +159,7 @@ def test_error_when_schema_invalid(
 
 
 def test_error_when_cross_origin(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """ブラウザからの別のオリジンの変更を断る（異常系）。"""
     # 準備
@@ -177,7 +177,7 @@ def test_error_when_cross_origin(
 
 
 def test_error_when_argument_invalid(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """内容のバージョンが無い変更と、source に id を含む変更を断る（異常系）。"""
     # 準備
@@ -202,7 +202,7 @@ UNKNOWN_KEY_EXTRA = "# MindStella の設定\nmindstella:\n  threads: 3  # 同時
 
 
 def test_normal_when_unknown_top_level_key_kept(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """最上位の知らないキーを違反にせずに 1 行を変更し、ファイルの値とコメントを残して警告で返す（正常系）。"""
     # 準備
@@ -221,12 +221,14 @@ def test_normal_when_unknown_top_level_key_kept(
 
 
 def test_normal_when_storage_changed(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """1 行の storage.type を disk に変え、その配信元を disk の配信元として再読み込みする（正常系）。"""
     # 準備
     env = make_server(make_source("sample"))
-    before = load_yaml(env.settings_path.read_text(encoding="utf-8"))["sources"][0]
+    before = as_yaml_object(
+        dig(load_yaml(env.settings_path.read_text(encoding="utf-8")), "sources", 0)
+    )
     version = _version(env)
     # 実行
     response = env.client.patch(
@@ -234,16 +236,18 @@ def test_normal_when_storage_changed(
         json={"expectedVersion": version, "source": {"storage": {"type": "disk"}}},
     )
     # 検証
-    row = load_yaml(env.settings_path.read_text(encoding="utf-8"))["sources"][0]
+    row = as_yaml_object(
+        dig(load_yaml(env.settings_path.read_text(encoding="utf-8")), "sources", 0)
+    )
     assert response.status_code == 200
     assert response.json()["version"] != version
-    assert row["storage"] == {"type": "disk"}
+    assert dig(row, "storage") == {"type": "disk"}
     assert {key: value for key, value in row.items() if key != "storage"} == before
     assert env.client.get("/sources/sample/refs").json()["git"] is False
 
 
 def test_normal_when_direct_commit_changed(
-    tmp_path: Path, make_source: Callable[..., Any], make_server: Callable[..., Any]
+    tmp_path: Path, make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """direct_commit の送信したキーだけを重ね、送信しなかったキーは今の値を残す（正常系）。"""
     # 準備
@@ -262,13 +266,15 @@ def test_normal_when_direct_commit_changed(
         },
     )
     # 検証
-    row = load_yaml(env.settings_path.read_text(encoding="utf-8"))["sources"][1]
+    row = as_yaml_object(
+        dig(load_yaml(env.settings_path.read_text(encoding="utf-8")), "sources", 1)
+    )
     got = {item["id"]: item for item in env.client.get("/settings/sources").json()["sources"]}
     assert response.status_code == 200
     assert ("extra", "serving") in [
         (item["id"], item["status"]) for item in response.json()["sources"]
     ]
-    assert row["direct_commit"] == {"scope": [str(work)], "kinds": {"note": [str(note)]}}
+    assert dig(row, "direct_commit") == {"scope": [str(work)], "kinds": {"note": [str(note)]}}
     assert got["extra"]["directCommit"] == {
         "scope": [str(work)],
         "kinds": {"note": [str(note)]},

@@ -4,7 +4,7 @@ import logging
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -13,7 +13,7 @@ from project_index.features.history.snapshot import SnapshotStore
 from project_index.shared.background import BackgroundGate
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
     from pathlib import Path
 
 
@@ -23,9 +23,9 @@ def archive_calls(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
     calls: list[list[str]] = []
     real = snapshot_module.run_git
 
-    def counting(args: Any, **kwargs: Any) -> Any:
+    def counting(args: Sequence[str], **kwargs: object) -> object:
         calls.append(list(args))
-        return real(args, **kwargs)
+        return cast("Callable[..., object]", real)(args, **kwargs)
 
     monkeypatch.setattr(snapshot_module, "run_git", counting)
     return calls
@@ -37,11 +37,11 @@ def archive_timeouts(monkeypatch: pytest.MonkeyPatch) -> list[object]:
     timeouts: list[object] = []
     real = snapshot_module.run_git
 
-    def recording(args: Any, **kwargs: Any) -> Any:
+    def recording(args: Sequence[str], **kwargs: object) -> object:
         # git archive の呼び出しだけ、指定した timeout（指定が無ければ None）を記録する
         if list(args)[:1] == ["archive"]:
             timeouts.append(kwargs.get("timeout"))
-        return real(args, **kwargs)
+        return cast("Callable[..., object]", real)(args, **kwargs)
 
     monkeypatch.setattr(snapshot_module, "run_git", recording)
     return timeouts
@@ -142,11 +142,11 @@ def _timing_out_archive(monkeypatch: pytest.MonkeyPatch, commits: set[str]) -> N
 
     real = snapshot_module.run_git
 
-    def timing_out(args: Any, **kwargs: Any) -> Any:
+    def timing_out(args: Sequence[str], **kwargs: object) -> object:
         values = list(args)
         if values[:1] == ["archive"] and values[-1] in commits:
             raise GitError(values, -1, "20 秒を超えたため止めました", timed_out=True)
-        return real(args, **kwargs)
+        return cast("Callable[..., object]", real)(args, **kwargs)
 
     monkeypatch.setattr(snapshot_module, "run_git", timing_out)
 

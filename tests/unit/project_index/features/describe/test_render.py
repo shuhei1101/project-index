@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from project_index.features.access.types import SourceAccess, Workplace
+from project_index.features.access.types import Workplace
 from project_index.features.describe.render import render_describe_markdown
 from project_index.features.describe.types import (
     DirectCommitGuide,
@@ -12,6 +12,7 @@ from project_index.features.describe.types import (
     SourceGuideResult,
     SourceListResult,
 )
+from project_index.shared.source_access import SourceAccess
 
 
 def test_render_describe_markdown_when_source_when() -> None:

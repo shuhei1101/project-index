@@ -4,15 +4,16 @@ from __future__ import annotations
 
 import difflib
 import unicodedata
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.features.search.filters import compile_regex, normalize
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping
+    from collections.abc import Collection
 
     from project_index.features.changes.types import ContainsQuery
+    from project_index.shared.json_types import YamlMapping
 
 MATCH_KEYS = ("id", "name")
 GAP_LINE = "…"
@@ -30,7 +31,9 @@ def _match_key(items: list[object]) -> str | None:
     return None
 
 
-def _walk(before: object, after: object, path: str, found: dict[str, tuple[Any, Any]]) -> None:
+def _walk(
+    before: object, after: object, path: str, found: dict[str, tuple[object, object]]
+) -> None:
     """2 つの値を再帰で比べ、違うパスを `found` に入れる。"""
     if is_dict(before) and is_dict(after):
         _walk_dicts(before, after, path, found)
@@ -45,7 +48,7 @@ def _walk_dicts(
     before: dict[object, object],
     after: dict[object, object],
     path: str,
-    found: dict[str, tuple[Any, Any]],
+    found: dict[str, tuple[object, object]],
 ) -> None:
     """2 つの辞書をキーごとに比べる（後のキーの順、前にだけあるキーは後ろ）。"""
     keys = [*after, *(key for key in before if key not in after)]
@@ -54,7 +57,10 @@ def _walk_dicts(
 
 
 def _walk_lists(
-    before: list[object], after: list[object], path: str, found: dict[str, tuple[Any, Any]]
+    before: list[object],
+    after: list[object],
+    path: str,
+    found: dict[str, tuple[object, object]],
 ) -> bool:
     """2 つの配列を要素のキーで突き合わせて比べる。突き合わせるキーが無ければ `False`。"""
     key = _match_key([*before, *after]) if before or after else None
@@ -70,10 +76,10 @@ def _walk_lists(
 
 
 def changed_keys(
-    before: Mapping[str, Any], after: Mapping[str, Any], *, ignore: Collection[str] = ()
-) -> dict[str, tuple[Any, Any]]:
+    before: YamlMapping, after: YamlMapping, *, ignore: Collection[str] = ()
+) -> dict[str, tuple[object, object]]:
     """2 つの内容を比べ、変わったキーのパスと前後の値を返す。"""
-    found: dict[str, tuple[Any, Any]] = {}
+    found: dict[str, tuple[object, object]] = {}
     keys = [*after, *(key for key in before if key not in after)]
     for key in keys:
         if key in ignore:

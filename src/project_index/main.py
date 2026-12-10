@@ -11,7 +11,7 @@ import threading
 from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.features.describe.source_checks import SourceChecks
 from project_index.features.lifecycle.control import RestartControl
@@ -33,6 +33,18 @@ from project_index.shared.yaml_io import c_loader_available
 
 if TYPE_CHECKING:
     import argparse
+
+    # 部品は build_handlers の中で import するため、Handlers の型の注釈だけで参照する
+    from project_index.features.convert.service import ConvertService  # noqa: TC004
+    from project_index.features.documents.store import DocumentStore  # noqa: TC004
+    from project_index.features.history.snapshot import SnapshotStore  # noqa: TC004
+    from project_index.features.seen.store import SeenStore  # noqa: TC004
+    from project_index.features.validation.service import DocumentChecker  # noqa: TC004
+    from project_index.features.write.locks import (  # noqa: TC004
+        RepositoryLocks,
+        SourceLocks,
+        WriteGates,
+    )
 
 
 from project_index.reload import (
@@ -68,15 +80,15 @@ class Handlers:
     # 起動時に 1 回だけ作った Settings（環境変数の値）
     settings: Settings
     registry: SourceRegistry
-    store: Any
-    snapshots: Any
-    converter: Any
-    seen: Any
-    locks: Any
+    store: DocumentStore
+    snapshots: SnapshotStore
+    converter: ConvertService
+    seen: SeenStore
+    locks: SourceLocks
     # 直コミットをリポジトリごとに 1 つずつにする（書き込み）
-    repo_locks: Any
+    repo_locks: RepositoryLocks
     settings_lock: threading.Lock
-    checker: Any
+    checker: DocumentChecker
     reload_sources: Callable[[TerminalConfig], list[SourceStatus]]
     restart: RestartControl
     prompts: PromptSet
@@ -90,7 +102,7 @@ class Handlers:
     # 文書の MCP・読み取り API と管理の MCP の専用の実行スロット
     slots: ExecutionSlots
     # 文書の MCP の実行スロットに入る前に、同じリポジトリ・同じ配信元への書き込みを 1 つずつ通す（書き込み）
-    write_gates: Any
+    write_gates: WriteGates
 
 
 def _report_invalid(error: TerminalConfigInvalidError) -> None:

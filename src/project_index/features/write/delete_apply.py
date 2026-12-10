@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from project_index.features.documents.fields import (
     field_arrays,
@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 
     from project_index.features.validation.service import DocumentChecker
     from project_index.features.write.session import WriteSession
+    from project_index.shared.json_types import YamlMapping
 
 from project_index.features.write.session import (
     check_version,
@@ -115,9 +116,7 @@ def _remove_bodies(session: WriteSession, documents: list[Document]) -> None:
             continue
         file_map = load_roundtrip(session.text(document.path), file=document.path)
         remaining = {
-            resolve_body_path(
-                document.path, get_field(cast("Mapping[str, Any]", row), table.body_file)
-            )
+            resolve_body_path(document.path, get_field(cast("YamlMapping", row), table.body_file))
             for row in records_of(file_map, table.records)
             if is_dict(row)
         }

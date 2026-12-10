@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from project_index.features.access.types import CWD_DESCRIPTION, SourceAccess, Workplace
+from project_index.features.access.types import CWD_DESCRIPTION, Workplace
 from project_index.features.history.types import WorktreeInfo
 from project_index.features.sources.types import SqliteColumn
+from project_index.shared.json_types import YamlObject
+from project_index.shared.source_access import SourceAccess
 
 
 class DescribeRequest(BaseModel):
@@ -98,7 +100,7 @@ class KindSchemaResult:
     source_id: str
     kind: str
     schema_text: str
-    schema: dict[str, Any]
+    schema: YamlObject
     metadata: dict[str, str] = field(default_factory=dict[str, str])
     outside_scope: bool = False
     # `sqlite` を持つ行の `sqlite.columns`（`schema_text` は空、`schema` は列の説明のスキーマ）

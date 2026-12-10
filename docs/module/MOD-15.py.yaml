@@ -179,7 +179,7 @@ data_models:
         description: 変わったキーのパス
       - name: values
         title: 前後の値
-        type: dict[str, tuple[Any, Any]]
+        type: dict[str, tuple[object, object]]
         access: 公開
         description: 'キーのパス → (前の値, 後の値)。`format: json` で返す'
       - name: diff

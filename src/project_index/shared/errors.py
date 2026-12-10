@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import dataclasses
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from pathlib import Path
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from project_index.shared.narrowing import is_dict, is_list
+from project_index.shared.source_access import SourceAccess
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -37,21 +37,20 @@ class ProjectIndexError(Exception):
         """クラスの名前（MCP の本文の先頭と problem+json の type の末尾に出す）。"""
         return type(self).__name__
 
-    def details(self) -> dict[str, Any]:
+    def details(self) -> dict[str, object]:
         """子クラスが持つ追加のプロパティを辞書で返す。"""
-        base = {item.name for item in dataclasses.fields(ProjectIndexError)}
-        result: dict[str, Any] = {}
-        for item in dataclasses.fields(self):
-            if item.name in base:
-                continue
-            result[item.name] = _plain(getattr(self, item.name))
-        return result
+        base = {item.name for item in fields(ProjectIndexError)}
+        return {
+            item.name: _plain(getattr(self, item.name))
+            for item in fields(self)
+            if item.name not in base
+        }
 
 
 def _plain(value: object) -> object:
     """違反と権限の dataclass を辞書に、パスを文字列にし、配列と辞書は中身を再帰で直す。"""
-    if dataclasses.is_dataclass(value) and not isinstance(value, type):
-        return dataclasses.asdict(value)
+    if is_dataclass(value) and not isinstance(value, type):
+        return asdict(value)
     if is_list(value):
         return [_plain(item) for item in value]
     if is_dict(value):
@@ -74,7 +73,7 @@ class SourceNotReadableError(ProjectIndexError):
     """読めない配信元。"""
 
     status: ClassVar[int] = 403
-    available: list[Any] = field(default_factory=list[Any])
+    available: list[SourceAccess] = field(default_factory=list[SourceAccess])
 
 
 @dataclass(kw_only=True)
@@ -82,7 +81,7 @@ class SourceNotWritableError(ProjectIndexError):
     """書き込めない配信元。"""
 
     status: ClassVar[int] = 403
-    available: list[Any] = field(default_factory=list[Any])
+    available: list[SourceAccess] = field(default_factory=list[SourceAccess])
 
 
 @dataclass(kw_only=True)

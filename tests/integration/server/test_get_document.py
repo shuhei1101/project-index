@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC
 from tests.integration.server.test_list_documents import main_files
@@ -12,6 +12,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     import pytest
+
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
 
 PROMPT_CONFIG = (
     "name: sample\n"
@@ -40,8 +42,8 @@ CONVERT_PROMPT = (
 
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
 ) -> None:
@@ -77,8 +79,8 @@ def test_normal(
 
 
 def test_normal_when_ref_given(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
 ) -> None:
@@ -107,8 +109,8 @@ MERGED_AT = "2026-10-04T12:00:00+09:00"
 
 
 def test_normal_when_document_only_in_revision(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     write_files: Callable[[Path, dict[str, str]], None],
     run_git: Callable[..., str],
 ) -> None:
@@ -178,7 +180,7 @@ def test_normal_when_document_only_in_revision(
 
 
 def test_normal_when_body_path_given(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """管理用の YAML の行の文書を、本文のファイルのパスで引く（正常系）。"""
     # 準備
@@ -229,7 +231,7 @@ def terms_files() -> dict[str, str]:
 
 
 def test_normal_when_id_given(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """1 つの管理用の YAML の中の行の文書を、文書の ID で 1 つに選ぶ（正常系）。"""
     # 準備
@@ -247,7 +249,7 @@ def test_normal_when_id_given(
 
 
 def test_normal_when_converter_kind(
-    make_source: Callable[..., Any], make_server: Callable[..., Any], tmp_path: Path
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv], tmp_path: Path
 ) -> None:
     """converters[] を指す種類は、スクリプトが出した Markdown を返す（正常系）。"""
     # 準備
@@ -297,8 +299,8 @@ PRINT_COMMIT = "import os\nprint(os.environ.get('PROJECT_INDEX_COMMIT', 'none'))
 
 
 def test_normal_when_converter_given_commit(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
     monkeypatch: pytest.MonkeyPatch,
@@ -328,8 +330,8 @@ def test_normal_when_converter_given_commit(
 
 
 def test_error_when_not_found(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """無い配信元・配信していない配信元・解決できないリビジョン・無い文書を断る（異常系）。"""
@@ -355,8 +357,8 @@ def test_error_when_not_found(
 
 
 def test_error_when_revision_export_times_out(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
     time_out_archive: Callable[..., list[str]],
@@ -384,8 +386,8 @@ def test_error_when_revision_export_times_out(
 
 
 def test_normal_when_disk_storage(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     write_files: Callable[[Path, dict[str, str]], None],
 ) -> None:
@@ -413,8 +415,8 @@ CONVERT_VERSION = (
 
 
 def test_normal_when_converter_script_changed(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     write_files: Callable[[Path, dict[str, str]], None],
     tmp_path: Path,
 ) -> None:

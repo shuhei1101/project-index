@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -20,6 +20,8 @@ from project_index.shared.hashing import content_hash, value_hash
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
+
+    from project_index.shared.json_types import YamlObject
 
 
 def test_collect_files(tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]) -> None:
@@ -111,7 +113,7 @@ def test_collect_files_when_files_given(
     write_files(tmp_path, {"a/x.yaml": "x: 1\n"})
     walked: list[Path] = []
 
-    def fake_walk_files(root: Path, **kwargs: Any) -> list[str]:
+    def fake_walk_files(root: Path, **kwargs: object) -> list[str]:
         walked.append(root)
         return []
 
@@ -289,7 +291,7 @@ def test_documents_from_text_when_body_file_absent(
         pytest.param({"path": 3}, False, id="not_string"),
     ],
 )
-def test_lacks_body_file(data: dict[str, object], expected: bool) -> None:
+def test_lacks_body_file(data: YamlObject, expected: bool) -> None:
     """列の有無と値（正常系）。"""
     # 準備
     column = "path"
@@ -681,7 +683,7 @@ def test_unindexed_files_when_files_given(
     )
     walked: list[Path] = []
 
-    def fake_walk_files(root: Path, **kwargs: Any) -> list[str]:
+    def fake_walk_files(root: Path, **kwargs: object) -> list[str]:
         walked.append(root)
         return []
 

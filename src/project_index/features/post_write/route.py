@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import functools
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Body
 from pydantic import ValidationError
@@ -12,6 +12,7 @@ from project_index.features.post_write.service import judge_post_write, source_i
 from project_index.features.post_write.types import PostWriteRequest, PostWriteResponse
 from project_index.server.deps import HandlersDep
 from project_index.shared.errors import ValidationFailedError, Violation
+from project_index.shared.json_types import YamlObject
 
 
 def build_post_write_router() -> APIRouter:
@@ -22,7 +23,7 @@ def build_post_write_router() -> APIRouter:
     @router.post("/_admin/post-write", include_in_schema=False)
     async def post_post_write(
         handlers: HandlersDep,
-        payload: Annotated[dict[str, Any], Body()],
+        payload: Annotated[YamlObject, Body()],
     ) -> PostWriteResponse:
         # 既存のハンドラーは本文の検証の失敗を 400 にするため、辞書で受けて自分で検証する
         try:

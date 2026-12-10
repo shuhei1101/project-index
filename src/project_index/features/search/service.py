@@ -6,7 +6,7 @@ import dataclasses
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 from project_index.features.access.service import resolve_read_targets
 from project_index.features.documents.aliases import collect_aliases, term_ids
@@ -54,13 +54,14 @@ from project_index.shared.errors import InvalidArgumentError, Violation
 from project_index.shared.hashing import value_hash
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from project_index.features.access.types import Target
     from project_index.features.documents.types import Document, LoadProblem
     from project_index.features.seen.store import SeenStore
     from project_index.features.sources.registry import SourceRegistry
     from project_index.features.validation.service import DocumentChecker, ScriptStamps
+    from project_index.shared.json_types import YamlObject
 
 NONE_LABEL = "（なし）"
 MULTI_SOURCE_MIN = 2
@@ -194,7 +195,7 @@ def _field_names(request: SearchRequest, document: Document) -> list[str]:
 
 def _scope(
     document: Document,
-    values: dict[str, Any],
+    values: Mapping[str, object],
     snippets: list[Snippet],
     field_chars: int,
     *,
@@ -277,10 +278,10 @@ def _sqlite_ref_notes(target: Target, documents: Sequence[Document]) -> list[str
 
 def _load_targets(
     request: SearchRequest, store: DocumentStore, targets: list[Target], notes: list[str]
-) -> tuple[list[tuple[int, Target, list[Document]]], list[dict[str, Any]]]:
+) -> tuple[list[tuple[int, Target, list[Document]]], list[YamlObject]]:
     """読む場所ごとに文書を読み（`term` があれば語の指す文書に絞る）、使える項目のスキーマを集める。"""
     loaded: list[tuple[int, Target, list[Document]]] = []
-    schemas: list[dict[str, Any]] = []
+    schemas: list[YamlObject] = []
     for index, target in enumerate(targets):
         result = store.load(target)
         notes.extend(excluded_kind_notes(target.source, request.filter))
@@ -347,7 +348,7 @@ class _Build:
 class _Item:
     """文書 1 件の、返す値・抜粋・切り出した範囲・注意書き。"""
 
-    values: dict[str, Any] = field(default_factory=dict[str, Any])
+    values: dict[str, object] = field(default_factory=dict[str, object])
     snippets: list[Snippet] = field(default_factory=list[Snippet])
     ranges: list[BodyRange] | None = None
     total_lines: int | None = None
@@ -503,9 +504,7 @@ def _hits(
 
 
 def _seed(
-    request: SearchRequest,
-    extras: dict[str, int | str] | None,
-    new_seed: Callable[[], int] | None,
+    request: SearchRequest, extras: dict[str, int | str] | None, new_seed: Callable[[], int] | None
 ) -> int | None:
     """無作為の並びの種を、`seed`・`cursor` の種・作った種の順で決める（無作為の並びでなければ `None`）。"""
     if [key.field for key in request.order_by or []] != [RANDOM_FIELD]:

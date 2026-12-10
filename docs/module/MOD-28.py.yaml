@@ -33,7 +33,7 @@ functions:
     args:
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 読んだ種類のスキーマ
@@ -51,7 +51,7 @@ functions:
         passing: keyword
         description: リポジトリの直下からのパスのファイルの中身を返す関数（無ければ `None`）。`None` はディスクから読む
     returns:
-      type: dict[str, Any]
+      type: YamlObject
       description: '`$ref` を解いたスキーマ（最上位の `$defs` は、中の `$ref` を解いて残し、別のファイルの中で循環する定義を加える）'
     process: |-
       1. 参照先のファイルは、`$ref` を持つファイルのフォルダからのパスで『YAMLの読み込み』で読み、同じファイルは 1 回だけ読む（`read` があれば、`base` のフォルダからのパスを正規化して `read` で読む。`..` でリポジトリの直下より上を指す参照先は無いものとして扱う）
@@ -139,7 +139,7 @@ functions:
         passing: positional
         description: 引く行
     returns:
-      type: dict[str, Any]
+      type: YamlObject
       description: '`$ref` を解いた行のスキーマ'
     process: |-
       1. `table.schema_path` が `SchemaRef` なら、`source.schemas[table.id]`（起動時に解いたもの）を返す
@@ -163,7 +163,7 @@ functions:
     args:
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: '`$ref` を解いた行のスキーマ'
@@ -174,7 +174,7 @@ functions:
         passing: positional
         description: 行の `records`
     returns:
-      type: dict[str, Any] | None
+      type: YamlObject | None
       description: '`properties.{records}.items`。辞書でない・無いときは `None`'
     process: |-
       1. `schema` の `properties` が辞書で、その `records` の値が辞書で、その `items` が辞書なら `items` を返す

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -97,7 +97,9 @@ class ChangeItem:
     source: str | None
     change: Literal["added", "modified", "deleted", "unchanged"]
     keys: list[str]
-    values: dict[str, tuple[Any, Any]] = field(default_factory=dict[str, tuple[Any, Any]])
+    values: dict[str, tuple[object, object]] = field(
+        default_factory=dict[str, tuple[object, object]]
+    )
     diff: str | None = None
     # 変わった文書の今の場所と返した範囲。`to` を渡した呼び出しと `deleted` では `None`
     path: str | None = None

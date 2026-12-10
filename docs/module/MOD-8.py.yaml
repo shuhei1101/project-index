@@ -1,6 +1,6 @@
 id: MOD-8
 title: 索引のサーバー / 権限と作業場所 / types.py
-lead: 配信元の権限・作業場所・読み書きする場所・権限のレベルの型を受け持ち、権限と作業場所の types.py を修正するときに参照する。
+lead: 作業場所・読み書きする場所の型を受け持ち、権限と作業場所の types.py を修正するときに参照する。
 tags:
   - name: topic:権限
     main: true
@@ -37,46 +37,6 @@ constants:
     value: '"作業場所。PreToolUse のフックがセッションの作業場所で上書きするため、指定しても使わない。ワークツリーを指すときは worktree を指定する"'
     reason: フックが上書きする `cwd` をエージェントが指定してワークツリーを指そうとしないよう、全てのツールで同じ文を出す
 data_models:
-  - name: SourceAccess
-    title: 使える配信元
-    container: project_index/features/access/types.py
-    usecase: 共通
-    role: DTO
-    summary: 今の作業場所から使える配信元 1 つと権限
-    description: '`dataclass(frozen=True)`。`describe()` の一覧と、権限のエラーに添える一覧に使う。'
-    properties:
-      - name: source_id
-        title: 配信元の ID
-        type: str
-        access: 公開
-        description: '`sources[].id`'
-      - name: access
-        title: 権限
-        type: AccessLevel
-        access: 公開
-        description: 読み取りか読み書き
-      - name: current
-        title: 作業中か
-        type: bool
-        access: 公開
-        description: 作業中の配信元か
-      - name: description
-        title: 配信元の説明
-        type: str
-        access: 公開
-        description: 配信元の設定の `description`
-      - name: when
-        title: 使う場面
-        type: list[str]
-        access: 公開
-        default: '[]'
-        description: 配信元の設定の `when`
-      - name: direct_commit_kinds
-        title: 直コミットできる種類
-        type: list[str]
-        access: 公開
-        default: '[]'
-        description: 今の作業場所から直コミットできる種類（`committable_kinds`）。使える配信元の一覧で設定する
   - name: Workplace
     title: 作業場所
     container: project_index/features/access/types.py
@@ -164,23 +124,6 @@ data_models:
             condition: '`base` が `/wt`、`source.config_dir` が `content/node-docs/brain`'
             mock: なし
             expected: '`Path("/wt/content/node-docs/brain")`'
-enums:
-  - name: AccessLevel
-    title: 権限
-    container: project_index/features/access/types.py
-    usecase: 共通
-    summary: 作業場所からの配信元の権限
-    description: '`Literal` の型エイリアス。'
-    values:
-      - value: read
-        title: 読み取り
-        description: '`scope.read` だけに当たる'
-      - value: write
-        title: 読み書き
-        description: '`scope.write` に当たる（読むこともできる）'
-      - value: commit
-        title: 直コミットだけ
-        description: '`scope` に当たらず、端末の設定の `sources[].direct_commit` の呼べる作業場所に当たる（`describe` とコミットするブランチのワークツリーを参照する `search_docs` と、`commit` を指定した書き込み・削除だけ）'
 test_files:
   - tests/unit/project_index/features/access/test_types.py
 visibility: internal

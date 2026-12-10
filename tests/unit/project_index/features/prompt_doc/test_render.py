@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import cast
 
 import jinja2
 import pytest
@@ -22,9 +22,9 @@ MARK_SEP = ""
 MARK_END = ""
 
 
-def _doc(**overrides: Any) -> PromptDoc:
+def _doc(**overrides: object) -> PromptDoc:
     """変換に使うキーだけを持つプロンプトを作る。"""
-    data: dict[str, Any] = {"name": "N", "kind": "llm", "lang": "en", "vars": {}, "parts": []}
+    data: dict[str, object] = {"name": "N", "kind": "llm", "lang": "en", "vars": {}, "parts": []}
     data.update(overrides)
     return PromptDoc.model_validate(data)
 
@@ -114,10 +114,12 @@ def test_build_values() -> None:
     # 実行
     values, problems = build_values(vars_, {"traits": [{"name": "勤勉さ"}]})
     # 検証
-    assert values["character"]["display_name"] == "ひな"
-    assert values["character"]["display_name"].path == "character.display_name"
-    assert values["traits"][0]["name"] == "勤勉さ"
-    assert values["traits"][0]["name"].path == "traits[].name"
+    character = cast("dict[str, TracedStr]", values["character"])
+    traits = cast("list[dict[str, TracedStr]]", values["traits"])
+    assert character["display_name"] == "ひな"
+    assert character["display_name"].path == "character.display_name"
+    assert traits[0]["name"] == "勤勉さ"
+    assert traits[0]["name"].path == "traits[].name"
     assert problems == []
 
 

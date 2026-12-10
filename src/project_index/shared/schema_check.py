@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 from jsonschema import Draft202012Validator
 
@@ -10,10 +10,12 @@ from project_index.shared.errors import Violation
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator, Mapping
+    from collections.abc import Iterable, Iterator
 
     from jsonschema.exceptions import ValidationError
-    from referencing import Registry
+    from referencing.jsonschema import SchemaRegistry
+
+    from project_index.shared.json_types import YamlMapping
 
 
 def format_path(parts: Iterable[str | int]) -> str:
@@ -64,10 +66,10 @@ def _from_error(error: ValidationError) -> list[Violation]:
 
 
 def schema_violations(
-    schema: Mapping[str, Any],
+    schema: YamlMapping,
     value: object,
     *,
-    registry: Registry[Any] | None = None,
+    registry: SchemaRegistry | None = None,
 ) -> list[Violation]:
     """スキーマの違反を全て集める（`registry` は別のファイルを `$ref` で指すスキーマの解決先）。"""
     keyed = dict(schema)
@@ -76,8 +78,10 @@ def schema_violations(
         if registry is None
         else Draft202012Validator(keyed, registry=registry)
     )
+    # 型スタブの検査器は引数を JSON の値の型に限るため、任意の値を受ける検査器として読み替える
     errors = sorted(
-        _iter_errors(validator, value), key=lambda item: list(map(str, item.absolute_path))
+        iter_validation_errors(cast("SchemaValidator", validator), value),
+        key=lambda item: list(map(str, item.absolute_path)),
     )
     violations: list[Violation] = []
     for error in errors:
@@ -85,9 +89,14 @@ def schema_violations(
     return violations
 
 
-def _iter_errors(validator: Draft202012Validator, value: object) -> list[ValidationError]:
+class SchemaValidator(Protocol):
+    """YAML・JSON から読んだ任意の値を受けて誤りを並べる検査器。"""
+
+    def iter_errors(self, instance: object) -> Iterator[ValidationError]:
+        """値の誤りを並べる。"""
+        ...
+
+
+def iter_validation_errors(validator: SchemaValidator, value: object) -> list[ValidationError]:
     """検査器の誤りを並べる。"""
-    # 型スタブの iter_errors は、引数を JSON の値の型に限る多重定義と、型の無い多重定義を持つ。
-    # YAML から読んだ値は型が決まらないため、型の無い呼び出しとして扱う
-    iterate: Callable[[object], Iterator[ValidationError]] = cast("Any", validator).iter_errors
-    return list(iterate(value))
+    return list(validator.iter_errors(value))

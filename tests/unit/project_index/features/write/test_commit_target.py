@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -71,12 +71,10 @@ class WriteEnv:
     workplace: Path | None = None
 
     def write(
-        self, now: datetime | None = None, limits: CallLimits | None = None, **request: Any
+        self, now: datetime | None = None, limits: CallLimits | None = None, **request: object
     ) -> WriteResult:
-        # 期限を渡すテストだけ `limits` を渡す
-        extra: dict[str, Any] = {} if limits is None else {"limits": limits}
         return write_docs(
-            WriteRequest(cwd=str(self.workplace or self.worktree), **request),
+            WriteRequest.model_validate({"cwd": str(self.workplace or self.worktree), **request}),
             registry=self.registry,
             store=self.store,
             checker=self.checker,
@@ -85,21 +83,19 @@ class WriteEnv:
             repo_locks=self.repo_locks,
             timeout_sec=10,
             now=now,
-            **extra,
+            limits=limits,
         )
 
-    def delete(self, limits: CallLimits | None = None, **request: Any) -> DeleteResult:
-        # 期限を渡すテストだけ `limits` を渡す
-        extra: dict[str, Any] = {} if limits is None else {"limits": limits}
+    def delete(self, limits: CallLimits | None = None, **request: object) -> DeleteResult:
         return delete_docs(
-            DeleteRequest(cwd=str(self.worktree), **request),
+            DeleteRequest.model_validate({"cwd": str(self.worktree), **request}),
             registry=self.registry,
             store=self.store,
             checker=self.checker,
             locks=self.locks,
             repo_locks=self.repo_locks,
             timeout_sec=10,
-            **extra,
+            limits=limits,
         )
 
 
@@ -127,7 +123,7 @@ def make_env(
         tables: list[DocumentTable] | None = None,
         generators: list[ScriptEntry] | None = None,
         config_dir: str | None = None,
-        **config_overrides: Any,
+        **config_overrides: object,
     ) -> WriteEnv:
         clone = git_repo(
             files

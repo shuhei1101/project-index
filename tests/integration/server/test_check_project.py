@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
+from project_index.shared.narrowing import as_yaml_list
+from tests.conftest import contents, dig
 from tests.integration.server.conftest import (
     DIRECT_RULE_SCHEMA,
     NOTE_LIST_SCRIPT,
@@ -15,7 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from tests.integration.server.conftest import ServerEnv
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
 
 # どの文書にも当たらない `auto` の条件のタブ `none` を持つ nav
 NONE_NAV = (
@@ -80,8 +82,8 @@ def _listing(folder: Path) -> dict[str, str]:
 
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_sync_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """検証に通る配信元の違反 0 件と同期の件数を返す（正常系）。"""
@@ -97,14 +99,16 @@ def test_normal(
     assert "missing_paths" not in result.data
     assert "script_errors" not in result.data
     assert result.data["version_state"] == "current"
-    assert result.data["sync"]["unindexed_files"] == 1
-    assert [item["path"] for item in result.data["sync"]["items"]] == ["src: src/extra0.py"]
+    assert dig(result.data, "sync", "unindexed_files") == 1
+    assert [dig(item, "path") for item in as_yaml_list(dig(result.data, "sync", "items"))] == [
+        "src: src/extra0.py"
+    ]
     assert _listing(sample.folder) == before
 
 
 def test_normal_when_files_excluded(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_sync_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """除外の条件に当たるファイルを索引に無いファイルとして数えない（正常系）。"""
@@ -126,8 +130,8 @@ def test_normal_when_files_excluded(
     result = env.call_admin("check_project", path=str(sample.folder), format="json")
     # 検証
     assert not result.is_error
-    assert result.data["sync"]["unindexed_files"] == 3
-    assert [item["path"] for item in result.data["sync"]["items"]] == [
+    assert dig(result.data, "sync", "unindexed_files") == 3
+    assert [dig(item, "path") for item in as_yaml_list(dig(result.data, "sync", "items"))] == [
         "src: src/a.py",
         "src: src/b.py",
         "src: src/uv.lock",
@@ -135,8 +139,8 @@ def test_normal_when_files_excluded(
 
 
 def test_normal_when_file_belongs_to_other_row(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_sync_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -167,13 +171,13 @@ def test_normal_when_file_belongs_to_other_row(
     # 検証
     assert not result.is_error
     assert "violations" not in result.data
-    assert result.data["sync"]["unindexed_files"] == 0
-    assert "items" not in result.data["sync"]
+    assert dig(result.data, "sync", "unindexed_files") == 0
+    assert "items" not in contents(dig(result.data, "sync"))
 
 
 def test_normal_when_rows_share_file(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_sync_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -198,16 +202,20 @@ def test_normal_when_rows_share_file(
     # 検証
     assert not result.is_error
     assert "violations" not in result.data
-    assert result.data["sync"]["duplicate_files"] == 1
-    items = [item for item in result.data["sync"]["items"] if item["kind"] == "duplicate_files"]
-    assert [item["path"] for item in items] == ["src/a.yaml: src・yaml"]
+    assert dig(result.data, "sync", "duplicate_files") == 1
+    items = [
+        item
+        for item in as_yaml_list(dig(result.data, "sync", "items"))
+        if dig(item, "kind") == "duplicate_files"
+    ]
+    assert [dig(item, "path") for item in items] == ["src/a.yaml: src・yaml"]
     # `src/a.yaml` の 2 つの文書の ID の重なりは、同じファイルの重なりのため数えない
-    assert result.data["sync"]["duplicate_ids"] == 0
+    assert dig(result.data, "sync", "duplicate_ids") == 0
 
 
 def test_normal_when_ids_overlap(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """ID が先の文書と重なり配信から除外した文書を、同期の件数と内訳で返却する（正常系）。"""
@@ -230,21 +238,26 @@ def test_normal_when_ids_overlap(
     # 検証
     assert not result.is_error
     assert "violations" not in result.data
-    assert result.data["sync"]["duplicate_ids"] == 2
-    assert result.data["sync"]["duplicate_files"] == 0
+    assert dig(result.data, "sync", "duplicate_ids") == 2
+    assert dig(result.data, "sync", "duplicate_files") == 0
     items = [
-        item["path"] for item in result.data["sync"]["items"] if item["kind"] == "duplicate_ids"
+        dig(item, "path")
+        for item in as_yaml_list(dig(result.data, "sync", "items"))
+        if dig(item, "kind") == "duplicate_ids"
     ]
     assert items == [
         "a: rules（docs/a.yaml）・rules（docs/b.yaml）",
         "a: rules（docs/a.yaml）・notes（notes/c.yaml）",
     ]
-    assert not any("notes/d.yaml" in item["path"] for item in result.data["sync"]["items"])
+    assert not any(
+        "notes/d.yaml" in contents(dig(item, "path"))
+        for item in as_yaml_list(dig(result.data, "sync", "items"))
+    )
 
 
 def test_normal_when_nested_index_and_exclude_path(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_sync_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -286,13 +299,15 @@ def test_normal_when_nested_index_and_exclude_path(
     # 検証
     assert not result.is_error
     assert "violations" not in result.data
-    assert result.data["sync"]["unindexed_files"] == 1
-    assert [item["path"] for item in result.data["sync"]["items"]] == ["src: src/b.py"]
+    assert dig(result.data, "sync", "unindexed_files") == 1
+    assert [dig(item, "path") for item in as_yaml_list(dig(result.data, "sync", "items"))] == [
+        "src: src/b.py"
+    ]
 
 
 def test_normal_when_related_unresolved(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_sync_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """どの文書にも当たらない関連を、同期の件数と内訳で返す（正常系）。"""
@@ -319,16 +334,16 @@ def test_normal_when_related_unresolved(
     result = env.call_admin("check_project", path=str(sample.folder), format="json")
     # 検証
     assert not result.is_error
-    assert result.data["sync"]["unresolved_related"] == 1
-    paths = [item["path"] for item in result.data["sync"]["items"]]
+    assert dig(result.data, "sync", "unresolved_related") == 1
+    paths = [str(dig(item, "path")) for item in as_yaml_list(dig(result.data, "sync", "items"))]
     assert paths == ["src: src/a.py: src/z.py"]
     assert not any("src/b.py" in path or "other-doc" in path for path in paths)
 
 
 def test_normal_when_records_schema_mismatch(
     tmp_path: Path,
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """records の行のスキーマが行に合わなければ、その行の schema を違反にする（正常系）。"""
     # 準備
@@ -356,14 +371,16 @@ def test_normal_when_records_schema_mismatch(
     # 実行
     result = env.call_admin("check_project", path=str(folder), format="json")
     # 検証
-    violations = result.data["violations"]
-    assert [item["path"] for item in violations] == ["documents[0].schema"]
-    assert "properties.files.items" in violations[0]["rule"]
+    violations = as_yaml_list(result.data["violations"])
+    assert [dig(item, "path") for item in violations] == ["documents[0].schema"]
+    assert "properties.files.items" in contents(dig(violations, 0, "rule"))
     assert "sync" not in result.data
     assert env.handlers.registry.statuses() == before
 
 
-def test_normal_when_config_has_violations(tmp_path: Path, make_server: Callable[..., Any]) -> None:
+def test_normal_when_config_has_violations(
+    tmp_path: Path, make_server: Callable[..., ServerEnv]
+) -> None:
     """スキーマに違反する設定と、書く前の `config` の違反を返す（正常系）。"""
     # 準備
     env = make_server()
@@ -378,11 +395,14 @@ def test_normal_when_config_has_violations(tmp_path: Path, make_server: Callable
     # 実行
     result = env.call_admin("check_project", path=str(folder), config=broken, format="json")
     # 検証
-    assert any(item["path"] == "documents[0].paths" for item in result.data["violations"])
+    assert any(
+        dig(item, "path") == "documents[0].paths"
+        for item in as_yaml_list(dig(result.data, "violations"))
+    )
     assert "sync" not in result.data
 
 
-def test_normal_when_config_legacy(tmp_path: Path, make_server: Callable[..., Any]) -> None:
+def test_normal_when_config_legacy(tmp_path: Path, make_server: Callable[..., ServerEnv]) -> None:
     """前の形式のキーを持つ設定の違反と、設定のバージョンが古いことを返す（正常系）。"""
     # 準備
     env = make_server()
@@ -406,15 +426,15 @@ def test_normal_when_config_legacy(tmp_path: Path, make_server: Callable[..., An
     # 実行
     result = env.call_admin("check_project", path=str(tmp_path), config=legacy, format="json")
     # 検証
-    paths = {item["path"] for item in result.data["violations"]}
+    paths = {str(dig(item, "path")) for item in as_yaml_list(dig(result.data, "violations"))}
     assert {"documents[0].type", "documents[0].defaults", "documents[1].metadata.name"} <= paths
     assert result.data["version_state"] == "old"
     assert result.data["config_version"] == "1"
 
 
 def test_normal_when_legacy_config_name(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -435,10 +455,13 @@ def test_normal_when_legacy_config_name(
     assert "violations" not in result.data
     assert result.data["path"] == str(legacy.folder)
     assert not renamed.is_error
-    assert any(item["path"].startswith("documents[1]") for item in renamed.data["violations"])
+    assert any(
+        str(dig(item, "path")).startswith("documents[1]")
+        for item in as_yaml_list(dig(renamed.data, "violations"))
+    )
 
 
-def test_error_when_config_not_found(tmp_path: Path, make_server: Callable[..., Any]) -> None:
+def test_error_when_config_not_found(tmp_path: Path, make_server: Callable[..., ServerEnv]) -> None:
     """project-index.yaml の無いフォルダを指すと断る（異常系）。"""
     # 準備
     env = make_server()
@@ -452,7 +475,9 @@ def test_error_when_config_not_found(tmp_path: Path, make_server: Callable[..., 
     assert str(folder / "project-index.yaml") in result.text
 
 
-def test_error_when_config_unparsable(tmp_path: Path, make_server: Callable[..., Any]) -> None:
+def test_error_when_config_unparsable(
+    tmp_path: Path, make_server: Callable[..., ServerEnv]
+) -> None:
     """読めない config を渡すと、行と理由を返して断る（異常系）。"""
     # 準備
     env = make_server()
@@ -464,8 +489,8 @@ def test_error_when_config_unparsable(tmp_path: Path, make_server: Callable[...,
 
 
 def test_normal_when_alias_and_nav_checked(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     alias_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """エイリアスのキーの違反と、どの文書にも当たらない nav の条件を返す（正常系）。"""
@@ -475,20 +500,24 @@ def test_normal_when_alias_and_nav_checked(
     # 実行
     result = env.call_admin("check_project", path=str(sample.folder), format="json")
     # 検証
-    alias_violations = [item for item in result.data["violations"] if item["path"] == "aliases"]
+    alias_violations = [
+        item
+        for item in as_yaml_list(dig(result.data, "violations"))
+        if dig(item, "path") == "aliases"
+    ]
     assert not result.is_error
     assert len(alias_violations) == 1
-    assert alias_violations[0]["doc"] == "terms/broken.yaml"
-    assert "文字列か文字列の並び" in alias_violations[0]["rule"]
-    assert len(result.data["warnings"]) == 1
-    assert "none" in result.data["warnings"][0]["rule"]
+    assert dig(alias_violations, 0, "doc") == "terms/broken.yaml"
+    assert "文字列か文字列の並び" in contents(dig(alias_violations, 0, "rule"))
+    assert len(as_yaml_list(dig(result.data, "warnings"))) == 1
+    assert "none" in contents(dig(result.data, "warnings", 0, "rule"))
     assert result.data["alias_schema_version"] == ALIAS_SCHEMA_VERSION
 
 
 def test_normal_when_schema_from_other_source(
     tmp_path: Path,
-    make_schemas_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_schemas_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     ref_config_text: Callable[..., str],
 ) -> None:
     """documents[].schema で指したほかの配信元のリビジョンのスキーマを読み、違反 0 件を返す（正常系）。"""
@@ -512,8 +541,8 @@ def test_normal_when_schema_from_other_source(
 
 def test_normal_when_schema_ref_not_found(
     tmp_path: Path,
-    make_schemas_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_schemas_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     ref_config_text: Callable[..., str],
 ) -> None:
     """documents[].schema の参照先の配信元・リビジョン・パスが見つからないとき、その行の schema を違反にする（正常系）。"""
@@ -537,7 +566,10 @@ def test_normal_when_schema_ref_not_found(
     # 実行
     result = env.call_admin("check_project", path=str(folder), format="json")
     # 検証
-    assert [(item["path"], item["rule"]) for item in result.data["violations"]] == [
+    assert [
+        (dig(item, "path"), dig(item, "rule"))
+        for item in as_yaml_list(dig(result.data, "violations"))
+    ] == [
         ("documents[0].schema", "配信元 nothing が端末の設定にありません"),
         ("documents[1].schema", "配信元 schemas に v9 がありません"),
         ("documents[2].schema", "v1 に schemas/none.schema.yaml がありません"),
@@ -559,8 +591,8 @@ def _node_config(name: str, paths_base: str, paths: str) -> str:
 
 def test_normal_when_paths_base_or_paths_out_of_range(
     git_repo: Callable[..., Path],
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """paths_base が設定ファイルのフォルダより上でない・リポジトリの直下より上を指す違反と、paths が基準のフォルダの外を指す違反を返す（正常系）。"""
     # 準備
@@ -598,21 +630,23 @@ def test_normal_when_paths_base_or_paths_out_of_range(
         "check_project", path=str(nodes / "ok" / "project-index.yaml"), format="json"
     )
     # 検証
-    assert sorted((v["path"], v["rule"]) for v in brain.data["violations"]) == [
+    assert sorted(
+        (dig(v, "path"), dig(v, "rule")) for v in as_yaml_list(dig(brain.data, "violations"))
+    ) == [
         ("documents[0].paths[2]", "配信元の外を指しています: ../outside/*.yaml"),
         ("paths_base", "設定ファイルのフォルダかそれより上のフォルダを指してください: sub"),
     ]
-    assert [(v["path"], v["rule"]) for v in edge.data["violations"]] == [
-        ("paths_base", "リポジトリの外を指しています: ../../../..")
-    ]
+    assert [
+        (dig(v, "path"), dig(v, "rule")) for v in as_yaml_list(dig(edge.data, "violations"))
+    ] == [("paths_base", "リポジトリの外を指しています: ../../../..")]
     assert "violations" not in ok.data or ok.data["violations"] == []
     assert env.handlers.registry.statuses() == before
 
 
 def test_normal_when_disk_storage(
-    make_local_source: Callable[..., Any],
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_local_source: Callable[..., SourceSpec],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """storage_type: disk と設定のファイルの絶対パスで、commit していない配信元を検査する（正常系）。"""
     # 準備（company は端末の設定に行が無い）
@@ -624,13 +658,13 @@ def test_normal_when_disk_storage(
     # 検証
     assert not result.is_error
     assert "violations" not in result.data
-    assert result.data["sync"]["unindexed_files"] == 0
-    assert "items" not in result.data["sync"]
+    assert dig(result.data, "sync", "unindexed_files") == 0
+    assert "items" not in contents(dig(result.data, "sync"))
 
 
 def test_normal_when_local_files_excluded(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_sync_file_set: Callable[..., dict[str, str]],
     write_files: Callable[[Path, dict[str, str]], None],
 ) -> None:
@@ -643,13 +677,13 @@ def test_normal_when_local_files_excluded(
     result = env.call_admin("check_project", path=str(sample.folder), format="json")
     # 検証
     assert not result.is_error
-    assert result.data["sync"]["unindexed_files"] == 0
-    assert "items" not in result.data["sync"]
+    assert dig(result.data, "sync", "unindexed_files") == 0
+    assert "items" not in contents(dig(result.data, "sync"))
 
 
 def test_normal_when_git_file_and_ignored_files(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_sync_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -697,8 +731,10 @@ def test_normal_when_git_file_and_ignored_files(
     # 検証
     assert not result.is_error
     assert (worktree / ".git").is_file()
-    assert result.data["sync"]["unindexed_files"] == 1
-    assert [item["path"] for item in result.data["sync"]["items"]] == ["root: docs/new.md"]
+    assert dig(result.data, "sync", "unindexed_files") == 1
+    assert [dig(item, "path") for item in as_yaml_list(dig(result.data, "sync", "items"))] == [
+        "root: docs/new.md"
+    ]
 
 
 DIRECT_FILES = {
@@ -742,8 +778,8 @@ def test_normal_when_direct_commit_checked(
     config: str,
     expected_violations: dict[str, str],
     expected_warnings: dict[str, str],
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """直コミットの設定を検査する（正常系）。"""
     # 準備
@@ -754,15 +790,21 @@ def test_normal_when_direct_commit_checked(
     # 実行
     result = env.call_admin("check_project", path=str(sample.folder), config=config, format="json")
     # 検証
-    violations = {item["path"]: item["rule"] for item in result.data["violations"]}
-    warnings = {item["path"]: item["rule"] for item in result.data.get("warnings", [])}
+    violations = {
+        dig(item, "path"): dig(item, "rule")
+        for item in as_yaml_list(dig(result.data, "violations"))
+    }
+    warnings = {
+        dig(item, "path"): dig(item, "rule")
+        for item in as_yaml_list(result.data.get("warnings", []))
+    }
     assert not result.is_error, result.text
     assert violations == expected_violations
     assert warnings == expected_warnings
 
 
 def test_normal_when_search_exclude_invalid(
-    tmp_path: Path, make_server: Callable[..., Any]
+    tmp_path: Path, make_server: Callable[..., ServerEnv]
 ) -> None:
     """比べ方の一覧に無い比べ方と、比べられない項目を持つ search_exclude を違反として返却する（正常系）。"""
     # 準備
@@ -788,7 +830,7 @@ def test_normal_when_search_exclude_invalid(
     # 実行
     result = env.call_admin("check_project", path=str(folder), format="json")
     # 検証
-    paths = [item["path"] for item in result.data["violations"]]
+    paths = [dig(item, "path") for item in as_yaml_list(dig(result.data, "violations"))]
     assert "documents[0].search_exclude.op" in paths
     assert "documents[1].search_exclude.field" in paths
 
@@ -816,15 +858,19 @@ def test_normal_when_row_violation(
     with_source = env.call_admin("check_project", path=str(both), format="json")
     # 検証
     schema_items = [
-        item for item in result.data["violations"] if item["path"] == "documents[1].schema"
+        item
+        for item in as_yaml_list(dig(result.data, "violations"))
+        if dig(item, "path") == "documents[1].schema"
     ]
     assert schema_items
-    excluded = result.data["excluded_rows"]
-    assert [(row["index"], row["kind"]) for row in excluded] == [(1, "specs")]
-    assert excluded[0]["errors"][0] == f"documents[1].schema: {schema_items[0]['rule']}"
+    excluded = as_yaml_list(result.data["excluded_rows"])
+    assert [(dig(row, "index"), dig(row, "kind")) for row in excluded] == [(1, "specs")]
+    assert dig(excluded, 0, "errors", 0) == f"documents[1].schema: {dig(schema_items, 0, 'rule')}"
     assert "配信では次の行だけを除外します" in markdown.text
     assert "- documents[1]（specs）" in markdown.text
-    assert "documents[0].paths" in [item["path"] for item in with_source.data["violations"]]
+    assert "documents[0].paths" in [
+        dig(item, "path") for item in as_yaml_list(dig(with_source.data, "violations"))
+    ]
     assert "excluded_rows" not in with_source.data
 
 
@@ -857,8 +903,8 @@ BOTH_ROW = (
 
 
 def test_normal_when_sqlite_row_violations(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -876,10 +922,14 @@ def test_normal_when_sqlite_row_violations(
     result = env.call_admin("check_project", path=str(worktree), format="json")
     both = env.call_admin("check_project", path=str(worktree), config=both_config, format="json")
     # 検証
-    paths = [item["path"] for item in result.data["violations"]]
+    paths = [dig(item, "path") for item in as_yaml_list(dig(result.data, "violations"))]
     assert "documents[2].sqlite.table" in paths
     assert "documents[3].metadata.name" in paths
     assert "documents[4].sqlite.file" in paths
-    assert [item["path"] for item in result.data["warnings"]] == ["documents[1].sqlite.limit"]
-    assert [item["path"] for item in both.data["violations"]] == ["documents[2]"]
+    assert [dig(item, "path") for item in as_yaml_list(dig(result.data, "warnings"))] == [
+        "documents[1].sqlite.limit"
+    ]
+    assert [dig(item, "path") for item in as_yaml_list(dig(both.data, "violations"))] == [
+        "documents[2]"
+    ]
     assert db.read_bytes() == before

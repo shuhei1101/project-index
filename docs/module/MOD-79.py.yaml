@@ -210,7 +210,7 @@ data_models:
         description: '`auto` を持つタブの `title`'
       - name: filter
         title: 条件
-        type: dict[str, Any] | None
+        type: YamlObject | None
         access: 公開
         description: '`auto.filter`。無ければ `None`'
       - name: count

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 import sys
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -18,7 +18,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from tests.integration.server.conftest import DirectCommitSource
+    from project_index.shared.json_types import YamlObject
+    from tests.integration.server.conftest import DirectCommitSource, ServerEnv
 
 URL = "/sources/sample/commits"
 F1_VERSION = value_hash([{"id": "f1", "name": "案内", "path": "f1.md"}, F1_BODY])
@@ -30,7 +31,7 @@ def _version(path: Path) -> str:
     return content_hash(path.read_text(encoding="utf-8"))
 
 
-def _body(direct: DirectCommitSource, **extra: Any) -> dict[str, Any]:
+def _body(direct: DirectCommitSource, **extra: object) -> dict[str, object]:
     """n1 の説明の更新と n2 の削除を 1 回で送る本文を作る。"""
     notes = direct.develop / "notes"
     return {
@@ -59,7 +60,7 @@ def _git_state(direct: DirectCommitSource, run_git: Callable[..., str]) -> tuple
 
 def test_normal(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """書き込みと削除を 1 つのコミットにまとめてプッシュする（正常系）。"""
@@ -92,7 +93,7 @@ def test_normal(
 
 def test_normal_when_dry_run(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """dryRun は検査と差分だけを返却する（正常系）。"""
@@ -114,7 +115,7 @@ def test_normal_when_dry_run(
 
 def test_error_when_write_api_not_allowed(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """write_api_kinds に無い種類は断る（異常系）。"""
@@ -134,7 +135,7 @@ def test_error_when_write_api_not_allowed(
 
 def test_error_when_disallowed_kind_rewritten(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """参照を除いて書き換わる文書に直コミットを許可していない種類がある（異常系）。"""
@@ -210,10 +211,10 @@ def test_error_when_disallowed_kind_rewritten(
     ],
 )
 def test_error_when_body_not_allowed(
-    body: dict[str, Any],
+    body: YamlObject,
     position: str,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """本文の直コミットを断る種類の本文の変更を含む（異常系）。"""
@@ -242,7 +243,7 @@ def test_error_when_body_not_allowed(
 
 def test_error_when_validation_failed(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """1 つでも違反があればどれも書き込まない（異常系）。"""
@@ -281,7 +282,7 @@ def test_error_when_validation_failed(
 
 def test_error_when_version_conflict(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     push_from_other_clone: Callable[..., str],
 ) -> None:
@@ -306,7 +307,7 @@ def test_error_when_version_conflict(
 
 def test_error_when_cross_origin(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """ブラウザの別のオリジンからの要求は断る（異常系）。"""
@@ -324,7 +325,7 @@ def test_error_when_cross_origin(
 
 def test_error_when_source_not_found(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """配信していない配信元は断る（異常系）。"""
     # 準備
@@ -342,7 +343,7 @@ def test_error_when_source_not_found(
 
 def test_error_when_sqlite_kind_included(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """SQLite の表の行の文書への操作を含む要求を、直コミットを許可していても断る（異常系）。"""
@@ -426,7 +427,7 @@ def _conflicting_body(
     direct: DirectCommitSource,
     push_from_other_clone: Callable[..., str],
     run_git: Callable[..., str],
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """編集を始めたときのコミットを添えた本文を作ってから、ほかの変更で n1 を書き換える。"""
     body = _body(direct, baseCommit=run_git(direct.develop, "rev-parse", "HEAD").strip())
     push_from_other_clone(direct.bare, {"notes/n1.yaml": N1_CHANGED})
@@ -436,7 +437,7 @@ def _conflicting_body(
 def test_normal_when_conflict_kept_in_branch(
     tmp_path: Path,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     push_from_other_clone: Callable[..., str],
     run_git: Callable[..., str],
 ) -> None:
@@ -489,7 +490,7 @@ def test_normal_when_conflict_kept_in_branch(
 
 def test_normal_when_conflict_without_script(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     push_from_other_clone: Callable[..., str],
     run_git: Callable[..., str],
 ) -> None:
@@ -512,7 +513,7 @@ def test_normal_when_conflict_without_script(
 
 def test_normal_when_conflict_script_failed(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     push_from_other_clone: Callable[..., str],
     run_git: Callable[..., str],
 ) -> None:
@@ -539,7 +540,7 @@ def test_normal_when_conflict_script_failed(
 
 def test_normal_when_item_versions(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     push_from_other_clone: Callable[..., str],
     run_git: Callable[..., str],
 ) -> None:
@@ -578,7 +579,7 @@ def test_normal_when_item_versions(
 def test_error_when_base_commit_unusable(
     tmp_path: Path,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """編集を始めたときのコミットが起点に使えなければ断る（異常系）。"""
@@ -613,7 +614,7 @@ def test_error_when_base_commit_unusable(
 def test_error_when_invalid_at_base_commit(
     tmp_path: Path,
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     push_from_other_clone: Callable[..., str],
     run_git: Callable[..., str],
 ) -> None:
@@ -668,7 +669,7 @@ SOURCE_CONFIG = (
 )
 
 
-def _source_config_body(env: Any, content: str, **extra: Any) -> dict[str, Any]:
+def _source_config_body(env: ServerEnv, content: str, **extra: object) -> dict[str, object]:
     """配信元の設定の原本の取得で得たバージョンで、配信元の設定を書き換える本文を作る。"""
     original = env.client.get("/sources/sample/config/file").json()
     return {
@@ -680,7 +681,7 @@ def _source_config_body(env: Any, content: str, **extra: Any) -> dict[str, Any]:
 
 def test_normal_when_source_config_written(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """配信元の設定と文書を 1 つのコミットにしてプッシュし、配信元を再読み込みする（正常系）。"""
@@ -727,7 +728,7 @@ def test_normal_when_source_config_written(
 )
 def test_error_when_source_config_not_allowed(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     config: str,
     write_api_config: bool | None,
@@ -766,7 +767,7 @@ def test_error_when_source_config_not_allowed(
 )
 def test_error_when_source_config_protected_key_changed(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     old: str,
     new: str,
@@ -792,7 +793,7 @@ def test_error_when_source_config_protected_key_changed(
 
 def test_error_when_source_config_invalid(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """配信元を配信しなくなる違反を持つ配信元の設定は断る（異常系）。"""
@@ -818,7 +819,7 @@ def test_error_when_source_config_invalid(
 
 def test_error_when_source_config_split(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
     tmp_path: Path,
 ) -> None:

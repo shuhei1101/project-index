@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -13,11 +13,12 @@ from project_index.features.prompt_doc.runtime import DEFAULT_PROMPTS_DIR, load_
 from project_index.features.sources.types import DocumentTable
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
     from project_index.features.prompt_doc.runtime import PromptSet
     from project_index.features.sources.types import ServedSource, SourceConfig
+    from project_index.shared.json_types import YamlObject
 
 # 範囲の Markdown の管理用の YAML の行（docs/files.yml が docs/ の配下を受け持つ）
 FILES_TABLE = DocumentTable(
@@ -256,7 +257,7 @@ def test_classify_path_when_other_table_or_ignored(
 ) -> None:
     """ほかの行の文書と Git が無視するファイルは対象外（正常系）。"""
     # 準備
-    files: dict[str, Any] = {
+    files: YamlObject = {
         "project-index.yaml": "name: sample\n",
         ".gitignore": "*.log\n",
         "files.yml": "files: []\n",
@@ -317,11 +318,11 @@ def test_classify_path_when_walked_shared(
     real_walk = indexable.walk_files
     real_ignored = service.ignored_paths
 
-    def counting_walk(base: Path, *args: Any, **kwargs: Any) -> Any:
+    def counting_walk(base: Path, *args: object, **kwargs: object) -> Iterator[str]:
         walks.append(base)
         return real_walk(base, *args, **kwargs)
 
-    def counting_ignored(base: Path) -> Any:
+    def counting_ignored(base: Path) -> list[str] | None:
         ignores.append(base)
         return real_ignored(base)
 

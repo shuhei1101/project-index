@@ -3,7 +3,13 @@ from __future__ import annotations
 import pytest
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
-from project_index.shared.narrowing import is_dict, is_list
+from project_index.shared.narrowing import (
+    as_optional_str,
+    as_yaml_list,
+    as_yaml_object,
+    is_dict,
+    is_list,
+)
 
 
 @pytest.mark.parametrize(
@@ -40,3 +46,33 @@ def test_is_list(value: object, expected: bool) -> None:
     judged = is_list(value)
     # 検証
     assert judged is expected
+
+
+def test_as_yaml_object() -> None:
+    """辞書は同じオブジェクト、辞書でない値は空の辞書（正常系）。"""
+    # 準備
+    value = {"a": 1}
+    # 実行
+    results = [as_yaml_object(item) for item in (value, [1], "a", None)]
+    # 検証
+    assert results[0] is value
+    assert results[1:] == [{}, {}, {}]
+
+
+def test_as_yaml_list() -> None:
+    """配列は同じオブジェクト、配列でない値は空の配列（正常系）。"""
+    # 準備
+    value = [1]
+    # 実行
+    results = [as_yaml_list(item) for item in (value, {"a": 1}, "a", None)]
+    # 検証
+    assert results[0] is value
+    assert results[1:] == [[], [], []]
+
+
+def test_as_optional_str() -> None:
+    """None と None でない値（正常系）。"""
+    # 実行
+    results = [as_optional_str(item) for item in (None, "a", 1)]
+    # 検証
+    assert results == [None, "a", "1"]

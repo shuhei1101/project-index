@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from project_index.main import EXIT_CONFIG_INVALID
+from project_index.shared.json_types import YamlObject, YamlValue
 
 # パッケージの中の手順のフォルダ。`{MIGRATIONS_DIR}/{kind}/{バージョン}/steps.yaml` を読む
 MIGRATIONS_DIR = "migrations"
@@ -28,8 +29,8 @@ class MigrationStep:
     path: str
     description: str
     to: str | None = None
-    value: Any = None
-    match: dict[str, Any] | None = None
+    value: YamlValue = None
+    match: YamlObject | None = None
     take: str | None = None
 
     @property

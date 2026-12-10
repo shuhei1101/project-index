@@ -34,7 +34,7 @@ data_models:
         description: 変数の表・ツールチップに出す
       - name: example
         title: 例
-        type: Any
+        type: YamlValue
         default: None
         description: 「既定の例」と、組で省いた変数の値
       - name: source
@@ -118,7 +118,7 @@ data_models:
         description: セクションの見出し
       - name: values
         title: 値
-        type: dict[str, Any]
+        type: YamlObject
         default: '{}'
         description: 変数の値。無い変数は `example` で埋める
   - name: PromptDoc
@@ -153,7 +153,7 @@ data_models:
         description: タグの行
       - name: output
         title: 出力
-        type: Any
+        type: YamlValue
         default: None
         description: 出力の行に YAML のフロー形式で出す
       - name: vars

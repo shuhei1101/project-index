@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ruamel.yaml.comments import CommentedMap
 
@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     )
     from project_index.features.validation.service import DocumentChecker
     from project_index.features.write.session import WriteSession
+    from project_index.shared.json_types import YamlMapping
 
 from project_index.features.write.body import check_body, create_body
 from project_index.features.write.document_check import check_and_commit
@@ -156,7 +157,7 @@ def _new_id(
     session: WriteSession,
     operation: CreateOp,
     table: DocumentTable,
-    columns: Mapping[str, Any],
+    columns: YamlMapping,
     created_ids: set[str],
     path_id: str | None = None,
 ) -> str:

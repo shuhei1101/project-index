@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-from typing import Any
 
 import pytest
 
@@ -23,13 +22,8 @@ from project_index.features.prompt_doc.types import (
     RenderedExample,
     RenderedMessage,
 )
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
-
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
-
+from project_index.shared.narrowing import as_yaml_object
+from tests.conftest import dig, load_yaml
 
 # 描画結果の変数の値を囲む区切り（`VALUE_MARK_PATTERN` が当てる私用領域の文字）
 MARK_START = ""
@@ -37,9 +31,9 @@ MARK_SEP = ""
 MARK_END = ""
 
 
-def _doc(**overrides: Any) -> PromptDoc:
+def _doc(**overrides: object) -> PromptDoc:
     """変換に使うキーだけを持つプロンプトを作る。"""
-    data: dict[str, Any] = {"name": "N", "kind": "llm", "lang": "en", "vars": {}, "parts": []}
+    data: dict[str, object] = {"name": "N", "kind": "llm", "lang": "en", "vars": {}, "parts": []}
     data.update(overrides)
     return PromptDoc.model_validate(data)
 
@@ -109,7 +103,7 @@ def test_prompt_to_markdown_when_part_syntax_invalid(reflection_yaml: str) -> No
     """構文の誤った部品だけを注意書きにする（正常系）。"""
     # 準備
     data = load_yaml(reflection_yaml)
-    data["parts"][3]["texts"][0]["text"] = "{% if logs %}\n- {{ logs }}\n"
+    as_yaml_object(dig(data, "parts", 3, "texts", 0))["text"] = "{% if logs %}\n- {{ logs }}\n"
     doc = PromptDoc.model_validate(data)
     # 実行
     result = prompt_to_markdown(doc)

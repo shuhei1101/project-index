@@ -49,13 +49,13 @@ functions:
     args:
       - name: data
         title: 内容
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 文書の内容
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 文書のストアの『種類のスキーマ』。空の辞書は検査しない
@@ -172,7 +172,7 @@ functions:
     args:
       - name: metadata
         title: メタデータ
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 文書のメタデータ

@@ -1,32 +1,34 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from project_index.shared.narrowing import as_yaml_object
+from tests.conftest import dig, load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
 
 
 SETTINGS_EXTRA = "# 取り込みの保持日数（コメントは保つ）\nseen_retention_days: 5\n"
 
 
-def _version(env: Any) -> str:
+def _version(env: ServerEnv) -> str:
     """端末の設定の取得の内容のバージョンを返す。"""
     return env.client.get("/settings/sources").json()["version"]
 
 
-def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]) -> None:
+def test_normal(
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
     """指した行だけを削除し、その配信元を配信から除外する（正常系）。"""
     # 準備
     extra = make_source("extra")
     env = make_server(make_source("sample"), extra, settings_extra=SETTINGS_EXTRA)
-    before = load_yaml(env.settings_path.read_text(encoding="utf-8"))["sources"][0]
+    before = as_yaml_object(
+        dig(load_yaml(env.settings_path.read_text(encoding="utf-8")), "sources", 0)
+    )
     folder_before = sorted(path.name for path in extra.folder.rglob("*"))
     served = env.handlers.registry.get("sample")
     version = _version(env)
@@ -47,7 +49,7 @@ def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]
 
 
 def test_error_when_version_outdated(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """取得した後に書き換えられた端末の設定からの削除を断る（異常系）。"""
     # 準備
@@ -67,7 +69,7 @@ def test_error_when_version_outdated(
 
 
 def test_error_when_row_not_found(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """指した ID の行が無い削除を断る（異常系）。"""
     # 準備
@@ -81,7 +83,7 @@ def test_error_when_row_not_found(
 
 
 def test_error_when_version_missing(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """expectedVersion が無い削除を断る（異常系）。"""
     # 準備
@@ -95,7 +97,7 @@ def test_error_when_version_missing(
 
 
 def test_error_when_cross_origin(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """ブラウザからの別のオリジンの削除を断る（異常系）。"""
     # 準備
@@ -115,7 +117,7 @@ UNKNOWN_KEY_EXTRA = "# MindStella の設定\nmindstella:\n  threads: 3  # 同時
 
 
 def test_normal_when_unknown_top_level_key_kept(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """最上位の知らないキーを違反にせずに 1 行を削除し、ファイルの値とコメントを残して警告で返す（正常系）。"""
     # 準備

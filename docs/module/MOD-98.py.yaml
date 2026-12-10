@@ -152,7 +152,7 @@ classes:
         summary: 子クラスが持つ追加のプロパティを辞書で返す
         scope: public
         returns:
-          type: dict[str, Any]
+          type: dict[str, object]
           description: 追加のプロパティ名 → 値。`Violation` と `SourceAccess` は辞書にする
         process: |-
           1. `dataclasses.fields` で子クラスの追加のプロパティを並べ、名前 → 値の辞書にして返す

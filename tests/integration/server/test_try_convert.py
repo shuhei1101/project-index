@@ -1,10 +1,14 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
+
+from tests.conftest import dig
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
+
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
 
 NOTE_CONFIG = (
     "name: sample\n"
@@ -44,8 +48,8 @@ def _note_files(
 
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """変換スクリプトで変換した Markdown を返す（正常系）。"""
@@ -60,14 +64,14 @@ def test_normal(
     assert not result.is_error
     assert result.data["kind"] == "note"
     assert result.data["converter"] == "scripts/convert_note.py"
-    assert result.data["markdown"].strip() == "# 変換したノート"
+    assert str(dig(result.data, "markdown")).strip() == "# 変換したノート"
     assert _listing(sample.folder) == before
     assert not converted.exists() or list(converted.iterdir()) == []
 
 
 def test_error_when_document_not_found(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """どの文書の種類にも当たらないファイルを指すと断る（異常系）。"""
@@ -82,8 +86,8 @@ def test_error_when_document_not_found(
 
 
 def test_error_when_converter_not_defined(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """converters[] を指さない種類の文書を指すと断る（異常系）。"""
@@ -102,8 +106,8 @@ def test_error_when_converter_not_defined(
 
 
 def test_error_when_convert_script_fails(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """変換スクリプトが 0 以外で終わると、終了コードと標準エラーを返す（異常系）。"""
@@ -120,7 +124,7 @@ def test_error_when_convert_script_fails(
     assert "変換に失敗した" in result.text
 
 
-def test_error_when_config_not_found(tmp_path: Path, make_server: Callable[..., Any]) -> None:
+def test_error_when_config_not_found(tmp_path: Path, make_server: Callable[..., ServerEnv]) -> None:
     """project-index.yaml の無いフォルダを指すと断る（異常系）。"""
     # 準備
     env = make_server()
@@ -133,7 +137,7 @@ def test_error_when_config_not_found(tmp_path: Path, make_server: Callable[..., 
     assert result.text.startswith("ConfigNotFoundError")
 
 
-def test_error_when_invalid_config(tmp_path: Path, make_server: Callable[..., Any]) -> None:
+def test_error_when_invalid_config(tmp_path: Path, make_server: Callable[..., ServerEnv]) -> None:
     """違反のある設定では変換せず断る（異常系）。"""
     # 準備
     env = make_server()
@@ -152,7 +156,9 @@ def test_error_when_invalid_config(tmp_path: Path, make_server: Callable[..., An
     assert _listing(folder) == before
 
 
-def test_error_when_config_parse_error(tmp_path: Path, make_server: Callable[..., Any]) -> None:
+def test_error_when_config_parse_error(
+    tmp_path: Path, make_server: Callable[..., ServerEnv]
+) -> None:
     """YAML として読めない設定では断る（異常系）。"""
     # 準備
     env = make_server()

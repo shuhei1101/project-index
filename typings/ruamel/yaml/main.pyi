@@ -3,6 +3,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import IO
 
+from ruamel.yaml.nodes import Node
+
 class Representer:
     def add_representer(
         self, data_type: type, representer: Callable[[Representer, str], object]
@@ -21,4 +23,5 @@ class YAML:
         self, mapping: int | None = None, sequence: int | None = None, offset: int | None = None
     ) -> None: ...
     def load(self, stream: Path | str | IO[str]) -> object: ...
+    def compose(self, stream: Path | str | IO[str]) -> Node | None: ...
     def dump(self, data: object, stream: Path | IO[str]) -> None: ...

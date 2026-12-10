@@ -54,7 +54,7 @@ functions:
         description: '`{kind}` に入れる'
       - name: data
         title: 内容
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: keyword
         description: '`name` から slug を作る'

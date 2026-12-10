@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import subprocess
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -14,6 +14,9 @@ from project_index.shared.errors import RestartInProgressError, UpdateFailedErro
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    import uvicorn
+
 
 type Response = tuple[int, str, str] | BaseException
 
@@ -29,9 +32,9 @@ class FakeRun:
     def __init__(self, *responses: Response) -> None:
         self.responses = list(responses)
         self.calls: list[list[str]] = []
-        self.kwargs: list[dict[str, Any]] = []
+        self.kwargs: list[dict[str, object]] = []
 
-    def __call__(self, argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+    def __call__(self, argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         self.calls.append(list(argv))
         self.kwargs.append(kwargs)
         response = self.responses.pop(0)
@@ -55,7 +58,7 @@ def clone(tmp_path: Path) -> Path:
 def control() -> RestartControl:
     """uvicorn のサーバーのスタブを取り付けた再起動の制御を返す。"""
     result = RestartControl()
-    result.attach(cast("Any", SimpleNamespace(should_exit=False)))
+    result.attach(cast("uvicorn.Server", SimpleNamespace(should_exit=False)))
     return result
 
 
@@ -107,7 +110,7 @@ def test_update_clone_when_up_to_date(monkeypatch: pytest.MonkeyPatch, clone: Pa
     """新しい commit が無ければ mdmark の CLI だけを入れ直す（正常系）。"""
     # 準備
     control = RestartControl(running_commit="aaa")
-    control.attach(cast("Any", SimpleNamespace(should_exit=False)))
+    control.attach(cast("uvicorn.Server", SimpleNamespace(should_exit=False)))
     fake = FakeRun(_ok("aaa\n"), _ok(), _ok("aaa\n"), _ok())
     _install(monkeypatch, fake)
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
@@ -130,7 +133,7 @@ def test_update_clone_when_running_process_stale(
     """取り込む commit が無くても、起動した commit と違えば起動し直す（正常系）。"""
     # 準備
     control = RestartControl(running_commit="a")
-    control.attach(cast("Any", SimpleNamespace(should_exit=False)))
+    control.attach(cast("uvicorn.Server", SimpleNamespace(should_exit=False)))
     fake = FakeRun(_ok("b\n"), _ok(), _ok("b\n"), _ok(), _ok(""), _ok())
     _install(monkeypatch, fake)
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")

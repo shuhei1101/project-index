@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -21,14 +21,15 @@ from project_index.shared.yaml_io import load_roundtrip, load_yaml
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+
 SETTINGS_V1 = 'version: "1"\nclone: /x\nlog_dir: /logs\n'
 NOW = datetime(2026, 10, 29, 12, 0, 0, tzinfo=UTC)
 BACKUP_NAME = "settings.yaml.bak-20261029T120000"
 
 
-def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
+def _step(op: str, path: str, **overrides: object) -> MigrationStep:
     """手順 1 つを作る。"""
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "version": "2",
         "op": op,
         "path": path,
@@ -37,7 +38,7 @@ def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
         "description": "手順",
     }
     values.update(overrides)
-    return MigrationStep(**values)
+    return cast("Callable[..., MigrationStep]", MigrationStep)(**values)
 
 
 @pytest.fixture

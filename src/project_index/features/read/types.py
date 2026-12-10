@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Literal, Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_serializer
 
@@ -12,6 +12,7 @@ from project_index.features.search.types import Condition, Group
 from project_index.features.sources.schema_ref import SchemaRef
 from project_index.features.sources.types import DocumentTable, SourceConfig
 from project_index.shared.api_model import ApiModel
+from project_index.shared.json_types import YamlObject
 
 
 class NavItem(ApiModel):
@@ -176,7 +177,7 @@ class SourceConfigResponse(ApiModel):
     github: GitHubTarget | None
     diff: SourceDiff
     direct_commit: SourceConfigDirectCommit
-    schemas: dict[str, dict[str, Any]] | None = None
+    schemas: dict[str, YamlObject] | None = None
 
     @field_serializer("nav")
     def serialize_nav(self, nav: SourceNav | None) -> dict[str, JsonValue] | None:
@@ -239,7 +240,7 @@ class DocumentListEntry(DocumentListItem):
     """文書の一覧の 1 件。文書の取得のメタデータに無いバージョンと値を持つ。"""
 
     version: str
-    value: dict[str, Any] | None = None
+    value: YamlObject | None = None
     # 文書の行の `search_exclude` に該当するか
     excluded: bool = False
 
@@ -257,9 +258,9 @@ class DocumentValueResponse(ApiModel):
     source: str
     ref: str
     path: str
-    value: dict[str, Any] | None
+    value: YamlObject | None
     # `schema` は BaseModel の属性と重なるため、Python の名前を変えて JSON のキーだけ `schema` にする
-    schema_: dict[str, Any] | None = Field(alias="schema")
+    schema_: YamlObject | None = Field(alias="schema")
     metadata: DocumentListItem | None
     body: str | None = None
     body_path: str | None = None
@@ -297,5 +298,5 @@ class NavAutoCount:
 
     path: str
     tab: str
-    filter: dict[str, Any] | None
+    filter: YamlObject | None
     count: int

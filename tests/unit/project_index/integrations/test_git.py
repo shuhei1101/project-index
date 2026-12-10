@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import subprocess
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -53,12 +53,12 @@ def test_run_git_when_timeout(
     monkeypatch.setenv("GIT_AUTHOR_EMAIL", "tester@example.com")
     monkeypatch.setenv("GIT_COMMITTER_NAME", "tester")
     monkeypatch.setenv("GIT_COMMITTER_EMAIL", "tester@example.com")
-    started: list[subprocess.Popen[Any]] = []
+    started: list[subprocess.Popen[bytes]] = []
     real_popen = subprocess.Popen
 
-    def recording_popen(*args: Any, **kwargs: Any) -> subprocess.Popen[Any]:
+    def recording_popen(*args: object, **kwargs: object) -> subprocess.Popen[bytes]:
         """起こした子プロセスを記録して返す。"""
-        process = real_popen(*args, **kwargs)
+        process = cast("Callable[..., subprocess.Popen[bytes]]", real_popen)(*args, **kwargs)
         started.append(process)
         return process
 

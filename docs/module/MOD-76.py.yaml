@@ -58,7 +58,7 @@ functions:
     args:
       - name: nav
         title: 画面の構成
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: '`project-index.yaml` の `nav`'
@@ -93,7 +93,7 @@ functions:
     process: |-
       1. `nav.tabs[]` の `items[]` を、`group` の `items[]` の入れ子までたどって `auto` を集める（キーのパスは `nav.tabs[{i}].items[{j}]...auto`）
       2. `auto` ごとに、タブとサイドバーの組み立てと同じ選び方（`document` と `filter`）で当たる文書を数える。条件の照合には文書の種類（行の ID）の `columns` を指定する
-      3. `NavAutoCount` にして返す
+      3. `NavAutoCount` にして返す（`filter` は `auto.filter` が辞書ならその値、辞書でなければ `None`）
     unit_tests:
       - name: test_nav_auto_counts
         case: 正常
@@ -119,7 +119,7 @@ functions:
     args:
       - name: nav
         title: 画面の構成
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: '`project-index.yaml` の `nav`'
@@ -284,4 +284,12 @@ functions:
         expected: 0 件の `auto` の 1 件
 notes:
   決まり: タブとサイドバーの組み立ては dev-docs の画面のサーバーが持つ。
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_filter_value` | `as_yaml_object`・`isinstance(raw, dict)`・辞書でなければ | 共通 / narrowing.py の `as_yaml_object`（辞書でなければ空の辞書） | 別途新規作成する: `NavAutoCount.filter` は `filter` の無い `auto` を `None` で表し、nav の警告が `None` かで警告の `path` を変える。空の辞書を返却する `as_yaml_object` では区別できない |
+
+    <!-- /table -->
 visibility: internal

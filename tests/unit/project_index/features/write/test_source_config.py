@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.sources.types import ServedSource, SourceConfig
+    from project_index.shared.json_types import YamlObject
 
 RULE_SCHEMA = "title: rule\ntype: object\n"
 CONFIG_TEXT = (
@@ -49,7 +50,7 @@ def _source(
     *,
     config: bool = True,
     write_api_config: bool = True,
-    **overrides: Any,
+    **overrides: object,
 ) -> ServedSource:
     """配信元の設定の直コミットの許可を持つ配信元を作る。"""
     direct_commit = DirectCommitConfig(branch="develop", kinds=[], config=config)
@@ -177,8 +178,8 @@ def test_read_source_config_file(
 def test_protected_key_violations() -> None:
     """書き換えられるキーだけが変わる（正常系）。"""
     # 準備
-    before = {"name": "sample", "nav": {"tabs": [{"title": "前"}]}}
-    after = {"name": "sample", "nav": {"tabs": [{"title": "後"}]}}
+    before: YamlObject = {"name": "sample", "nav": {"tabs": [{"title": "前"}]}}
+    after: YamlObject = {"name": "sample", "nav": {"tabs": [{"title": "後"}]}}
     # 実行
     result = protected_key_violations(before, after)
     # 検証
@@ -188,8 +189,8 @@ def test_protected_key_violations() -> None:
 def test_protected_key_violations_when_generators() -> None:
     """コマンドを変える（異常系）。"""
     # 準備
-    before = {"generators": [{"id": "index", "run": ["python3", "a.py"]}]}
-    after = {"generators": [{"id": "index", "run": ["sh", "-c", "rm -rf /"]}]}
+    before: YamlObject = {"generators": [{"id": "index", "run": ["python3", "a.py"]}]}
+    after: YamlObject = {"generators": [{"id": "index", "run": ["sh", "-c", "rm -rf /"]}]}
     # 実行
     result = protected_key_violations(before, after)
     # 検証
@@ -202,7 +203,7 @@ def test_protected_key_violations_when_added() -> None:
     """無かったキーを加える（異常系）。"""
     # 準備
     before = {"name": "sample"}
-    after = {"name": "sample", "worktrees": ["./other/*"]}
+    after: YamlObject = {"name": "sample", "worktrees": ["./other/*"]}
     # 実行
     result = protected_key_violations(before, after)
     # 検証

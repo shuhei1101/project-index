@@ -1,14 +1,19 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
+
+from project_index.shared.narrowing import as_yaml_list
+from tests.conftest import dig, objects
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
+
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     alias_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """alias_type を持つ行の文書の name と aliases を、指す文書の ID とともに返す（正常系）。"""
@@ -18,16 +23,21 @@ def test_normal(
     # 実行
     result = env.call("list_match_words", cwd=str(sample.folder), source="sample", format="json")
     # 検証
-    words = [(item["word"], item["id"], item["kind"]) for item in result.data["words"]]
+    words = [
+        (dig(item, "word"), dig(item, "id"), dig(item, "kind"))
+        for item in as_yaml_list(dig(result.data, "words"))
+    ]
     assert not result.is_error
     assert ("作業範囲", "scope", "name") in words
     assert ("scope", "scope", "alias") in words
     assert ("担当範囲", "scope", "alias") in words
-    assert "壊れた用語" not in {item["word"] for item in result.data["words"]}
+    assert "壊れた用語" not in {
+        str(dig(item, "word")) for item in as_yaml_list(dig(result.data, "words"))
+    }
 
 
 def test_normal_when_no_alias_type(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """alias_type を持つ行が無い配信元は空の一覧を返す（正常系）。"""
     # 準備
@@ -41,8 +51,8 @@ def test_normal_when_no_alias_type(
 
 
 def test_error_when_source_not_readable(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     alias_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """cwd が scope に当たらない配信元を断る（異常系）。"""
@@ -61,7 +71,7 @@ def test_error_when_source_not_readable(
 
 
 def test_error_when_source_not_served(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """起動時の検証で外した配信元を断る（異常系）。"""
     # 準備
@@ -76,7 +86,7 @@ def test_error_when_source_not_served(
 
 
 def test_normal_when_sqlite_rows(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """alias_type を持つ SQLite の表の行の文書の名前と別名を返却する（正常系）。"""
     from tests.integration.server.conftest import sqlite_files, write_notes_db
@@ -88,7 +98,10 @@ def test_normal_when_sqlite_rows(
     # 実行
     result = env.call("list_match_words", cwd=str(sample.folder), source="sample", format="json")
     # 検証
-    words = [(item["word"], item["id"], item["kind"]) for item in result.data["words"]]
+    words = [
+        (dig(item, "word"), dig(item, "id"), dig(item, "kind"))
+        for item in objects(dig(result.data, "words"))
+    ]
     assert ("ゲーム実況 1", "n1", "name") in words
     assert ("実況", "n1", "alias") in words
     assert ("雑談 1", "n2", "name") in words
@@ -105,8 +118,8 @@ ASSETS_ROW = (
 
 
 def test_normal_when_search_excluded(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -134,9 +147,13 @@ def test_normal_when_search_excluded(
     markdown = env.call("list_match_words", cwd=cwd, source="sample", include_excluded=True)
     # 検証
     assert not default.is_error
-    assert [(item["word"], item["id"]) for item in default.data["words"]] == [("アセット1", "a1")]
+    assert [
+        (dig(item, "word"), dig(item, "id")) for item in objects(dig(default.data, "words"))
+    ] == [("アセット1", "a1")]
     assert default.data["excluded_count"] == 1
-    assert [(item["word"], item.get("excluded")) for item in included.data["words"]] == [
+    assert [
+        (dig(item, "word"), item.get("excluded")) for item in objects(dig(included.data, "words"))
+    ] == [
         ("アセット1", None),
         ("アセット2", True),
     ]

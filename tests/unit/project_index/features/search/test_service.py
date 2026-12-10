@@ -4,7 +4,7 @@ import sys
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -44,6 +44,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from project_index.features.documents.types import Document
+    from project_index.shared.json_types import YamlObject
 
 
 TODAY = date(2026, 10, 28)
@@ -59,9 +60,9 @@ class SearchEnv:
     seen: SeenStore
     root: Path
 
-    def search(self, **request: Any) -> SearchResult:
+    def search(self, **request: object) -> SearchResult:
         return search_docs(
-            SearchRequest(cwd=str(self.root), **request),
+            SearchRequest.model_validate({"cwd": str(self.root), **request}),
             registry=self.registry,
             store=self.store,
             checker=self.checker,
@@ -87,7 +88,7 @@ def make_env(
         row_validators: list[str] | None = None,
         extra_sources: list[ServedSource] | None = None,
         documents: list[DocumentTable] | None = None,
-        schemas: dict[str, dict[str, Any]] | None = None,
+        schemas: dict[str, YamlObject] | None = None,
     ) -> SearchEnv:
         root = tmp_path / "sample"
         write_files(root, files)
@@ -813,9 +814,11 @@ def test_search_docs_when_random_without_seed(make_env: Callable[..., SearchEnv]
     # 準備
     env = make_env(TAGGED_DOCS)
 
-    def search(new_seed: Callable[[], int], **request: Any) -> SearchResult:
+    def search(new_seed: Callable[[], int], **request: object) -> SearchResult:
         return search_docs(
-            SearchRequest(cwd=str(env.root), filter=TAGGED, order_by=RANDOM, limit=2, **request),
+            SearchRequest.model_validate(
+                {"cwd": str(env.root), "filter": TAGGED, "order_by": RANDOM, "limit": 2, **request}
+            ),
             registry=env.registry,
             store=env.store,
             checker=env.checker,

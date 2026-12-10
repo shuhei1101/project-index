@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from io import StringIO
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ruamel.yaml import YAML
 
@@ -34,9 +34,10 @@ if TYPE_CHECKING:
     from project_index.features.documents.store import DocumentStore
     from project_index.features.settings.types import TerminalConfig
     from project_index.features.sources.registry import SourceRegistry
+    from project_index.shared.json_types import YamlObject
 
 
-def _dump_yaml(value: dict[str, Any]) -> str:
+def _dump_yaml(value: YamlObject) -> str:
     """スキーマを YAML の文字列にする。"""
     yaml = YAML(typ="safe", pure=True)
     yaml.default_flow_style = False

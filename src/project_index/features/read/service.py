@@ -32,6 +32,7 @@ from project_index.features.read.types import (
 from project_index.features.search.filters import exclusion_flags
 from project_index.shared.errors import DecisionNotFoundError, DocumentNotFoundError
 from project_index.shared.hashing import value_hash
+from project_index.shared.narrowing import as_optional_str
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -121,9 +122,9 @@ def _metadata(document: Document, *, common_keys: bool) -> DocumentListItem:
         path=document.path,
         kind=document.kind,
         name=str(metadata.get("name") or document.id),
-        description=metadata.get("description"),
+        description=as_optional_str(metadata.get("description")),
         tags=_tag_names(metadata.get("tags")),
-        visibility=metadata.get("visibility"),
+        visibility=as_optional_str(metadata.get("visibility")),
         body_path=document.body_path,
         common_keys=common_keys_of(metadata, path=document.path) if common_keys else None,
     )

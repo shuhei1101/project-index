@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from project_index.shared.narrowing import as_yaml_list
+from tests.conftest import contents, dig, load_yaml, objects, strings
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -11,10 +12,7 @@ if TYPE_CHECKING:
 
     import pytest
 
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
 
 
 SEEN_MARK = "（この会話で返却済み）"
@@ -65,8 +63,8 @@ def _chain_files(
 
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
@@ -79,21 +77,21 @@ def test_normal(
     deep = env.call("trace_related", format="json", **arguments)
     shallow = env.call("trace_related", format="json", depth=1, **arguments)
     # 検証
-    items = deep.data["items"]
-    assert [(item["id"], item["depth"]) for item in items] == [("doc-2", 1), ("doc-3", 2)]
-    assert items[0]["via"]["from"] == "doc-1"
-    assert items[0]["via"]["type"] == "references"
-    assert items[1]["via"]["from"] == "doc-2"
-    assert [item["id"] for item in shallow.data["items"]] == ["doc-2"]
-    assert [(item["path"], item["scope"]) for item in items] == [
+    items = as_yaml_list(deep.data["items"])
+    assert [(dig(item, "id"), dig(item, "depth")) for item in items] == [("doc-2", 1), ("doc-3", 2)]
+    assert dig(items, 0, "via", "from") == "doc-1"
+    assert dig(items, 0, "via", "type") == "references"
+    assert dig(items, 1, "via", "from") == "doc-2"
+    assert [dig(item, "id") for item in as_yaml_list(dig(shallow.data, "items"))] == ["doc-2"]
+    assert [(dig(item, "path"), dig(item, "scope")) for item in items] == [
         (f"{source.folder}/docs/doc-2.yaml", "summary"),
         (f"{source.folder}/docs/doc-3.yaml", "summary"),
     ]
 
 
 def test_normal_when_direction_in(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
@@ -108,16 +106,18 @@ def test_normal_when_direction_in(
     result = env.call("trace_related", format="json", depth=4, **arguments)
     rounded = env.call("trace_related", format="json", depth=5, **arguments)
     # 検証
-    assert [(item["id"], item["depth"]) for item in result.data["items"]] == [
+    assert [
+        (dig(item, "id"), dig(item, "depth")) for item in as_yaml_list(dig(result.data, "items"))
+    ] == [
         ("doc-2", 1),
         ("doc-1", 2),
     ]
-    assert any("4" in note for note in rounded.data["notes"])
+    assert any("4" in note for note in strings(dig(rounded.data, "notes")))
 
 
 def test_normal_when_code_paths(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
     sample_config_text: Callable[..., str],
@@ -145,15 +145,17 @@ def test_normal_when_code_paths(
         format="json",
     )
     # 検証
-    assert [(item["id"], item["depth"]) for item in result.data["items"]] == [
+    assert [
+        (dig(item, "id"), dig(item, "depth")) for item in as_yaml_list(dig(result.data, "items"))
+    ] == [
         ("doc-1", 1),
         ("doc-2", 2),
     ]
 
 
 def test_normal_when_suggest(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
     commit_all: Callable[..., str],
@@ -189,17 +191,20 @@ def test_normal_when_suggest(
     # 実行
     result = env.call("trace_related", from_ids=["doc-1"], suggest=True, format="json", **arguments)
     # 検証
-    suggestions = {item["id"]: item["signals"] for item in result.data["suggestions"]}
-    assert "co_change" in suggestions["doc-4"]
-    assert "viewed" in suggestions["doc-5"]
+    suggestions = {
+        dig(item, "id"): dig(item, "signals")
+        for item in as_yaml_list(dig(result.data, "suggestions"))
+    }
+    assert "co_change" in contents(dig(suggestions, "doc-4"))
+    assert "viewed" in contents(dig(suggestions, "doc-5"))
     assert "doc-2" not in suggestions
     assert (source.folder / "docs" / "doc-1.yaml").read_text(encoding="utf-8") == before
     assert load_yaml(before)["related"] == _link("doc-2")
 
 
 def test_normal_when_seen(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
@@ -219,15 +224,29 @@ def test_normal_when_seen(
     second = env.call("trace_related", **arguments)
     repeated = env.call("trace_related", repeat_seen=True, **arguments)
     # 検証
-    assert [item["name"] for item in first.data["items"]] == ["文書 2", "文書 3"]
-    assert [item["name"] for item in second.data["items"]] == [SEEN_MARK, SEEN_MARK]
-    assert [item["description"] for item in second.data["items"]] == [SEEN_MARK, SEEN_MARK]
-    assert all("path" not in item and "scope" not in item for item in second.data["items"])
-    assert [item["name"] for item in repeated.data["items"]] == ["文書 2", "文書 3"]
+    assert [dig(item, "name") for item in as_yaml_list(dig(first.data, "items"))] == [
+        "文書 2",
+        "文書 3",
+    ]
+    assert [dig(item, "name") for item in as_yaml_list(dig(second.data, "items"))] == [
+        SEEN_MARK,
+        SEEN_MARK,
+    ]
+    assert [dig(item, "description") for item in as_yaml_list(dig(second.data, "items"))] == [
+        SEEN_MARK,
+        SEEN_MARK,
+    ]
+    assert all(
+        "path" not in item and "scope" not in item for item in objects(dig(second.data, "items"))
+    )
+    assert [dig(item, "name") for item in as_yaml_list(dig(repeated.data, "items"))] == [
+        "文書 2",
+        "文書 3",
+    ]
 
 
 def test_error_when_document_not_found(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """無い文書・文書の無いコードのパスを起点にすると断る（異常系）。"""
     # 準備
@@ -246,7 +265,7 @@ def test_error_when_document_not_found(
 
 
 def test_error_when_invalid_argument(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """from_ids と code_paths の両方かどちらも無い呼び出しを断る（異常系）。"""
     # 準備
@@ -266,7 +285,7 @@ def test_error_when_invalid_argument(
 
 
 def test_error_when_source_not_readable(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """scope に当たらない配信元を起点にしない（異常系）。"""
     # 準備
@@ -283,8 +302,8 @@ def test_error_when_source_not_readable(
 
 
 def test_normal_when_outside_scope(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
     caplog: pytest.LogCaptureFixture,
@@ -308,15 +327,15 @@ def test_normal_when_outside_scope(
     logs = [record.getMessage() for record in caplog.records if OUTSIDE_LOG in record.getMessage()]
     assert not result.is_error
     assert result.text.splitlines()[0] == OUTSIDE_LINE
-    assert [item["id"] for item in as_json.data["items"]] == ["doc-2"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(as_json.data, "items"))] == ["doc-2"]
     assert any(cwd in message and "other" in message for message in logs)
     assert refused.is_error
     assert "SourceNotReadableError" in refused.text
 
 
 def test_normal_when_disk_storage(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
     commit_all: Callable[..., str],
@@ -345,8 +364,11 @@ def test_normal_when_disk_storage(
     by_ref = env.call("trace_related", ref="develop", **arguments)
     # 検証
     assert not result.is_error
-    assert [item["id"] for item in result.data["items"]] == ["doc-2"]
-    assert all("co_change" not in item["signals"] for item in result.data.get("suggestions", []))
+    assert [dig(item, "id") for item in as_yaml_list(dig(result.data, "items"))] == ["doc-2"]
+    assert all(
+        "co_change" not in contents(dig(item, "signals"))
+        for item in as_yaml_list(result.data.get("suggestions", []))
+    )
     assert by_ref.is_error
     assert "company は disk の配信元のため ref を指定できません" in by_ref.text
 
@@ -359,8 +381,8 @@ NESTED_N1 = (
 
 
 def test_normal_when_nested_related(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     nested_file_set: Callable[..., dict[str, str]],
 ) -> None:
     """**.refs[] の対応で最上位と入れ子の refs をまとめた related を、両方向にたどる（正常系）。"""
@@ -385,14 +407,21 @@ def test_normal_when_nested_related(
         depth=1,
     )
     # 検証
-    assert [(item["id"], item["depth"]) for item in out.data["items"]] == [("n2", 1), ("n3", 1)]
-    assert [item["via"]["type"] for item in out.data["items"]] == ["references", "references"]
-    assert [(item["id"], item["depth"]) for item in incoming.data["items"]] == [("n1", 1)]
+    assert [
+        (dig(item, "id"), dig(item, "depth")) for item in as_yaml_list(dig(out.data, "items"))
+    ] == [("n2", 1), ("n3", 1)]
+    assert [dig(item, "via", "type") for item in as_yaml_list(dig(out.data, "items"))] == [
+        "references",
+        "references",
+    ]
+    assert [
+        (dig(item, "id"), dig(item, "depth")) for item in as_yaml_list(dig(incoming.data, "items"))
+    ] == [("n1", 1)]
 
 
 def test_normal_when_worktree_metadata_changed(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_config_text: Callable[..., str],
     sample_file_set: Callable[..., dict[str, str]],
@@ -426,7 +455,9 @@ def test_normal_when_worktree_metadata_changed(
     after = env.call("trace_related", **arguments)
     # 検証
     assert not before.data.get("items")
-    assert [(item["id"], item["depth"]) for item in after.data["items"]] == [("doc-1", 1)]
+    assert [
+        (dig(item, "id"), dig(item, "depth")) for item in objects(dig(after.data, "items"))
+    ] == [("doc-1", 1)]
 
 
 ASSETS_ROW = (
@@ -439,8 +470,8 @@ ASSETS_ROW = (
 
 
 def test_normal_when_search_excluded(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
     sample_doc_text: Callable[..., str],
@@ -473,11 +504,13 @@ def test_normal_when_search_excluded(
     )
     from_excluded = env.call("trace_related", format="json", from_ids=["a2"], **arguments)
     # 検証
-    assert [item["id"] for item in default.data["items"]] == ["a1"]
+    assert [dig(item, "id") for item in objects(dig(default.data, "items"))] == ["a1"]
     assert default.data["excluded_count"] == 1
-    assert [(item["id"], item.get("excluded")) for item in included.data["items"]] == [
+    assert [
+        (dig(item, "id"), item.get("excluded")) for item in objects(dig(included.data, "items"))
+    ] == [
         ("a1", None),
         ("a2", True),
         ("d", None),
     ]
-    assert [item["id"] for item in from_excluded.data["items"]] == ["d"]
+    assert [dig(item, "id") for item in as_yaml_list(dig(from_excluded.data, "items"))] == ["d"]

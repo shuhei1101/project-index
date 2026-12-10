@@ -73,7 +73,7 @@ data_models:
         description: '`records` の配列の中の位置。ファイル 1 つで 1 件の文書は `None`'
       - name: data
         title: 内容
-        type: dict[str, Any]
+        type: YamlObject
         access: 公開
         description: ファイルか要素の内容
       - name: body
@@ -88,7 +88,7 @@ data_models:
         description: '`body_file` が指したファイルの配信元の直下からのパス。無ければ `None`'
       - name: metadata
         title: メタデータ
-        type: dict[str, Any]
+        type: YamlObject
         access: 公開
         description: '`metadata` の列名の対応で取った共通のキーの値（`METADATA_KEYS` のうち値のあるキー。`alias_type` は行の属性があればその値）'
       - name: version
@@ -269,7 +269,7 @@ data_models:
         description: '`avoid` を並びにしたもの。持たない文書は `None`'
       - name: extra
         title: ほかのエイリアスのキー
-        type: dict[str, Any]
+        type: YamlObject
         access: 公開
         default: '{}'
         description: 取り込んだスキーマの `metadata` のキーのうち上の項目以外で値を持つもの（`related`・`command`・`cwd`・`url`・`skill`・`tool`・`path`・`port`・`replacement`）

@@ -8,15 +8,21 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import httpx
 import pytest
 
+from project_index.shared.narrowing import as_yaml_object
 from project_index.shared.version import RUNNING_VERSION
+from tests.conftest import dig
 
 if TYPE_CHECKING:
+    import subprocess
     from collections.abc import Callable
+
+    from project_index.shared.json_types import YamlObject
+    from tests.integration.server.conftest import DevDocsClone, SourceSpec
 
 SETTINGS_QUERY = "src/project_index/features/settings/query.py"
 MIGRATION_STEPS = (
@@ -108,24 +114,24 @@ def _slow_update(port: int) -> tuple[socket.socket, bytes]:
     return sock, body[10:]
 
 
-def _read_result(sock: socket.socket) -> dict[str, Any]:
+def _read_result(sock: socket.socket) -> YamlObject:
     """接続が閉じるまで応答を読み、JSON-RPC の結果の辞書を返す。"""
     chunks: list[bytes] = []
     while chunk := sock.recv(65536):
         chunks.append(chunk)
     payload = b"".join(chunks).split(b"\r\n\r\n", 1)[1]
-    result: dict[str, Any] = json.loads(payload)["result"]
+    result: YamlObject = json.loads(payload)["result"]
     return result
 
 
 def test_normal(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    project_index_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    project_index_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
     fake_tools: Callable[..., FakeTools],
@@ -159,18 +165,18 @@ def test_normal(
         "mdmark": REINSTALLED_DEVELOP,
     }
     assert project_index_clone.head() == upstream
-    assert status["structuredContent"]["version"] == "0.3.0"
+    assert dig(status, "structuredContent", "version") == "0.3.0"
     assert tools.npm_calls() == [NPM_DEVELOP]
 
 
 def test_normal_when_up_to_date(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    project_index_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    project_index_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     started_count: Callable[[Path], int],
     fake_tools: Callable[..., FakeTools],
 ) -> None:
@@ -189,13 +195,13 @@ def test_normal_when_up_to_date(
         result = call_tool(client, port, "/_admin/mcp/", "update")
     time.sleep(NO_RESTART_WAIT_SEC)
     # 検証
-    data = result["structuredContent"]
-    assert data["updated"] is False
-    assert data["restarting"] is False
-    assert data["version"] == data["previous_version"]
-    assert data["commit"] == head
-    assert data["previous_commit"] == head
-    assert data["mdmark"] == REINSTALLED_DEVELOP
+    data = as_yaml_object(result["structuredContent"])
+    assert dig(data, "updated") is False
+    assert dig(data, "restarting") is False
+    assert dig(data, "version") == dig(data, "previous_version")
+    assert dig(data, "commit") == head
+    assert dig(data, "previous_commit") == head
+    assert dig(data, "mdmark") == REINSTALLED_DEVELOP
     assert tools.npm_calls() == [NPM_DEVELOP]
     assert project_index_clone.head() == head
     assert started_count(state_dir) == started
@@ -203,13 +209,13 @@ def test_normal_when_up_to_date(
 
 
 def test_normal_when_running_process_stale(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    project_index_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    project_index_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
     fake_tools: Callable[..., FakeTools],
@@ -244,19 +250,19 @@ def test_normal_when_running_process_stale(
         "mdmark": REINSTALLED_DEVELOP,
     }
     assert started_head != upstream
-    assert status["structuredContent"]["commit"] == upstream
-    assert status["structuredContent"]["version"] == "0.3.0"
+    assert dig(status, "structuredContent", "commit") == upstream
+    assert dig(status, "structuredContent", "version") == "0.3.0"
     assert tools.npm_calls() == [NPM_DEVELOP]
 
 
 def test_normal_when_migration_needed(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    project_index_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    project_index_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     started_count: Callable[[Path], int],
     fake_tools: Callable[..., FakeTools],
 ) -> None:
@@ -286,25 +292,25 @@ def test_normal_when_migration_needed(
     with httpx.Client(timeout=30) as client:
         status = call_tool(client, port, "/_admin/mcp/", "status", format="json")
     # 検証
-    data = result["structuredContent"]
-    assert data["updated"] is True
-    assert data["migration_needed"] is True
-    assert data["restarting"] is False
-    assert data["mdmark"] == REINSTALLED_DEVELOP
+    data = as_yaml_object(result["structuredContent"])
+    assert dig(data, "updated") is True
+    assert dig(data, "migration_needed") is True
+    assert dig(data, "restarting") is False
+    assert dig(data, "mdmark") == REINSTALLED_DEVELOP
     assert tools.npm_calls() == [NPM_DEVELOP]
     assert settings.read_text(encoding="utf-8") == before
-    assert status["structuredContent"]["version"] == RUNNING_VERSION
+    assert dig(status, "structuredContent", "version") == RUNNING_VERSION
     assert started_count(state_dir) == started
 
 
 def test_error_when_pull_fails(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    project_index_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    project_index_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     started_count: Callable[[Path], int],
     fake_tools: Callable[..., FakeTools],
 ) -> None:
@@ -325,7 +331,7 @@ def test_error_when_pull_fails(
         result = call_tool(client, port, "/_admin/mcp/", "update")
     time.sleep(NO_RESTART_WAIT_SEC)
     # 検証
-    text = result["content"][0]["text"]
+    text = str(dig(result, "content", 0, "text"))
     assert result["isError"] is True
     assert text.startswith("UpdateFailedError")
     assert "git pull --ff-only" in text
@@ -337,13 +343,13 @@ def test_error_when_pull_fails(
 
 
 def test_error_when_restart_in_progress(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    project_index_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    project_index_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
     sample_file_set: Callable[..., dict[str, str]],
@@ -387,18 +393,18 @@ def test_error_when_restart_in_progress(
     wait_for_restart(state_dir, port, started)
     # 検証
     assert result["isError"] is True
-    assert result["content"][0]["text"].startswith("RestartInProgressError")
+    assert str(dig(result, "content", 0, "text")).startswith("RestartInProgressError")
     assert project_index_clone.head() == head
 
 
 def test_normal_when_mdmark_absent(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    project_index_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    project_index_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
     fake_tools: Callable[..., FakeTools],
@@ -418,21 +424,21 @@ def test_normal_when_mdmark_absent(
         result = call_tool(client, port, "/_admin/mcp/", "update")
     wait_for_restart(state_dir, port, started)
     # 検証
-    data = result["structuredContent"]
-    assert data["updated"] is True
-    assert data["restarting"] is True
+    data = as_yaml_object(result["structuredContent"])
+    assert dig(data, "updated") is True
+    assert dig(data, "restarting") is True
     assert "mdmark" not in data
     assert tools.npm_calls() == []
 
 
 def test_normal_when_mdmark_reinstall_fails(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    project_index_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    project_index_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     started_count: Callable[[Path], int],
     wait_for_restart: Callable[..., None],
     fake_tools: Callable[..., FakeTools],
@@ -454,26 +460,26 @@ def test_normal_when_mdmark_reinstall_fails(
     with httpx.Client(timeout=30) as client:
         status = call_tool(client, port, "/_admin/mcp/", "status", format="json")
     # 検証
-    data = result["structuredContent"]
+    data = as_yaml_object(result["structuredContent"])
     assert result.get("isError") is not True
-    assert data["updated"] is True
-    assert data["restarting"] is True
-    assert data["mdmark"]["ref"] == "v0.13.0"
-    assert data["mdmark"]["reinstalled"] is False
-    assert "npm install -g github:shuhei1101/mdmark#v0.13.0" in data["mdmark"]["error"]
-    assert "npm error code ENOTFOUND" in data["mdmark"]["error"]
+    assert dig(data, "updated") is True
+    assert dig(data, "restarting") is True
+    assert dig(data, "mdmark", "ref") == "v0.13.0"
+    assert dig(data, "mdmark", "reinstalled") is False
+    assert "npm install -g github:shuhei1101/mdmark#v0.13.0" in str(dig(data, "mdmark", "error"))
+    assert "npm error code ENOTFOUND" in str(dig(data, "mdmark", "error"))
     assert tools.npm_calls() == ["install -g github:shuhei1101/mdmark#v0.13.0"]
-    assert status["structuredContent"]["version"] == "0.3.0"
+    assert dig(status, "structuredContent", "version") == "0.3.0"
 
 
 def test_error_when_terminal_config_invalid(
-    make_source: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
     write_settings: Callable[..., Path],
     free_port: Callable[[], int],
-    project_index_clone: Any,
-    start_serve_from_clone: Callable[..., Any],
+    project_index_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
-    call_tool: Callable[..., dict[str, Any]],
+    call_tool: Callable[..., YamlObject],
     started_count: Callable[[Path], int],
     fake_tools: Callable[..., FakeTools],
 ) -> None:
@@ -494,7 +500,7 @@ def test_error_when_terminal_config_invalid(
         result = call_tool(client, port, "/_admin/mcp/", "update")
     time.sleep(NO_RESTART_WAIT_SEC)
     # 検証
-    text = result["content"][0]["text"]
+    text = str(dig(result, "content", 0, "text"))
     assert result["isError"] is True
     assert text.startswith("TerminalConfigInvalidError")
     assert "mdmark_ref" in text

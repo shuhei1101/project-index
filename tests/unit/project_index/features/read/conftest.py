@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -19,15 +19,20 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from project_index.features.sources.types import SourceConfig
+    from project_index.main import Handlers
+    from project_index.shared.json_types import YamlObject
+    from tests.unit.project_index.conftest import FakeRegistry
+
 
 @pytest.fixture
 def make_view_env(
     tmp_path: Path,
     write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., Any],
+    make_source_config: Callable[..., SourceConfig],
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
-    make_handlers: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
+    make_handlers: Callable[..., Handlers],
 ) -> Callable[..., SimpleNamespace]:
     """文書を置いた配信元 sample と、実物の部品をまとめた配線済みの関数を作る関数を返す。
 
@@ -41,12 +46,12 @@ def make_view_env(
         converters: list[ScriptEntry] | None = None,
         converter_timeout: float = 10,
         tables: list[DocumentTable] | None = None,
-        nav: dict[str, Any] | None = None,
+        nav: YamlObject | None = None,
         extra_sources: list[ServedSource] | None = None,
         decision_folders: list[str] | None = None,
         diff_ignore_keys: list[str] | None = None,
         direct_commit: DirectCommitConfig | None = None,
-        **source_overrides: Any,
+        **source_overrides: object,
     ) -> SimpleNamespace:
         if root is None:
             root = tmp_path / "sample"

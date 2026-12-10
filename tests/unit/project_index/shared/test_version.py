@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import subprocess
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 from project_index.shared.version import HEAD_READ_TIMEOUT_SEC, read_head
 
@@ -60,7 +60,7 @@ def test_read_head_when_git_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     """git が無ければ None（正常系）。"""
 
     # 準備
-    def missing(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+    def missing(argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         raise FileNotFoundError(argv[0])
 
     monkeypatch.setattr("project_index.shared.version.subprocess.run", missing)
@@ -75,9 +75,9 @@ def test_read_head_when_timeout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     # 準備
     timeouts: list[object] = []
 
-    def slow(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+    def slow(argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         timeouts.append(kwargs.get("timeout"))
-        raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
+        raise subprocess.TimeoutExpired(argv, cast("float", kwargs["timeout"]))
 
     monkeypatch.setattr("project_index.shared.version.subprocess.run", slow)
     # 実行

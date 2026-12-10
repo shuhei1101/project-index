@@ -36,15 +36,10 @@ notes:
   例外の配置先: どの分類の関数も、呼び出し側へ返す失敗は `shared/errors.py` の子クラスで送る。スクリプトの実行の失敗（スクリプトの実行の分類）と YAML を読めないことは、それぞれの分類の例外で送り、呼び出し側が `Violation` か本文の誤りに変える。
   受け持つこと: 端末の設定の API への書き込みの要求のオリジンの確認も受け持つ。
   名前の付いた型: |-
-    YAML・JSON から読み込んだ値は `Any` でなく [YAML の値](id:MOD-266#data_models[YamlValue])・[JSON の値](id:MOD-266#data_models[JsonValue]) で受ける。
+    YAML・JSON から読み込んだ値は `Any` でなく [YAML の値](id:MOD-266#data_models[YamlValue])・[YAML のオブジェクト](id:MOD-266#data_models[YamlObject])・[YAML の読み取り専用のマッピング](id:MOD-266#data_models[YamlMapping]) で受ける。
+    書き換える引数は `YamlObject`、読むだけの引数は `YamlMapping` で受ける。
     構造が決定する値は、受けた後にモデルか `TypedDict` へ変換する。
-    置き換えは次の順に進め、置き換えたファイルを basedpyright のベースラインから除外する。
-
-    | 順 | 対象 | 置き換え |
-    | --- | --- | --- |
-    | 1 | 配信元の設定・端末の設定の読み込み（配信元の merge.py・service.py・types.py・config_rows.py、端末の設定の query.py） | 設定の値を `YamlObject` で受ける |
-    | 2 | 文書のストア・書き込み（文書の値・`data`・`set`） | 文書の値を `YamlObject` で受け、操作のモデルの値も同じ型にする |
-    | 3 | 検索・説明・管理の応答 | 応答の値を `JsonValue` で受ける |
-    | 4 | 残りの分類 | ベースラインに残ったファイルの順に置き換える |
+    JSON に書き出すだけの値（エラーの詳細・problem+json の追加の値・MCP の結果の項目の値・プロンプトの変数）は `dict[str, object]`・`Mapping[str, object]` で受ける。
+    `src/`・`tests/`・`plugins/project-index/hooks/` は明示した `Any` を持たず、basedpyright のベースラインを使用しない。
   設定と環境変数: プロセスの環境変数を参照するのは [設定](id:MOD-347-2#data_models[Settings]) と [子プロセスの環境変数](id:MOD-347-3#functions[child_process_env]) だけにする。ruff の `TID251` の `banned-api` で `os.environ` を禁止し、`project_index/shared/settings.py`・`project_index/shared/child_env.py`・`plugins/project-index/hooks/`（標準ライブラリだけで動くフック）を `per-file-ignores` で除外する。ログは [JSON Lines のフォーマッタ](id:MOD-347-1#data_models[JsonLinesFormatter]) で出力する
 visibility: internal

@@ -7,12 +7,12 @@ import importlib
 import re
 from dataclasses import dataclass
 from io import StringIO
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
 from ruamel.yaml.error import MarkedYAMLError, YAMLError
-from ruamel.yaml.nodes import MappingNode, ScalarNode, SequenceNode
+from ruamel.yaml.nodes import CollectionNode, MappingNode, Node, ScalarNode, SequenceNode
 
 if TYPE_CHECKING:
     from ruamel.yaml.main import Representer
@@ -166,35 +166,31 @@ class _YamlNode:
 def _compose(text: str, *, file: str | None) -> _YamlNode | None:
     """往復編集の YAML でノードにする（空の文字列は `None`）。"""
     # ruamel.yaml の `compose` とノードは型を持たないため、ここで型を持つ値に移す
-    yaml: Any = YAML(typ="rt", pure=True)
+    yaml = YAML(typ="rt", pure=True)
     try:
-        raw: Any = yaml.compose(text)
+        raw = yaml.compose(text)
     except MarkedYAMLError as error:
         raise _error_from(error, file, text) from error
     return None if raw is None else _to_node(raw)
 
 
-def _to_node(source: object) -> _YamlNode:
+def _to_node(source: Node) -> _YamlNode:
     """ruamel.yaml のノードを `_YamlNode` にする。"""
-    # 種類は `source` で判定し、型を持たない属性は `Any` の `raw` から取る
-    raw: Any = source
-    mapping = isinstance(source, MappingNode)
-    collection = mapping or isinstance(source, SequenceNode)
     pairs: tuple[tuple[_YamlNode, _YamlNode], ...] = ()
     items: tuple[_YamlNode, ...] = ()
     # マッピング: キーと値の組 / 配列: 要素 / スカラー: 値だけ
-    if mapping:
-        pairs = tuple((_to_node(key), _to_node(value)) for key, value in raw.value)
-    elif collection:
-        items = tuple(_to_node(item) for item in raw.value)
+    if isinstance(source, MappingNode):
+        pairs = tuple((_to_node(key), _to_node(value)) for key, value in source.value)
+    elif isinstance(source, SequenceNode):
+        items = tuple(_to_node(item) for item in source.value)
     return _YamlNode(
-        mapping=mapping,
-        flow=collection and bool(raw.flow_style),
-        start=int(raw.start_mark.index),
-        end=int(raw.end_mark.index),
-        line=int(raw.start_mark.line),
-        column=int(raw.start_mark.column),
-        scalar=str(raw.value) if isinstance(source, ScalarNode) else None,
+        mapping=isinstance(source, MappingNode),
+        flow=isinstance(source, CollectionNode) and bool(source.flow_style),
+        start=source.start_mark.index,
+        end=source.end_mark.index,
+        line=source.start_mark.line,
+        column=source.start_mark.column,
+        scalar=str(source.value) if isinstance(source, ScalarNode) else None,
         pairs=pairs,
         items=items,
     )

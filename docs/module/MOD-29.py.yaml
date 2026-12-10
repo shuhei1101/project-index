@@ -96,12 +96,12 @@ classes:
         description: 絶対パス → そのパスを持つ `_files` のキー（行ごと）。`invalidate` が `_files` 全体をたどらずに引く。`_files` へ入れる・捨てるときに一緒に更新する
       - name: _schemas
         title: スキーマのキャッシュ
-        type: dict[Path, tuple[int, int, dict[str, Any]]]
+        type: dict[Path, tuple[int, int, YamlObject]]
         access: 内部 (_)
         description: スキーマの絶対パス → (更新日時, 大きさ, 読んだスキーマ)。ワークツリーの読む場所が使う
       - name: _revision_schemas
         title: リビジョンのスキーマのキャッシュ
-        type: dict[tuple[Path, str, str], dict[str, Any]]
+        type: dict[tuple[Path, str, str], YamlObject]
         access: 内部 (_)
         description: (`repo_root`, 解いた commit, スキーマのファイルの `repo_root` からの相対パス) → `$ref` を解いたスキーマ。commit のファイルは書き換わらないので、ファイルの `stat` を取らずに引く。相対パスは `source.root.relative_to(repo_root) / table.schema_path` で、同じリポジトリの `root` の違う配信元を分ける
       - name: _dates
@@ -140,7 +140,7 @@ classes:
         description: 同じワークツリーのたどりと読み込みを 1 つずつにする。後から来た呼び出しは先の読み込みの終わりを待ち、その結果を使う。辞書への追加は `_lock` の中で行う
       - name: _startup_schemas
         title: 起動時のスキーマのキャッシュ
-        type: dict[tuple[str, str, str], dict[str, Any]]
+        type: dict[tuple[str, str, str], YamlObject]
         access: 内部 (_)
         description: (配信元の ID, 行の ID, 行の定義のハッシュ) → `$ref` を解いた起動時のスキーマ。ワークツリーの設定で作り直した配信元と配信中の配信元は、行の `schema`（`SchemaRef` の `ref` など）が違えば別のキーになる
       - name: _generation
@@ -492,7 +492,7 @@ classes:
             passing: positional
             description: 文書の行の ID
         returns:
-          type: dict[str, Any]
+          type: YamlObject
           description: JSON Schema
         process: |-
           1. `source.table(kind)` で行を引く
@@ -580,7 +580,7 @@ classes:
             passing: positional
             description: 文書の行の ID
         returns:
-          type: dict[str, Any]
+          type: YamlObject
           description: JSON Schema。`records` の行で 1 行のスキーマを取り出せないときは空の辞書
         process: |-
           1. `schema(target, kind)` で種類のスキーマを得る

@@ -4,17 +4,18 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.features.documents.fields import ANY_DEPTH_PREFIX
 from project_index.features.write.types import SkippedOperation
 from project_index.shared.errors import Violation
-from project_index.shared.narrowing import is_list
+from project_index.shared.narrowing import as_yaml_list, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from project_index.features.write.operations import GivenKeys
+    from project_index.shared.json_types import YamlMapping, YamlValue
 
 __all__ = [
     "ALL_KEY_PATTERN",
@@ -69,14 +70,14 @@ def apply_all_key(
     item: str,
     key: str,
     keys: GivenKeys,
-    data: Mapping[str, Any],
+    data: YamlMapping,
     skipped: list[SkippedOperation],
 ) -> tuple[list[dict[object, object]], bool]:
     """全ての要素のキーへの操作を当て、配列と列を削除したかを返す。"""
     if key in data:
-        elements = _rebuild(elements, item, data[key])
+        elements = _rebuild(elements, item, as_yaml_list(data[key]))
     if key in keys.set:
-        elements = _rebuild(elements, item, keys.set[key])
+        elements = _rebuild(elements, item, as_yaml_list(keys.set[key]))
     # 同じ名前を削除してから追加する
     if key in keys.remove_from:
         elements = _remove_names(elements, item, key, keys.remove_from[key], skipped)
@@ -93,7 +94,7 @@ def _remove_names(
     elements: list[dict[object, object]],
     item: str,
     key: str,
-    removed: list[Any],
+    removed: list[YamlValue],
     skipped: list[SkippedOperation],
 ) -> list[dict[object, object]]:
     """項目が `removed` の名前の要素を除き、配列に無い名前を `skipped` に足す。"""
@@ -155,7 +156,7 @@ def apply_selected_key(
     names_of: tuple[str, str],
     key: str,
     keys: GivenKeys,
-    data: Mapping[str, Any],
+    data: YamlMapping,
     *,
     label: str,
     index: int,
@@ -169,7 +170,7 @@ def apply_selected_key(
     # data・set は渡した名前の要素だけを選び直す
     for where, values in (("data", data), ("set", keys.set)):
         if key in values:
-            chosen, missing = _known(values[key], by_name, where, problem)
+            chosen, missing = _known(as_yaml_list(values[key]), by_name, where, problem)
             violations.extend(missing)
             _mark(elements, flag, item, set(chosen))
     # 同じ名前の真偽値のキーを削除してから立てる
@@ -189,7 +190,7 @@ def apply_selected_key(
 
 
 def name_violations(
-    keys: GivenKeys, data: Mapping[str, Any], collected: set[str], *, index: int
+    keys: GivenKeys, data: YamlMapping, collected: set[str], *, index: int
 ) -> list[Violation]:
     """集めたキーへの文字列の置き換えと、名前（文字列）の配列でない値を違反にする。"""
     violations = [

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -217,7 +217,7 @@ class SearchItem:
 
     id: str
     source: str | None
-    values: dict[str, Any]
+    values: dict[str, object]
     snippets: list[Snippet] = field(default_factory=list[Snippet])
     # 文書の場所と返した範囲。`ref` を渡した呼び出し・返却済み・本文を扱わない view では `None`
     path: str | None = None

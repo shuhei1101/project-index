@@ -65,7 +65,7 @@ functions:
         description: 配列への追加か
       - name: previous
         title: 書き込む前の内容
-        type: Mapping[str, Any] | None
+        type: YamlMapping | None
         required: true
         passing: keyword
         description: 書き込む前の内容

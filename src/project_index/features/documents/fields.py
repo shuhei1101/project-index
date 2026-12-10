@@ -6,16 +6,17 @@ import re
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 from project_index.shared.errors import InvalidArgumentError, Violation
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping, MutableMapping, Sequence, Set
+    from collections.abc import Iterator, Mapping, Sequence, Set
 
     from project_index.features.documents.types import Document
     from project_index.features.sources.types import DocumentTable
+    from project_index.shared.json_types import YamlMapping, YamlObject, YamlValue
 
 # 共通のキーの値の型。検索の使える項目の型と、結果の値を配列で返却するかを決める
 type MetadataFieldType = Literal["string", "array", "number"]
@@ -170,7 +171,7 @@ def _join(tokens: Sequence[str | int]) -> str:
     return text
 
 
-def get_field(data: Mapping[str, Any], path: str, *, default: object = None) -> object:
+def get_field(data: YamlMapping, path: str, *, default: object = None) -> object:
     """項目のパスで指した値を返す。"""
     tokens = parse_field_path(path)
     if isinstance(tokens[0], AnyDepth):
@@ -208,7 +209,7 @@ def _select_any_depth(data: object, rest: Sequence[Token], default: object) -> o
     return values or default
 
 
-def field_arrays(data: Mapping[str, Any], path: str) -> list[list[object]]:
+def field_arrays(data: YamlMapping, path: str) -> list[list[object]]:
     """列名が指す配列を、文書の中の元の配列のまま出現順に返す。"""
     tokens = parse_field_path(path)
     # 末尾の `[]` は配列そのものを指すものとして扱う
@@ -226,22 +227,18 @@ def field_arrays(data: Mapping[str, Any], path: str) -> list[list[object]]:
     return arrays
 
 
-def set_field(data: MutableMapping[str, Any], path: str, value: object) -> None:
+def set_field(data: YamlObject, path: str, value: object) -> None:
     """項目のパスで指した場所へ値を書く。"""
     message = "には書き込めません。`#` で始めて x-key の値で要素を指してください"
     _set_tokens(data, _plain_tokens(path, message), value, path)
 
 
-def set_field_at(
-    data: MutableMapping[str, Any], tokens: Sequence[str | int], value: object
-) -> None:
+def set_field_at(data: YamlObject, tokens: Sequence[str | int], value: object) -> None:
     """キーと位置の並びで指した場所へ値を書く（`.` を含むキーも 1 つのキー）。"""
     _set_tokens(data, tokens, value, _join(tokens))
 
 
-def _set_tokens(
-    data: MutableMapping[str, Any], tokens: Sequence[str | int], value: object, path: str
-) -> None:
+def _set_tokens(data: YamlObject, tokens: Sequence[str | int], value: object, path: str) -> None:
     """キーと位置の並びをたどって値を書く。違反の文には `path` を使う。"""
     current: object = data
     for depth, token in enumerate(tokens[:-1]):
@@ -256,7 +253,7 @@ REF_PATH_PREFIX = "#"
 
 
 def resolve_array(
-    data: MutableMapping[str, Any], schema: Mapping[str, Any], path: str, *, create: bool
+    data: YamlObject, schema: YamlMapping, path: str, *, create: bool
 ) -> object | None:
     """`add_to`・`remove_from` のキーの項目のパスを、文書の中の 1 つの値へ解いて返す。"""
     # `#` で始まるパス: スキーマの `x-key` の値で要素を指し、項目を作らない
@@ -277,7 +274,7 @@ def resolve_array(
     return _walk(data, tokens)[1]
 
 
-def array_x_key(data: Mapping[str, Any], schema: Mapping[str, Any], path: str) -> str | None:
+def array_x_key(data: YamlMapping, schema: YamlMapping, path: str) -> str | None:
     """`add_to`・`remove_from` のキーの項目のパスが指す配列のスキーマの `x-key` を返す。"""
     # キーの項目のパスをキーと位置の並びに解く（`#` で始まるパスは x-key の値で要素の位置を解く）
     if path.startswith(REF_PATH_PREFIX):
@@ -304,8 +301,8 @@ ORDER_PATTERN = re.compile(r"(.*)#(\d+)")
 
 
 def resolve_ref_path(
-    data: Mapping[str, Any],
-    schema: Mapping[str, Any],
+    data: YamlMapping,
+    schema: YamlMapping,
     path: str,
     *,
     missing_last: bool = False,
@@ -386,7 +383,7 @@ def _closing_bracket(path: str, start: int) -> int | None:
 
 def _element_position(
     elements: list[object],
-    node: Mapping[str, Any],
+    node: YamlMapping,
     value: str,
     path: str,
     parents: Sequence[str | int],
@@ -418,15 +415,15 @@ def _positions(elements: list[object], key: str, value: str) -> list[int]:
     ]
 
 
-def _property_schema(node: Mapping[str, Any], key: str) -> object:
+def _property_schema(node: YamlMapping, key: str) -> object:
     """辞書のスキーマから `key` の項目のスキーマを返す（無ければ `additionalProperties`）。"""
     properties = node.get("properties")
-    if is_dict(properties) and key in properties:
+    if isinstance(properties, dict) and key in properties:
         return properties[key]
     return node.get("additionalProperties")
 
 
-def _schema_node(root: Mapping[str, Any], node: object) -> dict[str, Any]:
+def _schema_node(root: YamlMapping, node: object) -> YamlObject:
     """スキーマの `$ref`（`#/...`）を最上位から解き、`$ref` 以外のキーを重ねた辞書を返す。"""
     current = node
     seen: set[str] = set()
@@ -439,10 +436,10 @@ def _schema_node(root: Mapping[str, Any], node: object) -> dict[str, Any]:
         target = _pointer(root, reference)
         rest = {key: value for key, value in current.items() if key != "$ref"}
         current = {**target, **rest} if is_dict(target) else rest
-    return {str(key): value for key, value in current.items()} if is_dict(current) else {}
+    return cast("YamlObject", current) if is_dict(current) else {}  # キーは文字列
 
 
-def _pointer(root: Mapping[str, Any], reference: str) -> object:
+def _pointer(root: YamlMapping, reference: str) -> object:
     """`#/a/b` の参照が指す値を返す（たどれなければ `None`）。"""
     target: object = root
     for part in reference[2:].split("/"):
@@ -488,9 +485,7 @@ def _put(
     current[last] = value
 
 
-def delete_field(
-    data: MutableMapping[str, Any], path: str, *, schema: Mapping[str, Any] | None = None
-) -> bool:
+def delete_field(data: YamlObject, path: str, *, schema: YamlMapping | None = None) -> bool:
     """項目のパスで指した値を削除する。"""
     # `#` で始まるパス: スキーマの `x-key` の値で要素を指す（解けなければ送る）
     if path.startswith(REF_PATH_PREFIX):
@@ -513,19 +508,19 @@ def delete_field(
     return True
 
 
-def resolve_metadata(data: Mapping[str, Any], table: DocumentTable) -> dict[str, Any]:
+def resolve_metadata(data: YamlMapping, table: DocumentTable) -> YamlObject:
     """文書の行の `metadata` の列名の対応で、文書の内容から共通のキーの値を取る。"""
-    result: dict[str, Any] = {}
+    result: YamlObject = {}
     for key in METADATA_KEYS:
         value = get_field(data, table.column(key))
         if value is not None:
-            result[key] = value
+            result[key] = cast("YamlValue", value)  # 文書の内容の値は YAML から読んだ値
     if table.alias_type is not None:
         result["alias_type"] = table.alias_type
     return result
 
 
-def missing_ref_fields(data: Mapping[str, Any], table: DocumentTable) -> list[tuple[str, str]]:
+def missing_ref_fields(data: YamlMapping, table: DocumentTable) -> list[tuple[str, str]]:
     """`metadata` に書いた列のうち、文書の内容に値が無い列を `(キー, 列名)` で返す。"""
     missing: list[tuple[str, str]] = []
     for key, column in table.metadata.items():
@@ -538,7 +533,7 @@ def missing_ref_fields(data: Mapping[str, Any], table: DocumentTable) -> list[tu
     return missing
 
 
-def unresolved_related(metadata: Mapping[str, Any], ids: Set[str]) -> list[str]:
+def unresolved_related(metadata: YamlMapping, ids: Set[str]) -> list[str]:
     """`related` のうち、`to` が配信元の文書の ID の集合に無い関連の `to` を返す。"""
     rows: object = metadata.get("related")
     # related が配列でない: 照合する関連が無い

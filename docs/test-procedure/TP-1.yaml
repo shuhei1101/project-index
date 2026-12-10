@@ -70,7 +70,6 @@ layers:
     description: ruff で linter・formatter の check を、basedpyright（strict と明示した `Any` の `reportExplicitAny`）で型検査を、complexipy で cognitive complexity を検査する。型検査と cognitive complexity はプロジェクト全体に回す。
     prerequisites:
       - 検査の設定は `pyproject.toml` が持つ
-      - 型検査の既存の違反は `.basedpyright/baseline.json` の基準で除く
     location: local
 id: TP-1
 visibility: internal

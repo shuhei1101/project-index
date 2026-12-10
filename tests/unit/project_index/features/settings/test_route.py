@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import httpx
 from fastapi import FastAPI
@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     import pytest
 
     from project_index.features.sources.types import SourceStatus
+    from project_index.main import Handlers
+    from project_index.shared.json_types import YamlObject
 
 SETTINGS = (
     'version: "1"\n'
@@ -56,7 +58,7 @@ class FakeRegistry(SourceRegistry):
 def test_build_settings_router_when_get(
     tmp_path: Path,
     write_files: Callable[[Path, dict[str, str]], None],
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     make_terminal_config: Callable[..., TerminalConfig],
     make_status: Callable[..., SourceStatus],
 ) -> None:
@@ -99,7 +101,7 @@ def test_build_settings_router_when_get(
 def test_build_settings_router_when_pending_reload(
     tmp_path: Path,
     write_files: Callable[[Path, dict[str, str]], None],
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     make_terminal_config: Callable[..., TerminalConfig],
     make_status: Callable[..., SourceStatus],
 ) -> None:
@@ -140,7 +142,7 @@ def test_build_settings_router_when_pending_reload(
 
 
 def test_build_settings_router_when_put(
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     make_status: Callable[..., SourceStatus],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -149,9 +151,9 @@ def test_build_settings_router_when_put(
     saved: list[list[SourceEntry]] = []
     versions: list[str] = []
 
-    def fake_save_sources(sources: list[SourceEntry], **kwargs: Any) -> SourceWriteResult:
+    def fake_save_sources(sources: list[SourceEntry], **kwargs: object) -> SourceWriteResult:
         saved.append(list(sources))
-        versions.append(kwargs["expected_version"])
+        versions.append(cast("str", kwargs["expected_version"]))
         return SourceWriteResult(statuses=[make_status("a", 0)], version="d4e5f6")
 
     monkeypatch.setattr(route_module, "save_sources", fake_save_sources)
@@ -174,7 +176,7 @@ def test_build_settings_router_when_put(
 
 
 def test_build_settings_router_when_post(
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     make_status: Callable[..., SourceStatus],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -187,7 +189,7 @@ def test_build_settings_router_when_post(
         SourceAddResult(result="exists", same=True, statuses=[], version="a1b2c3"),
     ]
 
-    def fake_add_source(source: SourceEntry, **kwargs: Any) -> SourceAddResult:
+    def fake_add_source(source: SourceEntry, **kwargs: object) -> SourceAddResult:
         return results.pop(0)
 
     monkeypatch.setattr(route_module, "add_source", fake_add_source)
@@ -215,7 +217,7 @@ def test_build_settings_router_when_loading(
     tmp_path: Path,
     write_files: Callable[[Path, dict[str, str]], None],
     make_source_dir: Callable[..., Path],
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
 ) -> None:
     """読み込みが終わるまで待ってから行に状態を重ねる（正常系）。"""
     # 準備
@@ -228,7 +230,7 @@ def test_build_settings_router_when_loading(
     app = FastAPI()
     app.state.handlers = handlers
     app.include_router(build_settings_router())
-    observed: dict[str, Any] = {}
+    observed: YamlObject = {}
 
     async def scenario() -> httpx.Response:
         transport = httpx.ASGITransport(app=app)
@@ -252,7 +254,7 @@ def test_build_settings_router_when_loading(
 def test_build_settings_router_when_get_version(
     tmp_path: Path,
     write_files: Callable[[Path, dict[str, str]], None],
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     make_terminal_config: Callable[..., TerminalConfig],
 ) -> None:
     """取得に内容のバージョンを返す（正常系）。"""
@@ -272,7 +274,7 @@ def test_build_settings_router_when_get_version(
 
 
 def test_build_settings_router_when_patch(
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     make_status: Callable[..., SourceStatus],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -281,7 +283,7 @@ def test_build_settings_router_when_patch(
     received: list[tuple[str, SourcePatch, str]] = []
 
     def fake_patch_source(
-        source_id: str, patch: SourcePatch, *, expected_version: str, **kwargs: Any
+        source_id: str, patch: SourcePatch, *, expected_version: str, **kwargs: object
     ) -> SourceWriteResult:
         received.append((source_id, patch, expected_version))
         return SourceWriteResult(statuses=[make_status("extra", 0)], version="d4e5f6")
@@ -305,7 +307,7 @@ def test_build_settings_router_when_patch(
 
 
 def test_build_settings_router_when_delete(
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     make_status: Callable[..., SourceStatus],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -314,7 +316,7 @@ def test_build_settings_router_when_delete(
     received: list[tuple[str, str]] = []
 
     def fake_delete_source(
-        source_id: str, *, expected_version: str, **kwargs: Any
+        source_id: str, *, expected_version: str, **kwargs: object
     ) -> SourceWriteResult:
         received.append((source_id, expected_version))
         return SourceWriteResult(statuses=[make_status("sample", 0)], version="d4e5f6")
@@ -335,14 +337,14 @@ def test_build_settings_router_when_delete(
 
 
 def test_build_settings_router_when_delete_without_version(
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """削除に expectedVersion が無い（異常系）。"""
     # 準備
     received: list[str] = []
 
-    def fake_delete_source(source_id: str, **kwargs: Any) -> SourceWriteResult:
+    def fake_delete_source(source_id: str, **kwargs: object) -> SourceWriteResult:
         received.append(source_id)
         return SourceWriteResult(statuses=[], version="d4e5f6")
 
@@ -360,18 +362,18 @@ def test_build_settings_router_when_delete_without_version(
 
 
 def test_build_settings_router_when_write_without_version(
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """保存・1 行の追加に expectedVersion が無い（異常系）。"""
     # 準備
     calls: list[str] = []
 
-    def fake_save_sources(sources: list[SourceEntry], **kwargs: Any) -> SourceWriteResult:
+    def fake_save_sources(sources: list[SourceEntry], **kwargs: object) -> SourceWriteResult:
         calls.append("save_sources")
         return SourceWriteResult(statuses=[], version="d4e5f6")
 
-    def fake_add_source(source: SourceEntry, **kwargs: Any) -> SourceAddResult:
+    def fake_add_source(source: SourceEntry, **kwargs: object) -> SourceAddResult:
         calls.append("add_source")
         return SourceAddResult(result="added", same=None, statuses=[], version="d4e5f6")
 
@@ -398,7 +400,7 @@ def test_build_settings_router_when_write_without_version(
 def test_build_settings_router_when_unknown_top_level_key(
     tmp_path: Path,
     write_files: Callable[[Path, dict[str, str]], None],
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     make_terminal_config: Callable[..., TerminalConfig],
     make_status: Callable[..., SourceStatus],
     monkeypatch: pytest.MonkeyPatch,
@@ -408,16 +410,18 @@ def test_build_settings_router_when_unknown_top_level_key(
     write_files(tmp_path, {"settings.yaml": "mindstella:\n  threads: 3\n" + SETTINGS})
     statuses = [make_status("a", 0, config=("/tmp/a/project-index.yaml",))]
 
-    def fake_save_sources(sources: list[SourceEntry], **kwargs: Any) -> SourceWriteResult:
+    def fake_save_sources(sources: list[SourceEntry], **kwargs: object) -> SourceWriteResult:
         return SourceWriteResult(statuses=statuses, version="d4e5f6")
 
-    def fake_add_source(source: SourceEntry, **kwargs: Any) -> SourceAddResult:
+    def fake_add_source(source: SourceEntry, **kwargs: object) -> SourceAddResult:
         return SourceAddResult(result="added", same=None, statuses=statuses, version="d4e5f6")
 
-    def fake_patch_source(source_id: str, patch: SourcePatch, **kwargs: Any) -> SourceWriteResult:
+    def fake_patch_source(
+        source_id: str, patch: SourcePatch, **kwargs: object
+    ) -> SourceWriteResult:
         return SourceWriteResult(statuses=statuses, version="d4e5f6")
 
-    def fake_delete_source(source_id: str, **kwargs: Any) -> SourceWriteResult:
+    def fake_delete_source(source_id: str, **kwargs: object) -> SourceWriteResult:
         return SourceWriteResult(statuses=statuses, version="d4e5f6")
 
     monkeypatch.setattr(route_module, "save_sources", fake_save_sources)
@@ -453,7 +457,7 @@ def test_build_settings_router_when_unknown_top_level_key(
 def test_build_settings_router_when_direct_commit(
     tmp_path: Path,
     write_files: Callable[[Path, dict[str, str]], None],
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     make_terminal_config: Callable[..., TerminalConfig],
     make_status: Callable[..., SourceStatus],
 ) -> None:
@@ -490,7 +494,7 @@ def test_build_settings_router_when_direct_commit(
 def test_build_settings_router_when_on_conflict(
     tmp_path: Path,
     write_files: Callable[[Path, dict[str, str]], None],
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
     make_terminal_config: Callable[..., TerminalConfig],
     make_status: Callable[..., SourceStatus],
 ) -> None:

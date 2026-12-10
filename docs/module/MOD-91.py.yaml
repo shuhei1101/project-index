@@ -114,7 +114,7 @@ functions:
         description: 変換する例外
       - name: fields
         title: 追加する値
-        type: dict[str, Any] | None
+        type: Mapping[str, object] | None
         required: false
         default: None
         passing: positional

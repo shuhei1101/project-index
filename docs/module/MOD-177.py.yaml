@@ -88,7 +88,7 @@ functions:
         description: 実行したツール
       - name: tool_input
         title: ツールへの入力
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: フックの入力の `tool_input`
@@ -138,7 +138,7 @@ functions:
     args:
       - name: event
         title: フックの入力
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: '`session_id`・`agent_id` を持つ stdin の JSON'

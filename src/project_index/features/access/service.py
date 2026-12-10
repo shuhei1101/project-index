@@ -6,7 +6,7 @@ import fnmatch
 import logging
 from typing import TYPE_CHECKING
 
-from project_index.features.access.types import AccessLevel, SourceAccess, Target, Workplace
+from project_index.features.access.types import Target, Workplace
 from project_index.features.history.query import resolve_ref
 from project_index.features.sources.service import load_source_at
 from project_index.integrations.git import worktree_heads
@@ -19,6 +19,7 @@ from project_index.shared.errors import (
     WorktreeNotMatchedError,
 )
 from project_index.shared.paths import match_glob, normalize_path
+from project_index.shared.source_access import AccessLevel, SourceAccess
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -160,22 +161,18 @@ def available_sources(cwd: str | None, *, registry: SourceRegistry) -> list[Sour
     path = _normalize(cwd)
     sources = registry.served()
     current = current_source(sources, path)
-    result: list[SourceAccess] = []
-    for source in sources:
-        access = access_of(source, path)
-        if access is None:
-            continue
-        result.append(
-            SourceAccess(
-                source_id=source.id,
-                access=access,
-                current=current is not None and current[0].id == source.id,
-                description=source.config.description,
-                when=list(source.config.when),
-                direct_commit_kinds=sorted(committable_kinds(source, path)),
-            )
+    return [
+        SourceAccess(
+            source_id=source.id,
+            access=access,
+            current=current is not None and current[0].id == source.id,
+            description=source.config.description,
+            when=list(source.config.when),
+            direct_commit_kinds=sorted(committable_kinds(source, path)),
         )
-    return result
+        for source in sources
+        if (access := access_of(source, path)) is not None
+    ]
 
 
 def outside_readable_sources(cwd: str | None, *, registry: SourceRegistry) -> list[ServedSource]:

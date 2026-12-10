@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.features.documents.fields import (
     get_field,
@@ -21,13 +21,12 @@ from project_index.shared.errors import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from project_index.features.documents.types import Document
     from project_index.features.sources.types import (
         DocumentTable,
     )
     from project_index.features.write.session import WriteSession
+    from project_index.shared.json_types import YamlMapping
 
 from project_index.features.write.operations import (
     CreateOp,
@@ -89,7 +88,7 @@ def check_body(
         raise invalid_argument(violations)
 
 
-def _given(operation: _BodyOp) -> tuple[str, Mapping[str, Any]]:
+def _given(operation: _BodyOp) -> tuple[str, YamlMapping]:
     """`update` は `set`、`create`・`replace` は `data` の (項目名, 値)。"""
     if isinstance(operation, UpdateOp):
         return "set", operation.set
@@ -121,7 +120,7 @@ def _has_body_path(operation: _BodyOp, column: str) -> bool:
 
 
 def _one_sided_body(
-    operation: _BodyOp, table: DocumentTable, item: str, given: Mapping[str, Any]
+    operation: _BodyOp, table: DocumentTable, item: str, given: YamlMapping
 ) -> list[Violation]:
     """`body_file` の列の値と `@body` の片方だけを渡したときの違反（両方とも無ければ本文なし）。"""
     column = table.body_file or ""

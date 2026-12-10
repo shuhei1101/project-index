@@ -441,7 +441,7 @@ data_models:
         description: タブの中の `group` の名前。入れ子は ` > ` で区切る。`None` はタブそのもの
       - name: value
         title: 中身
-        type: dict[str, Any] | None
+        type: YamlObject | None
         access: 公開
         default: None
         description: タブか項目の中身（`nav` と同じ書式）。`add`・`update` で必須

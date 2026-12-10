@@ -1,0 +1,129 @@
+$ run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && ...（TP-1 の TL-1 の run_runner）
+# 回した commit: 3f1a097（テストコードだけ。実装は未 commit）
+# fail は全て収集時の ImportError / ModuleNotFoundError で、実装が無い名前（project_index.shared.source_access・narrowing の as_yaml_object / as_yaml_list / as_optional_str・schema_check の SchemaValidator）によるもの
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 1545 items / 14 errors
+
+==================================== ERRORS ====================================
+__ ERROR collecting tests/unit/project_index/features/access/test_service.py ___
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/access/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/access/test_service.py:37: in <module>
+    from project_index.shared.source_access import SourceAccess
+E   ModuleNotFoundError: No module named 'project_index.shared.source_access'
+___ ERROR collecting tests/unit/project_index/features/admin/test_service.py ___
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/admin/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/admin/test_service.py:37: in <module>
+    from project_index.shared.narrowing import as_yaml_list
+E   ImportError: cannot import name 'as_yaml_list' from 'project_index.shared.narrowing' (/home/runner/work/project-index/project-index/src/project_index/shared/narrowing.py)
+__ ERROR collecting tests/unit/project_index/features/describe/test_render.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/describe/test_render.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/describe/test_render.py:15: in <module>
+    from project_index.shared.source_access import SourceAccess
+E   ModuleNotFoundError: No module named 'project_index.shared.source_access'
+_ ERROR collecting tests/unit/project_index/features/describe/test_service.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/describe/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/describe/test_service.py:30: in <module>
+    from project_index.shared.narrowing import as_yaml_object
+E   ImportError: cannot import name 'as_yaml_object' from 'project_index.shared.narrowing' (/home/runner/work/project-index/project-index/src/project_index/shared/narrowing.py)
+_ ERROR collecting tests/unit/project_index/features/describe/test_warnings.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/describe/test_warnings.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/describe/test_warnings.py:10: in <module>
+    from project_index.shared.source_access import SourceAccess
+E   ModuleNotFoundError: No module named 'project_index.shared.source_access'
+_ ERROR collecting tests/unit/project_index/features/documents/test_aliases.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_aliases.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_aliases.py:7: in <module>
+    from project_index.shared.narrowing import as_yaml_list, as_yaml_object
+E   ImportError: cannot import name 'as_yaml_list' from 'project_index.shared.narrowing' (/home/runner/work/project-index/project-index/src/project_index/shared/narrowing.py)
+_ ERROR collecting tests/unit/project_index/features/documents/test_schema.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_schema.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_schema.py:15: in <module>
+    from project_index.shared.narrowing import as_yaml_object
+E   ImportError: cannot import name 'as_yaml_object' from 'project_index.shared.narrowing' (/home/runner/work/project-index/project-index/src/project_index/shared/narrowing.py)
+__ ERROR collecting tests/unit/project_index/features/documents/test_store.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_store.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_store.py:25: in <module>
+    from project_index.shared.narrowing import as_yaml_object
+E   ImportError: cannot import name 'as_yaml_object' from 'project_index.shared.narrowing' (/home/runner/work/project-index/project-index/src/project_index/shared/narrowing.py)
+_ ERROR collecting tests/unit/project_index/features/prompt_doc/test_markdown.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/prompt_doc/test_markdown.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/prompt_doc/test_markdown.py:25: in <module>
+    from project_index.shared.narrowing import as_yaml_object
+E   ImportError: cannot import name 'as_yaml_object' from 'project_index.shared.narrowing' (/home/runner/work/project-index/project-index/src/project_index/shared/narrowing.py)
+_ ERROR collecting tests/unit/project_index/features/settings/test_service.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/settings/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/settings/test_service.py:23: in <module>
+    from project_index.shared.narrowing import as_yaml_list, as_yaml_object
+E   ImportError: cannot import name 'as_yaml_list' from 'project_index.shared.narrowing' (/home/runner/work/project-index/project-index/src/project_index/shared/narrowing.py)
+__ ERROR collecting tests/unit/project_index/features/sources/test_service.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/sources/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_service.py:38: in <module>
+    from project_index.shared.narrowing import as_yaml_list
+E   ImportError: cannot import name 'as_yaml_list' from 'project_index.shared.narrowing' (/home/runner/work/project-index/project-index/src/project_index/shared/narrowing.py)
+_____ ERROR collecting tests/unit/project_index/server/mcp/test_result.py ______
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/server/mcp/test_result.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/mcp/test_result.py:28: in <module>
+    from project_index.shared.source_access import SourceAccess
+E   ModuleNotFoundError: No module named 'project_index.shared.source_access'
+______ ERROR collecting tests/unit/project_index/shared/test_narrowing.py ______
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/shared/test_narrowing.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_narrowing.py:6: in <module>
+    from project_index.shared.narrowing import (
+E   ImportError: cannot import name 'as_optional_str' from 'project_index.shared.narrowing' (/home/runner/work/project-index/project-index/src/project_index/shared/narrowing.py)
+____ ERROR collecting tests/unit/project_index/shared/test_schema_check.py _____
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/shared/test_schema_check.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_schema_check.py:9: in <module>
+    from project_index.shared.schema_check import (
+E   ImportError: cannot import name 'SchemaValidator' from 'project_index.shared.schema_check' (/home/runner/work/project-index/project-index/src/project_index/shared/schema_check.py)
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/access/test_service.py
+ERROR tests/unit/project_index/features/admin/test_service.py
+ERROR tests/unit/project_index/features/describe/test_render.py
+ERROR tests/unit/project_index/features/describe/test_service.py
+ERROR tests/unit/project_index/features/describe/test_warnings.py
+ERROR tests/unit/project_index/features/documents/test_aliases.py
+ERROR tests/unit/project_index/features/documents/test_schema.py
+ERROR tests/unit/project_index/features/documents/test_store.py
+ERROR tests/unit/project_index/features/prompt_doc/test_markdown.py
+ERROR tests/unit/project_index/features/settings/test_service.py
+ERROR tests/unit/project_index/features/sources/test_service.py
+ERROR tests/unit/project_index/server/mcp/test_result.py
+ERROR tests/unit/project_index/shared/test_narrowing.py
+ERROR tests/unit/project_index/shared/test_schema_check.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 14 errors during collection !!!!!!!!!!!!!!!!!!!
+============================== 14 errors in 4.36s ==============================
+exit=1 run=https://github.com/shuhei1101/project-index/actions/runs/48633548156

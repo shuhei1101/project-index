@@ -67,12 +67,12 @@ functions:
     args:
       - name: event
         title: フックの入力
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: stdin の JSON
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: 書き換えた入力
     process: |-
       1. `tool_input` をコピーする

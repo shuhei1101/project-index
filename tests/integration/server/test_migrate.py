@@ -1,20 +1,16 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
 from project_index.__main__ import main
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from project_index.shared.narrowing import as_yaml_object
+from tests.conftest import dig, load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
-
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
 
 
 SETTINGS_V1 = 'version: "1"\nclone: /x\nlog_dir: /logs\n'
@@ -107,14 +103,14 @@ def test_normal_when_source_config(tmp_path: Path, settings_file: Path) -> None:
     code = main(["migrate", "--source", str(config), "--allow-destructive"])
     # 検証
     value = load_yaml(config.read_text(encoding="utf-8"))
-    row = value["documents"][0]
+    row = as_yaml_object(dig(value, "documents", 0))
     assert code == 0
     assert value["version"] == "3"
     assert "tags" not in value
     assert (folder / "tags.yaml").exists()
     assert "type" not in row
-    assert row["metadata"] == {"name": "title"}
-    assert row["alias_type"] == "term"
+    assert dig(row, "metadata") == {"name": "title"}
+    assert dig(row, "alias_type") == "term"
     assert settings_file.read_text(encoding="utf-8") == SETTINGS_V1
 
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.features.sources.merge import merge_configs
 
@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 def test_merge_configs() -> None:
     """値を上書きしテーブルを行ごとに重ねる（正常系）。"""
     # 準備
-    values: list[dict[str, Any]] = [
+    values: list[YamlObject] = [
         {"description": "a", "documents": [{"id": "x", "paths": ["a/*"]}]},
         {
             "description": "b",
@@ -28,7 +28,7 @@ def test_merge_configs() -> None:
 def test_merge_configs_when_nested_object() -> None:
     """オブジェクトを再帰で重ねる（正常系）。"""
     # 準備
-    values: list[dict[str, Any]] = [
+    values: list[YamlObject] = [
         {"visibility": {"key": "v", "public": ["p"]}},
         {"visibility": {"public": ["q"]}},
     ]
@@ -41,7 +41,7 @@ def test_merge_configs_when_nested_object() -> None:
 def test_merge_configs_when_value_array() -> None:
     """値の配列は置き換える（正常系）。"""
     # 準備
-    values: list[dict[str, Any]] = [{"worktrees": ["a", "b"]}, {"worktrees": ["c"]}]
+    values: list[YamlObject] = [{"worktrees": ["a", "b"]}, {"worktrees": ["c"]}]
     # 実行
     result = merge_configs(values)
     # 検証

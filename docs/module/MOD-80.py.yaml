@@ -52,7 +52,7 @@ functions:
     args:
       - name: current
         title: 今の内容
-        type: Mapping[str, Any] | None
+        type: YamlMapping | None
         required: true
         passing: positional
         description: '`create` は `None`'
@@ -64,7 +64,7 @@ functions:
         description: 当てる操作
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any] | None
+        type: YamlMapping | None
         required: false
         default: None
         passing: keyword
@@ -77,7 +77,7 @@ functions:
         passing: keyword
         description: 何もしなかった `unset` の要素・`remove_from` のキーを末尾へ足す並び。`None` なら集めない。項目のパスは当てた操作のキー（列名へ読み替えた後）
     returns:
-      type: dict[str, Any]
+      type: YamlObject
       description: 新しい内容（`current` は書き換えない）
     process: |-
       1. `data`・`set` の `@body` のキーと、`field` が `@body` の `text_edits` は当てずに除く（本文の適用が当てる）
@@ -341,7 +341,7 @@ functions:
         description: '`create` は `kind` の行、`update`・`replace` は文書の種類の行'
       - name: current
         title: 今の内容
-        type: Mapping[str, Any] | None
+        type: YamlMapping | None
         required: true
         passing: positional
         description: '`update` は文書の今の内容。`create`・`replace` は `None`'

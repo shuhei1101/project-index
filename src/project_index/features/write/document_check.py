@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.features.write.hints import attach_schema_hints
 from project_index.shared.errors import (
@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from project_index.features.validation.markdown import UncheckedKey
     from project_index.features.validation.service import DocumentChecker
     from project_index.features.write.session import WriteSession
+    from project_index.shared.json_types import YamlMapping
 
 from project_index.features.write.session import new_document
 
@@ -39,7 +40,7 @@ def check_and_commit(
     index: int | None,
     doc_id: str | None,
     new: bool,
-    previous: Mapping[str, Any] | None,
+    previous: YamlMapping | None,
     bodies: Mapping[str, str] | None = None,
 ) -> tuple[Document, list[UncheckedKey]]:
     """新しい内容を文書にして検査し、通れば記録する（点検できなかった Markdown のキーも返す）。"""

@@ -6,14 +6,18 @@ import socket
 import time
 import urllib.error
 from contextlib import closing, contextmanager
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
+    from contextlib import AbstractContextManager
     from pathlib import Path
     from types import ModuleType
+
+    from project_index.shared.json_types import YamlObject
+    from tests.unit.plugins.project_index.hooks.conftest import ReceivedBodies
 
 
 def _free_port() -> int:
@@ -274,7 +278,7 @@ def test_start_server_when_no_venv(load_hook: Callable[[str], ModuleType], tmp_p
 
 def test_request_forget(
     load_hook: Callable[[str], ModuleType],
-    context_server: Callable[..., Any],
+    context_server: Callable[..., AbstractContextManager[ReceivedBodies]],
 ) -> None:
     """本文を POST する（正常系）。"""
     # 準備
@@ -290,14 +294,14 @@ def test_request_forget(
 
 def test_request_forget_when_timeout(
     load_hook: Callable[[str], ModuleType],
-    context_server: Callable[..., Any],
+    context_server: Callable[..., AbstractContextManager[ReceivedBodies]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """`FORGET_TIMEOUT_SEC` で打ち切る（異常系）。"""
     # 準備
     hook = load_hook("session_start")
     monkeypatch.setattr(hook, "FORGET_TIMEOUT_SEC", 1)
-    payload: dict[str, Any] = {"session_id": "s1", "reason": "compact"}
+    payload: YamlObject = {"session_id": "s1", "reason": "compact"}
     started = time.monotonic()
     # 実行
     with context_server({"forgotten": True}, hold_sec=2) as server, pytest.raises(TimeoutError):

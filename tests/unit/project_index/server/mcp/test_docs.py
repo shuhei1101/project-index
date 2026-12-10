@@ -7,7 +7,7 @@ import re
 import threading
 import time
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 from mcp.types import CallToolResult, TextContent
 
@@ -37,14 +37,19 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     import pytest
+    from mcp.types import Tool
 
     from project_index.features.access.types import Target
+    from project_index.features.prompt_doc.runtime import PromptSet
     from project_index.features.settings.types import SourceEntry, TerminalConfig
-    from project_index.features.sources.types import ServedSource
+    from project_index.features.sources.types import ServedSource, SourceConfig
+    from project_index.main import Handlers
     from project_index.shared.deadline import CallLimits
+    from project_index.shared.json_types import YamlObject
+    from tests.unit.project_index.conftest import FakeRegistry
 
 
-def test_build_docs_mcp(make_mcp_handlers: Callable[..., Any]) -> None:
+def test_build_docs_mcp(make_mcp_handlers: Callable[..., Handlers]) -> None:
     """ツールと注釈（正常系）。"""
     # 準備
     mcp = build_docs_mcp(make_mcp_handlers())
@@ -62,7 +67,7 @@ def test_build_docs_mcp(make_mcp_handlers: Callable[..., Any]) -> None:
 
 
 def test_build_docs_mcp_when_instructions(
-    make_mcp_handlers: Callable[..., Any], bundled_prompts: Any
+    make_mcp_handlers: Callable[..., Handlers], bundled_prompts: PromptSet
 ) -> None:
     """instructions をプロンプトの YAML から描画する（正常系）。"""
     from mcp import Client
@@ -88,13 +93,13 @@ def test_build_docs_mcp_when_instructions(
 
 
 def test_build_docs_mcp_when_call(
-    make_mcp_handlers: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+    make_mcp_handlers: Callable[..., Handlers], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """サービスへの受け渡し（正常系）。"""
     # 準備
     received: list[SearchRequest] = []
 
-    def fake_search_docs(request: SearchRequest, **kwargs: Any) -> SearchResult:
+    def fake_search_docs(request: SearchRequest, **kwargs: object) -> SearchResult:
         received.append(request)
         return SearchResult(total_count=0, returned=0, view="summary")
 
@@ -110,14 +115,14 @@ def test_build_docs_mcp_when_call(
 
 
 def test_build_docs_mcp_when_foreground(
-    make_mcp_handlers: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+    make_mcp_handlers: Callable[..., Handlers], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """サービスの処理の間だけ要求の応答中になる（正常系）。"""
     # 準備
     handlers = make_mcp_handlers()
     seen: list[bool] = []
 
-    def fake_search_docs(request: SearchRequest, **kwargs: Any) -> SearchResult:
+    def fake_search_docs(request: SearchRequest, **kwargs: object) -> SearchResult:
         seen.append(handlers.gate.active)
         return SearchResult(total_count=0, returned=0, view="summary")
 
@@ -130,24 +135,24 @@ def test_build_docs_mcp_when_foreground(
     assert handlers.gate.active is False
 
 
-def _fixed_lock_keys(_request: WriteRequest, **_kwargs: Any) -> WriteLockKeys:
+def _fixed_lock_keys(_request: WriteRequest, **_kwargs: object) -> WriteLockKeys:
     """書き込みの排他のキーの解決の偽物（配信元 sample だけを握る）。"""
     return WriteLockKeys(repo=None, source_id="sample")
 
 
 def test_build_docs_mcp_when_error(
-    make_mcp_handlers: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+    make_mcp_handlers: Callable[..., Handlers], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """エラーの変換（正常系）。"""
 
     # 準備
-    def failing_write_docs(*args: Any, **kwargs: Any) -> Any:
+    def failing_write_docs(*args: object, **kwargs: object) -> WriteResult:
         raise UnknownKindError(message="種類がありません", kinds=["rules"])
 
     monkeypatch.setattr(docs_tools_module, "write_docs", failing_write_docs)
     monkeypatch.setattr(docs_tools_module, "write_lock_keys", _fixed_lock_keys)
     mcp = build_docs_mcp(make_mcp_handlers())
-    arguments: dict[str, Any] = {"operations": [{"op": "create", "kind": "x", "data": {}}]}
+    arguments: YamlObject = {"operations": [{"op": "create", "kind": "x", "data": {}}]}
     # 実行
     result = asyncio.run(mcp.call_tool("write_docs", arguments))
     # 検証
@@ -158,7 +163,7 @@ def test_build_docs_mcp_when_error(
 
 
 def test_build_docs_mcp_when_descriptions(
-    make_mcp_handlers: Callable[..., Any], bundled_prompts: Any
+    make_mcp_handlers: Callable[..., Handlers], bundled_prompts: PromptSet
 ) -> None:
     """ツールの説明をプロンプトの YAML から描画する（正常系）。"""
     # 準備
@@ -204,9 +209,9 @@ def test_build_docs_mcp_when_loading(
     registry = SourceRegistry(loading=True)
     handlers = dataclasses.replace(build_handlers(terminal, load_settings()), registry=registry)
     mcp = build_docs_mcp(handlers)
-    observed: dict[str, Any] = {}
+    observed: dict[str, object] = {}
 
-    async def scenario() -> list[Any]:
+    async def scenario() -> list[object]:
         calls = [
             asyncio.ensure_future(
                 mcp.call_tool(
@@ -228,7 +233,9 @@ def test_build_docs_mcp_when_loading(
     # 実行
     results = asyncio.run(scenario())
     # 検証
-    assert {tool.name for tool in observed["tools"]} == {row.name for row in DOCS_TOOLS}
+    assert {tool.name for tool in cast("list[Tool]", observed["tools"])} == {
+        row.name for row in DOCS_TOOLS
+    }
     assert observed["done_before"] == [False] * 13
     assert observed["executor_threads"] == []
     assert len(results) == 13
@@ -287,12 +294,12 @@ def test_docs_mcp_server_when_discover() -> None:
 
 
 def _guided_registry(
-    make_registry: Callable[..., Any],
-    make_served_source: Callable[..., Any],
-    make_source_config: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
+    make_served_source: Callable[..., ServedSource],
+    make_source_config: Callable[..., SourceConfig],
     monkeypatch: pytest.MonkeyPatch,
     guides: list[tuple[str, list[str]]],
-) -> tuple[Any, list[list[str]]]:
+) -> tuple[FakeRegistry, list[list[str]]]:
     """`(ID, when)` の配信元を並べた配信元の一覧の偽物と、裏の確認を依頼された ID の記録を返す。"""
     sources = [
         make_served_source(id=source_id, config=make_source_config(when=when))
@@ -310,10 +317,10 @@ def _guided_registry(
 
 
 def test_docs_instructions(
-    make_mcp_handlers: Callable[..., Any],
-    make_registry: Callable[..., Any],
-    make_served_source: Callable[..., Any],
-    make_source_config: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
+    make_registry: Callable[..., FakeRegistry],
+    make_served_source: Callable[..., ServedSource],
+    make_source_config: Callable[..., SourceConfig],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """使う場面を持つ配信元を端末の設定の順に並べる（正常系）。"""
@@ -342,10 +349,10 @@ def test_docs_instructions(
 
 
 def test_docs_instructions_when_exceeds_limit(
-    make_mcp_handlers: Callable[..., Any],
-    make_registry: Callable[..., Any],
-    make_served_source: Callable[..., Any],
-    make_source_config: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
+    make_registry: Callable[..., FakeRegistry],
+    make_served_source: Callable[..., ServedSource],
+    make_source_config: Callable[..., SourceConfig],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """上限を超える配信元を末尾から除く（正常系）。"""
@@ -367,11 +374,11 @@ def test_docs_instructions_when_exceeds_limit(
 
 
 def test_docs_instructions_when_no_source_guide(
-    make_mcp_handlers: Callable[..., Any],
-    make_registry: Callable[..., Any],
-    make_served_source: Callable[..., Any],
-    make_source_config: Callable[..., Any],
-    bundled_prompts: Any,
+    make_mcp_handlers: Callable[..., Handlers],
+    make_registry: Callable[..., FakeRegistry],
+    make_served_source: Callable[..., ServedSource],
+    make_source_config: Callable[..., SourceConfig],
+    bundled_prompts: PromptSet,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """使う場面を持つ配信元が無い（正常系）。"""
@@ -414,14 +421,14 @@ def test_wait_target() -> None:
 
 
 def test_build_docs_mcp_when_unexpected_error(
-    make_mcp_handlers: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """想定外の例外を isError にする（正常系）。"""
 
     # 準備
-    def failing_search_docs(*args: Any, **kwargs: Any) -> Any:
+    def failing_search_docs(*args: object, **kwargs: object) -> SearchResult:
         raise GitError(["archive", "abc"], -1, "20 秒を超えたため止めました", timed_out=True)
 
     monkeypatch.setattr(docs_tools_module, "search_docs", failing_search_docs)
@@ -439,7 +446,7 @@ def test_build_docs_mcp_when_unexpected_error(
 
 
 def test_build_docs_mcp_when_limits(
-    make_mcp_handlers: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
     make_terminal_config: Callable[..., TerminalConfig],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -447,15 +454,15 @@ def test_build_docs_mcp_when_limits(
     # 準備
     received: list[CallLimits] = []
 
-    def recording_write_docs(request: WriteRequest, **kwargs: Any) -> WriteResult:
-        received.append(kwargs["limits"])
+    def recording_write_docs(request: WriteRequest, **kwargs: object) -> WriteResult:
+        received.append(cast("CallLimits", kwargs["limits"]))
         return WriteResult(applied=False, results=[])
 
     monkeypatch.setattr(docs_tools_module, "write_docs", recording_write_docs)
     monkeypatch.setattr(docs_tools_module, "write_lock_keys", _fixed_lock_keys)
     handlers = make_mcp_handlers(terminal=make_terminal_config(write_deadline_sec=32))
     mcp = build_docs_mcp(handlers)
-    arguments: dict[str, Any] = {"operations": [{"op": "create", "kind": "x", "data": {}}]}
+    arguments: YamlObject = {"operations": [{"op": "create", "kind": "x", "data": {}}]}
     # 実行
     asyncio.run(mcp.call_tool("write_docs", arguments))
     # 検証
@@ -474,11 +481,11 @@ def _worktree_target(
     return make_target(source, base=worktree, worktree=worktree)
 
 
-def _fake_store(*, loaded: bool, release: threading.Event | None = None) -> Any:
+def _fake_store(*, loaded: bool, release: threading.Event | None = None) -> SimpleNamespace:
     """読み込み済みかを決めた文書のストアの偽物（`load` の呼び出しを記録し、`release` まで止まる）。"""
-    calls: list[Any] = []
+    calls: list[object] = []
 
-    def load(target: Any) -> None:
+    def load(target: Target) -> None:
         calls.append(target)
         if release is not None:
             release.wait(timeout=10)
@@ -506,7 +513,7 @@ def _returning(value: object) -> Callable[..., object]:
 
 def test_ensure_worktree(
     tmp_path: Path,
-    make_mcp_handlers: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
     make_served_source: Callable[..., ServedSource],
     make_target: Callable[..., Target],
     monkeypatch: pytest.MonkeyPatch,
@@ -517,7 +524,7 @@ def test_ensure_worktree(
     monkeypatch.setattr(docs_module, "resolve_read_targets", _returning([target]), raising=False)
     store = _fake_store(loaded=False)
     handlers = make_mcp_handlers(store=store)
-    loads: dict[Path, Any] = {}
+    loads: dict[Path, asyncio.Future[object]] = {}
 
     async def scenario() -> None:
         await docs_module._ensure_worktree(SearchRequest(source="sample"), handlers, loads)  # pyright: ignore[reportPrivateUsage]
@@ -532,7 +539,7 @@ def test_ensure_worktree(
 
 def test_ensure_worktree_when_loaded(
     tmp_path: Path,
-    make_mcp_handlers: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
     make_served_source: Callable[..., ServedSource],
     make_target: Callable[..., Target],
     monkeypatch: pytest.MonkeyPatch,
@@ -551,7 +558,7 @@ def test_ensure_worktree_when_loaded(
 
 def test_ensure_worktree_when_slow(
     tmp_path: Path,
-    make_mcp_handlers: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
     make_terminal_config: Callable[..., TerminalConfig],
     make_served_source: Callable[..., ServedSource],
     make_target: Callable[..., Target],
@@ -566,7 +573,7 @@ def test_ensure_worktree_when_slow(
     handlers = make_mcp_handlers(
         store=store, terminal=make_terminal_config(worktree_load_wait_sec=1)
     )
-    loads: dict[Path, Any] = {}
+    loads: dict[Path, asyncio.Future[object]] = {}
     request = SearchRequest(source="sample")
     ensure = docs_module._ensure_worktree  # pyright: ignore[reportPrivateUsage]
 
@@ -590,7 +597,7 @@ def test_ensure_worktree_when_slow(
 
 def test_ensure_worktree_when_write(
     tmp_path: Path,
-    make_mcp_handlers: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
     make_terminal_config: Callable[..., TerminalConfig],
     make_served_source: Callable[..., ServedSource],
     make_target: Callable[..., Target],
@@ -605,7 +612,7 @@ def test_ensure_worktree_when_write(
     handlers = make_mcp_handlers(
         store=store, terminal=make_terminal_config(worktree_load_wait_sec=1)
     )
-    loads: dict[Path, Any] = {}
+    loads: dict[Path, asyncio.Future[object]] = {}
     request = WriteRequest(operations=[])
     ensure = docs_module._ensure_worktree  # pyright: ignore[reportPrivateUsage]
 
@@ -624,7 +631,7 @@ def test_ensure_worktree_when_write(
 
 def test_ensure_worktree_when_reload_slow(
     tmp_path: Path,
-    make_mcp_handlers: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
     make_terminal_config: Callable[..., TerminalConfig],
     make_served_source: Callable[..., ServedSource],
     make_target: Callable[..., Target],
@@ -648,7 +655,7 @@ def test_ensure_worktree_when_reload_slow(
     handlers = make_mcp_handlers(
         store=store, terminal=make_terminal_config(worktree_load_wait_sec=1)
     )
-    loads: dict[Path, Any] = {}
+    loads: dict[Path, asyncio.Future[object]] = {}
     ensure = docs_module._ensure_worktree  # pyright: ignore[reportPrivateUsage]
 
     async def scenario() -> tuple[BaseException | None, float]:
@@ -670,7 +677,7 @@ def test_ensure_worktree_when_reload_slow(
 
 
 def test_ensure_worktree_when_unresolved(
-    make_mcp_handlers: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
 ) -> None:
     """場所を解けない要求は待たずにサービスへ渡す（正常系）。"""
     # 準備
@@ -683,16 +690,16 @@ def test_ensure_worktree_when_unresolved(
 
 
 def test_build_docs_mcp_when_write_gate(
-    make_mcp_handlers: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+    make_mcp_handlers: Callable[..., Handlers], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """書き込みの関所を待つ間は実行スロットを持たない（正常系）。"""
     # 準備
     called: list[str] = []
 
-    def fake_write_lock_keys(request: WriteRequest, **kwargs: Any) -> WriteLockKeys:
+    def fake_write_lock_keys(request: WriteRequest, **kwargs: object) -> WriteLockKeys:
         return WriteLockKeys(repo=None, source_id=request.cwd or "")
 
-    def fake_write_docs(request: WriteRequest, **kwargs: Any) -> WriteResult:
+    def fake_write_docs(request: WriteRequest, **kwargs: object) -> WriteResult:
         called.append(request.cwd or "")
         return WriteResult(applied=False, results=[])
 
@@ -701,7 +708,7 @@ def test_build_docs_mcp_when_write_gate(
     gates = WriteGates()
     mcp = build_docs_mcp(make_mcp_handlers(write_gates=gates))
 
-    def arguments(cwd: str) -> dict[str, Any]:
+    def arguments(cwd: str) -> YamlObject:
         return {"cwd": cwd, "operations": [{"op": "create", "kind": "x", "data": {}}]}
 
     async def scenario() -> tuple[list[str], list[str]]:

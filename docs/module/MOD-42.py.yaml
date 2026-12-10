@@ -162,12 +162,12 @@ functions:
         description: '`PromptDoc.vars`'
       - name: values
         title: 組の値
-        type: Mapping[str, Any]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: '`PromptExample.values`。「既定の例」は空'
     returns:
-      type: tuple[dict[str, Any], list[str]]
+      type: tuple[dict[str, object], list[str]]
       description: パス付きの値と、型の合わない値の理由
     process: |-
       1. `values` に無い変数で `example` を持つものを `example` で埋める
@@ -266,7 +266,7 @@ functions:
         description: '`compile_parts` の結果'
       - name: values
         title: 組の値
-        type: Mapping[str, Any]
+        type: Mapping[str, object]
         required: true
         passing: keyword
         description: '`PromptExample.values`（「既定の例」は空）'

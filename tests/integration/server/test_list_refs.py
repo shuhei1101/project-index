@@ -1,15 +1,17 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
+
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
@@ -34,7 +36,7 @@ def test_normal(
 
 
 def test_normal_when_non_git_source(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """Git 管理外の配信元は git: false を返す（正常系）。"""
     # 準備
@@ -51,7 +53,7 @@ def test_normal_when_non_git_source(
 
 
 def test_error_when_source_not_found(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """無い配信元を断る（異常系）。"""
     # 準備
@@ -66,8 +68,8 @@ def test_error_when_source_not_found(
 
 
 def test_normal_when_disk_storage(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """Git のリポジトリの中の disk の配信元も git: false を返す（正常系）。"""

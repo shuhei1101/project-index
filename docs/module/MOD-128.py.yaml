@@ -4,6 +4,10 @@ lead: YAML・JSON から読んだ型の決まっていない値を辞書・配�
 tags:
   - name: topic:ユーティリティ
     main: true
+  - name: topic:yaml
+  - name: topic:json
+  - name: action:絞り込み
+  - name: topic:型ヒント
 test_files:
   - tests/unit/project_index/shared/test_narrowing.py
 functions:
@@ -61,8 +65,105 @@ functions:
         condition: '`[1]`・`CommentedSeq()`・`(1,)`・`{"a": 1}`・`None`'
         mock: なし
         expected: 配列の 2 つだけ `True`
+  - name: as_yaml_object
+    title: YAML のオブジェクトとしての取り出し
+    kind: 関数
+    container: project_index/shared/narrowing.py
+    usecase: 共通
+    role: 変換
+    summary: YAML から読んだ値を、キーを文字列とする辞書として返す（辞書でなければ空の辞書）
+    scope: public
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: YAML から読んだ値
+    returns:
+      type: YamlObject
+      description: 辞書ならその辞書（コピーしない）、辞書でなければ空の辞書
+    process: |-
+      1. `value` が辞書なら、キーを文字列とする YAML のオブジェクトとして読み替えて返す（配信元の文書・設定・スキーマの YAML のマッピングのキーは文字列であることを前提にする。値は変えない）
+      2. 辞書でなければ空の辞書を返す
+    unit_tests:
+      - name: test_as_yaml_object
+        case: 正常
+        summary: 辞書は同じオブジェクト、辞書でない値は空の辞書
+        condition: '`{"a": 1}`・`[1]`・`"a"`・`None`'
+        mock: なし
+        expected: 辞書は渡したオブジェクトそのもの、ほかは `{}`
+  - name: as_yaml_list
+    title: YAML の配列としての取り出し
+    kind: 関数
+    container: project_index/shared/narrowing.py
+    usecase: 共通
+    role: 変換
+    summary: YAML から読んだ値を配列として返す（配列でなければ空の配列）
+    scope: public
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: YAML から読んだ値
+    returns:
+      type: list[YamlValue]
+      description: 配列ならその配列（コピーしない）、配列でなければ空の配列
+    process: |-
+      1. `value` が配列なら、YAML の値の配列として読み替えて返す
+      2. 配列でなければ空の配列を返す
+    unit_tests:
+      - name: test_as_yaml_list
+        case: 正常
+        summary: 配列は同じオブジェクト、配列でない値は空の配列
+        condition: '`[1]`・`{"a": 1}`・`"a"`・`None`'
+        mock: なし
+        expected: 配列は渡したオブジェクトそのもの、ほかは `[]`
+  - name: as_optional_str
+    title: 省略できる文字列への変換
+    kind: 関数
+    container: project_index/shared/narrowing.py
+    usecase: 共通
+    role: 変換
+    summary: 値を文字列にする（`None` は `None` のまま）
+    scope: public
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: YAML から読んだ値
+    returns:
+      type: str | None
+      description: '`None` なら `None`、それ以外は `str(value)`'
+    process: 1. `value` が `None` なら `None`、それ以外は `str(value)` を返す
+    unit_tests:
+      - name: test_as_optional_str
+        case: 正常
+        summary: None と None でない値
+        condition: '`None`・`"a"`・`1`'
+        mock: なし
+        expected: '`None`・`"a"`・`"1"`'
 notes:
   使いどころ: |-
-    pyright（strict）は、型の決まっていない値（`object`・`Any`）を `isinstance(value, dict)` で絞ると `dict[Unknown, Unknown]` にし、`reportUnknown...` の違反になる。
-    YAML・JSON から読んだ値を辞書・配列として扱うときは、`isinstance` の代わりにこの関数で絞る。
+    pyright（strict）は、型の決まっていない値（`object`）を `isinstance(value, dict)` で絞ると `dict[Unknown, Unknown]` にし、`reportUnknown...` の違反になる。
+    `object` で受けた YAML・JSON の値を辞書・配列として扱うときは、`isinstance` の代わりに `is_dict`・`is_list` で絞る。
+    [YAML の値](id:MOD-266#data_models[YamlValue]) で受けた値は、`isinstance` で `dict[str, YamlValue]`・`list[YamlValue]` に絞れる。
+    辞書・配列でない値を空として扱う箇所は `as_yaml_object`・`as_yaml_list` で取り出す。
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `as_yaml_object` | `as_schema`・`cast("YamlObject"`・辞書でなければ空 | 配信元 / service.py の `_as_schema`（同じ処理の非公開の関数） | 既存を広げる: `_as_schema` をこの関数に移し、配信元 / service.py・ほかの分類から使用する |
+    | `as_yaml_list` | `cast("list[YamlValue]"`・配列でなければ空 | なし | 別途新規作成する |
+    | `as_optional_str` | `_optional_str`・`_optional_text`・`None if value is None else str(value)` | 設定の移し替え / steps.py の `_optional_str`（同じ処理の非公開の関数） | 既存を広げる: `_optional_str` をこの関数に移し、設定の移し替え・文書のストア・読み取り API から使用する |
+
+    <!-- /table -->
 visibility: internal

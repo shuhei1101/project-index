@@ -21,7 +21,7 @@ functions:
     args:
       - name: nav
         title: nav の複製
-        type: dict[str, Any]
+        type: YamlObject
         required: true
         passing: positional
         description: 書き換える `nav` の複製
@@ -45,7 +45,7 @@ functions:
         condition: '`add`・`update` に `value` が無い・タブや group が無い・既にある・group でない項目を指す'
     process: |-
       1. `op` が `add`・`update` で `value` が無ければ、`operations[{index}]` に `{op} には value が要ります` の `InvalidArgumentError` を送出する
-      2. `item` が無い操作はタブに適用する。`add` は同じ名前のタブがあれば `タブ {tab} は既にあります` を送出し、無ければ末尾に追加する。`update`・`delete` は名前で検索したタブ（無ければ今のタブの名前を添えた `タブ {tab} がありません`）を更新・削除する
+      2. `nav.tabs`・group の `items` は、無ければ空の配列を入れてから書き込む（配列でなければ `TypeError`）。`item` が無い操作はタブに適用する。`add` は同じ名前のタブがあれば `タブ {tab} は既にあります` を送出し、無ければ末尾に追加する。`update`・`delete` は名前で検索したタブ（無ければ今のタブの名前を添えた `タブ {tab} がありません`）を更新・削除する
       3. `item` がある操作は、タブを検索し、`item` を `NAV_ITEM_SEPARATOR` で区切った名前の並びで入れ子の group をたどる（無ければ今の group の名前を添えた `group {名前} がありません`、group でなければ `{名前} は group ではありません`）
       4. `add` は group の `items` に `value` を追加し（同じ `group` の名前があれば `group {名前} は既にあります`）、`update` は group を `value` で更新し、`delete` は親の並びから group を削除する
 visibility: internal
@@ -54,3 +54,13 @@ tags:
     main: true
   - name: action:管理
   - name: topic:nav
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_child_list` | `setdefault("items"`・`setdefault("tabs"`・`as_yaml_list` | 共通 / narrowing.py の `as_yaml_list`（配列でなければ新規の空の配列） | 別途新規作成する: 子の配列が無ければ空の配列を `nav` の複製に入れてその配列へ書き込み、配列でない値は `TypeError` にする。`as_yaml_list` は複製に入れない新規の配列を返却し、書き込みが `nav` に残らない |
+    | `_objects` | `isinstance(item, dict)`・`is_dict(item)`・マッピングの要素 | 変更 / compare.py・書き込み / apply.py の内包表記（`[item for item in items if is_dict(item)]`。関数ではない） | 別途新規作成する: タブと group の検索で 4 か所から使用するため、このファイルの非公開の関数にする |
+
+    <!-- /table -->

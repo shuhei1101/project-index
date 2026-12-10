@@ -59,7 +59,7 @@ data_models:
             description: '`content/prompts/` からのパス（拡張子なし）'
           - name: values
             title: 変数の値
-            type: Mapping[str, Any] | None
+            type: Mapping[str, object] | None
             required: false
             default: '{}'
             passing: positional

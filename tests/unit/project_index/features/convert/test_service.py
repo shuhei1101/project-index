@@ -4,7 +4,7 @@ import os
 import sys
 from dataclasses import replace
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -21,16 +21,17 @@ from project_index.integrations.scripts import ScriptResult
 from project_index.shared.errors import ConverterNotDefinedError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
     from pathlib import Path
 
     from project_index.features.access.types import Target
+    from project_index.shared.json_types import YamlObject
 
 
-def _service(tmp_path: Path, schema: dict[str, Any], timeout_sec: float = 10) -> ConvertService:
+def _service(tmp_path: Path, schema: YamlObject, timeout_sec: float = 10) -> ConvertService:
     """決めたスキーマを返す文書のストアの偽物で、変換を作る。"""
 
-    def fixed_schema(target: object, kind: str) -> dict[str, Any]:
+    def fixed_schema(target: object, kind: str) -> YamlObject:
         return schema
 
     def empty_load(target: object) -> LoadResult:
@@ -78,7 +79,7 @@ def test_convert_service_convert_when_converter_not_defined(
     # 準備
     calls: list[list[str]] = []
 
-    def fake_run_script(run: Any, **kwargs: Any) -> ScriptResult:
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
         calls.append(list(run))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
@@ -102,7 +103,7 @@ def test_convert_service_convert_when_converter(
     # 準備
     calls: list[list[str]] = []
 
-    def fake_run_script(run: Any, **kwargs: Any) -> ScriptResult:
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
         calls.append(list(run))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
@@ -131,7 +132,7 @@ def test_convert_service_convert_when_cache_disabled(
     # 準備
     calls: list[list[str]] = []
 
-    def fake_run_script(run: Any, **kwargs: Any) -> ScriptResult:
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
         calls.append(list(run))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
@@ -162,7 +163,7 @@ def test_convert_service_convert_when_project_index_updated(
     # 準備
     calls: list[list[str]] = []
 
-    def fake_run_script(run: Any, **kwargs: Any) -> ScriptResult:
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
         calls.append(list(run))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
@@ -204,7 +205,7 @@ def test_convert_service_convert_when_commit(
     # 準備
     envs: list[object] = []
 
-    def fake_run_script(run: Any, **kwargs: Any) -> ScriptResult:
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
         envs.append(kwargs.get("env"))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
@@ -318,7 +319,7 @@ def test_convert_service_convert_when_config_commit_changed(
     # 準備
     ats: list[object] = []
 
-    def fake_run_script(run: Any, **kwargs: Any) -> ScriptResult:
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
         ats.append(kwargs.get("at"))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 

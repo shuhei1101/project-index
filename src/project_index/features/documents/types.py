@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Literal
+from typing import Literal
 
 from project_index.shared.errors import Violation
+from project_index.shared.json_types import YamlObject, YamlValue
 
 AliasType = Literal["term", "doc", "command", "url", "skill", "tool", "path", "env", "avoid"]
 
@@ -20,10 +21,10 @@ class Document:
     source_id: str
     path: str
     record_index: int | None
-    data: dict[str, Any]
+    data: YamlObject
     body: str
     body_path: str | None
-    metadata: dict[str, Any]
+    metadata: YamlObject
     version: str
     created: datetime | None
     updated: datetime | None
@@ -79,7 +80,7 @@ class AliasEntry:
     description: str | None = None
     alias_type: AliasType
     avoid: list[str] | None = None
-    extra: dict[str, Any] = field(default_factory=dict[str, Any])
+    extra: YamlObject = field(default_factory=dict[str, YamlValue])
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

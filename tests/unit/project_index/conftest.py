@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -26,6 +26,9 @@ from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from project_index.features.prompt_doc.runtime import PromptSet
+    from project_index.shared.json_types import YamlObject
 
 SAMPLE_SCHEMA = (
     "title: rule\n"
@@ -76,9 +79,9 @@ def sample_files() -> dict[str, str]:
 def make_terminal_config(tmp_path: Path) -> Callable[..., TerminalConfig]:
     """端末の設定を作る関数を返す。"""
 
-    def _make(**overrides: Any) -> TerminalConfig:
-        state_dir = overrides.pop("state_dir", tmp_path / "state")
-        values: dict[str, Any] = {
+    def _make(**overrides: object) -> TerminalConfig:
+        state_dir = cast("Path", overrides.pop("state_dir", tmp_path / "state"))
+        values: dict[str, object] = {
             "file": tmp_path / "settings.yaml",
             "version": "1",
             "clone": tmp_path / "clone",
@@ -88,7 +91,7 @@ def make_terminal_config(tmp_path: Path) -> Callable[..., TerminalConfig]:
             "log_level": "INFO",
         }
         values.update(overrides)
-        return TerminalConfig(**values)
+        return cast("Callable[..., TerminalConfig]", TerminalConfig)(**values)
 
     return _make
 
@@ -98,11 +101,13 @@ def make_entry() -> Callable[..., SourceEntry]:
     """端末の設定の `sources[]` の行を作る関数を返す。"""
 
     def _make(
-        config: str | list[str], *, source_id: str | None = None, **overrides: Any
+        config: str | list[str], *, source_id: str | None = None, **overrides: object
     ) -> SourceEntry:
         paths = [config] if isinstance(config, str) else config
         scope = overrides.pop("scope", SourceScope())
-        return SourceEntry(id=source_id, config=paths, scope=scope, **overrides)
+        return SourceEntry.model_validate(
+            {"id": source_id, "config": paths, "scope": scope, **overrides}
+        )
 
     return _make
 
@@ -111,8 +116,8 @@ def make_entry() -> Callable[..., SourceEntry]:
 def make_source_config() -> Callable[..., SourceConfig]:
     """配信元の設定を作る関数を返す。"""
 
-    def _make(**overrides: Any) -> SourceConfig:
-        values: dict[str, Any] = {
+    def _make(**overrides: object) -> SourceConfig:
+        values: dict[str, object] = {
             "name": "sample",
             "documents": [
                 DocumentTable(
@@ -123,7 +128,7 @@ def make_source_config() -> Callable[..., SourceConfig]:
             ],
         }
         values.update(overrides)
-        return SourceConfig(**values)
+        return cast("Callable[..., SourceConfig]", SourceConfig)(**values)
 
     return _make
 
@@ -134,9 +139,9 @@ def make_served_source(
 ) -> Callable[..., ServedSource]:
     """配信中の配信元を作る関数を返す。"""
 
-    def _make(**overrides: Any) -> ServedSource:
-        root = overrides.pop("root", tmp_path / "sample")
-        values: dict[str, Any] = {
+    def _make(**overrides: object) -> ServedSource:
+        root = cast("Path", overrides.pop("root", tmp_path / "sample"))
+        values: dict[str, object] = {
             "id": "sample",
             "root": root,
             "config_files": [root / "project-index.yaml"],
@@ -149,7 +154,7 @@ def make_served_source(
             "schemas": {},
         }
         values.update(overrides)
-        return ServedSource(**values)
+        return cast("Callable[..., ServedSource]", ServedSource)(**values)
 
     return _make
 
@@ -159,7 +164,7 @@ def make_status() -> Callable[..., SourceStatus]:
     """配信元の状態を作る関数を返す。"""
 
     def _make(
-        source_id: str, index: int, status: str = "serving", **overrides: Any
+        source_id: str, index: int, status: str = "serving", **overrides: object
     ) -> SourceStatus:
         return SourceStatus(id=source_id, index=index, status=status, **overrides)  # type: ignore[arg-type]
 
@@ -177,7 +182,7 @@ def make_script() -> Callable[..., ScriptEntry]:
 
 
 @pytest.fixture
-def make_handlers(make_terminal_config: Callable[..., TerminalConfig]) -> Callable[..., Any]:
+def make_handlers(make_terminal_config: Callable[..., TerminalConfig]) -> Callable[..., Handlers]:
     """指定した部品だけ偽物にした配線済みの関数を作る関数を返す。"""
     import dataclasses
     import threading
@@ -188,8 +193,8 @@ def make_handlers(make_terminal_config: Callable[..., TerminalConfig]) -> Callab
     from project_index.shared.background import BackgroundGate
     from project_index.shared.runtime import ExecutionSlots
 
-    def _make(**overrides: Any) -> Handlers:
-        values: dict[str, Any] = {field.name: None for field in dataclasses.fields(Handlers)}
+    def _make(**overrides: object) -> Handlers:
+        values: dict[str, object] = {field.name: None for field in dataclasses.fields(Handlers)}
         values.update(
             {
                 "terminal": make_terminal_config(),
@@ -202,13 +207,13 @@ def make_handlers(make_terminal_config: Callable[..., TerminalConfig]) -> Callab
             }
         )
         values.update(overrides)
-        return Handlers(**values)
+        return cast("Callable[..., Handlers]", Handlers)(**values)
 
     return _make
 
 
 @pytest.fixture
-def bundled_prompts() -> Any:
+def bundled_prompts() -> PromptSet:
     """同梱したプロンプトの YAML を、サーバーが描画する全ての ID で読んだ一式を返す。"""
     from project_index.features.prompt_doc.runtime import DEFAULT_PROMPTS_DIR, load_prompts
     from project_index.server.mcp.prompt_ids import mcp_prompt_ids
@@ -218,11 +223,11 @@ def bundled_prompts() -> Any:
 
 @pytest.fixture
 def make_mcp_handlers(
-    make_handlers: Callable[..., Any], bundled_prompts: Any
-) -> Callable[..., Any]:
+    make_handlers: Callable[..., Handlers], bundled_prompts: PromptSet
+) -> Callable[..., Handlers]:
     """同梱したプロンプトの一式を持たせ、指定した部品だけ偽物にした配線済みの関数を作る関数を返す。"""
 
-    def _make(**overrides: Any) -> Any:
+    def _make(**overrides: object) -> Handlers:
         return make_handlers(
             **{"prompts": bundled_prompts, "registry": SourceRegistry(), **overrides}
         )
@@ -269,8 +274,8 @@ def make_registry() -> Callable[..., FakeRegistry]:
 def make_target() -> Callable[..., Target]:
     """読み書きの場所を作る関数を返す。"""
 
-    def _make(source: ServedSource, **overrides: Any) -> Target:
-        values: dict[str, Any] = {
+    def _make(source: ServedSource, **overrides: object) -> Target:
+        values: dict[str, object] = {
             "source": source,
             "base": source.root,
             "ref": None,
@@ -278,7 +283,7 @@ def make_target() -> Callable[..., Target]:
             "access": "write",
         }
         values.update(overrides)
-        return Target(**values)
+        return cast("Callable[..., Target]", Target)(**values)
 
     return _make
 
@@ -287,8 +292,8 @@ def make_target() -> Callable[..., Target]:
 def make_document() -> Callable[..., Document]:
     """文書を作る関数を返す。"""
 
-    def _make(**overrides: Any) -> Document:
-        values: dict[str, Any] = {
+    def _make(**overrides: object) -> Document:
+        values: dict[str, object] = {
             "id": "doc-1",
             "kind": "rules",
             "source_id": "sample",
@@ -303,7 +308,7 @@ def make_document() -> Callable[..., Document]:
             "updated": None,
         }
         values.update(overrides)
-        return Document(**values)
+        return cast("Callable[..., Document]", Document)(**values)
 
     return _make
 
@@ -370,8 +375,8 @@ def make_source_dir(
 def write_settings(tmp_path: Path) -> Callable[..., Path]:
     """端末の設定をファイルに書き、そのパスを返す関数を返す（JSON は YAML として解析できる）。"""
 
-    def _write(sources: list[dict[str, Any]], **top: Any) -> Path:
-        values: dict[str, Any] = {
+    def _write(sources: list[YamlObject], **top: object) -> Path:
+        values: dict[str, object] = {
             "version": "1",
             "clone": str(tmp_path / "clone"),
             "state_dir": str(tmp_path / "state"),
@@ -417,7 +422,7 @@ def migrations_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def write_steps(migrations_root: Path) -> Callable[..., None]:
     """移し替えの手順のファイル（`{kind}/{バージョン}/steps.yaml`）を書く関数を返す。"""
 
-    def _write(kind: str, version: str, steps: list[dict[str, Any]]) -> None:
+    def _write(kind: str, version: str, steps: list[YamlObject]) -> None:
         target = migrations_root / kind / version / "steps.yaml"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps({"steps": steps}, ensure_ascii=False), encoding="utf-8")
@@ -544,9 +549,9 @@ def make_records_nav_source_dir(
     def _make(
         field: str,
         field_type: str,
-        values: dict[str, Any],
+        values: YamlObject,
         *,
-        nav_filter: dict[str, Any] | None = None,
+        nav_filter: YamlObject | None = None,
         metadata: dict[str, str] | None = None,
     ) -> Path:
         root = tmp_path / "sample"
@@ -604,11 +609,11 @@ def make_notes_db() -> Callable[..., Path]:
     return _make
 
 
-def notes_db_table(**sqlite_overrides: Any) -> DocumentTable:
+def notes_db_table(**sqlite_overrides: object) -> DocumentTable:
     """`data/notes.db` の表 `notes` を指す行 `notes_db` を返す。"""
     from project_index.features.sources.types import SqliteColumn, SqliteTable
 
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "file": "data/notes.db",
         "table": "notes",
         "columns": [
@@ -620,12 +625,12 @@ def notes_db_table(**sqlite_overrides: Any) -> DocumentTable:
         ],
     }
     values.update(sqlite_overrides)
-    table_id = values.pop("table_id", "notes_db")
+    table_id = str(values.pop("table_id", "notes_db"))
     return DocumentTable(
         id=table_id,
         paths=[],
         schema_path=None,
-        sqlite=SqliteTable(**values),
+        sqlite=cast("Callable[..., SqliteTable]", SqliteTable)(**values),
         metadata={"name": "title", "description": "summary"},
     )
 

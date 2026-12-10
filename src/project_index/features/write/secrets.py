@@ -28,12 +28,14 @@ from __future__ import annotations
 import difflib
 import re
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Iterator
+
+    from project_index.shared.json_types import YamlMapping
 
 # 種類の ID → 照合する正規表現。量指定子を入れ子にしない
 SECRET_RULES: dict[str, re.Pattern[str]] = {
@@ -71,8 +73,8 @@ def scan_text(text: str) -> list[str]:
 
 
 def secret_findings(
-    before: Mapping[str, Any] | None,
-    after: Mapping[str, Any],
+    before: YamlMapping | None,
+    after: YamlMapping,
     *,
     body_before: str | None = None,
     body_after: str | None = None,

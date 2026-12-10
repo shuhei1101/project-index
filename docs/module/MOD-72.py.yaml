@@ -117,13 +117,13 @@ functions:
     args:
       - name: data
         title: 文書の内容
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 文書の内容（`records` の行は要素 1 つ）
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 文書に当てるスキーマ（文書のストア.文書に当てるスキーマ）
@@ -134,7 +134,7 @@ functions:
       1. `schema` が空なら空の辞書を返す
       2. 『スキーマの検査』と同じ検査器のクラス（`validator_for`、既定は Draft 2020-12）を、`contentMediaType` の処理を「値が `MARKDOWN_MEDIA_TYPE` で、当たった値が `str` なら目印の `ValidationError` を 1 つ出す」に差し替えて作る（`jsonschema.validators.extend`）
          - `$ref`・`properties`・`items`・`allOf` をたどるのは jsonschema に任せる
-      3. 検査器の `iter_errors(data)` を最後まで回し、`validator` が `contentMediaType` の誤りの `absolute_path` を項目のパスへの変換で項目のパスにし、`instance` を値にして返す。`anyOf`・`oneOf` などにまとめられた誤りは `context` の中を再帰してたどる（ほかの誤りは捨てる）
+      3. 検査器の誤りの列挙（共通 / schema_check.py の `iter_validation_errors`）で `data` の誤りを全て取り、`validator` が `contentMediaType` の誤りの `absolute_path` を項目のパスへの変換で項目のパスにし、`instance` を値にして返す。`anyOf`・`oneOf` などにまとめられた誤りは `context` の中を再帰してたどる（ほかの誤りは捨てる）
       4. たどる途中で `referencing.exceptions.Unresolvable` が送出された場合、空の辞書を返す（解決できない参照は『スキーマの検査』が違反にする）
          - `[warning]` Markdown のキーを取り出せなかった（`Unresolvable.ref`）
     unit_tests:
@@ -174,19 +174,19 @@ functions:
     args:
       - name: data
         title: 操作の後の内容
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 書こうとしている文書の内容
       - name: previous
         title: 操作の前の内容
-        type: Mapping[str, Any] | None
+        type: YamlMapping | None
         required: true
         passing: positional
         description: '`create` は `None`'
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 文書に当てるスキーマ

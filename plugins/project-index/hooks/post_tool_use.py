@@ -11,7 +11,7 @@ import json
 import os
 import sys
 import urllib.request
-from typing import Any, cast
+from typing import cast
 
 from terminal_settings import connect_port
 
@@ -31,13 +31,15 @@ def _strings(value: object) -> list[str]:
     if isinstance(value, str):
         return [value]
     if isinstance(value, dict):
-        return [text for item in cast("dict[str, Any]", value).values() for text in _strings(item)]
+        return [
+            text for item in cast("dict[str, object]", value).values() for text in _strings(item)
+        ]
     if isinstance(value, list):
-        return [text for item in cast("list[Any]", value) for text in _strings(item)]
+        return [text for item in cast("list[object]", value) for text in _strings(item)]
     return []
 
 
-def collect_paths(tool_name: str, tool_input: dict[str, Any], cwd: str) -> list[str]:
+def collect_paths(tool_name: str, tool_input: dict[str, object], cwd: str) -> list[str]:
     """ツールの入力から、存在するファイルの絶対パスを重なりを除いて見つけた順に集める。"""
     # 組み込みのツール: パスを持つキーの値だけ
     if tool_name in PATH_KEYS:
@@ -59,10 +61,10 @@ def collect_paths(tool_name: str, tool_input: dict[str, Any], cwd: str) -> list[
     return paths
 
 
-def query_notice(event: dict[str, Any], paths: list[str]) -> str | None:
+def query_notice(event: dict[str, object], paths: list[str]) -> str | None:
     """`POST /_admin/post-write` に送信し、返った文面を返す（失敗したときは None）。"""
     port = connect_port(os.environ)
-    payload: dict[str, Any] = {"session_id": event["session_id"], "paths": paths}
+    payload: dict[str, object] = {"session_id": event["session_id"], "paths": paths}
     # サブエージェントのときだけ agent_id を送信する
     if event.get("agent_id"):
         payload["agent_id"] = event["agent_id"]
@@ -80,7 +82,7 @@ def query_notice(event: dict[str, Any], paths: list[str]) -> str | None:
         return None
     if not isinstance(body, dict):
         return None
-    text = cast("dict[str, Any]", body).get("additional_context")
+    text = cast("dict[str, object]", body).get("additional_context")
     return text if isinstance(text, str) else None
 
 
@@ -93,7 +95,7 @@ def main() -> int:
     # 読めない入力では何も出さない
     if not isinstance(event, dict):
         return 0
-    event = cast("dict[str, Any]", event)
+    event = cast("dict[str, object]", event)
     tool_input = event.get("tool_input")
     if not isinstance(tool_input, dict) or not event.get("session_id"):
         return 0
@@ -102,7 +104,7 @@ def main() -> int:
     if tool_name.startswith(SKIPPED_TOOL_PREFIXES):
         return 0
     paths = collect_paths(
-        tool_name, cast("dict[str, Any]", tool_input), str(event.get("cwd") or os.getcwd())
+        tool_name, cast("dict[str, object]", tool_input), str(event.get("cwd") or os.getcwd())
     )
     if not paths:
         return 0

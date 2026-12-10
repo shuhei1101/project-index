@@ -1,21 +1,18 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.shared.hashing import content_hash, value_hash
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from project_index.shared.narrowing import as_yaml_list
+from tests.conftest import dig, load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from tests.integration.server.conftest import DirectCommitSource
-
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
+    from project_index.shared.json_types import YamlObject
+    from tests.integration.server.conftest import DirectCommitSource, ServerEnv, SourceSpec
 
 
 REFERENCING = {"to": "doc-2", "type": "references"}
@@ -33,11 +30,11 @@ def _version(path: Path) -> str:
 
 
 def _setup(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     files: dict[str, str] | None = None,
-) -> tuple[Any, Any, Path]:
+) -> tuple[SourceSpec, ServerEnv, Path]:
     """ワークツリー x を持つ sample を起動し、配信元・環境・ワークツリーを返す。"""
     source = make_source("sample", files)
     worktree = add_worktree(source.folder, "x")
@@ -54,8 +51,8 @@ def _referenced_files(
 
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """参照されていない文書をワークツリーから消す（正常系）。"""
@@ -79,7 +76,7 @@ def test_normal(
     # 検証
     assert not result.is_error
     assert result.data["applied"] is True
-    assert result.data["results"][0]["status"] == "deleted"
+    assert dig(result.data, "results", 0, "status") == "deleted"
     assert not target.exists()
     assert (source.folder / "docs" / "doc-2.yaml").is_file()
     assert "doc-2" not in found.text
@@ -87,8 +84,8 @@ def test_normal(
 
 
 def test_normal_when_unlink(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -114,8 +111,8 @@ def test_normal_when_unlink(
 
 
 def test_normal_when_dry_run(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -138,14 +135,14 @@ def test_normal_when_dry_run(
     )
     # 検証
     assert result.data["applied"] is False
-    assert result.data["results"][0]["id"] == "doc-2"
-    assert result.data["unlinked"][0]["id"] == "doc-1"
+    assert dig(result.data, "results", 0, "id") == "doc-2"
+    assert dig(result.data, "unlinked", 0, "id") == "doc-1"
     assert (target.read_text(encoding="utf-8"), referrer.read_text(encoding="utf-8")) == before
 
 
 def test_error_when_referenced(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -173,8 +170,8 @@ def test_error_when_referenced(
 
 
 def test_error_when_version_mismatch(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_doc_text: Callable[..., str],
 ) -> None:
@@ -200,8 +197,8 @@ def test_error_when_version_mismatch(
 
 
 def test_error_when_source_not_writable(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     make_builtin_clone: Callable[[], Path],
 ) -> None:
     """scope.write に当たらない作業場所からの削除を断る（異常系）。"""
@@ -237,8 +234,8 @@ def test_error_when_source_not_writable(
 
 
 def test_error_when_target_is_clone(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """Git の配信元のクローン本体からは消さない（異常系）。"""
@@ -259,8 +256,8 @@ def test_error_when_target_is_clone(
 
 
 def test_error_when_delete_not_allowed(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -296,8 +293,8 @@ def test_error_when_delete_not_allowed(
 
 
 def test_error_when_document_not_found(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """無い id の削除を断る（異常系）。"""
@@ -329,8 +326,8 @@ QUOTED_REFERRER = (
 
 
 def test_normal_when_unlink_quotes_preserved(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -382,8 +379,8 @@ NOTES = (
 
 
 def test_normal_when_body_file(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -429,8 +426,8 @@ def test_normal_when_body_file(
 
 
 def test_normal_when_body_file_absent(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -455,7 +452,7 @@ def test_normal_when_body_file_absent(
     )
     # 検証
     assert not result.is_error
-    assert result.data["results"][0]["status"] == "deleted"
+    assert dig(result.data, "results", 0, "status") == "deleted"
     assert load_yaml((worktree / "notes" / "index.yaml").read_text(encoding="utf-8")) == {
         "items": [{"id": "n1", "path": "n1.md"}]
     }
@@ -463,8 +460,8 @@ def test_normal_when_body_file_absent(
 
 
 def test_error_when_disk_storage_delete_not_allowed(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -503,8 +500,8 @@ NESTED_N1 = (
 
 
 def test_normal_when_unlink_nested_related(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     nested_file_set: Callable[..., dict[str, str]],
 ) -> None:
@@ -526,13 +523,13 @@ def test_normal_when_unlink_nested_related(
     data = load_yaml(referrer.read_text(encoding="utf-8"))
     assert not target.exists()
     assert data["refs"] == [{"to": "n3", "type": "references"}]
-    assert data["functions"][0]["refs"] == []
+    assert dig(data, "functions", 0, "refs") == []
     assert result.data["unlinked"] == [{"id": "n1", "version": _version(referrer)}]
 
 
 def test_normal_when_direct_commit(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットで文書を消す（正常系）。"""
@@ -557,9 +554,9 @@ def test_normal_when_direct_commit(
     changed = run_git(direct.bare, "show", "--name-only", "--format=", remote_after).split()
     assert not result.is_error, result.text
     assert data["applied"] is True
-    assert data["results"][0]["status"] == "deleted"
-    assert data["commit"]["branch"] == "develop"
-    assert data["commit"]["sha"] == remote_after
+    assert dig(data, "results", 0, "status") == "deleted"
+    assert dig(data, "commit", "branch") == "develop"
+    assert dig(data, "commit", "sha") == remote_after
     assert run_git(direct.bare, "rev-parse", f"{remote_after}~1").strip() == remote_before
     assert sorted(changed) == ["generated/notes.txt", "notes/n1.yaml"]
     assert not note.exists()
@@ -568,7 +565,7 @@ def test_normal_when_direct_commit(
 
 def test_error_when_direct_commit_body_delete_not_allowed(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """本文の直コミットを断る種類の本文のファイルを削除する（異常系）。"""
@@ -604,7 +601,7 @@ def test_error_when_direct_commit_body_delete_not_allowed(
 
 def test_error_when_direct_commit_kind_not_allowed(
     make_direct_commit_source: Callable[..., DirectCommitSource],
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
 ) -> None:
     """直コミットを許可していない種類の文書を消す（異常系）。"""
@@ -665,8 +662,8 @@ LENIENT_GUARD_SCRIPT = GUARD_SCRIPT.replace("doc_id == 'doc-1' or ", "")
 
 
 def test_error_when_delete_validator_fails(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -688,7 +685,7 @@ def test_error_when_delete_validator_fails(
         {"id": "doc-1", "expected_version": _version(doc_1)},
         {"id": "doc-2", "expected_version": _version(doc_2)},
     ]
-    call: dict[str, Any] = {"cwd": str(source.folder), "worktree": str(worktree)}
+    call: YamlObject = {"cwd": str(source.folder), "worktree": str(worktree)}
     # 実行
     first = env.call("delete_docs", targets=only_2, **call)
     dry = env.call("delete_docs", targets=only_2, dry_run=True, **call)
@@ -703,17 +700,20 @@ def test_error_when_delete_validator_fails(
     assert dry.is_error
     assert "guard" in dry.text
     assert not loose.is_error
-    assert [item["status"] for item in loose.data["results"]] == ["failed"]
-    assert "guard" in json.dumps(loose.data["results"][0]["errors"], ensure_ascii=False)
+    assert [dig(item, "status") for item in as_yaml_list(dig(loose.data, "results"))] == ["failed"]
+    assert "guard" in json.dumps(dig(loose.data, "results", 0, "errors"), ensure_ascii=False)
     assert files_after_first == (True, True)
     assert not second.is_error
-    assert [item["status"] for item in second.data["results"]] == ["deleted", "deleted"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(second.data, "results"))] == [
+        "deleted",
+        "deleted",
+    ]
     assert (doc_1.is_file(), doc_2.is_file()) == (False, False)
 
 
 def test_error_when_delete_validator_fails_retry(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -743,13 +743,16 @@ def test_error_when_delete_validator_fails_retry(
     )
     # 検証
     assert not result.is_error
-    assert [item["status"] for item in result.data["results"]] == ["failed", "failed"]
+    assert [dig(item, "status") for item in as_yaml_list(dig(result.data, "results"))] == [
+        "failed",
+        "failed",
+    ]
     assert (doc_1.is_file(), doc_2.is_file()) == (True, True)
 
 
 def test_error_when_sqlite_kind_deleted(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
 ) -> None:
     """SQLite の表の行の文書を指す削除を断る（異常系）。"""

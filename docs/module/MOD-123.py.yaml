@@ -32,13 +32,13 @@ functions:
         description: 文書の検査.検査するの違反
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: keyword
         description: 文書に当てたスキーマ（文書のストア.文書に当てるスキーマ。`$ref` を解いたもの）
       - name: data
         title: 文書の内容
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: keyword
         description: 検査した文書の `data`

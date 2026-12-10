@@ -7,7 +7,9 @@ import shutil
 import signal
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
+
+from tests.conftest import dig
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -61,7 +63,9 @@ def _wait_for(path: Path, timeout_sec: float = 5) -> str:
 
 
 def test_normal_when_server_listening(
-    tmp_path: Path, run_hook: Callable[..., Any], context_server: Callable[..., Any]
+    tmp_path: Path,
+    run_hook: Callable[..., HookRun],
+    context_server: Callable[..., AbstractContextManager[ContextServer]],
 ) -> None:
     """つながったサーバーには何も依頼せず、文脈を入れずに戻る（正常系）。"""
     # 準備・実行
@@ -81,7 +85,9 @@ def test_normal_when_server_listening(
 
 
 def test_normal_when_cleared(
-    tmp_path: Path, run_hook: Callable[..., Any], context_server: Callable[..., Any]
+    tmp_path: Path,
+    run_hook: Callable[..., HookRun],
+    context_server: Callable[..., AbstractContextManager[ContextServer]],
 ) -> None:
     """`/clear` の後は `POST /_admin/session-start` で記録の削除を依頼し、文脈を入れずに戻る（正常系）。"""
     # 準備・実行
@@ -102,7 +108,7 @@ def test_normal_when_cleared(
 
 
 def test_normal_when_server_down(
-    tmp_path: Path, run_hook: Callable[..., Any], free_port: Callable[[], int]
+    tmp_path: Path, run_hook: Callable[..., HookRun], free_port: Callable[[], int]
 ) -> None:
     """つながらなければ `project-index serve` を切り離して起動し、再接続を案内する（正常系）。"""
     # 準備
@@ -120,7 +126,7 @@ def test_normal_when_server_down(
     # 検証
     try:
         recorded = _wait_for(args_file)
-        context = result.output["hookSpecificOutput"]["additionalContext"]
+        context = str(dig(result.output, "hookSpecificOutput", "additionalContext"))
         assert result.code == 0
         assert recorded == "-m project_index serve"
         assert "/mcp" in context
@@ -133,7 +139,7 @@ def test_normal_when_server_down(
 
 
 def test_normal_when_xdg_config_home_set(
-    tmp_path: Path, run_hook: Callable[..., Any], free_port: Callable[[], int]
+    tmp_path: Path, run_hook: Callable[..., HookRun], free_port: Callable[[], int]
 ) -> None:
     """PROJECT_INDEX_CONFIG が無ければ XDG_CONFIG_HOME の下の端末の設定の clone で起動する（正常系）。"""
     # 準備
@@ -198,7 +204,7 @@ def test_normal_when_port_in_terminal_config(
 
 
 def test_normal_when_terminal_config_missing(
-    tmp_path: Path, run_hook: Callable[..., Any], free_port: Callable[[], int]
+    tmp_path: Path, run_hook: Callable[..., HookRun], free_port: Callable[[], int]
 ) -> None:
     """端末の設定が無ければ、理由と global-setup の案内を入れる（正常系）。"""
     # 準備
@@ -210,14 +216,16 @@ def test_normal_when_terminal_config_missing(
         {"PROJECT_INDEX_PORT": str(free_port()), "PROJECT_INDEX_CONFIG": str(config)},
     )
     # 検証
-    context = result.output["hookSpecificOutput"]["additionalContext"]
+    context = str(dig(result.output, "hookSpecificOutput", "additionalContext"))
     assert result.code == 0
     assert str(config) in context
     assert "/project-index:global-setup" in context
 
 
 def test_normal_when_forget_failed(
-    tmp_path: Path, run_hook: Callable[..., Any], context_server: Callable[..., Any]
+    tmp_path: Path,
+    run_hook: Callable[..., HookRun],
+    context_server: Callable[..., AbstractContextManager[ContextServer]],
 ) -> None:
     """`POST /_admin/session-start` が `FORGET_TIMEOUT_SEC` 秒で返らなければ、削除できなかったことと打ち切った秒数・repeat_seen の案内を入れて戻る（正常系）。"""
     # 準備
@@ -236,7 +244,7 @@ def test_normal_when_forget_failed(
         )
     elapsed = time.monotonic() - started
     # 検証
-    context = result.output["hookSpecificOutput"]["additionalContext"]
+    context = str(dig(result.output, "hookSpecificOutput", "additionalContext"))
     assert result.code == 0
     assert elapsed < 2
     assert "削除できませんでした" in context

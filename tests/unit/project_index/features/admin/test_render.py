@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+from typing import TYPE_CHECKING
 
 from project_index.features.admin.render import (
     _source_row,
@@ -21,6 +22,9 @@ from project_index.features.admin.types import (
 )
 from project_index.shared import runtime
 from project_index.shared.errors import Violation
+
+if TYPE_CHECKING:
+    from project_index.shared.json_types import YamlObject
 
 
 def _serving(source_id: str, sync: tuple[int, int, int] = (0, 0, 0)) -> SourceState:
@@ -375,7 +379,7 @@ def test_render_write_nav() -> None:
     from project_index.features.read.types import NavAutoCount
 
     # 準備
-    none_filter = {"field": "tags", "op": "eq", "values": ["none"]}
+    none_filter: YamlObject = {"field": "tags", "op": "eq", "values": ["none"]}
     nav = "tabs:\n  - title: mcp\n  - title: none\n"
     write_result = WriteNavResult(
         path="/home/u/repo/sample/project-index.yaml",

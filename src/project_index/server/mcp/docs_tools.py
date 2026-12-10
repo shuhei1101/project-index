@@ -59,6 +59,7 @@ from project_index.shared.narrowing import is_list
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
 
+    from project_index.features.write.locks import WriteLockKeys
     from project_index.main import Handlers
     from project_index.shared.runtime import RequestRecord
 
@@ -172,7 +173,7 @@ class DocsTool[RequestT: BaseModel, ResultT]:
                 return await handlers.slots.run_docs(call, handlers, request, limits)
 
 
-def _lock_keys(request: BaseModel, handlers: Handlers) -> object:
+def _lock_keys(request: BaseModel, handlers: Handlers) -> WriteLockKeys:
     """書き込み・削除の要求が握る書き込みの排他のキーを求める。"""
     if not isinstance(request, WriteRequest | DeleteRequest):
         msg = f"書き込みの関所を握れない要求: {type(request).__name__}"

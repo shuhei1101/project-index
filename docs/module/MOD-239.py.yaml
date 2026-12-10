@@ -222,13 +222,13 @@ functions:
     args:
       - name: before
         title: 書き換える前
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 取り込みの後の `project-index.yaml` を読んだ値
       - name: after
         title: 書き換えた後
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: '`sourceConfig.content` を読んだ値'
@@ -292,7 +292,7 @@ functions:
         passing: keyword
         description: 配信元の設定の検証と同じ
     returns:
-      type: dict[str, Any]
+      type: YamlObject
       description: 書き換えた後の配信元の設定の値
     process: |-
       1. `content` と `current` を YAML として読む。`content` が読めないかマップでなければ、パス `sourceConfig.content` の違反にする

@@ -292,7 +292,7 @@ classes:
             description: 書こうとしている内容で作った文書（検査するで違反の無かったもの）
           - name: previous
             title: 操作の前の内容
-            type: Mapping[str, Any] | None
+            type: YamlMapping | None
             required: true
             passing: keyword
             description: 操作を当てる前の文書の `data`。`create` は `None`

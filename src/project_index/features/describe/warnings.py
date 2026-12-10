@@ -11,11 +11,11 @@ from project_index.features.sources.types import SOURCE_CONFIG_VERSION
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from project_index.features.access.types import SourceAccess
     from project_index.features.describe.source_checks import SourceCheck, SourceChecks
     from project_index.features.settings.types import TerminalConfig
     from project_index.features.sources.registry import SourceRegistry
     from project_index.features.sources.types import ExcludedRow
+    from project_index.shared.source_access import SourceAccess
 
 TERMINAL_LABEL = "端末の設定"
 

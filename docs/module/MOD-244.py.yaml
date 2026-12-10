@@ -354,7 +354,7 @@ functions:
     args:
       - name: content
         title: 操作を適用する対象の内容
-        type: MutableMapping[str, Any]
+        type: YamlObject
         required: true
         passing: positional
         description: 操作を適用する対象の内容
@@ -372,7 +372,7 @@ functions:
         description: 今の時刻
       - name: old
         title: 変更する前の内容
-        type: Mapping[str, Any] | None
+        type: YamlMapping | None
         required: true
         passing: positional
         description: 変更する前の内容
@@ -480,7 +480,7 @@ functions:
         description: 種類の行
       - name: content
         title: 操作を適用する対象の内容
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 操作を適用する対象の内容

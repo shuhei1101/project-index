@@ -40,7 +40,7 @@ classes:
     properties:
       - name: schema
         title: スキーマ
-        type: dict[str, Any]
+        type: YamlObject
         access: 公開
         description: '`$ref` を同じ commit のファイルで解いたスキーマ'
       - name: commit

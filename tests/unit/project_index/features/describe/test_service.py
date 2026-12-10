@@ -3,7 +3,7 @@ from __future__ import annotations
 import dataclasses
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -27,7 +27,9 @@ from project_index.features.sources.types import (
 )
 from project_index.main import Handlers, build_handlers
 from project_index.shared.errors import UnknownKindError, ValidationFailedError
+from project_index.shared.narrowing import as_yaml_object
 from project_index.shared.settings import load_settings
+from tests.conftest import dig
 
 if TYPE_CHECKING:
     import threading
@@ -90,11 +92,11 @@ def folder_source(
 
 
 def _describe(
-    source_registry: SourceRegistry, store: DocumentStore, cwd: Path, **request: Any
+    source_registry: SourceRegistry, store: DocumentStore, cwd: Path, **request: object
 ) -> SourceListResult | SourceGuideResult | KindSchemaResult:
     """作業場所 `cwd` から `describe` を呼ぶ。"""
     return describe(
-        DescribeRequest(cwd=str(cwd), **request),
+        DescribeRequest.model_validate({"cwd": str(cwd), **request}),
         registry=source_registry,
         store=store,
         terminal=TERMINAL,
@@ -440,7 +442,7 @@ def test_describe_when_refs_and_worktrees(
     assert result.worktrees[0].branch == "feat/x"
 
 
-def _no_warnings(*args: Any, **kwargs: Any) -> list[str]:
+def _no_warnings(*args: object, **kwargs: object) -> list[str]:
     """警告を集めない偽物。"""
     return []
 
@@ -505,7 +507,13 @@ def test_describe_when_sqlite_kind(
         ("aliases", "json"),
     ]
     assert kind.schema_text == ""
-    assert list(kind.schema["properties"]) == ["id", "title", "summary", "tags", "aliases"]
+    assert list(as_yaml_object(dig(kind.schema, "properties"))) == [
+        "id",
+        "title",
+        "summary",
+        "tags",
+        "aliases",
+    ]
     assert isinstance(listed, SourceListResult)
     assert len(listed.warnings) == 2
     assert listed.warnings[0].startswith("sample: notes_db: ")

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 from fastapi import FastAPI
@@ -17,6 +17,11 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from starlette.types import Message, Receive, Scope, Send
+
+    from project_index.features.settings.types import TerminalConfig
+    from project_index.main import Handlers
+    from project_index.shared.json_types import YamlObject
+    from tests.unit.project_index.conftest import FakeRegistry
 
 LOCAL_BASE_URL = "http://127.0.0.1:8786"
 MCP_HEADERS = {
@@ -62,9 +67,9 @@ def _pass_through(scope: Scope) -> list[Scope]:
 
 def test_build_app(
     tmp_path: Path,
-    make_mcp_handlers: Callable[..., Any],
-    make_registry: Callable[..., Any],
-    make_terminal_config: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
+    make_registry: Callable[..., FakeRegistry],
+    make_terminal_config: Callable[..., TerminalConfig],
 ) -> None:
     """入口を全て持つ（正常系）。"""
     # 準備（配信元が空の端末の設定を置く）
@@ -98,7 +103,7 @@ def test_build_app(
 
 
 def test_build_app_when_mcp_without_slash(
-    make_mcp_handlers: Callable[..., Any], make_registry: Callable[..., Any]
+    make_mcp_handlers: Callable[..., Handlers], make_registry: Callable[..., FakeRegistry]
 ) -> None:
     """スラッシュ無しの MCP のパスへの POST をリダイレクトせずに MCP が受ける（正常系）。"""
     # 準備
@@ -145,7 +150,7 @@ def test_slashless_mcp_path_middleware() -> None:
         pytest.param({"type": "lifespan"}, id="lifespan"),
     ],
 )
-def test_slashless_mcp_path_middleware_when_other_path(scope: dict[str, Any]) -> None:
+def test_slashless_mcp_path_middleware_when_other_path(scope: YamlObject) -> None:
     """他のパスと HTTP でない要求はそのまま渡す（正常系）。"""
     # 実行
     received = _pass_through(scope)

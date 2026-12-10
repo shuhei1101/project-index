@@ -4,7 +4,7 @@ import contextlib
 import dataclasses
 import time
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from fastapi import FastAPI
@@ -19,6 +19,7 @@ from project_index.main import build_handlers
 from project_index.server.error_handlers import register_error_handlers
 from project_index.shared.errors import DirectCommitNotPermittedError, SourceConfigNotPermittedError
 from project_index.shared.settings import load_settings
+from tests.conftest import dig
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Callable
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
     from project_index.features.sources.types import ServedSource
     from project_index.features.write.types import CommitDocumentsRequest
     from project_index.main import Handlers
+    from project_index.shared.deadline import CallLimits, Deadline
 
 
 def _patch_commit(
@@ -35,13 +37,13 @@ def _patch_commit(
 ) -> None:
     """排他の中の直コミットを偽物にし、直コミットの後処理はその結果をそのまま返す偽物にする。"""
 
-    def locked(request: CommitDocumentsRequest, **parts: Any) -> SimpleNamespace:
+    def locked(request: CommitDocumentsRequest, **parts: object) -> SimpleNamespace:
         return SimpleNamespace(result=fake(request, **parts))
 
-    def finish(pending: SimpleNamespace, **_parts: Any) -> CommitDocumentsResult:
+    def finish(pending: SimpleNamespace, **_parts: object) -> CommitDocumentsResult:
         return pending.result
 
-    def keys(request: CommitDocumentsRequest, **_parts: Any) -> WriteLockKeys:
+    def keys(request: CommitDocumentsRequest, **_parts: object) -> WriteLockKeys:
         return WriteLockKeys(repo=None, source_id=request.source)
 
     monkeypatch.setattr(route_module, "write_lock_keys", keys)
@@ -76,7 +78,7 @@ def received(monkeypatch: pytest.MonkeyPatch) -> list[CommitDocumentsRequest]:
     """書き込みと削除の直コミットを、受けた要求を記録して結果を返す偽物にし、記録の並びを返す。"""
     calls: list[CommitDocumentsRequest] = []
 
-    def fake(request: CommitDocumentsRequest, **_parts: Any) -> CommitDocumentsResult:
+    def fake(request: CommitDocumentsRequest, **_parts: object) -> CommitDocumentsResult:
         calls.append(request)
         return CommitDocumentsResult(
             applied=True,
@@ -166,7 +168,7 @@ def test_build_write_router_when_service_error(
     """サービスの例外をエラーの status にする（異常系）。"""
 
     # 準備
-    def refuse(_request: CommitDocumentsRequest, **_parts: Any) -> CommitDocumentsResult:
+    def refuse(_request: CommitDocumentsRequest, **_parts: object) -> CommitDocumentsResult:
         raise DirectCommitNotPermittedError(
             message="書き込みの API から sample の直コミットはできません",
             source_id="sample",
@@ -191,10 +193,10 @@ def test_build_write_router_when_limits(
 ) -> None:
     """書き込みの API の期限で呼ぶ（正常系）。"""
     # 準備
-    limits: list[Any] = []
+    limits: list[CallLimits] = []
 
-    def fake(_request: CommitDocumentsRequest, **parts: Any) -> CommitDocumentsResult:
-        limits.append(parts["limits"])
+    def fake(_request: CommitDocumentsRequest, **parts: object) -> CommitDocumentsResult:
+        limits.append(cast("CallLimits", dig(parts, "limits")))
         return CommitDocumentsResult(applied=False, writes=[], deletes=[], commit=None)
 
     _patch_commit(monkeypatch, fake)
@@ -282,20 +284,20 @@ def test_build_write_router_when_write_gate(
 
     class RecordingGates:
         @contextlib.asynccontextmanager
-        async def hold(self, given: WriteLockKeys, deadline: Any) -> AsyncGenerator[None]:
+        async def hold(self, given: WriteLockKeys, deadline: Deadline) -> AsyncGenerator[None]:
             held.append((given, deadline.limit_sec))
             events.append("gate-in")
             yield
             events.append("gate-out")
 
-    def fake_keys(_request: CommitDocumentsRequest, **_parts: Any) -> WriteLockKeys:
+    def fake_keys(_request: CommitDocumentsRequest, **_parts: object) -> WriteLockKeys:
         return keys
 
-    def fake_locked(_request: CommitDocumentsRequest, **_parts: Any) -> str:
+    def fake_locked(_request: CommitDocumentsRequest, **_parts: object) -> str:
         events.append("locked")
         return "pending"
 
-    def fake_finish(pending: str, **_parts: Any) -> CommitDocumentsResult:
+    def fake_finish(pending: str, **_parts: object) -> CommitDocumentsResult:
         events.append(f"finish:{pending}")
         return CommitDocumentsResult(applied=False, writes=[], deletes=[], commit=None)
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import threading
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from fastapi import FastAPI
@@ -21,9 +21,10 @@ if TYPE_CHECKING:
 
     from project_index.features.settings.types import SourceEntry, TerminalConfig
     from project_index.features.sources.types import ServedSource, SourceStatus
+    from project_index.main import Handlers
 
 
-def _client(handlers: Any) -> TestClient:
+def _client(handlers: Handlers) -> TestClient:
     """読み取り API のルーターと例外の変換を載せたアプリのテスト用のクライアントを作る。"""
     app = FastAPI()
     register_error_handlers(app)
@@ -76,9 +77,9 @@ def test_build_read_router_when_foreground(
     seen: list[bool] = []
     original = route_module.list_documents
 
-    def recording_list_documents(*args: Any, **kwargs: Any) -> Any:
+    def recording_list_documents(*args: object, **kwargs: object) -> object:
         seen.append(env.handlers.gate.active)
-        return original(*args, **kwargs)
+        return cast("Callable[..., object]", original)(*args, **kwargs)
 
     monkeypatch.setattr(route_module, "list_documents", recording_list_documents)
     client = _client(env.handlers)
@@ -197,7 +198,7 @@ def test_build_read_router_when_include_loading(
     make_entry: Callable[..., SourceEntry],
     make_served_source: Callable[..., ServedSource],
     make_status: Callable[..., SourceStatus],
-    make_handlers: Callable[..., Any],
+    make_handlers: Callable[..., Handlers],
 ) -> None:
     """include_loading で読み込みを待たずに返す（正常系）。"""
     # 準備
@@ -206,7 +207,7 @@ def test_build_read_router_when_include_loading(
 
     def load_source(
         entry: SourceEntry, *, index: int, lookup: object, unit: object = None
-    ) -> tuple[Any, Any]:
+    ) -> tuple[ServedSource, SourceStatus]:
         del lookup
         entered.set()
         release.wait(timeout=5)

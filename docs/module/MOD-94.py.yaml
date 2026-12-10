@@ -346,7 +346,7 @@ functions:
         passing: positional
         description: 文書の MCP のツールの要求のモデル（`source`・`cwd`・`worktree`・`outside_scope` を持つものだけを見る）
     returns:
-      type: dict[str, Any]
+      type: _WaitTarget
       description: 指す行の待ちのキーワード引数（`ids`・`cwd`・`every` のどれか 1 つ）
     process: |-
       1. `source` が `"*"` か、並びが `"*"` を含む場合、`every=True`
@@ -467,3 +467,24 @@ notes:
   instructions のプロンプトの変数: '`content/prompts/mcp/project-index/instructions.yaml` は `vars` に `sources`（`id`・`when` を持つ辞書の並び）と `omitted`（載せなかった件数）を持ち、条件 `sources or omitted` の部品で、配信元と使う場面の一覧（`` `{id}`: {when} `` の行）と、`omitted` が 1 以上のときの載せなかった件数と `describe(outside_scope: true)` の案内（作業場所から使える配信元と作業範囲の外で参照できる配信元の使う場面を引ける）を描く。コードは文を持たない'
   trace_related のツールの説明: '`content/prompts/mcp/project-index/tools/trace-related.yaml` は「起点の文書やコードのパスから、related をたどって関連する文書を返す。設計書を起点に direction: in で呼ぶと、via.type が implements の文書がその設計書を実装するコード、コードを起点にすると tests の文書がそのテストになる。」を持つ（インターフェース定義『関連のたどり』の `direction` の補足）'
 visibility: internal
+data_models:
+  - name: _WaitTarget
+    title: 指す行の待ちの引数
+    container: project_index/server/mcp/docs.py
+    usecase: 共通
+    role: TypedDict
+    summary: 配信元の行の読み込みの待ち（`SourceRegistry.wait_for`）のキーワード引数
+    description: '`total=False` の `TypedDict`。`ids`・`cwd`・`every` のどれか 1 つを持つ。'
+    properties:
+      - name: ids
+        title: 配信元の ID
+        type: list[str]
+        description: 待つ配信元の ID の並び
+      - name: cwd
+        title: 作業場所
+        type: str
+        description: 作業場所から使える配信元を待つときの作業場所
+      - name: every
+        title: 全て
+        type: bool
+        description: 全ての配信元を待つとき `True`

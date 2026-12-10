@@ -20,6 +20,16 @@ files:
   related:
   - to: LIB-4
     type: see_also
+- path: ruamel/yaml/nodes.pyi
+  name: ruamel.yaml のノードの型の宣言
+  description: pyright の strict で使用するノード（スカラー・配列・マッピング）と位置の型を受け持ち、YAML をノードで読む処理の型を修正するときに参照する。
+  tags:
+  - topic:型ヒント
+  - tool:ruamel.yaml
+  - tool:pyright
+  related:
+  - to: LIB-4
+    type: see_also
 - path: ruamel/yaml/py.typed
   name: ruamel.yaml の型の宣言が部分的であることの印
   description: 型の宣言を `partial` として pyright に渡す印を受け持ち、型の宣言の範囲を変えるときに参照する。

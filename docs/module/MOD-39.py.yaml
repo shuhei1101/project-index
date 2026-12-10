@@ -35,7 +35,7 @@ data_models:
         description: '`rename` では同じ親の下のキー名、`lift` では親の辞書を持つ辞書の下のキー名'
       - name: value
         title: 値
-        type: Any
+        type: YamlValue
         default: None
         description: '`add` では既定値（既にキーがあれば書き換えない）、`delete` では消す値（値が一致するときだけ消す）'
       - name: description
@@ -44,7 +44,7 @@ data_models:
         description: '`--plan` に出す 1 行'
       - name: match
         title: 当てる値の条件
-        type: dict[str, Any] | None
+        type: YamlObject | None
         default: None
         description: '`lift`・`unwrap` で、値が辞書でこのキーと値を全て持つときだけ当てる。無ければ辞書の値に当てる'
       - name: take

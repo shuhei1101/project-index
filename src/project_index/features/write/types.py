@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -22,7 +22,7 @@ class WriteViolation(Violation):
     """スキーマの説明を持てる書き込みの違反。"""
 
     # 違反した項目のスキーマの定義から取り出した説明（`title`・`description` など）
-    schema: dict[str, Any] | None = None
+    schema: dict[str, object] | None = None
 
 
 class CommitSpec(BaseModel):
