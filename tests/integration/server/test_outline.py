@@ -27,8 +27,6 @@ TASKS_PY = '''"""タスク。
 """
 
 import yaml
-from tests.conftest import dig
-from project_index.shared.narrowing import as_yaml_list
 
 
 def save() -> None:

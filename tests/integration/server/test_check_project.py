@@ -396,7 +396,7 @@ def test_normal_when_config_has_violations(
     result = env.call_admin("check_project", path=str(folder), config=broken, format="json")
     # 検証
     assert any(
-        as_yaml_list(dig(item, "path")) == "documents[0].paths"
+        dig(item, "path") == "documents[0].paths"
         for item in as_yaml_list(dig(result.data, "violations"))
     )
     assert "sync" not in result.data

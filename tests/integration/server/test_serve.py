@@ -1306,9 +1306,10 @@ def test_normal_when_paths_base_set(
     schema = env.call("describe", cwd=cwd, source="brain", kind="note", format="json")
     config = env.client.get("/sources/brain/config", params={"schemas": "true"})
     # 検証
-    assert sorted(
-        as_yaml_list(dig(item, "id")) for item in as_yaml_list(dig(found.data, "items"))
-    ) == ["a", "b"]
+    assert sorted(str(dig(item, "id")) for item in as_yaml_list(dig(found.data, "items"))) == [
+        "a",
+        "b",
+    ]
     assert sorted(row["path"] for row in listed.json()["documents"]) == [
         "content/node-docs/shared/b.yaml",
         "docs/knowhow/a.yaml",
@@ -1497,9 +1498,7 @@ def test_normal_when_builtin_source_added(
     assert "project-index（組み込み）" in output
     assert "project-index" not in [row["id"] for row in sources.json()["sources"]]
     assert not guide.is_error
-    assert sorted(
-        as_yaml_list(dig(doc, "id")) for doc in as_yaml_list(dig(guide.data, "items"))
-    ) == [
+    assert sorted(str(dig(doc, "id")) for doc in as_yaml_list(dig(guide.data, "items"))) == [
         "docs/guide/メタデータを付ける基準.md",
         "docs/guide/配信元を登録する.md",
     ]

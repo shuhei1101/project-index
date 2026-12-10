@@ -732,7 +732,7 @@ def test_normal_when_non_git_source_without_dates(
     assert [result.is_error for result in results] == [False] * 7
     assert [result.data["applied"] for result in results] == [True] * 7
     assert all(
-        as_yaml_list(dig(row, "status")) != "failed"
+        dig(row, "status") != "failed"
         for result in results
         for row in as_yaml_list(dig(result.data, "results"))
     )
@@ -3691,7 +3691,7 @@ def test_normal_when_replace_text(
         (0, "doc-2", "updated", 1),
         (0, "n1", "updated", 2),
     ]
-    assert all(as_yaml_list(dig(item, "diff")) for item in as_yaml_list(dig(tried.data, "results")))
+    assert all(dig(item, "diff") for item in as_yaml_list(dig(tried.data, "results")))
     assert "@@ notes/n1.md" in contents(dig(tried.data, "results", 2, "diff"))
     assert tried_text == WORD_DOC_1
     assert not replaced.is_error
