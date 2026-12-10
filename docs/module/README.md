@@ -35,7 +35,7 @@
 | [索引のサーバー / 文書のストア / fields.py](./MOD-25.py.yaml) | 項目のパスの解釈と、項目の値の取得・設定・削除・メタデータの解決。 |
 | [索引のサーバー / 文書のストア / indexable.py](./MOD-26.py.yaml) | たどるフォルダと、載せるファイルの判定。 |
 | [索引のサーバー / 文書のストア / loader.py](./MOD-27.py.yaml) | ファイルの収集と、ファイルからの文書の作成。 |
-| [索引のサーバー / 文書のストア / schema.py](./MOD-28.py.yaml) | 種類のスキーマの `$ref` の解決と、`records` の行のスキーマ。 |
+| [索引のサーバー / 文書のストア / schema.py](./MOD-28.py.yaml) | 配信元が起動時に読んだ行のスキーマと、`records` の行のスキーマ。 |
 | [索引のサーバー / 文書のストア / store.py](./MOD-29.py.yaml) | 文書のキャッシュ・ID の引き当て・種類のスキーマ・文書の場所と、メタデータのずれの確かめ。 |
 | [索引のサーバー / 文書のストア / types.py](./MOD-30.py.yaml) | 文書・読み込みの誤りと結果・同期のずれ・エイリアスの型。 |
 | [索引のサーバー / 履歴 / query.py](./MOD-31.py.yaml) | git によるリビジョンの解決・一覧・変わったファイル・ファイルの日時・ワークツリーの一覧。 |
@@ -69,17 +69,17 @@
 | [索引のサーバー / 検索 / types.py](./MOD-58.py.yaml) | `search_docs`・用語の一覧の要求と結果の型。 |
 | [索引のサーバー / 会話の記録 / store.py](./MOD-59.py.yaml) | 会話キーごとの返却済み・前回読んだ内容・閲覧と編集の SQLite への記録と読み出し。 |
 | [索引のサーバー / 会話の記録 / types.py](./MOD-60.py.yaml) | 会話の記録の会話キー・前回読んだ内容・閲覧と編集の記録の型。 |
-| [索引のサーバー / セッションの開始 / route.py](./MOD-61.py.yaml) | `POST /_admin/session-start` のルート。 |
+| [索引のサーバー / 起動 / routes/session_start.py](./MOD-61.py.yaml) | `POST /_admin/session-start` のルート。 |
 | [索引のサーバー / セッションの開始 / service.py](./MOD-62.py.yaml) | `/clear`・圧縮の後に、その会話の返却済みの記録を削除する。 |
 | [索引のサーバー / セッションの開始 / types.py](./MOD-63.py.yaml) | `POST /_admin/session-start` の本文と応答の型と、返却済みの記録を削除する理由。 |
 | [索引のサーバー / 端末の設定 / query.py](./MOD-64.py.yaml) | 端末の設定の場所・読み込みと検証・待ち受けのポート。 |
-| [索引のサーバー / 端末の設定 / route.py](./MOD-65.py.yaml) | 端末の設定のルーター（`GET`・`PUT`・`POST /settings/sources`）。 |
+| [索引のサーバー / 起動 / routes/settings.py](./MOD-65.py.yaml) | 端末の設定のルーター（`GET`・`PUT`・`POST /settings/sources`）。 |
 | [索引のサーバー / 端末の設定 / service.py](./MOD-66.py.yaml) | `sources[]` の保存。 |
-| [索引のサーバー / 端末の設定 / types.py](./MOD-67.py.yaml) | 端末の設定と、端末の設定の API の `sources[]` の要求と結果の型。 |
+| [索引のサーバー / 端末の設定 / types.py](./MOD-67.py.yaml) | 端末の設定と、端末の設定の API の `sources[]` の要求と結果、配信元の状態の型。 |
 | [索引のサーバー / 配信元 / merge.py](./MOD-68.py.yaml) | 設定の YAML のマージ。 |
 | [索引のサーバー / 配信元 / registry.py](./MOD-69.py.yaml) | 配信する配信元の一覧と再読み込み。 |
 | [索引のサーバー / 配信元 / service.py](./MOD-70.py.yaml) | 配信元の設定の読み込みと検証、スクリプトとバージョンの確かめ。 |
-| [索引のサーバー / 配信元 / types.py](./MOD-71.py.yaml) | 配信元の設定・文書の行・スクリプト・配信中の配信元・状態の型。 |
+| [索引のサーバー / 配信元 / types.py](./MOD-71.py.yaml) | 配信元の設定・文書の行・スクリプト・配信中の配信元の型。 |
 | [索引のサーバー / 検査 / markdown.py](./MOD-72.py.yaml) | スキーマで Markdown と宣言したキーのうち操作で変えた値を mdmark の点検に通し、描画時の書き方の警告を違反にする。 |
 | [索引のサーバー / 検査 / rules.py](./MOD-73.py.yaml) | スキーマ・ID の形・関連の種類の検査。 |
 | [索引のサーバー / 検査 / scripts.py](./MOD-74.py.yaml) | `validators[]` の出力の解釈。 |
@@ -96,8 +96,8 @@
 | [索引のサーバー / 書き込み / types.py](./MOD-85.py.yaml) | `write_docs`・`delete_docs` の要求と結果の型。 |
 | [索引のサーバー / 履歴 / git.py](./MOD-86.py.yaml) | git の実行と、リポジトリの直下の解決。 |
 | [索引のサーバー / スクリプトの実行 / mdmark.py](./MOD-87.py.yaml) | mdmark の CLI の `check --text -` で Markdown の文字列を点検し、出力をずれの並びにする。 |
-| [索引のサーバー / スクリプトの実行 / scripts.py](./MOD-88.py.yaml) | `validators[]`・`converters[]`・`generators[]` のスクリプトの制限時間つきの実行と、実行できるかの確かめ。 |
-| [索引のサーバー / 起動 / main.py](./MOD-89.py.yaml) | `project-index serve`・`project-index migrate` の部品の配線と、配信元の再読み込み。 |
+| [索引のサーバー / 共通 / child_process.py](./MOD-88.py.yaml) | 子プロセスの制限時間つきの実行と、実行できるかの確認。 |
+| [索引のサーバー / 起動 / main.py](./MOD-89.py.yaml) | `project-index serve` の部品の配線と待ち受け。 |
 | [索引のサーバー / 起動 / app.py](./MOD-90.py.yaml) | ルートと MCP のマウントをまとめたアプリの組み立て。 |
 | [索引のサーバー / 起動 / error_handlers.py](./MOD-91.py.yaml) | 例外の problem+json への変換。 |
 | [索引のサーバー / 起動 / lifespan.py](./MOD-92.py.yaml) | MCP のセッションの管理と、記録の削除。 |
@@ -108,6 +108,7 @@
 | [索引のサーバー / 共通 / api_model.py](./MOD-97.py.yaml) | 読み取り API の DTO の基底（キーは camelCase）。 |
 | [索引のサーバー / 共通 / deadline.py](./MOD-129.py.yaml) | 1 回のツールの呼び出しの書き込みの期限・応答の上限と、取り消しの合図。 |
 | [索引のサーバー / 共通 / background.py](./MOD-147-1.py.yaml) | 要求の応答中に裏の検査と書き出しが使用する時間を抑える関所。 |
+| [索引のサーバー / 共通 / runtime.py](./MOD-236-1.py.yaml) | 文書の MCP・読み取り API と管理の MCP の専用の実行スロットと、稼働中の記録。 |
 | [索引のサーバー / 共通 / errors.py](./MOD-98.py.yaml) | `ProjectIndexError` と、MCP・読み取り API が返すエラーの階層。 |
 | [索引のサーバー / 共通 / files.py](./MOD-99.py.yaml) | 一時ファイルからのファイルの置き換え。 |
 | [索引のサーバー / 共通 / hashing.py](./MOD-100.py.yaml) | 内容のハッシュ（文書のバージョン）。 |
@@ -116,10 +117,15 @@
 | [索引のサーバー / 共通 / schema_check.py](./MOD-102.py.yaml) | JSON Schema の違反を、項目のパスつきの `Violation` にする。 |
 | [索引のサーバー / 共通 / version.py](./MOD-103.py.yaml) | 動いているプロセスが起動した時点の project-index のバージョン。 |
 | [索引のサーバー / 共通 / yaml_io.py](./MOD-104.py.yaml) | YAML の読み込みと、往復編集の読み書き。 |
-| [索引のサーバー / スクリプトの実行](./MOD-105.yaml) | 配信元の設定の `validators[]`・`converters[]`・`generators[]` のコマンドを、配信元の直下で子プロセスとして制限時間つきで動かす。 |
+| [索引のサーバー / 共通 / exit_codes.py](./MOD-352-1.py.yaml) | `project-index` のコマンドが返却する終了コード。 |
+| [索引のサーバー / 共通 / schema_refs.py](./MOD-352-3.py.yaml) | JSON Schema の `$ref` の参照先の中身での置き換え。 |
+| [索引のサーバー / 共通 / logger.py](./MOD-347-1.py.yaml) | ログを JSON Lines の 1 行にするフォーマッタと、モジュールごとのロガーの取得。 |
+| [索引のサーバー / 共通 / settings.py](./MOD-347-2.py.yaml) | 環境変数と端末の設定の値を優先順位つきで重ねる Settings。 |
+| [索引のサーバー / 共通 / child_env.py](./MOD-347-3.py.yaml) | 子プロセスへ引き継ぐ環境変数の組み立て。 |
+| [索引のサーバー / スクリプトの実行](./MOD-105.yaml) | 外部のコマンド（mdmark の CLI）を子プロセスで呼び出し、結果を変換する。 |
 | [索引のサーバー / 会話の記録](./MOD-106.yaml) | 会話キー（`session_id`・`agent_id`）ごとに、返した文書の ID とバージョン・本文を返した時点の内容・閲覧と編集を `state_dir` の SQLite に記録する。 |
-| [索引のサーバー / 入口](./MOD-107.yaml) | `project-index` コマンドの入口。引数を読み、バージョン・ヘルプを出すか、サブコマンドの処理へ渡す。 |
-| [索引のサーバー / 共通](./MOD-108.yaml) | どの分類からも使う例外の階層・YAML の読み書き・内容のハッシュ・パスの照合と、端末の設定の API への書き込みの要求のオリジンの確認。 |
+| [索引のサーバー / 入口](./MOD-107.yaml) | `project-index` コマンドの起点。引数を読み、バージョン・ヘルプを出すか、サブコマンドの処理へ渡す。 |
+| [索引のサーバー / 共通](./MOD-108.yaml) | どの分類からも使う例外の階層・YAML の読み書き・内容のハッシュ・パスの照合・子プロセスの実行・終了コード・スキーマの参照の解決と、端末の設定の API への書き込みの要求のオリジンの確認。 |
 | [索引のサーバー / 変換](./MOD-109.yaml) | `converters[]` を指す種類の文書を、配信元のスクリプトで Markdown にし、結果をキャッシュする。 |
 | [索引のサーバー / 変更](./MOD-110.yaml) | `list_changes` の処理。区間（commit・日時・ブランチ・タグ）か、この会話で前回読んだ時点から今までに変わった文書・変わったキー・差分の行を返す。 |
 | [索引のサーバー / 履歴](./MOD-111.yaml) | git を子プロセスで呼び、リビジョン（ブランチ・タグ・commit・日時）の解決・一覧・変わったファイル・ファイルの日時を返す。 |
@@ -138,7 +144,7 @@
 | [索引のサーバー / 配信元 / schema_ref.py](./MOD-124.py.yaml) | `documents[].schema` でほかの配信元のリビジョンのスキーマを指す参照の型と、その読み取り。 |
 | [索引のサーバー / 配信元 / builtin.py](./MOD-172.py.yaml) | クローンのガイドを組み込みの配信元にする処理。 |
 | [索引のサーバー / 読み取り API / service.py](./MOD-125.py.yaml) | 読み取り API の配信元の設定・文書の一覧・文書の取得・検討事項の取得。 |
-| [索引のサーバー / 読み取り API / route.py](./MOD-126.py.yaml) | 読み取り API のルーター（`/sources` の下）。 |
+| [索引のサーバー / 起動 / routes/read.py](./MOD-126.py.yaml) | 読み取り API のルーター（`/sources` の下）。 |
 | [索引のサーバー / 読み取り API](./MOD-127.yaml) | dev-docs の画面のサーバーなどが呼ぶ読み取り API（配信元の一覧と状態・配信元の設定・文書の一覧と取得・検討事項・語での検索・リビジョンの一覧）。 |
 | [索引のサーバー / アウトライン](./MOD-106-1.yaml) | アウトラインの分類（setup が仮のメタデータを付けるときのアウトラインと次の段階へ進むかの判定）。 |
 | [索引のサーバー / 確認の時点](./MOD-106-2.yaml) | 確認の時点の分類（管理用の YAML の `checkpoint` の記録と、変わったファイルの一覧）。 |
@@ -160,9 +166,44 @@
 | [索引のサーバー / 書き込みの後の通知 / types.py](./MOD-173.py.yaml) | `POST /_admin/post-write` の本文と応答の型と、通知の文面のプロンプトの ID・ルールの索引のファイル名。 |
 | [索引のサーバー / 書き込みの後の通知 / notified.py](./MOD-174.py.yaml) | 会話キーごとに書き込みの後の通知をしたパスの記録。 |
 | [索引のサーバー / 書き込みの後の通知 / service.py](./MOD-175.py.yaml) | 書き込んだパスの配信元・管理用の YAML の範囲と行の有無の判定と、通知の文面。 |
-| [索引のサーバー / 書き込みの後の通知 / route.py](./MOD-176.py.yaml) | `POST /_admin/post-write` のルート。 |
+| [索引のサーバー / 起動 / routes/post_write.py](./MOD-176.py.yaml) | `POST /_admin/post-write` のルート。 |
 | [プラグイン / ツール実行後のフック / post_tool_use.py](./MOD-177.py.yaml) | PostToolUse のフック。書き込んだパスを集めて `POST /_admin/post-write` に問い合わせ、返った文面を `additionalContext` で返す。 |
 | [索引のサーバー / 書き込み / direct_commit.py](./MOD-178.py.yaml) | 直コミットの書き込む先の決定と、取得・確認・コミット・プッシュ・照合・戻し。 |
+| [索引のサーバー / 書き込み / conflict.py](./MOD-238.py.yaml) | 書き込みの API が衝突したときの、編集を始めたときのコミットの確認・一時のワークツリーでのブランチへのコミット・衝突したときのスクリプトの実行。 |
 | [索引のサーバー / 書き込み / secrets.py](./MOD-179.py.yaml) | 直コミットで書き込む値の秘密の値の照合。 |
+| [索引のサーバー / 起動 / routes/write.py](./MOD-183.py.yaml) | 画面のサーバーが呼ぶ書き込みの API のルーター（`POST /sources/{source}/commits`）。 |
+| [索引のサーバー / 書き込み / source_config.py](./MOD-239.py.yaml) | 書き込みの API が配信元の設定を直コミットで書き換えるときの許可・原本の取得・書き換えられないキー・検査。 |
+| [索引のサーバー / 文書のストア / sqlite_rows.py](./MOD-237.py.yaml) | SQLite の表の行の読み取り専用の読み込みとキャッシュ、表と列の確認。 |
+| [プラグイン / フックの端末の設定 / terminal_settings.py](./MOD-240.py.yaml) | フックが共通に使用する、接続先のポートと端末の設定のパスを決める規則と既定値。 |
+| [索引のサーバー / 文書のMCP / docs_tools.py](./MOD-241.py.yaml) | 文書の MCP のツールの名前・注釈・要求のモデル・サービスの呼び出し・描画を 1 行に持つ表。 |
+| [索引のサーバー / 文書のMCP / prompt_ids.py](./MOD-242.py.yaml) | 2 つの MCP が描画するプロンプトの ID を、2 つのツールの表から並べる。 |
+| [索引のサーバー / 書き込み / operations.py](./MOD-243.py.yaml) | `write_docs` の操作の `op` ごとのモデルと、件数と `op` ごとの必須のキーの確認。 |
+| [索引のサーバー / 書き込み / session.py](./MOD-244.py.yaml) | 1 回の書き込み・削除の作業状態と、ファイルの内容と文書の行き来。 |
+| [索引のサーバー / 書き込み / document_check.py](./MOD-245.py.yaml) | 新しい内容を文書にして検査し、合格したら記録する処理。 |
+| [索引のサーバー / 書き込み / owners.py](./MOD-246.py.yaml) | ファイルを持つ文書と、配信元の文書でないファイルの判定。 |
+| [索引のサーバー / 書き込み / body.py](./MOD-247.py.yaml) | 操作の `@body` と `body_file` の列の確認と、作る文書の本文。 |
+| [索引のサーバー / 書き込み / op_create.py](./MOD-248.py.yaml) | `create` の操作の適用。 |
+| [索引のサーバー / 書き込み / op_update.py](./MOD-249.py.yaml) | `update`・`replace` の操作の適用。 |
+| [索引のサーバー / 書き込み / rename_plan.py](./MOD-250.py.yaml) | `rename` の改名の前後の ID とパスと、改名した文書と参照元の本文の書き換え。 |
+| [索引のサーバー / 書き込み / rename_referrers.py](./MOD-251.py.yaml) | `rename` で同じ配信元のほかの文書の参照を書き換える処理。 |
+| [索引のサーバー / 書き込み / op_rename.py](./MOD-252.py.yaml) | `rename` の操作の適用。 |
+| [索引のサーバー / 書き込み / op_replace_text.py](./MOD-253.py.yaml) | `replace_text` の操作の適用。 |
+| [索引のサーバー / 書き込み / dispatch.py](./MOD-254.py.yaml) | 操作を種類ごとの適用へ振り分けて順に適用する処理と、書き込みの前後の確認。 |
+| [索引のサーバー / 書き込み / delete_apply.py](./MOD-255.py.yaml) | 削除の対象の確認と参照の除外と、文書の削除の適用。 |
+| [索引のサーバー / 書き込み / commit_target.py](./MOD-256.py.yaml) | 直コミットの配信元と計画・書く場所・排他・期限。 |
+| [索引のサーバー / 書き込み / commit_checks.py](./MOD-257.py.yaml) | 直コミットの本文と秘密の値の検査と、書き込みの後の生成。 |
+| [索引のサーバー / 書き込み / commit_run.py](./MOD-258.py.yaml) | `commit` を指定した `write_docs`・`delete_docs` を取り込みからプッシュまで進める処理。 |
+| [索引のサーバー / 書き込み / commit_documents_apply.py](./MOD-259.py.yaml) | 書き込みの API の書き込みと削除の確認と適用。 |
+| [索引のサーバー / 書き込み / commit_documents_run.py](./MOD-260.py.yaml) | 書き込みの API の 1 回の要求の、今のブランチと一時のワークツリーへの書き込み。 |
+| [索引のサーバー / 書き込み / commit_documents.py](./MOD-261.py.yaml) | 書き込みの API の要求を 1 つの直コミットにする起点。 |
+| [索引のサーバー / 起動 / serve_logging.py](./MOD-262.py.yaml) | `project-index serve` のログの出力先の設定と後片付け。 |
+| [索引のサーバー / 起動 / reload.py](./MOD-263.py.yaml) | 配信元の一覧の再読み込みと、配信元の内容をキャッシュした部品のキャッシュの破棄・裏での検査。 |
+| [索引のサーバー / 起動 / commands.py](./MOD-264.py.yaml) | `project-index` の `serve` 以外のサブコマンドの実行。 |
+| [索引のサーバー / 検索 / excluded_kinds.py](./MOD-265.py.yaml) | `search_docs` の `filter` が除外した行の種類を指すときの通知。 |
+| [索引のサーバー / 共通 / json_types.py](./MOD-266.py.yaml) | YAML・JSON から読み込んだ値の再帰の型エイリアス。 |
+| [索引のサーバー / 起動 / deps.py](./MOD-271.py.yaml) | ルートが配線済みの関数を受け取る依存の注入。 |
+| [索引のサーバー / 起動 / openapi.py](./MOD-272.py.yaml) | 読み取り API・端末の設定の API の OpenAPI の作成と、配置する `schemas/openapi.json` の生成。 |
+| [索引のサーバー / 共通 / source_access.py](./MOD-350-1.py.yaml) | 作業場所から使える配信元と権限の型。 |
+| [索引のサーバー / 配信元 / scripts.py](./MOD-352-2.py.yaml) | 配信元のスクリプトの `config_commit` のリビジョンからの実行と、スクリプトのフォルダの状態のハッシュ。 |
 
 <!-- /table -->
