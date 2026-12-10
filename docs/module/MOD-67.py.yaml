@@ -6,6 +6,8 @@ tags:
     main: true
   - name: topic:端末
   - name: topic:型ヒント
+  - name: topic:直コミット
+  - name: topic:応答
 diagrams:
   - name: 全体
     diagram: |-
@@ -731,7 +733,7 @@ data_models:
             passing: positional
             description: 端末の設定の行の `direct_commit`
         returns:
-          type: SettingsSourceDirectCommit | None
+          type: Self | None
           description: 応答の `directCommit`。記載していない行は `None`
         process: |-
           1. `scope`・`kinds`・`write_api_kinds` が全て空で `write_api_config` が偽なら `None` を返却する
