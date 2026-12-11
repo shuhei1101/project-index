@@ -159,7 +159,7 @@ functions:
       - name: test_problem_of_when_model
         case: 正常
         summary: 本文が失敗の応答の本文のモデルに合う
-        condition: '`fields` に `{"missing": "source", "value": "x"}` を指定した `UnknownSourceError` と、`violations` に 1 件の `InvalidArgumentError` と、`problem_errors` が返却する各例外を既定の値（既定の値を持たない項目は値を指定して）で作ったもの'
+        condition: '`fields` に `{"missing": "source", "value": "x"}` を指定した `UnknownSourceError` と、`violations` に 1 件の `InvalidArgumentError` と、`problem_errors` が返却する各例外を既定の値（既定の値を持たない項目は値を指定して）で作ったもの。配列の項目は 1 要素以上にし、`ReadOnlyKindError` は `positions` に `writes[0]` を入れる'
         mock: なし
         expected: 全ての本文で `ProblemDetail.model_validate` が通って `type` の例外のモデルになり、`missing`・`value`・`errors[0].path` が本文と同じ
       - name: test_problem_of_when_undeclared_key
@@ -169,6 +169,12 @@ functions:
         mock: なし
         expected: '`pydantic.ValidationError`'
         exception: 宣言していない拡張メンバー
+      - name: test_problem_of_when_openapi
+        case: 正常
+        summary: 本文が配置した OpenAPI の例外のスキーマに合う
+        condition: '`problem_errors` が返却する各例外を、配列の項目を 1 要素以上にして（`ReadOnlyKindError` は `positions` に `writes[0]`）作った本文を、`schemas/openapi.json` の `components.schemas.{例外名}Problem` で jsonschema の検証にかける'
+        mock: なし
+        expected: 全ての本文が検証に合格し、`ReadOnlyKindError` の本文の `errors[0].path` が `writes[0]`
   - name: problem_model
     title: 例外ごとの失敗の応答のモデル
     kind: 関数
@@ -189,7 +195,7 @@ functions:
       description: '`{例外名}Problem` の名前のモデル'
     process: |-
       1. `dataclasses.fields` の項目から `ProjectIndexError` の項目（`message`・`next_steps`）を除き、項目ごとに `typing.get_type_hints` の型を拡張メンバーの型（`_problem_type`）にして、項目の `default`・`default_factory`（どちらも無ければ必須）を既定値にする
-      2. 項目に `violations` を持つ例外は、`errors: list[ProblemFieldError] | None`（既定値 `None`）を加える
+      2. 項目か property に `violations` を持つ例外は、`errors: list[ProblemFieldError] | None`（既定値 `None`）を加える（`problem_of` が本文に `errors` を入れる例外と同じ判定）
       3. `PROBLEM_ROUTE_FIELDS` に例外がある場合、その項目を `{型} | None`（既定値 `None`）で加える。手順 1 に同じ名前の項目があれば、型を `{例外の項目の型} | {ルートの型}` にして既定値は例外の項目のままにする
       4. `type` を `Literal[PROBLEM_TYPE_BASE + 例外名]` の必須の項目にし、`pydantic.create_model` で名前を `{例外名}Problem`、基底を `ProblemBase` にしたモデルを返却する
     unit_tests:
@@ -211,6 +217,12 @@ functions:
         condition: '`SourceNotReadableError` を指定する'
         mock: なし
         expected: '`available` の要素が `ProblemSourceAccess` のモデルで、キーが `sourceId`'
+      - name: test_problem_model_when_violations_property
+        case: 正常
+        summary: property の violations を持つ例外に errors を宣言する
+        condition: '`ReadOnlyKindError` を指定する'
+        mock: なし
+        expected: JSON Schema が `errors`（`ProblemFieldError` の配列か `null`）を持ち、`violations` を持たない
   - name: _problem_type
     title: 拡張メンバーの型
     kind: 関数
@@ -342,3 +354,6 @@ notes:
     | ルートが加える拡張メンバー（`PROBLEM_ROUTE_FIELDS`） | missing・value・not_served | 読み取り API の `_not_found_fields`（404 に加える値を作る） | 別に新規作成。`_not_found_fields` は値を作り、型を宣言しない |
     | problem+json で返却する例外（`problem_errors`） | ProjectIndexError・__subclasses__・子クラス | なし | 別に新規作成。手で並べる定数にせず子クラスを集め、例外を追加しても修正する箇所を増やさない |
     | dataclass のモデル（`_problem_dataclass`）・項目の既定値（`_field_default`）・ユニオンの型（`_union`）・子クラス（`_subclasses`） | create_model・default_factory・MISSING・operator.or_・__subclasses__ | なし | 別に新規作成。`_problem_type`・`problem_model`・`problem_errors` の手順を分けた内部の関数で、`_problem_dataclass` は `_problem_type` の手順 1 の `functools.cache` を持つ |
+  本文と宣言の拡張メンバー: |-
+    `problem_of` が本文へ入れる拡張メンバーは、`details()` が返却する dataclass の項目と、`violations`（項目か property）から作る `errors` で、`problem_model` は同じ項目と `errors` を宣言する。
+    `violations` を property で持つ例外は `ReadOnlyKindError`（`positions` から作る）。

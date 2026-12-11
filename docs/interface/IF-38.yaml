@@ -995,33 +995,6 @@ flows:
   - 422 の `application/problem+json` で、`errors[]` に `writes[0]` の `content` のパスと `3 行目 11 列目` を含む理由がある
   - n1 は変わらず、リモートとワークツリーは変わらない
   test: test_error_when_replace_content_unparseable
-- name: 異常系（例外ごとの problem+json の本文が OpenAPI の宣言に合う）
-  summary: problem+json で返却する全ての例外の本文を、配置した OpenAPI のその例外のスキーマで検証する
-  setup:
-  - name: Mock
-    description: なし（project-index のアプリに、例外を送出するテストのルートを加えて HTTP のテストのクライアントで呼ぶ）
-  - name: 例外を送出するルート
-    description: 失敗の応答のスキーマを作る例外（`ProjectIndexError` の子クラス）ごとに、その例外を送出するルート
-    notes: 配列の項目は 1 要素以上にし、`ReadOnlyKindError` は `positions` に `writes[0]` を入れる
-  flow: |-
-    <!-- map: {"title": "異常系（例外ごとの problem+json の本文が OpenAPI の宣言に合う）"} -->
-
-    ```mermaid
-    sequenceDiagram
-      participant C as テストのコード
-      participant A as project-index のアプリ
-
-      loop 例外ごと
-        C->>A: 例外を送出するルートを呼ぶ
-        A-->>C: problem+json
-      end
-    ```
-
-    <!-- /map -->
-  expected:
-  - どの例外の本文も、`schemas/openapi.json` の `{例外名}Problem` のスキーマの検証に合格する
-  - '`ReadOnlyKindError` の本文が `errors[]` に `writes[0]` を持ち、`ReadOnlyKindErrorProblem` の検証に合格する'
-  test: test_error_when_each_exception_raised
 test_file: tests/integration/server/test_commit_documents.py
 visibility: internal
 tags:
