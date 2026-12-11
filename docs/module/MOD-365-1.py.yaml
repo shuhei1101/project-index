@@ -94,6 +94,13 @@ classes:
           type: None
           description: '-'
         process: 1. `_guard` を取り、`_used` を空にする
+        unit_tests:
+          - name: test_use_order_clear
+            case: 正常
+            summary: 記録を全て除いたパスは記録の無いパスとして並べる
+            condition: '`a`・`b` を記録してから `clear` し、`b` の更新日時を `a` より前にする'
+            mock: なし（一時フォルダのファイル）
+            expected: '`oldest_first` が `[b, a]` を返却する'
       - name: oldest_first
         title: 古い順に並べる
         summary: パスを使用した順の古いものから並べて返却する
@@ -145,3 +152,6 @@ tags:
   - name: topic:ユーティリティ
     main: true
   - name: topic:キャッシュ
+  - name: topic:ファイル
+  - name: topic:フォルダ
+  - name: action:削除
