@@ -427,7 +427,7 @@ entries:
           - file_list
   - type: file
     name: files.yaml
-    contents: 直下と `docs/` の直下の YAML でないファイルの管理用の YAML
+    contents: 直下と `docs/` の直下のファイル（設定の YAML を含む）の管理用の YAML
     content_types:
       - file_list
   - type: file
