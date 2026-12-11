@@ -56,7 +56,7 @@ steps:
         command: command -v mdmark
   - name: 起動してつながることを確認する
     body: |-
-      待ち受けていなければ、環境変数 `PROJECT_INDEX_CONFIG` に端末の設定のパスを指定して、project-index を切り離して起動する。
+      端末の設定の `port`（無ければ 8786）で待ち受けていなければ、環境変数 `PROJECT_INDEX_CONFIG` に端末の設定のパスを指定して、project-index を切り離して起動する。
       起動するときは、環境変数 `PROJECT_INDEX_PORT` に端末の設定の `port`（無ければ 8786）を指定する。
       `http://127.0.0.1:{端末の設定の port（無ければ 8786）}/mcp` にツールの一覧（`tools/list`）を要求し、文書の MCP のツールが全て返ることを確認する。
     calls:
