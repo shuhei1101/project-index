@@ -58,11 +58,15 @@ docs:
   - page: docs/module/index.yaml
     new: false
     change: 分けて新規作成するモジュール構成の設計書の行を追加し、消える設計書の行を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T02:51:55.759988+00:00'
   - page: docs/module/README.md
     new: false
     change: index.yaml から再生成する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T02:51:55.759988+00:00'
   - page: tests/files.yaml
     new: false
     change: モジュールの分割に合わせて分けた単体テストのファイルの行を追加・修正する
