@@ -331,6 +331,46 @@ scenarios:
       - テスト用の空きポートを待ち受ける project-index のプロセスが 1 つだけあり、`/mcp` が文書の MCP のツールを返却する。`127.0.0.1:8786` は待ち受けない
       - スキルの最後の応答に、作った端末の設定のパス・記載した env のキーと、接続先を切り替えるには Claude Code を起動し直す案内がある
     test: test_normal_when_port_env_set_on_create
+  - name: 正常シナリオ（シェルの PROJECT_INDEX_PORT が端末の設定の port と違う）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。Claude Code は `claude -p` で動かす）
+      - name: Claude Code の設定の場所
+        description: '`CLAUDE_CONFIG_DIR` が指すテスト用の一時フォルダ。env の `PROJECT_INDEX_CONFIG` がテスト用の一時フォルダの端末の設定を指す'
+        notes: env に `PROJECT_INDEX_PORT` が無い。`claude -p` を動かすシェルの `PROJECT_INDEX_PORT` に、既定の 8786 と違うテスト用の空きポートを入れる
+      - name: 端末の設定
+        description: '`version` が project-index と同じで、`clone` を持ち、`port` を持たない `settings.yaml`'
+        notes: '`sources` に配信元 sample の 1 行を持つ'
+      - name: project-index のクローン
+        description: 正常シナリオと同じ
+        notes: 端末の設定の `clone` がこのパスを指す
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（シェルの PROJECT_INDEX_PORT が端末の設定の port と違う）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SK as global-setup のスキル
+        participant CF as 端末の設定・Claude Code の設定
+        participant DD as project-index
+
+        U->>SK: /project-index:global-setup
+        SK->>CF: セッションの PROJECT_INDEX_PORT が settings.json の env の値と違う（シェルから届いた）ことを確認する
+        SK->>CF: その値を端末の設定の port に記載する
+        SK->>CF: settings.json の env に PROJECT_INDEX_PORT を記載する
+        SK->>DD: port の値を PROJECT_INDEX_PORT に指定して project-index serve を切り離して起動する
+        SK->>DD: そのポートの /mcp につながり、ツールの一覧を取る
+        SK-->>U: 記載した port と env のキー・つながった結果と、接続先を切り替えるには Claude Code を起動し直す案内を出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`settings.yaml` の `port` がシェルの `PROJECT_INDEX_PORT` の値になり、`sources` の sample の行とほかのキーの値は変わらない'
+      - Claude Code の設定の場所の `settings.json` の env の `PROJECT_INDEX_PORT` が同じ値を持つ。env のほかのキーは変わらない
+      - テスト用の空きポートを待ち受ける project-index のプロセスが 1 つだけあり、`/mcp` が文書の MCP のツールを返却する。`127.0.0.1:8786` は待ち受けない
+      - 同じシェルと `CLAUDE_CONFIG_DIR` で新たに起動した `claude -p` が、プラグインの MCP `project-index` のツールを呼べる
+      - スキルの最後の応答に、端末の設定に記載した `port` と env のキーと、接続先を切り替えるには Claude Code を起動し直す案内がある
+    test: test_normal_when_shell_port_differs_from_terminal_port
 lead: 利用者が `/project-index:global-setup` で端末に project-index を用意して `/mcp` に接続するまでのシナリオを定め、導入の流れを変えるときに参照する。
 tags:
   - name: topic:セットアップ
@@ -349,7 +389,7 @@ trigger: 利用者が `/project-index:global-setup [クローンのパス]` を�
 preconditions:
   - 端末に uv・git・Claude Code がある
   - プラグイン `project-index` をユーザースコープで入れてある
-success_guarantee: 端末の設定が project-index のバージョンの `version` とクローンの場所 `clone` を持ち、Claude Code の env の `PROJECT_INDEX_CONFIG` がその設定を指す。env の `PROJECT_INDEX_PORT` は、端末の設定の `port` が既定と違うときだけその値を持つ。project-index が待ち受け、`/mcp` につながる。
+success_guarantee: 端末の設定が project-index のバージョンの `version` とクローンの場所 `clone` を持ち、Claude Code の env の `PROJECT_INDEX_CONFIG` がその設定を指す。シェルに `PROJECT_INDEX_PORT` があるときは、端末の設定の `port` がその値を持つ。env の `PROJECT_INDEX_PORT` は、端末の設定の `port` が既定と違うときだけその値を持つ。project-index が待ち受け、`/mcp` につながる。
 minimal_guarantee: 端末の設定が project-index より新しいときと、移し替えを断ったときは、端末の設定も env も書き換えない。既にある `sources` の行は消えない。
 frequency: 端末ごとに 1 回。入れ直し・端末の移行・project-index の更新のとき
 priority: 高
