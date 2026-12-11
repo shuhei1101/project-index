@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from project_index.features.access.types import Target, Workplace
 from project_index.features.history.query import resolve_ref
-from project_index.features.sources.service import load_source_at
+from project_index.features.sources.source_at import load_source_at
 from project_index.integrations.git import worktree_heads
 from project_index.shared.errors import (
     InvalidArgumentError,

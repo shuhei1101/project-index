@@ -51,7 +51,7 @@ if TYPE_CHECKING:
     )
     from project_index.features.write.locks import RepositoryLocks
 
-from project_index.features.search.filters import search_exclude_violations
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.write.commit_checks import (
     BodyChange,
     body_violations,

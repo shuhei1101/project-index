@@ -19,7 +19,7 @@ from project_index.features.migrate.types import (
     MigrationStep,
     MigrationTarget,
 )
-from project_index.features.search.filters import search_exclude_violations
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.query import (
     SETTINGS_VERSION,
     validate_terminal_config,

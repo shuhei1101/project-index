@@ -75,6 +75,14 @@ files:
   related:
   - to: MOD-11
     type: implements
+- path: project_index/features/admin/write_nav.py
+  name: 管理の MCP の write_nav の中身
+  description: 管理の MCP の `write_nav` の中身を受け持ち、管理の write_nav.py を修正するときに参照する。
+  tags:
+  - topic:管理
+  related:
+  - to: MOD-352-6
+    type: implements
 - path: project_index/features/changes/compare.py
   name: 変わったキー・差分の行・語の出現数の比べ方
   description: 変わったキー・差分の行・語の出現数の比べ方を受け持ち、変更の compare.py を修正するときに参照する。
@@ -573,6 +581,14 @@ files:
   related:
   - to: MOD-265
     type: implements
+- path: project_index/features/search/exclusion.py
+  name: 文書の行の除く条件の検査
+  description: 文書の行の `search_exclude` を行のスキーマから作った項目で検査する処理を受け持ち、検索の exclusion.py を修正するときに参照する。
+  tags:
+  - topic:検索
+  related:
+  - to: MOD-352-5
+    type: implements
 - path: project_index/features/search/fields.py
   name: 項目の値・計算項目・使える項目・見出しの行
   description: 項目の値・計算項目・使える項目・見出しの行を受け持ち、検索の fields.py を修正するときに参照する。
@@ -745,6 +761,14 @@ files:
   related:
   - to: MOD-69
     type: implements
+- path: project_index/features/sources/registry_status.py
+  name: ID の重なる行を除外するときの状態の差し替え
+  description: 配信元の一覧が ID の重なる行を除外するときの状態の差し替えを受け持ち、配信元の registry_status.py を修正するときに参照する。
+  tags:
+  - topic:配信元
+  related:
+  - to: MOD-352-7
+    type: implements
 - path: project_index/features/sources/schema_ref.py
   name: '`documents[].schema` でほかの配信元のリビジョンのスキーマを指す参照の型と、その読み取り'
   description: '`documents[].schema` でほかの配信元のリビジョンのスキーマを指す参照の型と、その読み取りを受け持ち、配信元の schema_ref.py を修正するときに参照する。'
@@ -768,6 +792,14 @@ files:
   - topic:配信元
   related:
   - to: MOD-70
+    type: implements
+- path: project_index/features/sources/source_at.py
+  name: 作業場所の配信元の再読み込みとそのキャッシュ
+  description: 配信中の配信元の設定を、作業ツリーかワークツリーの同じ場所から再読み込みする処理とそのキャッシュを受け持ち、配信元の source_at.py を修正するときに参照する。
+  tags:
+  - topic:配信元
+  related:
+  - to: MOD-352-4
     type: implements
 - path: project_index/features/sources/types.py
   name: 配信元の設定・文書の行・スクリプト・配信中の配信元・状態の型

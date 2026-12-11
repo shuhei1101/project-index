@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from project_index.features.history.query import resolve_ref
 from project_index.features.settings.types import SourceStatus
 from project_index.features.sources.builtin import load_builtin_source
+from project_index.features.sources.registry_status import drop_row, duplicate_status
 from project_index.features.sources.schema_ref import SchemaRefLookup, terminal_lookup
 from project_index.features.sources.service import load_source
 from project_index.shared.background import BackgroundGate
@@ -295,11 +296,11 @@ class SourceRegistry:
                 other_entry, other = entries[served.id]
                 if other < index:
                     # 先の位置の行が配信中なので、この行を外す
-                    status = _duplicate_status(served.id, index, entry)
+                    status = duplicate_status(served.id, index, entry)
                     served = None
                 else:
                     # 後の位置の行が先に読み込まれていたので、その行を外す
-                    statuses = _drop_row(served.id, other, other_entry, sources, entries, statuses)
+                    statuses = drop_row(served.id, other, other_entry, sources, entries, statuses)
                     replaced = served
             if served is not None:
                 sources[served.id] = served
@@ -334,7 +335,7 @@ class SourceRegistry:
                 )
                 # 配信する配信元の ID が先の行と重なるときは、後の行を外す
                 if served is not None and served.id in sources:
-                    status = _duplicate_status(served.id, index, entry)
+                    status = duplicate_status(served.id, index, entry)
                     served = None
                 if served is not None:
                     sources[served.id] = served
@@ -402,7 +403,7 @@ class SourceRegistry:
                     loaded.append(index)
                 # 配信する配信元の ID が先の行と重なるときは、後の行を外す
                 if served is not None and served.id in sources:
-                    status = _duplicate_status(served.id, index, entry)
+                    status = duplicate_status(served.id, index, entry)
                     served = None
                 if served is not None:
                     sources[served.id] = served
@@ -607,40 +608,6 @@ class SourceRegistry:
             )
             for index, entry in enumerate(rows)
         ]
-
-
-def _drop_row(
-    source_id: str,
-    index: int,
-    entry: SourceEntry,
-    sources: dict[str, ServedSource],
-    entries: dict[str, tuple[SourceEntry, int]],
-    statuses: list[SourceStatus],
-) -> list[SourceStatus]:
-    """配信中の行を ID の重複で除外し、その行の状態を重複の違反に差し替えた状態の並びを返却する。"""
-    del sources[source_id]
-    del entries[source_id]
-    return [
-        _duplicate_status(source_id, index, entry) if item.index == index else item
-        for item in statuses
-    ]
-
-
-def _duplicate_status(source_id: str, index: int, entry: SourceEntry) -> SourceStatus:
-    """配信する配信元の ID が他の行と重なる行の状態。"""
-    return SourceStatus(
-        id=source_id,
-        index=index,
-        status="not_served",
-        config=tuple(entry.config),
-        errors=[
-            Violation(
-                path=f"sources[{index}].id",
-                rule=f"{source_id} は既に使用されています",
-                fix="sources[].id を別の値にしてください",
-            )
-        ],
-    )
 
 
 def _finish(future: asyncio.Future[None]) -> None:

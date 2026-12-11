@@ -65,7 +65,7 @@ if TYPE_CHECKING:
     from project_index.features.write.types import SourceConfigWrite
     from project_index.shared.json_types import YamlMapping, YamlObject
 
-from project_index.features.search.filters import search_exclude_violations
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.write.commit_checks import pending_paths, run_commit_generators
 from project_index.features.write.commit_documents_apply import (
     CommittedDocuments,

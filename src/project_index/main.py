@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from project_index.features.sources.types import ServedSource
 
 
-from project_index.features.search.filters import search_exclude_violations
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.reload import (
     check_and_export_later,
     discard_source_caches,

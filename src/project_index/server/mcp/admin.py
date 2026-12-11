@@ -23,7 +23,6 @@ from project_index.features.admin.service import (
     get_status,
     reload_config,
     try_convert,
-    write_nav,
 )
 from project_index.features.admin.types import (
     CheckProjectRequest,
@@ -36,6 +35,7 @@ from project_index.features.admin.types import (
     WriteNavRequest,
     WriteNavResult,
 )
+from project_index.features.admin.write_nav import write_nav
 from project_index.features.lifecycle.types import RestartResult, UpdateResult
 from project_index.features.lifecycle.update import update_clone
 from project_index.features.settings.query import load_terminal_config
