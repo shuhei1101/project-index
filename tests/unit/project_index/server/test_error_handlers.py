@@ -3,7 +3,7 @@ from __future__ import annotations
 import importlib
 import json
 from dataclasses import dataclass, field
-from typing import ClassVar
+from typing import ClassVar, cast
 
 import pytest
 from fastapi import FastAPI, HTTPException
@@ -12,6 +12,7 @@ from pydantic import BaseModel, ValidationError
 
 from project_index.server.error_handlers import (
     PROBLEM_TYPE_BASE,
+    ProblemBase,
     ProblemDetail,
     problem_errors,
     problem_model,
@@ -22,6 +23,7 @@ from project_index.shared.commit_errors import BaseCommitUnusableError, PushReje
 from project_index.shared.errors import (
     DocumentNotFoundError,
     InvalidArgumentError,
+    KindNotServedError,
     ProjectIndexError,
     SourceNotReadableError,
     UnknownSourceError,
@@ -183,9 +185,21 @@ def _discriminator_values() -> set[str]:
     return set(schema["discriminator"]["mapping"])
 
 
+# 既定の値を持たない項目を持つ例外は、項目の値を指定して作る
+REQUIRED_ERRORS: dict[type[ProjectIndexError], ProjectIndexError] = {
+    KindNotServedError: KindNotServedError(message="x", kind="rules"),
+}
+
+
 def _default_body(error_type: type[ProjectIndexError]) -> object:
-    """例外を既定の値で作った problem+json の本文を返却する。"""
-    return json.loads(bytes(problem_of(error_type(message="x")).body))
+    """例外を既定の値（既定の値を持たない項目を持つ例外は `REQUIRED_ERRORS`）で作った problem+json の本文を返却する。"""
+    error = REQUIRED_ERRORS.get(error_type) or error_type(message="x")
+    return json.loads(bytes(problem_of(error).body))
+
+
+def _validated(body: object) -> ProblemBase:
+    """本文を失敗の応答の本文のモデルで検証し、`type` の例外のモデルを返却する。"""
+    return cast("ProblemBase", ProblemDetail.model_validate(body).root)
 
 
 def test_problem_of_when_model() -> None:
@@ -201,9 +215,9 @@ def test_problem_of_when_model() -> None:
     unknown_body = json.loads(bytes(problem_of(unknown, {"missing": "source", "value": "x"}).body))
     invalid_body = json.loads(bytes(problem_of(invalid).body))
     # 検証
-    unknown_model = ProblemDetail.model_validate(unknown_body).root
-    invalid_model = ProblemDetail.model_validate(invalid_body).root
-    default_models = [ProblemDetail.model_validate(body).root for body in default_bodies]
+    unknown_model = _validated(unknown_body)
+    invalid_model = _validated(invalid_body)
+    default_models = [_validated(body) for body in default_bodies]
     assert type(unknown_model).__name__ == "UnknownSourceErrorProblem"
     assert unknown_model.model_dump(by_alias=True)["missing"] == "source"
     assert unknown_model.model_dump(by_alias=True)["value"] == "x"

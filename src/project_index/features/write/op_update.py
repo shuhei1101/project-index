@@ -13,11 +13,14 @@ from project_index.features.write.columns import (
     to_columns,
     to_given_keys,
 )
+from project_index.features.write.operations import invalid_argument
 from project_index.features.write.text_edits import apply_body
 from project_index.features.write.types import (
     SkippedOperation,
     WriteResultItem,
 )
+from project_index.shared.errors import ValidationFailedError, Violation
+from project_index.shared.yaml_io import YamlLoadError, dump_roundtrip, load_roundtrip
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -67,6 +70,95 @@ def _update_content(
     return document.path, finish_write(table, new_content, container, document, text)
 
 
+def _content_text(
+    table: DocumentTable,
+    document: Document,
+    content: str,
+    *,
+    now: datetime,
+    dates: bool,
+) -> str:
+    """`replace` の `content` を、書き込むファイルの内容にする。"""
+    if table.records is not None:
+        raise invalid_argument(
+            [
+                Violation(
+                    path="content",
+                    rule=(
+                        "content の replace は 1 ファイル 1 文書の行の YAML の文書だけで受けます"
+                        f"（{table.id} は records の行の文書です）"
+                    ),
+                    fix="data で置き換えてください",
+                )
+            ]
+        )
+    try:
+        loaded = load_roundtrip(content, file=document.path)
+    except YamlLoadError as error:
+        position = (
+            f"{error.line} 行目 {error.column} 列目: "
+            if error.line is not None and error.column is not None
+            else ""
+        )
+        raise ValidationFailedError(
+            message="検査に通らない操作があります: 1 件",
+            violations=[
+                Violation(
+                    path="content", rule=f"YAML として読み込めない（{position}{error.reason}）"
+                )
+            ],
+        ) from error
+    if not dates:
+        return content
+    stamp_dates(loaded, "replace", now, document.data)
+    return dump_roundtrip(loaded, original=content)
+
+
+def _replace_content(
+    session: WriteSession,
+    checker: DocumentChecker,
+    operation: ReplaceOp,
+    content: str,
+    index: int,
+    last_reads: Mapping[str, LastRead],
+    now: datetime,
+) -> tuple[WriteResultItem, DocumentTable]:
+    """`content` を持つ `replace` 1 件を、本文の文字列のまま当てて検査し、通れば記録する。"""
+    if operation.id is None or operation.expected_version is None:
+        msg = "操作に id か expected_version がありません"
+        raise RuntimeError(msg)
+    existing = session.docs.get(operation.id)
+    if existing is None:
+        raise not_found_error(session.source_id, [operation.id], list(session.docs))
+    table = writable_table(session.target.source.table(existing.kind), "id")
+    check_version(existing, operation.expected_version, last_read=last_reads.get(existing.id))
+    text = _content_text(table, existing, content, now=now, dates=writes_dates(session, table))
+    new_document, unchecked = check_and_commit(
+        session,
+        checker,
+        table,
+        existing.path,
+        text,
+        index=existing.record_index,
+        doc_id=None,
+        new=False,
+        previous=existing.data,
+        bodies={},
+    )
+    return (
+        WriteResultItem(
+            index=index,
+            id=new_document.id,
+            status="replaced",
+            version=new_document.version,
+            diff=document_diff(existing, new_document, {}),
+            unchecked=unchecked,
+            skipped=[],
+        ),
+        table,
+    )
+
+
 def apply_update(
     session: WriteSession,
     checker: DocumentChecker,
@@ -76,6 +168,10 @@ def apply_update(
     now: datetime,
 ) -> tuple[WriteResultItem, DocumentTable]:
     """`update`・`replace` 1 件を当てて検査し、通れば記録する。"""
+    if operation.op == "replace" and operation.content is not None:
+        return _replace_content(
+            session, checker, operation, operation.content, index, last_reads, now
+        )
     if operation.id is None:
         msg = "操作に id がありません"
         raise RuntimeError(msg)

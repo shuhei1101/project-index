@@ -61,6 +61,12 @@ constants:
         value: '{"missing": Literal["doc"], "value": str}'
       - key: DecisionNotFoundError
         value: '{"missing": Literal["doc"], "value": str}'
+  - name: ERROR_MODULES
+    title: 例外を定義するモジュール
+    container: project_index/server/error_handlers.py
+    usecase: 共通
+    summary: '`ProjectIndexError` の子クラスを定義するモジュール（`problem_errors` が集める前に読み込む）'
+    value: ("project_index.shared.errors", "project_index.shared.commit_errors", "project_index.shared.settings", "project_index.features.settings.types")
 functions:
   - name: register_error_handlers
     title: 例外の変換の登録
@@ -153,7 +159,7 @@ functions:
       - name: test_problem_of_when_model
         case: 正常
         summary: 本文が失敗の応答の本文のモデルに合う
-        condition: '`fields` に `{"missing": "source", "value": "x"}` を指定した `UnknownSourceError` と、`violations` に 1 件の `InvalidArgumentError` と、`problem_errors` が返却する各例外を既定の値で作ったもの'
+        condition: '`fields` に `{"missing": "source", "value": "x"}` を指定した `UnknownSourceError` と、`violations` に 1 件の `InvalidArgumentError` と、`problem_errors` が返却する各例外を既定の値（既定の値を持たない項目は値を指定して）で作ったもの'
         mock: なし
         expected: 全ての本文で `ProblemDetail.model_validate` が通って `type` の例外のモデルになり、`missing`・`value`・`errors[0].path` が本文と同じ
       - name: test_problem_of_when_undeclared_key
@@ -241,7 +247,7 @@ functions:
       type: tuple[type[ProjectIndexError], ...]
       description: '`ProjectIndexError` の子クラスを再帰で集め、クラス名の順に並べたもの'
     process: |-
-      1. `ProjectIndexError.__subclasses__()` を再帰でたどって子クラスを集める（error_handlers.py は子クラスを定義する `shared/errors.py`・`shared/settings.py`・`features/settings/types.py`・`shared/commit_errors.py` を import し、集める前に定義を済ませる）
+      1. `ERROR_MODULES` のモジュールを `importlib.import_module` で読み込んで子クラスの定義を済ませ、`ProjectIndexError.__subclasses__()` を再帰でたどって子クラスを集める。project_index のパッケージの外（テストなど）で定義した子クラスは除く
       2. クラス名の順に並べて返却する（OpenAPI の `oneOf` の並びを定める）
     unit_tests:
       - name: test_problem_errors

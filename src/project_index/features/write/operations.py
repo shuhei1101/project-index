@@ -62,6 +62,8 @@ class ReplaceOp(BaseModel):
     id: str | None = None
     expected_version: str | dict[str, str] | None = None
     data: YamlObject | None = None
+    # YAML の文書のファイルの内容の文字列（`data` の代わりに受け、その文字列のまま書き込む）
+    content: str | None = None
 
 
 class RenameOp(BaseModel):
@@ -128,11 +130,7 @@ def _operation_violations(index: int, operation: Operation) -> list[Violation]:
         case UpdateOp():
             required = {"id": operation.id, "expected_version": operation.expected_version}
         case ReplaceOp():
-            required = {
-                "id": operation.id,
-                "expected_version": operation.expected_version,
-                "data": operation.data,
-            }
+            required = {"id": operation.id, "expected_version": operation.expected_version}
         case RenameOp():
             required = {"id": operation.id, "expected_version": operation.expected_version}
         case ReplaceTextOp():
@@ -152,6 +150,8 @@ def _operation_violations(index: int, operation: Operation) -> list[Violation]:
                 fix="改名後の ID（new_id）かパス（new_path）を指定してください",
             )
         )
+    if isinstance(operation, ReplaceOp):
+        violations += _replace_violations(prefix, operation)
     if isinstance(operation, ReplaceTextOp) and operation.old == "":
         violations.append(
             Violation(
@@ -161,6 +161,27 @@ def _operation_violations(index: int, operation: Operation) -> list[Violation]:
             )
         )
     return violations
+
+
+def _replace_violations(prefix: str, operation: ReplaceOp) -> list[Violation]:
+    """`replace` の `data`・`content` のどちらか 1 つだけを持つかを確認する。"""
+    if operation.data is None and operation.content is None:
+        return [
+            Violation(
+                path=f"{prefix}.data",
+                rule="replace には data か content が要ります",
+                fix="全項目（data）か YAML の本文の文字列（content）のどちらか 1 つを指定してください",
+            )
+        ]
+    if operation.data is not None and operation.content is not None:
+        return [
+            Violation(
+                path=f"{prefix}.content",
+                rule="replace には data と content を同時に指定できません",
+                fix="data か content のどちらか 1 つにしてください",
+            )
+        ]
+    return []
 
 
 @dataclass(frozen=True)
