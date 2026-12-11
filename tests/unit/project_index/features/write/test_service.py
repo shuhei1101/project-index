@@ -765,6 +765,150 @@ def test_write_docs_when_without_dates(
     )
 
 
+CONTENT_DOC_1 = (
+    "# 文書 1 のコメント\n"
+    "id: doc-1\n"
+    "name: '文書 1: 本文で置き換え'  # 引用符で囲んだ値\n"
+    "summary: |\n"
+    "  1 行目\n"
+    "  2 行目\n"
+)
+
+
+def test_write_docs_when_replace_content(make_env: Callable[..., WriteEnv]) -> None:
+    """本文の文字列で置き換える（正常系）。"""
+    # 準備
+    env = make_env()
+    operation = ReplaceOp(
+        op="replace", id="doc-1", expected_version=content_hash(DOC_1), content=CONTENT_DOC_1
+    )
+    # 実行
+    result = env.write(operations=[operation])
+    # 検証
+    assert result.results[0].status == "replaced"
+    assert (env.worktree / "docs/rule/doc-1.yaml").read_text(encoding="utf-8") == CONTENT_DOC_1
+    assert result.results[0].version == content_hash(CONTENT_DOC_1)
+
+
+def test_write_docs_when_replace_content_not_git(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_registry: Callable[..., SourceRegistry],
+    make_target: Callable[..., Target],
+) -> None:
+    """Git 管理外の配信元で本文の文字列に日時を付ける（正常系）。"""
+    # 準備
+    root = tmp_path / "memo"
+    write_files(root, {})
+    table = DocumentTable(id="rules", paths=["docs/*.yaml"], schema_path="schemas/rule.schema.yaml")
+    source = make_served_source(
+        id="memo", root=root, config=make_source_config(documents=[table]), scope_write=[str(root)]
+    )
+    store = DocumentStore(SnapshotStore(tmp_path / "snapshots"))
+    first = datetime(2026, 12, 11, 10, 0, tzinfo=UTC)
+    second = datetime(2026, 12, 11, 11, 0, tzinfo=UTC)
+    content = "# メモのコメント\nid: memo-1\nname: M2  # 名前\n"
+
+    def write(operation: Operation, now: datetime) -> WriteResult:
+        return write_docs(
+            WriteRequest(cwd=str(root), operations=[operation]),
+            registry=make_registry(source),
+            store=store,
+            checker=DocumentChecker(store, timeout_sec=10),
+            seen=SeenStore(tmp_path / "seen.sqlite3", retention_days=7),
+            locks=SourceLocks(),
+            repo_locks=RepositoryLocks(),
+            timeout_sec=10,
+            now=now,
+        )
+
+    created = write(CreateOp(op="create", kind="rules", data={"id": "memo-1", "name": "M"}), first)
+    version = created.results[0].version
+    # 実行
+    write(ReplaceOp(op="replace", id="memo-1", expected_version=version, content=content), second)
+    # 検証
+    document = store.load(make_target(source)).documents[0]
+    lines = (root / "docs/memo-1.yaml").read_text(encoding="utf-8").splitlines(keepends=True)
+    assert document.created == first
+    assert document.updated == second
+    assert (
+        "".join(line for line in lines if not line.startswith(("created:", "updated:"))) == content
+    )
+
+
+def test_write_docs_when_replace_content_unparseable(make_env: Callable[..., WriteEnv]) -> None:
+    """YAML として読み込めない本文の文字列（異常系）。"""
+    # 準備
+    env = make_env()
+    operation = ReplaceOp(
+        op="replace",
+        id="doc-1",
+        expected_version=content_hash(DOC_1),
+        content="id: doc-1\nname: 文書 1\nsummary: b: c\n",
+    )
+    # 実行・検証
+    with pytest.raises(ValidationFailedError) as exc_info:
+        env.write(operations=[operation])
+    assert exc_info.value.violations[0].path == "operations[0].content"
+    assert exc_info.value.violations[0].rule.startswith("YAML として読み込めない（3 行目 11 列目: ")
+    assert (env.worktree / "docs/rule/doc-1.yaml").read_text(encoding="utf-8") == DOC_1
+
+
+def test_write_docs_when_replace_content_schema(make_env: Callable[..., WriteEnv]) -> None:
+    """スキーマに通らない本文の文字列（異常系）。"""
+    # 準備
+    env = make_env(
+        {
+            "docs/rule/doc-1.yaml": DOC_1,
+            "docs/rule/doc-2.yaml": DOC_2,
+            "schemas/rule.schema.yaml": "type: object\nrequired: [id, title]\n",
+        }
+    )
+    operation = ReplaceOp(
+        op="replace",
+        id="doc-1",
+        expected_version=content_hash(DOC_1),
+        content="id: doc-1\nname: 文書 1\n",
+    )
+    # 実行・検証
+    with pytest.raises(ValidationFailedError) as exc_info:
+        env.write(operations=[operation])
+    assert exc_info.value.violations[0].path == "operations[0].$"
+    assert exc_info.value.violations[0].rule == "'title' is a required property"
+    assert (env.worktree / "docs/rule/doc-1.yaml").read_text(encoding="utf-8") == DOC_1
+
+
+def test_write_docs_when_replace_content_records(
+    make_env: Callable[..., WriteEnv], make_target: Callable[..., Target]
+) -> None:
+    """`records` の行の文書への本文の文字列（異常系）。"""
+    # 準備
+    items = _items(0)
+    env = make_env(
+        {
+            "docs/rule/doc-2.yaml": DOC_2,
+            "items/index.yaml": items,
+            "schemas/rule.schema.yaml": SCHEMA,
+        },
+        tables=[_rules_table(), _items_table()],
+    )
+    target = make_target(env.source, base=env.worktree, worktree=env.worktree)
+    document = env.store.get(target, ["i1"])[0]
+    operation = ReplaceOp(
+        op="replace",
+        id="i1",
+        expected_version=document.version,
+        content="id: i1\nname: 要素 1b\n",
+    )
+    # 実行・検証
+    with pytest.raises(InvalidArgumentError) as exc_info:
+        env.write(operations=[operation])
+    assert exc_info.value.violations[0].path == "operations[0].content"
+    assert (env.worktree / "items/index.yaml").read_text(encoding="utf-8") == items
+
+
 def test_write_docs_when_invalid(make_env: Callable[..., WriteEnv]) -> None:
     """検査に通らない（異常系）。"""
     # 準備

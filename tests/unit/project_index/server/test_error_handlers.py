@@ -4,16 +4,29 @@ import json
 from dataclasses import dataclass, field
 from typing import ClassVar
 
+import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
-from project_index.server.error_handlers import ProblemDetail, problem_of, register_error_handlers
+import project_index.server.app  # noqa: F401  # アプリの全てのモジュールを読み込み、全ての例外を定義する
+from project_index.server.error_handlers import (
+    PROBLEM_TYPE_BASE,
+    ProblemDetail,
+    problem_errors,
+    problem_model,
+    problem_of,
+    register_error_handlers,
+)
+from project_index.shared.commit_errors import BaseCommitUnusableError, PushRejectedError
 from project_index.shared.errors import (
+    DocumentNotFoundError,
     InvalidArgumentError,
     ProjectIndexError,
+    SourceNotReadableError,
     UnknownSourceError,
     ValidationFailedError,
+    VersionMismatchError,
     Violation,
 )
 
@@ -147,6 +160,32 @@ def test_problem_of() -> None:
     assert body["x"] == 1
 
 
+def _subclasses(error_type: type[ProjectIndexError]) -> set[type[ProjectIndexError]]:
+    """例外のクラスを継承した全てのクラスを返却する。"""
+    children = set(error_type.__subclasses__())
+    return children.union(*(_subclasses(child) for child in children))
+
+
+def _defined_errors() -> set[type[ProjectIndexError]]:
+    """project-index が定義した `ProjectIndexError` の子クラスを返却する（テストで定義した例外を除く）。"""
+    return {
+        error_type
+        for error_type in _subclasses(ProjectIndexError)
+        if error_type.__module__.startswith("project_index.")
+    }
+
+
+def _discriminator_values() -> set[str]:
+    """`ProblemDetail` の判別子の値（`type`）を返却する。"""
+    schema = ProblemDetail.model_json_schema(by_alias=True)
+    return set(schema["discriminator"]["mapping"])
+
+
+def _default_body(error_type: type[ProjectIndexError]) -> object:
+    """例外を既定の値で作った problem+json の本文を返却する。"""
+    return json.loads(bytes(problem_of(error_type(message="x")).body))
+
+
 def test_problem_of_when_model() -> None:
     """本文が失敗の応答の本文のモデルに合う（正常系）。"""
     # 準備
@@ -155,13 +194,88 @@ def test_problem_of_when_model() -> None:
         message="引数が正しくありません",
         violations=[Violation(path="operations[0].kind", rule="必須です")],
     )
+    default_bodies = [_default_body(error_type) for error_type in problem_errors()]
     # 実行
     unknown_body = json.loads(bytes(problem_of(unknown, {"missing": "source", "value": "x"}).body))
     invalid_body = json.loads(bytes(problem_of(invalid).body))
     # 検証
-    unknown_model = ProblemDetail.model_validate(unknown_body)
-    invalid_model = ProblemDetail.model_validate(invalid_body)
-    assert unknown_model.missing == "source"
-    assert unknown_model.value == "x"
-    assert invalid_model.errors is not None
-    assert invalid_model.errors[0].path == "operations[0].kind"
+    unknown_model = ProblemDetail.model_validate(unknown_body).root
+    invalid_model = ProblemDetail.model_validate(invalid_body).root
+    default_models = [ProblemDetail.model_validate(body).root for body in default_bodies]
+    assert type(unknown_model).__name__ == "UnknownSourceErrorProblem"
+    assert unknown_model.model_dump(by_alias=True)["missing"] == "source"
+    assert unknown_model.model_dump(by_alias=True)["value"] == "x"
+    assert invalid_model.model_dump(by_alias=True)["errors"][0]["path"] == "operations[0].kind"
+    assert [type(model).__name__ for model in default_models] == [
+        f"{error_type.__name__}Problem" for error_type in problem_errors()
+    ]
+
+
+def test_problem_of_when_undeclared_key() -> None:
+    """宣言していない拡張メンバーを断る（異常系）。"""
+    # 準備
+    error = PushRejectedError(message="プッシュを断られました", reason="non-fast-forward")
+    body = json.loads(bytes(problem_of(error, {"x": 1}).body))
+    # 実行・検証
+    with pytest.raises(ValidationError, match="x"):
+        ProblemDetail.model_validate(body)
+
+
+def test_problem_model() -> None:
+    """同じ名前のキーを例外ごとの型で宣言する（正常系）。"""
+    # 準備
+    # 実行
+    base = problem_model(BaseCommitUnusableError).model_json_schema(by_alias=True)
+    push = problem_model(PushRejectedError).model_json_schema(by_alias=True)
+    version = problem_model(VersionMismatchError).model_json_schema(by_alias=True)
+    # 検証
+    assert base["title"] == "BaseCommitUnusableErrorProblem"
+    assert base["properties"]["reason"]["enum"] == ["not_found", "not_ancestor"]
+    assert push["properties"]["reason"]["type"] == "string"
+    assert {"docId", "current", "diff", "violations", "errors"} <= set(version["properties"])
+    assert version["properties"]["type"]["const"] == "urn:project-index:error:VersionMismatchError"
+
+
+def test_problem_model_when_route_fields() -> None:
+    """ルートが加える拡張メンバーを型に含める（正常系）。"""
+    # 準備
+    model = problem_model(DocumentNotFoundError)
+    common = {
+        "type": "urn:project-index:error:DocumentNotFoundError",
+        "title": "DocumentNotFoundError",
+        "status": 404,
+        "detail": "文書がありません",
+    }
+    # 実行
+    listed = model.model_validate({**common, "missing": ["doc-1"]})
+    route = model.model_validate({**common, "missing": "doc", "value": "doc-1"})
+    # 検証
+    assert listed.model_dump(by_alias=True)["missing"] == ["doc-1"]
+    assert route.model_dump(by_alias=True)["missing"] == "doc"
+    assert route.model_dump(by_alias=True)["value"] == "doc-1"
+
+
+def test_problem_model_when_nested() -> None:
+    """入れ子の dataclass を camelCase のモデルにする（正常系）。"""
+    # 準備
+    # 実行
+    schema = problem_model(SourceNotReadableError).model_json_schema(by_alias=True)
+    # 検証
+    assert schema["properties"]["available"]["items"] == {"$ref": "#/$defs/ProblemSourceAccess"}
+    assert "sourceId" in schema["$defs"]["ProblemSourceAccess"]["properties"]
+
+
+def test_problem_errors() -> None:
+    """全ての例外を集める（正常系）。"""
+    # 準備
+    defined = _defined_errors()
+    # 実行
+    result = problem_errors()
+    # 検証
+    assert set(result) == defined
+    assert [error_type.__name__ for error_type in result] == sorted(
+        error_type.__name__ for error_type in defined
+    )
+    assert {PROBLEM_TYPE_BASE + error_type.__name__ for error_type in result} <= (
+        _discriminator_values()
+    )
