@@ -229,6 +229,7 @@ def get_document(
                 line=broken.line,
                 column=broken.column,
             ),
+            content=(store.read_root(target) / broken.path).read_text(encoding="utf-8"),
             updated_at=_updated_at(target, broken.path, store),
         )
     # 種類が converters[] を指すときだけ、スクリプトの Markdown か変換の失敗を入れる
@@ -250,6 +251,8 @@ def get_document(
         metadata=_metadata(document, common_keys=True),
         body=document.body if is_row else None,
         body_path=document.body_path,
+        # 1 ファイル 1 文書の行の文書: ローダーが読み込んだファイルの内容（`records` の行・SQLite の表の行は要素の番号を持つ）
+        content=document.body if document.record_index is None else None,
         markdown=markdown,
         conversion_error=failure,
         updated_at=document.updated

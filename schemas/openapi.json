@@ -2884,6 +2884,18 @@
             "default": null,
             "title": "Bodypath"
           },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Content"
+          },
           "markdown": {
             "anyOf": [
               {
@@ -3843,6 +3855,21 @@
             "title": "Positions",
             "type": "array",
             "default": []
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProblemFieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errors"
           }
         },
         "required": [
