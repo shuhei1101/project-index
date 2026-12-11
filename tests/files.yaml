@@ -1884,6 +1884,15 @@ files:
   related:
   - to: src/project_index/shared/lru.py
     type: tests
+- path: unit/project_index/shared/test_use_order.py
+  name: ディスクのキャッシュのパスを使用した順に並べる記録の単体テスト
+  description: 共通の use_order.py の単体テストを受け持ち、共通の use_order.py のテストを修正するときに参照する。
+  tags:
+  - topic:共通
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/use_order.py
+    type: tests
 - path: unit/project_index/test_serve_logging.py
   name: serve のログの出力先の設定の単体テスト
   description: 起動の serve_logging.py の単体テストを受け持ち、ログの設定と後片付けのテストを修正するときに参照する。
