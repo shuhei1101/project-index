@@ -1312,6 +1312,9 @@ scenarios:
       - name: 置き換える文書
         description: ワークツリー x の文書 1（1 ファイル 1 文書の行の YAML の文書）と、`records` の配列の要素の文書 4
         notes: エージェントは `search_docs` で文書 1・文書 4 のバージョンを取得しておく
+      - name: 置き換える本文
+        description: '操作ごとに送信する YAML の本文の文字列。読み込めない本文は 3 行目の値に `: ` を 2 つ持つ（`summary: b: c`）。必須の項目の無い本文は、文書 1 の種類のスキーマが必須にする `title` を持たない'
+        notes: 更新前の `expected_version` と文書 4 の操作は、文書 1 の全項目を持つ読み込める本文を送信する
       - name: project-index
         description: sample を配信している project-index
         notes: '`worktree` にワークツリー x のパスを渡す。操作はどれも 1 件ずつ送信する'
@@ -1329,18 +1332,16 @@ scenarios:
         M-->>A: エラー（添字・違反したパス・決まり）
         A->>M: write_docs(replace 文書 1・更新前の expected_version・本文)
         M-->>A: エラー（取得した後に変わったこと）
-        A->>M: write_docs(replace 文書 1・本文と data の両方)
-        M-->>A: エラー（本文と data は同時に指定できない）
         A->>M: write_docs(replace 文書 4・本文)
         M-->>A: エラー（本文で置き換えられるのは 1 ファイル 1 文書の YAML の文書だけ）
       ```
 
       <!-- /map -->
     expected:
-      - 'YAML として読み込めない本文は `isError: true` で、操作の添字、本文のキーのパス、読み込めなかった行と列を返却する'
-      - 必須の項目の無い本文は、今の `replace` の `data` と同じ違反（添字・違反したパス・決まり・修正方法）を返却する
+      - 'YAML として読み込めない本文は `isError: true` で、操作の添字 0、本文のキーのパス、読み込めなかった行と列（3 行目・11 列目）を返却する'
+      - 必須の項目の無い本文は、今の `replace` の `data` と同じ違反（添字 0・違反したパス `title`・決まり・修正方法）を返却する
       - 更新前の `expected_version` は、今の `replace` と同じく取得した後に変わったことを返却する
-      - 本文と `data` の両方を指定した操作と、`records` の配列の要素の文書を本文で置き換える操作は、それぞれ指定できない理由を返却する
+      - '`records` の配列の要素の文書を本文で置き換える操作は、指定できない理由を返却する'
       - どの要求でも、ワークツリー x の文書 1 と文書 4 のファイルは変わらない
     test: test_error_when_replace_content_invalid
 lead: エージェントが文書の MCP で、作業ツリーの YAML の文書を検査に合格させてから作成・修正・削除するシナリオを定め、書き込みの流れを変えるときに参照する。
@@ -1350,6 +1351,9 @@ tags:
   - name: action:書き込み
   - name: topic:エージェント
   - name: tool:mcp
+  - name: topic:yaml
+  - name: topic:本文
+  - name: action:置換
 primary_actor: エージェント（Claude Code）
 stakeholders:
   - name: エージェント（Claude Code）

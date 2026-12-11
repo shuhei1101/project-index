@@ -955,7 +955,7 @@ scenarios:
     notes: テストのコードは、読み取り API で develop のリビジョンの文書 1 のバージョンを取得しておく
   - name: 置き換える本文
     description: YAML として読み込めない本文の文字列
-    notes: 閉じていない引用符を 3 行目に持つ
+    notes: '3 行目の値に `: ` を 2 つ持つ（`summary: b: c`）'
   flow: |-
     <!-- map: {"title": "異常シナリオ（YAML として読み込めない本文を送信する）"} -->
 
@@ -971,7 +971,7 @@ scenarios:
 
     <!-- /map -->
   expected:
-  - 応答が検査に合格しなかった失敗で、`errors[]` に操作の位置、本文のキーのパス、読み込めなかった行と列を返却する
+  - 応答が検査に合格しなかった失敗で、`errors[]` に操作の位置、本文のキーのパス、読み込めなかった行と列（3 行目・11 列目）を返却する
   - sample のリモート・develop のワークツリー・ワークツリー x・クローン本体は変わらない
   test: test_error_when_replace_content_unparseable
 refs:
@@ -992,3 +992,6 @@ tags:
 - name: tool:dev-docs
 - name: tool:git
 - name: topic:ブランチ
+- name: topic:yaml
+- name: topic:本文
+- name: action:置換
