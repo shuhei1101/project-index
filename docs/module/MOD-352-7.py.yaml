@@ -1,0 +1,96 @@
+title: 索引のサーバー / 配信元 / registry_status.py
+lead: 配信元の一覧が ID の重なる行を除外するときの状態の差し替えを受け持ち、配信元の registry_status.py を修正するときに参照する。
+visibility: internal
+functions:
+  - name: drop_row
+    title: 重なる行の除外
+    kind: 関数
+    container: project_index/features/sources/registry_status.py
+    usecase: 起動
+    role: 変換
+    summary: 配信中の行を ID の重なりで除外し、その行の状態を重なりの違反に差し替えた状態の並びを返却する
+    scope: public
+    side_effects: '`sources` と `entries` から `source_id` を除く'
+    args:
+      - name: source_id
+        title: 配信元の ID
+        type: str
+        required: true
+        passing: positional
+        description: 除外する配信元の ID
+      - name: index
+        title: 行の位置
+        type: int
+        required: true
+        passing: positional
+        description: '`sources[]` の中の位置'
+      - name: entry
+        title: 端末の設定の行
+        type: SourceEntry
+        required: true
+        passing: positional
+        description: 除外する行
+      - name: sources
+        title: 配信中の配信元
+        type: dict[str, ServedSource]
+        required: true
+        passing: positional
+        description: ID → 配信元
+      - name: entries
+        title: 行の記録
+        type: dict[str, tuple[SourceEntry, int]]
+        required: true
+        passing: positional
+        description: ID → 行と位置
+      - name: statuses
+        title: 状態の並び
+        type: list[SourceStatus]
+        required: true
+        passing: positional
+        description: '`sources[]` の順の状態'
+    returns:
+      type: list[SourceStatus]
+      description: '`index` の状態を『重なる行の状態』に差し替えた並び'
+    process: |-
+      1. `sources` と `entries` から `source_id` を除く
+      2. `statuses` のうち `index` の状態を『重なる行の状態』に差し替えた並びを返却する
+  - name: duplicate_status
+    title: 重なる行の状態
+    kind: 関数
+    container: project_index/features/sources/registry_status.py
+    usecase: 起動
+    role: 変換
+    summary: 配信する配信元の ID が他の行と重なる行の状態を作る
+    scope: public
+    args:
+      - name: source_id
+        title: 配信元の ID
+        type: str
+        required: true
+        passing: positional
+        description: 重なった ID
+      - name: index
+        title: 行の位置
+        type: int
+        required: true
+        passing: positional
+        description: '`sources[]` の中の位置'
+      - name: entry
+        title: 端末の設定の行
+        type: SourceEntry
+        required: true
+        passing: positional
+        description: 重なった行
+    returns:
+      type: SourceStatus
+      description: '`status` が `not_served` で、`sources[{index}].id` に `{source_id} は既に使用されています` の違反を持つ状態'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `registry_status.py` | duplicate・重なり・状態 | 配信元の registry.py の内部の関数（行数の基準を超える） | 新規作成する。registry.py から状態の差し替えの役割を切り出す |
+tags:
+  - name: topic:配信元
+    main: true
+  - name: topic:レジストリ
+id: MOD-352-7

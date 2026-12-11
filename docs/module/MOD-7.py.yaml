@@ -69,7 +69,7 @@ diagrams:
         }
         click globの照合 href "id:MOD-101#functions[match_glob]"
         click リビジョンの解決 href "id:MOD-31#functions[resolve_ref]"
-        click 作業場所の配信元の読み込み href "id:MOD-70#functions[load_source_at]"
+        click 作業場所の配信元の読み込み href "id:MOD-352-4#functions[load_source_at]"
         click 読み書きの場所 href "id:MOD-8#data_models[Target]"
 functions:
   - name: find_worktree

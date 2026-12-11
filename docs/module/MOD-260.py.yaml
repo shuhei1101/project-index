@@ -183,7 +183,7 @@ classes:
           type: list[Path]
           description: 一時のワークツリーを書く場所にして、同じ適用・確認・書き込み・生成を行う
         process: |-
-          1. 一時のワークツリー（`folder`）の設定で、配信元を『作業場所の配信元の読み込み』（`load_source_at`。`exclusion_check` は検索 / filters.py の `search_exclude_violations`）で再読み込みし、そのワークツリーへ書く場所を作る
+          1. 一時のワークツリー（`folder`）の設定で、配信元を『作業場所の配信元の読み込み』（`load_source_at`。`exclusion_check` は検索 / exclusion.py の `search_exclude_violations`）で再読み込みし、そのワークツリーへ書く場所を作る
           2. 今のブランチと同じ適用・確認をし、`write` が真なら書き込みと生成をして書いたファイルを返却する。偽なら空を返却する
       - name: keep
         title: 衝突したときのブランチへの保存

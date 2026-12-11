@@ -1313,8 +1313,8 @@ files:
   - to: MOD-88
     type: implements
 - path: project_index/shared/exit_codes.py
-  name: `project-index` のコマンドが返す終了コード
-  description: `project-index` のコマンドが返す終了コードを受け持ち、共通の exit_codes.py を修正するときに参照する。
+  name: '`project-index` のコマンドが返す終了コード'
+  description: '`project-index` のコマンドが返す終了コードを受け持ち、共通の exit_codes.py を修正するときに参照する。'
   tags:
   - topic:共通
   related:

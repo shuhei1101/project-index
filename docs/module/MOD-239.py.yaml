@@ -297,7 +297,7 @@ functions:
     process: |-
       1. `content` と `current` を YAML として読む。`content` が読めないかマップでなければ、パス `sourceConfig.content` の違反にする
       2. 書き換えられないキーの違反を集める
-      3. 配信元の設定の検証（`validate_source_config`）を `root`・`lookup`・`exclusion_check`（検索 / filters.py の `search_exclude_violations`）で呼び、違反のパスの頭に `sourceConfig.` を付けて集める
+      3. 配信元の設定の検証（`validate_source_config`）を `root`・`lookup`・`exclusion_check`（検索 / exclusion.py の `search_exclude_violations`）で呼び、違反のパスの頭に `sourceConfig.` を付けて集める
       4. 違反が 1 件でもあれば全てを並べた `ValidationFailedError` を送る。無ければ読んだ値を返す
     exceptions:
       - name: ValidationFailedError

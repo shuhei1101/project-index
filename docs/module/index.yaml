@@ -394,3 +394,11 @@ items:
     summary: 作業場所から使える配信元と権限の型。
   - page: MOD-352-2.py.yaml
     summary: 配信元のスクリプトの `config_commit` のリビジョンからの実行と、スクリプトのフォルダの状態のハッシュ。
+  - page: MOD-352-4.py.yaml
+    summary: 配信中の配信元の設定の、作業ツリー・ワークツリーからの再読み込みとそのキャッシュ。
+  - page: MOD-352-5.py.yaml
+    summary: 文書の行の `search_exclude` の、行のスキーマから作った項目での検査。
+  - page: MOD-352-6.py.yaml
+    summary: 管理の MCP の `write_nav` の中身。
+  - page: MOD-352-7.py.yaml
+    summary: 配信元の一覧が ID の重なる行を除外するときの状態の差し替え。

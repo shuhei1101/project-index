@@ -1,0 +1,111 @@
+title: 索引のサーバー / 配信元 / source_at.py
+lead: 配信中の配信元の設定を、作業ツリーかワークツリーの同じ場所から再読み込みする処理とそのキャッシュを受け持ち、配信元の source_at.py を修正するときに参照する。
+visibility: internal
+test_files:
+  - tests/unit/project_index/features/sources/test_source_at.py
+functions:
+  - name: load_source_at
+    title: 作業場所の配信元の読み込み
+    kind: 関数
+    container: project_index/features/sources/source_at.py
+    usecase: 説明
+    role: サービス
+    summary: 配信中の配信元の設定を、作業ツリーかワークツリーの同じ場所から再読み込みした配信元を作る
+    scope: public
+    thread_safe: true
+    args:
+      - name: source
+        title: 配信中の配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 再読み込みする配信元
+      - name: root
+        title: 読む場所の直下
+        type: Path
+        required: true
+        passing: positional
+        description: 作業ツリーかワークツリーの直下
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: keyword
+        description: '`validate_source_config` へ指定する'
+    returns:
+      type: ServedSource
+      description: '`root` の設定で作った配信元（ID・`scope_read`・`scope_write`・`outside_read` は `source` のまま）'
+    process: |-
+      1. 配信元の ID と `root` のキャッシュがあり、元の配信元が `source` と同じオブジェクトで、記録したファイルの `mtime_ns`・`size` がどれも同じなら、キャッシュの配信元を返す（キャッシュの読み書きはロックで守る）
+      2. `source.config_files` を `source.repo_root`（無ければ `source.root`）からの相対パスにし、`root` の下の同じパスにする
+         - `root` の下の同じパスにファイルが無く、元のファイルが無視されている場合（無視されているファイル）、元のファイル（クローン本体のディスク）を使う
+      3. `source.config_root` の `repo_root`（無ければ `source.root`）からの相対パスを `root` の下につないだフォルダを設定ファイルのフォルダにし、配信元 / service.py の『配信元の組み立て』（`assemble_source`）で、ディスクの設定・スキーマ・スクリプトから（`default_ref` を読まずに）組み立てる（設定のバージョンは比べない）
+         - 違反がある場合、その違反を持つ `ValidationFailedError` を送る
+      4. 作った配信元の `direct_commit_scope`・`direct_commit_kinds`・`direct_commit_write_api_kinds`・`direct_commit_on_conflict` を `source` から引き継ぎ、`direct_commit_problems` を読み直した設定の直コミットの設定の確認（`worktree_branches` は空）の違反にする
+      5. 作った配信元を、配信元の ID と `root` をキーに、元の配信元・手順 2 の設定のファイルと作った配信元が読んだスキーマのファイルの `mtime_ns`・`size` と一緒にキャッシュへ入れ、返す。手順 2 でクローン本体のファイルへ切り替えた設定は、`root` の側のパスにファイルが無いことも記録し、手順 1 はそのパスにファイルが現れたらキャッシュを使わない
+    callees:
+      - MOD-70#functions[assemble_source]
+      - MOD-70#functions[direct_commit_checks]
+    exceptions:
+      - name: ValidationFailedError
+        condition: '`root` の設定が無い・読めない・検証に通らない・スクリプトが無い'
+        message: '違反ごとに `{id}: {パス}: {理由}`（無い設定は `config[{n}]`）'
+    unit_tests:
+      - name: test_load_source_at
+        case: 正常
+        summary: ワークツリーの設定
+        condition: ワークツリーの `project-index.yaml` に `documents` の行を 1 つ足した
+        mock: なし（一時フォルダで `git init` と `git worktree add`）
+        expected: '`config.documents` に足した行があり、`root` がワークツリーの直下、ID はクローン本体の配信元のまま'
+      - name: test_load_source_at_when_config_missing
+        case: 異常
+        summary: 設定のファイルが無い
+        condition: ワークツリーで `project-index.yaml` を削除した
+        mock: なし
+        expected: '`ValidationFailedError` で違反のパスが `config[0]`'
+        exception: 設定が無い
+      - name: test_load_source_at_when_ignored_config
+        case: 正常
+        summary: 無視した先頭の設定はクローン本体のものを使う
+        condition: クローン本体の直下に `.gitignore` した `project-index.local.yaml` を先頭に持つ配信元を、`git worktree add` したワークツリーで再読み込みする
+        mock: なし（一時フォルダで `git init` と `git worktree add`）
+        expected: '`config_files` の先頭がクローン本体の `project-index.local.yaml` で、`root` がワークツリーの直下'
+        exception: '-'
+      - name: test_load_source_at_when_invalid
+        case: 異常
+        summary: 検証に通らない
+        condition: ワークツリーの `documents[0]` に `paths` が無い
+        mock: なし
+        expected: '`ValidationFailedError` で違反が `documents[0].paths`'
+        exception: 検証に通らない
+      - name: test_load_source_at_when_paths_base_set
+        case: 正常
+        summary: ワークツリーでも基準のフォルダを解く
+        condition: '`paths_base: ../../..` の配信元を、`git worktree add` したワークツリーで再読み込みする'
+        mock: なし（一時フォルダで `git init` と `git worktree add`）
+        expected: '`root` がワークツリーの直下、`config_dir` が元の配信元と同じ'
+      - name: test_load_source_at_when_unchanged
+        case: 正常
+        summary: 設定が変わっていなければ作り直さない
+        condition: 同じ配信元とワークツリーで 2 回呼ぶ
+        mock: 配信元の組み立て（本物を包んで呼ばれた回数を記録する）
+        expected: 2 回目は 1 回目と同じオブジェクトを返し、組み立てが 1 回だけ呼ばれる
+        exception: '-'
+      - name: test_load_source_at_when_config_changed
+        case: 正常
+        summary: 設定が変われば作り直す
+        condition: 1 回目の後にワークツリーの `project-index.yaml` に行を足し、もう一度呼ぶ。別の呼び出しでは、元の配信元を再読み込みした別のオブジェクトにして呼ぶ。もう 1 つの呼び出しでは、無視した先頭の設定（`project-index.local.yaml`）がワークツリーに無い状態で 1 回呼び、ワークツリーの同じパスに行を足した設定を置いてもう一度呼ぶ
+        mock: なし（一時フォルダで `git init` と `git worktree add`）
+        expected: どの呼び出しも作り直した配信元を返し、足した行が `config.documents` にある（無視した設定の呼び出しでは、`config_files` の先頭がワークツリーのファイルになる）
+        exception: '-'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `source_at.py` | load_source_at・作業場所の配信元 | 配信元の service.py（行数の基準を超える） | 新規作成する。パッケージの『分ける順番』の 4 番目のとおり、service.py から作業場所の配信元の読み込みの役割を切り出す |
+tags:
+  - name: topic:配信元
+    main: true
+  - name: topic:ワークツリー
+  - name: action:読み込み
+id: MOD-352-4

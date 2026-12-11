@@ -205,5 +205,9 @@
 | [索引のサーバー / 起動 / openapi.py](./MOD-272.py.yaml) | 読み取り API・端末の設定の API の OpenAPI の作成と、配置する `schemas/openapi.json` の生成。 |
 | [索引のサーバー / 共通 / source_access.py](./MOD-350-1.py.yaml) | 作業場所から使える配信元と権限の型。 |
 | [索引のサーバー / 配信元 / scripts.py](./MOD-352-2.py.yaml) | 配信元のスクリプトの `config_commit` のリビジョンからの実行と、スクリプトのフォルダの状態のハッシュ。 |
+| [索引のサーバー / 配信元 / source_at.py](./MOD-352-4.py.yaml) | 配信中の配信元の設定の、作業ツリー・ワークツリーからの再読み込みとそのキャッシュ。 |
+| [索引のサーバー / 検索 / exclusion.py](./MOD-352-5.py.yaml) | 文書の行の `search_exclude` の、行のスキーマから作った項目での検査。 |
+| [索引のサーバー / 管理 / write_nav.py](./MOD-352-6.py.yaml) | 管理の MCP の `write_nav` の中身。 |
+| [索引のサーバー / 配信元 / registry_status.py](./MOD-352-7.py.yaml) | 配信元の一覧が ID の重なる行を除外するときの状態の差し替え。 |
 
 <!-- /table -->

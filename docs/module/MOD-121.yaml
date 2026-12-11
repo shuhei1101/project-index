@@ -103,6 +103,9 @@ notes:
     | --- | --- |
     | [service.py](id:MOD-70) | 配信元の読み込みと、設定全体の検証・スクリプトの確認 |
     | [config_rows.py](id:MOD-267) | `documents[]` の行とテーブルの行に閉じる検査 |
+    | [source_at.py](id:MOD-352-4) | 作業ツリー・ワークツリーからの配信元の再読み込み |
+    | [scripts.py](id:MOD-352-2) | 配信元のスクリプトのリビジョンからの実行とスクリプトの状態 |
+    | [registry_status.py](id:MOD-352-7) | 配信元の一覧が ID の重なる行を除外するときの状態の差し替え |
 
     <!-- /table -->
 visibility: internal

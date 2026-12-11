@@ -191,7 +191,7 @@ functions:
       type: Target
       description: 取り込んだ後のコミットするブランチのワークツリーの設定で、書く場所を作る（scope.write は確認しない）
     process: |-
-      1. 取り込んだ後のコミットするブランチのワークツリー（`plan.worktree`）の設定で、配信元を『作業場所の配信元の読み込み』（`load_source_at`。`exclusion_check` は検索 / filters.py の `search_exclude_violations`）で再読み込みする
+      1. 取り込んだ後のコミットするブランチのワークツリー（`plan.worktree`）の設定で、配信元を『作業場所の配信元の読み込み』（`load_source_at`。`exclusion_check` は検索 / exclusion.py の `search_exclude_violations`）で再読み込みする
       2. 再読み込みした配信元で、`plan.worktree` へ書く場所（権限は `commit`）を作って返却する
   - name: check_commit_content
     title: 直コミットの内容の確認
