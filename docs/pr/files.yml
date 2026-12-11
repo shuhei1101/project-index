@@ -2320,3 +2320,15 @@ files:
   tags:
   - topic:pr
   - pr:370
+- path: 370/要件.mark.md
+  name: 'PR #370 要件'
+  description: 'PR #370「文書の取得で YAML の文書のファイルの本文を返却し、ReadOnlyKindError の problem+json に errors を宣言する」の要件を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:370
+- path: 370/索引のサーバー.mark.md
+  name: 'PR #370 索引のサーバーの計画書'
+  description: 'PR #370「文書の取得で YAML の文書のファイルの本文を返却し、ReadOnlyKindError の problem+json に errors を宣言する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:370
