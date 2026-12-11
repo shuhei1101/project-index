@@ -79,3 +79,6 @@ scope_out:
   - item: dev-docs の project-index.openapi.json の複製と、書き込みの API の応答を生成したモデルで検証するようにする変更
     reason: dev-docs のリポジトリの変更で、この作業 PR が配置する schemas/openapi.json を前提にする
     plan: to_file
+  - item: LAY-73-1 の検証が出す、どのエントリにも該当しないファイル（`plugins/project-index/skills/*/SKILL.md`・`typings/ruamel/yaml/*`）
+    reason: develop でも同じ違反が出る既存のずれで、この作業 PR の変更（OpenAPI の説明の文言）と関係しない
+    plan: to_file
