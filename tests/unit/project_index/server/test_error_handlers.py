@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib
 import json
 from dataclasses import dataclass, field
 from typing import ClassVar
@@ -9,7 +10,6 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ValidationError
 
-import project_index.server.app  # noqa: F401  # アプリの全てのモジュールを読み込み、全ての例外を定義する
 from project_index.server.error_handlers import (
     PROBLEM_TYPE_BASE,
     ProblemDetail,
@@ -168,6 +168,8 @@ def _subclasses(error_type: type[ProjectIndexError]) -> set[type[ProjectIndexErr
 
 def _defined_errors() -> set[type[ProjectIndexError]]:
     """project-index が定義した `ProjectIndexError` の子クラスを返却する（テストで定義した例外を除く）。"""
+    # アプリの全てのモジュールを読み込み、全ての例外を定義する
+    importlib.import_module("project_index.server.app")
     return {
         error_type
         for error_type in _subclasses(ProjectIndexError)
