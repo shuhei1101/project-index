@@ -55,8 +55,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T01:12:18.727592+00:00'
   - process: エージェント・MCP サーバー設計
-    status: todo
+    status: done
     note: MCP-1・MCP-2 の接続先のポートの決め方
+    updated_by: planner
+    updated_at: '2026-12-11T01:18:51.978131+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
     status: todo
     note: skill-global-setup の env に PROJECT_INDEX_PORT を記載する工程
