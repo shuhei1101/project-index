@@ -51,7 +51,7 @@ tasks:
     updated_at: '2026-12-11T06:00:12.264612+00:00'
   - process: インターフェース定義設計
     status: skipped
-    reason: '#359 は入出力を変えない。#360 の原因が update の入出力にあると分かったときは todo に戻す'
+    reason: '#359 は入出力を変えない。#360 の原因はテストの準備で、update の入出力は変えない'
     updated_by: planner
     updated_at: '2026-12-11T06:00:12.264612+00:00'
   - process: エージェント・MCP サーバー設計
@@ -80,7 +80,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T06:00:12.264612+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T06:14:40.457305+00:00'
   - process: ドキュメント修正
     status: skipped
     reason: 設計書のほかに更新するページ（使い方・リファレンス・README）は無い
