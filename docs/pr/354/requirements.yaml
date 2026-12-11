@@ -21,8 +21,8 @@ use_cases:
     depends_on: []
   - kind: composite
     scenario: docs/scenario/SC-1.yaml
-    impact: run_only
-    detail: 導入から参照・書き込み・設定の変更までの一連の流れは変わらないが、導入と管理の MCP の確認の変更を含むため回帰を確認する
+    impact: changed
+    detail: S0 が指す SC-2 のシナリオを、環境変数 PROJECT_INDEX_PORT がある状態で端末の設定を作るシナリオに差し替える。そのほかの一連の流れは変わらない
     depends_on:
       - docs/scenario/SC-2.yaml
       - docs/scenario/SC-10.yaml
