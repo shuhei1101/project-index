@@ -516,6 +516,23 @@ def test_get_document_when_yaml_broken(make_view_env: Callable[..., SimpleNamesp
     assert response.content == "a: [1\n"
 
 
+def test_get_document_when_not_utf8(make_view_env: Callable[..., SimpleNamespace]) -> None:
+    """UTF-8 で読めないファイルの取得（正常系）。"""
+    # 準備
+    env = make_view_env({"docs/a.yaml": ""})
+    (env.root / "docs" / "a.yaml").write_bytes(b"a: \xff\n")
+    # 実行
+    response = get_document(
+        _target(env), "docs/a.yaml", store=env.handlers.store, converter=env.handlers.converter
+    )
+    # 検証
+    error = response.conversion_error
+    assert response.value is None
+    assert error is not None
+    assert error.file == "docs/a.yaml"
+    assert response.content is None
+
+
 def test_get_document_when_ref_and_no_dates(
     make_view_env: Callable[..., SimpleNamespace],
     make_document: Callable[..., Document],
