@@ -312,6 +312,35 @@ def test_render_check_when_duplicate_ids() -> None:
     ]
 
 
+def test_render_check_when_common_key_mismatch() -> None:
+    """型に合わない共通のキーの件数と内訳を並べる（正常系）。"""
+    # 準備
+    check = CheckProjectResult(
+        path="/home/u/repo/sample",
+        registered_id="sample",
+        config_version="1",
+        version_state="current",
+        violations=[],
+        missing_paths=[],
+        script_errors=[],
+        sync=CheckSync(
+            missing_refs=0,
+            unindexed_files=0,
+            missing_body_files=0,
+            unresolved_related=0,
+            mismatched_common_keys=1,
+            items=[SyncItem(kind="mismatched_common_keys", path="rules: b: port（str）")],
+        ),
+    )
+    # 実行
+    result = render_check(check)
+    # 検証
+    assert result.splitlines()[3:] == [
+        "索引の同期: 型に合わない共通のキー 1 件",
+        "- mismatched_common_keys: rules: b: port（str）",
+    ]
+
+
 def test_render_check_when_items_truncated() -> None:
     """内訳を切ったことを示す（正常系）。"""
     # 準備

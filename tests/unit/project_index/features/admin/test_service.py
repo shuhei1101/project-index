@@ -35,6 +35,7 @@ from project_index.shared.errors import (
     ValidationFailedError,
 )
 from project_index.shared.settings import load_settings
+from tests.unit.project_index.conftest import SAMPLE_CONFIG, SAMPLE_SCHEMA
 from tests.unit.project_index.features.admin.conftest import (
     RULE_SCHEMA,
     admin_handlers,
@@ -316,6 +317,36 @@ def test_check_project(
     assert result.sync is not None
     assert result.sync.unindexed_files == 1
     assert len(result.sync.items) == 1
+
+
+def test_check_project_when_common_key_mismatch(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+) -> None:
+    """型に合わない共通のキーを同期のずれに数え、違反にしない（正常系）。"""
+    # 準備
+    write_files(
+        tmp_path,
+        {
+            "project-index.yaml": SAMPLE_CONFIG,
+            "schemas/rule.schema.yaml": SAMPLE_SCHEMA,
+            "docs/rule/doc-1.yaml": 'id: doc-1\nname: 文書 1\nport: "8080"\n',
+        },
+    )
+    handlers = admin_handlers(
+        make_terminal_config, make_entry(str(tmp_path / "project-index.yaml"), source_id="sample")
+    )
+    # 実行
+    result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
+    # 検証
+    assert result.violations == []
+    assert result.sync is not None
+    assert result.sync.mismatched_common_keys == 1
+    assert [(item.kind, item.path) for item in result.sync.items] == [
+        ("mismatched_common_keys", "rules: doc-1: port（str）")
+    ]
 
 
 def test_check_project_when_violations(

@@ -428,6 +428,34 @@ def test_reload_changed_sources(
     assert result == statuses
 
 
+def test_log_source_check_when_common_key_mismatch(
+    make_served_source: Callable[..., ServedSource],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """型に合わない共通のキーを警告のログに書く（正常系）。"""
+    # 準備
+    from project_index.features.describe.source_checks import SourceCheck
+    from project_index.features.documents.types import SyncReport
+    from project_index.reload import log_source_check
+
+    source = make_served_source(id="sample")
+    check = SourceCheck(
+        report=SyncReport(
+            source_id="sample", mismatched_common_keys=["sample: doc-1: tags（str）"]
+        ),
+        nav=[],
+    )
+    # 実行
+    with caplog.at_level(logging.WARNING):
+        log_source_check(source, check)
+    # 検証
+    warnings = _warnings(caplog)
+    assert len(warnings) == 1
+    assert "型に合わない共通のキー" in warnings[0]
+    assert "1" in warnings[0]
+    assert "sample: doc-1: tags（str）" in warnings[0]
+
+
 def test_log_source_check_when_sqlite(
     make_served_source: Callable[..., ServedSource],
     caplog: pytest.LogCaptureFixture,

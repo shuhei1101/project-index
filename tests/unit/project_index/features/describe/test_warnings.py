@@ -8,6 +8,7 @@ from project_index.features.describe.warnings import collect_warnings
 from project_index.main import build_handlers
 from project_index.shared.settings import load_settings
 from project_index.shared.source_access import SourceAccess
+from tests.unit.project_index.conftest import SAMPLE_CONFIG
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -149,6 +150,39 @@ def test_collect_warnings_when_alias_and_nav(
     assert result[0] == "a: エイリアスのキーの違反が 1 件あります（check_project で確認できます）"
     assert result[1].startswith("a: nav.tabs[1].items[0].auto.filter: none:")
     assert len(result) == 2
+
+
+def test_collect_warnings_when_common_key_mismatch(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+) -> None:
+    """型に合わない共通のキーを同期のずれに載せる（正常系）。"""
+    # 準備
+    write_files(
+        tmp_path / "a",
+        {
+            "project-index.yaml": SAMPLE_CONFIG,
+            "schemas/rule.schema.yaml": "title: rule\ntype: object\n",
+            "docs/rule/doc-1.yaml": "id: doc-1\nname: 文書 1\ntags: x\n",
+            "docs/rule/doc-2.yaml": "id: doc-2\nname: 2024\n",
+        },
+    )
+    handlers = _loaded_handlers(
+        make_terminal_config(
+            sources=[make_entry(str(tmp_path / "a" / "project-index.yaml"), source_id="a")]
+        )
+    )
+    # 実行
+    result = collect_warnings(
+        [_access("a")],
+        registry=handlers.registry,
+        checks=handlers.checks,
+        terminal=handlers.terminal,
+    )
+    # 検証
+    assert result == ["a: 型に合わない共通のキーが 2 件あります（check_project で確認できます）"]
 
 
 def test_collect_warnings_when_unchecked(

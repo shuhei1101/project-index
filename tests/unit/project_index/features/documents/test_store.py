@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
+from project_index.features.access.types import Target
 from project_index.features.documents import indexable as indexable_module
 from project_index.features.documents import loader as loader_module
 from project_index.features.documents import schema as schema_module
@@ -31,7 +32,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from types import ModuleType
 
-    from project_index.features.access.types import Target
     from project_index.features.documents.types import Document
     from project_index.shared.json_types import YamlObject
 
@@ -1416,6 +1416,34 @@ def test_check_sync_when_related_unresolved(
     report = store_module.check_sync(document_store, source)
     # 検証
     assert report.unresolved_related == ["src: src/a.py: src/z.py"]
+
+
+def test_check_sync_when_common_key_mismatch(
+    document_store: DocumentStore,
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+) -> None:
+    """型に合わない共通のキーを文書のパスと宣言の順に並べる（正常系）。"""
+    # 準備
+    root = tmp_path / "ws"
+    write_files(root, {"docs/b.yaml": 'id: b\nport: "8080"\ntags: x\n'})
+    write_files(root, {"docs/a.yaml": "id: a\nname: 2024\n", "docs/c.yaml": "id: c\nname: c\n"})
+    documents = [
+        DocumentTable(id="rules", paths=["docs/*.yaml"], schema_path="schemas/rule.schema.yaml")
+    ]
+    source = make_served_source(root=root, config=make_source_config(documents=documents))
+    # 実行
+    report = store_module.check_sync(document_store, source)
+    # 検証
+    assert report.mismatched_common_keys == [
+        "rules: a: name（int）",
+        "rules: b: tags（str）",
+        "rules: b: port（str）",
+    ]
+    loaded = document_store.load(Target(source, source.root, None, None, "read"))
+    assert {"a", "b"} <= {document.id for document in loaded.documents}
 
 
 def test_check_sync_when_alias_violation(
