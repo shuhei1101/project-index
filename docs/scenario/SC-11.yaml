@@ -514,6 +514,8 @@ scenarios:
 
         DD->>PI: sample の broken.yaml を取得する
         PI-->>DD: 読み込めない理由とファイルの本文
+        DD->>PI: 配信元の一覧を取得する
+        PI-->>DD: sample は配信中
       ```
 
       <!-- /map -->
