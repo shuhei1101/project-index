@@ -1675,6 +1675,14 @@ files:
   related:
   - to: MOD-356-39
     type: implements
+- path: project_index/shared/use_order.py
+  name: ディスクのキャッシュのパスを使用した順に並べる記録
+  description: ディスクのキャッシュのパスを使用した順に並べる記録を受け持ち、共通の use_order.py を修正するときに参照する。
+  tags:
+  - topic:共通
+  related:
+  - to: MOD-365-1
+    type: implements
 - path: project_index/shared/runtime.py
   name: 実行スロットと稼働中の記録
   description: 文書の MCP・読み取り API と管理の MCP の専用の実行スロットと、要求ごと・定期の稼働中の記録を受け持ち、共通の runtime.py を修正するときに参照する。

@@ -52,6 +52,12 @@ classes:
         type: float
         access: 公開
         description: 端末の設定の `script_timeout_sec`
+      - name: _order
+        title: 使用した順の記録
+        type: UseOrder
+        access: 内部 (_)
+        default: UseOrder()
+        description: キャッシュのファイルをこのプロセスで使用した順。削除する順を決める（[使用した順の記録](id:MOD-365-1#classes[UseOrder])）
     methods:
       - name: convert
         title: 変換する
@@ -79,7 +85,7 @@ classes:
         process: |-
           1. 文書の行を引く（`target.source.table(document.kind)`）
              - 行が `converter` を持たない場合、`ConverterNotDefinedError` を送出する
-          2. 行（`target.source.script("converters", converter)`）の `cache` が `True` なら『キャッシュのファイル』（`_cache_path`）でキャッシュのファイルを決め、そのファイルがあればそれを使う。無ければ配信元の scripts.py の『リビジョンのスクリプトの実行』（`run_script_at`。`cwd=target.config_base`（設定ファイルのフォルダ）・`stdin` に文書の YAML・制限時間 `timeout_sec`・`at`・`env`。`at` は `target.worktree` が `None` で `source.config_commit` がある場合に（`source.main_root`, `source.config_commit`）。`env` は `{COMMIT_ENV: target.commit}` で、`target.commit` が `None` ならサーバーの環境の `COMMIT_ENV` を除く）の標準出力を使い、`cache` が `True` なら一時ファイルから置き換えてキャッシュする。キャッシュが `CONVERT_CACHE_KEEP` を超えたら古いものを消す。`cache` が `False` ならキャッシュに保存しない
+          2. 行（`target.source.script("converters", converter)`）の `cache` が `True` なら『キャッシュのファイル』（`_cache_path`）でキャッシュのファイルを決め、そのファイルがあれば使用した順の記録に入れて（`_order.touch`）それを使用する。無ければ配信元の scripts.py の『リビジョンのスクリプトの実行』（`run_script_at`。`cwd=target.config_base`（設定ファイルのフォルダ）・`stdin` に文書の YAML・制限時間 `timeout_sec`・`at`・`env`。`at` は `target.worktree` が `None` で `source.config_commit` がある場合に（`source.main_root`, `source.config_commit`）。`env` は `{COMMIT_ENV: target.commit}` で、`target.commit` が `None` ならサーバーの環境の `COMMIT_ENV` を除く）の標準出力を使い、`cache` が `True` なら一時ファイルから置き換えてキャッシュし、使用した順の記録に入れる（`_order.touch`）。キャッシュが `CONVERT_CACHE_KEEP` を超えたら、今キャッシュしたファイル以外を使用した順の古いものから並べ（`_order.oldest_first`）、超えた数だけ先頭から削除して記録から除く（`_order.forget`）。`cache` が `False` ならキャッシュに保存しない
              - `ScriptTimeoutError`・`ScriptFailedError`・実行できない `ScriptError` の場合、`reason` が `timeout`・`exit`・`not_runnable` の `ConvertFailure` を返す
           3. スクリプトの標準出力を `markdown` にした `Converted` を返す
 
@@ -145,6 +151,12 @@ classes:
             mock: '`run_script_at`（受け取った `at` を記録する）'
             expected: スクリプトは 2 回呼ばれ、1 回目の `at` が commit 1、2 回目の `at` が commit 2
             exception: '-'
+          - name: test_convert_service_convert_when_over_keep
+            case: 正常
+            summary: キャッシュが上限を超えたら、使用した順の古いものから削除する
+            condition: '`CONVERT_CACHE_KEEP` を 2 にして文書 A・B を変換し、A のキャッシュの更新日時を B より前にしてから A をもう一度変換し（キャッシュを使用する）、文書 C を変換する'
+            mock: '`run_script_at`（`# 変換した` を返却する）、`monkeypatch` で `CONVERT_CACHE_KEEP`'
+            expected: B のキャッシュのファイルが無く、A・C のキャッシュのファイルが残る
         exceptions:
           - name: ConverterNotDefinedError
             condition: 文書の種類の行が `converter` を持たない
@@ -160,7 +172,14 @@ classes:
         returns:
           type: None
           description: '-'
-        process: 1. `cache_dir` の下のファイルを削除する（起動の『配信元の再読み込み』が呼ぶ）
+        process: 1. `cache_dir` の下のファイルを削除し、使用した順の記録を全て除く（`_order.clear`。起動の『配信元の再読み込み』が呼ぶ）
+        unit_tests:
+          - name: test_convert_service_clear
+            case: 正常
+            summary: キャッシュのファイルを削除し、次の変換でスクリプトを実行する
+            condition: 文書 A を変換してキャッシュし、`clear` の後にもう一度 A を変換する
+            mock: '`run_script_at`（`# 変換した` を返却し、呼ばれた数を数える）'
+            expected: '`clear` の直後に `cache_dir` のファイルが無く、2 回目の変換でスクリプトが呼ばれる（呼ばれた数が 2）'
       - name: _cache_path
         title: キャッシュのファイル
         summary: '`converters[]` の結果のキャッシュのファイルを返却する'
@@ -206,7 +225,7 @@ constants:
     title: 変換の結果を残す数
     container: project_index/features/convert/service.py
     usecase: 文書の取得
-    summary: '`{state_dir}/converted` に残すファイルの数。超えたら更新日時が古いものから消す'
+    summary: '`{state_dir}/converted` に残すファイルの数。超えたら使用した順の古いものから削除する'
     value: '2000'
   - name: COMMIT_ENV
     title: 参照している commit の環境変数

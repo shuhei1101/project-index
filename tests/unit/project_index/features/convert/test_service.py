@@ -355,6 +355,73 @@ def test_convert_service_convert_when_config_commit_changed(
     ]
 
 
+def test_convert_service_convert_when_over_keep(
+    tmp_path: Path,
+    make_converted_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """キャッシュが上限を超えたら、使用した順の古いものから削除する（正常系）。"""
+
+    # 準備
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
+        return ScriptResult(stdout="# 変換した\n", stderr="")
+
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
+    monkeypatch.setattr(service_module, "CONVERT_CACHE_KEEP", 2)
+    target = make_converted_target(
+        converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
+    )
+    service = _service(tmp_path, {})
+    cache_dir = tmp_path / "converted"
+    document_a = make_document(id="doc-a", version="aaaaaa")
+    document_b = make_document(id="doc-b", version="bbbbbb")
+    document_c = make_document(id="doc-c", version="cccccc")
+    service.convert(target, document_a)
+    [a_file] = cache_dir.glob("*.md")
+    service.convert(target, document_b)
+    [b_file] = set(cache_dir.glob("*.md")) - {a_file}
+    os.utime(a_file, ns=(1_000_000_000, 1_000_000_000))
+    os.utime(b_file, ns=(2_000_000_000, 2_000_000_000))
+    service.convert(target, document_a)
+    # 実行
+    service.convert(target, document_c)
+    # 検証
+    assert a_file.exists()
+    assert not b_file.exists()
+    assert len(list(cache_dir.glob("*.md"))) == 2
+
+
+def test_convert_service_clear(
+    tmp_path: Path,
+    make_converted_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """キャッシュのファイルを削除し、次の変換でスクリプトを実行する（正常系）。"""
+    # 準備
+    calls: list[list[str]] = []
+
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
+        calls.append(list(run))
+        return ScriptResult(stdout="# 変換した\n", stderr="")
+
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
+    target = make_converted_target(
+        converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
+    )
+    service = _service(tmp_path, {})
+    document = make_document()
+    service.convert(target, document)
+    # 実行
+    service.clear()
+    files_after_clear = list((tmp_path / "converted").glob("**/*.*"))
+    service.convert(target, document)
+    # 検証
+    assert files_after_clear == []
+    assert len(calls) == 2
+
+
 # 本文の `body` と、`x-heading: 処理の流れ` の `flow` を持つスキーマ
 LINK_SCHEMA = {
     "properties": {

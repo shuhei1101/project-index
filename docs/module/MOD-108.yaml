@@ -59,6 +59,7 @@ notes:
     | [files.py](id:MOD-99) | 一時ファイルからのファイルの置き換え |
     | [hashing.py](id:MOD-100) | 内容のハッシュ（文書のバージョン） |
     | [lru.py](id:MOD-356-39) | 件数の上限を超えたら使用した順の古いキーから捨てる辞書 |
+    | [use_order.py](id:MOD-365-1) | ディスクのキャッシュのパスを使用した順に並べる記録 |
     | [paths.py](id:MOD-101) | 作業場所の glob の照合とパスの正規化 |
     | [narrowing.py](id:MOD-128) | YAML・JSON から読んだ値の辞書・配列への絞り込み |
     | [schema_check.py](id:MOD-102) | JSON Schema の違反を、項目のパスつきの `Violation` にする |

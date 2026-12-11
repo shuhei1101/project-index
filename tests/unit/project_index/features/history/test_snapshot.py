@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
-import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, cast
 
@@ -126,9 +126,67 @@ def test_snapshot_store_checkout_when_over_keep(
     store = SnapshotStore(tmp_path / "snapshots", keep=2)
     # 実行
     first_dir = store.checkout(root, first)
-    time.sleep(0.05)
     second_dir = store.checkout(root, second)
-    time.sleep(0.05)
+    third_dir = store.checkout(root, third)
+    # 検証
+    assert not first_dir.exists()
+    assert second_dir.exists()
+    assert third_dir.exists()
+
+
+@pytest.mark.parametrize(
+    ("first_ns", "second_ns"),
+    [
+        pytest.param(2_000_000_000, 1_000_000_000, id="before"),
+        pytest.param(1_000_000_000, 1_000_000_000, id="same"),
+    ],
+)
+def test_snapshot_store_checkout_when_over_keep_same_mtime(
+    tmp_path: Path,
+    git_repo: Callable[..., Path],
+    commit_all: Callable[..., str],
+    run_git: Callable[..., str],
+    first_ns: int,
+    second_ns: int,
+) -> None:
+    """更新日時が同じか前後しても、今のものの 1 つ前を残す（正常系）。"""
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n"})
+    first = run_git(root, "rev-parse", "HEAD").strip()
+    second = commit_all(root, {"a.yaml": "a: 2\n"})
+    third = commit_all(root, {"a.yaml": "a: 3\n"})
+    store = SnapshotStore(tmp_path / "snapshots", keep=2)
+    first_dir = store.checkout(root, first)
+    second_dir = store.checkout(root, second)
+    os.utime(first_dir, ns=(first_ns, first_ns))
+    os.utime(second_dir, ns=(second_ns, second_ns))
+    # 実行
+    third_dir = store.checkout(root, third)
+    # 検証
+    assert not first_dir.exists()
+    assert second_dir.exists()
+    assert third_dir.exists()
+
+
+def test_snapshot_store_checkout_when_over_keep_previous_process(
+    tmp_path: Path,
+    git_repo: Callable[..., Path],
+    commit_all: Callable[..., str],
+    run_git: Callable[..., str],
+) -> None:
+    """前のプロセスの書き出しは更新日時の古いものから削除する（正常系）。"""
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n"})
+    first = run_git(root, "rev-parse", "HEAD").strip()
+    second = commit_all(root, {"a.yaml": "a: 2\n"})
+    third = commit_all(root, {"a.yaml": "a: 3\n"})
+    previous = SnapshotStore(tmp_path / "snapshots")
+    first_dir = previous.checkout(root, first)
+    second_dir = previous.checkout(root, second)
+    os.utime(first_dir, ns=(1_000_000_000, 1_000_000_000))
+    os.utime(second_dir, ns=(2_000_000_000, 2_000_000_000))
+    store = SnapshotStore(tmp_path / "snapshots", keep=2)
+    # 実行
     third_dir = store.checkout(root, third)
     # 検証
     assert not first_dir.exists()

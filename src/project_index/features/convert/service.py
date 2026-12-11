@@ -13,6 +13,7 @@ from project_index.shared.child_process import ScriptError, ScriptFailedError, S
 from project_index.shared.errors import ConverterNotDefinedError
 from project_index.shared.files import replace_file
 from project_index.shared.hashing import value_hash
+from project_index.shared.use_order import UseOrder
 from project_index.shared.version import RUNNING_VERSION
 
 if TYPE_CHECKING:
@@ -37,6 +38,8 @@ class ConvertService:
         self.cache_dir = cache_dir
         self.store = store
         self.timeout_sec = timeout_sec
+        # キャッシュのファイルをこのプロセスで使用した順（削除する順を決める）
+        self._order = UseOrder()
 
     def _cache_path(
         self, target: Target, document: Document, converter: str, run: list[str]
@@ -63,14 +66,15 @@ class ConvertService:
         name = hashlib.sha256("\0".join(parts).encode("utf-8")).hexdigest()[:32]
         return self.cache_dir / f"{name}.md"
 
-    def _prune(self) -> None:
-        """キャッシュが `CONVERT_CACHE_KEEP` を超えたら、更新日時が古いものから消す。"""
+    def _prune(self, current: Path) -> None:
+        """キャッシュが `CONVERT_CACHE_KEEP` を超えたら、使用した順の古いものから消す（今のものは残す）。"""
         files = [item for item in self.cache_dir.glob("*.md") if item.is_file()]
         excess = len(files) - CONVERT_CACHE_KEEP
         if excess <= 0:
             return
-        for item in sorted(files, key=lambda file: file.stat().st_mtime)[:excess]:
+        for item in self._order.oldest_first(item for item in files if item != current)[:excess]:
             item.unlink(missing_ok=True)
+            self._order.forget(item)
 
     def _run_converter(
         self, target: Target, document: Document, converter: str
@@ -79,6 +83,7 @@ class ConvertService:
         entry = target.source.script("converters", converter)
         cache = self._cache_path(target, document, converter, entry.run) if entry.cache else None
         if cache is not None and cache.is_file():
+            self._order.touch(cache)
             return cache.read_text(encoding="utf-8")
         script = " ".join(entry.run)
         try:
@@ -110,7 +115,8 @@ class ConvertService:
         if cache is not None:
             self.cache_dir.mkdir(parents=True, exist_ok=True)
             replace_file(cache, result.stdout)
-            self._prune()
+            self._order.touch(cache)
+            self._prune(cache)
         return result.stdout
 
     def convert(self, target: Target, document: Document) -> Converted:
@@ -129,6 +135,7 @@ class ConvertService:
 
     def clear(self) -> None:
         """`cache_dir` のキャッシュを全て消す。"""
+        self._order.clear()
         if not self.cache_dir.is_dir():
             return
         for item in self.cache_dir.iterdir():

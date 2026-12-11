@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC, GitError, run_git
 from project_index.shared.background import BackgroundGate
 from project_index.shared.errors import RevisionExportTimeoutError
+from project_index.shared.use_order import UseOrder
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -39,6 +40,8 @@ class SnapshotStore:
         self._guard = threading.Lock()
         # 裏の書き出しの開始が起こして終えていないスレッドの数
         self._background = 0
+        # 書き出しのフォルダをこのプロセスで使用した順（削除する順を決める）
+        self._order = UseOrder()
 
     @property
     def exporting(self) -> bool:
@@ -90,11 +93,13 @@ class SnapshotStore:
         target = repo_dir / commit
         if target.is_dir():
             os.utime(target)
+            self._order.touch(target)
             return target
         with self._lock_for(target):
             # 排他を待つ間に、他のスレッドが書き出したかもしれない
             if target.is_dir():
                 os.utime(target)
+                self._order.touch(target)
                 return target
             temp = repo_dir / f"{commit}.tmp"
             shutil.rmtree(temp, ignore_errors=True)
@@ -127,6 +132,7 @@ class SnapshotStore:
                 raise
             temp.rename(target)
             os.utime(target)
+            self._order.touch(target)
             logger.info(
                 "リビジョンを書き出した（%s・%s・%s ファイル）",
                 repo_root,
@@ -137,11 +143,12 @@ class SnapshotStore:
         return target
 
     def _prune(self, repo_dir: Path, current: Path) -> None:
-        """書き出しが `keep` を超えたら、使った時刻が古いものから削除する（今のものは残す）。"""
+        """書き出しが `keep` を超えたら、使用した順の古いものから削除する（今のものは残す）。"""
         folders = [item for item in repo_dir.iterdir() if item.is_dir() and item.suffix != ".tmp"]
         excess = len(folders) - self.keep
         if excess <= 0:
             return
-        old = sorted((item for item in folders if item != current), key=lambda i: i.stat().st_mtime)
+        old = self._order.oldest_first(item for item in folders if item != current)
         for item in old[:excess]:
             shutil.rmtree(item, ignore_errors=True)
+            self._order.forget(item)
