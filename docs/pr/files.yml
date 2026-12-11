@@ -2242,3 +2242,21 @@ files:
   tags:
   - topic:pr
   - pr:354
+- path: 354/プラグイン.mark.md
+  name: 'PR #354 プラグインの計画書'
+  description: 'PR #354「共通のキーの型の検査・書き込みの API の OpenAPI・.mcp.json のポート・module の一覧の行」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:354
+- path: 354/索引のサーバー.mark.md
+  name: 'PR #354 索引のサーバーの計画書'
+  description: 'PR #354「共通のキーの型の検査・書き込みの API の OpenAPI・.mcp.json のポート・module の一覧の行」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:354
+- path: 354/要件.mark.md
+  name: 'PR #354 要件と変更箇所の由来'
+  description: 'PR #354「共通のキーの型の検査・書き込みの API の OpenAPI・.mcp.json のポート・module の一覧の行」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:354
