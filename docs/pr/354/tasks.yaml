@@ -1,0 +1,85 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 既存の設計書があり、現状の棚卸しは要らない
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue でない
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない（既存の同期の報告・OpenAPI の書き出し・Claude Code の env の変数の展開を使用する）
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フロー（ユースケースの連鎖）は変わらない。SC-1 は実行のみ
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を持たない変更（判定フローチャート『モック要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を持たない変更（判定フローチャート『モック要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: 単一ユースケース設計
+    status: todo
+    note: SC-10（status・check_project の型のずれの欄）・SC-2（env の PROJECT_INDEX_PORT）
+  - process: モック作成
+    status: skipped
+    reason: 画面を持たない変更（判定フローチャート『モック要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造は変わらない
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: インターフェース定義設計
+    status: todo
+    note: IF-8・IF-12（同期の報告の新規の欄）
+  - process: エージェント・MCP サーバー設計
+    status: todo
+    note: MCP-1・MCP-2 の接続先のポートの決め方
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: todo
+    note: skill-global-setup の env に PROJECT_INDEX_PORT を記載する工程
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを追加・変更しない
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を持たない変更
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を持たない変更（判定フローチャート『画面設計要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: モジュール構成設計
+    status: todo
+    note: MOD-29・MOD-30・MOD-11・MOD-9・MOD-10・MOD-272
+  - process: ドキュメント修正
+    status: todo
+    note: docs/guide/ の管理のMCP.md・HTTPのAPI.md・文書のMCP.md・コアコンセプト-プラグイン.md、LAY-73-1・CMD-1、docs/module/index.yaml・README.md
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo
