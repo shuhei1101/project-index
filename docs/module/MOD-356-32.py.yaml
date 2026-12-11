@@ -2,7 +2,7 @@ id: MOD-356-32
 title: 索引のサーバー / 検索 / filter_check.py
 lead: 条件の木の確認を受け持ち、検索の filter_check.py を修正するときに参照する。
 test_files:
-  - tests/unit/project_index/features/search/test_filters.py
+  - tests/unit/project_index/features/search/test_filter_check.py
 diagrams:
   - name: 全体
     diagram: |-

@@ -92,9 +92,14 @@ notes:
     | `ItemContext` | [service.py](id:MOD-14) の `_ItemContext` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
     | `change_items` | [service.py](id:MOD-14) の `_change_items` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
     | `sqlite_filter_notes` | [service.py](id:MOD-14) の `_sqlite_filter_notes` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+  単体テスト: このファイルの関数は [変更の一覧](id:MOD-14) の部品で、単体テストは変更の一覧の単体テスト（`tests/unit/project_index/features/changes/test_service.py`）で確認する
 visibility: internal
 tags:
   - name: topic:差分
     main: true
   - name: action:比較
-  - name: tool:git
+  - name: topic:変更
+refs:
+  - to: IF-4
+    type: requires
+    when: インターフェース定義『変更の一覧』の入出力を変えるときに、この設計書の関数と型を合わせる。

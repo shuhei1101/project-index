@@ -1,0 +1,168 @@
+id: MOD-356-39
+title: 索引のサーバー / 共通 / lru.py
+lead: 件数の上限を超えたら使用した順の古いキーから捨てる辞書を受け持ち、共通の lru.py を修正するときに参照する。
+tags:
+  - name: topic:ユーティリティ
+    main: true
+  - name: topic:キャッシュ
+test_files:
+  - tests/unit/project_index/shared/test_lru.py
+classes:
+  - name: LruDict
+    title: 使用した順の辞書
+    container: project_index/shared/lru.py
+    usecase: 共通
+    role: キャッシュ
+    summary: 件数の上限を超えたら、使用した順の古いキーから捨てる辞書
+    description: '`Generic[K, V]`。排他を持たず、呼び出し側が自分の排他の中で呼ぶ。捨てたキーを返却し、捨てたキーに紐づく別のキャッシュの片付けは呼び出し側が行う'
+    kind: クラス
+    properties:
+      - name: keep
+        title: 上限
+        type: int
+        access: 公開
+        description: 初期化の引数 `keep` で受け取る、持つキーの数の上限
+      - name: _items
+        title: 中身
+        type: OrderedDict[K, V]
+        access: 内部 (_)
+        description: 使用した順（末尾が最後に使用したキー）のキーと値
+    methods:
+      - name: get
+        title: 取得
+        summary: キーの値を返却し、そのキーを最後に使用したキーにする
+        kind: メソッド
+        scope: public
+        thread_safe: false
+        args:
+          - name: key
+            title: キー
+            type: K
+            required: true
+            passing: positional
+            description: 取得するキー
+        returns:
+          type: V | None
+          description: 値。無ければ `None`
+        process: |-
+          1. `_items` に `key` があれば末尾へ移して値を返却する
+          2. 無ければ `None` を返却する
+        unit_tests:
+          - name: test_lru_dict_get
+            case: 正常
+            summary: 取得したキーを最後に使用したキーにする
+            condition: '`keep=2` で `a`・`b` を入れ、`a` を取得してから `c` を入れる'
+            mock: なし
+            expected: '`a` の値を返却し、`c` を入れたときに `b` を捨てる'
+          - name: test_lru_dict_get_when_missing
+            case: 正常
+            summary: 無いキーは `None`
+            condition: 空の辞書で `a` を取得する
+            mock: なし
+            expected: '`None`'
+      - name: put
+        title: 追加
+        summary: キーを最後に使用したキーとして入れ、上限を超えた分を古いキーから捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: false
+        args:
+          - name: key
+            title: キー
+            type: K
+            required: true
+            passing: positional
+            description: 入れるキー
+          - name: value
+            title: 値
+            type: V
+            required: true
+            passing: positional
+            description: 入れる値
+        returns:
+          type: list[K]
+          description: 捨てたキー（捨てた順）
+        process: |-
+          1. `key` を `_items` の末尾に入れる（既にあれば値を置き換えて末尾へ移す）
+          2. 件数が `keep` を超えた分だけ先頭から捨て、捨てたキーを捨てた順に返却する
+        unit_tests:
+          - name: test_lru_dict_put
+            case: 正常
+            summary: 上限を超えたら最も前に使用したキーを捨てる
+            condition: '`keep=2` で `a`・`b`・`c` を入れる'
+            mock: なし
+            expected: '`c` を入れたときに `["a"]` を返却し、`b`・`c` が残る'
+          - name: test_lru_dict_put_when_present
+            case: 正常
+            summary: 既にあるキーは置き換えて最後に使用したキーにする
+            condition: '`keep=2` で `a`・`b` を入れ、`a` を別の値で入れてから `c` を入れる'
+            mock: なし
+            expected: '`a` を入れ直したときは空を返却し、`a` は新しい値。`c` を入れたときに `["b"]` を返却する'
+      - name: pop
+        title: 取り出し
+        summary: キーを除き、値を返却する
+        kind: メソッド
+        scope: public
+        thread_safe: false
+        args:
+          - name: key
+            title: キー
+            type: K
+            required: true
+            passing: positional
+            description: 除くキー
+        returns:
+          type: V | None
+          description: 除いた値。無ければ `None`
+        process: 1. `_items` から `key` を除いて値を返却する。無ければ `None` を返却する
+      - name: __contains__
+        title: 有無
+        summary: キーがあるかを、使用した順を変えずに返却する
+        kind: メソッド
+        scope: public
+        thread_safe: false
+        args:
+          - name: key
+            title: キー
+            type: object
+            required: true
+            passing: positional
+            description: 確認するキー
+        returns:
+          type: bool
+          description: あれば `True`
+        process: 1. `key` が `_items` にあるかを返却する（末尾へ移さない）
+        unit_tests:
+          - name: test_lru_dict_contains
+            case: 正常
+            summary: 有無の確認では使用した順を変えない
+            condition: '`keep=2` で `a`・`b` を入れ、`"a" in` を確認してから `c` を入れる'
+            mock: なし
+            expected: '`True` を返却し、`c` を入れたときに `["a"]` を返却する'
+      - name: __len__
+        title: 件数
+        summary: 持つキーの数を返却する
+        kind: メソッド
+        scope: public
+        thread_safe: false
+        returns:
+          type: int
+          description: 持つキーの数
+        process: 1. `_items` の件数を返却する
+      - name: clear
+        title: 全て捨てる
+        summary: 全てのキーを捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: false
+        returns:
+          type: None
+          description: '-'
+        process: 1. `_items` を空にする
+notes:
+  配置: 文書のストアのキャッシュと検査のサービスの読み取りの結果のキャッシュの、どの分類からも使用する辞書のため
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `LruDict`（件数の上限を超えたら使用した順の古いキーから捨てる辞書） | LRU・上限・KEEP・OrderedDict・move_to_end・popitem・next(iter(・lru_cache | store.py の `_trees`・`_worktrees`・`_revision_loads` と、[検査のサービス](id:MOD-75#classes[DocumentChecker]) の `_read_cache` の 4 か所の同じ見た目のコード。`functools.lru_cache`（[履歴の問い合わせ](id:MOD-31) の commit の日時）は関数の結果の記憶で、捨てたキーを返却できず、ロックの外で読んだ結果を後から入れられない | 既存を広げる（共通の配置先へ移す）。同じ見た目のコードが 3 か所以上あり、捨てたキーを返却すれば呼び出し側ごとの片付け（`_collected`・`_worktree_locks` の除去）に分岐用の引数が要らない |
+visibility: internal

@@ -99,7 +99,16 @@ classes:
         returns:
           type: None
           description: なし
-        process: 1. [指す行の待ち](id:MOD-69#classes[SourceRegistry].methods[wait_for]) の処理をする
+        process: |-
+          1. `_ready` が立っていれば戻る
+          2. 待つ行を決める
+             - `every` が `True` なら全ての行
+             - `ids` を渡した場合、ID ごとに、`id` がその ID の行。その ID の行が無ければ、`id` を持たない行の全て（読み込むまで ID が決まらない）
+             - `cwd` を渡した場合、`cwd` を正規化したパスが行の `scope.write` か `scope.read` のパターンに当たる行。当たる行が無ければ全ての行（ワークツリーの照合は設定を読み込むまでできない）
+             - どれも渡さない場合、待たずに戻る
+          3. 動いているイベントループで Future を作り、`_lock` を持って待つ行から読み込みの済んだ行を除く。残りが無ければ戻る。残りがあれば、残りの行を `_requested` に足し（既にある行は足さない）、`_waiters` に入れる
+          4. `_on_waiting` があれば呼ぶ
+          5. Future を await する。取り消された場合、`_waiters` から外して送り直す
       - name: start
         title: 行の差し替え
         summary: 読み込む行を差し替え、行ごとの読み込みの済みと読み始めたマーカーを作り直す
@@ -142,7 +151,9 @@ classes:
         returns:
           type: int | None
           description: 行の位置。読み始めていない行が無ければ `None`
-        process: 1. [行ごとに読み込む](id:MOD-69#classes[SourceRegistry].methods[load]) の次の行の選び方をする
+        process: |-
+          1. `_lock` を持って、`_requested` の先頭から見て読み始めていない最初の行を選ぶ。無ければ、読み始めていない行のうち位置が一番小さい行を選ぶ
+          2. 選んだ行の `_rows_started` を同じロックの中で `True` にして位置を返却する。読み始めていない行が無ければ `None` を返却する
       - name: row_unit
         title: 行の読み込みの 1 件
         summary: 行の読み込みの 1 件を包む文脈を返却する関数を作る（要求が待つ行は休ませない）
@@ -165,7 +176,9 @@ classes:
         returns:
           type: Callable[[], contextlib.AbstractContextManager[None]]
           description: 要求が待つ行は何もせず、待たない行は `gate.background()` と `gate.yield_unit()` に入る文脈を返却する関数
-        process: 1. 文脈に入るときに `_lock` を持って `index` が `_requested` にあるかを確認し、あれば休まずに進め、無ければ要求の応答中だけ 1 件ずつ進めて休む
+        process: |-
+          1. 文脈に入るたびに `_lock` を持って `index` が `_requested` にあるかを確認し、あれば何もしない
+          2. 無ければ裏の処理の関所の裏の処理のスレッド（`gate.background`）と応答中だけ譲る 1 件（`gate.yield_unit`）を重ねた文脈にし、要求の応答中（読み込みを待っている要求を含む）だけ 1 件ずつ進めて 1 件の後に休む。応答中でなければ、行の読み込みのスレッドは排他を取らずに並んで進む。読み始めた後に待ちを受けた行は、次の 1 件から休まない
       - name: finish_row
         title: 行の読み込みの済み
         summary: 行の読み込みの済みをセットし、待っている行が全て済んだ待ち手を済ませる
@@ -182,7 +195,9 @@ classes:
         returns:
           type: None
           description: なし
-        process: 1. `_rows_done[index]` をセットし、待っている行が全て済んだ待ち手の Future を、待ち手のイベントループで済ませる
+        process: |-
+          1. `_rows_done[index]` をセットする
+          2. `_lock` を持って、待っている行が全て済んだ待ち手を `_waiters` から取り出し、`loop.call_soon_threadsafe` で Future を済ませる（済んだ Future と閉じたループは飛ばす）
       - name: release
         title: 全ての待ちの解放
         summary: 全ての行と読み込みの済みをセットし、待っている待ち手を全て済ませる
@@ -192,7 +207,9 @@ classes:
         returns:
           type: None
           description: なし
-        process: 1. `_rows_done` を全てセットし、`_ready` をセットして、待っている待ち手を全て済ませる
+        process: |-
+          1. `_rows_done` を全てセットし、`_ready` をセットする
+          2. `_lock` を持って `_waiters` を取り出して空にし、待ち手ごとに `loop.call_soon_threadsafe` で Future を済ませる（済んだ Future と閉じたループは飛ばす）
       - name: wait_id
         title: ID の行の待ち
         summary: 読み込みの間に、まだ読み込んでいない行の ID を参照した場合、その行の読み込みを待つ
@@ -209,7 +226,9 @@ classes:
         returns:
           type: None
           description: なし
-        process: 1. [引く](id:MOD-69#classes[SourceRegistry].methods[get]) の手順 1 の待ちをする（配信中に ID があるかは呼び出し元が確認する）
+        process: |-
+          1. `source_id` を指す行（`wait_for` の手順 2 と同じ決め方）に読み込みの済んでいない行が無ければ戻る
+          2. `_lock` を持ってその行を `_requested` に足し、行の `_rows_done` を待つ（スレッドを止める）
       - name: loading_statuses
         title: 読み込み中を含めた状態
         summary: 読み込みの済んだ行の状態と、読み込みが終わっていない行の `loading` を `sources[]` の順に返却する
@@ -226,17 +245,21 @@ classes:
         returns:
           type: list[SourceStatus]
           description: 行の順の状態
-        process: 1. [読み込み中を含めた状態の一覧](id:MOD-69#classes[SourceRegistry].methods[statuses_with_loading]) の処理をする
+        process: |-
+          1. `_lock` を持って `_rows` と `_rows_done` を取り、`statuses`を行の位置で引き当てる
+          2. 行ごとに、状態があればその状態、無ければ `SourceStatus(id=行の id（無ければ sources[{n}]）, index=位置, status="loading", config=行の config)` を並べて返す
+          3. `load` を呼ぶ前（`_rows` が空）は空を返す
 notes:
   配置: 配信元の一覧のうち、読み込みの待ちだけを持つため
   再利用と新規作成の判定: |-
-    | 候補 | 既存 | 判定 | 理由 |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `RowWaiters` | [registry.py](id:MOD-69) の処理と状態 | 既存を分割する | registry.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+    | `RowWaiters`（行ごとの読み込みの済みと、読み込みを待つ要求の Future） | 待ち・waiter・Future・Event・call_soon_threadsafe・requested | registry.py の `_waiters`・`_requested`・`_rows_done`・`_rows_started`・`_ready` と処理。[文書の MCP の組み立て](id:MOD-94) の `_loads`（ワークツリーごとの読み込みの Future）は同じワークツリーの同時の読み込みを 1 つにするだけで、行の位置ごとの待ちと読む順の前倒しを持たない。[裏の処理の関所](id:MOD-147-1) は応答中に裏の処理を譲らせるだけで、待ち手を持たない | 既存を移動する（registry.py の状態と処理を、行の読み込みの待ちだけを持つクラスへ分ける） |
+  単体テスト: このファイルのクラスは [配信元の一覧](id:MOD-69#classes[SourceRegistry]) の内部の状態で、単体テストは配信元の一覧の単体テスト（`tests/unit/project_index/features/sources/test_registry.py`）で確認する
 visibility: internal
 tags:
   - name: topic:配信元
     main: true
-  - name: action:読み込み
-  - name: action:配信
   - name: topic:レジストリ
+  - name: topic:端末
+  - name: action:読み込み

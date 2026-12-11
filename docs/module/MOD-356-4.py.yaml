@@ -29,7 +29,7 @@ classes:
         title: 読んだ場所ごとの収集のキー
         type: dict[tuple[Path, frozenset[str]], set[tuple[Path, str, str]]]
         access: 内部 (_)
-        description: (読むフォルダ, 読んだ行の ID の集合) → 前回の読み込みの収集で当たった `_files` のキー。手順 5 で、前回あって今回無いキーだけを捨てるために使う。辞書の読み書きは `_lock` の中でする
+        description: (読むフォルダ, 読んだ行の ID の集合) → 前回の読み込みの収集で当たった `_files` のキー。`discard` で、前回あって今回無いキーだけを捨てるために使う。辞書の読み書きは `_lock` の中でする
       - name: _keys_by_path
         title: パスごとのキー
         type: dict[Path, set[tuple[Path, str, str]]]
@@ -84,8 +84,11 @@ classes:
           type: tuple[list[Document], list[LoadProblem], set[FileKey]]
           description: 文書・読めなかったファイル・今回該当したキャッシュのキー
         process: |-
-          1. [文書を集める](id:MOD-29#classes[DocumentStore].methods[load]) の手順 4 の `target.ref` が `None` の場合の照合と読み込みを、集めたファイルごとに `gate.each` の中で行う
-          2. 該当したキー（絶対パス, 行の ID, 行の定義のハッシュ）を集めて返却する
+          1. 行の『ファイルの収集』で `files` からファイルを集める（`collected` があれば集めずにそれを使う）
+          2. 集めたファイルごとに `gate.each` の中で `stat` を取り、`_files` を (絶対パス, 行の ID, 行の定義のハッシュ) で引く
+             - 更新日時と大きさが同じで、理由に `missing_body_file` が無く、本文のファイルの (パス, 更新日時, 大きさ) も同じならキャッシュした結果を使う
+             - それ以外は『ファイルの読み込み』で読んで `_files` と `_keys_by_path` を置き換える
+          3. 文書・読めなかったファイルと、該当したキーを返却する
       - name: discard
         title: 当たらなかったファイルの破棄
         summary: 前回の読み込みで当たり今回該当しなかったファイルのキャッシュだけを捨てる
@@ -114,7 +117,9 @@ classes:
         returns:
           type: None
           description: なし
-        process: 1. [文書を集める](id:MOD-29#classes[DocumentStore].methods[load]) の手順 5 の `_files`・`_seen_keys`・`_keys_by_path` の削除と置き換えと、たどったキーの数の記録をする
+        process: |-
+          1. `_seen_keys` を (`root`, `kind_ids`) で引き、前回の収集で当たり今回（`seen_keys`）当たらなかった `_files` のキーだけを削除する（削除されたファイルと、行の定義が変わる前のキー。`_keys_by_path` からも除く）
+          2. `seen_keys` で `_seen_keys` を置き換える。`_files` 全体はたどらず、たどったキーの数（前回のキーの数）を今の要求の記録に足す（`current_record().add_scanned`。要求の外なら足さない）
       - name: invalidate
         title: 書き込んだファイルの破棄
         summary: 指したパスのファイルのキャッシュを捨てる
@@ -166,14 +171,15 @@ functions:
 notes:
   配置: 文書のストアのキャッシュのうち、作業ツリーのファイルの照合だけを持つため
   再利用と新規作成の判定: |-
-    | 候補 | 既存 | 判定 | 理由 |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `table_hash` | [store.py](id:MOD-29) の処理と状態 | 既存を分割する | store.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
-    | `FileCache` | [store.py](id:MOD-29) の処理と状態 | 既存を分割する | store.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+    | `table_hash`（文書の行の定義のハッシュ） | 定義のハッシュ・table_hash・sha256・value_hash | store.py の `_table_hash`。[値のハッシュ](id:MOD-100#functions[value_hash]) は JSON にできる値の 6 桁のバージョンで、`DocumentTable` の `repr` を全桁で比べる用途と意味が違う。[SQLite の表の行の定義のハッシュ](id:MOD-237) は `sqlite`・`metadata`・`alias_type` と id だけのハッシュで、対象の項目が違う | 既存を移動する（store.py の `_table_hash` を、ファイルのキャッシュとワークツリーのたどりの両方が使用するため公開にして移す） |
+    | `FileCache`（`ref` の無い読む場所のファイルごとの読み込みの結果のキャッシュ） | ファイル・キャッシュ・st_mtime_ns・stat・更新日時・大きさ | store.py の `_files`・`_seen_keys`・`_keys_by_path` と処理。[SQLite のファイルの署名](id:MOD-237#data_models[SqliteSignature]) と配信元の読み込みの `_file_stamp` は 1 ファイルの (更新日時, 大きさ) を取るだけで、読み込みの結果と行ごとのキーを持たない | 既存を移動する（store.py の状態と処理を、作業ツリーのファイルの照合だけを持つクラスへ分ける） |
+  単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
 visibility: internal
 tags:
-  - name: topic:文書
-    main: true
   - name: topic:キャッシュ
-  - name: action:読み込み
+    main: true
+  - name: topic:文書
   - name: topic:データストア
+  - name: action:読み込み

@@ -72,9 +72,14 @@ notes:
     | --- | --- | --- | --- |
     | `_checked` | [service.py](id:MOD-70) の `_checked` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
     | `row_violations` | [service.py](id:MOD-70) の `_row_violations` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+  単体テスト: このファイルの関数は [配信元の設定の検証](id:MOD-356-13) の部品で、単体テストは配信元の設定の検証の単体テスト（`tests/unit/project_index/features/sources/test_config_check.py`）で確認する
 visibility: internal
 tags:
   - name: topic:配信元
     main: true
-  - name: action:読み込み
-  - name: action:配信
+  - name: topic:スキーマ
+  - name: action:検証
+refs:
+  - to: IF-15
+    type: requires
+    when: インターフェース定義『起動』の入出力を変えるときに、この設計書の関数と型を合わせる。

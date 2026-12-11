@@ -2,7 +2,7 @@ id: MOD-356-12
 title: 索引のサーバー / 文書のストア / ref_paths.py
 lead: 参照の型の項目のパスの解決と、配列の項目の解決を受け持ち、文書のストアの ref_paths.py を修正するときに参照する。
 test_files:
-  - tests/unit/project_index/features/documents/test_fields.py
+  - tests/unit/project_index/features/documents/test_ref_paths.py
 functions:
   - name: resolve_ref_path
     title: 参照の型の項目のパスの解決
@@ -270,5 +270,5 @@ visibility: internal
 tags:
   - name: topic:文書
     main: true
-  - name: topic:キャッシュ
-  - name: action:読み込み
+  - name: topic:パス
+  - name: topic:参照

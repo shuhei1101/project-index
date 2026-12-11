@@ -1,79 +1,82 @@
 id: MOD-356-7
 title: 索引のサーバー / 文書のストア / sqlite_documents.py
-lead: SQLite の表の行の文書のキャッシュと、ファイルの行の結果へのつなぎを受け持ち、文書のストアの sqlite_documents.py を修正するときに参照する。
-classes:
-  - name: SqliteDocuments
-    title: SQLite の表の行の文書
+lead: SQLite の表の行の文書の読み込みと、ファイルの行の結果へのつなぎを受け持ち、文書のストアの sqlite_documents.py を修正するときに参照する。
+functions:
+  - name: sqlite_row_documents
+    title: 表の行の文書
+    kind: 関数
     container: project_index/features/documents/sqlite_documents.py
     usecase: 共通
-    role: キャッシュ
-    summary: 配信元ごとの SQLite の表の行のキャッシュを持ち、表を指す行の文書をファイルの行の結果につなぐ
-    kind: クラス
-    properties:
-      - name: _lock
-        title: 排他
-        type: threading.Lock
-        access: 内部 (_)
-        description: '`_sqlite_rows` の読み書きを守る'
-      - name: _sqlite_rows
+    role: 読み込み
+    summary: SQLite の表を指す行の文書と、開けない理由などの読めなかったファイルを返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: cache
         title: SQLite の表の行のキャッシュ
-        type: dict[str, SqliteRowCache]
-        access: 内部 (_)
-        description: 配信元の ID → `SqliteRowCache`。ワークツリー・リビジョンごとに分けない
-    methods:
-      - name: documents
-        title: 表の行の文書
-        summary: SQLite の表を指す行の文書と、開けない理由などの読めなかったファイルを返却する
-        kind: メソッド
-        scope: public
-        thread_safe: true
-        args:
-          - name: source
-            title: 配信元
-            type: ServedSource
-            required: true
-            passing: positional
-            description: 参照する配信元
-          - name: tables
-            title: 文書の行
-            type: Sequence[DocumentTable]
-            required: true
-            passing: positional
-            description: SQLite の表を指す文書の行
-        returns:
-          type: tuple[list[Document], list[LoadProblem]]
-          description: 行の文書と、`sqlite.file` を指す `unreadable` の読めなかったファイル
-        process: 1. [SQLite の表の行の文書](id:MOD-29#classes[DocumentStore].methods[sqlite_documents]) の処理を、配信元の ID ごとの `SqliteRowCache`（`_sqlite_rows`。無ければ作る）で行う
-      - name: with_rows
-        title: 表の行をつないだ結果
-        summary: ファイルの行の結果に、SQLite の表の行の文書をつないだ結果を返却する
-        kind: メソッド
-        scope: public
-        thread_safe: true
-        args:
-          - name: source
-            title: 配信元
-            type: ServedSource
-            required: true
-            passing: positional
-            description: 参照する配信元
-          - name: result
-            title: ファイルの行の結果
-            type: LoadResult
-            required: true
-            passing: positional
-            description: ファイルの行の読み込みの結果
-          - name: tables
-            title: 文書の行
-            type: Sequence[DocumentTable]
-            required: true
-            passing: positional
-            description: SQLite の表を指す文書の行
-        returns:
-          type: LoadResult
-          description: ファイルの文書と ID が重なる行を `duplicates` に入れ、読めなかったファイルをパスの順に並べた結果
-        process: 1. [文書を集める](id:MOD-29#classes[DocumentStore].methods[load]) の SQLite の表の行をつなぐ処理をする
-functions:
+        type: SqliteRowCache
+        required: true
+        passing: positional
+        description: 文書のストアが持つ [SQLite の表の行のキャッシュ](id:MOD-237#classes[SqliteRowCache])
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 参照する配信元
+      - name: tables
+        title: 文書の行
+        type: Sequence[DocumentTable]
+        required: true
+        passing: positional
+        description: SQLite の表を指す文書の行
+    returns:
+      type: tuple[list[Document], list[LoadProblem]]
+      description: 行の文書と、`sqlite.file` を指す `unreadable` の読めなかったファイル
+    process: |-
+      1. `cache.rows(sqlite_root(source), source.id, 行)` で行ごとの文書を読む
+      2. 文書と、警告を `sqlite.file` を指す `unreadable` の読めなかったファイルにしたものを返却する
+  - name: with_sqlite_rows
+    title: 表の行をつないだ結果
+    kind: 関数
+    container: project_index/features/documents/sqlite_documents.py
+    usecase: 共通
+    role: 読み込み
+    summary: ファイルの行の結果に、SQLite の表の行の文書をつないだ結果を返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: cache
+        title: SQLite の表の行のキャッシュ
+        type: SqliteRowCache
+        required: true
+        passing: positional
+        description: 文書のストアが持つ [SQLite の表の行のキャッシュ](id:MOD-237#classes[SqliteRowCache])
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 参照する配信元
+      - name: result
+        title: ファイルの行の結果
+        type: LoadResult
+        required: true
+        passing: positional
+        description: ファイルの行の読み込みの結果
+      - name: tables
+        title: 文書の行
+        type: Sequence[DocumentTable]
+        required: true
+        passing: positional
+        description: SQLite の表を指す文書の行
+    returns:
+      type: LoadResult
+      description: ファイルの文書と ID が重なる行を `duplicates` に入れ、読めなかったファイルをパスの順に並べた結果
+    process: |-
+      1. `sqlite_row_documents(cache, source, tables)` を呼ぶ
+      2. `result` の文書に行の文書をつなぐ。ファイルの文書と ID が重なる行の文書は `duplicates` に入れる
+      3. 読めなかったファイルをパスの順に並べた結果を返却する
   - name: sqlite_root
     title: SQLite のファイルを解くフォルダ
     kind: 関数
@@ -98,16 +101,18 @@ functions:
       2. それ以外は `root` を返却する
     unit_tests: []
 notes:
-  配置: 文書のストアのキャッシュのうち、SQLite の表の行だけを持つため
+  配置: 文書のストアの読み込みのうち、SQLite の表の行の文書だけを持つため
   再利用と新規作成の判定: |-
-    | 候補 | 既存 | 判定 | 理由 |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `sqlite_root` | [store.py](id:MOD-29) の `sqlite_root` | 既存を移動する | store.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
-    | `SqliteDocuments` | [store.py](id:MOD-29) の処理と状態 | 既存を分割する | store.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+    | `sqlite_root` | - | store.py の `sqlite_root` | 既存を移動する（store.py を 400 行未満にするため、受け持つことごとのファイルへ移す） |
+    | `sqlite_row_documents`・`with_sqlite_rows`（表の行の文書の読み込みと、ファイルの行の結果へのつなぎ） | SQLite・sqlite・表の行・SqliteRowCache・rows | store.py の `sqlite_documents`・`_with_sqlite_rows`・`_sqlite_problems` | 既存を移動する（store.py の処理を、SQLite の表の行の文書だけを持つファイルへ移す） |
+    | 配信元ごとの SQLite の表の行のキャッシュ（store.py の `_sqlite_rows` の配信元の ID → `SqliteRowCache`） | SQLite・キャッシュ・SqliteRowCache・署名 | [SQLite の表の行のキャッシュ](id:MOD-237#classes[SqliteRowCache])。`rows` が既に配信元の ID を受け取り、行の定義ごとに署名で読み直す同じ知識を持つ | 既存を広げる（`SqliteRowCache` のキーに配信元の ID を含め、文書のストアは 1 つだけ持つ。配信元ごとの辞書と排他を持つクラスは作らない） |
+  単体テスト: このファイルの関数は [文書のストア](id:MOD-29#classes[DocumentStore]) の読み込みからだけ呼ばれ、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py` の `test_load_when_sqlite_rows`）で確認する
 visibility: internal
 tags:
   - name: topic:文書
     main: true
-  - name: topic:キャッシュ
-  - name: action:読み込み
   - name: topic:データストア
+  - name: topic:sqlite
+  - name: action:読み込み

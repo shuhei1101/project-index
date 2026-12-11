@@ -44,14 +44,14 @@ classes:
     title: SQLite の表の行のキャッシュ
     container: project_index/features/documents/sqlite_rows.py
     summary: 行の定義ごとに読んだ行を持ち、署名か行の定義が変わったときだけ読み直す
-    description: 配信元ごとに 1 つ持つ。`_lock`（`threading.Lock`）で行ごとの読み直しを 1 つずつ進める。
+    description: 文書のストアが 1 つ持ち、配信元の ID をキーに含めて配信元ごとの結果を分ける。`_lock`（`threading.Lock`）で行ごとの読み直しを 1 つずつ進める。
     kind: クラス
     properties:
       - name: _entries
         title: 読んだ行
-        type: dict[tuple[str, str], SqliteRows]
+        type: dict[tuple[str, str, str], SqliteRows]
         access: 内部 (_)
-        description: （行の id、行の定義のハッシュ）→ 読んだ結果。行の定義のハッシュは `sqlite`・`metadata`・`alias_type` と行の id を JSON にした文字列のハッシュで、過去の `ref` の定義と今の定義の結果を別々に持つ
+        description: （配信元の ID、行の id、行の定義のハッシュ）→ 読んだ結果。行の定義のハッシュは `sqlite`・`metadata`・`alias_type` と行の id を JSON にした文字列のハッシュで、過去の `ref` の定義と今の定義の結果を別々に持つ
       - name: _lock
         title: 排他
         type: threading.Lock
@@ -89,7 +89,7 @@ classes:
         process: |-
           1. `file_signature` で今の署名を取る（ファイルが無ければ `None`）
           2. `table` の `sqlite`・`metadata`・`alias_type` と id から行の定義のハッシュを求める
-          3. `_lock` を取り、（id、ハッシュ）の `_entries` の署名が今の署名と等しく `None` でなければその結果を返す
+          3. `_lock` を取り、（`source_id`、id、ハッシュ）の `_entries` の署名が今の署名と等しく `None` でなければその結果を返す
           4. 等しくなければ `read_rows` で読み直し、そのキーの `_entries` を置き換えて返す
         unit_tests:
           - name: test_rows_reuse_when_unchanged
@@ -122,6 +122,12 @@ classes:
             condition: WAL のモードのファイルで、行を読んだ後・接続を閉じる前に別の接続で 1 行追加する
             mock: 行の読み込み（`_fetch`）を、読んだ後に書き込む関数に差し替える（1 回目だけ）
             expected: 1 回目は追加の前の行、書き込みの無い 2 回目は追加した行を含む
+          - name: test_rows_when_other_source
+            case: 正常
+            summary: 配信元の ID が違えば別に読む
+            condition: 同じ行を、配信元の ID `a` と `b` で 1 回ずつ呼ぶ
+            mock: '`read_rows` を呼び出しの回数を数える関数に差し替える'
+            expected: '`read_rows` の呼び出しが 2 回'
 functions:
   - name: file_signature
     title: ファイルの署名の取得

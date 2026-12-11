@@ -2,7 +2,7 @@ id: MOD-356-22
 title: 索引のサーバー / 管理 / try_convert.py
 lead: 管理の MCP の `try_convert` の中身を受け持ち、管理の try_convert.py を修正するときに参照する。
 test_files:
-  - tests/unit/project_index/features/admin/test_service.py
+  - tests/unit/project_index/features/admin/test_try_convert.py
 functions:
   - name: try_convert
     title: 試しの変換
@@ -117,3 +117,8 @@ tags:
   - name: tool:mcp
     main: true
   - name: action:管理
+  - name: action:変換
+refs:
+  - to: IF-13
+    type: requires
+    when: インターフェース定義『試しの変換』の入出力を変えるときに、この設計書の関数と型を合わせる。

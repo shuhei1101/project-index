@@ -125,12 +125,11 @@ classes:
           description: '`sources[]` の順の状態'
         process: |-
           1. `_reload_lock` を取る
-          2. 端末の設定から参照先の配信元の引き当てを作り（端末の設定からの引き当て）、`sources[]` の行ごとに配信元を読む（配信元の読み込み。引き当てを渡す）
-          3. 配信する配信元の ID が先の行と重なる場合（`id` を省いて設定の `name` が同じなど）、後の行を `sources[{n}].id` の重複の違反を持つ `not_served` にする
-          4. 新しい組を作り、`_snapshot` を入れ替える
+          2. 端末の設定から参照先の配信元の引き当てを作り（端末の設定からの引き当て）、`rebuild_rows(terminal, 引き当て, exclusion_check)` で全ての行を読む
+          3. 新しい組を作り、`_snapshot` を入れ替える
              - `[info]` 配信元を再読み込みした（配信中の ID の並び・外した数）
-          5. `RowWaiters._rows` を `sources[]` に替え、`RowWaiters._rows_done` を行の数だけ立てて作り、`RowWaiters._rows_started` を行の数だけ `True` で作り、`RowWaiters._ready` を立て、`RowWaiters._lock` を持って `RowWaiters._waiters` を取り出して空にし、待ち手ごとに `loop.call_soon_threadsafe` で Future を済ませて（済んだ Future と閉じたループは飛ばす）、状態を返す
-             - 手順 2〜4 で例外が起きた場合も `RowWaiters._ready` を立てて待ち手を済ませてから送り直す（`_snapshot` は入れ替えない）
+          4. `_row_waiters.start(sources[], started=True)` と `_row_waiters.release()` を呼び、状態を返却する
+             - 手順 2〜3 で例外が起きた場合も `_row_waiters.release()` を呼んでから送り直す（`_snapshot` は入れ替えない）
         unit_tests:
           - name: test_source_registry_reload
             case: 正常
@@ -181,16 +180,16 @@ classes:
           type: None
           description: なし
         process: |-
-          1. `RowWaiters._lock` を持って `RowWaiters._rows` を `sources[]` にし、`RowWaiters._rows_done` を行の数だけ立てずに作り、`RowWaiters._rows_started` を行の数だけ `False` で作る。続けて `terminal_lookup(terminal)` でほかの配信元のスキーマの参照先の引き当てを作り、`_reload_lock` を持って `_lookup` に持たせる
+          1. `_row_waiters.start(sources[], started=False)` を呼ぶ。続けて `terminal_lookup(terminal)` でほかの配信元のスキーマの参照先の引き当てを作り、`_reload_lock` を持って `_lookup` に持たせる
           2. `min(LOAD_WORKERS, 行の数)` 個のスレッド（`concurrent.futures.ThreadPoolExecutor`、名前の頭 `project-index-loading`）で、それぞれ読み始めていない行が無くなるまで、次の行を選んで読み込む。全てのスレッドが終わるまで待つ
-             - 次の行は、`RowWaiters._lock` を持って、`RowWaiters._requested` の先頭から見て読み始めていない最初の行。無ければ、読み始めていない行のうち位置が一番小さい行。選んだ行の `RowWaiters._rows_started` を同じロックの中で `True` にする
-             - 行を配信元の読み込み（`lookup` に手順 1 の引き当て、`unit` にその行の『行の読み込みの 1 件』）で読む。行の読み込みの 1 件は、入るたびに `RowWaiters._lock` を持ってその行が `RowWaiters._requested` にあるかを確かめ、あれば何もしない。無ければ裏の処理の関所の裏の処理のスレッド（`gate.background`）と応答中だけ譲る 1 件（`gate.yield_unit`）を重ねた文脈にし、要求の応答中（読み込みを待っている要求を含む）だけ 1 件ずつ進めて 1 件の後に休む。応答中でなければ、行の読み込みのスレッドは排他を取らずに並んで進む。読み始めた後に待ちを受けた行は、次の 1 件から休まない。例外の場合、`[error]` 配信元の行の読み込みに失敗した（行の位置・例外のスタックトレース）を書き、状態を `not_served`・ID を行の `id`（無ければ `sources[{n}]`）・違反を `Violation(path="sources[{n}]", rule="読み込みに失敗しました（{例外の型}: {本文}）", fix="エラーログを確かめ、reload で再読み込みしてください")` にする
+             - 次の行は `_row_waiters.next_row()` で選ぶ（`None` なら終える）
+             - 行を `load_row(行, 行の位置, 手順 1 の引き当て, _row_waiters.row_unit(行の位置, gate), exclusion_check)` で読む
           3. 読み込んだ行ごとに `_reload_lock` を取り、今の組に行を加えた新しい組を作って `_snapshot` と `_entries` を入れ替える。状態は行の位置の順に並べる
              - 配信する配信元の ID が、先の位置の行の配信中の ID と重なる場合、その行を `sources[{n}].id` の重複の違反を持つ `not_served` にする
              - 後の位置の行が先に読み込まれて同じ ID で配信中の場合、その後の行を同じ違反の `not_served` に替え、この行を配信する。組を入れ替えた後、`_reload_lock` を持ったまま `_on_rebuilt` をこの行の配信元で呼ぶ
-          4. 行の `RowWaiters._rows_done` を立て、`RowWaiters._lock` を持って、待っている行が全て済んだ待ち手を `RowWaiters._waiters` から取り出し、`loop.call_soon_threadsafe` で Future を済ませる（済んだ Future と閉じたループは飛ばす）
-          5. 全ての行を読み込もうとし終えたら `[info]` 配信元を再読み込みした（配信中の ID の並び・外した数）を書き、`RowWaiters._ready` を立てて残りの待ち手を全て済ませる
-             - 手順 1〜4 で、行の読み込み以外の例外が起きた場合も、全ての `RowWaiters._rows_done` と `RowWaiters._ready` を立てて待ち手を全て済ませてから送り直す
+          4. `_row_waiters.finish_row(行の位置)` を呼ぶ
+          5. 全ての行を読み込もうとし終えたら `[info]` 配信元を再読み込みした（配信中の ID の並び・外した数）を書き、`_row_waiters.release()` を呼ぶ
+             - 手順 1〜4 で、行の読み込み以外の例外が起きた場合も、`_row_waiters.release()` を呼んでから送り直す
         unit_tests:
           - name: test_source_registry_load
             case: 正常
@@ -251,7 +250,7 @@ classes:
           - name: test_source_registry_load_when_slow_row
             case: 正常
             summary: 読み込みの遅い行がほかの行の読み込みを止めない
-            condition: '`SourceRegistry(loading=True)`。`sources` に slow・a の 2 行。slow の読み込みの偽物が `threading.Event` で止まっている間に、別のスレッドの `load` で a の `RowWaiters._rows_done` が立つのを待つ'
+            condition: '`SourceRegistry(loading=True)`。`sources` に slow・a の 2 行。slow の読み込みの偽物が `threading.Event` で止まっている間に、別のスレッドの `load` で a の `_row_waiters._rows_done` が立つのを待つ'
             mock: 配信元の読み込み（slow だけ止められる偽物）
             expected: 合図の前に `get("a")` が a の配信元を返し、`loading` が `True`。合図の後に `load` が戻り、`served()` が slow・a の順に 2 つ
           - name: test_source_registry_load_when_gated
@@ -264,7 +263,7 @@ classes:
         title: 指す行の待ち
         kind: メソッド
         summary: 要求が指す配信元の行の読み込みだけを、スレッドを持たずに待つ
-        description: 配信元を指す非同期の入口（文書の MCP・読み取り API）が、`asyncio.to_thread` でサービスを呼ぶ前に待つ。待っている行を `RowWaiters._requested` に足し、`load` に先に読み込ませる
+        description: 配信元を指す非同期の入口（文書の MCP・読み取り API）が、`asyncio.to_thread` でサービスを呼ぶ前に待つ。待っている行を先に `load` に読み込ませる
         scope: public
         is_async: true
         thread_safe: true
@@ -294,15 +293,7 @@ classes:
           type: None
           description: 指す行の読み込みが終わったら戻る
         process: |-
-          1. `RowWaiters._ready` が立っていれば戻る
-          2. 待つ行を決める
-             - `every` が `True` なら全ての行
-             - `ids` を渡した場合、ID ごとに、`id` がその ID の行。その ID の行が無ければ、`id` を持たない行の全て（読み込むまで ID が決まらない）
-             - `cwd` を渡した場合、`cwd` を正規化したパスが行の `scope.write` か `scope.read` のパターンに当たる行。当たる行が無ければ全ての行（ワークツリーの照合は設定を読み込むまでできない）
-             - どれも渡さない場合、待たずに戻る
-          3. 動いているイベントループで Future を作り、`RowWaiters._lock` を持って待つ行から読み込みの済んだ行を除く。残りが無ければ戻る。残りがあれば、残りの行を `RowWaiters._requested` に足し（既にある行は足さない）、`RowWaiters._waiters` に入れる
-          4. `RowWaiters._on_waiting` があれば呼ぶ
-          5. Future を await する。取り消された場合、`RowWaiters._waiters` から外して送り直す
+          1. `_row_waiters.wait_for(ids, cwd=cwd, every=every)` を await する
         unit_tests:
           - name: test_source_registry_wait_for
             case: 正常
@@ -327,7 +318,7 @@ classes:
             summary: 取り消された待ちを外す
             condition: '`wait_for(ids=["b"])` を待たせた Task を取り消す'
             mock: 配信元の読み込み（止められる偽物）
-            expected: '`CancelledError` を送り、`RowWaiters._waiters` が空'
+            expected: '`CancelledError` を送り、`_row_waiters._waiters` が空'
       - name: get
         title: 引く
         kind: メソッド
@@ -346,7 +337,7 @@ classes:
           description: 配信中の配信元
         description: '`load` の間にまだ読み込んでいない行の ID を引いた場合、その行の読み込みを待つ（スレッドを止める）。非同期の入口は先に `wait_for` で待ち、イベントループのスレッドで止まらないようにする'
         process: |-
-          1. 読み込み中で、ID が `_snapshot` に無く、その ID を指す行（`wait_for` の手順 2 と同じ決め方）に読み込みの済んでいない行がある場合、`RowWaiters._lock` を持ってその行を `RowWaiters._requested` に足し、行の `RowWaiters._rows_done` を待つ
+          1. 読み込み中で、ID が `_snapshot` に無い場合、`_row_waiters.wait_id(ID)` を呼ぶ
           2. 待たずに `_snapshot` を 1 回だけ読み、配信中にあれば、設定の commit を持つ配信元は `default_ref` を commit に解いて比べる。違う場合、`_reload_lock` を取ってその行だけを配信元の読み込みで再読み込みし、`_snapshot` のその配信元と状態を差し替え、`_reload_lock` を持ったまま `_on_rebuilt` を新しい配信元で呼んでから返す（`[info]` default_ref が進んだので配信元を組み立て直した（ID・前と後の commit））。同じなら配信中の配信元を返す
           3. 状態の一覧にその ID が `not_served` か `disabled` である場合、`SourceNotServedError`（`violations` に状態の違反、`disabled` に無効か）を送る
           4. どちらにも無い場合、`UnknownSourceError` を送る
@@ -471,8 +462,8 @@ classes:
         thread_safe: true
         returns:
           type: bool
-          description: '`RowWaiters._ready` が立っていないとき `True`'
-        process: 1. `RowWaiters._ready` が立っていなければ `True` を返す
+          description: '全ての行の初回の読み込みが終わっていないとき `True`'
+        process: 1. `_row_waiters.loading` を返却する
       - name: wait_loaded
         title: 読み込みの待ち
         summary: 全ての行の初回の読み込みが終わるまで、スレッドを持たずに待つ
@@ -505,13 +496,10 @@ classes:
           description: '`sources[]` の順の状態'
         process: |-
           1. `_reload_lock` を取り、端末の設定から参照先の配信元の引き当てを作る（端末の設定からの引き当て）
-          2. `sources[]` の行ごとに、今の `RowWaiters._rows` に同じ値の行（`SourceEntry` どうしが等しい）があるかを、使っていない前の行から順に探す
-             - あり、前の行の状態が `serving` か `disabled` の場合、前の行の配信元と状態をそのまま使い、状態の位置だけを新しい行の位置に替える
-             - 無いか、前の行の状態が `not_served` の場合、行を読む（配信元の読み込み。引き当てを渡す）
-          3. 配信する配信元の ID が先の行と重なる場合、後の行を `sources[{n}].id` の重複の違反を持つ `not_served` にする（再読み込みすると同じ）
-          4. 新しい組を作り、`_snapshot`・`_entries`・`_lookup` を入れ替え、`RowWaiters._rows` を `sources[]` に替え、`RowWaiters._rows_done` を行の数だけ立てて作る
+          2. `_row_waiters.rows()` の前の行と `_snapshot` の配信元・状態から前に読んだ行の並びを作り、`rebuild_rows(terminal, 引き当て, exclusion_check, 前に読んだ行)` で変わった行だけを読む
+          3. 新しい組を作り、`_snapshot`・`_entries`・`_lookup` を入れ替え、`_row_waiters.start(sources[], started=True)` と `_row_waiters.release()` を呼ぶ
              - `[info]` 変わった行の配信元を再読み込みした（読んだ行の位置の並び・配信中の ID の並び）
-          5. 状態を返す。手順 2〜3 で例外が起きた場合、`_snapshot` は入れ替えずに送り直す
+          4. 状態を返す。手順 2 で例外が起きた場合、`_snapshot` は入れ替えずに送り直す
         unit_tests:
           - name: test_source_registry_reload_changed
             case: 正常
@@ -549,9 +537,7 @@ classes:
           type: list[SourceStatus]
           description: '`sources[]` の順の状態'
         process: |-
-          1. `RowWaiters._lock` を持って `RowWaiters._rows` と `RowWaiters._rows_done` を取り、`_snapshot` の状態を行の位置で引き当てる
-          2. 行ごとに、状態があればその状態、無ければ `SourceStatus(id=行の id（無ければ sources[{n}]）, index=位置, status="loading", config=行の config)` を並べて返す
-          3. `load` を呼ぶ前（`RowWaiters._rows` が空）は空を返す
+          1. `_snapshot` の状態を `_row_waiters.loading_statuses` に指定し、結果を返却する
         unit_tests:
           - name: test_source_registry_statuses_with_loading
             case: 正常

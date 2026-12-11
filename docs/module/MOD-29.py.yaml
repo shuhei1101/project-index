@@ -26,7 +26,8 @@ diagrams:
         文書のストア ..> ファイルの日時のキャッシュ
         文書のストア ..> ワークツリーのたどり
         文書のストア ..> リビジョンの読み込みの結果の保持
-        文書のストア ..> SQLiteの表の行の文書
+        文書のストア ..> SQLiteの表の行のキャッシュ
+        文書のストア ..> 表の行をつないだ結果
         class 文書のストア {
           <<class>>
         }
@@ -66,8 +67,11 @@ diagrams:
         class リビジョンの読み込みの結果の保持 {
           <<class>>
         }
-        class SQLiteの表の行の文書 {
+        class SQLiteの表の行のキャッシュ {
           <<class>>
+        }
+        class 表の行をつないだ結果 {
+          <<function>>
         }
         click ファイルの収集 href "id:MOD-27#functions[collect_files]"
         click ファイルの読み込み href "id:MOD-27#functions[load_file]"
@@ -81,7 +85,8 @@ diagrams:
         click ファイルの日時のキャッシュ href "id:MOD-356-9#classes[FileDatesCache]"
         click ワークツリーのたどり href "id:MOD-356-5#classes[WorktreeWalks]"
         click リビジョンの読み込みの結果の保持 href "id:MOD-356-6#classes[RevisionLoads]"
-        click SQLiteの表の行の文書 href "id:MOD-356-7#classes[SqliteDocuments]"
+        click SQLiteの表の行のキャッシュ href "id:MOD-237#classes[SqliteRowCache]"
+        click 表の行をつないだ結果 href "id:MOD-356-7#functions[with_sqlite_rows]"
 classes:
   - name: DocumentStore
     title: 文書のストア
@@ -91,7 +96,7 @@ classes:
     summary: 読む場所（`Target`）ごとに文書を集め、ファイルごとに結果をキャッシュする
     description: |-
       キャッシュのキーはファイルの絶対パス・文書の行の ID・文書の行の定義のハッシュ。更新日時（`st_mtime_ns`）と大きさが変わったファイルだけを再読み込みする。
-      `ref` を持つ読む場所は、ファイルの blob の SHA と日時をキーの照合に使い、commit をまたいで変わらないファイルの結果を使い回す（`RevisionCache._revision_files`）。
+      `ref` を持つ読む場所は、ファイルの blob の SHA と日時をキーの照合に使い、commit をまたいで変わらないファイルの結果を使い回す（[リビジョンのキャッシュ](id:MOD-356-3#classes[RevisionCache])）。
       ワークツリーの設定で文書の行（`metadata`・`schema` など）が変わったときは、行の定義のハッシュが変わるので、`clear` を通らずに前の行で読んだ結果を使わない。行の定義のハッシュは `table_hash`（`DocumentTable` の全ての項目の `repr` の SHA-256）。
     kind: クラス
     properties:
@@ -136,11 +141,11 @@ classes:
         type: RevisionLoads
         access: 内部 (_)
         description: '[リビジョンの読み込みの結果の保持](id:MOD-356-6#classes[RevisionLoads])'
-      - name: _sqlite
-        title: SQLite の表の行の文書
-        type: SqliteDocuments
+      - name: _sqlite_rows
+        title: SQLite の表の行のキャッシュ
+        type: SqliteRowCache
         access: 内部 (_)
-        description: '[SQLite の表の行の文書](id:MOD-356-7#classes[SqliteDocuments])'
+        description: '[SQLite の表の行のキャッシュ](id:MOD-237#classes[SqliteRowCache])。全ての配信元で 1 つ持つ'
     methods:
       - name: load
         title: 文書を集める
@@ -181,31 +186,19 @@ classes:
           type: LoadResult
           description: 集めた文書と読めなかったファイル
         process: |-
-          `target.ref` があり `files` が `None` の場合、`RevisionLoads._revision_loads` を (`repo_root`, 配信元の ID) と (読む場所の commit, 読む文書の行の定義のハッシュの並び) で引き、該当すれば手順 1〜6 をせずに保持した `LoadResult` を返却する（使用した順の末尾へ移す）。`from_blobs` の真偽はキーに含めない（同じ commit と行の定義なら同じ文書になる）
-
-          1. 読むフォルダを決める
+          1. `target.ref` があり `files` が `None` の場合、`_revision_loads.get` に (`repo_root`, 配信元の ID)・(読む場所の commit, 読む文書の行の定義のハッシュの並び)・手順 2〜7 をする関数を指定し、結果の `result` を返却する。`from_blobs` の真偽はキーに含めない（同じ commit と行の定義なら同じ文書になる）
+          2. 読むフォルダを決める
              - `target.ref` が `None` の場合、`target.base`
              - `target.ref` があり、`from_blobs` が偽か `files` がある場合、読む場所の commit（下の「読む場所の commit」）を `snapshots.checkout` で書き出し、その下に `source.root` の `repo_root` からの相対パスをつなぐ
-             - `target.ref` があり、`from_blobs` が真で `files` が `None` の場合、書き出さずに `source.root` にする。手順 4 のファイルは、読む場所の commit のファイルの blob（`RevisionCache._trees`）のうち `source.root` の下にあり『たどるパスの判定』に当たるパスを、`source.root` からのパスにして得る（`walk_files` でたどらない）
-          2. 文書の行を決める。`kinds` があれば `source.table` で引き（無い種類は `UnknownKindError`）、無ければ `enabled` の全ての行
-          3. Git の配信元の場合、履歴の『ファイルの日時』を `FileDatesCache._dates` から作業ツリー・commit・配信元の `root` の `repo_root` からの相対パスで引く。無ければ、作業ツリー（ワークツリーか `repo_root`）と commit（`ref` があれば読む場所の commit、無ければ作業ツリーの `HEAD` を解いた SHA）で呼び、配信元の直下からのパスに直してキャッシュする
-          4. 読むフォルダのファイルを、`files` が無ければ `walk_files` で 1 回だけたどって得る。行ごとにそのパスを渡して『ファイルの収集』でファイルを集める。集めたファイル 1 件ごとの照合と読み込み（下の 2 つ）は、裏の処理の関所の裏の処理の 1 件（`gate.unit`。裏の処理のスレッドでなければ何もしない）の中で行う
-             - `target.worktree` があり `target.ref` と `files` が `None` の場合、手順 4・5 をワークツリーごとの排他（`WorktreeWalks._worktree_locks`）の中で行い、たどった結果を `WorktreeWalks._worktrees` に持つ。排他を待った秒数を今の要求の記録に足す（`current_record().add_lock_wait`。要求の外なら足さない）
-               - `WorktreeWalks._worktrees` に無い場合、『フォルダごとの列挙』でたどり、ファイルの一覧と、フォルダごとの更新日時を記録する。手順 7 の前に `[info]` ワークツリーを読み込んだ（配信元・ワークツリーのパス・秒数）を書く
-               - `WorktreeWalks._worktrees` にある場合、記録したフォルダごとに `stat` を取る。更新日時が変わった・無くなったフォルダがあればたどり直して置き換え、無ければ記録したファイルの一覧を使う（たどり直しではログを書かない）
-               - 『ファイルの収集』の結果を、行の定義のハッシュごとに `WorktreeWalks._worktrees` に持ち、ファイルの一覧が変わらなければ集め直さない
-               - 読み込みを終えたら `WorktreeWalks._worktrees` の末尾に入れ（使った順）、`WORKTREE_KEEP` 件を超えたら先頭から捨てる（そのワークツリーの `WorktreeWalks._worktree_locks` も除く）。捨てたワークツリーは、次に指されたときに初めての読み込みとして再読み込みする
-             - `target.ref` が `None` の場合、ファイルごとに `stat` を取る。`FileCache._files` を (絶対パス, 行の ID, 行の定義のハッシュ) で引き、更新日時と大きさが同じで、理由に `missing_body_file` が無く、本文のファイルの (パス, 更新日時, 大きさ) も同じならキャッシュした結果を使い、それ以外は『ファイルの読み込み』で読んで `FileCache._files` を置き換える
-             - `target.ref` がある場合、読む場所の commit のファイルの blob の SHA を `RevisionCache._trees` から引く（無ければ `git ls-tree -r --full-tree {commit}` を 1 回だけ起動してキャッシュする）。`RevisionCache._revision_files` の blob の SHA が同じで、理由に `missing_body_file` が無く、本文のファイルの (パス, blob の SHA) と、ファイルと本文のファイルの日時（手順 3）も同じならキャッシュした結果を使い、それ以外は『ファイルの読み込み』で読んで `RevisionCache._revision_files` を置き換える。blob の SHA が無いファイルは読まない
-                         - `from_blobs` が真で書き出さない場合、『ファイルの読み込み』の代わりに、ファイルの blob の内容を `RevisionCache._blob_readers` の `repo_root` の blob の読み取り（無ければ作る）の『blobの文字列』で読み、『文字列からの文書の組み立て』（`root` は `source.root`）で文書にする。本文のファイルは、同じ commit の `RevisionCache._trees` の blob を同じ読み取りで読む関数（`read_body`）で読む。UTF-8 で読めないファイルは、『ファイルの読み込み』と同じく `unreadable` の理由にする
-                         - 行ごとの『ファイルの収集』の結果を `RevisionCache._collected` に (`repo_root`, 配信元の ID, 読む場所の commit, 行の定義のハッシュ) で持ち、当たれば集め直さない（書き出しを読むときも同じ）
-          5. `FileCache._seen_keys` を (読むフォルダ, 読んだ行の ID の集合) で引き、前回の収集で当たり今回当たらなかった `FileCache._files` のキーだけを削除する（削除されたファイルと、行の定義が変わる前のキー。`FileCache._keys_by_path` からも除く）。今回当たったキーで `FileCache._seen_keys` を置き換える。`FileCache._files` 全体はたどらず、たどったキーの数（前回のキーの数）を今の要求の記録に足す（`current_record().add_scanned`。要求の外なら足さない）。
-             `target.ref` がある場合は、読んだ行ごとに、`RevisionCache._revision_files` のキーのうち `repo_root`・配信元の ID・行の ID が同じで、今回の commit のファイルに当たらないもの、または行の定義のハッシュが違うものを削除する（`RevisionCache._revision_files` を今の commit と行の定義のファイルの数に抑える）
+             - `target.ref` があり、`from_blobs` が真で `files` が `None` の場合、書き出さずに `source.root` にする。手順 5 のファイルは `_revision_cache.commit_files(source, 読む場所の commit)` で得る（`walk_files` でたどらない）
+          3. 文書の行を決める。`kinds` があれば `source.table` で引き（無い種類は `UnknownKindError`）、無ければ `enabled` の全ての行。`sqlite` を持つ行は手順 7 で扱い、手順 4〜6 から除く
+          4. Git の配信元の場合、履歴の『ファイルの日時』を `_dates_cache.dates(target, 読む場所の commit)`（`ref` が無ければ `None`）で得る
+          5. 読むフォルダのファイルを、`files` が無ければ `walk_files` で 1 回だけたどって得て、読む場所に応じて次のクラスで行ごとに読む
+             - `target.worktree` があり `target.ref` と `files` が `None` の場合、`_worktree_walks.load` に任せる。ファイルの一覧と収集の結果を受けて文書を読む関数には、下の `target.ref` が `None` の場合の読み込みと手順 6 を指定する
+             - `target.ref` が `None` の場合、行ごとに `_file_cache.load_table` で読み、全ての行を読んだ後に `_file_cache.discard(読むフォルダ, 読んだ行の ID の集合, 該当したキー)` を呼ぶ
+             - `target.ref` がある場合、行ごとに `_revision_cache.load_table` で読む。`from_blobs` が真で書き出さない場合は、`reader` に `_revision_cache.blob_reader(repo_root)` を指定する
           6. 行の順に文書を並べ、先に現れた ID を残して、後に現れた同じ ID の文書を `duplicate_id` にする（`detail` に ID と先の文書のファイル）。除外した文書は `duplicates` に行の順で入れる
-          7. `target.ref` があり `files` が `None` の場合、結果を文書のページの索引（`find_page` の「文書のページの索引」）とともに `RevisionLoads._revision_loads` の末尾に入れ、(`repo_root`, 配信元の ID) ごとに `REVISION_LOAD_KEEP` 件を超えたら先頭（最も前に使用した commit）から捨てる。`LoadResult` を返却する
-
-          読む場所の commit は、`target.commit` があればそのまま使い、無ければ `target.ref` を履歴の『リビジョンの解決』（`date_base` は配信元の `default_ref`）で解く。
-          1 回の `load` の中では、手順 1 と手順 3 で同じ commit を使い、解き直さない。
+          7. `sqlite` を持つ行があれば、`with_sqlite_rows(_sqlite_rows, source, 結果, その行)` で SQLite の表の行の文書をつなぐ。`LoadResult` を返却する
         exceptions:
           - name: UnknownKindError
             condition: '`kinds` に有効な文書の行に無い種類がある'
@@ -327,7 +320,7 @@ classes:
             summary: 行の定義が変わると再読み込みする
             condition: '行 `rules` の文書 `rules/a.yaml` が列 `refs` に `b` を持つ。`metadata` に `related` の対応が無い行の配信元で `load` した後、同じ ID・同じ `root` で `metadata` に `related: refs` を加えた行の配信元で `load` する。ファイルは書き換えない'
             mock: '`load_file`（本物を包んで呼ばれたパスを記録する）'
-            expected: 2 回目に `load_file` が `rules/a.yaml` で呼ばれ、`a` の `metadata["related"]` が `b` を指す。`FileCache._files` に `rules/a.yaml` のキーが 1 つだけ残る
+            expected: 2 回目に `load_file` が `rules/a.yaml` で呼ばれ、`a` の `metadata["related"]` が `b` を指す。`_file_cache._files` に `rules/a.yaml` のキーが 1 つだけ残る
             exception: '-'
           - name: test_document_store_load_when_from_blobs
             case: 正常
@@ -463,13 +456,13 @@ classes:
           description: JSON Schema
         process: |-
           1. `source.table(kind)` で行を引く
-          2. `target.ref` と `target.worktree` がどちらも `None` の場合と、行の `schema_path` が `SchemaRef` の場合、起動時のスキーマを返す（読む場所によらず参照したリビジョンのスキーマ）。起動時のスキーマは `target.source`（ワークツリーでは、ワークツリーの設定で作り直した配信元）が設定を読んだときに解いたスキーマ。`$ref` を解いた起動時のスキーマは `SchemaCache._startup_schemas` に (配信元の ID, 行の ID, 行の定義のハッシュ) でキャッシュし、呼ぶたびに解き直さない。解き始めたときの `SchemaCache._generation` と解き終えたときの `SchemaCache._generation` が違う（その間に `clear` された）場合は、結果を返すがキャッシュしない
-          3. `target.ref` がある場合、`repo_root`・読む場所の commit（`load` と同じ）・スキーマのファイル（設定ファイルのフォルダからの相対パスを `source.config_path` で `root` からにしたもの）の `repo_root` からの相対パスで `SchemaCache._revision_schemas` を引き、当たればそのまま返す（リビジョンの書き出しとファイルの `stat` をしない）。
-             当たらなければ、`load` と同じ読むフォルダの `source.config_path(schema_path)` を『YAMLの読み込み』で読み、`$ref` を解いた結果を `SchemaCache._revision_schemas` にキャッシュする
-             - ファイルが無い・読めない場合、手順 2 のスキーマを使い、キャッシュしない
-          4. ワークツリーの場合、読むフォルダの `source.config_path(schema_path)` を `SchemaCache._schemas` から引き、更新日時か大きさが違えば『YAMLの読み込み』で再読み込みする
-             - ファイルが無い・読めない場合、手順 2 のスキーマを使う
-          5. `$ref` を解いたスキーマを返す（スキーマの参照の解決。基準は手順 2〜4 で使った `schema_path`）。ワークツリーで解いた結果は `SchemaCache._schemas` にキャッシュする
+          2. 起動時のスキーマを `_schema_cache.startup_schema(target.source, 行)` で得る。起動時のスキーマは `target.source`（ワークツリーでは、ワークツリーの設定で作り直した配信元）が設定を読んだときに解いたスキーマ
+          3. `target.ref` と `target.worktree` がどちらも `None` の場合と、行の `schema_path` が `SchemaRef` の場合、手順 2 のスキーマを返却する（読む場所によらず参照したリビジョンのスキーマ）
+          4. `target.ref` がある場合、`_schema_cache.revision_schema` の結果を返却する。指定するのは次の 4 つ
+             - キー: `repo_root`・読む場所の commit（`load` と同じ）・スキーマのファイル（設定ファイルのフォルダからの相対パスを `source.config_path` で `root` からにしたもの）の `repo_root` からの相対パス
+             - 読むファイル: `load` と同じ読むフォルダの `source.config_path(schema_path)`
+             - 手順 2 のスキーマと、`$ref` を解く基準の `schema_path`
+          5. ワークツリーの場合、`_schema_cache.file_schema(読むフォルダの source.config_path(schema_path))` を返す。`None`（ファイルが無い・読めない）なら手順 2 のスキーマを返却する
         exceptions:
           - name: UnknownKindError
             condition: '`kind` が有効な文書の行に無い'
@@ -595,7 +588,7 @@ classes:
         kind: メソッド
         scope: public
         thread_safe: true
-        side_effects: '`FileCache._files` と `SchemaCache._schemas` から該当のキーを削除する'
+        side_effects: '`_file_cache` と `_schema_cache` から該当のキーを削除する'
         args:
           - name: paths
             title: ファイル
@@ -607,8 +600,8 @@ classes:
           type: None
           description: '-'
         process: |-
-          1. 渡されたパスごとに `FileCache._keys_by_path` から `FileCache._files` のキー（全ての文書の行）を取り出して削除する（`FileCache._files` 全体はたどらない）
-          2. 渡されたパスの `SchemaCache._schemas` のキーを削除する
+          1. `_file_cache.invalidate(paths)` を呼ぶ
+          2. `_schema_cache.invalidate(paths)` を呼ぶ
         unit_tests:
           - name: test_document_store_invalidate
             case: 正常
@@ -630,13 +623,14 @@ classes:
         kind: メソッド
         scope: public
         thread_safe: true
-        side_effects: '`FileCache._files`・`SchemaCache._schemas`・`SchemaCache._revision_schemas`・`FileDatesCache._dates` を空にする（`RevisionCache._revision_files`・`RevisionCache._trees` は残す）'
+        side_effects: '`_file_cache`・`_schema_cache`・`_dates_cache`・`_worktree_walks` を空にする（`_revision_cache` は残す）'
         returns:
           type: None
           description: '-'
         process: |-
-          1. `FileCache._files`・`SchemaCache._schemas`・`SchemaCache._revision_schemas`・`FileDatesCache._dates`・`SchemaCache._startup_schemas`・`WorktreeWalks._worktrees` を空にし、`SchemaCache._generation` を 1 つ増やす（起動の『配信元の再読み込み』と『配信元のキャッシュの破棄』が呼ぶ）
-          2. `RevisionCache._revision_files`・`RevisionCache._trees` は、commit の blob と文書の行の定義で中身が決まり古くならないので残す
+          1. `_file_cache.clear()`・`_schema_cache.clear()`・`_dates_cache.clear()`・`_worktree_walks.clear()` を順に呼ぶ（起動の『配信元の再読み込み』と『配信元のキャッシュの破棄』が呼ぶ）
+             - 排他はクラスごとに取り、4 つを 1 つの排他の中で空にはしない。順に空にしている間の読み込みがキャッシュに残した結果は、更新日時と大きさ・行の定義のハッシュ・`SchemaCache` の世代の照合で、次の読み込みが古い内容として使わない
+          2. `_revision_cache` は、commit の blob と文書の行の定義で中身が決まり古くならないので空にしない
       - name: location
         title: 文書の場所
         summary: 文書のファイルの絶対パスを返す。リビジョンを読んだ文書は返さない
@@ -699,8 +693,8 @@ classes:
             description: '`worktree` を持つ読む場所'
         returns:
           type: bool
-          description: '`target.base` が `WorktreeWalks._worktrees` にあれば `True`'
-        process: 1. `_lock` の中で `target.base` が `WorktreeWalks._worktrees` にあるかを返す（ファイルの `stat` をしない）
+          description: '`target.base` をたどった結果を持てば `True`'
+        process: 1. `_worktree_walks.has(target.base)` を返却する（ファイルの `stat` をしない）
         unit_tests:
           - name: test_document_store_has_worktree
             case: 正常
@@ -740,15 +734,12 @@ classes:
           description: 該当する文書。無ければ `None`
         process: |-
           1. `load(target)` を呼ぶ
-          2. `target.ref` がある場合、`RevisionLoads._revision_loads` のその読み込みの文書のページの索引で引く（文書の数によらず辞書を 1〜2 回引くだけにする）
+          2. `target.ref` がある場合、`load` の手順 1 と同じ `_revision_loads.get` の結果（`RevisionLoad`）の文書のページの索引で引く（文書の数によらず辞書を 1〜2 回引くだけにする）
              - `doc_id` がある場合、`file_ids` を (`page`, `doc_id`) で引く
              - 無い場合、`pages` を `page` で引き、無ければ `files` を `page` で引く
-          3. `target.ref` が無い場合、`load` の文書をこのファイルの関数『文書のページの特定』（`find_page`）で照合する
+          3. `target.ref` が無い場合、`load` の文書を [文書のページの特定](id:MOD-356-1#functions[find_page]) で照合する
 
-          文書のページの索引は、読み込みの結果の文書を行の順にたどり、同じキーでは先に現れた文書を残して作る。規則はこのファイルの関数『文書のページの特定』（`find_page`）と同じ
-             - `pages`: このファイルの関数『文書のページのパス』（`page_path`）→ 文書
-             - `files`: 文書のファイルのパスと本文のファイルのパス → 文書
-             - `file_ids`: (文書のファイルのパスか本文のファイルのパス, 文書の ID) → 文書
+          文書のページの索引の作り方は [リビジョンの読み込みの結果の保持](id:MOD-356-6#classes[RevisionLoads].methods[get])
         unit_tests:
           - name: test_document_store_find_page
             case: 正常
@@ -844,7 +835,7 @@ classes:
         returns:
           type: tuple[list[Document], list[LoadProblem]]
           description: 文書と、開けない理由などの読み込めなかったファイル
-        process: "1. 配信元ごとの SQLite のキャッシュから、`sqlite_root` のフォルダで行ごとの文書を読む\n2. 文書と、警告を読み込めなかったファイルにしたものを返却する"
+        process: "1. `sqlite_row_documents(_sqlite_rows, target.source, tables)` を返却する"
 visibility: internal
 notes:
-  SQLite の表の行: '`documents[].sqlite` を持つ行はファイルを集めず、読む場所によらず配信元の `_sqlite_rows` の `rows`（配信元のフォルダはクローン本体）を呼んで文書を加える。リビジョンやワークツリーの結果のキャッシュには SQLite の行の文書を含めず、返すたびに `rows` の結果をつなぐ。`rows` の `warnings` は、1 件ずつ `path` が `sqlite.file`・`reason` が `unreadable`・`detail` が `{行の id}: {警告}` の `LoadProblem` にして `problems` に加える。`schema`・`row_schema` は `sqlite` を持つ行に `columns_schema` の結果を返す'
+  SQLite の表の行: '`documents[].sqlite` を持つ行はファイルを集めず、読む場所によらず[SQLite の表の行のキャッシュ](id:MOD-237#classes[SqliteRowCache]) の `rows`（配信元のフォルダはクローン本体）を呼んで文書を加える。リビジョンやワークツリーの結果のキャッシュには SQLite の行の文書を含めず、返すたびに `rows` の結果をつなぐ。`rows` の `warnings` は、1 件ずつ `path` が `sqlite.file`・`reason` が `unreadable`・`detail` が `{行の id}: {警告}` の `LoadProblem` にして `problems` に加える。`schema`・`row_schema` は `sqlite` を持つ行に `columns_schema` の結果を返す'

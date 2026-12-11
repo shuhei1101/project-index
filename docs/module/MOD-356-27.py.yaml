@@ -586,11 +586,11 @@ notes:
     | `ConflictError` | [types.py](id:MOD-85) の `ConflictError` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
     | `ScriptSummary` | [types.py](id:MOD-85) の `ScriptSummary` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
     | `SourceConfigSummary` | [types.py](id:MOD-85) の `SourceConfigSummary` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+  単体テスト: このファイルは書き込みの API の要求と結果の型だけを持ち、処理を持たないため単体テストを持たない
 visibility: internal
 tags:
-  - name: topic:文書
+  - name: topic:直コミット
     main: true
-  - name: action:書き込み
-  - name: action:検証
-  - name: tool:ruamel.yaml
   - name: topic:型ヒント
+  - name: topic:api
+  - name: action:書き込み

@@ -73,9 +73,15 @@ notes:
     | --- | --- | --- | --- |
     | `load_targets` | [service.py](id:MOD-55) の `_load_targets` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
     | `per_source_counts` | [service.py](id:MOD-55) の `_per_source` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+  単体テスト: このファイルの関数は [文書の検索](id:MOD-55) の部品で、単体テストは文書の検索の単体テスト（`tests/unit/project_index/features/search/test_service.py`）で確認する
 visibility: internal
 tags:
   - name: topic:クエリ
     main: true
   - name: action:検索
-  - name: action:絞り込み
+  - name: action:読み込み
+  - name: topic:通知
+refs:
+  - to: IF-2
+    type: requires
+    when: インターフェース定義『文書の検索』の入出力を変えるときに、この設計書の関数と型を合わせる。

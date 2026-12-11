@@ -41,9 +41,9 @@ classes:
         description: '`_revision_loads` の読み書きを守る（読み込みはロックの外で行う）'
       - name: _revision_loads
         title: リビジョンの読み込みの結果
-        type: dict[tuple[Path, str], OrderedDict[tuple[str, tuple[str, ...]], _RevisionLoad]]
+        type: dict[tuple[Path, str], LruDict[tuple[str, tuple[str, ...]], RevisionLoad]]
         access: 内部 (_)
-        description: '(`repo_root`, 配信元の ID) → 使用した順の (解いた commit, 読んだ文書の行の定義のハッシュの並び) → 読み込みの結果。`_RevisionLoad` はこのファイルの中の `@dataclass(slots=True, frozen=True)`（`result: LoadResult`・`pages: dict[str, Document]`・`files: dict[str, Document]`・`file_ids: dict[tuple[str, str], Document]`）。commit の中身と行の定義で決まり古くならないので `clear` では空にしない。(`repo_root`, 配信元の ID) ごとに `REVISION_LOAD_KEEP` 件まで持つ。辞書の読み書きは `_lock` の中でする'
+        description: '(`repo_root`, 配信元の ID) → 使用した順の (解いた commit, 読んだ文書の行の定義のハッシュの並び) → 読み込みの結果。値は [リビジョンの読み込みの結果](#data_models[RevisionLoad])。(`repo_root`, 配信元の ID) ごとに [使用した順の辞書](id:MOD-356-39#classes[LruDict])（`keep` は `REVISION_LOAD_KEEP`）で持つ'
     methods:
       - name: get
         title: 読み込みの結果
@@ -73,7 +73,14 @@ classes:
         returns:
           type: RevisionLoad
           description: 読み込みの結果と文書のページの索引
-        process: 1. [文書を集める](id:MOD-29#classes[DocumentStore].methods[load]) の手順 7 と、手順 1 の前の `_revision_loads` の照合をする
+        process: |-
+          1. `_revision_loads[group]` の `get(key)` があれば返却する
+          2. 無ければロックの外で `load` を呼ぶ。結果を文書のページの索引とともに `RevisionLoad` にして `_revision_loads[group]`（無ければ作る）の `put` で入れる（上限を超えたら最も前に使用した commit から捨てる）。`RevisionLoad` を返却する
+
+          文書のページの索引は、読み込みの結果の文書を行の順にたどり、同じキーでは先に現れた文書を残して作る。規則は [文書のページの特定](id:MOD-356-1#functions[find_page]) と同じ
+             - `pages`: [文書のページのパス](id:MOD-356-1#functions[page_path]) → 文書
+             - `files`: 文書のファイルのパスと本文のファイルのパス → 文書
+             - `file_ids`: (文書のファイルのパスか本文のファイルのパス, 文書の ID) → 文書
 constants:
   - name: REVISION_LOAD_KEEP
     title: 保持するリビジョンの読み込みの数
@@ -84,15 +91,18 @@ constants:
 notes:
   配置: 文書のストアのキャッシュのうち、リビジョンを丸ごと読んだ結果だけを持つため
   再利用と新規作成の判定: |-
-    | 候補 | 既存 | 判定 | 理由 |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `REVISION_LOAD_KEEP` | [store.py](id:MOD-29) の `REVISION_LOAD_KEEP` | 既存を移動する | store.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
-    | `RevisionLoad` | [store.py](id:MOD-29) の処理と状態 | 既存を分割する | store.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
-    | `RevisionLoads` | [store.py](id:MOD-29) の処理と状態 | 既存を分割する | store.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+    | `REVISION_LOAD_KEEP`（配信元ごとのリビジョンの読み込みの結果の上限） | - | store.py の `REVISION_LOAD_KEEP` | 既存を移動する（store.py を 400 行未満にするため、受け持つことごとのファイルへ移す） |
+    | `RevisionLoad`（リビジョンの読み込みの結果と文書のページの索引） | 読み込みの結果・LoadResult・ページの索引 | store.py の `_RevisionLoad`。[読み込みの結果](id:MOD-30#data_models[LoadResult]) は文書と読めなかったファイルだけで、ページの索引を持たない | 既存を移動する（store.py の `_RevisionLoad` を、リビジョンの読み込みの結果の保持が返却する型として公開にして移す） |
+    | `RevisionLoads`（リビジョンの読み込みの結果と文書のページの索引の保持） | リビジョン・読み込みの結果・保持・ページの索引 | store.py の `_revision_loads` と処理。[文書のページの特定](id:MOD-356-1#functions[find_page]) は文書の並びを毎回照合する関数で、結果を持たない | 既存を移動する（store.py の状態と処理を、リビジョンを丸ごと読んだ結果だけを持つクラスへ分ける） |
+    | 配信元ごとの上限つきの辞書 | 上限・KEEP・OrderedDict・move_to_end・popitem・next(iter( | `OrderedDict`・`move_to_end`・`popitem`・`next(iter(` で探した、件数の上限を超えたら使用した順の古いキーから捨てる辞書（[検査のサービス](id:MOD-75#classes[DocumentChecker]) の `_read_cache`・store.py の `_trees`・`_worktrees`・`_revision_loads`）と `functools.lru_cache`（[履歴の問い合わせ](id:MOD-31) の commit の日時） | 既存を広げる（[使用した順の辞書](id:MOD-356-39#classes[LruDict]) へまとめる） |
+  単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
 visibility: internal
 tags:
-  - name: topic:文書
-    main: true
   - name: topic:キャッシュ
-  - name: action:読み込み
+    main: true
+  - name: topic:文書
   - name: topic:データストア
+  - name: topic:リビジョン
+  - name: action:読み込み

@@ -89,7 +89,7 @@ items:
   - page: MOD-356-6.py.yaml
     summary: リビジョンの読み込みの結果と文書のページの索引の保持。
   - page: MOD-356-7.py.yaml
-    summary: SQLite の表の行の文書のキャッシュと、ファイルの行の結果へのつなぎ。
+    summary: SQLite の表の行の文書の読み込みと、ファイルの行の結果へのつなぎ。
   - page: MOD-356-8.py.yaml
     summary: 種類のスキーマのキャッシュ。
   - page: MOD-356-9.py.yaml
@@ -280,6 +280,8 @@ items:
     summary: 一時ファイルからのファイルの置き換え。
   - page: MOD-100.py.yaml
     summary: 内容のハッシュ（文書のバージョン）。
+  - page: MOD-356-39.py.yaml
+    summary: 件数の上限を超えたら使用した順の古いキーから捨てる辞書。
   - page: MOD-101.py.yaml
     summary: 作業場所の glob の照合とパスの正規化。
   - page: MOD-128.py.yaml

@@ -2,7 +2,7 @@ id: MOD-356-1
 title: 索引のサーバー / 文書のストア / pages.py
 lead: 文書のページのパスと、パスや ID からの文書の引き当てを受け持ち、文書のストアの pages.py を修正するときに参照する。
 test_files:
-  - tests/unit/project_index/features/documents/test_store.py
+  - tests/unit/project_index/features/documents/test_pages.py
 constants:
   - name: CANDIDATE_COUNT
     title: 近い ID の候補の数
@@ -161,6 +161,5 @@ visibility: internal
 tags:
   - name: topic:文書
     main: true
-  - name: topic:キャッシュ
-  - name: action:読み込み
   - name: topic:データストア
+  - name: topic:パス

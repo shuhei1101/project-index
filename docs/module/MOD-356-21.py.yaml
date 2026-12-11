@@ -2,7 +2,7 @@ id: MOD-356-21
 title: 索引のサーバー / 管理 / check_project.py
 lead: 管理の MCP の `check_project` の中身を受け持ち、管理の check_project.py を修正するときに参照する。
 test_files:
-  - tests/unit/project_index/features/admin/test_service.py
+  - tests/unit/project_index/features/admin/test_check_project.py
 functions:
   - name: check_project
     title: 配信元の検査
@@ -142,3 +142,9 @@ tags:
   - name: tool:mcp
     main: true
   - name: action:管理
+  - name: topic:配信元
+  - name: action:検査
+refs:
+  - to: IF-12
+    type: requires
+    when: インターフェース定義『配信元の検査』の入出力を変えるときに、この設計書の関数と型を合わせる。

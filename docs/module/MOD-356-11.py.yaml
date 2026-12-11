@@ -2,7 +2,7 @@ id: MOD-356-11
 title: 索引のサーバー / 文書のストア / field_write.py
 lead: 項目の値の設定と削除を受け持ち、文書のストアの field_write.py を修正するときに参照する。
 test_files:
-  - tests/unit/project_index/features/documents/test_fields.py
+  - tests/unit/project_index/features/documents/test_field_write.py
 functions:
   - name: set_field
     title: 項目の書き込み
@@ -275,5 +275,5 @@ visibility: internal
 tags:
   - name: topic:文書
     main: true
-  - name: topic:キャッシュ
-  - name: action:読み込み
+  - name: action:書き込み
+  - name: action:削除

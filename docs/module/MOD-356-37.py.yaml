@@ -2,7 +2,7 @@ id: MOD-356-37
 title: 索引のサーバー / プロンプトの文書の変換 / traced.py
 lead: 変数の値の出どころの追跡と、Jinja2 の環境の組み立てを受け持ち、プロンプトの文書の変換の traced.py を修正するときに参照する。
 test_files:
-  - tests/unit/project_index/features/prompt_doc/test_render.py
+  - tests/unit/project_index/features/prompt_doc/test_traced.py
 data_models:
   - name: TracedStr
     title: パス付きの文字列
@@ -207,3 +207,4 @@ tags:
   - name: action:変換
   - name: tool:jinja2
   - name: action:描画
+  - name: action:追跡

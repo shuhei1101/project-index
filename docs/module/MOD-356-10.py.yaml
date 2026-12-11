@@ -2,7 +2,7 @@ id: MOD-356-10
 title: 索引のサーバー / 文書のストア / field_paths.py
 lead: 項目のパスの解釈と、項目の値の取得を受け持ち、文書のストアの field_paths.py を修正するときに参照する。
 test_files:
-  - tests/unit/project_index/features/documents/test_fields.py
+  - tests/unit/project_index/features/documents/test_field_paths.py
 diagrams:
   - name: 全体
     diagram: |-
@@ -339,5 +339,5 @@ visibility: internal
 tags:
   - name: topic:文書
     main: true
-  - name: topic:キャッシュ
-  - name: action:読み込み
+  - name: topic:パス
+  - name: action:取得

@@ -52,7 +52,7 @@
 | [索引のサーバー / 文書のストア / file_cache.py](./MOD-356-4.py.yaml) | `ref` の無い読む場所のファイルごとの読み込みの結果のキャッシュ。 |
 | [索引のサーバー / 文書のストア / worktree_walks.py](./MOD-356-5.py.yaml) | ワークツリーごとのたどった結果と排他。 |
 | [索引のサーバー / 文書のストア / revision_loads.py](./MOD-356-6.py.yaml) | リビジョンの読み込みの結果と文書のページの索引の保持。 |
-| [索引のサーバー / 文書のストア / sqlite_documents.py](./MOD-356-7.py.yaml) | SQLite の表の行の文書のキャッシュと、ファイルの行の結果へのつなぎ。 |
+| [索引のサーバー / 文書のストア / sqlite_documents.py](./MOD-356-7.py.yaml) | SQLite の表の行の文書の読み込みと、ファイルの行の結果へのつなぎ。 |
 | [索引のサーバー / 文書のストア / schema_cache.py](./MOD-356-8.py.yaml) | 種類のスキーマのキャッシュ。 |
 | [索引のサーバー / 文書のストア / dates_cache.py](./MOD-356-9.py.yaml) | Git の配信元のファイルの日時のキャッシュ。 |
 | [索引のサーバー / 文書のストア / types.py](./MOD-30.py.yaml) | 文書・読み込みの誤りと結果・同期のずれ・エイリアスの型。 |
@@ -148,6 +148,7 @@
 | [索引のサーバー / 共通 / commit_errors.py](./MOD-356-34.py.yaml) | 直コミットのエラーの階層。 |
 | [索引のサーバー / 共通 / files.py](./MOD-99.py.yaml) | 一時ファイルからのファイルの置き換え。 |
 | [索引のサーバー / 共通 / hashing.py](./MOD-100.py.yaml) | 内容のハッシュ（文書のバージョン）。 |
+| [索引のサーバー / 共通 / lru.py](./MOD-356-39.py.yaml) | 件数の上限を超えたら使用した順の古いキーから捨てる辞書。 |
 | [索引のサーバー / 共通 / paths.py](./MOD-101.py.yaml) | 作業場所の glob の照合とパスの正規化。 |
 | [索引のサーバー / 共通 / narrowing.py](./MOD-128.py.yaml) | YAML・JSON から読んだ値の辞書・配列への絞り込み。 |
 | [索引のサーバー / 共通 / schema_check.py](./MOD-102.py.yaml) | JSON Schema の違反を、項目のパスつきの `Violation` にする。 |

@@ -32,9 +32,9 @@ classes:
           文書の行の定義のハッシュは `DocumentTable` の全ての項目の `repr` の SHA-256 で、`paths`・`metadata` などが変われば別のキーになる
       - name: _trees
         title: commit のファイルの blob のキャッシュ
-        type: dict[tuple[Path, str], dict[str, str]]
+        type: LruDict[tuple[Path, str], dict[str, str]]
         access: 内部 (_)
-        description: (`repo_root`, 解いた commit) → `repo_root` からの相対パス → blob の SHA。通常のファイル（`100644`・`100755`）と、リンク先が同じ commit の通常のファイルのシンボリックリンク（`120000`。値はリンク先の blob の SHA）だけを持ち、サブモジュールとリンク先の無いシンボリックリンクは持たない。`TREE_KEEP` 件を超えたら古く入れたものから捨てる。commit の中身は変わらないので、`clear` では空にしない
+        description: (`repo_root`, 解いた commit) → `repo_root` からの相対パス → blob の SHA。通常のファイル（`100644`・`100755`）と、リンク先が同じ commit の通常のファイルのシンボリックリンク（`120000`。値はリンク先の blob の SHA）だけを持ち、サブモジュールとリンク先の無いシンボリックリンクは持たない。`TREE_KEEP` 件を超えたら古く入れたものから捨てる。commit の中身は変わらないので、`clear` では空にしない。[使用した順の辞書](id:MOD-356-39#classes[LruDict])（`keep` は `TREE_KEEP`）で持ち、`put` が捨てた (`repo_root`, commit) の `_collected` の要素も捨てる
       - name: _blob_readers
         title: blob の読み取り
         type: dict[Path, BlobReader]
@@ -85,7 +85,9 @@ classes:
         returns:
           type: list[str]
           description: 配信元の直下からのパス
-        process: 1. [文書を集める](id:MOD-29#classes[DocumentStore].methods[load]) の手順 1 の `from_blobs` のファイルの一覧を、`_trees` の blob から作る
+        process: |-
+          1. (`source.repo_root`, `commit`) で `_trees` を引く。無ければ `git ls-tree -r --full-tree {commit}` を 1 回だけ起動してキャッシュする
+          2. blob のうち `source.root` の下にあり『たどるパスの判定』に当たるパスを、`source.root` からのパスにして返却する
       - name: load_table
         title: リビジョンの行のファイルの読み込み
         summary: リビジョンの 1 つの文書の行のファイルを集め、blob・日時・行の定義が変わったファイルだけ読む
@@ -140,8 +142,13 @@ classes:
           type: tuple[list[Document], list[LoadProblem]]
           description: 文書と読めなかったファイル
         process: |-
-          1. [文書を集める](id:MOD-29#classes[DocumentStore].methods[load]) の手順 4 の `target.ref` がある場合の照合と読み込みを、集めたファイルごとに `gate.each` の中で行う
-          2. 手順 5 の `target.ref` がある場合の `_revision_files` の削除をする
+          1. `commit` のファイルの blob の SHA を `_trees` から引く（無ければ `commit_files` と同じく起動してキャッシュする）
+          2. 行の『ファイルの収集』の結果を `_collected` に (`repo_root`, 配信元の ID, `commit`, 行の定義のハッシュ) で持ち、当たれば集め直さない（書き出しを読むときも同じ）
+          3. 集めたファイルごとに `gate.each` の中で照合して読む
+             - `_revision_files` の blob の SHA が同じで、理由に `missing_body_file` が無く、本文のファイルの (パス, blob の SHA) と、ファイルと本文のファイルの日時（`dates`）も同じならキャッシュした結果を使う
+             - それ以外は『ファイルの読み込み』で読んで `_revision_files` を置き換える。blob の SHA が無いファイルは読まない
+             - `reader` がある場合（書き出さずに読む）、『ファイルの読み込み』の代わりに、ファイルの blob の内容を `reader` の『blobの文字列』で読み、『文字列からの文書の組み立て』（`root` は `source.root`）で文書にする。本文のファイルは、同じ commit の `_trees` の blob を同じ読み取りで読む関数（`read_body`）で読む。UTF-8 で読めないファイルは、『ファイルの読み込み』と同じく `unreadable` の理由にする
+          4. `_revision_files` のキーのうち `repo_root`・配信元の ID・行の ID が同じで、今回の commit のファイルに当たらないもの、または行の定義のハッシュが違うものを削除する（`_revision_files` を今の commit と行の定義のファイルの数に抑える）
 constants:
   - name: TREE_KEEP
     title: キャッシュする commit の blob の数
@@ -152,14 +159,18 @@ constants:
 notes:
   配置: 文書のストアのキャッシュのうち、commit の blob の照合だけを持つため
   再利用と新規作成の判定: |-
-    | 候補 | 既存 | 判定 | 理由 |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `TREE_KEEP` | [store.py](id:MOD-29) の `TREE_KEEP` | 既存を移動する | store.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
-    | `RevisionCache` | [store.py](id:MOD-29) の処理と状態 | 既存を分割する | store.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+    | `TREE_KEEP`（commit のファイルの blob のキャッシュの上限） | - | store.py の `TREE_KEEP` | 既存を移動する（store.py を 400 行未満にするため、受け持つことごとのファイルへ移す） |
+    | `RevisionCache`（`ref` を持つ読む場所の commit のファイルの一覧と、ファイルごとの読み込みの結果のキャッシュ） | リビジョン・commit・blob・ls-tree・BlobReader・キャッシュ | store.py の `_trees`・`_revision_files`・`_blob_readers`・`_collected` と処理。[履歴の blob の読み取り](id:MOD-171-1#classes[BlobReader])は blob を読む子プロセスで、結果を持たない | 既存を移動する（store.py の状態と処理を、commit の blob の照合だけを持つクラスへ分ける） |
+    | `_trees` の上限つきの辞書 | 上限・KEEP・OrderedDict・move_to_end・popitem・next(iter( | `OrderedDict`・`move_to_end`・`popitem`・`next(iter(` で探した、件数の上限を超えたら使用した順の古いキーから捨てる辞書（[検査のサービス](id:MOD-75#classes[DocumentChecker]) の `_read_cache`・store.py の `_trees`・`_worktrees`・`_revision_loads`）と `functools.lru_cache`（[履歴の問い合わせ](id:MOD-31) の commit の日時） | 既存を広げる（[使用した順の辞書](id:MOD-356-39#classes[LruDict]) へまとめる） |
+  単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
 visibility: internal
 tags:
-  - name: topic:文書
-    main: true
   - name: topic:キャッシュ
-  - name: action:読み込み
+    main: true
+  - name: topic:文書
   - name: topic:データストア
+  - name: topic:リビジョン
+  - name: tool:git
+  - name: action:読み込み

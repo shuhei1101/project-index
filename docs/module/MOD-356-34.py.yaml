@@ -137,8 +137,10 @@ notes:
     | `BaseCommitUnusableError` | [errors.py](id:MOD-98) の `BaseCommitUnusableError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
     | `PushFailedError` | [errors.py](id:MOD-98) の `PushFailedError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
     | `DirectCommitGeneratorError` | [errors.py](id:MOD-98) の `DirectCommitGeneratorError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+  単体テスト: このファイルは例外の型だけを持ち、処理を持たないため単体テストを持たない。送る箇所は直コミットの単体テスト（`tests/unit/project_index/features/write/test_direct_commit.py`）で確認する
 visibility: internal
 tags:
-  - name: topic:ユーティリティ
-    main: true
   - name: topic:例外
+    main: true
+  - name: topic:直コミット
+  - name: topic:ユーティリティ

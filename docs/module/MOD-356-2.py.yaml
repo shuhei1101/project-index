@@ -2,7 +2,7 @@ id: MOD-356-2
 title: 索引のサーバー / 文書のストア / sync.py
 lead: メタデータのずれの確かめを受け持ち、文書のストアの sync.py を修正するときに参照する。
 test_files:
-  - tests/unit/project_index/features/documents/test_store.py
+  - tests/unit/project_index/features/documents/test_sync.py
 diagrams:
   - name: 全体
     diagram: |-
@@ -190,6 +190,6 @@ visibility: internal
 tags:
   - name: topic:文書
     main: true
-  - name: topic:キャッシュ
-  - name: action:読み込み
   - name: topic:データストア
+  - name: topic:メタデータ
+  - name: action:検査

@@ -52,7 +52,9 @@ classes:
         returns:
           type: YamlObject | None
           description: '`$ref` を解いたスキーマ。ファイルが無い・読めない・辞書でなければ `None`（呼び出し元が起動時のスキーマにする）'
-        process: 1. [種類のスキーマ](id:MOD-29#classes[DocumentStore].methods[schema]) のワークツリーのファイルの `stat`・`_schemas` の照合・読み込みをする
+        process: |-
+          1. `path` の `stat` を取り、`_schemas` の更新日時と大きさが同じならキャッシュしたスキーマを返却する
+          2. 違えば『YAMLの読み込み』で読み、`$ref` を解いた（基準は `path`）結果で `_schemas` を置き換えて返却する。ファイルが無い・読めない場合は `None` を返却する
       - name: startup_schema
         title: 起動時のスキーマ
         summary: 起動時のスキーマの `$ref` を解いた結果を、配信元と行の定義ごとに 1 回だけ作って返却する
@@ -110,7 +112,9 @@ classes:
         returns:
           type: YamlObject
           description: '`$ref` を解いたスキーマ'
-        process: 1. [種類のスキーマ](id:MOD-29#classes[DocumentStore].methods[schema]) のリビジョンのスキーマの `_revision_schemas` の照合・読み込みをする
+        process: |-
+          1. `_revision_schemas` を `key` で引き、当たればそのまま返却する（リビジョンの書き出しとファイルの `stat` をしない）
+          2. 当たらなければ `path` を『YAMLの読み込み』で読み、`$ref` を解いた（基準は `base`）結果を `_revision_schemas` にキャッシュして返却する。ファイルが無い・読めない場合は `startup` を返却し、キャッシュしない
       - name: invalidate
         title: 書き込んだスキーマの破棄
         summary: 指したパスのスキーマのファイルのキャッシュを捨てる
@@ -141,13 +145,14 @@ classes:
 notes:
   配置: 文書のストアのキャッシュのうち、スキーマだけを持つため
   再利用と新規作成の判定: |-
-    | 候補 | 既存 | 判定 | 理由 |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `SchemaCache` | [store.py](id:MOD-29) の処理と状態 | 既存を分割する | store.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+    | `SchemaCache`（種類のスキーマのキャッシュ） | スキーマ・キャッシュ・schema・$ref・世代 | store.py の `_schemas`・`_revision_schemas`・`_startup_schemas`・`_generation` と処理。配信元の読み込みの `_row_schemas`（[配信元の読み込み](id:MOD-70)）は起動時に行のスキーマを 1 回読むだけで、読む場所ごとの結果を持たない。[スキーマの参照の解決](id:MOD-352-3#functions[resolve_schema_refs]) は `$ref` を解く関数で、結果を持たない | 既存を移動する（store.py の状態と処理を、スキーマだけを持つクラスへ分ける） |
+  単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
 visibility: internal
 tags:
-  - name: topic:文書
-    main: true
   - name: topic:キャッシュ
-  - name: action:読み込み
+    main: true
+  - name: topic:文書
   - name: topic:データストア
+  - name: topic:スキーマ

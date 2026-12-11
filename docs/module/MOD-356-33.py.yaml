@@ -2,7 +2,7 @@ id: MOD-356-33
 title: 索引のサーバー / 検索 / search_exclude.py
 lead: '`search_exclude` の条件の確認と照合を受け持ち、検索の search_exclude.py を修正するときに参照する。'
 test_files:
-  - tests/unit/project_index/features/search/test_filters.py
+  - tests/unit/project_index/features/search/test_search_exclude.py
 functions:
   - name: check_exclusion
     title: 除く条件の確かめ

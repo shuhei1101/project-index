@@ -2,7 +2,7 @@ id: MOD-356-20
 title: 索引のサーバー / 管理 / candidate.py
 lead: 配信元の設定のファイルの検索と、端末の設定によらない配信元の組み立てを受け持ち、管理の candidate.py を修正するときに参照する。
 test_files:
-  - tests/unit/project_index/features/admin/test_service.py
+  - tests/unit/project_index/features/admin/test_candidate.py
 constants:
   - name: CONFIG_FILE
     title: 配信元の設定のファイル名
@@ -147,3 +147,6 @@ tags:
   - name: tool:mcp
     main: true
   - name: action:管理
+  - name: topic:配信元
+  - name: topic:設定
+  - name: action:検索

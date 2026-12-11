@@ -2,7 +2,7 @@ id: MOD-356-26
 title: 索引のサーバー / 書き込み / text_edits.py
 lead: 文字列の項目の置き換えと本文の適用を受け持ち、書き込みの text_edits.py を修正するときに参照する。
 test_files:
-  - tests/unit/project_index/features/write/test_apply.py
+  - tests/unit/project_index/features/write/test_text_edits.py
 functions:
   - name: apply_body
     title: 本文の適用
@@ -171,5 +171,5 @@ tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
-  - name: action:検証
-  - name: tool:ruamel.yaml
+  - name: topic:本文
+  - name: action:置換

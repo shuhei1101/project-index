@@ -85,9 +85,9 @@ classes:
         description: 端末の設定の `script_timeout_sec`
       - name: _read_cache
         title: 読み取りの結果
-        type: OrderedDict[tuple[str, str, str, str, str, str, str], list[Violation]]
+        type: LruDict[tuple[str, str, str, str, str, str, str], list[Violation]]
         access: 内部 (_)
-        description: キーは `_read_key` で作る。上限は `VALIDATOR_ON_READ_CACHE`
+        description: キーは `_read_key` で作る。[使用した順の辞書](id:MOD-356-39#classes[LruDict])（`keep` は `VALIDATOR_ON_READ_CACHE`）で持つ
       - name: _lock
         title: 排他
         type: threading.Lock
