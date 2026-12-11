@@ -54,6 +54,17 @@ IDS_OVERLAP_CONFIG = (
     "    schema: schemas/sample.schema.yaml\n"
 )
 
+# 行 `rules`（`docs/`）だけを持つ配信元の設定
+RULES_CONFIG = (
+    'version: "3"\n'
+    "name: sample\n"
+    "default_ref: develop\n"
+    "documents:\n"
+    "  - id: rules\n"
+    "    paths: [docs/*.yaml]\n"
+    "    schema: schemas/sample.schema.yaml\n"
+)
+
 
 # 行 `src`（管理用の YAML）・行 `yaml`（src の YAML）・無効の行 `off` が、`src/` の同じファイルを指す
 SHARED_FILE_ROWS = (
@@ -253,6 +264,48 @@ def test_normal_when_ids_overlap(
         "notes/d.yaml" in contents(dig(item, "path"))
         for item in as_yaml_list(dig(result.data, "sync", "items"))
     )
+
+
+def test_normal_when_common_key_type_mismatch(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    sample_file_set: Callable[..., dict[str, str]],
+) -> None:
+    """共通のキーの値が宣言した型に合わない文書とキーを、同期の件数と内訳で返却する（正常系）。"""
+    # 準備
+    files = sample_file_set(
+        **{
+            "project-index.yaml": RULES_CONFIG,
+            "docs/a.yaml": "id: a\nname: 2024\n",
+            # `port` の文字列 `"8080"` は数値に変えず、型に合わないものとして数える
+            "docs/b.yaml": 'id: b\nname: B\ntags: x\nport: "8080"\n',
+            "docs/c.yaml": "id: c\nname: C\ntags: [x]\nport: 8080\n",
+        }
+    )
+    del files["docs/doc-1.yaml"]
+    del files["docs/doc-2.yaml"]
+    sample = make_source("sample", files, git=False)
+    env = make_server(sample)
+    # 実行
+    result = env.call_admin("check_project", path=str(sample.folder), format="json")
+    # 検証
+    assert not result.is_error
+    assert "violations" not in result.data
+    assert dig(result.data, "sync", "mismatched_common_keys") == 3
+    assert [
+        (dig(item, "kind"), dig(item, "path"))
+        for item in as_yaml_list(dig(result.data, "sync", "items"))
+    ] == [
+        ("mismatched_common_keys", "rules: a: name（int）"),
+        ("mismatched_common_keys", "rules: b: tags（str）"),
+        ("mismatched_common_keys", "rules: b: port（str）"),
+    ]
+    assert dig(result.data, "sync", "missing_refs") == 0
+    assert dig(result.data, "sync", "unindexed_files") == 0
+    assert dig(result.data, "sync", "missing_body_files") == 0
+    assert dig(result.data, "sync", "unresolved_related") == 0
+    assert dig(result.data, "sync", "duplicate_files") == 0
+    assert dig(result.data, "sync", "duplicate_ids") == 0
 
 
 def test_normal_when_nested_index_and_exclude_path(
