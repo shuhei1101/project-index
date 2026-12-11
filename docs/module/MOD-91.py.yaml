@@ -44,13 +44,6 @@ constants:
         value: '{"model": ProblemDetail, "description": "要求の誤り（problem+json）"}'
       - key: '"5XX"'
         value: '{"model": ProblemDetail, "description": "サーバーの失敗（problem+json）"}'
-  - name: PROBLEM_ERRORS
-    title: problem+json で返却する例外
-    container: project_index/server/error_handlers.py
-    usecase: 共通
-    summary: 失敗の応答のスキーマを作る `ProjectIndexError` の子クラスの並び
-    description: '`shared/errors.py`・`shared/settings.py`・`features/settings/types.py`・`shared/commit_errors.py` の `ProjectIndexError` の子クラスを全て並べる'
-    value: (UnknownSourceError, SourceNotReadableError, SourceNotWritableError, SourceNotServedError, WorktreeNotMatchedError, TargetIsCloneError, InvalidArgumentError, NavInvalidError, RefNotFoundError, UnknownKindError, KindNotServedError, DocumentNotFoundError, ValidationFailedError, VersionMismatchError, DocumentReferencedError, DeleteNotAllowedError, ReadOnlyKindError, LastReadNotFoundError, CrossOriginError, ConfigNotFoundError, ConfigParseError, ConvertScriptError, ConverterNotDefinedError, DecisionNotFoundError, RestartInProgressError, UpdateFailedError, WriteDeadlineExceededError, WorktreeLoadingError, RevisionExportTimeoutError, SettingsEnvInvalidError, TerminalConfigInvalidError, SettingsVersionMismatchError, SourceRowNotFoundError, DirectCommitNotConfiguredError, DirectCommitNotPermittedError, SourceConfigNotPermittedError, SourceConfigSplitError, BranchNotAllowedError, CommitWorktreeNotFoundError, UnpushedCommitsError, UncommittedChangesError, FetchFailedError, PushRejectedError, BaseCommitUnusableError, PushFailedError, DirectCommitGeneratorError)
   - name: PROBLEM_ROUTE_FIELDS
     title: ルートが加える拡張メンバー
     container: project_index/server/error_handlers.py
@@ -160,7 +153,7 @@ functions:
       - name: test_problem_of_when_model
         case: 正常
         summary: 本文が失敗の応答の本文のモデルに合う
-        condition: '`fields` に `{"missing": "source", "value": "x"}` を指定した `UnknownSourceError` と、`violations` に 1 件の `InvalidArgumentError` と、`PROBLEM_ERRORS` の各例外を既定の値で作ったもの'
+        condition: '`fields` に `{"missing": "source", "value": "x"}` を指定した `UnknownSourceError` と、`violations` に 1 件の `InvalidArgumentError` と、`problem_errors` が返却する各例外を既定の値で作ったもの'
         mock: なし
         expected: 全ての本文で `ProblemDetail.model_validate` が通って `type` の例外のモデルになり、`missing`・`value`・`errors[0].path` が本文と同じ
       - name: test_problem_of_when_undeclared_key
@@ -212,12 +205,6 @@ functions:
         condition: '`SourceNotReadableError` を指定する'
         mock: なし
         expected: '`available` の要素が `ProblemSourceAccess` のモデルで、キーが `sourceId`'
-      - name: test_problem_model_when_all_errors
-        case: 正常
-        summary: 全ての例外を宣言する
-        condition: アプリを組み立てた後の `ProjectIndexError` の子クラスを再帰で集める
-        mock: なし
-        expected: 全て `PROBLEM_ERRORS` にある
   - name: _problem_type
     title: 拡張メンバーの型
     kind: 関数
@@ -241,6 +228,28 @@ functions:
       2. `pathlib.Path` は `str` を返却する
       3. `typing.get_origin` を持つ型（`list`・`dict`・ユニオン）は、`typing.get_args` の型を再帰でこの関数にかけた型で同じ型を組み立てる
       4. それ以外の型はそのまま返却する
+  - name: problem_errors
+    title: problem+json で返却する例外
+    kind: 関数
+    container: project_index/server/error_handlers.py
+    usecase: 共通
+    role: 変換
+    summary: 失敗の応答のスキーマを作る `ProjectIndexError` の子クラスを集める
+    scope: public
+    args: []
+    returns:
+      type: tuple[type[ProjectIndexError], ...]
+      description: '`ProjectIndexError` の子クラスを再帰で集め、クラス名の順に並べたもの'
+    process: |-
+      1. `ProjectIndexError.__subclasses__()` を再帰でたどって子クラスを集める（error_handlers.py は子クラスを定義する `shared/errors.py`・`shared/settings.py`・`features/settings/types.py`・`shared/commit_errors.py` を import し、集める前に定義を済ませる）
+      2. クラス名の順に並べて返却する（OpenAPI の `oneOf` の並びを定める）
+    unit_tests:
+      - name: test_problem_errors
+        case: 正常
+        summary: 全ての例外を集める
+        condition: アプリを組み立てた後に呼ぶ
+        mock: なし
+        expected: アプリを組み立てた後の `ProjectIndexError` の子クラスが全て返却され、`ProblemDetail` の判別子の値（`type`）にも全てある。並びがクラス名の順
 visibility: internal
 data_models:
   - name: ProblemDetail
@@ -249,7 +258,7 @@ data_models:
     usecase: 共通
     role: DTO
     summary: problem+json の本文の例外ごとのスキーマの `oneOf`
-    description: '`pydantic.RootModel`。`PROBLEM_ERRORS` の例外ごとのモデル（`problem_model`）と `HttpError` のモデル（`HttpErrorProblem`。基底が `ProblemBase` で拡張メンバーを持たない）を、`type` を判別子にした判別子付きユニオンにする。本文を組み立てるのは `problem_of` と例外の変換で、このモデルは `PROBLEM_RESPONSES` で OpenAPI に本文のスキーマを記載するために使用する'
+    description: '`pydantic.RootModel`。`problem_errors` が返却する例外ごとのモデル（`problem_model`）と `HttpError` のモデル（`HttpErrorProblem`。基底が `ProblemBase` で拡張メンバーを持たない）を、`type` を判別子にした判別子付きユニオンにする。本文を組み立てるのは `problem_of` と例外の変換で、このモデルは `PROBLEM_RESPONSES` で OpenAPI に本文のスキーマを記載するために使用する'
     properties:
       - name: root
         title: 本文
@@ -325,4 +334,4 @@ notes:
     | 共通のキーのモデル（`ProblemBase`） | ProblemDetail・共通のキー | `ProblemDetail` の `type`・`title`・`status`・`detail`・`next_steps` | 既存を広げる。`ProblemDetail` の共通のキーを基底へ移す |
     | 判別子付きユニオン（`ProblemDetail`） | ProblemDetail・discriminator・判別子 | `ProblemDetail`、書き込みの `Operation`（`op` の判別子付きユニオン） | 既存を広げる。OpenAPI のスキーマの名前を変えないため、`ProblemDetail` の名前のまま例外ごとのモデルの判別子付きユニオンにする |
     | ルートが加える拡張メンバー（`PROBLEM_ROUTE_FIELDS`） | missing・value・not_served | 読み取り API の `_not_found_fields`（404 に加える値を作る） | 別に新規作成。`_not_found_fields` は値を作り、型を宣言しない |
-    | problem+json で返却する例外（`PROBLEM_ERRORS`） | ProjectIndexError・__subclasses__ | なし | 別に新規作成 |
+    | problem+json で返却する例外（`problem_errors`） | ProjectIndexError・__subclasses__・子クラス | なし | 別に新規作成。手で並べる定数にせず子クラスを集め、例外を追加しても修正する箇所を増やさない |
