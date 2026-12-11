@@ -18,7 +18,9 @@ docs:
   - page: docs/guide/HTTPのAPI.md
     new: false
     change: 文書の取得の応答に YAML の文書のファイルの本文のキーを加え、対象の文書と null になる文書・読み込めないファイルの扱いを記載する。書き込みの API の 403（ReadOnlyKindError）の失敗の本文に errors を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T07:15:18.721159+00:00'
 scope_out:
   - item: dev-docs の画面のサーバーが value を書き出し直した文字列を編集の元にしている箇所と、ReadOnlyKindError の 403 を受けるモデルの置き換え
     reason: 利用する側の dev-docs のリポジトリの変更で、shuhei1101/dev-docs#421・shuhei1101/dev-docs#422 が受け持つ
