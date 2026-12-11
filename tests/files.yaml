@@ -1213,6 +1213,15 @@ files:
   related:
   - to: src/project_index/features/write/direct_commit.py
     type: tests
+- path: unit/project_index/features/write/test_dispatch.py
+  name: 書き込みの後の生成を動かすスクリプトの取り出し元の単体テスト
+  description: 書き込みの dispatch.py の単体テストを受け持ち、書き込みの dispatch.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/dispatch.py
+    type: tests
 - path: unit/project_index/features/write/test_source_config.py
   name: 書き込みの API が配信元の設定を直コミットで書き換えるときの許可・原本の取得・書き換えられないキー・検査の単体テスト
   description: 書き込みの source_config.py の単体テストを受け持ち、書き込みの source_config.py のテストを修正するときに参照する。

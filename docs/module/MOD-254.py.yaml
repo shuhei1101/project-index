@@ -180,6 +180,21 @@ functions:
     returns:
       type: None
       description: なし
+    unit_tests:
+      - name: test_run_generators_when_config_commit
+        case: 正常
+        summary: クローン本体の書く場所は commit のスクリプトで生成を動かす
+        condition: '`main_root`・`config_commit` を持つ配信元で、`worktree` が `None` の書く場所に、`after_write` が生成 1 つの種類の行を指定する'
+        mock: リビジョンを指定したスクリプトの実行（受け取った `at` を記録する）
+        expected: '`at` が `(main_root, config_commit)`'
+        exception: '-'
+      - name: test_run_generators_when_worktree
+        case: 正常
+        summary: ワークツリーの書く場所は作業ツリーのスクリプトで生成を動かす
+        condition: '`test_run_generators_when_config_commit` と同じ配信元で、`worktree` を持つ書く場所を指定する'
+        mock: リビジョンを指定したスクリプトの実行（受け取った `at` を記録する）
+        expected: '`at` が `None`'
+        exception: '-'
   - name: check_before_write
     title: 書き込みの期限の確認
     kind: 関数
@@ -315,3 +330,5 @@ functions:
       type: dict[str, Document]
       description: 配信元の SQLite の表の行の文書を ID で引く辞書を返却する（取得・取り込みの前に断るために使う）
 visibility: internal
+test_files:
+  - tests/unit/project_index/features/write/test_dispatch.py
