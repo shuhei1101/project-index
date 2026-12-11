@@ -18,15 +18,21 @@ docs:
   - page: docs/guide/HTTPのAPI.md
     new: false
     change: 書き込みの API の失敗の本文の kinds・reason の型と、writes[] の replace の本文の文字列のキーを記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T05:15:11.477364+00:00'
   - page: docs/guide/文書のMCP.md
     new: false
     change: write_docs の操作のキーの表に replace の本文の文字列のキーを加え、data との関係と対象の文書を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T05:15:11.477364+00:00'
   - page: content/prompts/mcp/project-index/tools/write-docs.yaml
     new: false
     change: write_docs のツールの description に、replace で YAML の本文の文字列を受けて書き込めることを加える
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T05:15:11.477364+00:00'
 scope_out:
   - item: dev-docs の画面のサーバーが model_extra から kinds・reason を参照する箇所と、replace を data で送信する箇所の置き換え
     reason: 利用する側の dev-docs のリポジトリの変更で、shuhei1101/dev-docs#416・shuhei1101/dev-docs#421 が受け持つ
