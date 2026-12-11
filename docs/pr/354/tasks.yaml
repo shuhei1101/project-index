@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T00:49:15.458024+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-29・MOD-30・MOD-11・MOD-9・MOD-10・MOD-272・MOD-263（起動の警告のログ）・MOD-23（describe の警告）
+    updated_by: planner
+    updated_at: '2026-12-11T01:33:47.454746+00:00'
   - process: ドキュメント修正
     status: todo
     note: docs/guide/ の管理のMCP.md・HTTPのAPI.md・文書のMCP.md・コアコンセプト-プラグイン.md、LAY-73-1・CMD-1、docs/module/index.yaml・README.md
