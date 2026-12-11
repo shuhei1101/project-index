@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import json
 import re
 import sys
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from project_index.shared.hashing import content_hash, value_hash
+from project_index.shared.schema_check import schema_violations
 from tests.integration.server.conftest import (
     F1_BODY,
     METADATA_ONLY_FILES,
@@ -16,12 +19,12 @@ from tests.integration.server.conftest import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
-    from project_index.shared.json_types import YamlObject
+    from project_index.shared.json_types import YamlMapping, YamlObject
     from tests.integration.server.conftest import DirectCommitSource, ServerEnv
 
 URL = "/sources/sample/commits"
+OPENAPI_FILE = Path(__file__).parents[3] / "schemas" / "openapi.json"
 F1_VERSION = value_hash([{"id": "f1", "name": "案内", "path": "f1.md"}, F1_BODY])
 NOTES = {"notes/n1.yaml": "id: n1\nname: メモ 1\n", "notes/n2.yaml": "id: n2\nname: メモ 2\n"}
 
@@ -394,9 +397,20 @@ def test_error_when_sqlite_kind_included(
     assert response.headers["content-type"].startswith("application/problem+json")
     assert [item["path"] for item in data["errors"]] == ["writes[1]"]
     assert "notes_db" in data["errors"][0]["reason"]
+    assert _openapi_violations("ReadOnlyKindErrorProblem", data) == []
     assert _git_state(direct, run_git) == before
     assert run_git(direct.x, "status", "--porcelain").strip() == x_before
     assert db.read_bytes() == db_before
+
+
+def _openapi_violations(name: str, body: object) -> list[str]:
+    """本文を `schemas/openapi.json` の `components.schemas` のスキーマで検証した違反の規則を返却する。"""
+    openapi = cast("YamlMapping", json.loads(OPENAPI_FILE.read_text(encoding="utf-8")))
+    schema: YamlMapping = {
+        "$ref": f"#/components/schemas/{name}",
+        "components": openapi["components"],
+    }
+    return [violation.rule for violation in schema_violations(schema, body)]
 
 
 ENV_DUMP = (
