@@ -99,4 +99,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T02:09:25.544920+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: test_check_project.py に test_normal_when_common_key_type_mismatch を追加、test_serve.py の test_normal_when_metadata_out_of_sync に型に合わない共通のキーの警告を追加。実行範囲の 7 ファイルで 123 件 pass
+    updated_by: planner
+    updated_at: '2026-12-11T02:15:50.276106+00:00'
