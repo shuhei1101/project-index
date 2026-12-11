@@ -1,0 +1,1 @@
+# 文書の取得で YAML の文書のファイルの本文を返却し、ReadOnlyKindError の problem+json に errors を宣言する

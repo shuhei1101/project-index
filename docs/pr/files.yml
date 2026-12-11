@@ -2314,3 +2314,9 @@ files:
   tags:
   - topic:pr
   - pr:365
+- path: 370/README.md
+  name: 'PR #370 目次と概要'
+  description: 'PR #370「文書の取得で YAML の文書のファイルの本文を返却し、ReadOnlyKindError の problem+json に errors を宣言する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:370
