@@ -544,7 +544,7 @@ scenarios:
         A->>AD: reload
         AD->>AD: 裏で再読み込みした配信元の共通のキーの値を型と照合する
         A->>AD: status（再読み込みが済むまで繰り返す）
-        AD-->>A: sample の型に合わない共通のキーの件数と、文書とキーの並び
+        AD-->>A: sample の型に合わない共通のキーの件数
         A->>AD: check_project（sample のパス）
         AD-->>A: 違反 0 件と、型に合わない共通のキーの件数と、文書とキーの並び
         A->>DM: search_docs（source: sample, filter: id が文書 1）
@@ -553,8 +553,8 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 再読み込みが済んだ後の `status` の sample の同期のずれに、型に合わない共通のキーの件数 2 と、文書 1 の `name`・文書 2 の `tags` が並ぶ
-      - '`check_project` が違反 0 件で、索引の同期の件数に型に合わない共通のキーの件数 2 と、同じ文書とキーの並びを返却する'
+      - 再読み込みが済んだ後の `status` の sample の同期のずれに、型に合わない共通のキーの件数 2 がある
+      - '`check_project` が違反 0 件で、索引の同期の件数に型に合わない共通のキーの件数 2 と、内訳に文書 1 の `name`・文書 2 の `tags` を返却する'
       - 型に合わない共通のキーを持つ文書も、`search_docs` で検索・参照できる
       - ほかの同期のずれの件数（管理用の YAML に無いファイル・ID が重なる文書など）は 0 のまま変わらない
     test: test_normal_when_common_key_type_mismatch

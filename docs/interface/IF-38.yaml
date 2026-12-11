@@ -257,6 +257,8 @@ constraints:
   constraint: '`sourceConfig` を含むコミットをプッシュして排他を放した後に、その配信元を管理の MCP の `reload` と同じ処理で再読み込みしてから応答する。`default_ref` がコミットするブランチと違う配信元は、再読み込みしても `default_ref` の設定で配信する（配信に入るのは `default_ref` に取り込まれたとき）'
 - item: 衝突したときの配信元の設定
   constraint: '`baseCommit` を添えた要求が、配信元の設定の `VersionMismatchError` か検査の `ValidationFailedError` で断られたときも制約「衝突の判定」の衝突にする。制約「書き換えられないキー」は、今の `origin/{コミットするブランチ}` の `project-index.yaml` と比べ、違えば衝突にせず断る'
+- item: OpenAPI
+  constraint: 要求のスキーマは `schemas/openapi.json` の `components.schemas.CommitDocumentsBody`、応答のスキーマは `components.schemas.CommitDocumentsResponse`
 flows:
 - name: 正常系
   summary: 書き込みと削除を 1 つのコミットにまとめてプッシュする
@@ -933,6 +935,7 @@ tags:
 - name: action:書き込み
 - name: tool:git
 - name: tool:dev-docs
+- name: tool:openapi
 refs:
 - to: IF-6
   type: references
