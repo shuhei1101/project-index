@@ -23,4 +23,7 @@ scope_out:
   - item: テストのほかの箇所の time.sleep による時刻の空け方（test_reload.py・describe/test_service.py など）
     reason: 要望に含まれない。fail の報告が無く、削除の順に頼るテストでない
     plan: none
+  - item: 設計書 MOD-17 の `ConvertService.convert` の既存の単体テストの `mock` 列（`run_script` と記載、処理とテストは `run_script_at`）
+    reason: 観点『上流・他のページとの矛盾』から外れているが、今回の要望（削除の順と update の結合テスト）に含まれない
+    plan: '#367'
 docs: []
