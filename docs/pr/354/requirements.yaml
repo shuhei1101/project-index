@@ -30,35 +30,51 @@ docs:
   - page: docs/guide/管理のMCP.md
     new: false
     change: status・check_project の出力に共通のキーの型のずれの欄を追加し、接続先のポートの決め方を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T01:40:25.371341+00:00'
   - page: docs/guide/HTTPのAPI.md
     new: false
     change: OpenAPI の範囲に書き込みの API（POST /sources/{source}/commits）を追加し、接続先のポートの決め方を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T01:40:25.371341+00:00'
   - page: docs/guide/文書のMCP.md
     new: false
     change: 引数なしの describe の warnings の同期のずれに型に合わない共通のキーを追加し、接続先のポートの決め方を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T01:40:25.371341+00:00'
   - page: docs/guide/コアコンセプト-プラグイン.md
     new: false
     change: .mcp.json の接続先のポートの決め方を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T01:40:25.371341+00:00'
   - page: docs/layout/LAY-73-1.yaml
     new: false
     change: schemas/openapi.json の中身に書き込みの API を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T01:40:25.371341+00:00'
   - page: docs/dev-command/CMD-1.yaml
     new: false
     change: OpenAPI を再作成する条件に書き込みの API のルート・モデルの変更を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T01:40:25.371341+00:00'
   - page: docs/module/index.yaml
     new: false
     change: MOD-267〜MOD-270 の行を MOD-266 と MOD-271 の間に追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T01:40:25.371341+00:00'
   - page: docs/module/README.md
     new: false
     change: index.yaml から再生成する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T01:40:25.371341+00:00'
 scope_out:
   - item: dev-docs の project-index.openapi.json の複製と、書き込みの API の応答を生成したモデルで検証するようにする変更
     reason: dev-docs のリポジトリの変更で、この作業 PR が配置する schemas/openapi.json を前提にする
