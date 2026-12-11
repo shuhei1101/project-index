@@ -1,6 +1,6 @@
 id: MOD-29
 title: 索引のサーバー / 文書のストア / store.py
-lead: 文書のキャッシュ・ID の引き当て・種類のスキーマ・文書の場所と、メタデータのずれの確かめを受け持ち、文書のストアの store.py を修正するときに参照する。
+lead: 読む場所ごとの文書の読み込みと、ID の引き当て・種類のスキーマ・文書の場所を受け持ち、文書のストアの store.py を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
@@ -20,30 +20,15 @@ diagrams:
         文書のストア ..> 読み込みの結果 : 返す
         文書のストア ..> スキーマの参照の解決
         メタデータのずれの確かめ ..> 文書のストア
-        メタデータのずれの確かめ ..> metadataの列の欠け
-        メタデータのずれの確かめ ..> 索引に無いファイル
-        メタデータのずれの確かめ ..> 型に合わない共通のキーの行
-        メタデータのずれの確かめ ..> メタデータのずれ : 返す
-        class メタデータのずれの確かめ {
-          <<function>>
-        }
-        class metadataの列の欠け {
-          <<function>>
-        }
-        class 索引に無いファイル {
-          <<function>>
-        }
-        class 型に合わない共通のキーの行 {
-          <<function>>
-        }
-        class メタデータのずれ {
-          <<dataclass>>
-        }
+        文書のストア ..> ファイルのキャッシュ
+        文書のストア ..> リビジョンのキャッシュ
+        文書のストア ..> スキーマのキャッシュ
+        文書のストア ..> ファイルの日時のキャッシュ
+        文書のストア ..> ワークツリーのたどり
+        文書のストア ..> リビジョンの読み込みの結果の保持
+        文書のストア ..> SQLiteの表の行の文書
         class 文書のストア {
           <<class>>
-        }
-        class スキーマの参照の解決 {
-          <<function>>
         }
         class ファイルの収集 {
           <<function>>
@@ -57,15 +42,46 @@ diagrams:
         class 読み込みの結果 {
           <<dataclass>>
         }
-        click metadataの列の欠け href "id:MOD-25#functions[missing_ref_fields]"
-        click 索引に無いファイル href "id:MOD-27#functions[unindexed_files]"
-        click 型に合わない共通のキーの行 href "id:MOD-354-1#functions[mismatched_common_key_lines]"
-        click メタデータのずれ href "id:MOD-30#data_models[SyncReport]"
-        click スキーマの参照の解決 href "id:MOD-352-3#functions[resolve_schema_refs]"
+        class スキーマの参照の解決 {
+          <<function>>
+        }
+        class メタデータのずれの確かめ {
+          <<function>>
+        }
+        class ファイルのキャッシュ {
+          <<class>>
+        }
+        class リビジョンのキャッシュ {
+          <<class>>
+        }
+        class スキーマのキャッシュ {
+          <<class>>
+        }
+        class ファイルの日時のキャッシュ {
+          <<class>>
+        }
+        class ワークツリーのたどり {
+          <<class>>
+        }
+        class リビジョンの読み込みの結果の保持 {
+          <<class>>
+        }
+        class SQLiteの表の行の文書 {
+          <<class>>
+        }
         click ファイルの収集 href "id:MOD-27#functions[collect_files]"
         click ファイルの読み込み href "id:MOD-27#functions[load_file]"
         click 文書 href "id:MOD-30#data_models[Document]"
         click 読み込みの結果 href "id:MOD-30#data_models[LoadResult]"
+        click スキーマの参照の解決 href "id:MOD-352-3#functions[resolve_schema_refs]"
+        click メタデータのずれの確かめ href "id:MOD-356-2#functions[check_sync]"
+        click ファイルのキャッシュ href "id:MOD-356-4#classes[FileCache]"
+        click リビジョンのキャッシュ href "id:MOD-356-3#classes[RevisionCache]"
+        click スキーマのキャッシュ href "id:MOD-356-8#classes[SchemaCache]"
+        click ファイルの日時のキャッシュ href "id:MOD-356-9#classes[FileDatesCache]"
+        click ワークツリーのたどり href "id:MOD-356-5#classes[WorktreeWalks]"
+        click リビジョンの読み込みの結果の保持 href "id:MOD-356-6#classes[RevisionLoads]"
+        click SQLiteの表の行の文書 href "id:MOD-356-7#classes[SqliteDocuments]"
 classes:
   - name: DocumentStore
     title: 文書のストア
@@ -75,8 +91,8 @@ classes:
     summary: 読む場所（`Target`）ごとに文書を集め、ファイルごとに結果をキャッシュする
     description: |-
       キャッシュのキーはファイルの絶対パス・文書の行の ID・文書の行の定義のハッシュ。更新日時（`st_mtime_ns`）と大きさが変わったファイルだけを再読み込みする。
-      `ref` を持つ読む場所は、ファイルの blob の SHA と日時をキーの照合に使い、commit をまたいで変わらないファイルの結果を使い回す（`_revision_files`）。
-      ワークツリーの設定で文書の行（`metadata`・`schema` など）が変わったときは、行の定義のハッシュが変わるので、`clear` を通らずに前の行で読んだ結果を使わない。行の定義のハッシュは `_table_hash`（`DocumentTable` の全ての項目の `repr` の SHA-256）。
+      `ref` を持つ読む場所は、ファイルの blob の SHA と日時をキーの照合に使い、commit をまたいで変わらないファイルの結果を使い回す（`RevisionCache._revision_files`）。
+      ワークツリーの設定で文書の行（`metadata`・`schema` など）が変わったときは、行の定義のハッシュが変わるので、`clear` を通らずに前の行で読んだ結果を使わない。行の定義のハッシュは `table_hash`（`DocumentTable` の全ての項目の `repr` の SHA-256）。
     kind: クラス
     properties:
       - name: snapshots
@@ -84,101 +100,47 @@ classes:
         type: SnapshotStore
         access: 公開
         description: '`ref` のある `Target` を読むときに使う'
-      - name: _files
-        title: ファイルのキャッシュ
-        type: dict[tuple[Path, str, str], tuple[int, int, list[Document], list[LoadProblem], tuple[tuple[str, int, int], ...]]]
-        access: 内部 (_)
-        description: (絶対パス, 文書の行の ID, 文書の行の定義のハッシュ) → (更新日時, 大きさ, 文書, 理由, 文書が指す本文のファイルの (パス, 更新日時, 大きさ) のパスの順の並び)
-      - name: _seen_keys
-        title: 読んだ場所ごとの収集のキー
-        type: dict[tuple[Path, frozenset[str]], set[tuple[Path, str, str]]]
-        access: 内部 (_)
-        description: (読むフォルダ, 読んだ行の ID の集合) → 前回の読み込みの収集で当たった `_files` のキー。手順 5 で、前回あって今回無いキーだけを捨てるために使う。辞書の読み書きは `_lock` の中でする
-      - name: _keys_by_path
-        title: パスごとのキー
-        type: dict[Path, set[tuple[Path, str, str]]]
-        access: 内部 (_)
-        description: 絶対パス → そのパスを持つ `_files` のキー（行ごと）。`invalidate` が `_files` 全体をたどらずに引く。`_files` へ入れる・捨てるときに一緒に更新する
-      - name: _schemas
-        title: スキーマのキャッシュ
-        type: dict[Path, tuple[int, int, YamlObject]]
-        access: 内部 (_)
-        description: スキーマの絶対パス → (更新日時, 大きさ, 読んだスキーマ)。ワークツリーの読む場所が使う
-      - name: _revision_schemas
-        title: リビジョンのスキーマのキャッシュ
-        type: dict[tuple[Path, str, str], YamlObject]
-        access: 内部 (_)
-        description: (`repo_root`, 解いた commit, スキーマのファイルの `repo_root` からの相対パス) → `$ref` を解いたスキーマ。commit のファイルは書き換わらないので、ファイルの `stat` を取らずに引く。相対パスは `source.root.relative_to(repo_root) / table.schema_path` で、同じリポジトリの `root` の違う配信元を分ける
-      - name: _dates
-        title: 日時のキャッシュ
-        type: dict[tuple[Path, str, str], dict[str, FileDates]]
-        access: 内部 (_)
-        description: (作業ツリー, 解いた commit, 配信元の `root` の `repo_root` からの相対パス) → 配信元の直下からのパスに直した履歴の『ファイルの日時』の結果。commit が変わればキーが変わり、同じリポジトリの `root` の違う配信元を分ける
-      - name: _revision_files
-        title: リビジョンのファイルのキャッシュ
-        type: dict[tuple[Path, str, str, str, str], tuple[str, tuple[tuple[str, str], ...], tuple[tuple[str, FileDates | None], ...], list[Document], list[LoadProblem]]]
-        access: 内部 (_)
-        description: |-
-          (`repo_root`, 配信元の ID, ファイルの `repo_root` からの相対パス, 文書の行の ID, 文書の行の定義のハッシュ) → (ファイルの blob の SHA, 文書が指す本文のファイルの (パス, blob の SHA) のパスの順の並び, ファイルと本文のファイルの (パス, 日時) の並び, 文書, 理由)。
-          `ref` を持つ読む場所が使い、commit をまたいで、blob と日時の変わらないファイルの読み込みを使い回す。
-          中身は commit の blob と文書の行の定義で決まり古くならないので、`clear` では空にしない。
-          文書の行の定義のハッシュは `DocumentTable` の全ての項目の `repr` の SHA-256 で、`paths`・`metadata` などが変われば別のキーになる
-      - name: _trees
-        title: commit のファイルの blob のキャッシュ
-        type: dict[tuple[Path, str], dict[str, str]]
-        access: 内部 (_)
-        description: (`repo_root`, 解いた commit) → `repo_root` からの相対パス → blob の SHA。通常のファイル（`100644`・`100755`）と、リンク先が同じ commit の通常のファイルのシンボリックリンク（`120000`。値はリンク先の blob の SHA）だけを持ち、サブモジュールとリンク先の無いシンボリックリンクは持たない。`TREE_KEEP` 件を超えたら古く入れたものから捨てる。commit の中身は変わらないので、`clear` では空にしない
-      - name: _lock
-        title: 排他
-        type: threading.Lock
-        access: 内部 (_)
-        description: キャッシュの辞書の読み書きを守る（ファイルの読み込みはロックの外で行う）
-      - name: _worktrees
-        title: ワークツリーのたどった結果
-        type: dict[Path, _WorktreeWalk]
-        access: 内部 (_)
-        description: 'ワークツリーの読むフォルダ → ファイルの一覧・フォルダごとの更新日時・行の定義のハッシュごとの収集の結果。`_WorktreeWalk` はこのファイルの中の `@dataclass(slots=True)`（`files: list[str]`・`folders: dict[str, int]`・`collected: dict[str, list[str]]`）'
-      - name: _worktree_locks
-        title: ワークツリーごとの排他
-        type: dict[Path, threading.Lock]
-        access: 内部 (_)
-        description: 同じワークツリーのたどりと読み込みを 1 つずつにする。後から来た呼び出しは先の読み込みの終わりを待ち、その結果を使う。辞書への追加は `_lock` の中で行う
-      - name: _startup_schemas
-        title: 起動時のスキーマのキャッシュ
-        type: dict[tuple[str, str, str], YamlObject]
-        access: 内部 (_)
-        description: (配信元の ID, 行の ID, 行の定義のハッシュ) → `$ref` を解いた起動時のスキーマ。ワークツリーの設定で作り直した配信元と配信中の配信元は、行の `schema`（`SchemaRef` の `ref` など）が違えば別のキーになる
-      - name: _generation
-        title: clear の回数
-        type: int
-        access: 内部 (_)
-        description: '`clear` のたびに 1 つ増やす。`clear` の前に解き始めた起動時のスキーマを `_startup_schemas` に書き戻さないために使う'
       - name: gate
         title: 裏の処理の関所
         type: BackgroundGate
         access: 公開
         default: BackgroundGate()
         description: 裏の検査が読むとき、要求の応答中はファイル 1 件ごとに休ませる（起動のときに `Handlers.gate` を渡す）
-      - name: _blob_readers
-        title: blob の読み取り
-        type: dict[Path, BlobReader]
+      - name: _file_cache
+        title: ファイルのキャッシュ
+        type: FileCache
         access: 内部 (_)
-        description: '`repo_root` → 履歴の blob の読み取り。`from_blobs` の `load` が初めてそのリポジトリを読むときに作り、捨てない（子プロセスはリポジトリごとに 1 本）'
-      - name: _collected
-        title: commit の収集の結果
-        type: dict[tuple[Path, str, str, str], list[str]]
+        description: '[ファイルのキャッシュ](id:MOD-356-4#classes[FileCache])。`gate` を指定して作る'
+      - name: _revision_cache
+        title: リビジョンのキャッシュ
+        type: RevisionCache
         access: 内部 (_)
-        description: (`repo_root`, 配信元の ID, 解いた commit, 文書の行の定義のハッシュ) → 『ファイルの収集』の結果。commit の中身と行の定義で決まり古くならないので `clear` では空にしない。`_trees` から捨てた (`repo_root`, commit) の要素も一緒に捨て、`TREE_KEEP` 件の commit の分に抑える
+        description: '[リビジョンのキャッシュ](id:MOD-356-3#classes[RevisionCache])。`gate` を指定して作る'
+      - name: _schema_cache
+        title: スキーマのキャッシュ
+        type: SchemaCache
+        access: 内部 (_)
+        description: '[スキーマのキャッシュ](id:MOD-356-8#classes[SchemaCache])'
+      - name: _dates_cache
+        title: ファイルの日時のキャッシュ
+        type: FileDatesCache
+        access: 内部 (_)
+        description: '[ファイルの日時のキャッシュ](id:MOD-356-9#classes[FileDatesCache])'
+      - name: _worktree_walks
+        title: ワークツリーのたどり
+        type: WorktreeWalks
+        access: 内部 (_)
+        description: '[ワークツリーのたどり](id:MOD-356-5#classes[WorktreeWalks])'
       - name: _revision_loads
-        title: リビジョンの読み込みの結果
-        type: dict[tuple[Path, str], OrderedDict[tuple[str, tuple[str, ...]], _RevisionLoad]]
+        title: リビジョンの読み込みの結果の保持
+        type: RevisionLoads
         access: 内部 (_)
-        description: '(`repo_root`, 配信元の ID) → 使用した順の (解いた commit, 読んだ文書の行の定義のハッシュの並び) → 読み込みの結果。`_RevisionLoad` はこのファイルの中の `@dataclass(slots=True, frozen=True)`（`result: LoadResult`・`pages: dict[str, Document]`・`files: dict[str, Document]`・`file_ids: dict[tuple[str, str], Document]`）。commit の中身と行の定義で決まり古くならないので `clear` では空にしない。(`repo_root`, 配信元の ID) ごとに `REVISION_LOAD_KEEP` 件まで持つ。辞書の読み書きは `_lock` の中でする'
-      - name: _sqlite_rows
-        title: SQLite の表の行のキャッシュ
-        type: dict[str, SqliteRowCache]
+        description: '[リビジョンの読み込みの結果の保持](id:MOD-356-6#classes[RevisionLoads])'
+      - name: _sqlite
+        title: SQLite の表の行の文書
+        type: SqliteDocuments
         access: 内部 (_)
-        description: 配信元の ID → `SqliteRowCache`。ワークツリー・リビジョンごとに分けない
+        description: '[SQLite の表の行の文書](id:MOD-356-7#classes[SqliteDocuments])'
     methods:
       - name: load
         title: 文書を集める
@@ -219,28 +181,28 @@ classes:
           type: LoadResult
           description: 集めた文書と読めなかったファイル
         process: |-
-          `target.ref` があり `files` が `None` の場合、`_revision_loads` を (`repo_root`, 配信元の ID) と (読む場所の commit, 読む文書の行の定義のハッシュの並び) で引き、該当すれば手順 1〜6 をせずに保持した `LoadResult` を返却する（使用した順の末尾へ移す）。`from_blobs` の真偽はキーに含めない（同じ commit と行の定義なら同じ文書になる）
+          `target.ref` があり `files` が `None` の場合、`RevisionLoads._revision_loads` を (`repo_root`, 配信元の ID) と (読む場所の commit, 読む文書の行の定義のハッシュの並び) で引き、該当すれば手順 1〜6 をせずに保持した `LoadResult` を返却する（使用した順の末尾へ移す）。`from_blobs` の真偽はキーに含めない（同じ commit と行の定義なら同じ文書になる）
 
           1. 読むフォルダを決める
              - `target.ref` が `None` の場合、`target.base`
              - `target.ref` があり、`from_blobs` が偽か `files` がある場合、読む場所の commit（下の「読む場所の commit」）を `snapshots.checkout` で書き出し、その下に `source.root` の `repo_root` からの相対パスをつなぐ
-             - `target.ref` があり、`from_blobs` が真で `files` が `None` の場合、書き出さずに `source.root` にする。手順 4 のファイルは、読む場所の commit のファイルの blob（`_trees`）のうち `source.root` の下にあり『たどるパスの判定』に当たるパスを、`source.root` からのパスにして得る（`walk_files` でたどらない）
+             - `target.ref` があり、`from_blobs` が真で `files` が `None` の場合、書き出さずに `source.root` にする。手順 4 のファイルは、読む場所の commit のファイルの blob（`RevisionCache._trees`）のうち `source.root` の下にあり『たどるパスの判定』に当たるパスを、`source.root` からのパスにして得る（`walk_files` でたどらない）
           2. 文書の行を決める。`kinds` があれば `source.table` で引き（無い種類は `UnknownKindError`）、無ければ `enabled` の全ての行
-          3. Git の配信元の場合、履歴の『ファイルの日時』を `_dates` から作業ツリー・commit・配信元の `root` の `repo_root` からの相対パスで引く。無ければ、作業ツリー（ワークツリーか `repo_root`）と commit（`ref` があれば読む場所の commit、無ければ作業ツリーの `HEAD` を解いた SHA）で呼び、配信元の直下からのパスに直してキャッシュする
+          3. Git の配信元の場合、履歴の『ファイルの日時』を `FileDatesCache._dates` から作業ツリー・commit・配信元の `root` の `repo_root` からの相対パスで引く。無ければ、作業ツリー（ワークツリーか `repo_root`）と commit（`ref` があれば読む場所の commit、無ければ作業ツリーの `HEAD` を解いた SHA）で呼び、配信元の直下からのパスに直してキャッシュする
           4. 読むフォルダのファイルを、`files` が無ければ `walk_files` で 1 回だけたどって得る。行ごとにそのパスを渡して『ファイルの収集』でファイルを集める。集めたファイル 1 件ごとの照合と読み込み（下の 2 つ）は、裏の処理の関所の裏の処理の 1 件（`gate.unit`。裏の処理のスレッドでなければ何もしない）の中で行う
-             - `target.worktree` があり `target.ref` と `files` が `None` の場合、手順 4・5 をワークツリーごとの排他（`_worktree_locks`）の中で行い、たどった結果を `_worktrees` に持つ。排他を待った秒数を今の要求の記録に足す（`current_record().add_lock_wait`。要求の外なら足さない）
-               - `_worktrees` に無い場合、『フォルダごとの列挙』でたどり、ファイルの一覧と、フォルダごとの更新日時を記録する。手順 7 の前に `[info]` ワークツリーを読み込んだ（配信元・ワークツリーのパス・秒数）を書く
-               - `_worktrees` にある場合、記録したフォルダごとに `stat` を取る。更新日時が変わった・無くなったフォルダがあればたどり直して置き換え、無ければ記録したファイルの一覧を使う（たどり直しではログを書かない）
-               - 『ファイルの収集』の結果を、行の定義のハッシュごとに `_worktrees` に持ち、ファイルの一覧が変わらなければ集め直さない
-               - 読み込みを終えたら `_worktrees` の末尾に入れ（使った順）、`WORKTREE_KEEP` 件を超えたら先頭から捨てる（そのワークツリーの `_worktree_locks` も除く）。捨てたワークツリーは、次に指されたときに初めての読み込みとして再読み込みする
-             - `target.ref` が `None` の場合、ファイルごとに `stat` を取る。`_files` を (絶対パス, 行の ID, 行の定義のハッシュ) で引き、更新日時と大きさが同じで、理由に `missing_body_file` が無く、本文のファイルの (パス, 更新日時, 大きさ) も同じならキャッシュした結果を使い、それ以外は『ファイルの読み込み』で読んで `_files` を置き換える
-             - `target.ref` がある場合、読む場所の commit のファイルの blob の SHA を `_trees` から引く（無ければ `git ls-tree -r --full-tree {commit}` を 1 回だけ起動してキャッシュする）。`_revision_files` の blob の SHA が同じで、理由に `missing_body_file` が無く、本文のファイルの (パス, blob の SHA) と、ファイルと本文のファイルの日時（手順 3）も同じならキャッシュした結果を使い、それ以外は『ファイルの読み込み』で読んで `_revision_files` を置き換える。blob の SHA が無いファイルは読まない
-                         - `from_blobs` が真で書き出さない場合、『ファイルの読み込み』の代わりに、ファイルの blob の内容を `_blob_readers` の `repo_root` の blob の読み取り（無ければ作る）の『blobの文字列』で読み、『文字列からの文書の組み立て』（`root` は `source.root`）で文書にする。本文のファイルは、同じ commit の `_trees` の blob を同じ読み取りで読む関数（`read_body`）で読む。UTF-8 で読めないファイルは、『ファイルの読み込み』と同じく `unreadable` の理由にする
-                         - 行ごとの『ファイルの収集』の結果を `_collected` に (`repo_root`, 配信元の ID, 読む場所の commit, 行の定義のハッシュ) で持ち、当たれば集め直さない（書き出しを読むときも同じ）
-          5. `_seen_keys` を (読むフォルダ, 読んだ行の ID の集合) で引き、前回の収集で当たり今回当たらなかった `_files` のキーだけを削除する（削除されたファイルと、行の定義が変わる前のキー。`_keys_by_path` からも除く）。今回当たったキーで `_seen_keys` を置き換える。`_files` 全体はたどらず、たどったキーの数（前回のキーの数）を今の要求の記録に足す（`current_record().add_scanned`。要求の外なら足さない）。
-             `target.ref` がある場合は、読んだ行ごとに、`_revision_files` のキーのうち `repo_root`・配信元の ID・行の ID が同じで、今回の commit のファイルに当たらないもの、または行の定義のハッシュが違うものを削除する（`_revision_files` を今の commit と行の定義のファイルの数に抑える）
+             - `target.worktree` があり `target.ref` と `files` が `None` の場合、手順 4・5 をワークツリーごとの排他（`WorktreeWalks._worktree_locks`）の中で行い、たどった結果を `WorktreeWalks._worktrees` に持つ。排他を待った秒数を今の要求の記録に足す（`current_record().add_lock_wait`。要求の外なら足さない）
+               - `WorktreeWalks._worktrees` に無い場合、『フォルダごとの列挙』でたどり、ファイルの一覧と、フォルダごとの更新日時を記録する。手順 7 の前に `[info]` ワークツリーを読み込んだ（配信元・ワークツリーのパス・秒数）を書く
+               - `WorktreeWalks._worktrees` にある場合、記録したフォルダごとに `stat` を取る。更新日時が変わった・無くなったフォルダがあればたどり直して置き換え、無ければ記録したファイルの一覧を使う（たどり直しではログを書かない）
+               - 『ファイルの収集』の結果を、行の定義のハッシュごとに `WorktreeWalks._worktrees` に持ち、ファイルの一覧が変わらなければ集め直さない
+               - 読み込みを終えたら `WorktreeWalks._worktrees` の末尾に入れ（使った順）、`WORKTREE_KEEP` 件を超えたら先頭から捨てる（そのワークツリーの `WorktreeWalks._worktree_locks` も除く）。捨てたワークツリーは、次に指されたときに初めての読み込みとして再読み込みする
+             - `target.ref` が `None` の場合、ファイルごとに `stat` を取る。`FileCache._files` を (絶対パス, 行の ID, 行の定義のハッシュ) で引き、更新日時と大きさが同じで、理由に `missing_body_file` が無く、本文のファイルの (パス, 更新日時, 大きさ) も同じならキャッシュした結果を使い、それ以外は『ファイルの読み込み』で読んで `FileCache._files` を置き換える
+             - `target.ref` がある場合、読む場所の commit のファイルの blob の SHA を `RevisionCache._trees` から引く（無ければ `git ls-tree -r --full-tree {commit}` を 1 回だけ起動してキャッシュする）。`RevisionCache._revision_files` の blob の SHA が同じで、理由に `missing_body_file` が無く、本文のファイルの (パス, blob の SHA) と、ファイルと本文のファイルの日時（手順 3）も同じならキャッシュした結果を使い、それ以外は『ファイルの読み込み』で読んで `RevisionCache._revision_files` を置き換える。blob の SHA が無いファイルは読まない
+                         - `from_blobs` が真で書き出さない場合、『ファイルの読み込み』の代わりに、ファイルの blob の内容を `RevisionCache._blob_readers` の `repo_root` の blob の読み取り（無ければ作る）の『blobの文字列』で読み、『文字列からの文書の組み立て』（`root` は `source.root`）で文書にする。本文のファイルは、同じ commit の `RevisionCache._trees` の blob を同じ読み取りで読む関数（`read_body`）で読む。UTF-8 で読めないファイルは、『ファイルの読み込み』と同じく `unreadable` の理由にする
+                         - 行ごとの『ファイルの収集』の結果を `RevisionCache._collected` に (`repo_root`, 配信元の ID, 読む場所の commit, 行の定義のハッシュ) で持ち、当たれば集め直さない（書き出しを読むときも同じ）
+          5. `FileCache._seen_keys` を (読むフォルダ, 読んだ行の ID の集合) で引き、前回の収集で当たり今回当たらなかった `FileCache._files` のキーだけを削除する（削除されたファイルと、行の定義が変わる前のキー。`FileCache._keys_by_path` からも除く）。今回当たったキーで `FileCache._seen_keys` を置き換える。`FileCache._files` 全体はたどらず、たどったキーの数（前回のキーの数）を今の要求の記録に足す（`current_record().add_scanned`。要求の外なら足さない）。
+             `target.ref` がある場合は、読んだ行ごとに、`RevisionCache._revision_files` のキーのうち `repo_root`・配信元の ID・行の ID が同じで、今回の commit のファイルに当たらないもの、または行の定義のハッシュが違うものを削除する（`RevisionCache._revision_files` を今の commit と行の定義のファイルの数に抑える）
           6. 行の順に文書を並べ、先に現れた ID を残して、後に現れた同じ ID の文書を `duplicate_id` にする（`detail` に ID と先の文書のファイル）。除外した文書は `duplicates` に行の順で入れる
-          7. `target.ref` があり `files` が `None` の場合、結果を文書のページの索引（`find_page` の「文書のページの索引」）とともに `_revision_loads` の末尾に入れ、(`repo_root`, 配信元の ID) ごとに `REVISION_LOAD_KEEP` 件を超えたら先頭（最も前に使用した commit）から捨てる。`LoadResult` を返却する
+          7. `target.ref` があり `files` が `None` の場合、結果を文書のページの索引（`find_page` の「文書のページの索引」）とともに `RevisionLoads._revision_loads` の末尾に入れ、(`repo_root`, 配信元の ID) ごとに `REVISION_LOAD_KEEP` 件を超えたら先頭（最も前に使用した commit）から捨てる。`LoadResult` を返却する
 
           読む場所の commit は、`target.commit` があればそのまま使い、無ければ `target.ref` を履歴の『リビジョンの解決』（`date_base` は配信元の `default_ref`）で解く。
           1 回の `load` の中では、手順 1 と手順 3 で同じ commit を使い、解き直さない。
@@ -365,7 +327,7 @@ classes:
             summary: 行の定義が変わると再読み込みする
             condition: '行 `rules` の文書 `rules/a.yaml` が列 `refs` に `b` を持つ。`metadata` に `related` の対応が無い行の配信元で `load` した後、同じ ID・同じ `root` で `metadata` に `related: refs` を加えた行の配信元で `load` する。ファイルは書き換えない'
             mock: '`load_file`（本物を包んで呼ばれたパスを記録する）'
-            expected: 2 回目に `load_file` が `rules/a.yaml` で呼ばれ、`a` の `metadata["related"]` が `b` を指す。`_files` に `rules/a.yaml` のキーが 1 つだけ残る
+            expected: 2 回目に `load_file` が `rules/a.yaml` で呼ばれ、`a` の `metadata["related"]` が `b` を指す。`FileCache._files` に `rules/a.yaml` のキーが 1 つだけ残る
             exception: '-'
           - name: test_document_store_load_when_from_blobs
             case: 正常
@@ -501,13 +463,13 @@ classes:
           description: JSON Schema
         process: |-
           1. `source.table(kind)` で行を引く
-          2. `target.ref` と `target.worktree` がどちらも `None` の場合と、行の `schema_path` が `SchemaRef` の場合、起動時のスキーマを返す（読む場所によらず参照したリビジョンのスキーマ）。起動時のスキーマは `target.source`（ワークツリーでは、ワークツリーの設定で作り直した配信元）が設定を読んだときに解いたスキーマ。`$ref` を解いた起動時のスキーマは `_startup_schemas` に (配信元の ID, 行の ID, 行の定義のハッシュ) でキャッシュし、呼ぶたびに解き直さない。解き始めたときの `_generation` と解き終えたときの `_generation` が違う（その間に `clear` された）場合は、結果を返すがキャッシュしない
-          3. `target.ref` がある場合、`repo_root`・読む場所の commit（`load` と同じ）・スキーマのファイル（設定ファイルのフォルダからの相対パスを `source.config_path` で `root` からにしたもの）の `repo_root` からの相対パスで `_revision_schemas` を引き、当たればそのまま返す（リビジョンの書き出しとファイルの `stat` をしない）。
-             当たらなければ、`load` と同じ読むフォルダの `source.config_path(schema_path)` を『YAMLの読み込み』で読み、`$ref` を解いた結果を `_revision_schemas` にキャッシュする
+          2. `target.ref` と `target.worktree` がどちらも `None` の場合と、行の `schema_path` が `SchemaRef` の場合、起動時のスキーマを返す（読む場所によらず参照したリビジョンのスキーマ）。起動時のスキーマは `target.source`（ワークツリーでは、ワークツリーの設定で作り直した配信元）が設定を読んだときに解いたスキーマ。`$ref` を解いた起動時のスキーマは `SchemaCache._startup_schemas` に (配信元の ID, 行の ID, 行の定義のハッシュ) でキャッシュし、呼ぶたびに解き直さない。解き始めたときの `SchemaCache._generation` と解き終えたときの `SchemaCache._generation` が違う（その間に `clear` された）場合は、結果を返すがキャッシュしない
+          3. `target.ref` がある場合、`repo_root`・読む場所の commit（`load` と同じ）・スキーマのファイル（設定ファイルのフォルダからの相対パスを `source.config_path` で `root` からにしたもの）の `repo_root` からの相対パスで `SchemaCache._revision_schemas` を引き、当たればそのまま返す（リビジョンの書き出しとファイルの `stat` をしない）。
+             当たらなければ、`load` と同じ読むフォルダの `source.config_path(schema_path)` を『YAMLの読み込み』で読み、`$ref` を解いた結果を `SchemaCache._revision_schemas` にキャッシュする
              - ファイルが無い・読めない場合、手順 2 のスキーマを使い、キャッシュしない
-          4. ワークツリーの場合、読むフォルダの `source.config_path(schema_path)` を `_schemas` から引き、更新日時か大きさが違えば『YAMLの読み込み』で再読み込みする
+          4. ワークツリーの場合、読むフォルダの `source.config_path(schema_path)` を `SchemaCache._schemas` から引き、更新日時か大きさが違えば『YAMLの読み込み』で再読み込みする
              - ファイルが無い・読めない場合、手順 2 のスキーマを使う
-          5. `$ref` を解いたスキーマを返す（スキーマの参照の解決。基準は手順 2〜4 で使った `schema_path`）。ワークツリーで解いた結果は `_schemas` にキャッシュする
+          5. `$ref` を解いたスキーマを返す（スキーマの参照の解決。基準は手順 2〜4 で使った `schema_path`）。ワークツリーで解いた結果は `SchemaCache._schemas` にキャッシュする
         exceptions:
           - name: UnknownKindError
             condition: '`kind` が有効な文書の行に無い'
@@ -633,7 +595,7 @@ classes:
         kind: メソッド
         scope: public
         thread_safe: true
-        side_effects: '`_files` と `_schemas` から該当のキーを削除する'
+        side_effects: '`FileCache._files` と `SchemaCache._schemas` から該当のキーを削除する'
         args:
           - name: paths
             title: ファイル
@@ -645,8 +607,8 @@ classes:
           type: None
           description: '-'
         process: |-
-          1. 渡されたパスごとに `_keys_by_path` から `_files` のキー（全ての文書の行）を取り出して削除する（`_files` 全体はたどらない）
-          2. 渡されたパスの `_schemas` のキーを削除する
+          1. 渡されたパスごとに `FileCache._keys_by_path` から `FileCache._files` のキー（全ての文書の行）を取り出して削除する（`FileCache._files` 全体はたどらない）
+          2. 渡されたパスの `SchemaCache._schemas` のキーを削除する
         unit_tests:
           - name: test_document_store_invalidate
             case: 正常
@@ -668,13 +630,13 @@ classes:
         kind: メソッド
         scope: public
         thread_safe: true
-        side_effects: '`_files`・`_schemas`・`_revision_schemas`・`_dates` を空にする（`_revision_files`・`_trees` は残す）'
+        side_effects: '`FileCache._files`・`SchemaCache._schemas`・`SchemaCache._revision_schemas`・`FileDatesCache._dates` を空にする（`RevisionCache._revision_files`・`RevisionCache._trees` は残す）'
         returns:
           type: None
           description: '-'
         process: |-
-          1. `_files`・`_schemas`・`_revision_schemas`・`_dates`・`_startup_schemas`・`_worktrees` を空にし、`_generation` を 1 つ増やす（起動の『配信元の再読み込み』と『配信元のキャッシュの破棄』が呼ぶ）
-          2. `_revision_files`・`_trees` は、commit の blob と文書の行の定義で中身が決まり古くならないので残す
+          1. `FileCache._files`・`SchemaCache._schemas`・`SchemaCache._revision_schemas`・`FileDatesCache._dates`・`SchemaCache._startup_schemas`・`WorktreeWalks._worktrees` を空にし、`SchemaCache._generation` を 1 つ増やす（起動の『配信元の再読み込み』と『配信元のキャッシュの破棄』が呼ぶ）
+          2. `RevisionCache._revision_files`・`RevisionCache._trees` は、commit の blob と文書の行の定義で中身が決まり古くならないので残す
       - name: location
         title: 文書の場所
         summary: 文書のファイルの絶対パスを返す。リビジョンを読んだ文書は返さない
@@ -737,8 +699,8 @@ classes:
             description: '`worktree` を持つ読む場所'
         returns:
           type: bool
-          description: '`target.base` が `_worktrees` にあれば `True`'
-        process: 1. `_lock` の中で `target.base` が `_worktrees` にあるかを返す（ファイルの `stat` をしない）
+          description: '`target.base` が `WorktreeWalks._worktrees` にあれば `True`'
+        process: 1. `_lock` の中で `target.base` が `WorktreeWalks._worktrees` にあるかを返す（ファイルの `stat` をしない）
         unit_tests:
           - name: test_document_store_has_worktree
             case: 正常
@@ -778,7 +740,7 @@ classes:
           description: 該当する文書。無ければ `None`
         process: |-
           1. `load(target)` を呼ぶ
-          2. `target.ref` がある場合、`_revision_loads` のその読み込みの文書のページの索引で引く（文書の数によらず辞書を 1〜2 回引くだけにする）
+          2. `target.ref` がある場合、`RevisionLoads._revision_loads` のその読み込みの文書のページの索引で引く（文書の数によらず辞書を 1〜2 回引くだけにする）
              - `doc_id` がある場合、`file_ids` を (`page`, `doc_id`) で引く
              - 無い場合、`pages` を `page` で引き、無ければ `files` を `page` で引く
           3. `target.ref` が無い場合、`load` の文書をこのファイルの関数『文書のページの特定』（`find_page`）で照合する
@@ -883,334 +845,6 @@ classes:
           type: tuple[list[Document], list[LoadProblem]]
           description: 文書と、開けない理由などの読み込めなかったファイル
         process: "1. 配信元ごとの SQLite のキャッシュから、`sqlite_root` のフォルダで行ごとの文書を読む\n2. 文書と、警告を読み込めなかったファイルにしたものを返却する"
-constants:
-  - name: CANDIDATE_COUNT
-    title: 近い ID の候補の数
-    container: project_index/features/documents/store.py
-    usecase: 共通
-    summary: 無い ID ごとに添える近い ID の数の上限
-    value: '5'
-  - name: TREE_KEEP
-    title: キャッシュする commit の blob の数
-    container: project_index/features/documents/store.py
-    usecase: 共通
-    summary: '`_trees` にキャッシュする (`repo_root`, commit) の上限。リビジョンの書き出しの `SNAPSHOT_KEEP` と同じ値にする'
-    value: '20'
-  - name: CANDIDATE_CUTOFF
-    title: 近さの下限
-    container: project_index/features/documents/store.py
-    usecase: 共通
-    summary: 近い ID とみなす `difflib.get_close_matches` の `cutoff`
-    value: '0.6'
-  - name: WORKTREE_KEEP
-    title: 保持するワークツリーの数
-    container: project_index/features/documents/store.py
-    usecase: 読み取り
-    summary: ワークツリーのたどった結果を保持する数。超えたら古く使ったものから捨てる（`TREE_KEEP` と同じ数）
-    value: '20'
-  - name: REVISION_LOAD_KEEP
-    title: 保持するリビジョンの読み込みの数
-    container: project_index/features/documents/store.py
-    usecase: 共通
-    summary: 配信元ごとに保持するリビジョンの読み込みの結果の数。超えたら最も前に使用したものから捨てる。読み取り API のログ（2026-11-20）で 1 つの配信元に 10 分の間に届いた `ref` の種類の最大 3（`ref` を省いた要求を含み、文書の MCP の `default_ref` と同じ commit）に安全率 20% を掛けて切り上げた。ai-monitor の commit 1 つ分の保持で増えるメモリは最大 72MB（tracemalloc の実測）で、最大 288MB
-    value: '4'
-functions:
-  - name: check_sync
-    title: メタデータのずれの確かめ
-    container: project_index/features/documents/store.py
-    usecase: 起動
-    role: サービス
-    summary: 配信元のクローン本体の文書を読み、`metadata` の列の欠け・管理用の YAML のずれ・当たらない関連・型に合わない共通のキー・行どうしの同じファイルの重なり・文書の ID の重なり・エイリアスのキーの違反を求める
-    description: 起動時と再読み込みのときに呼ぶ。[shuhei1101/dev-docs#4 管理用のプラグインを作る](https://github.com/shuhei1101/dev-docs/issues/4) の `check_project` も呼ばれるたびにこの関数で求め直す。
-    kind: 関数
-    scope: public
-    thread_safe: true
-    args:
-      - name: store
-        title: 文書のストア
-        type: DocumentStore
-        required: true
-        passing: injected
-        description: 文書を読む
-      - name: source
-        title: 配信中の配信元
-        type: ServedSource
-        required: true
-        passing: positional
-        description: 確かめる配信元
-    returns:
-      type: SyncReport
-      description: ずれの並び（ずれが無ければ空）
-    process: |-
-      1. `source.root` を `walk_files` で 1 回だけたどり、そのパスを `files` に渡して `Target(source, source.root, None, None, "read")` で文書を集める（文書のストア.文書を集める）
-      2. 文書ごとに、その行で metadataの列の欠けを求め、`{行の id}: {文書の id}: {キー}（{列名}）` で `missing_refs` に加える
-      3. `records` と `body_file` を持つ行ごとに、行に当たる管理用の YAML（手順 1 のパスを渡したファイルの収集）ごとに、その YAML から作った文書の `body_path` と行と手順 1 のパスと、その行でない有効な行（`others`）と、有効な `records`・`body_file` の行（その行を含む）に当たる管理用の YAML のうち、その YAML のフォルダより深いフォルダにあるもののフォルダ（`nested_dirs`）と、Git が無視するパス（`ignored`）を渡して索引に無いファイルを求め、`{行の id}: {パス}` で `unindexed_files` に加える
-         - `ignored` は、`source.is_git` のときだけ手順 3 の前に 1 回だけ無視されているパスの一覧（`ignored_paths(source.root)`）で求める。`is_git` が偽（`storage.type: disk`・Git 管理外）のときと、`None` が返ったときは空にする
-      4. 手順 1 の `problems` のうち `reason` が `missing_body_file` のものを `{path}: {detail}` で `missing_body_files` に加える
-      5. 手順 1 の文書の ID の集合を 1 回だけ作り、文書ごとに当たらない関連を求めて `{行の id}: {文書の id}: {to}` で `unresolved_related` に加える。続けて、手順 1 の文書を [型に合わない共通のキーの行](id:MOD-354-1#functions[mismatched_common_key_lines]) にかけて `mismatched_common_keys` にする
-      6. 有効な行ごとに、行が文書にするファイルを求め、ファイルごとに行の ID を `documents[]` の順で重なりなく集める。`records` を持たない行は、手順 1 のパスを渡したファイルの収集（`collect_files(source.root, table, files=files)`）で集めたファイル（YAML として読めず文書にならないファイルも含む）。`records`・`body_file` の行は、手順 1 の `documents` と `duplicates` のその行の文書の `body_path`。`body_file` の無い `records` の行は数えない。2 つ以上の行の ID を持つファイルを、パスの昇順に `{ファイル}: {行の id}・{行の id}` で `duplicate_files` に加える
-      7. 手順 1 の `duplicates` を `path` の昇順（同じパスは `duplicates` の順）に並べ、除外した文書ごとに手順 1 の `documents` から同じ ID の先の文書を参照する。文書のファイルは `body_path` があれば `body_path`、無ければ `path` とする。2 つの文書の `kind` が違い、ファイルが同じで、そのファイルを手順 6 で `duplicate_files` に数えたときは飛ばし、それ以外は `{文書の id}: {先の文書の kind}（{先の文書のファイル}）・{除外した文書の kind}（{除外した文書のファイル}）` で `duplicate_ids` に加える
-      8. 手順 1 の文書でエイリアスの集めをし、`violations` を `alias_violations` にする
-      9. `sqlite` を持つ有効な行ごとに、`source.root`・行・行の番号で表と列の確認（`inspect_table`）を呼び、違反と警告を `{行の id}: {理由}` で `sqlite_warnings` に加える
-      10. `SyncReport` を返す
-
-      手順 1〜9 は全て、文書のストアの裏の処理の関所（`store.gate`）の裏の処理の 1 件の中で行う。手順 1 の `walk_files` はファイル 1 件ごと、手順 2・5 は文書 1 件ごと、手順 3 は管理用の YAML 1 件ごとに裏の処理の繰り返し（`gate.each`）で回し、`ignored_paths`・手順 6・7・8 はそれぞれ 1 件（`gate.unit`）、手順 9 は行 1 つごとに 1 件にする。関所は入れ子では一番外の 1 件だけが休むため、手順 1〜9 の全体を 1 つの 1 件で包まない。裏の処理のスレッドでなければ関所は何もしない
-    unit_tests:
-      - name: test_check_sync
-        case: 正常
-        summary: 3 種のずれ
-        condition: '行 `rules` が `metadata: {name: title}` で 2 件中 1 件に `title` が無い。行 `src` の `src/files.yaml` が `a.py`・`c.py` を持ち、`src/` に `a.py`・`d.py` を置く'
-        mock: なし（一時フォルダの配信元）
-        expected: '`missing_refs` が 1 件（`name` の `title`）、`unindexed_files` が `["src: src/d.py"]`、`missing_body_files` が 1 件（`c.py`）'
-        exception: '-'
-      - name: test_check_sync_when_clean
-        case: 正常
-        summary: ずれが無い
-        condition: 全ての文書に `title` があり、管理用の YAML とファイルがそろう
-        mock: なし
-        expected: 4 つの並びが空
-        exception: '-'
-      - name: test_check_sync_when_alias_violation
-        case: 正常
-        summary: エイリアスのキーの違反
-        condition: '`alias_type: term` の行の文書 1 件の `aliases` が `3`'
-        mock: なし（一時フォルダの配信元）
-        expected: '`alias_violations` が 1 件で、`doc` がその文書のパス'
-        exception: '-'
-      - name: test_check_sync_when_walked_once
-        case: 正常
-        summary: 配信元のフォルダを 1 回だけたどる
-        condition: test_check_sync と同じ配信元（行 `rules`・`src`）
-        mock: '`walk_files`（本物を包んで呼ばれた回数を記録する）'
-        expected: '`walk_files` が 1 回だけ呼ばれ、結果が test_check_sync と同じ'
-      - name: test_check_sync_when_related_unresolved
-        case: 正常
-        summary: どの文書にも該当しない関連
-        condition: '行 `src` の `src/files.yaml` が `a.py`（`related: [{to: src/b.py}, {to: src/z.py}, {to: other-doc, source: other}]`）・`b.py` を持ち、`src/a.py`・`src/b.py` を置く'
-        mock: なし（一時フォルダの配信元）
-        expected: '`unresolved_related` が `["src: src/a.py: src/z.py"]`'
-        exception: '-'
-      - name: test_check_sync_when_file_belongs_to_other_row
-        case: 正常
-        summary: ほかの行の文書になるファイルを索引に無いファイルに数えない
-        condition: '行 `files`（`paths: [files.yaml]`・`records: files`・`body_file: path`）の直下の `files.yaml` が `src/a.py` を持ち、行 `prompts`（`paths: [content/prompts/**/*.yaml]`）を持つ配信元に、`src/a.py`・`content/prompts/p.yaml` を置く'
-        mock: なし（一時フォルダの配信元）
-        expected: '`unindexed_files` が空'
-        exception: '-'
-      - name: test_check_sync_when_rows_share_file
-        case: 正常
-        summary: 2 つの行が同じファイルを文書にする
-        condition: '行 `src`（`paths: [src/files.yaml]`・`records: files`・`body_file: path`）の `src/files.yaml` が `a.yaml`・`b.py` を持ち、行 `yaml`（`paths: [src/*.yaml]`）と `enabled: false` の行 `off`（`paths: [src/b.py]`）を持つ配信元に、`src/a.yaml`（`id: src/a.yaml`）・`src/b.py` を置く。ほかに行 `py`（`paths: [src/c.py]`）を持ち、`src/files.yaml` に `c.py` の行を加え、YAML として読めるが辞書でない `src/c.py`（`a = 1`）を置く'
-        mock: なし（一時フォルダの配信元）
-        expected: '`duplicate_files` が `["src/a.yaml: src・yaml", "src/c.py: src・py"]` で（行 `py` は `src/c.py` を文書にできないが数える）、`src/b.py`・`src/files.yaml` を含まない（`src/a.yaml` の 2 つの文書は ID が重なる）'
-        exception: '-'
-      - name: test_check_sync_when_nested_index
-        case: 正常
-        summary: 深い管理用の YAML の範囲を直下の管理用の YAML で数えない
-        condition: '行 `root`（`paths: [files.yaml]`）の直下の `files.yaml` が `README.md` を持ち、行 `src`（`paths: [src/files.yaml]`）の `src/files.yaml` が `a.py` を持つ配信元に、`README.md`・`src/a.py`・`src/b.py` を置く'
-        mock: なし（一時フォルダの配信元）
-        expected: '`unindexed_files` が `["src: src/b.py"]` だけ（`root:` で始まる行が無い）'
-        exception: '-'
-      - name: test_check_sync_when_same_row_nested_index
-        case: 正常
-        summary: 同じ行の深い管理用の YAML の範囲も浅い管理用の YAML で数えない
-        condition: '行 `notes`（`paths: [notes/**/files.yaml]`・`records: files`・`body_file: path`）に当たる `notes/files.yaml`（`x.md` を持つ）と `notes/a/files.yaml`（`y.md` を持つ）があり、`notes/x.md`・`notes/a/y.md`・`notes/a/z.md` を置く'
-        mock: なし（一時フォルダの配信元）
-        expected: '`unindexed_files` が `["notes: notes/a/z.md"]` の 1 件だけ（`notes/files.yaml` の側で `notes/a/` の下を数えない）'
-        exception: '-'
-      - name: test_check_sync_when_ids_overlap
-        case: 正常
-        summary: 文書の ID が重なる
-        condition: '行 `rules`（`paths: [docs/*.yaml]`）・行 `notes`（`paths: [notes/*.yaml]`）・行 `src`（`paths: [src/files.yaml]`・`records: files`・`body_file: path`。`src/files.yaml` が `a.yaml` を持つ）・行 `yaml`（`paths: [src/a.yaml]`）をこの順に持つ配信元に、`docs/a.yaml`・`docs/b.yaml`・`notes/c.yaml`（どれも `id: a`）と `src/a.yaml`（`id: src/a.yaml`）を置く'
-        mock: なし（一時フォルダの配信元）
-        expected: '`duplicate_ids` が `["a: rules（docs/a.yaml）・rules（docs/b.yaml）", "a: rules（docs/a.yaml）・notes（notes/c.yaml）"]` で、同じファイルの重なりに数えた `src/a.yaml` を含まない'
-        exception: '-'
-      - name: test_check_sync_when_git_ignored
-        case: 正常
-        summary: Git の配信元で Git が無視するファイルを数えない
-        condition: '行 `root`（`paths: [files.yaml]`・`records: files`・`body_file: path`）の `files.yaml` が `README.md` を持ち、`.gitignore` が `dist/` と `.pytest_cache/` を無視する Git の配信元（`is_git` が真）に、`README.md`・`dist/app.js`・`.pytest_cache/x`・`docs/new.md` を置く'
-        mock: なし（一時フォルダで `git init`）
-        expected: '`unindexed_files` が `["root: docs/new.md"]` だけ'
-        exception: '-'
-      - name: test_check_sync_when_not_git_ignored
-        case: 正常
-        summary: Git でない配信元では Git が無視するファイルも数える
-        condition: test_check_sync_when_git_ignored と同じフォルダを `is_git` が偽の配信元にする
-        mock: '`ignored_paths`（呼ばれないことを確かめる）'
-        expected: '`unindexed_files` に `root: dist/app.js`・`root: .pytest_cache/x`・`root: docs/new.md` があり、`ignored_paths` を呼ばない'
-        exception: '-'
-      - name: test_check_sync_when_background
-        case: 正常
-        summary: 裏の処理のスレッドでは、読み込みの外の処理も休みを挟んで進む
-        condition: 文書 3 件の配信元を、関所の `foreground` の中で、別のスレッドの `background` の中で検査する。関所の 1 件の中にいない間に文書の重なりを求める処理が呼ばれたかを記録する
-        mock: 関所の休み（偽物。呼ばれた回数を数える）、`missing_ref_fields`・`unresolved_related`（呼ばれたときに関所の 1 件の中かを記録してから本物を呼ぶ包み）
-        expected: 結果が関所を使わないときと同じで、包みの呼び出しが全て 1 件の中。休みが文書の数より多く呼ばれる
-      - name: test_check_sync_when_sqlite
-        case: 正常
-        summary: SQLite の行の開けないファイルと上限の超過を警告にする
-        condition: '`limit: 1` で 2 行の行 `notes_db` と、ファイルの無い行 `missing_db`'
-        mock: なし（一時フォルダの配信元）
-        expected: '`sqlite_warnings` が 2 件で、`missing_db: ` で始まる開けない理由と、`notes_db: ` で始まる配信しない行の数 1'
-      - name: test_check_sync_when_common_key_mismatch
-        case: 正常
-        summary: 型に合わない共通のキーを文書のパスと宣言の順に並べる
-        condition: '行 `rules`（`paths: [docs/*.yaml]`）に、`docs/b.yaml`（`id: b`・`port: "8080"`・`tags: x`）を `docs/a.yaml`（`id: a`・`name: 2024`）より先に作り、型に合う `docs/c.yaml` を置く'
-        mock: なし（一時フォルダの配信元）
-        expected: '`mismatched_common_keys` が `["rules: a: name（int）", "rules: b: tags（str）", "rules: b: port（str）"]` で、文書 `a`・`b` は読み込みの結果の `documents` にある'
-        exception: '-'
-  - name: page_path
-    title: 文書のページのパス
-    kind: 関数
-    container: project_index/features/documents/store.py
-    usecase: 文書の取得
-    role: 変換
-    summary: 文書を URL のパスにする（読み取り API の語での検索・サイドバーも使用する）
-    scope: public
-    thread_safe: true
-    args:
-      - name: document
-        title: 文書
-        type: Document
-        required: true
-        passing: positional
-        description: 文書
-    returns:
-      type: str
-      description: '`path` から拡張子を落とした形。`records` の文書は `{拡張子を落とした path}/{id}`'
-    process: 1. `PurePosixPath(path).with_suffix("")` にし、`record_index` があれば `/{id}` を続ける
-    unit_tests:
-      - name: test_page_path
-        case: 正常
-        summary: ファイルと records
-        condition: '`docs/a.yaml` の文書と、`docs/rules.yaml` の `records` の `r-1`'
-        mock: なし
-        expected: '`docs/a` と `docs/rules/r-1`'
-  - name: find_page
-    title: 文書のページの特定
-    kind: 関数
-    container: project_index/features/documents/store.py
-    usecase: 文書の取得
-    role: 判定
-    summary: 文書の並びから、文書のページのパスに当たる文書を探す
-    scope: public
-    thread_safe: true
-    args:
-      - name: documents
-        title: 文書
-        type: Sequence[Document]
-        required: true
-        passing: positional
-        description: 配信元の文書
-      - name: page
-        title: 文書のページのパス
-        type: str
-        required: true
-        passing: positional
-        description: 探すパス
-      - name: doc_id
-        title: 文書の ID
-        type: str | None
-        required: false
-        default: None
-        passing: keyword
-        description: 文書の取得の `id`。指すと、`path` か `body_path` が `page` と同じ文書の中から文書の ID で選ぶ
-    returns:
-      type: Document | None
-      description: 無ければ `None`
-    process: |-
-      1. `doc_id` を指した場合、`path` か `body_path` が `page` と同じで、文書の ID が `doc_id` と同じ最初の文書を返し、無ければ `None` を返す（以降の手順は実行しない）
-      2. 文書のページのパス（`page_path`）が `page` と同じ文書を返す
-      3. 無ければ、`path` か `body_path` が `page` と同じ最初の文書を返す（`try_convert` と同じ引き方）
-      4. どちらにも無ければ `None` を返す
-    unit_tests:
-      - name: test_find_page
-        case: 正常
-        summary: 文書のページのパスで当たる
-        condition: 文書のページのパスが `rules/a` の文書と `page` が `rules/a`
-        mock: なし
-        expected: その文書
-      - name: test_find_page_when_body_path
-        case: 正常
-        summary: 本文のファイルのパスで当たる
-        condition: '`path` が `notes/files.yaml`・`body_path` が `notes/b.md` の管理用の YAML の行の文書と `page` が `notes/b.md`'
-        mock: なし
-        expected: その文書
-      - name: test_find_page_when_missing
-        case: 正常
-        summary: どれにも当たらない
-        condition: '`page` が `no/such`'
-        mock: なし
-        expected: '`None`'
-      - name: test_find_page_when_doc_id
-        case: 正常
-        summary: 文書の ID で行の文書を選ぶ
-        condition: '`path` が `terms.yaml` で `body_path` の無い行の文書 `term-1`・`term-2` と、`page` が `terms.yaml`・`doc_id` が `term-2`'
-        mock: なし
-        expected: '`term-2` の文書。`doc_id` を省くと `term-1`'
-      - name: test_find_page_when_doc_id_missing
-        case: 正常
-        summary: 文書の ID が一致しない
-        condition: '`page` が `terms.yaml`・`doc_id` が `no-such`、`page` が `terms/term-2`（文書のページのパス）・`doc_id` が `term-2`'
-        mock: なし
-        expected: どちらも `None`
-  - name: not_found_error
-    title: 文書が無いことの例外
-    kind: 関数
-    container: project_index/features/documents/store.py
-    usecase: 共通
-    role: 変換
-    summary: 無い ID ごとに近い ID を添えた `DocumentNotFoundError` を作る
-    scope: public
-    is_async: false
-    args:
-      - name: source_id
-        title: 配信元の ID
-        type: str
-        required: true
-        passing: positional
-        description: 配信元の ID
-      - name: missing
-        title: 無い ID
-        type: list[str]
-        required: true
-        passing: positional
-        description: 見つからなかった文書の ID
-      - name: known
-        title: ある ID
-        type: list[str]
-        required: true
-        passing: positional
-        description: 配信元の文書の ID
-    returns:
-      type: DocumentNotFoundError
-      description: 近い ID と次の手順を添えた例外
-    process: |-
-      1. `missing` の ID ごとに、`known` から `difflib.get_close_matches`（`CANDIDATE_COUNT` 件・`CANDIDATE_CUTOFF`）で近い ID を集める
-      2. `{source_id}: 文書 {missing を , でつないだもの} はありません` と、`search_docs で ID を探してください` の次の手順を添えた `DocumentNotFoundError` を返却する
-    unit_tests: []
-  - name: sqlite_root
-    title: SQLite のファイルを解くフォルダ
-    kind: 関数
-    container: project_index/features/documents/store.py
-    usecase: 共通
-    role: 解決
-    summary: SQLite のファイルを解く配信元のフォルダを返却する
-    scope: public
-    is_async: false
-    args:
-      - name: source
-        title: 配信元
-        type: ServedSource
-        required: true
-        passing: positional
-        description: 配信中の配信元
-    returns:
-      type: Path
-      description: SQLite のファイルの相対パスを解くフォルダ
-    process: |-
-      1. ワークツリーから作り直した配信元（`main_root`・`repo_root` があり、`root` が `repo_root` の配下）は、クローン本体の同じ場所（`main_root` / `root` の `repo_root` からの相対パス）を返却する
-      2. それ以外は `root` を返却する
-    unit_tests: []
 visibility: internal
 notes:
   SQLite の表の行: '`documents[].sqlite` を持つ行はファイルを集めず、読む場所によらず配信元の `_sqlite_rows` の `rows`（配信元のフォルダはクローン本体）を呼んで文書を加える。リビジョンやワークツリーの結果のキャッシュには SQLite の行の文書を含めず、返すたびに `rows` の結果をつなぐ。`rows` の `warnings` は、1 件ずつ `path` が `sqlite.file`・`reason` が `unreadable`・`detail` が `{行の id}: {警告}` の `LoadProblem` にして `problems` に加える。`schema`・`row_schema` は `sqlite` を持つ行に `columns_schema` の結果を返す'

@@ -1,0 +1,611 @@
+id: MOD-356-13
+title: 索引のサーバー / 配信元 / config_check.py
+lead: 配信元の設定の検証と、違反の範囲ごとの分類を受け持ち、配信元の config_check.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/sources/test_service.py
+diagrams:
+  - name: 全体
+    diagram: |-
+      classDiagram
+        direction TD
+        配信元の読み込み ..> 配信元の設定の検証
+        class 配信元の読み込み {
+          <<function>>
+        }
+        class 配信元の設定の検証 {
+          <<function>>
+        }
+        click 配信元の読み込み href "id:MOD-70#functions[load_source]"
+data_models:
+  - name: ConfigViolations
+    title: 配信元の設定の違反の分類
+    container: project_index/features/sources/config_check.py
+    usecase: 共通
+    role: DTO
+    summary: 配信元の設定の違反を、配信元に及ぶものと `documents[]` の行に閉じるものに分けたもの
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: source
+        title: 配信元に及ぶ違反
+        type: tuple[Violation, ...]
+        access: 公開
+        description: 1 件でもあれば配信元を配信しない
+      - name: rows
+        title: 行に閉じる違反
+        type: dict[int, tuple[Violation, ...]]
+        access: 公開
+        description: '`documents[]` の行の番号 → その行の違反'
+constants:
+  - name: SOURCE_SCHEMA
+    title: 配信元の設定のスキーマ
+    container: project_index/features/sources/config_check.py
+    usecase: 共通
+    summary: 配布に同梱する配信元の設定のスキーマのパス（`importlib.resources` で引く）
+    value: '"schemas/project-index.schema.yaml"'
+functions:
+  - name: validate_source_config
+    title: 配信元の設定の検証
+    kind: 関数
+    container: project_index/features/sources/config_check.py
+    usecase: 起動
+    role: 検証
+    summary: マージした設定をスキーマ・行の参照・ファイルの有無で確かめ、違反を全て返す
+    scope: public
+    thread_safe: true
+    args:
+      - name: value
+        title: 設定の値
+        type: YamlObject
+        required: true
+        passing: positional
+        description: マージした値
+      - name: root
+        title: 配信元の直下
+        type: Path
+        required: true
+        passing: keyword
+        description: 相対パスを解くフォルダ
+      - name: lookup
+        title: 参照先の配信元の引き当て
+        type: SchemaRefLookup | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`documents[].schema` がオブジェクトの行の参照先を引く。`None` は環境変数だけで作った設定（[設定の読み込み](id:MOD-347-2#functions[load_settings])）の `config_file` の端末の設定から作る（端末の設定からの引き当て）'
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: keyword
+        description: '`search_exclude` を持つ行の検査（手順 6）。検索 / exclusion.py の `search_exclude_violations`'
+    returns:
+      type: list[Violation]
+      description: 違反の並び。無ければ空
+    process: |-
+      1. `SOURCE_SCHEMA` でスキーマの違反を全て集める（スキーマの違反）。スキーマは最上位に `paths_base`（文字列）を持つ。スキーマの違反があれば、ここで返す
+      2. テーブル（`TABLE_KEYS`）ごとに `id` の重なりを確かめ、後の行の `{テーブル}[{n}].id` に違反を加える
+      3. 行の参照を確かめる。`documents[].validators[]`・`documents[].converter`・`documents[].after_write[]` が、それぞれ `validators[]`・`converters[]`・`generators[]` に無い ID を指す場合、その要素のパスに `存在しない ID` の違反を加える
+      4. `body_file` を `records` なしで書いた行は `documents[{n}].body_file` に違反を加える
+      5. `documents[].schema` のファイルが設定ファイルのフォルダの下に無いか YAML として読めない場合、そのキーに違反を加える（YAMLの読み込み）。スキーマは Draft 2020-12 の `check_schema` も通す
+         - `schema` がオブジェクトの行は、参照先のスキーマの読み取りで読み、`SchemaRefError` は `documents[{n}].schema` の違反（理由は例外の `rule`）にする。読めたスキーマは `check_schema` を通す
+               - `check_schema` の結果（違反の理由か、違反なし）は、スキーマの『値のハッシュ』ごとに `_checked` に持ち、当たれば `check_schema` を呼ばない（行と組み立て直しをまたいで使い回す）
+      6. `search_exclude` を持つ行は、`exclusion_check` を `search_exclude` の値・`documents[{n}].search_exclude`・5 で読めたスキーマで呼び、返却した違反を加える。スキーマを読めなかった行は確かめない
+      7. パス（`documents[].paths[]`・`schema`）が `..` で外（`paths[]` は基準のフォルダ、`schema` は設定ファイルのフォルダ）を指す場合、その要素に違反を加える
+      8. `paths_base` を『paths の基準のフォルダの解決』（`config_root` は `root`、`repo_root` は `root` の履歴の『リポジトリの直下』）にかけ、違反を加える
+      9. 違反を返す
+    unit_tests:
+      - name: test_validate_source_config
+        case: 正常
+        summary: 違反が無い
+        condition: '`name` と yaml の行 1 つ（`schema` のファイルあり）'
+        mock: なし（一時フォルダ）
+        expected: 空
+      - name: test_validate_source_config_when_required_missing
+        case: 正常
+        summary: 必須のキーが無い
+        condition: '`documents[0]` に `paths` が無い'
+        mock: なし
+        expected: '`Violation(path="documents[0].paths", rule="必須のキーが無い")` だけ'
+      - name: test_validate_source_config_when_unknown_key
+        case: 正常
+        summary: 表に無いキー
+        condition: 最上位に `mcp`
+        mock: なし
+        expected: '`mcp` の `知らないキー`'
+      - name: test_validate_source_config_when_duplicate_id
+        case: 正常
+        summary: 行の ID が重なる
+        condition: '`documents` に `id: a` が 2 行'
+        mock: なし
+        expected: '`documents[1].id` の違反'
+      - name: test_validate_source_config_when_dangling_reference
+        case: 正常
+        summary: 無い ID を指す
+        condition: '`documents[0].validators: [nope]`、`validators` は空'
+        mock: なし
+        expected: '`documents[0].validators[0]` の `存在しない ID`'
+      - name: test_validate_source_config_when_schema_missing
+        case: 正常
+        summary: スキーマのファイルが無い
+        condition: '`documents[0].schema: schemas/none.yaml`'
+        mock: なし
+        expected: '`documents[0].schema` の違反'
+      - name: test_validate_source_config_when_schema_broken
+        case: 正常
+        summary: スキーマのファイルを YAML として読み込めない
+        condition: '`schemas/rule.schema.yaml` が `a: [`'
+        mock: なし
+        expected: '`documents[0].schema` の違反で、`rule` が `スキーマを YAML として読み込めない:` で始まる'
+      - name: test_validate_source_config_when_body_file_without_records
+        case: 正常
+        summary: '`records` の無い行が `body_file` を持つ'
+        condition: '`documents[0]` に `body_file: body` があり `records` が無い'
+        mock: なし
+        expected: '`documents[0].body_file` の違反で、`rule` が `records と一緒に記載してください`'
+      - name: test_validate_source_config_when_outside_root
+        case: 正常
+        summary: 配信元の外を指す
+        condition: '`documents[0].paths: [../x/*.md]`'
+        mock: なし
+        expected: '`documents[0].paths[0]` の違反'
+      - name: test_validate_source_config_when_exclude_has_slash
+        case: 正常
+        summary: 除外の名前に `/` を含む値を許す
+        condition: '`documents[0].exclude: [a/README.md]`'
+        mock: なし
+        expected: '違反が無い（`/` を含む値はパスの glob）'
+      - name: test_validate_source_config_when_legacy_keys
+        case: 正常
+        summary: 前の形式のキー
+        condition: '`documents[0]` に `type: yaml`・`defaults: [{paths: [a/**], tags: [x]}]`・`metadata: {name: {type: ref, field: title}}`'
+        mock: なし
+        expected: '`documents[0].type`・`documents[0].defaults` の `知らないキー` と、`documents[0].metadata.name` の違反'
+      - name: test_validate_source_config_when_tag_master
+        case: 正常
+        summary: タグのマスターを書いた
+        condition: '最上位に `tags: tags.yaml`（`tags.yaml` を置く）'
+        mock: なし
+        expected: '`tags` の `知らないキー` だけ'
+      - name: test_validate_source_config_when_nav_filter
+        case: 正常
+        summary: nav の auto の条件
+        condition: '`nav.tabs[0].items[0].auto` が `{filter: {field: tags, op: eq, values: [mcp]}}`（`document` なし）と、`{filter: {field: tags, op: like, values: [mcp]}}`'
+        mock: なし
+        expected: 1 つ目は違反が無く、2 つ目は `nav.tabs[0].items[0].auto.filter` の下のパスの違反
+      - name: test_validate_source_config_when_cache_outside_converters
+        case: 異常
+        summary: converters 以外の行の cache
+        condition: '`validators: [{id: v, run: [python3, scripts/v.py], cache: false}]`'
+        mock: なし
+        expected: '`validators[0].cache` の違反が 1 件'
+      - name: test_validate_source_config_when_paths_outside_base
+        case: 正常
+        summary: paths が基準のフォルダの外
+        condition: '`paths_base: ../..`、`documents[0].paths: [docs/*.yaml, ../outside/*.yaml]`'
+        mock: なし
+        expected: '`documents[0].paths[1]` の違反 1 つで、`rule` が `配信元の外を指しています: ../outside/*.yaml`'
+      - name: test_validate_source_config_when_paths_base_and_paths_invalid
+        case: 正常
+        summary: paths_base と paths の違反を並べる
+        condition: '`root` の下に `sub` がある配信元で、`paths_base: sub`・`documents[0].paths: [docs/*.yaml, ../outside/*.yaml]`'
+        mock: なし（一時フォルダ）
+        expected: '`documents[0].paths[1]` と `paths_base` の 2 つの違反'
+      - name: test_validate_source_config_when_schema_checked_once
+        case: 正常
+        summary: 同じ内容のスキーマの検査を使い回す
+        condition: '内容の同じスキーマを別のファイルで指す文書の行 2 つと、正しくないスキーマ（`type: 1`）を指す行 2 つを持つ設定を、検証した後にもう 1 回検証する'
+        mock: '`Draft202012Validator.check_schema`（本物を包んで呼ばれた回数を記録する）'
+        expected: '`check_schema` が合わせて 2 回だけ呼ばれ、2 回の検証とも正しくないスキーマの 2 行に同じ理由の違反がある'
+      - name: test_validate_source_config_when_write_dates
+        case: 正常
+        summary: '`write_dates` の型'
+        condition: '`documents[0]` に `write_dates: false` を記載した設定と、`write_dates: "no"` を記載した設定'
+        mock: なし（一時フォルダ）
+        expected: 1 つ目は空。2 つ目は `documents[0].write_dates` のスキーマの違反
+      - name: test_validate_source_config_when_search_exclude_invalid
+        case: 異常
+        summary: 既定の検索から除く条件の誤り
+        condition: '`documents[0].search_exclude` が `{field: status, op: like, values: [inactive]}`、`documents[1].search_exclude` が `{field: body, op: contains, values: [x]}`'
+        mock: なし
+        expected: '`documents[0].search_exclude.op` と `documents[1].search_exclude.field` の違反を返す'
+        exception: '-'
+      - name: test_validate_source_config_when_search_exclude
+        case: 正常
+        summary: 既定の検索から除く条件を持つ行
+        condition: '`documents[0].search_exclude` が `{field: status, op: eq, values: [inactive]}`'
+        mock: なし
+        expected: 違反を返さない
+        exception: '-'
+      - name: test_validate_source_config_when_sqlite
+        case: 正常
+        summary: SQLite の表を指す行を paths と schema なしで受け付ける
+        condition: '`documents[]` に `sqlite: {file, table, columns}` だけを持ち `paths`・`schema` を持たない行'
+        mock: なし
+        expected: 違反が空で、行の `sqlite.limit` が 1000、`is_writable` が偽
+      - name: test_validate_source_config_when_sqlite_with_file_keys
+        case: 異常
+        summary: sqlite とファイルの行のキーを一緒に持つ行を違反にする
+        condition: '`sqlite` と `paths`・`schema`・`records`・`writable: true` のどれかを一緒に持つ行と、`sqlite` も `paths` も持たない行'
+        mock: なし
+        expected: それぞれ `documents[{番号}]` の違反で、理由に一緒に持てないキーの名前
+      - name: test_validate_source_config_when_sqlite_invalid
+        case: 異常
+        summary: sqlite のキーの型と範囲を検証する
+        condition: '`sqlite.limit: 0`・`columns: []`・`columns[0].type: date`・`file` が配信元のフォルダの外を指す `../x.db`'
+        mock: なし
+        expected: それぞれ `sqlite.limit`・`sqlite.columns`・`sqlite.columns[0].type`・`sqlite.file` の違反
+  - name: resolve_paths_base
+    title: paths の基準のフォルダの解決
+    kind: 関数
+    container: project_index/features/sources/config_check.py
+    usecase: 起動
+    role: 検証
+    summary: '`paths_base` を設定ファイルのフォルダから解き、範囲を確かめて基準のフォルダを返す'
+    scope: internal
+    args:
+      - name: value
+        title: paths の基準のフォルダ
+        type: str | None
+        required: true
+        passing: positional
+        description: 設定の `paths_base`
+      - name: config_root
+        title: 設定ファイルのフォルダ
+        type: Path
+        required: true
+        passing: positional
+        description: 先頭の設定の YAML のフォルダ
+      - name: repo_root
+        title: リポジトリの直下
+        type: Path | None
+        required: true
+        passing: positional
+        description: 設定ファイルのフォルダが Git の作業ツリーの中ならその直下、それ以外は `None`
+    returns:
+      type: tuple[Path, list[Violation]]
+      description: 基準のフォルダと違反の並び（違反があるときの基準のフォルダは `config_root`）
+    process: |-
+      1. `value` が `None` の場合、`config_root` と空の違反を返す
+      2. `config_root / value` を『パスの正規化』にかける
+      3. 範囲を確かめる
+         - フォルダが無い場合、`paths_base` に `フォルダがありません: {value}` の違反を加える
+         - `config_root` が解いたフォルダ自身かその下でない場合（設定ファイルのフォルダの下や横を指す）、`paths_base` に `設定ファイルのフォルダかそれより上のフォルダを指してください: {value}` の違反を加える
+         - `repo_root` があり、解いたフォルダが `repo_root` 自身かその下でない場合、`paths_base` に `リポジトリの外を指しています: {value}` の違反を加える
+      4. 違反があれば `config_root` と違反を、無ければ解いたフォルダと空の違反を返す
+    unit_tests:
+      - name: test_resolve_paths_base
+        case: 正常
+        summary: 上のフォルダを基準にする
+        condition: '`value` が `../..`、`config_root` が `repo/a/b`、`repo_root` が `repo`'
+        mock: なし（一時フォルダ）
+        expected: '`repo` と空の違反'
+      - name: test_resolve_paths_base_when_unset
+        case: 正常
+        summary: 省いた設定
+        condition: '`value` が `None`'
+        mock: なし
+        expected: '`config_root` と空の違反'
+      - name: test_resolve_paths_base_when_below
+        case: 正常
+        summary: 設定ファイルのフォルダの下
+        condition: '`value` が `sub`（`repo/a/b/sub` はある）'
+        mock: なし（一時フォルダ）
+        expected: '`paths_base` の違反 1 つで、`rule` が `設定ファイルのフォルダかそれより上のフォルダを指してください: sub`'
+      - name: test_resolve_paths_base_when_outside_repo
+        case: 正常
+        summary: リポジトリの直下より上
+        condition: '`value` が `../../..`、`repo_root` が `repo`'
+        mock: なし（一時フォルダ）
+        expected: '`paths_base` の違反 1 つで、`rule` が `リポジトリの外を指しています: ../../..`'
+      - name: test_resolve_paths_base_when_not_git
+        case: 正常
+        summary: Git の管理外はリポジトリの範囲を確かめない
+        condition: '`value` が `../..`、`repo_root` が `None`'
+        mock: なし（一時フォルダ）
+        expected: '`config_root` の 2 つ上のフォルダと空の違反'
+      - name: test_resolve_paths_base_when_missing
+        case: 正常
+        summary: 無いフォルダ
+        condition: '`value` が `../none`'
+        mock: なし（一時フォルダ）
+        expected: '`paths_base` の違反に `フォルダがありません: ../none`'
+  - name: source_schema_json
+    title: 配布のスキーマの生成
+    kind: 関数
+    container: project_index/features/sources/config_check.py
+    usecase: 共通
+    role: 変換
+    summary: 配信元の設定のスキーマを、配布する JSON Schema の文字列にする
+    description: 正本は `SOURCE_SCHEMA`。リポジトリの直下の `schemas/project-index.schema.json` はこの関数の結果を commit したもので、書き直すときは `uv run python -c "from project_index.features.sources.service import source_schema_json; print(source_schema_json(), end='')" > schemas/project-index.schema.json` を流す。
+    scope: public
+    thread_safe: true
+    returns:
+      type: str
+      description: '`SOURCE_SCHEMA` と同じ内容の JSON'
+    process: |-
+      1. `SOURCE_SCHEMA` を読む（YAMLの読み込み）
+      2. `json.dumps(値, ensure_ascii=False, indent=2)` に改行を 1 つ続けた文字列を返す
+
+      `SOURCE_SCHEMA` にキーを加えたときは、配布する `schemas/project-index.schema.json` をこの関数の出力で作り直す（`test_source_schema_json` が一致を確かめる）
+    unit_tests:
+      - name: test_source_schema_json
+        case: 正常
+        summary: 配布のファイルと一致する
+        condition: リポジトリの直下の `schemas/project-index.schema.json`
+        mock: なし
+        expected: ファイルの中身と戻り値が同じ。違うときの失敗のメッセージに書き直しのコマンド
+      - name: test_source_schema_json_when_metadata
+        case: 正常
+        summary: 新しい形式の documents の行
+        condition: 戻り値を JSON として読む
+        mock: なし
+        expected: '`documents.items.properties` が `type`・`defaults` を持たず、`metadata.additionalProperties` が文字列、`alias_type` が `term`・`doc`・`command`・`url`・`skill`・`tool`・`path`・`env`・`avoid` の列挙、`required` が `id` だけ（`paths`・`schema` と `sqlite` のどちらを持つかは配信元の設定の検証が確かめる）、`sqlite` が `file`・`table`・`columns` を必須に持つ'
+  - name: check_source_config
+    title: 配信元の設定の違反の分類
+    kind: 関数
+    container: project_index/features/sources/config_check.py
+    usecase: 共通
+    role: 検証
+    summary: マージした配信元の設定を検証し、違反を配信元に及ぶものと行に閉じるものに分ける
+    scope: public
+    args:
+      - name: value
+        title: マージした値
+        type: YamlObject
+        required: true
+        passing: positional
+        description: 設定のマージの結果
+      - name: root
+        title: 設定ファイルのフォルダ
+        type: Path
+        required: true
+        passing: keyword
+        description: '`validate_source_config` と同じ'
+      - name: lookup
+        title: 参照先のスキーマの引き方
+        type: SchemaRefLookup | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`validate_source_config` と同じ'
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: keyword
+        description: '`validate_source_config` と同じ'
+    returns:
+      type: ConfigViolations
+      description: 分けた違反
+    process: |-
+      1. 配信元の設定の検証（`validate_source_config`）で違反を集める
+      2. スキーマの違反（検証の手順 1）があれば、全てを `source` にして返却する
+      3. それ以外は違反ごとに分ける
+         - ID の重なり（検証の手順 2）と `paths_base` の違反（検証の手順 8）は `source`
+         - パスが `documents[{番号}]` で始まるほかの違反は、`rows` のその番号
+         - どれにも該当しない違反は `source`
+    unit_tests:
+      - name: test_check_source_config_when_row_violation
+        case: 正常
+        summary: 行に閉じる違反だけ
+        condition: '`documents[1].schema` が YAML として読めないファイルを指す設定'
+        mock: なし（一時フォルダ）
+        expected: '`source` が空、`rows` が `{1: (documents[1].schema の違反,)}`'
+      - name: test_check_source_config_when_source_violation
+        case: 正常
+        summary: 配信元に及ぶ違反
+        condition: '`documents[1].schema` の違反に加えて、2 つの行の `id` が重なる設定'
+        mock: なし（一時フォルダ）
+        expected: '`source` に `id` の重なりの違反がある'
+      - name: test_check_source_config_when_schema_violation
+        case: 正常
+        summary: スキーマの違反は全て配信元に及ぶ
+        condition: '`documents[0]` に `paths` が無い設定'
+        mock: なし
+        expected: '`rows` が空で、`source` に `documents[0]` の違反がある'
+  - name: excluded_rows
+    title: 除外した行の組み立て
+    kind: 関数
+    container: project_index/features/sources/config_check.py
+    usecase: 共通
+    role: 変換
+    summary: 行に閉じる違反を持つ行を、除外した行の並びにする
+    scope: public
+    args:
+      - name: value
+        title: マージした値
+        type: YamlObject
+        required: true
+        passing: positional
+        description: 設定のマージの結果
+      - name: violations
+        title: 分けた違反
+        type: ConfigViolations
+        required: true
+        passing: positional
+        description: '`check_source_config` の結果'
+    returns:
+      type: tuple[ExcludedRow, ...]
+      description: 行の番号の順の除外した行。`violations.source` が 1 件でもあれば空
+    process: |-
+      1. `violations.source` があれば空を返却する
+      2. `violations.rows` の番号の順に、`value["documents"][番号]["id"]` を種類、違反ごとの `{path}: {rule}` を理由にした `ExcludedRow` を並べる
+    unit_tests:
+      - name: test_excluded_rows
+        case: 正常
+        summary: 行に閉じる違反の行
+        condition: '`rows` が `{1: (documents[1].schema の違反,)}`、`documents[1].id` が `specs`'
+        mock: なし
+        expected: '`(ExcludedRow(index=1, kind="specs", errors=("documents[1].schema: ...",)),)`'
+      - name: test_excluded_rows_when_source_violation
+        case: 正常
+        summary: 配信元に及ぶ違反があれば除外しない
+        condition: '`source` に 1 件'
+        mock: なし
+        expected: 空
+  - name: classify_violations
+    title: 違反の範囲ごとの分類
+    kind: 関数
+    container: project_index/features/sources/config_check.py
+    usecase: 共通
+    summary: 範囲つきの違反を、配信元に及ぶものと行ごとのものに分ける
+    scope: public
+    is_async: false
+    args:
+      - name: steps
+        title: 範囲つきの違反
+        type: list[tuple[Violation, _Scope]]
+        required: true
+        passing: positional
+        description: 違反と、及ぶ範囲（`None` は配信元・数は `documents[]` の行の番号）の組の並び
+    returns:
+      type: ConfigViolations
+      description: 範囲つきの違反を、配信元に及ぶものと行ごとのものに分ける
+    process: |-
+      1. 範囲つきの違反を、配信元に及ぶものと行ごとのものに分ける。
+  - name: commit_reader
+    title: commit の読み取り
+    kind: 関数
+    container: project_index/features/sources/config_check.py
+    usecase: 共通
+    summary: 配信元の直下からの相対パスのファイルを commit から読む関数
+    scope: public
+    is_async: false
+    args:
+      - name: root
+        title: 配信元のフォルダ
+        type: Path
+        required: true
+        passing: positional
+        description: '`--root` のフォルダ'
+      - name: repo
+        title: リポジトリ
+        type: Path
+        required: true
+        passing: positional
+        description: git を実行する作業ツリー
+      - name: commit
+        title: コミットの指定
+        type: str
+        required: true
+        passing: positional
+        description: ブランチの先頭のコミットの SHA
+    returns:
+      type: ReadText
+      description: 配信元の直下からの相対パスのファイルを commit から読む関数
+    process: |-
+      1. 配信元の直下からの相対パスのファイルを commit から読む関数。
+  - name: disk_reader
+    title: ディスクの読み取り
+    kind: 関数
+    container: project_index/features/sources/config_check.py
+    usecase: 共通
+    summary: 配信元の直下からの相対パスのファイルをディスクから読む関数
+    scope: public
+    is_async: false
+    args:
+      - name: root
+        title: 配信元のフォルダ
+        type: Path
+        required: true
+        passing: positional
+        description: '`--root` のフォルダ'
+    returns:
+      type: ReadText
+      description: 配信元の直下からの相対パスのファイルをディスクから読む関数
+    process: |-
+      1. 配信元の直下からの相対パスのファイルをディスクから読む関数。
+  - name: ref_reader
+    title: 参照先のスキーマの読み取り
+    kind: 関数
+    container: project_index/features/sources/config_check.py
+    usecase: 共通
+    summary: 参照先のスキーマを 1 回の組み立ての中で 1 回だけ読む関数を返す
+    scope: public
+    is_async: false
+    args:
+      - name: lookup
+        title: 参照先の配信元の引き当て
+        type: SchemaRefLookup | None
+        required: true
+        passing: positional
+        description: 配信元の設定の検証と同じ
+    returns:
+      type: ReadRef
+      description: 参照先のスキーマを 1 回の組み立ての中で 1 回だけ読む関数を返す
+    process: |-
+      1. 参照先のスキーマを 1 回の組み立ての中で 1 回だけ読む関数を返す。
+  - name: validate_steps
+    title: 範囲つきの検証
+    kind: 関数
+    container: project_index/features/sources/config_check.py
+    usecase: 共通
+    summary: 配信元の設定を検証し、違反ごとに及ぶ範囲を添えて返す
+    scope: public
+    is_async: false
+    args:
+      - name: value
+        title: 設定の値
+        type: YamlObject
+        required: true
+        passing: positional
+        description: マージした設定の値
+      - name: read_text
+        title: ファイルの読み取り
+        type: ReadText
+        required: true
+        passing: positional
+        description: 配信元の直下からの相対パスのファイルを読む関数（無ければ `None`）
+      - name: read_ref
+        title: 参照先のスキーマの読み取り
+        type: ReadRef
+        required: true
+        passing: positional
+        description: '`documents[].schema` がオブジェクトの行の参照先のスキーマを読む関数'
+      - name: config_root
+        title: 設定ファイルのフォルダ
+        type: Path
+        required: true
+        passing: positional
+        description: 先頭の設定の YAML のフォルダ
+      - name: unit
+        title: 行の読み込みの 1 件
+        type: _Unit
+        required: false
+        passing: positional
+        default: contextlib.nullcontext
+        description: 行の読み込みの 1 件として数える区間を作る関数
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: keyword
+        description: '`search_exclude` を持つ行の検査'
+    returns:
+      type: list[tuple[Violation, _Scope]]
+      description: 配信元の設定を検証し、違反ごとに及ぶ範囲を添えて返す
+    process: |-
+      1. 配信元の設定を検証し、違反ごとに及ぶ範囲を添えて返す。
+notes:
+  配置: 設定全体の検証を、配信元の組み立てと分けて持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `ConfigViolations` | [service.py](id:MOD-70) の `ConfigViolations` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `SOURCE_SCHEMA` | [service.py](id:MOD-70) の `SOURCE_SCHEMA` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `validate_source_config` | [service.py](id:MOD-70) の `validate_source_config` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `resolve_paths_base` | [service.py](id:MOD-70) の `_resolve_paths_base` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `source_schema_json` | [service.py](id:MOD-70) の `source_schema_json` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `check_source_config` | [service.py](id:MOD-70) の `check_source_config` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `excluded_rows` | [service.py](id:MOD-70) の `excluded_rows` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `classify_violations` | [service.py](id:MOD-70) の `_classify` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `commit_reader` | [service.py](id:MOD-70) の `_commit_reader` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `disk_reader` | [service.py](id:MOD-70) の `_disk_reader` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `ref_reader` | [service.py](id:MOD-70) の `_ref_reader` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `validate_steps` | [service.py](id:MOD-70) の `_validate_steps` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+visibility: internal
+tags:
+  - name: topic:配信元
+    main: true
+  - name: action:読み込み
+  - name: action:配信

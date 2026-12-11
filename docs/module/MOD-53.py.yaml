@@ -1,6 +1,6 @@
 id: MOD-53
 title: 索引のサーバー / 検索 / filters.py
-lead: 条件の木の確かめと照合・語の照合・正規表現・比べる値の解釈を受け持ち、検索の filters.py を修正するときに参照する。
+lead: 条件の照合・語の照合・正規表現・比べる値の解釈を受け持ち、検索の filters.py を修正するときに参照する。
 tags:
   - name: topic:クエリ
     main: true
@@ -14,9 +14,7 @@ diagrams:
     diagram: |-
       classDiagram
         direction TD
-        文書の検索 ..> 条件の確かめ
         文書の検索 ..> 条件の照合
-        条件の確かめ ..> 使える項目
         条件の照合 ..> 項目の値
         条件の照合 ..> 比べる値の解釈
         条件の照合 ..> 正規表現の組み立て
@@ -26,13 +24,7 @@ diagrams:
         class 文書の検索 {
           <<function>>
         }
-        class 条件の確かめ {
-          <<function>>
-        }
         class 条件の照合 {
-          <<function>>
-        }
-        class 使える項目 {
           <<function>>
         }
         class 項目の値 {
@@ -44,6 +36,9 @@ diagrams:
         class 正規表現の組み立て {
           <<function>>
         }
+        class 条件の確かめ {
+          <<function>>
+        }
         class 抜粋の検索 {
           <<function>>
         }
@@ -51,82 +46,11 @@ diagrams:
           <<function>>
         }
         click 文書の検索 href "id:MOD-55#functions[search_docs]"
-        click 使える項目 href "id:MOD-52#functions[known_fields]"
         click 項目の値 href "id:MOD-52#functions[field_values]"
+        click 条件の確かめ href "id:MOD-356-32#functions[check_filter]"
         click 抜粋の検索 href "id:MOD-56#functions[find_snippets]"
         click 当たった行の数 href "id:MOD-56#functions[count_matches]"
 functions:
-  - name: check_filter
-    title: 条件の確かめ
-    kind: 関数
-    container: project_index/features/search/filters.py
-    usecase: 検索
-    role: 検証
-    summary: 条件・並べ替え・集計の項目と値、本文の範囲の引数が使えるかを確かめる
-    scope: public
-    thread_safe: true
-    args:
-      - name: request
-        title: 検索の要求
-        type: SearchRequest
-        required: true
-        passing: positional
-        description: 確かめる要求
-      - name: fields
-        title: 使える項目
-        type: Mapping[str, str]
-        required: true
-        passing: positional
-        description: 使える項目の結果
-    returns:
-      type: list[Violation]
-      description: 違反。項目のパスは引数のパス（`filter.and[1].field`・`filter.not.field`）
-    process: |-
-      1. 条件の木を `and`・`or`・`not` の下までたどり、`field` が `fields` に無い・`exists` 以外で `values` が空・`regex` が正規表現にならない（正規表現の組み立て）・`gt` などで値が項目の型に合わない（比べる値の解釈）を違反にする。`fix` には近い項目（`difflib.get_close_matches`）か期待する型
-      2. `field` が `@matches` の条件を違反にする（`rule`: `@matches は条件に使用できません`、`fix`: `fields か order_by に指定してください`）
-      3. `Group` が `and`・`or`・`not` のうち 1 つだけを持たないものを違反にする（`rule`: `and・or・not のどれか 1 つだけを持ってください`）
-      4. `order_by[].field` が `fields` に無いもの、`group_by` が `fields` に無いか `@matches` のものを違反にする（`RANDOM_FIELD` はここで確認せず、7 だけで違反にする）
-      5. `sections` と `lines` を両方持つ場合、`sections` のパスで違反にする（`rule`: `sections と lines は同時に指定できません`）
-      6. `view` が `full` 以外で `sections`・`lines` を持つ場合、そのパスで違反にする（`rule`: `view: full のときだけ指定できます`）
-      7. `order_by` が `@random` を持ちキーが 2 つ以上ある場合は `order_by`、条件の木の `field`・`group_by`・`fields` の `@random` はそのパス、`seed` があり `order_by` が `[{field: @random}]` でない場合と `seed` が 0〜4294967295 の範囲外の場合は `seed` で違反にする
-    unit_tests:
-      - name: test_check_filter_when_group_keys
-        case: 異常
-        summary: 束のキーが 2 つ
-        condition: '`{and: [{field: name, op: eq, values: [a]}], not: {field: tags, op: eq, values: [x]}}`'
-        mock: なし
-        expected: 違反が 1 件で、`path` が `filter`、`rule` が `and・or・not のどれか 1 つだけを持ってください`
-      - name: test_check_filter_when_not_child
-        case: 異常
-        summary: '`not` の下の知らない項目'
-        condition: '`{not: {field: nmae, op: eq, values: [x]}}`'
-        mock: なし
-        expected: 違反の `path` が `filter.not.field`
-      - name: test_check_filter_when_matches
-        case: 異常
-        summary: '`@matches` を条件に使う'
-        condition: '`filter: {field: "@matches", op: gt, values: ["1"]}` と、`order_by: [{field: "@matches"}]` だけの要求'
-        mock: なし
-        expected: 1 つ目は違反の `path` が `filter.field`、2 つ目は違反が無い
-      - name: test_check_filter_when_body_range
-        case: 異常
-        summary: 本文の範囲の引数の組み合わせ
-        condition: '`view: full` で `sections: [a]` と `lines: {offset: 1}` を両方と、`view: summary` で `sections: [a]`'
-        mock: なし
-        expected: '1 つ目は違反の `path` が `sections`、2 つ目は `path` が `sections` で `rule` が `view: full のときだけ指定できます`'
-      - name: test_check_filter_when_array_item_key_dotted
-        case: 異常
-        summary: 配列の中のキーを `.` で指した項目の候補
-        condition: 使用できる項目に `uses[].id` があり、`filter.field`・`group_by` が `uses.id`
-        mock: なし
-        expected: '`filter.field`・`group_by` のそれぞれに「知らない項目です（uses.id）」の違反があり、`fix` の近い項目に `uses[].id` がある'
-      - name: test_check_filter_when_random
-        case: 異常
-        summary: '`@random` と `seed` の誤った指定'
-        condition: '`order_by: [{@random}, {id}]`、`order_by` なしで `seed: 7`、`group_by: @random`、`order_by: [{@random}]` と `seed: -1`・`seed: 4294967296`、`order_by: [{@random}]` と `seed: 7`'
-        mock: なし
-        expected: 違反の `path` がそれぞれ `order_by`・`seed`・`group_by`（1 件だけ）・`seed`・`seed`。最後の組は違反なし
-        exception: '-'
   - name: parse_compare_value
     title: 比べる値の解釈
     kind: 関数
@@ -338,210 +262,6 @@ functions:
         condition: '`compile_regex("^b", case_sensitive=False)` と `compile_regex("^B", case_sensitive=True)` を `a\nb` に `search`'
         mock: なし
         expected: 1 つ目が当たり、2 つ目は当たらない
-  - name: check_exclusion
-    title: 除く条件の確かめ
-    kind: 関数
-    container: project_index/features/search/filters.py
-    usecase: 検索
-    role: 検証
-    summary: 配信元の設定の `documents[].search_exclude` の条件の木の構造・項目・値の違反を返す
-    scope: public
-    thread_safe: true
-    args:
-      - name: value
-        title: 条件
-        type: object
-        required: true
-        passing: positional
-        description: 設定から読み込んだ `search_exclude` の値
-      - name: path
-        title: キーのパス
-        type: str
-        required: true
-        passing: positional
-        description: 違反の `path` の先頭（`documents[{n}].search_exclude`）
-      - name: fields
-        title: 使える項目
-        type: Mapping[str, str]
-        required: true
-        passing: keyword
-        description: 項目名 → 型（`known_fields` の結果）
-    returns:
-      type: list[Violation]
-      description: 違反の並び。無ければ空
-    process: |-
-      1. `Condition | Group` の型として読む。読めなければ、pydantic の誤りごとに `{path}.{誤りの場所}` と理由の違反を返す
-      2. 条件の木を `check_filter` と同じ確かめ（項目・`values`・正規表現・比べる値・`and`・`or`・`not` の数）にかける。違反の `path` は `filter` の代わりに `path` から始める
-      3. `field` が `body`・`*`・計算項目（`@` で始まる項目）の条件を `{path}...field` の違反にする（`rule`: `既定の検索から除く条件に使用できない項目です（{field}）`、`fix`: `共通のキーか種類の項目を指定してください`）
-      4. 違反を返す
-    unit_tests:
-      - name: test_check_exclusion
-        case: 正常
-        summary: 共通のキーの条件
-        condition: '`{field: status, op: eq, values: [inactive]}`・`fields` に `status`'
-        mock: なし
-        expected: 空
-        exception: '-'
-      - name: test_check_exclusion_when_unknown_op
-        case: 異常
-        summary: 比べ方の一覧に無い `op`
-        condition: '`{field: status, op: like, values: [inactive]}`'
-        mock: なし
-        expected: '`{path}.op` の違反'
-        exception: '-'
-      - name: test_check_exclusion_when_body
-        case: 異常
-        summary: 比べられない項目
-        condition: "`{field: body, op: contains, values: [x]}` と `{and: [{field: '@chars', op: gt, values: ['1']}]}`"
-        mock: なし
-        expected: '`{path}.field`・`{path}.and[0].field` の違反'
-        exception: '-'
-  - name: exclusion_of
-    title: 除く条件の取り出し
-    kind: 関数
-    container: project_index/features/search/filters.py
-    usecase: 検索
-    role: 変換
-    summary: 文書の行の `search_exclude` を条件の木にする
-    scope: public
-    thread_safe: true
-    args:
-      - name: table
-        title: 文書の行
-        type: DocumentTable
-        required: true
-        passing: positional
-        description: 配信元の設定の `documents[]` の 1 行
-    returns:
-      type: Condition | Group | None
-      description: 条件の木。`search_exclude` が無ければ `None`
-    process: |-
-      1. `table.search_exclude` が `None` なら `None` を返す
-      2. `Condition | Group` の型として読んで返す（設定の検証で確かめた値なので誤りは送らない）
-    unit_tests:
-      - name: test_exclusion_of
-        case: 正常
-        summary: 条件の木と無い行
-        condition: '`search_exclude: {or: [{field: status, op: eq, values: [inactive]}]}` の行と、持たない行'
-        mock: なし
-        expected: '`Group` と `None`'
-        exception: '-'
-  - name: is_excluded
-    title: 除く条件の照合
-    kind: 関数
-    container: project_index/features/search/filters.py
-    usecase: 検索
-    role: 判定
-    summary: 文書が除く条件に該当するかを返す
-    scope: public
-    thread_safe: true
-    args:
-      - name: document
-        title: 文書
-        type: Document
-        required: true
-        passing: positional
-        description: 判定する文書
-      - name: condition
-        title: 除く条件
-        type: Condition | Group | None
-        required: true
-        passing: positional
-        description: '`exclusion_of` の結果'
-      - name: fields
-        title: 使える項目
-        type: Mapping[str, str]
-        required: true
-        passing: keyword
-        description: 値を解釈する型
-      - name: today
-        title: 今日
-        type: date
-        required: true
-        passing: keyword
-        description: 日付の相対の値の基準
-    returns:
-      type: bool
-      description: 該当すれば `True`
-    process: |-
-      1. `condition` が `None` なら `False` を返す
-      2. `match_filter` に `condition`・`document`・`fields`・`today` を渡した結果を返す
-    unit_tests:
-      - name: test_is_excluded
-        case: 正常
-        summary: 該当する文書・しない文書・条件なし
-        condition: '`status: inactive` と `status: active` の文書、`{field: status, op: eq, values: [inactive]}` と `None`'
-        mock: なし
-        expected: '`True`・`False`・`False`'
-        exception: '-'
-  - name: exclusion_flags
-    title: 除外の判定
-    kind: 関数
-    container: project_index/features/search/filters.py
-    usecase: 検索
-    role: 判定
-    summary: 参照する場所の文書ごとに、文書の行の `search_exclude` に該当するかを並べて返却する
-    description: 読み取り API の文書の一覧・語での検索と用語の一覧が呼ぶ。`search_docs` と同じ除く条件の照合（`exclusion_of`・`is_excluded`）を使用する。
-    scope: public
-    thread_safe: true
-    args:
-      - name: target
-        title: 参照する場所
-        type: Target
-        required: true
-        passing: positional
-        description: 文書を参照した場所
-      - name: documents
-        title: 文書
-        type: Sequence[Document]
-        required: true
-        passing: positional
-        description: '`target` で参照した文書'
-      - name: store
-        title: 文書のストア
-        type: DocumentStore
-        required: true
-        passing: injected
-        description: 種類のスキーマを参照する
-      - name: today
-        title: 今日
-        type: date
-        required: true
-        passing: keyword
-        description: 日付の相対の値の基準
-      - name: schema_target
-        title: スキーマを参照する場所
-        type: Target | None
-        required: false
-        default: None
-        passing: keyword
-        description: 使える項目を作る種類のスキーマを参照する場所。`None` は `target`。リビジョンを書き出さない呼び出し元は `ref` を外した場所（起動時のスキーマ）を指定する
-    returns:
-      type: list[bool]
-      description: '`documents` と同じ順の、該当すれば `True` の並び'
-    process: |-
-      1. `search_exclude` を持つ有効な行が無ければ、全て `False` の並びを返却する
-      2. 有効な `documents[]` の行ごとの `store.row_schema(schema_target か target, 行の id)` から使える項目（`known_fields`）を作る
-      3. 文書ごとに、文書の種類の行の `exclusion_of` を種類ごとに 1 回だけ作り、`is_excluded` の結果を並べて返却する
-    unit_tests:
-      - name: test_exclusion_flags
-        case: 正常
-        summary: 該当する文書だけ True
-        condition: '行 `assets`（`search_exclude: {field: status, op: eq, values: [inactive]}`）の `a1`（active）・`a2`（inactive）と、`search_exclude` を持たない行の文書 `d1`'
-        mock: なし（一時フォルダの配信元）
-        expected: '`[False, True, False]`'
-      - name: test_exclusion_flags_when_no_exclusion
-        case: 正常
-        summary: 除く条件を持たない配信元
-        condition: '`search_exclude` を持たない配信元の文書 2 件'
-        mock: '`store.row_schema`（呼ばれたら失敗する偽物）'
-        expected: '`[False, False]` で、`store.row_schema` を呼ばない'
-      - name: test_exclusion_flags_when_schema_target
-        case: 正常
-        summary: スキーマを参照する場所を指定する
-        condition: '`test_exclusion_flags` と同じ配信元で、`target` に `ref` を持たせ、`schema_target` に `ref` を外した場所を指定する'
-        mock: '`store.row_schema`（受けた場所を記録する包み）'
-        expected: '`[False, True, False]` で、`store.row_schema` が受けた場所が全て `ref` が `None`'
   - name: normalize
     title: 文字列の正規化
     kind: 関数
@@ -568,14 +288,33 @@ functions:
         condition: '`"ＡＢｃ"`'
         mock: なし
         expected: '`"abc"`'
-visibility: internal
-constants:
-  - name: RANDOM_FIELD
-    title: 無作為の並びの項目
+  - name: walk_conditions
+    title: 条件の木のたどり
+    kind: 関数
     container: project_index/features/search/filters.py
-    usecase: 検索
-    summary: '`order_by` にだけ指定できる、種から決定する無作為の順の計算項目'
-    value: '"@random"'
+    usecase: 共通
+    summary: 条件の木をたどり、(引数のパス, 節) を上から並べる
+    scope: public
+    is_async: false
+    args:
+      - name: node
+        title: 条件の木
+        type: Condition | Group
+        required: true
+        passing: positional
+        description: たどる条件か束
+      - name: path
+        title: 引数のパス
+        type: str
+        required: true
+        passing: positional
+        description: 木の根の引数のパス
+    returns:
+      type: list[tuple[str, Condition | Group]]
+      description: 条件の木をたどり、(引数のパス, 節) を上から並べる
+    process: |-
+      1. 条件の木をたどり、(引数のパス, 節) を上から並べる。
+visibility: internal
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

@@ -86,4 +86,17 @@ notes:
   受け持つこと: |-
     区間は commit・日時・ブランチ・タグで指す。
     変わったキーと差分の行は、書き込みの差分と文書の取得の `diff` も使う。
+  ファイルの分け方: |-
+    <!-- table: {"kind": "data"} -->
+
+    | ファイル | 受け持つこと |
+    | --- | --- |
+    | [compare.py](id:MOD-12) | 変わったキー・差分の行・語の出現数の比べ方 |
+    | [render.py](id:MOD-13) | `list_changes` の結果の Markdown |
+    | [service.py](id:MOD-14) | `list_changes` の起点と、要求の確認・量の上限 |
+    | [sides.py](id:MOD-356-35) | 比べる前と後の文書と語の増減の組み立て |
+    | [items.py](id:MOD-356-36) | 変更の項目の組み立て |
+    | [types.py](id:MOD-15) | `list_changes` の要求と結果の型 |
+
+    <!-- /table -->
 visibility: internal

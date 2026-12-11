@@ -1,0 +1,130 @@
+id: MOD-356-35
+title: 索引のサーバー / 変更 / sides.py
+lead: 比べる前と後の文書と語の増減の組み立てを受け持ち、変更の sides.py を修正するときに参照する。
+data_models:
+  - name: Sides
+    title: 前と後の文書
+    container: project_index/features/changes/sides.py
+    usecase: 共通
+    role: DTO
+    summary: 配信元 1 つの、比べる前と後の文書・区間の端・語の増減
+    properties:
+      - name: before
+        title: 変更を適用する前の文書
+        type: dict[str, Document]
+        description: 変更を適用する前の文書
+      - name: after
+        title: 変更を適用した後の文書
+        type: dict[str, Document]
+        description: 変更を適用した後の文書
+      - name: from_point
+        title: 区間の始まり
+        type: RangePoint
+        description: 比べる前の端
+      - name: to_point
+        title: 区間の終わり
+        type: RangePoint
+        description: 比べた後の端
+      - name: word_changes
+        title: 語の増減
+        type: dict[str, list[ContainsChange]]
+        description: 文書の ID → 語が入った・消えた commit
+      - name: word_documents
+        title: 語の増減の文書
+        type: dict[str, Document]
+        description: 語の増減だけがある文書
+      - name: read_before
+        title: 前回読んだ内容との比べか
+        type: bool
+        description: 前と後が前回読んだ内容と今の文書か
+functions:
+  - name: last_read_sides
+    title: 前回読んだ内容との前と後の文書
+    kind: 関数
+    container: project_index/features/changes/sides.py
+    usecase: 共通
+    summary: この会話で前回読んだ内容と今の文書を、前と後の文書にする
+    scope: public
+    is_async: false
+    args:
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        required: true
+        passing: positional
+        description: 文書を読む
+      - name: seen
+        title: 返却済みの記録
+        type: SeenStore
+        required: true
+        passing: positional
+        description: 会話ごとに返却した文書の記録
+      - name: key
+        title: 会話キー
+        type: SessionKey | None
+        required: true
+        passing: positional
+        description: 前回読んだ記録の単位
+      - name: target
+        title: 読む場所
+        type: Target
+        required: true
+        passing: positional
+        description: 配信元 1 つの読む場所
+      - name: request
+        title: 要求
+        type: ChangesRequest
+        required: true
+        passing: positional
+        description: ツールの引数
+    returns:
+      type: _Sides
+      description: この会話で前回読んだ内容と今の文書を、前と後の文書にする
+    process: |-
+      1. この会話で前回読んだ内容と今の文書を、前と後の文書にする。
+  - name: range_sides
+    title: 区間の前と後の文書
+    kind: 関数
+    container: project_index/features/changes/sides.py
+    usecase: 共通
+    summary: 区間（`from`・`to`）の前と後の文書と、区間の commit ごとの語の増減を作る
+    scope: public
+    is_async: false
+    args:
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        required: true
+        passing: positional
+        description: 文書を読む
+      - name: target
+        title: 読む場所
+        type: Target
+        required: true
+        passing: positional
+        description: 配信元 1 つの読む場所
+      - name: request
+        title: 要求
+        type: ChangesRequest
+        required: true
+        passing: positional
+        description: ツールの引数
+    returns:
+      type: _Sides
+      description: 区間（`from`・`to`）の前と後の文書と、区間の commit ごとの語の増減を作る
+    process: |-
+      1. 区間（`from`・`to`）の前と後の文書と、区間の commit ごとの語の増減を作る。
+notes:
+  配置: '`list_changes` の起点から、前と後の文書の読み込みを分けて持つため'
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `Sides` | [service.py](id:MOD-14) の `_Sides` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `last_read_sides` | [service.py](id:MOD-14) の `_last_read_sides` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `range_sides` | [service.py](id:MOD-14) の `_range_sides` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+visibility: internal
+tags:
+  - name: topic:差分
+    main: true
+  - name: action:比較
+  - name: tool:git

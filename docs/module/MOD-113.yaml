@@ -75,9 +75,9 @@ diagrams:
         click 読み込みの結果 href "id:MOD-30#data_models[LoadResult]"
         click メタデータの解決 href "id:MOD-25#functions[resolve_metadata]"
         click スキーマの参照の解決 href "id:MOD-352-3#functions[resolve_schema_refs]"
-        click 項目の取得 href "id:MOD-25#functions[get_field]"
+        click 項目の取得 href "id:MOD-356-10#functions[get_field]"
         click 読めなかったファイル href "id:MOD-30#data_models[LoadProblem]"
-        click メタデータのずれの確かめ href "id:MOD-29#functions[check_sync]"
+        click メタデータのずれの確かめ href "id:MOD-356-2#functions[check_sync]"
         click metadataの列の欠け href "id:MOD-25#functions[missing_ref_fields]"
         click 索引に無いファイル href "id:MOD-27#functions[unindexed_files]"
         click 型に合わない共通のキーの行 href "id:MOD-354-1#functions[mismatched_common_key_lines]"
@@ -86,4 +86,32 @@ notes:
   受け持つこと: |-
     `records` の要素も 1 件の文書にする。
     読んだ文書はファイルの更新日時と大きさでキャッシュし、変わったファイルだけを再読み込みする。
+  ファイルの分け方: |-
+    <!-- table: {"kind": "data"} -->
+
+    | ファイル | 受け持つこと |
+    | --- | --- |
+    | [aliases.py](id:MOD-24) | エイリアスのキーの検証と、用語の収集・照合 |
+    | [fields.py](id:MOD-25) | メタデータの解決と、参照の欠けの確認 |
+    | [field_paths.py](id:MOD-356-10) | 項目のパスの解釈と、項目の値の取得 |
+    | [field_write.py](id:MOD-356-11) | 項目の値の設定と削除 |
+    | [ref_paths.py](id:MOD-356-12) | 参照の型の項目のパスの解決と、配列の項目の解決 |
+    | [indexable.py](id:MOD-26) | たどるフォルダと、載せるファイルの判定 |
+    | [loader.py](id:MOD-27) | ファイルの収集と、ファイルからの文書の作成 |
+    | [schema.py](id:MOD-28) | 配信元が起動時に読んだ行のスキーマと、`records` の行のスキーマ |
+    | [store.py](id:MOD-29) | 読む場所ごとの文書の読み込みと、ID の引き当て・種類のスキーマ・文書の場所 |
+    | [pages.py](id:MOD-356-1) | 文書のページのパスと、パスや ID からの文書の引き当て |
+    | [sync.py](id:MOD-356-2) | メタデータのずれの確かめ |
+    | [revision_cache.py](id:MOD-356-3) | `ref` を持つ読む場所の commit のファイルの一覧と、ファイルごとの読み込みの結果のキャッシュ |
+    | [file_cache.py](id:MOD-356-4) | `ref` の無い読む場所のファイルごとの読み込みの結果のキャッシュ |
+    | [worktree_walks.py](id:MOD-356-5) | ワークツリーごとのたどった結果と排他 |
+    | [revision_loads.py](id:MOD-356-6) | リビジョンの読み込みの結果と文書のページの索引の保持 |
+    | [sqlite_documents.py](id:MOD-356-7) | SQLite の表の行の文書のキャッシュと、ファイルの行の結果へのつなぎ |
+    | [schema_cache.py](id:MOD-356-8) | 種類のスキーマのキャッシュ |
+    | [dates_cache.py](id:MOD-356-9) | Git の配信元のファイルの日時のキャッシュ |
+    | [types.py](id:MOD-30) | 文書・読み込みの誤りと結果・同期のずれ・エイリアスの型 |
+    | [sqlite_rows.py](id:MOD-237) | SQLite の表の行の読み取り専用の読み込みとキャッシュ、表と列の確認 |
+    | [common_keys.py](id:MOD-354-1) | 共通のキーの値が宣言した型に合うかの判定と、型に合わない共通のキーの同期のずれの行 |
+
+    <!-- /table -->
 visibility: internal

@@ -42,7 +42,7 @@ functions:
       6. nav の条件の数えを 4 の文書と、nav の条件の項目の項目・行の ID → `metadata`（`columns`）で求め、`count` が 0 の `auto` を nav の警告と同じ文の `warnings` にする
       7. `WriteNavResult` を返す（`nav` は書いた `nav` を YAML にした文字列）
     callees:
-      - MOD-10#functions[find_config_file]
+      - MOD-356-20#functions[find_config_file]
     exceptions:
       - name: ConfigNotFoundError
         condition: '`path` に `project-index.yaml` も `dev-docs.yaml` も無い'

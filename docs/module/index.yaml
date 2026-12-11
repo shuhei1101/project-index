@@ -13,13 +13,21 @@ items:
   - page: MOD-6.py.yaml
     summary: インストール済みのパッケージからバージョンを引くときの配布名。
   - page: MOD-7.py.yaml
-    summary: 作業場所からの権限と、MCP の引数からの読み書きする場所の解決。
+    summary: MCP の引数からの読み書きする場所の解決。
+  - page: MOD-356-23.py.yaml
+    summary: 作業場所からの使用できる配信元と権限。
   - page: MOD-8.py.yaml
     summary: 配信元の権限・作業場所・読み書きする場所・権限のレベルの型。
   - page: MOD-9.py.yaml
     summary: '管理の MCP の `format: markdown` の応答の文を組み立てる。値は service.py の結果をそのまま使い、計算しない。'
   - page: MOD-10.py.yaml
-    summary: 管理の MCP の `status`・`reload`・`check_project`・`try_convert` の中身。配信中の部品（`Handlers`）を読むだけで、`reload_config` 以外は配信元の状態を変えない。
+    summary: 管理の MCP の `status`・`reload` の中身。
+  - page: MOD-356-20.py.yaml
+    summary: 配信元の設定のファイルの検索と、端末の設定によらない配信元の組み立て。
+  - page: MOD-356-21.py.yaml
+    summary: 管理の MCP の `check_project` の中身。
+  - page: MOD-356-22.py.yaml
+    summary: 管理の MCP の `try_convert` の中身。
   - page: MOD-11.py.yaml
     summary: 管理の MCP の `status`・`reload`・`check_project`・`try_convert` の要求と結果の型。
   - page: MOD-12.py.yaml
@@ -27,7 +35,11 @@ items:
   - page: MOD-13.py.yaml
     summary: '`list_changes` の結果の Markdown。'
   - page: MOD-14.py.yaml
-    summary: '`list_changes` の区間か前回読んだ時点からの変わった文書と差分。'
+    summary: '`list_changes` の起点と、要求の確認・量の上限。'
+  - page: MOD-356-35.py.yaml
+    summary: 比べる前と後の文書と語の増減の組み立て。
+  - page: MOD-356-36.py.yaml
+    summary: 変更の項目の組み立て。
   - page: MOD-15.py.yaml
     summary: '`list_changes` の要求と結果の型。'
   - page: MOD-16.py.yaml
@@ -49,7 +61,13 @@ items:
   - page: MOD-24.py.yaml
     summary: エイリアスのキーの検証と、用語の収集・照合。
   - page: MOD-25.py.yaml
-    summary: 項目のパスの解釈と、項目の値の取得・設定・削除・メタデータの解決。
+    summary: メタデータの解決と、参照の欠けの確認。
+  - page: MOD-356-10.py.yaml
+    summary: 項目のパスの解釈と、項目の値の取得。
+  - page: MOD-356-11.py.yaml
+    summary: 項目の値の設定と削除。
+  - page: MOD-356-12.py.yaml
+    summary: 参照の型の項目のパスの解決と、配列の項目の解決。
   - page: MOD-26.py.yaml
     summary: たどるフォルダと、載せるファイルの判定。
   - page: MOD-27.py.yaml
@@ -57,7 +75,25 @@ items:
   - page: MOD-28.py.yaml
     summary: 配信元が起動時に読んだ行のスキーマと、`records` の行のスキーマ。
   - page: MOD-29.py.yaml
-    summary: 文書のキャッシュ・ID の引き当て・種類のスキーマ・文書の場所と、メタデータのずれの確かめ。
+    summary: 読む場所ごとの文書の読み込みと、ID の引き当て・種類のスキーマ・文書の場所。
+  - page: MOD-356-1.py.yaml
+    summary: 文書のページのパスと、パスや ID からの文書の引き当て。
+  - page: MOD-356-2.py.yaml
+    summary: メタデータのずれの確かめ。
+  - page: MOD-356-3.py.yaml
+    summary: '`ref` を持つ読む場所の commit のファイルの一覧と、ファイルごとの読み込みの結果のキャッシュ。'
+  - page: MOD-356-4.py.yaml
+    summary: '`ref` の無い読む場所のファイルごとの読み込みの結果のキャッシュ。'
+  - page: MOD-356-5.py.yaml
+    summary: ワークツリーごとのたどった結果と排他。
+  - page: MOD-356-6.py.yaml
+    summary: リビジョンの読み込みの結果と文書のページの索引の保持。
+  - page: MOD-356-7.py.yaml
+    summary: SQLite の表の行の文書のキャッシュと、ファイルの行の結果へのつなぎ。
+  - page: MOD-356-8.py.yaml
+    summary: 種類のスキーマのキャッシュ。
+  - page: MOD-356-9.py.yaml
+    summary: Git の配信元のファイルの日時のキャッシュ。
   - page: MOD-30.py.yaml
     summary: 文書・読み込みの誤りと結果・同期のずれ・エイリアスの型。
   - page: MOD-31.py.yaml
@@ -85,7 +121,9 @@ items:
   - page: MOD-41.py.yaml
     summary: プロンプトの YAML を読み、変数の表・テンプレート・例の組のセクションを持つ mdmark の Markdown にする。
   - page: MOD-42.py.yaml
-    summary: プロンプトの部品を Jinja2 で描画する。変数の値にパスを持たせて描画し、描画結果の値を区切りで囲む。
+    summary: プロンプトの部品を Jinja2 で描画する処理。
+  - page: MOD-356-37.py.yaml
+    summary: 変数の値の出どころの追跡と、Jinja2 の環境の組み立て。
   - page: MOD-43.py.yaml
     summary: サーバーが起動のときに `content/prompts/` のプロンプトの YAML を読んで検査し、MCP の instructions・ツールの description を描画する。画面用のマーカーは付けない。
   - page: MOD-44.py.yaml
@@ -107,11 +145,21 @@ items:
   - page: MOD-52.py.yaml
     summary: 項目の値・計算項目・使える項目・見出しの行。
   - page: MOD-53.py.yaml
-    summary: 条件の木の確かめと照合・語の照合・正規表現・比べる値の解釈。
+    summary: 条件の照合・語の照合・正規表現・比べる値の解釈。
+  - page: MOD-356-32.py.yaml
+    summary: 条件の木の確認。
+  - page: MOD-356-33.py.yaml
+    summary: '`search_exclude` の条件の確認と照合。'
   - page: MOD-54.py.yaml
     summary: '`search_docs` の結果の Markdown。'
   - page: MOD-55.py.yaml
-    summary: '`search_docs` の条件の木・並べ替え・集計・量の上限。'
+    summary: '`search_docs` の起点と、絞り込み・量の上限。'
+  - page: MOD-356-29.py.yaml
+    summary: 検索の結果の項目の組み立てと、量の上限への収め方。
+  - page: MOD-356-30.py.yaml
+    summary: 検索の結果の並べ替えと集計。
+  - page: MOD-356-31.py.yaml
+    summary: 読む場所ごとの文書の読み込みと、読めなかった理由の通知。
   - page: MOD-56.py.yaml
     summary: 行の分割・抜粋の検索・当たった行の数・一致した箇所の抜き出し。
   - page: MOD-57.py.yaml
@@ -140,8 +188,22 @@ items:
     summary: 設定の YAML のマージ。
   - page: MOD-69.py.yaml
     summary: 配信する配信元の一覧と再読み込み。
+  - page: MOD-356-18.py.yaml
+    summary: 端末の設定の行ごとの読み込みの進み具合と、読み込みを待つ要求。
+  - page: MOD-356-19.py.yaml
+    summary: 端末の設定の行の読み直しと、行 1 つの読み込み。
   - page: MOD-70.py.yaml
-    summary: 配信元の設定の読み込みと検証、スクリプトとバージョンの確かめ。
+    summary: 配信元の読み込み。
+  - page: MOD-356-13.py.yaml
+    summary: 配信元の設定の検証と、違反の範囲ごとの分類。
+  - page: MOD-356-14.py.yaml
+    summary: 文書の行 1 つ分の検証とスキーマのファイルの確認。
+  - page: MOD-356-15.py.yaml
+    summary: 配信元のスクリプトのファイルの確認。
+  - page: MOD-356-16.py.yaml
+    summary: 端末の設定の直コミットの確認と、直コミットの作業場所の付与。
+  - page: MOD-356-17.py.yaml
+    summary: 設定の YAML の読み込みと配信元の組み立て。
   - page: MOD-71.py.yaml
     summary: 配信元の設定・文書の行・スクリプト・配信中の配信元の型。
   - page: MOD-72.py.yaml
@@ -161,7 +223,13 @@ items:
   - page: MOD-79.py.yaml
     summary: 読み取り API の要求と応答のデータモデル。
   - page: MOD-80.py.yaml
-    summary: 項目の操作の適用と、共通のキーの列名への読み替え。
+    summary: 項目の操作の適用。
+  - page: MOD-356-24.py.yaml
+    summary: 共通のキーの列名への読み替えと、指定したキーへの戻し。
+  - page: MOD-356-25.py.yaml
+    summary: 配列の要素の指定の展開。
+  - page: MOD-356-26.py.yaml
+    summary: 文字列の項目の置き換えと本文の適用。
   - page: MOD-81.py.yaml
     summary: '`ids.format` からの ID の生成。'
   - page: MOD-82.py.yaml
@@ -172,6 +240,8 @@ items:
     summary: '`write_docs`・`delete_docs` の操作の適用・検査・書き換えと、バージョンの確かめ。'
   - page: MOD-85.py.yaml
     summary: '`write_docs`・`delete_docs` の要求と結果の型。'
+  - page: MOD-356-27.py.yaml
+    summary: 書き込みの API の直コミットの要求と結果の型。
   - page: MOD-86.py.yaml
     summary: git の実行と、リポジトリの直下の解決。
   - page: MOD-87.py.yaml
@@ -204,6 +274,8 @@ items:
     summary: 文書の MCP・読み取り API と管理の MCP の専用の実行スロットと、稼働中の記録。
   - page: MOD-98.py.yaml
     summary: '`ProjectIndexError` と、MCP・読み取り API が返すエラーの階層。'
+  - page: MOD-356-34.py.yaml
+    summary: 直コミットのエラーの階層。
   - page: MOD-99.py.yaml
     summary: 一時ファイルからのファイルの置き換え。
   - page: MOD-100.py.yaml
@@ -262,6 +334,8 @@ items:
     summary: '`project-index serve` と `project-index migrate` の処理。端末の設定と配信元を読み、部品を配線して、読み取り API・文書の MCP・管理の MCP・セッションの開始を 1 つのアプリとして待ち受ける。'
   - page: MOD-121.yaml
     summary: 端末の設定の `sources[]` の行ごとに、配信元の設定の YAML をマージして検証し、配信する配信元の一覧を作る。
+  - page: MOD-356-38.yaml
+    summary: プロンプトの YAML を mdmark の Markdown と、サーバーが起動のときに使用する本文にするプロンプトの文書の変換の分類のファイルの並び。
   - page: MOD-122.yaml
     summary: '`trace_related` の処理。起点の文書かコードのパスから、メタデータの `related` を深さと向きの指定でたどる。'
   - page: MOD-123.py.yaml
@@ -321,7 +395,9 @@ items:
   - page: MOD-177.py.yaml
     summary: PostToolUse のフック。書き込んだパスを集めて `POST /_admin/post-write` に問い合わせ、返った文面を `additionalContext` で返す。
   - page: MOD-178.py.yaml
-    summary: 直コミットの書き込む先の決定と、取得・確認・コミット・プッシュ・照合・戻し。
+    summary: 直コミットの取得・コミット・プッシュ・照合・戻し。
+  - page: MOD-356-28.py.yaml
+    summary: 直コミットの書き込む先の決定と、書き込む前の変更の確認。
   - page: MOD-238.py.yaml
     summary: 書き込みの API が衝突したときの、編集を始めたときのコミットの確認・一時のワークツリーでのブランチへのコミット・衝突したときのスクリプトの実行。
   - page: MOD-179.py.yaml

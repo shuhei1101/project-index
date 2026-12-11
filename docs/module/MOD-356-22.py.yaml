@@ -1,0 +1,119 @@
+id: MOD-356-22
+title: 索引のサーバー / 管理 / try_convert.py
+lead: 管理の MCP の `try_convert` の中身を受け持ち、管理の try_convert.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/admin/test_service.py
+functions:
+  - name: try_convert
+    title: 試しの変換
+    kind: 関数
+    container: project_index/features/admin/try_convert.py
+    usecase: 試しの変換
+    role: サービス
+    summary: 指した配信元のファイルを、その種類の `converters[]` のスクリプトで Markdown にする
+    description: 配信中の変換のキャッシュを汚さないよう、一時フォルダをキャッシュのフォルダにした使い捨ての `ConvertService` で変換する。
+    scope: public
+    is_async: false
+    thread_safe: true
+    side_effects: 一時フォルダを作って削除する。変換スクリプトを実行する
+    args:
+      - name: request
+        title: 要求
+        type: TryConvertRequest
+        required: true
+        passing: positional
+        description: 配信元とファイルの指定
+      - name: handlers
+        title: 部品
+        type: Handlers
+        required: true
+        passing: keyword
+        description: 文書のストアと `script_timeout_sec` を使う
+    returns:
+      type: TryConvertResult
+      description: 変換の結果
+    process: |-
+      1. 配信元を読む（検査する配信元の読み込み）
+         - `source` が `None` の場合、`ValidationFailedError` を送出する
+      2. `root / file` を正規化し、`root` の外なら `DocumentNotFoundError` を送出する
+      3. `documents[]` の有効な行のうち `file` がその行の文書になる最初の行を引く（`DocumentTable.matches`）
+         - 当たる行が無い場合、`body_file` を持つ有効な行を上から読み、`body_path` が `file` の文書を持つ最初の行を引く（`DocumentStore.load`）
+         - それでも当たる行が無い場合、`DocumentNotFoundError` を送出する
+      4. その種類の文書を読み、`path` か `body_path` が `file` の文書だけを残す（`DocumentStore.load`）
+         - 残らない場合、`DocumentNotFoundError` を送出する
+      5. 文書の行が `converter` を持たなければ `ConverterNotDefinedError` を送出する
+      6. 一時フォルダをキャッシュのフォルダにした `ConvertService` で文書ごとに変換する（`ConvertService.convert`）
+         - 変換が `failure` を返した場合、`ConvertScriptError` を送出する
+      7. 文書が複数なら Markdown を `\n\n---\n\n` でつなぐ
+      8. `converter` を変換の行の `run` の最後の要素にする
+    exceptions:
+      - name: ValidationFailedError
+        condition: 配信元の設定に違反か動かないスクリプトがある
+        message: '`{パス}: 配信元の設定に違反が {件数} 件あります`（`next_steps` に `check_project` を示す）'
+      - name: DocumentNotFoundError
+        condition: '`file` が配信元の外を指す'
+        message: '`{file}: 配信元の外です`'
+      - name: DocumentNotFoundError
+        condition: どの文書の種類の範囲にも当たらない、またはファイルが無い
+        message: '`{file}: 文書の種類の範囲に該当する文書がありません`'
+      - name: ConverterNotDefinedError
+        condition: '`file` の文書の種類が `converters[]` を指さない'
+        message: '`{種類}: converters[] を指していない種類です`（`next_steps` に読み取り API の文書の取得を示す）'
+      - name: ConvertScriptError
+        condition: 変換スクリプトが 0 以外で終わった、または `script_timeout_sec` を超えた
+        message: '`ConvertFailure` の理由（終了コードと stderr の末尾）'
+    unit_tests:
+      - name: test_try_convert_when_converter_not_defined
+        case: 異常
+        summary: 変換を持たない種類を断る
+        condition: '`body_file` が `docs/a.md` の文書を持つ、`converter` の無い行に当たる `docs/a.md`'
+        mock: なし（一時ディレクトリ）
+        expected: '`ConverterNotDefinedError`'
+        exception: 種類が converters[] を指さない
+      - name: test_try_convert_when_script
+        case: 正常
+        summary: 配信元の変換スクリプトで変換する
+        condition: '`converter` が `python scripts/convert.py` の行に当たる YAML のファイル'
+        mock: なし（一時ディレクトリのスクリプト）
+        expected: '`converter` が `scripts/convert.py`、`markdown` がスクリプトの標準出力。`handlers.converter` のキャッシュのフォルダにファイルが無い'
+      - name: test_try_convert_when_outside
+        case: 異常
+        summary: 配信元の外を指す
+        condition: '`file` が `../other.md`'
+        mock: なし
+        expected: '`DocumentNotFoundError`'
+        exception: 配信元の外
+      - name: test_try_convert_when_not_matched
+        case: 異常
+        summary: どの種類にも当たらない
+        condition: '`file` が `README.txt`'
+        mock: なし
+        expected: '`DocumentNotFoundError`'
+        exception: 当たる文書が無い
+      - name: test_try_convert_when_script_failed
+        case: 異常
+        summary: 変換スクリプトが失敗する
+        condition: 変換スクリプトが終了コード 1 で終わる
+        mock: なし
+        expected: '`ConvertScriptError`'
+        exception: 変換スクリプトの失敗
+      - name: test_try_convert_when_invalid_config
+        case: 異常
+        summary: 配信元の設定が違反する
+        condition: '`config` に `name` が無い設定'
+        mock: なし
+        expected: '`ValidationFailedError`'
+        exception: 配信元の設定の違反
+    callees:
+      - 'MOD-356-20#functions[load_candidate]'
+notes:
+  配置: ツールの中身は、ツールごとのファイルへ切り出すため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `try_convert` | [service.py](id:MOD-10) の `try_convert` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+visibility: internal
+tags:
+  - name: tool:mcp
+    main: true
+  - name: action:管理

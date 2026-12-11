@@ -3,17 +3,20 @@ lead: 管理の MCP の `status`・`reload`・`check_project`・`try_convert`・
 visibility: internal
 notes:
   ファイルの分け方: |-
-    ツールの中身は、ツールごとのファイルへ切り出す。service.py にはまだ切り出していないツールと、ツールをまたいで使用する関数を残す。
+    ツールの中身は、ツールごとのファイルへ切り出す。service.py にはまだ切り出していないツールを残し、ツールをまたいで使用する関数は candidate.py に配置する。
 
     <!-- table: {"kind": "data"} -->
 
     | ファイル | 受け持つこと |
     | --- | --- |
-    | [service.py](id:MOD-10) | `status`・`reload`・`check_project`・`try_convert` の中身と、配信元の設定のファイルの検索 |
+    | [service.py](id:MOD-10) | 管理の MCP の `status`・`reload` の中身 |
     | [write_nav.py](id:MOD-352-6) | `write_nav` の中身 |
     | [nav_operations.py](id:MOD-268) | `write_nav` の操作 1 件の適用 |
     | [types.py](id:MOD-11) | 要求と結果の型 |
     | [render.py](id:MOD-9) | `format: markdown` の応答の文 |
+    | [candidate.py](id:MOD-356-20) | 配信元の設定のファイルの検索と、端末の設定によらない配信元の組み立て |
+    | [check_project.py](id:MOD-356-21) | 管理の MCP の `check_project` の中身 |
+    | [try_convert.py](id:MOD-356-22) | 管理の MCP の `try_convert` の中身 |
 
     <!-- /table -->
 tags:

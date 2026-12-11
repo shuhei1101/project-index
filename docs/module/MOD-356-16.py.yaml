@@ -1,0 +1,157 @@
+id: MOD-356-16
+title: 索引のサーバー / 配信元 / direct_commit_config.py
+lead: 端末の設定の直コミットの確認と、直コミットの作業場所の付与を受け持ち、配信元の direct_commit_config.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/sources/test_service.py
+functions:
+  - name: direct_commit_checks
+    title: 直コミットの設定の確認
+    kind: 関数
+    container: project_index/features/sources/direct_commit_config.py
+    usecase: 直コミット
+    role: 検証
+    summary: スキーマに合格した直コミットの設定の、直コミットだけを断る違反と警告を求める
+    description: 型の誤りと必須のキーの欠けは、既存のスキーマの検証（`schemas/project-index.schema.json` に `direct_commit` を追加する）で配信元を外す。この関数は配信を続けるものだけを扱う。`assemble_source` と管理の `check_project` から呼ぶ。
+    scope: public
+    thread_safe: true
+    args:
+      - name: config
+        title: 配信元の設定
+        type: SourceConfig
+        required: true
+        passing: positional
+        description: 検証を通した配信元の設定
+      - name: worktree_branches
+        title: ワークツリーのブランチ
+        type: set[str]
+        required: true
+        passing: keyword
+        description: 配信元の `worktrees` に該当するワークツリーが指すブランチ
+      - name: terminal_kinds
+        title: 端末の設定の種類
+        type: Iterable[str]
+        required: false
+        default: ()
+        passing: keyword
+        description: 端末の設定の `sources[].direct_commit.kinds` のキー
+      - name: terminal_write_api_kinds
+        title: 端末の設定の書き込みの API の種類
+        type: Iterable[str]
+        required: false
+        default: ()
+        passing: keyword
+        description: 端末の設定の `sources[].direct_commit.write_api_kinds`
+      - name: terminal_write_api_config
+        title: 端末の設定の配信元の設定の直コミット
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: 端末の設定の `sources[].direct_commit.write_api_config`
+    returns:
+      type: tuple[list[Violation], list[Violation]]
+      description: 直コミットだけを断る違反と、警告
+    process: |-
+      1. `config.direct_commit` が `None` の場合、空の組を返す
+      2. `direct_commit.kinds` のうち有効な `documents[].id` に無いものごとに、パス `direct_commit.kinds[{n}]` の違反（「{種類} は documents[] に無く、直コミットを断る」）を集める
+      3. `direct_commit.branch` が `worktree_branches` に無い場合、パス `direct_commit.branch` の警告を集める
+      4. `terminal_kinds` のうち `direct_commit.kinds` に無い種類ごとに、パス `sources[].direct_commit.kinds.{種類}` の警告を集める
+      5. `terminal_write_api_kinds` のうち `direct_commit.kinds` に無い種類ごとに、パス `sources[].direct_commit.write_api_kinds[{n}]` の警告（「{種類} は配信元の direct_commit.kinds[] に無いため使用しない」）を集める
+      6. `terminal_write_api_config` が真で `direct_commit.config` が偽の場合、パス `sources[].direct_commit.write_api_config` の警告（「配信元の direct_commit.config が true でないため使用しない」）を集める
+
+      7. 違反と警告を返す
+    unit_tests:
+      - name: test_direct_commit_checks
+        case: 正常
+        summary: 違反と警告を分ける
+        condition: '`kinds: [note, meme]`（`meme` は `documents[]` に無い）、`branch: develop`（ワークツリーが無い）、`terminal_kinds: [rule]`'
+        mock: なし
+        expected: 違反が `direct_commit.kinds[1]` の 1 件、警告が `direct_commit.branch` と `sources[].direct_commit.kinds.rule` の 2 件
+      - name: test_direct_commit_checks_when_absent
+        case: 正常
+        summary: 設定が無い
+        condition: '`direct_commit` が `None`'
+        mock: なし
+        expected: どちらも空
+      - name: test_direct_commit_checks_when_write_api_kinds
+        case: 正常
+        summary: 書き込みの API の種類も配信元の種類と照らす
+        condition: '`kinds: [note]`、`terminal_write_api_kinds: [note, rule]`'
+        mock: なし
+        expected: 警告が `sources[].direct_commit.write_api_kinds[1]` の 1 件
+      - name: test_direct_commit_checks_when_write_api_config
+        case: 正常
+        summary: 配信元の設定で許可していない配信元の端末の許可を警告する
+        condition: '`direct_commit.config` が偽、`terminal_write_api_config` が真'
+        mock: なし
+        expected: 警告が `sources[].direct_commit.write_api_config` の 1 件
+  - name: source_worktree_branches
+    title: 配信元のワークツリーのブランチ
+    kind: 関数
+    container: project_index/features/sources/direct_commit_config.py
+    usecase: 直コミット
+    role: 読み取り
+    summary: 配信元の `worktrees` に該当するワークツリーが指すブランチを集める
+    description: 配信元の読み込みと管理の `check_project` が、直コミットの設定の確認の `worktree_branches` を作る。
+    scope: public
+    thread_safe: true
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 照らす配信元
+    returns:
+      type: set[str]
+      description: ブランチの名前。Git の管理外・一覧を取れないときは空
+    process: |-
+      1. `repo_root` が `None` の場合、空を返す
+      2. 履歴の『ワークツリーのブランチ』を呼び（`GitError` は空を返す）、`worktree_globs` に該当するワークツリーのブランチを返す
+    unit_tests:
+      - name: test_source_worktree_branches
+        case: 正常
+        summary: worktrees に該当するワークツリーだけ
+        condition: '`master` のクローン本体と、`.claude/worktrees/` の下の `develop` のワークツリー'
+        mock: なし（一時フォルダで `git init`）
+        expected: '`{develop}`'
+  - name: with_direct_commit
+    title: 直コミットの付与
+    kind: 関数
+    container: project_index/features/sources/direct_commit_config.py
+    usecase: 共通
+    summary: 端末の設定の行の直コミットの作業場所と、直コミットだけを断る違反を配信元に持たせる
+    scope: public
+    is_async: false
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 配信中の配信元
+      - name: entry
+        title: 端末の設定の行
+        type: SourceEntry
+        required: true
+        passing: positional
+        description: '`sources[]` の 1 行'
+    returns:
+      type: ServedSource
+      description: 端末の設定の行の直コミットの作業場所と、直コミットだけを断る違反を配信元に持たせる
+    process: |-
+      1. 端末の設定の行の直コミットの作業場所と、直コミットだけを断る違反を配信元に持たせる。
+notes:
+  配置: 配信元の読み込みのうち、直コミットの設定だけを持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `direct_commit_checks` | [service.py](id:MOD-70) の `direct_commit_checks` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `source_worktree_branches` | [service.py](id:MOD-70) の `source_worktree_branches` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `with_direct_commit` | [service.py](id:MOD-70) の `_with_direct_commit` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+visibility: internal
+tags:
+  - name: topic:配信元
+    main: true
+  - name: action:読み込み
+  - name: action:配信

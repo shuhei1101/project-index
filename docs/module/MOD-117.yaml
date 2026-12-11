@@ -53,12 +53,23 @@ diagrams:
           +リビジョン: str
         }
         click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
-        click 作業中の配信元 href "id:MOD-7#functions[current_source]"
-        click 権限の判定 href "id:MOD-7#functions[access_of]"
-        click ワークツリーの解決 href "id:MOD-7#functions[find_worktree]"
+        click 作業中の配信元 href "id:MOD-356-23#functions[current_source]"
+        click 権限の判定 href "id:MOD-356-23#functions[access_of]"
+        click ワークツリーの解決 href "id:MOD-356-23#functions[find_worktree]"
         click 書く場所の解決 href "id:MOD-7#functions[resolve_write_target]"
-        click 使える配信元 href "id:MOD-7#functions[available_sources]"
-        click 作業場所の説明 href "id:MOD-7#functions[describe_workplace]"
+        click 使える配信元 href "id:MOD-356-23#functions[available_sources]"
+        click 作業場所の説明 href "id:MOD-356-23#functions[describe_workplace]"
         click globの照合 href "id:MOD-101#functions[match_glob]"
         click 読み書きの場所 href "id:MOD-8#data_models[Target]"
 visibility: internal
+notes:
+  ファイルの分け方: |-
+    <!-- table: {"kind": "data"} -->
+
+    | ファイル | 受け持つこと |
+    | --- | --- |
+    | [service.py](id:MOD-7) | MCP の引数からの読み書きする場所の解決 |
+    | [workplace.py](id:MOD-356-23) | 作業場所からの使用できる配信元と権限 |
+    | [types.py](id:MOD-8) | 配信元の権限・作業場所・読み書きする場所・権限のレベルの型 |
+
+    <!-- /table -->

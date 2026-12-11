@@ -44,8 +44,8 @@ functions:
       4. 作った配信元の `direct_commit_scope`・`direct_commit_kinds`・`direct_commit_write_api_kinds`・`direct_commit_on_conflict` を `source` から引き継ぎ、`direct_commit_problems` を読み直した設定の直コミットの設定の確認（`worktree_branches` は空）の違反にする
       5. 作った配信元を、配信元の ID と `root` をキーに、元の配信元・手順 2 の設定のファイルと作った配信元が読んだスキーマのファイルの `mtime_ns`・`size` と一緒にキャッシュへ入れ、返す。手順 2 でクローン本体のファイルへ切り替えた設定は、`root` の側のパスにファイルが無いことも記録し、手順 1 はそのパスにファイルが現れたらキャッシュを使わない
     callees:
-      - MOD-70#functions[assemble_source]
-      - MOD-70#functions[direct_commit_checks]
+      - MOD-356-17#functions[assemble_source]
+      - MOD-356-16#functions[direct_commit_checks]
     exceptions:
       - name: ValidationFailedError
         condition: '`root` の設定が無い・読めない・検証に通らない・スクリプトが無い'

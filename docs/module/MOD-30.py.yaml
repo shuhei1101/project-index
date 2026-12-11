@@ -35,7 +35,7 @@ diagrams:
         class 読めなかったファイル {
           <<dataclass>>
         }
-        click メタデータのずれの確かめ href "id:MOD-29#functions[check_sync]"
+        click メタデータのずれの確かめ href "id:MOD-356-2#functions[check_sync]"
         click 文書のストア href "id:MOD-29#classes[DocumentStore]"
 data_models:
   - name: Document

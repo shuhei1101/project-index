@@ -1,0 +1,209 @@
+id: MOD-356-37
+title: 索引のサーバー / プロンプトの文書の変換 / traced.py
+lead: 変数の値の出どころの追跡と、Jinja2 の環境の組み立てを受け持ち、プロンプトの文書の変換の traced.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/prompt_doc/test_render.py
+data_models:
+  - name: TracedStr
+    title: パス付きの文字列
+    container: project_index/features/prompt_doc/traced.py
+    usecase: プロンプトの文書の変換
+    role: 値オブジェクト
+    summary: 変数のパスを持つ `str`
+    description: '`str` を継承し `path` を持つ。比較・フィルターは `str` と同じに動き、`{{ }}` の出力だけを描画の環境の `finalize` が区切りで囲む。同じ形で `int` を継承する `TracedInt`、`float` を継承する `TracedFloat` を持つ（`bool` は継承できないため囲まない）。'
+    inherits: str
+    properties:
+      - name: path
+        title: パス
+        type: str
+        description: 変数の表と同じパス（`traits[].name` など）
+classes:
+  - name: TracedInt
+    title: パスを持つ整数
+    container: project_index/features/prompt_doc/traced.py
+    usecase: プロンプト
+    role: 値
+    summary: 変数のパスを持つ `int`
+    kind: クラス
+    inherits: int
+    description: テンプレートが参照した数の変数のパスを `path` に持つ。
+    properties:
+      - name: path
+        title: 変数のパス
+        type: str
+        access: 公開
+        description: テンプレートの変数のパス
+  - name: TracedFloat
+    title: パスを持つ小数
+    container: project_index/features/prompt_doc/traced.py
+    usecase: プロンプト
+    role: 値
+    summary: 変数のパスを持つ `float`
+    kind: クラス
+    inherits: float
+    description: テンプレートが参照した数の変数のパスを `path` に持つ。
+    properties:
+      - name: path
+        title: 変数のパス
+        type: str
+        access: 公開
+        description: テンプレートの変数のパス
+functions:
+  - name: flatten_vars
+    title: 変数のパスの展開
+    kind: 関数
+    container: project_index/features/prompt_doc/traced.py
+    usecase: プロンプトの文書の変換
+    role: 変換
+    summary: '`vars` を深さ優先で辿り、パスと定義の組にする'
+    scope: public
+    is_async: false
+    thread_safe: true
+    args:
+      - name: vars_
+        title: 変数
+        type: Mapping[str, PromptVar]
+        required: true
+        passing: positional
+        description: '`PromptDoc.vars` か入れ子の `properties`'
+      - name: prefix
+        title: パスの頭
+        type: str
+        required: false
+        default: '""'
+        passing: keyword
+        description: 親のパス（再帰で渡す）
+    returns:
+      type: list[tuple[str, PromptVar]]
+      description: 定義の順のパスと定義
+    process: |-
+      1. 変数ごとに `{prefix}{名前}` と定義を加える
+         - `type` が `array` で `items.properties` がある場合、`{パス}[].` を頭にして `items.properties` を辿る
+         - `properties` がある場合、`{パス}.` を頭にして辿る
+    unit_tests:
+      - name: test_flatten_vars
+        case: 正常
+        summary: 配列とオブジェクトを辿る
+        condition: '`character`（`properties` に `display_name`）と `traits`（`items.properties` に `name`）'
+        mock: なし
+        expected: パスが `character`・`character.display_name`・`traits`・`traits[].name` の順
+  - name: build_environment
+    title: 描画の環境
+    kind: 関数
+    container: project_index/features/prompt_doc/traced.py
+    usecase: プロンプトの文書の変換
+    role: 組み立て
+    summary: 部品を描画する Jinja2 の Environment を作る
+    scope: public
+    is_async: false
+    thread_safe: true
+    returns:
+      type: jinja2.Environment
+      description: 描画の環境
+    process: |-
+      1. `undefined=StrictUndefined`・`trim_blocks=True`・`lstrip_blocks=True`・`keep_trailing_newline=True`・`autoescape=False` で作る
+      2. `finalize` に、値が `path` を持つとき `{path}{値}` を、持たないとき値をそのまま返す関数を渡す
+    unit_tests:
+      - name: test_build_environment
+        case: 正常
+        summary: 未定義の変数を誤りにし、ブロックの改行を削る
+        condition: '`{% for x in xs %}\n- {{ x }}\n{% endfor %}\n` を `xs=["a"]` で描画し、`{{ y }}` を値なしで描画する'
+        mock: なし
+        expected: 1 つ目が `- a\n`、2 つ目が `jinja2.UndefinedError`
+      - name: test_build_environment_when_traced
+        case: 正常
+        summary: パス付きの値だけを区切りで囲む
+        condition: '`{{ a }}/{{ b }}` を `a=TracedStr("x", path="a")`・`b="y"` で描画する'
+        mock: なし
+        expected: '`ax/y`'
+  - name: build_values
+    title: 例の組の値
+    kind: 関数
+    container: project_index/features/prompt_doc/traced.py
+    usecase: プロンプトの文書の変換
+    role: 変換
+    summary: 例の組の値を `example` で埋め、型を確かめてパス付きの値にする
+    scope: public
+    is_async: false
+    thread_safe: true
+    args:
+      - name: vars_
+        title: 変数
+        type: Mapping[str, PromptVar]
+        required: true
+        passing: positional
+        description: '`PromptDoc.vars`'
+      - name: values
+        title: 組の値
+        type: Mapping[str, object]
+        required: true
+        passing: positional
+        description: '`PromptExample.values`。「既定の例」は空'
+    returns:
+      type: tuple[dict[str, object], list[str]]
+      description: パス付きの値と、型の合わない値の理由
+    process: |-
+      1. `values` に無い変数で `example` を持つものを `example` で埋める
+      2. 値を `vars_` の定義と並べて辿る（配列は `items`、オブジェクトは `properties`）
+         - `type` があり値が合わない場合、「`{パス}` は {type} ですが、`{値の YAML のフロー形式}` が入っています」を理由に加え、その値の下は辿らない（`integer`・`number` は `bool` を合わないとする）
+         - 定義のある `str`・`int`・`float` の値は `TracedStr`・`TracedInt`・`TracedFloat` に置き換える（配列の要素は `{パス}[]`）
+    unit_tests:
+      - name: test_build_values
+        case: 正常
+        summary: 省いた変数を example で埋め、パスを持たせる
+        condition: '`character.display_name`（`example: ひな`）と `traits`（`example` に 1 件）、`values` に `traits` だけ'
+        mock: なし
+        expected: '`character.display_name` が `path` が `character.display_name` の `ひな`、`traits[0].name` が `path` が `traits[].name` の値、理由が空'
+      - name: test_build_values_when_type_mismatch
+        case: 異常
+        summary: 型の合わない値
+        condition: '`traits`（`type: array`）に `oops`'
+        mock: なし
+        expected: 理由が `` `traits` は array ですが、`oops` が入っています `` の 1 件
+  - name: flow_yaml
+    title: YAML のフロー形式
+    kind: 関数
+    container: project_index/features/prompt_doc/traced.py
+    usecase: プロンプトの文書の変換
+    role: 変換
+    summary: 値を YAML のフロー形式の 1 行にする
+    description: 'ruamel.yaml のフロー形式は配列の中のキーが 1 つの辞書を `[name: 好奇心]` と書くため、自前で組み立てる。'
+    scope: public
+    is_async: false
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: 変数の例・出力・型の合わない値
+    returns:
+      type: str
+      description: フロー形式の 1 行
+    process: |-
+      1. 辞書は `{キー: 値, ...}`、配列は `[値, ...]` にして中を再帰で組み立てる
+      2. スカラーは、`null`・真偽値・数は JSON の表記にする
+         - 文字列は、`FLOW_QUOTE_PATTERN` に当たらず YAML として読み戻して同じ文字列になる場合はそのまま、それ以外は JSON の文字列（`ensure_ascii=False`）にする
+    notes:
+      単体テスト: '`test_var_table`（配列の中の辞書）と `test_build_values_when_type_mismatch` で確かめる'
+notes:
+  配置: 部品の描画と分けて、描画する値の組み立てだけを持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `TracedStr` | [render.py](id:MOD-42) の `TracedStr` | 既存を移動する | render.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `TracedInt` | [render.py](id:MOD-42) の `TracedInt` | 既存を移動する | render.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `TracedFloat` | [render.py](id:MOD-42) の `TracedFloat` | 既存を移動する | render.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `flatten_vars` | [render.py](id:MOD-42) の `flatten_vars` | 既存を移動する | render.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `build_environment` | [render.py](id:MOD-42) の `build_environment` | 既存を移動する | render.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `build_values` | [render.py](id:MOD-42) の `build_values` | 既存を移動する | render.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `flow_yaml` | [render.py](id:MOD-42) の `flow_yaml` | 既存を移動する | render.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+visibility: internal
+tags:
+  - name: topic:プロンプト
+    main: true
+  - name: topic:文書
+  - name: action:変換
+  - name: tool:jinja2
+  - name: action:描画

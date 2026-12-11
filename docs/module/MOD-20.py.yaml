@@ -44,9 +44,9 @@ diagrams:
         class 文書の行を引く {
           <<method>>
         }
-        click 作業場所の説明 href "id:MOD-7#functions[describe_workplace]"
-        click 使える配信元 href "id:MOD-7#functions[available_sources]"
-        click 作業範囲の外で参照できる配信元 href "id:MOD-7#functions[outside_readable_sources]"
+        click 作業場所の説明 href "id:MOD-356-23#functions[describe_workplace]"
+        click 使える配信元 href "id:MOD-356-23#functions[available_sources]"
+        click 作業範囲の外で参照できる配信元 href "id:MOD-356-23#functions[outside_readable_sources]"
         click 警告の収集 href "id:MOD-23#functions[collect_warnings]"
         click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
         click 作業場所の配信元の読み込み href "id:MOD-352-4#functions[load_source_at]"

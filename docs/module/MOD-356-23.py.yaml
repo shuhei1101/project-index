@@ -1,0 +1,545 @@
+id: MOD-356-23
+title: 索引のサーバー / 権限と作業場所 / workplace.py
+lead: 作業場所からの使用できる配信元と権限を受け持ち、権限と作業場所の workplace.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/access/test_service.py
+diagrams:
+  - name: 全体
+    diagram: |-
+      classDiagram
+        direction TD
+        読む場所の解決 ..> 作業中の配信元
+        読む場所の解決 ..> 権限の判定
+        読む場所の解決 ..> ワークツリーの解決
+        書く場所の解決 ..> 作業中の配信元
+        書く場所の解決 ..> 権限の判定
+        書く場所の解決 ..> ワークツリーの解決
+        使える配信元 ..> 権限の判定
+        作業範囲の外で参照できる配信元 ..> 権限の判定
+        作業場所の説明 ..> 作業中の配信元
+        権限の判定 ..> ワークツリーの解決
+        権限の判定 ..> globの照合
+        class 読む場所の解決 {
+          <<function>>
+        }
+        class 作業中の配信元 {
+          <<function>>
+        }
+        class 権限の判定 {
+          <<function>>
+        }
+        class ワークツリーの解決 {
+          <<function>>
+        }
+        class 書く場所の解決 {
+          <<function>>
+        }
+        class 使える配信元 {
+          <<function>>
+        }
+        class 作業範囲の外で参照できる配信元 {
+          <<function>>
+        }
+        class 作業場所の説明 {
+          <<function>>
+        }
+        class globの照合 {
+          <<function>>
+        }
+        click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
+        click 書く場所の解決 href "id:MOD-7#functions[resolve_write_target]"
+        click globの照合 href "id:MOD-101#functions[match_glob]"
+functions:
+  - name: find_worktree
+    title: ワークツリーの解決
+    kind: 関数
+    container: project_index/features/access/workplace.py
+    usecase: 共通
+    role: 読み取り
+    summary: パスが配信元のどのワークツリーの中かを返す
+    scope: public
+    thread_safe: true
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 照らす配信元
+      - name: path
+        title: パス
+        type: Path
+        required: true
+        passing: positional
+        description: 正規化したパス（`cwd` か引数 `worktree`）
+    returns:
+      type: Path | None
+      description: 当たったワークツリーの直下。当たらなければ `None`
+    process: |-
+      1. `path` 自身とその親を深いほうから順に、`worktree_globs` のどれかに `fnmatch` で当たるかを確かめ、最初に当たったパスを返す（glob の `*` は `/` をまたがない）
+      2. どれにも当たらなければ `None` を返す
+    unit_tests:
+      - name: test_find_worktree
+        case: 正常
+        summary: ワークツリーの中のフォルダ
+        condition: '`worktree_globs: [/r/.claude/worktrees/*]`、`/r/.claude/worktrees/x/docs`'
+        mock: なし
+        expected: '`Path("/r/.claude/worktrees/x")`'
+      - name: test_find_worktree_when_outside_repo
+        case: 正常
+        summary: リポジトリの外のワークツリー
+        condition: '`worktree_globs` に `/repo/aituber-develop`、`/repo/aituber-develop/src`'
+        mock: なし
+        expected: '`Path("/repo/aituber-develop")`'
+      - name: test_find_worktree_when_clone
+        case: 正常
+        summary: クローン本体
+        condition: '`/r/docs`'
+        mock: なし
+        expected: '`None`'
+  - name: access_of
+    title: 権限の判定
+    kind: 関数
+    container: project_index/features/access/workplace.py
+    usecase: 共通
+    role: 読み取り
+    summary: 作業場所から配信元への権限を決める
+    scope: public
+    thread_safe: true
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 照らす配信元
+      - name: cwd
+        title: 作業場所
+        type: Path | None
+        required: true
+        passing: positional
+        description: 正規化した作業場所
+    returns:
+      type: AccessLevel | None
+      description: '`write`・`read`、どちらにも当たらなければ `None`'
+    process: |-
+      1. `cwd` が `None` の場合、`None` を返す
+      2. `cwd` が配信元のワークツリーの中なら（ワークツリーの解決）、照らすパスを `config_root`（設定ファイルのフォルダ）に置き換える
+      3. `scope_write` のどれかに当たれば `write`、`scope_read` のどれかに当たれば `read` を返す（globの照合）
+      4. どちらにも当たらず、`committable_kinds` が空でなければ `commit`、空なら `None` を返す
+    unit_tests:
+      - name: test_access_of_when_write
+        case: 正常
+        summary: 読み書き
+        condition: '`scope_write: [/r]`、`cwd` が `/r`'
+        mock: なし
+        expected: '`write`'
+      - name: test_access_of_when_read
+        case: 正常
+        summary: 読み取りだけ
+        condition: '`scope_read: [/a/**]`、`cwd` が `/a/b`'
+        mock: なし
+        expected: '`read`'
+      - name: test_access_of_when_worktree
+        case: 正常
+        summary: ワークツリーは配信元のフォルダとみなす
+        condition: '`scope_write: [/r]`、`cwd` が `/r/.claude/worktrees/x`'
+        mock: なし
+        expected: '`write`'
+      - name: test_access_of_when_none
+        case: 正常
+        summary: 当たらない
+        condition: '`cwd` が `/other`、または `None`'
+        mock: なし
+        expected: '`None`'
+      - name: test_access_of_when_commit
+        case: 正常
+        summary: 直コミットだけを呼べる
+        condition: '`scope` に当たらず、`direct_commit_scope: [/local]`、`cwd` が `/local`'
+        mock: なし
+        expected: '`commit`'
+  - name: current_source
+    title: 作業中の配信元
+    kind: 関数
+    container: project_index/features/access/workplace.py
+    usecase: 共通
+    role: 読み取り
+    summary: 作業場所を含む配信元のうち、直下が一番深いものを返す
+    scope: public
+    thread_safe: true
+    args:
+      - name: sources
+        title: 配信中の配信元
+        type: Sequence[ServedSource]
+        required: true
+        passing: positional
+        description: 配信元の一覧.配信中
+      - name: cwd
+        title: 作業場所
+        type: Path | None
+        required: true
+        passing: positional
+        description: 正規化した作業場所
+    returns:
+      type: tuple[ServedSource, Path | None] | None
+      description: 作業中の配信元と、`cwd` が入っているワークツリー。無ければ `None`
+    process: |-
+      1. `cwd` が `None` なら `None` を返す
+      2. 配信元ごとに、`cwd` がワークツリーの中ならそのワークツリーを、そうでなければ `config_root`（設定ファイルのフォルダ）を候補にし、候補が `cwd` 自身かその親なら配信元を拾う
+      3. 拾った配信元のうち候補のパスが一番深い（部品の数が多い）ものを返す。同じ深さは `sources` の先のもの
+    unit_tests:
+      - name: test_current_source
+        case: 正常
+        summary: 一番深い配信元
+        condition: '`root` が `/r` の a と `/r/tmp/ws` の b、`cwd` が `/r/tmp/ws/x`'
+        mock: なし
+        expected: b と `None`
+      - name: test_current_source_when_worktree
+        case: 正常
+        summary: ワークツリーの中
+        condition: a のワークツリー `/r/.claude/worktrees/x` の中の `cwd`
+        mock: なし
+        expected: a と `Path("/r/.claude/worktrees/x")`
+      - name: test_current_source_when_none
+        case: 正常
+        summary: どの配信元の中でもない
+        condition: '`cwd` が `/other`'
+        mock: なし
+        expected: '`None`'
+      - name: test_current_source_when_paths_base_set
+        case: 正常
+        summary: 基準のフォルダが上でも設定ファイルのフォルダで判定する
+        condition: 配信元 brain（`root` が repo の直下、`config_dir` が `content/node-docs/brain`）と配信元 repo（`root` が repo の直下）、`cwd` が repo の直下
+        mock: なし
+        expected: repo を返す（brain の候補は `content/node-docs/brain` で、`cwd` の親でない）
+  - name: available_sources
+    title: 使える配信元
+    kind: 関数
+    container: project_index/features/access/workplace.py
+    usecase: 共通
+    role: 読み取り
+    summary: 作業場所から使える配信元と権限を並べる
+    scope: public
+    thread_safe: true
+    args:
+      - name: registry
+        title: 配信元の一覧
+        type: SourceRegistry
+        required: true
+        passing: injected
+        description: 配信中の配信元
+      - name: cwd
+        title: 作業場所
+        type: str | None
+        required: true
+        passing: positional
+        description: MCP の引数 `cwd`
+    returns:
+      type: list[SourceAccess]
+      description: '`sources[]` の順。使える配信元が無ければ空'
+    process: |-
+      1. `cwd` を正規化する（パスの正規化）
+      2. 配信中の配信元ごとに権限を決め（権限の判定）、`None` でないものを `SourceAccess` にする。`current` は作業中の配信元か（作業中の配信元）。`description`・`when` は配信元の設定の値
+    unit_tests:
+      - name: test_available_sources
+        case: 正常
+        summary: 権限と作業中を付ける
+        condition: sample（`cwd` を `scope.write` に含む・`root` が `cwd`）と notes（`scope.read` だけ）と other（当たらない）
+        mock: 配信元の一覧（3 つを返す偽物）
+        expected: '`[sample write current, notes read]`'
+      - name: test_available_sources_when_no_cwd
+        case: 正常
+        summary: 作業場所が無い
+        condition: '`cwd` が `None`'
+        mock: 配信元の一覧（偽物）
+        expected: 空
+  - name: outside_readable_sources
+    title: 作業範囲の外で参照できる配信元
+    kind: 関数
+    container: project_index/features/access/workplace.py
+    usecase: 配信元を調べる
+    role: 読み取り
+    summary: 作業場所の `scope` に当たらず、`outside_read` が真の配信元を並べる
+    scope: public
+    thread_safe: true
+    args:
+      - name: registry
+        title: 配信元の一覧
+        type: SourceRegistry
+        required: true
+        passing: injected
+        description: 配信中の配信元
+      - name: cwd
+        title: 作業場所
+        type: str | None
+        required: true
+        passing: positional
+        description: MCP の引数 `cwd`
+    returns:
+      type: list[ServedSource]
+      description: '`sources[]` の順。当たる配信元が無ければ空'
+    process: |-
+      1. `cwd` を正規化する（パスの正規化）
+      2. 文書の MCP の配信中の配信元（配信元の一覧.文書の MCP の配信中。組み込みの配信元を含む）のうち、権限が `None`（権限の判定）で `outside_read` が真のものを並べる
+    unit_tests:
+      - name: test_outside_readable_sources
+        case: 正常
+        summary: scope に当たらず outside_read が真の配信元だけを並べる
+        condition: 'sample（`cwd` を `scope.write` に含む）・notes（`scope.read` だけ）・other（当たらない・`outside_read: true`）・closed（当たらない・`outside_read: false`）'
+        mock: 配信元の一覧（4 つを返す偽物）
+        expected: '`[other]`'
+      - name: test_outside_readable_sources_when_no_cwd
+        case: 正常
+        summary: 作業場所が無い
+        condition: '`cwd` が `None`、other（`outside_read: true`）'
+        mock: 配信元の一覧（偽物）
+        expected: '`[other]`（どの `scope` にも当たらない）'
+      - name: test_outside_readable_sources_when_builtin
+        case: 正常
+        summary: 組み込みの配信元も並べる
+        condition: 配信中の other と、組み込みの配信元 `project-index`（`scope` が空）を持つ配信元の一覧
+        mock: なし
+        expected: other・`project-index` の順
+  - name: describe_workplace
+    title: 作業場所の説明
+    kind: 関数
+    container: project_index/features/access/workplace.py
+    usecase: 配信元を調べる
+    role: 読み取り
+    summary: 作業場所がどの配信元のクローン本体かワークツリーかを返す
+    scope: public
+    thread_safe: true
+    args:
+      - name: registry
+        title: 配信元の一覧
+        type: SourceRegistry
+        required: true
+        passing: injected
+        description: 配信中の配信元
+      - name: cwd
+        title: 作業場所
+        type: str | None
+        required: true
+        passing: positional
+        description: MCP の引数 `cwd`
+    returns:
+      type: Workplace
+      description: 作業場所
+    process: 1. `cwd` を正規化し、作業中の配信元とワークツリーを引いて（作業中の配信元）`Workplace` にする
+    unit_tests:
+      - name: test_describe_workplace
+        case: 正常
+        summary: ワークツリーの中
+        condition: sample のワークツリーの中の `cwd`
+        mock: 配信元の一覧（偽物）
+        expected: '`source_id` が sample、`worktree` がそのワークツリー'
+  - name: committable_kinds
+    title: 直コミットできる種類
+    kind: 関数
+    container: project_index/features/access/workplace.py
+    usecase: 直コミット
+    role: 読み取り
+    summary: 作業場所から直コミットできる種類を決める
+    scope: public
+    thread_safe: true
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 照らす配信元
+      - name: cwd
+        title: 作業場所
+        type: Path | None
+        required: true
+        passing: positional
+        description: 正規化した作業場所
+    returns:
+      type: frozenset[str]
+      description: 直コミットできる種類の ID
+    process: |-
+      1. `cwd` が `None`、配信元の `config.direct_commit` が `None`、`direct_commit_problems` が空でない場合、空を返す
+      2. `direct_commit.kinds` の種類ごとに、`direct_commit_kinds` に種類があればその glob、無ければ `direct_commit_scope` に `cwd` が当たるものを集めて返す（globの照合）
+    unit_tests:
+      - name: test_committable_kinds
+        case: 正常
+        summary: 種類ごとの glob が scope に優先する
+        condition: '`kinds: [note, term]`、`direct_commit_scope: [/local]`、`direct_commit_kinds: {term: [/other]}`、`cwd` が `/local`'
+        mock: なし
+        expected: '`{note}`'
+      - name: test_committable_kinds_when_default
+        case: 正常
+        summary: 既定は呼べない
+        condition: '`direct_commit_scope` と `direct_commit_kinds` が空、`cwd` が配信元のフォルダ（`scope_write` に当たる）'
+        mock: なし
+        expected: 空
+  - name: commit_read_worktree
+    title: 直コミットの作業場所から読むワークツリー
+    kind: 関数
+    container: project_index/features/access/workplace.py
+    usecase: 直コミット
+    role: 判定
+    summary: 権限が `commit` の作業場所から読めるワークツリーを決める
+    scope: public
+    thread_safe: true
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 読む配信元
+      - name: worktree
+        title: ワークツリー
+        type: str | None
+        required: true
+        passing: positional
+        description: '`worktree` の引数'
+      - name: ref
+        title: リビジョン
+        type: str | None
+        required: true
+        passing: positional
+        description: '`ref` の引数'
+    returns:
+      type: Path
+      description: 読むワークツリーの直下
+    process: |-
+      1. `ref` を渡された場合、`SourceNotReadableError` を送信する
+      2. `worktree` を省いた場合、`direct_commit.branch` を指すワークツリーを返す（書き込みの『直コミットの書き込む先』と同じ探し方）。無ければ `SourceNotReadableError` を送信する
+      3. `worktree` を渡された場合、そのワークツリーが指すブランチが `direct_commit.branch` か `direct_commit.branches` に該当すればそのパスを返し、該当しなければ `SourceNotReadableError` を送信する
+    exceptions:
+      - name: SourceNotReadableError
+        condition: '`ref` を渡した・コミットするブランチのワークツリーでない'
+        message: '`{配信元} は今の作業場所からコミットするブランチのワークツリーだけを参照できます`'
+    unit_tests:
+      - name: test_commit_read_worktree
+        case: 正常
+        summary: 既定のブランチのワークツリー
+        condition: '`worktree`・`ref` を省く。`develop` のワークツリーがある'
+        mock: なし（一時フォルダで `git init`）
+        expected: '`develop` のワークツリー'
+      - name: test_commit_read_worktree_when_other
+        case: 異常
+        summary: コミットするブランチでないワークツリー・`ref`
+        condition: '`worktree` にワークツリー x、または `ref: master`'
+        mock: なし
+        expected: どちらも `SourceNotReadableError`
+        exception: '`ref` を渡した・コミットするブランチのワークツリーでない'
+  - name: write_api_committable_kinds
+    title: 書き込みの API から直コミットできる種類
+    kind: 関数
+    container: project_index/features/access/workplace.py
+    usecase: 直コミット
+    role: 読み取り
+    summary: 作業場所を持たない書き込みの API から直コミットできる種類を決める
+    scope: public
+    thread_safe: true
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 照らす配信元
+    returns:
+      type: frozenset[str]
+      description: 書き込みの API から直コミットできる種類の ID
+    process: |-
+      1. 配信元の `config.direct_commit` が `None` か、`direct_commit_problems` が空でない場合、空を返す
+
+      2. `direct_commit_write_api_kinds` のうち、`direct_commit.kinds` にある種類を返す
+    unit_tests:
+      - name: test_write_api_committable_kinds
+        case: 正常
+        summary: 配信元が許可した種類だけを返す
+        condition: '`kinds: [note, term]`、`direct_commit_write_api_kinds: [note]`'
+        mock: なし
+        expected: '`{note}`'
+      - name: test_write_api_committable_kinds_when_default
+        case: 正常
+        summary: 既定はどの種類もできない
+        condition: '`direct_commit_write_api_kinds` が空、`direct_commit_scope` が `[/local]`'
+        mock: なし
+        expected: 空
+      - name: test_write_api_committable_kinds_when_problems
+        case: 異常
+        summary: 直コミットだけを断る違反がある配信元は空
+        condition: '`direct_commit_write_api_kinds: [note]`、`direct_commit_problems` に 1 件'
+        mock: なし
+        expected: 空
+  - name: base_of
+    title: 文書の基準のフォルダ
+    kind: 関数
+    container: project_index/features/access/workplace.py
+    usecase: 共通
+    role: 解決
+    summary: 文書の相対パスを解くフォルダを返却する
+    scope: public
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 読む場所の配信元
+      - name: worktree
+        title: ワークツリー
+        type: Path | None
+        required: true
+        passing: positional
+        description: 読む場所のワークツリー。クローン本体は `None`
+    returns:
+      type: Path
+      description: 文書の相対パスの基準のフォルダ
+    process: "1. `worktree` が `None` なら `source.root` を返却する\n2. `source.root` が `source.repo_root` の下なら、`worktree` に `root` の `repo_root` からの相対パスをつないで返却する\n3. それ以外は `worktree` を返却する"
+    unit_tests:
+      - name: test_base_of
+        case: 正常
+        summary: ワークツリーの同じ場所
+        condition: '`root` が `/r/content`、`repo_root` が `/r`、`worktree` が `/w`'
+        mock: なし
+        expected: '`Path("/w/content")`。`worktree` が `None` なら `Path("/r/content")`'
+  - name: normalize_cwd
+    title: 作業場所の正規化
+    kind: 関数
+    container: project_index/features/access/workplace.py
+    usecase: 共通
+    summary: 文字列の作業場所を正規化し、無ければ `None` にする
+    scope: public
+    is_async: false
+    args:
+      - name: value
+        title: 作業場所
+        type: str | None
+        required: true
+        passing: positional
+        description: 文字列の作業場所（空か `None` は `None`）
+    returns:
+      type: Path | None
+      description: 文字列の作業場所を正規化し、無ければ `None` にする
+    process: |-
+      1. 文字列の作業場所を正規化し、無ければ `None` にする。
+notes:
+  配置: MCP の引数からの読み書きする場所の解決と分けて、作業場所から決まる値だけを持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `find_worktree` | [service.py](id:MOD-7) の `find_worktree` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `access_of` | [service.py](id:MOD-7) の `access_of` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `current_source` | [service.py](id:MOD-7) の `current_source` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `available_sources` | [service.py](id:MOD-7) の `available_sources` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `outside_readable_sources` | [service.py](id:MOD-7) の `outside_readable_sources` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `describe_workplace` | [service.py](id:MOD-7) の `describe_workplace` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `committable_kinds` | [service.py](id:MOD-7) の `committable_kinds` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `commit_read_worktree` | [service.py](id:MOD-7) の `commit_read_worktree` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `write_api_committable_kinds` | [service.py](id:MOD-7) の `write_api_committable_kinds` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `base_of` | [service.py](id:MOD-7) の `base_of` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `normalize_cwd` | [service.py](id:MOD-7) の `_normalize` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+visibility: internal
+tags:
+  - name: topic:権限
+    main: true
+  - name: topic:スコープ
+  - name: topic:worktree

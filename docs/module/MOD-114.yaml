@@ -153,8 +153,8 @@ diagrams:
         click 配信元ごとの排他 href "id:MOD-82#classes[SourceLocks]"
         click 文書を集める href "id:MOD-29#classes[DocumentStore].methods[load]"
         click バージョンの確かめ href "id:MOD-244#functions[check_version]"
-        click オブジェクトの配列への書き戻し href "id:MOD-80#functions[expand_array_keys]"
-        click 列名への読み替え href "id:MOD-80#functions[to_columns]"
+        click オブジェクトの配列への書き戻し href "id:MOD-356-25#functions[expand_array_keys]"
+        click 列名への読み替え href "id:MOD-356-24#functions[to_columns]"
         click 操作を当てる href "id:MOD-80#functions[apply_operation]"
         click IDを作る href "id:MOD-81#functions[generate_id]"
         click 新しい文書の配置先 href "id:MOD-83#functions[new_document_path]"
@@ -186,6 +186,13 @@ notes:
     | [delete_apply.py](id:MOD-255) | 削除の適用 |
     | [commit_target.py](id:MOD-256)・[commit_checks.py](id:MOD-257)・[commit_run.py](id:MOD-258) | `write_docs`・`delete_docs` の直コミット |
     | [commit_documents.py](id:MOD-261)・[commit_documents_apply.py](id:MOD-259)・[commit_documents_run.py](id:MOD-260) | 書き込みの API の直コミット |
+    | [columns.py](id:MOD-356-24) | 共通のキーの列名への読み替えと、指定したキーへの戻し |
+    | [array_keys.py](id:MOD-356-25) | 配列の要素の指定の展開 |
+    | [text_edits.py](id:MOD-356-26) | 文字列の項目の置き換えと本文の適用 |
+    | [types.py](id:MOD-85) | `write_docs`・`delete_docs` の要求と結果の型 |
+    | [commit_types.py](id:MOD-356-27) | 書き込みの API の直コミットの要求と結果の型 |
+    | [direct_commit.py](id:MOD-178) | 直コミットの取得・コミット・プッシュ・照合・戻し |
+    | [commit_plan.py](id:MOD-356-28) | 直コミットの書き込む先の決定と、書き込む前の変更の確認 |
 
     <!-- /table -->
 visibility: internal

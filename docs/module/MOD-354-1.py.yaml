@@ -23,7 +23,7 @@ diagrams:
         class 型に合わない共通のキー {
           <<function>>
         }
-        click メタデータのずれの確かめ href "id:MOD-29#functions[check_sync]"
+        click メタデータのずれの確かめ href "id:MOD-356-2#functions[check_sync]"
         click 共通のキーの変換 href "id:MOD-125#functions[common_keys_of]"
 constants:
   - name: COMMON_KEY_ADAPTERS

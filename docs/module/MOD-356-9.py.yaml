@@ -1,0 +1,69 @@
+id: MOD-356-9
+title: 索引のサーバー / 文書のストア / dates_cache.py
+lead: Git の配信元のファイルの日時のキャッシュを受け持ち、文書のストアの dates_cache.py を修正するときに参照する。
+classes:
+  - name: FileDatesCache
+    title: ファイルの日時のキャッシュ
+    container: project_index/features/documents/dates_cache.py
+    usecase: 共通
+    role: キャッシュ
+    summary: Git の配信元のファイルの日時を、作業ツリー・commit・配信元の `root` ごとにキャッシュする
+    kind: クラス
+    properties:
+      - name: _lock
+        title: 排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: '`_dates` の読み書きを守る（git の起動はロックの外で行う）'
+      - name: _dates
+        title: 日時のキャッシュ
+        type: dict[tuple[Path, str, str], dict[str, FileDates]]
+        access: 内部 (_)
+        description: (作業ツリー, 解いた commit, 配信元の `root` の `repo_root` からの相対パス) → 配信元の直下からのパスに直した履歴の『ファイルの日時』の結果。commit が変わればキーが変わり、同じリポジトリの `root` の違う配信元を分ける
+    methods:
+      - name: dates
+        title: ファイルの日時
+        summary: Git の配信元のファイルの日時を、配信元の直下からのパスで返却する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: target
+            title: 読む場所
+            type: Target
+            required: true
+            passing: positional
+            description: 読む場所
+          - name: revision
+            title: commit
+            type: str | None
+            required: true
+            passing: positional
+            description: 読む場所の commit。`None` なら作業ツリーの `HEAD`
+        returns:
+          type: dict[str, FileDates]
+          description: 配信元の直下からのパス → 日時。Git でない配信元と commit の無いリポジトリは空
+        process: 1. [文書を集める](id:MOD-29#classes[DocumentStore].methods[load]) の手順 3 をする
+      - name: clear
+        title: 全ての破棄
+        summary: 日時のキャッシュを全て捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: None
+          description: なし
+        process: 1. `_dates` を空にする
+notes:
+  配置: 文書のストアのキャッシュのうち、履歴の日時だけを持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `FileDatesCache` | [store.py](id:MOD-29) の処理と状態 | 既存を分割する | store.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+visibility: internal
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:キャッシュ
+  - name: action:読み込み
+  - name: topic:データストア

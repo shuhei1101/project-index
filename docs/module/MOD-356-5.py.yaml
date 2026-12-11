@@ -1,0 +1,149 @@
+id: MOD-356-5
+title: 索引のサーバー / 文書のストア / worktree_walks.py
+lead: ワークツリーごとのたどった結果と排他を受け持ち、文書のストアの worktree_walks.py を修正するときに参照する。
+data_models:
+  - name: WorktreeWalk
+    title: ワークツリーをたどった結果
+    container: project_index/features/documents/worktree_walks.py
+    usecase: 共通
+    role: DTO
+    summary: ワークツリーのファイルの一覧・フォルダの更新日時・行ごとの収集の結果
+    properties:
+      - name: files
+        title: ファイルの一覧
+        type: list[str]
+        description: たどったファイルの読むフォルダからのパス
+      - name: folders
+        title: フォルダの更新日時
+        type: dict[str, int]
+        description: 読むフォルダからのフォルダのパス → `st_mtime_ns`
+      - name: collected
+        title: 収集の結果
+        type: dict[str, list[str]]
+        description: 行の定義のハッシュ → 『ファイルの収集』の結果
+classes:
+  - name: WorktreeWalks
+    title: ワークツリーのたどり
+    container: project_index/features/documents/worktree_walks.py
+    usecase: 共通
+    role: キャッシュ
+    summary: ワークツリーごとのたどった結果と排他を持ち、ファイルの一覧が変わらなければたどり直さない
+    kind: クラス
+    properties:
+      - name: _lock
+        title: 排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: '`_worktrees`・`_worktree_locks` の読み書きを守る'
+      - name: _worktrees
+        title: ワークツリーのたどった結果
+        type: dict[Path, _WorktreeWalk]
+        access: 内部 (_)
+        description: 'ワークツリーの読むフォルダ → ファイルの一覧・フォルダごとの更新日時・行の定義のハッシュごとの収集の結果。`_WorktreeWalk` はこのファイルの中の `@dataclass(slots=True)`（`files: list[str]`・`folders: dict[str, int]`・`collected: dict[str, list[str]]`）'
+      - name: _worktree_locks
+        title: ワークツリーごとの排他
+        type: dict[Path, threading.Lock]
+        access: 内部 (_)
+        description: 同じワークツリーのたどりと読み込みを 1 つずつにする。後から来た呼び出しは先の読み込みの終わりを待ち、その結果を使う。辞書への追加は `_lock` の中で行う
+    methods:
+      - name: lock
+        title: ワークツリーの排他
+        summary: ワークツリーごとの排他を返却する（無ければ作る）
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: root
+            title: 読むフォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: ワークツリーの読むフォルダ
+        returns:
+          type: threading.Lock
+          description: 同じワークツリーのたどりと読み込みを 1 つずつにする排他
+        process: 1. `_worktree_locks` を `root` で検索し、無ければ作って持つ
+      - name: has
+        title: 読み込み済みか
+        summary: ワークツリーを一度でも読み込み終えたかを返却する（ファイルの `stat` をしない）
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: root
+            title: 読むフォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: ワークツリーの読むフォルダ
+        returns:
+          type: bool
+          description: '`_worktrees` にあれば `True`'
+        process: 1. `root` が `_worktrees` にあるかを返却する
+      - name: load
+        title: ワークツリーの読み込み
+        summary: ワークツリーの文書を、たどった結果を使い回して集める（ワークツリーごとの排他の中で呼ぶ）
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: source_id
+            title: 配信元の ID
+            type: str
+            required: true
+            passing: positional
+            description: ログに記載する配信元の ID
+          - name: root
+            title: 読むフォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: ワークツリーの読むフォルダ
+          - name: tables
+            title: 文書の行
+            type: list[DocumentTable]
+            required: true
+            passing: positional
+            description: 読む文書の行
+          - name: load_walked
+            title: たどった結果の読み込み
+            type: LoadWalked
+            required: true
+            passing: positional
+            description: ファイルの一覧と行の ID ごとの収集の結果から文書を集める関数（文書のストアが指定する）
+        returns:
+          type: LoadResult
+          description: '`load_walked` の結果'
+        process: 1. [文書を集める](id:MOD-29#classes[DocumentStore].methods[load]) の手順 4 の `target.worktree` がある場合の `_worktrees` の照合・たどり直し・収集の結果の使い回し・上限を超えたときの破棄とログを行い、文書の読み込みを `load_walked` に任せる
+      - name: clear
+        title: 全ての破棄
+        summary: たどった結果を全て捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: None
+          description: なし
+        process: 1. `_worktrees` を空にする（`_worktree_locks` は残す）
+constants:
+  - name: WORKTREE_KEEP
+    title: 保持するワークツリーの数
+    container: project_index/features/documents/worktree_walks.py
+    usecase: 読み取り
+    summary: ワークツリーのたどった結果を保持する数。超えたら古く使ったものから捨てる（`TREE_KEEP` と同じ数）
+    value: '20'
+notes:
+  配置: 文書のストアのキャッシュのうち、ワークツリーのたどりだけを持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `WORKTREE_KEEP` | [store.py](id:MOD-29) の `WORKTREE_KEEP` | 既存を移動する | store.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `WorktreeWalk` | [store.py](id:MOD-29) の処理と状態 | 既存を分割する | store.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+    | `WorktreeWalks` | [store.py](id:MOD-29) の処理と状態 | 既存を分割する | store.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+visibility: internal
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:キャッシュ
+  - name: action:読み込み
+  - name: topic:データストア

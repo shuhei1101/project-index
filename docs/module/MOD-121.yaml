@@ -82,11 +82,11 @@ diagrams:
         click 配信元の一覧 href "id:MOD-69#classes[SourceRegistry]"
         click 配信元の読み込み href "id:MOD-70#functions[load_source]"
         click 組み込みの配信元の読み込み href "id:MOD-172#functions[load_builtin_source]"
-        click 設定の値からの組み立て href "id:MOD-70#functions[assemble_values]"
+        click 設定の値からの組み立て href "id:MOD-356-17#functions[assemble_values]"
         click 設定のマージ href "id:MOD-68#functions[merge_configs]"
-        click 配信元の設定の検証 href "id:MOD-70#functions[validate_source_config]"
-        click スクリプトの確かめ href "id:MOD-70#functions[check_scripts]"
-        click 設定のバージョンの比較 href "id:MOD-70#functions[compare_config_version]"
+        click 配信元の設定の検証 href "id:MOD-356-13#functions[validate_source_config]"
+        click スクリプトの確かめ href "id:MOD-356-15#functions[check_scripts]"
+        click 設定のバージョンの比較 href "id:MOD-356-17#functions[compare_config_version]"
         click 実行できるかの確かめ href "id:MOD-88#functions[check_runnable]"
         click 配信中の配信元 href "id:MOD-71#data_models[ServedSource]"
         click 配信元の状態 href "id:MOD-67#data_models[SourceStatus]"
@@ -101,11 +101,19 @@ notes:
 
     | ファイル | 受け持つこと |
     | --- | --- |
-    | [service.py](id:MOD-70) | 配信元の読み込みと、設定全体の検証・スクリプトの確認 |
+    | [service.py](id:MOD-70) | 配信元の読み込み |
     | [config_rows.py](id:MOD-267) | `documents[]` の行とテーブルの行に閉じる検査 |
     | [source_at.py](id:MOD-352-4) | 作業ツリー・ワークツリーからの配信元の再読み込み |
     | [scripts.py](id:MOD-352-2) | 配信元のスクリプトのリビジョンからの実行とスクリプトの状態 |
     | [registry_status.py](id:MOD-352-7) | 配信元の一覧が ID の重なる行を除外するときの状態の差し替え |
+    | [config_check.py](id:MOD-356-13) | 配信元の設定の検証と、違反の範囲ごとの分類 |
+    | [row_check.py](id:MOD-356-14) | 文書の行 1 つ分の検証とスキーマのファイルの確認 |
+    | [script_check.py](id:MOD-356-15) | 配信元のスクリプトのファイルの確認 |
+    | [direct_commit_config.py](id:MOD-356-16) | 端末の設定の直コミットの確認と、直コミットの作業場所の付与 |
+    | [assemble.py](id:MOD-356-17) | 設定の YAML の読み込みと配信元の組み立て |
+    | [registry.py](id:MOD-69) | 配信する配信元の一覧と再読み込み |
+    | [row_waiters.py](id:MOD-356-18) | 端末の設定の行ごとの読み込みの進み具合と、読み込みを待つ要求 |
+    | [reload_rows.py](id:MOD-356-19) | 端末の設定の行の読み直しと、行 1 つの読み込み |
 
     <!-- /table -->
 visibility: internal

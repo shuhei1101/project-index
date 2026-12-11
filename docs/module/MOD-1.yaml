@@ -17,27 +17,7 @@ notes:
     - 基準のモジュールが無いか 400 行未満になったのに、基準に行が残っている（分けて減ったら基準を更新する）
 
     基準の行数より減ったモジュールは、基準の行数を減った値へ更新する。
-  分ける順番: |-
-    基準のモジュールは、`git log --follow` の変更の件数の多い順に分ける。
     分けたモジュールの設計書（モジュール構成）も分け、分類の設計書にファイルの分け方を記載する。
-
-    <!-- table: {"kind": "data"} -->
-
-    | 順番 | モジュール | 分け方 |
-    | --- | --- | --- |
-    | 1 | `features/write/service.py` | `op` ごとのファイルと、共通の作業状態・検査・本文・直コミットのファイル（[書き込み](id:MOD-114)） |
-    | 2 | `main.py` | 配線（`main.py`）・ログ（`serve_logging.py`）・再読み込み（`reload.py`）・サブコマンド（`commands.py`）（[起動](id:MOD-120)） |
-    | 3 | `features/documents/store.py` | 行ごとの収集・本文のファイル・キャッシュの役割ごとのファイル |
-    | 4 | `features/sources/service.py` | 設定のマージ・検証・配信元の組み立ての役割ごとのファイル |
-    | 5 | `features/admin/service.py` | ツールごと（`status`・`check_project`・`write_nav`・`try_convert`）のサブフィーチャ |
-    | 6 | `features/access/service.py` | 権限の判定と書く場所の解決の `service`・`query` |
-    | 7 | `server/mcp/docs.py` | ツールの登録と待ち・排他の組み立てのファイル |
-    | 8 | `features/documents/fields.py` | 項目のパスの解釈と値の取得・設定・削除のファイル |
-    | 9 | `features/write/apply.py` | 操作の適用と配列への書き戻しのファイル |
-    | 10 | `features/search/service.py` | 絞り込み・並べ替え・集計の `query` と起点の `service` |
-    | 11 | 残り（`sources/registry.py`・`write/types.py`・`shared/errors.py`・`search/filters.py`・`changes/service.py`・`prompt_doc/render.py`・`write/direct_commit.py`） | 変更の件数の多い順に、役割ごとの `types`・`service`・`query` か機能ごとのサブフィーチャ |
-
-    <!-- /table -->
   設計書と実装の一致: |-
     単体テスト `tests/unit/project_index/test_module_docs.py` が、`docs/module/*.py.yaml` の要素と、`container` が指す `src/` のファイルを `ast` で解析した定義を比べ、次のずれで失敗する。
 

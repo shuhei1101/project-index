@@ -1,0 +1,279 @@
+id: MOD-356-11
+title: 索引のサーバー / 文書のストア / field_write.py
+lead: 項目の値の設定と削除を受け持ち、文書のストアの field_write.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/documents/test_fields.py
+functions:
+  - name: set_field
+    title: 項目の書き込み
+    kind: 関数
+    container: project_index/features/documents/field_write.py
+    usecase: 共通
+    role: 書き込み
+    summary: 項目のパスで指した場所へ値を書く
+    scope: public
+    thread_safe: false
+    side_effects: '`data` を書き換える'
+    args:
+      - name: data
+        title: 内容
+        type: YamlObject
+        required: true
+        passing: positional
+        description: 書き換える内容（往復編集の `CommentedMap` も受ける）
+      - name: path
+        title: 項目のパス
+        type: str
+        required: true
+        passing: positional
+        description: ドット記法と `[n]`
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: 書く値
+    returns:
+      type: None
+      description: '-'
+    process: |-
+      1. 『項目のパスの分解』で分ける。`AnyDepth`・`ArraySelector` を含む場合、`InvalidArgumentError` を送る
+      2. 最後の手前までたどり、途中のキーが無ければ空の辞書を作って進む
+      3. 途中の値が辞書でない（キーのとき）・配列でない（位置のとき）場合、`InvalidArgumentError` を送る
+      4. 位置が配列の長さと同じなら末尾へ追加し、長さより大きければ `InvalidArgumentError` を送る
+      5. 最後のキーか位置へ値を書く
+    exceptions:
+      - name: InvalidArgumentError
+        condition: 途中の値の型が合わない
+        message: '{path}: {途中のパス} は {辞書 / 配列} ではありません'
+      - name: InvalidArgumentError
+        condition: 位置が配列の長さを超える
+        message: '{path}: 位置 {n} は配列の長さ {length} を超えています'
+      - name: InvalidArgumentError
+        condition: パスが `**`・`[]`・`[{キー}]` を含む
+        message: '{path}: `**`・`[]`・`[{キー}]` を含む項目のパスには書き込めません。`#` で始めて x-key の値で要素を指してください'
+    unit_tests:
+      - name: test_set_field
+        case: 正常
+        summary: 途中の辞書を作る
+        condition: '`{}` へ `a.b.c` = `1`'
+        mock: なし
+        expected: '`{"a": {"b": {"c": 1}}}`'
+        exception: '-'
+      - name: test_set_field_when_append
+        case: 正常
+        summary: 末尾へ追加
+        condition: '`{"a": [1]}` へ `a[1]` = `2`'
+        mock: なし
+        expected: '`{"a": [1, 2]}`'
+        exception: '-'
+      - name: test_set_field_when_type_mismatch
+        case: 異常
+        summary: 途中が文字列
+        condition: '`{"a": "x"}` へ `a.b` = `1`'
+        mock: なし
+        expected: '`InvalidArgumentError`'
+        exception: 途中の値の型が合わない
+      - name: test_set_field_when_out_of_range
+        case: 異常
+        summary: 飛んだ位置
+        condition: '`{"a": [1]}` へ `a[3]` = `2`'
+        mock: なし
+        expected: '`InvalidArgumentError`'
+        exception: 位置が配列の長さを超える
+      - name: test_set_field_when_selector
+        case: 異常
+        summary: 要素の選び方を含むパス
+        condition: '`{"tags": []}` へ `tags[].name` = `a`'
+        mock: なし
+        expected: '`InvalidArgumentError` で、理由に `#` で始めて x-key の値で要素を指す書き方を含む'
+        exception: パスが `[]`・`[{キー}]` を含む
+      - name: test_set_field_when_any_depth
+        case: 異常
+        summary: どの深さでもを含むパス
+        condition: '`{}` へ `**.refs` = `[]`'
+        mock: なし
+        expected: '`InvalidArgumentError` で内容は変わらない'
+        exception: パスが `**`・`[]`・`[{キー}]` を含む
+  - name: delete_field
+    title: 項目の削除
+    kind: 関数
+    container: project_index/features/documents/field_write.py
+    usecase: 共通
+    role: 書き込み
+    summary: 項目のパスで指した値を削除する
+    scope: public
+    thread_safe: false
+    side_effects: '`data` を書き換える'
+    args:
+      - name: data
+        title: 内容
+        type: YamlObject
+        required: true
+        passing: positional
+        description: 書き換える内容
+      - name: path
+        title: 項目のパス
+        type: str
+        required: true
+        passing: positional
+        description: ドット記法と `[n]`。`#` で始まる参照の型の項目のパスも受ける
+      - name: schema
+        title: スキーマ
+        type: YamlMapping | None
+        required: false
+        default: None
+        passing: keyword
+        description: 文書 1 件の内容に当てるスキーマ。`#` で始まるパスの `x-key` の解決に使用する
+    returns:
+      type: bool
+      description: 削除したら `True`、指した値が無ければ `False`
+    process: |-
+      1. `path` が `#` で始まる場合、`#` の後を『参照の型の項目のパスの解決』で `data` と `schema`（`None` なら空のスキーマ）からキーと位置の並びに解き、3 へ進む（解けなければ『参照の型の項目のパスの解決』の `InvalidArgumentError` をそのまま送る）
+      2. それ以外は『項目のパスの分解』で分ける。`AnyDepth`・`ArraySelector` を含む場合、`InvalidArgumentError` を送る
+      3. 最後の手前までたどり、たどれない場合は `False` を返す
+      4. 最後がキーなら辞書から、位置なら配列から削除して `True` を返す
+    exceptions:
+      - name: InvalidArgumentError
+        condition: パスの書式が誤っている
+        message: 『項目のパスの分解』のまま
+      - name: InvalidArgumentError
+        condition: パスが `**`・`[]`・`[{キー}]` を含む
+        message: '{path}: `**`・`[]`・`[{キー}]` を含む項目のパスは削除できません'
+      - name: InvalidArgumentError
+        condition: '`#` で始まるパスを解けない（`x-key` の無い配列・要素が無い・順番が無い・キーが無い）'
+        message: 『参照の型の項目のパスの解決』のまま
+    unit_tests:
+      - name: test_delete_field
+        case: 正常
+        summary: キーと位置
+        condition: '`{"a": {"b": 1}, "c": [1, 2]}` から `a.b` と `c[0]`'
+        mock: なし
+        expected: 'どちらも `True` で、`{"a": {}, "c": [2]}`'
+        exception: '-'
+      - name: test_delete_field_when_missing
+        case: 正常
+        summary: 無い値
+        condition: '`{}` から `a.b`'
+        mock: なし
+        expected: '`False` で内容は変わらない'
+        exception: '-'
+      - name: test_delete_field_when_any_depth
+        case: 異常
+        summary: どの深さでもを含むパス
+        condition: '`{"refs": []}` から `**.refs`'
+        mock: なし
+        expected: '`InvalidArgumentError` で内容は変わらない'
+        exception: パスが `**`・`[]`・`[{キー}]` を含む
+      - name: test_delete_field_when_ref_path
+        case: 正常
+        summary: 参照の型の項目のパスで要素の中の項目を削除する
+        condition: '`models`（`x-key: name`）が `{name: Row, properties: [a]}`・`{name: Col, properties: [b]}` の内容とスキーマに `MOD-25#models[Col].properties`'
+        mock: なし
+        expected: '`True` で、Col の要素が `{name: Col}`、Row の要素は変わらない'
+        exception: '-'
+      - name: test_delete_field_when_ref_path_unresolved
+        case: 異常
+        summary: 参照の型の項目のパスを解けない
+        condition: 同じ内容とスキーマに `MOD-25#models[Zzz].properties` と `MOD-25#models[Row].missing`
+        mock: なし
+        expected: どちらも `InvalidArgumentError` で、内容は変わらない
+        exception: '`#` で始まるパスを解けない'
+  - name: set_field_at
+    title: 並びで指した項目の書き込み
+    kind: 関数
+    container: project_index/features/documents/field_write.py
+    usecase: 書き込み
+    role: 書き込み
+    summary: キーと位置の並びで指した場所へ値を書く
+    scope: public
+    thread_safe: false
+    side_effects: '`data` を書き換える'
+    args:
+      - name: data
+        title: 内容
+        type: YamlObject
+        required: true
+        passing: positional
+        description: 書き換える内容
+      - name: tokens
+        title: キーと位置の並び
+        type: Sequence[str | int]
+        required: true
+        passing: positional
+        description: 参照の型の項目のパスの解決の結果（`.` を含むキーも 1 つのキー）
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: 書く値
+    returns:
+      type: None
+      description: '-'
+    process: 1. 『項目の書き込み』の手順 2〜5 を、項目のパスを分けた並びの代わりに `tokens` で行う（『項目の書き込み』も分けた並びでこの関数を呼ぶ）
+    exceptions:
+      - name: InvalidArgumentError
+        condition: 途中の値の型が合わない・位置が配列の長さを超える
+        message: 『項目の書き込み』と同じ
+    unit_tests:
+      - name: test_set_field_at
+        case: 正常
+        summary: '`.` を含むキーへ書く'
+        condition: '`{"notes": {"main.py の補足": "x"}}` へ `["notes", "main.py の補足"]` = `y`'
+        mock: なし
+        expected: '`{"notes": {"main.py の補足": "y"}}`'
+        exception: '-'
+  - name: set_tokens
+    title: 並びで指した項目の書き込み
+    kind: 関数
+    container: project_index/features/documents/field_write.py
+    usecase: 共通
+    summary: キーと位置の並びをたどって値を書く。違反の文には `path` を使う
+    scope: public
+    is_async: false
+    args:
+      - name: data
+        title: 書き換える内容
+        type: YamlObject
+        required: true
+        passing: positional
+        description: 書き換える文書の内容
+      - name: tokens
+        title: キーと位置の並び
+        type: Sequence[str | int]
+        required: true
+        passing: positional
+        description: 項目のパスを分けたキーと位置の並び
+      - name: value
+        title: 書き込む値
+        type: object
+        required: true
+        passing: positional
+        description: 並びの末尾に書き込む値
+      - name: path
+        title: 項目のパス
+        type: str
+        required: true
+        passing: positional
+        description: 違反の文に載せる項目のパス
+    returns:
+      type: None
+      description: キーと位置の並びをたどって値を書く。違反の文には `path` を使う
+    process: |-
+      1. キーと位置の並びをたどって値を書く。違反の文には `path` を使う。
+notes:
+  配置: 項目のパスの解釈の上に、値を書き換える処理だけを持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `set_field` | [fields.py](id:MOD-25) の `set_field` | 既存を移動する | fields.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `delete_field` | [fields.py](id:MOD-25) の `delete_field` | 既存を移動する | fields.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `set_field_at` | [fields.py](id:MOD-25) の `set_field_at` | 既存を移動する | fields.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `set_tokens` | [fields.py](id:MOD-25) の `_set_tokens` | 既存を移動する | fields.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+visibility: internal
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:キャッシュ
+  - name: action:読み込み

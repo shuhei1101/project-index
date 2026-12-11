@@ -1,0 +1,161 @@
+id: MOD-356-24
+title: 索引のサーバー / 書き込み / columns.py
+lead: 共通のキーの列名への読み替えと、指定したキーへの戻しを受け持ち、書き込みの columns.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/write/test_apply.py
+diagrams:
+  - name: 全体
+    diagram: |-
+      classDiagram
+        direction TD
+        文書の書き込み ..> 列名への読み替え
+        文書の書き込み ..> 指定したキーへの戻し
+        class 文書の書き込み {
+          <<function>>
+        }
+        class 列名への読み替え {
+          <<function>>
+        }
+        class 指定したキーへの戻し {
+          <<function>>
+        }
+        click 文書の書き込み href "id:MOD-84#functions[write_docs]"
+functions:
+  - name: to_columns
+    title: 列名への読み替え
+    kind: 関数
+    container: project_index/features/write/columns.py
+    usecase: 書き込み
+    role: 変換
+    summary: 操作のキーのうち、種類の行の `metadata` に書いた共通のキーを列名へ読み替えた操作を返す
+    scope: public
+    thread_safe: true
+    args:
+      - name: operation
+        title: 操作
+        type: O
+        required: true
+        passing: positional
+        description: 操作。型引数 `O` は `op` ごとのモデル（`CreateOp`・`UpdateOp`・`ReplaceOp`・`RenameOp`・`ReplaceTextOp`）で、受けた操作と同じモデルを返却する
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: '`create` は `kind` の行、`update`・`replace` は文書の種類の行'
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: keyword
+        description: 違反の `path` に付ける `operations` の位置
+    returns:
+      type: O
+      description: 読み替えた新しい操作（`operation` は書き換えない）
+    process: |-
+      1. `table.metadata` が空なら `operation` をそのまま返す
+      2. `set`・`add_to`・`remove_from` のキー、`unset` の要素、`text_edits[].field` の項目のパスは、先頭のキー（『項目のパスの分解』の最初の要素）が `metadata` のキーなら、そのキーを列名に置き換えたパスにする（`name.x` と `name: title` なら `title.x`、入れ子の列名は `.` でつなぐ）
+      3. `data` は、`metadata` のキーでないキーをそのまま複製し、`metadata` のキーの値を列名のパスへ『項目の書き込み』で入れた辞書にする
+      4. 読み替えたパスが、同じ操作の同じ項目（`set`・`data` など）の読み替えなかったキーと同じ列を指す場合、`path` が `operations[{index}].{項目}.{共通のキー}`、`rule` が `{共通のキー} と {列名} は同じ列を指します`、`fix` がどちらか 1 つだけを渡すことの違反で `InvalidArgumentError` を送る
+      5. 読み替えた操作を返す
+    exceptions:
+      - name: InvalidArgumentError
+        condition: 共通のキーとその列名を同じ操作に両方渡した
+        message: '`引数が正しくありません: {違反の数} 件`'
+    unit_tests:
+      - name: test_to_columns
+        case: 正常
+        summary: update の項目のパスを読み替える
+        condition: '`metadata` が `{name: title, description: meta.summary}`、`update` の `set: {name: A, tags: [x]}`・`unset: [description]`・`text_edits: [{field: name, old: a, new: b}]`'
+        mock: なし
+        expected: '`set` が `{title: A, tags: [x]}`、`unset` が `[meta.summary]`、`text_edits[0].field` が `title`。元の操作は変わらない'
+        exception: '-'
+      - name: test_to_columns_when_data
+        case: 正常
+        summary: create の data を列へ入れる
+        condition: '同じ `metadata` で `create` の `data: {name: A, description: d, tags: [x]}`'
+        mock: なし
+        expected: '`data` が `{title: A, meta: {summary: d}, tags: [x]}`'
+        exception: '-'
+      - name: test_to_columns_when_column_name
+        case: 正常
+        summary: 列名をそのまま渡す
+        condition: '同じ `metadata` で `set: {title: A}`、もう 1 つは `metadata` が空の行で `set: {name: A}`'
+        mock: なし
+        expected: どちらも `set` が渡したまま
+        exception: '-'
+      - name: test_to_columns_when_both
+        case: 異常
+        summary: 共通のキーと列名を両方渡す
+        condition: '同じ `metadata` で `index=2`、`set: {name: a, title: b}`'
+        mock: なし
+        expected: '`InvalidArgumentError` の違反の `path` が `operations[2].set.name`、`rule` に `title`'
+        exception: 共通のキーとその列名を同じ操作に両方渡した
+  - name: to_given_keys
+    title: 指定したキーへの戻し
+    kind: 関数
+    container: project_index/features/write/columns.py
+    usecase: 書き込み
+    role: 変換
+    summary: 『操作を当てる』が集めた何もしなかった操作の項目のパスを、列名への読み替えの前に指定したキーへ戻す
+    scope: public
+    thread_safe: true
+    args:
+      - name: skipped
+        title: 何もしなかった操作
+        type: Sequence[SkippedOperation]
+        required: true
+        passing: positional
+        description: 『操作を当てる』が集めた並び
+      - name: given
+        title: 指定した操作
+        type: Operation
+        required: true
+        passing: positional
+        description: オブジェクトの配列への書き戻しと列名への読み替えの前の操作
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: 文書の種類の行
+    returns:
+      type: list[SkippedOperation]
+      description: 項目のパスを戻した並び（順序を保つ）
+    process: |-
+      1. `path` を最初の `.` で `unset`・`remove_from` と残りのパスに分ける
+      2. `given` の同じ項目（`unset` の要素・`remove_from` のキー）のうち、列名への読み替えの規則（列名に `[` を含まない共通のキーだけを読み替える）で残りのパスと同じになるものがあれば、残りのパスをそれに置き換える。オブジェクトの配列への書き戻しが足した `unset` の配列の列名は、列名が `{配列}[].{項目}`（全ての要素のキー）でその配列になる共通のキーの `given` の要素に置き換える（選んだ要素のキーは書き戻しが配列の列を `unset` に足さないので対象にしない）
+      3. どれにも当たらなければ `path` のまま返す
+    unit_tests:
+      - name: test_to_given_keys
+        case: 正常
+        summary: 列名の項目のパスを指定したキーへ戻す
+        condition: '`name: title` の行で、指定した操作が `unset: [name, other]`、集めた並びが `unset.title`・`unset.other`'
+        mock: なし
+        expected: '`unset.name`・`unset.other`'
+      - name: test_to_given_keys_when_array_column
+        case: 正常
+        summary: 書き戻しが足した配列の列名を共通のキーへ戻す
+        condition: '`labels: items[].name` の行で、指定した操作が `unset: [labels]`、集めた並びが `unset.items`'
+        mock: なし
+        expected: '`unset.labels`'
+      - name: test_to_given_keys_when_selected_key
+        case: 正常
+        summary: 選んだ要素のキーへは戻さない
+        condition: '`tags: tags[].name`・`main_tags: tags[main].name` の行で、指定した操作が `unset: [main_tags, tags]`、集めた並びが `unset.tags`'
+        mock: なし
+        expected: '`unset.tags`'
+notes:
+  配置: 操作の適用によらない、キーの読み替えだけを持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `to_columns` | [apply.py](id:MOD-80) の `to_columns` | 既存を移動する | apply.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `to_given_keys` | [apply.py](id:MOD-80) の `to_given_keys` | 既存を移動する | apply.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+visibility: internal
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+  - name: action:検証
+  - name: tool:ruamel.yaml

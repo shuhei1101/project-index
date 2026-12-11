@@ -1,0 +1,596 @@
+id: MOD-356-27
+title: 索引のサーバー / 書き込み / commit_types.py
+lead: 書き込みの API の直コミットの要求と結果の型を受け持ち、書き込みの commit_types.py を修正するときに参照する。
+data_models:
+  - name: CommitDocumentsRequest
+    title: 書き込みと削除の直コミットの要求
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 書き込みの API がサービスに渡す要求
+    description: '`dataclass(frozen=True)`。キーの意味はインターフェース定義『画面のサーバーからの直コミットの書き込み』の `request`。'
+    properties:
+      - name: source
+        title: 配信元の ID
+        type: str
+        access: 公開
+        description: パスの `source`
+      - name: writes
+        title: 書き込みの操作
+        type: list[Operation]
+        access: 公開
+        default: '[]'
+        description: '`write_docs` の `operations` と同じ。要素は [書き込みの操作](id:MOD-243#data_models[Operation])'
+      - name: deletes
+        title: 削除する文書
+        type: list[DeleteTarget]
+        access: 公開
+        default: '[]'
+        description: '`delete_docs` の `targets` と同じ'
+      - name: on_referenced
+        title: 参照されているときの扱い
+        type: Literal['fail', 'unlink']
+        access: 公開
+        default: "'fail'"
+        description: '`delete_docs` の `on_referenced` と同じ'
+      - name: commit
+        title: コミットの指定
+        type: CommitSpec
+        access: 公開
+        description: 本文の `message`・`branch`
+      - name: dry_run
+        title: 試しに書くか
+        type: bool
+        access: 公開
+        default: 'False'
+        description: '`True` のとき、取得・書き込み・コミット・プッシュをしない'
+      - name: base_commit
+        title: 編集を始めたときのコミット
+        type: str | None
+        access: 公開
+        default: None
+        description: 本文の `baseCommit`。`None` のときは衝突してもブランチに残さずに断る
+      - name: source_config
+        title: 配信元の設定の書き換え
+        type: SourceConfigWrite | None
+        access: 公開
+        default: None
+        description: 本文の `sourceConfig`。`None` は配信元の設定を書き換えない
+  - name: CommitDocumentsResult
+    title: 書き込みと削除の直コミットの結果
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 書き込みと削除の直コミットが返すもの
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: applied
+        title: 書き込んだか
+        type: bool
+        access: 公開
+        description: 書き込みとコミット・プッシュをしたか
+      - name: writes
+        title: 書き込みの結果
+        type: list[WriteResultItem]
+        access: 公開
+        description: '`writes` の順'
+      - name: deletes
+        title: 削除の結果
+        type: list[WriteResultItem]
+        access: 公開
+        description: '`deletes` の順（`status` は `deleted`）'
+      - name: unlinked
+        title: 参照を外した文書
+        type: list[tuple[str, str]]
+        access: 公開
+        default: '[]'
+        description: '`DeleteResult` と同じ'
+      - name: commit
+        title: コミットの結果
+        type: CommitResult | None
+        access: 公開
+        default: None
+        description: '`dry_run` のときは `None`'
+      - name: conflict
+        title: 衝突したときの結果
+        type: ConflictResult | None
+        access: 公開
+        default: None
+        description: 衝突してブランチに残したとき（`dry_run` は残せるとき）だけ持つ。持つとき `applied` は `False`、`commit` は `None`
+      - name: source_config
+        title: 配信元の設定の書き換えの結果
+        type: SourceConfigResult | None
+        access: 公開
+        default: None
+        description: '`source_config` を受けたときだけ持つ'
+  - name: CommitDocumentsBody
+    title: 書き込みの API の本文
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: スキーマ
+    summary: '`POST /sources/{source}/commits` の本文'
+    description: '`pydantic.BaseModel`（`extra="forbid"`、`alias_generator=to_camel`・`validate_by_name=True`・`serialize_by_alias=True`）。`writes[]` の操作は `Operation` のまま（キーは snake_case）。`writes`・`deletes` が両方とも空で `source_config` も無ければ検証で断る。`to_request(source) -> CommitDocumentsRequest` を持つ'
+    properties:
+      - name: writes
+        title: 書き込みの操作
+        type: list[Operation]
+        access: 公開
+        default: '[]'
+        description: '`writes`。要素は [書き込みの操作](id:MOD-243#data_models[Operation])'
+      - name: deletes
+        title: 削除する文書
+        type: list[DeleteTarget]
+        access: 公開
+        default: '[]'
+        description: '`deletes`（`expectedVersion`）'
+      - name: on_referenced
+        title: 参照されているときの扱い
+        type: Literal['fail', 'unlink']
+        access: 公開
+        default: "'fail'"
+        description: '`onReferenced`'
+      - name: message
+        title: コミットの説明
+        type: str
+        access: 公開
+        description: '`message`。空の文字列は受けない'
+      - name: branch
+        title: コミットするブランチ
+        type: str | None
+        access: 公開
+        default: None
+        description: '`branch`'
+      - name: dry_run
+        title: 試しに書くか
+        type: bool
+        access: 公開
+        default: 'False'
+        description: '`dryRun`'
+      - name: base_commit
+        title: 編集を始めたときのコミット
+        type: str | None
+        access: 公開
+        default: None
+        description: '`baseCommit`。16 進数の 7〜40 桁でなければ検証で断る'
+      - name: source_config
+        title: 配信元の設定の書き換え
+        type: SourceConfigWrite | None
+        access: 公開
+        default: None
+        description: '`sourceConfig`'
+    methods:
+      - name: to_request
+        title: 要求にする
+        kind: メソッド
+        role: 変換
+        summary: パスの配信元と合わせて、書き込みのサービスに指定する要求にする
+        scope: public
+        args:
+          - name: source
+            title: 配信元
+            type: str
+            required: true
+            passing: positional
+            description: パスの配信元の ID
+        returns:
+          type: CommitDocumentsRequest
+          description: 書き込みの API の要求
+        process: 1. `message`・`branch` を `CommitSpec`、`deletes` を `DeleteTarget` にし、ほかの値とともに `CommitDocumentsRequest` を返却する
+  - name: CommitDocumentsResponse
+    title: 書き込みの API の応答
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: スキーマ
+    summary: '`POST /sources/{source}/commits` の応答'
+    description: '`pydantic.BaseModel`（camelCase。`CommitDocumentsBody` と同じ設定）。`from_domain(result: CommitDocumentsResult) -> Self` で、`writes` を `kind: write`、`deletes` を `kind: delete` の `results[]` に並べ、`unlinked` を `{id, version}` にし、`source_config` を `SourceConfigSummary` にする'
+    properties:
+      - name: applied
+        title: 書き込んだか
+        type: bool
+        access: 公開
+        description: '`applied`'
+      - name: results
+        title: 結果
+        type: list[CommitDocumentsItem]
+        access: 公開
+        description: 書き込みの結果に続けて削除の結果。`CommitDocumentsItem` は `kind`・`index`・`id`・`status`・`version`・`diff` を持つ
+      - name: unlinked
+        title: 参照を外した文書
+        type: list[UnlinkedDocument]
+        access: 公開
+        description: '`{id, version}` の並び'
+      - name: commit
+        title: コミットの結果
+        type: CommitResult | None
+        access: 公開
+        description: '`{sha, branch, retried}`'
+      - name: conflict
+        title: 衝突したときの結果
+        type: ConflictSummary | None
+        access: 公開
+        default: None
+        description: '`ConflictResult` を `ConflictSummary.from_domain` で変えたもの。衝突しなかったときは `None`（JSON は `null`）'
+      - name: source_config
+        title: 配信元の設定の書き換えの結果
+        type: SourceConfigSummary | None
+        access: 公開
+        default: None
+        description: '`sourceConfig`（`version`・`diff`・`reloaded`）。送らなかったときは `None`'
+    methods:
+      - name: from_domain
+        title: 書き込みの結果から作る
+        kind: メソッド
+        role: 変換
+        summary: 書き込みと削除の結果を、書き込みに続けて削除の順の `results[]` にする（`@classmethod`）
+        scope: public
+        args:
+          - name: result
+            title: 書き込みの結果
+            type: CommitDocumentsResult
+            required: true
+            passing: positional
+            description: 書き込みの API の結果
+        returns:
+          type: CommitDocumentsResponse
+          description: 応答
+        process: "1. 書き込みの結果を `kind: write`、削除の結果を `kind: delete` の `CommitDocumentsItem` にしてこの順に並べる\n2. `commit` を `CommitSummary`、`conflict` を `ConflictSummary.from_domain`、`sourceConfig` を `SourceConfigSummary` にして返却する"
+  - name: ScriptRunResult
+    title: 衝突したときのスクリプトの結果
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 衝突したときのスクリプトの終了コードと出力
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: exit_code
+        title: 終了コード
+        type: int | None
+        access: 公開
+        description: 制限時間で止めたときと、コマンドを起動できなかったときは `None`
+      - name: timed_out
+        title: 制限時間で止めたか
+        type: bool
+        access: 公開
+        description: 制限時間で止めたとき `True`
+      - name: stdout
+        title: 標準出力
+        type: str
+        access: 公開
+        description: 末尾 `SCRIPT_OUTPUT_TAIL_CHARS` 文字
+      - name: stderr
+        title: 標準エラー出力
+        type: str
+        access: 公開
+        description: 末尾 `SCRIPT_OUTPUT_TAIL_CHARS` 文字。起動できなかったときはその理由
+  - name: ConflictResult
+    title: 衝突したときの結果
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 衝突して残したブランチ・コミット・今のブランチで断った理由・スクリプトの結果
+    description: '`dataclass(frozen=True)`。書き込みの API が応答の `conflict` にする'
+    properties:
+      - name: branch
+        title: ブランチ
+        type: str | None
+        access: 公開
+        description: 残したブランチの名前（`dry_run` は `None`）
+      - name: commit
+        title: コミット
+        type: str | None
+        access: 公開
+        description: ブランチの先頭の SHA（`dry_run` は `None`）
+      - name: base_commit
+        title: 起点のコミット
+        type: str
+        access: 公開
+        description: '`base_commit` を解いた 40 桁の SHA'
+      - name: errors
+        title: 今のブランチで断った理由
+        type: list[Violation]
+        access: 公開
+        description: 今のブランチで送出されたエラーを、problem+json の `errors[]` と同じ違反にしたもの
+      - name: script
+        title: スクリプトの結果
+        type: ScriptRunResult | None
+        access: 公開
+        description: '`on_conflict` が無いか `dry_run` のときは `None`'
+  - name: ConflictSummary
+    title: 書き込みの API の応答の衝突したときの結果
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: スキーマ
+    summary: 応答の `conflict`
+    description: '`CommitDocumentsResponse` と同じ設定の camelCase。`from_domain(conflict: ConflictResult) -> Self` で、`errors` を `{path, reason, fix}`（problem+json の `errors[]` と同じ構造。`ConflictError`）、`script` を `{exitCode, timedOut, stdout, stderr}`（`ScriptSummary`）にする'
+    properties:
+      - name: branch
+        title: ブランチ
+        type: str | None
+        access: 公開
+        description: '`ConflictResult.branch`'
+      - name: commit
+        title: コミット
+        type: str | None
+        access: 公開
+        description: '`ConflictResult.commit`'
+      - name: base_commit
+        title: 起点のコミット
+        type: str
+        access: 公開
+        description: '`ConflictResult.base_commit`'
+      - name: errors
+        title: 今のブランチで断った理由
+        type: list[ConflictError]
+        access: 公開
+        description: '`Violation` の `path`・`rule`（`reason`）・`fix`'
+      - name: script
+        title: スクリプトの結果
+        type: ScriptSummary | None
+        access: 公開
+        description: '`ConflictResult.script`'
+    methods:
+      - name: from_domain
+        title: 衝突の結果から作る
+        kind: メソッド
+        role: 変換
+        summary: 衝突したときの結果を応答の `conflict` にする（`@classmethod`）
+        scope: public
+        args:
+          - name: conflict
+            title: 衝突の結果
+            type: ConflictResult
+            required: true
+            passing: positional
+            description: ブランチに残した書き込みの結果
+        returns:
+          type: ConflictSummary
+          description: 応答の `conflict`
+        process: 1. 違反を `ConflictError`、スクリプトの結果を `ScriptSummary` にして返却する
+  - name: SourceConfigFileResponse
+    title: 配信元の設定の原本の取得の応答
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: スキーマ
+    summary: '`GET /sources/{source}/config/file` の応答'
+    description: '`pydantic.BaseModel`（`CommitDocumentsBody` と同じ camelCase）。`from_domain(file: SourceConfigFile) -> Self` を持つ'
+    properties:
+      - name: content
+        title: 内容
+        type: str
+        access: 公開
+        description: '`content`'
+      - name: version
+        title: バージョン
+        type: str
+        access: 公開
+        description: '`version`'
+      - name: branch
+        title: コミットするブランチ
+        type: str
+        access: 公開
+        description: '`branch`'
+      - name: protected_keys
+        title: 書き換えられないキー
+        type: list[str]
+        access: 公開
+        description: '`protectedKeys`'
+    methods:
+      - name: from_domain
+        title: 設定の原本から作る
+        kind: メソッド
+        role: 変換
+        summary: 配信元の設定の原本を応答にする（`@classmethod`）
+        scope: public
+        args:
+          - name: file
+            title: 設定の原本
+            type: SourceConfigFile
+            required: true
+            passing: positional
+            description: 配信元の設定のファイル
+        returns:
+          type: SourceConfigFileResponse
+          description: 応答
+        process: 1. `content`・`version`・`branch`・`protected_keys` を写して返却する
+  - name: CommitDeleteTarget
+    title: 削除する文書
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 書き込みの API の本文の `deletes` の 1 件
+    description: '`ApiModel`。'
+    properties:
+      - name: id
+        title: 文書の ID
+        type: str
+        access: 公開
+        description: 削除する文書
+      - name: expected_version
+        title: 読んだときのバージョン
+        type: str
+        access: 公開
+        description: 変更の検知に使用する
+  - name: CommitDocumentsItem
+    title: 書き込みの結果の 1 件
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 書き込みの API の応答の `results[]` の 1 件
+    description: '`ApiModel`。'
+    properties:
+      - name: kind
+        title: 操作
+        type: Literal['write', 'delete']
+        access: 公開
+        description: 書き込みか削除か
+      - name: index
+        title: 位置
+        type: int
+        access: 公開
+        description: '`writes`・`deletes` の中の位置'
+      - name: id
+        title: 文書の ID
+        type: str | None
+        access: 公開
+        description: 対象の文書
+      - name: status
+        title: 結果
+        type: str
+        access: 公開
+        description: 操作の結果
+      - name: version
+        title: バージョン
+        type: str | None
+        access: 公開
+        default: None
+        description: 書き込んだ後のバージョン
+      - name: diff
+        title: 差分
+        type: str | None
+        access: 公開
+        default: None
+        description: 変更の差分
+  - name: UnlinkedDocument
+    title: 参照を除外した文書
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 書き込みの API の応答の `unlinked[]` の 1 件
+    description: '`ApiModel`。'
+    properties:
+      - name: id
+        title: 文書の ID
+        type: str
+        access: 公開
+        description: 参照を除外した文書
+      - name: version
+        title: バージョン
+        type: str
+        access: 公開
+        description: 書き換えた後のバージョン
+  - name: CommitSummary
+    title: コミットの概要
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 書き込みの API の応答の `commit`
+    description: '`ApiModel`。'
+    properties:
+      - name: sha
+        title: commit
+        type: str
+        access: 公開
+        description: 作った commit の SHA
+      - name: branch
+        title: ブランチ
+        type: str
+        access: 公開
+        description: コミットしたブランチ
+      - name: retried
+        title: やり直したか
+        type: bool
+        access: 公開
+        description: プッシュの拒否で取り込み直したら `True`
+  - name: ConflictError
+    title: 衝突の違反
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 書き込みの API の応答の `conflict.errors[]` の 1 件（problem+json の `errors[]` と同じ構造）
+    description: '`ApiModel`。'
+    properties:
+      - name: path
+        title: キーのパス
+        type: str
+        access: 公開
+        description: 違反したキーのパス
+      - name: reason
+        title: 理由
+        type: str
+        access: 公開
+        description: 違反の理由
+      - name: fix
+        title: 修正の方法
+        type: str | None
+        access: 公開
+        default: None
+        description: 修正の方法
+  - name: ScriptSummary
+    title: スクリプトの結果
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 書き込みの API の応答の `conflict.script`
+    description: '`ApiModel`。'
+    properties:
+      - name: exit_code
+        title: 終了コード
+        type: int | None
+        access: 公開
+        description: 制限時間を超えたときは `None`
+      - name: timed_out
+        title: 時間切れか
+        type: bool
+        access: 公開
+        description: 制限時間を超えたら `True`
+      - name: stdout
+        title: 標準出力
+        type: str
+        access: 公開
+        description: スクリプトの標準出力
+      - name: stderr
+        title: 標準エラー
+        type: str
+        access: 公開
+        description: スクリプトの標準エラー
+  - name: SourceConfigSummary
+    title: 配信元の設定の書き込みの結果
+    container: project_index/features/write/commit_types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 書き込みの API の応答の `sourceConfig`
+    description: '`ApiModel`。'
+    properties:
+      - name: version
+        title: バージョン
+        type: str
+        access: 公開
+        description: 書き込んだ後の設定のバージョン
+      - name: diff
+        title: 差分
+        type: str
+        access: 公開
+        description: 設定の差分
+      - name: reloaded
+        title: 再読み込みしたか
+        type: bool
+        access: 公開
+        description: 配信元を再読み込みしたら `True`
+notes:
+  配置: '`write_docs`・`delete_docs` の型と分けて、書き込みの API の型だけを持つため'
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `CommitDocumentsRequest` | [types.py](id:MOD-85) の `CommitDocumentsRequest` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `CommitDocumentsResult` | [types.py](id:MOD-85) の `CommitDocumentsResult` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `CommitDocumentsBody` | [types.py](id:MOD-85) の `CommitDocumentsBody` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `CommitDocumentsResponse` | [types.py](id:MOD-85) の `CommitDocumentsResponse` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `ScriptRunResult` | [types.py](id:MOD-85) の `ScriptRunResult` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `ConflictResult` | [types.py](id:MOD-85) の `ConflictResult` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `ConflictSummary` | [types.py](id:MOD-85) の `ConflictSummary` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `SourceConfigFileResponse` | [types.py](id:MOD-85) の `SourceConfigFileResponse` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `CommitDeleteTarget` | [types.py](id:MOD-85) の `CommitDeleteTarget` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `CommitDocumentsItem` | [types.py](id:MOD-85) の `CommitDocumentsItem` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `UnlinkedDocument` | [types.py](id:MOD-85) の `UnlinkedDocument` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `CommitSummary` | [types.py](id:MOD-85) の `CommitSummary` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `ConflictError` | [types.py](id:MOD-85) の `ConflictError` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `ScriptSummary` | [types.py](id:MOD-85) の `ScriptSummary` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `SourceConfigSummary` | [types.py](id:MOD-85) の `SourceConfigSummary` | 既存を移動する | types.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+visibility: internal
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+  - name: action:検証
+  - name: tool:ruamel.yaml
+  - name: topic:型ヒント

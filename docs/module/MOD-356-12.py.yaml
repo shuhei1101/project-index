@@ -1,0 +1,274 @@
+id: MOD-356-12
+title: 索引のサーバー / 文書のストア / ref_paths.py
+lead: 参照の型の項目のパスの解決と、配列の項目の解決を受け持ち、文書のストアの ref_paths.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/documents/test_fields.py
+functions:
+  - name: resolve_ref_path
+    title: 参照の型の項目のパスの解決
+    kind: 関数
+    container: project_index/features/documents/ref_paths.py
+    usecase: 書き込み
+    role: 読み取り
+    summary: 参照の型の項目のパス（`#` の後）を、文書と種類のスキーマでキーと位置の並びに解く
+    scope: public
+    thread_safe: true
+    args:
+      - name: data
+        title: 内容
+        type: YamlMapping
+        required: true
+        passing: positional
+        description: 文書の内容
+      - name: schema
+        title: スキーマ
+        type: YamlMapping
+        required: true
+        passing: positional
+        description: 文書 1 件の内容に当てるスキーマ（文書のストアの `row_schema`。最上位に `$defs` を持ち得る）
+      - name: path
+        title: 項目のパス
+        type: str
+        required: true
+        passing: positional
+        description: '`#` の後（`functions[save#2].process`・`notes[main.py の補足]`・`request[operations[].fields].description`）'
+      - name: missing_last
+        title: 最後のキーが無くてもよい
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: 最後の区切りが辞書のキーのとき、そのキーが無くても解くか（`set` のキーで使用する）
+    returns:
+      type: list[str | int]
+      description: 辞書のキーと配列の位置の並び
+    process: |-
+      1. 先頭から 1 文字ずつ調べ、`[` と `]` の対応を数えて、最も外側の `[` からそれに対応する `]` までを 1 つの区切りにする。区切りの値は内側の対応の取れた `[` `]` を含む（`request[operations[].fields]` の値は `operations[].fields`）。`[]` の外の `.` で名前を区切る。`[` を閉じない・対応する `[` の無い `]`・区切りの `]` の直後が `.`・`[`・末尾のどれでもない・空の名前・名前で始まらないパスは `InvalidArgumentError`
+      2. 内容とスキーマを先頭から一緒にたどる。スキーマの `$ref`（`#/$defs/...`）は最上位の `$defs` で解き、辞書のキーは `properties.{キー}`（無ければ `additionalProperties`）、配列の要素は `items` へ進む
+      3. 名前と、辞書に対する `[{キー}]` はそのキーを並びに加える。値が辞書でない・キーが無い場合は `InvalidArgumentError`。ただし `missing_last` が `True` で最後の区切りのときは、値が辞書ならキーが無くてもそのキーを加える（配列に対する `[{値}]` は 4 のとおり要素の実在を求める）
+      4. 配列に対する `[{値}]` は、スキーマの `x-key` のキーがその値の最初の要素の位置を加える。その値の要素が無く、値の末尾が `#{整数}` なら、`#` の前の値の要素のその順番（ 1 始まり）の位置を加える。`x-key` が無い・該当する要素が無い・順番が要素の数を超える場合は `InvalidArgumentError`
+      5. 並びを返す
+    exceptions:
+      - name: InvalidArgumentError
+        condition: 書式が誤っている
+        message: 項目のパス {path} の記載方法が誤っています（例 `MOD-25#functions[save].process`・`#functions[save#2].process`・`#notes[main.py の補足]`）
+      - name: InvalidArgumentError
+        condition: '`x-key` を持たない配列'
+        message: '{path}: {配列のパス} は x-key を持たない配列です'
+      - name: InvalidArgumentError
+        condition: 該当する要素が無い
+        message: '{path}: {配列のパス} に {x-key} が {値} の要素がありません'
+      - name: InvalidArgumentError
+        condition: 順番が要素の数を超える
+        message: '{path}: {x-key} が {値} の要素は {数} 個です'
+      - name: InvalidArgumentError
+        condition: キーが無い・辞書でない
+        message: '{path}: {辞書のパス} にキー {キー} がありません'
+    unit_tests:
+      - name: test_resolve_ref_path
+        case: 正常
+        summary: x-key の値と順番で要素を指す
+        condition: '`functions`（`$ref` で `x-key: name` の配列）が `load`・`save`・`save` の内容を `functions[save].process` と `functions[save#2].process`'
+        mock: なし
+        expected: '`["functions", 1, "process"]` と `["functions", 2, "process"]`'
+        exception: '-'
+      - name: test_resolve_ref_path_when_dict_key
+        case: 正常
+        summary: '`.` を含む辞書のキー'
+        condition: '`{"notes": {"main.py の補足": "x"}}` を `notes[main.py の補足]`'
+        mock: なし
+        expected: '`["notes", "main.py の補足"]`'
+        exception: '-'
+      - name: test_resolve_ref_path_when_unresolved
+        case: 異常
+        summary: 要素・キーを指せない
+        condition: 同じ内容と `x-key` を持たない配列 `steps` で、`steps[a].body`・`functions[missing].process`・`functions[save#3].process`・`notes[missing]`
+        mock: なし
+        expected: どれも `InvalidArgumentError` で、理由が順に x-key の無い配列・要素が無い・要素は 2 個・キーが無い
+        exception: '`x-key` を持たない配列・該当する要素が無い・順番が要素の数を超える・キーが無い'
+      - name: test_resolve_ref_path_when_nested_brackets
+        case: 正常
+        summary: 対応の取れた `[` `]` を含む値で要素とキーを指す
+        condition: '`request`（`x-key: name` の配列）が `operations[].fields`・`operations[].fields` の 2 要素、`notes` がキー `a[b]` を持つ内容を、`request[operations[].fields].description`・`request[operations[].fields#2].description`・`notes[a[b]]`'
+        mock: なし
+        expected: '`["request", 0, "description"]`・`["request", 1, "description"]`・`["notes", "a[b]"]`'
+        exception: '-'
+      - name: test_resolve_ref_path_when_unbalanced_brackets
+        case: 異常
+        summary: '`[` `]` の対応が取れない'
+        condition: 同じ内容とスキーマに `request[operations[.description`・`request[a]].description`・`notes]`・`request[x]y`
+        mock: なし
+        expected: どれも記載方法が誤っている `InvalidArgumentError`
+        exception: 書式が誤っている
+      - name: test_resolve_ref_path_when_missing_last
+        case: 正常
+        summary: 最後の辞書のキーが無くても解く
+        condition: '`functions`（`x-key: name`）が `load`・`save` で `notes` が `{main: x}` の内容を、`missing_last=True` で `functions[save].usecase`・`notes[a.b]`'
+        mock: なし
+        expected: '`["functions", 1, "usecase"]`・`["notes", "a.b"]`'
+        exception: '-'
+      - name: test_resolve_ref_path_when_missing_last_unresolved
+        case: 異常
+        summary: 最後の辞書のキー以外が無い
+        condition: 同じ内容を `missing_last=True` で `functions[missing]`・`functions[save].other.usecase`
+        mock: なし
+        expected: どちらも `InvalidArgumentError` で、理由が順に要素が無い・キーが無い
+        exception: 該当する要素が無い・キーが無い（途中）
+  - name: resolve_array
+    title: 配列の項目の解決
+    kind: 関数
+    container: project_index/features/documents/ref_paths.py
+    usecase: 書き込み
+    role: 読み取り
+    summary: '`add_to`・`remove_from` のキーの項目のパスを、文書の中の 1 つの値へ解決して返す'
+    scope: public
+    thread_safe: false
+    side_effects: '`create` が `True` で項目が無いとき、`data` に空の配列を書く'
+    args:
+      - name: data
+        title: 内容
+        type: YamlObject
+        required: true
+        passing: positional
+        description: 操作を当てている内容
+      - name: schema
+        title: スキーマ
+        type: YamlMapping
+        required: true
+        passing: positional
+        description: 文書 1 件の内容に当てるスキーマ。`#` で始まるパスの `x-key` の解決に使用する
+      - name: path
+        title: 項目のパス
+        type: str
+        required: true
+        passing: positional
+        description: '`#` で始まる参照の型の項目のパスか、要素の選び方を含まない項目のパス'
+      - name: create
+        title: 無ければ作る
+        type: bool
+        required: true
+        passing: keyword
+        description: '`#` で始まらないパスの項目が無いとき、空の配列を書いて返すか'
+    returns:
+      type: object | None
+      description: 文書の中の値そのもの（複製しない）。項目が無く `create` が `False` のときは `None`
+    process: |-
+      1. `path` が `#` で始まる場合、`#` の後を『参照の型の項目のパスの解決』で `data` と `schema` からキーと位置の並びに解き、その並びでたどった値を返す（項目を作らない）
+      2. それ以外は、要素の選び方（`[]`・`[{キー}]`・`**.`）を含まないパスだけをキーと位置の並びに分ける
+      3. 並びでたどれれば、その値を返す
+      4. たどれず `create` が `True` なら、『並びで指した項目の書き込み』で空の配列を書いて、その配列を返す。`False` なら `None` を返す
+    exceptions:
+      - name: InvalidArgumentError
+        condition: '`#` で始まるパスを解けない（`x-key` の無い配列・要素が無い・キーが無い）・`#` で始まらないパスが要素の選び方を含む'
+        message: '`{path}: ...` の理由 1 件。要素の選び方を含むパスは `#` で始めて `x-key` の値で要素を指すことを添える'
+    unit_tests:
+      - name: test_resolve_array
+        case: 正常
+        summary: 参照の型の項目のパスで要素の中の配列を返す
+        condition: '`models`（`x-key: name`）が `{name: Row, properties: [a]}`・`{name: Col, properties: [b]}` の内容とスキーマに `MOD-25#models[Row].properties`'
+        mock: なし
+        expected: 返した値が内容の `models[0].properties` と同じオブジェクト
+        exception: '-'
+      - name: test_resolve_array_when_plain_missing
+        case: 正常
+        summary: 要素の選び方を含まないパスの項目が無い
+        condition: '`{}` に `tags` を `create=True` と `create=False` で'
+        mock: なし
+        expected: '`create=True` は `[]` を返して内容が `{tags: []}`、`create=False` は `None` で内容は変わらない'
+        exception: '-'
+      - name: test_resolve_array_when_index
+        case: 正常
+        summary: 位置で指すパス
+        condition: '`{functions: [{refs: [x]}]}` に `functions[0].refs`'
+        mock: なし
+        expected: '`functions[0].refs` の配列そのもの'
+        exception: '-'
+      - name: test_resolve_array_when_selector
+        case: 異常
+        summary: '`#` で始まらず要素の選び方を含むパス'
+        condition: 同じ `models` の内容に `models[Row].properties`・`models[].properties`・`**.properties`
+        mock: なし
+        expected: どれも `InvalidArgumentError` で、内容は変わらない
+        exception: 要素の選び方を含む
+      - name: test_resolve_array_when_unresolved
+        case: 異常
+        summary: 参照の型の項目のパスを解けない
+        condition: 同じ内容に `MOD-25#models[Zzz].properties`
+        mock: なし
+        expected: '`InvalidArgumentError`'
+        exception: 要素が無い
+  - name: array_x_key
+    title: 配列の x-key の取得
+    kind: 関数
+    container: project_index/features/documents/ref_paths.py
+    usecase: 書き込み
+    role: 読み取り
+    summary: '`add_to`・`remove_from` のキーの項目のパスが指す配列のスキーマの `x-key` を返す'
+    scope: public
+    thread_safe: true
+    args:
+      - name: data
+        title: 内容
+        type: YamlMapping
+        required: true
+        passing: positional
+        description: 操作を当てている内容。`#` で始まるパスの要素の位置の解決に使用する
+      - name: schema
+        title: スキーマ
+        type: YamlMapping
+        required: true
+        passing: positional
+        description: 文書 1 件の内容に当てるスキーマ
+      - name: path
+        title: 項目のパス
+        type: str
+        required: true
+        passing: positional
+        description: 『配列の項目の解決』で解決できたパス
+    returns:
+      type: str | None
+      description: 配列のスキーマ（`$ref` を解決した後）の `x-key` の値。スキーマが無い・`x-key` を持たない・`x-key` が文字列でないときは `None`
+    process: |-
+      1. `path` が `#` で始まる場合は、`#` の後を『参照の型の項目のパスの解決』でキーと位置の並びに解く。それ以外は要素の選び方を含まないパスをキーと位置の並びに分ける
+      2. スキーマの最上位から並びを順にたどる。キーは辞書のスキーマのその項目（無ければ `additionalProperties`）、位置は配列のスキーマの `items` へ進み、進むたびに `$ref` を解決する
+      3. たどった先のスキーマの `x-key` が文字列なら返し、それ以外は `None` を返す
+    exceptions:
+      - name: InvalidArgumentError
+        condition: '`path` を解けない（『配列の項目の解決』で解けたパスには起きない）'
+        message: 『参照の型の項目のパスの解決』・『項目のパスの分解』が送る理由
+    unit_tests:
+      - name: test_array_x_key
+        case: 正常
+        summary: x-key を持つ配列
+        condition: '`flows`（`x-key: name`）と `models`（`x-key: name`。要素の `properties` は `x-key` を持たない）のスキーマに、`flows`・`MOD-25#models[Row].properties`・`models[0].properties`'
+        mock: なし
+        expected: '`flows` は `name`、`MOD-25#models[Row].properties`・`models[0].properties` は `None`'
+        exception: '-'
+      - name: test_array_x_key_when_ref
+        case: 正常
+        summary: '`$ref` を解決した配列'
+        condition: '`steps` が `{$ref: "#/$defs/steps"}` で、`$defs.steps` が `x-key: name` の配列のスキーマに `steps`'
+        mock: なし
+        expected: '`name`'
+        exception: '-'
+      - name: test_array_x_key_when_no_schema
+        case: 正常
+        summary: スキーマに無い項目
+        condition: 空のスキーマに `flows`
+        mock: なし
+        expected: '`None`'
+        exception: '-'
+notes:
+  配置: スキーマの `x-key` を使用する項目のパスの解決だけを持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `resolve_ref_path` | [fields.py](id:MOD-25) の `resolve_ref_path` | 既存を移動する | fields.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `resolve_array` | [fields.py](id:MOD-25) の `resolve_array` | 既存を移動する | fields.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `array_x_key` | [fields.py](id:MOD-25) の `array_x_key` | 既存を移動する | fields.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+visibility: internal
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:キャッシュ
+  - name: action:読み込み

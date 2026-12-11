@@ -1,0 +1,25 @@
+id: MOD-356-38
+title: 索引のサーバー / プロンプトの文書の変換
+lead: プロンプトの YAML を mdmark の Markdown と、サーバーが起動のときに使用する本文にするプロンプトの文書の変換の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
+tags:
+  - name: topic:プロンプト
+    main: true
+  - name: topic:文書
+  - name: action:変換
+  - name: tool:jinja2
+  - name: action:描画
+notes:
+  ファイルの分け方: |-
+    <!-- table: {"kind": "data"} -->
+
+    | ファイル | 受け持つこと |
+    | --- | --- |
+    | [cli.py](id:MOD-40) | `project-index prompt-doc` の処理。標準入力を変換して標準出力に出し、失敗を終了コードにする |
+    | [markdown.py](id:MOD-41) | プロンプトの YAML を読み、変数の表・テンプレート・例の組のセクションを持つ mdmark の Markdown にする |
+    | [render.py](id:MOD-42) | プロンプトの部品を Jinja2 で描画する処理 |
+    | [traced.py](id:MOD-356-37) | 変数の値の出どころの追跡と、Jinja2 の環境の組み立て |
+    | [runtime.py](id:MOD-43) | サーバーが起動のときに `content/prompts/` のプロンプトの YAML を読んで検査し、MCP の instructions・ツールの description を描画する。画面用のマーカーは付けない |
+    | [types.py](id:MOD-44) | `project-index prompt-doc` が読むプロンプトの YAML のモデルと、描画の結果・例外の型。モデルは変換に使うキーだけを持ち、他のキーは読み捨てる。サーバーが起動のときに読むプロンプトの違反の型も持つ |
+
+    <!-- /table -->
+visibility: internal

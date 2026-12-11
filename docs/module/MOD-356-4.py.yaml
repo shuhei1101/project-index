@@ -1,0 +1,179 @@
+id: MOD-356-4
+title: 索引のサーバー / 文書のストア / file_cache.py
+lead: '`ref` の無い読む場所のファイルごとの読み込みの結果のキャッシュを受け持ち、文書のストアの file_cache.py を修正するときに参照する。'
+classes:
+  - name: FileCache
+    title: ファイルのキャッシュ
+    container: project_index/features/documents/file_cache.py
+    usecase: 共通
+    role: キャッシュ
+    summary: '`ref` の無い読む場所のファイルごとの読み込みの結果を、更新日時と大きさでキャッシュする'
+    kind: クラス
+    properties:
+      - name: gate
+        title: 裏の処理の関所
+        type: BackgroundGate
+        access: 公開
+        description: 初期化の引数 `gate` で受け取る（文書のストアの `gate`）。ファイル 1 件ごとの照合と読み込みを裏の処理の 1 件にする
+      - name: _lock
+        title: 排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: キャッシュの辞書の読み書きを守る（ファイルの読み込みはロックの外で行う）
+      - name: _files
+        title: ファイルのキャッシュ
+        type: dict[tuple[Path, str, str], tuple[int, int, list[Document], list[LoadProblem], tuple[tuple[str, int, int], ...]]]
+        access: 内部 (_)
+        description: (絶対パス, 文書の行の ID, 文書の行の定義のハッシュ) → (更新日時, 大きさ, 文書, 理由, 文書が指す本文のファイルの (パス, 更新日時, 大きさ) のパスの順の並び)
+      - name: _seen_keys
+        title: 読んだ場所ごとの収集のキー
+        type: dict[tuple[Path, frozenset[str]], set[tuple[Path, str, str]]]
+        access: 内部 (_)
+        description: (読むフォルダ, 読んだ行の ID の集合) → 前回の読み込みの収集で当たった `_files` のキー。手順 5 で、前回あって今回無いキーだけを捨てるために使う。辞書の読み書きは `_lock` の中でする
+      - name: _keys_by_path
+        title: パスごとのキー
+        type: dict[Path, set[tuple[Path, str, str]]]
+        access: 内部 (_)
+        description: 絶対パス → そのパスを持つ `_files` のキー（行ごと）。`invalidate` が `_files` 全体をたどらずに引く。`_files` へ入れる・捨てるときに一緒に更新する
+    methods:
+      - name: load_table
+        title: 行のファイルの読み込み
+        summary: 1 つの文書の行のファイルを集め、変わったファイルだけ再読み込みする
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: root
+            title: 読むフォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: ファイルを読むフォルダ
+          - name: table
+            title: 文書の行
+            type: DocumentTable
+            required: true
+            passing: positional
+            description: 読む文書の行
+          - name: source_id
+            title: 配信元の ID
+            type: str
+            required: true
+            passing: positional
+            description: 文書に付ける配信元の ID
+          - name: dates
+            title: ファイルの日時
+            type: dict[str, FileDates]
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス → 履歴の『ファイルの日時』
+          - name: files
+            title: たどったファイル
+            type: Sequence[str]
+            required: true
+            passing: positional
+            description: 読むフォルダをたどったパス
+          - name: collected
+            title: 集め済みのパス
+            type: Sequence[str] | None
+            required: false
+            default: None
+            passing: positional
+            description: 『ファイルの収集』の結果。`None` なら `files` から行の範囲で集める
+        returns:
+          type: tuple[list[Document], list[LoadProblem], set[FileKey]]
+          description: 文書・読めなかったファイル・今回該当したキャッシュのキー
+        process: |-
+          1. [文書を集める](id:MOD-29#classes[DocumentStore].methods[load]) の手順 4 の `target.ref` が `None` の場合の照合と読み込みを、集めたファイルごとに `gate.each` の中で行う
+          2. 該当したキー（絶対パス, 行の ID, 行の定義のハッシュ）を集めて返却する
+      - name: discard
+        title: 当たらなかったファイルの破棄
+        summary: 前回の読み込みで当たり今回該当しなかったファイルのキャッシュだけを捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: root
+            title: 読むフォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: 読んだフォルダ
+          - name: kind_ids
+            title: 読んだ行の ID
+            type: set[str]
+            required: true
+            passing: positional
+            description: 今回読んだ文書の行の ID の集合
+          - name: seen_keys
+            title: 該当したキー
+            type: set[FileKey]
+            required: true
+            passing: positional
+            description: '`load_table` が返した、今回該当したキーの和'
+        returns:
+          type: None
+          description: なし
+        process: 1. [文書を集める](id:MOD-29#classes[DocumentStore].methods[load]) の手順 5 の `_files`・`_seen_keys`・`_keys_by_path` の削除と置き換えと、たどったキーの数の記録をする
+      - name: invalidate
+        title: 書き込んだファイルの破棄
+        summary: 指したパスのファイルのキャッシュを捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: paths
+            title: 書き込んだファイル
+            type: set[Path]
+            required: true
+            passing: positional
+            description: 捨てるファイルの絶対パス
+        returns:
+          type: None
+          description: なし
+        process: 1. パスごとに `_keys_by_path` でキーを検索し、`_files` と `_keys_by_path` から除く（`_files` 全体はたどらない）
+      - name: clear
+        title: 全ての破棄
+        summary: ファイルのキャッシュを全て捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: None
+          description: なし
+        process: 1. `_files`・`_seen_keys`・`_keys_by_path` を空にする
+functions:
+  - name: table_hash
+    title: 行の定義のハッシュ
+    kind: 関数
+    container: project_index/features/documents/file_cache.py
+    usecase: 共通
+    role: 変換
+    summary: 文書の行の定義の全ての項目から作るハッシュを返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: ハッシュを作る文書の行の定義
+    returns:
+      type: str
+      description: '`DocumentTable` の `repr` の SHA-256 の 16 進の文字列'
+    process: 1. `repr(table)` を UTF-8 にした SHA-256 の 16 進の文字列を返却する
+notes:
+  配置: 文書のストアのキャッシュのうち、作業ツリーのファイルの照合だけを持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `table_hash` | [store.py](id:MOD-29) の処理と状態 | 既存を分割する | store.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+    | `FileCache` | [store.py](id:MOD-29) の処理と状態 | 既存を分割する | store.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+visibility: internal
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:キャッシュ
+  - name: action:読み込み
+  - name: topic:データストア

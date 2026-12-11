@@ -1,0 +1,500 @@
+id: MOD-356-17
+title: 索引のサーバー / 配信元 / assemble.py
+lead: 設定の YAML の読み込みと配信元の組み立てを受け持ち、配信元の assemble.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/sources/test_service.py
+diagrams:
+  - name: 全体
+    diagram: |-
+      classDiagram
+        direction TD
+        配信元の読み込み ..> 設定のバージョンの比較
+        class 配信元の読み込み {
+          <<function>>
+        }
+        class 設定のバージョンの比較 {
+          <<function>>
+        }
+        click 配信元の読み込み href "id:MOD-70#functions[load_source]"
+functions:
+  - name: compare_config_version
+    title: 設定のバージョンの比較
+    kind: 関数
+    container: project_index/features/sources/assemble.py
+    usecase: 起動
+    role: 検証
+    summary: 配信元の設定のバージョンをサーバーの参照できるバージョンと比べる
+    scope: public
+    args:
+      - name: version
+        title: 設定のバージョン
+        type: str
+        required: true
+        passing: positional
+        description: 設定の `version`
+    returns:
+      type: Literal['same', 'older', 'newer']
+      description: 設定のほうが同じ・古い・新しい
+    process: 1. 両方を整数にして `SOURCE_CONFIG_VERSION` と比べ、結果を返す（整数にならない値はスキーマの `pattern` で断っている）
+    unit_tests:
+      - name: test_compare_config_version
+        case: 正常
+        summary: 同じ・古い・新しい
+        condition: '`SOURCE_CONFIG_VERSION` を `"2"` に monkeypatch し、`"2"`・`"1"`・`"3"`'
+        mock: なし
+        expected: '`same`・`older`・`newer`'
+  - name: read_default_ref_config
+    title: default_ref の設定の読み込み
+    kind: 関数
+    container: project_index/features/sources/assemble.py
+    usecase: 起動
+    role: 読み込み
+    summary: ディスクの先頭の設定から `default_ref` を読み、そのリビジョンの先頭の設定の内容と commit を返す
+    scope: public
+    thread_safe: true
+    args:
+      - name: first
+        title: 先頭の設定のファイル
+        type: Path
+        required: true
+        passing: positional
+        description: '`sources[].config` の先頭のファイル'
+    returns:
+      type: tuple[str, str] | None
+      description: （`default_ref` の commit, そのリビジョンの設定の内容）。先頭の設定を無視していれば内容はディスクの設定。Git の作業ツリーでなければ `None`
+    process: |-
+      1. `first` のフォルダのリポジトリの直下を引く（リポジトリの直下）。無ければ `None` を返す
+      2. ディスクの `first` を YAML として読み、`default_ref`（無ければスキーマの既定）を取る
+      3. `default_ref` を commit に解く（リビジョンの解決）。解けない場合、`default_ref` のパスの違反の `ValidationFailedError` を送る
+      4. その commit の `first` の相対パスのファイルを読む（リビジョンのファイル）
+         - 無く、`first` が無視されている場合（無視されているファイル）、ディスクの `first` の内容を使う
+         - 無く、無視されていない場合、`config[0]` のパスの違反の `ValidationFailedError` を送る
+      5. commit と内容を返す
+    exceptions:
+      - name: ValidationFailedError
+        condition: '`default_ref` が解けない、またはそのリビジョンに設定のファイルが無い'
+        message: '`{default_ref} を解けません` / `{default_ref} に {パス} がありません`'
+    unit_tests:
+      - name: test_read_default_ref_config
+        case: 正常
+        summary: 別のブランチを checkout していても default_ref を読む
+        condition: '`develop` に `kind_a` の行を足した設定を commit し、クローン本体は `master` を checkout'
+        mock: なし（一時フォルダで `git init`）
+        expected: '`develop` の commit と、`kind_a` を持つ設定の内容'
+        exception: '-'
+      - name: test_read_default_ref_config_when_not_git
+        case: 正常
+        summary: Git の管理外
+        condition: '`git init` していない一時フォルダの設定'
+        mock: なし
+        expected: '`None`'
+        exception: '-'
+      - name: test_read_default_ref_config_when_ref_missing
+        case: 異常
+        summary: default_ref が無い
+        condition: '`default_ref: none` の設定'
+        mock: なし
+        expected: '`ValidationFailedError` の違反のパスが `default_ref`'
+        exception: '`default_ref` が解けない'
+      - name: test_read_default_ref_config_when_ignored
+        case: 正常
+        summary: 無視されている先頭の設定はディスクから読む
+        condition: '`develop` に無く `.gitignore` した `project-index.local.yaml`（`default_ref: develop`）'
+        mock: なし（一時フォルダで `git init`）
+        expected: '`develop` の commit と、ディスクの `project-index.local.yaml` の内容'
+        exception: '-'
+      - name: test_read_default_ref_config_when_not_committed
+        case: 異常
+        summary: 無視していない先頭の設定が default_ref に無い
+        condition: '`develop` に無く `.gitignore` もしていない `project-index.yaml`'
+        mock: なし（一時フォルダで `git init`）
+        expected: '`ValidationFailedError` の違反のパスが `config[0]` で、`develop に project-index.yaml がありません`'
+        exception: そのリビジョンに設定のファイルが無い
+  - name: assemble_source
+    title: 配信元の組み立て
+    kind: 関数
+    container: project_index/features/sources/assemble.py
+    usecase: 共通
+    role: 読み込み
+    summary: 設定のファイルを読み、マージ・検証・スクリプトの確かめをして配信中の配信元を作る
+    description: 内部の `assemble_entry` を公開にして名前を変える。端末の設定に無い配信元を管理の MCP の `check_project`・`try_convert` が同じ手順で組み立てるため。
+    scope: public
+    is_async: false
+    thread_safe: true
+    args:
+      - name: files
+        title: 設定のファイル
+        type: list[Path]
+        required: true
+        passing: positional
+        description: マージする順の `project-index.yaml`
+      - name: source_id
+        title: 配信元の ID
+        type: str | None
+        required: true
+        passing: keyword
+        description: '`None` は設定の `name`'
+      - name: scope_read
+        title: 参照できる範囲
+        type: list[str]
+        required: true
+        passing: keyword
+        description: 端末の設定の `scope.read`
+      - name: scope_write
+        title: 書き込みができる範囲
+        type: list[str] | None
+        required: true
+        passing: keyword
+        description: '`None` は配信元のフォルダだけ'
+      - name: outside_read
+        title: 作業範囲の外から参照できるか
+        type: bool
+        required: false
+        default: 'True'
+        passing: keyword
+        description: 端末の設定の `outside_read`
+      - name: root_override
+        title: 配信元のフォルダ
+        type: Path | None
+        default: None
+        passing: keyword
+        description: '`None` は先頭のファイルのフォルダ'
+      - name: lookup
+        title: 参照先の配信元の引き当て
+        type: SchemaRefLookup | None
+        default: None
+        passing: keyword
+        description: 配信元の設定の検証へ渡す（`None` は環境変数だけで作った設定の `config_file` の端末の設定から作る）
+      - name: storage
+        title: 読み書きの方法
+        type: StorageType | None
+        default: None
+        passing: keyword
+        description: '`disk` は Git を参照せず、`repo_root`・`main_root` を `None`、`worktree_globs` を空にする。`git` で Git の作業ツリーの外なら `storage.type` の違反にする'
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: keyword
+        description: '`validate_source_config` へ指定する'
+    returns:
+      type: tuple[ServedSource | None, SourceConfig | None, list[Violation]]
+      description: 配信中の配信元・設定・違反。読めないか検証に失敗したら `(None, None, 違反)`、スクリプトの確かめに失敗したら `(None, 設定, 違反)`
+    process: |-
+      1. 設定のファイルを順に読む。無い・読めない・辞書でないファイルは違反にする
+      2. マージして検証する（`merge_configs`・`check_source_config`）。行に閉じる違反だけなら、その行を除外した値で続け、除外した行を配信中の配信元の `excluded_rows` に入れる
+      3. 設定を作り、スクリプトを確かめる（`check_scripts`）
+      4. paths の基準のフォルダを解く（『paths の基準のフォルダの解決』。範囲の違反は手順 2 の検証で返している）
+      5. スキーマ・ワークツリーの glob を解いて配信中の配信元を作る
+
+      `root_override` は設定ファイルのフォルダを置き換える（作業ツリー・ワークツリーの同じ場所で再読み込みするとき）。
+    unit_tests:
+      - name: test_assemble_source
+        case: 正常
+        summary: '`root_override` のフォルダを配信元のフォルダにする'
+        condition: 別のフォルダに置いた設定と、配信元のフォルダを指す `root_override`
+        mock: なし（一時ディレクトリ）
+        expected: 配信元の `root` が `root_override`、違反が空
+      - name: test_assemble_source_when_script_missing
+        case: 正常
+        summary: スクリプトの確かめの失敗は設定を残す
+        condition: '`converters[0].run` が無いファイルを指す'
+        mock: なし
+        expected: '`(None, 設定, 違反 1 件)`'
+      - name: test_assemble_source_when_disk_storage
+        case: 正常
+        summary: disk は Git の作業ツリーの中でも Git を参照しない
+        condition: Git のリポジトリの中に commit していない設定とスキーマを置き、`storage="disk"`
+        mock: なし（一時ディレクトリの git リポジトリ）
+        expected: 違反が空で、`is_git` が `False`、`repo_root`・`main_root` が `None`、`worktree_globs` が空、`storage` が `disk`
+      - name: test_assemble_source_when_git_storage_outside_work_tree
+        case: 正常
+        summary: Git の作業ツリーの外に git を指定する
+        condition: Git 管理外のフォルダの設定、`storage="git"`
+        mock: なし（一時ディレクトリ）
+        expected: '`(None, None, 違反 1 件)` で、違反のパスが `storage.type`'
+    callees:
+      - MOD-68#functions[merge_configs]
+      - 'MOD-356-13#functions[validate_source_config]'
+      - 'MOD-356-15#functions[check_scripts]'
+  - name: assemble_values
+    title: 設定の値からの配信元の組み立て
+    kind: 関数
+    container: project_index/features/sources/assemble.py
+    usecase: 起動
+    role: サービス
+    summary: マージ済みの設定の値を検証し、スクリプトを確認して配信中の配信元を作る
+    scope: public
+    thread_safe: true
+    description: 設定のファイルを読み込まず、指定した値で組み立てる。配信元の組み立て（`assemble_source`・`load_source`）も、設定を読み込んでマージした値でこの関数を呼ぶ。
+    args:
+      - name: values
+        title: 設定の値
+        type: YamlObject
+        required: true
+        passing: positional
+        description: マージした配信元の設定の値
+      - name: root
+        title: 設定のフォルダ
+        type: Path
+        required: true
+        passing: keyword
+        description: スキーマ・`paths` を解く基準のフォルダ
+      - name: source_id
+        title: 配信元の ID
+        type: str | None
+        required: true
+        passing: keyword
+        description: 配信元の ID。`None` なら設定の `name`
+      - name: scope_read
+        title: 参照できる作業場所
+        type: list[str]
+        required: true
+        passing: keyword
+        description: '`scope.read`'
+      - name: scope_write
+        title: 書き込める作業場所
+        type: list[str]
+        required: true
+        passing: keyword
+        description: '`scope.write`。空なら書き込めない（省いた行の既定は呼ぶ側が解く）'
+      - name: outside_read
+        title: 作業範囲の外から参照できるか
+        type: bool
+        required: true
+        passing: keyword
+        description: '`outside_read`'
+      - name: storage
+        title: 読み書きの方法
+        type: StorageType | None
+        required: true
+        passing: keyword
+        description: '`storage.type`'
+      - name: builtin
+        title: 組み込みの配信元か
+        type: bool
+        required: false
+        passing: keyword
+        description: 組み込みの配信元のとき `True`（既定 `False`）
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: keyword
+        description: '`validate_source_config` へ指定する'
+    returns:
+      type: tuple[ServedSource | None, SourceConfig | None, list[Violation]]
+      description: 配信中の配信元・設定・違反。違反があれば配信元は `None`
+    process: |-
+      1. 読み書きの方法から Git のリポジトリの直下を決め、設定の値をスキーマと文書の行で検証する（違反があれば違反を返却する）
+      2. 配信元の設定を作り（`direct_commit.kinds[]` は、文字列の要素とオブジェクトの要素の `id` を `DirectCommitConfig.kinds`、`body: false` の要素の `id` を `metadata_only_kinds`、`direct_commit.config` を `DirectCommitConfig.config` にする）、スクリプトを確認する
+      3. 行ごとのスキーマを読み込み、`scope_write` をそのまま、`builtin` を持つ配信中の配信元を返却する
+    unit_tests:
+      - name: test_assemble_values
+        case: 正常
+        summary: 値から配信元を組み立てる
+        condition: '文書の行 1 つの設定の値、`scope_write: []`、`builtin: True`、`storage: disk`'
+        mock: なし（一時フォルダ）
+        expected: 違反が 0 件で、配信元の `scope_write` が空、`builtin` が `True`
+      - name: test_assemble_values_when_invalid
+        case: 異常
+        summary: 検証に通らない値
+        condition: '`documents[0].paths` が無い値'
+        mock: なし
+        expected: 配信元が `None` で、違反に `documents[0].paths` が入る
+        exception: '-'
+      - name: test_assemble_values_when_metadata_only_kinds
+        case: 正常
+        summary: 本文の直コミットを断る種類を読む
+        condition: '`direct_commit.kinds` が `[note, {id: files, body: false}, {id: memo}]` の値（`documents[]` に 3 つともある）'
+        mock: なし（一時フォルダ）
+        expected: 違反が 0 件で、`direct_commit.kinds` が `[note, files, memo]`、`metadata_only_kinds` が `[files]`
+      - name: test_assemble_values_when_config_only
+        case: 正常
+        summary: 配信元の設定だけを許可する直コミット
+        condition: '`direct_commit` が `branch: develop`・`config: true` で `kinds` を持たない'
+        mock: なし
+        expected: 違反が 0 件で、`direct_commit.config` が `True`、`direct_commit.kinds` が空
+  - name: assemble_entry
+    title: 行の配信元の組み立て
+    kind: 関数
+    container: project_index/features/sources/assemble.py
+    usecase: 共通
+    summary: 配信元の組み立て。`at` は（`default_ref` の commit, そのリビジョンの先頭の設定の内容）
+    scope: public
+    is_async: false
+    args:
+      - name: files
+        title: たどったファイル
+        type: list[Path]
+        required: true
+        passing: positional
+        description: マージする順の `project-index.yaml`
+      - name: source_id
+        title: 配信元の ID
+        type: str | None
+        required: true
+        passing: keyword
+        description: '`None` は設定の `name`'
+      - name: scope_read
+        title: 参照できる範囲
+        type: list[str]
+        required: true
+        passing: keyword
+        description: 端末の設定の `scope.read`
+      - name: scope_write
+        title: 書き込みができる範囲
+        type: list[str] | None
+        required: true
+        passing: keyword
+        description: '`None` は配信元のフォルダだけ'
+      - name: outside_read
+        title: 作業範囲の外から参照できるか
+        type: bool
+        required: true
+        passing: keyword
+        description: 端末の設定の `outside_read`
+      - name: root_override
+        title: 配信元のフォルダ
+        type: Path | None
+        required: false
+        passing: keyword
+        default: None
+        description: '`None` は先頭のファイルのフォルダ'
+      - name: at
+        title: スクリプトのリビジョン
+        type: tuple[str, str] | None
+        required: false
+        passing: keyword
+        default: None
+        description: スクリプトのリビジョン
+      - name: lookup
+        title: 参照先の配信元の引き当て
+        type: SchemaRefLookup | None
+        required: false
+        passing: keyword
+        default: None
+        description: 配信元の設定の検証と同じ
+      - name: storage
+        title: 読み書きの方法
+        type: StorageType | None
+        required: false
+        passing: keyword
+        default: None
+        description: '`disk` は Git を参照せず、`repo_root`・`main_root` を `None`、`worktree_globs` を空にする。`git` で Git の作業ツリーの外なら `storage.type` の違反にする'
+      - name: unit
+        title: 行の読み込みの 1 件
+        type: _Unit
+        required: false
+        passing: keyword
+        default: contextlib.nullcontext
+        description: 行の読み込みの 1 件として数える区間を作る関数
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: keyword
+        description: '`search_exclude` を持つ行の検査'
+    returns:
+      type: tuple[ServedSource | None, SourceConfig | None, list[Violation]]
+      description: 配信元の組み立て。`at` は（`default_ref` の commit, そのリビジョンの先頭の設定の内容）
+    process: |-
+      1. 配信元の組み立て。`at` は（`default_ref` の commit, そのリビジョンの先頭の設定の内容）。
+  - name: entry_default_ref_config
+    title: default_ref の先頭の設定
+    kind: 関数
+    container: project_index/features/sources/assemble.py
+    usecase: 共通
+    summary: 行の読み書きの方法に従い、`default_ref` のリビジョンの先頭の設定を読む
+    scope: public
+    is_async: false
+    args:
+      - name: first
+        title: 先頭の設定のファイル
+        type: Path
+        required: true
+        passing: positional
+        description: '`sources[].config` の先頭のファイル'
+      - name: storage
+        title: 読み書きの方法
+        type: StorageType | None
+        required: true
+        passing: positional
+        description: '`disk` は Git を参照せず、`repo_root`・`main_root` を `None`、`worktree_globs` を空にする。`git` で Git の作業ツリーの外なら `storage.type` の違反にする'
+    returns:
+      type: tuple[str, str] | None
+      description: 行の読み書きの方法に従い、`default_ref` のリビジョンの先頭の設定を読む
+    process: |-
+      1. 行の読み書きの方法に従い、`default_ref` のリビジョンの先頭の設定を読む。
+  - name: entry_storage_violations
+    title: 読み書きの方法の違反
+    kind: 関数
+    container: project_index/features/sources/assemble.py
+    usecase: 共通
+    summary: 読み書きの方法の違反を、端末の設定の行のキーのパスにする
+    scope: public
+    is_async: false
+    args:
+      - name: violations
+        title: 違反の並び
+        type: list[Violation]
+        required: true
+        passing: positional
+        description: 読み書きの方法の検査の違反
+      - name: index
+        title: 行の番号
+        type: int
+        required: true
+        passing: positional
+        description: 端末の設定の `sources[]` の行の番号
+    returns:
+      type: list[Violation]
+      description: 読み書きの方法の違反を、端末の設定の行のキーのパスにする
+    process: |-
+      1. 読み書きの方法の違反を、端末の設定の行のキーのパスにする。
+  - name: read_configs
+    title: 設定の YAML の読み込み
+    kind: 関数
+    container: project_index/features/sources/assemble.py
+    usecase: 共通
+    summary: 設定の YAML を順に読む。無い・読めない・辞書でないファイルは違反にする
+    scope: public
+    is_async: false
+    args:
+      - name: files
+        title: たどったファイル
+        type: list[Path]
+        required: true
+        passing: positional
+        description: マージする順の `project-index.yaml`
+      - name: first_text
+        title: 先頭の設定の文字列
+        type: str | None
+        required: false
+        passing: positional
+        default: None
+        description: 先頭のファイルの代わりに読む文字列（`None` はファイルを読む）
+    returns:
+      type: tuple[list[YamlObject], list[Violation]]
+      description: 設定の YAML を順に読む。無い・読めない・辞書でないファイルは違反にする
+    process: |-
+      1. 設定の YAML を順に読む。無い・読めない・辞書でないファイルは違反にする。
+notes:
+  配置: 配信元の読み込みのうち、設定の読み込みと組み立てを持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `compare_config_version` | [service.py](id:MOD-70) の `compare_config_version` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `read_default_ref_config` | [service.py](id:MOD-70) の `read_default_ref_config` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `assemble_source` | [service.py](id:MOD-70) の `assemble_source` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `assemble_values` | [service.py](id:MOD-70) の `assemble_values` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `assemble_entry` | [service.py](id:MOD-70) の `_assemble` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `entry_default_ref_config` | [service.py](id:MOD-70) の `_entry_default_ref_config` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `entry_storage_violations` | [service.py](id:MOD-70) の `_entry_storage_violations` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `read_configs` | [service.py](id:MOD-70) の `_read_configs` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+visibility: internal
+tags:
+  - name: topic:配信元
+    main: true
+  - name: action:読み込み
+  - name: action:配信

@@ -1,0 +1,195 @@
+id: MOD-356-2
+title: 索引のサーバー / 文書のストア / sync.py
+lead: メタデータのずれの確かめを受け持ち、文書のストアの sync.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/documents/test_store.py
+diagrams:
+  - name: 全体
+    diagram: |-
+      classDiagram
+        direction TD
+        メタデータのずれの確かめ ..> 文書のストア
+        メタデータのずれの確かめ ..> metadataの列の欠け
+        メタデータのずれの確かめ ..> 索引に無いファイル
+        メタデータのずれの確かめ ..> 型に合わない共通のキーの行
+        メタデータのずれの確かめ ..> メタデータのずれ : 返す
+        class メタデータのずれの確かめ {
+          <<function>>
+        }
+        class 文書のストア {
+          <<class>>
+        }
+        class metadataの列の欠け {
+          <<function>>
+        }
+        class 索引に無いファイル {
+          <<function>>
+        }
+        class 型に合わない共通のキーの行 {
+          <<function>>
+        }
+        class メタデータのずれ {
+          <<dataclass>>
+        }
+        click 文書のストア href "id:MOD-29#classes[DocumentStore]"
+        click metadataの列の欠け href "id:MOD-25#functions[missing_ref_fields]"
+        click 索引に無いファイル href "id:MOD-27#functions[unindexed_files]"
+        click 型に合わない共通のキーの行 href "id:MOD-354-1#functions[mismatched_common_key_lines]"
+        click メタデータのずれ href "id:MOD-30#data_models[SyncReport]"
+functions:
+  - name: check_sync
+    title: メタデータのずれの確かめ
+    container: project_index/features/documents/sync.py
+    usecase: 起動
+    role: サービス
+    summary: 配信元のクローン本体の文書を読み、`metadata` の列の欠け・管理用の YAML のずれ・当たらない関連・型に合わない共通のキー・行どうしの同じファイルの重なり・文書の ID の重なり・エイリアスのキーの違反を求める
+    description: 起動時と再読み込みのときに呼ぶ。[shuhei1101/dev-docs#4 管理用のプラグインを作る](https://github.com/shuhei1101/dev-docs/issues/4) の `check_project` も呼ばれるたびにこの関数で求め直す。
+    kind: 関数
+    scope: public
+    thread_safe: true
+    args:
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        required: true
+        passing: injected
+        description: 文書を読む
+      - name: source
+        title: 配信中の配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 確かめる配信元
+    returns:
+      type: SyncReport
+      description: ずれの並び（ずれが無ければ空）
+    process: |-
+      1. `source.root` を `walk_files` で 1 回だけたどり、そのパスを `files` に渡して `Target(source, source.root, None, None, "read")` で文書を集める（文書のストア.文書を集める）
+      2. 文書ごとに、その行で metadataの列の欠けを求め、`{行の id}: {文書の id}: {キー}（{列名}）` で `missing_refs` に加える
+      3. `records` と `body_file` を持つ行ごとに、行に当たる管理用の YAML（手順 1 のパスを渡したファイルの収集）ごとに、その YAML から作った文書の `body_path` と行と手順 1 のパスと、その行でない有効な行（`others`）と、有効な `records`・`body_file` の行（その行を含む）に当たる管理用の YAML のうち、その YAML のフォルダより深いフォルダにあるもののフォルダ（`nested_dirs`）と、Git が無視するパス（`ignored`）を渡して索引に無いファイルを求め、`{行の id}: {パス}` で `unindexed_files` に加える
+         - `ignored` は、`source.is_git` のときだけ手順 3 の前に 1 回だけ無視されているパスの一覧（`ignored_paths(source.root)`）で求める。`is_git` が偽（`storage.type: disk`・Git 管理外）のときと、`None` が返ったときは空にする
+      4. 手順 1 の `problems` のうち `reason` が `missing_body_file` のものを `{path}: {detail}` で `missing_body_files` に加える
+      5. 手順 1 の文書の ID の集合を 1 回だけ作り、文書ごとに当たらない関連を求めて `{行の id}: {文書の id}: {to}` で `unresolved_related` に加える。続けて、手順 1 の文書を [型に合わない共通のキーの行](id:MOD-354-1#functions[mismatched_common_key_lines]) にかけて `mismatched_common_keys` にする
+      6. 有効な行ごとに、行が文書にするファイルを求め、ファイルごとに行の ID を `documents[]` の順で重なりなく集める。`records` を持たない行は、手順 1 のパスを渡したファイルの収集（`collect_files(source.root, table, files=files)`）で集めたファイル（YAML として読めず文書にならないファイルも含む）。`records`・`body_file` の行は、手順 1 の `documents` と `duplicates` のその行の文書の `body_path`。`body_file` の無い `records` の行は数えない。2 つ以上の行の ID を持つファイルを、パスの昇順に `{ファイル}: {行の id}・{行の id}` で `duplicate_files` に加える
+      7. 手順 1 の `duplicates` を `path` の昇順（同じパスは `duplicates` の順）に並べ、除外した文書ごとに手順 1 の `documents` から同じ ID の先の文書を参照する。文書のファイルは `body_path` があれば `body_path`、無ければ `path` とする。2 つの文書の `kind` が違い、ファイルが同じで、そのファイルを手順 6 で `duplicate_files` に数えたときは飛ばし、それ以外は `{文書の id}: {先の文書の kind}（{先の文書のファイル}）・{除外した文書の kind}（{除外した文書のファイル}）` で `duplicate_ids` に加える
+      8. 手順 1 の文書でエイリアスの集めをし、`violations` を `alias_violations` にする
+      9. `sqlite` を持つ有効な行ごとに、`source.root`・行・行の番号で表と列の確認（`inspect_table`）を呼び、違反と警告を `{行の id}: {理由}` で `sqlite_warnings` に加える
+      10. `SyncReport` を返す
+
+      手順 1〜9 は全て、文書のストアの裏の処理の関所（`store.gate`）の裏の処理の 1 件の中で行う。手順 1 の `walk_files` はファイル 1 件ごと、手順 2・5 は文書 1 件ごと、手順 3 は管理用の YAML 1 件ごとに裏の処理の繰り返し（`gate.each`）で回し、`ignored_paths`・手順 6・7・8 はそれぞれ 1 件（`gate.unit`）、手順 9 は行 1 つごとに 1 件にする。関所は入れ子では一番外の 1 件だけが休むため、手順 1〜9 の全体を 1 つの 1 件で包まない。裏の処理のスレッドでなければ関所は何もしない
+    unit_tests:
+      - name: test_check_sync
+        case: 正常
+        summary: 3 種のずれ
+        condition: '行 `rules` が `metadata: {name: title}` で 2 件中 1 件に `title` が無い。行 `src` の `src/files.yaml` が `a.py`・`c.py` を持ち、`src/` に `a.py`・`d.py` を置く'
+        mock: なし（一時フォルダの配信元）
+        expected: '`missing_refs` が 1 件（`name` の `title`）、`unindexed_files` が `["src: src/d.py"]`、`missing_body_files` が 1 件（`c.py`）'
+        exception: '-'
+      - name: test_check_sync_when_clean
+        case: 正常
+        summary: ずれが無い
+        condition: 全ての文書に `title` があり、管理用の YAML とファイルがそろう
+        mock: なし
+        expected: 4 つの並びが空
+        exception: '-'
+      - name: test_check_sync_when_alias_violation
+        case: 正常
+        summary: エイリアスのキーの違反
+        condition: '`alias_type: term` の行の文書 1 件の `aliases` が `3`'
+        mock: なし（一時フォルダの配信元）
+        expected: '`alias_violations` が 1 件で、`doc` がその文書のパス'
+        exception: '-'
+      - name: test_check_sync_when_walked_once
+        case: 正常
+        summary: 配信元のフォルダを 1 回だけたどる
+        condition: test_check_sync と同じ配信元（行 `rules`・`src`）
+        mock: '`walk_files`（本物を包んで呼ばれた回数を記録する）'
+        expected: '`walk_files` が 1 回だけ呼ばれ、結果が test_check_sync と同じ'
+      - name: test_check_sync_when_related_unresolved
+        case: 正常
+        summary: どの文書にも該当しない関連
+        condition: '行 `src` の `src/files.yaml` が `a.py`（`related: [{to: src/b.py}, {to: src/z.py}, {to: other-doc, source: other}]`）・`b.py` を持ち、`src/a.py`・`src/b.py` を置く'
+        mock: なし（一時フォルダの配信元）
+        expected: '`unresolved_related` が `["src: src/a.py: src/z.py"]`'
+        exception: '-'
+      - name: test_check_sync_when_file_belongs_to_other_row
+        case: 正常
+        summary: ほかの行の文書になるファイルを索引に無いファイルに数えない
+        condition: '行 `files`（`paths: [files.yaml]`・`records: files`・`body_file: path`）の直下の `files.yaml` が `src/a.py` を持ち、行 `prompts`（`paths: [content/prompts/**/*.yaml]`）を持つ配信元に、`src/a.py`・`content/prompts/p.yaml` を置く'
+        mock: なし（一時フォルダの配信元）
+        expected: '`unindexed_files` が空'
+        exception: '-'
+      - name: test_check_sync_when_rows_share_file
+        case: 正常
+        summary: 2 つの行が同じファイルを文書にする
+        condition: '行 `src`（`paths: [src/files.yaml]`・`records: files`・`body_file: path`）の `src/files.yaml` が `a.yaml`・`b.py` を持ち、行 `yaml`（`paths: [src/*.yaml]`）と `enabled: false` の行 `off`（`paths: [src/b.py]`）を持つ配信元に、`src/a.yaml`（`id: src/a.yaml`）・`src/b.py` を置く。ほかに行 `py`（`paths: [src/c.py]`）を持ち、`src/files.yaml` に `c.py` の行を加え、YAML として読めるが辞書でない `src/c.py`（`a = 1`）を置く'
+        mock: なし（一時フォルダの配信元）
+        expected: '`duplicate_files` が `["src/a.yaml: src・yaml", "src/c.py: src・py"]` で（行 `py` は `src/c.py` を文書にできないが数える）、`src/b.py`・`src/files.yaml` を含まない（`src/a.yaml` の 2 つの文書は ID が重なる）'
+        exception: '-'
+      - name: test_check_sync_when_nested_index
+        case: 正常
+        summary: 深い管理用の YAML の範囲を直下の管理用の YAML で数えない
+        condition: '行 `root`（`paths: [files.yaml]`）の直下の `files.yaml` が `README.md` を持ち、行 `src`（`paths: [src/files.yaml]`）の `src/files.yaml` が `a.py` を持つ配信元に、`README.md`・`src/a.py`・`src/b.py` を置く'
+        mock: なし（一時フォルダの配信元）
+        expected: '`unindexed_files` が `["src: src/b.py"]` だけ（`root:` で始まる行が無い）'
+        exception: '-'
+      - name: test_check_sync_when_same_row_nested_index
+        case: 正常
+        summary: 同じ行の深い管理用の YAML の範囲も浅い管理用の YAML で数えない
+        condition: '行 `notes`（`paths: [notes/**/files.yaml]`・`records: files`・`body_file: path`）に当たる `notes/files.yaml`（`x.md` を持つ）と `notes/a/files.yaml`（`y.md` を持つ）があり、`notes/x.md`・`notes/a/y.md`・`notes/a/z.md` を置く'
+        mock: なし（一時フォルダの配信元）
+        expected: '`unindexed_files` が `["notes: notes/a/z.md"]` の 1 件だけ（`notes/files.yaml` の側で `notes/a/` の下を数えない）'
+        exception: '-'
+      - name: test_check_sync_when_ids_overlap
+        case: 正常
+        summary: 文書の ID が重なる
+        condition: '行 `rules`（`paths: [docs/*.yaml]`）・行 `notes`（`paths: [notes/*.yaml]`）・行 `src`（`paths: [src/files.yaml]`・`records: files`・`body_file: path`。`src/files.yaml` が `a.yaml` を持つ）・行 `yaml`（`paths: [src/a.yaml]`）をこの順に持つ配信元に、`docs/a.yaml`・`docs/b.yaml`・`notes/c.yaml`（どれも `id: a`）と `src/a.yaml`（`id: src/a.yaml`）を置く'
+        mock: なし（一時フォルダの配信元）
+        expected: '`duplicate_ids` が `["a: rules（docs/a.yaml）・rules（docs/b.yaml）", "a: rules（docs/a.yaml）・notes（notes/c.yaml）"]` で、同じファイルの重なりに数えた `src/a.yaml` を含まない'
+        exception: '-'
+      - name: test_check_sync_when_git_ignored
+        case: 正常
+        summary: Git の配信元で Git が無視するファイルを数えない
+        condition: '行 `root`（`paths: [files.yaml]`・`records: files`・`body_file: path`）の `files.yaml` が `README.md` を持ち、`.gitignore` が `dist/` と `.pytest_cache/` を無視する Git の配信元（`is_git` が真）に、`README.md`・`dist/app.js`・`.pytest_cache/x`・`docs/new.md` を置く'
+        mock: なし（一時フォルダで `git init`）
+        expected: '`unindexed_files` が `["root: docs/new.md"]` だけ'
+        exception: '-'
+      - name: test_check_sync_when_not_git_ignored
+        case: 正常
+        summary: Git でない配信元では Git が無視するファイルも数える
+        condition: test_check_sync_when_git_ignored と同じフォルダを `is_git` が偽の配信元にする
+        mock: '`ignored_paths`（呼ばれないことを確かめる）'
+        expected: '`unindexed_files` に `root: dist/app.js`・`root: .pytest_cache/x`・`root: docs/new.md` があり、`ignored_paths` を呼ばない'
+        exception: '-'
+      - name: test_check_sync_when_background
+        case: 正常
+        summary: 裏の処理のスレッドでは、読み込みの外の処理も休みを挟んで進む
+        condition: 文書 3 件の配信元を、関所の `foreground` の中で、別のスレッドの `background` の中で検査する。関所の 1 件の中にいない間に文書の重なりを求める処理が呼ばれたかを記録する
+        mock: 関所の休み（偽物。呼ばれた回数を数える）、`missing_ref_fields`・`unresolved_related`（呼ばれたときに関所の 1 件の中かを記録してから本物を呼ぶ包み）
+        expected: 結果が関所を使わないときと同じで、包みの呼び出しが全て 1 件の中。休みが文書の数より多く呼ばれる
+      - name: test_check_sync_when_sqlite
+        case: 正常
+        summary: SQLite の行の開けないファイルと上限の超過を警告にする
+        condition: '`limit: 1` で 2 行の行 `notes_db` と、ファイルの無い行 `missing_db`'
+        mock: なし（一時フォルダの配信元）
+        expected: '`sqlite_warnings` が 2 件で、`missing_db: ` で始まる開けない理由と、`notes_db: ` で始まる配信しない行の数 1'
+      - name: test_check_sync_when_common_key_mismatch
+        case: 正常
+        summary: 型に合わない共通のキーを文書のパスと宣言の順に並べる
+        condition: '行 `rules`（`paths: [docs/*.yaml]`）に、`docs/b.yaml`（`id: b`・`port: "8080"`・`tags: x`）を `docs/a.yaml`（`id: a`・`name: 2024`）より先に作り、型に合う `docs/c.yaml` を置く'
+        mock: なし（一時フォルダの配信元）
+        expected: '`mismatched_common_keys` が `["rules: a: name（int）", "rules: b: tags（str）", "rules: b: port（str）"]` で、文書 `a`・`b` は読み込みの結果の `documents` にある'
+        exception: '-'
+notes:
+  配置: 文書のストアを使用する側の検査で、ストアのキャッシュを持たないため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `check_sync` | [store.py](id:MOD-29) の `check_sync` | 既存を移動する | store.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+visibility: internal
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:キャッシュ
+  - name: action:読み込み
+  - name: topic:データストア

@@ -1,6 +1,6 @@
 id: MOD-14
 title: 索引のサーバー / 変更 / service.py
-lead: '`list_changes` の区間か前回読んだ時点からの変わった文書と差分を受け持ち、変更の service.py を修正するときに参照する。'
+lead: '`list_changes` の起点と、要求の確認・量の上限を受け持ち、変更の service.py を修正するときに参照する。'
 tags:
   - name: topic:差分
     main: true
@@ -13,6 +13,7 @@ diagrams:
     diagram: |-
       classDiagram
         direction TD
+        click 区間の commit href "id:MOD-31#functions[list_commits]"
         変更の一覧 ..> 読む場所の解決
         変更の一覧 ..> リビジョンの解決 : from・to
         変更の一覧 ..> 変わったファイル
@@ -35,9 +36,6 @@ diagrams:
           <<function>>
         }
         class 変わったファイル {
-          <<function>>
-        }
-        class 区間の commit {
           <<function>>
         }
         class リビジョンのファイル {
@@ -68,7 +66,6 @@ diagrams:
         click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
         click リビジョンの解決 href "id:MOD-31#functions[resolve_ref]"
         click 変わったファイル href "id:MOD-31#functions[changed_files]"
-        click 区間の commit href "id:MOD-31#functions[list_commits]"
         click リビジョンのファイル href "id:MOD-31#functions[read_file_at]"
         click 会話の記録 href "id:MOD-59#classes[SeenStore]"
         click 文字列からの文書の組み立て href "id:MOD-27#functions[documents_from_text]"

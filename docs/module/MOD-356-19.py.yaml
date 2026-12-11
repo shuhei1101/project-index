@@ -1,0 +1,151 @@
+id: MOD-356-19
+title: 索引のサーバー / 配信元 / reload_rows.py
+lead: 端末の設定の行の読み直しと、行 1 つの読み込みを受け持ち、配信元の reload_rows.py を修正するときに参照する。
+data_models:
+  - name: RebuiltRows
+    title: 読み直した行
+    container: project_index/features/sources/reload_rows.py
+    usecase: 共通
+    role: DTO
+    summary: 端末の設定の行を全て読み直した、配信中の配信元・状態・行の対応と、読み込んだ行の位置
+    properties:
+      - name: sources
+        title: 配信中の配信元
+        type: dict[str, ServedSource]
+        description: 配信元の ID → 配信元
+      - name: statuses
+        title: 状態
+        type: list[SourceStatus]
+        description: '`sources[]` の順の状態'
+      - name: entries
+        title: 行の対応
+        type: dict[str, tuple[SourceEntry, int]]
+        description: 配信中の ID → 読んだ端末の設定の行と位置
+      - name: loaded
+        title: 読み込んだ行
+        type: list[int]
+        description: 使い回さずに読み込んだ行の位置
+functions:
+  - name: rebuild_rows
+    title: 行の読み直し
+    kind: 関数
+    container: project_index/features/sources/reload_rows.py
+    usecase: 共通
+    role: サービス
+    summary: 端末の設定の行を順に読み、配信する配信元の ID が先の行と重なる後の行を除外する
+    scope: public
+    thread_safe: true
+    args:
+      - name: terminal
+        title: 端末の設定
+        type: TerminalConfig
+        required: true
+        passing: positional
+        description: 読み直す端末の設定
+      - name: lookup
+        title: 参照先の引き当て
+        type: SchemaRefLookup
+        required: true
+        passing: positional
+        description: ほかの配信元のスキーマの参照先の引き当て
+      - name: exclusion_check
+        title: search_exclude の検査
+        type: ExclusionCheck
+        required: true
+        passing: positional
+        description: 配信元の読み込みへ指定する検査
+      - name: previous
+        title: 前に読んだ行
+        type: list[PreviousRow] | None
+        required: false
+        default: None
+        passing: positional
+        description: 前に読んだ行ごとの (行, 配信中の配信元, 状態)。`None` なら全ての行を読み込む
+    returns:
+      type: RebuiltRows
+      description: 配信中の配信元・状態・行の対応・読み込んだ行
+    process: |-
+      1. `previous` が `None` の場合、[再読み込みする](id:MOD-69#classes[SourceRegistry].methods[reload]) の手順 2・3 をする
+      2. `previous` がある場合、[変わった行の再読み込み](id:MOD-69#classes[SourceRegistry].methods[reload_changed]) の行ごとの使い回しと読み込みと、ID の重なる後の行の除外をする
+  - name: load_row
+    title: 行の読み込み
+    kind: 関数
+    container: project_index/features/sources/reload_rows.py
+    usecase: 共通
+    role: サービス
+    summary: 行を読む。例外のときは、その行を配信しない状態にする
+    scope: public
+    thread_safe: true
+    args:
+      - name: entry
+        title: 端末の設定の行
+        type: SourceEntry
+        required: true
+        passing: positional
+        description: 読む行
+      - name: index
+        title: 行の位置
+        type: int
+        required: true
+        passing: positional
+        description: '`sources[]` の位置'
+      - name: lookup
+        title: 参照先の引き当て
+        type: SchemaRefLookup
+        required: true
+        passing: positional
+        description: ほかの配信元のスキーマの参照先の引き当て
+      - name: unit
+        title: 読み込みの 1 件
+        type: Callable[[], contextlib.AbstractContextManager[None]]
+        required: true
+        passing: positional
+        description: 文書の行 1 つごとの読み込みを包む文脈を返却する関数
+      - name: exclusion_check
+        title: search_exclude の検査
+        type: ExclusionCheck
+        required: true
+        passing: positional
+        description: 配信元の読み込みへ指定する検査
+    returns:
+      type: tuple[ServedSource | None, SourceStatus]
+      description: 配信元（配信しなければ `None`）と状態
+    process: |-
+      1. [配信元の読み込み](id:MOD-70#functions[load_source]) を呼ぶ
+      2. 例外のときは `[error]` 配信元の行の読み込みに失敗した（`sources[{n}]`）を記載し、`sources[{n}]` の読み込みの失敗の違反を持つ `not_served` の状態を返却する
+  - name: current_commit
+    title: default_ref の今の commit
+    kind: 関数
+    container: project_index/features/sources/reload_rows.py
+    usecase: 共通
+    role: サービス
+    summary: 配信元の `default_ref` の今の commit。解けなければ `None`
+    scope: public
+    thread_safe: true
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 確認する配信元
+    returns:
+      type: str | None
+      description: 解いた commit。Git でない・解けなければ `None`
+    process: 1. `repo_root` が無ければ `None`。あれば `default_ref` を履歴の『リビジョンの解決』で解き、`ProjectIndexError` なら `None`
+notes:
+  配置: 配信元の一覧の状態を持たない、行の読み込みの処理だけを持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `RebuiltRows` | [registry.py](id:MOD-69) の処理と状態 | 既存を分割する | registry.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+    | `rebuild_rows` | [registry.py](id:MOD-69) の処理と状態 | 既存を分割する | registry.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+    | `load_row` | [registry.py](id:MOD-69) の処理と状態 | 既存を分割する | registry.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+    | `current_commit` | [registry.py](id:MOD-69) の処理と状態 | 既存を分割する | registry.py を 400 行未満にするため、受け持つことごとのクラス・関数へ分ける |
+visibility: internal
+tags:
+  - name: topic:配信元
+    main: true
+  - name: action:読み込み
+  - name: action:配信
+  - name: topic:レジストリ
