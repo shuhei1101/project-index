@@ -846,3 +846,61 @@ def test_error_when_source_config_split(
     assert data["files"] == [str(direct.folder / "project-index.yaml"), str(overlay)]
     assert _git_state(direct, run_git) == before
     assert overlay.read_text(encoding="utf-8") == "description: 重ねる説明\n"
+
+
+# n1 の全項目を持ち、引用符の無い日付・行末のコメント・単一引用符の値を含む本文
+CONTENT_N1 = "id: n1\nname: 'メモ 1: 本文で置き換え'  # 単一引用符の値\nlast_reviewed: 2026-11-03\n"
+# 3 行目の値に `: ` を 2 つ持つ、YAML として読み込めない本文
+UNPARSEABLE_N1 = "id: n1\nname: メモ 1\nsummary: b: c\n"
+
+
+def _replace_content_body(direct: DirectCommitSource, content: str) -> dict[str, object]:
+    """n1 を本文の文字列で置き換える本文を作る。"""
+    version = _version(direct.develop / "notes" / "n1.yaml")
+    return {
+        "writes": [{"op": "replace", "id": "n1", "expected_version": version, "content": content}],
+        "message": "docs: n1 を本文で置き換える",
+    }
+
+
+def test_normal_when_replace_content(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+) -> None:
+    """YAML の本文の文字列で置き換えてプッシュする（正常系）。"""
+    # 準備
+    direct = make_direct_commit_source(files=NOTES, write_api_kinds=["note"])
+    env = make_server(direct.spec)
+    # 実行
+    response = env.client.post(URL, json=_replace_content_body(direct, CONTENT_N1))
+    # 検証
+    data = response.json()
+    assert response.status_code == 200, data
+    assert data["applied"] is True
+    assert [(item["id"], item["status"]) for item in data["results"]] == [("n1", "replaced")]
+    assert run_git(direct.bare, "show", "develop:notes/n1.yaml") == CONTENT_N1
+
+
+def test_error_when_replace_content_unparseable(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+) -> None:
+    """YAML として読み込めない本文の文字列を 422 で断る（異常系）。"""
+    # 準備
+    direct = make_direct_commit_source(files=NOTES, write_api_kinds=["note"])
+    env = make_server(direct.spec)
+    before = _git_state(direct, run_git)
+    # 実行
+    response = env.client.post(URL, json=_replace_content_body(direct, UNPARSEABLE_N1))
+    # 検証
+    data = response.json()
+    errors = [(item["path"], item["reason"]) for item in data["errors"]]
+    assert response.status_code == 422, data
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert [path for path, reason in errors if "3 行目 11 列目" in reason] == ["writes[0].content"]
+    assert _git_state(direct, run_git) == before
+    assert (direct.develop / "notes" / "n1.yaml").read_text(encoding="utf-8") == NOTES[
+        "notes/n1.yaml"
+    ]
