@@ -32,7 +32,7 @@ functions:
         description: '`documents[].schema` がオブジェクトの行の参照先のスキーマを読む関数'
       - name: unit
         title: 行の読み込みの 1 件
-        type: _Unit
+        type: CheckUnit
         required: true
         passing: positional
         description: 行の読み込みの 1 件として数える区間を作る関数

@@ -93,10 +93,10 @@ classes:
             description: (`repo_root`, 解いた commit, スキーマのファイルの `repo_root` からの相対パス)
           - name: path
             title: スキーマのファイル
-            type: Path
+            type: Callable[[], Path]
             required: true
             passing: positional
-            description: commit を書き出したフォルダの下のスキーマのファイル
+            description: キャッシュに無いときだけ呼び、commit を書き出したフォルダの下のスキーマのファイルのパスを返却する関数
           - name: startup
             title: 起動時のスキーマ
             type: YamlObject

@@ -72,7 +72,7 @@ functions:
     args:
       - name: build
         title: 項目の組み立ての共通の値
-        type: _Build
+        type: ItemBuild
         required: true
         passing: positional
         description: 要求と本文の返し方
@@ -95,7 +95,7 @@ functions:
         passing: positional
         description: 結果に添える通知を追加する並び
     returns:
-      type: _Page
+      type: ItemPage
       description: 先頭から `max_chars` に収まる項目を作る（1 件目は収まらなくても返す）
     process: |-
       1. 先頭から `max_chars` に収まる項目を作る（1 件目は収まらなくても返す）。

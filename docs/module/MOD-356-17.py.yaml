@@ -384,7 +384,7 @@ functions:
         description: '`disk` は Git を参照せず、`repo_root`・`main_root` を `None`、`worktree_globs` を空にする。`git` で Git の作業ツリーの外なら `storage.type` の違反にする'
       - name: unit
         title: 行の読み込みの 1 件
-        type: _Unit
+        type: CheckUnit
         required: false
         passing: keyword
         default: contextlib.nullcontext

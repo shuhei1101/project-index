@@ -78,7 +78,7 @@ functions:
         passing: positional
         description: ツールの引数
     returns:
-      type: _Sides
+      type: Sides
       description: この会話で前回読んだ内容と今の文書を、前と後の文書にする
     process: |-
       1. この会話で前回読んだ内容と今の文書を、前と後の文書にする。
@@ -110,7 +110,7 @@ functions:
         passing: positional
         description: ツールの引数
     returns:
-      type: _Sides
+      type: Sides
       description: 区間（`from`・`to`）の前と後の文書と、区間の commit ごとの語の増減を作る
     process: |-
       1. 区間（`from`・`to`）の前と後の文書と、区間の commit ごとの語の増減を作る。

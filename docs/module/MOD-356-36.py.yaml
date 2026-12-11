@@ -37,7 +37,7 @@ functions:
     args:
       - name: context
         title: 変更の項目の共通の値
-        type: _ItemContext
+        type: ItemContext
         required: true
         passing: positional
         description: 要求・部品・配信元の数・使える項目
@@ -49,7 +49,7 @@ functions:
         description: 配信元 1 つの読む場所
       - name: sides
         title: 前と後の文書
-        type: _Sides
+        type: Sides
         required: true
         passing: positional
         description: 突き合わせる前と後の文書
