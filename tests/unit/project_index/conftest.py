@@ -13,7 +13,7 @@ from project_index.features.convert.service import ConvertService
 from project_index.features.documents.store import DocumentStore
 from project_index.features.documents.types import Document
 from project_index.features.history.snapshot import SnapshotStore
-from project_index.features.search.filters import search_exclude_violations
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.query import load_terminal_config
 from project_index.features.settings.types import (
     SourceEntry,

@@ -8,7 +8,7 @@ import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from project_index.features.search.filters import search_exclude_violations
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.query import UNKNOWN_KEY_REASON, load_terminal_config
 from project_index.features.settings.types import (
     SourceAddResult,

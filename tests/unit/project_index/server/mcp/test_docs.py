@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, cast
 
 from mcp.types import CallToolResult, TextContent
 
-from project_index.features.search.filters import search_exclude_violations
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.search.types import SearchRequest, SearchResult
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.write.locks import WriteGates, WriteLockKeys

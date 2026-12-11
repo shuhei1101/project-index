@@ -9,7 +9,7 @@ from ruamel.yaml import YAML
 
 from project_index.features.documents import store as store_module
 from project_index.features.documents.store import check_sync
-from project_index.features.search.filters import search_exclude_violations
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.query import load_terminal_config
 from project_index.features.sources import service as sources_service_module
 from project_index.features.sources.service import load_source, validate_source_config

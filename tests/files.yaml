@@ -473,6 +473,12 @@ files:
   related:
   - to: src/project_index/features/access/types.py
     type: tests
+- path: unit/project_index/features/admin/conftest.py
+  name: 管理の単体テストの共通の準備
+  description: 部品を本物で配線した配線済みの関数を作る関数と共通のスキーマを受け持ち、管理の単体テストの準備を修正するときに参照する。
+  tags:
+  - topic:テスト補助
+  - tool:pytest
 - path: unit/project_index/features/admin/test_render.py
   name: '管理の MCP の `format: markdown` の応答の文の単体テスト'
   description: '`status`・`reload`・`check_project`・`write_nav` の応答の Markdown の行と表を確認する単体テストを受け持ち、管理の MCP の Markdown の応答の文を変えるときに参照する。'
@@ -490,6 +496,15 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/admin/service.py
+    type: tests
+- path: unit/project_index/features/admin/test_write_nav.py
+  name: 管理の MCP の write_nav の単体テスト
+  description: 管理の write_nav.py の単体テストを受け持ち、管理の write_nav.py のテストを修正するときに参照する。
+  tags:
+  - topic:管理
+  - tool:pytest
+  related:
+  - to: src/project_index/features/admin/write_nav.py
     type: tests
 - path: unit/project_index/features/changes/test_compare.py
   name: 変わったキー・差分の行・語の出現数の比べ方の単体テスト
@@ -913,6 +928,15 @@ files:
   related:
   - to: src/project_index/features/search/excluded_kinds.py
     type: tests
+- path: unit/project_index/features/search/test_exclusion.py
+  name: 文書の行の除く条件の検査の単体テスト
+  description: 検索の exclusion.py の単体テストを受け持ち、検索の exclusion.py のテストを修正するときに参照する。
+  tags:
+  - topic:検索
+  - tool:pytest
+  related:
+  - to: src/project_index/features/search/exclusion.py
+    type: tests
 - path: unit/project_index/features/search/test_fields.py
   name: 項目の値・計算項目・使える項目・見出しの行の単体テスト
   description: 検索の fields.py の単体テストを受け持ち、検索の fields.py のテストを修正するときに参照する。
@@ -1021,6 +1045,12 @@ files:
   related:
   - to: src/project_index/features/skew/service.py
     type: tests
+- path: unit/project_index/features/sources/conftest.py
+  name: 配信元の単体テストの共通の準備
+  description: クローンした配信元とワークツリーと paths_base の配信元のフィクスチャを受け持ち、配信元の単体テストの準備を修正するときに参照する。
+  tags:
+  - topic:テスト補助
+  - tool:pytest
 - path: unit/project_index/features/sources/test_config_rows.py
   name: 配信元の設定の行に閉じる検査と列の説明のスキーマの単体テスト
   description: 配信元の config_rows.py の単体テストを受け持ち、配信元の config_rows.py のテストを修正するときに参照する。
@@ -1083,6 +1113,15 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/sources/service.py
+    type: tests
+- path: unit/project_index/features/sources/test_source_at.py
+  name: 作業場所の配信元の再読み込みの単体テスト
+  description: 配信元の source_at.py の単体テストを受け持ち、配信元の source_at.py のテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/source_at.py
     type: tests
 - path: unit/project_index/features/sources/test_types.py
   name: 配信元の設定・文書の行・スクリプト・配信中の配信元・状態の型の単体テスト

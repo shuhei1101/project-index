@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from project_index.features.search.filters import search_exclude_violations
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.types import SourceStatus
 from project_index.features.sources import registry as registry_module
 from project_index.features.sources.registry import SourceRegistry
