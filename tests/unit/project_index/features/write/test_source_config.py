@@ -5,6 +5,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from project_index.shared.commit_errors import (
+    SourceConfigNotPermittedError,
+    SourceConfigSplitError,
+)
 
 from project_index.features.sources.types import DirectCommitConfig
 from project_index.features.write.source_config import (
@@ -15,11 +19,7 @@ from project_index.features.write.source_config import (
     read_source_config_file,
     source_config_relative_path,
 )
-from project_index.shared.errors import (
-    SourceConfigNotPermittedError,
-    SourceConfigSplitError,
-    ValidationFailedError,
-)
+from project_index.shared.errors import ValidationFailedError
 from project_index.shared.hashing import content_hash
 
 if TYPE_CHECKING:

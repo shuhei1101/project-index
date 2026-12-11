@@ -8,6 +8,10 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, cast
 
 import pytest
+from project_index.shared.commit_errors import (
+    DirectCommitGeneratorError,
+    DirectCommitNotPermittedError,
+)
 
 from project_index.features.access import service as access_service
 from project_index.features.documents.store import DocumentStore
@@ -51,8 +55,6 @@ from project_index.features.write.types import (
 from project_index.shared.deadline import CallLimits, Deadline
 from project_index.shared.errors import (
     DeleteNotAllowedError,
-    DirectCommitGeneratorError,
-    DirectCommitNotPermittedError,
     DocumentReferencedError,
     InvalidArgumentError,
     ValidationFailedError,

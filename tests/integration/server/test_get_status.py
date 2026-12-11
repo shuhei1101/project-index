@@ -6,8 +6,9 @@ from concurrent.futures import ThreadPoolExecutor
 from importlib.metadata import version
 from typing import TYPE_CHECKING, cast
 
+from project_index.features.documents.sync import check_sync
+
 from project_index.features.describe import source_checks as source_checks_module
-from project_index.features.documents.store import check_sync
 from project_index.features.history.snapshot import SnapshotStore
 from project_index.server.mcp import docs_tools as docs_tools_module
 from project_index.shared.narrowing import as_yaml_list

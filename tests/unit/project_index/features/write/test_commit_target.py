@@ -5,6 +5,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 import pytest
+from project_index.features.write.commit_types import CommitDocumentsRequest
 
 from project_index.features.access import service as access_service
 from project_index.features.documents.store import DocumentStore
@@ -27,7 +28,6 @@ from project_index.features.write.operations import (
 )
 from project_index.features.write.service import delete_docs, write_docs
 from project_index.features.write.types import (
-    CommitDocumentsRequest,
     CommitSpec,
     DeleteRequest,
     DeleteResult,

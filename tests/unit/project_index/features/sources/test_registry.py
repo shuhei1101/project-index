@@ -644,7 +644,7 @@ def test_source_registry_load_when_slow_row(
     worker.start()
     loader.entered["slow"].wait(timeout=5)
     # 実行
-    a_done = registry._rows_done[1].wait(timeout=5)
+    a_done = registry._row_waiters._rows_done[1].wait(timeout=5)
     result = registry.get("a")
     loading = registry.loading
     loader.release["slow"].set()
@@ -676,7 +676,7 @@ def test_source_registry_statuses_with_loading(
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
     loader.entered["b"].wait(timeout=5)
-    registry._rows_done[0].wait(timeout=5)
+    registry._row_waiters._rows_done[0].wait(timeout=5)
     # 実行
     result = registry.statuses_with_loading()
     statuses = registry.statuses()
@@ -1020,7 +1020,7 @@ def test_source_registry_wait_for_when_cancelled(
             await task
         except asyncio.CancelledError:
             observed["cancelled"] = True
-        observed["waiters"] = list(registry._waiters)
+        observed["waiters"] = list(registry._row_waiters._waiters)
         loader.release["b"].set()
         await asyncio.to_thread(worker.join, 5)
 

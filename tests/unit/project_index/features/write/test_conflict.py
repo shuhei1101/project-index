@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from project_index.features.write.commit_plan import CommitPlan
+from project_index.shared.commit_errors import BaseCommitUnusableError
 
 from project_index.features.settings.types import OnConflictScript
 from project_index.features.write import conflict
@@ -17,9 +19,11 @@ from project_index.features.write.conflict import (
     run_conflict_script,
     verify_base_commit,
 )
-from project_index.features.write.direct_commit import CommitPlan
 from project_index.shared.deadline import Deadline
-from project_index.shared.errors import BaseCommitUnusableError, ValidationFailedError, Violation
+from project_index.shared.errors import (
+    ValidationFailedError,
+    Violation,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable

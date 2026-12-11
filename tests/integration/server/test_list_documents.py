@@ -5,14 +5,17 @@ import threading
 import time
 from typing import TYPE_CHECKING, cast
 
+from project_index.features.documents.sync import check_sync
+from project_index.features.sources.config_check import validate_source_config
 from ruamel.yaml import YAML
 
-from project_index.features.documents import store as store_module
-from project_index.features.documents.store import check_sync
+from project_index.features.documents import file_cache as file_cache_module
+from project_index.features.documents import loader as loader_module
+from project_index.features.documents import revision_cache as revision_cache_module
 from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.query import load_terminal_config
 from project_index.features.sources import service as sources_service_module
-from project_index.features.sources.service import load_source, validate_source_config
+from project_index.features.sources.service import load_source
 from project_index.main import build_handlers
 from project_index.server.routes import read as route_module
 from project_index.shared.narrowing import as_yaml_list
@@ -28,10 +31,11 @@ if TYPE_CHECKING:
     import pytest
 
     from project_index.features.access.types import Target
-    from project_index.features.sources.service import ReadRef, ReadText
+    from project_index.features.sources.service import ReadRef
     from project_index.features.sources.types import DocumentTable
     from project_index.shared.errors import Violation
     from project_index.shared.json_types import YamlObject, YamlValue
+    from project_index.shared.schema_refs import ReadText
     from tests.integration.server.conftest import LoadingServerEnv, ServerEnv, SourceSpec
 
 DESIGN_SCHEMA = (
@@ -330,7 +334,7 @@ def test_normal_when_background_check_running(
     release = threading.Event()
     reads: list[float] = []
     real_list_documents = route_module.list_documents
-    real_load_file = store_module.load_file
+    real_load_file = loader_module.load_file
 
     def held_list_documents(target: Target, **kwargs: object) -> object:
         # sample の一覧だけを、合図まで応答の最中に保つ
@@ -346,7 +350,8 @@ def test_normal_when_background_check_running(
         return cast("Callable[..., object]", real_load_file)(root, path, table, **kwargs)
 
     monkeypatch.setattr(route_module, "list_documents", held_list_documents)
-    monkeypatch.setattr(store_module, "load_file", recorded_load_file)
+    for module in (file_cache_module, revision_cache_module):
+        monkeypatch.setattr(module, "load_file", recorded_load_file)
     # large を先に並べ、起動の直後の裏の検査で先に検査させる
     env = make_server(large, make_source("sample", main_files(), branch="main"))
     # sample の default_ref の裏の書き出しを済ませ、応答の最中に休むのを裏の検査だけにする
@@ -512,13 +517,14 @@ def test_normal_when_same_commit_listed_twice(
     # 裏の検査と書き出しを済ませ、数える照合を要求の分だけにする
     env.wait_background()
     calls: list[str] = []
-    real_collect_files = store_module.collect_files
+    real_collect_files = loader_module.collect_files
 
     def counted_collect_files(root: Path, table: DocumentTable, **kwargs: object) -> object:
         calls.append(table.id)
         return cast("Callable[..., object]", real_collect_files)(root, table, **kwargs)
 
-    monkeypatch.setattr(store_module, "collect_files", counted_collect_files)
+    for module in (file_cache_module, revision_cache_module):
+        monkeypatch.setattr(module, "collect_files", counted_collect_files)
     first = env.client.get("/sources/sample/docs", params={"values": "true"})
     calls.clear()
     # 実行
