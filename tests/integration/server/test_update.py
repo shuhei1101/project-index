@@ -72,11 +72,25 @@ def _write_script(path: Path, body: str) -> None:
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
 
 
+def _without_mdmark(folder: Path, shadow: Path) -> str:
+    """`PATH` のフォルダを、`mdmark` を持つときだけ `mdmark` 以外の項目へのリンクを持つ一時フォルダにして返す。"""
+    # mdmark を持たないフォルダは、そのまま使う
+    if not (folder / "mdmark").exists():
+        return str(folder)
+    # mdmark を持つフォルダは、同じフォルダの uv などを残すために mdmark 以外をリンクで写す
+    shadow.mkdir()
+    for item in folder.iterdir():
+        if item.name != "mdmark":
+            (shadow / item.name).symlink_to(item)
+    return str(shadow)
+
+
 @pytest.fixture
 def fake_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[..., FakeTools]:
     """`npm`（と任意で `mdmark`）の偽物を `PATH` の先頭に置く関数を返す。
 
-    元の `PATH` から `mdmark` を持つフォルダを除くので、端末の mdmark の CLI は見えない。
+    元の `PATH` の `mdmark` を持つフォルダは、`mdmark` 以外の項目へのリンクを持つ一時フォルダに
+    差し替えるので、端末の mdmark の CLI は見えず、同じフォルダの `uv` などは見える。
     """
 
     def _install(*, mdmark: bool = True, npm_exit: int = 0, npm_stderr: str = "") -> FakeTools:
@@ -88,9 +102,9 @@ def fake_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[...,
         if mdmark:
             _write_script(bin_dir / "mdmark", "exit 0\n")
         rest = [
-            folder
-            for folder in os.environ.get("PATH", "").split(os.pathsep)
-            if folder and not (Path(folder) / "mdmark").exists()
+            _without_mdmark(Path(folder), tmp_path / f"path-{index}")
+            for index, folder in enumerate(os.environ.get("PATH", "").split(os.pathsep))
+            if folder
         ]
         monkeypatch.setenv("PATH", os.pathsep.join([str(bin_dir), *rest]))
         return FakeTools(log)
