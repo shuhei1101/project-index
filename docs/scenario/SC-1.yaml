@@ -41,7 +41,7 @@ scenarios:
         notes: テスト用の空きポートを `PROJECT_INDEX_PORT` に入れる。S0 の `/project-index:global-setup` にこのパスを指定する
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す場所（テスト用の一時フォルダの `settings.yaml`）'
-        notes: ファイルは無い。S0 が作成する
+        notes: ファイルは無い。S0 が作成し、`port` に `PROJECT_INDEX_PORT` の値を記載する
       - name: サンプルの配信元
         description: '文書の種類を 1 つ（スキーマと YAML 2 件）と、`converters[]` を指す種類の文書 1 件と、範囲の Markdown 1 件とその行を持つ管理用の YAML（それを参照する `records: files` の `documents[]` の行）と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）'
         notes: id `sample`。管理用の YAML は Markdown の行を既に持ち、S1 の突き合わせで行は増えない。S1 の `/project-index:setup` で `scope.read`・`scope.write` に sample のフォルダを回答する
@@ -63,7 +63,7 @@ scenarios:
       ```mermaid
       flowchart TD
         subgraph P1["導入"]
-          S0["project-indexを入れる:正常シナリオ"]
+          S0["project-indexを入れる:正常シナリオ（環境変数 PROJECT_INDEX_PORT がある状態で端末の設定を作る）"]
         end
         subgraph P2["登録と起動"]
           S1["配信元を追加する:正常シナリオ"]
@@ -88,7 +88,7 @@ scenarios:
           S11["会話の指摘を登録する:正常シナリオ"]
         end
         S0 --> S1 --> S2 --> S3 --> S4 --> S4N --> S4D --> S5 --> S6 --> S6W --> S7 --> S8 --> S9 --> S10 --> S11
-        click S0 "id:SC-2#scenarios[正常シナリオ]"
+        click S0 "id:SC-2#scenarios[正常シナリオ（環境変数 PROJECT_INDEX_PORT がある状態で端末の設定を作る）]"
         click S1 "id:SC-5#scenarios[正常シナリオ]"
         click S2 "id:SC-4#scenarios[正常シナリオ（待ち受けているサーバーがあるときは文脈を注入しない）]"
         click S3 "id:SC-6#scenarios[正常シナリオ]"

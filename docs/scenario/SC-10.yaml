@@ -530,7 +530,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行）
       - name: サンプルの配信元
-        description: 配信中の配信元 sample。文書 1 の `name` を数値の `2024`、文書 2 の `tags` を文字列の `x` にし、ほかの文書の共通のキーは型に合う
+        description: 配信中の配信元 sample（Git 管理外のフォルダ）。文書 1 の `name` を数値の `2024`、文書 2 の `tags` を文字列の `x` にし、ほかの文書の共通のキーは型に合う
         notes: '`project-index.yaml` は変えない'
     flow: |-
       <!-- map: {"title": "正常シナリオ（共通のキーの値が型に合わない文書がある）"} -->
