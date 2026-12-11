@@ -1756,6 +1756,14 @@ files:
   related:
   - to: MOD-352-3
     type: implements
+- path: project_index/shared/source_access.py
+  name: 作業場所から使える配信元と権限の型
+  description: 作業場所から使える配信元と権限の型を受け持ち、共通の source_access.py を修正するときに参照する。
+  tags:
+  - topic:共通
+  related:
+  - to: MOD-350-1
+    type: implements
 - path: project_index/shared/version.py
   name: 動いているプロセスが起動した時点の project-index のバージョン
   description: 動いているプロセスが起動した時点の project-index のバージョンを受け持ち、共通の version.py を修正するときに参照する。

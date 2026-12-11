@@ -72,6 +72,9 @@ content_types:
   - name: api_schema
     group: role
     summary: 読み取り API・端末の設定の API・書き込みの API の OpenAPI
+  - name: glossary
+    group: role
+    summary: 用語とエイリアスの一覧（用語集）
 entries:
   - type: folder
     name: .claude-plugin
@@ -208,7 +211,28 @@ entries:
         name: pr
         contents: 作業 PR ごとの PR ドキュメント
         content_types: [pr_doc]
-        naming: ['{pr}/']
+        children:
+          - type: folder
+            name: '{pr}'
+            contents: 作業 PR 1 つの PR ドキュメント（目次・計画書・タスク一覧・要件・確認ログ・テスト結果・反映作業と、作業で残した計測・画像）
+            content_types:
+              - pr_doc
+          - type: file
+            name: files.yml
+            contents: PR ドキュメントの Markdown の管理用の YAML
+            content_types:
+              - file_list
+              - pr_doc
+      - type: folder
+        name: glossary
+        contents: 用語集
+        content_types:
+          - glossary
+        naming:
+          - GLO-{n}.yaml
+          - index.yaml
+          - README.md
+          - files.yml
   - type: folder
     name: plugins
     contents: 配布するプラグイン
@@ -237,8 +261,15 @@ entries:
           - type: folder
             name: skills
             contents: global-setup・setup・feedback のスキル
-            content_types: [skill, plugin]
-            naming: ['{skill}/SKILL.md']
+            children:
+              - type: folder
+                name: '{skill}'
+                contents: スキル 1 つの本体
+                content_types:
+                  - skill
+                  - plugin
+                naming:
+                  - SKILL.md
   - type: folder
     name: schemas
     contents: 配信元へ配る設定のスキーマ（配信元の設定・プロンプトファイル・プロンプトのスキーマが `$ref` で指す共通の型）と、読み取り API・端末の設定の API・書き込みの API の OpenAPI
@@ -333,7 +364,16 @@ entries:
     name: typings
     contents: 型情報を持たない依存（ruamel.yaml）の型スタブ
     content_types: [type_stub]
-    naming: ['{package}/', files.yaml]
+    children:
+      - type: folder
+        name: '{package}'
+        contents: 依存のパッケージ 1 つの型スタブ（配下は依存のモジュールの並びのまま）
+      - type: file
+        name: files.yaml
+        contents: '`typings/` の型スタブの管理用の YAML'
+        content_types:
+          - file_list
+          - type_stub
   - type: file
     name: project-index.yaml
     contents: project-index の配信元の設定（文書の種類ごとのパス・スキーマ）
@@ -385,6 +425,16 @@ entries:
         contents: '`workflows/` の workflow の管理用の YAML'
         content_types:
           - file_list
+  - type: file
+    name: files.yaml
+    contents: 直下と `docs/` の直下のファイル（設定の YAML を含む）の管理用の YAML
+    content_types:
+      - file_list
+  - type: file
+    name: mdmark.config.yaml
+    contents: PR ドキュメントなどの `.mark.md` を点検する mdmark の設定
+    content_types:
+      - tool_config
 gitignore:
   - pattern: .venv/
     reason: uv が作る仮想環境（ロックから再インストールできる）

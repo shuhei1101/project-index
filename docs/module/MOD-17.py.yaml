@@ -95,26 +95,26 @@ classes:
             case: 異常
             summary: converters[] を指さない種類を断る
             condition: '`converter` の無い YAML の行の文書'
-            mock: なし（一時フォルダの配信元）
+            mock: '`run_script_at`（呼ばれた `run` を記録する）'
             expected: '`ConverterNotDefinedError` で、スクリプトを動かさない'
             exception: 種類が converters[] を指さない
           - name: test_convert_service_convert_when_converter
             case: 正常
             summary: スクリプトで変換し、2 回目はキャッシュを使う
             condition: '`converters[]` を指す行の同じ文書を 2 回'
-            mock: '`run_script`（`# 変換した` を返し、呼ばれた数を数える）'
+            mock: '`run_script_at`（`# 変換した` を返し、呼ばれた数を数える）'
             expected: 2 回とも `# 変換した` で、スクリプトは 1 回だけ呼ばれる
           - name: test_convert_service_convert_when_cache_disabled
             case: 正常
             summary: 'cache: false の変換は毎回スクリプトを動かし、キャッシュに保存しない'
             condition: '`cache: false` の `converters[]` を指す行の同じ文書を 2 回'
-            mock: '`run_script`（`# 変換した` を返し、呼ばれた数を数える）'
+            mock: '`run_script_at`（`# 変換した` を返し、呼ばれた数を数える）'
             expected: 2 回とも `# 変換した` で、スクリプトは 2 回呼ばれ、`cache_dir` にファイルが無い
           - name: test_convert_service_convert_when_project_index_updated
             case: 正常
             summary: project-index のバージョンが変わったら変換し直す
             condition: '`converters[]` を指す行の同じ文書を、`RUNNING_VERSION` を `0.1.0` と `0.2.0` にして 1 回ずつ'
-            mock: '`run_script`（呼ばれた数を数える）、`monkeypatch` で `RUNNING_VERSION`'
+            mock: '`run_script_at`（呼ばれた数を数える）、`monkeypatch` で `RUNNING_VERSION`'
             expected: スクリプトが 2 回呼ばれる
           - name: test_convert_service_convert_when_default_ref
             case: 正常
@@ -134,7 +134,7 @@ classes:
             case: 正常
             summary: 参照している commit を環境変数で指定する
             condition: '`converters[]` を指す行の文書を、`commit` を持つ場所と持たない場所で 1 回ずつ'
-            mock: '`run_script`（受け取った `env` を記録する）'
+            mock: '`run_script_at`（受け取った `env` を記録する）'
             expected: '`commit` を持つ場所は `env` が `{"PROJECT_INDEX_COMMIT": commit}`、持たない場所は `{"PROJECT_INDEX_COMMIT": None}`'
             exception: '-'
           - name: test_convert_service_convert_when_script_changed

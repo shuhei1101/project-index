@@ -2332,3 +2332,21 @@ files:
   tags:
   - topic:pr
   - pr:370
+- path: 372/README.md
+  name: 'PR #372 目次と概要'
+  description: 'PR #372「設計書と管理用の YAML の記載を実際のファイル・処理に合わせる（LAY-73-1・src/files.yaml・MOD-17）」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:372
+- path: 372/要件.mark.md
+  name: 'PR #372 要件'
+  description: 'PR #372「設計書と管理用の YAML の記載を実際のファイル・処理に合わせる（LAY-73-1・src/files.yaml・MOD-17）」の要件を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:372
+- path: 372/索引のサーバー.mark.md
+  name: 'PR #372 索引のサーバーの計画書'
+  description: 'PR #372「設計書と管理用の YAML の記載を実際のファイル・処理に合わせる（LAY-73-1・src/files.yaml・MOD-17）」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:372
