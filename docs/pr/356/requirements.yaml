@@ -70,7 +70,15 @@ docs:
   - page: tests/files.yaml
     new: false
     change: モジュールの分割に合わせて分けた単体テストのファイルの行を追加・修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T04:03:59.529384+00:00'
+  - page: src/files.yaml
+    new: false
+    change: 分けて新規作成したファイルの行を追加し、分けた元のファイルの行の名前と説明を設計書の概要に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T04:04:01.102637+00:00'
 scope_out:
   - item: features/write/service.py の分割
     reason: '#327（PR #338）で分割済みで、基準に残っていない'
@@ -81,3 +89,12 @@ scope_out:
   - item: 400 行の上限の値の見直し
     reason: '要望に含まれない（上限は PR #338 で決めた MOD-1 の「モジュールの行数」のままにする）'
     plan: none
+  - item: tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep が時々 fail する
+    reason: この作業 PR が変えない history/snapshot.py のテストで、手元で 3 回中 1 回 fail した（以前からある不安定さ）
+    plan: issue
+  - item: tests/integration/server/test_update.py の再起動を待つテストが fail する
+    reason: develop（5b382032）でも test_normal が「再起動の後に待ち受けを始めなかった」で fail し、この作業 PR の変更によらない
+    plan: issue
+  - item: src/files.yaml に src/project_index/shared/source_access.py の行が無い
+    reason: この作業 PR が変えないファイルで、develop でも行が無い
+    plan: issue
