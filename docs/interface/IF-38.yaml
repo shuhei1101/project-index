@@ -204,7 +204,7 @@ status_codes:
   notes: 書き込んだファイルと生成物を戻した後に返却する
 - code: '504'
   condition: 書き込みの期限を過ぎた（`WriteDeadlineExceededError`）
-error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`・`kinds`・`reason` など）で、返却しうる全ての拡張メンバーを応答のスキーマ（OpenAPI の `ProblemDetail`）に宣言する
+error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`・`kinds`・`reason` など）。応答のスキーマは制約「problem+json のスキーマ」、例外ごとの拡張メンバーと型は補足「problem+json の拡張メンバー」
 constraints:
 - item: オリジンの確認
   constraint: 端末の設定の API と同じ `require_same_origin` で確かめる
@@ -259,6 +259,9 @@ constraints:
   constraint: '`baseCommit` を添えた要求が、配信元の設定の `VersionMismatchError` か検査の `ValidationFailedError` で断られたときも制約「衝突の判定」の衝突にする。制約「書き換えられないキー」は、今の `origin/{コミットするブランチ}` の `project-index.yaml` と比べ、違えば衝突にせず断る'
 - item: OpenAPI
   constraint: 要求のスキーマは `schemas/openapi.json` の `components.schemas.CommitDocumentsBody`、応答のスキーマは `components.schemas.CommitDocumentsResponse`
+- item: problem+json のスキーマ
+  constraint: OpenAPI の 4XX・5XX の応答のスキーマは、例外ごとの problem+json のスキーマを `type`（`urn:project-index:error:{例外名}`）で判別する `oneOf` にする。例外ごとのスキーマは、共通のキー（`type`・`title`・`status`・`detail`・`nextSteps`）と、その例外が返却する拡張メンバーだけを型つきで持つ。同じ名前のキーも例外ごとの型で宣言する（`reason` は `BaseCommitUnusableError` だけ `Literal["not_found", "not_ancestor"]`、ほかは `str`）
+  notes: 書き込みの API の例外は補足「problem+json の拡張メンバー」の表のとおり。読み取り API・端末の設定の API が返却する例外も同じ `oneOf` に含め、例外のフィールドをそのまま拡張メンバーの型にする
 flows:
 - name: 正常系
   summary: 書き込みと削除を 1 つのコミットにまとめてプッシュする
@@ -1010,3 +1013,39 @@ refs:
 - to: IF-7
   type: references
   when: 削除と参照の除外の決まりを確認するときに参照する。
+notes:
+  problem+json の拡張メンバー: |-
+    書き込みの API が返却する例外ごとの拡張メンバー（`type`・`title`・`status`・`detail`・`nextSteps` 以外）と型。
+    `errors[]` は `violations` を持つ例外だけが持ち、`violations` の要素を `path`・`reason`・`fix` にしたもの。
+
+    <!-- table: {"kind": "data"} -->
+
+    | 例外 | ステータス | 拡張メンバーと型 |
+    | --- | --- | --- |
+    | `InvalidArgumentError` | 400 | `violations: list[Violation]`・`errors: list[ProblemFieldError]` |
+    | `CrossOriginError` | 403 | なし |
+    | `DirectCommitNotPermittedError` | 403 | `sourceId: str`・`kinds: list[str]` |
+    | `SourceConfigNotPermittedError` | 403 | `sourceId: str`・`missing: list[Literal["write_api_config", "direct_commit.config"]]` |
+    | `BranchNotAllowedError` | 403 | `branch: str`・`allowed: list[str]` |
+    | `ReadOnlyKindError` | 403 | `kind: str`・`positions: list[str]` |
+    | `UnknownSourceError` | 404 | `sourceId: str` |
+    | `SourceNotServedError` | 404 | `violations: list[Violation]`・`errors: list[ProblemFieldError]`・`disabled: bool` |
+    | `DocumentNotFoundError` | 404 | `missing: list[str]`・`candidates: dict[str, list[str]]` |
+    | `VersionMismatchError` | 409 | `docId: str`・`current: str`・`diff: str`・`violations: list[Violation]`・`errors: list[ProblemFieldError]` |
+    | `DirectCommitNotConfiguredError` | 409 | `sourceId: str`・`reason: str` |
+    | `SourceConfigSplitError` | 409 | `sourceId: str`・`files: list[str]` |
+    | `CommitWorktreeNotFoundError` | 409 | `branch: str` |
+    | `UnpushedCommitsError` | 409 | `worktree: str`・`ahead: int`・`behind: int` |
+    | `UncommittedChangesError` | 409 | `paths: list[str]` |
+    | `DocumentReferencedError` | 409 | `docId: str`・`referrers: list[str]` |
+    | `PushRejectedError` | 409 | `reason: str` |
+    | `BaseCommitUnusableError` | 409 | `baseCommit: str`・`reason: Literal["not_found", "not_ancestor"]` |
+    | `ValidationFailedError` | 422 | `violations: list[Violation]`・`errors: list[ProblemFieldError]` |
+    | `DirectCommitGeneratorError` | 500 | `script: str`・`reason: str` |
+    | `FetchFailedError` | 502 | `stderr: str` |
+    | `PushFailedError` | 502 | `stderr: str`・`unknown: bool`・`commit: str` |
+    | `WriteDeadlineExceededError` | 504 | `deadlineSec: float`・`elapsedSec: float` |
+
+    <!-- /table -->
+
+    `Violation` は `path: str`・`rule: str`・`fix: str`・`index: int | None`・`doc: str | None`、`ProblemFieldError` は `path: str`・`reason: str`・`fix: str | None`。
