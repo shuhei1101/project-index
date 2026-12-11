@@ -11,6 +11,7 @@ flows:
         description: なし（一時フォルダに配信元を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
       - name: サンプルの配信元
         description: 種類 `design`（`converters[]` を指さない）の YAML の文書 `design/D-1.yaml` を `main` に持つ sample
+        notes: '`D-1.yaml` はコメントの行と引用符で囲んだ値を持ち、キーを `title`・`id` の順に記載する'
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -34,6 +35,7 @@ flows:
       - '`markdown`・`conversionError`・`body`・`bodyPath` が `null`'
       - '`updatedAt` が文書を最後に変えた commit の日時'
       - '`itemVersions` が `value` の最上位のキーごとの `value_hash` を持ち、`title` の値が書き込みの照合の `title` の項目のバージョンと一致する'
+      - '`content` が `design/D-1.yaml` のファイルの本文と一致する文字列で、コメントの行・引用符・キーの順を持つ'
     test: test_normal
   - name: 正常系（リビジョンを指す）
     summary: '`ref` の文書の値を返す'
@@ -57,6 +59,7 @@ flows:
       <!-- /map -->
     expected:
       - 200 で、`ref` が親の commit、`value.title` が変える前の値
+      - '`content` が親の commit の `design/D-1.yaml` のファイルの本文'
     test: test_normal_when_ref_given
   - name: 正常系（本文のファイルのパスで引く）
     summary: 管理用の YAML の行の文書を、本文のファイルのパスで引く
@@ -80,6 +83,7 @@ flows:
       <!-- /map -->
     expected:
       - 200 で、`value` が `files.yaml` の行の値、`body` が `guide.md` の本文の文字列、`bodyPath` が `guide.md`
+      - '`content` が `null`'
     test: test_normal_when_body_path_given
   - name: 正常系（文書の ID で行の文書を選ぶ）
     summary: 1 つの管理用の YAML の中の行の文書を、文書の ID で 1 つに選ぶ
@@ -105,6 +109,7 @@ flows:
       - 200 で、`value` が `term-2` の行の値、`metadata.id` が `term-2`
       - '`schema` が `records` の要素 1 つのスキーマで、ファイル全体のスキーマの最上位の `$defs` を持つ'
       - '`id` を省いた `GET /sources/sample/docs/terms.yaml` は、最初の行の `term-1` を返す'
+      - '`content` が `null`'
     test: test_normal_when_id_given
   - name: 正常系（変換のスクリプトを指す種類）
     summary: '`converters[]` を指す種類は、スクリプトが出した Markdown を返す'
@@ -316,6 +321,7 @@ flows:
       - '`broken.yaml` は 200 で、`conversionError` にファイルのパスと行と列、`updatedAt` がマージ commit の日時'
       - '`D-1.yaml?ref=feature` は 200 で、`updatedAt` がマージ commit ではなく `feature` で `D-1.yaml` を変えた commit の日時'
       - どの取得も作業ツリーのファイルを参照しない
+      - '`broken.yaml` の `content` が、`feature` の `broken.yaml` のファイルの本文'
     test: test_normal_when_document_only_in_revision
 lead: 指定のリビジョンの文書の値・種類のスキーマ・メタデータ・変換の結果を返却する読み取り API の入出力を定め、文書の取得を修正するときに参照する。
 tags:
@@ -405,12 +411,17 @@ response:
   - name: itemVersions
     type: dict[str, str]
     description: '`value` の最上位のキーごとの項目のバージョン。書き込みの API と `write_docs` の `expected_version` の辞書にそのまま指定できる。`value` が `null` のときは空'
+  - name: content
+    type: str | None
+    description: 文書のファイルの本文の文字列（1 ファイル 1 文書の行の YAML の文書だけ）
+    notes: '`records` の行の文書・管理用の YAML の行の文書・SQLite の表の行は `null`。YAML として読み込めないファイルも返却する'
 response_example: |-
   ```json
   {"source": "sample", "ref": "main", "path": "design/D-1.yaml",
    "value": {"id": "D-1", "title": "タスクの保存", "links": [{"to": "D-2"}], "visibility": "internal"},
    "schema": {"type": "object", "required": ["id", "title"]},
    "metadata": {"id": "D-1", "kind": "design", "name": "タスクの保存", "description": null, "tags": [], "visibility": "internal", "commonKeys": {"id": "D-1", "name": "タスクの保存", "related": [{"to": "D-2"}], "alias_type": "term", "visibility": "internal"}},
+   "content": "title: タスクの保存\nid: D-1\nlinks:\n  - to: D-2\nvisibility: internal\n",
    "body": null, "bodyPath": null, "markdown": null, "conversionError": null,
    "updatedAt": "2026-11-12T10:30:00+09:00"}
   ```
@@ -456,5 +467,8 @@ constraints:
     constraint: '`documents[].sqlite` を持つ行の文書は、`id` で引く。`ref` によらず今の `sqlite.file` の行を返却し、`value` は `columns[]` の列の値、`schema` は `columns[]` から作る JSON Schema（列ごとの `title` に `description`）にする。変換は既定の変換'
   - item: 項目ごとのバージョン
     constraint: '`value` の最上位のキーごとに、書き込みの照合（[文書の書き込み](id:IF-6) の `expected_version` の辞書）と同じ `value_hash` の計算で返却する。入れ子の項目のバージョンは返却しない'
+  - item: ファイルの本文
+    constraint: '`content` は、[文書の書き込み](id:IF-6) の制約「本文の文字列の置き換え」が `replace` の `content` を受ける文書と同じ文書だけに入れる。`value` を作るために読み込んだリビジョンのファイルの内容を、読み込み・書き出しを挟まずに文字列のまま返却する'
+    notes: '`replace` の `content` にそのまま指定できる。`body` は管理用の YAML の行の本文のファイルの文字列で、`content` と別のもの'
 test_file: tests/integration/server/test_get_document.py
 visibility: internal
