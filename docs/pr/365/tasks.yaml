@@ -1,0 +1,94 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 既存の設計書があり、現状の棚卸しは要らない
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue でない
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない（既存の書き出し・キャッシュの削除と再起動の修正）
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フロー（ユースケースの連鎖）は変わらない
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を持たない変更（判定フローチャート『モック要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を持たない変更（判定フローチャート『モック要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者から見た振る舞い（シナリオ）は変わらない
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を持たない変更（判定フローチャート『モック要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造は変わらない
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: '#359 は入出力を変えない。#360 の原因が update の入出力にあると分かったときは todo に戻す'
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツールの追加・削除・変更は無い
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを追加・変更しない
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを追加・変更しない
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を持たない変更
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を持たない変更（判定フローチャート『画面設計要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: skipped
+    reason: 設計書のほかに更新するページ（使い方・リファレンス・README）は無い
+    updated_by: planner
+    updated_at: '2026-12-11T06:00:12.264612+00:00'
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo

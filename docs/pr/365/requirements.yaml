@@ -1,0 +1,26 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: none
+    detail: 参照・書き込み・更新の流れのつながりは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: 過去のリビジョンを指定した参照は書き出しを使用するため、古い書き出しの削除の順の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 画面のサーバーがリビジョンを指定した読み取りと変換の結果は書き出しと変換のキャッシュを使用するため、削除の順の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 更新の後の再起動を確認するテストを修正するため、原因の修正が更新の流れを壊しうる
+    depends_on: []
+scope_out:
+  - item: テストのほかの箇所の time.sleep による時刻の空け方（test_reload.py・describe/test_service.py など）
+    reason: 要望に含まれない。fail の報告が無く、削除の順に頼るテストでない
+    plan: none
+docs: []
