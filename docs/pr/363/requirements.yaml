@@ -1,0 +1,36 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: none
+    detail: 参照・書き込みの流れのつながりは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: changed
+    detail: エージェントが YAML の文書を、記載したとおりの本文の文字列のまま置き換えられるようにする
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: changed
+    detail: 画面で書き換えた YAML の文書のファイル全体を本文の文字列のまま送信して置き換え、失敗したときは許可していない種類と、編集を始めたときのコミットを使用できない理由を受け取る
+    depends_on: []
+docs:
+  - page: docs/guide/HTTPのAPI.md
+    new: false
+    change: 書き込みの API の失敗の本文の kinds・reason の型と、writes[] の replace の本文の文字列のキーを記載する
+    status: todo
+  - page: docs/guide/文書のMCP.md
+    new: false
+    change: write_docs の操作のキーの表に replace の本文の文字列のキーを加え、data との関係と対象の文書を記載する
+    status: todo
+  - page: content/prompts/mcp/project-index/tools/write-docs.yaml
+    new: false
+    change: write_docs のツールの description に、replace で YAML の本文の文字列を受けて書き込めることを加える
+    status: todo
+scope_out:
+  - item: dev-docs の画面のサーバーが model_extra から kinds・reason を参照する箇所と、replace を data で送信する箇所の置き換え
+    reason: 利用する側の dev-docs のリポジトリの変更で、shuhei1101/dev-docs#416・shuhei1101/dev-docs#421 が受け持つ
+    plan: none
+  - item: create・update で YAML の本文の文字列を受けること
+    reason: 要望は replace に限る。create は新規のファイルの配置先と ID の決定、update は項目ごとの操作を持ち、本文の文字列で受ける要望が無い
+    plan: none

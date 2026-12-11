@@ -2284,3 +2284,15 @@ files:
   tags:
   - topic:pr
   - pr:363
+- path: 363/要件.mark.md
+  name: 'PR #363 要件と変更箇所の由来'
+  description: 'PR #363「書き込みの API の ProblemDetail に kinds・reason を宣言し、replace で YAML の本文の文字列を受けて書き込む」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:363
+- path: 363/索引のサーバー.mark.md
+  name: 'PR #363 索引のサーバーの計画書'
+  description: 'PR #363「書き込みの API の ProblemDetail に kinds・reason を宣言し、replace で YAML の本文の文字列を受けて書き込む」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:363
