@@ -1268,6 +1268,81 @@ scenarios:
       - '4 回とも `isError: true` で、添字 0 の `new_path` の違反として、指定した `new_path` と断った理由を返却する'
       - ワークツリー x の `aspects/common.yaml`・`aspects/req.yaml` は変わらず、`aspects/draft.yaml`・`aspects/none.yaml`・配信元の外の `outside/x.yaml` は作成されない
     test: test_error_when_create_records_new_path_invalid
+  - name: 正常シナリオ（YAML の本文の文字列で置き換える）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+        notes: '-'
+      - name: 置き換える文書
+        description: ワークツリー x の文書 1（1 ファイル 1 文書の行の YAML の文書）
+        notes: エージェントは `search_docs` で文書 1 のバージョンを取得しておく
+      - name: 置き換える本文
+        description: '文書 1 の全項目を持つ YAML の本文の文字列。引用符の無い日付（`last_reviewed: 2026-11-03`）、行末のコメント、単一引用符の値、2 文字の字下げを含み、文書 1 の今のファイルとはキーの順も違う'
+        notes: '-'
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`worktree` にワークツリー x のパスを渡す'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（YAML の本文の文字列で置き換える）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+        participant WT as ワークツリー x
+
+        A->>M: write_docs(operations: replace 文書 1・expected_version・YAML の本文の文字列)
+        M->>M: ディスクのファイルと同じ読み込みで本文を解析する
+        M->>M: 解析した文書をスキーマと validators に通し、バージョンを比べる
+        M->>WT: 受けた本文の文字列のとおりに文書 1 のファイルへ記載する
+        M-->>A: 新しい version と差分
+      ```
+
+      <!-- /map -->
+    expected:
+      - '結果が `applied: true` で、文書 1 の `status` が `replaced`、`version` が書き込み前と違う'
+      - ワークツリー x の文書 1 のファイルの内容が、送信した本文の文字列と 1 文字も違わない（引用符・コメント・字下げ・キーの順が残る）
+      - 次の `search_docs` が、送信した本文をディスクから読み込んだときと同じ値と更新後の `version` を返却する
+    test: test_normal_when_replace_content
+  - name: 異常シナリオ（YAML の本文の文字列で置き換えられない）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+        notes: '-'
+      - name: 置き換える文書
+        description: ワークツリー x の文書 1（1 ファイル 1 文書の行の YAML の文書）と、`records` の配列の要素の文書 4
+        notes: エージェントは `search_docs` で文書 1・文書 4 のバージョンを取得しておく
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`worktree` にワークツリー x のパスを渡す。操作はどれも 1 件ずつ送信する'
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（YAML の本文の文字列で置き換えられない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+
+        A->>M: write_docs(replace 文書 1・YAML として読み込めない本文)
+        M-->>A: エラー（添字・本文のキーのパス・行と列）
+        A->>M: write_docs(replace 文書 1・必須の項目の無い本文)
+        M-->>A: エラー（添字・違反したパス・決まり）
+        A->>M: write_docs(replace 文書 1・更新前の expected_version・本文)
+        M-->>A: エラー（取得した後に変わったこと）
+        A->>M: write_docs(replace 文書 1・本文と data の両方)
+        M-->>A: エラー（本文と data は同時に指定できない）
+        A->>M: write_docs(replace 文書 4・本文)
+        M-->>A: エラー（本文で置き換えられるのは 1 ファイル 1 文書の YAML の文書だけ）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'YAML として読み込めない本文は `isError: true` で、操作の添字、本文のキーのパス、読み込めなかった行と列を返却する'
+      - 必須の項目の無い本文は、今の `replace` の `data` と同じ違反（添字・違反したパス・決まり・修正方法）を返却する
+      - 更新前の `expected_version` は、今の `replace` と同じく取得した後に変わったことを返却する
+      - 本文と `data` の両方を指定した操作と、`records` の配列の要素の文書を本文で置き換える操作は、それぞれ指定できない理由を返却する
+      - どの要求でも、ワークツリー x の文書 1 と文書 4 のファイルは変わらない
+    test: test_error_when_replace_content_invalid
 lead: エージェントが文書の MCP で、作業ツリーの YAML の文書を検査に合格させてから作成・修正・削除するシナリオを定め、書き込みの流れを変えるときに参照する。
 tags:
   - name: topic:文書

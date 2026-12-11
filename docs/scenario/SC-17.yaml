@@ -896,6 +896,84 @@ scenarios:
   - 応答が失敗で、配信元の設定を複数のファイルに分けた配信元は書き換えられないことを返却する
   - sample のリモートと全てのワークツリーと重ねる端末の YAML は変わらない
   test: test_error_when_source_config_split
+- name: 正常シナリオ（YAML の本文の文字列で置き換える）
+  setup:
+  - name: Mock
+    description: なし（実環境で実行。dev-docs の画面のサーバーの代わりにテストのコードが書き込みの API を HTTP で呼ぶ）
+  - name: サンプルの配信元
+    description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
+    notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+  - name: sample のリモート
+    description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
+    notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
+  - name: 直コミットの設定
+    description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop` にする。端末の設定で、作業場所を持たない要求の直コミットを sample の種類 `note` で許可する
+  - name: 置き換える文書
+    description: sample の `develop` にコミット済みの種類 `note` の文書 1（1 ファイル 1 文書の YAML の文書）
+    notes: テストのコードは、読み取り API で develop のリビジョンの文書 1 のバージョンを取得しておく
+  - name: 置き換える本文
+    description: 文書 1 の全項目を持つ YAML の本文の文字列。引用符の無い日付、行末のコメント、単一引用符の値を含み、文書 1 の今のファイルとはキーの順も違う
+  flow: |-
+    <!-- map: {"title": "正常シナリオ（YAML の本文の文字列で置き換える）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant DD as dev-docs の画面のサーバー
+      participant PI as project-index（書き込みの API）
+      participant WT as develop のワークツリー
+      participant R as sample のリモート
+
+      DD->>PI: sample へ、文書 1 を YAML の本文の文字列で置き換える操作（取得したバージョン）とコミットの説明を送信する
+      PI->>PI: 正常シナリオと同じ許可を確認し、最新を取り込む
+      PI->>PI: ディスクのファイルと同じ読み込みで本文を解析し、正常シナリオと同じ検査を実行する
+      PI->>WT: 受けた本文の文字列のとおりに文書 1 のファイルへ記載し、generators を実行する
+      PI->>WT: 文書 1 のファイルと生成物だけを 1 つのコミットにする
+      PI->>R: develop をプッシュする
+      PI-->>DD: 文書 1 の id・状態・バージョンと、コミットの SHA とブランチ
+    ```
+
+    <!-- /map -->
+  expected:
+  - 応答が成功で、文書 1 の状態が `replaced` で、コミットの SHA とブランチ `develop` を返却する
+  - sample のリモートの `develop` に 1 コミットだけが増え、そのコミットの文書 1 のファイルの内容が送信した本文の文字列と 1 文字も違わない
+  - develop のワークツリーの HEAD が `origin/develop` と同じで、`git status` に変更が出ない
+  test: test_normal_when_replace_content
+- name: 異常シナリオ（YAML として読み込めない本文を送信する）
+  setup:
+  - name: Mock
+    description: なし（実環境で実行。dev-docs の画面のサーバーの代わりにテストのコードが書き込みの API を HTTP で呼ぶ）
+  - name: サンプルの配信元
+    description: 種類 `note`（直コミットを許可する）と種類 `rule`（許可しない）のスキーマと YAML と、文書の一覧を書き出す `generators[]` と、`project-index.yaml` を持つ git リポジトリ（クローン本体は `master`）と、2 つのワークツリー（`.claude/worktrees/x` と、`develop` を指す `.claude/worktrees/develop`。どちらも sample の `worktrees` に該当する）
+    notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+  - name: sample のリモート
+    description: テスト用の一時フォルダのベアリポジトリ。sample の `origin` で、`master` と `develop` を持つ
+    notes: '`develop` のワークツリーの HEAD は `origin/develop` と同じで、未コミットの変更が無い'
+  - name: 直コミットの設定
+    description: sample の種類 `note` の直コミットを許可し、コミットするブランチを `develop` にする。端末の設定で、作業場所を持たない要求の直コミットを sample の種類 `note` で許可する
+  - name: 置き換える文書
+    description: sample の `develop` にコミット済みの種類 `note` の文書 1（1 ファイル 1 文書の YAML の文書）
+    notes: テストのコードは、読み取り API で develop のリビジョンの文書 1 のバージョンを取得しておく
+  - name: 置き換える本文
+    description: YAML として読み込めない本文の文字列
+    notes: 閉じていない引用符を 3 行目に持つ
+  flow: |-
+    <!-- map: {"title": "異常シナリオ（YAML として読み込めない本文を送信する）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant DD as dev-docs の画面のサーバー
+      participant PI as project-index（書き込みの API）
+
+      DD->>PI: sample へ、文書 1 を YAML として読み込めない本文で置き換える操作とコミットの説明を送信する
+      PI->>PI: 本文の解析に失敗する
+      PI-->>DD: 失敗の応答（操作の位置・本文のキーのパス・読み込めなかった行と列）
+    ```
+
+    <!-- /map -->
+  expected:
+  - 応答が検査に合格しなかった失敗で、`errors[]` に操作の位置、本文のキーのパス、読み込めなかった行と列を返却する
+  - sample のリモート・develop のワークツリー・ワークツリー x・クローン本体は変わらない
+  test: test_error_when_replace_content_unparseable
 refs:
 - to: SC-1
   item: scenarios[正常シナリオ]
