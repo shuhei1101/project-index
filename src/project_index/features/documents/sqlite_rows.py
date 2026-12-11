@@ -236,18 +236,18 @@ def _definition_hash(table: DocumentTable) -> str:
 
 
 class SqliteRowCache:
-    """行の定義ごとに読んだ行を持ち、署名か行の定義が変わったときだけ読み直す。"""
+    """配信元と行の定義ごとに読んだ行を持ち、署名か行の定義が変わったときだけ読み直す。"""
 
     def __init__(self) -> None:
-        # （行の id、行の定義のハッシュ）→ 読んだ結果
-        self._entries: dict[tuple[str, str], SqliteRows] = {}
+        # （配信元の ID、行の id、行の定義のハッシュ）→ 読んだ結果
+        self._entries: dict[tuple[str, str, str], SqliteRows] = {}
         self._lock = threading.Lock()
 
     def rows(self, source_root: Path, source_id: str, table: DocumentTable) -> SqliteRows:
         """署名が前回と同じなら読んだ行を、違えば読み直した行を返す。"""
         path = _resolve_file(source_root, _sqlite_of(table))
         signature = None if path is None else file_signature(path)
-        key = (table.id, _definition_hash(table))
+        key = (source_id, table.id, _definition_hash(table))
         with self._lock:
             cached = self._entries.get(key)
             # 前回と同じ署名: 読んだ行を使い回す

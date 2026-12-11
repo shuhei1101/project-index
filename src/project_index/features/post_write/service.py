@@ -7,7 +7,10 @@ import posixpath
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from project_index.features.access.service import base_of, find_worktree
+from project_index.features.access.workplace import (
+    base_of,
+    find_worktree,
+)
 from project_index.features.documents.indexable import walk_files
 from project_index.features.documents.loader import collect_files, unindexed_files
 from project_index.features.post_write.types import (

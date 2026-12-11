@@ -31,7 +31,7 @@ from project_index.features.read.types import (
     SourceDocumentRow,
     SourceNav,
 )
-from project_index.features.search.filters import exclusion_flags
+from project_index.features.search.search_exclude import exclusion_flags
 from project_index.shared.errors import DecisionNotFoundError, DocumentNotFoundError
 from project_index.shared.hashing import value_hash
 from project_index.shared.narrowing import as_optional_str

@@ -3,44 +3,41 @@
 from __future__ import annotations
 
 import copy
-import re
 from typing import TYPE_CHECKING, cast
 
-from project_index.features.documents.fields import (
-    REF_PATH_PREFIX,
-    array_x_key,
+from project_index.features.documents.field_paths import get_field
+from project_index.features.documents.field_write import (
     delete_field,
-    get_field,
     resolve_array,
-    resolve_ref_path,
     set_field,
     set_field_at,
 )
+from project_index.features.documents.ref_paths import (
+    REF_PATH_PREFIX,
+    array_x_key,
+    resolve_ref_path,
+)
 from project_index.features.write.array_elements import (
-    any_depth_violations,
-    apply_all_key,
-    apply_selected_key,
-    array_keys,
     missing_element,
-    name_violations,
 )
 from project_index.features.write.operations import (
     CreateOp,
-    RenameOp,
     ReplaceOp,
-    ReplaceTextOp,
-    TextEdit,
-    UpdateOp,
     given_keys,
+)
+from project_index.features.write.text_edits import (
+    BODY_KEY,
+    apply_text_edits,
+    operation_violation,
+    value_at,
 )
 from project_index.features.write.types import SkippedOperation
 from project_index.shared.errors import InvalidArgumentError, Violation
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Iterable, Mapping
 
-    from project_index.features.sources.types import DocumentTable
     from project_index.features.write.operations import Operation
     from project_index.shared.json_types import YamlMapping, YamlObject, YamlValue
 
@@ -80,7 +77,7 @@ def _set(content: YamlObject, path: str, value: object, schema: YamlMapping | No
 
 def _find_at(content: YamlMapping, tokens: list[str | int]) -> tuple[bool, object]:
     """解いた並びで指した値を返す。最後のキーが無ければ `(False, None)` を返す。"""
-    parent = _value_at(content, tokens[:-1])
+    parent = value_at(content, tokens[:-1])
     last = tokens[-1]
     # 最後が位置: 解いた並びの要素は必ずある
     if isinstance(last, int):
@@ -91,22 +88,7 @@ def _find_at(content: YamlMapping, tokens: list[str | int]) -> tuple[bool, objec
     return False, None
 
 
-# 本文のファイルの内容を受けるキー（`data`・`set` のキーと `text_edits[].field`）
-BODY_KEY = "@body"
 MISSING_FIELD = "項目がありません"
-
-# `text_edits[].field` が文字列の項目を指せないときの、項目のパスの指し方の案内
-TEXT_EDIT_FIELD_FIX = (
-    "通る配列が全て x-key を持つときは `#` で始めて x-key の値で指し（`#functions[save].process`）、"
-    "x-key を持たない配列を 1 つでも通るときは `#` を付けずに全ての配列を位置で指してください"
-    "（`flows[35].expected[2]`）。"
-    "配列・オブジェクトそのものは text_edits ではなく `set`・`add_to`・`remove_from` で書き換えてください"
-)
-
-
-def _violation(path: str, rule: str, fix: str = "") -> Violation:
-    """操作を当てられない違反 1 件を作る。"""
-    return Violation(path=path, rule=rule, fix=fix)
 
 
 def apply_operation(
@@ -137,14 +119,14 @@ def apply_operation(
             _set(content, path, value, schema)
         except InvalidArgumentError as error:
             violations.extend(
-                _violation(f"set.{path}", violation.rule) for violation in error.violations
+                operation_violation(f"set.{path}", violation.rule) for violation in error.violations
             )
     violations.extend(_unset(content, given.unset, schema, collected))
     # 同じ配列の要素を削除してから追加する（違反は add_to・remove_from の順に並べる）
     removed = _remove_from(content, given.remove_from, schema, collected)
     violations.extend(_add_to(content, given.add_to, schema))
     violations.extend(removed)
-    violations.extend(_text_edits(content, given.text_edits, schema))
+    violations.extend(apply_text_edits(content, given.text_edits, schema))
     if violations:
         raise InvalidArgumentError(message="操作を適用できません", violations=violations)
     return content
@@ -164,7 +146,9 @@ def _unset(
                 skipped.append(SkippedOperation(path=f"unset.{path}", reason=MISSING_FIELD))
         except InvalidArgumentError as error:
             # 要素の選び方を含む・`#` で始まるパスを解けない: 理由を `unset.{要素}` の違反にする
-            violations.extend(_violation(f"unset.{path}", item.rule) for item in error.violations)
+            violations.extend(
+                operation_violation(f"unset.{path}", item.rule) for item in error.violations
+            )
     return violations
 
 
@@ -177,10 +161,14 @@ def _add_to(
         try:
             existing = resolve_array(content, schema or {}, path, create=True)
         except InvalidArgumentError as error:
-            violations.extend(_violation(f"add_to.{path}", item.rule) for item in error.violations)
+            violations.extend(
+                operation_violation(f"add_to.{path}", item.rule) for item in error.violations
+            )
             continue
         if not is_list(existing):
-            violations.append(_violation(f"add_to.{path}", "配列ではない項目へは追加できません"))
+            violations.append(
+                operation_violation(f"add_to.{path}", "配列ではない項目へは追加できません")
+            )
             continue
         existing.extend(copy.deepcopy(item) for item in values)
     return violations
@@ -200,7 +188,7 @@ def _remove_from(
             key = array_x_key(content, schema or {}, path)
         except InvalidArgumentError as error:
             violations.extend(
-                _violation(f"remove_from.{path}", item.rule) for item in error.violations
+                operation_violation(f"remove_from.{path}", item.rule) for item in error.violations
             )
             continue
         if existing is None:
@@ -208,7 +196,7 @@ def _remove_from(
             continue
         if not is_list(existing):
             violations.append(
-                _violation(f"remove_from.{path}", "配列ではない項目からは削除できません")
+                operation_violation(f"remove_from.{path}", "配列ではない項目からは削除できません")
             )
             continue
         violations.extend(_remove_values(existing, values, key, path, skipped))
@@ -239,7 +227,7 @@ def _remove_values(
     if missing:
         # 削除する要素が無い値がある: 値ごとの違反にして、この配列は除かない
         return [
-            _violation(f"remove_from.{path}", f"{path} に {value!r} の要素がありません")
+            operation_violation(f"remove_from.{path}", f"{path} に {value!r} の要素がありません")
             for value in missing
         ]
     existing[:] = [
@@ -255,332 +243,3 @@ def _matches(item: object, value: object, key: str) -> bool:
         return item == value
     # オブジェクトでない値: 要素の x-key のキーの値と等しいか
     return is_dict(item) and key in item and item[key] == value
-
-
-def _text_edits(
-    content: YamlObject, edits: list[TextEdit], schema: YamlMapping | None
-) -> list[Violation]:
-    """文字列の項目の一部を置き換える。"""
-    violations: list[Violation] = []
-    for index, edit in enumerate(edits):
-        if edit.field == BODY_KEY:
-            continue
-        prefix = f"text_edits[{index}]"
-        try:
-            text, write = _edit_target(content, edit.field, schema)
-        except InvalidArgumentError as error:
-            # 項目のパスを解けない: 理由はそのままに、指し方の案内を添える
-            violations.extend(
-                _violation(f"{prefix}.field", item.rule, TEXT_EDIT_FIELD_FIX)
-                for item in error.violations
-            )
-            continue
-        # 指した値が文字列でない（配列・オブジェクト・無い項目）: 指し方の案内を添える
-        if not isinstance(text, str):
-            violations.append(
-                _violation(
-                    f"{prefix}.field", "文字列ではない項目は置き換えられません", TEXT_EDIT_FIELD_FIX
-                )
-            )
-            continue
-        mismatch = _old_violation(text, edit, prefix)
-        if mismatch is not None:
-            violations.append(mismatch)
-            continue
-        write(text.replace(edit.old, edit.new))
-    return violations
-
-
-def _old_violation(text: str, edit: TextEdit, prefix: str) -> Violation | None:
-    """`old` の一致が置き換える箇所を決められない場合の違反を返す。"""
-    count = text.count(edit.old) if edit.old else 0
-    # 一致が無いか、replace_all を付けずに複数に一致した: 置き換える箇所が決まらない
-    if count == 0 or (count > 1 and not edit.replace_all):
-        return _violation(
-            f"{prefix}.old",
-            f"old の一致が {count} か所です",
-            f"一致が 1 か所になるよう前後の文字を含めるか、replace_all を true にしてください"
-            f"（一致 {count} 件）",
-        )
-    return None
-
-
-def _edit_target(
-    content: YamlObject, field: str, schema: YamlMapping | None
-) -> tuple[object, Callable[[str], None]]:
-    """置き換える項目の今の値と、新しい値を書く関数を返す。"""
-    # `#` で始まらない項目のパスは、今までどおり項目のパスで読み書きする
-    if not field.startswith(REF_PATH_PREFIX):
-        return get_field(content, field), lambda text: set_field(content, field, text)
-    tokens = resolve_ref_path(content, schema or {}, field[len(REF_PATH_PREFIX) :])
-    return _value_at(content, tokens), lambda text: set_field_at(content, tokens, text)
-
-
-def _value_at(content: YamlMapping, tokens: list[str | int]) -> object:
-    """解いた並びで指した値を返す（解いた並びは必ずたどれる）。"""
-    current: object = content
-    for token in tokens:
-        current = cast("Mapping[str | int, object]", current)[token]  # 辞書か配列
-    return current
-
-
-def apply_body(current_body: str | None, operation: Operation, *, index: int) -> str | None:
-    """操作の `@body` を本文に当てて、新しい本文を返す（本文を変えない操作は `None`）。"""
-    keys = given_keys(operation)
-    item, given = (
-        ("data", keys.data) if isinstance(operation, CreateOp | ReplaceOp) else ("set", keys.set)
-    )
-    if BODY_KEY in given and not isinstance(given[BODY_KEY], str):
-        raise InvalidArgumentError(
-            message="操作を適用できません",
-            violations=[
-                _violation(
-                    f"operations[{index}].{item}.{BODY_KEY}",
-                    f"{BODY_KEY} は文字列で指定します",
-                    "本文の全体を文字列で指定してください",
-                )
-            ],
-        )
-    if item == "data":  # `@body` の値は、上で文字列であることを確かめた
-        return cast("str | None", given.get(BODY_KEY))
-    edits = [(n, edit) for n, edit in enumerate(keys.text_edits) if edit.field == BODY_KEY]
-    if BODY_KEY not in given and not edits:
-        return None
-    return _edit_body(cast("str", given.get(BODY_KEY, current_body or "")), edits, index=index)
-
-
-def _edit_body(body: str, edits: list[tuple[int, TextEdit]], *, index: int) -> str:
-    """本文に `text_edits` を順に当てる（一致の判定は項目の `text_edits` と同じ）。"""
-    violations: list[Violation] = []
-    for n, edit in edits:
-        count = body.count(edit.old) if edit.old else 0
-        # 一致が無いか、replace_all を付けずに複数に一致した: 置き換える箇所が決まらない
-        if count == 0 or (count > 1 and not edit.replace_all):
-            violations.append(
-                _violation(
-                    f"operations[{index}].text_edits[{n}].old",
-                    f"old の一致が {count} か所です",
-                    f"一致が 1 か所になるよう前後の文字を含めるか、replace_all を true にしてください"
-                    f"（一致 {count} 件）",
-                )
-            )
-            continue
-        body = body.replace(edit.old, edit.new)
-    if violations:
-        raise InvalidArgumentError(message="操作を適用できません", violations=violations)
-    return body
-
-
-HEAD_PATTERN = re.compile(r"^([^.\[\]]+)(.*)$")
-
-
-def _to_column(path: str, metadata: Mapping[str, str]) -> str:
-    """項目のパスの先頭のキーが共通のキーなら、列名のパスに置き換える。"""
-    matched = HEAD_PATTERN.match(path)
-    if matched is None or matched.group(1) not in metadata:
-        return path
-    return metadata[matched.group(1)] + matched.group(2)
-
-
-def _check_overlap(
-    paths: Iterable[str], metadata: Mapping[str, str], *, item: str, index: int
-) -> None:
-    """共通のキーと、その列名を同じ項目に両方渡していないかを確かめる。"""
-    given = list(paths)
-    violations = [
-        Violation(
-            path=f"operations[{index}].{item}.{path}",
-            rule=f"{path} と {_to_column(path, metadata)} は同じ列を指します",
-            fix="どちらか 1 つだけを指定してください",
-        )
-        for path in given
-        if (column := _to_column(path, metadata)) != path and column in given
-    ]
-    if violations:
-        raise InvalidArgumentError(
-            message=f"引数が正しくありません: {len(violations)} 件", violations=violations
-        )
-
-
-def to_columns[O: (CreateOp | UpdateOp | ReplaceOp | RenameOp | ReplaceTextOp)](
-    operation: O, table: DocumentTable, *, index: int
-) -> O:
-    """操作のキーのうち、種類の行の `metadata` に書いた共通のキーを列名へ読み替えた操作を返す。"""
-    # 配列の要素を指す列名は、オブジェクトの配列への書き戻しで読み替え済み
-    metadata = {key: column for key, column in table.metadata.items() if "[" not in column}
-    if not metadata:
-        return operation
-    if isinstance(operation, UpdateOp):
-        return _update_to_columns(operation, metadata, index=index)
-    if isinstance(operation, CreateOp | ReplaceOp) and operation.data is not None:
-        _check_overlap(operation.data, metadata, item="data", index=index)
-        return operation.model_copy(update={"data": _data_to_columns(operation.data, metadata)})
-    return operation
-
-
-def _update_to_columns(operation: UpdateOp, metadata: Mapping[str, str], *, index: int) -> UpdateOp:
-    """`update` の操作のキーの共通のキーを列名へ読み替えた操作を返す。"""
-    for item in ("set", "add_to", "remove_from"):
-        _check_overlap(getattr(operation, item), metadata, item=item, index=index)
-    _check_overlap(operation.unset, metadata, item="unset", index=index)
-    update: dict[str, object] = {
-        "set": {_to_column(path, metadata): value for path, value in operation.set.items()},
-        "add_to": {_to_column(path, metadata): value for path, value in operation.add_to.items()},
-        "remove_from": {
-            _to_column(path, metadata): value for path, value in operation.remove_from.items()
-        },
-        "unset": [_to_column(path, metadata) for path in operation.unset],
-        "text_edits": [
-            edit.model_copy(update={"field": _to_column(edit.field, metadata)})
-            for edit in operation.text_edits
-        ],
-    }
-    return operation.model_copy(update=update)
-
-
-def _data_to_columns(data: YamlMapping, metadata: Mapping[str, str]) -> YamlObject:
-    """`data` の共通のキーを列名のパスへ書き直した内容を返す。"""
-    result: YamlObject = {}
-    for key, value in data.items():
-        if key in metadata:
-            set_field(result, metadata[key], copy.deepcopy(value))
-        else:
-            result[key] = copy.deepcopy(value)
-    return result
-
-
-def _original(
-    operation: Operation, current: YamlMapping | None, array: str
-) -> list[dict[object, object]]:
-    """書き戻す前の配列の複製（`update` は今の内容、`create`・`replace` は `data` の列名の値）。"""
-    source = current if isinstance(operation, UpdateOp) else given_keys(operation).data
-    value = get_field(source, array) if source is not None else None
-    if not is_list(value):
-        return []
-    elements = [item for item in value if is_dict(item)]
-    if len(elements) != len(value):
-        return []
-    return copy.deepcopy(elements)
-
-
-def _raise_if(violations: list[Violation]) -> None:
-    """違反があれば `InvalidArgumentError` を送る。"""
-    if violations:
-        raise InvalidArgumentError(
-            message=f"引数が正しくありません: {len(violations)} 件", violations=violations
-        )
-
-
-def expand_array_keys[O: (CreateOp | UpdateOp | ReplaceOp | RenameOp | ReplaceTextOp)](
-    operation: O,
-    table: DocumentTable,
-    current: YamlMapping | None,
-    *,
-    index: int,
-    skipped: list[SkippedOperation] | None = None,
-) -> O:
-    """列名が `[]`・`[{キー}]` を含む共通のキーへの操作を、オブジェクトの配列の列の置き換えにした操作を返す。"""
-    # どの深さの列もまとめるキーは、書き込む場所を 1 つに決められない
-    keys = given_keys(operation)
-    _raise_if(any_depth_violations(keys, table.metadata, index=index))
-    # 集めない呼び出しも同じ手順で当て、集めた並びを捨てる
-    collected_skips: list[SkippedOperation] = skipped if skipped is not None else []
-    all_keys, selected_keys = array_keys(table.metadata)
-    collected = set(all_keys) | set(selected_keys)
-    if not collected:
-        return operation
-    data = keys.data
-    used = (
-        set(keys.set) | set(keys.add_to) | set(keys.remove_from) | set(keys.unset) | set(data)
-    ) & collected
-    # 集めたキーの値が名前（文字列）の配列でなければ、操作を当てる前に違反にする
-    _raise_if(name_violations(keys, data, collected, index=index))
-    arrays: dict[str, list[dict[object, object]]] = {}
-    unset_arrays: set[str] = set()
-    for key in sorted(used & set(all_keys), key=list(all_keys).index):
-        array, item = all_keys[key]
-        elements = arrays.get(array, _original(operation, current, array))
-        arrays[array], removed = apply_all_key(elements, item, key, keys, data, collected_skips)
-        if removed:
-            unset_arrays.add(array)
-    violations: list[Violation] = []
-    for key in sorted(used & set(selected_keys), key=list(selected_keys).index):
-        array, flag, item = selected_keys[key]
-        elements = arrays.setdefault(array, _original(operation, current, array))
-        label = next(
-            (name for name, (other, _) in all_keys.items() if other == array),
-            f"{array}[].{item}",
-        )
-        violations.extend(
-            apply_selected_key(
-                elements,
-                (flag, item),
-                key,
-                keys,
-                data,
-                label=label,
-                index=index,
-                skipped=collected_skips,
-            )
-        )
-    _raise_if(violations)
-    if not arrays:
-        return operation
-    return operation.model_copy(
-        update=_array_update(operation, data, collected, arrays, unset_arrays)
-    )
-
-
-def _array_update(
-    operation: Operation,
-    data: YamlMapping,
-    collected: set[str],
-    arrays: dict[str, list[dict[object, object]]],
-    unset_arrays: set[str],
-) -> dict[str, object]:
-    """集めたキーを除いた操作に、書き戻した配列の列の置き換えを足した更新を作る。"""
-    keys = given_keys(operation)
-    update_set = _without(keys.set, collected)
-    unset = [k for k in keys.unset if k not in collected]
-    update: dict[str, object] = {
-        "set": update_set,
-        "add_to": _without(keys.add_to, collected),
-        "remove_from": _without(keys.remove_from, collected),
-        "unset": unset,
-    }
-    kept = {array: elements for array, elements in arrays.items() if array not in unset_arrays}
-    # update は列の置き換えか削除、create・replace は data へ書き戻す
-    if isinstance(operation, UpdateOp):
-        unset.extend(array for array in arrays if array in unset_arrays)
-        update_set.update(cast("YamlObject", kept))  # 書き戻す配列の要素は、文書の YAML の辞書
-        return update
-    rebuilt = copy.deepcopy(_without(data, collected))
-    for array, elements in kept.items():
-        set_field(rebuilt, array, elements)
-    update["data"] = rebuilt
-    return update
-
-
-def _without[V](values: Mapping[str, V], keys: set[str]) -> dict[str, V]:
-    """`keys` のキーを除いた辞書を返す。"""
-    return {key: value for key, value in values.items() if key not in keys}
-
-
-def to_given_keys(
-    skipped: Sequence[SkippedOperation], given: Operation, table: DocumentTable
-) -> list[SkippedOperation]:
-    """『操作を当てる』が集めた項目のパスを、列名への読み替えの前に指定したキーへ戻す。"""
-    plain = {key: column for key, column in table.metadata.items() if "[" not in column}
-    # オブジェクトの配列への書き戻しが `unset` に足すのは、全ての要素のキーの配列の列名だけ
-    all_keys, _ = array_keys(table.metadata)
-    array_of = {key: array for key, (array, _) in all_keys.items()}
-    result: list[SkippedOperation] = []
-    for item in skipped:
-        where, _, rest = item.path.partition(".")
-        keys = given_keys(given).unset if where == "unset" else list(given_keys(given).remove_from)
-        original = next(
-            (key for key in keys if _to_column(key, plain) == rest or array_of.get(key) == rest),
-            rest,
-        )
-        result.append(SkippedOperation(path=f"{where}.{original}", reason=item.reason))
-    return result

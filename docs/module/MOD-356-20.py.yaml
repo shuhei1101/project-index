@@ -1,0 +1,152 @@
+id: MOD-356-20
+title: 索引のサーバー / 管理 / candidate.py
+lead: 配信元の設定のファイルの検索と、端末の設定によらない配信元の組み立てを受け持ち、管理の candidate.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/admin/test_candidate.py
+constants:
+  - name: CONFIG_FILE
+    title: 配信元の設定のファイル名
+    container: project_index/features/admin/candidate.py
+    usecase: 配信元の検査
+    summary: フォルダを渡したときに探す配信元の設定のファイル名
+    value: '"project-index.yaml"'
+  - name: LEGACY_CONFIG_FILE
+    title: 移行の間の配信元の設定のファイル名
+    container: project_index/features/admin/candidate.py
+    usecase: 配信元の検査
+    summary: '`CONFIG_FILE` が無いときに探す、今の各リポジトリのファイル名。各リポジトリが改名し終えたら除く'
+    value: '"dev-docs.yaml"'
+functions:
+  - name: load_candidate
+    title: 検査する配信元の読み込み
+    kind: 関数
+    container: project_index/features/admin/candidate.py
+    usecase: 配信元の検査
+    role: 読み込み
+    summary: パスか書く前の設定の文字列から、端末の設定によらず配信元を組み立てる
+    scope: internal
+    is_async: false
+    thread_safe: true
+    side_effects: '`config` を渡したとき、一時フォルダに `project-index.yaml` を書いて読み、読んだ後に削除する'
+    args:
+      - name: path
+        title: 配信元の場所
+        type: str
+        required: true
+        passing: positional
+        description: 配信元のフォルダか `project-index.yaml` の絶対パス
+      - name: config
+        title: 書く前の設定
+        type: str | None
+        required: true
+        passing: keyword
+        description: '`None` はファイルを読む'
+      - name: lookup
+        title: 参照先のスキーマの引き方
+        type: SchemaRefLookup | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`assemble_source` へ指定する。`None` は `schema` がオブジェクトの行を読めない'
+      - name: storage
+        title: 読み書きの方法
+        type: StorageType | None
+        default: None
+        passing: keyword
+        description: '`assemble_source` へ渡す。`disk` は Git を参照せずに組み立てる'
+    returns:
+      type: CandidateSource
+      description: 検査する配信元
+    process: |-
+      1. `path` が `.yaml` で終わればそのフォルダ、そうでなければ `path` を `root` にし、設定のファイルを `{root}/CONFIG_FILE`、無ければ `{root}/LEGACY_CONFIG_FILE` にする（設定の探し方）
+      2. `config` に応じて設定の文字列を決める
+         - `config` がある場合、`config` を使う
+         - 設定のファイルが無い場合、`ConfigNotFoundError` を送出する
+         - それ以外の場合、設定のファイルを UTF-8 で読む
+      3. 文字列を YAML として読み、辞書なら `version` を文字列にして `config_version` にする（`load_yaml`）
+         - 読めない場合、`ConfigParseError` を送出する
+      4. `config` がある場合、一時フォルダに `project-index.yaml` を書き、そのファイルを読む対象にする
+      5. 配信元を組み立てる（`assemble_source`、`root_override` は `root`、`scope_read` は空、`scope_write` は `None`、`lookup` はサーバーの端末の設定から作った引き当て（端末の設定からの引き当て）、`storage` は引数の `storage`、`exclusion_check` は検索 / exclusion.py の `search_exclude_violations`）
+      6. 戻り値を分ける
+         - 設定が `None` の場合、違反を `violations` に入れる
+         - 設定があり配信元が `None` の場合、違反を `script_violations` に入れる
+    exceptions:
+      - name: ConfigNotFoundError
+        condition: '`config` を渡さず、`{root}/project-index.yaml` も `{root}/dev-docs.yaml` も無い'
+        message: '`{パス}: project-index.yaml がありません`（`next_steps` に `/project-index:setup` を示す）'
+      - name: ConfigParseError
+        condition: 設定の文字列が YAML として読めない
+        message: '`YamlLoadError` の行・列・理由'
+    unit_tests:
+      - name: test_load_candidate
+        case: 正常
+        summary: フォルダから設定を読む
+        condition: 検証に通る `project-index.yaml` を置いたフォルダ
+        mock: なし（一時ディレクトリ）
+        expected: '`source.id` が設定の `name`、`source.root` がフォルダ、`violations` が空'
+      - name: test_load_candidate_when_config_text
+        case: 正常
+        summary: 書く前の設定の相対パスを配信元のフォルダから解く
+        condition: '`project-index.yaml` の無いフォルダと、`documents[0].schema` に相対パスを持つ `config`'
+        mock: なし
+        expected: '`source.root` がフォルダ、フォルダに `project-index.yaml` が作られていない'
+      - name: test_load_candidate_when_not_found
+        case: 異常
+        summary: 設定が無い
+        condition: 空のフォルダ、`config` は `None`
+        mock: なし
+        expected: '`ConfigNotFoundError`'
+        exception: 設定が無い
+      - name: test_load_candidate_when_parse_error
+        case: 異常
+        summary: YAML として読めない
+        condition: '`config` が `name: [`'
+        mock: なし
+        expected: '`ConfigParseError`'
+        exception: YAML として読めない
+      - name: test_load_candidate_when_legacy_config
+        case: 正常
+        summary: '移行の間の `dev-docs.yaml` を読む'
+        condition: '`dev-docs.yaml` だけを置いたフォルダ'
+        mock: なし（一時フォルダ）
+        expected: '`dev-docs.yaml` を読んだ配信元を返す。同じフォルダに `project-index.yaml` を置くと `project-index.yaml` を読む'
+    callees:
+      - MOD-356-17#functions[assemble_source]
+  - name: find_config_file
+    title: 配信元の設定のファイルの検索
+    kind: 関数
+    container: project_index/features/admin/candidate.py
+    usecase: 共通
+    role: 解決
+    summary: 配信元のフォルダの設定のファイルを、`project-index.yaml`・`dev-docs.yaml` の順に探す
+    scope: public
+    args:
+      - name: root
+        title: 配信元のフォルダ
+        type: Path
+        required: true
+        passing: positional
+        description: 設定のファイルを探すフォルダ
+    returns:
+      type: Path
+      description: '`{root}/CONFIG_FILE`。それが無く `{root}/LEGACY_CONFIG_FILE` があればそちら'
+    process: |-
+      1. `{root}/CONFIG_FILE` が無く `{root}/LEGACY_CONFIG_FILE` がある場合、`{root}/LEGACY_CONFIG_FILE` を返却する
+      2. それ以外は `{root}/CONFIG_FILE` を返却する
+notes:
+  配置: '`check_project`・`try_convert` の両方が使用するため'
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `CONFIG_FILE` | [service.py](id:MOD-10) の `CONFIG_FILE` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `LEGACY_CONFIG_FILE` | [service.py](id:MOD-10) の `LEGACY_CONFIG_FILE` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `load_candidate` | [service.py](id:MOD-10) の `_load_candidate` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `find_config_file` | [service.py](id:MOD-10) の `find_config_file` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+visibility: internal
+tags:
+  - name: tool:mcp
+    main: true
+  - name: action:管理
+  - name: topic:配信元
+  - name: topic:設定
+  - name: action:検索

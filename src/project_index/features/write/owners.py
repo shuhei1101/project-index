@@ -6,7 +6,7 @@ import posixpath
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
-from project_index.features.sources.service import SCRIPT_TABLES
+from project_index.features.sources.config_check import SCRIPT_TABLES
 
 if TYPE_CHECKING:
     from project_index.features.sources.types import (

@@ -48,11 +48,13 @@ from project_index.features.write.types import (
     WriteRequest,
     WriteResult,
 )
+from project_index.shared.commit_errors import (
+    DirectCommitGeneratorError,
+    DirectCommitNotPermittedError,
+)
 from project_index.shared.deadline import CallLimits, Deadline
 from project_index.shared.errors import (
     DeleteNotAllowedError,
-    DirectCommitGeneratorError,
-    DirectCommitNotPermittedError,
     DocumentReferencedError,
     InvalidArgumentError,
     ValidationFailedError,

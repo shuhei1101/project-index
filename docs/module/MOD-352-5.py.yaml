@@ -41,7 +41,7 @@ functions:
       2. 検索 / filters.py の『除く条件の確かめ』を `value`・`path`・手順 1 の項目で呼び、違反を返却する
     callees:
       - MOD-52#functions[known_fields]
-      - MOD-53#functions[check_exclusion]
+      - MOD-356-33#functions[check_exclusion]
     unit_tests:
       - name: test_search_exclude_violations
         case: 正常

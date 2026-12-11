@@ -35,8 +35,8 @@ diagrams:
         class 配信元の設定の検証 {
           <<function>>
         }
-        click 直コミットの書き込む先 href "id:MOD-178#functions[resolve_commit_plan]"
-        click 配信元の設定の検証 href "id:MOD-70#functions[validate_source_config]"
+        click 直コミットの書き込む先 href "id:MOD-356-28#functions[resolve_commit_plan]"
+        click 配信元の設定の検証 href "id:MOD-356-13#functions[validate_source_config]"
 constants:
   - name: PROTECTED_KEYS
     title: 書き換えられないキー

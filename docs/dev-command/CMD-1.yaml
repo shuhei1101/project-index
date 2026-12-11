@@ -91,7 +91,7 @@ categories:
 
       3. 読み取り API・端末の設定の API・書き込みの API のルート・要求と応答のモデルを変えたら、`schemas/openapi.json` を再作成し、コードと一緒に commit する（コマンドは `refs` の『OpenAPI の生成』）
     refs:
-      - to: MOD-70
+      - to: MOD-356-13
         item: functions[source_schema_json]
         type: references
         when: 配布のスキーマを生成するコマンドを変えるときに、生成する関数の出力を確認する。

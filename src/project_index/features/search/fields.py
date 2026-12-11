@@ -8,10 +8,10 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 from urllib.parse import unquote
 
+from project_index.features.documents.field_paths import get_field
 from project_index.features.documents.fields import (
     METADATA_FIELD_TYPES,
     METADATA_KEYS,
-    get_field,
     is_markdown_body,
 )
 from project_index.features.search.types import Heading

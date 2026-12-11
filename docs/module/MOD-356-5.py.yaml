@@ -1,0 +1,158 @@
+id: MOD-356-5
+title: 索引のサーバー / 文書のストア / worktree_walks.py
+lead: ワークツリーごとのたどった結果と排他を受け持ち、文書のストアの worktree_walks.py を修正するときに参照する。
+data_models:
+  - name: WorktreeWalk
+    title: ワークツリーをたどった結果
+    container: project_index/features/documents/worktree_walks.py
+    usecase: 共通
+    role: DTO
+    summary: ワークツリーのファイルの一覧・フォルダの更新日時・行ごとの収集の結果
+    properties:
+      - name: files
+        title: ファイルの一覧
+        type: list[str]
+        description: たどったファイルの読むフォルダからのパス
+      - name: folders
+        title: フォルダの更新日時
+        type: dict[str, int]
+        description: 読むフォルダからのフォルダのパス → `st_mtime_ns`
+      - name: collected
+        title: 収集の結果
+        type: dict[str, list[str]]
+        description: 行の定義のハッシュ → 『ファイルの収集』の結果
+classes:
+  - name: WorktreeWalks
+    title: ワークツリーのたどり
+    container: project_index/features/documents/worktree_walks.py
+    usecase: 共通
+    role: キャッシュ
+    summary: ワークツリーごとのたどった結果と排他を持ち、ファイルの一覧が変わらなければたどり直さない
+    kind: クラス
+    properties:
+      - name: _lock
+        title: 排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: '`_worktrees`・`_worktree_locks` の読み書きを守る'
+      - name: _worktrees
+        title: ワークツリーのたどった結果
+        type: LruDict[Path, WorktreeWalk]
+        access: 内部 (_)
+        description: 'ワークツリーの読むフォルダ → ファイルの一覧・フォルダごとの更新日時・行の定義のハッシュごとの収集の結果。値は [ワークツリーのたどった結果](#data_models[WorktreeWalk])。[使用した順の辞書](id:MOD-356-39#classes[LruDict])（`keep` は `WORKTREE_KEEP`）で持つ'
+      - name: _worktree_locks
+        title: ワークツリーごとの排他
+        type: dict[Path, threading.Lock]
+        access: 内部 (_)
+        description: 同じワークツリーのたどりと読み込みを 1 つずつにする。後から来た呼び出しは先の読み込みの終わりを待ち、その結果を使う。辞書への追加は `_lock` の中で行う
+    methods:
+      - name: lock
+        title: ワークツリーの排他
+        summary: ワークツリーごとの排他を返却する（無ければ作る）
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: root
+            title: 読むフォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: ワークツリーの読むフォルダ
+        returns:
+          type: threading.Lock
+          description: 同じワークツリーのたどりと読み込みを 1 つずつにする排他
+        process: 1. `_worktree_locks` を `root` で検索し、無ければ作って持つ
+      - name: has
+        title: 読み込み済みか
+        summary: ワークツリーを一度でも読み込み終えたかを返却する（ファイルの `stat` をしない）
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: root
+            title: 読むフォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: ワークツリーの読むフォルダ
+        returns:
+          type: bool
+          description: '`_worktrees` にあれば `True`'
+        process: 1. `root in _worktrees` を返却する（使用した順を変えない）
+      - name: load
+        title: ワークツリーの読み込み
+        summary: ワークツリーの文書を、たどった結果を使い回して集める（ワークツリーごとの排他の中で呼ぶ）
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: source_id
+            title: 配信元の ID
+            type: str
+            required: true
+            passing: positional
+            description: ログに記載する配信元の ID
+          - name: root
+            title: 読むフォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: ワークツリーの読むフォルダ
+          - name: tables
+            title: 文書の行
+            type: list[DocumentTable]
+            required: true
+            passing: positional
+            description: 読む文書の行
+          - name: load_walked
+            title: たどった結果の読み込み
+            type: LoadWalked
+            required: true
+            passing: positional
+            description: ファイルの一覧と行の ID ごとの収集の結果から文書を集める関数（文書のストアが指定する）
+        returns:
+          type: LoadResult
+          description: '`load_walked` の結果'
+        process: |-
+          1. `lock(root)` の排他の中で行い、排他を待った秒数を今の要求の記録に足す（`current_record().add_lock_wait`。要求の外なら足さない）
+          2. `_worktrees.get(root)` が `None` の場合、『フォルダごとの列挙』でたどり、ファイルの一覧と、フォルダごとの更新日時を記録する
+          3. `_worktrees.get(root)` がある場合、記録したフォルダごとに `stat` を取る。更新日時が変わった・無くなったフォルダがあればたどり直して置き換え、無ければ記録したファイルの一覧を使う
+          4. 行ごとの『ファイルの収集』の結果を、行の定義のハッシュごとに `collected` に持ち、ファイルの一覧が変わらなければ集め直さない。文書の読み込みは、ファイルの一覧と収集の結果を指定して `load_walked` に任せる
+          5. 読み込みを終えたら `_worktrees.put(root, たどった結果)` を呼び、捨てたワークツリーの `_worktree_locks` も除く。捨てたワークツリーは、次に指されたときに初めての読み込みとして再読み込みする
+          6. 手順 2 でたどった場合だけ、`[info]` ワークツリーを読み込んだ（配信元・ワークツリーのパス・秒数）を書く（手順 3 のたどり直しではログを書かない）
+      - name: clear
+        title: 全ての破棄
+        summary: たどった結果を全て捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: None
+          description: なし
+        process: 1. `_worktrees` を空にする（`_worktree_locks` は残す）
+constants:
+  - name: WORKTREE_KEEP
+    title: 保持するワークツリーの数
+    container: project_index/features/documents/worktree_walks.py
+    usecase: 読み取り
+    summary: ワークツリーのたどった結果を保持する数。超えたら古く使ったものから捨てる（`TREE_KEEP` と同じ数）
+    value: '20'
+notes:
+  配置: 文書のストアのキャッシュのうち、ワークツリーのたどりだけを持つため
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `WORKTREE_KEEP`（ワークツリーのたどった結果の上限） | - | store.py の `WORKTREE_KEEP` | 既存を移動する（store.py を 400 行未満にするため、受け持つことごとのファイルへ移す） |
+    | `WorktreeWalk`（ワークツリーのたどった結果） | たどり・walk・フォルダ・更新日時 | store.py の `_WorktreeWalk`。[フォルダごとの列挙](id:MOD-26#functions[walk_tree]) の結果（ファイルの一覧とフォルダごとの更新日時）を持つだけで、収集の結果を持たない | 既存を移動する（store.py の `_WorktreeWalk` を、ワークツリーのたどりのクラスが返却する型として公開にして移す） |
+    | `WorktreeWalks`（ワークツリーごとのたどった結果と排他） | ワークツリー・たどり・排他・lock | store.py の `_worktrees`・`_worktree_locks` と処理。[文書の MCP の組み立て](id:MOD-94) の `_loads`（ワークツリーごとの読み込みの Future）は同じワークツリーの同時の読み込みを 1 つにするだけで、たどった結果を持たない | 既存を移動する（store.py の状態と処理を、ワークツリーのたどりだけを持つクラスへ分ける） |
+    | `_worktrees` の上限つきの辞書 | 上限・KEEP・OrderedDict・move_to_end・popitem・next(iter( | `OrderedDict`・`move_to_end`・`popitem`・`next(iter(` で探した、件数の上限を超えたら使用した順の古いキーから捨てる辞書（[検査のサービス](id:MOD-75#classes[DocumentChecker]) の `_read_cache`・store.py の `_trees`・`_worktrees`・`_revision_loads`）と `functools.lru_cache`（[履歴の問い合わせ](id:MOD-31) の commit の日時） | 既存を広げる（[使用した順の辞書](id:MOD-356-39#classes[LruDict]) へまとめる） |
+  単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
+visibility: internal
+tags:
+  - name: topic:キャッシュ
+    main: true
+  - name: topic:文書
+  - name: topic:データストア
+  - name: topic:worktree
+  - name: action:読み込み

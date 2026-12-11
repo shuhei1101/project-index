@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING
 from ruamel.yaml.comments import CommentedMap
 
 from project_index.features.access.types import Target
+from project_index.features.admin.candidate import CONFIG_FILE, find_config_file
 from project_index.features.admin.nav_operations import apply_nav_operation
-from project_index.features.admin.service import CONFIG_FILE, find_config_file
 from project_index.features.admin.types import (
     WriteNavRequest,
     WriteNavResult,
@@ -25,10 +25,8 @@ from project_index.features.read.nav import (
     zero_count_warnings,
 )
 from project_index.features.search.exclusion import search_exclude_violations
+from project_index.features.sources.assemble import assemble_source
 from project_index.features.sources.schema_ref import terminal_lookup
-from project_index.features.sources.service import (
-    assemble_source,
-)
 from project_index.shared.errors import (
     ConfigNotFoundError,
     ConfigParseError,

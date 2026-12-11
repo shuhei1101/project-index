@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.sources import registry as registry_module
+from project_index.features.sources import reload_rows as reload_rows_module
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.sources.types import DocumentTable
 from project_index.server.error_handlers import register_error_handlers
@@ -219,7 +220,8 @@ def test_build_read_router_when_include_loading(
         release.wait(timeout=5)
         return make_served_source(id=entry.id), make_status(entry.id, index)
 
-    monkeypatch.setattr(registry_module, "load_source", load_source)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", load_source)
     terminal = make_terminal_config(
         sources=[make_entry("/tmp/slow/project-index.yaml", source_id="slow")]
     )

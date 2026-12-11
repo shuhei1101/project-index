@@ -1,0 +1,265 @@
+id: MOD-356-18
+title: 索引のサーバー / 配信元 / row_waiters.py
+lead: 端末の設定の行ごとの読み込みの進み具合と、読み込みを待つ要求を受け持ち、配信元の row_waiters.py を修正するときに参照する。
+classes:
+  - name: RowWaiters
+    title: 行の読み込みの待ち
+    container: project_index/features/sources/row_waiters.py
+    usecase: 共通
+    role: 同期
+    summary: 端末の設定の行ごとの読み込みの進み具合と、読み込みを待つ要求を持つ
+    kind: クラス
+    properties:
+      - name: _lock
+        title: 排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: '`_rows`・`_rows_done`・`_rows_started`・`_requested`・`_waiters` の読み書きを守る（移動前の配信元の一覧の `_waiters_lock`）'
+      - name: _ready
+        title: 読み込みの済み
+        type: threading.Event
+        access: 内部 (_)
+        description: 全ての行の初回の読み込みが終わったか。初期化の引数 `loading` が `True` なら立てずに作り、`False`（既定）なら立てて作る。`load` が全ての行を読み込もうとし終えたときと、`reload` が終わるとき（例外で止まったときも）に立てる
+      - name: _rows
+        title: 端末の設定の行
+        type: list[SourceEntry]
+        access: 内部 (_)
+        default: '[]'
+        description: '`load`・`reload` が受け取った端末の設定の `sources[]`。指す行を決めるのに使う'
+      - name: _rows_done
+        title: 行の読み込みの済み
+        type: list[threading.Event]
+        access: 内部 (_)
+        default: '[]'
+        description: '`_rows` と同じ順の、行ごとの読み込みが終わったか（例外で止まった行も立てる）。`load` が立てずに作り、`reload` は全て立てる'
+      - name: _requested
+        title: 先に読み込む行
+        type: list[int]
+        access: 内部 (_)
+        default: '[]'
+        description: 待っている要求が指す行の位置を、届いた順に並べる。`_waiters_lock` を持って足し引きする
+      - name: _on_waiting
+        title: 待ちを受け取った後の処理
+        type: Callable[[], None] | None
+        access: 内部 (_)
+        default: None
+        description: 初期化の引数 `on_waiting` で受け取り、`wait_for` が読み込みの済んでいない行の待ちを受け取って `_requested` に足した後に呼ぶ。`None` なら呼ばない（テストが待ちの受け取りを確かめる）
+      - name: _waiters
+        title: 読み込みの待ち手
+        type: list[tuple[asyncio.AbstractEventLoop, asyncio.Future[None], frozenset[int]]]
+        access: 内部 (_)
+        default: '[]'
+        description: '`wait_for`・`wait_loaded` が待っているイベントループと Future と、待っている行の位置。`_waiters_lock`（`threading.Lock`）を持って足し引きする'
+      - name: _rows_started
+        title: 行の読み始め
+        type: list[bool]
+        access: 内部 (_)
+        default: '[]'
+        description: '`_rows` と同じ順の、行を読み始めたか。`load` が `False` で作り、次の行を選んだスレッドが `_waiters_lock` を持って `True` にする。`reload` は全て `True` で作る'
+    methods:
+      - name: loading
+        title: 読み込み中か
+        summary: 全ての行の初回の読み込みが終わっていなければ `True`
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: bool
+          description: '`_ready` がセットされていなければ `True`'
+        process: 1. `_ready` がセットされていなければ `True` を返却する（`@property`）
+      - name: wait_for
+        title: 指す行の待ち
+        summary: 要求が指す配信元の行の読み込みだけを、スレッドを持たずに待つ
+        kind: メソッド
+        scope: public
+        is_async: true
+        thread_safe: true
+        args:
+          - name: ids
+            title: 配信元の ID
+            type: Sequence[str] | None
+            required: false
+            default: None
+            passing: keyword
+            description: 指す配信元の ID
+          - name: cwd
+            title: 作業場所
+            type: str | None
+            required: false
+            default: None
+            passing: keyword
+            description: 指す作業場所
+          - name: every
+            title: 全て
+            type: bool
+            required: false
+            default: 'False'
+            passing: keyword
+            description: '`True` なら全ての行を待つ'
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `_ready` が立っていれば戻る
+          2. 待つ行を決める
+             - `every` が `True` なら全ての行
+             - `ids` を渡した場合、ID ごとに、`id` がその ID の行。その ID の行が無ければ、`id` を持たない行の全て（読み込むまで ID が決まらない）
+             - `cwd` を渡した場合、`cwd` を正規化したパスが行の `scope.write` か `scope.read` のパターンに当たる行。当たる行が無ければ全ての行（ワークツリーの照合は設定を読み込むまでできない）
+             - どれも渡さない場合、待たずに戻る
+          3. 動いているイベントループで Future を作り、`_lock` を持って待つ行から読み込みの済んだ行を除く。残りが無ければ戻る。残りがあれば、残りの行を `_requested` に足し（既にある行は足さない）、`_waiters` に入れる
+          4. `_on_waiting` があれば呼ぶ
+          5. Future を await する。取り消された場合、`_waiters` から外して送り直す
+      - name: start
+        title: 行の差し替え
+        summary: 読み込む行を差し替え、行ごとの読み込みの済みと読み始めたマーカーを作り直す
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: rows
+            title: 端末の設定の行
+            type: Sequence[SourceEntry]
+            required: true
+            passing: positional
+            description: 端末の設定の `sources[]`
+          - name: started
+            title: 読み始めたマーカー
+            type: bool
+            required: true
+            passing: keyword
+            description: '`load` は `False`、`reload`・`reload_changed` は `True`'
+        returns:
+          type: None
+          description: なし
+        process: 1. `_lock` を持って `_rows` を `rows` にし、`_rows_done` を行の数だけセットせずに作り、`_rows_started` を行の数だけ `started` で作る
+      - name: rows
+        title: 端末の設定の行
+        summary: 今の行の並びのコピーを返却する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: list[SourceEntry]
+          description: '`_lock` を持ってコピーした `_rows`'
+        process: 1. `_lock` を持って `_rows` をコピーして返却する
+      - name: next_row
+        title: 次の行
+        summary: 次に読み込む行を選び、読み始めたマーカーを付ける。待っている要求が指す行を先にし、無ければ位置の順
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: int | None
+          description: 行の位置。読み始めていない行が無ければ `None`
+        process: |-
+          1. `_lock` を持って、`_requested` の先頭から見て読み始めていない最初の行を選ぶ。無ければ、読み始めていない行のうち位置が一番小さい行を選ぶ
+          2. 選んだ行の `_rows_started` を同じロックの中で `True` にして位置を返却する。読み始めていない行が無ければ `None` を返却する
+      - name: row_unit
+        title: 行の読み込みの 1 件
+        summary: 行の読み込みの 1 件を包む文脈を返却する関数を作る（要求が待つ行は休ませない）
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: index
+            title: 行の位置
+            type: int
+            required: true
+            passing: positional
+            description: 読み込む行の位置
+          - name: gate
+            title: 裏の処理の関所
+            type: BackgroundGate
+            required: true
+            passing: positional
+            description: 配信元の一覧の `gate`
+        returns:
+          type: Callable[[], contextlib.AbstractContextManager[None]]
+          description: 要求が待つ行は何もせず、待たない行は `gate.background()` と `gate.yield_unit()` に入る文脈を返却する関数
+        process: |-
+          1. 文脈に入るたびに `_lock` を持って `index` が `_requested` にあるかを確認し、あれば何もしない
+          2. 無ければ裏の処理の関所の裏の処理のスレッド（`gate.background`）と応答中だけ譲る 1 件（`gate.yield_unit`）を重ねた文脈にし、要求の応答中（読み込みを待っている要求を含む）だけ 1 件ずつ進めて 1 件の後に休む。応答中でなければ、行の読み込みのスレッドは排他を取らずに並んで進む。読み始めた後に待ちを受けた行は、次の 1 件から休まない
+      - name: finish_row
+        title: 行の読み込みの済み
+        summary: 行の読み込みの済みをセットし、待っている行が全て済んだ待ち手を済ませる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: index
+            title: 行の位置
+            type: int
+            required: true
+            passing: positional
+            description: 読み込み終えた行の位置
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `_rows_done[index]` をセットする
+          2. `_lock` を持って、待っている行が全て済んだ待ち手を `_waiters` から取り出し、`loop.call_soon_threadsafe` で Future を済ませる（済んだ Future と閉じたループは飛ばす）
+      - name: release
+        title: 全ての待ちの解放
+        summary: 全ての行と読み込みの済みをセットし、待っている待ち手を全て済ませる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `_rows_done` を全てセットし、`_ready` をセットする
+          2. `_lock` を持って `_waiters` を取り出して空にし、待ち手ごとに `loop.call_soon_threadsafe` で Future を済ませる（済んだ Future と閉じたループは飛ばす）
+      - name: wait_id
+        title: ID の行の待ち
+        summary: 読み込みの間に、まだ読み込んでいない行の ID を参照した場合、その行の読み込みを待つ
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: source_id
+            title: 配信元の ID
+            type: str
+            required: true
+            passing: positional
+            description: 引いた配信元の ID
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `source_id` を指す行（`wait_for` の手順 2 と同じ決め方）に読み込みの済んでいない行が無ければ戻る
+          2. `_lock` を持ってその行を `_requested` に足し、行の `_rows_done` を待つ（スレッドを止める）
+      - name: loading_statuses
+        title: 読み込み中を含めた状態
+        summary: 読み込みの済んだ行の状態と、読み込みが終わっていない行の `loading` を `sources[]` の順に返却する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: statuses
+            title: 状態
+            type: list[SourceStatus]
+            required: true
+            passing: positional
+            description: 配信元の一覧の今の状態
+        returns:
+          type: list[SourceStatus]
+          description: 行の順の状態
+        process: |-
+          1. `_lock` を持って `_rows` と `_rows_done` を取り、`statuses`を行の位置で引き当てる
+          2. 行ごとに、状態があればその状態、無ければ `SourceStatus(id=行の id（無ければ sources[{n}]）, index=位置, status="loading", config=行の config)` を並べて返す
+          3. `load` を呼ぶ前（`_rows` が空）は空を返す
+notes:
+  配置: 配信元の一覧のうち、読み込みの待ちだけを持つため
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `RowWaiters`（行ごとの読み込みの済みと、読み込みを待つ要求の Future） | 待ち・waiter・Future・Event・call_soon_threadsafe・requested | registry.py の `_waiters`・`_requested`・`_rows_done`・`_rows_started`・`_ready` と処理。[文書の MCP の組み立て](id:MOD-94) の `_loads`（ワークツリーごとの読み込みの Future）は同じワークツリーの同時の読み込みを 1 つにするだけで、行の位置ごとの待ちと読む順の前倒しを持たない。[裏の処理の関所](id:MOD-147-1) は応答中に裏の処理を譲らせるだけで、待ち手を持たない | 既存を移動する（registry.py の状態と処理を、行の読み込みの待ちだけを持つクラスへ分ける） |
+  単体テスト: このファイルのクラスは [配信元の一覧](id:MOD-69#classes[SourceRegistry]) の内部の状態で、単体テストは配信元の一覧の単体テスト（`tests/unit/project_index/features/sources/test_registry.py`）で確認する
+visibility: internal
+tags:
+  - name: topic:配信元
+    main: true
+  - name: topic:レジストリ
+  - name: topic:端末
+  - name: action:読み込み

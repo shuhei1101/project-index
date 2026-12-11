@@ -318,6 +318,28 @@ def test_rows_reload_when_definition_changed(
     assert [_ids(result.documents) for result in results] == [["n1"], ["n2"], ["n1"], ["n2"]]
 
 
+def test_rows_when_other_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """配信元の ID が違えば別に読む（正常系）。"""
+    # 準備
+    (tmp_path / "data").mkdir()
+    _create_notes(tmp_path / "data/notes.db", [_N1])
+    calls: list[str] = []
+    original = sqlite_rows_module.read_rows
+
+    def counting(source_root: Path, source_id: str, table: DocumentTable) -> SqliteRows:
+        calls.append(source_id)
+        return original(source_root, source_id, table)
+
+    monkeypatch.setattr(sqlite_rows_module, "read_rows", counting)
+    cache = SqliteRowCache()
+    table = _notes_table()
+    # 実行
+    cache.rows(tmp_path, "a", table)
+    cache.rows(tmp_path, "b", table)
+    # 検証
+    assert calls == ["a", "b"]
+
+
 def test_rows_when_file_appears(tmp_path: Path) -> None:
     """開けなかったファイルを配置した後は読む（正常系）。"""
     # 準備

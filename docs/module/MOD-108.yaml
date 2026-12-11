@@ -33,7 +33,8 @@ diagrams:
         click YAMLを読めない href "id:MOD-104#classes[YamlLoadError]"
         click 往復編集の読み込み href "id:MOD-104#functions[load_roundtrip]"
 notes:
-  例外の配置先: どの分類の関数も、呼び出し側へ返す失敗は `shared/errors.py` の子クラスで送る。スクリプトの実行の失敗（共通の child_process.py）と YAML を読めないことは、それぞれの分類の例外で送り、呼び出し側が `Violation` か本文の誤りに変える。
+  例外の配置先: |-
+    どの分類の関数も、呼び出し側へ返す失敗は `shared/errors.py` の子クラス（直コミットのエラーは `shared/commit_errors.py`）で送る。スクリプトの実行の失敗（共通の child_process.py）と YAML を読めないことは、それぞれの分類の例外で送り、呼び出し側が `Violation` か本文の誤りに変える。
   受け持つこと: 端末の設定の API への書き込みの要求のオリジンの確認も受け持つ。
   名前の付いた型: |-
     YAML・JSON から読み込んだ値は `Any` でなく [YAML の値](id:MOD-266#data_models[YamlValue])・[YAML のオブジェクト](id:MOD-266#data_models[YamlObject])・[YAML の読み取り専用のマッピング](id:MOD-266#data_models[YamlMapping]) で受ける。
@@ -42,4 +43,34 @@ notes:
     JSON に書き出すだけの値（エラーの詳細・problem+json の追加の値・MCP の結果の項目の値・プロンプトの変数）は `dict[str, object]`・`Mapping[str, object]` で受ける。
     `src/`・`tests/`・`plugins/project-index/hooks/` は明示した `Any` を持たず、basedpyright のベースラインを使用しない。
   設定と環境変数: プロセスの環境変数を参照するのは [設定](id:MOD-347-2#data_models[Settings]) と [子プロセスの環境変数](id:MOD-347-3#functions[child_process_env]) だけにする。ruff の `TID251` の `banned-api` で `os.environ` を禁止し、`project_index/shared/settings.py`・`project_index/shared/child_env.py`・`plugins/project-index/hooks/`（標準ライブラリだけで動くフック）を `per-file-ignores` で除外する。ログは [JSON Lines のフォーマッタ](id:MOD-347-1#data_models[JsonLinesFormatter]) で出力する
+  ファイルの分け方: |-
+    <!-- table: {"kind": "data"} -->
+
+    | ファイル | 受け持つこと |
+    | --- | --- |
+    | [child_process.py](id:MOD-88) | 子プロセスの制限時間つきの実行と、実行できるかの確認 |
+    | [origin.py](id:MOD-96) | 端末の設定の API への、ブラウザからの別のオリジンの書き込みの確認 |
+    | [api_model.py](id:MOD-97) | 読み取り API の DTO の基底（キーは camelCase） |
+    | [deadline.py](id:MOD-129) | 1 回のツールの呼び出しの書き込みの期限・応答の上限と、取り消しの合図 |
+    | [background.py](id:MOD-147-1) | 要求の応答中に裏の検査と書き出しが使用する時間を抑える関所 |
+    | [runtime.py](id:MOD-236-1) | 文書の MCP・読み取り API と管理の MCP の専用の実行スロットと、稼働中の記録 |
+    | [errors.py](id:MOD-98) | `ProjectIndexError` と、MCP・読み取り API が返すエラーの階層 |
+    | [commit_errors.py](id:MOD-356-34) | 直コミットのエラーの階層 |
+    | [files.py](id:MOD-99) | 一時ファイルからのファイルの置き換え |
+    | [hashing.py](id:MOD-100) | 内容のハッシュ（文書のバージョン） |
+    | [lru.py](id:MOD-356-39) | 件数の上限を超えたら使用した順の古いキーから捨てる辞書 |
+    | [paths.py](id:MOD-101) | 作業場所の glob の照合とパスの正規化 |
+    | [narrowing.py](id:MOD-128) | YAML・JSON から読んだ値の辞書・配列への絞り込み |
+    | [schema_check.py](id:MOD-102) | JSON Schema の違反を、項目のパスつきの `Violation` にする |
+    | [version.py](id:MOD-103) | 動いているプロセスが起動した時点の project-index のバージョン |
+    | [yaml_io.py](id:MOD-104) | YAML の読み込みと、往復編集の読み書き |
+    | [exit_codes.py](id:MOD-352-1) | `project-index` のコマンドが返却する終了コード |
+    | [schema_refs.py](id:MOD-352-3) | JSON Schema の `$ref` の参照先の中身での置き換え |
+    | [logger.py](id:MOD-347-1) | ログを JSON Lines の 1 行にするフォーマッタと、モジュールごとのロガーの取得 |
+    | [settings.py](id:MOD-347-2) | 環境変数と端末の設定の値を優先順位つきで重ねる Settings |
+    | [child_env.py](id:MOD-347-3) | 子プロセスへ引き継ぐ環境変数の組み立て |
+    | [json_types.py](id:MOD-266) | YAML・JSON から読み込んだ値の再帰の型エイリアス |
+    | [source_access.py](id:MOD-350-1) | 作業場所から使える配信元と権限の型 |
+
+    <!-- /table -->
 visibility: internal

@@ -10,14 +10,11 @@ from project_index.features.documents.types import Document
 from project_index.features.write.direct_commit import (
     DIRECT_COMMIT_MARGIN_SEC,
     DIRECT_COMMIT_PUSH_SEC,
-    CommitPlan,
 )
 from project_index.features.write.secrets import secret_findings
 from project_index.shared.child_process import ScriptError, run_script
-from project_index.shared.errors import (
-    DirectCommitGeneratorError,
-    Violation,
-)
+from project_index.shared.commit_errors import DirectCommitGeneratorError
+from project_index.shared.errors import Violation
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -27,6 +24,7 @@ if TYPE_CHECKING:
         DirectCommitConfig,
         DocumentTable,
     )
+    from project_index.features.write.commit_plan import CommitPlan
     from project_index.features.write.delete_apply import DeletedDocuments
     from project_index.features.write.dispatch import AppliedOperations
     from project_index.features.write.session import WriteSession

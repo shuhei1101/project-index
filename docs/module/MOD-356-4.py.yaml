@@ -1,0 +1,185 @@
+id: MOD-356-4
+title: 索引のサーバー / 文書のストア / file_cache.py
+lead: '`ref` の無い読む場所のファイルごとの読み込みの結果のキャッシュを受け持ち、文書のストアの file_cache.py を修正するときに参照する。'
+classes:
+  - name: FileCache
+    title: ファイルのキャッシュ
+    container: project_index/features/documents/file_cache.py
+    usecase: 共通
+    role: キャッシュ
+    summary: '`ref` の無い読む場所のファイルごとの読み込みの結果を、更新日時と大きさでキャッシュする'
+    kind: クラス
+    properties:
+      - name: gate
+        title: 裏の処理の関所
+        type: BackgroundGate
+        access: 公開
+        description: 初期化の引数 `gate` で受け取る（文書のストアの `gate`）。ファイル 1 件ごとの照合と読み込みを裏の処理の 1 件にする
+      - name: _lock
+        title: 排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: キャッシュの辞書の読み書きを守る（ファイルの読み込みはロックの外で行う）
+      - name: _files
+        title: ファイルのキャッシュ
+        type: dict[tuple[Path, str, str], tuple[int, int, list[Document], list[LoadProblem], tuple[tuple[str, int, int], ...]]]
+        access: 内部 (_)
+        description: (絶対パス, 文書の行の ID, 文書の行の定義のハッシュ) → (更新日時, 大きさ, 文書, 理由, 文書が指す本文のファイルの (パス, 更新日時, 大きさ) のパスの順の並び)
+      - name: _seen_keys
+        title: 読んだ場所ごとの収集のキー
+        type: dict[tuple[Path, frozenset[str]], set[tuple[Path, str, str]]]
+        access: 内部 (_)
+        description: (読むフォルダ, 読んだ行の ID の集合) → 前回の読み込みの収集で当たった `_files` のキー。`discard` で、前回あって今回無いキーだけを捨てるために使う。辞書の読み書きは `_lock` の中でする
+      - name: _keys_by_path
+        title: パスごとのキー
+        type: dict[Path, set[tuple[Path, str, str]]]
+        access: 内部 (_)
+        description: 絶対パス → そのパスを持つ `_files` のキー（行ごと）。`invalidate` が `_files` 全体をたどらずに引く。`_files` へ入れる・捨てるときに一緒に更新する
+    methods:
+      - name: load_table
+        title: 行のファイルの読み込み
+        summary: 1 つの文書の行のファイルを集め、変わったファイルだけ再読み込みする
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: root
+            title: 読むフォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: ファイルを読むフォルダ
+          - name: table
+            title: 文書の行
+            type: DocumentTable
+            required: true
+            passing: positional
+            description: 読む文書の行
+          - name: source_id
+            title: 配信元の ID
+            type: str
+            required: true
+            passing: positional
+            description: 文書に付ける配信元の ID
+          - name: dates
+            title: ファイルの日時
+            type: dict[str, FileDates]
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス → 履歴の『ファイルの日時』
+          - name: files
+            title: たどったファイル
+            type: Sequence[str]
+            required: true
+            passing: positional
+            description: 読むフォルダをたどったパス
+          - name: collected
+            title: 集め済みのパス
+            type: Sequence[str] | None
+            required: false
+            default: None
+            passing: positional
+            description: 『ファイルの収集』の結果。`None` なら `files` から行の範囲で集める
+        returns:
+          type: tuple[list[Document], list[LoadProblem], set[FileKey]]
+          description: 文書・読めなかったファイル・今回該当したキャッシュのキー
+        process: |-
+          1. 行の『ファイルの収集』で `files` からファイルを集める（`collected` があれば集めずにそれを使う）
+          2. 集めたファイルごとに `gate.each` の中で `stat` を取り、`_files` を (絶対パス, 行の ID, 行の定義のハッシュ) で引く
+             - 更新日時と大きさが同じで、理由に `missing_body_file` が無く、本文のファイルの (パス, 更新日時, 大きさ) も同じならキャッシュした結果を使う
+             - それ以外は『ファイルの読み込み』で読んで `_files` と `_keys_by_path` を置き換える
+          3. 文書・読めなかったファイルと、該当したキーを返却する
+      - name: discard
+        title: 当たらなかったファイルの破棄
+        summary: 前回の読み込みで当たり今回該当しなかったファイルのキャッシュだけを捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: root
+            title: 読むフォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: 読んだフォルダ
+          - name: kind_ids
+            title: 読んだ行の ID
+            type: set[str]
+            required: true
+            passing: positional
+            description: 今回読んだ文書の行の ID の集合
+          - name: seen_keys
+            title: 該当したキー
+            type: set[FileKey]
+            required: true
+            passing: positional
+            description: '`load_table` が返した、今回該当したキーの和'
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `_seen_keys` を (`root`, `kind_ids`) で引き、前回の収集で当たり今回（`seen_keys`）当たらなかった `_files` のキーだけを削除する（削除されたファイルと、行の定義が変わる前のキー。`_keys_by_path` からも除く）
+          2. `seen_keys` で `_seen_keys` を置き換える。`_files` 全体はたどらず、たどったキーの数（前回のキーの数）を今の要求の記録に足す（`current_record().add_scanned`。要求の外なら足さない）
+      - name: invalidate
+        title: 書き込んだファイルの破棄
+        summary: 指したパスのファイルのキャッシュを捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: paths
+            title: 書き込んだファイル
+            type: set[Path]
+            required: true
+            passing: positional
+            description: 捨てるファイルの絶対パス
+        returns:
+          type: None
+          description: なし
+        process: 1. パスごとに `_keys_by_path` でキーを検索し、`_files` と `_keys_by_path` から除く（`_files` 全体はたどらない）
+      - name: clear
+        title: 全ての破棄
+        summary: ファイルのキャッシュを全て捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: None
+          description: なし
+        process: 1. `_files`・`_seen_keys`・`_keys_by_path` を空にする
+functions:
+  - name: table_hash
+    title: 行の定義のハッシュ
+    kind: 関数
+    container: project_index/features/documents/file_cache.py
+    usecase: 共通
+    role: 変換
+    summary: 文書の行の定義の全ての項目から作るハッシュを返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: ハッシュを作る文書の行の定義
+    returns:
+      type: str
+      description: '`DocumentTable` の `repr` の SHA-256 の 16 進の文字列'
+    process: 1. `repr(table)` を UTF-8 にした SHA-256 の 16 進の文字列を返却する
+notes:
+  配置: 文書のストアのキャッシュのうち、作業ツリーのファイルの照合だけを持つため
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `table_hash`（文書の行の定義のハッシュ） | 定義のハッシュ・table_hash・sha256・value_hash | store.py の `_table_hash`。[値のハッシュ](id:MOD-100#functions[value_hash]) は JSON にできる値の 6 桁のバージョンで、`DocumentTable` の `repr` を全桁で比べる用途と意味が違う。[SQLite の表の行の定義のハッシュ](id:MOD-237) は `sqlite`・`metadata`・`alias_type` と id だけのハッシュで、対象の項目が違う | 既存を移動する（store.py の `_table_hash` を、ファイルのキャッシュとワークツリーのたどりの両方が使用するため公開にして移す） |
+    | `FileCache`（`ref` の無い読む場所のファイルごとの読み込みの結果のキャッシュ） | ファイル・キャッシュ・st_mtime_ns・stat・更新日時・大きさ | store.py の `_files`・`_seen_keys`・`_keys_by_path` と処理。[SQLite のファイルの署名](id:MOD-237#data_models[SqliteSignature]) と配信元の読み込みの `_file_stamp` は 1 ファイルの (更新日時, 大きさ) を取るだけで、読み込みの結果と行ごとのキーを持たない | 既存を移動する（store.py の状態と処理を、作業ツリーのファイルの照合だけを持つクラスへ分ける） |
+  単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
+visibility: internal
+tags:
+  - name: topic:キャッシュ
+    main: true
+  - name: topic:文書
+  - name: topic:データストア
+  - name: action:読み込み

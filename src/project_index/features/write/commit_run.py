@@ -7,12 +7,12 @@ import dataclasses
 from typing import TYPE_CHECKING
 
 from project_index.features.seen.types import SessionKey
-from project_index.features.write.direct_commit import (
+from project_index.features.write.commit_plan import (
     CommitPlan,
     DirtyFiles,
     check_clean,
-    run_direct_commit,
 )
+from project_index.features.write.direct_commit import run_direct_commit
 from project_index.features.write.types import (
     CommitSpec,
     DeleteRequest,

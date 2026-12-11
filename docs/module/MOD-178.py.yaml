@@ -1,6 +1,6 @@
 id: MOD-178
 title: 索引のサーバー / 書き込み / direct_commit.py
-lead: 直コミットの書き込む先の決定と、取得・確認・コミット・プッシュ・照合・戻しを受け持ち、書き込みの direct_commit.py を修正するときに参照する。
+lead: 直コミットの取得・コミット・プッシュ・照合・戻しを受け持ち、書き込みの direct_commit.py を修正するときに参照する。
 visibility: internal
 test_files:
   - tests/unit/project_index/features/write/test_direct_commit.py
@@ -52,48 +52,6 @@ constants:
     summary: 取得とプッシュをするリモート（呼び出しで上書きしない）
     value: '"origin"'
 data_models:
-  - name: CommitPlan
-    title: 直コミットの計画
-    container: project_index/features/write/direct_commit.py
-    usecase: 直コミット
-    role: 値オブジェクト
-    summary: 1 回の直コミットの配信元・ブランチ・ワークツリー・リポジトリ・説明
-    properties:
-      - name: source_id
-        title: 配信元の ID
-        type: str
-        description: 直コミットする配信元
-      - name: branch
-        title: コミットするブランチ
-        type: str
-        description: '`commit.branch`、省くと `direct_commit.branch`'
-      - name: worktree
-        title: ワークツリー
-        type: Path
-        description: ブランチを HEAD が指すワークツリーの直下
-      - name: repo
-        title: リポジトリ
-        type: Path
-        description: '`git rev-parse --git-common-dir` の絶対パス。排他の単位'
-      - name: message
-        title: コミットの説明
-        type: str
-        description: '`commit.message`'
-      - name: base
-        title: 配信元のフォルダ
-        type: Path
-        description: ワークツリーの中の配信元のフォルダ（権限と作業場所の `base_of`）。生成物とみなすパスの範囲
-  - name: DirtyFiles
-    title: 未コミットの変更の控え
-    container: project_index/features/write/direct_commit.py
-    usecase: 直コミット
-    role: 値オブジェクト
-    summary: 書き込みの前にワークツリーにあった未コミットの変更のパスと内容のハッシュ
-    properties:
-      - name: hashes
-        title: パスとハッシュ
-        type: dict[str, str | None]
-        description: ワークツリーの直下からのパス → 内容のハッシュ（削除されたファイルは `None`）
   - name: PushOutcome
     title: プッシュの結末
     container: project_index/features/write/direct_commit.py
@@ -111,76 +69,6 @@ data_models:
         default: '""'
         description: git の標準エラーかリモートが返した理由の末尾
 functions:
-  - name: resolve_commit_plan
-    title: 直コミットの書き込む先
-    kind: 関数
-    container: project_index/features/write/direct_commit.py
-    usecase: 直コミット
-    role: 判定
-    summary: 配信元の直コミットの設定と `commit` から、ブランチとそのワークツリーを決める
-    scope: public
-    thread_safe: true
-    args:
-      - name: source
-        title: 配信元
-        type: ServedSource
-        required: true
-        passing: positional
-        description: 書き込む配信元
-      - name: commit
-        title: コミットの指定
-        type: CommitSpec
-        required: true
-        passing: positional
-        description: '`write_docs`・`delete_docs` の `commit`'
-    returns:
-      type: CommitPlan
-      description: 直コミットの計画
-    process: |-
-      1. 配信元の `storage` が `disk`、`config.direct_commit` が `None`、`direct_commit_problems` に許可する種類の欠けがある場合、`DirectCommitNotConfiguredError` を送る
-      2. ブランチを `commit.branch`（`None` は `direct_commit.branch`）にする
-         - `direct_commit.branch` と違い、`direct_commit.branches` のどの名前・glob（`fnmatch`）にも該当しない場合、`BranchNotAllowedError` を送る
-      3. `worktree list --porcelain` を呼び（gitの実行）、`branch refs/heads/{ブランチ}` を持ち `find_worktree` で配信元のワークツリーに該当する行を選ぶ
-         - 無い場合、`CommitWorktreeNotFoundError` を送る
-      4. `rev-parse --path-format=absolute --git-common-dir` でリポジトリを、`base_of` でワークツリーの中の配信元のフォルダを求め、計画を返却する
-    exceptions:
-      - name: DirectCommitNotConfiguredError
-        condition: 直コミットの設定が無い・disk の配信元・許可する種類が `documents[]` に無い
-        message: '`{配信元} は直コミットを使用できません: {理由}`'
-      - name: BranchNotAllowedError
-        condition: ブランチが上書きできない
-        message: '`{ブランチ} は {配信元} の直コミットで上書きできないブランチです`'
-      - name: CommitWorktreeNotFoundError
-        condition: ブランチのワークツリーが無い
-        message: '`{ブランチ} を指すワークツリーがありません`'
-    unit_tests:
-      - name: test_resolve_commit_plan
-        case: 正常
-        summary: 既定のブランチと上書きしたブランチ
-        condition: '`develop` と `data` のワークツリーを持ち `branches: [data]` の一時リポジトリ。`branch` を省く・`data`'
-        mock: なし（一時フォルダで `git init`）
-        expected: それぞれのブランチのワークツリーと、共通のリポジトリの計画
-      - name: test_resolve_commit_plan_when_not_configured
-        case: 異常
-        summary: 設定が無い・disk・種類の欠け
-        condition: '`direct_commit` の無い配信元、`storage: disk` の配信元、`direct_commit_problems` を持つ配信元'
-        mock: なし
-        expected: どれも `DirectCommitNotConfiguredError`
-        exception: 直コミットの設定が無い・disk の配信元・許可する種類が `documents[]` に無い
-      - name: test_resolve_commit_plan_when_branch_not_allowed
-        case: 異常
-        summary: 上書きできないブランチ
-        condition: '`branch: master`'
-        mock: なし
-        expected: '`BranchNotAllowedError`'
-        exception: ブランチが上書きできない
-      - name: test_resolve_commit_plan_when_worktree_missing
-        case: 異常
-        summary: ワークツリーの無いブランチ
-        condition: '`direct_commit.branch: main` で `main` のワークツリーが無い'
-        mock: なし
-        expected: '`CommitWorktreeNotFoundError`'
-        exception: ブランチのワークツリーが無い
   - name: sync_worktree
     title: ワークツリーの取り込み
     kind: 関数
@@ -256,75 +144,6 @@ functions:
         mock: なし
         expected: '`UncommittedChangesError` に `memo.txt`'
         exception: 未コミットの変更が取り込む変更と重なる
-  - name: snapshot_dirty
-    title: 未コミットの変更の控え
-    kind: 関数
-    container: project_index/features/write/direct_commit.py
-    usecase: 直コミット
-    role: 読み取り
-    summary: 書き込みの前のワークツリーの未コミットの変更（追跡していないファイルを含む）のパスと内容のハッシュを控える
-    scope: public
-    thread_safe: false
-    args:
-      - name: plan
-        title: 計画
-        type: CommitPlan
-        required: true
-        passing: positional
-        description: 直コミットの計画
-    returns:
-      type: DirtyFiles
-      description: 控え
-    process: |-
-      1. `status --porcelain=v1 -z --untracked-files=all --no-renames` を呼ぶ
-      2. 出た行のパスごとに、ファイルがあれば内容のハッシュ、無ければ `None` を控えて返す
-    unit_tests:
-      - name: test_snapshot_dirty
-        case: 正常
-        summary: 書き換えたファイルと追跡していないファイル
-        condition: '`memo.txt` を書き換え、`new.txt` を作ったワークツリー'
-        mock: なし
-        expected: '`memo.txt`・`new.txt` の 2 件とそれぞれのハッシュ'
-  - name: check_clean
-    title: 未コミットの変更の確認
-    kind: 関数
-    container: project_index/features/write/direct_commit.py
-    usecase: 直コミット
-    role: 判定
-    summary: これから書き込むファイルに未コミットの変更が無いことを確かめる
-    scope: public
-    thread_safe: true
-    args:
-      - name: dirty
-        title: 控え
-        type: DirtyFiles
-        required: true
-        passing: positional
-        description: 書き込みの前の控え
-      - name: paths
-        title: 書き込むファイル
-        type: Iterable[str]
-        required: true
-        passing: positional
-        description: ワークツリーの直下からのパス（本文のファイル・削除するファイルを含む）
-    returns:
-      type: None
-      description: '-'
-    process: |-
-      1. `paths` のうち `dirty.hashes` にあるものを集める
-         - 1 つでもある場合、そのパスを添えて `UncommittedChangesError` を送る
-    exceptions:
-      - name: UncommittedChangesError
-        condition: 書き込むファイルに未コミットの変更がある
-        message: '`コミットしていない変更があるファイルには書き込めません: {パス}`'
-    unit_tests:
-      - name: test_check_clean_when_dirty
-        case: 異常
-        summary: 書き込むファイルが控えにある
-        condition: 控えに `docs/n1.yaml`、書き込むファイルに `docs/n1.yaml`
-        mock: なし
-        expected: '`UncommittedChangesError` に `docs/n1.yaml`'
-        exception: 書き込むファイルに未コミットの変更がある
   - name: commit_written
     title: コミット
     kind: 関数
@@ -583,56 +402,6 @@ functions:
         mock: なし
         expected: '`PushFailedError`。HEAD が基点'
         exception: 届かない・結果が不明・時間が残っていない
-  - name: changed_paths
-    title: 変わったパス
-    kind: 関数
-    container: project_index/features/write/direct_commit.py
-    usecase: 直コミット
-    role: 判定
-    summary: 書き込みの前後の控えから、この呼び出しが書き換えたパスと、利用者の変更と見分けられないパスを求める
-    description: '`commit_written`（コミットするパス）と `run_direct_commit`（例外の後に戻すパス）が共有する。'
-    scope: public
-    thread_safe: false
-    args:
-      - name: plan
-        title: 計画
-        type: CommitPlan
-        required: true
-        passing: positional
-        description: 直コミットの計画
-      - name: before
-        title: 控え
-        type: DirtyFiles
-        required: true
-        passing: positional
-        description: 書き込みの前の控え
-      - name: written
-        title: 書き込んだファイル
-        type: list[Path]
-        required: true
-        passing: positional
-        description: 操作が書き込み・削除したファイルの絶対パス（例外の後は空）
-    returns:
-      type: tuple[list[str], list[str]]
-      description: この呼び出しが書き換えたパスと、前の控えにあり内容が変わったパス
-    process: |-
-      1. `snapshot_dirty` で書き込みの後の控えを取る
-      2. 前の控えに無く後にあるパスのうち `plan.base` の配下のものと、`written` のパスを合わせ、書き換えたパスにする（`plan.base` の外で出た差は、他のツール・エディタの変更として含めない）
-      3. 前の控えにあり `plan.base` の配下で内容のハッシュが変わったパスを、見分けられないパスにする
-      4. 両方を返す
-    unit_tests:
-      - name: test_changed_paths
-        case: 正常
-        summary: 配信元のフォルダの配下の差だけ
-        condition: 書き込みの間に、配信元のフォルダの配下に生成物 `docs/index.md`、外に `.claude/tmp.txt` が現れる
-        mock: なし
-        expected: 書き換えたパスが `written` と `docs/index.md` だけで、`.claude/tmp.txt` を含まない
-      - name: test_changed_paths_when_dirty_changed
-        case: 正常
-        summary: 見分けられないパス
-        condition: 前の控えに `docs/index.md`、書き込みの間にその内容が変わる
-        mock: なし
-        expected: 見分けられないパスが `docs/index.md`
 tags:
   - name: topic:直コミット
     main: true

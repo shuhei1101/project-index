@@ -6,14 +6,14 @@ from typing import TYPE_CHECKING
 
 from ruamel.yaml.comments import CommentedMap
 
-from project_index.features.documents.store import not_found_error
-from project_index.features.write.apply import (
-    apply_body,
-    apply_operation,
-    expand_array_keys,
+from project_index.features.documents.pages import not_found_error
+from project_index.features.write.apply import apply_operation
+from project_index.features.write.array_keys import expand_array_keys
+from project_index.features.write.columns import (
     to_columns,
     to_given_keys,
 )
+from project_index.features.write.text_edits import apply_body
 from project_index.features.write.types import (
     SkippedOperation,
     WriteResultItem,

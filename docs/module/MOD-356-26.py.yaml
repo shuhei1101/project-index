@@ -1,0 +1,175 @@
+id: MOD-356-26
+title: 索引のサーバー / 書き込み / text_edits.py
+lead: 文字列の項目の置き換えと本文の適用を受け持ち、書き込みの text_edits.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/write/test_text_edits.py
+functions:
+  - name: apply_body
+    title: 本文の適用
+    kind: 関数
+    container: project_index/features/write/text_edits.py
+    usecase: 書き込み
+    role: 変換
+    summary: 操作の `@body` を本文に当てて、新しい本文を返す
+    scope: public
+    thread_safe: true
+    args:
+      - name: current_body
+        title: 今の本文
+        type: str | None
+        required: true
+        passing: positional
+        description: '`update`・`replace` は今の文書の本文。`create` は `None`'
+      - name: operation
+        title: 操作
+        type: Operation
+        required: true
+        passing: positional
+        description: 当てる操作
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: keyword
+        description: 違反の `path` に付ける `operations` の位置
+    returns:
+      type: str | None
+      description: 新しい本文。本文を変えない操作は `None`
+    process: |-
+      1. `create`・`replace` の `data`、`update` の `set` の `@body` が文字列でなければ、`path` が `operations[{index}].data.@body`（`update` は `set.@body`）の違反で `InvalidArgumentError` を送る
+      2. `create`・`replace` は `data` の `@body`（無ければ `None`）を返す
+      3. `update` は、`set` に `@body` があればその値、無ければ `current_body` を本文にし、`field` が `@body` の `text_edits` を順に当てる。一致の判定と違反は、項目の操作の適用の `text_edits` と同じ（`path` は `operations[{index}].text_edits[{n}].old`）
+      4. `update` で `set` の `@body` も `@body` の `text_edits` も無ければ `None` を返す
+      5. 違反があれば `InvalidArgumentError` で送る
+    exceptions:
+      - name: InvalidArgumentError
+        condition: '`@body` が文字列でないか、`replace_all` が `False` の `@body` の `text_edits` の `old` が 1 か所に一致しない'
+        message: '`引数が正しくありません: {違反の数} 件`'
+    unit_tests:
+      - name: test_apply_body
+        case: 正常
+        summary: create・set・text_edits の本文
+        condition: '`create` の `data.@body` が `本文`、`update` の `set: {@body: x}`、`current_body` が `a\nb` で `text_edits: [{field: @body, old: b, new: c}]`、`set: {name: y}` だけの `update`'
+        mock: なし
+        expected: '`本文`・`x`・`a\nc`・`None`'
+      - name: test_apply_body_when_text_edit_ambiguous
+        case: 異常
+        summary: 本文の old が 2 か所に一致する
+        condition: '`current_body` が `a a`、`index=1` で `text_edits: [{field: @body, old: a, new: b}]`'
+        mock: なし
+        expected: '`InvalidArgumentError` の違反の `path` が `operations[1].text_edits[0].old`'
+        exception: '`replace_all` が `False` の `@body` の `text_edits` の `old` が 1 か所に一致しない'
+      - name: test_apply_body_when_not_string
+        case: 異常
+        summary: 文字列でない @body
+        condition: '`index=0` で、`update` の `set: {@body: null}` と `create` の `data: {id: n2, path: n2.md, @body: 123}`'
+        mock: なし
+        expected: どちらも `InvalidArgumentError` で、違反の `path` が `operations[0].set.@body`・`operations[0].data.@body`
+        exception: '`@body` が文字列でない'
+  - name: apply_text_edits
+    title: 文字列の置き換え
+    kind: 関数
+    container: project_index/features/write/text_edits.py
+    usecase: 共通
+    summary: 文字列の項目の一部を置き換える
+    scope: public
+    is_async: false
+    args:
+      - name: content
+        title: 操作を適用する対象の内容
+        type: YamlObject
+        required: true
+        passing: positional
+        description: 書き換える文書の内容
+      - name: edits
+        title: 文字列の置き換え
+        type: list[TextEdit]
+        required: true
+        passing: positional
+        description: '`text_edits` の並び'
+      - name: schema
+        title: スキーマ
+        type: YamlMapping | None
+        required: true
+        passing: positional
+        description: 文書 1 件の内容に当てるスキーマ（文書のストアの `row_schema`）。`text_edits[].field`・`set`・`add_to`・`remove_from` のキー・`unset` の要素の参照の型の項目のパスの解決と、`remove_from` の配列の `x-key` の取得に使用する
+    returns:
+      type: list[Violation]
+      description: 文字列の項目の一部を置き換える
+    process: |-
+      1. 文字列の項目の一部を置き換える。
+  - name: value_at
+    title: 並びで指した値
+    kind: 関数
+    container: project_index/features/write/text_edits.py
+    usecase: 共通
+    summary: 解いた並びで指した値を返す（解いた並びは必ずたどれる）
+    scope: public
+    is_async: false
+    args:
+      - name: content
+        title: 操作を適用する対象の内容
+        type: YamlMapping
+        required: true
+        passing: positional
+        description: 操作を適用する対象の内容
+      - name: tokens
+        title: キーと位置の並び
+        type: list[str | int]
+        required: true
+        passing: positional
+        description: 解いた項目のパスの並び（必ずたどれる）
+    returns:
+      type: object
+      description: 解いた並びで指した値を返す（解いた並びは必ずたどれる）
+    process: |-
+      1. 解いた並びで指した値を返す（解いた並びは必ずたどれる）。
+  - name: operation_violation
+    title: 操作の違反
+    kind: 関数
+    container: project_index/features/write/text_edits.py
+    usecase: 共通
+    summary: 操作を当てられない違反 1 件を作る
+    scope: public
+    is_async: false
+    args:
+      - name: path
+        title: 違反のパス
+        type: str
+        required: true
+        passing: positional
+        description: 違反の引数のパス
+      - name: rule
+        title: 違反の文
+        type: str
+        required: true
+        passing: positional
+        description: 当てられない理由
+      - name: fix
+        title: 直し方
+        type: str
+        required: false
+        passing: positional
+        default: "''"
+        description: 違反の直し方の案内（無ければ空）
+    returns:
+      type: Violation
+      description: 操作を当てられない違反 1 件を作る
+    process: |-
+      1. 操作を当てられない違反 1 件を作る。
+notes:
+  配置: 操作の適用のうち、文字列の一部の置き換えだけを持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `apply_body` | [apply.py](id:MOD-80) の `apply_body` | 既存を移動する | apply.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `apply_text_edits` | [apply.py](id:MOD-80) の `_text_edits` | 既存を移動する | apply.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `value_at` | [apply.py](id:MOD-80) の `_value_at` | 既存を移動する | apply.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `operation_violation` | [apply.py](id:MOD-80) の `_violation` | 既存を移動する | apply.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+visibility: internal
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+  - name: topic:本文
+  - name: action:置換

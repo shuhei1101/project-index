@@ -1,0 +1,73 @@
+id: MOD-356-9
+title: 索引のサーバー / 文書のストア / dates_cache.py
+lead: Git の配信元のファイルの日時のキャッシュを受け持ち、文書のストアの dates_cache.py を修正するときに参照する。
+classes:
+  - name: FileDatesCache
+    title: ファイルの日時のキャッシュ
+    container: project_index/features/documents/dates_cache.py
+    usecase: 共通
+    role: キャッシュ
+    summary: Git の配信元のファイルの日時を、作業ツリー・commit・配信元の `root` ごとにキャッシュする
+    kind: クラス
+    properties:
+      - name: _lock
+        title: 排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: '`_dates` の読み書きを守る（git の起動はロックの外で行う）'
+      - name: _dates
+        title: 日時のキャッシュ
+        type: dict[tuple[Path, str, str], dict[str, FileDates]]
+        access: 内部 (_)
+        description: (作業ツリー, 解いた commit, 配信元の `root` の `repo_root` からの相対パス) → 配信元の直下からのパスに直した履歴の『ファイルの日時』の結果。commit が変わればキーが変わり、同じリポジトリの `root` の違う配信元を分ける
+    methods:
+      - name: dates
+        title: ファイルの日時
+        summary: Git の配信元のファイルの日時を、配信元の直下からのパスで返却する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: target
+            title: 読む場所
+            type: Target
+            required: true
+            passing: positional
+            description: 読む場所
+          - name: revision
+            title: commit
+            type: str | None
+            required: true
+            passing: positional
+            description: 読む場所の commit。`None` なら作業ツリーの `HEAD`
+        returns:
+          type: dict[str, FileDates]
+          description: 配信元の直下からのパス → 日時。Git でない配信元と commit の無いリポジトリは空
+        process: |-
+          1. 作業ツリー（ワークツリーか `repo_root`）・commit（`revision`。`None` は作業ツリーの `HEAD` を解いた SHA）・配信元の `root` の `repo_root` からの相対パスで `_dates` を引き、あれば返却する
+          2. 無ければ、作業ツリーと commit で履歴の『ファイルの日時』を呼び、配信元の直下からのパスに直してキャッシュして返却する
+      - name: clear
+        title: 全ての破棄
+        summary: 日時のキャッシュを全て捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: None
+          description: なし
+        process: 1. `_dates` を空にする
+notes:
+  配置: 文書のストアのキャッシュのうち、履歴の日時だけを持つため
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `FileDatesCache`（Git の配信元のファイルの日時のキャッシュ） | 日時・dates・FileDates・lru_cache・キャッシュ | store.py の `_dates` と処理。[ファイルの日時](id:MOD-31#functions[file_dates])は git を起動して日時を求める関数で、結果を持たない。同じファイルの `_commit_date` の `functools.lru_cache` は commit 1 つの日時の記憶で、作業ツリー・配信元の `root` ごとのファイルの日時を持たない | 既存を移動する（store.py の状態と処理を、履歴の日時だけを持つクラスへ分ける） |
+  単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
+visibility: internal
+tags:
+  - name: topic:キャッシュ
+    main: true
+  - name: topic:文書
+  - name: topic:データストア
+  - name: topic:履歴
+  - name: tool:git

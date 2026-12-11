@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal
 
 from project_index.features.access.service import resolve_read_targets
-from project_index.features.documents.store import DocumentStore, not_found_error
+from project_index.features.documents.pages import not_found_error
 from project_index.features.history.query import co_changed_files
 from project_index.features.related.graph import walk_related
 from project_index.features.related.suggest import suggest_related
@@ -18,7 +18,10 @@ from project_index.features.related.types import (
     RelatedResult,
 )
 from project_index.features.search.fields import known_fields
-from project_index.features.search.filters import exclusion_of, is_excluded
+from project_index.features.search.search_exclude import (
+    exclusion_of,
+    is_excluded,
+)
 from project_index.features.search.service import excluded_note
 from project_index.features.seen.types import SEEN_MARK, SessionKey
 from project_index.integrations.git import GitError
@@ -31,6 +34,7 @@ from project_index.shared.errors import (
 
 if TYPE_CHECKING:
     from project_index.features.access.types import Target
+    from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import Document
     from project_index.features.seen.store import SeenStore
     from project_index.features.sources.registry import SourceRegistry

@@ -1,0 +1,78 @@
+"""リビジョンを丸ごと読み込んだ結果と、文書のページの索引のキャッシュ。"""
+
+from __future__ import annotations
+
+import threading
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from project_index.features.documents.pages import page_path
+from project_index.features.documents.types import Document, LoadResult
+from project_index.shared.lru import LruDict
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+
+# 配信元ごとに保持するリビジョンの読み込みの結果の数（超えたら最も前に使用したものから捨てる）
+REVISION_LOAD_KEEP = 4
+
+
+@dataclass(slots=True, frozen=True)
+class RevisionLoad:
+    """リビジョンの読み込みの結果と、文書のページの索引。"""
+
+    result: LoadResult
+    # 文書のページのパス → 文書
+    pages: dict[str, Document]
+    # 文書のファイルのパスと本文のファイルのパス → 文書
+    files: dict[str, Document]
+    # (文書のファイルのパスか本文のファイルのパス, 文書の ID) → 文書
+    file_ids: dict[tuple[str, str], Document]
+
+
+class RevisionLoads:
+    """配信元ごとに、commit と行の定義のハッシュの並びごとの読み込みの結果を持つ。"""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        # (`repo_root`, 配信元の ID) → (commit, 行の定義のハッシュの並び) → 読み込みの結果
+        self._revision_loads: dict[
+            tuple[Path, str], LruDict[tuple[str, tuple[str, ...]], RevisionLoad]
+        ] = {}
+
+    def get(
+        self,
+        group: tuple[Path, str],
+        key: tuple[str, tuple[str, ...]],
+        load: Callable[[], LoadResult],
+    ) -> RevisionLoad:
+        """保持した読み込みの結果を返却し、無ければ `load` で読み込んで保持する。"""
+        with self._lock:
+            loads = self._revision_loads.get(group)
+            cached = None if loads is None else loads.get(key)
+        if cached is not None:
+            return cached
+        loaded = _revision_load(load())
+        with self._lock:
+            loads = self._revision_loads.setdefault(group, LruDict(keep=REVISION_LOAD_KEEP))
+            # 上限を超えたら、最も前に使用した commit の結果から捨てる
+            loads.put(key, loaded)
+        return loaded
+
+
+def _revision_load(result: LoadResult) -> RevisionLoad:
+    """読み込みの結果から文書のページの索引を作る（同じキーは先に現れた文書を残す）。"""
+    pages: dict[str, Document] = {}
+    files: dict[str, Document] = {}
+    file_ids: dict[tuple[str, str], Document] = {}
+    for document in result.documents:
+        pages.setdefault(page_path(document), document)
+        for path in (document.path, document.body_path):
+            # 本文のファイルを持たない文書は、文書のファイルのパスだけを索引にする
+            if path is None:
+                continue
+            files.setdefault(path, document)
+            file_ids.setdefault((path, document.id), document)
+    return RevisionLoad(result=result, pages=pages, files=files, file_ids=file_ids)

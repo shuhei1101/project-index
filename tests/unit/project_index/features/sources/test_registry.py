@@ -10,6 +10,7 @@ import pytest
 from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.types import SourceStatus
 from project_index.features.sources import registry as registry_module
+from project_index.features.sources import reload_rows as reload_rows_module
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.sources.types import ServedSource
 from project_index.shared.background import BackgroundGate
@@ -58,7 +59,8 @@ def test_source_registry_reload(
     ) -> object:
         return results[index]
 
-    monkeypatch.setattr(registry_module, "load_source", fake_load)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", fake_load)
     terminal = make_terminal_config(
         sources=[make_entry(f"/tmp/{name}/project-index.yaml", source_id=name) for name in "abc"]
     )
@@ -90,7 +92,8 @@ def test_source_registry_reload_when_duplicate_name(
     ) -> object:
         return make_served_source(id="a"), make_status("a", index)
 
-    monkeypatch.setattr(registry_module, "load_source", fake_load)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", fake_load)
     terminal = make_terminal_config(
         sources=[make_entry("/tmp/x/project-index.yaml"), make_entry("/tmp/y/project-index.yaml")]
     )
@@ -133,7 +136,8 @@ def test_source_registry_reload_when_reading(
             release.wait(timeout=5)
         return source, make_status("a", index)
 
-    monkeypatch.setattr(registry_module, "load_source", blocking_load)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", blocking_load)
     terminal = make_terminal_config(
         sources=[make_entry("/tmp/a/project-index.yaml", source_id="a")]
     )
@@ -303,7 +307,7 @@ def test_source_registry_refresh_later_when_running(
     started = threading.Event()
     release = threading.Event()
     calls: list[str] = []
-    original = registry_module.resolve_ref
+    original = reload_rows_module.resolve_ref
 
     def blocking_resolve_ref(repo_root: Path, ref: str, **kwargs: object) -> object:
         calls.append(ref)
@@ -311,7 +315,7 @@ def test_source_registry_refresh_later_when_running(
         release.wait(timeout=60)
         return original(repo_root, ref, **kwargs)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(registry_module, "resolve_ref", blocking_resolve_ref)
+    monkeypatch.setattr(reload_rows_module, "resolve_ref", blocking_resolve_ref)
     # 実行
     first = registry.refresh_later(["a"])
     started.wait(timeout=60)
@@ -370,7 +374,8 @@ def test_source_registry_reload_when_loading(
         release.wait(timeout=5)
         return make_served_source(id="a"), make_status("a", index)
 
-    monkeypatch.setattr(registry_module, "load_source", blocking_load)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", blocking_load)
     terminal = make_terminal_config(
         sources=[make_entry("/tmp/a/project-index.yaml", source_id="a")]
     )
@@ -423,7 +428,8 @@ def test_source_registry_reload_when_failed(
         msg = "読めない"
         raise RuntimeError(msg)
 
-    monkeypatch.setattr(registry_module, "load_source", failing_load)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", failing_load)
     terminal = make_terminal_config(
         sources=[make_entry("/tmp/a/project-index.yaml", source_id="a")]
     )
@@ -527,7 +533,8 @@ def test_source_registry_load(
     ) -> object:
         return results[index]
 
-    monkeypatch.setattr(registry_module, "load_source", fake_load)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", fake_load)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b", "c"))
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     # 実行
@@ -552,7 +559,8 @@ def test_source_registry_load_when_schema_ref(
     """行ごとの読み込みに、端末の設定から作ったほかの配信元の引き当てを渡す（正常系）。"""
     # 準備
     loader = _Loader(make_served_source, make_status)
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b"))
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     # 実行
@@ -611,7 +619,8 @@ def test_source_registry_load_when_row_loading(
     """読み込んだ行は、他の行の読み込み中でも引ける（正常系）。"""
     # 準備
     loader = _Loader(make_served_source, make_status, blocked=("b",))
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b"))
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
@@ -637,14 +646,15 @@ def test_source_registry_load_when_slow_row(
     """読み込みの遅い行がほかの行の読み込みを止めない（正常系）。"""
     # 準備
     loader = _Loader(make_served_source, make_status, blocked=("slow",))
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "slow", "a"))
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
     loader.entered["slow"].wait(timeout=5)
     # 実行
-    a_done = registry._rows_done[1].wait(timeout=5)
+    a_done = registry._row_waiters._rows_done[1].wait(timeout=5)
     result = registry.get("a")
     loading = registry.loading
     loader.release["slow"].set()
@@ -666,7 +676,8 @@ def test_source_registry_statuses_with_loading(
     """読み込み中の行を loading で並べる（正常系）。"""
     # 準備
     loader = _Loader(make_served_source, make_status, blocked=("b",))
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     entries = [
         make_entry("/tmp/a/project-index.yaml", source_id="a"),
         make_entry("/tmp/b/project-index.yaml", source_id=None),
@@ -676,7 +687,7 @@ def test_source_registry_statuses_with_loading(
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
     loader.entered["b"].wait(timeout=5)
-    registry._rows_done[0].wait(timeout=5)
+    registry._row_waiters._rows_done[0].wait(timeout=5)
     # 実行
     result = registry.statuses_with_loading()
     statuses = registry.statuses()
@@ -702,7 +713,8 @@ def test_source_registry_load_when_requested(
     # 準備
     monkeypatch.setattr(registry_module, "LOAD_WORKERS", 1)
     loader = _Loader(make_served_source, make_status, blocked=("a", "b"))
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b", "c"))
     waiting = threading.Event()
     registry = SourceRegistry(
@@ -740,7 +752,8 @@ def test_source_registry_load_when_row_failed(
     """行の読み込みが例外で止まっても、その行を配信せずに残りの行を読み込む（異常系）。"""
     # 準備
     loader = _Loader(make_served_source, make_status, failing=("broken",))
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "broken", "sample"))
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
 
@@ -773,7 +786,8 @@ def test_source_registry_load_when_duplicate_loaded_later(
     from project_index.features.settings.types import SourceScope
 
     loader = _Loader(make_served_source, make_status, blocked=("z",), names={"x": "a", "y": "a"})
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     terminal = make_terminal_config(
         sources=[
             make_entry("/tmp/z/project-index.yaml", source_id="z"),
@@ -819,7 +833,8 @@ def test_source_registry_load_when_duplicate_loaded_later_with_on_rebuilt(
     from project_index.features.settings.types import SourceScope
 
     loader = _Loader(make_served_source, make_status, blocked=("z",), names={"x": "a", "y": "a"})
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     terminal = make_terminal_config(
         sources=[
             make_entry("/tmp/z/project-index.yaml", source_id="z"),
@@ -863,7 +878,8 @@ def test_source_registry_load_when_duplicate_loaded_earlier_with_on_rebuilt(
     """先の行が先に読み込まれて ID が重なると、入れ替えた後の処理を呼ばない（正常系）。"""
     # 準備
     loader = _Loader(make_served_source, make_status, names={"x": "a", "y": "a"})
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "x", "y", with_id=False))
     rebuilt: list[ServedSource] = []
     registry = SourceRegistry(
@@ -889,7 +905,8 @@ def test_source_registry_wait_for(
     """指す行の読み込みだけを待つ（正常系）。"""
     # 準備
     loader = _Loader(make_served_source, make_status, blocked=("b",))
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b"))
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     observed: dict[str, object] = {}
@@ -924,7 +941,8 @@ def test_source_registry_wait_for_when_cwd(
     from project_index.features.settings.types import SourceScope
 
     loader = _Loader(make_served_source, make_status, blocked=("b",))
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     terminal = make_terminal_config(
         sources=[
             make_entry(
@@ -966,7 +984,8 @@ def test_source_registry_wait_for_when_id_less_row(
     """ID を持たない行は、ID で指す要求でも待つ（正常系）。"""
     # 準備
     loader = _Loader(make_served_source, make_status, blocked=("m",), names={"m": "n"})
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     terminal = make_terminal_config(
         sources=[
             make_entry("/tmp/a/project-index.yaml", source_id="a"),
@@ -1004,7 +1023,8 @@ def test_source_registry_wait_for_when_cancelled(
     """取り消された待ちを外す（正常系）。"""
     # 準備
     loader = _Loader(make_served_source, make_status, blocked=("b",))
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b"))
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     observed: dict[str, object] = {}
@@ -1020,7 +1040,7 @@ def test_source_registry_wait_for_when_cancelled(
             await task
         except asyncio.CancelledError:
             observed["cancelled"] = True
-        observed["waiters"] = list(registry._waiters)
+        observed["waiters"] = list(registry._row_waiters._waiters)
         loader.release["b"].set()
         await asyncio.to_thread(worker.join, 5)
 
@@ -1042,7 +1062,8 @@ def test_source_registry_get_when_row_loading(
     # 準備
     monkeypatch.setattr(registry_module, "LOAD_WORKERS", 1)
     loader = _Loader(make_served_source, make_status, blocked=("a",))
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "b"))
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
@@ -1073,7 +1094,8 @@ def test_source_registry_reload_changed(
     """変わった行だけを読み込む（正常系）。"""
     # 準備
     loader = _Loader(make_served_source, make_status)
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     registry = SourceRegistry(exclusion_check=search_exclude_violations)
     registry.reload(make_terminal_config(sources=_entries(make_entry, "a", "b")))
     before = registry.get("a")
@@ -1100,7 +1122,8 @@ def test_source_registry_reload_changed_when_added(
     """追加した行だけを読み込む（正常系）。"""
     # 準備
     loader = _Loader(make_served_source, make_status)
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     registry = SourceRegistry(exclusion_check=search_exclude_violations)
     registry.reload(make_terminal_config(sources=_entries(make_entry, "a")))
     loader.order.clear()
@@ -1121,7 +1144,8 @@ def test_source_registry_reload_changed_when_deleted(
     """削除した行の配信元を除き、後ろの行の位置を詰める（正常系）。"""
     # 準備
     loader = _Loader(make_served_source, make_status)
-    monkeypatch.setattr(registry_module, "load_source", loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", loader)
     registry = SourceRegistry(exclusion_check=search_exclude_violations)
     registry.reload(make_terminal_config(sources=_entries(make_entry, "a", "b", "c")))
     loader.order.clear()
@@ -1155,7 +1179,8 @@ def test_source_registry_reload_changed_when_not_served(
         order.append(str(entry.id))
         return results[str(entry.id)]
 
-    monkeypatch.setattr(registry_module, "load_source", fake_load)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", fake_load)
     registry = SourceRegistry(exclusion_check=search_exclude_violations)
     terminal = make_terminal_config(sources=_entries(make_entry, "a", "broken"))
     registry.reload(terminal)
@@ -1249,11 +1274,13 @@ def test_source_registry_load_when_gated(
 
     # 実行
     monkeypatch.setattr(registry_module, "LOAD_WORKERS", 1)
-    monkeypatch.setattr(registry_module, "load_source", gated_loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", gated_loader)
     with gate.foreground():
         asyncio.run(scenario())
     monkeypatch.setattr(registry_module, "LOAD_WORKERS", 2)
-    monkeypatch.setattr(registry_module, "load_source", idle_loader)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", idle_loader)
     idle_registry.load(make_terminal_config(sources=_entries(make_entry, "b", "c")))
     # 検証
     assert gated_loader.inside == {"a": [False, False], "b": [True, True]}

@@ -4,17 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from project_index.features.documents.fields import (
-    get_field,
-)
+from project_index.features.documents.field_paths import get_field
 from project_index.features.documents.loader import (
     lacks_body_file,
     resolve_body_path,
 )
-from project_index.features.write.apply import (
-    BODY_KEY,
-    apply_body,
-)
+from project_index.features.write.text_edits import BODY_KEY, apply_body
 from project_index.shared.errors import (
     ValidationFailedError,
     Violation,

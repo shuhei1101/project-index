@@ -15,12 +15,12 @@ from project_index.features.write.commit_documents import (
     finish_commit_documents,
 )
 from project_index.features.write.commit_target import write_lock_keys
-from project_index.features.write.source_config import read_source_config_file
-from project_index.features.write.types import (
+from project_index.features.write.commit_types import (
     CommitDocumentsBody,
     CommitDocumentsResponse,
     SourceConfigFileResponse,
 )
+from project_index.features.write.source_config import read_source_config_file
 from project_index.server.deps import HandlersDep
 from project_index.server.error_handlers import PROBLEM_RESPONSES, problem_of
 from project_index.server.origin import require_same_origin
@@ -29,7 +29,10 @@ from project_index.shared.errors import SourceNotServedError, UnknownSourceError
 
 if TYPE_CHECKING:
     from project_index.features.write.commit_documents import CommitDocumentsPending
-    from project_index.features.write.types import CommitDocumentsRequest, CommitDocumentsResult
+    from project_index.features.write.commit_types import (
+        CommitDocumentsRequest,
+        CommitDocumentsResult,
+    )
     from project_index.server.deps import Handlers
 
 # 書き込みの API の応答の上限（dev-docs が書き込みの API を待つ上限 45 秒 × 0.8）

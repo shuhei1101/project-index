@@ -1,0 +1,85 @@
+id: MOD-356-14
+title: 索引のサーバー / 配信元 / row_check.py
+lead: 文書の行 1 つ分の検証とスキーマのファイルの確認を受け持ち、配信元の row_check.py を修正するときに参照する。
+constants:
+  - name: _checked
+    title: スキーマの検査の結果
+    container: project_index/features/sources/row_check.py
+    usecase: 起動
+    summary: スキーマの『値のハッシュ』→ Draft 2020-12 の `check_schema` の違反の理由（違反が無ければ `None`）のモジュールの辞書。結果はスキーマの内容だけで決まるので捨てない。読み書きはモジュールの `threading.Lock` の中で行い、`check_schema` はロックの外で呼ぶ
+    value: '{}'
+functions:
+  - name: row_violations
+    title: 文書の行の違反
+    kind: 関数
+    container: project_index/features/sources/row_check.py
+    usecase: 共通
+    summary: 文書の行 1 つ分の違反を返す
+    scope: public
+    is_async: false
+    args:
+      - name: read_text
+        title: ファイルの読み取り
+        type: ReadText
+        required: true
+        passing: positional
+        description: 配信元の直下からの相対パスのファイルを読む関数（無ければ `None`）
+      - name: read_ref
+        title: 参照先のスキーマの読み取り
+        type: ReadRef
+        required: true
+        passing: positional
+        description: '`documents[].schema` がオブジェクトの行の参照先のスキーマを読む関数'
+      - name: unit
+        title: 行の読み込みの 1 件
+        type: CheckUnit
+        required: true
+        passing: positional
+        description: 行の読み込みの 1 件として数える区間を作る関数
+      - name: index
+        title: 行の番号
+        type: int
+        required: true
+        passing: positional
+        description: '`documents[]` の行の番号'
+      - name: row
+        title: 文書の行
+        type: YamlObject
+        required: true
+        passing: positional
+        description: '`documents[]` の 1 行'
+      - name: ids
+        title: スクリプトの ID
+        type: dict[str, set[str]]
+        required: true
+        passing: positional
+        description: '`validators`・`converters`・`generators` ごとの ID の集まり'
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: positional
+        description: '`search_exclude` を持つ行の検査'
+    returns:
+      type: list[Violation]
+      description: 文書の行 1 つ分の違反を返す
+    process: |-
+      1. 文書の行 1 つ分の違反を返す。
+notes:
+  配置: 設定全体の検証のうち、文書の行に閉じる検証を持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `_checked` | [service.py](id:MOD-70) の `_checked` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `row_violations` | [service.py](id:MOD-70) の `_row_violations` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+  単体テスト: このファイルの関数は [配信元の設定の検証](id:MOD-356-13) の部品で、単体テストは配信元の設定の検証の単体テスト（`tests/unit/project_index/features/sources/test_config_check.py`）で確認する
+visibility: internal
+tags:
+  - name: topic:配信元
+    main: true
+  - name: topic:スキーマ
+  - name: action:検証
+refs:
+  - to: IF-15
+    type: requires
+    when: インターフェース定義『起動』の入出力を変えるときに、この設計書の関数と型を合わせる。

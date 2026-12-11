@@ -20,6 +20,7 @@ from project_index.features.sources.types import (
 )
 from project_index.features.validation.service import DocumentChecker
 from project_index.features.write.commit_target import write_lock_keys
+from project_index.features.write.commit_types import CommitDocumentsRequest
 from project_index.features.write.locks import RepositoryLocks, SourceLocks, WriteLockKeys
 from project_index.features.write.operations import (
     Operation,
@@ -27,7 +28,6 @@ from project_index.features.write.operations import (
 )
 from project_index.features.write.service import delete_docs, write_docs
 from project_index.features.write.types import (
-    CommitDocumentsRequest,
     CommitSpec,
     DeleteRequest,
     DeleteResult,

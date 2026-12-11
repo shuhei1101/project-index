@@ -1,0 +1,146 @@
+id: MOD-356-34
+title: 索引のサーバー / 共通 / commit_errors.py
+lead: 直コミットのエラーの階層を受け持ち、共通の commit_errors.py を修正するときに参照する。
+classes:
+  - name: DirectCommitNotConfiguredError
+    title: 直コミットを使用できない配信元
+    container: project_index/shared/commit_errors.py
+    usecase: 書き込み
+    role: 例外
+    summary: 直コミットを使用できない配信元（HTTP 409）
+    description: '追加のプロパティは `source_id: str`・`reason: str`'
+    kind: クラス
+    inherits: ProjectIndexError
+  - name: DirectCommitNotPermittedError
+    title: 直コミットを呼べない作業場所・書き込みの API から許可していない種類
+    container: project_index/shared/commit_errors.py
+    usecase: 書き込み
+    role: 例外
+    summary: 直コミットを呼べない作業場所・書き込みの API から許可していない種類（HTTP 403）
+    description: '追加のプロパティは `source_id: str`・`kinds: list[str]`'
+    kind: クラス
+    inherits: ProjectIndexError
+  - name: SourceConfigNotPermittedError
+    title: 書き込みの API から配信元の設定の直コミットを許可していない配信元
+    container: project_index/shared/commit_errors.py
+    usecase: 書き込み
+    role: 例外
+    summary: 書き込みの API から配信元の設定の直コミットを許可していない配信元（HTTP 403）
+    description: "追加のプロパティは `source_id: str`・`missing: list[Literal['write_api_config', 'direct_commit.config']]`"
+    kind: クラス
+    inherits: ProjectIndexError
+  - name: SourceConfigSplitError
+    title: 端末の設定の `config` が配信元のフォルダの `project-index.yaml` 1 つでない配信元
+    container: project_index/shared/commit_errors.py
+    usecase: 書き込み
+    role: 例外
+    summary: 端末の設定の `config` が配信元のフォルダの `project-index.yaml` 1 つでない配信元（HTTP 409）
+    description: '追加のプロパティは `source_id: str`・`files: list[str]`'
+    kind: クラス
+    inherits: ProjectIndexError
+  - name: BranchNotAllowedError
+    title: 上書きできないブランチ
+    container: project_index/shared/commit_errors.py
+    usecase: 書き込み
+    role: 例外
+    summary: 上書きできないブランチ（HTTP 403）
+    description: '追加のプロパティは `branch: str`・`allowed: list[str]`'
+    kind: クラス
+    inherits: ProjectIndexError
+  - name: CommitWorktreeNotFoundError
+    title: コミットするブランチのワークツリーが無い
+    container: project_index/shared/commit_errors.py
+    usecase: 書き込み
+    role: 例外
+    summary: コミットするブランチのワークツリーが無い（HTTP 409）
+    description: '追加のプロパティは `branch: str`'
+    kind: クラス
+    inherits: ProjectIndexError
+  - name: UnpushedCommitsError
+    title: ワークツリーの未プッシュのコミット
+    container: project_index/shared/commit_errors.py
+    usecase: 書き込み
+    role: 例外
+    summary: ワークツリーの未プッシュのコミット（HTTP 409）
+    description: '追加のプロパティは `worktree: str`・`ahead: int`・`behind: int`'
+    kind: クラス
+    inherits: ProjectIndexError
+  - name: UncommittedChangesError
+    title: 書き込むファイルの未コミットの変更
+    container: project_index/shared/commit_errors.py
+    usecase: 書き込み
+    role: 例外
+    summary: 書き込むファイルの未コミットの変更（HTTP 409）
+    description: '追加のプロパティは `paths: list[str]`'
+    kind: クラス
+    inherits: ProjectIndexError
+  - name: FetchFailedError
+    title: リモートからの取得の失敗
+    container: project_index/shared/commit_errors.py
+    usecase: 書き込み
+    role: 例外
+    summary: リモートからの取得の失敗（HTTP 502）
+    description: '追加のプロパティは `stderr: str`'
+    kind: クラス
+    inherits: ProjectIndexError
+  - name: PushRejectedError
+    title: リモートにプッシュを断られた
+    container: project_index/shared/commit_errors.py
+    usecase: 書き込み
+    role: 例外
+    summary: リモートにプッシュを断られた（HTTP 409）
+    description: '追加のプロパティは `reason: str`'
+    kind: クラス
+    inherits: ProjectIndexError
+  - name: BaseCommitUnusableError
+    title: 編集を始めたときのコミットが起点に使えない
+    container: project_index/shared/commit_errors.py
+    usecase: 書き込み
+    role: 例外
+    summary: 編集を始めたときのコミットが起点に使えない（HTTP 409）
+    description: "追加のプロパティは `base_commit: str`・`reason: Literal['not_found', 'not_ancestor']`"
+    kind: クラス
+    inherits: ProjectIndexError
+  - name: PushFailedError
+    title: プッシュの失敗・結果の不明
+    container: project_index/shared/commit_errors.py
+    usecase: 書き込み
+    role: 例外
+    summary: プッシュの失敗・結果の不明（HTTP 502）
+    description: '追加のプロパティは `stderr: str`・`unknown: bool`・`commit: str`'
+    kind: クラス
+    inherits: ProjectIndexError
+  - name: DirectCommitGeneratorError
+    title: 直コミットの生成の失敗
+    container: project_index/shared/commit_errors.py
+    usecase: 書き込み
+    role: 例外
+    summary: 直コミットの生成の失敗（HTTP 500）
+    description: '追加のプロパティは `script: str`・`reason: str`'
+    kind: クラス
+    inherits: ProjectIndexError
+notes:
+  配置: '`ProjectIndexError` の子クラスのうち、直コミットだけが送るものを持つため'
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `DirectCommitNotConfiguredError` | [errors.py](id:MOD-98) の `DirectCommitNotConfiguredError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `DirectCommitNotPermittedError` | [errors.py](id:MOD-98) の `DirectCommitNotPermittedError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `SourceConfigNotPermittedError` | [errors.py](id:MOD-98) の `SourceConfigNotPermittedError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `SourceConfigSplitError` | [errors.py](id:MOD-98) の `SourceConfigSplitError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `BranchNotAllowedError` | [errors.py](id:MOD-98) の `BranchNotAllowedError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `CommitWorktreeNotFoundError` | [errors.py](id:MOD-98) の `CommitWorktreeNotFoundError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `UnpushedCommitsError` | [errors.py](id:MOD-98) の `UnpushedCommitsError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `UncommittedChangesError` | [errors.py](id:MOD-98) の `UncommittedChangesError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `FetchFailedError` | [errors.py](id:MOD-98) の `FetchFailedError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `PushRejectedError` | [errors.py](id:MOD-98) の `PushRejectedError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `BaseCommitUnusableError` | [errors.py](id:MOD-98) の `BaseCommitUnusableError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `PushFailedError` | [errors.py](id:MOD-98) の `PushFailedError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `DirectCommitGeneratorError` | [errors.py](id:MOD-98) の `DirectCommitGeneratorError` | 既存を移動する | errors.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+  単体テスト: このファイルは例外の型だけを持ち、処理を持たないため単体テストを持たない。送る箇所は直コミットの単体テスト（`tests/unit/project_index/features/write/test_direct_commit.py`）で確認する
+visibility: internal
+tags:
+  - name: topic:例外
+    main: true
+  - name: topic:直コミット
+  - name: topic:ユーティリティ

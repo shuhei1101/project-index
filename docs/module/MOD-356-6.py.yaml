@@ -1,0 +1,108 @@
+id: MOD-356-6
+title: 索引のサーバー / 文書のストア / revision_loads.py
+lead: リビジョンの読み込みの結果と文書のページの索引の保持を受け持ち、文書のストアの revision_loads.py を修正するときに参照する。
+data_models:
+  - name: RevisionLoad
+    title: リビジョンの読み込みの結果
+    container: project_index/features/documents/revision_loads.py
+    usecase: 共通
+    role: DTO
+    summary: リビジョンの読み込みの結果と、文書のページの索引
+    properties:
+      - name: result
+        title: 読み込みの結果
+        type: LoadResult
+        description: 文書と読めなかったファイル
+      - name: pages
+        title: ページの索引
+        type: dict[str, Document]
+        description: 文書のページのパス → 文書
+      - name: files
+        title: ファイルの索引
+        type: dict[str, Document]
+        description: 文書のファイルのパスと本文のファイルのパス → 文書
+      - name: file_ids
+        title: ファイルと ID の索引
+        type: dict[tuple[str, str], Document]
+        description: (文書のファイルのパスか本文のファイルのパス, 文書の ID) → 文書
+classes:
+  - name: RevisionLoads
+    title: リビジョンの読み込みの結果の保持
+    container: project_index/features/documents/revision_loads.py
+    usecase: 共通
+    role: キャッシュ
+    summary: 配信元ごとに、使用した順にリビジョンの読み込みの結果を `REVISION_LOAD_KEEP` 件まで持つ
+    kind: クラス
+    properties:
+      - name: _lock
+        title: 排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: '`_revision_loads` の読み書きを守る（読み込みはロックの外で行う）'
+      - name: _revision_loads
+        title: リビジョンの読み込みの結果
+        type: dict[tuple[Path, str], LruDict[tuple[str, tuple[str, ...]], RevisionLoad]]
+        access: 内部 (_)
+        description: '(`repo_root`, 配信元の ID) → 使用した順の (解いた commit, 読んだ文書の行の定義のハッシュの並び) → 読み込みの結果。値は [リビジョンの読み込みの結果](#data_models[RevisionLoad])。(`repo_root`, 配信元の ID) ごとに [使用した順の辞書](id:MOD-356-39#classes[LruDict])（`keep` は `REVISION_LOAD_KEEP`）で持つ'
+    methods:
+      - name: get
+        title: 読み込みの結果
+        summary: リビジョンの読み込みの結果を、保持したものから返し、無ければ読み込んで保持する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: group
+            title: 配信元
+            type: tuple[Path, str]
+            required: true
+            passing: positional
+            description: (`repo_root`, 配信元の ID)
+          - name: key
+            title: キー
+            type: tuple[str, tuple[str, ...]]
+            required: true
+            passing: positional
+            description: (解いた commit, 読む文書の行の定義のハッシュの並び)
+          - name: load
+            title: 読み込み
+            type: Callable[[], LoadResult]
+            required: true
+            passing: positional
+            description: 保持していないときに呼ぶ読み込み
+        returns:
+          type: RevisionLoad
+          description: 読み込みの結果と文書のページの索引
+        process: |-
+          1. `_revision_loads[group]` の `get(key)` があれば返却する
+          2. 無ければロックの外で `load` を呼ぶ。結果を文書のページの索引とともに `RevisionLoad` にして `_revision_loads[group]`（無ければ作る）の `put` で入れる（上限を超えたら最も前に使用した commit から捨てる）。`RevisionLoad` を返却する
+
+          文書のページの索引は、読み込みの結果の文書を行の順にたどり、同じキーでは先に現れた文書を残して作る。規則は [文書のページの特定](id:MOD-356-1#functions[find_page]) と同じ
+             - `pages`: [文書のページのパス](id:MOD-356-1#functions[page_path]) → 文書
+             - `files`: 文書のファイルのパスと本文のファイルのパス → 文書
+             - `file_ids`: (文書のファイルのパスか本文のファイルのパス, 文書の ID) → 文書
+constants:
+  - name: REVISION_LOAD_KEEP
+    title: 保持するリビジョンの読み込みの数
+    container: project_index/features/documents/revision_loads.py
+    usecase: 共通
+    summary: 配信元ごとに保持するリビジョンの読み込みの結果の数。超えたら最も前に使用したものから捨てる。読み取り API のログ（2026-11-20）で 1 つの配信元に 10 分の間に届いた `ref` の種類の最大 3（`ref` を省いた要求を含み、文書の MCP の `default_ref` と同じ commit）に安全率 20% を掛けて切り上げた。ai-monitor の commit 1 つ分の保持で増えるメモリは最大 72MB（tracemalloc の実測）で、最大 288MB
+    value: '4'
+notes:
+  配置: 文書のストアのキャッシュのうち、リビジョンを丸ごと読んだ結果だけを持つため
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `REVISION_LOAD_KEEP`（配信元ごとのリビジョンの読み込みの結果の上限） | - | store.py の `REVISION_LOAD_KEEP` | 既存を移動する（store.py を 400 行未満にするため、受け持つことごとのファイルへ移す） |
+    | `RevisionLoad`（リビジョンの読み込みの結果と文書のページの索引） | 読み込みの結果・LoadResult・ページの索引 | store.py の `_RevisionLoad`。[読み込みの結果](id:MOD-30#data_models[LoadResult]) は文書と読めなかったファイルだけで、ページの索引を持たない | 既存を移動する（store.py の `_RevisionLoad` を、リビジョンの読み込みの結果の保持が返却する型として公開にして移す） |
+    | `RevisionLoads`（リビジョンの読み込みの結果と文書のページの索引の保持） | リビジョン・読み込みの結果・保持・ページの索引 | store.py の `_revision_loads` と処理。[文書のページの特定](id:MOD-356-1#functions[find_page]) は文書の並びを毎回照合する関数で、結果を持たない | 既存を移動する（store.py の状態と処理を、リビジョンを丸ごと読んだ結果だけを持つクラスへ分ける） |
+    | 配信元ごとの上限つきの辞書 | 上限・KEEP・OrderedDict・move_to_end・popitem・next(iter( | `OrderedDict`・`move_to_end`・`popitem`・`next(iter(` で探した、件数の上限を超えたら使用した順の古いキーから捨てる辞書（[検査のサービス](id:MOD-75#classes[DocumentChecker]) の `_read_cache`・store.py の `_trees`・`_worktrees`・`_revision_loads`）と `functools.lru_cache`（[履歴の問い合わせ](id:MOD-31) の commit の日時） | 既存を広げる（[使用した順の辞書](id:MOD-356-39#classes[LruDict]) へまとめる） |
+  単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
+visibility: internal
+tags:
+  - name: topic:キャッシュ
+    main: true
+  - name: topic:文書
+  - name: topic:データストア
+  - name: topic:リビジョン
+  - name: action:読み込み

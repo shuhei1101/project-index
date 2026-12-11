@@ -13,10 +13,10 @@ from referencing.jsonschema import DRAFT202012, SchemaRegistry, SchemaResource
 
 from project_index.features.prompt_doc.render import (
     CompiledPart,
-    build_environment,
     compile_parts,
     render_example,
 )
+from project_index.features.prompt_doc.traced import build_environment
 from project_index.features.prompt_doc.types import PromptDoc, PromptInvalidError, PromptProblem
 from project_index.shared.narrowing import as_yaml_object, is_dict
 from project_index.shared.schema_check import format_path, schema_violations

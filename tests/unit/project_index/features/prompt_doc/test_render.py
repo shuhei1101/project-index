@@ -1,24 +1,21 @@
 from __future__ import annotations
 
-from typing import cast
-
-import jinja2
-import pytest
-
 from project_index.features.prompt_doc import render as render_module
 from project_index.features.prompt_doc.render import (
-    TracedStr,
-    build_environment,
-    build_values,
     compile_parts,
-    flatten_vars,
     render_example,
 )
-from project_index.features.prompt_doc.types import PartSyntaxError, PromptDoc, PromptVar
+from project_index.features.prompt_doc.traced import (
+    build_environment,
+)
+from project_index.features.prompt_doc.types import PartSyntaxError, PromptDoc
 
-# 描画結果の変数の値を囲む区切り（`VALUE_MARK_PATTERN` が当てる私用領域の文字）
 MARK_START = ""
+
+
 MARK_SEP = ""
+
+
 MARK_END = ""
 
 
@@ -29,7 +26,6 @@ def _doc(**overrides: object) -> PromptDoc:
     return PromptDoc.model_validate(data)
 
 
-# 部品 role（system）・now（user）・logs（user、when: logs）を持つ LLM のプロンプト
 LLM_PARTS = [
     {"id": "role", "role": "system", "texts": [{"lang": "en", "text": "Role"}]},
     {"id": "now", "role": "user", "texts": [{"lang": "en", "text": "Now"}]},
@@ -40,97 +36,9 @@ LLM_PARTS = [
         "texts": [{"lang": "en", "text": "{% for line in logs %}- {{ line }}\n{% endfor %}"}],
     },
 ]
+
+
 LLM_VARS = {"logs": {"type": "array", "example": ["a log"], "items": {"type": "string"}}}
-
-
-def test_flatten_vars() -> None:
-    """配列とオブジェクトを辿る（正常系）。"""
-    # 準備
-    vars_ = {
-        "character": PromptVar.model_validate(
-            {"type": "object", "properties": {"display_name": {"type": "string"}}}
-        ),
-        "traits": PromptVar.model_validate(
-            {
-                "type": "array",
-                "items": {"type": "object", "properties": {"name": {"type": "string"}}},
-            }
-        ),
-    }
-    # 実行
-    result = flatten_vars(vars_)
-    # 検証
-    assert [path for path, _ in result] == [
-        "character",
-        "character.display_name",
-        "traits",
-        "traits[].name",
-    ]
-
-
-def test_build_environment() -> None:
-    """未定義の変数を誤りにし、ブロックの改行を削る（正常系）。"""
-    # 準備
-    env = build_environment()
-    loop = env.from_string("{% for x in xs %}\n- {{ x }}\n{% endfor %}\n")
-    undefined = env.from_string("{{ y }}")
-    # 実行
-    result = loop.render(xs=["a"])
-    # 検証
-    assert result == "- a\n"
-    with pytest.raises(jinja2.UndefinedError):
-        undefined.render()
-
-
-def test_build_environment_when_traced() -> None:
-    """パス付きの値だけを区切りで囲む（正常系）。"""
-    # 準備
-    template = build_environment().from_string("{{ a }}/{{ b }}")
-    # 実行
-    result = template.render(a=TracedStr("x", path="a"), b="y")
-    # 検証
-    assert result == f"{MARK_START}a{MARK_SEP}x{MARK_END}/y"
-
-
-def test_build_values() -> None:
-    """省いた変数を example で埋め、パスを持たせる（正常系）。"""
-    # 準備
-    vars_ = {
-        "character": PromptVar.model_validate(
-            {
-                "type": "object",
-                "example": {"display_name": "ひな"},
-                "properties": {"display_name": {"type": "string", "example": "ひな"}},
-            }
-        ),
-        "traits": PromptVar.model_validate(
-            {
-                "type": "array",
-                "example": [{"name": "好奇心"}],
-                "items": {"type": "object", "properties": {"name": {"type": "string"}}},
-            }
-        ),
-    }
-    # 実行
-    values, problems = build_values(vars_, {"traits": [{"name": "勤勉さ"}]})
-    # 検証
-    character = cast("dict[str, TracedStr]", values["character"])
-    traits = cast("list[dict[str, TracedStr]]", values["traits"])
-    assert character["display_name"] == "ひな"
-    assert character["display_name"].path == "character.display_name"
-    assert traits[0]["name"] == "勤勉さ"
-    assert traits[0]["name"].path == "traits[].name"
-    assert problems == []
-
-
-def test_build_values_when_type_mismatch() -> None:
-    """型の合わない値（異常系）。"""
-    # 準備
-    vars_ = {"traits": PromptVar.model_validate({"type": "array", "items": {"type": "string"}})}
-    # 実行
-    _, problems = build_values(vars_, {"traits": "oops"})
-    # 検証
-    assert problems == ["`traits` は array ですが、`oops` が入っています"]
 
 
 def test_compile_parts() -> None:
@@ -309,8 +217,9 @@ def test_render_example_when_runtime_error() -> None:
     assert result.messages == []
 
 
-# 部品 system（system）・past-request（user、x-each）・past-reply（assistant、x-each、when: item.reply）・now（user）を持つ LLM のプロンプト
 EACH = {"var": "history", "as": "item"}
+
+
 EACH_PARTS = [
     {"id": "system", "role": "system", "texts": [{"lang": "en", "text": "System"}]},
     {
@@ -328,6 +237,8 @@ EACH_PARTS = [
     },
     {"id": "now", "role": "user", "texts": [{"lang": "en", "text": "Now"}]},
 ]
+
+
 EACH_VARS = {
     "history": {
         "type": "array",

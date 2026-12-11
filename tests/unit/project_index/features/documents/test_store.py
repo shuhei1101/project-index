@@ -9,11 +9,16 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from project_index.features.access.types import Target
+from project_index.features.documents import dates_cache as dates_cache_module
+from project_index.features.documents import file_cache as file_cache_module
 from project_index.features.documents import indexable as indexable_module
 from project_index.features.documents import loader as loader_module
+from project_index.features.documents import revision_cache as revision_cache_module
+from project_index.features.documents import revision_loads as revision_loads_module
 from project_index.features.documents import schema as schema_module
+from project_index.features.documents import schema_cache as schema_cache_module
 from project_index.features.documents import store as store_module
+from project_index.features.documents import worktree_walks as worktree_walks_module
 from project_index.features.documents.store import DocumentStore
 from project_index.features.history import query as query_module
 from project_index.features.history import snapshot as snapshot_module
@@ -32,17 +37,22 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from types import ModuleType
 
+    from project_index.features.access.types import Target
     from project_index.features.documents.types import Document
     from project_index.shared.json_types import YamlObject
 
 
 OCT_01 = "2026-10-01T12:00:00+09:00"
 
+
 FILES_SCHEMA_TEMPLATE = Path(__file__).parents[5] / "templates" / "files.schema.yaml"
 
 
 OCT_02 = "2026-10-02T12:00:00+09:00"
+
+
 OCT_03 = "2026-10-03T12:00:00+09:00"
+
 
 RULES_TABLE = DocumentTable(
     id="rules", paths=["rules/*.yaml"], schema_path="schemas/rule.schema.yaml"
@@ -59,7 +69,7 @@ def git_calls(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
         calls.append(list(args))
         return original(args, *rest, **kwargs)
 
-    for module in (store_module, query_module, snapshot_module):
+    for module in (revision_cache_module, dates_cache_module, query_module, snapshot_module):
         monkeypatch.setattr(module, "run_git", _run)
     return calls
 
@@ -160,13 +170,13 @@ def test_document_store_load_when_cached(
     """変わったファイルだけ再読み込みする（正常系）。"""
     # 準備
     calls: list[str] = []
-    real = store_module.load_file
+    real = loader_module.load_file
 
     def recording(root: Path, path: str, *args: object, **kwargs: object) -> object:
         calls.append(path)
         return cast("Callable[..., object]", real)(root, path, *args, **kwargs)
 
-    monkeypatch.setattr(store_module, "load_file", recording)
+    monkeypatch.setattr(file_cache_module, "load_file", recording)
     document_store.load(workspace)
     calls.clear()
     write_files(workspace.base, {"rules/a.yaml": "id: a\nname: A2 changed\n"})
@@ -212,13 +222,13 @@ def test_document_store_load_when_table_changed(
         make_served_source(root=root, config=make_source_config(documents=[after]))
     )
     calls: list[str] = []
-    real = store_module.load_file
+    real = loader_module.load_file
 
     def recording(root: Path, path: str, *args: object, **kwargs: object) -> object:
         calls.append(path)
         return cast("Callable[..., object]", real)(root, path, *args, **kwargs)
 
-    monkeypatch.setattr(store_module, "load_file", recording)
+    monkeypatch.setattr(file_cache_module, "load_file", recording)
     document_store.load(before_target)
     calls.clear()
     # 実行
@@ -227,7 +237,9 @@ def test_document_store_load_when_table_changed(
     assert "rules/a.yaml" in calls
     assert result.documents[0].id == "a"
     assert result.documents[0].metadata["related"] == [{"to": "b", "type": "references"}]
-    a_keys = [key for key in document_store._files if key[0] == root / "rules" / "a.yaml"]
+    a_keys = [
+        key for key in document_store._file_cache._files if key[0] == root / "rules" / "a.yaml"
+    ]
     assert len(a_keys) == 1
 
 
@@ -334,7 +346,8 @@ def _recording_load_file(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         calls.append(path)
         return cast("Callable[..., object]", real)(root, path, *args, **kwargs)
 
-    monkeypatch.setattr(store_module, "load_file", recording)
+    for module in (file_cache_module, revision_cache_module):
+        monkeypatch.setattr(module, "load_file", recording)
     return calls
 
 
@@ -1087,431 +1100,6 @@ def test_document_store_file_updated_when_not_git(
     assert result is None
 
 
-def _sync_source(
-    root: Path,
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-) -> ServedSource:
-    """`metadata` の列の欠けを数える行 rules と、管理用の YAML の行 src を持つ配信元を返す。"""
-    documents = [
-        DocumentTable(
-            id="rules",
-            paths=["rules/*.yaml"],
-            schema_path="schemas/rule.schema.yaml",
-            metadata={"name": "title"},
-        ),
-        DocumentTable(
-            id="src",
-            paths=["src/files.yaml"],
-            schema_path="schemas/rule.schema.yaml",
-            records="files",
-            body_file="path",
-        ),
-    ]
-    return make_served_source(root=root, config=make_source_config(documents=documents))
-
-
-def test_check_sync(
-    document_store: DocumentStore,
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-) -> None:
-    """3 種のずれ（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(
-        root,
-        {
-            "rules/a.yaml": "id: a\ntitle: A\n",
-            "rules/b.yaml": "id: b\n",
-            "src/files.yaml": "files:\n  - path: a.py\n  - path: c.py\n",
-            "src/a.py": "a = 1\n",
-            "src/d.py": "d = 4\n",
-        },
-    )
-    source = _sync_source(root, make_source_config, make_served_source)
-    # 実行
-    report = store_module.check_sync(document_store, source)
-    # 検証
-    assert report.source_id == "sample"
-    assert report.missing_refs == ["rules: b: name（title）"]
-    assert report.unindexed_files == ["src: src/d.py"]
-    assert len(report.missing_body_files) == 1
-    assert report.missing_body_files[0].startswith("src/files.yaml: ")
-    assert "c.py" in report.missing_body_files[0]
-
-
-def test_check_sync_when_file_belongs_to_other_row(
-    document_store: DocumentStore,
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-) -> None:
-    """ほかの行の文書になるファイルを索引に無いファイルに数えない（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(
-        root,
-        {
-            "files.yaml": "files:\n  - path: src/a.py\n",
-            "src/a.py": "a = 1\n",
-            "content/prompts/p.yaml": "id: p\n",
-        },
-    )
-    documents = [
-        DocumentTable(
-            id="files",
-            paths=["files.yaml"],
-            schema_path="schemas/rule.schema.yaml",
-            records="files",
-            body_file="path",
-        ),
-        DocumentTable(
-            id="prompts",
-            paths=["content/prompts/**/*.yaml"],
-            schema_path="schemas/rule.schema.yaml",
-        ),
-    ]
-    source = make_served_source(root=root, config=make_source_config(documents=documents))
-    # 実行
-    report = store_module.check_sync(document_store, source)
-    # 検証
-    assert report.unindexed_files == []
-
-
-def test_check_sync_when_rows_share_file(
-    document_store: DocumentStore,
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-) -> None:
-    """2 つの行が同じファイルを文書にする（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(
-        root,
-        {
-            "src/files.yaml": "files:\n  - path: a.yaml\n  - path: b.py\n  - path: c.py\n",
-            "src/a.yaml": "id: src/a.yaml\n",
-            "src/b.py": "b = 1\n",
-            "src/c.py": "a = 1\n",
-        },
-    )
-    documents = [
-        DocumentTable(
-            id="src",
-            paths=["src/files.yaml"],
-            schema_path="schemas/rule.schema.yaml",
-            records="files",
-            body_file="path",
-        ),
-        DocumentTable(
-            id="yaml",
-            paths=["src/*.yaml"],
-            schema_path="schemas/rule.schema.yaml",
-        ),
-        DocumentTable(
-            id="off",
-            paths=["src/b.py"],
-            schema_path="schemas/rule.schema.yaml",
-            enabled=False,
-        ),
-        DocumentTable(
-            id="py",
-            paths=["src/c.py"],
-            schema_path="schemas/rule.schema.yaml",
-        ),
-    ]
-    source = make_served_source(root=root, config=make_source_config(documents=documents))
-    # 実行
-    report = store_module.check_sync(document_store, source)
-    # 検証
-    assert report.duplicate_files == ["src/a.yaml: src・yaml", "src/c.py: src・py"]
-
-
-def test_check_sync_when_ids_overlap(
-    document_store: DocumentStore,
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-) -> None:
-    """文書の ID が重なる（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(
-        root,
-        {
-            "docs/a.yaml": "id: a\n",
-            "docs/b.yaml": "id: a\n",
-            "notes/c.yaml": "id: a\n",
-            "src/files.yaml": "files:\n  - path: a.yaml\n",
-            "src/a.yaml": "id: src/a.yaml\n",
-        },
-    )
-    documents = [
-        DocumentTable(id="rules", paths=["docs/*.yaml"], schema_path="schemas/rule.schema.yaml"),
-        DocumentTable(id="notes", paths=["notes/*.yaml"], schema_path="schemas/rule.schema.yaml"),
-        DocumentTable(
-            id="src",
-            paths=["src/files.yaml"],
-            schema_path="schemas/rule.schema.yaml",
-            records="files",
-            body_file="path",
-        ),
-        DocumentTable(id="yaml", paths=["src/a.yaml"], schema_path="schemas/rule.schema.yaml"),
-    ]
-    source = make_served_source(root=root, config=make_source_config(documents=documents))
-    # 実行
-    report = store_module.check_sync(document_store, source)
-    # 検証
-    assert report.duplicate_ids == [
-        "a: rules（docs/a.yaml）・rules（docs/b.yaml）",
-        "a: rules（docs/a.yaml）・notes（notes/c.yaml）",
-    ]
-
-
-def test_check_sync_when_nested_index(
-    document_store: DocumentStore,
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-) -> None:
-    """深い管理用の YAML の範囲を直下の管理用の YAML で数えない（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(
-        root,
-        {
-            "files.yaml": "files:\n  - path: README.md\n",
-            "README.md": "# readme\n",
-            "src/files.yaml": "files:\n  - path: a.py\n",
-            "src/a.py": "a = 1\n",
-            "src/b.py": "b = 2\n",
-        },
-    )
-    documents = [
-        DocumentTable(
-            id="root",
-            paths=["files.yaml"],
-            schema_path="schemas/rule.schema.yaml",
-            records="files",
-            body_file="path",
-        ),
-        DocumentTable(
-            id="src",
-            paths=["src/files.yaml"],
-            schema_path="schemas/rule.schema.yaml",
-            records="files",
-            body_file="path",
-        ),
-    ]
-    source = make_served_source(root=root, config=make_source_config(documents=documents))
-    # 実行
-    report = store_module.check_sync(document_store, source)
-    # 検証
-    assert report.unindexed_files == ["src: src/b.py"]
-
-
-def test_check_sync_when_same_row_nested_index(
-    document_store: DocumentStore,
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-) -> None:
-    """同じ行の深い管理用の YAML の範囲も浅い管理用の YAML で数えない（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(
-        root,
-        {
-            "notes/files.yaml": "files:\n  - path: x.md\n",
-            "notes/x.md": "# x\n",
-            "notes/a/files.yaml": "files:\n  - path: y.md\n",
-            "notes/a/y.md": "# y\n",
-            "notes/a/z.md": "# z\n",
-        },
-    )
-    documents = [
-        DocumentTable(
-            id="notes",
-            paths=["notes/**/files.yaml"],
-            schema_path="schemas/rule.schema.yaml",
-            records="files",
-            body_file="path",
-        ),
-    ]
-    source = make_served_source(root=root, config=make_source_config(documents=documents))
-    # 実行
-    report = store_module.check_sync(document_store, source)
-    # 検証
-    assert report.unindexed_files == ["notes: notes/a/z.md"]
-
-
-def test_check_sync_when_clean(
-    document_store: DocumentStore,
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-) -> None:
-    """ずれが無い（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(
-        root,
-        {
-            "rules/a.yaml": "id: a\ntitle: A\n",
-            "rules/b.yaml": "id: b\ntitle: B\n",
-            "src/files.yaml": "files:\n  - path: a.py\n  - path: d.py\n",
-            "src/a.py": "a = 1\n",
-            "src/d.py": "d = 4\n",
-        },
-    )
-    source = _sync_source(root, make_source_config, make_served_source)
-    # 実行
-    report = store_module.check_sync(document_store, source)
-    # 検証
-    assert report.missing_refs == []
-    assert report.unindexed_files == []
-    assert report.missing_body_files == []
-    assert report.unresolved_related == []
-
-
-def test_check_sync_when_related_unresolved(
-    document_store: DocumentStore,
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-) -> None:
-    """どの文書にも当たらない関連（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(
-        root,
-        {
-            "src/files.yaml": (
-                "files:\n"
-                "  - path: a.py\n"
-                "    related:\n"
-                "      - to: src/b.py\n"
-                "      - to: src/z.py\n"
-                "      - to: other-doc\n"
-                "        source: other\n"
-                "  - path: b.py\n"
-            ),
-            "src/a.py": "a = 1\n",
-            "src/b.py": "b = 2\n",
-        },
-    )
-    source = _sync_source(root, make_source_config, make_served_source)
-    # 実行
-    report = store_module.check_sync(document_store, source)
-    # 検証
-    assert report.unresolved_related == ["src: src/a.py: src/z.py"]
-
-
-def test_check_sync_when_common_key_mismatch(
-    document_store: DocumentStore,
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-) -> None:
-    """型に合わない共通のキーを文書のパスと宣言の順に並べる（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(root, {"docs/b.yaml": 'id: b\nport: "8080"\ntags: x\n'})
-    write_files(root, {"docs/a.yaml": "id: a\nname: 2024\n", "docs/c.yaml": "id: c\nname: c\n"})
-    documents = [
-        DocumentTable(id="rules", paths=["docs/*.yaml"], schema_path="schemas/rule.schema.yaml")
-    ]
-    source = make_served_source(root=root, config=make_source_config(documents=documents))
-    # 実行
-    report = store_module.check_sync(document_store, source)
-    # 検証
-    assert report.mismatched_common_keys == [
-        "rules: a: name（int）",
-        "rules: b: tags（str）",
-        "rules: b: port（str）",
-    ]
-    loaded = document_store.load(Target(source, source.root, None, None, "read"))
-    assert {"a", "b"} <= {document.id for document in loaded.documents}
-
-
-def test_check_sync_when_alias_violation(
-    document_store: DocumentStore,
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-) -> None:
-    """エイリアスのキーの違反（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(
-        root,
-        {
-            "terms/broken.yaml": "id: broken\nname: 壊れた用語\ndescription: 型の違う別名\naliases: 3\n"
-        },
-    )
-    documents = [
-        DocumentTable(
-            id="terms",
-            paths=["terms/*.yaml"],
-            schema_path="schemas/term.schema.yaml",
-            alias_type="term",
-        )
-    ]
-    source = make_served_source(root=root, config=make_source_config(documents=documents))
-    # 実行
-    report = store_module.check_sync(document_store, source)
-    # 検証
-    assert [(item.doc, item.path) for item in report.alias_violations] == [
-        ("terms/broken.yaml", "aliases")
-    ]
-
-
-def test_check_sync_when_walked_once(
-    document_store: DocumentStore,
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-    walk_calls: list[Path],
-) -> None:
-    """配信元のフォルダを 1 回だけたどる（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(
-        root,
-        {
-            "rules/a.yaml": "id: a\ntitle: A\n",
-            "rules/b.yaml": "id: b\n",
-            "src/files.yaml": "files:\n  - path: a.py\n  - path: c.py\n",
-            "src/a.py": "a = 1\n",
-            "src/d.py": "d = 4\n",
-        },
-    )
-    source = _sync_source(root, make_source_config, make_served_source)
-    # 実行
-    report = store_module.check_sync(document_store, source)
-    # 検証
-    assert len(walk_calls) == 1
-    assert report.missing_refs == ["rules: b: name（title）"]
-    assert report.unindexed_files == ["src: src/d.py"]
-    assert len(report.missing_body_files) == 1
-    assert report.missing_body_files[0].startswith("src/files.yaml: ")
-    assert "c.py" in report.missing_body_files[0]
-
-
 def test_store_schema_when_paths_base_set(
     git_repo: Callable[..., Path],
     run_git: Callable[..., str],
@@ -1605,9 +1193,9 @@ def test_document_store_load_when_worktree_cached(
 ) -> None:
     """ワークツリーは 2 回目からたどり直さない（正常系）。"""
     # 準備
-    walks = _count_calls(monkeypatch, store_module, "walk_tree")
-    collects = _count_calls(monkeypatch, store_module, "collect_files")
-    caplog.set_level(logging.INFO, logger=store_module.__name__)
+    walks = _count_calls(monkeypatch, worktree_walks_module, "walk_tree")
+    collects = _count_calls(monkeypatch, worktree_walks_module, "collect_files")
+    caplog.set_level(logging.INFO, logger=worktree_walks_module.__name__)
     # 実行
     first = document_store.load(worktree_target)
     second = document_store.load(worktree_target)
@@ -1626,7 +1214,7 @@ def test_document_store_load_when_worktree_file_added(
 ) -> None:
     """ファイルを足したフォルダをたどり直す（正常系）。"""
     # 準備
-    caplog.set_level(logging.INFO, logger=store_module.__name__)
+    caplog.set_level(logging.INFO, logger=worktree_walks_module.__name__)
     document_store.load(worktree_target)
     rules = worktree_target.base / "rules"
     (rules / "c.yaml").write_text("id: c\nname: C\n", encoding="utf-8")
@@ -1649,7 +1237,7 @@ def test_document_store_load_when_worktree_concurrent(
     calls: list[Path] = []
     entered = threading.Event()
     release = threading.Event()
-    original = store_module.walk_tree
+    original = worktree_walks_module.walk_tree
 
     def _blocking(root: Path) -> tuple[list[str], dict[str, int]]:
         calls.append(root)
@@ -1657,7 +1245,7 @@ def test_document_store_load_when_worktree_concurrent(
         release.wait(timeout=10)
         return original(root)
 
-    monkeypatch.setattr(store_module, "walk_tree", _blocking)
+    monkeypatch.setattr(worktree_walks_module, "walk_tree", _blocking)
     results: list[list[str]] = []
 
     def _load() -> None:
@@ -1698,7 +1286,7 @@ def test_document_store_schema_when_startup_cached(
 
 
 def test_document_store_load_when_worktrees_over_keep(
-    document_store: DocumentStore,
+    tmp_path: Path,
     worktree_target: Target,
     write_files: Callable[[Path, dict[str, str]], None],
     make_target: Callable[..., Target],
@@ -1706,7 +1294,8 @@ def test_document_store_load_when_worktrees_over_keep(
 ) -> None:
     """上限を超えたワークツリーの記録を古く使ったものから捨てる（正常系）。"""
     # 準備
-    monkeypatch.setattr(store_module, "WORKTREE_KEEP", 1)
+    monkeypatch.setattr(worktree_walks_module, "WORKTREE_KEEP", 1)
+    document_store = DocumentStore(SnapshotStore(tmp_path / "snapshots"))
     other = worktree_target.base.parent / "y"
     write_files(other, {"rules/a.yaml": "id: a\nname: Y\n"})
     other_target = make_target(worktree_target.source, base=other, worktree=other)
@@ -1726,7 +1315,7 @@ def test_document_store_schema_when_cleared_during_resolve(
     """解いている間に clear されたスキーマは記録しない（正常系）。"""
     # 準備
     calls: list[object] = []
-    original = store_module.startup_schema
+    original = schema_cache_module.startup_schema
 
     def clearing(source: ServedSource, table: DocumentTable) -> YamlObject:
         calls.append(table.id)
@@ -1734,94 +1323,12 @@ def test_document_store_schema_when_cleared_during_resolve(
         document_store.clear()
         return resolved
 
-    monkeypatch.setattr(store_module, "startup_schema", clearing)
+    monkeypatch.setattr(schema_cache_module, "startup_schema", clearing)
     # 実行
     document_store.schema(workspace, "rules")
     document_store.schema(workspace, "rules")
     # 検証
     assert calls == ["rules", "rules"]
-
-
-def _root_table() -> DocumentTable:
-    """直下の管理用の YAML を読む行を返す。"""
-    return DocumentTable(
-        id="root",
-        paths=["files.yaml"],
-        schema_path="schemas/rule.schema.yaml",
-        records="files",
-        body_file="path",
-    )
-
-
-_IGNORED_FILES = {"dist/app.js": "app\n", ".pytest_cache/x": "x\n", "docs/new.md": "# new\n"}
-
-
-def test_check_sync_when_git_ignored(
-    document_store: DocumentStore,
-    git_repo: Callable[..., Path],
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-) -> None:
-    """Git の配信元で Git が無視するファイルを数えない（正常系）。"""
-    # 準備
-    root = git_repo(
-        {
-            ".gitignore": "dist/\n.pytest_cache/\n",
-            "files.yaml": "files:\n  - path: README.md\n  - path: .gitignore\n",
-            "README.md": "# readme\n",
-        }
-    )
-    write_files(root, _IGNORED_FILES)
-    source = make_served_source(
-        root=root,
-        is_git=True,
-        repo_root=root,
-        config=make_source_config(documents=[_root_table()]),
-    )
-    # 実行
-    report = store_module.check_sync(document_store, source)
-    # 検証
-    assert report.unindexed_files == ["root: docs/new.md"]
-
-
-def test_check_sync_when_not_git_ignored(
-    document_store: DocumentStore,
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Git でない配信元では Git が無視するファイルも数える（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(
-        root,
-        {
-            ".gitignore": "dist/\n.pytest_cache/\n",
-            "files.yaml": "files:\n  - path: README.md\n  - path: .gitignore\n",
-            "README.md": "# readme\n",
-            **_IGNORED_FILES,
-        },
-    )
-    calls: list[Path] = []
-
-    def _ignored_paths(path: Path) -> list[str]:
-        calls.append(path)
-        return []
-
-    monkeypatch.setattr(store_module, "ignored_paths", _ignored_paths)
-    source = make_served_source(root=root, config=make_source_config(documents=[_root_table()]))
-    # 実行
-    report = store_module.check_sync(document_store, source)
-    # 検証
-    assert report.unindexed_files == [
-        "root: .pytest_cache/x",
-        "root: dist/app.js",
-        "root: docs/new.md",
-    ]
-    assert calls == []
 
 
 def _load_in_thread(store: DocumentStore, target: Target, gate: BackgroundGate) -> list[Document]:
@@ -1859,63 +1366,6 @@ def test_document_store_load_when_background(tmp_path: Path, workspace: Target) 
     assert len(foreground_found) == 4
 
 
-def test_check_sync_when_background(
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """裏の処理のスレッドでは、読み込みの外の処理も休みを挟んで進む（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(
-        root,
-        {
-            "rules/a.yaml": "id: a\ntitle: A\n",
-            "rules/b.yaml": "id: b\n",
-            "rules/c.yaml": "id: c\ntitle: C\n",
-            "src/files.yaml": "files:\n  - path: a.py\n",
-            "src/a.py": "a = 1\n",
-        },
-    )
-    source = _sync_source(root, make_source_config, make_served_source)
-    expected = store_module.check_sync(DocumentStore(SnapshotStore(tmp_path / "s0")), source)
-    slept: list[float] = []
-    gate = BackgroundGate(sleep=slept.append)
-    store = DocumentStore(SnapshotStore(tmp_path / "s1"), gate=gate)
-    in_unit: list[bool] = []
-    original_missing = store_module.missing_ref_fields
-    original_unresolved = store_module.unresolved_related
-
-    def recording_missing(*args: object, **kwargs: object) -> object:
-        in_unit.append(gate.in_unit)
-        return cast("Callable[..., object]", original_missing)(*args, **kwargs)
-
-    def recording_unresolved(*args: object, **kwargs: object) -> object:
-        in_unit.append(gate.in_unit)
-        return cast("Callable[..., object]", original_unresolved)(*args, **kwargs)
-
-    monkeypatch.setattr(store_module, "missing_ref_fields", recording_missing)
-    monkeypatch.setattr(store_module, "unresolved_related", recording_unresolved)
-    reports: list[object] = []
-
-    def work() -> None:
-        with gate.background():
-            reports.append(store_module.check_sync(store, source))
-
-    # 実行
-    with gate.foreground():
-        thread = threading.Thread(target=work)
-        thread.start()
-        thread.join(timeout=30)
-    # 検証
-    assert reports == [expected]
-    assert set(in_unit) == {True}
-    assert len(in_unit) == 8
-    assert len(slept) > 4
-
-
 NOTES_TABLE = DocumentTable(
     id="notes",
     paths=["notes/files.yaml"],
@@ -1947,7 +1397,8 @@ def _recording_collect_files(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         calls.append(table.id)
         return cast("Callable[..., object]", real)(root, table, **kwargs)
 
-    monkeypatch.setattr(store_module, "collect_files", recording)
+    for module in (file_cache_module, revision_cache_module, worktree_walks_module):
+        monkeypatch.setattr(module, "collect_files", recording)
     return calls
 
 
@@ -2126,14 +1577,15 @@ def test_document_store_load_when_revision_loads_over_keep(
     make_source_config: Callable[..., SourceConfig],
     make_served_source: Callable[..., ServedSource],
     make_target: Callable[..., Target],
-    document_store: DocumentStore,
+    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """上限を超えた読み込みの結果を最も前に使用したものから捨てる（正常系）。"""
     # 準備
     root, first, second = _two_commits(git_repo, write_files, run_git)
     source = _git_source(root, root, make_source_config, make_served_source)
-    monkeypatch.setattr(store_module, "REVISION_LOAD_KEEP", 1)
+    monkeypatch.setattr(revision_loads_module, "REVISION_LOAD_KEEP", 1)
+    document_store = DocumentStore(SnapshotStore(tmp_path / "snapshots"))
     # 実行
     first_result = document_store.load(make_target(source, ref="develop", commit=first))
     document_store.load(make_target(source, ref="develop", commit=second))
@@ -2242,82 +1694,6 @@ def test_document_store_find_page(
     assert (None if found is None else (found.path, found.id)) == expected
 
 
-def test_page_path(make_document: Callable[..., Document]) -> None:
-    """ファイルと records（正常系）。"""
-    # 準備
-    plain = make_document(id="a", path="docs/a.yaml")
-    record = make_document(id="r-1", path="docs/rules.yaml", record_index=0)
-    # 実行
-    plain_result = store_module.page_path(plain)
-    record_result = store_module.page_path(record)
-    # 検証
-    assert plain_result == "docs/a"
-    assert record_result == "docs/rules/r-1"
-
-
-def test_find_page(make_document: Callable[..., Document]) -> None:
-    """文書のページのパスで当たる（正常系）。"""
-    # 準備
-    document = make_document(id="a", path="rules/a.yaml")
-    other = make_document(id="b", path="rules/b.yaml")
-    # 実行
-    result = store_module.find_page([other, document], "rules/a")
-    # 検証
-    assert result is document
-
-
-def test_find_page_when_body_path(make_document: Callable[..., Document]) -> None:
-    """本文のファイルのパスで当たる（正常系）。"""
-    # 準備
-    plain = make_document(id="a", path="rules/a.yaml")
-    record = make_document(
-        id="notes/b", path="notes/files.yaml", record_index=0, body_path="notes/b.md"
-    )
-    # 実行
-    result = store_module.find_page([plain, record], "notes/b.md")
-    # 検証
-    assert result is record
-
-
-def test_find_page_when_missing(make_document: Callable[..., Document]) -> None:
-    """どれにも当たらない（正常系）。"""
-    # 準備
-    plain = make_document(id="a", path="rules/a.yaml")
-    record = make_document(
-        id="notes/b", path="notes/files.yaml", record_index=0, body_path="notes/b.md"
-    )
-    # 実行
-    result = store_module.find_page([plain, record], "no/such")
-    # 検証
-    assert result is None
-
-
-def test_find_page_when_doc_id(make_document: Callable[..., Document]) -> None:
-    """文書の ID で行の文書を選ぶ（正常系）。"""
-    # 準備
-    first = make_document(id="term-1", path="terms.yaml", record_index=0)
-    second = make_document(id="term-2", path="terms.yaml", record_index=1)
-    # 実行
-    chosen = store_module.find_page([first, second], "terms.yaml", doc_id="term-2")
-    default = store_module.find_page([first, second], "terms.yaml")
-    # 検証
-    assert chosen is second
-    assert default is first
-
-
-def test_find_page_when_doc_id_missing(make_document: Callable[..., Document]) -> None:
-    """文書の ID が一致しない（正常系）。"""
-    # 準備
-    first = make_document(id="term-1", path="terms.yaml", record_index=0)
-    second = make_document(id="term-2", path="terms.yaml", record_index=1)
-    # 実行
-    unknown_id = store_module.find_page([first, second], "terms.yaml", doc_id="no-such")
-    page = store_module.find_page([first, second], "terms/term-2", doc_id="term-2")
-    # 検証
-    assert unknown_id is None
-    assert page is None
-
-
 def test_load_when_sqlite_rows(
     tmp_path: Path,
     git_repo: Callable[..., Path],
@@ -2377,31 +1753,3 @@ def test_load_when_sqlite_unopenable(
     assert result.problems[0].path == "data/notes.db"
     assert result.problems[0].reason == "unreadable"
     assert result.problems[0].detail.startswith("notes_db: ")
-
-
-def test_check_sync_when_sqlite(
-    document_store: DocumentStore,
-    tmp_path: Path,
-    write_files: Callable[[Path, dict[str, str]], None],
-    make_notes_db: Callable[..., Path],
-    make_source_config: Callable[..., SourceConfig],
-    make_served_source: Callable[..., ServedSource],
-) -> None:
-    """SQLite の行の開けないファイルと上限の超過を警告にする（正常系）。"""
-    # 準備
-    root = tmp_path / "ws"
-    write_files(root, {"rules/a.yaml": "id: a\nname: A\n"})
-    make_notes_db(root)
-    documents = [
-        RULES_TABLE,
-        notes_db_table(limit=1),
-        notes_db_table(table_id="missing_db", file="data/missing.db"),
-    ]
-    source = make_served_source(root=root, config=make_source_config(documents=documents))
-    # 実行
-    result = store_module.check_sync(document_store, source)
-    # 検証
-    assert len(result.sqlite_warnings) == 2
-    assert result.sqlite_warnings[0].startswith("notes_db: ")
-    assert "1" in result.sqlite_warnings[0]
-    assert result.sqlite_warnings[1].startswith("missing_db: ")

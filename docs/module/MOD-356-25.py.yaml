@@ -1,0 +1,176 @@
+id: MOD-356-25
+title: 索引のサーバー / 書き込み / array_keys.py
+lead: 配列の要素の指定の展開を受け持ち、書き込みの array_keys.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/write/test_array_keys.py
+diagrams:
+  - name: 全体
+    diagram: |-
+      classDiagram
+        direction TD
+        文書の書き込み ..> オブジェクトの配列への書き戻し
+        class 文書の書き込み {
+          <<function>>
+        }
+        class オブジェクトの配列への書き戻し {
+          <<function>>
+        }
+        click 文書の書き込み href "id:MOD-84#functions[write_docs]"
+functions:
+  - name: expand_array_keys
+    title: オブジェクトの配列への書き戻し
+    kind: 関数
+    container: project_index/features/write/array_keys.py
+    usecase: 書き込み
+    role: 変換
+    summary: '`metadata` の列名が `[]`・`[{キー}]` を含む共通のキーへの操作を、オブジェクトの配列の列の置き換えにした操作を返す'
+    scope: public
+    thread_safe: true
+    args:
+      - name: operation
+        title: 操作
+        type: O
+        required: true
+        passing: positional
+        description: 操作。型引数 `O` は `op` ごとのモデル（`CreateOp`・`UpdateOp`・`ReplaceOp`・`RenameOp`・`ReplaceTextOp`）で、受けた操作と同じモデルを返却する
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: '`create` は `kind` の行、`update`・`replace` は文書の種類の行'
+      - name: current
+        title: 今の内容
+        type: YamlMapping | None
+        required: true
+        passing: positional
+        description: '`update` は文書の今の内容。`create`・`replace` は `None`'
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: keyword
+        description: 違反の `path` に付ける `operations` の位置
+      - name: skipped
+        title: 何もしなかった操作
+        type: list[SkippedOperation] | None
+        required: false
+        default: None
+        passing: keyword
+        description: 配列に無い名前を指定した共通のキーの `remove_from` を末尾へ足す並び。`None` なら集めない
+    returns:
+      type: O
+      description: 書き戻した新しい操作（`operation` は書き換えない）
+    process: |-
+      1. `table.metadata` のうち、列名が `**.` で始まる共通のキー（どの深さの列もまとめるキー。例 `related: **.refs[]`）を集める。`data`・`set`・`add_to`・`remove_from` のキー、`unset` の要素、`text_edits[].field` のうち、項目のパスの先頭のキーが集めたキーのものを、`path` が `operations[{index}].{項目}.{キー}`（`unset` は `operations[{index}].unset`、`text_edits` は `operations[{index}].text_edits[{n}].field`）、`rule` が `{共通のキー} は文書の中の複数の列（{列名}）をまとめたキーで、書き込めません`、`fix` が列名の項目のパス（`refs`・`functions[0].refs` など）で指定することの違反にし、違反があれば操作を当てずに `InvalidArgumentError` で送る
+      2. `table.metadata` のうち、列名が `**.` で始まらず `{配列}[].{項目}`（全ての要素のキー。例 `tags: tags[].name`）か `{配列}[{真偽値のキー}].{項目}`（選んだ要素のキー。例 `main_tags: tags[main].name`）の共通のキーを集める。無ければ `operation` をそのまま返す
+      3. `text_edits[].field` が集めたキーを指す場合、`path` が `operations[{index}].text_edits[{n}].field`、`rule` が `{共通のキー} は文字列の項目ではありません` の違反にする
+      4. `data`・`set`・`add_to`・`remove_from` の集めたキーの値が、要素が全て文字列のリストでない場合（オブジェクトの配列・文字列 1 つなど）、`path` が `operations[{index}].{項目}.{共通のキー}`、`rule` が `{共通のキー} は名前（文字列）の配列で指定します` の違反にする
+      5. 3・4 の違反があれば、操作を当てずに `InvalidArgumentError` で送る
+      6. 配列ごとに、元の配列を複製する。`update` は `current` の値、`create`・`replace` は `data` の列名の値（無ければ空の配列）
+      7. 全ての要素のキーへの操作を当てる
+         - `set` は渡した名前の並びで配列を作り直す。元からあった名前の要素は `main` を含む他のキーを保ち、無い名前は `{項目: 名前}` の要素にする
+         - `remove_from` は項目が渡した名前の要素を削除する。配列に無い名前は、`skipped` があれば名前ごとに `remove_from.{共通のキー}`・`{名前} の要素がありません` を足す
+         - `add_to` は配列に無い名前を `{項目: 名前}` の要素で末尾に追加する（`remove_from` の後に当てる）
+         - `unset` は配列の列を削除する
+         - `create`・`replace` の `data` の値は `set` と同じに当てる
+      8. 選んだ要素のキーへの操作を当てる
+         - `set` は渡した名前の要素の真偽値のキーを `true` にし、他の要素の真偽値のキーを削除する
+         - `remove_from` は渡した名前の要素の真偽値のキーを削除する（無い名前は飛ばし、`skipped` があれば 7 と同じく足す）
+         - `add_to` は渡した名前の要素の真偽値のキーを `true` にする（`remove_from` の後に当てる）
+         - `unset` は全ての要素の真偽値のキーを削除する
+         - `set`・`add_to`・`data` に配列に無い名前がある場合、`path` が `operations[{index}].{項目}.{共通のキー}`、`rule` が `{名前} は {全ての要素のキー} にありません` の違反にする
+      9. 8 の違反があれば `InvalidArgumentError` で送る
+      10. 集めたキーを各項目から除き、配列の列名へ作り直した配列を書く操作（`update` は `set`、`create`・`replace` は `data`。`unset` で列を削除したときは `unset`）にして返す
+    exceptions:
+      - name: InvalidArgumentError
+        condition: 列名が `**.` で始まる共通のキーへの操作を渡した、集めたキーに名前（文字列）の配列でない値を渡した、選んだ要素のキーに配列に無い名前を渡した、または `text_edits` で指した
+        message: '`引数が正しくありません: {違反の数} 件`'
+    unit_tests:
+      - name: test_expand_array_keys
+        case: 正常
+        summary: 全ての要素のキーの追加・削除・置き換え
+        condition: '`metadata` が `{tags: tags[].name, main_tags: tags[main].name}`、今の内容が `{tags: [{name: a, main: true}, {name: b}]}`。`add_to: {tags: [c]}`・`remove_from: {tags: [b]}`・`set: {tags: [a, c, d]}` を別々に当てる'
+        mock: なし
+        expected: '`set.tags` がそれぞれ `[{name: a, main: true}, {name: b}, {name: c}]`・`[{name: a, main: true}]`・`[{name: a, main: true}, {name: c}, {name: d}]`'
+        exception: '-'
+      - name: test_expand_array_keys_when_main
+        case: 正常
+        summary: 選んだ要素のキーの操作
+        condition: '同じ `metadata`、今の内容が `{tags: [{name: a, main: true}, {name: c}, {name: d}]}`。`set: {main_tags: [c]}`・`add_to: {main_tags: [d]}`・`remove_from: {main_tags: [a]}`・`unset: [main_tags]` を別々に当てる'
+        mock: なし
+        expected: '`set.tags` の `main` が、`c` だけ・`a` と `d`・無し・無しになる'
+        exception: '-'
+      - name: test_expand_array_keys_when_create
+        case: 正常
+        summary: create の data
+        condition: '同じ `metadata` で `create` の `data: {name: r2, tags: [a, b], main_tags: [b]}`'
+        mock: なし
+        expected: '`data` が `{name: r2, tags: [{name: a}, {name: b, main: true}]}` で `main_tags` を持たない'
+        exception: '-'
+      - name: test_expand_array_keys_when_unknown_name
+        case: 異常
+        summary: 配列に無い名前
+        condition: '同じ `metadata` と今の内容で `index=1`、`set: {main_tags: [z]}`'
+        mock: なし
+        expected: '`InvalidArgumentError` の違反の `path` が `operations[1].set.main_tags`、`rule` に `z`'
+        exception: 集めたキーに名前（文字列）の配列でない値を渡した、選んだ要素のキーに配列に無い名前を渡した、または `text_edits` で指した
+      - name: test_expand_array_keys_when_plain
+        case: 正常
+        summary: '[] を使わない行'
+        condition: '`metadata` が `{name: title}` で `set: {tags: [x]}`'
+        mock: なし
+        expected: 渡した操作のまま
+        exception: '-'
+      - name: test_expand_array_keys_when_objects
+        case: 異常
+        summary: 要素が文字列でない配列
+        condition: '同じ `metadata` と今の内容で `index=2`。`create` の `data: {name: r2, tags: [{name: a, main: true}]}`・`add_to: {tags: [{name: c}]}`・`remove_from: {main_tags: [{name: a}]}` を別々に当てる'
+        mock: なし
+        expected: どれも `InvalidArgumentError` で、違反の `path` が `operations[2].data.tags`・`operations[2].add_to.tags`・`operations[2].remove_from.main_tags`、`rule` に `名前（文字列）の配列`。`TypeError` にならない
+        exception: 集めたキーに名前（文字列）の配列でない値を渡した、選んだ要素のキーに配列に無い名前を渡した、または `text_edits` で指した
+      - name: test_expand_array_keys_when_string
+        case: 異常
+        summary: 配列でなく文字列 1 つ
+        condition: '同じ `metadata` と今の内容で `index=0`。`set: {tags: a}`・`set: {main_tags: a}` を別々に当てる'
+        mock: なし
+        expected: 'どちらも `InvalidArgumentError` で、違反の `path` が `operations[0].set.tags`・`operations[0].set.main_tags`。`a` の 1 文字のタグを書かない'
+        exception: 集めたキーに名前（文字列）の配列でない値を渡した、選んだ要素のキーに配列に無い名前を渡した、または `text_edits` で指した
+      - name: test_expand_array_keys_when_any_depth
+        case: 異常
+        summary: どの深さの列もまとめるキーへの操作
+        condition: '`metadata` が `{related: "**.refs[]"}` で `index=0`。`set: {related: []}`・`unset: [related]`・`create` の `data: {related: []}`・`text_edits: [{field: related, old: a, new: b}]` を別々に当てる'
+        mock: なし
+        expected: '`InvalidArgumentError` で、違反の `path` が `operations[0].set.related`・`operations[0].unset`・`operations[0].data.related`・`operations[0].text_edits[0].field`、`rule` に `**.refs[]`'
+        exception: 列名が `**.` で始まる共通のキーへの操作を渡した、集めたキーに名前（文字列）の配列でない値を渡した、選んだ要素のキーに配列に無い名前を渡した、または `text_edits` で指した
+      - name: test_expand_array_keys_when_any_depth_column_name
+        case: 正常
+        summary: どの深さの列もまとめるキーの列名をそのまま渡す
+        condition: '`metadata` が `{related: "**.refs[]"}` で `set: {refs: []}`'
+        mock: なし
+        expected: 渡した操作のまま
+        exception: '-'
+      - name: test_expand_array_keys_when_remove_then_add
+        case: 正常
+        summary: 同じ名前を remove_from と add_to に渡す
+        condition: '`{tags: [{name: a, main: true}, {name: b}]}` に `remove_from: {tags: [b], main_tags: [a]}` と `add_to: {tags: [b], main_tags: [a]}`'
+        mock: なし
+        expected: '`tags` が `[{name: a, main: true}, {name: b}]`（削除してから追加し、`b` も `a` の `main` も残る）'
+        exception: '-'
+      - name: test_expand_array_keys_when_remove_from_missing_name
+        case: 正常
+        summary: 配列に無い名前の remove_from を集める
+        condition: '`tags: tags[].name`・`main_tags: tags[main].name` の行と `{tags: [{name: a, main: true}]}` に `remove_from: {tags: [z], main_tags: [y]}` と空の `skipped`'
+        mock: なし
+        expected: '`tags` が `[{name: a, main: true}]` のまま。`skipped` が `remove_from.tags`（z の要素がありません）・`remove_from.main_tags`（y の要素がありません）の 2 件'
+notes:
+  配置: 操作の適用の前に、配列のキーを展開する処理だけを持つため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `expand_array_keys` | [apply.py](id:MOD-80) の `expand_array_keys` | 既存を移動する | apply.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+visibility: internal
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み

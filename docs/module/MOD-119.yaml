@@ -35,8 +35,8 @@ diagrams:
           <<method>>
         }
         click 配信元の説明 href "id:MOD-20#functions[describe]"
-        click 作業場所の説明 href "id:MOD-7#functions[describe_workplace]"
-        click 使える配信元 href "id:MOD-7#functions[available_sources]"
+        click 作業場所の説明 href "id:MOD-356-23#functions[describe_workplace]"
+        click 使える配信元 href "id:MOD-356-23#functions[available_sources]"
         click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
         click 作業場所の配信元の読み込み href "id:MOD-352-4#functions[load_source_at]"
         click 文書の行を引く href "id:MOD-71#data_models[ServedSource].methods[table]"

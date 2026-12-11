@@ -12,6 +12,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, ToolAnnotations
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from project_index.features.admin.check_project import check_project
 from project_index.features.admin.render import (
     render_check,
     render_reload,
@@ -19,11 +20,10 @@ from project_index.features.admin.render import (
     render_write_nav,
 )
 from project_index.features.admin.service import (
-    check_project,
     get_status,
     reload_config,
-    try_convert,
 )
+from project_index.features.admin.try_convert import try_convert
 from project_index.features.admin.types import (
     CheckProjectRequest,
     CheckProjectResult,

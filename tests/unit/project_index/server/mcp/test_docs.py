@@ -20,13 +20,8 @@ from project_index.integrations.git import GitError
 from project_index.main import build_handlers
 from project_index.server.mcp import docs as docs_module
 from project_index.server.mcp import docs_tools as docs_tools_module
-from project_index.server.mcp.docs import (
-    INSTRUCTIONS_MAX_CHARS,
-    TOOL_RESPONSE_LIMIT_SEC,
-    DocsMCPServer,
-    build_docs_mcp,
-)
-from project_index.server.mcp.docs_tools import DOCS_TOOLS
+from project_index.server.mcp.docs import INSTRUCTIONS_MAX_CHARS, DocsMCPServer, build_docs_mcp
+from project_index.server.mcp.docs_tools import DOCS_TOOLS, TOOL_RESPONSE_LIMIT_SEC
 from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID, tool_prompt_id
 from project_index.shared.deadline import Deadline
 from project_index.shared.errors import UnknownKindError, WorktreeLoadingError

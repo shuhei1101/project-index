@@ -9,33 +9,28 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from project_index.features.access import service as access_service
-from project_index.features.access.service import (
+from project_index.features.access.service import resolve_write_target
+from project_index.features.access.types import Target
+from project_index.features.access.workplace import (
     base_of,
     committable_kinds,
     current_source,
-    resolve_write_target,
     write_api_committable_kinds,
 )
-from project_index.features.access.types import Target
-from project_index.features.write.direct_commit import (
+from project_index.features.write.commit_plan import (
     CommitPlan,
     resolve_commit_plan,
 )
+from project_index.features.write.commit_types import CommitDocumentsRequest
 from project_index.features.write.locks import WriteLockKeys
 from project_index.features.write.source_config import (
     check_source_config_permitted,
     source_config_relative_path,
 )
-from project_index.features.write.types import (
-    CommitDocumentsRequest,
-    CommitSpec,
-    DeleteRequest,
-    WriteRequest,
-)
 from project_index.integrations.git import GitError, run_git
+from project_index.shared.commit_errors import DirectCommitNotPermittedError
 from project_index.shared.deadline import CallLimits, Deadline
 from project_index.shared.errors import (
-    DirectCommitNotPermittedError,
     ValidationFailedError,
     Violation,
 )
@@ -50,6 +45,11 @@ if TYPE_CHECKING:
         ServedSource,
     )
     from project_index.features.write.locks import RepositoryLocks
+    from project_index.features.write.types import (
+        CommitSpec,
+        DeleteRequest,
+        WriteRequest,
+    )
 
 from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.write.commit_checks import (

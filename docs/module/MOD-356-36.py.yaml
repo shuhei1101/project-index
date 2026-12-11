@@ -1,0 +1,105 @@
+id: MOD-356-36
+title: 索引のサーバー / 変更 / items.py
+lead: 変更の項目の組み立てを受け持ち、変更の items.py を修正するときに参照する。
+data_models:
+  - name: ItemContext
+    title: 変更の項目の共通の値
+    container: project_index/features/changes/items.py
+    usecase: 共通
+    role: DTO
+    summary: 変更の項目を作るときに共通の要求・部品・配信元の数・使える項目
+    properties:
+      - name: request
+        title: 要求
+        type: ChangesRequest
+        description: 変更の一覧の要求
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        description: 文書を読む文書のストア
+      - name: multi_source
+        title: 複数の配信元か
+        type: bool
+        description: 項目に配信元の ID を添えるか
+      - name: fields
+        title: 使える項目
+        type: dict[str, str]
+        description: 項目名 → 型
+functions:
+  - name: change_items
+    title: 変更の項目
+    kind: 関数
+    container: project_index/features/changes/items.py
+    usecase: 共通
+    summary: 配信元 1 つの前と後の文書を突き合わせ、変更の項目と条件の照合に使った文書・除いた件数を返す
+    scope: public
+    is_async: false
+    args:
+      - name: context
+        title: 変更の項目の共通の値
+        type: ItemContext
+        required: true
+        passing: positional
+        description: 要求・部品・配信元の数・使える項目
+      - name: target
+        title: 読む場所
+        type: Target
+        required: true
+        passing: positional
+        description: 配信元 1 つの読む場所
+      - name: sides
+        title: 前と後の文書
+        type: Sides
+        required: true
+        passing: positional
+        description: 突き合わせる前と後の文書
+    returns:
+      type: tuple[list[tuple[ChangeItem, Document]], int]
+      description: 配信元 1 つの前と後の文書を突き合わせ、変更の項目と条件の照合に使った文書・除いた件数を返す
+    process: |-
+      1. 配信元 1 つの前と後の文書を突き合わせ、変更の項目と条件の照合に使った文書・除いた件数を返す。
+  - name: sqlite_filter_notes
+    title: SQLite の表の行の対象外の通知
+    kind: 関数
+    container: project_index/features/changes/items.py
+    usecase: 共通
+    summary: '`filter` が `kind` で SQLite の表の行の種類だけを指すとき、対象外である旨の知らせを返す'
+    scope: public
+    is_async: false
+    args:
+      - name: request
+        title: 要求
+        type: ChangesRequest
+        required: true
+        passing: positional
+        description: ツールの引数
+      - name: targets
+        title: 読む場所
+        type: list[Target]
+        required: true
+        passing: positional
+        description: 配信元ごとの読む場所
+    returns:
+      type: list[str]
+      description: '`filter` が `kind` で SQLite の表の行の種類だけを指すとき、対象外である旨の知らせを返す'
+    process: |-
+      1. `filter` が `kind` で SQLite の表の行の種類だけを指すとき、対象外である旨の知らせを返す。
+notes:
+  配置: '`list_changes` の起点から、文書 1 件の変更の項目の組み立てを分けて持つため'
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `ItemContext` | [service.py](id:MOD-14) の `_ItemContext` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `change_items` | [service.py](id:MOD-14) の `_change_items` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `sqlite_filter_notes` | [service.py](id:MOD-14) の `_sqlite_filter_notes` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+  単体テスト: このファイルの関数は [変更の一覧](id:MOD-14) の部品で、単体テストは変更の一覧の単体テスト（`tests/unit/project_index/features/changes/test_service.py`）で確認する
+visibility: internal
+tags:
+  - name: topic:差分
+    main: true
+  - name: action:比較
+  - name: topic:変更
+refs:
+  - to: IF-4
+    type: requires
+    when: インターフェース定義『変更の一覧』の入出力を変えるときに、この設計書の関数と型を合わせる。

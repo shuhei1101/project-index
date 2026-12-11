@@ -14,14 +14,20 @@
 | [プラグイン / ツール実行前のフック / pre_tool_use.py](./MOD-4.py.yaml) | PreToolUse のフック。文書の MCP のツールの入力に `cwd`・`session_id`・`agent_id` を上書きで入れ、`updatedInput` で返す。 |
 | [プラグイン / セッション開始のフック / session_start.py](./MOD-5.py.yaml) | SessionStart のフック。ポートにつながらなければ `project-index serve` を切り離して起動し、つながれば文脈を入れず、`/clear`・圧縮のときだけ `POST /_admin/session-start` で返却済みの記録の削除を依頼する。 |
 | [索引のサーバー / 入口 / __init__.py](./MOD-6.py.yaml) | インストール済みのパッケージからバージョンを引くときの配布名。 |
-| [索引のサーバー / 権限と作業場所 / service.py](./MOD-7.py.yaml) | 作業場所からの権限と、MCP の引数からの読み書きする場所の解決。 |
+| [索引のサーバー / 権限と作業場所 / service.py](./MOD-7.py.yaml) | MCP の引数からの読み書きする場所の解決。 |
+| [索引のサーバー / 権限と作業場所 / workplace.py](./MOD-356-23.py.yaml) | 作業場所からの使用できる配信元と権限。 |
 | [索引のサーバー / 権限と作業場所 / types.py](./MOD-8.py.yaml) | 配信元の権限・作業場所・読み書きする場所・権限のレベルの型。 |
 | [索引のサーバー / 管理 / render.py](./MOD-9.py.yaml) | 管理の MCP の `format: markdown` の応答の文を組み立てる。値は service.py の結果をそのまま使い、計算しない。 |
-| [索引のサーバー / 管理 / service.py](./MOD-10.py.yaml) | 管理の MCP の `status`・`reload`・`check_project`・`try_convert` の中身。配信中の部品（`Handlers`）を読むだけで、`reload_config` 以外は配信元の状態を変えない。 |
+| [索引のサーバー / 管理 / service.py](./MOD-10.py.yaml) | 管理の MCP の `status`・`reload` の中身。 |
+| [索引のサーバー / 管理 / candidate.py](./MOD-356-20.py.yaml) | 配信元の設定のファイルの検索と、端末の設定によらない配信元の組み立て。 |
+| [索引のサーバー / 管理 / check_project.py](./MOD-356-21.py.yaml) | 管理の MCP の `check_project` の中身。 |
+| [索引のサーバー / 管理 / try_convert.py](./MOD-356-22.py.yaml) | 管理の MCP の `try_convert` の中身。 |
 | [索引のサーバー / 管理の操作 / types.py](./MOD-11.py.yaml) | 管理の MCP の `status`・`reload`・`check_project`・`try_convert` の要求と結果の型。 |
 | [索引のサーバー / 変更 / compare.py](./MOD-12.py.yaml) | 変わったキー・差分の行・語の出現数の比べ方。 |
 | [索引のサーバー / 変更 / render.py](./MOD-13.py.yaml) | `list_changes` の結果の Markdown。 |
-| [索引のサーバー / 変更 / service.py](./MOD-14.py.yaml) | `list_changes` の区間か前回読んだ時点からの変わった文書と差分。 |
+| [索引のサーバー / 変更 / service.py](./MOD-14.py.yaml) | `list_changes` の起点と、要求の確認・量の上限。 |
+| [索引のサーバー / 変更 / sides.py](./MOD-356-35.py.yaml) | 比べる前と後の文書と語の増減の組み立て。 |
+| [索引のサーバー / 変更 / items.py](./MOD-356-36.py.yaml) | 変更の項目の組み立て。 |
 | [索引のサーバー / 変更 / types.py](./MOD-15.py.yaml) | `list_changes` の要求と結果の型。 |
 | [索引のサーバー / 変換 / decisions.py](./MOD-16.py.yaml) | 配信元の `decisions.folders` から検討事項の文書を探す。 |
 | [索引のサーバー / 変換 / service.py](./MOD-17.py.yaml) | `converters[]` の実行と結果のキャッシュ。 |
@@ -32,11 +38,23 @@
 | [索引のサーバー / 説明 / types.py](./MOD-22.py.yaml) | `describe` の要求と結果の型。 |
 | [索引のサーバー / 説明 / warnings.py](./MOD-23.py.yaml) | 引数なしの `describe` に添える警告（使える配信元の同期のずれ・古い設定と、配信していない配信元）。 |
 | [索引のサーバー / 文書のストア / aliases.py](./MOD-24.py.yaml) | エイリアスのキーの検証と、用語の収集・照合。 |
-| [索引のサーバー / 文書のストア / fields.py](./MOD-25.py.yaml) | 項目のパスの解釈と、項目の値の取得・設定・削除・メタデータの解決。 |
+| [索引のサーバー / 文書のストア / fields.py](./MOD-25.py.yaml) | メタデータの解決と、参照の欠けの確認。 |
+| [索引のサーバー / 文書のストア / field_paths.py](./MOD-356-10.py.yaml) | 項目のパスの解釈と、項目の値の取得。 |
+| [索引のサーバー / 文書のストア / field_write.py](./MOD-356-11.py.yaml) | 項目の値の設定と削除。 |
+| [索引のサーバー / 文書のストア / ref_paths.py](./MOD-356-12.py.yaml) | 参照の型の項目のパスの解決と、配列の項目の解決。 |
 | [索引のサーバー / 文書のストア / indexable.py](./MOD-26.py.yaml) | たどるフォルダと、載せるファイルの判定。 |
 | [索引のサーバー / 文書のストア / loader.py](./MOD-27.py.yaml) | ファイルの収集と、ファイルからの文書の作成。 |
 | [索引のサーバー / 文書のストア / schema.py](./MOD-28.py.yaml) | 配信元が起動時に読んだ行のスキーマと、`records` の行のスキーマ。 |
-| [索引のサーバー / 文書のストア / store.py](./MOD-29.py.yaml) | 文書のキャッシュ・ID の引き当て・種類のスキーマ・文書の場所と、メタデータのずれの確かめ。 |
+| [索引のサーバー / 文書のストア / store.py](./MOD-29.py.yaml) | 読む場所ごとの文書の読み込みと、ID の引き当て・種類のスキーマ・文書の場所。 |
+| [索引のサーバー / 文書のストア / pages.py](./MOD-356-1.py.yaml) | 文書のページのパスと、パスや ID からの文書の引き当て。 |
+| [索引のサーバー / 文書のストア / sync.py](./MOD-356-2.py.yaml) | メタデータのずれの確かめ。 |
+| [索引のサーバー / 文書のストア / revision_cache.py](./MOD-356-3.py.yaml) | `ref` を持つ読む場所の commit のファイルの一覧と、ファイルごとの読み込みの結果のキャッシュ。 |
+| [索引のサーバー / 文書のストア / file_cache.py](./MOD-356-4.py.yaml) | `ref` の無い読む場所のファイルごとの読み込みの結果のキャッシュ。 |
+| [索引のサーバー / 文書のストア / worktree_walks.py](./MOD-356-5.py.yaml) | ワークツリーごとのたどった結果と排他。 |
+| [索引のサーバー / 文書のストア / revision_loads.py](./MOD-356-6.py.yaml) | リビジョンの読み込みの結果と文書のページの索引の保持。 |
+| [索引のサーバー / 文書のストア / sqlite_documents.py](./MOD-356-7.py.yaml) | SQLite の表の行の文書の読み込みと、ファイルの行の結果へのつなぎ。 |
+| [索引のサーバー / 文書のストア / schema_cache.py](./MOD-356-8.py.yaml) | 種類のスキーマのキャッシュ。 |
+| [索引のサーバー / 文書のストア / dates_cache.py](./MOD-356-9.py.yaml) | Git の配信元のファイルの日時のキャッシュ。 |
 | [索引のサーバー / 文書のストア / types.py](./MOD-30.py.yaml) | 文書・読み込みの誤りと結果・同期のずれ・エイリアスの型。 |
 | [索引のサーバー / 履歴 / query.py](./MOD-31.py.yaml) | git によるリビジョンの解決・一覧・変わったファイル・ファイルの日時・ワークツリーの一覧。 |
 | [索引のサーバー / 履歴 / snapshot.py](./MOD-32.py.yaml) | リビジョンの書き出し。 |
@@ -50,7 +68,8 @@
 | [索引のサーバー / 設定の移し替え / types.py](./MOD-39.py.yaml) | `project-index migrate` の手順・対象・例外の型と終了コード。 |
 | [索引のサーバー / プロンプトの文書の変換 / cli.py](./MOD-40.py.yaml) | `project-index prompt-doc` の処理。標準入力を変換して標準出力に出し、失敗を終了コードにする。 |
 | [索引のサーバー / プロンプトの文書の変換 / markdown.py](./MOD-41.py.yaml) | プロンプトの YAML を読み、変数の表・テンプレート・例の組のセクションを持つ mdmark の Markdown にする。 |
-| [索引のサーバー / プロンプトの文書の変換 / render.py](./MOD-42.py.yaml) | プロンプトの部品を Jinja2 で描画する。変数の値にパスを持たせて描画し、描画結果の値を区切りで囲む。 |
+| [索引のサーバー / プロンプトの文書の変換 / render.py](./MOD-42.py.yaml) | プロンプトの部品を Jinja2 で描画する処理。 |
+| [索引のサーバー / プロンプトの文書の変換 / traced.py](./MOD-356-37.py.yaml) | 変数の値の出どころの追跡と、Jinja2 の環境の組み立て。 |
 | [索引のサーバー / プロンプトの文書の変換 / runtime.py](./MOD-43.py.yaml) | サーバーが起動のときに `content/prompts/` のプロンプトの YAML を読んで検査し、MCP の instructions・ツールの description を描画する。画面用のマーカーは付けない。 |
 | [索引のサーバー / プロンプトの文書の変換 / types.py](./MOD-44.py.yaml) | `project-index prompt-doc` が読むプロンプトの YAML のモデルと、描画の結果・例外の型。モデルは変換に使うキーだけを持ち、他のキーは読み捨てる。サーバーが起動のときに読むプロンプトの違反の型も持つ。 |
 | [索引のサーバー / 関連 / graph.py](./MOD-45.py.yaml) | 関連の取り出しとたどり。 |
@@ -61,9 +80,14 @@
 | [索引のサーバー / 検索 / body_parts.py](./MOD-50.py.yaml) | 本文の切り出し。 |
 | [索引のサーバー / 検索 / cursor.py](./MOD-51.py.yaml) | 続きのカーソルの作成と解読。 |
 | [索引のサーバー / 検索 / fields.py](./MOD-52.py.yaml) | 項目の値・計算項目・使える項目・見出しの行。 |
-| [索引のサーバー / 検索 / filters.py](./MOD-53.py.yaml) | 条件の木の確かめと照合・語の照合・正規表現・比べる値の解釈。 |
+| [索引のサーバー / 検索 / filters.py](./MOD-53.py.yaml) | 条件の照合・語の照合・正規表現・比べる値の解釈。 |
+| [索引のサーバー / 検索 / filter_check.py](./MOD-356-32.py.yaml) | 条件の木の確認。 |
+| [索引のサーバー / 検索 / search_exclude.py](./MOD-356-33.py.yaml) | `search_exclude` の条件の確認と照合。 |
 | [索引のサーバー / 検索 / render.py](./MOD-54.py.yaml) | `search_docs` の結果の Markdown。 |
-| [索引のサーバー / 検索 / service.py](./MOD-55.py.yaml) | `search_docs` の条件の木・並べ替え・集計・量の上限。 |
+| [索引のサーバー / 検索 / service.py](./MOD-55.py.yaml) | `search_docs` の起点と、絞り込み・量の上限。 |
+| [索引のサーバー / 検索 / items.py](./MOD-356-29.py.yaml) | 検索の結果の項目の組み立てと、量の上限への収め方。 |
+| [索引のサーバー / 検索 / ordering.py](./MOD-356-30.py.yaml) | 検索の結果の並べ替えと集計。 |
+| [索引のサーバー / 検索 / load_targets.py](./MOD-356-31.py.yaml) | 読む場所ごとの文書の読み込みと、読めなかった理由の通知。 |
 | [索引のサーバー / 検索 / snippets.py](./MOD-56.py.yaml) | 行の分割・抜粋の検索・当たった行の数・一致した箇所の抜き出し。 |
 | [索引のサーバー / 検索 / terms.py](./MOD-57.py.yaml) | 用語の一覧と、その Markdown。 |
 | [索引のサーバー / 検索 / types.py](./MOD-58.py.yaml) | `search_docs`・用語の一覧の要求と結果の型。 |
@@ -78,7 +102,14 @@
 | [索引のサーバー / 端末の設定 / types.py](./MOD-67.py.yaml) | 端末の設定と、端末の設定の API の `sources[]` の要求と結果、配信元の状態の型。 |
 | [索引のサーバー / 配信元 / merge.py](./MOD-68.py.yaml) | 設定の YAML のマージ。 |
 | [索引のサーバー / 配信元 / registry.py](./MOD-69.py.yaml) | 配信する配信元の一覧と再読み込み。 |
-| [索引のサーバー / 配信元 / service.py](./MOD-70.py.yaml) | 配信元の設定の読み込みと検証、スクリプトとバージョンの確かめ。 |
+| [索引のサーバー / 配信元 / row_waiters.py](./MOD-356-18.py.yaml) | 端末の設定の行ごとの読み込みの進み具合と、読み込みを待つ要求。 |
+| [索引のサーバー / 配信元 / reload_rows.py](./MOD-356-19.py.yaml) | 端末の設定の行の読み直しと、行 1 つの読み込み。 |
+| [索引のサーバー / 配信元 / service.py](./MOD-70.py.yaml) | 配信元の読み込み。 |
+| [索引のサーバー / 配信元 / config_check.py](./MOD-356-13.py.yaml) | 配信元の設定の検証と、違反の範囲ごとの分類。 |
+| [索引のサーバー / 配信元 / row_check.py](./MOD-356-14.py.yaml) | 文書の行 1 つ分の検証とスキーマのファイルの確認。 |
+| [索引のサーバー / 配信元 / script_check.py](./MOD-356-15.py.yaml) | 配信元のスクリプトのファイルの確認。 |
+| [索引のサーバー / 配信元 / direct_commit_config.py](./MOD-356-16.py.yaml) | 端末の設定の直コミットの確認と、直コミットの作業場所の付与。 |
+| [索引のサーバー / 配信元 / assemble.py](./MOD-356-17.py.yaml) | 設定の YAML の読み込みと配信元の組み立て。 |
 | [索引のサーバー / 配信元 / types.py](./MOD-71.py.yaml) | 配信元の設定・文書の行・スクリプト・配信中の配信元の型。 |
 | [索引のサーバー / 検査 / markdown.py](./MOD-72.py.yaml) | スキーマで Markdown と宣言したキーのうち操作で変えた値を mdmark の点検に通し、描画時の書き方の警告を違反にする。 |
 | [索引のサーバー / 検査 / rules.py](./MOD-73.py.yaml) | スキーマ・ID の形・関連の種類の検査。 |
@@ -88,12 +119,16 @@
 | [索引のサーバー / 読み取り API / paths.py](./MOD-77.py.yaml) | 読み取り API が読む場所。 |
 | [索引のサーバー / 読み取り API / search.py](./MOD-78.py.yaml) | 語での検索。 |
 | [索引のサーバー / 読み取り API / types.py](./MOD-79.py.yaml) | 読み取り API の要求と応答のデータモデル。 |
-| [索引のサーバー / 書き込み / apply.py](./MOD-80.py.yaml) | 項目の操作の適用と、共通のキーの列名への読み替え。 |
+| [索引のサーバー / 書き込み / apply.py](./MOD-80.py.yaml) | 項目の操作の適用。 |
+| [索引のサーバー / 書き込み / columns.py](./MOD-356-24.py.yaml) | 共通のキーの列名への読み替えと、指定したキーへの戻し。 |
+| [索引のサーバー / 書き込み / array_keys.py](./MOD-356-25.py.yaml) | 配列の要素の指定の展開。 |
+| [索引のサーバー / 書き込み / text_edits.py](./MOD-356-26.py.yaml) | 文字列の項目の置き換えと本文の適用。 |
 | [索引のサーバー / 書き込み / ids.py](./MOD-81.py.yaml) | `ids.format` からの ID の生成。 |
 | [索引のサーバー / 書き込み / locks.py](./MOD-82.py.yaml) | 配信元ごとの書き込みの排他。 |
 | [索引のサーバー / 書き込み / placement.py](./MOD-83.py.yaml) | 新しい文書の配置先。 |
 | [索引のサーバー / 書き込み / service.py](./MOD-84.py.yaml) | `write_docs`・`delete_docs` の操作の適用・検査・書き換えと、バージョンの確かめ。 |
 | [索引のサーバー / 書き込み / types.py](./MOD-85.py.yaml) | `write_docs`・`delete_docs` の要求と結果の型。 |
+| [索引のサーバー / 書き込み / commit_types.py](./MOD-356-27.py.yaml) | 書き込みの API の直コミットの要求と結果の型。 |
 | [索引のサーバー / 履歴 / git.py](./MOD-86.py.yaml) | git の実行と、リポジトリの直下の解決。 |
 | [索引のサーバー / スクリプトの実行 / mdmark.py](./MOD-87.py.yaml) | mdmark の CLI の `check --text -` で Markdown の文字列を点検し、出力をずれの並びにする。 |
 | [索引のサーバー / 共通 / child_process.py](./MOD-88.py.yaml) | 子プロセスの制限時間つきの実行と、実行できるかの確認。 |
@@ -110,8 +145,10 @@
 | [索引のサーバー / 共通 / background.py](./MOD-147-1.py.yaml) | 要求の応答中に裏の検査と書き出しが使用する時間を抑える関所。 |
 | [索引のサーバー / 共通 / runtime.py](./MOD-236-1.py.yaml) | 文書の MCP・読み取り API と管理の MCP の専用の実行スロットと、稼働中の記録。 |
 | [索引のサーバー / 共通 / errors.py](./MOD-98.py.yaml) | `ProjectIndexError` と、MCP・読み取り API が返すエラーの階層。 |
+| [索引のサーバー / 共通 / commit_errors.py](./MOD-356-34.py.yaml) | 直コミットのエラーの階層。 |
 | [索引のサーバー / 共通 / files.py](./MOD-99.py.yaml) | 一時ファイルからのファイルの置き換え。 |
 | [索引のサーバー / 共通 / hashing.py](./MOD-100.py.yaml) | 内容のハッシュ（文書のバージョン）。 |
+| [索引のサーバー / 共通 / lru.py](./MOD-356-39.py.yaml) | 件数の上限を超えたら使用した順の古いキーから捨てる辞書。 |
 | [索引のサーバー / 共通 / paths.py](./MOD-101.py.yaml) | 作業場所の glob の照合とパスの正規化。 |
 | [索引のサーバー / 共通 / narrowing.py](./MOD-128.py.yaml) | YAML・JSON から読んだ値の辞書・配列への絞り込み。 |
 | [索引のサーバー / 共通 / schema_check.py](./MOD-102.py.yaml) | JSON Schema の違反を、項目のパスつきの `Violation` にする。 |
@@ -139,6 +176,7 @@
 | [索引のサーバー / 説明](./MOD-119.yaml) | `describe` の処理。引数の数で、今の作業場所から使える配信元の一覧・配信元の説明書と種類の一覧・種類のスキーマを返す。 |
 | [索引のサーバー / 起動](./MOD-120.yaml) | `project-index serve` と `project-index migrate` の処理。端末の設定と配信元を読み、部品を配線して、読み取り API・文書の MCP・管理の MCP・セッションの開始を 1 つのアプリとして待ち受ける。 |
 | [索引のサーバー / 配信元](./MOD-121.yaml) | 端末の設定の `sources[]` の行ごとに、配信元の設定の YAML をマージして検証し、配信する配信元の一覧を作る。 |
+| [索引のサーバー / プロンプトの文書の変換](./MOD-356-38.yaml) | プロンプトの YAML を mdmark の Markdown と、サーバーが起動のときに使用する本文にするプロンプトの文書の変換の分類のファイルの並び。 |
 | [索引のサーバー / 関連](./MOD-122.yaml) | `trace_related` の処理。起点の文書かコードのパスから、メタデータの `related` を深さと向きの指定でたどる。 |
 | [索引のサーバー / 書き込み / hints.py](./MOD-123.py.yaml) | `write_docs` のスキーマの違反に、違反した項目のスキーマの説明を添える。 |
 | [索引のサーバー / 配信元 / schema_ref.py](./MOD-124.py.yaml) | `documents[].schema` でほかの配信元のリビジョンのスキーマを指す参照の型と、その読み取り。 |
@@ -168,7 +206,8 @@
 | [索引のサーバー / 書き込みの後の通知 / service.py](./MOD-175.py.yaml) | 書き込んだパスの配信元・管理用の YAML の範囲と行の有無の判定と、通知の文面。 |
 | [索引のサーバー / 起動 / routes/post_write.py](./MOD-176.py.yaml) | `POST /_admin/post-write` のルート。 |
 | [プラグイン / ツール実行後のフック / post_tool_use.py](./MOD-177.py.yaml) | PostToolUse のフック。書き込んだパスを集めて `POST /_admin/post-write` に問い合わせ、返った文面を `additionalContext` で返す。 |
-| [索引のサーバー / 書き込み / direct_commit.py](./MOD-178.py.yaml) | 直コミットの書き込む先の決定と、取得・確認・コミット・プッシュ・照合・戻し。 |
+| [索引のサーバー / 書き込み / direct_commit.py](./MOD-178.py.yaml) | 直コミットの取得・コミット・プッシュ・照合・戻し。 |
+| [索引のサーバー / 書き込み / commit_plan.py](./MOD-356-28.py.yaml) | 直コミットの書き込む先の決定と、書き込む前の変更の確認。 |
 | [索引のサーバー / 書き込み / conflict.py](./MOD-238.py.yaml) | 書き込みの API が衝突したときの、編集を始めたときのコミットの確認・一時のワークツリーでのブランチへのコミット・衝突したときのスクリプトの実行。 |
 | [索引のサーバー / 書き込み / secrets.py](./MOD-179.py.yaml) | 直コミットで書き込む値の秘密の値の照合。 |
 | [索引のサーバー / 起動 / routes/write.py](./MOD-183.py.yaml) | 画面のサーバーが呼ぶ書き込みの API のルーター（`POST /sources/{source}/commits`）。 |
@@ -215,5 +254,4 @@
 | [索引のサーバー / 配信元 / registry_status.py](./MOD-352-7.py.yaml) | 配信元の一覧が ID の重なる行を除外するときの状態の差し替え。 |
 | [索引のサーバー / 管理](./MOD-352-8.yaml) | 管理の MCP のツールの中身と応答の文を受け持つ管理の分類のファイルの並びと、ツールごとのファイルへの分け方。 |
 | [索引のサーバー / 文書のストア / common_keys.py](./MOD-354-1.py.yaml) | 共通のキーの値が宣言した型に合うかの判定と、型に合わない共通のキーの同期のずれの行。 |
-
 <!-- /table -->

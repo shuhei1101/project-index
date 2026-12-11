@@ -1,0 +1,150 @@
+id: MOD-356-21
+title: 索引のサーバー / 管理 / check_project.py
+lead: 管理の MCP の `check_project` の中身を受け持ち、管理の check_project.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/admin/test_check_project.py
+functions:
+  - name: check_project
+    title: 配信元の検査
+    kind: 関数
+    container: project_index/features/admin/check_project.py
+    usecase: 配信元の検査
+    role: サービス
+    summary: 端末の設定に無い配信元も含め、設定・スクリプト・索引の同期を検査する
+    scope: public
+    is_async: false
+    thread_safe: true
+    args:
+      - name: request
+        title: 要求
+        type: CheckProjectRequest
+        required: true
+        passing: positional
+        description: 配信元の指定
+      - name: handlers
+        title: 部品
+        type: Handlers
+        required: true
+        passing: keyword
+        description: 端末の設定と文書のストアを使う
+    returns:
+      type: CheckProjectResult
+      description: 検査の結果
+    process: |-
+      1. 配信元を読む（検査する配信元の読み込み。`storage` は `request.storage_type`）
+      2. 端末の設定の `sources[]` のうち、`config` の先頭のファイルのフォルダが設定ファイルのフォルダ（`config_root`）と同じ行の ID を `registered_id` にする
+      3. `config_version` があれば新旧を求める（バージョンの新旧）
+      4. 取り得た値に応じて分ける。違反を [配信元の設定の違反の分類](id:MOD-356-13#functions[check_source_config]) で分け、[除外した行の組み立て](id:MOD-356-13#functions[excluded_rows]) の結果を `ExcludedRowItem` にして `excluded_rows` に入れる（配信元に及ぶ違反があれば空）
+         - `violations` がある場合、`missing_paths`・`script_errors` を空、`sync` を `None` にして返す
+         - 配信元を組み立てられた場合、`records` を持つ有効な行ごとに、`$ref` を解いた行のスキーマ（起動時のスキーマ）から records の行の 1 行のスキーマ（`records_item_schema`）を引く。`None` なら `path` が `documents[{番号}].schema`、`rule` が `records: {records} の行のスキーマに properties.{records}.items がありません` の違反を `violations` に入れ、`missing_paths`・`script_errors` を空、`sync` を `None` にして返す
+         - `script_violations` がある場合、`script_errors` に入れ、`sync` を `None` にする
+      5. `documents[].paths[]` のうち、そのパターンだけに絞った行（`exclude` は元の行のまま）で当たるファイルが無いものを `missing_paths` にする（`collect_files`）
+      6. `source` があれば、索引の同期を求めて件数と先頭 `SYNC_ITEMS_LIMIT` 件の内訳にする（`check_sync`）。`alias_violations` を `violations` に加え、nav の警告（読み取り API）を `warnings` にする
+      7. `alias_schema_version` はエイリアスのスキーマの取り込み元のタグ（文書のストア）にする
+      8. 配信元の設定に `direct_commit` があれば、配信元のワークツリーが指すブランチ（`worktree list --porcelain`）と登録済みの行の `sources[].direct_commit.kinds` のキーで直コミットの設定の確認を呼び、違反を `violations`、警告を `warnings` に加える
+    unit_tests:
+      - name: test_check_project
+        case: 正常
+        summary: 違反が無い配信元の同期の件数と内訳を返す
+        condition: 端末の設定に登録済みの配信元。管理用の YAML に無いファイル 1 件
+        mock: なし（一時ディレクトリ）
+        expected: '`registered_id` が登録した ID、`violations` が空、`sync.unindexed_files` が 1 で `sync.items` が 1 件'
+      - name: test_check_project_when_violations
+        case: 正常
+        summary: 違反があれば違反だけを返す
+        condition: '`config` に `documents[0].paths` が無い設定'
+        mock: なし
+        expected: '`violations` が 1 件以上、`sync` が `None`、`missing_paths` が空'
+      - name: test_check_project_when_script_missing
+        case: 正常
+        summary: 動かないスクリプトを `script_errors` に入れる
+        condition: '`converters[0].run` が無いファイルを指す'
+        mock: なし
+        expected: '`script_errors` が 1 件で `script` がそのコマンド、`sync` が `None`'
+      - name: test_check_project_when_missing_paths
+        case: 正常
+        summary: 当たるファイルが無い範囲を返す
+        condition: '`documents[0].paths` が `notes/*.md` で `notes/` が空'
+        mock: なし
+        expected: "`missing_paths` が `['notes/*.md']`"
+      - name: test_check_project_when_items_over_limit
+        case: 正常
+        summary: 内訳を上限で切り、件数は全件を数える
+        condition: 管理用の YAML に無いファイル 51 件
+        mock: なし
+        expected: '`sync.unindexed_files` が 51、`sync.items` が 50 件'
+      - name: test_check_project_when_alias_and_nav
+        case: 正常
+        summary: エイリアスのキーの違反と nav の警告
+        condition: '`alias_type: term` の行の文書 1 件の `aliases` が `3`、`nav` に `auto` の `filter` が `tags が none` のタブ `none`'
+        mock: なし（一時ディレクトリ）
+        expected: '`violations` に `doc` がその文書のパスの違反が 1 件、`warnings` にタブ `none` の警告が 1 件、`alias_schema_version` が `v0.3.0`'
+        exception: '-'
+      - name: test_check_project_when_records_schema_mismatch
+        case: 正常
+        summary: records の行のスキーマが 1 行のスキーマを持たなければ違反にする
+        condition: '`documents[0]` が `records: files` で、`schema` が `properties.files.items` を持たないスキーマ'
+        mock: なし
+        expected: '`violations` が 1 件で `path` が `documents[0].schema`、`sync` が `None`'
+      - name: test_check_project_when_records_schema
+        case: 正常
+        summary: setup が作る組み合わせは違反にしない
+        condition: '`documents[0]` が `records: files` で、`schema` が `templates/files.schema.yaml` のコピー'
+        mock: なし
+        expected: '`violations` が空'
+      - name: test_check_project_when_paths_base_invalid
+        case: 正常
+        summary: paths_base と paths の範囲の違反
+        condition: '`paths_base: sub`（設定ファイルのフォルダの下。`sub` はある）と、`documents[0].paths: [docs/a/*.yaml, docs/b/*.yaml, ../outside/*.yaml]` を持つ設定'
+        mock: 配線済みの関数（偽物）
+        expected: '`violations` に `paths_base` と `documents[0].paths[2]` がそれぞれ理由と一緒にあり、`sync` が `None`'
+      - name: test_check_project_when_disk_storage
+        case: 正常
+        summary: disk を指定して commit していない設定を検査する
+        condition: Git のリポジトリの中に commit していない `project-index.local.yaml` を置き、`path` にその絶対パス、`storage_type="disk"`
+        mock: なし（一時ディレクトリの git リポジトリ）
+        expected: '`violations` が空で、`sync` の件数が 0'
+      - name: test_check_project_when_direct_commit
+        case: 正常
+        summary: 直コミットの設定の違反と警告
+        condition: '`config` に `direct_commit: {branch: develop, kinds: [note, meme]}`（`meme` は `documents[]` に無い。`develop` のワークツリーが無い）'
+        mock: なし
+        expected: '`violations` に `direct_commit.kinds[1]`、`warnings` に `direct_commit.branch`'
+      - name: test_check_project_when_sqlite
+        case: 異常
+        summary: SQLite の行のファイル・表・列の欠けを違反にし、上限の超過を警告にする
+        condition: '無い表・無い列・無いファイルを指す行と `limit: 1` の行。ワークツリーのパスを渡し、`data/notes.db` はクローン本体だけにある'
+        mock: なし
+        expected: '`violations` に 3 つの行の違反、`warnings` に配信しない行の数 1。クローン本体のファイルを確認している'
+      - name: test_check_project_when_direct_commit_object_kinds
+        case: 正常
+        summary: 直コミットの設定のオブジェクトの要素の違反
+        condition: '1 回目は `config` に `direct_commit: {branch: develop, kinds: [note, {id: files, body: "false"}]}`、2 回目は `direct_commit: {branch: develop, kinds: [note, {id: memo, body: false}]}`（`files` は `documents[]` にあり、`memo` は無い）'
+        mock: なし
+        expected: 1 回目の `violations` に `direct_commit.kinds[1].body` の型の違反、2 回目の `violations` に `direct_commit.kinds[1]`
+      - name: test_check_project_when_common_key_mismatch
+        case: 正常
+        summary: 型に合わない共通のキーを同期のずれに数え、違反にしない
+        condition: '端末の設定に登録済みの配信元。文書 1 件が `port: "8080"` を持つ'
+        mock: なし（一時ディレクトリ）
+        expected: '`violations` が空、`sync.mismatched_common_keys` が 1 で、`sync.items` が `kind` が `mismatched_common_keys` の 1 件'
+    callees:
+      - 'MOD-356-20#functions[load_candidate]'
+      - 'MOD-10#functions[version_state]'
+notes:
+  配置: ツールの中身は、ツールごとのファイルへ切り出すため
+  再利用と新規作成の判定: |-
+    | 候補 | 既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | `check_project` | [service.py](id:MOD-10) の `check_project` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+visibility: internal
+tags:
+  - name: tool:mcp
+    main: true
+  - name: action:管理
+  - name: topic:配信元
+  - name: action:検査
+refs:
+  - to: IF-12
+    type: requires
+    when: インターフェース定義『配信元の検査』の入出力を変えるときに、この設計書の関数と型を合わせる。

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from project_index.features.search.fields import known_fields
-from project_index.features.search.filters import check_exclusion
+from project_index.features.search.search_exclude import check_exclusion
 
 if TYPE_CHECKING:
     from project_index.shared.errors import Violation

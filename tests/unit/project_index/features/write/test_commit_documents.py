@@ -28,6 +28,10 @@ from project_index.features.write.commit_documents import (
     commit_documents_locked,
     finish_commit_documents,
 )
+from project_index.features.write.commit_types import (
+    CommitDocumentsRequest,
+    CommitDocumentsResult,
+)
 from project_index.features.write.locks import RepositoryLocks, SourceLocks
 from project_index.features.write.operations import (
     CreateOp,
@@ -36,8 +40,6 @@ from project_index.features.write.operations import (
 )
 from project_index.features.write.service import delete_docs, write_docs
 from project_index.features.write.types import (
-    CommitDocumentsRequest,
-    CommitDocumentsResult,
     CommitSpec,
     DeleteRequest,
     DeleteResult,
@@ -46,10 +48,12 @@ from project_index.features.write.types import (
     WriteRequest,
     WriteResult,
 )
-from project_index.shared.errors import (
+from project_index.shared.commit_errors import (
     BaseCommitUnusableError,
     DirectCommitNotPermittedError,
     SourceConfigNotPermittedError,
+)
+from project_index.shared.errors import (
     ValidationFailedError,
     VersionMismatchError,
 )

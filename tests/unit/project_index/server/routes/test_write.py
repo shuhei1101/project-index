@@ -10,14 +10,18 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from project_index.features.write.commit_types import CommitDocumentsResult
 from project_index.features.write.locks import WriteLockKeys
 from project_index.features.write.source_config import SourceConfigFile
-from project_index.features.write.types import CommitDocumentsResult, CommitResult
+from project_index.features.write.types import CommitResult
 from project_index.main import build_handlers
 from project_index.server.error_handlers import register_error_handlers
 from project_index.server.routes import write as route_module
 from project_index.server.routes.write import build_write_router
-from project_index.shared.errors import DirectCommitNotPermittedError, SourceConfigNotPermittedError
+from project_index.shared.commit_errors import (
+    DirectCommitNotPermittedError,
+    SourceConfigNotPermittedError,
+)
 from project_index.shared.settings import load_settings
 from tests.conftest import dig
 
@@ -27,7 +31,7 @@ if TYPE_CHECKING:
 
     from project_index.features.settings.types import SourceEntry, TerminalConfig
     from project_index.features.sources.types import ServedSource
-    from project_index.features.write.types import CommitDocumentsRequest
+    from project_index.features.write.commit_types import CommitDocumentsRequest
     from project_index.server.deps import Handlers
     from project_index.shared.deadline import CallLimits, Deadline
 

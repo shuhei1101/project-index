@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING
 
 from ruamel.yaml import YAML
 
-from project_index.features.access.service import (
+from project_index.features.access.service import resolve_read_targets
+from project_index.features.access.workplace import (
     available_sources,
     committable_kinds,
     describe_workplace,
     outside_readable_sources,
-    resolve_read_targets,
 )
 from project_index.features.describe.types import (
     DescribeRequest,

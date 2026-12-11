@@ -10,10 +10,8 @@ from ruamel.yaml.comments import CommentedMap
 
 from project_index.features.access.types import Target
 from project_index.features.changes.compare import diff_lines
-from project_index.features.documents.fields import (
-    get_field,
-    set_field,
-)
+from project_index.features.documents.field_paths import get_field
+from project_index.features.documents.field_write import set_field
 from project_index.features.documents.loader import (
     documents_from_text,
 )
