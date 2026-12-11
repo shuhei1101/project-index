@@ -440,7 +440,7 @@ mdmark の CLI が `PATH` に無いか、点検が端末の設定の `script_tim
 - `content` を解析した文書を、`data` の `replace` と同じ検査（スキーマ・`validators[]`・mdmark の点検・`expected_version`・直コミットの許可と秘密の値の検査）に合格させてから書き込みます
 - YAML として読み込めない `content` は、パスが `content`、決まりが `YAML として読み込めない（{行} 行目 {列} 列目: {理由}）` の `ValidationFailedError` です
 - `created`・`updated` を付ける配信元（Git 管理外と `storage.type: disk`）では、`content` のその 2 つのキーだけを書き換え、ほかの箇所は送信した文字列のまま書き込みます
-- `data` と `content` を両方指定したとき・どちらも指定していないとき・`replace` でない操作に `content` を指定したときは `InvalidArgumentError` です
+- `data` と `content` を両方指定したとき・どちらも指定していないときは `InvalidArgumentError` です。`replace` でない操作の `content` は、ほかの持てないキーと同じくツールの引数の検証のエラーです
 
 ### 改名
 
