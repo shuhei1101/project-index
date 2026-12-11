@@ -352,6 +352,7 @@ notes:
     | 共通のキーのモデル（`ProblemBase`） | ProblemDetail・共通のキー | `ProblemDetail` の `type`・`title`・`status`・`detail`・`next_steps` | 既存を広げる。`ProblemDetail` の共通のキーを基底へ移す |
     | 判別子付きユニオン（`ProblemDetail`） | ProblemDetail・discriminator・判別子 | `ProblemDetail`、書き込みの `Operation`（`op` の判別子付きユニオン） | 既存を広げる。OpenAPI のスキーマの名前を変えないため、`ProblemDetail` の名前のまま例外ごとのモデルの判別子付きユニオンにする |
     | ルートが加える拡張メンバー（`PROBLEM_ROUTE_FIELDS`） | missing・value・not_served | 読み取り API の `_not_found_fields`（404 に加える値を作る） | 別に新規作成。`_not_found_fields` は値を作り、型を宣言しない |
+    | `violations` を持つ例外の判定（`_has_violations`） | violations・property・fields | `problem_of` の `getattr(error, "violations", None)`（例外の値から判定する） | 別に新規作成。`problem_model` は例外の値を持たずクラスから判定するため、項目と property をクラスで確認する |
     | problem+json で返却する例外（`problem_errors`） | ProjectIndexError・__subclasses__・子クラス | なし | 別に新規作成。手で並べる定数にせず子クラスを集め、例外を追加しても修正する箇所を増やさない |
     | dataclass のモデル（`_problem_dataclass`）・項目の既定値（`_field_default`）・ユニオンの型（`_union`）・子クラス（`_subclasses`） | create_model・default_factory・MISSING・operator.or_・__subclasses__ | なし | 別に新規作成。`_problem_type`・`problem_model`・`problem_errors` の手順を分けた内部の関数で、`_problem_dataclass` は `_problem_type` の手順 1 の `functools.cache` を持つ |
   本文と宣言の拡張メンバー: |-
