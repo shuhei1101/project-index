@@ -6,7 +6,7 @@ import pytest
 
 from project_index.shared.narrowing import as_yaml_list
 from tests.conftest import dig, load_yaml
-from tests.unit.project_index.features.admin.conftest import RULE_SCHEMA, _handlers
+from tests.unit.project_index.features.admin.conftest import RULE_SCHEMA, admin_handlers
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -79,7 +79,7 @@ def test_write_nav(nav_source: Path, make_terminal_config: Callable[..., Termina
     from project_index.features.admin.write_nav import write_nav
 
     # 準備
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = WriteNavRequest(
         path=str(nav_source),
         operations=[
@@ -119,7 +119,7 @@ def test_write_nav_when_zero_count(
     from project_index.features.admin.write_nav import write_nav
 
     # 準備
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = WriteNavRequest(
         path=str(nav_source),
         operations=[
@@ -158,7 +158,7 @@ def test_write_nav_when_records_filter(
 
     # 準備
     config = make_records_nav_source_dir("owner", "string", {"a": "alice"})
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = WriteNavRequest(
         path=str(config.parent),
         operations=[
@@ -198,7 +198,7 @@ def test_write_nav_when_metadata_filter(
     config = make_records_nav_source_dir(
         "section", "string", {"a": "使い方"}, metadata={"area": "section"}
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = WriteNavRequest(
         path=str(config.parent),
         operations=[
@@ -235,7 +235,7 @@ def test_write_nav_when_invalid_filter(
     from project_index.shared.errors import NavInvalidError
 
     # 準備
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = WriteNavRequest(
         path=str(nav_source),
         operations=[
@@ -267,7 +267,7 @@ def test_write_nav_when_missing_tab(
     from project_index.shared.errors import InvalidArgumentError
 
     # 準備
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = WriteNavRequest(
         path=str(nav_source), operations=[NavOperation(op="remove", tab="none")]
     )
@@ -292,7 +292,7 @@ def test_write_nav_when_overlaid_nav(
     local = nav_source / "local.yaml"
     local.write_text("nav:\n  tabs: []\n", encoding="utf-8")
     entry = make_entry([str(nav_source / "project-index.yaml"), str(local)], source_id="navs")
-    handlers = _handlers(make_terminal_config, entry)
+    handlers = admin_handlers(make_terminal_config, entry)
     request = WriteNavRequest(
         path=str(nav_source),
         operations=[NavOperation(op="update", tab="設計", value={"title": "設計書"})],
@@ -311,7 +311,7 @@ def test_write_nav_when_indent_preserved(
 
     # 準備
     (nav_source / "project-index.yaml").write_text(INDENTLESS_NAV_CONFIG, encoding="utf-8")
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = WriteNavRequest(
         path=str(nav_source),
         operations=[

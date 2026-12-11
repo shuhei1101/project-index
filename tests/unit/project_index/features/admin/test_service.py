@@ -35,7 +35,11 @@ from project_index.shared.errors import (
     ValidationFailedError,
 )
 from project_index.shared.settings import load_settings
-from tests.unit.project_index.features.admin.conftest import RULE_SCHEMA, _handlers, _wait_checked
+from tests.unit.project_index.features.admin.conftest import (
+    RULE_SCHEMA,
+    admin_handlers,
+    wait_checked,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -109,7 +113,7 @@ def test_get_status(
     alpha = make_source_dir("alpha", unindexed=1)
     write_files(tmp_path / "broken", {"project-index.yaml": BROKEN_CONFIG.format(name="broken")})
     off = make_source_dir("off")
-    handlers = _handlers(
+    handlers = admin_handlers(
         make_terminal_config,
         make_entry(str(alpha), source_id="alpha"),
         make_entry(str(tmp_path / "broken" / "project-index.yaml"), source_id="broken"),
@@ -147,7 +151,7 @@ def test_get_status_when_running(
     """実行中の要求を返す（正常系）。"""
     # 準備
     sample = make_source_dir("sample")
-    handlers = _handlers(make_terminal_config, make_entry(str(sample), source_id="sample"))
+    handlers = admin_handlers(make_terminal_config, make_entry(str(sample), source_id="sample"))
     # 実行
     with handlers.slots.request("write_docs", sources=["sample"]):
         status = get_status(handlers)
@@ -219,7 +223,7 @@ def test_get_status_when_port_env(
 ) -> None:
     """PROJECT_INDEX_PORT のポートをアドレスに使う（正常系）。"""
     # 準備
-    handlers = _handlers(make_terminal_config, listen_port=8799)
+    handlers = admin_handlers(make_terminal_config, listen_port=8799)
     # 実行
     status = get_status(handlers)
     # 検証
@@ -278,12 +282,12 @@ def test_reload_config_when_checked_before_response(
 
     row = {"id": "a", "config": str(make_source_dir("a"))}
     handlers = make_real_handlers(write_settings([row]))
-    _wait_checked(handlers)
+    wait_checked(handlers)
     reload_sources = handlers.reload_sources
 
     def reload_and_wait(terminal: TerminalConfig) -> list[SourceStatus]:
         statuses = reload_sources(terminal)
-        _wait_checked(handlers)
+        wait_checked(handlers)
         return statuses
 
     handlers = replace(handlers, reload_sources=reload_and_wait)
@@ -302,7 +306,7 @@ def test_check_project(
     """違反が無い配信元の同期の件数と内訳を返す（正常系）。"""
     # 準備
     config = make_source_dir("alpha", unindexed=1)
-    handlers = _handlers(make_terminal_config, make_entry(str(config), source_id="reg"))
+    handlers = admin_handlers(make_terminal_config, make_entry(str(config), source_id="reg"))
     request = CheckProjectRequest(path=str(config.parent))
     # 実行
     result = check_project(request, handlers=handlers)
@@ -319,7 +323,7 @@ def test_check_project_when_violations(
 ) -> None:
     """違反があれば違反だけを返す（正常系）。"""
     # 準備
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = CheckProjectRequest(path=str(tmp_path), config=BROKEN_CONFIG.format(name="broken"))
     # 実行
     result = check_project(request, handlers=handlers)
@@ -345,7 +349,7 @@ def test_check_project_when_script_missing(
             "docs/rule/doc-1.yaml": "id: doc-1\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
     # 検証
@@ -380,7 +384,7 @@ def test_check_project_when_direct_commit(
             "docs/note/n1.yaml": "id: n1\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
     # 検証
@@ -434,7 +438,7 @@ def test_check_project_when_direct_commit_object_kinds(
             "docs/note/n1.yaml": "id: n1\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
     # 検証
@@ -454,7 +458,7 @@ def test_check_project_when_missing_paths(
         {"project-index.yaml": EMPTY_NOTES_CONFIG, "schemas/rule.schema.yaml": RULE_SCHEMA},
     )
     (tmp_path / "notes").mkdir()
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
     # 検証
@@ -467,7 +471,7 @@ def test_check_project_when_items_over_limit(
     """内訳を上限で切り、件数は全件を数える（正常系）。"""
     # 準備
     config = make_source_dir("alpha", unindexed=51)
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(config.parent)), handlers=handlers)
     # 検証
@@ -499,7 +503,7 @@ def test_check_project_when_records_schema_mismatch(
             "a.md": "# a\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
     # 検証
@@ -524,7 +528,7 @@ def test_check_project_when_records_schema(
             "a.md": "# a\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
     # 検証
@@ -547,7 +551,7 @@ def test_try_convert_when_converter_not_defined(
             "docs/a.md": "# A\n\n本文\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = TryConvertRequest(path=str(tmp_path), file="docs/a.md")
     # 実行・検証
     with pytest.raises(ConverterNotDefinedError, match="converters"):
@@ -570,7 +574,7 @@ def test_try_convert_when_script(
             "scripts/convert.py": "print('# converted')\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = TryConvertRequest(path=str(tmp_path), file="docs/rule/doc-1.yaml")
     # 実行
     result = try_convert(request, handlers=handlers)
@@ -592,7 +596,7 @@ def test_try_convert_when_outside(
         {"project-index.yaml": NOTES_CONFIG, "schemas/rule.schema.yaml": RULE_SCHEMA},
     )
     write_files(tmp_path, {"other.md": "# other\n"})
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = TryConvertRequest(path=str(tmp_path / "ws"), file="../other.md")
     # 実行・検証
     with pytest.raises(DocumentNotFoundError):
@@ -614,7 +618,7 @@ def test_try_convert_when_not_matched(
             "README.txt": "text\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = TryConvertRequest(path=str(tmp_path), file="README.txt")
     # 実行・検証
     with pytest.raises(DocumentNotFoundError):
@@ -637,7 +641,7 @@ def test_try_convert_when_script_failed(
             "scripts/convert.py": "import sys\nsys.exit(1)\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = TryConvertRequest(path=str(tmp_path), file="docs/rule/doc-1.yaml")
     # 実行・検証
     with pytest.raises(ConvertScriptError):
@@ -649,7 +653,7 @@ def test_try_convert_when_invalid_config(
 ) -> None:
     """配信元の設定が違反する（異常系）。"""
     # 準備
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = TryConvertRequest(
         path=str(tmp_path),
         file="docs/a.md",
@@ -746,7 +750,7 @@ def test_source_states(
     old = make_source_dir("old", version="0")
     write_files(tmp_path / "broken", {"project-index.yaml": BROKEN_CONFIG.format(name="broken")})
     off = make_source_dir("off")
-    handlers = _handlers(
+    handlers = admin_handlers(
         make_terminal_config,
         make_entry(str(old), source_id="old"),
         make_entry(str(tmp_path / "broken" / "project-index.yaml"), source_id="broken"),
@@ -795,7 +799,7 @@ def test_check_project_when_alias_and_nav(
     """エイリアスのキーの違反と nav の警告（正常系）。"""
     # 準備
     config = make_alias_source_dir(broken=True, none_nav=True)
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(config.parent)), handlers=handlers)
     # 検証
@@ -875,7 +879,7 @@ def test_source_states_without_sync(
     """同期の件数を含めない指定では、検査の結果があっても `sync` を持たない（正常系）。"""
     # 準備
     alpha = make_source_dir("alpha", unindexed=1)
-    handlers = _handlers(make_terminal_config, make_entry(str(alpha), source_id="alpha"))
+    handlers = admin_handlers(make_terminal_config, make_entry(str(alpha), source_id="alpha"))
     assert handlers.checks.get("alpha") is not None
     # 実行
     states = _source_states(handlers, with_sync=False)
@@ -907,7 +911,7 @@ def test_check_project_when_paths_base_invalid(
             "sub/.keep": "",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path / "brain")), handlers=handlers)
     # 検証
@@ -953,7 +957,7 @@ def test_check_project_when_disk_storage(
             "docs/rule/doc-1.yaml": sample_files["docs/rule/doc-1.yaml"],
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = CheckProjectRequest(path=str(root / "project-index.local.yaml"), storage_type="disk")
     # 実行
     result = check_project(request, handlers=handlers)
@@ -1015,7 +1019,7 @@ def test_check_project_when_sqlite(
     worktree = tmp_path / "wt"
     run_git(clone, "worktree", "add", "-b", "feat", str(worktree))
     make_notes_db(clone)
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = CheckProjectRequest(path=str(worktree))
     # 実行
     result = check_project(request, handlers=handlers)

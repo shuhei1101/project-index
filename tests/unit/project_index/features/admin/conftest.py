@@ -18,18 +18,18 @@ if TYPE_CHECKING:
 RULE_SCHEMA = "title: rule\ntype: object\n"
 
 
-def _handlers(
+def admin_handlers(
     make_terminal_config: Callable[..., TerminalConfig], *entries: SourceEntry, **overrides: object
 ) -> Handlers:
     """端末の設定の行から、部品を本物で配線して配信元を読んだ配線済みの関数を作る。"""
     terminal = make_terminal_config(sources=list(entries), **overrides)
     handlers = build_handlers(terminal, load_settings())
     handlers.reload_sources(terminal)
-    _wait_checked(handlers)
+    wait_checked(handlers)
     return handlers
 
 
-def _wait_checked(handlers: Handlers) -> None:
+def wait_checked(handlers: Handlers) -> None:
     """裏の検査とリビジョンの書き出しが済むまで待つ（30 秒を超えたら AssertionError）。"""
     deadline = time.monotonic() + 30
     while handlers.checks.checking or handlers.snapshots.exporting:
