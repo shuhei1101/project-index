@@ -2925,6 +2925,86 @@ flows:
         item: constraints[行に閉じる違反]
         type: references
         when: 除外した行の種類を判定するとき
+  - name: 正常系（YAML の本文の文字列で置き換える）
+    summary: '`replace` の `content` を検査に合格させ、ファイルにそのまま書き込む'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 入力
+        description: 文書 1 の `replace` に `expected_version` と `content`
+        notes: '`content` は文書 1 の全項目を持ち、引用符の無い日付（`last_reviewed: 2026-11-03`）・行末のコメント・単一引用符の値・今のファイルと違うキーの順を含む'
+    flow: |-
+      <!-- map: {"title": "正常系（YAML の本文の文字列で置き換える）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant WT as ワークツリー x
+
+        C->>T: operations: replace 文書 1（content）
+        T->>T: content を解析し、検査する
+        T->>WT: content をそのまま書き込む
+        T-->>C: replaced
+      ```
+
+      <!-- /map -->
+    expected:
+      - 結果の `status` が `replaced` で、`version` と `diff` がある
+      - 文書 1 のファイルが `content` と 1 文字も違わない
+      - '`last_reviewed` を参照すると、ディスクのファイルを読み込んだときと同じ型と値になる'
+    test: test_normal_when_replace_content
+  - name: 異常系（YAML として読み込めない本文・ValidationFailedError）
+    summary: 読み込めない `content` を、行と列を持つ違反にする
+    setup:
+      - name: Mock
+        description: なし
+      - name: 入力
+        description: 文書 1 の `replace` に YAML として読み込めない `content`
+        notes: '3 行目の値に `: ` を 2 つ持つ（`summary: b: c`）'
+    flow: |-
+      <!-- map: {"title": "異常系（YAML として読み込めない本文・ValidationFailedError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+
+        C->>T: operations: replace 文書 1（読み込めない content）
+        T->>T: content の解析に失敗する
+        T-->>C: ValidationFailedError
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError: true` の `ValidationFailedError` で、添字 0 の違反のパスが `content`、決まりに `3 行目 11 列目` がある'
+      - 文書 1 のファイルは変わらない
+    test: test_error_when_replace_content_unparseable
+  - name: 異常系（本文の文字列を指定できない操作・InvalidArgumentError）
+    summary: '`content` を受けない組み合わせと文書を断る'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 入力
+        description: 1 回目は文書 1 の `replace` に `data` と `content`。2 回目は文書 1 の `replace` に `data` も `content` も無い。3 回目は文書 1 の `update` に `content`。4 回目は `records` の行の要素の文書 4 の `replace` に `content`
+        notes: 1 件ずつ送信する
+    flow: |-
+      <!-- map: {"title": "異常系（本文の文字列を指定できない操作・InvalidArgumentError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+
+        C->>T: operations: replace 文書 1（data と content）
+        T-->>C: InvalidArgumentError
+      ```
+
+      <!-- /map -->
+    expected:
+      - '4 回とも `isError: true` の `InvalidArgumentError` で、添字 0 と受けない理由を返却する'
+      - 文書 1 と文書 4 のファイルは変わらない
+    test: test_error_when_replace_content_invalid_argument
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -2932,6 +3012,9 @@ tags:
   - name: action:書き込み
   - name: action:検証
   - name: tool:mcp
+  - name: topic:yaml
+  - name: topic:本文
+  - name: action:置換
 aliases:
   - 'write_docs'
 identifier: write_docs
@@ -3026,7 +3109,7 @@ request:
   - name: operations[].data
     type: dict
     required: false
-    default: なし（`create`・`replace` では必須）
+    default: なし（`create` では必須。`replace` では `data` か `content` のどちらか 1 つが必須）
     location: argument
     description: 文書の全項目
   - name: operations[].set
@@ -3184,6 +3267,14 @@ request:
     location: argument
     description: コミットしてプッシュするブランチ。この呼び出しだけ `direct_commit.branch` を上書きする
     constraints: '`direct_commit.branch` か、`direct_commit.branches[]` の名前・glob に該当するブランチ'
+  - name: operations[].content
+    type: str
+    required: false
+    default: なし（`data` で置き換える）
+    location: argument
+    description: 置き換えた後の文書のファイルの内容の全体（YAML の本文の文字列）
+    constraints: 1 ファイル 1 文書の行の YAML の文書だけ
+    notes: '`replace` だけ。`data` と同時に指定できない（制約「本文の文字列の置き換え」）'
 request_example: |-
   ```json
   {
@@ -3268,7 +3359,7 @@ exceptions:
   - name: なし（正常終了）
     condition: '全ての操作を書いた（`atomic: false` で一部が失敗したときも、失敗分を `failed` として返して正常終了）'
   - name: ValidationFailedError
-    condition: '変更を当てた後の文書（`rename` の参照元と `replace_text` で置換した文書を含む）がスキーマか `validators[]` に通らないか、`rename` の `new_id` が `ids.format` に合わないか既にある文書と重なるか、種類のスキーマの `$ref` を解決できないか、変えた Markdown のキーの値に mdmark の描画時の書き方の警告があるか、本文のファイルのパスが配信元の外・`@body` を渡した `create` で既にあるファイル・配信元のいずれかの文書のファイルを指す（`atomic: true`）か、書き込むワークツリーの配信元の設定が検証に通らない'
+    condition: '変更を当てた後の文書（`rename` の参照元と `replace_text` で置換した文書を含む）がスキーマか `validators[]` に通らないか、`rename` の `new_id` が `ids.format` に合わないか既にある文書と重なるか、種類のスキーマの `$ref` を解決できないか、変えた Markdown のキーの値に mdmark の描画時の書き方の警告があるか、本文のファイルのパスが配信元の外・`@body` を渡した `create` で既にあるファイル・配信元のいずれかの文書のファイルを指す（`atomic: true`）か、書き込むワークツリーの配信元の設定が検証に通らないか、`replace` の `content` を YAML として読み込めない'
     notes: '違反ごとの添字・パス・決まり・直し方を添える。スキーマの違反には、違反した項目のスキーマの説明（`schema`）も添える'
   - name: SourceNotWritableError
     condition: '`cwd` が配信元の `scope.write` に当たらない'
@@ -3286,7 +3377,7 @@ exceptions:
     condition: '`update`・`replace` の `id` の文書が無い'
     notes: 見つからなかった ID と近い ID の候補を添える
   - name: InvalidArgumentError
-    condition: '操作が 50 件を超える・`op` ごとの必須のキーが無い・`text_edits` の `old` が 1 か所に一致しない・`new_path` を省いた `create` の配置先を行の `paths` の先頭から決められない（`records` を持つ行で先頭が空か glob を含む・持たない行で先頭が glob を含まないか、最後の段の `*` を ID に置き換えた後に glob が残るか、決めた配置先が行の `paths` に当たらない）・`create` の配置先が行の `exclude[]` に当たる（`/` を含む値はパス、含まない値はファイル名で当てる）・共通のキーとその列名を同じ操作に両方渡した・`{配列}[].{項目}`・`{配列}[{真偽値のキー}].{項目}` の対応を持つ共通のキーに名前（文字列）の配列でない値を渡した、または配列に無い名前を選んだ・`**.{列名}` の対応を持つ共通のキーへの操作を渡した・`body_file` を持たない行の文書に `@body` を渡した・`unset`・`add_to`・`remove_from` に `@body` を渡した・`body_file` の行の `create` が無いファイルを指し `@body` が無い・`body_file` の列の値を変える `update`・`replace` を渡した・`storage.type: disk` の配信元に `worktree` を渡した・`rename` に `new_id`・`new_path` がどちらも無い・ID がパスの文書に `new_id` を渡した・`body_file` を持たない `records` の行の文書の `rename` に `new_path` を渡した・`create`・1 ファイル 1 文書の `rename` の `new_path` を正規化した値が絶対パスか `..` の部分を持つ（配信元の外を指す）・`new_path` が種類の行の `paths` に当たらないか `exclude[]` に当たるか既にあるファイルを指す（`records` を持つ行の `create` は、既にあるファイルの代わりに無いファイルを指す）・`replace_text` に `filter`・`old`・`new` のどれかが無いか `old` が空・`text_edits[].field` の参照の型の項目のパスが `x-key` の無い配列・該当する要素の無い値・無い順番・無いキーを指す・`unset` の要素の参照の型の項目のパスを解決できないか、`#` で始まらない要素に要素の選び方（`[...]`・`**.`）を含む・`set` のキーの参照の型の項目のパスを解決できないか、`#` で始まらないキーに要素の選び方（`[]`・`[{キー}]`・`**.`）を含む・`add_to`・`remove_from` のキーの参照の型の項目のパスを解決できないか解決した値が配列でない、または `#` で始まらないキーに要素の選び方（`[...]`・`**.`）を含む・`x-key` を持つ配列への `remove_from` の値に削除する要素が無い・`commit` と `atomic: false` を同時に渡した・`commit` と `worktree` を同時に渡した'
+    condition: '操作が 50 件を超える・`op` ごとの必須のキーが無い・`text_edits` の `old` が 1 か所に一致しない・`new_path` を省いた `create` の配置先を行の `paths` の先頭から決められない（`records` を持つ行で先頭が空か glob を含む・持たない行で先頭が glob を含まないか、最後の段の `*` を ID に置き換えた後に glob が残るか、決めた配置先が行の `paths` に当たらない）・`create` の配置先が行の `exclude[]` に当たる（`/` を含む値はパス、含まない値はファイル名で当てる）・共通のキーとその列名を同じ操作に両方渡した・`{配列}[].{項目}`・`{配列}[{真偽値のキー}].{項目}` の対応を持つ共通のキーに名前（文字列）の配列でない値を渡した、または配列に無い名前を選んだ・`**.{列名}` の対応を持つ共通のキーへの操作を渡した・`body_file` を持たない行の文書に `@body` を渡した・`unset`・`add_to`・`remove_from` に `@body` を渡した・`body_file` の行の `create` が無いファイルを指し `@body` が無い・`body_file` の列の値を変える `update`・`replace` を渡した・`storage.type: disk` の配信元に `worktree` を渡した・`rename` に `new_id`・`new_path` がどちらも無い・ID がパスの文書に `new_id` を渡した・`body_file` を持たない `records` の行の文書の `rename` に `new_path` を渡した・`create`・1 ファイル 1 文書の `rename` の `new_path` を正規化した値が絶対パスか `..` の部分を持つ（配信元の外を指す）・`new_path` が種類の行の `paths` に当たらないか `exclude[]` に当たるか既にあるファイルを指す（`records` を持つ行の `create` は、既にあるファイルの代わりに無いファイルを指す）・`replace_text` に `filter`・`old`・`new` のどれかが無いか `old` が空・`text_edits[].field` の参照の型の項目のパスが `x-key` の無い配列・該当する要素の無い値・無い順番・無いキーを指す・`unset` の要素の参照の型の項目のパスを解決できないか、`#` で始まらない要素に要素の選び方（`[...]`・`**.`）を含む・`set` のキーの参照の型の項目のパスを解決できないか、`#` で始まらないキーに要素の選び方（`[]`・`[{キー}]`・`**.`）を含む・`add_to`・`remove_from` のキーの参照の型の項目のパスを解決できないか解決した値が配列でない、または `#` で始まらないキーに要素の選び方（`[...]`・`**.`）を含む・`x-key` を持つ配列への `remove_from` の値に削除する要素が無い・`commit` と `atomic: false` を同時に渡した・`commit` と `worktree` を同時に渡した・`replace` に `data` と `content` を両方渡したかどちらも渡していない・`replace` でない操作に `content` を渡した・`content` の `replace` が 1 ファイル 1 文書の行の YAML の文書でない文書（`records` の行の文書・YAML でない文書）を指す'
   - name: SourceNotServedError
     condition: '起動時の検証で外したか `enabled: false` の配信元を指した'
   - name: WorktreeNotMatchedError
@@ -3511,6 +3602,9 @@ constraints:
   - item: 除外した行の種類
     constraint: '[起動](id:IF-15) の制約「行に閉じる違反」で除外した行の種類への `create` は `KindNotServedError` で断る。除外した行は `UnknownKindError` と同じく書き込み先の配信元の設定（ワークツリーならワークツリーの設定）で判定する。除外した行の文書は配信元に無いので、`update`・`replace`・`rename` で指すと `DocumentNotFoundError` にし、`replace_text` の対象にもしない'
     notes: 除外した行の文書は読み込んでいないので、ID から種類を決められない。除外の理由は [配信元の説明](id:IF-1) の警告で確認する
+  - item: 本文の文字列の置き換え
+    constraint: '`replace` の `content` は、1 ファイル 1 文書の行の YAML の文書だけで受ける。`content` をディスクのファイルを読み込むときと同じ読み込みで解析し、解析した文書を `data` の `replace` と同じ検査（スキーマ・`validators[]`・mdmark の点検・`expected_version`・直コミットの許可と秘密の値の検査）に合格させてから、ファイルに `content` の文字列をそのまま書き込む。YAML として読み込めない `content` は、パスを `content`、決まりを `YAML として読み込めない（{行} 行目 {列} 列目: {理由}）` にした違反にする'
+    notes: '`content` のキーは種類の列名として扱い、制約「共通のキー名」の読み替えをしない。制約「日時の付与」で `created`・`updated` を付ける文書は、`content` を往復編集で読み込んで 2 つのキーだけを書き換えて書き出し、ほかの箇所は制約「変更していない項目の書き出し」のとおり `content` のまま残す'
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ]
