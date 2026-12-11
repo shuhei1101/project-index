@@ -214,6 +214,14 @@ files:
   related:
   - to: MOD-24
     type: implements
+- path: project_index/features/documents/common_keys.py
+  name: 共通のキーの値の型の判定と、型に合わない共通のキーの同期のずれの行
+  description: 共通のキーの値が宣言した型に合うかの判定と、型に合わない共通のキーの同期のずれの行を受け持ち、文書のストアの common_keys.py を修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  related:
+  - to: MOD-354-1
+    type: implements
 - path: project_index/features/documents/fields.py
   name: 項目のパスの解釈と、項目の値の取得・設定・削除・メタデータの解決
   description: 項目のパスの解釈と、項目の値の取得・設定・削除・メタデータの解決を受け持ち、文書のストアの fields.py を修正するときに参照する。

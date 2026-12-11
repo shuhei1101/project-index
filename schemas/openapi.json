@@ -4196,14 +4196,16 @@
             "title": "Expected Version"
           },
           "set": {
-            "$ref": "#/components/schemas/YamlObject"
+            "$ref": "#/components/schemas/YamlObject",
+            "default": {}
           },
           "unset": {
             "items": {
               "type": "string"
             },
             "title": "Unset",
-            "type": "array"
+            "type": "array",
+            "default": []
           },
           "add_to": {
             "additionalProperties": {
@@ -4213,7 +4215,8 @@
               "type": "array"
             },
             "title": "Add To",
-            "type": "object"
+            "type": "object",
+            "default": {}
           },
           "remove_from": {
             "additionalProperties": {
@@ -4223,14 +4226,16 @@
               "type": "array"
             },
             "title": "Remove From",
-            "type": "object"
+            "type": "object",
+            "default": {}
           },
           "text_edits": {
             "items": {
               "$ref": "#/components/schemas/TextEdit"
             },
             "title": "Text Edits",
-            "type": "array"
+            "type": "array",
+            "default": []
           }
         },
         "required": [

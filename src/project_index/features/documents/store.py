@@ -17,11 +17,8 @@ from typing import TYPE_CHECKING
 
 from project_index.features.access.types import Target
 from project_index.features.documents.aliases import collect_aliases
-from project_index.features.documents.fields import (
-    mismatched_common_keys,
-    missing_ref_fields,
-    unresolved_related,
-)
+from project_index.features.documents.common_keys import mismatched_common_key_lines
+from project_index.features.documents.fields import missing_ref_fields, unresolved_related
 from project_index.features.documents.indexable import is_walked, walk_files, walk_tree
 from project_index.features.documents.loader import (
     collect_files,
@@ -1033,9 +1030,7 @@ def _shared_files(
 ) -> dict[str, list[str]]:
     """2 つ以上の有効な行が文書にするファイルと、その行の ID（`documents[]` の順）を返す。"""
     rows: dict[str, list[str]] = {}
-    for table in source.config.documents:
-        if not table.enabled:
-            continue
+    for table in (row for row in source.config.documents if row.enabled):
         for path in _row_files(source, table, result, files):
             ids = rows.setdefault(path, [])
             if table.id not in ids:
@@ -1172,20 +1167,11 @@ def check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
     # 文書の ID の集合は 1 回だけ作り、全ての文書の関連の照合で使い回す
     with gate.unit():
         ids = {document.id for document in result.documents}
-    unresolved: list[str] = []
-    # 型に合わない共通のキーは、文書のパスで並べ替えるためにパスと組にして集める
-    mismatched: list[tuple[str, str]] = []
-    for document in gate.each(result.documents):
-        unresolved.extend(
-            f"{document.kind}: {document.id}: {to}"
-            for to in unresolved_related(document.metadata, ids)
-        )
-        mismatched.extend(
-            (document.path, f"{document.kind}: {document.id}: {key}（{value_type}）")
-            for key, value_type in mismatched_common_keys(document.metadata)
-        )
-    # 安定な並べ替えで、同じパスの中は文書の順と宣言の順を保つ
-    mismatched.sort(key=lambda item: item[0])
+    unresolved = [
+        f"{document.kind}: {document.id}: {to}"
+        for document in gate.each(result.documents)
+        for to in unresolved_related(document.metadata, ids)
+    ]
     # 2 つ以上の行が文書にするファイルは、同じファイルの重なりと ID の重なりの除外で使い回す
     with gate.unit():
         shared = _shared_files(source, result, files)
@@ -1203,7 +1189,7 @@ def check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
         alias_violations=alias_violations,
         duplicate_files=[f"{path}: {'・'.join(ids)}" for path, ids in shared.items()],
         duplicate_ids=duplicate_ids,
-        mismatched_common_keys=[line for _, line in mismatched],
+        mismatched_common_keys=mismatched_common_key_lines(gate.each(result.documents)),
         sqlite_warnings=sqlite_warnings,
     )
 

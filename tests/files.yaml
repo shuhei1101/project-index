@@ -614,6 +614,15 @@ files:
   related:
   - to: src/project_index/features/documents/aliases.py
     type: tests
+- path: unit/project_index/features/documents/test_common_keys.py
+  name: 共通のキーの値の型の判定と、型に合わない共通のキーの同期のずれの行の単体テスト
+  description: 文書のストアの common_keys.py の単体テストを受け持ち、文書のストアの common_keys.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/common_keys.py
+    type: tests
 - path: unit/project_index/features/documents/test_fields.py
   name: 項目のパスの解釈と、項目の値の取得・設定・削除・メタデータの解決の単体テスト
   description: 文書のストアの fields.py の単体テストを受け持ち、文書のストアの fields.py のテストを修正するときに参照する。

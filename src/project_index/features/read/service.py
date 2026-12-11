@@ -10,7 +10,10 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, cast
 
 from project_index.features.convert.decisions import DECISION_DOCS_DIR, DECISION_ID
-from project_index.features.documents.fields import COMMON_KEY_ADAPTERS, mismatched_common_keys
+from project_index.features.documents.common_keys import (
+    COMMON_KEY_ADAPTERS,
+    mismatched_common_keys,
+)
 from project_index.features.read.types import (
     ConversionError,
     DecisionItem,
@@ -45,8 +48,6 @@ if TYPE_CHECKING:
 
 
 logger = logging.getLogger(__name__)
-
-# 文書の共通のキーごとの型の検証。呼び出しのたびに作らないよう、モジュールの読み込みで 1 回だけ作る
 
 
 def get_source_config(

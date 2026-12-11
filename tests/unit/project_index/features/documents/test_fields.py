@@ -824,28 +824,3 @@ def test_array_x_key_when_no_schema() -> None:
     result = fields_module.array_x_key(data, {}, "flows")
     # 検証
     assert result is None
-
-
-def test_mismatched_common_keys() -> None:
-    """型に合わないキーを宣言の順に返却する（正常系）。"""
-    # 準備
-    metadata: dict[str, object] = {"port": "8080", "tags": "x", "id": "a", "name": 2024, "extra": 1}
-    # 実行
-    result = fields_module.mismatched_common_keys(metadata)
-    # 検証
-    assert result == [("name", "int"), ("tags", "str"), ("port", "str")]
-
-
-def test_mismatched_common_keys_when_matched() -> None:
-    """型に合う値と None は返却しない（正常系）。"""
-    # 準備
-    metadata: dict[str, object] = {
-        "id": "a",
-        "name": None,
-        "tags": ["x", {"name": "y"}],
-        "port": 8080,
-    }
-    # 実行
-    result = fields_module.mismatched_common_keys(metadata)
-    # 検証
-    assert result == []
