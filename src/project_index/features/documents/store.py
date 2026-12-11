@@ -17,7 +17,11 @@ from typing import TYPE_CHECKING
 
 from project_index.features.access.types import Target
 from project_index.features.documents.aliases import collect_aliases
-from project_index.features.documents.fields import missing_ref_fields, unresolved_related
+from project_index.features.documents.fields import (
+    mismatched_common_keys,
+    missing_ref_fields,
+    unresolved_related,
+)
 from project_index.features.documents.indexable import is_walked, walk_files, walk_tree
 from project_index.features.documents.loader import (
     collect_files,
@@ -1140,7 +1144,7 @@ def _sqlite_sync_warnings(store: DocumentStore, source: ServedSource) -> list[st
 
 
 def check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
-    """配信元の文書を読み、`metadata` の列の欠け・管理用の YAML のずれ・当たらない関連・同じファイルの重なり・文書の ID の重なり・エイリアスのキーの違反を求める。"""
+    """配信元の文書を読み、`metadata` の列の欠け・管理用の YAML のずれ・当たらない関連・同じファイルの重なり・文書の ID の重なり・型に合わない共通のキー・エイリアスのキーの違反を求める。"""
     # 裏の処理のスレッドでは、手順ごと・要素ごとに裏の処理の 1 件にする（全体を 1 つの 1 件で包まない）
     gate = store.gate
     # 配信元のフォルダは 1 回だけたどり、文書の収集と索引に無いファイルの検出で使い回す
@@ -1168,11 +1172,20 @@ def check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
     # 文書の ID の集合は 1 回だけ作り、全ての文書の関連の照合で使い回す
     with gate.unit():
         ids = {document.id for document in result.documents}
-    unresolved = [
-        f"{document.kind}: {document.id}: {to}"
-        for document in gate.each(result.documents)
-        for to in unresolved_related(document.metadata, ids)
-    ]
+    unresolved: list[str] = []
+    # 型に合わない共通のキーは、文書のパスで並べ替えるためにパスと組にして集める
+    mismatched: list[tuple[str, str]] = []
+    for document in gate.each(result.documents):
+        unresolved.extend(
+            f"{document.kind}: {document.id}: {to}"
+            for to in unresolved_related(document.metadata, ids)
+        )
+        mismatched.extend(
+            (document.path, f"{document.kind}: {document.id}: {key}（{value_type}）")
+            for key, value_type in mismatched_common_keys(document.metadata)
+        )
+    # 安定な並べ替えで、同じパスの中は文書の順と宣言の順を保つ
+    mismatched.sort(key=lambda item: item[0])
     # 2 つ以上の行が文書にするファイルは、同じファイルの重なりと ID の重なりの除外で使い回す
     with gate.unit():
         shared = _shared_files(source, result, files)
@@ -1190,6 +1203,7 @@ def check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
         alias_violations=alias_violations,
         duplicate_files=[f"{path}: {'・'.join(ids)}" for path, ids in shared.items()],
         duplicate_ids=duplicate_ids,
+        mismatched_common_keys=[line for _, line in mismatched],
         sqlite_warnings=sqlite_warnings,
     )
 

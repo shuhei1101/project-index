@@ -839,6 +839,68 @@
         }
       }
     },
+    "/sources/{source}/commits": {
+      "post": {
+        "tags": [
+          "write"
+        ],
+        "summary": "Commit Documents",
+        "operationId": "write-commit_documents",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitDocumentsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitDocumentsResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sources/{source}/config/file": {
       "get": {
         "tags": [
@@ -894,6 +956,234 @@
   },
   "components": {
     "schemas": {
+      "CommitDeleteTarget": {
+        "additionalProperties": false,
+        "description": "書き込みの API の本文の `deletes` の 1 件。",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "title": "Expectedversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion"
+        ],
+        "title": "CommitDeleteTarget",
+        "type": "object"
+      },
+      "CommitDocumentsBody": {
+        "additionalProperties": false,
+        "description": "`POST /sources/{source}/commits` の本文。",
+        "properties": {
+          "writes": {
+            "items": {
+              "$ref": "#/components/schemas/Operation"
+            },
+            "title": "Writes",
+            "type": "array",
+            "default": []
+          },
+          "deletes": {
+            "items": {
+              "$ref": "#/components/schemas/CommitDeleteTarget"
+            },
+            "title": "Deletes",
+            "type": "array",
+            "default": []
+          },
+          "onReferenced": {
+            "default": "fail",
+            "enum": [
+              "fail",
+              "unlink"
+            ],
+            "title": "Onreferenced",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Branch"
+          },
+          "dryRun": {
+            "default": false,
+            "title": "Dryrun",
+            "type": "boolean"
+          },
+          "baseCommit": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-fA-F]{7,40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Basecommit"
+          },
+          "sourceConfig": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceConfigWrite"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "CommitDocumentsBody",
+        "type": "object"
+      },
+      "CommitDocumentsItem": {
+        "description": "書き込みの API の応答の `results[]` の 1 件。",
+        "properties": {
+          "kind": {
+            "enum": [
+              "write",
+              "delete"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version"
+          },
+          "diff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Diff"
+          }
+        },
+        "required": [
+          "kind",
+          "index",
+          "id",
+          "status"
+        ],
+        "title": "CommitDocumentsItem",
+        "type": "object"
+      },
+      "CommitDocumentsResponse": {
+        "description": "`POST /sources/{source}/commits` の応答。",
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CommitDocumentsItem"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "unlinked": {
+            "items": {
+              "$ref": "#/components/schemas/UnlinkedDocument"
+            },
+            "title": "Unlinked",
+            "type": "array"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommitSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conflict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConflictSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "sourceConfig": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceConfigSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "applied",
+          "results",
+          "unlinked",
+          "commit"
+        ],
+        "title": "CommitDocumentsResponse",
+        "type": "object"
+      },
       "CommitItem": {
         "description": "最近の commit 1 件。",
         "properties": {
@@ -916,6 +1206,30 @@
           "subject"
         ],
         "title": "CommitItem",
+        "type": "object"
+      },
+      "CommitSummary": {
+        "description": "書き込みの API の応答の `commit`。",
+        "properties": {
+          "sha": {
+            "title": "Sha",
+            "type": "string"
+          },
+          "branch": {
+            "title": "Branch",
+            "type": "string"
+          },
+          "retried": {
+            "title": "Retried",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sha",
+          "branch",
+          "retried"
+        ],
+        "title": "CommitSummary",
         "type": "object"
       },
       "Condition": {
@@ -976,6 +1290,94 @@
           "op"
         ],
         "title": "Condition",
+        "type": "object"
+      },
+      "ConflictError": {
+        "description": "書き込みの API の応答の `conflict.errors[]` の 1 件（problem+json の `errors[]` と同じ構造）。",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "fix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fix"
+          }
+        },
+        "required": [
+          "path",
+          "reason"
+        ],
+        "title": "ConflictError",
+        "type": "object"
+      },
+      "ConflictSummary": {
+        "description": "書き込みの API の応答の `conflict`。",
+        "properties": {
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "baseCommit": {
+            "title": "Basecommit",
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictError"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "script": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScriptSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "branch",
+          "commit",
+          "baseCommit",
+          "errors",
+          "script"
+        ],
+        "title": "ConflictSummary",
         "type": "object"
       },
       "ConversionError": {
@@ -1054,6 +1456,69 @@
           "detail"
         ],
         "title": "ConversionError",
+        "type": "object"
+      },
+      "CreateOp": {
+        "additionalProperties": false,
+        "description": "`op` が `create` の `operations` の 1 件。",
+        "properties": {
+          "op": {
+            "const": "create",
+            "title": "Op",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kind"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YamlObject"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "new_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "New Path"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "CreateOp",
         "type": "object"
       },
       "DecisionItem": {
@@ -1806,6 +2271,35 @@
         "title": "OnConflictScript",
         "type": "object"
       },
+      "Operation": {
+        "discriminator": {
+          "mapping": {
+            "create": "#/components/schemas/CreateOp",
+            "rename": "#/components/schemas/RenameOp",
+            "replace": "#/components/schemas/ReplaceOp",
+            "replace_text": "#/components/schemas/ReplaceTextOp",
+            "update": "#/components/schemas/UpdateOp"
+          },
+          "propertyName": "op"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CreateOp"
+          },
+          {
+            "$ref": "#/components/schemas/UpdateOp"
+          },
+          {
+            "$ref": "#/components/schemas/ReplaceOp"
+          },
+          {
+            "$ref": "#/components/schemas/RenameOp"
+          },
+          {
+            "$ref": "#/components/schemas/ReplaceTextOp"
+          }
+        ]
+      },
       "ProblemDetail": {
         "additionalProperties": true,
         "description": "problem+json の本文のキー（例外ごとの `details()` のキーも持つ）。",
@@ -2018,6 +2512,203 @@
         "title": "RefsResponse",
         "type": "object"
       },
+      "RenameOp": {
+        "additionalProperties": false,
+        "description": "`op` が `rename` の `operations` の 1 件。",
+        "properties": {
+          "op": {
+            "const": "rename",
+            "title": "Op",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Version"
+          },
+          "new_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "New Id"
+          },
+          "new_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "New Path"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "RenameOp",
+        "type": "object"
+      },
+      "ReplaceOp": {
+        "additionalProperties": false,
+        "description": "`op` が `replace` の `operations` の 1 件。",
+        "properties": {
+          "op": {
+            "const": "replace",
+            "title": "Op",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Version"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YamlObject"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "ReplaceOp",
+        "type": "object"
+      },
+      "ReplaceTextOp": {
+        "additionalProperties": false,
+        "description": "`op` が `replace_text` の `operations` の 1 件。",
+        "properties": {
+          "op": {
+            "const": "replace_text",
+            "title": "Op",
+            "type": "string"
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition"
+              },
+              {
+                "$ref": "#/components/schemas/Group"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Filter"
+          },
+          "old": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Old"
+          },
+          "new": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "New"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fields"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "ReplaceTextOp",
+        "type": "object"
+      },
       "SchemaRef": {
         "additionalProperties": false,
         "description": "`documents[].schema` のオブジェクトの書き方（ほかの配信元のスキーマの参照）。",
@@ -2041,6 +2732,42 @@
           "ref"
         ],
         "title": "SchemaRef",
+        "type": "object"
+      },
+      "ScriptSummary": {
+        "description": "書き込みの API の応答の `conflict.script`。",
+        "properties": {
+          "exitCode": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exitcode"
+          },
+          "timedOut": {
+            "title": "Timedout",
+            "type": "boolean"
+          },
+          "stdout": {
+            "title": "Stdout",
+            "type": "string"
+          },
+          "stderr": {
+            "title": "Stderr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exitCode",
+          "timedOut",
+          "stdout",
+          "stderr"
+        ],
+        "title": "ScriptSummary",
         "type": "object"
       },
       "SearchItem": {
@@ -2631,6 +3358,30 @@
         "title": "SourceConfigResponse",
         "type": "object"
       },
+      "SourceConfigSummary": {
+        "description": "書き込みの API の応答の `sourceConfig`。",
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "diff": {
+            "title": "Diff",
+            "type": "string"
+          },
+          "reloaded": {
+            "title": "Reloaded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "diff",
+          "reloaded"
+        ],
+        "title": "SourceConfigSummary",
+        "type": "object"
+      },
       "SourceConfigVersion": {
         "description": "設定のバージョンとサーバーが読み込めるバージョン。",
         "properties": {
@@ -2648,6 +3399,27 @@
           "server"
         ],
         "title": "SourceConfigVersion",
+        "type": "object"
+      },
+      "SourceConfigWrite": {
+        "additionalProperties": false,
+        "description": "書き込みの API の `sourceConfig`（配信元の設定の書き換え）。",
+        "properties": {
+          "content": {
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "title": "Expectedversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content",
+          "expectedVersion"
+        ],
+        "title": "SourceConfigWrite",
         "type": "object"
       },
       "SourceDecisions": {
@@ -3334,6 +4106,138 @@
           "disk"
         ],
         "type": "string"
+      },
+      "TextEdit": {
+        "additionalProperties": false,
+        "description": "文字列の項目の一部を置き換える操作。",
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "old": {
+            "title": "Old",
+            "type": "string"
+          },
+          "new": {
+            "title": "New",
+            "type": "string"
+          },
+          "replace_all": {
+            "default": false,
+            "title": "Replace All",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "field",
+          "old",
+          "new"
+        ],
+        "title": "TextEdit",
+        "type": "object"
+      },
+      "UnlinkedDocument": {
+        "description": "書き込みの API の応答の `unlinked[]` の 1 件。",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "UnlinkedDocument",
+        "type": "object"
+      },
+      "UpdateOp": {
+        "additionalProperties": false,
+        "description": "`op` が `update` の `operations` の 1 件。",
+        "properties": {
+          "op": {
+            "const": "update",
+            "title": "Op",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Version"
+          },
+          "set": {
+            "$ref": "#/components/schemas/YamlObject"
+          },
+          "unset": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unset",
+            "type": "array"
+          },
+          "add_to": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/YamlValue"
+              },
+              "type": "array"
+            },
+            "title": "Add To",
+            "type": "object"
+          },
+          "remove_from": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/YamlValue"
+              },
+              "type": "array"
+            },
+            "title": "Remove From",
+            "type": "object"
+          },
+          "text_edits": {
+            "items": {
+              "$ref": "#/components/schemas/TextEdit"
+            },
+            "title": "Text Edits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "UpdateOp",
+        "type": "object"
       },
       "YamlObject": {
         "additionalProperties": {

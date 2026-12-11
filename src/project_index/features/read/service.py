@@ -9,9 +9,8 @@ from datetime import UTC, datetime
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, cast
 
-from pydantic import TypeAdapter, ValidationError
-
 from project_index.features.convert.decisions import DECISION_DOCS_DIR, DECISION_ID
+from project_index.features.documents.fields import COMMON_KEY_ADAPTERS, mismatched_common_keys
 from project_index.features.read.types import (
     ConversionError,
     DecisionItem,
@@ -48,10 +47,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 # 文書の共通のキーごとの型の検証。呼び出しのたびに作らないよう、モジュールの読み込みで 1 回だけ作る
-COMMON_KEY_ADAPTERS: dict[str, TypeAdapter[object]] = {
-    name: TypeAdapter[object](cast("type[object]", field.annotation))
-    for name, field in DocumentCommonKeys.model_fields.items()
-}
 
 
 def get_source_config(
@@ -96,21 +91,17 @@ def _tag_names(tags: object) -> list[str]:
 
 def common_keys_of(metadata: Mapping[str, object], *, path: str) -> DocumentCommonKeys:
     """文書の `metadata` のうち、宣言した型に合う値だけを文書の共通のキーにする。"""
-    matched: dict[str, object] = {}
-    for key, value in metadata.items():
-        adapter = COMMON_KEY_ADAPTERS.get(key)
-        if adapter is None:
-            continue
-        try:
-            # strict にして "8080" を 8080 に変えない
-            matched[key] = adapter.validate_python(value, strict=True)
-        except ValidationError:
-            logger.warning(
-                "文書の共通のキーの型が合わないので除きました: %s の %s（%s）",
-                path,
-                key,
-                type(value).__name__,
-            )
+    mismatched = mismatched_common_keys(metadata)
+    for key, value_type in mismatched:
+        logger.warning(
+            "文書の共通のキーの型が合わないので除きました: %s の %s（%s）", path, key, value_type
+        )
+    excluded = {key for key, _ in mismatched}
+    matched = {
+        key: value
+        for key, value in metadata.items()
+        if key in COMMON_KEY_ADAPTERS and key not in excluded
+    }
     return DocumentCommonKeys.model_validate(matched)
 
 

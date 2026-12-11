@@ -8,6 +8,8 @@ from pathlib import PurePosixPath
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, cast
 
+from pydantic import JsonValue, TypeAdapter, ValidationError
+
 from project_index.shared.errors import InvalidArgumentError, Violation
 from project_index.shared.narrowing import is_dict, is_list
 
@@ -46,6 +48,18 @@ METADATA_FIELD_TYPES: Mapping[str, MetadataFieldType] = MappingProxyType(
     }
 )
 METADATA_KEYS = tuple(METADATA_FIELD_TYPES)
+
+# 共通のキーの型ごとの値の型の注釈（記載しないことを表す None を許可する）
+_FIELD_TYPE_ANNOTATIONS: Mapping[MetadataFieldType, object] = MappingProxyType(
+    {"string": str | None, "array": list[JsonValue] | None, "number": int | None}
+)
+# 共通のキーごとの値の検証。モジュールの読み込みで 1 回だけ作る
+COMMON_KEY_ADAPTERS: Mapping[str, TypeAdapter[object]] = MappingProxyType(
+    {
+        key: TypeAdapter[object](_FIELD_TYPE_ANNOTATIONS[field_type])
+        for key, field_type in METADATA_FIELD_TYPES.items()
+    }
+)
 
 PART_PATTERN = re.compile(r"^([^.\[\]]+)((?:\[(?:\d+|[A-Za-z][A-Za-z0-9_]*)?\])*)$")
 INDEX_PATTERN = re.compile(r"\[(\d+|[A-Za-z][A-Za-z0-9_]*)?\]")
@@ -558,3 +572,19 @@ def is_markdown_body(document: Document) -> bool:
     return (
         document.body_path is not None and PurePosixPath(document.body_path).suffix.lower() == ".md"
     )
+
+
+def mismatched_common_keys(metadata: Mapping[str, object]) -> list[tuple[str, str]]:
+    """文書の `metadata` のうち、値が宣言した型に合わない共通のキーと値の型の名前を返却する。"""
+    mismatched: list[tuple[str, str]] = []
+    # 宣言の順にたどり、共通のキーでないキーは検証しない
+    for key, adapter in COMMON_KEY_ADAPTERS.items():
+        if key not in metadata:
+            continue
+        value = metadata[key]
+        try:
+            # strict にして "8080" を 8080 に変えない
+            adapter.validate_python(value, strict=True)
+        except ValidationError:
+            mismatched.append((key, type(value).__name__))
+    return mismatched

@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 
 OPENAPI_TITLE = "project-index"
 # 全てのルートを OpenAPI に含めるルーターのタグ
-CONTRACT_TAGS = ("read", "settings")
+CONTRACT_TAGS = ("read", "settings", "write")
 # パッケージのバージョンに依らず、契約を壊す変更（ルート・キーの削除、型の変更）のときだけ上げる
 OPENAPI_VERSION = "1"
 FAILURE_STATUSES = ("4XX", "5XX")
@@ -43,9 +43,7 @@ def is_contract_route(route: BaseRoute) -> bool:
     """ルートを OpenAPI に含めるかを判定する。"""
     if not isinstance(route, APIRoute) or not route.include_in_schema or not route.tags:
         return False
-    tag = route.tags[0]
-    # 書き込みの API は配信元の設定の原本の取得（GET）だけを含める
-    return tag in CONTRACT_TAGS or (tag == "write" and route.methods == {"GET"})
+    return route.tags[0] in CONTRACT_TAGS
 
 
 def _move_failures_to_problem(document: dict[str, JsonValue]) -> None:

@@ -346,6 +346,7 @@ def check_project(request: CheckProjectRequest, *, handlers: Handlers) -> CheckP
         ("unresolved_related", report.unresolved_related),
         ("duplicate_files", report.duplicate_files),
         ("duplicate_ids", report.duplicate_ids),
+        ("mismatched_common_keys", report.mismatched_common_keys),
     )
     items = [SyncItem(kind=kind, path=path) for kind, paths in entries for path in paths]  # type: ignore[arg-type]
     counts = SyncCounts.of(report)
@@ -381,6 +382,7 @@ def check_project(request: CheckProjectRequest, *, handlers: Handlers) -> CheckP
             unresolved_related=counts.unresolved_related,
             duplicate_files=counts.duplicate_files,
             duplicate_ids=counts.duplicate_ids,
+            mismatched_common_keys=counts.mismatched_common_keys,
             items=items[:SYNC_ITEMS_LIMIT],
         ),
         warnings=[*nav_warnings(handlers.store, source), *sqlite_warnings, *commit_warnings],
