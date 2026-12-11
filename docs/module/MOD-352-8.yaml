@@ -1,0 +1,23 @@
+title: 索引のサーバー / 管理
+lead: 管理の MCP の `status`・`reload`・`check_project`・`try_convert`・`write_nav` の中身と応答の文を受け持つ管理の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
+visibility: internal
+notes:
+  ファイルの分け方: |-
+    ツールの中身は、ツールごとのファイルへ切り出す。service.py にはまだ切り出していないツールと、ツールをまたいで使用する関数を残す。
+
+    <!-- table: {"kind": "data"} -->
+
+    | ファイル | 受け持つこと |
+    | --- | --- |
+    | [service.py](id:MOD-10) | `status`・`reload`・`check_project`・`try_convert` の中身と、配信元の設定のファイルの検索 |
+    | [write_nav.py](id:MOD-352-6) | `write_nav` の中身 |
+    | [nav_operations.py](id:MOD-268) | `write_nav` の操作 1 件の適用 |
+    | [types.py](id:MOD-11) | 要求と結果の型 |
+    | [render.py](id:MOD-9) | `format: markdown` の応答の文 |
+
+    <!-- /table -->
+tags:
+  - name: tool:mcp
+    main: true
+  - name: action:管理
+id: MOD-352-8

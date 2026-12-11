@@ -3,23 +3,33 @@ from __future__ import annotations
 import json
 import sqlite3
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from project_index.features.access.types import Target
+from project_index.features.convert.service import ConvertService
+from project_index.features.documents.store import DocumentStore
 from project_index.features.documents.types import Document
+from project_index.features.history.snapshot import SnapshotStore
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.query import load_terminal_config
-from project_index.features.settings.types import SourceEntry, SourceScope, TerminalConfig
+from project_index.features.settings.types import (
+    SourceEntry,
+    SourceScope,
+    SourceStatus,
+    TerminalConfig,
+)
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.sources.types import (
+    DirectCommitConfig,
     DocumentTable,
     ScriptEntry,
     ServedSource,
     SourceConfig,
-    SourceStatus,
 )
-from project_index.main import Handlers, build_handlers
+from project_index.main import build_handlers
 from project_index.shared.errors import UnknownSourceError
 from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip
@@ -28,6 +38,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from project_index.features.prompt_doc.runtime import PromptSet
+    from project_index.server.deps import Handlers
     from project_index.shared.json_types import YamlObject
 
 SAMPLE_SCHEMA = (
@@ -189,7 +200,7 @@ def make_handlers(make_terminal_config: Callable[..., TerminalConfig]) -> Callab
 
     from project_index.features.lifecycle.control import RestartControl
     from project_index.features.write.locks import WriteGates
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
     from project_index.shared.background import BackgroundGate
     from project_index.shared.runtime import ExecutionSlots
 
@@ -229,7 +240,11 @@ def make_mcp_handlers(
 
     def _make(**overrides: object) -> Handlers:
         return make_handlers(
-            **{"prompts": bundled_prompts, "registry": SourceRegistry(), **overrides}
+            **{
+                "prompts": bundled_prompts,
+                "registry": SourceRegistry(exclusion_check=search_exclude_violations),
+                **overrides,
+            }
         )
 
     return _make
@@ -239,7 +254,7 @@ class FakeRegistry(SourceRegistry):
     """決めた配信元を返す配信元の一覧の偽物。"""
 
     def __init__(self, sources: list[ServedSource]) -> None:
-        super().__init__()
+        super().__init__(exclusion_check=search_exclude_violations)
         self._sources = sources
 
     def served(self) -> list[ServedSource]:
@@ -685,5 +700,64 @@ def make_sqlite_source_dir(
         )
         make_notes_db(root)
         return root / "project-index.yaml"
+
+    return _make
+
+
+@pytest.fixture
+def make_view_env(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_registry: Callable[..., FakeRegistry],
+    make_handlers: Callable[..., Handlers],
+) -> Callable[..., SimpleNamespace]:
+    """文書を置いた配信元 sample と、実物の部品をまとめた配線済みの関数を作る関数を返す。
+
+    返す値は handlers（配線済みの関数）・source（配信元）・root（配信元のフォルダ）を持つ。
+    """
+
+    def _make(
+        files: dict[str, str] | None = None,
+        *,
+        root: Path | None = None,
+        converters: list[ScriptEntry] | None = None,
+        converter_timeout: float = 10,
+        tables: list[DocumentTable] | None = None,
+        nav: YamlObject | None = None,
+        extra_sources: list[ServedSource] | None = None,
+        decision_folders: list[str] | None = None,
+        diff_ignore_keys: list[str] | None = None,
+        direct_commit: DirectCommitConfig | None = None,
+        **source_overrides: object,
+    ) -> SimpleNamespace:
+        if root is None:
+            root = tmp_path / "sample"
+            default_files = {"docs/a.yaml": "id: a\nname: A\n", "docs/b.yaml": "id: b\nname: B\n"}
+            write_files(root, files or default_files)
+        row = DocumentTable(
+            id="rules",
+            paths=["docs/*.yaml"],
+            schema_path="schemas/rule.schema.yaml",
+            converter="c" if converters else None,
+        )
+        config = make_source_config(
+            documents=tables or [row],
+            converters=converters or [],
+            nav=nav,
+            decision_folders=decision_folders or [],
+            direct_commit=direct_commit,
+            **({} if diff_ignore_keys is None else {"diff_ignore_keys": diff_ignore_keys}),
+        )
+        source = make_served_source(id="sample", root=root, config=config, **source_overrides)
+        store = DocumentStore(SnapshotStore(tmp_path / "snapshots"))
+        handlers = make_handlers(
+            registry=make_registry(source, *(extra_sources or [])),
+            store=store,
+            snapshots=store.snapshots,
+            converter=ConvertService(tmp_path / "converted", store, converter_timeout),
+        )
+        return SimpleNamespace(handlers=handlers, source=source, root=root)
 
     return _make

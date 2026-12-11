@@ -111,7 +111,7 @@ def make_env(
 ) -> Callable[..., WriteEnv]:
     """git リポジトリとそのワークツリー x を持つ配信元と、書き込みの部品を作る関数を返す。"""
 
-    def keep_source(source: ServedSource, _root: Path) -> ServedSource:
+    def keep_source(source: ServedSource, _root: Path, *, exclusion_check: object) -> ServedSource:
         # 配信元はメモリ上の設定で作るため、ワークツリーの設定の再読み込みは受け取った配信元のまま返す
         return source
 

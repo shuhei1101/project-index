@@ -1,6 +1,6 @@
 id: MOD-61
-title: 索引のサーバー / セッションの開始 / route.py
-lead: '`POST /_admin/session-start` のルートを受け持ち、セッションの開始の route.py を修正するときに参照する。'
+title: 索引のサーバー / 起動 / routes/session_start.py
+lead: '`POST /_admin/session-start` のルートを受け持ち、起動の routes/session_start.py を修正するときに参照する。'
 tags:
   - name: topic:セッション
     main: true
@@ -9,12 +9,12 @@ tags:
   - name: topic:ルート
   - name: tool:fastapi
 test_files:
-  - tests/unit/project_index/features/session_start/test_route.py
+  - tests/unit/project_index/server/routes/test_session_start.py
 functions:
   - name: build_session_start_router
     title: セッションの開始のルーター
     kind: 関数
-    container: project_index/features/session_start/route.py
+    container: project_index/server/routes/session_start.py
     usecase: セッションの開始
     role: ルート
     summary: '`POST /_admin/session-start` を持つルーターを作る'

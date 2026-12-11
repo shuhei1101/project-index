@@ -8,6 +8,7 @@ from collections import OrderedDict
 from typing import TYPE_CHECKING, Literal
 
 from project_index.features.access.types import Target, script_at
+from project_index.features.sources.scripts import run_script_at, script_stamp
 from project_index.features.validation.markdown import (
     MarkdownCheck,
     changed_markdown,
@@ -19,7 +20,7 @@ from project_index.features.validation.rules import (
     check_schema,
 )
 from project_index.features.validation.scripts import parse_validator_output
-from project_index.integrations.scripts import ScriptError, run_script, script_stamp
+from project_index.shared.child_process import ScriptError
 from project_index.shared.errors import Violation
 from project_index.shared.hashing import value_hash
 
@@ -50,7 +51,7 @@ __all__ = [
     "VALIDATE_ON_ENV",
     "VALIDATOR_ON_READ_CACHE",
     "DocumentChecker",
-    "run_script",
+    "run_script_at",
 ]
 
 
@@ -87,7 +88,7 @@ class DocumentChecker:
             deadline.check()
         timeout_sec = self.timeout_sec if deadline is None else deadline.cap(self.timeout_sec)
         try:
-            result = run_script(
+            result = run_script_at(
                 entry.run,
                 cwd=target.config_base,
                 stdin=document.body,

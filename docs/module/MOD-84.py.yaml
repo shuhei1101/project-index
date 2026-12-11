@@ -117,7 +117,7 @@ diagrams:
         click 文字列からの文書の組み立て href "id:MOD-27#functions[documents_from_text]"
         click 文書の検査 href "id:MOD-75#classes[DocumentChecker]"
         click ファイルの置き換え href "id:MOD-99#functions[replace_file]"
-        click スクリプトの実行 href "id:MOD-88#functions[run_script]"
+        click スクリプトの実行 href "id:MOD-352-2#functions[run_script_at]"
         click 会話の記録 href "id:MOD-59#classes[SeenStore]"
 functions:
   - name: write_docs
@@ -207,7 +207,7 @@ functions:
       8. `dry_run` なら `applied=False` で返す
       9. `limits` がある場合、ファイルを置き換える前に `limits.write_deadline` の『期限』.期限の確認を呼ぶ（過ぎていれば `WriteDeadlineExceededError` が伝わり、何も書かない）
       10. 新しい本文を持つ本文のファイル、変わったファイルの順にファイルの置き換えで書き、文書のストア.キャッシュを捨てる。書き始めた後は、期限を過ぎても全てのファイルを書き終える
-      11. 書いた種類の `after_write` の生成を、ID の重なりを除いて順にスクリプトの実行（`cwd=target.config_base`（設定ファイルのフォルダ）・引数に書いたファイルのパス・制限時間・`at`）で動かす。制限時間は、`limits` があれば `limits.respond_by` の『期限』.制限時間の切り詰めに `timeout_sec` を渡した値、無ければ `timeout_sec`。制限時間が 0 の生成は動かさず `[warning]` 応答の上限までの時間が無いため書き込み後の生成を実行しなかった（配信元・生成の ID）を書き、結果は変えない。`at` は、`target.worktree` が `None` で `source.config_commit` がある場合に（`source.main_root`, `source.config_commit`）。`ScriptError` は `[warning]` 書き込み後の生成に失敗した（配信元・生成の ID・理由）を書き、結果は変えない
+      11. 書いた種類の `after_write` の生成を、ID の重なりを除いて順に配信元の scripts.py の『リビジョンのスクリプトの実行』（`run_script_at`。`cwd=target.config_base`（設定ファイルのフォルダ）・引数に書いたファイルのパス・制限時間・`at`）で動かす。制限時間は、`limits` があれば `limits.respond_by` の『期限』.制限時間の切り詰めに `timeout_sec` を渡した値、無ければ `timeout_sec`。制限時間が 0 の生成は動かさず `[warning]` 応答の上限までの時間が無いため書き込み後の生成を実行しなかった（配信元・生成の ID）を書き、結果は変えない。`at` は、`target.worktree` が `None` で `source.config_commit` がある場合に（`source.main_root`, `source.config_commit`）。`ScriptError` は `[warning]` 書き込み後の生成に失敗した（配信元・生成の ID・理由）を書き、結果は変えない
       12. 会話の記録に書いた文書を `edited` で残す
       13. `applied=True` で返す
 

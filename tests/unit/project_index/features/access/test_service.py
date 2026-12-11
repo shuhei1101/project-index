@@ -538,7 +538,7 @@ def test_resolve_read_targets_when_worktree_cwd(
     )
     registry = make_registry(source)
 
-    def keep_source(item: ServedSource, _root: Path) -> ServedSource:
+    def keep_source(item: ServedSource, _root: Path, *, exclusion_check: object) -> ServedSource:
         # 配信元はメモリ上の設定で作るため、ワークツリーの設定の再読み込みは受け取った配信元のまま返す
         return item
 
@@ -568,7 +568,7 @@ def test_resolve_read_targets_when_reload_disabled(
     registry = make_registry(source)
     calls: list[Path] = []
 
-    def record_load(item: ServedSource, root: Path) -> ServedSource:
+    def record_load(item: ServedSource, root: Path, *, exclusion_check: object) -> ServedSource:
         calls.append(root)
         return item
 
@@ -613,7 +613,9 @@ def test_resolve_read_targets_when_worktree_reloads_config(
     )
     calls: list[Path] = []
 
-    def fake_load_source_at(item: ServedSource, root: Path) -> ServedSource:
+    def fake_load_source_at(
+        item: ServedSource, root: Path, *, exclusion_check: object
+    ) -> ServedSource:
         calls.append(root)
         return reloaded
 
@@ -646,7 +648,9 @@ def test_resolve_read_targets_when_worktree_config_invalid(
     )
     registry = make_registry(source)
 
-    def fake_load_source_at(item: ServedSource, root: Path) -> ServedSource:
+    def fake_load_source_at(
+        item: ServedSource, root: Path, *, exclusion_check: object
+    ) -> ServedSource:
         raise ValidationFailedError(
             message="sample: documents[0].typo: 知らないキー",
             violations=[Violation(path="documents[0].typo", rule="知らないキー")],
@@ -727,7 +731,7 @@ def test_resolve_write_target(
     # 準備
     registry = make_registry(sample)
 
-    def keep_source(source: ServedSource, _root: Path) -> ServedSource:
+    def keep_source(source: ServedSource, _root: Path, *, exclusion_check: object) -> ServedSource:
         return source
 
     monkeypatch.setattr(service_module, "load_source_at", keep_source)
@@ -748,7 +752,7 @@ def test_resolve_write_target_when_reload_disabled(
     registry = make_registry(sample)
     calls: list[Path] = []
 
-    def record_load(source: ServedSource, root: Path) -> ServedSource:
+    def record_load(source: ServedSource, root: Path, *, exclusion_check: object) -> ServedSource:
         calls.append(root)
         return source
 
@@ -950,7 +954,9 @@ def test_resolve_write_target_when_worktree_config(
     reloaded = make_served_source(id="sample", root=Path("/r/.claude/worktrees/x"))
     calls: list[tuple[ServedSource, Path]] = []
 
-    def fake_load_source_at(source: ServedSource, root: Path) -> ServedSource:
+    def fake_load_source_at(
+        source: ServedSource, root: Path, *, exclusion_check: object
+    ) -> ServedSource:
         calls.append((source, root))
         return reloaded
 
@@ -974,7 +980,9 @@ def test_resolve_write_target_when_folder_not_reloaded(
     notes = make_served_source(id="notes", root=Path("/n"), is_git=False, scope_write=["/c"])
     registry = make_registry(notes)
 
-    def fail_load_source_at(source: ServedSource, root: Path) -> ServedSource:
+    def fail_load_source_at(
+        source: ServedSource, root: Path, *, exclusion_check: object
+    ) -> ServedSource:
         pytest.fail(f"load_source_at が呼ばれた: {source.id} {root}")
 
     monkeypatch.setattr(service_module, "load_source_at", fail_load_source_at)
@@ -994,7 +1002,9 @@ def test_resolve_write_target_when_worktree_config_invalid(
     registry = make_registry(sample)
     error = ValidationFailedError(message="sample: project-index.yaml: required")
 
-    def fake_load_source_at(source: ServedSource, root: Path) -> ServedSource:
+    def fake_load_source_at(
+        source: ServedSource, root: Path, *, exclusion_check: object
+    ) -> ServedSource:
         raise error
 
     monkeypatch.setattr(service_module, "load_source_at", fake_load_source_at)

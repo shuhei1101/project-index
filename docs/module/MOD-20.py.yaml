@@ -49,7 +49,7 @@ diagrams:
         click 作業範囲の外で参照できる配信元 href "id:MOD-7#functions[outside_readable_sources]"
         click 警告の収集 href "id:MOD-23#functions[collect_warnings]"
         click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
-        click 作業場所の配信元の読み込み href "id:MOD-70#functions[load_source_at]"
+        click 作業場所の配信元の読み込み href "id:MOD-352-4#functions[load_source_at]"
         click 文書の行を引く href "id:MOD-71#data_models[ServedSource]"
 functions:
   - name: describe

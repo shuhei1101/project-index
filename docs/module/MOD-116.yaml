@@ -133,6 +133,7 @@ notes:
     | --- | --- |
     | [service.py](id:MOD-55) | `search_docs` の起点と、絞り込み・並べ替え・集計 |
     | [hits.py](id:MOD-269) | 該当した文書と、無作為の並び・返却済みの文書の除外 |
+    | [exclusion.py](id:MOD-352-5) | 文書の行の `search_exclude` の検査 |
 
     <!-- /table -->
 visibility: internal

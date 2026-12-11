@@ -5,9 +5,9 @@ from typing import TYPE_CHECKING
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from project_index.features.session_start.route import build_session_start_router
-from project_index.main import Handlers, build_handlers
+from project_index.main import build_handlers
 from project_index.server.error_handlers import register_error_handlers
+from project_index.server.routes.session_start import build_session_start_router
 from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.settings.types import SourceEntry, TerminalConfig
+    from project_index.server.deps import Handlers
 
 
 def _loaded_handlers(terminal: TerminalConfig) -> Handlers:

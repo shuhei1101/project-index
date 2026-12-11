@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from starlette.types import Message, Receive, Scope, Send
 
     from project_index.features.settings.types import TerminalConfig
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
     from project_index.shared.json_types import YamlObject
     from tests.unit.project_index.conftest import FakeRegistry
 

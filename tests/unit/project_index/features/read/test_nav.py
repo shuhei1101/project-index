@@ -7,6 +7,7 @@ from project_index.features.documents.store import DocumentStore
 from project_index.features.history.snapshot import SnapshotStore
 from project_index.features.read.nav import zero_count_warnings
 from project_index.features.read.types import NavAutoCount
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.sources.service import load_source
 
 if TYPE_CHECKING:
@@ -107,7 +108,11 @@ def test_nav_warnings(
 
     # 準備
     config = make_alias_source_dir(none_nav=True)
-    source, _ = load_source(make_entry(str(config), source_id="sample"), index=0)
+    source, _ = load_source(
+        make_entry(str(config), source_id="sample"),
+        index=0,
+        exclusion_check=search_exclude_violations,
+    )
     assert source is not None
     store = DocumentStore(SnapshotStore(tmp_path / "snapshots"))
     # 実行
@@ -127,7 +132,11 @@ def test_nav_warnings_when_no_nav(
 
     # 準備
     config = make_alias_source_dir()
-    source, _ = load_source(make_entry(str(config), source_id="sample"), index=0)
+    source, _ = load_source(
+        make_entry(str(config), source_id="sample"),
+        index=0,
+        exclusion_check=search_exclude_violations,
+    )
     assert source is not None
     store = DocumentStore(SnapshotStore(tmp_path / "snapshots"))
     # 実行
@@ -149,7 +158,11 @@ def test_nav_warnings_when_records_filter(
 
     # 準備
     config = make_records_nav_source_dir("owner", "string", {"a": "alice"}, nav_filter=OWNER_FILTER)
-    source, _ = load_source(make_entry(str(config), source_id="sample"), index=0)
+    source, _ = load_source(
+        make_entry(str(config), source_id="sample"),
+        index=0,
+        exclusion_check=search_exclude_violations,
+    )
     assert source is not None
     store = DocumentStore(SnapshotStore(tmp_path / "snapshots"))
     # 実行
@@ -213,7 +226,11 @@ def test_nav_warnings_when_metadata_filter(
         nav_filter=AREA_FILTER,
         metadata={"area": "section"},
     )
-    source, _ = load_source(make_entry(str(config), source_id="sample"), index=0)
+    source, _ = load_source(
+        make_entry(str(config), source_id="sample"),
+        index=0,
+        exclusion_check=search_exclude_violations,
+    )
     assert source is not None
     store = DocumentStore(SnapshotStore(tmp_path / "snapshots"))
     # 実行

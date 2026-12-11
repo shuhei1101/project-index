@@ -6,7 +6,7 @@ import pytest
 
 from project_index.features.search.excluded_kinds import excluded_kind_notes
 from project_index.features.search.types import Condition
-from project_index.features.sources.types import ExcludedRow
+from project_index.features.settings.types import ExcludedRow
 
 if TYPE_CHECKING:
     from collections.abc import Callable

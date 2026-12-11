@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.settings.types import TerminalConfig
-    from project_index.features.sources.types import ServedSource
+    from project_index.features.sources.types import ExclusionCheck, ServedSource
     from project_index.shared.json_types import YamlObject
 
 __all__ = ["BUILTIN_ROW_ID", "BUILTIN_SCHEMA_PATH", "BUILTIN_SOURCE_ID", "load_builtin_source"]
@@ -26,7 +26,9 @@ BUILTIN_ROW_ID = "files_guide"
 BUILTIN_SCHEMA_PATH = "templates/files.schema.yaml"
 
 
-def load_builtin_source(terminal: TerminalConfig) -> tuple[ServedSource | None, str | None]:
+def load_builtin_source(
+    terminal: TerminalConfig, *, exclusion_check: ExclusionCheck
+) -> tuple[ServedSource | None, str | None]:
     """端末の設定に project-index の行が無いとき、クローンのガイドの行だけを読み取りだけの配信元にする。"""
     # 端末の設定に同じ ID の行がある（無効な行を含む）: 組み込みの配信元を加えない
     if any(entry_source_id(entry) == BUILTIN_SOURCE_ID for entry in terminal.sources):
@@ -50,6 +52,7 @@ def load_builtin_source(terminal: TerminalConfig) -> tuple[ServedSource | None, 
         outside_read=True,
         storage="disk",
         builtin=True,
+        exclusion_check=exclusion_check,
     )
     if violations:
         return None, f"{config_file}: {violations[0].path}: {violations[0].rule}"

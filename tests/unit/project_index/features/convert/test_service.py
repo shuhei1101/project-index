@@ -17,7 +17,7 @@ from project_index.features.sources.types import (
     ServedSource,
     SourceConfig,
 )
-from project_index.integrations.scripts import ScriptResult
+from project_index.shared.child_process import ScriptResult
 from project_index.shared.errors import ConverterNotDefinedError
 
 if TYPE_CHECKING:
@@ -83,7 +83,7 @@ def test_convert_service_convert_when_converter_not_defined(
         calls.append(list(run))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", fake_run_script)
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
     target = make_converted_target(converter=None, converters=[])
     service = _service(tmp_path, {})
     document = make_document()
@@ -107,7 +107,7 @@ def test_convert_service_convert_when_converter(
         calls.append(list(run))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", fake_run_script)
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
     target = make_converted_target(
         converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
     )
@@ -136,7 +136,7 @@ def test_convert_service_convert_when_cache_disabled(
         calls.append(list(run))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", fake_run_script)
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
     target = make_converted_target(
         converter="c",
         converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"], cache=False)],
@@ -167,7 +167,7 @@ def test_convert_service_convert_when_project_index_updated(
         calls.append(list(run))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", fake_run_script)
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
     target = make_converted_target(
         converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
     )
@@ -209,7 +209,7 @@ def test_convert_service_convert_when_commit(
         envs.append(kwargs.get("env"))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", fake_run_script)
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
     target = replace(
         make_converted_target(
             converter="c",
@@ -323,7 +323,7 @@ def test_convert_service_convert_when_config_commit_changed(
         ats.append(kwargs.get("at"))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", fake_run_script)
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
     base = make_converted_target(
         converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
     )

@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from project_index.integrations.scripts import (
+from project_index.shared.child_process import (
     ScriptFailedError,
     ScriptNotFoundError,
     ScriptTimeoutError,

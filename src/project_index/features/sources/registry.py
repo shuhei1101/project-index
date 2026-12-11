@@ -11,10 +11,11 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
 from project_index.features.history.query import resolve_ref
+from project_index.features.settings.types import SourceStatus
 from project_index.features.sources.builtin import load_builtin_source
+from project_index.features.sources.registry_status import drop_row, duplicate_status
 from project_index.features.sources.schema_ref import SchemaRefLookup, terminal_lookup
 from project_index.features.sources.service import load_source
-from project_index.features.sources.types import ServedSource, SourceStatus
 from project_index.shared.background import BackgroundGate
 from project_index.shared.errors import (
     ProjectIndexError,
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Sequence
 
     from project_index.features.settings.types import SourceEntry, TerminalConfig
+    from project_index.features.sources.types import ExclusionCheck, ServedSource
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +52,10 @@ class SourceRegistry:
         loading: bool = False,
         on_waiting: Callable[[], None] | None = None,
         gate: BackgroundGate | None = None,
+        exclusion_check: ExclusionCheck,
     ) -> None:
+        # 文書の行の `search_exclude` の検査。配信元の読み込みと、作業場所の配信元の読み込みへ指定する
+        self.exclusion_check = exclusion_check
         self._snapshot: tuple[dict[str, ServedSource], list[SourceStatus]] = ({}, [])
         self._reload_lock = threading.Lock()
         self._entries: dict[str, tuple[SourceEntry, int]] = {}
@@ -241,8 +246,8 @@ class SourceRegistry:
 
         return unit
 
-    @staticmethod
     def _load_row(
+        self,
         entry: SourceEntry,
         index: int,
         lookup: SchemaRefLookup,
@@ -250,7 +255,13 @@ class SourceRegistry:
     ) -> tuple[ServedSource | None, SourceStatus]:
         """行を読む。例外のときは、その行を配信しない状態にする。"""
         try:
-            return load_source(entry, index=index, lookup=lookup, unit=unit)
+            return load_source(
+                entry,
+                index=index,
+                lookup=lookup,
+                unit=unit,
+                exclusion_check=self.exclusion_check,
+            )
         except Exception as error:
             logger.exception("配信元の行の読み込みに失敗した（sources[%s]）", index)
             return None, SourceStatus(
@@ -285,11 +296,11 @@ class SourceRegistry:
                 other_entry, other = entries[served.id]
                 if other < index:
                     # 先の位置の行が配信中なので、この行を外す
-                    status = _duplicate_status(served.id, index, entry)
+                    status = duplicate_status(served.id, index, entry)
                     served = None
                 else:
                     # 後の位置の行が先に読み込まれていたので、その行を外す
-                    statuses = _drop_row(served.id, other, other_entry, sources, entries, statuses)
+                    statuses = drop_row(served.id, other, other_entry, sources, entries, statuses)
                     replaced = served
             if served is not None:
                 sources[served.id] = served
@@ -319,10 +330,12 @@ class SourceRegistry:
             # ほかの配信元のスキーマの参照先は、再読み込みする端末の設定から引く
             lookup = terminal_lookup(terminal)
             for index, entry in enumerate(terminal.sources):
-                served, status = load_source(entry, index=index, lookup=lookup)
+                served, status = load_source(
+                    entry, index=index, lookup=lookup, exclusion_check=self.exclusion_check
+                )
                 # 配信する配信元の ID が先の行と重なるときは、後の行を外す
                 if served is not None and served.id in sources:
-                    status = _duplicate_status(served.id, index, entry)
+                    status = duplicate_status(served.id, index, entry)
                     served = None
                 if served is not None:
                     sources[served.id] = served
@@ -384,11 +397,13 @@ class SourceRegistry:
                     status = dataclasses.replace(old, index=index)
                 else:
                     # 変わった行か、配信していなかった行: 読み込む
-                    served, status = load_source(entry, index=index, lookup=lookup)
+                    served, status = load_source(
+                        entry, index=index, lookup=lookup, exclusion_check=self.exclusion_check
+                    )
                     loaded.append(index)
                 # 配信する配信元の ID が先の行と重なるときは、後の行を外す
                 if served is not None and served.id in sources:
-                    status = _duplicate_status(served.id, index, entry)
+                    status = duplicate_status(served.id, index, entry)
                     served = None
                 if served is not None:
                     sources[served.id] = served
@@ -484,7 +499,9 @@ class SourceRegistry:
             if latest.config_commit == current or source.id not in self._entries:
                 return latest
             entry, index = self._entries[source.id]
-            served, status = load_source(entry, index=index, lookup=self._lookup)
+            served, status = load_source(
+                entry, index=index, lookup=self._lookup, exclusion_check=self.exclusion_check
+            )
             next_sources = dict(sources)
             if served is None:
                 next_sources.pop(source.id, None)
@@ -539,10 +556,9 @@ class SourceRegistry:
             with self._refreshing_lock:
                 self._refreshing.discard(source_id)
 
-    @staticmethod
-    def _load_builtin(terminal: TerminalConfig) -> ServedSource | None:
+    def _load_builtin(self, terminal: TerminalConfig) -> ServedSource | None:
         """端末の設定から組み込みの配信元を作る。加えなかった理由があれば警告を書く。"""
-        builtin, reason = load_builtin_source(terminal)
+        builtin, reason = load_builtin_source(terminal, exclusion_check=self.exclusion_check)
         if reason is not None:
             logger.warning("組み込みの配信元を加えなかった（%s）", reason)
         return builtin
@@ -592,40 +608,6 @@ class SourceRegistry:
             )
             for index, entry in enumerate(rows)
         ]
-
-
-def _drop_row(
-    source_id: str,
-    index: int,
-    entry: SourceEntry,
-    sources: dict[str, ServedSource],
-    entries: dict[str, tuple[SourceEntry, int]],
-    statuses: list[SourceStatus],
-) -> list[SourceStatus]:
-    """配信中の行を ID の重複で除外し、その行の状態を重複の違反に差し替えた状態の並びを返却する。"""
-    del sources[source_id]
-    del entries[source_id]
-    return [
-        _duplicate_status(source_id, index, entry) if item.index == index else item
-        for item in statuses
-    ]
-
-
-def _duplicate_status(source_id: str, index: int, entry: SourceEntry) -> SourceStatus:
-    """配信する配信元の ID が他の行と重なる行の状態。"""
-    return SourceStatus(
-        id=source_id,
-        index=index,
-        status="not_served",
-        config=tuple(entry.config),
-        errors=[
-            Violation(
-                path=f"sources[{index}].id",
-                rule=f"{source_id} は既に使用されています",
-                fix="sources[].id を別の値にしてください",
-            )
-        ],
-    )
 
 
 def _finish(future: asyncio.Future[None]) -> None:

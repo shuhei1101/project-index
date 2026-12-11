@@ -7,21 +7,22 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from project_index.features.read import route as route_module
-from project_index.features.read.route import build_read_router
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.sources import registry as registry_module
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.sources.types import DocumentTable
 from project_index.server.error_handlers import register_error_handlers
+from project_index.server.routes import read as route_module
+from project_index.server.routes.read import build_read_router
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
     from types import SimpleNamespace
 
-    from project_index.features.settings.types import SourceEntry, TerminalConfig
-    from project_index.features.sources.types import ServedSource, SourceStatus
-    from project_index.main import Handlers
+    from project_index.features.settings.types import SourceEntry, SourceStatus, TerminalConfig
+    from project_index.features.sources.types import ServedSource
+    from project_index.server.deps import Handlers
 
 
 def _client(handlers: Handlers) -> TestClient:
@@ -206,7 +207,12 @@ def test_build_read_router_when_include_loading(
     release = threading.Event()
 
     def load_source(
-        entry: SourceEntry, *, index: int, lookup: object, unit: object = None
+        entry: SourceEntry,
+        *,
+        index: int,
+        lookup: object,
+        unit: object = None,
+        exclusion_check: object,
     ) -> tuple[ServedSource, SourceStatus]:
         del lookup
         entered.set()
@@ -217,7 +223,7 @@ def test_build_read_router_when_include_loading(
     terminal = make_terminal_config(
         sources=[make_entry("/tmp/slow/project-index.yaml", source_id="slow")]
     )
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
     entered.wait(timeout=5)

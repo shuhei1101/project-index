@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
     from mcp.types import ToolAnnotations
 
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
     from project_index.shared.errors import ProjectIndexError
 
 

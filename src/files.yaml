@@ -75,6 +75,14 @@ files:
   related:
   - to: MOD-11
     type: implements
+- path: project_index/features/admin/write_nav.py
+  name: 管理の MCP の write_nav の中身
+  description: 管理の MCP の `write_nav` の中身を受け持ち、管理の write_nav.py を修正するときに参照する。
+  tags:
+  - topic:管理
+  related:
+  - to: MOD-352-6
+    type: implements
 - path: project_index/features/changes/compare.py
   name: 変わったキー・差分の行・語の出現数の比べ方
   description: 変わったキー・差分の行・語の出現数の比べ方を受け持ち、変更の compare.py を修正するときに参照する。
@@ -231,8 +239,8 @@ files:
   - to: MOD-27
     type: implements
 - path: project_index/features/documents/schema.py
-  name: 種類のスキーマの `$ref` の解決と、`records` の行のスキーマ
-  description: 種類のスキーマの `$ref` の解決と、`records` の行のスキーマを受け持ち、文書のストアの schema.py を修正するときに参照する。
+  name: 配信元が起動時に読んだ行のスキーマと、`records` の行のスキーマ
+  description: 配信元が起動時に読んだ行のスキーマと、`records` の行のスキーマを受け持ち、文書のストアの schema.py を修正するときに参照する。
   tags:
   - topic:文書のストア
   related:
@@ -404,15 +412,6 @@ files:
   related:
   - to: MOD-174
     type: implements
-- path: project_index/features/post_write/route.py
-  name: '`POST /_admin/post-write` のルート'
-  description: '`POST /_admin/post-write` のルートを受け持ち、書き込みの後の通知の route.py を修正するときに参照する。'
-  tags:
-  - topic:通知
-  - topic:ルート
-  related:
-  - to: MOD-176
-    type: implements
 - path: project_index/features/post_write/service.py
   name: 書き込んだパスの管理用の YAML の範囲と行の有無の判定と、通知の文面の作成
   description: 書き込んだパスごとに配信元と管理用の YAML の範囲・行の有無を判定し、未通知のファイルの通知と文面を作る処理を受け持ち、書き込みの後の通知の service.py を修正するときに参照する。
@@ -491,14 +490,6 @@ files:
   - topic:読み取りAPI
   related:
   - to: MOD-77
-    type: implements
-- path: project_index/features/read/route.py
-  name: 読み取り API のルーター（`/sources` の下）
-  description: 読み取り API のルーター（`/sources` の下）を受け持ち、読み取り API の route.py を修正するときに参照する。
-  tags:
-  - topic:読み取りAPI
-  related:
-  - to: MOD-126
     type: implements
 - path: project_index/features/read/search.py
   name: 語での検索
@@ -590,6 +581,14 @@ files:
   related:
   - to: MOD-265
     type: implements
+- path: project_index/features/search/exclusion.py
+  name: 文書の行の除く条件の検査
+  description: 文書の行の `search_exclude` を行のスキーマから作った項目で検査する処理を受け持ち、検索の exclusion.py を修正するときに参照する。
+  tags:
+  - topic:検索
+  related:
+  - to: MOD-352-5
+    type: implements
 - path: project_index/features/search/fields.py
   name: 項目の値・計算項目・使える項目・見出しの行
   description: 項目の値・計算項目・使える項目・見出しの行を受け持ち、検索の fields.py を修正するときに参照する。
@@ -671,14 +670,6 @@ files:
   related:
   - to: MOD-60
     type: implements
-- path: project_index/features/session_start/route.py
-  name: '`POST /_admin/session-start` のルート'
-  description: '`POST /_admin/session-start` のルートを受け持ち、セッションの開始の route.py を修正するときに参照する。'
-  tags:
-  - topic:セッションの開始
-  related:
-  - to: MOD-61
-    type: implements
 - path: project_index/features/session_start/service.py
   name: '`/clear`・圧縮の後に、その会話の返却済みの記録と通知済みの記録を削除する処理'
   description: '`/clear`・圧縮の後に、その会話の返却済みの記録と通知済みの記録を削除する処理を受け持ち、セッションの開始の service.py を修正するときに参照する。'
@@ -702,14 +693,6 @@ files:
   - topic:端末の設定
   related:
   - to: MOD-64
-    type: implements
-- path: project_index/features/settings/route.py
-  name: 端末の設定のルーター（`GET`・`PUT`・`POST /settings/sources`）
-  description: 端末の設定のルーター（`GET`・`PUT`・`POST /settings/sources`）を受け持ち、端末の設定の route.py を修正するときに参照する。
-  tags:
-  - topic:端末の設定
-  related:
-  - to: MOD-65
     type: implements
 - path: project_index/features/settings/service.py
   name: '`sources[]` の保存'
@@ -778,6 +761,14 @@ files:
   related:
   - to: MOD-69
     type: implements
+- path: project_index/features/sources/registry_status.py
+  name: ID の重なる行を除外するときの状態の差し替え
+  description: 配信元の一覧が ID の重なる行を除外するときの状態の差し替えを受け持ち、配信元の registry_status.py を修正するときに参照する。
+  tags:
+  - topic:配信元
+  related:
+  - to: MOD-352-7
+    type: implements
 - path: project_index/features/sources/schema_ref.py
   name: '`documents[].schema` でほかの配信元のリビジョンのスキーマを指す参照の型と、その読み取り'
   description: '`documents[].schema` でほかの配信元のリビジョンのスキーマを指す参照の型と、その読み取りを受け持ち、配信元の schema_ref.py を修正するときに参照する。'
@@ -786,6 +777,14 @@ files:
   related:
   - to: MOD-124
     type: implements
+- path: project_index/features/sources/scripts.py
+  name: 配信元のスクリプトのリビジョンからの実行と、スクリプトのフォルダの状態のハッシュ
+  description: 配信元のスクリプトを `config_commit` のリビジョンから取り出して動かす処理と、スクリプトのフォルダの状態のハッシュを受け持ち、配信元の scripts.py を修正するときに参照する。
+  tags:
+  - topic:配信元
+  related:
+  - to: MOD-352-2
+    type: implements
 - path: project_index/features/sources/service.py
   name: 配信元の設定の読み込みと検証、スクリプトとバージョンの確かめ
   description: 配信元の設定の読み込みと検証、スクリプトとバージョンの確かめを受け持ち、配信元の service.py を修正するときに参照する。
@@ -793,6 +792,14 @@ files:
   - topic:配信元
   related:
   - to: MOD-70
+    type: implements
+- path: project_index/features/sources/source_at.py
+  name: 作業場所の配信元の再読み込みとそのキャッシュ
+  description: 配信中の配信元の設定を、作業ツリーかワークツリーの同じ場所から再読み込みする処理とそのキャッシュを受け持ち、配信元の source_at.py を修正するときに参照する。
+  tags:
+  - topic:配信元
+  related:
+  - to: MOD-352-4
     type: implements
 - path: project_index/features/sources/types.py
   name: 配信元の設定・文書の行・スクリプト・配信中の配信元・状態の型
@@ -1085,15 +1092,6 @@ files:
   related:
   - to: MOD-131
     type: implements
-- path: project_index/features/write/route.py
-  name: 画面のサーバーが呼ぶ書き込みの API（`POST /sources/{source}/commits`）のルート
-  description: 画面のサーバーが呼ぶ書き込みの API（`POST /sources/{source}/commits`）のルートを受け持ち、書き込みの route.py を修正するときに参照する。
-  tags:
-  - topic:書き込み
-  - topic:直コミット
-  related:
-  - to: MOD-183
-    type: implements
 - path: project_index/features/write/secrets.py
   name: 直コミットで書き込む値の秘密の値の照合
   description: 直コミットで書き込む値の秘密の値の照合を受け持ち、書き込みの secrets.py を修正するときに参照する。
@@ -1153,14 +1151,6 @@ files:
   related:
   - to: MOD-87
     type: implements
-- path: project_index/integrations/scripts.py
-  name: '`validators[]`・`converters[]`・`generators[]` のスクリプトの制限時間つきの実行と、実行できるかの確かめ'
-  description: '`validators[]`・`converters[]`・`generators[]` のスクリプトの制限時間つきの実行と、実行できるかの確かめを受け持ち、スクリプトの実行の scripts.py を修正するときに参照する。'
-  tags:
-  - topic:スクリプトの実行
-  related:
-  - to: MOD-88
-    type: implements
 - path: project_index/main.py
   name: '`project-index serve`・`project-index migrate` の部品の配線と、配信元の再読み込み'
   description: '`project-index serve`・`project-index migrate` の部品の配線と、配信元の再読み込みを受け持ち、起動の main.py を修正するときに参照する。'
@@ -1197,8 +1187,8 @@ files:
   - to: MOD-90
     type: implements
 - path: project_index/server/deps.py
-  name: ルートが配線済みの関数を受け取る依存の注入
-  description: ルートが配線済みの関数を受け取る依存の注入を受け持ち、起動の deps.py を修正するときに参照する。
+  name: 配線済みの関数の型と、ルートがそれを受け取る依存の注入
+  description: 配線済みの関数の型と、ルートがそれを受け取る依存の注入を受け持ち、起動の deps.py を修正するときに参照する。
   tags:
   - topic:起動
   - topic:di
@@ -1282,6 +1272,53 @@ files:
   related:
   - to: MOD-96
     type: implements
+- path: project_index/server/routes/__init__.py
+  name: 複数の機能を呼ぶ HTTP のルーター
+  description: 複数の機能を呼ぶ HTTP のルーターのパッケージを受け持ち、ルーターを追加するときに参照する。
+  tags:
+  - topic:起動
+- path: project_index/server/routes/post_write.py
+  name: '`POST /_admin/post-write` のルート'
+  description: '`POST /_admin/post-write` のルートを受け持ち、起動の routes/post_write.py を修正するときに参照する。'
+  tags:
+  - topic:通知
+  - topic:ルート
+  related:
+  - to: MOD-176
+    type: implements
+- path: project_index/server/routes/read.py
+  name: 読み取り API のルーター（`/sources` の下）
+  description: 読み取り API のルーター（`/sources` の下）を受け持ち、起動の routes/read.py を修正するときに参照する。
+  tags:
+  - topic:読み取りAPI
+  related:
+  - to: MOD-126
+    type: implements
+- path: project_index/server/routes/session_start.py
+  name: '`POST /_admin/session-start` のルート'
+  description: '`POST /_admin/session-start` のルートを受け持ち、起動の routes/session_start.py を修正するときに参照する。'
+  tags:
+  - topic:セッションの開始
+  related:
+  - to: MOD-61
+    type: implements
+- path: project_index/server/routes/settings.py
+  name: 端末の設定のルーター（`GET`・`PUT`・`POST /settings/sources`）
+  description: 端末の設定のルーター（`GET`・`PUT`・`POST /settings/sources`）を受け持ち、起動の routes/settings.py を修正するときに参照する。
+  tags:
+  - topic:端末の設定
+  related:
+  - to: MOD-65
+    type: implements
+- path: project_index/server/routes/write.py
+  name: 画面のサーバーが呼ぶ書き込みの API（`POST /sources/{source}/commits`）のルート
+  description: 画面のサーバーが呼ぶ書き込みの API（`POST /sources/{source}/commits`）のルートを受け持ち、起動の routes/write.py を修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - topic:直コミット
+  related:
+  - to: MOD-183
+    type: implements
 - path: project_index/shared/api_model.py
   name: 読み取り API の DTO の基底（キーは camelCase）
   description: 読み取り API の DTO の基底（キーは camelCase）を受け持ち、共通の api_model.py を修正するときに参照する。
@@ -1298,6 +1335,22 @@ files:
   - topic:検査
   related:
   - to: MOD-147-1
+    type: implements
+- path: project_index/shared/child_process.py
+  name: 子プロセスの制限時間つきの実行と、実行できるかの確認
+  description: 子プロセスの制限時間つきの実行と、実行できるかの確認を受け持ち、共通の child_process.py を修正するときに参照する。
+  tags:
+  - topic:共通
+  related:
+  - to: MOD-88
+    type: implements
+- path: project_index/shared/exit_codes.py
+  name: '`project-index` のコマンドが返す終了コード'
+  description: '`project-index` のコマンドが返す終了コードを受け持ち、共通の exit_codes.py を修正するときに参照する。'
+  tags:
+  - topic:共通
+  related:
+  - to: MOD-352-1
     type: implements
 - path: project_index/shared/json_types.py
   name: YAML・JSON から読み込んだ値の再帰の型エイリアス
@@ -1373,6 +1426,14 @@ files:
   - topic:共通
   related:
   - to: MOD-102
+    type: implements
+- path: project_index/shared/schema_refs.py
+  name: JSON Schema の `$ref` を参照先の中身で置き換える処理
+  description: JSON Schema の `$ref` を参照先の中身で置き換える処理を受け持ち、共通の schema_refs.py を修正するときに参照する。
+  tags:
+  - topic:共通
+  related:
+  - to: MOD-352-3
     type: implements
 - path: project_index/shared/version.py
   name: 動いているプロセスが起動した時点の project-index のバージョン

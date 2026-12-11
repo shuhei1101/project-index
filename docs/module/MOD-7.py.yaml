@@ -69,7 +69,7 @@ diagrams:
         }
         click globの照合 href "id:MOD-101#functions[match_glob]"
         click リビジョンの解決 href "id:MOD-31#functions[resolve_ref]"
-        click 作業場所の配信元の読み込み href "id:MOD-70#functions[load_source_at]"
+        click 作業場所の配信元の読み込み href "id:MOD-352-4#functions[load_source_at]"
         click 読み書きの場所 href "id:MOD-8#data_models[Target]"
 functions:
   - name: find_worktree
@@ -433,7 +433,7 @@ functions:
          - どちらも無く、`cwd` が配信元のワークツリーの中の場合、そのワークツリーを `ref` なしで読む
          - どちらも無く、作業中の配信元か Git の管理外の配信元の場合、`root` を `ref` なしで読む
          - それ以外は `root` を `default_ref` で読む
-      5. ワークツリーを `ref` なしで読む場所は、配信元の『作業場所の配信元の読み込み』（`load_source_at`）でそのワークツリーの設定から作り直した配信元を `Target.source` に持たせる。`ValidationFailedError` はそのまま伝える。`reload_worktree` が `False` なら再読み込みせず、配信中の配信元を持たせる
+      5. ワークツリーを `ref` なしで読む場所は、配信元の『作業場所の配信元の読み込み』（`load_source_at`。`exclusion_check` は `registry.exclusion_check`）でそのワークツリーの設定から作り直した配信元を `Target.source` に持たせる。`ValidationFailedError` はそのまま伝える。`reload_worktree` が `False` なら再読み込みせず、配信中の配信元を持たせる
       6. `ref` で読む場所は、`ref` を履歴の『リビジョンの解決』（`date_base` は配信元の `default_ref`）で 1 回だけ解き、解いた commit を `Target.commit` に持たせる。ブランチ名の `ref` も要求ごとに解き直し、要求をまたいで commit をキャッシュしない
       7. `Target` の並びを返す
     exceptions:
@@ -636,7 +636,7 @@ functions:
          - `worktree` を渡された場合、当たらなければ `WorktreeNotMatchedError` を送る
          - 渡されず、`cwd` がワークツリーの中ならそのワークツリー
       4. ワークツリーが無く、配信元が Git の配信元の場合、`clone` にクローン本体（`main_root`、無ければ `repo_root`）を入れた `TargetIsCloneError` を送る
-      5. ワークツリーへ書く場合で `reload_worktree` が `True` なら、配信元をワークツリーの設定で再読み込みする（作業場所の配信元の読み込み）。検証に通らなければ `ValidationFailedError` を送る
+      5. ワークツリーへ書く場合で `reload_worktree` が `True` なら、配信元をワークツリーの設定で再読み込みする（作業場所の配信元の読み込み。`exclusion_check` は `registry.exclusion_check`）。検証に通らなければ `ValidationFailedError` を送る
       6. Git の管理外は登録済みの配信元と `root`、ワークツリーは再読み込みした配信元とその `base` を `Target` にして返す
     exceptions:
       - name: SourceNotWritableError

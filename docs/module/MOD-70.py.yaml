@@ -57,7 +57,7 @@ diagrams:
         click 設定のマージ href "id:MOD-68#functions[merge_configs]"
         click 実行できるかの確かめ href "id:MOD-88#functions[check_runnable]"
         click 配信中の配信元 href "id:MOD-71#data_models[ServedSource]"
-        click 配信元の状態 href "id:MOD-71#data_models[SourceStatus]"
+        click 配信元の状態 href "id:MOD-67#data_models[SourceStatus]"
 constants:
   - name: SOURCE_SCHEMA
     title: 配信元の設定のスキーマ
@@ -101,6 +101,12 @@ functions:
         default: None
         passing: keyword
         description: '`documents[].schema` がオブジェクトの行の参照先を引く。`None` は環境変数だけで作った設定（[設定の読み込み](id:MOD-347-2#functions[load_settings])）の `config_file` の端末の設定から作る（端末の設定からの引き当て）'
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: keyword
+        description: '`search_exclude` を持つ行の検査（手順 6）。検索 / exclusion.py の `search_exclude_violations`'
     returns:
       type: list[Violation]
       description: 違反の並び。無ければ空
@@ -112,7 +118,7 @@ functions:
       5. `documents[].schema` のファイルが設定ファイルのフォルダの下に無いか YAML として読めない場合、そのキーに違反を加える（YAMLの読み込み）。スキーマは Draft 2020-12 の `check_schema` も通す
          - `schema` がオブジェクトの行は、参照先のスキーマの読み取りで読み、`SchemaRefError` は `documents[{n}].schema` の違反（理由は例外の `rule`）にする。読めたスキーマは `check_schema` を通す
                - `check_schema` の結果（違反の理由か、違反なし）は、スキーマの『値のハッシュ』ごとに `_checked` に持ち、当たれば `check_schema` を呼ばない（行と組み立て直しをまたいで使い回す）
-      6. `search_exclude` を持つ行は、5 で読めたスキーマから使える項目（検索の fields.py の `known_fields`）を作り、検索の filters.py の『除く条件の確かめ』（`path` は `documents[{n}].search_exclude`）の違反を加える。スキーマを読めなかった行は確かめない
+      6. `search_exclude` を持つ行は、`exclusion_check` を `search_exclude` の値・`documents[{n}].search_exclude`・5 で読めたスキーマで呼び、返却した違反を加える。スキーマを読めなかった行は確かめない
       7. パス（`documents[].paths[]`・`schema`）が `..` で外（`paths[]` は基準のフォルダ、`schema` は設定ファイルのフォルダ）を指す場合、その要素に違反を加える
       8. `paths_base` を『paths の基準のフォルダの解決』（`config_root` は `root`、`repo_root` は `root` の履歴の『リポジトリの直下』）にかけ、違反を加える
       9. 違反を返す
@@ -361,6 +367,12 @@ functions:
         default: None
         passing: keyword
         description: 文書の行 1 つ分のスキーマの確かめと読み込みを包む文脈を返す関数。配信元の一覧が、要求が待っていない行を裏の処理の関所で休ませるために渡す。`None` は何もしない文脈
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: keyword
+        description: '`validate_source_config` へ指定する'
     returns:
       type: tuple[ServedSource | None, SourceStatus]
       description: 配信するときは配信中の配信元と `serving` の状態、配信しないときは `None` と `not_served` か `disabled` の状態
@@ -567,91 +579,6 @@ functions:
         mock: なし（一時フォルダで `git init`）
         expected: '`ValidationFailedError` の違反のパスが `config[0]` で、`develop に project-index.yaml がありません`'
         exception: そのリビジョンに設定のファイルが無い
-  - name: load_source_at
-    title: 作業場所の配信元の読み込み
-    kind: 関数
-    container: project_index/features/sources/service.py
-    usecase: 説明
-    role: サービス
-    summary: 配信中の配信元の設定を、作業ツリーかワークツリーの同じ場所から再読み込みした配信元を作る
-    scope: public
-    thread_safe: true
-    args:
-      - name: source
-        title: 配信中の配信元
-        type: ServedSource
-        required: true
-        passing: positional
-        description: 再読み込みする配信元
-      - name: root
-        title: 読む場所の直下
-        type: Path
-        required: true
-        passing: positional
-        description: 作業ツリーかワークツリーの直下
-    returns:
-      type: ServedSource
-      description: '`root` の設定で作った配信元（ID・`scope_read`・`scope_write`・`outside_read` は `source` のまま）'
-    process: |-
-      1. 配信元の ID と `root` のキャッシュがあり、元の配信元が `source` と同じオブジェクトで、記録したファイルの `mtime_ns`・`size` がどれも同じなら、キャッシュの配信元を返す（キャッシュの読み書きはロックで守る）
-      2. `source.config_files` を `source.repo_root`（無ければ `source.root`）からの相対パスにし、`root` の下の同じパスにする
-         - `root` の下の同じパスにファイルが無く、元のファイルが無視されている場合（無視されているファイル）、元のファイル（クローン本体のディスク）を使う
-      3. `source.config_root` の `repo_root`（無ければ `source.root`）からの相対パスを `root` の下につないだフォルダを設定ファイルのフォルダにし、配信元の読み込みの手順 2〜6・8〜9 を、ディスクの設定・スキーマ・スクリプトで（`default_ref` を読まずに）、配信元の読み込みと同じ内部の関数で行う（設定のバージョンは比べない）
-         - 違反がある場合、その違反を持つ `ValidationFailedError` を送る
-      4. 作った配信元の `direct_commit_scope`・`direct_commit_kinds`・`direct_commit_write_api_kinds`・`direct_commit_on_conflict` を `source` から引き継ぎ、`direct_commit_problems` を読み直した設定の直コミットの設定の確認（`worktree_branches` は空）の違反にする
-      5. 作った配信元を、配信元の ID と `root` をキーに、元の配信元・手順 2 の設定のファイルと作った配信元が読んだスキーマのファイルの `mtime_ns`・`size` と一緒にキャッシュへ入れ、返す。手順 2 でクローン本体のファイルへ切り替えた設定は、`root` の側のパスにファイルが無いことも記録し、手順 1 はそのパスにファイルが現れたらキャッシュを使わない
-    exceptions:
-      - name: ValidationFailedError
-        condition: '`root` の設定が無い・読めない・検証に通らない・スクリプトが無い'
-        message: '違反ごとに `{id}: {パス}: {理由}`（無い設定は `config[{n}]`）'
-    unit_tests:
-      - name: test_load_source_at
-        case: 正常
-        summary: ワークツリーの設定
-        condition: ワークツリーの `project-index.yaml` に `documents` の行を 1 つ足した
-        mock: なし（一時フォルダで `git init` と `git worktree add`）
-        expected: '`config.documents` に足した行があり、`root` がワークツリーの直下、ID はクローン本体の配信元のまま'
-      - name: test_load_source_at_when_config_missing
-        case: 異常
-        summary: 設定のファイルが無い
-        condition: ワークツリーで `project-index.yaml` を削除した
-        mock: なし
-        expected: '`ValidationFailedError` で違反のパスが `config[0]`'
-        exception: 設定が無い
-      - name: test_load_source_at_when_ignored_config
-        case: 正常
-        summary: 無視した先頭の設定はクローン本体のものを使う
-        condition: クローン本体の直下に `.gitignore` した `project-index.local.yaml` を先頭に持つ配信元を、`git worktree add` したワークツリーで再読み込みする
-        mock: なし（一時フォルダで `git init` と `git worktree add`）
-        expected: '`config_files` の先頭がクローン本体の `project-index.local.yaml` で、`root` がワークツリーの直下'
-        exception: '-'
-      - name: test_load_source_at_when_invalid
-        case: 異常
-        summary: 検証に通らない
-        condition: ワークツリーの `documents[0]` に `paths` が無い
-        mock: なし
-        expected: '`ValidationFailedError` で違反が `documents[0].paths`'
-        exception: 検証に通らない
-      - name: test_load_source_at_when_paths_base_set
-        case: 正常
-        summary: ワークツリーでも基準のフォルダを解く
-        condition: '`paths_base: ../../..` の配信元を、`git worktree add` したワークツリーで再読み込みする'
-        mock: なし（一時フォルダで `git init` と `git worktree add`）
-        expected: '`root` がワークツリーの直下、`config_dir` が元の配信元と同じ'
-      - name: test_load_source_at_when_unchanged
-        case: 正常
-        summary: 設定が変わっていなければ作り直さない
-        condition: 同じ配信元とワークツリーで 2 回呼ぶ
-        mock: 配信元の組み立て（本物を包んで呼ばれた回数を記録する）
-        expected: 2 回目は 1 回目と同じオブジェクトを返し、組み立てが 1 回だけ呼ばれる
-        exception: '-'
-      - name: test_load_source_at_when_config_changed
-        case: 正常
-        summary: 設定が変われば作り直す
-        condition: 1 回目の後にワークツリーの `project-index.yaml` に行を足し、もう一度呼ぶ。別の呼び出しでは、元の配信元を再読み込みした別のオブジェクトにして呼ぶ。もう 1 つの呼び出しでは、無視した先頭の設定（`project-index.local.yaml`）がワークツリーに無い状態で 1 回呼び、ワークツリーの同じパスに行を足した設定を置いてもう一度呼ぶ
-        mock: なし（一時フォルダで `git init` と `git worktree add`）
-        expected: どの呼び出しも作り直した配信元を返し、足した行が `config.documents` にある（無視した設定の呼び出しでは、`config_files` の先頭がワークツリーのファイルになる）
-        exception: '-'
   - name: assemble_source
     title: 配信元の組み立て
     kind: 関数
@@ -713,6 +640,12 @@ functions:
         default: None
         passing: keyword
         description: '`disk` は Git を参照せず、`repo_root`・`main_root` を `None`、`worktree_globs` を空にする。`git` で Git の作業ツリーの外なら `storage.type` の違反にする'
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: keyword
+        description: '`validate_source_config` へ指定する'
     returns:
       type: tuple[ServedSource | None, SourceConfig | None, list[Violation]]
       description: 配信中の配信元・設定・違反。読めないか検証に失敗したら `(None, None, 違反)`、スクリプトの確かめに失敗したら `(None, 設定, 違反)`
@@ -947,6 +880,12 @@ functions:
         required: false
         passing: keyword
         description: 組み込みの配信元のとき `True`（既定 `False`）
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: keyword
+        description: '`validate_source_config` へ指定する'
     returns:
       type: tuple[ServedSource | None, SourceConfig | None, list[Violation]]
       description: 配信中の配信元・設定・違反。違反があれば配信元は `None`
@@ -1117,6 +1056,12 @@ functions:
         type: SchemaRefLookup | None
         required: false
         default: None
+        passing: keyword
+        description: '`validate_source_config` と同じ'
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
         passing: keyword
         description: '`validate_source_config` と同じ'
     returns:

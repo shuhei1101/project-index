@@ -168,7 +168,7 @@ functions:
          - 違う場合、`MigrationFailedError` を送出する
       3. 手順を順に当てる（手順の適用）
       4. `version` を `target.current` にする
-      5. 新しいスキーマで検証する（`settings` は `validate_terminal_config`、`project-index` は `validate_source_config`）
+      5. 新しいスキーマで検証する（`settings` は `validate_terminal_config`、`project-index` は `exclusion_check` を検索 / exclusion.py の `search_exclude_violations` にした `validate_source_config`）
          - 違反がある場合、`MigrationFailedError` を送出する（ファイルには書かない）。`project-index` は末尾に `手順で移せない設定です。/project-index:setup で移し替えてください` の行を置く
       6. ファイルを再読み込みしてハッシュを比べる
          - 変わっている場合、`MigrationFailedError` を送出する

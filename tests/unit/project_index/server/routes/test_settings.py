@@ -8,9 +8,8 @@ import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from project_index.features.settings import route as route_module
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.query import UNKNOWN_KEY_REASON, load_terminal_config
-from project_index.features.settings.route import build_settings_router
 from project_index.features.settings.types import (
     SourceAddResult,
     SourceEntry,
@@ -20,6 +19,8 @@ from project_index.features.settings.types import (
 )
 from project_index.features.sources.registry import SourceRegistry
 from project_index.server.error_handlers import register_error_handlers
+from project_index.server.routes import settings as route_module
+from project_index.server.routes.settings import build_settings_router
 from project_index.shared.errors import Violation
 from project_index.shared.settings import load_settings
 
@@ -29,8 +30,8 @@ if TYPE_CHECKING:
 
     import pytest
 
-    from project_index.features.sources.types import SourceStatus
-    from project_index.main import Handlers
+    from project_index.features.settings.types import SourceStatus
+    from project_index.server.deps import Handlers
     from project_index.shared.json_types import YamlObject
 
 SETTINGS = (
@@ -48,7 +49,7 @@ class FakeRegistry(SourceRegistry):
     """決めた状態を返す配信元の一覧の偽物。"""
 
     def __init__(self, statuses: list[SourceStatus]) -> None:
-        super().__init__()
+        super().__init__(exclusion_check=search_exclude_violations)
         self._statuses = statuses
 
     def statuses(self) -> list[SourceStatus]:
@@ -157,7 +158,10 @@ def test_build_settings_router_when_put(
         return SourceWriteResult(statuses=[make_status("a", 0)], version="d4e5f6")
 
     monkeypatch.setattr(route_module, "save_sources", fake_save_sources)
-    handlers = make_handlers(settings_lock=threading.Lock(), registry=SourceRegistry())
+    handlers = make_handlers(
+        settings_lock=threading.Lock(),
+        registry=SourceRegistry(exclusion_check=search_exclude_violations),
+    )
     app = FastAPI()
     app.state.handlers = handlers
     app.include_router(build_settings_router())
@@ -193,7 +197,10 @@ def test_build_settings_router_when_post(
         return results.pop(0)
 
     monkeypatch.setattr(route_module, "add_source", fake_add_source)
-    handlers = make_handlers(settings_lock=threading.Lock(), registry=SourceRegistry())
+    handlers = make_handlers(
+        settings_lock=threading.Lock(),
+        registry=SourceRegistry(exclusion_check=search_exclude_violations),
+    )
     app = FastAPI()
     app.state.handlers = handlers
     app.include_router(build_settings_router())
@@ -225,7 +232,7 @@ def test_build_settings_router_when_loading(
     settings = f'version: "1"\nclone: /tmp/clone\nsources:\n  - id: sample\n    config: {config}\n'
     write_files(tmp_path, {"settings.yaml": settings})
     terminal = load_terminal_config(tmp_path / "settings.yaml", settings=load_settings())
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     handlers = make_handlers(terminal=terminal, registry=registry)
     app = FastAPI()
     app.state.handlers = handlers
@@ -289,7 +296,7 @@ def test_build_settings_router_when_patch(
         return SourceWriteResult(statuses=[make_status("extra", 0)], version="d4e5f6")
 
     monkeypatch.setattr(route_module, "patch_source", fake_patch_source)
-    handlers = make_handlers(registry=SourceRegistry())
+    handlers = make_handlers(registry=SourceRegistry(exclusion_check=search_exclude_violations))
     app = FastAPI()
     app.state.handlers = handlers
     app.include_router(build_settings_router())
@@ -322,7 +329,7 @@ def test_build_settings_router_when_delete(
         return SourceWriteResult(statuses=[make_status("sample", 0)], version="d4e5f6")
 
     monkeypatch.setattr(route_module, "delete_source", fake_delete_source)
-    handlers = make_handlers(registry=SourceRegistry())
+    handlers = make_handlers(registry=SourceRegistry(exclusion_check=search_exclude_violations))
     app = FastAPI()
     app.state.handlers = handlers
     app.include_router(build_settings_router())
@@ -349,7 +356,7 @@ def test_build_settings_router_when_delete_without_version(
         return SourceWriteResult(statuses=[], version="d4e5f6")
 
     monkeypatch.setattr(route_module, "delete_source", fake_delete_source)
-    handlers = make_handlers(registry=SourceRegistry())
+    handlers = make_handlers(registry=SourceRegistry(exclusion_check=search_exclude_violations))
     app = FastAPI()
     app.state.handlers = handlers
     app.include_router(build_settings_router())
@@ -379,7 +386,10 @@ def test_build_settings_router_when_write_without_version(
 
     monkeypatch.setattr(route_module, "save_sources", fake_save_sources)
     monkeypatch.setattr(route_module, "add_source", fake_add_source)
-    handlers = make_handlers(settings_lock=threading.Lock(), registry=SourceRegistry())
+    handlers = make_handlers(
+        settings_lock=threading.Lock(),
+        registry=SourceRegistry(exclusion_check=search_exclude_violations),
+    )
     app = FastAPI()
     register_error_handlers(app)
     app.state.handlers = handlers

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, cast
 
 from mcp.types import CallToolResult, TextContent
 
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.search.types import SearchRequest, SearchResult
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.write.locks import WriteGates, WriteLockKeys
@@ -43,7 +44,7 @@ if TYPE_CHECKING:
     from project_index.features.prompt_doc.runtime import PromptSet
     from project_index.features.settings.types import SourceEntry, TerminalConfig
     from project_index.features.sources.types import ServedSource, SourceConfig
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
     from project_index.shared.deadline import CallLimits
     from project_index.shared.json_types import YamlObject
     from tests.unit.project_index.conftest import FakeRegistry
@@ -206,7 +207,7 @@ def test_build_docs_mcp_when_loading(
     # 準備
     config = make_source_dir("sample")
     terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     handlers = dataclasses.replace(build_handlers(terminal, load_settings()), registry=registry)
     mcp = build_docs_mcp(handlers)
     observed: dict[str, object] = {}

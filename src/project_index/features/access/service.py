@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from project_index.features.access.types import Target, Workplace
 from project_index.features.history.query import resolve_ref
-from project_index.features.sources.service import load_source_at
+from project_index.features.sources.source_at import load_source_at
 from project_index.integrations.git import worktree_heads
 from project_index.shared.errors import (
     InvalidArgumentError,
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.sources.registry import SourceRegistry
-    from project_index.features.sources.types import ServedSource
+    from project_index.features.sources.types import ExclusionCheck, ServedSource
 
 logger = logging.getLogger(__name__)
 
@@ -266,15 +266,14 @@ def resolve_read_targets(
             ],
         )
     current = current_source(registry.served(), path)
+    reload = registry.exclusion_check if reload_worktree else None
     targets: list[Target] = []
     for item, outside in sources:
         access = "read" if outside else access_of(item, path)
         if access is None:
             msg = "読む場所の権限が決まっていません"
             raise RuntimeError(msg)
-        targets.append(
-            _target_of(item, access, outside, ref, worktree, path, current, reload_worktree)
-        )
+        targets.append(_target_of(item, access, outside, ref, worktree, path, current, reload))
     return targets
 
 
@@ -306,13 +305,13 @@ def _target_of(
     worktree: str | None,
     path: Path | None,
     current: tuple[ServedSource, Path | None] | None,
-    reload_worktree: bool = True,
+    reload: ExclusionCheck | None,
 ) -> Target:
     """1 つの配信元の読む場所を決める。"""
     # 直コミットだけを呼べる作業場所は、コミットするブランチのワークツリーだけを読む
     if access == "commit":
         wt = commit_read_worktree(item, worktree, ref)
-        return _worktree_target(item, wt, access, outside, reload_worktree=reload_worktree)
+        return _worktree_target(item, wt, access, outside, reload)
     _reject_disk_arguments(item, ref=ref, worktree=worktree)
     if worktree is not None:
         wt = find_worktree(item, normalize_path(worktree))
@@ -322,7 +321,7 @@ def _target_of(
                 given=worktree,
                 patterns=item.worktree_globs,
             )
-        return _worktree_target(item, wt, access, outside, reload_worktree=reload_worktree)
+        return _worktree_target(item, wt, access, outside, reload)
     if ref is not None:
         if not item.is_git:
             raise InvalidArgumentError(
@@ -338,21 +337,21 @@ def _target_of(
         return _revision_target(item, ref, access, outside)
     wt = find_worktree(item, path) if path is not None else None
     if wt is not None:
-        return _worktree_target(item, wt, access, outside, reload_worktree=reload_worktree)
+        return _worktree_target(item, wt, access, outside, reload)
     if (current is not None and current[0].id == item.id) or not item.is_git:
         return Target(item, item.root, None, None, access, outside_scope=outside)
     return _revision_target(item, item.config.default_ref, access, outside)
 
 
 def _worktree_target(
-    item: ServedSource, wt: Path, access: AccessLevel, outside: bool, *, reload_worktree: bool
+    item: ServedSource, wt: Path, access: AccessLevel, outside: bool, reload: ExclusionCheck | None
 ) -> Target:
-    """ワークツリーを読む場所を、そのワークツリーの設定で作り直した配信元で作る。"""
+    """ワークツリーを読む場所を、`reload`（除く条件の検査）で作り直した配信元で作る。"""
     # 再読み込みしない: 待つワークツリーを決めるだけなので、配信中の配信元のまま返す
-    if not reload_worktree:
+    if reload is None:
         return Target(item, base_of(item, wt), None, wt, access, outside_scope=outside)
     # 種類と文書の行をワークツリーの設定で参照するため、配信元を再読み込みする（検証に通らなければ伝える）
-    reloaded = load_source_at(item, wt)
+    reloaded = load_source_at(item, wt, exclusion_check=reload)
     return Target(reloaded, base_of(reloaded, wt), None, wt, access, outside_scope=outside)
 
 
@@ -421,8 +420,7 @@ def resolve_write_target(
             next_steps=[DESCRIBE_HINT],
         )
     wt = _write_worktree(item, worktree, path)
-    # ワークツリーへ書き、ワークツリーの設定を再読み込みするか
     if wt is not None and reload_worktree:
         # 書く: 種類・配置先をそのワークツリーの設定で参照するため、配信元を再読み込みする
-        item = load_source_at(item, wt)
+        item = load_source_at(item, wt, exclusion_check=registry.exclusion_check)
     return Target(item, base_of(item, wt), None, wt, "write")

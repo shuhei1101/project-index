@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from project_index.features.describe import source_checks as source_checks_module
 from project_index.features.describe.source_checks import SourceChecks
 from project_index.features.documents.types import SyncReport
-from project_index.main import Handlers, build_handlers
+from project_index.main import build_handlers
 from project_index.shared.background import BackgroundGate
 from project_index.shared.settings import load_settings
 
@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from project_index.features.documents.store import DocumentStore
     from project_index.features.settings.types import SourceEntry, TerminalConfig
     from project_index.features.sources.types import ServedSource
+    from project_index.server.deps import Handlers
 
 
 def _sample(

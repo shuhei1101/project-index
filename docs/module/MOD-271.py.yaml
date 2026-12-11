@@ -1,5 +1,5 @@
 title: 索引のサーバー / 起動 / deps.py
-lead: ルートが配線済みの関数を受け取る依存の注入を受け持ち、起動の deps.py を修正するときに参照する。
+lead: 配線済みの関数の型と、ルートがそれを受け取る依存の注入を受け持ち、起動の deps.py を修正するときに参照する。
 visibility: internal
 test_files:
   - tests/unit/project_index/server/test_deps.py
@@ -47,3 +47,113 @@ tags:
   - name: tool:fastapi
   - name: topic:di
 id: MOD-271
+data_models:
+  - name: Handlers
+    title: 配線済みの関数
+    container: project_index/server/deps.py
+    usecase: 共通
+    role: 合成の起点
+    summary: 入口（読み取り API・MCP）が使う部品を 1 回だけ作ってまとめたもの
+    description: |-
+      `dataclass(frozen=True)`。入口はこの属性から部品を引き、部品を自分で作らない。
+      サービスは同期の関数で、入口は `slots` の実行スロット（文書の MCP・読み取り API は `run_docs`、管理の MCP は `run_admin`）で呼ぶ。テストは属性を偽物に差し替えた `Handlers` を作る。
+    properties:
+      - name: slots
+        title: 実行スロット
+        type: ExecutionSlots
+        description: 共通の『実行スロット』。部品の配線で 1 つだけ作る
+      - name: terminal
+        title: 端末の設定
+        type: TerminalConfig
+        access: 公開
+        description: 起動時に読んだ端末の設定（`sources` の保存後は `registry` が新しい値で動く。`port` など再起動が要るキーはこの値のまま）
+      - name: registry
+        title: 配信元の一覧
+        type: SourceRegistry
+        access: 公開
+        description: 配信中の配信元
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        access: 公開
+        description: 文書を読む（文書のストア）
+      - name: snapshots
+        title: リビジョンの書き出し
+        type: SnapshotStore
+        access: 公開
+        description: リビジョンを `state_dir` へ書き出す（履歴）
+      - name: converter
+        title: 変換
+        type: ConvertService
+        access: 公開
+        description: 文書を Markdown にする（変換）
+      - name: seen
+        title: 会話の記録
+        type: SeenStore
+        access: 公開
+        description: 会話ごとの返却済み・前回読んだ内容（会話の記録）
+      - name: locks
+        title: 配信元ごとの排他
+        type: SourceLocks
+        access: 公開
+        description: 書き込み・削除を配信元ごとに 1 つずつにする（書き込み）
+      - name: settings_lock
+        title: 端末の設定の排他
+        type: threading.Lock
+        access: 公開
+        description: 端末の設定の保存と再読み込みを 1 つずつにする
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        access: 公開
+        description: 検索の検査の結果と、書き込み・削除の検査（検査）
+      - name: reload_sources
+        title: 配信元の再読み込み
+        type: Callable[[TerminalConfig], list[SourceStatus]]
+        access: 公開
+        description: 『配信元の再読み込み』をこの `Handlers` の部品でまとめたもの。配信元の保存が呼ぶ
+      - name: restart
+        title: 再起動の制御
+        type: RestartControl
+        access: 公開
+        description: 再起動と更新の要求を 1 つずつにし、`run_serve` が止まった後に同じプロセスを置き換えるかを持つ（再起動と更新）
+      - name: checks
+        title: 配信元の検査のキャッシュ
+        type: SourceChecks
+        access: 公開
+        description: 配信元ごとの最後の検査の結果（`describe` の警告が読む）
+      - name: prompts
+        title: プロンプトの一式
+        type: PromptSet
+        access: 公開
+        description: 起動のときに読んだプロンプトの YAML（文書の MCP・管理の MCP が描画する。書き換えは再起動で効かせる）
+      - name: reload_changed
+        title: 変わった配信元の再読み込み
+        type: Callable[[TerminalConfig], list[SourceStatus]]
+        access: 公開
+        description: 『変わった配信元の再読み込み』をこの `Handlers` の部品でまとめたもの。配信元の 1 行の追加・変更・削除が呼ぶ
+      - name: gate
+        title: 裏の処理の関所
+        type: BackgroundGate
+        access: 公開
+        description: 読み取り API・文書の MCP の要求の応答中を数え、裏の検査と書き出しを休ませる（共通）
+      - name: notified
+        title: 通知済みの記録
+        type: NotifiedStore
+        access: 公開
+        description: 会話キーごとに書き込みの後の通知をしたパス（書き込みの後の通知・セッションの開始が使用する）
+      - name: repo_locks
+        title: リポジトリごとの排他
+        type: RepositoryLocks
+        access: 公開
+        description: 直コミットをリポジトリごとに 1 つずつにする（書き込み）。文書の MCP の `write_docs`・`delete_docs` が `repo_locks` に渡す
+      - name: write_gates
+        title: 書き込みの関所
+        type: WriteGates
+        access: 公開
+        description: 文書の MCP の実行スロットに入る前に、同じリポジトリ・同じ配信元への書き込みを 1 つずつ通す（書き込み）。文書の MCP の `write_docs`・`delete_docs` と書き込みの API が握る
+      - name: settings
+        title: 設定
+        type: Settings
+        access: 公開
+        description: 起点で環境変数だけから作った設定。`reload`・端末の設定の API・`update` が端末の設定を読み直すときに `load_terminal_config` へ指定する

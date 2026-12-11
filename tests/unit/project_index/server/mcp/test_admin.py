@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     import uvicorn
 
     from project_index.features.prompt_doc.runtime import PromptSet
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
 
 
 def test_build_admin_mcp(make_mcp_handlers: Callable[..., Handlers]) -> None:

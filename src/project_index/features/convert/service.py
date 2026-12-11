@@ -8,13 +8,8 @@ from typing import TYPE_CHECKING
 
 from project_index.features.access.types import Target, script_at
 from project_index.features.convert.types import Converted, ConvertFailure
-from project_index.integrations.scripts import (
-    ScriptError,
-    ScriptFailedError,
-    ScriptTimeoutError,
-    run_script,
-    script_stamp,
-)
+from project_index.features.sources.scripts import run_script_at, script_stamp
+from project_index.shared.child_process import ScriptError, ScriptFailedError, ScriptTimeoutError
 from project_index.shared.errors import ConverterNotDefinedError
 from project_index.shared.files import replace_file
 from project_index.shared.hashing import value_hash
@@ -32,7 +27,7 @@ CONVERT_CACHE_KEEP = 2000
 # converters[] のスクリプトへ、参照しているリビジョンを解いた commit を指定する環境変数の名前
 COMMIT_ENV = "PROJECT_INDEX_COMMIT"
 
-__all__ = ["COMMIT_ENV", "CONVERT_CACHE_KEEP", "ConvertService", "run_script"]
+__all__ = ["COMMIT_ENV", "CONVERT_CACHE_KEEP", "ConvertService", "run_script_at"]
 
 
 class ConvertService:
@@ -87,7 +82,7 @@ class ConvertService:
             return cache.read_text(encoding="utf-8")
         script = " ".join(entry.run)
         try:
-            result = run_script(
+            result = run_script_at(
                 entry.run,
                 cwd=target.config_base,
                 stdin=document.body,

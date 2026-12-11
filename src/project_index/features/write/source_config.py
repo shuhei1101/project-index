@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, cast
 
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.sources.service import validate_source_config
 from project_index.features.write.direct_commit import resolve_commit_plan
 from project_index.features.write.types import CommitSpec, WriteViolation
@@ -155,7 +156,9 @@ def check_source_config_content(
             index=item.index,
             doc=item.doc,
         )
-        for item in validate_source_config(after, root=root, lookup=lookup)
+        for item in validate_source_config(
+            after, root=root, lookup=lookup, exclusion_check=search_exclude_violations
+        )
     )
     if violations:
         raise ValidationFailedError(

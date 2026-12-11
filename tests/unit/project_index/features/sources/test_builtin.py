@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.sources.builtin import load_builtin_source
 
 if TYPE_CHECKING:
@@ -71,7 +72,7 @@ def test_load_builtin_source(
     )
     terminal = make_terminal_config(clone=clone, sources=[])
     # 実行
-    served, reason = load_builtin_source(terminal)
+    served, reason = load_builtin_source(terminal, exclusion_check=search_exclude_violations)
     # 検証
     assert reason is None
     assert served is not None
@@ -98,7 +99,7 @@ def test_load_builtin_source_when_registered(
     )
     terminal = make_terminal_config(clone=clone, sources=[entry])
     # 実行
-    result = load_builtin_source(terminal)
+    result = load_builtin_source(terminal, exclusion_check=search_exclude_violations)
     # 検証
     assert result == (None, None)
     assert not clone.exists()
@@ -114,7 +115,7 @@ def test_load_builtin_source_when_config_missing(
     clone.mkdir()
     terminal = make_terminal_config(clone=clone, sources=[])
     # 実行
-    served, reason = load_builtin_source(terminal)
+    served, reason = load_builtin_source(terminal, exclusion_check=search_exclude_violations)
     # 検証
     assert served is None
     assert reason is not None
@@ -139,7 +140,7 @@ def test_load_builtin_source_when_row_missing(
     )
     terminal = make_terminal_config(clone=clone, sources=[])
     # 実行
-    served, reason = load_builtin_source(terminal)
+    served, reason = load_builtin_source(terminal, exclusion_check=search_exclude_violations)
     # 検証
     assert served is None
     assert reason is not None

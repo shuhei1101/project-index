@@ -2,16 +2,50 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, ClassVar, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from project_index.features.sources.types import SourceStatus, StorageType
 from project_index.shared.api_model import ApiModel
 from project_index.shared.errors import ProjectIndexError, Violation
 from project_index.shared.settings import LogLevel
+
+type SourceStatusKind = Literal["serving", "not_served", "disabled", "loading"]
+
+# 配信元の読み書きの方法（`git` は default_ref から参照、`disk` は登録したフォルダのファイルを参照する）
+type StorageType = Literal["git", "disk"]
+
+# 端末の設定の 1 行が指す配信元の ID を返す（決定できなければ `None`）
+type SourceIdOf = Callable[[SourceEntry], str | None]
+
+
+@dataclass(frozen=True)
+class SourceStatus:
+    """端末の設定の 1 行が配信中か、外したならその理由。"""
+
+    id: str
+    index: int
+    status: SourceStatusKind
+    errors: list[Violation] = field(default_factory=list[Violation])
+    config_version: tuple[str, str] | None = None
+    config: tuple[str, ...] = ()
+    # `serving` のとき、行に閉じる違反で除外した行
+    excluded_rows: tuple[ExcludedRow, ...] = ()
+
+
+@dataclass(frozen=True)
+class ExcludedRow:
+    """行に閉じる違反で配信から除外した `documents[]` の 1 行。"""
+
+    # `documents[]` の行の番号（0 始まり。除外する前の番号）
+    index: int
+    # 行の `id`
+    kind: str
+    # 違反ごとに `{キーのパス}: {理由}`
+    errors: tuple[str, ...]
 
 
 class SourceScope(BaseModel):

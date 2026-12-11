@@ -20,6 +20,7 @@ from project_index.features.settings.types import (
     TerminalConfig,
     TerminalConfigInvalidError,
 )
+from project_index.features.sources.service import entry_source_id
 from project_index.shared.narrowing import as_yaml_list, as_yaml_object
 from tests.conftest import dig, load_yaml
 
@@ -27,7 +28,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from project_index.features.sources.types import SourceStatus
+    from project_index.features.settings.types import SourceStatus
 
 
 SETTINGS_TEXT = (
@@ -80,6 +81,7 @@ def test_save_sources(
         path=settings_path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     text = settings_path.read_text(encoding="utf-8")
@@ -106,6 +108,7 @@ def test_save_sources_when_defaults(
         path=settings_path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     text = settings_path.read_text(encoding="utf-8")
@@ -131,6 +134,7 @@ def test_save_sources_when_outside_read_false(
         path=settings_path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     text = settings_path.read_text(encoding="utf-8")
@@ -172,6 +176,7 @@ def test_save_sources_when_unsent_keys(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
@@ -207,6 +212,7 @@ def test_save_sources_when_sent_keys_override(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
@@ -238,6 +244,7 @@ def test_save_sources_when_no_same_row(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
@@ -270,6 +277,7 @@ def test_save_sources_when_current_row_invalid(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
@@ -297,6 +305,7 @@ def test_save_sources_when_invalid(
             path=settings_path,
             reload=reload,
             lock=threading.Lock(),
+            source_id_of=entry_source_id,
         )
     assert settings_path.read_text(encoding="utf-8") == SETTINGS_TEXT
     assert calls == []
@@ -318,6 +327,7 @@ def test_add_source(
         path=settings_path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     text = settings_path.read_text(encoding="utf-8")
@@ -353,6 +363,7 @@ def test_add_source_when_same_id(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     other = add_source(
         make_entry("/tmp/c/project-index.yaml", source_id="b"),
@@ -360,6 +371,7 @@ def test_add_source_when_same_id(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     assert (same.result, same.same) == ("exists", True)
@@ -398,6 +410,7 @@ def test_add_source_when_same_name(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     assert (result.result, result.same) == ("exists", True)
@@ -422,6 +435,7 @@ def test_add_source_when_id_matches_name(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     assert (result.result, result.same) == ("exists", False)
@@ -447,6 +461,7 @@ def test_add_source_when_invalid(
             path=settings_path,
             reload=reload,
             lock=threading.Lock(),
+            source_id_of=entry_source_id,
         )
     assert settings_path.read_text(encoding="utf-8") == before
     assert calls == []
@@ -469,6 +484,7 @@ def test_save_sources_when_version_matched(
         path=settings_path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     assert "/tmp/b/project-index.yaml" in settings_path.read_text(encoding="utf-8")
@@ -490,7 +506,12 @@ def test_save_sources_when_version_outdated(
     # 実行・検証
     with pytest.raises(SettingsVersionMismatchError) as caught:
         save_sources(
-            sources, expected_version=old, path=settings_path, reload=reload, lock=threading.Lock()
+            sources,
+            expected_version=old,
+            path=settings_path,
+            reload=reload,
+            lock=threading.Lock(),
+            source_id_of=entry_source_id,
         )
     assert caught.value.current == read_settings_file(settings_path)[1]
     assert settings_path.read_text(encoding="utf-8") == SETTINGS_TEXT + "# memo\n"
@@ -511,7 +532,12 @@ def test_add_source_when_version_outdated(
     # 実行・検証
     with pytest.raises(SettingsVersionMismatchError):
         add_source(
-            entry, expected_version=old, path=settings_path, reload=reload, lock=threading.Lock()
+            entry,
+            expected_version=old,
+            path=settings_path,
+            reload=reload,
+            lock=threading.Lock(),
+            source_id_of=entry_source_id,
         )
     assert settings_path.read_text(encoding="utf-8") == SETTINGS_TEXT + "# memo\n"
     assert calls == []
@@ -557,6 +583,7 @@ def test_patch_source(
         path=two_rows_path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     text = two_rows_path.read_text(encoding="utf-8")
@@ -586,6 +613,7 @@ def test_patch_source_when_scope_write_null(
         path=two_rows_path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     row = as_yaml_object(dig(load_yaml(two_rows_path.read_text(encoding="utf-8")), "sources", 1))
@@ -618,7 +646,13 @@ def test_patch_source_when_row_without_id(
     patch = SourcePatch.model_validate({"enabled": False})
     # 実行
     patch_source(
-        "notes", patch, expected_version=version, path=path, reload=reload, lock=threading.Lock()
+        "notes",
+        patch,
+        expected_version=version,
+        path=path,
+        reload=reload,
+        lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
@@ -645,6 +679,7 @@ def test_patch_source_when_version_outdated(
             path=two_rows_path,
             reload=reload,
             lock=threading.Lock(),
+            source_id_of=entry_source_id,
         )
     assert two_rows_path.read_text(encoding="utf-8") == TWO_ROWS_TEXT + "# memo\n"
     assert calls == []
@@ -668,6 +703,7 @@ def test_patch_source_when_not_found(
             path=settings_path,
             reload=reload,
             lock=threading.Lock(),
+            source_id_of=entry_source_id,
         )
     assert caught.value.source_id == "extra"
     assert settings_path.read_text(encoding="utf-8") == SETTINGS_TEXT
@@ -693,6 +729,7 @@ def test_patch_source_when_id_changes(
             path=path,
             reload=reload,
             lock=threading.Lock(),
+            source_id_of=entry_source_id,
         )
     assert [violation.path for violation in caught.value.violations] == ["source.config"]
     assert path.read_text(encoding="utf-8") == before
@@ -717,6 +754,7 @@ def test_patch_source_when_invalid(
             path=two_rows_path,
             reload=reload,
             lock=threading.Lock(),
+            source_id_of=entry_source_id,
         )
     assert two_rows_path.read_text(encoding="utf-8") == TWO_ROWS_TEXT
     assert calls == []
@@ -737,6 +775,7 @@ def test_delete_source(
         path=two_rows_path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     text = two_rows_path.read_text(encoding="utf-8")
@@ -761,7 +800,12 @@ def test_delete_source_when_version_outdated(
     # 実行・検証
     with pytest.raises(SettingsVersionMismatchError):
         delete_source(
-            "extra", expected_version=old, path=two_rows_path, reload=reload, lock=threading.Lock()
+            "extra",
+            expected_version=old,
+            path=two_rows_path,
+            reload=reload,
+            lock=threading.Lock(),
+            source_id_of=entry_source_id,
         )
     assert two_rows_path.read_text(encoding="utf-8") == TWO_ROWS_TEXT + "# memo\n"
     assert calls == []
@@ -783,6 +827,7 @@ def test_delete_source_when_not_found(
             path=settings_path,
             reload=reload,
             lock=threading.Lock(),
+            source_id_of=entry_source_id,
         )
     assert settings_path.read_text(encoding="utf-8") == SETTINGS_TEXT
     assert calls == []
@@ -817,6 +862,7 @@ def test_save_sources_when_unknown_top_level_key(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     text = path.read_text(encoding="utf-8")
@@ -841,6 +887,7 @@ def test_add_source_when_unknown_top_level_key(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     text = path.read_text(encoding="utf-8")
@@ -876,6 +923,7 @@ def test_save_sources_when_unsent_storage(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
@@ -910,6 +958,7 @@ def test_save_sources_when_indent_preserved(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     assert path.read_text(encoding="utf-8") == INDENTLESS_TEXT
@@ -933,6 +982,7 @@ def test_add_source_when_indent_preserved(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     assert result.result == "added"
@@ -982,6 +1032,7 @@ def test_save_sources_when_unsent_direct_commit(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     rows = load_yaml(path.read_text(encoding="utf-8"))["sources"]
@@ -1022,6 +1073,7 @@ def test_save_sources_when_direct_commit_partial(
         path=settings_path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     rows = load_yaml(settings_path.read_text(encoding="utf-8"))["sources"]
@@ -1057,6 +1109,7 @@ def test_add_source_when_direct_commit(
         path=settings_path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     same = add_source(
         entry,
@@ -1064,6 +1117,7 @@ def test_add_source_when_direct_commit(
         path=settings_path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     different = add_source(
         other,
@@ -1071,6 +1125,7 @@ def test_add_source_when_direct_commit(
         path=settings_path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     row = as_yaml_object(dig(load_yaml(settings_path.read_text(encoding="utf-8")), "sources", 1))
@@ -1107,6 +1162,7 @@ def test_patch_source_when_direct_commit_kinds(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
@@ -1155,6 +1211,7 @@ def test_save_sources_when_on_conflict_sent(
             path=path,
             reload=reload,
             lock=threading.Lock(),
+            source_id_of=entry_source_id,
         )
     assert [item.path for item in info.value.violations] == ["sources[0].direct_commit.on_conflict"]
     assert path.read_text(encoding="utf-8") == ON_CONFLICT_TEXT
@@ -1186,6 +1243,7 @@ def test_save_sources_when_on_conflict_kept(
         path=path,
         reload=reload,
         lock=threading.Lock(),
+        source_id_of=entry_source_id,
     )
     # 検証
     row = as_yaml_object(dig(load_yaml(path.read_text(encoding="utf-8")), "sources", 0))
@@ -1214,6 +1272,7 @@ def test_add_source_when_on_conflict_sent(
             path=settings_path,
             reload=reload,
             lock=threading.Lock(),
+            source_id_of=entry_source_id,
         )
     assert [item.path for item in info.value.violations] == ["source.direct_commit.on_conflict"]
     assert settings_path.read_text(encoding="utf-8") == SETTINGS_TEXT
@@ -1241,6 +1300,7 @@ def test_patch_source_when_on_conflict_sent(
             path=path,
             reload=reload,
             lock=threading.Lock(),
+            source_id_of=entry_source_id,
         )
     assert [item.path for item in info.value.violations] == ["source.direct_commit.on_conflict"]
     assert path.read_text(encoding="utf-8") == ON_CONFLICT_TEXT

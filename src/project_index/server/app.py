@@ -6,15 +6,15 @@ from typing import TYPE_CHECKING
 
 from fastapi import FastAPI
 
-from project_index.features.post_write.route import build_post_write_router
-from project_index.features.read.route import build_read_router
-from project_index.features.session_start.route import build_session_start_router
-from project_index.features.settings.route import build_settings_router
-from project_index.features.write.route import build_write_router
 from project_index.server.error_handlers import register_error_handlers
 from project_index.server.lifespan import build_lifespan
 from project_index.server.mcp.admin import build_admin_mcp
 from project_index.server.mcp.docs import build_docs_mcp
+from project_index.server.routes.post_write import build_post_write_router
+from project_index.server.routes.read import build_read_router
+from project_index.server.routes.session_start import build_session_start_router
+from project_index.server.routes.settings import build_settings_router
+from project_index.server.routes.write import build_write_router
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from fastapi.routing import APIRoute
     from starlette.types import ASGIApp, Receive, Scope, Send
 
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
 
 DOCS_MCP_PATH = "/mcp"
 ADMIN_MCP_PATH = "/_admin/mcp"

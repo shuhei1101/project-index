@@ -5,10 +5,10 @@ from typing import TYPE_CHECKING
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from project_index.features.post_write.route import build_post_write_router
 from project_index.features.seen.types import SessionKey
 from project_index.main import build_handlers
 from project_index.server.error_handlers import register_error_handlers
+from project_index.server.routes.post_write import build_post_write_router
 from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     import pytest
 
     from project_index.features.settings.types import SourceEntry, TerminalConfig
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
 
 
 def _client(handlers: Handlers) -> TestClient:

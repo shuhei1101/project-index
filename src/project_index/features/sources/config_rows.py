@@ -1,4 +1,4 @@
-"""配信元の設定の `documents[]` の行とテーブルの行に閉じる検査。"""
+"""配信元の設定の `documents[]` の行とテーブルの行に閉じる検査と、`sqlite` を持つ行の列の説明のスキーマ。"""
 
 from __future__ import annotations
 
@@ -11,18 +11,23 @@ from project_index.shared.narrowing import is_dict
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from project_index.features.sources.types import DocumentTable
     from project_index.shared.json_types import YamlObject, YamlValue
 
 __all__ = [
     "FILE_ROW_REQUIRED_KEYS",
     "REFERENCES",
     "SQLITE_EXCLUSIVE_KEYS",
+    "columns_schema",
     "document_row_violations",
     "duplicate_ids",
     "outside_root",
     "row_shape_violations",
     "sqlite_row_violations",
 ]
+
+# 列の型 → 列の説明のスキーマの `type`（`json` は型を持たない）
+COLUMN_SCHEMA_TYPES = {"text": "string", "integer": "integer", "real": "number"}
 
 
 def outside_root(pattern: str) -> bool:
@@ -162,3 +167,19 @@ def document_row_violations(
         if outside_root(str(pattern))
     )
     return violations
+
+
+def columns_schema(table: DocumentTable) -> YamlObject:
+    """`columns[]` から、読み取り API と `describe` が返す JSON Schema を作る。"""
+    properties: YamlObject = {}
+    # `sqlite` を持たない行は列を持たない
+    if table.sqlite is None:
+        message = f"SQLite の表を指さない行です: {table.id}"
+        raise ValueError(message)
+    for column in table.sqlite.columns:
+        node: YamlObject = {"title": column.description}
+        schema_type = COLUMN_SCHEMA_TYPES.get(column.type)
+        if schema_type is not None:
+            node["type"] = schema_type
+        properties[column.name] = node
+    return {"type": "object", "properties": properties}

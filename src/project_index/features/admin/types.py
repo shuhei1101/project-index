@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from project_index.features.read.types import NavAutoCount
-from project_index.features.sources.types import ServedSource, SourceStatusKind, StorageType
+from project_index.features.settings.types import SourceStatusKind, StorageType
+from project_index.features.sources.types import ServedSource
 from project_index.shared.errors import Violation
 from project_index.shared.json_types import YamlObject
 from project_index.shared.runtime import RunningRequest
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
     from typing import Self
 
     from project_index.features.documents.types import SyncReport
-    from project_index.features.sources.types import ExcludedRow
+    from project_index.features.settings.types import ExcludedRow
 
 # `check_project` が返す同期のずれの内訳の件数
 SYNC_ITEMS_LIMIT = 50

@@ -7,8 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from project_index.integrations import scripts as scripts_module
-from project_index.integrations.scripts import (
+from project_index.shared.child_process import (
     ScriptFailedError,
     ScriptNotFoundError,
     ScriptTimeoutError,
@@ -87,6 +86,16 @@ def test_run_script_when_failed(tmp_path: Path) -> None:
     assert "line5" not in exc_info.value.reason
 
 
+def test_run_script_when_label(tmp_path: Path) -> None:
+    """失敗の例外は表示するコマンドを持つ（異常系）。"""
+    # 準備
+    run = [sys.executable, "-c", "import sys; sys.exit(1)"]
+    # 実行・検証
+    with pytest.raises(ScriptFailedError) as exc_info:
+        run_script(run, cwd=tmp_path, timeout_sec=10, label=["python3", "scripts/fail.py"])
+    assert exc_info.value.run == ["python3", "scripts/fail.py"]
+
+
 def test_check_runnable(
     tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]
 ) -> None:
@@ -138,43 +147,3 @@ def test_check_runnable_when_script_missing(tmp_path: Path) -> None:
     with pytest.raises(ScriptNotFoundError) as exc_info:
         check_runnable(["python3", "scripts/none.py"], cwd=tmp_path)
     assert "scripts/none.py" in exc_info.value.reason
-
-
-def test_run_script_when_at(git_repo: Callable[..., Path], run_git: Callable[..., str]) -> None:
-    """default_ref のスクリプトを動かす（正常系）。"""
-    # 準備
-    repo = git_repo({"scripts/a.py": 'print("develop")\n'})
-    commit = run_git(repo, "rev-parse", "HEAD").strip()
-    (repo / "scripts/a.py").write_text('print("disk")\n', encoding="utf-8")
-    # 実行
-    result = run_script(
-        [sys.executable, "scripts/a.py"], cwd=repo, timeout_sec=10, at=(repo, commit)
-    )
-    # 検証
-    assert result.stdout == "develop\n"
-
-
-def test_script_stamp_when_script_changed(tmp_path: Path) -> None:
-    """スクリプトのファイルを書き換えると状態が変わる（正常系）。"""
-    # 準備
-    script = tmp_path / "scripts" / "a.py"
-    script.parent.mkdir()
-    script.write_text('print("a")\n', encoding="utf-8")
-    os.utime(script, ns=(1_000_000_000, 1_000_000_000))
-    before = scripts_module.script_stamp(tmp_path, ["python3", "scripts/a.py"], use_git=False)
-    script.write_text('print("bb")\n', encoding="utf-8")
-    os.utime(script, ns=(2_000_000_000, 2_000_000_000))
-    # 実行
-    after = scripts_module.script_stamp(tmp_path, ["python3", "scripts/a.py"], use_git=False)
-    # 検証
-    assert before != ""
-    assert after != ""
-    assert before != after
-
-
-def test_script_stamp_when_command_only(tmp_path: Path) -> None:
-    """作業ツリーのファイルを指さない `run` は空の文字列（正常系）。"""
-    # 実行
-    result = scripts_module.script_stamp(tmp_path, ["project-index", "prompt-doc"], use_git=False)
-    # 検証
-    assert result == ""

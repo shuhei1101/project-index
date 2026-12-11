@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import threading
-import time
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -18,6 +17,7 @@ from project_index.features.admin.service import (
     version_state,
 )
 from project_index.features.admin.types import CheckProjectRequest, TryConvertRequest
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.types import (
     SourceEntry,
     TerminalConfig,
@@ -25,7 +25,7 @@ from project_index.features.settings.types import (
 )
 from project_index.features.sources import registry as registry_module
 from project_index.features.sources.registry import SourceRegistry
-from project_index.main import Handlers, build_handlers
+from project_index.main import build_handlers
 from project_index.shared.errors import (
     ConfigNotFoundError,
     ConfigParseError,
@@ -34,16 +34,21 @@ from project_index.shared.errors import (
     DocumentNotFoundError,
     ValidationFailedError,
 )
-from project_index.shared.narrowing import as_yaml_list
 from project_index.shared.settings import load_settings
-from tests.conftest import dig, load_yaml
+from tests.unit.project_index.features.admin.conftest import (
+    RULE_SCHEMA,
+    admin_handlers,
+    wait_checked,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import SyncReport
-    from project_index.features.sources.types import ServedSource, SourceStatus
+    from project_index.features.settings.types import SourceStatus
+    from project_index.features.sources.types import ServedSource
+    from project_index.server.deps import Handlers
 
 
 BROKEN_CONFIG = "name: {name}\ndocuments:\n  - id: rules\n    schema: schemas/rule.schema.yaml\n"
@@ -84,7 +89,6 @@ SCRIPT_MISSING_CONFIG = (
     "  - id: conv\n"
     "    run: [python3, scripts/missing.py]\n"
 )
-RULE_SCHEMA = "title: rule\ntype: object\n"
 FILES_ROW_CONFIG = (
     "name: files\n"
     "documents:\n"
@@ -95,25 +99,6 @@ FILES_ROW_CONFIG = (
     "    body_file: path\n"
 )
 FILES_SCHEMA_TEMPLATE = Path(__file__).parents[5] / "templates" / "files.schema.yaml"
-
-
-def _handlers(
-    make_terminal_config: Callable[..., TerminalConfig], *entries: SourceEntry, **overrides: object
-) -> Handlers:
-    """端末の設定の行から、部品を本物で配線して配信元を読んだ配線済みの関数を作る。"""
-    terminal = make_terminal_config(sources=list(entries), **overrides)
-    handlers = build_handlers(terminal, load_settings())
-    handlers.reload_sources(terminal)
-    _wait_checked(handlers)
-    return handlers
-
-
-def _wait_checked(handlers: Handlers) -> None:
-    """裏の検査とリビジョンの書き出しが済むまで待つ（30 秒を超えたら AssertionError）。"""
-    deadline = time.monotonic() + 30
-    while handlers.checks.checking or handlers.snapshots.exporting:
-        assert time.monotonic() < deadline, "待ち時間の上限を超えた"
-        time.sleep(0.05)
 
 
 def test_get_status(
@@ -128,7 +113,7 @@ def test_get_status(
     alpha = make_source_dir("alpha", unindexed=1)
     write_files(tmp_path / "broken", {"project-index.yaml": BROKEN_CONFIG.format(name="broken")})
     off = make_source_dir("off")
-    handlers = _handlers(
+    handlers = admin_handlers(
         make_terminal_config,
         make_entry(str(alpha), source_id="alpha"),
         make_entry(str(tmp_path / "broken" / "project-index.yaml"), source_id="broken"),
@@ -166,7 +151,7 @@ def test_get_status_when_running(
     """実行中の要求を返す（正常系）。"""
     # 準備
     sample = make_source_dir("sample")
-    handlers = _handlers(make_terminal_config, make_entry(str(sample), source_id="sample"))
+    handlers = admin_handlers(make_terminal_config, make_entry(str(sample), source_id="sample"))
     # 実行
     with handlers.slots.request("write_docs", sources=["sample"]):
         status = get_status(handlers)
@@ -190,7 +175,12 @@ def test_get_status_when_loading(
     release = threading.Event()
 
     def load_source(
-        entry: SourceEntry, *, index: int, lookup: object, unit: object = None
+        entry: SourceEntry,
+        *,
+        index: int,
+        lookup: object,
+        unit: object = None,
+        exclusion_check: object,
     ) -> tuple[ServedSource, SourceStatus]:
         del lookup
         if entry.id == "beta":
@@ -205,7 +195,7 @@ def test_get_status_when_loading(
             make_entry("/tmp/beta/project-index.yaml", source_id="beta"),
         ]
     )
-    registry = SourceRegistry(loading=True)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
     entered.wait(timeout=5)
@@ -233,7 +223,7 @@ def test_get_status_when_port_env(
 ) -> None:
     """PROJECT_INDEX_PORT のポートをアドレスに使う（正常系）。"""
     # 準備
-    handlers = _handlers(make_terminal_config, listen_port=8799)
+    handlers = admin_handlers(make_terminal_config, listen_port=8799)
     # 実行
     status = get_status(handlers)
     # 検証
@@ -292,12 +282,12 @@ def test_reload_config_when_checked_before_response(
 
     row = {"id": "a", "config": str(make_source_dir("a"))}
     handlers = make_real_handlers(write_settings([row]))
-    _wait_checked(handlers)
+    wait_checked(handlers)
     reload_sources = handlers.reload_sources
 
     def reload_and_wait(terminal: TerminalConfig) -> list[SourceStatus]:
         statuses = reload_sources(terminal)
-        _wait_checked(handlers)
+        wait_checked(handlers)
         return statuses
 
     handlers = replace(handlers, reload_sources=reload_and_wait)
@@ -316,7 +306,7 @@ def test_check_project(
     """違反が無い配信元の同期の件数と内訳を返す（正常系）。"""
     # 準備
     config = make_source_dir("alpha", unindexed=1)
-    handlers = _handlers(make_terminal_config, make_entry(str(config), source_id="reg"))
+    handlers = admin_handlers(make_terminal_config, make_entry(str(config), source_id="reg"))
     request = CheckProjectRequest(path=str(config.parent))
     # 実行
     result = check_project(request, handlers=handlers)
@@ -333,7 +323,7 @@ def test_check_project_when_violations(
 ) -> None:
     """違反があれば違反だけを返す（正常系）。"""
     # 準備
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = CheckProjectRequest(path=str(tmp_path), config=BROKEN_CONFIG.format(name="broken"))
     # 実行
     result = check_project(request, handlers=handlers)
@@ -359,7 +349,7 @@ def test_check_project_when_script_missing(
             "docs/rule/doc-1.yaml": "id: doc-1\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
     # 検証
@@ -394,7 +384,7 @@ def test_check_project_when_direct_commit(
             "docs/note/n1.yaml": "id: n1\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
     # 検証
@@ -448,7 +438,7 @@ def test_check_project_when_direct_commit_object_kinds(
             "docs/note/n1.yaml": "id: n1\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
     # 検証
@@ -468,7 +458,7 @@ def test_check_project_when_missing_paths(
         {"project-index.yaml": EMPTY_NOTES_CONFIG, "schemas/rule.schema.yaml": RULE_SCHEMA},
     )
     (tmp_path / "notes").mkdir()
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
     # 検証
@@ -481,7 +471,7 @@ def test_check_project_when_items_over_limit(
     """内訳を上限で切り、件数は全件を数える（正常系）。"""
     # 準備
     config = make_source_dir("alpha", unindexed=51)
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(config.parent)), handlers=handlers)
     # 検証
@@ -513,7 +503,7 @@ def test_check_project_when_records_schema_mismatch(
             "a.md": "# a\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
     # 検証
@@ -538,7 +528,7 @@ def test_check_project_when_records_schema(
             "a.md": "# a\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
     # 検証
@@ -561,7 +551,7 @@ def test_try_convert_when_converter_not_defined(
             "docs/a.md": "# A\n\n本文\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = TryConvertRequest(path=str(tmp_path), file="docs/a.md")
     # 実行・検証
     with pytest.raises(ConverterNotDefinedError, match="converters"):
@@ -584,7 +574,7 @@ def test_try_convert_when_script(
             "scripts/convert.py": "print('# converted')\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = TryConvertRequest(path=str(tmp_path), file="docs/rule/doc-1.yaml")
     # 実行
     result = try_convert(request, handlers=handlers)
@@ -606,7 +596,7 @@ def test_try_convert_when_outside(
         {"project-index.yaml": NOTES_CONFIG, "schemas/rule.schema.yaml": RULE_SCHEMA},
     )
     write_files(tmp_path, {"other.md": "# other\n"})
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = TryConvertRequest(path=str(tmp_path / "ws"), file="../other.md")
     # 実行・検証
     with pytest.raises(DocumentNotFoundError):
@@ -628,7 +618,7 @@ def test_try_convert_when_not_matched(
             "README.txt": "text\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = TryConvertRequest(path=str(tmp_path), file="README.txt")
     # 実行・検証
     with pytest.raises(DocumentNotFoundError):
@@ -651,7 +641,7 @@ def test_try_convert_when_script_failed(
             "scripts/convert.py": "import sys\nsys.exit(1)\n",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = TryConvertRequest(path=str(tmp_path), file="docs/rule/doc-1.yaml")
     # 実行・検証
     with pytest.raises(ConvertScriptError):
@@ -663,7 +653,7 @@ def test_try_convert_when_invalid_config(
 ) -> None:
     """配信元の設定が違反する（異常系）。"""
     # 準備
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = TryConvertRequest(
         path=str(tmp_path),
         file="docs/a.md",
@@ -760,7 +750,7 @@ def test_source_states(
     old = make_source_dir("old", version="0")
     write_files(tmp_path / "broken", {"project-index.yaml": BROKEN_CONFIG.format(name="broken")})
     off = make_source_dir("off")
-    handlers = _handlers(
+    handlers = admin_handlers(
         make_terminal_config,
         make_entry(str(old), source_id="old"),
         make_entry(str(tmp_path / "broken" / "project-index.yaml"), source_id="broken"),
@@ -802,39 +792,6 @@ def test_version_state_when_not_integer() -> None:
         version_state("a", "1")
 
 
-NAV_CONFIG = (
-    "name: navs\n"
-    "documents:\n"
-    "  - id: rules\n"
-    "    paths: [docs/rule/*.yaml]\n"
-    "    schema: schemas/rule.schema.yaml\n"
-    "# 画面の構成\n"
-    "nav:\n"
-    "  tabs:\n"
-    "    - title: 設計\n"
-    "      items:\n"
-    "        - group: MCP\n"
-    "          items:\n"
-    "            - page: rules/doc-1\n"
-)
-
-
-@pytest.fixture
-def nav_source(tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]) -> Path:
-    """`nav` にタブ `設計`（group `MCP`）を持つ配信元のフォルダを作り、そのフォルダを返す。"""
-    root = tmp_path / "navs"
-    write_files(
-        root,
-        {
-            "project-index.yaml": NAV_CONFIG,
-            "schemas/rule.schema.yaml": RULE_SCHEMA,
-            "docs/rule/doc-1.yaml": "id: doc-1\nname: 文書 1\ntags: [mcp]\n",
-            "docs/rule/doc-2.yaml": "id: doc-2\nname: 文書 2\ntags: [設計]\n",
-        },
-    )
-    return root
-
-
 def test_check_project_when_alias_and_nav(
     make_alias_source_dir: Callable[..., Path],
     make_terminal_config: Callable[..., TerminalConfig],
@@ -842,7 +799,7 @@ def test_check_project_when_alias_and_nav(
     """エイリアスのキーの違反と nav の警告（正常系）。"""
     # 準備
     config = make_alias_source_dir(broken=True, none_nav=True)
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(config.parent)), handlers=handlers)
     # 検証
@@ -853,235 +810,6 @@ def test_check_project_when_alias_and_nav(
     assert result.warnings[0].path.startswith("nav.tabs[1].")
     assert result.warnings[0].rule.startswith("none:")
     assert result.alias_schema_version == "v0.3.0"
-
-
-def test_write_nav(nav_source: Path, make_terminal_config: Callable[..., TerminalConfig]) -> None:
-    """タブを足して group を直す（正常系）。"""
-    from project_index.features.admin.service import write_nav
-    from project_index.features.admin.types import NavOperation, WriteNavRequest
-
-    # 準備
-    handlers = _handlers(make_terminal_config)
-    request = WriteNavRequest(
-        path=str(nav_source),
-        operations=[
-            NavOperation(
-                op="add",
-                tab="mcp",
-                value={
-                    "title": "mcp",
-                    "items": [
-                        {"auto": {"filter": {"field": "tags", "op": "eq", "values": ["mcp"]}}}
-                    ],
-                },
-            ),
-            NavOperation(op="update", tab="設計", item="MCP", value={"title": "MCP のツール"}),
-        ],
-    )
-    # 実行
-    result = write_nav(request, handlers=handlers)
-    # 検証
-    text = (nav_source / "project-index.yaml").read_text(encoding="utf-8")
-    written = load_yaml(text)
-    assert [dig(tab, "title") for tab in as_yaml_list(dig(written, "nav", "tabs"))] == [
-        "設計",
-        "mcp",
-    ]
-    assert dig(written, "nav", "tabs", 0, "items", 0, "title") == "MCP のツール"
-    assert text.startswith(NAV_CONFIG.split("nav:\n")[0])
-    assert [(count.tab, count.count) for count in result.counts] == [("mcp", 1)]
-    assert result.warnings == []
-
-
-def test_write_nav_when_zero_count(
-    nav_source: Path, make_terminal_config: Callable[..., TerminalConfig]
-) -> None:
-    """0 件の条件も書いて警告する（正常系）。"""
-    from project_index.features.admin.service import write_nav
-    from project_index.features.admin.types import NavOperation, WriteNavRequest
-
-    # 準備
-    handlers = _handlers(make_terminal_config)
-    request = WriteNavRequest(
-        path=str(nav_source),
-        operations=[
-            NavOperation(
-                op="add",
-                tab="none",
-                value={
-                    "title": "none",
-                    "items": [
-                        {"auto": {"filter": {"field": "tags", "op": "eq", "values": ["none"]}}}
-                    ],
-                },
-            )
-        ],
-    )
-    # 実行
-    result = write_nav(request, handlers=handlers)
-    # 検証
-    written = load_yaml((nav_source / "project-index.yaml").read_text(encoding="utf-8"))
-    assert [dig(tab, "title") for tab in as_yaml_list(dig(written, "nav", "tabs"))] == [
-        "設計",
-        "none",
-    ]
-    assert len(result.warnings) == 1
-    assert result.warnings[0].path == "nav.tabs[1].items[0].auto.filter"
-    assert result.warnings[0].rule.startswith("none:")
-
-
-def test_write_nav_when_records_filter(
-    make_records_nav_source_dir: Callable[..., Path],
-    make_terminal_config: Callable[..., TerminalConfig],
-) -> None:
-    """records の行の 1 行の項目の条件を書ける（正常系）。"""
-    from project_index.features.admin.service import write_nav
-    from project_index.features.admin.types import NavOperation, WriteNavRequest
-
-    # 準備
-    config = make_records_nav_source_dir("owner", "string", {"a": "alice"})
-    handlers = _handlers(make_terminal_config)
-    request = WriteNavRequest(
-        path=str(config.parent),
-        operations=[
-            NavOperation(
-                op="add",
-                tab="files",
-                value={
-                    "title": "files",
-                    "items": [
-                        {
-                            "auto": {
-                                "document": "notes",
-                                "filter": {"field": "owner", "op": "eq", "values": ["alice"]},
-                            }
-                        }
-                    ],
-                },
-            )
-        ],
-    )
-    # 実行
-    result = write_nav(request, handlers=handlers)
-    # 検証
-    assert [(count.tab, count.count) for count in result.counts] == [("files", 1)]
-    assert result.warnings == []
-
-
-def test_write_nav_when_metadata_filter(
-    make_records_nav_source_dir: Callable[..., Path],
-    make_terminal_config: Callable[..., TerminalConfig],
-) -> None:
-    """行の metadata で対応付けたキーの条件（正常系）。"""
-    from project_index.features.admin.service import write_nav
-    from project_index.features.admin.types import NavOperation, WriteNavRequest
-
-    # 準備
-    config = make_records_nav_source_dir(
-        "section", "string", {"a": "使い方"}, metadata={"area": "section"}
-    )
-    handlers = _handlers(make_terminal_config)
-    request = WriteNavRequest(
-        path=str(config.parent),
-        operations=[
-            NavOperation(
-                op="add",
-                tab="files",
-                value={
-                    "title": "files",
-                    "items": [
-                        {
-                            "auto": {
-                                "document": "notes",
-                                "filter": {"field": "area", "op": "eq", "values": ["使い方"]},
-                            }
-                        }
-                    ],
-                },
-            )
-        ],
-    )
-    # 実行
-    result = write_nav(request, handlers=handlers)
-    # 検証
-    assert [(count.tab, count.count) for count in result.counts] == [("files", 1)]
-    assert result.warnings == []
-
-
-def test_write_nav_when_invalid_filter(
-    nav_source: Path, make_terminal_config: Callable[..., TerminalConfig]
-) -> None:
-    """使えない条件（異常系）。"""
-    from project_index.features.admin.service import write_nav
-    from project_index.features.admin.types import NavOperation, WriteNavRequest
-    from project_index.shared.errors import NavInvalidError
-
-    # 準備
-    handlers = _handlers(make_terminal_config)
-    request = WriteNavRequest(
-        path=str(nav_source),
-        operations=[
-            NavOperation(
-                op="add",
-                tab="x",
-                value={
-                    "title": "x",
-                    "items": [{"auto": {"filter": {"field": "nmae", "op": "eq", "values": ["x"]}}}],
-                },
-            )
-        ],
-    )
-    # 実行・検証
-    with pytest.raises(NavInvalidError, match="画面の構成が正しくありません") as caught:
-        write_nav(request, handlers=handlers)
-    assert [item.path for item in caught.value.violations] == [
-        "nav.tabs[1].items[0].auto.filter.field"
-    ]
-    assert (nav_source / "project-index.yaml").read_text(encoding="utf-8") == NAV_CONFIG
-
-
-def test_write_nav_when_missing_tab(
-    nav_source: Path, make_terminal_config: Callable[..., TerminalConfig]
-) -> None:
-    """無いタブ（異常系）。"""
-    from project_index.features.admin.service import write_nav
-    from project_index.features.admin.types import NavOperation, WriteNavRequest
-    from project_index.shared.errors import InvalidArgumentError
-
-    # 準備
-    handlers = _handlers(make_terminal_config)
-    request = WriteNavRequest(
-        path=str(nav_source), operations=[NavOperation(op="remove", tab="none")]
-    )
-    # 実行・検証
-    with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as caught:
-        write_nav(request, handlers=handlers)
-    assert caught.value.violations[0].path == "operations[0]"
-    assert "設計" in caught.value.violations[0].fix
-
-
-def test_write_nav_when_overlaid_nav(
-    nav_source: Path,
-    make_terminal_config: Callable[..., TerminalConfig],
-    make_entry: Callable[..., SourceEntry],
-) -> None:
-    """重ねた設定が nav を持つ（異常系）。"""
-    from project_index.features.admin.service import write_nav
-    from project_index.features.admin.types import NavOperation, WriteNavRequest
-    from project_index.shared.errors import InvalidArgumentError
-
-    # 準備
-    local = nav_source / "local.yaml"
-    local.write_text("nav:\n  tabs: []\n", encoding="utf-8")
-    entry = make_entry([str(nav_source / "project-index.yaml"), str(local)], source_id="navs")
-    handlers = _handlers(make_terminal_config, entry)
-    request = WriteNavRequest(
-        path=str(nav_source),
-        operations=[NavOperation(op="update", tab="設計", value={"title": "設計書"})],
-    )
-    # 実行・検証
-    with pytest.raises(InvalidArgumentError, match="引数が正しくありません"):
-        write_nav(request, handlers=handlers)
 
 
 def test_source_states_when_not_checked(
@@ -1151,7 +879,7 @@ def test_source_states_without_sync(
     """同期の件数を含めない指定では、検査の結果があっても `sync` を持たない（正常系）。"""
     # 準備
     alpha = make_source_dir("alpha", unindexed=1)
-    handlers = _handlers(make_terminal_config, make_entry(str(alpha), source_id="alpha"))
+    handlers = admin_handlers(make_terminal_config, make_entry(str(alpha), source_id="alpha"))
     assert handlers.checks.get("alpha") is not None
     # 実行
     states = _source_states(handlers, with_sync=False)
@@ -1183,7 +911,7 @@ def test_check_project_when_paths_base_invalid(
             "sub/.keep": "",
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     # 実行
     result = check_project(CheckProjectRequest(path=str(tmp_path / "brain")), handlers=handlers)
     # 検証
@@ -1200,7 +928,7 @@ def test_get_status_when_checking_and_exporting(
     """裏の検査と書き出しの最中を返す（正常系）。"""
     # 準備
     handlers = make_handlers(
-        registry=SourceRegistry(),
+        registry=SourceRegistry(exclusion_check=search_exclude_violations),
         checks=SimpleNamespace(checking=True),
         snapshots=SimpleNamespace(exporting=True),
     )
@@ -1229,7 +957,7 @@ def test_check_project_when_disk_storage(
             "docs/rule/doc-1.yaml": sample_files["docs/rule/doc-1.yaml"],
         },
     )
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = CheckProjectRequest(path=str(root / "project-index.local.yaml"), storage_type="disk")
     # 実行
     result = check_project(request, handlers=handlers)
@@ -1239,64 +967,6 @@ def test_check_project_when_disk_storage(
     assert result.sync.missing_refs == 0
     assert result.sync.unindexed_files == 0
     assert result.sync.missing_body_files == 0
-
-
-INDENTLESS_NAV_CONFIG = (
-    "name: navs\n"
-    "documents:\n"
-    "- id: rules\n"
-    "  paths:\n"
-    "  - docs/rule/*.yaml\n"
-    "  schema: schemas/rule.schema.yaml\n"
-    "nav:\n"
-    "  tabs:\n"
-    "  - title: 設計\n"
-    "    items:\n"
-    "    - page: rules/doc-1\n"
-)
-ADDED_MCP_TAB = (
-    "  - title: mcp\n"
-    "    items:\n"
-    "    - auto:\n"
-    "        filter:\n"
-    "          field: tags\n"
-    "          op: eq\n"
-    "          values:\n"
-    "          - mcp\n"
-)
-
-
-def test_write_nav_when_indent_preserved(
-    nav_source: Path, make_terminal_config: Callable[..., TerminalConfig]
-) -> None:
-    """設定のファイルの配列の字下げを保つ（正常系）。"""
-    from project_index.features.admin.service import write_nav
-    from project_index.features.admin.types import NavOperation, WriteNavRequest
-
-    # 準備
-    (nav_source / "project-index.yaml").write_text(INDENTLESS_NAV_CONFIG, encoding="utf-8")
-    handlers = _handlers(make_terminal_config)
-    request = WriteNavRequest(
-        path=str(nav_source),
-        operations=[
-            NavOperation(
-                op="add",
-                tab="mcp",
-                value={
-                    "title": "mcp",
-                    "items": [
-                        {"auto": {"filter": {"field": "tags", "op": "eq", "values": ["mcp"]}}}
-                    ],
-                },
-            )
-        ],
-    )
-    # 実行
-    write_nav(request, handlers=handlers)
-    # 検証
-    assert (nav_source / "project-index.yaml").read_text(encoding="utf-8") == (
-        INDENTLESS_NAV_CONFIG + ADDED_MCP_TAB
-    )
 
 
 SQLITE_CHECK_CONFIG = (
@@ -1349,7 +1019,7 @@ def test_check_project_when_sqlite(
     worktree = tmp_path / "wt"
     run_git(clone, "worktree", "add", "-b", "feat", str(worktree))
     make_notes_db(clone)
-    handlers = _handlers(make_terminal_config)
+    handlers = admin_handlers(make_terminal_config)
     request = CheckProjectRequest(path=str(worktree))
     # 実行
     result = check_project(request, handlers=handlers)

@@ -25,25 +25,19 @@ from project_index.features.documents.loader import (
     load_file,
     unindexed_files,
 )
-from project_index.features.documents.schema import (
-    records_item_schema,
-    resolve_schema_refs,
-    startup_schema,
-)
-from project_index.features.documents.sqlite_rows import (
-    SqliteRowCache,
-    columns_schema,
-    inspect_table,
-)
+from project_index.features.documents.schema import records_item_schema, startup_schema
+from project_index.features.documents.sqlite_rows import SqliteRowCache, inspect_table
 from project_index.features.documents.types import Document, LoadProblem, LoadResult, SyncReport
 from project_index.features.history.blob import BlobReader
 from project_index.features.history.query import commit_date, file_dates, resolve_ref
 from project_index.features.history.types import FileDates
+from project_index.features.sources.config_rows import columns_schema
 from project_index.integrations.git import GitError, ignored_paths, run_git
 from project_index.shared.background import BackgroundGate
 from project_index.shared.errors import DocumentNotFoundError
 from project_index.shared.narrowing import as_yaml_object, is_dict
 from project_index.shared.runtime import current_record
+from project_index.shared.schema_refs import resolve_schema_refs
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:

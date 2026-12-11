@@ -8,9 +8,7 @@ import os
 import socket
 import sys
 import threading
-from collections.abc import Callable
 from contextlib import closing
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from project_index.features.describe.source_checks import SourceChecks
@@ -18,12 +16,15 @@ from project_index.features.lifecycle.control import RestartControl
 from project_index.features.lifecycle.types import SERVE_ARGV, SHUTDOWN_WAIT_FACTOR
 from project_index.features.post_write.notified import NotifiedStore
 from project_index.features.post_write.types import NOTICE_PROMPT_ID
-from project_index.features.prompt_doc.runtime import PromptSet, load_prompts, prompts_dir
+from project_index.features.prompt_doc.runtime import load_prompts, prompts_dir
 from project_index.features.prompt_doc.types import PromptInvalidError
 from project_index.features.settings.query import load_terminal_config, log_unknown_keys
-from project_index.features.settings.types import TerminalConfig, TerminalConfigInvalidError
+from project_index.features.settings.types import (
+    SourceStatus,
+    TerminalConfig,
+    TerminalConfigInvalidError,
+)
 from project_index.features.sources.registry import SourceRegistry
-from project_index.features.sources.types import ServedSource, SourceStatus
 from project_index.server.mcp.prompt_ids import mcp_prompt_ids
 from project_index.shared.background import BackgroundGate
 from project_index.shared.runtime import ExecutionSlots
@@ -35,18 +36,10 @@ if TYPE_CHECKING:
     import argparse
 
     # 部品は build_handlers の中で import するため、Handlers の型の注釈だけで参照する
-    from project_index.features.convert.service import ConvertService  # noqa: TC004
-    from project_index.features.documents.store import DocumentStore  # noqa: TC004
-    from project_index.features.history.snapshot import SnapshotStore  # noqa: TC004
-    from project_index.features.seen.store import SeenStore  # noqa: TC004
-    from project_index.features.validation.service import DocumentChecker  # noqa: TC004
-    from project_index.features.write.locks import (  # noqa: TC004
-        RepositoryLocks,
-        SourceLocks,
-        WriteGates,
-    )
+    from project_index.features.sources.types import ServedSource
 
 
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.reload import (
     check_and_export_later,
     discard_source_caches,
@@ -55,11 +48,14 @@ from project_index.reload import (
     reload_sources,
 )
 from project_index.serve_logging import close_logging, setup_logging
+from project_index.server.deps import Handlers
+from project_index.shared.exit_codes import (
+    EXIT_CONFIG_INVALID,
+    EXIT_PORT_IN_USE,
+    EXIT_PROMPT_INVALID,
+)
 
 logger = logging.getLogger(__name__)
-EXIT_CONFIG_INVALID = 2
-EXIT_PORT_IN_USE = 3
-EXIT_PROMPT_INVALID = 4
 BIND_ERRORS = (errno.EADDRINUSE, errno.EACCES)
 
 
@@ -70,39 +66,6 @@ class PortInUseError(OSError):
         super().__init__(f"{bind}:{port} は使用中です")
         self.bind = bind
         self.port = port
-
-
-@dataclass(frozen=True)
-class Handlers:
-    """入口（読み取り API・MCP）が使う部品を 1 回だけ作ってまとめたもの。"""
-
-    terminal: TerminalConfig
-    # 起動時に 1 回だけ作った Settings（環境変数の値）
-    settings: Settings
-    registry: SourceRegistry
-    store: DocumentStore
-    snapshots: SnapshotStore
-    converter: ConvertService
-    seen: SeenStore
-    locks: SourceLocks
-    # 直コミットをリポジトリごとに 1 つずつにする（書き込み）
-    repo_locks: RepositoryLocks
-    settings_lock: threading.Lock
-    checker: DocumentChecker
-    reload_sources: Callable[[TerminalConfig], list[SourceStatus]]
-    restart: RestartControl
-    prompts: PromptSet
-    checks: SourceChecks
-    # 配信元の 1 行の追加・変更・削除の後に、変わった行の配信元だけを再読み込みする
-    reload_changed: Callable[[TerminalConfig], list[SourceStatus]]
-    # 読み取り API・文書の MCP の要求の応答中を数え、裏の検査と書き出しを休ませる関所
-    gate: BackgroundGate
-    # 会話キーごとに書き込みの後の通知をしたパス（書き込みの後の通知・セッションの開始が使用する）
-    notified: NotifiedStore
-    # 文書の MCP・読み取り API と管理の MCP の専用の実行スロット
-    slots: ExecutionSlots
-    # 文書の MCP の実行スロットに入る前に、同じリポジトリ・同じ配信元への書き込みを 1 つずつ通す（書き込み）
-    write_gates: WriteGates
 
 
 def _report_invalid(error: TerminalConfigInvalidError) -> None:
@@ -228,7 +191,6 @@ def check_port(bind: str, port: int) -> None:
 def build_handlers(terminal: TerminalConfig, settings: Settings) -> Handlers:
     """端末の設定から部品を 1 回だけ作り、配線済みの関数にする（配信元は読まない）。"""
     from project_index.features.convert.service import ConvertService
-    from project_index.features.describe.source_checks import SourceChecks
     from project_index.features.documents.store import DocumentStore
     from project_index.features.history.snapshot import SnapshotStore
     from project_index.features.seen.store import SeenStore
@@ -263,7 +225,12 @@ def build_handlers(terminal: TerminalConfig, settings: Settings) -> Handlers:
             snapshots=snapshots,
         )
 
-    registry = SourceRegistry(on_rebuilt=on_rebuilt, loading=True, gate=gate)
+    registry = SourceRegistry(
+        on_rebuilt=on_rebuilt,
+        loading=True,
+        gate=gate,
+        exclusion_check=search_exclude_violations,
+    )
 
     def reload(new_terminal: TerminalConfig) -> list[SourceStatus]:
         statuses = reload_sources(

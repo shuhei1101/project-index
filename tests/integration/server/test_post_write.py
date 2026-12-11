@@ -4,8 +4,8 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, cast
 
-from project_index.features.post_write import route as post_write_route
 from project_index.features.seen.types import SessionKey
+from project_index.server.routes import post_write as post_write_route
 from project_index.shared.runtime import DOCS_WORKERS, POST_WRITE_WORKERS
 from tests.integration.server.conftest import (
     ALIAS_ROWS,

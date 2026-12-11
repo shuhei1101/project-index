@@ -23,6 +23,7 @@ dev = [
     "httpx>=0.28.1",
     "types-jsonschema>=4.26.0.20261006",
     "basedpyright>=1.40.2",
+    "import-linter>=2.17",
 ]
 
 [project.scripts]
@@ -55,6 +56,7 @@ select = [
     "PLW1514",   # encoding の明示
     "DTZ",   # 保存する日時はタイムゾーン付き
     "ASYNC",   # async の中でブロックする処理を呼ばない
+    "FAST",   # FastAPI の書き方
     "S",   # セキュリティ（assert・シェル・pickle・yaml.load など）
     "PT",   # pytest の書き方
     "TID251",   # 使用しない API（banned-api）
@@ -74,6 +76,10 @@ runtime-evaluated-base-classes = [
 runtime-evaluated-decorators = ["dataclasses.dataclass", "pydantic.dataclasses.dataclass"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
+"asyncio.gather".msg = "asyncio.TaskGroup を使用する"
+"asyncio.wait_for".msg = "asyncio.timeout を使用する"
+"fastapi.HTTPException".msg = "ProjectIndexError 系を raise し、error_handlers で HTTP に変換する"
+"starlette.middleware.base.BaseHTTPMiddleware".msg = "pure ASGI ミドルウェアにする"
 "os.environ".msg = "環境変数は project_index.shared.settings の Settings で参照し、子プロセスへ引き継ぐときは child_process_env を使用する"
 
 [tool.ruff.lint.per-file-ignores]
@@ -88,7 +94,7 @@ runtime-evaluated-decorators = ["dataclasses.dataclass", "pydantic.dataclasses.d
 "src/project_index/shared/settings.py" = ["TID251"]
 "src/project_index/shared/child_env.py" = ["TID251"]
 # FastAPI のルート・依存と MCP のツールは、関数の注釈の型を実行時に引く
-"src/project_index/features/*/route.py" = ["TC"]
+"src/project_index/server/routes/*.py" = ["TC"]
 "src/project_index/server/mcp/*.py" = ["TC"]
 "src/project_index/server/origin.py" = ["TC"]
 # コマンドの入口とフックは、結果を標準出力へ出す
@@ -113,6 +119,42 @@ exclude = ["**/node_modules", "**/__pycache__", "**/.*", "docs/pr/*/反映作業
 root = "tests"
 extraPaths = [".", "src"]
 reportPrivateUsage = false
+
+[tool.importlinter]
+root_package = "project_index"
+# TYPE_CHECKING の中の import は実行時に依存しないため、契約の対象にしない
+exclude_type_checking_imports = true
+
+[[tool.importlinter.contracts]]
+name = "パッケージ全体の依存の向き"
+type = "layers"
+layers = [
+    "project_index.__main__ : project_index.main : project_index.commands : project_index.reload : project_index.serve_logging",
+    "project_index.server",
+    "project_index.features",
+    "project_index.integrations",
+    "project_index.shared",
+]
+
+[[tool.importlinter.contracts]]
+name = "features の中の依存の向き"
+type = "layers"
+containers = ["project_index.features"]
+layers = [
+    "describe | migrate",
+    "admin | write",
+    "changes | read | related",
+    "links | outline | post_write | search",
+    "convert | documents | validation",
+    "access",
+    "session_start | sources",
+    "checkpoint | history | lifecycle | prompt_doc | seen | settings | skew",
+]
+
+[[tool.importlinter.contracts]]
+name = "integrations の独立"
+type = "independence"
+modules = ["project_index.integrations.*"]
 
 [tool.complexipy]
 max-complexity-allowed = 15

@@ -1,0 +1,59 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: run_only
+    detail: 開発の依存を追加するため、利用者の入れ方で入れて接続できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 起動の配線と各 API のルートの配置先を移すため、起動して配信し始めることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 設定の移し替えの終了コードの定義を移すため、更新と移し替えの結果が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 読み取り API のルートを移すため、画面のサーバーの読み取りが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 端末の設定の API のルートと別のオリジンの確認を移すため、配信元の変更が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: 書き込みの API のルートを移すため、画面のサーバーからの直コミットが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-14.yaml
+    impact: run_only
+    detail: 書き込みの後の通知の API のルートを移すため、通知が変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: lint の層（TL-6）の run_all に uv run lint-imports を追加し、説明に依存の向きの検査を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T23:40:09.483315+00:00'
+  - page: docs/layout/LAY-73-1.yaml
+    new: false
+    change: pyproject.toml の中身の説明に import-linter の設定を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T23:40:09.483315+00:00'
+scope_out:
+  - item: ty を dev 依存へ追加する
+    reason: Issue の起票の後に、knowledge の規約『スタイル』・『pyproject.toml 標準テンプレート』から ty が除外され、basedpyright が唯一の型検査になった（shuhei1101/knowledge#654）。標準に無い検査を追加しないため対象外にする。要望に含まれていた項目のため、レビューで確定する
+    plan: none
+  - item: os.environ の直接の参照を 1 か所へまとめることと TID251 の os.environ の禁止
+    reason: '#330（作業 PR #347）でマージ済み'
+    plan: '#330'
+  - item: プラグインのフック（plugins/project-index/hooks/）の依存の向きの検査
+    reason: フックは標準ライブラリだけで動く単独のスクリプトで、パッケージ project_index の層に含まれない
+    plan: none

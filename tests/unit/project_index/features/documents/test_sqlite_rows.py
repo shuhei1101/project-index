@@ -10,7 +10,6 @@ from project_index.features.documents import sqlite_rows as sqlite_rows_module
 from project_index.features.documents.sqlite_rows import (
     SqliteRowCache,
     SqliteRows,
-    columns_schema,
     file_signature,
     inspect_table,
     read_rows,
@@ -379,36 +378,6 @@ def test_inspect_table_warnings(tmp_path: Path) -> None:
     assert len(warnings) == 1
     assert warnings[0].path == "documents[0].sqlite.limit"
     assert "1" in warnings[0].rule
-
-
-def test_columns_schema() -> None:
-    """列の並びと型と説明を写す（正常系）。"""
-    # 準備
-    table = DocumentTable(
-        id="t",
-        paths=[],
-        schema_path=None,
-        sqlite=SqliteTable(
-            file="x.db",
-            table="t",
-            columns=[
-                SqliteColumn(name="id", description="ID"),
-                SqliteColumn(name="count", type="integer", description="回数"),
-                SqliteColumn(name="tags", type="json", description="タグ"),
-            ],
-        ),
-    )
-    # 実行
-    result = columns_schema(table)
-    # 検証
-    assert result == {
-        "type": "object",
-        "properties": {
-            "id": {"title": "ID", "type": "string"},
-            "count": {"title": "回数", "type": "integer"},
-            "tags": {"title": "タグ"},
-        },
-    }
 
 
 def _no_id_table() -> DocumentTable:

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.sources.types import ServedSource
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
     from tests.unit.project_index.conftest import FakeRegistry
 
 

@@ -340,7 +340,7 @@ entries:
     content_types: [tool_config]
   - type: file
     name: pyproject.toml
-    contents: パッケージの定義と、依存・ruff・basedpyright・pytest の設定
+    contents: パッケージの定義と、依存・ruff・basedpyright・pytest・import-linter の設定
     content_types: [tool_config]
   - type: file
     name: uv.lock

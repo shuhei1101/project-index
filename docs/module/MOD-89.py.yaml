@@ -74,116 +74,7 @@ diagrams:
         click アプリの組み立て href "id:MOD-90#functions[build_app]"
         click 配信元の一覧 href "id:MOD-69#classes[SourceRegistry]"
         click 再起動の制御 href "id:MOD-34#classes[RestartControl]"
-data_models:
-  - name: Handlers
-    title: 配線済みの関数
-    container: project_index/main.py
-    usecase: 共通
-    role: 合成の起点
-    summary: 入口（読み取り API・MCP）が使う部品を 1 回だけ作ってまとめたもの
-    description: |-
-      `dataclass(frozen=True)`。入口はこの属性から部品を引き、部品を自分で作らない。
-      サービスは同期の関数で、入口は `slots` の実行スロット（文書の MCP・読み取り API は `run_docs`、管理の MCP は `run_admin`）で呼ぶ。テストは属性を偽物に差し替えた `Handlers` を作る。
-    properties:
-      - name: slots
-        title: 実行スロット
-        type: ExecutionSlots
-        description: 共通の『実行スロット』。部品の配線で 1 つだけ作る
-      - name: terminal
-        title: 端末の設定
-        type: TerminalConfig
-        access: 公開
-        description: 起動時に読んだ端末の設定（`sources` の保存後は `registry` が新しい値で動く。`port` など再起動が要るキーはこの値のまま）
-      - name: registry
-        title: 配信元の一覧
-        type: SourceRegistry
-        access: 公開
-        description: 配信中の配信元
-      - name: store
-        title: 文書のストア
-        type: DocumentStore
-        access: 公開
-        description: 文書を読む（文書のストア）
-      - name: snapshots
-        title: リビジョンの書き出し
-        type: SnapshotStore
-        access: 公開
-        description: リビジョンを `state_dir` へ書き出す（履歴）
-      - name: converter
-        title: 変換
-        type: ConvertService
-        access: 公開
-        description: 文書を Markdown にする（変換）
-      - name: seen
-        title: 会話の記録
-        type: SeenStore
-        access: 公開
-        description: 会話ごとの返却済み・前回読んだ内容（会話の記録）
-      - name: locks
-        title: 配信元ごとの排他
-        type: SourceLocks
-        access: 公開
-        description: 書き込み・削除を配信元ごとに 1 つずつにする（書き込み）
-      - name: settings_lock
-        title: 端末の設定の排他
-        type: threading.Lock
-        access: 公開
-        description: 端末の設定の保存と再読み込みを 1 つずつにする
-      - name: checker
-        title: 文書の検査
-        type: DocumentChecker
-        access: 公開
-        description: 検索の検査の結果と、書き込み・削除の検査（検査）
-      - name: reload_sources
-        title: 配信元の再読み込み
-        type: Callable[[TerminalConfig], list[SourceStatus]]
-        access: 公開
-        description: '『配信元の再読み込み』をこの `Handlers` の部品でまとめたもの。配信元の保存が呼ぶ'
-      - name: restart
-        title: 再起動の制御
-        type: RestartControl
-        access: 公開
-        description: 再起動と更新の要求を 1 つずつにし、`run_serve` が止まった後に同じプロセスを置き換えるかを持つ（再起動と更新）
-      - name: checks
-        title: 配信元の検査のキャッシュ
-        type: SourceChecks
-        access: 公開
-        description: 配信元ごとの最後の検査の結果（`describe` の警告が読む）
-      - name: prompts
-        title: プロンプトの一式
-        type: PromptSet
-        access: 公開
-        description: 起動のときに読んだプロンプトの YAML（文書の MCP・管理の MCP が描画する。書き換えは再起動で効かせる）
-      - name: reload_changed
-        title: 変わった配信元の再読み込み
-        type: Callable[[TerminalConfig], list[SourceStatus]]
-        access: 公開
-        description: 『変わった配信元の再読み込み』をこの `Handlers` の部品でまとめたもの。配信元の 1 行の追加・変更・削除が呼ぶ
-      - name: gate
-        title: 裏の処理の関所
-        type: BackgroundGate
-        access: 公開
-        description: 読み取り API・文書の MCP の要求の応答中を数え、裏の検査と書き出しを休ませる（共通）
-      - name: notified
-        title: 通知済みの記録
-        type: NotifiedStore
-        access: 公開
-        description: 会話キーごとに書き込みの後の通知をしたパス（書き込みの後の通知・セッションの開始が使用する）
-      - name: repo_locks
-        title: リポジトリごとの排他
-        type: RepositoryLocks
-        access: 公開
-        description: 直コミットをリポジトリごとに 1 つずつにする（書き込み）。文書の MCP の `write_docs`・`delete_docs` が `repo_locks` に渡す
-      - name: write_gates
-        title: 書き込みの関所
-        type: WriteGates
-        access: 公開
-        description: 文書の MCP の実行スロットに入る前に、同じリポジトリ・同じ配信元への書き込みを 1 つずつ通す（書き込み）。文書の MCP の `write_docs`・`delete_docs` と書き込みの API が握る
-      - name: settings
-        title: 設定
-        type: Settings
-        access: 公開
-        description: 起点で環境変数だけから作った設定。`reload`・端末の設定の API・`update` が端末の設定を読み直すときに `load_terminal_config` へ指定する
+        click 配線済みの関数 href "id:MOD-271#data_models[Handlers]"
 classes:
   - name: PortInUseError
     title: ポートが使用中
@@ -204,25 +95,6 @@ classes:
         type: int
         access: 公開
         description: 待ち受けようとしたポート
-constants:
-  - name: EXIT_CONFIG_INVALID
-    title: 設定の違反の終了コード
-    container: project_index/main.py
-    usecase: 起動
-    summary: 端末の設定が無い・違反するときの終了コード
-    value: '2'
-  - name: EXIT_PORT_IN_USE
-    title: ポート使用中の終了コード
-    container: project_index/main.py
-    usecase: 起動
-    summary: ポートで待ち受けられないときの終了コード
-    value: '3'
-  - name: EXIT_PROMPT_INVALID
-    title: プロンプトの違反の終了コード
-    container: project_index/main.py
-    usecase: 起動
-    summary: プロンプトの YAML が無い・違反するときの終了コード
-    value: '4'
 functions:
   - name: run_serve
     title: 待ち受けの開始
@@ -403,7 +275,7 @@ functions:
     process: |-
       1. プロンプトの一式を読む（`load_prompts(prompts_dir(settings), required=[*mcp_prompt_ids(), NOTICE_PROMPT_ID])`）。`PromptInvalidError` はそのまま送る
       2. `state_dir` を作る。YAML の『Cの解析の有無』が `False` の場合、`[warning]` YAML の C の解析を使用できないため Python 実装で読む（ruamel.yaml.clib を入れ直すよう促す）を 1 行書く
-      3. 配信元の一覧・リビジョンの書き出し（`{state_dir}/snapshots`）・文書のストア・変換（`{state_dir}/converted`、制限時間は `script_timeout_sec`）・会話の記録（`{state_dir}/seen.sqlite3`、保持日数は `seen_retention_days`）・書き込みの後の通知済みの記録（`NotifiedStore`）・文書の検査（制限時間は `script_timeout_sec`）・配信元ごとの排他・再起動の制御（起動した時点の `terminal.clone` の HEAD（起動した時点のクローンの HEAD の読み取り）を `running_commit` に渡す）を作る。裏の処理の関所を 1 つ作り、リビジョンの書き出し・文書のストア・配信元の検査のキャッシュ・配信元の一覧（`gate`）に渡す。配信元の検査のキャッシュは `on_checked` に『配信元の検査の結果のログ』を渡して作る。配信元の一覧は `loading=True` で作り、組み立て直した配信元か ID の重なりで入れ替えた配信元を 1 つ受け取って『配信元のキャッシュの破棄』をこれらの部品で呼ぶ関数を `on_rebuilt` に渡す
+      3. 配信元の一覧・リビジョンの書き出し（`{state_dir}/snapshots`）・文書のストア・変換（`{state_dir}/converted`、制限時間は `script_timeout_sec`）・会話の記録（`{state_dir}/seen.sqlite3`、保持日数は `seen_retention_days`）・書き込みの後の通知済みの記録（`NotifiedStore`）・文書の検査（制限時間は `script_timeout_sec`）・配信元ごとの排他・再起動の制御（起動した時点の `terminal.clone` の HEAD（起動した時点のクローンの HEAD の読み取り）を `running_commit` に渡す）を作る。裏の処理の関所を 1 つ作り、リビジョンの書き出し・文書のストア・配信元の検査のキャッシュ・配信元の一覧（`gate`）に渡す。配信元の検査のキャッシュは `on_checked` に『配信元の検査の結果のログ』を渡して作る。配信元の一覧は `loading=True`・`exclusion_check` を検索 / exclusion.py の `search_exclude_violations` にして作り、組み立て直した配信元か ID の重なりで入れ替えた配信元を 1 つ受け取って『配信元のキャッシュの破棄』をこれらの部品で呼ぶ関数を `on_rebuilt` に渡す
       4. 『配信元の再読み込み』をこれらの部品でまとめた関数を作る（呼ぶのは配信元の読み込みの開始と配信元の保存）。関数は、再読み込みした後に起動時の端末の設定の `sources` と `unknown_keys` を新しい端末の設定の値に差し替え、新しい端末の設定の知らないキーを警告のログに書く（知らないキーのログ）
       5. 『変わった配信元の再読み込み』をこれらの部品でまとめた関数を作る（呼ぶのは配信元の 1 行の追加・変更・削除）。再読み込みした後の差し替えと警告のログは手順 4 と同じ
       6. プロンプトの一式・これらの部品・手順 4・5 の関数を持つ `Handlers` を返す

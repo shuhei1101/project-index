@@ -1,0 +1,127 @@
+title: 索引のサーバー / 管理 / write_nav.py
+lead: 管理の MCP の `write_nav` の中身を受け持ち、管理の write_nav.py を修正するときに参照する。
+visibility: internal
+test_files:
+  - tests/unit/project_index/features/admin/test_write_nav.py
+functions:
+  - name: write_nav
+    title: 画面の構成の書き込み
+    kind: 関数
+    container: project_index/features/admin/write_nav.py
+    usecase: 画面の構成の書き込み
+    role: サービス
+    summary: '`project-index.yaml` の `nav` のタブと group をタブ・group の名前で指して追加・修正・削除する'
+    scope: public
+    thread_safe: false
+    side_effects: '`project-index.yaml` の `nav` のキーを書き換える（ほかのキーとコメントは残す）'
+    args:
+      - name: request
+        title: 要求
+        type: WriteNavRequest
+        required: true
+        passing: positional
+        description: 書く配信元と操作
+      - name: handlers
+        title: 部品
+        type: Handlers
+        required: true
+        passing: keyword
+        description: 端末の設定と文書のストアを使う
+    returns:
+      type: WriteNavResult
+      description: 書いた `nav` と条件ごとの文書の数・警告
+    process: |-
+      1. `path` が `.yaml` で終わればそのフォルダ、そうでなければ `path` を `root` にし、管理 / service.py の『配信元の設定のファイルの検索』で探した設定のファイルを往復編集で読む（`load_roundtrip`）。ファイルが無ければ `ConfigNotFoundError`、YAML として読めなければ `ConfigParseError`
+      2. 端末の設定の `sources[]` のうち `config` の先頭のファイルが同じ `project-index.yaml` の行で、2 つ目以降のファイルが `nav` を持つ場合、`nav` を持つファイルのパスを `rule` に添えた `InvalidArgumentError` を送る（重ねた設定の `nav` が配信に出るため）
+      3. `nav`（無ければ `{tabs: []}`）の複製に操作を順に当てる。タブは `title`、項目は `item` を ` > ` で分けた `group` の名前でたどる
+         - `add` は、`item` が無ければタブの並びの末尾に `value` のタブ、あれば指した group の `items` の末尾に `value` の項目を加える。同じ名前のタブ・group があれば `InvalidArgumentError`
+         - `update` は指したタブか group に `value` のキーだけを重ね、`remove` は指したタブか group を除く（`match operation.op` で振り分け、`case _` は `assert_never` にする）
+         - 指したタブ・group が無い、`item` が `group` でない項目に当たる、`add`・`update` で `value` が無い場合、今のタブ・group の名前を添えた `InvalidArgumentError` を送る（`path` は `operations[{n}]`）
+      4. 書いた後の `nav` を検証する。`nav` を置き換えた設定で `SOURCE_SCHEMA` の `nav` の下の違反と、`root` の配信元を組み立てて（`assemble_source`。`lookup` はサーバーの端末の設定から作った引き当て、`exclusion_check` は検索 / exclusion.py の `search_exclude_violations`）集めた文書と、nav の条件の項目（読み取り API）で作った使える項目での nav の条件の確かめの違反があれば、`NavInvalidError` を送り、ファイルを書き換えない
+      5. 往復編集の `nav` のキーだけを置き換えて書く（`dump_roundtrip`・`replace_file`。`dump_roundtrip` の `original` は手順 1 で読んだ設定のファイルの文字列）
+      6. nav の条件の数えを 4 の文書と、nav の条件の項目の項目・行の ID → `metadata`（`columns`）で求め、`count` が 0 の `auto` を nav の警告と同じ文の `warnings` にする
+      7. `WriteNavResult` を返す（`nav` は書いた `nav` を YAML にした文字列）
+    callees:
+      - MOD-10#functions[find_config_file]
+    exceptions:
+      - name: ConfigNotFoundError
+        condition: '`path` に `project-index.yaml` も `dev-docs.yaml` も無い'
+        message: '`配信元の設定がありません: {path}`'
+      - name: ConfigParseError
+        condition: '`project-index.yaml` が YAML として読めない'
+        message: '`配信元の設定を読み込めません: {path}`'
+      - name: InvalidArgumentError
+        condition: 指したタブ・group が無い・group でない項目を指す・同じ名前がある・`value` が無い・重ねた設定が `nav` を持つ
+        message: '`引数が正しくありません: {違反の数} 件`'
+      - name: NavInvalidError
+        condition: 書いた後の `nav` がスキーマか nav の条件の確かめに通らない
+        message: '`画面の構成が正しくありません: {違反の数} 件`'
+    unit_tests:
+      - name: test_write_nav
+        case: 正常
+        summary: タブを足して group を直す
+        condition: '`nav` にタブ `設計`（group `MCP`）を持つ配信元に、`add`（タブ `mcp`、`value: {title: mcp, items: [{auto: {filter: tags が mcp}}]}`）と `update`（タブ `設計`・`item: MCP`・`value: {title: MCP のツール}`）'
+        mock: なし（一時ディレクトリ）
+        expected: '`project-index.yaml` の `nav` が 2 つのタブで group の名前が `MCP のツール`、ほかのキーとコメントが変わらない。`counts` が 1 件で `count` が `tags: [mcp]` の文書の数'
+        exception: '-'
+      - name: test_write_nav_when_zero_count
+        case: 正常
+        summary: 0 件の条件も書いて警告する
+        condition: '`add` で `auto: {filter: tags が none}` のタブ `none`'
+        mock: なし（一時ディレクトリ）
+        expected: 書いたうえで `warnings` にタブ `none` の警告が 1 件
+        exception: '-'
+      - name: test_write_nav_when_invalid_filter
+        case: 異常
+        summary: 使えない条件
+        condition: '`add` で `auto: {filter: {field: nmae, op: eq, values: [x]}}`'
+        mock: なし（一時ディレクトリ）
+        expected: '`NavInvalidError` の違反の `path` が `nav.tabs[{n}].items[0].auto.filter.field` で、ファイルが変わらない'
+        exception: 書いた後の `nav` が条件の確かめに通らない
+      - name: test_write_nav_when_records_filter
+        case: 正常
+        summary: records の行の 1 行の項目の条件を書ける
+        condition: '行 `notes`（`records: files`、`schema` が `templates/files.schema.yaml` のコピーの `files.items.properties` に `owner: {type: string}` を追加したもの）に要素 `{path: a.md, owner: alice}` を持つ配信元に、`add` で `auto: {document: notes, filter: {field: owner, op: eq, values: [alice]}}` のタブ `files`'
+        mock: なし（一時ディレクトリ）
+        expected: '`NavInvalidError` を送らずに書き、`counts` の `count` が 1、`warnings` が空'
+        exception: '-'
+      - name: test_write_nav_when_missing_tab
+        case: 異常
+        summary: 無いタブ
+        condition: '`remove` でタブ `none`'
+        mock: なし（一時ディレクトリ）
+        expected: '`InvalidArgumentError` の違反の `path` が `operations[0]` で、`fix` に今のタブの名前'
+        exception: 指したタブ・group が無い
+      - name: test_write_nav_when_overlaid_nav
+        case: 異常
+        summary: 重ねた設定が nav を持つ
+        condition: 端末の設定の `sources[].config` が `[project-index.yaml, local.yaml]` で、`local.yaml` が `nav` を持つ
+        mock: なし（一時ディレクトリ）
+        expected: '`InvalidArgumentError`'
+        exception: 重ねた設定が `nav` を持つ
+      - name: test_write_nav_when_indent_preserved
+        case: 正常
+        summary: 設定のファイルの配列の字下げを保つ
+        condition: '`documents:` の直下と `nav.tabs:` の直下に `- ` を字下げ無しで並べる `project-index.yaml` に、`add`（タブ `mcp`、`value: {title: mcp, items: [{auto: {filter: tags が mcp}}]}`）'
+        mock: なし（一時ディレクトリ）
+        expected: '`project-index.yaml` は `nav` の外の行が書き込みの前の文字列と一致し、加えたタブの `- ` が元のタブと同じく字下げ無しで並ぶ'
+        exception: '-'
+      - name: test_write_nav_when_metadata_filter
+        case: 正常
+        summary: 行の metadata で対応付けたキーの条件
+        condition: '行 `notes`（`records: files`、`metadata: {area: section}`、要素 `{path: a.md, section: 使い方}`）を持つ配信元に、`add` で `auto: {document: notes, filter: {field: area, op: eq, values: [使い方]}}` のタブ'
+        mock: なし（一時ディレクトリ）
+        expected: '`NavInvalidError` を送らずに書き、`counts` の `count` が 1、`warnings` が空'
+        exception: '-'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `write_nav.py` | write_nav・nav | 管理の service.py（行数の基準を超える）、管理の nav_operations.py（操作 1 件の適用だけを受け持つ） | 新規作成する。パッケージの『分ける順番』の 5 番目のとおり、ツールごとに分ける |
+    | `find_config_file` | config_file・設定のファイル | 管理の service.py の内部の関数 | 既存を広げる。write_nav.py から使用するため公開にする |
+tags:
+  - name: tool:mcp
+    main: true
+  - name: topic:ナビゲーション
+  - name: action:管理
+id: MOD-352-6

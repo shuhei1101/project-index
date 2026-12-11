@@ -24,8 +24,9 @@ from project_index.features.settings.query import load_terminal_config
 from project_index.features.sources import registry as registry_module
 from project_index.features.sources.registry import SourceRegistry
 from project_index.integrations.git import GitError
-from project_index.main import Handlers, build_handlers, start_loading
+from project_index.main import build_handlers, start_loading
 from project_index.server.app import build_app
+from project_index.server.deps import Handlers
 from project_index.shared.json_types import YamlObject
 from project_index.shared.settings import load_settings
 
@@ -35,9 +36,9 @@ if TYPE_CHECKING:
     import httpx
     from fastapi import FastAPI
 
-    from project_index.features.settings.types import SourceEntry
+    from project_index.features.settings.types import SourceEntry, SourceStatus
     from project_index.features.sources.schema_ref import SchemaRefLookup
-    from project_index.features.sources.types import ServedSource, SourceStatus
+    from project_index.features.sources.types import ExclusionCheck, ServedSource
 
 LOCAL_BASE_URL = "http://127.0.0.1:8786"
 # 読み込みを止めた配信元の合図を待つ上限と、読み込みのスレッドの終わりを待つ上限
@@ -806,6 +807,7 @@ def make_loading_server(
             index: int,
             lookup: SchemaRefLookup | None = None,
             unit: Callable[[], AbstractContextManager[None]] | None = None,
+            exclusion_check: ExclusionCheck,
         ) -> tuple[ServedSource | None, SourceStatus]:
             # `id` を持たない行は、配信元のフォルダの名前で見分ける
             name = entry.id or Path(entry.config[0]).parent.name
@@ -817,7 +819,9 @@ def make_loading_server(
             if name in failing:
                 msg = f"{name} を読み込めない"
                 raise RuntimeError(msg)
-            result = original(entry, index=index, lookup=lookup, unit=unit)
+            result = original(
+                entry, index=index, lookup=lookup, unit=unit, exclusion_check=exclusion_check
+            )
             loaded.append(name)
             return result
 

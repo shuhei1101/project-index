@@ -60,7 +60,7 @@ if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
 
     from project_index.features.write.locks import WriteLockKeys
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
     from project_index.shared.runtime import RequestRecord
 
 logger = logging.getLogger(__name__)
