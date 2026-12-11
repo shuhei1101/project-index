@@ -1,0 +1,79 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 文書の参照・書き込み・設定の変更・起動し直しの処理を受け持つファイルを分けるため、全体の流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 配信元の設定の読み込みと検証・配信元の一覧・文書の収集・プロンプトの描画のファイルを分けるため、起動して配信し始める流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: 検索の絞り込み・並べ替え・集計と権限の判定のファイルを分けるため、文書を探して参照する流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: 書き込みの要求の型と操作の適用のファイルを分けるため、作成・修正・削除の流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-8.yaml
+    impact: run_only
+    detail: 変わった文書と差分を求めるファイルを分けるため、区間の変更を確認する流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 管理の MCP のツールごとの処理と配信元の再読み込みのファイルを分けるため、設定を変えて配信に入れる流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 文書のストアと例外の階層のファイルを分けるため、画面のサーバーが読み取り API で文書を取得する流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 配信元の一覧と再読み込みのファイルを分けるため、端末の設定の配信元を変えて反映する流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 直コミットの処理のファイルを分けるため、手元のセッションが直コミットで登録する流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: run_only
+    detail: 管理の MCP の status の処理のファイルを分けるため、状態の確認と起動し直しの流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: 直コミットと書き込みの要求の型のファイルを分けるため、画面のサーバーが書き込みの API で直コミットする流れが変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/module/index.yaml
+    new: false
+    change: 分けて新規作成するモジュール構成の設計書の行を追加し、消える設計書の行を削除する
+    status: todo
+  - page: docs/module/README.md
+    new: false
+    change: index.yaml から再生成する
+    status: todo
+  - page: tests/files.yaml
+    new: false
+    change: モジュールの分割に合わせて分けた単体テストのファイルの行を追加・修正する
+    status: todo
+scope_out:
+  - item: features/write/service.py の分割
+    reason: '#327（PR #338）で分割済みで、基準に残っていない'
+    plan: none
+  - item: 分割するモジュールの処理の中身・振る舞いの変更
+    reason: 要望は役割ごとのファイルへの分割で、MCP・読み取り API・CLI の入出力とエラーは変えない
+    plan: none
+  - item: 400 行の上限の値の見直し
+    reason: '要望に含まれない（上限は PR #338 で決めた MOD-1 の「モジュールの行数」のままにする）'
+    plan: none
