@@ -16,15 +16,6 @@ diagrams:
         ファイルの読み込み ..> メタデータの解決
         メタデータの解決 ..> 項目の取得
         メタデータのずれの確かめ ..> metadataの列の欠け
-        メタデータのずれの確かめ ..> 型に合わない共通のキー
-        共通のキーの変換 ..> 型に合わない共通のキー
-        class 型に合わない共通のキー {
-          <<function>>
-        }
-        class 共通のキーの変換 {
-          <<function>>
-        }
-        click 共通のキーの変換 href "id:MOD-125#functions[common_keys_of]"
         class メタデータのずれの確かめ {
           <<function>>
         }
@@ -113,12 +104,6 @@ constants:
         value: string
       - key: visibility
         value: string
-  - name: COMMON_KEY_ADAPTERS
-    title: 共通のキーの型の検証
-    container: project_index/features/documents/fields.py
-    usecase: 共通
-    summary: 共通のキーごとの `TypeAdapter`。`METADATA_FIELD_TYPES` の型を `string` は `str | None`、`array` は `list[JsonValue] | None`、`number` は `int | None` にして、モジュールの読み込みで 1 回だけ作る
-    value: '{キー: TypeAdapter(型の注釈[型]) for キー, 型 in METADATA_FIELD_TYPES.items()}'
 functions:
   - name: parse_field_path
     title: 項目のパスの分解
@@ -956,43 +941,6 @@ functions:
         mock: なし
         expected: '`None`'
         exception: '-'
-  - name: mismatched_common_keys
-    title: 型に合わない共通のキー
-    kind: 関数
-    container: project_index/features/documents/fields.py
-    usecase: 共通
-    role: 判定
-    summary: 文書の `metadata` のうち、値が宣言した型に合わない共通のキーと値の型の名前を返却する
-    scope: public
-    thread_safe: true
-    args:
-      - name: metadata
-        title: メタデータ
-        type: Mapping[str, object]
-        required: true
-        passing: positional
-        description: 文書の `metadata`（`resolve_metadata` の結果）
-    returns:
-      type: list[tuple[str, str]]
-      description: 型に合わないキーと値の型の名前（`type(値).__name__`）の組。`METADATA_FIELD_TYPES` の宣言の順
-    process: |-
-      1. `METADATA_FIELD_TYPES` のキーの順に、`metadata` にあるキーの値を `COMMON_KEY_ADAPTERS` のそのキーの `TypeAdapter` で strict に検証する（`"8080"` を `8080` に変えない）
-      2. `ValidationError` になったキーを、キーと値の型の名前の組で並べて返却する。共通のキーでないキーは検証しない
-    unit_tests:
-      - name: test_mismatched_common_keys
-        case: 正常
-        summary: 型に合わないキーを宣言の順に返却する
-        condition: '`{"port": "8080", "tags": "x", "id": "a", "name": 2024, "extra": 1}`'
-        mock: なし
-        expected: '`[("name", "int"), ("tags", "str"), ("port", "str")]`'
-        exception: '-'
-      - name: test_mismatched_common_keys_when_matched
-        case: 正常
-        summary: 型に合う値と None は返却しない
-        condition: '`{"id": "a", "name": None, "tags": ["x", {"name": "y"}], "port": 8080}`'
-        mock: なし
-        expected: '`[]`'
-        exception: '-'
 visibility: internal
 notes:
   再利用と新規作成の判定: |-
@@ -1000,8 +948,6 @@ notes:
     | --- | --- | --- | --- |
     | `METADATA_FIELD_TYPES` | metadata・共通のキー・型・array・number・METADATA_KEYS | `METADATA_KEYS`（キーの並び）・検索の fields.py の `ARRAY_METADATA`・`NUMBER_METADATA`・検索の service.py の `ARRAY_FIELDS` | 既存を広げる（共通のキーの同じ知識。`METADATA_KEYS` を型を持つ表に広げ、`ARRAY_METADATA`・`NUMBER_METADATA` を削除し、`ARRAY_FIELDS` はこの表から作る） |
     | `MetadataFieldType` | type・型・SCHEMA_TYPES・Literal | 検索の fields.py の `SCHEMA_TYPES`（スキーマの `type` に記載できる値） | 別に新規作成する（`SCHEMA_TYPES` は `boolean`・`object` を含み、共通のキーが取る型と範囲が違う） |
-    | `mismatched_common_keys` | 型に合わない・strict・common_keys_of・TypeAdapter | 読み取り API の service.py の `common_keys_of`（合わないキーを除いて警告する） | 既存の判定を切り出す（配信元の検査と読み取りで判定を 1 か所にする。`common_keys_of` はこの関数で除くキーを決める） |
-    | `COMMON_KEY_ADAPTERS` | TypeAdapter・COMMON_KEY_ADAPTERS | 読み取り API の service.py の `COMMON_KEY_ADAPTERS` | 既存を移す（文書のストアが読み取り API に依存しないように、`METADATA_FIELD_TYPES` と同じファイルで作る） |
 enums:
   - name: MetadataFieldType
     title: 共通のキーの型

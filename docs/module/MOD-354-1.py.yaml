@@ -1,0 +1,116 @@
+title: 索引のサーバー / 文書のストア / common_keys.py
+lead: 共通のキーの値が宣言した型に合うかの判定と、型に合わない共通のキーの同期のずれの行を受け持ち、文書のストアの common_keys.py を修正するときに参照する。
+visibility: internal
+test_files:
+  - tests/unit/project_index/features/documents/test_common_keys.py
+diagrams:
+  - name: 全体
+    diagram: |-
+      classDiagram
+        direction TD
+        メタデータのずれの確かめ ..> 型に合わない共通のキーの行
+        型に合わない共通のキーの行 ..> 型に合わない共通のキー
+        共通のキーの変換 ..> 型に合わない共通のキー
+        class メタデータのずれの確かめ {
+          <<function>>
+        }
+        class 共通のキーの変換 {
+          <<function>>
+        }
+        class 型に合わない共通のキーの行 {
+          <<function>>
+        }
+        class 型に合わない共通のキー {
+          <<function>>
+        }
+        click メタデータのずれの確かめ href "id:MOD-29#functions[check_sync]"
+        click 共通のキーの変換 href "id:MOD-125#functions[common_keys_of]"
+constants:
+  - name: COMMON_KEY_ADAPTERS
+    title: 共通のキーの型の検証
+    container: project_index/features/documents/common_keys.py
+    usecase: 共通
+    summary: 共通のキーごとの `TypeAdapter`。[共通のキーの型](id:MOD-25#constants[METADATA_FIELD_TYPES]) の型を `string` は `str | None`、`array` は `list[JsonValue] | None`、`number` は `int | None` にして、モジュールの読み込みで 1 回だけ作る
+    value: '{キー: TypeAdapter(型の注釈[型]) for キー, 型 in METADATA_FIELD_TYPES.items()}'
+functions:
+  - name: mismatched_common_keys
+    title: 型に合わない共通のキー
+    kind: 関数
+    container: project_index/features/documents/common_keys.py
+    usecase: 共通
+    role: 判定
+    summary: 文書の `metadata` のうち、値が宣言した型に合わない共通のキーと値の型の名前を返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: metadata
+        title: メタデータ
+        type: Mapping[str, object]
+        required: true
+        passing: positional
+        description: 文書の `metadata`（`resolve_metadata` の結果）
+    returns:
+      type: list[tuple[str, str]]
+      description: 型に合わないキーと値の型の名前（`type(値).__name__`）の組。`METADATA_FIELD_TYPES` の宣言の順
+    process: |-
+      1. `METADATA_FIELD_TYPES` のキーの順に、`metadata` にあるキーの値を `COMMON_KEY_ADAPTERS` のそのキーの `TypeAdapter` で strict に検証する（`"8080"` を `8080` に変えない）
+      2. `ValidationError` になったキーを、キーと値の型の名前の組で並べて返却する。共通のキーでないキーは検証しない
+    unit_tests:
+      - name: test_mismatched_common_keys
+        case: 正常
+        summary: 型に合わないキーを宣言の順に返却する
+        condition: '`{"port": "8080", "tags": "x", "id": "a", "name": 2024, "extra": 1}`'
+        mock: なし
+        expected: '`[("name", "int"), ("tags", "str"), ("port", "str")]`'
+        exception: '-'
+      - name: test_mismatched_common_keys_when_matched
+        case: 正常
+        summary: 型に合う値と None は返却しない
+        condition: '`{"id": "a", "name": None, "tags": ["x", {"name": "y"}], "port": 8080}`'
+        mock: なし
+        expected: '`[]`'
+        exception: '-'
+  - name: mismatched_common_key_lines
+    title: 型に合わない共通のキーの行
+    kind: 関数
+    container: project_index/features/documents/common_keys.py
+    usecase: 起動
+    role: 変換
+    summary: 文書ごとの型に合わない共通のキーを、同期のずれの行にして文書のパスの順に並べる
+    scope: public
+    thread_safe: true
+    args:
+      - name: documents
+        title: 文書
+        type: Iterable[Document]
+        required: true
+        passing: positional
+        description: 配信元の読み込みの結果の文書
+    returns:
+      type: list[str]
+      description: '`{行の id}: {文書の id}: {キー}（{値の型}）` の並び'
+    process: |-
+      1. 文書ごとに型に合わない共通のキー（`mismatched_common_keys(document.metadata)`）を求め、`{文書の kind}: {文書の id}: {キー}（{値の型}）` で集める
+      2. 文書の `path` の昇順に並べて返却する。同じパスは指定した文書の順、1 つの文書の中は手順 1 の返却した順を保つ（安定な並べ替え）
+    unit_tests:
+      - name: test_mismatched_common_key_lines
+        case: 正常
+        summary: 文書のパスの順に並べ、1 つの文書の中は宣言の順にする
+        condition: '`docs/b.yaml`（kind `rules`・id `b`・`port: "8080"`・`tags: x`）、`docs/a.yaml`（kind `rules`・id `a`・`name: 2024`）、型に合う `docs/c.yaml` の文書をこの順に指定する'
+        mock: なし
+        expected: '`["rules: a: name（int）", "rules: b: tags（str）", "rules: b: port（str）"]`'
+        exception: '-'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `mismatched_common_keys` | 型に合わない・strict・common_keys_of・TypeAdapter | 読み取り API の service.py の `common_keys_of`（合わないキーを除いて警告する） | 既存の判定を切り出す（配信元の検査と読み取りで判定を 1 か所にする。`common_keys_of` はこの関数で除くキーを決める） |
+    | `COMMON_KEY_ADAPTERS` | TypeAdapter・COMMON_KEY_ADAPTERS | 読み取り API の service.py の `COMMON_KEY_ADAPTERS` | 既存を移す（文書のストアが読み取り API に依存しないように、文書のストアの分類に配置する） |
+    | `mismatched_common_key_lines` | 同期のずれ・並べ替え・unresolved_related・duplicate_ids | 文書のストアの store.py の `check_sync` の各並びの組み立て | 新規作成（行の組み立てと並べ替えを `check_sync` から分け、このファイルに配置する） |
+  ファイルを分けた理由: fields.py と store.py は [パッケージ](id:MOD-1) の `モジュールの行数` の基準のモジュールで、行数を増やさない。共通のキーの型の判定は項目のパスの解釈と別の役割のため、fields.py に配置せずこのファイルに分ける
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:メタデータ
+  - name: action:検査
+id: MOD-354-1
