@@ -318,7 +318,8 @@ YAML として読めないファイルがあっても、そのファイルを除
 | `kind` | `create`（必須） | 種類（`documents[].id`）。スキーマと配置先を決める |
 | `id` | `update`・`replace`・`rename`（必須）、`create`（省略可） | 対象の文書の ID。`create` で省くと `ids.format` から作る（ID がパスの種類で `new_path` を指定したときは、正規化した `new_path` を ID にする。作成のパスを参照） |
 | `expected_version` | `update`・`replace`・`rename`（必須） | 読んだときのバージョン。`update` では項目のパスごとのハッシュも受ける |
-| `data` | `create`・`replace`（必須） | 文書の全項目 |
+| `data` | `create`（必須）・`replace`（`data` か `content` のどちらか 1 つが必須） | 文書の全項目 |
+| `content` | `replace` | 置き換えた後の文書のファイルの内容の全体（YAML の本文の文字列）。`data` と同時に指定できない。「本文の文字列の置き換え」を参照 |
 | `set` | `update` | 項目に値を入れる。オブジェクトは再帰的にマージし、配列と値は置き換える |
 | `unset` | `update` | 消す項目のパスの配列 |
 | `add_to` | `update` | 配列の項目の末尾へ要素を追加する。`x-key` を持つ配列に既にある `x-key` の値の要素も、違反にせず追加する |
@@ -429,6 +430,17 @@ mdmark の CLI が `PATH` に無いか、点検が端末の設定の `script_tim
 - 正規化した値が絶対パスか `..` を含むとき（配信元の外を指す）・種類の行の `paths` に該当しないか `exclude[]` に該当するとき・既にあるファイル（`records` を持つ行は無いファイル）を指すときは、`new_path` の違反の `InvalidArgumentError` で、何も書き込みません
 - `records` を持つ行の `create` は、指定した管理用の YAML の `records` の配列の末尾へ要素を追加します。`body_file` を持つ行でも `new_path` は管理用の YAML を指し、本文のファイルは `data` の `body_file` の列で指します
 - `commit` を指定した `create` でも指定できます
+
+### 本文の文字列の置き換え
+
+`replace` に `data` の代わりに `content` を指定すると、YAML の文書のファイルを `content` の文字列で置き換えます。
+コメント・キーの順・引用符の種類を、送信した文字列のまま残します。
+
+- `content` を受けるのは、1 ファイル 1 文書の行の YAML の文書だけです。`records` の行の文書と YAML でない文書は `InvalidArgumentError` です
+- `content` を解析した文書を、`data` の `replace` と同じ検査（スキーマ・`validators[]`・mdmark の点検・`expected_version`・直コミットの許可と秘密の値の検査）に合格させてから書き込みます
+- YAML として読み込めない `content` は、パスが `content`、決まりが `YAML として読み込めない（{行} 行目 {列} 列目: {理由}）` の `ValidationFailedError` です
+- `created`・`updated` を付ける配信元（Git 管理外と `storage.type: disk`）では、`content` のその 2 つのキーだけを書き換え、ほかの箇所は送信した文字列のまま書き込みます
+- `data` と `content` を両方指定したとき・どちらも指定していないときは `InvalidArgumentError` です。`replace` でない操作の `content` は、ほかの持てないキーと同じくツールの引数の検証のエラーです
 
 ### 改名
 

@@ -263,6 +263,14 @@ def test_build_openapi_when_problem() -> None:
     assert contents == [expected] * len(contents)
     assert "422" not in _status_codes(document)
     assert "HTTPValidationError" not in _keys(_at(document, "components", "schemas"))
+    schemas = _at(document, "components", "schemas")
+    assert "oneOf" in _keys(_at(schemas, "ProblemDetail"))
+    assert _at(schemas, "ProblemDetail", "discriminator", "propertyName") == "type"
+    assert _at(schemas, "BaseCommitUnusableErrorProblem", "properties", "reason", "enum") == [
+        "not_found",
+        "not_ancestor",
+    ]
+    assert _at(schemas, "PushRejectedErrorProblem", "properties", "reason", "type") == "string"
 
 
 def test_openapi_json() -> None:

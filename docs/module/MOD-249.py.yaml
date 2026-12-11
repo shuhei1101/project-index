@@ -5,6 +5,9 @@ tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: action:置換
+  - name: topic:yaml
+  - name: topic:本文
 functions:
   - name: apply_update
     title: 部分更新・置き換えの適用
@@ -56,6 +59,69 @@ functions:
       description: '`update`・`replace` 1 件を適用して検査し、通れば記録する'
     process: |-
       1. `update`・`replace` の場合、文書が無ければ近い ID を添えた `DocumentNotFoundError`。バージョンの確かめ（前回読んだ内容は会話の記録）。Git 管理外の配信元で、文書の種類の行の `write_dates` が真なら `updated` に `now` を入れ、`replace` は `created` を引き継ぐ
-      2. 以降は [作成の適用](id:MOD-248#functions[apply_create]) の手順 2〜7 と同じに進める
-      3. `update` は、オブジェクトの配列への書き戻しと操作を当てるに同じ空の `skipped` の並びを渡し、集めた並びを指定したキーへの戻し（`given` は書き戻しの前の操作）にかけて、成功した行の `skipped` に入れる
+      2. `replace` で `content` を持つ場合、オブジェクトの配列への書き戻し・列名への変換・`@body` の確認・本文のファイルの作成をせず、バージョンの確認の後に本文の文字列の内容（`_content_text`）を文書のパスの更新後の内容にして、本文のファイルは空のまま検査と記録（`check_and_commit`）へ進む
+      3. それ以外は [作成の適用](id:MOD-248#functions[apply_create]) の手順 2〜7 と同じに進める
+      4. `update` は、オブジェクトの配列への書き戻しと操作を当てるに同じ空の `skipped` の並びを渡し、集めた並びを指定したキーへの戻し（`given` は書き戻しの前の操作）にかけて、成功した行の `skipped` に入れる
+  - name: _content_text
+    title: 本文の文字列の内容
+    kind: 関数
+    container: project_index/features/write/op_update.py
+    usecase: 書き込み
+    role: 変換
+    summary: '`replace` の `content` を、書き込むファイルの内容にする'
+    scope: internal
+    args:
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: 置き換える文書の種類の行
+      - name: document
+        title: 文書
+        type: Document
+        required: true
+        passing: positional
+        description: 置き換える前の文書
+      - name: content
+        title: 本文の文字列
+        type: str
+        required: true
+        passing: positional
+        description: 操作の `content`
+      - name: now
+        title: 今の日時
+        type: datetime
+        required: true
+        passing: keyword
+        description: '`created`・`updated` に入れる日時'
+      - name: dates
+        title: 日時を付けるか
+        type: bool
+        required: true
+        passing: keyword
+        description: '`created`・`updated` を付けるか（`writes_dates` の値）'
+    returns:
+      type: str
+      description: 書き込むファイルの内容
+    process: |-
+      1. 文書の種類の行が `records` を持つなら、`path` が `content`、`rule` が `content の replace は 1 ファイル 1 文書の行の YAML の文書だけで受けます（{種類} は records の行の文書です）`、`fix` が `data で置き換えてください` の違反で `InvalidArgumentError` を送出する
+      2. `content` を `load_roundtrip`（ファイルは文書のパス）で読み込む。`YamlLoadError` なら、`path` が `content`、`rule` が `YAML として読み込めない（{行} 行目 {列} 列目: {理由}）`（行・列を持たない誤りは `YAML として読み込めない（{理由}）`）の違反で、メッセージが `検査に通らない操作があります: 1 件` の `ValidationFailedError` を送出する
+      3. `dates` が偽か、読み込んだ値が辞書でなければ、`content` をそのまま返却する（辞書でない内容は文書の検査が断る）
+      4. 読み込んだ辞書に `stamp_dates` を `replace` と文書の前の値で適用し、`dump_roundtrip`（`original` は `content`）の文字列を返却する
+    exceptions:
+      - name: InvalidArgumentError
+        condition: 文書の種類の行が `records` を持つ
+        message: '`引数が正しくありません: 1 件`'
+      - name: ValidationFailedError
+        condition: '`content` を YAML として読み込めない'
+        message: '`検査に通らない操作があります: 1 件`'
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 本文の文字列の内容（`_content_text`） | YAML として読み込めない・YamlLoadError・load_roundtrip・dump_roundtrip | 配信元の設定の行の確認の `_file_violation`（`{何}を YAML として読み込めない: {誤り}` の違反）、このファイルの `_update_content`（操作を当てた内容を作る） | 別に新規作成。`_file_violation` は配信元の設定が指すファイルの違反で、違反のパスと決まりの文言（行・列）が違う。`_update_content` は既にある値へ操作を当てる処理で、入力と意味が違う |
+    | `content` の `replace` の適用（`_replace_content`） | apply_update・check_and_commit・check_version | このファイルの `apply_update`（操作を当てる手順） | 別に新規作成。手順 2 の書き戻し・列名への変換・本文の処理を飛ばす分岐を `apply_update` から切り出し、`check_version`・`check_and_commit` は使い回す |

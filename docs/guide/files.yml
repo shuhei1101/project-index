@@ -90,6 +90,8 @@ files:
   tags:
   - topic:ツール
   - tool:mcp
+  - topic:本文
+  - action:置換
 - path: 管理のMCP.md
   visibility: public
   category: リファレンス

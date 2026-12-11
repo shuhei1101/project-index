@@ -43,7 +43,7 @@ request:
   location: body
   type: list[Operation]
   required: false
-  description: '`write_docs` の `operations` と同じ操作の並び。省くと空'
+  description: '`write_docs` の `operations` と同じ操作の並び（`replace` の `content` を含む）。省くと空'
 - name: deletes
   location: body
   type: 'list[{id: str, expectedVersion: str}]'
@@ -184,7 +184,7 @@ status_codes:
 - code: '200'
   condition: '書き込み・コミット・プッシュをした、`dryRun: true` で検査に合格した、または衝突して修正をブランチに残した（`conflict` を入れる）'
 - code: '400'
-  condition: 要求の型の検証に失敗した（`message` が無い・`writes`・`deletes` が両方とも空で `sourceConfig` も無い。`InvalidArgumentError`）
+  condition: 要求の型の検証に失敗した（`message` が無い・`writes`・`deletes` が両方とも空で `sourceConfig` も無い・`writes[]` の `replace` の `content` の指定が [文書の書き込み](id:IF-6) の制約「本文の文字列の置き換え」に合わない。`InvalidArgumentError`）
   notes: 起動の『例外の変換の登録』が problem+json にし、`errors[]` にキーのパスと理由を並べる
 - code: '403'
   condition: 別のオリジンの要求（`CrossOriginError`）、書き換わる文書の種類が配信元の設定の `direct_commit.kinds[]` にはあるが端末の設定の `write_api_kinds` に無いか、書き込みの API から直コミットできる種類が 1 つも無い（`DirectCommitNotPermittedError`）、`sourceConfig` を送ったが端末の設定の `write_api_config` か配信元の設定の `direct_commit.config` が `true` でない（`SourceConfigNotPermittedError`）、上書きできないブランチを指定した（`BranchNotAllowedError`）、書き換わる文書に SQLite の表の行の種類がある（`ReadOnlyKindError`）
@@ -194,7 +194,7 @@ status_codes:
 - code: '409'
   condition: 文書か配信元の設定のバージョンが取り込んだ後の今のバージョンと違う（`VersionMismatchError`）、直コミットを使用できない配信元（`DirectCommitNotConfiguredError`）、`sourceConfig` を送った配信元の端末の設定の `config` が `project-index.yaml` 1 つでない（`SourceConfigSplitError`）、コミットするブランチのワークツリーが無い（`CommitWorktreeNotFoundError`）、ワークツリーに未プッシュのコミット（`UnpushedCommitsError`）・書き込むファイルに未コミットの変更（`UncommittedChangesError`）がある、削除する文書が参照されている（`DocumentReferencedError`）、プッシュが 2 回断られた（`PushRejectedError`）、`baseCommit` がクローンに無いかコミットするブランチの祖先でない（`BaseCommitUnusableError`）
 - code: '422'
-  condition: '検査に合格しない（`ValidationFailedError`。配信元の設定の `direct_commit.kinds[]` に無い種類の文書が書き換わる・`body: false` の種類の本文のファイルが書き換わる・作られる・移る・削除される・秘密の値を含む・配信元の設定の書き換えられないキーが変わる・書き換えた後の配信元の設定がスキーマか起動の検証に合格しないも同じ）'
+  condition: '検査に合格しない（`ValidationFailedError`。配信元の設定の `direct_commit.kinds[]` に無い種類の文書が書き換わる・`body: false` の種類の本文のファイルが書き換わる・作られる・移る・削除される・秘密の値を含む・配信元の設定の書き換えられないキーが変わる・書き換えた後の配信元の設定がスキーマか起動の検証に合格しない・`writes[]` の `replace` の `content` を YAML として読み込めないも同じ）'
   notes: '`errors[]` に、`writes`・`deletes` の別と添字・項目のパス・決まり・直し方を全て並べる'
 - code: '500'
   condition: '`generators[]` が失敗した（`DirectCommitGeneratorError`）'
@@ -204,7 +204,7 @@ status_codes:
   notes: 書き込んだファイルと生成物を戻した後に返却する
 - code: '504'
   condition: 書き込みの期限を過ぎた（`WriteDeadlineExceededError`）
-error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`）
+error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`・`kinds`・`reason` など）。応答のスキーマは制約「problem+json のスキーマ」、例外ごとの拡張メンバーと型は補足「problem+json の拡張メンバー」
 constraints:
 - item: オリジンの確認
   constraint: 端末の設定の API と同じ `require_same_origin` で確かめる
@@ -259,6 +259,9 @@ constraints:
   constraint: '`baseCommit` を添えた要求が、配信元の設定の `VersionMismatchError` か検査の `ValidationFailedError` で断られたときも制約「衝突の判定」の衝突にする。制約「書き換えられないキー」は、今の `origin/{コミットするブランチ}` の `project-index.yaml` と比べ、違えば衝突にせず断る'
 - item: OpenAPI
   constraint: 要求のスキーマは `schemas/openapi.json` の `components.schemas.CommitDocumentsBody`、応答のスキーマは `components.schemas.CommitDocumentsResponse`
+- item: problem+json のスキーマ
+  constraint: OpenAPI の 4XX・5XX の応答のスキーマは、例外ごとの problem+json のスキーマを `type`（`urn:project-index:error:{例外名}`）で判別する `oneOf` にする。例外ごとのスキーマは、共通のキー（`type`・`title`・`status`・`detail`・`nextSteps`）と、その例外が返却する拡張メンバーだけを型つきで持つ。同じ名前のキーも例外ごとの型で宣言する（`reason` は `BaseCommitUnusableError` だけ `Literal["not_found", "not_ancestor"]`、ほかは `str`）
+  notes: 書き込みの API の例外は補足「problem+json の拡張メンバー」の表のとおり。読み取り API・端末の設定の API が返却する例外も同じ `oneOf` に含め、例外のフィールドをそのまま拡張メンバーの型にする
 flows:
 - name: 正常系
   summary: 書き込みと削除を 1 つのコミットにまとめてプッシュする
@@ -927,6 +930,70 @@ flows:
   - 409 で、`files` に端末の設定の `config` のパスの並びがある
   - リモートとワークツリーと重ねる YAML は変わらない
   test: test_error_when_source_config_split
+- name: 正常系（YAML の本文の文字列で置き換える）
+  summary: '`writes` の `replace` の `content` をそのまま書き込んでコミットする'
+  setup:
+  - name: Mock
+    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+  - name: 配信元
+    description: 正常系の sample
+  - name: 文書
+    description: '`develop` にコミット済みの種類 `note` の文書 n1 と、そのバージョン'
+  - name: 入力
+    description: '`writes` に n1 の `replace`（`expected_version` と `content`）、`message`'
+    notes: '`content` は n1 の全項目を持ち、引用符の無い日付・行末のコメント・単一引用符の値を含む'
+  flow: |-
+    <!-- map: {"title": "正常系（YAML の本文の文字列で置き換える）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant C as クライアント
+      participant E as POST /sources/{source}/commits
+      participant WT as develop のワークツリー
+      participant R as リモート
+
+      C->>E: writes（n1 の replace, content）, message
+      E->>E: content を解析し、write_docs と同じ検査をする
+      E->>WT: n1 のファイルに content を書き込み、コミットする
+      E->>R: develop をプッシュする
+      E-->>C: 200 applied, results, commit
+    ```
+
+    <!-- /map -->
+  expected:
+  - 200 で `applied` が `true`、`results` に n1 の `replaced` がある
+  - リモートの `develop` の n1 のファイルが `content` と 1 文字も違わない
+  test: test_normal_when_replace_content
+- name: 異常系（YAML として読み込めない本文・422）
+  summary: 読み込めない `content` を、行と列を持つ違反で断る
+  setup:
+  - name: Mock
+    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+  - name: 配信元
+    description: 正常系の sample
+  - name: 文書
+    description: '`develop` にコミット済みの種類 `note` の文書 n1 と、そのバージョン'
+  - name: 入力
+    description: '`writes` に n1 の `replace`（YAML として読み込めない `content`）、`message`'
+    notes: '3 行目の値に `: ` を 2 つ持つ（`summary: b: c`）'
+  flow: |-
+    <!-- map: {"title": "異常系（YAML として読み込めない本文・422）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant C as クライアント
+      participant E as POST /sources/{source}/commits
+
+      C->>E: writes（n1 の replace, 読み込めない content）, message
+      E->>E: content の解析に失敗する
+      E-->>C: 422 ValidationFailedError
+    ```
+
+    <!-- /map -->
+  expected:
+  - 422 の `application/problem+json` で、`errors[]` に `writes[0]` の `content` のパスと `3 行目 11 列目` を含む理由がある
+  - n1 は変わらず、リモートとワークツリーは変わらない
+  test: test_error_when_replace_content_unparseable
 test_file: tests/integration/server/test_commit_documents.py
 visibility: internal
 tags:
@@ -936,6 +1003,9 @@ tags:
 - name: tool:git
 - name: tool:dev-docs
 - name: tool:openapi
+- name: topic:yaml
+- name: topic:エラー
+- name: action:置換
 refs:
 - to: IF-6
   type: references
@@ -943,3 +1013,39 @@ refs:
 - to: IF-7
   type: references
   when: 削除と参照の除外の決まりを確認するときに参照する。
+notes:
+  problem+json の拡張メンバー: |-
+    書き込みの API が返却する例外ごとの拡張メンバー（`type`・`title`・`status`・`detail`・`nextSteps` 以外）と型。
+    `errors[]` は `violations` を持つ例外だけが持ち、`violations` の要素を `path`・`reason`・`fix` にしたもの。
+
+    <!-- table: {"kind": "data"} -->
+
+    | 例外 | ステータス | 拡張メンバーと型 |
+    | --- | --- | --- |
+    | `InvalidArgumentError` | 400 | `violations: list[Violation]`・`errors: list[ProblemFieldError]` |
+    | `CrossOriginError` | 403 | なし |
+    | `DirectCommitNotPermittedError` | 403 | `sourceId: str`・`kinds: list[str]` |
+    | `SourceConfigNotPermittedError` | 403 | `sourceId: str`・`missing: list[Literal["write_api_config", "direct_commit.config"]]` |
+    | `BranchNotAllowedError` | 403 | `branch: str`・`allowed: list[str]` |
+    | `ReadOnlyKindError` | 403 | `kind: str`・`positions: list[str]` |
+    | `UnknownSourceError` | 404 | `sourceId: str` |
+    | `SourceNotServedError` | 404 | `violations: list[Violation]`・`errors: list[ProblemFieldError]`・`disabled: bool` |
+    | `DocumentNotFoundError` | 404 | `missing: list[str]`・`candidates: dict[str, list[str]]` |
+    | `VersionMismatchError` | 409 | `docId: str`・`current: str`・`diff: str`・`violations: list[Violation]`・`errors: list[ProblemFieldError]` |
+    | `DirectCommitNotConfiguredError` | 409 | `sourceId: str`・`reason: str` |
+    | `SourceConfigSplitError` | 409 | `sourceId: str`・`files: list[str]` |
+    | `CommitWorktreeNotFoundError` | 409 | `branch: str` |
+    | `UnpushedCommitsError` | 409 | `worktree: str`・`ahead: int`・`behind: int` |
+    | `UncommittedChangesError` | 409 | `paths: list[str]` |
+    | `DocumentReferencedError` | 409 | `docId: str`・`referrers: list[str]` |
+    | `PushRejectedError` | 409 | `reason: str` |
+    | `BaseCommitUnusableError` | 409 | `baseCommit: str`・`reason: Literal["not_found", "not_ancestor"]` |
+    | `ValidationFailedError` | 422 | `violations: list[Violation]`・`errors: list[ProblemFieldError]` |
+    | `DirectCommitGeneratorError` | 500 | `script: str`・`reason: str` |
+    | `FetchFailedError` | 502 | `stderr: str` |
+    | `PushFailedError` | 502 | `stderr: str`・`unknown: bool`・`commit: str` |
+    | `WriteDeadlineExceededError` | 504 | `deadlineSec: float`・`elapsedSec: float` |
+
+    <!-- /table -->
+
+    `Violation` は `path: str`・`rule: str`・`fix: str`・`index: int | None`・`doc: str | None`、`ProblemFieldError` は `path: str`・`reason: str`・`fix: str | None`。

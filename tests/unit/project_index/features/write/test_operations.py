@@ -81,3 +81,47 @@ def test_operation_when_key_not_allowed() -> None:
     # 実行・検証
     with pytest.raises(ValidationError, match="set"):
         adapter.validate_python(value)
+
+
+def test_check_operations_when_replace_content() -> None:
+    """`content` だけを持つ `replace`（正常系）。"""
+    # 準備
+    operations: list[Operation] = [
+        ReplaceOp(op="replace", id="a", expected_version="v1", content="id: a\nname: A\n"),
+    ]
+    # 実行
+    result = check_operations(operations)
+    # 検証
+    assert result is None
+
+
+def test_check_operations_when_replace_data_and_content() -> None:
+    """`replace` の `data`・`content` が両方ある・両方無い（異常系）。"""
+    # 準備
+    operations: list[Operation] = [
+        ReplaceOp(
+            op="replace",
+            id="a",
+            expected_version="v1",
+            data={"id": "a"},
+            content="id: a\n",
+        ),
+        ReplaceOp(op="replace", id="a", expected_version="v1"),
+    ]
+    # 実行・検証
+    with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+        check_operations(operations)
+    assert [violation.path for violation in exc_info.value.violations] == [
+        "operations[0].content",
+        "operations[1].data",
+    ]
+
+
+def test_operation_when_content_not_replace() -> None:
+    """`replace` でない操作の `content`（異常系）。"""
+    # 準備
+    adapter: TypeAdapter[Operation] = TypeAdapter(Operation)
+    value = {"op": "update", "id": "a", "expected_version": "v1", "content": "id: a\n"}
+    # 実行・検証
+    with pytest.raises(ValidationError, match="content"):
+        adapter.validate_python(value)

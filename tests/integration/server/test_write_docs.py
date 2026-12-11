@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 import os
 import sys
 import time
@@ -5008,3 +5009,119 @@ def test_error_when_flow_mapping_split_key_remains(
     assert "ValidationFailedError" in result.text
     assert "operations[0].items[0].000 万円を失った" in result.text
     assert target.read_text(encoding="utf-8") == SPLIT_FLOW_DOC
+
+
+# 文書 1 の全項目を持ち、引用符の無い日付・行末のコメント・単一引用符の値・今のファイルと違うキーの順を含む本文
+CONTENT_DOC_1 = (
+    "name: '文書 1: 本文で置き換え'  # 単一引用符の値\n"
+    "id: doc-1\n"
+    "description: 本文の文字列\n"
+    "last_reviewed: 2026-11-03\n"
+    "tags: [a]\n"
+)
+# 3 行目の値に `: ` を 2 つ持つ、YAML として読み込めない本文
+UNPARSEABLE_CONTENT = "id: doc-1\nname: 文書 1\nsummary: b: c\n"
+
+
+def test_normal_when_replace_content(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+) -> None:
+    """YAML の本文の文字列で置き換える（正常系）。"""
+    # 準備
+    source, env, worktree = _setup(make_source, make_server, add_worktree)
+    target = worktree / "docs" / "doc-1.yaml"
+    operation = {
+        "op": "replace",
+        "id": "doc-1",
+        "expected_version": _version(target),
+        "content": CONTENT_DOC_1,
+    }
+    # 実行
+    result = env.call(
+        "write_docs", cwd=str(source.folder), worktree=str(worktree), operations=[operation]
+    )
+    # 検証
+    item = dig(result.data, "results", 0)
+    assert not result.is_error, result.text
+    assert dig(item, "status") == "replaced"
+    assert dig(item, "version")
+    assert dig(item, "diff")
+    assert target.read_text(encoding="utf-8") == CONTENT_DOC_1
+    assert load_yaml(target.read_text(encoding="utf-8"))["last_reviewed"] == datetime.date(
+        2026, 11, 3
+    )
+
+
+def test_error_when_replace_content_unparseable(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+) -> None:
+    """YAML として読み込めない本文の文字列を断る（異常系）。"""
+    # 準備
+    source, env, worktree = _setup(make_source, make_server, add_worktree)
+    target = worktree / "docs" / "doc-1.yaml"
+    before = target.read_text(encoding="utf-8")
+    operation = {
+        "op": "replace",
+        "id": "doc-1",
+        "expected_version": _version(target),
+        "content": UNPARSEABLE_CONTENT,
+    }
+    # 実行
+    result = env.call(
+        "write_docs", cwd=str(source.folder), worktree=str(worktree), operations=[operation]
+    )
+    # 検証
+    assert result.is_error
+    assert "ValidationFailedError" in result.text
+    assert "operations[0].content" in result.text
+    assert "3 行目 11 列目" in result.text
+    assert target.read_text(encoding="utf-8") == before
+
+
+def test_error_when_replace_content_invalid_argument(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    sample_config_text: Callable[..., str],
+) -> None:
+    """本文の文字列を受けない組み合わせと文書を断る（異常系）。"""
+    # 準備
+    files = _notes_files(sample_file_set, sample_config_text)
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    target = worktree / "docs" / "doc-1.yaml"
+    notes = worktree / "notes" / "index.yaml"
+    before = (target.read_text(encoding="utf-8"), notes.read_text(encoding="utf-8"))
+    version = _version(target)
+    note_version = value_hash([{"id": "n1", "path": "n1.md"}, NOTE_1])
+    content = "id: doc-1\nname: 文書 1\n"
+    operations = [
+        {"op": "replace", "id": "doc-1", "expected_version": version, "data": {"id": "doc-1"}}
+        | {"content": content},
+        {"op": "replace", "id": "doc-1", "expected_version": version},
+        _update("doc-1", version, content=content),
+        {"op": "replace", "id": "n1", "expected_version": note_version, "content": "id: n1\n"},
+    ]
+    arguments = {"cwd": str(source.folder), "worktree": str(worktree)}
+    # 実行
+    results = [
+        env.call("write_docs", operations=[operation], **arguments) for operation in operations
+    ]
+    # 検証
+    assert [result.is_error for result in results] == [True] * 4
+    assert ["InvalidArgumentError" in result.text for result in results] == [
+        True,
+        True,
+        False,
+        True,
+    ]
+    assert "operations[0].content" in results[0].text
+    assert "operations[0].data" in results[1].text
+    assert "update.content" in results[2].text
+    assert "Extra inputs are not permitted" in results[2].text
+    assert "records" in results[3].text
+    assert (target.read_text(encoding="utf-8"), notes.read_text(encoding="utf-8")) == before

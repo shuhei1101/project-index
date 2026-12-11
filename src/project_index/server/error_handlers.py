@@ -2,22 +2,45 @@
 
 from __future__ import annotations
 
+import dataclasses
+import functools
+import importlib
 import logging
-from typing import TYPE_CHECKING, Literal
+import operator
+import types
+from pathlib import Path
+from typing import (
+    TYPE_CHECKING,
+    Annotated,
+    Literal,
+    Union,
+    cast,
+    get_args,
+    get_origin,
+    get_type_hints,
+)
 
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, RootModel, create_model
 from pydantic.alias_generators import to_camel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from project_index.shared.api_model import ApiModel
-from project_index.shared.errors import InvalidArgumentError, ProjectIndexError
+from project_index.shared.errors import (
+    DecisionNotFoundError,
+    DocumentNotFoundError,
+    InvalidArgumentError,
+    ProjectIndexError,
+    RefNotFoundError,
+    SourceNotServedError,
+    UnknownSourceError,
+)
 from project_index.shared.narrowing import is_dict, is_list
 from project_index.shared.schema_check import format_path
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
     from fastapi import FastAPI, Request
 
@@ -27,6 +50,13 @@ PROBLEM_TYPE_BASE = "urn:project-index:error:"
 PROBLEM_JSON = "application/problem+json"
 BAD_REQUEST = 400
 NOT_PARSEABLE_PARTS = ("body", "query", "path")
+# `ProjectIndexError` の子クラスを定義するモジュール（`problem_errors` が集める前に読み込む）
+ERROR_MODULES = (
+    "project_index.shared.errors",
+    "project_index.shared.commit_errors",
+    "project_index.shared.settings",
+    "project_index.features.settings.types",
+)
 
 
 class ProblemFieldError(ApiModel):
@@ -37,22 +67,132 @@ class ProblemFieldError(ApiModel):
     fix: str | None = None
 
 
-class ProblemDetail(ApiModel):
-    """problem+json の本文のキー（例外ごとの `details()` のキーも持つ）。"""
+class ProblemBase(ApiModel):
+    """例外ごとの problem+json の本文のモデルの基底（宣言していない拡張メンバーを断る）。"""
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="forbid")
 
     type: str
     title: str
     status: int
     detail: str
     next_steps: list[str] = Field(default=[])
-    errors: list[ProblemFieldError] | None = None
-    missing: Literal["source", "not_served", "ref", "doc"] | None = None
-    value: str | None = None
-    argument: str | None = None
-    disabled: bool | None = None
-    current: str | None = None
+
+
+class HttpErrorProblem(ProblemBase):
+    """ルートの無いパスなど、`HTTPException` の problem+json の本文。"""
+
+    type: Literal["urn:project-index:error:HttpError"]  # pyright: ignore[reportIncompatibleVariableOverride]
+
+
+# ルートが 404 の problem+json に加える `missing`・`value` の型
+PROBLEM_ROUTE_FIELDS: dict[type[ProjectIndexError], dict[str, object]] = {
+    UnknownSourceError: {"missing": Literal["source"], "value": str},
+    SourceNotServedError: {"missing": Literal["not_served"], "value": str},
+    RefNotFoundError: {"missing": Literal["ref"]},
+    DocumentNotFoundError: {"missing": Literal["doc"], "value": str},
+    DecisionNotFoundError: {"missing": Literal["doc"], "value": str},
+}
+
+
+def _field_default(item: dataclasses.Field[object]) -> object:
+    """dataclass の項目の既定値を、モデルの項目の既定値にする（無ければ必須）。"""
+    if item.default is not dataclasses.MISSING:
+        return item.default
+    if item.default_factory is not dataclasses.MISSING:
+        return Field(default_factory=item.default_factory)
+    return ...
+
+
+@functools.cache
+def _problem_dataclass(data_type: type) -> type[ApiModel]:
+    """dataclass を、項目の型を本文の型にした camelCase のモデルにする。"""
+    hints = get_type_hints(data_type)
+    definitions: dict[str, object] = {
+        item.name: (_problem_type(hints[item.name]), _field_default(item))
+        for item in dataclasses.fields(data_type)
+    }
+    model = create_model(f"Problem{data_type.__name__}", __base__=ApiModel, **definitions)  # pyright: ignore[reportCallIssue, reportArgumentType, reportUnknownVariableType]
+    return cast("type[ApiModel]", model)
+
+
+def _union(*hints: object) -> object:
+    """型を `|` でつないだユニオンの型を返却する。"""
+    join = cast("Callable[[object, object], object]", operator.or_)
+    return functools.reduce(join, hints)
+
+
+def _problem_type(hint: object) -> object:
+    """例外の項目の型を、problem+json の本文の型にする。"""
+    if isinstance(hint, type) and dataclasses.is_dataclass(hint):
+        return _problem_dataclass(hint)
+    if hint is Path:
+        return str
+    origin = get_origin(hint)
+    if origin is None or origin is Literal:
+        return cast("object", hint)
+    arguments = tuple(_problem_type(argument) for argument in get_args(hint))
+    if origin in {Union, types.UnionType}:
+        return _union(*arguments)
+    return types.GenericAlias(cast("type", origin), arguments)
+
+
+@functools.cache
+def problem_model(error_type: type[ProjectIndexError]) -> type[ProblemBase]:
+    """例外のクラスから、その例外の problem+json の本文のモデルを作る。"""
+    hints = get_type_hints(error_type)
+    base = {item.name for item in dataclasses.fields(ProjectIndexError)}
+    definitions: dict[str, tuple[object, object]] = {
+        item.name: (_problem_type(hints[item.name]), _field_default(item))
+        for item in dataclasses.fields(error_type)
+        if item.name not in base
+    }
+    if "violations" in definitions:
+        definitions["errors"] = (list[ProblemFieldError] | None, None)
+    for name, route_type in PROBLEM_ROUTE_FIELDS.get(error_type, {}).items():
+        if name in definitions:
+            field_type, default = definitions[name]
+            definitions[name] = (_union(field_type, route_type), default)
+        else:
+            definitions[name] = (_union(route_type, None), None)
+    type_value = f"{PROBLEM_TYPE_BASE}{error_type.__name__}"
+    definitions["type"] = (Literal[type_value], ...)  # pyright: ignore[reportInvalidTypeForm]
+    model = create_model(  # pyright: ignore[reportCallIssue, reportUnknownVariableType]
+        f"{error_type.__name__}Problem",
+        __base__=ProblemBase,
+        **definitions,  # pyright: ignore[reportArgumentType]
+    )
+    return cast("type[ProblemBase]", model)
+
+
+def _subclasses(error_type: type[ProjectIndexError]) -> list[type[ProjectIndexError]]:
+    """例外のクラスを継承した全てのクラスを返却する。"""
+    children = error_type.__subclasses__()
+    return [*children, *(grandchild for child in children for grandchild in _subclasses(child))]
+
+
+def problem_errors() -> tuple[type[ProjectIndexError], ...]:
+    """失敗の応答のスキーマを作る `ProjectIndexError` の子クラスを、クラス名の順に返却する。"""
+    for module in ERROR_MODULES:
+        importlib.import_module(module)
+    # パッケージの外（テストなど）で定義した子クラスは本文のスキーマに含めない
+    package = f"{__name__.split('.', maxsplit=1)[0]}."
+    found = {
+        error_type
+        for error_type in _subclasses(ProjectIndexError)
+        if error_type.__module__.startswith(package)
+    }
+    return tuple(sorted(found, key=lambda error_type: error_type.__name__))
+
+
+_PROBLEM_MODELS = (
+    *(problem_model(error_type) for error_type in problem_errors()),
+    HttpErrorProblem,
+)
+
+
+class ProblemDetail(RootModel[Annotated[Union[_PROBLEM_MODELS], Field(discriminator="type")]]):  # noqa: UP007  # pyright: ignore[reportInvalidTypeForm]
+    """problem+json の本文（例外ごとのモデルを `type` で判別する）。"""
 
 
 PROBLEM_RESPONSES: dict[int | str, dict[str, object]] = {

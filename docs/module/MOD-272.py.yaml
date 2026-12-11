@@ -119,7 +119,7 @@ functions:
         summary: 失敗の応答を problem+json で記載する
         condition: 引数なしで呼ぶ
         mock: なし
-        expected: 全ての操作の応答に `4XX`・`5XX` があり、`content` が `application/problem+json` だけで `ProblemDetail` を指す。`422` と `HTTPValidationError` を持たない
+        expected: '全ての操作の応答に `4XX`・`5XX` があり、`content` が `application/problem+json` だけで `ProblemDetail` を指す。`ProblemDetail` が `discriminator.propertyName` を `type` にした `oneOf` で、`BaseCommitUnusableErrorProblem` の `reason` が `enum: [not_found, not_ancestor]`、`PushRejectedErrorProblem` の `reason` が `string`。`422` と `HTTPValidationError` を持たない'
       - name: test_build_openapi_when_factory_defaults
         case: 正常
         summary: '`default_factory` の既定値を `default` で記載する'

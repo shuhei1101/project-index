@@ -14,6 +14,9 @@
 
 読み取り API・端末の設定の API・書き込みの API の入出力は、OpenAPI の文書としてリポジトリの `schemas/openapi.json` に配置しています。
 応答のスキーマはモデルの既定値を `default` に持ち、失敗の応答（`4XX`・`5XX`）は `application/problem+json` の `ProblemDetail` です。
+`ProblemDetail` は、例外ごとのスキーマを `type`（`urn:project-index:error:{例外名}`）で判別する `oneOf` です。
+例外ごとのスキーマは、共通のキー（`type`・`title`・`status`・`detail`・`nextSteps`）と、その例外が返却する拡張メンバー（`kinds`・`reason`・`errors[]` など）だけを型つきで持ちます。
+同じ名前のキーも例外ごとの型で、`reason` は `BaseCommitUnusableError` だけ `not_found`・`not_ancestor` の 2 つの値で、ほかの例外は文字列です。
 配列・辞書の既定値（`[]`・`{}`）も `default` に持ちます。
 端末の設定の行の `direct_commit` は、要求（`PUT`・`POST /settings/sources` の本文の行・`PATCH /settings/sources/{id}` の `source`）では snake_case のキーの `SourceDirectCommit`、`GET /settings/sources` の応答の `sources[].directCommit` では camelCase のキーの `SettingsSourceDirectCommit` です。
 operationId は `{タグ}-{名前}`（`read-list_documents` など）です。
@@ -83,6 +86,8 @@ operationId は `{タグ}-{名前}`（`read-list_documents` など）です。
 直コミットできるのは、端末の設定の `sources[].direct_commit.write_api_kinds` に記載し、配信元の設定の `direct_commit.kinds[]` にもある種類の文書だけです（[設定](./設定.md)）。
 配信元の設定で本文の直コミットを断る種類（`body: false`）は、本文のファイルが書き換わる・作られる・移る・削除される操作を 1 つでも含む要求を、要求全体で 422 で断ります。
 書き込みと削除で書き換わる文書（参照を外す参照元を含む）が 1 つでも検査に合格しないか許可していない種類なら、どの文書も書き込まず、リモートも変えません。
+`writes[]` の `replace` は、`data` の代わりに `content`（YAML の本文の文字列）を受け、その文字列のままファイルに書き込みます（[文書のMCP](./文書のMCP.md) の「本文の文字列の置き換え」）。
+`content` の指定の誤りは 400、YAML として読み込めない `content` は 422 です。
 本文には `message`（コミットの説明）が必須で、`branch`（上書きするブランチ）・`onReferenced`（`fail`・`unlink`）を指定できます。
 応答は `applied`・`results[]`（`kind` が `write`・`delete`）・`unlinked[]`・`commit`（`sha`・`branch`・`retried`）・`conflict` です。
 
