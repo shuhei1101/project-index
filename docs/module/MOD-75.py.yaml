@@ -167,7 +167,7 @@ classes:
             case: 正常
             summary: 通す時点とキャッシュ
             condition: '`on: [read]` の検査と `on: [write]` の検査を持つ行で、同じ文書を `on="read"` で 2 回'
-            mock: '`run_script`（呼ばれた数を数える）'
+            mock: '`run_script_at`（呼ばれた数を数える）'
             expected: '`read` の検査だけが 1 回呼ばれる'
             exception: '-'
           - name: test_document_checker_check_when_script_fails
@@ -215,50 +215,50 @@ classes:
             case: 正常
             summary: 検査の行を変えると動かし直す
             condition: 同じ文書を `on="read"` で、`check` の `run` だけが違う 2 つの配信元の設定の読み書きの場所で 1 回ずつ、続けて 1 つ目の場所でもう 1 回
-            mock: '`run_script`（呼ばれた数を数える）'
-            expected: '`run_script` が 2 回呼ばれる（3 回目は 1 回目のキャッシュを使う）'
+            mock: '`run_script_at`（呼ばれた数を数える）'
+            expected: '`run_script_at` が 2 回呼ばれる（3 回目は 1 回目のキャッシュを使う）'
           - name: test_document_checker_check_when_script_file_changed
             case: 正常
             summary: ワークツリーのスクリプトを書き換えると動かし直す
             condition: ワークツリーを指す読み書きの場所で同じ文書を `on="read"` で 2 回呼び、続けて `run` が指すスクリプトのファイルを書き換えて 1 回、さらに同じフォルダのサブフォルダのファイルを書き換えて 1 回、最後に `__pycache__` にファイルを置いて 1 回。書き換えはどれも大きさを変える
-            mock: '`run_script`（呼ばれた数を数える）'
-            expected: '`run_script` が 3 回呼ばれる（2 回目と `__pycache__` の後の 5 回目はキャッシュを使う）'
+            mock: '`run_script_at`（呼ばれた数を数える）'
+            expected: '`run_script_at` が 3 回呼ばれる（2 回目と `__pycache__` の後の 5 回目はキャッシュを使う）'
           - name: test_document_checker_check_when_worktree_and_main_clone
             case: 正常
             summary: ワークツリーとクローン本体のキャッシュを分ける
             condition: 行・スクリプト・文書が同じで、`worktree` があるものと無いもの（`config_commit` あり）の 2 つの読み書きの場所で `on="read"` を 1 回ずつ
-            mock: '`run_script`（呼ばれた数を数える）'
-            expected: '`run_script` が 2 回呼ばれる'
+            mock: '`run_script_at`（呼ばれた数を数える）'
+            expected: '`run_script_at` が 2 回呼ばれる'
           - name: test_document_checker_check_when_config_commit_changed
             case: 正常
             summary: クローン本体のスクリプトを取り出す commit が進むと動かし直す
             condition: クローン本体を指す読み書きの場所で `config_commit` を `a` にして `on="read"` を 2 回、`b` に変えて 1 回
-            mock: '`run_script`（呼ばれた数を数える）'
-            expected: '`run_script` が 2 回呼ばれる'
+            mock: '`run_script_at`（呼ばれた数を数える）'
+            expected: '`run_script_at` が 2 回呼ばれる'
           - name: test_document_checker_check_when_script_folder_ignored
             case: 正常
             summary: Git が無視するファイルの書き換えでは動かし直さない
             condition: Git の配信元のワークツリーで、`.gitignore` が `scripts/node_modules/` を無視する。同じ文書を `on="read"` で 1 回呼び、`scripts/node_modules/a.js` を書き換えて 1 回、commit していない `scripts/new.py` を置いて 1 回
-            mock: '`run_script`（呼ばれた数を数える）'
-            expected: '`run_script` が 2 回呼ばれる（無視するファイルの後はキャッシュを使い、追跡していないが無視していないファイルの後は動かす）'
+            mock: '`run_script_at`（呼ばれた数を数える）'
+            expected: '`run_script_at` が 2 回呼ばれる（無視するファイルの後はキャッシュを使い、追跡していないが無視していないファイルの後は動かす）'
           - name: test_document_checker_check_when_script_folder_has_broken_link
             case: 正常
             summary: 状態を取れないファイルがあってもキーを作れる
             condition: Git の管理外の配信元で、スクリプトのフォルダにリンク先の無いシンボリックリンクを置き、同じ文書を `on="read"` で 2 回
-            mock: '`run_script`（呼ばれた数を数える）'
-            expected: 例外を送らず、`run_script` が 1 回呼ばれる
+            mock: '`run_script_at`（呼ばれた数を数える）'
+            expected: 例外を送らず、`run_script_at` が 1 回呼ばれる
           - name: test_document_checker_check_when_stamps_shared
             case: 正常
             summary: 1 回の要求の中でスクリプトの状態を使い回す
             condition: ワークツリーを指す読み書きの場所で、違う 2 件の文書を同じ `stamps` を渡して `on="read"` で 1 回ずつ
-            mock: '検査の service.py が import する `script_stamp`（呼ばれた数を数える）・`run_script`'
+            mock: '検査の service.py が import する `script_stamp`（呼ばれた数を数える）・`run_script_at`'
             expected: '`script_stamp` が 1 回だけ呼ばれる'
           - name: test_document_checker_check_when_script_outside_repository
             case: 正常
             summary: Git のリポジトリの外のスクリプトを指す `run` でもキーを作れる
             condition: Git の配信元のワークツリーで、`run` がリポジトリの外のフォルダのスクリプト（`../shared/check.py`）を指す。同じ文書を `on="read"` で 1 回呼び、そのスクリプトを書き換えて 1 回
-            mock: '`run_script`（呼ばれた数を数える）'
-            expected: 例外を送らず、`run_script` が 2 回呼ばれる（リポジトリの外のフォルダはたどって状態を作る）
+            mock: '`run_script_at`（呼ばれた数を数える）'
+            expected: 例外を送らず、`run_script_at` が 2 回呼ばれる（リポジトリの外のフォルダはたどって状態を作る）
           - name: test_document_checker_check_when_new_path_id
             case: 正常
             summary: ID がパスの新規の文書は ids.format を確かめない
@@ -428,7 +428,7 @@ classes:
             case: 正常
             summary: 削除の時点の検査だけを環境変数つきで実行する
             condition: '`on: [delete]` の検査と `on: [write]` の検査を持つ行で、`delete_ids=["a", "b"]`'
-            mock: '`run_script`（受けた `env` を記録する偽物）'
+            mock: '`run_script_at`（受けた `env` を記録する偽物）'
             expected: '`delete` の検査だけが 1 回呼ばれ、`env` が `{"PROJECT_INDEX_VALIDATE_ON": "delete", "PROJECT_INDEX_DELETE_IDS": "a\nb"}`'
             exception: '-'
           - name: test_document_checker_check_delete_when_violation
