@@ -423,6 +423,7 @@ def test_get_document(
     assert response.metadata.common_keys.model_dump(exclude_unset=True) == {"id": "a", "name": "A"}
     assert response.markdown is None
     assert calls == []
+    assert response.content == "id: a\nname: A\n"
 
 
 def test_get_document_item_versions(make_view_env: Callable[..., SimpleNamespace]) -> None:
@@ -457,6 +458,7 @@ def test_get_document_when_body_path(make_view_env: Callable[..., SimpleNamespac
     assert response.value == {"path": "guide.md"}
     assert response.body == "# Guide\n"
     assert response.body_path == "notes/guide.md"
+    assert response.content is None
 
 
 def test_get_document_when_doc_id(make_view_env: Callable[..., SimpleNamespace]) -> None:
@@ -475,6 +477,7 @@ def test_get_document_when_doc_id(make_view_env: Callable[..., SimpleNamespace])
     assert response.value == {"id": "term-2", "name": "beta"}
     assert response.metadata is not None
     assert response.metadata.id == "term-2"
+    assert response.content is None
 
 
 def test_get_document_when_converter(
@@ -510,6 +513,24 @@ def test_get_document_when_yaml_broken(make_view_env: Callable[..., SimpleNamesp
     assert error is not None
     assert error.file == "docs/a.yaml"
     assert error.line is not None
+    assert response.content == "a: [1\n"
+
+
+def test_get_document_when_not_utf8(make_view_env: Callable[..., SimpleNamespace]) -> None:
+    """UTF-8 で読めないファイルの取得（正常系）。"""
+    # 準備
+    env = make_view_env({"docs/a.yaml": ""})
+    (env.root / "docs" / "a.yaml").write_bytes(b"a: \xff\n")
+    # 実行
+    response = get_document(
+        _target(env), "docs/a.yaml", store=env.handlers.store, converter=env.handlers.converter
+    )
+    # 検証
+    error = response.conversion_error
+    assert response.value is None
+    assert error is not None
+    assert error.file == "docs/a.yaml"
+    assert response.content is None
 
 
 def test_get_document_when_ref_and_no_dates(
@@ -546,7 +567,9 @@ def test_get_document_when_ref_and_no_dates(
 
 
 def test_get_document_when_ref_and_yaml_broken(
-    make_view_env: Callable[..., SimpleNamespace], monkeypatch: pytest.MonkeyPatch
+    make_view_env: Callable[..., SimpleNamespace],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     """リビジョンにだけある読み込めない YAML（正常系）。"""
     # 準備（作業ツリーに design/broken.yaml は無い）
@@ -566,9 +589,17 @@ def test_get_document_when_ref_and_yaml_broken(
     def file_updated(*_args: object) -> datetime:
         return REVISION_TIME
 
+    # リビジョンを書き出したフォルダ
+    (tmp_path / "design").mkdir()
+    (tmp_path / "design" / "broken.yaml").write_text("id: [D-1\n", encoding="utf-8")
+
+    def read_root(*_args: object) -> Path:
+        return tmp_path
+
     monkeypatch.setattr(store, "find_page", find_page)
     monkeypatch.setattr(store, "load", load)
     monkeypatch.setattr(store, "file_updated", file_updated)
+    monkeypatch.setattr(store, "read_root", read_root)
     # 実行
     response = get_document(
         target, "design/broken.yaml", store=store, converter=env.handlers.converter
@@ -578,6 +609,7 @@ def test_get_document_when_ref_and_yaml_broken(
     assert error is not None
     assert (error.file, error.line, error.column) == ("design/broken.yaml", 1, 4)
     assert response.updated_at == REVISION_TIME
+    assert response.content == "id: [D-1\n"
 
 
 def test_get_document_when_not_found(make_view_env: Callable[..., SimpleNamespace]) -> None:
@@ -696,3 +728,4 @@ def test_get_document_when_sqlite_row(
         "aliases": ["実況"],
     }
     assert response.model_dump(by_alias=True)["schema"] == columns_schema(table)
+    assert response.content is None

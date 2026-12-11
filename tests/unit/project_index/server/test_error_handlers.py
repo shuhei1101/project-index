@@ -1,9 +1,21 @@
 from __future__ import annotations
 
+import enum
 import importlib
 import json
-from dataclasses import dataclass, field
-from typing import ClassVar, cast
+import types
+from dataclasses import MISSING, dataclass, field, fields, is_dataclass
+from pathlib import Path
+from typing import (
+    TYPE_CHECKING,
+    ClassVar,
+    Literal,
+    Union,
+    cast,
+    get_args,
+    get_origin,
+    get_type_hints,
+)
 
 import pytest
 from fastapi import FastAPI, HTTPException
@@ -23,14 +35,18 @@ from project_index.shared.commit_errors import BaseCommitUnusableError, PushReje
 from project_index.shared.errors import (
     DocumentNotFoundError,
     InvalidArgumentError,
-    KindNotServedError,
     ProjectIndexError,
+    ReadOnlyKindError,
     SourceNotReadableError,
     UnknownSourceError,
     ValidationFailedError,
     VersionMismatchError,
     Violation,
 )
+from project_index.shared.schema_check import schema_violations
+
+if TYPE_CHECKING:
+    from project_index.shared.json_types import YamlMapping
 
 
 class HiddenBody(BaseModel):
@@ -185,15 +201,49 @@ def _discriminator_values() -> set[str]:
     return set(schema["discriminator"]["mapping"])
 
 
-# 既定の値を持たない項目を持つ例外は、項目の値を指定して作る
-REQUIRED_ERRORS: dict[type[ProjectIndexError], ProjectIndexError] = {
-    KindNotServedError: KindNotServedError(message="x", kind="rules"),
-}
+OPENAPI_FILE = Path(__file__).parents[4] / "schemas" / "openapi.json"
 
 
-def _default_body(error_type: type[ProjectIndexError]) -> object:
-    """例外を既定の値（既定の値を持たない項目を持つ例外は `REQUIRED_ERRORS`）で作った problem+json の本文を返却する。"""
-    error = REQUIRED_ERRORS.get(error_type) or error_type(message="x")
+def _filled(value_type: object) -> object:
+    """型に合う値を返却する（配列・辞書は 1 要素、文字列は `writes[0]`）。"""
+    origin = get_origin(value_type)
+    args = get_args(value_type)
+    if origin is list:
+        return [_filled(args[0])]
+    if origin is dict:
+        return {_filled(args[0]): _filled(args[1])}
+    if origin is Literal:
+        return args[0]
+    if origin in {types.UnionType, Union}:
+        return _filled(next(arg for arg in args if arg is not type(None)))
+    if isinstance(value_type, type) and issubclass(value_type, enum.Enum):
+        return next(iter(value_type))
+    if isinstance(value_type, type) and is_dataclass(value_type):
+        return value_type(**_filled_fields(value_type))
+    filled: dict[object, object] = {str: "writes[0]", bool: False, int: 0, float: 0.0}
+    return filled[value_type]
+
+
+def _filled_fields(data_type: type) -> dict[str, object]:
+    """既定の値を持たない項目と、配列・辞書の項目に値を入れた引数を返却する。"""
+    hints = get_type_hints(data_type)
+    return {
+        item.name: _filled(hints[item.name])
+        for item in fields(data_type)
+        if item.init
+        and item.name != "message"
+        and (
+            (item.default is MISSING and item.default_factory is MISSING)
+            or get_origin(hints[item.name]) in {list, dict}
+        )
+    }
+
+
+def _filled_body(error_type: type[ProjectIndexError]) -> object:
+    """配列の項目を 1 要素以上にした例外の problem+json の本文を返却する。"""
+    # 項目の型は例外ごとに違うため、引数の型を確かめない呼び出しにする
+    data_type: type = error_type
+    error = cast("ProjectIndexError", data_type(message="x", **_filled_fields(error_type)))
     return json.loads(bytes(problem_of(error).body))
 
 
@@ -210,7 +260,7 @@ def test_problem_of_when_model() -> None:
         message="引数が正しくありません",
         violations=[Violation(path="operations[0].kind", rule="必須です")],
     )
-    default_bodies = [_default_body(error_type) for error_type in problem_errors()]
+    default_bodies = [_filled_body(error_type) for error_type in problem_errors()]
     # 実行
     unknown_body = json.loads(bytes(problem_of(unknown, {"missing": "source", "value": "x"}).body))
     invalid_body = json.loads(bytes(problem_of(invalid).body))
@@ -225,6 +275,31 @@ def test_problem_of_when_model() -> None:
     assert [type(model).__name__ for model in default_models] == [
         f"{error_type.__name__}Problem" for error_type in problem_errors()
     ]
+
+
+def test_problem_of_when_openapi() -> None:
+    """本文が配置した OpenAPI の例外のスキーマに合う（正常系）。"""
+    # 準備
+    openapi = cast("YamlMapping", json.loads(OPENAPI_FILE.read_text(encoding="utf-8")))
+    bodies = {error_type.__name__: _filled_body(error_type) for error_type in problem_errors()}
+    # 実行
+    failures = {
+        name: [violation.rule for violation in _openapi_violations(openapi, name, body)]
+        for name, body in bodies.items()
+    }
+    # 検証
+    assert {name: messages for name, messages in failures.items() if messages} == {}
+    read_only = cast("dict[str, list[dict[str, str]]]", bodies["ReadOnlyKindError"])
+    assert read_only["errors"][0]["path"] == "writes[0]"
+
+
+def _openapi_violations(openapi: YamlMapping, name: str, body: object) -> list[Violation]:
+    """本文を OpenAPI の `{例外名}Problem` のスキーマで検証した違反を返却する。"""
+    schema: YamlMapping = {
+        "$ref": f"#/components/schemas/{name}Problem",
+        "components": openapi["components"],
+    }
+    return schema_violations(schema, body)
 
 
 def test_problem_of_when_undeclared_key() -> None:
@@ -250,6 +325,19 @@ def test_problem_model() -> None:
     assert push["properties"]["reason"]["type"] == "string"
     assert {"docId", "current", "diff", "violations", "errors"} <= set(version["properties"])
     assert version["properties"]["type"]["const"] == "urn:project-index:error:VersionMismatchError"
+
+
+def test_problem_model_when_violations_property() -> None:
+    """property の violations を持つ例外に errors を宣言する（正常系）。"""
+    # 準備
+    # 実行
+    schema = problem_model(ReadOnlyKindError).model_json_schema(by_alias=True)
+    # 検証
+    assert "errors" in schema["properties"]
+    assert "violations" not in schema["properties"]
+    assert schema["properties"]["errors"]["anyOf"][0]["items"] == {
+        "$ref": "#/$defs/ProblemFieldError"
+    }
 
 
 def test_problem_model_when_route_fields() -> None:

@@ -264,6 +264,8 @@ class DocumentValueResponse(ApiModel):
     metadata: DocumentListItem | None
     body: str | None = None
     body_path: str | None = None
+    # 1 ファイル 1 文書の行の YAML の文書のファイルの内容（`replace` の `content` にそのまま指定できる）
+    content: str | None = None
     markdown: str | None = None
     conversion_error: ConversionError | None = None
     updated_at: datetime

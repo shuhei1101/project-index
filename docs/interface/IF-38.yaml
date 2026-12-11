@@ -523,6 +523,7 @@ flows:
   expected:
   - 応答が 403 の `application/problem+json` で、`errors[]` に `writes[1]` と種類 `notes_db` が読み取り専用であることがある
   - 文書 1 も書き換わらず、sample のリモートと全てのワークツリーと `data/notes.db` は変わらない
+  - 応答の本文が `schemas/openapi.json` の `ReadOnlyKindErrorProblem` のスキーマの検証に合格する
   test: test_error_when_sqlite_kind_included
 - name: 正常系（衝突してブランチに残しスクリプトを実行する）
   summary: 今のブランチで断られ、編集を始めたときのコミットで合格する要求を、ブランチの 1 つのコミットに残してスクリプトを実行する
@@ -1016,7 +1017,7 @@ refs:
 notes:
   problem+json の拡張メンバー: |-
     書き込みの API が返却する例外ごとの拡張メンバー（`type`・`title`・`status`・`detail`・`nextSteps` 以外）と型。
-    `errors[]` は `violations` を持つ例外だけが持ち、`violations` の要素を `path`・`reason`・`fix` にしたもの。
+    `errors[]` は `violations` を項目か property で持つ例外だけが持ち、`violations` の要素を `path`・`reason`・`fix` にしたもの。
 
     <!-- table: {"kind": "data"} -->
 
@@ -1027,7 +1028,7 @@ notes:
     | `DirectCommitNotPermittedError` | 403 | `sourceId: str`・`kinds: list[str]` |
     | `SourceConfigNotPermittedError` | 403 | `sourceId: str`・`missing: list[Literal["write_api_config", "direct_commit.config"]]` |
     | `BranchNotAllowedError` | 403 | `branch: str`・`allowed: list[str]` |
-    | `ReadOnlyKindError` | 403 | `kind: str`・`positions: list[str]` |
+    | `ReadOnlyKindError` | 403 | `kind: str`・`positions: list[str]`・`errors: list[ProblemFieldError]` |
     | `UnknownSourceError` | 404 | `sourceId: str` |
     | `SourceNotServedError` | 404 | `violations: list[Violation]`・`errors: list[ProblemFieldError]`・`disabled: bool` |
     | `DocumentNotFoundError` | 404 | `missing: list[str]`・`candidates: dict[str, list[str]]` |

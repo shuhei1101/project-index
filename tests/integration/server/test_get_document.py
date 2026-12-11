@@ -15,6 +15,16 @@ if TYPE_CHECKING:
 
     from tests.integration.server.conftest import ServerEnv, SourceSpec
 
+# コメントの行・引用符で囲んだ値を持ち、キーを title・id の順に記載した D-1
+D1_TEXT = (
+    "# 設計 1 の文書\n"
+    'title: "最初"\n'
+    "id: D-1\n"
+    "name: 設計 1\n"
+    "description: 1 件目\n"
+    "tags: [a]\n"
+    "visibility: internal\n"
+)
 PROMPT_CONFIG = (
     "name: sample\n"
     "default_ref: main\n"
@@ -49,7 +59,7 @@ def test_normal(
 ) -> None:
     """文書の値・種類のスキーマ・メタデータを返す（正常系）。"""
     # 準備（D-1 を変えた commit の後に、D-1 を変えない commit を積む）
-    source = make_source("sample", main_files(), branch="main")
+    source = make_source("sample", {**main_files(), "design/D-1.yaml": D1_TEXT}, branch="main")
     commit_all(
         source.folder, {"design/D-2.yaml": "id: D-2\nname: 設計 2\ntitle: 後\n"}, "docs: D-2"
     )
@@ -76,6 +86,7 @@ def test_normal(
     assert body["body"] is None
     assert body["bodyPath"] is None
     assert datetime.fromisoformat(body["updatedAt"]) == datetime.fromisoformat(changed_at.strip())
+    assert body["content"] == D1_TEXT
 
 
 def test_normal_when_ref_given(
@@ -100,6 +111,7 @@ def test_normal_when_ref_given(
     assert response.json()["ref"] == parent
     assert response.json()["value"]["title"] == "最初"
     assert latest.json()["value"]["title"] == "変えた"
+    assert response.json()["content"] == main_files()["design/D-1.yaml"]
 
 
 CREATED_AT = "2026-10-01T12:00:00+09:00"
@@ -173,6 +185,7 @@ def test_normal_when_document_only_in_revision(
     assert error["line"] is not None
     assert error["column"] is not None
     assert datetime.fromisoformat(broken.json()["updatedAt"]) == datetime.fromisoformat(MERGED_AT)
+    assert broken.json()["content"] == "id: [broken\n"
     assert branch_only.status_code == 200
     assert datetime.fromisoformat(branch_only.json()["updatedAt"]) == datetime.fromisoformat(
         BRANCH_CHANGED_AT
@@ -193,6 +206,7 @@ def test_normal_when_body_path_given(
     assert body["value"]["path"] == "guide.md"
     assert body["body"] == "# 手引き\n\n本文\n"
     assert body["bodyPath"] == "notes/guide.md"
+    assert body["content"] is None
 
 
 TERMS_CONFIG = (
@@ -246,6 +260,7 @@ def test_normal_when_id_given(
     assert body["metadata"]["id"] == "term-2"
     assert body["schema"]["$defs"]["term"]["properties"]["id"] == {"type": "string"}
     assert default.json()["metadata"]["id"] == "term-1"
+    assert body["content"] is None
 
 
 def test_normal_when_converter_kind(

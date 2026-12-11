@@ -137,6 +137,14 @@ def _problem_type(hint: object) -> object:
     return types.GenericAlias(cast("type", origin), arguments)
 
 
+def _has_violations(error_type: type[ProjectIndexError]) -> bool:
+    """例外が `violations` を項目か property で持つか（`problem_of` が本文に `errors` を入れる例外）。"""
+    field_names = {item.name for item in dataclasses.fields(error_type)}
+    return "violations" in field_names or isinstance(
+        getattr(error_type, "violations", None), property
+    )
+
+
 @functools.cache
 def problem_model(error_type: type[ProjectIndexError]) -> type[ProblemBase]:
     """例外のクラスから、その例外の problem+json の本文のモデルを作る。"""
@@ -147,7 +155,7 @@ def problem_model(error_type: type[ProjectIndexError]) -> type[ProblemBase]:
         for item in dataclasses.fields(error_type)
         if item.name not in base
     }
-    if "violations" in definitions:
+    if _has_violations(error_type):
         definitions["errors"] = (list[ProblemFieldError] | None, None)
     for name, route_type in PROBLEM_ROUTE_FIELDS.get(error_type, {}).items():
         if name in definitions:

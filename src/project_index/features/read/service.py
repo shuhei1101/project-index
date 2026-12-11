@@ -197,6 +197,14 @@ def _updated_at(target: Target, path: str, store: DocumentStore) -> datetime:
     return datetime.fromtimestamp(file.stat().st_mtime, tz=UTC)
 
 
+def _file_text(file: Path) -> str | None:
+    """ファイルの本文を返し、読み込めない・UTF-8 でないファイル（SQLite のファイルを含む）は `None` を返す。"""
+    try:
+        return file.read_text(encoding="utf-8")
+    except OSError, UnicodeDecodeError:
+        return None
+
+
 def get_document(
     target: Target,
     path: str,
@@ -229,6 +237,7 @@ def get_document(
                 line=broken.line,
                 column=broken.column,
             ),
+            content=_file_text(store.read_root(target) / broken.path),
             updated_at=_updated_at(target, broken.path, store),
         )
     # 種類が converters[] を指すときだけ、スクリプトの Markdown か変換の失敗を入れる
@@ -250,6 +259,8 @@ def get_document(
         metadata=_metadata(document, common_keys=True),
         body=document.body if is_row else None,
         body_path=document.body_path,
+        # 1 ファイル 1 文書の行の文書: ローダーが読み込んだファイルの内容（`records` の行・SQLite の表の行は要素の番号を持つ）
+        content=document.body if document.record_index is None else None,
         markdown=markdown,
         conversion_error=failure,
         updated_at=document.updated

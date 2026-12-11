@@ -7,7 +7,7 @@ scenarios:
         description: なし（実環境で実行。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を HTTP で呼ぶ）
       - name: サンプルの配信元
         description: 文書の種類を 3 つ（同じファイルの `$defs` の循環しない定義を `$ref` で指すスキーマを持つ種類の YAML 2 件、`files.yaml` を `records`・`body_file` で指す種類、`terms.yaml` を `body_file` の無い `records` で指す種類）と、`nav`・`decisions.folders`・`github`・`diff` を持つ `project-index.yaml` を持つ git リポジトリ。`default_ref` は `main`
-        notes: id `sample`。文書 1 を変えた commit が `main` の最新で、その親の commit では文書 1 の `title` が違う。`decisions.folders` の 1 つのフォルダに検討事項の文書 `D-1` を置く。管理用の YAML `files.yaml` の行の文書として Markdown `guide.md` を置く。本文のファイルを持たない行の文書 `term-1`・`term-2` を 1 つの管理用の YAML `terms.yaml` に配置する。YAML 2 件の種類は、`documents[]` の行に `metadata`（`related` を別の列名から取る対応）と `alias_type` を持つ
+        notes: id `sample`。文書 1 を変えた commit が `main` の最新で、その親の commit では文書 1 の `title` が違う。文書 1 のファイルは、コメントの行と引用符で囲んだ値を持つ。`decisions.folders` の 1 つのフォルダに検討事項の文書 `D-1` を置く。管理用の YAML `files.yaml` の行の文書として Markdown `guide.md` を置く。本文のファイルを持たない行の文書 `term-1`・`term-2` を 1 つの管理用の YAML `terms.yaml` に配置する。YAML 2 件の種類は、`documents[]` の行に `metadata`（`related` を別の列名から取る対応）と `alias_type` を持つ
       - name: project-index
         description: sample を端末の設定に並べて起動した project-index
     flow: |-
@@ -27,9 +27,9 @@ scenarios:
         PI-->>DD: 文書ごとの ID・パス・種類・メタデータ・値・バージョン・共通のキー
         DD->>PI: sample の文書 1 を取得する（リビジョンを省く）
         PI->>SRC: default_ref の文書 1 を読み込む
-        PI-->>DD: 文書の値・種類のスキーマ・メタデータ（共通のキーを含む）・項目ごとのバージョン
+        PI-->>DD: 文書の値・種類のスキーマ・メタデータ（共通のキーを含む）・項目ごとのバージョン・ファイルの本文
         DD->>PI: 文書 1 を親の commit を指して取得する
-        PI-->>DD: 親の commit の文書の値
+        PI-->>DD: 親の commit の文書の値・ファイルの本文
         DD->>PI: sample の文書の一覧を、値とバージョンを求めて親の commit を指して取得する
         PI-->>DD: 親の commit の文書ごとの値・バージョン
         DD->>PI: sample のリビジョンの一覧を取得する
@@ -67,6 +67,9 @@ scenarios:
       - 検討事項の文書の取得が、D-1 の文書の本文を返却する
       - 読み取り API の呼び出しは、sample のフォルダのファイルを変えない
       - 文書 1 の取得が、項目のパスごとのバージョンを返却し、その値が書き込みの API の `expected_version` の辞書に指定できる値（項目の値の `value_hash`）と一致する
+      - 文書 1 の取得が、`main` の文書 1 のファイルの本文を、コメント・引用符・字下げ・キーの順を変えない文字列で返却し、その本文を読み込んだ値は返却した値と一致する
+      - 親の commit を指した文書 1 の取得が、親の commit のファイルの本文を返却する
+      - '`guide.md` のパスを指した文書の取得と、`terms.yaml` のパスと文書の ID `term-2` を指した文書の取得は、管理用の YAML の行の文書のためファイルの本文を返却しない（`null`）'
     test: test_normal
   - name: 正常シナリオ（変換のスクリプトを指す種類の文書）
     setup:
@@ -492,12 +495,42 @@ scenarios:
       - '`include_excluded=true` を付けた検索が `a1` と `a2` を返却し、`a2` に除く条件に該当することを示す'
       - '`search_exclude` を記載しない行の文書の一覧と検索の結果は、記載する前と変わらない'
     test: test_normal_when_search_excluded
+  - name: 正常シナリオ（YAML として読み込めない文書のファイルを開く）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を HTTP で呼ぶ）
+      - name: サンプルの配信元
+        description: 正常シナリオと同じ配信元に、YAML 2 件の種類の範囲へ YAML として読み込めない文書のファイル `broken.yaml` を追加した状態
+        notes: id `sample`。`broken.yaml` は字下げが崩れた行を持つ
+      - name: project-index
+        description: sample を端末の設定に並べて起動した project-index
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（YAML として読み込めない文書のファイルを開く）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant DD as dev-docs の画面のサーバー
+        participant PI as project-index（読み取り API）
+
+        DD->>PI: sample の broken.yaml を取得する
+        PI-->>DD: 読み込めない理由とファイルの本文
+        DD->>PI: 配信元の一覧を取得する
+        PI-->>DD: sample は配信中
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`broken.yaml` の取得が 200 で、値を返却せず、読み込めない理由（ファイルのパスと行と列）と並べて、`broken.yaml` のファイルの本文をそのままの文字列で返却する'
+      - '`broken.yaml` の取得の後も、配信元の一覧は sample を配信中として返却する'
+    test: test_normal_when_yaml_unreadable
 lead: dev-docs の画面のサーバーが読み取り API で配信元と文書を取得するシナリオを定め、画面のサーバーからの読み取りの流れを変えるときに参照する。
 tags:
   - name: topic:api
     main: true
   - name: action:読み取り
   - name: tool:dev-docs
+  - name: topic:本文
+  - name: topic:yaml
 visibility: internal
 primary_actor: dev-docs の画面のサーバー
 stakeholders:

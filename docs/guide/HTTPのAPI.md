@@ -33,7 +33,7 @@ operationId は `{タグ}-{名前}`（`read-list_documents` など）です。
 | `GET /sources?include_loading=` | 配信元ごとの ID・状態（`serving`・`not_served`・`disabled`）・配信していない理由。全ての配信元の読み込みが終わるまで待って返す。`include_loading=true` で待たずに返し、読み込みが終わっていない配信元を `loading` で返す | - |
 | `GET /sources/{source}/config?schemas=` | 配信元の設定のうち `nav`・`documents[]`（スクリプトのコマンドを除く）・`decisions.folders`・`github`・`diff`・本文の直コミットを断る種類（`directCommit.metadataOnlyKinds`。`direct_commit.kinds[]` の `body: false` の種類）。`schemas=true` で `documents[]` の行ごとの `$ref` を解いた種類のスキーマも返す | 404（無い・配信していない配信元）・504（`schemas=true` で、リビジョンの書き出しが待ち時間の上限を超えた。`RevisionExportTimeoutError`） |
 | `GET /sources/{source}/docs?ref=&values=&common_keys=` | 指したリビジョン（省くと `default_ref`。`storage.type: disk` の配信元は `ref` を無視して登録したフォルダを読み、応答の `ref` は空）の文書の ID・パス・種類・メタデータ・バージョン。`values=true` で文書の値も返す。`common_keys=true` で、配信元の設定の行の `metadata`・`alias_type` で解決した共通のキーも返す。配信元の設定の `documents[].search_exclude` に該当する文書も除かずに返し、`excluded` を `true` にする。リビジョンは書き出さずに commit から読む | 404（配信元・リビジョン） |
-| `GET /sources/{source}/docs/{path}?ref=&id=` | 文書の値・種類のスキーマ・メタデータ（解決した共通のキーを含む）・値の最上位のキーごとのバージョン（`itemVersions`）。管理用の YAML の行の文書は本文の文字列と本文のファイルのパスも返す。`converters[]` を指す種類は、スクリプトが出した Markdown か変換の失敗 | 404（配信元・リビジョン・文書）・504（リビジョンの書き出しが待ち時間の上限を超えた。`RevisionExportTimeoutError`） |
+| `GET /sources/{source}/docs/{path}?ref=&id=` | 文書の値・種類のスキーマ・メタデータ（解決した共通のキーを含む）・値の最上位のキーごとのバージョン（`itemVersions`）。管理用の YAML の行の文書は本文の文字列と本文のファイルのパスも返す。1 ファイル 1 文書の YAML の文書は、ファイルの本文の文字列（`content`。コメント・引用符・キーの順序をそのまま保つ）も返す。`converters[]` を指す種類は、スクリプトが出した Markdown か変換の失敗 | 404（配信元・リビジョン・文書）・504（リビジョンの書き出しが待ち時間の上限を超えた。`RevisionExportTimeoutError`） |
 | `GET /sources/{source}/decisions` | `decisions.folders` にある検討事項の ID と、ID ごとに当たるフォルダの数 | 404（配信元） |
 | `GET /sources/{source}/decisions/{id}` | ちょうど 1 つのフォルダにある検討事項の文書の本文 | 404（当たるフォルダが 0 個か 2 個以上。`reason` に `not_found`・`ambiguous`） |
 | `GET /sources/{source}/search?q=&ref=&limit=&include_excluded=` | 語を含む文書の ID・文書のファイルのパスと一致した箇所と、本文で語を含む行の数（`matchCount`）。配信元の設定の `documents[].search_exclude` に該当する文書は既定で除き、除いた件数を `excludedCount` に入れる。`include_excluded=true` で除かずに返し、該当する文書に `excluded: true` を付ける | 400（語が空・長すぎる）・404・504（リビジョンの書き出しが待ち時間の上限を超えた。`RevisionExportTimeoutError`） |
@@ -78,7 +78,7 @@ operationId は `{タグ}-{名前}`（`read-list_documents` など）です。
 | エンドポイント | 動き | 主なエラー |
 | --- | --- | --- |
 | `GET /sources/{source}/config/file` | 書き込みの API で書き換える前の `project-index.yaml` の内容（端末の設定を重ねる前のファイルのまま）・バージョン・コミットするブランチ・書き換えられないキー。端末の設定の `sources[].direct_commit.write_api_config` と配信元の設定の `direct_commit.config` の両方で許可した配信元だけで、`Origin` と `Sec-Fetch-Site` を持たない要求と project-index と同じオリジンの要求だけを受ける | 403（許可していない・別のオリジンの要求）・404（配信元）・409（配信元の設定を複数のファイルに分けている・直コミットを使用できない・ワークツリーが無い） |
-| `POST /sources/{source}/commits` | 本文の `writes`（`write_docs` の `operations` と同じ操作）と `deletes`（`id`・`expectedVersion`）を 1 回で受け、`write_docs`・`delete_docs` と同じ検査に合格させてから、1 つのコミットにまとめてコミットするブランチへプッシュする。`sourceConfig`（`content`・`expectedVersion`）を添えると `project-index.yaml` も同じコミットで書き換え、プッシュした後に配信元を再読み込みする（`validators`・`converters`・`generators`・`direct_commit`・`worktrees` は書き換えられない）。`dryRun: true` で検査と差分だけを返す | 400（引数の誤り）・403（別のオリジン・直コミットを許可していない種類・配信元の設定の直コミットを許可していない）・404（配信元・文書）・409（バージョン・ワークツリーの状態・プッシュを断られた・`baseCommit` を起点に使えない・配信元の設定を複数のファイルに分けている）・422（検査の違反・書き換えられないキーの変更）・500（生成の失敗）・502（取得・プッシュの失敗）・504（書き込みの期限） |
+| `POST /sources/{source}/commits` | 本文の `writes`（`write_docs` の `operations` と同じ操作）と `deletes`（`id`・`expectedVersion`）を 1 回で受け、`write_docs`・`delete_docs` と同じ検査に合格させてから、1 つのコミットにまとめてコミットするブランチへプッシュする。`sourceConfig`（`content`・`expectedVersion`）を添えると `project-index.yaml` も同じコミットで書き換え、プッシュした後に配信元を再読み込みする（`validators`・`converters`・`generators`・`direct_commit`・`worktrees` は書き換えられない）。`dryRun: true` で検査と差分だけを返す | 400（引数の誤り）・403（別のオリジン・直コミットを許可していない種類・読み取り専用の種類（SQLite の表の行）・配信元の設定の直コミットを許可していない）・404（配信元・文書）・409（バージョン・ワークツリーの状態・プッシュを断られた・`baseCommit` を起点に使えない・配信元の設定を複数のファイルに分けている）・422（検査の違反・書き換えられないキーの変更）・500（生成の失敗）・502（取得・プッシュの失敗）・504（書き込みの期限） |
 
 <!-- /table -->
 
@@ -88,7 +88,9 @@ operationId は `{タグ}-{名前}`（`read-list_documents` など）です。
 書き込みと削除で書き換わる文書（参照を外す参照元を含む）が 1 つでも検査に合格しないか許可していない種類なら、どの文書も書き込まず、リモートも変えません。
 `writes[]` の `replace` は、`data` の代わりに `content`（YAML の本文の文字列）を受け、その文字列のままファイルに書き込みます（[文書のMCP](./文書のMCP.md) の「本文の文字列の置き換え」）。
 `content` の指定の誤りは 400、YAML として読み込めない `content` は 422 です。
+文書の取得の `content` は、そのまま `replace` の `content` に指定できます。`records` の行・管理用の YAML の行・SQLite の表の行の文書では `null` で、YAML として読み込めないファイルでも返します。
 本文には `message`（コミットの説明）が必須で、`branch`（上書きするブランチ）・`onReferenced`（`fail`・`unlink`）を指定できます。
+SQLite の表の行の文書への操作を含む要求は 403（`ReadOnlyKindError`）で断り、失敗の本文の `errors[]` に断った操作の位置（`writes[1]` など）を返します。
 応答は `applied`・`results[]`（`kind` が `write`・`delete`）・`unlinked[]`・`commit`（`sha`・`branch`・`retried`）・`conflict` です。
 
 本文に `baseCommit`（編集を始めたときのコミットするブランチのコミット）を指定すると、今のブランチではバージョンの不一致・文書が無い・参照されている・検査の違反で断られる要求も、`baseCommit` で許可と検査に合格すれば、修正をブランチに残して 200 で返します。
