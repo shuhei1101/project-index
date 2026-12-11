@@ -6,9 +6,17 @@ import json
 import types
 from dataclasses import MISSING, dataclass, field, fields, is_dataclass
 from pathlib import Path
-from typing import ClassVar, Literal, Union, cast, get_args, get_origin, get_type_hints
+from typing import (
+    TYPE_CHECKING,
+    ClassVar,
+    Literal,
+    Union,
+    cast,
+    get_args,
+    get_origin,
+    get_type_hints,
+)
 
-import jsonschema
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
@@ -35,6 +43,10 @@ from project_index.shared.errors import (
     VersionMismatchError,
     Violation,
 )
+from project_index.shared.schema_check import schema_violations
+
+if TYPE_CHECKING:
+    from project_index.shared.json_types import YamlMapping
 
 
 class HiddenBody(BaseModel):
@@ -229,7 +241,9 @@ def _filled_fields(data_type: type) -> dict[str, object]:
 
 def _filled_body(error_type: type[ProjectIndexError]) -> object:
     """配列の項目を 1 要素以上にした例外の problem+json の本文を返却する。"""
-    error = error_type(message="x", **_filled_fields(error_type))
+    # 項目の型は例外ごとに違うため、引数の型を確かめない呼び出しにする
+    data_type: type = error_type
+    error = cast("ProjectIndexError", data_type(message="x", **_filled_fields(error_type)))
     return json.loads(bytes(problem_of(error).body))
 
 
@@ -266,11 +280,11 @@ def test_problem_of_when_model() -> None:
 def test_problem_of_when_openapi() -> None:
     """本文が配置した OpenAPI の例外のスキーマに合う（正常系）。"""
     # 準備
-    openapi = json.loads(OPENAPI_FILE.read_text(encoding="utf-8"))
+    openapi = cast("YamlMapping", json.loads(OPENAPI_FILE.read_text(encoding="utf-8")))
     bodies = {error_type.__name__: _filled_body(error_type) for error_type in problem_errors()}
     # 実行
     failures = {
-        name: [error.message for error in _openapi_errors(openapi, name, body)]
+        name: [violation.rule for violation in _openapi_violations(openapi, name, body)]
         for name, body in bodies.items()
     }
     # 検証
@@ -279,12 +293,13 @@ def test_problem_of_when_openapi() -> None:
     assert read_only["errors"][0]["path"] == "writes[0]"
 
 
-def _openapi_errors(
-    openapi: dict[str, object], name: str, body: object
-) -> list[jsonschema.ValidationError]:
+def _openapi_violations(openapi: YamlMapping, name: str, body: object) -> list[Violation]:
     """本文を OpenAPI の `{例外名}Problem` のスキーマで検証した違反を返却する。"""
-    schema = {"$ref": f"#/components/schemas/{name}Problem", "components": openapi["components"]}
-    return list(jsonschema.Draft202012Validator(schema).iter_errors(body))
+    schema: YamlMapping = {
+        "$ref": f"#/components/schemas/{name}Problem",
+        "components": openapi["components"],
+    }
+    return schema_violations(schema, body)
 
 
 def test_problem_of_when_undeclared_key() -> None:
