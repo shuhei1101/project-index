@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T07:53:37.996685+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: '`src/files.yaml` への `shared/source_access.py` の行の追加'
+    updated_by: planner
+    updated_at: '2026-12-11T08:01:09.279794+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: コードとテストを変えない（設計書の記載を既存のテストに合わせる）

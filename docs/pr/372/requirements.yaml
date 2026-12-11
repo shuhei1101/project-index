@@ -20,7 +20,9 @@ docs:
   - page: src/files.yaml
     new: false
     change: '`project_index/shared/source_access.py` の行（名前・概要文・タグ・`MOD-350-1` への `implements` の関連）を追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T08:01:05.717845+00:00'
 use_cases:
   - kind: single
     scenario: docs/scenario/SC-10.yaml
