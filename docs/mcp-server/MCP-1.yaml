@@ -24,6 +24,8 @@ tools:
 notes:
   接続: |-
     プラグインの `.mcp.json` が `alwaysLoad: true` で配る。`PROJECT_INDEX_PORT` の既定は 8786。
+    `/project-index:global-setup` が、端末の設定の `port` が既定と違うときだけ Claude Code の env に `PROJECT_INDEX_PORT` を記載する。
+    `.mcp.json` の `${PROJECT_INDEX_PORT}` は、シェルに同じ環境変数があればその値で展開する。
     呼び出しの `cwd`・`session_id`・`agent_id` は、PreToolUse のフックが入れる。
 refs:
   - to: IF-20
@@ -39,3 +41,5 @@ tags:
   - name: tool:mcp
   - name: topic:サーバー
   - name: topic:ツール
+  - name: topic:ポート
+  - name: topic:環境変数
