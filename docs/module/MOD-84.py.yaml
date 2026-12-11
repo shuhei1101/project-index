@@ -626,6 +626,39 @@ functions:
         condition: '同じ行に `new_path: aspects/none.yaml`（ワークツリーに無い）の `create`'
         mock: 作業場所の配信元の読み込み（受け取った配信元を返す偽物）
         expected: '`InvalidArgumentError` の違反の `path` が `operations[0].new_path`、`rule` に `がありません` を含み、`aspects/none.yaml` はできず、ほかのファイルも変わらない'
+      - name: test_write_docs_when_replace_content
+        case: 正常
+        summary: 本文の文字列で置き換える
+        condition: Git の配信元の 1 ファイル 1 文書の `n1` に、コメント・引用符で囲んだ値・ブロックスカラーを持つ YAML の本文の文字列を `content` に指定した `replace`
+        mock: なし（一時の配信元）
+        expected: 結果の `status` が `replaced`、ファイルの内容が `content` と一致し、`version` が書き込んだ後の文書のバージョン
+      - name: test_write_docs_when_replace_content_not_git
+        case: 正常
+        summary: Git 管理外の配信元で本文の文字列に日時を付ける
+        condition: Git 管理外の配信元で `create` した `n1` に、コメントを持ち `created`・`updated` を持たない `content` の `replace`
+        mock: なし（一時の配信元）
+        expected: '`created` が `create` のときの値、`updated` が `replace` の `now`、それ以外の行（コメントを含む）が `content` のまま'
+      - name: test_write_docs_when_replace_content_unparseable
+        case: 異常
+        summary: YAML として読み込めない本文の文字列
+        condition: '`n1` に、3 行目が `summary: b: c` の `content` の `replace`'
+        mock: なし（一時の配信元）
+        expected: '`ValidationFailedError` の違反の `path` が `operations[0].content`、`rule` が `YAML として読み込めない（3 行目 11 列目: ` で始まり、ファイルが変わらない'
+        exception: '`content` を YAML として読み込めない'
+      - name: test_write_docs_when_replace_content_schema
+        case: 異常
+        summary: スキーマに通らない本文の文字列
+        condition: '`title` を必須にするスキーマの種類の `n1` に、`title` を持たない `content` の `replace`'
+        mock: なし（一時の配信元）
+        expected: '`ValidationFailedError` の違反の `path` が `operations[0].title`、ファイルが変わらない'
+        exception: 変更を適用した後の文書がスキーマに通らない
+      - name: test_write_docs_when_replace_content_records
+        case: 異常
+        summary: '`records` の行の文書への本文の文字列'
+        condition: '`records: items` の行の文書に `content` の `replace`'
+        mock: なし（一時の配信元）
+        expected: '`InvalidArgumentError` の違反の `path` が `operations[0].content`、ファイルが変わらない'
+        exception: '`content` の `replace` が 1 ファイル 1 文書の行の YAML の文書でない文書を指す'
   - name: delete_docs
     title: 文書の削除
     kind: 関数

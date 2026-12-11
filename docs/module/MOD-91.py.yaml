@@ -8,6 +8,9 @@ tags:
   - name: action:配線
   - name: tool:fastapi
   - name: topic:例外ハンドラ
+  - name: tool:openapi
+  - name: topic:スキーマ
+  - name: topic:エラー
 test_files:
   - tests/unit/project_index/server/test_error_handlers.py
 diagrams:
@@ -35,12 +38,36 @@ constants:
     container: project_index/server/error_handlers.py
     usecase: 共通
     summary: ルーターが `APIRouter(responses=...)` に指定する失敗の応答
-    description: 読み取り API・端末の設定の API・書き込みの API のルーターが指定する。`4XX` を宣言すると FastAPI は既定の 422（`HTTPValidationError`）を追加しない
+    description: 読み取り API・端末の設定の API・書き込みの API のルーターが指定する。`ProblemDetail` は例外ごとのスキーマの `oneOf` になる。`4XX` を宣言すると FastAPI は既定の 422（`HTTPValidationError`）を追加しない
     entries:
       - key: '"4XX"'
         value: '{"model": ProblemDetail, "description": "要求の誤り（problem+json）"}'
       - key: '"5XX"'
         value: '{"model": ProblemDetail, "description": "サーバーの失敗（problem+json）"}'
+  - name: PROBLEM_ERRORS
+    title: problem+json で返却する例外
+    container: project_index/server/error_handlers.py
+    usecase: 共通
+    summary: 失敗の応答のスキーマを作る `ProjectIndexError` の子クラスの並び
+    description: '`shared/errors.py`・`shared/settings.py`・`features/settings/types.py`・`shared/commit_errors.py` の `ProjectIndexError` の子クラスを全て並べる'
+    value: (UnknownSourceError, SourceNotReadableError, SourceNotWritableError, SourceNotServedError, WorktreeNotMatchedError, TargetIsCloneError, InvalidArgumentError, NavInvalidError, RefNotFoundError, UnknownKindError, KindNotServedError, DocumentNotFoundError, ValidationFailedError, VersionMismatchError, DocumentReferencedError, DeleteNotAllowedError, ReadOnlyKindError, LastReadNotFoundError, CrossOriginError, ConfigNotFoundError, ConfigParseError, ConvertScriptError, ConverterNotDefinedError, DecisionNotFoundError, RestartInProgressError, UpdateFailedError, WriteDeadlineExceededError, WorktreeLoadingError, RevisionExportTimeoutError, SettingsEnvInvalidError, TerminalConfigInvalidError, SettingsVersionMismatchError, SourceRowNotFoundError, DirectCommitNotConfiguredError, DirectCommitNotPermittedError, SourceConfigNotPermittedError, SourceConfigSplitError, BranchNotAllowedError, CommitWorktreeNotFoundError, UnpushedCommitsError, UncommittedChangesError, FetchFailedError, PushRejectedError, BaseCommitUnusableError, PushFailedError, DirectCommitGeneratorError)
+  - name: PROBLEM_ROUTE_FIELDS
+    title: ルートが加える拡張メンバー
+    container: project_index/server/error_handlers.py
+    usecase: 共通
+    summary: 読み取り API と書き込みの API のルートが 404 の problem+json に加える `missing`・`value` の型を、例外ごとに宣言する
+    description: ルートが `problem_of` の `fields` に指定する値の型。例外ごとのモデル（`problem_model`）が、省略できる拡張メンバーとして加える
+    entries:
+      - key: UnknownSourceError
+        value: '{"missing": Literal["source"], "value": str}'
+      - key: SourceNotServedError
+        value: '{"missing": Literal["not_served"], "value": str}'
+      - key: RefNotFoundError
+        value: '{"missing": Literal["ref"]}'
+      - key: DocumentNotFoundError
+        value: '{"missing": Literal["doc"], "value": str}'
+      - key: DecisionNotFoundError
+        value: '{"missing": Literal["doc"], "value": str}'
 functions:
   - name: register_error_handlers
     title: 例外の変換の登録
@@ -133,9 +160,87 @@ functions:
       - name: test_problem_of_when_model
         case: 正常
         summary: 本文が失敗の応答の本文のモデルに合う
-        condition: '`fields` に `{"missing": "source", "value": "x"}` を指定した `UnknownSourceError` と、`violations` に 1 件の `InvalidArgumentError`'
+        condition: '`fields` に `{"missing": "source", "value": "x"}` を指定した `UnknownSourceError` と、`violations` に 1 件の `InvalidArgumentError` と、`PROBLEM_ERRORS` の各例外を既定の値で作ったもの'
         mock: なし
-        expected: どちらの本文も `ProblemDetail.model_validate` が通り、`missing`・`value`・`errors[0].path` が本文と同じ
+        expected: 全ての本文で `ProblemDetail.model_validate` が通って `type` の例外のモデルになり、`missing`・`value`・`errors[0].path` が本文と同じ
+      - name: test_problem_of_when_undeclared_key
+        case: 異常
+        summary: 宣言していない拡張メンバーを断る
+        condition: '`fields` に `{"x": 1}` を指定した `PushRejectedError` の本文を `ProblemDetail.model_validate` にかける'
+        mock: なし
+        expected: '`pydantic.ValidationError`'
+        exception: 宣言していない拡張メンバー
+  - name: problem_model
+    title: 例外ごとの失敗の応答のモデル
+    kind: 関数
+    container: project_index/server/error_handlers.py
+    usecase: 共通
+    role: 変換
+    summary: 例外のクラスから、その例外の problem+json の本文のモデルを作る
+    scope: public
+    args:
+      - name: error_type
+        title: 例外のクラス
+        type: type[ProjectIndexError]
+        required: true
+        passing: positional
+        description: モデルを作る例外のクラス
+    returns:
+      type: type[ProblemBase]
+      description: '`{例外名}Problem` の名前のモデル'
+    process: |-
+      1. `dataclasses.fields` の項目から `ProjectIndexError` の項目（`message`・`next_steps`）を除き、項目ごとに `typing.get_type_hints` の型を拡張メンバーの型（`_problem_type`）にして、項目の `default`・`default_factory`（どちらも無ければ必須）を既定値にする
+      2. 項目に `violations` を持つ例外は、`errors: list[ProblemFieldError] | None`（既定値 `None`）を加える
+      3. `PROBLEM_ROUTE_FIELDS` に例外がある場合、その項目を `{型} | None`（既定値 `None`）で加える。手順 1 に同じ名前の項目があれば、型を `{例外の項目の型} | {ルートの型}` にして既定値は例外の項目のままにする
+      4. `type` を `Literal[PROBLEM_TYPE_BASE + 例外名]` の必須の項目にし、`pydantic.create_model` で名前を `{例外名}Problem`、基底を `ProblemBase` にしたモデルを返却する
+    unit_tests:
+      - name: test_problem_model
+        case: 正常
+        summary: 同じ名前のキーを例外ごとの型で宣言する
+        condition: '`BaseCommitUnusableError`・`PushRejectedError`・`VersionMismatchError` を指定する'
+        mock: なし
+        expected: 'JSON Schema の `reason` が `BaseCommitUnusableErrorProblem` は `enum: [not_found, not_ancestor]`、`PushRejectedErrorProblem` は `string`。`VersionMismatchErrorProblem` が `docId`・`current`・`diff`・`violations`・`errors` を持ち、`type` が `urn:project-index:error:VersionMismatchError` の `const`'
+      - name: test_problem_model_when_route_fields
+        case: 正常
+        summary: ルートが加える拡張メンバーを型に含める
+        condition: '`DocumentNotFoundError` を指定する'
+        mock: なし
+        expected: '`missing` が文字列の配列と `doc` のどちらも検証に通り、`value` を持つ'
+      - name: test_problem_model_when_nested
+        case: 正常
+        summary: 入れ子の dataclass を camelCase のモデルにする
+        condition: '`SourceNotReadableError` を指定する'
+        mock: なし
+        expected: '`available` の要素が `ProblemSourceAccess` のモデルで、キーが `sourceId`'
+      - name: test_problem_model_when_all_errors
+        case: 正常
+        summary: 全ての例外を宣言する
+        condition: アプリを組み立てた後の `ProjectIndexError` の子クラスを再帰で集める
+        mock: なし
+        expected: 全て `PROBLEM_ERRORS` にある
+  - name: _problem_type
+    title: 拡張メンバーの型
+    kind: 関数
+    container: project_index/server/error_handlers.py
+    usecase: 共通
+    role: 変換
+    summary: 例外の項目の型を、problem+json の本文の型にする
+    scope: internal
+    args:
+      - name: hint
+        title: 型
+        type: object
+        required: true
+        passing: positional
+        description: 例外の項目の型ヒント
+    returns:
+      type: object
+      description: 本文の型
+    process: |-
+      1. dataclass は、項目ごとの型を再帰でこの関数にかけ、名前を `Problem{クラス名}`、基底を共通の『読み取り API のモデル』（`ApiModel`）にしたモデルを `pydantic.create_model` で作って返却する。同じ dataclass には同じモデルを返却する（`functools.cache`）
+      2. `pathlib.Path` は `str` を返却する
+      3. `typing.get_origin` を持つ型（`list`・`dict`・ユニオン）は、`typing.get_args` の型を再帰でこの関数にかけた型で同じ型を組み立てる
+      4. それ以外の型はそのまま返却する
 visibility: internal
 data_models:
   - name: ProblemDetail
@@ -143,71 +248,14 @@ data_models:
     container: project_index/server/error_handlers.py
     usecase: 共通
     role: DTO
-    summary: problem+json の本文のキー
-    description: 共通の『読み取り API のモデル』（`ApiModel`）を継承し、`model_config` に `extra="allow"` を加える（例外ごとの `details()` のキーを持つ）。本文を組み立てるのは `problem_of` と例外の変換で、このモデルは `PROBLEM_RESPONSES` で OpenAPI に本文のスキーマを記載するために使用する
+    summary: problem+json の本文の例外ごとのスキーマの `oneOf`
+    description: '`pydantic.RootModel`。`PROBLEM_ERRORS` の例外ごとのモデル（`problem_model`）と `HttpError` のモデル（`HttpErrorProblem`。基底が `ProblemBase` で拡張メンバーを持たない）を、`type` を判別子にした判別子付きユニオンにする。本文を組み立てるのは `problem_of` と例外の変換で、このモデルは `PROBLEM_RESPONSES` で OpenAPI に本文のスキーマを記載するために使用する'
     properties:
-      - name: type
-        title: 種類
-        type: str
+      - name: root
+        title: 本文
+        type: Annotated[{例外名}Problem | ... | HttpErrorProblem, Field(discriminator="type")]
         access: 公開
-        description: '`PROBLEM_TYPE_BASE` にエラーの名前を付けた URI'
-      - name: title
-        title: タイトル
-        type: str
-        access: 公開
-        description: エラーの名前
-      - name: status
-        title: ステータスコード
-        type: int
-        access: 公開
-        description: 応答のステータスコード
-      - name: detail
-        title: 詳細
-        type: str
-        access: 公開
-        description: エラーの本文
-      - name: next_steps
-        title: 次の手
-        type: list[str]
-        access: 公開
-        default: '[]'
-        description: '`ProjectIndexError.next_steps`。応答のキーは `nextSteps`'
-      - name: errors
-        title: 違反
-        type: list[ProblemFieldError] | None
-        access: 公開
-        default: None
-        description: 違反ごとのパスと理由
-      - name: missing
-        title: 見つからなかったもの
-        type: Literal['source', 'not_served', 'ref', 'doc'] | None
-        access: 公開
-        default: None
-        description: 404 で見つからなかったもの
-      - name: value
-        title: 見つからなかった値
-        type: str | None
-        access: 公開
-        default: None
-        description: '`missing` の値（配信元の ID・リビジョン・文書のパスか ID）'
-      - name: argument
-        title: 引数
-        type: str | None
-        access: 公開
-        default: None
-        description: 見つからなかったリビジョンを指定した引数
-      - name: disabled
-        title: 無効の配信元か
-        type: bool | None
-        access: 公開
-        default: None
-        description: 配信していない配信元が端末の設定で無効か
-      - name: current
-        title: 今のバージョン
-        type: str | None
-        access: 公開
-        default: None
-        description: バージョンの不一致の今の文書のバージョン
+        description: 例外ごとの本文
   - name: ProblemFieldError
     title: 失敗の応答の違反
     container: project_index/server/error_handlers.py
@@ -232,3 +280,49 @@ data_models:
         access: 公開
         default: None
         description: 違反の直し方（あるときだけ）
+  - name: ProblemBase
+    title: 失敗の応答の共通のキー
+    container: project_index/server/error_handlers.py
+    usecase: 共通
+    role: DTO
+    summary: 例外ごとの problem+json の本文のモデルの基底
+    description: 共通の『読み取り API のモデル』（`ApiModel`）を継承し、`model_config` に `extra="forbid"` を加える（宣言していない拡張メンバーを断る）
+    properties:
+      - name: type
+        title: 種類
+        type: str
+        access: 公開
+        description: '`PROBLEM_TYPE_BASE` にエラーの名前を付けた URI。例外ごとのモデルでその URI の `Literal` にする'
+      - name: title
+        title: タイトル
+        type: str
+        access: 公開
+        description: エラーの名前
+      - name: status
+        title: ステータスコード
+        type: int
+        access: 公開
+        description: 応答のステータスコード
+      - name: detail
+        title: 詳細
+        type: str
+        access: 公開
+        description: エラーの本文
+      - name: next_steps
+        title: 次の手
+        type: list[str]
+        access: 公開
+        default: '[]'
+        description: '`ProjectIndexError.next_steps`。応答のキーは `nextSteps`'
+notes:
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 例外ごとの失敗の応答のモデル（`problem_model`） | create_model・get_type_hints・dataclass・スキーマ | 例外の `details()`（例外の項目を辞書にする） | 別に新規作成。`details()` は値を作り、型を作らない |
+    | 拡張メンバーの型（`_problem_type`） | camelCase・to_camel・dataclass | このファイルの `_camelize`（入れ子のフィールド名を camelCase にする） | 別に新規作成。`_camelize` は値のキーを変え、型を作らない。キー名の決まりは同じ `to_camel`（`ApiModel` の `alias_generator`）を使い回す |
+    | 共通のキーのモデル（`ProblemBase`） | ProblemDetail・共通のキー | `ProblemDetail` の `type`・`title`・`status`・`detail`・`next_steps` | 既存を広げる。`ProblemDetail` の共通のキーを基底へ移す |
+    | 判別子付きユニオン（`ProblemDetail`） | ProblemDetail・discriminator・判別子 | `ProblemDetail`、書き込みの `Operation`（`op` の判別子付きユニオン） | 既存を広げる。OpenAPI のスキーマの名前を変えないため、`ProblemDetail` の名前のまま例外ごとのモデルの判別子付きユニオンにする |
+    | ルートが加える拡張メンバー（`PROBLEM_ROUTE_FIELDS`） | missing・value・not_served | 読み取り API の `_not_found_fields`（404 に加える値を作る） | 別に新規作成。`_not_found_fields` は値を作り、型を宣言しない |
+    | problem+json で返却する例外（`PROBLEM_ERRORS`） | ProjectIndexError・__subclasses__ | なし | 別に新規作成 |

@@ -5,6 +5,7 @@ tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: action:置換
 test_files:
   - tests/unit/project_index/features/write/test_operations.py
 data_models:
@@ -159,7 +160,13 @@ data_models:
         type: YamlObject | None
         access: 公開
         default: None
-        description: '`create`・`replace` で必須'
+        description: '`create` で必須。`replace` では `data` か `content` のどちらか 1 つが必須'
+      - name: content
+        title: 本文の文字列
+        type: str | None
+        access: 公開
+        default: None
+        description: '`data` の代わりに指定する、1 ファイル 1 文書の行の YAML の文書の本文の文字列。種類の列名として扱い、共通のキー名の読み替えをしない'
   - name: RenameOp
     title: 改名の操作
     container: project_index/features/write/operations.py
@@ -319,13 +326,14 @@ functions:
       description: なし
     process: |-
       1. 件数が 1〜`OPERATIONS_MAX` 件でなければ、`path` が `operations`、`rule` が `1〜{OPERATIONS_MAX} 件にしてください（今: {件数} 件）`、`fix` が `操作を分けて呼んでください` の違反で `InvalidArgumentError` を送出する
-      2. 操作ごとに `match operation` で `op` のモデルへ振り分け（`case _` は `assert_never`）、必須のキーが `None` なら `path` が `operations[{添字}].{キー}`、`rule` が `{op} には {キー} が要ります` の違反にする。必須のキーは `CreateOp` が `kind`・`data`、`UpdateOp`・`RenameOp` が `id`・`expected_version`、`ReplaceOp` が `id`・`expected_version`・`data`、`ReplaceTextOp` が `filter`・`old`・`new`
+      2. 操作ごとに `match operation` で `op` のモデルへ振り分け（`case _` は `assert_never`）、必須のキーが `None` なら `path` が `operations[{添字}].{キー}`、`rule` が `{op} には {キー} が要ります` の違反にする。必須のキーは `CreateOp` が `kind`・`data`、`UpdateOp`・`RenameOp` が `id`・`expected_version`、`ReplaceOp` が `id`・`expected_version`、`ReplaceTextOp` が `filter`・`old`・`new`
          - `RenameOp` で `new_id`・`new_path` が両方 `None` なら、`path` が `operations[{添字}].new_id`、`rule` が `rename には new_id か new_path が要ります`、`fix` が `改名後の ID（new_id）かパス（new_path）を指定してください` の違反にする
          - `ReplaceTextOp` で `old` が空の文字列なら、`path` が `operations[{添字}].old`、`rule` が `old は空にできません`、`fix` が `置換する前の文字列を指定してください` の違反にする
+         - `ReplaceOp` で `data`・`content` が両方 `None` なら、`path` が `operations[{添字}].data`、`rule` が `replace には data か content が要ります`、`fix` が `全項目（data）か YAML の本文の文字列（content）のどちらか 1 つを指定してください` の違反にする。両方を持つなら、`path` が `operations[{添字}].content`、`rule` が `replace には data と content を同時に指定できません`、`fix` が `data か content のどちらか 1 つにしてください` の違反にする
       3. 違反があれば `InvalidArgumentError` を送出する
     exceptions:
       - name: InvalidArgumentError
-        condition: 件数が範囲の外か、必須のキーが無い
+        condition: 件数が範囲の外か、必須のキーが無いか、`replace` の `data`・`content` が両方ある
         message: '`引数が正しくありません: {件数} 件`'
     unit_tests:
       - name: test_check_operations
@@ -355,6 +363,26 @@ functions:
         mock: なし
         expected: '`pydantic.ValidationError`'
         exception: '`op` が持てないキー'
+      - name: test_check_operations_when_replace_content
+        case: 正常
+        summary: '`content` だけを持つ `replace`'
+        condition: '`id`・`expected_version`・`content` を持ち `data` を持たない `replace`'
+        mock: なし
+        expected: 送出しない
+      - name: test_check_operations_when_replace_data_and_content
+        case: 異常
+        summary: '`replace` の `data`・`content` が両方ある・両方無い'
+        condition: '`data`・`content` を両方持つ `replace` と、どちらも持たない `replace`'
+        mock: なし
+        expected: '`InvalidArgumentError` の違反の `path` が `operations[0].content`・`operations[1].data`'
+        exception: '`replace` の `data`・`content` が両方ある・両方無い'
+      - name: test_operation_when_content_not_replace
+        case: 異常
+        summary: '`replace` でない操作の `content`'
+        condition: '`content` を持つ `update` の辞書を `TypeAdapter(Operation)` で検証する'
+        mock: なし
+        expected: '`pydantic.ValidationError`'
+        exception: '`op` が持てないキー'
   - name: given_keys
     title: 項目の操作のキーの取り出し
     kind: 関数
@@ -376,3 +404,11 @@ functions:
       description: 項目の操作のキー
     process: 1. `op` で振り分け、`create`・`replace` は `data`、`update` は `set`・`unset`・`add_to`・`remove_from`・`text_edits` を入れ、`rename`・`replace_text` は全てを空にする（振り分けの漏れは `assert_never` で型検査が通知する）
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ReplaceOp.content`（本文の文字列） | content・本文・文字列・text | 配信元の設定の書き換えの `content`（`project-index.yaml` の本文の文字列） | 既存を広げる。`ReplaceOp` に項目を加える。配信元の設定の `content` は別の要求のモデルの項目で、同じ名前の意味（ファイルの本文の文字列）にそろえる |
+    | `data`・`content` の片方だけの確認 | 必須・どちらか・new_id か new_path | `RenameOp` の `new_id`・`new_path` のどちらかの確認 | 既存を広げる。操作の確認（`check_operations`）の `op` ごとの違反に加える |
