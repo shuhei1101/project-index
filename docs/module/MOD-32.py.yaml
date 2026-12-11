@@ -43,7 +43,7 @@ classes:
         type: int
         access: 公開
         default: SNAPSHOT_KEEP
-        description: リポジトリごとに残す書き出しの数。超えたら使った時刻が古いものから削除する
+        description: リポジトリごとに残す書き出しの数。超えたら使用した順の古いものから削除する
       - name: _locks
         title: commit ごとの排他
         type: dict[Path, threading.Lock]
@@ -61,6 +61,12 @@ classes:
         access: 公開
         default: BackgroundGate()
         description: 裏の書き出しを、要求の応答中は commit 1 件ごとに休ませる（起動のときに `Handlers.gate` を渡す）
+      - name: _order
+        title: 使用した順の記録
+        type: UseOrder
+        access: 内部 (_)
+        default: UseOrder()
+        description: 書き出しのフォルダをこのプロセスで使用した順。削除する順を決める（[使用した順の記録](id:MOD-365-1#classes[UseOrder])）
     methods:
       - name: checkout
         title: 書き出す
@@ -68,7 +74,7 @@ classes:
         summary: commit のファイルを書き出したフォルダを返す
         scope: public
         thread_safe: true
-        side_effects: '`dir` の下にフォルダを作る・削除する。使ったフォルダの更新日時を今にする'
+        side_effects: '`dir` の下にフォルダを作る・削除する。使ったフォルダの更新日時を今にし、使用した順を記録する'
         args:
           - name: repo_root
             title: リポジトリの直下
@@ -86,13 +92,13 @@ classes:
           type: Path
           description: リポジトリの直下に当たる書き出しのフォルダ
         process: |-
-          1. 書き出し先があれば更新日時を今にして返す
+          1. 書き出し先があれば更新日時を今にし、使用した順の記録に入れて（`_order.touch`）返す
           2. commit ごとの排他を取り、取った後にもう一度書き出し先を確かめる
           3. `{commit}.tmp` を空にして作り、`git archive --format=tar {commit}` を `timeout=GIT_ARCHIVE_TIMEOUT_SEC` で呼び、出力を `tarfile`（`filter="data"`）で展開する（gitの実行）
              - `GitError` が待ち時間の上限を超えたもの（`timed_out`）の場合、`{commit}.tmp` を削除して `RevisionExportTimeoutError`（`operation="revision_export"`・`commit`・`limit_sec=GIT_ARCHIVE_TIMEOUT_SEC`）を送る
-          4. `{commit}.tmp` を `{commit}` に名前を変える
+          4. `{commit}.tmp` を `{commit}` に名前を変え、更新日時を今にして使用した順の記録に入れる（`_order.touch`）
              - `[info]` リビジョンを書き出した（リポジトリ・commit・ファイル数）
-          5. リポジトリの書き出しが `keep` を超えたら、更新日時が古いものから `shutil.rmtree` する（今書き出したものは残す）
+          5. リポジトリの書き出しが `keep` を超えたら、今書き出したもの以外を使用した順の古いものから並べ（`_order.oldest_first`）、超えた数だけ先頭から `shutil.rmtree` して記録から除く（`_order.forget`）
           6. 書き出し先を返す
         exceptions:
           - name: GitError
@@ -125,7 +131,7 @@ classes:
           - name: test_snapshot_store_checkout_when_over_keep
             case: 正常
             summary: 古い書き出しを削除する
-            condition: '`keep=2` で 3 つの commit を順に'
+            condition: '`keep=2` で 3 つの commit を時刻を空けずに順に'
             mock: なし
             expected: 最初の commit のフォルダが無く、後の 2 つが残る
           - name: test_snapshot_store_checkout_when_timed_out
@@ -135,6 +141,18 @@ classes:
             mock: gitの実行（`archive` のとき `timed_out` の `GitError` を送る）
             expected: '`RevisionExportTimeoutError`（`operation` が `revision_export`、`commit` が渡した commit、`limit_sec` が `GIT_ARCHIVE_TIMEOUT_SEC`）。`{commit}` も `{commit}.tmp` も残らない'
             exception: '`git archive` が待ち時間の上限を超えた'
+          - name: test_snapshot_store_checkout_when_over_keep_same_mtime
+            case: 正常
+            summary: 更新日時が同じか前後しても、今のものの 1 つ前を残す
+            condition: '`keep=2` で 1 つ目・2 つ目の commit を書き出し、2 つ目のフォルダの更新日時を 1 つ目より前にしてから 3 つ目を書き出す（1 つ目と同じ時刻にした場合も parametrize で確認する）'
+            mock: なし（一時フォルダで `os.utime`）
+            expected: 1 つ目のフォルダが無く、2 つ目・3 つ目が残る
+          - name: test_snapshot_store_checkout_when_over_keep_previous_process
+            case: 正常
+            summary: 前のプロセスの書き出しは更新日時の古いものから削除する
+            condition: 1 つ目の `SnapshotStore` で 1 つ目・2 つ目の commit を書き出し、2 つ目のフォルダの更新日時を 1 つ目より後にしてから、同じ配置先の別の `SnapshotStore`（`keep=2`）で 3 つ目を書き出す
+            mock: なし（一時フォルダで `os.utime`）
+            expected: 1 つ目のフォルダが無く、2 つ目・3 つ目が残る
       - name: checkout_later
         title: 裏の書き出しの開始
         kind: メソッド

@@ -282,6 +282,8 @@ items:
     summary: 内容のハッシュ（文書のバージョン）。
   - page: MOD-356-39.py.yaml
     summary: 件数の上限を超えたら使用した順の古いキーから捨てる辞書。
+  - page: MOD-365-1.py.yaml
+    summary: ディスクのキャッシュのパスを使用した順に並べる記録。
   - page: MOD-101.py.yaml
     summary: 作業場所の glob の照合とパスの正規化。
   - page: MOD-128.py.yaml

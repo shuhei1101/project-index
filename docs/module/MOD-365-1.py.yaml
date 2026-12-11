@@ -1,0 +1,147 @@
+id: MOD-365-1
+title: 索引のサーバー / 共通 / use_order.py
+lead: ディスクのキャッシュのファイル・フォルダを使用した順に並べる記録を受け持ち、共通の use_order.py を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/shared/test_use_order.py
+classes:
+  - name: UseOrder
+    title: 使用した順の記録
+    container: project_index/shared/use_order.py
+    usecase: 共通
+    role: キャッシュ
+    summary: ディスクのキャッシュのパスを、このプロセスで使用した順と更新日時で古い順に並べる
+    description: このプロセスで使用したパスは使用した順の番号で並べ、記録の無いパス（前のプロセスが作ったもの）より新しいものとして扱う。記録の無いパスどうしは更新日時（ナノ秒）、同じ更新日時はパスの名前で並べる。ファイルシステムの更新日時の分解能や同じ時刻に左右されずに、削除する順を 1 つに決めるために使用する。
+    kind: クラス
+    properties:
+      - name: _count
+        title: 使用した回数
+        type: int
+        access: 内部 (_)
+        default: '0'
+        description: 記録するたびに 1 つ進める番号。`_guard` で読み書きする
+      - name: _used
+        title: 使用した順
+        type: dict[Path, int]
+        access: 内部 (_)
+        description: パスと、最後に使用したときの `_count` の値。`_guard` で読み書きする
+      - name: _guard
+        title: 排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: '`_count`・`_used` の読み書きを 1 スレッドずつにする'
+    methods:
+      - name: touch
+        title: 使用を記録する
+        summary: パスを最後に使用したパスとして記録する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: パス
+            type: Path
+            required: true
+            passing: positional
+            description: 使用したファイルかフォルダ
+        returns:
+          type: None
+          description: '-'
+        process: 1. `_guard` を取り、`_count` を 1 つ進めて `_used[path]` に入れる
+        unit_tests:
+          - name: test_use_order_touch
+            case: 正常
+            summary: 使用した順に並べる
+            condition: 更新日時を同じにした `a`・`b`・`c` を `c`・`a`・`b` の順に記録する
+            mock: なし（一時フォルダのファイル）
+            expected: '`oldest_first` が `[c, a, b]` を返却する'
+          - name: test_use_order_touch_when_touched_again
+            case: 正常
+            summary: 使用し直したパスを最後にする
+            condition: '`a`・`b` を記録してから `a` を記録し直す'
+            mock: なし（一時フォルダのファイル）
+            expected: '`oldest_first` が `[b, a]` を返却する'
+      - name: forget
+        title: 記録から除く
+        summary: 削除したパスを記録から除く
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: パス
+            type: Path
+            required: true
+            passing: positional
+            description: 削除したファイルかフォルダ
+        returns:
+          type: None
+          description: '-'
+        process: 1. `_guard` を取り、`_used` から `path` を除く（無ければ何もしない）
+        unit_tests:
+          - name: test_use_order_forget
+            case: 正常
+            summary: 除いたパスは記録の無いパスとして並べる
+            condition: '`a`・`b` を記録してから `b` を除き、`b` の更新日時を `a` より新しくする'
+            mock: なし（一時フォルダのファイル）
+            expected: '`oldest_first` が `[b, a]` を返却する'
+      - name: clear
+        title: 記録を全て除く
+        summary: 全てのパスを記録から除く
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: None
+          description: '-'
+        process: 1. `_guard` を取り、`_used` を空にする
+      - name: oldest_first
+        title: 古い順に並べる
+        summary: パスを使用した順の古いものから並べて返却する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        side_effects: 記録の無いパスの `stat` を取る
+        args:
+          - name: paths
+            title: パス
+            type: Iterable[Path]
+            required: true
+            passing: positional
+            description: 並べるファイルかフォルダ
+        returns:
+          type: list[Path]
+          description: 古い順のパス（先頭が最も前に使用したパス）
+        process: |-
+          1. `_guard` を取り、`_used` を写す
+          2. 記録の無いパスを先に、更新日時（`st_mtime_ns`。`stat` が `OSError` のときは 0）・名前の順で並べる
+          3. 続けて記録のあるパスを `_used` の値の順で並べ、全体を返却する
+        unit_tests:
+          - name: test_use_order_oldest_first_when_not_touched
+            case: 正常
+            summary: 記録の無いパスは更新日時の古い順、同じ更新日時は名前の順
+            condition: 記録しない `b`（更新日時 1 秒）・`a`（2 秒）・`c`（2 秒）
+            mock: なし（一時フォルダのファイル）
+            expected: '`[b, a, c]` を返却する'
+          - name: test_use_order_oldest_first_when_mixed
+            case: 正常
+            summary: 記録の無いパスは記録のあるパスより古い
+            condition: '`a` を記録し、記録しない `b` の更新日時を `a` より新しくする'
+            mock: なし（一時フォルダのファイル）
+            expected: '`[b, a]` を返却する'
+          - name: test_use_order_oldest_first_when_missing
+            case: 正常
+            summary: 無いパスは更新日時 0 として並べる
+            condition: 記録しない `a`（更新日時 1 秒）と、無い `z`
+            mock: なし
+            expected: '`[z, a]` を返却する'
+notes:
+  配置: リビジョンの書き出しと変換の結果のキャッシュの、2 つの分類から使用する記録のため
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `UseOrder`（ディスクのキャッシュのパスを使用した順に並べる記録） | 使用した順・古い・prune・KEEP・st_mtime・LRU・OrderedDict | [使用した順の辞書](id:MOD-356-39#classes[LruDict])。上限を超えたキーを捨てる辞書で、記録の無い前のプロセスのパスを更新日時で並べられず、捨てたキーは更新日時の順に戻ってしまう。リビジョンの書き出し（`SnapshotStore._prune`）と変換の結果のキャッシュ（`ConvertService._prune`）の 2 か所が、同じ削除の順を `st_mtime` で決めている | 別に新規作成する。2 か所の削除の順は意味が同じ知識のため 1 か所にまとめ、上限を持たない記録にする（削除したパスは呼び出し側が `forget` で除く） |
+visibility: internal
+tags:
+  - name: topic:ユーティリティ
+    main: true
+  - name: topic:キャッシュ
