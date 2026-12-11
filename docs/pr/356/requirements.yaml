@@ -92,8 +92,8 @@ scope_out:
   - item: tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep が時々 fail する
     reason: この作業 PR が変えない history/snapshot.py のテストで、手元で 3 回中 1 回 fail した（以前からある不安定さ）
     plan: issue
-  - item: tests/integration/server/test_update.py の再起動を待つテストが fail する
-    reason: develop（5b382032）でも test_normal が「再起動の後に待ち受けを始めなかった」で fail し、この作業 PR の変更によらない
+  - item: tests/integration/server/test_update.py の再起動を待つテストが手元で fail する
+    reason: 手元では develop（5b382032）でも test_normal が「再起動の後に待ち受けを始めなかった」で fail し、ランナー（run 48711125054）ではこの作業 PR でも pass する
     plan: issue
   - item: src/files.yaml に src/project_index/shared/source_access.py の行が無い
     reason: この作業 PR が変えないファイルで、develop でも行が無い
