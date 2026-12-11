@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from project_index.features.prompt_doc.traced import (
-    build_environment,
-)
-
 from project_index.features.prompt_doc import render as render_module
 from project_index.features.prompt_doc.render import (
     compile_parts,
     render_example,
+)
+from project_index.features.prompt_doc.traced import (
+    build_environment,
 )
 from project_index.features.prompt_doc.types import PartSyntaxError, PromptDoc
 

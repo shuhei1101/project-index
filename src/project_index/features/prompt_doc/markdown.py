@@ -11,11 +11,13 @@ import pydantic
 from project_index.features.prompt_doc.render import (
     HOOK_TEXT_WARN_CHARS,
     VALUE_MARK_PATTERN,
-    build_environment,
     compile_parts,
+    render_example,
+)
+from project_index.features.prompt_doc.traced import (
+    build_environment,
     flatten_vars,
     flow_yaml,
-    render_example,
 )
 from project_index.features.prompt_doc.types import (
     InvalidPrompt,

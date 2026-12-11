@@ -6,7 +6,8 @@ import posixpath
 from datetime import date, datetime, time
 from typing import TYPE_CHECKING, TypedDict, cast
 
-from project_index.features.documents.fields import get_field, resolve_metadata
+from project_index.features.documents.field_paths import get_field
+from project_index.features.documents.fields import resolve_metadata
 from project_index.features.documents.indexable import is_excluded_file, walk_files
 from project_index.features.documents.types import Document, LoadProblem
 from project_index.shared.hashing import content_hash, value_hash

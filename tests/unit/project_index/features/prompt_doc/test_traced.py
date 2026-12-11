@@ -4,13 +4,13 @@ from typing import cast
 
 import jinja2
 import pytest
+
 from project_index.features.prompt_doc.traced import (
     TracedStr,
     build_environment,
     build_values,
     flatten_vars,
 )
-
 from project_index.features.prompt_doc.types import PromptVar
 
 MARK_START = ""

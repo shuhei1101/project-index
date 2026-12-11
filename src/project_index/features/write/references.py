@@ -6,7 +6,7 @@ import posixpath
 import re
 from typing import TYPE_CHECKING, cast
 
-from project_index.features.write.apply import BODY_KEY
+from project_index.features.write.text_edits import BODY_KEY
 from project_index.features.write.types import ReferenceChange
 from project_index.shared.narrowing import is_dict, is_list
 

@@ -11,10 +11,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from project_index.features.access import service as access_service
-from project_index.features.access.service import (
-    base_of,
-)
 from project_index.features.access.types import Target
+from project_index.features.access.workplace import base_of
 from project_index.features.changes.compare import diff_lines
 from project_index.features.documents.store import DocumentStore
 from project_index.features.sources.types import (
@@ -22,15 +20,21 @@ from project_index.features.sources.types import (
     SourceConfig,
 )
 from project_index.features.validation.service import DocumentChecker
+from project_index.features.write.commit_plan import (
+    CommitPlan,
+    DirtyFiles,
+    check_clean,
+)
+from project_index.features.write.commit_types import (
+    CommitDocumentsRequest,
+    CommitDocumentsResult,
+    ConflictResult,
+    ScriptRunResult,
+)
 from project_index.features.write.conflict import (
     CONFLICT_ERRORS,
     keep_in_branch,
     verify_base_commit,
-)
-from project_index.features.write.direct_commit import (
-    CommitPlan,
-    DirtyFiles,
-    check_clean,
 )
 from project_index.features.write.secrets import secret_findings
 from project_index.features.write.source_config import (
@@ -38,11 +42,7 @@ from project_index.features.write.source_config import (
     check_source_config_content,
 )
 from project_index.features.write.types import (
-    CommitDocumentsRequest,
-    CommitDocumentsResult,
     CommitResult,
-    ConflictResult,
-    ScriptRunResult,
     SourceConfigResult,
 )
 from project_index.shared.deadline import CallLimits

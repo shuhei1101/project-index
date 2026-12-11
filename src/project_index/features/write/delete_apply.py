@@ -6,14 +6,14 @@ import dataclasses
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
-from project_index.features.documents.fields import (
+from project_index.features.documents.field_paths import (
     field_arrays,
     get_field,
 )
 from project_index.features.documents.loader import (
     resolve_body_path,
 )
-from project_index.features.documents.store import not_found_error
+from project_index.features.documents.pages import not_found_error
 from project_index.features.documents.types import Document
 from project_index.features.write.types import (
     DeleteRequest,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from project_index.features.documents.fields import get_field
+from project_index.features.documents.field_paths import get_field
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:

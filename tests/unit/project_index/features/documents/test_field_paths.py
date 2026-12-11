@@ -3,11 +3,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+
 from project_index.features.documents.field_paths import (
     get_field,
     parse_field_path,
 )
-
 from project_index.shared.errors import InvalidArgumentError
 from tests.conftest import dig
 

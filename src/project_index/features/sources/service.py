@@ -3,71 +3,49 @@
 from __future__ import annotations
 
 import contextlib
-import dataclasses
-import hashlib
-import json
 import logging
-import os
-import re
-import tempfile
-import threading
-from collections.abc import Callable, Iterable
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
-from importlib import resources
-from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Literal, cast
+from pathlib import Path
+from typing import TYPE_CHECKING
 
-from jsonschema.exceptions import SchemaError
-from jsonschema.validators import Draft202012Validator
-
-from project_index.features.history.query import export_paths_at, read_file_at, resolve_ref
-from project_index.features.settings.query import load_terminal_config
 from project_index.features.settings.types import (
     ExcludedRow,
     SourceEntry,
     SourceStatus,
-    StorageType,
-    TerminalConfigInvalidError,
 )
-from project_index.features.sources.config_rows import (
-    columns_schema,
-    document_row_violations,
-    duplicate_ids,
-    outside_root,
-    row_shape_violations,
-    sqlite_row_violations,
+from project_index.features.sources.assemble import (
+    assemble_entry,
+    assemble_source,
+    assemble_values,
+    compare_config_version,
+    entry_default_ref_config,
+    entry_storage_violations,
+    read_configs,
+    read_default_ref_config,
 )
+from project_index.features.sources.config_check import (
+    SOURCE_SCHEMA,
+    check_source_config,
+    excluded_rows,
+    source_schema_json,
+    validate_source_config,
+)
+from project_index.features.sources.direct_commit_config import with_direct_commit
 from project_index.features.sources.merge import merge_configs
-from project_index.features.sources.schema_ref import (
-    RefSchema,
-    SchemaRef,
-    SchemaRefError,
-    SchemaRefLookup,
-    read_schema_ref,
-    terminal_lookup,
-)
-from project_index.features.sources.types import SOURCE_CONFIG_VERSION, ServedSource, SourceConfig
-from project_index.integrations.git import GitError, is_ignored, main_repo_root, worktree_heads
-from project_index.integrations.git import repo_root as git_repo_root
-from project_index.shared.child_process import ScriptNotFoundError, check_runnable
-from project_index.shared.errors import ProjectIndexError, ValidationFailedError, Violation
-from project_index.shared.narrowing import as_yaml_object, is_dict
-from project_index.shared.paths import match_glob, normalize_path
-from project_index.shared.schema_check import schema_violations
-from project_index.shared.settings import SettingsEnvInvalidError, load_settings
-from project_index.shared.yaml_io import YamlLoadError, load_yaml
+from project_index.features.sources.script_check import check_scripts
+from project_index.features.sources.types import SOURCE_CONFIG_VERSION, ServedSource
+from project_index.shared.errors import ValidationFailedError, Violation
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable
 
+    from project_index.features.sources.schema_ref import (
+        SchemaRefLookup,
+    )
     from project_index.features.sources.types import ExclusionCheck
-    from project_index.shared.json_types import YamlObject, YamlValue
 
 logger = logging.getLogger(__name__)
 
-SOURCE_SCHEMA = "schemas/project-index.schema.yaml"
-SCRIPT_TABLES = ("validators", "converters", "generators")
 
 __all__ = [
     "SOURCE_CONFIG_VERSION",
@@ -85,823 +63,6 @@ __all__ = [
 ]
 
 
-def _source_schema() -> YamlObject:
-    """配布に同梱した配信元の設定のスキーマを読む。"""
-    text = resources.files("project_index").joinpath(SOURCE_SCHEMA).read_text(encoding="utf-8")
-    # 同梱したスキーマの最上位は、キーが文字列の辞書
-    return cast("YamlObject", load_yaml(text))
-
-
-def _rows(value: YamlObject, key: str) -> list[YamlObject]:
-    """スキーマの検査を通った設定の、行の配列のキーの値を返す（無ければ空）。"""
-    # スキーマの検査を通った行の配列の要素は辞書
-    return cast("list[YamlObject]", value.get(key, []))
-
-
-def source_schema_json() -> str:
-    """配信元の設定のスキーマを、配布する JSON Schema の文字列にする。"""
-    return json.dumps(_source_schema(), ensure_ascii=False, indent=2) + "\n"
-
-
-ReadText = Callable[[str], str | None]
-
-
-def _disk_reader(root: Path) -> ReadText:
-    """配信元の直下からの相対パスのファイルをディスクから読む関数。"""
-
-    def _read(relative: str) -> str | None:
-        target = root / relative
-        return target.read_text(encoding="utf-8") if target.is_file() else None
-
-    return _read
-
-
-def _commit_reader(root: Path, repo: Path, commit: str) -> ReadText:
-    """配信元の直下からの相対パスのファイルを commit から読む関数。"""
-    prefix = root.relative_to(repo) if root.is_relative_to(repo) else Path()
-
-    def _read(relative: str) -> str | None:
-        return read_file_at(repo, commit, (PurePosixPath(prefix.as_posix()) / relative).as_posix())
-
-    return _read
-
-
-def _file_violation(
-    read_text: ReadText, key_path: str, relative: str, what: str
-) -> Violation | None:
-    """設定が指すファイルが配信元の下にあり、YAML として解析できるかを確かめる。"""
-    if outside_root(relative):
-        return Violation(path=key_path, rule=f"配信元の外を指しています: {relative}")
-    text = read_text(relative)
-    if text is None:
-        return Violation(path=key_path, rule=f"{what}のファイルが無い: {relative}")
-    try:
-        load_yaml(text, file=relative)
-    except YamlLoadError as error:
-        return Violation(path=key_path, rule=f"{what}を YAML として読み込めない: {error}")
-    return None
-
-
-type ReadRef = Callable[[SchemaRef], RefSchema]
-# 文書の行 1 つ分のスキーマの確かめと読み込みを包む文脈を返す関数
-type _Unit = Callable[[], AbstractContextManager[None]]
-
-
-def _settings_lookup() -> SchemaRefLookup:
-    """端末の設定のファイルから参照先の配信元の引き当てを作る（読めなければ何も引けない）。"""
-    try:
-        settings = load_settings()
-        terminal = load_terminal_config(settings.config_file, settings=settings)
-    except SettingsEnvInvalidError, TerminalConfigInvalidError:
-        return lambda _source_id: None
-    return terminal_lookup(terminal)
-
-
-def _ref_reader(lookup: SchemaRefLookup | None) -> ReadRef:
-    """参照先のスキーマを 1 回の組み立ての中で 1 回だけ読む関数を返す。"""
-    resolved: list[SchemaRefLookup] = [lookup] if lookup is not None else []
-    cache: dict[SchemaRef, RefSchema] = {}
-
-    def _read(ref: SchemaRef) -> RefSchema:
-        # 端末の設定は、参照の行を初めて読むときだけ読む
-        if not resolved:
-            resolved.append(_settings_lookup())
-        if ref not in cache:
-            cache[ref] = read_schema_ref(ref, lookup=resolved[0])
-        return cache[ref]
-
-    return _read
-
-
-def validate_source_config(
-    value: YamlObject,
-    *,
-    root: Path,
-    exclusion_check: ExclusionCheck,
-    lookup: SchemaRefLookup | None = None,
-) -> list[Violation]:
-    """マージした設定をスキーマ・行の参照・ファイルの有無で確かめ、違反を全て返す。"""
-    return _validate(
-        value, _disk_reader(root), _ref_reader(lookup), root, exclusion_check=exclusion_check
-    )
-
-
-def _schema_violation(
-    read_text: ReadText,
-    read_ref: ReadRef,
-    index: int,
-    value: object,
-) -> Violation | None:
-    """行の `schema` が読めて JSON Schema として正しいかを確かめる。"""
-    key_path = f"documents[{index}].schema"
-    # 相対パスは配信元の下のファイルを読む
-    if isinstance(value, str):
-        found = _file_violation(read_text, key_path, value, "スキーマ")
-        return found if found is not None else _check_schema_file(read_text, key_path, value)
-    # オブジェクトはほかの配信元のリビジョンのスキーマを読む
-    try:
-        schema = read_ref(SchemaRef.model_validate(value)).schema
-    except SchemaRefError as error:
-        return Violation(path=key_path, rule=error.rule)
-    return _check_schema(key_path, schema)
-
-
-@dataclass(frozen=True)
-class ConfigViolations:
-    """配信元の設定の違反を、配信元に及ぶものと `documents[]` の行に閉じるものに分けたもの。"""
-
-    # 1 件でもあれば配信元を配信しない
-    source: tuple[Violation, ...]
-    # `documents[]` の行の番号 → その行の違反
-    rows: dict[int, tuple[Violation, ...]]
-
-
-def check_source_config(
-    value: YamlObject,
-    *,
-    root: Path,
-    exclusion_check: ExclusionCheck,
-    lookup: SchemaRefLookup | None = None,
-) -> ConfigViolations:
-    """マージした配信元の設定を検証し、違反を配信元に及ぶものと行に閉じるものに分ける。"""
-    return _classify(
-        _validate_steps(
-            value, _disk_reader(root), _ref_reader(lookup), root, exclusion_check=exclusion_check
-        )
-    )
-
-
-def excluded_rows(value: YamlObject, violations: ConfigViolations) -> tuple[ExcludedRow, ...]:
-    """行に閉じる違反を持つ行を、除外した行の並びにする（配信元に及ぶ違反があれば空）。"""
-    if violations.source:
-        return ()
-    documents = _rows(value, "documents")
-    return tuple(
-        ExcludedRow(
-            index=index,
-            kind=str(documents[index]["id"]),
-            errors=tuple(f"{item.path}: {item.rule}" for item in violations.rows[index]),
-        )
-        for index in sorted(violations.rows)
-    )
-
-
-# 違反の及ぶ範囲。`None` は配信元、整数はその番号の `documents[]` の行
-type _Scope = int | None
-_ROW_PATH = re.compile(r"documents\[(\d+)\]")
-
-
-def _row_scope(violation: Violation) -> _Scope:
-    """パスが `documents[{番号}]` で始まる違反はその行、ほかは配信元に及ぶ。"""
-    found = _ROW_PATH.match(violation.path)
-    return int(found.group(1)) if found else None
-
-
-def _classify(steps: list[tuple[Violation, _Scope]]) -> ConfigViolations:
-    """範囲つきの違反を、配信元に及ぶものと行ごとのものに分ける。"""
-    rows: dict[int, list[Violation]] = {}
-    source: list[Violation] = []
-    for violation, scope in steps:
-        if scope is None:
-            source.append(violation)
-        else:
-            rows.setdefault(scope, []).append(violation)
-    return ConfigViolations(
-        source=tuple(source), rows={index: tuple(items) for index, items in rows.items()}
-    )
-
-
-def _validate(
-    value: YamlObject,
-    read_text: ReadText,
-    read_ref: ReadRef,
-    config_root: Path,
-    unit: _Unit = contextlib.nullcontext,
-    *,
-    exclusion_check: ExclusionCheck,
-) -> list[Violation]:
-    """配信元の設定の検証を、ファイルを `read_text` で読んで行う。"""
-    return [
-        violation
-        for violation, _ in _validate_steps(
-            value, read_text, read_ref, config_root, unit, exclusion_check=exclusion_check
-        )
-    ]
-
-
-def _validate_steps(
-    value: YamlObject,
-    read_text: ReadText,
-    read_ref: ReadRef,
-    config_root: Path,
-    unit: _Unit = contextlib.nullcontext,
-    *,
-    exclusion_check: ExclusionCheck,
-) -> list[tuple[Violation, _Scope]]:
-    """配信元の設定を検証し、違反ごとに及ぶ範囲を添えて返す。"""
-    violations = schema_violations(_source_schema(), value)
-    # 行の形（SQLite の表の行かファイルの行か）の違反もスキーマの違反と一緒に返す
-    violations.extend(row_shape_violations(value.get("documents", [])))
-    # スキーマの違反があれば、全てを配信元に及ぶ違反としてここで返す
-    if violations:
-        return [(violation, None) for violation in violations]
-    documents = _rows(value, "documents")
-    # テーブルごとの ID の重なりは配信元に及ぶ
-    tables = {"documents": documents}
-    tables.update({name: _rows(value, name) for name in SCRIPT_TABLES})
-    steps: list[tuple[Violation, _Scope]] = [
-        (violation, None)
-        for name, rows in tables.items()
-        for violation in duplicate_ids(name, rows)
-    ]
-    ids = {name: {str(row.get("id")) for row in _rows(value, name)} for name in SCRIPT_TABLES}
-    row_violations = [
-        violation
-        for index, row in enumerate(documents)
-        for violation in _row_violations(
-            read_text, read_ref, unit, index, row, ids, exclusion_check
-        )
-    ]
-    steps.extend((violation, _row_scope(violation)) for violation in row_violations)
-    # paths_base の違反は配信元に及ぶ
-    steps.extend(
-        (violation, None)
-        for violation in _paths_base_violations(_text(value.get("paths_base")), config_root)
-    )
-    return steps
-
-
-def _row_violations(
-    read_text: ReadText,
-    read_ref: ReadRef,
-    unit: _Unit,
-    index: int,
-    row: YamlObject,
-    ids: dict[str, set[str]],
-    exclusion_check: ExclusionCheck,
-) -> list[Violation]:
-    """文書の行 1 つ分の違反を返す。"""
-    violations = document_row_violations(index, row, ids)
-    # SQLite の表の行: スキーマのファイルを持たないので、ファイルのパスだけを確かめる
-    if "sqlite" in row:
-        return [*violations, *sqlite_row_violations(index, row)]
-    # 文書の行 1 つ分のスキーマの確かめを 1 件にする（配信元の一覧が休ませる単位）
-    with unit():
-        found = _schema_violation(read_text, read_ref, index, row["schema"])
-    if found is not None:
-        return [*violations, found]
-    if "search_exclude" in row:
-        return [
-            *violations,
-            *_search_exclude_violations(read_text, read_ref, index, row, exclusion_check),
-        ]
-    return list(violations)
-
-
-def _search_exclude_violations(
-    read_text: ReadText,
-    read_ref: ReadRef,
-    index: int,
-    row: YamlObject,
-    exclusion_check: ExclusionCheck,
-) -> list[Violation]:
-    """行の `search_exclude` を、行のスキーマから作った使える項目で確かめる。"""
-    value = row["schema"]
-    schema = (
-        load_yaml(read_text(value) or "")
-        if isinstance(value, str)
-        else read_ref(SchemaRef.model_validate(value)).schema
-    )
-    return exclusion_check(
-        row["search_exclude"], f"documents[{index}].search_exclude", as_yaml_object(schema)
-    )
-
-
-def _text(value: YamlValue) -> str | None:
-    """文字列の値を返す（文字列でなければ `None`）。"""
-    return value if isinstance(value, str) else None
-
-
-def _paths_base_violations(value: str | None, config_root: Path) -> list[Violation]:
-    """`paths_base` が範囲の中かを確かめる（省いた設定はリポジトリの直下を求めずに返す）。"""
-    if value is None:
-        return []
-    _, violations = _resolve_paths_base(value, config_root, git_repo_root(config_root))
-    return violations
-
-
-def _resolve_paths_base(
-    value: str | None, config_root: Path, repo_root: Path | None
-) -> tuple[Path, list[Violation]]:
-    """`paths_base` を設定ファイルのフォルダから解き、範囲を確かめて基準のフォルダを返す。"""
-    # 省いた設定: 設定ファイルのフォルダを基準にする
-    if value is None:
-        return config_root, []
-    base = normalize_path(config_root / value)
-    violations: list[Violation] = []
-    # 無いフォルダ
-    if not base.is_dir():
-        violations.append(Violation(path="paths_base", rule=f"フォルダがありません: {value}"))
-    # 設定ファイルのフォルダの下や横: 上のフォルダだけを基準にできる
-    if not config_root.is_relative_to(base):
-        violations.append(
-            Violation(
-                path="paths_base",
-                rule=f"設定ファイルのフォルダかそれより上のフォルダを指してください: {value}",
-            )
-        )
-    # Git の配信元でリポジトリの直下より上: default_ref の commit から読めない
-    if repo_root is not None and not base.is_relative_to(repo_root):
-        violations.append(
-            Violation(path="paths_base", rule=f"リポジトリの外を指しています: {value}")
-        )
-    if violations:
-        return config_root, violations
-    return base, []
-
-
-def _check_schema_file(read_text: ReadText, key_path: str, relative: str) -> Violation | None:
-    """スキーマのファイルが JSON Schema（Draft 2020-12）として正しいかを確かめる。"""
-    return _check_schema(key_path, load_yaml(read_text(relative) or ""))
-
-
-# スキーマの内容のハッシュ → `check_schema` の違反の理由（違反が無ければ `None`）。内容だけで決まるので捨てない
-_checked: dict[str, str | None] = {}
-_checked_lock = threading.Lock()
-
-
-def _check_schema(key_path: str, schema: object) -> Violation | None:
-    """スキーマが JSON Schema（Draft 2020-12）として正しいかを確かめる（同じ内容の結果は使い回す）。"""
-    text = json.dumps(
-        schema, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str
-    )
-    key = hashlib.sha256(text.encode("utf-8")).hexdigest()
-    with _checked_lock:
-        found = key in _checked
-        rule = _checked.get(key)
-    # 初めての内容: メタスキーマで検査して結果を記録する
-    if not found:
-        rule = None
-        try:
-            # 辞書・真偽値でない値も、メタスキーマの検査に渡して SchemaError の理由を得る
-            Draft202012Validator.check_schema(cast("Mapping[str, object] | bool", schema))
-        except SchemaError as error:
-            rule = f"スキーマが正しくありません: {error.message}"
-        with _checked_lock:
-            _checked[key] = rule
-    return None if rule is None else Violation(path=key_path, rule=rule)
-
-
-def check_scripts(config: SourceConfig, *, root: Path) -> list[Violation]:
-    """検査・変換・生成の行のコマンドを動かさずに確かめる。"""
-    violations: list[Violation] = []
-    for table in SCRIPT_TABLES:
-        for index, row in enumerate(getattr(config, table)):
-            try:
-                check_runnable(row.run, cwd=root)
-            except ScriptNotFoundError as error:
-                violations.append(Violation(path=f"{table}[{index}]", rule=error.reason))
-    return violations
-
-
-def _check_scripts_at(config: SourceConfig, root: Path, repo: Path, commit: str) -> list[Violation]:
-    """スクリプトのファイルが commit にあるかを、そのリビジョンから取り出したフォルダで確かめる。"""
-    prefix = PurePosixPath(root.relative_to(repo).as_posix()) if root.is_relative_to(repo) else None
-    folders = _script_folders(config, prefix, repo, commit)
-    if not folders:
-        with tempfile.TemporaryDirectory() as empty:
-            return check_scripts(config, root=Path(empty))
-    with export_paths_at(repo, commit, sorted(folders)) as exported:
-        return check_scripts(config, root=exported / (prefix or PurePosixPath()).as_posix())
-
-
-def _script_folders(
-    config: SourceConfig, prefix: PurePosixPath | None, repo: Path, commit: str
-) -> set[str]:
-    """行のコマンドの引数のうち、commit にあるファイルを持つフォルダを集める。"""
-    if prefix is None:
-        return set()
-    # オプション（`-` で始まる）と絶対パスはファイルを指さない
-    relatives = [
-        (prefix / item).as_posix()
-        for table in SCRIPT_TABLES
-        for row in getattr(config, table)
-        for item in row.run
-        if not item.startswith(("-", "/"))
-    ]
-    return {
-        PurePosixPath(relative).parent.as_posix()
-        for relative in relatives
-        if read_file_at(repo, commit, relative) is not None
-    }
-
-
-def direct_commit_checks(
-    config: SourceConfig,
-    *,
-    worktree_branches: set[str],
-    terminal_kinds: Iterable[str] = (),
-    terminal_write_api_kinds: Iterable[str] = (),
-    terminal_write_api_config: bool = False,
-) -> tuple[list[Violation], list[Violation]]:
-    """スキーマに合格した直コミットの設定の、直コミットだけを断る違反と警告を求める。"""
-    settings = config.direct_commit
-    if settings is None:
-        return [], []
-    known = {row.id for row in config.documents if row.enabled}
-    violations = [
-        Violation(
-            path=f"direct_commit.kinds[{index}]",
-            rule=f"{kind} は documents[] に無く、直コミットを断る",
-            fix="documents[] の id を指定してください",
-        )
-        for index, kind in enumerate(settings.kinds)
-        if kind not in known
-    ]
-    warnings: list[Violation] = []
-    # コミットするブランチを指すワークツリーが無い
-    if settings.branch not in worktree_branches:
-        warnings.append(
-            Violation(
-                path="direct_commit.branch",
-                rule=f"{settings.branch} を指すワークツリーが無いため、直コミットは断られる",
-                fix=f"worktrees に該当する場所へ {settings.branch} のワークツリーを作ってください",
-            )
-        )
-    # 端末の設定にだけある種類は使用しない
-    warnings.extend(
-        Violation(
-            path=f"sources[].direct_commit.kinds.{kind}",
-            rule=f"{kind} は配信元の direct_commit.kinds[] に無いため使用しない",
-        )
-        for kind in terminal_kinds
-        if kind not in settings.kinds
-    )
-    warnings.extend(
-        Violation(
-            path=f"sources[].direct_commit.write_api_kinds[{index}]",
-            rule=f"{kind} は配信元の direct_commit.kinds[] に無いため使用しない",
-        )
-        for index, kind in enumerate(terminal_write_api_kinds)
-        if kind not in settings.kinds
-    )
-    # 端末の設定だけが配信元の設定の直コミットを許可している
-    if terminal_write_api_config and not settings.config:
-        warnings.append(
-            Violation(
-                path="sources[].direct_commit.write_api_config",
-                rule="配信元の direct_commit.config が true でないため使用しない",
-            )
-        )
-    return violations, warnings
-
-
-def source_worktree_branches(source: ServedSource) -> set[str]:
-    """配信元の worktrees に該当するワークツリーが指すブランチを返す。"""
-    if source.repo_root is None:
-        return set()
-    try:
-        heads = worktree_heads(source.repo_root)
-    except GitError:
-        return set()
-    return {branch for path, branch in heads if match_glob(path, source.worktree_globs)}
-
-
-def _with_direct_commit(source: ServedSource, entry: SourceEntry) -> ServedSource:
-    """端末の設定の行の直コミットの作業場所と、直コミットだけを断る違反を配信元に持たせる。"""
-    settings = source.config.direct_commit
-    if settings is None:
-        return source
-    violations, warnings = direct_commit_checks(
-        source.config,
-        worktree_branches=source_worktree_branches(source),
-        terminal_kinds=entry.direct_commit.kinds.keys(),
-        terminal_write_api_kinds=entry.direct_commit.write_api_kinds,
-        terminal_write_api_config=entry.direct_commit.write_api_config,
-    )
-    for item in violations:
-        logger.error(
-            "%s: %s: %s（配信を続け、直コミットだけを断る）", source.id, item.path, item.rule
-        )
-    for item in warnings:
-        logger.warning("%s: %s: %s", source.id, item.path, item.rule)
-    return dataclasses.replace(
-        source,
-        direct_commit_scope=list(entry.direct_commit.scope),
-        direct_commit_kinds={
-            kind: list(globs)
-            for kind, globs in entry.direct_commit.kinds.items()
-            if kind in settings.kinds
-        },
-        direct_commit_write_api_kinds=[
-            kind for kind in entry.direct_commit.write_api_kinds if kind in settings.kinds
-        ],
-        direct_commit_on_conflict=entry.direct_commit.on_conflict,
-        # 端末の設定と配信元の設定の両方で許可したときだけ、配信元の設定を直コミットできる
-        direct_commit_write_api_config=entry.direct_commit.write_api_config and settings.config,
-        direct_commit_problems=violations,
-    )
-
-
-def compare_config_version(version: str) -> Literal["same", "older", "newer"]:
-    """配信元の設定のバージョンをサーバーの参照できるバージョンと比べる。"""
-    mine, current = int(version), int(SOURCE_CONFIG_VERSION)
-    if mine == current:
-        return "same"
-    return "older" if mine < current else "newer"
-
-
-def _read_configs(
-    files: list[Path], first_text: str | None = None
-) -> tuple[list[YamlObject], list[Violation]]:
-    """設定の YAML を順に読む。無い・読めない・辞書でないファイルは違反にする。"""
-    values: list[YamlObject] = []
-    violations: list[Violation] = []
-    for index, file in enumerate(files):
-        path = f"config[{index}]"
-        if index == 0 and first_text is not None:
-            text = first_text
-        elif file.is_file():
-            text = file.read_text(encoding="utf-8")
-        else:
-            violations.append(Violation(path=path, rule=f"設定のファイルが無い: {file}"))
-            continue
-        try:
-            value = load_yaml(text, file=str(file))
-        except YamlLoadError as error:
-            violations.append(Violation(path=path, rule=f"YAML として読み込めない: {error}"))
-            continue
-        if not is_dict(value):
-            violations.append(Violation(path=path, rule=f"最上位が辞書ではない: {file}"))
-            continue
-        # YAML から読んだ辞書のキーは文字列
-        values.append(cast("YamlObject", value))
-    return values, violations
-
-
-def _worktree_globs(patterns: list[str], base: Path) -> list[str]:
-    """`worktrees` の glob を、リポジトリの直下からの絶対パスにする。"""
-    result: list[str] = []
-    for pattern in patterns:
-        expanded = Path(pattern).expanduser()
-        joined = expanded if expanded.is_absolute() else base / expanded
-        result.append(os.path.normpath(joined.as_posix()))
-    return result
-
-
-def read_default_ref_config(first: Path) -> tuple[str, str] | None:
-    """ディスクの先頭の設定の `default_ref` を読み、そのリビジョンの先頭の設定の commit と内容を返す。"""
-    top = git_repo_root(first.parent)
-    if top is None:
-        return None
-    try:
-        value = load_yaml(first.read_text(encoding="utf-8"), file=str(first))
-    except OSError, YamlLoadError:
-        value = None
-    configured = value.get("default_ref") if is_dict(value) else None
-    default_ref = (
-        configured
-        if isinstance(configured, str)
-        else SourceConfig.model_fields["default_ref"].default
-    )
-    try:
-        commit = resolve_ref(top, default_ref, date_base=default_ref, argument="default_ref").commit
-    except ProjectIndexError as error:
-        rule = f"{default_ref} を解けません"
-        raise ValidationFailedError(
-            message=rule, violations=[Violation(path="default_ref", rule=rule)]
-        ) from error
-    relative = Path(os.path.abspath(first)).relative_to(top).as_posix()
-    text = read_file_at(top, commit, relative)
-    if text is None and first.is_file() and is_ignored(first, top):
-        # どのブランチにも入らない設定は、ディスクの内容で組み立てる
-        text = first.read_text(encoding="utf-8")
-    if text is None:
-        rule = f"{default_ref} に {relative} がありません"
-        raise ValidationFailedError(
-            message=rule, violations=[Violation(path="config[0]", rule=rule)]
-        )
-    return commit, text
-
-
-def assemble_source(
-    files: list[Path],
-    *,
-    source_id: str | None,
-    scope_read: list[str],
-    scope_write: list[str] | None,
-    outside_read: bool = True,
-    root_override: Path | None = None,
-    lookup: SchemaRefLookup | None = None,
-    storage: StorageType | None = None,
-    exclusion_check: ExclusionCheck,
-) -> tuple[ServedSource | None, SourceConfig | None, list[Violation]]:
-    """設定を読み、マージ・検証・スクリプトの確かめをして、配信中の配信元を作る。"""
-    return _assemble(
-        files,
-        source_id=source_id,
-        scope_read=scope_read,
-        scope_write=scope_write,
-        outside_read=outside_read,
-        root_override=root_override,
-        lookup=lookup,
-        storage=storage,
-        exclusion_check=exclusion_check,
-    )
-
-
-def _entry_default_ref_config(first: Path, storage: StorageType | None) -> tuple[str, str] | None:
-    """行の読み書きの方法に従い、`default_ref` のリビジョンの先頭の設定を読む。"""
-    # disk の行は Git を参照しないので、default_ref の設定を読まない
-    if storage == "disk":
-        return None
-    return read_default_ref_config(first)
-
-
-def _entry_storage_violations(violations: list[Violation], index: int) -> list[Violation]:
-    """読み書きの方法の違反を、端末の設定の行のキーのパスにする。"""
-    return [
-        Violation(path=f"sources[{index}].{item.path}", rule=item.rule, fix=item.fix)
-        if item.path == "storage.type"
-        else item
-        for item in violations
-    ]
-
-
-def _storage_top(root: Path, storage: StorageType | None) -> tuple[Path | None, list[Violation]]:
-    """読み書きの方法から、Git のリポジトリの直下（Git を参照しないときは None）を決める。"""
-    # disk は Git の作業ツリーの中でも Git を参照しない
-    if storage == "disk":
-        return None, []
-    top = git_repo_root(root)
-    # git を指定したのに Git の作業ツリーの外のフォルダ
-    if storage == "git" and top is None:
-        return None, [
-            Violation(path="storage.type", rule="フォルダが Git の作業ツリーの中にありません")
-        ]
-    return top, []
-
-
-def _assemble(
-    files: list[Path],
-    *,
-    source_id: str | None,
-    scope_read: list[str],
-    scope_write: list[str] | None,
-    outside_read: bool,
-    root_override: Path | None = None,
-    at: tuple[str, str] | None = None,
-    lookup: SchemaRefLookup | None = None,
-    storage: StorageType | None = None,
-    unit: _Unit = contextlib.nullcontext,
-    exclusion_check: ExclusionCheck,
-) -> tuple[ServedSource | None, SourceConfig | None, list[Violation]]:
-    """配信元の組み立て。`at` は（`default_ref` の commit, そのリビジョンの先頭の設定の内容）。"""
-    values, violations = _read_configs(files, at[1] if at else None)
-    if violations:
-        return None, None, violations
-    root = root_override or files[0].parent
-    return _build(
-        merge_configs(values),
-        files=files,
-        root=root,
-        source_id=source_id,
-        scope_read=scope_read,
-        # 書き込める作業場所を省いた行は、設定のフォルダに書き込める
-        scope_write=list(scope_write) if scope_write else [str(root)],
-        outside_read=outside_read,
-        at=at,
-        lookup=lookup,
-        storage=storage,
-        unit=unit,
-        exclusion_check=exclusion_check,
-    )
-
-
-def assemble_values(
-    values: YamlObject,
-    *,
-    root: Path,
-    source_id: str | None,
-    scope_read: list[str],
-    scope_write: list[str],
-    outside_read: bool,
-    storage: StorageType | None,
-    builtin: bool = False,
-    exclusion_check: ExclusionCheck,
-) -> tuple[ServedSource | None, SourceConfig | None, list[Violation]]:
-    """マージ済みの設定の値を検証し、スクリプトを確認して配信中の配信元を作る。"""
-    return _build(
-        values,
-        files=[],
-        root=root,
-        source_id=source_id,
-        scope_read=scope_read,
-        scope_write=scope_write,
-        outside_read=outside_read,
-        storage=storage,
-        builtin=builtin,
-        exclusion_check=exclusion_check,
-    )
-
-
-def _build(
-    merged: YamlObject,
-    *,
-    files: list[Path],
-    root: Path,
-    source_id: str | None,
-    scope_read: list[str],
-    scope_write: list[str],
-    outside_read: bool,
-    at: tuple[str, str] | None = None,
-    lookup: SchemaRefLookup | None = None,
-    storage: StorageType | None = None,
-    builtin: bool = False,
-    unit: _Unit = contextlib.nullcontext,
-    exclusion_check: ExclusionCheck,
-) -> tuple[ServedSource | None, SourceConfig | None, list[Violation]]:
-    """マージした設定の値から配信元を組み立てる（`scope_write` はそのまま使用する）。"""
-    top, violations = _storage_top(root, storage)
-    if violations:
-        return None, None, violations
-    commit = at[0] if at and top is not None else None
-    read_text = _commit_reader(root, top, commit) if top and commit else _disk_reader(root)
-    read_ref = _ref_reader(lookup)
-    checked = _classify(
-        _validate_steps(merged, read_text, read_ref, root, unit, exclusion_check=exclusion_check)
-    )
-    # 配信元に及ぶ違反があれば、行に閉じる違反も含めて配信しない
-    if checked.source:
-        return None, None, [*checked.source, *(v for items in checked.rows.values() for v in items)]
-    excluded = excluded_rows(merged, checked)
-    config = SourceConfig.model_validate(_without_rows(merged, set(checked.rows)))
-    if top is not None and commit is not None:
-        violations = _check_scripts_at(config, root, top, commit)
-    else:
-        violations = check_scripts(config, root=root)
-    if violations:
-        return None, config, violations
-    main_root = main_repo_root(root) if top is not None else None
-    base = main_root or top or root
-    # 文書の基準のフォルダ（範囲は検証で確かめてある）。設定ファイルのフォルダはそこからの相対パスで持つ
-    docs_root, _ = _resolve_paths_base(config.paths_base, root, top)
-    schemas = _row_schemas(config, read_text, read_ref, unit)
-    served = ServedSource(
-        id=source_id or config.name,
-        root=docs_root,
-        config_files=files,
-        config=config,
-        is_git=top is not None,
-        repo_root=top,
-        scope_read=list(scope_read),
-        scope_write=list(scope_write),
-        # disk は worktrees を使用しない
-        worktree_globs=[] if storage == "disk" else _worktree_globs(config.worktrees, base),
-        schemas=schemas,
-        main_root=main_root,
-        config_commit=commit,
-        outside_read=outside_read,
-        config_dir=PurePosixPath(root.relative_to(docs_root).as_posix()),
-        storage=storage,
-        builtin=builtin,
-        excluded_rows=excluded,
-    )
-    return served, config, []
-
-
-def _without_rows(merged: YamlObject, indexes: set[int]) -> YamlObject:
-    """`documents[]` から番号の行を除外した設定の値を返す。"""
-    if not indexes:
-        return merged
-    documents = cast("list[YamlValue]", merged.get("documents", []))
-    return {
-        **merged,
-        "documents": [row for index, row in enumerate(documents) if index not in indexes],
-    }
-
-
-def _row_schemas(
-    config: SourceConfig,
-    read_text: ReadText,
-    read_ref: ReadRef,
-    unit: _Unit = contextlib.nullcontext,
-) -> dict[str, YamlObject]:
-    """種類の行ごとのスキーマを読む（ほかの配信元の参照は、検証で読んだ `$ref` まで解いたスキーマ）。"""
-    schemas: dict[str, YamlObject] = {}
-    for row in config.documents:
-        # 文書の行 1 つ分のスキーマの読み込みを 1 件にする（配信元の一覧が休ませる単位）
-        with unit():
-            if row.sqlite is not None:
-                # SQLite の表の行: 列の説明から作ったスキーマ
-                schemas[row.id] = columns_schema(row)
-            elif isinstance(row.schema_path, str):
-                schemas[row.id] = as_yaml_object(load_yaml(read_text(row.schema_path) or ""))
-            elif row.schema_path is not None:
-                schemas[row.id] = read_ref(row.schema_path).schema
-    return schemas
-
-
 def _log_violations(source_id: str, violations: list[Violation]) -> None:
     """配信しない理由を、違反ごとに `{id}: {パス}: {理由}` でエラーログに書く。"""
     for violation in violations:
@@ -917,7 +78,7 @@ def _log_excluded(source_id: str, rows: tuple[ExcludedRow, ...]) -> None:
 
 def _declared_version(files: list[Path]) -> str | None:
     """マージした設定が書いている `version`。読めない・書いていなければ `None`。"""
-    values, violations = _read_configs(files)
+    values, violations = read_configs(files)
     if violations:
         return None
     version = merge_configs(values).get("version")
@@ -929,7 +90,7 @@ def entry_source_id(entry: SourceEntry) -> str | None:
     if entry.id is not None:
         return entry.id
     # 読めない設定のファイルは飛ばし、読めたファイルだけを重ねる
-    values, _ = _read_configs([Path(item).expanduser() for item in entry.config])
+    values, _ = read_configs([Path(item).expanduser() for item in entry.config])
     name = merge_configs(values).get("name") if values else None
     return name if isinstance(name, str) else None
 
@@ -956,7 +117,7 @@ def load_source(
     files = [Path(item).expanduser() for item in entry.config]
     storage = entry.storage.type if entry.storage is not None else None
     try:
-        at = _entry_default_ref_config(files[0], storage)
+        at = entry_default_ref_config(files[0], storage)
     except ValidationFailedError as error:
         _log_violations(fallback_id, error.violations)
         return None, SourceStatus(
@@ -966,7 +127,7 @@ def load_source(
             errors=error.violations,
             config=config_files,
         )
-    served, config, violations = _assemble(
+    served, config, violations = assemble_entry(
         files,
         source_id=entry.id,
         scope_read=entry.scope.read,
@@ -978,7 +139,7 @@ def load_source(
         unit=unit or contextlib.nullcontext,
         exclusion_check=exclusion_check,
     )
-    violations = _entry_storage_violations(violations, index)
+    violations = entry_storage_violations(violations, index)
     source_id = entry.id or (config.name if config else fallback_id)
     if violations:
         _log_violations(source_id, violations)
@@ -1016,7 +177,7 @@ def load_source(
             SOURCE_CONFIG_VERSION,
         )
     _log_excluded(source_id, served.excluded_rows)
-    return _with_direct_commit(served, entry), SourceStatus(
+    return with_direct_commit(served, entry), SourceStatus(
         id=source_id,
         index=index,
         status="serving",

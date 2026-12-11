@@ -3,14 +3,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+
+from project_index.features.search.exclusion import search_exclude_violations
+from project_index.features.sources import assemble as assemble_module
 from project_index.features.sources.assemble import (
     assemble_source,
     assemble_values,
     compare_config_version,
 )
-
-from project_index.features.search.exclusion import search_exclude_violations
-from project_index.features.sources import assemble as assemble_module
 from project_index.shared.errors import ValidationFailedError
 
 if TYPE_CHECKING:

@@ -6,16 +6,16 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 from jsonschema import Draft202012Validator
+
+from project_index.features.search.exclusion import search_exclude_violations
+from project_index.features.settings.types import ExcludedRow
+from project_index.features.sources import config_check as config_check_module
 from project_index.features.sources.config_check import (
     ConfigViolations,
     check_source_config,
     excluded_rows,
     validate_source_config,
 )
-
-from project_index.features.search.exclusion import search_exclude_violations
-from project_index.features.settings.types import ExcludedRow
-from project_index.features.sources import config_check as config_check_module
 from project_index.features.sources.types import (
     SourceConfig,
 )

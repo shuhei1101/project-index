@@ -6,7 +6,6 @@ from project_index.features.sources.direct_commit_config import (
     direct_commit_checks,
     source_worktree_branches,
 )
-
 from project_index.features.sources.types import (
     DirectCommitConfig,
     DocumentTable,

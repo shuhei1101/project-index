@@ -7,12 +7,13 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from project_index.features.search.fields import known_fields
-from project_index.features.search.filters import check_filter, match_filter
+from project_index.features.search.filter_check import check_filter
+from project_index.features.search.filters import match_filter
 from project_index.features.search.types import SearchRequest
-from project_index.features.write.apply import (
+from project_index.features.write.replace import replace_in_body, replace_in_values
+from project_index.features.write.text_edits import (
     BODY_KEY,
 )
-from project_index.features.write.replace import replace_in_body, replace_in_values
 from project_index.features.write.types import (
     WriteResultItem,
 )

@@ -7,15 +7,6 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from project_index.features.write.commit_types import (
-    CommitDocumentsRequest,
-    CommitDocumentsResult,
-)
-from project_index.shared.commit_errors import (
-    BaseCommitUnusableError,
-    DirectCommitNotPermittedError,
-    SourceConfigNotPermittedError,
-)
 
 from project_index.features.access import service as access_service
 from project_index.features.documents.store import DocumentStore
@@ -37,6 +28,10 @@ from project_index.features.write.commit_documents import (
     commit_documents_locked,
     finish_commit_documents,
 )
+from project_index.features.write.commit_types import (
+    CommitDocumentsRequest,
+    CommitDocumentsResult,
+)
 from project_index.features.write.locks import RepositoryLocks, SourceLocks
 from project_index.features.write.operations import (
     CreateOp,
@@ -52,6 +47,11 @@ from project_index.features.write.types import (
     SourceConfigWrite,
     WriteRequest,
     WriteResult,
+)
+from project_index.shared.commit_errors import (
+    BaseCommitUnusableError,
+    DirectCommitNotPermittedError,
+    SourceConfigNotPermittedError,
 )
 from project_index.shared.errors import (
     ValidationFailedError,

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from project_index.features.search.filter_check import check_filter
-
 from project_index.features.search.types import Condition, Group, LineRange, OrderKey, SearchRequest
 
 FIELDS = {

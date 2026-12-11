@@ -4,8 +4,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from project_index.features.admin.check_project import check_project
 
+from project_index.features.admin.check_project import check_project
 from project_index.features.admin.types import CheckProjectRequest
 from tests.unit.project_index.conftest import SAMPLE_CONFIG, SAMPLE_SCHEMA
 from tests.unit.project_index.features.admin.conftest import (

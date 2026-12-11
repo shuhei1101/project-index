@@ -6,10 +6,18 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+
 from project_index.features.write.commit_plan import (
     CommitPlan,
     DirtyFiles,
     snapshot_dirty,
+)
+from project_index.features.write.direct_commit import (
+    commit_written,
+    push_commit,
+    rollback,
+    run_direct_commit,
+    sync_worktree,
 )
 from project_index.shared.commit_errors import (
     DirectCommitGeneratorError,
@@ -18,14 +26,6 @@ from project_index.shared.commit_errors import (
     PushRejectedError,
     UncommittedChangesError,
     UnpushedCommitsError,
-)
-
-from project_index.features.write.direct_commit import (
-    commit_written,
-    push_commit,
-    rollback,
-    run_direct_commit,
-    sync_worktree,
 )
 from project_index.shared.deadline import CallLimits, Deadline
 

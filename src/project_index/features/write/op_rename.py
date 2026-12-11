@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from project_index.features.documents.store import not_found_error
+from project_index.features.documents.pages import not_found_error
 from project_index.features.write.types import (
     WriteResultItem,
 )

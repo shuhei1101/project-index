@@ -3,8 +3,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from project_index.features.admin.candidate import load_candidate
 
+from project_index.features.admin.candidate import load_candidate
 from project_index.shared.errors import (
     ConfigNotFoundError,
     ConfigParseError,

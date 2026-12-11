@@ -7,10 +7,8 @@ import urllib.parse
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from project_index.features.documents.fields import (
-    get_field,
-    set_field,
-)
+from project_index.features.documents.field_paths import get_field
+from project_index.features.documents.field_write import set_field
 from project_index.features.documents.loader import (
     resolve_body_path,
 )

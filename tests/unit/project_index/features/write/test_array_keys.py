@@ -298,7 +298,6 @@ def test_expand_array_keys_when_remove_then_add() -> None:
 def test_expand_array_keys_when_remove_from_missing_name() -> None:
     """配列に無い名前の remove_from を集める（正常系）。"""
     from project_index.features.write.array_keys import expand_array_keys
-
     from project_index.features.write.types import (
         SkippedOperation,
     )

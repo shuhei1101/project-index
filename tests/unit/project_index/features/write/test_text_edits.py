@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import pytest
-from project_index.features.write.text_edits import apply_body
 
 from project_index.features.write.operations import (
     CreateOp,
@@ -9,6 +8,7 @@ from project_index.features.write.operations import (
     TextEdit,
     UpdateOp,
 )
+from project_index.features.write.text_edits import apply_body
 from project_index.shared.errors import InvalidArgumentError
 
 

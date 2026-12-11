@@ -110,7 +110,6 @@ def _tags_table(**overrides: object) -> DocumentTable:
 def test_to_given_keys() -> None:
     """列名の項目のパスを指定したキーへ戻す（正常系）。"""
     from project_index.features.write.columns import to_given_keys
-
     from project_index.features.write.types import (
         SkippedOperation,
     )
@@ -131,7 +130,6 @@ def test_to_given_keys() -> None:
 def test_to_given_keys_when_array_column() -> None:
     """書き戻しが足した配列の列名を共通のキーへ戻す（正常系）。"""
     from project_index.features.write.columns import to_given_keys
-
     from project_index.features.write.types import (
         SkippedOperation,
     )
@@ -149,7 +147,6 @@ def test_to_given_keys_when_array_column() -> None:
 def test_to_given_keys_when_selected_key() -> None:
     """選んだ要素のキーへは戻さない（正常系）。"""
     from project_index.features.write.columns import to_given_keys
-
     from project_index.features.write.types import (
         SkippedOperation,
     )

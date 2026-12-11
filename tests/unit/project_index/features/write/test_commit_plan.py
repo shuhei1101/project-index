@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+
+from project_index.features.sources.types import DirectCommitConfig
 from project_index.features.write.commit_plan import (
     CommitPlan,
     DirtyFiles,
@@ -13,15 +15,13 @@ from project_index.features.write.commit_plan import (
     resolve_commit_plan,
     snapshot_dirty,
 )
+from project_index.features.write.types import CommitSpec
 from project_index.shared.commit_errors import (
     BranchNotAllowedError,
     CommitWorktreeNotFoundError,
     DirectCommitNotConfiguredError,
     UncommittedChangesError,
 )
-
-from project_index.features.sources.types import DirectCommitConfig
-from project_index.features.write.types import CommitSpec
 from project_index.shared.errors import Violation
 
 if TYPE_CHECKING:

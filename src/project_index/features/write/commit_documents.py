@@ -6,6 +6,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, cast
 
+from project_index.features.write.commit_types import (
+    CommitDocumentsRequest,
+    CommitDocumentsResult,
+)
 from project_index.features.write.conflict import (
     CONFLICT_ERRORS,
     run_conflict_script,
@@ -13,11 +17,7 @@ from project_index.features.write.conflict import (
 from project_index.features.write.direct_commit import (
     run_direct_commit,
 )
-from project_index.features.write.types import (
-    CommitDocumentsRequest,
-    CommitDocumentsResult,
-    CommitResult,
-)
+from project_index.features.write.types import CommitResult
 from project_index.shared.errors import (
     ProjectIndexError,
 )

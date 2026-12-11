@@ -24,7 +24,7 @@ from project_index.features.settings.query import (
     SETTINGS_VERSION,
     validate_terminal_config,
 )
-from project_index.features.sources.service import validate_source_config
+from project_index.features.sources.config_check import validate_source_config
 from project_index.features.sources.types import SOURCE_CONFIG_VERSION
 from project_index.shared.files import replace_file
 from project_index.shared.hashing import content_hash

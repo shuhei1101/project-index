@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Annotated, Literal, Protocol, runtime_checkabl
 from mcp.types import CallToolResult, ToolAnnotations
 from pydantic import BaseModel, Field, ValidationError
 
-from project_index.features.access.service import available_sources
+from project_index.features.access.workplace import available_sources
 from project_index.features.changes.render import render_changes_markdown
 from project_index.features.changes.service import list_changes
 from project_index.features.changes.types import ChangesRequest, ChangesResult

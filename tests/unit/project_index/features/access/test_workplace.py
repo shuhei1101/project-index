@@ -4,6 +4,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 import pytest
+
 from project_index.features.access.workplace import (
     access_of,
     available_sources,
@@ -16,7 +17,6 @@ from project_index.features.access.workplace import (
     outside_readable_sources,
     write_api_committable_kinds,
 )
-
 from project_index.features.sources.types import DirectCommitConfig
 from project_index.shared.errors import (
     SourceNotReadableError,

@@ -33,7 +33,7 @@ from project_index.features.read.types import (
     SearchResult,
     SourceConfigResponse,
 )
-from project_index.features.search.filters import exclusion_flags
+from project_index.features.search.search_exclude import exclusion_flags
 from project_index.features.settings.types import SettingsSourcesResponse
 from project_index.server.deps import HandlersDep
 from project_index.server.error_handlers import PROBLEM_RESPONSES, problem_of

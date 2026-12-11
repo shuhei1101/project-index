@@ -6,14 +6,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, cast
 
 from project_index.features.search.exclusion import search_exclude_violations
-from project_index.features.sources.service import validate_source_config
-from project_index.features.write.direct_commit import resolve_commit_plan
+from project_index.features.sources.config_check import validate_source_config
+from project_index.features.write.commit_plan import resolve_commit_plan
 from project_index.features.write.types import CommitSpec, WriteViolation
-from project_index.shared.errors import (
+from project_index.shared.commit_errors import (
     SourceConfigNotPermittedError,
     SourceConfigSplitError,
-    ValidationFailedError,
 )
+from project_index.shared.errors import ValidationFailedError
 from project_index.shared.hashing import content_hash, value_hash
 from project_index.shared.narrowing import is_dict
 from project_index.shared.yaml_io import YamlLoadError, load_yaml

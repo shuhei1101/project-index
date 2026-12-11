@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from project_index.features.access.service import resolve_read_targets
 from project_index.features.documents.aliases import collect_aliases, match_words
-from project_index.features.search.filters import exclusion_flags
+from project_index.features.search.search_exclude import exclusion_flags
 from project_index.features.search.service import excluded_note
 from project_index.features.search.types import MatchWordsRequest, MatchWordsResult
 

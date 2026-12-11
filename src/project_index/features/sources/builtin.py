@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from project_index.features.sources.service import assemble_values, entry_source_id
+from project_index.features.sources.assemble import assemble_values
+from project_index.features.sources.service import entry_source_id
 from project_index.features.sources.types import SOURCE_CONFIG_VERSION
 from project_index.shared.narrowing import is_dict
 from project_index.shared.yaml_io import YamlLoadError, load_yaml

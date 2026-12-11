@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from project_index.features.documents.fields import ANY_DEPTH_PREFIX
+from project_index.features.documents.field_paths import ANY_DEPTH_PREFIX
 from project_index.features.write.types import SkippedOperation
 from project_index.shared.errors import Violation
 from project_index.shared.narrowing import as_yaml_list, is_list

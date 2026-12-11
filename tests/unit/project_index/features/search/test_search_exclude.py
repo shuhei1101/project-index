@@ -8,7 +8,6 @@ from project_index.features.search.search_exclude import (
     exclusion_of,
     is_excluded,
 )
-
 from project_index.features.search.types import Condition, Group
 from project_index.features.sources.types import DocumentTable
 
@@ -116,10 +115,9 @@ def test_exclusion_flags(
     make_target: Callable[..., Target],
 ) -> None:
     """該当する文書だけ True（正常系）。"""
-    from project_index.features.search.search_exclude import exclusion_flags
-
     from project_index.features.documents.store import DocumentStore
     from project_index.features.history.snapshot import SnapshotStore
+    from project_index.features.search.search_exclude import exclusion_flags
 
     # 準備
     root = tmp_path / "sample"
@@ -187,10 +185,9 @@ def test_exclusion_flags_when_schema_target(
     """スキーマを参照する場所を指定する（正常系）。"""
     import dataclasses
 
-    from project_index.features.search.search_exclude import exclusion_flags
-
     from project_index.features.documents.store import DocumentStore
     from project_index.features.history.snapshot import SnapshotStore
+    from project_index.features.search.search_exclude import exclusion_flags
 
     # 準備
     root = tmp_path / "sample"

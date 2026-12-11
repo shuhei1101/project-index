@@ -3,8 +3,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from project_index.features.admin.try_convert import try_convert
 
+from project_index.features.admin.try_convert import try_convert
 from project_index.features.admin.types import TryConvertRequest
 from project_index.shared.errors import (
     ConverterNotDefinedError,

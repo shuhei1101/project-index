@@ -10,12 +10,9 @@ from project_index.features.sources.types import (
     DocumentTable,
     ServedSource,
 )
-from project_index.features.write.types import (
-    CommitDocumentsRequest,
-    DeleteRequest,
-)
+from project_index.features.write.types import DeleteRequest
+from project_index.shared.commit_errors import DirectCommitNotPermittedError
 from project_index.shared.errors import (
-    DirectCommitNotPermittedError,
     InvalidArgumentError,
     ProjectIndexError,
     ValidationFailedError,
@@ -28,6 +25,7 @@ if TYPE_CHECKING:
 
     from project_index.features.documents.types import Document
     from project_index.features.validation.service import DocumentChecker
+    from project_index.features.write.commit_types import CommitDocumentsRequest
     from project_index.features.write.session import WriteSession
 
 from project_index.features.write.commit_checks import (

@@ -5,9 +5,8 @@ import logging
 import threading
 from typing import TYPE_CHECKING
 
-from project_index.features.documents.sync import check_sync
-
 from project_index.features.describe import source_checks as source_checks_module
+from project_index.features.documents.sync import check_sync
 from project_index.shared.narrowing import as_yaml_list
 from tests.conftest import dig, objects, strings
 

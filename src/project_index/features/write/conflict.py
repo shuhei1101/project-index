@@ -9,8 +9,8 @@ from datetime import UTC
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from project_index.features.write.commit_types import ScriptRunResult
 from project_index.features.write.direct_commit import DIRECT_COMMIT_MARGIN_SEC, REMOTE
-from project_index.features.write.types import ScriptRunResult
 from project_index.integrations.git import GitError, run_git
 from project_index.shared.child_process import (
     ScriptFailedError,
@@ -18,8 +18,8 @@ from project_index.shared.child_process import (
     ScriptTimeoutError,
     run_script,
 )
+from project_index.shared.commit_errors import BaseCommitUnusableError
 from project_index.shared.errors import (
-    BaseCommitUnusableError,
     DocumentNotFoundError,
     DocumentReferencedError,
     ValidationFailedError,
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from project_index.features.settings.types import OnConflictScript
-    from project_index.features.write.direct_commit import CommitPlan
+    from project_index.features.write.commit_plan import CommitPlan
     from project_index.shared.deadline import Deadline
 
 logger = logging.getLogger(__name__)

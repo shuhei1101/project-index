@@ -5,16 +5,16 @@ import threading
 import time
 from typing import TYPE_CHECKING, cast
 
-from project_index.features.documents.sync import check_sync
-from project_index.features.sources.config_check import validate_source_config
 from ruamel.yaml import YAML
 
 from project_index.features.documents import file_cache as file_cache_module
 from project_index.features.documents import loader as loader_module
 from project_index.features.documents import revision_cache as revision_cache_module
+from project_index.features.documents.sync import check_sync
 from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.query import load_terminal_config
-from project_index.features.sources import service as sources_service_module
+from project_index.features.sources import row_check as row_check_module
+from project_index.features.sources.config_check import validate_source_config
 from project_index.features.sources.service import load_source
 from project_index.main import build_handlers
 from project_index.server.routes import read as route_module
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     import pytest
 
     from project_index.features.access.types import Target
-    from project_index.features.sources.service import ReadRef
+    from project_index.features.sources.config_check import ReadRef
     from project_index.features.sources.types import DocumentTable
     from project_index.shared.errors import Violation
     from project_index.shared.json_types import YamlObject, YamlValue
@@ -441,7 +441,7 @@ def test_normal_when_other_sources_loading(
     release = threading.Event()
     checks: list[float] = []
     real_list_documents = route_module.list_documents
-    real_schema_violation = sources_service_module._schema_violation
+    real_schema_violation = row_check_module._schema_violation
 
     def held_list_documents(target: Target, **kwargs: object) -> object:
         # sample の一覧だけを、合図まで応答の最中に保つ
@@ -459,7 +459,7 @@ def test_normal_when_other_sources_loading(
         return real_schema_violation(read_text, read_ref, index, value)
 
     monkeypatch.setattr(route_module, "list_documents", held_list_documents)
-    monkeypatch.setattr(sources_service_module, "_schema_violation", recorded_schema_violation)
+    monkeypatch.setattr(row_check_module, "_schema_violation", recorded_schema_violation)
     # large を先に並べ、起動の読み込みを合図で止めずに始める
     loading = make_loading_server(large, sample, blocked=())
     env = loading.env

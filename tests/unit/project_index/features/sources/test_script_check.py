@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from project_index.features.sources.script_check import check_scripts
-
 from project_index.features.sources.types import (
     ScriptEntry,
     SourceConfig,

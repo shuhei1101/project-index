@@ -1,0 +1,112 @@
+"""種類のスキーマの、ファイル・リビジョン・起動時ごとのキャッシュ。"""
+
+from __future__ import annotations
+
+import threading
+from typing import TYPE_CHECKING
+
+from project_index.features.documents.file_cache import table_hash
+from project_index.features.documents.schema import startup_schema
+from project_index.shared.narrowing import as_yaml_object, is_dict
+from project_index.shared.schema_refs import resolve_schema_refs
+from project_index.shared.yaml_io import YamlLoadError, load_yaml
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from project_index.features.sources.types import DocumentTable, ServedSource
+    from project_index.shared.json_types import YamlObject
+
+
+class SchemaCache:
+    """スキーマのファイル・リビジョンのスキーマ・起動時のスキーマの `$ref` を解いた結果を持つ。"""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        # スキーマのファイルの絶対パス → (更新日時, 大きさ, `$ref` を解いたスキーマ)
+        self._schemas: dict[Path, tuple[int, int, YamlObject]] = {}
+        # (`repo_root`, commit, スキーマのファイルの `repo_root` からのパス) → `$ref` を解いたスキーマ
+        self._revision_schemas: dict[tuple[Path, str, str], YamlObject] = {}
+        # (配信元の ID, 文書の行の ID, 文書の行の定義のハッシュ) → `$ref` を解いた起動時のスキーマ
+        self._startup_schemas: dict[tuple[str, str, str], YamlObject] = {}
+        # `clear` のたびに増やし、`clear` の前に解き始めたスキーマを書き戻さない
+        self._generation = 0
+
+    def file_schema(self, path: Path) -> YamlObject | None:
+        """スキーマのファイルの `$ref` を解いた結果を返却する（無い・読めない・辞書でなければ `None`）。"""
+        try:
+            stat = path.stat()
+        except OSError:
+            return None
+        with self._lock:
+            cached = self._schemas.get(path)
+        if cached is not None and cached[:2] == (stat.st_mtime_ns, stat.st_size):
+            return cached[2]
+        try:
+            raw = load_yaml(path.read_text(encoding="utf-8"), file=str(path))
+        except OSError, UnicodeDecodeError, YamlLoadError:
+            return None
+        if not is_dict(raw):
+            return None
+        resolved = resolve_schema_refs(as_yaml_object(raw), path)
+        with self._lock:
+            self._schemas[path] = (stat.st_mtime_ns, stat.st_size, resolved)
+        return resolved
+
+    def startup_schema(self, source: ServedSource, table: DocumentTable) -> YamlObject:
+        """起動時のスキーマの `$ref` を解いた結果を、配信元と行の定義ごとに 1 回だけ作って返却する。"""
+        # ワークツリーの設定で作り直した配信元は、行の定義（`schema` の `ref` など）が違えば別のキーになる
+        key = (source.id, table.id, table_hash(table))
+        with self._lock:
+            cached = self._startup_schemas.get(key)
+            generation = self._generation
+        if cached is not None:
+            return cached
+        resolved = startup_schema(source, table)
+        with self._lock:
+            # 解いている間に `clear` された: 古い配信元のスキーマかもしれないので記録しない
+            if generation == self._generation:
+                self._startup_schemas[key] = resolved
+        return resolved
+
+    def revision_schema(
+        self,
+        key: tuple[Path, str, str],
+        path: Callable[[], Path],
+        startup: YamlObject,
+        base: Path,
+    ) -> YamlObject:
+        """リビジョンの種類のスキーマを、commit とスキーマのファイルの相対パスでキャッシュして返却する。
+
+        `path` はキャッシュに無いときだけ呼び、リビジョンを書き出したスキーマのファイルのパスを返却する関数。
+        """
+        with self._lock:
+            cached = self._revision_schemas.get(key)
+        if cached is not None:
+            return cached
+        file = path()
+        try:
+            raw = load_yaml(file.read_text(encoding="utf-8"), file=str(file))
+        except OSError, UnicodeDecodeError, YamlLoadError:
+            return resolve_schema_refs(startup, base)
+        if not is_dict(raw):
+            return resolve_schema_refs(startup, base)
+        resolved = resolve_schema_refs(as_yaml_object(raw), file)
+        with self._lock:
+            self._revision_schemas[key] = resolved
+        return resolved
+
+    def invalidate(self, paths: set[Path]) -> None:
+        """書き込んだスキーマのファイルのキャッシュを捨てる。"""
+        with self._lock:
+            for path in [path for path in self._schemas if path in paths]:
+                del self._schemas[path]
+
+    def clear(self) -> None:
+        """全てのスキーマのキャッシュを捨てる。"""
+        with self._lock:
+            self._schemas.clear()
+            self._revision_schemas.clear()
+            self._startup_schemas.clear()
+            self._generation += 1

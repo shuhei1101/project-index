@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from project_index.features.sources.service import assemble_source, direct_commit_checks
+from project_index.features.sources.assemble import assemble_source
+from project_index.features.sources.direct_commit_config import direct_commit_checks
 from project_index.features.sources.types import ServedSource
 from project_index.integrations.git import is_ignored
 from project_index.shared.errors import ValidationFailedError

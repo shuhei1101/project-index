@@ -19,6 +19,7 @@ from project_index.features.settings.types import (
     TerminalConfigInvalidError,
 )
 from project_index.features.sources import registry as registry_module
+from project_index.features.sources import reload_rows as reload_rows_module
 from project_index.features.sources.registry import SourceRegistry
 from project_index.main import build_handlers
 from project_index.shared.settings import load_settings
@@ -128,7 +129,8 @@ def test_get_status_when_loading(
             release.wait(timeout=5)
         return make_served_source(id=entry.id), make_status(entry.id, index)
 
-    monkeypatch.setattr(registry_module, "load_source", load_source)
+    for module in (registry_module, reload_rows_module):
+        monkeypatch.setattr(module, "load_source", load_source)
     terminal = make_terminal_config(
         sources=[
             make_entry("/tmp/alpha/project-index.yaml", source_id="alpha"),
@@ -139,7 +141,7 @@ def test_get_status_when_loading(
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
     entered.wait(timeout=5)
-    registry._rows_done[0].wait(timeout=5)
+    registry._row_waiters._rows_done[0].wait(timeout=5)
     handlers = make_handlers(
         terminal=terminal,
         registry=registry,

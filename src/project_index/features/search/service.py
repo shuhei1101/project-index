@@ -3,74 +3,57 @@
 from __future__ import annotations
 
 import dataclasses
-import unicodedata
-from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 from project_index.features.access.service import resolve_read_targets
-from project_index.features.documents.aliases import collect_aliases, term_ids
-from project_index.features.documents.fields import METADATA_FIELD_TYPES, is_markdown_body
-from project_index.features.documents.store import DocumentStore
-from project_index.features.search.body_parts import join_ranges, select_ranges
 from project_index.features.search.cursor import cursor_extras, decode_cursor, encode_cursor
-from project_index.features.search.excluded_kinds import excluded_kind_notes
-from project_index.features.search.fields import field_values, known_fields
-from project_index.features.search.filters import (
-    RANDOM_FIELD,
+from project_index.features.search.fields import known_fields
+from project_index.features.search.filter_check import (
     check_filter,
-    exclusion_of,
-    is_excluded,
+)
+from project_index.features.search.filters import (
     match_filter,
-    normalize,
 )
 from project_index.features.search.hits import (
     Hit,
     SeenExclusion,
     exclude_seen,
-    make_seed,
-    random_order,
     seen_excluded_note,
 )
-from project_index.features.search.snippets import count_matches, find_snippets, split_lines
+from project_index.features.search.items import BODY, MATCHES, ItemBuild, fit_page
+from project_index.features.search.load_targets import load_targets, per_source_counts
+from project_index.features.search.ordering import group_counts, ordered_hits, random_seed
+from project_index.features.search.search_exclude import (
+    exclusion_of,
+    is_excluded,
+)
+from project_index.features.search.snippets import count_matches
 from project_index.features.search.types import (
     FIELD_CHARS_DEFAULT,
     FIELD_CHARS_FULL,
     LIMIT_MAX,
     MAX_CHARS_LIMIT,
-    SUMMARY_FIELDS,
-    BodyRange,
     Condition,
     Group,
-    GroupCount,
-    OrderKey,
-    SearchItem,
     SearchRequest,
     SearchResult,
-    Snippet,
 )
-from project_index.features.seen.types import SEEN_MARK, SessionKey
+from project_index.features.seen.types import SessionKey
 from project_index.shared.errors import InvalidArgumentError, Violation
 from project_index.shared.hashing import value_hash
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable
 
     from project_index.features.access.types import Target
-    from project_index.features.documents.types import Document, LoadProblem
+    from project_index.features.documents.store import DocumentStore
+    from project_index.features.documents.types import Document
     from project_index.features.seen.store import SeenStore
     from project_index.features.sources.registry import SourceRegistry
     from project_index.features.validation.service import DocumentChecker, ScriptStamps
-    from project_index.shared.json_types import YamlObject
 
-NONE_LABEL = "（なし）"
 MULTI_SOURCE_MIN = 2
-BODY = "body"
-MATCHES = "@matches"
-ARRAY_FIELDS = (
-    *(key for key, kind in METADATA_FIELD_TYPES.items() if kind == "array"),
-    "@sections",
-)
 FINGERPRINT_EXCLUDED = {"cursor", "limit", "max_chars"}
 
 
@@ -96,218 +79,6 @@ def _body_conditions(node: Condition | Group | None) -> list[Condition]:
     return [node] if node.field in (BODY, "*") else []
 
 
-def _sort_value(hit: Hit, field: str) -> float | str | None:
-    """並べ替えに使う値（比べられる型にそろえる。値が無ければ `None`）。"""
-    if field == MATCHES:
-        return float(hit.matches)
-    values = field_values(hit.document, field)
-    if not values:
-        return None
-    value = values[0]
-    if isinstance(value, datetime):
-        return (value if value.tzinfo else value.replace(tzinfo=UTC)).timestamp()
-    if isinstance(value, bool | int | float):
-        return float(value)
-    return unicodedata.normalize("NFKC", str(value)).casefold()
-
-
-def _order(hits: list[Hit], request: SearchRequest) -> list[Hit]:
-    """`order_by` の順に並べる（値が無い文書は向きによらず末尾）。"""
-    ordered = sorted(hits, key=lambda hit: (hit.source_index, hit.document.id))
-    # 渡していないときは `id` の昇順
-    keys = [OrderKey(field="id")] if request.order_by is None else request.order_by
-    for key in reversed(keys):
-        present = [hit for hit in ordered if _sort_value(hit, key.field) is not None]
-        missing = [hit for hit in ordered if _sort_value(hit, key.field) is None]
-        present.sort(
-            key=lambda hit, field=key.field: (  # type: ignore[misc]
-                isinstance(_sort_value(hit, field), str),
-                _sort_value(hit, field),
-            ),
-            reverse=key.direction == "desc",
-        )
-        ordered = [*present, *missing]
-    return ordered
-
-
-def _id_ordered(ordered: list[Hit], request: SearchRequest) -> list[Hit]:
-    """`order_by` が無く `filter` が `id` の `eq` の条件 1 つのときは、その `values` の順にする。"""
-    condition = request.filter
-    if (
-        request.order_by is not None
-        or not isinstance(condition, Condition)
-        or condition.field != "id"
-        or condition.op != "eq"
-    ):
-        return ordered
-    position = {document_id: index for index, document_id in enumerate(condition.values)}
-    return sorted(ordered, key=lambda hit: position.get(hit.document.id, len(position)))
-
-
-def _groups(hits: Sequence[Hit], field: str) -> list[GroupCount]:
-    """正規化した値ごとの件数を、件数の降順・値の昇順で返す。"""
-    # 正規化した値 → 元の表記 → その表記が付いた文書の番号
-    spellings: dict[str, dict[str, set[int]]] = {}
-    for number, hit in enumerate(hits):
-        values = field_values(hit.document, field) or [NONE_LABEL]
-        for value in dict.fromkeys(str(item) for item in values):
-            spellings.setdefault(normalize(value), {}).setdefault(value, set()).add(number)
-    groups: list[GroupCount] = []
-    for per_spelling in spellings.values():
-        # 付いた文書が最も多い表記で返す（同数なら値の昇順で先のもの）
-        shown = min(per_spelling, key=lambda value: (-len(per_spelling[value]), value))
-        # 1 つの文書に付いた表記違いの値は 1 件と数える
-        documents = set[int]().union(*per_spelling.values())
-        groups.append(GroupCount(value=shown, count=len(documents)))
-    return sorted(groups, key=lambda group: (-group.count, group.value))
-
-
-def _cut(value: object, limit: int) -> object:
-    """長い文字列を末尾で切り、残りの文字数を添える。"""
-    if isinstance(value, str) and len(value) > limit:
-        return f"{value[:limit]}…（残り {len(value) - limit} 文字）"
-    return value
-
-
-def _field_value(document: Document, field: str) -> object:
-    """項目の値を返す（配列の項目と複数の値は配列、無ければ `None`）。"""
-    values = field_values(document, field)
-    if not values:
-        return None
-    return values if len(values) > 1 or field in ARRAY_FIELDS else values[0]
-
-
-def _field_names(request: SearchRequest, document: Document) -> list[str]:
-    """文書ごとに返す項目の名前を決める。"""
-    if request.view == "ids":
-        names: list[str] = []
-    elif request.view == "summary":
-        names = list(SUMMARY_FIELDS)
-    else:
-        names = [
-            *SUMMARY_FIELDS,
-            BODY,
-            *(key for key in document.metadata if key not in SUMMARY_FIELDS),
-        ]
-    names.extend(name for name in request.fields if name not in names)
-    return [name for name in names if name not in request.exclude_fields and name != "id"]
-
-
-def _scope(
-    document: Document,
-    values: Mapping[str, object],
-    snippets: list[Snippet],
-    field_chars: int,
-    *,
-    ranged: bool,
-    whole_row: bool = False,
-) -> Literal["full", "section", "summary"]:
-    """返した範囲を決める（本文を切らずに返したら `full`。SQLite の表の行は 1 行が文書の全体）。"""
-    if snippets or ranged:
-        return "section"
-    if not isinstance(values.get(BODY), str):
-        return "summary"
-    cut = len(document.body) > field_chars
-    # records の要素（ファイルの一部）: 本文を切らなくても section
-    part = document.record_index is not None and document.body_path is None and not whole_row
-    if cut or part:
-        return "section"
-    return "full"
-
-
-def _item_size(item: SearchItem) -> int:
-    """結果の文字数に数える項目の長さ。"""
-    return (
-        len(item.id)
-        + sum(len(str(value)) for value in item.values.values())
-        + sum(
-            len(f"{line.line}:{line.text}") for snippet in item.snippets for line in snippet.lines
-        )
-    )
-
-
-def _cut_body(
-    document: Document, request: SearchRequest, notes: list[str]
-) -> tuple[str, list[BodyRange], int]:
-    """sections・lines で本文を切り出し、本文・範囲・本文の全体の行数を返す。"""
-    lines = split_lines(document.body)
-    # Markdown の本文でない文書には sections を渡さず、空の範囲にする
-    plain_document = not is_markdown_body(document)
-    ranges = select_ranges(
-        lines,
-        sections=None if plain_document else request.sections,
-        line_range=request.lines,
-    )
-    if request.sections is not None and not ranges:
-        if plain_document:
-            notes.append(
-                f"{document.id}: YAML の文書は sections で切り出せません。lines を使用してください"
-            )
-        else:
-            notes.append(
-                f"{document.id}: sections に該当する見出しがありません"
-                f"（{', '.join(request.sections)}）"
-            )
-    return join_ranges(lines, ranges), ranges, len(lines)
-
-
-def _problem_notes(problems: Sequence[LoadProblem]) -> list[str]:
-    """読み込めなかった文書の知らせを、ファイルと理由の組ごとに 1 行にまとめる。"""
-    groups: dict[tuple[str, str], list[LoadProblem]] = {}
-    for problem in problems:
-        groups.setdefault((problem.path, problem.reason), []).append(problem)
-    return [
-        # 1 件だけなら、その詳細をそのまま出す
-        f"{path} を読み込めないので除きました（{items[0].detail}）"
-        if len(items) == 1
-        # 2 件以上なら、件数と先頭の詳細を出す
-        else f"{path} の {len(items)} 件を読み込めないので除きました（先頭: {items[0].detail}）"
-        for (path, _reason), items in groups.items()
-    ]
-
-
-def _sqlite_ref_notes(target: Target, documents: Sequence[Document]) -> list[str]:
-    """`ref` を指した読み込みの、SQLite の表の行の種類ごとに今の内容を返した旨の知らせを作る。"""
-    kinds = dict.fromkeys(
-        document.kind
-        for document in documents
-        if target.source.table(document.kind).sqlite is not None
-    )
-    return [f"SQLite の表の行（{kind}）は ref によらず今の内容を返しています" for kind in kinds]
-
-
-def _load_targets(
-    request: SearchRequest, store: DocumentStore, targets: list[Target], notes: list[str]
-) -> tuple[list[tuple[int, Target, list[Document]]], list[YamlObject]]:
-    """読む場所ごとに文書を読み（`term` があれば語の指す文書に絞る）、使える項目のスキーマを集める。"""
-    loaded: list[tuple[int, Target, list[Document]]] = []
-    schemas: list[YamlObject] = []
-    for index, target in enumerate(targets):
-        result = store.load(target)
-        notes.extend(excluded_kind_notes(target.source, request.filter))
-        notes.extend(_problem_notes(result.problems))
-        documents = result.documents
-        # リビジョンを指した: SQLite の表の行は今の行を返した旨を種類ごとに添える
-        if target.ref is not None:
-            notes.extend(_sqlite_ref_notes(target, documents))
-        if request.term is not None:
-            collection = collect_aliases(target.source, documents)
-            if not collection.has_alias_rows:
-                notes.append(
-                    f"{target.source.id}: alias_type を持つ documents の行が無いので"
-                    " term に該当する文書はありません"
-                )
-            ids = term_ids(collection.entries, request.term)
-            documents = [document for document in documents if document.id in ids]
-        loaded.append((index, target, documents))
-        schemas.extend(
-            store.row_schema(target, table.id)
-            for table in target.source.config.documents
-            if table.enabled
-        )
-    return loaded, schemas
-
-
 def _bounded(request: SearchRequest, notes: list[str]) -> tuple[int, int]:
     """`limit`・`max_chars` を上限に丸める（丸めたら注意書きを足す）。"""
     if request.limit < 1:
@@ -321,139 +92,6 @@ def _bounded(request: SearchRequest, notes: list[str]) -> tuple[int, int]:
         max_chars = MAX_CHARS_LIMIT
         notes.append(f"max_chars {request.max_chars} は上限 {MAX_CHARS_LIMIT} に丸めました")
     return limit, max_chars
-
-
-def _per_source(targets: list[Target], hits: list[Hit]) -> dict[str, int]:
-    """配信元ごとの当たった件数（0 件の配信元は除く）。"""
-    counts = {target.source.id: 0 for target in targets}
-    for hit in hits:
-        counts[hit.target.source.id] += 1
-    return {name: count for name, count in counts.items() if count}
-
-
-@dataclass(frozen=True)
-class _Build:
-    """結果の項目を作るときに共通の要求と、本文の返し方。"""
-
-    request: SearchRequest
-    store: DocumentStore
-    multi: bool
-    field_chars: int
-    cuts_body: bool
-    body_conditions: list[Condition]
-    seen_ids: dict[str, set[str]]
-
-
-@dataclass
-class _Item:
-    """文書 1 件の、返す値・抜粋・切り出した範囲・注意書き。"""
-
-    values: dict[str, object] = field(default_factory=dict[str, object])
-    snippets: list[Snippet] = field(default_factory=list[Snippet])
-    ranges: list[BodyRange] | None = None
-    total_lines: int | None = None
-    notes: list[str] = field(default_factory=list[str])
-
-
-def _put_body(build: _Build, hit: Hit, item: _Item) -> None:
-    """本文を返す（切り出し・抜粋・返却済みの印・文字数の切り詰め）。"""
-    request = build.request
-    document = hit.document
-    body = document.body
-    if build.cuts_body:
-        body, item.ranges, item.total_lines = _cut_body(document, request, item.notes)
-    if request.snippets is not None:
-        context = request.snippets.context_lines
-        before, after = request.snippets.before, request.snippets.after
-        item.snippets = find_snippets(
-            document.body,
-            build.body_conditions,
-            # 省いた前後の行数は context_lines にする
-            before=context if before is None else before,
-            after=context if after is None else after,
-            max_count=request.snippets.max_per_doc,
-            ranges=item.ranges,
-        )
-        return
-    if document.id in build.seen_ids.get(hit.target.source.id, set()):
-        item.values[BODY] = SEEN_MARK
-        return
-    # 切り出した本文は、切り出した後に文字数で切る
-    item.values[BODY] = _cut(body, build.field_chars)
-
-
-def _search_item(build: _Build, hit: Hit) -> tuple[SearchItem, list[str]]:
-    """当たった文書 1 件を、結果の項目と注意書きにする。"""
-    request = build.request
-    document = hit.document
-    item = _Item()
-    for name in _field_names(request, document):
-        if name == MATCHES:
-            item.values[name] = hit.matches
-        elif name == BODY:
-            _put_body(build, hit, item)
-        else:
-            item.values[name] = _cut(_field_value(document, name), build.field_chars)
-    located = (
-        request.view in ("summary", "full")
-        and request.ref is None
-        and item.values.get(BODY) != SEEN_MARK
-    )
-    scope = (
-        _scope(
-            document,
-            item.values,
-            item.snippets,
-            build.field_chars,
-            ranged=item.ranges is not None,
-            whole_row=hit.target.source.table(document.kind).sqlite is not None,
-        )
-        if located
-        else None
-    )
-    return (
-        SearchItem(
-            id=document.id,
-            source=hit.target.source.id if build.multi else None,
-            values=item.values,
-            snippets=item.snippets,
-            path=build.store.location(hit.target, document) if located else None,
-            scope=scope,
-            ranges=item.ranges,
-            total_lines=item.total_lines,
-            excluded=True if hit.excluded else None,
-        ),
-        item.notes,
-    )
-
-
-@dataclass
-class _Page:
-    """`max_chars` に収めた項目と、返した文書・本文を返した文書。"""
-
-    items: list[SearchItem] = field(default_factory=list[SearchItem])
-    used: list[Hit] = field(default_factory=list[Hit])
-    returned_bodies: list[Hit] = field(default_factory=list[Hit])
-    truncated: bool = False
-
-
-def _page(build: _Build, window: list[Hit], max_chars: int, notes: list[str]) -> _Page:
-    """先頭から `max_chars` に収まる項目を作る（1 件目は収まらなくても返す）。"""
-    page = _Page()
-    size = 0
-    for hit in window:
-        item, item_notes = _search_item(build, hit)
-        item_size = _item_size(item)
-        if page.items and size + item_size > max_chars:
-            page.truncated = True
-            break
-        page.items.append(item)
-        notes.extend(item_notes)
-        page.used.append(hit)
-        size += item_size
-        if BODY in item.values and item.values[BODY] != SEEN_MARK:
-            page.returned_bodies.append(hit)
-    return page
 
 
 def _seen_ids(
@@ -501,21 +139,6 @@ def _hits(
         for document in documents
         if match_filter(request.filter, document, fields=fields, today=today)
     ]
-
-
-def _seed(
-    request: SearchRequest, extras: dict[str, int | str] | None, new_seed: Callable[[], int] | None
-) -> int | None:
-    """無作為の並びの種を、`seed`・`cursor` の種・作った種の順で決める（無作為の並びでなければ `None`）。"""
-    if [key.field for key in request.order_by or []] != [RANDOM_FIELD]:
-        return None
-    if request.seed is not None:
-        return request.seed
-    saved = (extras or {}).get("s")
-    # 続きの取得は 1 ページ目の種で並べる
-    if isinstance(saved, int):
-        return saved
-    return (new_seed or make_seed)()
 
 
 def _next_extras(seed: int | None, seen_exclusion: SeenExclusion | None) -> dict[str, int | str]:
@@ -577,7 +200,7 @@ def search_docs(
         outside_scope=request.outside_scope,
     )
     outside_scope = any(target.outside_scope for target in targets)
-    loaded, schemas = _load_targets(request, store, targets, notes)
+    loaded, schemas = load_targets(request, store, targets, notes)
     fields = known_fields(schemas)
     violations = check_filter(request, fields)
     if violations:
@@ -603,9 +226,9 @@ def search_docs(
         total_count=len(hits),
         returned=0,
         view=request.view,
-        per_source=_per_source(targets, hits) if multi else {},
+        per_source=per_source_counts(targets, hits) if multi else {},
         notes=notes,
-        groups=_groups(hits, request.group_by) if request.group_by else [],
+        groups=group_counts(hits, request.group_by) if request.group_by else [],
         source_label=",".join(target.source.id for target in targets),
         outside_scope=outside_scope,
         excluded_count=excluded or None,
@@ -613,12 +236,12 @@ def search_docs(
     )
     if request.view == "count":
         return result
-    seed = _seed(request, extras, new_seed)
-    ordered = _ordered(hits, request, seed)
+    seed = random_seed(request, extras, new_seed)
+    ordered = ordered_hits(hits, request, seed)
     fingerprint = value_hash(request.model_dump(mode="json", exclude=FINGERPRINT_EXCLUDED))
     base = request.skip + (decode_cursor(request.cursor, fingerprint) if request.cursor else 0)
     window = ordered[base : base + limit]
-    build = _Build(
+    build = ItemBuild(
         request=request,
         store=store,
         multi=multi,
@@ -628,7 +251,7 @@ def search_docs(
         body_conditions=body_conditions,
         seen_ids=_seen_ids(request, seen, key, targets, window),
     )
-    page = _page(build, window, max_chars, notes)
+    page = fit_page(build, window, max_chars, notes)
     # 返す文書の間で、同じスクリプトの状態を走査し直さない
     stamps: ScriptStamps = {}
     for hit in page.used:
@@ -672,13 +295,6 @@ def _after_seen_exclusion(
     if seen_exclusion.count:
         notes.append(seen_excluded_note(seen_exclusion.count))
     return seen_exclusion.hits
-
-
-def _ordered(hits: list[Hit], request: SearchRequest, seed: int | None) -> list[Hit]:
-    """種が無ければ指定の順、種があれば無作為の順に並べた該当を返す。"""
-    if seed is None:
-        return _id_ordered(_order(hits, request), request)
-    return random_order(hits, seed)
 
 
 def _truncated_note(max_chars: int) -> str:

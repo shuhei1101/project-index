@@ -22,6 +22,7 @@ from project_index import main as main_module
 from project_index.features.history import snapshot as snapshot_module
 from project_index.features.settings.query import load_terminal_config
 from project_index.features.sources import registry as registry_module
+from project_index.features.sources import reload_rows as reload_rows_module
 from project_index.features.sources.registry import SourceRegistry
 from project_index.integrations.git import GitError
 from project_index.main import build_handlers, start_loading
@@ -825,7 +826,8 @@ def make_loading_server(
             loaded.append(name)
             return result
 
-        monkeypatch.setattr(registry_module, "load_source", load)
+        for module in (registry_module, reload_rows_module):
+            monkeypatch.setattr(module, "load_source", load)
 
         def make_registry(**kwargs: object) -> SourceRegistry:
             return cast("Callable[..., SourceRegistry]", SourceRegistry)(

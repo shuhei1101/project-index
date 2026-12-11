@@ -7,16 +7,12 @@ from typing import TYPE_CHECKING
 
 from ruamel.yaml.comments import CommentedMap
 
-from project_index.features.documents.fields import (
-    get_field,
-    resolve_metadata,
-    set_field,
-)
-from project_index.features.write.apply import (
-    apply_operation,
-    expand_array_keys,
-    to_columns,
-)
+from project_index.features.documents.field_paths import get_field
+from project_index.features.documents.field_write import set_field
+from project_index.features.documents.fields import resolve_metadata
+from project_index.features.write.apply import apply_operation
+from project_index.features.write.array_keys import expand_array_keys
+from project_index.features.write.columns import to_columns
 from project_index.features.write.ids import generate_id
 from project_index.features.write.placement import (
     new_document_path,
