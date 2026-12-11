@@ -728,6 +728,7 @@ tags:
     main: true
   - name: topic:配信元
   - name: tool:mcp
+  - name: topic:メタデータ
 aliases:
   - 'check_project'
 identifier: check_project
@@ -846,7 +847,7 @@ response:
   - name: sync.mismatched_common_keys
     type: int
     description: 共通のキーの値が宣言した型に合わない、文書とキーの組の件数。型の判定は、読み取り API が文書の共通のキーから値を除く判定と同じ（文字列を数値に変えない）
-    notes: '`sync.items[]` の要素は `{行の id}: {文書の id}: {キー}（{値の型}）`（文書のパスとキーの順）。文書は配信から除外せず、読み取り API はそのキーだけを除いて返却する'
+    notes: '`sync.items[]` の要素は `{行の id}: {文書の id}: {キー}（{値の型}）`（文書のパスの順。同じ文書の中は共通のキーの宣言の順（`METADATA_FIELD_TYPES`））。文書は配信から除外せず、読み取り API はそのキーだけを除いて返却する'
 response_example: |-
   ```markdown
   /home/u/repo/sample（登録済み: sample）
