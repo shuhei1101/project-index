@@ -1,0 +1,1 @@
+# 共通のキーの型の検査・書き込みの API の OpenAPI・.mcp.json のポート・module の一覧の行

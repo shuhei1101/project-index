@@ -2236,3 +2236,9 @@ files:
   tags:
   - topic:pr
   - pr:352
+- path: 354/README.md
+  name: 'PR #354 目次と概要'
+  description: 'PR #354「共通のキーの型の検査・書き込みの API の OpenAPI・.mcp.json のポート・module の一覧の行」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:354
