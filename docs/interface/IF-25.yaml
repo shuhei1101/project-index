@@ -329,6 +329,8 @@ tags:
     main: true
   - name: topic:api
   - name: action:読み取り
+  - name: topic:本文
+  - name: topic:yaml
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
 idempotent: true
