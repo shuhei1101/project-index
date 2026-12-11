@@ -124,3 +124,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 本文の文字列の内容（`_content_text`） | YAML として読み込めない・YamlLoadError・load_roundtrip・dump_roundtrip | 配信元の設定の行の確認の `_file_violation`（`{何}を YAML として読み込めない: {誤り}` の違反）、このファイルの `_update_content`（操作を当てた内容を作る） | 別に新規作成。`_file_violation` は配信元の設定が指すファイルの違反で、違反のパスと決まりの文言（行・列）が違う。`_update_content` は既にある値へ操作を当てる処理で、入力と意味が違う |
+    | `content` の `replace` の適用（`_replace_content`） | apply_update・check_and_commit・check_version | このファイルの `apply_update`（操作を当てる手順） | 別に新規作成。手順 2 の書き戻し・列名への変換・本文の処理を飛ばす分岐を `apply_update` から切り出し、`check_version`・`check_and_commit` は使い回す |
