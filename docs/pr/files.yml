@@ -2278,3 +2278,9 @@ files:
   tags:
   - topic:pr
   - pr:356
+- path: 363/README.md
+  name: 'PR #363 目次と概要'
+  description: 'PR #363「書き込みの API の ProblemDetail に kinds・reason を宣言し、replace で YAML の本文の文字列を受けて書き込む」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:363

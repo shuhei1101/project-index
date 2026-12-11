@@ -1,0 +1,1 @@
+# 書き込みの API の ProblemDetail に kinds・reason を宣言し、replace で YAML の本文の文字列を受けて書き込む
