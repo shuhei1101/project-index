@@ -1,0 +1,342 @@
+# 削除の順の単体テストを手元で 20 回続けて実行（commit 4edc59b0）: 20 回中 20 回 pass
+
+## 1 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.14s ========================
+exit 0
+## 2 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.18s ========================
+exit 0
+## 3 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.12s ========================
+exit 0
+## 4 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.12s ========================
+exit 0
+## 5 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.12s ========================
+exit 0
+## 6 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.12s ========================
+exit 0
+## 7 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.14s ========================
+exit 0
+## 8 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.12s ========================
+exit 0
+## 9 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.12s ========================
+exit 0
+## 10 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.12s ========================
+exit 0
+## 11 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.13s ========================
+exit 0
+## 12 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.12s ========================
+exit 0
+## 13 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.13s ========================
+exit 0
+## 14 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.12s ========================
+exit 0
+## 15 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.13s ========================
+exit 0
+## 16 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.13s ========================
+exit 0
+## 17 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.12s ========================
+exit 0
+## 18 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.12s ========================
+exit 0
+## 19 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.12s ========================
+exit 0
+## 20 回目
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py -k over_keep
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 25%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] PASSED [ 50%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] PASSED [ 75%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [100%]
+
+======================= 4 passed, 7 deselected in 0.12s ========================
+exit 0
