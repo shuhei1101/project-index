@@ -97,5 +97,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T00:16:02.827499+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     note: 結合テストは追加せず、route・起動の配線を移すため既存の結合テストの実行で回帰を確認する
+    updated_by: planner
+    updated_at: '2026-12-11T00:31:16.786635+00:00'
