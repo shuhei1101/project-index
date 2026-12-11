@@ -2,15 +2,21 @@ docs:
   - page: docs/layout/LAY-73-1.yaml
     new: false
     change: '`plugins/project-index/skills/{skill}/`・`typings/ruamel/yaml/`・`docs/pr/{pr}/` の中身と、直下の `files.yaml`・`mdmark.config.yaml`・`docs/glossary/` のエントリを追加し、`docs/pr/files.yml` をファイル名の決まりに入れて、検証が未分類のファイルを出さないようにする'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T07:53:35.894998+00:00'
   - page: docs/module/MOD-17.py.yaml
     new: false
     change: '`ConvertService.convert` の `unit_tests` の `mock` 列のうち `run_script` の 4 行と `when_converter_not_defined` の行を、既存のテストの `run_script_at` の差し替えに合わせる'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T07:53:35.894998+00:00'
   - page: docs/module/MOD-75.py.yaml
     new: false
     change: '`unit_tests` の `mock` 列の `run_script` を、既存のテストの `run_script_at` の差し替えに合わせる'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T07:53:35.894998+00:00'
   - page: src/files.yaml
     new: false
     change: '`project_index/shared/source_access.py` の行（名前・概要文・タグ・`MOD-350-1` への `implements` の関連）を追加する'

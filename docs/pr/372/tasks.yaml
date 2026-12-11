@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T07:48:34.092406+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: フォルダ構成 LAY-73-1 のエントリの追加と、MOD-17・MOD-75 の単体テストの `mock` 列の `run_script_at` への修正
+    updated_by: planner
+    updated_at: '2026-12-11T07:53:37.996685+00:00'
   - process: ドキュメント修正
     status: todo
     note: '`src/files.yaml` への `shared/source_access.py` の行の追加'
