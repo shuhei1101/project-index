@@ -226,6 +226,12 @@ data_models:
         access: 公開
         default: '[]'
         description: '`{行の id}: {理由}` の並び。`sqlite` を持つ行の表と列の確認（`inspect_table`）の違反（ファイルを開けない・表や列が無い）と警告（`limit` を超えた行の数）'
+      - name: mismatched_common_keys
+        title: 型に合わない共通のキー
+        type: list[str]
+        access: 公開
+        default: '[]'
+        description: '`{行の id}: {文書の id}: {キー}（{値の型}）` の並び。文書のパスの昇順、1 つの文書の中は `METADATA_FIELD_TYPES` の宣言の順で、共通のキーの値が宣言した型に合わないもの（読み取りの `common_keys_of` と同じ判定）'
   - name: AliasEntry
     title: エイリアス
     container: project_index/features/documents/types.py

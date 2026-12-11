@@ -1,5 +1,5 @@
 title: 索引のサーバー / 起動 / openapi.py
-lead: 読み取り API・端末の設定の API の OpenAPI の作成を受け持ち、起動の openapi.py を修正するときに参照する。
+lead: 読み取り API・端末の設定の API・書き込みの API の OpenAPI の作成を受け持ち、起動の openapi.py を修正するときに参照する。
 visibility: internal
 test_files:
   - tests/unit/project_index/server/test_openapi.py
@@ -41,7 +41,7 @@ constants:
     container: project_index/server/openapi.py
     usecase: OpenAPI の作成
     summary: 全てのルートを OpenAPI に含めるルーターのタグ
-    value: ("read", "settings")
+    value: ("read", "settings", "write")
   - name: OPENAPI_VERSION
     title: OpenAPI のバージョン
     container: project_index/server/openapi.py
@@ -68,19 +68,19 @@ functions:
       type: bool
       description: OpenAPI に含めるなら `True`
     process: |-
-      1. `APIRoute` で `include_in_schema` が真のルートのうち、最初のタグが `CONTRACT_TAGS` のどれかのルートと、最初のタグが `write` で `methods` が `{"GET"}` のルートを `True` にする
-      2. それ以外（MCP のマウント・`POST /sources/{source}/commits`・`include_in_schema=False` のセッションの開始と書き込みの後の通知）は `False` にする
+      1. `APIRoute` で `include_in_schema` が真のルートのうち、最初のタグが `CONTRACT_TAGS` のどれかのルートを `True` にする
+      2. それ以外（MCP のマウント・`include_in_schema=False` のセッションの開始と書き込みの後の通知）は `False` にする
     unit_tests:
       - name: test_is_contract_route
         case: 正常
-        summary: 読み取り・端末の設定・書き込みの GET のルートを含める
-        condition: タグが `read` の GET、`settings` の PUT、`write` の GET のルート
+        summary: 読み取り・端末の設定・書き込みのルートを含める
+        condition: タグが `read` の GET、`settings` の PUT、`write` の GET と POST のルート
         mock: なし
         expected: どれも `True`
       - name: test_is_contract_route_when_excluded
         case: 正常
         summary: 契約に含めないルートを除く
-        condition: タグが `write` の POST のルート、`Mount`、`include_in_schema=False` の POST のルート
+        condition: '`Mount`、`include_in_schema=False` の POST のルート'
         mock: なし
         expected: どれも `False`
   - name: build_openapi
@@ -107,13 +107,13 @@ functions:
         summary: 契約のルートだけを持つ
         condition: 引数なしで呼ぶ
         mock: なし
-        expected: '`paths` の操作が読み取り API の 8 つ・端末の設定の API の 5 つ・GET `/sources/{source}/config/file` だけで、operationId が `read-{name}`・`settings-{name}`・`write-get_source_config_file`。`/sources/{source}/commits`・`/_admin/` で始まるパスを持たない'
+        expected: '`paths` の操作が読み取り API の 8 つ・端末の設定の API の 5 つ・GET `/sources/{source}/config/file`・POST `/sources/{source}/commits` だけで、operationId が `read-{name}`・`settings-{name}`・`write-get_source_config_file`・`write-commit_documents`。`/_admin/` で始まるパスを持たない'
       - name: test_build_openapi_when_schemas
         case: 正常
         summary: 応答のモデルの名前と既定値を記載する
         condition: 引数なしで呼ぶ
         mock: なし
-        expected: '`components.schemas` に `SourceConfigResponse`・`DocumentListResponse`・`DocumentValueResponse`・`DecisionListResponse`・`DecisionResponse`・`SearchResult`・`RefsResponse`・`SettingsSourcesResponse`・`SettingsSourcesView`・`SettingsSourcesWriteResponse`・`SettingsSourceDirectCommit`・`SourceEntry`・`SourceDocumentRow`・`SourceNav`・`SourceNavTab`・`SourceNavItem`・`SourceNavAuto`・`DocumentCommonKeys`・`ProblemDetail` があり、`-Input`・`-Output` で終わる名前が無い。`SourceDiff.ignore_keys` の `default` が `["updated"]`、`SourceDecisions.folders` が `[]`、`SourceDocumentRow` の `search` が `true`・`metadata` が `{}`・`body_file` と `sqlite` が `null`、`SearchItem.excluded` が `false`、`SearchResult.excludedCount` が `0`、`SourceEntry.outside_read` が `true` で、`excluded`・`excludedCount` が `null` を許可しない'
+        expected: '`components.schemas` に `SourceConfigResponse`・`DocumentListResponse`・`DocumentValueResponse`・`DecisionListResponse`・`DecisionResponse`・`SearchResult`・`RefsResponse`・`SettingsSourcesResponse`・`SettingsSourcesView`・`SettingsSourcesWriteResponse`・`SettingsSourceDirectCommit`・`SourceEntry`・`SourceDocumentRow`・`SourceNav`・`SourceNavTab`・`SourceNavItem`・`SourceNavAuto`・`DocumentCommonKeys`・`CommitDocumentsBody`・`CommitDocumentsResponse`・`ProblemDetail` があり、`-Input`・`-Output` で終わる名前が無い。`SourceDiff.ignore_keys` の `default` が `["updated"]`、`SourceDecisions.folders` が `[]`、`SourceDocumentRow` の `search` が `true`・`metadata` が `{}`・`body_file` と `sqlite` が `null`、`SearchItem.excluded` が `false`、`SearchResult.excludedCount` が `0`、`SourceEntry.outside_read` が `true` で、`excluded`・`excludedCount` が `null` を許可しない'
       - name: test_build_openapi_when_problem
         case: 正常
         summary: 失敗の応答を problem+json で記載する
