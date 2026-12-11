@@ -94,6 +94,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T01:50:02.716057+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: common_keys.py（MOD-354-1）の新設、同期の検査・check_project・status・describe・起動の警告、OpenAPI の書き込みの API と入れ子のモデルの既定値、global-setup の SKILL.md のポート
+    updated_by: planner
+    updated_at: '2026-12-11T02:09:25.544920+00:00'
   - process: 結合テスト作成
     status: todo
