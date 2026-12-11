@@ -37,7 +37,7 @@ docs:
     status: todo
   - page: docs/guide/文書のMCP.md
     new: false
-    change: 接続先のポートの決め方を修正する
+    change: 引数なしの describe の warnings の同期のずれに型に合わない共通のキーを追加し、接続先のポートの決め方を修正する
     status: todo
   - page: docs/guide/コアコンセプト-プラグイン.md
     new: false

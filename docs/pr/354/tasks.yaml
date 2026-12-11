@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T00:49:15.458024+00:00'
   - process: インターフェース定義設計
-    status: todo
-    note: IF-8・IF-12（同期の報告の新規の欄）
+    status: done
+    note: IF-8・IF-12・IF-1・IF-15（型に合わない共通のキー）・IF-38（OpenAPI）
+    updated_by: planner
+    updated_at: '2026-12-11T01:12:18.727592+00:00'
   - process: エージェント・MCP サーバー設計
     status: todo
     note: MCP-1・MCP-2 の接続先のポートの決め方
