@@ -1,0 +1,2214 @@
+$ run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | ...)  # テスト実行方法 TL-1 の run_runner
+# 実行: https://github.com/shuhei1101/project-index/actions/runs/48705440819
+# 回した commit: 13298085（テストコードの末尾）
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 1536 items / 29 errors
+
+==================================== ERRORS ====================================
+_ ERROR collecting tests/unit/project_index/features/access/test_workplace.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/access/test_workplace.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/access/test_workplace.py:7: in <module>
+    from project_index.features.access.workplace import (
+E   ModuleNotFoundError: No module named 'project_index.features.access.workplace'
+__ ERROR collecting tests/unit/project_index/features/admin/test_candidate.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/admin/test_candidate.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/admin/test_candidate.py:6: in <module>
+    from project_index.features.admin.candidate import load_candidate
+E   ModuleNotFoundError: No module named 'project_index.features.admin.candidate'
+_ ERROR collecting tests/unit/project_index/features/admin/test_check_project.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/admin/test_check_project.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/admin/test_check_project.py:7: in <module>
+    from project_index.features.admin.check_project import check_project
+E   ModuleNotFoundError: No module named 'project_index.features.admin.check_project'
+_ ERROR collecting tests/unit/project_index/features/admin/test_try_convert.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/admin/test_try_convert.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/admin/test_try_convert.py:6: in <module>
+    from project_index.features.admin.try_convert import try_convert
+E   ModuleNotFoundError: No module named 'project_index.features.admin.try_convert'
+_ ERROR collecting tests/unit/project_index/features/documents/test_field_paths.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_field_paths.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_field_paths.py:6: in <module>
+    from project_index.features.documents.field_paths import (
+E   ModuleNotFoundError: No module named 'project_index.features.documents.field_paths'
+_ ERROR collecting tests/unit/project_index/features/documents/test_field_write.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_field_write.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_field_write.py:6: in <module>
+    from project_index.features.documents.field_write import (
+E   ModuleNotFoundError: No module named 'project_index.features.documents.field_write'
+__ ERROR collecting tests/unit/project_index/features/documents/test_pages.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_pages.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_pages.py:5: in <module>
+    from project_index.features.documents import pages as pages_module
+E   ImportError: cannot import name 'pages' from 'project_index.features.documents' (/home/runner/work/project-index/project-index/src/project_index/features/documents/__init__.py)
+_ ERROR collecting tests/unit/project_index/features/documents/test_ref_paths.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_ref_paths.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_ref_paths.py:6: in <module>
+    from project_index.features.documents.ref_paths import (
+E   ModuleNotFoundError: No module named 'project_index.features.documents.ref_paths'
+__ ERROR collecting tests/unit/project_index/features/documents/test_store.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_store.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_store.py:12: in <module>
+    from project_index.features.documents import dates_cache as dates_cache_module
+E   ImportError: cannot import name 'dates_cache' from 'project_index.features.documents' (/home/runner/work/project-index/project-index/src/project_index/features/documents/__init__.py)
+__ ERROR collecting tests/unit/project_index/features/documents/test_sync.py ___
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_sync.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_sync.py:12: in <module>
+    from project_index.features.documents import sync as sync_module
+E   ImportError: cannot import name 'sync' from 'project_index.features.documents' (/home/runner/work/project-index/project-index/src/project_index/features/documents/__init__.py)
+_ ERROR collecting tests/unit/project_index/features/prompt_doc/test_render.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/prompt_doc/test_render.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/prompt_doc/test_render.py:3: in <module>
+    from project_index.features.prompt_doc.traced import (
+E   ModuleNotFoundError: No module named 'project_index.features.prompt_doc.traced'
+_ ERROR collecting tests/unit/project_index/features/prompt_doc/test_traced.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/prompt_doc/test_traced.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/prompt_doc/test_traced.py:7: in <module>
+    from project_index.features.prompt_doc.traced import (
+E   ModuleNotFoundError: No module named 'project_index.features.prompt_doc.traced'
+_ ERROR collecting tests/unit/project_index/features/search/test_filter_check.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/search/test_filter_check.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/search/test_filter_check.py:3: in <module>
+    from project_index.features.search.filter_check import check_filter
+E   ModuleNotFoundError: No module named 'project_index.features.search.filter_check'
+_ ERROR collecting tests/unit/project_index/features/search/test_search_exclude.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/search/test_search_exclude.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/search/test_search_exclude.py:6: in <module>
+    from project_index.features.search.search_exclude import (
+E   ModuleNotFoundError: No module named 'project_index.features.search.search_exclude'
+_ ERROR collecting tests/unit/project_index/features/sources/test_assemble.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/sources/test_assemble.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_assemble.py:6: in <module>
+    from project_index.features.sources.assemble import (
+E   ModuleNotFoundError: No module named 'project_index.features.sources.assemble'
+_ ERROR collecting tests/unit/project_index/features/sources/test_config_check.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/sources/test_config_check.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_config_check.py:9: in <module>
+    from project_index.features.sources.config_check import (
+E   ModuleNotFoundError: No module named 'project_index.features.sources.config_check'
+_ ERROR collecting tests/unit/project_index/features/sources/test_direct_commit_config.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/sources/test_direct_commit_config.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_direct_commit_config.py:5: in <module>
+    from project_index.features.sources.direct_commit_config import (
+E   ModuleNotFoundError: No module named 'project_index.features.sources.direct_commit_config'
+_ ERROR collecting tests/unit/project_index/features/sources/test_script_check.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/sources/test_script_check.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_script_check.py:5: in <module>
+    from project_index.features.sources.script_check import check_scripts
+E   ModuleNotFoundError: No module named 'project_index.features.sources.script_check'
+___ ERROR collecting tests/unit/project_index/features/write/test_columns.py ___
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_columns.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_columns.py:8: in <module>
+    from project_index.features.write import columns as columns_module
+E   ImportError: cannot import name 'columns' from 'project_index.features.write' (/home/runner/work/project-index/project-index/src/project_index/features/write/__init__.py)
+_ ERROR collecting tests/unit/project_index/features/write/test_commit_documents.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_commit_documents.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_commit_documents.py:10: in <module>
+    from project_index.features.write.commit_types import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_types'
+_ ERROR collecting tests/unit/project_index/features/write/test_commit_plan.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_commit_plan.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_commit_plan.py:8: in <module>
+    from project_index.features.write.commit_plan import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_plan'
+_ ERROR collecting tests/unit/project_index/features/write/test_commit_target.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_commit_target.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_commit_target.py:8: in <module>
+    from project_index.features.write.commit_types import CommitDocumentsRequest
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_types'
+__ ERROR collecting tests/unit/project_index/features/write/test_conflict.py ___
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_conflict.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_conflict.py:11: in <module>
+    from project_index.features.write.commit_plan import CommitPlan
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_plan'
+_ ERROR collecting tests/unit/project_index/features/write/test_direct_commit.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_direct_commit.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_direct_commit.py:9: in <module>
+    from project_index.features.write.commit_plan import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_plan'
+___ ERROR collecting tests/unit/project_index/features/write/test_service.py ___
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_service.py:11: in <module>
+    from project_index.shared.commit_errors import (
+E   ModuleNotFoundError: No module named 'project_index.shared.commit_errors'
+_ ERROR collecting tests/unit/project_index/features/write/test_source_config.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_source_config.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_source_config.py:8: in <module>
+    from project_index.shared.commit_errors import (
+E   ModuleNotFoundError: No module named 'project_index.shared.commit_errors'
+_ ERROR collecting tests/unit/project_index/features/write/test_text_edits.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_text_edits.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_text_edits.py:4: in <module>
+    from project_index.features.write.text_edits import apply_body
+E   ModuleNotFoundError: No module named 'project_index.features.write.text_edits'
+____ ERROR collecting tests/unit/project_index/server/routes/test_write.py _____
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/server/routes/test_write.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/routes/test_write.py:12: in <module>
+    from project_index.features.write.commit_types import CommitDocumentsResult
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_types'
+_________ ERROR collecting tests/unit/project_index/shared/test_lru.py _________
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/shared/test_lru.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_lru.py:3: in <module>
+    from project_index.shared.lru import LruDict
+E   ModuleNotFoundError: No module named 'project_index.shared.lru'
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/access/test_workplace.py
+ERROR tests/unit/project_index/features/admin/test_candidate.py
+ERROR tests/unit/project_index/features/admin/test_check_project.py
+ERROR tests/unit/project_index/features/admin/test_try_convert.py
+ERROR tests/unit/project_index/features/documents/test_field_paths.py
+ERROR tests/unit/project_index/features/documents/test_field_write.py
+ERROR tests/unit/project_index/features/documents/test_pages.py
+ERROR tests/unit/project_index/features/documents/test_ref_paths.py
+ERROR tests/unit/project_index/features/documents/test_store.py
+ERROR tests/unit/project_index/features/documents/test_sync.py
+ERROR tests/unit/project_index/features/prompt_doc/test_render.py
+ERROR tests/unit/project_index/features/prompt_doc/test_traced.py
+ERROR tests/unit/project_index/features/search/test_filter_check.py
+ERROR tests/unit/project_index/features/search/test_search_exclude.py
+ERROR tests/unit/project_index/features/sources/test_assemble.py
+ERROR tests/unit/project_index/features/sources/test_config_check.py
+ERROR tests/unit/project_index/features/sources/test_direct_commit_config.py
+ERROR tests/unit/project_index/features/sources/test_script_check.py
+ERROR tests/unit/project_index/features/write/test_columns.py
+ERROR tests/unit/project_index/features/write/test_commit_documents.py
+ERROR tests/unit/project_index/features/write/test_commit_plan.py
+ERROR tests/unit/project_index/features/write/test_commit_target.py
+ERROR tests/unit/project_index/features/write/test_conflict.py
+ERROR tests/unit/project_index/features/write/test_direct_commit.py
+ERROR tests/unit/project_index/features/write/test_service.py
+ERROR tests/unit/project_index/features/write/test_source_config.py
+ERROR tests/unit/project_index/features/write/test_text_edits.py
+ERROR tests/unit/project_index/server/routes/test_write.py
+ERROR tests/unit/project_index/shared/test_lru.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 29 errors during collection !!!!!!!!!!!!!!!!!!!
+============================== 29 errors in 4.35s ==============================
+
+# 収集の失敗は全て、まだ作っていない分割先のモジュール（ModuleNotFoundError / ImportError）による。
+# 収集できたテストの fail を確かめるため、手元で収集の失敗を飛ばして回した:
+$ uv run pytest tests/unit/ -q -p no:cacheprovider --continue-on-collection-errors
+........................................................................ [  4%]
+........................................................................ [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 18%]
+....................F..................................F................ [ 23%]
+........................................................................ [ 28%]
+........................................................................ [ 32%]
+........................................................................ [ 37%]
+........................................................................ [ 42%]
+........................................................................ [ 46%]
+..........................FF........F................................... [ 51%]
+........................................................................ [ 56%]
+.............................FFFFFFFFFFFFFFFFFFFFFF..................... [ 60%]
+........................................................................ [ 65%]
+........................................................................ [ 70%]
+........................................................................ [ 75%]
+........................................................................ [ 79%]
+.............................................................F.......... [ 84%]
+.............................F.......................F.................. [ 89%]
+........F...................FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF...... [ 93%]
+.F...........F.................FF..........F....F.............F......... [ 98%]
+........................                                                 [100%]
+==================================== ERRORS ====================================
+_ ERROR collecting tests/unit/project_index/features/access/test_workplace.py __
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/access/test_workplace.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/access/test_workplace.py:7: in <module>
+    from project_index.features.access.workplace import (
+E   ModuleNotFoundError: No module named 'project_index.features.access.workplace'
+__ ERROR collecting tests/unit/project_index/features/admin/test_candidate.py __
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/admin/test_candidate.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/admin/test_candidate.py:6: in <module>
+    from project_index.features.admin.candidate import load_candidate
+E   ModuleNotFoundError: No module named 'project_index.features.admin.candidate'
+_ ERROR collecting tests/unit/project_index/features/admin/test_check_project.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/admin/test_check_project.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/admin/test_check_project.py:7: in <module>
+    from project_index.features.admin.check_project import check_project
+E   ModuleNotFoundError: No module named 'project_index.features.admin.check_project'
+_ ERROR collecting tests/unit/project_index/features/admin/test_try_convert.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/admin/test_try_convert.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/admin/test_try_convert.py:6: in <module>
+    from project_index.features.admin.try_convert import try_convert
+E   ModuleNotFoundError: No module named 'project_index.features.admin.try_convert'
+_ ERROR collecting tests/unit/project_index/features/documents/test_field_paths.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/documents/test_field_paths.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_field_paths.py:6: in <module>
+    from project_index.features.documents.field_paths import (
+E   ModuleNotFoundError: No module named 'project_index.features.documents.field_paths'
+_ ERROR collecting tests/unit/project_index/features/documents/test_field_write.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/documents/test_field_write.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_field_write.py:6: in <module>
+    from project_index.features.documents.field_write import (
+E   ModuleNotFoundError: No module named 'project_index.features.documents.field_write'
+__ ERROR collecting tests/unit/project_index/features/documents/test_pages.py __
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/documents/test_pages.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_pages.py:5: in <module>
+    from project_index.features.documents import pages as pages_module
+E   ImportError: cannot import name 'pages' from 'project_index.features.documents' (/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/src/project_index/features/documents/__init__.py)
+_ ERROR collecting tests/unit/project_index/features/documents/test_ref_paths.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/documents/test_ref_paths.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_ref_paths.py:6: in <module>
+    from project_index.features.documents.ref_paths import (
+E   ModuleNotFoundError: No module named 'project_index.features.documents.ref_paths'
+__ ERROR collecting tests/unit/project_index/features/documents/test_store.py __
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/documents/test_store.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_store.py:12: in <module>
+    from project_index.features.documents import dates_cache as dates_cache_module
+E   ImportError: cannot import name 'dates_cache' from 'project_index.features.documents' (/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/src/project_index/features/documents/__init__.py)
+__ ERROR collecting tests/unit/project_index/features/documents/test_sync.py ___
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/documents/test_sync.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_sync.py:12: in <module>
+    from project_index.features.documents import sync as sync_module
+E   ImportError: cannot import name 'sync' from 'project_index.features.documents' (/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/src/project_index/features/documents/__init__.py)
+_ ERROR collecting tests/unit/project_index/features/prompt_doc/test_render.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/prompt_doc/test_render.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/prompt_doc/test_render.py:3: in <module>
+    from project_index.features.prompt_doc.traced import (
+E   ModuleNotFoundError: No module named 'project_index.features.prompt_doc.traced'
+_ ERROR collecting tests/unit/project_index/features/prompt_doc/test_traced.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/prompt_doc/test_traced.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/prompt_doc/test_traced.py:7: in <module>
+    from project_index.features.prompt_doc.traced import (
+E   ModuleNotFoundError: No module named 'project_index.features.prompt_doc.traced'
+_ ERROR collecting tests/unit/project_index/features/search/test_filter_check.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/search/test_filter_check.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/search/test_filter_check.py:3: in <module>
+    from project_index.features.search.filter_check import check_filter
+E   ModuleNotFoundError: No module named 'project_index.features.search.filter_check'
+_ ERROR collecting tests/unit/project_index/features/search/test_search_exclude.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/search/test_search_exclude.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/search/test_search_exclude.py:6: in <module>
+    from project_index.features.search.search_exclude import (
+E   ModuleNotFoundError: No module named 'project_index.features.search.search_exclude'
+_ ERROR collecting tests/unit/project_index/features/sources/test_assemble.py __
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/sources/test_assemble.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_assemble.py:6: in <module>
+    from project_index.features.sources.assemble import (
+E   ModuleNotFoundError: No module named 'project_index.features.sources.assemble'
+_ ERROR collecting tests/unit/project_index/features/sources/test_config_check.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/sources/test_config_check.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_config_check.py:9: in <module>
+    from project_index.features.sources.config_check import (
+E   ModuleNotFoundError: No module named 'project_index.features.sources.config_check'
+_ ERROR collecting tests/unit/project_index/features/sources/test_direct_commit_config.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/sources/test_direct_commit_config.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_direct_commit_config.py:5: in <module>
+    from project_index.features.sources.direct_commit_config import (
+E   ModuleNotFoundError: No module named 'project_index.features.sources.direct_commit_config'
+_ ERROR collecting tests/unit/project_index/features/sources/test_script_check.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/sources/test_script_check.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_script_check.py:5: in <module>
+    from project_index.features.sources.script_check import check_scripts
+E   ModuleNotFoundError: No module named 'project_index.features.sources.script_check'
+___ ERROR collecting tests/unit/project_index/features/write/test_columns.py ___
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/write/test_columns.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_columns.py:8: in <module>
+    from project_index.features.write import columns as columns_module
+E   ImportError: cannot import name 'columns' from 'project_index.features.write' (/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/src/project_index/features/write/__init__.py)
+_ ERROR collecting tests/unit/project_index/features/write/test_commit_documents.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/write/test_commit_documents.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_commit_documents.py:10: in <module>
+    from project_index.features.write.commit_types import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_types'
+_ ERROR collecting tests/unit/project_index/features/write/test_commit_plan.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/write/test_commit_plan.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_commit_plan.py:8: in <module>
+    from project_index.features.write.commit_plan import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_plan'
+_ ERROR collecting tests/unit/project_index/features/write/test_commit_target.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/write/test_commit_target.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_commit_target.py:8: in <module>
+    from project_index.features.write.commit_types import CommitDocumentsRequest
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_types'
+__ ERROR collecting tests/unit/project_index/features/write/test_conflict.py ___
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/write/test_conflict.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_conflict.py:11: in <module>
+    from project_index.features.write.commit_plan import CommitPlan
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_plan'
+_ ERROR collecting tests/unit/project_index/features/write/test_direct_commit.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/write/test_direct_commit.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_direct_commit.py:9: in <module>
+    from project_index.features.write.commit_plan import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_plan'
+___ ERROR collecting tests/unit/project_index/features/write/test_service.py ___
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/write/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_service.py:11: in <module>
+    from project_index.shared.commit_errors import (
+E   ModuleNotFoundError: No module named 'project_index.shared.commit_errors'
+_ ERROR collecting tests/unit/project_index/features/write/test_source_config.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/write/test_source_config.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_source_config.py:8: in <module>
+    from project_index.shared.commit_errors import (
+E   ModuleNotFoundError: No module named 'project_index.shared.commit_errors'
+_ ERROR collecting tests/unit/project_index/features/write/test_text_edits.py __
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/features/write/test_text_edits.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_text_edits.py:4: in <module>
+    from project_index.features.write.text_edits import apply_body
+E   ModuleNotFoundError: No module named 'project_index.features.write.text_edits'
+____ ERROR collecting tests/unit/project_index/server/routes/test_write.py _____
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/server/routes/test_write.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/routes/test_write.py:12: in <module>
+    from project_index.features.write.commit_types import CommitDocumentsResult
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_types'
+_________ ERROR collecting tests/unit/project_index/shared/test_lru.py _________
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/tests/unit/project_index/shared/test_lru.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_lru.py:3: in <module>
+    from project_index.shared.lru import LruDict
+E   ModuleNotFoundError: No module named 'project_index.shared.lru'
+=================================== FAILURES ===================================
+_________________________ test_rows_when_other_source __________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1191/test_rows_when_other_source0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a4c870f8c20>
+
+    def test_rows_when_other_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """配信元の ID が違えば別に読む（正常系）。"""
+        # 準備
+        (tmp_path / "data").mkdir()
+        _create_notes(tmp_path / "data/notes.db", [_N1])
+        calls: list[str] = []
+        original = sqlite_rows_module.read_rows
+    
+        def counting(source_root: Path, source_id: str, table: DocumentTable) -> SqliteRows:
+            calls.append(source_id)
+            return original(source_root, source_id, table)
+    
+        monkeypatch.setattr(sqlite_rows_module, "read_rows", counting)
+        cache = SqliteRowCache()
+        table = _notes_table()
+        # 実行
+        cache.rows(tmp_path, "a", table)
+        cache.rows(tmp_path, "b", table)
+        # 検証
+>       assert calls == ["a", "b"]
+E       AssertionError: assert ['a'] == ['a', 'b']
+E         
+E         Right contains one more item: 'b'
+E         Use -v to get more diff
+
+tests/unit/project_index/features/documents/test_sqlite_rows.py:340: AssertionError
+_________________ test_snapshot_store_checkout_when_over_keep __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1191/test_snapshot_store_checkout_w2')
+git_repo = <function git_repo.<locals>._create at 0x7a4c86bc81a0>
+commit_all = <function commit_all.<locals>._commit at 0x7a4c86bc83b0>
+run_git = <function run_git.<locals>._run at 0x7a4c86bab690>
+
+    def test_snapshot_store_checkout_when_over_keep(
+        tmp_path: Path,
+        git_repo: Callable[..., Path],
+        commit_all: Callable[..., str],
+        run_git: Callable[..., str],
+    ) -> None:
+        """古い書き出しを削除する（正常系）。"""
+        # 準備
+        root = git_repo({"a.yaml": "a: 1\n"})
+        first = run_git(root, "rev-parse", "HEAD").strip()
+        second = commit_all(root, {"a.yaml": "a: 2\n"})
+        third = commit_all(root, {"a.yaml": "a: 3\n"})
+        store = SnapshotStore(tmp_path / "snapshots", keep=2)
+        # 実行
+        first_dir = store.checkout(root, first)
+        time.sleep(0.05)
+        second_dir = store.checkout(root, second)
+        time.sleep(0.05)
+        third_dir = store.checkout(root, third)
+        # 検証
+>       assert not first_dir.exists()
+E       AssertionError: assert not True
+E        +  where True = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1191/test_snapshot_store_checkout_w2/snapshots/d98fd96b205b/a7719805735cdbfa16da80d934aac403cef4408b').exists
+
+tests/unit/project_index/features/history/test_snapshot.py:134: AssertionError
+___________________ test_source_registry_load_when_slow_row ____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a4c86a65630>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7a4c871da820>
+make_entry = <function make_entry.<locals>._make at 0x7a4c871aa4b0>
+make_served_source = <function make_served_source.<locals>._make at 0x7a4c871aa820>
+make_status = <function make_status.<locals>._make at 0x7a4c871ab110>
+
+    def test_source_registry_load_when_slow_row(
+        monkeypatch: pytest.MonkeyPatch,
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        make_served_source: Callable[..., ServedSource],
+        make_status: Callable[..., SourceStatus],
+    ) -> None:
+        """読み込みの遅い行がほかの行の読み込みを止めない（正常系）。"""
+        # 準備
+        loader = _Loader(make_served_source, make_status, blocked=("slow",))
+        monkeypatch.setattr(registry_module, "load_source", loader)
+        terminal = make_terminal_config(sources=_entries(make_entry, "slow", "a"))
+        registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
+        worker = threading.Thread(target=registry.load, args=(terminal,))
+        worker.start()
+        loader.entered["slow"].wait(timeout=5)
+        # 実行
+>       a_done = registry._row_waiters._rows_done[1].wait(timeout=5)
+                 ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'SourceRegistry' object has no attribute '_row_waiters'
+
+tests/unit/project_index/features/sources/test_registry.py:647: AttributeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.features.sources.registry:registry.py:563 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-1191/test_source_registry_load_when3/clone/project-index.yaml がありません）
+__________________ test_source_registry_statuses_with_loading __________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a4c84eea7b0>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7a4c87175170>
+make_entry = <function make_entry.<locals>._make at 0x7a4c87177d70>
+make_served_source = <function make_served_source.<locals>._make at 0x7a4c87176ae0>
+make_status = <function make_status.<locals>._make at 0x7a4c87175430>
+
+    def test_source_registry_statuses_with_loading(
+        monkeypatch: pytest.MonkeyPatch,
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        make_served_source: Callable[..., ServedSource],
+        make_status: Callable[..., SourceStatus],
+    ) -> None:
+        """読み込み中の行を loading で並べる（正常系）。"""
+        # 準備
+        loader = _Loader(make_served_source, make_status, blocked=("b",))
+        monkeypatch.setattr(registry_module, "load_source", loader)
+        entries = [
+            make_entry("/tmp/a/project-index.yaml", source_id="a"),
+            make_entry("/tmp/b/project-index.yaml", source_id=None),
+        ]
+        terminal = make_terminal_config(sources=entries)
+        registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
+        worker = threading.Thread(target=registry.load, args=(terminal,))
+        worker.start()
+        loader.entered["b"].wait(timeout=5)
+>       registry._row_waiters._rows_done[0].wait(timeout=5)
+        ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'SourceRegistry' object has no attribute '_row_waiters'
+
+tests/unit/project_index/features/sources/test_registry.py:679: AttributeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.features.sources.registry:registry.py:563 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-1191/test_source_registry_statuses_0/clone/project-index.yaml がありません）
+_________________ test_source_registry_wait_for_when_cancelled _________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a4c84ee9940>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7a4c872e5850>
+make_entry = <function make_entry.<locals>._make at 0x7a4c86fe4f60>
+make_served_source = <function make_served_source.<locals>._make at 0x7a4c86fe5b10>
+make_status = <function make_status.<locals>._make at 0x7a4c86fe6400>
+
+    def test_source_registry_wait_for_when_cancelled(
+        monkeypatch: pytest.MonkeyPatch,
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        make_served_source: Callable[..., ServedSource],
+        make_status: Callable[..., SourceStatus],
+    ) -> None:
+        """取り消された待ちを外す（正常系）。"""
+        # 準備
+        loader = _Loader(make_served_source, make_status, blocked=("b",))
+        monkeypatch.setattr(registry_module, "load_source", loader)
+        terminal = make_terminal_config(sources=_entries(make_entry, "a", "b"))
+        registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
+        observed: dict[str, object] = {}
+    
+        async def scenario() -> None:
+            worker = threading.Thread(target=registry.load, args=(terminal,))
+            worker.start()
+            await asyncio.to_thread(loader.entered["b"].wait, 5)
+            task = asyncio.ensure_future(registry.wait_for(ids=["b"]))
+            await asyncio.sleep(0.05)
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                observed["cancelled"] = True
+            observed["waiters"] = list(registry._row_waiters._waiters)
+            loader.release["b"].set()
+            await asyncio.to_thread(worker.join, 5)
+    
+        # 実行
+>       asyncio.run(scenario())
+
+tests/unit/project_index/features/sources/test_registry.py:1028: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario() -> None:
+        worker = threading.Thread(target=registry.load, args=(terminal,))
+        worker.start()
+        await asyncio.to_thread(loader.entered["b"].wait, 5)
+        task = asyncio.ensure_future(registry.wait_for(ids=["b"]))
+        await asyncio.sleep(0.05)
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            observed["cancelled"] = True
+>       observed["waiters"] = list(registry._row_waiters._waiters)
+                                   ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'SourceRegistry' object has no attribute '_row_waiters'
+
+tests/unit/project_index/features/sources/test_registry.py:1023: AttributeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.features.sources.registry:registry.py:563 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-1191/test_source_registry_wait_for_2/clone/project-index.yaml がありません）
+________________________ test_expand_array_keys[add-to] ________________________
+
+change = {'add_to': {'tags': ['c']}}
+expected = [{'name': 'a', 'main': True}, {'name': 'b'}, {'name': 'c'}]
+
+    @pytest.mark.parametrize(
+        ("change", "expected"),
+        [
+            pytest.param(
+                {"add_to": {"tags": ["c"]}},
+                [{"name": "a", "main": True}, {"name": "b"}, {"name": "c"}],
+                id="add-to",
+            ),
+            pytest.param({"remove_from": {"tags": ["b"]}}, [{"name": "a", "main": True}], id="remove"),
+            pytest.param(
+                {"set": {"tags": ["a", "c", "d"]}},
+                [{"name": "a", "main": True}, {"name": "c"}, {"name": "d"}],
+                id="set",
+            ),
+        ],
+    )
+    def test_expand_array_keys(change: YamlObject, expected: list[YamlObject]) -> None:
+        """全ての要素のキーの追加・削除・置き換え（正常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:52: ModuleNotFoundError
+________________________ test_expand_array_keys[remove] ________________________
+
+change = {'remove_from': {'tags': ['b']}}
+expected = [{'name': 'a', 'main': True}]
+
+    @pytest.mark.parametrize(
+        ("change", "expected"),
+        [
+            pytest.param(
+                {"add_to": {"tags": ["c"]}},
+                [{"name": "a", "main": True}, {"name": "b"}, {"name": "c"}],
+                id="add-to",
+            ),
+            pytest.param({"remove_from": {"tags": ["b"]}}, [{"name": "a", "main": True}], id="remove"),
+            pytest.param(
+                {"set": {"tags": ["a", "c", "d"]}},
+                [{"name": "a", "main": True}, {"name": "c"}, {"name": "d"}],
+                id="set",
+            ),
+        ],
+    )
+    def test_expand_array_keys(change: YamlObject, expected: list[YamlObject]) -> None:
+        """全ての要素のキーの追加・削除・置き換え（正常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:52: ModuleNotFoundError
+_________________________ test_expand_array_keys[set] __________________________
+
+change = {'set': {'tags': ['a', 'c', 'd']}}
+expected = [{'name': 'a', 'main': True}, {'name': 'c'}, {'name': 'd'}]
+
+    @pytest.mark.parametrize(
+        ("change", "expected"),
+        [
+            pytest.param(
+                {"add_to": {"tags": ["c"]}},
+                [{"name": "a", "main": True}, {"name": "b"}, {"name": "c"}],
+                id="add-to",
+            ),
+            pytest.param({"remove_from": {"tags": ["b"]}}, [{"name": "a", "main": True}], id="remove"),
+            pytest.param(
+                {"set": {"tags": ["a", "c", "d"]}},
+                [{"name": "a", "main": True}, {"name": "c"}, {"name": "d"}],
+                id="set",
+            ),
+        ],
+    )
+    def test_expand_array_keys(change: YamlObject, expected: list[YamlObject]) -> None:
+        """全ての要素のキーの追加・削除・置き換え（正常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:52: ModuleNotFoundError
+____________________ test_expand_array_keys_when_main[set] _____________________
+
+change = {'set': {'main_tags': ['c']}}
+expected = [{'name': 'a'}, {'name': 'c', 'main': True}, {'name': 'd'}]
+
+    @pytest.mark.parametrize(
+        ("change", "expected"),
+        [
+            pytest.param(
+                {"set": {"main_tags": ["c"]}},
+                [{"name": "a"}, {"name": "c", "main": True}, {"name": "d"}],
+                id="set",
+            ),
+            pytest.param(
+                {"add_to": {"main_tags": ["d"]}},
+                [{"name": "a", "main": True}, {"name": "c"}, {"name": "d", "main": True}],
+                id="add-to",
+            ),
+            pytest.param(
+                {"remove_from": {"main_tags": ["a"]}},
+                [{"name": "a"}, {"name": "c"}, {"name": "d"}],
+                id="remove",
+            ),
+            pytest.param(
+                {"unset": ["main_tags"]}, [{"name": "a"}, {"name": "c"}, {"name": "d"}], id="unset"
+            ),
+        ],
+    )
+    def test_expand_array_keys_when_main(change: YamlObject, expected: list[YamlObject]) -> None:
+        """選んだ要素のキーの操作（正常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:90: ModuleNotFoundError
+___________________ test_expand_array_keys_when_main[add-to] ___________________
+
+change = {'add_to': {'main_tags': ['d']}}
+expected = [{'name': 'a', 'main': True}, {'name': 'c'}, {'name': 'd', 'main': True}]
+
+    @pytest.mark.parametrize(
+        ("change", "expected"),
+        [
+            pytest.param(
+                {"set": {"main_tags": ["c"]}},
+                [{"name": "a"}, {"name": "c", "main": True}, {"name": "d"}],
+                id="set",
+            ),
+            pytest.param(
+                {"add_to": {"main_tags": ["d"]}},
+                [{"name": "a", "main": True}, {"name": "c"}, {"name": "d", "main": True}],
+                id="add-to",
+            ),
+            pytest.param(
+                {"remove_from": {"main_tags": ["a"]}},
+                [{"name": "a"}, {"name": "c"}, {"name": "d"}],
+                id="remove",
+            ),
+            pytest.param(
+                {"unset": ["main_tags"]}, [{"name": "a"}, {"name": "c"}, {"name": "d"}], id="unset"
+            ),
+        ],
+    )
+    def test_expand_array_keys_when_main(change: YamlObject, expected: list[YamlObject]) -> None:
+        """選んだ要素のキーの操作（正常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:90: ModuleNotFoundError
+___________________ test_expand_array_keys_when_main[remove] ___________________
+
+change = {'remove_from': {'main_tags': ['a']}}
+expected = [{'name': 'a'}, {'name': 'c'}, {'name': 'd'}]
+
+    @pytest.mark.parametrize(
+        ("change", "expected"),
+        [
+            pytest.param(
+                {"set": {"main_tags": ["c"]}},
+                [{"name": "a"}, {"name": "c", "main": True}, {"name": "d"}],
+                id="set",
+            ),
+            pytest.param(
+                {"add_to": {"main_tags": ["d"]}},
+                [{"name": "a", "main": True}, {"name": "c"}, {"name": "d", "main": True}],
+                id="add-to",
+            ),
+            pytest.param(
+                {"remove_from": {"main_tags": ["a"]}},
+                [{"name": "a"}, {"name": "c"}, {"name": "d"}],
+                id="remove",
+            ),
+            pytest.param(
+                {"unset": ["main_tags"]}, [{"name": "a"}, {"name": "c"}, {"name": "d"}], id="unset"
+            ),
+        ],
+    )
+    def test_expand_array_keys_when_main(change: YamlObject, expected: list[YamlObject]) -> None:
+        """選んだ要素のキーの操作（正常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:90: ModuleNotFoundError
+___________________ test_expand_array_keys_when_main[unset] ____________________
+
+change = {'unset': ['main_tags']}
+expected = [{'name': 'a'}, {'name': 'c'}, {'name': 'd'}]
+
+    @pytest.mark.parametrize(
+        ("change", "expected"),
+        [
+            pytest.param(
+                {"set": {"main_tags": ["c"]}},
+                [{"name": "a"}, {"name": "c", "main": True}, {"name": "d"}],
+                id="set",
+            ),
+            pytest.param(
+                {"add_to": {"main_tags": ["d"]}},
+                [{"name": "a", "main": True}, {"name": "c"}, {"name": "d", "main": True}],
+                id="add-to",
+            ),
+            pytest.param(
+                {"remove_from": {"main_tags": ["a"]}},
+                [{"name": "a"}, {"name": "c"}, {"name": "d"}],
+                id="remove",
+            ),
+            pytest.param(
+                {"unset": ["main_tags"]}, [{"name": "a"}, {"name": "c"}, {"name": "d"}], id="unset"
+            ),
+        ],
+    )
+    def test_expand_array_keys_when_main(change: YamlObject, expected: list[YamlObject]) -> None:
+        """選んだ要素のキーの操作（正常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:90: ModuleNotFoundError
+______________________ test_expand_array_keys_when_create ______________________
+
+    def test_expand_array_keys_when_create() -> None:
+        """create の data（正常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:105: ModuleNotFoundError
+___________________ test_expand_array_keys_when_unknown_name ___________________
+
+    def test_expand_array_keys_when_unknown_name() -> None:
+        """配列に無い名前（異常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:121: ModuleNotFoundError
+______________________ test_expand_array_keys_when_plain _______________________
+
+    def test_expand_array_keys_when_plain() -> None:
+        """[] を使わない行（正常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:135: ModuleNotFoundError
+_______________ test_expand_array_keys_when_objects[create-data] _______________
+
+operation = CreateOp(op='create', kind='rules', id=None, data={'name': 'r2', 'tags': [{'name': 'a', 'main': True}]}, new_path=None)
+expected_path = 'operations[2].data.tags'
+
+    @pytest.mark.parametrize(
+        ("operation", "expected_path"),
+        [
+            pytest.param(
+                CreateOp(
+                    op="create",
+                    kind="rules",
+                    data={"name": "r2", "tags": [{"name": "a", "main": True}]},
+                ),
+                "operations[2].data.tags",
+                id="create-data",
+            ),
+            pytest.param(
+                UpdateOp(op="update", id="r1", expected_version="v1", add_to={"tags": [{"name": "c"}]}),
+                "operations[2].add_to.tags",
+                id="add-to",
+            ),
+            pytest.param(
+                UpdateOp(
+                    op="update",
+                    id="r1",
+                    expected_version="v1",
+                    remove_from={"main_tags": [{"name": "a"}]},
+                ),
+                "operations[2].remove_from.main_tags",
+                id="remove-from-main",
+            ),
+        ],
+    )
+    def test_expand_array_keys_when_objects(operation: Operation, expected_path: str) -> None:
+        """要素が文字列でない配列（異常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:178: ModuleNotFoundError
+_________________ test_expand_array_keys_when_objects[add-to] __________________
+
+operation = UpdateOp(op='update', id='r1', expected_version='v1', set={}, unset=[], add_to={'tags': [{'name': 'c'}]}, remove_from={}, text_edits=[])
+expected_path = 'operations[2].add_to.tags'
+
+    @pytest.mark.parametrize(
+        ("operation", "expected_path"),
+        [
+            pytest.param(
+                CreateOp(
+                    op="create",
+                    kind="rules",
+                    data={"name": "r2", "tags": [{"name": "a", "main": True}]},
+                ),
+                "operations[2].data.tags",
+                id="create-data",
+            ),
+            pytest.param(
+                UpdateOp(op="update", id="r1", expected_version="v1", add_to={"tags": [{"name": "c"}]}),
+                "operations[2].add_to.tags",
+                id="add-to",
+            ),
+            pytest.param(
+                UpdateOp(
+                    op="update",
+                    id="r1",
+                    expected_version="v1",
+                    remove_from={"main_tags": [{"name": "a"}]},
+                ),
+                "operations[2].remove_from.main_tags",
+                id="remove-from-main",
+            ),
+        ],
+    )
+    def test_expand_array_keys_when_objects(operation: Operation, expected_path: str) -> None:
+        """要素が文字列でない配列（異常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:178: ModuleNotFoundError
+____________ test_expand_array_keys_when_objects[remove-from-main] _____________
+
+operation = UpdateOp(op='update', id='r1', expected_version='v1', set={}, unset=[], add_to={}, remove_from={'main_tags': [{'name': 'a'}]}, text_edits=[])
+expected_path = 'operations[2].remove_from.main_tags'
+
+    @pytest.mark.parametrize(
+        ("operation", "expected_path"),
+        [
+            pytest.param(
+                CreateOp(
+                    op="create",
+                    kind="rules",
+                    data={"name": "r2", "tags": [{"name": "a", "main": True}]},
+                ),
+                "operations[2].data.tags",
+                id="create-data",
+            ),
+            pytest.param(
+                UpdateOp(op="update", id="r1", expected_version="v1", add_to={"tags": [{"name": "c"}]}),
+                "operations[2].add_to.tags",
+                id="add-to",
+            ),
+            pytest.param(
+                UpdateOp(
+                    op="update",
+                    id="r1",
+                    expected_version="v1",
+                    remove_from={"main_tags": [{"name": "a"}]},
+                ),
+                "operations[2].remove_from.main_tags",
+                id="remove-from-main",
+            ),
+        ],
+    )
+    def test_expand_array_keys_when_objects(operation: Operation, expected_path: str) -> None:
+        """要素が文字列でない配列（異常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:178: ModuleNotFoundError
+___________________ test_expand_array_keys_when_string[tags] ___________________
+
+change = {'set': {'tags': 'a'}}, expected_path = 'operations[0].set.tags'
+
+    @pytest.mark.parametrize(
+        ("change", "expected_path"),
+        [
+            pytest.param({"set": {"tags": "a"}}, "operations[0].set.tags", id="tags"),
+            pytest.param({"set": {"main_tags": "a"}}, "operations[0].set.main_tags", id="main-tags"),
+        ],
+    )
+    def test_expand_array_keys_when_string(change: YamlObject, expected_path: str) -> None:
+        """配列でなく文字列 1 つ（異常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:200: ModuleNotFoundError
+________________ test_expand_array_keys_when_string[main-tags] _________________
+
+change = {'set': {'main_tags': 'a'}}
+expected_path = 'operations[0].set.main_tags'
+
+    @pytest.mark.parametrize(
+        ("change", "expected_path"),
+        [
+            pytest.param({"set": {"tags": "a"}}, "operations[0].set.tags", id="tags"),
+            pytest.param({"set": {"main_tags": "a"}}, "operations[0].set.main_tags", id="main-tags"),
+        ],
+    )
+    def test_expand_array_keys_when_string(change: YamlObject, expected_path: str) -> None:
+        """配列でなく文字列 1 つ（異常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:200: ModuleNotFoundError
+__________________ test_expand_array_keys_when_any_depth[set] __________________
+
+operation = UpdateOp(op='update', id='n1', expected_version='v1', set={'related': []}, unset=[], add_to={}, remove_from={}, text_edits=[])
+expected_path = 'operations[0].set.related'
+
+    @pytest.mark.parametrize(
+        ("operation", "expected_path"),
+        [
+            pytest.param(
+                UpdateOp(op="update", id="n1", expected_version="v1", set={"related": []}),
+                "operations[0].set.related",
+                id="set",
+            ),
+            pytest.param(
+                UpdateOp(op="update", id="n1", expected_version="v1", unset=["related"]),
+                "operations[0].unset",
+                id="unset",
+            ),
+            pytest.param(
+                CreateOp(op="create", kind="nested", data={"id": "n4", "related": []}),
+                "operations[0].data.related",
+                id="data",
+            ),
+            pytest.param(
+                UpdateOp(
+                    op="update",
+                    id="n1",
+                    expected_version="v1",
+                    text_edits=[TextEdit(field="related", old="a", new="b")],
+                ),
+                "operations[0].text_edits[0].field",
+                id="text-edits",
+            ),
+        ],
+    )
+    def test_expand_array_keys_when_any_depth(operation: Operation, expected_path: str) -> None:
+        """どの深さの列もまとめるキーへの操作（異常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:255: ModuleNotFoundError
+_________________ test_expand_array_keys_when_any_depth[unset] _________________
+
+operation = UpdateOp(op='update', id='n1', expected_version='v1', set={}, unset=['related'], add_to={}, remove_from={}, text_edits=[])
+expected_path = 'operations[0].unset'
+
+    @pytest.mark.parametrize(
+        ("operation", "expected_path"),
+        [
+            pytest.param(
+                UpdateOp(op="update", id="n1", expected_version="v1", set={"related": []}),
+                "operations[0].set.related",
+                id="set",
+            ),
+            pytest.param(
+                UpdateOp(op="update", id="n1", expected_version="v1", unset=["related"]),
+                "operations[0].unset",
+                id="unset",
+            ),
+            pytest.param(
+                CreateOp(op="create", kind="nested", data={"id": "n4", "related": []}),
+                "operations[0].data.related",
+                id="data",
+            ),
+            pytest.param(
+                UpdateOp(
+                    op="update",
+                    id="n1",
+                    expected_version="v1",
+                    text_edits=[TextEdit(field="related", old="a", new="b")],
+                ),
+                "operations[0].text_edits[0].field",
+                id="text-edits",
+            ),
+        ],
+    )
+    def test_expand_array_keys_when_any_depth(operation: Operation, expected_path: str) -> None:
+        """どの深さの列もまとめるキーへの操作（異常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:255: ModuleNotFoundError
+_________________ test_expand_array_keys_when_any_depth[data] __________________
+
+operation = CreateOp(op='create', kind='nested', id=None, data={'id': 'n4', 'related': []}, new_path=None)
+expected_path = 'operations[0].data.related'
+
+    @pytest.mark.parametrize(
+        ("operation", "expected_path"),
+        [
+            pytest.param(
+                UpdateOp(op="update", id="n1", expected_version="v1", set={"related": []}),
+                "operations[0].set.related",
+                id="set",
+            ),
+            pytest.param(
+                UpdateOp(op="update", id="n1", expected_version="v1", unset=["related"]),
+                "operations[0].unset",
+                id="unset",
+            ),
+            pytest.param(
+                CreateOp(op="create", kind="nested", data={"id": "n4", "related": []}),
+                "operations[0].data.related",
+                id="data",
+            ),
+            pytest.param(
+                UpdateOp(
+                    op="update",
+                    id="n1",
+                    expected_version="v1",
+                    text_edits=[TextEdit(field="related", old="a", new="b")],
+                ),
+                "operations[0].text_edits[0].field",
+                id="text-edits",
+            ),
+        ],
+    )
+    def test_expand_array_keys_when_any_depth(operation: Operation, expected_path: str) -> None:
+        """どの深さの列もまとめるキーへの操作（異常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:255: ModuleNotFoundError
+______________ test_expand_array_keys_when_any_depth[text-edits] _______________
+
+operation = UpdateOp(op='update', id='n1', expected_version='v1', set={}, unset=[], add_to={}, remove_from={}, text_edits=[TextEdit(field='related', old='a', new='b', replace_all=False)])
+expected_path = 'operations[0].text_edits[0].field'
+
+    @pytest.mark.parametrize(
+        ("operation", "expected_path"),
+        [
+            pytest.param(
+                UpdateOp(op="update", id="n1", expected_version="v1", set={"related": []}),
+                "operations[0].set.related",
+                id="set",
+            ),
+            pytest.param(
+                UpdateOp(op="update", id="n1", expected_version="v1", unset=["related"]),
+                "operations[0].unset",
+                id="unset",
+            ),
+            pytest.param(
+                CreateOp(op="create", kind="nested", data={"id": "n4", "related": []}),
+                "operations[0].data.related",
+                id="data",
+            ),
+            pytest.param(
+                UpdateOp(
+                    op="update",
+                    id="n1",
+                    expected_version="v1",
+                    text_edits=[TextEdit(field="related", old="a", new="b")],
+                ),
+                "operations[0].text_edits[0].field",
+                id="text-edits",
+            ),
+        ],
+    )
+    def test_expand_array_keys_when_any_depth(operation: Operation, expected_path: str) -> None:
+        """どの深さの列もまとめるキーへの操作（異常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:255: ModuleNotFoundError
+______________ test_expand_array_keys_when_any_depth_column_name _______________
+
+    def test_expand_array_keys_when_any_depth_column_name() -> None:
+        """どの深さの列もまとめるキーの列名をそのまま渡す（正常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:268: ModuleNotFoundError
+_________________ test_expand_array_keys_when_remove_then_add __________________
+
+    def test_expand_array_keys_when_remove_then_add() -> None:
+        """同じ名前を remove_from と add_to に渡す（正常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:281: ModuleNotFoundError
+_____________ test_expand_array_keys_when_remove_from_missing_name _____________
+
+    def test_expand_array_keys_when_remove_from_missing_name() -> None:
+        """配列に無い名前の remove_from を集める（正常系）。"""
+>       from project_index.features.write.array_keys import expand_array_keys
+E       ModuleNotFoundError: No module named 'project_index.features.write.array_keys'
+
+tests/unit/project_index/features/write/test_array_keys.py:300: ModuleNotFoundError
+_______________________ test_module_docs[MOD-10.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-10.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...vert が設計書に無い'] == []
+E         
+E         Left contains 3 more items, first extra item: 'project_index/features/admin/service.py: find_config_file が設計書に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+______________________ test_module_docs[MOD-178.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-178.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...iles が設計書に無い'] == []
+E         
+E         Left contains 6 more items, first extra item: 'project_index/features/write/direct_commit.py: resolve_commit_plan が設計書に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-25.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-25.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...が設計書に無い', ...] == []
+E         
+E         Left contains 11 more items, first extra item: 'project_index/features/documents/fields.py: parse_field_path が設計書に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-29.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-29.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...sync が設計書に無い'] == []
+E         
+E         Left contains 5 more items, first extra item: 'project_index/features/documents/store.py: not_found_error が設計書に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-1.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-1.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/pages.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-10.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-10.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/field_paths.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-11.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-11.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/field_write.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-12.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-12.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/ref_paths.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-13.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-13.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/sources/config_check.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-14.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-14.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/sources/row_check.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-15.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-15.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/sources/script_check.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-16.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-16.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/sources/direct_commit_config.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-17.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-17.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/sources/assemble.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-18.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-18.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/sources/row_waiters.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-19.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-19.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/sources/reload_rows.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-2.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-2.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/sync.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-20.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-20.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/admin/candidate.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-21.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-21.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/admin/check_project.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-22.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-22.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/admin/try_convert.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-23.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-23.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/access/workplace.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-24.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-24.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/write/columns.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-25.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-25.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/write/array_keys.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-26.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-26.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/write/text_edits.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-27.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-27.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/write/commit_types.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-28.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-28.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/write/commit_plan.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-29.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-29.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/search/items.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-3.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-3.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/revision_cache.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-30.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-30.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/search/ordering.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-31.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-31.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/search/load_targets.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-32.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-32.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/search/filter_check.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-33.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-33.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/search/search_exclude.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-34.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-34.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/shared/commit_errors.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-35.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-35.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/changes/sides.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-36.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-36.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/changes/items.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-37.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-37.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/prompt_doc/traced.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-39.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-39.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/shared/lru.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-4.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-4.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/file_cache.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-5.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-5.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/worktree_walks.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-6.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-6.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/revision_loads.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-7.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-7.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/sqlite_documents.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-8.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-8.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/schema_cache.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-9.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-356-9.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/dates_cache.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-42.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-42.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...が設計書に無い', ...] == []
+E         
+E         Left contains 7 more items, first extra item: 'project_index/features/prompt_doc/render.py: flow_yaml が設計書に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-53.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-53.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...lags が設計書に無い'] == []
+E         
+E         Left contains 6 more items, first extra item: 'project_index/features/search/filters.py: walk_conditions が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-7.py.yaml] ________________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-7.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...が設計書に無い', ...] == []
+E         
+E         Left contains 10 more items, first extra item: 'project_index/features/access/service.py: find_worktree が設計書に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-70.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-70.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...が設計書に無い', ...] == []
+E         
+E         Left contains 12 more items, first extra item: 'project_index/features/sources/service.py: source_schema_json が設計書に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-80.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-80.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...keys が設計書に無い'] == []
+E         
+E         Left contains 4 more items, first extra item: 'project_index/features/write/apply.py: apply_body が設計書に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-85.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-85.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...が設計書に無い', ...] == []
+E         
+E         Left contains 15 more items, first extra item: 'project_index/features/write/types.py: CommitDocumentsRequest が設計書に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-98.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-project-index-split-remaining-large-modules/docs/module/MOD-98.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...が設計書に無い', ...] == []
+E         
+E         Left contains 13 more items, first extra item: 'project_index/shared/errors.py: DirectCommitNotConfiguredError が設計書に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/access/test_workplace.py
+ERROR tests/unit/project_index/features/admin/test_candidate.py
+ERROR tests/unit/project_index/features/admin/test_check_project.py
+ERROR tests/unit/project_index/features/admin/test_try_convert.py
+ERROR tests/unit/project_index/features/documents/test_field_paths.py
+ERROR tests/unit/project_index/features/documents/test_field_write.py
+ERROR tests/unit/project_index/features/documents/test_pages.py
+ERROR tests/unit/project_index/features/documents/test_ref_paths.py
+ERROR tests/unit/project_index/features/documents/test_store.py
+ERROR tests/unit/project_index/features/documents/test_sync.py
+ERROR tests/unit/project_index/features/prompt_doc/test_render.py
+ERROR tests/unit/project_index/features/prompt_doc/test_traced.py
+ERROR tests/unit/project_index/features/search/test_filter_check.py
+ERROR tests/unit/project_index/features/search/test_search_exclude.py
+ERROR tests/unit/project_index/features/sources/test_assemble.py
+ERROR tests/unit/project_index/features/sources/test_config_check.py
+ERROR tests/unit/project_index/features/sources/test_direct_commit_config.py
+ERROR tests/unit/project_index/features/sources/test_script_check.py
+ERROR tests/unit/project_index/features/write/test_columns.py
+ERROR tests/unit/project_index/features/write/test_commit_documents.py
+ERROR tests/unit/project_index/features/write/test_commit_plan.py
+ERROR tests/unit/project_index/features/write/test_commit_target.py
+ERROR tests/unit/project_index/features/write/test_conflict.py
+ERROR tests/unit/project_index/features/write/test_direct_commit.py
+ERROR tests/unit/project_index/features/write/test_service.py
+ERROR tests/unit/project_index/features/write/test_source_config.py
+ERROR tests/unit/project_index/features/write/test_text_edits.py
+ERROR tests/unit/project_index/server/routes/test_write.py
+ERROR tests/unit/project_index/shared/test_lru.py
+FAILED tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_when_other_source
+FAILED tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep
+FAILED tests/unit/project_index/features/sources/test_registry.py::test_source_registry_load_when_slow_row
+FAILED tests/unit/project_index/features/sources/test_registry.py::test_source_registry_statuses_with_loading
+FAILED tests/unit/project_index/features/sources/test_registry.py::test_source_registry_wait_for_when_cancelled
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys[add-to]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys[remove]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys[set]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_main[set]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_main[add-to]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_main[remove]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_main[unset]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_create
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_unknown_name
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_plain
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_objects[create-data]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_objects[add-to]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_objects[remove-from-main]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_string[tags]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_string[main-tags]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_any_depth[set]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_any_depth[unset]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_any_depth[data]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_any_depth[text-edits]
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_any_depth_column_name
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_remove_then_add
+FAILED tests/unit/project_index/features/write/test_array_keys.py::test_expand_array_keys_when_remove_from_missing_name
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-10.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-178.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-25.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-29.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-1.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-10.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-11.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-12.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-13.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-14.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-15.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-16.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-17.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-18.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-19.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-2.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-20.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-21.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-22.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-23.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-24.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-25.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-26.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-27.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-28.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-29.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-3.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-30.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-31.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-32.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-33.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-34.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-35.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-36.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-37.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-39.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-4.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-5.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-6.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-7.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-8.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-9.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-42.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-53.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-7.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-70.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-80.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-85.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-98.py.yaml]
+76 failed, 1460 passed, 29 errors in 28.68s
+
+# fail の内訳
+# - test_module_docs.py: 設計書の分けた後のモジュール・関数がまだ無い（実装の無いことによる）
+# - test_array_keys.py: project_index.features.write.array_keys がまだ無い（関数の中の import）
+# - test_registry.py の 3 件: SourceRegistry に _row_waiters がまだ無い
+# - test_sqlite_rows.py::test_rows_when_other_source: SqliteRowCache のキーに配信元の ID がまだ無い
+# - test_snapshot.py::test_snapshot_store_checkout_when_over_keep: この作業 PR で変えていないテストで、単独で 3 回回すと 1 回 fail・2 回 pass する（書き出しの更新日時の並びに依存する既存の不安定なテスト。スコープ外に記載する）
+# 実装の前から pass した新規のテストは無い（新規の test_lru.py は収集の失敗、test_rows_when_other_source は fail）
