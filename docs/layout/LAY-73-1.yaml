@@ -71,7 +71,7 @@ content_types:
     summary: 公開ドキュメントの GitHub Pages への配信
   - name: api_schema
     group: role
-    summary: 読み取り API・端末の設定の API の OpenAPI
+    summary: 読み取り API・端末の設定の API・書き込みの API の OpenAPI
 entries:
   - type: folder
     name: .claude-plugin
@@ -241,7 +241,7 @@ entries:
             naming: ['{skill}/SKILL.md']
   - type: folder
     name: schemas
-    contents: 配信元へ配る設定のスキーマ（配信元の設定・プロンプトファイル・プロンプトのスキーマが `$ref` で指す共通の型）と、読み取り API・端末の設定の API の OpenAPI
+    contents: 配信元へ配る設定のスキーマ（配信元の設定・プロンプトファイル・プロンプトのスキーマが `$ref` で指す共通の型）と、読み取り API・端末の設定の API・書き込みの API の OpenAPI
     content_types: [config_schema]
     naming:
       - '{name}.schema.yaml'
@@ -276,7 +276,7 @@ entries:
           - file_list
       - type: file
         name: openapi.json
-        contents: 読み取り API・端末の設定の API の OpenAPI。画面のクライアントの生成と、API の契約の照合が参照する
+        contents: 読み取り API・端末の設定の API・書き込みの API の OpenAPI。画面のクライアントの生成と、API の契約の照合が参照する
         content_types:
           - api_schema
           - server

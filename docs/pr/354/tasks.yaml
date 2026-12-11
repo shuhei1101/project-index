@@ -1,0 +1,105 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 既存の設計書があり、現状の棚卸しは要らない
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue でない
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない（既存の同期の報告・OpenAPI の書き出し・Claude Code の env の変数の展開を使用する）
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フロー（ユースケースの連鎖）は変わらない。SC-1 の S0 が指す SC-2 のシナリオの差し替えは、単一ユースケース設計の影響の修正で行った
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を持たない変更（判定フローチャート『モック要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を持たない変更（判定フローチャート『モック要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-10（status・check_project の型のずれの欄）・SC-2（env の PROJECT_INDEX_PORT）
+    updated_by: planner
+    updated_at: '2026-12-11T00:53:07.597286+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を持たない変更（判定フローチャート『モック要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造は変わらない
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-8・IF-12・IF-1・IF-15（型に合わない共通のキー）・IF-38（OpenAPI）
+    updated_by: planner
+    updated_at: '2026-12-11T01:12:18.727592+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: done
+    note: MCP-1・MCP-2 の接続先のポートの決め方
+    updated_by: planner
+    updated_at: '2026-12-11T01:18:51.978131+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: done
+    note: skill-global-setup の env に PROJECT_INDEX_PORT を記載する工程
+    updated_by: planner
+    updated_at: '2026-12-11T01:23:19.212138+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを追加・変更しない
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を持たない変更
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を持たない変更（判定フローチャート『画面設計要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T00:49:15.458024+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-29・MOD-30・MOD-11・MOD-9・MOD-10・MOD-272・MOD-263（起動の警告のログ）・MOD-23（describe の警告）
+    updated_by: planner
+    updated_at: '2026-12-11T01:33:47.454746+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: docs/guide/ の管理のMCP.md・HTTPのAPI.md・文書のMCP.md・コアコンセプト-プラグイン.md、LAY-73-1・CMD-1、docs/module/index.yaml・README.md
+    updated_by: planner
+    updated_at: '2026-12-11T01:40:28.647595+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T01:50:02.716057+00:00'
+  - process: 実装
+    status: done
+    note: common_keys.py（MOD-354-1）の新設、同期の検査・check_project・status・describe・起動の警告、OpenAPI の書き込みの API と入れ子のモデルの既定値、global-setup の SKILL.md のポート
+    updated_by: planner
+    updated_at: '2026-12-11T02:09:25.544920+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: test_check_project.py に test_normal_when_common_key_type_mismatch を追加、test_serve.py の test_normal_when_metadata_out_of_sync に型に合わない共通のキーの警告を追加。実行範囲の 7 ファイルで 123 件 pass
+    updated_by: planner
+    updated_at: '2026-12-11T02:15:50.276106+00:00'

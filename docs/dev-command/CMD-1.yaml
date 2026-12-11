@@ -89,7 +89,7 @@ categories:
 
       2. 配信元の設定のスキーマの原本（`src/project_index/schemas/project-index.schema.yaml`）を変えたら、配布する `schemas/project-index.schema.json` を再作成し、原本と一緒に commit する（コマンドは `refs` の『配布のスキーマの生成』）
 
-      3. 読み取り API・端末の設定の API のルート・要求と応答のモデルを変えたら、`schemas/openapi.json` を再作成し、コードと一緒に commit する（コマンドは `refs` の『OpenAPI の生成』）
+      3. 読み取り API・端末の設定の API・書き込みの API のルート・要求と応答のモデルを変えたら、`schemas/openapi.json` を再作成し、コードと一緒に commit する（コマンドは `refs` の『OpenAPI の生成』）
     refs:
       - to: MOD-70
         item: functions[source_schema_json]

@@ -5,13 +5,14 @@
 ## 共通
 
 接続先は `http://127.0.0.1:${PROJECT_INDEX_PORT:-8786}` で、文書の MCP・管理の MCP と同じ 1 つのポートです。
+`PROJECT_INDEX_PORT` の決め方は [プラグイン](./コアコンセプト-プラグイン.md) にあります。
 `127.0.0.1` でだけ待ち受け、認証はありません。
 応答の JSON のキーは camelCase で、パス・クエリのパラメータ名は変えません。
 エラーは RFC 9457 の `application/problem+json` で返し、404 は `missing`（`source`・`not_served`・`ref`・`doc`）に見つからなかったものを入れます。
 
 ## OpenAPI
 
-読み取り API・端末の設定の API と、書き込みの API の `GET /sources/{source}/config/file` の入出力は、OpenAPI の文書としてリポジトリの `schemas/openapi.json` に配置しています。
+読み取り API・端末の設定の API・書き込みの API の入出力は、OpenAPI の文書としてリポジトリの `schemas/openapi.json` に配置しています。
 応答のスキーマはモデルの既定値を `default` に持ち、失敗の応答（`4XX`・`5XX`）は `application/problem+json` の `ProblemDetail` です。
 配列・辞書の既定値（`[]`・`{}`）も `default` に持ちます。
 端末の設定の行の `direct_commit` は、要求（`PUT`・`POST /settings/sources` の本文の行・`PATCH /settings/sources/{id}` の `source`）では snake_case のキーの `SourceDirectCommit`、`GET /settings/sources` の応答の `sources[].directCommit` では camelCase のキーの `SettingsSourceDirectCommit` です。

@@ -32,6 +32,7 @@ SYNC_LABELS = {
     "unresolved_related": "どの文書にも該当しない関連",
     "duplicate_files": "2 つ以上の行が文書にするファイル",
     "duplicate_ids": "ID が重なる文書",
+    "mismatched_common_keys": "型に合わない共通のキー",
 }
 
 
@@ -53,6 +54,7 @@ def _source_row(state: SourceState) -> str:
             + state.sync.unresolved_related
             + state.sync.duplicate_files
             + state.sync.duplicate_ids
+            + state.sync.mismatched_common_keys
         )
     return f"| {state.id} | {status} | {version} | {sync} |"
 
@@ -174,6 +176,7 @@ def _sync_lines(sync: CheckSync) -> list[str]:
         "unresolved_related": sync.unresolved_related,
         "duplicate_files": sync.duplicate_files,
         "duplicate_ids": sync.duplicate_ids,
+        "mismatched_common_keys": sync.mismatched_common_keys,
     }
     gaps = [f"{SYNC_LABELS[kind]} {count} 件" for kind, count in counts.items() if count]
     lines = [f"索引の同期: {'、'.join(gaps) if gaps else 'ずれなし'}"]

@@ -525,6 +525,39 @@ scenarios:
       - SQLite のファイルが無い設定も、ファイルのキーのパスと理由を違反として返却する
       - '`data/notes.db` の中身は変わらない'
     test: test_error_when_sqlite_table_or_column_missing
+  - name: 正常シナリオ（共通のキーの値が型に合わない文書がある）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: サンプルの配信元
+        description: 配信中の配信元 sample（Git 管理外のフォルダ）。文書 1 の `name` を数値の `2024`、文書 2 の `tags` を文字列の `x` にし、ほかの文書の共通のキーは型に合う
+        notes: '`project-index.yaml` は変えない'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（共通のキーの値が型に合わない文書がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as 利用者・エージェント
+        participant AD as 管理の MCP
+        participant DM as 文書の MCP
+
+        A->>AD: reload
+        AD->>AD: 裏で再読み込みした配信元の共通のキーの値を型と照合する
+        A->>AD: status（再読み込みが済むまで繰り返す）
+        AD-->>A: sample の型に合わない共通のキーの件数
+        A->>AD: check_project（sample のパス）
+        AD-->>A: 違反 0 件と、型に合わない共通のキーの件数と、文書とキーの並び
+        A->>DM: search_docs（source: sample, filter: id が文書 1）
+        DM-->>A: 文書 1
+      ```
+
+      <!-- /map -->
+    expected:
+      - 再読み込みが済んだ後の `status` の sample の同期のずれに、型に合わない共通のキーの件数 2 がある
+      - '`check_project` が違反 0 件で、索引の同期の件数に型に合わない共通のキーの件数 2 と、内訳に文書 1 の `name`・文書 2 の `tags` を返却する'
+      - 型に合わない共通のキーを持つ文書も、`search_docs` で検索・参照できる
+      - ほかの同期のずれの件数（管理用の YAML に無いファイル・ID が重なる文書など）は 0 のまま変わらない
+    test: test_normal_when_common_key_type_mismatch
 lead: 利用者かエージェントが配信元の設定・スキーマ・スクリプトを変え、管理の MCP で確認してから `reload` で配信に入れるシナリオを定め、設定の変更の流れを変えるときに参照する。
 tags:
   - name: topic:設定

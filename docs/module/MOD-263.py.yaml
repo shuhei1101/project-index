@@ -171,7 +171,7 @@ functions:
       type: None
       description: なし
     process: |-
-      1. 検査の結果の並び（`missing_refs`・`unindexed_files`・`missing_body_files`・`unresolved_related`・`duplicate_files`・`duplicate_ids`・`sqlite_warnings`）のうち 0 件でないものを、配信元の ID・ずれの種類・件数・並びの値で警告のログに書く。`alias_violations` は文書のパス・キー・理由で、nav の警告（読み取り API）はキーのパスと理由で警告のログに書く
+      1. 検査の結果の並び（`missing_refs`・`unindexed_files`・`missing_body_files`・`unresolved_related`・`duplicate_files`・`duplicate_ids`・`mismatched_common_keys`・`sqlite_warnings`）のうち 0 件でないものを、配信元の ID・ずれの種類・件数・並びの値で警告のログに書く。`alias_violations` は文書のパス・キー・理由で、nav の警告（読み取り API）はキーのパスと理由で警告のログに書く
     unit_tests:
       - name: test_log_source_check
         case: 正常
@@ -197,6 +197,12 @@ functions:
         condition: '`sqlite_warnings` に `notes_db: data/notes.db を開けません（unable to open database file）` の 1 件だけを持つ検査の結果'
         mock: なし（`caplog`）
         expected: '`warning` の行が 1 件で、配信元の ID・`notes_db`・`data/notes.db` を含む'
+      - name: test_log_source_check_when_common_key_mismatch
+        case: 正常
+        summary: 型に合わない共通のキーを警告のログに書く
+        condition: '`mismatched_common_keys` が `["sample: doc-1: tags（str）"]` だけの検査の結果'
+        mock: なし（`caplog`）
+        expected: '`warning` の行が 1 件で、「型に合わない共通のキー」・件数 1・`sample: doc-1: tags（str）` を含む'
   - name: reload_changed_sources
     title: 変わった配信元の再読み込み
     kind: 関数

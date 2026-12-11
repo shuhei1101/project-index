@@ -691,12 +691,44 @@ flows:
       - '`excluded_rows` に `index: 1`・`kind: specs` と同じ理由の要素がある'
       - 同じフォルダに `documents[0].paths` が無い違反も加えると、`excluded_rows` が空になる
     test: test_normal_when_row_violation
+  - name: 正常系（共通のキーの値が型に合わない）
+    summary: 共通のキーの値が宣言した型に合わない文書とキーを、同期の件数と内訳で返却する
+    setup:
+      - name: Mock
+        description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
+      - name: 配信元
+        description: '検証に通る sample。行 `rules`（`paths: [docs/*.yaml]`）を持つ'
+      - name: 範囲のファイル
+        description: '`docs/a.yaml`（`id: a`・`name: 2024`）・`docs/b.yaml`（`id: b`・`tags: x`・`port: "8080"`）・`docs/c.yaml`（`id: c`。共通のキーが全て型に合う）を配置する'
+        notes: '`port` の文字列 `"8080"` は数値に変えず、型に合わないものとして数える'
+    flow: |-
+      <!-- map: {"title": "正常系（共通のキーの値が型に合わない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as check_project
+        participant F as 配信元のフォルダ
+
+        C->>T: path
+        T-->>F: 文書を読む
+        T->>T: 文書ごとに共通のキーの値を宣言した型と照合する
+        T-->>C: 同期の件数と内訳
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`sync.mismatched_common_keys` が 3'
+      - '`sync.items` に `mismatched_common_keys` の `rules: a: name（int）`・`rules: b: tags（str）`・`rules: b: port（str）` がこの順にあり、`c` の文書を含まない'
+      - '`violations` が空で、ほかの同期の件数は 0'
+    test: test_normal_when_common_key_type_mismatch
 lead: 配信元の設定・管理用の YAML・スクリプトを検証する管理の MCP の `check_project` の入出力を定め、`check_project` を修正するときに参照する。
 tags:
   - name: action:検査
     main: true
   - name: topic:配信元
   - name: tool:mcp
+  - name: topic:メタデータ
 aliases:
   - 'check_project'
 identifier: check_project
@@ -710,6 +742,7 @@ callers:
   - SC-10#scenarios[正常シナリオ（エイリアスのキーと nav の条件を点検する）]
   - SC-10#scenarios[異常シナリオ（paths_base と paths が範囲の外を指す）]
   - SC-10#scenarios[異常シナリオ（直コミットの設定が検証に通らない）]
+  - SC-10#scenarios[正常シナリオ（共通のキーの値が型に合わない文書がある）]
 exclusivity: '読み取りだけで排他しない（`readOnlyHint: true`）'
 request:
   - name: path
@@ -811,6 +844,10 @@ response:
     type: list[ExcludedRow]
     description: 起動・`reload` で配信から除外する `documents[]` の行（行に閉じる違反を持つ行）の番号・種類・理由
     notes: '各行の理由は `violations` にもある。SQLite のファイル・表・列の欠けの行は、起動で除外しないので含めない。配信元を配信しない違反（[起動](id:IF-15) の制約「行に閉じる違反」に該当しない違反）が 1 件でもあれば空。空のとき `format: json` はキーを持たない。markdown は違反の表の後に、配信ではこの行だけを除外することを出す'
+  - name: sync.mismatched_common_keys
+    type: int
+    description: 共通のキーの値が宣言した型に合わない、文書とキーの組の件数。型の判定は、読み取り API が文書の共通のキーから値を除く判定と同じ（文字列を数値に変えない）
+    notes: '`sync.items[]` の要素は `{行の id}: {文書の id}: {キー}（{値の型}）`（文書のパスの順。同じ文書の中は共通のキーの宣言の順（`METADATA_FIELD_TYPES`））。文書は配信から除外せず、読み取り API はそのキーだけを除いて返却する'
 response_example: |-
   ```markdown
   /home/u/repo/sample（登録済み: sample）

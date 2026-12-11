@@ -30,7 +30,7 @@ type VersionState = Literal["current", "old", "newer"]
 
 @dataclass(frozen=True)
 class SyncCounts:
-    """文書のストアの『メタデータのずれ』の 6 つの並びの件数。"""
+    """文書のストアの『メタデータのずれ』の 7 つの並びの件数。"""
 
     missing_refs: int
     unindexed_files: int
@@ -38,6 +38,7 @@ class SyncCounts:
     unresolved_related: int
     duplicate_files: int = 0
     duplicate_ids: int = 0
+    mismatched_common_keys: int = 0
 
     @classmethod
     def of(cls, report: SyncReport) -> Self:
@@ -49,6 +50,7 @@ class SyncCounts:
             unresolved_related=len(report.unresolved_related),
             duplicate_files=len(report.duplicate_files),
             duplicate_ids=len(report.duplicate_ids),
+            mismatched_common_keys=len(report.mismatched_common_keys),
         )
 
 
@@ -63,6 +65,7 @@ class SyncItem:
         "unresolved_related",
         "duplicate_files",
         "duplicate_ids",
+        "mismatched_common_keys",
     ]
     path: str
 

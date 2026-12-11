@@ -72,7 +72,7 @@ functions:
         summary: エイリアスのキーの違反と nav の警告
         condition: 使える配信元 a に、`aliases` が `3` の用語の文書 1 件と、どの文書にも当たらない `auto` の条件 1 つ
         mock: なし
-        expected: 警告が 2 件（a のエイリアスのキーの違反 1 件・a の nav の条件）
+        expected: 警告が 3 件（a の型に合わない共通のキー 1 件（`aliases` が数値）・a のエイリアスのキーの違反 1 件・a の nav の条件の順）
       - name: test_collect_warnings_when_unchecked
         case: 正常
         summary: まだ検査していない配信元は、同期のずれを載せない
@@ -97,6 +97,12 @@ functions:
         condition: 使える配信元 a の `sqlite_warnings` が 2 件
         mock: なし（検査の結果は配信元の検査のキャッシュに流してから渡す）
         expected: '警告が 2 件で、それぞれ `a: {警告}`'
+      - name: test_collect_warnings_when_common_key_mismatch
+        case: 正常
+        summary: 型に合わない共通のキーを同期のずれに載せる
+        condition: 使える配信元 a（型に合わない共通のキー 2 件）
+        mock: なし（検査の結果は配信元の検査のキャッシュに流してから渡す）
+        expected: '警告が 1 件で、`a: 型に合わない共通のキーが 2 件あります（check_project で確認できます）`'
     callees:
       - MOD-10#functions[version_state]
   - name: excluded_row_warnings

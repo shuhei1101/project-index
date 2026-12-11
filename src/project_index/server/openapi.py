@@ -1,9 +1,9 @@
-"""読み取り API・端末の設定の API の OpenAPI の作成。"""
+"""読み取り API・端末の設定の API・書き込みの API の OpenAPI の作成。"""
 
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, TypeAliasType, cast, get_args
 
 from fastapi import FastAPI
 
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 
 OPENAPI_TITLE = "project-index"
 # 全てのルートを OpenAPI に含めるルーターのタグ
-CONTRACT_TAGS = ("read", "settings")
+CONTRACT_TAGS = ("read", "settings", "write")
 # パッケージのバージョンに依らず、契約を壊す変更（ルート・キーの削除、型の変更）のときだけ上げる
 OPENAPI_VERSION = "1"
 FAILURE_STATUSES = ("4XX", "5XX")
@@ -43,9 +43,7 @@ def is_contract_route(route: BaseRoute) -> bool:
     """ルートを OpenAPI に含めるかを判定する。"""
     if not isinstance(route, APIRoute) or not route.include_in_schema or not route.tags:
         return False
-    tag = route.tags[0]
-    # 書き込みの API は配信元の設定の原本の取得（GET）だけを含める
-    return tag in CONTRACT_TAGS or (tag == "write" and route.methods == {"GET"})
+    return route.tags[0] in CONTRACT_TAGS
 
 
 def _move_failures_to_problem(document: dict[str, JsonValue]) -> None:
@@ -68,13 +66,50 @@ def _property_key(name: str, info: FieldInfo) -> str:
     return info.alias or name
 
 
+def _annotation_models(annotation: object) -> list[type[BaseModel]]:
+    """型の注釈が入れ子で参照する pydantic のモデルを返却する。"""
+    models: list[type[BaseModel]] = []
+    aliases: set[TypeAliasType] = set()
+    pending = [annotation]
+    while pending:
+        current = pending.pop()
+        if isinstance(current, type) and issubclass(current, BaseModel):
+            models.append(current)
+        elif isinstance(current, TypeAliasType):
+            # type 文の別名: 自分を参照する別名（YamlObject など）は 1 回だけたどる
+            if current not in aliases:
+                aliases.add(current)
+                pending.append(current.__value__)
+        else:
+            # list・dict・ユニオン・Annotated の引数をたどる
+            pending.extend(get_args(current))
+    return models
+
+
+def _schema_models(
+    model_name_map: dict[type[BaseModel] | type[Enum], str],
+) -> dict[type[BaseModel], str]:
+    """`get_model_name_map` のモデルと、そのフィールドの型が入れ子で参照するモデルを、スキーマの名前と組にする。"""
+    # Enum は既定値を持つフィールドを持たない
+    models = {model: name for model, name in model_name_map.items() if issubclass(model, BaseModel)}
+    pending = list(models)
+    while pending:
+        for info in pending.pop().model_fields.values():
+            for nested in _annotation_models(info.annotation):
+                # get_model_name_map に無いモデル（判別子付きユニオンの要素など）はクラス名で載る
+                if nested not in models:
+                    models[nested] = nested.__name__
+                    pending.append(nested)
+    return models
+
+
 def _fill_factory_defaults(
     definitions: dict[str, JsonValue], model_name_map: dict[type[BaseModel] | type[Enum], str]
 ) -> None:
     """`default_factory` で既定値を持つフィールドのプロパティに、ファクトリーの値を `default` で記載する。"""
-    for model, schema_name in model_name_map.items():
-        # Enum は既定値を持つフィールドを持たない
-        if not issubclass(model, BaseModel):
+    for model, schema_name in _schema_models(model_name_map).items():
+        # components.schemas に無いモデル（契約のルートが参照しない入れ子）は変えない
+        if schema_name not in definitions:
             continue
         schema = cast("dict[str, JsonValue]", definitions[schema_name])
         properties = cast("dict[str, dict[str, JsonValue]]", schema.get("properties", {}))

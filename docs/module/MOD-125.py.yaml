@@ -449,7 +449,7 @@ functions:
       type: DocumentCommonKeys
       description: 型に合うキーだけを記載した文書の共通のキー
     process: |-
-      1. `metadata` のキーごとに、値を `COMMON_KEY_ADAPTERS` のそのキーの `TypeAdapter` で strict に検証する（`"8080"` を `8080` に変えない。呼び出しのたびに `TypeAdapter` を作らない）
+      1. 型に合わない共通のキー（文書のストアの `mismatched_common_keys`）で、`metadata` のうち宣言した型に合わないキーと値の型の名前を求める（配信元の検査の型に合わない共通のキーと同じ判定）
       2. 合わないキーは除き、モジュールの logger の `warning` に文書のパス・キー・値の型の名前を出す
       3. 合うキーだけの辞書を `DocumentCommonKeys.model_validate` して返却する（除いたキーは記載していないキーになり、応答に出ない）
     unit_tests:
@@ -482,10 +482,3 @@ refs:
     type: requires
     when: インターフェース定義『検討事項の文書の取得』の入出力を変えるときに、この設計書の関数と型を合わせる。
 visibility: internal
-constants:
-  - name: COMMON_KEY_ADAPTERS
-    title: 共通のキーの型の検証
-    container: project_index/features/read/service.py
-    usecase: 読み取り API
-    summary: 文書の共通のキーごとの `TypeAdapter`。モジュールの読み込みで 1 回だけ作り、共通のキーの変換で再利用する
-    value: '{名前: TypeAdapter(フィールド.annotation) for 名前, フィールド in DocumentCommonKeys.model_fields.items()}'

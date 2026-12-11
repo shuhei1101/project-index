@@ -442,7 +442,8 @@ def test_normal_when_metadata_out_of_sync(
         **{
             "project-index.yaml": sample_config_text(rows),
             "schemas/files.schema.yaml": FILES_SCHEMA.read_text(encoding="utf-8"),
-            "docs/doc-1.yaml": "id: doc-1\nname: 文書 1\ntitle: 文書 1\n",
+            # `tags` が配列でない、型に合わない共通のキーを持つ文書（配信から除外しない）
+            "docs/doc-1.yaml": "id: doc-1\nname: 文書 1\ntitle: 文書 1\ntags: x\n",
             "docs/doc-2.yaml": "id: doc-2\nname: 文書 2\n",
             # `docs/doc-1.yaml` と ID が重なり、配信から除外する文書
             "docs/doc-3.yaml": "id: doc-1\nname: 文書 3\ntitle: 文書 3\n",
@@ -470,7 +471,7 @@ def test_normal_when_metadata_out_of_sync(
     warnings = [record.getMessage() for record in caplog.records]
     sample_warnings = [message for message in warnings if message.startswith("sample:")]
     assert env.client.get("/sources/sample/docs").status_code == 200
-    assert len(sample_warnings) == 6
+    assert len(sample_warnings) == 7
     assert any("metadata の列の欠け 1 件" in m and "name（title）" in m for m in sample_warnings)
     assert any(
         "管理用の YAML に無いファイル 2 件" in m and "src/d.py" in m and "src/sub/e.py" in m
@@ -489,6 +490,7 @@ def test_normal_when_metadata_out_of_sync(
         "sample: ID が重なる文書 1 件: doc-1: sample（docs/doc-1.yaml）・sample（docs/doc-3.yaml）"
         in sample_warnings
     )
+    assert "sample: 型に合わない共通のキー 1 件: sample: doc-1: tags（str）" in sample_warnings
     assert not any("src: src/files.yaml" in m for m in sample_warnings)
     assert [message for message in warnings if message.startswith("clean:")] == []
 

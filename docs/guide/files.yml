@@ -13,6 +13,8 @@ files:
   - topic:プラグイン
   - topic:フック
   - tool:claude-code
+  - topic:ポート
+  - topic:環境変数
 - path: コアコンセプト-文書のメタデータ.md
   visibility: public
   category: はじめに

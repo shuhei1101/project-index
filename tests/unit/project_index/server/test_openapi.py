@@ -85,7 +85,7 @@ def _status_codes(document: object) -> set[str]:
 
 
 def test_is_contract_route() -> None:
-    """読み取り・端末の設定・書き込みの GET のルートを含める（正常系）。"""
+    """読み取り・端末の設定・書き込みのルートを含める（正常系）。"""
     # 準備
     read = APIRouter(tags=["read"])
     read.add_api_route("/sources", _endpoint, methods=["GET"])
@@ -93,25 +93,24 @@ def test_is_contract_route() -> None:
     settings.add_api_route("/settings/sources", _endpoint, methods=["PUT"])
     write = APIRouter(tags=["write"])
     write.add_api_route("/sources/{source}/config/file", _endpoint, methods=["GET"])
+    write.add_api_route("/sources/{source}/commits", _endpoint, methods=["POST"])
     routes = [*read.routes, *settings.routes, *write.routes]
     # 実行
     results = [is_contract_route(route) for route in routes]
     # 検証
-    assert results == [True, True, True]
+    assert results == [True, True, True, True]
 
 
 def test_is_contract_route_when_excluded() -> None:
     """契約に含めないルートを除く（正常系）。"""
     # 準備
-    write = APIRouter(tags=["write"])
-    write.add_api_route("/sources/{source}/commits", _endpoint, methods=["POST"])
     admin = APIRouter()
     admin.add_api_route("/_admin/post-write", _endpoint, methods=["POST"], include_in_schema=False)
-    routes = [*write.routes, Mount("/mcp", app=FastAPI()), *admin.routes]
+    routes = [Mount("/mcp", app=FastAPI()), *admin.routes]
     # 実行
     results = [is_contract_route(route) for route in routes]
     # 検証
-    assert results == [False, False, False]
+    assert results == [False, False]
 
 
 def test_build_openapi() -> None:
@@ -132,13 +131,14 @@ def test_build_openapi() -> None:
         "settings-patch_settings_source",
         "settings-delete_settings_source",
         "write-get_source_config_file",
+        "write-commit_documents",
     }
     # 実行
     document = build_openapi()
     # 検証
     assert _operation_ids(document) == expected
     paths = _keys(_at(document, "paths"))
-    assert "/sources/{source}/commits" not in paths
+    assert "/sources/{source}/commits" in paths
     assert [path for path in paths if path.startswith("/_admin/")] == []
 
 
@@ -164,6 +164,8 @@ def test_build_openapi_when_schemas() -> None:
         "SourceNavItem",
         "SourceNavAuto",
         "DocumentCommonKeys",
+        "CommitDocumentsBody",
+        "CommitDocumentsResponse",
         "ProblemDetail",
     }
     # 実行

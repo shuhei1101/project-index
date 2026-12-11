@@ -201,8 +201,12 @@
 | [索引のサーバー / 起動 / commands.py](./MOD-264.py.yaml) | `project-index` の `serve` 以外のサブコマンドの実行。 |
 | [索引のサーバー / 検索 / excluded_kinds.py](./MOD-265.py.yaml) | `search_docs` の `filter` が除外した行の種類を指すときの通知。 |
 | [索引のサーバー / 共通 / json_types.py](./MOD-266.py.yaml) | YAML・JSON から読み込んだ値の再帰の型エイリアス。 |
+| [索引のサーバー / 配信元 / config_rows.py](./MOD-267.py.yaml) | 配信元の設定の `documents[]` の行とテーブルの行に閉じる検査と、`sqlite` を持つ行の列の説明のスキーマ。 |
+| [索引のサーバー / 管理 / nav_operations.py](./MOD-268.py.yaml) | `write_nav` の操作 1 件の、`nav` の複製のタブと group への適用。 |
+| [索引のサーバー / 検索 / hits.py](./MOD-269.py.yaml) | 条件に該当した文書と、その無作為の並び・この会話で返却済みの文書の除外。 |
+| [索引のサーバー / 書き込み / array_elements.py](./MOD-270.py.yaml) | 列名が `[]`・`[{キー}]` を含む共通のキーへの操作の、オブジェクトの配列の要素への適用。 |
 | [索引のサーバー / 起動 / deps.py](./MOD-271.py.yaml) | ルートが配線済みの関数を受け取る依存の注入。 |
-| [索引のサーバー / 起動 / openapi.py](./MOD-272.py.yaml) | 読み取り API・端末の設定の API の OpenAPI の作成と、配置する `schemas/openapi.json` の生成。 |
+| [索引のサーバー / 起動 / openapi.py](./MOD-272.py.yaml) | 読み取り API・端末の設定の API・書き込みの API の OpenAPI の作成と、配置する `schemas/openapi.json` の生成。 |
 | [索引のサーバー / 共通 / source_access.py](./MOD-350-1.py.yaml) | 作業場所から使える配信元と権限の型。 |
 | [索引のサーバー / 配信元 / scripts.py](./MOD-352-2.py.yaml) | 配信元のスクリプトの `config_commit` のリビジョンからの実行と、スクリプトのフォルダの状態のハッシュ。 |
 | [索引のサーバー / 配信元 / source_at.py](./MOD-352-4.py.yaml) | 配信中の配信元の設定の、作業ツリー・ワークツリーからの再読み込みとそのキャッシュ。 |
@@ -210,5 +214,6 @@
 | [索引のサーバー / 管理 / write_nav.py](./MOD-352-6.py.yaml) | 管理の MCP の `write_nav` の中身。 |
 | [索引のサーバー / 配信元 / registry_status.py](./MOD-352-7.py.yaml) | 配信元の一覧が ID の重なる行を除外するときの状態の差し替え。 |
 | [索引のサーバー / 管理](./MOD-352-8.yaml) | 管理の MCP のツールの中身と応答の文を受け持つ管理の分類のファイルの並びと、ツールごとのファイルへの分け方。 |
+| [索引のサーバー / 文書のストア / common_keys.py](./MOD-354-1.py.yaml) | 共通のキーの値が宣言した型に合うかの判定と、型に合わない共通のキーの同期のずれの行。 |
 
 <!-- /table -->

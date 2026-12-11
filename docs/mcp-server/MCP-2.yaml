@@ -22,7 +22,7 @@ tools:
   - name: write_nav
     interface: IF-14#
 notes:
-  接続: プラグインの `.mcp.json` が配る。`127.0.0.1` だけで待ち受け、作業場所では絞らない。instructions は持たない。
+  接続: プラグインの `.mcp.json` が配る。接続先のポートは [文書の MCP](id:MCP-1) と同じ `PROJECT_INDEX_PORT` で決定する。`127.0.0.1` だけで待ち受け、作業場所では絞らない。instructions は持たない。
 refs:
   - to: CFG-1
     type: references

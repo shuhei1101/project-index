@@ -24,6 +24,7 @@ diagrams:
         メタデータのずれの確かめ ..> 文書のストア
         メタデータのずれの確かめ ..> metadataの列の欠け
         メタデータのずれの確かめ ..> 索引に無いファイル
+        メタデータのずれの確かめ ..> 型に合わない共通のキーの行
         メタデータのずれの確かめ ..> メタデータのずれ : 返す
         class メタデータのずれの確かめ {
           <<function>>
@@ -32,6 +33,9 @@ diagrams:
           <<function>>
         }
         class 索引に無いファイル {
+          <<function>>
+        }
+        class 型に合わない共通のキーの行 {
           <<function>>
         }
         class メタデータのずれ {
@@ -76,6 +80,7 @@ diagrams:
         click メタデータのずれの確かめ href "id:MOD-29#functions[check_sync]"
         click metadataの列の欠け href "id:MOD-25#functions[missing_ref_fields]"
         click 索引に無いファイル href "id:MOD-27#functions[unindexed_files]"
+        click 型に合わない共通のキーの行 href "id:MOD-354-1#functions[mismatched_common_key_lines]"
         click メタデータのずれ href "id:MOD-30#data_models[SyncReport]"
 notes:
   受け持つこと: |-

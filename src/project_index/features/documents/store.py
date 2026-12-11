@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 
 from project_index.features.access.types import Target
 from project_index.features.documents.aliases import collect_aliases
+from project_index.features.documents.common_keys import mismatched_common_key_lines
 from project_index.features.documents.fields import missing_ref_fields, unresolved_related
 from project_index.features.documents.indexable import is_walked, walk_files, walk_tree
 from project_index.features.documents.loader import (
@@ -1029,9 +1030,7 @@ def _shared_files(
 ) -> dict[str, list[str]]:
     """2 つ以上の有効な行が文書にするファイルと、その行の ID（`documents[]` の順）を返す。"""
     rows: dict[str, list[str]] = {}
-    for table in source.config.documents:
-        if not table.enabled:
-            continue
+    for table in (row for row in source.config.documents if row.enabled):
         for path in _row_files(source, table, result, files):
             ids = rows.setdefault(path, [])
             if table.id not in ids:
@@ -1140,7 +1139,7 @@ def _sqlite_sync_warnings(store: DocumentStore, source: ServedSource) -> list[st
 
 
 def check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
-    """配信元の文書を読み、`metadata` の列の欠け・管理用の YAML のずれ・当たらない関連・同じファイルの重なり・文書の ID の重なり・エイリアスのキーの違反を求める。"""
+    """配信元の文書を読み、`metadata` の列の欠け・管理用の YAML のずれ・当たらない関連・同じファイルの重なり・文書の ID の重なり・型に合わない共通のキー・エイリアスのキーの違反を求める。"""
     # 裏の処理のスレッドでは、手順ごと・要素ごとに裏の処理の 1 件にする（全体を 1 つの 1 件で包まない）
     gate = store.gate
     # 配信元のフォルダは 1 回だけたどり、文書の収集と索引に無いファイルの検出で使い回す
@@ -1190,6 +1189,7 @@ def check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
         alias_violations=alias_violations,
         duplicate_files=[f"{path}: {'・'.join(ids)}" for path, ids in shared.items()],
         duplicate_ids=duplicate_ids,
+        mismatched_common_keys=mismatched_common_key_lines(gate.each(result.documents)),
         sqlite_warnings=sqlite_warnings,
     )
 
