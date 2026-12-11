@@ -2,16 +2,25 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
-from project_index.features.access.types import Target
-from project_index.features.sources.types import DocumentTable, ScriptEntry, ServedSource, SourceConfig
+from project_index.features.sources.types import (
+    DocumentTable,
+    ScriptEntry,
+    ServedSource,
+    SourceConfig,
+)
 from project_index.features.write import dispatch as dispatch_module
 from project_index.features.write.dispatch import run_generators
 from project_index.shared.child_process import ScriptResult
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+    from project_index.features.access.types import Target
 
 CONFIG_COMMIT = "1111111111111111111111111111111111111111"
 
