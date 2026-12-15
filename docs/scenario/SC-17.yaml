@@ -974,6 +974,39 @@ scenarios:
   - 応答が検査に合格しなかった失敗で、`errors[]` に操作の位置、本文のキーのパス、読み込めなかった行と列（3 行目・11 列目）を返却する
   - sample のリモート・develop のワークツリー・ワークツリー x・クローン本体は変わらない
   test: test_error_when_replace_content_unparseable
+- name: 正常シナリオ（まとめての入力の検査で複数の文書を書き込む）
+  setup:
+  - name: Mock
+    description: なし（実環境で実行。dev-docs の画面のサーバーの代わりにテストのコードが書き込みの API を HTTP で呼ぶ）
+  - name: サンプルの配信元
+    description: 正常シナリオと同じ sample と sample のリモート・直コミットの設定。種類 `note` の `validators[]` に、配信元の設定でまとめての入力を選んだ行を配置する
+    notes: 検査のスクリプトは起動するたびに一時のファイルへ 1 行追記し、違反なしで終了する
+  - name: 書き換える文書
+    description: sample の `develop` にコミット済みの種類 `note` の文書 1・文書 2・文書 3
+    notes: テストのコードは、読み取り API で develop のリビジョンの 3 件のバージョンを取得しておく
+  flow: |-
+    <!-- map: {"title": "正常シナリオ（まとめての入力の検査で複数の文書を書き込む）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant DD as dev-docs の画面のサーバー
+      participant PI as project-index（書き込みの API）
+      participant V as 検査のスクリプト
+      participant R as sample のリモート
+
+      DD->>PI: 文書 1・文書 2・文書 3 の部分更新を 1 回で送信する
+      PI->>PI: 全ての操作を当て、3 件の文書をスキーマで検査する
+      PI->>V: まとめての入力の行を、3 件の文書をまとめて 1 回起動する
+      V-->>PI: 違反なし
+      PI->>R: 3 件の書き換えを 1 つのコミットにしてプッシュする
+      PI-->>DD: 操作ごとの文書の id・状態・バージョンと、コミットの SHA とブランチ
+    ```
+
+    <!-- /map -->
+  expected:
+  - 応答が成功で、3 件の文書の状態が `updated` で、コミットの SHA とブランチ `develop` を返却する
+  - 検査のスクリプトの一時のファイルが 1 行（起動が 1 回）
+  test: test_normal_when_batch_validator
 refs:
 - to: SC-1
   item: scenarios[正常シナリオ]
@@ -995,3 +1028,4 @@ tags:
 - name: topic:yaml
 - name: topic:本文
 - name: action:置換
+- name: action:検査

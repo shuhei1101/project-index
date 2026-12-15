@@ -1344,6 +1344,75 @@ scenarios:
       - '`records` の配列の要素の文書を本文で置き換える操作は、指定できない理由を返却する'
       - どの要求でも、ワークツリー x の文書 1 と文書 4 のファイルは変わらない
     test: test_error_when_replace_content_invalid
+  - name: 正常シナリオ（まとめての入力の検査で複数の文書を書き込む）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: まとめての入力の検査
+        description: sample の種類の `validators[]` に、配信元の設定でまとめての入力を選んだ行を配置する。スクリプトは起動するたびに一時のファイルへ 1 行追記し、受け取った全ての文書を違反なしで終了する
+      - name: 1 件ずつの検査
+        description: 同じ種類の `validators[]` に、まとめての入力を選ばない行を配置する。スクリプトは起動するたびに別の一時のファイルへ 1 行追記し、違反なしで終了する
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`worktree` にワークツリー x のパス。文書 1・文書 2・文書 3 の `update` 3 件'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（まとめての入力の検査で複数の文書を書き込む）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+        participant V as 検査のスクリプト
+        participant WT as ワークツリー x
+
+        A->>M: write_docs(worktree: x, operations: update 文書 1・文書 2・文書 3)
+        M->>M: 全ての操作を当て、3 件の文書をスキーマで検査する
+        M->>V: まとめての入力の行を、3 件の文書をまとめて 1 回起動する
+        V-->>M: 違反なし
+        M->>V: 1 件ずつの行を、文書ごとに起動する
+        V-->>M: 違反なし
+        M->>WT: 3 件の文書を書き換える
+        M-->>A: 3 件の文書の id と書き込み後の version
+      ```
+
+      <!-- /map -->
+    expected:
+      - ワークツリー x の文書 1・文書 2・文書 3 が書き換わり、結果が 3 件の書き込み後の `version` を返却する
+      - まとめての入力の検査のスクリプトの一時のファイルが 1 行（起動が 1 回）
+      - 1 件ずつの検査のスクリプトの一時のファイルが 3 行（文書ごとに起動する今の振る舞いのまま）
+    test: test_normal_when_batch_validator
+  - name: 異常シナリオ（まとめての入力の検査が一部の文書に違反を返却する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: まとめての入力の検査
+        description: sample の種類の `validators[]` に、配信元の設定でまとめての入力を選んだ行を配置する。スクリプトは受け取った文書のうち、`name` が `NG` の文書にだけ違反を返却する
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`worktree` にワークツリー x のパス。`operations` は 3 件の `update` で、添字 1 の操作だけが文書 2 の `name` を `NG` にする。`atomic` は既定（`true`）'
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（まとめての入力の検査が一部の文書に違反を返却する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+        participant V as 検査のスクリプト
+
+        A->>M: write_docs(worktree: x, operations: update 3 件)
+        M->>M: 全ての操作を当て、3 件の文書をスキーマで検査する
+        M->>V: まとめての入力の行を、3 件の文書をまとめて 1 回起動する
+        V-->>M: 文書 2 の違反
+        M->>M: 違反を文書 2 の操作（添字 1）に振り分ける
+        M-->>A: エラー（添字 1・違反したパス・決まり）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError: true` で、添字 1 の違反として検査のスクリプトの ID・パス・決まりを返却し、添字 0・2 の違反は返却しない'
+      - ワークツリー x の 3 件の文書はどれも書き換わらない
+      - '`atomic: false` では添字 0・2 の文書だけを書き込み、添字 1 を添字つきの失敗として返却する'
+    test: test_error_when_batch_validator_failed
 lead: エージェントが文書の MCP で、作業ツリーの YAML の文書を検査に合格させてから作成・修正・削除するシナリオを定め、書き込みの流れを変えるときに参照する。
 tags:
   - name: topic:文書
@@ -1354,6 +1423,7 @@ tags:
   - name: topic:yaml
   - name: topic:本文
   - name: action:置換
+  - name: action:検査
 primary_actor: エージェント（Claude Code）
 stakeholders:
   - name: エージェント（Claude Code）
