@@ -141,6 +141,13 @@ classes:
             default: None
             passing: keyword
             description: 読み取りの検査で、(基準のフォルダ, `run`, Git の配信元か) ごとのスクリプトの状態を使い回す辞書。呼び出し元の 1 回の要求の中で同じ辞書を渡す。`None` は使い回さない
+          - name: defer_batch
+            title: まとめての入力の検査を後に回すか
+            type: bool
+            required: false
+            default: 'False'
+            passing: keyword
+            description: '`True` のとき、`input` が `documents` の行を実行しない（呼び出し元が `check_batch` でまとめて実行する）。書き込みの検査だけが指定する'
         returns:
           type: list[Violation]
           description: 違反。検査の順に並ぶ
@@ -149,6 +156,8 @@ classes:
           2. `new` なら『IDの形の検査』を通す
           3. 『関連の種類の検査』をメタデータに通す
           4. 行の `validators` の ID ごとに `source.script("validators", id)` を引き、`on` が行の `on` にあるものだけを通す
+             - `defer_batch` の場合、行の `input` が `documents` のものは実行しない
+             - 行の `input` が `documents` の場合、`_run_batch` を要素 1 件の文書の並びで呼び、位置 0 の違反にする（読み取りのキャッシュは `input: document` の行と同じ）
              - `on` が `read` の場合、`_read_key`（`stamps` を渡す）で作ったキーで `_read_cache` にキャッシュがあればそれを使う
              - `deadline` がある場合、動かす前に『期限』.期限の確認を呼ぶ（過ぎていれば `WriteDeadlineExceededError` が伝わる）
              - 配信元の scripts.py の『リビジョンのスクリプトの実行』（`run_script_at`）を `cwd=target.config_base`（設定ファイルのフォルダ）・`stdin`（`body`）・制限時間（`deadline` があれば『期限』.制限時間の切り詰めに `timeout_sec` を渡した値、無ければ `timeout_sec`）・`at` で呼び（`at` は `target.worktree` が `None` で `source.config_commit` がある場合に（`source.main_root`, `source.config_commit`））、『検査の出力の解釈』で違反にする
@@ -265,6 +274,20 @@ classes:
             condition: '`ids.format` が `{kind}-{slug}` で、データに ID の列を持たず ID がパス `chars/c1/definition.yaml` の文書を `new=True`'
             mock: なし
             expected: '`id` の違反が無い'
+            exception: '-'
+          - name: test_document_checker_check_when_defer_batch
+            case: 正常
+            summary: まとめての入力の行を後に回す
+            condition: '`input: documents` の検査と `input` を省いた検査を持つ行の文書を `on="write"`・`defer_batch=True`'
+            mock: '`run_script_at`（呼ばれた検査を記録する偽物）'
+            expected: '`input` を省いた検査だけが呼ばれる'
+            exception: '-'
+          - name: test_document_checker_check_when_batch_on_read
+            case: 正常
+            summary: 読み取りの時点は要素 1 件の配列で起動する
+            condition: '`on: [read]`・`input: documents` の検査で、`[{"index": 0, "rule": "NG"}]` を出す。同じ文書を `on="read"` で 2 回'
+            mock: '`run_script_at`（受けた `stdin` を記録する偽物）'
+            expected: 1 回だけ呼ばれ（2 回目はキャッシュ）、`stdin` が要素 1 件の配列。どちらも違反 1 件
             exception: '-'
         exceptions:
           - name: WriteDeadlineExceededError
@@ -420,7 +443,7 @@ classes:
           type: list[Violation]
           description: 違反。行の `validators` の順に並ぶ
         process: |-
-          1. 行の `validators` の ID ごとに `source.script("validators", id)` を引き、`on` に `delete` を持つものだけを実行する（スキーマ・ ID の形・関連の種類の検査はしない）
+          1. 行の `validators` の ID ごとに `source.script("validators", id)` を引き、`on` に `delete` を持つものだけを実行する（スキーマ・ ID の形・関連の種類の検査はしない）。`input` が `documents` の行は実行しない（呼び出し元が `check_batch` でまとめて実行する）
           2. `check` の手順 4 と同じにスクリプトを動かす。ただし、『スクリプトの実行』の `env` に `VALIDATE_ON_ENV` が `delete`、`DELETE_IDS_ENV` が `delete_ids` を改行でつないだ値を指定し、キャッシュしない
           3. 違反を返却する
         unit_tests:
@@ -445,6 +468,136 @@ classes:
             mock: スクリプトの実行（呼ばれた回数を記録する偽物）・時計（偽物）
             expected: '`WriteDeadlineExceededError`。スクリプトの実行が呼ばれない'
             exception: '`deadline` があり、検査のスクリプトを動かす前か動かした後に期限を過ぎている'
+      - name: check_batch
+        title: まとめて検査する
+        summary: '`input: documents` の `validators[]` の行を、行ごとに文書をまとめて 1 回だけ起動する'
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        side_effects: '`validators[]` のスクリプトを動かす'
+        args:
+          - name: target
+            title: 読み書きの場所
+            type: Target
+            required: true
+            passing: positional
+            description: '`check` と同じ'
+          - name: documents
+            title: 文書の並び
+            type: Sequence[Document]
+            required: true
+            passing: positional
+            description: まとめて検査する文書（書き込みでは、文書ごとの検査に合格して記録した文書）
+          - name: on
+            title: 検査する時点
+            type: Literal['write', 'delete']
+            required: true
+            passing: keyword
+            description: '`validators[].on` と照らす'
+          - name: delete_ids
+            title: 削除する文書
+            type: Sequence[str]
+            required: false
+            default: ()
+            passing: keyword
+            description: '`on` が `delete` のときの、同じ呼び出しで削除する全ての文書の `id`'
+          - name: deadline
+            title: 書き込みの期限
+            type: Deadline | None
+            required: false
+            default: None
+            passing: keyword
+            description: '`check` と同じ'
+        returns:
+          type: list[list[Violation]]
+          description: '`documents` の位置ごとの違反（長さは `documents` と同じ）'
+        process: |-
+          1. 文書ごとに種類の行を引き、SQLite の表の行は除く。行の `validators` の ID のうち、`input` が `documents` で `on` を行の `on` に持つものを、最初に出た順に集め、ID ごとに対象の文書の位置を並べる（種類の違う文書も同じ ID ならまとめる）
+          2. ID ごとに `_run_batch` を 1 回呼び、返却された違反を対象の文書の位置へ入れる。`on` が `delete` の場合、`env` は `check_delete` と同じ値（`VALIDATE_ON_ENV` が `delete`、`DELETE_IDS_ENV` が `delete_ids` を改行でつないだ値）にする
+          3. 位置ごとの違反を返却する（キャッシュしない）
+        unit_tests:
+          - name: test_document_checker_check_batch
+            case: 正常
+            summary: 行ごとに 1 回だけ起動する
+            condition: '`input: documents` の検査 `batch` を持つ 2 つの種類の文書 3 件を `on="write"`'
+            mock: '`run_script_at`（受けた `stdin` を記録する偽物。`[]` を出力する）'
+            expected: 1 回だけ呼ばれ、`stdin` が 3 件の配列の JSON。違反は 3 件とも空
+            exception: '-'
+          - name: test_document_checker_check_batch_when_violation
+            case: 正常
+            summary: '`index` の文書の違反にする'
+            condition: '`[{"index": 1, "rule": "NG"}]` を出す `input: documents` の検査で 3 件'
+            mock: なし（検査は `sys.executable -c` のスクリプト）
+            expected: 位置 1 だけが違反 1 件
+            exception: '-'
+          - name: test_document_checker_check_batch_when_script_fails
+            case: 正常
+            summary: 起動できない検査は全ての文書の違反
+            condition: '終了コード 1 で終わる `input: documents` の検査で 2 件'
+            mock: なし
+            expected: 位置 0・1 のどちらも 1 件で、`rule` に「検査を実行できませんでした」
+            exception: '-'
+          - name: test_document_checker_check_batch_when_delete
+            case: 正常
+            summary: 削除の時点は環境変数を指定する
+            condition: '`on: [delete]`・`input: documents` の検査で、`on="delete"`・`delete_ids=["a", "b"]`'
+            mock: '`run_script_at`（受けた `env` を記録する偽物）'
+            expected: 1 回だけ呼ばれ、`env` が `check_delete` と同じ
+            exception: '-'
+          - name: test_document_checker_check_batch_when_deadline_passed
+            case: 異常
+            summary: 期限を過ぎた後は動かさない
+            condition: 残りの時間が 0 の `deadline`
+            mock: スクリプトの実行（呼ばれた回数を記録する偽物）・時計（偽物）
+            expected: '`WriteDeadlineExceededError`。スクリプトの実行が呼ばれない'
+            exception: '`deadline` があり、検査のスクリプトを動かす前か動かした後に期限を過ぎている'
+      - name: _run_batch
+        title: まとめての検査を 1 回動かす
+        summary: '`input: documents` の検査のスクリプト 1 つを、文書の配列を標準入力にして 1 回動かす'
+        kind: メソッド
+        scope: internal
+        thread_safe: true
+        side_effects: '`validators[]` のスクリプトを動かす'
+        args:
+          - name: target
+            title: 読み書きの場所
+            type: Target
+            required: true
+            passing: positional
+            description: '`check` と同じ'
+          - name: documents
+            title: 文書の並び
+            type: Sequence[Document]
+            required: true
+            passing: positional
+            description: まとめる文書
+          - name: validator_id
+            title: 検査の ID
+            type: str
+            required: true
+            passing: positional
+            description: '`validators[].id`'
+          - name: deadline
+            title: 書き込みの期限
+            type: Deadline | None
+            required: false
+            default: None
+            passing: positional
+            description: '`check` と同じ'
+          - name: env
+            title: 環境変数
+            type: Mapping[str, str | None] | None
+            required: false
+            default: None
+            passing: keyword
+            description: スクリプトの実行に指定する環境変数
+        returns:
+          type: tuple[list[list[Violation]], bool]
+          description: 文書の位置ごとの違反と、動かせたか
+        process: |-
+          1. `check` の手順 4 と同じ期限の確認・制限時間・`cwd`・`at` で、検査の scripts.py の『まとめての入力』を `stdin` にして『スクリプトの実行』を呼ぶ
+          2. 動かせた場合、『まとめての出力の解釈』（`count` は文書の数）の結果を返却する
+          3. `ScriptError` の場合、`check` と同じ `検査を実行できませんでした` の違反 1 件を全ての位置に入れる（期限で止めたときは `WriteDeadlineExceededError` が伝わる）
 constants:
   - name: VALIDATOR_ON_READ_CACHE
     title: 読み取りの検査の結果の数
@@ -498,3 +651,10 @@ functions:
     process: |-
       1. (`config_base`, `run`, `source.is_git`) が `stamps` にあればその値を返す
       2. 無ければ配信元の scripts.py の『スクリプトの状態』（`script_stamp`）で作り、`stamps` があれば入れて返す
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `check_batch` | まとめて・検査・batch・複数の文書 | `check`・`check_delete`（どちらも文書 1 件） | 別に新規作成する（入力が文書の並びで、戻り値が文書ごとの並びになる） |
+    | `_run_batch` | スクリプトの実行・検査を動かす | `_run_validator` | 別に新規作成する（標準入力と出力の解釈が違う。広げると入力の形式で分岐する引数が増える） |
+    | `check` の `defer_batch` | 後に回す・まとめて | `check` の `on` | 既存を広げる（書き込みの検査で `input: documents` の行だけを除外する） |

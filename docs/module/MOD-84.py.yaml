@@ -201,7 +201,7 @@ functions:
       2. 書く場所を解く（書く場所の解決）
       3. 配信元の排他を握る（配信元ごとの排他.握る。`timeout` は書き込みの期限までの残りで、`limits` が `None` なら `None`）
       4. 今の文書を集め（文書のストア.文書を集める）、ID → 文書の辞書にする。変更を当てるファイルは、パス → 往復編集の読み込みの内容で持つ
-      5. 操作を順に適用する（[操作の適用](id:MOD-254#functions[apply_operations])）。失敗した操作は `failed` の行にして次へ進む
+      5. 操作を順に適用する（[操作の適用](id:MOD-254#functions[apply_operations])。`atomic` は要求の値）。失敗した操作は `failed` の行にして次へ進む
       6. `atomic` が `True` で `failed` があれば、最初の失敗の例外（`ValidationFailedError` は全ての違反を、`InvalidArgumentError` はその操作の違反を添字つきで）を送り、何も書かない
       7. 成功した行の `version` は組み立てた文書のバージョン、`diff` は今の本文との差分の行（変更.差分の行）にする。`body_file` の行の文書は、要素を YAML に書き出した文字列どうしの差分の行に続けて、本文が変わったときは `@@ {本文のファイルのパス}` の行と本文の差分の行を並べる
       8. `dry_run` なら `applied=False` で返す

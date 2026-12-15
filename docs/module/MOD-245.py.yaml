@@ -79,4 +79,9 @@ functions:
     returns:
       type: tuple[Document, list[UncheckedKey]]
       description: 新しい内容を文書にして検査し、通れば記録する（点検できなかった Markdown のキーも返却する）
+    process: |-
+      1. 新規の内容から文書を作る。作れない場合、`ValidationFailedError` を送出する
+      2. `checker.check` を `on="write"`・`defer_batch=True` で呼ぶ（`input: documents` の行は [操作の適用](id:MOD-254#functions[apply_operations]) が全ての操作の後にまとめて実行する）。値の無いフローのエントリの違反を加える
+      3. 違反が無ければ、変えた Markdown の値を mdmark の点検に通す
+      4. 違反があれば、スキーマの説明を添えて `ValidationFailedError` を送出する。無ければ作業状態に記録して、文書と点検できなかったキーを返却する
 visibility: internal
