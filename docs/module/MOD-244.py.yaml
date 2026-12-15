@@ -79,6 +79,11 @@ classes:
         type: Deadline | None
         default: None
         description: 書き込みの期限
+      - name: check_results
+        title: 文書ごとの検査の結果
+        type: dict[str, tuple[list[Violation], list[UncheckedKey]]]
+        default: dict[str, tuple[list[Violation], list[UncheckedKey]]]()
+        description: '[検査と記録](id:MOD-245#functions[check_and_commit]) の入力のハッシュ → 違反と点検できなかったキー。`snapshot`・`restore` の対象にしない（`atomic` でない適用し直しの周回で使い回す）'
     kind: クラス
     methods:
       - name: source_id

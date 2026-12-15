@@ -91,7 +91,7 @@ functions:
       4. 成功した操作の結果の行ごとに、（操作の添字, `session.docs` の文書）を文書の ID で記録する（後の操作が同じ文書を書き換えたら後の操作で上書きする）。記録した文書で `checker.check_batch(on="write", deadline=session.deadline)` を実行し、違反のあった文書の操作の添字ごとに違反を `ValidationFailedError` にまとめる
          - 違反が無い場合、結果を返却する
          - `atomic` の場合、違反のあった操作を `failures` に加え、結果の行を `failed` に置き換えて返却する
-         - `atomic` でない場合、作業状態を手順 1 の控えへ戻し、違反のあった操作を除外して手順 2 から適用し直す（新規の違反が出なくなるまで繰り返す）
+         - `atomic` でない場合、作業状態を手順 1 の控えへ戻し、違反のあった操作を除外して手順 2 から適用し直す（新規の違反が出なくなるまで繰り返す。内容が前の周回と同じ文書の文書ごとの検査は、[検査と記録](id:MOD-245#functions[check_and_commit]) が記録した結果を使用する）
       5. `WriteDeadlineExceededError` は `failed` の行にせず、`atomic` によらずそのまま送出する（何も書かない）
     unit_tests:
       - name: test_apply_operations_when_batch_validator
