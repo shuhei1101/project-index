@@ -126,8 +126,8 @@ project-index migrate --source ~/repo/sample/project-index.yaml --allow-destruct
 
 | オプション | 必須 | 既定 | 説明 |
 | --- | --- | --- | --- |
-| `--root` | ✅ | - | 配信元のフォルダのパス |
-| `--paths` | ✅ | - | 範囲の glob（`--root` からの相対）。繰り返して渡せる。`documents[].paths` に記載する値と同じ書き方 |
+| `--root` | ✓ | - | 配信元のフォルダのパス |
+| `--paths` | ✓ | - | 範囲の glob（`--root` からの相対）。繰り返して渡せる。`documents[].paths` に記載する値と同じ書き方 |
 | `--exclude` | - | なし（除外の条件だけで外す） | 外すファイル名の glob。`/` を含む値は `--root` からのパスの glob。繰り返して渡せる。`documents[].exclude[]` と同じ書き方 |
 | `--exclude-path` | - | なし | 外すパスの glob（`--root` からの相対）。繰り返して渡せる。`documents[].paths` と同じ書き方で、ほかの documents の行の文書になるファイルと、より深いフォルダの管理用の YAML の範囲（`{フォルダ}/**`）を外すのに使う |
 
@@ -153,8 +153,8 @@ project-index files --root ~/repo/sample --paths 'src/**'
 
 | オプション | 必須 | 既定 | 説明 |
 | --- | --- | --- | --- |
-| `--root` | ✅ | - | 配信元のフォルダのパス |
-| `--paths` | ✅ | - | 範囲の glob かファイルのパス（`--root` からの相対）。繰り返して渡せる |
+| `--root` | ✓ | - | 配信元のフォルダのパス |
+| `--paths` | ✓ | - | 範囲の glob かファイルのパス（`--root` からの相対）。繰り返して渡せる |
 | `--exclude` | - | なし（除外の条件だけで外す） | 外すファイル名の glob。繰り返して渡せる |
 
 ```bash
@@ -183,8 +183,8 @@ project-index outline --root ~/repo/sample --paths 'docs/**/*.md'
 
 | オプション | 必須 | 既定 | 説明 |
 | --- | --- | --- | --- |
-| `--root` | ✅ | - | 配信元のフォルダのパス |
-| `--files-yaml` | ✅ | - | 管理用の YAML のパス（`--root` からの相対） |
+| `--root` | ✓ | - | 配信元のフォルダのパス |
+| `--files-yaml` | ✓ | - | 管理用の YAML のパス（`--root` からの相対） |
 
 ```bash
 project-index changed --root ~/repo/sample --files-yaml files.yaml
@@ -215,8 +215,8 @@ project-index changed --root ~/repo/sample --files-yaml files.yaml
 
 | オプション | 必須 | 既定 | 説明 |
 | --- | --- | --- | --- |
-| `--root` | ✅ | - | 配信元のフォルダのパス |
-| `--files-yaml` | ✅ | - | 管理用の YAML のパス（`--root` からの相対） |
+| `--root` | ✓ | - | 配信元のフォルダのパス |
+| `--files-yaml` | ✓ | - | 管理用の YAML のパス（`--root` からの相対） |
 | `--reviewed` | - | なし | 見直したファイルのうち commit していない変更を持つファイルのパス。繰り返して渡せる |
 
 ```bash
@@ -237,8 +237,8 @@ Git の配信元は HEAD の commit（`commit`）と `--reviewed` のファイ�
 
 | オプション | 必須 | 既定 | 説明 |
 | --- | --- | --- | --- |
-| `--root` | ✅ | - | 配信元のフォルダのパス |
-| `--paths` | ✅ | - | 範囲の glob かファイルのパス（`--root` からの相対）。繰り返して渡せる |
+| `--root` | ✓ | - | 配信元のフォルダのパス |
+| `--paths` | ✓ | - | 範囲の glob かファイルのパス（`--root` からの相対）。繰り返して渡せる |
 | `--exclude` | - | なし（除外の条件だけで外す） | 外すファイル名の glob。繰り返して渡せる |
 
 ```bash
@@ -269,8 +269,8 @@ project-index links --root ~/repo/sample --paths 'docs/**' --paths 'design/**'
 
 | オプション | 必須 | 既定 | 説明 |
 | --- | --- | --- | --- |
-| `--root` | ✅ | - | 配信元のフォルダのパス |
-| `--files-yaml` | ✅ | - | 管理用の YAML のパス（`--root` からの相対か絶対パス）。繰り返して渡せ、渡した全ての行を 1 つのまとまりとして数える |
+| `--root` | ✓ | - | 配信元のフォルダのパス |
+| `--files-yaml` | ✓ | - | 管理用の YAML のパス（`--root` からの相対か絶対パス）。繰り返して渡せ、渡した全ての行を 1 つのまとまりとして数える |
 | `--draft` | - | なし（管理用の YAML の行だけで数える） | 行の案の JSON Lines のファイル。1 行が `path`（`--root` からのパス）・`description`・`tags` を持ち、同じ `path` の行を置き換える |
 | `--only-draft` | - | 指定しない（全ての組を比べる） | ほぼ同じ `description` の組を、行の案を含む組だけにする |
 
