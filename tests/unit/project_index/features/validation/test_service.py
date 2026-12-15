@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -742,4 +743,205 @@ def test_document_checker_check_delete_when_deadline_passed(
     # 実行・検証
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
         _checker({}).check_delete(target, make_document(), delete_ids=["a"], deadline=deadline)
+    assert calls == []
+
+
+# まとめての入力（input: documents）
+
+
+def _recording_runs(monkeypatch: pytest.MonkeyPatch, stdout: str = "[]") -> list[dict[str, object]]:
+    """スクリプトの実行を、受けた `run`・`stdin`・`env` を記録して `stdout` を出す偽物にする。"""
+    calls: list[dict[str, object]] = []
+
+    def recording(run: Sequence[str], **kwargs: object) -> ScriptResult:
+        calls.append({"run": list(run), "stdin": kwargs.get("stdin"), "env": kwargs.get("env")})
+        return ScriptResult(stdout=stdout, stderr="")
+
+    monkeypatch.setattr(service_module, "run_script_at", recording)
+    return calls
+
+
+def test_document_checker_check_when_defer_batch(
+    make_checked_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """まとめての入力の行を後に回す（正常系）。"""
+    # 準備
+    calls = _recording_runs(monkeypatch)
+    target = make_checked_target(
+        [
+            ScriptEntry(id="batch", run=["batch-check"], on=["write"], input="documents"),
+            ScriptEntry(id="single", run=["single-check"], on=["write"]),
+        ],
+        row_validators=["batch", "single"],
+    )
+    # 実行
+    _checker({}).check(target, make_document(), on="write", defer_batch=True)
+    # 検証
+    assert [call["run"] for call in calls] == [["single-check"]]
+
+
+def test_document_checker_check_when_batch_on_read(
+    make_checked_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """読み取りの時点は要素 1 件の配列で起動する（正常系）。"""
+    # 準備
+    calls = _recording_runs(monkeypatch, stdout='[{"index": 0, "rule": "NG"}]')
+    target = make_checked_target(
+        [ScriptEntry(id="batch", run=["batch-check"], on=["read"], input="documents")],
+        row_validators=["batch"],
+    )
+    checker = _checker({})
+    document = make_document()
+    # 実行
+    first = checker.check(target, document, on="read")
+    second = checker.check(target, document, on="read")
+    # 検証
+    assert len(calls) == 1
+    assert json.loads(cast("str", calls[0]["stdin"])) == [
+        {"id": document.id, "kind": document.kind, "body": document.body}
+    ]
+    assert [violation.rule for violation in first] == ["batch: NG"]
+    assert [violation.rule for violation in second] == ["batch: NG"]
+
+
+@pytest.fixture
+def make_batch_target(
+    tmp_path: Path,
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+) -> Callable[..., Target]:
+    """`batch` の検査を持つ 2 つの種類（`rules`・`docs`）の配信元の読み書きの場所を作る関数を返す。"""
+
+    def _make(entry: ScriptEntry) -> Target:
+        root = tmp_path / "ws"
+        root.mkdir(exist_ok=True)
+        tables = [
+            DocumentTable(
+                id=kind,
+                paths=[f"{kind}/*.yaml"],
+                schema_path=f"schemas/{kind}.schema.yaml",
+                validators=[entry.id],
+            )
+            for kind in ("rules", "docs")
+        ]
+        config = make_source_config(documents=tables, validators=[entry])
+        return make_target(make_served_source(root=root, config=config))
+
+    return _make
+
+
+def test_document_checker_check_batch(
+    make_batch_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """行ごとに 1 回だけ起動する（正常系）。"""
+    # 準備
+    calls = _recording_runs(monkeypatch)
+    target = make_batch_target(
+        ScriptEntry(id="batch", run=["batch-check"], on=["write"], input="documents")
+    )
+    documents = [
+        make_document(id="a", kind="rules", body="id: a\n"),
+        make_document(id="b", kind="docs", body="id: b\n"),
+        make_document(id="c", kind="rules", body="id: c\n"),
+    ]
+    # 実行
+    result = _checker({}).check_batch(target, documents, on="write")
+    # 検証
+    assert len(calls) == 1
+    assert json.loads(cast("str", calls[0]["stdin"])) == [
+        {"id": "a", "kind": "rules", "body": "id: a\n"},
+        {"id": "b", "kind": "docs", "body": "id: b\n"},
+        {"id": "c", "kind": "rules", "body": "id: c\n"},
+    ]
+    assert result == [[], [], []]
+
+
+def test_document_checker_check_batch_when_violation(
+    make_batch_target: Callable[..., Target], make_document: Callable[..., Document]
+) -> None:
+    """`index` の文書の違反にする（正常系）。"""
+    # 準備
+    target = make_batch_target(
+        ScriptEntry(
+            id="batch", run=_script([{"index": 1, "rule": "NG"}]), on=["write"], input="documents"
+        )
+    )
+    documents = [make_document(id=doc_id) for doc_id in ("a", "b", "c")]
+    # 実行
+    result = _checker({}).check_batch(target, documents, on="write")
+    # 検証
+    assert result[0] == []
+    assert result[2] == []
+    assert [violation.rule for violation in result[1]] == ["batch: NG"]
+
+
+def test_document_checker_check_batch_when_script_fails(
+    make_batch_target: Callable[..., Target], make_document: Callable[..., Document]
+) -> None:
+    """起動できない検査は全ての文書の違反（正常系）。"""
+    # 準備
+    target = make_batch_target(
+        ScriptEntry(id="batch", run=_script([], exit_code=1), on=["write"], input="documents")
+    )
+    documents = [make_document(id=doc_id) for doc_id in ("a", "b")]
+    # 実行
+    result = _checker({}).check_batch(target, documents, on="write")
+    # 検証
+    assert len(result) == 2
+    for violations in result:
+        assert len(violations) == 1
+        assert "検査を実行できませんでした" in violations[0].rule
+
+
+def test_document_checker_check_batch_when_delete(
+    make_batch_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """削除の時点は環境変数を指定する（正常系）。"""
+    # 準備
+    calls = _recording_runs(monkeypatch)
+    target = make_batch_target(
+        ScriptEntry(id="batch", run=["batch-check"], on=["delete"], input="documents")
+    )
+    documents = [make_document(id=doc_id) for doc_id in ("a", "b")]
+    # 実行
+    result = _checker({}).check_batch(target, documents, on="delete", delete_ids=["a", "b"])
+    # 検証
+    assert result == [[], []]
+    assert len(calls) == 1
+    assert calls[0]["env"] == {
+        "PROJECT_INDEX_VALIDATE_ON": "delete",
+        "PROJECT_INDEX_DELETE_IDS": "a\nb",
+    }
+
+
+def test_document_checker_check_batch_when_deadline_passed(
+    make_batch_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """期限を過ぎた後は動かさない（異常系）。"""
+    # 準備
+    calls: list[object] = []
+
+    def counting(run: Sequence[str], **kwargs: object) -> ScriptResult:
+        calls.append(run)
+        raise AssertionError
+
+    monkeypatch.setattr(service_module, "run_script_at", counting)
+    target = make_batch_target(
+        ScriptEntry(id="batch", run=_script([]), on=["write"], input="documents")
+    )
+    deadline = Deadline(limit_sec=0, started=0, clock=_Clock(0))
+    # 実行・検証
+    with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+        _checker({}).check_batch(target, [make_document()], on="write", deadline=deadline)
     assert calls == []
