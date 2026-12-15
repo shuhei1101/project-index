@@ -2350,3 +2350,9 @@ files:
   tags:
   - topic:pr
   - pr:372
+- path: 376/README.md
+  name: 'PR #376 目次と概要'
+  description: 'PR #376「write_docs の 1 回の書き込みの複数の文書を、配信元の検査の 1 回の起動へまとめて渡せるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:376
