@@ -1,0 +1,379 @@
+# 単体テスト作成（Red）
+# テストコードの commit: d42b38d
+
+$ uv run pytest -v tests/unit/project_index/features/validation/test_scripts.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-validation-batch-validator-input/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-validation-batch-validator-input
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 0 items / 1 error
+
+==================================== ERRORS ====================================
+_ ERROR collecting tests/unit/project_index/features/validation/test_scripts.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/chore-validation-batch-validator-input/tests/unit/project_index/features/validation/test_scripts.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/validation/test_scripts.py:8: in <module>
+    from project_index.features.validation.scripts import (
+E   ImportError: cannot import name 'batch_validator_input' from 'project_index.features.validation.scripts' (/home/shuhei2441/repo/project-index/.claude/worktrees/chore-validation-batch-validator-input/src/project_index/features/validation/scripts.py)
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/validation/test_scripts.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.16s ===============================
+
+$ uv run pytest -v tests/unit/project_index/features/validation/test_service.py tests/unit/project_index/features/write/test_dispatch.py tests/unit/project_index/features/write/test_document_check.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-validation-batch-validator-input/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-validation-batch-validator-input
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 37 items
+
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check PASSED [  2%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_on_read PASSED [  5%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_script_fails PASSED [  8%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_new PASSED [ 10%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_new_path_id PASSED [ 13%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_records PASSED [ 16%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_markdown PASSED [ 18%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_markdown_when_unchanged PASSED [ 21%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_deadline_capped PASSED [ 24%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_deadline_passed PASSED [ 27%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_script_timed_out PASSED [ 29%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_validator_entry_changed PASSED [ 32%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_script_file_changed PASSED [ 35%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_worktree_and_main_clone PASSED [ 37%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_config_commit_changed PASSED [ 40%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_script_folder_ignored PASSED [ 43%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_script_folder_has_broken_link PASSED [ 45%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_stamps_shared PASSED [ 48%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_script_outside_repository PASSED [ 51%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_delete PASSED [ 54%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_delete_when_violation PASSED [ 56%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_delete_when_deadline_passed PASSED [ 59%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_defer_batch FAILED [ 62%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_batch_on_read FAILED [ 64%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_batch FAILED [ 67%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_batch_when_violation FAILED [ 70%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_batch_when_script_fails FAILED [ 72%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_batch_when_delete FAILED [ 75%]
+tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_batch_when_deadline_passed FAILED [ 78%]
+tests/unit/project_index/features/write/test_dispatch.py::test_run_generators_when_config_commit PASSED [ 81%]
+tests/unit/project_index/features/write/test_dispatch.py::test_run_generators_when_worktree PASSED [ 83%]
+tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_batch_validator FAILED [ 86%]
+tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_batch_violation_atomic FAILED [ 89%]
+tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_batch_violation_not_atomic FAILED [ 91%]
+tests/unit/project_index/features/write/test_document_check.py::test_check_and_commit_when_same_input FAILED [ 94%]
+tests/unit/project_index/features/write/test_document_check.py::test_check_and_commit_when_same_input_violation FAILED [ 97%]
+tests/unit/project_index/features/write/test_document_check.py::test_check_and_commit_when_text_differs PASSED [100%]
+
+=================================== FAILURES ===================================
+_________________ test_document_checker_check_when_defer_batch _________________
+
+make_checked_target = <function make_checked_target.<locals>._make at 0x7e6fa09766c0>
+make_document = <function make_document.<locals>._make at 0x7e6fa0976a30>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e6fa0a76200>
+
+    def test_document_checker_check_when_defer_batch(
+        make_checked_target: Callable[..., Target],
+        make_document: Callable[..., Document],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """まとめての入力の行を後に回す（正常系）。"""
+        # 準備
+        calls = _recording_runs(monkeypatch)
+        target = make_checked_target(
+            [
+                ScriptEntry(id="batch", run=["batch-check"], on=["write"], input="documents"),
+                ScriptEntry(id="single", run=["single-check"], on=["write"]),
+            ],
+            row_validators=["batch", "single"],
+        )
+        # 実行
+>       _checker({}).check(target, make_document(), on="write", defer_batch=True)
+E       TypeError: DocumentChecker.check() got an unexpected keyword argument 'defer_batch'
+
+tests/unit/project_index/features/validation/test_service.py:780: TypeError
+________________ test_document_checker_check_when_batch_on_read ________________
+
+make_checked_target = <function make_checked_target.<locals>._make at 0x7e6fa098aa30>
+make_document = <function make_document.<locals>._make at 0x7e6fa098ac40>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e6fa0805320>
+
+    def test_document_checker_check_when_batch_on_read(
+        make_checked_target: Callable[..., Target],
+        make_document: Callable[..., Document],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """読み取りの時点は要素 1 件の配列で起動する（正常系）。"""
+        # 準備
+        calls = _recording_runs(monkeypatch, stdout='[{"index": 0, "rule": "NG"}]')
+        target = make_checked_target(
+            [ScriptEntry(id="batch", run=["batch-check"], on=["read"], input="documents")],
+            row_validators=["batch"],
+        )
+        checker = _checker({})
+        document = make_document()
+        # 実行
+        first = checker.check(target, document, on="read")
+        second = checker.check(target, document, on="read")
+        # 検証
+        assert len(calls) == 1
+>       assert json.loads(cast("str", calls[0]["stdin"])) == [
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            {"id": document.id, "kind": document.kind, "body": document.body}
+        ]
+
+tests/unit/project_index/features/validation/test_service.py:804: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/json/__init__.py:352: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/json/decoder.py:345: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7e6fa518a270>
+s = 'id: doc-1\nname: 文書 1\n', idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/json/decoder.py:363: JSONDecodeError
+______________________ test_document_checker_check_batch _______________________
+
+make_batch_target = <function make_batch_target.<locals>._make at 0x7e6fa098b8a0>
+make_document = <function make_document.<locals>._make at 0x7e6fa098bab0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e6fa0889ef0>
+
+    def test_document_checker_check_batch(
+        make_batch_target: Callable[..., Target],
+        make_document: Callable[..., Document],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """行ごとに 1 回だけ起動する（正常系）。"""
+        # 準備
+        calls = _recording_runs(monkeypatch)
+        target = make_batch_target(
+            ScriptEntry(id="batch", run=["batch-check"], on=["write"], input="documents")
+        )
+        documents = [
+            make_document(id="a", kind="rules", body="id: a\n"),
+            make_document(id="b", kind="docs", body="id: b\n"),
+            make_document(id="c", kind="rules", body="id: c\n"),
+        ]
+        # 実行
+>       result = _checker({}).check_batch(target, documents, on="write")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'DocumentChecker' object has no attribute 'check_batch'
+
+tests/unit/project_index/features/validation/test_service.py:855: AttributeError
+_______________ test_document_checker_check_batch_when_violation _______________
+
+make_batch_target = <function make_batch_target.<locals>._make at 0x7e6fa07d0930>
+make_document = <function make_document.<locals>._make at 0x7e6fa07d0b40>
+
+    def test_document_checker_check_batch_when_violation(
+        make_batch_target: Callable[..., Target], make_document: Callable[..., Document]
+    ) -> None:
+        """`index` の文書の違反にする（正常系）。"""
+        # 準備
+        target = make_batch_target(
+            ScriptEntry(
+                id="batch", run=_script([{"index": 1, "rule": "NG"}]), on=["write"], input="documents"
+            )
+        )
+        documents = [make_document(id=doc_id) for doc_id in ("a", "b", "c")]
+        # 実行
+>       result = _checker({}).check_batch(target, documents, on="write")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'DocumentChecker' object has no attribute 'check_batch'
+
+tests/unit/project_index/features/validation/test_service.py:878: AttributeError
+_____________ test_document_checker_check_batch_when_script_fails ______________
+
+make_batch_target = <function make_batch_target.<locals>._make at 0x7e6fa07d1900>
+make_document = <function make_document.<locals>._make at 0x7e6fa07d1b10>
+
+    def test_document_checker_check_batch_when_script_fails(
+        make_batch_target: Callable[..., Target], make_document: Callable[..., Document]
+    ) -> None:
+        """起動できない検査は全ての文書の違反（正常系）。"""
+        # 準備
+        target = make_batch_target(
+            ScriptEntry(id="batch", run=_script([], exit_code=1), on=["write"], input="documents")
+        )
+        documents = [make_document(id=doc_id) for doc_id in ("a", "b")]
+        # 実行
+>       result = _checker({}).check_batch(target, documents, on="write")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'DocumentChecker' object has no attribute 'check_batch'
+
+tests/unit/project_index/features/validation/test_service.py:895: AttributeError
+________________ test_document_checker_check_batch_when_delete _________________
+
+make_batch_target = <function make_batch_target.<locals>._make at 0x7e6fa07d2820>
+make_document = <function make_document.<locals>._make at 0x7e6fa07d2a30>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e6fa0888ec0>
+
+    def test_document_checker_check_batch_when_delete(
+        make_batch_target: Callable[..., Target],
+        make_document: Callable[..., Document],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """削除の時点は環境変数を指定する（正常系）。"""
+        # 準備
+        calls = _recording_runs(monkeypatch)
+        target = make_batch_target(
+            ScriptEntry(id="batch", run=["batch-check"], on=["delete"], input="documents")
+        )
+        documents = [make_document(id=doc_id) for doc_id in ("a", "b")]
+        # 実行
+>       result = _checker({}).check_batch(target, documents, on="delete", delete_ids=["a", "b"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'DocumentChecker' object has no attribute 'check_batch'
+
+tests/unit/project_index/features/validation/test_service.py:916: AttributeError
+____________ test_document_checker_check_batch_when_deadline_passed ____________
+
+make_batch_target = <function make_batch_target.<locals>._make at 0x7e6fa07d3740>
+make_document = <function make_document.<locals>._make at 0x7e6fa07d3950>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e6fa08883d0>
+
+    def test_document_checker_check_batch_when_deadline_passed(
+        make_batch_target: Callable[..., Target],
+        make_document: Callable[..., Document],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """期限を過ぎた後は動かさない（異常系）。"""
+        # 準備
+        calls: list[object] = []
+    
+        def counting(run: Sequence[str], **kwargs: object) -> ScriptResult:
+            calls.append(run)
+            raise AssertionError
+    
+        monkeypatch.setattr(service_module, "run_script_at", counting)
+        target = make_batch_target(
+            ScriptEntry(id="batch", run=_script([]), on=["write"], input="documents")
+        )
+        deadline = Deadline(limit_sec=0, started=0, clock=_Clock(0))
+        # 実行・検証
+        with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+>           _checker({}).check_batch(target, [make_document()], on="write", deadline=deadline)
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'DocumentChecker' object has no attribute 'check_batch'
+
+tests/unit/project_index/features/validation/test_service.py:946: AttributeError
+__________________ test_apply_operations_when_batch_validator __________________
+
+batch_session = WriteSession(store=namespace(load=<function batch_session.<locals>.load at 0x7e6fa0819010>), target=Target(source=Serv...version='9d0e11', created=None, updated=None)}, pending={}, bodies={}, tables={}, markdown_stopped=None, deadline=None)
+
+    def test_apply_operations_when_batch_validator(batch_session: WriteSession) -> None:
+        """まとめての入力の検査を全ての操作の後に 1 回実行する（正常系）。"""
+        # 準備
+        checker, calls = _batch_checker(lambda _count: set())
+        # 実行
+>       applied = apply_operations(batch_session, checker, list(_updates()), {}, NOW, atomic=True)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: apply_operations() got an unexpected keyword argument 'atomic'
+
+tests/unit/project_index/features/write/test_dispatch.py:177: TypeError
+______________ test_apply_operations_when_batch_violation_atomic _______________
+
+batch_session = WriteSession(store=namespace(load=<function batch_session.<locals>.load at 0x7e6fa081a2a0>), target=Target(source=Serv...version='9d0e11', created=None, updated=None)}, pending={}, bodies={}, tables={}, markdown_stopped=None, deadline=None)
+
+    def test_apply_operations_when_batch_violation_atomic(batch_session: WriteSession) -> None:
+        """`atomic` は違反のあった操作を失敗にする（正常系）。"""
+        # 準備
+        checker, _ = _batch_checker(lambda _count: {"b"})
+        # 実行
+>       applied = apply_operations(batch_session, checker, list(_updates()), {}, NOW, atomic=True)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: apply_operations() got an unexpected keyword argument 'atomic'
+
+tests/unit/project_index/features/write/test_dispatch.py:188: TypeError
+____________ test_apply_operations_when_batch_violation_not_atomic _____________
+
+batch_session = WriteSession(store=namespace(load=<function batch_session.<locals>.load at 0x7e6fa081b320>), target=Target(source=Serv...version='9d0e11', created=None, updated=None)}, pending={}, bodies={}, tables={}, markdown_stopped=None, deadline=None)
+
+    def test_apply_operations_when_batch_violation_not_atomic(batch_session: WriteSession) -> None:
+        """`atomic` でなければ違反のあった操作を除いて適用し直す（正常系）。"""
+        # 準備
+        checker, calls = _batch_checker(lambda count: {"b"} if count == 1 else set())
+        # 実行
+>       applied = apply_operations(batch_session, checker, list(_updates()), {}, NOW, atomic=False)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: apply_operations() got an unexpected keyword argument 'atomic'
+
+tests/unit/project_index/features/write/test_dispatch.py:201: TypeError
+____________________ test_check_and_commit_when_same_input _____________________
+
+session = WriteSession(store=namespace(load=<function session.<locals>.load at 0x7e6fa085c040>), target=Target(source=ServedSour...dated=None)}, pending={'rules/a.yaml': 'id: a\nname: A\n'}, bodies={}, tables={}, markdown_stopped=None, deadline=None)
+
+    def test_check_and_commit_when_same_input(session: WriteSession) -> None:
+        """同じ入力の検査の結果を使い回す（正常系）。"""
+        # 準備
+        checker = _FakeChecker()
+        before = session.snapshot()
+        # 実行
+        first = _check(session, checker)
+        session.restore(before)
+        second = _check(session, checker)
+        # 検証
+>       assert checker.checks == 1
+E       assert 2 == 1
+E        +  where 2 = <tests.unit.project_index.features.write.test_document_check._FakeChecker object at 0x7e6fa0a6ecf0>.checks
+
+tests/unit/project_index/features/write/test_document_check.py:97: AssertionError
+_______________ test_check_and_commit_when_same_input_violation ________________
+
+session = WriteSession(store=namespace(load=<function session.<locals>.load at 0x7e6fa085d590>), target=Target(source=ServedSour...e', outside_scope=False, commit=None), docs={}, pending={}, bodies={}, tables={}, markdown_stopped=None, deadline=None)
+
+    def test_check_and_commit_when_same_input_violation(session: WriteSession) -> None:
+        """同じ入力の違反も使い回す（異常系）。"""
+        # 準備
+        checker = _FakeChecker([Violation(path="name", rule="NG")])
+        # 実行・検証
+        for _ in range(2):
+            with pytest.raises(ValidationFailedError):
+                _check(session, checker)
+>       assert checker.checks == 1
+E       assert 2 == 1
+E        +  where 2 = <tests.unit.project_index.features.write.test_document_check._FakeChecker object at 0x7e6fa0641e50>.checks
+
+tests/unit/project_index/features/write/test_document_check.py:111: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_defer_batch
+FAILED tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_when_batch_on_read
+FAILED tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_batch
+FAILED tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_batch_when_violation
+FAILED tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_batch_when_script_fails
+FAILED tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_batch_when_delete
+FAILED tests/unit/project_index/features/validation/test_service.py::test_document_checker_check_batch_when_deadline_passed
+FAILED tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_batch_validator
+FAILED tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_batch_violation_atomic
+FAILED tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_batch_violation_not_atomic
+FAILED tests/unit/project_index/features/write/test_document_check.py::test_check_and_commit_when_same_input
+FAILED tests/unit/project_index/features/write/test_document_check.py::test_check_and_commit_when_same_input_violation
+======================== 12 failed, 25 passed in 0.45s =========================
+
+# 実装の前から pass したテスト
+# - test_check_and_commit_when_text_differs: 内容が違う 2 回で check が 2 回呼ばれる振る舞いは、作業ブランチの src/project_index/features/write/document_check.py の check_and_commit（呼ぶたびに checker.check を呼ぶ）に既にある。入れた commit は base の e3278634 以前
+# test_scripts.py の収集のエラーは batch_validator_input・parse_batch_validator_output が未実装のため
