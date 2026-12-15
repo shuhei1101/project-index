@@ -166,3 +166,13 @@ settings:
     env_var: PROJECT_INDEX_LOG_LEVEL
     reload: restart
     visibility: user
+  - key: validators[].input
+    title: 検査の入力
+    file: project-index.yaml
+    type: '`document` / `documents`'
+    required: false
+    description: '`documents` の行は、`write_docs`・`delete_docs`・書き込みの API の 1 回の呼び出しで検査する複数の文書を、検査のスクリプトの 1 回の起動へまとめて指定する（標準入力と標準出力は [文書の書き込み](id:IF-6) の制約「まとめての入力の標準入力」「まとめての入力の標準出力」）。`document` の行は、文書ごとに起動して標準入力に文書 1 件の YAML を指定する。`converters[]`・`generators[]` の行は持たない'
+    default: document（文書ごとに起動する）
+    missing: 文書ごとに起動する。`document`・`documents` 以外の値は `validators[{番号}].input` の違反にし、起動時の検証でその配信元を配信しない
+    reload: reload
+    visibility: user

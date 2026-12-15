@@ -74,13 +74,47 @@ functions:
         required: true
         passing: positional
         description: 今の時刻
+      - name: atomic
+        title: まとめて適用するか
+        type: bool
+        required: false
+        default: 'True'
+        passing: keyword
+        description: '`False` のとき、まとめての入力の検査に合格しない操作を `failed` にし、残りの操作で適用し直す'
     returns:
       type: AppliedOperations
       description: 操作を順に適用する。失敗した操作は `failed` の行にして次へ進む
     process: |-
-      1. 操作ごとに、作業状態の控え（`WriteSession.snapshot`）を取ってから [操作 1 件の適用](id:MOD-254#functions[apply_one]) を呼ぶ。失敗した操作は控えへ戻して `failed` の行にし、次へ進む
-      2. 後の操作が同じファイルに当たるときは、当てた後の内容に重ねる
-      3. `WriteDeadlineExceededError` は `failed` の行にせず、`atomic` によらずそのまま送る（何も書かない）
+      1. 作業状態の控え（`WriteSession.snapshot`）を取る
+      2. 操作ごとに、作業状態の控えを取ってから [操作 1 件の適用](id:MOD-254#functions[apply_one]) を呼ぶ。失敗した操作は控えへ戻して `failed` の行にし、次へ進む。除外する操作（手順 4）は適用せず、まとめての入力の検査の違反の `failed` の行にする
+      3. 後の操作が同じファイルに当たるときは、適用した後の内容に重ねる
+      4. 成功した操作の結果の行ごとに、（操作の添字, `session.docs` の文書）を文書の ID で記録する（後の操作が同じ文書を書き換えたら後の操作で上書きする）。記録した文書で `checker.check_batch(on="write", deadline=session.deadline)` を実行し、違反のあった文書の操作の添字ごとに違反を `ValidationFailedError` にまとめる
+         - 違反が無い場合、結果を返却する
+         - `atomic` の場合、違反のあった操作を `failures` に加え、結果の行を `failed` に置き換えて返却する
+         - `atomic` でない場合、作業状態を手順 1 の控えへ戻し、違反のあった操作を除外して手順 2 から適用し直す（新規の違反が出なくなるまで繰り返す。内容が前の周回と同じ文書の文書ごとの検査は、[検査と記録](id:MOD-245#functions[check_and_commit]) が記録した結果を使用する）
+      5. `WriteDeadlineExceededError` は `failed` の行にせず、`atomic` によらずそのまま送出する（何も書かない）
+    unit_tests:
+      - name: test_apply_operations_when_batch_validator
+        case: 正常
+        summary: まとめての入力の検査を全ての操作の後に 1 回実行する
+        condition: 3 件の `update` を `atomic=True`
+        mock: 文書の検査（`check_batch` の呼び出しを記録し、違反なしを返却する偽物）
+        expected: '`check_batch` が 1 回、3 件の文書で呼ばれ、`failures` が空'
+        exception: '-'
+      - name: test_apply_operations_when_batch_violation_atomic
+        case: 正常
+        summary: '`atomic` は違反のあった操作を失敗にする'
+        condition: 3 件の `update` を `atomic=True`。`check_batch` が添字 1 の操作の文書に違反を返却する
+        mock: 文書の検査（偽物）
+        expected: '`failures` が添字 1 の `ValidationFailedError` 1 件で、結果の行の添字 1 が `failed`'
+        exception: '-'
+      - name: test_apply_operations_when_batch_violation_not_atomic
+        case: 正常
+        summary: '`atomic` でなければ違反のあった操作を除いて適用し直す'
+        condition: 3 件の `update` を `atomic=False`。`check_batch` が 1 回目だけ添字 1 の操作の文書に違反を返却する
+        mock: 文書の検査（偽物）
+        expected: '`check_batch` が 2 回呼ばれ、2 回目は 2 件。結果の行は添字 0・2 が `updated`、添字 1 が `failed` で、作業状態に添字 1 の書き換えが残らない'
+        exception: '-'
   - name: apply_one
     title: 操作 1 件の適用
     kind: 関数
@@ -332,3 +366,9 @@ functions:
 visibility: internal
 test_files:
   - tests/unit/project_index/features/write/test_dispatch.py
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `apply_operations` の `atomic` | atomic・まとめて・失敗・やり直し | [delete_apply.py](id:MOD-255) の削除の時点の検査の繰り返し（違反の出た文書を除いて検査し直す） | 既存を広げる（`apply_operations` に引数を追加する。削除の繰り返しとは対象が操作と文書で違うため共有しない） |
+    | 内部の関数 `_apply_each`・`_append_failure`・`_batch_failures`・`_mark_failed` | 操作の適用・失敗の行・まとめての検査 | `apply_operations` の中の処理（`failed` の行の組み立て） | `apply_operations` の中の処理を切り出す（手順 2〜4 を周回ごとに繰り返すため。`failed` の行の組み立ては `_append_failure` で共有する） |

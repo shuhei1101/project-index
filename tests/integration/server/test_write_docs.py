@@ -2237,6 +2237,162 @@ def test_error_when_validator_timed_out(
     assert target.read_text(encoding="utf-8") == before_text
 
 
+def _batch_validator_files(
+    sample_file_set: Callable[..., dict[str, str]], scripts: dict[str, str]
+) -> dict[str, str]:
+    """文書 3 件（doc-1〜doc-3）と、`scripts` の ID の検査のスクリプトを持つ配信元のファイル一式。
+
+    ID が `batch` の行は `input: documents` にし、それ以外の行は `input` を省く。
+    """
+    rows = "".join(
+        f"  - id: {validator_id}\n    run: [python3, scripts/{validator_id}.py]\n"
+        + ("    input: documents\n" if validator_id == "batch" else "")
+        for validator_id in scripts
+    )
+    config = (
+        "name: sample\n"
+        "default_ref: develop\n"
+        "documents:\n"
+        "  - id: sample\n"
+        "    paths: [docs/*.yaml]\n"
+        "    schema: schemas/sample.schema.yaml\n"
+        f"    validators: [{', '.join(scripts)}]\n"
+        "validators:\n"
+        f"{rows}"
+    )
+    script_files = {
+        f"scripts/{validator_id}.py": script for validator_id, script in scripts.items()
+    }
+    return sample_file_set(
+        **{"project-index.yaml": config, "docs/doc-3.yaml": "id: doc-3\nname: 文書 3\n"},
+        **script_files,
+    )
+
+
+def _counting_script(counter: Path, line: str) -> str:
+    """起動するたびに `counter` へ式 `line` の値を 1 行追記し、違反なしで終わる検査のスクリプト。"""
+    return (
+        "import json, sys\n"
+        "stdin = sys.stdin.read()\n"
+        f"with open({str(counter)!r}, 'a', encoding='utf-8') as file:\n"
+        f"    file.write(str({line}) + '\\n')\n"
+        "print('[]')\n"
+    )
+
+
+# 標準入力の配列のうち、`name: NG` を持つ要素ごとに `index` つきの違反を出す検査のスクリプト
+NG_BATCH_SCRIPT = (
+    "import json, sys\n"
+    "items = json.loads(sys.stdin.read())\n"
+    "print(json.dumps([\n"
+    "    {'index': index, 'path': 'name', 'rule': 'NG は使用できない'}\n"
+    "    for index, item in enumerate(items)\n"
+    "    if 'name: NG' in item['body'].splitlines()\n"
+    "]))\n"
+)
+
+
+def test_normal_when_batch_validator(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    tmp_path: Path,
+) -> None:
+    """`input: documents` の `validators[]` の行を、1 回の呼び出しで検査する全ての文書をまとめて 1 回だけ起動し、`input` を省いた行は今と同じく文書ごとに起動する（正常系）。"""
+    # 準備
+    batch_log = tmp_path / "batch.log"
+    single_log = tmp_path / "single.log"
+    scripts = {
+        # 標準入力の配列の要素の数を追記する
+        "batch": _counting_script(batch_log, "len(json.loads(stdin))"),
+        # 起動した回数だけ `run` を追記する
+        "single": _counting_script(single_log, "'run'"),
+    }
+    files = _batch_validator_files(sample_file_set, scripts)
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    first = worktree / "docs" / "doc-1.yaml"
+    second = worktree / "docs" / "doc-2.yaml"
+    third = worktree / "docs" / "doc-3.yaml"
+    # 実行
+    result = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=[
+            _update("doc-1", _version(first), set={"name": "新しい名前 1"}),
+            _update("doc-2", _version(second), set={"name": "新しい名前 2"}),
+            _update("doc-3", _version(third), set={"name": "新しい名前 3"}),
+        ],
+    )
+    # 検証
+    results = as_yaml_list(result.data["results"])
+    assert not result.is_error
+    assert result.data["applied"] is True
+    assert [dig(item, "status") for item in results] == ["updated", "updated", "updated"]
+    assert batch_log.read_text(encoding="utf-8") == "3\n"
+    assert single_log.read_text(encoding="utf-8") == "run\nrun\nrun\n"
+    assert load_yaml(first.read_text(encoding="utf-8"))["name"] == "新しい名前 1"
+    assert load_yaml(second.read_text(encoding="utf-8"))["name"] == "新しい名前 2"
+    assert load_yaml(third.read_text(encoding="utf-8"))["name"] == "新しい名前 3"
+
+
+def test_error_when_batch_validator_failed(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+) -> None:
+    """`input: documents` の行の違反を、`index` が指す文書の操作の添字に振り分ける（異常系）。"""
+    # 準備
+    files = _batch_validator_files(sample_file_set, {"batch": NG_BATCH_SCRIPT})
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    first = worktree / "docs" / "doc-1.yaml"
+    second = worktree / "docs" / "doc-2.yaml"
+    third = worktree / "docs" / "doc-3.yaml"
+    first_before = first.read_text(encoding="utf-8")
+    second_before = second.read_text(encoding="utf-8")
+    third_before = third.read_text(encoding="utf-8")
+    operations = [
+        _update("doc-1", _version(first), set={"name": "新しい名前 1"}),
+        _update("doc-2", _version(second), set={"name": "NG"}),
+        _update("doc-3", _version(third), set={"name": "新しい名前 3"}),
+    ]
+    # 実行
+    atomic = env.call(
+        "write_docs", cwd=str(source.folder), worktree=str(worktree), operations=operations
+    )
+    first_after_atomic = first.read_text(encoding="utf-8")
+    second_after_atomic = second.read_text(encoding="utf-8")
+    third_after_atomic = third.read_text(encoding="utf-8")
+    not_atomic = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=operations,
+        atomic=False,
+    )
+    # 検証
+    assert atomic.is_error is True
+    assert atomic.text.startswith("ValidationFailedError:")
+    assert "operations[1]" in atomic.text
+    assert "operations[0]" not in atomic.text
+    assert "operations[2]" not in atomic.text
+    assert atomic.text.count("batch: NG は使用できない") == 1
+    assert first_after_atomic == first_before
+    assert second_after_atomic == second_before
+    assert third_after_atomic == third_before
+    results = as_yaml_list(not_atomic.data["results"])
+    assert not not_atomic.is_error
+    assert [dig(item, "status") for item in results] == ["updated", "failed", "updated"]
+    assert len(as_yaml_list(dig(results, 1, "errors"))) == 1
+    assert dig(results, 1, "errors", 0, "path") == "operations[1].name"
+    assert dig(results, 1, "errors", 0, "rule") == "batch: NG は使用できない"
+    assert load_yaml(first.read_text(encoding="utf-8"))["name"] == "新しい名前 1"
+    assert second.read_text(encoding="utf-8") == second_before
+    assert load_yaml(third.read_text(encoding="utf-8"))["name"] == "新しい名前 3"
+
+
 NOTES_ROW = (
     "  - id: notes\n"
     "    paths: [notes/index.yaml]\n"

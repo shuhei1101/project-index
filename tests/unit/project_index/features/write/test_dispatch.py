@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -14,13 +16,19 @@ from project_index.features.sources.types import (
     SourceConfig,
 )
 from project_index.features.write import dispatch as dispatch_module
-from project_index.features.write.dispatch import run_generators
+from project_index.features.write.dispatch import apply_operations, run_generators
+from project_index.features.write.operations import UpdateOp
+from project_index.features.write.session import WriteSession
+from project_index.features.write.types import WriteResultItem
 from project_index.shared.child_process import ScriptResult
+from project_index.shared.errors import ValidationFailedError, Violation
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from project_index.features.access.types import Target
+    from project_index.features.documents.types import Document
+    from project_index.features.validation.service import DocumentChecker
 
 CONFIG_COMMIT = "1111111111111111111111111111111111111111"
 
@@ -97,3 +105,104 @@ def test_run_generators_when_worktree(
     run_generators(target, [_table()], [Path("docs/rule/doc-1.yaml")], timeout_sec=10)
     # 検証
     assert recorded_ats == [None]
+
+
+# apply_operations（まとめての入力の検査）
+
+BATCH_IDS = ("a", "b", "c")
+
+
+@pytest.fixture
+def batch_session(
+    tmp_path: Path,
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> WriteSession:
+    """文書 `a`・`b`・`c` を持つ作業状態を返却する（操作 1 件の適用は、文書の本文を書き換える偽物）。"""
+    target = make_target(make_served_source(root=tmp_path / "sample"))
+    originals = [make_document(id=doc_id, body=f"id: {doc_id}\n") for doc_id in BATCH_IDS]
+
+    def load(_target: object) -> SimpleNamespace:
+        return SimpleNamespace(documents=originals)
+
+    store = SimpleNamespace(load=load)
+    session = WriteSession(store=store, target=target)  # type: ignore[arg-type]
+    table = _table()
+
+    def fake_apply_one(
+        session: WriteSession, checker: object, operation: UpdateOp, index: int, *args: object
+    ) -> list[tuple[WriteResultItem, DocumentTable]]:
+        doc_id = operation.id or ""
+        session.docs = {
+            **session.docs,
+            doc_id: make_document(id=doc_id, body=f"id: {doc_id}\nupdated: true\n"),
+        }
+        return [(WriteResultItem(index=index, id=doc_id, status="updated"), table)]
+
+    monkeypatch.setattr(dispatch_module, "apply_one", fake_apply_one)
+    return session
+
+
+def _batch_checker(violating: Callable[[int], set[str]]) -> tuple[DocumentChecker, list[list[str]]]:
+    """`check_batch` の呼び出しを記録し、`violating(回数)` の ID の文書に違反を返却する偽物の検査を作る。"""
+    calls: list[list[str]] = []
+
+    def check_batch(
+        target: object, documents: Sequence[Document], **kwargs: object
+    ) -> list[list[Violation]]:
+        calls.append([document.id for document in documents])
+        ids = violating(len(calls))
+        return [
+            [Violation(path="name", rule="batch: NG")] if document.id in ids else []
+            for document in documents
+        ]
+
+    return cast("DocumentChecker", SimpleNamespace(check_batch=check_batch)), calls
+
+
+def _updates() -> list[UpdateOp]:
+    return [UpdateOp(op="update", id=doc_id) for doc_id in BATCH_IDS]
+
+
+NOW = datetime(2026, 12, 15, tzinfo=UTC)
+
+
+def test_apply_operations_when_batch_validator(batch_session: WriteSession) -> None:
+    """まとめての入力の検査を全ての操作の後に 1 回実行する（正常系）。"""
+    # 準備
+    checker, calls = _batch_checker(lambda _count: set())
+    # 実行
+    applied = apply_operations(batch_session, checker, list(_updates()), {}, NOW, atomic=True)
+    # 検証
+    assert calls == [list(BATCH_IDS)]
+    assert applied.failures == []
+
+
+def test_apply_operations_when_batch_violation_atomic(batch_session: WriteSession) -> None:
+    """`atomic` は違反のあった操作を失敗にする（正常系）。"""
+    # 準備
+    checker, _ = _batch_checker(lambda _count: {"b"})
+    # 実行
+    applied = apply_operations(batch_session, checker, list(_updates()), {}, NOW, atomic=True)
+    # 検証
+    assert [index for index, _ in applied.failures] == [1]
+    assert isinstance(applied.failures[0][1], ValidationFailedError)
+    statuses = {item.index: item.status for item in applied.results}
+    assert statuses[1] == "failed"
+
+
+def test_apply_operations_when_batch_violation_not_atomic(batch_session: WriteSession) -> None:
+    """`atomic` でなければ違反のあった操作を除いて適用し直す（正常系）。"""
+    # 準備
+    checker, calls = _batch_checker(lambda count: {"b"} if count == 1 else set())
+    # 実行
+    applied = apply_operations(batch_session, checker, list(_updates()), {}, NOW, atomic=False)
+    # 検証
+    assert len(calls) == 2
+    assert calls[1] == ["a", "c"]
+    statuses = {item.index: item.status for item in applied.results}
+    assert statuses == {0: "updated", 1: "failed", 2: "updated"}
+    assert batch_session.docs["b"].body == "id: b\n"
+    assert batch_session.docs["a"].body == "id: a\nupdated: true\n"

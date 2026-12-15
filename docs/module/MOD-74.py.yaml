@@ -74,4 +74,107 @@ functions:
         mock: なし
         expected: 1 件で、`rule` に「配列の JSON ではありません」
         exception: '-'
+  - name: batch_validator_input
+    title: まとめての入力
+    kind: 関数
+    container: project_index/features/validation/scripts.py
+    usecase: 共通
+    role: 変換
+    summary: '`input: documents` の `validators[]` の標準入力に指定する、文書の配列の JSON を作る'
+    scope: public
+    thread_safe: true
+    args:
+      - name: documents
+        title: 文書の並び
+        type: Sequence[Document]
+        required: true
+        passing: positional
+        description: まとめて検査する文書
+    returns:
+      type: str
+      description: '`[{"id", "kind", "body"}, ...]` の JSON（[文書の書き込み](id:IF-6) の制約「まとめての入力の標準入力」）'
+    process: |-
+      1. 文書ごとに `{"id": document.id, "kind": document.kind, "body": document.body}` を作り、文書の並びの順に並べる
+      2. `ensure_ascii=False` の JSON の文字列にして返却する
+    unit_tests:
+      - name: test_batch_validator_input
+        case: 正常
+        summary: 文書の配列の JSON
+        condition: 'ID `a`・種類 `rule`・本文 `id: a\n` の文書と、ID `b`・種類 `doc` の文書'
+        mock: なし
+        expected: 'JSON として解釈した値が `[{"id": "a", "kind": "rule", "body": "id: a\n"}, {"id": "b", ...}]` の順'
+        exception: '-'
+  - name: parse_batch_validator_output
+    title: まとめての出力の解釈
+    kind: 関数
+    container: project_index/features/validation/scripts.py
+    usecase: 共通
+    role: 変換
+    summary: '`input: documents` の `validators[]` の標準出力の JSON を、文書ごとの違反の並びにする'
+    scope: public
+    thread_safe: true
+    args:
+      - name: stdout
+        title: 標準出力
+        type: str
+        required: true
+        passing: positional
+        description: スクリプトの標準出力
+      - name: validator_id
+        title: 検査の ID
+        type: str
+        required: true
+        passing: keyword
+        description: 決まりに添える `validators[].id`
+      - name: count
+        title: まとめた文書の数
+        type: int
+        required: true
+        passing: keyword
+        description: 標準入力の配列の要素の数
+    returns:
+      type: list[list[Violation]]
+      description: 標準入力の配列の位置ごとの違反（長さは `count`）
+    process: |-
+      1. 前後の空白を除いて空なら、`count` 個の空の並びを返却する
+      2. JSON として解釈する。配列でない・解釈できない場合、`parse_validator_output` と同じ違反 1 件を全ての位置に入れて返却する
+      3. 要素ごとに `parse_validator_output` と同じ規則で `Violation` を作る（要素 1 件の違反の組み立ては 2 つの関数で共有する内部の関数にする）
+      4. 要素が `index` に整数（`bool` を除く）を持ち、0 以上 `count` 未満なら、その位置に入れる。`index` が無い・整数でない・範囲外の要素と、文字列の要素は、全ての位置に入れる
+      5. 位置ごとの並びを返却する
+    unit_tests:
+      - name: test_parse_batch_validator_output
+        case: 正常
+        summary: '`index` で文書に振り分ける'
+        condition: '`[{"index": 1, "path": "name", "rule": "NG"}]`、`validator_id="batch"`、`count=3`'
+        mock: なし
+        expected: '位置 0・2 が空、位置 1 が `path` `name`・`rule` `batch: NG` の 1 件'
+        exception: '-'
+      - name: test_parse_batch_validator_output_when_empty
+        case: 正常
+        summary: 合格
+        condition: '`""` と `"[]\n"`、`count=2`'
+        mock: なし
+        expected: どちらも空の並び 2 個
+        exception: '-'
+      - name: test_parse_batch_validator_output_when_index_missing
+        case: 正常
+        summary: '`index` を持たない・範囲外の違反は全ての文書の違反'
+        condition: '`[{"rule": "x"}, {"index": 5, "rule": "y"}, {"index": true, "rule": "z"}, "w"]`、`count=2`'
+        mock: なし
+        expected: 位置 0・1 のどちらも 4 件
+        exception: '-'
+      - name: test_parse_batch_validator_output_when_invalid
+        case: 正常
+        summary: JSON でない出力は全ての文書の違反
+        condition: '`ok`、`count=2`'
+        mock: なし
+        expected: 位置 0・1 のどちらも 1 件で、`rule` に「配列の JSON ではありません」
+        exception: '-'
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `batch_validator_input` | 標準入力・JSON・まとめて・batch・stdin | [scripts.py](id:MOD-74) の `parse_validator_output`（出力の解釈で、入力は作らない）・[検査の service.py](id:MOD-75) の `_run_validator`（`document.body` をそのまま指定） | 別に新規作成する（入力の JSON を作る既存が無い） |
+    | `parse_batch_validator_output` | 出力の解釈・違反・index・添字 | `parse_validator_output` | 別に新規作成する（出力が文書ごとの並びで型が違う）。要素 1 件の違反の組み立ては既存と共有する |
+    | 内部の関数 `_parse_items`・`_invalid_output`・`_violation`・`_position` | 解釈・違反・index | `parse_validator_output` の中の処理 | `parse_validator_output` の中の処理を切り出し、2 つの関数で共有する（`_position` は `index` を位置にする新規の処理） |

@@ -97,7 +97,12 @@ def write_docs(
         if request.atomic:
             check_read_only(source, session.docs, request.operations)
         applied = apply_operations(
-            session, checker, request.operations, seen.last_read(key, source.id), now
+            session,
+            checker,
+            request.operations,
+            seen.last_read(key, source.id),
+            now,
+            atomic=request.atomic,
         )
         results = applied.results
         if applied.failures and request.atomic:

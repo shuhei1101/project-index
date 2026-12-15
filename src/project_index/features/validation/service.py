@@ -19,7 +19,11 @@ from project_index.features.validation.rules import (
     check_related,
     check_schema,
 )
-from project_index.features.validation.scripts import parse_validator_output
+from project_index.features.validation.scripts import (
+    batch_validator_input,
+    parse_batch_validator_output,
+    parse_validator_output,
+)
 from project_index.shared.child_process import ScriptError
 from project_index.shared.errors import Violation
 from project_index.shared.hashing import value_hash
@@ -30,7 +34,7 @@ if TYPE_CHECKING:
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import Document
     from project_index.features.sources.schema_ref import SchemaRef
-    from project_index.features.sources.types import ScriptEntry
+    from project_index.features.sources.types import ScriptEntry, ServedSource
     from project_index.shared.deadline import Deadline
     from project_index.shared.json_types import YamlMapping
 
@@ -82,6 +86,39 @@ class DocumentChecker:
         env: Mapping[str, str | None] | None = None,
     ) -> tuple[list[Violation], bool]:
         """検査のスクリプト 1 つを動かし、違反と、動かせたかを返す。"""
+        stdout, failure = self._run_script(target, document.body, validator_id, deadline, env)
+        if failure is not None:
+            return [failure], False
+        return parse_validator_output(stdout, validator_id=validator_id), True
+
+    def _run_batch(
+        self,
+        target: Target,
+        documents: Sequence[Document],
+        validator_id: str,
+        deadline: Deadline | None = None,
+        *,
+        env: Mapping[str, str | None] | None = None,
+    ) -> tuple[list[list[Violation]], bool]:
+        """`input: documents` の検査のスクリプト 1 つを、文書の配列を標準入力にして 1 回動かす。"""
+        stdin = batch_validator_input(documents)
+        stdout, failure = self._run_script(target, stdin, validator_id, deadline, env)
+        if failure is not None:
+            return [[failure] for _ in documents], False
+        return (
+            parse_batch_validator_output(stdout, validator_id=validator_id, count=len(documents)),
+            True,
+        )
+
+    def _run_script(
+        self,
+        target: Target,
+        stdin: str,
+        validator_id: str,
+        deadline: Deadline | None,
+        env: Mapping[str, str | None] | None,
+    ) -> tuple[str, Violation | None]:
+        """検査のスクリプトを動かし、標準出力と、動かせなかったときの違反を返す。"""
         entry = target.source.script("validators", validator_id)
         # 書き込みの期限がある: 過ぎていれば動かさず、制限時間を残りの時間で切る
         if deadline is not None:
@@ -91,7 +128,7 @@ class DocumentChecker:
             result = run_script_at(
                 entry.run,
                 cwd=target.config_base,
-                stdin=document.body,
+                stdin=stdin,
                 timeout_sec=timeout_sec,
                 at=script_at(target),
                 env=env,
@@ -102,10 +139,10 @@ class DocumentChecker:
                 deadline.check()
             message = " ".join(error.reason.split())
             rule = f"{validator_id}: 検査を実行できませんでした（{message}）"
-            return [Violation(path="$", rule=rule)], False
+            return "", Violation(path="$", rule=rule)
         if deadline is not None:
             deadline.check()
-        return parse_validator_output(result.stdout, validator_id=validator_id), True
+        return result.stdout, None
 
     def check(
         self,
@@ -116,8 +153,12 @@ class DocumentChecker:
         new: bool = False,
         deadline: Deadline | None = None,
         stamps: ScriptStamps | None = None,
+        defer_batch: bool = False,
     ) -> list[Violation]:
-        """スキーマ・ID の形・関連の種類・`validators[]` を順に通す。"""
+        """スキーマ・ID の形・関連の種類・`validators[]` を順に通す。
+
+        `defer_batch` のときは `input: documents` の行を実行しない（呼び出し元が `check_batch` でまとめて実行する）。
+        """
         source = target.source
         table = source.table(document.kind)
         # SQLite の表の行: データを持つアプリの行をそのまま配信し、スキーマも検査も持たない
@@ -135,12 +176,14 @@ class DocumentChecker:
             )
         violations.extend(check_related(document.metadata, source.config.related_types))
         for validator_id in table.validators:
-            if on in source.script("validators", validator_id).on:
-                violations.extend(
-                    self._validate(
-                        target, document, validator_id, on=on, deadline=deadline, stamps=stamps
-                    )
+            entry = source.script("validators", validator_id)
+            if on not in entry.on or (defer_batch and entry.input == "documents"):
+                continue
+            violations.extend(
+                self._validate(
+                    target, document, validator_id, on=on, deadline=deadline, stamps=stamps
                 )
+            )
         return violations
 
     def check_delete(
@@ -157,13 +200,41 @@ class DocumentChecker:
         env = {VALIDATE_ON_ENV: "delete", DELETE_IDS_ENV: "\n".join(delete_ids)}
         violations: list[Violation] = []
         for validator_id in table.validators:
-            # 削除の時点を持たない検査は実行しない（スキーマ・ID の形・関連の種類も検査しない）
-            if "delete" not in source.script("validators", validator_id).on:
+            entry = source.script("validators", validator_id)
+            # 削除の時点を持たない検査は実行しない（スキーマ・ID の形・関連の種類も検査しない）。
+            # `input: documents` の行は呼び出し元が `check_batch` でまとめて実行する
+            if "delete" not in entry.on or entry.input == "documents":
                 continue
             # 削除の検査はキャッシュしない
             found, _ = self._run_validator(target, document, validator_id, deadline, env=env)
             violations.extend(found)
         return violations
+
+    def check_batch(
+        self,
+        target: Target,
+        documents: Sequence[Document],
+        *,
+        on: Literal["write", "delete"],
+        delete_ids: Sequence[str] = (),
+        deadline: Deadline | None = None,
+    ) -> list[list[Violation]]:
+        """`input: documents` の `validators[]` の行を、行ごとに文書をまとめて 1 回だけ起動する。"""
+        positions = _batch_positions(target.source, documents, on)
+        env = (
+            {VALIDATE_ON_ENV: "delete", DELETE_IDS_ENV: "\n".join(delete_ids)}
+            if on == "delete"
+            else None
+        )
+        found: list[list[Violation]] = [[] for _ in documents]
+        for validator_id, indexes in positions.items():
+            # まとめての検査はキャッシュしない
+            results, _ = self._run_batch(
+                target, [documents[index] for index in indexes], validator_id, deadline, env=env
+            )
+            for index, violations in zip(indexes, results, strict=True):
+                found[index].extend(violations)
+        return found
 
     def _validate(
         self,
@@ -191,7 +262,12 @@ class DocumentChecker:
                     self._read_cache.move_to_end(key)
             if cached is not None:
                 return cached
-        found, ran = self._run_validator(target, document, validator_id, deadline)
+        # `input: documents` の行は、要素 1 件の文書の並びで起動する（読み取りの時点）
+        if target.source.script("validators", validator_id).input == "documents":
+            results, ran = self._run_batch(target, [document], validator_id, deadline)
+            found = results[0]
+        else:
+            found, ran = self._run_validator(target, document, validator_id, deadline)
         # 動かせなかった結果はキャッシュしない
         if key is not None and ran:
             with self._lock:
@@ -253,6 +329,23 @@ class DocumentChecker:
         """読み取りの結果のキャッシュを捨てる。"""
         with self._lock:
             self._read_cache.clear()
+
+
+def _batch_positions(
+    source: ServedSource, documents: Sequence[Document], on: Literal["write", "delete"]
+) -> dict[str, list[int]]:
+    """`input: documents` の検査の ID ごとに、まとめる文書の位置を並べる（種類の違う文書も同じ ID ならまとめる）。"""
+    positions: dict[str, list[int]] = {}
+    for position, document in enumerate(documents):
+        table = source.table(document.kind)
+        # SQLite の表の行は検査しない
+        if table.sqlite is not None:
+            continue
+        for validator_id in table.validators:
+            entry = source.script("validators", validator_id)
+            if entry.input == "documents" and on in entry.on:
+                positions.setdefault(validator_id, []).append(position)
+    return positions
 
 
 def _cached_stamp(target: Target, entry: ScriptEntry, stamps: ScriptStamps | None) -> str:

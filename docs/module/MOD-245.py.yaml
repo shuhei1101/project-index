@@ -79,4 +79,39 @@ functions:
     returns:
       type: tuple[Document, list[UncheckedKey]]
       description: 新しい内容を文書にして検査し、通れば記録する（点検できなかった Markdown のキーも返却する）
+    process: |-
+      1. 新規の内容から文書を作る。作れない場合、`ValidationFailedError` を送出する
+      2. `path`・`text`・`bodies`・`previous`・`new`・`index`・`doc_id` のハッシュが `session.check_results` にあれば、記録した違反と点検できなかったキーを使用し、手順 3・4 を飛ばす（`atomic` でない適用し直しの周回で、同じ内容の文書の検査を再び起動しない）
+      3. `checker.check` を `on="write"`・`defer_batch=True` で呼ぶ（`input: documents` の行は [操作の適用](id:MOD-254#functions[apply_operations]) が全ての操作の後にまとめて実行する）。値の無いフローのエントリの違反を加える
+      4. 違反が無ければ、変えた Markdown の値を mdmark の点検で確認する。違反と点検できなかったキーを手順 2 のハッシュで `session.check_results` に記録する（mdmark を期限や制限時間で止めた場合は記録しない）
+      5. 違反があれば、スキーマの説明を添えて `ValidationFailedError` を送出する。無ければ作業状態に記録して、文書と点検できなかったキーを返却する
+    unit_tests:
+      - name: test_check_and_commit_when_same_input
+        case: 正常
+        summary: 同じ入力の検査の結果を使い回す
+        condition: 同じ `session` で、同じ `path`・`text`・`previous` を 2 回。間で `session.restore` で 1 回目の前の控えへ戻す
+        mock: 文書の検査（`check`・`check_markdown` の呼び出しを記録し、違反なしを返却する偽物）
+        expected: '`check`・`check_markdown` が 1 回ずつ呼ばれ、2 回とも同じ文書と点検できなかったキーを返却して作業状態に記録する'
+        exception: '-'
+      - name: test_check_and_commit_when_same_input_violation
+        case: 異常
+        summary: 同じ入力の違反も使い回す
+        condition: 同じ入力を 2 回。`check` が違反 1 件を返却する
+        mock: 文書の検査（偽物）
+        expected: 2 回とも `ValidationFailedError`。`check` は 1 回だけ呼ばれる
+        exception: 検査の違反がある
+      - name: test_check_and_commit_when_text_differs
+        case: 正常
+        summary: 内容が違えば検査し直す
+        condition: 同じ `path` で `text` だけが違う 2 回
+        mock: 文書の検査（偽物）
+        expected: '`check` が 2 回呼ばれる'
+        exception: '-'
 visibility: internal
+test_files:
+  - tests/unit/project_index/features/write/test_document_check.py
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 内部の関数 `_check_document` | 検査・点検・記録 | `check_and_commit` の中の処理 | `check_and_commit` の中の手順 3・4 を切り出す（同じ入力の結果があるときに飛ばすため） |

@@ -29,6 +29,7 @@ from project_index.shared.errors import (
     ProjectIndexError,
     ReadOnlyKindError,
     ValidationFailedError,
+    Violation,
     WriteDeadlineExceededError,
 )
 
@@ -217,11 +218,49 @@ def apply_operations(
     operations: list[Operation],
     last_reads: Mapping[str, LastRead],
     now: datetime,
+    *,
+    atomic: bool = True,
 ) -> AppliedOperations:
-    """操作を順に当てる。失敗した操作は `failed` の行にして次へ進む。"""
+    """操作を順に当て、全ての操作の後にまとめての入力の検査を実行する。失敗した操作は `failed` の行にして次へ進む。
+
+    `atomic` でないときは、まとめての入力の検査に合格しない操作を除いて適用し直す。
+    """
+    initial = session.snapshot()
+    excluded: dict[int, ValidationFailedError] = {}
+    while True:
+        applied, written = _apply_each(
+            session, checker, operations, last_reads, now, excluded=excluded
+        )
+        found = _batch_failures(session, checker, written)
+        if not found:
+            return applied
+        if atomic:
+            _mark_failed(applied, operations, found)
+            return applied
+        # 違反のあった操作を除外して、最初の状態から適用し直す
+        session.restore(initial)
+        excluded.update(found)
+
+
+def _apply_each(
+    session: WriteSession,
+    checker: DocumentChecker,
+    operations: list[Operation],
+    last_reads: Mapping[str, LastRead],
+    now: datetime,
+    *,
+    excluded: Mapping[int, ValidationFailedError],
+) -> tuple[AppliedOperations, dict[str, tuple[int, Document]]]:
+    """操作を順に当て、結果と、書き換えた文書（文書の ID → 操作の添字と文書）を返す。"""
     applied = AppliedOperations()
     created_ids: set[str] = set()
+    # 文書の ID → 最後に書き換えた操作の添字と文書
+    written: dict[str, tuple[int, Document]] = {}
     for index, operation in enumerate(operations):
+        # まとめての入力の検査で除外した操作: 適用せずに失敗にする
+        if index in excluded:
+            _append_failure(applied, operation, index, excluded[index])
+            continue
         # 複数の文書を書き換える操作は、途中で失敗したら操作の前の状態へ戻す
         snapshot = session.snapshot()
         try:
@@ -231,21 +270,96 @@ def apply_operations(
             raise
         except ProjectIndexError as error:
             session.restore(snapshot)
-            applied.failures.append((index, error))
-            applied.results.append(
-                WriteResultItem(
-                    index=index,
-                    id=None if isinstance(operation, ReplaceTextOp) else operation.id,
-                    status="failed",
-                    errors=prefixed_violations(index, error),
-                )
-            )
+            _append_failure(applied, operation, index, error)
             continue
         for item, table in done:
             applied.results.append(item)
             applied.ids.append(item.id or "")
             applied.tables.append(table)
-    return applied
+            document = session.docs.get(item.id or "")
+            if document is not None:
+                written[document.id] = (index, document)
+    return applied, written
+
+
+def _append_failure(
+    applied: AppliedOperations, operation: Operation, index: int, error: ProjectIndexError
+) -> None:
+    """失敗した操作を `failures` と `failed` の結果の行に加える。"""
+    applied.failures.append((index, error))
+    applied.results.append(
+        WriteResultItem(
+            index=index,
+            id=None if isinstance(operation, ReplaceTextOp) else operation.id,
+            status="failed",
+            errors=prefixed_violations(index, error),
+        )
+    )
+
+
+def _batch_failures(
+    session: WriteSession, checker: DocumentChecker, written: Mapping[str, tuple[int, Document]]
+) -> dict[int, ValidationFailedError]:
+    """書き換えた文書をまとめての入力の検査にかけ、違反のあった操作の添字ごとに例外をまとめる。"""
+    if not written:
+        return {}
+    entries = list(written.values())
+    results = checker.check_batch(
+        session.target,
+        [document for _, document in entries],
+        on="write",
+        deadline=session.deadline,
+    )
+    grouped: dict[int, list[Violation]] = {}
+    for (index, _), violations in zip(entries, results, strict=True):
+        if violations:
+            grouped.setdefault(index, []).extend(violations)
+    return {
+        index: ValidationFailedError(
+            message=f"検査に通らない操作があります: {len(violations)} 件", violations=violations
+        )
+        for index, violations in grouped.items()
+    }
+
+
+def _mark_failed(
+    applied: AppliedOperations,
+    operations: list[Operation],
+    found: Mapping[int, ValidationFailedError],
+) -> None:
+    """まとめての入力の検査に合格しない操作の結果の行を `failed` に置き換える。"""
+    results: list[WriteResultItem] = []
+    ids: list[str] = []
+    tables: list[DocumentTable] = []
+    # `ids`・`tables` は成功した結果の行と同じ順に並ぶ
+    successes = iter(zip(applied.ids, applied.tables, strict=True))
+    for item in applied.results:
+        if item.status == "failed":
+            results.append(item)
+            continue
+        doc_id, table = next(successes)
+        if item.index in found:
+            continue
+        results.append(item)
+        ids.append(doc_id)
+        tables.append(table)
+    for index in sorted(found):
+        error = found[index]
+        applied.failures.append((index, error))
+        operation = operations[index]
+        results.append(
+            WriteResultItem(
+                index=index,
+                id=None if isinstance(operation, ReplaceTextOp) else operation.id,
+                status="failed",
+                errors=prefixed_violations(index, error),
+            )
+        )
+    applied.failures.sort(key=lambda failure: failure[0])
+    results.sort(key=lambda item: item.index)
+    applied.results = results
+    applied.ids = ids
+    applied.tables = tables
 
 
 def apply_one(
