@@ -110,3 +110,8 @@ functions:
 visibility: internal
 test_files:
   - tests/unit/project_index/features/write/test_document_check.py
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 内部の関数 `_check_document` | 検査・点検・記録 | `check_and_commit` の中の処理 | `check_and_commit` の中の手順 3・4 を切り出す（同じ入力の結果があるときに飛ばすため） |

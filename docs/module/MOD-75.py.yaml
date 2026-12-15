@@ -657,4 +657,5 @@ notes:
     | --- | --- | --- | --- |
     | `check_batch` | まとめて・検査・batch・複数の文書 | `check`・`check_delete`（どちらも文書 1 件） | 別に新規作成する（入力が文書の並びで、戻り値が文書ごとの並びになる） |
     | `_run_batch` | スクリプトの実行・検査を動かす | `_run_validator` | 別に新規作成する（標準入力と出力の解釈が違う。広げると入力の形式で分岐する引数が増える） |
+    | 内部のメソッド `_run_script` | スクリプトの実行・期限・制限時間 | `_run_validator` の中の処理 | `_run_validator` の中の期限の確認・起動・失敗の違反を切り出し、`_run_validator`・`_run_batch` で共有する |
     | `check` の `defer_batch` | 後に回す・まとめて | `check` の `on` | 既存を広げる（書き込みの検査で `input: documents` の行だけを除外する） |

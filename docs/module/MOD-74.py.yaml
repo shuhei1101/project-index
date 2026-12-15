@@ -177,3 +177,4 @@ notes:
     | --- | --- | --- | --- |
     | `batch_validator_input` | 標準入力・JSON・まとめて・batch・stdin | [scripts.py](id:MOD-74) の `parse_validator_output`（出力の解釈で、入力は作らない）・[検査の service.py](id:MOD-75) の `_run_validator`（`document.body` をそのまま指定） | 別に新規作成する（入力の JSON を作る既存が無い） |
     | `parse_batch_validator_output` | 出力の解釈・違反・index・添字 | `parse_validator_output` | 別に新規作成する（出力が文書ごとの並びで型が違う）。要素 1 件の違反の組み立ては既存と共有する |
+    | 内部の関数 `_parse_items`・`_invalid_output`・`_violation`・`_position` | 解釈・違反・index | `parse_validator_output` の中の処理 | `parse_validator_output` の中の処理を切り出し、2 つの関数で共有する（`_position` は `index` を位置にする新規の処理） |

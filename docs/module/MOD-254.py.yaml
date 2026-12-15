@@ -371,3 +371,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `apply_operations` の `atomic` | atomic・まとめて・失敗・やり直し | [delete_apply.py](id:MOD-255) の削除の時点の検査の繰り返し（違反の出た文書を除いて検査し直す） | 既存を広げる（`apply_operations` に引数を追加する。削除の繰り返しとは対象が操作と文書で違うため共有しない） |
+    | 内部の関数 `_apply_each`・`_append_failure`・`_batch_failures`・`_mark_failed` | 操作の適用・失敗の行・まとめての検査 | `apply_operations` の中の処理（`failed` の行の組み立て） | `apply_operations` の中の処理を切り出す（手順 2〜4 を周回ごとに繰り返すため。`failed` の行の組み立ては `_append_failure` で共有する） |
