@@ -37,7 +37,7 @@ docs:
 scope_out:
   - item: knowledge の knowledge-checks を、まとめての入力に対応させる
     reason: knowledge のリポジトリの変更で、この PR は project-index 側の起動の仕組みだけを変える。knowledge 側の読み込み直しは knowledge#673 で修正する
-    plan: to_file
+    plan: knowledge#674
   - item: '読み取り（on: read）の検査をまとめての起動にする'
     reason: 要望は書き込みの複数の文書で、読み取りは 1 件ずつ返却してキャッシュする
     plan: none
