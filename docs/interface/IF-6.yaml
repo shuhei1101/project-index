@@ -3005,6 +3005,75 @@ flows:
       - '1・2・4 回目は `isError: true` の `InvalidArgumentError` で、添字 0 と受けない理由を返却する。3 回目は `isError: true` で、ツールの引数の検証が `update` の `content` を持てないキーとして返却する'
       - 文書 1 と文書 4 のファイルは変わらない
     test: test_error_when_replace_content_invalid_argument
+  - name: 正常系（まとめての入力の検査）
+    summary: '`input: documents` の `validators[]` の行を、1 回の呼び出しで検査する全ての文書をまとめて 1 回だけ起動し、`input` を省いた行は今と同じく文書ごとに起動する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: まとめての入力の検査
+        description: 'sample の種類の `validators[]` に、`input: documents` の行 `batch` を配置する。スクリプトは起動するたびに一時のファイルへ標準入力の配列の要素の数を 1 行追記し、`[]` を出して終了する'
+      - name: 1 件ずつの検査
+        description: 同じ種類の `validators[]` に、`input` を省いた行 `single` を配置する。スクリプトは起動するたびに別の一時のファイルへ 1 行追記し、`[]` を出して終了する
+      - name: 入力
+        description: ワークツリー x の文書 1・文書 2・文書 3 の `update` 3 件
+    flow: |-
+      <!-- map: {"title": "正常系（まとめての入力の検査）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant V as 検査のスクリプト
+        participant WT as ワークツリー x
+
+        C->>T: worktree: x, operations: update 3 件
+        T->>T: 全ての操作を当て、3 件の文書をスキーマで検査する
+        T->>V: batch を 1 回起動する（標準入力に 3 件の文書の配列）
+        V-->>T: []
+        T->>V: single を文書ごとに 3 回起動する（標準入力に文書 1 件の YAML）
+        V-->>T: []
+        T->>WT: 3 件の文書を書き込む
+        T-->>C: applied: true、3 件の updated
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`applied: true` で、`results` の 3 件が `updated`'
+      - '`batch` の一時のファイルが `3` の 1 行だけ（起動が 1 回で、配列の要素が 3 件）'
+      - '`single` の一時のファイルが 3 行'
+    test: test_normal_when_batch_validator
+  - name: 異常系（まとめての入力の検査の違反・ValidationFailedError）
+    summary: '`input: documents` の行の違反を、`index` が指す文書の操作の添字に振り分ける'
+    setup:
+      - name: Mock
+        description: なし
+      - name: まとめての入力の検査
+        description: 'sample の種類の `validators[]` に、`input: documents` の行 `batch` を配置する。スクリプトは標準入力の配列のうち `body` の `name` が `NG` の要素ごとに `{index: {要素の位置}, path: name, rule: NG は使用できない}` を出す'
+      - name: 入力
+        description: ワークツリー x の `update` 3 件で、添字 1 の操作だけが文書 2 の `name` を `NG` に `set` する
+        notes: '`atomic` は 1 回目が既定（`true`）、2 回目が `false`'
+    flow: |-
+      <!-- map: {"title": "異常系（まとめての入力の検査の違反・ValidationFailedError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant V as 検査のスクリプト
+
+        C->>T: worktree: x, operations: update 3 件
+        T->>V: batch を 1 回起動する（標準入力に 3 件の文書の配列）
+        V-->>T: [{index: 1, path: name, rule: NG は使用できない}]
+        T->>T: index 1 の文書を書き換える操作（添字 1）の違反にする
+        T-->>C: isError（添字 1・name・batch: NG は使用できない）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '1 回目は `isError: true` で `ValidationFailedError`、違反は添字 1・パス `name`・決まり `batch: NG は使用できない` の 1 件だけ'
+      - 1 回目はワークツリー x の 3 件の文書がどれも書き換わらない
+      - '2 回目（`atomic: false`）は `results` の添字 0・2 が `updated`、添字 1 が `failed` で同じ違反を持ち、文書 1・文書 3 だけが書き換わる'
+    test: test_error_when_batch_validator_failed
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -3605,6 +3674,18 @@ constraints:
   - item: 本文の文字列の置き換え
     constraint: '`replace` の `content` は、1 ファイル 1 文書の行の YAML の文書だけで受ける。`content` をディスクのファイルを読み込むときと同じ読み込みで解析し、解析した文書を `data` の `replace` と同じ検査（スキーマ・`validators[]`・mdmark の点検・`expected_version`・直コミットの許可と秘密の値の検査）に合格させてから、ファイルに `content` の文字列をそのまま書き込む。YAML として読み込めない `content` は、パスを `content`、決まりを `YAML として読み込めない（{行} 行目 {列} 列目: {理由}）` にした違反にする'
     notes: '`content` のキーは種類の列名として扱い、制約「共通のキー名」の読み替えをしない。制約「日時の付与」で `created`・`updated` を付ける文書は、`content` を往復編集で読み込んで 2 つのキーだけを書き換えて書き出し、ほかの箇所は制約「変更していない項目の書き出し」のとおり `content` のまま残す'
+  - item: まとめての入力の検査
+    constraint: '`input: documents` の `validators[]` の行は、書き込みの時点（`on` に `write`）で検査する全ての文書（操作の対象と、`rename` の参照元・`replace_text` で置換した文書）のうち、種類の行の `validators[]` にその行の ID を持つ文書を、配信元ごとに 1 回の起動へまとめる。`input` を省いた行と `input: document` の行は、今と同じく文書ごとに起動し、標準入力に文書 1 件の YAML を指定する'
+    notes: 種類の違う文書も、同じ行を指すなら 1 回にまとめる。スキーマ・ID の形式・関連の種類の検査と mdmark の点検は今と同じく文書ごとに実行する
+  - item: まとめての入力の標準入力
+    constraint: '標準入力に JSON の配列を指定する。要素は文書 1 件ごとの `{"id": 文書の ID, "kind": 種類, "body": 文書の YAML（`input: document` の行の標準入力と同じ文字列）}` で、並びは操作の添字の順。環境変数は `input: document` の行と同じ'
+  - item: まとめての入力の標準出力
+    constraint: '標準出力は `input: document` の行と同じ違反の配列の JSON で、違反ごとに標準入力の配列の位置（0 始まり）を `index` に持たせる。`index` が指す文書の違反にし、その文書を書き換える操作の添字で返却する。`index` が無い・整数でない・配列の範囲外の違反と、出力が違反の配列の JSON でないときは、まとめた全ての文書の違反にする'
+    notes: '決まりの頭に `{行の ID}: ` を付けるのは `input: document` の行と同じ'
+  - item: まとめての入力の制限時間と失敗
+    constraint: 'まとめての起動の制限時間は、`input: document` の行の 1 回の起動と同じく `script_timeout_sec` と書き込みの期限までの残りの時間の短い方。制限時間で止めたときと起動できなかったときは、まとめた全ての文書の違反にし、期限で止めたときは `WriteDeadlineExceededError` にする'
+  - item: 読み取りの時点のまとめての入力
+    constraint: '`input: documents` の行を読み取りの時点（`on` に `read`）で実行するときは、文書ごとに要素 1 件の配列を標準入力に指定して起動し、読み取りの結果のキャッシュは今と同じく文書ごとに持つ'
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ]

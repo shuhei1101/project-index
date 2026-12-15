@@ -769,6 +769,9 @@ constraints:
   - item: 削除の前の検査
     constraint: 'バージョン・参照・権限を確認した後、ファイルを削除する前に、`targets` の文書ごとに、その文書の種類の行の `validators[]` のうち `on` に `delete` を持つものを実行する。標準入力にその文書の YAML、環境変数 `PROJECT_INDEX_VALIDATE_ON` に `delete`、`PROJECT_INDEX_DELETE_IDS` に `targets` のうちバージョン・参照・権限の確認に合格した全ての文書の `id`（1 行に 1 件）を指定する。違反はその文書の添字の違反にし、`atomic: true` は 1 件でもあれば何も削除しない。`atomic: false` は、違反のあった文書を `failed` にして `PROJECT_INDEX_DELETE_IDS` から除き、残る文書の検査をやり直す。新規の違反が出なくなるまで繰り返し、最後まで違反の無かった文書だけを削除する'
     notes: 'やり直しは、`failed` になった文書が消える前提で通った文書を削除しないため（例: a が b を、d が a を `ref` で埋め込み、`targets` が a と b のとき、a が `failed` になれば b もやり直しで違反になり削除しない）。やり直しは最大で `targets` の件数の回数で、全ての回を書き込みの期限の中で終える。制限時間は `write_docs` と同じく `script_timeout_sec` と書き込みの期限までの残りの時間の短い方'
+  - item: まとめての入力の削除の検査
+    constraint: '`on` に `delete` を持つ `input: documents` の `validators[]` の行は、削除の時点の検査の 1 周ごとに、その行を持つ種類の `targets` の文書をまとめて 1 回だけ起動する。標準入力・標準出力・制限時間は [文書の書き込み](id:IF-6) の制約「まとめての入力の標準入力」「まとめての入力の標準出力」「まとめての入力の制限時間と失敗」と同じで、環境変数 `PROJECT_INDEX_VALIDATE_ON`・`PROJECT_INDEX_DELETE_IDS` は `input: document` の行と同じ値を指定する。`index` が指す文書の添字の違反にする'
+    notes: 参照を除外して書き換える文書の書き込みの時点の検査も、[文書の書き込み](id:IF-6) の制約「まとめての入力の検査」と同じく、書き換える全ての文書を 1 回の起動へまとめる
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ（参照も外して消す）]
