@@ -156,18 +156,32 @@ def _apply_unlinks(
 ) -> None:
     """参照元の `related` から消す文書を指す行を除き、検査に通れば記録する。"""
     target = session.target
+    unlinked: list[Document] = []
     for referrer_id, removed in unlink_plan.items():
         referrer = session.docs[referrer_id]
         table = target.source.table(referrer.kind)
         path, text = _unlink(session, referrer, removed)
         changed = new_document(session.build(path, text, table), referrer.record_index, referrer.id)
-        violations = checker.check(target, changed, on="write", deadline=session.deadline)
+        # `input: documents` の行は、全ての参照元を記録した後にまとめて実行する
+        violations = checker.check(
+            target, changed, on="write", deadline=session.deadline, defer_batch=True
+        )
         if violations:
             raise ValidationFailedError(
                 message=f"検査に通らない操作があります: {len(violations)} 件",
                 violations=violations,
             )
         session.commit(path, text, table)
+        unlinked.append(changed)
+    if not unlinked:
+        return
+    results = checker.check_batch(target, unlinked, on="write", deadline=session.deadline)
+    violations = [violation for found in results for violation in found]
+    if violations:
+        raise ValidationFailedError(
+            message=f"検査に通らない操作があります: {len(violations)} 件",
+            violations=violations,
+        )
 
 
 @dataclass
@@ -266,11 +280,18 @@ def _delete_violations(
 ) -> list[tuple[Document, ValidationFailedError]]:
     """残りの文書を全て削除する前提で、削除の時点の検査に通らない文書と違反を返す。"""
     delete_ids = [document.id for document in remaining]
+    # `input: documents` の行は、残りの文書をまとめて 1 回だけ起動する
+    batch = checker.check_batch(
+        session.target, remaining, on="delete", delete_ids=delete_ids, deadline=session.deadline
+    )
     found: list[tuple[Document, ValidationFailedError]] = []
-    for document in remaining:
-        violations = checker.check_delete(
-            session.target, document, delete_ids=delete_ids, deadline=session.deadline
-        )
+    for document, batch_violations in zip(remaining, batch, strict=True):
+        violations = [
+            *checker.check_delete(
+                session.target, document, delete_ids=delete_ids, deadline=session.deadline
+            ),
+            *batch_violations,
+        ]
         if violations:
             error = ValidationFailedError(
                 message=f"削除の時点の検査に通らない文書があります: {document.id}",

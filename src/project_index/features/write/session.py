@@ -20,6 +20,7 @@ from project_index.features.documents.types import Document
 from project_index.features.sources.types import (
     DocumentTable,
 )
+from project_index.features.validation.markdown import UncheckedKey
 from project_index.shared.deadline import Deadline
 from project_index.shared.errors import (
     InvalidArgumentError,
@@ -80,6 +81,10 @@ class Snapshot:
     markdown_stopped: str | None
 
 
+# 文書ごとの検査の結果（違反と点検できなかったキー）
+type CheckResult = tuple[list[Violation], list[UncheckedKey]]
+
+
 @dataclass
 class WriteSession:
     """1 回の書き込み・削除の作業状態（今の文書と、書き込み前の新しい内容）。"""
@@ -95,6 +100,9 @@ class WriteSession:
     markdown_stopped: str | None = None
     # 書き込みの期限（文書の MCP から呼ばれたときだけ）。検査と点検の制限時間を切る
     deadline: Deadline | None = None
+    # 検査と記録の入力のハッシュ → 違反と点検できなかったキー。`snapshot`・`restore` の対象にしない
+    # （`atomic` でない適用し直しの周回で使い回す）
+    check_results: dict[str, CheckResult] = field(default_factory=dict[str, "CheckResult"])
 
     def __post_init__(self) -> None:
         self.docs = {document.id: document for document in self.store.load(self.target).documents}

@@ -120,6 +120,8 @@ class ScriptEntry(BaseModel):
     on: list[Literal["read", "write", "delete"]] = Field(default_factory=lambda: ["write"])
     # `converters[]` だけが使う。False の行の変換は変換の結果のキャッシュを参照も保存もしない
     cache: bool = True
+    # `validators[]` だけが使う。`documents` の行は、1 回の呼び出しで検査する文書をまとめて 1 回だけ起動する
+    input: Literal["document", "documents"] = "document"
 
 
 class DirectCommitConfig(BaseModel):

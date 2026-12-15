@@ -9,6 +9,7 @@ from project_index.shared.errors import (
     ValidationFailedError,
     Violation,
 )
+from project_index.shared.hashing import value_hash
 from project_index.shared.narrowing import is_dict, is_list
 from project_index.shared.yaml_io import (
     ItemPath,
@@ -51,23 +52,15 @@ def check_and_commit(
             violations=[Violation(path="$", rule="文書として読み込めません")],
         )
     document = new_document(documents, index, doc_id)
-    violations = [
-        *checker.check(session.target, document, on="write", new=new, deadline=session.deadline),
-        *_flow_violations(text, _worktree_text(session, path), table, document),
-    ]
-    unchecked: list[UncheckedKey] = []
-    # 検査に通った文書だけ、変えた Markdown の値を mdmark の点検に通す
-    if not violations:
-        markdown = checker.check_markdown(
-            session.target,
-            document,
-            previous=previous,
-            stopped=session.markdown_stopped,
-            deadline=session.deadline,
+    key = value_hash([path, text, bodies, previous, new, index, doc_id])
+    cached = session.check_results.get(key)
+    # 同じ入力の検査の結果がある（`atomic` でない適用し直しの周回）: 検査を再び起動しない
+    if cached is not None:
+        violations, unchecked = list(cached[0]), list(cached[1])
+    else:
+        violations, unchecked = _check_document(
+            session, checker, table, path, text, document, new=new, previous=previous, key=key
         )
-        session.markdown_stopped = markdown.stopped
-        violations = markdown.violations
-        unchecked = markdown.unchecked
     if violations:
         # スキーマの違反に、違反した項目のスキーマの説明を添える
         schema = checker.store.row_schema(session.target, document.kind)
@@ -80,6 +73,52 @@ def check_and_commit(
     session.bodies.update(bodies or {})
     session.commit(path, text, table)
     return document, unchecked
+
+
+def _check_document(
+    session: WriteSession,
+    checker: DocumentChecker,
+    table: DocumentTable,
+    path: str,
+    text: str,
+    document: Document,
+    *,
+    new: bool,
+    previous: YamlMapping | None,
+    key: str,
+) -> tuple[list[Violation], list[UncheckedKey]]:
+    """文書を検査し、変えた Markdown の値を点検して、結果を作業状態に記録する。"""
+    # `input: documents` の行は、操作の適用が全ての操作の後にまとめて実行する
+    violations = [
+        *checker.check(
+            session.target,
+            document,
+            on="write",
+            new=new,
+            deadline=session.deadline,
+            defer_batch=True,
+        ),
+        *_flow_violations(text, _worktree_text(session, path), table, document),
+    ]
+    unchecked: list[UncheckedKey] = []
+    stopped = False
+    # 検査に通った文書だけ、変えた Markdown の値を mdmark の点検に通す
+    if not violations:
+        markdown = checker.check_markdown(
+            session.target,
+            document,
+            previous=previous,
+            stopped=session.markdown_stopped,
+            deadline=session.deadline,
+        )
+        session.markdown_stopped = markdown.stopped
+        stopped = markdown.stopped is not None
+        violations = markdown.violations
+        unchecked = markdown.unchecked
+    # mdmark を止めた結果は、次の周回で点検し直すため記録しない
+    if not stopped:
+        session.check_results[key] = (list(violations), list(unchecked))
+    return violations, unchecked
 
 
 def _flow_violations(
