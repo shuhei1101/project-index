@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import Document
     from project_index.features.sources.schema_ref import SchemaRef
-    from project_index.features.sources.types import ScriptEntry
+    from project_index.features.sources.types import ScriptEntry, ServedSource
     from project_index.shared.deadline import Deadline
     from project_index.shared.json_types import YamlMapping
 
@@ -220,18 +220,7 @@ class DocumentChecker:
         deadline: Deadline | None = None,
     ) -> list[list[Violation]]:
         """`input: documents` の `validators[]` の行を、行ごとに文書をまとめて 1 回だけ起動する。"""
-        source = target.source
-        # 検査の ID → まとめる文書の位置（種類の違う文書も同じ ID ならまとめる）
-        positions: dict[str, list[int]] = {}
-        for position, document in enumerate(documents):
-            table = source.table(document.kind)
-            # SQLite の表の行は検査しない
-            if table.sqlite is not None:
-                continue
-            for validator_id in table.validators:
-                entry = source.script("validators", validator_id)
-                if entry.input == "documents" and on in entry.on:
-                    positions.setdefault(validator_id, []).append(position)
+        positions = _batch_positions(target.source, documents, on)
         env = (
             {VALIDATE_ON_ENV: "delete", DELETE_IDS_ENV: "\n".join(delete_ids)}
             if on == "delete"
@@ -340,6 +329,23 @@ class DocumentChecker:
         """読み取りの結果のキャッシュを捨てる。"""
         with self._lock:
             self._read_cache.clear()
+
+
+def _batch_positions(
+    source: ServedSource, documents: Sequence[Document], on: Literal["write", "delete"]
+) -> dict[str, list[int]]:
+    """`input: documents` の検査の ID ごとに、まとめる文書の位置を並べる（種類の違う文書も同じ ID ならまとめる）。"""
+    positions: dict[str, list[int]] = {}
+    for position, document in enumerate(documents):
+        table = source.table(document.kind)
+        # SQLite の表の行は検査しない
+        if table.sqlite is not None:
+            continue
+        for validator_id in table.validators:
+            entry = source.script("validators", validator_id)
+            if entry.input == "documents" and on in entry.on:
+                positions.setdefault(validator_id, []).append(position)
+    return positions
 
 
 def _cached_stamp(target: Target, entry: ScriptEntry, stamps: ScriptStamps | None) -> str:
