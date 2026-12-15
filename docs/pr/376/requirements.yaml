@@ -19,19 +19,21 @@ docs:
   - page: docs/guide/設定.md
     new: false
     change: validators[] の行にまとめての入力を選ぶキーと、まとめての行の標準入力・出力を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:07.845900+00:00'
   - page: docs/guide/文書のMCP.md
     new: false
     change: write_docs・delete_docs の検査の説明に、まとめての入力に対応する行は 1 回の書き込みで 1 回だけ起動することを記載する
-    status: todo
-  - page: docs/guide/変更履歴.md
-    new: false
-    change: validators[] のまとめての入力の追加を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:07.845900+00:00'
   - page: schemas/project-index.schema.json
     new: false
     change: validators[] の行にまとめての入力を選ぶキーを宣言する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T09:59:07.845900+00:00'
 scope_out:
   - item: knowledge の knowledge-checks を、まとめての入力に対応させる
     reason: knowledge のリポジトリの変更で、この PR は project-index 側の起動の仕組みだけを変える。knowledge 側の読み込み直しは knowledge#673 で修正する

@@ -437,7 +437,7 @@
       }
     },
     "validators": {
-      "$ref": "#/$defs/scripts"
+      "$ref": "#/$defs/validators"
     },
     "converters": {
       "$ref": "#/$defs/converters"
@@ -477,6 +477,48 @@
                 "delete"
               ]
             }
+          }
+        }
+      }
+    },
+    "validators": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "run"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "run": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "on": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "read",
+                "write",
+                "delete"
+              ]
+            }
+          },
+          "input": {
+            "description": "`documents` の行は、1 回の書き込み・削除で検査する文書をまとめて 1 回だけ起動する",
+            "enum": [
+              "document",
+              "documents"
+            ],
+            "default": "document"
           }
         }
       }
