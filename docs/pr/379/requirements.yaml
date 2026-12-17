@@ -13,7 +13,9 @@ docs:
   - page: docs/guide/HTTPのAPI.md
     new: false
     change: 文書の一覧・文書の取得の応答の中身に、文書の種類の表示名（documents[].title。無ければ null）を加える
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:12:25.549826+00:00'
 scope_out:
   - item: AI Monitor の update_dev_docs_section が kindTitle を受け取って作業 PR の本文の表に表示すること
     reason: 利用する側の AI Monitor のリポジトリの変更で、shuhei1101/ai-monitor#3992 が受け持つ
