@@ -10,7 +10,7 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
       - name: サンプルの配信元
-        description: 種類 `design` の YAML 2 件（1 件目だけが `visibility` を持つ）と、管理用の YAML `files.yaml` の行の文書 1 件を `main` に持つ sample
+        description: '種類 `design` の YAML 2 件（1 件目だけが `visibility` を持つ）と、管理用の YAML `files.yaml` の行の文書 1 件を `main` に持つ sample。種類 `design` の `documents[]` の行は `title: 設計書` を持ち、`files.yaml` を指す種類の行は `title` を持たない'
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -26,9 +26,10 @@ flows:
       <!-- /map -->
     expected:
       - 200 で、`ref` が `main`、`documents` に 3 件が並ぶ
-      - 各要素が `id`・`path`・`kind`・`name`・`description`・`tags`・`visibility` を持ち、行の文書は `bodyPath` を持つ
+      - 各要素が `id`・`path`・`kind`・`kindTitle`・`name`・`description`・`tags`・`visibility` を持ち、行の文書は `bodyPath` を持つ
       - '`visibility` は文書の `visibility` の値で、文書が持たなければ `null`'
       - 各要素が `version` を持つ
+      - '`kindTitle` が、種類 `design` の要素は行の `title`（`設計書`）、`files.yaml` の行の文書は `null`'
     test: test_normal
   - name: 正常系（値を求める）
     summary: '`values` を指したときだけ、各文書の値を返す'
@@ -414,11 +415,15 @@ response:
     type: bool
     description: 配信元の設定の `documents[].search_exclude` に該当する文書か
     notes: 該当する文書は `true`、それ以外の文書と `search_exclude` を持たない行の文書は `false`。`search_docs` の `items[].excluded` と同じ判定
+  - name: documents[].kindTitle
+    type: str | None
+    description: 種類の表示名（配信中の配信元の設定の `documents[]` の行の `title`）
+    notes: 行が `title` を持たなければ `null`
 response_example: |-
   ```json
   {"ref": "main", "documents": [
-    {"id": "D-1", "path": "design/D-1.yaml", "kind": "design", "name": "タスクの保存", "description": "タスクの保存と取得", "tags": ["topic:task"], "visibility": "internal", "bodyPath": null, "version": "3f2a9c", "value": {"id": "D-1", "title": "タスクの保存", "links": [{"to": "D-2"}], "visibility": "internal"}, "commonKeys": {"id": "D-1", "name": "タスクの保存", "related": [{"to": "D-2"}], "alias_type": "term", "visibility": "internal"}},
-    {"id": "guide.md", "path": "files.yaml", "kind": "files_guide", "name": "使い方", "description": null, "tags": [], "visibility": "public", "bodyPath": "guide.md", "version": "8b41d0", "value": {"path": "guide.md", "name": "使い方", "visibility": "public"}, "commonKeys": {"name": "使い方", "path": "guide.md", "visibility": "public"}}
+    {"id": "D-1", "path": "design/D-1.yaml", "kind": "design", "kindTitle": "設計書", "name": "タスクの保存", "description": "タスクの保存と取得", "tags": ["topic:task"], "visibility": "internal", "bodyPath": null, "version": "3f2a9c", "value": {"id": "D-1", "title": "タスクの保存", "links": [{"to": "D-2"}], "visibility": "internal"}, "commonKeys": {"id": "D-1", "name": "タスクの保存", "related": [{"to": "D-2"}], "alias_type": "term", "visibility": "internal"}},
+    {"id": "guide.md", "path": "files.yaml", "kind": "files_guide", "kindTitle": null, "name": "使い方", "description": null, "tags": [], "visibility": "public", "bodyPath": "guide.md", "version": "8b41d0", "value": {"path": "guide.md", "name": "使い方", "visibility": "public"}, "commonKeys": {"name": "使い方", "path": "guide.md", "visibility": "public"}}
   ]}
   ```
 status_codes:
@@ -447,5 +452,7 @@ constraints:
     constraint: '`documents[].sqlite` を持つ行の文書も一覧に含める。`ref` によらず今の `sqlite.file` の行を返却し、`documents[].path` は `sqlite.file` の配信元のフォルダからのパス、`documents[].value` は `columns[]` の列の値にする'
   - item: 既定の検索から除く文書
     constraint: 文書の行の `search_exclude` に該当する文書も一覧から除かず、`excluded` を `true` にして返却する。条件の照合は `search_docs` の既定の検索から除く判定と同じ関数で行う
+  - item: 種類の表示名
+    constraint: '`kindTitle` は [文書の取得](id:IF-25) の制約「種類の表示名」と同じ値を返却する（`ref` を指したときも配信中の設定を参照し、`title` が無ければ `null`）'
 test_file: tests/integration/server/test_list_documents.py
 visibility: internal
