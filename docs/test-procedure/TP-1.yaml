@@ -68,7 +68,7 @@ layers:
     name: lint
     run_all: |-
       ```bash
-      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; tmp=$(mktemp) && cp .basedpyright/baseline.json "$tmp" && { uv run basedpyright --writebaseline --baselinefile "$tmp" || rc=1; diff -u .basedpyright/baseline.json "$tmp" || rc=1; rm -f "$tmp"; } || rc=1; uv run complexipy src tests || rc=1; uv run lint-imports || rc=1; exit $rc)
+      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; tmp=$(mktemp); { cp .basedpyright/baseline.json "$tmp" && { uv run basedpyright --writebaseline --baselinefile "$tmp" || rc=1; diff -u .basedpyright/baseline.json "$tmp" || rc=1; }; } || rc=1; rm -f "$tmp"; uv run complexipy src tests || rc=1; uv run lint-imports || rc=1; exit $rc)
       ```
     description: |-
       ruff で linter・formatter の check を、basedpyright（strict と knowledge の規約『スタイル』の『型検査で止めるもの』の設定）で型検査を、complexipy で cognitive complexity を、import-linter で依存の向きの契約（`[tool.importlinter]`）を検査する。型検査と cognitive complexity はプロジェクト全体に回す。
