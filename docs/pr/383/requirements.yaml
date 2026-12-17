@@ -19,7 +19,9 @@ docs:
   - page: docs/dev-command/CMD-1.yaml
     new: false
     change: 管理作業に、違反を修正した後に basedpyright のベースラインを書き出して修正と一緒に commit する手順を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T16:02:31.456096+00:00'
   - page: docs/layout/LAY-73-1.yaml
     new: false
     change: .basedpyright/baseline.json の行を追加する
@@ -29,7 +31,9 @@ docs:
   - page: files.yaml
     new: false
     change: .basedpyright/baseline.json の行を追加し、pyproject.toml の行の説明を規約の検査の設定に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T16:02:31.456096+00:00'
 scope_out:
   - item: TypeScript の tsconfig・typescript-eslint の設定と ESLint の抑止の一覧
     reason: リポジトリに TypeScript のコード・tsconfig.json・package.json・ESLint の設定が無く、規約を適用する対象が無い
