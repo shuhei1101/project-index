@@ -28,6 +28,18 @@ constants:
     usecase: プロンプトの文書の変換
     summary: '`{% for 変数 in 配列 %}` のループの変数と配列に当てる正規表現'
     value: re.compile(r"\{%-?\s*for\s+(\w+)\s+in\s+([\w.]+)")
+  - name: EMPTY_CELL
+    title: 空のセル
+    container: project_index/features/prompt_doc/markdown.py
+    usecase: プロンプトの文書の変換
+    summary: 変数の表の型・例・説明・出典の列と変数のヒントで、値が無いときに出す文字
+    value: '"-"'
+  - name: REQUIRED_CELL
+    title: 必須のセル
+    container: project_index/features/prompt_doc/markdown.py
+    usecase: プロンプトの文書の変換
+    summary: 変数の表の必須の列で、必須の変数に出す文字（必須でない変数は空欄）
+    value: '"✓"'
 functions:
   - name: convert_prompt
     title: プロンプトの文書の変換
