@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-17T14:47:24.884410+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-41 の var_table の process と unit_tests
+    updated_by: planner
+    updated_at: '2026-12-17T14:50:02.999940+00:00'
   - process: ドキュメント修正
     status: todo
     note: docs/guide/ の CLI.md・設定.md・管理のMCP.md・文書のMCP.md の表の必須の列
