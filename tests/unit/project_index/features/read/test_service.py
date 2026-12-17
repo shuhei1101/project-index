@@ -104,6 +104,16 @@ SCHEMA_FILES = {
     "files.yaml": "files:\n  - path: guide.md\n",
     "guide.md": "# Guide\n",
 }
+# 種類 design の行だけが表示名を持つ（files_guide の行は title を持たない）
+TITLED_TABLES = [
+    DocumentTable(
+        id="design",
+        paths=["design/*.yaml"],
+        schema_path="schemas/design.schema.yaml",
+        title="設計書",
+    ),
+    SCHEMA_TABLES[1],
+]
 
 
 def _target(env: SimpleNamespace) -> Target:
@@ -271,6 +281,19 @@ def test_list_documents_when_common_keys(make_view_env: Callable[..., SimpleName
     assert item.common_keys.related == [{"to": "D-2"}]
     assert item.common_keys.alias_type == "term"
     assert item.value is None
+
+
+def test_list_documents_kind_title(make_view_env: Callable[..., SimpleNamespace]) -> None:
+    """種類の行の title を表示名に入れる（正常系）。"""
+    # 準備
+    env = make_view_env(SCHEMA_FILES, tables=TITLED_TABLES)
+    # 実行
+    response = list_documents(_target(env), store=env.handlers.store)
+    # 検証
+    assert [(item.kind, item.kind_title) for item in response.documents] == [
+        ("design", "設計書"),
+        ("files_guide", None),
+    ]
 
 
 ASSET_TABLES = [
@@ -459,6 +482,25 @@ def test_get_document_when_body_path(make_view_env: Callable[..., SimpleNamespac
     assert response.body == "# Guide\n"
     assert response.body_path == "notes/guide.md"
     assert response.content is None
+
+
+def test_get_document_kind_title(make_view_env: Callable[..., SimpleNamespace]) -> None:
+    """配信中の設定の種類の行の title を表示名に入れる（正常系）。"""
+    # 準備
+    env = make_view_env(SCHEMA_FILES, tables=TITLED_TABLES)
+    target = _target(env)
+    # 実行
+    titled = get_document(
+        target, "design/d-1.yaml", store=env.handlers.store, converter=env.handlers.converter
+    )
+    untitled = get_document(
+        target, "guide.md", store=env.handlers.store, converter=env.handlers.converter
+    )
+    # 検証
+    assert titled.metadata is not None
+    assert titled.metadata.kind_title == "設計書"
+    assert untitled.metadata is not None
+    assert untitled.metadata.kind_title is None
 
 
 def test_get_document_when_doc_id(make_view_env: Callable[..., SimpleNamespace]) -> None:
