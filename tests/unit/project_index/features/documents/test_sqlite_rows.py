@@ -453,7 +453,7 @@ def test_rows_reload_when_written_while_reading(
     (tmp_path / "data").mkdir()
     db = tmp_path / "data/notes.db"
     _create_notes(db, [_N1], wal=True)
-    original = sqlite_rows_module._fetch  # pyright: ignore[reportPrivateUsage]
+    original = sqlite_rows_module._fetch
 
     def fetch_then_write(conn: sqlite3.Connection, sqlite: SqliteTable, id_column: str) -> object:
         result = original(conn, sqlite, id_column)

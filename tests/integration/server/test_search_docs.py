@@ -2056,7 +2056,7 @@ def test_normal_when_sqlite_file_changed(
     # 起動の後の裏の検査が開く接続を数えない
     env.wait_background()
     opened: list[object] = []
-    original = sqlite_rows_module._connect  # pyright: ignore[reportPrivateUsage]
+    original = sqlite_rows_module._connect
 
     def counting(path: Path) -> object:
         opened.append(path)

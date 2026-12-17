@@ -334,7 +334,7 @@ def test_docs_instructions(
     )
     handlers = make_mcp_handlers(registry=registry)
     # 実行
-    text = docs_module._docs_instructions(handlers)  # pyright: ignore[reportPrivateUsage]
+    text = docs_module._docs_instructions(handlers)
     # 検証
     assert "`other`: 別の配信元を引くとき" in text
     assert "`sample`: 規約を確かめるとき" in text
@@ -359,7 +359,7 @@ def test_docs_instructions_when_exceeds_limit(
     )
     handlers = make_mcp_handlers(registry=registry)
     # 実行
-    text = docs_module._docs_instructions(handlers)  # pyright: ignore[reportPrivateUsage]
+    text = docs_module._docs_instructions(handlers)
     # 検証
     listed = re.findall(r"`(src\d{2})`", text)
     assert len(text) <= INSTRUCTIONS_MAX_CHARS
@@ -384,7 +384,7 @@ def test_docs_instructions_when_no_source_guide(
     )
     handlers = make_mcp_handlers(registry=registry)
     # 実行
-    text = docs_module._docs_instructions(handlers)  # pyright: ignore[reportPrivateUsage]
+    text = docs_module._docs_instructions(handlers)
     # 検証
     assert text == bundled_prompts.render(
         DOCS_INSTRUCTIONS_PROMPT_ID, {"sources": [], "omitted": 0}
@@ -523,7 +523,7 @@ def test_ensure_worktree(
     loads: dict[Path, asyncio.Future[object]] = {}
 
     async def scenario() -> None:
-        await docs_module._ensure_worktree(SearchRequest(source="sample"), handlers, loads)  # pyright: ignore[reportPrivateUsage]
+        await docs_module._ensure_worktree(SearchRequest(source="sample"), handlers, loads)
         await asyncio.sleep(0)
 
     # 実行
@@ -547,7 +547,7 @@ def test_ensure_worktree_when_loaded(
     store = _fake_store(loaded=True)
     handlers = make_mcp_handlers(store=store)
     # 実行
-    asyncio.run(docs_module._ensure_worktree(SearchRequest(source="sample"), handlers, {}))  # pyright: ignore[reportPrivateUsage]
+    asyncio.run(docs_module._ensure_worktree(SearchRequest(source="sample"), handlers, {}))
     # 検証
     assert store.calls == []
 
@@ -571,7 +571,7 @@ def test_ensure_worktree_when_slow(
     )
     loads: dict[Path, asyncio.Future[object]] = {}
     request = SearchRequest(source="sample")
-    ensure = docs_module._ensure_worktree  # pyright: ignore[reportPrivateUsage]
+    ensure = docs_module._ensure_worktree
 
     async def scenario() -> list[BaseException | None]:
         first = await asyncio.gather(ensure(request, handlers, loads), return_exceptions=True)
@@ -610,7 +610,7 @@ def test_ensure_worktree_when_write(
     )
     loads: dict[Path, asyncio.Future[object]] = {}
     request = WriteRequest(operations=[])
-    ensure = docs_module._ensure_worktree  # pyright: ignore[reportPrivateUsage]
+    ensure = docs_module._ensure_worktree
 
     async def scenario() -> BaseException | None:
         result = await asyncio.gather(ensure(request, handlers, loads), return_exceptions=True)
@@ -652,7 +652,7 @@ def test_ensure_worktree_when_reload_slow(
         store=store, terminal=make_terminal_config(worktree_load_wait_sec=1)
     )
     loads: dict[Path, asyncio.Future[object]] = {}
-    ensure = docs_module._ensure_worktree  # pyright: ignore[reportPrivateUsage]
+    ensure = docs_module._ensure_worktree
 
     async def scenario() -> tuple[BaseException | None, float]:
         started = time.monotonic()
@@ -680,7 +680,7 @@ def test_ensure_worktree_when_unresolved(
     store = _fake_store(loaded=False)
     handlers = make_mcp_handlers(store=store)
     # 実行
-    asyncio.run(docs_module._ensure_worktree(SearchRequest(source="sample"), handlers, {}))  # pyright: ignore[reportPrivateUsage]
+    asyncio.run(docs_module._ensure_worktree(SearchRequest(source="sample"), handlers, {}))
     # 検証
     assert store.calls == []
 
