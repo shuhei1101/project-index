@@ -24,6 +24,8 @@ if TYPE_CHECKING:
 
     import pytest
 
+    from project_index.features.sources.types import DocumentTable
+    from project_index.shared.errors import Violation
     from project_index.shared.json_types import YamlValue
     from tests.integration.server.conftest import ServerEnv, ToolResult
 
@@ -2046,6 +2048,7 @@ def test_normal_when_sqlite_file_changed(
 ) -> None:
     """アプリが SQLite の行を書き換えた後の次の取得で、読み込み直した行を返却する（正常系）。"""
     from project_index.features.documents import sqlite_rows as sqlite_rows_module
+    from project_index.features.documents import sync as sync_module
 
     # 準備
     source = make_source("sample", sqlite_files())
@@ -2062,7 +2065,14 @@ def test_normal_when_sqlite_file_changed(
         opened.append(path)
         return original(path)
 
+    def no_inspect(
+        source_root: Path, table: DocumentTable, index: int
+    ) -> tuple[list[Violation], list[Violation]]:
+        return [], []
+
     monkeypatch.setattr(sqlite_rows_module, "_connect", counting)
+    # ファイルが変わった後に裏の検査（表と列の確認）が開く接続を数えない
+    monkeypatch.setattr(sync_module, "inspect_table", no_inspect)
     unchanged = env.call("search_docs", cwd=cwd, filter=NOTES_DB_KIND, format="json")
     opened_unchanged = list(opened)
     writer = sqlite3.connect(db)
