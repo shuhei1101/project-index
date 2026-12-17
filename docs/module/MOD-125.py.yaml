@@ -174,7 +174,7 @@ functions:
       description: 文書の一覧の応答
     process: |-
       1. `store.load(target, from_blobs=True)` で、リビジョンを書き出さずに文書を読み込む
-      2. 文書ごとに `id`・`path`・`kind`・メタデータ（`name`・`description`・`tags`・`visibility`）・`body_path`・`version` と、`values` が `True` のときだけ `value`（文書の `data`）、`common_keys` が `True` のときだけ `common_keys`（文書の `metadata` を共通のキーの変換にかけた値）を `DocumentListEntry` にする。`excluded` には、除外の判定（`exclusion_flags(target, documents, store=store, today=今日, schema_target=target から ref を外した場所)`）のその文書の値を入れる（一覧からは除かない）。種類のスキーマは起動時のスキーマを使用し、リビジョンを書き出さない
+      2. 配信中の配信元の設定の `documents[]` から、行の `id` → `title` の辞書を 1 回だけ作る。文書ごとに `id`・`path`・`kind`・`kind_title`（辞書のその文書の `kind` の値。無ければ `None`）・メタデータ（`name`・`description`・`tags`・`visibility`）・`body_path`・`version` と、`values` が `True` のときだけ `value`（文書の `data`）、`common_keys` が `True` のときだけ `common_keys`（文書の `metadata` を共通のキーの変換にかけた値）を `DocumentListEntry` にする。`excluded` には、除外の判定（`exclusion_flags(target, documents, store=store, today=今日, schema_target=target から ref を外した場所)`）のその文書の値を入れる（一覧からは除かない）。種類のスキーマは起動時のスキーマを使用し、リビジョンを書き出さない
       3. `documents[]` の行の順、行の中はパスの順に並べ、`ref` に解決したリビジョンの名前を入れて返す
     unit_tests:
       - name: test_list_documents
@@ -213,6 +213,12 @@ functions:
         condition: '`name: 2024` の YAML の文書と、型に合う文書を持つ配信元で、`common_keys` が `True`'
         mock: なし（`caplog` で警告を取る）
         expected: '2 件とも返却し、`name: 2024` の文書の `common_keys` が `name` を記載しておらず、その文書のパスと `name` を含む警告が出る'
+      - name: test_list_documents_kind_title
+        case: 正常
+        summary: 種類の行の title を表示名に入れる
+        condition: '種類 `design` の行が `title: 設計書` を持ち、`files.yaml` を指す行が `title` を持たない配信元'
+        mock: なし（一時フォルダの配信元）
+        expected: 種類 `design` の要素の `kind_title` が `設計書`、`files.yaml` の行の文書の `kind_title` が `None`
   - name: get_document
     title: 文書の取得
     kind: 関数
@@ -260,7 +266,7 @@ functions:
       1. 文書のストアの『文書のページの特定』（`store.find_page(target, path, doc_id=doc_id)`）で `path` の文書を引く（文書のファイル、無ければ本文のファイルが `path` と同じ最初の文書。`doc_id` を指したときは、そのうち文書の ID が `doc_id` と同じ文書）。`ref` のある読む場所では、保持した読み込みの結果と索引で引き、配信元の全ての文書を照合しない。文書が無い場合だけ、読めなかったファイルの理由を `store.load(target)` の `problems` から引く（`ref` の無い読む場所で読み込みを 2 回走らせない）
          - 無い場合、`DocumentNotFoundError` を送出する
          - 読めなかったファイルがある場合、`value` を `None`、ファイルのパスと行と列を `conversion_error` に、読むフォルダ（`store.read_root(target)`）のそのファイルを UTF-8 で読み込んだ文字列を `content` に（読み込めない・UTF-8 でないファイルは `None`）入れ、`updated_at` を手順 5 の取り方でそのファイルのパスから入れて返却する
-      2. 文書の値・種類のスキーマ（`store.row_schema(target, kind)` の `$ref` を解いた形）・メタデータ（`common_keys` に文書の `metadata` を共通のキーの変換にかけた値を入れる）・本文と本文のファイルのパス（管理用の YAML の行の文書だけ）を集める
+      2. 文書の値・種類のスキーマ（`store.row_schema(target, kind)` の `$ref` を解いた形）・メタデータ（`common_keys` に文書の `metadata` を共通のキーの変換にかけた値、`kind_title` に配信中の配信元の設定の文書の種類の行（`source.table(document.kind)`）の `title` を入れる。`ref` を指しても配信中の設定を参照する）・本文と本文のファイルのパス（管理用の YAML の行の文書だけ）を集める
          - 1 ファイル 1 文書の行の文書（`document.record_index` が `None`）は、読み込んだファイルの内容（`document.body`）を `content` に入れる。`records` の行・SQLite の表の行の文書は `None`
          - YAML として読み込めない文書は、`value` を `None` にし、ファイルのパスと行と列を `conversion_error` に入れる
       3. 文書の種類の行が `converter` を持つ場合だけ、`converter.convert(target, document)` の `markdown` か `failure` を入れる
@@ -347,6 +353,12 @@ functions:
         condition: 読めなかったファイルが UTF-8 でないバイト列を持つ
         mock: なし
         expected: '`value` が `None` で、`conversion_error` にファイルのパス、`content` が `None`'
+      - name: test_get_document_kind_title
+        case: 正常
+        summary: 配信中の設定の種類の行の title を表示名に入れる
+        condition: '種類 `design` の行が `title: 設計書` を持つ配信元の YAML の文書と、`title` を持たない `files.yaml` の行の文書 `guide.md`'
+        mock: なし（一時フォルダの配信元）
+        expected: YAML の文書の `metadata.kind_title` が `設計書`、`guide.md` の `metadata.kind_title` が `None`
   - name: list_decisions
     title: 検討事項の ID の一覧
     kind: 関数

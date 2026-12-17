@@ -11,7 +11,7 @@ flows:
         description: なし（一時フォルダに配信元を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
       - name: サンプルの配信元
         description: 種類 `design`（`converters[]` を指さない）の YAML の文書 `design/D-1.yaml` を `main` に持つ sample
-        notes: '`D-1.yaml` はコメントの行と引用符で囲んだ値を持ち、キーを `title`・`id` の順に記載する'
+        notes: '`D-1.yaml` はコメントの行と引用符で囲んだ値を持ち、キーを `title`・`id` の順に記載する。種類 `design` の `documents[]` の行は `title: 設計書` を持つ'
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -29,13 +29,14 @@ flows:
       <!-- /map -->
     expected:
       - 200 で、`value` が YAML を読み込んだ値、`schema` が種類 `design` のスキーマ（`$ref` を解いた形）
-      - '`metadata` が `id`・`kind`・`name`・`description`・`tags`・`visibility` を持つ'
+      - '`metadata` が `id`・`kind`・`kindTitle`・`name`・`description`・`tags`・`visibility` を持つ'
       - '`visibility` は文書の `visibility` の値で、文書が持たなければ `null`'
       - '`metadata.commonKeys` が、文書の一覧（`common_keys=true`）の同じ文書の `commonKeys` と同じ値'
       - '`markdown`・`conversionError`・`body`・`bodyPath` が `null`'
       - '`updatedAt` が文書を最後に変えた commit の日時'
       - '`itemVersions` が `value` の最上位のキーごとの `value_hash` を持ち、`title` の値が書き込みの照合の `title` の項目のバージョンと一致する'
       - '`content` が `design/D-1.yaml` のファイルの本文と一致する文字列で、コメントの行・引用符・キーの順を持つ'
+      - '`metadata.kindTitle` が種類 `design` の `documents[]` の行の `title`（`設計書`）で、文書の一覧の同じ文書の `kindTitle` と同じ値'
     test: test_normal
   - name: 正常系（リビジョンを指す）
     summary: '`ref` の文書の値を返す'
@@ -43,7 +44,7 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: 正常系と同じ sample。最新の commit で `design/D-1.yaml` の `title` を変えた
+        description: 正常系と同じ sample。最新の commit で `design/D-1.yaml` の `title` と、`project-index.yaml` の種類 `design` の行の `title`（親の commit では `設計`、最新では `設計書`）を変えた。配信中の配信元の設定は最新の commit のもの
     flow: |-
       <!-- map: {"title": "正常系（リビジョンを指す）"} -->
 
@@ -60,6 +61,7 @@ flows:
     expected:
       - 200 で、`ref` が親の commit、`value.title` が変える前の値
       - '`content` が親の commit の `design/D-1.yaml` のファイルの本文'
+      - '`metadata.kindTitle` が配信中の配信元の設定の行の `title`（`設計書`）で、親の commit の設定の `設計` ではない'
     test: test_normal_when_ref_given
   - name: 正常系（本文のファイルのパスで引く）
     summary: 管理用の YAML の行の文書を、本文のファイルのパスで引く
@@ -67,7 +69,7 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: '`files.yaml` の行（`path: guide.md`）が Markdown `guide.md` を本文に持つ sample'
+        description: '`files.yaml` の行（`path: guide.md`）が Markdown `guide.md` を本文に持つ sample。`files.yaml` を指す種類の行は `title` を持たない'
     flow: |-
       <!-- map: {"title": "正常系（本文のファイルのパスで引く）"} -->
 
@@ -84,6 +86,7 @@ flows:
     expected:
       - 200 で、`value` が `files.yaml` の行の値、`body` が `guide.md` の本文の文字列、`bodyPath` が `guide.md`
       - '`content` が `null`'
+      - '`metadata.kindTitle` が `null`（`files.yaml` を指す種類の行が `title` を持たない）'
     test: test_normal_when_body_path_given
   - name: 正常系（文書の ID で行の文書を選ぶ）
     summary: 1 つの管理用の YAML の中の行の文書を、文書の ID で 1 つに選ぶ
@@ -91,7 +94,7 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: '`body_file` の無い `records` の行 `term-1`・`term-2` をこの順で持つ管理用の YAML `terms.yaml` を持つ sample'
+        description: '`body_file` の無い `records` の行 `term-1`・`term-2` をこの順で持つ管理用の YAML `terms.yaml` を持つ sample。`terms.yaml` を指す種類の行は `title: 用語` を持つ'
     flow: |-
       <!-- map: {"title": "正常系（文書の ID で行の文書を選ぶ）"} -->
 
@@ -110,6 +113,7 @@ flows:
       - '`schema` が `records` の要素 1 つのスキーマで、ファイル全体のスキーマの最上位の `$defs` を持つ'
       - '`id` を省いた `GET /sources/sample/docs/terms.yaml` は、最初の行の `term-1` を返す'
       - '`content` が `null`'
+      - '`metadata.kindTitle` が `terms.yaml` を指す種類の行の `title`（`用語`）'
     test: test_normal_when_id_given
   - name: 正常系（変換のスクリプトを指す種類）
     summary: '`converters[]` を指す種類は、スクリプトが出した Markdown を返す'
@@ -392,7 +396,7 @@ response:
     notes: '`records` の行の文書は要素 1 つのスキーマに、ファイル全体のスキーマの最上位の `$defs` を加えたもの'
   - name: metadata
     type: DocumentMetadata
-    description: '`id`・`kind`・`name`・`description`・`tags`・`visibility` と、共通のキーの値 `commonKeys`（文書の一覧の `documents[].commonKeys` と同じ値）'
+    description: '`id`・`kind`・種類の表示名 `kindTitle`・`name`・`description`・`tags`・`visibility` と、共通のキーの値 `commonKeys`（文書の一覧の `documents[].commonKeys` と同じ値）'
     notes: '`commonKeys` は常に入れる'
   - name: body
     type: str | None
@@ -422,7 +426,7 @@ response_example: |-
   {"source": "sample", "ref": "main", "path": "design/D-1.yaml",
    "value": {"id": "D-1", "title": "タスクの保存", "links": [{"to": "D-2"}], "visibility": "internal"},
    "schema": {"type": "object", "required": ["id", "title"]},
-   "metadata": {"id": "D-1", "kind": "design", "name": "タスクの保存", "description": null, "tags": [], "visibility": "internal", "commonKeys": {"id": "D-1", "name": "タスクの保存", "related": [{"to": "D-2"}], "alias_type": "term", "visibility": "internal"}},
+   "metadata": {"id": "D-1", "kind": "design", "kindTitle": "設計書", "name": "タスクの保存", "description": null, "tags": [], "visibility": "internal", "commonKeys": {"id": "D-1", "name": "タスクの保存", "related": [{"to": "D-2"}], "alias_type": "term", "visibility": "internal"}},
    "content": "title: タスクの保存\nid: D-1\nlinks:\n  - to: D-2\nvisibility: internal\n",
    "body": null, "bodyPath": null, "markdown": null, "conversionError": null,
    "updatedAt": "2026-11-12T10:30:00+09:00"}
@@ -472,5 +476,8 @@ constraints:
   - item: ファイルの本文
     constraint: '`content` は、[文書の書き込み](id:IF-6) の制約「本文の文字列の置き換え」が `replace` の `content` を受ける文書と同じ文書だけに入れる。`value` を作るために読み込んだリビジョンのファイルの内容を、読み込み・書き出しを挟まずに文字列のまま返却する'
     notes: '`replace` の `content` にそのまま指定できる。`body` は管理用の YAML の行の本文のファイルの文字列で、`content` と別のもの'
+  - item: 種類の表示名
+    constraint: '`metadata.kindTitle` は、文書の `kind` に該当する配信中の配信元の設定の `documents[]` の行の `title` を返却する。行が `title` を持たなければ `null` を返却し、既定の名前を補わない。`ref` を指したときも、指した commit の `project-index.yaml` でなく配信中の設定を参照する'
+    notes: 文書の一覧の `documents[].kindTitle` と、[配信元の設定の取得](id:IF-23) の `documents[].title` と同じ値
 test_file: tests/integration/server/test_get_document.py
 visibility: internal

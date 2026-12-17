@@ -219,6 +219,8 @@ class DocumentListItem(ApiModel):
     id: str
     path: str
     kind: str
+    # 配信中の配信元の設定の、文書の種類の行の `title`（行が持たなければ `None`）
+    kind_title: str | None = None
     name: str
     description: str | None = None
     tags: list[str] = Field(default_factory=list[str])

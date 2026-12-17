@@ -106,13 +106,14 @@ def common_keys_of(metadata: Mapping[str, object], *, path: str) -> DocumentComm
     return DocumentCommonKeys.model_validate(matched)
 
 
-def _metadata(document: Document, *, common_keys: bool) -> DocumentListItem:
-    """文書の ID・パス・種類・共通のメタデータと、求めたときだけ共通のキーを一覧の 1 件にする。"""
+def _metadata(document: Document, *, kind_title: str | None, common_keys: bool) -> DocumentListItem:
+    """文書の ID・パス・種類・種類の表示名・共通のメタデータと、求めたときだけ共通のキーを一覧の 1 件にする。"""
     metadata = document.metadata
     return DocumentListItem(
         id=document.id,
         path=document.path,
         kind=document.kind,
+        kind_title=kind_title,
         name=str(metadata.get("name") or document.id),
         description=as_optional_str(metadata.get("description")),
         tags=_tag_names(metadata.get("tags")),
@@ -131,11 +132,16 @@ def _ref_name(target: Target) -> str:
 
 
 def _entry(
-    document: Document, *, values: bool, common_keys: bool, excluded: bool
+    document: Document,
+    *,
+    kind_title: str | None,
+    values: bool,
+    common_keys: bool,
+    excluded: bool,
 ) -> DocumentListEntry:
     """文書のメタデータに、バージョンと除く文書か、求めたときだけ値を加える。"""
     return DocumentListEntry(
-        **_metadata(document, common_keys=common_keys).model_dump(),
+        **_metadata(document, kind_title=kind_title, common_keys=common_keys).model_dump(),
         version=document.version,
         value=document.data if values else None,
         excluded=excluded,
@@ -148,7 +154,10 @@ def list_documents(
     """読み取りの場所の文書の ID・パス・種類・メタデータ・バージョンを、`documents[]` の行の順に返す。"""
     # 文書の一覧はリビジョンを書き出さずに commit の blob から読む
     loaded = store.load(target, from_blobs=True)
-    order = {row.id: index for index, row in enumerate(target.source.config.documents)}
+    rows = target.source.config.documents
+    order = {row.id: index for index, row in enumerate(rows)}
+    # 種類の表示名は、ref によらず配信中の配信元の設定の行を参照する
+    kind_titles = {row.id: row.title for row in rows}
     documents = sorted(
         loaded.documents, key=lambda found: (order.get(found.kind, len(order)), found.path)
     )
@@ -159,7 +168,13 @@ def list_documents(
     return DocumentListResponse(
         ref=_ref_name(target),
         documents=[
-            _entry(found, values=values, common_keys=common_keys, excluded=flag)
+            _entry(
+                found,
+                kind_title=kind_titles.get(found.kind),
+                values=values,
+                common_keys=common_keys,
+                excluded=flag,
+            )
             for found, flag in zip(documents, flags, strict=True)
         ],
     )
@@ -243,7 +258,9 @@ def get_document(
     # 種類が converters[] を指すときだけ、スクリプトの Markdown か変換の失敗を入れる
     markdown: str | None = None
     failure: ConversionError | None = None
-    if source.table(document.kind).converter is not None:
+    # 種類の行は配信中の配信元の設定を参照する（ref を指しても同じ行）
+    table = source.table(document.kind)
+    if table.converter is not None:
         converted = converter.convert(target, document)
         if converted.failure is not None:
             failure = ConversionError.model_validate(dataclasses.asdict(converted.failure))
@@ -256,7 +273,7 @@ def get_document(
         path=document.path,
         value=document.data,
         schema=store.row_schema(target, document.kind),
-        metadata=_metadata(document, common_keys=True),
+        metadata=_metadata(document, kind_title=table.title, common_keys=True),
         body=document.body if is_row else None,
         body_path=document.body_path,
         # 1 ファイル 1 文書の行の文書: ローダーが読み込んだファイルの内容（`records` の行・SQLite の表の行は要素の番号を持つ）

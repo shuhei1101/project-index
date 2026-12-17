@@ -344,6 +344,13 @@ data_models:
         type: DocumentCommonKeys | None
         access: 公開
         description: 文書のストアが読み込んだ文書の `metadata`（`resolve_metadata` の結果）を文書の共通のキーにして入れる。中のキーは `METADATA_KEYS` の名前のまま。文書の一覧は求めたときだけ入れ、それ以外は `None`。文書の取得は常に入れる
+      - name: kind_title
+        title: 種類の表示名
+        type: str | None
+        access: 公開
+        default: None
+        description: 配信中の配信元の設定の、文書の `kind` の `documents[]` の行の `title`。JSON のキーは `kindTitle`
+        notes: 行が `title` を持たなければ `None`（既定の名前を補わない）。フィールドの並びは `kind` の次にする
     methods:
       - name: serialize_common_keys
         title: 共通のキーの出力
@@ -447,7 +454,7 @@ data_models:
         title: メタデータ
         type: DocumentListItem
         access: 公開
-        description: '`id`・`kind`・`name`・`description`・`tags`・`visibility`・`common_keys`'
+        description: '`id`・`kind`・`kind_title`・`name`・`description`・`tags`・`visibility`・`common_keys`'
       - name: body
         title: 本文
         type: str | None
@@ -898,3 +905,12 @@ data_models:
 visibility: internal
 test_files:
   - tests/unit/project_index/features/read/test_types.py
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `DocumentListItem.kind_title` | `kind_title`・`kindTitle`・`title`・種類の表示名・表示名 | 配信元 / types.py の `DocumentTable.title`（`documents[]` の行の表示名）と、この設計書の `SourceDocumentRow`（`DocumentTable` を継承し、配信元の設定の取得で `title` を返却する） | 既存を使用する: 値は `DocumentTable.title` をそのまま入れる。文書の一覧の要素・文書の取得の `metadata` には同じ役割のフィールドが無いため、応答のフィールドだけを追加する |
+
+    <!-- /table -->

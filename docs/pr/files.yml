@@ -2368,3 +2368,21 @@ files:
   tags:
   - topic:pr
   - pr:376
+- path: 379/README.md
+  name: 'PR #379 目次と概要'
+  description: 'PR #379「文書の取得・文書の一覧の読み取り API で、文書の種類の表示名（documents[].title）を返却する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:379
+- path: 379/索引のサーバー.mark.md
+  name: 'PR #379 索引のサーバーの計画書'
+  description: 'PR #379「文書の取得・文書の一覧の読み取り API で、文書の種類の表示名（documents[].title）を返却する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:379
+- path: 379/要件.mark.md
+  name: 'PR #379 要件と変更箇所の由来'
+  description: 'PR #379「文書の取得・文書の一覧の読み取り API で、文書の種類の表示名（documents[].title）を返却する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:379
