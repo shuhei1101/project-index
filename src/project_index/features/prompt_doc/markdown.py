@@ -47,7 +47,7 @@ REFERENCE_PATTERN = re.compile(r"[A-Za-z_]\w*(?:\.\w+)*")
 # 値の無いセル
 EMPTY_CELL = "-"
 # 必須の変数のセル
-REQUIRED_CELL = "✅"
+REQUIRED_CELL = "✓"
 # 「既定の例」のセクションの見出し
 DEFAULT_EXAMPLE_NAME = "既定の例"
 # コードブロックの区切りの最短の長さ
@@ -190,7 +190,8 @@ def var_table(vars_: Mapping[str, PromptVar]) -> list[str]:
         cells = [
             f"`{path}`",
             var.type or EMPTY_CELL,
-            REQUIRED_CELL if var.required else EMPTY_CELL,
+            # 必須の変数は ✓、必須でない変数は空欄
+            REQUIRED_CELL if var.required else "",
             example,
             var.description or EMPTY_CELL,
             var.source or EMPTY_CELL,

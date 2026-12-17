@@ -28,6 +28,18 @@ constants:
     usecase: プロンプトの文書の変換
     summary: '`{% for 変数 in 配列 %}` のループの変数と配列に当てる正規表現'
     value: re.compile(r"\{%-?\s*for\s+(\w+)\s+in\s+([\w.]+)")
+  - name: EMPTY_CELL
+    title: 空のセル
+    container: project_index/features/prompt_doc/markdown.py
+    usecase: プロンプトの文書の変換
+    summary: 変数の表の型・例・説明・出典の列と変数のヒントで、値が無いときに出す文字
+    value: '"-"'
+  - name: REQUIRED_CELL
+    title: 必須のセル
+    container: project_index/features/prompt_doc/markdown.py
+    usecase: プロンプトの文書の変換
+    summary: 変数の表の必須の列で、必須の変数に出す文字（必須でない変数は空欄）
+    value: '"✓"'
 functions:
   - name: convert_prompt
     title: プロンプトの文書の変換
@@ -160,7 +172,7 @@ functions:
       description: 表の行
     process: |-
       1. 列を変数・型・必須・例・説明・出典にする
-      2. 変数のパスの展開（`flatten_vars`）の順に 1 行ずつ置く。例は YAML のフロー形式の 1 行、必須は `✅`、無い値は `-`。セルの `|` と改行はエスケープする
+      2. 変数のパスの展開（`flatten_vars`）の順に 1 行ずつ置く。例は YAML のフロー形式の 1 行、必須の列は必須の変数が `✓`、必須でない変数が空欄、ほかの列の無い値は `-`。セルの `|` と改行はエスケープする
     unit_tests:
       - name: test_var_table
         case: 正常
@@ -168,6 +180,12 @@ functions:
         condition: '`traits`（`items.properties` に `name`、`example` に 1 件）'
         mock: なし
         expected: 見出しの行が `\| 変数 \| 型 \| 必須 \| 例 \| 説明 \| 出典 \|`、`traits[].name` の行があり、`traits` の例がフロー形式の 1 行
+      - name: test_var_table_when_required
+        case: 正常
+        summary: 必須の列を ✓ と空欄にする
+        condition: '`name`（`required: true`・`type: string`）と `note`（`required` なし・`type: string`）'
+        mock: なし
+        expected: '`name` の行の必須の列が `✓`、`note` の行の必須の列が空欄で、例・説明・出典の列は `-`'
   - name: template_html
     title: テンプレートの本文の HTML
     kind: 関数

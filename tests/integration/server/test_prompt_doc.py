@@ -380,8 +380,8 @@ def test_normal(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[s
     # 変数の表
     variables = _section(out, "## 変数")
     assert "| 変数 | 型 | 必須 | 例 | 説明 | 出典 |" in variables
-    assert "| `character.display_name` | string | ✅ | `ひな` | 表示名 | - |" in variables
-    assert "| `traits[].name` | string | ✅ | `好奇心` | 特性の名前 | - |" in variables
+    assert "| `character.display_name` | string | ✓ | `ひな` | 表示名 | - |" in variables
+    assert "| `traits[].name` | string | ✓ | `好奇心` | 特性の名前 | - |" in variables
     # 部品のセクション
     assert "`badge:role: system` `badge:tag: role`" in _section(out, "### role")
     assert (

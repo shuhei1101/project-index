@@ -217,9 +217,9 @@ http://127.0.0.1:8786/ project-index 0.2.0（pid 4242・commit 5b7054a）
 | 引数 | 型 | 必須 | 既定 | 説明 |
 | --- | --- | --- | --- | --- |
 | `path` | str | ✓ | - | 配信元のフォルダか、配信元の設定のファイル（`project-index.yaml`・`project-index.local.yaml` など）の絶対パス |
-| `storage_type` | `git` / `disk` | - | `path` が Git の作業ツリーの中なら `git`、外なら `disk` | 配信元の読み書きの方法。`disk` は Git を参照せず、ディスクの設定・スキーマ・スクリプト・文書で検査する。ローカル運用の配信元を端末の設定に記載する前に確かめるときに渡す |
-| `config` | str | - | `path` の `project-index.yaml` を読む | ファイルに記載する前の `project-index.yaml` の中身（YAML の文字列）。記載する前の設定を確かめるときに渡す |
-| `format` | `markdown` / `json` | - | `markdown` | 返す形式 |
+| `storage_type` | `git` / `disk` |  | `path` が Git の作業ツリーの中なら `git`、外なら `disk` | 配信元の読み書きの方法。`disk` は Git を参照せず、ディスクの設定・スキーマ・スクリプト・文書で検査する。ローカル運用の配信元を端末の設定に記載する前に確かめるときに渡す |
+| `config` | str |  | `path` の `project-index.yaml` を読む | ファイルに記載する前の `project-index.yaml` の中身（YAML の文字列）。記載する前の設定を確かめるときに渡す |
+| `format` | `markdown` / `json` |  | `markdown` | 返す形式 |
 
 <!-- table: {"kind": "data"} -->
 
@@ -269,7 +269,7 @@ http://127.0.0.1:8786/ project-index 0.2.0（pid 4242・commit 5b7054a）
 | --- | --- | --- | --- | --- |
 | `path` | str | ✓ | - | 配信元のフォルダか、その `project-index.yaml` の絶対パス |
 | `file` | str | ✓ | - | 変換するファイルの、配信元からの相対パス |
-| `config` | str | - | `path` の `project-index.yaml` を読む | ファイルに記載する前の `project-index.yaml` の中身（YAML の文字列） |
+| `config` | str |  | `path` の `project-index.yaml` を読む | ファイルに記載する前の `project-index.yaml` の中身（YAML の文字列） |
 
 | 返すフィールド | 型 | 説明 |
 | --- | --- | --- |
@@ -301,9 +301,9 @@ http://127.0.0.1:8786/ project-index 0.2.0（pid 4242・commit 5b7054a）
 | `operations[]` | list | ✓ | - | 並べた順に当てる操作。1 件以上 |
 | `operations[].op` | `add` / `update` / `remove` | ✓ | - | 追加・修正・削除 |
 | `operations[].tab` | str | ✓ | - | 対象のタブの名前（`nav.tabs[].title`） |
-| `operations[].item` | str | - | なし（タブそのものが対象） | タブの中の `group` の名前。入れ子の group は `>` で区切る（`設計 > MCP`）。`add` では最後の名前が作る group、それより前が追加先の group。名前を持たない `auto`・`page` の項目は指せず、入っている group かタブの `items` を置き換えて書く |
+| `operations[].item` | str |  | なし（タブそのものが対象） | タブの中の `group` の名前。入れ子の group は `>` で区切る（`設計 > MCP`）。`add` では最後の名前が作る group、それより前が追加先の group。名前を持たない `auto`・`page` の項目は指せず、入っている group かタブの `items` を置き換えて書く |
 | `operations[].value` | obj | `add`・`update` で ✓ | - | タブか項目の中身（`project-index.yaml` の `nav` と同じ書式）。`update` は渡したキーだけを置き換える |
-| `format` | `markdown` / `json` | - | `markdown` | 返す形式 |
+| `format` | `markdown` / `json` |  | `markdown` | 返す形式 |
 
 <!-- /table -->
 
