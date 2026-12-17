@@ -54,6 +54,7 @@ CONFIG = (
     "  - id: design\n"
     "    paths: [design/*.yaml]\n"
     "    schema: schemas/design.schema.yaml\n"
+    "    title: 設計書\n"
     "  - id: notes\n"
     "    paths: [notes/files.yaml]\n"
     "    schema: schemas/files.schema.yaml\n"
@@ -98,6 +99,7 @@ def test_normal(
         "id": "D-1",
         "path": "design/D-1.yaml",
         "kind": "design",
+        "kindTitle": "設計書",
         "name": "設計 1",
         "description": "1 件目",
         "tags": ["a"],
@@ -113,6 +115,8 @@ def test_normal(
     assert body["documents"][2]["bodyPath"] == "notes/guide.md"
     # visibility を持たない文書は null
     assert body["documents"][1]["visibility"] is None
+    # 種類の表示名は行の title、title を持たない行の文書は null
+    assert [row["kindTitle"] for row in body["documents"]] == ["設計書", "設計書", None]
 
 
 def test_normal_when_values_requested(

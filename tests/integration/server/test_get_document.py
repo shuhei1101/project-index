@@ -76,6 +76,8 @@ def test_normal(
     assert body["schema"]["properties"]["title"] == {"type": "string"}
     assert body["metadata"]["id"] == "D-1"
     assert body["metadata"]["kind"] == "design"
+    assert body["metadata"]["kindTitle"] == "設計書"
+    assert body["metadata"]["kindTitle"] == listed.json()["documents"][0]["kindTitle"]
     assert body["metadata"]["name"] == "設計 1"
     assert body["metadata"]["tags"] == ["a"]
     assert body["metadata"]["visibility"] == "internal"
@@ -96,11 +98,18 @@ def test_normal_when_ref_given(
     run_git: Callable[..., str],
 ) -> None:
     """ref の文書の値を返す（正常系）。"""
-    # 準備
-    source = make_source("sample", main_files(), branch="main")
+    # 準備（親の commit では種類 design の行の title が「設計」で、最新の commit で「設計書」に変える）
+    files = main_files()
+    parent_config = files["project-index.yaml"].replace("title: 設計書\n", "title: 設計\n")
+    source = make_source("sample", {**files, "project-index.yaml": parent_config}, branch="main")
     parent = run_git(source.folder, "rev-parse", "HEAD").strip()
     commit_all(
-        source.folder, {"design/D-1.yaml": "id: D-1\nname: 設計 1\ntitle: 変えた\n"}, "docs: 改題"
+        source.folder,
+        {
+            "design/D-1.yaml": "id: D-1\nname: 設計 1\ntitle: 変えた\n",
+            "project-index.yaml": files["project-index.yaml"],
+        },
+        "docs: 改題",
     )
     env = make_server(source)
     # 実行
@@ -112,6 +121,8 @@ def test_normal_when_ref_given(
     assert response.json()["value"]["title"] == "最初"
     assert latest.json()["value"]["title"] == "変えた"
     assert response.json()["content"] == main_files()["design/D-1.yaml"]
+    # 種類の表示名は、指した commit の設定でなく配信中の設定の title
+    assert response.json()["metadata"]["kindTitle"] == "設計書"
 
 
 CREATED_AT = "2026-10-01T12:00:00+09:00"
@@ -207,6 +218,8 @@ def test_normal_when_body_path_given(
     assert body["body"] == "# 手引き\n\n本文\n"
     assert body["bodyPath"] == "notes/guide.md"
     assert body["content"] is None
+    # title を持たない行の種類の文書
+    assert body["metadata"]["kindTitle"] is None
 
 
 TERMS_CONFIG = (
@@ -217,6 +230,7 @@ TERMS_CONFIG = (
     "    paths: [terms.yaml]\n"
     "    schema: schemas/terms.schema.yaml\n"
     "    records: terms\n"
+    "    title: 用語\n"
 )
 TERMS_SCHEMA = (
     "type: object\n"
@@ -261,6 +275,7 @@ def test_normal_when_id_given(
     assert body["schema"]["$defs"]["term"]["properties"]["id"] == {"type": "string"}
     assert default.json()["metadata"]["id"] == "term-1"
     assert body["content"] is None
+    assert body["metadata"]["kindTitle"] == "用語"
 
 
 def test_normal_when_converter_kind(
