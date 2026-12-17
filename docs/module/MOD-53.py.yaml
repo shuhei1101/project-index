@@ -69,7 +69,7 @@ functions:
         description: 条件の値
       - name: field_type
         title: 項目の型
-        type: str
+        type: FieldType
         required: true
         passing: positional
         description: 使える項目の型
@@ -128,7 +128,7 @@ functions:
         description: 判定する文書
       - name: fields
         title: 使える項目
-        type: Mapping[str, str]
+        type: Mapping[str, FieldType]
         required: true
         passing: keyword
         description: 値を解釈する型

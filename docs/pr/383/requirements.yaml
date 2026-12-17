@@ -30,6 +30,3 @@ scope_out:
   - item: TypeScript の tsconfig・typescript-eslint の設定と ESLint の抑止の一覧
     reason: リポジトリに TypeScript のコード・tsconfig.json・package.json・ESLint の設定が無く、規約を適用する対象が無い
     plan: none
-  - item: 取りうる値が固定の既存の引数・フィールド・戻り値を str から Literal・StrEnum へ変え、分岐を match と assert_never へ書き換えること
-    reason: 要望は「値の閉じた分岐の漏れで型検査が失敗する」設定で、strict が有効にする reportMatchNotExhaustive で満たす。既存のコードの型の書き換えは設定と別の作業で、この作業 PR がマージされなくても成り立つ。含めるか判断が分かれるため、モジュール構成設計のレビューで確定する
-    plan: to_file
