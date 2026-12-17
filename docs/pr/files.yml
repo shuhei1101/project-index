@@ -2386,3 +2386,9 @@ files:
   tags:
   - topic:pr
   - pr:379
+- path: 382/README.md
+  name: 'PR #382 目次と概要'
+  description: 'PR #382「プロンプトの文書の変数の表とガイドの表の必須の列を ✓ と空欄で出す」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:382
