@@ -2410,3 +2410,21 @@ files:
   tags:
   - topic:pr
   - pr:383
+- path: 383/プラグイン.mark.md
+  name: 'PR #383 プラグインの計画書'
+  description: 'PR #383「型検査と ruff の設定を knowledge の規約にそろえ、既存の違反をベースラインに記録して lock で検査する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:383
+- path: 383/索引のサーバー.mark.md
+  name: 'PR #383 索引のサーバーの計画書'
+  description: 'PR #383「型検査と ruff の設定を knowledge の規約にそろえ、既存の違反をベースラインに記録して lock で検査する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:383
+- path: 383/要件.mark.md
+  name: 'PR #383 要件と変更箇所の由来'
+  description: 'PR #383「型検査と ruff の設定を knowledge の規約にそろえ、既存の違反をベースラインに記録して lock で検査する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:383
