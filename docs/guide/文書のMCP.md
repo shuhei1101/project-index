@@ -470,7 +470,7 @@ mdmark の CLI が `PATH` に無いか、点検が端末の設定の `script_tim
 | `commit` のキー | 必須 | 説明 |
 | --- | --- | --- |
 | `message` | ✓ | コミットの説明。空白だけにはできない |
-| `branch` | - | コミットするブランチ。省略すると配信元の設定の `direct_commit.branch`。`direct_commit.branches[]` に該当するブランチだけを指定できる |
+| `branch` |  | コミットするブランチ。省略すると配信元の設定の `direct_commit.branch`。`direct_commit.branches[]` に該当するブランチだけを指定できる |
 
 ```json
 {"operations": [{"op": "create", "kind": "note", "data": {"...": "..."}}], "commit": {"message": "docs: note を追加する"}}
