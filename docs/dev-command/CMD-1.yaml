@@ -127,10 +127,16 @@ categories:
       ```
 
       3. 400 行以上のモジュールを分けて行数が減ったら、行数の基準（`tests/unit/project_index/module_lines_baseline.json`）のその行を減った行数へ更新し（400 行未満になったら行を削除し）、修正と一緒に commit する
+
+      4. 型検査の既存の違反を修正したら、ベースライン（`.basedpyright/baseline.json`）を書き出して修正と一緒に commit する。ruff の既存の違反を修正したら、`pyproject.toml` の `per-file-ignores` からそのファイルの規則を削除する
+
+      ```bash
+      uv run basedpyright --writebaseline
+      ```
     verification:
       state: 済
-      date: '2026-12-08'
-      detail: 作業 PR の worktree で `migrate --plan --source dev-docs.yaml` が終了コード 0 で終わり、`files --root docs/guide --paths "*.md"` がファイル名を出すことを確認した（2026-11-12）。3 は更新の後に `test_module_lines.py` が通ることを確認した
+      date: '2026-12-18'
+      detail: 作業 PR の worktree で `migrate --plan --source dev-docs.yaml` が終了コード 0 で終わり、`files --root docs/guide --paths "*.md"` がファイル名を出すことを確認した（2026-11-12）。3 は更新の後に `test_module_lines.py` が通ることを確認した（2026-12-08）。4 は作業 PR の worktree で実行し、ベースラインが書き出され、その後の `uv run basedpyright` が 0 errors で終わることを確認した（2026-12-18）
 id: CMD-1
 visibility: internal
 prerequisites:
