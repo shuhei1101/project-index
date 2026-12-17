@@ -2491,6 +2491,18 @@
             "title": "Kind",
             "type": "string"
           },
+          "kindTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kindtitle"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -2595,6 +2607,18 @@
           "kind": {
             "title": "Kind",
             "type": "string"
+          },
+          "kindTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kindtitle"
           },
           "name": {
             "title": "Name",
