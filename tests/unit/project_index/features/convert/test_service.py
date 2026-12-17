@@ -38,7 +38,7 @@ def _service(tmp_path: Path, schema: YamlObject, timeout_sec: float = 10) -> Con
         return LoadResult()
 
     store = SimpleNamespace(schema=fixed_schema, row_schema=fixed_schema, load=empty_load)
-    return ConvertService(tmp_path / "converted", store, timeout_sec)  # type: ignore[arg-type]
+    return ConvertService(tmp_path / "converted", store, timeout_sec)  # pyright: ignore[reportArgumentType]
 
 
 @pytest.fixture

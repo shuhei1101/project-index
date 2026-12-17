@@ -33,11 +33,11 @@ def test_build_admin_mcp(make_mcp_handlers: Callable[..., Handlers]) -> None:
     by_name = {tool.name: tool for tool in tools}
     assert [tool.name for tool in tools] == [row.name for row in ADMIN_TOOLS]
     assert {
-        name: by_name[name].annotations.destructive_hint  # type: ignore[union-attr]
+        name: by_name[name].annotations.destructive_hint  # pyright: ignore[reportOptionalMemberAccess]
         for name in ("restart", "update")
     } == {"restart": True, "update": True}
     assert {
-        name: by_name[name].annotations.read_only_hint  # type: ignore[union-attr]
+        name: by_name[name].annotations.read_only_hint  # pyright: ignore[reportOptionalMemberAccess]
         for name in ("status", "check_project", "try_convert")
     } == {"status": True, "check_project": True, "try_convert": True}
     assert by_name["write_nav"].annotations is not None

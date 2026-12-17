@@ -97,10 +97,10 @@ def test_reload_sources(
     # 実行
     result = reload_sources(
         make_terminal_config(),
-        registry=registry,  # type: ignore[arg-type]
-        store=_Recorder("store", calls),  # type: ignore[arg-type]
-        checker=_Recorder("checker", calls),  # type: ignore[arg-type]
-        converter=_Recorder("converter", calls),  # type: ignore[arg-type]
+        registry=registry,  # pyright: ignore[reportArgumentType]
+        store=_Recorder("store", calls),  # pyright: ignore[reportArgumentType]
+        checker=_Recorder("checker", calls),  # pyright: ignore[reportArgumentType]
+        converter=_Recorder("converter", calls),  # pyright: ignore[reportArgumentType]
         checks=SourceChecks(),
         snapshots=SnapshotStore(tmp_path / "snapshots"),
     )
@@ -414,12 +414,12 @@ def test_reload_changed_sources(
     # 実行
     result = reload_changed_sources(
         make_terminal_config(),
-        registry=registry,  # type: ignore[arg-type]
-        store=_Recorder("store", calls),  # type: ignore[arg-type]
-        checker=_Recorder("checker", calls),  # type: ignore[arg-type]
-        converter=_Recorder("converter", calls),  # type: ignore[arg-type]
+        registry=registry,  # pyright: ignore[reportArgumentType]
+        store=_Recorder("store", calls),  # pyright: ignore[reportArgumentType]
+        checker=_Recorder("checker", calls),  # pyright: ignore[reportArgumentType]
+        converter=_Recorder("converter", calls),  # pyright: ignore[reportArgumentType]
         checks=SourceChecks(),
-        snapshots=_Recorder("snapshots", calls),  # type: ignore[arg-type]
+        snapshots=_Recorder("snapshots", calls),  # pyright: ignore[reportArgumentType]
     )
     # 検証
     assert calls[0] == "registry.reload_changed"

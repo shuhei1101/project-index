@@ -177,7 +177,7 @@ def make_status() -> Callable[..., SourceStatus]:
     def _make(
         source_id: str, index: int, status: str = "serving", **overrides: object
     ) -> SourceStatus:
-        return SourceStatus(id=source_id, index=index, status=status, **overrides)  # type: ignore[arg-type]
+        return SourceStatus(id=source_id, index=index, status=status, **overrides)  # pyright: ignore[reportArgumentType]
 
     return _make
 

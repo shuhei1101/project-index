@@ -128,7 +128,7 @@ def batch_session(
         return SimpleNamespace(documents=originals)
 
     store = SimpleNamespace(load=load)
-    session = WriteSession(store=store, target=target)  # type: ignore[arg-type]
+    session = WriteSession(store=store, target=target)  # pyright: ignore[reportArgumentType]
     table = _table()
 
     def fake_apply_one(

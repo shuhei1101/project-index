@@ -45,7 +45,7 @@ def session(
         return SimpleNamespace(documents=[])
 
     store = SimpleNamespace(load=load)
-    return WriteSession(store=store, target=target)  # type: ignore[arg-type]
+    return WriteSession(store=store, target=target)  # pyright: ignore[reportArgumentType]
 
 
 def _empty_schema(_target: object, _kind: str) -> YamlObject:

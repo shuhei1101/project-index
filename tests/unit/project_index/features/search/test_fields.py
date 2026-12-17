@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from project_index.features.documents.types import Document
+    from project_index.features.search.fields import FieldType
     from project_index.shared.json_types import YamlObject
 
 
@@ -65,7 +66,7 @@ def test_with_metadata_fields() -> None:
     from project_index.features.sources.types import DocumentTable
 
     # 準備
-    fields = {"name": "string", "section": "string", "labels": "array"}
+    fields: dict[str, FieldType] = {"name": "string", "section": "string", "labels": "array"}
     row = DocumentTable(
         id="guide",
         paths=["guide/files.yaml"],
@@ -78,7 +79,7 @@ def test_with_metadata_fields() -> None:
             "name": "title",
         },
     )
-    row_fields = {"section": "string", "labels": "array"}
+    row_fields: dict[str, FieldType] = {"section": "string", "labels": "array"}
     # 実行
     result = with_metadata_fields(fields, [(row, row_fields)])
     # 検証
@@ -100,7 +101,7 @@ def test_with_metadata_fields_when_rows_differ() -> None:
     from project_index.features.sources.types import DocumentTable
 
     # 準備
-    fields = {"section": "number", "labels": "array"}
+    fields: dict[str, FieldType] = {"section": "number", "labels": "array"}
     row_a = DocumentTable(
         id="guide",
         paths=["guide/files.yaml"],
@@ -115,7 +116,8 @@ def test_with_metadata_fields_when_rows_differ() -> None:
     )
     # 実行
     result = with_metadata_fields(
-        fields, [(row_a, {}), (row_b, {"section": "number", "labels": "array"})]
+        fields,
+        [(row_a, {}), (row_b, {"section": "number", "labels": "array"})],
     )
     # 検証
     assert result["order"] == "string"

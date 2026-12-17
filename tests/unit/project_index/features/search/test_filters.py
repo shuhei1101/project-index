@@ -17,12 +17,13 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from project_index.features.documents.types import Document
+    from project_index.features.search.fields import FieldType
 
 
 TODAY = date(2026, 10, 28)
 
 
-FIELDS = {
+FIELDS: dict[str, FieldType] = {
     "tags": "array",
     "name": "string",
     "updated": "date",

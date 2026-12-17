@@ -19,13 +19,14 @@ if TYPE_CHECKING:
 
     from project_index.features.access.types import Target
     from project_index.features.documents.types import Document
+    from project_index.features.search.fields import FieldType
     from project_index.features.sources.types import ServedSource, SourceConfig
     from project_index.shared.json_types import YamlObject
 
 TODAY = date(2026, 10, 28)
 
 
-EXCLUSION_FIELDS = {"status": "string", "name": "string", "@chars": "number"}
+EXCLUSION_FIELDS: dict[str, FieldType] = {"status": "string", "name": "string", "@chars": "number"}
 
 
 def test_check_exclusion() -> None:
@@ -169,7 +170,7 @@ def test_exclusion_flags_when_no_exclusion(
     target = make_target(make_served_source())
     documents = [make_document(id="doc-1"), make_document(id="doc-2")]
     # 実行
-    flags = exclusion_flags(target, documents, store=_FailingStore(), today=TODAY)  # type: ignore[arg-type]
+    flags = exclusion_flags(target, documents, store=_FailingStore(), today=TODAY)  # pyright: ignore[reportArgumentType]
     # 検証
     assert flags == [False, False]
 

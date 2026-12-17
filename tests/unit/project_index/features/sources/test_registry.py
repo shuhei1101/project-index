@@ -313,7 +313,7 @@ def test_source_registry_refresh_later_when_running(
         calls.append(ref)
         started.set()
         release.wait(timeout=60)
-        return original(repo_root, ref, **kwargs)  # type: ignore[arg-type]
+        return original(repo_root, ref, **kwargs)  # pyright: ignore[reportArgumentType]
 
     monkeypatch.setattr(reload_rows_module, "resolve_ref", blocking_resolve_ref)
     # 実行
