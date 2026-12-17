@@ -80,7 +80,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-17T15:26:32.720795+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T15:30:43.166556+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
