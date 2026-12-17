@@ -106,9 +106,7 @@ def common_keys_of(metadata: Mapping[str, object], *, path: str) -> DocumentComm
     return DocumentCommonKeys.model_validate(matched)
 
 
-def _metadata(
-    document: Document, *, kind_title: str | None, common_keys: bool
-) -> DocumentListItem:
+def _metadata(document: Document, *, kind_title: str | None, common_keys: bool) -> DocumentListItem:
     """文書の ID・パス・種類・種類の表示名・共通のメタデータと、求めたときだけ共通のキーを一覧の 1 件にする。"""
     metadata = document.metadata
     return DocumentListItem(
