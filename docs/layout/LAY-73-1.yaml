@@ -435,6 +435,17 @@ entries:
     contents: PR ドキュメントなどの `.mark.md` を点検する mdmark の設定
     content_types:
       - tool_config
+  - type: folder
+    name: .basedpyright
+    contents: basedpyright の既存の違反の記録
+    content_types:
+      - tool_config
+    children:
+      - type: file
+        name: baseline.json
+        contents: basedpyright のベースライン（`--writebaseline` で書き出す）
+        content_types:
+          - tool_config
 gitignore:
   - pattern: .venv/
     reason: uv が作る仮想環境（ロックから再インストールできる）

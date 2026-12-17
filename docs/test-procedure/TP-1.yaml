@@ -6,6 +6,9 @@ tags:
   - name: topic:単体テスト
   - name: topic:結合テスト
   - name: tool:pytest
+  - name: topic:lint
+  - name: tool:basedpyright
+  - name: tool:ruff
 layers:
   - id: TL-1
     name: 単体テスト（バック）
@@ -65,11 +68,14 @@ layers:
     name: lint
     run_all: |-
       ```bash
-      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright || rc=1; uv run complexipy src tests || rc=1; uv run lint-imports || rc=1; exit $rc)
+      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; tmp=$(mktemp) && cp .basedpyright/baseline.json "$tmp" && { uv run basedpyright --writebaseline --baselinefile "$tmp" || rc=1; diff -u .basedpyright/baseline.json "$tmp" || rc=1; rm -f "$tmp"; } || rc=1; uv run complexipy src tests || rc=1; uv run lint-imports || rc=1; exit $rc)
       ```
-    description: ruff で linter・formatter の check を、basedpyright（strict と明示した `Any` の `reportExplicitAny`）で型検査を、complexipy で cognitive complexity を、import-linter で依存の向きの契約（`[tool.importlinter]`）を検査する。型検査と cognitive complexity はプロジェクト全体に回す。
+    description: |-
+      ruff で linter・formatter の check を、basedpyright（strict と knowledge の規約『スタイル』の『型検査で止めるもの』の設定）で型検査を、complexipy で cognitive complexity を、import-linter で依存の向きの契約（`[tool.importlinter]`）を検査する。型検査と cognitive complexity はプロジェクト全体に回す。
+      型検査は、ベースラインのコピーへ今の違反を書き出し、コミットしたベースラインと違えば失敗する（ベースラインに無い違反と、減った違反の書き出し漏れのどちらでも失敗する）。
     prerequisites:
       - 検査の設定は `pyproject.toml` が持つ
+      - basedpyright の既存の違反は `.basedpyright/baseline.json`、ruff の既存の違反は `pyproject.toml` の `per-file-ignores` が持つ
     location: local
 id: TP-1
 visibility: internal
