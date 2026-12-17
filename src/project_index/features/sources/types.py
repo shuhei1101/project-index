@@ -279,6 +279,6 @@ class ServedSource:
         """検査・変換・生成の行を ID で引く。"""
         for row in getattr(self.config, table):
             if row.id == script_id:
-                return row  # type: ignore[no-any-return]
+                return row  # pyright: ignore[reportAny]
         msg = f"{table}[{script_id}]"
         raise KeyError(msg)

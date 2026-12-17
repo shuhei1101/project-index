@@ -57,7 +57,7 @@ def _order(hits: list[Hit], request: SearchRequest) -> list[Hit]:
         present = [hit for hit in ordered if _sort_value(hit, key.field) is not None]
         missing = [hit for hit in ordered if _sort_value(hit, key.field) is None]
         present.sort(
-            key=lambda hit, field=key.field: (  # type: ignore[misc]
+            key=lambda hit, field=key.field: (
                 isinstance(_sort_value(hit, field), str),
                 _sort_value(hit, field),
             ),

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from importlib import resources
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, Literal, assert_never, cast
 
 from ruamel.yaml.comments import CommentedMap
 
@@ -166,20 +166,25 @@ def _unwrap(parent: CommentedMap, step: MigrationStep, key: str) -> None:
 def _apply_key(parent: _Parent, step: MigrationStep, key: str) -> None:
     """親の辞書の 1 つのキーに操作を当てる。"""
     node = parent.node
-    if step.op == "rename":
-        if key in node:
-            _rename(node, step, key)
-    elif step.op == "add":
-        if key not in node:
+    # add のほかは、キーが無ければ何もしない
+    if key not in node:
+        if step.op == "add":
             node[key] = step.value
-    elif step.op == "delete":
-        if key in node and (step.value is None or node[key] == step.value):
-            del node[key]
-    elif key in node:
-        if step.op == "lift":
+        return
+    match step.op:
+        case "rename":
+            _rename(node, step, key)
+        case "add":
+            pass
+        case "delete":
+            if step.value is None or node[key] == step.value:
+                del node[key]
+        case "lift":
             _lift(parent, step, key)
-        else:
+        case "unwrap":
             _unwrap(node, step, key)
+        case _:
+            assert_never(step.op)
 
 
 def apply_step(data: CommentedMap, step: MigrationStep) -> None:

@@ -6,6 +6,7 @@ tags:
     main: true
   - name: action:検索
   - name: action:絞り込み
+  - name: topic:型ヒント
 test_files:
   - tests/unit/project_index/features/search/test_fields.py
 diagrams:
@@ -139,7 +140,7 @@ functions:
         passing: positional
         description: 読む文書に当てるスキーマ（`records` の行は 1 行のスキーマ）
     returns:
-      type: dict[str, str]
+      type: dict[str, FieldType]
       description: 項目のパス → 型（`string`・`number`・`boolean`・`array`・`object`・`date`）
     process: |-
       1. `id`・`kind`・`created`・`updated`・`METADATA_FIELD_TYPES`（キーごとの型のまま）・`body`・`*`・`COMPUTED_FIELDS` を入れる
@@ -246,18 +247,18 @@ functions:
     args:
       - name: fields
         title: 使える項目
-        type: Mapping[str, str]
+        type: Mapping[str, FieldType]
         required: true
         passing: positional
         description: 使える項目の結果
       - name: rows
         title: 文書の行と行の使える項目
-        type: Iterable[tuple[DocumentTable, Mapping[str, str]]]
+        type: Iterable[tuple[DocumentTable, Mapping[str, FieldType]]]
         required: true
         passing: positional
         description: 有効な `documents[]` の行と、その行の文書に当てるスキーマだけで作った使える項目の組
     returns:
-      type: dict[str, str]
+      type: dict[str, FieldType]
       description: 項目のパス → 型。`fields` の複製にキーを加えたもの
     process: |-
       1. `fields` を複製する
@@ -278,3 +279,37 @@ functions:
         mock: なし
         expected: '`order` が `string`（先の行 A の型。行 B の `section: number` は使用しない）'
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "plain"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `FieldType`（使える項目の型の `Literal`） | `FieldType`・`field_type`・`項目の型`・`SCHEMA_TYPES`・`Literal["string"` | 文書のストア / fields.py の `MetadataFieldType`（`string`・`array`・`number`）と `SCHEMA_TYPES`（集合） | 別途新規作成する。`MetadataFieldType` はメタデータのキーの型で `date`・`boolean`・`object` を持たず、広げるとメタデータのキーに取りえない値が入る。`SCHEMA_TYPES` は削除し、スキーマの `type` から `FieldType` への対応を `match` で持つ |
+
+    <!-- /table -->
+enums:
+  - name: FieldType
+    title: 項目の型
+    container: project_index/features/search/fields.py
+    usecase: 共通
+    summary: 使える項目の型（`Literal`）。値で分ける処理は `match` と `assert_never` で網羅する
+    values:
+      - value: string
+        title: 文字列
+        description: 文字列として比べる
+      - value: number
+        title: 数
+        description: 数として比べる（スキーマの `integer` を含む）
+      - value: boolean
+        title: 真偽値
+        description: 真偽値
+      - value: array
+        title: 配列
+        description: 要素ごとに比べる
+      - value: object
+        title: オブジェクト
+        description: オブジェクト
+      - value: date
+        title: 日付
+        description: 日時として比べる（スキーマの `format` が `date`・`date-time`）

@@ -365,7 +365,7 @@ functions:
         description: 操作を適用する対象の内容
       - name: op
         title: 操作の種類
-        type: str
+        type: Literal["create", "update", "replace"]
         required: true
         passing: positional
         description: 操作の種類

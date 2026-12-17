@@ -52,7 +52,7 @@ def _checker(schema: YamlObject) -> DocumentChecker:
         return schema
 
     store = SimpleNamespace(schema=fixed_schema, row_schema=fixed_schema)
-    return DocumentChecker(store, timeout_sec=10)  # type: ignore[arg-type]
+    return DocumentChecker(store, timeout_sec=10)  # pyright: ignore[reportArgumentType]
 
 
 @pytest.fixture

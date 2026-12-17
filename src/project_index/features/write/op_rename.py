@@ -61,7 +61,7 @@ def apply_rename(
         doc_id=plan.new_id,
         new=False,
         previous=existing.data,
-        bodies=body,  # type: ignore[arg-type]
+        bodies=body,  # pyright: ignore[reportArgumentType]
     )
     item = WriteResultItem(
         index=index,

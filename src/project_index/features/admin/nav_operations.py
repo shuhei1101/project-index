@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, assert_never
 
 from project_index.shared.errors import InvalidArgumentError, Violation
 
@@ -78,17 +78,20 @@ def apply_nav_operation(nav: YamlObject, operation: NavOperation, index: int) ->
         _apply_tab_operation(tabs, operation, value, index)
         return
     parent, group = _nested_group(_find_tab(tabs, operation.tab, index), operation.item, index)
-    if operation.op == "add":
-        children = _child_list(group, "items")
-        if "group" in value and any(
-            item.get("group") == value["group"] for item in _objects(children)
-        ):
-            raise _nav_invalid_argument(index, f"group {value['group']} は既にあります")
-        children.append(value)
-    elif operation.op == "update":
-        group.update(value)
-    else:
-        parent.remove(group)
+    match operation.op:
+        case "add":
+            children = _child_list(group, "items")
+            if "group" in value and any(
+                item.get("group") == value["group"] for item in _objects(children)
+            ):
+                raise _nav_invalid_argument(index, f"group {value['group']} は既にあります")
+            children.append(value)
+        case "update":
+            group.update(value)
+        case "remove":
+            parent.remove(group)
+        case _:
+            assert_never(operation.op)
 
 
 def _apply_tab_operation(
@@ -98,16 +101,17 @@ def _apply_tab_operation(
     index: int,
 ) -> None:
     """タブを追加・修正・削除する。"""
-    if operation.op == "add":
-        if any(tab.get("title") == operation.tab for tab in _objects(tabs)):
-            raise _nav_invalid_argument(index, f"タブ {operation.tab} は既にあります")
-        tabs.append(value)
-        return
-    tab = _find_tab(tabs, operation.tab, index)
-    if operation.op == "update":
-        tab.update(value)
-    else:
-        tabs.remove(tab)
+    match operation.op:
+        case "add":
+            if any(tab.get("title") == operation.tab for tab in _objects(tabs)):
+                raise _nav_invalid_argument(index, f"タブ {operation.tab} は既にあります")
+            tabs.append(value)
+        case "update":
+            _find_tab(tabs, operation.tab, index).update(value)
+        case "remove":
+            tabs.remove(_find_tab(tabs, operation.tab, index))
+        case _:
+            assert_never(operation.op)
 
 
 def _nested_group(tab: YamlObject, item: str, index: int) -> tuple[list[YamlValue], YamlObject]:

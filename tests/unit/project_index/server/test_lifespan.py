@@ -37,10 +37,10 @@ def test_build_lifespan() -> None:
 
     seen = SimpleNamespace(purge_expired=purge_expired)
     mcps = [_fake_mcp("docs", events), _fake_mcp("admin", events)]
-    lifespan = build_lifespan(mcps, seen=seen, slots=ExecutionSlots())  # type: ignore[arg-type]
+    lifespan = build_lifespan(mcps, seen=seen, slots=ExecutionSlots())  # pyright: ignore[reportArgumentType]
 
     def recording_tasks() -> set[str]:
-        return {t.get_coro().__qualname__ for t in asyncio.all_tasks()}  # type: ignore[union-attr]
+        return {t.get_coro().__qualname__ for t in asyncio.all_tasks()}  # pyright: ignore[reportOptionalMemberAccess]
 
     async def scenario() -> tuple[list[str], set[str], set[str]]:
         async with lifespan(FastAPI()):

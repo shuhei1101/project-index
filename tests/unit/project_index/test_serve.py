@@ -576,7 +576,7 @@ def test_start_loading_when_failed(
         msg = "検査に失敗した"
         raise RuntimeError(msg)
 
-    handlers.checks.refresh = failing_refresh  # type: ignore[method-assign]
+    handlers.checks.refresh = failing_refresh
     # 実行
     with caplog.at_level(logging.ERROR):
         thread = main_module.start_loading(handlers)

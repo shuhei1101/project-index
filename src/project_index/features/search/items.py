@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, assert_never
 
 from project_index.features.documents.fields import METADATA_FIELD_TYPES, is_markdown_body
 from project_index.features.documents.store import DocumentStore
@@ -55,16 +55,19 @@ def _field_value(document: Document, field: str) -> object:
 
 def _field_names(request: SearchRequest, document: Document) -> list[str]:
     """文書ごとに返す項目の名前を決める。"""
-    if request.view == "ids":
-        names: list[str] = []
-    elif request.view == "summary":
-        names = list(SUMMARY_FIELDS)
-    else:
-        names = [
-            *SUMMARY_FIELDS,
-            BODY,
-            *(key for key in document.metadata if key not in SUMMARY_FIELDS),
-        ]
+    match request.view:
+        case "ids":
+            names: list[str] = []
+        case "summary":
+            names = list(SUMMARY_FIELDS)
+        case "full" | "count":
+            names = [
+                *SUMMARY_FIELDS,
+                BODY,
+                *(key for key in document.metadata if key not in SUMMARY_FIELDS),
+            ]
+        case _:
+            assert_never(request.view)
     names.extend(name for name in request.fields if name not in names)
     return [name for name in names if name not in request.exclude_fields and name != "id"]
 

@@ -164,7 +164,7 @@ def problem_model(error_type: type[ProjectIndexError]) -> type[ProblemBase]:
         else:
             definitions[name] = (_union(route_type, None), None)
     type_value = f"{PROBLEM_TYPE_BASE}{error_type.__name__}"
-    definitions["type"] = (Literal[type_value], ...)  # pyright: ignore[reportInvalidTypeForm]
+    definitions["type"] = (Literal[type_value], ...)
     model = create_model(  # pyright: ignore[reportCallIssue, reportUnknownVariableType]
         f"{error_type.__name__}Problem",
         __base__=ProblemBase,
@@ -199,7 +199,7 @@ _PROBLEM_MODELS = (
 )
 
 
-class ProblemDetail(RootModel[Annotated[Union[_PROBLEM_MODELS], Field(discriminator="type")]]):  # noqa: UP007  # pyright: ignore[reportInvalidTypeForm]
+class ProblemDetail(RootModel[Annotated[Union[_PROBLEM_MODELS], Field(discriminator="type")]]):  # noqa: UP007
     """problem+json の本文（例外ごとのモデルを `type` で判別する）。"""
 
 

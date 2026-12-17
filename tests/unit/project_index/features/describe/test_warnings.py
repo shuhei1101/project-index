@@ -50,7 +50,7 @@ def _access(source_id: str, access: str = "write", description: str = "") -> Sou
     """使える配信元の 1 行を作る。"""
     return SourceAccess(
         source_id=source_id,
-        access=access,  # type: ignore[arg-type]
+        access=access,  # pyright: ignore[reportArgumentType]
         current=False,
         description=description,
     )

@@ -50,6 +50,8 @@ select = [
     "E", "F", "I", "B", "UP", "SIM", "RUF",
     "N", "PLC2701",   # 命名と、他モジュールの _ 付きシンボルの import
     "ANN", "TC",      # 型注釈と TYPE_CHECKING
+    "PGH003",   # 規則の無い type: ignore
+    "FBT",   # bool の位置引数
     "C901", "PLR2004",   # 複雑度とマジックナンバー
     "G004", "T20", "LOG",   # logger への f-string・print・logging の使い方
     "BLE001", "TRY002", "TRY400", "EM",   # 例外の捕まえ方・投げ方・出し方
@@ -103,6 +105,22 @@ runtime-evaluated-decorators = ["dataclasses.dataclass", "pydantic.dataclasses.d
 "src/project_index/features/prompt_doc/cli.py" = ["T20"]
 "plugins/project-index/hooks/*.py" = ["T20", "TID251"]
 "docs/pr/**/*.py" = ["T20", "S603", "S607", "TID251"]   # 反映作業のスクリプトは print で結果を出し、固定の引数で git を呼ぶ
+# 規約の検査を加える前からある bool の位置引数（修正したらその行を削除する）
+"docs/pr/19/反映作業/端末の設定の配信元のパスの修正/実行.py" = ["FBT"]
+"docs/pr/3/反映作業/配信元の設定の参照先の付け替え/実行.py" = ["FBT"]
+"src/project_index/features/access/service.py" = ["FBT"]
+"src/project_index/features/changes/items.py" = ["FBT"]
+"src/project_index/server/routes/read.py" = ["FBT"]
+"tests/integration/server/test_commit_documents.py" = ["FBT"]
+"tests/unit/project_index/features/documents/test_fields.py" = ["FBT"]
+"tests/unit/project_index/features/documents/test_loader.py" = ["FBT"]
+"tests/unit/project_index/features/documents/test_sqlite_rows.py" = ["FBT"]
+"tests/unit/project_index/features/write/test_commit_documents.py" = ["FBT"]
+"tests/unit/project_index/features/write/test_commit_target.py" = ["FBT"]
+"tests/unit/project_index/features/write/test_service.py" = ["FBT"]
+"tests/unit/project_index/server/mcp/test_docs.py" = ["FBT"]
+"tests/unit/project_index/shared/test_narrowing.py" = ["FBT"]
+"tests/unit/project_index/shared/test_runtime.py" = ["FBT"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -112,6 +130,13 @@ indent-style = "space"
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
 reportExplicitAny = "error"   # 型引数の中を含む明示した Any（basedpyright）
+reportAny = "error"   # ライブラリなどから流れ込む Any
+enableTypeIgnoreComments = false   # `# type: ignore` を抑止として扱わない
+reportIgnoreCommentWithoutRule = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
+reportImplicitOverride = "error"
+reportUnreachable = "error"
+reportMissingTypeStubs = "error"
 exclude = ["**/node_modules", "**/__pycache__", "**/.*", "docs/pr/*/反映作業", "docs/pr/106/しきい値の測定", "docs/pr/113/しきい値の測定"]
 
 # 設計書が単体テストを置く _ 付きの関数・属性を、テストから呼ぶ

@@ -40,6 +40,7 @@ from project_index.shared.yaml_io import YamlLoadError, dump_roundtrip, load_rou
 
 if TYPE_CHECKING:
     from project_index.features.documents.types import Document
+    from project_index.features.search.fields import FieldType
     from project_index.features.sources.types import ServedSource
     from project_index.server.deps import Handlers
     from project_index.shared.json_types import YamlObject
@@ -65,7 +66,7 @@ def _overlaid_nav(handlers: Handlers, config_file: Path) -> Path | None:
 
 def _nav_documents(
     handlers: Handlers, source: ServedSource
-) -> tuple[list[Document], dict[str, str], dict[str, dict[str, str]]]:
+) -> tuple[list[Document], dict[str, FieldType], dict[str, dict[str, str]]]:
     """配信元の文書と、nav の条件の使える項目と、行の ID → `metadata` を返す。"""
     target = Target(source, source.root, None, None, "read")
     documents = handlers.store.load(target).documents
@@ -134,7 +135,7 @@ def write_nav(request: WriteNavRequest, *, handlers: Handlers) -> WriteNavResult
         item for item in violations if item.path == "nav" or item.path.startswith("nav.")
     ]
     documents: list[Document] = []
-    fields: dict[str, str] = {}
+    fields: dict[str, FieldType] = {}
     columns: dict[str, dict[str, str]] = {}
     if source is not None:
         documents, fields, columns = _nav_documents(handlers, source)

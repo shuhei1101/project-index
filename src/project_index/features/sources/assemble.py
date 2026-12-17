@@ -5,7 +5,7 @@ from __future__ import annotations
 import contextlib
 import os
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, Literal, assert_never, cast
 
 from project_index.features.history.query import read_file_at, resolve_ref
 from project_index.features.sources.config_check import (
@@ -170,9 +170,14 @@ def entry_storage_violations(violations: list[Violation], index: int) -> list[Vi
 
 def _storage_top(root: Path, storage: StorageType | None) -> tuple[Path | None, list[Violation]]:
     """読み書きの方法から、Git のリポジトリの直下（Git を参照しないときは None）を決める。"""
-    # disk は Git の作業ツリーの中でも Git を参照しない
-    if storage == "disk":
-        return None, []
+    match storage:
+        # disk は Git の作業ツリーの中でも Git を参照しない
+        case "disk":
+            return None, []
+        case "git" | None:
+            pass
+        case _:
+            assert_never(storage)
     top = git_repo_root(root)
     # git を指定したのに Git の作業ツリーの外のフォルダ
     if storage == "git" and top is None:

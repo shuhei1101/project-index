@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from mcp.server.mcpserver import MCPServer
 
 from project_index.features.write.types import WriteResult
-from project_index.server.mcp.docs_tools import DOCS_TOOLS, _recheck_after  # pyright: ignore[reportPrivateUsage]
+from project_index.server.mcp.docs_tools import DOCS_TOOLS, _recheck_after
 
 if TYPE_CHECKING:
     from collections.abc import Callable

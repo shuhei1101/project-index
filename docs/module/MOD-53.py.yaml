@@ -69,7 +69,7 @@ functions:
         description: 条件の値
       - name: field_type
         title: 項目の型
-        type: str
+        type: FieldType
         required: true
         passing: positional
         description: 使える項目の型
@@ -128,7 +128,7 @@ functions:
         description: 判定する文書
       - name: fields
         title: 使える項目
-        type: Mapping[str, str]
+        type: Mapping[str, FieldType]
         required: true
         passing: keyword
         description: 値を解釈する型
@@ -320,3 +320,48 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `RANDOM_FIELD`（`order_by` だけの計算項目 `@random`） | @random・計算項目・COMPUTED_FIELDS・MATCHES | `MATCHES_FIELD`（`filters.py`）・`COMPUTED_FIELDS`（`fields.py`） | 別に新規作成する（`COMPUTED_FIELDS` は文書の値を持つ項目で `fields`・`filter` に使用でき、`@random` は文書の値を持たず `order_by` にだけ指定できるため意味が違う。`MATCHES_FIELD` と同じ `filters.py` に配置する） |
+    | `_parse_date`・`_as_number`・`_folded`・`_test_text`（項目の型と `op` の `match` の各分岐から切り出した日付の解釈・数への変換・大文字小文字のそろえ・文字列の演算子の判定） | 日付・today・RELATIVE_DAYS・float・数・fold・normalize・TEXT_CHECKS | `_midnight`・`normalize`・`TEXT_CHECKS`（`filters.py`）、`as_datetime`（`fields.py`） | 既存を使用する。切り出した関数は `_midnight`・`normalize`・`TEXT_CHECKS` を呼ぶだけで、元の `parse_compare_value`・`_comparable`・`_test` の処理を `match` の分岐ごとに分けたもの。同じ処理を持つ既存の関数は無い |
+    | `ValueOp`（`exists`・`not_exists` を除く演算子） | op・Literal・NO_VALUE_OPS・COMPARE_OPS・演算子 | `Condition.op`（`search/types.py` の引数の中の `Literal`）・`NO_VALUE_OPS`（`filter_check.py` のタプル）・`COMPARE_OPS`（タプル） | 別途新規作成する。`Condition.op` は `exists`・`not_exists` を含み、タプルは型として使用できない。`_match_condition` の `match` が `exists`・`not_exists` を分けた残りをこの型で `_test` へ渡し、判定を 1 か所にまとめる |
+enums:
+  - name: ValueOp
+    title: 比べる値を持つ演算子
+    container: project_index/features/search/filters.py
+    usecase: 共通
+    summary: '`Condition.op` のうち `exists`・`not_exists` を除く演算子（`Literal`）。条件 1 つの照合が `exists`・`not_exists` を分けた残りを比べる値ごとの判定へ渡すときの型で、判定は `match` と `assert_never` で網羅する'
+    values:
+      - value: eq
+        title: 一致
+        description: 等しい
+      - value: ne
+        title: 不一致
+        description: eq の否定
+      - value: prefix
+        title: 前方一致
+        description: 前方一致
+      - value: suffix
+        title: 後方一致
+        description: 後方一致
+      - value: contains
+        title: 含む
+        description: 部分一致
+      - value: not_contains
+        title: 含まない
+        description: contains の否定
+      - value: regex
+        title: 正規表現
+        description: 各行に適用する正規表現
+      - value: glob
+        title: glob
+        description: 値全体に適用する glob
+      - value: gt
+        title: より大きい
+        description: 項目の型で比べる
+      - value: gte
+        title: 以上
+        description: 項目の型で比べる
+      - value: lt
+        title: より小さい
+        description: 項目の型で比べる
+      - value: lte
+        title: 以下
+        description: 項目の型で比べる

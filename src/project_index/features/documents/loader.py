@@ -234,7 +234,7 @@ def _record_documents(
             fallback_id = body_path
         else:
             # 本文のファイルを持たない行と要素: 要素を本文にする
-            body = dump_roundtrip(record)  # type: ignore[arg-type]
+            body = dump_roundtrip(record)  # pyright: ignore[reportArgumentType]
             fallback_id = f"{path}#{index}"
         documents.append(
             _build(

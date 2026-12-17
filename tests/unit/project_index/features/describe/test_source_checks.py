@@ -129,7 +129,7 @@ def test_source_checks_refresh_when_older_finished_later(
     first.start()
     first_started.wait(10)
     # 実行
-    checks.refresh(None, source)  # type: ignore[arg-type]
+    checks.refresh(None, source)  # pyright: ignore[reportArgumentType]
     gate.set()
     first.join(timeout=10)
     # 検証
@@ -148,11 +148,11 @@ def test_source_checks_refresh_later_when_running(
     calls, first_started = _gated_check_sync(monkeypatch, gate)
     source = make_served_source(id="sample", root=Path("/w/sample"))
     checks = SourceChecks()
-    threads = checks.refresh_later(None, [source])  # type: ignore[arg-type]
+    threads = checks.refresh_later(None, [source])  # pyright: ignore[reportArgumentType]
     first_started.wait(10)
     # 実行
-    second = checks.refresh_later(None, [source])  # type: ignore[arg-type]
-    third = checks.refresh_later(None, [source])  # type: ignore[arg-type]
+    second = checks.refresh_later(None, [source])  # pyright: ignore[reportArgumentType]
+    third = checks.refresh_later(None, [source])  # pyright: ignore[reportArgumentType]
     gate.set()
     for thread in threads:
         thread.join(timeout=10)
@@ -181,7 +181,7 @@ def test_source_checks_checking(
     source = make_served_source(id="sample", root=Path("/w/sample"))
     checks = SourceChecks()
     # 実行
-    threads = checks.refresh_later(None, [source])  # type: ignore[arg-type]
+    threads = checks.refresh_later(None, [source])  # pyright: ignore[reportArgumentType]
     first_started.wait(10)
     checking_before = checks.checking
     gate.set()
@@ -250,7 +250,7 @@ def test_source_checks_refresh_later_when_many(
     ]
     checks = SourceChecks(gate=gate)
     # 実行
-    threads = checks.refresh_later(None, sources)  # type: ignore[arg-type]
+    threads = checks.refresh_later(None, sources)  # pyright: ignore[reportArgumentType]
     threads[0].join(timeout=10)
     # 検証
     assert len(threads) == 1

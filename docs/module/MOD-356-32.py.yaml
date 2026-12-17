@@ -52,7 +52,7 @@ functions:
         description: 確かめる要求
       - name: fields
         title: 使える項目
-        type: Mapping[str, str]
+        type: Mapping[str, FieldType]
         required: true
         passing: positional
         description: 使える項目の結果
@@ -128,7 +128,7 @@ functions:
         description: 違反に載せる引数のパス
       - name: fields
         title: 使える項目
-        type: Mapping[str, str]
+        type: Mapping[str, FieldType]
         required: true
         passing: positional
         description: 項目名 → 型

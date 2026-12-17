@@ -6,7 +6,7 @@ import contextlib
 import logging
 from contextlib import AbstractContextManager
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, assert_never
 
 from project_index.features.settings.types import (
     ExcludedRow,
@@ -161,21 +161,30 @@ def load_source(
         return None, SourceStatus(id=source_id, index=index, status="disabled", config=config_files)
     # 設定のバージョンを比べる
     comparison = compare_config_version(config.version)
-    if comparison == "newer":
-        violations = [Violation(path="version", rule="このサーバーより新しい設定です")]
-        _log_violations(source_id, violations)
-        return None, SourceStatus(
-            id=source_id, index=index, status="not_served", errors=violations, config=config_files
-        )
     config_version: tuple[str, str] | None = None
-    if comparison == "older":
-        config_version = (config.version, SOURCE_CONFIG_VERSION)
-        logger.warning(
-            "配信元の設定のバージョンが古い（%s・設定 %s・サーバーが参照できる %s）",
-            source_id,
-            config.version,
-            SOURCE_CONFIG_VERSION,
-        )
+    match comparison:
+        case "newer":
+            violations = [Violation(path="version", rule="このサーバーより新しい設定です")]
+            _log_violations(source_id, violations)
+            return None, SourceStatus(
+                id=source_id,
+                index=index,
+                status="not_served",
+                errors=violations,
+                config=config_files,
+            )
+        case "older":
+            config_version = (config.version, SOURCE_CONFIG_VERSION)
+            logger.warning(
+                "配信元の設定のバージョンが古い（%s・設定 %s・サーバーが参照できる %s）",
+                source_id,
+                config.version,
+                SOURCE_CONFIG_VERSION,
+            )
+        case "same":
+            pass
+        case _:
+            assert_never(comparison)
     _log_excluded(source_id, served.excluded_rows)
     return with_direct_commit(served, entry), SourceStatus(
         id=source_id,

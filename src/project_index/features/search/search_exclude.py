@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from project_index.features.access.types import Target
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import Document
+    from project_index.features.search.fields import FieldType
     from project_index.features.sources.types import DocumentTable
 
 
@@ -37,7 +38,9 @@ def _parse_tree(value: object) -> Condition | Group:
     return TypeAdapter(Condition).validate_python(value)
 
 
-def check_exclusion(value: object, path: str, *, fields: Mapping[str, str]) -> list[Violation]:
+def check_exclusion(
+    value: object, path: str, *, fields: Mapping[str, FieldType]
+) -> list[Violation]:
     """配信元の設定の `search_exclude` の条件の木の構造・項目・値の違反を返す。"""
     try:
         node = _parse_tree(value)
@@ -82,7 +85,7 @@ def is_excluded(
     document: Document,
     condition: Condition | Group | None,
     *,
-    fields: Mapping[str, str],
+    fields: Mapping[str, FieldType],
     today: date,
 ) -> bool:
     """文書が除く条件に該当するかを返す。"""

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, assert_never, cast
 
 from ruamel.yaml.scalarstring import DoubleQuotedScalarString
 
@@ -67,16 +67,20 @@ def plan_migration(target: MigrationTarget) -> tuple[CommentedMap, list[Migratio
         msg = f"{target.file}: version が整数の文字列で記載されていません"
         raise MigrationConfigInvalidError(msg)
     state = version_state(version, target.current)
-    # 新しすぎる設定は移し替えない
-    if state == "newer":
-        msg = (
-            f"{target.file}: 設定のバージョン {version} が project-index で読み込める {target.current}"
-            " より新しい。project-index を更新してください"
-        )
-        raise ConfigNewerError(msg)
-    if state == "current":
-        return data, []
-    return data, load_steps(target.kind, mine=version, current=target.current)
+    match state:
+        # 新しすぎる設定は移し替えない
+        case "newer":
+            msg = (
+                f"{target.file}: 設定のバージョン {version} が project-index で読み込める {target.current}"
+                " より新しい。project-index を更新してください"
+            )
+            raise ConfigNewerError(msg)
+        case "current":
+            return data, []
+        case "old":
+            return data, load_steps(target.kind, mine=version, current=target.current)
+        case _:
+            assert_never(state)
 
 
 def _violations(target: MigrationTarget, value: object) -> list[Violation]:

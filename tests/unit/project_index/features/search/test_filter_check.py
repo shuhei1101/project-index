@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from project_index.features.search.filter_check import check_filter
 from project_index.features.search.types import Condition, Group, LineRange, OrderKey, SearchRequest
 
-FIELDS = {
+if TYPE_CHECKING:
+    from project_index.features.search.fields import FieldType
+
+FIELDS: dict[str, FieldType] = {
     "tags": "array",
     "name": "string",
     "updated": "date",
@@ -44,7 +49,7 @@ def test_check_filter_when_not_child() -> None:
 def test_check_filter_when_array_item_key_dotted() -> None:
     """配列の中のキーを `.` で指した項目の候補（異常系）。"""
     # 準備
-    fields = {**FIELDS, "uses": "array", "uses[].id": "string"}
+    fields: dict[str, FieldType] = {**FIELDS, "uses": "array", "uses[].id": "string"}
     request = SearchRequest(
         filter=Condition(field="uses.id", op="eq", values=["compare"]), group_by="uses.id"
     )

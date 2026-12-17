@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal, assert_never
 
 from ruamel.yaml.comments import CommentedMap
 
@@ -226,17 +226,22 @@ def prefixed_violations(index: int, error: ProjectIndexError) -> list[Violation]
 
 def stamp_dates(
     content: YamlObject,
-    op: str,
+    op: Literal["create", "update", "replace"],
     now: datetime,
     old: YamlMapping | None,
 ) -> None:
     """Git 管理外の配信元では `created`・`updated` を入れる。"""
     stamp = now.isoformat()
-    if op == "create":
-        set_field(content, "created", stamp)
-    elif op == "replace":
-        created = old.get("created") if old else None
-        set_field(content, "created", created or stamp)
+    match op:
+        case "create":
+            set_field(content, "created", stamp)
+        case "replace":
+            created = old.get("created") if old else None
+            set_field(content, "created", created or stamp)
+        case "update":
+            pass
+        case _:
+            assert_never(op)
     set_field(content, "updated", stamp)
 
 

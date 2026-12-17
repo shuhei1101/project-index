@@ -12,6 +12,7 @@ from project_index.features.changes.types import (
     ChangesRequest,
 )
 from project_index.features.documents.store import DocumentStore
+from project_index.features.search.fields import FieldType
 from project_index.features.search.filters import (
     match_filter,
 )
@@ -66,7 +67,7 @@ class ItemContext:
     request: ChangesRequest
     store: DocumentStore
     multi_source: bool
-    fields: dict[str, str]
+    fields: dict[str, FieldType]
 
 
 def _excluded_pair(

@@ -19,6 +19,8 @@ from project_index.shared.errors import Violation
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from project_index.features.search.fields import FieldType
+
 
 NO_VALUE_OPS = ("exists", "not_exists")
 
@@ -40,7 +42,7 @@ CLOSE_FIELDS = 3
 GROUP_EMPTY_KEYS = 2
 
 
-def _unknown_field(path: str, field: str, fields: Mapping[str, str]) -> Violation:
+def _unknown_field(path: str, field: str, fields: Mapping[str, FieldType]) -> Violation:
     """知らない項目の違反を、近い項目を添えて作る。"""
     close = difflib.get_close_matches(field, list(fields), n=CLOSE_FIELDS)
     fix = (
@@ -49,7 +51,9 @@ def _unknown_field(path: str, field: str, fields: Mapping[str, str]) -> Violatio
     return Violation(path=path, rule=f"知らない項目です（{field}）", fix=fix)
 
 
-def _check_condition(condition: Condition, path: str, fields: Mapping[str, str]) -> list[Violation]:
+def _check_condition(
+    condition: Condition, path: str, fields: Mapping[str, FieldType]
+) -> list[Violation]:
     """条件 1 つの項目と値を確かめる。"""
     violations: list[Violation] = []
     if condition.field == MATCHES_FIELD:
@@ -100,7 +104,9 @@ def _check_condition(condition: Condition, path: str, fields: Mapping[str, str])
     return violations
 
 
-def check_tree(node: Condition | Group, path: str, fields: Mapping[str, str]) -> list[Violation]:
+def check_tree(
+    node: Condition | Group, path: str, fields: Mapping[str, FieldType]
+) -> list[Violation]:
     """条件の木の項目・値と、束のキーの数を確かめる。"""
     violations: list[Violation] = []
     for node_path, child in walk_conditions(node, path):
@@ -117,7 +123,7 @@ def check_tree(node: Condition | Group, path: str, fields: Mapping[str, str]) ->
     return violations
 
 
-def check_filter(request: SearchRequest, fields: Mapping[str, str]) -> list[Violation]:
+def check_filter(request: SearchRequest, fields: Mapping[str, FieldType]) -> list[Violation]:
     """条件・並べ替え・集計の項目と値が使えるかを確かめる。"""
     violations: list[Violation] = []
     if request.filter is not None:

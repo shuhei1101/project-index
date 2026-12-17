@@ -23,7 +23,7 @@ data_models:
         description: 項目に配信元の ID を添えるか
       - name: fields
         title: 使える項目
-        type: dict[str, str]
+        type: dict[str, FieldType]
         description: 項目名 → 型
 functions:
   - name: change_items
