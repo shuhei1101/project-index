@@ -98,7 +98,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-17T16:02:30.418191+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-17T16:02:30.418191+00:00'
+    updated_at: '2026-12-17T16:26:26.649921+00:00'
     note: 値の閉じた分岐の match への書き換えの回帰確認として、索引のサーバー.mark.md の結合テストの実行範囲の表の既存の結合テストを実行する（追加・変更する結合テストのケースは無い）
