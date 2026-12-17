@@ -285,7 +285,7 @@ notes:
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `FieldType`（使える項目の型の `Literal`） | `FieldType`・`field_type`・`項目の型`・`SCHEMA_TYPES`・`Literal["string"` | 文書のストア / fields.py の `MetadataFieldType`（`string`・`array`・`number`）と `SCHEMA_TYPES`（集合） | 別途新規作成する。`MetadataFieldType` はメタデータのキーの型で `date`・`boolean`・`object` を持たず、広げるとメタデータのキーに取りえない値が入る。`SCHEMA_TYPES` は `FieldType` の値から作る |
+    | `FieldType`（使える項目の型の `Literal`） | `FieldType`・`field_type`・`項目の型`・`SCHEMA_TYPES`・`Literal["string"` | 文書のストア / fields.py の `MetadataFieldType`（`string`・`array`・`number`）と `SCHEMA_TYPES`（集合） | 別途新規作成する。`MetadataFieldType` はメタデータのキーの型で `date`・`boolean`・`object` を持たず、広げるとメタデータのキーに取りえない値が入る。`SCHEMA_TYPES` は削除し、スキーマの `type` から `FieldType` への対応を `match` で持つ |
 
     <!-- /table -->
 enums:

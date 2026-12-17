@@ -122,7 +122,7 @@ class AdminTool[RequestT: BaseModel, ResultT]:
                 logger.exception("ツールの処理に失敗した（%s）", self.name)
                 raise
 
-        tool.__signature__ = _signature(self.request)  # type: ignore[attr-defined]
+        tool.__signature__ = _signature(self.request)
         tool.__doc__ = description
         mcp.tool(name=self.name, description=description, annotations=self.annotations)(tool)
 

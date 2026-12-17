@@ -70,7 +70,7 @@ functions:
         description: 数える文書
       - name: fields
         title: 使える項目
-        type: Mapping[str, str]
+        type: Mapping[str, FieldType]
         required: true
         passing: keyword
         description: 使える項目（検索）の結果
@@ -131,7 +131,7 @@ functions:
         description: 有効な documents の行の ID
       - name: fields
         title: 使える項目
-        type: Mapping[str, str]
+        type: Mapping[str, FieldType]
         required: true
         passing: keyword
         description: 使える項目（検索）の結果
@@ -250,7 +250,7 @@ functions:
         passing: positional
         description: 項目を作る配信元
     returns:
-      type: tuple[dict[str, str], dict[str, dict[str, str]]]
+      type: tuple[dict[str, FieldType], dict[str, dict[str, str]]]
       description: 使える項目と、有効な行の ID → その行の `metadata`
     process: |-
       1. 有効な文書の行ごとに、文書に当てるスキーマ（文書のストア.文書に当てるスキーマ）を読む

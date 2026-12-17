@@ -320,3 +320,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `RANDOM_FIELD`（`order_by` だけの計算項目 `@random`） | @random・計算項目・COMPUTED_FIELDS・MATCHES | `MATCHES_FIELD`（`filters.py`）・`COMPUTED_FIELDS`（`fields.py`） | 別に新規作成する（`COMPUTED_FIELDS` は文書の値を持つ項目で `fields`・`filter` に使用でき、`@random` は文書の値を持たず `order_by` にだけ指定できるため意味が違う。`MATCHES_FIELD` と同じ `filters.py` に配置する） |
+    | `_parse_date`・`_as_number`・`_folded`・`_test_text`（項目の型と `op` の `match` の各分岐から切り出した日付の解釈・数への変換・大文字小文字のそろえ・文字列の演算子の判定） | 日付・today・RELATIVE_DAYS・float・数・fold・normalize・TEXT_CHECKS | `_midnight`・`normalize`・`TEXT_CHECKS`（`filters.py`）、`as_datetime`（`fields.py`） | 既存を使用する。切り出した関数は `_midnight`・`normalize`・`TEXT_CHECKS` を呼ぶだけで、元の `parse_compare_value`・`_comparable`・`_test` の処理を `match` の分岐ごとに分けたもの。同じ処理を持つ既存の関数は無い |

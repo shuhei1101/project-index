@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from project_index.features.access.types import Target
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import Document
+    from project_index.features.search.fields import FieldType
     from project_index.features.seen.store import SeenStore
     from project_index.features.sources.registry import SourceRegistry
     from project_index.features.validation.service import DocumentChecker, ScriptStamps
@@ -121,7 +122,7 @@ def _hits(
     request: SearchRequest,
     loaded: list[tuple[int, Target, list[Document]]],
     body_conditions: list[Condition],
-    fields: dict[str, str],
+    fields: dict[str, FieldType],
     today: date,
 ) -> list[Hit]:
     """条件に当たる文書を集める（`@matches` を使う呼び出しは本文の当たった行を数える）。"""
@@ -159,7 +160,7 @@ def excluded_note(count: int) -> str:
 
 
 def _exclude(
-    request: SearchRequest, hits: list[Hit], fields: dict[str, str], today: date
+    request: SearchRequest, hits: list[Hit], fields: dict[str, FieldType], today: date
 ) -> tuple[list[Hit], int]:
     """当たった文書のうち `search_exclude` に該当する文書を除くか、印を付ける。"""
     conditions: dict[tuple[str, str], Condition | Group | None] = {}

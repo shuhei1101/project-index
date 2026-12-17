@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 from types import MappingProxyType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 from urllib.parse import unquote
 
 from project_index.features.documents.field_paths import get_field
@@ -30,11 +30,12 @@ DATE_FIELDS = ("created", "updated")
 
 HEADING = re.compile(r"^\s{0,3}(?P<level>#{1,6})\s+(?P<text>.+?)\s*#*\s*$")
 FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
-SCHEMA_TYPES = {"string", "number", "boolean", "array", "object"}
 # 要素のスキーマを同じパスでたどる合成のキー
 COMPOSITION_KEYS = ("allOf", "anyOf", "oneOf")
 # 最上位の `$defs` の定義を指す `$ref` の接頭辞
 DEFS_REF_PREFIX = "#/$defs/"
+# 使える項目の型（値で分ける処理は match と assert_never で網羅する）
+type FieldType = Literal["string", "number", "boolean", "array", "object", "date"]
 # 行の metadata の対応付けを指定しないときの空の対応
 NO_COLUMNS: Mapping[str, str] = MappingProxyType({})
 
@@ -121,9 +122,14 @@ def field_values(
     return list(value) if is_list(value) else [value]
 
 
-def _base_fields() -> dict[str, str]:
+def _base_fields() -> dict[str, FieldType]:
     """スキーマに依らず使える項目と型。"""
-    fields = {"id": "string", "kind": "string", "created": "date", "updated": "date"}
+    fields: dict[str, FieldType] = {
+        "id": "string",
+        "kind": "string",
+        "created": "date",
+        "updated": "date",
+    }
     fields.update(METADATA_FIELD_TYPES)
     fields.update({"body": "string", "*": "string", "version": "string"})
     fields.update(
@@ -132,16 +138,24 @@ def _base_fields() -> dict[str, str]:
     return fields
 
 
-def _schema_type(schema: dict[object, object]) -> str:
+def _schema_type(schema: dict[object, object]) -> FieldType:
     """スキーマの `type` と `format` から項目の型を決める。"""
     if schema.get("format") in ("date", "date-time"):
         return "date"
     declared = schema.get("type")
     if is_list(declared):
         declared = next((item for item in declared if item != "null"), "string")
-    if declared == "integer":
-        return "number"
-    return declared if isinstance(declared, str) and declared in SCHEMA_TYPES else "string"
+    match declared:
+        case "number" | "integer":
+            return "number"
+        case "boolean":
+            return "boolean"
+        case "array":
+            return "array"
+        case "object":
+            return "object"
+        case _:
+            return "string"
 
 
 def _defs_target(
@@ -166,7 +180,7 @@ def _defs_target(
 def _walk_properties(
     properties: dict[object, object],
     prefix: str,
-    fields: dict[str, str],
+    fields: dict[str, FieldType],
     defs: Mapping[object, object],
     visiting: tuple[str, ...],
 ) -> None:
@@ -184,7 +198,7 @@ def _walk_properties(
 def _walk(
     schema: object,
     prefix: str,
-    fields: dict[str, str],
+    fields: dict[str, FieldType],
     defs: Mapping[object, object],
     visiting: tuple[str, ...] = (),
 ) -> None:
@@ -210,7 +224,7 @@ def _walk(
     _walk(schema.get("items"), items_prefix, fields, defs, visiting)
 
 
-def known_fields(schemas: Iterable[YamlMapping]) -> dict[str, str]:
+def known_fields(schemas: Iterable[YamlMapping]) -> dict[str, FieldType]:
     """配信元の種類のスキーマから、条件・並べ替え・集計に使える項目の一覧を作る。"""
     fields = _base_fields()
     for schema in schemas:
@@ -221,9 +235,9 @@ def known_fields(schemas: Iterable[YamlMapping]) -> dict[str, str]:
 
 
 def with_metadata_fields(
-    fields: Mapping[str, str],
-    rows: Iterable[tuple[DocumentTable, Mapping[str, str]]],
-) -> dict[str, str]:
+    fields: Mapping[str, FieldType],
+    rows: Iterable[tuple[DocumentTable, Mapping[str, FieldType]]],
+) -> dict[str, FieldType]:
     """使える項目に、文書の行の `metadata` で対応付けたキーを、対応付けた列の型で加える。"""
     result = dict(fields)
     for row, row_fields in rows:

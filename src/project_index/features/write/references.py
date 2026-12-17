@@ -132,11 +132,11 @@ def _rewrite_slot(
     changes: list[ReferenceChange],
 ) -> None:
     """入れ物の 1 つの値を書き換えるか、配下をたどる。"""
-    value = cast("object", container[key])  # type: ignore[index]
+    value = cast("object", container[key])  # pyright: ignore[reportArgumentType, reportCallIssue]
     if isinstance(value, str):
         after, pieces = rewrite(value)
         if pieces:
-            container[key] = _same_kind(value, after)  # type: ignore[index]
+            container[key] = _same_kind(value, after)  # pyright: ignore[reportArgumentType, reportCallIssue]
             changes.extend(ReferenceChange(path=path, before=b, after=a) for b, a in pieces)
         return
     _visit(value, path, rewrite, changes)

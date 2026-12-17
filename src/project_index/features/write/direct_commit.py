@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, assert_never
 
 from project_index.features.write.commit_plan import (
     CommitPlan,
@@ -180,13 +180,18 @@ def run_direct_commit(
         outcome = push_commit(
             plan, sha, timeout=limits.respond_by.remaining() - DIRECT_COMMIT_MARGIN_SEC
         )
-        # 届いた
-        if outcome.state == "pushed":
-            return CommitResult(sha=sha, branch=plan.branch, retried=attempt > 1)
-        rollback(plan, base, paths)
-        # 届かない・結果が不明
-        if outcome.state != "rejected":
-            raise _push_failed(plan, sha, outcome)
+        match outcome.state:
+            # 届いた
+            case "pushed":
+                return CommitResult(sha=sha, branch=plan.branch, retried=attempt > 1)
+            case "rejected":
+                rollback(plan, base, paths)
+            # 届かない・結果が不明
+            case "failed" | "unknown":
+                rollback(plan, base, paths)
+                raise _push_failed(plan, sha, outcome)
+            case _:
+                assert_never(outcome.state)
         reason = outcome.reason
         logger.warning("直コミットのプッシュが断られた（%s・%s 回目）", plan.branch, attempt)
         # やり直す前に書き込みの期限を過ぎていれば、やり直さない

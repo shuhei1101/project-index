@@ -158,7 +158,7 @@ def changed_files(
         if not status:
             continue
         kind = {"A": "added", "D": "deleted"}.get(status[0], "modified")
-        changes[path] = FileChange(path=path, change=kind)  # type: ignore[arg-type]
+        changes[path] = FileChange(path=path, change=kind)  # pyright: ignore[reportArgumentType]
     # 作業ツリーとの間では、未追跡のファイルも足したものとして加える
     if to_commit is None:
         untracked = ["ls-files", "--others", "--exclude-standard", "-z"]

@@ -111,7 +111,7 @@ class BackgroundGate:
                     item = next(iterator, _END)
                     if item is _END:
                         raise _ExhaustedError
-                    yield item  # type: ignore[misc]
+                    yield item  # pyright: ignore[reportReturnType]
 
 
 class _ExhaustedError(Exception):

@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import Document
+    from project_index.features.search.fields import FieldType
     from project_index.features.sources.types import ServedSource
     from project_index.shared.json_types import YamlMapping, YamlObject, YamlValue
 
@@ -49,7 +50,7 @@ def _select(
     documents: Sequence[Document],
     spec: YamlMapping,
     *,
-    fields: Mapping[str, str],
+    fields: Mapping[str, FieldType],
     today: date,
     columns: Mapping[str, Mapping[str, str]],
 ) -> list[Document]:
@@ -97,7 +98,7 @@ def nav_auto_counts(
     nav: YamlMapping,
     documents: Sequence[Document],
     *,
-    fields: Mapping[str, str],
+    fields: Mapping[str, FieldType],
     today: date,
     columns: Mapping[str, Mapping[str, str]] = NO_ROW_COLUMNS,
 ) -> list[NavAutoCount]:
@@ -114,7 +115,7 @@ def nav_auto_counts(
 
 
 def check_nav_filters(
-    nav: YamlMapping, *, table_ids: Collection[str], fields: Mapping[str, str]
+    nav: YamlMapping, *, table_ids: Collection[str], fields: Mapping[str, FieldType]
 ) -> list[Violation]:
     """`nav` の `auto` の `document` と `filter` が使えるかを確かめる。"""
     violations: list[Violation] = []
@@ -166,7 +167,7 @@ def nav_warnings(
 
 def nav_fields(
     store: DocumentStore, target: Target, source: ServedSource
-) -> tuple[dict[str, str], dict[str, dict[str, str]]]:
+) -> tuple[dict[str, FieldType], dict[str, dict[str, str]]]:
     """`nav` の条件の使える項目と、行の ID → その行の `metadata` を返す。"""
     rows = [row for row in source.config.documents if row.enabled]
     schemas = {row.id: store.row_schema(target, row.id) for row in rows}

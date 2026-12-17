@@ -116,7 +116,7 @@ class DocsTool[RequestT: BaseModel, ResultT]:
             with handlers.slots.request(self.name) as record:
                 return await self._call(mcp, handlers, record, arguments, limits)
 
-        tool.__signature__ = _signature(self.request)  # type: ignore[attr-defined]
+        tool.__signature__ = _signature(self.request)
         tool.__doc__ = description
         mcp.tool(name=self.name, description=description, annotations=self.annotations)(tool)
 
@@ -194,7 +194,7 @@ def _signature(model: type[BaseModel]) -> inspect.Signature:
             # 要求のモデルのフィールドの説明を、入力のスキーマの項目の説明に出す
             extras["description"] = info.description
         if extras:
-            annotation = Annotated[annotation, Field(**extras)]  # type: ignore[valid-type]
+            annotation = Annotated[annotation, Field(**extras)]  # pyright: ignore[reportArgumentType, reportCallIssue]
         default = (
             inspect.Parameter.empty
             if info.is_required()

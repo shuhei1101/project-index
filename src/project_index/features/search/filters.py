@@ -7,7 +7,7 @@ import re
 import unicodedata
 from datetime import UTC, date, datetime, timedelta
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, assert_never
 
 from project_index.features.search.fields import NO_COLUMNS, as_datetime, field_values
 from project_index.features.search.types import Condition, Group
@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
     from project_index.features.documents.types import Document
+    from project_index.features.search.fields import FieldType
 
 COMPARE_OPS = ("gt", "gte", "lt", "lte")
 RELATIVE_DAYS = re.compile(r"^(?P<sign>[+-])(?P<days>\d+)d$")
@@ -38,25 +39,34 @@ def _midnight(day: date) -> datetime:
     return datetime(day.year, day.month, day.day, tzinfo=UTC)
 
 
-def parse_compare_value(value: str, field_type: str, *, today: date) -> datetime | float | str:
+def _parse_date(value: str, today: date) -> datetime:
+    """日付の比べる値（`today`・`±{n}d`・ISO 8601）を日時にする。"""
+    if value == "today":
+        return _midnight(today)
+    if relative := RELATIVE_DAYS.match(value):
+        days = int(relative.group("days"))
+        return _midnight(today + timedelta(days=days if relative.group("sign") == "+" else -days))
+    parsed = datetime.fromisoformat(value)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def parse_compare_value(
+    value: str, field_type: FieldType, *, today: date
+) -> datetime | float | str:
     """条件の値を項目の型で解釈する。"""
     try:
-        if field_type == "date":
-            if value == "today":
-                return _midnight(today)
-            if relative := RELATIVE_DAYS.match(value):
-                days = int(relative.group("days"))
-                return _midnight(
-                    today + timedelta(days=days if relative.group("sign") == "+" else -days)
-                )
-            parsed = datetime.fromisoformat(value)
-            return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
-        if field_type == "number":
-            return float(value)
+        match field_type:
+            case "date":
+                return _parse_date(value, today)
+            case "number":
+                return float(value)
+            case "string" | "boolean" | "array" | "object":
+                return value
+            case _:
+                assert_never(field_type)
     except ValueError as error:
         msg = f"{value} を {field_type} として読み込めません"
         raise ValueError(msg) from error
-    return value
 
 
 def walk_conditions(node: Condition | Group, path: str) -> list[tuple[str, Condition | Group]]:
@@ -80,22 +90,31 @@ def _text(value: object) -> str:
     return str(value)
 
 
-def _comparable(value: object, field_type: str) -> datetime | float | str | None:
+def _as_number(value: object) -> float | None:
+    """文書の値を数にする（数にできなければ `None`）。"""
+    # 数・真偽値・文字列のほかは数にできない
+    if not isinstance(value, int | float | str):
+        return None
+    try:
+        return float(value)
+    except ValueError:
+        return None
+
+
+def _comparable(value: object, field_type: FieldType) -> datetime | float | str | None:
     """文書の値を項目の型にそろえる（そろえられなければ `None`）。"""
-    if field_type == "date":
-        parsed = as_datetime(value)
-        if parsed is None:
-            return None
-        return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
-    if field_type == "number":
-        # 数・真偽値・文字列のほかは数にできない
-        if not isinstance(value, int | float | str):
-            return None
-        try:
-            return float(value)
-        except ValueError:
-            return None
-    return _text(value)
+    match field_type:
+        case "date":
+            parsed = as_datetime(value)
+            if parsed is None:
+                return None
+            return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+        case "number":
+            return _as_number(value)
+        case "string" | "boolean" | "array" | "object":
+            return _text(value)
+        case _:
+            assert_never(field_type)
 
 
 def _same(text: str) -> str:
@@ -127,7 +146,7 @@ def _nfkc_unless(condition: Condition, text: str) -> str:
 
 
 def _test_compare(
-    op: str, values: list[object], expected: str, field_type: str, today: date
+    op: str, values: list[object], expected: str, field_type: FieldType, today: date
 ) -> bool:
     """`gt`・`gte`・`lt`・`lte` の比べる値 1 つが、文書の値のどれかに当たるかを返す。"""
     target = parse_compare_value(expected, field_type, today=today)
@@ -139,32 +158,50 @@ def _test_compare(
     return False
 
 
+def _folded(condition: Condition, values: list[object], expected: str) -> tuple[list[str], str]:
+    """文書の値と比べる値を、条件の大文字小文字の扱いでそろえる。"""
+    fold: Callable[[str], str] = _same if condition.case_sensitive else normalize
+    return [fold(_text(value)) for value in values], fold(expected)
+
+
+def _test_text(condition: Condition, values: list[object], expected: str, op: str) -> bool:
+    """文字列の演算子 1 つで、比べる値が文書の値のどれかに当たるかを返す。"""
+    texts, wanted = _folded(condition, values, expected)
+    return any(TEXT_CHECKS[op](text, wanted) for text in texts)
+
+
 def _test(
-    condition: Condition, values: list[object], expected: str, field_type: str, today: date
+    condition: Condition, values: list[object], expected: str, field_type: FieldType, today: date
 ) -> bool:
     """比べる値 1 つが、文書の値の並びのどれかに当たるかを返す。"""
     op = condition.op
-    if op == "regex":
-        pattern = compile_regex(expected, case_sensitive=condition.case_sensitive)
-        # パターンには正規化をかけず、区別しないときは文書の値だけを NFKC にする
-        return any(pattern.search(_nfkc_unless(condition, _text(value))) for value in values)
-    if op in COMPARE_OPS:
-        return _test_compare(op, values, expected, field_type, today)
-    fold: Callable[[str], str] = _same if condition.case_sensitive else normalize
-    wanted = fold(expected)
-    texts = [fold(_text(value)) for value in values]
-    if op == "glob":
-        return any(PurePosixPath(text).full_match(wanted) for text in texts)
-    # ne・not_contains は eq・contains の否定
-    positive = NEGATED.get(op, op)
-    found = any(TEXT_CHECKS[positive](text, wanted) for text in texts)
-    return not found if op in NEGATED else found
+    match op:
+        case "regex":
+            pattern = compile_regex(expected, case_sensitive=condition.case_sensitive)
+            # パターンには正規化をかけず、区別しないときは文書の値だけを NFKC にする
+            return any(pattern.search(_nfkc_unless(condition, _text(value))) for value in values)
+        case "gt" | "gte" | "lt" | "lte":
+            return _test_compare(op, values, expected, field_type, today)
+        case "glob":
+            texts, wanted = _folded(condition, values, expected)
+            return any(PurePosixPath(text).full_match(wanted) for text in texts)
+        case "eq" | "prefix" | "suffix" | "contains":
+            return _test_text(condition, values, expected, op)
+        case "ne" | "not_contains":
+            # ne・not_contains は eq・contains の否定
+            return not _test_text(condition, values, expected, NEGATED[op])
+        case "exists":
+            return bool(values)
+        case "not_exists":
+            return not values
+        case _:
+            assert_never(op)
 
 
 def _match_condition(
     condition: Condition,
     document: Document,
-    fields: Mapping[str, str],
+    fields: Mapping[str, FieldType],
     today: date,
     columns: Mapping[str, str],
 ) -> bool:
@@ -185,7 +222,7 @@ def match_filter(
     node: Condition | Group | None,
     document: Document,
     *,
-    fields: Mapping[str, str],
+    fields: Mapping[str, FieldType],
     today: date,
     columns: Mapping[str, str] = NO_COLUMNS,
 ) -> bool:

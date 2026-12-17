@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, assert_never, cast
 
 import jinja2
 
@@ -120,17 +120,21 @@ def build_environment() -> jinja2.Environment:
 
 def _matches(value: object, type_: VarType) -> bool:
     """値が定義の型に合うかを返す（`bool` は `integer`・`number` に合わない）。"""
-    if type_ == "string":
-        return isinstance(value, str)
-    if type_ == "integer":
-        return isinstance(value, int) and not isinstance(value, bool)
-    if type_ == "number":
-        return isinstance(value, int | float) and not isinstance(value, bool)
-    if type_ == "boolean":
-        return isinstance(value, bool)
-    if type_ == "array":
-        return isinstance(value, list)
-    return isinstance(value, dict)
+    match type_:
+        case "string":
+            return isinstance(value, str)
+        case "integer":
+            return isinstance(value, int) and not isinstance(value, bool)
+        case "number":
+            return isinstance(value, int | float) and not isinstance(value, bool)
+        case "boolean":
+            return isinstance(value, bool)
+        case "array":
+            return isinstance(value, list)
+        case "object":
+            return isinstance(value, dict)
+        case _:
+            assert_never(type_)
 
 
 def _trace(value: object, var: PromptVar, path: str, problems: list[str]) -> object:
