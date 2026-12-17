@@ -44,8 +44,8 @@ notes:
     構造が決定する値は、受けた後にモデルか `TypedDict` へ変換する。
     JSON に書き出すだけの値（エラーの詳細・problem+json の追加の値・MCP の結果の項目の値・プロンプトの変数）は `dict[str, object]`・`Mapping[str, object]` で受ける。
     `src/`・`tests/`・`plugins/project-index/hooks/` は明示した `Any` を持たない。
-    既存の違反は規約 [既存の違反はベースラインで減らす](id:python-core-style#any-detection-02) のとおり basedpyright のベースライン（`.basedpyright/baseline.json`）に記録し、ベースラインに無い違反を作らない。
-    取りうる値が固定の値は規約 [Any は最終手段](id:python-core-type-hint#basic-03) のとおり `Literal`・`StrEnum` で受け、その値で分ける処理は `match` と `assert_never` で網羅する。
+    既存の違反は knowledge の規約『スタイル』の『既存の違反はベースラインで減らす』（`python-core-style#any-detection-02`）のとおり basedpyright のベースライン（`.basedpyright/baseline.json`）に記録し、ベースラインに無い違反を作らない。
+    取りうる値が固定の値は knowledge の規約『型ヒント』の『Any は最終手段』（`python-core-type-hint#basic-03`）のとおり `Literal`・`StrEnum` で受け、その値で分ける処理は `match` と `assert_never` で網羅する。
     抑止は規則名を付けた `# pyright: ignore[...]` で記載する。
   設定と環境変数: プロセスの環境変数を参照するのは [設定](id:MOD-347-2#data_models[Settings]) と [子プロセスの環境変数](id:MOD-347-3#functions[child_process_env]) だけにする。ruff の `TID251` の `banned-api` で `os.environ` を禁止し、`project_index/shared/settings.py`・`project_index/shared/child_env.py`・`plugins/project-index/hooks/`（標準ライブラリだけで動くフック）を `per-file-ignores` で除外する。ログは [JSON Lines のフォーマッタ](id:MOD-347-1#data_models[JsonLinesFormatter]) で出力する
   ファイルの分け方: |-
