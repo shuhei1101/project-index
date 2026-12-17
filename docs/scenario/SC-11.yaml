@@ -7,7 +7,7 @@ scenarios:
         description: なし（実環境で実行。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を HTTP で呼ぶ）
       - name: サンプルの配信元
         description: 文書の種類を 3 つ（同じファイルの `$defs` の循環しない定義を `$ref` で指すスキーマを持つ種類の YAML 2 件、`files.yaml` を `records`・`body_file` で指す種類、`terms.yaml` を `body_file` の無い `records` で指す種類）と、`nav`・`decisions.folders`・`github`・`diff` を持つ `project-index.yaml` を持つ git リポジトリ。`default_ref` は `main`
-        notes: id `sample`。文書 1 を変えた commit が `main` の最新で、その親の commit では文書 1 の `title` が違う。文書 1 のファイルは、コメントの行と引用符で囲んだ値を持つ。`decisions.folders` の 1 つのフォルダに検討事項の文書 `D-1` を置く。管理用の YAML `files.yaml` の行の文書として Markdown `guide.md` を置く。本文のファイルを持たない行の文書 `term-1`・`term-2` を 1 つの管理用の YAML `terms.yaml` に配置する。YAML 2 件の種類は、`documents[]` の行に `metadata`（`related` を別の列名から取る対応）と `alias_type` と表示名 `title` を持つ。`files.yaml` を指す種類の行は `title` を持たない
+        notes: id `sample`。文書 1 を変えた commit が `main` の最新で、その親の commit では文書 1 の `title` が違う。文書 1 のファイルは、コメントの行と引用符で囲んだ値を持つ。`decisions.folders` の 1 つのフォルダに検討事項の文書 `D-1` を置く。管理用の YAML `files.yaml` の行の文書として Markdown `guide.md` を置く。本文のファイルを持たない行の文書 `term-1`・`term-2` を 1 つの管理用の YAML `terms.yaml` に配置する。YAML 2 件の種類は、`documents[]` の行に `metadata`（`related` を別の列名から取る対応）と `alias_type` と表示名 `title` を持つ。`terms.yaml` を指す種類の行は表示名 `title` を持ち、`files.yaml` を指す種類の行は `title` を持たない
       - name: project-index
         description: sample を端末の設定に並べて起動した project-index
     flow: |-
@@ -29,7 +29,7 @@ scenarios:
         PI->>SRC: default_ref の文書 1 を読み込む
         PI-->>DD: 文書の値・種類のスキーマ・メタデータ（種類の表示名・共通のキーを含む）・項目ごとのバージョン・ファイルの本文
         DD->>PI: 文書 1 を親の commit を指して取得する
-        PI-->>DD: 親の commit の文書の値・ファイルの本文
+        PI-->>DD: 親の commit の文書の値・種類の表示名・ファイルの本文
         DD->>PI: sample の文書の一覧を、値とバージョンを求めて親の commit を指して取得する
         PI-->>DD: 親の commit の文書ごとの値・バージョン
         DD->>PI: sample のリビジョンの一覧を取得する
@@ -72,6 +72,8 @@ scenarios:
       - '`guide.md` のパスを指した文書の取得と、`terms.yaml` のパスと文書の ID `term-2` を指した文書の取得は、管理用の YAML の行の文書のためファイルの本文を返却しない（`null`）'
       - 文書の一覧と文書 1 の取得が、YAML の文書の種類の表示名として、その種類の `documents[]` の行の `title` を返却し、文書の一覧と文書 1 の取得で同じ値になる
       - 文書の一覧と `guide.md` のパスを指した文書の取得が、`title` を持たない行の種類の文書のため、種類の表示名を `null` で返却する
+      - 文書の一覧と `terms.yaml` のパスと文書の ID `term-2` を指した文書の取得が、管理用の YAML の行の文書の種類の表示名として、`terms.yaml` を指す種類の `documents[]` の行の `title` を返却する
+      - 親の commit を指した文書 1 の取得が、`main` の文書 1 の取得と同じ種類の表示名を返却する
     test: test_normal
   - name: 正常シナリオ（変換のスクリプトを指す種類の文書）
     setup:
