@@ -1556,22 +1556,6 @@
                 }
             },
             {
-                "code": "reportUnnecessaryTypeIgnoreComment",
-                "range": {
-                    "startColumn": 72,
-                    "endColumn": 93,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportUnnecessaryTypeIgnoreComment",
-                "range": {
-                    "startColumn": 130,
-                    "endColumn": 151,
-                    "lineCount": 1
-                }
-            },
-            {
                 "code": "reportAny",
                 "range": {
                     "startColumn": 21,
@@ -3312,16 +3296,6 @@
                 }
             }
         ],
-        "./tests/integration/server/test_search_docs.py": [
-            {
-                "code": "reportUnnecessaryTypeIgnoreComment",
-                "range": {
-                    "startColumn": 62,
-                    "endColumn": 80,
-                    "lineCount": 1
-                }
-            }
-        ],
         "./tests/integration/server/test_search_page.py": [
             {
                 "code": "reportAny",
@@ -4430,16 +4404,6 @@
                 "range": {
                     "startColumn": 8,
                     "endColumn": 16,
-                    "lineCount": 1
-                }
-            }
-        ],
-        "./tests/unit/project_index/features/documents/test_sqlite_rows.py": [
-            {
-                "code": "reportUnnecessaryTypeIgnoreComment",
-                "range": {
-                    "startColumn": 60,
-                    "endColumn": 78,
                     "lineCount": 1
                 }
             }
@@ -6020,34 +5984,10 @@
                 }
             },
             {
-                "code": "reportUnnecessaryTypeIgnoreComment",
+                "code": "reportAny",
                 "range": {
-                    "startColumn": 71,
-                    "endColumn": 89,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportUnnecessaryTypeIgnoreComment",
-                "range": {
-                    "startColumn": 71,
-                    "endColumn": 89,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportUnnecessaryTypeIgnoreComment",
-                "range": {
-                    "startColumn": 71,
-                    "endColumn": 89,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportUnnecessaryTypeIgnoreComment",
-                "range": {
-                    "startColumn": 111,
-                    "endColumn": 129,
+                    "startColumn": 11,
+                    "endColumn": 22,
                     "lineCount": 1
                 }
             },
@@ -6060,10 +6000,10 @@
                 }
             },
             {
-                "code": "reportUnnecessaryTypeIgnoreComment",
+                "code": "reportAny",
                 "range": {
-                    "startColumn": 111,
-                    "endColumn": 129,
+                    "startColumn": 11,
+                    "endColumn": 22,
                     "lineCount": 1
                 }
             },
@@ -6076,68 +6016,10 @@
                 }
             },
             {
-                "code": "reportUnnecessaryTypeIgnoreComment",
-                "range": {
-                    "startColumn": 61,
-                    "endColumn": 79,
-                    "lineCount": 1
-                }
-            },
-            {
                 "code": "reportAny",
                 "range": {
                     "startColumn": 11,
                     "endColumn": 22,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportUnnecessaryTypeIgnoreComment",
-                "range": {
-                    "startColumn": 61,
-                    "endColumn": 79,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportAny",
-                "range": {
-                    "startColumn": 11,
-                    "endColumn": 22,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportUnnecessaryTypeIgnoreComment",
-                "range": {
-                    "startColumn": 61,
-                    "endColumn": 79,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportUnnecessaryTypeIgnoreComment",
-                "range": {
-                    "startColumn": 111,
-                    "endColumn": 129,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportAny",
-                "range": {
-                    "startColumn": 11,
-                    "endColumn": 22,
-                    "lineCount": 1
-                }
-            }
-        ],
-        "./tests/unit/project_index/server/mcp/test_docs_tools.py": [
-            {
-                "code": "reportUnnecessaryTypeIgnoreComment",
-                "range": {
-                    "startColumn": 94,
-                    "endColumn": 112,
                     "lineCount": 1
                 }
             }

@@ -7,7 +7,7 @@ import re
 import unicodedata
 from datetime import UTC, date, datetime, timedelta
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING, assert_never
+from typing import TYPE_CHECKING, Literal, assert_never
 
 from project_index.features.search.fields import NO_COLUMNS, as_datetime, field_values
 from project_index.features.search.types import Condition, Group
@@ -19,6 +19,21 @@ if TYPE_CHECKING:
     from project_index.features.search.fields import FieldType
 
 COMPARE_OPS = ("gt", "gte", "lt", "lte")
+# 比べる値を持つ演算子（`exists`・`not_exists` を除く `Condition.op`）
+type ValueOp = Literal[
+    "eq",
+    "ne",
+    "prefix",
+    "suffix",
+    "contains",
+    "not_contains",
+    "regex",
+    "glob",
+    "gt",
+    "gte",
+    "lt",
+    "lte",
+]
 RELATIVE_DAYS = re.compile(r"^(?P<sign>[+-])(?P<days>\d+)d$")
 
 
@@ -171,10 +186,14 @@ def _test_text(condition: Condition, values: list[object], expected: str, op: st
 
 
 def _test(
-    condition: Condition, values: list[object], expected: str, field_type: FieldType, today: date
+    condition: Condition,
+    op: ValueOp,
+    values: list[object],
+    expected: str,
+    field_type: FieldType,
+    today: date,
 ) -> bool:
     """比べる値 1 つが、文書の値の並びのどれかに当たるかを返す。"""
-    op = condition.op
     match op:
         case "regex":
             pattern = compile_regex(expected, case_sensitive=condition.case_sensitive)
@@ -190,10 +209,6 @@ def _test(
         case "ne" | "not_contains":
             # ne・not_contains は eq・contains の否定
             return not _test_text(condition, values, expected, NEGATED[op])
-        case "exists":
-            return bool(values)
-        case "not_exists":
-            return not values
         case _:
             assert_never(op)
 
@@ -207,15 +222,18 @@ def _match_condition(
 ) -> bool:
     """条件 1 つに当たるかを判定する。"""
     values = field_values(document, condition.field, columns=columns)
-    if condition.op == "exists":
-        return bool(values)
-    if condition.op == "not_exists":
-        return not values
-    field_type = fields.get(condition.field, "string")
-    results = (
-        _test(condition, values, expected, field_type, today) for expected in condition.values
-    )
-    return all(results) if condition.match == "all" else any(results)
+    match condition.op:
+        case "exists":
+            return bool(values)
+        case "not_exists":
+            return not values
+        case op:
+            field_type = fields.get(condition.field, "string")
+            results = (
+                _test(condition, op, values, expected, field_type, today)
+                for expected in condition.values
+            )
+            return all(results) if condition.match == "all" else any(results)
 
 
 def match_filter(
