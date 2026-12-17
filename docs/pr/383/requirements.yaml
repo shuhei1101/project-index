@@ -1,0 +1,35 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: run_only
+    detail: pyproject.toml の検査の設定を変えるため、利用者の入れ方で入れて接続できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 不要になった抑止のコメントの削除などでコードを修正する箇所があるため、起動して配信し始めることを確認する
+    depends_on: []
+docs:
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: lint の層（TL-6）の run_all の型検査を、ベースラインに無い違反と減った違反の書き出し漏れで失敗させるコマンドに変え、説明と前提に規約の検査の設定とベースラインを記載する
+    status: todo
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: 管理作業に、違反を修正した後に basedpyright のベースラインを書き出して修正と一緒に commit する手順を追加する
+    status: todo
+  - page: docs/layout/LAY-73-1.yaml
+    new: false
+    change: .basedpyright/baseline.json の行を追加する
+    status: todo
+  - page: files.yaml
+    new: false
+    change: .basedpyright/baseline.json の行を追加し、pyproject.toml の行の説明を規約の検査の設定に合わせる
+    status: todo
+scope_out:
+  - item: TypeScript の tsconfig・typescript-eslint の設定と ESLint の抑止の一覧
+    reason: リポジトリに TypeScript のコード・tsconfig.json・package.json・ESLint の設定が無く、規約を適用する対象が無い
+    plan: none
+  - item: 取りうる値が固定の既存の引数・フィールド・戻り値を str から Literal・StrEnum へ変え、分岐を match と assert_never へ書き換えること
+    reason: 要望は「値の閉じた分岐の漏れで型検査が失敗する」設定で、strict が有効にする reportMatchNotExhaustive で満たす。既存のコードの型の書き換えは設定と別の作業で、この作業 PR がマージされなくても成り立つ。含めるか判断が分かれるため、モジュール構成設計のレビューで確定する
+    plan: to_file
