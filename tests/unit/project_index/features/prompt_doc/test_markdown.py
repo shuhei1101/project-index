@@ -155,6 +155,20 @@ def test_var_table() -> None:
     assert "traits[].name" in result[3]
 
 
+def test_var_table_when_required() -> None:
+    """必須の列を ✓ と空欄にする（正常系）。"""
+    # 準備
+    vars_ = {
+        "name": PromptVar.model_validate({"type": "string", "required": True}),
+        "note": PromptVar.model_validate({"type": "string"}),
+    }
+    # 実行
+    result = var_table(vars_)
+    # 検証
+    assert "| `name` | string | ✓ | - | - | - |" in result
+    assert "| `note` | string |  | - | - | - |" in result
+
+
 def test_template_html() -> None:
     """変数にヒントを付ける（正常系）。"""
     # 準備
