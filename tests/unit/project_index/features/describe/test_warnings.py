@@ -409,7 +409,9 @@ def test_collect_warnings_when_summary_only_current(
     )
     # 検証
     assert result.warnings == ["a: SQLite の行の警告 2・除外した行 1"]
-    assert result.note == "1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます"
+    assert (
+        result.note == "1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます"
+    )
     assert result.omitted_sources is None
 
 
