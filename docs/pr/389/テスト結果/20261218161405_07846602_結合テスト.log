@@ -1,0 +1,458 @@
+$ （TP-1 の TL-2 の run_runner）gh workflow run test.yml --ref bug/history/snapshot-storage-limit -f layer=integration -f paths="tests/integration/server/test_serve.py tests/integration/server/test_get_status.py tests/integration/server/test_search_page.py tests/integration/server/test_list_documents.py tests/integration/server/test_get_document.py tests/integration/server/test_get_source_config.py tests/integration/server/test_put_settings_sources.py tests/integration/server/test_patch_settings_source.py tests/integration/server/test_add_settings_source.py tests/integration/server/test_delete_settings_source.py" ...
+# 1 回目: https://github.com/shuhei1101/project-index/actions/runs/50245462113（commit 07846602）
+#   test_get_source_config.py::test_normal_when_revision_export_times_out は、2 つ前のテスト（test_normal_when_metadata_only_kinds）の裏の書き出しのスレッドがパッチした run_git を呼んだもの（ログの配信元 plain の commit 336ea016）。2 回目と手元の同じ範囲では pass
+#   test_serve.py::test_normal_when_background_export_times_out は develop（12b0b9dd）の手元でも同じく fail する既存の不具合（PR #388 で文書の取得が書き出さなくなった）
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 119 items
+
+tests/integration/server/test_serve.py::test_normal PASSED               [  0%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_path_without_slash PASSED [  1%]
+tests/integration/server/test_serve.py::test_normal_when_configs_merged PASSED [  2%]
+tests/integration/server/test_serve.py::test_normal_when_config_version_old PASSED [  3%]
+tests/integration/server/test_serve.py::test_normal_when_source_invalid PASSED [  4%]
+tests/integration/server/test_serve.py::test_normal_when_schema_from_other_source PASSED [  5%]
+tests/integration/server/test_serve.py::test_normal_when_metadata_out_of_sync PASSED [  5%]
+tests/integration/server/test_serve.py::test_normal_when_source_config_legacy PASSED [  6%]
+tests/integration/server/test_serve.py::test_error_when_terminal_config_invalid PASSED [  7%]
+tests/integration/server/test_serve.py::test_normal_when_logging_json_lines PASSED [  8%]
+tests/integration/server/test_serve.py::test_normal_when_log_level_set PASSED [  9%]
+tests/integration/server/test_serve.py::test_error_when_port_in_use PASSED [ 10%]
+tests/integration/server/test_serve.py::test_normal_when_config_read_from_default_ref PASSED [ 10%]
+tests/integration/server/test_serve.py::test_normal_when_alias_and_nav_warned PASSED [ 11%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_text_from_prompts PASSED [ 12%]
+tests/integration/server/test_serve.py::test_normal_when_source_guide_listed PASSED [ 13%]
+tests/integration/server/test_serve.py::test_normal_when_source_guide_exceeds_limit PASSED [ 14%]
+tests/integration/server/test_serve.py::test_normal_when_source_guide_changed_before_connect PASSED [ 15%]
+tests/integration/server/test_serve.py::test_error_when_prompt_invalid PASSED [ 15%]
+tests/integration/server/test_serve.py::test_normal_when_requested_while_loading PASSED [ 16%]
+tests/integration/server/test_serve.py::test_normal_when_other_source_loading PASSED [ 17%]
+tests/integration/server/test_serve.py::test_normal_when_requested_source_loaded_first PASSED [ 18%]
+tests/integration/server/test_serve.py::test_normal_when_slow_source_not_blocking PASSED [ 19%]
+tests/integration/server/test_serve.py::test_error_when_source_load_failed PASSED [ 20%]
+tests/integration/server/test_serve.py::test_normal_when_ignored_config_first PASSED [ 21%]
+tests/integration/server/test_serve.py::test_normal_when_first_config_not_committed PASSED [ 21%]
+tests/integration/server/test_serve.py::test_normal_when_xdg_dirs_set PASSED [ 22%]
+tests/integration/server/test_serve.py::test_normal_when_paths_base_set PASSED [ 23%]
+tests/integration/server/test_serve.py::test_normal_when_terminal_config_has_unknown_top_level_key PASSED [ 24%]
+tests/integration/server/test_serve.py::test_normal_when_default_ref_exported_in_background PASSED [ 25%]
+tests/integration/server/test_serve.py::test_normal_when_snapshots_pruned_on_start PASSED [ 26%]
+tests/integration/server/test_serve.py::test_normal_when_background_export_times_out FAILED [ 26%]
+tests/integration/server/test_serve.py::test_normal_when_disk_storage PASSED [ 27%]
+tests/integration/server/test_serve.py::test_normal_when_git_storage_outside_work_tree PASSED [ 28%]
+tests/integration/server/test_serve.py::test_normal_when_builtin_source_added PASSED [ 29%]
+tests/integration/server/test_serve.py::test_normal_when_builtin_source_registered PASSED [ 30%]
+tests/integration/server/test_serve.py::test_normal_when_builtin_source_unavailable PASSED [ 31%]
+tests/integration/server/test_serve.py::test_normal_when_direct_commit_config_invalid PASSED [ 31%]
+tests/integration/server/test_serve.py::test_normal_when_search_exclude_invalid PASSED [ 32%]
+tests/integration/server/test_serve.py::test_normal_when_document_row_invalid PASSED [ 33%]
+tests/integration/server/test_serve.py::test_normal_when_sqlite_file_unopenable PASSED [ 34%]
+tests/integration/server/test_get_status.py::test_normal PASSED          [ 35%]
+tests/integration/server/test_get_status.py::test_normal_when_loading PASSED [ 36%]
+tests/integration/server/test_get_status.py::test_normal_when_checking PASSED [ 36%]
+tests/integration/server/test_get_status.py::test_normal_when_reload_checking PASSED [ 37%]
+tests/integration/server/test_get_status.py::test_normal_when_exporting PASSED [ 38%]
+tests/integration/server/test_get_status.py::test_normal_when_requests_running PASSED [ 39%]
+tests/integration/server/test_get_status.py::test_normal_when_document_row_excluded PASSED [ 40%]
+tests/integration/server/test_search_page.py::test_normal PASSED         [ 41%]
+tests/integration/server/test_search_page.py::test_error_when_query_invalid PASSED [ 42%]
+tests/integration/server/test_search_page.py::test_error_when_not_found PASSED [ 42%]
+tests/integration/server/test_search_page.py::test_error_when_revision_export_times_out PASSED [ 43%]
+tests/integration/server/test_search_page.py::test_normal_when_search_excluded PASSED [ 44%]
+tests/integration/server/test_list_documents.py::test_normal PASSED      [ 45%]
+tests/integration/server/test_list_documents.py::test_normal_when_values_requested PASSED [ 46%]
+tests/integration/server/test_list_documents.py::test_normal_when_common_keys_requested PASSED [ 47%]
+tests/integration/server/test_list_documents.py::test_normal_when_ref_given PASSED [ 47%]
+tests/integration/server/test_list_documents.py::test_error_when_not_found PASSED [ 48%]
+tests/integration/server/test_list_documents.py::test_normal_when_revision_export_times_out PASSED [ 49%]
+tests/integration/server/test_list_documents.py::test_normal_when_disk_storage PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 51%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [ 52%]
+tests/integration/server/test_list_documents.py::test_normal_when_same_commit_listed_twice PASSED [ 52%]
+tests/integration/server/test_list_documents.py::test_normal_when_yaml_unreadable_by_c PASSED [ 53%]
+tests/integration/server/test_list_documents.py::test_normal_when_search_excluded PASSED [ 54%]
+tests/integration/server/test_get_document.py::test_normal PASSED        [ 55%]
+tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [ 56%]
+tests/integration/server/test_get_document.py::test_normal_when_document_only_in_revision PASSED [ 57%]
+tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [ 57%]
+tests/integration/server/test_get_document.py::test_normal_when_id_given PASSED [ 58%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_kind PASSED [ 59%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_given_commit PASSED [ 60%]
+tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [ 61%]
+tests/integration/server/test_get_document.py::test_normal_when_revision_export_times_out PASSED [ 62%]
+tests/integration/server/test_get_document.py::test_normal_when_disk_storage PASSED [ 63%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_script_changed PASSED [ 63%]
+tests/integration/server/test_get_source_config.py::test_normal PASSED   [ 64%]
+tests/integration/server/test_get_source_config.py::test_normal_when_schemas_requested PASSED [ 65%]
+tests/integration/server/test_get_source_config.py::test_normal_when_metadata_only_kinds PASSED [ 66%]
+tests/integration/server/test_get_source_config.py::test_error_when_source_not_found PASSED [ 67%]
+tests/integration/server/test_get_source_config.py::test_normal_when_revision_export_times_out FAILED [ 68%]
+tests/integration/server/test_put_settings_sources.py::test_normal PASSED [ 68%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_disabled PASSED [ 69%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_deleted PASSED [ 70%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_added_source_invalid PASSED [ 71%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_cross_origin PASSED [ 72%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_schema_invalid PASSED [ 73%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unsent_keys_kept PASSED [ 73%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_sent_keys_override PASSED [ 74%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_version_matched PASSED [ 75%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_version_outdated PASSED [ 76%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unknown_top_level_key_kept PASSED [ 77%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_version_missing PASSED [ 78%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unsent_storage_kept PASSED [ 78%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unsent_direct_commit_kept PASSED [ 79%]
+tests/integration/server/test_patch_settings_source.py::test_normal PASSED [ 80%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_row_without_id PASSED [ 81%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_version_outdated PASSED [ 82%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_row_not_found PASSED [ 83%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_schema_invalid PASSED [ 84%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_cross_origin PASSED [ 84%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_argument_invalid PASSED [ 85%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_unknown_top_level_key_kept PASSED [ 86%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_storage_changed PASSED [ 87%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_direct_commit_changed PASSED [ 88%]
+tests/integration/server/test_add_settings_source.py::test_normal PASSED [ 89%]
+tests/integration/server/test_add_settings_source.py::test_error_when_same_id_exists PASSED [ 89%]
+tests/integration/server/test_add_settings_source.py::test_error_when_schema_invalid PASSED [ 90%]
+tests/integration/server/test_add_settings_source.py::test_error_when_version_outdated PASSED [ 91%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_unknown_top_level_key_kept PASSED [ 92%]
+tests/integration/server/test_add_settings_source.py::test_error_when_version_missing PASSED [ 93%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_storage_given PASSED [ 94%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_direct_commit_given PASSED [ 94%]
+tests/integration/server/test_delete_settings_source.py::test_normal PASSED [ 95%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_version_outdated PASSED [ 96%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_row_not_found PASSED [ 97%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_version_missing PASSED [ 98%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_cross_origin PASSED [ 99%]
+tests/integration/server/test_delete_settings_source.py::test_normal_when_unknown_top_level_key_kept PASSED [100%]
+
+=================================== FAILURES ===================================
+_________________ test_normal_when_background_export_times_out _________________
+
+make_source = <function make_source.<locals>._make at 0x7feee86c6e50>
+make_server = <function make_server.<locals>._make at 0x7feee86c71c0>
+run_git = <function run_git.<locals>._run at 0x7feee86c7b60>
+time_out_archive = <function time_out_archive.<locals>._patch at 0x7feee86c7a00>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7feee9e80650>
+
+    def test_normal_when_background_export_times_out(
+        make_source: Callable[..., SourceSpec],
+        make_server: Callable[..., ServerEnv],
+        run_git: Callable[..., str],
+        time_out_archive: Callable[..., list[str]],
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """裏の書き出しが上限で止まっても配信を続け、文書の一覧は書き出さずに返し、次の文書の取得が書き出し直す（正常系）。"""
+        # 準備
+        sample = make_source("sample")
+        commit = run_git(sample.folder, "rev-parse", "develop").strip()
+        failed = time_out_archive(times=1)
+        caplog.set_level(logging.INFO, logger=snapshot_module.__name__)
+        env = make_server(sample)
+        env.wait_background()
+        # 実行
+        status = env.call_admin("status", format="json")
+        exported_before = _exported(caplog)
+        response = env.client.get("/sources/sample/docs")
+        exported_after_list = _exported(caplog)
+        document = env.client.get("/sources/sample/docs/docs/doc-1.yaml")
+        # 検証
+        stopped = [r.getMessage() for r in caplog.records if STOPPED_LINE in r.getMessage()]
+        assert failed == [commit]
+        assert len(stopped) == 1
+        assert commit in stopped[0]
+        assert f"{GIT_ARCHIVE_TIMEOUT_SEC:g} 秒" in stopped[0]
+        assert [
+            (dig(item, "id"), dig(item, "status")) for item in as_yaml_list(dig(status.data, "sources"))
+        ] == [("sample", "serving")]
+        assert status.data["exporting"] is False
+        assert exported_before == []
+        assert response.status_code == 200
+        assert exported_after_list == []
+        assert document.status_code == 200
+>       assert len(_exported(caplog)) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+E        +    where [] = _exported(<_pytest.logging.LogCaptureFixture object at 0x7feee9e80650>)
+
+tests/integration/server/test_serve.py:1503: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-runner/pytest-0/test_normal_when_background_ex0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-runner/pytest-0/test_normal_when_background_ex0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:325 組み込みの配信元を加えなかった（/tmp/pytest-of-runner/pytest-0/test_normal_when_background_ex0/clone/project-index.yaml がありません）
+WARNING  project_index.features.history.snapshot:snapshot.py:126 裏のリビジョンの書き出しを止めた（/tmp/pytest-of-runner/pytest-0/test_normal_when_background_ex0/sample・0bf1d962021fad7ed17d3df0e49e0b4cd6999d70・リビジョンの書き出し（0bf1d962021fad7ed17d3df0e49e0b4cd6999d70）が 20 秒を超えたため止めました）
+__________________ test_normal_when_revision_export_times_out __________________
+
+make_source = <function make_source.<locals>._make at 0x7feee8a98510>
+make_server = <function make_server.<locals>._make at 0x7feee891f480>
+time_out_archive = <function time_out_archive.<locals>._patch at 0x7feee847e090>
+
+    def test_normal_when_revision_export_times_out(
+        make_source: Callable[..., SourceSpec],
+        make_server: Callable[..., ServerEnv],
+        time_out_archive: Callable[..., list[str]],
+    ) -> None:
+        """種類のスキーマは書き出さずに commit の blob から読み込むため、書き出しが上限を超える commit でも `schemas` を返却する（正常系）。"""
+        # 準備
+        files = {
+            "project-index.yaml": SCHEMA_CONFIG,
+            "schemas/design.schema.yaml": DESIGN_SCHEMA,
+            "schemas/files.schema.yaml": FILES_SCHEMA,
+            "design/D-1.yaml": "id: D-1\ntitle: 設計\n",
+            "files.yaml": "files:\n  - path: guide.md\n",
+            "guide.md": "# 手引き\n",
+        }
+        failed = time_out_archive()
+        env = make_server(make_source("sample", files))
+        env.wait_background()
+        failed_before = list(failed)
+        # 実行
+        response = env.client.get("/sources/sample/config", params={"schemas": "true"})
+        # 検証
+        body: object = response.json()
+        assert response.status_code == 200
+        assert list(cast("dict[str, object]", dig(body, "schemas"))) == ["design", "files_guide"]
+        assert dig(body, "schemas", "design", "properties", "title") == {"type": "string"}
+        assert dig(
+            body, "schemas", "design", "properties", "tree", "properties", "children", "items"
+        ) == {"$ref": "#/$defs/node"}
+        assert "node" in cast("dict[str, object]", dig(body, "schemas", "design", "$defs"))
+        assert dig(body, "schemas", "files_guide", "properties", "path") == {"type": "string"}
+>       assert failed == failed_before
+E       AssertionError: assert ['a170243a424...b8943d5517fb'] == ['a170243a424...902ee7a1cf93']
+E         
+E         Left contains one more item: '336ea0165be524d9ac05b3112aabb8943d5517fb'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               'a170243a424eb01d7fca7d0d69d09c0f8089b654',
+E               '936b51929ff70cbf148cc63830b6902ee7a1cf93',
+E         +     '336ea0165be524d9ac05b3112aabb8943d5517fb',
+E           ]
+
+tests/integration/server/test_get_source_config.py:246: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.reload:reload.py:124 sample: 管理用の YAML に無いファイル 3 件: files_guide: project-index.yaml、files_guide: schemas/design.schema.yaml、files_guide: schemas/files.schema.yaml
+WARNING  project_index.features.history.snapshot:snapshot.py:126 裏のリビジョンの書き出しを止めた（/tmp/pytest-of-runner/pytest-0/test_normal5/merged・a170243a424eb01d7fca7d0d69d09c0f8089b654・リビジョンの書き出し（a170243a424eb01d7fca7d0d69d09c0f8089b654）が 20 秒を超えたため止めました）
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-runner/pytest-0/test_normal_when_revision_expo2/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-runner/pytest-0/test_normal_when_revision_expo2/clone')）
+WARNING  project_index.features.sources.registry:registry.py:325 組み込みの配信元を加えなかった（/tmp/pytest-of-runner/pytest-0/test_normal_when_revision_expo2/clone/project-index.yaml がありません）
+WARNING  project_index.features.history.snapshot:snapshot.py:126 裏のリビジョンの書き出しを止めた（/tmp/pytest-of-runner/pytest-0/test_normal_when_revision_expo2/sample・936b51929ff70cbf148cc63830b6902ee7a1cf93・リビジョンの書き出し（936b51929ff70cbf148cc63830b6902ee7a1cf93）が 20 秒を超えたため止めました）
+WARNING  project_index.reload:reload.py:124 sample: 管理用の YAML に無いファイル 3 件: files_guide: project-index.yaml、files_guide: schemas/design.schema.yaml、files_guide: schemas/files.schema.yaml
+WARNING  project_index.features.history.snapshot:snapshot.py:126 裏のリビジョンの書き出しを止めた（/tmp/pytest-of-runner/pytest-0/test_normal_when_metadata_only0/plain・336ea0165be524d9ac05b3112aabb8943d5517fb・リビジョンの書き出し（336ea0165be524d9ac05b3112aabb8943d5517fb）が 20 秒を超えたため止めました）
+WARNING  project_index.shared.schema_refs:schema_refs.py:204 スキーマの循環する参照を解かずに残した（schemas/design.schema.yaml・#/$defs/node）
+WARNING  project_index.shared.schema_refs:schema_refs.py:204 スキーマの循環する参照を解かずに残した（schemas/files.schema.yaml・#/$defs/node）
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_serve.py::test_normal_when_background_export_times_out - assert 0 == 1
+ +  where 0 = len([])
+ +    where [] = _exported(<_pytest.logging.LogCaptureFixture object at 0x7feee9e80650>)
+FAILED tests/integration/server/test_get_source_config.py::test_normal_when_revision_export_times_out - AssertionError: assert ['a170243a424...b8943d5517fb'] == ['a170243a424...902ee7a1cf93']
+  
+  Left contains one more item: '336ea0165be524d9ac05b3112aabb8943d5517fb'
+  
+  Full diff: (-: missing in left side, +: extra in left side)
+    [
+        'a170243a424eb01d7fca7d0d69d09c0f8089b654',
+        '936b51929ff70cbf148cc63830b6902ee7a1cf93',
+  +     '336ea0165be524d9ac05b3112aabb8943d5517fb',
+    ]
+======================== 2 failed, 117 passed in 56.99s ========================
+rc=1
+
+# 2 回目: https://github.com/shuhei1101/project-index/actions/runs/50246129414（commit 07846602）
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 119 items
+
+tests/integration/server/test_serve.py::test_normal PASSED               [  0%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_path_without_slash PASSED [  1%]
+tests/integration/server/test_serve.py::test_normal_when_configs_merged PASSED [  2%]
+tests/integration/server/test_serve.py::test_normal_when_config_version_old PASSED [  3%]
+tests/integration/server/test_serve.py::test_normal_when_source_invalid PASSED [  4%]
+tests/integration/server/test_serve.py::test_normal_when_schema_from_other_source PASSED [  5%]
+tests/integration/server/test_serve.py::test_normal_when_metadata_out_of_sync PASSED [  5%]
+tests/integration/server/test_serve.py::test_normal_when_source_config_legacy PASSED [  6%]
+tests/integration/server/test_serve.py::test_error_when_terminal_config_invalid PASSED [  7%]
+tests/integration/server/test_serve.py::test_normal_when_logging_json_lines PASSED [  8%]
+tests/integration/server/test_serve.py::test_normal_when_log_level_set PASSED [  9%]
+tests/integration/server/test_serve.py::test_error_when_port_in_use PASSED [ 10%]
+tests/integration/server/test_serve.py::test_normal_when_config_read_from_default_ref PASSED [ 10%]
+tests/integration/server/test_serve.py::test_normal_when_alias_and_nav_warned PASSED [ 11%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_text_from_prompts PASSED [ 12%]
+tests/integration/server/test_serve.py::test_normal_when_source_guide_listed PASSED [ 13%]
+tests/integration/server/test_serve.py::test_normal_when_source_guide_exceeds_limit PASSED [ 14%]
+tests/integration/server/test_serve.py::test_normal_when_source_guide_changed_before_connect PASSED [ 15%]
+tests/integration/server/test_serve.py::test_error_when_prompt_invalid PASSED [ 15%]
+tests/integration/server/test_serve.py::test_normal_when_requested_while_loading PASSED [ 16%]
+tests/integration/server/test_serve.py::test_normal_when_other_source_loading PASSED [ 17%]
+tests/integration/server/test_serve.py::test_normal_when_requested_source_loaded_first PASSED [ 18%]
+tests/integration/server/test_serve.py::test_normal_when_slow_source_not_blocking PASSED [ 19%]
+tests/integration/server/test_serve.py::test_error_when_source_load_failed PASSED [ 20%]
+tests/integration/server/test_serve.py::test_normal_when_ignored_config_first PASSED [ 21%]
+tests/integration/server/test_serve.py::test_normal_when_first_config_not_committed PASSED [ 21%]
+tests/integration/server/test_serve.py::test_normal_when_xdg_dirs_set PASSED [ 22%]
+tests/integration/server/test_serve.py::test_normal_when_paths_base_set PASSED [ 23%]
+tests/integration/server/test_serve.py::test_normal_when_terminal_config_has_unknown_top_level_key PASSED [ 24%]
+tests/integration/server/test_serve.py::test_normal_when_default_ref_exported_in_background PASSED [ 25%]
+tests/integration/server/test_serve.py::test_normal_when_snapshots_pruned_on_start PASSED [ 26%]
+tests/integration/server/test_serve.py::test_normal_when_background_export_times_out FAILED [ 26%]
+tests/integration/server/test_serve.py::test_normal_when_disk_storage PASSED [ 27%]
+tests/integration/server/test_serve.py::test_normal_when_git_storage_outside_work_tree PASSED [ 28%]
+tests/integration/server/test_serve.py::test_normal_when_builtin_source_added PASSED [ 29%]
+tests/integration/server/test_serve.py::test_normal_when_builtin_source_registered PASSED [ 30%]
+tests/integration/server/test_serve.py::test_normal_when_builtin_source_unavailable PASSED [ 31%]
+tests/integration/server/test_serve.py::test_normal_when_direct_commit_config_invalid PASSED [ 31%]
+tests/integration/server/test_serve.py::test_normal_when_search_exclude_invalid PASSED [ 32%]
+tests/integration/server/test_serve.py::test_normal_when_document_row_invalid PASSED [ 33%]
+tests/integration/server/test_serve.py::test_normal_when_sqlite_file_unopenable PASSED [ 34%]
+tests/integration/server/test_get_status.py::test_normal PASSED          [ 35%]
+tests/integration/server/test_get_status.py::test_normal_when_loading PASSED [ 36%]
+tests/integration/server/test_get_status.py::test_normal_when_checking PASSED [ 36%]
+tests/integration/server/test_get_status.py::test_normal_when_reload_checking PASSED [ 37%]
+tests/integration/server/test_get_status.py::test_normal_when_exporting PASSED [ 38%]
+tests/integration/server/test_get_status.py::test_normal_when_requests_running PASSED [ 39%]
+tests/integration/server/test_get_status.py::test_normal_when_document_row_excluded PASSED [ 40%]
+tests/integration/server/test_search_page.py::test_normal PASSED         [ 41%]
+tests/integration/server/test_search_page.py::test_error_when_query_invalid PASSED [ 42%]
+tests/integration/server/test_search_page.py::test_error_when_not_found PASSED [ 42%]
+tests/integration/server/test_search_page.py::test_error_when_revision_export_times_out PASSED [ 43%]
+tests/integration/server/test_search_page.py::test_normal_when_search_excluded PASSED [ 44%]
+tests/integration/server/test_list_documents.py::test_normal PASSED      [ 45%]
+tests/integration/server/test_list_documents.py::test_normal_when_values_requested PASSED [ 46%]
+tests/integration/server/test_list_documents.py::test_normal_when_common_keys_requested PASSED [ 47%]
+tests/integration/server/test_list_documents.py::test_normal_when_ref_given PASSED [ 47%]
+tests/integration/server/test_list_documents.py::test_error_when_not_found PASSED [ 48%]
+tests/integration/server/test_list_documents.py::test_normal_when_revision_export_times_out PASSED [ 49%]
+tests/integration/server/test_list_documents.py::test_normal_when_disk_storage PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 51%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [ 52%]
+tests/integration/server/test_list_documents.py::test_normal_when_same_commit_listed_twice PASSED [ 52%]
+tests/integration/server/test_list_documents.py::test_normal_when_yaml_unreadable_by_c PASSED [ 53%]
+tests/integration/server/test_list_documents.py::test_normal_when_search_excluded PASSED [ 54%]
+tests/integration/server/test_get_document.py::test_normal PASSED        [ 55%]
+tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [ 56%]
+tests/integration/server/test_get_document.py::test_normal_when_document_only_in_revision PASSED [ 57%]
+tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [ 57%]
+tests/integration/server/test_get_document.py::test_normal_when_id_given PASSED [ 58%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_kind PASSED [ 59%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_given_commit PASSED [ 60%]
+tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [ 61%]
+tests/integration/server/test_get_document.py::test_normal_when_revision_export_times_out PASSED [ 62%]
+tests/integration/server/test_get_document.py::test_normal_when_disk_storage PASSED [ 63%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_script_changed PASSED [ 63%]
+tests/integration/server/test_get_source_config.py::test_normal PASSED   [ 64%]
+tests/integration/server/test_get_source_config.py::test_normal_when_schemas_requested PASSED [ 65%]
+tests/integration/server/test_get_source_config.py::test_normal_when_metadata_only_kinds PASSED [ 66%]
+tests/integration/server/test_get_source_config.py::test_error_when_source_not_found PASSED [ 67%]
+tests/integration/server/test_get_source_config.py::test_normal_when_revision_export_times_out PASSED [ 68%]
+tests/integration/server/test_put_settings_sources.py::test_normal PASSED [ 68%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_disabled PASSED [ 69%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_deleted PASSED [ 70%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_added_source_invalid PASSED [ 71%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_cross_origin PASSED [ 72%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_schema_invalid PASSED [ 73%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unsent_keys_kept PASSED [ 73%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_sent_keys_override PASSED [ 74%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_version_matched PASSED [ 75%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_version_outdated PASSED [ 76%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unknown_top_level_key_kept PASSED [ 77%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_version_missing PASSED [ 78%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unsent_storage_kept PASSED [ 78%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unsent_direct_commit_kept PASSED [ 79%]
+tests/integration/server/test_patch_settings_source.py::test_normal PASSED [ 80%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_row_without_id PASSED [ 81%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_version_outdated PASSED [ 82%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_row_not_found PASSED [ 83%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_schema_invalid PASSED [ 84%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_cross_origin PASSED [ 84%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_argument_invalid PASSED [ 85%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_unknown_top_level_key_kept PASSED [ 86%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_storage_changed PASSED [ 87%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_direct_commit_changed PASSED [ 88%]
+tests/integration/server/test_add_settings_source.py::test_normal PASSED [ 89%]
+tests/integration/server/test_add_settings_source.py::test_error_when_same_id_exists PASSED [ 89%]
+tests/integration/server/test_add_settings_source.py::test_error_when_schema_invalid PASSED [ 90%]
+tests/integration/server/test_add_settings_source.py::test_error_when_version_outdated PASSED [ 91%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_unknown_top_level_key_kept PASSED [ 92%]
+tests/integration/server/test_add_settings_source.py::test_error_when_version_missing PASSED [ 93%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_storage_given PASSED [ 94%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_direct_commit_given PASSED [ 94%]
+tests/integration/server/test_delete_settings_source.py::test_normal PASSED [ 95%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_version_outdated PASSED [ 96%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_row_not_found PASSED [ 97%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_version_missing PASSED [ 98%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_cross_origin PASSED [ 99%]
+tests/integration/server/test_delete_settings_source.py::test_normal_when_unknown_top_level_key_kept PASSED [100%]
+
+=================================== FAILURES ===================================
+_________________ test_normal_when_background_export_times_out _________________
+
+make_source = <function make_source.<locals>._make at 0x7fad8e96f5e0>
+make_server = <function make_server.<locals>._make at 0x7fad8e96c1a0>
+run_git = <function run_git.<locals>._run at 0x7fad8e96d900>
+time_out_archive = <function time_out_archive.<locals>._patch at 0x7fad8e96e140>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7fad8f767850>
+
+    def test_normal_when_background_export_times_out(
+        make_source: Callable[..., SourceSpec],
+        make_server: Callable[..., ServerEnv],
+        run_git: Callable[..., str],
+        time_out_archive: Callable[..., list[str]],
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """裏の書き出しが上限で止まっても配信を続け、文書の一覧は書き出さずに返し、次の文書の取得が書き出し直す（正常系）。"""
+        # 準備
+        sample = make_source("sample")
+        commit = run_git(sample.folder, "rev-parse", "develop").strip()
+        failed = time_out_archive(times=1)
+        caplog.set_level(logging.INFO, logger=snapshot_module.__name__)
+        env = make_server(sample)
+        env.wait_background()
+        # 実行
+        status = env.call_admin("status", format="json")
+        exported_before = _exported(caplog)
+        response = env.client.get("/sources/sample/docs")
+        exported_after_list = _exported(caplog)
+        document = env.client.get("/sources/sample/docs/docs/doc-1.yaml")
+        # 検証
+        stopped = [r.getMessage() for r in caplog.records if STOPPED_LINE in r.getMessage()]
+        assert failed == [commit]
+        assert len(stopped) == 1
+        assert commit in stopped[0]
+        assert f"{GIT_ARCHIVE_TIMEOUT_SEC:g} 秒" in stopped[0]
+        assert [
+            (dig(item, "id"), dig(item, "status")) for item in as_yaml_list(dig(status.data, "sources"))
+        ] == [("sample", "serving")]
+        assert status.data["exporting"] is False
+        assert exported_before == []
+        assert response.status_code == 200
+        assert exported_after_list == []
+        assert document.status_code == 200
+>       assert len(_exported(caplog)) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+E        +    where [] = _exported(<_pytest.logging.LogCaptureFixture object at 0x7fad8f767850>)
+
+tests/integration/server/test_serve.py:1503: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-runner/pytest-0/test_normal_when_background_ex0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-runner/pytest-0/test_normal_when_background_ex0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:325 組み込みの配信元を加えなかった（/tmp/pytest-of-runner/pytest-0/test_normal_when_background_ex0/clone/project-index.yaml がありません）
+WARNING  project_index.features.history.snapshot:snapshot.py:126 裏のリビジョンの書き出しを止めた（/tmp/pytest-of-runner/pytest-0/test_normal_when_background_ex0/sample・1070fbaff317457405d716b8575c126e03a14d48・リビジョンの書き出し（1070fbaff317457405d716b8575c126e03a14d48）が 20 秒を超えたため止めました）
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_serve.py::test_normal_when_background_export_times_out - assert 0 == 1
+ +  where 0 = len([])
+ +    where [] = _exported(<_pytest.logging.LogCaptureFixture object at 0x7fad8f767850>)
+======================== 1 failed, 118 passed in 58.45s ========================
+rc=1
+
+# develop（12b0b9dd）の手元で同じテストを実行した結果
+$ uv run pytest tests/integration/server/test_serve.py::test_normal_when_background_export_times_out tests/integration/server/test_get_source_config.py::test_normal_when_revision_export_times_out
+1 failed（test_normal_when_background_export_times_out）, 1 passed

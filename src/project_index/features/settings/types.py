@@ -152,6 +152,12 @@ class TerminalConfig(BaseModel):
     bind: str = "127.0.0.1"
     sources: list[SourceEntry] = Field(default_factory=list[SourceEntry])
     seen_retention_days: int = 7
+    # リビジョンの書き出し全体の容量の上限（GB。1 GB = 1024^3 バイト）
+    snapshot_max_gb: float = 10
+    # 最後に使用してからこの日数を過ぎたリビジョンの書き出しを削除する
+    snapshot_retention_days: int = 7
+    # repo ごとに残すリビジョンの書き出しの数
+    snapshot_keep: int = 20
     script_timeout_sec: int = 30
     # 書き込み・削除で、要求を受けてからファイルを書き換え始めてよい上限（秒）
     write_deadline_sec: int = 32

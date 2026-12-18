@@ -113,7 +113,7 @@ functions:
         summary: 既定値を埋める
         condition: '`version`・`clone` と `sources` 1 行（`config` は文字列）だけの設定'
         mock: なし（一時フォルダ）
-        expected: '`port` が 8786、`bind` が `127.0.0.1`、`sources[0].config` が配列、`log_dir` が `{state_dir}/logs`'
+        expected: '`port` が 8786、`bind` が `127.0.0.1`、`sources[0].config` が配列、`log_dir` が `{state_dir}/logs`、`snapshot_max_gb` が 10、`snapshot_retention_days` が 7、`snapshot_keep` が 20'
       - name: test_load_terminal_config_when_state_dir_env_set
         case: 正常
         summary: 状態の置き場を環境変数で決める
@@ -180,6 +180,12 @@ functions:
         mock: なし（monkeypatch）
         expected: '`TerminalConfigInvalidError` の本文が `PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（abc）`'
         exception: 環境変数（`PROJECT_INDEX_PORT`・`PROJECT_INDEX_LOG_LEVEL`）が Settings の検証に通らない
+      - name: test_load_terminal_config_when_snapshot_limits_set
+        case: 正常
+        summary: リビジョンの書き出しの上限を読み込む
+        condition: '`snapshot_max_gb: 2.5`・`snapshot_retention_days: 3`・`snapshot_keep: 5` を持つ設定'
+        mock: なし（一時フォルダ）
+        expected: '`snapshot_max_gb` が 2.5、`snapshot_retention_days` が 3、`snapshot_keep` が 5。`unknown_keys` にこの 3 つを含まない'
   - name: validate_terminal_config
     title: 端末の設定の検証
     kind: 関数
@@ -235,6 +241,13 @@ functions:
         condition: '必須のキーと、最上位に `mindstella: {threads: 3}` を持つ設定'
         mock: なし
         expected: 空
+      - name: test_validate_terminal_config_when_snapshot_limit_invalid
+        case: 異常
+        summary: リビジョンの書き出しの上限が範囲外
+        condition: '`snapshot_max_gb: 0`・`snapshot_retention_days: 0`・`snapshot_keep: 0` を持つ設定'
+        mock: なし
+        expected: '`snapshot_max_gb`・`snapshot_retention_days`・`snapshot_keep` のパスの違反が 1 つずつ'
+        exception: 範囲外の値
   - name: unknown_top_level_keys
     title: 最上位の知らないキー
     kind: 関数

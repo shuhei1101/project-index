@@ -222,7 +222,7 @@ constants:
     title: キャッシュする commit の blob の数
     container: project_index/features/documents/revision_cache.py
     usecase: 共通
-    summary: '`_trees` にキャッシュする (`repo_root`, commit) の上限。リビジョンの書き出しの `SNAPSHOT_KEEP` と同じ値にする'
+    summary: '`_trees` にキャッシュする (`repo_root`, commit) の上限'
     value: '20'
 notes:
   配置: 文書のストアのキャッシュのうち、commit の blob の照合だけを持つため

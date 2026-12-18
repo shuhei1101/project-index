@@ -1,0 +1,78 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: changed
+    detail: 起動時に、上限を超えた書き出しと使用しなくなった書き出しを裏で削除する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: ブランチを指定した参照で書き出した後に上限で削除するため、参照の流れが壊れないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 画面のサーバーがブランチを指定して参照する際の書き出しの後に上限で削除するため、読み取りの流れが壊れないことを確認する
+    depends_on: []
+docs:
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: 書き出しの容量の上限・期限・repo ごとの件数の上限のキーを端末の設定に追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:22:04.223644+00:00'
+  - page: docs/guide/設定.md
+    new: false
+    change: 端末の設定のキーの一覧に、書き出しの容量の上限・期限・件数の上限のキーを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:45:49.043224+00:00'
+  - page: docs/module/MOD-32.py.yaml
+    new: false
+    change: 容量・期限の判定と、起動時の全ての repo の削除を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:37:26.037370+00:00'
+  - page: docs/module/MOD-67.py.yaml
+    new: false
+    change: TerminalConfig に上限のキーを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:37:26.037370+00:00'
+  - page: docs/module/MOD-64.py.yaml
+    new: false
+    change: 端末の設定から読み込むキーに上限のキーを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:37:26.037370+00:00'
+  - page: docs/module/MOD-89.py.yaml
+    new: false
+    change: SnapshotStore に端末の設定の上限を指定し、起動時に裏で削除を呼ぶ
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:37:26.037370+00:00'
+  - page: docs/module/MOD-356-3.py.yaml
+    new: false
+    change: commit の blob のキャッシュの上限 TREE_KEEP の概要から、削除した SNAPSHOT_KEEP との値の関係を除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:37:26.037370+00:00'
+  - page: docs/interface/IF-15.yaml
+    new: false
+    change: 起動時に裏で上限を超えたリビジョンの書き出しを削除する正常系・制約・副作用を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:22:08.485511+00:00'
+scope_out:
+  - item: 変換の結果のキャッシュ（{state_dir}/converted）の容量・期限の上限
+    reason: 要望に含まれない。手元の converted は 4 KB で溜まっていない
+    plan: none
+  - item: 会話の記録（seen.sqlite3）とログ（logs）の容量
+    reason: 要望に含まれない。会話の記録は seen_retention_days の保持日数で削除している
+    plan: none
+  - item: 結合テスト test_serve.py::test_normal_when_background_export_times_out と SC-4・IF-15 の「裏の書き出しが上限を超えた後の文書の取得が書き出し直す」記述
+    reason: 'PR #388 で文書の取得が blob から返却するようになった後の既存の不具合（develop でも fail する）で、今回の要望に含まれない'
+    plan: '#390'
+  - item: 結合テストの make_server の後片付けが裏の書き出しの終了を待たず、残ったスレッドが後のテストの time_out_archive に記録される
+    reason: テストの分離の既存の不具合（develop の conftest.py から変わらない）で、今回の要望に含まれない
+    plan: '#391'

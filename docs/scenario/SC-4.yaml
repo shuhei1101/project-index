@@ -904,11 +904,57 @@ scenarios:
       - 標準出力の配信している配信元に partial が出る
       - 管理の MCP の `status` が partial を配信中として返却し、警告に除外した行（`documents[1]`・種類 `specs`）と理由がある
     test: test_error_when_document_row_invalid
+  - name: 正常シナリオ（起動時に上限を超えたリビジョンの書き出しを削除する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。`project-index serve` を子プロセスで起動する）
+      - name: サンプルの配信元
+        description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ
+        notes: id `sample`。`default_ref` は `main`
+      - name: 前のプロセスの書き出し
+        description: '`state_dir` の `snapshots` の下に、テストが作った書き出しのフォルダを配置する。sample の repo のフォルダに期限内の commit のフォルダ 3 つと期限を過ぎた commit のフォルダ 1 つ、期限内の `{commit}.tmp` のフォルダ 1 つを持ち、どの配信元にも該当しない repo のフォルダに期限を過ぎた commit のフォルダ 1 つと期限を過ぎた `{commit}.tmp` のフォルダ 1 つを持つ'
+        notes: フォルダの更新日時を `os.utime` で決める。期限内の commit のフォルダ 3 つは中身の大きさをそろえ、この 3 つと期限内の `.tmp` の合計は容量の上限を超え、2 つと期限内の `.tmp` と起動時に書き出す `main` の合計は上限以下になる（`main` の書き出しは、期限内の commit のフォルダ 1 つ以下の大きさにする）
+      - name: 端末の設定
+        description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
+        notes: '`sources` に sample の 1 行。書き出しの容量の上限と期限を、前のプロセスの書き出しに合わせた小さな値にする'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（起動時に上限を超えたリビジョンの書き出しを削除する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant DD as project-index
+        participant SS as 状態のフォルダの書き出し
+
+        U->>DD: project-index serve
+        DD->>DD: 127.0.0.1:8786 で待ち受ける
+        DD->>SS: 裏で期限を過ぎた commit の書き出しと {commit}.tmp を削除する
+        DD->>SS: 裏で commit が無くなった repo のフォルダを削除する
+        DD->>SS: 裏で容量の上限を超えた分を、最後に使用した時刻が早いものから削除する
+        DD->>SS: 削除が済んだ後に、同じ裏の処理で sample の default_ref の commit を書き出す
+        DD-->>U: 待ち受けたアドレスと配信している配信元を標準出力に出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - 待ち受けと配信元の読み込みは、書き出しの削除の終了を待たない
+      - 期限を過ぎた commit のフォルダ 2 つと期限を過ぎた `{commit}.tmp` が無く、どの配信元にも該当しない repo のフォルダも無い
+      - sample の期限内の commit のフォルダのうち、最後に使用した時刻が最も早い 1 つが無く、残りの 2 つがある
+      - sample の期限内の `{commit}.tmp` のフォルダは残る
+      - sample の `main` の commit の書き出しがあり、その後の読み取り API の sample の文書の取得が書き出し直さずに 200 を返却する
+      - ログの `リビジョンの書き出しを削除した` が 1 行出て、削除したフォルダの数と解放した容量が載る
+    test: test_normal_when_snapshots_pruned_on_start
+    notes:
+      書き出し時の削除: 起動時の削除は、`default_ref` の書き出しより前に同じ裏の処理で順に実行する。起動した後に書き出した際も、同じ上限で判定して削除する。書き出し時の削除は、このシナリオの期待値に含めず、リビジョンの書き出しの単体テストで確認する。
+      書き出しの途中のフォルダ: '`{commit}.tmp` は書き出しの途中のフォルダで、commit のフォルダと同じ期限で更新日時を判定し、過ぎたものを削除する（書き出しの所要時間は秒の単位、期限は日の単位のため、書き出し中のものを削除しない）。容量の合計には数えるが、容量の上限で削除する候補にはしない。'
 lead: 利用者が `project-index serve` で端末の設定の配信元を配信し始めるシナリオを定め、起動の流れを変えるときに参照する。
 tags:
   - name: topic:サーバー
     main: true
   - name: action:起動
+  - name: topic:リビジョン
+  - name: topic:キャッシュ
+  - name: action:削除
 primary_actor: 利用者
 stakeholders:
   - name: 利用者

@@ -37,6 +37,29 @@ def test_load_terminal_config(tmp_path: Path) -> None:
     assert result.bind == "127.0.0.1"
     assert result.sources[0].config == ["/tmp/a/project-index.yaml"]
     assert result.log_dir == result.state_dir / "logs"
+    assert result.snapshot_max_gb == 10
+    assert result.snapshot_retention_days == 7
+    assert result.snapshot_keep == 20
+
+
+def test_load_terminal_config_when_snapshot_limits_set(tmp_path: Path) -> None:
+    """リビジョンの書き出しの上限を読み込む（正常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text(
+        'version: "1"\nclone: /tmp/clone\n'
+        "snapshot_max_gb: 2.5\nsnapshot_retention_days: 3\nsnapshot_keep: 5\n",
+        encoding="utf-8",
+    )
+    # 実行
+    result = load_terminal_config(path, settings=load_settings())
+    # 検証
+    assert result.snapshot_max_gb == 2.5
+    assert result.snapshot_retention_days == 3
+    assert result.snapshot_keep == 5
+    assert not {"snapshot_max_gb", "snapshot_retention_days", "snapshot_keep"} & set(
+        result.unknown_keys
+    )
 
 
 def test_load_terminal_config_when_state_dir_env_set(
@@ -137,6 +160,23 @@ def test_validate_terminal_config_when_empty_glob() -> None:
     # 検証
     assert [v.path for v in result] == ["sources[0].scope.read[0]"]
     assert [v.rule for v in result] == ["空の文字列は記載できません"]
+
+
+def test_validate_terminal_config_when_snapshot_limit_invalid() -> None:
+    """リビジョンの書き出しの上限が範囲外（異常系）。"""
+    # 準備
+    value = _valid_settings()
+    value["snapshot_max_gb"] = 0
+    value["snapshot_retention_days"] = 0
+    value["snapshot_keep"] = 0
+    # 実行
+    result = validate_terminal_config(value)
+    # 検証
+    assert sorted(v.path for v in result) == [
+        "snapshot_keep",
+        "snapshot_max_gb",
+        "snapshot_retention_days",
+    ]
 
 
 def test_validate_terminal_config_when_newer_version() -> None:

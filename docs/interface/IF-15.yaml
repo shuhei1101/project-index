@@ -1291,18 +1291,60 @@ flows:
       - '`project-index.log` に `level` が `INFO` の行が無い'
       - '`/sources/sample/docs` が 200 を返却する'
     test: test_normal_when_log_level_set
+  - name: 正常系（起動時に上限を超えたリビジョンの書き出しを削除する）
+    summary: 起動時に裏で、期限・容量の上限を超えた書き出しと使用しなくなった repo のフォルダを削除してから default_ref を書き出す
+    setup:
+      - name: Mock
+        description: なし（一時フォルダに配信元と状態のフォルダを作り、project-index のアプリをテストのクライアントで呼ぶ）
+      - name: 配信元
+        description: git リポジトリの sample（`default_ref` は `main`）
+      - name: 前のプロセスの書き出し
+        description: '`snapshots` の下に、sample の repo のフォルダへ期限内の commit のフォルダ 3 つ・期限を過ぎた commit のフォルダ 1 つ・期限内の `{commit}.tmp` 1 つを、どの配信元にも該当しない repo のフォルダへ期限を過ぎた commit のフォルダ 1 つと期限を過ぎた `{commit}.tmp` 1 つを配置する'
+        notes: 更新日時は `os.utime` で決める。端末の設定の `snapshot_retention_days`・`snapshot_max_gb` を小さな値にし、期限内の commit のフォルダ 3 つと期限内の `.tmp` の合計は上限を超え、2 つと期限内の `.tmp` と `main` の書き出しの合計は上限以下になるように大きさをそろえる
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+        participant FS as ディスク
+        participant G as git
+
+        S->>FS: 裏で期限を過ぎた書き出しと {commit}.tmp、書き出しの無い repo のフォルダを削除する
+        S->>FS: 裏で容量の上限を超えた分を、最後に使用した時刻が早いものから削除する
+        S->>G: 続けて裏で sample の main の commit を書き出す
+        C->>S: 管理の MCP の status（exporting が false になるまで繰り返す）
+        C->>S: 読み取り API で sample の文書を取得する
+        S-->>C: 200 文書
+      ```
+    expected:
+      - 期限を過ぎた commit のフォルダ 2 つと期限を過ぎた `{commit}.tmp`、どの配信元にも該当しない repo のフォルダが無い
+      - sample の期限内の commit のフォルダのうち更新日時が最も早い 1 つが無く、残りの 2 つと期限内の `{commit}.tmp` がある
+      - sample の `main` の commit の書き出しがあり、文書の取得が 200 を返却し、ログの `リビジョンを書き出した` が 1 行
+      - ログの `リビジョンの書き出しを削除した` が 1 行で、削除したフォルダの数が 5（commit のフォルダ 3・`{commit}.tmp` 1・repo のフォルダ 1）と解放したバイト数を持つ
+    test: test_normal_when_snapshots_pruned_on_start
+    refs:
+      - to: SC-4
+        item: scenarios[正常シナリオ（起動時に上限を超えたリビジョンの書き出しを削除する）]
+        type: references
+        when: このインターフェースの入出力やフローを変える際に、シナリオ『起動する』の対応する流れと期待値を確認する。
+      - to: CFG-1
+        item: settings[snapshot_max_gb]
+        type: references
+        when: 容量の上限・期限のキーの既定値と範囲を確認する際に参照する。
 lead: 端末の設定を読み、検証に合格した配信元を 1 プロセス・1 ポートで配信する `project-index serve` の入出力を定め、起動を修正するときに参照する。
 tags:
   - name: topic:サーバー
     main: true
   - name: action:起動
   - name: topic:cli
+  - name: topic:リビジョン
+  - name: action:削除
 aliases:
   - 'project-index serve'
 identifier: serve
 permissions: なし
 idempotent: false
-side_effects: '`bind`:`port` で待ち受ける。検証の失敗と警告のログを、JSON Lines で標準エラーと `log_dir` の `project-index.log` に記載する'
+side_effects: '`bind`:`port` で待ち受ける。`{state_dir}/snapshots` の上限を超えたリビジョンの書き出しを削除する。検証の失敗と警告のログを、JSON Lines で標準エラーと `log_dir` の `project-index.log` に記載する'
 callers:
   - SC-4#scenarios[正常シナリオ]
   - SC-4#scenarios[正常シナリオ（設定とスキーマを default_ref から読む）]
@@ -1319,6 +1361,7 @@ callers:
   - SC-4#scenarios[正常シナリオ（default_ref のリビジョンを先に書き出す）]
   - SC-4#scenarios[異常シナリオ（裏のリビジョンの書き出しが上限を超える）]
   - SC-10#scenarios[異常シナリオ（直コミットの設定が検証に通らない）]
+  - SC-4#scenarios[正常シナリオ（起動時に上限を超えたリビジョンの書き出しを削除する）]
 exclusivity: 同じポートで待ち受けるプロセスは 1 つだけ（後からの起動はポート使用中で終わる）
 request:
   - name: PROJECT_INDEX_CONFIG
@@ -1488,6 +1531,9 @@ constraints:
     notes: 規約『JSON Lines 構造化ログ』の出力先は標準出力だが、標準出力は待ち受けたアドレスの行に使用しているためログを混ぜず、標準エラーへ出力する。SessionStart のフックは起動したサーバーの標準出力と標準エラーを捨てるため、ファイルにも出力する。この 2 点を CFG-1 に規約に従わない点として記載する
   - item: 設定の読み込み
     constraint: リクエストの環境変数と端末の設定は、起動の起点で pydantic-settings の Settings を 1 回だけ作って読み込み、各処理へ引数で指定する。優先順位・既定値・違反の扱いは、制約「待ち受けのポート」「端末の設定と状態の置き場」「端末の設定の知らないキー」と例外 `TerminalConfigInvalidError` のとおり。ログのレベルは `PROJECT_INDEX_LOG_LEVEL` → 端末の設定の `log_level` → 既定 `INFO` の順で決め、root のロガーへ反映する。値は `DEBUG`・`INFO`・`WARNING`・`ERROR`・`CRITICAL` のどれかで、それ以外は `TerminalConfigInvalidError` にする
+  - item: リビジョンの書き出しの上限
+    constraint: 起動時は、裏の書き出しのスレッドの中で `default_ref` の書き出しより前に、`{state_dir}/snapshots` の全ての repo の書き出しを端末の設定の `snapshot_keep`・`snapshot_retention_days`・`snapshot_max_gb` で判定して削除する。repo ごとに `snapshot_keep` を超えた commit の書き出しを最後に使用した時刻が早いものから削除し、期限を過ぎた commit の書き出しと `{commit}.tmp` を削除し、commit の書き出しが無くなった repo のフォルダを削除してから、合計が容量の上限を超えた分を最後に使用した時刻が早い commit の書き出しから削除する。削除したものがあれば、info のログ `リビジョンの書き出しを削除した` を、削除したフォルダの数と解放したバイト数つきで 1 行記録する。待ち受け・配信元の読み込み・要求は削除を待たない
+    notes: 書き出し時の削除は、書き出した後に裏の処理のスレッドで同じ判定を同じ順（件数 → 期限 → repo のフォルダ → 容量）で行い、要求の中の書き出しも削除を待たない。大きさを数える・削除するフォルダ 1 つを裏の処理の 1 件にし、制約「裏の処理の譲り方」の休みを挟む。`{commit}.tmp` は容量の合計に数えるが、容量の上限で削除する候補にはしない。削除に失敗したフォルダは警告のログに残し、配信を止めない
 refs:
   - to: SC-4
     item: scenarios[正常シナリオ]

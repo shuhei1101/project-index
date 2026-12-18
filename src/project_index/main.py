@@ -57,6 +57,8 @@ from project_index.shared.exit_codes import (
 
 logger = logging.getLogger(__name__)
 BIND_ERRORS = (errno.EADDRINUSE, errno.EACCES)
+# 端末の設定の GB をバイトにする倍率（1 GB = 1024^3 バイト）
+_BYTES_PER_GB = 1024**3
 
 
 class PortInUseError(OSError):
@@ -208,7 +210,13 @@ def build_handlers(terminal: TerminalConfig, settings: Settings) -> Handlers:
         )
     # 裏の処理の関所は 1 つだけ作り、書き出し・文書のストア・検査・配信元の一覧で共有する
     gate = BackgroundGate()
-    snapshots = SnapshotStore(state_dir / "snapshots", gate=gate)
+    snapshots = SnapshotStore(
+        state_dir / "snapshots",
+        keep=terminal.snapshot_keep,
+        max_bytes=int(terminal.snapshot_max_gb * _BYTES_PER_GB),
+        retention_days=terminal.snapshot_retention_days,
+        gate=gate,
+    )
     store = DocumentStore(snapshots, gate=gate)
     converter = ConvertService(state_dir / "converted", store, terminal.script_timeout_sec)
     seen = SeenStore(state_dir / "seen.sqlite3", terminal.seen_retention_days)
