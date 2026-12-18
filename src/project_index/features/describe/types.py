@@ -13,6 +13,9 @@ from project_index.features.sources.types import SqliteColumn
 from project_index.shared.json_types import YamlObject
 from project_index.shared.source_access import SourceAccess
 
+# 引数なしの一覧に添える注意の量
+type WarningsMode = Literal["summary", "full", "none"]
+
 
 class DescribeRequest(BaseModel):
     """`describe` の引数。"""
@@ -30,6 +33,14 @@ class DescribeRequest(BaseModel):
             "true のとき、scope に該当しない配信元を outside_read が真なら"
             "作業範囲の外（参考）として参照する（source が ID 1 つのとき）。"
             "source を省くと、使用できる配信元の一覧に作業範囲の外で参照できる配信元の一覧を加える"
+        ),
+    )
+    warnings: WarningsMode = Field(
+        default="summary",
+        description=(
+            "source を省いた一覧に添える注意の量。既定の summary は作業中の配信元の注意のみを"
+            "配信元ごとに 1 行へまとめる。1 件ごとの詳細とほかの配信元の注意は full、"
+            "none は注意を出さない"
         ),
     )
 
@@ -62,6 +73,21 @@ class SourceListResult:
     # `outside_scope` を渡したときだけ持つ（0 件は空のリスト）
     outside_sources: list[OutsideSource] | None = None
     warnings: list[str] = field(default_factory=list[str])
+    # `summary` で注意を省いたかまとめたときの案内（`None` は json でキーを落とす）
+    warnings_note: str | None = None
+    # `summary` で注意を省いた作業中でない配信元の数（0 件は `None`）
+    warnings_omitted_sources: int | None = None
+
+
+@dataclass(frozen=True)
+class CollectedWarnings:
+    """引数なしの一覧に添える注意と案内。"""
+
+    warnings: list[str] = field(default_factory=list[str])
+    # `summary` で注意を省いたかまとめたときの案内の文
+    note: str | None = None
+    # `summary` で注意を省いた作業中でない配信元の数（0 件と `summary` 以外は `None`）
+    omitted_sources: int | None = None
 
 
 @dataclass(frozen=True)

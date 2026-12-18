@@ -68,9 +68,13 @@ def _source_list(result: SourceListResult) -> list[str]:
     # 作業範囲の外の一覧を求められたときだけ、表か「なし」を続ける
     if result.outside_sources is not None:
         lines.extend(["", OUTSIDE_SCOPE_LINE, *_outside_rows(result.outside_sources)])
-    if result.warnings:
+    # 警告か案内があれば「注意」を出す
+    if result.warnings or result.warnings_note:
         lines.extend(["", WARNINGS_LINE])
         lines.extend(f"- {warning}" for warning in result.warnings)
+    # 案内は箇条書きと分けて最後の行に出す
+    if result.warnings_note:
+        lines.extend(["", result.warnings_note])
     return lines
 
 
