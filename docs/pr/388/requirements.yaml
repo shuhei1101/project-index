@@ -1,8 +1,8 @@
 use_cases:
   - kind: single
     scenario: docs/scenario/SC-11.yaml
-    impact: run_only
-    detail: 画面のサーバーが文書 1 件を取得する流れは変わらないが、ブランチを指定した取得の処理を変えるため回帰を確認する
+    impact: changed
+    detail: ブランチを指定した文書の取得は書き出しを待たずに返却するため、リビジョンの書き出しが上限を超える異常シナリオのエラーを、文書の取得から、書き出しを使用する単語での検索へ移す
     depends_on: []
 docs:
   - page: docs/interface/IF-25.yaml

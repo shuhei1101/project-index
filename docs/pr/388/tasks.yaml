@@ -35,10 +35,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T04:18:23.901900+00:00'
   - process: 単一ユースケース設計
-    status: skipped
-    reason: SC-11 の流れは変えず、取得の処理量のみを変える
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-18T04:18:23.901900+00:00'
+    updated_at: '2026-12-18T04:21:17.907300+00:00'
   - process: モック作成
     status: skipped
     reason: 画面を持たない索引のサーバーの変更
