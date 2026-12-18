@@ -95,6 +95,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T05:04:14.328957+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: revision_pages.py（新規）・store.py・revision_cache.py・revision_loads.py・schema_cache.py・dates_cache.py・history/query.py・read/service.py。単体 2157 件 pass・lint 違反なし
+    updated_by: planner
+    updated_at: '2026-12-18T05:10:31.660265+00:00'
   - process: 結合テスト作成
     status: todo
