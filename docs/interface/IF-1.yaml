@@ -528,6 +528,8 @@ flows:
         description: なし
       - name: SQLite の行
         description: 'sample の行 `notes_db`（`data/notes.db` の表 `notes`、`limit: 1`、行は `n1`・`n2` の 2 行）と、置かない `data/missing.db` を指す行 `missing_db`'
+      - name: 入力
+        description: '`source: sample, kind: notes_db`・`source: sample`・引数なし・`warnings: full` の呼び出し。`cwd` は sample のクローン本体'
     flow: |-
       <!-- map: {"title": "正常系（SQLite の表の行の種類）"} -->
 
@@ -549,6 +551,7 @@ flows:
       - '`describe(source: sample, kind: notes_db)` が `schema` の代わりに `columns[]`（`name`・`type`・`description`）を返却し、書き込みと `list_changes` の対象外である旨を添える'
       - '`describe(source: sample)` の種類の一覧に `notes_db` があり、SQLite の表の行である旨が付く'
       - '引数なしの `warnings[]` に `sample: SQLite の行の警告 2` の行があり、`warnings: full` の `warnings[]` に、`missing_db` の id・ファイルのパス・開けない理由と、`notes_db` の配信しなかった行の数 1 がある'
+      - '引数なしの「注意」の最後の行が「1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます」で、省いた配信元の数の文を持たず、`format: json` が `warnings_omitted_sources` のキーを持たない'
     test: test_normal_when_sqlite_kind
   - name: 正常系（配信元の設定の行を除外した）
     summary: '行に閉じる違反で除外した行を、`warnings: full` と `source` だけの呼び出しの警告に返却し、作業中でない配信元の除外した行は既定の注意に出さない'
@@ -799,7 +802,7 @@ response:
     type: str
     description: '`warnings: summary` で、作業中でない配信元の注意を省いたか、作業中の配信元の注意をまとめた場合の案内の文。省いた配信元の数と、1 件ごとの詳細とほかの配信元の注意は `warnings: full`、件数の内訳は管理の MCP の `check_project` で確認できることを示す'
     example: 'ほかの配信元 1 件の注意を省きました。1 件ごとの詳細とほかの配信元の注意は warnings: full、件数の内訳は check_project で確認できます'
-    notes: '引数なしのとき。`format: markdown` は「注意」の見出しの下の最後の行に出す。`format: json` は無いときキーを持たない'
+    notes: '引数なしのとき。省いた配信元が 1 件以上なら `example` の文、省いた配信元が 0 件で作業中の配信元の注意をまとめた場合は省いた数の文を落とした「1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます」にする。`format: markdown` は「注意」の見出しの下の最後の行に出す。`format: json` は無いときキーを持たない'
   - name: warnings_omitted_sources
     type: int
     description: '`warnings: summary` で注意を省いた、作業中でない使える配信元の数'
