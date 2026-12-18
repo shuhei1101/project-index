@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
+import os
 import re
 import shutil
 import socket
@@ -1388,6 +1390,79 @@ def test_normal_when_default_ref_exported_in_background(
     assert commit in exported_before[0]
     assert response.status_code == 200
     assert _exported(caplog) == exported_before
+
+
+# 起動時のリビジョンの書き出しの削除のログ
+PRUNED_LINE = "リビジョンの書き出しを削除した"
+# 前のプロセスの書き出しに置く commit のフォルダ 1 つの大きさ（バイト）
+_PLACED_BYTES = 10_000
+_DAY_SEC = 24 * 60 * 60
+
+
+def _place_snapshot(folder: Path, age_days: float) -> Path:
+    """`_PLACED_BYTES` のファイル 1 つを持つ書き出しのフォルダを作り、更新日時を `age_days` 日前にする。"""
+    folder.mkdir(parents=True)
+    (folder / "a.yaml").write_bytes(b"x" * _PLACED_BYTES)
+    stamp = time.time() - age_days * _DAY_SEC
+    os.utime(folder, (stamp, stamp))
+    return folder
+
+
+def test_normal_when_snapshots_pruned_on_start(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+) -> None:
+    """起動時に裏で、期限・容量の上限を超えた書き出しと使用しなくなった repo のフォルダを削除してから default_ref を書き出す（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    commit = run_git(sample.folder, "rev-parse", "develop").strip()
+    repo_root = Path(run_git(sample.folder, "rev-parse", "--show-toplevel").strip())
+    main_bytes = sum(
+        int(line.split()[3])
+        for line in run_git(sample.folder, "ls-tree", "-r", "-l", "develop").splitlines()
+    )
+    # main の書き出しは、期限内の commit のフォルダ 1 つ以下の大きさにする
+    assert main_bytes <= _PLACED_BYTES
+    snapshots = tmp_path / "state" / "snapshots"
+    sample_dir = snapshots / hashlib.sha256(str(repo_root).encode("utf-8")).hexdigest()[:12]
+    oldest = _place_snapshot(sample_dir / ("a" * 40), age_days=3)
+    middle = _place_snapshot(sample_dir / ("b" * 40), age_days=2)
+    newest = _place_snapshot(sample_dir / ("c" * 40), age_days=1)
+    expired = _place_snapshot(sample_dir / ("d" * 40), age_days=8)
+    recent_tmp = _place_snapshot(sample_dir / f"{'e' * 40}.tmp", age_days=1)
+    other_dir = snapshots / "otherrepo000"
+    _place_snapshot(other_dir / ("f" * 40), age_days=8)
+    _place_snapshot(other_dir / f"{'0' * 40}.tmp", age_days=8)
+    # 3 つと期限内の .tmp の合計は上限を超え、2 つと期限内の .tmp と main の合計は上限以下
+    max_bytes = 3 * _PLACED_BYTES + _PLACED_BYTES - 1
+    caplog.set_level(logging.INFO, logger=snapshot_module.__name__)
+    env = make_server(
+        sample,
+        settings_extra=(f"snapshot_max_gb: {max_bytes / 1024**3!r}\nsnapshot_retention_days: 7\n"),
+    )
+    # 実行
+    env.wait_background()
+    deadline = time.monotonic() + 30
+    while env.handlers.snapshots.pruning:
+        assert time.monotonic() < deadline, "裏の削除が上限の時間までに済まなかった"
+        time.sleep(0.05)
+    response = env.client.get("/sources/sample/docs/docs/doc-1.yaml")
+    # 検証
+    pruned = [r.getMessage() for r in caplog.records if PRUNED_LINE in r.getMessage()]
+    assert not expired.exists()
+    assert not other_dir.exists()
+    assert not oldest.exists()
+    assert middle.exists()
+    assert newest.exists()
+    assert recent_tmp.exists()
+    assert (sample_dir / commit).is_dir()
+    assert response.status_code == 200
+    assert len(_exported(caplog)) == 1
+    assert len(pruned) == 1
+    assert "5 フォルダ" in pruned[0]
 
 
 def test_normal_when_background_export_times_out(
