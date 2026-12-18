@@ -64,11 +64,11 @@ functions:
     container: project_index/server/routes/read.py
     usecase: 共通
     role: 入口
-    summary: 配信元の一覧と状態・配信元の設定・文書の一覧と取得・検討事項・語での検索・リビジョンの一覧のルートを持つ `APIRouter` を作る
+    summary: 配信元の一覧と状態・配信元の設定・文書の一覧と取得・検討事項・語での検索・リビジョンの一覧・ファイルの中身の取得のルートを持つ `APIRouter` を作る
     scope: public
     returns:
       type: fastapi.APIRouter
-      description: 8 つのルートを持つルーター
+      description: 9 つのルートを持つルーター
     process: |-
       1. 各ルートは、処理の全体を要求の記録の範囲（`handlers.slots.request(ルートの関数名, sources=[パスの source])`）の中で行い、記録の行は要求ごとに 1 行にする。配信元を指すルートは、先頭で要求が指す配信元の行の読み込みを待つ（起動.配信元の読み込みの単位）。待つ間も裏の処理の関所の要求の応答中（`handlers.gate.foreground`）の中にいて、要求が待っていない行の読み込みを休ませる。その後の処理（文書の MCP の実行スロット（`handlers.slots.run_docs`） で呼ぶサービス）は、裏の処理の関所の要求の応答中（`handlers.gate.foreground`）の中で呼ぶ
       2. GET `/sources` は、クエリ `include_loading`（`bool`、既定 `false`）が `false` なら全ての行の読み込みを待ち（`wait_loaded`）、配信元の一覧の状態（`statuses`）を返す。`true` なら待たずに、読み込み中の行を含めた状態（`statuses_with_loading`）を返す。どちらも `id`・`status`・`errors` で返す
@@ -78,9 +78,10 @@ functions:
       6. GET `/sources/{source}/decisions` と `/sources/{source}/decisions/{id}` は、検討事項の ID の一覧と検討事項の文書の取得を呼ぶ
       7. GET `/sources/{source}/search` は、`search: false` の行の文書を除いた文書と、その除外の判定（`exclusion_flags`）を指定して語での検索を呼ぶ（クエリ `q`・`ref`・`limit`・`include_excluded`。`include_excluded` は `bool`、既定 `false`）
       8. GET `/sources/{source}/refs` は、配信元のリビジョンの一覧（`commits` はクエリ）を返す
-      9. `UnknownSourceError`・`SourceNotServedError`・`RefNotFoundError`・`DocumentNotFoundError`・`DecisionNotFoundError` は例外の変換で 404 の problem+json（`missing` と値）になる
-      10. ルーターは `APIRouter(tags=["read"], responses=PROBLEM_RESPONSES)` にする（[失敗の応答の宣言](id:MOD-91#constants[PROBLEM_RESPONSES])）。各ルートの `name` は、`list_sources`・`get_source_config`・`list_documents`・`get_document`・`list_decisions`・`get_decision`・`search_words`・`list_refs`
+      9. `UnknownSourceError`・`SourceNotServedError`・`RefNotFoundError`・`DocumentNotFoundError`・`DecisionNotFoundError`・`SourceFileNotFoundError` は例外の変換で 404 の problem+json（`missing` と値。`SourceFileNotFoundError` は `file` とパス）になる
+      10. ルーターは `APIRouter(tags=["read"], responses=PROBLEM_RESPONSES)` にする（[失敗の応答の宣言](id:MOD-91#constants[PROBLEM_RESPONSES])）。各ルートの `name` は、`list_sources`・`get_source_config`・`list_documents`・`get_document`・`list_decisions`・`get_decision`・`search_words`・`list_refs`・`get_file`
       11. 各ルートは配線済みの関数を引数 `handlers: HandlersDep`（[配線済みの関数の依存](id:MOD-271#constants[HandlersDep])）で受け取る
+      12. GET `/sources/{source}/files/{path:path}` は、読み取りの場所（`ref` はクエリ）で [ファイルの中身の取得](id:MOD-385-1#functions[get_file]) を 文書の MCP の実行スロット（`handlers.slots.run_docs`） で呼び、`Response(content, media_type=中身の種類)` に `X-Content-Type-Options: nosniff` と `Content-Security-Policy: sandbox` のヘッダーを付けて返却する。`FileTooLargeError` は例外の変換で 422 の problem+json（`limitBytes`・`sizeBytes`）になる。OpenAPI には 200 の本文を `application/octet-stream` のバイナリ（`{"type": "string", "format": "binary"}`）で宣言する
     unit_tests:
       - name: test_build_read_router
         case: 正常
@@ -118,6 +119,12 @@ functions:
         condition: 行 `assets` が `search_exclude` を持ち、`a2` だけが該当する配信元で、`/sources/sample/search?q=夕焼け` と `&include_excluded=true` を GET、`/sources/sample/docs` を GET
         mock: 配線済みの関数（一時フォルダの配信元）
         expected: '検索の 1 回目が `excludedCount: 1` で `items[]` の `excluded` が全て `false`、2 回目の `a2` が `excluded: true`。文書の一覧の全ての要素が `excluded` を持ち、`a2` だけ `true`'
+      - name: test_build_read_router_when_get_file
+        case: 正常
+        summary: ファイルの中身をヘッダーつきで返却する
+        condition: 配信元 sample に `assets/a.png` を持つ配線済みの関数で `/sources/sample/files/assets/a.png` を GET、`/sources/sample/files/no/such.png` を GET
+        mock: 配線済みの関数（一時フォルダの配信元）
+        expected: 1 つ目は 200 で、本文が `a.png` のバイト列、`Content-Type` が `image/png`、`X-Content-Type-Options` が `nosniff`、`Content-Security-Policy` が `sandbox`。2 つ目は 404 の problem+json で `missing` が `file`
 refs:
   - to: IF-22
     type: requires
