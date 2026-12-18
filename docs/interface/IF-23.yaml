@@ -80,8 +80,8 @@ flows:
       - 404 で、`missing` が `source`、`detail` に配信元 `unknown` がある
       - 配信していない配信元は `missing` が `not_served` で、`errors[]` に外した理由がある
     test: test_error_when_source_not_found
-  - name: 異常系（リビジョンの書き出しが上限を超える・504）
-    summary: '`schemas` を指して default_ref の commit の書き出しが上限を超えたとき、止めた処理と理由を返す'
+  - name: 正常系（リビジョンの書き出しが上限を超える commit でスキーマを求める）
+    summary: '種類のスキーマはリビジョンを書き出さずに commit の blob から読み込むため、default_ref の commit の書き出しが上限を超える場合も `schemas` を返却する'
     setup:
       - name: Mock
         description: git の実行を、`archive` のときだけ待ち時間の上限を超えたときと同じ失敗（`GitError` の `timed_out`）を返すものに差し替える
@@ -94,19 +94,14 @@ flows:
         participant E as GET /sources/{source}/config
 
         C->>E: GET /sources/sample/config?schemas=true
-        E->>E: default_ref の commit の書き出しが上限を超えて止まる
-        E-->>C: 504 problem+json
+        E->>E: 書き出さずに、default_ref の commit の種類のスキーマのファイルを blob から読み込む
+        E-->>C: 200 設定と schemas
       ```
     expected:
-      - 504 で、`title` が `RevisionExportTimeoutError`、`operation` が `revision_export`、`commit` が default_ref の commit、`limitSec` が `git archive` の待ち時間の上限
-      - '`detail` に、止めた処理がリビジョンの書き出しであることと上限の秒数がある'
-      - 状態のフォルダに書き出しの途中のフォルダが残らない
-    test: test_error_when_revision_export_times_out
-    refs:
-      - to: SC-11
-        item: scenarios[異常シナリオ（リビジョンの書き出しが上限を超える）]
-        type: references
-        when: このインターフェースの入出力やフローを変えるときに、シナリオ『画面のサーバーが文書を読む』の対応する流れと期待値を確認する。
+      - 200 で、`schemas` が正常系（解いたスキーマを求める）と同じ行ごとの種類のスキーマ
+      - '差し替えた git の `archive` を設定の取得の要求の中で呼ばない'
+      - 状態のフォルダに書き出しの途中のフォルダができない
+    test: test_normal_when_revision_export_times_out
   - name: 正常系（本文の直コミットを断る種類を持つ配信元）
     summary: '配信元の設定の `direct_commit.kinds[]` のうち `body: false` の種類を、記載の順に `directCommit.metadataOnlyKinds` で返却する'
     setup:
@@ -213,9 +208,6 @@ status_codes:
   - code: '404'
     condition: 配信元が無い・配信していない
     notes: '`missing`（`source`・`not_served`）と値、配信していない配信元は `errors[]` に外した理由'
-  - code: '504'
-    condition: '`schemas` を指したときに、リビジョンの書き出し（`git archive`）が待ち時間の上限を超えて止まった'
-    notes: '`title` が `RevisionExportTimeoutError`。`operation`（`revision_export`）・`commit`・`limitSec`'
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`）
 constraints:
   - item: 返すキー
@@ -227,5 +219,8 @@ constraints:
     constraint: レスポンスのキーは camelCase。パス・クエリのパラメータ名と、配信元の設定から写したキーの中身と、`schemas` の中身は変えない
   - item: OpenAPI
     constraint: 応答のスキーマは `schemas/openapi.json` の `components.schemas.SourceConfigResponse`。`documents[]`・`diff`・`decisions` は、キーと型と既定（`default`）を持つモデルで記載する
+  - item: 種類のスキーマの読み込み
+    constraint: Git の配信元の `schemas` は、commit を状態のフォルダへ書き出さずに、種類のスキーマのファイルと `$ref` の参照先のファイルを commit の blob から読み込んで解く
+    notes: 書き出しを使用しないため、504（`RevisionExportTimeoutError`）を返却しない。[文書の取得](id:IF-25) の種類のスキーマと同じ読み込み方
 test_file: tests/integration/server/test_get_source_config.py
 visibility: internal
