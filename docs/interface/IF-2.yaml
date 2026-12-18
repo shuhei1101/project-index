@@ -1592,7 +1592,7 @@ flows:
       - '2 回目の文書 1 の項目の箇条書きに `- related: {文書 2 の ID}, {文書 3 の ID}（3 件）` の行があり、箇条書きに `type`・`when` の値が無い（本文の YAML は文書のファイルのまま）。文書 2 の箇条書きに `related` の行が無い'
       - '1 回目と 2 回目の `notes` に、`related` を参照先の ID と件数のみで返却したことと、`fields: ["related"]` か `trace_related` で `type`・`when`・`item` を取得できることが 1 行ある'
       - 3 回目の文書 1 の `related` が 3 要素の `to`・`type`・`when` を持ち、`notes` に 2 回目の通知が無い
-      - 4 回目の文書 1 に `related` の行が無く、`notes` に 2 回目の通知が無い
+      - 4 回目の文書 1 の項目の箇条書きに `related` の行が無く（本文の YAML は文書のファイルのまま）、`notes` に 2 回目の通知が無い
       - 5 回目の文書 1 の `values.related` が `[{文書 2 の ID}, {文書 3 の ID}]`、`related_count` が 3
       - '6 回目が 20 件を返却し、`truncated` が `false` で `next_cursor` が無い。各文書の `related` は参照先の ID 5 件と `（45 件）`'
     test: test_normal_when_related_shrunk
