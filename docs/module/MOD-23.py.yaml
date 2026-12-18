@@ -15,7 +15,7 @@ functions:
     container: project_index/features/describe/warnings.py
     usecase: 説明
     role: 組み立て
-    summary: 使える配信元の同期のずれ・古い設定と、端末の設定の古さ・配信していない配信元を警告の文にする
+    summary: 使える配信元の配信元ごとの注意と、配信元によらない注意（端末の設定・配信していない配信元）を、注意の量に合わせて文と案内にする
     scope: public
     is_async: false
     thread_safe: true
@@ -25,7 +25,7 @@ functions:
         type: list[SourceAccess]
         required: true
         passing: positional
-        description: '`available_sources` の結果（0 件もある）'
+        description: '`available_sources` の結果（0 件もある）。`current` で作業中の配信元を見分ける'
       - name: registry
         title: 配信元の一覧
         type: SourceRegistry
@@ -44,65 +44,96 @@ functions:
         required: true
         passing: keyword
         description: 設定のバージョンを比べる
+      - name: mode
+        title: 注意の量
+        type: WarningsMode
+        required: true
+        passing: keyword
+        description: '`describe` の引数 `warnings`'
     returns:
-      type: list[str]
-      description: 警告の文
+      type: CollectedWarnings
+      description: 警告の文・案内・注意を省いた配信元の数
     process: |-
-      1. 使える配信元ごとに最後の検査の結果を読み（配信元の検査のキャッシュ.結果の取得。`None` の配信元は同期のずれ・エイリアス・nav を飛ばす）、件数が 0 でない並びごとに `{id}: {並びの名前}が {件数} 件あります（check_project で確認できます）` を加える。`sqlite_warnings` は件数にまとめず、1 件ずつ `{id}: {警告}` を加える
-      2. 使える配信元の設定のバージョンが `old` なら `{id}: 設定のバージョンが古い（{設定}・読み込める {現在}）。project-index migrate で移し替えます` を加える（バージョンの新旧）
-      3. 端末の設定のバージョンが `old` なら同じ形の文を加える（使える配信元が 0 件でも加える）。端末の設定の `unknown_keys` が空でなければ `端末の設定: {ファイル} に project-index が知らないキーがあります（{キーを , でつないだもの}）。値は使用しません` を加える（使える配信元が 0 件でも加える）
-      4. 使える配信元ごとに、`alias_violations` が 0 件でなければ `{id}: エイリアスのキーの違反が {件数} 件あります（check_project で確認できます）` を加え、nav の警告（読み取り API）ごとに `{id}: {path}: {rule}` を加える
-      6. 使える配信元ごとに、`excluded_rows` の行ごとに `{id}: documents[{index}]（{kind}）を配信から除外しました（{errors を ・ でつないだもの}）。check_project で確認できます` を加える
-      5. `not_served` の配信元ごとに `{id}: 配信していません（{先頭の理由}）。check_project で確認できます` を加える（使える配信元が 0 件でも加える）
+      1. `mode` が `none` なら、空の警告の収集の結果を返す
+      2. `mode` が `full` なら、次の順で警告の文を並べ、`note`・`omitted_sources` を `None` にして返す
+         1. 使える配信元ごとに最後の検査の結果を読み（配信元の検査のキャッシュ.結果の取得。`None` の配信元は同期のずれ・エイリアス・nav を飛ばす）、件数が 0 でない並びごとに `{id}: {並びの名前}が {件数} 件あります（check_project で確認できます）` を加える。`sqlite_warnings` は件数にまとめず、1 件ずつ `{id}: {警告}` を加える
+         2. 使える配信元の設定のバージョンが `old` なら `{id}: 設定のバージョンが古い（{設定}・読み込める {現在}）。project-index migrate で移し替えます` を加える（バージョンの新旧）
+         3. 端末の設定のバージョンが `old` なら同じ形の文を加える（使える配信元が 0 件でも加える）。端末の設定の `unknown_keys` が空でなければ `端末の設定: {ファイル} に project-index が知らないキーがあります（{キーを , でつないだもの}）。値は使用しません` を加える（使える配信元が 0 件でも加える）
+         4. 使える配信元ごとに、`alias_violations` が 0 件でなければ `{id}: エイリアスのキーの違反が {件数} 件あります（check_project で確認できます）` を加え、nav の警告（読み取り API）ごとに `{id}: {path}: {rule}` を加える
+         5. 使える配信元ごとに、`excluded_rows` の行ごとに除外した行の警告の文を加える
+         6. `not_served` の配信元ごとに `{id}: 配信していません（{先頭の理由}）。check_project で確認できます` を加える（使える配信元が 0 件でも加える）
+      3. `mode` が `summary` なら、使える配信元ごとに配信元ごとの注意の件数を求める。種類と並びは、同期のずれの 7 種類（2-1 と同じ並びと名前）・`エイリアスのキーの違反`・`nav の警告`・`SQLite の行の警告`（`sqlite_warnings` の件数）・`除外した行`（`excluded_rows` の件数）。最後の検査の結果が `None` の配信元は、同期のずれ・エイリアス・nav・SQLite の件数を 0 にする。あわせて設定のバージョンが `old` かを求める
+         - 作業中の配信元（`current` が真）で、件数が 0 でない種類か古い設定があれば、`{id}: {種類} {件数}・{種類} {件数}` の 1 行を加える（0 件の種類は載せない。古い設定は末尾に `設定のバージョンが古い（{設定}・読み込める {現在}）` を `・` でつないで加える）
+         - 作業中でない配信元で、件数が 0 でない種類か古い設定があれば、注意を省いた配信元の数に 1 を足す
+      4. `summary` は続けて、2-3 の端末の設定の文と 2-6 の配信していない配信元の文を同じ形で加える
+      5. `summary` の案内は、注意を省いた配信元が 1 以上なら `ほかの配信元 {数} 件の注意を省きました。1 件ごとの詳細とほかの配信元の注意は warnings: full、件数の内訳は check_project で確認できます`、0 で作業中の配信元の行を加えたなら `1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます`、どちらでもなければ `None` にする。注意を省いた配信元の数は 0 なら `None` にする
     unit_tests:
       - name: test_collect_warnings
         case: 正常
-        summary: 同期のずれ・古い設定・配信していない配信元を並べる
-        condition: 使える配信元 a（ファイルが無い行 2 件・当たらない関連 1 件・古い設定）、`not_served` の b
+        summary: '`full` で同期のずれ・古い設定・配信していない配信元を並べる'
+        condition: '`mode: full`。使える配信元 a（ファイルが無い行 2 件・当たらない関連 1 件・古い設定）、`not_served` の b'
         mock: なし（検査の結果は配信元の検査のキャッシュに流してから渡す）
-        expected: 警告が 4 件（a のファイルが無い行・a の当たらない関連・a の古い設定・b の配信していない）
+        expected: 警告が 4 件（a のファイルが無い行・a の当たらない関連・a の古い設定・b の配信していない）。`note`・`omitted_sources` が `None`
       - name: test_collect_warnings_when_unavailable_source
         case: 正常
         summary: 使えない配信元の同期のずれは載せない
-        condition: 配信中だが `available` に無い配信元に同期のずれ 1 件
+        condition: '`mode: full` と `mode: summary`。配信中だが `available` に無い配信元に同期のずれ 1 件'
         mock: なし
-        expected: 警告が空
+        expected: どちらも警告が空で、`summary` の `note`・`omitted_sources` が `None`
       - name: test_collect_warnings_when_alias_and_nav
         case: 正常
-        summary: エイリアスのキーの違反と nav の警告
-        condition: 使える配信元 a に、`aliases` が `3` の用語の文書 1 件と、どの文書にも当たらない `auto` の条件 1 つ
+        summary: '`full` でエイリアスのキーの違反と nav の警告'
+        condition: '`mode: full`。使える配信元 a に、`aliases` が `3` の用語の文書 1 件と、どの文書にも当たらない `auto` の条件 1 つ'
         mock: なし
         expected: 警告が 3 件（a の型に合わない共通のキー 1 件（`aliases` が数値）・a のエイリアスのキーの違反 1 件・a の nav の条件の順）
       - name: test_collect_warnings_when_unchecked
         case: 正常
         summary: まだ検査していない配信元は、同期のずれを載せない
-        condition: 使える配信元 a（管理用の YAML に無いファイル 1 件）を、配信元の検査のキャッシュに流さずに渡す
+        condition: '`mode: full` と `mode: summary`。作業中の配信元 a（管理用の YAML に無いファイル 1 件）を、配信元の検査のキャッシュに流さずに渡す'
         mock: なし
-        expected: 警告が空
+        expected: どちらも警告が空で、`summary` の `note` が `None`
       - name: test_collect_warnings_when_no_source_available
         case: 正常
         summary: 使える配信元が無くても、端末の設定の古さと配信していない配信元を載せる
-        condition: '`available` が空、端末の設定のバージョンが古い、`not_served` の b'
+        condition: '`mode: full` と `mode: summary`。`available` が空、端末の設定のバージョンが古い、`not_served` の b'
         mock: なし
-        expected: 警告が 2 件（端末の設定の古い設定・b の配信していない）
+        expected: どちらも警告が 2 件（端末の設定の古い設定・b の配信していない）。`summary` の `note`・`omitted_sources` が `None`
       - name: test_collect_warnings_when_unknown_top_level_key
         case: 正常
         summary: 端末の設定の知らないキーを 1 件にまとめて載せる
-        condition: '`available` が空、端末の設定の `unknown_keys` が `["mindstella", "prot"]`'
+        condition: '`mode: summary`。`available` が空、端末の設定の `unknown_keys` が `["mindstella", "prot"]`'
         mock: なし
         expected: 警告が 1 件で、端末の設定のファイルと `mindstella, prot` を持つ
       - name: test_collect_warnings_when_sqlite
         case: 正常
-        summary: SQLite の行の警告を 1 件ずつ並べる
-        condition: 使える配信元 a の `sqlite_warnings` が 2 件
+        summary: '`full` で SQLite の行の警告を 1 件ずつ並べる'
+        condition: '`mode: full`。使える配信元 a の `sqlite_warnings` が 2 件'
         mock: なし（検査の結果は配信元の検査のキャッシュに流してから渡す）
         expected: '警告が 2 件で、それぞれ `a: {警告}`'
       - name: test_collect_warnings_when_common_key_mismatch
         case: 正常
-        summary: 型に合わない共通のキーを同期のずれに載せる
-        condition: 使える配信元 a（型に合わない共通のキー 2 件）
+        summary: '`full` で型に合わない共通のキーを同期のずれに載せる'
+        condition: '`mode: full`。使える配信元 a（型に合わない共通のキー 2 件）'
         mock: なし（検査の結果は配信元の検査のキャッシュに流してから渡す）
         expected: '警告が 1 件で、`a: 型に合わない共通のキーが 2 件あります（check_project で確認できます）`'
+      - name: test_collect_warnings_when_summary
+        case: 正常
+        summary: '`summary` で作業中の配信元の注意を 1 行にまとめ、作業中でない配信元の注意を省く'
+        condition: '`mode: summary`。作業中の配信元 a（管理用の YAML に無いファイル 1 件・どの文書にも当たらない `auto` の条件 1 つ・古い設定）、作業中でない使える配信元 b（ファイルが無い行 2 件）、`not_served` の c'
+        mock: なし（検査の結果は配信元の検査のキャッシュに流してから渡す）
+        expected: '警告が 2 件（`a: 管理用の YAML に無いファイル 1・nav の警告 1・設定のバージョンが古い（{設定}・読み込める {現在}）`・c の配信していない）で b の文が無い。`note` が `ほかの配信元 1 件の注意を省きました。` で始まり、`omitted_sources` が 1'
+      - name: test_collect_warnings_when_summary_only_current
+        case: 正常
+        summary: '`summary` で省いた配信元が無いときは、省いた数の文を落とした案内にする'
+        condition: '`mode: summary`。作業中の配信元 a の `sqlite_warnings` が 2 件と `excluded_rows` が 1 行、ほかの配信元に注意が無い'
+        mock: なし（検査の結果は配信元の検査のキャッシュに流してから渡す）
+        expected: '警告が 1 件で `a: SQLite の行の警告 2・除外した行 1`。`note` が `1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます`、`omitted_sources` が `None`'
+      - name: test_collect_warnings_when_none
+        case: 正常
+        summary: '`none` は注意も案内も返さない'
+        condition: '`mode: none`。作業中の配信元 a（管理用の YAML に無いファイル 1 件）と、端末の設定のバージョンが古い'
+        mock: なし（検査の結果は配信元の検査のキャッシュに流してから渡す）
+        expected: 警告が空で、`note`・`omitted_sources` が `None`
     callees:
       - MOD-10#functions[version_state]
   - name: excluded_row_warnings
@@ -137,3 +168,14 @@ refs:
     type: requires
     when: インターフェース定義『配信元の説明』の入出力を変えるときに、この設計書の関数と型を合わせる。
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 配信元ごとの注意の件数を求める処理（`summary` の 1 行の元） | 件数・同期のずれ・count | このファイルの `_sync_warnings`（同期のずれの並びの名前と `report` の項目の対応を持ち、件数の文を作る）・`_config_warnings` | 既存を広げる: 並びの名前と `report` の項目の対応は同じ知識のため、対応を 1 か所の並びに移し、`full` の文と `summary` の件数の両方から使う |
+    | `summary` の 1 行の文 | 1 行・まとめる・summary | このファイルの `_old_version`（古い設定の文） | 別に新規作成する: `_old_version` は `project-index migrate` の案内を含む 1 件の文で、件数を並べる 1 行とは出す文が違う |
+    | 案内の文 | 案内・note・省いた | 検索の service.py の `excluded_note`・hits.py の `seen_excluded_note` | 別に新規作成する: 省いたものと取得方法が違う |
+
+    <!-- /table -->
