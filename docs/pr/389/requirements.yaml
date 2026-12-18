@@ -70,3 +70,6 @@ scope_out:
   - item: 会話の記録（seen.sqlite3）とログ（logs）の容量
     reason: 要望に含まれない。会話の記録は seen_retention_days の保持日数で削除している
     plan: none
+  - item: 結合テスト test_serve.py::test_normal_when_background_export_times_out と SC-4・IF-15 の「裏の書き出しが上限を超えた後の文書の取得が書き出し直す」記述
+    reason: 'PR #388 で文書の取得が blob から返却するようになった後の既存の不具合（develop でも fail する）で、今回の要望に含まれない'
+    plan: '#390'
