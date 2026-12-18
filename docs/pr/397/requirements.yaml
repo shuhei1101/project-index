@@ -58,3 +58,11 @@ docs:
     new: false
     change: describe セクションの warnings[] の説明に、引数 warnings と既定の絞り方・まとめ方・案内を記載する
     status: todo
+  - page: docs/guide/配信元を配信する.md
+    new: false
+    change: '除外した行を引数なしの describe で確かめられるという記載を、既定では作業中の配信元の件数だけが出て、詳細は warnings: full・check_project で取得する振る舞いに合わせる。端末の設定の知らないキーは配信元によらない注意のため、表記を確認する'
+    status: todo
+  - page: docs/guide/設定.md
+    new: false
+    change: 'documents[].sqlite.file・documents[].sqlite.limit の describe() の注意で通知するという記載を、既定では作業中の配信元の件数だけが出て、詳細は warnings: full・check_project で取得する振る舞いに合わせる'
+    status: todo
