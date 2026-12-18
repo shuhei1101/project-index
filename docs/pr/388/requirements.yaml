@@ -77,6 +77,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-18T04:58:09.878554+00:00'
+  - page: docs/interface/IF-23.yaml
+    new: false
+    change: 種類のスキーマを blob から読み込む制約を追加し、504 の流れを正常系へ改め、status_codes から 504 を除外する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T05:15:22.246054+00:00'
 scope_out:
   - item: リビジョンの書き出し（state_dir/snapshots）の容量と期限の上限
     reason: 目的が違う（容量の上限）。同じ snapshot.py を対象にする
