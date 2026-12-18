@@ -1,0 +1,19 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: エージェントが文書を探して参照する流れは変わらないが、一覧と本文の検索結果に含まれる関連の表示が変わるため回帰を確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: none
+    detail: エージェントが文書を参照する流れは変わらない
+    depends_on: []
+docs: []
+scope_out:
+  - item: 'view: full の本文（YAML の文書のファイルそのもの）の中にある related の記述'
+    reason: 本文は文書の内容をそのまま返却する項目で、縮めると write_docs の replace の元にできなくなる。Issue の再現は records の要素（本文がコード）でメタデータの related が占めた事象のため、メタデータの項目に限る（スコープに含めるかはレビューで確定する）
+    plan: none
+  - item: trace_related・list_changes の出力
+    reason: 要望は search_docs の既定の出力で、trace_related は関連の詳細をたどる用途のため変えない
+    plan: none

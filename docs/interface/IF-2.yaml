@@ -1552,6 +1552,50 @@ flows:
       - '`notes` に partial・`specs`・`documents[1].schema` と読み込めない理由の 1 行がある'
       - '`isError` ではない'
     test: test_normal_when_kind_excluded
+  - name: 正常系（関連を縮める）
+    summary: '既定の出力の `related` を参照先の ID と件数に縮め、`fields: [related]` の場合のみ要素の詳細を返却する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: サンプルの配信元
+        description: 正常系と同じ sample に文書 3 を追加する。文書 1 の `related` は 3 要素で、2 要素が文書 2 を `type` と `when` を変えて指し、1 要素が文書 3 を指す。文書 2 は `related` を持たない
+      - name: 入力
+        description: '1 回目は `view: summary`、2 回目は `view: full`、3 回目は `view: full` と `fields: [related]`、4 回目は `view: full` と `exclude_fields: [related]`、5 回目は `view: full` と `format: json`、6 回目は many を指す `view: full`・`limit: 20`・`max_chars: 20000`'
+      - name: 関連の多い配信元
+        description: 6 回目のための配信元 many。文書 20 件がそれぞれ 300 字の本文と 45 要素の `related` を持ち、各要素は参照先の文書 5 件のどれかを `to` に、100 字の `when` と要素ごとに異なる `item` を持つ
+        notes: 縮めなければ `related` のみで 1 文書あたり 4,500 字を超え、最初の 5 件で 20,000 字に達する。縮めると 1 文書あたり本文と参照先の ID 5 件とそのほかのメタデータで 1,000 字に収まる
+    flow: |-
+      <!-- map: {"title": "正常系（関連を縮める）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+
+        C->>T: view: summary
+        T-->>C: related の列に参照先の ID と件数を持つ表と、詳細の取得方法の通知
+        C->>T: view: full
+        T-->>C: related を参照先の ID と件数にした文書と、詳細の取得方法の通知
+        C->>T: view: full, fields: [related]
+        T-->>C: related の要素の to・type・when・item を持つ文書
+        C->>T: view: full, exclude_fields: [related]
+        T-->>C: related を持たない文書
+        C->>T: view: full, format: json
+        T-->>C: values.related に参照先の ID の配列、related_count に要素の数を持つ文書
+        C->>T: many, view: full, limit: 20, max_chars: 20000
+        T-->>C: 参照先の ID と件数に縮めた 20 件
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の表に `related` の列があり、文書 1 の行は `{文書 2 の ID}, {文書 3 の ID}（3 件）`、文書 2 の行は空
+      - '2 回目の文書 1 の項目の箇条書きに `- related: {文書 2 の ID}, {文書 3 の ID}（3 件）` の行があり、箇条書きに `type`・`when` の値が無い（本文の YAML は文書のファイルのまま）。文書 2 の箇条書きに `related` の行が無い'
+      - '1 回目と 2 回目の `notes` に、`related` を参照先の ID と件数のみで返却したことと、`fields: ["related"]` か `trace_related` で `type`・`when`・`item` を取得できることが 1 行ある'
+      - 3 回目の文書 1 の `related` が 3 要素の `to`・`type`・`when` を持ち、`notes` に 2 回目の通知が無い
+      - 4 回目の文書 1 の項目の箇条書きに `related` の行が無く（本文の YAML は文書のファイルのまま）、`notes` に 2 回目の通知が無い
+      - 5 回目の文書 1 の `values.related` が `[{文書 2 の ID}, {文書 3 の ID}]`、`related_count` が 3
+      - '6 回目が 20 件を返却し、`truncated` が `false` で `next_cursor` が無い。各文書の `related` は参照先の ID 5 件と `（45 件）`'
+    test: test_normal_when_related_shrunk
 lead: '条件に該当する文書の取得・一覧・件数・集計を返却する `search_docs` の入出力を定め、`search_docs` を修正するときに参照する。'
 tags:
   - name: topic:クエリ
@@ -1559,6 +1603,7 @@ tags:
   - name: action:検索
   - name: action:絞り込み
   - name: tool:mcp
+  - name: topic:関連
 aliases:
   - 'search_docs'
 identifier: search_docs
@@ -1639,13 +1684,13 @@ request:
     required: false
     default: '`summary`'
     location: argument
-    description: '`ids` は ID だけ、`summary` は共通のメタデータ、`full` は本文込み、`count` は件数だけ'
+    description: '`ids` は ID だけ、`summary` は共通のメタデータ（`related` は参照先の ID と件数のみ）、`full` は本文込み、`count` は件数だけ'
   - name: fields
     type: list[str]
     required: false
     default: なし（`view` に従う）
     location: argument
-    description: 返す項目に加える項目
+    description: 返す項目に加える項目。`related` を指定すると、関連の要素ごとの `to`・`type`・`when`・`item` を返却する
   - name: exclude_fields
     type: list[str]
     required: false
@@ -1943,6 +1988,14 @@ response:
     type: int
     description: '`filter`・`term` に該当したうち、この会話で本文を返却済みとして除いた文書の件数'
     notes: '`exclude_seen: true` で 1 件以上除いたときだけ持つ。`notes` にも件数と、`exclude_seen` を省くと除かずに取得できることを出す'
+  - name: items[].values.related
+    type: 'list[str] | list[{to: str, type: str, when: str, item: str}]'
+    description: 関連。既定は参照先の ID の配列で、`fields` に `related` を指定した場合は要素ごとの `to`・`type`・`when`・`item`
+    notes: 縮め方は制約の「関連の縮め方」。`related` が空の文書は持たない
+  - name: items[].related_count
+    type: int
+    description: '`related` の要素の数'
+    notes: '`values` の外に配置する。`items[].values.related` を参照先の ID の配列に縮めた場合のみ持つ'
 response_example: |-
   ```markdown
   sample: 該当 2 件・返却した 2 件
@@ -2080,6 +2133,9 @@ constraints:
   - item: 除外した行の種類
     constraint: '`filter` の `kind` の条件が、[起動](id:IF-15) の制約「行に閉じる違反」で除外した行の種類を値に持つときは、その種類の文書を返却せず、`notes` に配信元・種類・違反したキーのパスと理由を種類ごとに 1 行で出す。`isError` にしない'
     notes: ほかの種類の文書と同じ結果に並べるため、「読めなかったファイルの知らせ」と同じく `notes` で知らせる
+  - item: 関連の縮め方
+    constraint: '`view: summary`・`view: full`（`snippets`・`sections`・`lines` を含む）の `related` は、要素の `to` を出現順に重複を除いて並べた配列と、要素の数（`related_count`）にする。`fields` に `related` を指定した場合のみ要素をそのまま返却する。`exclude_fields` に `related` を指定すると返却しない。`format: markdown` は `{ID}, {ID}（{要素の数} 件）` の 1 つの値にする。縮めた `related` を 1 件以上返却した結果は、`notes` に `related は参照先の ID と件数のみを返却しました。type・when・item は fields: ["related"] か trace_related で取得できます` を 1 行出す'
+    notes: '`max_chars`・`max_chars_per_field` は縮めた後の値で数える。`filter`・`order_by`・`group_by` の `related` は縮めない値で比べる'
 refs:
   - to: SC-6
     item: scenarios[正常シナリオ]

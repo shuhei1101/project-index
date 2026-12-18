@@ -17,6 +17,8 @@ MAX_CHARS_LIMIT = 40000
 FIELD_CHARS_DEFAULT = 2000
 FIELD_CHARS_FULL = 10000
 SUMMARY_FIELDS = ("kind", "name", "description", "@chars", "version")
+# 既定で参照先の ID と件数に縮める共通のメタデータのキー
+RELATED_FIELD = "related"
 
 
 class Condition(BaseModel):
@@ -123,7 +125,12 @@ class SearchRequest(BaseModel):
         description="alias_type を持つ行の文書のうち、name か aliases がこの単語に一致する文書だけに絞る",
     )
     view: Literal["ids", "summary", "full", "count"] = "summary"
-    fields: list[str] = Field(default_factory=list[str])
+    fields: list[str] = Field(
+        default_factory=list[str],
+        description=(
+            "返す項目に加える項目。related を指定すると、関連の要素ごとの to・type・when・item を返却する"
+        ),
+    )
     exclude_fields: list[str] = Field(default_factory=list[str])
     order_by: list[OrderKey] | None = None
     group_by: str | None = None
@@ -228,6 +235,8 @@ class SearchItem:
     total_lines: int | None = None
     # `include_excluded` の呼び出しで、`search_exclude` に該当する文書だけ `True`
     excluded: bool | None = None
+    # `related` を参照先の ID の配列に縮めた場合のみ、`related` の要素の数
+    related_count: int | None = None
 
 
 @dataclass(frozen=True)

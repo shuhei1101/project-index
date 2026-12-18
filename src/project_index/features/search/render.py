@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from project_index.features.search.types import RELATED_FIELD
 from project_index.shared.narrowing import is_list
 
 if TYPE_CHECKING:
@@ -37,6 +38,14 @@ def _cell(value: object) -> str:
     return str(value).replace("|", "\\|").replace("\n", "<br>")
 
 
+def _values(item: SearchItem) -> dict[str, object]:
+    """項目の値を、縮めた関連を `{ID}, {ID}（{件数} 件）` の 1 つの値にして返す。"""
+    if item.related_count is None:
+        return item.values
+    ids = _cell(item.values.get(RELATED_FIELD))
+    return {**item.values, RELATED_FIELD: f"{ids}（{item.related_count} 件）"}
+
+
 def _table(result: SearchResult) -> list[str]:
     """項目を列にした表を作る。"""
     has_source = any(item.source for item in result.items)
@@ -54,7 +63,7 @@ def _table(result: SearchResult) -> list[str]:
         cells = {
             "id": item.id,
             "source": item.source,
-            **item.values,
+            **_values(item),
             EXCLUDED_COLUMN: EXCLUDED_MARK if item.excluded else None,
         }
         lines.append(f"| {' | '.join(_cell(cells.get(name)) for name in columns)} |")
@@ -95,7 +104,7 @@ def _full(item: SearchItem, *, outside_scope: bool = False) -> list[str]:
     body = item.values.get(BODY_FIELD)
     lines.extend(
         f"- {_title(name)}: {_cell(value)}"
-        for name, value in item.values.items()
+        for name, value in _values(item).items()
         if name != BODY_FIELD
     )
     if item.snippets:

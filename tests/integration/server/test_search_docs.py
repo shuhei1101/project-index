@@ -2332,3 +2332,117 @@ def test_normal_when_kind_excluded(
     notes = [n for n in strings(dig(result.data, "notes")) if n.startswith("partial: 種類 specs ")]
     assert len(notes) == 1
     assert "documents[1].schema: " in contents(dig(notes, 0))
+
+
+RELATED_SHRUNK_NOTE = (
+    "related は参照先の ID と件数のみを返却しました。"
+    'type・when・item は fields: ["related"] か trace_related で取得できます'
+)
+RELATED_ELEMENTS = [
+    {"to": "doc-2", "type": "references", "when": "参照するとき"},
+    {"to": "doc-2", "type": "requires", "when": "合わせるとき"},
+    {"to": "doc-3", "type": "references", "when": "たどるとき"},
+]
+
+
+def _bullets(markdown: str, doc_id: str) -> list[str]:
+    """`view: full` の Markdown から、文書の項目の箇条書きの行（本文の前の行）を返す。"""
+    for match in re.finditer(r"<document[^>]*>\n(.*?)</document>", markdown, flags=re.S):
+        lines = str(match.group(1)).split("\n\n", 1)[0].splitlines()
+        if f"- id: {doc_id}" in lines:
+            return lines
+    return []
+
+
+def _many_files(
+    sample_file_set: Callable[..., dict[str, str]], sample_config_text: Callable[..., str]
+) -> dict[str, str]:
+    """300 字の本文と 45 要素の related を持つ records の要素 20 件の配信元 many のファイル一式を作る。"""
+    when = "w" * 100
+    rows: list[str] = []
+    notes: dict[str, str] = {}
+    for number in range(20):
+        related = "".join(
+            f"      - to: t{index % 5}\n        type: references\n"
+            f"        when: {when}\n        item: items[{index}]\n"
+            for index in range(45)
+        )
+        rows.append(f"  - path: n{number}.md\n    related:\n{related}")
+        notes[f"notes/n{number}.md"] = "b" * 300 + "\n"
+    files = sample_file_set(
+        **{
+            "project-index.yaml": sample_config_text(NOTES_ROWS, name="many"),
+            "notes/files.yaml": "files:\n" + "".join(rows),
+            **notes,
+        }
+    )
+    return {name: text for name, text in files.items() if not name.startswith("docs/")}
+
+
+def test_normal_when_related_shrunk(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    sample_file_set: Callable[..., dict[str, str]],
+    sample_config_text: Callable[..., str],
+    sample_doc_text: Callable[..., str],
+) -> None:
+    """既定の出力の related を参照先の ID と件数に縮め、fields: [related] の場合のみ要素の詳細を返却する（正常系）。"""
+    # 準備
+    files = sample_file_set(
+        **{
+            "docs/doc-1.yaml": sample_doc_text("doc-1", "文書 1", related=RELATED_ELEMENTS),
+            "docs/doc-3.yaml": sample_doc_text("doc-3", "文書 3"),
+        }
+    )
+    source = make_source("sample", files)
+    many = make_source("many", _many_files(sample_file_set, sample_config_text))
+    env = make_server(source, many)
+    cwd = str(source.folder)
+    # 実行
+    summary = env.call("search_docs", cwd=cwd, view="summary")
+    full = env.call("search_docs", cwd=cwd, view="full")
+    detailed = env.call("search_docs", cwd=cwd, view="full", fields=["related"], format="json")
+    excluded = env.call("search_docs", cwd=cwd, view="full", exclude_fields=["related"])
+    as_json = env.call("search_docs", cwd=cwd, view="full", format="json")
+    limited = env.call(
+        "search_docs",
+        cwd=str(many.folder),
+        source="many",
+        view="full",
+        limit=20,
+        max_chars=20000,
+        format="json",
+    )
+    # 検証
+    rows = {
+        line.split("|")[1].strip(): line for line in summary.text.splitlines() if "| doc-" in line
+    }
+    assert "| related |" in summary.text
+    assert rows["doc-1"].endswith("| doc-2, doc-3（3 件） |")
+    assert rows["doc-2"].endswith("|  |")
+    doc_1 = _bullets(full.text, "doc-1")
+    assert "- related: doc-2, doc-3（3 件）" in doc_1
+    assert not [line for line in doc_1 if "references" in line or "参照するとき" in line]
+    assert not [line for line in _bullets(full.text, "doc-2") if line.startswith("- related:")]
+    for result in (summary, full):
+        assert result.text.count(f"> {RELATED_SHRUNK_NOTE}") == 1
+    detailed_doc_1 = next(
+        item for item in objects(dig(detailed.data, "items")) if dig(item, "id") == "doc-1"
+    )
+    assert dig(detailed_doc_1, "values", "related") == RELATED_ELEMENTS
+    assert RELATED_SHRUNK_NOTE not in strings(detailed.data.get("notes") or [])
+    assert not [line for line in _bullets(excluded.text, "doc-1") if line.startswith("- related:")]
+    assert RELATED_SHRUNK_NOTE not in excluded.text
+    json_doc_1 = next(
+        item for item in objects(dig(as_json.data, "items")) if dig(item, "id") == "doc-1"
+    )
+    assert dig(json_doc_1, "values", "related") == ["doc-2", "doc-3"]
+    assert dig(json_doc_1, "related_count") == 3
+    assert dig(limited.data, "returned") == 20
+    assert not limited.data.get("truncated")
+    assert "next_cursor" not in limited.data
+    assert all(
+        dig(item, "values", "related") == ["t0", "t1", "t2", "t3", "t4"]
+        and dig(item, "related_count") == 45
+        for item in objects(dig(limited.data, "items"))
+    )

@@ -14,6 +14,7 @@ from project_index.features.search.hits import (
 )
 from project_index.features.search.snippets import find_snippets, split_lines
 from project_index.features.search.types import (
+    RELATED_FIELD,
     SUMMARY_FIELDS,
     BodyRange,
     Condition,
@@ -22,6 +23,7 @@ from project_index.features.search.types import (
     Snippet,
 )
 from project_index.features.seen.types import SEEN_MARK
+from project_index.shared.narrowing import is_dict
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -31,6 +33,10 @@ if TYPE_CHECKING:
 
 BODY = "body"
 MATCHES = "@matches"
+RELATED_SHRUNK_NOTE = (
+    "related は参照先の ID と件数のみを返却しました。"
+    'type・when・item は fields: ["related"] か trace_related で取得できます'
+)
 
 ARRAY_FIELDS = (
     *(key for key, kind in METADATA_FIELD_TYPES.items() if kind == "array"),
@@ -53,13 +59,23 @@ def _field_value(document: Document, field: str) -> object:
     return values if len(values) > 1 or field in ARRAY_FIELDS else values[0]
 
 
+def _related_ids(values: list[object]) -> list[str]:
+    """関連の要素のうち文字列の `to` を持つ要素の `to` を、出現順に重複を除いて並べる。"""
+    ids: list[str] = []
+    for value in values:
+        to = value.get("to") if is_dict(value) else None
+        if isinstance(to, str) and to not in ids:
+            ids.append(to)
+    return ids
+
+
 def _field_names(request: SearchRequest, document: Document) -> list[str]:
     """文書ごとに返す項目の名前を決める。"""
     match request.view:
         case "ids":
             names: list[str] = []
         case "summary":
-            names = list(SUMMARY_FIELDS)
+            names = [*SUMMARY_FIELDS, RELATED_FIELD]
         case "full" | "count":
             names = [
                 *SUMMARY_FIELDS,
@@ -151,6 +167,7 @@ class _Item:
     snippets: list[Snippet] = field(default_factory=list[Snippet])
     ranges: list[BodyRange] | None = None
     total_lines: int | None = None
+    related_count: int | None = None
     notes: list[str] = field(default_factory=list[str])
 
 
@@ -181,6 +198,15 @@ def _put_body(build: ItemBuild, hit: Hit, item: _Item) -> None:
     item.values[BODY] = _cut(body, build.field_chars)
 
 
+def _put_related(document: Document, item: _Item) -> None:
+    """関連を参照先の ID の配列と要素の数に縮める（要素が無ければ配置しない）。"""
+    values = field_values(document, RELATED_FIELD)
+    if not values:
+        return
+    item.values[RELATED_FIELD] = _related_ids(values)
+    item.related_count = len(values)
+
+
 def _search_item(build: ItemBuild, hit: Hit) -> tuple[SearchItem, list[str]]:
     """当たった文書 1 件を、結果の項目と注意書きにする。"""
     request = build.request
@@ -191,6 +217,8 @@ def _search_item(build: ItemBuild, hit: Hit) -> tuple[SearchItem, list[str]]:
             item.values[name] = hit.matches
         elif name == BODY:
             _put_body(build, hit, item)
+        elif name == RELATED_FIELD and RELATED_FIELD not in request.fields:
+            _put_related(document, item)
         else:
             item.values[name] = _cut(_field_value(document, name), build.field_chars)
     located = (
@@ -221,6 +249,7 @@ def _search_item(build: ItemBuild, hit: Hit) -> tuple[SearchItem, list[str]]:
             ranges=item.ranges,
             total_lines=item.total_lines,
             excluded=True if hit.excluded else None,
+            related_count=item.related_count,
         ),
         item.notes,
     )
@@ -252,4 +281,6 @@ def fit_page(build: ItemBuild, window: list[Hit], max_chars: int, notes: list[st
         size += item_size
         if BODY in item.values and item.values[BODY] != SEEN_MARK:
             page.returned_bodies.append(hit)
+    if any(item.related_count is not None for item in page.items):
+        notes.append(RELATED_SHRUNK_NOTE)
     return page
