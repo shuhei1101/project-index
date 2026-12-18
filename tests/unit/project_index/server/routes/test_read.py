@@ -198,7 +198,7 @@ def test_build_read_router_when_get_file(make_view_env: Callable[..., SimpleName
     """ファイルの中身をヘッダーつきで返却する（正常系）。"""
     # 準備
     env = make_view_env({"docs/a.yaml": "id: a\nname: A\n", "assets/a.png": "PNG-A"})
-    client = _client(env.handlers)
+    client = _client(cast("Handlers", env.handlers))
     # 実行
     found = client.get("/sources/sample/files/assets/a.png")
     missing = client.get("/sources/sample/files/no/such.png")
