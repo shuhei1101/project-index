@@ -102,7 +102,7 @@ def test_is_page_file(path: str, page: str) -> None:
         pytest.param("other/files.yaml", False, id="other_folder"),
     ],
 )
-def test_is_page_file_when_body_index(path: str, expected: bool) -> None:
+def test_is_page_file_when_body_index(path: str, *, expected: bool) -> None:
     """本文のファイルを持つ行の管理用の YAML（正常系）。"""
     # 準備
     page = "notes/guide.md"
