@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
-from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC
+from tests.conftest import dig
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -212,28 +212,36 @@ def test_error_when_source_not_found(
     assert not_served.json()["errors"]
 
 
-def test_error_when_revision_export_times_out(
+def test_normal_when_revision_export_times_out(
     make_source: Callable[..., SourceSpec],
     make_server: Callable[..., ServerEnv],
-    run_git: Callable[..., str],
     time_out_archive: Callable[..., list[str]],
 ) -> None:
-    """`schemas` を指して default_ref の commit の書き出しが上限を超えたとき、止めた処理と理由を返す（異常系）。"""
+    """種類のスキーマは書き出さずに commit の blob から読み込むため、書き出しが上限を超える commit でも `schemas` を返却する（正常系）。"""
     # 準備
-    sample = make_source("sample")
-    commit = run_git(sample.folder, "rev-parse", "develop").strip()
-    time_out_archive()
-    env = make_server(sample)
+    files = {
+        "project-index.yaml": SCHEMA_CONFIG,
+        "schemas/design.schema.yaml": DESIGN_SCHEMA,
+        "schemas/files.schema.yaml": FILES_SCHEMA,
+        "design/D-1.yaml": "id: D-1\ntitle: 設計\n",
+        "files.yaml": "files:\n  - path: guide.md\n",
+        "guide.md": "# 手引き\n",
+    }
+    failed = time_out_archive()
+    env = make_server(make_source("sample", files))
     env.wait_background()
+    failed_before = list(failed)
     # 実行
     response = env.client.get("/sources/sample/config", params={"schemas": "true"})
     # 検証
-    body = response.json()
-    assert response.status_code == 504
-    assert body["title"] == "RevisionExportTimeoutError"
-    assert body["operation"] == "revision_export"
-    assert body["commit"] == commit
-    assert body["limitSec"] == GIT_ARCHIVE_TIMEOUT_SEC
-    assert "リビジョンの書き出し" in body["detail"]
-    assert f"{GIT_ARCHIVE_TIMEOUT_SEC:g} 秒" in body["detail"]
+    body: object = response.json()
+    assert response.status_code == 200
+    assert list(cast("dict[str, object]", dig(body, "schemas"))) == ["design", "files_guide"]
+    assert dig(body, "schemas", "design", "properties", "title") == {"type": "string"}
+    assert dig(
+        body, "schemas", "design", "properties", "tree", "properties", "children", "items"
+    ) == {"$ref": "#/$defs/node"}
+    assert "node" in cast("dict[str, object]", dig(body, "schemas", "design", "$defs"))
+    assert dig(body, "schemas", "files_guide", "properties", "path") == {"type": "string"}
+    assert failed == failed_before
     assert list((env.state_dir / "snapshots").glob("*/*.tmp")) == []

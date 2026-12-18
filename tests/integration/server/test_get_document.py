@@ -4,7 +4,6 @@ import os
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC
 from tests.integration.server.test_list_documents import main_files
 
 if TYPE_CHECKING:
@@ -386,33 +385,32 @@ def test_error_when_not_found(
     assert (no_id.status_code, no_id.json()["missing"]) == (404, "doc")
 
 
-def test_error_when_revision_export_times_out(
+def test_normal_when_revision_export_times_out(
     make_source: Callable[..., SourceSpec],
     make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     run_git: Callable[..., str],
     time_out_archive: Callable[..., list[str]],
 ) -> None:
-    """親の commit の書き出しが上限を超えたとき、止めた処理と理由を返す（異常系）。"""
+    """文書の取得はリビジョンを書き出さずに commit の blob を読み込むため、書き出しが上限を超える commit でも文書を返却する（正常系）。"""
     # 準備
     source = make_source("sample", main_files(), branch="main")
     parent = run_git(source.folder, "rev-parse", "HEAD").strip()
     commit_all(source.folder, {"design/D-3.yaml": "id: D-3\nname: 設計 3\n"}, "docs: 追加")
-    time_out_archive(commits={parent})
+    failed = time_out_archive(commits={parent})
     env = make_server(source)
     env.wait_background()
     # 実行
     response = env.client.get("/sources/sample/docs/design/D-1.yaml", params={"ref": parent})
     # 検証
     body = response.json()
-    assert response.status_code == 504
-    assert body["title"] == "RevisionExportTimeoutError"
-    assert body["operation"] == "revision_export"
-    assert body["commit"] == parent
-    assert body["limitSec"] == GIT_ARCHIVE_TIMEOUT_SEC
-    assert "リビジョンの書き出し" in body["detail"]
-    assert f"{GIT_ARCHIVE_TIMEOUT_SEC:g} 秒" in body["detail"]
-    assert list((env.state_dir / "snapshots").glob("*/*.tmp")) == []
+    assert response.status_code == 200
+    assert body["ref"] == parent
+    assert body["value"]["title"] == "最初"
+    assert body["schema"]["properties"]["title"] == {"type": "string"}
+    assert body["content"] == main_files()["design/D-1.yaml"]
+    assert failed == []
+    assert list((env.state_dir / "snapshots").glob(f"*/{parent}")) == []
 
 
 def test_normal_when_disk_storage(
