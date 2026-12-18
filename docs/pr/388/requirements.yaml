@@ -1,0 +1,34 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 画面のサーバーが文書 1 件を取得する流れは変わらないが、ブランチを指定した取得の処理を変えるため回帰を確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-25.yaml
+    new: false
+    change: ref を指定した文書 1 件の取得で、初めての commit でも commit の書き出しと全文書の読み込みをしない制約を追加する
+    status: todo
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: 初めての commit の文書 1 件の取得の所要時間の決定値を、計測の結果から追加する
+    status: todo
+  - page: docs/module/MOD-29.py.yaml
+    new: false
+    change: ref を持つ参照先の find_page に、commit を書き出さず文書のページに該当するファイルのみを blob から取得する経路と、全文書の読み込みを必要な要求まで後回しにする方法を追加する
+    status: todo
+  - page: docs/module/MOD-356-3.py.yaml
+    new: false
+    change: commit のファイルの一覧から 1 件分のファイルのみを読み込む使い方に応じて更新する
+    status: todo
+  - page: docs/module/MOD-356-6.py.yaml
+    new: false
+    change: 1 件分の読み込みの結果と全文書の読み込みの結果の保持の関係に応じて更新する
+    status: todo
+scope_out:
+  - item: リビジョンの書き出し（state_dir/snapshots）の容量と期限の上限
+    reason: 目的が違う（容量の上限）。同じ snapshot.py を対象にする
+    plan: '#387'
+  - item: CI などで事前に変換した結果を作っておく案
+    reason: 待ちの原因は書き出しと全文書の読み込みで、変換ではないため有効でない（Issue の見送った案）
+    plan: none
