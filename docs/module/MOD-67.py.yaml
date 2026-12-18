@@ -193,6 +193,24 @@ data_models:
         type: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
         access: 公開
         description: '[設定](id:MOD-347-2#data_models[Settings]) の `log_level`（`PROJECT_INDEX_LOG_LEVEL` → `log_level` → `INFO`）'
+      - name: snapshot_max_gb
+        title: リビジョンの書き出しの容量の上限
+        type: float
+        access: 公開
+        default: '10'
+        description: '`{state_dir}/snapshots` 全体の容量の上限（GB。1 GB = 1024^3 バイト）'
+      - name: snapshot_retention_days
+        title: リビジョンの書き出しの期限
+        type: int
+        access: 公開
+        default: '7'
+        description: 最後に使用してからこの日数を過ぎた書き出しを削除する
+      - name: snapshot_keep
+        title: repo ごとに残すリビジョンの書き出しの数
+        type: int
+        access: 公開
+        default: '20'
+        description: repo ごとに残す commit の書き出しの数
   - name: SettingsSourcesRequest
     title: 配信元の保存の要求
     container: project_index/features/settings/types.py

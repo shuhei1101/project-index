@@ -31,6 +31,7 @@ classes:
     description: |-
       書き出し先は `{dir}/{repo_root の SHA-256 の先頭 12 桁}/{commit}/`。書き出し中は `{commit}.tmp` に書いてから名前を変えるので、出来上がったフォルダだけが見える。
       commit は変わらないので、書き出したフォルダを書き換えない。
+      件数（`keep`）・期限（`retention_days`）・容量（`max_bytes`）の上限を、このプロセスで初めての裏の書き出しの前と、書き出した直後に判定して削除する。`None` の上限は判定しない。
     kind: クラス
     properties:
       - name: dir
@@ -40,10 +41,10 @@ classes:
         description: '`{state_dir}/snapshots`'
       - name: keep
         title: 残す数
-        type: int
+        type: int | None
         access: 公開
-        default: SNAPSHOT_KEEP
-        description: リポジトリごとに残す書き出しの数。超えたら使用した順の古いものから削除する
+        default: None
+        description: リポジトリごとに残す書き出しの数（端末の設定の `snapshot_keep`）。超えたら使用した順の古いものから削除する。キーワードで受ける
       - name: _locks
         title: commit ごとの排他
         type: dict[Path, threading.Lock]
@@ -67,6 +68,35 @@ classes:
         access: 内部 (_)
         default: UseOrder()
         description: 書き出しのフォルダをこのプロセスで使用した順。削除する順を決める（[使用した順の記録](id:MOD-365-1#classes[UseOrder])）
+      - name: max_bytes
+        title: 容量の上限
+        type: int | None
+        access: 公開
+        default: None
+        description: '`dir` 全体の容量の上限（バイト。端末の設定の `snapshot_max_gb` に 1024^3 を掛けた値）。キーワードで受ける'
+      - name: retention_days
+        title: 期限
+        type: int | None
+        access: 公開
+        default: None
+        description: 最後に使用してから削除するまでの日数（端末の設定の `snapshot_retention_days`）。最後に使用した時刻はフォルダの更新日時。キーワードで受ける
+      - name: _sizes
+        title: 書き出しの大きさ
+        type: dict[Path, int]
+        access: 内部 (_)
+        default: '{}'
+        description: commit のフォルダごとの大きさ（バイト）。書き出したフォルダは書き換わらないので、一度数えた値を削除するまで使用する。`{commit}.tmp` は持たない
+      - name: _prune_guard
+        title: 削除の排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: 書き出しの削除を同時に 1 つにする
+      - name: _startup_prune
+        title: 起動時の削除の待ち
+        type: bool
+        access: 内部 (_)
+        default: 'True'
+        description: このプロセスで裏の書き出しの前に全ての repo の削除をまだ行っていないか。`_guard` で読み書きする
     methods:
       - name: checkout
         title: 書き出す
@@ -74,7 +104,7 @@ classes:
         summary: commit のファイルを書き出したフォルダを返す
         scope: public
         thread_safe: true
-        side_effects: '`dir` の下にフォルダを作る・削除する。使ったフォルダの更新日時を今にし、使用した順を記録する'
+        side_effects: '`dir` の下にフォルダを作る。上限を超えた書き出しを削除する。使ったフォルダの更新日時を今にし、使用した順を記録する'
         args:
           - name: repo_root
             title: リポジトリの直下
@@ -98,7 +128,7 @@ classes:
              - `GitError` が待ち時間の上限を超えたもの（`timed_out`）の場合、`{commit}.tmp` を削除して `RevisionExportTimeoutError`（`operation="revision_export"`・`commit`・`limit_sec=GIT_ARCHIVE_TIMEOUT_SEC`）を送る
           4. `{commit}.tmp` を `{commit}` に名前を変え、更新日時を今にして使用した順の記録に入れる（`_order.touch`）
              - `[info]` リビジョンを書き出した（リポジトリ・commit・ファイル数）
-          5. リポジトリの書き出しが `keep` を超えたら、今書き出したもの以外を使用した順の古いものから並べ（`_order.oldest_first`）、超えた数だけ先頭から `shutil.rmtree` して記録から除く（`_order.forget`）
+          5. 今書き出したものを残して、上限を超えた書き出しを削除する（書き出しの削除。`protect` は `{書き出し先}`）
           6. 書き出し先を返す
         exceptions:
           - name: GitError
@@ -153,6 +183,37 @@ classes:
             condition: 1 つ目の `SnapshotStore` で 1 つ目・2 つ目の commit を書き出し、2 つ目のフォルダの更新日時を 1 つ目より後にしてから、同じ配置先の別の `SnapshotStore`（`keep=2`）で 3 つ目を書き出す
             mock: なし（一時フォルダで `os.utime`）
             expected: 1 つ目のフォルダが無く、2 つ目・3 つ目が残る
+          - name: test_snapshot_store_checkout_when_expired
+            case: 正常
+            summary: 期限を過ぎた書き出しと `.tmp` を削除する
+            condition: '`retention_days=7` で、同じ repo のフォルダに更新日時を 8 日前にした commit のフォルダと `{commit}.tmp`、更新日時を 1 日前にした commit のフォルダと `{commit}.tmp` を配置してから、一時リポジトリの commit を書き出す'
+            mock: なし（一時フォルダで `os.utime`）
+            expected: 8 日前の 2 つが無く、1 日前の 2 つと書き出したフォルダが残る。`caplog` に `リビジョンの書き出しを削除した` が 1 行
+          - name: test_snapshot_store_checkout_when_over_max_bytes
+            case: 正常
+            summary: 容量を超えた分を使用した順の古いものから削除する
+            condition: 2 つの repo のフォルダに 100 バイトの commit のフォルダを 1 つずつ（更新日時をずらす）と 100 バイトの `{commit}.tmp` を 1 つ配置し、書き出した後の合計が上限を 1 つ分のみ超える `max_bytes` で一時リポジトリの commit を書き出す
+            mock: なし（一時フォルダで `os.utime`）
+            expected: 更新日時が最も早い commit のフォルダのみが無く、`{commit}.tmp` と書き出したフォルダは残る。削除した repo のフォルダが空ならその repo のフォルダも無い
+          - name: test_snapshot_store_checkout_when_repo_emptied
+            case: 正常
+            summary: 書き出しの無くなった repo のフォルダを削除する
+            condition: '`retention_days=7` で、別の repo のフォルダに更新日時を 8 日前にした commit のフォルダのみを配置してから、一時リポジトリの commit を書き出す'
+            mock: なし（一時フォルダで `os.utime`）
+            expected: 別の repo のフォルダが無く、書き出した repo のフォルダは残る
+          - name: test_snapshot_store_checkout_when_no_limits
+            case: 正常
+            summary: 上限が無い場合は削除しない
+            condition: '`keep`・`retention_days`・`max_bytes` を指定せず、更新日時を 30 日前にした commit のフォルダを配置してから、一時リポジトリの 3 つの commit を書き出す'
+            mock: なし（一時フォルダで `os.utime`）
+            expected: 全てのフォルダが残り、`リビジョンの書き出しを削除した` を記録しない
+          - name: test_snapshot_store_checkout_when_delete_fails
+            case: 異常
+            summary: 削除できないフォルダを警告に残して次へ進む
+            condition: '`retention_days=7` で、更新日時を 8 日前にした commit のフォルダ 2 つを配置し、一時リポジトリの commit を書き出す'
+            mock: '`shutil.rmtree`（片方のフォルダの場合のみ `PermissionError` を送る包み）'
+            expected: もう片方は無く、`caplog` に `warning` の `リビジョンの書き出しを削除できなかった` が 1 行。書き出したフォルダを返却する
+            exception: フォルダを削除できない
       - name: checkout_later
         title: 裏の書き出しの開始
         kind: メソッド
@@ -173,7 +234,8 @@ classes:
         process: |-
           1. `_guard` を取り、裏の書き出しの数を 1 つ進める
           2. 次を実行する daemon のスレッド（名前 `project-index-revision-export`）を起こして返す
-             - 裏の処理の関所の裏の処理のスレッド（`gate.background`）の中で、`targets` を順に、commit ごとに裏の処理の 1 件（`gate.unit`）の中で書き出す（書き出す）
+             - 裏の処理の関所の裏の処理のスレッド（`gate.background`）の中で、`_startup_prune` が `True` なら `False` にして、裏の処理の 1 件（`gate.unit`）の中で全ての repo の書き出しを削除する（書き出しの削除。`protect` は空）
+             - 続けて同じスレッドの中で、`targets` を順に、commit ごとに裏の処理の 1 件（`gate.unit`）の中で書き出す（書き出す）
                - `RevisionExportTimeoutError`・`GitError` の場合、`[warning]` 裏のリビジョンの書き出しを止めた（リポジトリ・commit・理由）を書き、次の commit へ進む
              - 最後に `_guard` を取り、裏の書き出しの数を 1 つ戻す（例外のときも）
         unit_tests:
@@ -195,6 +257,12 @@ classes:
             condition: 関所の `foreground` の中で、一時リポジトリの commit 2 つを書き出して join する
             mock: 関所の休み（偽物。呼ばれた回数を数える）
             expected: 2 つの書き出しがあり、休みが 2 回呼ばれる
+          - name: test_snapshot_store_checkout_later_when_startup_prune
+            case: 正常
+            summary: 初めての裏の書き出しの前に全ての repo の書き出しを 1 回のみ削除する
+            condition: '`keep=1`・`retention_days=7` で、別の repo のフォルダに期限内の commit のフォルダ 2 つと、さらに別の repo のフォルダに期限を過ぎた commit のフォルダを配置し、一時リポジトリの commit 1 つで `checkout_later` を 2 回呼んで join する'
+            mock: 書き出しの削除（本物を包んで `protect` を記録する）
+            expected: 別の repo の commit のフォルダは更新日時の早い方が無く 1 つ、期限を過ぎた repo のフォルダが無く、書き出しがある。空の `protect` での呼び出しは 1 回のみで、書き出しより前
       - name: exporting
         title: 書き出しの最中
         kind: メソッド
@@ -205,11 +273,79 @@ classes:
           type: bool
           description: 裏の書き出しの数が 1 以上なら `True`
         process: 1. `_guard` を取り、裏の書き出しの数が 0 より大きいかを返す
-constants:
-  - name: SNAPSHOT_KEEP
-    title: 残す書き出しの数
-    container: project_index/features/history/snapshot.py
-    usecase: 共通
-    summary: リポジトリごとに残すリビジョンの書き出しの数
-    value: '20'
+      - name: _prune
+        title: 書き出しの削除
+        kind: メソッド
+        summary: 件数・期限・容量の上限を超えた書き出しと、書き出しの無くなった repo のフォルダを削除する
+        scope: internal
+        thread_safe: true
+        side_effects: '`dir` の下のフォルダを削除する'
+        args:
+          - name: protect
+            title: 残す書き出し
+            type: frozenset[Path]
+            required: true
+            passing: positional
+            description: 今使用しているため削除しない commit のフォルダ
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `_prune_guard` を取る。`dir` が無ければ戻る
+          2. repo のフォルダごとに、commit のフォルダ（名前が `.tmp` で終わらないフォルダ）と `{commit}.tmp` を集める
+          3. `keep` がある場合、repo ごとに `protect` 以外の commit のフォルダを使用した順の古いものから並べ（`_order.oldest_first`）、repo の commit のフォルダの数が `keep` を超えた数を先頭から削除する（フォルダの削除）
+          4. `retention_days` がある場合、更新日時が今の時刻から `retention_days` 日より前の commit のフォルダと `{commit}.tmp` を（`protect` を除いて）削除する
+          5. 中身が空になった repo のフォルダを削除する
+          6. `max_bytes` がある場合、残った commit のフォルダと `{commit}.tmp` の大きさ（フォルダの大きさ）の合計が `max_bytes` を超えていれば、`protect` 以外の commit のフォルダを全ての repo をまたいで使用した順の古いものから並べ、合計が `max_bytes` 以下になるまで先頭から削除する（`{commit}.tmp` は合計に数えるが削除しない）。削除した repo のフォルダが空になればその repo のフォルダも削除する
+          7. 削除したフォルダが 1 つ以上あれば、`[info]` リビジョンの書き出しを削除した（削除したフォルダの数・解放したバイト数）を 1 行記録する
+      - name: _delete
+        title: フォルダの削除
+        kind: メソッド
+        summary: 書き出しのフォルダを削除し、解放したバイト数を返却する
+        scope: internal
+        thread_safe: false
+        side_effects: フォルダを削除する。使用した順の記録と `_sizes` から除く
+        args:
+          - name: folder
+            title: フォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: commit のフォルダか `{commit}.tmp`
+        returns:
+          type: int | None
+          description: 解放したバイト数。削除できなかった場合は `None`
+        process: |-
+          1. フォルダの大きさを数える（フォルダの大きさ）
+          2. `shutil.rmtree` で削除する
+             - `OSError` の場合、`[warning]` リビジョンの書き出しを削除できなかった（フォルダ・理由）を記録し、`None` を返却する
+          3. 使用した順の記録から除き（`_order.forget`）、`_sizes` から除いて、手順 1 の大きさを返却する
+      - name: _size_of
+        title: フォルダの大きさ
+        kind: メソッド
+        summary: フォルダの中のファイルの大きさの合計を返却する
+        scope: internal
+        thread_safe: false
+        args:
+          - name: folder
+            title: フォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: commit のフォルダか `{commit}.tmp`
+        returns:
+          type: int
+          description: バイト数
+        process: |-
+          1. commit のフォルダで `_sizes` にあればその値を返却する
+          2. `os.walk` でフォルダの下をたどり、ファイルとシンボリックリンクの `lstat` の `st_size` を合計する（たどる間に消えたファイルは数えない）
+          3. commit のフォルダなら `_sizes` に入れて返却する（`{commit}.tmp` は書き出しの途中で大きさが変わるため入れない）
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_prune` の期限・容量の判定（上限を超えた書き出しの削除） | prune・期限・retention・purge・容量・max_bytes | 今の `SnapshotStore._prune`（件数のみ）、`SeenStore.purge_expired`（SQLite の行の期限）、`ConvertService._prune`（ファイルの件数） | 既存を広げる（`SnapshotStore._prune` に期限・容量・空の repo の判定を加える。その他は対象が SQLite の行・ファイルで別の知識） |
+    | 削除する順の決め方 | 使用した順・oldest_first・LRU | [使用した順の記録](id:MOD-365-1#classes[UseOrder]) | 既存を使用する |
+    | `_size_of`（フォルダの大きさ） | size・st_size・os.walk・大きさ | `features/sources/scripts.py` の `os.walk`（スクリプトのファイルの更新日時と大きさの一覧） | 別に新規作成する（一覧を作る関数で合計の知識ではなく、history と sources は依存できない層） |
+    | `_delete`（フォルダの削除と記録の除去） | rmtree・削除・forget | 今の `_prune` の `shutil.rmtree` と `_order.forget` | 既存を広げる（同じ処理を警告のログと大きさの記録つきでメソッドにする） |
