@@ -358,6 +358,14 @@ files:
   related:
   - to: MOD-356-6
     type: implements
+- path: project_index/features/documents/revision_pages.py
+  name: commit を書き出さずに文書のページの文書を引き当てる処理
+  description: '`ref` を持つ読む場所で、commit を書き出さず全文書も読み込まずに文書のページの文書を引き当てることを受け持ち、文書のストアの revision_pages.py を修正するときに参照する。'
+  tags:
+  - topic:文書のストア
+  related:
+  - to: MOD-388-1
+    type: implements
 - path: project_index/features/documents/schema.py
   name: 配信元が起動時に読んだ行のスキーマと、`records` の行のスキーマ
   description: 配信元が起動時に読んだ行のスキーマと、`records` の行のスキーマを受け持ち、文書のストアの schema.py を修正するときに参照する。

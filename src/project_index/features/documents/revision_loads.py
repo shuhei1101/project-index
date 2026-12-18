@@ -31,6 +31,14 @@ class RevisionLoad:
     # (文書のファイルのパスか本文のファイルのパス, 文書の ID) → 文書
     file_ids: dict[tuple[str, str], Document]
 
+    def find_page(self, page: str, *, doc_id: str | None = None) -> Document | None:
+        """文書のページの索引で、文書のページのパスに該当する文書を引く（無ければ `None`）。"""
+        # 文書の ID を指した: (パス, ID) で引く
+        if doc_id is not None:
+            return self.file_ids.get((page, doc_id))
+        # 文書のページのパス、無ければ文書のファイルか本文のファイルのパスで引く
+        return self.pages.get(page) or self.files.get(page)
+
 
 class RevisionLoads:
     """配信元ごとに、commit と行の定義のハッシュの並びごとの読み込みの結果を持つ。"""
@@ -60,6 +68,14 @@ class RevisionLoads:
             # 上限を超えたら、最も前に使用した commit の結果から捨てる
             loads.put(key, loaded)
         return loaded
+
+    def peek(
+        self, group: tuple[Path, str], key: tuple[str, tuple[str, ...]]
+    ) -> RevisionLoad | None:
+        """保持したリビジョンの読み込みの結果を、読み込まずに返却する（無ければ `None`）。"""
+        with self._lock:
+            loads = self._revision_loads.get(group)
+            return None if loads is None else loads.get(key)
 
 
 def _revision_load(result: LoadResult) -> RevisionLoad:

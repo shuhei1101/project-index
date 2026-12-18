@@ -83,10 +83,13 @@ class RevisionCache:
         files: Sequence[str],
         commit: str,
         reader: BlobReader | None = None,
+        *,
+        only: Callable[[str], bool] | None = None,
     ) -> tuple[list[Document], list[LoadProblem]]:
         """リビジョンの 1 つの文書の行のファイルを集め、blob・日時・行の定義が変わったファイルだけ読む。
 
         `reader` があれば、書き出しを読まずに commit の blob の内容から読む。
+        `only` があれば、集めたファイルのうち `only` が真のファイルのみを読み、読まなかったファイルのキャッシュを捨てない。
         """
         repo_root = source.repo_root or source.root
         prefix = source.root.relative_to(repo_root).as_posix()
@@ -121,6 +124,9 @@ class RevisionCache:
         collected = self._collected_files(
             (repo_root, source.id, commit, hashed), root, table, files
         )
+        # 読み込むファイルを絞る: 収集の結果は commit 全体のまま保持する
+        if only is not None:
+            collected = [path for path in collected if only(path)]
         # ファイル 1 件ごとの照合と読み込みを、裏の処理の 1 件にする（要求のスレッドでは何もしない）
         for path in self.gate.each(collected):
             relative = from_repo(path)
@@ -137,9 +143,27 @@ class RevisionCache:
             )
             documents.extend(found)
             problems.extend(issues)
-        # 今の commit に無いファイルと、行の定義が変わった結果を捨てる
-        self._discard_revisions((repo_root, source.id), table.id, seen, hashed)
+        # 全てのファイルを読んだ: 今の commit に無いファイルと、行の定義が変わった結果を捨てる
+        if only is None:
+            self._discard_revisions((repo_root, source.id), table.id, seen, hashed)
         return documents, problems
+
+    def file_text(self, source: ServedSource, commit: str, path: str) -> str | None:
+        """commit の配信元の直下からのパスのファイルを、書き出さずに blob から文字列で返却する。"""
+        repo_root = source.repo_root or source.root
+        prefix = source.root.relative_to(repo_root).as_posix()
+        return self.repo_text(repo_root, commit, path if prefix == "." else f"{prefix}/{path}")
+
+    def repo_text(self, repo_root: Path, commit: str, path: str) -> str | None:
+        """commit の `repo_root` からのパスのファイルを、書き出さずに blob から文字列で返却する。
+
+        commit に無い・UTF-8 で読めないファイルは `None`。
+        """
+        blob = self._blobs(repo_root, commit).get(path)
+        # commit に無いファイル
+        if blob is None:
+            return None
+        return self.blob_reader(repo_root).read_text(blob)
 
     def _blobs(self, repo_root: Path, commit: str) -> dict[str, str]:
         """commit のファイルの blob の SHA を、`repo_root` からの相対パスで返却する。"""

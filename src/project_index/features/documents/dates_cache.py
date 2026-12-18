@@ -9,6 +9,7 @@ from project_index.features.history.query import file_dates
 from project_index.integrations.git import GitError, run_git
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from project_index.features.access.types import Target
@@ -53,6 +54,33 @@ class FileDatesCache:
             with self._lock:
                 self._dates[key] = cached
         return cached
+
+    def path_dates(
+        self, target: Target, revision: str, paths: Sequence[str]
+    ) -> dict[str, FileDates]:
+        """指定したパスのファイルの日時のみを、配信元の直下からのパスで返却する（全履歴を計算しない）。"""
+        source = target.source
+        # Git でない配信元・パスが無い: 日時を持たない
+        if not source.is_git or not paths:
+            return {}
+        repo_root = source.repo_root or source.root
+        work_root = target.worktree or repo_root
+        prefix = source.root.relative_to(repo_root).as_posix()
+        with self._lock:
+            cached = self._dates.get((work_root, revision, prefix))
+        # commit の全てのファイルの日時を保持している: そこから取り出す
+        if cached is not None:
+            return {path: cached[path] for path in paths if path in cached}
+        # 保持していない: 指定したパスに絞って求める（保持はしない）
+        raw = file_dates(
+            work_root,
+            commit=revision,
+            pathspec=[path if prefix == "." else f"{prefix}/{path}" for path in paths],
+        )
+        return {
+            path if prefix == "." else path.removeprefix(f"{prefix}/"): dates
+            for path, dates in raw.items()
+        }
 
     def clear(self) -> None:
         """全ての日時を捨てる。"""
