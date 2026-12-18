@@ -375,7 +375,7 @@ requirements:
     source_kind: 制限なし
     value: '1000'
     unit: 行
-    overflow: '`documents[].sqlite.limit` を記載しない行は、`order_by` の先頭から 1000 行を配信し、配信しなかった行の数を `describe()` の注意と `check_project` の警告で通知する。黙って切り捨てない'
+    overflow: '`documents[].sqlite.limit` を記載しない行は、`order_by` の先頭から 1000 行を配信し、配信しなかった行の数を `describe(warnings: full)` の注意と `check_project` の警告で通知する（引数なしの `describe()` は、作業中の配信元の件数のみを出す）。黙って切り捨てない'
     rationale: 行の多い表（発話・セリフ）を絞り忘れた行でも、索引のサーバーの記憶域と検索の所要時間が膨らまないようにする。今の最大の配信元 ai-monitor（1,212 文書）で作業範囲の外の配信元の検索の所要時間（NFR-9）を満たしているため、同じ桁の行数を既定にする。配信元の設定の `documents[].sqlite.limit` で行ごとに変えられる
   - id: NFR-22
     name: 書き込みの API の応答の上限

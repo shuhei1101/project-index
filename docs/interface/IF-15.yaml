@@ -1178,7 +1178,7 @@ flows:
         description: なし
       - name: サンプルの配信元
         description: YAML の文書の種類を 1 つと、`data/notes.db` を指す行 `notes_db` を持つ sample
-        notes: '`data/notes.db` を配置しない'
+        notes: '`data/notes.db` を配置しない。`describe` を呼ぶ作業場所（`cwd`）は sample のクローン本体'
     flow: |-
       <!-- map: {"title": "正常系（SQLite のファイルを開けない）"} -->
 
@@ -1196,7 +1196,7 @@ flows:
       <!-- /map -->
     expected:
       - sample の状態が配信中で、YAML の文書を `search_docs` で返却する
-      - 警告のログと `describe()` の `warnings[]` に、行 `notes_db` の id・ファイルのパス・開けない理由がある
+      - '警告のログと `describe(warnings: full)` の `warnings[]` に、行 `notes_db` の id・ファイルのパス・開けない理由があり、引数なしの `describe()` の `warnings[]` に `sample: SQLite の行の警告 1` がある'
       - '`data/notes.db` を作らない'
       - '`data/notes.db` を配置した後の次の `search_docs` が、起動し直さずに `notes_db` の文書を返却する'
     test: test_normal_when_sqlite_file_unopenable
