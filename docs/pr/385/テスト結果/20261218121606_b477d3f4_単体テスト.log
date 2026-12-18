@@ -1,0 +1,160 @@
+# Red の確認（単体テスト作成。テストコードの末尾の commit b477d3f4）
+
+## ランナーでの全件実行
+
+$ gh workflow run test.yml --ref feat/read-api/raw-file-content -f layer=unit（TP-1 の run_runner）
+run https://github.com/shuhei1101/project-index/actions/runs/50215274424
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2106 items / 1 error
+
+==================================== ERRORS ====================================
+____ ERROR collecting tests/unit/project_index/features/read/test_files.py _____
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/read/test_files.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/read/test_files.py:9: in <module>
+    from project_index.features.read.files import get_file, media_type_of, split_path
+E   ModuleNotFoundError: No module named 'project_index.features.read.files'
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/read/test_files.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 3.51s ===============================
+exit=1
+
+収集のエラーは test_files.py が import する project_index.features.read.files（MOD-385-1）が未実装のため。ほかの単体テストはこの収集のエラーで実行が止まったため、追加したテストを手元の個別実行で確認した。
+
+## 追加したテストの手元の個別実行
+
+$ uv run pytest -v -p no:cacheprovider --basetemp=/tmp/pr385-pytest/bt tests/unit/project_index/features/history/test_query.py::test_file_entry tests/unit/project_index/features/history/test_query.py::test_file_entry_when_symlink tests/unit/project_index/features/history/test_query.py::test_file_entry_when_missing tests/unit/project_index/features/documents/test_store.py::test_document_store_blob_reader tests/unit/project_index/server/routes/test_read.py::test_build_read_router_when_get_file
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/feat-read-api-raw-file-content/.venv/bin/python
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/feat-read-api-raw-file-content
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 5 items
+
+tests/unit/project_index/features/history/test_query.py::test_file_entry FAILED [ 20%]
+tests/unit/project_index/features/history/test_query.py::test_file_entry_when_symlink FAILED [ 40%]
+tests/unit/project_index/features/history/test_query.py::test_file_entry_when_missing FAILED [ 60%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_blob_reader FAILED [ 80%]
+tests/unit/project_index/server/routes/test_read.py::test_build_read_router_when_get_file FAILED [100%]
+
+=================================== FAILURES ===================================
+_______________________________ test_file_entry ________________________________
+
+git_repo = <function git_repo.<locals>._create at 0x792ffd98d9b0>
+run_git = <function run_git.<locals>._run at 0x792ffd98d590>
+
+    def test_file_entry(git_repo: Callable[..., Path], run_git: Callable[..., str]) -> None:
+        """ファイルの項目を返却する（正常系）。"""
+        from project_index.features.history import query as query_module
+    
+        # 準備
+        root = git_repo({"a/b.png": "0123456789"})
+        commit = run_git(root, "rev-parse", "HEAD").strip()
+        # 実行
+>       result = query_module.file_entry(root, commit, "a/b.png")
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'project_index.features.history.query' has no attribute 'file_entry'
+
+tests/unit/project_index/features/history/test_query.py:339: AttributeError
+_________________________ test_file_entry_when_symlink _________________________
+
+git_repo = <function git_repo.<locals>._create at 0x792ffd9cb5e0>
+run_git = <function run_git.<locals>._run at 0x792ffd9cb1c0>
+
+    def test_file_entry_when_symlink(
+        git_repo: Callable[..., Path], run_git: Callable[..., str]
+    ) -> None:
+        """シンボリックリンクを解かない（正常系）。"""
+        from project_index.features.history import query as query_module
+    
+        # 準備
+        root = git_repo({"a/b.png": "0123456789"})
+        (root / "a" / "link.png").symlink_to("b.png")
+        (root / "d").symlink_to("a")
+        run_git(root, "add", "-A")
+        run_git(root, "commit", "-m", "links")
+        commit = run_git(root, "rev-parse", "HEAD").strip()
+        # 実行
+>       link = query_module.file_entry(root, commit, "a/link.png")
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'project_index.features.history.query' has no attribute 'file_entry'
+
+tests/unit/project_index/features/history/test_query.py:359: AttributeError
+_________________________ test_file_entry_when_missing _________________________
+
+git_repo = <function git_repo.<locals>._create at 0x792ffd9f40f0>
+run_git = <function run_git.<locals>._run at 0x792ffd9cbc10>
+
+    def test_file_entry_when_missing(git_repo: Callable[..., Path], run_git: Callable[..., str]) -> None:
+        """無いパスとフォルダ（正常系）。"""
+        from project_index.features.history import query as query_module
+    
+        # 準備
+        root = git_repo({"a/b.png": "0123456789"})
+        commit = run_git(root, "rev-parse", "HEAD").strip()
+        # 実行
+>       missing = query_module.file_entry(root, commit, "x.png")
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'project_index.features.history.query' has no attribute 'file_entry'
+
+tests/unit/project_index/features/history/test_query.py:375: AttributeError
+_______________________ test_document_store_blob_reader ________________________
+
+git_repo = <function git_repo.<locals>._create at 0x792ffd9f4880>
+make_source_config = <function make_source_config.<locals>._make at 0x792ffd9f4a90>
+make_served_source = <function make_served_source.<locals>._make at 0x792ffd9f4ca0>
+make_target = <function make_target.<locals>._make at 0x792ffd9f4eb0>
+document_store = <project_index.features.documents.store.DocumentStore object at 0x792ffd8002f0>
+
+    def test_document_store_blob_reader(
+        git_repo: Callable[..., Path],
+        make_source_config: Callable[..., SourceConfig],
+        make_served_source: Callable[..., ServedSource],
+        make_target: Callable[..., Target],
+        document_store: DocumentStore,
+    ) -> None:
+        """同じリポジトリには同じ読み取りを返却する（正常系）。"""
+        # 準備
+        root = git_repo({"rules/a.yaml": "id: a\nname: A\n"})
+        source = _git_source(root, root, make_source_config, make_served_source)
+        target = make_target(source, ref="develop")
+        # 実行
+>       first = document_store.blob_reader(target)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'DocumentStore' object has no attribute 'blob_reader'
+
+tests/unit/project_index/features/documents/test_store.py:570: AttributeError
+_____________________ test_build_read_router_when_get_file _____________________
+
+make_view_env = <function make_view_env.<locals>._make at 0x792ffd9f5e80>
+
+    def test_build_read_router_when_get_file(make_view_env: Callable[..., SimpleNamespace]) -> None:
+        """ファイルの中身をヘッダーつきで返却する（正常系）。"""
+        # 準備
+        env = make_view_env({"docs/a.yaml": "id: a\nname: A\n", "assets/a.png": "PNG-A"})
+        client = _client(env.handlers)
+        # 実行
+        found = client.get("/sources/sample/files/assets/a.png")
+        missing = client.get("/sources/sample/files/no/such.png")
+        # 検証
+>       assert found.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/unit/project_index/server/routes/test_read.py:206: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/features/history/test_query.py::test_file_entry
+FAILED tests/unit/project_index/features/history/test_query.py::test_file_entry_when_symlink
+FAILED tests/unit/project_index/features/history/test_query.py::test_file_entry_when_missing
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_blob_reader
+FAILED tests/unit/project_index/server/routes/test_read.py::test_build_read_router_when_get_file
+============================== 5 failed in 0.27s ===============================
+
+どの fail も、未実装の file_entry（MOD-31）・DocumentStore.blob_reader（MOD-29）・ルート get_file（MOD-126）によるもの。実装の前から pass したテストは無い。
