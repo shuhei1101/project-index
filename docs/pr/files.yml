@@ -2500,3 +2500,9 @@ files:
   tags:
   - topic:pr
   - pr:393
+- path: 396/README.md
+  name: 'PR #396 目次と概要'
+  description: 'PR #396「search_docs の既定の出力の related を参照先 ID の一覧と件数に縮め、詳細の取得方法を案内する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:396
