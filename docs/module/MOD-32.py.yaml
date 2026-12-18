@@ -314,10 +314,10 @@ classes:
         process: |-
           1. `_prune_guard` を取る。`dir` が無ければ戻る
           2. repo のフォルダごとに、commit のフォルダ（名前が `.tmp` で終わらないフォルダ）と `{commit}.tmp` を集める。以降は、フォルダの大きさを数える 1 つ・フォルダを削除する 1 つを、それぞれ裏の処理の 1 件（`gate.unit`）にする
-          3. `keep` がある場合、repo ごとに `protect` 以外の commit のフォルダを使用した順の古いものから並べ（`_order.oldest_first`）、repo の commit のフォルダの数が `keep` を超えた数を先頭から削除する（フォルダの削除）
-          4. `retention_days` がある場合、更新日時が今の時刻から `retention_days` 日より前の commit のフォルダと `{commit}.tmp` を（`protect` を除いて）削除する
-          5. 中身が空になった repo のフォルダを削除する
-          6. `max_bytes` がある場合、残った commit のフォルダと `{commit}.tmp` の大きさ（フォルダの大きさ）の合計が `max_bytes` を超えていれば、`protect` 以外の commit のフォルダを全ての repo をまたいで使用した順の古いものから並べ、合計が `max_bytes` 以下になるまで先頭から削除する（`{commit}.tmp` は合計に数えるが削除しない）。削除した repo のフォルダが空になればその repo のフォルダも削除する
+          3. `keep` がある場合、件数を超えた書き出しの削除で repo ごとに `protect` 以外の commit のフォルダを使用した順の古いものから並べ（`_order.oldest_first`）、repo の commit のフォルダの数が `keep` を超えた数を先頭から削除する（フォルダの削除）
+          4. `retention_days` がある場合、期限を過ぎた書き出しの削除で更新日時が今の時刻から `retention_days` 日より前の commit のフォルダと `{commit}.tmp` を（`protect` を除いて）削除する
+          5. 中身が空になった repo のフォルダを削除する（空の repo のフォルダの削除）
+          6. `max_bytes` がある場合、容量を超えた書き出しの削除で残った commit のフォルダと `{commit}.tmp` の大きさ（フォルダの大きさ）の合計が `max_bytes` を超えていれば、`protect` 以外の commit のフォルダを全ての repo をまたいで使用した順の古いものから並べ、合計が `max_bytes` 以下になるまで先頭から削除する（`{commit}.tmp` は合計に数えるが削除しない）。削除した repo のフォルダが空になればその repo のフォルダも削除する
           7. 削除したフォルダが 1 つ以上あれば、`[info]` リビジョンの書き出しを削除した（削除したフォルダの数・解放したバイト数）を 1 行記録する
       - name: _delete
         title: フォルダの削除
@@ -394,6 +394,64 @@ classes:
           3. `_pruning` を `True` にして、次を実行する daemon のスレッドを起こす
              - 裏の処理の関所の裏の処理のスレッド（`gate.background`）の中で、`_guard` を取って `_prune_protect` を取り出して空にし、空だったら `_pruning` を `False` にして終える。空でなければ取り出したフォルダを `protect` にして書き出しの削除を実行し、これを繰り返す
              - 例外で抜けた場合も `_pruning` を `False` にする
+      - name: _take_startup_prune
+        title: 起動時の削除の取り出し
+        kind: メソッド
+        summary: 起動時の削除をまだ行っておらず上限があれば、行ったことにして `True` を返却する
+        scope: internal
+        thread_safe: true
+        returns:
+          type: bool
+          description: 起動時の削除を実行するなら `True`
+        process: |-
+          1. `_guard` を取り、`_startup_prune` が `False` なら `False` を返却する
+          2. `_startup_prune` を `False` にし、`keep`・`max_bytes`・`retention_days` のどれかが `None` でなければ `True` を返却する
+      - name: _prune_over_keep
+        title: 件数を超えた書き出しの削除
+        kind: メソッド
+        summary: repo ごとに、残す書き出し以外を使用した順の古いものから `keep` を超えた数を削除する
+        scope: internal
+        thread_safe: false
+        process: 1. repo ごとに、commit のフォルダの数が `keep` を超えていれば、`protect` 以外を `_order.oldest_first` で並べて超えた数を先頭から削除する（1 件の削除）
+      - name: _prune_expired
+        title: 期限を過ぎた書き出しの削除
+        kind: メソッド
+        summary: 更新日時が期限より前の commit のフォルダと書き出しの途中のフォルダを削除する
+        scope: internal
+        thread_safe: false
+        process: 1. 今の時刻から `retention_days` 日を引いた時刻より更新日時が前の、`protect` 以外の commit のフォルダと `{commit}.tmp` を削除する（1 件の削除。更新日時を取れないフォルダは削除しない）
+      - name: _prune_over_capacity
+        title: 容量を超えた書き出しの削除
+        kind: メソッド
+        summary: 合計が `max_bytes` を超えていれば、使用した順の古い commit のフォルダから上限以下になるまで削除する
+        scope: internal
+        thread_safe: false
+        process: |-
+          1. 大きさの計測で全てのフォルダの大きさを数えて合計する
+          2. `protect` 以外の commit のフォルダを `_order.oldest_first` で並べ、合計が `max_bytes` 以下になるまで先頭から削除する（1 件の削除。削除できなかったフォルダは合計から引かない）
+      - name: _measure
+        title: 大きさの計測
+        kind: メソッド
+        summary: commit のフォルダと書き出しの途中のフォルダの大きさを、フォルダ 1 つずつ裏の処理の 1 件として数える
+        scope: internal
+        thread_safe: false
+        process: 1. フォルダ 1 つごとに `gate.unit` の中でフォルダの大きさを数え、フォルダ → バイト数を返却する
+      - name: _remove_one
+        title: 1 件の削除
+        kind: メソッド
+        summary: フォルダ 1 つを裏の処理の 1 件として削除し、削除できたかを返却する
+        scope: internal
+        thread_safe: false
+        process: |-
+          1. `gate.unit` の中でフォルダの削除を呼ぶ
+          2. 削除できた場合、削除の集計（`_Tally`）の削除した数と解放したバイト数に加えて `True` を返却する
+      - name: _remove_empty_repos
+        title: 空の repo のフォルダの削除
+        kind: メソッド
+        summary: 書き出しの無くなった repo のフォルダを削除し、削除した数を返却する
+        scope: internal
+        thread_safe: false
+        process: 1. commit のフォルダも `{commit}.tmp` も残っていない repo のフォルダを `rmdir` する（それ以外のファイルが残り `OSError` になれば削除しない）
 visibility: internal
 notes:
   再利用と新規作成の判定: |-
@@ -403,4 +461,42 @@ notes:
     | 削除する順の決め方 | 使用した順・oldest_first・LRU | [使用した順の記録](id:MOD-365-1#classes[UseOrder]) | 既存を使用する |
     | `_size_of`（フォルダの大きさ） | size・st_size・os.walk・大きさ | `features/sources/scripts.py` の `os.walk`（スクリプトのファイルの更新日時と大きさの一覧） | 別に新規作成する（一覧を作る関数で合計の知識ではなく、history と sources は依存できない層） |
     | `_delete`（フォルダの削除と記録の除去） | rmtree・削除・forget | 今の `_prune` の `shutil.rmtree` と `_order.forget` | 既存を広げる（同じ処理を警告のログと大きさの記録つきでメソッドにする） |
+    | `_prune_over_keep`・`_prune_expired`・`_prune_over_capacity`・`_measure`・`_remove_one`・`_remove_empty_repos`・`_take_startup_prune`・`_Tally`・`_collect`・`_mtime`（`_prune` を判定ごとに分けた内部の要素） | prune・expired・mtime・collect・tally・rmdir | `shared/use_order.py` の `_mtime_ns`（並べるための更新日時。取れなければ 0 にする） | 別に新規作成する（cognitive complexity の上限を守るために `_prune` を分けたもの。`_mtime_ns` は取れないパスを最も古いものにし、期限の判定では削除しない側に寄せるため使用しない） |
   削除の所要時間: 2026-12-18 に手元の `snapshots`（commit のフォルダ 241 個・ファイル 807,887 個・14.2 GiB）を `os.walk` と `lstat` で数えると 12.3 秒（フォルダ 1 つあたり平均 0.05 秒）だった。このため大きさを数える・削除する単位をフォルダ 1 つにして裏の処理の 1 件にし、要求のスレッドからは呼ばない。commit のフォルダの大きさは `_sizes` に持ち、2 回目以降は数え直さない
+data_models:
+  - name: _Tally
+    title: 削除の集計
+    container: project_index/features/history/snapshot.py
+    usecase: 共通
+    role: DTO
+    summary: 書き出しの削除で、削除したフォルダの数と解放したバイト数を数える
+    properties:
+      - name: deleted
+        title: 削除した数
+        type: int
+        default: '0'
+        description: 削除したフォルダの数（repo のフォルダを含む）
+      - name: freed
+        title: 解放したバイト数
+        type: int
+        default: '0'
+        description: 削除した書き出しの大きさの合計
+functions:
+  - name: _collect
+    title: 書き出しの収集
+    kind: 関数
+    container: project_index/features/history/snapshot.py
+    usecase: 共通
+    summary: repo のフォルダごとに、commit のフォルダと書き出しの途中のフォルダを集めて返却する
+    scope: internal
+    thread_safe: true
+    process: 1. `dir` の下のフォルダごとに、名前が `.tmp` で終わるフォルダとそれ以外のフォルダに分けて返却する
+  - name: _mtime
+    title: 更新日時
+    kind: 関数
+    container: project_index/features/history/snapshot.py
+    usecase: 共通
+    summary: パスの更新日時を返却する（取得できなければ今の時刻にして削除しない）
+    scope: internal
+    thread_safe: true
+    process: 1. `stat().st_mtime` を返却する。`OSError` の場合は今の時刻を返却する
