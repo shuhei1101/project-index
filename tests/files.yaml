@@ -936,6 +936,16 @@ files:
   related:
   - to: src/project_index/features/read/nav.py
     type: tests
+- path: unit/project_index/features/read/test_files.py
+  name: 配信元のファイルの中身の取得の単体テスト
+  description: 読み取り APIの files.py の単体テストを受け持ち、読み取り APIの files.py のテストを修正するときに参照する。
+  tags:
+  - topic:読み取りAPI
+  - topic:ファイル
+  - tool:pytest
+  related:
+  - to: src/project_index/features/read/files.py
+    type: tests
 - path: unit/project_index/features/read/test_paths.py
   name: 文書のページのパスと、読み取り API が読む場所の単体テスト
   description: 読み取り APIの paths.py の単体テストを受け持ち、読み取り APIの paths.py のテストを修正するときに参照する。

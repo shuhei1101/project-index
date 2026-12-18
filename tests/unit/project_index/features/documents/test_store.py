@@ -554,6 +554,26 @@ def test_document_store_load_when_many_tables(
     ]
 
 
+def test_document_store_blob_reader(
+    git_repo: Callable[..., Path],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+    document_store: DocumentStore,
+) -> None:
+    """同じリポジトリには同じ読み取りを返却する（正常系）。"""
+    # 準備
+    root = git_repo({"rules/a.yaml": "id: a\nname: A\n"})
+    source = _git_source(root, root, make_source_config, make_served_source)
+    target = make_target(source, ref="develop")
+    # 実行
+    first = document_store.blob_reader(target)
+    second = document_store.blob_reader(target)
+    # 検証
+    assert first is second
+    assert first.repo_root == root
+
+
 def test_document_store_get(document_store: DocumentStore, workspace: Target) -> None:
     """渡した順（正常系）。"""
     # 実行
