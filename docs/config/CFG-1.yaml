@@ -7,7 +7,7 @@ tags:
   - name: topic:端末
 files:
   - file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    manages: 端末の設定（配信元の一覧と権限（直コミットを呼べる作業場所と、作業場所を持たない書き込みの API から直コミットできる種類と配信元の設定の直コミットの許可・書き込みの API が衝突したときに実行するスクリプト `sources[].direct_commit` を含む）・`state_dir`・`log_dir`・`log_level`・`port`・`bind`・`seen_retention_days`・`script_timeout_sec`・`write_deadline_sec`・`worktree_load_wait_sec`・`mdmark_ref`）
+    manages: 端末の設定（配信元の一覧と権限（直コミットを呼べる作業場所と、作業場所を持たない書き込みの API から直コミットできる種類と配信元の設定の直コミットの許可・書き込みの API が衝突したときに実行するスクリプト `sources[].direct_commit` を含む）・`state_dir`・`log_dir`・`log_level`・`port`・`bind`・`seen_retention_days`・`snapshot_max_gb`・`snapshot_retention_days`・`snapshot_keep`・`script_timeout_sec`・`write_deadline_sec`・`worktree_load_wait_sec`・`mdmark_ref`）
     notes: git 管理外。場所は環境変数 `PROJECT_INDEX_CONFIG` で上書きする。キーの一覧は公開ドキュメント『設定』、型は [端末の設定の型](id:MOD-67) の `TerminalConfig`
   - file: project-index.yaml
     manages: 配信元の設定（文書の範囲・種類・参照するブランチ・検査と変換と生成のスクリプト・`nav`・`decisions`・`github`・直コミットを許可する種類・配信元の設定の直コミットの許可・コミットするブランチ `direct_commit`・読み取り専用で配信する SQLite の表 `documents[].sqlite`）
@@ -175,4 +175,37 @@ settings:
     default: document（文書ごとに起動する）
     missing: 文書ごとに起動する。`document`・`documents` 以外の値は `validators[{番号}].input` の違反にし、起動時の検証でその配信元を配信しない
     reload: reload
+    visibility: user
+  - key: snapshot_max_gb
+    title: リビジョンの書き出しの容量の上限
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: float
+    required: false
+    default: '10'
+    allowed: 0 より大きい数
+    description: '`{state_dir}/snapshots` 全体の容量の上限（GB。1 GB = 1024^3 バイト）。起動時と書き出し時に合計（書き出しの途中の `{commit}.tmp` を含む）が超えていたら、今使用している書き出しと `{commit}.tmp` 以外を、最後に使用した時刻が早いものから上限以下になるまで削除する'
+    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_max_gb` の違反にする
+    reload: restart
+    visibility: user
+  - key: snapshot_retention_days
+    title: リビジョンの書き出しの期限
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: int
+    required: false
+    default: '7'
+    allowed: 1 以上の整数
+    description: 最後に使用してからこの日数を過ぎた commit の書き出しと `{commit}.tmp` を、起動時と書き出し時に削除する。commit の書き出しが無くなった repo のフォルダも削除する。最後に使用した時刻はフォルダの更新日時で決める
+    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_retention_days` の違反にする
+    reload: restart
+    visibility: user
+  - key: snapshot_keep
+    title: repo ごとに残すリビジョンの書き出しの数
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: int
+    required: false
+    default: '20'
+    allowed: 1 以上の整数
+    description: repo ごとに残す commit の書き出しの数。書き出し時に超えたら、今の書き出し以外を最後に使用した時刻が早いものから削除する
+    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_keep` の違反にする
+    reload: restart
     visibility: user
