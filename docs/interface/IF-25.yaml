@@ -173,8 +173,8 @@ flows:
       - 無い文書は 404 で `missing` が `doc`
       - '`path` の文書に `id` が一致する文書が無いときは 404 で `missing` が `doc`'
     test: test_error_when_not_found
-  - name: 異常系（リビジョンの書き出しが上限を超える・504）
-    summary: 指したリビジョンの書き出しが上限を超えたとき、止めた処理と理由を返す
+  - name: 正常系（リビジョンの書き出しが上限を超える commit を指す）
+    summary: 文書の取得はリビジョンを書き出さずに commit の blob を読み込むため、書き出しが上限を超える commit でも文書を返却する
     setup:
       - name: Mock
         description: git の実行を、`archive` の引数が親の commit のときだけ待ち時間の上限を超えたときと同じ失敗（`GitError` の `timed_out`）を返すものに差し替える
@@ -187,14 +187,14 @@ flows:
         participant E as GET /sources/{source}/docs/{path}
 
         C->>E: GET /sources/sample/docs/{文書 1 のパス}?ref={親の commit}
-        E->>E: 親の commit の書き出しが上限を超えて止まる
-        E-->>C: 504 problem+json
+        E->>E: 書き出さずに、親の commit の文書 1 と種類のスキーマのファイルを blob から読み込む
+        E-->>C: 200 親の commit の文書 1
       ```
     expected:
-      - 504 で、`title` が `RevisionExportTimeoutError`、`operation` が `revision_export`、`commit` が親の commit、`limitSec` が `git archive` の待ち時間の上限
-      - '`detail` に、止めた処理がリビジョンの書き出しであることと上限の秒数がある'
-      - 状態のフォルダに書き出しの途中のフォルダが残らない
-    test: test_error_when_revision_export_times_out
+      - 200 で、`value`・`schema`・`content` が正常系（リビジョンを指す）と同じ親の commit の値
+      - '差し替えた git の `archive` を文書の取得の要求の中で呼ばない'
+      - 状態のフォルダに親の commit の書き出しができない
+    test: test_normal_when_revision_export_times_out
     refs:
       - to: SC-11
         item: scenarios[異常シナリオ（リビジョンの書き出しが上限を超える）]
@@ -437,9 +437,6 @@ status_codes:
   - code: '404'
     condition: 配信元が無い・配信していない、リビジョンを解決できない、文書が無い
     notes: '`missing`（`source`・`not_served`・`ref`・`doc`）と値、配信していない配信元は `errors[]` に外した理由'
-  - code: '504'
-    condition: リビジョンの書き出し（`git archive`）が待ち時間の上限を超えて止まった
-    notes: '`title` が `RevisionExportTimeoutError`。`operation`（`revision_export`）・`commit`・`limitSec`'
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`）
 constraints:
   - item: 変換の分担
@@ -479,5 +476,9 @@ constraints:
   - item: 種類の表示名
     constraint: '`metadata.kindTitle` は、文書の `kind` に該当する配信中の配信元の設定の `documents[]` の行の `title` を返却する。行が `title` を持たなければ `null` を返却し、既定の名前を補わない。`ref` を指したときも、指した commit の `project-index.yaml` でなく配信中の設定を参照する'
     notes: 文書の一覧の `documents[].kindTitle` と、[配信元の設定の取得](id:IF-23) の `documents[].title` と同じ値
+  - item: リビジョンの文書 1 件の読み込み
+    constraint: Git の配信元で `ref` を指した取得は、commit を状態のフォルダへ書き出さずに、commit のファイルの一覧（`ls-tree`）から文書の引き当てに要るファイル（`path` のファイルと、本文のファイルを持つ行の管理用の YAML）、種類のスキーマのファイルと `$ref` の参照先のファイルのみを選び、blob（`cat-file --batch`）から読み込む。commit の全文書の読み込みは、文書が無い場合（YAML として読み込めないファイルかを確認する）のみ行い、これも blob から読み込む。応答の後に裏で全文書を読み込まない
+    notes: 書き出しを使用しないため、504（`RevisionExportTimeoutError`）を返却しない。全文書が要るほかの要求（文書の一覧・語での検索・文書の MCP）は、その要求が来た時に読み込む。`converters[]` のスクリプトを動かす場所は変えない
+    decided_by: NFR-1#requirements[初めての commit の文書 1 件の取得の所要時間]
 test_file: tests/integration/server/test_get_document.py
 visibility: internal
