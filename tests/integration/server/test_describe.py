@@ -732,6 +732,7 @@ def test_normal_when_sqlite_kind(
     kind = env.call("describe", cwd=cwd, source="sample", kind="notes_db")
     kind_json = env.call("describe", cwd=cwd, source="sample", kind="notes_db", format="json")
     guide = env.call("describe", cwd=cwd, source="sample", format="json")
+    summary_text = env.call("describe", cwd=cwd)
     summary = env.call("describe", cwd=cwd, format="json")
     listed = env.call("describe", cwd=cwd, warnings="full", format="json")
     # 検証
@@ -754,6 +755,9 @@ def test_normal_when_sqlite_kind(
     }
     assert strings(summary.data["warnings"]) == ["sample: SQLite の行の警告 2"]
     assert summary.data["warnings_note"] == DETAIL_NOTE
+    summary_lines = summary_text.text.splitlines()
+    assert summary_lines[-1] == DETAIL_NOTE
+    assert not [line for line in summary_lines if line.startswith("ほかの配信元")]
     assert "warnings_omitted_sources" not in summary.data
     warnings = strings(listed.data["warnings"])
     assert any(w.startswith("sample: missing_db: ") and "data/missing.db" in w for w in warnings)
