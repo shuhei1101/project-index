@@ -26,7 +26,7 @@ request:
     required: true
     location: path
     description: ファイルのパス（配信元の直下から、拡張子つき）
-    constraints: '`/` で区切った相対パス。空の区切り・`.`・`..` の区切りと、`.git` の区切りを持たない'
+    constraints: '`/` で区切った相対パス。空の区切り・`.`・`..` の区切りと、`.git` の区切りを持たない。判定はパーセント符号を解いた後のパスに対して行う（`..%2F`・`%2E%2E` も `..` の区切りにする）'
   - name: ref
     type: str
     required: false
@@ -211,8 +211,8 @@ flows:
       - name: Mock
         description: なし
       - name: 入力
-        description: '`/sources/unknown/files/a.png`・`/sources/sample/files/assets/guide/figure.png?ref=no-such-branch`・`/sources/sample/files/no/such.png`・`/sources/sample/files/assets/guide`（フォルダ）・`/sources/sample/files/assets/../../outside.txt`・`/sources/sample/files/.git/config`'
-        notes: sample は配信元のフォルダがリポジトリの下のフォルダで、リポジトリの直下に `outside.txt` を持つ
+        description: '`/sources/unknown/files/a.png`・`/sources/sample/files/assets/guide/figure.png?ref=no-such-branch`・`/sources/sample/files/no/such.png`・`/sources/sample/files/assets/guide`（フォルダ）・`/sources/sample/files/assets/..%2F..%2Foutside.txt`・`/sources/sample/files/assets/%2E%2E/%2E%2E/outside.txt`・`/sources/sample/files/.git/config`'
+        notes: sample は配信元のフォルダがリポジトリの下のフォルダで、リポジトリの直下に `outside.txt` を持つ。`..` は符号化して送信する（符号化しない `..` はクライアントが URL の正規化で除き、経路に届かない）
     flow: |-
       <!-- map: {"title": "異常系（無い配信元・リビジョン・ファイル・範囲の外部・404）"} -->
 
@@ -221,7 +221,7 @@ flows:
         participant C as クライアント
         participant E as GET /sources/{source}/files/{path}
 
-        C->>E: GET /sources/sample/files/assets/../../outside.txt
+        C->>E: GET /sources/sample/files/assets/..%2F..%2Foutside.txt
         E-->>C: 404 problem+json
       ```
 
@@ -229,7 +229,7 @@ flows:
     expected:
       - 無い配信元は 404 で `missing` が `source`、配信していない配信元は `not_served` と `errors[]`
       - 無いリビジョンは 404 で `missing` が `ref`
-      - 無いファイル・フォルダ・`..` を含むパス・`.git` の下のパスは 404 で `missing` が `file`
+      - 無いファイル・フォルダ・符号化した `..` を含む 2 つのパス・`.git` の下のパスは 404 で `missing` が `file`
       - どの応答の本文も problem+json で、ファイルの中身を持たない
     test: test_error_when_not_found
   - name: 異常系（シンボリックリンク・404）
