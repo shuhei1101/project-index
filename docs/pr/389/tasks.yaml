@@ -95,4 +95,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T07:00:49.144428+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: test_normal_when_background_export_times_out は develop でも fail する既存の不具合（#390）
+    updated_by: planner
+    updated_at: '2026-12-18T07:15:22.577623+00:00'
