@@ -13,7 +13,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-4.yaml
     impact: following
-    detail: '起動後の開けない SQLite の行の注意は、既定では作業中の配信元の行に件数だけが出て、行の id・パス・理由は warnings: full で受け取る。端末の設定の知らないキーは配信元によらない注意で、既定でも出る'
+    detail: '起動後の開けない SQLite の行の注意は、既定では作業中の配信元の行に件数のみが出て、行の id・パス・理由は warnings: full で受け取る。設定のバージョンが更新前の配信元を通知する経路を、作業中の配信元の注意と warnings: full の警告に合わせる。端末の設定の知らないキーは配信元によらない注意で、既定でも出る'
     depends_on:
       - docs/scenario/SC-6.yaml
   - kind: single
