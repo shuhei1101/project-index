@@ -7,12 +7,16 @@ use_cases:
 docs:
   - page: docs/interface/IF-25.yaml
     new: false
-    change: ref を指定した文書 1 件の取得で、初めての commit でも commit の書き出しと全文書の読み込みをしない制約を追加する
-    status: todo
+    change: ref を指定した文書の取得を commit の blob から読み込む制約を追加し、504 の流れを正常系（書き出しが上限を超える commit を指す）へ改め、status_codes から 504 を除外する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:32:44.389589+00:00'
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
-    change: 初めての commit の文書 1 件の取得の所要時間の決定値を、計測の結果から追加する
-    status: todo
+    change: 初めての commit の文書 1 件の取得の所要時間（NFR-26。同じ commit の 2 回目に対する比 2 倍以下）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:32:44.389589+00:00'
   - page: docs/module/MOD-29.py.yaml
     new: false
     change: ref を持つ参照先の find_page に、commit を書き出さず文書のページに該当するファイルのみを blob から取得する経路と、全文書の読み込みを必要な要求まで後回しにする方法を追加する

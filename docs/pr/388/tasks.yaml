@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T04:18:23.901900+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: IF-25・NFR-1（NFR-26）
+    updated_by: planner
+    updated_at: '2026-12-18T04:32:48.014961+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェント・MCP サーバーを追加・変更しない
