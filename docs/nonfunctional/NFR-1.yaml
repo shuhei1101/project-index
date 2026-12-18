@@ -452,5 +452,24 @@ requirements:
       - part: アプリの決定値
         value: '4'
         notes: 3.6 を切り上げ
+  - id: NFR-25
+    name: ファイルの中身の取得の大きさの上限
+    english_name: raw_file_max_bytes
+    category: 可用性
+    external_constraint: GitHub は 100 MiB を超えるファイルを持つ push を断る
+    source_kind: 外部 API の制限
+    source: https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
+    value: '104857600'
+    unit: バイト
+    overflow: 中身を読み込む前に大きさを確認し、超えたファイルは中身を読み込まずに 422 の problem+json（`FileTooLargeError`・`limitBytes`・`sizeBytes`）で断る
+    rationale: 1 回の応答でファイルの中身をメモリに読み込んで返却するため、読み込む量に上限を設ける。配信元のリポジトリは GitHub に push するため、Git の配信元の commit のファイルは 100 MiB を超えない。上限を GitHub の上限と同じにすると、Git の配信元のファイルは全て返却でき、断るのは disk の配信元と Git の管理外の配信元の 100 MiB を超えるファイルだけになる。dev-docs の画面のサーバーが問い合わせを打ち切る 45 秒（NFR-22 の外側の待ち）に収まるかは、実装の後に 100 MiB のファイルの取得の所要時間を測って確認する
+    measurement: 100 MiB のファイルを Git の配信元と disk の配信元に配置し、ファイルの中身の取得の所要時間とサーバーのプロセスのメモリの増え方を測る
+    breakdown:
+      - part: 外部の上限
+        value: '104857600'
+        notes: GitHub の 1 ファイルの上限 100 MiB
+      - part: アプリの決定値
+        value: '104857600'
+        notes: 外部の上限を超えるファイルは Git の配信元に入らないため、安全率を差し引かない
 id: NFR-1
 visibility: internal

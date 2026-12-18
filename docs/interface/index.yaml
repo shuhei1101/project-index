@@ -88,3 +88,5 @@ items:
     summary: 画面のサーバーからの直コミットの書き込み（POST /sources/{source}/commits）
   - page: IF-39.yaml
     summary: 配信元の設定の原本の取得（GET /sources/{source}/config/file）
+  - page: IF-385-1.yaml
+    summary: ファイルの中身の取得（GET /sources/{source}/files/{path}）
