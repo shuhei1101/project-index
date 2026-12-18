@@ -121,12 +121,11 @@ class RevisionCache:
         documents: list[Document] = []
         problems: list[LoadProblem] = []
         seen: set[str] = set()
-        collected = self._collected_files(
-            (repo_root, source.id, commit, hashed), root, table, files
+        # 読み込むファイルを絞るときも、収集の結果は commit 全体のまま保持する
+        collected = _selected(
+            self._collected_files((repo_root, source.id, commit, hashed), root, table, files),
+            only,
         )
-        # 読み込むファイルを絞る: 収集の結果は commit 全体のまま保持する
-        if only is not None:
-            collected = [path for path in collected if only(path)]
         # ファイル 1 件ごとの照合と読み込みを、裏の処理の 1 件にする（要求のスレッドでは何もしない）
         for path in self.gate.each(collected):
             relative = from_repo(path)
@@ -143,9 +142,8 @@ class RevisionCache:
             )
             documents.extend(found)
             problems.extend(issues)
-        # 全てのファイルを読んだ: 今の commit に無いファイルと、行の定義が変わった結果を捨てる
-        if only is None:
-            self._discard_revisions((repo_root, source.id), table.id, seen, hashed)
+        # 全てのファイルを読んだ場合のみ、今の commit に無いファイルと、行の定義が変わった結果を捨てる
+        self._discard_revisions((repo_root, source.id), table.id, seen, hashed, partial=only)
         return documents, problems
 
     def file_text(self, source: ServedSource, commit: str, path: str) -> str | None:
@@ -255,9 +253,20 @@ class RevisionCache:
         return collected
 
     def _discard_revisions(
-        self, owner: tuple[Path, str], table_id: str, seen: set[str], hashed: str
+        self,
+        owner: tuple[Path, str],
+        table_id: str,
+        seen: set[str],
+        hashed: str,
+        *,
+        partial: Callable[[str], bool] | None = None,
     ) -> None:
-        """配信元の行のキャッシュのうち、読んだファイルに無いものと行の定義が変わったものを捨てる。"""
+        """配信元の行のキャッシュのうち、読んだファイルに無いものと行の定義が変わったものを捨てる。
+
+        `partial` があれば（読み込むファイルを絞った）、読まなかったファイルの結果を残すため何もしない。
+        """
+        if partial is not None:
+            return
         with self._lock:
             for key in [
                 key
@@ -267,6 +276,11 @@ class RevisionCache:
                 and (key[2] not in seen or key[4] != hashed)
             ]:
                 del self._revision_files[key]
+
+
+def _selected(collected: list[str], only: Callable[[str], bool] | None) -> list[str]:
+    """集めたファイルのうち、`only` があれば `only` が真のファイルのみを返却する。"""
+    return collected if only is None else [path for path in collected if only(path)]
 
 
 def _revision_fresh(
