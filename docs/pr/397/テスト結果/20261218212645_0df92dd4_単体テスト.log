@@ -1,0 +1,89 @@
+# 単体テスト作成の Red の確認（テストコードの末尾の commit 0df92dd4）
+
+## ランナーでの全件実行（run_runner）
+
+$ gh workflow run test.yml --ref chore/describe/summarize-warnings -f layer=unit （TP-1 の TL-1 の run_runner）
+https://github.com/shuhei1101/project-index/actions/runs/50294884856
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2154 items / 1 error
+
+==================================== ERRORS ====================================
+_ ERROR collecting tests/unit/project_index/features/describe/test_service.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/describe/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/describe/test_service.py:12: in <module>
+    from project_index.features.describe.types import (
+E   ImportError: cannot import name 'CollectedWarnings' from 'project_index.features.describe.types' (/home/runner/work/project-index/project-index/src/project_index/features/describe/types.py)
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/describe/test_service.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 3.52s ===============================
+exit=1
+
+collect が test_service.py の ImportError（実装が無い CollectedWarnings）で止まるため、ほかの fail の内訳は手元の個別実行（run_one）で確認した。
+
+## 手元の個別実行（run_one）
+
+$ uv run pytest tests/unit/project_index/features/describe/test_warnings.py tests/unit/project_index/features/describe/test_render.py -v --basetemp=/tmp/pr397/pt
+tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings FAILED [  4%]
+tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_unavailable_source FAILED [  8%]
+tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_alias_and_nav FAILED [ 13%]
+tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_common_key_mismatch FAILED [ 17%]
+tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_unchecked FAILED [ 21%]
+tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_no_source_available FAILED [ 26%]
+tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_unknown_top_level_key FAILED [ 30%]
+tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_sqlite FAILED [ 34%]
+tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_summary FAILED [ 39%]
+tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_summary_only_current FAILED [ 43%]
+tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_none FAILED [ 47%]
+tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown_when_source_when PASSED [ 52%]
+tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown PASSED [ 56%]
+tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown_when_warnings FAILED [ 60%]
+tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown_when_warnings_note_only FAILED [ 65%]
+tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown_when_no_source PASSED [ 69%]
+tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown_when_outside_sources PASSED [ 73%]
+tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown_when_outside_sources_empty PASSED [ 78%]
+tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown_when_metadata PASSED [ 82%]
+tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown_when_outside_scope PASSED [ 86%]
+tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown_when_direct_commit PASSED [ 91%]
+tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown_when_metadata_only_kinds PASSED [ 95%]
+tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown_when_sqlite_kind PASSED [100%]
+E       TypeError: collect_warnings() got an unexpected keyword argument 'mode'
+ERROR    project_index.features.sources.service:service.py:69 b: documents[0].paths: 必須のキーが無い
+E       TypeError: collect_warnings() got an unexpected keyword argument 'mode'
+E       TypeError: collect_warnings() got an unexpected keyword argument 'mode'
+E       TypeError: collect_warnings() got an unexpected keyword argument 'mode'
+E       TypeError: collect_warnings() got an unexpected keyword argument 'mode'
+E       TypeError: collect_warnings() got an unexpected keyword argument 'mode'
+ERROR    project_index.features.sources.service:service.py:69 b: documents[0].paths: 必須のキーが無い
+E       TypeError: collect_warnings() got an unexpected keyword argument 'mode'
+E       TypeError: collect_warnings() got an unexpected keyword argument 'mode'
+E       TypeError: collect_warnings() got an unexpected keyword argument 'mode'
+ERROR    project_index.features.sources.service:service.py:69 c: documents[0].paths: 必須のキーが無い
+E       TypeError: collect_warnings() got an unexpected keyword argument 'mode'
+ERROR    project_index.features.sources.service:service.py:76 a: documents[3].schema: スキーマを YAML として読み込めない: schemas/broken.yaml:1:1: while parsing a flow node: expected the node content, but found '<stream end>'（この行だけを除外して配信を続けます）
+E       TypeError: collect_warnings() got an unexpected keyword argument 'mode'
+E       TypeError: SourceListResult.__init__() got an unexpected keyword argument 'warnings_note'
+E       TypeError: SourceListResult.__init__() got an unexpected keyword argument 'warnings_note'
+FAILED tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings
+FAILED tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_unavailable_source
+FAILED tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_alias_and_nav
+FAILED tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_common_key_mismatch
+FAILED tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_unchecked
+FAILED tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_no_source_available
+FAILED tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_unknown_top_level_key
+FAILED tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_sqlite
+FAILED tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_summary
+FAILED tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_summary_only_current
+FAILED tests/unit/project_index/features/describe/test_warnings.py::test_collect_warnings_when_none
+FAILED tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown_when_warnings
+FAILED tests/unit/project_index/features/describe/test_render.py::test_render_describe_markdown_when_warnings_note_only
+======================== 13 failed, 10 passed in 1.30s =========================
+
+fail は全て実装が無いこと（collect_warnings の引数 mode・CollectedWarnings・SourceListResult.warnings_note が無い）による。pass した test_render.py の 10 件は今回の変更が触れない既存の振る舞い（作業ブランチの render.py にある）を確認するテスト。

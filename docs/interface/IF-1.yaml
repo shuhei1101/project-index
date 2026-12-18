@@ -36,14 +36,14 @@ flows:
       - '`format: json` の `sources[].when` が sample は 2 行の配列で、notes の行は `when` のキーを持たない（空の値のキーを落とす）'
     test: test_normal
   - name: 正常系（使える配信元の警告）
-    summary: 引数なしで、使える配信元の一覧に続けて、使える配信元の同期のずれ・古い設定と、配信していない配信元の警告を返す
+    summary: 引数なしで、使える配信元の一覧に続けて、作業中の配信元の注意を配信元ごとに 1 行へまとめた行と配信元によらない注意を返し、`warnings` で注意の量を切り替える
     setup:
       - name: Mock
         description: なし
       - name: 配信元
         description: 正常系と同じ sample・notes・other に、`project-index.yaml` の `version` が古い old（`scope.read` は sample のフォルダ）と、検証で外れる broken を加える。sample は管理用の YAML に無いファイルを 1 件持つ
       - name: 入力
-        description: '引数なし。`cwd` は sample のクローン本体。起動の後の裏の検査を終えてから（管理の MCP の `status` が `checking: false` を返してから）呼ぶ'
+        description: '引数なし・`warnings: full`・`warnings: none` の 3 回。`cwd` は sample のクローン本体。起動の後の裏の検査を終えてから（管理の MCP の `status` が `checking: false` を返してから）呼ぶ'
     flow: |-
       <!-- map: {"title": "正常系（使える配信元の警告）"} -->
 
@@ -55,14 +55,22 @@ flows:
         C->>T: 引数なし, cwd
         T->>T: 使える配信元の同期のずれ・設定のバージョン・nav の警告を求める
         T->>T: 検証で外した配信元を集める
-        T-->>C: 作業場所と使える配信元の表、注意の一覧
+        T->>T: 作業中の sample の注意を 1 行にまとめ、作業中でない old の注意を省く
+        T-->>C: 作業場所と使える配信元の表、注意の一覧と案内
+        C->>T: warnings: full
+        T-->>C: 使える配信元の全ての注意を 1 件 1 行
+        C->>T: warnings: none
+        T-->>C: 注意の無い一覧
       ```
 
       <!-- /map -->
     expected:
-      - 使える配信元の表の後に「注意」の見出しと、sample の管理用の YAML に無いファイル 1 件・old の設定が古いこと（`project-index migrate` の案内）・broken を配信していないこと（理由のキーのパス）の行がある
-      - '`format: json` の `warnings` が同じ 3 件の文を持つ'
-      - 警告の行は `check_project` で確かめられることを示す
+      - '引数なしの「注意」に、`sample: 管理用の YAML に無いファイル 1` の行と、broken を配信していないこと（理由のキーのパス）の行があり、作業中でない old の行が無い'
+      - '引数なしの「注意」の最後の行が、注意を省いた配信元 1 件と、1 件ごとの詳細とほかの配信元の注意は `warnings: full`、件数の内訳は `check_project` で確認できることの案内'
+      - '引数なしの `format: json` の `warnings` が同じ 2 件の文を持ち、`warnings_note` が案内の文、`warnings_omitted_sources` が 1'
+      - '`warnings: full` の「注意」と `format: json` の `warnings` が、sample の管理用の YAML に無いファイル 1 件・old の設定が古いこと（`project-index migrate` の案内）・broken を配信していないこと（理由のキーのパス）の 3 件を持ち、案内の行が無い'
+      - '`warnings: full` の警告の行は `check_project` で確かめられることを示す'
+      - '`warnings: none` は「注意」の見出しを出さず、`format: json` が `warnings`・`warnings_note`・`warnings_omitted_sources` のキーを持たない'
     test: test_normal_when_warned
   - name: 正常系（使える配信元が無い）
     summary: どの配信元の `scope` にも当たらない作業場所では、空の一覧に `/project-index:setup` の案内と、使える配信元によらない警告を添える
@@ -92,6 +100,7 @@ flows:
       - 配信元の表の代わりに、使える配信元が無いことと `/project-index:setup` で配信元にできることの行がある
       - 「注意」の見出しの下に、broken を配信していないこと（理由のキーのパス）の行がある
       - '`format: json` が `sources` のキーを持たず、`warnings` が broken の 1 件'
+      - '「注意」の末尾に案内の行が無く、`format: json` が `warnings_note`・`warnings_omitted_sources` のキーを持たない'
     test: test_normal_when_no_source_available
   - name: 正常系（書き込みの後の警告）
     summary: '`write_docs` を当てた後に裏で流し直した検査の結果で、引数なしの警告が変わる'
@@ -101,7 +110,7 @@ flows:
       - name: 配信元
         description: sample と、Git 管理外で、文書 doc-1 の `related` が無い文書 doc-9 を指す memo（`scope.read`・`scope.write` は sample のフォルダ）
       - name: 入力
-        description: '起動の後の裏の検査を終えてから（管理の MCP の `status` が `checking: false` を返してから）引数なしの `describe` を呼び、`write_docs` で memo の doc-1 の `related` を除き（`update`・`unset: [related]`）、引数なしの `describe` を呼ぶ。`cwd` は sample のクローン本体'
+        description: '起動の後の裏の検査を終えてから（管理の MCP の `status` が `checking: false` を返してから）`warnings: full` の `describe` を呼び、`write_docs` で memo の doc-1 の `related` を除き（`update`・`unset: [related]`）、`warnings: full` の `describe` を呼ぶ。`cwd` は sample のクローン本体'
     flow: |-
       <!-- map: {"title": "正常系（書き込みの後の警告）"} -->
 
@@ -111,19 +120,19 @@ flows:
         participant W as write_docs
         participant T as describe
 
-        C->>T: 引数なし
+        C->>T: warnings: full
         T-->>C: memo のどの文書にも該当しない関連 1 件の警告
         C->>W: update（doc-1・unset related）
         W-->>C: applied: true
         W->>W: 書ける配信元を裏で検査し直す
-        C->>T: 引数なし（検査を終えた後）
+        C->>T: warnings: full（検査を終えた後）
         T-->>C: memo の警告が無い
       ```
 
       <!-- /map -->
     expected:
-      - 書き込みの前の引数なしの一覧に、memo のどの文書にも該当しない関連 1 件の警告がある
-      - 裏の検査を終えた後の引数なしの一覧に、memo の警告が無い
+      - '書き込みの前の `warnings: full` の一覧に、memo のどの文書にも該当しない関連 1 件の警告がある'
+      - '裏の検査を終えた後の `warnings: full` の一覧に、memo の警告が無い'
     test: test_normal_when_rechecked_after_write
   - name: 正常系（配信元の説明書）
     summary: '`source` で配信元の説明書と種類の一覧を返す'
@@ -519,6 +528,8 @@ flows:
         description: なし
       - name: SQLite の行
         description: 'sample の行 `notes_db`（`data/notes.db` の表 `notes`、`limit: 1`、行は `n1`・`n2` の 2 行）と、置かない `data/missing.db` を指す行 `missing_db`'
+      - name: 入力
+        description: '`source: sample, kind: notes_db`・`source: sample`・引数なし・`warnings: full` の呼び出し。`cwd` は sample のクローン本体'
     flow: |-
       <!-- map: {"title": "正常系（SQLite の表の行の種類）"} -->
 
@@ -530,24 +541,27 @@ flows:
         C->>T: source: sample, kind: notes_db
         T-->>C: 列の説明（name・type・description）と、書き込めない旨
         C->>T: 引数なし
-        T-->>C: sample と、missing_db を開けない警告と notes_db の 1 行を配信していない警告
+        T-->>C: sample と、sample の SQLite の行の警告 2 件をまとめた注意
+        C->>T: warnings: full
+        T-->>C: missing_db を開けない警告と notes_db の 1 行を配信していない警告
       ```
 
       <!-- /map -->
     expected:
       - '`describe(source: sample, kind: notes_db)` が `schema` の代わりに `columns[]`（`name`・`type`・`description`）を返却し、書き込みと `list_changes` の対象外である旨を添える'
       - '`describe(source: sample)` の種類の一覧に `notes_db` があり、SQLite の表の行である旨が付く'
-      - 引数なしの `warnings[]` に、`missing_db` の id・ファイルのパス・開けない理由と、`notes_db` の配信しなかった行の数 1 がある
+      - '引数なしの `warnings[]` に `sample: SQLite の行の警告 2` の行があり、`warnings: full` の `warnings[]` に、`missing_db` の id・ファイルのパス・開けない理由と、`notes_db` の配信しなかった行の数 1 がある'
+      - '引数なしの「注意」の最後の行が「1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます」で、省いた配信元の数の文を持たず、`format: json` が `warnings_omitted_sources` のキーを持たない'
     test: test_normal_when_sqlite_kind
   - name: 正常系（配信元の設定の行を除外した）
-    summary: 行に閉じる違反で除外した行を、引数なしと `source` だけの呼び出しの警告に返却する
+    summary: '行に閉じる違反で除外した行を、`warnings: full` と `source` だけの呼び出しの警告に返却し、作業中でない配信元の除外した行は既定の注意に出さない'
     setup:
       - name: Mock
         description: なし
       - name: 配信元
         description: '`documents[1]`（種類 `specs`）の `schema` が YAML として読み込めないファイルを指す partial。`scope.read` は sample のフォルダ'
       - name: 入力
-        description: '引数なしと `source: partial`。`cwd` は sample のクローン本体'
+        description: '引数なし・`warnings: full`・`source: partial`。`cwd` は sample のクローン本体'
     flow: |-
       <!-- map: {"title": "正常系（配信元の設定の行を除外した）"} -->
 
@@ -557,6 +571,8 @@ flows:
         participant T as describe
 
         C->>T: 引数なし, cwd
+        T-->>C: 使える配信元の表と、partial の注意を省いた案内
+        C->>T: warnings: full
         T-->>C: 使える配信元の表と、除外した行を含む注意の一覧
         C->>T: source: partial
         T-->>C: 説明書と種類の一覧と、除外した行の警告
@@ -564,7 +580,8 @@ flows:
 
       <!-- /map -->
     expected:
-      - '引数なしの「注意」と `format: json` の `warnings` に、partial の行 1・種類 `specs`・`documents[1].schema` と理由の 1 件がある'
+      - 引数なしの「注意」に partial の行が無く、案内の行が注意を省いた配信元 1 件を示す
+      - '`warnings: full` の「注意」と `format: json` の `warnings` に、partial の行 1・種類 `specs`・`documents[1].schema` と理由の 1 件がある'
       - '`source: partial` の `kinds` に `rules` があり `specs` が無く、同じ警告がある'
     test: test_normal_when_document_row_excluded
   - name: 異常系（除外した行の種類・KindNotServedError）
@@ -655,6 +672,14 @@ request:
     description: '`true` のとき、`cwd` が `scope` に該当しない配信元も、端末の設定の `sources[].outside_read` が真なら作業範囲の外（参考）として参照する'
     constraints: '`source` を渡したときはその配信元を作業範囲の外として読む。`source` を省いたときは、使える配信元の一覧に作業範囲の外で参照できる配信元の一覧を加える'
     notes: '`outside_scope` を省いた引数なしの一覧には作業範囲の外の配信元を載せない'
+  - name: warnings
+    type: Literal['summary', 'full', 'none']
+    required: false
+    default: '`summary`'
+    location: argument
+    description: 引数なしの一覧に添える注意の量。`summary` は作業中の配信元の注意を配信元ごとに 1 行へまとめ、`full` は使える配信元の全ての注意を 1 件 1 行で、`none` は注意を出さない
+    constraints: '`source` を省いた場合のみ有効'
+    notes: ツールの入力のスキーマの `description` にも、既定で作業中の配信元に絞ってまとめることと、1 件ごとの詳細とほかの配信元の注意は `full` で取得できることを記載する
 request_example: |-
   ```json
   {"source": "sample", "kind": "sample"}
@@ -695,7 +720,7 @@ response:
   - name: warnings[]
     type: str
     description: 使える配信元の同期のずれ（metadata の列の欠け・管理用の YAML に無いファイル・ファイルが無い行・どの文書にも該当しない関連・2 つ以上の行が文書にするファイル・ID が重なる文書・型に合わない共通のキー）とエイリアスのキーの違反、配信元・端末の設定のバージョンが古いこと、どの文書にも当たらない `nav` の条件、SQLite の表の行の開けない理由・表や列の欠け・配信しなかった行の数（行ごとに 1 件）、検証で外した配信元、行に閉じる違反で除外した `documents[]` の行（配信元の ID・行の番号・種類・違反したキーのパスと理由。行ごとに 1 件）、端末の設定の最上位の知らないキー（端末の設定のファイルとキーのパスを 1 件にまとめる）
-    notes: '引数なしのとき。同期のずれ・エイリアス・`nav`・配信元の設定のバージョンは使える配信元だけを対象にし、端末の設定のバージョン・端末の設定の知らないキーと検証で外した配信元は使える配信元が 0 件のときも載せる。`format: markdown` は使える配信元の表の後の「注意」の見出しの下に 1 行ずつ出し、0 件は見出しごと出さない。`format: json` は 0 件のときキーを持たない'
+    notes: '引数なしのとき。中身は `warnings` の値で変わる（制約「注意の量」）。`full` では、同期のずれ・エイリアス・`nav`・配信元の設定のバージョンは使える配信元だけを対象にする。`summary`・`full` とも、端末の設定のバージョン・端末の設定の知らないキーと検証で外した配信元は使える配信元が 0 件のときも載せる。`format: markdown` は使える配信元の表の後の「注意」の見出しの下に 1 行ずつ出し、`warnings[]` と `warnings_note` がどちらも無いときは見出しごと出さない。`format: json` は 0 件のときキーを持たない'
   - name: when
     type: list[str]
     description: 配信元の設定の `when` の全ての行
@@ -773,6 +798,15 @@ response:
     type: str
     description: '`direct_commit.kinds[]` のうち、配信元の設定で `body: false` を持つ（本文の直コミットを断り、メタデータだけを許可する）種類の ID'
     notes: '`direct_commit.branch` と同じ。該当する種類が無いときはキーを持たない'
+  - name: warnings_note
+    type: str
+    description: '`warnings: summary` で、作業中でない配信元の注意を省いたか、作業中の配信元の注意をまとめた場合の案内の文。省いた配信元の数と、1 件ごとの詳細とほかの配信元の注意は `warnings: full`、件数の内訳は管理の MCP の `check_project` で確認できることを示す'
+    example: 'ほかの配信元 1 件の注意を省きました。1 件ごとの詳細とほかの配信元の注意は warnings: full、件数の内訳は check_project で確認できます'
+    notes: '引数なしのとき。省いた配信元が 1 件以上なら `example` の文、省いた配信元が 0 件で作業中の配信元の注意をまとめた場合は省いた数の文を落とした「1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます」にする。`format: markdown` は「注意」の見出しの下の最後の行に出す。`format: json` は無いときキーを持たない'
+  - name: warnings_omitted_sources
+    type: int
+    description: '`warnings: summary` で注意を省いた、作業中でない使える配信元の数'
+    notes: '引数なしのとき。`format: json` は 0 のときキーを持たない。`format: markdown` は `warnings_note` の文に入れる'
 response_example: |-
   ```markdown
   作業場所: /path/to/sample（sample のクローン本体）
@@ -819,9 +853,12 @@ constraints:
   - item: disk の配信元
     constraint: '端末の設定の行が `storage.type: disk` の配信元は、`refs`・`worktrees` を返さない。`worktree` を指定すると `InvalidArgumentError`'
   - item: SQLite の表の行の種類
-    constraint: '`documents[].sqlite` を持つ行の種類は、`describe(source, kind)` が `schema` の代わりに `sqlite.columns[]` を返却する。ファイルを開けない行と `limit` を超えた行は、引数なしと `source` を渡した呼び出しの警告にする'
+    constraint: '`documents[].sqlite` を持つ行の種類は、`describe(source, kind)` が `schema` の代わりに `sqlite.columns[]` を返却する。ファイルを開けない行と `limit` を超えた行は、引数なしと `source` を渡した呼び出しの警告にする（引数なしの `warnings: summary` は制約「注意の量」のとおり件数にまとめる）'
   - item: 除外した行
-    constraint: '[起動](id:IF-15) の制約「行に閉じる違反」で除外した行は、引数なしと `source` を渡した呼び出しの警告にする。除外した行の種類は `kinds[]` に含めず、`kind` で指すと `KindNotServedError` で断る'
+    constraint: '[起動](id:IF-15) の制約「行に閉じる違反」で除外した行は、引数なしと `source` を渡した呼び出しの警告にする（引数なしの `warnings: summary` は制約「注意の量」のとおり件数にまとめる）。除外した行の種類は `kinds[]` に含めず、`kind` で指すと `KindNotServedError` で断る'
+  - item: 注意の量
+    constraint: '引数なしの `warnings` が `summary` のとき、配信元ごとの注意（同期のずれ・エイリアスのキーの違反・`nav` の警告・配信元の設定のバージョンが古いこと・SQLite の表の行の警告・行に閉じる違反で除外した行）は作業中の配信元（`sources[].current` が真）のみを対象にし、1 つの配信元の注意を `{配信元}: {種類} {件数}・{種類} {件数}` の 1 行にまとめる。種類は同期のずれの 7 種類・`エイリアスのキーの違反`・`nav の警告`・`SQLite の行の警告`・`除外した行` で、0 件の種類は載せない。設定のバージョンが古い配信元は `設定のバージョンが古い（{配信元の version}・読み込める {サーバーの version}）` を同じ行に加える。配信元によらない注意（端末の設定のバージョン・端末の設定の知らないキー・検証で外した配信元）は今のとおり 1 件 1 行で載せる。行の並びは、作業中の配信元の行・端末の設定の行・検証で外した配信元の行の順。`full` は使える配信元の全ての注意を 1 件 1 行で載せ、`none` は注意も案内も載せない'
+    notes: 作業場所で修正できる配信元に絞る。`scope.write` で絞らないのは、作業場所によっては使える配信元の全てが `write` になるため（2026-12-18 に project-index のワークツリーで 18 件全てが `write`）
 refs:
   - to: SC-6
     item: scenarios[正常シナリオ]

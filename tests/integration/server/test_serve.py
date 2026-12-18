@@ -1828,7 +1828,8 @@ def test_normal_when_sqlite_file_unopenable(
     env.wait_background()
     cwd = str(sample.folder)
     yaml_docs = env.call("search_docs", cwd=cwd, view="ids", format="json")
-    listed = env.call("describe", cwd=cwd, format="json")
+    summary = env.call("describe", cwd=cwd, format="json")
+    listed = env.call("describe", cwd=cwd, warnings="full", format="json")
     db_created = db.exists()
     write_notes_db(sample.folder)
     rows = env.call(
@@ -1848,6 +1849,7 @@ def test_normal_when_sqlite_file_unopenable(
         w.startswith("sample: notes_db: ") and "data/notes.db" in w
         for w in strings(dig(listed.data, "warnings"))
     )
+    assert strings(dig(summary.data, "warnings")) == ["sample: SQLite の行の警告 1"]
     assert len(logs) == 1
     assert "sample" in logs[0]
     assert "data/notes.db" in logs[0]

@@ -52,6 +52,12 @@ data_models:
         access: 公開
         default: 'False'
         description: '`True` のとき、`scope` に該当しない配信元を `outside_read` が真なら作業範囲の外（参考）として参照する（`source` が ID 1 つのとき）。`source` を省いたときは、使用できる配信元の一覧に作業範囲の外で参照できる配信元の一覧を加える'
+      - name: warnings
+        title: 注意の量
+        type: WarningsMode
+        access: 公開
+        default: '"summary"'
+        description: 引数なしの一覧に添える注意の量（`source` を省いたときだけ使う）。`Field` の `description` に、既定で作業中の配信元の注意に絞って配信元ごとに 1 行へまとめることと、1 件ごとの詳細とほかの配信元の注意は `full` で取得できることを持つ
   - name: KindSummary
     title: 種類の概要
     container: project_index/features/describe/types.py
@@ -106,6 +112,18 @@ data_models:
         access: 公開
         default: '[]'
         description: '警告の収集の結果。`format: json` は空のリストを落とすので、0 件のときは `warnings` のキーを持たない'
+      - name: warnings_note
+        title: 注意の案内
+        type: str | None
+        access: 公開
+        default: None
+        description: '警告の収集の結果の `note`。`format: json` は `None` を落とすので、無いときは `warnings_note` のキーを持たない'
+      - name: warnings_omitted_sources
+        title: 注意を省いた配信元の数
+        type: int | None
+        access: 公開
+        default: None
+        description: '警告の収集の結果の `omitted_sources`。0 件は `None` にして、`format: json` で `warnings_omitted_sources` のキーを持たない'
   - name: OutsideSource
     title: 作業範囲の外で参照できる配信元
     container: project_index/features/describe/types.py
@@ -263,4 +281,58 @@ data_models:
         access: 公開
         default: '[]'
         description: '`kinds` のうち、配信元の設定の `metadata_only_kinds` にある種類'
+  - name: CollectedWarnings
+    title: 警告の収集の結果
+    container: project_index/features/describe/types.py
+    usecase: 説明
+    role: DTO
+    summary: 引数なしの一覧に添える注意と案内
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: warnings
+        title: 警告
+        type: list[str]
+        access: 公開
+        default: '[]'
+        description: 「注意」に並べる文
+      - name: note
+        title: 案内
+        type: str | None
+        access: 公開
+        default: None
+        description: '`summary` で注意を省いたかまとめたときの案内の文。それ以外は `None`'
+      - name: omitted_sources
+        title: 注意を省いた配信元の数
+        type: int | None
+        access: 公開
+        default: None
+        description: '`summary` で注意を省いた作業中でない配信元の数。0 件と `summary` 以外は `None`'
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `WarningsMode` | warnings・mode・summary・full・量 | 検索の types.py の `SearchRequest.view`（`summary`・`full`。返す項目の量）、変更の一覧の `ChangesRequest.view` | 別に新規作成する: 値と意味（注意の絞り方）が違う |
+    | `CollectedWarnings` | 警告・注意・案内・note | このファイルの `SourceListResult`（`warnings` を持つ説明の結果）、検索の `excluded_note` の知らせ | 別に新規作成する: 警告の収集の戻り値で、説明の結果の型とは役割が違う |
+    | `DescribeRequest.warnings`・`SourceListResult.warnings_note`・`warnings_omitted_sources` | warnings・note・omitted | `SourceListResult.warnings` | 既存を広げる: 同じ結果に項目を追加する |
+
+    <!-- /table -->
+enums:
+  - name: WarningsMode
+    title: 注意の量
+    container: project_index/features/describe/types.py
+    usecase: 説明
+    summary: 引数なしの一覧に添える注意の量
+    description: '`Literal` の型エイリアス。'
+    values:
+      - value: summary
+        title: まとめる
+        description: 作業中の配信元の注意を配信元ごとに 1 行へまとめ、配信元によらない注意は 1 件 1 行で載せる
+      - value: full
+        title: 全て
+        description: 使える配信元の全ての注意を 1 件 1 行で載せる
+      - value: none
+        title: 出さない
+        description: 注意も案内も載せない

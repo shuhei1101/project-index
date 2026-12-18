@@ -31,7 +31,7 @@ functions:
       description: Markdown
     process: |-
       1. 配信元の説明書と種類のスキーマは、`outside_scope` が `True` なら先頭に `作業範囲の外（参考）` の行を置く
-      2. 使える配信元の一覧は、`作業場所: {cwd}（{配信元} のクローン本体 / ワークツリー）` の行と `| source | 権限 | description | when | 直コミット |` の表（作業中の配信元は権限に `（作業中）`。`when` 列は行を `<br>` でつなぎ、無ければ空。`直コミット` 列は `direct_commit_kinds` を `, ` でつなぎ、無ければ空）。`outside_sources` が `None` でなければ、空行・`作業範囲の外（参考）` の行・`| source | description | when |` の表を続ける（0 件は表の代わりに `なし` の行）。使える配信元が 0 件のときは、表の代わりに `使用できる配信元はありません。配信元にするときは /project-index:setup を実行します。` の行を置く。`warnings` が空でなければ、空行・`注意:` の行・警告ごとに `- {警告}` の行を続ける
+      2. 使える配信元の一覧は、`作業場所: {cwd}（{配信元} のクローン本体 / ワークツリー）` の行と `| source | 権限 | description | when | 直コミット |` の表（作業中の配信元は権限に `（作業中）`。`when` 列は行を `<br>` でつなぎ、無ければ空。`直コミット` 列は `direct_commit_kinds` を `, ` でつなぎ、無ければ空）。`outside_sources` が `None` でなければ、空行・`作業範囲の外（参考）` の行・`| source | description | when |` の表を続ける（0 件は表の代わりに `なし` の行）。使える配信元が 0 件のときは、表の代わりに `使用できる配信元はありません。配信元にするときは /project-index:setup を実行します。` の行を置く。`warnings` が空でないか `warnings_note` があれば、空行・`注意:` の行・警告ごとに `- {警告}` の行を続け、`warnings_note` があれば空行・`{案内}` の行を続ける
       3. 配信元の説明書は、`when` が空でなければ `使う場面:` の行と行ごとの `- {行}` を置いて空行を挟み、`instructions` をそのまま置き、`| kind | description |` の表を続ける（`sqlite` が真の種類は description の後ろに `（SQLite の表の行・読み取り専用）` を付ける）。`direct_commit` があれば、空行・`直コミット:` の行・`- ブランチ: {ブランチ}`・（`branches` があれば）`- 上書きできるブランチ: {, で繋いだ名前}`・`- 種類: {, で繋いだ種類}`（`metadata_only_kinds` にある種類は、種類の ID の後ろに `（メタデータだけ）` を付ける）の行を続ける。`refs` があれば `ブランチ: {,で繋いだ名前}`・`タグ: {同じ}` の行、`worktrees` があれば `| ワークツリー | ブランチ |` の表を続ける
          - 配信元の説明書の `warnings` が空でなければ、種類の表の後に空行・`注意:` の行・警告ごとに `- {警告}` の行を続ける
       4. 種類のスキーマは、`metadata` が空でなければ `| 共通のキー | 列名 |` の表を置き、```yaml でスキーマの YAML を囲む。`columns` があれば、YAML の代わりに `| 列 | 型 | 説明 |` の表と `SQLite の表の行の種類です。write_docs・delete_docs と list_changes の対象外です。` の行を置く
@@ -63,9 +63,9 @@ functions:
       - name: test_render_describe_markdown_when_warnings
         case: 正常
         summary: 注意の一覧
-        condition: sample（write・作業中）と、`warnings` に 1 件
+        condition: sample（write・作業中）と、`warnings` に 1 件。`warnings_note` を持つ一覧と持たない一覧
         mock: なし
-        expected: 表の後に `注意:` の行と `- {警告}` の行があり、`warnings` が空の一覧には `注意:` の行が無い
+        expected: 表の後に `注意:` の行と `- {警告}` の行があり、`warnings_note` を持つ一覧はその後に空行と `{案内}` の行がある。`warnings` が空で `warnings_note` も無い一覧には `注意:` の行が無い
       - name: test_render_describe_markdown_when_no_source
         case: 正常
         summary: 使える配信元が無い
@@ -103,4 +103,10 @@ functions:
         condition: '説明書の `direct_commit` が `branch: develop`・`kinds: [note, files]`・`metadata_only_kinds: [files]`'
         mock: なし
         expected: '`- 種類: note, files（メタデータだけ）` の行を出す'
+      - name: test_render_describe_markdown_when_warnings_note_only
+        case: 正常
+        summary: 警告が無く案内のみの注意
+        condition: sample（write・作業中）と、`warnings` が空で `warnings_note` を持つ
+        mock: なし
+        expected: 表の後に `注意:` の行があり、`- ` で始まる行が無く、`{案内}` の行がある
 visibility: internal

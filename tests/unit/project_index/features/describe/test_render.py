@@ -81,15 +81,41 @@ def test_render_describe_markdown_when_warnings() -> None:
         SourceAccess(source_id="sample", access="write", current=True, description="サンプル")
     ]
     warned = SourceListResult(workplace=workplace, sources=sources, warnings=["警告です"])
+    noted = SourceListResult(
+        workplace=workplace, sources=sources, warnings=["警告です"], warnings_note="案内です"
+    )
     quiet = SourceListResult(workplace=workplace, sources=sources)
     # 実行
     markdown = render_describe_markdown(warned)
+    noted_markdown = render_describe_markdown(noted)
     quiet_markdown = render_describe_markdown(quiet)
     # 検証
     lines = markdown.splitlines()
     assert lines.index("注意:") > lines.index("| sample | write（作業中） | サンプル |  |  |")
     assert "- 警告です" in lines
+    assert "案内です" not in markdown
+    noted_lines = noted_markdown.splitlines()
+    assert noted_lines[-3:] == ["- 警告です", "", "案内です"]
     assert "注意:" not in quiet_markdown
+
+
+def test_render_describe_markdown_when_warnings_note_only() -> None:
+    """警告が無く案内のみの注意（正常系）。"""
+    # 準備
+    result = SourceListResult(
+        workplace=Workplace(cwd=Path("/w/sample"), source_id="sample", worktree=None),
+        sources=[
+            SourceAccess(source_id="sample", access="write", current=True, description="サンプル")
+        ],
+        warnings_note="案内です",
+    )
+    # 実行
+    markdown = render_describe_markdown(result)
+    # 検証
+    lines = markdown.splitlines()
+    assert lines.index("注意:") > lines.index("| sample | write（作業中） | サンプル |  |  |")
+    assert not [line for line in lines if line.startswith("- ")]
+    assert "案内です" in lines
 
 
 def test_render_describe_markdown_when_no_source() -> None:

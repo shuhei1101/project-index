@@ -97,9 +97,9 @@ functions:
       description: 引数の数で決まる結果
     process: |-
       1. `kind` があって `source` が無い場合、`InvalidArgumentError`（`kind` には `source` が要ります）を送る
-      2. `source` が無い場合、作業場所の説明と使える配信元を返す（使える配信元が 0 件でも返す）。`outside_scope` が `True` なら、作業範囲の外で参照できる配信元（作業範囲の外で参照できる配信元）を `OutsideSource`（`id`・`description`・`when`）にして `outside_sources` に入れる（0 件は空のリスト）。`False` なら `outside_sources` は `None`。警告（警告の収集）を `warnings` に入れる。返す前に、使える配信元と作業範囲の外の配信元の ID を並べて、配信元の一覧.裏での確認の実行（`refresh_later`）を呼ぶ（待たない）。文書を読まないので要求のログには残さない
+      2. `source` が無い場合、作業場所の説明と使える配信元を返す（使える配信元が 0 件でも返す）。`outside_scope` が `True` なら、作業範囲の外で参照できる配信元（作業範囲の外で参照できる配信元）を `OutsideSource`（`id`・`description`・`when`）にして `outside_sources` に入れる（0 件は空のリスト）。`False` なら `outside_sources` は `None`。警告の収集（`mode` は `warnings`）の `warnings`・`note`・`omitted_sources` を `warnings`・`warnings_note`・`warnings_omitted_sources` に入れる。返す前に、使える配信元と作業範囲の外の配信元の ID を並べて、配信元の一覧.裏での確認の実行（`refresh_later`）を呼ぶ（待たない）。文書を読まないので要求のログには残さない
       3. `source` がある場合、読む場所を解く（読む場所の解決。`source`・`worktree`・`cwd`・`outside_scope`。結果の `outside_scope` は場所の `outside_scope`）。ワークツリーを読む場所は、読む場所の解決がそのワークツリーの設定から作り直した配信元を持つ
-      4. `kind` が無い場合、配信元の `excluded_rows` の行ごとに [警告の収集](id:MOD-23#functions[collect_warnings]) の手順 6 と同じ文を `warnings` に入れる。今の作業場所からの `committable_kinds` が空でなければ `direct_commit`（ブランチ・上書きできるブランチ・直コミットできる種類・そのうち本文の直コミットを断る種類）を入れ、`instructions`・`when` と、有効な文書の行ごとの種類の概要（スキーマは文書のストア.種類のスキーマ。`sqlite` を持つ行は `sqlite` を真にする）を返す。Git の配信元は、リビジョンの一覧（`commits=0`）のブランチとタグの名前を `refs`、ワークツリーの一覧を `worktrees` に入れる
+      4. `kind` が無い場合、配信元の `excluded_rows` の行ごとに [除外した行の警告](id:MOD-23#functions[excluded_row_warnings]) の文を `warnings` に入れる。今の作業場所からの `committable_kinds` が空でなければ `direct_commit`（ブランチ・上書きできるブランチ・直コミットできる種類・そのうち本文の直コミットを断る種類）を入れ、`instructions`・`when` と、有効な文書の行ごとの種類の概要（スキーマは文書のストア.種類のスキーマ。`sqlite` を持つ行は `sqlite` を真にする）を返す。Git の配信元は、リビジョンの一覧（`commits=0`）のブランチとタグの名前を `refs`、ワークツリーの一覧を `worktrees` に入れる
       5. `kind` がある場合、文書の行を引き（無ければ `UnknownKindError`、除外した行の種類なら `KindNotServedError`）、`target.config_base`（設定ファイルのフォルダ）の `schema` のファイルの内容と読んだスキーマ、行の `metadata` を返す。`schema_path` が `SchemaRef` の行は、ファイルの内容の代わりに起動時のスキーマを YAML にしたものを返す。`sqlite` を持つ行は、`schema_text` を空・`schema` を列の説明のスキーマ（`columns_schema`）・`columns` を `sqlite.columns` にして返す
     exceptions:
       - name: InvalidArgumentError
@@ -135,13 +135,13 @@ functions:
         summary: 使える配信元の一覧
         condition: '`cwd` が sample のクローン本体で、notes は `scope.read` に当たり、other は当たらない'
         mock: なし（一時フォルダの配信元）
-        expected: '`workplace` が sample のクローン本体、`sources` が sample（write・作業中）と notes（read）で、other が無い。`outside_sources` が `None`、`warnings` が空'
+        expected: '`workplace` が sample のクローン本体、`sources` が sample（write・作業中）と notes（read）で、other が無い。`outside_sources` が `None`、`warnings` が空、`warnings_note`・`warnings_omitted_sources` が `None`'
       - name: test_describe_when_warned
         case: 正常
-        summary: 使える配信元の警告を添える
-        condition: '`cwd` が sample のクローン本体で、sample の管理用の YAML に無いファイルが 1 件ある'
+        summary: 既定の `summary` で作業中の配信元の警告を 1 行にまとめて添える
+        condition: '`warnings` を省く。`cwd` が sample のクローン本体で、sample の管理用の YAML に無いファイルが 1 件ある'
         mock: なし（一時フォルダの配信元）
-        expected: '`warnings` が sample の管理用の YAML に無いファイル 1 件の文'
+        expected: '`warnings` が `sample: 管理用の YAML に無いファイル 1` の 1 件、`warnings_note` が `1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます`、`warnings_omitted_sources` が `None`'
       - name: test_describe_when_outside_list
         case: 正常
         summary: 作業範囲の外で参照できる配信元の一覧
@@ -196,15 +196,27 @@ functions:
       - name: test_describe_when_sqlite_kind
         case: 正常
         summary: SQLite の行の種類はスキーマの代わりに列の説明を返し、開けない行と上限の超過を警告する
-        condition: '`limit: 1` で 2 行の行 `notes_db` と、ファイルの無い行 `missing_db`。`kind: notes_db` と引数なしで呼ぶ'
+        condition: '`limit: 1` で 2 行の行 `notes_db` と、ファイルの無い行 `missing_db`。`kind: notes_db` と、`warnings: full` の引数なしで呼ぶ'
         mock: なし
-        expected: '`kind` を渡した呼び出しが `columns` と書き込めない旨を返し、引数なしの `warnings` に `missing_db` の開けない理由と `notes_db` の 1 行'
+        expected: '`kind` を渡した呼び出しが `columns` と書き込めない旨を返し、`warnings: full` の引数なしの `warnings` に `missing_db` の開けない理由と `notes_db` の 1 行'
       - name: test_describe_when_metadata_only_kinds
         case: 正常
         summary: 本文の直コミットを断る種類を返す
         condition: '`direct_commit.kinds` が `[note, {id: files, body: false}]` の sample で、直コミットの呼べる作業場所から `source: sample` で呼ぶ'
         mock: なし（一時フォルダの配信元）
         expected: '`direct_commit.kinds` が `[note, files]`、`metadata_only_kinds` が `[files]`'
+      - name: test_describe_when_warnings_full
+        case: 正常
+        summary: '`warnings: full` で使える配信元の全ての警告を 1 件 1 行で添える'
+        condition: '`warnings: full`。`cwd` が sample のクローン本体で、sample の管理用の YAML に無いファイルが 1 件あり、notes（作業中でない）にファイルが無い行が 1 件ある'
+        mock: なし（一時フォルダの配信元）
+        expected: '`warnings` が sample の管理用の YAML に無いファイル 1 件の文と notes のファイルが無い行 1 件の文。`warnings_note`・`warnings_omitted_sources` が `None`'
+      - name: test_describe_when_warnings_omitted
+        case: 正常
+        summary: 既定の `summary` で作業中でない配信元の警告を省き、省いた数を返す
+        condition: '`warnings` を省く。`cwd` が sample のクローン本体で、notes（作業中でない）にファイルが無い行が 1 件あり、sample に警告が無い'
+        mock: なし（一時フォルダの配信元）
+        expected: '`warnings` が空、`warnings_note` が `ほかの配信元 1 件の注意を省きました。` で始まり、`warnings_omitted_sources` が 1'
 refs:
   - to: IF-1
     type: requires

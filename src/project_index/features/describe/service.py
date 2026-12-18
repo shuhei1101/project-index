@@ -83,11 +83,16 @@ def _source_list(
     registry.refresh_later(
         [item.source_id for item in available] + [item.id for item in outside_sources or []]
     )
+    collected = collect_warnings(
+        available, registry=registry, checks=checks, terminal=terminal, mode=request.warnings
+    )
     return SourceListResult(
         workplace=describe_workplace(request.cwd, registry=registry),
         sources=available,
         outside_sources=outside_sources,
-        warnings=collect_warnings(available, registry=registry, checks=checks, terminal=terminal),
+        warnings=collected.warnings,
+        warnings_note=collected.note,
+        warnings_omitted_sources=collected.omitted_sources,
     )
 
 

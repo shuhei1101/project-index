@@ -105,7 +105,7 @@ scenarios:
       - 警告のログに old の id・設定のバージョン・サーバーが参照できるバージョンが残る
     test: test_normal_when_config_version_old
     notes:
-      知らせる経路: '古い設定の配信元は、管理の MCP の `check_project` と、『エージェントが調べる』の正常シナリオ（instructions の調査の案内を受け取る）の引数なしの `describe()` の警告でも知らせる。'
+      知らせる経路: '古い設定の配信元は、管理の MCP の `check_project` と、作業場所がその配信元の中にある引数なしの `describe()` の注意と、『エージェントが調べる』の正常シナリオ（instructions の調査の案内を受け取る）の `describe(warnings: full)` の警告でも知らせる。'
   - name: 異常シナリオ（設定の検証に失敗する）
     setup:
       - name: Mock
@@ -844,7 +844,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: サンプルの配信元
         description: YAML の文書の種類を 1 つと、SQLite の表を指す行 `notes_db` を持つ配信元
-        notes: id `sample`。`notes_db` が指す `data/notes.db` を配置しない
+        notes: id `sample`。`notes_db` が指す `data/notes.db` を配置しない。`scope.read`・`scope.write` は sample のフォルダで、エージェントの `cwd` は sample のクローン本体
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample の 1 行'
@@ -868,7 +868,7 @@ scenarios:
       <!-- /map -->
     expected:
       - sample の YAML の文書を `search_docs` で返却する
-      - '`describe()` の注意が、行 `notes_db` の id・ファイルのパス・開けない理由を返却する'
+      - '作業場所が sample の中にある `describe()` は、注意のうち sample の行に開けない SQLite の行の件数 1 を返却し、`describe(warnings: full)` の注意が行 `notes_db` の id・ファイルのパス・開けない理由を返却する'
       - '`data/notes.db` を作らない'
       - '`data/notes.db` を配置した後の次の取得で、`notes_db` の文書を返却する'
     test: test_error_when_sqlite_file_unopenable
