@@ -152,7 +152,8 @@ functions:
       10. `order_by` のキーの順に並べる（`order_by` が `None` なら `id` の昇順。`@matches` は 7 で数えた数。日時の項目の空と値が無い文書は向きによらず末尾。同じ順位は配信元の順・`id` の昇順）。`order_by` が `None` で、`filter` が `id` の `eq` の条件 1 つのときは、その `values` の順に並べる。`order_by` が `[{field: @random}]` の場合、種を `seed`、無ければ `cursor` の `cursor_extras` の `s`、無ければ `new_seed` の順で決めて結果の `seed` にし、文書ごとに `{種}\n{配信元の ID}\n{id}` を UTF-8 にした SHA-256 の 16 進数の昇順（同じ値は配信元の ID・`id` の昇順）に並べる
       11. 始まりの位置を `skip` と、`cursor` があれば続きの位置を読む（指紋は要求のハッシュ）の和にし、`limit` 件を取り出す
       12. 文書ごとに返す項目を作る
-          - `ids` は `id`、`summary` は `id` と `SUMMARY_FIELDS`、`full` はさらに `body` と全てのメタデータ。`fields` を足し `exclude_fields` を除く。`@matches` は 7 で数えた数
+          - `ids` は `id`、`summary` は `id` と `SUMMARY_FIELDS` と `RELATED_FIELD`、`full` はさらに `body` と全てのメタデータ。`fields` を足し `exclude_fields` を除く。`@matches` は 7 で数えた数
+                - `RELATED_FIELD` は、`fields` に無ければ参照先の ID の配列と `related_count` に縮め、縮めた文書があれば `notes` に `RELATED_SHRUNK_NOTE` を 1 回追加する（[量の上限への収め方](id:MOD-356-29#functions[fit_page])）
           - 本文を返す場合、`repeat_seen` が `False` で `sections`・`lines` が無いなら、会話の記録.返却済みに当たる文書の `body` を `SEEN_MARK` にする
           - `sections`・`lines` がある場合、本文を行の分割で分け、本文の範囲の選択で範囲を決める（Markdownの本文かが `False` の文書には `sections` を渡さず空の範囲にする）。`ranges` に範囲、`total_lines` に行数を入れ、本文を範囲の本文にする。`sections` で範囲が空の文書は、`False` の文書なら `{id}: YAML の文書は sections で切り出せません。lines を使用してください`、`True` の文書なら `{id}: sections に該当する見出しがありません（{sections}）` を `notes` に足す
           - `snippets` がある場合、本文の条件で抜粋の検索をし（`before`・`after` は `None` なら `context_lines`、`max_count` は `max_per_doc`、`ranges` は切り出した範囲）、`body` を返さない
@@ -366,6 +367,27 @@ functions:
         mock: なし（一時フォルダの `SeenStore`）
         expected: '`InvalidArgumentError` の違反の `path` が `cursor`、`fix` に 1 ページ目から再取得すること'
         exception: 返却済みの除外の続きで除いた文書が 1 ページ目と違う
+      - name: test_search_docs_when_related_shrunk
+        case: 正常
+        summary: 既定の関連を参照先の ID と件数に縮める
+        condition: '文書 a の `related` が b を指す 2 要素（`type` が違う）と c を指す 1 要素、文書 b は `related` なし。`view: summary` と `view: full`'
+        mock: なし
+        expected: どちらも a の `values` の `related` が `["b", "c"]`、`related_count` が 3。b の `values` に `related` が無く `related_count` が `None`。`notes` に `RELATED_SHRUNK_NOTE` が 1 つ
+        exception: '-'
+      - name: test_search_docs_when_related_fields
+        case: 正常
+        summary: 関連の詳細と除外
+        condition: 'test_search_docs_when_related_shrunk と同じ文書を `view: full`・`fields: [related]` と、`view: full`・`exclude_fields: [related]` で呼ぶ'
+        mock: なし
+        expected: 前者は a の `related` が 3 要素の `to`・`type` を持つ辞書の配列で `related_count` が `None`。後者は `related` が無い。どちらも `notes` に `RELATED_SHRUNK_NOTE` が無い
+        exception: '-'
+      - name: test_search_docs_when_related_within_max_chars
+        case: 正常
+        summary: 縮めた関連で量を数える
+        condition: '300 字の本文と、参照先 5 件のどれかを指し 100 字の `when` を持つ 45 要素の `related` を持つ文書 20 件を `view: full`・`limit: 20`・`max_chars: 20000` で呼ぶ'
+        mock: なし
+        expected: '`returned` が 20、`truncated` が `False`、`next_cursor` が `None`'
+        exception: '-'
   - name: excluded_note
     title: 除いた件数の通知
     kind: 関数

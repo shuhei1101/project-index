@@ -99,6 +99,8 @@ functions:
       description: 先頭から `max_chars` に収まる項目を作る（1 件目は収まらなくても返す）
     process: |-
       1. 先頭から `max_chars` に収まる項目を作る（1 件目は収まらなくても返す）。
+      2. 項目の `RELATED_FIELD` は、要求の `fields` に `RELATED_FIELD` が無ければ項目の値（`field_values`）の要素のうち文字列の `to` を持つ要素の `to` を出現順に重複を除いて並べた配列にし、要素の数を `related_count` にする（`_related_ids`）。要素が無い文書は `values` に `RELATED_FIELD` を配置せず、`related_count` を `None` にする。`fields` に `RELATED_FIELD` があれば要素をそのまま配置する。`max_chars` は縮めた後の値で数える
+      3. 収めた項目に `related_count` を持つ項目が 1 件以上あれば、`notes` に `RELATED_SHRUNK_NOTE` を 1 回追加する
 notes:
   配置: '`search_docs` の起点から、文書 1 件の項目の組み立てを分けて持つため'
   再利用と新規作成の判定: |-
@@ -107,6 +109,8 @@ notes:
     | `ItemBuild` | [service.py](id:MOD-55) の `_Build` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
     | `fit_page` | [service.py](id:MOD-55) の `_page` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
     | `ItemPage` | [service.py](id:MOD-55) の `_Page` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `_related_ids`（関連の参照先の ID。探した単語: related・to・参照先） | [related/graph.py](id:MOD-45) の `related_links` | 別に新規作成する | 関連の分類が検索の分類（`fields.py`・`render.py`・`service.py`）に依存しており、検索から関連へ逆向きの依存を作らないため。入力も列名の対応を適用した `field_values` の値で、`metadata` を直接読む `related_links` と違う |
+    | `RELATED_SHRUNK_NOTE`（縮めた関連の通知。探した単語: notes・通知・related） | [service.py](id:MOD-55) の `_truncated_note`・`excluded_note` | 別に新規作成する | 引数を持たない固定の文で、通知する内容も違う |
   単体テスト: このファイルの関数は [文書の検索](id:MOD-55) の部品で、単体テストは文書の検索の単体テスト（`tests/unit/project_index/features/search/test_service.py`）で確認する
 visibility: internal
 tags:
@@ -117,3 +121,10 @@ refs:
   - to: IF-2
     type: requires
     when: インターフェース定義『文書の検索』の入出力を変えるときに、この設計書の関数と型を合わせる。
+constants:
+  - name: RELATED_SHRUNK_NOTE
+    title: 縮めた関連の通知
+    container: project_index/features/search/items.py
+    usecase: 検索
+    summary: '`related` を参照先の ID と件数に縮めた結果の `notes` に追加する文'
+    value: '"related は参照先の ID と件数のみを返却しました。type・when・item は fields: [\"related\"] か trace_related で取得できます"'
