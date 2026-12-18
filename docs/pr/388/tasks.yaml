@@ -35,9 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T04:18:23.901900+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-18T04:21:17.907300+00:00'
+    updated_at: '2026-12-18T04:22:47.178219+00:00'
+    note: SC-11 の異常シナリオ（リビジョンの書き出しが上限を超える）
   - process: モック作成
     status: skipped
     reason: 画面を持たない索引のサーバーの変更
