@@ -84,3 +84,21 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-18T12:20:24.356864+00:00'
+  - page: docs/interface/IF-15.yaml
+    new: false
+    change: '正常系（SQLite のファイルを開けない）の期待値を、describe(warnings: full) で行の詳細、引数なしは件数の 1 行に合わせ、describe を呼ぶ作業場所を記載する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:45:30.058244+00:00'
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: 'documents[].sqlite.file・documents[].sqlite.limit の通知を describe(warnings: full) とし、引数なしは作業中の配信元の件数のみとする'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:45:30.058244+00:00'
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: 'SQLite の行の上限の通知を describe(warnings: full) とし、引数なしは作業中の配信元の件数のみとする'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:45:30.058244+00:00'
