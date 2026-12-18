@@ -13,7 +13,7 @@ docs:
     updated_at: '2026-12-18T04:32:44.389589+00:00'
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
-    change: 初めての commit の文書 1 件の取得の所要時間（NFR-26。同じ commit の 2 回目に対する比 2 倍以下）を追加する
+    change: 初めての commit の文書 1 件の取得の所要時間（NFR-26。同じ commit の 2 回目に対する比 2 倍以下）と、変更の後の実測を追加する
     status: done
     updated_by: planner
     updated_at: '2026-12-18T04:32:44.389589+00:00'
@@ -25,7 +25,7 @@ docs:
     updated_at: '2026-12-18T04:51:22.231757+00:00'
   - page: docs/module/MOD-356-3.py.yaml
     new: false
-    change: load_table に読み込むファイルの絞り込み（only）を追加し、commit のファイルの文字列を blob から返却する file_text を追加する
+    change: load_table に一部のファイルの読み込み（partial）を追加し、commit のファイルの文字列を blob から返却する file_text を追加する
     status: done
     updated_by: planner
     updated_at: '2026-12-18T04:51:22.231757+00:00'
