@@ -1472,7 +1472,7 @@ def test_normal_when_background_export_times_out(
     time_out_archive: Callable[..., list[str]],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """裏の書き出しが上限で止まっても配信を続け、文書の一覧は書き出さずに返し、次の文書の取得が書き出し直す（正常系）。"""
+    """裏の書き出しが上限で止まっても配信を続け、文書の取得は書き出さずに返し、次の単語での検索が書き出し直す（正常系）。"""
     # 準備
     sample = make_source("sample")
     commit = run_git(sample.folder, "rev-parse", "develop").strip()
@@ -1483,9 +1483,12 @@ def test_normal_when_background_export_times_out(
     # 実行
     status = env.call_admin("status", format="json")
     exported_before = _exported(caplog)
-    response = env.client.get("/sources/sample/docs")
-    exported_after_list = _exported(caplog)
+    # 文書の一覧より前に取得し、一覧の読み込み結果を使用せずに書き出さないことを確認する
     document = env.client.get("/sources/sample/docs/docs/doc-1.yaml")
+    exported_after_document = _exported(caplog)
+    found = env.client.get("/sources/sample/search", params={"q": "文書"})
+    exported_after_search = _exported(caplog)
+    response = env.client.get("/sources/sample/docs")
     # 検証
     stopped = [r.getMessage() for r in caplog.records if STOPPED_LINE in r.getMessage()]
     assert failed == [commit]
@@ -1497,10 +1500,13 @@ def test_normal_when_background_export_times_out(
     ] == [("sample", "serving")]
     assert status.data["exporting"] is False
     assert exported_before == []
-    assert response.status_code == 200
-    assert exported_after_list == []
     assert document.status_code == 200
-    assert len(_exported(caplog)) == 1
+    assert exported_after_document == []
+    assert found.status_code == 200
+    assert len(exported_after_search) == 1
+    assert commit in exported_after_search[0]
+    assert response.status_code == 200
+    assert _exported(caplog) == exported_after_search
 
 
 def test_normal_when_disk_storage(
