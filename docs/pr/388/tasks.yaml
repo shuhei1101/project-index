@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T04:18:23.901900+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-388-1（新規）・MOD-29・MOD-356-3・MOD-356-6・MOD-356-8・MOD-125・MOD-113
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:11.244586+00:00'
   - process: ドキュメント修正
     status: skipped
     reason: 設計書のほかに更新するページが無い

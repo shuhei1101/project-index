@@ -20,15 +20,51 @@ docs:
   - page: docs/module/MOD-29.py.yaml
     new: false
     change: ref を持つ参照先の find_page に、commit を書き出さず文書のページに該当するファイルのみを blob から取得する経路と、全文書の読み込みを必要な要求まで後回しにする方法を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:22.231757+00:00'
   - page: docs/module/MOD-356-3.py.yaml
     new: false
-    change: commit のファイルの一覧から 1 件分のファイルのみを読み込む使い方に応じて更新する
-    status: todo
+    change: load_table に読み込むファイルの絞り込み（only）を追加し、commit のファイルの文字列を blob から返却する file_text を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:22.231757+00:00'
   - page: docs/module/MOD-356-6.py.yaml
     new: false
-    change: 1 件分の読み込みの結果と全文書の読み込みの結果の保持の関係に応じて更新する
-    status: todo
+    change: 読み込まずに保持した結果を返却する peek を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:22.231757+00:00'
+  - page: docs/module/MOD-388-1.py.yaml
+    new: true
+    change: 候補のファイルのみを blob から読み込んで文書のページの文書を引き当てる revision_pages.py を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:24.410909+00:00'
+  - page: docs/module/MOD-356-8.py.yaml
+    new: false
+    change: revision_schema がスキーマと $ref の参照先を blob から読み込む
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:24.410909+00:00'
+  - page: docs/module/MOD-125.py.yaml
+    new: false
+    change: get_document の読めないファイルの理由と content を、commit を書き出さずに得る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:24.410909+00:00'
+  - page: docs/module/MOD-113.yaml
+    new: false
+    change: ファイルの分け方に revision_pages.py を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:24.410909+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: MOD-388-1 の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:24.410909+00:00'
 scope_out:
   - item: リビジョンの書き出し（state_dir/snapshots）の容量と期限の上限
     reason: 目的が違う（容量の上限）。同じ snapshot.py を対象にする
