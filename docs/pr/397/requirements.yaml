@@ -13,13 +13,13 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-4.yaml
     impact: following
-    detail: 起動後の引数なしの describe の注意（端末の設定の知らないキー・開けない SQLite の行）の期待値を、既定の絞り方とまとめ方に追随させる
+    detail: '起動後の開けない SQLite の行の注意は、既定では作業中の配信元の行に件数だけが出て、行の id・パス・理由は warnings: full で受け取る。端末の設定の知らないキーは配信元によらない注意で、既定でも出る'
     depends_on:
       - docs/scenario/SC-6.yaml
   - kind: single
     scenario: docs/scenario/SC-10.yaml
-    impact: following
-    detail: reload の後の引数なしの describe の注意の期待値を、既定の絞り方とまとめ方に追随させる
+    impact: run_only
+    detail: reload の後に載る端末の設定の知らないキーは配信元によらない注意で、既定でも出るためシナリオの記述は変えない。注意の絞り方の変更が壊しうるため実行の対象にする
     depends_on:
       - docs/scenario/SC-6.yaml
 scope_out:
