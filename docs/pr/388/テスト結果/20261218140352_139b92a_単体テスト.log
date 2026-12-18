@@ -1,0 +1,704 @@
+# 単体テストの Red（テストコードの末尾の commit 139b92a・実装の前）
+
+## ランナーでの全件実行（TP-1 TL-1 の run_runner）
+$ gh workflow run test.yml --ref fix/documents/ref-page-without-checkout -f layer=unit （以下 run_runner のとおり）
+https://github.com/shuhei1101/project-index/actions/runs/50229168306
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2141 items / 1 error
+
+==================================== ERRORS ====================================
+_ ERROR collecting tests/unit/project_index/features/documents/test_revision_pages.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_revision_pages.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_revision_pages.py:10: in <module>
+    from project_index.features.documents.revision_pages import find_revision_page, is_page_file
+E   ModuleNotFoundError: No module named 'project_index.features.documents.revision_pages'
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/documents/test_revision_pages.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 3.53s ===============================
+
+収集の誤りは、未実装のモジュール project_index.features.documents.revision_pages が無いことによる。収集の誤りで全件実行が止まるため、変更したテストファイルを手元で個別に回した出力を続ける。
+
+## 手元の個別実行（TP-1 TL-1 の run_one。/tmp/pytest-of-* の所有者が違うため --basetemp を指定）
+$ uv run pytest -v -p no:cacheprovider tests/unit/project_index/features/documents/test_revision_pages.py tests/unit/project_index/features/documents/test_store.py tests/unit/project_index/features/history/test_query.py tests/unit/project_index/features/read/test_service.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-ref-page-without-checkout/.venv/bin/python
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-ref-page-without-checkout
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 125 items / 1 error
+
+==================================== ERRORS ====================================
+_ ERROR collecting tests/unit/project_index/features/documents/test_revision_pages.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-ref-page-without-checkout/tests/unit/project_index/features/documents/test_revision_pages.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_revision_pages.py:10: in <module>
+    from project_index.features.documents.revision_pages import find_revision_page, is_page_file
+E   ModuleNotFoundError: No module named 'project_index.features.documents.revision_pages'
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/documents/test_revision_pages.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.17s ===============================
+
+$ uv run pytest -v -p no:cacheprovider --basetemp=/tmp/ai-pi388-bt tests/unit/project_index/features/documents/test_store.py tests/unit/project_index/features/history/test_query.py tests/unit/project_index/features/read/test_service.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-ref-page-without-checkout/.venv/bin/python
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-ref-page-without-checkout
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 125 items
+
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load PASSED [  0%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_cached PASSED [  1%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_table_changed PASSED [  2%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_deleted PASSED [  3%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_duplicate_id PASSED [  4%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_ref PASSED [  4%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_commit PASSED [  5%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_revision_reused PASSED [  6%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_revision_reused_after_clear PASSED [  7%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_revision_table_changed PASSED [  8%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_dates_shared_repo PASSED [  8%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_unknown_kind PASSED [  9%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_many_tables PASSED [ 10%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_blob_reader PASSED [ 11%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_get PASSED [ 12%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_get_when_missing PASSED [ 12%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_schema_when_worktree PASSED [ 13%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_schema_when_schema_ref_differs PASSED [ 14%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_schema_when_ref PASSED [ 15%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_schema_when_revision FAILED [ 16%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_schema_when_revision_shared_repo PASSED [ 16%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_row_schema PASSED [ 17%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_row_schema_when_records PASSED [ 18%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_row_schema_when_records_defs PASSED [ 19%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_row_schema_when_items_missing PASSED [ 20%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_row_schema_when_many_documents PASSED [ 20%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_invalidate PASSED [ 21%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_invalidate_when_many_worktrees PASSED [ 22%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_location PASSED [ 23%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_location_when_worktree PASSED [ 24%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_location_when_ref PASSED [ 24%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_file_updated_when_ref PASSED [ 25%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_file_updated_when_ref_and_no_dates PASSED [ 26%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_file_updated_when_not_git PASSED [ 27%]
+tests/unit/project_index/features/documents/test_store.py::test_store_schema_when_paths_base_set PASSED [ 28%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_has_worktree PASSED [ 28%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_worktree_cached PASSED [ 29%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_worktree_file_added PASSED [ 30%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_worktree_concurrent PASSED [ 31%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_schema_when_startup_cached PASSED [ 32%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_worktrees_over_keep PASSED [ 32%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_schema_when_cleared_during_resolve PASSED [ 33%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_background PASSED [ 34%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_from_blobs PASSED [ 35%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_from_blobs_symlink PASSED [ 36%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_from_blobs_not_utf8 PASSED [ 36%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_collected_reused PASSED [ 37%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_revision_load_reused PASSED [ 38%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_revision_loads_over_keep PASSED [ 39%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_revision_load_files_given PASSED [ 40%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page[ref-page_path] PASSED [ 40%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page[ref-file_path] PASSED [ 41%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page[ref-body_path] PASSED [ 42%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page[ref-doc_id] PASSED [ 43%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page[ref-missing] PASSED [ 44%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page[worktree-page_path] PASSED [ 44%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page[worktree-file_path] PASSED [ 45%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page[worktree-body_path] PASSED [ 46%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page[worktree-doc_id] PASSED [ 47%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page[worktree-missing] PASSED [ 48%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page_when_revision_not_loaded FAILED [ 48%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page_when_revision_missing FAILED [ 49%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page_when_revision_loaded FAILED [ 50%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_file_text_when_ref FAILED [ 51%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_file_text FAILED [ 52%]
+tests/unit/project_index/features/documents/test_store.py::test_document_store_file_updated_when_ref_and_path_only FAILED [ 52%]
+tests/unit/project_index/features/documents/test_store.py::test_load_when_sqlite_rows PASSED [ 53%]
+tests/unit/project_index/features/documents/test_store.py::test_load_when_sqlite_unopenable PASSED [ 54%]
+tests/unit/project_index/features/history/test_query.py::test_resolve_ref PASSED [ 55%]
+tests/unit/project_index/features/history/test_query.py::test_resolve_ref_when_date_cached PASSED [ 56%]
+tests/unit/project_index/features/history/test_query.py::test_resolve_ref_when_date PASSED [ 56%]
+tests/unit/project_index/features/history/test_query.py::test_resolve_ref_when_not_found PASSED [ 57%]
+tests/unit/project_index/features/history/test_query.py::test_resolve_ref_when_before_first PASSED [ 58%]
+tests/unit/project_index/features/history/test_query.py::test_list_refs PASSED [ 59%]
+tests/unit/project_index/features/history/test_query.py::test_list_refs_when_not_git PASSED [ 60%]
+tests/unit/project_index/features/history/test_query.py::test_changed_files PASSED [ 60%]
+tests/unit/project_index/features/history/test_query.py::test_changed_files_when_work_tree PASSED [ 61%]
+tests/unit/project_index/features/history/test_query.py::test_changed_files_when_pathspec PASSED [ 62%]
+tests/unit/project_index/features/history/test_query.py::test_file_dates PASSED [ 63%]
+tests/unit/project_index/features/history/test_query.py::test_file_dates_when_pathspec FAILED [ 64%]
+tests/unit/project_index/features/history/test_query.py::test_file_dates_when_merge PASSED [ 64%]
+tests/unit/project_index/features/history/test_query.py::test_commit_date PASSED [ 65%]
+tests/unit/project_index/features/history/test_query.py::test_co_changed_files PASSED [ 66%]
+tests/unit/project_index/features/history/test_query.py::test_read_file_at PASSED [ 67%]
+tests/unit/project_index/features/history/test_query.py::test_read_file_at_when_missing PASSED [ 68%]
+tests/unit/project_index/features/history/test_query.py::test_file_entry PASSED [ 68%]
+tests/unit/project_index/features/history/test_query.py::test_file_entry_when_symlink PASSED [ 69%]
+tests/unit/project_index/features/history/test_query.py::test_file_entry_when_missing PASSED [ 70%]
+tests/unit/project_index/features/history/test_query.py::test_list_commits PASSED [ 71%]
+tests/unit/project_index/features/history/test_query.py::test_list_commits_when_merge PASSED [ 72%]
+tests/unit/project_index/features/history/test_query.py::test_list_worktrees PASSED [ 72%]
+tests/unit/project_index/features/history/test_query.py::test_export_paths_at PASSED [ 73%]
+tests/unit/project_index/features/read/test_service.py::test_get_source_config PASSED [ 74%]
+tests/unit/project_index/features/read/test_service.py::test_get_source_config_when_no_decisions PASSED [ 75%]
+tests/unit/project_index/features/read/test_service.py::test_get_source_config_when_diff[written] PASSED [ 76%]
+tests/unit/project_index/features/read/test_service.py::test_get_source_config_when_diff[default] PASSED [ 76%]
+tests/unit/project_index/features/read/test_service.py::test_get_source_config_when_metadata_only_kinds[metadata_only] PASSED [ 77%]
+tests/unit/project_index/features/read/test_service.py::test_get_source_config_when_metadata_only_kinds[no_direct_commit] PASSED [ 78%]
+tests/unit/project_index/features/read/test_service.py::test_get_source_config_when_schemas PASSED [ 79%]
+tests/unit/project_index/features/read/test_service.py::test_list_documents PASSED [ 80%]
+tests/unit/project_index/features/read/test_service.py::test_list_documents_when_values PASSED [ 80%]
+tests/unit/project_index/features/read/test_service.py::test_list_documents_when_common_keys PASSED [ 81%]
+tests/unit/project_index/features/read/test_service.py::test_list_documents_kind_title PASSED [ 82%]
+tests/unit/project_index/features/read/test_service.py::test_list_documents_when_search_excluded PASSED [ 83%]
+tests/unit/project_index/features/read/test_service.py::test_list_documents_when_ref_and_search_excluded PASSED [ 84%]
+tests/unit/project_index/features/read/test_service.py::test_list_documents_when_common_keys_mismatch PASSED [ 84%]
+tests/unit/project_index/features/read/test_service.py::test_common_keys_of PASSED [ 85%]
+tests/unit/project_index/features/read/test_service.py::test_common_keys_of_when_mismatch PASSED [ 86%]
+tests/unit/project_index/features/read/test_service.py::test_get_document PASSED [ 87%]
+tests/unit/project_index/features/read/test_service.py::test_get_document_item_versions PASSED [ 88%]
+tests/unit/project_index/features/read/test_service.py::test_get_document_when_body_path PASSED [ 88%]
+tests/unit/project_index/features/read/test_service.py::test_get_document_kind_title PASSED [ 89%]
+tests/unit/project_index/features/read/test_service.py::test_get_document_when_doc_id PASSED [ 90%]
+tests/unit/project_index/features/read/test_service.py::test_get_document_when_converter PASSED [ 91%]
+tests/unit/project_index/features/read/test_service.py::test_get_document_when_yaml_broken PASSED [ 92%]
+tests/unit/project_index/features/read/test_service.py::test_get_document_when_not_utf8 PASSED [ 92%]
+tests/unit/project_index/features/read/test_service.py::test_get_document_when_ref_and_no_dates PASSED [ 93%]
+tests/unit/project_index/features/read/test_service.py::test_get_document_when_ref_and_yaml_broken FAILED [ 94%]
+tests/unit/project_index/features/read/test_service.py::test_get_document_when_not_found PASSED [ 95%]
+tests/unit/project_index/features/read/test_service.py::test_list_decisions PASSED [ 96%]
+tests/unit/project_index/features/read/test_service.py::test_get_decision PASSED [ 96%]
+tests/unit/project_index/features/read/test_service.py::test_get_decision_when_ambiguous PASSED [ 97%]
+tests/unit/project_index/features/read/test_service.py::test_get_decision_when_invalid_id PASSED [ 98%]
+tests/unit/project_index/features/read/test_service.py::test_get_document_when_doc_id_not_found PASSED [ 99%]
+tests/unit/project_index/features/read/test_service.py::test_get_document_when_sqlite_row PASSED [100%]
+
+=================================== FAILURES ===================================
+___________________ test_document_store_schema_when_revision ___________________
+
+git_repo = <function git_repo.<locals>._create at 0x74f0af6305c0>
+write_files = <function write_files.<locals>._write at 0x74f0af630ca0>
+run_git = <function run_git.<locals>._run at 0x74f0af6303b0>
+make_source_config = <function make_source_config.<locals>._make at 0x74f0af630460>
+make_served_source = <function make_served_source.<locals>._make at 0x74f0af631010>
+make_target = <function make_target.<locals>._make at 0x74f0af630250>
+document_store = <project_index.features.documents.store.DocumentStore object at 0x74f0af628af0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74f0af7aa5d0>
+
+    def test_document_store_schema_when_revision(
+        git_repo: Callable[..., Path],
+        write_files: Callable[[Path, dict[str, str]], None],
+        run_git: Callable[..., str],
+        make_source_config: Callable[..., SourceConfig],
+        make_served_source: Callable[..., ServedSource],
+        make_target: Callable[..., Target],
+        document_store: DocumentStore,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """リビジョンのスキーマは commit でキャッシュし、書き出さない（正常系）。"""
+        # 準備
+        root = git_repo(
+            {"rules/a.yaml": "id: a\n", "schemas/rule.schema.yaml": "type: object\nrequired: [id]\n"}
+        )
+        first = run_git(root, "rev-parse", "HEAD").strip()
+        write_files(root, {"schemas/rule.schema.yaml": "type: object\nrequired: [id, name]\n"})
+        source = _git_source(root, root, make_source_config, make_served_source)
+        target = make_target(source, ref="develop", commit=first)
+        calls: list[str] = []
+        original = document_store.snapshots.checkout
+    
+        def recording(repo_root: Path, commit: str) -> Path:
+            calls.append(commit)
+            return original(repo_root, commit)
+    
+        monkeypatch.setattr(document_store.snapshots, "checkout", recording)
+        # 実行
+        results = [document_store.schema(target, "rules"), document_store.schema(target, "rules")]
+        # 検証
+        assert [result["required"] for result in results] == [["id"], ["id"]]
+>       assert calls == []
+E       AssertionError: assert ['2092303ca66...95a272adfb73'] == []
+E         
+E         Left contains one more item: '2092303ca660286254051e3c4e5d95a272adfb73'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     '2092303ca660286254051e3c4e5d95a272adfb73',
+E         + ]
+
+tests/unit/project_index/features/documents/test_store.py:758: AssertionError
+____________ test_document_store_find_page_when_revision_not_loaded ____________
+
+git_repo = <function git_repo.<locals>._create at 0x74f0af52fed0>
+run_git = <function run_git.<locals>._run at 0x74f0af52f3d0>
+make_source_config = <function make_source_config.<locals>._make at 0x74f0af52f270>
+make_served_source = <function make_served_source.<locals>._make at 0x74f0af52f690>
+make_target = <function make_target.<locals>._make at 0x74f0af52eb90>
+document_store = <project_index.features.documents.store.DocumentStore object at 0x74f0af52a7b0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74f0af67f000>
+
+    def test_document_store_find_page_when_revision_not_loaded(
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        make_source_config: Callable[..., SourceConfig],
+        make_served_source: Callable[..., ServedSource],
+        make_target: Callable[..., Target],
+        document_store: DocumentStore,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """読み込みの結果を保持していない commit でも書き出さず全文書を読み込まない（正常系）。"""
+        # 準備
+        root = git_repo(PAGE_FILES)
+        head = run_git(root, "rev-parse", "HEAD").strip()
+        source = _git_source(root, root, make_source_config, make_served_source)
+        target = make_target(source, ref="develop", commit=head)
+        checkouts = _recording_checkout(monkeypatch)
+        gets = _count_calls(monkeypatch, revision_loads_module.RevisionLoads, "get")
+        # 実行
+        found = document_store.find_page(target, "rules/a")
+        # 検証
+        assert found is not None
+        assert found.path == "rules/a.yaml"
+>       assert checkouts == []
+E       AssertionError: assert ['c7625dfd483...026e2574f5a1'] == []
+E         
+E         Left contains one more item: 'c7625dfd4833c75446015ec2143c026e2574f5a1'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'c7625dfd4833c75446015ec2143c026e2574f5a1',
+E         + ]
+
+tests/unit/project_index/features/documents/test_store.py:1745: AssertionError
+_____________ test_document_store_find_page_when_revision_missing ______________
+
+git_repo = <function git_repo.<locals>._create at 0x74f0af24c7d0>
+run_git = <function run_git.<locals>._run at 0x74f0af52fcc0>
+make_source_config = <function make_source_config.<locals>._make at 0x74f0af24d220>
+make_served_source = <function make_served_source.<locals>._make at 0x74f0af24d4e0>
+make_target = <function make_target.<locals>._make at 0x74f0af24d6f0>
+document_store = <project_index.features.documents.store.DocumentStore object at 0x74f0af25da90>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74f0af6e75b0>
+
+    def test_document_store_find_page_when_revision_missing(
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        make_source_config: Callable[..., SourceConfig],
+        make_served_source: Callable[..., ServedSource],
+        make_target: Callable[..., Target],
+        document_store: DocumentStore,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """無いパスは全文書を blob から読み込んで確認する（正常系）。"""
+        # 準備
+        root = git_repo(PAGE_FILES)
+        head = run_git(root, "rev-parse", "HEAD").strip()
+        source = _git_source(root, root, make_source_config, make_served_source)
+        target = make_target(source, ref="develop", commit=head)
+        checkouts = _recording_checkout(monkeypatch)
+        collected = _recording_collect_files(monkeypatch)
+        # 実行
+        found = document_store.find_page(target, "no/such")
+        collected_after_find = list(collected)
+        loaded = document_store.load(target, from_blobs=True)
+        # 検証
+        assert found is None
+>       assert checkouts == []
+E       AssertionError: assert ['c7625dfd483...026e2574f5a1'] == []
+E         
+E         Left contains one more item: 'c7625dfd4833c75446015ec2143c026e2574f5a1'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'c7625dfd4833c75446015ec2143c026e2574f5a1',
+E         + ]
+
+tests/unit/project_index/features/documents/test_store.py:1772: AssertionError
+______________ test_document_store_find_page_when_revision_loaded ______________
+
+git_repo = <function git_repo.<locals>._create at 0x74f0af24d590>
+run_git = <function run_git.<locals>._run at 0x74f0af24d2d0>
+make_source_config = <function make_source_config.<locals>._make at 0x74f0af24e400>
+make_served_source = <function make_served_source.<locals>._make at 0x74f0af24e6c0>
+make_target = <function make_target.<locals>._make at 0x74f0af24e8d0>
+document_store = <project_index.features.documents.store.DocumentStore object at 0x74f0af25e7b0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74f0af6e5010>
+
+    def test_document_store_find_page_when_revision_loaded(
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        make_source_config: Callable[..., SourceConfig],
+        make_served_source: Callable[..., ServedSource],
+        make_target: Callable[..., Target],
+        document_store: DocumentStore,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """保持した読み込みの結果があれば索引で引く（正常系）。"""
+        # 準備
+        root = git_repo(PAGE_FILES)
+        head = run_git(root, "rev-parse", "HEAD").strip()
+        source = _git_source(root, root, make_source_config, make_served_source)
+        target = make_target(source, ref="develop", commit=head)
+        document_store.load(target)
+>       calls = _count_calls(monkeypatch, store_module, "find_revision_page")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/documents/test_store.py:1793: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74f0af6e5010>
+module = <module 'project_index.features.documents.store' from '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-ref-page-without-checkout/src/project_index/features/documents/store.py'>
+name = 'find_revision_page'
+
+    def _count_calls(monkeypatch: pytest.MonkeyPatch, module: ModuleType, name: str) -> list[object]:
+        """モジュールの関数を本物を包んで差し替え、呼ばれた引数の並びを返す。"""
+        calls: list[object] = []
+>       original = getattr(module, name)
+                   ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'project_index.features.documents.store' has no attribute 'find_revision_page'
+
+tests/unit/project_index/features/documents/test_store.py:1181: AttributeError
+____________________ test_document_store_file_text_when_ref ____________________
+
+git_repo = <function git_repo.<locals>._create at 0x74f0af24f480>
+run_git = <function run_git.<locals>._run at 0x74f0af24e610>
+write_files = <function write_files.<locals>._write at 0x74f0af24f530>
+make_source_config = <function make_source_config.<locals>._make at 0x74f0af24f690>
+make_served_source = <function make_served_source.<locals>._make at 0x74f0af24f8a0>
+make_target = <function make_target.<locals>._make at 0x74f0af24fab0>
+document_store = <project_index.features.documents.store.DocumentStore object at 0x74f0af25efd0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74f0af5a4bb0>
+
+    def test_document_store_file_text_when_ref(
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        write_files: Callable[[Path, dict[str, str]], None],
+        make_source_config: Callable[..., SourceConfig],
+        make_served_source: Callable[..., ServedSource],
+        make_target: Callable[..., Target],
+        document_store: DocumentStore,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """リビジョンのファイルを書き出さずに返却する（正常系）。"""
+        # 準備
+        root = git_repo({"rules/a.yaml": "id: a\n"})
+        head = run_git(root, "rev-parse", "HEAD").strip()
+        write_files(root, {"rules/a.yaml": "id: changed\n"})
+        source = _git_source(root, root, make_source_config, make_served_source)
+        target = make_target(source, ref="develop", commit=head)
+        checkouts = _recording_checkout(monkeypatch)
+        # 実行
+        texts = [
+>           document_store.file_text(target, "rules/a.yaml"),
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+            document_store.file_text(target, "no/such.yaml"),
+        ]
+E       AttributeError: 'DocumentStore' object has no attribute 'file_text'
+
+tests/unit/project_index/features/documents/test_store.py:1822: AttributeError
+________________________ test_document_store_file_text _________________________
+
+tmp_path = PosixPath('/tmp/ai-pi388-bt/test_document_store_file_text0')
+write_files = <function write_files.<locals>._write at 0x74f0af24f110>
+make_source_config = <function make_source_config.<locals>._make at 0x74f0af28c1a0>
+make_served_source = <function make_served_source.<locals>._make at 0x74f0af28c300>
+make_target = <function make_target.<locals>._make at 0x74f0af28c510>
+document_store = <project_index.features.documents.store.DocumentStore object at 0x74f0af25f390>
+
+    def test_document_store_file_text(
+        tmp_path: Path,
+        write_files: Callable[[Path, dict[str, str]], None],
+        make_source_config: Callable[..., SourceConfig],
+        make_served_source: Callable[..., ServedSource],
+        make_target: Callable[..., Target],
+        document_store: DocumentStore,
+    ) -> None:
+        """読むフォルダのファイルを返却する（正常系）。"""
+        # 準備
+        root = tmp_path / "ws"
+        write_files(root, {"rules/a.yaml": "id: a\n"})
+        (root / "rules" / "b.yaml").write_bytes(b"\xff\xfe\x00")
+        source = make_served_source(root=root, config=make_source_config(documents=[RULES_TABLE]))
+        target = make_target(source)
+        # 実行
+        texts = [
+>           document_store.file_text(target, "rules/a.yaml"),
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+            document_store.file_text(target, "rules/b.yaml"),
+            document_store.file_text(target, "no/such.yaml"),
+        ]
+E       AttributeError: 'DocumentStore' object has no attribute 'file_text'
+
+tests/unit/project_index/features/documents/test_store.py:1847: AttributeError
+___________ test_document_store_file_updated_when_ref_and_path_only ____________
+
+git_repo = <function git_repo.<locals>._create at 0x74f0af28ce00>
+commit_all = <function commit_all.<locals>._commit at 0x74f0af28d010>
+make_source_config = <function make_source_config.<locals>._make at 0x74f0af28d220>
+make_served_source = <function make_served_source.<locals>._make at 0x74f0af28d430>
+make_target = <function make_target.<locals>._make at 0x74f0af28d640>
+document_store = <project_index.features.documents.store.DocumentStore object at 0x74f0af25f610>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74f0af5a5e10>
+
+    def test_document_store_file_updated_when_ref_and_path_only(
+        git_repo: Callable[..., Path],
+        commit_all: Callable[..., str],
+        make_source_config: Callable[..., SourceConfig],
+        make_served_source: Callable[..., ServedSource],
+        make_target: Callable[..., Target],
+        document_store: DocumentStore,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """リビジョンの日時をそのファイルのみで求める（正常系）。"""
+        # 準備
+        root = git_repo({"rules/a.yaml": "id: a\n"}, date=OCT_01)
+        head = commit_all(root, {"rules/b.yaml": "id: b\n"}, date=OCT_03)
+        source = _git_source(root, root, make_source_config, make_served_source)
+        target = make_target(source, ref="develop", commit=head)
+        pathspecs: list[object] = []
+        real = query_module.file_dates
+    
+        def recording(work_root: Path, **kwargs: object) -> object:
+            pathspecs.append(kwargs.get("pathspec"))
+            return cast("Callable[..., object]", real)(work_root, **kwargs)
+    
+        monkeypatch.setattr(dates_cache_module, "file_dates", recording)
+        # 実行
+        result = document_store.file_updated(target, "rules/a.yaml")
+        # 検証
+        assert result == datetime.fromisoformat(OCT_01)
+>       assert pathspecs == [["rules/a.yaml"]]
+E       AssertionError: assert [None] == [['rules/a.yaml']]
+E         
+E         At index 0 diff: None != ['rules/a.yaml']
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E         +     None,
+E         -     [...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/features/documents/test_store.py:1882: AssertionError
+________________________ test_file_dates_when_pathspec _________________________
+
+git_repo = <function git_repo.<locals>._create at 0x74f0af2841a0>
+commit_all = <function commit_all.<locals>._commit at 0x74f0af284880>
+
+    def test_file_dates_when_pathspec(
+        git_repo: Callable[..., Path], commit_all: Callable[..., str]
+    ) -> None:
+        """絞ったパスのファイルのみ（正常系）。"""
+        # 準備
+        root = git_repo({"a.yaml": "a: 1\n"}, date=OCT_01)
+        commit_all(root, {"b.yaml": "b: 1\n"}, date=OCT_03)
+        commit_all(root, {"a.yaml": "a: 2\n"}, date=OCT_05)
+        # 実行
+>       result = file_dates(root, pathspec=["a.yaml"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/history/test_query.py:235: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/project_index/features/history/query.py:191: in file_dates
+    output = _text(args, work_root)
+             ^^^^^^^^^^^^^^^^^^^^^^
+src/project_index/features/history/query.py:49: in _text
+    output = run_git(args, cwd=cwd)
+             ^^^^^^^^^^^^^^^^^^^^^^
+src/project_index/integrations/git.py:59: in run_git
+    completed = subprocess.run(  # noqa: S603
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/subprocess.py:554: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/subprocess.py:1038: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Popen: returncode: None args: ['git', '-c', 'core.quotepath=off', 'log', '-...>
+args = ['git', '-c', 'core.quotepath=off', 'log', '--format=%x00%cI', '--name-only', ...]
+executable = b'git', preexec_fn = None, close_fds = True, pass_fds = ()
+cwd = PosixPath('/tmp/ai-pi388-bt/test_file_dates_when_pathspec0/repo')
+env = {'AI_AGENT': 'claude-code_2-1-352_agent', 'AI_MONITOR_AGENT': 'planner', 'AI_MONITOR_API_COST_NO_CONFIRM_MAX_JPY': '1000', 'AI_MONITOR_HOME': '/home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop', ...}
+startupinfo = None, creationflags = 0, shell = False, p2cread = 12
+p2cwrite = -1, c2pread = 13, c2pwrite = 14, errread = 15, errwrite = 16
+restore_signals = True, gid = None, gids = None, uid = None, umask = -1
+start_new_session = False, process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       restore_signals,
+                       gid, gids, uid, umask,
+                       start_new_session, process_group):
+        """Execute program (POSIX version)"""
+    
+        if isinstance(args, (str, bytes)):
+            args = [args]
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = [args]
+        else:
+            args = list(args)
+    
+        if shell:
+            # On Android the default shell is at '/system/bin/sh'.
+            unix_shell = ('/system/bin/sh' if
+                      hasattr(sys, 'getandroidapilevel') else '/bin/sh')
+            args = [unix_shell, "-c"] + args
+            if executable:
+                args[0] = executable
+    
+        if executable is None:
+            executable = args[0]
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        if (_USE_POSIX_SPAWN
+                and os.path.dirname(executable)
+                and preexec_fn is None
+                and (not close_fds or _HAVE_POSIX_SPAWN_CLOSEFROM)
+                and not pass_fds
+                and cwd is None
+                and (p2cread == -1 or p2cread > 2)
+                and (c2pwrite == -1 or c2pwrite > 2)
+                and (errwrite == -1 or errwrite > 2)
+                and not start_new_session
+                and process_group == -1
+                and gid is None
+                and gids is None
+                and uid is None
+                and umask < 0):
+            self._posix_spawn(args, executable, env, restore_signals, close_fds,
+                              p2cread, p2cwrite,
+                              c2pread, c2pwrite,
+                              errread, errwrite)
+            return
+    
+        orig_executable = executable
+    
+        # For transferring possible exec failure from child to parent.
+        # Data format: "exception name:hex errno:description"
+        # Pickle is not used; it is complex and involves memory allocation.
+        errpipe_read, errpipe_write = os.pipe()
+        # errpipe_write must not be in the standard io 0, 1, or 2 fd range.
+        low_fds_to_close = []
+        while errpipe_write < 3:
+            low_fds_to_close.append(errpipe_write)
+            errpipe_write = os.dup(errpipe_write)
+        for low_fd in low_fds_to_close:
+            os.close(low_fd)
+        try:
+            try:
+                # We must avoid complex work that could involve
+                # malloc or free in the child process to avoid
+                # potential deadlocks, thus we do all this here.
+                # and pass it to fork_exec()
+    
+                if env is not None:
+                    env_list = []
+                    for k, v in env.items():
+                        k = os.fsencode(k)
+                        if b'=' in k:
+                            raise ValueError("illegal environment variable name")
+                        env_list.append(k + b'=' + os.fsencode(v))
+                else:
+                    env_list = None  # Use execv instead of execve.
+                executable = os.fsencode(executable)
+                if os.path.dirname(executable):
+                    executable_list = (executable,)
+                else:
+                    # This matches the behavior of os._execvpe().
+                    executable_list = tuple(
+                        os.path.join(os.fsencode(dir), executable)
+                        for dir in os.get_exec_path(env))
+                fds_to_keep = set(pass_fds)
+                fds_to_keep.add(errpipe_write)
+>               self.pid = _fork_exec(
+                        args, executable_list,
+                        close_fds, tuple(sorted(map(int, fds_to_keep))),
+                        cwd, env_list,
+                        p2cread, p2cwrite, c2pread, c2pwrite,
+                        errread, errwrite,
+                        errpipe_read, errpipe_write,
+                        restore_signals, start_new_session,
+                        process_group, gid, gids, uid, umask,
+                        preexec_fn)
+E                       TypeError: expected str, bytes or os.PathLike object, not list
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/subprocess.py:1919: TypeError
+__________________ test_get_document_when_ref_and_yaml_broken __________________
+
+make_view_env = <function make_view_env.<locals>._make at 0x74f0af2fdd20>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74f0af2d4830>
+
+    def test_get_document_when_ref_and_yaml_broken(
+        make_view_env: Callable[..., SimpleNamespace],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """リビジョンにだけある読み込めない YAML（正常系）。"""
+        # 準備（作業ツリーに design/broken.yaml は無い）
+        env = make_view_env(NOTES_FILES, tables=NOTES_TABLES, schemas={"rules": {"type": "object"}})
+        target = dataclasses.replace(_target(env), ref="feature")
+        problem = LoadProblem(
+            path="design/broken.yaml", reason="unreadable", detail="broken", line=1, column=4
+        )
+        store = env.handlers.store
+    
+        def find_page(*_args: object, **_kwargs: object) -> None:
+            return None
+    
+        def load(*_args: object, **_kwargs: object) -> LoadResult:
+            return LoadResult(problems=[problem])
+    
+        def file_updated(*_args: object) -> datetime:
+            return REVISION_TIME
+    
+        def file_text(*_args: object) -> str:
+            return "id: [D-1\n"
+    
+        monkeypatch.setattr(store, "find_page", find_page)
+        monkeypatch.setattr(store, "load", load)
+        monkeypatch.setattr(store, "file_updated", file_updated)
+>       monkeypatch.setattr(store, "file_text", file_text)
+E       AttributeError: <project_index.features.documents.store.DocumentStore object at 0x74f0af29e030> has no attribute 'file_text'
+
+tests/unit/project_index/features/read/test_service.py:639: AttributeError
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_schema_when_revision
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page_when_revision_not_loaded
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page_when_revision_missing
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page_when_revision_loaded
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_file_text_when_ref
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_file_text
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_file_updated_when_ref_and_path_only
+FAILED tests/unit/project_index/features/history/test_query.py::test_file_dates_when_pathspec
+FAILED tests/unit/project_index/features/read/test_service.py::test_get_document_when_ref_and_yaml_broken
+======================== 9 failed, 116 passed in 1.67s =========================
+
+## fail の理由
+- test_revision_pages.py: revision_pages.py（MOD-388-1）が未実装
+- test_document_store_schema_when_revision: スキーマを書き出しから読む（blob から読む実装が無い）
+- test_document_store_find_page_when_revision_not_loaded・_missing: find_page が書き出して全文書を読む（候補のファイルの blob の読み込みが無い）
+- test_document_store_find_page_when_revision_loaded: store に find_revision_page が無い
+- test_document_store_file_text・_when_ref: DocumentStore.file_text が無い
+- test_document_store_file_updated_when_ref_and_path_only: path_dates が無く全履歴の日時を求める（pathspec が None）
+- test_file_dates_when_pathspec: file_dates の pathspec がパスの並びを受けない
+- test_get_document_when_ref_and_yaml_broken: DocumentStore.file_text が無い
+- 実装の前から pass したテスト: 無し（追加・変更したテストは全て fail）
