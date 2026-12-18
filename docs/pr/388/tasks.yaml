@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T05:10:31.660265+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: test_get_document.py・test_get_source_config.py の 504 のテストを正常系へ改めた。実行範囲の 7 ファイルで 123 件 pass
+    updated_by: planner
+    updated_at: '2026-12-18T05:22:54.689227+00:00'
