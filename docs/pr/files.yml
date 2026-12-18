@@ -2518,3 +2518,9 @@ files:
   tags:
   - topic:pr
   - pr:396
+- path: 397/README.md
+  name: 'PR #397 目次と概要'
+  description: 'PR #397「引数なしの describe が返す注意を作業場所で修正できる配信元に絞って配信元ごとに 1 行へまとめ、引数 warnings で詳細を取得可能にする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:397
