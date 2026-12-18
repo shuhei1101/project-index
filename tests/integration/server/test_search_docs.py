@@ -2347,8 +2347,8 @@ RELATED_ELEMENTS = [
 
 def _bullets(markdown: str, doc_id: str) -> list[str]:
     """`view: full` の Markdown から、文書の項目の箇条書きの行（本文の前の行）を返す。"""
-    for block in re.findall(r"<document[^>]*>\n(.*?)</document>", markdown, flags=re.S):
-        lines = block.split("\n\n", 1)[0].splitlines()
+    for match in re.finditer(r"<document[^>]*>\n(.*?)</document>", markdown, flags=re.S):
+        lines = str(match.group(1)).split("\n\n", 1)[0].splitlines()
         if f"- id: {doc_id}" in lines:
             return lines
     return []
