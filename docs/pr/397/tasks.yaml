@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T12:13:45.212854+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: docs/guide/文書のMCP.md の describe の warnings の記載
+    updated_by: planner
+    updated_at: '2026-12-18T12:20:26.936727+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
