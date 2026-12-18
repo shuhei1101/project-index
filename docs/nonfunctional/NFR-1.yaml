@@ -480,7 +480,7 @@ requirements:
     source: https://github.com/shuhei1101/project-index/issues/386
     value: '2'
     unit: 倍（同じ commit の 2 回目の取得に対する比）
-    measurement: 配信元 aituber のみの端末の設定のプロセスと、端末の設定の全ての配信元を配信するプロセスで、aituber の作業ブランチで commit を新規作成し、`ref` にその commit を指して `docs/pr/{番号}/tasks.yaml` を 2 回続けて取得し、1 回目と 2 回目の所要時間を測る。3 つの commit で繰り返し、比の最大を取る
+    measurement: 配信元 aituber のみの端末の設定のプロセスと、端末の設定の全ての配信元を配信するプロセスで、aituber の作業ブランチで commit を新規作成し、`ref` にその commit を指して `docs/pr/{番号}/tasks.yaml` と、管理用の YAML の行を `id` で指す `files.yaml`（`id=README.md`）をそれぞれ 2 回続けて取得し、1 回目と 2 回目の所要時間を測る。3 つの commit で繰り返し、比の最大を取る。起動直後の配信元の再読み込み（ログの `project_index.reload`）が終わってから測る
     breakdown:
       - part: 変更の前（全配信元のプロセス）
         value: 8.9〜9.5 秒 / 0.3 秒
@@ -506,6 +506,12 @@ requirements:
       - part: 変更の後（aituber のみのプロセス）
         value: 0.10〜0.15 秒 / 0.08〜0.12 秒
         notes: 1 回目 / 2 回目。最大 1.83 倍。commit の書き出しは 0 回
+      - part: 変更の後（`files.yaml` の `id=README.md`・全配信元のプロセス）
+        value: 0.040〜0.046 秒 / 0.026〜0.032 秒
+        notes: 1 回目 / 2 回目。最大 1.64 倍（6 commit）。直下の `files.yaml` は 46 行。再読み込みと重なった 3 回は 2.2〜6.3 倍で、1 回目と 2 回目がともに遅れた（0.44 秒 / 0.20 秒）
+      - part: 変更の後（`files.yaml` の `id=README.md`・aituber のみのプロセス）
+        value: 0.040〜0.069 秒 / 0.027〜0.040 秒
+        notes: 1 回目 / 2 回目。最大 1.77 倍（8 commit）。commit の書き出しは 0 回。同じ端末で全配信元のプロセスが再読み込み中の 1 回は 2.17 倍（0.061 秒 / 0.028 秒）
     rationale: 1 回目に増えるのは、commit のファイルの一覧と、文書・本文・種類のスキーマのファイルの blob の読み込みと、候補のファイルに絞ったファイルの日時のみで、2 回目の取得と同じ桁に収まる。端末の負荷で秒数が揺れるため、同じプロセスで続けて測った 2 回目に対する比で決める
     overflow: 超えても止めない。dev-docs の画面の表示が遅れる
 id: NFR-1
