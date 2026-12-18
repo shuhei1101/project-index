@@ -162,3 +162,22 @@ def test_render_search_markdown_when_seed() -> None:
     # 検証
     assert with_seed_markdown.splitlines()[0] == "sample: 該当 6 件・返却した 2 件・種 7"
     assert without_seed_markdown.splitlines()[0] == "sample: 該当 6 件・返却した 2 件"
+
+
+def test_render_search_markdown_when_related_shrunk() -> None:
+    """縮めた関連の表記（正常系）。"""
+    # 準備
+    item = SearchItem(
+        id="a",
+        source=None,
+        values={"name": "文書 a", "related": ["b", "c"]},
+        related_count=3,
+    )
+    summary = SearchResult(total_count=1, returned=1, view="summary", items=[item])
+    full = SearchResult(total_count=1, returned=1, view="full", items=[item])
+    # 実行
+    summary_markdown = render_search_markdown(summary, source_label="sample")
+    full_markdown = render_search_markdown(full, source_label="sample")
+    # 検証
+    assert "| a | 文書 a | b, c（3 件） |" in summary_markdown
+    assert "- related: b, c（3 件）" in full_markdown.splitlines()

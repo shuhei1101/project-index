@@ -907,3 +907,88 @@ def test_search_docs_when_exclude_seen_cursor_changed(make_env: Callable[..., Se
         )
     assert exc_info.value.violations[0].path == "cursor"
     assert "1 ページ目から再取得" in exc_info.value.violations[0].fix
+
+
+RELATED_SHRUNK_NOTE = (
+    "related は参照先の ID と件数のみを返却しました。"
+    'type・when・item は fields: ["related"] か trace_related で取得できます'
+)
+
+RELATED_DOCS = {
+    "docs/a.yaml": (
+        "id: a\nname: a\nrelated:\n"
+        "  - to: b\n    type: references\n    when: x\n"
+        "  - to: b\n    type: requires\n    when: y\n"
+        "  - to: c\n    type: references\n    when: z\n"
+    ),
+    "docs/b.yaml": "id: b\nname: b\n",
+    "docs/c.yaml": "id: c\nname: c\n",
+}
+
+
+@pytest.mark.parametrize(
+    "view", [pytest.param("summary", id="summary"), pytest.param("full", id="full")]
+)
+def test_search_docs_when_related_shrunk(make_env: Callable[..., SearchEnv], view: str) -> None:
+    """既定の関連を参照先の ID と件数に縮める（正常系）。"""
+    # 準備
+    env = make_env(RELATED_DOCS)
+    # 実行
+    result = env.search(view=view)
+    # 検証
+    items = {item.id: item for item in result.items}
+    assert items["a"].values["related"] == ["b", "c"]
+    assert items["a"].related_count == 3
+    assert "related" not in items["b"].values
+    assert items["b"].related_count is None
+    assert result.notes.count(RELATED_SHRUNK_NOTE) == 1
+
+
+def test_search_docs_when_related_fields(make_env: Callable[..., SearchEnv]) -> None:
+    """関連の詳細と除外（正常系）。"""
+    # 準備
+    env = make_env(RELATED_DOCS)
+    # 実行
+    detailed = env.search(view="full", fields=["related"])
+    excluded = env.search(view="full", exclude_fields=["related"])
+    # 検証
+    detailed_a = next(item for item in detailed.items if item.id == "a")
+    assert detailed_a.values["related"] == [
+        {"to": "b", "type": "references", "when": "x"},
+        {"to": "b", "type": "requires", "when": "y"},
+        {"to": "c", "type": "references", "when": "z"},
+    ]
+    assert detailed_a.related_count is None
+    excluded_a = next(item for item in excluded.items if item.id == "a")
+    assert "related" not in excluded_a.values
+    assert RELATED_SHRUNK_NOTE not in detailed.notes
+    assert RELATED_SHRUNK_NOTE not in excluded.notes
+
+
+def _many_related_files() -> dict[str, str]:
+    """300 字の本文と 45 要素の related を持つ records の要素 20 件のファイルを返す。"""
+    when = "w" * 100
+    entries: list[str] = []
+    files: dict[str, str] = {}
+    for number in range(20):
+        related = "".join(
+            f"      - to: t{index % 5}\n        type: references\n"
+            f"        when: {when}\n        item: items[{index}]\n"
+            for index in range(45)
+        )
+        entries.append(f"  - path: n{number}.md\n    related:\n{related}")
+        files[f"notes/n{number}.md"] = "b" * 300 + "\n"
+    files["notes/files.yaml"] = "files:\n" + "".join(entries)
+    return files
+
+
+def test_search_docs_when_related_within_max_chars(make_env: Callable[..., SearchEnv]) -> None:
+    """縮めた関連で量を数える（正常系）。"""
+    # 準備
+    env = make_env(_many_related_files(), documents=[_notes_table()])
+    # 実行
+    result = env.search(view="full", limit=20, max_chars=20000)
+    # 検証
+    assert result.returned == 20
+    assert result.truncated is False
+    assert result.next_cursor is None
