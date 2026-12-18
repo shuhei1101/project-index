@@ -364,7 +364,9 @@ def test_file_entry_when_symlink(
     assert through is None
 
 
-def test_file_entry_when_missing(git_repo: Callable[..., Path], run_git: Callable[..., str]) -> None:
+def test_file_entry_when_missing(
+    git_repo: Callable[..., Path], run_git: Callable[..., str]
+) -> None:
     """無いパスとフォルダ（正常系）。"""
     from project_index.features.history import query as query_module
 

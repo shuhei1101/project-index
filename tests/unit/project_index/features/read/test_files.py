@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, cast
 
 import pytest
@@ -90,12 +91,11 @@ class _NoBlobStore:
 
     def blob_reader(self, target: Target) -> object:
         """呼ばれたら失敗する。"""
-        raise AssertionError(f"blob を読んではいけない: {target.source.id}")
+        message = f"blob を読んではいけない: {target.source.id}"
+        raise AssertionError(message)
 
 
-def test_get_file(
-    git_file_target: Callable[..., Target], file_store: DocumentStore
-) -> None:
+def test_get_file(git_file_target: Callable[..., Target], file_store: DocumentStore) -> None:
     """Git の配信元の commit のファイルを返却する（正常系）。"""
     # 準備
     target = git_file_target({"docs/assets/a.png": "PNG-1", "outside.txt": "secret"})
@@ -139,13 +139,13 @@ def test_get_file_when_symlink(
         links={"assets/key.png": tmp_path / "secret.txt", "assets/dir": tmp_path / "secret_dir"},
     )
     # 実行・検証
-    with pytest.raises(SourceFileNotFoundError, match="assets/link.png"):
+    with pytest.raises(SourceFileNotFoundError, match=re.escape("assets/link.png")):
         get_file(git_target, "assets/link.png", store=file_store)
-    with pytest.raises(SourceFileNotFoundError, match="assets/dir/a.png"):
+    with pytest.raises(SourceFileNotFoundError, match=re.escape("assets/dir/a.png")):
         get_file(git_target, "assets/dir/a.png", store=file_store)
-    with pytest.raises(SourceFileNotFoundError, match="assets/key.png"):
+    with pytest.raises(SourceFileNotFoundError, match=re.escape("assets/key.png")):
         get_file(disk_target, "assets/key.png", store=file_store)
-    with pytest.raises(SourceFileNotFoundError, match="assets/dir/a.png"):
+    with pytest.raises(SourceFileNotFoundError, match=re.escape("assets/dir/a.png")):
         get_file(disk_target, "assets/dir/a.png", store=file_store)
 
 
