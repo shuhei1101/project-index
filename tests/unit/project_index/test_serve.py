@@ -407,6 +407,9 @@ def test_build_handlers(
     assert len(handlers.registry.statuses()) == 2
     assert "session-context" not in handlers.prompts.prompts
     assert "mcp/project-index/instructions" in handlers.prompts.prompts
+    assert handlers.snapshots.keep == 20
+    assert handlers.snapshots.retention_days == 7
+    assert handlers.snapshots.max_bytes == 10 * 1024**3
     assert handlers.snapshots.gate is handlers.gate
     assert handlers.store.gate is handlers.gate
     assert handlers.checks.gate is handlers.gate
