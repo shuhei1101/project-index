@@ -90,7 +90,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T04:18:23.901900+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: test_revision_pages.py（新規）・test_store.py・test_query.py・read/test_service.py。Red のログは テスト結果/20261218140352_139b92a_単体テスト.log
+    updated_by: planner
+    updated_at: '2026-12-18T05:04:14.328957+00:00'
   - process: 実装
     status: todo
   - process: 結合テスト作成
