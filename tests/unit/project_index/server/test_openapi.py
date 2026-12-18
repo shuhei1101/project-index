@@ -125,6 +125,7 @@ def test_build_openapi() -> None:
         "read-get_decision",
         "read-search_words",
         "read-list_refs",
+        "read-get_file",
         "settings-get_settings_sources",
         "settings-put_settings_sources",
         "settings-add_settings_source",
