@@ -2506,3 +2506,15 @@ files:
   tags:
   - topic:pr
   - pr:396
+- path: 396/索引のサーバー.mark.md
+  name: 'PR #396 索引のサーバーの計画書'
+  description: 'PR #396「search_docs の既定の出力の related を参照先 ID の一覧と件数に縮め、詳細の取得方法を案内する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:396
+- path: 396/要件.mark.md
+  name: 'PR #396 要件と変更箇所の由来'
+  description: 'PR #396「search_docs の既定の出力の related を参照先 ID の一覧と件数に縮め、詳細の取得方法を案内する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:396
