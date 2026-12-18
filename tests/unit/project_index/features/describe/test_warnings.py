@@ -8,7 +8,7 @@ from project_index.features.describe.warnings import collect_warnings
 from project_index.main import build_handlers
 from project_index.shared.settings import load_settings
 from project_index.shared.source_access import SourceAccess
-from tests.unit.project_index.conftest import SAMPLE_CONFIG
+from tests.unit.project_index.conftest import NONE_NAV, SAMPLE_CONFIG
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -46,12 +46,14 @@ def _wait_checked(handlers: Handlers) -> None:
         time.sleep(0.05)
 
 
-def _access(source_id: str, access: str = "write", description: str = "") -> SourceAccess:
+def _access(
+    source_id: str, access: str = "write", description: str = "", *, current: bool = False
+) -> SourceAccess:
     """使える配信元の 1 行を作る。"""
     return SourceAccess(
         source_id=source_id,
         access=access,  # pyright: ignore[reportArgumentType]
-        current=False,
+        current=current,
         description=description,
     )
 
@@ -62,7 +64,7 @@ def test_collect_warnings(
     make_terminal_config: Callable[..., TerminalConfig],
     make_entry: Callable[..., SourceEntry],
 ) -> None:
-    """同期のずれ・古い設定・配信していない配信元を並べる（正常系）。"""
+    """`full` で同期のずれ・古い設定・配信していない配信元を並べる（正常系）。"""
     # 準備
     write_files(
         tmp_path / "a",
@@ -95,17 +97,20 @@ def test_collect_warnings(
         registry=handlers.registry,
         checks=handlers.checks,
         terminal=handlers.terminal,
+        mode="full",
     )
     # 検証
-    assert len(result) == 4
-    assert result[0].startswith("a: ")
-    assert "2 件" in result[0]
-    assert "check_project" in result[0]
-    assert result[1].startswith("a: ")
-    assert "1 件" in result[1]
-    assert "check_project" in result[1]
-    assert result[2].startswith("a: 設定のバージョンが古い")
-    assert result[3].startswith("b: 配信していません")
+    assert len(result.warnings) == 4
+    assert result.warnings[0].startswith("a: ")
+    assert "2 件" in result.warnings[0]
+    assert "check_project" in result.warnings[0]
+    assert result.warnings[1].startswith("a: ")
+    assert "1 件" in result.warnings[1]
+    assert "check_project" in result.warnings[1]
+    assert result.warnings[2].startswith("a: 設定のバージョンが古い")
+    assert result.warnings[3].startswith("b: 配信していません")
+    assert result.note is None
+    assert result.omitted_sources is None
 
 
 def test_collect_warnings_when_unavailable_source(
@@ -121,11 +126,25 @@ def test_collect_warnings_when_unavailable_source(
         )
     )
     # 実行
-    result = collect_warnings(
-        [], registry=handlers.registry, checks=handlers.checks, terminal=handlers.terminal
+    full = collect_warnings(
+        [],
+        registry=handlers.registry,
+        checks=handlers.checks,
+        terminal=handlers.terminal,
+        mode="full",
+    )
+    summary = collect_warnings(
+        [],
+        registry=handlers.registry,
+        checks=handlers.checks,
+        terminal=handlers.terminal,
+        mode="summary",
     )
     # 検証
-    assert result == []
+    assert full.warnings == []
+    assert summary.warnings == []
+    assert summary.note is None
+    assert summary.omitted_sources is None
 
 
 def test_collect_warnings_when_alias_and_nav(
@@ -133,7 +152,7 @@ def test_collect_warnings_when_alias_and_nav(
     make_terminal_config: Callable[..., TerminalConfig],
     make_entry: Callable[..., SourceEntry],
 ) -> None:
-    """エイリアスのキーの違反と nav の警告（正常系）。"""
+    """`full` でエイリアスのキーの違反と nav の警告（正常系）。"""
     # 準備
     config = make_alias_source_dir("a", broken=True, none_nav=True)
     handlers = _loaded_handlers(
@@ -145,12 +164,17 @@ def test_collect_warnings_when_alias_and_nav(
         registry=handlers.registry,
         checks=handlers.checks,
         terminal=handlers.terminal,
+        mode="full",
     )
     # 検証
-    assert result[0] == "a: 型に合わない共通のキーが 1 件あります（check_project で確認できます）"
-    assert result[1] == "a: エイリアスのキーの違反が 1 件あります（check_project で確認できます）"
-    assert result[2].startswith("a: nav.tabs[1].items[0].auto.filter: none:")
-    assert len(result) == 3
+    assert result.warnings[0] == (
+        "a: 型に合わない共通のキーが 1 件あります（check_project で確認できます）"
+    )
+    assert result.warnings[1] == (
+        "a: エイリアスのキーの違反が 1 件あります（check_project で確認できます）"
+    )
+    assert result.warnings[2].startswith("a: nav.tabs[1].items[0].auto.filter: none:")
+    assert len(result.warnings) == 3
 
 
 def test_collect_warnings_when_common_key_mismatch(
@@ -159,7 +183,7 @@ def test_collect_warnings_when_common_key_mismatch(
     make_terminal_config: Callable[..., TerminalConfig],
     make_entry: Callable[..., SourceEntry],
 ) -> None:
-    """型に合わない共通のキーを同期のずれに載せる（正常系）。"""
+    """`full` で型に合わない共通のキーを同期のずれに載せる（正常系）。"""
     # 準備
     write_files(
         tmp_path / "a",
@@ -181,9 +205,12 @@ def test_collect_warnings_when_common_key_mismatch(
         registry=handlers.registry,
         checks=handlers.checks,
         terminal=handlers.terminal,
+        mode="full",
     )
     # 検証
-    assert result == ["a: 型に合わない共通のキーが 2 件あります（check_project で確認できます）"]
+    assert result.warnings == [
+        "a: 型に合わない共通のキーが 2 件あります（check_project で確認できます）"
+    ]
 
 
 def test_collect_warnings_when_unchecked(
@@ -199,14 +226,24 @@ def test_collect_warnings_when_unchecked(
         )
     )
     # 実行
-    result = collect_warnings(
-        [_access("a")],
+    full = collect_warnings(
+        [_access("a", current=True)],
         registry=handlers.registry,
         checks=SourceChecks(),
         terminal=handlers.terminal,
+        mode="full",
+    )
+    summary = collect_warnings(
+        [_access("a", current=True)],
+        registry=handlers.registry,
+        checks=SourceChecks(),
+        terminal=handlers.terminal,
+        mode="summary",
     )
     # 検証
-    assert result == []
+    assert full.warnings == []
+    assert summary.warnings == []
+    assert summary.note is None
 
 
 def test_collect_warnings_when_no_source_available(
@@ -225,13 +262,29 @@ def test_collect_warnings_when_no_source_available(
         )
     )
     # 実行
-    result = collect_warnings(
-        [], registry=handlers.registry, checks=handlers.checks, terminal=handlers.terminal
+    full = collect_warnings(
+        [],
+        registry=handlers.registry,
+        checks=handlers.checks,
+        terminal=handlers.terminal,
+        mode="full",
+    )
+    summary = collect_warnings(
+        [],
+        registry=handlers.registry,
+        checks=handlers.checks,
+        terminal=handlers.terminal,
+        mode="summary",
     )
     # 検証
-    assert len(result) == 2
-    assert result[0].startswith("端末の設定: 設定のバージョンが古い")
-    assert result[1].startswith("b: 配信していません")
+    assert len(full.warnings) == 2
+    assert full.warnings[0].startswith("端末の設定: 設定のバージョンが古い")
+    assert full.warnings[1].startswith("b: 配信していません")
+    assert len(summary.warnings) == 2
+    assert summary.warnings[0].startswith("端末の設定: 設定のバージョンが古い")
+    assert summary.warnings[1].startswith("b: 配信していません")
+    assert summary.note is None
+    assert summary.omitted_sources is None
 
 
 def test_collect_warnings_when_unknown_top_level_key(
@@ -243,12 +296,16 @@ def test_collect_warnings_when_unknown_top_level_key(
     handlers = _loaded_handlers(terminal)
     # 実行
     result = collect_warnings(
-        [], registry=handlers.registry, checks=handlers.checks, terminal=handlers.terminal
+        [],
+        registry=handlers.registry,
+        checks=handlers.checks,
+        terminal=handlers.terminal,
+        mode="summary",
     )
     # 検証
-    assert len(result) == 1
-    assert str(terminal.file) in result[0]
-    assert "mindstella, prot" in result[0]
+    assert len(result.warnings) == 1
+    assert str(terminal.file) in result.warnings[0]
+    assert "mindstella, prot" in result.warnings[0]
 
 
 def test_collect_warnings_when_sqlite(
@@ -256,7 +313,7 @@ def test_collect_warnings_when_sqlite(
     make_terminal_config: Callable[..., TerminalConfig],
     make_entry: Callable[..., SourceEntry],
 ) -> None:
-    """SQLite の行の警告を 1 件ずつ並べる（正常系）。"""
+    """`full` で SQLite の行の警告を 1 件ずつ並べる（正常系）。"""
     # 準備
     config = make_sqlite_source_dir("a")
     handlers = _loaded_handlers(
@@ -268,8 +325,114 @@ def test_collect_warnings_when_sqlite(
         registry=handlers.registry,
         checks=handlers.checks,
         terminal=handlers.terminal,
+        mode="full",
     )
     # 検証
-    assert len(result) == 2
-    assert result[0].startswith("a: notes_db: ")
-    assert result[1].startswith("a: missing_db: ")
+    assert len(result.warnings) == 2
+    assert result.warnings[0].startswith("a: notes_db: ")
+    assert result.warnings[1].startswith("a: missing_db: ")
+
+
+def test_collect_warnings_when_summary(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_source_dir: Callable[..., Path],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+) -> None:
+    """`summary` で作業中の配信元の注意を 1 行にまとめ、作業中でない配信元の注意を省く（正常系）。"""
+    # 準備
+    config_a = make_source_dir("a", unindexed=1, version="0")
+    config_a.write_text(config_a.read_text(encoding="utf-8") + NONE_NAV, encoding="utf-8")
+    write_files(
+        tmp_path / "b",
+        {
+            "project-index.yaml": MISSING_FILES_CONFIG.replace("name: a", "name: b"),
+            "schemas/files.schema.yaml": "title: file\ntype: object\n",
+            "src/files.yaml": "files:\n  - path: x.py\n  - path: y.py\n",
+        },
+    )
+    write_files(tmp_path / "c", {"project-index.yaml": BROKEN_CONFIG.replace("name: b", "name: c")})
+    handlers = _loaded_handlers(
+        make_terminal_config(
+            sources=[
+                make_entry(str(config_a), source_id="a"),
+                make_entry(str(tmp_path / "b" / "project-index.yaml"), source_id="b"),
+                make_entry(str(tmp_path / "c" / "project-index.yaml"), source_id="c"),
+            ]
+        )
+    )
+    # 実行
+    result = collect_warnings(
+        [_access("a", current=True), _access("b")],
+        registry=handlers.registry,
+        checks=handlers.checks,
+        terminal=handlers.terminal,
+        mode="summary",
+    )
+    # 検証
+    assert len(result.warnings) == 2
+    assert result.warnings[0].startswith(
+        "a: 管理用の YAML に無いファイル 1・nav の警告 1・設定のバージョンが古い（0・読み込める "
+    )
+    assert result.warnings[1].startswith("c: 配信していません")
+    assert result.note is not None
+    assert result.note.startswith("ほかの配信元 1 件の注意を省きました。")
+    assert result.omitted_sources == 1
+
+
+def test_collect_warnings_when_summary_only_current(
+    tmp_path: Path,
+    make_sqlite_source_dir: Callable[..., Path],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+) -> None:
+    """`summary` で省いた配信元が無いときは、省いた数の文を落とした案内にする（正常系）。"""
+    # 準備
+    config = make_sqlite_source_dir("a")
+    config.write_text(
+        config.read_text(encoding="utf-8")
+        + "  - id: specs\n    paths: [docs/spec/*.yaml]\n    schema: schemas/broken.yaml\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "a" / "schemas" / "broken.yaml").write_text("a: [\n", encoding="utf-8")
+    handlers = _loaded_handlers(
+        make_terminal_config(sources=[make_entry(str(config), source_id="a")])
+    )
+    # 実行
+    result = collect_warnings(
+        [_access("a", current=True)],
+        registry=handlers.registry,
+        checks=handlers.checks,
+        terminal=handlers.terminal,
+        mode="summary",
+    )
+    # 検証
+    assert result.warnings == ["a: SQLite の行の警告 2・除外した行 1"]
+    assert result.note == "1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます"
+    assert result.omitted_sources is None
+
+
+def test_collect_warnings_when_none(
+    make_source_dir: Callable[..., Path],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+) -> None:
+    """`none` は注意も案内も返さない（正常系）。"""
+    # 準備
+    config = make_source_dir("a", unindexed=1)
+    handlers = _loaded_handlers(
+        make_terminal_config(version="0", sources=[make_entry(str(config), source_id="a")])
+    )
+    # 実行
+    result = collect_warnings(
+        [_access("a", current=True)],
+        registry=handlers.registry,
+        checks=handlers.checks,
+        terminal=handlers.terminal,
+        mode="none",
+    )
+    # 検証
+    assert result.warnings == []
+    assert result.note is None
+    assert result.omitted_sources is None

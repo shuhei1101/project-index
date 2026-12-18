@@ -10,6 +10,7 @@ import pytest
 from project_index.features.describe.service import describe
 from project_index.features.describe.source_checks import SourceChecks
 from project_index.features.describe.types import (
+    CollectedWarnings,
     DescribeRequest,
     KindSchemaResult,
     OutsideSource,
@@ -55,7 +56,13 @@ TERMINAL = TerminalConfig(
 def no_warnings(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
     """偽の配信元で警告を求めないよう、本物の配信元を使うテスト以外では警告の収集を空にする。"""
     # 本物の配信元を使用するテスト以外か（keywords はテスト関数の名前を持つ）
-    if not {"test_describe_when_warned", "test_describe_when_sqlite_kind"} & set(request.keywords):
+    real = {
+        "test_describe_when_warned",
+        "test_describe_when_sqlite_kind",
+        "test_describe_when_warnings_full",
+        "test_describe_when_warnings_omitted",
+    }
+    if not real & set(request.keywords):
         monkeypatch.setattr(
             "project_index.features.describe.service.collect_warnings", _no_warnings
         )
@@ -131,6 +138,8 @@ def test_describe(
     ]
     assert result.outside_sources is None
     assert result.warnings == []
+    assert result.warnings_note is None
+    assert result.warnings_omitted_sources is None
 
 
 def test_describe_when_source_when_listed(
@@ -208,7 +217,7 @@ def test_describe_when_warned(
     make_terminal_config: Callable[..., TerminalConfig],
     make_entry: Callable[..., SourceEntry],
 ) -> None:
-    """使える配信元の警告を添える（正常系）。"""
+    """既定の `summary` で作業中の配信元の警告を 1 行にまとめて添える（正常系）。"""
     # 準備
     config = make_source_dir("sample", unindexed=1)
     terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
@@ -225,8 +234,11 @@ def test_describe_when_warned(
     )
     # 検証
     assert isinstance(result, SourceListResult)
-    assert len(result.warnings) == 1
-    assert result.warnings[0].startswith("sample: 管理用の YAML に無いファイルが 1 件あります")
+    assert result.warnings == ["sample: 管理用の YAML に無いファイル 1"]
+    assert result.warnings_note == (
+        "1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます"
+    )
+    assert result.warnings_omitted_sources is None
 
 
 def test_describe_when_outside_list(
@@ -443,9 +455,9 @@ def test_describe_when_refs_and_worktrees(
     assert result.worktrees[0].branch == "feat/x"
 
 
-def _no_warnings(*args: object, **kwargs: object) -> list[str]:
+def _no_warnings(*args: object, **kwargs: object) -> CollectedWarnings:
     """警告を集めない偽物。"""
-    return []
+    return CollectedWarnings()
 
 
 def _wait_checked(handlers: Handlers) -> None:
@@ -478,7 +490,7 @@ def test_describe_when_sqlite_kind(
         checks=handlers.checks,
     )
     listed = describe(
-        DescribeRequest(cwd=cwd),
+        DescribeRequest(cwd=cwd, warnings="full"),
         registry=handlers.registry,
         store=handlers.store,
         terminal=handlers.terminal,
@@ -521,3 +533,102 @@ def test_describe_when_sqlite_kind(
     assert "1" in listed.warnings[0]
     assert listed.warnings[1].startswith("sample: missing_db: ")
     assert "data/missing.db" in listed.warnings[1]
+
+
+MISSING_FILES_CONFIG = (
+    "name: notes\n"
+    "documents:\n"
+    "  - id: src\n"
+    "    paths: [src/files.yaml]\n"
+    "    schema: schemas/files.schema.yaml\n"
+    "    records: files\n"
+    "    body_file: path\n"
+)
+
+
+def _notes_with_missing_file(
+    root: Path, write_files: Callable[[Path, dict[str, str]], None]
+) -> Path:
+    """ファイルが無い行を 1 件持つ配信元 notes を作り、`project-index.yaml` のパスを返す。"""
+    write_files(
+        root,
+        {
+            "project-index.yaml": MISSING_FILES_CONFIG,
+            "schemas/files.schema.yaml": "title: file\ntype: object\n",
+            "src/files.yaml": "files:\n  - path: x.py\n",
+        },
+    )
+    return root / "project-index.yaml"
+
+
+def test_describe_when_warnings_full(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_source_dir: Callable[..., Path],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+) -> None:
+    """`warnings: full` で使える配信元の全ての警告を 1 件 1 行で添える（正常系）。"""
+    # 準備
+    config = make_source_dir("sample", unindexed=1)
+    notes = _notes_with_missing_file(tmp_path / "notes", write_files)
+    terminal = make_terminal_config(
+        sources=[
+            make_entry(str(config), source_id="sample"),
+            make_entry(str(notes), source_id="notes", scope={"read": [str(config.parent)]}),
+        ]
+    )
+    handlers = build_handlers(terminal, load_settings())
+    handlers.reload_sources(terminal)
+    _wait_checked(handlers)
+    # 実行
+    result = describe(
+        DescribeRequest(cwd=str(config.parent), warnings="full"),
+        registry=handlers.registry,
+        store=handlers.store,
+        terminal=handlers.terminal,
+        checks=handlers.checks,
+    )
+    # 検証
+    assert isinstance(result, SourceListResult)
+    assert len(result.warnings) == 2
+    assert result.warnings[0].startswith("sample: 管理用の YAML に無いファイルが 1 件あります")
+    assert result.warnings[1].startswith("notes: ファイルが無い行が 1 件あります")
+    assert result.warnings_note is None
+    assert result.warnings_omitted_sources is None
+
+
+def test_describe_when_warnings_omitted(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_source_dir: Callable[..., Path],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+) -> None:
+    """既定の `summary` で作業中でない配信元の警告を省き、省いた数を返す（正常系）。"""
+    # 準備
+    config = make_source_dir("sample")
+    notes = _notes_with_missing_file(tmp_path / "notes", write_files)
+    terminal = make_terminal_config(
+        sources=[
+            make_entry(str(config), source_id="sample"),
+            make_entry(str(notes), source_id="notes", scope={"read": [str(config.parent)]}),
+        ]
+    )
+    handlers = build_handlers(terminal, load_settings())
+    handlers.reload_sources(terminal)
+    _wait_checked(handlers)
+    # 実行
+    result = describe(
+        DescribeRequest(cwd=str(config.parent)),
+        registry=handlers.registry,
+        store=handlers.store,
+        terminal=handlers.terminal,
+        checks=handlers.checks,
+    )
+    # 検証
+    assert isinstance(result, SourceListResult)
+    assert result.warnings == []
+    assert result.warnings_note is not None
+    assert result.warnings_note.startswith("ほかの配信元 1 件の注意を省きました。")
+    assert result.warnings_omitted_sources == 1
