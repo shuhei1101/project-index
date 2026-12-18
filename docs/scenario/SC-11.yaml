@@ -532,7 +532,7 @@ scenarios:
       - name: Mock
         description: なし（実環境で実行。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を HTTP で呼ぶ）
       - name: サンプルの配信元
-        description: 正常シナリオと同じ配信元に、`documents[].paths` に該当しない PNG の画像 `assets/guide/figure.png` と、拡張子から種類を判定できないファイル `assets/guide/notes.zzz` を配置した状態
+        description: 正常シナリオと同じ配信元に、`documents[].paths` に該当しない PNG の画像 `assets/guide/figure.png` と、拡張子から種類を判定できないファイル `assets/guide/notes.zzz` と、スクリプトを持つ SVG `assets/guide/page.svg` を配置した状態
         notes: id `sample`。`default_ref` は `main`。`figure.png` は `main` の最新の commit で中身を変え、その親の commit では違う画像
       - name: project-index
         description: sample を端末の設定に並べて起動した project-index
@@ -552,8 +552,10 @@ scenarios:
         PI-->>DD: 親の commit の figure.png のバイト列
         DD->>PI: sample の assets/guide/notes.zzz の中身を取得する
         PI-->>DD: notes.zzz のバイト列（Content-Type は application/octet-stream）
+        DD->>PI: sample の assets/guide/page.svg の中身を取得する
+        PI-->>DD: page.svg のバイト列（Content-Type は image/svg+xml。スクリプトを動かさない制限つき）
         DD->>PI: sample の文書の一覧を取得する
-        PI-->>DD: 文書の一覧（figure.png・notes.zzz を含まない）
+        PI-->>DD: 文書の一覧（figure.png・notes.zzz・page.svg を含まない）
       ```
 
       <!-- /map -->
@@ -561,9 +563,10 @@ scenarios:
       - 'リビジョンを省いた `figure.png` の取得が、`main` の `figure.png` と同じバイト列を、変換せずに `Content-Type: image/png` で返却する'
       - 親の commit を指した `figure.png` の取得が、親の commit の `figure.png` と同じバイト列を返却し、`main` のバイト列と違う
       - '`notes.zzz` の取得が、`notes.zzz` と同じバイト列を `Content-Type: application/octet-stream` で返却する'
-      - 'ファイルの中身の取得の応答が、どれも `X-Content-Type-Options: nosniff` を持つ'
-      - 文書の一覧が、`figure.png`・`notes.zzz` を文書として返却しない
+      - 'ファイルの中身の取得の応答が、どれも `X-Content-Type-Options: nosniff` と、直接開いてもスクリプトを動かさない `Content-Security-Policy: sandbox` を持つ'
+      - 文書の一覧が、`figure.png`・`notes.zzz`・`page.svg` を文書として返却しない
       - ファイルの中身の取得は、sample のフォルダのファイルとブランチを変えない
+      - '`page.svg` の取得が、`page.svg` と同じバイト列を `Content-Type: image/svg+xml` で返却する'
     test: test_normal_when_raw_file
   - name: 正常シナリオ（disk の配信元のファイルの中身を取得する）
     setup:
@@ -598,12 +601,15 @@ scenarios:
         description: なし（実環境で実行）
       - name: サンプルの配信元
         description: 正常シナリオ（文書の本文が指すファイルの中身を取得する）と同じ配信元
-        notes: id `sample`。配信元のフォルダの外部に、同じリポジトリのファイル `outside.txt` を配置する
+        notes: id `sample`。配信元のフォルダの外部に、同じリポジトリのファイル `outside.txt` を配置する。`main` の commit に、`outside.txt` を指すシンボリックリンク `assets/guide/link.png`・配信元のフォルダの中の `figure.png` を指すシンボリックリンク `assets/guide/inner.png`・フォルダ `assets/guide` を指すシンボリックリンク `assets/linkdir` を持つ
       - name: 壊れた配信元
         description: 異常シナリオ（配信していない配信元を指す）と同じ broken
         notes: id `broken`
       - name: project-index
-        description: sample と broken を端末の設定に並べて起動した project-index
+        description: sample と broken と company を端末の設定に並べて起動した project-index
+      - name: ローカル運用の配信元
+        description: 正常シナリオ（disk の配信元のファイルの中身を取得する）と同じ company に、配信元のフォルダの外部のファイルを指すシンボリックリンク `assets/key.local.png` を配置した状態
+        notes: id `company`
     flow: |-
       <!-- map: {"title": "異常シナリオ（返却できないファイルを指す）"} -->
 
@@ -617,6 +623,14 @@ scenarios:
         DD->>PI: sample の配信元のフォルダの外部の outside.txt を .. を含むパスで指して取得する
         PI-->>DD: 404（ファイルが無い）
         DD->>PI: sample の .git の下のファイルを指して取得する
+        PI-->>DD: 404（ファイルが無い）
+        DD->>PI: sample のフォルダの外部を指すシンボリックリンク assets/guide/link.png を取得する
+        PI-->>DD: 404（ファイルが無い）
+        DD->>PI: sample のフォルダの中を指すシンボリックリンク assets/guide/inner.png を取得する
+        PI-->>DD: 404（ファイルが無い）
+        DD->>PI: sample のフォルダを指すシンボリックリンクを経由した assets/linkdir/figure.png を取得する
+        PI-->>DD: 404（ファイルが無い）
+        DD->>PI: company のフォルダの外部を指すシンボリックリンク assets/key.local.png を取得する
         PI-->>DD: 404（ファイルが無い）
         DD->>PI: sample の figure.png の中身を無いブランチ名を指して取得する
         PI-->>DD: 404（リビジョンが無い）
@@ -633,6 +647,7 @@ scenarios:
       - broken のファイルの中身の取得が、配信していない配信元として 404 を返却する
       - 失敗の後も、sample の `figure.png` の取得はバイト列を返却する
       - sample のフォルダのファイルとブランチは変わらない
+      - シンボリックリンクのパス（`link.png`・`inner.png`・`key.local.png`）と、フォルダを指すシンボリックリンクを経由したパス（`assets/linkdir/figure.png`）の取得が、リンク先が配信元のフォルダの外部か中かと、Git の配信元か disk の配信元かによらず、ファイルが無いことを 404 の problem+json で返却し、リンク先のパスの文字列もリンク先の中身も返却しない
     test: test_error_when_raw_file_unavailable
   - name: 異常シナリオ（大きさの上限を超えるファイルを指す）
     setup:
