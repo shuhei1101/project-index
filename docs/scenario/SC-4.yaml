@@ -913,7 +913,7 @@ scenarios:
         notes: id `sample`。`default_ref` は `main`
       - name: 前のプロセスの書き出し
         description: '`state_dir` の `snapshots` の下に、テストが作った書き出しのフォルダを配置する。sample の repo のフォルダに期限内の commit のフォルダ 3 つと期限を過ぎた commit のフォルダ 1 つ、期限内の `{commit}.tmp` のフォルダ 1 つを持ち、どの配信元にも該当しない repo のフォルダに期限を過ぎた commit のフォルダ 1 つと期限を過ぎた `{commit}.tmp` のフォルダ 1 つを持つ'
-        notes: フォルダの更新日時を `os.utime` で決める。期限内の commit のフォルダ 3 つは中身の大きさをそろえ、この 3 つと期限内の `.tmp` と起動時に書き出す `main` の合計は容量の上限を超え、2 つと期限内の `.tmp` と `main` の合計は上限以下になる
+        notes: フォルダの更新日時を `os.utime` で決める。期限内の commit のフォルダ 3 つは中身の大きさをそろえ、この 3 つと期限内の `.tmp` の合計は容量の上限を超え、2 つと期限内の `.tmp` と起動時に書き出す `main` の合計は上限以下になる（`main` の書き出しは、期限内の commit のフォルダ 1 つ以下の大きさにする）
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample の 1 行。書き出しの容量の上限と期限を、前のプロセスの書き出しに合わせた小さな値にする'
