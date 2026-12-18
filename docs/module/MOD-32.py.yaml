@@ -6,6 +6,8 @@ tags:
     main: true
   - name: topic:リビジョン
   - name: tool:git
+  - name: action:削除
+  - name: topic:キャッシュ
 test_files:
   - tests/unit/project_index/features/history/test_snapshot.py
 diagrams:

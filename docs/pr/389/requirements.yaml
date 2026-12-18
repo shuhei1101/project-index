@@ -28,23 +28,33 @@ docs:
   - page: docs/module/MOD-32.py.yaml
     new: false
     change: 容量・期限の判定と、起動時の全ての repo の削除を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:37:26.037370+00:00'
   - page: docs/module/MOD-67.py.yaml
     new: false
     change: TerminalConfig に上限のキーを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:37:26.037370+00:00'
   - page: docs/module/MOD-64.py.yaml
     new: false
     change: 端末の設定から読み込むキーに上限のキーを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:37:26.037370+00:00'
   - page: docs/module/MOD-89.py.yaml
     new: false
     change: SnapshotStore に端末の設定の上限を指定し、起動時に裏で削除を呼ぶ
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:37:26.037370+00:00'
   - page: docs/module/MOD-356-3.py.yaml
     new: false
-    change: commit の blob のキャッシュの上限と SNAPSHOT_KEEP の値の関係を、件数の上限を端末の設定にした後に合わせて確認・修正する
-    status: todo
+    change: commit の blob のキャッシュの上限 TREE_KEEP の概要から、削除した SNAPSHOT_KEEP との値の関係を除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:37:26.037370+00:00'
   - page: docs/interface/IF-15.yaml
     new: false
     change: 起動時に裏で上限を超えたリビジョンの書き出しを削除する正常系・制約・副作用を追加する
