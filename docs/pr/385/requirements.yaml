@@ -21,3 +21,6 @@ scope_out:
   - item: 文書の MCP（search_docs など）でファイルの中身を返却すること
     reason: 要望は dev-docs の画面のサーバーが呼ぶ読み取り API に限り、文書の MCP への要望が無い
     plan: none
+  - item: dev-docs の画面のサーバーがこの API の応答を中継するときに、`Content-Security-Policy`・`X-Content-Type-Options` のヘッダーを保つこと
+    reason: 利用する側の dev-docs のリポジトリの変更で、shuhei1101/dev-docs#433 が受け持つ。ヘッダーはこの PR のインターフェース定義で契約として定める
+    plan: none
