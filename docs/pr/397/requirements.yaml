@@ -39,19 +39,27 @@ docs:
   - page: docs/module/MOD-23.py.yaml
     new: false
     change: 警告を作業中の配信元に絞り配信元ごとに 1 行へまとめる処理と、full の 1 件 1 行の処理を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:13:46.820140+00:00'
   - page: docs/module/MOD-20.py.yaml
     new: false
     change: 引数 warnings に応じて警告を求める流れを記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:13:46.820140+00:00'
   - page: docs/module/MOD-19.py.yaml
     new: false
     change: 注意の末尾の案内の行を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:13:46.820140+00:00'
   - page: docs/module/MOD-22.py.yaml
     new: false
     change: DescribeRequest の引数 warnings と、結果の出さなかった配信元の数を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:13:46.820140+00:00'
   - page: content/prompts/mcp/project-index/tools/describe.yaml
     new: false
     change: '引数なしの注意を既定で作業中の配信元に絞ってまとめることと、warnings: full・check_project での詳細の取得方法を記載する'

@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T11:39:07.575053+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-19・MOD-20・MOD-22・MOD-23 を修正する
+    updated_by: planner
+    updated_at: '2026-12-18T12:13:45.212854+00:00'
   - process: ドキュメント修正
     status: todo
     note: docs/guide/文書のMCP.md の describe の warnings の記載
