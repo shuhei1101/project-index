@@ -836,6 +836,30 @@ classes:
           type: tuple[list[Document], list[LoadProblem]]
           description: 文書と、開けない理由などの読み込めなかったファイル
         process: "1. `sqlite_row_documents(_sqlite_rows, target.source, tables)` を返却する"
+      - name: blob_reader
+        title: blobの読み取りの貸し出し
+        kind: メソッド
+        summary: 読み取りの場所の配信元のリポジトリの blob の読み取りを返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: target
+            title: 読み取りの場所
+            type: Target
+            required: true
+            passing: positional
+            description: Git の配信元の読み取りの場所
+        returns:
+          type: BlobReader
+          description: リビジョンの読み込みの結果が保持する、そのリポジトリの blob の読み取り
+        process: 1. `target.source.repo_root`（無ければ `target.source.root`）でリビジョンの読み込みの結果の `blob_reader` を呼んで返却する（文書の一覧と同じ `git cat-file --batch` を共有する）
+        unit_tests:
+          - name: test_document_store_blob_reader
+            case: 正常
+            summary: 同じリポジトリには同じ読み取りを返却する
+            condition: 同じ Git の配信元の読み取りの場所で 2 回呼ぶ
+            mock: なし（一時フォルダで `git init`）
+            expected: 2 回とも同じ `BlobReader` で、`repo_root` が配信元のリポジトリの直下
 visibility: internal
 notes:
   SQLite の表の行: '`documents[].sqlite` を持つ行はファイルを集めず、読む場所によらず[SQLite の表の行のキャッシュ](id:MOD-237#classes[SqliteRowCache]) の `rows`（配信元のフォルダはクローン本体）を呼んで文書を加える。リビジョンやワークツリーの結果のキャッシュには SQLite の行の文書を含めず、返すたびに `rows` の結果をつなぐ。`rows` の `warnings` は、1 件ずつ `path` が `sqlite.file`・`reason` が `unreadable`・`detail` が `{行の id}: {警告}` の `LoadProblem` にして `problems` に加える。`schema`・`row_schema` は `sqlite` を持つ行に `columns_schema` の結果を返す'

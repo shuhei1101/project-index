@@ -38,6 +38,7 @@ operationId は `{タグ}-{名前}`（`read-list_documents` など）です。
 | `GET /sources/{source}/decisions/{id}` | ちょうど 1 つのフォルダにある検討事項の文書の本文 | 404（当たるフォルダが 0 個か 2 個以上。`reason` に `not_found`・`ambiguous`） |
 | `GET /sources/{source}/search?q=&ref=&limit=&include_excluded=` | 語を含む文書の ID・文書のファイルのパスと一致した箇所と、本文で語を含む行の数（`matchCount`）。配信元の設定の `documents[].search_exclude` に該当する文書は既定で除き、除いた件数を `excludedCount` に入れる。`include_excluded=true` で除かずに返し、該当する文書に `excluded: true` を付ける | 400（語が空・長すぎる）・404・504（リビジョンの書き出しが待ち時間の上限を超えた。`RevisionExportTimeoutError`） |
 | `GET /sources/{source}/refs?commits=` | ブランチ・タグ・最近の commit。Git 管理外の配信元と `storage.type: disk` の配信元は `git: false` | 404（配信元） |
+| `GET /sources/{source}/files/{path}?ref=` | 配信元のフォルダの下のファイル（文書でない画像なども含む。`.git` の下を除く）の、指したリビジョンのバイト列を変換せずに返却する。`Content-Type` は拡張子から決め、決められないファイルと圧縮の拡張子（gzip は `application/gzip`）は展開した後の種類にしない。応答は `X-Content-Type-Options: nosniff` と `Content-Security-Policy: sandbox` を持つ。`storage.type: disk` の配信元と Git 管理外の配信元は `ref` を無視して登録したフォルダのファイルを返却する | 404（配信元・リビジョン・ファイル。`..` を含むパス・シンボリックリンクを指すか経由するパスも `missing: file`）・422（大きさが 100 MiB を超える。`FileTooLargeError` の `limitBytes`・`sizeBytes`） |
 
 <!-- /table -->
 

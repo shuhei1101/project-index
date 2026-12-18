@@ -72,6 +72,18 @@ class FileDates:
 
 
 @dataclass(frozen=True)
+class TreeEntry:
+    """commit の木の 1 つの項目（`git ls-tree -l` の 1 行）。"""
+
+    # `100644`・`100755`・`120000`（シンボリックリンク）・`040000`（フォルダ）など
+    mode: str
+    kind: Literal["blob", "tree", "commit"]
+    sha: str
+    # blob の大きさ（バイト）。blob でない項目は None
+    size: int | None
+
+
+@dataclass(frozen=True)
 class WorktreeInfo:
     """ワークツリーのパスと checkout しているブランチ。"""
 

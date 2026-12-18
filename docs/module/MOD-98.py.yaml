@@ -89,6 +89,8 @@ classes:
       | `UnknownKindError` | 知らない種類 | `kinds: list[str]` | 400 |
       | `KindNotServedError` | 除外した行の種類 | `kind: str`・`violations: list[Violation]`（除外した行の違反したキーのパスと理由） | 400 |
       | `DocumentNotFoundError` | 無い文書 | `missing: list[str]`・`candidates: dict[str, list[str]]` | 404 |
+      | `SourceFileNotFoundError` | 無いファイル（ファイルの中身の取得） | `path: str` | 404 |
+      | `FileTooLargeError` | 大きさの上限を超えるファイル | `path: str`・`limit_bytes: int`・`size_bytes: int` | 422 |
       | `ValidationFailedError` | 検査の不合格 | `violations: list[Violation]` | 422 |
       | `VersionMismatchError` | バージョンの不一致 | `doc_id: str`・`current: str`・`diff: str`・`violations: list[Violation]`（配信元の設定のバージョンの不一致だけがパス `sourceConfig` の違反を持つ） | 409 |
       | `DocumentReferencedError` | 参照されている | `doc_id: str`・`referrers: list[str]` | 409 |

@@ -328,6 +328,60 @@ def test_read_file_at_when_missing(
     assert result is None
 
 
+def test_file_entry(git_repo: Callable[..., Path], run_git: Callable[..., str]) -> None:
+    """ファイルの項目を返却する（正常系）。"""
+    from project_index.features.history import query as query_module
+
+    # 準備
+    root = git_repo({"a/b.png": "0123456789"})
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    # 実行
+    result = query_module.file_entry(root, commit, "a/b.png")
+    # 検証
+    assert result is not None
+    assert (result.mode, result.kind, result.size) == ("100644", "blob", 10)
+
+
+def test_file_entry_when_symlink(
+    git_repo: Callable[..., Path], run_git: Callable[..., str]
+) -> None:
+    """シンボリックリンクを解かない（正常系）。"""
+    from project_index.features.history import query as query_module
+
+    # 準備
+    root = git_repo({"a/b.png": "0123456789"})
+    (root / "a" / "link.png").symlink_to("b.png")
+    (root / "d").symlink_to("a")
+    run_git(root, "add", "-A")
+    run_git(root, "commit", "-m", "links")
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    # 実行
+    link = query_module.file_entry(root, commit, "a/link.png")
+    through = query_module.file_entry(root, commit, "d/b.png")
+    # 検証
+    assert link is not None
+    assert link.mode == "120000"
+    assert through is None
+
+
+def test_file_entry_when_missing(
+    git_repo: Callable[..., Path], run_git: Callable[..., str]
+) -> None:
+    """無いパスとフォルダ（正常系）。"""
+    from project_index.features.history import query as query_module
+
+    # 準備
+    root = git_repo({"a/b.png": "0123456789"})
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    # 実行
+    missing = query_module.file_entry(root, commit, "x.png")
+    folder = query_module.file_entry(root, commit, "a")
+    # 検証
+    assert missing is None
+    assert folder is not None
+    assert (folder.kind, folder.size) == ("tree", None)
+
+
 def test_list_commits(
     git_repo: Callable[..., Path],
     commit_all: Callable[..., str],

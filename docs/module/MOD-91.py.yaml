@@ -61,6 +61,8 @@ constants:
         value: '{"missing": Literal["doc"], "value": str}'
       - key: DecisionNotFoundError
         value: '{"missing": Literal["doc"], "value": str}'
+      - key: SourceFileNotFoundError
+        value: '{"missing": Literal["file"], "value": str}'
   - name: ERROR_MODULES
     title: 例外を定義するモジュール
     container: project_index/server/error_handlers.py

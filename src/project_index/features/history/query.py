@@ -21,6 +21,7 @@ from project_index.features.history.types import (
     NamedRef,
     RefList,
     ResolvedRef,
+    TreeEntry,
     WorktreeInfo,
 )
 from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC, GitError, run_git
@@ -233,6 +234,28 @@ def read_file_at(work_root: Path, commit: str, path: str) -> str | None:
     except GitError:
         return None
     return output.decode("utf-8") if isinstance(output, bytes) else output
+
+
+def file_entry(work_root: Path, commit: str, path: str) -> TreeEntry | None:
+    """commit の木から 1 つのパスの項目を、シンボリックリンクを解かずに返却する。"""
+    output = _text([*QUOTE_OFF, "ls-tree", "-l", "-z", commit, "--", path], work_root)
+    # 無いパスと、途中の区切りがフォルダでない（リンクを含む）パスは何も出ない
+    entry = output.split("\0", 1)[0]
+    if not entry:
+        return None
+    meta, name = entry.split("\t", 1)
+    # `path` の配下だけが出たとき（`path` がフォルダで末尾に `/` を付けた場合など）は項目として扱わない
+    if name != path:
+        return None
+    mode, kind, sha, size = meta.split()
+    # blob でない項目の大きさは `-`
+    blob_size = None if size == "-" else int(size)
+    match kind:
+        case "blob" | "tree" | "commit":
+            return TreeEntry(mode=mode, kind=kind, sha=sha, size=blob_size)
+        case _:
+            # git が知らない種類を出したときは項目として扱わない
+            return None
 
 
 def list_commits(work_root: Path, from_commit: str, to_ref: str) -> list[CommitStep]:

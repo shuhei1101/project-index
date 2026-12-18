@@ -162,6 +162,24 @@ class DocumentNotFoundError(ProjectIndexError):
 
 
 @dataclass(kw_only=True)
+class SourceFileNotFoundError(ProjectIndexError):
+    """ファイルの中身の取得で、無いファイル・範囲の外部を指すパス・シンボリックリンク。"""
+
+    status: ClassVar[int] = 404
+    path: str = ""
+
+
+@dataclass(kw_only=True)
+class FileTooLargeError(ProjectIndexError):
+    """ファイルの中身の取得で、大きさの上限を超えるファイル。"""
+
+    status: ClassVar[int] = 422
+    path: str = ""
+    limit_bytes: int = 0
+    size_bytes: int = 0
+
+
+@dataclass(kw_only=True)
 class ValidationFailedError(ProjectIndexError):
     """検査の不合格。"""
 

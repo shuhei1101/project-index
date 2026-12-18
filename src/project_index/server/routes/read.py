@@ -10,6 +10,7 @@ from fastapi import APIRouter, Query
 from fastapi.responses import Response
 
 from project_index.features.history.query import list_refs
+from project_index.features.read.files import get_file
 from project_index.features.read.paths import read_target
 from project_index.features.read.search import (
     SEARCH_LIMIT_DEFAULT,
@@ -29,6 +30,7 @@ from project_index.features.read.types import (
     DecisionResponse,
     DocumentListResponse,
     DocumentValueResponse,
+    RawFile,
     RefsResponse,
     SearchResult,
     SourceConfigResponse,
@@ -42,6 +44,7 @@ from project_index.shared.errors import (
     DocumentNotFoundError,
     ProjectIndexError,
     RefNotFoundError,
+    SourceFileNotFoundError,
     SourceNotServedError,
     UnknownSourceError,
 )
@@ -52,6 +55,15 @@ if TYPE_CHECKING:
     from project_index.server.deps import Handlers
 
 REFS_COMMITS_DEFAULT = 20
+# ファイルの中身の取得の応答に付けるヘッダー（種類を推測させず、直接開いてもスクリプトを動かさない）
+FILE_RESPONSE_HEADERS = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"}
+# ファイルの中身の取得の 200 の本文を OpenAPI に宣言する値
+FILE_RESPONSE_OPENAPI: dict[int | str, dict[str, object]] = {
+    200: {
+        "description": "ファイルのバイト列（`Content-Type` は拡張子から決める）",
+        "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}},
+    }
+}
 REFS_COMMITS_MAX = 100
 
 
@@ -67,6 +79,8 @@ def _not_found_fields(
         return {"missing": "ref", "value": error.value}
     if isinstance(error, DocumentNotFoundError | DecisionNotFoundError):
         return {"missing": "doc", "value": value}
+    if isinstance(error, SourceFileNotFoundError):
+        return {"missing": "file", "value": error.path}
     return None
 
 
@@ -114,6 +128,23 @@ def _document(
     return get_document(
         target, path, doc_id=doc_id, store=handlers.store, converter=handlers.converter
     )
+
+
+def _file(handlers: Handlers, source: str, path: str, ref: str | None) -> RawFile:
+    """リビジョンのファイルの中身を返す。"""
+    target, _ = read_target(source, ref, registry=handlers.registry)
+    return get_file(target, path, store=handlers.store)
+
+
+async def _file_response(handlers: Handlers, source: str, path: str, ref: str | None) -> Response:
+    """ファイルの中身を、`Content-Type` と 2 つのヘッダーを付けた応答にする。"""
+    result = await _run(handlers, source, path, partial(_file, handlers, source, path, ref))
+    # 404 にしたエラーは problem+json の応答のまま返す
+    if isinstance(result, Response):
+        return result
+    # media_type で渡すと text/* に charset を足すため、Content-Type をヘッダーでそのまま指定する
+    headers = {"Content-Type": result.media_type, **FILE_RESPONSE_HEADERS}
+    return Response(content=result.content, headers=headers)
 
 
 def _decisions(handlers: Handlers, source: str) -> DecisionListResponse:
@@ -245,4 +276,20 @@ def build_read_router() -> APIRouter:
     ) -> RefsResponse | Response:
         return await _run(handlers, source, "", partial(_refs, handlers, source, commits))
 
+    _add_file_route(router)
     return router
+
+
+def _add_file_route(router: APIRouter) -> None:
+    """ファイルの中身の取得のルートをルーターに加える。"""
+
+    @router.get(
+        "/sources/{source}/files/{path:path}",
+        name="get_file",
+        response_class=Response,
+        responses=FILE_RESPONSE_OPENAPI,
+    )
+    async def file(
+        handlers: HandlersDep, source: str, path: str, ref: str | None = None
+    ) -> Response:
+        return await _file_response(handlers, source, path, ref)

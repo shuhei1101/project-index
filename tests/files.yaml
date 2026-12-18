@@ -144,6 +144,16 @@ files:
   related:
   - to: IF-25
     type: tests
+- path: integration/server/test_get_file.py
+  name: ファイルの中身の取得の結合テスト
+  description: '`get_file` の結合テストを受け持ち、ファイルの中身の取得の振る舞いのテストを修正するときに参照する。'
+  tags:
+  - topic:結合テスト
+  - topic:ファイル
+  - tool:pytest
+  related:
+  - to: IF-385-1
+    type: tests
 - path: integration/server/test_get_settings_sources.py
   name: 端末の設定の取得の結合テスト
   description: '`GET /settings/sources` が端末の設定の行に配信元の状態を重ね、再読み込みしていない行・読み書きの方法・作業範囲の外の行・知らないキーを返却することを確認する結合テストを受け持ち、端末の設定の取得の応答を変えるときに参照する。'
@@ -935,6 +945,16 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/read/nav.py
+    type: tests
+- path: unit/project_index/features/read/test_files.py
+  name: 配信元のファイルの中身の取得の単体テスト
+  description: 読み取り APIの files.py の単体テストを受け持ち、読み取り APIの files.py のテストを修正するときに参照する。
+  tags:
+  - topic:読み取りAPI
+  - topic:ファイル
+  - tool:pytest
+  related:
+  - to: src/project_index/features/read/files.py
     type: tests
 - path: unit/project_index/features/read/test_paths.py
   name: 文書のページのパスと、読み取り API が読む場所の単体テスト

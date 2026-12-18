@@ -902,6 +902,24 @@ data_models:
         access: 公開
         default: None
         description: 共通のキー `visibility`
+  - name: RawFile
+    title: ファイルの中身
+    container: project_index/features/read/types.py
+    usecase: 読み取り
+    role: DTO
+    summary: ファイルの中身の取得の結果（バイト列と `Content-Type`）
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。ルーターが本文と `Content-Type` の応答にする。'
+    properties:
+      - name: content
+        title: 中身
+        type: bytes
+        access: 公開
+        description: ファイルのバイト列
+      - name: media_type
+        title: 中身の種類
+        type: str
+        access: 公開
+        description: '`Content-Type` の値'
 visibility: internal
 test_files:
   - tests/unit/project_index/features/read/test_types.py

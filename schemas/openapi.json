@@ -579,6 +579,84 @@
         }
       }
     },
+    "/sources/{source}/files/{path}": {
+      "get": {
+        "tags": [
+          "read"
+        ],
+        "summary": "Get File",
+        "operationId": "read-get_file",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ファイルのバイト列（`Content-Type` は拡張子から決める）",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/settings/sources": {
       "get": {
         "tags": [
@@ -3012,6 +3090,59 @@
         "title": "FetchFailedErrorProblem",
         "type": "object"
       },
+      "FileTooLargeErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:FileTooLargeError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "path": {
+            "default": "",
+            "title": "Path",
+            "type": "string"
+          },
+          "limitBytes": {
+            "default": 0,
+            "title": "Limitbytes",
+            "type": "integer"
+          },
+          "sizeBytes": {
+            "default": 0,
+            "title": "Sizebytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "FileTooLargeErrorProblem",
+        "type": "object"
+      },
       "GitHubTarget": {
         "description": "配信元の設定の `github`（起票先）。",
         "properties": {
@@ -3437,6 +3568,7 @@
             "urn:project-index:error:DocumentNotFoundError": "#/components/schemas/DocumentNotFoundErrorProblem",
             "urn:project-index:error:DocumentReferencedError": "#/components/schemas/DocumentReferencedErrorProblem",
             "urn:project-index:error:FetchFailedError": "#/components/schemas/FetchFailedErrorProblem",
+            "urn:project-index:error:FileTooLargeError": "#/components/schemas/FileTooLargeErrorProblem",
             "urn:project-index:error:HttpError": "#/components/schemas/HttpErrorProblem",
             "urn:project-index:error:InvalidArgumentError": "#/components/schemas/InvalidArgumentErrorProblem",
             "urn:project-index:error:KindNotServedError": "#/components/schemas/KindNotServedErrorProblem",
@@ -3452,6 +3584,7 @@
             "urn:project-index:error:SettingsVersionMismatchError": "#/components/schemas/SettingsVersionMismatchErrorProblem",
             "urn:project-index:error:SourceConfigNotPermittedError": "#/components/schemas/SourceConfigNotPermittedErrorProblem",
             "urn:project-index:error:SourceConfigSplitError": "#/components/schemas/SourceConfigSplitErrorProblem",
+            "urn:project-index:error:SourceFileNotFoundError": "#/components/schemas/SourceFileNotFoundErrorProblem",
             "urn:project-index:error:SourceNotReadableError": "#/components/schemas/SourceNotReadableErrorProblem",
             "urn:project-index:error:SourceNotServedError": "#/components/schemas/SourceNotServedErrorProblem",
             "urn:project-index:error:SourceNotWritableError": "#/components/schemas/SourceNotWritableErrorProblem",
@@ -3521,6 +3654,9 @@
             "$ref": "#/components/schemas/FetchFailedErrorProblem"
           },
           {
+            "$ref": "#/components/schemas/FileTooLargeErrorProblem"
+          },
+          {
             "$ref": "#/components/schemas/InvalidArgumentErrorProblem"
           },
           {
@@ -3561,6 +3697,9 @@
           },
           {
             "$ref": "#/components/schemas/SourceConfigSplitErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/SourceFileNotFoundErrorProblem"
           },
           {
             "$ref": "#/components/schemas/SourceNotReadableErrorProblem"
@@ -5578,6 +5717,74 @@
           "config"
         ],
         "title": "SourceEntry",
+        "type": "object"
+      },
+      "SourceFileNotFoundErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:SourceFileNotFoundError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "path": {
+            "default": "",
+            "title": "Path",
+            "type": "string"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "const": "file",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Missing"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "SourceFileNotFoundErrorProblem",
         "type": "object"
       },
       "SourceNav": {

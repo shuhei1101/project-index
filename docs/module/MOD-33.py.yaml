@@ -210,4 +210,32 @@ data_models:
         type: str
         access: 公開
         description: commit のメッセージの 1 行目
+  - name: TreeEntry
+    title: commit のファイルの項目
+    container: project_index/features/history/types.py
+    usecase: 読み取り
+    role: DTO
+    summary: commit の木の 1 つの項目のモード・種類・SHA・大きさ
+    description: '`dataclass(frozen=True)`。`git ls-tree -l` の 1 行。'
+    properties:
+      - name: mode
+        title: モード
+        type: str
+        access: 公開
+        description: '`100644`・`100755`・`120000`（シンボリックリンク）・`040000`（フォルダ）など'
+      - name: kind
+        title: 種類
+        type: Literal['blob', 'tree', 'commit']
+        access: 公開
+        description: '`blob`（ファイル）・`tree`（フォルダ）・`commit`（サブモジュール）'
+      - name: sha
+        title: SHA
+        type: str
+        access: 公開
+        description: 項目のオブジェクトの SHA
+      - name: size
+        title: 大きさ
+        type: int | None
+        access: 公開
+        description: blob の大きさ（バイト）。`blob` でない項目は `None`
 visibility: internal

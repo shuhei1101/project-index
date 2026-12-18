@@ -33,6 +33,7 @@ from project_index.shared.errors import (
     InvalidArgumentError,
     ProjectIndexError,
     RefNotFoundError,
+    SourceFileNotFoundError,
     SourceNotServedError,
     UnknownSourceError,
 )
@@ -92,6 +93,7 @@ PROBLEM_ROUTE_FIELDS: dict[type[ProjectIndexError], dict[str, object]] = {
     RefNotFoundError: {"missing": Literal["ref"]},
     DocumentNotFoundError: {"missing": Literal["doc"], "value": str},
     DecisionNotFoundError: {"missing": Literal["doc"], "value": str},
+    SourceFileNotFoundError: {"missing": Literal["file"], "value": str},
 }
 
 
