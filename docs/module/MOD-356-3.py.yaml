@@ -138,24 +138,24 @@ classes:
             default: None
             passing: positional
             description: あれば書き出しを読まずに commit の blob の内容から読む
-          - name: only
-            title: 読み込むファイルの絞り込み
-            type: Callable[[str], bool] | None
+          - name: partial
+            title: 一部のファイルの読み込み
+            type: bool
             required: false
-            default: None
+            default: 'False'
             passing: keyword
-            description: あれば、集めたファイルのうち `True` を返却するファイルのみを読み込む（[リビジョンの文書のページの特定](id:MOD-388-1#functions[find_revision_page]) が指定する）
+            description: '`True` なら `files` は commit の一部のファイル（[リビジョンの文書のページの特定](id:MOD-388-1#functions[find_revision_page]) が選んだ候補）で、収集の結果を `_collected` に保持せず、読み込まなかったファイルのキャッシュを捨てない'
         returns:
           type: tuple[list[Document], list[LoadProblem]]
           description: 文書と読めなかったファイル
         process: |-
           1. `commit` のファイルの blob の SHA を `_trees` から引く（無ければ `commit_files` と同じく起動してキャッシュする）
-          2. 行の『ファイルの収集』の結果を `_collected` に (`repo_root`, 配信元の ID, `commit`, 行の定義のハッシュ) で持ち、当たれば集め直さない（書き出しを読むときも同じ）
-          3. 集めたファイル（`only` がある場合は `only` が `True` を返却するファイルのみ）ごとに `gate.each` の中で照合して読む
+          2. 行の『ファイルの収集』の結果を `_collected` に (`repo_root`, 配信元の ID, `commit`, 行の定義のハッシュ) で持ち、当たれば集め直さない（書き出しを読むときも同じ）。`partial` が `True` の場合は `files` から『ファイルの収集』で集め、`_collected` を参照せず保持もしない
+          3. 集めたファイルごとに `gate.each` の中で照合して読む
              - `_revision_files` の blob の SHA が同じで、理由に `missing_body_file` が無く、本文のファイルの (パス, blob の SHA) と、ファイルと本文のファイルの日時（`dates`）も同じならキャッシュした結果を使う
              - それ以外は『ファイルの読み込み』で読んで `_revision_files` を置き換える。blob の SHA が無いファイルは読まない
              - `reader` がある場合（書き出さずに読む）、『ファイルの読み込み』の代わりに、ファイルの blob の内容を `reader` の『blobの文字列』で読み、『文字列からの文書の組み立て』（`root` は `source.root`）で文書にする。本文のファイルは、同じ commit の `_trees` の blob を同じ読み取りで読む関数（`read_body`）で読む。UTF-8 で読めないファイルは、『ファイルの読み込み』と同じく `unreadable` の理由にする
-          4. `only` が無い場合のみ、`_revision_files` のキーのうち `repo_root`・配信元の ID・行の ID が同じで、今回の commit のファイルに当たらないもの、または行の定義のハッシュが違うものを削除する（`_revision_files` を今の commit と行の定義のファイルの数に抑える）
+          4. `partial` が `False` の場合のみ、`_revision_files` のキーのうち `repo_root`・配信元の ID・行の ID が同じで、今回の commit のファイルに当たらないもの、または行の定義のハッシュが違うものを削除する（`_revision_files` を今の commit と行の定義のファイルの数に抑える）
       - name: file_text
         title: リビジョンのファイルの文字列
         summary: commit のファイルの内容を、書き出さずに blob から UTF-8 の文字列で返却する
@@ -232,7 +232,7 @@ notes:
     | `TREE_KEEP`（commit のファイルの blob のキャッシュの上限） | - | store.py の `TREE_KEEP` | 既存を移動する（store.py を 400 行未満にするため、受け持つことごとのファイルへ移す） |
     | `RevisionCache`（`ref` を持つ読む場所の commit のファイルの一覧と、ファイルごとの読み込みの結果のキャッシュ） | リビジョン・commit・blob・ls-tree・BlobReader・キャッシュ | store.py の `_trees`・`_revision_files`・`_blob_readers`・`_collected` と処理。[履歴の blob の読み取り](id:MOD-171-1#classes[BlobReader])は blob を読む子プロセスで、結果を持たない | 既存を移動する（store.py の状態と処理を、commit の blob の照合だけを持つクラスへ分ける） |
     | `_trees` の上限つきの辞書 | 上限・KEEP・OrderedDict・move_to_end・popitem・next(iter( | `OrderedDict`・`move_to_end`・`popitem`・`next(iter(` で探した、件数の上限を超えたら使用した順の古いキーから捨てる辞書（[検査のサービス](id:MOD-75#classes[DocumentChecker]) の `_read_cache`・store.py の `_trees`・`_worktrees`・`_revision_loads`）と `functools.lru_cache`（[履歴の問い合わせ](id:MOD-31) の commit の日時） | 既存を広げる（[使用した順の辞書](id:MOD-356-39#classes[LruDict]) へまとめる） |
-    | `load_table` の `only`（読み込むファイルの絞り込み） | 絞り込み・files・候補 | `load_table` の `files`（収集の結果を commit ごとに保持するため、絞ったファイルを指定すると保持した収集の結果が欠ける） | 既存を広げる（収集の結果はそのまま保持し、読み込むファイルのみを絞る引数を追加する） |
+    | `load_table` の `partial`（一部のファイルの読み込み） | 絞り込み・files・候補 | `load_table` の `files`（収集の結果を commit ごとに保持するため、一部のファイルを指定すると保持した収集の結果が欠ける） | 既存を広げる（一部のファイルを指定した場合は収集の結果を保持しない引数を追加する。commit の全てのファイルへパスを照合しないよう、候補のみを `files` で指定する） |
     | `file_text`（書き出さずに commit のファイルの文字列を返却する） | blob・read_text・本文のファイル・_file_text | `_body_reader`（本文のファイルを同じ commit の blob から読む関数を返却する内部の関数）・[blob の読み取り](id:MOD-171-1)（blob の SHA から読む）・読み取り API の `_file_text`（読むフォルダのファイルを読む） | 既存を広げる（`_body_reader` と同じ読み方を、パスで引く公開のメソッドにする） |
     | `repo_text`（`repo_root` からのパスで引くファイルの文字列） | repo_text・file_text・read・blob | `file_text`（配信元の直下からのパスで引く） | 既存を広げる（種類のスキーマの `$ref` は `repo_root` からのパスで配信元の直下の外も指すため、`file_text` の読み方を `repo_root` からのパスで引くメソッドに分け、`file_text` はそれを呼ぶ） |
   単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する

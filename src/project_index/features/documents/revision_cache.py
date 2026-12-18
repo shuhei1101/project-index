@@ -84,12 +84,12 @@ class RevisionCache:
         commit: str,
         reader: BlobReader | None = None,
         *,
-        only: Callable[[str], bool] | None = None,
+        partial: bool = False,
     ) -> tuple[list[Document], list[LoadProblem]]:
         """リビジョンの 1 つの文書の行のファイルを集め、blob・日時・行の定義が変わったファイルだけ読む。
 
         `reader` があれば、書き出しを読まずに commit の blob の内容から読む。
-        `only` があれば、集めたファイルのうち `only` が真のファイルのみを読み、読まなかったファイルのキャッシュを捨てない。
+        `partial` が真なら、`files` は commit の一部のファイルで、収集の結果を保持せず、読まなかったファイルのキャッシュを捨てない。
         """
         repo_root = source.repo_root or source.root
         prefix = source.root.relative_to(repo_root).as_posix()
@@ -121,10 +121,11 @@ class RevisionCache:
         documents: list[Document] = []
         problems: list[LoadProblem] = []
         seen: set[str] = set()
-        # 読み込むファイルを絞るときも、収集の結果は commit 全体のまま保持する
-        collected = _selected(
-            self._collected_files((repo_root, source.id, commit, hashed), root, table, files),
-            only,
+        # commit の一部のファイル: 集めるのみで保持しない（commit 全体の収集の結果を欠けさせない）
+        collected = (
+            collect_files(root, table, files=files)
+            if partial
+            else self._collected_files((repo_root, source.id, commit, hashed), root, table, files)
         )
         # ファイル 1 件ごとの照合と読み込みを、裏の処理の 1 件にする（要求のスレッドでは何もしない）
         for path in self.gate.each(collected):
@@ -143,7 +144,7 @@ class RevisionCache:
             documents.extend(found)
             problems.extend(issues)
         # 全てのファイルを読んだ場合のみ、今の commit に無いファイルと、行の定義が変わった結果を捨てる
-        self._discard_revisions((repo_root, source.id), table.id, seen, hashed, partial=only)
+        self._discard_revisions((repo_root, source.id), table.id, seen, hashed, partial=partial)
         return documents, problems
 
     def file_text(self, source: ServedSource, commit: str, path: str) -> str | None:
@@ -259,13 +260,13 @@ class RevisionCache:
         seen: set[str],
         hashed: str,
         *,
-        partial: Callable[[str], bool] | None = None,
+        partial: bool = False,
     ) -> None:
         """配信元の行のキャッシュのうち、読んだファイルに無いものと行の定義が変わったものを捨てる。
 
-        `partial` があれば（読み込むファイルを絞った）、読まなかったファイルの結果を残すため何もしない。
+        `partial` が真なら（commit の一部のファイルを読んだ）、読まなかったファイルの結果を残すため何もしない。
         """
-        if partial is not None:
+        if partial:
             return
         with self._lock:
             for key in [
@@ -276,11 +277,6 @@ class RevisionCache:
                 and (key[2] not in seen or key[4] != hashed)
             ]:
                 del self._revision_files[key]
-
-
-def _selected(collected: list[str], only: Callable[[str], bool] | None) -> list[str]:
-    """集めたファイルのうち、`only` があれば `only` が真のファイルのみを返却する。"""
-    return collected if only is None else [path for path in collected if only(path)]
 
 
 def _revision_fresh(

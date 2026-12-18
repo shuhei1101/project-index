@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import functools
 import posixpath
-from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.pages import find_page
@@ -18,25 +16,6 @@ if TYPE_CHECKING:
     from project_index.features.sources.types import DocumentTable, ServedSource
 
 
-def is_page_file(path: str, page: str, table: DocumentTable) -> bool:
-    """ファイルが、文書のページのパスに該当する文書を持ちうるかを返却する。"""
-    # 文書のファイルのパスそのもの
-    if path == page:
-        return True
-    stem = PurePosixPath(path).with_suffix("").as_posix()
-    # 1 ファイル 1 文書の文書のページのパス（拡張子を落としたパス）
-    if stem == page:
-        return True
-    # records の文書の文書のページのパス（`{拡張子を落とした path}/{id}`）
-    if stem == posixpath.dirname(page):
-        return True
-    # 本文のファイルを持つ行: page の上のフォルダにある管理用の YAML は、page を本文に持つ行を持ちうる
-    if table.body_file is not None:
-        folder = posixpath.dirname(path)
-        return folder == "" or page.startswith(f"{folder}/")
-    return False
-
-
 def find_revision_page(
     cache: RevisionCache,
     source: ServedSource,
@@ -48,29 +27,44 @@ def find_revision_page(
     doc_id: str | None = None,
 ) -> Document | None:
     """候補のファイルのみを blob から読み込んで、文書のページの文書を返却する（無ければ `None`）。"""
-    # commit のファイルの一覧（書き出さない）
     files = cache.commit_files(source, commit)
-    # いずれかの行で候補になるファイルのみの日時を求める（全履歴のファイルの日時を計算しない）
-    candidates = [path for path in files if any(is_page_file(path, page, t) for t in tables)]
-    dates = dates_of(candidates)
+    # 行によらない候補（文書のファイル・文書のページのパス）と、本文のファイルを持つ行の候補を文字列の比較で選ぶ
+    page_files = [path for path in files if _is_page_path(path, page)]
+    body_tables = [table for table in tables if table.body_file is not None]
+    # 本文のファイルを持つ行の上のフォルダのファイルのうち、本文に page のファイル名を含むファイルのみ
+    # （含まないファイルは page を本文に持たない。本文はパスで絞った後に読む）
+    index_files = [
+        path
+        for path in files
+        if _is_ancestor_file(path, page)
+        and any(table.matches(path) for table in body_tables)
+        and posixpath.basename(page) in (cache.file_text(source, commit, path) or "")
+    ]
+    # 候補のファイルのみの日時を求める（全履歴のファイルの日時を計算しない）
+    dates = dates_of(sorted({*page_files, *index_files}))
     reader = cache.blob_reader(source.repo_root or source.root)
     documents: list[Document] = []
-    # 行の順に、候補のファイルのみを blob から読み込む
+    # 行の順に、候補のファイルのみを blob から読み込む（commit 全体の収集の結果は使わず保持もしない）
     for table in tables:
+        candidates = page_files if table.body_file is None else [*page_files, *index_files]
         found, _ = cache.load_table(
-            source,
-            source.root,
-            table,
-            dates,
-            files,
-            commit,
-            reader,
-            only=functools.partial(_is_candidate, page=page, table=table),
+            source, source.root, table, dates, candidates, commit, reader, partial=True
         )
         documents.extend(found)
     return find_page(documents, page, doc_id=doc_id)
 
 
-def _is_candidate(path: str, *, page: str, table: DocumentTable) -> bool:
-    """`load_table` の `only` に指定する、行を固定した候補のファイルの判定。"""
-    return is_page_file(path, page, table)
+def _is_page_path(path: str, page: str) -> bool:
+    """文書のファイルのパスか、拡張子を落としたパスが文書のページのパス（records は `{path}/{id}`）に該当するか。"""
+    # 文書のファイルのパスそのもの
+    if path == page:
+        return True
+    stem = posixpath.splitext(path)[0]
+    # 1 ファイル 1 文書の文書のページのパスと、records の文書の文書のページのパスのフォルダ
+    return stem in (page, posixpath.dirname(page))
+
+
+def _is_ancestor_file(path: str, page: str) -> bool:
+    """ファイルのフォルダが page の上のフォルダ（配信元の直下を含む）か。"""
+    folder = posixpath.dirname(path)
+    return folder == "" or page.startswith(f"{folder}/")

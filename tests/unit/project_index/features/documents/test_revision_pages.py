@@ -7,7 +7,7 @@ import pytest
 
 from project_index.features.documents.pages import find_page
 from project_index.features.documents.revision_cache import RevisionCache
-from project_index.features.documents.revision_pages import find_revision_page, is_page_file
+from project_index.features.documents.revision_pages import find_revision_page
 from project_index.features.documents.store import DocumentStore
 from project_index.features.history.blob import BlobReader
 from project_index.features.history.snapshot import SnapshotStore
@@ -74,59 +74,6 @@ def _source(
         repo_root=root,
         config=make_source_config(documents=tables, default_ref="develop"),
     )
-
-
-@pytest.mark.parametrize(
-    ("path", "page"),
-    [
-        pytest.param("rules/a.yaml", "rules/a.yaml", id="file_path"),
-        pytest.param("rules/a.yaml", "rules/a", id="page_path"),
-        pytest.param("terms.yaml", "terms/term-2", id="records"),
-    ],
-)
-def test_is_page_file(path: str, page: str) -> None:
-    """文書のファイル・文書のページのパス・records の文書（正常系）。"""
-    # 準備
-    table = RULES_TABLE
-    # 実行
-    result = is_page_file(path, page, table)
-    # 検証
-    assert result is True
-
-
-@pytest.mark.parametrize(
-    ("path", "expected"),
-    [
-        pytest.param("notes/files.yaml", True, id="same_folder"),
-        pytest.param("files.yaml", True, id="root"),
-        pytest.param("other/files.yaml", False, id="other_folder"),
-    ],
-)
-def test_is_page_file_when_body_index(path: str, *, expected: bool) -> None:
-    """本文のファイルを持つ行の管理用の YAML（正常系）。"""
-    # 準備
-    page = "notes/guide.md"
-    # 実行
-    result = is_page_file(path, page, NOTES_TABLE)
-    # 検証
-    assert result is expected
-
-
-@pytest.mark.parametrize(
-    ("path", "page"),
-    [
-        pytest.param("rules/b.yaml", "rules/a", id="other_file"),
-        pytest.param("notes/files.yaml", "notes/guide.md", id="no_body_file"),
-    ],
-)
-def test_is_page_file_when_other(path: str, page: str) -> None:
-    """該当しないファイル（正常系）。"""
-    # 準備
-    table = RULES_TABLE
-    # 実行
-    result = is_page_file(path, page, table)
-    # 検証
-    assert result is False
 
 
 @pytest.mark.parametrize(
@@ -245,3 +192,43 @@ def test_find_revision_page_when_dates_of_candidates(
     assert received == [["rules/a.yaml"]]
     assert found is not None
     assert found.updated == moment
+
+
+def test_find_revision_page_when_body_index(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """上のフォルダの管理用の YAML のうち、本文に page のファイル名を含むファイルのみを読み込む（正常系）。"""
+    # 準備
+    root = git_repo(
+        {
+            "notes/files.yaml": "files:\n  - path: guide.md\n",
+            "notes/guide.md": "# Guide\n",
+            "files.yaml": "files:\n  - path: top.md\n",
+            "top.md": "# Top\n",
+            "other/files.yaml": "files:\n  - path: ../notes/guide.md\n",
+        }
+    )
+    head = run_git(root, "rev-parse", "HEAD").strip()
+    blob_top = run_git(root, "rev-parse", f"{head}:top.md").strip()
+    blob_other = run_git(root, "rev-parse", f"{head}:other/files.yaml").strip()
+    source = _source(root, [NOTES_TABLE], make_source_config, make_served_source)
+    read_blobs: list[str] = []
+    real = BlobReader.read_text
+
+    def recording(self: BlobReader, blob: str) -> str | None:
+        read_blobs.append(blob)
+        return real(self, blob)
+
+    monkeypatch.setattr(BlobReader, "read_text", recording)
+    cache = RevisionCache(BackgroundGate())
+    # 実行
+    found = find_revision_page(cache, source, head, [NOTES_TABLE], _no_dates, "notes/guide.md")
+    # 検証
+    assert found is not None
+    assert (found.path, found.body_path) == ("notes/files.yaml", "notes/guide.md")
+    assert blob_top not in read_blobs
+    assert blob_other not in read_blobs
