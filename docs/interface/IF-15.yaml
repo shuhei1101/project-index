@@ -1533,7 +1533,7 @@ constraints:
     constraint: リクエストの環境変数と端末の設定は、起動の起点で pydantic-settings の Settings を 1 回だけ作って読み込み、各処理へ引数で指定する。優先順位・既定値・違反の扱いは、制約「待ち受けのポート」「端末の設定と状態の置き場」「端末の設定の知らないキー」と例外 `TerminalConfigInvalidError` のとおり。ログのレベルは `PROJECT_INDEX_LOG_LEVEL` → 端末の設定の `log_level` → 既定 `INFO` の順で決め、root のロガーへ反映する。値は `DEBUG`・`INFO`・`WARNING`・`ERROR`・`CRITICAL` のどれかで、それ以外は `TerminalConfigInvalidError` にする
   - item: リビジョンの書き出しの上限
     constraint: 起動時は、裏の書き出しのスレッドの中で `default_ref` の書き出しより前に、`{state_dir}/snapshots` の全ての repo の書き出しを端末の設定の `snapshot_keep`・`snapshot_retention_days`・`snapshot_max_gb` で判定して削除する。repo ごとに `snapshot_keep` を超えた commit の書き出しを最後に使用した時刻が早いものから削除し、期限を過ぎた commit の書き出しと `{commit}.tmp` を削除し、commit の書き出しが無くなった repo のフォルダを削除してから、合計が容量の上限を超えた分を最後に使用した時刻が早い commit の書き出しから削除する。削除したものがあれば、info のログ `リビジョンの書き出しを削除した` を、削除したフォルダの数と解放したバイト数つきで 1 行記録する。待ち受け・配信元の読み込み・要求は削除を待たない
-    notes: 書き出し時の削除は、書き出した直後に同じ判定を同じ順（件数 → 期限 → repo のフォルダ → 容量）で行う。`{commit}.tmp` は容量の合計に数えるが、容量の上限で削除する候補にはしない。削除に失敗したフォルダは警告のログに残し、配信を止めない
+    notes: 書き出し時の削除は、書き出した後に裏の処理のスレッドで同じ判定を同じ順（件数 → 期限 → repo のフォルダ → 容量）で行い、要求の中の書き出しも削除を待たない。大きさを数える・削除するフォルダ 1 つを裏の処理の 1 件にし、制約「裏の処理の譲り方」の休みを挟む。`{commit}.tmp` は容量の合計に数えるが、容量の上限で削除する候補にはしない。削除に失敗したフォルダは警告のログに残し、配信を止めない
 refs:
   - to: SC-4
     item: scenarios[正常シナリオ]

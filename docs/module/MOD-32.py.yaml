@@ -33,7 +33,8 @@ classes:
     description: |-
       書き出し先は `{dir}/{repo_root の SHA-256 の先頭 12 桁}/{commit}/`。書き出し中は `{commit}.tmp` に書いてから名前を変えるので、出来上がったフォルダだけが見える。
       commit は変わらないので、書き出したフォルダを書き換えない。
-      件数（`keep`）・期限（`retention_days`）・容量（`max_bytes`）の上限を、このプロセスで初めての裏の書き出しの前と、書き出した直後に判定して削除する。`None` の上限は判定しない。
+      件数（`keep`）・期限（`retention_days`）・容量（`max_bytes`）の上限を、このプロセスで初めての裏の書き出しの前と、書き出した後に裏の処理のスレッドで判定して削除する。要求のスレッドは削除を待たない。`None` の上限は判定しない。
+      書き出しの削除を確認する単体テストは、`pruning` が `False` になるまで待ってから確認する。
     kind: クラス
     properties:
       - name: dir
@@ -99,6 +100,18 @@ classes:
         access: 内部 (_)
         default: 'True'
         description: このプロセスで裏の書き出しの前に全ての repo の削除をまだ行っていないか。`_guard` で読み書きする
+      - name: _prune_protect
+        title: 裏の削除で残す書き出し
+        type: set[Path]
+        access: 内部 (_)
+        default: set()
+        description: 裏の削除を予約した書き出しのフォルダ。`_guard` で読み書きし、裏の削除が取り出して空にする
+      - name: _pruning
+        title: 裏の削除の最中
+        type: bool
+        access: 内部 (_)
+        default: 'False'
+        description: 裏の削除のスレッドが動いているか。`_guard` で読み書きする
     methods:
       - name: checkout
         title: 書き出す
@@ -106,7 +119,7 @@ classes:
         summary: commit のファイルを書き出したフォルダを返す
         scope: public
         thread_safe: true
-        side_effects: '`dir` の下にフォルダを作る。上限を超えた書き出しを削除する。使ったフォルダの更新日時を今にし、使用した順を記録する'
+        side_effects: '`dir` の下にフォルダを作る。上限を超えた書き出しを裏のスレッドで削除する。使ったフォルダの更新日時を今にし、使用した順を記録する'
         args:
           - name: repo_root
             title: リポジトリの直下
@@ -130,7 +143,7 @@ classes:
              - `GitError` が待ち時間の上限を超えたもの（`timed_out`）の場合、`{commit}.tmp` を削除して `RevisionExportTimeoutError`（`operation="revision_export"`・`commit`・`limit_sec=GIT_ARCHIVE_TIMEOUT_SEC`）を送る
           4. `{commit}.tmp` を `{commit}` に名前を変え、更新日時を今にして使用した順の記録に入れる（`_order.touch`）
              - `[info]` リビジョンを書き出した（リポジトリ・commit・ファイル数）
-          5. 今書き出したものを残して、上限を超えた書き出しを削除する（書き出しの削除。`protect` は `{書き出し先}`）
+          5. 今書き出したものを残して、上限を超えた書き出しの裏の削除を予約する（裏の削除の予約。削除を待たない）
           6. 書き出し先を返す
         exceptions:
           - name: GitError
@@ -216,6 +229,12 @@ classes:
             mock: '`shutil.rmtree`（片方のフォルダの場合のみ `PermissionError` を送る包み）'
             expected: もう片方は無く、`caplog` に `warning` の `リビジョンの書き出しを削除できなかった` が 1 行。書き出したフォルダを返却する
             exception: フォルダを削除できない
+          - name: test_snapshot_store_checkout_when_pruning
+            case: 正常
+            summary: 裏の削除の最中も要求のスレッドの書き出しは待たずに戻る
+            condition: '`retention_days=7` で、更新日時を 8 日前にした commit のフォルダを配置し、一時リポジトリの 1 つ目の commit を書き出して裏の削除を合図まで止め、その間に 2 つ目の commit を書き出す'
+            mock: フォルダの削除（合図まで止めてから本物を呼ぶ包み）
+            expected: 2 つ目の `checkout` は合図の前に戻り、その間 `pruning` が `True`。合図の後に `pruning` が `False` になると、期限を過ぎたフォルダが無く、2 つの書き出しは残る。裏の削除のスレッドは 1 つのみ
       - name: checkout_later
         title: 裏の書き出しの開始
         kind: メソッド
@@ -236,7 +255,7 @@ classes:
         process: |-
           1. `_guard` を取り、裏の書き出しの数を 1 つ進める
           2. 次を実行する daemon のスレッド（名前 `project-index-revision-export`）を起こして返す
-             - 裏の処理の関所の裏の処理のスレッド（`gate.background`）の中で、`_startup_prune` が `True` なら `False` にして、裏の処理の 1 件（`gate.unit`）の中で全ての repo の書き出しを削除する（書き出しの削除。`protect` は空）
+             - 裏の処理の関所の裏の処理のスレッド（`gate.background`）の中で、`_startup_prune` が `True` なら `False` にして、全ての repo の書き出しを削除する（書き出しの削除。`protect` は空。裏の処理の 1 件の単位は書き出しの削除が決める）
              - 続けて同じスレッドの中で、`targets` を順に、commit ごとに裏の処理の 1 件（`gate.unit`）の中で書き出す（書き出す）
                - `RevisionExportTimeoutError`・`GitError` の場合、`[warning]` 裏のリビジョンの書き出しを止めた（リポジトリ・commit・理由）を書き、次の commit へ進む
              - 最後に `_guard` を取り、裏の書き出しの数を 1 つ戻す（例外のときも）
@@ -278,7 +297,7 @@ classes:
       - name: _prune
         title: 書き出しの削除
         kind: メソッド
-        summary: 件数・期限・容量の上限を超えた書き出しと、書き出しの無くなった repo のフォルダを削除する
+        summary: 件数・期限・容量の上限を超えた書き出しと、書き出しの無くなった repo のフォルダを削除する（裏の処理のスレッドからのみ呼ぶ）
         scope: internal
         thread_safe: true
         side_effects: '`dir` の下のフォルダを削除する'
@@ -294,7 +313,7 @@ classes:
           description: なし
         process: |-
           1. `_prune_guard` を取る。`dir` が無ければ戻る
-          2. repo のフォルダごとに、commit のフォルダ（名前が `.tmp` で終わらないフォルダ）と `{commit}.tmp` を集める
+          2. repo のフォルダごとに、commit のフォルダ（名前が `.tmp` で終わらないフォルダ）と `{commit}.tmp` を集める。以降は、フォルダの大きさを数える 1 つ・フォルダを削除する 1 つを、それぞれ裏の処理の 1 件（`gate.unit`）にする
           3. `keep` がある場合、repo ごとに `protect` 以外の commit のフォルダを使用した順の古いものから並べ（`_order.oldest_first`）、repo の commit のフォルダの数が `keep` を超えた数を先頭から削除する（フォルダの削除）
           4. `retention_days` がある場合、更新日時が今の時刻から `retention_days` 日より前の commit のフォルダと `{commit}.tmp` を（`protect` を除いて）削除する
           5. 中身が空になった repo のフォルダを削除する
@@ -342,6 +361,39 @@ classes:
           1. commit のフォルダで `_sizes` にあればその値を返却する
           2. `os.walk` でフォルダの下をたどり、ファイルとシンボリックリンクの `lstat` の `st_size` を合計する（たどる間に消えたファイルは数えない）
           3. commit のフォルダなら `_sizes` に入れて返却する（`{commit}.tmp` は書き出しの途中で大きさが変わるため入れない）
+      - name: pruning
+        title: 裏の削除の最中
+        kind: メソッド
+        summary: 裏の削除が終わっていないかを返却する（`property`）
+        scope: public
+        thread_safe: true
+        returns:
+          type: bool
+          description: 裏の削除のスレッドが動いていれば `True`
+        process: 1. `_guard` を取り、`_pruning` を返却する
+      - name: _prune_later
+        title: 裏の削除の予約
+        kind: メソッド
+        summary: 書き出したフォルダを残す裏の削除を予約し、待たずに戻る
+        scope: internal
+        thread_safe: true
+        side_effects: 裏の削除が動いていなければ daemon のスレッド（名前 `project-index-revision-prune`）を 1 つ起こす
+        args:
+          - name: target
+            title: 書き出したフォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: 今書き出した commit のフォルダ
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `keep`・`retention_days`・`max_bytes` が全て `None` なら戻る
+          2. `_guard` を取り、`target` を `_prune_protect` に加える。`_pruning` が `True` ならそのまま戻る（動いている裏の削除が、残った `_prune_protect` を次の 1 回にまとめて取り出す）
+          3. `_pruning` を `True` にして、次を実行する daemon のスレッドを起こす
+             - 裏の処理の関所の裏の処理のスレッド（`gate.background`）の中で、`_guard` を取って `_prune_protect` を取り出して空にし、空だったら `_pruning` を `False` にして終える。空でなければ取り出したフォルダを `protect` にして書き出しの削除を実行し、これを繰り返す
+             - 例外で抜けた場合も `_pruning` を `False` にする
 visibility: internal
 notes:
   再利用と新規作成の判定: |-
@@ -351,3 +403,4 @@ notes:
     | 削除する順の決め方 | 使用した順・oldest_first・LRU | [使用した順の記録](id:MOD-365-1#classes[UseOrder]) | 既存を使用する |
     | `_size_of`（フォルダの大きさ） | size・st_size・os.walk・大きさ | `features/sources/scripts.py` の `os.walk`（スクリプトのファイルの更新日時と大きさの一覧） | 別に新規作成する（一覧を作る関数で合計の知識ではなく、history と sources は依存できない層） |
     | `_delete`（フォルダの削除と記録の除去） | rmtree・削除・forget | 今の `_prune` の `shutil.rmtree` と `_order.forget` | 既存を広げる（同じ処理を警告のログと大きさの記録つきでメソッドにする） |
+  削除の所要時間: 2026-12-18 に手元の `snapshots`（commit のフォルダ 241 個・ファイル 807,887 個・14.2 GiB）を `os.walk` と `lstat` で数えると 12.3 秒（フォルダ 1 つあたり平均 0.05 秒）だった。このため大きさを数える・削除する単位をフォルダ 1 つにして裏の処理の 1 件にし、要求のスレッドからは呼ばない。commit のフォルダの大きさは `_sizes` に持ち、2 回目以降は数え直さない
