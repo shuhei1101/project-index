@@ -1560,7 +1560,10 @@ flows:
       - name: サンプルの配信元
         description: 正常系と同じ sample に文書 3 を追加する。文書 1 の `related` は 3 要素で、2 要素が文書 2 を `type` と `when` を変えて指し、1 要素が文書 3 を指す。文書 2 は `related` を持たない
       - name: 入力
-        description: '1 回目は `view: summary`、2 回目は `view: full`、3 回目は `view: full` と `fields: [related]`、4 回目は `view: full` と `exclude_fields: [related]`、5 回目は `view: full` と `format: json`'
+        description: '1 回目は `view: summary`、2 回目は `view: full`、3 回目は `view: full` と `fields: [related]`、4 回目は `view: full` と `exclude_fields: [related]`、5 回目は `view: full` と `format: json`、6 回目は many を指す `view: full`・`limit: 20`・`max_chars: 20000`'
+      - name: 関連の多い配信元
+        description: 6 回目のための配信元 many。文書 20 件がそれぞれ 300 字の本文と 45 要素の `related` を持ち、各要素は参照先の文書 5 件のどれかを `to` に、100 字の `when` と要素ごとに異なる `item` を持つ
+        notes: 縮めなければ `related` のみで 1 文書あたり 4,500 字を超え、最初の 5 件で 20,000 字に達する。縮めると 1 文書あたり本文と参照先の ID 5 件とそのほかのメタデータで 1,000 字に収まる
     flow: |-
       <!-- map: {"title": "正常系（関連を縮める）"} -->
 
@@ -1575,6 +1578,12 @@ flows:
         T-->>C: related を参照先の ID と件数にした文書と、詳細の取得方法の通知
         C->>T: view: full, fields: [related]
         T-->>C: related の要素の to・type・when・item を持つ文書
+        C->>T: view: full, exclude_fields: [related]
+        T-->>C: related を持たない文書
+        C->>T: view: full, format: json
+        T-->>C: values.related に参照先の ID の配列、related_count に要素の数を持つ文書
+        C->>T: many, view: full, limit: 20, max_chars: 20000
+        T-->>C: 参照先の ID と件数に縮めた 20 件
       ```
 
       <!-- /map -->
@@ -1585,7 +1594,7 @@ flows:
       - 3 回目の文書 1 の `related` が 3 要素の `to`・`type`・`when` を持ち、`notes` に 2 回目の通知が無い
       - 4 回目の文書 1 に `related` の行が無く、`notes` に 2 回目の通知が無い
       - 5 回目の文書 1 の `values.related` が `[{文書 2 の ID}, {文書 3 の ID}]`、`related_count` が 3
-      - '`related` を 45 要素持つ文書を 20 件含む `max_chars: 20000` の `view: full` の呼び出しが、20 件を打ち切らずに返却する'
+      - '6 回目が 20 件を返却し、`truncated` が `false` で `next_cursor` が無い。各文書の `related` は参照先の ID 5 件と `（45 件）`'
     test: test_normal_when_related_shrunk
 lead: '条件に該当する文書の取得・一覧・件数・集計を返却する `search_docs` の入出力を定め、`search_docs` を修正するときに参照する。'
 tags:
