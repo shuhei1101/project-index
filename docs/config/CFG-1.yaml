@@ -206,7 +206,7 @@ settings:
     required: false
     default: '20'
     allowed: 1 以上の整数
-    description: repo ごとに残す commit の書き出しの数。書き出し時に超えたら、今の書き出し以外を最後に使用した時刻が早いものから削除する
+    description: repo ごとに残す commit の書き出しの数。起動時と書き出し時に超えていたら、今使用している書き出し以外を最後に使用した時刻が早いものから削除する
     missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_keep` の違反にする
     reload: restart
     visibility: user
