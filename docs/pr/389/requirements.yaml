@@ -73,3 +73,6 @@ scope_out:
   - item: 結合テスト test_serve.py::test_normal_when_background_export_times_out と SC-4・IF-15 の「裏の書き出しが上限を超えた後の文書の取得が書き出し直す」記述
     reason: 'PR #388 で文書の取得が blob から返却するようになった後の既存の不具合（develop でも fail する）で、今回の要望に含まれない'
     plan: '#390'
+  - item: 結合テストの make_server の後片付けが裏の書き出しの終了を待たず、残ったスレッドが後のテストの time_out_archive に記録される
+    reason: テストの分離の既存の不具合（develop の conftest.py から変わらない）で、今回の要望に含まれない
+    plan: '#391'
