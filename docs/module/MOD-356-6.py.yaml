@@ -81,6 +81,29 @@ classes:
              - `pages`: [文書のページのパス](id:MOD-356-1#functions[page_path]) → 文書
              - `files`: 文書のファイルのパスと本文のファイルのパス → 文書
              - `file_ids`: (文書のファイルのパスか本文のファイルのパス, 文書の ID) → 文書
+      - name: peek
+        title: 保持した読み込みの結果
+        summary: 保持したリビジョンの読み込みの結果を、読み込まずに返却する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: group
+            title: 配信元
+            type: tuple[Path, str]
+            required: true
+            passing: positional
+            description: (`repo_root`, 配信元の ID)
+          - name: key
+            title: キー
+            type: tuple[str, tuple[str, ...]]
+            required: true
+            passing: positional
+            description: (解いた commit, 読む文書の行の定義のハッシュの並び)
+        returns:
+          type: RevisionLoad | None
+          description: 保持した読み込みの結果。無ければ `None`
+        process: 1. `_revision_loads[group]` の `get(key)` を返却する。`group` か `key` が無ければ `None` を返却し、読み込まない
 constants:
   - name: REVISION_LOAD_KEEP
     title: 保持するリビジョンの読み込みの数
@@ -97,6 +120,7 @@ notes:
     | `RevisionLoad`（リビジョンの読み込みの結果と文書のページの索引） | 読み込みの結果・LoadResult・ページの索引 | store.py の `_RevisionLoad`。[読み込みの結果](id:MOD-30#data_models[LoadResult]) は文書と読めなかったファイルだけで、ページの索引を持たない | 既存を移動する（store.py の `_RevisionLoad` を、リビジョンの読み込みの結果の保持が返却する型として公開にして移す） |
     | `RevisionLoads`（リビジョンの読み込みの結果と文書のページの索引の保持） | リビジョン・読み込みの結果・保持・ページの索引 | store.py の `_revision_loads` と処理。[文書のページの特定](id:MOD-356-1#functions[find_page]) は文書の並びを毎回照合する関数で、結果を持たない | 既存を移動する（store.py の状態と処理を、リビジョンを丸ごと読んだ結果だけを持つクラスへ分ける） |
     | 配信元ごとの上限つきの辞書 | 上限・KEEP・OrderedDict・move_to_end・popitem・next(iter( | `OrderedDict`・`move_to_end`・`popitem`・`next(iter(` で探した、件数の上限を超えたら使用した順の古いキーから捨てる辞書（[検査のサービス](id:MOD-75#classes[DocumentChecker]) の `_read_cache`・store.py の `_trees`・`_worktrees`・`_revision_loads`）と `functools.lru_cache`（[履歴の問い合わせ](id:MOD-31) の commit の日時） | 既存を広げる（[使用した順の辞書](id:MOD-356-39#classes[LruDict]) へまとめる） |
+    | `peek`（読み込まずに保持した結果を返却する） | peek・保持・読み込まずに | `get`（無ければ読み込んで保持する） | 既存を広げる（`get` の保持した結果の参照のみを公開のメソッドにする） |
   単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
 visibility: internal
 tags:

@@ -263,9 +263,9 @@ functions:
       type: DocumentValueResponse
       description: 文書の取得の応答
     process: |-
-      1. 文書のストアの『文書のページの特定』（`store.find_page(target, path, doc_id=doc_id)`）で `path` の文書を引く（文書のファイル、無ければ本文のファイルが `path` と同じ最初の文書。`doc_id` を指したときは、そのうち文書の ID が `doc_id` と同じ文書）。`ref` のある読む場所では、保持した読み込みの結果と索引で引き、配信元の全ての文書を照合しない。文書が無い場合だけ、読めなかったファイルの理由を `store.load(target)` の `problems` から引く（`ref` の無い読む場所で読み込みを 2 回走らせない）
+      1. 文書のストアの『文書のページの特定』（`store.find_page(target, path, doc_id=doc_id)`）で `path` の文書を引く（文書のファイル、無ければ本文のファイルが `path` と同じ最初の文書。`doc_id` を指したときは、そのうち文書の ID が `doc_id` と同じ文書）。`ref` のある読む場所では、保持した読み込みの結果の索引か候補のファイルの blob で引き、commit を書き出さず配信元の全ての文書を照合しない。文書が無い場合だけ、読めなかったファイルの理由を `store.load(target, from_blobs=True)` の `problems` から引く（`ref` の無い読む場所で読み込みを 2 回走らせない。`ref` のある読む場所では commit を書き出さず、`find_page` が全文書を blob から読み込んだ結果を使い回す）
          - 無い場合、`DocumentNotFoundError` を送出する
-         - 読めなかったファイルがある場合、`value` を `None`、ファイルのパスと行と列を `conversion_error` に、読むフォルダ（`store.read_root(target)`）のそのファイルを UTF-8 で読み込んだ文字列を `content` に（読み込めない・UTF-8 でないファイルは `None`）入れ、`updated_at` を手順 5 の取り方でそのファイルのパスから入れて返却する
+         - 読めなかったファイルがある場合、`value` を `None`、ファイルのパスと行と列を `conversion_error` に、文書のストアの『読む場所のファイルの文字列』（`store.file_text(target, ファイルのパス)`。`ref` のある読む場所では commit の blob から読み込む）を `content` に（読み込めない・UTF-8 でないファイルは `None`）入れ、`updated_at` を手順 5 の取り方でそのファイルのパスから入れて返却する
       2. 文書の値・種類のスキーマ（`store.row_schema(target, kind)` の `$ref` を解いた形）・メタデータ（`common_keys` に文書の `metadata` を共通のキーの変換にかけた値、`kind_title` に配信中の配信元の設定の文書の種類の行（`source.table(document.kind)`）の `title` を入れる。`ref` を指しても配信中の設定を参照する）・本文と本文のファイルのパス（管理用の YAML の行の文書だけ）を集める
          - 1 ファイル 1 文書の行の文書（`document.record_index` が `None`）は、読み込んだファイルの内容（`document.body`）を `content` に入れる。`records` の行・SQLite の表の行の文書は `None`
          - YAML として読み込めない文書は、`value` を `None` にし、ファイルのパスと行と列を `conversion_error` に入れる
@@ -345,8 +345,8 @@ functions:
         case: 正常
         summary: リビジョンにだけある読み込めない YAML
         condition: '`ref` を持つ読む場所で、`store.load` の `problems` に `design/broken.yaml` の読めなかった理由（作業ツリーに無い）'
-        mock: '`store.find_page`（`None` を返す）・`store.load`・`store.file_updated`（日時 T を返す）・`store.read_root`（`design/broken.yaml` を配置した一時フォルダを返却する）'
-        expected: '`conversion_error` にファイルのパスと行と列、`updated_at` が T、`content` が一時フォルダの `design/broken.yaml` の本文'
+        mock: '`store.find_page`（`None` を返す）・`store.load`・`store.file_updated`（日時 T を返す）・`store.file_text`（`design/broken.yaml` の本文を返却する）'
+        expected: '`conversion_error` にファイルのパスと行と列、`updated_at` が T、`content` が `store.file_text` の返却した `design/broken.yaml` の本文'
       - name: test_get_document_when_not_utf8
         case: 正常
         summary: UTF-8 で読めないファイルの取得

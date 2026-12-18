@@ -1,0 +1,158 @@
+id: MOD-388-1
+title: 索引のサーバー / 文書のストア / revision_pages.py
+lead: '`ref` を持つ読む場所で、commit を書き出さず全文書も読み込まずに文書のページの文書を引き当てることを受け持ち、文書のストアの revision_pages.py を修正するときに参照する。'
+test_files:
+  - tests/unit/project_index/features/documents/test_revision_pages.py
+functions:
+  - name: is_page_file
+    title: 文書のページの候補のファイル
+    kind: 関数
+    container: project_index/features/documents/revision_pages.py
+    usecase: 文書の取得
+    role: 判定
+    summary: ファイルが、文書のページのパスに該当する文書を持ちうるかを返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: path
+        title: ファイルのパス
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の直下からのファイルのパス
+      - name: page
+        title: 文書のページのパス
+        type: str
+        required: true
+        passing: positional
+        description: 文書の取得の `path`
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: '`path` を集めた文書の行'
+    returns:
+      type: bool
+      description: 候補なら `True`
+    process: |-
+      1. `path` が `page` と同じ場合、`True` を返却する（文書のファイルのパス）
+      2. `path` の拡張子を落としたパスが `page` と同じ場合、`True` を返却する（1 ファイル 1 文書の[文書のページのパス](id:MOD-356-1#functions[page_path])）
+      3. `path` の拡張子を落としたパスが `page` のフォルダ（`posixpath.dirname(page)`）と同じ場合、`True` を返却する（`records` の文書の文書のページのパス `{拡張子を落とした path}/{id}`）
+      4. `table.body_file` があり、`path` のフォルダが `page` の上のフォルダ（配信元の直下を含む）の場合、`True` を返却する（本文のファイルのパスが `page` の行を持ちうる管理用の YAML）
+      5. それ以外は `False` を返却する
+    unit_tests:
+      - name: test_is_page_file
+        case: 正常
+        summary: 文書のファイル・文書のページのパス・records の文書
+        condition: '`body_file` を持たない行で、`rules/a.yaml` と `page` が `rules/a.yaml`・`rules/a`、`terms.yaml` と `page` が `terms/term-2`'
+        mock: なし
+        expected: いずれも `True`
+      - name: test_is_page_file_when_body_index
+        case: 正常
+        summary: 本文のファイルを持つ行の管理用の YAML
+        condition: '`body_file` を持つ行で、`notes/files.yaml`・`files.yaml`・`other/files.yaml` と `page` が `notes/guide.md`'
+        mock: なし
+        expected: '`notes/files.yaml`・`files.yaml` が `True`、`other/files.yaml` が `False`'
+      - name: test_is_page_file_when_other
+        case: 正常
+        summary: 該当しないファイル
+        condition: '`body_file` を持たない行で、`rules/b.yaml` と `page` が `rules/a`、`notes/files.yaml` と `page` が `notes/guide.md`'
+        mock: なし
+        expected: いずれも `False`
+  - name: find_revision_page
+    title: リビジョンの文書のページの特定
+    kind: 関数
+    container: project_index/features/documents/revision_pages.py
+    usecase: 文書の取得
+    role: 判定
+    summary: commit を書き出さず全文書も読み込まずに、文書のページの候補のファイルのみを blob から読み込んで、文書のページの文書を返却する
+    scope: public
+    thread_safe: true
+    side_effects: リビジョンのキャッシュに、読み込んだ候補のファイルの結果を入れる
+    args:
+      - name: cache
+        title: リビジョンのキャッシュ
+        type: RevisionCache
+        required: true
+        passing: positional
+        description: 文書のストアの [リビジョンのキャッシュ](id:MOD-356-3#classes[RevisionCache])
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 読む場所の配信元
+      - name: commit
+        title: commit
+        type: str
+        required: true
+        passing: positional
+        description: 読む場所の解いた commit
+      - name: tables
+        title: 文書の行
+        type: Sequence[DocumentTable]
+        required: true
+        passing: positional
+        description: '`sqlite` を持たない有効な文書の行'
+      - name: dates
+        title: ファイルの日時
+        type: dict[str, FileDates]
+        required: true
+        passing: positional
+        description: 配信元の直下からのパス → 履歴の『ファイルの日時』
+      - name: page
+        title: 文書のページのパス
+        type: str
+        required: true
+        passing: positional
+        description: 文書の取得の `path`
+      - name: doc_id
+        title: 文書の ID
+        type: str | None
+        required: false
+        default: None
+        passing: keyword
+        description: 文書の取得の `id`
+    returns:
+      type: Document | None
+      description: 該当する文書。候補のファイルに無ければ `None`
+    process: |-
+      1. `cache.commit_files(source, commit)` で commit のファイルの一覧を得る（書き出さない）
+      2. 文書の行ごとに `cache.load_table(source, source.root, 行, dates, ファイルの一覧, commit, cache.blob_reader(repo_root), only=is_page_file の page と行を固定した関数)` を呼び、候補のファイルのみを blob から読み込む
+      3. 行の順に並べた文書を [文書のページの特定](id:MOD-356-1#functions[find_page])（`doc_id` を渡す）で照合し、結果を返却する。読めなかったファイルの理由は返却しない
+    unit_tests:
+      - name: test_find_revision_page
+        case: 正常
+        summary: 文書のページの特定と同じ文書を返却する
+        condition: Git の配信元で `rules/a.yaml`・`notes/files.yaml` の行（`notes/guide.md` を本文に持つ）・`terms.yaml` の行 `term-1`・`term-2` を commit し、`rules/a`・`rules/a.yaml`・`notes/guide.md`・`terms.yaml` と `doc_id` `term-2`・`terms/term-1` を引く
+        mock: なし（`tmp_path` に `git init`）
+        expected: それぞれ、全文書を読み込んで [文書のページの特定](id:MOD-356-1#functions[find_page]) で引いた文書と同じ文書
+      - name: test_find_revision_page_when_reads_candidates_only
+        case: 正常
+        summary: 候補のファイルのみを読み込む
+        condition: Git の配信元で `rules/a.yaml`・`rules/b.yaml`・`rules/c.yaml` を commit し、`rules/a` を引く
+        mock: '`BlobReader.read_text`（本物を包んで読んだ blob を記録する）'
+        expected: '`rules/a.yaml` の文書を返却し、読んだ blob が `rules/a.yaml` の blob のみ'
+      - name: test_find_revision_page_when_missing
+        case: 正常
+        summary: 候補のファイルに無い
+        condition: '`test_find_revision_page` と同じ配信元で、`no/such` を引く'
+        mock: なし（`tmp_path` に `git init`）
+        expected: '`None`'
+notes:
+  配置: 文書のストア（store.py）を 400 行未満に保つため、書き出さずに文書 1 件を引き当てる処理を分ける
+  全文書の照合との違い: 候補のファイルのみを読むため、全文書の読み込みが後に現れた同じ ID として除く文書（`duplicate_id`）も、文書のページのパスに該当すれば返却する。候補のファイルに無い文書（本文のファイルのパスが上のフォルダに無い管理用の YAML の行など）は、呼び出し元の [文書のストア](id:MOD-29#classes[DocumentStore].methods[find_page]) が全文書の読み込みで引き直す
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `is_page_file`（文書のページに該当する文書を持ちうるファイルの判定） | ページ・page・候補・拡張子 | [文書のページのパス](id:MOD-356-1#functions[page_path])（文書からパスを作る向き）・[文書のページの特定](id:MOD-356-1#functions[find_page])（読み込んだ文書の照合） | 新規作成する（どちらも読み込んだ文書を受け取り、読み込む前のファイルのパスから判定する関数は無い） |
+    | `find_revision_page`（書き出さずに文書 1 件を引き当てる） | 引き当て・find_page・blob・from_blobs・書き出さずに | [文書のストア](id:MOD-29#classes[DocumentStore].methods[find_page])（全文書を読み込んだ索引で引く）・[リビジョンのキャッシュ](id:MOD-356-3#classes[RevisionCache].methods[load_table])（`reader` で blob から読む）・[文書のページの特定](id:MOD-356-1#functions[find_page]) | 新規作成する（候補のファイルを選ぶ処理のみを新規に持ち、blob からの読み込みと照合は既存を使用する） |
+visibility: internal
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:リビジョン
+  - name: topic:データストア
+  - name: topic:パス
+  - name: action:読み込み
