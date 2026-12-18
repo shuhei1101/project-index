@@ -239,7 +239,7 @@ scenarios:
     expected:
       - 起動の直後、partial の合格する行の種類の文書を `search_docs` と読み取り API の文書の取得が返却する
       - 違反した行の種類を指した `search_docs` は、違反したキーのパスと理由を返却し、その種類の文書を返却しない
-      - 管理の MCP の `status` が partial を配信中として返却し、警告に除外した行と理由がある。引数なしの `describe` の警告にも同じ行がある
+      - '管理の MCP の `status` が partial を配信中として返却し、警告に除外した行と理由がある。作業場所が partial の中にある引数なしの `describe` は、注意の partial の 1 行に除外した行の件数 1 を返却し、`warnings: full` の `describe` は `status` と同じ行を返却する'
       - エラーログに除外した行の違反が残る
       - 違反した行のスキーマを修正して `reload` した後、その種類の文書を `search_docs` が返却し、`status` の警告から除外した行が消える
     test: test_error_when_document_row_invalid
