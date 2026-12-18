@@ -951,6 +951,9 @@ tags:
   - name: topic:サーバー
     main: true
   - name: action:起動
+  - name: topic:リビジョン
+  - name: topic:キャッシュ
+  - name: action:削除
 primary_actor: 利用者
 stakeholders:
   - name: 利用者
