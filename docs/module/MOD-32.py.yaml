@@ -413,6 +413,34 @@ classes:
         scope: internal
         thread_safe: false
         process: 1. repo ごとに、commit のフォルダの数が `keep` を超えていれば、`protect` 以外を `_order.oldest_first` で並べて超えた数を先頭から削除する（1 件の削除）
+        args:
+          - name: repos
+            title: 書き出しの一覧
+            type: _Repos
+            required: true
+            passing: positional
+            description: 書き出しの収集の結果。削除したフォルダを除く
+          - name: protect
+            title: 残す書き出し
+            type: frozenset[Path]
+            required: true
+            passing: positional
+            description: 削除しない commit のフォルダ
+          - name: keep
+            title: 残す数
+            type: int
+            required: true
+            passing: positional
+            description: repo ごとに残す書き出しの数
+          - name: tally
+            title: 削除の集計
+            type: _Tally
+            required: true
+            passing: positional
+            description: 削除した数と解放したバイト数を加える先
+        returns:
+          type: None
+          description: なし
       - name: _prune_expired
         title: 期限を過ぎた書き出しの削除
         kind: メソッド
@@ -420,6 +448,34 @@ classes:
         scope: internal
         thread_safe: false
         process: 1. 今の時刻から `retention_days` 日を引いた時刻より更新日時が前の、`protect` 以外の commit のフォルダと `{commit}.tmp` を削除する（1 件の削除。更新日時を取れないフォルダは削除しない）
+        args:
+          - name: repos
+            title: 書き出しの一覧
+            type: _Repos
+            required: true
+            passing: positional
+            description: 書き出しの収集の結果。削除したフォルダを除く
+          - name: protect
+            title: 残す書き出し
+            type: frozenset[Path]
+            required: true
+            passing: positional
+            description: 削除しない commit のフォルダ
+          - name: retention_days
+            title: 期限
+            type: int
+            required: true
+            passing: positional
+            description: 最後に使用してから削除するまでの日数
+          - name: tally
+            title: 削除の集計
+            type: _Tally
+            required: true
+            passing: positional
+            description: 削除した数と解放したバイト数を加える先
+        returns:
+          type: None
+          description: なし
       - name: _prune_over_capacity
         title: 容量を超えた書き出しの削除
         kind: メソッド
@@ -429,6 +485,34 @@ classes:
         process: |-
           1. 大きさの計測で全てのフォルダの大きさを数えて合計する
           2. `protect` 以外の commit のフォルダを `_order.oldest_first` で並べ、合計が `max_bytes` 以下になるまで先頭から削除する（1 件の削除。削除できなかったフォルダは合計から引かない）
+        args:
+          - name: repos
+            title: 書き出しの一覧
+            type: _Repos
+            required: true
+            passing: positional
+            description: 書き出しの収集の結果。削除したフォルダを除く
+          - name: protect
+            title: 残す書き出し
+            type: frozenset[Path]
+            required: true
+            passing: positional
+            description: 削除しない commit のフォルダ
+          - name: max_bytes
+            title: 容量の上限
+            type: int
+            required: true
+            passing: positional
+            description: 全体の容量の上限（バイト）
+          - name: tally
+            title: 削除の集計
+            type: _Tally
+            required: true
+            passing: positional
+            description: 削除した数と解放したバイト数を加える先
+        returns:
+          type: None
+          description: なし
       - name: _measure
         title: 大きさの計測
         kind: メソッド
@@ -436,6 +520,16 @@ classes:
         scope: internal
         thread_safe: false
         process: 1. フォルダ 1 つごとに `gate.unit` の中でフォルダの大きさを数え、フォルダ → バイト数を返却する
+        args:
+          - name: repos
+            title: 書き出しの一覧
+            type: _Repos
+            required: true
+            passing: positional
+            description: 書き出しの収集の結果
+        returns:
+          type: dict[Path, int]
+          description: フォルダ → バイト数
       - name: _remove_one
         title: 1 件の削除
         kind: メソッド
@@ -445,6 +539,22 @@ classes:
         process: |-
           1. `gate.unit` の中でフォルダの削除を呼ぶ
           2. 削除できた場合、削除の集計（`_Tally`）の削除した数と解放したバイト数に加えて `True` を返却する
+        args:
+          - name: folder
+            title: フォルダ
+            type: Path
+            required: true
+            passing: positional
+            description: commit のフォルダか `{commit}.tmp`
+          - name: tally
+            title: 削除の集計
+            type: _Tally
+            required: true
+            passing: positional
+            description: 削除した数と解放したバイト数を加える先
+        returns:
+          type: bool
+          description: 削除できたら `True`
       - name: _remove_empty_repos
         title: 空の repo のフォルダの削除
         kind: メソッド
@@ -452,6 +562,16 @@ classes:
         scope: internal
         thread_safe: false
         process: 1. commit のフォルダも `{commit}.tmp` も残っていない repo のフォルダを `rmdir` する（それ以外のファイルが残り `OSError` になれば削除しない）
+        args:
+          - name: repos
+            title: 書き出しの一覧
+            type: _Repos
+            required: true
+            passing: positional
+            description: 書き出しの収集の結果。削除した repo のフォルダを除く
+        returns:
+          type: int
+          description: 削除した repo のフォルダの数
 visibility: internal
 notes:
   再利用と新規作成の判定: |-
@@ -491,6 +611,16 @@ functions:
     scope: internal
     thread_safe: true
     process: 1. `dir` の下のフォルダごとに、名前が `.tmp` で終わるフォルダとそれ以外のフォルダに分けて返却する
+    args:
+      - name: dir
+        title: 書き出しの配置先
+        type: Path
+        required: true
+        passing: positional
+        description: '`{state_dir}/snapshots`'
+    returns:
+      type: dict[Path, tuple[list[Path], list[Path]]]
+      description: repo のフォルダ → （commit のフォルダの並び, 書き出しの途中のフォルダの並び）
   - name: _mtime
     title: 更新日時
     kind: 関数
@@ -500,3 +630,13 @@ functions:
     scope: internal
     thread_safe: true
     process: 1. `stat().st_mtime` を返却する。`OSError` の場合は今の時刻を返却する
+    args:
+      - name: path
+        title: パス
+        type: Path
+        required: true
+        passing: positional
+        description: 更新日時を取るフォルダ
+    returns:
+      type: float
+      description: 更新日時（エポック秒）
