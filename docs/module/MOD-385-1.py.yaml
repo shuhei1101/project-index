@@ -187,8 +187,10 @@ functions:
       type: str
       description: '`Content-Type`。決められなければ `application/octet-stream`'
     process: |-
-      1. 端末の `mime.types` を読まない `mimetypes.MimeTypes()` をモジュールで 1 つ作っておき、その `guess_type(path, strict=False)` の種類を返却する
-         - 種類が `None` なら `application/octet-stream` を返却する
+      1. 端末の `mime.types` を読まない `mimetypes.MimeTypes()` をモジュールで 1 つ作っておき、その `guess_type(path, strict=False)` で `(種類, 符号化)` を得る
+      2. 符号化が `gzip` なら `application/gzip` を返却する（本文は圧縮したままのバイト列のため、展開した後の種類を返却しない）
+      3. 符号化がそのほかの値（`bzip2`・`xz`・`br` など）なら `application/octet-stream` を返却する
+      4. 符号化が `None` なら種類を返却し、種類も `None` なら `application/octet-stream` を返却する
     unit_tests:
       - name: test_media_type_of
         case: 正常
@@ -202,6 +204,12 @@ functions:
         condition: '`notes.zzz`・`LICENSE`'
         mock: なし
         expected: どれも `application/octet-stream`
+      - name: test_media_type_of_when_encoded
+        case: 正常
+        summary: 圧縮したファイルは展開した後の種類を返却しない
+        condition: '`a.svgz`・`a.tar.gz`・`a.gz`・`a.bz2`'
+        mock: なし
+        expected: '`application/gzip`・`application/gzip`・`application/gzip`・`application/octet-stream`'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

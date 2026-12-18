@@ -99,6 +99,9 @@ constraints:
     constraint: '端末の設定の行が `storage.type: disk` の配信元と Git の管理外の配信元は、`ref` を無視して登録したフォルダのファイルを返却する'
   - item: キャッシュ
     constraint: 制限なし（応答にキャッシュのヘッダーを付けず、サーバーもファイルの中身を保存しない）
+  - item: 圧縮の拡張子
+    constraint: 圧縮の拡張子（`.gz`・`.svgz`・`.bz2` など）は、展開した後の種類にしない。gzip は `application/gzip`、ほかの圧縮は `application/octet-stream` にし、`Content-Encoding` を付けない
+    notes: 本文は圧縮したままのバイト列で、応答のヘッダーを増やさない
 flows:
   - name: 正常系
     summary: リビジョンを省いて、default_ref のファイルのバイト列を返却する
