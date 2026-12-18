@@ -223,6 +223,24 @@ def test_file_dates(git_repo: Callable[..., Path], commit_all: Callable[..., str
     )
 
 
+def test_file_dates_when_pathspec(
+    git_repo: Callable[..., Path], commit_all: Callable[..., str]
+) -> None:
+    """絞ったパスのファイルのみ（正常系）。"""
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n"}, date=OCT_01)
+    commit_all(root, {"b.yaml": "b: 1\n"}, date=OCT_03)
+    commit_all(root, {"a.yaml": "a: 2\n"}, date=OCT_05)
+    # 実行
+    result = file_dates(root, pathspec=["a.yaml"])
+    # 検証
+    assert result == {
+        "a.yaml": FileDates(
+            created=datetime.fromisoformat(OCT_01), updated=datetime.fromisoformat(OCT_05)
+        )
+    }
+
+
 def test_file_dates_when_merge(
     git_repo: Callable[..., Path],
     commit_all: Callable[..., str],
