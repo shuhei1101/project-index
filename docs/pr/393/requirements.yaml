@@ -1,0 +1,16 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: changed
+    detail: 裏の書き出しが上限で止まった後の文書の取得を、書き出し直さずに返却する期待値へ合わせる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: none
+    detail: '書き出しが上限を超える異常シナリオは #388 で語での検索へ移し済みで、記述は変わらない'
+    depends_on: []
+docs: []
+scope_out:
+  - item: 本番のコード（snapshot.py の裏のスレッドを止める仕組み・`_prune_later` の待ち方）の変更
+    reason: 要望は結合テストの裏の処理の漏れで、本番の振る舞いは設計書のとおりに動いている
+    plan: none

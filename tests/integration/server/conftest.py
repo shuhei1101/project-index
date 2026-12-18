@@ -164,11 +164,14 @@ class ServerEnv:
         )
 
     def wait_background(self) -> None:
-        """裏の検査とリビジョンの書き出しが済むまで待つ（上限を超えたら AssertionError）。"""
+        """裏の検査・リビジョンの書き出し・書き出しの削除が済むまで待つ（上限を超えたら AssertionError）。"""
         deadline = time.monotonic() + BACKGROUND_WAIT_SEC
-        while self.handlers.checks.checking or self.handlers.snapshots.exporting:
+        snapshots = self.handlers.snapshots
+        while self.handlers.checks.checking or snapshots.exporting or snapshots.pruning:
             if time.monotonic() > deadline:
-                message = "裏の検査とリビジョンの書き出しが上限の時間までに済まなかった"
+                message = (
+                    "裏の検査・リビジョンの書き出し・書き出しの削除が上限の時間までに済まなかった"
+                )
                 raise AssertionError(message)
             time.sleep(0.05)
 
@@ -724,8 +727,12 @@ def make_builtin_clone(
 
 @pytest.fixture
 def make_server(tmp_path: Path) -> Iterator[Callable[..., ServerEnv]]:
-    """端末の設定を書いてアプリを起動し、HTTP のテストのクライアントを持つ環境を作る関数を返す。"""
+    """端末の設定を書いてアプリを起動し、HTTP のテストのクライアントを持つ環境を作る関数を返す。
+
+    後片付けで、作った環境の裏の処理が済むまで待ってからクライアントを閉じ、後のテストへ漏らさない。
+    """
     stack = ExitStack()
+    created: list[ServerEnv] = []
 
     def _make(*specs: SourceSpec, settings_extra: str = "") -> ServerEnv:
         state_dir = tmp_path / "state"
@@ -740,7 +747,7 @@ def make_server(tmp_path: Path) -> Iterator[Callable[..., ServerEnv]]:
         client = stack.enter_context(
             TestClient(app, base_url=LOCAL_BASE_URL, raise_server_exceptions=False)
         )
-        return ServerEnv(
+        env = ServerEnv(
             root=tmp_path,
             settings_path=settings_path,
             state_dir=state_dir,
@@ -749,9 +756,14 @@ def make_server(tmp_path: Path) -> Iterator[Callable[..., ServerEnv]]:
             folders={spec.id: spec.folder for spec in specs},
             settings_extra=settings_extra,
         )
+        created.append(env)
+        return env
 
     with stack:
         yield _make
+        # 裏の検査・書き出し・書き出しの削除のスレッドを、後のテストの差し替えに触れる前に終える
+        for env in created:
+            env.wait_background()
 
 
 @dataclass
@@ -871,6 +883,8 @@ def make_loading_server(
         yield _make
         for loading in started:
             loading.finish()
+            # 裏の検査・書き出し・書き出しの削除のスレッドを、後のテストの差し替えに触れる前に終える
+            loading.env.wait_background()
 
 
 @pytest.fixture
@@ -1204,18 +1218,24 @@ def time_out_archive(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[str]
 
     `commits` を渡すとその commit だけ、`times` を渡すと最初のその回数だけ失敗させる。
     返す並びには、失敗させた commit を順に入れる。
+    差し替えの時点で動いている project-index のスレッド（前のテストの裏の処理）の `archive` は失敗させず、記録しない。
     """
 
     def _patch(*, commits: set[str] | None = None, times: int | None = None) -> list[str]:
         failed: list[str] = []
         original = snapshot_module.run_git
+        # 差し替えの前から動いている裏の処理のスレッド
+        leftover = {
+            thread for thread in threading.enumerate() if thread.name.startswith("project-index-")
+        }
 
         def run(
             args: list[str], *, cwd: Path, binary: bool = False, timeout: float | None = None
         ) -> str | bytes:
             # 書き出しの対象の commit で、失敗させる回数が残っているときだけ時間切れにする
             if (
-                args[0] == "archive"
+                threading.current_thread() not in leftover
+                and args[0] == "archive"
                 and (commits is None or args[-1] in commits)
                 and (times is None or len(failed) < times)
             ):
