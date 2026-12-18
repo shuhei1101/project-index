@@ -195,6 +195,7 @@ data_models:
         access: 公開
         default: '[]'
         description: 返す項目に加える
+        notes: 説明は `Field(description=...)` で入力のスキーマに出し、`related` を指定すると関連の要素ごとの `to`・`type`・`when`・`item` を返却することを含める
       - name: exclude_fields
         title: 除く項目
         type: list[str]
