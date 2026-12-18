@@ -304,3 +304,11 @@ class NavAutoCount:
     tab: str
     filter: YamlObject | None
     count: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RawFile:
+    """ファイルの中身の取得の結果（バイト列と `Content-Type`）。"""
+
+    content: bytes
+    media_type: str

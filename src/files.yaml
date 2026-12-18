@@ -643,6 +643,15 @@ files:
   related:
   - to: MOD-76
     type: implements
+- path: project_index/features/read/files.py
+  name: 配信元のファイルの中身の取得
+  description: 配信元のファイルの中身の取得（範囲・シンボリックリンク・大きさの判定と Content-Type の決定）を受け持ち、読み取り API の files.py を修正するときに参照する。
+  tags:
+  - topic:読み取りAPI
+  - topic:ファイル
+  related:
+  - to: MOD-385-1
+    type: implements
 - path: project_index/features/read/paths.py
   name: 文書のページのパスと、読み取り API が読む場所
   description: 文書のページのパスと、読み取り API が読む場所を受け持ち、読み取り API の paths.py を修正するときに参照する。

@@ -63,6 +63,11 @@ class DocumentStore:
             return target.base
         return self._revision_root(target, self._commit_of(target))
 
+    def blob_reader(self, target: Target) -> BlobReader:
+        """読み取りの場所の配信元のリポジトリの blob の読み取りを返却する（文書の一覧と共有する）。"""
+        source = target.source
+        return self._revision_cache.blob_reader(source.repo_root or source.root)
+
     def location(self, target: Target, document: Document) -> str | None:
         """文書のファイルの絶対パスを返却する（リビジョンを読んだ文書は `None`）。"""
         if target.ref is not None:
