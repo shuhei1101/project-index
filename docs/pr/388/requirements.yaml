@@ -65,6 +65,18 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-18T04:51:24.410909+00:00'
+  - page: docs/module/MOD-356-9.py.yaml
+    new: false
+    change: 指定したパスのファイルの日時のみを求める path_dates を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:58:09.878554+00:00'
+  - page: docs/module/MOD-31.py.yaml
+    new: false
+    change: file_dates の pathspec をパスの並びにする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:58:09.878554+00:00'
 scope_out:
   - item: リビジョンの書き出し（state_dir/snapshots）の容量と期限の上限
     reason: 目的が違う（容量の上限）。同じ snapshot.py を対象にする
