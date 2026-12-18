@@ -20,8 +20,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T11:39:07.575053+00:00'
   - process: 複合ユースケース設計
-    status: todo
+    status: done
     note: SC-1 の引数なしの describe の警告の期待値（除外した行）が既定の絞り方で変わるかを確認する
+    updated_by: planner
+    updated_at: '2026-12-18T11:42:01.519232+00:00'
   - process: デザインスタイル選定
     status: skipped
     reason: 画面を持たない MCP ツールの出力の変更のため対象外
