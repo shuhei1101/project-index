@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T11:39:07.575053+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-1 に引数 warnings・出力 warnings の絞り方とまとめ方・案内を追加する
+    updated_by: planner
+    updated_at: '2026-12-18T12:01:56.972639+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: 既存の MCP ツールへの引数の追加で、MCP サーバーとエージェントの構成を変えないため対象外
