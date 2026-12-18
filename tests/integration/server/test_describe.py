@@ -24,6 +24,8 @@ OUTSIDE_HINT = "outside_scope: true"
 OTHER_DESCRIPTION = "別のリポジトリの設計書"
 WARNINGS_LINE = "注意:"
 MEMO_WARNING = "memo: どの文書にも該当しない関連が 1 件"
+OMITTED_NOTE_HEAD = "ほかの配信元 1 件の注意を省きました。"
+DETAIL_NOTE = "1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます"
 # 書き込みの後の裏の検査を待つ上限の秒数
 RECHECK_WAIT_SEC = 10
 SAMPLE_WHEN = ("規約を確かめるとき", "設計書を書く前")
@@ -76,7 +78,7 @@ def test_normal_when_warned(
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
-    """引数なしで、使える配信元の一覧に続けて、同期のずれ・古い設定・配信していない配信元の警告を返す（正常系）。"""
+    """引数なしで、使える配信元の一覧に続けて、作業中の配信元の注意を配信元ごとに 1 行へまとめた行と配信元によらない注意を返し、`warnings` で注意の量を切り替える（正常系）。"""
     # 準備
     sample = make_source("sample", sample_sync_file_set(1))
     notes = make_source("notes", git=False, scope_read=[sample.folder])
@@ -91,28 +93,55 @@ def test_normal_when_warned(
     )
     env = make_server(sample, notes, other, old, broken)
     _wait_checked(env)
+    cwd = str(sample.folder)
     # 実行
-    result = env.call("describe", cwd=str(sample.folder))
-    as_json = env.call("describe", cwd=str(sample.folder), format="json")
+    summary = env.call("describe", cwd=cwd)
+    summary_json = env.call("describe", cwd=cwd, format="json")
+    full = env.call("describe", cwd=cwd, warnings="full")
+    full_json = env.call("describe", cwd=cwd, warnings="full", format="json")
+    quiet = env.call("describe", cwd=cwd, warnings="none")
+    quiet_json = env.call("describe", cwd=cwd, warnings="none", format="json")
     # 検証
-    lines = result.text.splitlines()
+    lines = summary.text.splitlines()
     notes_at = lines.index(WARNINGS_LINE)
     warnings = [line for line in lines[notes_at + 1 :] if line.startswith("- ")]
-    assert not result.is_error
+    assert not summary.is_error
     assert notes_at > lines.index(next(line for line in lines if line.startswith("| sample |")))
-    assert any(
-        line.startswith("- sample: 管理用の YAML に無いファイルが 1 件") for line in warnings
-    )
-    assert any(
-        line.startswith("- old: 設定のバージョンが古い") and "project-index migrate" in line
-        for line in warnings
-    )
+    assert "- sample: 管理用の YAML に無いファイル 1" in warnings
     assert any(
         line.startswith("- broken: 配信していません") and "documents[0].paths" in line
         for line in warnings
     )
-    assert all("check_project" in line or "project-index migrate" in line for line in warnings)
-    assert len(as_yaml_list(dig(as_json.data, "warnings"))) == 3
+    assert not [line for line in warnings if line.startswith("- old: ")]
+    assert lines[-1].startswith(OMITTED_NOTE_HEAD)
+    assert "warnings: full" in lines[-1]
+    assert "check_project" in lines[-1]
+    assert len(as_yaml_list(dig(summary_json.data, "warnings"))) == 2
+    assert str(dig(summary_json.data, "warnings_note")).startswith(OMITTED_NOTE_HEAD)
+    assert dig(summary_json.data, "warnings_omitted_sources") == 1
+    full_lines = full.text.splitlines()
+    full_warnings = [
+        line for line in full_lines[full_lines.index(WARNINGS_LINE) + 1 :] if line.startswith("- ")
+    ]
+    assert any(
+        line.startswith("- sample: 管理用の YAML に無いファイルが 1 件") for line in full_warnings
+    )
+    assert any(
+        line.startswith("- old: 設定のバージョンが古い") and "project-index migrate" in line
+        for line in full_warnings
+    )
+    assert any(
+        line.startswith("- broken: 配信していません") and "documents[0].paths" in line
+        for line in full_warnings
+    )
+    assert all("check_project" in line or "project-index migrate" in line for line in full_warnings)
+    assert not [line for line in full_lines if line.startswith(OMITTED_NOTE_HEAD)]
+    assert len(as_yaml_list(dig(full_json.data, "warnings"))) == 3
+    assert "warnings_note" not in full_json.data
+    assert WARNINGS_LINE not in quiet.text.splitlines()
+    assert "warnings" not in quiet_json.data
+    assert "warnings_note" not in quiet_json.data
+    assert "warnings_omitted_sources" not in quiet_json.data
 
 
 def test_normal_when_no_source_available(
@@ -144,6 +173,9 @@ def test_normal_when_no_source_available(
     )
     assert "sources" not in body
     assert len(as_yaml_list(dig(body, "warnings"))) == 1
+    assert result.text.splitlines()[-1].startswith("- broken: 配信していません")
+    assert "warnings_note" not in body
+    assert "warnings_omitted_sources" not in body
 
 
 def test_normal_when_rechecked_after_write(
@@ -166,7 +198,7 @@ def test_normal_when_rechecked_after_write(
     env = make_server(sample, memo)
     cwd = str(sample.folder)
     _wait_checked(env)
-    before = env.call("describe", cwd=cwd)
+    before = env.call("describe", cwd=cwd, warnings="full")
     # 実行
     written = env.call(
         "write_docs",
@@ -183,10 +215,10 @@ def test_normal_when_rechecked_after_write(
     )
     # 裏の検査が終わるまで、警告が消えるのを待つ
     deadline = time.monotonic() + RECHECK_WAIT_SEC
-    after = env.call("describe", cwd=cwd)
+    after = env.call("describe", cwd=cwd, warnings="full")
     while MEMO_WARNING in after.text and time.monotonic() < deadline:
         time.sleep(0.1)
-        after = env.call("describe", cwd=cwd)
+        after = env.call("describe", cwd=cwd, warnings="full")
     # 検証
     assert written.data["applied"] is True
     assert MEMO_WARNING in before.text
@@ -338,18 +370,21 @@ def test_normal_when_document_row_excluded(
     make_server: Callable[..., ServerEnv],
     partial_file_set: Callable[[], dict[str, str]],
 ) -> None:
-    """行に閉じる違反で除外した行を、引数なしと source だけの呼び出しの警告に返却する（正常系）。"""
+    """行に閉じる違反で除外した行を、`warnings: full` と source だけの呼び出しの警告に返却し、作業中でない配信元の除外した行は既定の注意に出さない（正常系）。"""
     # 準備
     sample = make_source("sample")
     partial = make_source("partial", partial_file_set(), scope_read=[sample.folder])
     env = make_server(sample, partial)
     cwd = str(sample.folder)
     # 実行
-    listed = env.call("describe", cwd=cwd)
-    listed_json = env.call("describe", cwd=cwd, format="json")
+    summary = env.call("describe", cwd=cwd)
+    listed = env.call("describe", cwd=cwd, warnings="full")
+    listed_json = env.call("describe", cwd=cwd, warnings="full", format="json")
     described = env.call("describe", cwd=cwd, source="partial", format="json")
     # 検証
     expected = "partial: documents[1]（specs）を配信から除外しました（documents[1].schema: "
+    assert "partial:" not in summary.text
+    assert summary.text.splitlines()[-1].startswith(OMITTED_NOTE_HEAD)
     assert WARNINGS_LINE in listed.text
     assert expected in listed.text
     assert [w for w in strings(dig(listed_json.data, "warnings")) if w.startswith(expected)]
@@ -697,7 +732,8 @@ def test_normal_when_sqlite_kind(
     kind = env.call("describe", cwd=cwd, source="sample", kind="notes_db")
     kind_json = env.call("describe", cwd=cwd, source="sample", kind="notes_db", format="json")
     guide = env.call("describe", cwd=cwd, source="sample", format="json")
-    listed = env.call("describe", cwd=cwd, format="json")
+    summary = env.call("describe", cwd=cwd, format="json")
+    listed = env.call("describe", cwd=cwd, warnings="full", format="json")
     # 検証
     assert "| id | text | ID |" in kind.text
     assert "| tags | json | タグ |" in kind.text
@@ -716,6 +752,9 @@ def test_normal_when_sqlite_kind(
         "notes_db": True,
         "missing_db": True,
     }
+    assert strings(summary.data["warnings"]) == ["sample: SQLite の行の警告 2"]
+    assert summary.data["warnings_note"] == DETAIL_NOTE
+    assert "warnings_omitted_sources" not in summary.data
     warnings = strings(listed.data["warnings"])
     assert any(w.startswith("sample: missing_db: ") and "data/missing.db" in w for w in warnings)
     assert any(w.startswith("sample: notes_db: ") and "1 行" in w for w in warnings)
