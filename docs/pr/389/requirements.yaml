@@ -18,7 +18,9 @@ docs:
   - page: docs/config/CFG-1.yaml
     new: false
     change: 書き出しの容量の上限・期限・repo ごとの件数の上限のキーを端末の設定に追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:22:04.223644+00:00'
   - page: docs/guide/設定.md
     new: false
     change: 端末の設定のキーの一覧に、書き出しの容量の上限・期限・件数の上限のキーを追加する
@@ -43,6 +45,12 @@ docs:
     new: false
     change: commit の blob のキャッシュの上限と SNAPSHOT_KEEP の値の関係を、件数の上限を端末の設定にした後に合わせて確認・修正する
     status: todo
+  - page: docs/interface/IF-15.yaml
+    new: false
+    change: 起動時に裏で上限を超えたリビジョンの書き出しを削除する正常系・制約・副作用を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:22:08.485511+00:00'
 scope_out:
   - item: 変換の結果のキャッシュ（{state_dir}/converted）の容量・期限の上限
     reason: 要望に含まれない。手元の converted は 4 KB で溜まっていない

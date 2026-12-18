@@ -1337,6 +1337,8 @@ tags:
     main: true
   - name: action:起動
   - name: topic:cli
+  - name: topic:リビジョン
+  - name: action:削除
 aliases:
   - 'project-index serve'
 identifier: serve
