@@ -212,14 +212,6 @@ def _updated_at(target: Target, path: str, store: DocumentStore) -> datetime:
     return datetime.fromtimestamp(file.stat().st_mtime, tz=UTC)
 
 
-def _file_text(file: Path) -> str | None:
-    """ファイルの本文を返し、読み込めない・UTF-8 でないファイル（SQLite のファイルを含む）は `None` を返す。"""
-    try:
-        return file.read_text(encoding="utf-8")
-    except OSError, UnicodeDecodeError:
-        return None
-
-
 def get_document(
     target: Target,
     path: str,
@@ -234,7 +226,7 @@ def get_document(
     document = store.find_page(target, path, doc_id=doc_id)
     # 文書が無い: YAML を読めなかったファイルなら読めなかった位置を返し、それも無ければ 404
     if document is None:
-        broken = _unreadable(store.load(target).problems, path)
+        broken = _unreadable(store.load(target, from_blobs=True).problems, path)
         if broken is None:
             raise DocumentNotFoundError(message=f"文書がありません: {path}", missing=[path])
         return DocumentValueResponse(
@@ -252,7 +244,7 @@ def get_document(
                 line=broken.line,
                 column=broken.column,
             ),
-            content=_file_text(store.read_root(target) / broken.path),
+            content=store.file_text(target, broken.path),
             updated_at=_updated_at(target, broken.path, store),
         )
     # 種類が converters[] を指すときだけ、スクリプトの Markdown か変換の失敗を入れる

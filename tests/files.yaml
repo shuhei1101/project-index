@@ -751,6 +751,15 @@ files:
   related:
   - to: src/project_index/features/documents/sqlite_rows.py
     type: tests
+- path: unit/project_index/features/documents/test_revision_pages.py
+  name: 書き出さずに文書のページの文書を引き当てる処理の単体テスト
+  description: 文書のストアの revision_pages.py の単体テストを受け持ち、文書のストアの revision_pages.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/revision_pages.py
+    type: tests
 - path: unit/project_index/features/documents/test_store.py
   name: 文書のキャッシュ・ID の引き当て・種類のスキーマ・文書の場所と、メタデータのずれの確かめの単体テスト
   description: 文書のストアの store.py の単体テストを受け持ち、文書のストアの store.py のテストを修正するときに参照する。

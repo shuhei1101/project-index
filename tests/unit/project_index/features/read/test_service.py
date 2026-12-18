@@ -611,7 +611,6 @@ def test_get_document_when_ref_and_no_dates(
 def test_get_document_when_ref_and_yaml_broken(
     make_view_env: Callable[..., SimpleNamespace],
     monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
 ) -> None:
     """リビジョンにだけある読み込めない YAML（正常系）。"""
     # 準備（作業ツリーに design/broken.yaml は無い）
@@ -631,17 +630,13 @@ def test_get_document_when_ref_and_yaml_broken(
     def file_updated(*_args: object) -> datetime:
         return REVISION_TIME
 
-    # リビジョンを書き出したフォルダ
-    (tmp_path / "design").mkdir()
-    (tmp_path / "design" / "broken.yaml").write_text("id: [D-1\n", encoding="utf-8")
-
-    def read_root(*_args: object) -> Path:
-        return tmp_path
+    def file_text(*_args: object) -> str:
+        return "id: [D-1\n"
 
     monkeypatch.setattr(store, "find_page", find_page)
     monkeypatch.setattr(store, "load", load)
     monkeypatch.setattr(store, "file_updated", file_updated)
-    monkeypatch.setattr(store, "read_root", read_root)
+    monkeypatch.setattr(store, "file_text", file_text)
     # 実行
     response = get_document(
         target, "design/broken.yaml", store=store, converter=env.handlers.converter

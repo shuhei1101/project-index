@@ -83,10 +83,13 @@ class RevisionCache:
         files: Sequence[str],
         commit: str,
         reader: BlobReader | None = None,
+        *,
+        partial: bool = False,
     ) -> tuple[list[Document], list[LoadProblem]]:
         """リビジョンの 1 つの文書の行のファイルを集め、blob・日時・行の定義が変わったファイルだけ読む。
 
         `reader` があれば、書き出しを読まずに commit の blob の内容から読む。
+        `partial` が真なら、`files` は commit の一部のファイルで、収集の結果を保持せず、読まなかったファイルのキャッシュを捨てない。
         """
         repo_root = source.repo_root or source.root
         prefix = source.root.relative_to(repo_root).as_posix()
@@ -118,8 +121,11 @@ class RevisionCache:
         documents: list[Document] = []
         problems: list[LoadProblem] = []
         seen: set[str] = set()
-        collected = self._collected_files(
-            (repo_root, source.id, commit, hashed), root, table, files
+        # commit の一部のファイル: 集めるのみで保持しない（commit 全体の収集の結果を欠けさせない）
+        collected = (
+            collect_files(root, table, files=files)
+            if partial
+            else self._collected_files((repo_root, source.id, commit, hashed), root, table, files)
         )
         # ファイル 1 件ごとの照合と読み込みを、裏の処理の 1 件にする（要求のスレッドでは何もしない）
         for path in self.gate.each(collected):
@@ -137,9 +143,26 @@ class RevisionCache:
             )
             documents.extend(found)
             problems.extend(issues)
-        # 今の commit に無いファイルと、行の定義が変わった結果を捨てる
-        self._discard_revisions((repo_root, source.id), table.id, seen, hashed)
+        # 全てのファイルを読んだ場合のみ、今の commit に無いファイルと、行の定義が変わった結果を捨てる
+        self._discard_revisions((repo_root, source.id), table.id, seen, hashed, partial=partial)
         return documents, problems
+
+    def file_text(self, source: ServedSource, commit: str, path: str) -> str | None:
+        """commit の配信元の直下からのパスのファイルを、書き出さずに blob から文字列で返却する。"""
+        repo_root = source.repo_root or source.root
+        prefix = source.root.relative_to(repo_root).as_posix()
+        return self.repo_text(repo_root, commit, path if prefix == "." else f"{prefix}/{path}")
+
+    def repo_text(self, repo_root: Path, commit: str, path: str) -> str | None:
+        """commit の `repo_root` からのパスのファイルを、書き出さずに blob から文字列で返却する。
+
+        commit に無い・UTF-8 で読めないファイルは `None`。
+        """
+        blob = self._blobs(repo_root, commit).get(path)
+        # commit に無いファイル
+        if blob is None:
+            return None
+        return self.blob_reader(repo_root).read_text(blob)
 
     def _blobs(self, repo_root: Path, commit: str) -> dict[str, str]:
         """commit のファイルの blob の SHA を、`repo_root` からの相対パスで返却する。"""
@@ -231,9 +254,20 @@ class RevisionCache:
         return collected
 
     def _discard_revisions(
-        self, owner: tuple[Path, str], table_id: str, seen: set[str], hashed: str
+        self,
+        owner: tuple[Path, str],
+        table_id: str,
+        seen: set[str],
+        hashed: str,
+        *,
+        partial: bool = False,
     ) -> None:
-        """配信元の行のキャッシュのうち、読んだファイルに無いものと行の定義が変わったものを捨てる。"""
+        """配信元の行のキャッシュのうち、読んだファイルに無いものと行の定義が変わったものを捨てる。
+
+        `partial` が真なら（commit の一部のファイルを読んだ）、読まなかったファイルの結果を残すため何もしない。
+        """
+        if partial:
+            return
         with self._lock:
             for key in [
                 key

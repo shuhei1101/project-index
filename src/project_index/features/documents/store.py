@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import functools
 import logging
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.dates_cache import FileDatesCache
@@ -12,6 +13,7 @@ from project_index.features.documents.indexable import walk_files
 from project_index.features.documents.pages import find_page, not_found_error
 from project_index.features.documents.revision_cache import RevisionCache
 from project_index.features.documents.revision_loads import RevisionLoads
+from project_index.features.documents.revision_pages import find_revision_page
 from project_index.features.documents.schema import records_item_schema
 from project_index.features.documents.schema_cache import SchemaCache
 from project_index.features.documents.sqlite_documents import (
@@ -74,10 +76,24 @@ class DocumentStore:
             return None
         return str(self.read_root(target) / (document.body_path or document.path))
 
+    def file_text(self, target: Target, path: str) -> str | None:
+        """読む場所のファイルの内容を UTF-8 の文字列で返却する（`ref` があれば書き出さずに blob から）。"""
+        if target.ref is not None:
+            return self._revision_cache.file_text(target.source, self._commit_of(target), path)
+        try:
+            return (target.base / path).read_text(encoding="utf-8")
+        except OSError, UnicodeDecodeError:
+            return None
+
     def file_updated(self, target: Target, path: str) -> datetime | None:
         """Git の配信元で、読む場所のリビジョンでファイルを最後に変えた commit の日時を返却する（作業ツリーを stat しない）。"""
         revision = None if target.ref is None else self._commit_of(target)
-        dates = self._dates_cache.dates(target, revision).get(path)
+        # リビジョン: そのファイルのみの日時（全履歴の日時を計算しない）。作業ツリー: 全てのファイルの日時
+        dates = (
+            self._dates_cache.dates(target, None)
+            if revision is None
+            else self._dates_cache.path_dates(target, revision, [path])
+        ).get(path)
         # そのリビジョンでファイルの日時がある: 最後に変えた commit の日時
         if dates is not None:
             return dates.updated
@@ -156,9 +172,10 @@ class DocumentStore:
             relative = (source.root.relative_to(repo_root) / schema_path).as_posix()
             return self._schema_cache.revision_schema(
                 (repo_root, commit, relative),
-                lambda: self._revision_root(target, commit) / schema_path,
+                PurePosixPath(relative),
                 startup,
                 base,
+                read=functools.partial(self._revision_cache.repo_text, repo_root, commit),
             )
         resolved = self._schema_cache.file_schema(self.read_root(target) / schema_path)
         # ファイルが無い・読めない: 起動時のスキーマ
@@ -186,16 +203,8 @@ class DocumentStore:
         # Git のリビジョン: 保持した読み込みの結果の索引で引き、全ての文書を照合しない
         if target.ref is not None:
             tables = self._tables(target, None)
-            loaded = self._revision_load_of(
-                target,
-                self._commit_of(target),
-                [table for table in tables if table.sqlite is None],
-            )
-            found = (
-                loaded.file_ids.get((page, doc_id))
-                if doc_id is not None
-                else loaded.pages.get(page) or loaded.files.get(page)
-            )
+            file_tables = [table for table in tables if table.sqlite is None]
+            found = self._find_revision_file_page(target, file_tables, page, doc_id)
             if found is not None:
                 return found
             # SQLite の表の行: 今の行から引く
@@ -222,6 +231,29 @@ class DocumentStore:
         self._schema_cache.clear()
         self._dates_cache.clear()
         self._worktree_walks.clear()
+
+    def _find_revision_file_page(
+        self, target: Target, tables: list[DocumentTable], page: str, doc_id: str | None
+    ) -> Document | None:
+        """Git のリビジョンのファイルの行から、commit を書き出さずに文書のページの文書を引く。"""
+        source = target.source
+        commit = self._commit_of(target)
+        group = (source.repo_root or source.root, source.id)
+        key = (commit, tuple(table_hash(table) for table in tables))
+        # 保持した読み込みの結果がある: その索引で引く
+        loaded = self._revision_loads.peek(group, key)
+        if loaded is not None:
+            return loaded.find_page(page, doc_id=doc_id)
+        # 保持していない: 候補のファイルのみを blob から読み込んで引く（全文書を読み込まない）
+        dates_of = functools.partial(self._dates_cache.path_dates, target, commit)
+        found = find_revision_page(
+            self._revision_cache, source, commit, tables, dates_of, page, doc_id=doc_id
+        )
+        if found is not None:
+            return found
+        # 候補に無い: 全文書を blob から読み込んで、文書が無いことを確かめる
+        loaded = self._revision_load_of(target, commit, tables, from_blobs=True)
+        return loaded.find_page(page, doc_id=doc_id)
 
     def _commit_of(self, target: Target) -> str:
         """`ref` を持つ読む場所の commit を返却する（`commit` が無いときだけ解く）。"""

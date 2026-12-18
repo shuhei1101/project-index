@@ -172,7 +172,7 @@ def changed_files(
 
 
 def file_dates(
-    work_root: Path, *, commit: str = "HEAD", pathspec: str | None = None
+    work_root: Path, *, commit: str = "HEAD", pathspec: Sequence[str] | None = None
 ) -> dict[str, FileDates]:
     """ファイルごとに最初と最後の commit の日時を 1 回の git で引く。"""
     # マージ commit は、全ての親と異なるファイルだけをその commit で変えたファイルとして出す
@@ -185,8 +185,9 @@ def file_dates(
         "--diff-merges=dense-combined",
         commit,
     ]
+    # 絞るパスの並びがあれば、そのファイルを変えた commit のみをたどる
     if pathspec:
-        args.extend(["--", pathspec])
+        args.extend(["--", *pathspec])
     try:
         output = _text(args, work_root)
     except GitError:

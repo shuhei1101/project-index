@@ -38,7 +38,8 @@ if TYPE_CHECKING:
     from types import ModuleType
 
     from project_index.features.access.types import Target
-    from project_index.features.documents.types import Document
+    from project_index.features.documents.revision_loads import RevisionLoad
+    from project_index.features.documents.types import Document, LoadResult
     from project_index.shared.json_types import YamlObject
 
 
@@ -734,7 +735,7 @@ def test_document_store_schema_when_revision(
     document_store: DocumentStore,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """リビジョンのスキーマは commit でキャッシュする（正常系）。"""
+    """リビジョンのスキーマは commit でキャッシュし、書き出さない（正常系）。"""
     # 準備
     root = git_repo(
         {"rules/a.yaml": "id: a\n", "schemas/rule.schema.yaml": "type: object\nrequired: [id]\n"}
@@ -755,7 +756,7 @@ def test_document_store_schema_when_revision(
     results = [document_store.schema(target, "rules"), document_store.schema(target, "rules")]
     # 検証
     assert [result["required"] for result in results] == [["id"], ["id"]]
-    assert calls == [first]
+    assert calls == []
 
 
 def test_document_store_schema_when_revision_shared_repo(
@@ -1712,6 +1713,186 @@ def test_document_store_find_page(
     found = document_store.find_page(target, page, doc_id=doc_id)
     # 検証
     assert (None if found is None else (found.path, found.id)) == expected
+
+
+PAGE_FILES = {
+    "rules/a.yaml": "id: a\n",
+    "rules/b.yaml": "id: b\n",
+}
+
+
+def test_document_store_find_page_when_revision_not_loaded(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+    document_store: DocumentStore,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """読み込みの結果を保持していない commit でも書き出さず全文書を読み込まない（正常系）。"""
+    # 準備
+    root = git_repo(PAGE_FILES)
+    head = run_git(root, "rev-parse", "HEAD").strip()
+    source = _git_source(root, root, make_source_config, make_served_source)
+    target = make_target(source, ref="develop", commit=head)
+    checkouts = _recording_checkout(monkeypatch)
+    gets: list[object] = []
+    real_get = revision_loads_module.RevisionLoads.get
+
+    def recording_get(
+        self: revision_loads_module.RevisionLoads,
+        group: tuple[Path, str],
+        key: tuple[str, tuple[str, ...]],
+        load: Callable[[], LoadResult],
+    ) -> RevisionLoad:
+        gets.append(key)
+        return real_get(self, group, key, load)
+
+    monkeypatch.setattr(revision_loads_module.RevisionLoads, "get", recording_get)
+    # 実行
+    found = document_store.find_page(target, "rules/a")
+    # 検証
+    assert found is not None
+    assert found.path == "rules/a.yaml"
+    assert checkouts == []
+    assert gets == []
+
+
+def test_document_store_find_page_when_revision_missing(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+    document_store: DocumentStore,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """無いパスは全文書を blob から読み込んで確認する（正常系）。"""
+    # 準備
+    root = git_repo(PAGE_FILES)
+    head = run_git(root, "rev-parse", "HEAD").strip()
+    source = _git_source(root, root, make_source_config, make_served_source)
+    target = make_target(source, ref="develop", commit=head)
+    checkouts = _recording_checkout(monkeypatch)
+    collected = _recording_collect_files(monkeypatch)
+    # 実行
+    found = document_store.find_page(target, "no/such")
+    collected_after_find = list(collected)
+    loaded = document_store.load(target, from_blobs=True)
+    # 検証
+    assert found is None
+    assert checkouts == []
+    assert collected == collected_after_find
+    assert [document.path for document in loaded.documents] == ["rules/a.yaml", "rules/b.yaml"]
+
+
+def test_document_store_find_page_when_revision_loaded(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+    document_store: DocumentStore,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """保持した読み込みの結果があれば索引で引く（正常系）。"""
+    # 準備
+    root = git_repo(PAGE_FILES)
+    head = run_git(root, "rev-parse", "HEAD").strip()
+    source = _git_source(root, root, make_source_config, make_served_source)
+    target = make_target(source, ref="develop", commit=head)
+    document_store.load(target)
+    calls = _count_calls(monkeypatch, store_module, "find_revision_page")
+    # 実行
+    found = document_store.find_page(target, "rules/a")
+    # 検証
+    assert found is not None
+    assert found.path == "rules/a.yaml"
+    assert calls == []
+
+
+def test_document_store_file_text_when_ref(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+    document_store: DocumentStore,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """リビジョンのファイルを書き出さずに返却する（正常系）。"""
+    # 準備
+    root = git_repo({"rules/a.yaml": "id: a\n"})
+    head = run_git(root, "rev-parse", "HEAD").strip()
+    write_files(root, {"rules/a.yaml": "id: changed\n"})
+    source = _git_source(root, root, make_source_config, make_served_source)
+    target = make_target(source, ref="develop", commit=head)
+    checkouts = _recording_checkout(monkeypatch)
+    # 実行
+    texts = [
+        document_store.file_text(target, "rules/a.yaml"),
+        document_store.file_text(target, "no/such.yaml"),
+    ]
+    # 検証
+    assert texts == ["id: a\n", None]
+    assert checkouts == []
+
+
+def test_document_store_file_text(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+    document_store: DocumentStore,
+) -> None:
+    """読むフォルダのファイルを返却する（正常系）。"""
+    # 準備
+    root = tmp_path / "ws"
+    write_files(root, {"rules/a.yaml": "id: a\n"})
+    (root / "rules" / "b.yaml").write_bytes(b"\xff\xfe\x00")
+    source = make_served_source(root=root, config=make_source_config(documents=[RULES_TABLE]))
+    target = make_target(source)
+    # 実行
+    texts = [
+        document_store.file_text(target, "rules/a.yaml"),
+        document_store.file_text(target, "rules/b.yaml"),
+        document_store.file_text(target, "no/such.yaml"),
+    ]
+    # 検証
+    assert texts == ["id: a\n", None, None]
+
+
+def test_document_store_file_updated_when_ref_and_path_only(
+    git_repo: Callable[..., Path],
+    commit_all: Callable[..., str],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+    document_store: DocumentStore,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """リビジョンの日時をそのファイルのみで求める（正常系）。"""
+    # 準備
+    root = git_repo({"rules/a.yaml": "id: a\n"}, date=OCT_01)
+    head = commit_all(root, {"rules/b.yaml": "id: b\n"}, date=OCT_03)
+    source = _git_source(root, root, make_source_config, make_served_source)
+    target = make_target(source, ref="develop", commit=head)
+    pathspecs: list[object] = []
+    real = query_module.file_dates
+
+    def recording(work_root: Path, **kwargs: object) -> object:
+        pathspecs.append(kwargs.get("pathspec"))
+        return cast("Callable[..., object]", real)(work_root, **kwargs)
+
+    monkeypatch.setattr(dates_cache_module, "file_dates", recording)
+    # 実行
+    result = document_store.file_updated(target, "rules/a.yaml")
+    # 検証
+    assert result == datetime.fromisoformat(OCT_01)
+    assert pathspecs == [["rules/a.yaml"]]
 
 
 def test_load_when_sqlite_rows(

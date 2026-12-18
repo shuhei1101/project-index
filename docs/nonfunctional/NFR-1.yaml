@@ -471,5 +471,48 @@ requirements:
       - part: アプリの決定値
         value: '104857600'
         notes: 外部の上限を超えるファイルは Git の配信元に入らないため、安全率を差し引かない
+  - id: NFR-26
+    name: 初めての commit の文書 1 件の取得の所要時間
+    english_name: first_commit_document_get_time
+    category: 性能
+    external_constraint: dev-docs の画面は、作業中の PR のブランチの進捗を開くたびに文書 1 件の取得を待つ。push のたびに commit が変わるため初めての commit の扱いになり、約 9 秒かかった（shuhei1101/project-index#386）
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/project-index/issues/386
+    value: '2'
+    unit: 倍（同じ commit の 2 回目の取得に対する比）
+    measurement: 配信元 aituber のみの端末の設定のプロセスと、端末の設定の全ての配信元を配信するプロセスで、aituber の作業ブランチで commit を新規作成し、`ref` にその commit を指して `docs/pr/{番号}/tasks.yaml` と、管理用の YAML の行を `id` で指す `files.yaml`（`id=README.md`）をそれぞれ 2 回続けて取得し、1 回目と 2 回目の所要時間を測る。3 つの commit で繰り返し、比の最大を取る。起動直後の配信元の再読み込み（ログの `project_index.reload`）が終わってから測る
+    breakdown:
+      - part: 変更の前（全配信元のプロセス）
+        value: 8.9〜9.5 秒 / 0.3 秒
+        notes: 1 回目 / 2 回目。約 30 倍
+      - part: 変更の前（aituber のみのプロセス）
+        value: 2.1 秒
+        notes: 1 回目。commit の書き出しが 58%、全文書の照合と読み込みが 42%（py-spy の 10 ms ごとのサンプル）
+      - part: 追加で要る git の処理
+        value: 0.02〜0.17 秒
+        notes: aituber の develop の `git ls-tree -r`（7,454 ファイル）。`git cat-file --batch` の 1 件は 0.01 秒未満
+      - part: アプリの決定値
+        value: 2 倍以下
+        notes: 2 回目の 0.3 秒に、ファイルの一覧の最大 0.17 秒と、文書・スキーマの blob の読み込みを加えても 0.6 秒に収まる
+      - part: 候補のファイルの日時
+        value: 0.01 秒以下
+        notes: '`pathspec` でファイル 1 つに絞ったファイルの日時の `git log`。aituber（1,100 commit）で 0.00 秒、ai-monitor（1,973 commit）で 0.01 秒（3 回とも）。絞らない全履歴は 0.05〜0.06 秒 / 0.14〜0.15 秒で、履歴の長さに比例して増えるため、初めての commit の文書 1 件の取得では使用しない'
+      - part: 候補のファイルの選び方
+        value: 約 2.5 秒
+        notes: commit の全てのファイル（7,454）と文書の行の組へパスのパターンを照合すると、約 21 万回で約 2.5 秒かかる（cProfile）。候補は文字列の比較で選び、パスのパターンは上のフォルダのファイルのみへ照合する
+      - part: 変更の後（全配信元のプロセス）
+        value: 0.035〜0.039 秒 / 0.024〜0.026 秒
+        notes: 1 回目 / 2 回目。最大 1.54 倍。commit の書き出しは 0 回
+      - part: 変更の後（aituber のみのプロセス）
+        value: 0.10〜0.15 秒 / 0.08〜0.12 秒
+        notes: 1 回目 / 2 回目。最大 1.83 倍。commit の書き出しは 0 回
+      - part: 変更の後（`files.yaml` の `id=README.md`・全配信元のプロセス）
+        value: 0.040〜0.046 秒 / 0.026〜0.032 秒
+        notes: 1 回目 / 2 回目。最大 1.64 倍（6 commit）。直下の `files.yaml` は 46 行。再読み込みと重なった 3 回は 2.2〜6.3 倍で、1 回目と 2 回目がともに遅れた（0.44 秒 / 0.20 秒）
+      - part: 変更の後（`files.yaml` の `id=README.md`・aituber のみのプロセス）
+        value: 0.040〜0.069 秒 / 0.027〜0.040 秒
+        notes: 1 回目 / 2 回目。最大 1.77 倍（8 commit）。commit の書き出しは 0 回。同じ端末で全配信元のプロセスが再読み込み中の 1 回は 2.17 倍（0.061 秒 / 0.028 秒）
+    rationale: 1 回目に増えるのは、commit のファイルの一覧と、文書・本文・種類のスキーマのファイルの blob の読み込みと、候補のファイルに絞ったファイルの日時のみで、2 回目の取得と同じ桁に収まる。端末の負荷で秒数が揺れるため、同じプロセスで続けて測った 2 回目に対する比で決める
+    overflow: 超えても止めない。dev-docs の画面の表示が遅れる
 id: NFR-1
 visibility: internal

@@ -13,7 +13,7 @@ from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
+    from pathlib import Path, PurePosixPath
 
     from project_index.features.sources.types import DocumentTable, ServedSource
     from project_index.shared.json_types import YamlObject
@@ -73,26 +73,34 @@ class SchemaCache:
     def revision_schema(
         self,
         key: tuple[Path, str, str],
-        path: Callable[[], Path],
+        path: PurePosixPath,
         startup: YamlObject,
         base: Path,
+        *,
+        read: Callable[[str], str | None],
     ) -> YamlObject:
         """リビジョンの種類のスキーマを、commit とスキーマのファイルの相対パスでキャッシュして返却する。
 
-        `path` はキャッシュに無いときだけ呼び、リビジョンを書き出したスキーマのファイルのパスを返却する関数。
+        `path` はスキーマのファイルの `repo_root` からの相対パスで、`read` はその相対パスのファイルを
+        commit の blob から読む関数（commit を書き出さない）。
         """
         with self._lock:
             cached = self._revision_schemas.get(key)
         if cached is not None:
             return cached
-        file = path()
-        try:
-            raw = load_yaml(file.read_text(encoding="utf-8"), file=str(file))
-        except OSError, UnicodeDecodeError, YamlLoadError:
+        text = read(path.as_posix())
+        # ファイルが無い・UTF-8 で読めない: 起動時のスキーマ
+        if text is None:
             return resolve_schema_refs(startup, base)
+        try:
+            raw = load_yaml(text, file=path.as_posix())
+        except YamlLoadError:
+            return resolve_schema_refs(startup, base)
+        # 辞書でない: 起動時のスキーマ
         if not is_dict(raw):
             return resolve_schema_refs(startup, base)
-        resolved = resolve_schema_refs(as_yaml_object(raw), file)
+        # `$ref` の参照先も同じ commit の blob から読んで解く
+        resolved = resolve_schema_refs(as_yaml_object(raw), path, read=read)
         with self._lock:
             self._revision_schemas[key] = resolved
         return resolved

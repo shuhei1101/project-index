@@ -88,6 +88,8 @@ items:
     summary: ワークツリーごとのたどった結果と排他。
   - page: MOD-356-6.py.yaml
     summary: リビジョンの読み込みの結果と文書のページの索引の保持。
+  - page: MOD-388-1.py.yaml
+    summary: '`ref` を持つ読む場所で、commit を書き出さずに文書のページの文書を引き当てる。'
   - page: MOD-356-7.py.yaml
     summary: SQLite の表の行の文書の読み込みと、ファイルの行の結果へのつなぎ。
   - page: MOD-356-8.py.yaml
