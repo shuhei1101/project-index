@@ -868,7 +868,7 @@ scenarios:
       <!-- /map -->
     expected:
       - sample の YAML の文書を `search_docs` で返却する
-      - '`describe()` の注意が、行 `notes_db` の id・ファイルのパス・開けない理由を返却する'
+      - '作業場所が sample の中にある `describe()` は、注意のうち sample の行に開けない SQLite の行の件数 1 を返却し、`describe(warnings: full)` の注意が行 `notes_db` の id・ファイルのパス・開けない理由を返却する'
       - '`data/notes.db` を作らない'
       - '`data/notes.db` を配置した後の次の取得で、`notes_db` の文書を返却する'
     test: test_error_when_sqlite_file_unopenable

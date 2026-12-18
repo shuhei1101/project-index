@@ -692,7 +692,7 @@ scenarios:
       - instructions が、コードや不具合の調査も設計書から参照し、設計書が指すコードを参照することを案内する
       - 'instructions が、作業場所の外のリポジトリも `source` と `outside_scope: true` で参照でき、外で参照できる配信元の ID は `describe(outside_scope: true)` で引けることを案内し、プロンプトの文面に配信元の ID を固有の値で持たない'
       - 'instructions の配信元と使う場面の一覧が、sample と other の ID と `when` の 1 行目を返却し、`when` を記載しない old を含まない'
-      - 引数なしの `describe()` が、sample の索引の同期の件数 1 と、old の設定が古いことの警告を返す
+      - '引数なしの `describe()` が、注意のうち作業中の sample の行に索引の同期の件数 1 を返却し、作業中でない old の注意は出さずに、出さなかった配信元の数 1 と `warnings: full`・`check_project` での取得方法を添える。`describe(warnings: full)` は old の設定が古いことの警告を返却する'
     test: test_normal_when_research_guide_received
   - name: 正常シナリオ（MCP を使う場面の案内を受け取る）
     setup:
