@@ -185,9 +185,38 @@ classes:
           type: str | None
           description: ファイルの内容。commit に無い・UTF-8 で読めないファイルは `None`
         process: |-
-          1. `commit` のファイルの blob の SHA を `_trees` から引く（無ければ `commit_files` と同じく起動してキャッシュする）
-          2. `path` を `repo_root` からのパスにして SHA を引き、無ければ `None` を返却する
-          3. `blob_reader(repo_root)` の『blobの文字列』で読んだ結果を返却する
+          1. `path` を `repo_root` からのパスにして `repo_text` を呼び、結果を返却する
+      - name: repo_text
+        title: リポジトリのファイルの文字列
+        summary: commit の `repo_root` からのパスのファイルを、書き出さずに blob から UTF-8 の文字列で返却する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: repo_root
+            title: リポジトリ
+            type: Path
+            required: true
+            passing: positional
+            description: 配信元の `repo_root`
+          - name: commit
+            title: commit
+            type: str
+            required: true
+            passing: positional
+            description: 解いた commit
+          - name: path
+            title: ファイルのパス
+            type: str
+            required: true
+            passing: positional
+            description: '`repo_root` からのパス（種類のスキーマの `$ref` の参照先は、配信元の直下の外を指すことがある）'
+        returns:
+          type: str | None
+          description: ファイルの内容。commit に無い・UTF-8 で読めないファイルは `None`
+        process: |-
+          1. `commit` のファイルの blob の SHA を `_trees` から `path` で引く（無ければ `commit_files` と同じく起動してキャッシュする）。無ければ `None` を返却する
+          2. `blob_reader(repo_root)` の『blobの文字列』で読んだ結果を返却する
 constants:
   - name: TREE_KEEP
     title: キャッシュする commit の blob の数
@@ -205,6 +234,7 @@ notes:
     | `_trees` の上限つきの辞書 | 上限・KEEP・OrderedDict・move_to_end・popitem・next(iter( | `OrderedDict`・`move_to_end`・`popitem`・`next(iter(` で探した、件数の上限を超えたら使用した順の古いキーから捨てる辞書（[検査のサービス](id:MOD-75#classes[DocumentChecker]) の `_read_cache`・store.py の `_trees`・`_worktrees`・`_revision_loads`）と `functools.lru_cache`（[履歴の問い合わせ](id:MOD-31) の commit の日時） | 既存を広げる（[使用した順の辞書](id:MOD-356-39#classes[LruDict]) へまとめる） |
     | `load_table` の `only`（読み込むファイルの絞り込み） | 絞り込み・files・候補 | `load_table` の `files`（収集の結果を commit ごとに保持するため、絞ったファイルを指定すると保持した収集の結果が欠ける） | 既存を広げる（収集の結果はそのまま保持し、読み込むファイルのみを絞る引数を追加する） |
     | `file_text`（書き出さずに commit のファイルの文字列を返却する） | blob・read_text・本文のファイル・_file_text | `_body_reader`（本文のファイルを同じ commit の blob から読む関数を返却する内部の関数）・[blob の読み取り](id:MOD-171-1)（blob の SHA から読む）・読み取り API の `_file_text`（読むフォルダのファイルを読む） | 既存を広げる（`_body_reader` と同じ読み方を、パスで引く公開のメソッドにする） |
+    | `repo_text`（`repo_root` からのパスで引くファイルの文字列） | repo_text・file_text・read・blob | `file_text`（配信元の直下からのパスで引く） | 既存を広げる（種類のスキーマの `$ref` は `repo_root` からのパスで配信元の直下の外も指すため、`file_text` の読み方を `repo_root` からのパスで引くメソッドに分け、`file_text` はそれを呼ぶ） |
   単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
 visibility: internal
 tags:

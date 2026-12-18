@@ -493,7 +493,7 @@ classes:
           3. `target.ref` と `target.worktree` がどちらも `None` の場合と、行の `schema_path` が `SchemaRef` の場合、手順 2 のスキーマを返却する（読む場所によらず参照したリビジョンのスキーマ）
           4. `target.ref` がある場合、`_schema_cache.revision_schema` の結果を返却する。指定するのは次の 4 つ
              - キー: `repo_root`・読む場所の commit（`load` と同じ）・スキーマのファイル（設定ファイルのフォルダからの相対パスを `source.config_path` で `root` からにしたもの）の `repo_root` からの相対パス
-             - スキーマのファイルの `repo_root` からの相対パス（`PurePosixPath`）と、`repo_root` からの相対パスのファイルを読む場所の commit の blob から読む関数（`_revision_cache` の blob の読み取り。commit を書き出さない）
+             - スキーマのファイルの `repo_root` からの相対パス（`PurePosixPath`）と、`repo_root` からの相対パスのファイルを読む場所の commit の blob から読む関数（[リポジトリのファイルの文字列](id:MOD-356-3#classes[RevisionCache].methods[repo_text]) に `repo_root` と commit を固定した関数。commit を書き出さない）
              - 手順 2 のスキーマと、`$ref` を解く基準の `schema_path`
           5. ワークツリーの場合、`_schema_cache.file_schema(読むフォルダの source.config_path(schema_path))` を返す。`None`（ファイルが無い・読めない）なら手順 2 のスキーマを返却する
         exceptions:
@@ -767,7 +767,7 @@ classes:
           description: 該当する文書。無ければ `None`
         process: |-
           1. `target.ref` がある場合、`sqlite` を持たない有効な文書の行と読む場所の commit で、次の順に引く（commit を書き出さない）
-             1. `_revision_loads.peek` を `load` の手順 1 と同じキーで引き、保持した読み込みの結果があれば、その文書のページの索引で引く（文書の数によらず辞書を 1〜2 回引くのみにする）
+             1. `_revision_loads.peek` を `load` の手順 1 と同じキーで引き、保持した読み込みの結果があれば、その [索引での文書のページの特定](id:MOD-356-6#data_models[RevisionLoad].methods[find_page]) で引く（文書の数によらず辞書を 1〜2 回引くのみにする）
              2. 保持した結果が無い場合、[リビジョンの文書のページの特定](id:MOD-388-1#functions[find_revision_page])（`_revision_cache` と、候補のファイルのみの日時を返却する `_dates_cache.path_dates(target, commit, ・)` を指定する。commit から辿れる全履歴のファイルの日時を計算しない）で、候補のファイルのみを blob から読み込んで引く。全文書を読み込まない
              3. 1・2 で無ければ、`_revision_load_of` に `from_blobs=True` を指定した読み込みの結果（`load(target, from_blobs=True)` と同じ結果）の文書のページの索引で引く（文書が無いことを、全文書を blob から読み込んで確認する）
              4. それでも無ければ、`sqlite` を持つ行の文書を `sqlite_documents` で読み込み、[文書のページの特定](id:MOD-356-1#functions[find_page]) で照合する
