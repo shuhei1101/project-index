@@ -107,7 +107,7 @@ functions:
         summary: 契約のルートだけを持つ
         condition: 引数なしで呼ぶ
         mock: なし
-        expected: '`paths` の操作が読み取り API の 8 つ・端末の設定の API の 5 つ・GET `/sources/{source}/config/file`・POST `/sources/{source}/commits` だけで、operationId が `read-{name}`・`settings-{name}`・`write-get_source_config_file`・`write-commit_documents`。`/_admin/` で始まるパスを持たない'
+        expected: '`paths` の操作が読み取り API の 9 つ・端末の設定の API の 5 つ・GET `/sources/{source}/config/file`・POST `/sources/{source}/commits` だけで、operationId が `read-{name}`・`settings-{name}`・`write-get_source_config_file`・`write-commit_documents`。`/_admin/` で始まるパスを持たない'
       - name: test_build_openapi_when_schemas
         case: 正常
         summary: 応答のモデルの名前と既定値を記載する
