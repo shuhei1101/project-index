@@ -508,7 +508,7 @@ def test_snapshot_store_checkout_when_pruning(
     store = SnapshotStore(snapshots, retention_days=7)
     signal = threading.Event()
     entered = threading.Event()
-    real_delete = store._delete  # pyright: ignore[reportPrivateUsage]
+    real_delete = store._delete
 
     def gated_delete(folder: Path) -> int | None:
         entered.set()
@@ -551,7 +551,7 @@ def test_snapshot_store_checkout_later_when_startup_prune(
     _place(snapshots / "repobbbbbbbb" / ("c" * 40), age_days=8)
     store = SnapshotStore(snapshots, keep=1, retention_days=7)
     events: list[str] = []
-    real_prune = store._prune  # pyright: ignore[reportPrivateUsage]
+    real_prune = store._prune
     real_checkout = store.checkout
 
     def recording_prune(protect: frozenset[Path]) -> None:
