@@ -38,7 +38,8 @@ if TYPE_CHECKING:
     from types import ModuleType
 
     from project_index.features.access.types import Target
-    from project_index.features.documents.types import Document
+    from project_index.features.documents.revision_loads import RevisionLoad
+    from project_index.features.documents.types import Document, LoadResult
     from project_index.shared.json_types import YamlObject
 
 
@@ -1736,7 +1737,19 @@ def test_document_store_find_page_when_revision_not_loaded(
     source = _git_source(root, root, make_source_config, make_served_source)
     target = make_target(source, ref="develop", commit=head)
     checkouts = _recording_checkout(monkeypatch)
-    gets = _count_calls(monkeypatch, revision_loads_module.RevisionLoads, "get")
+    gets: list[object] = []
+    real_get = revision_loads_module.RevisionLoads.get
+
+    def recording_get(
+        self: revision_loads_module.RevisionLoads,
+        group: tuple[Path, str],
+        key: tuple[str, tuple[str, ...]],
+        load: Callable[[], LoadResult],
+    ) -> RevisionLoad:
+        gets.append(key)
+        return real_get(self, group, key, load)
+
+    monkeypatch.setattr(revision_loads_module.RevisionLoads, "get", recording_get)
     # 実行
     found = document_store.find_page(target, "rules/a")
     # 検証
