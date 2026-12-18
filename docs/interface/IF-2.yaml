@@ -1589,7 +1589,7 @@ flows:
       <!-- /map -->
     expected:
       - 1 回目の表に `related` の列があり、文書 1 の行は `{文書 2 の ID}, {文書 3 の ID}（3 件）`、文書 2 の行は空
-      - '2 回目の文書 1 に `- related: {文書 2 の ID}, {文書 3 の ID}（3 件）` の行があり、`type`・`when` の文字が無い。文書 2 に `related` の行が無い'
+      - '2 回目の文書 1 の項目の箇条書きに `- related: {文書 2 の ID}, {文書 3 の ID}（3 件）` の行があり、箇条書きに `type`・`when` の値が無い（本文の YAML は文書のファイルのまま）。文書 2 の箇条書きに `related` の行が無い'
       - '1 回目と 2 回目の `notes` に、`related` を参照先の ID と件数のみで返却したことと、`fields: ["related"]` か `trace_related` で `type`・`when`・`item` を取得できることが 1 行ある'
       - 3 回目の文書 1 の `related` が 3 要素の `to`・`type`・`when` を持ち、`notes` に 2 回目の通知が無い
       - 4 回目の文書 1 に `related` の行が無く、`notes` に 2 回目の通知が無い
