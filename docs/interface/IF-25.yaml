@@ -478,7 +478,7 @@ constraints:
     notes: 文書の一覧の `documents[].kindTitle` と、[配信元の設定の取得](id:IF-23) の `documents[].title` と同じ値
   - item: リビジョンの文書 1 件の読み込み
     constraint: Git の配信元で `ref` を指した取得は、commit を状態のフォルダへ書き出さずに、commit のファイルの一覧（`ls-tree`）から文書の引き当てに要るファイル（`path` のファイルと、本文のファイルを持つ行の管理用の YAML）、種類のスキーマのファイルと `$ref` の参照先のファイルのみを選び、blob（`cat-file --batch`）から読み込む。commit の全文書の読み込みは、文書が無い場合（YAML として読み込めないファイルかを確認する）のみ行い、これも blob から読み込む。YAML として読み込めないファイルの `content` に返却する本文も、そのファイルの blob から読み込む。応答の後に裏で全文書を読み込まない
-    notes: 書き出しを使用しないため、504（`RevisionExportTimeoutError`）を返却しない。全文書が要るほかの要求（文書の一覧・語での検索・文書の MCP）は、その要求が来た時に読み込む。`converters[]` のスクリプトを動かす場所は変えない
+    notes: 書き出しを使用しないため、504（`RevisionExportTimeoutError`）を返却しない。全文書が要るほかの要求（文書の一覧・語での検索・文書の MCP）は、その要求が来た時に読み込む。`converters[]` のスクリプトを動かす場所は変えない。文書の日時は、読み込むファイルに絞って求める。配信元に同じ ID の文書（配信元の検査の違反）がある場合、どちらを返却するかは、同じ commit の全文書の読み込みの有無によって変わり、保証しない
     decided_by: NFR-1#requirements[初めての commit の文書 1 件の取得の所要時間]
 test_file: tests/integration/server/test_get_document.py
 visibility: internal

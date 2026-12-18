@@ -95,12 +95,12 @@ functions:
         required: true
         passing: positional
         description: '`sqlite` を持たない有効な文書の行'
-      - name: dates
+      - name: dates_of
         title: ファイルの日時
-        type: dict[str, FileDates]
+        type: Callable[[Sequence[str]], dict[str, FileDates]]
         required: true
         passing: positional
-        description: 配信元の直下からのパス → 履歴の『ファイルの日時』
+        description: 配信元の直下からのパスの並びを受け、そのファイルのみの日時を返却する関数（[絞ったパスのファイルの日時](id:MOD-356-9#classes[FileDatesCache].methods[path_dates])）
       - name: page
         title: 文書のページのパス
         type: str
@@ -119,8 +119,9 @@ functions:
       description: 該当する文書。候補のファイルに無ければ `None`
     process: |-
       1. `cache.commit_files(source, commit)` で commit のファイルの一覧を得る（書き出さない）
-      2. 文書の行ごとに `cache.load_table(source, source.root, 行, dates, ファイルの一覧, commit, cache.blob_reader(repo_root), only=is_page_file の page と行を固定した関数)` を呼び、候補のファイルのみを blob から読み込む
-      3. 行の順に並べた文書を [文書のページの特定](id:MOD-356-1#functions[find_page])（`doc_id` を渡す）で照合し、結果を返却する。読めなかったファイルの理由は返却しない
+      2. ファイルの一覧のうち、いずれかの行で `is_page_file` が `True` を返却するファイルを候補にし、`dates_of(候補)` で候補のファイルのみの日時を得る（全履歴のファイルの日時を計算しない。管理用の YAML の行の本文のファイルの日時は含めず、その文書の `updated` は `None` になる）
+      3. 文書の行ごとに `cache.load_table(source, source.root, 行, 手順 2 の日時, ファイルの一覧, commit, cache.blob_reader(repo_root), only=is_page_file の page と行を固定した関数)` を呼び、候補のファイルのみを blob から読み込む
+      4. 行の順に並べた文書を [文書のページの特定](id:MOD-356-1#functions[find_page])（`doc_id` を渡す）で照合し、結果を返却する。読めなかったファイルの理由は返却しない
     unit_tests:
       - name: test_find_revision_page
         case: 正常
@@ -140,9 +141,15 @@ functions:
         condition: '`test_find_revision_page` と同じ配信元で、`no/such` を引く'
         mock: なし（`tmp_path` に `git init`）
         expected: '`None`'
+      - name: test_find_revision_page_when_dates_of_candidates
+        case: 正常
+        summary: 候補のファイルのみの日時を求める
+        condition: '`test_find_revision_page_when_reads_candidates_only` と同じ配信元で `rules/a` を引く'
+        mock: '`dates_of`（受けたパスを記録し、`rules/a.yaml` の日時 T を返却する）'
+        expected: '`dates_of` が受けたパスが `rules/a.yaml` のみで、返却した文書の `updated` が T'
 notes:
   配置: 文書のストア（store.py）を 400 行未満に保つため、書き出さずに文書 1 件を引き当てる処理を分ける
-  全文書の照合との違い: 候補のファイルのみを読むため、全文書の読み込みが後に現れた同じ ID として除く文書（`duplicate_id`）も、文書のページのパスに該当すれば返却する。候補のファイルに無い文書（本文のファイルのパスが上のフォルダに無い管理用の YAML の行など）は、呼び出し元の [文書のストア](id:MOD-29#classes[DocumentStore].methods[find_page]) が全文書の読み込みで引き直す
+  全文書の照合との違い: 候補のファイルのみを読むため、全文書の読み込みが後に現れた同じ ID として除く文書（`duplicate_id`）も、文書のページのパスに該当すれば返却する（同じ ID の文書を返却するかは保証しない。[文書の取得](id:IF-25) の制約「リビジョンの文書 1 件の読み込み」）。候補のファイルに無い文書（本文のファイルのパスが上のフォルダに無い管理用の YAML の行など）は、呼び出し元の [文書のストア](id:MOD-29#classes[DocumentStore].methods[find_page]) が全文書の読み込みで引き直す
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

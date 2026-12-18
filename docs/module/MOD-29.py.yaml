@@ -768,7 +768,7 @@ classes:
         process: |-
           1. `target.ref` がある場合、`sqlite` を持たない有効な文書の行と読む場所の commit で、次の順に引く（commit を書き出さない）
              1. `_revision_loads.peek` を `load` の手順 1 と同じキーで引き、保持した読み込みの結果があれば、その文書のページの索引で引く（文書の数によらず辞書を 1〜2 回引くのみにする）
-             2. 保持した結果が無い場合、[リビジョンの文書のページの特定](id:MOD-388-1#functions[find_revision_page])（`_revision_cache` と `_dates_cache.dates(target, commit)` を指定する）で、候補のファイルのみを blob から読み込んで引く。全文書を読み込まない
+             2. 保持した結果が無い場合、[リビジョンの文書のページの特定](id:MOD-388-1#functions[find_revision_page])（`_revision_cache` と、候補のファイルのみの日時を返却する `_dates_cache.path_dates(target, commit, ・)` を指定する。commit から辿れる全履歴のファイルの日時を計算しない）で、候補のファイルのみを blob から読み込んで引く。全文書を読み込まない
              3. 1・2 で無ければ、`_revision_load_of` に `from_blobs=True` を指定した読み込みの結果（`load(target, from_blobs=True)` と同じ結果）の文書のページの索引で引く（文書が無いことを、全文書を blob から読み込んで確認する）
              4. それでも無ければ、`sqlite` を持つ行の文書を `sqlite_documents` で読み込み、[文書のページの特定](id:MOD-356-1#functions[find_page]) で照合する
           2. 手順 1 の索引の引き方
@@ -825,7 +825,7 @@ classes:
           type: datetime | None
           description: commit の日時。Git の管理外の配信元と、`target.ref` が無く日時を持たないファイルは `None`
         process: |-
-          1. ファイルの日時（`_file_dates(target, revision)`。`revision` は `target.ref` があれば `_commit_of(target)`、無ければ `None`）を `path` で引き、あれば `updated` を返却する
+          1. ファイルの日時を `path` で引き、あれば `updated` を返却する。`target.ref` があれば `_dates_cache.path_dates(target, _commit_of(target), [path])`（`path` のみの日時。全履歴のファイルの日時を計算しない）、無ければ `_dates_cache.dates(target, None)` で引く
           2. 無い場合、`target.ref` があれば、`_commit_of(target)` の commit の日時（履歴の『commit の日時』`commit_date(repo_root, commit)`。commit ごとに git を 1 回だけ呼ぶ）を返却する。`target.ref` が無ければ `None` を返却する
 
           作業ツリーのファイルを `stat` しない
@@ -851,6 +851,12 @@ classes:
             mock: なし（`tmp_path`）
             expected: '`None`'
             exception: '-'
+          - name: test_document_store_file_updated_when_ref_and_path_only
+            case: 正常
+            summary: リビジョンの日時をそのファイルのみで求める
+            condition: Git の配信元で `rules/a.yaml`・`rules/b.yaml` を別の日時に commit し、`ref` を持つ読む場所で `rules/a.yaml` の日時を引く
+            mock: 履歴の『ファイルの日時』（本物を包んで `pathspec` を記録する）
+            expected: '`rules/a.yaml` を最後に変えた commit の日時を返却し、ファイルの日時の `pathspec` が `rules/a.yaml` のみ'
       - name: read_root
         title: 読むフォルダ
         kind: メソッド

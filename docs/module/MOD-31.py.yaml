@@ -324,16 +324,16 @@ functions:
         description: たどる始点（リビジョンを読むときはその commit）
       - name: pathspec
         title: 絞るパス
-        type: str | None
+        type: Sequence[str] | None
         required: false
         default: None
         passing: keyword
-        description: 配信元の直下
+        description: 絞るパスの並び（`repo_root` からのパス。配信元の直下や、文書 1 件の取得の候補のファイル）
     returns:
       type: dict[str, FileDates]
       description: リポジトリの直下からのパス → 日時。commit されていないファイルは含まない
     process: |-
-      1. `log --format=%x00%cI --name-only --no-renames --diff-merges=dense-combined {commit} [-- {pathspec}]` を呼ぶ（マージ commit は、全ての親と異なるファイルだけをその commit で変えたファイルとして出す。どれかの親と同じファイルは、その親の側で変えた commit の日時のままにする）
+      1. `log --format=%x00%cI --name-only --no-renames --diff-merges=dense-combined {commit} [-- {pathspec の各要素}]` を呼ぶ（マージ commit は、全ての親と異なるファイルだけをその commit で変えたファイルとして出す。どれかの親と同じファイルは、その親の側で変えた commit の日時のままにする）
       2. 新しい commit から順に読み、パスごとに最初に現れた日時を `updated`、最後に現れた日時を `created` にする
       3. 辞書を返す
     unit_tests:
@@ -349,6 +349,12 @@ functions:
         condition: '`main` から `feature` を分け、10-02 に `feature` で `b.yaml` を変え、10-03 に `main` で `c.yaml` を追加し、10-04 に `feature` へ `main` をマージした commit でどちらの親にも無い `m.yaml` を追加する。`commit` は `feature`'
         mock: なし（`GIT_COMMITTER_DATE` を渡す）
         expected: '`m.yaml` が `created`・`updated` とも 10-04、`b.yaml` の `updated` が 10-02、`c.yaml` の `updated` が 10-03'
+      - name: test_file_dates_when_pathspec
+        case: 正常
+        summary: 絞ったパスのファイルのみ
+        condition: '`test_file_dates` と同じ履歴で、`pathspec` に `["a.yaml"]` を指定する'
+        mock: なし（`GIT_COMMITTER_DATE` を渡す）
+        expected: '`a.yaml` のみを持ち、`created` 10-01・`updated` 10-05'
   - name: co_changed_files
     title: 一緒に変わったファイル
     kind: 関数
