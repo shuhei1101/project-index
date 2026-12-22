@@ -14,7 +14,7 @@
   確認方法: 管理の MCP の status が返却する稼働中の commit が、develop の worktree の HEAD と一致する
   状態: skipped
 手で配置した mdmark の CLI の退避:
-  説明: 索引のサーバーの更新と再起動の後に、codeload の tar.gz から mdmark の CLI を npm install -g で入れて起動を確認し、手で配置した ~/.local/bin/mdmark と ~/.local/share/mdmark-cli を同じ場所の .bak-{日時} へ退避してから、管理の MCP の update で CLI を入れ直す。update の応答の mdmark.reinstalled が true でない場合は、実行スクリプトを失敗で終わらせる。切り戻しは、退避した 2 つを元の場所へ戻す。利用者の確認で残すと決定した場合は、この作業を削除する
+  説明: 索引のサーバーの更新と再起動の後に、codeload の tar.gz から mdmark の CLI を npm install -g で入れて起動を確認し、手で配置した ~/.local/bin/mdmark と ~/.local/share/mdmark-cli を同じ場所の .bak-{日時} へ退避してから、管理の MCP の update で CLI を入れ直す。update の応答の mdmark.reinstalled が true でない場合は、実行スクリプトを失敗で終わらせる。切り戻しは、退避した 2 つを元の場所へ戻す
   タグ: [端末の設定, CLI]
   実行者: planner
   時期: マージの後
