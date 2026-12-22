@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 import httpx
 import pytest
 
+from project_index.features.settings.types import TerminalConfig
 from project_index.shared.narrowing import as_yaml_object
 from project_index.shared.version import RUNNING_VERSION
 from tests.conftest import dig
@@ -49,14 +50,18 @@ UPDATE_CALL = json.dumps(
     }
 )
 NO_RESTART_WAIT_SEC = 3
-NPM_DEVELOP = "install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop"
+# 端末の設定に `mdmark_ref` を記載しない場合の参照
+DEFAULT_MDMARK_REF = str(TerminalConfig.model_fields["mdmark_ref"].default)
+NPM_DEFAULT = (
+    f"install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{DEFAULT_MDMARK_REF}"
+)
 NPM_V0_13_0 = "install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0"
 NPM_PREFIX = "prefix -g"
 OLD_MDMARK = "echo v0.15.0\n"
 NEW_MDMARK = "echo v0.16.0\n"
 # `--version` を持たない v0.13.0 以前の CLI
 MDMARK_WITHOUT_VERSION = "echo 'Unknown option' >&2\nexit 1\n"
-REINSTALLED_DEVELOP = {"ref": "develop", "reinstalled": True}
+REINSTALLED_DEFAULT = {"ref": DEFAULT_MDMARK_REF, "reinstalled": True}
 
 
 @dataclass(frozen=True)
@@ -213,11 +218,11 @@ def test_normal(
         "restarting": True,
         "previous_commit": started_head,
         "commit": upstream,
-        "mdmark": REINSTALLED_DEVELOP,
+        "mdmark": REINSTALLED_DEFAULT,
     }
     assert project_index_clone.head() == upstream
     assert dig(status, "structuredContent", "version") == "0.3.0"
-    assert tools.npm_calls() == [NPM_DEVELOP, NPM_PREFIX]
+    assert tools.npm_calls() == [NPM_DEFAULT, NPM_PREFIX]
     assert NEW_MDMARK in tools.installed.read_text(encoding="utf-8")
 
 
@@ -253,8 +258,8 @@ def test_normal_when_up_to_date(
     assert dig(data, "version") == dig(data, "previous_version")
     assert dig(data, "commit") == head
     assert dig(data, "previous_commit") == head
-    assert dig(data, "mdmark") == REINSTALLED_DEVELOP
-    assert tools.npm_calls() == [NPM_DEVELOP, NPM_PREFIX]
+    assert dig(data, "mdmark") == REINSTALLED_DEFAULT
+    assert tools.npm_calls() == [NPM_DEFAULT, NPM_PREFIX]
     assert project_index_clone.head() == head
     assert started_count(state_dir) == started
     assert process.poll() is None
@@ -299,12 +304,12 @@ def test_normal_when_running_process_stale(
         "restarting": True,
         "previous_commit": started_head,
         "commit": upstream,
-        "mdmark": REINSTALLED_DEVELOP,
+        "mdmark": REINSTALLED_DEFAULT,
     }
     assert started_head != upstream
     assert dig(status, "structuredContent", "commit") == upstream
     assert dig(status, "structuredContent", "version") == "0.3.0"
-    assert tools.npm_calls() == [NPM_DEVELOP, NPM_PREFIX]
+    assert tools.npm_calls() == [NPM_DEFAULT, NPM_PREFIX]
 
 
 def test_normal_when_migration_needed(
@@ -348,8 +353,8 @@ def test_normal_when_migration_needed(
     assert dig(data, "updated") is True
     assert dig(data, "migration_needed") is True
     assert dig(data, "restarting") is False
-    assert dig(data, "mdmark") == REINSTALLED_DEVELOP
-    assert tools.npm_calls() == [NPM_DEVELOP, NPM_PREFIX]
+    assert dig(data, "mdmark") == REINSTALLED_DEFAULT
+    assert tools.npm_calls() == [NPM_DEFAULT, NPM_PREFIX]
     assert settings.read_text(encoding="utf-8") == before
     assert dig(status, "structuredContent", "version") == RUNNING_VERSION
     assert started_count(state_dir) == started
@@ -558,7 +563,7 @@ def test_normal_when_mdmark_shadowed(
     assert result.get("isError") is not True
     assert dig(data, "updated") is True
     assert dig(data, "restarting") is True
-    assert dig(data, "mdmark", "ref") == "develop"
+    assert dig(data, "mdmark", "ref") == DEFAULT_MDMARK_REF
     assert dig(data, "mdmark", "reinstalled") is False
     assert f"{tools.shadow}・v0.15.0" in error
     assert f"{tools.installed}・v0.16.0" in error
