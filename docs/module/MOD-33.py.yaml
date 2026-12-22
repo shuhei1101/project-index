@@ -239,3 +239,17 @@ data_models:
         access: 公開
         description: blob の大きさ（バイト）。`blob` でない項目は `None`
 visibility: internal
+constants:
+  - name: SYMLINK_MODE
+    title: シンボリックリンクのモード
+    container: project_index/features/history/types.py
+    usecase: 共通
+    summary: '`git ls-tree` が出力する、シンボリックリンクのモード'
+    value: "'120000'"
+notes:
+  再利用と新規作成の判定: |-
+    `flowchart-reuse-choice` と `flowchart-config-location` で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `SYMLINK_MODE` | シンボリックリンク・モード・120000 | [revision_cache.py](id:MOD-356-3) と [read/files.py](id:MOD-385-1) の `_SYMLINK_MODE` | 既存を広げる。[script_check.py](id:MOD-356-15) も使用するため、同じ意味の値を、モードを持つ `TreeEntry` と同じファイルの 1 つにまとめる |

@@ -377,6 +377,12 @@ constants:
     usecase: 共通
     summary: 読み込みの開始時刻との比較に加える余裕（2 秒）。ファイルの日時の刻み（数ミリ秒）と、`/mnt/c` のファイルの日時を付ける Windows との時刻のずれを含める。余裕の間に変わったファイルは、内容を読み込むのみで結果は変わらない
     value: '2_000_000_000'
+  - name: MISSING_STAMP
+    title: 無いファイルの照合の値
+    container: project_index/features/documents/file_contents.py
+    usecase: 共通
+    summary: 無いファイルの（更新日時, 大きさ）。作業ツリーのファイルのキャッシュも使用する
+    value: (-1, -1)
 notes:
   更新日時を先に記録する: |-
     文書のファイルは、呼び出し元のファイルのキャッシュが `stat` を記録した後に SHA を求める。
@@ -389,6 +395,7 @@ notes:
     | --- | --- | --- | --- |
     | `FileContents` と 2 つの実装 | 読み取り・内容・read・blob・SHA | [revision_cache.py](id:MOD-356-3) の `_documents_from_blob`・`_body_reader`、loader.py の `_body_file` | 既存を移動して分ける。作業ツリーと commit で違うのは内容の取得のみのため、読み込みの処理を 1 つにする |
     | `decode_text` | decode・UTF-8・改行 | [blob.py](id:MOD-171-1) の `read_text`（改行を変換しない） | 新規作成する。`read_text` は、ファイルの中身の表示とスキーマの読み取りが内容をそのまま使用するため変えない |
+    | `MISSING_STAMP` | 無いファイル・更新日時・-1 | 無し（変更前の [file_cache.py](id:MOD-356-4) は、無い本文のファイルを照合に含めない） | 別途新規作成する。無いファイルを照合に含めるために使用する。file_cache.py も同じ意味で使用するため、公開の定数 1 つにする |
 tags:
   - name: topic:ファイル
     main: true

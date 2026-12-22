@@ -124,6 +124,7 @@ notes:
     | --- | --- | --- | --- |
     | `check_scripts` | [service.py](id:MOD-70) の `check_scripts` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
     | `check_scripts_at` | [service.py](id:MOD-70) の `_check_scripts_at` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `LINK_DEPTH_MAX` | 無し（リンク・depth・上限・循環で検索した。[revision_cache.py](id:MOD-356-3) はリンク先を 1 回のみ解く） | 別途新規作成する | `flowchart-config-location` で、このファイルのみが使用し、環境で変わらない値のため、ファイルに配置する |
 visibility: internal
 tags:
   - name: topic:配信元
@@ -134,3 +135,10 @@ refs:
   - to: IF-15
     type: requires
     when: インターフェース定義『起動』の入出力を変えるときに、この設計書の関数と型を合わせる。
+constants:
+  - name: LINK_DEPTH_MAX
+    title: シンボリックリンクを解く回数の上限
+    container: project_index/features/sources/script_check.py
+    usecase: 共通
+    summary: リンクが循環しても終了するための上限。Linux のパスの解決の上限（40 回）と同じ値にする
+    value: '40'
