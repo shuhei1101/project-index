@@ -41,8 +41,8 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-11.yaml
-    impact: run_only
-    detail: 画面のサーバーがブランチを指定して参照する結果が変わらないことを確認する
+    impact: changed
+    detail: 書き出しが上限を超える commit を指した単語での検索が、リビジョンを書き出さずに結果を返却する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-15.yaml
@@ -492,6 +492,16 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T18:12:07.207442+00:00'
+  - page: docs/interface/IF-28.yaml
+    change: リビジョンを書き出さずに検索するため、書き出しが上限を超えた場合の 504 を削除し、正常系に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:24:30.953316+00:00'
+  - page: docs/guide/HTTPのAPI.md
+    change: 単語での検索のエラーから、書き出しが上限を超えた場合の 504 を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:24:30.953316+00:00'
 scope_out:
   - item: Rust などへの書き直し
     reason: Issue で見送りと決めている。同じ内容を何度も解析する構造を修正すれば、重い処理は C で実装された SQLite に任せられる

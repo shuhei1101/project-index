@@ -5,14 +5,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import pytest
+
+from project_index.features.documents import parse_build as parse_build_module
+from project_index.features.documents.file_cache import table_hash
 from project_index.features.documents.file_contents import WorktreeContents
 from project_index.features.documents.parse_database import ParseDatabase, WaitBudget
 from project_index.features.documents.parse_reader import ParseReader, ReadFile, ReadItem, log_load
 from project_index.features.documents.parse_store import ParseStore
 from project_index.features.documents.parsed import LoadCounts
-
-from project_index.features.documents import parse_build as parse_build_module
-from project_index.features.documents.file_cache import table_hash
 from project_index.shared.background import BackgroundGate
 from project_index.shared.hashing import blob_sha
 from tests.unit.project_index.features.documents.conftest import ITEMS, NOTES, RULES, count_rows
@@ -23,7 +23,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.documents.file_contents import FileContents
-
     from project_index.features.documents.types import Document
 
 RULE_ITEM = ReadItem("rules/a.yaml", RULES, table_hash(RULES))
@@ -113,6 +112,30 @@ def test_parse_reader_read_when_shared(
     pairs = list(zip(_documents(first), _documents(second), strict=True))
     assert counts == LoadCounts(shared=4)
     assert [a.data is b.data and a.body is b.body for a, b in pairs] == [True] * 4
+
+
+def test_parse_reader_read_when_table_changed(
+    source_root: Path, make_parse_store: Callable[..., ParseStore]
+) -> None:
+    """行の定義が違っても、内容が同じ値を共有する（正常系）。"""
+    # 準備
+    reader = ParseReader(make_parse_store(), BackgroundGate())
+    same_metadata = RULES.model_copy(update={"title": "別の題名"})
+    other_metadata = RULES.model_copy(update={"metadata": {"name": "id"}})
+    first, _ = _read(reader, source_root, RULE_ITEM)
+    # 実行
+    same, _ = _read(
+        reader, source_root, ReadItem("rules/a.yaml", same_metadata, table_hash(same_metadata))
+    )
+    other, _ = _read(
+        reader, source_root, ReadItem("rules/a.yaml", other_metadata, table_hash(other_metadata))
+    )
+    # 検証
+    values = [files[0].parsed.entries[0].document for files in (first, same, other)]
+    assert len({value.key for value in values}) == 3
+    assert all(value.data is values[0].data for value in values)
+    assert values[1].metadata is values[0].metadata
+    assert values[2].metadata["name"] == "a"
 
 
 def test_parse_reader_read_when_one_element_changed(

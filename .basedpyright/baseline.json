@@ -3261,14 +3261,6 @@
                 "code": "reportAny",
                 "range": {
                     "startColumn": 4,
-                    "endColumn": 8,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportAny",
-                "range": {
-                    "startColumn": 4,
                     "endColumn": 11,
                     "lineCount": 1
                 }

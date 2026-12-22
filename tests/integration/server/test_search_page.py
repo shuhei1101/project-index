@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from httpx2 import Response
 
     from tests.integration.server.conftest import ServerEnv, SourceSpec
 
@@ -30,6 +32,12 @@ def _source(
         **{"docs/doc-2.yaml": f"id: doc-2\nname: 文書 2\ndescription: |-\n{description}\n"}
     )
     return make_source("sample", files)
+
+
+def _found_ids(response: Response) -> set[str]:
+    """検索の結果の文書の ID を集める。"""
+    items = cast("list[dict[str, str]]", response.json()["items"])
+    return {item["id"] for item in items}
 
 
 def test_normal(
@@ -122,12 +130,12 @@ def test_normal_when_revision_export_times_out(
     latest = env.client.get("/sources/sample/search", params={"q": "ページング"})
     response = env.client.get("/sources/sample/search", params={"q": "ページング", "ref": parent})
     # 検証
-    items = response.json()["items"]
-    latest_ids = {item["id"] for item in latest.json()["items"]}
+    latest_ids = _found_ids(latest)
+    parent_ids = _found_ids(response)
     assert response.status_code == 200
-    assert items
-    assert {item["id"] for item in items} == latest_ids - {"doc-3"}
     assert "doc-3" in latest_ids
+    assert parent_ids
+    assert parent_ids == latest_ids - {"doc-3"}
     assert failed == []
     assert list((env.state_dir / "snapshots").glob(f"*/{parent}")) == []
 

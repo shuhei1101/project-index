@@ -6,6 +6,7 @@ import hashlib
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
+from project_index.shared.hashing import typed_hash
 from project_index.shared.json_types import YamlObject
 
 if TYPE_CHECKING:
@@ -131,6 +132,16 @@ class LoadCounts:
         self.parsed += other.parsed
         self.stored += other.stored
         self.shared += other.shared
+
+
+def share_content(document: ParsedDocument, same: ParsedDocument) -> None:
+    """行の定義のみが違う文書の値から、内容とメタデータを共有する（文書の値を共有する前に呼ぶ）。"""
+    if same is document:
+        return
+    document.data = same.data
+    # メタデータは行の定義が決めるため、同じ場合のみ共有する
+    if typed_hash(document.metadata) == typed_hash(same.metadata):
+        document.metadata = same.metadata
 
 
 def key_digest(key: ParsedFileKey | ParsedDocumentKey) -> bytes:

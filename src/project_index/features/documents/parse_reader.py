@@ -19,6 +19,7 @@ from project_index.features.documents.parsed import (
     ParsedEntry,
     ParsedFile,
     ParsedFileKey,
+    share_content,
 )
 from project_index.features.documents.types import Document, LoadProblem
 from project_index.features.sources.types import DocumentTable
@@ -101,12 +102,12 @@ class ParseReader:
         self.store = store
         self.gate = gate
         # どこかのキャッシュか文書が保持している、ファイル・文書の値・本文
-        self._files: WeakValueDictionary[ParsedFileKey, ParsedFile] = WeakValueDictionary()
-        self._documents: WeakValueDictionary[ParsedDocumentKey, ParsedDocument] = (
-            WeakValueDictionary()
-        )
-        self._bodies: WeakValueDictionary[str, ParsedBody] = WeakValueDictionary()
-        # 3 つの辞書の読み書きを守る（取得と解析はロックの外で行う）
+        self._files = WeakValueDictionary[ParsedFileKey, ParsedFile]()
+        self._documents = WeakValueDictionary[ParsedDocumentKey, ParsedDocument]()
+        self._bodies = WeakValueDictionary[str, ParsedBody]()
+        # （配信元の ID, パス, 要素のハッシュ）→ 行の定義によらず、内容が同じ文書の値
+        self._contents = WeakValueDictionary[tuple[str, str, str], ParsedDocument]()
+        # 4 つの辞書の読み書きを守る（取得と解析はロックの外で行う）
         self._lock = threading.Lock()
 
     def read(
@@ -304,8 +305,14 @@ class ParseReader:
 
     def _share_document(self, document: ParsedDocument) -> ParsedDocument:
         """保持している文書の値に加え、同じ鍵のものを先に保持していればそれを返却する。"""
+        key = document.key
         with self._lock:
-            return self._documents.setdefault(document.key, document)
+            if (held := self._documents.get(key)) is not None:
+                return held
+            content = (key.source_id, key.path, key.element_hash)
+            share_content(document, self._contents.setdefault(content, document))
+            self._documents[key] = document
+            return document
 
     def _share_body(self, body: ParsedBody) -> ParsedBody:
         """保持している本文に加え、同じ内容のものを先に保持していればそれを返却する。"""
@@ -384,13 +391,9 @@ def _body_of(data: bytes) -> ParsedBody:
 def _count(counts: LoadCounts, documents: Sequence[Document], sources: dict[int, int]) -> None:
     """文書ごとに、値と本文の取得元のうち大きいほうを数える。"""
     for document in documents:
-        origin = document.origin
-        if origin is None:
+        if (origin := document.origin) is None:
             continue
         source = max(sources.get(id(origin.document), 0), sources.get(id(origin.body), 0))
-        if source == _PARSED:
-            counts.parsed += 1
-        elif source == _STORED:
-            counts.stored += 1
-        else:
-            counts.shared += 1
+        counts.parsed += source == _PARSED
+        counts.stored += source == _STORED
+        counts.shared += source == 0
