@@ -74,7 +74,7 @@ docs:
     updated_at: '2026-12-22T14:13:39.706916+00:00'
   - page: docs/interface/IF-7.yaml
     new: false
-    change: 解析結果の登録の制約を追加する
+    change: 解析結果の登録の制約と正常系を追加する
     status: done
     updated_by: planner
     updated_at: '2026-12-22T14:13:39.706916+00:00'
@@ -270,6 +270,24 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T14:13:45.870290+00:00'
+  - page: docs/interface/IF-8.yaml
+    new: false
+    change: 呼び出し元に、保存した解析結果を再利用するシナリオを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:21:07.016513+00:00'
+  - page: docs/interface/IF-10.yaml
+    new: false
+    change: 呼び出し元に、再起動の直後に検索・書き込みするシナリオを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:21:07.016513+00:00'
+  - page: docs/interface/IF-38.yaml
+    new: false
+    change: 副作用と直コミットの流れの制約に、解析結果の登録を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:21:07.016513+00:00'
 scope_out:
   - item: Rust などへの書き直し
     reason: Issue で見送りと決めている。同じ内容を何度も解析する構造を修正すれば、重い処理は C で実装された SQLite に任せられる

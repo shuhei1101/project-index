@@ -108,6 +108,7 @@ side_effects: 待ち受けを止めて起動し直す。`/mcp`・`/_admin/mcp` �
 callers:
   - SC-3#scenarios[正常シナリオ（端末の設定が古くなる）]
   - SC-16#scenarios[正常シナリオ（文書の MCP が詰まっている）]
+  - SC-16#scenarios[正常シナリオ（再起動の直後に検索・書き込みする）]
 exclusivity: 再起動を始めた後の呼び出しは `RestartInProgressError` で断る
 request: []
 request_example: |-

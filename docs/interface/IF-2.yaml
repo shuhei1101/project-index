@@ -1779,6 +1779,40 @@ flows:
       - sample の呼び出しが、解除のファイルを配置する前に sample の文書を返却する
       - 解除のファイルを配置した後に、heavy の呼び出しが heavy の文書を返却する
     test: test_normal_when_other_source_loading
+  - name: 正常系（解析結果の保存を待ちきれない）
+    summary: 保存先のロックを取得できなくても、解放を待たずに全ての文書を返却し、解析結果は後から裏で保存する
+    setup:
+      - name: Mock
+        description: なし（稼働中の記録の間隔を短い値にする）
+      - name: ワークツリー
+        description: 一度も読み込んでいない `.claude/worktrees/x`。全ての文書の内容を、既定のブランチから変更してある
+      - name: 保存先
+        description: テストが別の接続で保存先の書き込みのロックを取得し、`search_docs` の応答の後に解放する
+      - name: 入力
+        description: '`worktree` に x のパス。解放の後、保存先に x の文書の解析結果が保存されるまで待ってから停止し、同じ状態のフォルダで再び起動して同じ呼び出しを送信する'
+    flow: |-
+      <!-- map: {"title": "正常系（解析結果の保存を待ちきれない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+        participant WT as ワークツリー x
+        participant PS as 解析結果の保存先
+
+        C->>T: worktree: x
+        WT-->>T: 文書のファイル
+        T->>PS: 上限までにロックを取得できない
+        T-->>C: x の文書
+        T->>PS: ロックの解放の後に、裏で保存する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の呼び出しが、ロックの解放の前に x の全ての文書を返却し、`isError` でない
+      - 再び起動した後の呼び出しが、1 回目と同じ内容と並び順を返却する
+      - 再び起動した後の、`path` が x のパスの `文書を読み込んだ` のログの `parsed` が 0
+    test: test_normal_when_parse_result_save_deferred
 lead: '条件に該当する文書の取得・一覧・件数・集計を返却する `search_docs` の入出力を定め、`search_docs` を修正するときに参照する。'
 tags:
   - name: topic:クエリ
@@ -2323,8 +2357,9 @@ constraints:
     constraint: '`view: summary`・`view: full`（`snippets`・`sections`・`lines` を含む）の `related` は、要素の `to` を出現順に重複を除いて並べた配列と、要素の数（`related_count`）にする。`fields` に `related` を指定した場合のみ要素をそのまま返却する。`exclude_fields` に `related` を指定すると返却しない。`format: markdown` は `{ID}, {ID}（{要素の数} 件）` の 1 つの値にする。縮めた `related` を 1 件以上返却した結果は、`notes` に `related は参照先の ID と件数のみを返却しました。type・when・item は fields: ["related"] か trace_related で取得できます` を 1 行出す'
     notes: '`max_chars`・`max_chars_per_field` は縮めた後の値で数える。`filter`・`order_by`・`group_by` の `related` は縮めない値で比べる'
   - item: 解析結果の再利用
-    constraint: 文書の値と本文は、[解析結果の保存先](id:DATA-422-1) に同じ内容のものがあれば、配信元のファイルを解析せずに使用する。無い場合は配信元のファイルから解析し、保存先へ保存する。保存先の有無と、保存先から取得したかどうかで、応答の内容と並び順を変えない。commit していない変更・直接編集した内容・書き込みの直後の内容は、次の呼び出しから返却する
+    constraint: 文書の値と本文は、[解析結果の保存先](id:DATA-422-1) に同じ内容のものがあれば、配信元のファイルを解析せずに使用する。無い場合は配信元のファイルから解析し、保存先へ保存する。1 回の読み込みで保存先のロックを待つ時間は、合計で決定値までとする。超えた場合は残りを保存せずに応答し、稼働中の記録の間隔ごとに裏で保存する。保存先の有無と、保存先から取得したかどうかで、応答の内容と並び順を変えない。commit していない変更・直接編集した内容・書き込みの直後の内容は、次の呼び出しから返却する
     notes: '`trace_related`・`list_changes`・`list_match_words`・`write_docs`・`delete_docs` も同じ読み込みを使用する'
+    decided_by: NFR-1#requirements[解析結果の登録を待つ上限]
   - item: 候補の絞り込み
     constraint: '`filter` の条件のうち、項目が `body` か `*`、演算子が `contains`・`eq`・`prefix`・`suffix`、`case_sensitive` が `false` の条件は、保存先の照合用の文字列で候補を絞ってから照合する。正規表現・否定・`glob`・大小の比較・`exists`・`not_exists`・`case_sensitive: true` の条件は絞り込まない。`and` は絞り込める子の共通部分、`or` は全ての子を絞り込める場合のみ和集合で絞り、`not` は絞り込みに使用しない。絞り込んだ候補も、該当するかは文書の値と本文で照合して決める'
     notes: 保存先に無い文書は候補に残す。ID の重なりは、絞り込みの前に全ての文書で解決する
