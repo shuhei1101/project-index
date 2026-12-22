@@ -187,7 +187,7 @@ response:
   - name: schemas
     type: dict[str, dict] | None
     description: '`documents[].id` ごとの種類のスキーマ（`$ref` を解いた形で、文書の取得の `schema` と同じ。`records` の行は要素 1 つのスキーマに、ファイル全体のスキーマの最上位の `$defs` を加えたもの）'
-    notes: '`schemas` が `true` のときだけ入れ、それ以外は `null`。解けない `$ref` と、種類のスキーマの中で循環する `$ref` はそのまま残し、最上位の `$defs` を残す。参照先の別のファイルの中で循環する定義は最上位の `$defs` に加え、`$ref` をその定義へ向ける'
+    notes: '`schemas` が `true` のときだけ入れ、それ以外は `null`。解けない `$ref` と、種類のスキーマの中で循環する `$ref` はそのまま残し、最上位の `$defs` を残す。参照先の別のファイルの中で循環する定義は最上位の `$defs` に加え、`$ref` をその定義へ向ける。`$ref` と同じ階層のキーは参照先の中身に合わせ、1 つに合わせると検査の合否が変わるキーは `allOf` の要素にして残す'
   - name: directCommit.metadataOnlyKinds
     type: list[str]
     description: '配信元の設定の `direct_commit.kinds[]` のうち `body: false` の要素の `id` を、記載の順に並べたもの（本文の直コミットを断り、メタデータだけを許可する種類）'

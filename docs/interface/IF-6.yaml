@@ -3074,6 +3074,63 @@ flows:
       - 1 回目はワークツリー x の 3 件の文書がどれも書き換わらない
       - '2 回目（`atomic: false`）は `results` の添字 0・2 が `updated`、添字 1 が `failed` で同じ違反を持ち、文書 1・文書 3 だけが書き換わる'
     test: test_error_when_batch_validator_failed
+  - name: 正常系（$ref と同じ階層のキー）
+    summary: 種類のスキーマの `$ref` の参照先と、`$ref` と同じ階層のキーの両方を満たす文書を書き込む
+    setup:
+      - name: Mock
+        description: なし
+      - name: 参照と同じ階層にキーを持つスキーマ
+        description: 'sample の種類のスキーマが、最上位に `$ref: common.schema.yaml#/$defs/note`（同じフォルダの別のファイル）と `properties: {type: {const: effect}}` を並べて持つ。`common.schema.yaml` の `$defs.note` は、文書が持つ全てのキーの `properties` と `additionalProperties: false` を持ち、`type` は文字列、`uses` は `x-key: name` の配列'
+        notes: '文書 1 は `type: effect` と `uses` の要素を持ち、スキーマに合う'
+      - name: 入力
+        description: '`worktree` にワークツリー x のパス、文書 1 の `update`（`expected_version` と、参照先で定義した配列の要素を指す `#uses[a].body` の `text_edits` 1 件）と、スキーマに合う文書の `create` 1 件'
+    flow: |-
+      <!-- map: {"title": "正常系（$ref と同じ階層のキー）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant WT as ワークツリー x
+
+        C->>T: operations: update 文書 1・create
+        T->>T: 参照先と同じ階層のキーの両方で、変更を適用した文書を検査する
+        T->>WT: 一時ファイルに書いてから置き換える
+        T-->>C: applied: true
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`applied: true` で、文書 1 の `status` が `updated`、作成した文書の `status` が `created`'
+      - ワークツリー x の文書 1 の `uses` の要素に `text_edits` の変更が入る
+    test: test_normal_when_ref_has_sibling_keywords
+  - name: 異常系（$ref と同じ階層のキーに合わない・ValidationFailedError）
+    summary: 参照先を満たし、`$ref` と同じ階層のキーを満たさない文書を拒否する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 参照と同じ階層にキーを持つスキーマ
+        description: 正常系（$ref と同じ階層のキー）と同じ
+      - name: 入力
+        description: '`worktree` にワークツリー x のパス、文書 1 の `type` を `other` にする `update`'
+    flow: |-
+      <!-- map: {"title": "異常系（$ref と同じ階層のキーに合わない・ValidationFailedError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+
+        C->>T: operations: update 文書 1・type を other
+        T->>T: 変更を適用した文書が同じ階層の const に合わない
+        T-->>C: isError（添字 0・type の違反）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError: true` で、添字 0 の違反のパスが `type` で、違反がその 1 件のみ'
+      - ワークツリー x の文書 1 は書き換わらない
+    test: test_error_when_ref_sibling_keyword_violated
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -3537,7 +3594,7 @@ constraints:
   - item: 当てるスキーマ
     constraint: '`documents[].schema` でほかの配信元を指す種類は、参照したリビジョンのスキーマで検査する（読み方は配信元の検査の制約「ほかの配信元のスキーマの参照」）'
   - item: スキーマの参照の解決
-    constraint: '種類のスキーマの `$ref` は、最上位の `$defs` の中の相対パスの `$ref` を含めて、スキーマのファイルのフォルダを基準に解決してから検査に当てる。種類のスキーマの中で循環する参照は `#/$defs/...` のまま、参照先の別のファイルの中で循環する参照はそのファイルの定義を指したまま検査に当てる'
+    constraint: '種類のスキーマの `$ref` は、最上位の `$defs` の中の相対パスの `$ref` を含めて、スキーマのファイルのフォルダを基準に解決してから検査に当てる。種類のスキーマの中で循環する参照は `#/$defs/...` のまま、参照先の別のファイルの中で循環する参照はそのファイルの定義を指したまま検査に当てる。`$ref` と同じ階層に `properties`・`required` などの検査のキーを持つスキーマは、参照先と同じ階層のキーの両方を満たすかで検査し、合否は JSON Schema（Draft 2020-12）の仕様と一致する。`title`・`description`・`x-key` など検査に影響しないキーは、同じ階層の値を優先する'
   - item: 解決できないスキーマの参照
     constraint: '種類のスキーマの `$ref` を解決できない文書への操作は、解決できなかった `$ref` とスキーマのファイルのパスを決まりにした違反として、`atomic: true` は `ValidationFailedError`、`atomic: false` は `results[].status` の `failed` で返す'
   - item: 書き込みの期限
