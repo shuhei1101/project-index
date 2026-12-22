@@ -10,8 +10,10 @@ COMMAND_TIMEOUT_SEC = 300
 SHUTDOWN_WAIT_FACTOR = 1.5
 # `os.execv` に渡す `sys.executable` の後ろの引数
 SERVE_ARGV = ("-m", "project_index", "serve")
-# `npm install -g` に渡す mdmark の配布元（`#` の後ろに `mdmark_ref` をつなぐ）
-MDMARK_PACKAGE = "github:shuhei1101/mdmark"
+# `npm install -g` に渡す mdmark の配布元（GitHub が参照ごとに配布する tar.gz。`/` の後ろに `mdmark_ref` をつなぐ）
+MDMARK_PACKAGE = "https://codeload.github.com/shuhei1101/mdmark/tar.gz"
+# `npm prefix -g`・`mdmark --version` それぞれの打ち切りの秒数（実測の最大 0.49 秒の 10 倍）
+MDMARK_CHECK_TIMEOUT_SEC = 5
 
 
 @dataclass(frozen=True)
