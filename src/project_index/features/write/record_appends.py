@@ -95,6 +95,13 @@ def merge_record_appends(session: WriteSession, path: str) -> None:
     appends.drop(path)
 
 
+def merge_all_record_appends(session: WriteSession) -> None:
+    """要素を保持している全てのファイルを、期限を確かめてからまとめる。"""
+    for path in dict.fromkeys(path for path, _ in session.appends.elements):
+        session.check_deadline()
+        merge_record_appends(session, path)
+
+
 def _base(session: WriteSession, path: str) -> RecordBase:
     """追加先の内容を返す（無いか、書く予定の内容が変わっていれば読み込む）。"""
     pending = session.pending.get(path)
