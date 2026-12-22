@@ -6,6 +6,7 @@ import threading
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from project_index.features.documents.budget import documents_weight
 from project_index.features.documents.pages import page_path
 from project_index.features.documents.types import Document, LoadResult
 from project_index.shared.lru import LruDict

@@ -19,6 +19,8 @@ if TYPE_CHECKING:
 BODY_FACTOR = float(os.environ.get("PI_POC_BODY_FACTOR", "1.2"))
 DOCUMENT_BYTES = int(os.environ.get("PI_POC_DOC_BYTES", "3200"))
 FILE_BYTES = 700
+# 要素の大きさの合計に対する RSS の増加の倍率（PYTHONMALLOC=malloc の計測で (3371 - 334) / 2337）
+RSS_FACTOR = float(os.environ.get("PI_POC_RSS_FACTOR", "1.3"))
 DATES_ENTRY_BYTES = int(os.environ.get("PI_POC_DATES_BYTES", "400"))
 TRIM_INTERVAL_SEC = 10.0
 TRIM = os.environ.get("PI_POC_TRIM", "1") == "1"
@@ -54,11 +56,12 @@ class CacheBudget:
         """単位を同じ大きさで持っているか。"""
         with self._lock:
             found = self._units.get(unit)
-            return found is not None and found[0] == size
+            return found is not None and found[0] == int(size * RSS_FACTOR)
 
     def touch(self, unit: tuple[str, object], size: int, drop: Callable[[], None]) -> None:
         """単位の大きさを更新して最後に使用したものにし、上限を超えた分を破棄する。"""
         dropped: list[Callable[[], None]] = []
+        size = int(size * RSS_FACTOR)
         with self._lock:
             before = self._units.pop(unit, None)
             self._total += size - (before[0] if before else 0)
@@ -95,6 +98,7 @@ class CacheBudget:
                 row[1] = round(row[1] + size / 1048576, 1)
             return {
                 "total_mb": round(self._total / 1048576, 1),
+                "elements_mb": round(self._total / 1048576 / RSS_FACTOR, 1),
                 "kinds": kinds,
                 "evicted": self.evicted,
                 "trims": self.trims,

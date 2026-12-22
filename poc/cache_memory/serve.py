@@ -16,6 +16,7 @@ import tempfile
 import threading
 import time
 from collections import Counter
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -104,6 +105,24 @@ def walk() -> dict[str, object]:
     return {"total_mb": round(total / 1048576, 1), "kinds": result}
 
 
+def in_child(work: Callable[[], dict[str, object]]) -> dict[str, object]:
+    """fork した子で計測し、`seen` の集合などのメモリを親のプロセスに残さない。"""
+    gc.freeze()
+    read, write = os.pipe()
+    pid = os.fork()
+    if pid == 0:
+        os.close(read)
+        with os.fdopen(write, "wb") as out:
+            out.write(json.dumps(work(), ensure_ascii=False).encode())
+        os._exit(0)
+    os.close(write)
+    with os.fdopen(read, "rb") as source:
+        data = source.read()
+    os.waitpid(pid, 0)
+    gc.unfreeze()
+    return json.loads(data)
+
+
 def drop(kinds: list[str]) -> None:
     store = HOLDER["handlers"].store  # type: ignore[attr-defined]
     checker = HOLDER["handlers"].checker  # type: ignore[attr-defined]
@@ -154,8 +173,27 @@ class Control(BaseHTTPRequestHandler):
         match url.path:
             case "/stats":
                 body["counts"] = {k: {o: len(v) for o, v in g.items()} for k, g in groups().items()}
+            case "/rss":
+                body["running"] = HOLDER["handlers"].slots.counts()  # type: ignore[attr-defined]
+            case "/census":
+                # GC が追う全てのオブジェクトから参照できるものを、型ごとの大きさで合計する
+                seen: set[int] = set()
+                sizes: Counter[str] = Counter()
+                stack: list[object] = gc.get_objects()
+                while stack:
+                    item = stack.pop()
+                    if id(item) in seen:
+                        continue
+                    seen.add(id(item))
+                    sizes[type(item).__name__] += sys.getsizeof(item, 0)
+                    if not gc.is_tracked(item):
+                        stack.extend(gc.get_referents(item))
+                    else:
+                        stack.extend(o for o in gc.get_referents(item) if not gc.is_tracked(o))
+                body["mb"] = {k: round(v / 1048576, 1) for k, v in sizes.most_common(12)}
+                body["total_mb"] = round(sum(sizes.values()) / 1048576, 1)
             case "/walk":
-                body.update(walk())
+                body.update(in_child(walk))
             case "/drop":
                 drop(query["kinds"][0].split(","))
             case "/gc":

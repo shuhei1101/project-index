@@ -85,14 +85,30 @@ async def run(args: argparse.Namespace) -> None:
                     row["error"] = '"isError":true' in text
                     row["loading"] = "WorktreeLoadingError" in text
                     row["hash"] = hashlib.sha256(text.encode()).hexdigest()[:16]
-                    if row["error"]:
+                    if row["error"] or response.status_code >= 400:
                         row["detail"] = text[:300]
                 except httpx.TimeoutException:
                     row["status"] = "timeout"
+                except httpx.HTTPError as error:
+                    row["status"] = repr(error)[:100]
                 row["sec"] = round(time.perf_counter() - begin, 4)
                 out.write(json.dumps(row, ensure_ascii=False) + "\n")
 
+    async def guard() -> None:
+        """RSS の上限か端末の空きの下限で負荷を止め、サーバーは内訳の計測のために残す。"""
+        nonlocal deadline
+        async with httpx.AsyncClient(timeout=60) as http:
+            while time.monotonic() < deadline:
+                rss = (await http.get(f"http://127.0.0.1:{args.port + 1}/rss")).json()["rss_mb"]
+                available = int(Path("/proc/meminfo").read_text().split("MemAvailable:")[1].split()[0]) / 1024
+                if rss > args.max_rss or available < args.min_available:
+                    print(f"stopped rss={rss} available={available:.0f}", flush=True)
+                    deadline = 0.0
+                await asyncio.sleep(2)
+
+    guarding = asyncio.create_task(guard())
     await asyncio.gather(*(client(i) for i in range(args.clients)))
+    guarding.cancel()
     print(f"jobs={len(jobs)} rounds={rounds} sec={time.monotonic() - started:.0f}")
 
 
@@ -104,6 +120,8 @@ def main() -> None:
     parser.add_argument("--scope", choices=["full", "small"], default="full")
     parser.add_argument("--duration", type=float, default=1800)
     parser.add_argument("--rounds", type=int, default=0)
+    parser.add_argument("--max-rss", type=float, default=6000)
+    parser.add_argument("--min-available", type=float, default=5000)
     parser.add_argument("--clients", type=int, default=12)
     parser.add_argument("--timeout", type=float, default=300)
     asyncio.run(run(parser.parse_args()))
