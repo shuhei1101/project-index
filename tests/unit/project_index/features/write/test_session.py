@@ -8,12 +8,18 @@ import pytest
 
 from project_index.features.seen.types import LastRead
 from project_index.features.write import session as session_module
-from project_index.features.write.session import WriteSession, check_version
+from project_index.features.write.session import (
+    SPLIT_OR_RETRY_STEP,
+    WriteSession,
+    check_version,
+)
 from project_index.shared.errors import (
     VersionMismatchError,
+    WriteDeadlineExceededError,
 )
 from project_index.shared.files import replace_files
 from project_index.shared.hashing import value_hash
+from tests.unit.project_index.features.write.conftest import RULES, expire_when
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -120,3 +126,88 @@ def test_write_pending_when_body_fails(
     with pytest.raises(OSError, match="replace failed"):
         session.write_pending()
     assert index.read_text(encoding="utf-8") == "files: [old]\n"
+
+
+A_AND_B = {"rules/a.yaml": "id: a\nname: A\n", "rules/b.yaml": "id: b\nname: B\n"}
+
+
+def test_commit(
+    make_session: Callable[[dict[str, str]], WriteSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """渡した文書に差し替え、文書を作り直さない（正常系）。"""
+    # 準備
+    session = make_session(A_AND_B)
+    text = "id: a\nname: A2\n"
+    documents = session.build("rules/a.yaml", text, RULES)
+    calls: list[object] = []
+
+    def recording(_self: WriteSession, *args: object) -> list[Document]:
+        calls.append(args)
+        return []
+
+    monkeypatch.setattr(WriteSession, "build", recording)
+    # 実行
+    session.commit("rules/a.yaml", text, RULES, documents)
+    # 検証
+    assert list(session.docs) == ["b", "a"]
+    assert session.docs["a"] is documents[0]
+    assert session.pending == {"rules/a.yaml": text}
+    assert calls == []
+
+
+def test_commit_when_deleted(make_session: Callable[[dict[str, str]], WriteSession]) -> None:
+    """消すファイルの文書だけを除く（正常系）。"""
+    # 準備
+    session = make_session(A_AND_B)
+    # 実行
+    session.commit("rules/a.yaml", None, RULES)
+    # 検証
+    assert list(session.docs) == ["b"]
+    assert session.pending == {"rules/a.yaml": None}
+
+
+def test_commit_when_restored(make_session: Callable[[dict[str, str]], WriteSession]) -> None:
+    """戻した後の記録は、戻した文書を差し替える（正常系）。"""
+    # 準備
+    session = make_session({"rules/a.yaml": "id: a\nname: A\n"})
+    snapshot = session.snapshot()
+    session.commit("rules/a.yaml", "id: x\nname: X\n", RULES)
+    session.restore(snapshot)
+    # 実行
+    session.commit("rules/a.yaml", "id: y\nname: Y\n", RULES)
+    # 検証
+    assert list(session.docs) == ["y"]
+
+
+def test_commit_when_id_changes(make_session: Callable[[dict[str, str]], WriteSession]) -> None:
+    """作業状態を作成した直後の記録で、ID が変わる文書に差し替える（正常系）。"""
+    # 準備
+    session = make_session({"rules/a.yaml": "id: a\nname: A\n"})
+    # 実行
+    session.commit("rules/a.yaml", "id: c\nname: C\n", RULES)
+    # 検証
+    assert list(session.docs) == ["c"]
+
+
+def test_check_deadline(make_session: Callable[[dict[str, str]], WriteSession]) -> None:
+    """期限の前と、期限を持たない作業状態では送出しない（正常系）。"""
+    # 準備
+    without_deadline = make_session(A_AND_B)
+    before_deadline = make_session(A_AND_B)
+    expire_when(before_deadline, lambda: False)
+    # 実行・検証
+    without_deadline.check_deadline()
+    before_deadline.check_deadline()
+
+
+def test_check_deadline_when_passed(
+    make_session: Callable[[dict[str, str]], WriteSession],
+) -> None:
+    """期限を過ぎている（異常系）。"""
+    # 準備
+    session = make_session(A_AND_B)
+    expire_when(session, lambda: True)
+    # 実行・検証
+    with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限") as exc_info:
+        session.check_deadline()
+    assert exc_info.value.next_steps == [SPLIT_OR_RETRY_STEP]

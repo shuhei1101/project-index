@@ -21,7 +21,12 @@ from project_index.features.write.operations import UpdateOp
 from project_index.features.write.session import WriteSession
 from project_index.features.write.types import WriteResultItem
 from project_index.shared.child_process import ScriptResult
-from project_index.shared.errors import ValidationFailedError, Violation
+from project_index.shared.errors import (
+    ValidationFailedError,
+    Violation,
+    WriteDeadlineExceededError,
+)
+from tests.unit.project_index.features.write.conftest import expire_when
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -206,3 +211,16 @@ def test_apply_operations_when_batch_violation_not_atomic(batch_session: WriteSe
     assert statuses == {0: "updated", 1: "failed", 2: "updated"}
     assert batch_session.docs["b"].body == "id: b\n"
     assert batch_session.docs["a"].body == "id: a\nupdated: true\n"
+
+
+def test_apply_operations_when_deadline_passed(batch_session: WriteSession) -> None:
+    """操作の途中で書き込みの期限を過ぎたら、残りの操作を適用せずに止める（異常系）。"""
+    # 準備
+    checker, calls = _batch_checker(lambda _count: set())
+    expire_when(batch_session, lambda: batch_session.docs["a"].body == "id: a\nupdated: true\n")
+    # 実行・検証
+    with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+        apply_operations(batch_session, checker, list(_updates()), {}, NOW, atomic=False)
+    assert batch_session.docs["b"].body == "id: b\n"
+    assert batch_session.docs["c"].body == "id: c\n"
+    assert calls == []
