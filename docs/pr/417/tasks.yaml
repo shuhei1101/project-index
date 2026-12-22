@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T06:40:44.014097+00:00'
   - process: インターフェース定義設計
-    status: todo
-    note: IF-35・IF-36 と、目標値・実行スロットの数を持つ NFR-1 を修正する
+    status: done
+    note: IF-35・IF-36・IF-15・IF-8 と、目標値・子プロセスの数を持つ NFR-1 を修正する
+    updated_by: planner
+    updated_at: '2026-12-22T07:26:14.505891+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP サーバーとエージェントの構成を変えず、既存のフックを修正するため対象外
@@ -79,10 +81,12 @@ tasks:
     updated_at: '2026-12-22T06:40:44.014097+00:00'
   - process: モジュール構成設計
     status: todo
-    note: MOD-174・MOD-175・MOD-176・MOD-236-1 を修正する。フックを変える場合は MOD-177 も修正する
+    note: MOD-174・MOD-175・MOD-176・MOD-236-1 と、起動・停止で子プロセスを扱うモジュールを修正し、判定の子プロセスのモジュールを追加する
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: ガイド『コアコンセプト-プラグイン』、docs/pr/files.yml
+    updated_by: planner
+    updated_at: '2026-12-22T07:26:14.505891+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
