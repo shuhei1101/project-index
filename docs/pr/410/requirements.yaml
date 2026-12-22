@@ -22,15 +22,15 @@ use_cases:
 docs:
   - page: docs/interface/IF-38.yaml
     new: false
-    change: 書き込みの API の件数の上限 1,000 件・件数に応じた期限・ほかの書き込みが待つ場合の扱いを制約に追加し、1,000 件の正常系と異常系を追加する
+    change: 書き込みの API の件数の上限 1,000 件・期限に収まる保証の範囲・プッシュが断られた後のやり直しが期限を過ぎた場合の扱い・ほかの書き込みが待つ場合の扱いを制約に追加し、1,000 件の正常系と、検査の不合格・件数の超過の異常系を追加する
     status: todo
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
-    change: NFR-7 の対象を write_docs・delete_docs に限り、書き込みの API の件数の上限を追加する。NFR-15・NFR-22・NFR-23 に、1,000 件の値と計測値を追加する
+    change: NFR-7 の対象を write_docs・delete_docs に限り、書き込みの API の件数の上限を追加する。NFR-22 の外側の待ちを dev-docs 72 秒・aituber 60 秒に修正し、応答の上限と NFR-23 の書き込みの期限を再導出する。NFR-15 に 1,000 件の計測値を追加する
     status: todo
   - page: docs/module/MOD-183.py.yaml
     new: false
-    change: 件数に応じて書き込みの期限と応答の上限を決める処理を追加する
+    change: 書き込みの期限と応答の上限の値を変更する
     status: todo
   - page: docs/module/MOD-261.py.yaml
     new: false
@@ -66,16 +66,13 @@ docs:
     status: todo
   - page: docs/guide/HTTPのAPI.md
     new: false
-    change: 書き込みの API の件数の上限と、件数に応じた応答の待ち時間の目安を追加する
+    change: 書き込みの API の件数の上限と、応答を待つ時間の目安を追加する
     status: todo
 scope_out:
   - item: write_docs・delete_docs の件数の上限の拡張
     reason: 要望は書き込みの API のみ。文書の MCP の応答の上限 48 秒は Claude Code の制限から決まり、延長できない
     plan: none
-  - item: dev-docs の画面のサーバーの待ち 45 秒の延長
-    reason: dev-docs のリポジトリの変更で、要望に含まれない。50 件以下の要求の期限は変えないため、今までの呼び出しは影響を受けない
-    plan: none
-  - item: aituber のアセットの一括の登録・修正
+  - item: aituber のアセット一括登録・修正
     reason: aituber のリポジトリの変更で、shuhei1101/aituber#675 が対応する
     plan: none
   - item: 常駐サーバーのメモリの上限
