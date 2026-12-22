@@ -2077,6 +2077,18 @@ files:
   related:
   - to: src/project_index/serve_logging.py
     type: tests
+- path: unit/project_index/features/sources/test_path_matcher.py
+  name: 文書の行の `paths`・`exclude` と、ファイルのパスの照合の単体テスト
+  description: 配信元の path_matcher.py の単体テストを受け持ち、配信元の path_matcher.py のテストを修正する際に参照する。
+  tags:
+  - topic:配信元
+  - topic:パス
+  - topic:正規表現
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/path_matcher.py
+    type: tests
+  id: tests/unit/project_index/features/sources/test_path_matcher.py
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
   reviewed: []
