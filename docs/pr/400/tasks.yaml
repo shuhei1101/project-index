@@ -81,7 +81,7 @@ tasks:
     updated_at: '2026-12-22T00:09:20.932125+00:00'
   - process: モジュール構成設計
     status: done
-    note: MOD-400-1 を新設し、MOD-352-3・MOD-356-12・MOD-28 を修正する。MOD-123 は単体テストのみ追加し、MOD-52・MOD-248・MOD-102 は変更不要と確認した
+    note: MOD-400-1 を新設し、MOD-352-3・MOD-356-12・MOD-28 を修正する。MOD-52・MOD-84・MOD-102・MOD-123 は単体テストのみ追加し、MOD-248 は変更不要と確認した
     updated_by: planner
     updated_at: '2026-12-22T00:33:44.191688+00:00'
   - process: ドキュメント修正

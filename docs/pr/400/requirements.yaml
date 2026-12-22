@@ -85,6 +85,24 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T00:33:35.567132+00:00'
+  - page: docs/module/MOD-52.py.yaml
+    new: false
+    change: allOf の要素の項目が true の場合も最上位の項目の型を維持することを確認する単体テストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:41:02.530848+00:00'
+  - page: docs/module/MOD-84.py.yaml
+    new: false
+    change: 最上位の $ref と同じ階層にキーを持つ種類の、new_path つきの create の ID を確認する単体テストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:41:02.530848+00:00'
+  - page: docs/module/MOD-102.py.yaml
+    new: false
+    change: 合わせたスキーマの知らないキーの違反が該当するキーのみに出ることを確認する単体テストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:41:02.530848+00:00'
 scope_out:
   - item: aituber のアセットのスキーマの書き換え（$ref と同じ階層の properties をやめる）
     reason: スキーマは JSON Schema の仕様どおりで、修正するのは project-index の参照の解決のため対応しない
