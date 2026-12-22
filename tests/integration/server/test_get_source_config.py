@@ -16,6 +16,12 @@ NAV = (
     "      items:\n"
     "        - auto:\n"
     "            document: sample\n"
+    "            group_by: '@folder'\n"
+    "            folder_depth: 2\n"
+    "        - auto: {document: sample}\n"
+    "        - group: 入れ子\n"
+    "          items:\n"
+    "            - auto: {document: sample, group_by: '@folder', folder_depth: 1}\n"
 )
 DECISIONS = "decisions:\n  folders: [tmp/a]\n"
 GITHUB = "github:\n  repository: owner/sample\n  issue_labels: [docs]\n"
@@ -45,6 +51,14 @@ def test_normal(
     body = response.json()
     assert response.status_code == 200
     assert body["nav"]["tabs"][0]["title"] == "文書"
+    assert body["nav"]["tabs"][0]["items"] == [
+        {"auto": {"document": "sample", "group_by": "@folder", "folder_depth": 2}},
+        {"auto": {"document": "sample"}},
+        {
+            "group": "入れ子",
+            "items": [{"auto": {"document": "sample", "group_by": "@folder", "folder_depth": 1}}],
+        },
+    ]
     assert [row["id"] for row in body["documents"]] == ["sample"]
     assert body["documents"][0]["schema"] == "schemas/sample.schema.yaml"
     assert body["decisions"]["folders"] == ["tmp/a"]

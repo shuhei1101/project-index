@@ -1,0 +1,75 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: changed
+    detail: 導入の案内が示す mdmark を、develop の最新から既定のバージョンに変更する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: changed
+    detail: 更新で入れ直す mdmark を、develop の最新から既定のバージョンに変更する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 画面の構成に階層数の上限を記載できるようになるが、検査してから書き込む流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 画面のサーバーが受け取る画面の構成に階層数の上限が加わるが、読み取りの流れは変わらない
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: none
+    detail: 導入から更新までの全体の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: none
+    detail: 配信元 project-index のモジュール構成のみが別名の照合から除外され、調査の流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/guide/設定.md
+    new: false
+    change: nav の auto の group_by の行を管理用の YAML の行の文書をフォルダごとに分ける動作に修正し、folder_depth の行を追加する。mdmark_ref の既定値を v0.16.0 に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:48:00.492900+00:00'
+  - page: docs/library/LIB-7.yaml
+    new: false
+    change: mdmark のバージョンと npm の公開状況の記載を v0.16.0 の内容に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:48:00.492900+00:00'
+  - page: docs/layout/LAY-73-1.yaml
+    new: false
+    change: リポジトリの直下の mdmark-version.ini を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:48:00.492900+00:00'
+  - page: docs/guide/管理のMCP.md
+    new: false
+    change: update が入れ直す mdmark の既定の参照を、値を記載せずにガイド『設定』へのリンクで示す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:48:00.492900+00:00'
+  - page: docs/guide/project-indexを入れる.md
+    new: false
+    change: mdmark の CLI の導入方法の既定の参照を v0.16.0 に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:48:00.492900+00:00'
+scope_out:
+  - item: モジュール構成の設計書の題名から、フォルダ名と種類名の前置きを削除する
+    reason: 要望に含まれない。nav のグループが前置きを filter の条件に使用しており、nav の修正も要る。alias_type の削除を前提にする後続の作業である
+    plan: '#430'
+  - item: folder_depth を画面のサイドバーに適用する
+    reason: 画面の動作は dev-docs が持ち、shuhei1101/dev-docs#467 で対応するため、このリポジトリでは対応しない
+    plan: none
+  - item: 配信元 project-index の nav に folder_depth を設定する
+    reason: 要望に含まれない。配信元 project-index の nav に group_by が '@folder' の auto が 1 件も無く、folder_depth を設定する対象が無いため
+    plan: none
+  - item: ai-monitor のフェーズ『実装』の「関連ドキュメントの修正」が、knowledge に無いテンプレート（template-reference・template-setup-procedure・template-getting-started）の参照を求めている
+    reason: 要望に含まれない。ai-monitor の手順の逸脱で、同じ内容の Issue shuhei1101/ai-monitor#4012 が既にあるため、このリポジトリでは対応しない
+    plan: shuhei1101/ai-monitor#4012

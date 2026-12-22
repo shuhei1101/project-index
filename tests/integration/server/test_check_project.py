@@ -27,6 +27,21 @@ NONE_NAV = (
     "      items:\n"
     "        - auto: {filter: {field: tags, op: eq, values: [none]}}\n"
 )
+# `folder_depth` の値が違う `auto` を並べ、最後に入れ子の `auto` を持つ `group` を配置した nav
+FOLDER_DEPTH_NAV = (
+    "nav:\n"
+    "  tabs:\n"
+    "    - title: 文書\n"
+    "      items:\n"
+    "        - auto: {document: sample, group_by: '@folder', folder_depth: 0}\n"
+    "        - auto: {document: sample, group_by: '@folder', folder_depth: 1.5}\n"
+    "        - auto: {document: sample, group_by: '@folder', folder_depth: \"2\"}\n"
+    "        - auto: {document: sample, group_by: '@folder', folder_depth: true}\n"
+    "        - auto: {document: sample, group_by: '@folder', folder_depth: 1}\n"
+    "        - group: 入れ子\n"
+    "          items:\n"
+    "            - auto: {document: sample, group_by: '@folder', folder_depth: -1}\n"
+)
 ALIAS_SCHEMA_VERSION = "v0.3.0"
 # 直下の管理用の YAML を読む行 `files` と、その配下の `content/prompts/` を読む行 `prompts`
 PROMPT_ROWS = (
@@ -986,3 +1001,31 @@ def test_normal_when_sqlite_row_violations(
         "documents[2]"
     ]
     assert db.read_bytes() == before
+
+
+def test_normal_when_folder_depth_invalid(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    sample_config_text: Callable[..., str],
+) -> None:
+    """1 以上の整数でない folder_depth を、入れ子の項目を含めて違反として返却する（正常系）。"""
+    # 準備
+    source = make_source("sample")
+    env = make_server(source)
+    # 実行
+    result = env.call_admin(
+        "check_project",
+        path=str(source.folder),
+        config=sample_config_text(FOLDER_DEPTH_NAV),
+        format="json",
+    )
+    # 検証
+    violations = as_yaml_list(dig(result.data, "violations"))
+    assert sorted(str(dig(item, "path")) for item in violations) == [
+        "nav.tabs[0].items[0].auto.folder_depth",
+        "nav.tabs[0].items[1].auto.folder_depth",
+        "nav.tabs[0].items[2].auto.folder_depth",
+        "nav.tabs[0].items[3].auto.folder_depth",
+        "nav.tabs[0].items[5].items[0].auto.folder_depth",
+    ]
+    assert all(dig(item, "rule") for item in violations)

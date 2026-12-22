@@ -450,6 +450,43 @@ def test_validate_source_config_when_nav_filter(source_root: Path) -> None:
     assert results[1][0].path.startswith("nav.tabs[0].items[0].auto.filter")
 
 
+def test_validate_source_config_when_nav_folder_depth(source_root: Path) -> None:
+    """nav の auto の folder_depth の範囲（正常系）。"""
+    # 準備
+    value = _config_value(
+        nav={
+            "tabs": [
+                {
+                    "title": "rules",
+                    "items": [
+                        {"auto": {"group_by": "@folder", "folder_depth": 1}},
+                        {"auto": {"group_by": "@folder", "folder_depth": 0}},
+                        {"auto": {"group_by": "@folder", "folder_depth": 1.5}},
+                        {"auto": {"group_by": "@folder", "folder_depth": "2"}},
+                        {"auto": {"group_by": "@folder", "folder_depth": True}},
+                        {
+                            "group": "g",
+                            "items": [{"auto": {"group_by": "@folder", "folder_depth": -1}}],
+                        },
+                    ],
+                }
+            ]
+        }
+    )
+    # 実行
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
+    # 検証
+    assert sorted(violation.path for violation in result) == [
+        "nav.tabs[0].items[1].auto.folder_depth",
+        "nav.tabs[0].items[2].auto.folder_depth",
+        "nav.tabs[0].items[3].auto.folder_depth",
+        "nav.tabs[0].items[4].auto.folder_depth",
+        "nav.tabs[0].items[5].items[0].auto.folder_depth",
+    ]
+
+
 def test_validate_source_config_when_cache_outside_converters(source_root: Path) -> None:
     """converters 以外の行の cache（異常系）。"""
     # 準備

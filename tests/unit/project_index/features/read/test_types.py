@@ -18,6 +18,7 @@ NAV_INPUT = {
             "title": "t",
             "items": [
                 {"page": "p"},
+                {"auto": {"group_by": "@folder", "folder_depth": 2}},
                 {
                     "group": "g",
                     "auto": {"document": "d", "filter": {"and": [{"field": "k", "op": "exists"}]}},
@@ -54,6 +55,7 @@ def test_source_config_response_serialize_nav() -> None:
                 "title": "t",
                 "items": [
                     {"page": "p"},
+                    {"auto": {"group_by": "@folder", "folder_depth": 2}},
                     {
                         "group": "g",
                         "auto": {

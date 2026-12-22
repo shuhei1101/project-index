@@ -45,6 +45,15 @@ files:
   related:
   - to: LIB-7
     type: see_also
+- path: mdmark-version.ini
+  name: 追従している mdmark のバージョン
+  description: このリポジトリが追従している mdmark の配布物のバージョンを受け持ち、mdmark の新しいバージョンに追従するときに参照する。
+  tags:
+  - topic:バージョン
+  - tool:mdmark
+  related:
+  - to: LIB-7
+    type: see_also
 - path: project-index.yaml
   name: project-index 自身の配信元の設定
   description: project-index 自身の配信元の文書の行・検査・変換・画面の構成を受け持ち、自身の配信元で配信する文書の範囲や種類を修正するときに参照する。

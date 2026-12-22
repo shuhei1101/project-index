@@ -55,7 +55,12 @@ NONE_TAB = {
 }
 FOLDERS_TAB = {
     "title": "folders",
-    "items": [{"auto": {"document": "sample", "group_by": "@folder"}}],
+    "items": [{"auto": {"document": "sample", "group_by": "@folder", "folder_depth": 2}}],
+}
+# `folder_depth` が 1 以上の整数でない `auto` を持つタブ
+DEPTH_TAB = {
+    "title": "depth",
+    "items": [{"auto": {"document": "sample", "group_by": "@folder", "folder_depth": 0}}],
 }
 BAD_TAB = {
     "title": "bad",
@@ -180,7 +185,7 @@ def test_error_when_nav_invalid(
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
-    """check_filter に通らない条件を書かない（異常系）。"""
+    """check_filter に通らない条件と、スキーマに通らない folder_depth を書かない（異常系）。"""
     # 準備
     files = _tagged_files(sample_file_set, sample_doc_text)
     env, config = _setup(make_source, make_server, add_worktree, files)
@@ -191,11 +196,20 @@ def test_error_when_nav_invalid(
         path=str(config.parent),
         operations=[{"op": "add", "tab": "bad", "value": BAD_TAB}],
     )
+    depth = env.call_admin(
+        "write_nav",
+        path=str(config.parent),
+        operations=[{"op": "add", "tab": "depth", "value": DEPTH_TAB}],
+    )
     # 検証
     assert result.is_error
     assert "NavInvalidError" in result.text
     assert "op" in result.text
     assert "like" in result.text
+    assert depth.is_error
+    assert "NavInvalidError" in depth.text
+    assert f"{NEW_TAB_PATH}.folder_depth" in depth.text
+    assert "minimum" in depth.text
     assert config.read_text(encoding="utf-8") == before
 
 
@@ -321,7 +335,7 @@ def test_normal_when_group_by_folder(
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
-    """group_by: '@folder' の auto を検証に通して書き、文書の数を返す（正常系）。"""
+    """group_by: '@folder' と folder_depth を持つ auto を検証に通して書き、文書の数を返す（正常系）。"""
     # 準備
     files = _tagged_files(sample_file_set, sample_doc_text)
     env, config = _setup(make_source, make_server, add_worktree, files)
@@ -340,5 +354,6 @@ def test_normal_when_group_by_folder(
         "folders",
     ]
     assert dig(written, "nav", "tabs", 1, "items", 0, "auto", "group_by") == "@folder"
+    assert dig(written, "nav", "tabs", 1, "items", 0, "auto", "folder_depth") == 2
     assert _counts(result)[NEW_TAB_PATH] == 3
     assert not result.data.get("warnings")

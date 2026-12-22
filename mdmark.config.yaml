@@ -1,3 +1,4 @@
+version: v0.16.0
 map:
   kinds:
     external:

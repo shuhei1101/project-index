@@ -5830,6 +5830,18 @@
             "default": null,
             "title": "Group By"
           },
+          "folder_depth": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Folder Depth"
+          },
           "filter": {
             "anyOf": [
               {
