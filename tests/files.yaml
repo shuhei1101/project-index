@@ -1386,6 +1386,15 @@ files:
   related:
   - to: src/project_index/features/write/commit_documents.py
     type: tests
+- path: unit/project_index/features/write/test_commit_documents_apply.py
+  name: 書き込みの API の件数の確認の単体テスト
+  description: 書き込みの commit_documents_apply.py の単体テストを受け持ち、書き込みの commit_documents_apply.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/commit_documents_apply.py
+    type: tests
 - path: unit/project_index/features/write/test_commit_plan.py
   name: 直コミットの書き込む先の決定と、書き込む前の変更の確認の単体テスト
   description: 書き込みの commit_plan.py の単体テストを受け持ち、書き込みの commit_plan.py のテストを修正するときに参照する。

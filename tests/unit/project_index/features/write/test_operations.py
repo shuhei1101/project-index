@@ -73,6 +73,16 @@ def test_check_operations_when_too_many() -> None:
     assert [violation.path for violation in exc_info.value.violations] == ["operations"]
 
 
+def test_check_operations_when_maximum() -> None:
+    """呼び出し元の件数の上限で判定する（正常系）。"""
+    # 準備
+    operations: list[Operation] = [UpdateOp(op="update", id="a", expected_version="v1")] * (
+        OPERATIONS_MAX + 1
+    )
+    # 実行・検証
+    check_operations(operations, maximum=OPERATIONS_MAX + 1)
+
+
 def test_operation_when_key_not_allowed() -> None:
     """`op` が持てないキー（異常系）。"""
     # 準備

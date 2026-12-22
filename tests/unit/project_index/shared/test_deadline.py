@@ -65,3 +65,16 @@ def test_deadline_check_when_passed() -> None:
         deadline.check()
     assert exc_info.value.deadline_sec == 32
     assert exc_info.value.elapsed_sec == 33
+
+
+def test_deadline_exceeded() -> None:
+    """次の手順と経過した秒数を持つ例外を作る（正常系）。"""
+    # 準備
+    deadline = Deadline(limit_sec=32, started=10, clock=_clock(43))
+    # 実行
+    result = deadline.exceeded("時間を置いてから再実行してください")
+    # 検証
+    assert isinstance(result, WriteDeadlineExceededError)
+    assert result.deadline_sec == 32
+    assert result.elapsed_sec == 33
+    assert result.next_steps == ["時間を置いてから再実行してください"]

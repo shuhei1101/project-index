@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from project_index.features.write import direct_commit as direct_commit_module
 from project_index.features.write.commit_plan import (
     CommitPlan,
     DirtyFiles,
@@ -19,6 +20,8 @@ from project_index.features.write.direct_commit import (
     run_direct_commit,
     sync_worktree,
 )
+from project_index.integrations import git as git_module
+from project_index.integrations.git import GitError
 from project_index.shared.commit_errors import (
     DirectCommitGeneratorError,
     FetchFailedError,
@@ -28,6 +31,7 @@ from project_index.shared.commit_errors import (
     UnpushedCommitsError,
 )
 from project_index.shared.deadline import CallLimits, Deadline
+from project_index.shared.errors import WriteDeadlineExceededError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -108,6 +112,27 @@ def limits() -> CallLimits:
     )
 
 
+def _deadline(limit_sec: float) -> Deadline:
+    """今から数える書き込みの期限を返す。"""
+    return Deadline(limit_sec=limit_sec, started=time.monotonic())
+
+
+def _record_git(
+    monkeypatch: pytest.MonkeyPatch, *, timed_out: str | None = None
+) -> list[list[str]]:
+    """git の引数を記録して本物を呼ぶ偽物にし、`timed_out` のサブコマンドは期限で止めた失敗にする。"""
+    calls: list[list[str]] = []
+
+    def fake(args: list[str], *, cwd: Path, timeout: float | None = None) -> str | bytes:
+        calls.append(list(args))
+        if args[0] == timed_out:
+            raise GitError(list(args), -1, "10 秒を超えたため止めました", timed_out=True)
+        return git_module.run_git(args, cwd=cwd, timeout=timeout)
+
+    monkeypatch.setattr(direct_commit_module, "run_git", fake)
+    return calls
+
+
 def _push_from_other_clone(
     tmp_path: Path, remote: Remote, run_git: Callable[..., str], files: dict[str, str]
 ) -> None:
@@ -136,7 +161,7 @@ def test_sync_worktree(
     _push_from_other_clone(tmp_path, remote, run_git, {"other.txt": "other\n"})
     remote_head = run_git(remote.bare, "rev-parse", "develop").strip()
     # 実行
-    result = sync_worktree(plan, timeout=10)
+    result = sync_worktree(plan, deadline=_deadline(10))
     # 検証
     assert result == remote_head
     assert run_git(remote.develop, "rev-parse", "HEAD").strip() == remote_head
@@ -150,7 +175,7 @@ def test_sync_worktree_when_unpushed(
     local = commit_all(remote.develop, {"local.txt": "local\n"})
     # 実行・検証
     with pytest.raises(UnpushedCommitsError, match="先行 1"):
-        sync_worktree(plan, timeout=10)
+        sync_worktree(plan, deadline=_deadline(10))
     assert run_git(remote.develop, "rev-parse", "HEAD").strip() == local
 
 
@@ -162,7 +187,7 @@ def test_sync_worktree_when_fetch_failed(
     run_git(remote.clone, "remote", "set-url", "origin", str(tmp_path / "missing.git"))
     # 実行・検証
     with pytest.raises(FetchFailedError, match="取得できません"):
-        sync_worktree(plan, timeout=10)
+        sync_worktree(plan, deadline=_deadline(10))
 
 
 def test_sync_worktree_when_overwritten(
@@ -174,7 +199,32 @@ def test_sync_worktree_when_overwritten(
     (remote.develop / "memo.txt").write_text("local\n", encoding="utf-8")
     # 実行・検証
     with pytest.raises(UncommittedChangesError, match=r"memo\.txt"):
-        sync_worktree(plan, timeout=10)
+        sync_worktree(plan, deadline=_deadline(10))
+
+
+def test_sync_worktree_when_fetch_deadline(
+    plan: CommitPlan, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """取得を書き込みの期限で止めた（異常系）。"""
+    # 準備
+    calls = _record_git(monkeypatch, timed_out="fetch")
+    # 実行・検証
+    with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限") as exc_info:
+        sync_worktree(plan, deadline=_deadline(10))
+    assert exc_info.value.next_steps == ["時間を置いてから再実行してください"]
+    assert [call[0] for call in calls] == ["fetch"]
+
+
+def test_sync_worktree_when_deadline_passed(
+    plan: CommitPlan, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """取得の前に書き込みの期限を過ぎている（異常系）。"""
+    # 準備
+    calls = _record_git(monkeypatch)
+    # 実行・検証
+    with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+        sync_worktree(plan, deadline=_deadline(0))
+    assert calls == []
 
 
 def test_commit_written(remote: Remote, plan: CommitPlan, run_git: Callable[..., str]) -> None:
@@ -228,6 +278,27 @@ def test_commit_written_when_generator_touched_dirty(
     with pytest.raises(UncommittedChangesError, match=r"docs/index\.md"):
         commit_written(plan, before, [note])
     assert run_git(remote.develop, "rev-parse", "HEAD").strip() == head
+
+
+def test_commit_written_when_special_characters(
+    remote: Remote,
+    plan: CommitPlan,
+    commit_all: Callable[..., str],
+    run_git: Callable[..., str],
+) -> None:
+    """パターンの文字を含むパスを、ファイル名としてコミットする（正常系）。"""
+    # 準備
+    commit_all(remote.develop, {"docs/a1.yaml": "id: a1\n"})
+    (remote.develop / "docs" / "a1.yaml").write_text("id: changed\n", encoding="utf-8")
+    before = snapshot_dirty(plan)
+    note = remote.develop / "docs" / "a[1].yaml"
+    note.write_text("id: n1\n", encoding="utf-8")
+    # 実行
+    sha, _ = commit_written(plan, before, [note])
+    # 検証
+    committed = run_git(remote.develop, "show", "--name-only", "--format=", sha).split()
+    assert committed == ["docs/a[1].yaml"]
+    assert run_git(remote.develop, "status", "--porcelain").strip() == "M docs/a1.yaml"
 
 
 def test_push_commit(
@@ -321,6 +392,72 @@ def test_rollback(remote: Remote, plan: CommitPlan, run_git: Callable[..., str])
     assert run_git(remote.develop, "diff", "--cached", "--name-only").split() == ["memo.txt"]
 
 
+def test_rollback_when_many(
+    remote: Remote,
+    plan: CommitPlan,
+    commit_all: Callable[..., str],
+    run_git: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """件数によらず、git を決まった回数だけ呼ぶ（正常系）。"""
+    # 準備
+    existing = [f"docs/old{index:02}.yaml" for index in range(20)]
+    created = [f"docs/new{index:02}.yaml" for index in range(20)]
+    base = commit_all(remote.develop, dict.fromkeys(existing, "id: old\n"))
+    commit_all(remote.develop, dict.fromkeys([*existing, *created], "id: changed\n"))
+    calls = _record_git(monkeypatch)
+    # 実行
+    rollback(plan, base, [*existing, *created])
+    # 検証
+    restored = {(remote.develop / path).read_text(encoding="utf-8") for path in existing}
+    assert restored == {"id: old\n"}
+    assert [path for path in created if (remote.develop / path).exists()] == []
+    assert run_git(remote.develop, "rev-parse", "HEAD").strip() == base
+    assert run_git(remote.develop, "status", "--porcelain").strip() == ""
+    subcommands = [name for call in calls for name in call if name in {"ls-tree", "checkout", "rm"}]
+    assert sorted(subcommands) == ["checkout", "ls-tree", "rm"]
+
+
+def test_rollback_when_special_characters(
+    remote: Remote, plan: CommitPlan, commit_all: Callable[..., str], run_git: Callable[..., str]
+) -> None:
+    """パターンの文字と日本語を含むパスを、ファイル名として戻す（正常系）。"""
+    # 準備
+    base = commit_all(
+        remote.develop,
+        {
+            "docs/a[1].yaml": "id: old\n",
+            "docs/日本.yaml": "id: old\n",
+            "docs/a1.yaml": "id: old\n",
+        },
+    )
+    commit_all(remote.develop, {"docs/a[1].yaml": "id: new\n", "docs/日本.yaml": "id: new\n"})
+    (remote.develop / "docs" / "a1.yaml").write_text("id: changed\n", encoding="utf-8")
+    # 実行
+    rollback(plan, base, ["docs/a[1].yaml", "docs/日本.yaml"])
+    # 検証
+    docs = remote.develop / "docs"
+    assert run_git(remote.develop, "rev-parse", "HEAD").strip() == base
+    assert (docs / "a[1].yaml").read_text(encoding="utf-8") == "id: old\n"
+    assert (docs / "日本.yaml").read_text(encoding="utf-8") == "id: old\n"
+    assert (docs / "a1.yaml").read_text(encoding="utf-8") == "id: changed\n"
+
+
+def test_rollback_when_no_paths(
+    remote: Remote, plan: CommitPlan, commit_all: Callable[..., str], run_git: Callable[..., str]
+) -> None:
+    """戻すパスが無い（正常系）。"""
+    # 準備
+    base = run_git(remote.develop, "rev-parse", "HEAD").strip()
+    commit_all(remote.develop, {"docs/n1.yaml": "id: n1\n"})
+    (remote.develop / "memo.txt").write_text("changed\n", encoding="utf-8")
+    # 実行
+    rollback(plan, base, [])
+    # 検証
+    assert run_git(remote.develop, "rev-parse", "HEAD").strip() == base
+    assert (remote.develop / "memo.txt").read_text(encoding="utf-8") == "changed\n"
+
+
 def test_run_direct_commit(
     remote: Remote, plan: CommitPlan, limits: CallLimits, run_git: Callable[..., str]
 ) -> None:
@@ -385,6 +522,35 @@ def test_run_direct_commit_when_rejected_twice(
     # 実行・検証
     with pytest.raises(PushRejectedError, match="断られました"):
         run_direct_commit(plan, write_once, limits=limits)
+    assert run_git(remote.develop, "rev-parse", "HEAD").strip() == base
+    assert run_git(remote.develop, "status", "--porcelain").strip() == ""
+
+
+def test_run_direct_commit_when_rejected_after_deadline(
+    remote: Remote, plan: CommitPlan, limits: CallLimits, run_git: Callable[..., str]
+) -> None:
+    """1 回目に断られて取り消した時点で、書き込みの期限を過ぎている（異常系）。"""
+    # 準備
+    _install_hook(remote, "pre-receive", "exit 1")
+    base = run_git(remote.develop, "rev-parse", "HEAD").strip()
+    now = [0.0]
+    expiring = CallLimits(
+        write_deadline=Deadline(limit_sec=WRITE_DEADLINE_SEC, started=0, clock=lambda: now[0]),
+        respond_by=limits.respond_by,
+    )
+    calls: list[int] = []
+
+    def write_once(_dirty: DirtyFiles) -> list[Path]:
+        calls.append(1)
+        now[0] = WRITE_DEADLINE_SEC + 1
+        note = remote.develop / "docs" / "n1.yaml"
+        note.write_text("id: n1\n", encoding="utf-8")
+        return [note]
+
+    # 実行・検証
+    with pytest.raises(PushRejectedError, match="断られました"):
+        run_direct_commit(plan, write_once, limits=expiring)
+    assert len(calls) == 1
     assert run_git(remote.develop, "rev-parse", "HEAD").strip() == base
     assert run_git(remote.develop, "status", "--porcelain").strip() == ""
 

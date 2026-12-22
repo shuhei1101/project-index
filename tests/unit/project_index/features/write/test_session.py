@@ -1,21 +1,48 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
 
 from project_index.features.seen.types import LastRead
-from project_index.features.write.session import check_version
+from project_index.features.write import session as session_module
+from project_index.features.write.session import WriteSession, check_version
 from project_index.shared.errors import (
     VersionMismatchError,
 )
+from project_index.shared.files import replace_files
 from project_index.shared.hashing import value_hash
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
+    from pathlib import Path
 
+    from project_index.features.access.types import Target
     from project_index.features.documents.types import Document
+    from project_index.features.sources.types import ServedSource
+
+
+@pytest.fixture
+def session(
+    tmp_path: Path,
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+) -> WriteSession:
+    """文書を持たない配信元の作業状態を返却する。"""
+    root = tmp_path / "sample"
+    root.mkdir()
+
+    def load(_target: object) -> SimpleNamespace:
+        return SimpleNamespace(documents=[])
+
+    def invalidate(_paths: list[Path]) -> None:
+        """キャッシュを持たないため、何もしない。"""
+
+    store = SimpleNamespace(load=load, invalidate=invalidate)
+    target = make_target(make_served_source(root=root))
+    return WriteSession(store=store, target=target)  # pyright: ignore[reportArgumentType]
 
 
 def test_check_version_when_fields(make_document: Callable[..., Document]) -> None:
@@ -44,3 +71,52 @@ def test_check_version_when_mismatch(make_document: Callable[..., Document]) -> 
     assert exc_info.value.current == "new123"
     assert "- name: 古い" in exc_info.value.diff
     assert "+ name: 新しい" in exc_info.value.diff
+
+
+def test_write_pending(session: WriteSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    """本文のファイルを全て書き込んでから、管理用の YAML を書き込む（正常系）。"""
+    # 準備
+    base = session.target.base
+    (base / "old.md").write_text("old\n", encoding="utf-8")
+    session.bodies = {"new.md": "new\n", "old.md": None}
+    session.pending = {"files.yaml": "files: []\n", "a.yaml": "id: a\n"}
+    calls: list[dict[Path, str | None]] = []
+
+    def recording(contents: Mapping[Path, str | None]) -> None:
+        calls.append(dict(contents))
+        replace_files(contents)
+
+    monkeypatch.setattr(session_module, "replace_files", recording)
+    # 実行
+    result = session.write_pending()
+    # 検証
+    assert calls == [
+        {base / "new.md": "new\n", base / "old.md": None},
+        {base / "files.yaml": "files: []\n", base / "a.yaml": "id: a\n"},
+    ]
+    assert result == [base / "new.md", base / "old.md", base / "files.yaml", base / "a.yaml"]
+    assert (base / "new.md").read_text(encoding="utf-8") == "new\n"
+    assert not (base / "old.md").exists()
+    assert (base / "files.yaml").read_text(encoding="utf-8") == "files: []\n"
+    assert (base / "a.yaml").read_text(encoding="utf-8") == "id: a\n"
+
+
+def test_write_pending_when_body_fails(
+    session: WriteSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """本文のファイルの書き込みに失敗したら、管理用の YAML を書き込まない（異常系）。"""
+    # 準備
+    index = session.target.base / "files.yaml"
+    index.write_text("files: [old]\n", encoding="utf-8")
+    session.bodies = {"new.md": "new\n"}
+    session.pending = {"files.yaml": "files: []\n"}
+
+    def failing(_contents: Mapping[Path, str | None]) -> None:
+        msg = "replace failed"
+        raise OSError(msg)
+
+    monkeypatch.setattr(session_module, "replace_files", failing)
+    # 実行・検証
+    with pytest.raises(OSError, match="replace failed"):
+        session.write_pending()
+    assert index.read_text(encoding="utf-8") == "files: [old]\n"
