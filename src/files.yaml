@@ -262,6 +262,33 @@ files:
   related:
   - to: MOD-24
     type: implements
+- path: project_index/features/documents/cache_ledger.py
+  name: キャッシュの文書の共有・大きさの見積もり・使用した順の台帳
+  description: キャッシュの文書の共有・大きさの見積もり・使用した順の台帳を受け持ち、文書のストアの cache_ledger.py を修正する際に参照する。
+  tags:
+  - topic:文書のストア
+  - topic:キャッシュ
+  related:
+  - to: MOD-405-1
+    type: implements
+- path: project_index/features/documents/cache_budget.py
+  name: キャッシュのメモリの上限の判定・破棄・補正
+  description: キャッシュのメモリの上限の判定・破棄・補正を受け持ち、文書のストアの cache_budget.py を修正する際に参照する。
+  tags:
+  - topic:文書のストア
+  - topic:キャッシュ
+  related:
+  - to: MOD-405-2
+    type: implements
+- path: project_index/features/documents/document_caches.py
+  name: 文書のストアの全てのキャッシュのまとめと、単位の破棄・内訳の集計
+  description: 文書のストアの全てのキャッシュのまとめと、単位の破棄・内訳の集計を受け持ち、文書のストアの document_caches.py を修正する際に参照する。
+  tags:
+  - topic:文書のストア
+  - topic:キャッシュ
+  related:
+  - to: MOD-405-4
+    type: implements
 - path: project_index/features/documents/common_keys.py
   name: 共通のキーの値の型の判定と、型に合わない共通のキーの同期のずれの行
   description: 共通のキーの値が宣言した型に合うかの判定と、型に合わない共通のキーの同期のずれの行を受け持ち、文書のストアの common_keys.py を修正するときに参照する。
@@ -1683,6 +1710,15 @@ files:
   - topic:json
   related:
   - to: MOD-266
+    type: implements
+- path: project_index/shared/memory.py
+  name: RSS の取得と、解放済みの領域の OS への返却
+  description: RSS の取得と、解放済みの領域の OS への返却を受け持ち、共通の memory.py を修正する際に参照する。
+  tags:
+  - topic:共通
+  - topic:メモリ
+  related:
+  - to: MOD-405-3
     type: implements
 - path: project_index/shared/lru.py
   name: 件数の上限を超えたら使用した順の古いキーから捨てる辞書

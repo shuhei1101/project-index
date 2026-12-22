@@ -150,6 +150,11 @@ properties:
     type: integer
     title: repo ごとに残すリビジョンの書き出しの数
     minimum: 1
+  cache_max_gb:
+    type: number
+    title: キャッシュのメモリの上限
+    description: 文書のキャッシュ全体が使用するメモリの上限（GB。1 GB = 1024^3 バイト）。
+    exclusiveMinimum: 0
   script_timeout_sec:
     type: integer
     title: スクリプトの制限時間

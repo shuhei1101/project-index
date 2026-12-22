@@ -6,6 +6,7 @@ import hashlib
 import threading
 from typing import TYPE_CHECKING
 
+from project_index.features.documents.cache_ledger import CacheUnit
 from project_index.features.documents.loader import collect_files, load_file
 from project_index.shared.runtime import current_record
 
@@ -13,6 +14,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
+    from project_index.features.documents.cache_ledger import CacheLedger
     from project_index.features.documents.types import Document, LoadProblem
     from project_index.features.history.types import FileDates
     from project_index.features.sources.types import DocumentTable
@@ -33,15 +35,19 @@ def table_hash(table: DocumentTable) -> str:
 class FileCache:
     """作業ツリーのファイルごとに読み込みの結果を持ち、変わったファイルだけ読み直す。"""
 
-    def __init__(self, gate: BackgroundGate) -> None:
+    def __init__(self, gate: BackgroundGate, ledger: CacheLedger) -> None:
         # 裏の検査が読むとき、要求の応答中はファイル 1 件ごとに休ませる関所
         self.gate = gate
+        self.ledger = ledger
         self._lock = threading.Lock()
         self._files: dict[FileKey, _CachedFile] = {}
         # (読むフォルダ, 読んだ行の ID の集合) → 前回の読み込みの収集で当たった `_files` のキー
         self._seen_keys: dict[tuple[Path, frozenset[str]], set[FileKey]] = {}
         # 絶対パス → そのパスを持つ `_files` のキー（`_files` と一緒に更新する）
         self._keys_by_path: dict[Path, set[FileKey]] = {}
+        # `_files` のキー → 文書を保持している単位と、その逆引き（`_files` と一緒に更新する）
+        self._units: dict[FileKey, CacheUnit] = {}
+        self._keys_by_unit: dict[CacheUnit, set[FileKey]] = {}
 
     def load_table(
         self,
@@ -56,6 +62,7 @@ class FileCache:
         documents: list[Document] = []
         problems: list[LoadProblem] = []
         seen: set[FileKey] = set()
+        unit = CacheUnit(kind="worktree", source=source_id, root=root)
         # 行の定義が変わったら別のキーにして、前の定義で読んだ結果を使わない（行ごとに 1 回だけ求める）
         hashed = table_hash(table)
         # 集め済みのパスがあればそれを使い、無ければ行の範囲で集める
@@ -82,8 +89,13 @@ class FileCache:
                 found, issues = load_file(root, path, table, source_id=source_id, dates=dates)
                 stamps = _body_stamps(root, found)
                 with self._lock:
+                    # 前の結果より先に保持し、内容が変わらない文書を同じオブジェクトのまま残す
+                    found = self.ledger.hold(unit, found)
+                    self._drop(key)
                     self._files[key] = (stat.st_mtime_ns, stat.st_size, found, issues, stamps)
                     self._keys_by_path.setdefault(key[0], set()).add(key)
+                    self._units[key] = unit
+                    self._keys_by_unit.setdefault(unit, set()).add(key)
             documents.extend(found)
             problems.extend(issues)
         return documents, problems, seen
@@ -113,19 +125,35 @@ class FileCache:
     def clear(self) -> None:
         """全てのキャッシュを捨てる。"""
         with self._lock:
-            self._files.clear()
+            for key in list(self._files):
+                self._drop(key)
             self._seen_keys.clear()
-            self._keys_by_path.clear()
 
-    def _drop(self, key: FileKey) -> None:
-        """`_files` と `_keys_by_path` から 1 つのキーを捨てる（`_lock` の中で呼ぶ）。"""
-        self._files.pop(key, None)
-        keys = self._keys_by_path.get(key[0])
-        if keys is not None:
-            keys.discard(key)
-            # パスのキーが無くなったら、パスの行ごと捨てる
-            if not keys:
-                del self._keys_by_path[key[0]]
+    def drop_unit(self, unit: CacheUnit) -> int:
+        """1 つの単位のファイルの結果を全て捨て、合計から減ったバイト数を返却する。"""
+        with self._lock:
+            freed = sum(self._drop(key) for key in list(self._keys_by_unit.get(unit, ())))
+            for group in [group for group in self._seen_keys if group[0] == unit.root]:
+                del self._seen_keys[group]
+            return freed
+
+    def _drop(self, key: FileKey) -> int:
+        """1 つのキーの結果を捨て、合計から減ったバイト数を返却する（`_lock` の中で呼ぶ）。"""
+        cached = self._files.pop(key, None)
+        if cached is None:
+            return 0
+        unit = self._units.pop(key)
+        _discard_key(self._keys_by_path, key[0], key)
+        _discard_key(self._keys_by_unit, unit, key)
+        return self.ledger.release(unit, cached[2])
+
+
+def _discard_key[K](index: dict[K, set[FileKey]], name: K, key: FileKey) -> None:
+    """逆引きからキーを除き、キーが無くなった行ごと捨てる。"""
+    keys = index[name]
+    keys.discard(key)
+    if not keys:
+        del index[name]
 
 
 def _body_stamps(root: Path, documents: Sequence[Document]) -> _BodyStamps:

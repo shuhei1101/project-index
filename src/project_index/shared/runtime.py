@@ -14,6 +14,8 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
+from project_index.shared.memory import read_rss_bytes
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Sequence
 
@@ -27,12 +29,17 @@ ADMIN_WORKERS = 2
 POST_WRITE_WORKERS = 4
 # 実行中・待ち中の数と RSS を記録する間隔の秒数
 RUNTIME_RECORD_INTERVAL_SEC = 60
+# メモリの大きさの表示の単位（1 MB = 1024^2 バイト）
+BYTES_PER_MB = 1024 * 1024
 
 __all__ = [
     "ADMIN_WORKERS",
+    "BYTES_PER_MB",
     "DOCS_WORKERS",
     "POST_WRITE_WORKERS",
     "RUNTIME_RECORD_INTERVAL_SEC",
+    "CacheUsage",
+    "CacheUsageRow",
     "ExecutionSlots",
     "Executor",
     "RequestRecord",
@@ -88,6 +95,27 @@ class RunningRequest:
     executor: Executor
     state: RequestState
     seconds: float
+
+
+@dataclass(frozen=True, slots=True)
+class CacheUsageRow:
+    """種類と配信元ごとの、保持している要素の数と大きさ。"""
+
+    kind: str
+    # 配信元に分けられない要素は None
+    source: str | None
+    entries: int
+    # 大きさの上限の対象でない種類は None
+    mb: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class CacheUsage:
+    """稼働中の記録に出力する、キャッシュの大きさの合計・補正した上限・内訳。"""
+
+    total_mb: float
+    limit_mb: float
+    rows: list[CacheUsageRow]
 
 
 _current: contextvars.ContextVar[RequestRecord | None] = contextvars.ContextVar(
@@ -292,22 +320,38 @@ class ExecutionSlots:
 
 def read_rss_mb() -> int | None:
     """今のプロセスの RSS を MB で返す。読めなければ None。"""
-    try:
-        with open("/proc/self/statm", encoding="ascii") as statm:
-            pages = int(statm.read().split()[1])
-    except OSError, ValueError, IndexError:
-        return None
-    return pages * os.sysconf("SC_PAGE_SIZE") // (1024 * 1024)
+    rss = read_rss_bytes()
+    return None if rss is None else rss // BYTES_PER_MB
 
 
 async def record_periodically(
     slots: ExecutionSlots,
     *,
+    read_cache: Callable[[], CacheUsage],
     interval: float = RUNTIME_RECORD_INTERVAL_SEC,
     read_rss: Callable[[], int | None] = read_rss_mb,
 ) -> None:
-    """実行中・待ち中の数と RSS を、間隔ごとに 1 行でログに残し続ける。"""
+    """実行中・待ち中の数・RSS・キャッシュの内訳を、間隔ごとに 1 行でログに残し続ける。"""
     while True:
         await asyncio.sleep(interval)
         running, waiting = slots.counts()
-        logger.info("稼働中の記録（running=%d waiting=%d rss_mb=%s）", running, waiting, read_rss())
+        usage = read_cache()
+        logger.info(
+            "稼働中の記録（running=%d waiting=%d rss_mb=%s cache_mb=%.2f cache_limit_mb=%.2f）",
+            running,
+            waiting,
+            read_rss(),
+            usage.total_mb,
+            usage.limit_mb,
+            extra={
+                "cache": [
+                    {
+                        "kind": row.kind,
+                        "source": row.source,
+                        "entries": row.entries,
+                        "mb": None if row.mb is None else round(row.mb, 2),
+                    }
+                    for row in usage.rows
+                ]
+            },
+        )

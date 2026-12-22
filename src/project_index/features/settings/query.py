@@ -175,6 +175,7 @@ def load_terminal_config(
             "snapshot_max_gb",
             "snapshot_retention_days",
             "snapshot_keep",
+            "cache_max_gb",
             "script_timeout_sec",
             "write_deadline_sec",
             "worktree_load_wait_sec",
