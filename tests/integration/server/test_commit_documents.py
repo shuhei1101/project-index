@@ -10,6 +10,7 @@ import pytest
 
 from project_index.shared.hashing import content_hash, value_hash
 from project_index.shared.schema_check import schema_violations
+from tests.conftest import dig, objects
 from tests.integration.server.conftest import (
     F1_BODY,
     METADATA_ONLY_FILES,
@@ -19,6 +20,8 @@ from tests.integration.server.conftest import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from httpx2 import Response
 
     from project_index.shared.json_types import YamlMapping, YamlObject
     from tests.integration.server.conftest import DirectCommitSource, ServerEnv
@@ -918,3 +921,183 @@ def test_error_when_replace_content_unparseable(
     assert (direct.develop / "notes" / "n1.yaml").read_text(encoding="utf-8") == NOTES[
         "notes/n1.yaml"
     ]
+
+
+# 書き込みの API の 1 回の操作の件数の上限の ID
+BULK_IDS = [f"bulk-{index:04}" for index in range(1000)]
+BULK_PATHS = [f"notes/{doc_id}.yaml" for doc_id in BULK_IDS]
+
+
+def _json(response: Response) -> YamlObject:
+    """応答の本文を辞書で返す。"""
+    return cast("YamlObject", response.json())
+
+
+def _creates(ids: list[str]) -> list[dict[str, object]]:
+    """種類 note の文書を ID ごとに作る操作を並べる。"""
+    return [
+        {
+            "op": "create",
+            "kind": "note",
+            "data": {"id": doc_id, "name": f"作成した {doc_id}"},
+            "new_path": f"notes/{doc_id}.yaml",
+        }
+        for doc_id in ids
+    ]
+
+
+def _replaced_text(doc_id: str) -> str:
+    """作成した内容と値の違う、コメントを持つ本文の文字列を作る。"""
+    return f"id: {doc_id}\nname: '置き換えた {doc_id}'  # 置き換え\n"
+
+
+def _replaces(versions: dict[str, str]) -> list[dict[str, object]]:
+    """文書の ID → バージョンの文書を、本文の文字列で置き換える操作を並べる。"""
+    return [
+        {
+            "op": "replace",
+            "id": doc_id,
+            "expected_version": version,
+            "content": _replaced_text(doc_id),
+        }
+        for doc_id, version in versions.items()
+    ]
+
+
+def _changed_files(direct: DirectCommitSource, run_git: Callable[..., str], sha: str) -> list[str]:
+    """リモートのコミットが変えたファイルを、パスの順に返す。"""
+    return sorted(run_git(direct.bare, "show", "--name-only", "--format=", sha).split())
+
+
+def test_normal_when_bulk_written(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+) -> None:
+    """件数の上限の文書を、要求ごとに 1 つのコミットにする（正常系）。"""
+    # 準備
+    direct = make_direct_commit_source(write_api_kinds=["note"])
+    env = make_server(direct.spec)
+    remote_before = run_git(direct.bare, "rev-parse", "develop").strip()
+    # 実行
+    created = env.client.post(
+        URL, json={"writes": _creates(BULK_IDS), "message": "docs: 1,000 件を作成する"}
+    )
+    created_data = _json(created)
+    assert created.status_code == 200, created_data
+    versions = {str(item["id"]): str(item["version"]) for item in objects(created_data["results"])}
+    replaced = env.client.post(
+        URL, json={"writes": _replaces(versions), "message": "docs: 1,000 件を置き換える"}
+    )
+    # 検証
+    replaced_data = _json(replaced)
+    assert replaced.status_code == 200, replaced_data
+    assert [(item["id"], item["status"]) for item in objects(created_data["results"])] == [
+        (doc_id, "created") for doc_id in BULK_IDS
+    ]
+    assert [(item["id"], item["status"]) for item in objects(replaced_data["results"])] == [
+        (doc_id, "replaced") for doc_id in BULK_IDS
+    ]
+    first, second = (
+        str(dig(created_data, "commit", "sha")),
+        str(dig(replaced_data, "commit", "sha")),
+    )
+    assert run_git(direct.bare, "rev-list", f"{remote_before}..develop").split() == [second, first]
+    # 一覧の生成物は ID の並びだけを持つため、作成のコミットだけで変わる
+    assert _changed_files(direct, run_git, first) == ["generated/notes.txt", *BULK_PATHS]
+    assert _changed_files(direct, run_git, second) == BULK_PATHS
+    # リモートの develop と同じコミットで、変更の無いワークツリーのファイルを比べる
+    assert _git_state(direct, run_git) == (second, second, "")
+    assert {path: (direct.develop / path).read_text(encoding="utf-8") for path in BULK_PATHS} == {
+        f"notes/{doc_id}.yaml": _replaced_text(doc_id) for doc_id in BULK_IDS
+    }
+
+
+def test_error_when_bulk_validation_failed(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+) -> None:
+    """1 件の違反で 1,000 件の全てを書き込まない（異常系）。"""
+    # 準備
+    direct = make_direct_commit_source(write_api_kinds=["note"])
+    env = make_server(direct.spec)
+    before = _git_state(direct, run_git)
+    writes = _creates(BULK_IDS)
+    writes[500]["data"] = {"id": "bulk-0500", "name": 1}
+    # 実行
+    response = env.client.post(URL, json={"writes": writes, "message": "docs: 作成する"})
+    # 検証
+    data = _json(response)
+    assert response.status_code == 422, data
+    paths = [str(item["path"]) for item in objects(data["errors"])]
+    assert paths
+    assert [path for path in paths if not path.startswith("writes[500]")] == []
+    assert list((direct.develop / "notes").glob("*.yaml")) == []
+    assert _git_state(direct, run_git) == before
+
+
+def test_error_when_too_many_operations(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+) -> None:
+    """`writes` と `deletes` の合計で判定する（異常系）。"""
+    # 準備
+    direct = make_direct_commit_source(
+        files={"notes/n1.yaml": "id: n1\nname: メモ 1\n"}, write_api_kinds=["note"]
+    )
+    env = make_server(direct.spec)
+    before = _git_state(direct, run_git)
+    body = {
+        "writes": _creates(BULK_IDS),
+        "deletes": [{"id": "n1", "expectedVersion": _version(direct.develop / "notes/n1.yaml")}],
+        "message": "docs: 作成して削除する",
+    }
+    # 実行
+    response = env.client.post(URL, json=body)
+    # 検証
+    data = _json(response)
+    assert response.status_code == 400, data
+    assert [item["path"] for item in objects(data["errors"])] == ["writes"]
+    assert "1〜1000 件" in str(dig(data, "errors", 0, "reason"))
+    assert "1001 件" in str(dig(data, "errors", 0, "reason"))
+    assert [path.name for path in (direct.develop / "notes").glob("*.yaml")] == ["n1.yaml"]
+    assert _git_state(direct, run_git) == before
+
+
+def test_error_when_bulk_push_rejected(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+    install_hook: Callable[[Path, str, str], None],
+) -> None:
+    """新規のファイルと既存のファイルを、全て書き込みの前の内容に戻す（異常系）。"""
+    # 準備
+    committed = {
+        f"notes/{doc_id}.yaml": f"id: {doc_id}\nname: 元の {doc_id}\n" for doc_id in BULK_IDS[:500]
+    }
+    direct = make_direct_commit_source(files=committed, write_api_kinds=["note"])
+    install_hook(direct.bare, "pre-receive", "echo 'denied by policy' >&2\nexit 1")
+    env = make_server(direct.spec)
+    before = _git_state(direct, run_git)
+    versions = {
+        doc_id: content_hash(committed[f"notes/{doc_id}.yaml"]) for doc_id in BULK_IDS[:500]
+    }
+    body = {
+        "writes": [*_replaces(versions), *_creates(BULK_IDS[500:])],
+        "message": "docs: 置き換えて作成する",
+    }
+    # 実行
+    response = env.client.post(URL, json=body)
+    # 検証
+    data = _json(response)
+    assert response.status_code == 409, data
+    assert data["type"] == "urn:project-index:error:PushRejectedError"
+    assert "denied by policy" in str(data["reason"])
+    assert before[2] == ""
+    assert _git_state(direct, run_git) == before
+    assert {
+        f"notes/{path.name}": path.read_text(encoding="utf-8")
+        for path in (direct.develop / "notes").glob("*.yaml")
+    } == committed
