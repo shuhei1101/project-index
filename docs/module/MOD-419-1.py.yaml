@@ -248,6 +248,39 @@ functions:
         condition: parametrize で、要素 1 件のファイルと無いファイルのそれぞれに 1 件を追加して控えを取り、`session.text` でまとめてから `restore` し、再度まとめる
         mock: なし
         expected: 再帰せずに終了し、`pending` の配列が、既存の要素と追加した 1 件のみになる（追加した要素が重複しない）
+  - name: merge_all_record_appends
+    title: 全てのファイルの保持した要素のまとめ
+    kind: 関数
+    container: project_index/features/write/record_appends.py
+    usecase: 書き込み
+    role: サービス
+    summary: 要素を保持している全てのファイルを、期限を確認してからまとめる
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+    returns:
+      type: None
+      description: なし
+    process: 1. 要素を保持しているファイルごとに、[期限の確認](id:MOD-244#classes[WriteSession].methods[check_deadline]) をしてから [保持した要素のまとめ](id:MOD-419-1#functions[merge_record_appends]) を実行する
+    unit_tests:
+      - name: test_merge_all_record_appends
+        case: 正常
+        summary: 要素を保持している全てのファイルをまとめる
+        condition: 2 つのファイルへ 1 件ずつ追加する
+        mock: なし
+        expected: '`pending` に、要素を加えた 2 つのファイルの内容が入る'
+      - name: test_merge_all_record_appends_when_deadline_passed
+        case: 異常
+        summary: 期限を過ぎていれば、まとめずに止める
+        condition: 1 件を追加した後に書き込みの期限を過ぎる
+        mock: 時計（偽物）
+        expected: '`WriteDeadlineExceededError` で、`pending` が空'
+        exception: 書き込みの期限を過ぎている
 notes:
   全体の処理の回数: ファイル全体の読み込みと書き出しは、要素の追加のみが続く間は、ファイルごとに 1 回ずつになる。同じファイルの全体の内容を要するほかの操作（`update`・`replace`・`rename`・`replace_text`・削除）が間に入ると、[ファイルの内容](id:MOD-244#classes[WriteSession].methods[text]) が保持した要素をまとめるため、入った回数の分増える。
   コメントの位置: 配列の最後の値がフロー形式（空の配列 `[]` を含む）で、その直後にコメントの行があるファイルへ 2 件以上を追加すると、コメントは追加した全ての要素の後ろに残る。1 件ずつ書き出す場合は、追加した要素の間に残る。値・要素の順・ほかのコメントの位置は、どちらも同じになる。
@@ -260,6 +293,7 @@ notes:
     | `next_record_index` | 要素の番号・末尾・record_index | `apply_create` の中の、書き出した文字列を再度読み込んで数える処理 | 既存の処理を置き換える |
     | `append_record` | 記録・commit・file_ids | [内容の記録](id:MOD-244#classes[WriteSession].methods[commit]) | 別に新規作成する。`commit` はファイル全体の文字列を受け、同じファイルの文書を全て差し替える |
     | `merge_record_appends` | 書き出し・finish_write・dump | [session.py](id:MOD-244) の `finish_write`（要素 1 件を置き換えて書き出す） | 別に新規作成する。書き出しには同じ `dump_roundtrip` を使用する |
+    | `merge_all_record_appends` | まとめ・全てのファイル | `merge_record_appends`（1 つのファイルのみをまとめる） | 別に新規作成し、中で `merge_record_appends` を使用する |
     | `records_of` | records の配列 | session.py の同名の関数 | 既存を使用する。session.py がこのファイルを import するため、循環しないようにこのファイルへ移動する |
     | 内部の関数 `_base`・`_source` | 読み込み・ファイルの文字列 | [ファイルの内容](id:MOD-244#classes[WriteSession].methods[text]) | 別に新規作成する。`text` は保持した要素をまとめるため使用できない。`next_record_index` と `merge_record_appends` が共用する |
 tags:
