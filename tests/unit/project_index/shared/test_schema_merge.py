@@ -1,17 +1,20 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from jsonschema import Draft202012Validator
 
-from project_index.shared.narrowing import is_dict
+from project_index.shared.schema_check import schema_violations
 from project_index.shared.schema_merge import (
     find_keyword_schema,
     find_property_schema,
     merge_ref_siblings,
     merge_schemas,
 )
+
+if TYPE_CHECKING:
+    from project_index.shared.json_types import YamlObject
 
 
 def test_merge_ref_siblings() -> None:
@@ -282,13 +285,12 @@ def test_merge_ref_siblings_matches_specification(
 ) -> None:
     """合否が仕様と一致する（正常系）。"""
     # 準備
-    source = {"$defs": {"x": target}, "$ref": "#/$defs/x", **siblings}
+    source = cast("YamlObject", {"$defs": {"x": target}, "$ref": "#/$defs/x", **siblings})
     # 実行
-    result = merge_ref_siblings(target, siblings)
+    result = cast("YamlObject", merge_ref_siblings(target, siblings))
     # 検証
-    assert is_dict(result)
-    assert Draft202012Validator(source).is_valid(value) is expected
-    assert Draft202012Validator(result).is_valid(value) is expected
+    assert (schema_violations(source, value) == []) is expected
+    assert (schema_violations(result, value) == []) is expected
 
 
 def test_merge_schemas_when_conflict() -> None:
@@ -345,7 +347,6 @@ def test_merge_schemas_when_type_differs() -> None:
     # 実行
     result = merge_schemas(target, other)
     # 検証
-    assert is_dict(result)
     assert repr(result) == repr({"const": 1, "allOf": [{"const": True}]})
 
 

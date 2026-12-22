@@ -8,6 +8,7 @@ import pytest
 from jsonschema import Draft202012Validator
 from jsonschema.validators import validator_for
 
+from project_index.shared.schema_check import schema_violations
 from project_index.shared.schema_refs import resolve_schema_refs
 from tests.conftest import dig
 
@@ -266,7 +267,7 @@ def test_resolve_schema_refs_when_sibling_keywords(
         "id": {"type": "string"},
         "type": {"enum": ["a", "b"], "const": "a"},
     }
-    assert Draft202012Validator(result).is_valid(value) is expected
+    assert (schema_violations(result, value) == []) is expected
 
 
 def test_resolve_schema_refs_when_boolean_target(tmp_path: Path) -> None:
