@@ -1,33 +1,140 @@
 id: MOD-175
 title: 索引のサーバー / 書き込みの後の通知 / service.py
-lead: 書き込んだパスごとに配信元と管理用の YAML の範囲・行の有無を判定し、未通知のファイルの通知と文面を作る処理を受け持ち、書き込みの後の通知の service.py を修正するときに参照する。
+lead: 書き込んだパスごとに配信元を選んで判定の依頼を作り、判定の結果から未通知のファイルの通知と文面を作る処理を受け持ち、書き込みの後の通知の service.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/post_write/test_service.py
 functions:
-  - name: judge_post_write
-    title: 書き込みの後の通知の判定
+  - name: build_tasks
+    title: 判定の依頼の作成
     kind: 関数
     container: project_index/features/post_write/service.py
     usecase: 書き込みの後の通知
     role: サービス
-    summary: パスごとに通知の対象かを判定し、未通知のファイルの通知と文面を返す
+    summary: パスごとに含む配信元を選び、判定の依頼を作る
+    description: フォルダはたどらない。
+    scope: public
+    is_async: false
+    thread_safe: true
+    args:
+      - name: paths
+        title: パス
+        type: Sequence[str]
+        required: true
+        passing: positional
+        description: 書き込んだファイルの絶対パス
+      - name: sources
+        title: 配信中の配信元
+        type: Sequence[ServedSource]
+        required: true
+        passing: positional
+        description: '`handlers.registry.served()`'
+    returns:
+      type: list[JudgeTask]
+      description: 判定の依頼（指定した順）。どの配信元にも含まれないパスは除外する
+    process: |-
+      1. パスの重なりを除く
+      2. パスごとに、文書の相対パスを解くフォルダを配信元の順に求め、パスを含む最初の配信元を選ぶ。フォルダは `find_worktree` で見つけたワークツリーを `base_of` に指定して求める
+         - どの配信元も含まなければ、そのパスを除外する
+      3. 配信元の設定のうち有効な `documents[]` の行・設定ファイルの相対パス・Git の配信元かを持つ `JudgeTask` を作る
+    unit_tests:
+      - name: test_build_tasks
+        case: 正常
+        summary: 含む配信元ごとの依頼を作り、含まれないパスを除外する
+        condition: 配信元 a・b と、a の 2 ファイル・b の 1 ファイル・a の 1 つ目と同じパス・どの配信元にも無いファイルのパス
+        mock: なし（一時ディレクトリの配信元）
+        expected: 依頼が 3 件で、`source` が `a`・`a`・`b`
+      - name: test_build_tasks_when_worktree
+        case: 正常
+        summary: ワークツリーのファイル
+        condition: 配信元の `worktrees` に該当する `.claude/worktrees/x/docs/a.md`
+        mock: なし
+        expected: '`base` がワークツリーのフォルダ、`relative` が `docs/a.md`'
+      - name: test_build_tasks_when_worktree_of_subfolder
+        case: 正常
+        summary: リポジトリの下のフォルダが配信元のワークツリー
+        condition: 配信元のフォルダが `{repo}/docs` で、ワークツリーの `.claude/worktrees/x/docs/guide/a.md`
+        mock: なし（一時ディレクトリの Git の配信元）
+        expected: '`base` が `.claude/worktrees/x/docs`、`relative` が `guide/a.md`'
+    callees:
+      - MOD-173#data_models[JudgeTask]
+  - name: judge_tasks
+    title: 依頼の判定
+    kind: 関数
+    container: project_index/features/post_write/service.py
+    usecase: 書き込みの後の通知
+    role: サービス
+    summary: 依頼を 1 件ずつ順に判定し、通知の対象に該当した判定と失敗の有無を返却する
+    description: 取り消されたら、残りの依頼を判定しない。
+    scope: public
+    is_async: true
+    thread_safe: false
+    args:
+      - name: tasks
+        title: 判定の依頼
+        type: Sequence[JudgeTask]
+        required: true
+        passing: positional
+        description: 未通知のパスの依頼
+      - name: judge
+        title: 判定
+        type: Callable[[JudgeTask], Awaitable[Notice | None]]
+        required: true
+        passing: keyword
+        description: '`handlers.judges.judge`'
+    returns:
+      type: JudgeOutcome
+      description: 通知の対象に該当した判定と、失敗の有無
+    process: |-
+      1. 依頼ごとに順に `judge` を呼び、`None` でない判定を集める
+         - `JudgeFailedError` の場合、`[error]` 書き込みの後の通知の判定に失敗した（パス・例外）を出し、失敗ありにして次の依頼へ進む
+      2. 集めた判定と失敗の有無を返却する
+    unit_tests:
+      - name: test_judge_tasks
+        case: 正常
+        summary: 対象に該当した判定のみを依頼の順に返却する
+        condition: 3 件の依頼のうち、2 件目のみ対象外
+        mock: 判定（依頼のパスごとに決めた値を返却する偽物）
+        expected: 1 件目と 3 件目の判定があり、`failed` が偽
+      - name: test_judge_tasks_when_failed
+        case: 異常
+        summary: 失敗したパスを除いて、残りを判定する
+        condition: 2 件の依頼のうち、1 件目の判定で `JudgeFailedError` が出る
+        mock: 判定（1 件目で例外を出す偽物）
+        expected: 2 件目の判定があり、`failed` が真。ERROR のログが 1 行あり、1 件目のパスが入る
+        exception: 判定が失敗する
+    callees:
+      - MOD-417-2#classes[JudgePool]
+      - MOD-173#data_models[JudgeOutcome]
+  - name: build_response
+    title: 通知の応答の作成
+    kind: 関数
+    container: project_index/features/post_write/service.py
+    usecase: 書き込みの後の通知
+    role: サービス
+    summary: 判定のうち未通知のものを記録し、通知と文面を返却する
     scope: public
     is_async: false
     thread_safe: true
     side_effects: 通知したパスを `notified` に記録する
     args:
-      - name: request
-        title: 要求
-        type: PostWriteRequest
+      - name: key
+        title: 会話キー
+        type: SessionKey
         required: true
         passing: positional
-        description: 検証済みの本文
+        description: 通知済みの記録の単位
+      - name: judged
+        title: 判定
+        type: Sequence[Notice]
+        required: true
+        passing: positional
+        description: 通知の対象に該当した判定
       - name: sources
         title: 配信中の配信元
         type: Sequence[ServedSource]
         required: true
         passing: keyword
-        description: '`handlers.registry.served()`'
+        description: 判定の依頼を作ったときの配信元
       - name: notified
         title: 通知済みの記録
         type: NotifiedStore
@@ -44,168 +151,30 @@ functions:
       type: PostWriteResponse
       description: 通知と文面
     process: |-
-      1. たどったパスの記録と Git が無視するパスの記録（どちらも空の `dict`）を作り、パスごとに通知の判定（`classify_path`）を 2 つの記録を指定して呼び、`None` でない判定を集める
-      2. 集めた判定のパスを `notified.take_new(SessionKey(session_id, agent_id or ""), ...)` に渡し、返ったパスの判定だけを残す
-         - 残らなければ、`notices` を空・`additional_context` を空文字にして返す（以降の手順は実行しない）
-      3. 残った判定の配信元ごとに、配信元の設定に `alias_type` を持つ行があるかと、配信元のフォルダの直下に `RULE_INDEX_FILE` があるかを求める
-      4. `prompts.render(NOTICE_PROMPT_ID, {notices, aliases, rule_index})` で文面を描画して返す
-         - `[INFO]` 書き込みの後の通知を返した（セッション ID・件数）
+      1. 判定のパスを `notified.take_new(key, ...)` に指定し、返却されたパスの判定のみを残す（並行する要求が先に記録したパスを除く）
+         - 残らなければ、`notices` を空・`additional_context` を空文字にして返却する（以降の手順は実行しない）
+      2. 残った判定の配信元ごとに、配信元の設定に `alias_type` を持つ行があるかと、配信元のフォルダの直下に `RULE_INDEX_FILE` があるかを求める
+      3. `prompts.render(NOTICE_PROMPT_ID, {notices, aliases, rule_index})` で文面を描画して返却する
+         - `[info]` 書き込みの後の通知を返した（セッション ID・件数）
     unit_tests:
-      - name: test_judge_post_write
+      - name: test_build_response
         case: 正常
-        summary: 行のあるファイルの通知を 1 回だけ返す
-        condition: 一時ディレクトリの配信元（行のある `docs/a.md` と行の無い `docs/b.md`）で `docs/a.md` を 2 回渡す
+        summary: 同じファイルの通知を 1 回のみ返却する
+        condition: '`docs/a.md` の `update_row` の判定を、同じ会話キーで 2 回指定する'
         mock: なし（一時ディレクトリの配信元と `content/prompts` のプロンプト）
-        expected: 1 回目は `update_row` の 1 件で文面が空でない。2 回目は `notices` が空で文面が空文字
-      - name: test_judge_post_write_when_aliases_and_rule_index
+        expected: 1 回目は 1 件で文面が空でない。2 回目は `notices` が空で文面が空文字
+      - name: test_build_response_when_aliases_and_rule_index
         case: 正常
-        summary: エイリアスとルールの索引の行を足す
+        summary: エイリアスとルールの索引の行を追加する
         condition: 配信元の設定に `alias_type` を持つ行があり、直下に `rules.yaml` がある
         mock: なし
         expected: 文面にエイリアスの 1 行とルールの索引の 1 行がある
-      - name: test_judge_post_write_when_not_notified
-        case: 正常
-        summary: 対象外のパスは記録しない
-        condition: 管理用の YAML と配信元の外のパスを渡した後、`docs/a.md` を渡す
-        mock: なし
-        expected: 1 回目は `notices` が空、2 回目は `docs/a.md` を通知する
     callees:
       - MOD-174#classes[NotifiedStore]
-  - name: classify_path
-    title: 通知の判定
-    kind: 関数
-    container: project_index/features/post_write/service.py
-    usecase: 書き込みの後の通知
-    role: 判定
-    summary: 1 つのパスが通知の対象なら、配信元・促す修正・管理用の YAML を返す
-    scope: public
-    is_async: false
-    thread_safe: true
-    args:
-      - name: path
-        title: パス
-        type: Path
-        required: true
-        passing: positional
-        description: 書き込んだファイルの絶対パス
-      - name: sources
-        title: 配信中の配信元
-        type: Sequence[ServedSource]
-        required: true
-        passing: positional
-        description: 判定に使う配信元
-      - name: walked
-        title: たどったパスの記録
-        type: dict[Path, list[str]] | None
-        required: false
-        default: None
-        passing: keyword
-        description: 1 回の要求の中で、文書の相対パスを解くフォルダごとに `walk_files` でたどったパス。`None` は呼び出しの中だけの記録を使用する
-      - name: ignored_by_base
-        title: Git が無視するパスの記録
-        type: dict[Path, list[str]] | None
-        required: false
-        default: None
-        passing: keyword
-        description: 1 回の要求の中で、文書の相対パスを解くフォルダごとに `ignored_paths` で求めた Git が無視するパス。`None` は呼び出しの中だけの記録を使用する
-    returns:
-      type: Notice | None
-      description: 通知の対象でなければ `None`
-    process: |-
-      1. 配信元ごとに、文書の相対パスを解くフォルダを求め、パスを含む最初の配信元を選ぶ。フォルダは `find_worktree` で見つけたワークツリーを `base_of`（`access/service.py` の `_base_of` を public にしたもの。ワークツリーの中なら `worktree / root.relative_to(repo_root)`、無ければ `root`）に渡して求める
-         - どの配信元も含まなければ `None` を返す（以降の手順は実行しない）
-      2. `records`・`body_file` を持つ行ごとに、行に該当する管理用の YAML を `collect_files(base, table, files=...)` で集める。`files` は `walked` の `base` の値（無ければ `walk_files(base)` でたどって `walked` に入れる）で、1 回の要求でフォルダごとにたどるのは 1 回だけにする
-      3. フォルダからの相対パスが、配信元の設定ファイル（`config_files`）か、`records`・`body_file` を持つ行の管理用の YAML そのものなら `None` を返す
-      4. `records`・`body_file` を持つ行ごとに、行の `paths` に当たる管理用の YAML を求め、相対パスがその範囲に入るか（`unindexed_files` に `files=[相対パス]`・`body_paths=()` と、`documents/store.py` の同期の検査と同じ `others`（その行以外の文書の行）・`nested_dirs`（より深いフォルダの管理用の YAML のフォルダ）・`ignored`（Git の配信元なら Git が無視するパス。`ignored_by_base` の `base` の値で、無ければ `ignored_paths(base)` で求めて `ignored_by_base` に入れる。1 回の要求でフォルダごとに求めるのは 1 回だけ）を渡して返るか）を、深いフォルダの管理用の YAML から順に確かめる
-         - どの範囲にも入らなければ `None` を返す（YAML の文書・`documents[].paths` に該当しないファイルを含む）
-      5. 範囲に入った管理用の YAML の `files[].path` に相対パスがあれば `update_row`、無ければ `add_row` の `Notice` を返す
-    unit_tests:
-      - name: test_classify_path_when_row
-        case: 正常
-        summary: 行のあるファイル
-        condition: '`docs/files.yml` に `a.md` の行がある配信元で `docs/a.md`'
-        mock: なし（一時ディレクトリの配信元）
-        expected: '`action` が `update_row`、`files_yaml` が `docs/files.yml`'
-      - name: test_classify_path_when_no_row
-        case: 正常
-        summary: 行の無いファイル
-        condition: 同じ配信元で `docs/b.md`
-        mock: なし
-        expected: '`action` が `add_row`'
-      - name: test_classify_path_when_worktree
-        case: 正常
-        summary: ワークツリーのファイル
-        condition: 配信元の `worktrees` に当たる `.claude/worktrees/x/docs/a.md`
-        mock: なし
-        expected: '`update_row` で、`files_yaml` がワークツリーの管理用の YAML のパス'
-      - name: test_classify_path_when_not_target
-        case: 正常
-        summary: 対象外のパス
-        condition: 管理用の YAML・`project-index.yaml`・YAML の文書・`tmp/x.md`（範囲の外）・配信元の外のパス
-        mock: なし
-        expected: どれも `None`
-      - name: test_classify_path_when_worktree_of_subfolder
-        case: 正常
-        summary: リポジトリの下のフォルダが配信元のワークツリー
-        condition: 配信元のフォルダが `{repo}/docs` で、ワークツリーの `.claude/worktrees/x/docs/guide/a.md`（`docs/guide/files.yml` に `a.md` の行がある）
-        mock: なし（一時ディレクトリの Git の配信元）
-        expected: '`update_row` で、`files_yaml` が `guide/files.yml`'
-      - name: test_classify_path_when_other_table_or_ignored
-        case: 正常
-        summary: ほかの行の文書と Git が無視するファイルは対象外
-        condition: 管理用の YAML の範囲が `**/*` で、範囲の中に YAML の文書の行が当たる `docs/x.yaml` と、`.gitignore` が無視する `docs/out.log` がある Git の配信元
-        mock: なし
-        expected: どちらも `None`
-      - name: test_classify_path_when_walked_shared
-        case: 正常
-        summary: 1 回の要求でフォルダをたどるのは 1 回
-        condition: '`records`・`body_file` を持つ行が 2 つある Git の配信元で、同じ `walked`・`ignored_by_base` を指定して `docs/a.md` と `docs/b.md` を判定する'
-        mock: '`walk_files`・`ignored_paths`（どちらも呼んだ回数を数えて本物を呼ぶもの）'
-        expected: '`walk_files` と `ignored_paths` を呼んだのがそれぞれ 1 回で、判定の結果は記録を指定しないときと同じ'
-  - name: source_ids_of
-    title: パスを含む配信元の ID
-    kind: 関数
-    container: project_index/features/post_write/service.py
-    usecase: 書き込みの後の通知
-    role: 判定
-    summary: パスを含む配信元の ID を、初めて出た順に重ならないように返却する
-    description: 要求の記録の `sources` に入れる。フォルダはたどらない
-    scope: public
-    is_async: false
-    thread_safe: true
-    args:
-      - name: paths
-        title: パス
-        type: Sequence[str]
-        required: true
-        passing: positional
-        description: 書き込んだファイルの絶対パス
-      - name: sources
-        title: 配信中の配信元
-        type: Sequence[ServedSource]
-        required: true
-        passing: positional
-        description: 判定に使用する配信元
-    returns:
-      type: list[str]
-      description: 配信元の ID
-    process: |-
-      1. パスごとに、`classify_path` の手順 1 と同じ方法で含む最初の配信元を選ぶ
-      2. 選べた配信元の ID を、初めて出た順に重ならないように並べて返す
-    unit_tests:
-      - name: test_source_ids_of
-        case: 正常
-        summary: 含む配信元の ID を重ならないように返す
-        condition: 配信元 a・b と、a の 2 ファイル・b の 1 ファイル・どの配信元にも無いファイルのパス
-        mock: なし（一時ディレクトリの配信元）
-        expected: '`["a", "b"]`'
 refs:
   - to: IF-35
     type: requires
     when: インターフェース定義『書き込みの後の通知の判定』の通知の対象と文面を変えるときに、この設計書の判定を合わせる。
-  - to: IF-17
-    type: references
-    when: 管理用の YAML の範囲の判定を変えるときに、載せるファイルの一覧と同じ判定かを確認する。
 visibility: internal
 tags:
   - name: topic:通知

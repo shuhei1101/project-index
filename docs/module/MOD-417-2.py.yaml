@@ -1,0 +1,232 @@
+id: MOD-417-2
+title: 索引のサーバー / 書き込みの後の通知 / judge_pool.py
+lead: 判定の子プロセスの起動・依頼の受け渡し・再起動・終了を受け持ち、書き込みの後の通知の judge_pool.py を修正する際に参照する。
+diagrams:
+  - name: 全体
+    diagram: |-
+      classDiagram
+        direction TD
+        通知のルーター ..> 判定の子プロセスの一式 : judge
+        アプリの寿命 ..> 判定の子プロセスの一式 : start・close
+        判定の子プロセスの一式 ..> 判定の依頼の処理 : 子プロセスで動かす
+        判定の子プロセスの一式 ..> 要求の記録 : 待ちと処理の時間を加算する
+        class 判定の子プロセスの一式 {
+          +start()
+          +judge(task)
+          +close()
+        }
+        class 判定の依頼の処理 {
+          <<function>>
+        }
+        class 通知のルーター {
+          <<function>>
+        }
+        class アプリの寿命 {
+          <<function>>
+        }
+        class 要求の記録 {
+          +state
+          +slot_wait
+          +elapsed
+        }
+        click 判定の子プロセスの一式 href "id:MOD-417-2#classes[JudgePool]"
+        click 判定の依頼の処理 href "id:MOD-417-3#functions[serve_tasks]"
+        click 通知のルーター href "id:MOD-176#functions[build_post_write_router]"
+        click アプリの寿命 href "id:MOD-92#functions[build_lifespan]"
+        click 要求の記録 href "id:MOD-236-1#data_models[RequestRecord]"
+classes:
+  - name: JudgePool
+    title: 判定の子プロセスの一式
+    container: project_index/features/post_write/judge_pool.py
+    usecase: 書き込みの後の通知
+    role: 状態
+    summary: 決まった数の判定の子プロセスを常駐させ、空いている 1 つに 1 件ずつ判定を依頼する
+    description: |-
+      部品の配線で 1 つのみ作り、`Handlers.judges` で通知のルーターと lifespan に指定する。
+      全てのメソッドは、アプリのイベントループの中で呼ぶ。
+      子プロセスは `asyncio.create_subprocess_exec` で起動し、標準入力・標準出力を 1 行 1 件の JSON の受け渡しに使用する。標準エラーは索引のサーバーのものを引き継ぐ。端末の割り込みが子プロセスに届かないよう、`start_new_session=True` にする。
+      子プロセスの標準入力の書き込み側は、索引のサーバーのプロセスのみが持つ（ほかの子プロセスに引き継がれず、`os.execv` でも閉じる）。
+    kind: クラス
+    properties:
+      - name: _idle
+        title: 空いている枠
+        type: asyncio.Queue[_Slot]
+        access: 内部 (_)
+        description: 判定していない枠。枠は子プロセスを 1 つ持つか、まだ持たない
+      - name: _slots
+        title: 全ての枠
+        type: list[_Slot]
+        access: 内部 (_)
+        description: 終了の際に子プロセスを終わらせる対象。数は引数 `size`（既定は `JUDGE_PROCESSES`）
+      - name: _tasks
+        title: 動いているタスク
+        type: set[asyncio.Task[object]]
+        access: 内部 (_)
+        description: 起動と受け渡しのタスク。完了まで参照を保持する
+      - name: _command
+        title: 子プロセスのコマンド
+        type: Sequence[str]
+        access: 内部 (_)
+        default: (sys.executable, "-m", "project_index.features.post_write.judge_worker")
+        description: テストで差し替える
+      - name: _clock
+        title: 時計
+        type: Callable[[], float]
+        access: 内部 (_)
+        default: time.perf_counter
+        description: 待ちと処理の時間を測る
+    methods:
+      - name: start
+        title: 起動
+        summary: 全ての枠の子プロセスの起動を始め、完了を待たずに戻る
+        kind: メソッド
+        scope: public
+        is_async: false
+        thread_safe: false
+        side_effects: 子プロセスを起動する
+        returns:
+          type: None
+          description: '-'
+        process: |-
+          1. 枠の数のタスクを作る。タスクは `_idle` から枠を取り、子プロセスが無ければ起動して、枠を `_idle` に戻す
+             - 起動に失敗した場合、`[error]` 判定の子プロセスを起動できない（例外）を出し、枠を子プロセスが無いまま戻す（次の判定の前に起動する）
+        unit_tests:
+          - name: test_judge_pool_start
+            case: 正常
+            summary: 決まった数の子プロセスを起動する
+            condition: '`start` を呼び、起動のタスクの完了を待つ'
+            mock: なし
+            expected: 動いている子プロセスが `JUDGE_PROCESSES` 件
+      - name: judge
+        title: 判定の依頼
+        summary: 空いている子プロセスに判定を依頼し、結果を返却する。全て使用中なら空くまで待つ
+        kind: メソッド
+        scope: public
+        is_async: true
+        thread_safe: false
+        side_effects: 今の要求の記録に、子プロセスの待ちと処理の時間を加算する
+        args:
+          - name: task
+            title: 判定の依頼
+            type: JudgeTask
+            required: true
+            passing: positional
+            description: 判定するパスと設定
+        returns:
+          type: Notice | None
+          description: 通知の対象でなければ `None`
+        process: |-
+          1. `_idle` から枠を取る（空くまで待つ。待っている間に取り消されたら、枠を取らずに終わる）
+          2. 今の要求の記録（`current_record`）の `state` を `running` にし、待った時間を `slot_wait` に加算する
+          3. 受け渡しのタスクを作る。タスクは次を行い、結果によらず最後に枠を `_idle` に戻す
+             - 子プロセスが無いか終了していれば起動する。起動できない場合は `JudgeFailedError` を送出する
+             - 依頼を 1 行で書き込む。書き込めない場合は、子プロセスが既に終了しているため、再起動して 1 回のみ再び書き込む
+             - 結果の 1 行を参照する。行が返却されずに出力が閉じた場合は、子プロセスを片付けて `JudgeFailedError` を送出する
+             - 結果が `error` を持つ場合は、`JudgeFailedError` を送出する
+          4. `asyncio.shield` でタスクの完了を待ち、結果を返却する。待っている間に取り消された場合、判定中の 1 件は完了まで動かし、結果と例外を捨てる
+          5. 終わる際に、記録の `state` を `waiting` に戻し、処理の時間を `elapsed` に加算する
+        exceptions:
+          - name: JudgeFailedError
+            condition: 判定の途中で子プロセスが終了した、判定で例外が出た、または子プロセスを起動できない
+            message: 終了コードか、例外のスタックトレース
+        unit_tests:
+          - name: test_judge_pool_judge
+            case: 正常
+            summary: 子プロセスの判定を返却し、時間を記録する
+            condition: '`request("post_write", executor="post_write")` の中で、行のある `docs/a.md` を判定する'
+            mock: なし（一時ディレクトリの配信元と本物の子プロセス）
+            expected: '`action` が `update_row` で、記録の `elapsed` が 0 より大きい'
+          - name: test_judge_pool_judge_when_busy
+            case: 正常
+            summary: 全て使用中なら空くまで待つ
+            condition: 子プロセスの数の判定を止めたまま、もう 1 件を依頼し、その後に合図を出す
+            mock: 子プロセスのコマンド（合図のファイルができるまで待って返却するもの）
+            expected: 合図の前は完了せず、合図の後に結果を返却する。記録の `slot_wait` が 0 より大きい
+          - name: test_judge_pool_judge_when_cancelled_while_waiting
+            case: 正常
+            summary: 空きを待つ間に取り消されたら、枠を失わない
+            condition: 全て使用中のまま依頼した 1 件を取り消し、合図の後に子プロセスの数の判定を依頼する
+            mock: 子プロセスのコマンド（合図のファイルができるまで待って返却するもの）
+            expected: 後の判定が全て完了する
+          - name: test_judge_pool_judge_when_cancelled_while_judging
+            case: 正常
+            summary: 判定中に取り消されても、次の判定に前の結果を返却しない
+            condition: '`size` を 1 にし、パス A の判定中に取り消した後、パス B を依頼して合図を出す'
+            mock: 子プロセスのコマンド（合図のファイルができるまで待ち、依頼のパスを持つ結果を返却するもの）
+            expected: B の依頼が B の結果を返却する
+          - name: test_judge_pool_judge_when_exited
+            case: 正常
+            summary: 終了していた子プロセスを再起動して判定する
+            condition: 起動した子プロセスを `SIGKILL` で終了した後に依頼する
+            mock: なし
+            expected: 結果を返却する
+          - name: test_judge_pool_judge_when_exited_while_judging
+            case: 異常
+            summary: 判定の途中で終了したら例外にし、次は再起動する
+            condition: 1 回目の依頼を受け取った後に終了する子プロセスに、2 回依頼する
+            mock: 子プロセスのコマンド（記録のファイルが無ければ作って終了し、あれば結果を返却するもの）
+            expected: 1 回目が `JudgeFailedError`、2 回目が結果を返却する
+            exception: 判定の途中で子プロセスが終了する
+          - name: test_judge_pool_judge_when_failed
+            case: 異常
+            summary: 判定の例外を伝える
+            condition: YAML として正しくない管理用の YAML の配信元の依頼
+            mock: なし
+            expected: '`JudgeFailedError` の本文に例外の型の名前がある'
+            exception: 判定で例外が出る
+        callees:
+          - MOD-417-3#functions[serve_tasks]
+      - name: close
+        title: 終了
+        summary: 判定の完了を待たずに全ての子プロセスを終わらせ、終了を回収する
+        kind: メソッド
+        scope: public
+        is_async: true
+        thread_safe: false
+        side_effects: 子プロセスを終わらせる
+        returns:
+          type: None
+          description: '-'
+        process: |-
+          1. `_tasks` のタスクを取り消し、終わりを待つ
+          2. 全ての枠の子プロセスを `kill` し、終了を待って回収する（再起動の `os.execv` の後に、回収されないプロセスを残さない）
+        unit_tests:
+          - name: test_judge_pool_close
+            case: 正常
+            summary: 判定中の子プロセスも残さない
+            condition: 1 件の判定を止めたまま `close` を呼ぶ
+            mock: 子プロセスのコマンド（合図のファイルができるまで待って返却するもの）
+            expected: 起動した全ての子プロセスの PID が存在しない
+constants:
+  - name: JUDGE_PROCESSES
+    title: 判定の子プロセスの数
+    container: project_index/features/post_write/judge_pool.py
+    usecase: 書き込みの後の通知
+    summary: 非機能要件『書き込みの後の通知の判定の子プロセスの数』
+    value: '2'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 判定の子プロセスの一式 | 子プロセス・Popen・pool・常駐 | `blob.py` の `BlobReader`（`git cat-file --batch` を 1 本常駐させる同期の読み取り） | 別に新規作成する。受け渡す内容が違い、同期の読み取りのためスレッドを使用する。検索の計算と GIL を取り合わないよう、イベントループのみで受け渡す |
+    | 同上 | 同上 | `child_process.py`（1 回ごとに起動して終わりを待つ） | 別に新規作成する。常駐させない |
+    | 同上 | 同上 | 標準ライブラリの `ProcessPoolExecutor` | 使用しない。子プロセスがキューの両端を持つため、`os._exit`・`os.execv` で終わる索引のサーバーの終了を検知できずに残る。判定の途中で 1 つが終了すると、全体が使用できなくなる |
+refs:
+  - to: IF-35
+    item: constraints[判定の子プロセス]
+    type: requires
+    when: 空きの待ち・再起動・失敗の扱いを変える際に、インターフェース定義の制約と一致するかを確認する。
+  - to: IF-15
+    item: constraints[書き込みの後の通知の判定の子プロセス]
+    type: requires
+    when: 起動と終了の方法を変える際に、起動の制約と一致するかを確認する。
+  - to: NFR-1
+    type: references
+    when: 子プロセスの数の値を確認する場合。
+visibility: internal
+tags:
+  - name: topic:通知
+    main: true
+  - name: topic:サーバー
+  - name: topic:性能
+  - name: action:起動

@@ -1,0 +1,106 @@
+id: MOD-417-1
+title: 索引のサーバー / 書き込みの後の通知 / classify.py
+lead: 書き込んだ 1 つのパスについて、管理用の YAML の範囲と行の有無を親のフォルダのみから判定する処理を受け持ち、書き込みの後の通知の classify.py を修正する際に参照する。
+functions:
+  - name: classify_path
+    title: 通知の判定
+    kind: 関数
+    container: project_index/features/post_write/classify.py
+    usecase: 書き込みの後の通知
+    role: 判定
+    summary: 1 つのパスが通知の対象なら、促す修正と管理用の YAML を返却する
+    description: 判定の子プロセスで動く。設定は全て `task` から参照し、呼び出しの間で何も保持しない。配信元のワークツリーの全てのファイルはたどらない。
+    scope: public
+    is_async: false
+    thread_safe: true
+    args:
+      - name: task
+        title: 判定の依頼
+        type: JudgeTask
+        required: true
+        passing: positional
+        description: 判定するパスと、判定に使用する配信元の設定
+    returns:
+      type: Notice | None
+      description: 通知の対象でなければ `None`
+    process: |-
+      1. 相対パスが中をたどるファイルの列挙の対象でない（`is_walked` が偽）か、親のフォルダのどれかがシンボリックリンクか、親のフォルダを開けないなら、`None` を返却する（以降の手順は実行しない）
+      2. `task.documents`（有効な行のみ）のうち `records`・`body_file` を持つ行を、管理用の YAML の行とする
+      3. 相対パスが `task.config_paths` にあるか、管理用の YAML の行のどれかの `matches` に該当するなら、`None` を返却する
+      4. 配信元の直下から相対パスの親のフォルダまでの各フォルダについて、直下のファイル（`is_walked` が真のもの）を管理用の YAML の行の `matches` と照合し、行ごとに管理用の YAML を集める
+      5. 相対パスを配下に持つ管理用の YAML を深いフォルダから順に確認し、範囲に入る最初の 1 つを選ぶ。範囲に入るかは、`unindexed_files` に `files=[相対パス]`・`body_paths=()`・`others`（その行以外の行）・`nested_dirs`（より深いフォルダの管理用の YAML のフォルダ）を指定して返却されるかで決める
+         - どの範囲にも入らなければ `None` を返却する
+      6. `task.is_git` が真で、Git が相対パスを無視する（`is_ignored`）なら `None` を返却する
+      7. 選んだ管理用の YAML の要素に相対パスがあれば `update_row`、無ければ `add_row` の `Notice` を返却する
+    unit_tests:
+      - name: test_classify_path_when_row
+        case: 正常
+        summary: 行のあるファイル
+        condition: '`docs/files.yml` に `a.md` の行がある配信元で `docs/a.md`'
+        mock: なし（一時ディレクトリの配信元）
+        expected: '`action` が `update_row`、`files_yaml` が `docs/files.yml`'
+      - name: test_classify_path_when_no_row
+        case: 正常
+        summary: 行の無いファイル
+        condition: 同じ配信元で `docs/b.md`
+        mock: なし
+        expected: '`action` が `add_row`'
+      - name: test_classify_path_when_not_target
+        case: 正常
+        summary: 対象外のパス
+        condition: 管理用の YAML・`project-index.yaml`・YAML の文書・`tmp/x.md`（範囲の外部）・`node_modules/` の下のファイル
+        mock: なし
+        expected: どれも `None`
+      - name: test_classify_path_when_nested_index
+        case: 正常
+        summary: 深いフォルダの管理用の YAML を選ぶ
+        condition: 範囲の重なる `files.yml` と `docs/guide/files.yml` があり、`docs/guide/a.md` を判定する
+        mock: なし
+        expected: '`files_yaml` が `docs/guide/files.yml`'
+      - name: test_classify_path_when_other_table_or_ignored
+        case: 正常
+        summary: ほかの行の文書と Git が無視するファイルは対象外
+        condition: 管理用の YAML の範囲が `**/*` で、範囲の中に YAML の文書の行が該当する `docs/x.yaml` と、`.gitignore` が無視する `docs/out.log` がある Git の配信元
+        mock: なし
+        expected: どちらも `None`
+      - name: test_classify_path_when_tracked_but_ignored
+        case: 正常
+        summary: Git が管理するファイルは、無視のパターンに該当しても除外しない
+        condition: '`.gitignore` のパターンに該当し、`git add --force` で追加した `docs/a.log` がある Git の配信元'
+        mock: なし
+        expected: '`None` でない'
+      - name: test_classify_path_when_symlinked_folder
+        case: 正常
+        summary: シンボリックリンクのフォルダの下は対象外
+        condition: '`docs/` を指すシンボリックリンク `link/` の下の `link/a.md`。管理用の YAML の範囲は `**/*`'
+        mock: なし
+        expected: '`None`'
+      - name: test_classify_path_when_other_folder_exists
+        case: 正常
+        summary: 書き込んだパスの親以外のフォルダを読み込まない
+        condition: 親でないフォルダ `other/` にファイルがある配信元で `docs/a.md` を判定する
+        mock: '`os.scandir`（開いたフォルダを記録して本物を呼ぶもの）・`os.walk`（呼ばれたら失敗するもの）'
+        expected: 開いたフォルダが配信元の直下と `docs` のみで、`os.walk` が呼ばれない
+    callees:
+      - MOD-173#data_models[JudgeTask]
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 書き込んだパスのみの Git の無視の判定 | ignored・無視 | `git.py` の `is_ignored` | 既存を使用する |
+    | 範囲の判定 | unindexed・範囲 | `loader.py` の `unindexed_files` | 既存を使用する |
+    | 親のフォルダからの管理用の YAML の収集 | collect・walk・列挙 | `loader.py` の `collect_files`（指定したパスの全てを照合する）・`indexable.py` の `walk_files`（配下を全てたどる） | 別に新規作成する。どちらも配下の列挙が前提で、親のフォルダの直下のみを読み込む役割の既存が無い |
+refs:
+  - to: IF-35
+    item: constraints[調べるファイル]
+    type: requires
+    when: 調べるファイルの範囲を変える際に、インターフェース定義の制約と一致するかを確認する。
+  - to: IF-17
+    type: references
+    when: 管理用の YAML の範囲の判定を変える際に、載せるファイルの一覧と同じ判定かを確認する。
+visibility: internal
+tags:
+  - name: topic:通知
+    main: true
+  - name: topic:メタデータ
+  - name: topic:性能

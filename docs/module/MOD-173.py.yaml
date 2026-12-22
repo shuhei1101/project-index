@@ -63,6 +63,76 @@ data_models:
         title: 文面
         type: str
         description: '`notices` が空なら空文字'
+  - name: JudgeTask
+    title: 判定の依頼
+    container: project_index/features/post_write/types.py
+    usecase: 書き込みの後の通知
+    role: DTO
+    summary: 判定の子プロセスへ指定する、パス 1 件とその配信元の設定
+    description: '`pydantic.BaseModel`。1 行の JSON で受け渡す。子プロセスは設定を保持しないため、設定の再読み込みの後の依頼は新しい設定で判定する。`documents` は `schema_path` の名前で書き出し、名前で読み込む。'
+    properties:
+      - name: path
+        title: パス
+        type: str
+        description: 書き込んだファイルの絶対パス
+      - name: source
+        title: 配信元の ID
+        type: str
+        description: パスを含む最初の配信元
+      - name: base
+        title: 基準のフォルダ
+        type: Path
+        description: 文書の相対パスを解くフォルダ。ワークツリーの中なら、ワークツリーの側のフォルダ
+      - name: relative
+        title: 相対パス
+        type: str
+        description: '`base` からのパス'
+      - name: documents
+        title: 文書の行
+        type: list[DocumentTable]
+        description: 配信元の設定の `documents[]` のうち、有効な行
+      - name: config_paths
+        title: 設定ファイル
+        type: list[str]
+        description: 配信元の設定ファイルの、配信元のフォルダからのパス
+      - name: is_git
+        title: Git の配信元か
+        type: bool
+        description: 真なら、Git が無視するファイルを対象から除外する
+  - name: JudgeReply
+    title: 判定の結果
+    container: project_index/features/post_write/types.py
+    usecase: 書き込みの後の通知
+    role: DTO
+    summary: 判定の子プロセスが返却する、依頼 1 件の結果
+    description: '`pydantic.BaseModel`。1 行の JSON で受け渡す。'
+    properties:
+      - name: notice
+        title: 通知
+        type: Notice | None
+        default: None
+        description: 通知の対象でなければ `None`
+      - name: error
+        title: 例外
+        type: str | None
+        default: None
+        description: 判定で例外が出た場合のスタックトレース
+  - name: JudgeOutcome
+    title: 要求の判定の結果
+    container: project_index/features/post_write/types.py
+    usecase: 書き込みの後の通知
+    role: 値
+    summary: 1 回の要求の全てのパスの判定をまとめたもの
+    description: '`dataclass(frozen=True, slots=True)`。'
+    properties:
+      - name: notices
+        title: 通知
+        type: list[Notice]
+        description: 通知の対象に該当したパスの判定（依頼の順）
+      - name: failed
+        title: 失敗の有無
+        type: bool
+        description: 判定できなかったパスが 1 件でもあれば真
 constants:
   - name: NOTICE_PROMPT_ID
     title: 文面のプロンプトの ID

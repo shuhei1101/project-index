@@ -23,9 +23,15 @@ functions:
       2. 要求ごとに、本文を `PostWriteRequest.model_validate` で検証する
          - 検証に失敗した場合、違反を `{キー}: {理由}` にして `ValidationFailedError` を送出する
       3. 配信元の一覧が読み込み中（`handlers.registry.loading`）なら、`notices` を空・`additional_context` を空文字にして返す（以降の手順は実行しない）
-      4. 要求の記録の範囲（`handlers.slots.request("post_write", sources=source_ids_of(paths, served), executor="post_write")`）の中で、書き込みの後の通知の判定を 書き込みの後の通知の判定の実行スロット（`handlers.slots.try_run_post_write`） で呼び、応答にする
-         - `None`（実行スロットが全て使用中）なら、`notices` を空・`additional_context` を空文字にして返す
-      5. 配線済みの関数を引数 `handlers: HandlersDep`（[配線済みの関数の依存](id:MOD-271#constants[HandlersDep])）で受け取る
+      4. 判定の依頼を作り（`build_tasks`）、要求の記録の範囲（`handlers.slots.request("post_write", sources=依頼の配信元の ID を重なりを除いて並べたもの, executor="post_write")`）に入る。以降の手順は、この範囲の中で実行する
+      5. 依頼のうち、未通知のパス（`handlers.notified.filter_new`）のもののみを残す
+      6. 依頼の判定（`judge_tasks`）と、接続の切断の待ち（`Request.receive` が `http.disconnect` を返却するまで待つ）を別々のタスクで始め、どちらかの完了を待つ
+      7. 判定が完了した場合、`await asyncio.sleep(0)` でイベントループへ 1 回制御を戻す（判定の完了と同時に届いた切断を、切断の待ちのタスクに受け取らせる）
+      8. 切断の待ちが完了していれば、判定のタスクを取り消して終了を待ち、記録の `outcome` を `cancelled` にして、`notices` を空・`additional_context` を空文字にして返却する（通知済みの記録に追加しない。以降の手順は実行しない）
+      9. 判定に失敗があれば、記録の `outcome` を `error` にする
+      10. 通知の応答を作って返却する（`build_response`）。手順 7 の後は `await` を挟まない
+      11. 範囲を抜ける際は、例外の場合も、残っているタスクを取り消して終了を待つ
+      12. 配線済みの関数を引数 `handlers: HandlersDep`（[配線済みの関数の依存](id:MOD-271#constants[HandlersDep])）で受け取る
     exceptions:
       - name: ValidationFailedError
         condition: '`session_id` が無い、`paths` が空、型が違う'
@@ -50,16 +56,37 @@ functions:
         mock: なし
         expected: 422 の Problem Details で `paths` の違反を含む
         exception: 入力の違反
-      - name: test_build_post_write_router_when_slots_full
+      - name: test_build_post_write_router_when_notified
         case: 正常
-        summary: 判定の実行スロットが埋まっていれば通知しない
-        condition: '`slots.try_run_post_write` が `None` を返す'
-        mock: 実行スロット（`try_run_post_write` だけを差し替えた偽物）
-        expected: 200 で `notices` が空・`additional_context` が空文字、通知済みの記録が増えない
+        summary: 通知済みのパスを判定しない
+        condition: '`docs/a.md` を通知済みの記録に入れてから送信する'
+        mock: 判定の子プロセスの一式（呼ばれた依頼を記録する偽物）
+        expected: 200 で `notices` が空、判定が呼ばれない
+      - name: test_build_post_write_router_when_judge_failed
+        case: 正常
+        summary: 判定に失敗したパスを通知せず、記録の結果を error にする
+        condition: '`docs/a.md` と `docs/b.md` を送信し、`docs/a.md` の判定で `JudgeFailedError` が出る'
+        mock: 判定の子プロセスの一式（`docs/a.md` で例外を出す偽物）
+        expected: 200 で `notices` が `docs/b.md` のみ。通知済みの記録に `docs/a.md` が無く、要求の記録のログに `error` が入る
+      - name: test_build_post_write_router_when_disconnected
+        case: 正常
+        summary: 判定の途中で切断されたら、残りを判定せず、記録しない
+        condition: '`docs/a.md` と `docs/b.md` を送信し、`docs/a.md` の判定を止めたまま `http.disconnect` を返却する'
+        mock: 判定の子プロセスの一式（合図まで待つ偽物）・ASGI の `receive`（本文の後に、合図で `http.disconnect` を返却する偽物）
+        expected: '`docs/b.md` の判定が呼ばれず、通知済みの記録が増えない。要求の記録のログに `cancelled` が入る'
+      - name: test_build_post_write_router_when_disconnected_on_judged
+        case: 正常
+        summary: 判定の完了と同時に切断されたら、記録しない
+        condition: 判定の偽物が、結果を返却する直前に `http.disconnect` の合図を出す
+        mock: 判定の子プロセスの一式（合図を出してから返却する偽物）・ASGI の `receive`（本文の後に、合図で `http.disconnect` を返却する偽物）
+        expected: '`notices` が空で、通知済みの記録が増えない。要求の記録のログに `cancelled` が入る'
     callees:
-      - MOD-175#functions[judge_post_write]
-      - MOD-175#functions[source_ids_of]
-      - MOD-236-1#classes[ExecutionSlots].methods[try_run_post_write]
+      - MOD-175#functions[build_tasks]
+      - MOD-175#functions[judge_tasks]
+      - MOD-175#functions[build_response]
+      - MOD-174#classes[NotifiedStore].methods[filter_new]
+      - MOD-417-2#classes[JudgePool].methods[judge]
+      - MOD-236-1#classes[ExecutionSlots].methods[request]
 refs:
   - to: IF-35
     type: requires
