@@ -5,12 +5,12 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 import pytest
-from project_index.features.documents.parse_database import ParseDatabase
-from project_index.features.documents.parse_reader import ParseReader
-from project_index.features.documents.parse_store import ParseStore
 
 from project_index.features.documents.cache_ledger import CacheLedger
 from project_index.features.documents.pages import find_page
+from project_index.features.documents.parse_database import ParseDatabase
+from project_index.features.documents.parse_reader import ParseReader
+from project_index.features.documents.parse_store import ParseStore
 from project_index.features.documents.revision_cache import RevisionCache
 from project_index.features.documents.revision_pages import find_revision_page
 from project_index.features.documents.store import DocumentStore
