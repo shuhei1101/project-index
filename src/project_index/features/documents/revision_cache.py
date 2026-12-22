@@ -20,6 +20,7 @@ from project_index.features.documents.parse_reader import LOAD_WAIT_SEC, ReadIte
 from project_index.features.documents.parsed import ParsedFile
 from project_index.features.documents.types import Document, LoadProblem
 from project_index.features.history.blob import BlobReader
+from project_index.features.history.types import SYMLINK_MODE
 from project_index.integrations.git import run_git
 from project_index.shared.lru import LruDict
 
@@ -36,8 +37,6 @@ if TYPE_CHECKING:
 
 # 保持する commit のファイルの一覧の数（超えたら最も前に使用したものから捨てる）
 TREE_KEEP = 20
-# `git ls-tree` のシンボリックリンクのモード
-_SYMLINK_MODE = "120000"
 
 # (repo_root, 配信元の ID, repo_root からのパス, 文書の行の ID, 文書の行の定義のハッシュ)
 type _RevisionKey = tuple[Path, str, str, str, str]
@@ -195,7 +194,7 @@ class RevisionCache:
             if kind != "blob":
                 continue
             # シンボリックリンクは、リンク先を解いてから持つ
-            if mode == _SYMLINK_MODE:
+            if mode == SYMLINK_MODE:
                 links[path] = sha
                 continue
             blobs[path] = sha

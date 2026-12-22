@@ -8,6 +8,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, cast
 
 from project_index.features.history.query import file_entry, read_file_at
+from project_index.features.history.types import SYMLINK_MODE
 from project_index.features.sources.config_check import SCRIPT_TABLES
 from project_index.integrations.git import GitError
 from project_index.shared.child_process import ScriptNotFoundError, check_runnable
@@ -16,8 +17,6 @@ from project_index.shared.errors import Violation
 if TYPE_CHECKING:
     from project_index.features.sources.types import ScriptEntry, SourceConfig
 
-# git の木のシンボリックリンクのモード
-SYMLINK_MODE = "120000"
 # シンボリックリンクを解く回数の上限（Linux のパスの解決と同じ）
 LINK_DEPTH_MAX = 40
 

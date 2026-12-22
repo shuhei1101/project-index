@@ -7,6 +7,7 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from project_index.features.history.query import file_entry
+from project_index.features.history.types import SYMLINK_MODE
 from project_index.features.read.types import RawFile
 from project_index.shared.errors import FileTooLargeError, SourceFileNotFoundError
 
@@ -22,8 +23,6 @@ RAW_FILE_MAX_BYTES = 104_857_600
 OCTET_STREAM = "application/octet-stream"
 # gzip で圧縮したファイルの `Content-Type`（展開した後の種類にしない）
 GZIP = "application/gzip"
-# `git ls-tree` のシンボリックリンクのモード
-_SYMLINK_MODE = "120000"
 # 範囲の外部を指す・Git の管理の区切り
 _REJECTED_SEGMENTS = frozenset({"", ".", "..", ".git"})
 # 端末の `mime.types` を読まず、Python の既定の表だけを持つ対応表（端末によって種類を変えない）
@@ -88,7 +87,7 @@ def _read_git(
     prefix = PurePosixPath(source.root.relative_to(repo_root).as_posix())
     entry = file_entry(repo_root, commit, str(prefix.joinpath(*parts)))
     # 無い・フォルダ・サブモジュール・シンボリックリンクは無いファイルとして断る
-    if entry is None or entry.kind != "blob" or entry.mode == _SYMLINK_MODE or entry.size is None:
+    if entry is None or entry.kind != "blob" or entry.mode == SYMLINK_MODE or entry.size is None:
         raise _not_found(path)
     if entry.size > max_bytes:
         raise _too_large(path, max_bytes, entry.size)
