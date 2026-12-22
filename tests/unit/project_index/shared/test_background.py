@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from project_index.shared.background import BackgroundGate
+from project_index.shared.background import URGENT_POLL_SEC, BackgroundGate
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -243,3 +243,49 @@ def test_background_gate_yield_unit_when_foreground_active() -> None:
     # 検証
     assert max(seen) == 1
     assert slept == [pytest.approx(9.0)] * 6
+
+
+def test_background_gate_unit_when_urgent_while_resting() -> None:
+    """休む間に要求が待ち始めたら、休みを終える（正常系）。"""
+    # 準備
+    clock = _FakeClock()
+    slept: list[float] = []
+    gate = BackgroundGate(clock=clock, sleep=slept.append)
+
+    def work() -> None:
+        # 2 回休んだ後に、要求が待ち始める
+        with gate.background(), gate.unit(urgent=lambda: len(slept) >= 2):
+            clock.advance(1.0)
+
+    # 実行
+    with gate.foreground():
+        _run_in_thread(work)
+    # 検証
+    assert slept == [URGENT_POLL_SEC, URGENT_POLL_SEC]
+
+
+def test_background_gate_unit_when_urgent_while_waiting() -> None:
+    """ほかの 1 件を待つ間に要求が待ち始めたら、重ねて進める（正常系）。"""
+    # 準備
+    gate, _, slept = _gate()
+    holding = threading.Event()
+    finished = threading.Event()
+
+    def hold() -> None:
+        with gate.background(), gate.unit():
+            holding.set()
+            finished.wait(timeout=5)
+
+    def work() -> None:
+        with gate.background(), gate.unit(urgent=lambda: True):
+            finished.set()
+
+    holder = threading.Thread(target=hold)
+    holder.start()
+    holding.wait(timeout=5)
+    # 実行
+    _run_in_thread(work)
+    holder.join(timeout=10)
+    # 検証
+    assert finished.is_set()
+    assert slept == []

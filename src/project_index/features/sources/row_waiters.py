@@ -103,16 +103,18 @@ class RowWaiters:
     ) -> Callable[[], contextlib.AbstractContextManager[None]]:
         """行の読み込みの 1 件を包む文脈を返す関数を作る（要求が待つ行は休ませない）。"""
 
+        def requested() -> bool:
+            with self._lock:
+                return index in self._requested
+
         @contextlib.contextmanager
         def unit() -> Generator[None]:
-            with self._lock:
-                requested = index in self._requested
             # 要求が待っている行: 休まずに読み込む
-            if requested:
+            if requested():
                 yield
                 return
-            # 要求が待っていない行: 要求の応答中だけ 1 件ずつ進めて休む
-            with gate.background(), gate.yield_unit():
+            # 要求が待っていない行: 要求の応答中だけ 1 件ずつ進めて休み、要求が待ち始めたら休みを終える
+            with gate.background(), gate.yield_unit(urgent=requested):
                 yield
 
         return unit

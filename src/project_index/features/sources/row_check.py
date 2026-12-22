@@ -61,10 +61,10 @@ def _schema_violation(
         return found if found is not None else _check_schema_file(read_text, key_path, value)
     # オブジェクトはほかの配信元のリビジョンのスキーマを読む
     try:
-        schema = read_ref(SchemaRef.model_validate(value)).schema
+        found = read_ref(SchemaRef.model_validate(value))
     except SchemaRefError as error:
         return Violation(path=key_path, rule=error.rule)
-    return _check_schema(key_path, schema)
+    return _check_schema(key_path, found.schema, found.schema_hash)
 
 
 def row_violations(
@@ -115,7 +115,8 @@ def _search_exclude_violations(
 
 def _check_schema_file(read_text: ReadText, key_path: str, relative: str) -> Violation | None:
     """スキーマのファイルが JSON Schema（Draft 2020-12）として正しいかを確かめる。"""
-    return _check_schema(key_path, load_yaml(read_text(relative) or ""))
+    schema = load_yaml(read_text(relative) or "")
+    return _check_schema(key_path, schema, typed_hash(schema))
 
 
 # スキーマの内容のハッシュ → `check_schema` の違反の理由（違反が無ければ `None`）。内容だけで決まるので捨てない
@@ -149,9 +150,9 @@ def take_schema_results() -> dict[str, str | None]:
         return results
 
 
-def _check_schema(key_path: str, schema: object) -> Violation | None:
+def _check_schema(key_path: str, schema: object, schema_hash: str) -> Violation | None:
     """スキーマが JSON Schema（Draft 2020-12）として正しいかを確かめる（同じ内容の結果は使い回す）。"""
-    key = typed_hash([_JSONSCHEMA_VERSION, schema])
+    key = typed_hash([_JSONSCHEMA_VERSION, schema_hash])
     with _checked_lock:
         found = key in _checked
         rule = _checked.get(key)

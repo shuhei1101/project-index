@@ -468,6 +468,30 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T17:50:33.609181+00:00'
+  - page: docs/module/MOD-94.py.yaml
+    new: false
+    change: ワークツリーの読み込みの間を、要求の応答中として数える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:12:07.207442+00:00'
+  - page: docs/module/MOD-124.py.yaml
+    new: false
+    change: 読んだスキーマにハッシュを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:12:07.207442+00:00'
+  - page: docs/module/MOD-147-1.py.yaml
+    new: false
+    change: 要求が待ち始めた 1 件の休みを終える引数を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:12:07.207442+00:00'
+  - page: docs/module/MOD-356-18.py.yaml
+    new: false
+    change: 要求が待ち始めた行の休みを終える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:12:07.207442+00:00'
 scope_out:
   - item: Rust などへの書き直し
     reason: Issue で見送りと決めている。同じ内容を何度も解析する構造を修正すれば、重い処理は C で実装された SQLite に任せられる

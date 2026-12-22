@@ -111,8 +111,10 @@ classes:
         process: |-
           1. 今のスレッドが裏の処理のスレッドでない場合、呼び出し側の処理だけを実行して終える
           2. `_turn` を取る（他の裏の処理の 1 件と休みが終わるまで待つ）
+             - `urgent` がある場合、`URGENT_POLL_SEC` 秒ごとに確認し、`True` になったら `_turn` を取らずに呼び出し側の処理を実行して終える（休まない）
           3. `clock` で測りながら呼び出し側の処理を実行する
           4. 入れ子の一番外の 1 件で、応答中の要求が 1 つ以上あれば、かかった時間 × `(1 - BACKGROUND_SHARE) / BACKGROUND_SHARE` 秒だけ `sleep` で休む（例外のときは休まない）
+             - `urgent` がある場合、`URGENT_POLL_SEC` 秒ずつ休み、`urgent` が `True` になるか、応答中の要求が無くなった時点で終える
           5. `_turn` を放す
         unit_tests:
           - name: test_background_gate_unit_when_foreground_active
@@ -145,6 +147,26 @@ classes:
             condition: 2 つのスレッドがそれぞれ `background` の中で、実行中の数を数える `unit` を 20 回ずつ実行する
             mock: なし
             expected: 実行中の数の最大が 1
+          - name: test_background_gate_unit_when_urgent_while_resting
+            case: 正常
+            summary: 休む間に要求が待ち始めたら、休みを終える
+            condition: '`foreground` の中で、`clock` を 1 秒進める処理を、休みが 2 回呼ばれた後に `True` を返却する `urgent` を指定した `unit` で実行する'
+            mock: 時計と休み（偽物。休みは渡された秒数を記録する）
+            expected: 休みが `URGENT_POLL_SEC` 秒で 2 回のみ呼ばれる
+          - name: test_background_gate_unit_when_urgent_while_waiting
+            case: 正常
+            summary: ほかの 1 件を待つ間に要求が待ち始めたら、重ねて進める
+            condition: 1 つ目のスレッドが `unit` の中で 2 つ目の合図を待ち、2 つ目のスレッドが、`True` を返却する `urgent` を指定した `unit` で合図を出す
+            mock: 休み（偽物）
+            expected: 1 つ目の 1 件の終了を待たずに合図が出て、休みが呼ばれない
+        args:
+          - name: urgent
+            title: 急ぐか
+            type: Callable[[], bool] | None
+            required: false
+            passing: keyword
+            description: 要求がこの 1 件の結果を待ち始めたら `True` を返却する関数。`None` は、排他と休みを最後まで待つ
+            default: None
       - name: active
         title: 要求の応答中か
         kind: メソッド
@@ -215,7 +237,7 @@ classes:
         process: |-
           1. 今のスレッドが裏の処理のスレッドでない場合、呼び出し側の処理だけを実行して終える
           2. 応答中の要求が無い（`active` が `False`）場合、排他を取らずに呼び出し側の処理を実行して終える（1 件の途中で応答が始まっても休まない）
-          3. 応答中の要求がある場合、`unit` と同じく実行する（`_turn` を取り、測りながら実行し、1 件の後に休む）
+          3. 応答中の要求がある場合、`urgent` を指定した `unit` と同じく実行する（`_turn` を取り、測りながら実行し、1 件の後に休む）
         unit_tests:
           - name: test_background_gate_yield_unit_when_idle
             case: 正常
@@ -229,6 +251,14 @@ classes:
             condition: '`foreground` の中で、2 つのスレッドがそれぞれ `background` の中で、実行中の数を数えて `clock` を 1 秒進める処理を `yield_unit` で 3 回ずつ実行する'
             mock: 時計と休み（偽物。休みは渡された秒数を記録する）
             expected: 実行中の数の最大が 1 で、休みが 9 秒で 6 回呼ばれる
+        args:
+          - name: urgent
+            title: 急ぐか
+            type: Callable[[], bool] | None
+            required: false
+            passing: keyword
+            description: '`unit` に渡す関数'
+            default: None
 constants:
   - name: BACKGROUND_SHARE
     title: 応答中の裏の処理の時間の割合
@@ -236,6 +266,12 @@ constants:
     usecase: 共通
     summary: 要求の応答中に、裏の検査と書き出しが合わせて使用する時間の割合の上限
     value: '0.1'
+  - name: URGENT_POLL_SEC
+    title: 要求の待ちを確認する間隔
+    container: project_index/shared/background.py
+    usecase: 共通
+    summary: 要求が待ち始めたかを、排他を待つ間と休む間に確認する間隔の秒数。確認は変数の参照のみで、待ち始めてから進めるまでの遅れを、検索の待ち時間の目標値（3 秒）に対して無視できる長さにする
+    value: '0.05'
 test_files:
   - tests/unit/project_index/shared/test_background.py
 refs:
