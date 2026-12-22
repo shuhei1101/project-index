@@ -1,0 +1,14 @@
+GitHub Pages の配信の停止:
+  説明: GitHub Pages のサイトを GitHub の API で削除し、公開サイト（https://shuhei1101.github.io/project-index/）の配信を停止する。マージの後に停止すると、除外の設定が無い `docs/` がビルドされて内部の文書が公開サイトに出るため、マージの前に実施する。切り戻しでは、develop に `docs/_config.yml` があることを確認してから、配信元を develop の `docs/` にしてサイトを再作成する。`docs/_config.yml` が無ければ、再作成せずに失敗にする
+  タグ: [公開サイト, 設定の変更]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 'GitHub の API `repos/shuhei1101/project-index/pages` が 404 を返す'
+  状態: todo
