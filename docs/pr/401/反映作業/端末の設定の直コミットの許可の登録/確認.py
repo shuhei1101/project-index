@@ -11,26 +11,18 @@ import common  # noqa: E402
 
 def main() -> int:
     """観測した値を出し、どれかが合わなければ 1 を返却する。"""
-    status, body = common.request("GET", "/settings/sources")
-    row = common.api_row(body) if status == common.HTTP_OK else None
-    if row is None:
-        print("端末の設定の API: failed")
-        print(
-            f"GET /settings/sources: {status}（{common.TARGET} の行が無いか応答が 200 でない）",
-            file=sys.stderr,
-        )
-        return 1
-    actual = common.write_api_kinds(row)
-    failed = False
-    ok = common.KIND in actual
-    print(f"{common.TARGET} の writeApiKinds: {'ok' if ok else 'failed'}（{actual}）")
-    failed = failed or not ok
+    try:
+        _, row = common.fetch()
+    except RuntimeError as error:
+        return common.fail("端末の設定の API", str(error))
+    kinds = common.write_api_kinds(row)
+    registered = common.KIND in kinds
+    print(f"{common.TARGET} の writeApiKinds: {'ok' if registered else 'failed'}（{kinds}）")
     # 配信を続けているか
     served = row.get("status")
-    ok = served == "serving"
-    print(f"{common.TARGET} の状態: {'ok' if ok else 'failed'}（{served}）")
-    failed = failed or not ok
-    return 1 if failed else 0
+    serving = served == "serving"
+    print(f"{common.TARGET} の状態: {'ok' if serving else 'failed'}（{served}）")
+    return 0 if registered and serving else 1
 
 
 if __name__ == "__main__":

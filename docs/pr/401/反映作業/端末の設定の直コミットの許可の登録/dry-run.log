@@ -1,3 +1,9 @@
 前提確認: failed
 /home/shuhei2441/repo/project-index/.claude/worktrees/develop/project-index.yaml の direct_commit.kinds に rule_index がありません
-(終了コード 1)
+（終了コード 1。develop の worktree に、この作業 PR の変更がまだ無いマージの前の前提）
+
+--- 以下は、配信元の設定（CONFIG）を作業ブランチの project-index.yaml に置き換えた一時のコピーの dry-run
+前提確認: ok
+project-index の write_api_kinds: ['architecture', 'nonfunctional', 'scenario', 'interface', 'module', 'config', 'api', 'library', 'test_procedure', 'dev_command', 'layout', 'glossary', 'index', 'agent', 'mcp_server', 'launch', 'agent_flow', 'llm_call', 'evaluation', 'eval_criterion', 'eval_case', 'files_guide', 'src', 'tests', 'plugin', 'docs_folder', 'repo', 'root', 'prompts'] → ['architecture', 'nonfunctional', 'scenario', 'interface', 'module', 'config', 'api', 'library', 'test_procedure', 'dev_command', 'layout', 'glossary', 'index', 'agent', 'mcp_server', 'launch', 'agent_flow', 'llm_call', 'evaluation', 'eval_criterion', 'eval_case', 'files_guide', 'src', 'tests', 'plugin', 'docs_folder', 'repo', 'root', 'prompts', 'rule_index']
+直コミットできる種類の登録: changed
+（終了コード 0）

@@ -11,33 +11,16 @@ import common  # noqa: E402
 
 def main() -> int:
     """1 行の変更で rule_index を除いた write_api_kinds を送信する。"""
-    status, body = common.request("GET", "/settings/sources")
-    row = common.api_row(body) if status == common.HTTP_OK else None
-    if row is None:
-        print("直コミットできる種類の戻し: failed")
-        print(
-            f"GET /settings/sources: {status}（{common.TARGET} の行が無いか応答が 200 でない）",
-            file=sys.stderr,
-        )
-        return 1
-    current = common.write_api_kinds(row)
-    if common.KIND not in current:
-        print("直コミットできる種類の戻し: skipped")
-        return 0
-    kinds = [kind for kind in current if kind != common.KIND]
-    status, result = common.request(
-        "PATCH",
-        f"/settings/sources/{common.TARGET}",
-        {
-            "expectedVersion": body["version"],
-            "source": {"direct_commit": {"write_api_kinds": kinds}},
-        },
-    )
-    if status != common.HTTP_OK:
-        print("直コミットできる種類の戻し: failed")
-        print(f"PATCH /settings/sources/{common.TARGET}: {status} {result}", file=sys.stderr)
-        return 1
-    print("直コミットできる種類の戻し: changed")
+    step = "直コミットできる種類の戻し"
+    try:
+        version, row = common.fetch()
+        if common.KIND not in common.write_api_kinds(row):
+            print(f"{step}: skipped")
+            return 0
+        common.apply_kinds(version, row, common.without_kind)
+    except RuntimeError as error:
+        return common.fail(step, str(error))
+    print(f"{step}: changed")
     return 0
 
 
