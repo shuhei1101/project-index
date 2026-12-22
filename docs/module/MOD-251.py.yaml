@@ -57,4 +57,20 @@ functions:
     returns:
       type: list[tuple[WriteResultItem, DocumentTable]]
       description: 同じ配信元のほかの文書の、改名前の ID・パスを指す箇所を書き換える
+    process: |-
+      1. 改名前の ID かファイル名を含む文書ごとに、[期限の確認](id:MOD-244#classes[WriteSession].methods[check_deadline]) をしてから、参照を書き換える。1 ファイル 1 文書の文書は検査して記録し、`records` の要素は書き換えを入れ物に当てて書き出しを後へ回す
+      2. `records` のファイルは、入れ物を 1 回だけ書き出し、書き換えた要素ごとに期限の確認をしてから、検査して記録する
+    unit_tests:
+      - name: test_rewrite_referrers_when_deadline_passed
+        case: 異常
+        summary: 参照元の書き換えの途中で期限を過ぎたら止める
+        condition: 改名する文書を参照する 1 ファイル 1 文書の文書が 3 件。書き込みの期限は、1 件目の記録の後に残りの時間が 0 になる
+        mock: 文書の検査（偽物）・時計（偽物）
+        expected: '`WriteDeadlineExceededError` が伝わり、2 件目と 3 件目が記録されない'
+      - name: test_rewrite_referrers_when_deadline_passed_in_records
+        case: 異常
+        summary: '`records` の要素の記録の途中で期限を過ぎたら止める'
+        condition: 改名する文書を参照する、同じ管理用の YAML の要素が 2 件。書き込みの期限は、要素 1 件の記録の後に残りの時間が 0 になる
+        mock: 文書の検査（偽物）・時計（偽物）
+        expected: '`WriteDeadlineExceededError` が伝わり、2 件目の要素の検査を呼ばない'
 visibility: internal

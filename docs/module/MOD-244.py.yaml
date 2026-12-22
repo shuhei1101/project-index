@@ -88,7 +88,7 @@ classes:
         title: ファイルと種類 → 文書の ID
         type: dict[tuple[str, str], list[str]]
         default: dict[tuple[str, str], list[str]]()
-        description: 配信元の直下からのファイルのパスと種類の ID → `docs` にある文書の ID。内容の記録（`commit`）が、差し替える文書を引くために持つ
+        description: 配信元の直下からのファイルのパスと種類の ID → `docs` にある文書の ID。`docs` を読み込んだ時点（`__post_init__`）で全ての文書から作成し、`commit` と `restore` で更新する。内容の記録（`commit`）が、差し替える文書を引くために持つ
     kind: クラス
     methods:
       - name: source_id
@@ -257,6 +257,12 @@ classes:
             condition: 文書 a のファイルを文書 x に差し替えてから `restore` し、同じファイルを文書 y に差し替える
             mock: なし
             expected: '`docs` が y のみ'
+          - name: test_commit_when_id_changes
+            case: 正常
+            summary: 作業状態を作成した直後の記録で、ID が変わる文書に差し替える
+            condition: 文書 a を読み込んで作成した直後の作業状態で、a のファイルを ID が異なる文書 c の内容にする
+            mock: なし
+            expected: '`docs` が c のみで、a が残らない'
       - name: snapshot
         title: 作業状態の控え
         summary: 操作の前の状態を返却する（失敗した操作の変更を戻すため）
@@ -306,6 +312,35 @@ classes:
             condition: '`bodies` 1 件・`pending` 1 件'
             mock: '`replace_files`（1 回目に `OSError` を送る）'
             expected: '`OSError` が伝わり、`pending` のファイルは変わらない'
+      - name: check_deadline
+        title: 期限の確認
+        summary: 書き込みの期限を過ぎていれば、件数を分けるか時間を置いて再実行する案内を添えて超過を送出する
+        kind: メソッド
+        scope: public
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `deadline` が無いか残りの時間があれば何もしない
+          2. 残りの時間が 0 の場合、次の手順を `SPLIT_OR_RETRY_STEP` にした `deadline.exceeded` の例外を送出する
+        exceptions:
+          - name: WriteDeadlineExceededError
+            condition: 書き込みの期限を過ぎている
+            message: '`書き込みの期限（{秒数} 秒）を超えたため、ファイルを書き換えずに止めました（経過 {秒数} 秒）`'
+        unit_tests:
+          - name: test_check_deadline
+            case: 正常
+            summary: 期限の前と、期限を持たない作業状態では送出しない
+            condition: 残りの時間がある期限と、期限なし
+            mock: なし
+            expected: どちらも送出しない
+          - name: test_check_deadline_when_passed
+            case: 異常
+            summary: 期限を過ぎている
+            condition: 残りの時間が 0 の期限
+            mock: なし
+            expected: '`WriteDeadlineExceededError` で、`next_steps` が `SPLIT_OR_RETRY_STEP` の 1 件'
+            exception: 書き込みの期限を過ぎている
 functions:
   - name: check_version
     title: バージョンの確かめ
@@ -666,3 +701,18 @@ functions:
       type: Document
       description: ファイルから組み立てた文書のうち、操作の対象を選ぶ
 visibility: internal
+constants:
+  - name: SPLIT_OR_RETRY_STEP
+    title: 操作の途中の期限の超過の次の手順
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    summary: 操作の適用の途中で書き込みの期限を過ぎた場合に、例外へ添える次の手順
+    value: '"1 回の操作の件数を分けるか、時間を置いてから再実行してください"'
+notes:
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | ファイルと種類 → 文書の ID（`file_ids`） | パスごとの索引・keys_by_path・file_ids | 文書のストアの file_cache.py の `_keys_by_path`（絶対パス → キャッシュのキー） | 別に新規作成。file_cache.py はディスクのファイルのキャッシュを捨てるための索引で、書き込む前の作業状態を持たない |
+    | 期限の確認（`check_deadline`）と次の手順（`SPLIT_OR_RETRY_STEP`） | 期限の確認・deadline.check・check_before_write | [deadline.py](id:MOD-129) の `Deadline.check`（検査のスクリプトの所要時間の確認を案内する）、[dispatch.py](id:MOD-254) の `check_before_write`（`CallLimits` を受ける） | `Deadline.exceeded` を使用して新規作成。操作の途中の超過は検査のスクリプトが原因とは限らず、案内が違う。操作・削除・置換・改名の 4 つのファイルで使用するため、期限を持つ作業状態のメソッドにする |

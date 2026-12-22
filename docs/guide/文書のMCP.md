@@ -654,7 +654,7 @@ Git 管理外の配信元と `storage.type: disk` の配信元では、種類の
 | DeleteNotAllowedError | Git 管理外の配信元か `storage.type: disk` の配信元で、種類の `documents[].writable` が削除を許していない | 種類の ID と `documents[].writable` のパス |
 | ReadOnlyKindError | 操作か削除の対象が `documents[].sqlite` の行の種類の文書（直コミットを許可していても断る） | 種類の ID・該当する操作か対象の位置・書き込みはデータを持つアプリで行う旨 |
 | LastReadNotFoundError | `list_changes` の `from` を省いたが、この会話で本文を読んだ記録が無い | `from` を渡すこと |
-| WriteDeadlineExceededError | `write_docs`・`delete_docs` で、ファイルを書き換える前に端末の設定の `write_deadline_sec` を過ぎた（直コミットで、リモートからの取得を期限で止めた場合と、プッシュを断られた後のやり直しで期限を過ぎた場合を含む） | 書き込みの期限・経過した秒数・ファイルを書き換えていないことと、検査のスクリプトの所要時間を確かめてから再実行すること（取得を期限で止めた場合は、時間を置いてから再実行すること） |
+| WriteDeadlineExceededError | `write_docs`・`delete_docs` で、ファイルを書き換える前に端末の設定の `write_deadline_sec` を過ぎた（直コミットで、リモートからの取得を期限で止めた場合と、プッシュを断られた後のやり直しで期限を過ぎた場合を含む） | 書き込みの期限・経過した秒数・ファイルを書き換えていないことと、検査のスクリプトの所要時間を確かめてから再実行すること（取得を期限で止めた場合は時間を置いてから、操作の適用と削除の途中で止めた場合は 1 回の操作の件数を分けるか時間を置いてから再実行すること） |
 | WorktreeLoadingError | `search_docs`・`write_docs`・`delete_docs` が指すワークツリーの初めての読み込みが、端末の設定の `worktree_load_wait_sec` までに終わらない。読み込みは止めずに続ける | ワークツリーのパスと、時間を空けて同じ呼び出しを再実行すること |
 | DirectCommitNotConfiguredError | `commit` を指定したが、配信元に直コミットの設定が無い・`storage.type: disk`・許可する種類が `documents[]` に無い | 配信元の ID と理由 |
 | DirectCommitNotPermittedError | `commit` を指定したが、`cwd` が書き換わる文書の種類の直コミットを呼べる作業場所に該当しない | 該当しなかった種類 |
