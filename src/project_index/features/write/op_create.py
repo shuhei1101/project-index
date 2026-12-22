@@ -16,6 +16,7 @@ from project_index.features.write.columns import to_columns
 from project_index.features.write.ids import generate_id
 from project_index.features.write.placement import (
     new_document_path,
+    new_record_path,
     normalized_new_path,
     requested_document_path,
 )
@@ -85,29 +86,39 @@ def _requested_path(session: WriteSession, table: DocumentTable, new_path: str) 
     return path, False
 
 
+def _placement(
+    session: WriteSession, operation: CreateOp, table: DocumentTable, column_id: str | None
+) -> tuple[str, bool]:
+    """`create` の (配置先, 配列への追加か) を決める。"""
+    # 指定したパスに作る
+    if operation.new_path is not None:
+        return _requested_path(session, table, operation.new_path)
+    # records の種類: `paths` の先頭の管理用の YAML へ追加する（配置先は ID に依存しない）
+    if table.records is not None:
+        return new_record_path(table), True
+    # 1 ファイル 1 文書: `paths` の先頭と ID から決める
+    if column_id is None:
+        msg = "ID も new_path も無い文書の配置先は決められません"
+        raise RuntimeError(msg)
+    return new_document_path(table, column_id), False
+
+
 def _create_content(
     session: WriteSession,
     operation: CreateOp,
     table: DocumentTable,
-    doc_id: str,
+    column_id: str | None,
     now: datetime,
-    *,
-    path_as_id: bool = False,
 ) -> tuple[str, str, bool]:
     """`create` を当てた、(ファイルのパス, 新しい内容, 配列への追加か) を返す。
 
-    `path_as_id` が真なら、ID はファイルのパスなので ID の列に値を入れない。
+    `column_id` は ID の列に入れる値で、ID の列を持たない種類の文書では `None`。
     """
-    if operation.new_path is not None:
-        # 指定したパスに作る
-        path, append = _requested_path(session, table, operation.new_path)
-    else:
-        # `paths` の先頭から決める
-        path, append = new_document_path(table, doc_id)
+    path, append = _placement(session, operation, table, column_id)
     data = apply_operation(None, operation)
-    # ID の列を持つ文書だけ ID を入れる（ID がパスの文書は、読み込みがパスを ID にする）
-    if not path_as_id:
-        set_field(data, table.column("id"), doc_id)
+    # ID の列を持つ文書だけ ID を入れる（持たない文書は、読み込みがパスか要素の番号から ID を決める）
+    if column_id is not None:
+        set_field(data, table.column("id"), column_id)
     if writes_dates(session, table):
         stamp_dates(data, "create", now, None)
     if append:
@@ -132,11 +143,10 @@ def _create_content(
 _COMPOSING_KEYWORDS = ("allOf", "anyOf", "oneOf", "$ref")
 
 
-def _path_is_id(session: WriteSession, checker: DocumentChecker, table: DocumentTable) -> bool:
-    """種類の文書の ID がファイルのパスか（最上位の properties に ID の列が無いスキーマ）。"""
-    # records の行の new_path は要素を追加する管理用の YAML を指し、文書のパスではない。
+def _lacks_id_column(session: WriteSession, checker: DocumentChecker, table: DocumentTable) -> bool:
+    """種類の 1 文書のスキーマが ID の列を持たないか（最上位の properties に ID の列が無い）。"""
     # スキーマを持たない種類は ids.format で作る
-    if table.records is not None or table.schema_path is None:
+    if table.schema_path is None:
         return False
     schema = checker.store.row_schema(session.target, table.id)
     # 最上位でスキーマを合成する: ID の列を取り込みうるため、ID の列を持つものとして扱う
@@ -185,6 +195,29 @@ def _new_id(
     return doc_id
 
 
+def _decide_id(
+    session: WriteSession,
+    checker: DocumentChecker,
+    operation: CreateOp,
+    table: DocumentTable,
+    columns: YamlMapping,
+    created_ids: set[str],
+) -> tuple[str | None, str | None]:
+    """作る文書の (ID, ID の列に入れる値) を決める。"""
+    without_id = operation.id is None and columns.get("id") is None
+    # ID の値が無く、ID の列を持たない種類: ID の列に値を入れない
+    if without_id and _lacks_id_column(session, checker, table):
+        # records の要素: 読み込みと同じく、追加した後の要素の番号か本文のファイルのパスが ID になる
+        if table.records is not None:
+            return None, None
+        # 1 ファイル 1 文書で new_path を指定した: 正規化した new_path を ID にする
+        if operation.new_path is not None:
+            path_id = normalized_new_path(operation.new_path)
+            return _new_id(session, operation, table, columns, created_ids, path_id), None
+    doc_id = _new_id(session, operation, table, columns, created_ids)
+    return doc_id, doc_id
+
+
 def apply_create(
     session: WriteSession,
     checker: DocumentChecker,
@@ -202,19 +235,8 @@ def apply_create(
     operation = to_columns(operation, table, index=index)
     check_body(operation, table, None)
     columns = resolve_metadata(operation.data or {}, table)
-    # ID の値が無く、ID がパスの種類に new_path を指定した: 正規化した new_path を ID にする
-    path_id = (
-        normalized_new_path(operation.new_path)
-        if operation.id is None
-        and columns.get("id") is None
-        and operation.new_path is not None
-        and _path_is_id(session, checker, table)
-        else None
-    )
-    doc_id = _new_id(session, operation, table, columns, created_ids, path_id)
-    path, text, appended = _create_content(
-        session, operation, table, doc_id, now, path_as_id=path_id is not None
-    )
+    doc_id, column_id = _decide_id(session, checker, operation, table, columns, created_ids)
+    path, text, appended = _create_content(session, operation, table, column_id, now)
     body = create_body(session, operation, table, path, index)
     # 配列へ追加した文書は、配列の末尾の要素
     index_in_file = (

@@ -49,15 +49,26 @@ UPDATE_CALL = json.dumps(
     }
 )
 NO_RESTART_WAIT_SEC = 3
-NPM_DEVELOP = "install -g github:shuhei1101/mdmark#develop"
+NPM_DEVELOP = "install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop"
+NPM_V0_13_0 = "install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0"
+NPM_PREFIX = "prefix -g"
+OLD_MDMARK = "echo v0.15.0\n"
+NEW_MDMARK = "echo v0.16.0\n"
+# `--version` を持たない v0.13.0 以前の CLI
+MDMARK_WITHOUT_VERSION = "echo 'Unknown option' >&2\nexit 1\n"
 REINSTALLED_DEVELOP = {"ref": "develop", "reinstalled": True}
 
 
 @dataclass(frozen=True)
 class FakeTools:
-    """`PATH` の先頭に置いた `npm`・`mdmark` の偽物と、`npm` が受けた引数の記録。"""
+    """`PATH` の先頭に配置した `npm`・`mdmark` の偽物と、`npm` が受けた引数の記録。
+
+    `installed` は npm グローバル配置先の `mdmark`、`shadow` はそれより先に見つかる `mdmark`。
+    """
 
     log: Path
+    installed: Path
+    shadow: Path
 
     def npm_calls(self) -> list[str]:
         """`npm` が受けた引数を、呼ばれた順に 1 回 1 行で返す。"""
@@ -93,21 +104,47 @@ def fake_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[...,
     差し替えるので、端末の mdmark の CLI は見えず、同じフォルダの `uv` などは見える。
     """
 
-    def _install(*, mdmark: bool = True, npm_exit: int = 0, npm_stderr: str = "") -> FakeTools:
+    def _install(
+        *,
+        mdmark: bool = True,
+        npm_exit: int = 0,
+        npm_stderr: str = "",
+        new_mdmark: str = NEW_MDMARK,
+        shadow_mdmark: str | None = None,
+    ) -> FakeTools:
         bin_dir = tmp_path / "fake-bin"
-        bin_dir.mkdir(exist_ok=True)
-        log = tmp_path / "npm-calls.log"
+        shadow_dir = tmp_path / "shadow-bin"
+        prefix = tmp_path / "npm-prefix"
+        for folder in (bin_dir, shadow_dir, prefix / "bin"):
+            folder.mkdir(parents=True)
+        tools = FakeTools(
+            log=tmp_path / "npm-calls.log",
+            installed=prefix / "bin" / "mdmark",
+            shadow=shadow_dir / "mdmark",
+        )
+        # 偽物の npm: `prefix -g` は配置先を返却し、`install -g` は成功するときだけ mdmark を入れ替える
+        released = tmp_path / "released-mdmark"
+        _write_script(released, new_mdmark)
         stderr = f"echo '{npm_stderr}' >&2\n" if npm_stderr else ""
-        _write_script(bin_dir / "npm", f'echo "$*" >> {log}\n{stderr}exit {npm_exit}\n')
+        replace = f"cp {released} {tools.installed}\n" if npm_exit == 0 else ""
+        _write_script(
+            bin_dir / "npm",
+            f'echo "$*" >> {tools.log}\n'
+            f'if [ "$1" = prefix ]; then echo {prefix}; exit 0; fi\n'
+            f"{stderr}{replace}exit {npm_exit}\n",
+        )
         if mdmark:
-            _write_script(bin_dir / "mdmark", "exit 0\n")
+            _write_script(tools.installed, OLD_MDMARK)
+        if shadow_mdmark is not None:
+            _write_script(tools.shadow, shadow_mdmark)
         rest = [
             _without_mdmark(Path(folder), tmp_path / f"path-{index}")
             for index, folder in enumerate(os.environ.get("PATH", "").split(os.pathsep))
             if folder
         ]
-        monkeypatch.setenv("PATH", os.pathsep.join([str(bin_dir), *rest]))
-        return FakeTools(log)
+        front = [str(bin_dir), str(shadow_dir), str(prefix / "bin")]
+        monkeypatch.setenv("PATH", os.pathsep.join([*front, *rest]))
+        return tools
 
     return _install
 
@@ -180,7 +217,8 @@ def test_normal(
     }
     assert project_index_clone.head() == upstream
     assert dig(status, "structuredContent", "version") == "0.3.0"
-    assert tools.npm_calls() == [NPM_DEVELOP]
+    assert tools.npm_calls() == [NPM_DEVELOP, NPM_PREFIX]
+    assert NEW_MDMARK in tools.installed.read_text(encoding="utf-8")
 
 
 def test_normal_when_up_to_date(
@@ -216,7 +254,7 @@ def test_normal_when_up_to_date(
     assert dig(data, "commit") == head
     assert dig(data, "previous_commit") == head
     assert dig(data, "mdmark") == REINSTALLED_DEVELOP
-    assert tools.npm_calls() == [NPM_DEVELOP]
+    assert tools.npm_calls() == [NPM_DEVELOP, NPM_PREFIX]
     assert project_index_clone.head() == head
     assert started_count(state_dir) == started
     assert process.poll() is None
@@ -266,7 +304,7 @@ def test_normal_when_running_process_stale(
     assert started_head != upstream
     assert dig(status, "structuredContent", "commit") == upstream
     assert dig(status, "structuredContent", "version") == "0.3.0"
-    assert tools.npm_calls() == [NPM_DEVELOP]
+    assert tools.npm_calls() == [NPM_DEVELOP, NPM_PREFIX]
 
 
 def test_normal_when_migration_needed(
@@ -311,7 +349,7 @@ def test_normal_when_migration_needed(
     assert dig(data, "migration_needed") is True
     assert dig(data, "restarting") is False
     assert dig(data, "mdmark") == REINSTALLED_DEVELOP
-    assert tools.npm_calls() == [NPM_DEVELOP]
+    assert tools.npm_calls() == [NPM_DEVELOP, NPM_PREFIX]
     assert settings.read_text(encoding="utf-8") == before
     assert dig(status, "structuredContent", "version") == RUNNING_VERSION
     assert started_count(state_dir) == started
@@ -480,10 +518,124 @@ def test_normal_when_mdmark_reinstall_fails(
     assert dig(data, "restarting") is True
     assert dig(data, "mdmark", "ref") == "v0.13.0"
     assert dig(data, "mdmark", "reinstalled") is False
-    assert "npm install -g github:shuhei1101/mdmark#v0.13.0" in str(dig(data, "mdmark", "error"))
+    assert f"npm {NPM_V0_13_0}" in str(dig(data, "mdmark", "error"))
     assert "npm error code ENOTFOUND" in str(dig(data, "mdmark", "error"))
-    assert tools.npm_calls() == ["install -g github:shuhei1101/mdmark#v0.13.0"]
+    assert tools.npm_calls() == [NPM_V0_13_0]
     assert dig(status, "structuredContent", "version") == "0.3.0"
+
+
+def test_normal_when_mdmark_shadowed(
+    make_source: Callable[..., SourceSpec],
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    project_index_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
+    wait_until_serving: Callable[..., None],
+    call_tool: Callable[..., YamlObject],
+    started_count: Callable[[Path], int],
+    wait_for_restart: Callable[..., None],
+    fake_tools: Callable[..., FakeTools],
+) -> None:
+    """`npm` が成功しても、`PATH` で使用される CLI のバージョンが違えば、理由を応答に入れて更新と再起動を続ける（正常系）。"""
+    # 準備
+    tools = fake_tools(shadow_mdmark=OLD_MDMARK)
+    settings = write_settings(make_source("sample"))
+    state_dir = settings.parent / "state"
+    port = free_port()
+    process = start_serve_from_clone(project_index_clone.clone, settings, port)
+    wait_until_serving(process, port)
+    project_index_clone.push_upstream(project_index_clone.bump_version("0.3.0"), "bump")
+    started = started_count(state_dir)
+    # 実行
+    with httpx.Client(timeout=300) as client:
+        result = call_tool(client, port, "/_admin/mcp/", "update")
+    wait_for_restart(state_dir, port, started)
+    with httpx.Client(timeout=30) as client:
+        status = call_tool(client, port, "/_admin/mcp/", "status", format="json")
+    # 検証
+    data = as_yaml_object(result["structuredContent"])
+    error = str(dig(data, "mdmark", "error"))
+    assert result.get("isError") is not True
+    assert dig(data, "updated") is True
+    assert dig(data, "restarting") is True
+    assert dig(data, "mdmark", "ref") == "develop"
+    assert dig(data, "mdmark", "reinstalled") is False
+    assert f"{tools.shadow}・v0.15.0" in error
+    assert f"{tools.installed}・v0.16.0" in error
+    assert OLD_MDMARK in tools.shadow.read_text(encoding="utf-8")
+    assert dig(status, "structuredContent", "version") == "0.3.0"
+
+
+def test_normal_when_mdmark_version_unsupported(
+    make_source: Callable[..., SourceSpec],
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    project_index_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
+    wait_until_serving: Callable[..., None],
+    call_tool: Callable[..., YamlObject],
+    started_count: Callable[[Path], int],
+    wait_for_restart: Callable[..., None],
+    fake_tools: Callable[..., FakeTools],
+) -> None:
+    """`--version` を持たないバージョンへ入れ直しても、npm グローバル配置先と `PATH` の CLI が同じファイルなら成功にする（正常系）。"""
+    # 準備
+    tools = fake_tools(new_mdmark=MDMARK_WITHOUT_VERSION)
+    settings = write_settings(make_source("sample"), extra="mdmark_ref: v0.13.0")
+    state_dir = settings.parent / "state"
+    port = free_port()
+    process = start_serve_from_clone(project_index_clone.clone, settings, port)
+    wait_until_serving(process, port)
+    project_index_clone.push_upstream(project_index_clone.bump_version("0.3.0"), "bump")
+    started = started_count(state_dir)
+    # 実行
+    with httpx.Client(timeout=300) as client:
+        result = call_tool(client, port, "/_admin/mcp/", "update")
+    wait_for_restart(state_dir, port, started)
+    # 検証
+    data = as_yaml_object(result["structuredContent"])
+    assert dig(data, "updated") is True
+    assert dig(data, "restarting") is True
+    assert dig(data, "mdmark") == {"ref": "v0.13.0", "reinstalled": True}
+    assert tools.npm_calls() == [NPM_V0_13_0, NPM_PREFIX]
+    assert MDMARK_WITHOUT_VERSION in tools.installed.read_text(encoding="utf-8")
+
+
+def test_normal_when_mdmark_version_unavailable(
+    make_source: Callable[..., SourceSpec],
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    project_index_clone: DevDocsClone,
+    start_serve_from_clone: Callable[..., subprocess.Popen[str]],
+    wait_until_serving: Callable[..., None],
+    call_tool: Callable[..., YamlObject],
+    started_count: Callable[[Path], int],
+    wait_for_restart: Callable[..., None],
+    fake_tools: Callable[..., FakeTools],
+) -> None:
+    """`PATH` で使用される CLI が違うファイルで、`--version` が失敗すれば、理由を応答に入れて更新と再起動を続ける（正常系）。"""
+    # 準備
+    tools = fake_tools(shadow_mdmark=MDMARK_WITHOUT_VERSION)
+    settings = write_settings(make_source("sample"))
+    state_dir = settings.parent / "state"
+    port = free_port()
+    process = start_serve_from_clone(project_index_clone.clone, settings, port)
+    wait_until_serving(process, port)
+    project_index_clone.push_upstream(project_index_clone.bump_version("0.3.0"), "bump")
+    started = started_count(state_dir)
+    # 実行
+    with httpx.Client(timeout=300) as client:
+        result = call_tool(client, port, "/_admin/mcp/", "update")
+    wait_for_restart(state_dir, port, started)
+    # 検証
+    data = as_yaml_object(result["structuredContent"])
+    error = str(dig(data, "mdmark", "error"))
+    assert result.get("isError") is not True
+    assert dig(data, "updated") is True
+    assert dig(data, "restarting") is True
+    assert dig(data, "mdmark", "reinstalled") is False
+    assert f"{tools.shadow}・取得できません" in error
+    assert str(tools.installed) in error
 
 
 def test_error_when_terminal_config_invalid(

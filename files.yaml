@@ -51,6 +51,7 @@ files:
   tags:
   - topic:配信元
   - topic:設定
+  - topic:ナビゲーション
   related:
   - to: LAY-73-1
     type: see_also

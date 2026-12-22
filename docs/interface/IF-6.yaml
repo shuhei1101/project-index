@@ -3131,6 +3131,76 @@ flows:
       - '`isError: true` で、添字 0 の違反のパスが `type` で、違反がその 1 件のみ'
       - ワークツリー x の文書 1 は書き換わらない
     test: test_error_when_ref_sibling_keyword_violated
+  - name: 正常系（ID のキーを持たない要素を追加する）
+    summary: 要素のスキーマが ID の列を持たない `records` の種類の `create` で、`data` に ID を加えずに追加し、読み込みと同じ ID を返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: ID の列を持たない要素の種類
+        description: 'sample に、`paths` が `rules.yaml`・`rules/*.yaml`、`records: rules` の種類 `rule_entry` を追加し、ワークツリー x に `rules.yaml`（要素 1 件）と `rules/extra.yaml`（要素 0 件）を配置したもの'
+        notes: '要素のスキーマは `id` を定めず、`additionalProperties: false` を持つ'
+      - name: ID の列を持たず、本文のファイルを持つ要素の種類
+        description: '`paths: [memo/files.yaml]`・`records: files`・`body_file: path` の種類 `memo_file`'
+        notes: 要素のスキーマは `id` を定めない。ワークツリー x に `memo/m1.md` は無い
+      - name: ID の形式
+        description: '`ids.format`（`{kind}-{slug}`）を持つ配信元と、持たない配信元の両方で同じ呼び出しを実行する'
+      - name: 入力
+        description: '1 回目は `kind: rule_entry` の `create` を 2 件（`new_path` を省く）。2 回目は `kind: rule_entry`・`new_path: rules/extra.yaml` の `create`。3 回目は `kind: memo_file` の `create`（`data` は `path: m1.md` と `@body`）。4 回目は `kind: rule_entry` の `create` に `commit` を付ける。どれも操作の `id` と `data` の `id` を省く'
+        notes: 4 回目は、`rule_entry` を `direct_commit.kinds` に持ち、コミットするブランチに `rules.yaml`（要素 1 件）を持つ配信元で呼ぶ
+    flow: |-
+      <!-- map: {"title": "正常系（ID のキーを持たない要素を追加する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant WT as ワークツリー x
+
+        C->>T: create・kind: rule_entry・data を 2 件（id と new_path を省く）
+        T->>T: 要素のスキーマが ID の列を持たないことを確認する
+        T->>T: スキーマと validators で検査する
+        T->>WT: rules.yaml の rules の末尾へ、ID の列を加えずに 2 件を追加する
+        T-->>C: created、id（rules.yaml#1・rules.yaml#2）と version
+        C->>T: create・kind: memo_file・data（path: m1.md・@body）
+        T->>WT: memo/files.yaml の files の末尾へ追加し、memo/m1.md に本文を作成する
+        T-->>C: created、id（memo/m1.md）と version
+      ```
+
+      <!-- /map -->
+    expected:
+      - 全ての結果の `status` が `created` で、`ids.format` の有無に関わらず同じ結果になる
+      - 1 回目の `id` は `rules.yaml#1`・`rules.yaml#2`、2 回目は `rules/extra.yaml#0`、3 回目は `memo/m1.md`
+      - 追加した要素は `id` のキーを持たず、`data` の内容のまま配列の末尾に指定の順で並ぶ。既にある要素は変わらない
+      - 次の `search_docs` が、結果と同じ ID と `version` で追加した文書を返却する
+      - 4 回目はコミットするブランチのワークツリーの `rules.yaml` の末尾へ追加してコミットし、リモートへプッシュする。`id` は `rules.yaml#1`
+    test: test_normal_when_create_records_without_id_key
+  - name: 異常系（ID のキーを許可しない要素に ID を指定する・ValidationFailedError）
+    summary: 要素のスキーマが ID の列を許可しない種類の `create` に操作の `id` を指定すると、スキーマの違反で断る
+    setup:
+      - name: Mock
+        description: なし
+      - name: ID の列を持たない要素の種類
+        description: 正常系（ID のキーを持たない要素を追加する）と同じ種類 `rule_entry` と、ワークツリー x の `rules.yaml`
+      - name: 入力
+        description: '`create`・`kind: rule_entry`・`id: rule_entry-x`・`data`'
+    flow: |-
+      <!-- map: {"title": "異常系（ID のキーを許可しない要素に ID を指定する・ValidationFailedError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+
+        C->>T: create・kind: rule_entry・id: rule_entry-x・data
+        T->>T: 指定した id を ID の列に入れ、スキーマで検査する（違反）
+        T-->>C: isError（id は要素のスキーマに無い）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError: true` の `ValidationFailedError` で、添字 0 の違反に `id` が許可されていないことが入る'
+      - '`rules.yaml` は変わらない'
+    test: test_error_when_create_records_id_not_allowed
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -3141,6 +3211,7 @@ tags:
   - name: topic:yaml
   - name: topic:本文
   - name: action:置換
+  - name: topic:id
 aliases:
   - 'write_docs'
 identifier: write_docs
@@ -3184,6 +3255,7 @@ callers:
   - SC-7#scenarios[正常シナリオ（先に作成した本文のファイルを指す文書を作る）]
   - SC-15#scenarios[正常シナリオ（本文の直コミットを断る種類のメタデータだけを書き換える）]
   - SC-15#scenarios[異常シナリオ（本文の直コミットを断る種類の本文を書き換える）]
+  - SC-7#scenarios[正常シナリオ（ID のキーを持たない要素を追加する）]
 exclusivity: 配信元ごとの排他ロックの中で、読み込み・バージョンの確認・検査・書き込みを行う。後から来た呼び出しは、制約「配信元ごとの排他の待ち」のとおり書き込みの期限までロックを待つ。`commit` を指定した呼び出しは、制約「直コミットの排他」のリポジトリの単位の排他も取る
 request:
   - name: source
@@ -3720,8 +3792,8 @@ constraints:
     constraint: '`create` に `new_path` があるときは、`posixpath.normpath` で正規化した値を配置先にし、種類の行の `paths` の先頭から配置先を決めない。正規化した値が絶対パスか `..` の部分を持つとき（配信元の外を指す。`paths` の照合より先に確認し、`**` で始まる `paths` でも断る）、種類の行の `paths` に該当しないか `exclude[]` に該当するとき、既にあるファイルを指すときは、`operations[{i}].new_path` の違反の `InvalidArgumentError` にする。`records` を持つ行の `create` は、正規化した値の管理用の YAML の `records` の配列の末尾へ要素を追加し、既にあるファイルの代わりに無いファイルを指すときを同じ違反にする。確認は、配信元の外を指すか、`paths`・`exclude[]` に該当するか、ファイルの有無の順に行い、最初に該当した違反だけを返却する。`body_file` を持つ `records` の行も、`new_path` は管理用の YAML を指し、本文のファイルは `data` の `body_file` の列で指す'
     notes: '`paths`・`exclude[]`・既にあるファイルの照合と違反の文言は `rename` の `new_path` と同じ。無い管理用の YAML の違反の決まりは `new_path（{パス}）がありません`、直し方は `既にある管理用の YAML を指定してください`。配信元の外を指す違反の文言は `rename` の本文のファイルの違反（`new_path（{パス}）が配信元の外を指します`）と同じ。作成した文書の ID は制約「作成の ID」で決める'
   - item: 作成の ID
-    constraint: '`create` の文書の ID は、操作の `id`、`data` の ID の列（種類の行の `metadata.id`。省くと `id`）の値の順に取る。どちらも無いとき、種類の行が `records` を持たずスキーマを持ち、そのスキーマが最上位に `allOf`・`anyOf`・`oneOf`・`$ref` を持たず、最上位の `properties` を持ち、そこに ID の列が無く `new_path` があれば、正規化した `new_path` を ID にし、`data` の ID の列に値を入れず、ID が `ids.format` に合うかを検査しない。それ以外（`records` を持つ種類（`new_path` は要素を追加する管理用の YAML を指し、文書のパスではない）と、スキーマを持たない種類と、最上位でスキーマを合成するか `properties` を持たない種類を含む）は `ids.format` から作り、`ids.format` も無ければ `id` の違反の `InvalidArgumentError` にする。決めた ID が既にある文書と重なるときは `id` の違反にする'
-    notes: 作成する文書にはまだ ID の列の値が無いため、種類のスキーマで判定する（`rename` の「ID がパスの文書」は、既にある文書の ID の列の値で判定する）。読み込みは ID の列の値を持たない 1 ファイル 1 文書のパスを ID にするため、作成した ID と次の `search_docs` の ID が一致する
+    constraint: '`create` の文書の ID は、操作の `id`、`data` の ID の列（種類の行の `metadata.id`。省くと `id`）の値の順に取る。どちらも無いとき、種類の行が `records` を持たずスキーマを持ち、そのスキーマが最上位に `allOf`・`anyOf`・`oneOf`・`$ref` を持たず、最上位の `properties` を持ち、そこに ID の列が無く `new_path` があれば、正規化した `new_path` を ID にし、`data` の ID の列に値を入れず、ID が `ids.format` に合うかを検査しない。種類の行が `records` を持ち、要素のスキーマが同じ条件で ID の列を持たなければ、`new_path` の有無に関わらず、追加した要素の位置から ID を決める。`body_file` の列で本文のファイルを指す要素は本文のファイルのパス、それ以外の要素は `{管理用の YAML のパス}#{0 から始まる要素の番号}` にし、`data` の ID の列に値を入れず、ID が `ids.format` に合うかを検査しない。それ以外（スキーマを持たない種類と、最上位でスキーマを合成するか `properties` を持たない種類を含む）は `ids.format` から作り、`ids.format` も無ければ `id` の違反の `InvalidArgumentError` にする。決めた ID が既にある文書と重なるときは `id` の違反にする'
+    notes: 作成する文書にはまだ ID の列の値が無いため、種類のスキーマで判定する（`rename` の「ID がパスの文書」は、既にある文書の ID の列の値で判定する）。読み込みは ID の列の値を持たない 1 ファイル 1 文書のパスを ID にするため、作成した ID と次の `search_docs` の ID が一致する。`records` の要素も、読み込みと同じ決め方のため一致する。1 回の呼び出しで同じファイルへ複数の要素を追加したときは、前の操作が追加した要素を含めた番号になる
   - item: フロー形式のマッピングの値の無いエントリ
     constraint: この呼び出しが書き換える文書（`records` の行は書き換える要素）の範囲の YAML の文字列で、フロー形式のマッピング（`{}`）の中の、値の指示子 `:` を持たないエントリを違反にする。違反は、操作の添字・そのエントリのキーの文書からの項目のパス・決まり「フロー形式のマッピングの中で、引用符なしの文字列が `,` で分かれています」・直し方「直前のエントリの値を `,` の後ろまで含めて引用符で囲む」を持つ。操作で変更していない項目にある箇所も違反にする。既にあるファイルへ書き込むときは、この呼び出しの前のファイルの文字列でも同じ範囲の値の無いエントリを探し、そのキーが書き込む文書に残っていれば同じ違反にする
     notes: 'フロー形式の中の引用符なしの文字列は `,` で終わるため、`{description: 2,000 万円}` は `description: 2` と値が `null` のキー `000 万円` に読まれる。同じマッピングの別のキーを変えると、書き出しで分かれたキーに `: null` が付き、書き出した文字列だけでは意図して記載した null と見分けられないため、元の文字列でも探す。値が `null` のキーを意図して持つときは `{キー: null}` と `:` を付けて記載すれば違反にならない。対象は改名の参照元・`replace_text` で書き換える文書を含む、この呼び出しが書き換える全ての文書。`records` の行で、同じ管理用の YAML の書き換えない要素にある箇所は違反にせず、その要素を書き換えるときに違反にする'

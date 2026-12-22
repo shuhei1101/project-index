@@ -44,7 +44,7 @@ scenarios:
       - Claude Code の設定の場所の `settings.json` の env の `PROJECT_INDEX_CONFIG` が、その `settings.yaml` の絶対パスを指す。env のほかのキーは変わらない
       - '`127.0.0.1:8786` を待ち受ける project-index のプロセスが 1 つだけあり、`/mcp` が文書の MCP のツールを返却する'
       - スキルの最後の応答に、作った端末の設定のパスと `/project-index:setup` の案内がある
-      - スキルの最後の応答に、mdmark の CLI の入れ方（端末の設定に `mdmark_ref` が無いので既定の `develop` を指した `npm install -g github:shuhei1101/mdmark#develop`）の案内がある
+      - スキルの最後の応答に、mdmark の CLI の入れ方（端末の設定に `mdmark_ref` が無いので既定の `develop` を指した `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop`）の案内がある
       - テストを流した端末の `~/.claude` と `~/.config/project-index` は変わらない
     test: test_normal
   - name: 正常シナリオ（端末の設定に足りないキーがある）
@@ -211,7 +211,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - スキルの最後の応答に、mdmark の CLI の入れ方として `npm install -g github:shuhei1101/mdmark#v0.13.0` の案内がある
+      - スキルの最後の応答に、mdmark の CLI の入れ方として `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0` の案内がある
       - '`settings.yaml` は変わらない'
     test: test_normal_when_mdmark_ref_pinned
   - name: 正常シナリオ（端末の設定の port が既定と違う）
@@ -379,6 +379,7 @@ tags:
   - name: topic:プラグイン
   - name: topic:ポート
   - name: topic:環境変数
+  - name: tool:mdmark
 primary_actor: 利用者
 stakeholders:
   - name: 利用者

@@ -23,6 +23,9 @@ from tests.integration.server.conftest import (
     METADATA_ONLY_FILES,
     NOTE_LIST_SCRIPT,
     NOTE_SCHEMA,
+    RULE_ENTRIES,
+    RULE_ENTRY_ROW,
+    RULE_ENTRY_SCHEMA,
     ServerEnv,
     direct_commit_config,
     metadata_only_config,
@@ -3771,6 +3774,176 @@ def test_normal_when_create_records_with_new_path(
         "items"
     ] == [{"id": "r1", "name": "要件"}, {"id": "r3", "name": "r3"}]
     assert (direct.develop / "aspects/common.yaml").read_text(encoding="utf-8") == ASPECT_COMMON
+
+
+ENTRIES_CONFIG = (
+    "name: sample\n"
+    "default_ref: develop\n"
+    "documents:\n"
+    f"{RULE_ENTRY_ROW}"
+    "  - id: memo_file\n"
+    "    paths: [memo/files.yaml]\n"
+    "    schema: schemas/memo-file.schema.yaml\n"
+    "    records: files\n"
+    "    body_file: path\n"
+    "direct_commit:\n"
+    "  branch: develop\n"
+    "  kinds: [rule_entry]\n"
+)
+# ID の列を持たず、本文のファイルを持つ要素の種類 memo_file のスキーマ
+MEMO_FILE_SCHEMA = (
+    "type: object\n"
+    "properties:\n"
+    "  files:\n"
+    "    type: array\n"
+    "    items:\n"
+    "      type: object\n"
+    "      required: [path]\n"
+    "      properties:\n"
+    "        path: {type: string}\n"
+)
+
+
+def _entries_files() -> dict[str, str]:
+    """ID の列を持たない要素の種類 `rule_entry`・`memo_file` のファイルを返却する。"""
+    return {
+        "rules.yaml": RULE_ENTRIES,
+        "rules/extra.yaml": "rules: []\n",
+        "memo/files.yaml": "files: []\n",
+        "schemas/rule-entry.schema.yaml": RULE_ENTRY_SCHEMA,
+        "schemas/memo-file.schema.yaml": MEMO_FILE_SCHEMA,
+    }
+
+
+@pytest.mark.parametrize(
+    "ids",
+    [
+        pytest.param('ids:\n  format: "{kind}-{slug}"\n', id="with_ids_format"),
+        pytest.param("", id="without_ids_format"),
+    ],
+)
+def test_normal_when_create_records_without_id_key(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+    ids: str,
+) -> None:
+    """要素のスキーマが ID の列を持たない `records` の種類の `create` で、`data` に ID を加えずに追加し、読み込みと同じ ID を返却する（正常系）。"""
+    # 準備
+    direct = make_direct_commit_source(config=ENTRIES_CONFIG + ids, files=_entries_files())
+    env = make_server(direct.spec)
+
+    def write(*operations: dict[str, object]) -> ToolResult:
+        return env.call(
+            "write_docs",
+            cwd=str(direct.folder),
+            worktree=str(direct.x),
+            operations=list(operations),
+        )
+
+    # 実行
+    first = write(
+        {"op": "create", "kind": "rule_entry", "data": {"name": "ルール A"}},
+        {"op": "create", "kind": "rule_entry", "data": {"name": "ルール B"}},
+    )
+    second = write(
+        {
+            "op": "create",
+            "kind": "rule_entry",
+            "new_path": "rules/extra.yaml",
+            "data": {"name": "ルール C"},
+        }
+    )
+    third = write(
+        {"op": "create", "kind": "memo_file", "data": {"path": "m1.md", "@body": "# メモ 1\n"}}
+    )
+    listed = env.call(
+        "search_docs",
+        cwd=str(direct.folder),
+        worktree=str(direct.x),
+        source="sample",
+        filter={
+            "field": "id",
+            "op": "eq",
+            "values": ["rules.yaml#1", "rules.yaml#2", "rules/extra.yaml#0", "memo/m1.md"],
+        },
+        format="json",
+    )
+    fourth = env.call(
+        "write_docs",
+        cwd=str(direct.local),
+        source="sample",
+        operations=[{"op": "create", "kind": "rule_entry", "data": {"name": "ルール D"}}],
+        commit={"message": "docs: ルールを追加する"},
+    )
+    # 検証
+    created = [
+        (dig(item, "status"), dig(item, "id"), dig(item, "version"))
+        for result in (first, second, third)
+        for item in as_yaml_list(dig(result.data, "results"))
+    ]
+    found = {
+        dig(item, "id"): dig(item, "values", "version")
+        for item in as_yaml_list(dig(listed.data, "items"))
+    }
+    remote_after = run_git(direct.bare, "rev-parse", "develop").strip()
+    changed = run_git(direct.bare, "show", "--name-only", "--format=%s", remote_after).split("\n")
+    assert [(status, doc_id) for status, doc_id, _ in created] == [
+        ("created", "rules.yaml#1"),
+        ("created", "rules.yaml#2"),
+        ("created", "rules/extra.yaml#0"),
+        ("created", "memo/m1.md"),
+    ]
+    assert found == {doc_id: version for _, doc_id, version in created}
+    assert load_yaml((direct.x / "rules.yaml").read_text(encoding="utf-8")) == {
+        "rules": [{"name": "既存のルール"}, {"name": "ルール A"}, {"name": "ルール B"}]
+    }
+    assert load_yaml((direct.x / "rules/extra.yaml").read_text(encoding="utf-8")) == {
+        "rules": [{"name": "ルール C"}]
+    }
+    assert load_yaml((direct.x / "memo/files.yaml").read_text(encoding="utf-8")) == {
+        "files": [{"path": "m1.md"}]
+    }
+    assert (direct.x / "memo/m1.md").read_text(encoding="utf-8") == "# メモ 1\n"
+    assert not fourth.is_error, fourth.text
+    assert dig(fourth.data, "results", 0, "status") == "created"
+    assert dig(fourth.data, "results", 0, "id") == "rules.yaml#1"
+    assert dig(fourth.data, "commit", "sha") == remote_after
+    assert changed[0] == "docs: ルールを追加する"
+    assert "rules.yaml" in changed[1:]
+    assert load_yaml(run_git(direct.bare, "show", "develop:rules.yaml")) == {
+        "rules": [{"name": "既存のルール"}, {"name": "ルール D"}]
+    }
+
+
+def test_error_when_create_records_id_not_allowed(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+) -> None:
+    """要素のスキーマが ID の列を許可しない種類の `create` に操作の `id` を指定すると、スキーマの違反で断る（異常系）。"""
+    # 準備
+    direct = make_direct_commit_source(config=ENTRIES_CONFIG, files=_entries_files())
+    env = make_server(direct.spec)
+    # 実行
+    result = env.call(
+        "write_docs",
+        cwd=str(direct.folder),
+        worktree=str(direct.x),
+        operations=[
+            {
+                "op": "create",
+                "kind": "rule_entry",
+                "id": "rule_entry-x",
+                "data": {"name": "ルール X"},
+            }
+        ],
+    )
+    # 検証
+    assert result.is_error
+    assert "ValidationFailedError" in result.text
+    assert "operations[0]" in result.text
+    assert "'id' was unexpected" in result.text
+    assert (direct.x / "rules.yaml").read_text(encoding="utf-8") == RULE_ENTRIES
 
 
 @pytest.mark.parametrize(

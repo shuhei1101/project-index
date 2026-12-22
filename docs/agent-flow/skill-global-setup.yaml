@@ -65,7 +65,7 @@ steps:
   - name: 結果を示す
     body: |-
       作ったもの（端末の設定のパス・env に記載したキー）と、つながった結果を出す。
-      mdmark の CLI が無かったときは、`npm install -g github:shuhei1101/mdmark#{mdmark_ref}`（`{mdmark_ref}` は端末の設定の `mdmark_ref`。無ければ `develop`。Node 24 以降）で入れると `write_docs` が Markdown の値を点検することを案内する。
+      mdmark の CLI が無かったときは、`npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{mdmark_ref}`（`{mdmark_ref}` は端末の設定の `mdmark_ref`。無ければ `develop`。Node 24 以降）で入れると `write_docs` が Markdown の値を点検することを案内する。
       このセッションで文書の MCP を使用するには `/mcp` で再接続することと、配信元を登録する `/project-index:setup` を案内する。
       端末の設定の `port` か `env` の `PROJECT_INDEX_PORT` を書き換えたときは、記載・除いたキーと、接続先を切り替えるには Claude Code を起動し直すことを案内する。
 refs:
@@ -86,5 +86,6 @@ tags:
   - tool:uv
   - topic:ポート
   - topic:環境変数
+  - tool:mdmark
 visibility: internal
 title: 端末に project-index を用意するスキル

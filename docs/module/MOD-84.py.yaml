@@ -23,6 +23,7 @@ diagrams:
         文書の書き込み ..> 操作を当てる
         文書の書き込み ..> IDを作る
         文書の書き込み ..> 新しい文書の配置先
+        文書の書き込み ..> 要素の追加先
         文書の書き込み ..> 文字列からの文書の組み立て
         文書の書き込み ..> 文書の検査
         文書の書き込み ..> 文書の検査 : Markdownの値を点検する
@@ -71,6 +72,9 @@ diagrams:
         class 新しい文書の配置先 {
           <<function>>
         }
+        class 要素の追加先 {
+          <<function>>
+        }
         class 指定した文書の配置先 {
           <<function>>
         }
@@ -113,6 +117,7 @@ diagrams:
         click 操作を当てる href "id:MOD-80#functions[apply_operation]"
         click IDを作る href "id:MOD-81#functions[generate_id]"
         click 新しい文書の配置先 href "id:MOD-83#functions[new_document_path]"
+        click 要素の追加先 href "id:MOD-83#functions[new_record_path]"
         click 指定した文書の配置先 href "id:MOD-83#functions[requested_document_path]"
         click 文字列からの文書の組み立て href "id:MOD-27#functions[documents_from_text]"
         click 文書の検査 href "id:MOD-75#classes[DocumentChecker]"
@@ -665,6 +670,24 @@ functions:
         condition: '`ids.format` を持つ配信元で、ID の列を持たない `$defs` の定義を最上位の `$ref` で指すスキーマの 2 つの行に、それぞれ操作の `id` を省いた `new_path` つきの `create`。(1) 同じ階層が `properties: {name: {minLength: 1}}` と `unevaluatedProperties: false` (2) 参照先が `minProperties: 1`、同じ階層が `minProperties: 2`'
         mock: 作業場所の配信元の読み込み（受け取った配信元を返却する偽物）
         expected: どちらも `status` が `created`。(1) は `id` が `new_path` で、作成した YAML が `id` のキーを持たない。(2) は合わせたスキーマが最上位に `allOf` を持つため、`id` が `ids.format` で作った ID
+      - name: test_write_docs_when_create_records_without_id_key
+        case: 正常
+        summary: 要素のスキーマが ID の列を持たない records の種類に、ID を加えずに要素を追加する
+        condition: '`paths: [rules.yaml, rules/*.yaml]`・`records: rules` で、要素のスキーマが `id` を持たない（`additionalProperties: false`）行に、操作の `id` を省いた `create` を 3 件（2 件は `new_path` なし、1 件は `new_path: rules/extra.yaml`）。`rules.yaml` は要素 1 件、`rules/extra.yaml` は要素 0 件。`ids.format` を持つ配信元と持たない配信元の両方'
+        mock: 作業場所の配信元の読み込み（受け取った配信元を返却する偽物）
+        expected: 全て `status` が `created` で、`id` が `rules.yaml#1`・`rules.yaml#2`・`rules/extra.yaml#0`。追加した要素は `id` のキーを持たず、指定の順で配列の末尾に並ぶ
+      - name: test_write_docs_when_create_records_without_id_key_body_file
+        case: 正常
+        summary: ID の列を持たず本文のファイルを指す要素の ID は、本文のファイルのパスになる
+        condition: '`paths: [memo/files.yaml]`・`records: files`・`body_file: path` で、要素のスキーマが `id` を持たない行に、`path: m1.md` と `@body` を持つ `create`'
+        mock: 作業場所の配信元の読み込み（受け取った配信元を返却する偽物）
+        expected: '`status` が `created`、`id` が `memo/m1.md`。`memo/m1.md` が `@body` の本文で作成され、追加した要素は `id` のキーを持たない'
+      - name: test_write_docs_when_create_records_id_column_in_schema
+        case: 正常
+        summary: 要素のスキーマが ID の列を持つ種類と、最上位で合成する種類は、ids.format で ID を作る
+        condition: '`ids.format` を持つ配信元の `records` の 2 つの行に、操作の `id` を省いた `create` を 1 件ずつ。(1) 要素のスキーマの `properties` が `id` を持つ (2) 要素のスキーマが `allOf` で `id` を取り込む'
+        mock: 作業場所の配信元の読み込み（受け取った配信元を返却する偽物）
+        expected: どちらも `status` が `created` で、`id` が `ids.format` で作った ID、追加した要素の `id` がその ID
   - name: delete_docs
     title: 文書の削除
     kind: 関数

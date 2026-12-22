@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+import textwrap
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -632,6 +633,148 @@ def test_write_docs_when_create_with_new_path_id_exists(
     assert exc_info.value.violations[0].path == "operations[0].id"
     assert "chars/c1/definition.yaml は既にあります" in exc_info.value.violations[0].rule
     assert not (env.worktree / "chars/c1/definition.yaml").exists()
+
+
+RULE_ITEM_SCHEMA = (
+    "title: rule-item\ntype: object\nadditionalProperties: false\nrequired: [name]\n"
+    "properties:\n  name:\n    type: string\n  path:\n    type: string\n"
+)
+
+
+def _records_schema(records: str, item_schema: str) -> str:
+    """要素のスキーマを `records` のキーの配列に当てる、管理用の YAML のスキーマを返却する。"""
+    items = textwrap.indent(item_schema, " " * 6)
+    return f"type: object\nproperties:\n  {records}:\n    type: array\n    items:\n{items}"
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        pytest.param({"ids_format": "{kind}-{slug}"}, id="with-ids-format"),
+        pytest.param({}, id="without-ids-format"),
+    ],
+)
+def test_write_docs_when_create_records_without_id_key(
+    make_env: Callable[..., WriteEnv], overrides: dict[str, object]
+) -> None:
+    """要素のスキーマが ID の列を持たない records の種類に、ID を加えずに要素を追加する（正常系）。"""
+    # 準備
+    table = DocumentTable(
+        id="rule_index",
+        paths=["rules.yaml", "rules/*.yaml"],
+        schema_path="schemas/rule-item.schema.yaml",
+        records="rules",
+    )
+    env = make_env(
+        {
+            "rules.yaml": "rules:\n  - name: 既存\n",
+            "rules/extra.yaml": "rules: []\n",
+            "schemas/rule-item.schema.yaml": _records_schema("rules", RULE_ITEM_SCHEMA),
+        },
+        tables=[table],
+        **overrides,
+    )
+    operations = [
+        CreateOp(op="create", kind="rule_index", data={"name": "Rule A"}),
+        CreateOp(op="create", kind="rule_index", data={"name": "Rule B"}),
+        CreateOp(
+            op="create", kind="rule_index", new_path="rules/extra.yaml", data={"name": "Rule C"}
+        ),
+    ]
+    # 実行
+    result = env.write(operations=operations)
+    # 検証
+    assert [item.status for item in result.results] == ["created", "created", "created"]
+    assert [item.id for item in result.results] == [
+        "rules.yaml#1",
+        "rules.yaml#2",
+        "rules/extra.yaml#0",
+    ]
+    assert load_yaml((env.worktree / "rules.yaml").read_text(encoding="utf-8")) == {
+        "rules": [{"name": "既存"}, {"name": "Rule A"}, {"name": "Rule B"}]
+    }
+    assert load_yaml((env.worktree / "rules/extra.yaml").read_text(encoding="utf-8")) == {
+        "rules": [{"name": "Rule C"}]
+    }
+
+
+def test_write_docs_when_create_records_without_id_key_body_file(
+    make_env: Callable[..., WriteEnv],
+) -> None:
+    """ID の列を持たず本文のファイルを指す要素の ID は、本文のファイルのパスになる（正常系）。"""
+    # 準備
+    table = DocumentTable(
+        id="memo",
+        paths=["memo/files.yaml"],
+        schema_path="schemas/rule-item.schema.yaml",
+        records="files",
+        body_file="path",
+    )
+    env = make_env(
+        {
+            "memo/files.yaml": "files: []\n",
+            "schemas/rule-item.schema.yaml": _records_schema("files", RULE_ITEM_SCHEMA),
+        },
+        tables=[table],
+    )
+    operation = CreateOp(
+        op="create", kind="memo", data={"name": "メモ 1", "path": "m1.md", "@body": "# メモ\n"}
+    )
+    # 実行
+    result = env.write(operations=[operation])
+    # 検証
+    assert result.results[0].status == "created"
+    assert result.results[0].id == "memo/m1.md"
+    assert (env.worktree / "memo/m1.md").read_text(encoding="utf-8") == "# メモ\n"
+    assert load_yaml((env.worktree / "memo/files.yaml").read_text(encoding="utf-8")) == {
+        "files": [{"name": "メモ 1", "path": "m1.md"}]
+    }
+
+
+def test_write_docs_when_create_records_id_column_in_schema(
+    make_env: Callable[..., WriteEnv],
+) -> None:
+    """要素のスキーマが ID の列を持つ種類と、最上位で合成する種類は、ids.format で ID を作る（正常系）。"""
+    # 準備
+    tables = [
+        DocumentTable(
+            id="asset",
+            paths=["assets.yaml"],
+            schema_path="schemas/asset.schema.yaml",
+            records="items",
+        ),
+        DocumentTable(
+            id="composed",
+            paths=["composed.yaml"],
+            schema_path="schemas/composed.schema.yaml",
+            records="items",
+        ),
+    ]
+    env = make_env(
+        {
+            "assets.yaml": "items: []\n",
+            "composed.yaml": "items: []\n",
+            "schemas/asset.schema.yaml": _records_schema("items", ASSET_SCHEMA),
+            "schemas/composed.schema.yaml": _records_schema("items", COMPOSED_SCHEMA),
+        },
+        tables=tables,
+        ids_format="{kind}-{slug}",
+    )
+    operations = [
+        CreateOp(op="create", kind="asset", data={"name": "Doc A"}),
+        CreateOp(op="create", kind="composed", data={"name": "Doc B"}),
+    ]
+    # 実行
+    result = env.write(operations=operations)
+    # 検証
+    assert [item.status for item in result.results] == ["created", "created"]
+    assert [item.id for item in result.results] == ["asset-doc-a", "composed-doc-b"]
+    assert load_yaml((env.worktree / "assets.yaml").read_text(encoding="utf-8")) == {
+        "items": [{"name": "Doc A", "id": "asset-doc-a"}]
+    }
+    assert load_yaml((env.worktree / "composed.yaml").read_text(encoding="utf-8")) == {
+        "items": [{"name": "Doc B", "id": "composed-doc-b"}]
+    }
 
 
 def test_write_docs_when_dry_run(make_env: Callable[..., WriteEnv]) -> None:

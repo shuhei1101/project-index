@@ -5,6 +5,7 @@ import pytest
 from project_index.features.sources.types import DocumentTable
 from project_index.features.write.placement import (
     new_document_path,
+    new_record_path,
     normalized_new_path,
     requested_document_path,
 )
@@ -14,21 +15,13 @@ from project_index.shared.errors import InvalidArgumentError
 def test_new_document_path() -> None:
     """glob から決める（正常系）。"""
     # 準備
-    by_glob = DocumentTable(
+    table = DocumentTable(
         id="sample", paths=["docs/**/*.yaml"], schema_path="schemas/rule.schema.yaml"
     )
-    by_records = DocumentTable(
-        id="items",
-        paths=["data/list.yaml"],
-        schema_path="schemas/rule.schema.yaml",
-        records="items",
-    )
     # 実行
-    glob_result = new_document_path(by_glob, "sample-doc")
-    records_result = new_document_path(by_records, "item-1")
+    result = new_document_path(table, "sample-doc")
     # 検証
-    assert glob_result == ("docs/sample-doc.yaml", False)
-    assert records_result == ("data/list.yaml", True)
+    assert result == "docs/sample-doc.yaml"
 
 
 def test_new_document_path_when_excluded() -> None:
@@ -45,45 +38,6 @@ def test_new_document_path_when_excluded() -> None:
         new_document_path(table, "index")
     assert exc_info.value.violations[0].path == "kind"
     assert "docs/rule/index.yaml" in exc_info.value.violations[0].rule
-
-
-def test_new_document_path_when_records_excluded() -> None:
-    """records の行で管理用の YAML の名前が除外の名前に当たる（異常系）。"""
-    # 準備
-    table = DocumentTable(
-        id="src",
-        paths=["src/files.yaml"],
-        schema_path="schemas/rule.schema.yaml",
-        records="files",
-        body_file="path",
-        exclude=["files.yaml"],
-    )
-    # 実行・検証
-    with pytest.raises(InvalidArgumentError, match=r"src/files\.yaml") as exc_info:
-        new_document_path(table, "x")
-    assert exc_info.value.violations[0].path == "kind"
-    assert "src/files.yaml" in exc_info.value.violations[0].rule
-
-
-def test_new_document_path_when_records_glob() -> None:
-    """records を持つ行で先頭が glob のため配置先を決められない（異常系）。"""
-    # 準備
-    table = DocumentTable(
-        id="items",
-        paths=["data/*.yaml"],
-        schema_path="schemas/rule.schema.yaml",
-        records="items",
-    )
-    # 実行・検証
-    with pytest.raises(
-        InvalidArgumentError, match="items の新しい文書の配置先を決められません"
-    ) as exc_info:
-        new_document_path(table, "item-1")
-    assert exc_info.value.violations[0].path == "kind"
-    assert (
-        exc_info.value.violations[0].fix
-        == "documents[].paths の先頭を glob を含まない 1 つのファイルにしてください"
-    )
 
 
 def test_new_document_path_when_no_glob() -> None:
@@ -128,7 +82,7 @@ def test_new_document_path_when_recursive_folder() -> None:
     # 実行
     result = new_document_path(table, "sample-doc")
     # 検証
-    assert result == ("docs/index.yaml", False)
+    assert result == "docs/index.yaml"
 
 
 @pytest.mark.parametrize(
@@ -151,6 +105,60 @@ def test_new_document_path_when_outside_paths(first: str) -> None:
     assert (
         exc_info.value.violations[0].fix
         == "documents[].paths の先頭のフォルダの階層の glob を ** にしてください"
+    )
+
+
+def test_new_record_path() -> None:
+    """paths の先頭のファイルを返却する（正常系）。"""
+    # 準備
+    table = DocumentTable(
+        id="items",
+        paths=["data/list.yaml", "data/*.yaml"],
+        schema_path="schemas/rule.schema.yaml",
+        records="items",
+    )
+    # 実行
+    result = new_record_path(table)
+    # 検証
+    assert result == "data/list.yaml"
+
+
+def test_new_record_path_when_excluded() -> None:
+    """管理用の YAML の名前が除外の名前に該当する（異常系）。"""
+    # 準備
+    table = DocumentTable(
+        id="src",
+        paths=["src/files.yaml"],
+        schema_path="schemas/rule.schema.yaml",
+        records="files",
+        body_file="path",
+        exclude=["files.yaml"],
+    )
+    # 実行・検証
+    with pytest.raises(InvalidArgumentError, match=r"src/files\.yaml") as exc_info:
+        new_record_path(table)
+    assert exc_info.value.violations[0].path == "kind"
+    assert "src/files.yaml" in exc_info.value.violations[0].rule
+
+
+def test_new_record_path_when_glob() -> None:
+    """先頭が glob のため配置先を決められない（異常系）。"""
+    # 準備
+    table = DocumentTable(
+        id="items",
+        paths=["data/*.yaml"],
+        schema_path="schemas/rule.schema.yaml",
+        records="items",
+    )
+    # 実行・検証
+    with pytest.raises(
+        InvalidArgumentError, match="items の新しい文書の配置先を決められません"
+    ) as exc_info:
+        new_record_path(table)
+    assert exc_info.value.violations[0].path == "kind"
+    assert (
+        exc_info.value.violations[0].fix
+        == "documents[].paths の先頭を glob を含まない 1 つのファイルにしてください"
     )
 
 

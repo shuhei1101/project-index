@@ -1308,6 +1308,28 @@ def direct_commit_config(
     )
 
 
+# ID の列を持たない要素の種類 rule_entry の文書の行・スキーマと、要素 1 件の管理用の YAML
+RULE_ENTRY_ROW = (
+    "  - id: rule_entry\n"
+    "    paths: [rules.yaml, rules/*.yaml]\n"
+    "    schema: schemas/rule-entry.schema.yaml\n"
+    "    records: rules\n"
+)
+RULE_ENTRY_SCHEMA = (
+    "type: object\n"
+    "properties:\n"
+    "  rules:\n"
+    "    type: array\n"
+    "    items:\n"
+    "      type: object\n"
+    "      additionalProperties: false\n"
+    "      required: [name]\n"
+    "      properties:\n"
+    "        name: {type: string}\n"
+)
+RULE_ENTRIES = "rules:\n  - name: 既存のルール\n"
+
+
 # 本文の直コミットを断る種類 files（管理用の YAML の行が本文のファイルを指す）と、その文書
 FILES_INDEX = "files:\n  - id: f1\n    name: 案内\n    path: f1.md\n"
 F1_BODY = "[メモ 1](id:n1)\n"

@@ -268,7 +268,7 @@ constraints:
   constraint: '`writes` と `deletes` の合計は、書き込みの API の 1 回の操作の件数の上限まで。超えた要求は、取得の前に `InvalidArgumentError`（400。`errors[]` のパスは `writes`）で断り、上限と送信された件数を返却する。`write_docs`・`delete_docs` の件数の上限は適用しない'
   decided_by: NFR-1#requirements[書き込みの API の 1 回の操作の件数の上限]
 - item: 期限に収まる件数
-  constraint: 件数の上限までの要求が書き込みの期限と応答の上限に収まることを保証するのは、衝突せず、プッシュを断られない要求の `create` と `replace`（`content`）のみ。`replace`（`data`）・`update`・`rename`・`replace_text`・削除も件数の上限まで受け付け、期限を過ぎたら制約「書き込みの期限」のとおりに断る。保証は、上限の値を決定した計測の条件までの端末の負荷を前提にし、これを超える負荷で期限を過ぎた要求は、何も書き込まずに断る
+  constraint: 件数の上限までの要求が書き込みの期限と応答の上限に収まることを保証するのは、衝突せず、プッシュを断られない要求の、1 ファイル 1 文書の種類の `create` と `replace`（`content`）のみ。`records` の種類の `create` は、同じ管理用の YAML へ追加する件数が増えるほど 1 件あたりの時間が延びるため、保証に含めない。`records` の種類の `create`・`replace`（`data`）・`update`・`rename`・`replace_text`・削除も件数の上限まで受け付け、期限を過ぎたら制約「書き込みの期限」のとおりに断る。保証は、上限の値を決定した計測の条件までの端末の負荷を前提にし、これを超える負荷で期限を過ぎた要求は、何も書き込まずに断る
   decided_by: NFR-1#requirements[書き込みの API の 1 回の操作の件数の上限]
 - item: プッシュが断られた後のやり直しと期限
   constraint: 期限を過ぎた場合の扱いは、[文書の書き込み](id:IF-6) の制約「直コミットのプッシュの再試行」と同じ。件数の多い要求は、1 回目の処理で期限の大半を使用するため、やり直しが期限に収まらない場合がある
@@ -277,6 +277,9 @@ constraints:
   decided_by: NFR-1#requirements[直コミットの取り込みとプッシュの所要時間の余裕]
 - item: ほかの書き込みの待ち
   constraint: 件数の多い要求の処理中も排他を途中で放さず、同じ配信元へのほかの書き込みは、それぞれの書き込みの期限まで待つ。待つ間か、待った後の処理で期限を過ぎた書き込みは、何も書き込まずに `WriteDeadlineExceededError` を返却し、`nextSteps` で再実行を案内する
+- item: ID の列を持たない要素の作成の ID
+  constraint: '`writes` の `create` が追加した要素の ID は、[文書の書き込み](id:IF-6) の制約「作成の ID」で決める。`results[].id` はその操作を適用した時点の ID にする'
+  notes: 同じ要求の `deletes` が同じ管理用の YAML の前の要素を削除すると、要素の番号が削除した数だけ小さくなるため、次の読み込みの ID は `results[].id` と違う
 flows:
 - name: 正常系
   summary: 書き込みと削除を 1 つのコミットにまとめてプッシュする
@@ -1145,6 +1148,41 @@ flows:
   - コミット済みの 500 件は元の内容のままで、作成した 500 件のファイルは残らない
   - リモートの `develop` は変わらない
   test: test_error_when_bulk_push_rejected
+- name: 正常系（ID のキーを持たない要素を追加する）
+  summary: 要素のスキーマが ID の列を持たない `records` の種類の `create` を、ID を指定せずに直コミットする
+  setup:
+  - name: Mock
+    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+  - name: 配信元
+    description: '正常系の sample に、`paths: [rules.yaml]`・`records: rules` の種類 `rule_entry` を加えたもの。配信元の設定の `direct_commit` は `branch: develop`・`kinds: [note, rule_entry]`'
+    notes: '要素のスキーマは `id` を定めず、`additionalProperties: false` を持つ。端末の設定の sample の行は `direct_commit.write_api_kinds: [note, rule_entry]`'
+  - name: 文書
+    description: '`develop` にコミット済みの `rules.yaml`（要素 1 件）'
+  - name: 入力
+    description: '`writes` に `kind: rule_entry` の `create` を 2 件（`id`・`new_path` を省く）、`message`'
+  flow: |-
+    <!-- map: {"title": "正常系（ID のキーを持たない要素を追加する）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant C as クライアント
+      participant E as POST /sources/{source}/commits
+      participant WT as develop のワークツリー
+      participant R as リモート
+
+      C->>E: writes（rule_entry の create を 2 件）, message
+      E->>E: 全ての操作を write_docs と同じ検査に通す
+      E->>WT: rules.yaml の末尾へ 2 件を追加し、1 つのコミットにする
+      E->>R: develop をプッシュする
+      E-->>C: 200 applied, results, commit
+    ```
+
+    <!-- /map -->
+  expected:
+  - 200 で `applied` が `true`、`results[].status` が `created`、`results[].id` が `rules.yaml#1`・`rules.yaml#2`
+  - リモートの `develop` に 1 コミットだけ増え、`rules.yaml` の末尾に追加した 2 件が `id` のキーを持たずに指定の順で並ぶ
+  - 次の文書の一覧が、結果と同じ ID で追加した文書を返却する
+  test: test_normal_when_create_records_without_id_key
 test_file: tests/integration/server/test_commit_documents.py
 visibility: internal
 tags:
