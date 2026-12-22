@@ -1,0 +1,31 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-14.yaml
+    impact: changed
+    detail: エージェントが書き込みの直後に受け取る通知が、端末の負荷が高い間も待ち時間の上限までに届く。時間切れで届かなかった通知は、同じセッションで同じファイルを次に書き込んだ際に届く
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 導入から書き込み・更新までの全体の流れは変わらないが、書き込みの後の通知の変更が壊しうる
+    depends_on:
+      - docs/scenario/SC-14.yaml
+docs:
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: 書き込みの後の通知の判定の、3 秒を超える割合の目標値を追加し、NFR-24（実行スロットの数）の所要時間と要求の頻度を実測の値に変更して本数を再計算する
+    status: todo
+  - page: docs/guide/コアコンセプト-プラグイン.md
+    new: false
+    change: 「書き込みの後の通知」に、時間切れで届かなかった通知は、同じファイルを次に書き込んだ際に届く旨を追加する
+    status: todo
+  - page: docs/pr/files.yml
+    new: false
+    change: 'PR #417 の PR ドキュメントの行を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:41:52.610591+00:00'
+scope_out:
+  - item: 検索・書き込みの読み込みでの全ファイルの照合（collect_files を使用する file_cache・revision_cache・sync）の短縮
+    reason: 通知の判定で collect_files を使用しなければ、本 Issue の事象は解消する。検索・書き込みの読み込みの遅延は別の Issue が対象にしている
+    plan: '#413'
