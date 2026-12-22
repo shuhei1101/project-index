@@ -35,39 +35,57 @@ docs:
   - page: docs/module/MOD-183.py.yaml
     new: false
     change: 書き込みの期限と応答の上限の値を変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
   - page: docs/module/MOD-261.py.yaml
     new: false
     change: 件数の確認の上限を、書き込みの API の上限に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
   - page: docs/module/MOD-259.py.yaml
     new: false
     change: 件数の合計の確認に、書き込みの API の上限を使用する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
   - page: docs/module/MOD-243.py.yaml
     new: false
     change: 操作の件数の確認を、呼び出し元ごとの上限で判定できるようにする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
   - page: docs/module/MOD-244.py.yaml
     new: false
     change: 本文のファイル、管理用の YAML の順を保ち、ファイルを並列に置き換える
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
   - page: docs/module/MOD-99.py.yaml
     new: false
     change: 複数のファイルを並列に置き換える処理を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
   - page: docs/module/MOD-245.py.yaml
     new: false
     change: フロー形式の括弧が無い文字列の構文解析を省く条件を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
   - page: docs/module/MOD-249.py.yaml
     new: false
     change: 日付を書き込まない場合の content の構文の確認を、C の解析に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
   - page: docs/module/MOD-178.py.yaml
     new: false
     change: 取り消しの git の呼び出しをパスのまとまりごとにまとめ、取得を書き込みの期限で止めた場合に WriteDeadlineExceededError を送信する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
   - page: docs/guide/HTTPのAPI.md
     new: false
     change: 書き込みの API の件数の上限と、応答を待つ時間の目安を追加する
@@ -80,8 +98,26 @@ docs:
     updated_at: '2026-12-22T04:02:45.252706+00:00'
   - page: docs/guide/文書のMCP.md
     new: false
-    change: エラーの表にある WriteDeadlineExceededError・PushRejectedError の条件を、IF-6 の変更に合わせて修正する
+    change: 直コミットの再試行の説明と、エラーの表にある WriteDeadlineExceededError・PushRejectedError の条件を、IF-6 の変更に合わせて修正する
     status: todo
+  - page: docs/module/MOD-129.py.yaml
+    new: false
+    change: 書き込みの期限の超過の例外を、次の手順の文面を指定して作成するメソッドを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/module/MOD-84.py.yaml
+    new: false
+    change: ファイルの書き込みで使用する処理を、複数のファイルの置き換えに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/module/MOD-114.yaml
+    new: false
+    change: 構成図のファイルの置き換えを、複数のファイルの置き換えに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
 scope_out:
   - item: write_docs・delete_docs の件数の上限の拡張
     reason: 要望は書き込みの API のみ。文書の MCP の応答の上限 48 秒は Claude Code の制限から決まり、延長できない
