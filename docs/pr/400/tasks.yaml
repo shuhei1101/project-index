@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T00:09:20.932125+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-2・IF-6 のスキーマの $ref の制約に、同じ階層のキーと参照先の両方を満たす検査を追加し、IF-23 の解いたスキーマの説明を確認する
+    updated_by: planner
+    updated_at: '2026-12-22T00:13:58.343453+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP サーバーとエージェントの構成を変えないため対象外
