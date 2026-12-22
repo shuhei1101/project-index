@@ -35,8 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T06:40:44.014097+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
     note: SC-14 に、時間切れで届かなかった通知が次の書き込みで届くシナリオを追加する
+    updated_by: planner
+    updated_at: '2026-12-22T06:46:01.295737+00:00'
   - process: モック作成
     status: skipped
     reason: 画面の見た目を変えないため対象外（モック要否）

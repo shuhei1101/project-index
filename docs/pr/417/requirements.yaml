@@ -18,7 +18,9 @@ docs:
   - page: docs/guide/コアコンセプト-プラグイン.md
     new: false
     change: 「書き込みの後の通知」に、時間切れで届かなかった通知は、同じファイルを次に書き込んだ際に届く旨を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:46:10.532610+00:00'
   - page: docs/pr/files.yml
     new: false
     change: 'PR #417 の PR ドキュメントの行を追加する'
