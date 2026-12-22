@@ -54,6 +54,8 @@ class FileCache:
         store = os.environ.get("POC_STORE")
         self.store = ParseStore(store) if store else None
         self._parsed: dict[FileKey, Parsed] = {}
+        # 読むフォルダ → 文書に付けた日時の一覧（commit が変わると別のオブジェクトになる）
+        self._dates_of: dict[Path, dict[str, FileDates]] = {}
 
     def load_table(
         self,
@@ -84,7 +86,10 @@ class FileCache:
                 continue
             with self._lock:
                 cached = self._files.get(key)
-            if (
+            # PoC: `preload` が照合を済ませている
+            if self.store is not None and cached is not None:
+                found, issues = cached[2], cached[3]
+            elif (
                 cached is not None
                 and cached[:2] == (stat.st_mtime_ns, stat.st_size)
                 and not any(issue.reason == "missing_body_file" for issue in cached[3])
@@ -118,6 +123,8 @@ class FileCache:
         if self.store is None:
             return
         unit = CacheUnit(kind="worktree", source=source_id, root=root)
+        redate = self._dates_of.get(root) is not dates
+        self._dates_of[root] = dates
         wanted: list[tuple[DocumentTable, str, str]] = []
         stats: list[os.stat_result] = []
         for table in tables:
@@ -129,7 +136,20 @@ class FileCache:
                 except OSError:
                     continue
                 cached = self._files.get((absolute, table.id, hashed))
-                if cached is not None and cached[:2] == (stat.st_mtime_ns, stat.st_size):
+                held = self._parsed.get((absolute, table.id, hashed))
+                if (
+                    cached is not None
+                    and held is not None
+                    and cached[:2] == (stat.st_mtime_ns, stat.st_size)
+                    and cached[4] == _path_stamps(root, held.body_paths)
+                ):
+                    # commit が進んだ: 保持している文書の日時だけを付け直す
+                    if redate:
+                        dated = [with_dates(document, dates) for document in held.documents]
+                        if [(d.created, d.updated) for d in dated] != [
+                            (d.created, d.updated) for d in cached[2]
+                        ]:
+                            self._keep((absolute, table.id, hashed), unit, dated, held, cached[:2], cached[4])
                     continue
                 wanted.append((table, hashed, path))
                 stats.append(stat)
@@ -141,17 +161,27 @@ class FileCache:
         ):
             key = (root / path, table.id, hashed)
             found = [with_dates(document, dates) for document in parsed.documents]
-            stamps = _body_stamps(root, found) if table.body_file else ()
-            with self._lock:
-                found = self.ledger.hold(unit, found)
-                self._drop(key)
-                self._files[key] = (
-                    stat.st_mtime_ns, stat.st_size, found, parsed.problems, stamps,
-                )
-                self._parsed[key] = parsed
-                self._keys_by_path.setdefault(key[0], set()).add(key)
-                self._units[key] = unit
-                self._keys_by_unit.setdefault(unit, set()).add(key)
+            stamps = _path_stamps(root, parsed.body_paths)
+            self._keep(key, unit, found, parsed, (stat.st_mtime_ns, stat.st_size), stamps)
+
+    def _keep(
+        self,
+        key: FileKey,
+        unit: CacheUnit,
+        found: list[Document],
+        parsed: Parsed,
+        stat: tuple[int, int],
+        stamps: _BodyStamps,
+    ) -> None:
+        """PoC: 1 つのファイルの文書を保持する。"""
+        with self._lock:
+            found = self.ledger.hold(unit, found)
+            self._drop(key)
+            self._files[key] = (*stat, found, parsed.problems, stamps)
+            self._parsed[key] = parsed
+            self._keys_by_path.setdefault(key[0], set()).add(key)
+            self._units[key] = unit
+            self._keys_by_unit.setdefault(unit, set()).add(key)
 
     def discard(self, root: Path, kind_ids: set[str], seen_keys: set[FileKey]) -> None:
         """前回の読み込みで当たり今回当たらなかったファイルのキャッシュだけを捨てる。
@@ -219,4 +249,16 @@ def _body_stamps(root: Path, documents: Sequence[Document]) -> _BodyStamps:
         except OSError:
             continue
         stamps.append((path, stat.st_mtime_ns, stat.st_size))
+    return tuple(stamps)
+
+
+def _path_stamps(root: Path, paths: Sequence[str]) -> _BodyStamps:
+    """本文のファイルの (パス, 更新日時, 大きさ) を返す（無いファイルは更新日時と大きさを -1 にする）。"""
+    stamps: list[tuple[str, int, int]] = []
+    for path in paths:
+        try:
+            stat = os.stat(f"{root}/{path}")
+            stamps.append((path, stat.st_mtime_ns, stat.st_size))
+        except OSError:
+            stamps.append((path, -1, -1))
     return tuple(stamps)

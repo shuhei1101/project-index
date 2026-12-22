@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from project_index.features.sources.types import DocumentTable
 
 # 保存の形式の番号（解析の結果の型・解析の処理を変えたら増やす）
-FORMAT = b"2"
+FORMAT = b"3"
 SELECT_CHUNK = 500
 # `*` の値の間の区切り（正規化した語に含まれない文字）
 LEAF_SEPARATOR = "\0"
@@ -37,11 +37,18 @@ GIT_MIN_FILES = 8
 class Parsed:
     """1 つのファイルの解析の結果（日時を付ける前）。同じキーの結果はワークツリーの間で共有する。"""
 
-    __slots__ = ("__weakref__", "documents", "problems")
+    __slots__ = ("__weakref__", "body_paths", "documents", "problems")
 
-    def __init__(self, documents: list[Document], problems: list[LoadProblem]) -> None:
+    def __init__(
+        self,
+        documents: list[Document],
+        problems: list[LoadProblem],
+        body_paths: Sequence[str] = (),
+    ) -> None:
         self.documents = documents
         self.problems = problems
+        # 指す本文のファイル（無いものを含む）。変化の照合に使う
+        self.body_paths = body_paths
 
 
 def blob_sha(data: bytes) -> str:
@@ -258,7 +265,7 @@ class ParseStore:
                 parsed.documents = [
                     dataclasses.replace(d, text_id=next(numbers)) for d in parsed.documents
                 ]
-                payloads.append((key, pickle.dumps((parsed.documents, parsed.problems), 5)))
+                payloads.append((key, pickle.dumps((parsed.documents, parsed.problems, parsed.body_paths), 5)))
             connection.executemany(
                 "INSERT INTO texts VALUES (?, ?, ?)",
                 [(start + index, *text) for index, text in enumerate(texts)],
@@ -301,6 +308,7 @@ def _parse(
     parsed = Parsed(
         *documents_from_text(text, root, path, table, source_id=source_id, read_body=body_text)
     )
+    parsed.body_paths = list(bodies)
     sha = blob_sha(data).encode()
     key = _digest(FORMAT, _salted(source_id).encode(), hashed.encode(), path.encode(), sha)
     if table.body_file is None:
