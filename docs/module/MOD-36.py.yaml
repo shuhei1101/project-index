@@ -395,10 +395,11 @@ functions:
     process: |-
       1. [スクリプトの実行](id:MOD-88#functions[run_script])を `argv`・`cwd`・`timeout_sec` で呼び、標準出力を返却する
          - `ScriptError`（コマンドが無い・打ち切り・終了コードが 0 以外）と `OSError`（実行の権限が無い 等）の場合、`UpdateFailedError` を送出する
+         - 理由は、`ScriptFailedError` なら `終了コード {exit_code}` と `stderr` の末尾 `STDERR_TAIL_CHARS` 文字を改行でつないだ文、それ以外は例外の文にする
     exceptions:
       - name: UpdateFailedError
         condition: '`run_script` が `ScriptError` か `OSError` を送出した'
-        message: '`{コマンド}: {理由}`（`command` を持つ）'
+        message: '`{コマンド}: {理由}`（`command` を持つ。終了コードが 0 以外のときは `stderr` も持つ）'
     unit_tests:
       - name: test_run_tool_when_not_found
         case: 異常
@@ -420,6 +421,13 @@ functions:
         condition: '`run_script` が `PermissionError("Permission denied")` を送出する'
         mock: '`run_script`'
         expected: '`UpdateFailedError` のメッセージが `npm prefix -g: Permission denied`'
+        exception: '`run_script` が `ScriptError` か `OSError` を送出した'
+      - name: test_run_tool_when_failed
+        case: 異常
+        summary: 終了コードが 0 以外の理由に、標準エラーの末尾を入れる
+        condition: '`run_script` が、終了コード 1 で、原因の行 `npm error code ENOTFOUND` の後に 6 行の案内が続く標準エラー（500 文字以内）を持つ `ScriptFailedError` を送出する'
+        mock: '`run_script`'
+        expected: '`UpdateFailedError` のメッセージが `npm install -g x: 終了コード 1` で始まり、`npm error code ENOTFOUND` を含む。`stderr` が標準エラーの全体'
         exception: '`run_script` が `ScriptError` か `OSError` を送出した'
     callees:
       - MOD-88#functions[run_script]
