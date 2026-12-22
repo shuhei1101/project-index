@@ -803,6 +803,7 @@ def make_loading_server(
         blocked: tuple[str, ...] | None = None,
         failing: tuple[str, ...] = (),
         held: tuple[str, ...] = (),
+        settings_extra: str = "",
     ) -> LoadingServerEnv:
         """`blocked` は合図まで止める配信元の ID（省くと全て）、`failing` は例外を投げる配信元の ID。
 
@@ -850,7 +851,7 @@ def make_loading_server(
         state_dir = tmp_path / "state"
         settings_path = tmp_path / "settings.yaml"
         settings_path.write_text(
-            _settings_text(tmp_path, state_dir, list(specs), ""), encoding="utf-8"
+            _settings_text(tmp_path, state_dir, list(specs), settings_extra), encoding="utf-8"
         )
         handlers = build_handlers(
             load_terminal_config(settings_path, settings=load_settings()), load_settings()
