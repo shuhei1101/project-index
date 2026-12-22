@@ -10,7 +10,7 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
       - name: サンプルの配信元
-        description: '`nav`・`documents[]`・`decisions.folders`・`github`・`diff` を持つ `project-index.yaml` の sample'
+        description: '`nav`・`documents[]`・`decisions.folders`・`github`・`diff` を持つ `project-index.yaml` の sample。`nav` のタブは、`folder_depth: 2` を持つ `auto` の項目・`folder_depth` を持たない `auto` の項目・`folder_depth: 1` を持つ `auto` を `items` に入れた `group` の項目を持つ'
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -29,6 +29,7 @@ flows:
       - '`diff.ignore_keys` が `project-index.yaml` の値と同じ。`diff` を書いていない配信元は既定の値（`["updated"]`）'
       - '`schemas` が `null`'
       - 端末の設定の `config` を重ねた配信元は、重ねた後の値を返す
+      - '`nav` の `auto` の `folder_depth` が、入れ子の項目を含めて `project-index.yaml` の値と同じ。`folder_depth` を記載していない `auto` は `folder_depth` のキーを持たない'
     test: test_normal
   - name: 正常系（解いたスキーマを求める）
     summary: '`schemas` を指したときだけ、`documents[]` の行ごとの `$ref` を解いた種類のスキーマを返す'
@@ -224,5 +225,7 @@ constraints:
   - item: 種類のスキーマの読み込み
     constraint: Git の配信元の `schemas` は、commit を状態のフォルダへ書き出さずに、種類のスキーマのファイルと `$ref` の参照先のファイルを commit の blob から読み込んで解く
     notes: 書き出しを使用しないため、504（`RevisionExportTimeoutError`）を返却しない。[文書の取得](id:IF-25) の種類のスキーマと同じ読み込み方
+  - item: nav の auto の folder_depth
+    constraint: "`folder_depth`（`group_by` が `'@folder'` の `auto` が作る group の入れ子の階層数の上限）は、設定に記載した値のまま返却する。記載していないときはキーを持たず、階層数を制限しないことを表す"
 test_file: tests/integration/server/test_get_source_config.py
 visibility: internal
