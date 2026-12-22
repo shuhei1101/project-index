@@ -1,0 +1,226 @@
+id: MOD-400-1
+title: 索引のサーバー / 共通 / schema_merge.py
+lead: JSON Schema を検査の合否を変えずに 1 つに合わせる処理と、合わせたスキーマから項目のスキーマを取得する処理を受け持ち、共通の schema_merge.py を修正する際に参照する。
+visibility: internal
+test_files:
+  - tests/unit/project_index/shared/test_schema_merge.py
+tags:
+  - name: topic:スキーマ
+    main: true
+  - name: topic:ユーティリティ
+  - name: action:検証
+constants:
+  - name: CHECK_KEYWORDS
+    title: 検査のキー
+    container: project_index/shared/schema_merge.py
+    usecase: 共通
+    summary: 検査の合否に影響するキー。含まれないキー（`title`・`description`・`x-key`・`$defs` など）は説明のキーとして扱う
+    value: Draft 2020-12 の検査のキー（jsonschema の `Draft202012Validator.VALIDATORS` のキー）と `then`・`else`・`minContains`・`maxContains` の frozenset
+  - name: UNEVALUATED_KEYWORDS
+    title: 未評価の項目のキー
+    container: project_index/shared/schema_merge.py
+    usecase: 共通
+    summary: 同じ階層と `allOf` の要素が評価した項目によって合否が変わるキー
+    value: ("unevaluatedProperties", "unevaluatedItems")
+functions:
+  - name: merge_ref_siblings
+    title: 参照先と同じ階層のキーの合わせ
+    kind: 関数
+    container: project_index/shared/schema_merge.py
+    usecase: 共通
+    role: 変換
+    summary: '`$ref` の参照先の中身と、`$ref` と同じ階層のキーを、両方を満たすスキーマに合わせる'
+    scope: public
+    thread_safe: true
+    args:
+      - name: target
+        title: 参照先の中身
+        type: object
+        required: true
+        passing: positional
+        description: '`$ref` の参照先のスキーマ（辞書か真偽値）'
+      - name: siblings
+        title: 同じ階層のキー
+        type: Mapping[object, object]
+        required: true
+        passing: positional
+        description: '`$ref` を除いた、`$ref` と同じ階層のキー'
+    returns:
+      type: object
+      description: 合わせたスキーマ。検査の合否は、`$ref` と同じ階層のキーを持つ元のスキーマと一致する。引数は変えない
+    process: |-
+      1. 参照先と同じ階層の両方が検査のキーを持ち、どちらかが最上位に `UNEVALUATED_KEYWORDS` のキーを持つ場合、同じ階層のキーに、参照先の検査のキーを `allOf` の最後の要素として追加して返却する
+         - 説明のキーは、参照先のものに同じ階層のものを上書きして最上位に入れ、`$` で始まるキーを除いて追加する要素にも入れる
+      2. それ以外は、スキーマの合わせの結果を返却する
+    unit_tests:
+      - name: test_merge_ref_siblings
+        case: 正常
+        summary: 1 つに合わせられるキー
+        condition: '参照先が `additionalProperties: false`・`required: [id]`・`properties: {id, type: {enum: [a, b]}}`、同じ階層が `properties: {type: {const: a}}`・`required: [type]`・`title`'
+        mock: なし
+        expected: '`properties.type` が `{enum: [a, b], const: a}`、`required` が `[id, type]`、`title` が同じ階層の値で、`allOf` を持たない'
+      - name: test_merge_ref_siblings_when_unevaluated
+        case: 正常
+        summary: '`unevaluatedProperties` を持つ'
+        condition: '(1) 参照先が `properties.a`、同じ階層が `unevaluatedProperties: false` (2) 参照先が `properties.a`・`unevaluatedProperties: false`・`x-key`、同じ階層が `properties.b`'
+        mock: なし
+        expected: どちらも同じ階層のキーが最上位、参照先の検査のキーが `allOf` の要素になり、(2) の `x-key` は最上位にも残る
+      - name: test_merge_ref_siblings_when_boolean
+        case: 正常
+        summary: 参照先が真偽値
+        condition: '参照先が `true` と `false`、同じ階層が `{type: string}`'
+        mock: なし
+        expected: '`true` は `{type: string}`、`false` は `false`'
+      - name: test_merge_ref_siblings_matches_specification
+        case: 正常
+        summary: 合否が仕様と一致する
+        condition: 検査のキーの組（`properties` と `additionalProperties`・`patternProperties`、`prefixItems` と `items`、`contains` と `minContains`、`if` と `then`、`pattern`、`type`、`required`、`allOf`、最上位と入れ子の `unevaluatedProperties`・`unevaluatedItems`）ごとの参照先・同じ階層のキー・値の並び
+        mock: なし
+        expected: "合わせたスキーマの合否が、`{$defs: {x: 参照先}, $ref: '#/$defs/x', ...同じ階層のキー}` を `Draft202012Validator` で検査した合否と全て一致する"
+  - name: merge_schemas
+    title: スキーマの合わせ
+    kind: 関数
+    container: project_index/shared/schema_merge.py
+    usecase: 共通
+    role: 変換
+    summary: 同じ値を別々に検査する 2 つのスキーマを、両方を満たす 1 つのスキーマに合わせる
+    scope: public
+    thread_safe: true
+    args:
+      - name: target
+        title: 合わせる先
+        type: object
+        required: true
+        passing: positional
+        description: 合わせる先のスキーマ（辞書か真偽値）
+      - name: other
+        title: 合わせるスキーマ
+        type: object
+        required: true
+        passing: positional
+        description: 合わせるスキーマ（辞書か真偽値）。説明のキーはこちらを優先する
+    returns:
+      type: object
+      description: 合わせたスキーマ。引数は変えない
+    process: |-
+      1. どちらかが `false` なら `false`、片方が `true` ならもう片方を返却する
+      2. 説明のキーは、`target` のものに `other` のものを上書きする。検査のキーを片方のみが持つ場合は、そのまま合わせて返却する
+      3. どちらかが最上位に `UNEVALUATED_KEYWORDS` のキーを持つ場合、両方の検査のキーをそれぞれ `allOf` の要素にして返却する（互いの評価した項目を参照させない。要素には `$` で始まるキーを除いた説明のキーも入れる）
+      4. `other` の検査のキーを、互いに影響する組ごとに `target` へ合わせる。合わせられないキーは残りとしてまとめる
+         - `properties`・`patternProperties`・`additionalProperties`: `additionalProperties` を持つ側の `properties` が、もう片方の `properties` の名前を全て含み、もう片方が `patternProperties` を持たない場合（どちらも `additionalProperties` を持たない場合を含む）は、同じ名前の項目・同じパターン・`additionalProperties` を再帰して合わせ、片方のみの項目は追加する。それ以外は、両方にある名前の項目を `target` の `properties` へ再帰して合わせ、`other` の 3 つのキーを残りにする（合わせ終えた名前の項目は `true` にする）
+         - `required`: 和集合にする。残りの `properties` のみにある名前は、残りの `required` に入れる
+         - `prefixItems`・`items`: どちらも `prefixItems` を持たない場合は `items` を再帰して合わせ、それ以外は残りにする
+         - `contains`・`minContains`・`maxContains` の組、`if`・`then`・`else` の組、ほかの検査のキー 1 つずつ: `target` が組のキーを持たなければ追加し、値が型を含めて等しければそのままにし、それ以外は残りにする
+         - `allOf`: `target` の要素の後ろに `other` の要素を並べる
+      5. 残りがあれば、`$` で始まるキーを除いた説明のキーと合わせて `allOf` の最後の要素に追加する
+    unit_tests:
+      - name: test_merge_schemas_when_conflict
+        case: 正常
+        summary: 合わせられないキー
+        condition: '`{type: string, pattern: a, title: A}` と `{type: string, pattern: b, title: B}`'
+        mock: なし
+        expected: '`{title: B, type: string, pattern: a, allOf: [{title: B, pattern: b}]}`'
+      - name: test_merge_schemas_when_additional_properties
+        case: 正常
+        summary: '`additionalProperties` を持つ側に無い項目'
+        condition: '`target` が `additionalProperties: false`・`properties: {a: {type: integer}}`、`other` が `properties: {a: {minimum: 1}, b: {type: string}}`・`required: [a, b]`'
+        mock: なし
+        expected: '最上位の `properties.a` が `{type: integer, minimum: 1}`・`required` が `[a]`、`allOf` の要素の `properties` が `{a: true, b: {type: string}}`・`required` が `[b]`'
+      - name: test_merge_schemas_when_unevaluated
+        case: 正常
+        summary: '`unevaluatedItems` を持つ'
+        condition: '`{contains: {type: string}}` と `{unevaluatedItems: false}`'
+        mock: なし
+        expected: 両方がそれぞれ `allOf` の要素になる
+      - name: test_merge_schemas_when_type_differs
+        case: 正常
+        summary: Python の比較で等しく型の異なる値
+        condition: '`{const: 1}` と `{const: true}`'
+        mock: なし
+        expected: '`{const: 1, allOf: [{const: true}]}`'
+      - name: test_merge_schemas_when_input_kept
+        case: 正常
+        summary: 引数を変えない
+        condition: 入れ子の `properties` と `allOf` を持つ 2 つのスキーマ
+        mock: なし
+        expected: 合わせた後も 2 つの引数が元の値と等しい
+  - name: find_property_schema
+    title: 項目のスキーマの取得
+    kind: 関数
+    container: project_index/shared/schema_merge.py
+    usecase: 共通
+    role: 読み取り
+    summary: 辞書のスキーマの `properties` と `allOf` の要素から、キーの項目のスキーマを取得する
+    scope: public
+    thread_safe: true
+    args:
+      - name: schema
+        title: スキーマ
+        type: Mapping[object, object]
+        required: true
+        passing: positional
+        description: 辞書のスキーマ
+      - name: key
+        title: キー
+        type: str
+        required: true
+        passing: positional
+        description: 項目のキー
+    returns:
+      type: object
+      description: 項目のスキーマ。どこにも無ければ `None`
+    process: |-
+      1. `properties` の `key` の値と、`allOf` の辞書の要素ごとに再帰して取得した値を集める
+      2. 1 件も無ければ `None`、あれば `allOf` の要素の値に `properties` の値をスキーマの合わせで合わせて返却する（説明のキーは `properties` の値を優先する）
+    unit_tests:
+      - name: test_find_property_schema
+        case: 正常
+        summary: '`properties` と `allOf` の項目'
+        condition: '`properties: {a: {title: A}}`、`allOf: [{properties: {a: {type: string, title: X}, b: {type: array}}}]` に `a`・`b`・`c`'
+        mock: なし
+        expected: '`a` は `{type: string, title: A}`、`b` は `{type: array}`、`c` は `None`'
+  - name: find_keyword_schema
+    title: キーのスキーマの取得
+    kind: 関数
+    container: project_index/shared/schema_merge.py
+    usecase: 共通
+    role: 読み取り
+    summary: スキーマの最上位と `allOf` の要素から、`items`・`additionalProperties` のスキーマを取得する
+    scope: public
+    thread_safe: true
+    args:
+      - name: schema
+        title: スキーマ
+        type: Mapping[object, object]
+        required: true
+        passing: positional
+        description: 配列か辞書のスキーマ
+      - name: keyword
+        title: キー
+        type: Literal["items", "additionalProperties"]
+        required: true
+        passing: positional
+        description: 取得するキー
+    returns:
+      type: object
+      description: キーのスキーマ。どこにも無ければ `None`
+    process: 1. `schema` の `keyword` の値と、`allOf` の辞書の要素ごとに再帰して取得した値を、項目のスキーマの取得の手順 2 と同じく合わせて返却する
+    unit_tests:
+      - name: test_find_keyword_schema
+        case: 正常
+        summary: 最上位と `allOf` の `items`
+        condition: '`{type: array, allOf: [{items: {type: object}}]}` と、`items` を持たないスキーマ'
+        mock: なし
+        expected: '順に `{type: object}`・`None`'
+notes:
+  合わせ方の根拠: |-
+    `allOf` の要素は、最上位の `properties` などが評価した項目を参照できず、最上位の `unevaluated*` は `allOf` の要素が評価した項目を参照できる。
+    `$ref` の参照先と同じ階層のキーの関係は、`allOf` の要素と最上位の関係と等しい。
+    `properties` の中の同じ名前の項目どうしは、互いの評価した項目を参照しないため、両方を `allOf` の要素にする。
+  説明のキーを要素にも入れる理由: 違反に添える説明（[スキーマの説明の添付](id:MOD-123#functions[attach_schema_hints])）は、違反したスキーマの説明のキーを参照する。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `merge_ref_siblings`・`merge_schemas` | merge・combine・allOf・マージ・合わせ | 配信元の merge.py の `merge_configs`（設定の YAML のマージ）、書き込みの apply.py の `_merge`（文書の値の上書き） | 別途新規作成する。候補は後の値で上書きし、検査の合否を維持する合わせ方と意味が異なる |
+    | `find_property_schema`・`find_keyword_schema` | properties・items・additionalProperties・項目のスキーマ | 文書のストアの ref_paths.py の `_property_schema`、schema.py の `records_item_schema` の取り出し | 既存を広げる。`allOf` の要素からの取得を共通に移し、2 つのファイルから使用する |
+    | `CHECK_KEYWORDS`・`UNEVALUATED_KEYWORDS` | keyword・検査のキー・unevaluated | 検索の fields.py の `COMPOSITION_KEYS`、書き込みの op_create.py の `_COMPOSING_KEYWORDS` | 別途新規作成する。候補は合成のキーのみを持ち、意味が異なる |

@@ -44,9 +44,9 @@ functions:
       description: 辞書のキーと配列の位置の並び
     process: |-
       1. 先頭から 1 文字ずつ調べ、`[` と `]` の対応を数えて、最も外側の `[` からそれに対応する `]` までを 1 つの区切りにする。区切りの値は内側の対応の取れた `[` `]` を含む（`request[operations[].fields]` の値は `operations[].fields`）。`[]` の外の `.` で名前を区切る。`[` を閉じない・対応する `[` の無い `]`・区切りの `]` の直後が `.`・`[`・末尾のどれでもない・空の名前・名前で始まらないパスは `InvalidArgumentError`
-      2. 内容とスキーマを先頭から一緒にたどる。スキーマの `$ref`（`#/$defs/...`）は最上位の `$defs` で解き、辞書のキーは `properties.{キー}`（無ければ `additionalProperties`）、配列の要素は `items` へ進む
+      2. 内容とスキーマを先頭から一緒にたどる。スキーマの `$ref`（`#/$defs/...`）は最上位の `$defs` で解いて[参照先と同じ階層のキーの合わせ](id:MOD-400-1#functions[merge_ref_siblings])で合わせ、`allOf` の要素の `$ref` も同じく解く（たどっている途中の `$ref` に戻る場合は解かない）。辞書のキーは[項目のスキーマの取得](id:MOD-400-1#functions[find_property_schema])（無ければ[キーのスキーマの取得](id:MOD-400-1#functions[find_keyword_schema])の `additionalProperties`）、配列の要素はキーのスキーマの取得の `items` へ進む
       3. 名前と、辞書に対する `[{キー}]` はそのキーを並びに加える。値が辞書でない・キーが無い場合は `InvalidArgumentError`。ただし `missing_last` が `True` で最後の区切りのときは、値が辞書ならキーが無くてもそのキーを加える（配列に対する `[{値}]` は 4 のとおり要素の実在を求める）
-      4. 配列に対する `[{値}]` は、スキーマの `x-key` のキーがその値の最初の要素の位置を加える。その値の要素が無く、値の末尾が `#{整数}` なら、`#` の前の値の要素のその順番（ 1 始まり）の位置を加える。`x-key` が無い・該当する要素が無い・順番が要素の数を超える場合は `InvalidArgumentError`
+      4. 配列に対する `[{値}]` は、スキーマの `x-key`（最上位に無ければ `allOf` の要素の先頭から探した値）のキーがその値の最初の要素の位置を加える。その値の要素が無く、値の末尾が `#{整数}` なら、`#` の前の値の要素のその順番（ 1 始まり）の位置を加える。`x-key` が無い・該当する要素が無い・順番が要素の数を超える場合は `InvalidArgumentError`
       5. 並びを返す
     exceptions:
       - name: InvalidArgumentError
@@ -114,6 +114,20 @@ functions:
         mock: なし
         expected: どちらも `InvalidArgumentError` で、理由が順に要素が無い・キーが無い
         exception: 該当する要素が無い・キーが無い（途中）
+      - name: test_resolve_ref_path_when_ref_siblings
+        case: 正常
+        summary: 循環して残った `$ref` と同じ階層のキー
+        condition: "`$defs.node` が `properties: {name, children}`（`children` は `x-key: name` の配列で、`items` が `{$ref: '#/$defs/node', properties: {steps: {type: array, x-key: id, items: {type: object}}}}`）のスキーマと、`children[a].children[b]`・`children[a].steps[s]` の要素を持つ内容"
+        mock: なし
+        expected: どちらも要素の位置の並びに解ける
+        exception: '-'
+      - name: test_resolve_ref_path_when_all_of
+        case: 正常
+        summary: '`allOf` の要素の項目'
+        condition: '`steps`（`x-key: id` の配列）を `allOf` の要素の `properties` に持つスキーマと、`items` を `allOf` の要素に持つ配列 `groups`（`x-key: name`）で、`steps[s].body`・`groups[g].steps[s]`'
+        mock: なし
+        expected: どちらも要素の位置の並びに解ける
+        exception: '-'
   - name: array_x_key
     title: 配列の x-key の取得
     kind: 関数
@@ -147,8 +161,8 @@ functions:
       description: 配列のスキーマ（`$ref` を解決した後）の `x-key` の値。スキーマが無い・`x-key` を持たない・`x-key` が文字列でないときは `None`
     process: |-
       1. `path` が `#` で始まる場合は、`#` の後を『参照の型の項目のパスの解決』でキーと位置の並びに解く。それ以外は要素の選び方を含まないパスをキーと位置の並びに分ける
-      2. スキーマの最上位から並びを順にたどる。キーは辞書のスキーマのその項目（無ければ `additionalProperties`）、位置は配列のスキーマの `items` へ進み、進むたびに `$ref` を解決する
-      3. たどった先のスキーマの `x-key` が文字列なら返し、それ以外は `None` を返す
+      2. スキーマの最上位から並びを順にたどる。『参照の型の項目のパスの解決』の手順 2 と同じく進み、進むたびに `$ref` を解決する
+      3. たどった先のスキーマの `x-key`（最上位に無ければ `allOf` の要素の先頭から探した値）が文字列なら返し、それ以外は `None` を返す
     exceptions:
       - name: InvalidArgumentError
         condition: '`path` を解けない（『配列の項目の解決』で解けたパスには起きない）'
@@ -174,6 +188,13 @@ functions:
         condition: 空のスキーマに `flows`
         mock: なし
         expected: '`None`'
+        exception: '-'
+      - name: test_array_x_key_when_all_of
+        case: 正常
+        summary: '`allOf` の要素の配列'
+        condition: '`steps`（`x-key: id` の配列）を `allOf` の要素の `properties` に持つスキーマに `steps`'
+        mock: なし
+        expected: '`id`'
         exception: '-'
 notes:
   配置: スキーマの `x-key` を使用する項目のパスの解決だけを持つため

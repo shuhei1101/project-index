@@ -498,3 +498,5 @@ items:
     summary: 共通のキーの値が宣言した型に合うかの判定と、型に合わない共通のキーの同期のずれの行。
   - page: MOD-385-1.py.yaml
     summary: 配信元のファイルの中身の取得。
+  - page: MOD-400-1.py.yaml
+    summary: JSON Schema を検査の合否を変えずに 1 つに合わせる処理と、合わせたスキーマからの項目のスキーマの取得。

@@ -82,9 +82,9 @@ functions:
         description: 行の `records`
     returns:
       type: YamlObject | None
-      description: '`properties.{records}.items`。辞書でない・無いときは `None`'
+      description: '`properties.{records}.items`（`allOf` の要素にある場合を含む）。辞書でない・無いときは `None`'
     process: |-
-      1. `schema` の `properties` が辞書で、その `records` の値が辞書で、その `items` が辞書なら `items` を返す
+      1. [項目のスキーマの取得](id:MOD-400-1#functions[find_property_schema])で `records` の項目を取得し、辞書なら[キーのスキーマの取得](id:MOD-400-1#functions[find_keyword_schema])で `items` を取得し、辞書なら返却する
       2. それ以外は `None` を返す
     unit_tests:
       - name: test_records_item_schema
@@ -99,4 +99,10 @@ functions:
         condition: '`properties.files` が `{type: array}` だけのスキーマ、`properties` が無いスキーマ、`files` 以外の `records`'
         mock: なし
         expected: どれも `None`
+      - name: test_records_item_schema_when_all_of
+        case: 正常
+        summary: '`allOf` の要素にある要素のスキーマ'
+        condition: 最上位の `allOf` の要素が `properties.files.items` を持つスキーマと `files`
+        mock: なし
+        expected: '`allOf` の要素の `items`'
 visibility: internal

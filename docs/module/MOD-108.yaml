@@ -72,6 +72,7 @@ notes:
     | [yaml_io.py](id:MOD-104) | YAML の読み込みと、往復編集の読み書き |
     | [exit_codes.py](id:MOD-352-1) | `project-index` のコマンドが返却する終了コード |
     | [schema_refs.py](id:MOD-352-3) | JSON Schema の `$ref` の参照先の中身での置き換え |
+    | [schema_merge.py](id:MOD-400-1) | JSON Schema を検査の合否を変えずに 1 つに合わせる処理と、合わせたスキーマからの項目のスキーマの取得 |
     | [logger.py](id:MOD-347-1) | ログを JSON Lines の 1 行にするフォーマッタと、モジュールごとのロガーの取得 |
     | [settings.py](id:MOD-347-2) | 環境変数と端末の設定の値を優先順位つきで重ねる Settings |
     | [child_env.py](id:MOD-347-3) | 子プロセスへ引き継ぐ環境変数の組み立て |
