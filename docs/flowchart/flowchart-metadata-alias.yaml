@@ -13,7 +13,7 @@ items:
     group: エイリアスの付与 判定フローチャート
     name: 判定フロー
     body: |-
-      <!-- map: {"title": "エイリアス"} -->
+      <!-- map: {"title": "エイリアスの付与"} -->
 
       ```mermaid
       flowchart TB

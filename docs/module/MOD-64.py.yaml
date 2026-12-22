@@ -203,9 +203,9 @@ functions:
       - name: test_load_terminal_config_when_mdmark_ref_omitted
         case: 正常
         summary: 省いた mdmark の参照の既定値が、既定値を記載したほかのファイルと一致する
-        condition: '`mdmark_ref` を記載しない設定と、リポジトリの `mdmark-version.ini`・`settings.schema.yaml`・スキル global-setup の `SKILL.md`・エージェントフロー `skill-global-setup.yaml`・ガイド『設定』『project-indexを入れる』'
+        condition: '`mdmark_ref` を記載しない設定と、リポジトリの `mdmark-version.ini`・`settings.schema.yaml`・スキル global-setup の `SKILL.md`・エージェントフロー `skill-global-setup.yaml`・設定の設計書 `CFG-1.yaml`・手順書 `guide-setup-install.yaml`'
         mock: なし（一時フォルダと、リポジトリのファイル）
-        expected: '`mdmark_ref` が `mdmark-version.ini` の 1 行目と同じ。`settings.schema.yaml` の `mdmark_ref` の説明・`SKILL.md`・`skill-global-setup.yaml`・ガイド 2 件の `mdmark_ref` の既定値の記載に、その値がある'
+        expected: '`mdmark_ref` が `mdmark-version.ini` の 1 行目と同じ。`settings.schema.yaml` の `mdmark_ref` の説明・`SKILL.md`・`skill-global-setup.yaml`・`CFG-1.yaml`・`guide-setup-install.yaml` の `mdmark_ref` の既定値の記載に、その値がある'
   - name: validate_terminal_config
     title: 端末の設定の検証
     kind: 関数
