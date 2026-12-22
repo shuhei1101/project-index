@@ -104,4 +104,4 @@ scope_out:
     plan: none
   - item: AI Monitor の公開ドキュメントの書き出し（design_docs publish）が、種類のフォルダの目次 README.md を削除し、docs/_config.yml を書き換えることへの対応
     reason: 書き出しの仕様が、目次を Git で管理するフォルダ構成（LAY-73-1）と異なる。今回の要望に含まれないため、該当の変更は取り込まない
-    plan: to_file
+    plan: '#415'
