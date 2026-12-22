@@ -1,0 +1,21 @@
+confirmations:
+  - topic: project-index の公開サイトを停止してよいか
+    decision: GitHub Pages を停止し、公開サイト用のファイルを削除する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/project-index/pull/432#discussion_r5018368223
+  - topic: 「使い方」のタブのグループの分け方
+    decision: 導入・配信元・文書の検索と書き込み・会話の指摘の 4 つに分ける（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/project-index/pull/432#discussion_r5018369184
+  - topic: 「リファレンス」の手で記載した 5 ページの扱い
+    decision: 内容を設計書へ移してから削除する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/project-index/pull/432#discussion_r5018370188
+  - topic: 手順書の書式に合わないページの移動先
+    decision: 手順書・設計書・エージェントフロー・判定フローチャートに分ける（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/project-index/pull/432#discussion_r5018371627

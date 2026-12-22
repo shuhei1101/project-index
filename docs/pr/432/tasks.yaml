@@ -45,8 +45,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T13:53:34.151807+00:00'
   - process: データ設計
-    status: todo
+    status: done
     note: 設定の設計書 CFG-1 への全てのキーの移動
+    updated_by: planner
+    updated_at: '2026-12-22T14:15:23.031198+00:00'
   - process: インターフェース定義設計
     status: todo
     note: MCP ツール・HTTP の API・CLI の記述の移動、組み込みの配信元（IF-15・IF-2）、通知の文面（IF-35）
