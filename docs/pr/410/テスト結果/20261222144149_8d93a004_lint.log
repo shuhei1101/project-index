@@ -1,4 +1,4 @@
-lint 層の全件実行のコマンドを、検査ごとに分けて並列に実行した（commit 5f48dc88）
+lint 層の全件実行のコマンドを、検査ごとに分けて並列に実行した（commit 8d93a004 の内容）
 $ uv run ruff check . ; uv run ruff format --check .
 All checks passed!
 ruff check rc=0
@@ -4444,6 +4444,7 @@ tests/unit/project_index/features/write/test_dispatch.py
     batch_session 2  ✅  PASSED  
     test_apply_operations_when_batch_violation_atomic 2  ✅  PASSED  
     test_apply_operations_when_batch_violation_not_atomic 3  ✅  PASSED  
+    test_apply_operations_when_reapplied_twice 4  ✅  PASSED  
     _batch_checker 7  ✅  PASSED  
 
 tests/unit/project_index/features/write/test_document_check.py
@@ -4659,6 +4660,7 @@ tests/unit/project_index/features/write/test_session.py
     test_commit_when_deleted 0  ✅  PASSED  
     test_commit_when_id_changes 0  ✅  PASSED  
     test_commit_when_restored 0  ✅  PASSED  
+    test_restore_when_twice 0  ✅  PASSED  
     test_write_pending 0  ✅  PASSED  
     test_write_pending_when_body_fails 0  ✅  PASSED  
 
