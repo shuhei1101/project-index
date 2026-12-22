@@ -1,0 +1,109 @@
+id: guide-source-sqlite
+kind: guide
+name: SQLite の表を配信する
+description: アプリが SQLite に持つ表かビューの行を、読み取り専用の文書として配信する設定の手順と、書き込みと更新の扱いを示し、アプリのデータを文書と一緒に検索する際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: アプリが SQLite に保存した表かビューの行を、読み取り専用の文書として検索できるようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "SQLite の配信で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        app[データを持つアプリ]
+        db[(SQLite のファイル)]
+        config[(配信元の設定)]
+        server[Project Index のサーバー]
+        cc[Claude Code]
+      end
+
+      admin([アプリの管理者])
+
+      user -->|行を追加する| config
+      app -->|書き込む| db
+      server -->|参照する| db
+      config -->|表と列を指定する| server
+      cc -->|検索する| server
+      app ---|管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 1 行が 1 件の文書になり、本文は `columns[]` に記載した列の YAML になる
+    - Project Index からは書き込めない。
+      書き込みは、データを持つアプリで実行する
+prerequisites:
+  - item: 配信元
+    description: 登録してある（[配信元を手動で登録する](id:guide-source-register-manual)）
+  - item: SQLite のファイル
+    description: 配信元のフォルダから相対パスで指定できる場所にある
+steps:
+  - body: |-
+      配信元の `project-index.yaml` で、`documents[]` に `sqlite` を持つ行を追加する。
+      `paths` と `schema` は記載しない。
+
+      ```yaml
+      documents:
+        - id: game_commentary
+          sqlite:
+            file: aituber.db
+            table: game_commentaries
+            where: "status != 'closed'"
+            order_by: updated_at DESC
+            columns:
+              - {name: id, description: ゲーム実況 ID}
+              - {name: title, description: タイトル}
+              - {name: today_goal, description: その日の目標}
+              - {name: tags, type: json, description: タグ}
+          metadata: {name: title, description: today_goal}
+      ```
+  - body: |-
+      表と列の指定に違反が無いことを確認する。
+
+      ```text
+      project-index-admin の check_project で /home/me/repo/sample を検査してください
+      ```
+  - body: Git の配信元は変更を `default_ref` のブランチへコミットし、それ以外の配信元は管理の MCP で `reload` を呼び出す。
+  - body: |-
+      行が文書として検索できることを確認する。
+
+      ```text
+      project-index で、種類が game_commentary の文書を一覧にしてください
+      ```
+tips:
+  - title: 列の指定
+    body: |-
+      `metadata` で、名前・概要文・タグとして扱う列を指定します。
+      配列を JSON で保存した列には、`type: json` を記載してください。
+      行に `alias_type: term` を追加すると、行の名前を用語として照合できます。
+      キーの一覧は [設定: 索引のサーバー](id:CFG-1) を参照してください。
+  - title: データの変更が反映される時点
+    body: |-
+      アプリが行を書き換えると、次の検索から新しい内容が返却されます。
+      `reload` は不要です。
+      ブランチを指定した検索でも、SQLite の行は今の内容になります。
+      変更の一覧（`list_changes`）の対象には含まれません。
+troubleshooting:
+  - problem: ファイル・表・列の違反が表示される
+    solution: ファイルの場所か、表・列の名前に誤りがある。Git の配信元ではクローン本体のファイルを参照するため、クローン本体にファイルがあることも確認する
+  - problem: 行の一部が検索結果に無い
+    solution: '`limit`（既定は 1000 行）を超えている。`where` で行を絞るか、`limit` を大きくする'
+  - problem: 書き込みが `ReadOnlyKindError` で拒否される
+    solution: SQLite の行は読み取り専用である。データを持つアプリで書き込む
+tags:
+  - name: scope:使い方
+  - name: topic:配信元
+  - name: topic:sqlite
+    main: true
+  - name: topic:テーブル
+  - name: topic:データストア
+  - name: topic:設定
+  - name: topic:エイリアス
+  - name: action:配信
+  - name: action:読み取り

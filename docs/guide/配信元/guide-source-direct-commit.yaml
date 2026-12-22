@@ -1,0 +1,142 @@
+id: guide-source-direct-commit
+kind: guide
+name: 直コミットを許可する
+description: 文書の書き込みから、既定ブランチへのコミットとプッシュまでを、種類と作業場所を限定して許可する手順を示し、レビューの不要な文書を作業ブランチを作らずに登録する際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: レビューの不要な文書を、書き込みと同時に既定のブランチへコミットしてプッシュできるようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "直コミットで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        config[(直コミットの許可<br>配信元の設定と端末の設定)]
+        cc[Claude Code]
+        server[Project Index のサーバー]
+        worktree[(コミットするブランチの<br>ワークツリー)]
+      end
+
+      remote[(リモートのリポジトリ)]
+      admin([リポジトリの管理者])
+
+      user -->|記載する| config
+      user -->|依頼する| cc
+      config -->|許可する| server
+      cc -->|呼び出す| server
+      server -->|書き込んでコミットする| worktree
+      worktree -->|プッシュする| remote
+      remote ---|管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 配信元の設定で種類とブランチを、端末の設定で作業場所を許可する。
+      両方に一致した場合のみ実行する
+    - コミットとプッシュは、サーバーを起動した利用者の Git 認証と作成者で実行する
+
+    > [!WARNING]
+    > 直コミットは、レビューを経ずにリモートへプッシュします。
+    > 公開のリポジトリでは、許可する種類と作業場所を必要な範囲に絞ってください。
+    > トークン・秘密鍵・メールアドレスの書式に一致する値は拒否しますが、それ以外の値は検出できません。
+prerequisites:
+  - item: 配信元
+    description: Git リポジトリを、コミットする運用で登録してある（[フォルダを配信元に登録する](id:guide-source-register)）
+  - item: ワークツリー
+    description: コミットするブランチを指すワークツリーが、配信元の `worktrees` に一致する場所にある
+  - item: Git の認証
+    description: 端末からリモートへプッシュできる
+steps:
+  - body: |-
+      配信元の `project-index.yaml` に、コミットするブランチと許可する種類を記載し、`default_ref` のブランチへコミットする。
+
+      ```yaml
+      direct_commit:
+        branch: develop
+        kinds:
+          - glossary
+          - {id: src, body: false}
+      ```
+  - body: |-
+      端末の設定にある配信元の行に、直コミットを依頼できる作業場所を記載する。
+
+      ```yaml
+      sources:
+        - id: sample
+          config: /home/me/repo/sample/project-index.yaml
+          direct_commit:
+            scope: [/home/me/repo/sample/**]
+      ```
+  - body: |-
+      設定を反映する。
+
+      ```text
+      project-index-admin の reload で設定を読み込んでください
+      ```
+  - body: |-
+      書き込まずに検査のみを実行し、許可されていることを確認する。
+
+      ```text
+      project-index の write_docs で、用語「索引」を追加する直コミットを dry_run で確認してください
+      ```
+  - body: |-
+      直コミットを依頼し、結果に表示されたコミットがリモートのブランチにあることを確認する。
+
+      ```text
+      用語「索引」を「docs: 用語の索引を追加する」で直コミットしてください
+      ```
+tips:
+  - title: 許可を細かく設定する
+    body: |-
+      | 設定 | キー |
+      | --- | --- |
+      | ソースコードの本文を変更する直コミットを拒否し、名前・概要文・タグのみを許可する | 配信元の設定にある `direct_commit.kinds[]` の `body: false` |
+      | 呼び出しごとに別のブランチを指定できるようにする | 配信元の設定にある `direct_commit.branches[]` |
+      | 種類ごとに作業場所を変える | 端末の設定にある `sources[].direct_commit.kinds` |
+
+      全てのキーは [設定: 索引のサーバー](id:CFG-1) を参照してください。
+  - title: dev-docs の画面から直コミットできるようにする
+    body: |-
+      画面は作業場所を持ちません。
+      端末の設定で、許可する種類を `direct_commit.write_api_kinds` に記載します。
+      配信元の設定を書き換える直コミットには、次の 2 つの両方を `true` にしてください。
+
+      - 配信元の設定: `direct_commit.config`
+      - 端末の設定: `direct_commit.write_api_config`
+
+      画面での編集がほかの変更と競合した場合は、編集の内容をクローンのブランチに保存します。
+      保存した後に実行するスクリプトは、端末の設定にある `direct_commit.on_conflict.command` で指定できます。
+      動作の詳細は [画面のサーバーからの直コミットの書き込み](id:IF-38) を参照してください。
+  - title: コミットされる範囲
+    body: |-
+      書き込んだ文書と、生成のスクリプトが作成したファイルのみをコミットします。
+      ワークツリーにあるほかの変更は、そのまま維持されます。
+      プッシュが拒否された場合は、リモートの変更を取り込んで 1 回のみ再試行します。
+troubleshooting:
+  - problem: '`DirectCommitNotConfiguredError` が表示される'
+    solution: 配信元の設定に `direct_commit` が無いか、`kinds[]` に `documents[]` に無い ID がある。ローカル運用の配信元では使用できない
+  - problem: '`DirectCommitNotPermittedError` が表示される'
+    solution: 端末の設定にある `direct_commit` に、今の作業場所が無い。作業場所を追加し、`reload` を呼び出す
+  - problem: '`CommitWorktreeNotFoundError` が表示される'
+    solution: コミットするブランチのワークツリーが無い。`git worktree add .claude/worktrees/develop develop` で作成する
+  - problem: '`UnpushedCommitsError` か `UncommittedChangesError` が表示される'
+    solution: コミットするブランチのワークツリーに、プッシュしていないコミットか、書き込むファイルの変更が残っている。プッシュするかコミットしてから、もう一度依頼する
+  - problem: '`PushRejectedError` か `PushFailedError` が表示される'
+    solution: リモートがプッシュを拒否したか、通信に失敗した。表示された理由を確認し、結果が不明と表示された場合は、リモートにコミットがあるかを確認してから、もう一度依頼する
+tags:
+  - name: scope:使い方
+  - name: topic:配信元
+  - name: topic:直コミット
+    main: true
+  - name: topic:権限
+  - name: topic:ワークツリー
+  - name: topic:ブランチ
+  - name: topic:端末の設定
+  - name: tool:git
+  - name: action:コミット
+  - name: action:書き込み

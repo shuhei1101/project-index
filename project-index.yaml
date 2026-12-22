@@ -10,6 +10,7 @@ github:
 direct_commit:
   branch: develop
   kinds:
+    - guide
     - architecture
     - nonfunctional
     - scenario
@@ -42,6 +43,18 @@ direct_commit:
     - rule_index
     - prompts
 documents:
+  - id: guide
+    title: 手順書
+    alias_type: doc
+    paths: ["docs/guide/*/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/guide.schema.yaml
+      ref: design-schemas/v14.1.0
+    metadata:
+      tags: tags[].name
+      main_tags: tags[main].name
   - id: architecture
     title: アーキテクチャ図
     alias_type: doc
@@ -221,6 +234,7 @@ documents:
     paths:
       - docs/index.yaml
       - "docs/*/index.yaml"
+      - "docs/guide/*/index.yaml"
     schema:
       source: knowledge
       path: schemas/design/index.schema.yaml

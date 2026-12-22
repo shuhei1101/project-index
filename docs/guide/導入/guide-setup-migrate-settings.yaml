@@ -1,0 +1,115 @@
+id: guide-setup-migrate-settings
+kind: guide
+name: 設定を移し替える
+description: 古い端末の設定と配信元の設定を、コマンドで今の書式へ移し替える手順と、移し替えが停止した場合の対処を示し、更新の後に移し替えを求められた際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: 古い端末の設定と配信元の設定を、今のバージョンに合わせて移し替えます。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "設定の移し替えで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cli[移し替えのコマンド]
+        settings[(端末の設定)]
+        config[(配信元の設定)]
+        backup[(バックアップ)]
+        server[Project Index のサーバー]
+      end
+
+      admin([Project Index の管理者])
+
+      user -->|実行する| cli
+      cli -->|保存する| backup
+      cli -->|書き換える| settings
+      cli -->|書き換える| config
+      server -->|読み込む| settings
+      server -->|読み込む| config
+      cli ---|移し替えの手順を提供する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 書き換える前に、同じフォルダへ `{ファイル名}.bak-{時刻}` のバックアップを取る
+    - 適用した結果が設定のスキーマに違反する場合は、設定を書き換えない
+prerequisites:
+  - item: Project Index のクローン
+    description: 最新にしてある（[Project Index を更新する](id:guide-setup-update)）
+steps:
+  - body: |-
+      端末の設定に適用する手順を表示する。
+      設定は書き換わらない。
+
+      ```bash
+      cd {クローンのパス}
+      .venv/bin/project-index migrate --plan
+      ```
+  - body: |-
+      端末の設定を移し替える。
+
+      ```bash
+      .venv/bin/project-index migrate
+      ```
+  - body: |-
+      サーバーを再起動し、`/mcp` で再接続する。
+
+      ```text
+      project-index-admin の restart でサーバーを再起動してください
+      ```
+  - body: |-
+      設定が古い配信元を確認する。
+      `old` の配信元が無ければ、移し替えは完了している。
+
+      ```text
+      project-index-admin の status で、設定のバージョンが old の配信元を示してください
+      ```
+  - body: |-
+      `old` の配信元ごとに、適用する手順を表示してから移し替える。
+
+      ```bash
+      .venv/bin/project-index migrate --source {配信元の project-index.yaml のパス} --plan
+      .venv/bin/project-index migrate --source {配信元の project-index.yaml のパス}
+      ```
+  - body: '`/project-index:setup {配信元のパス}` を実行し、`project-index.yaml` の 1 行目にあるスキーマの参照を今のバージョンにする。'
+  - body: |-
+      配信元の設定を反映し、`status` で `old` の配信元が無いことを確認する。
+      Git の配信元は、`default_ref` のブランチへコミットすると反映される。
+
+      ```text
+      project-index-admin の reload で設定を読み込み、status で配信元の状態を確認してください
+      ```
+tips:
+  - title: 手動で移し替えた設定のバージョンを記録する
+    body: |-
+      設定の中身を手動で書き換えた場合は、`--record` で `version` のみを今のバージョンにします。
+
+      ```bash
+      .venv/bin/project-index migrate --record
+      ```
+
+      オプションと終了コードは [設定の移し替え](id:IF-16) を参照してください。
+troubleshooting:
+  - problem: 破壊的な手順があると表示されて停止する
+    solution: キーを削除する手順が含まれている。設定は書き換わっていない。`--plan` で内容を確認し、問題が無ければ `--allow-destructive` を付けて実行する
+  - problem: 配信元の設定を移し替えるコマンドが、終了コード 4 で停止する
+    solution: 自動では移せない設定が残っている。配信元の設定は書き換わっていない。標準エラーの案内に従い、`/project-index:setup` で管理用の YAML へ移す
+  - problem: 設定のバージョンが Project Index より新しいと表示される
+    solution: クローンが古い。[Project Index を更新する](id:guide-setup-update) の手順で更新する
+  - problem: 移し替えの失敗かスキーマ違反が表示される
+    solution: 設定は書き換わっていない。標準エラーに出たキーのパスと理由を確認して修正し、もう一度実行する
+tags:
+  - name: scope:使い方
+  - name: topic:設定の移し替え
+    main: true
+  - name: topic:設定
+  - name: topic:端末の設定
+  - name: topic:配信元
+  - name: topic:バージョン
+  - name: topic:コマンド
+  - name: action:移行

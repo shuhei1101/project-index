@@ -1,0 +1,130 @@
+id: guide-source-code
+kind: guide
+name: ソースコードを配信する
+description: 管理用の YAML にファイルごとの名前・概要文・タグ・関連を記載し、ソースコードや Markdown を検索できるようにする手順と、記載するファイルの条件を示し、YAML でないファイルを配信する際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: ソースコードや Markdown の名前・概要文・タグを管理用の YAML に記載し、文書として検索できるようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "ソースコードの配信で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        index[(管理用の YAML<br>files.yaml)]
+        code[(ソースコード)]
+        config[(配信元の設定)]
+        server[Project Index のサーバー]
+        cc[Claude Code]
+      end
+
+      admin([配信元の管理者])
+
+      user -->|名前・概要文・タグを記載する| index
+      user -->|行を追加する| config
+      index -->|指定する| code
+      server -->|読み込む| index
+      cc -->|検索する| server
+      index ---|管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 管理用の YAML にある 1 行が 1 件の文書になり、本文は指定したファイルの中身になる
+    - 文書の ID は、拡張子を含むファイルのパス（`src/a.py`）になる
+prerequisites:
+  - item: 配信元
+    description: 登録してある（[配信元を手動で登録する](id:guide-source-register-manual)）
+steps:
+  - body: |-
+      配信するファイルのフォルダに `files.yaml` を作成し、ファイルごとに 1 行を記載する。
+
+      ```yaml
+      files:
+        - path: a.py
+          name: 認証
+          description: 利用者の認証を受け持ち、サインインの条件を変更する際に参照する。
+          tags: [topic:認証]
+        - path: b.py
+          tags: [topic:部品]
+      ```
+  - body: |-
+      管理用の YAML を検査するスキーマを、配信元のフォルダにコピーする。
+
+      ```bash
+      mkdir -p schemas
+      cp {Project Index のクローン}/templates/files.schema.yaml schemas/
+      ```
+  - body: |-
+      配信元の `project-index.yaml` で、`documents[]` に管理用の YAML を指定する行を追加する。
+
+      ```yaml
+      documents:
+        - id: src
+          paths: [src/files.yaml]
+          schema: schemas/files.schema.yaml
+          records: files
+          body_file: path
+      ```
+  - body: Git の配信元は変更を `default_ref` のブランチへコミットし、それ以外の配信元は管理の MCP で `reload` を呼び出す。
+  - body: |-
+      `src/a.py` が検索結果に表示されることを確認する。
+
+      ```text
+      project-index で、タグが topic:認証 の文書を検索してください
+      ```
+tips:
+  - title: スキルで行を作成する
+    body: |-
+      `/project-index:setup` を実行すると、範囲のファイルを指す行を、名前・概要文・タグ・関連の案を付けて作成します。
+      ファイルが多い場合は、[フォルダを配信元に登録する](id:guide-source-register) の手順を使用してください。
+  - title: 記載するファイルと除外するファイル
+    body: |-
+      次のファイルは記載しません。
+      生成物・ロックファイル・外部のコードを除外する場合は、`documents[]` の `exclude[]` に記載してください。
+
+      | 除外するファイル | 条件 |
+      | --- | --- |
+      | バイナリ | 先頭の 8192 バイトに NUL バイトがある |
+      | 空のファイル | 0 バイト |
+      | その端末のみで使用するファイル | ファイル名が `*.local.*` に一致する |
+
+      `.git`・`node_modules`・`.claude/worktrees` の配下も対象になりません。
+  - title: コードと設計書を関連付ける
+    body: |-
+      行の `related` に関連を記載すると、設計書からコードを、コードから設計書をたどれます。
+
+      ```yaml
+      - path: a.py
+        related:
+          - {to: MOD-1, type: implements}
+      ```
+
+      コードには設計書を指す `implements`、テストには対象のコードを指す `tests` を記載します。
+      設計書の側には記載しません。
+  - title: 名前を省略した場合
+    body: |-
+      `name` を省略すると、拡張子を除いたファイル名になります。
+      キーの一覧は [設定: 索引のサーバー](id:CFG-1) を参照してください。
+troubleshooting:
+  - problem: 管理用の YAML に無いファイルの件数が警告に表示される
+    solution: 範囲のフォルダに、記載していないファイルがある。行を追加するか、`exclude[]` で除外する。件数の内訳は管理の MCP で `check_project` で確認する
+  - problem: ファイルが無い行の件数が警告に表示される
+    solution: 削除か改名したファイルの行が残っている。行を削除するか、`path` を修正する
+tags:
+  - name: scope:使い方
+  - name: topic:配信元
+  - name: topic:yaml
+    main: true
+  - name: topic:メタデータ
+  - name: topic:タグ
+  - name: topic:関連
+  - name: topic:markdown
+  - name: topic:スキーマ
+  - name: action:記載
+  - name: action:配信

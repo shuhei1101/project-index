@@ -1,0 +1,145 @@
+id: guide-setup-install
+kind: guide
+name: Project Index を導入する
+description: プラグインを入れ、スキルで端末の設定とサーバーを用意する手順と、再実行・ポート変更の方法を示し、Project Index を初めて導入する際と端末を移行する際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: Claude Code に Project Index のプラグインを入れ、端末の設定とサーバーを用意します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "導入で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        plugin[プラグイン]
+        settings[(端末の設定)]
+        server[Project Index のサーバー]
+        clone[(Project Index のクローン)]
+      end
+
+      admin([Project Index の管理者])
+
+      user -->|実行する| cc
+      cc -->|読み込む| plugin
+      plugin -->|作成する| settings
+      plugin -->|起動する| server
+      clone -->|コードを提供する| server
+      cc -->|文書を検索する| server
+      clone ---|更新する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - サーバーは端末に 1 つのみ起動し、どの作業場所の Claude Code からも共用する
+    - サーバーが停止していると、次のセッション開始時にプラグインのフックが起動する
+    - 各リポジトリにプラグインを入れる必要は無い
+prerequisites:
+  - item: Claude Code
+    description: 端末に入っている
+  - item: uv
+    description: 端末に入っている（サーバーの依存を入れるために使用する）
+  - item: Git
+    description: 端末に入っている（クローンの取得と更新に使用する）
+steps:
+  - body: |-
+      Claude Code で、マーケットプレイスを登録する。
+
+      ```text
+      /plugin marketplace add shuhei1101/project-index
+      ```
+  - body: |-
+      プラグインを入れる。
+      インストールの範囲は、ユーザースコープを選択する。
+
+      ```text
+      /plugin install project-index@project-index
+      ```
+  - body: |-
+      端末を用意するスキルを、クローンのパスを指定して実行する。
+      クローンが無い場合は、スキルが取得する。
+
+      ```text
+      /project-index:global-setup /home/me/repo/project-index
+      ```
+  - body: |-
+      端末の設定を配置する場所を質問されたら回答する。
+      既定は `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml` である。
+  - body: スキルの結果に、端末の設定を配置したパスと接続結果が表示されたことを確認する。
+  - body: '`/mcp` を実行して `project-index` へ再接続し、接続済みと表示されることを確認する。'
+tips:
+  - title: 続けて配信元を登録する
+    body: |-
+      導入した時点では、検索できる文書は Project Index の手順書のみです。
+      [フォルダを配信元に登録する](id:guide-source-register) 手順を実行してください。
+  - title: スキル global-setup が用意するもの
+    body: |-
+      | 対象 | 内容 |
+      | --- | --- |
+      | 依存 | クローンで `uv sync` を実行する |
+      | 端末の設定 | 雛形から作成する。`clone` にクローンのパスを記載し、`sources` は空にする |
+      | Claude Code の env | 設定の場所かポートが既定と違う場合のみ、`settings.json` の `env` に `PROJECT_INDEX_CONFIG`・`PROJECT_INDEX_PORT` を記載する |
+      | mdmark の CLI | 入っているかを確認し、無ければ入れ方を案内する |
+      | サーバー | 起動し、文書の MCP がツールの一覧を返却することを確認する |
+
+      mdmark の CLI（Node 24 以降が必要）を入れると、文書の書き込みで Markdown の値を点検します。
+      入れなくても書き込みはできます。
+      既定のバージョンは `v0.16.0` で、端末の設定にある `mdmark_ref` で変更できます。
+
+      ```bash
+      npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.16.0
+      ```
+  - title: 再インストール・端末移行・更新の後に再実行する
+    body: |-
+      同じスキルをもう一度実行してください。
+      登録済みの配信元は維持されます。
+
+      | 端末の設定が持つバージョン | スキルの動作 |
+      | --- | --- |
+      | Project Index と同じ | 設定を検査し、不足しているキーのみを質問して記載する |
+      | Project Index より古い | 適用する手順を表示し、了承を得てからバックアップを取って移し替える |
+      | Project Index より新しい | 何も書き換えず、Project Index の更新を案内して停止する |
+  - title: プラグインが提供するもの
+    body: |-
+      | 種類 | 内容 |
+      | --- | --- |
+      | MCP サーバー | [文書の MCP](id:MCP-1)（`project-index`）と [管理の MCP](id:MCP-2)（`project-index-admin`） |
+      | セッション開始のフック | 停止しているサーバーを起動する。`/clear` と圧縮の後は、返却済みの文書を再度取得できるようにする |
+      | ツール実行前のフック | 文書の MCP を呼び出す際に、作業場所とセッションを追加する |
+      | ツール実行後のフック | 配信元のファイルを書き込んだ後に、管理用の YAML を修正するように案内する |
+      | スキル | `global-setup`（端末を用意）・`setup`（配信元を登録）・`feedback`（会話の指摘を登録） |
+
+      フックは失敗しても、Claude Code の操作を停止しません。
+  - title: 待ち受けのポートを変更する
+    body: |-
+      既定のポートは 8786 です。
+      端末の設定で `port` を変更し、スキル `global-setup` を再実行してから Claude Code を再起動してください。
+      シェルに環境変数 `PROJECT_INDEX_PORT` がある場合は、シェルの値が優先されます。
+      設定のキーは [設定: 索引のサーバー](id:CFG-1) を参照してください。
+troubleshooting:
+  - problem: '`/mcp` で `project-index` に接続できない'
+    solution: サーバーが起動していない。Claude Code の新しいセッションを開始すると、フックが起動する。起動した直後のセッションでは、`/mcp` で再接続する
+  - problem: セッションの開始時に `/project-index:global-setup` が案内される
+    solution: 端末の設定・クローン・依存のどれかが無い。案内のとおりスキルを実行する
+  - problem: ポートが使用中と表示されてサーバーが起動しない
+    solution: 別のプロセスが同じポートを使用している。端末の設定にある `port` を変更し、スキル `global-setup` を再実行する
+tags:
+  - name: scope:使い方
+  - name: topic:セットアップ
+    main: true
+  - name: topic:プラグイン
+  - name: topic:サーバー
+  - name: topic:端末の設定
+  - name: topic:フック
+  - name: topic:スキル
+  - name: topic:ポート
+  - name: topic:環境変数
+  - name: tool:claude-code
+  - name: tool:uv
+  - name: tool:mdmark
+  - name: action:導入

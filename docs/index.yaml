@@ -20,7 +20,7 @@ items:
   - page: test-procedure/
     summary: テスト種別ごとの実行方法
   - page: guide/
-    summary: project-index の使い方（はじめに・使い方・リファレンス）
+    summary: 変更履歴と、機能ごとの手順書
   - page: scenario/
     summary: 単一 / 複合ユースケースの業務フロー設計（E2E テストの元）
   - page: interface/

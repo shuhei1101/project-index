@@ -1,0 +1,20 @@
+summary: 配信元の登録・配信する文書の種類ごとの設定・権限・設定の確認
+items:
+  - page: guide-source-register.yaml
+    summary: スキルでフォルダを登録し、名前・概要文・タグを付ける
+  - page: guide-source-register-manual.yaml
+    summary: 配信元の設定と端末の設定を記載し、独自のスキーマの文書を配信する
+  - page: guide-source-local.yaml
+    summary: Git に無視させたファイルのみで、リポジトリを配信する
+  - page: guide-source-code.yaml
+    summary: 管理用の YAML に記載し、ソースコードや Markdown を配信する
+  - page: guide-source-prompt.yaml
+    summary: プロンプトの YAML を、変数の表とテンプレートを持つ文書として配信する
+  - page: guide-source-sqlite.yaml
+    summary: SQLite の表の行を、読み取り専用の文書として配信する
+  - page: guide-source-scope.yaml
+    summary: 参照と書き込みを許可する作業場所を設定する
+  - page: guide-source-direct-commit.yaml
+    summary: 書き込みからプッシュまでを実行できる種類と作業場所を許可する
+  - page: guide-source-verify.yaml
+    summary: 変更した設定を検査し、反映して状態を確認する

@@ -1,0 +1,100 @@
+id: guide-feedback-register
+kind: guide
+name: 会話の指摘を登録する
+description: 会話で Claude Code に伝えた指摘を、スキルでルール・用語・文書として登録する手順と、登録先の選び方を示し、同じ指摘を次の会話で繰り返さないようにする際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: 会話で Claude Code に伝えた指摘を登録し、次の会話から同じ指摘を繰り返さないようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "指摘の登録で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        place[(登録先のフォルダ<br>ルール・用語・文書)]
+        rule[rule-inject]
+        alias[alias-inject]
+        server[Project Index のサーバー]
+      end
+
+      admin([登録先の管理者])
+
+      user -->|指摘を伝えて登録を依頼する| cc
+      cc -->|書き込む| place
+      rule -->|ルールを案内する| place
+      alias -->|用語を追加する| place
+      server -->|文書を配信する| place
+      place ---|管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 登録する内容は、その会話に固有の名前を除き、ほかの作業でも適用できる決まりにする
+    - `CLAUDE.md` と Claude Code の記憶には書き込まない
+prerequisites:
+  - item: Project Index
+    description: 導入してあり、サーバーが起動している（[Project Index を導入する](id:guide-setup-install)）
+  - item: rule-inject
+    description: ルールとして登録する場合のみ、導入してある
+  - item: alias-inject
+    description: 用語として登録する場合のみ、導入してある
+steps:
+  - body: |-
+      指摘を伝えた会話で、スキルを実行する。
+
+      ```text
+      /project-index:feedback
+      ```
+  - body: 登録先のフォルダ・Git で管理するか・適用する範囲の質問に回答する。
+  - body: 指摘ごとに、登録する内容の案と登録先を確認して選択する。
+  - body: スキルの結果に、登録先と書き込んだファイルの一覧が表示されたことを確認する。
+tips:
+  - title: 登録先の選び方
+    body: |-
+      | 指摘 | 登録先 | 次の会話で参照される場面 |
+      | --- | --- | --- |
+      | ファイルやツールを操作する際に守る決まり | rule-inject のルール | 該当するファイルやツールを操作する前 |
+      | 単語の意味・言い換え・使用しない言い方 | alias-inject の用語 | 入力やツールの結果に、その単語が含まれる場合 |
+      | 経緯・判断の理由・背景 | Project Index の文書 | 検索した場合 |
+      | その会話の作業のみに該当する内容 | 登録しない | - |
+  - title: 質問の既定値
+    body: |-
+      | 質問 | 既定値 |
+      | --- | --- |
+      | 登録先のフォルダ | `~/.local/share/feedback/` |
+      | Git で管理するか | 管理しない |
+      | 適用する範囲 | 全ての作業場所 |
+
+      登録先のフォルダが無い場合は、スキルが作成し、Project Index・rule-inject・alias-inject の設定に追加します。
+      設定ファイルは、書き換える前にバックアップを取ります。
+  - title: 似た登録がある場合
+    body: |-
+      スキルは、既存のルール・用語・文書を検索してから案を示します。
+      似た登録がある場合は、書き換える前と後の内容を並べて示すため、追加か書き換えかを選択してください。
+  - title: スキルが実行する手順
+    body: スキルは、エージェントフロー [会話の指摘を登録する手順](id:register-feedback) を取得して進めます。
+troubleshooting:
+  - problem: ルールか用語が登録先の選択肢に無い
+    solution: rule-inject か alias-inject が導入されていないか、端末の設定が無い。プラグインを入れ、`/rule-inject:global-setup` か `/alias-inject:global-setup` を実行する
+  - problem: 登録する指摘が無いと表示されて停止する
+    solution: 会話の中に、決まり・単語の意味・理由を伝える指摘が無い。指摘を伝えた会話で実行する
+  - problem: スキルが Project Index の更新を案内して停止する
+    solution: サーバーかプラグインが古い。[Project Index を更新する](id:guide-setup-update) の手順で、両方を更新する
+tags:
+  - name: scope:使い方
+  - name: topic:会話
+  - name: topic:ルール
+    main: true
+  - name: topic:用語
+  - name: topic:文書
+  - name: topic:スキル
+  - name: tool:claude-code
+  - name: tool:rule-inject
+  - name: tool:alias-inject
+  - name: action:登録

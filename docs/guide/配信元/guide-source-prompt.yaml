@@ -1,0 +1,115 @@
+id: guide-source-prompt
+kind: guide
+name: プロンプトを配信する
+description: content/prompts/ に配置したプロンプトを、変数の表・テンプレート・例を持つ文書として配信する設定の手順を示し、プロンプトを検索・画面表示できるようにする際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: '`content/prompts/` に配置したプロンプトの YAML を配信し、変数の表・テンプレート・例を画面で参照できるようにします。'
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "プロンプトの配信で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        prompts[(プロンプトの YAML)]
+        config[(配信元の設定)]
+        server[Project Index のサーバー]
+        docs[dev-docs の画面]
+      end
+
+      admin([配信元の管理者])
+
+      user -->|行と変換を追加する| config
+      config -->|範囲を指定する| prompts
+      server -->|変換して配信する| prompts
+      docs -->|文書を取得する| server
+      user -->|画面を開く| docs
+      prompts ---|管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - プロンプトの YAML に記載するキーは、Project Index の `schemas/prompt.schema.yaml` が定める
+    - 変換はコマンド `project-index prompt-doc` が実行する
+prerequisites:
+  - item: 配信元
+    description: 登録してある（[配信元を手動で登録する](id:guide-source-register-manual)）
+  - item: プロンプトの YAML
+    description: '`content/prompts/` に配置してある'
+  - item: dev-docs
+    description: 画面で参照する場合のみ、導入してある
+steps:
+  - body: |-
+      プロンプトのスキーマと、そのスキーマが参照する共通のスキーマを、配信元の `schemas/` にコピーする。
+
+      ```bash
+      mkdir -p schemas
+      cp {Project Index のクローン}/schemas/prompt.schema.yaml {Project Index のクローン}/schemas/common.schema.yaml schemas/
+      ```
+  - body: |-
+      配信元の `project-index.yaml` に、プロンプトの行と変換を追加する。
+      `nav` を持つ配信元では、画面のタブも追加する（Tips の「画面のタブを追加する」）。
+
+      ```yaml
+      documents:
+        - id: prompts
+          paths: [content/prompts/**/*.yaml]
+          title: プロンプト
+          schema: schemas/prompt.schema.yaml
+          converter: prompt-doc
+      converters:
+        - id: prompt-doc
+          run: [project-index, prompt-doc]
+      ```
+  - body: Git の配信元は変更を `default_ref` のブランチへコミットし、それ以外の配信元は管理の MCP で `reload` を呼び出す。
+  - body: dev-docs の画面でタブ「プロンプト」を開き、変数の表とテンプレートが表示されることを確認する。
+tips:
+  - title: スキルで設定する
+    body: |-
+      `/project-index:setup` は、配信元の直下とプラグインのフォルダにある `content/prompts/` を検出し、この手順の設定を提案します。
+      管理用の YAML にプロンプトの行がある場合は、重複しないように削除も提案します。
+  - title: 画面のタブを追加する
+    body: |-
+      `nav` を持つ配信元では、`nav.tabs[]` に次のタブを追加してください。
+      `group_by: kind` はプロンプトの種類ごと、`group_by: '@folder'` はフォルダごとにサイドバーをまとめます。
+
+      ```yaml
+      nav:
+        tabs:
+          - title: プロンプト
+            items:
+              - auto: {document: prompts, group_by: kind}
+      ```
+
+      `nav` が無い配信元では、行ごとのタブが自動で作成され、フォルダごとにまとまります。
+      `nav` を記載すると、記載したタブのみが表示されます。
+  - title: 複数のフォルダを配信する
+    body: プラグインのフォルダなど、別の `content/prompts/` は、`id` と `paths` を変えた行を追加して配信します。
+  - title: ローカル運用で配信する
+    body: |-
+      スキーマを `prompt.schema.local.yaml`・`common.schema.local.yaml` の名前でコピーしてください。
+      `prompt.schema.local.yaml` の `$ref` も、`common.schema.local.yaml` に変更します。
+  - title: 変換の出力を確認する
+    body: 出力のセクションと終了コードは [プロンプトの文書の変換](id:IF-18) を参照してください。
+troubleshooting:
+  - problem: タブに文書が 1 件も表示されない
+    solution: '`paths` がプロンプトの YAML に一致していない。管理の MCP で `check_project` を呼び出して警告を確認し、`paths` を修正する'
+  - problem: スキーマの違反が表示される
+    solution: 共通のスキーマをコピーしていないか、プロンプトの YAML に誤りがある。表示されたパスと理由のとおり修正する
+tags:
+  - name: scope:使い方
+  - name: topic:配信元
+  - name: topic:プロンプト
+    main: true
+  - name: topic:スキーマ
+  - name: topic:変換
+  - name: topic:設定
+  - name: topic:ナビゲーション
+  - name: tool:dev-docs
+  - name: action:配信
+  - name: action:変換
