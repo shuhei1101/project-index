@@ -35,8 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T03:27:10.407191+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
     note: SC-7 に ID のキーを持たない records の要素の追加、SC-3 に入れ直しの成否の判定、SC-2 に CLI の入れ方のコマンドの変更を記載する
+    updated_by: planner
+    updated_at: '2026-12-22T03:34:19.328407+00:00'
   - process: モック作成
     status: skipped
     reason: タブの構成は規約と利用者の確認で決まり、仕上がりは dev-docs の画面のスクリーンショットで確認するため対象外（モック要否）
