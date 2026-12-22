@@ -55,7 +55,7 @@ docs:
     status: todo
   - page: project-index.yaml
     new: false
-    change: 手順書・判定フローチャートの行と手順書の変換を追加し、knowledge のスキーマの参照を全ての行で design-schemas/v14.1.0 にそろえ、docs_folder の行を除き、「使い方」「リファレンス」のタブを規約に合わせる
+    change: 手順書・判定フローチャートの行と、それぞれの変換を追加し、knowledge のスキーマの参照を全ての行で design-schemas/v14.1.0 にそろえ、docs_folder の行を除き、「使い方」「リファレンス」のタブを規約に合わせる
     status: todo
   - page: files.yaml
     new: false
@@ -63,7 +63,7 @@ docs:
     status: todo
   - page: tests/files.yaml
     new: false
-    change: 手順書の変換の単体テストの行を追加する
+    change: 手順書の変換と判定フローチャートの変換の単体テストの行を追加する
     status: todo
   - page: content/prompts/hooks/post-write-notice.yaml
     new: false
@@ -121,7 +121,7 @@ docs:
     status: todo
   - page: docs/library/LIB-4.yaml
     new: false
-    change: ruamel.yaml の使用箇所に scripts/guide_markdown.py を追加する
+    change: ruamel.yaml の使用箇所に scripts/guide_markdown.py と scripts/flowchart_markdown.py を追加する
     status: todo
   - page: docs/guide/導入/index.yaml
     new: true
