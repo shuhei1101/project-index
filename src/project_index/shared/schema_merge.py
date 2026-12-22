@@ -200,25 +200,32 @@ def _merge_properties(
     target: dict[object, object], other: dict[object, object]
 ) -> tuple[dict[object, object], dict[object, object]]:
     """`properties`・`patternProperties`・`additionalProperties` を合わせ、合わせたキーと残りを返却する。"""
+    # 1 つに合わせられる: キーごとに合わせ、残りは無い
+    if _is_mergeable(target, other):
+        named = {
+            key: _merge_named(_as_dict(target.get(key)), _as_dict(other.get(key)))
+            for key in ("properties", "patternProperties")
+            if key in target or key in other
+        }
+        additional = _merge_named(
+            _pick(target, ("additionalProperties",)), _pick(other, ("additionalProperties",))
+        )
+        return {**named, **additional}, {}
+    return _split_properties(target, other)
+
+
+def _split_properties(
+    target: dict[object, object], other: dict[object, object]
+) -> tuple[dict[object, object], dict[object, object]]:
+    """両方にある名前の項目のみを合わせ、`other` の 3 つのキーを残りにして返却する。"""
     target_names = _as_dict(target.get("properties"))
     other_names = _as_dict(other.get("properties"))
-    # 1 つに合わせられる: キーごとに合わせる
-    if _is_mergeable(target, other):
-        merged = {**target, **other}
-        for key in ("properties", "patternProperties"):
-            if key in target and key in other:
-                merged[key] = _merge_named(_as_dict(target[key]), _as_dict(other[key]))
-        if "additionalProperties" in target and "additionalProperties" in other:
-            merged["additionalProperties"] = merge_schemas(
-                target["additionalProperties"], other["additionalProperties"]
-            )
-        return merged, {}
-    # 合わせられない: 両方にある名前のみを合わせ、`other` の 3 つのキーを残す
     merged = dict(target)
     rest = dict(other)
     if target_names:
         shared = {name: schema for name, schema in other_names.items() if name in target_names}
         merged["properties"] = _merge_named(target_names, shared)
+    # 合わせ終えた名前は `true` にし、`additionalProperties` の対象にならないよう名前を残す
     if other_names:
         rest["properties"] = {
             name: True if name in target_names else schema for name, schema in other_names.items()
