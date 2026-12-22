@@ -4345,16 +4345,14 @@ def test_error_when_builtin_source_written(
     # 準備
     clone = make_builtin_clone()
     env = make_server()
-    target = clone / "docs" / "guide" / "files.yml"
+    target = clone / "docs" / "flowchart" / "flowchart-metadata-draft.yaml"
     before = target.read_text(encoding="utf-8")
     # 実行
     result = env.call(
         "write_docs",
         cwd=str(clone),
         source="project-index",
-        operations=[
-            _update("docs/guide/配信元を登録する.md", "0000000", set={"name": "新しい名前"})
-        ],
+        operations=[_update("flowchart-metadata-draft", "0000000", set={"name": "新しい名前"})],
     )
     # 検証
     assert result.is_error

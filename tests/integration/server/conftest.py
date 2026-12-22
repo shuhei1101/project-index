@@ -678,56 +678,69 @@ def ref_config_text() -> Callable[..., str]:
     return ref_config
 
 
-# 組み込みの配信元の手順と基準のページ（クローンの `docs/guide/` に配置する）
-BUILTIN_PROCEDURE_PAGE = "docs/guide/配信元を登録する.md"
-BUILTIN_CRITERIA_PAGE = "docs/guide/メタデータを付ける基準.md"
-BUILTIN_CRITERIA_BODY = (
-    "# メタデータを付ける基準\n\n基準\n\n"
-    "## 仮のメタデータ\n\n仮のメタデータの段階\n\n"
-    "## 関連の候補\n\n関連の候補の表\n"
-)
+# 組み込みの配信元が配信する行と、配信しない行（`src`）を持つクローンの設定。
+# 3 つの行の `schema` は、配信していない knowledge の配信元を指す
+BUILTIN_CLONE_CONFIG = """\
+version: "3"
+name: project-index
+documents:
+  - id: guide
+    paths: [docs/guide/*/*.yaml]
+    schema: {source: knowledge, path: schemas/guide.schema.yaml, ref: design-schemas/v14.1.0}
+    converter: guide-markdown
+  - id: agent_flow
+    paths: [docs/agent-flow/*.yaml]
+    schema:
+      source: knowledge
+      path: schemas/design/agent_flow.schema.yaml
+      ref: design-schemas/v14.1.0
+  - id: flowchart
+    paths: [docs/flowchart/*.yaml]
+    schema: {source: knowledge, path: schemas/flowchart.schema.yaml, ref: design-schemas/v14.1.0}
+  - id: src
+    paths: [src/files.yaml]
+    schema: templates/files.schema.yaml
+    records: files
+    body_file: path
+converters:
+  - id: guide-markdown
+    run: [python3, scripts/guide_markdown.py]
+"""
 
 
 @pytest.fixture
 def make_builtin_clone(
     tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]
 ) -> Callable[[], Path]:
-    """端末の設定の `clone`（`{tmp}/clone`）に、ガイドの行を持つクローンを作る関数を返す。
-
-    ガイドの行の `schema` は knowledge の配信元を指し、組み込みの配信元はクローンの雛形のスキーマに差し替える。
-    """
+    """端末の設定の `clone`（`{tmp}/clone`）に、手順書・エージェントフロー・判定フローチャートを持つクローンを作る関数を返す。"""
 
     def _make() -> Path:
         clone = tmp_path / "clone"
         write_files(
             clone,
             {
-                "project-index.yaml": (
-                    'version: "3"\n'
-                    "name: project-index\n"
-                    "documents:\n"
-                    "  - id: files_guide\n"
-                    "    paths: [docs/guide/files.yml]\n"
-                    "    schema:\n"
-                    "      source: knowledge\n"
-                    "      path: schemas/knowledge-files.schema.yaml\n"
-                    "      ref: design-schemas/v9.2.0\n"
-                    "    records: files\n"
-                    "    body_file: path\n"
-                    "  - id: src\n"
-                    "    paths: [src/files.yaml]\n"
-                    "    schema: templates/files.schema.yaml\n"
-                    "    records: files\n"
-                    "    body_file: path\n"
-                ),
+                "project-index.yaml": BUILTIN_CLONE_CONFIG,
+                "schemas/builtin-document.schema.yaml": (
+                    REPO_ROOT / "schemas" / "builtin-document.schema.yaml"
+                ).read_text(encoding="utf-8"),
                 "templates/files.schema.yaml": (
                     REPO_ROOT / "templates" / "files.schema.yaml"
                 ).read_text(encoding="utf-8"),
-                "docs/guide/files.yml": (
-                    "files:\n- path: 配信元を登録する.md\n- path: メタデータを付ける基準.md\n"
+                "docs/guide/導入/guide-setup-install.yaml": (
+                    "id: guide-setup-install\nname: 導入する\n"
                 ),
-                BUILTIN_PROCEDURE_PAGE: "# 配信元を登録する\n\n手順\n",
-                BUILTIN_CRITERIA_PAGE: BUILTIN_CRITERIA_BODY,
+                "docs/agent-flow/register-source.yaml": (
+                    "id: register-source\ntitle: 配信元を登録する手順\n"
+                ),
+                "docs/flowchart/flowchart-metadata-draft.yaml": (
+                    "id: flowchart-metadata-draft\nname: 仮のメタデータの段階\n"
+                ),
+                "docs/flowchart/flowchart-metadata-related.yaml": (
+                    "id: flowchart-metadata-related\nname: 関連の候補\n"
+                ),
+                "docs/flowchart/flowchart-metadata-alias.yaml": (
+                    "id: flowchart-metadata-alias\nname: エイリアスの付与\n"
+                ),
                 "src/files.yaml": "files:\n- path: app.py\n",
                 "src/app.py": "print('app')\n",
             },

@@ -46,7 +46,15 @@ if TYPE_CHECKING:
     from tests.integration.server.conftest import LoadingServerEnv, ServerEnv, SourceSpec
 
 ENDPOINT = "/_admin/post-write"
-CRITERIA = "docs/guide/メタデータを付ける基準.md"
+# 通知が案内する、基準の文書を取得する search_docs の引数
+ADD_ROW_CRITERIA = (
+    'filter: {"field": "id", "op": "eq", "values": ["flowchart-metadata-draft",'
+    ' "flowchart-metadata-related", "flowchart-metadata-alias"]}'
+)
+UPDATE_ROW_CRITERIA = (
+    'filter: {"field": "id", "op": "eq", "values": ["review-metadata-changed",'
+    ' "flowchart-metadata-related", "flowchart-metadata-alias"]}'
+)
 # 止めた処理の合図と応答を待つ上限
 WAIT_SEC = 30
 # 本物の判定の前に処理を差し込む判定の子プロセスの前半（`before` を後半で定義する）
@@ -171,7 +179,8 @@ def test_normal(
         {"path": path, "source": "sample", "action": "update_row", "files_yaml": "src/files.yaml"}
     ]
     assert "中身と合わなくなったときだけ" in first.json()["additional_context"]
-    assert CRITERIA in first.json()["additional_context"]
+    assert UPDATE_ROW_CRITERIA in first.json()["additional_context"]
+    assert "flowchart-metadata-draft" not in first.json()["additional_context"]
     assert second.json() == {"notices": [], "additional_context": ""}
     assert len(other.json()["notices"]) == 1
     # 2 回目の要求では、判定が動かない（待ちと処理の時間が加算されない）
@@ -195,7 +204,29 @@ def test_normal_when_no_row(
     body = response.json()
     assert [notice["action"] for notice in body["notices"]] == ["add_row"]
     assert "行を追加します" in body["additional_context"]
-    assert CRITERIA in body["additional_context"]
+    assert ADD_ROW_CRITERIA in body["additional_context"]
+    assert "review-metadata-changed" not in body["additional_context"]
+
+
+def test_normal_when_actions_mixed(
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
+    """1 回の要求に行の無いファイルと行のあるファイルがあると、それぞれの基準を案内する（正常系）。"""
+    # 準備
+    sample = make_source("sample", sample_sync_files(unindexed=1))
+    env = make_server(sample)
+    paths = [str(sample.folder / "src/a.py"), str(sample.folder / "src/extra0.py")]
+    # 実行
+    response = _post(env, {"session_id": "s1", "paths": paths})
+    # 検証
+    body = response.json()
+    lines = body["additional_context"].splitlines()
+    assert [(notice["path"], notice["action"]) for notice in body["notices"]] == [
+        (paths[0], "update_row"),
+        (paths[1], "add_row"),
+    ]
+    assert len([line for line in lines if ADD_ROW_CRITERIA in line]) == 1
+    assert len([line for line in lines if UPDATE_ROW_CRITERIA in line]) == 1
 
 
 def test_normal_when_source_has_aliases_and_rule_index(
