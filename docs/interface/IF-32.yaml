@@ -232,6 +232,41 @@ flows:
       - '`settings.yaml` の extra の行に送信した `direct_commit.scope` があり、既定値の `direct_commit.kinds` は記載されない'
       - 同じ行をもう一度追加すると 409 で `same` が `true`、`direct_commit.scope` だけが違う行は 409 で `same` が `false`
     test: test_normal_when_direct_commit_given
+  - name: 正常系（ほかの配信元のワークツリーを読み込み済み）
+    summary: 配信元を追加しても、読み込み済みのほかの配信元のワークツリーを再び読み込まない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 端末の設定
+        description: '`sources` に sample の 1 行'
+      - name: ワークツリー
+        description: '`git worktree add` で作った sample の `.claude/worktrees/y`。追加の前に `search_docs` で 1 回読み込む'
+      - name: 入力
+        description: 取得した `version` を `expectedVersion` にした extra の行
+    flow: |-
+      <!-- map: {"title": "正常系（ほかの配信元のワークツリーを読み込み済み）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as POST /settings/sources
+        participant F as settings.yaml
+        participant WT as ワークツリー y
+
+        C->>E: expectedVersion, extra の行
+        E->>F: sources の末尾に追加し、extra の配信元のみを読み込む
+        E-->>C: 201 added
+        C->>E: search_docs で worktree: y
+        WT-->>E: 変わったファイルの有無
+        E-->>C: 読み込み済みの y の文書
+      ```
+
+      <!-- /map -->
+    expected:
+      - サーバーのログの `ワークツリーを読み込んだ（sample・{ワークツリー y のパス}・{秒数} 秒）` の行が、追加の後の `search_docs` の後も 1 行のみ
+      - 追加の後の `search_docs` が、追加の前と同じ y の文書を返却する
+      - extra の文書を `search_docs` が返却する
+    test: test_normal_when_other_worktree_loaded
 lead: 端末の設定へ配信元の行を 1 行追加する端末の設定の API の入出力を定め、配信元の 1 行の追加を修正するときに参照する。
 tags:
   - name: topic:設定
@@ -327,7 +362,7 @@ constraints:
   - item: 内容のバージョンの照合
     constraint: '排他ロックを取った後に `settings.yaml` の内容のバージョンと照合し、同じ id の行の確認より前に断る。フローの `expectedVersion` は、直前に `GET /settings/sources` で取得した `version`'
   - item: 再読み込みの範囲
-    constraint: 追加した行の配信元だけを読み込み、ほかの配信元は再読み込みしない
+    constraint: 追加した行の配信元だけを読み込み、ほかの配信元は再読み込みしない。ほかの配信元の読み込み済みの文書・スキーマ・検査と変換の結果も破棄しない
   - item: 衝突したときのスクリプト
     constraint: 送信した行に `direct_commit.on_conflict` があれば、`source.direct_commit.on_conflict` を送信できないキーとして 422 で断り、ファイルを書き換えない
 test_file: tests/integration/server/test_add_settings_source.py
