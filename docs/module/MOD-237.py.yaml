@@ -196,6 +196,15 @@ functions:
         condition: 無いパスを渡す
         mock: なし
         expected: '`None`'
+      - name: test_file_signature_when_unreadable
+        case: 正常
+        summary: 参照できないファイルは None
+        condition: 通常のファイルの配下を指すパス（`stat` が `NotADirectoryError` になる）を指定する
+        mock: なし
+        expected: '`None`'
+    process: |-
+      1. `path` の [ファイルの更新日時と大きさ](id:MOD-99#functions[file_stamp]) を取り、`None` なら `None` を返却する
+      2. 同じ名前に `-wal` を付けたファイルの `file_stamp` と合わせた `SqliteSignature` を返却する
   - name: read_rows
     title: 表の行の読み込み
     kind: 関数

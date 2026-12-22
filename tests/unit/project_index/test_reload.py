@@ -13,12 +13,13 @@ from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.validation.service import DocumentChecker
 from project_index.reload import (
+    discard_source_caches,
     reload_changed_sources,
     reload_sources,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Collection
     from pathlib import Path
 
     import pytest
@@ -71,6 +72,8 @@ class _Recorder:
     ) -> None:
         self._name = name
         self._calls = calls
+        # `retain_sources` に指定された配信元の ID
+        self.retained: list[set[str]] = []
         self._statuses = statuses or []
 
     def reload(self, terminal: TerminalConfig) -> list[SourceStatus]:
@@ -82,6 +85,10 @@ class _Recorder:
 
     def clear(self) -> None:
         self._calls.append(f"{self._name}.clear")
+
+    def retain_sources(self, kept: Collection[str]) -> None:
+        self._calls.append(f"{self._name}.retain_sources")
+        self.retained.append(set(kept))
 
 
 def test_reload_sources(
@@ -375,34 +382,35 @@ class _ChangedRegistry:
         before: list[ServedSource],
         after: list[ServedSource],
         statuses: list[SourceStatus],
+        *,
+        make_builtin: Callable[[], ServedSource],
     ) -> None:
         self._calls = calls
         self._served = before
         self._after = after
         self._statuses = statuses
+        self._make_builtin = make_builtin
+        self._builtin = make_builtin()
 
     def reload_changed(self, terminal: TerminalConfig) -> list[SourceStatus]:
         self._calls.append("registry.reload_changed")
         self._served = self._after
+        # 組み込みの配信元は、再読み込みのたびに作り直される
+        self._builtin = self._make_builtin()
         return self._statuses
 
     def served(self) -> list[ServedSource]:
         return self._served
 
+    def docs_served(self) -> list[ServedSource]:
+        return [*self._served, self._builtin]
 
-def test_reload_changed_sources(
-    monkeypatch: pytest.MonkeyPatch,
-    make_terminal_config: Callable[..., TerminalConfig],
-    make_served_source: Callable[..., ServedSource],
-    make_status: Callable[..., SourceStatus],
-) -> None:
-    """変わった行を再読み込みしてから、新しく読んだ配信元だけでキャッシュを捨てる（正常系）。"""
-    # 準備
-    calls: list[str] = []
-    a = make_served_source(id="a")
-    b = make_served_source(id="b")
-    statuses = [make_status("a", 0), make_status("b", 1)]
-    registry = _ChangedRegistry(calls, [a], [a, b], statuses)
+    def statuses_with_loading(self) -> list[SourceStatus]:
+        return self._statuses
+
+
+def _record_checked(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
+    """裏の検査と書き出しの開始を、指定された配信元の ID を記録する偽物にする。"""
     checked: list[list[str]] = []
 
     def fake_check_and_export_later(
@@ -411,21 +419,114 @@ def test_reload_changed_sources(
         checked.append([source.id for source in sources])
 
     monkeypatch.setattr(reload_module, "check_and_export_later", fake_check_and_export_later)
+    return checked
+
+
+def test_reload_changed_sources(
+    monkeypatch: pytest.MonkeyPatch,
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_status: Callable[..., SourceStatus],
+) -> None:
+    """変わった行を再読み込みしてから、変わっていない配信元のキャッシュを残す（正常系）。"""
+    # 準備
+    calls: list[str] = []
+    a = make_served_source(id="a")
+    b = make_served_source(id="b")
+    statuses = [make_status("a", 0), make_status("b", 1)]
+    registry = _ChangedRegistry(
+        calls,
+        [a],
+        [a, b],
+        statuses,
+        make_builtin=lambda: make_served_source(id="project-index", builtin=True),
+    )
+    parts = [_Recorder(name, calls) for name in ("store", "checker", "converter")]
+    checked = _record_checked(monkeypatch)
     # 実行
     result = reload_changed_sources(
         make_terminal_config(),
         registry=registry,  # pyright: ignore[reportArgumentType]
-        store=_Recorder("store", calls),  # pyright: ignore[reportArgumentType]
-        checker=_Recorder("checker", calls),  # pyright: ignore[reportArgumentType]
-        converter=_Recorder("converter", calls),  # pyright: ignore[reportArgumentType]
+        store=parts[0],  # pyright: ignore[reportArgumentType]
+        checker=parts[1],  # pyright: ignore[reportArgumentType]
+        converter=parts[2],  # pyright: ignore[reportArgumentType]
         checks=SourceChecks(),
         snapshots=_Recorder("snapshots", calls),  # pyright: ignore[reportArgumentType]
     )
     # 検証
     assert calls[0] == "registry.reload_changed"
-    assert sorted(calls[1:]) == ["checker.clear", "converter.clear", "store.clear"]
+    assert sorted(calls[1:]) == [
+        "checker.retain_sources",
+        "converter.retain_sources",
+        "store.retain_sources",
+    ]
+    assert [part.retained for part in parts] == [[{"a"}]] * 3
     assert checked == [["b"]]
     assert result == statuses
+
+
+def test_reload_changed_sources_when_deleted(
+    monkeypatch: pytest.MonkeyPatch,
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_status: Callable[..., SourceStatus],
+) -> None:
+    """削除した配信元のキャッシュを捨てる（正常系）。"""
+    # 準備
+    calls: list[str] = []
+    a = make_served_source(id="a")
+    b = make_served_source(id="b")
+    registry = _ChangedRegistry(
+        calls,
+        [a, b],
+        [a],
+        [make_status("a", 0)],
+        make_builtin=lambda: make_served_source(id="project-index", builtin=True),
+    )
+    parts = [_Recorder(name, calls) for name in ("store", "checker", "converter")]
+    checked = _record_checked(monkeypatch)
+    # 実行
+    reload_changed_sources(
+        make_terminal_config(),
+        registry=registry,  # pyright: ignore[reportArgumentType]
+        store=parts[0],  # pyright: ignore[reportArgumentType]
+        checker=parts[1],  # pyright: ignore[reportArgumentType]
+        converter=parts[2],  # pyright: ignore[reportArgumentType]
+        checks=SourceChecks(),
+        snapshots=_Recorder("snapshots", calls),  # pyright: ignore[reportArgumentType]
+    )
+    # 検証
+    assert [part.retained for part in parts] == [[{"a"}]] * 3
+    assert checked == [[]]
+
+
+def test_discard_source_caches_when_loading(
+    monkeypatch: pytest.MonkeyPatch,
+    make_served_source: Callable[..., ServedSource],
+    make_status: Callable[..., SourceStatus],
+) -> None:
+    """起動の読み込みが終わっていない配信元も残す（正常系）。"""
+    # 準備
+    calls: list[str] = []
+    a = make_served_source(id="a")
+    b = make_served_source(id="b")
+    statuses = [make_status("a", 0), make_status("b", 1), make_status("c", 2, "loading")]
+    builtin = make_served_source(id="project-index", builtin=True)
+    registry = _ChangedRegistry(calls, [a, b], [a, b], statuses, make_builtin=lambda: builtin)
+    parts = [_Recorder(name, calls) for name in ("store", "checker", "converter")]
+    _record_checked(monkeypatch)
+    # 実行
+    discard_source_caches(
+        [b, builtin],
+        registry=registry,  # pyright: ignore[reportArgumentType]
+        store=parts[0],  # pyright: ignore[reportArgumentType]
+        checker=parts[1],  # pyright: ignore[reportArgumentType]
+        converter=parts[2],  # pyright: ignore[reportArgumentType]
+        checks=SourceChecks(),
+        snapshots=_Recorder("snapshots", calls),  # pyright: ignore[reportArgumentType]
+    )
+    # 検証
+    assert [part.retained for part in parts] == [[{"a", "c"}]] * 3
 
 
 def test_log_source_check_when_common_key_mismatch(

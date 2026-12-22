@@ -2095,3 +2095,115 @@ def test_document_store_find_page_when_sqlite_row_used(
     assert last is not None
     assert last[0].kind == "revision"
     assert _held_sources(document_store, "sqlite") == [source.id]
+
+
+@pytest.fixture
+def schema_worktree(
+    git_repo: Callable[..., Path],
+    write_files: Callable[[Path, dict[str, str]], None],
+    run_git: Callable[..., str],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+) -> Target:
+    """種類のスキーマが、まだ無い `common.schema.yaml` の定義を指すワークツリーの読む場所を返す。"""
+    root = git_repo(
+        {
+            "rules/a.yaml": "id: a\nname: old\n",
+            "schemas/rule.schema.yaml": (
+                "properties:\n  name: {$ref: 'common.schema.yaml#/$defs/name'}\n"
+            ),
+        },
+        date=OCT_01,
+    )
+    worktree = root / ".claude" / "worktrees" / "x"
+    run_git(root, "worktree", "add", "-b", "feat/x", str(worktree))
+    source = _git_source(root, root, make_source_config, make_served_source)
+    return make_target(source, base=worktree, worktree=worktree)
+
+
+def _common_schema(title: str) -> dict[str, str]:
+    """`name` の定義の `title` を持つ参照先のスキーマのファイルを返す。"""
+    return {"schemas/common.schema.yaml": f"$defs:\n  name: {{title: {title}}}\n"}
+
+
+def test_document_store_load_when_only_committed(
+    document_store: DocumentStore,
+    schema_worktree: Target,
+    write_files: Callable[[Path, dict[str, str]], None],
+    run_git: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """commit のみをした後に、変わった日時を返却する（正常系）。"""
+    # 準備
+    root = schema_worktree.base
+    write_files(root, {"rules/b.yaml": "id: b\n"})
+    run_git(root, "add", "-A")
+    run_git(root, "commit", "-m", "b")
+    write_files(root, {"rules/a.yaml": "id: a\nname: new\n"})
+    document_store.load(schema_worktree)
+    calls = _count_calls(monkeypatch, file_cache_module, "load_file")
+    dates = {"GIT_AUTHOR_DATE": OCT_02, "GIT_COMMITTER_DATE": OCT_02}
+    run_git(root, "commit", "-am", "new", env=dates)
+    # 実行
+    result = document_store.load(schema_worktree)
+    # 検証
+    assert result.documents[0].updated == datetime.fromisoformat(OCT_02)
+    assert [cast("tuple[object, ...]", call)[1] for call in calls] == ["rules/a.yaml"]
+
+
+def test_document_store_schema_when_ref_target_changed(
+    document_store: DocumentStore,
+    schema_worktree: Target,
+    write_files: Callable[[Path, dict[str, str]], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """参照先のファイルのみを書き換えた後に、書き換えた後の定義で解く（正常系）。"""
+    # 準備
+    calls = _count_calls(monkeypatch, schema_cache_module, "resolve_schema_refs")
+    write_files(schema_worktree.base, _common_schema("before"))
+    document_store.schema(schema_worktree, "rules")
+    write_files(schema_worktree.base, _common_schema("after change"))
+    # 実行
+    changed = document_store.schema(schema_worktree, "rules")
+    again = document_store.schema(schema_worktree, "rules")
+    # 検証
+    assert dig(changed, "properties", "name") == {"title": "after change"}
+    assert again is changed
+    assert len(calls) == 2
+
+
+def test_document_store_schema_when_ref_target_created(
+    document_store: DocumentStore,
+    schema_worktree: Target,
+    write_files: Callable[[Path, dict[str, str]], None],
+) -> None:
+    """無かった参照先を作成した後に、作成した定義で解く（正常系）。"""
+    # 準備
+    missing = document_store.schema(schema_worktree, "rules")
+    write_files(schema_worktree.base, _common_schema("created"))
+    # 実行
+    created = document_store.schema(schema_worktree, "rules")
+    # 検証
+    assert dig(missing, "properties", "name") == {"$ref": "common.schema.yaml#/$defs/name"}
+    assert dig(created, "properties", "name") == {"title": "created"}
+
+
+def test_document_store_schema_when_ref_target_invalidated(
+    document_store: DocumentStore,
+    schema_worktree: Target,
+    write_files: Callable[[Path, dict[str, str]], None],
+) -> None:
+    """参照先の同じ大きさ・同じ更新日時の書き換え（正常系）。"""
+    # 準備
+    write_files(schema_worktree.base, _common_schema("aaa"))
+    path = schema_worktree.base / "schemas" / "common.schema.yaml"
+    before = path.stat()
+    document_store.schema(schema_worktree, "rules")
+    write_files(schema_worktree.base, _common_schema("bbb"))
+    os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+    # 実行
+    document_store.invalidate([path])
+    result = document_store.schema(schema_worktree, "rules")
+    # 検証
+    assert dig(result, "properties", "name") == {"title": "bbb"}

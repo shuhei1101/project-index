@@ -234,6 +234,7 @@ def build_handlers(terminal: TerminalConfig, settings: Settings) -> Handlers:
     def on_rebuilt(source: ServedSource) -> None:
         discard_source_caches(
             [source],
+            registry=registry,
             store=store,
             checker=checker,
             converter=converter,

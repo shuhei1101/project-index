@@ -97,6 +97,16 @@ def test_file_signature_when_missing(tmp_path: Path) -> None:
     assert result is None
 
 
+def test_file_signature_when_unreadable(tmp_path: Path) -> None:
+    """参照できないファイルは None（正常系）。"""
+    # 準備
+    (tmp_path / "file").write_text("x", encoding="utf-8")
+    # 実行
+    result = file_signature(tmp_path / "file" / "notes.db")
+    # 検証
+    assert result is None
+
+
 def test_read_rows(tmp_path: Path) -> None:
     """行を文書にし、共通のメタデータと json の列を読む（正常系）。"""
     # 準備

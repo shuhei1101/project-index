@@ -398,6 +398,38 @@ def _read_source(
     return make_served_source(root=root, config=config, **overrides)
 
 
+def test_document_checker_retain_sources(
+    tmp_path: Path,
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """残す配信元の結果は使い回し、ほかは再び検査する（正常系）。"""
+    # 準備
+    calls = _count_runs(monkeypatch)
+    root = tmp_path / "ws"
+    root.mkdir()
+    # `run` の引数で、どちらの配信元の検査かを見分ける
+    targets = {
+        name: make_target(
+            _read_source(root, make_source_config, make_served_source, [name], id=name)
+        )
+        for name in ("a", "b")
+    }
+    checker = _checker({})
+    documents = {name: make_document(source_id=name) for name in targets}
+    for name, target in targets.items():
+        checker.check(target, documents[name], on="read")
+    # 実行
+    checker.retain_sources({"a"})
+    for name, target in targets.items():
+        checker.check(target, documents[name], on="read")
+    # 検証
+    assert calls == [["a"], ["b"], ["b"]]
+
+
 def test_document_checker_check_when_validator_entry_changed(
     tmp_path: Path,
     make_source_config: Callable[..., SourceConfig],

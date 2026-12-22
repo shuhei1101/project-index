@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 
 from project_index.shared.narrowing import as_yaml_list, as_yaml_object
 from tests.conftest import dig, load_yaml
-from tests.integration.server.conftest import note_direct_commit_files
+from tests.integration.server.conftest import loaded_logs, note_direct_commit_files
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
+
+    import pytest
 
     from tests.integration.server.conftest import ServerEnv, SourceSpec
 
@@ -261,3 +264,37 @@ def test_normal_when_direct_commit_given(
     assert dig(rows, 1, "direct_commit") == {"scope": [str(work)]}
     assert (same.status_code, same.json()["same"]) == (409, True)
     assert (different.status_code, different.json()["same"]) == (409, False)
+
+
+def test_normal_when_other_worktree_loaded(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """配信元を追加しても、読み込み済みのほかの配信元のワークツリーを再び読み込まない（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    extra = make_source("extra")
+    worktree = add_worktree(sample.folder, "y")
+    env = make_server(sample)
+    caplog.set_level(logging.INFO)
+    in_worktree = {"cwd": str(sample.folder), "worktree": str(worktree), "format": "json"}
+    before = env.call("search_docs", **in_worktree)
+    # 実行
+    response = env.client.post(
+        "/settings/sources",
+        json={
+            "expectedVersion": env.client.get("/settings/sources").json()["version"],
+            "source": _row(extra),
+        },
+        headers=ORIGIN,
+    )
+    after = env.call("search_docs", **in_worktree)
+    added = env.call("search_docs", cwd=str(extra.folder), source="extra", format="json")
+    # 検証
+    assert response.status_code == 201
+    assert len(loaded_logs(caplog, worktree)) == 1
+    assert [dig(item, "id") for item in as_yaml_list(before.data["items"])] == ["doc-1", "doc-2"]
+    assert after.data["items"] == before.data["items"]
+    assert [dig(item, "id") for item in as_yaml_list(added.data["items"])] == ["doc-1", "doc-2"]

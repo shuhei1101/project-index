@@ -1627,6 +1627,114 @@ flows:
       - '`notes` に、文書 3 の `extra` が参照先の `additionalProperties: false` に反する違反がある'
       - 参照先のみで定義した `name` と、同じ階層で定義した `type`・`extra` を `filter` の項目として指定でき、`InvalidArgumentError` にならない
     test: test_normal_when_ref_has_sibling_keywords
+  - name: 正常系（ほかの配信元の default_ref が進んだ）
+    summary: ほかの配信元の `default_ref` が進んで組み立て直しても、読み込み済みのワークツリーを再び読み込まない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 配信元
+        description: sample と extra の 2 つの git リポジトリ
+      - name: ワークツリー
+        description: sample の `.claude/worktrees/y`。1 回目の呼び出しで読み込む
+      - name: commit
+        description: 1 回目の呼び出しの後に、extra の文書 1 の `name` を変えた commit を `default_ref` に追加する
+        notes: 追加の前に、extra の文書 1 も読み込む
+      - name: 入力
+        description: '`worktree` に y のパス、続けて `source: extra` の文書 1、最後に 1 回目と同じ呼び出し'
+    flow: |-
+      <!-- map: {"title": "正常系（ほかの配信元の default_ref が進んだ）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+        participant G as git
+        participant WT as ワークツリー y
+
+        C->>T: worktree: y
+        T-->>C: y の文書
+        C->>G: extra の default_ref に commit を追加する
+        C->>T: source: extra の文書 1
+        G-->>T: 進んだ commit
+        T->>T: extra のみを組み立て直す
+        T-->>C: 変更後の文書 1
+        C->>T: worktree: y
+        WT-->>T: 変わったファイルの有無
+        T-->>C: 読み込み済みの y の文書
+      ```
+
+      <!-- /map -->
+    expected:
+      - extra の呼び出しが、追加した commit の文書 1 の `name` を返却する
+      - サーバーのログの `ワークツリーを読み込んだ（sample・{ワークツリー y のパス}・{秒数} 秒）` の行が、最後の呼び出しの後も 1 行のみ
+      - 最後の呼び出しが、1 回目と同じ y の文書を返却する
+    test: test_normal_when_other_default_ref_moved
+  - name: 正常系（ワークツリーのスキーマの参照先を変更）
+    summary: 種類のスキーマの `$ref` の参照先のファイルのみを変更しても、次の呼び出しで変更後のスキーマを使用する
+    setup:
+      - name: Mock
+        description: なし
+      - name: ワークツリー
+        description: sample の `.claude/worktrees/y`。種類のスキーマの `name` が、別のファイル `common.schema.yaml` の定義を `$ref` で指す
+      - name: 参照先の変更
+        description: '1 回目の呼び出しの後に、y の `common.schema.yaml` の定義に `maxLength: 1` を加える'
+        notes: 種類のスキーマのファイルは変更しない
+      - name: 入力
+        description: '`worktree` に y のパス、文書 1 の `view: full`。2 回目は `repeat_seen: true` を加える'
+    flow: |-
+      <!-- map: {"title": "正常系（ワークツリーのスキーマの参照先を変更）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+        participant WT as ワークツリー y
+
+        C->>T: worktree: y, 文書 1
+        WT-->>T: 種類のスキーマと参照先
+        T-->>C: 文書 1
+        C->>WT: 参照先のファイルのみを変更する
+        C->>T: 同じ呼び出し
+        WT-->>T: 変更後の参照先
+        T-->>C: 文書 1 と、変更後のスキーマの違反
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の `notes` に違反が無い
+      - 2 回目の `notes` に、文書 1 の `name` が `maxLength` に反する違反がある
+    test: test_normal_when_worktree_schema_ref_target_changed
+  - name: 正常系（commit の後の日時）
+    summary: ファイルの内容が変わらずに commit が進んだ後も、新しい commit の日時を返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: ワークツリー
+        description: sample の `.claude/worktrees/x`。文書 1 を commit せずに変更してある
+      - name: 入力
+        description: '`worktree` に x のパス、文書 1、`fields` に `updated`。1 回目の後に、文書 1 の変更を日時を指定して commit する'
+    flow: |-
+      <!-- map: {"title": "正常系（commit の後の日時）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+        participant G as git
+
+        C->>T: 文書 1 の updated
+        T-->>C: 前の commit の日時
+        C->>G: 文書 1 を commit する
+        C->>T: 文書 1 の updated
+        G-->>T: 新しい commit の履歴
+        T-->>C: 新しい commit の日時
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 回目の `updated` が、新しい commit の日時と一致する
+      - 2 回の `version` は同じ
+    test: test_normal_when_committed_after_loaded
 lead: '条件に該当する文書の取得・一覧・件数・集計を返却する `search_docs` の入出力を定め、`search_docs` を修正するときに参照する。'
 tags:
   - name: topic:クエリ
@@ -2167,6 +2275,10 @@ constraints:
   - item: 関連の縮め方
     constraint: '`view: summary`・`view: full`（`snippets`・`sections`・`lines` を含む）の `related` は、要素の `to` を出現順に重複を除いて並べた配列と、要素の数（`related_count`）にする。`fields` に `related` を指定した場合のみ要素をそのまま返却する。`exclude_fields` に `related` を指定すると返却しない。`format: markdown` は `{ID}, {ID}（{要素の数} 件）` の 1 つの値にする。縮めた `related` を 1 件以上返却した結果は、`notes` に `related は参照先の ID と件数のみを返却しました。type・when・item は fields: ["related"] か trace_related で取得できます` を 1 行出す'
     notes: '`max_chars`・`max_chars_per_field` は縮めた後の値で数える。`filter`・`order_by`・`group_by` の `related` は縮めない値で比べる'
+  - item: ほかの配信元が変わった場合の保持
+    constraint: 配信元の `default_ref` が進んで組み立て直した場合は、その配信元の読み込み済みの内容のみを破棄する。ほかの配信元のワークツリーの読み込みは保持したままにし、次の呼び出しで再度読み込まない
+  - item: ワークツリーのスキーマと日時の反映
+    constraint: ワークツリーで、種類のスキーマの `$ref` の参照先のファイルのみを変更した場合と、commit のみをした場合も、次の呼び出しで変更後のスキーマと、文書を最後に変更した commit の日時を使用する。ほかの配信元の変更による破棄に依存しない
 refs:
   - to: SC-6
     item: scenarios[正常シナリオ]

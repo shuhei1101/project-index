@@ -1,12 +1,17 @@
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 
-from project_index.shared.narrowing import as_yaml_object
+from project_index.shared.narrowing import as_yaml_list, as_yaml_object
 from tests.conftest import dig, load_yaml
+from tests.integration.server.conftest import loaded_logs
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
+
+    import pytest
 
     from tests.integration.server.conftest import ServerEnv, SourceSpec
 
@@ -130,3 +135,70 @@ def test_normal_when_unknown_top_level_key_kept(
     assert response.status_code == 200
     assert [warning["path"] for warning in body["warnings"]] == ["mindstella"]
     assert UNKNOWN_KEY_EXTRA in env.settings_path.read_text(encoding="utf-8")
+
+
+def test_normal_when_other_worktree_loaded(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """配信元を削除しても、読み込み済みのほかの配信元のワークツリーを再び読み込まない（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    worktree = add_worktree(sample.folder, "y")
+    env = make_server(sample, make_source("extra"))
+    caplog.set_level(logging.INFO)
+    in_worktree = {"cwd": str(sample.folder), "worktree": str(worktree), "format": "json"}
+    before = env.call("search_docs", **in_worktree)
+    # 実行
+    response = env.client.delete(f"/settings/sources/extra?expectedVersion={_version(env)}")
+    after = env.call("search_docs", **in_worktree)
+    # 検証
+    assert response.status_code == 200
+    assert len(loaded_logs(caplog, worktree)) == 1
+    assert [dig(item, "id") for item in as_yaml_list(before.data["items"])] == ["doc-1", "doc-2"]
+    assert after.data["items"] == before.data["items"]
+
+
+def test_normal_when_folder_added_with_other_id(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    sample_file_set: Callable[..., dict[str, str]],
+    sample_doc_text: Callable[..., str],
+) -> None:
+    """読み込み済みの配信元を削除した後、同じフォルダを別の id で追加すると、削除した配信元の内容を使用しない（正常系）。"""
+    # 準備
+    related = [{"to": "doc-2", "type": "references"}]
+    files = sample_file_set(
+        **{"docs/doc-1.yaml": sample_doc_text("doc-1", "文書 1", related=related)}
+    )
+    extra = make_source("extra", files, git=False)
+    env = make_server(make_source("sample"), extra)
+    env.call("search_docs", cwd=str(extra.folder), source="extra")
+    # 実行
+    deleted = env.client.delete(f"/settings/sources/extra?expectedVersion={_version(env)}")
+    added = env.client.post(
+        "/settings/sources",
+        json={
+            "expectedVersion": _version(env),
+            "source": {
+                "id": "again",
+                "config": [str(extra.config[0])],
+                "scope": {"read": [str(extra.folder)]},
+            },
+        },
+    )
+    traced = env.call(
+        "trace_related",
+        cwd=str(extra.folder),
+        source="again",
+        from_ids=["doc-1"],
+        direction="out",
+        format="json",
+    )
+    # 検証
+    items = as_yaml_list(traced.data["items"])
+    assert [deleted.status_code, added.status_code] == [200, 201]
+    assert [dig(item, "id") for item in items] == ["doc-2"]
+    assert "source" not in as_yaml_object(items[0])

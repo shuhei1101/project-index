@@ -33,15 +33,11 @@ def reload_sources(
 ) -> list[SourceStatus]:
     """配信元の一覧を再読み込みし、配信元の内容をキャッシュした部品のキャッシュを捨てる。"""
     statuses = registry.reload(terminal)
+    store.clear()
+    checker.clear()
+    converter.clear()
     # 裏の検査と書き出しは待たない
-    discard_source_caches(
-        registry.served(),
-        store=store,
-        checker=checker,
-        converter=converter,
-        checks=checks,
-        snapshots=snapshots,
-    )
+    recheck_sources(registry.served(), store=store, checks=checks, snapshots=snapshots)
     return statuses
 
 
@@ -55,13 +51,16 @@ def reload_changed_sources(
     checks: SourceChecks,
     snapshots: SnapshotStore,
 ) -> list[SourceStatus]:
-    """配信元の一覧の変わった行だけを再読み込みし、新しく読んだ配信元だけでキャッシュを作り直す。"""
-    before = {id(source) for source in registry.served()}
+    """配信元の一覧の変わった行だけを再読み込みし、変わっていない配信元のキャッシュを残す。"""
+    # 前の配信元はオブジェクトのまま保持し、解放した後の同じ `id` を別の配信元に割り当てさせない
+    before = registry.docs_served()
     statuses = registry.reload_changed(terminal)
-    # 使い回した配信元は検査のキャッシュが今のままなので、新しく読んだ配信元だけを検査する
-    fresh = [source for source in registry.served() if id(source) not in before]
+    # 使い回した配信元は前と同じオブジェクトで、新しく読んだ配信元（毎回作り直す組み込みの配信元を含む）は別になる
+    reused = {id(source) for source in before}
+    fresh = [source for source in registry.docs_served() if id(source) not in reused]
     discard_source_caches(
         fresh,
+        registry=registry,
         store=store,
         checker=checker,
         converter=converter,
@@ -74,16 +73,36 @@ def reload_changed_sources(
 def discard_source_caches(
     sources: list[ServedSource],
     *,
+    registry: SourceRegistry,
     store: DocumentStore,
     checker: DocumentChecker,
     converter: ConvertService,
     checks: SourceChecks,
     snapshots: SnapshotStore,
 ) -> threading.Thread:
-    """配信元の内容をキャッシュした部品のキャッシュと検査の結果を捨て、裏で検査と書き出しを始める。"""
-    store.clear()
-    checker.clear()
-    converter.clear()
+    """変わった配信元と配信していない配信元のキャッシュのみを捨て、変わった配信元の検査と書き出しを裏で始める。"""
+    served = {source.id for source in registry.docs_served()}
+    # 起動の読み込みが終わっていない配信元: 前のプロセスが保存した変換の結果を残す
+    loading = {
+        status.id for status in registry.statuses_with_loading() if status.status == "loading"
+    }
+    kept = (served | loading) - {source.id for source in sources}
+    store.retain_sources(kept)
+    checker.retain_sources(kept)
+    converter.retain_sources(kept)
+    # 組み込みの配信元は検査しない
+    targets = [source for source in sources if not source.builtin]
+    return recheck_sources(targets, store=store, checks=checks, snapshots=snapshots)
+
+
+def recheck_sources(
+    sources: list[ServedSource],
+    *,
+    store: DocumentStore,
+    checks: SourceChecks,
+    snapshots: SnapshotStore,
+) -> threading.Thread:
+    """渡した配信元の検査の結果を捨て、裏で検査と書き出しを始める。"""
     # 応答の索引の同期の件数を検査の前の状態（null）にする
     checks.forget(source.id for source in sources)
     return check_and_export_later(sources, store=store, checks=checks, snapshots=snapshots)

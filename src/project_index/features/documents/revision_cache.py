@@ -8,6 +8,7 @@ import threading
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.cache_ledger import CacheUnit
+from project_index.features.documents.dates_cache import date_stamps
 from project_index.features.documents.file_cache import table_hash
 from project_index.features.documents.indexable import is_walked
 from project_index.features.documents.loader import collect_files, documents_from_text, load_file
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.documents.cache_ledger import CacheLedger
+    from project_index.features.documents.dates_cache import DateStamps
     from project_index.features.documents.types import Document
     from project_index.features.history.types import FileDates
     from project_index.features.sources.types import DocumentTable, ServedSource
@@ -32,10 +34,9 @@ TREE_KEEP = 20
 _SYMLINK_MODE = "120000"
 
 type _BodyBlobs = tuple[tuple[str, str], ...]
-type _DateStamps = tuple[tuple[str, FileDates | None], ...]
 # (repo_root, 配信元の ID, repo_root からのパス, 文書の行の ID, 文書の行の定義のハッシュ)
 type _RevisionKey = tuple[Path, str, str, str, str]
-type _CachedRevisionFile = tuple[str, _BodyBlobs, _DateStamps, list[Document], list[LoadProblem]]
+type _CachedRevisionFile = tuple[str, _BodyBlobs, DateStamps, list[Document], list[LoadProblem]]
 
 
 class RevisionCache:
@@ -143,7 +144,7 @@ class RevisionCache:
                 (repo_root, source.id, relative, table.id, hashed),
                 blob,
                 body_blobs,
-                functools.partial(_date_stamps, path, dates=dates),
+                functools.partial(date_stamps, path, dates=dates),
                 functools.partial(load, path, blob),
             )
             documents.extend(found)
@@ -227,7 +228,7 @@ class RevisionCache:
         key: _RevisionKey,
         blob: str,
         body_blobs: Callable[[Sequence[Document]], _BodyBlobs],
-        stamps: Callable[[Sequence[Document]], _DateStamps],
+        stamps: Callable[[Sequence[Document]], DateStamps],
         load: Callable[[], tuple[list[Document], list[LoadProblem]]],
     ) -> tuple[list[Document], list[LoadProblem]]:
         """キャッシュが新しければキャッシュを、古ければファイルを再読み込みしてキャッシュする。"""
@@ -311,7 +312,7 @@ def _revision_unit(group: tuple[Path, str]) -> CacheUnit:
 
 
 def _revision_fresh(
-    cached: _CachedRevisionFile, blob: str, bodies: _BodyBlobs, stamps: _DateStamps
+    cached: _CachedRevisionFile, blob: str, bodies: _BodyBlobs, stamps: DateStamps
 ) -> bool:
     """リビジョンのファイルのキャッシュが、blob・本文の blob・日時とも変わらず、本文のファイルの欠けも無いか。"""
     return (
@@ -320,14 +321,6 @@ def _revision_fresh(
         and cached[1] == bodies
         and cached[2] == stamps
     )
-
-
-def _date_stamps(
-    path: str, documents: Sequence[Document], dates: dict[str, FileDates]
-) -> _DateStamps:
-    """ファイルと、文書が指す本文のファイルの (パス, 日時) を、パスの順に返却する。"""
-    paths = {path} | {d.body_path for d in documents if d.body_path is not None}
-    return tuple((item, dates.get(item)) for item in sorted(paths))
 
 
 def _body_reader(

@@ -7,14 +7,16 @@ import threading
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.cache_ledger import CacheUnit
+from project_index.features.documents.dates_cache import date_stamps
 from project_index.features.documents.loader import collect_files, load_file
 from project_index.shared.runtime import current_record
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection, Sequence
     from pathlib import Path
 
     from project_index.features.documents.cache_ledger import CacheLedger
+    from project_index.features.documents.dates_cache import DateStamps
     from project_index.features.documents.types import Document, LoadProblem
     from project_index.features.history.types import FileDates
     from project_index.features.sources.types import DocumentTable
@@ -22,7 +24,7 @@ if TYPE_CHECKING:
 
 # 本文のファイルの (パス, 更新日時, 大きさ) の並び
 type _BodyStamps = tuple[tuple[str, int, int], ...]
-type _CachedFile = tuple[int, int, list[Document], list[LoadProblem], _BodyStamps]
+type _CachedFile = tuple[int, int, list[Document], list[LoadProblem], _BodyStamps, DateStamps]
 # (ファイルの絶対パス, 文書の行の ID, 文書の行の定義のハッシュ)
 type FileKey = tuple[Path, str, str]
 
@@ -83,6 +85,8 @@ class FileCache:
                 and cached[:2] == (stat.st_mtime_ns, stat.st_size)
                 and not any(issue.reason == "missing_body_file" for issue in cached[3])
                 and cached[4] == _body_stamps(root, cached[2])
+                # commit のみをしたファイルは、更新日時と大きさが同じまま Git の日時が変わる
+                and cached[5] == date_stamps(path, cached[2], dates)
             ):
                 found, issues = cached[2], cached[3]
             else:
@@ -92,7 +96,14 @@ class FileCache:
                     # 前の結果より先に保持し、内容が変わらない文書を同じオブジェクトのまま残す
                     found = self.ledger.hold(unit, found)
                     self._drop(key)
-                    self._files[key] = (stat.st_mtime_ns, stat.st_size, found, issues, stamps)
+                    self._files[key] = (
+                        stat.st_mtime_ns,
+                        stat.st_size,
+                        found,
+                        issues,
+                        stamps,
+                        date_stamps(path, found, dates),
+                    )
                     self._keys_by_path.setdefault(key[0], set()).add(key)
                     self._units[key] = unit
                     self._keys_by_unit.setdefault(unit, set()).add(key)
@@ -128,6 +139,17 @@ class FileCache:
             for key in list(self._files):
                 self._drop(key)
             self._seen_keys.clear()
+
+    def retain_sources(self, kept: Collection[str]) -> None:
+        """指定した配信元以外のファイルの結果を捨てる。"""
+        with self._lock:
+            units = [unit for unit in self._keys_by_unit if unit.source not in kept]
+            dropped = {key for unit in units for key in self._keys_by_unit[unit]}
+            for key in dropped:
+                self._drop(key)
+            # 同じフォルダを使用する残す配信元のキーは残す
+            remaining = {group: keys - dropped for group, keys in self._seen_keys.items()}
+            self._seen_keys = {group: keys for group, keys in remaining.items() if keys}
 
     def drop_unit(self, unit: CacheUnit) -> int:
         """1 つの単位のファイルの結果を全て捨て、合計から減ったバイト数を返却する。"""
