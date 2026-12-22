@@ -68,10 +68,11 @@ tips:
   - title: プラグインも更新する
     body: |-
       サーバーの更新では、プラグインのスキルとフックは更新されません。
-      次のコマンドを実行してから、Claude Code を再起動してください。
+      端末のシェルで次のコマンドを順に実行してから、Claude Code を再起動してください。
 
-      ```text
-      /plugin marketplace update project-index
+      ```bash
+      claude plugin marketplace update project-index
+      claude plugin update project-index@project-index
       ```
 troubleshooting:
   - problem: '`git pull --ff-only` の失敗が表示される'

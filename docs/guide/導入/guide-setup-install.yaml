@@ -75,7 +75,7 @@ steps:
 tips:
   - title: 続けて配信元を登録する
     body: |-
-      導入した時点では、検索できる文書は Project Index の手順書のみです。
+      導入した時点では、検索できる文書は、Project Index に付属する手順書・エージェントフロー・判定フローチャートのみです。
       [フォルダを配信元に登録する](id:guide-source-register) 手順を実行してください。
   - title: スキル global-setup が用意するもの
     body: |-

@@ -331,3 +331,9 @@ scope_out:
   - item: 「設計書」タブのモジュール構成のグループの条件の修正
     reason: 要望に含まれず、同じ内容の Issue がある
     plan: '#430'
+  - item: rule-inject の docs/guide/導入/guide-setup-install.yaml の Tips「新しいバージョンに更新する」の修正
+    reason: 規約『プラグイン』（claude-plugin）の reload-timing-01 から外れ、マーケットプレイスの一覧の更新のみを案内している。別のリポジトリの文書で、要望に含まれない
+    plan: to_file
+  - item: mdmark の map で、向きの無い線（---）が矢印付きで表示される不具合の修正
+    reason: テンプレート『手順書』が定める管理者への線を表現できない。別のリポジトリの不具合で、要望に含まれない
+    plan: to_file
