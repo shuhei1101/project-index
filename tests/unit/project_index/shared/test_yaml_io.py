@@ -191,6 +191,26 @@ def test_dump_roundtrip_when_flow_value_changed() -> None:
     assert result == "tags: [a, b, c]\nparts: [{title: 導入}]\n"
 
 
+def test_dump_roundtrip_when_flow_text_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+    """元の文字列と同じフロー形式のコレクションは、値を読まずに残す（正常系）。"""
+    # 準備
+    original = "a: 1\ntags: [x, y]\nparts: {k: v}\n"
+    doc = load_roundtrip(original)
+    doc["a"] = 2
+    calls: list[str] = []
+
+    def recording(text: str, *, file: str | None = None) -> object:
+        calls.append(text)
+        return load_yaml(text, file=file)
+
+    monkeypatch.setattr(yaml_io_module, "load_yaml", recording)
+    # 実行
+    result = dump_roundtrip(doc, original=original)
+    # 検証
+    assert result == "a: 2\ntags: [x, y]\nparts: {k: v}\n"
+    assert calls == []
+
+
 def test_flow_entries_without_value() -> None:
     """`,` で分かれたキーを見つける（正常系）。"""
     # 準備
