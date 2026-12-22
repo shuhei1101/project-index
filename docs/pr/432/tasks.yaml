@@ -60,8 +60,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T14:36:53.624814+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
-    status: todo
+    status: done
     note: 登録の手順とメタデータの見直しのエージェントフロー・判定フローチャートの新設と、skill-setup・skill-feedback の取得先。文書を作成する前に、project-index.yaml に flowchart の行を追加する
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:40.333041+00:00'
   - process: 精度評価設計
     status: skipped
     reason: スキルは Claude Code のエージェントで、精度評価の対象ではない（精度評価をするか）

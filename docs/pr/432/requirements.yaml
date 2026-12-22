@@ -55,7 +55,7 @@ docs:
     status: todo
   - page: project-index.yaml
     new: false
-    change: 手順書・判定フローチャートの行と手順書の変換を追加し、docs_folder の行を除き、「使い方」「リファレンス」のタブを規約に合わせる
+    change: 手順書・判定フローチャートの行と手順書の変換を追加し、knowledge のスキーマの参照を全ての行で design-schemas/v14.1.0 にそろえ、docs_folder の行を除き、「使い方」「リファレンス」のタブを規約に合わせる
     status: todo
   - page: files.yaml
     new: false
@@ -92,7 +92,9 @@ docs:
   - page: docs/agent-flow/index.yaml
     new: false
     change: 登録の手順とメタデータの見直しのエージェントフローの行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
   - page: docs/glossary/GLO-1.yaml
     new: false
     change: 用語『組み込みの配信元』の説明を、変更後の配信する範囲に合わせる
@@ -204,43 +206,63 @@ docs:
   - page: docs/agent-flow/register-source.yaml
     new: true
     change: 配信元の登録と見直しの手順を移す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
   - page: docs/agent-flow/register-feedback.yaml
     new: true
     change: 会話の指摘を登録する手順を移す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
   - page: docs/agent-flow/review-metadata-skew.yaml
     new: true
     change: メタデータの偏りを見直す手順を移す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
   - page: docs/agent-flow/review-metadata-changed.yaml
     new: true
     change: 中身が変わったファイルのメタデータを見直す手順を移し、書き換えた 1 ファイルにも適用できる記載にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
   - page: docs/flowchart/index.yaml
     new: true
     change: 判定フローチャートの目次を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
   - page: docs/flowchart/flowchart-metadata-draft.yaml
     new: true
     change: 仮のメタデータの段階の判定を移す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
   - page: docs/flowchart/flowchart-metadata-related.yaml
     new: true
     change: 関連の候補の判定を移す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
   - page: docs/flowchart/flowchart-metadata-alias.yaml
     new: true
     change: エイリアスを付けるかの判定を移す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
   - page: docs/flowchart/flowchart-document-edit.yaml
     new: true
     change: 文書を新しく作るか修正するかの判定を移す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
   - page: docs/flowchart/flowchart-document-row.yaml
     new: true
     change: 文書を入れる documents の行の判定を移す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
   - page: schemas/files.yaml
     new: false
     change: 組み込みの配信元が使用するスキーマ builtin-document.schema.yaml の行を追加する
@@ -259,6 +281,3 @@ scope_out:
   - item: 「設計書」タブのモジュール構成のグループの条件の修正
     reason: 要望に含まれず、同じ内容の Issue がある
     plan: '#430'
-  - item: 手順書以外の設計書のスキーマの参照（design-schemas/v9.2.0）の更新
-    reason: 要望に含まれない。手順書の行のみが、手順書のキーを持つバージョンを必要とする
-    plan: none
