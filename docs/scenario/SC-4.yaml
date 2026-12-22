@@ -951,6 +951,49 @@ scenarios:
     notes:
       書き出し時の削除: 起動時の削除は、`default_ref` の書き出しより前に同じ裏の処理で順に実行する。起動した後に書き出した際も、同じ上限で判定して削除する。書き出し時の削除は、このシナリオの期待値に含めず、リビジョンの書き出しの単体テストで確認する。
       書き出しの途中のフォルダ: '`{commit}.tmp` は書き出しの途中のフォルダで、commit のフォルダと同じ期限で更新日時を判定し、過ぎたものを削除する（書き出しの所要時間は秒の単位、期限は日の単位のため、書き出し中のものを削除しない）。容量の合計には数えるが、容量の上限で削除する候補にはしない。'
+  - name: 正常シナリオ（稼働中にメモリの上限を超えたキャッシュを破棄する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。`project-index serve` を子プロセスで起動する）
+      - name: 3 つの配信元
+        description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ 3 つ
+        notes: id `first`・`second`・`third`。文書の数と本文の大きさを 3 つとも同じにする
+      - name: 端末の設定
+        description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
+        notes: '`sources` に first・second・third の 3 行。メモリの上限を、配信元 2 つ分のリビジョンの文書は収まり、3 つ分は収まらない小さな値にする'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（稼働中にメモリの上限を超えたキャッシュを破棄する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant DD as project-index
+        participant SRC as 配信元
+
+        U->>DD: project-index serve
+        DD->>SRC: 3 つの配信元を読み込み、検査する
+        U->>DD: 読み取り API で first・second・first の順に文書の一覧を取得する
+        DD-->>U: 文書の一覧
+        U->>DD: 読み取り API で third の文書の一覧を取得する
+        DD->>SRC: third の文書を読み込み、キャッシュに保持する
+        DD-->>U: 文書の一覧
+        DD->>DD: 大きさの合計が上限を超えたため、最も前に使用した second のキャッシュを破棄する
+        DD->>DD: キャッシュの種類と配信元ごとの件数と大きさをログに記録する
+        U->>DD: 読み取り API で second の文書の一覧を取得する
+        DD->>SRC: second の文書を再読み込みする
+        DD-->>U: 破棄の前と同じ文書の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - third の文書の一覧を取得した後、ログの `キャッシュを破棄した` が出て、破棄した件数と解放した大きさが載る
+      - 破棄の後のログの `稼働中の記録` に、キャッシュの種類と配信元ごとの件数と大きさが載り、大きさの合計が上限以下である
+      - 同じ `稼働中の記録` の内訳に、first と third のリビジョンの文書があり、second のリビジョンの文書が無い
+      - 破棄の後の second の文書の一覧の取得が 200 を返却し、内容が破棄の前と一致する
+      - 破棄の前後で、プロセスの ID が変わらない
+    test: test_normal_when_cache_evicted_over_memory_limit
+    notes:
+      起動時に読み込んだ文書: 起動時の検査で読み込んだ文書もキャッシュの大きさに数える。3 つの配信元を取得する前に使用したため、second より先に破棄される。
 lead: 利用者が `project-index serve` で端末の設定の配信元を配信し始めるシナリオを定め、起動の流れを変えるときに参照する。
 tags:
   - name: topic:サーバー
@@ -959,6 +1002,8 @@ tags:
   - name: topic:リビジョン
   - name: topic:キャッシュ
   - name: action:削除
+  - name: topic:メモリ
+  - name: topic:ログ
 primary_actor: 利用者
 stakeholders:
   - name: 利用者
@@ -969,7 +1014,7 @@ trigger: '利用者が `project-index serve` を実行するか、ポートに�
 preconditions:
   - '`PROJECT_INDEX_CONFIG`（既定 `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）に端末の設定がある'
   - '`PROJECT_INDEX_PORT`（既定 8786）のポートが空いている'
-success_guarantee: 検証に通った配信元が読み取り API と `/mcp` の文書の MCP で参照できる。`/mcp` のツールは配信元の数によらず変わらない。
+success_guarantee: 検証に通った配信元が読み取り API と `/mcp` の文書の MCP で参照できる。`/mcp` のツールは配信元の数によらず変わらない。稼働中のキャッシュは、再起動なしでメモリの上限以下に収まる。
 minimal_guarantee: 検証に失敗した配信元があっても、他の配信元と `/_admin/mcp` は配信する。違反が `documents[]` の 1 つの行に閉じるときは、その行の文書だけを配信せず、同じ配信元のほかの行の文書は配信する。除外した行は管理の MCP の `status` の警告にも出る。失敗した配信元の id・違反したキーのパス・理由がエラーログに残る。
 frequency: 端末の起動ごと・project-index の更新ごと
 priority: 高
