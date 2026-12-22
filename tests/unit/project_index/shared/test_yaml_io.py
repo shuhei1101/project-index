@@ -211,6 +211,32 @@ def test_dump_roundtrip_when_flow_text_unchanged(monkeypatch: pytest.MonkeyPatch
     assert calls == []
 
 
+@pytest.mark.parametrize(
+    ("original", "expected"),
+    [
+        pytest.param(
+            "a: 1\ntags: &t [x ,y]\nother: *t\n",
+            "a: 2\ntags: &t [x ,y]\nother: *t\n",
+            id="same_length",
+        ),
+        pytest.param(
+            "a: 1\ntags: &t [x,y,z]\nother: *t\n",
+            "a: 2\ntags: &t [x,y,z]\nother: *t\n",
+            id="different_length",
+        ),
+    ],
+)
+def test_dump_roundtrip_when_flow_aliased(original: str, expected: str) -> None:
+    """別の項目がエイリアスで参照するフロー形式のコレクションを、1 回だけ元の文字列に戻す（正常系）。"""
+    # 準備
+    doc = load_roundtrip(original)
+    doc["a"] = 2
+    # 実行
+    result = dump_roundtrip(doc, original=original)
+    # 検証
+    assert result == expected
+
+
 def test_flow_entries_without_value() -> None:
     """`,` で分かれたキーを見つける（正常系）。"""
     # 準備
