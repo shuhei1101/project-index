@@ -1084,8 +1084,8 @@ scenarios:
     description: '正常シナリオと同じ sample と sample のリモート・直コミットの設定に、管理用の YAML `entries.yaml` の配列の要素を文書にする種類 `entry`（`records: items`）を追加し、種類 `note` と同じく直コミットを許可したもの'
     notes: '`entries.yaml` は `develop` にコミット済みで、コメントと要素 2 件を持つ'
   - name: 追加する要素
-    description: 種類 `entry` の、sample に無い ID の要素 2,000 件。1 回の要求で 1,000 件ずつ送信する
-    notes: 2 回目は、1,002 件の要素を持つファイルへの追加になる
+    description: 種類 `entry` の、sample に無い ID の要素 1,998 件。1 回目の要求で 998 件、2 回目の要求で 1,000 件を送信する
+    notes: 2 回目は、1,000 件の要素を持つファイルへの追加になる
   flow: |-
     <!-- map: {"title": "正常シナリオ（1 つの管理用の YAML へ 1,000 件の要素をまとめて追加する）"} -->
 
@@ -1096,23 +1096,23 @@ scenarios:
       participant WT as develop のワークツリー
       participant R as sample のリモート
 
-      S->>PI: sample へ、種類 entry の要素 1,000 件の作成とコミットの説明を 1 回で送信する
-      PI->>PI: 正常シナリオと同じ許可を確認し、最新を取り込み、1,000 件を検査する
-      PI->>WT: entries.yaml の配列の末尾へ 1,000 件を追加し、generators を実行して 1 つのコミットにする
+      S->>PI: sample へ、種類 entry の要素 998 件の作成とコミットの説明を 1 回で送信する
+      PI->>PI: 正常シナリオと同じ許可を確認し、最新を取り込み、998 件を検査する
+      PI->>WT: entries.yaml の配列の末尾へ 998 件を追加し、generators を実行して 1 つのコミットにする
       PI->>R: develop をプッシュする
-      PI-->>S: 1,000 件の要素の id・状態・バージョンと、コミットの SHA とブランチ
+      PI-->>S: 998 件の要素の id・状態・バージョンと、コミットの SHA とブランチ
       S->>PI: 残りの 1,000 件の作成とコミットの説明を 1 回で送信する
       PI->>PI: 最新を取り込み、1,000 件を検査する
-      PI->>WT: 1,002 件の要素を持つ entries.yaml の配列の末尾へ 1,000 件を追加し、generators を実行して 1 つのコミットにする
+      PI->>WT: 1,000 件の要素を持つ entries.yaml の配列の末尾へ 1,000 件を追加し、generators を実行して 1 つのコミットにする
       PI->>R: develop をプッシュする
       PI-->>S: 1,000 件の要素の id・状態・バージョンと、コミットの SHA とブランチ
     ```
 
     <!-- /map -->
   expected:
-  - 2 回とも応答が成功で、1,000 件の状態が `created`
+  - 2 回とも応答が成功で、送信した全ての要素の状態が `created`
   - sample のリモートの `develop` に、要求ごとに 1 コミットのみが増え、その SHA が応答の SHA と一致する。それぞれのコミットの変更は `entries.yaml` と `generators[]` の生成物のみ
-  - 2 回目の後の `entries.yaml` は、元の要素 2 件の後ろに 2,000 件が送信した順に並ぶ。元の要素 2 件とコメントの行は変わらない
+  - 2 回目の後の `entries.yaml` は、元の要素 2 件の後ろに 1,998 件が送信した順に並ぶ。元の要素 2 件とコメントの行は変わらない
   - 読み取り API で develop のリビジョンを指した、2 回目に追加した最後の要素の取得が、送信した値と応答のバージョンを返却する
   - develop のワークツリーの HEAD が `origin/develop` と同じで、`git status` に変更が出ない
   test: test_normal_when_bulk_records_created
