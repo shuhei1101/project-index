@@ -417,6 +417,30 @@ def test_build_handlers(
     assert handlers.checks.gate is handlers.gate
 
 
+def test_build_handlers_when_parse_store_unavailable(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    sample_files: dict[str, str],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """保存先を開けなくても部品を作る（正常系）。"""
+    # 準備
+    write_files(tmp_path / "ok", sample_files)
+    state_dir = tmp_path / "state"
+    (state_dir / "parse-store.sqlite3").mkdir(parents=True)
+    terminal = make_terminal_config(
+        state_dir=state_dir, sources=[make_entry(str(tmp_path / "ok" / "project-index.yaml"))]
+    )
+    # 実行
+    handlers = build_handlers(terminal, load_settings())
+    handlers.reload_sources(terminal)
+    # 検証
+    assert len(handlers.registry.served()) == 1
+    assert "解析結果を保存できない" in caplog.text
+
+
 def test_build_handlers_when_prompt_invalid(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

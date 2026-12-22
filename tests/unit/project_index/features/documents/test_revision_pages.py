@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 from typing import TYPE_CHECKING
 
 import pytest
+from project_index.features.documents.parse_database import ParseDatabase
+from project_index.features.documents.parse_reader import ParseReader
+from project_index.features.documents.parse_store import ParseStore
 
 from project_index.features.documents.cache_ledger import CacheLedger
 from project_index.features.documents.pages import find_page
@@ -62,6 +66,12 @@ def _no_dates(_paths: Sequence[str]) -> dict[str, FileDates]:
     return {}
 
 
+def _cache() -> RevisionCache:
+    """解析結果を保存しないリビジョンのキャッシュを作る。"""
+    gate = BackgroundGate()
+    return RevisionCache(gate, CacheLedger(), ParseReader(ParseStore(ParseDatabase(None)), gate))
+
+
 def _source(
     root: Path,
     tables: list[DocumentTable],
@@ -104,9 +114,9 @@ def test_find_revision_page(
     tables = [RULES_TABLE, NOTES_TABLE, TERMS_TABLE]
     source = _source(root, tables, make_source_config, make_served_source)
     target = make_target(source, ref="develop", commit=head)
-    loaded = DocumentStore(SnapshotStore(tmp_path / "snapshots")).load(target, from_blobs=True)
+    loaded = DocumentStore(SnapshotStore(tmp_path / "snapshots")).load(target)
     expected = find_page(loaded.documents, page, doc_id=doc_id)
-    cache = RevisionCache(BackgroundGate(), CacheLedger())
+    cache = _cache()
     # 実行
     found = find_revision_page(cache, source, head, tables, _no_dates, page, doc_id=doc_id)
     # 検証
@@ -131,14 +141,14 @@ def test_find_revision_page_when_reads_candidates_only(
     blob_a = run_git(root, "rev-parse", f"{head}:rules/a.yaml").strip()
     source = _source(root, [RULES_TABLE], make_source_config, make_served_source)
     read_blobs: list[str] = []
-    real = BlobReader.read_text
+    real = BlobReader.read_bytes
 
-    def recording(self: BlobReader, blob: str) -> str | None:
+    def recording(self: BlobReader, blob: str) -> bytes | None:
         read_blobs.append(blob)
         return real(self, blob)
 
-    monkeypatch.setattr(BlobReader, "read_text", recording)
-    cache = RevisionCache(BackgroundGate(), CacheLedger())
+    monkeypatch.setattr(BlobReader, "read_bytes", recording)
+    cache = _cache()
     # 実行
     found = find_revision_page(cache, source, head, [RULES_TABLE], _no_dates, "rules/a")
     # 検証
@@ -159,7 +169,7 @@ def test_find_revision_page_when_missing(
     head = run_git(root, "rev-parse", "HEAD").strip()
     tables = [RULES_TABLE, NOTES_TABLE, TERMS_TABLE]
     source = _source(root, tables, make_source_config, make_served_source)
-    cache = RevisionCache(BackgroundGate(), CacheLedger())
+    cache = _cache()
     # 実行
     found = find_revision_page(cache, source, head, tables, _no_dates, "no/such")
     # 検証
@@ -186,7 +196,7 @@ def test_find_revision_page_when_dates_of_candidates(
         received.append(list(paths))
         return {"rules/a.yaml": FileDates(created=moment, updated=moment)}
 
-    cache = RevisionCache(BackgroundGate(), CacheLedger())
+    cache = _cache()
     # 実行
     found = find_revision_page(cache, source, head, [RULES_TABLE], dates_of, "rules/a")
     # 検証
@@ -218,14 +228,14 @@ def test_find_revision_page_when_body_index(
     blob_other = run_git(root, "rev-parse", f"{head}:other/files.yaml").strip()
     source = _source(root, [NOTES_TABLE], make_source_config, make_served_source)
     read_blobs: list[str] = []
-    real = BlobReader.read_text
+    real = BlobReader.read_bytes
 
-    def recording(self: BlobReader, blob: str) -> str | None:
+    def recording(self: BlobReader, blob: str) -> bytes | None:
         read_blobs.append(blob)
         return real(self, blob)
 
-    monkeypatch.setattr(BlobReader, "read_text", recording)
-    cache = RevisionCache(BackgroundGate(), CacheLedger())
+    monkeypatch.setattr(BlobReader, "read_bytes", recording)
+    cache = _cache()
     # 実行
     found = find_revision_page(cache, source, head, [NOTES_TABLE], _no_dates, "notes/guide.md")
     # 検証
@@ -233,3 +243,29 @@ def test_find_revision_page_when_body_index(
     assert (found.path, found.body_path) == ("notes/files.yaml", "notes/guide.md")
     assert blob_top not in read_blobs
     assert blob_other not in read_blobs
+
+
+def test_find_revision_page_when_logged(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """新たに読み込んだ文書を記録する（正常系）。"""
+    # 準備
+    root = git_repo(
+        {"rules/a.yaml": "id: a\n", "rules/b.yaml": "id: b\n", "rules/c.yaml": "id: c\n"}
+    )
+    head = run_git(root, "rev-parse", "HEAD").strip()
+    source = _source(root, [RULES_TABLE], make_source_config, make_served_source)
+    cache = _cache()
+    caplog.set_level(logging.INFO)
+    # 実行
+    find_revision_page(cache, source, head, [RULES_TABLE], _no_dates, "rules/a")
+    find_revision_page(cache, source, head, [RULES_TABLE], _no_dates, "rules/a")
+    # 検証
+    logs = [r.getMessage() for r in caplog.records if "文書を読み込んだ" in r.getMessage()]
+    assert len(logs) == 1
+    assert "place=revision" in logs[0]
+    assert "parsed=1 stored=0 shared=0" in logs[0]

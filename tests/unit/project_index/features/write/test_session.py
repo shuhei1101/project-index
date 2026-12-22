@@ -13,6 +13,7 @@ from project_index.features.write.session import (
     WriteSession,
     check_version,
 )
+from project_index.shared.deadline import Deadline
 from project_index.shared.errors import (
     VersionMismatchError,
     WriteDeadlineExceededError,
@@ -52,7 +53,10 @@ def session(
     def invalidate(_paths: list[Path]) -> None:
         """キャッシュを持たないため、何もしない。"""
 
-    store = SimpleNamespace(load=load, invalidate=invalidate)
+    def register(_target: object, _paths: list[Path], *, wait_sec: float) -> None:
+        """保存先を持たないため、何もしない。"""
+
+    store = SimpleNamespace(load=load, invalidate=invalidate, register=register)
     target = make_target(make_served_source(root=root))
     return WriteSession(store=store, target=target)  # pyright: ignore[reportArgumentType]
 
@@ -132,6 +136,33 @@ def test_write_pending_when_body_fails(
     with pytest.raises(OSError, match="replace failed"):
         session.write_pending()
     assert index.read_text(encoding="utf-8") == "files: [old]\n"
+
+
+def test_write_pending_when_registered(
+    session: WriteSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """書き込んだ後に解析結果を登録する（正常系）。"""
+    # 準備
+    session.pending = {"a.yaml": "id: a\n"}
+    session.deadline = Deadline(limit_sec=32, started=0, clock=lambda: 31.8)
+    calls: list[tuple[str, list[Path]]] = []
+    waits: list[float] = []
+
+    def invalidate(paths: list[Path]) -> None:
+        calls.append(("invalidate", list(paths)))
+
+    def register(_target: object, paths: list[Path], *, wait_sec: float) -> None:
+        calls.append(("register", list(paths)))
+        waits.append(wait_sec)
+
+    monkeypatch.setattr(session.store, "invalidate", invalidate)
+    monkeypatch.setattr(session.store, "register", register)
+    # 実行
+    session.write_pending()
+    # 検証
+    path = session.target.base / "a.yaml"
+    assert calls == [("invalidate", [path]), ("register", [path])]
+    assert waits == [pytest.approx(0.2)]
 
 
 A_AND_B = {"rules/a.yaml": "id: a\nname: A\n", "rules/b.yaml": "id: b\nname: B\n"}

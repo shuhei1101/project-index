@@ -159,11 +159,11 @@ def _worktree_sources(caches: DocumentCaches) -> list[str | None]:
 
 
 def _loaded_logs(caplog: pytest.LogCaptureFixture) -> list[str]:
-    """ワークツリーを初めて読み込んだログの本文を返す。"""
+    """文書を読み込んだログの本文を返す。"""
     return [
         record.getMessage()
         for record in caplog.records
-        if record.getMessage().startswith("ワークツリーを読み込んだ")
+        if record.getMessage().startswith("文書を読み込んだ")
     ]
 
 
@@ -215,7 +215,7 @@ def test_document_caches_retain_sources_when_root_shared(
     dropped = (document_store.has_worktree(second), _worktree_sources(caches))
     # 検証
     assert kept == (True, ["second"])
-    assert len(logs) == 1
+    assert len([message for message in logs if "source=second" in message]) == 1
     assert dropped == (False, [])
 
 
