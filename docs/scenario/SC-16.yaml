@@ -83,7 +83,7 @@ scenarios:
       - ログのワークツリー x の読み込みの記録で、解析した文書が 0 件である
       - '続けて呼んだ `write_docs` が `applied: true` を返却する'
     test: test_normal_when_used_right_after_restart
-success_guarantee: 起動し直した project-index が同じポートで待ち受け、配信元を配信している。文書の解析結果が保存先にある場合は、それを再利用し、直後の検索と書き込みが読み込み中のエラーにならない。
+success_guarantee: 起動し直した project-index が同じポートで待ち受け、配信元を配信している。再起動の後に一時的な理由で読み込みに失敗した配信元は、利用者の操作なしで配信に戻る。文書の解析結果が保存先にある場合は、それを再利用し、直後の検索と書き込みが読み込み中のエラーにならない。
 minimal_guarantee: 文書の MCP の処理が詰まっていても、管理の MCP の `status`・`restart` は応答する。
 frequency: 文書の MCP が応答しなくなったとき
 priority: 高
@@ -94,6 +94,10 @@ refs:
   - to: IF-8
     type: requires
     when: 状態の確認の流れを変えるときに、`status` の入出力と突き合わせる。
+  - to: SC-4
+    item: scenarios[正常シナリオ（一時的に読み込みに失敗した配信元が自動で配信に戻る）]
+    type: references
+    when: 再起動の後に読み込みに失敗した配信元の扱いを変える際に、起動の流れと期待値を確認する。
 test_file: tests/e2e/単一ユースケース/test_project-indexを起動し直す.py
 visibility: internal
 tags:
