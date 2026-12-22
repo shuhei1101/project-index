@@ -38,12 +38,11 @@ from project_index.features.write.commit_checks import (
 from project_index.features.write.commit_run import renamed_error
 from project_index.features.write.delete_apply import DeletedDocuments, apply_deletes
 from project_index.features.write.dispatch import AppliedOperations, apply_operations, atomic_error
-from project_index.features.write.operations import (
-    OPERATIONS_MAX,
-    check_operations,
-    invalid_argument,
-)
+from project_index.features.write.operations import check_operations, invalid_argument
 from project_index.features.write.session import unique_tables
+
+# 書き込みの API の `writes` と `deletes` の件数の合計の上限
+WRITE_API_OPERATIONS_MAX = 1000
 
 
 def check_commit_documents_size(request: CommitDocumentsRequest) -> None:
@@ -51,19 +50,19 @@ def check_commit_documents_size(request: CommitDocumentsRequest) -> None:
     total = len(request.writes) + len(request.deletes)
     # 配信元の設定の書き換えだけの要求は、書き込みと削除が 0 件でもよい
     least = 0 if request.source_config is not None else 1
-    if not least <= total <= OPERATIONS_MAX:
+    if not least <= total <= WRITE_API_OPERATIONS_MAX:
         raise invalid_argument(
             [
                 Violation(
                     path="writes",
-                    rule=f"writes と deletes の合計を 1〜{OPERATIONS_MAX} 件にしてください（今: {total} 件）",
+                    rule=f"writes と deletes の合計を 1〜{WRITE_API_OPERATIONS_MAX} 件にしてください（今: {total} 件）",
                     fix="操作を分けて呼んでください",
                 )
             ]
         )
     if request.writes:
         try:
-            check_operations(request.writes)
+            check_operations(request.writes, maximum=WRITE_API_OPERATIONS_MAX)
         except InvalidArgumentError as error:
             raise renamed_error(error, "writes") from error
 

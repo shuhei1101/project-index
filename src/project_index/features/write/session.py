@@ -29,7 +29,7 @@ from project_index.shared.errors import (
     VersionMismatchError,
     Violation,
 )
-from project_index.shared.files import replace_file
+from project_index.shared.files import replace_files
 from project_index.shared.hashing import value_hash
 from project_index.shared.narrowing import is_list
 from project_index.shared.yaml_io import (
@@ -186,15 +186,12 @@ class WriteSession:
 
     def write_pending(self) -> list[Path]:
         """記録した内容をファイルへ書き、消す予定のファイルを消して、触ったパスを返す。"""
-        touched: list[Path] = []
-        # 本文のファイルを先に書き、管理用の YAML が指すファイルを先にそろえる
-        for path, text in [*self.bodies.items(), *self.pending.items()]:
-            absolute = self.target.base / path
-            if text is None:
-                absolute.unlink(missing_ok=True)
-            else:
-                replace_file(absolute, text)
-            touched.append(absolute)
+        bodies = {self.target.base / path: text for path, text in self.bodies.items()}
+        pending = {self.target.base / path: text for path, text in self.pending.items()}
+        # 本文のファイルを全て書いてから、それを指す管理用の YAML を書く
+        replace_files(bodies)
+        replace_files(pending)
+        touched = [*bodies, *pending]
         self.store.invalidate(touched)
         return touched
 
