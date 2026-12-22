@@ -22,13 +22,12 @@ from project_index.shared.commit_errors import (
     UncommittedChangesError,
     UnpushedCommitsError,
 )
-from project_index.shared.errors import WriteDeadlineExceededError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from project_index.shared.deadline import CallLimits
+    from project_index.shared.deadline import CallLimits, Deadline
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +39,8 @@ DIRECT_COMMIT_PUSH_SEC = 5
 REMOTE = "origin"
 # 1 回の直コミットでプッシュを試す回数（断られたら 1 回だけやり直す）
 PUSH_ATTEMPTS = 2
+# 取得の前か取得の間に書き込みの期限を過ぎたときの次の手順
+RETRY_LATER_STEP = "時間を置いてから再実行してください"
 
 type PushState = Literal["pushed", "rejected", "failed", "unknown"]
 
@@ -52,18 +53,19 @@ class PushOutcome:
     reason: str = ""
 
 
-def sync_worktree(plan: CommitPlan, *, timeout: float) -> str:
+def sync_worktree(plan: CommitPlan, *, deadline: Deadline) -> str:
     """リモートのブランチを取得して早送りで取り込み、HEAD がリモートの追跡ブランチと同じことを確かめる。"""
     # 書き込みの期限を過ぎていれば取得を始めない
+    timeout = deadline.remaining()
     if timeout <= 0:
-        raise WriteDeadlineExceededError(
-            message="書き込みの期限を超えたため、ファイルを書き換えずに止めました（経過 0 秒）",
-            next_steps=["時間を置いてから再実行してください"],
-        )
+        raise deadline.exceeded(RETRY_LATER_STEP)
     remote_ref = f"{REMOTE}/{plan.branch}"
     try:
         run_git(["fetch", REMOTE, plan.branch], cwd=plan.worktree, timeout=timeout)
     except GitError as error:
+        # 書き込みの期限で取得を止めた（リモートの障害と分ける）
+        if error.timed_out:
+            raise deadline.exceeded(RETRY_LATER_STEP) from error
         raise FetchFailedError(
             message=f"{REMOTE} の {plan.branch} を取得できません: {error.stderr}",
             stderr=error.stderr,
@@ -117,9 +119,13 @@ def commit_written(
     # 書き換えたファイルが無ければコミットしない（HEAD をそのままプッシュする）
     if not paths:
         return _head(plan), []
-    run_git(["add", "-A", "--", *paths], cwd=plan.worktree)
+    # `[`・`*` を含むパスを、パターンではなくファイル名として扱う
+    run_git(["--literal-pathspecs", "add", "-A", "--", *paths], cwd=plan.worktree)
     # 他にステージされた変更をコミットに含めない
-    run_git(["commit", "--only", "-m", plan.message, "--", *paths], cwd=plan.worktree)
+    run_git(
+        ["--literal-pathspecs", "commit", "--only", "-m", plan.message, "--", *paths],
+        cwd=plan.worktree,
+    )
     return _head(plan), paths
 
 
@@ -149,14 +155,31 @@ def rollback(plan: CommitPlan, base: str, paths: list[str]) -> None:
     # HEAD だけを戻し、他の未コミットの変更とステージは残す
     if _head(plan) != base:
         run_git(["reset", "--soft", base], cwd=plan.worktree)
-    for path in paths:
-        # 基点にあるパスはインデックスと作業ツリーを基点の内容にする
-        if _exists_at(plan, base, path):
-            run_git(["checkout", base, "--", path], cwd=plan.worktree)
-            continue
-        # 基点に無いパスはインデックスから外してファイルを消す
-        run_git(["rm", "--cached", "--ignore-unmatch", "--quiet", "--", path], cwd=plan.worktree)
-        (plan.worktree / path).unlink(missing_ok=True)
+    # パスを付けない checkout はブランチの切り替えになるため、戻すパスが無ければここで終わる
+    if not paths:
+        return
+    at_base = _paths_at(plan, base, paths)
+    existing = [path for path in paths if path in at_base]
+    created = [path for path in paths if path not in at_base]
+    # 基点にあるパスはインデックスと作業ツリーを基点の内容にする
+    if existing:
+        run_git(["--literal-pathspecs", "checkout", base, "--", *existing], cwd=plan.worktree)
+    # 基点に無いパスはインデックスから外してファイルを消す
+    if created:
+        run_git(
+            [
+                "--literal-pathspecs",
+                "rm",
+                "--cached",
+                "--ignore-unmatch",
+                "--quiet",
+                "--",
+                *created,
+            ],
+            cwd=plan.worktree,
+        )
+        for path in created:
+            (plan.worktree / path).unlink(missing_ok=True)
 
 
 def run_direct_commit(
@@ -168,7 +191,7 @@ def run_direct_commit(
     """取り込み・書き込み・コミット・プッシュを進め、断られたら 1 回だけやり直す。"""
     reason = ""
     for attempt in range(1, PUSH_ATTEMPTS + 1):
-        base = sync_worktree(plan, timeout=limits.write_deadline.remaining())
+        base = sync_worktree(plan, deadline=limits.write_deadline)
         before = snapshot_dirty(plan)
         written = _write_or_rollback(plan, base, before, write_once)
         try:
@@ -255,13 +278,13 @@ def _verify_push(plan: CommitPlan, sha: str, stderr: str) -> PushOutcome:
     return PushOutcome(state="pushed")
 
 
-def _exists_at(plan: CommitPlan, revision: str, path: str) -> bool:
-    """パスがリビジョンにあるかを返す。"""
-    try:
-        run_git(["cat-file", "-e", f"{revision}:{path}"], cwd=plan.worktree)
-    except GitError:
-        return False
-    return True
+def _paths_at(plan: CommitPlan, revision: str, paths: list[str]) -> set[str]:
+    """パスのうち、リビジョンにあるものを 1 回の呼び出しで求める。"""
+    # `-z` の出力は、日本語のパスにも引用符とエスケープが付かない
+    output = git_text(
+        run_git(["ls-tree", "-r", "-z", "--name-only", revision, "--", *paths], cwd=plan.worktree)
+    )
+    return {path for path in output.split("\0") if path}
 
 
 def _head(plan: CommitPlan) -> str:

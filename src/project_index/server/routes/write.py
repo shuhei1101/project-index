@@ -35,10 +35,10 @@ if TYPE_CHECKING:
     )
     from project_index.server.deps import Handlers
 
-# 書き込みの API の応答の上限（dev-docs が書き込みの API を待つ上限 45 秒 × 0.8）
-WRITE_API_RESPONSE_LIMIT_SEC = 36
+# 書き込みの API の応答の上限（書き込みの API を待つ上限が最も短い aituber の 60 秒 × 0.8）
+WRITE_API_RESPONSE_LIMIT_SEC = 48
 # 書き込みの API の書き込みの期限（応答の上限から、生成とコミット・プッシュ・照合と応答の組み立ての秒数を除く）
-WRITE_API_WRITE_DEADLINE_SEC = 20
+WRITE_API_WRITE_DEADLINE_SEC = 32
 
 
 def _commit(

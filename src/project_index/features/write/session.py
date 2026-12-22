@@ -29,7 +29,7 @@ from project_index.shared.errors import (
     VersionMismatchError,
     Violation,
 )
-from project_index.shared.files import replace_file
+from project_index.shared.files import replace_files
 from project_index.shared.hashing import value_hash
 from project_index.shared.narrowing import is_list
 from project_index.shared.yaml_io import (
@@ -46,6 +46,9 @@ if TYPE_CHECKING:
     from project_index.shared.json_types import YamlMapping, YamlObject
 
 from project_index.features.write.operations import invalid_argument
+
+# 操作の適用の途中で書き込みの期限を過ぎたときの次の手順
+SPLIT_OR_RETRY_STEP = "1 回の操作の件数を分けるか、時間を置いてから再実行してください"
 
 
 def check_version(
@@ -103,9 +106,14 @@ class WriteSession:
     # 検査と記録の入力のハッシュ → 違反と点検できなかったキー。`snapshot`・`restore` の対象にしない
     # （`atomic` でない適用し直しの周回で使い回す）
     check_results: dict[str, CheckResult] = field(default_factory=dict[str, "CheckResult"])
+    # (ファイルのパス, 種類の ID) → `docs` にある文書の ID。差し替える文書を全件をたどらずに引く
+    file_ids: dict[tuple[str, str], list[str]] = field(
+        default_factory=dict[tuple[str, str], list[str]]
+    )
 
     def __post_init__(self) -> None:
         self.docs = {document.id: document for document in self.store.load(self.target).documents}
+        self.file_ids = _ids_by_file(self.docs)
 
     @property
     def source_id(self) -> str:
@@ -157,16 +165,31 @@ class WriteSession:
         )
         return found
 
-    def commit(self, path: str, text: str | None, table: DocumentTable) -> None:
-        """新しい内容を記録し、今の文書をそれに差し替える。"""
+    def commit(
+        self,
+        path: str,
+        text: str | None,
+        table: DocumentTable,
+        documents: list[Document] | None = None,
+    ) -> None:
+        """新しい内容を記録し、今の文書をそれに差し替える（`documents` は `text` から作成済みの文書）。"""
         self.pending[path] = text
-        self.docs = {
-            doc_id: document
-            for doc_id, document in self.docs.items()
-            if not (document.path == path and document.kind == table.id)
-        }
-        if text is not None:
-            self.docs.update({d.id: d for d in self.build(path, text, table)})
+        key = (path, table.id)
+        for doc_id in self.file_ids.pop(key, []):
+            document = self.docs.get(doc_id)
+            # 同じ ID の文書がほかのファイルにあるときは、そちらを残す
+            if document is not None and (document.path, document.kind) == key:
+                del self.docs[doc_id]
+        if text is None:
+            return
+        built = self.build(path, text, table) if documents is None else documents
+        self.docs.update({document.id: document for document in built})
+        self.file_ids[key] = [document.id for document in built]
+
+    def check_deadline(self) -> None:
+        """書き込みの期限を過ぎていれば、件数を分けるか時間を置く案内を添えて超過を送る。"""
+        if self.deadline is not None and self.deadline.remaining() <= 0:
+            raise self.deadline.exceeded(SPLIT_OR_RETRY_STEP)
 
     def snapshot(self) -> Snapshot:
         """操作の前の状態を返す（失敗した操作の変更を戻すため）。"""
@@ -178,25 +201,31 @@ class WriteSession:
         )
 
     def restore(self, snapshot: Snapshot) -> None:
-        """操作の前の状態へ戻す。"""
-        self.docs = snapshot.docs
-        self.pending = snapshot.pending
-        self.bodies = snapshot.bodies
+        """操作の前の状態へ戻す（控えは変えず、同じ控えへ何度でも戻せる）。"""
+        self.docs = dict(snapshot.docs)
+        self.file_ids = _ids_by_file(self.docs)
+        self.pending = dict(snapshot.pending)
+        self.bodies = dict(snapshot.bodies)
         self.markdown_stopped = snapshot.markdown_stopped
 
     def write_pending(self) -> list[Path]:
         """記録した内容をファイルへ書き、消す予定のファイルを消して、触ったパスを返す。"""
-        touched: list[Path] = []
-        # 本文のファイルを先に書き、管理用の YAML が指すファイルを先にそろえる
-        for path, text in [*self.bodies.items(), *self.pending.items()]:
-            absolute = self.target.base / path
-            if text is None:
-                absolute.unlink(missing_ok=True)
-            else:
-                replace_file(absolute, text)
-            touched.append(absolute)
+        bodies = {self.target.base / path: text for path, text in self.bodies.items()}
+        pending = {self.target.base / path: text for path, text in self.pending.items()}
+        # 本文のファイルを全て書いてから、それを指す管理用の YAML を書く
+        replace_files(bodies)
+        replace_files(pending)
+        touched = [*bodies, *pending]
         self.store.invalidate(touched)
         return touched
+
+
+def _ids_by_file(docs: Mapping[str, Document]) -> dict[tuple[str, str], list[str]]:
+    """文書の ID を、ファイルのパスと種類の ID ごとにまとめる。"""
+    found: dict[tuple[str, str], list[str]] = {}
+    for document in docs.values():
+        found.setdefault((document.path, document.kind), []).append(document.id)
+    return found
 
 
 def prefixed_violations(index: int, error: ProjectIndexError) -> list[Violation]:

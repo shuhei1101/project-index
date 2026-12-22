@@ -55,6 +55,31 @@ functions:
     returns:
       type: None
       description: なし
+    process: |-
+      1. 1 ファイル 1 文書の文書は、文書ごとに [期限の確認](id:MOD-244#classes[WriteSession].methods[check_deadline]) をし、ファイルを消す内容を記録する
+      2. `records` の文書は、同じファイルの後ろの要素から順に、文書ごとに期限の確認をし、配列から要素を除いた内容を記録する
+      3. 本文のファイルを持つ要素は、要素ごとに期限の確認をし、同じ管理用の YAML の残る要素が指していなければ、本文のファイルを消す内容を記録する
+
+      ファイルの置き換えの前に呼ばれるため、途中で期限を過ぎても何も書き込まれない
+    unit_tests:
+      - name: test_remove_documents_when_deadline_passed
+        case: 異常
+        summary: '`records` の文書を除く途中で期限を過ぎたら止める'
+        condition: 同じ管理用の YAML の 3 件の要素。書き込みの期限は、1 件目の記録の後に残りの時間が 0 になる
+        mock: 時計（偽物）
+        expected: '`WriteDeadlineExceededError` が伝わり、作業状態に 1 件目の記録だけがあり、ファイルは変わらない'
+      - name: test_remove_documents_when_deadline_passed_in_files
+        case: 異常
+        summary: 1 ファイル 1 文書の文書を消す途中で期限を過ぎたら止める
+        condition: 1 ファイル 1 文書の 3 件。書き込みの期限は、1 件目の記録の後に残りの時間が 0 になる
+        mock: 時計（偽物）
+        expected: '`WriteDeadlineExceededError` が伝わり、作業状態に 1 件目の記録だけがあり、ファイルは変わらない'
+      - name: test_remove_documents_when_deadline_passed_in_bodies
+        case: 異常
+        summary: 本文のファイルの確認の途中で期限を過ぎたら止める
+        condition: 本文のファイルを持つ 2 件の要素。書き込みの期限は、2 件の要素の記録の後に残りの時間が 0 になる
+        mock: 時計（偽物）
+        expected: '`WriteDeadlineExceededError` が伝わり、消す本文のファイルの記録が無く、ファイルは変わらない'
   - name: apply_deletes
     title: 削除の対象の確認と参照の除外
     kind: 関数
@@ -86,8 +111,23 @@ functions:
       type: DeletedDocuments
       description: 削除の対象を確認し、参照を除外する（`atomic` で失敗があれば送出する）
     process: |-
-      1. 削除の対象ごとに、バージョン・参照・権限を確認する。失敗した対象は `failed` の行にし、`atomic` なら最初の失敗を送出する
+      1. 削除の対象ごとに、[期限の確認](id:MOD-244#classes[WriteSession].methods[check_deadline]) をしてから、バージョン・参照・権限を確認する。失敗した対象は `failed` の行にし、`atomic` なら最初の失敗を送出する
       2. 削除の時点の検査を、残りの文書ごとの `checker.check_delete` と、残りの文書をまとめた `checker.check_batch(on="delete", delete_ids=残りの文書の id)` で実行し、文書ごとの違反を合わせる。違反があれば `atomic` は送出し、`atomic` でなければその文書を `failed` にして残りで検査し直す（新規の違反が出なくなるまで繰り返す）
-      3. 参照元の `related` から削除する文書を指す行を除き、`checker.check`（`on="write"`・`defer_batch=True`）に合格した参照元を記録する。全ての参照元を記録した後、書き換えた参照元をまとめて `checker.check_batch(on="write")` で検査し、違反があれば `ValidationFailedError` を送出する
+      3. 参照元ごとに期限の確認をしてから、参照元の `related` から削除する文書を指す行を除き、`checker.check`（`on="write"`・`defer_batch=True`）に合格した参照元を記録する。全ての参照元を記録した後、書き換えた参照元をまとめて `checker.check_batch(on="write")` で検査し、違反があれば `ValidationFailedError` を送出する
       4. 結果の行・受け付けた文書・参照を除外した文書とバージョン・参照の除外の計画を返却する
+    unit_tests:
+      - name: test_apply_deletes_when_deadline_passed
+        case: 異常
+        summary: 削除の対象の確認の途中で期限を過ぎたら、`atomic` によらず全体を止める
+        condition: 3 件の対象を `atomic=False`。書き込みの期限は、1 件目の確認の後に残りの時間が 0 になる
+        mock: 文書の検査（偽物）・時計（偽物）
+        expected: '`WriteDeadlineExceededError` が伝わり、文書の検査を呼ばない'
+      - name: test_apply_deletes_when_deadline_passed_in_unlinks
+        case: 異常
+        summary: 参照の除外の途中で期限を過ぎたら止める
+        condition: 1 件の対象を参照する文書が 2 件あり、`on_referenced` が `unlink`。書き込みの期限は、参照元 1 件の記録の後に残りの時間が 0 になる
+        mock: 文書の検査（偽物）・時計（偽物）
+        expected: '`WriteDeadlineExceededError` が伝わり、2 件目の参照元が記録されない'
 visibility: internal
+test_files:
+  - tests/unit/project_index/features/write/test_delete_apply.py

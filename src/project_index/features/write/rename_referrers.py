@@ -106,6 +106,7 @@ def rewrite_referrers(
         # 改名前の ID もファイル名も含まない文書は、YAML として読み込まない
         if document is None or doc_id == plan.new_id or not scan.is_candidate(session, document):
             continue
+        session.check_deadline()
         item = _rewrite_referrer(session, checker, scan, document, plan, now, index)
         if item is not None:
             done.append(item)
@@ -113,10 +114,9 @@ def rewrite_referrers(
     for records in scan.records.values():
         if records.changed:
             new_text = dump_roundtrip(records.container, original=records.text)
-            done.extend(
-                _commit_referrer(session, checker, changed, new_text, index)
-                for changed in records.changed
-            )
+            for changed in records.changed:
+                session.check_deadline()
+                done.append(_commit_referrer(session, checker, changed, new_text, index))
     return done
 
 

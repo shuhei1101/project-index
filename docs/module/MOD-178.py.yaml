@@ -51,6 +51,12 @@ constants:
     usecase: 直コミット
     summary: 取得とプッシュをするリモート（呼び出しで上書きしない）
     value: '"origin"'
+  - name: RETRY_LATER_STEP
+    title: 期限の超過の次の手順
+    container: project_index/features/write/direct_commit.py
+    usecase: 直コミット
+    summary: 取得の前か取得の間に書き込みの期限を過ぎた場合に、例外へ添える次の手順
+    value: '"時間を置いてから再実行してください"'
 data_models:
   - name: PushOutcome
     title: プッシュの結末
@@ -85,19 +91,20 @@ functions:
         required: true
         passing: positional
         description: 直コミットの計画
-      - name: timeout
-        title: 取得の制限時間
-        type: float
+      - name: deadline
+        title: 書き込みの期限
+        type: Deadline
         required: true
         passing: keyword
-        description: 書き込みの期限までの残りの秒数
+        description: 書き込みの期限。残りの時間を取得の制限時間にする
     returns:
       type: str
       description: 取り込んだ後の HEAD の SHA（戻しの基点）
     process: |-
-      1. 制限時間が 0 以下の場合、`WriteDeadlineExceededError` を送る
-      2. `fetch {REMOTE} {ブランチ}` を `timeout` で呼ぶ
-         - `GitError` の場合、`FetchFailedError` を送る
+      1. `deadline` の残りの時間が 0 の場合、次の手順を `時間を置いてから再実行してください` にした `deadline.exceeded` の `WriteDeadlineExceededError` を送る
+      2. `fetch {REMOTE} {ブランチ}` を `deadline` の残りの時間で呼ぶ
+         - `GitError` の `timed_out` が真（書き込みの期限で止めた）の場合、手順 1 と同じ `WriteDeadlineExceededError` を、`GitError` を原因にして送る
+         - それ以外の `GitError` の場合、`FetchFailedError` を送る
       3. `merge --ff-only {REMOTE}/{ブランチ}` を呼ぶ
          - `GitError` の標準エラーに `would be overwritten` を含む場合、標準エラーが挙げるパスを添えた `UncommittedChangesError` を送る（未コミットの変更が取り込む変更と重なる）
          - それ以外の `GitError` の場合、標準エラーの末尾を添えた `UnpushedCommitsError` を送る（早送りで取り込めない）
@@ -105,14 +112,14 @@ functions:
       5. `rev-parse HEAD` を返す
     exceptions:
       - name: FetchFailedError
-        condition: 取得に失敗する・制限時間を超える
+        condition: 取得に失敗する
         message: '`{REMOTE} の {ブランチ} を取得できません: {標準エラーの末尾}`'
       - name: UnpushedCommitsError
         condition: 早送りで取り込めない・HEAD が追跡ブランチと違う
         message: '`{ワークツリー} にプッシュしていないコミットがあります（先行 {n}・遅延 {m}）`'
       - name: WriteDeadlineExceededError
-        condition: 書き込みの期限を過ぎている
-        message: 既存と同じ
+        condition: 書き込みの期限を過ぎている・取得を書き込みの期限で止めた
+        message: '`書き込みの期限（{秒数} 秒）を超えたため、ファイルを書き換えずに止めました（経過 {秒数} 秒）`'
       - name: UncommittedChangesError
         condition: 未コミットの変更が取り込む変更と重なる
         message: '`コミットしていない変更があるため取り込めません: {パス}`'
@@ -136,7 +143,7 @@ functions:
         condition: '`origin` の URL を無いフォルダに向ける'
         mock: なし
         expected: '`FetchFailedError`'
-        exception: 取得に失敗する・制限時間を超える
+        exception: 取得に失敗する
       - name: test_sync_worktree_when_overwritten
         case: 異常
         summary: 未コミットの変更が取り込む変更と重なる
@@ -144,6 +151,20 @@ functions:
         mock: なし
         expected: '`UncommittedChangesError` に `memo.txt`'
         exception: 未コミットの変更が取り込む変更と重なる
+      - name: test_sync_worktree_when_fetch_deadline
+        case: 異常
+        summary: 取得を書き込みの期限で止めた
+        condition: 残りの時間がある期限で、`fetch` の `run_git` が `timed_out` の `GitError` を送る
+        mock: '`run_git`（`fetch` のみ `GitError(timed_out=True)` を送る）'
+        expected: '`WriteDeadlineExceededError` で、`next_steps` が `時間を置いてから再実行してください`。`merge` を呼ばない'
+        exception: 書き込みの期限を過ぎている・取得を書き込みの期限で止めた
+      - name: test_sync_worktree_when_deadline_passed
+        case: 異常
+        summary: 取得の前に書き込みの期限を過ぎている
+        condition: 残りの時間が 0 の期限
+        mock: '`run_git`（呼び出しを記録する）'
+        expected: '`WriteDeadlineExceededError` で、git を呼ばない'
+        exception: 書き込みの期限を過ぎている・取得を書き込みの期限で止めた
   - name: commit_written
     title: コミット
     kind: 関数
@@ -178,8 +199,8 @@ functions:
     process: |-
       1. `changed_paths` でコミットするパスと、生成が書き換えた未コミットの変更のあるパスを求める
       2. 後者がある場合、そのパスを添えて `UncommittedChangesError` を送る
-      3. `add -A -- {パス}` を呼ぶ
-      4. `commit --only -m {説明} -- {パス}` を呼び、他にステージされた変更をコミットに含めない
+      3. `--literal-pathspecs add -A -- {パス}` を呼ぶ（`[`・`*` を含むパスをパターンとして解釈し、この呼び出しが書き込んでいないファイルまでコミットすることを防ぐ）
+      4. `--literal-pathspecs commit --only -m {説明} -- {パス}` を呼び、他にステージされた変更をコミットに含めない
       5. `rev-parse HEAD` とコミットしたパスを返す
     exceptions:
       - name: UncommittedChangesError
@@ -205,6 +226,12 @@ functions:
         mock: なし
         expected: '`UncommittedChangesError` に `docs/index.md`。コミットしない'
         exception: 生成が未コミットの変更のあるファイルを書き換えた
+      - name: test_commit_written_when_special_characters
+        case: 正常
+        summary: パターンの文字を含むパスを、ファイル名としてコミットする
+        condition: '`docs/a[1].yaml` を書き込み、前の控えにある `docs/a1.yaml` に未コミットの変更がある'
+        mock: なし
+        expected: コミットの変更が `docs/a[1].yaml` のみで、`docs/a1.yaml` は未コミットの変更のまま
   - name: push_commit
     title: プッシュと照合
     kind: 関数
@@ -308,8 +335,12 @@ functions:
       description: '-'
     process: |-
       1. HEAD が `base` と違う場合、`reset --soft {base}` で HEAD だけを戻す（他の未コミットの変更とステージは残る）
-      2. パスごとに、`cat-file -e {base}:{パス}` で基点にあれば `checkout {base} -- {パス}` でインデックスと作業ツリーを戻す
-      3. 基点に無いパスは、`rm --cached --ignore-unmatch -- {パス}` の後にファイルを削除する
+      2. `paths` が空の場合、ここで終わる
+      3. 基点にあるパス（`_paths_at`）で、`paths` を基点にあるものと無いものに分ける
+      4. 基点にあるパスがあれば、`--literal-pathspecs checkout {base} -- {パス…}` を 1 回呼び、インデックスと作業ツリーを戻す
+      5. 基点に無いパスがあれば、`--literal-pathspecs rm --cached --ignore-unmatch --quiet -- {パス…}` を 1 回呼んだ後に、ファイルを削除する（無くてもよい）
+
+      `--literal-pathspecs` は、`[`・`*` を含むパスをパターンとして解釈し、この呼び出しが書き込んでいないファイルまで戻すことを防ぐ
     unit_tests:
       - name: test_rollback
         case: 正常
@@ -317,6 +348,24 @@ functions:
         condition: '`docs/n1.yaml` を作り `docs/index.md` を変えてコミットし、`memo.txt` は未コミットの変更で `git add` 済み'
         mock: なし
         expected: HEAD が基点、`docs/n1.yaml` が無く `docs/index.md` が基点の内容、`memo.txt` は変更のままステージされている
+      - name: test_rollback_when_many
+        case: 正常
+        summary: 件数によらず、git を決まった回数だけ呼ぶ
+        condition: 基点にある 20 件を書き換え、無い 20 件を作ってコミットする
+        mock: '`run_git`（呼び出しを記録して本物を呼ぶ）'
+        expected: 20 件が基点の内容に戻り、20 件が無く、`git status` が空。`ls-tree`・`checkout`・`rm` の呼び出しが 1 回ずつ
+      - name: test_rollback_when_special_characters
+        case: 正常
+        summary: パターンの文字と日本語を含むパスを、ファイル名として戻す
+        condition: 基点にある `docs/a[1].yaml`・`docs/日本.yaml` を変えてコミットし、`docs/a1.yaml` に未コミットの変更がある
+        mock: なし
+        expected: 2 件が基点の内容に戻り、`docs/a1.yaml` は変更のまま
+      - name: test_rollback_when_no_paths
+        case: 正常
+        summary: 戻すパスが無い
+        condition: '`paths` が空で、`memo.txt` に未コミットの変更がある'
+        mock: なし
+        expected: HEAD が基点で、`memo.txt` は変更のまま
   - name: run_direct_commit
     title: 直コミットを進める
     kind: 関数
@@ -351,7 +400,7 @@ functions:
       description: SHA・ブランチ・やり直したか
     process: |-
       1. 最大 2 回、次を繰り返す
-         1. `sync_worktree`（`timeout` は書き込みの期限までの残り）で基点を得る
+         1. `sync_worktree`（`deadline` は `limits.write_deadline`）で基点を得る
          2. `snapshot_dirty` で控えを取り、`write_once` を呼ぶ
             - 例外の場合、`changed_paths`（`written` は空）でこの呼び出しが書き換えたパスを求め、あれば `rollback` してから元の例外を送る。見分けられないパスがあれば戻さず、そのパスを添えた `UncommittedChangesError` を元の例外を原因にして送る
          3. `commit_written` でコミットする
@@ -402,8 +451,54 @@ functions:
         mock: なし
         expected: '`PushFailedError`。HEAD が基点'
         exception: 届かない・結果が不明・時間が残っていない
+      - name: test_run_direct_commit_when_rejected_after_deadline
+        case: 異常
+        summary: 1 回目に断られて取り消した時点で、書き込みの期限を過ぎている
+        condition: 全て断るベアリポジトリで、`write_once` の後に残りの時間が 0 になる書き込みの期限
+        mock: 時計（偽物）
+        expected: '`PushRejectedError`。`write_once` は 1 回だけ呼ばれ、HEAD が基点で `git status` が空'
+        exception: 2 回とも断られる・やり直しの前に期限を過ぎる
+  - name: _paths_at
+    title: 基点にあるパス
+    kind: 関数
+    container: project_index/features/write/direct_commit.py
+    usecase: 直コミット
+    role: 外部の呼び出し
+    summary: パスのうち、リビジョンにあるものを 1 回の呼び出しで求める
+    scope: internal
+    args:
+      - name: plan
+        title: 計画
+        type: CommitPlan
+        required: true
+        passing: positional
+        description: 直コミットの計画
+      - name: revision
+        title: リビジョン
+        type: str
+        required: true
+        passing: positional
+        description: 調べるコミットの SHA
+      - name: paths
+        title: パス
+        type: list[str]
+        required: true
+        passing: positional
+        description: 調べるパス（1 件以上）
+    returns:
+      type: set[str]
+      description: リビジョンにあるパス
+    process: 1. `ls-tree -r -z --name-only {リビジョン} -- {パス…}` を呼び、出力を NUL で分けた集合を返却する（`-z` のため、日本語のパスも引用符とエスケープが付かない）
 tags:
   - name: topic:直コミット
     main: true
   - name: action:書き込み
   - name: tool:git
+notes:
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 基点にあるパス（`_paths_at`） | ls-tree・パスがあるか・リビジョンのファイルの一覧・cat-file | このファイルの `_exists_at`（1 件ずつの `cat-file`）、文書のストアの revision_cache.py の commit のファイルの一覧（全てのファイルの blob とモード） | `_exists_at` を置き換える（使用する箇所は `rollback` のみのため削除する）。revision_cache.py の一覧は、commit の全てのファイルを読み込みキャッシュに残す処理で、入力と意味が違う |
+    | 期限の超過の次の手順（`RETRY_LATER_STEP`） | 時間を置いて・next_steps・再実行してください | 同じ文面を持つ定数は無く、各例外が文面を直接持つ | 新規作成。`sync_worktree` の 2 か所で同じ文面を使用するため、ファイル先頭の定数にする |
