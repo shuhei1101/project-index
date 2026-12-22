@@ -856,6 +856,7 @@ def make_loading_server(
             load_terminal_config(settings_path, settings=load_settings()), load_settings()
         )
         thread = start_loading(handlers)
+        stack.callback(handlers.store.caches.budget.stop)
         client = stack.enter_context(
             TestClient(build_app(handlers), base_url=LOCAL_BASE_URL, raise_server_exceptions=False)
         )

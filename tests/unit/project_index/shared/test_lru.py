@@ -14,7 +14,7 @@ def test_lru_dict_get() -> None:
     dropped = lru.put("c", 3)
     # 検証
     assert value == 1
-    assert dropped == ["b"]
+    assert dropped == [("b", 2)]
 
 
 def test_lru_dict_get_when_missing() -> None:
@@ -36,7 +36,7 @@ def test_lru_dict_put() -> None:
     # 実行
     dropped = lru.put("c", 3)
     # 検証
-    assert dropped == ["a"]
+    assert dropped == [("a", 1)]
     assert "a" not in lru
     assert lru.get("b") == 2
     assert lru.get("c") == 3
@@ -54,7 +54,7 @@ def test_lru_dict_put_when_present() -> None:
     # 検証
     assert replaced == []
     assert lru.get("a") == 10
-    assert dropped == ["b"]
+    assert dropped == [("b", 2)]
 
 
 def test_lru_dict_contains() -> None:
@@ -68,4 +68,32 @@ def test_lru_dict_contains() -> None:
     dropped = lru.put("c", 3)
     # 検証
     assert present is True
-    assert dropped == ["a"]
+    assert dropped == [("a", 1)]
+
+
+def test_lru_dict_iter() -> None:
+    """キーを使用した順に返却し、使用した順を変えない（正常系）。"""
+    # 準備
+    lru: LruDict[str, int] = LruDict(keep=2)
+    lru.put("a", 1)
+    lru.put("b", 2)
+    # 実行
+    keys = list(lru)
+    dropped = lru.put("c", 3)
+    # 検証
+    assert keys == ["a", "b"]
+    assert dropped == [("a", 1)]
+
+
+def test_lru_dict_values() -> None:
+    """値を使用した順に返却し、使用した順を変えない（正常系）。"""
+    # 準備
+    lru: LruDict[str, int] = LruDict(keep=2)
+    lru.put("a", 1)
+    lru.put("b", 2)
+    # 実行
+    values = list(lru.values())
+    dropped = lru.put("c", 3)
+    # 検証
+    assert values == [1, 2]
+    assert dropped == [("a", 1)]

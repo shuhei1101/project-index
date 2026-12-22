@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import dataclasses
+import shutil
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, cast
 
@@ -10,7 +12,11 @@ from project_index.features.sources import source_at as source_at_module
 from project_index.features.sources.service import (
     load_source,
 )
-from project_index.features.sources.source_at import load_source_at
+from project_index.features.sources.source_at import (
+    load_source_at,
+    prune_source_at,
+    source_at_counts,
+)
 from project_index.shared.errors import ValidationFailedError
 
 if TYPE_CHECKING:
@@ -195,3 +201,46 @@ def test_load_source_at_when_paths_base_set(
     # 検証
     assert result.root == worktree
     assert result.config_dir == PurePosixPath("content/node-docs/brain")
+
+
+@pytest.fixture
+def source_at_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ほかのテストの作業場所の配信元が残らないよう、空のキャッシュに差し替える。"""
+    monkeypatch.setattr(source_at_module, "_SOURCE_AT_CACHE", {})
+
+
+@pytest.mark.usefixtures("source_at_cache")
+def test_prune_source_at(
+    cloned_source: ServedSource, worktree: Path, run_git: Callable[..., str], tmp_path: Path
+) -> None:
+    """無くなったワークツリーの配信元のみを捨てる（正常系）。"""
+    # 準備
+    other = tmp_path / "other-wt"
+    run_git(cloned_source.root, "worktree", "add", "-b", "feat/other", str(other))
+    load_source_at(cloned_source, worktree, exclusion_check=search_exclude_violations)
+    load_source_at(cloned_source, other, exclusion_check=search_exclude_violations)
+    before = source_at_counts()
+    shutil.rmtree(other)
+    # 実行
+    prune_source_at()
+    # 検証
+    assert before == {"sample": 2}
+    assert source_at_counts() == {"sample": 1}
+
+
+@pytest.mark.usefixtures("source_at_cache")
+def test_source_at_counts(
+    cloned_source: ServedSource, worktree: Path, run_git: Callable[..., str], tmp_path: Path
+) -> None:
+    """配信元ごとの件数（正常系）。"""
+    # 準備
+    second = tmp_path / "second-wt"
+    run_git(cloned_source.root, "worktree", "add", "-b", "feat/second", str(second))
+    other = dataclasses.replace(cloned_source, id="other")
+    load_source_at(cloned_source, worktree, exclusion_check=search_exclude_violations)
+    load_source_at(cloned_source, second, exclusion_check=search_exclude_violations)
+    load_source_at(other, worktree, exclusion_check=search_exclude_violations)
+    # 実行
+    result = source_at_counts()
+    # 検証
+    assert result == {"sample": 2, "other": 1}

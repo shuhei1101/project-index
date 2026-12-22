@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from project_index.features.documents import sqlite_rows as sqlite_rows_module
+from project_index.features.documents.cache_ledger import CacheLedger, document_weight
 from project_index.features.documents.sqlite_rows import (
     SqliteRowCache,
     SqliteRows,
@@ -254,7 +255,7 @@ def test_rows_reuse_when_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPat
         return original(source_root, source_id, table)
 
     monkeypatch.setattr(sqlite_rows_module, "read_rows", counting)
-    cache = SqliteRowCache()
+    cache = SqliteRowCache(CacheLedger())
     table = _notes_table()
     # 実行
     first = cache.rows(tmp_path, "sample", table)
@@ -272,7 +273,7 @@ def test_rows_reload_when_changed(tmp_path: Path, wal: bool) -> None:
     (tmp_path / "data").mkdir()
     db = tmp_path / "data/notes.db"
     _create_notes(db, [_N1], wal=wal)
-    cache = SqliteRowCache()
+    cache = SqliteRowCache(CacheLedger())
     table = _notes_table()
     first = cache.rows(tmp_path, "sample", table)
     writer = sqlite3.connect(db)
@@ -303,7 +304,7 @@ def test_rows_reload_when_definition_changed(
         return original(source_root, source_id, table)
 
     monkeypatch.setattr(sqlite_rows_module, "read_rows", counting)
-    cache = SqliteRowCache()
+    cache = SqliteRowCache(CacheLedger())
     game = _notes_table(where="id = 'n1'")
     talk = _notes_table(where="id = 'n2'")
     # 実行
@@ -331,7 +332,7 @@ def test_rows_when_other_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         return original(source_root, source_id, table)
 
     monkeypatch.setattr(sqlite_rows_module, "read_rows", counting)
-    cache = SqliteRowCache()
+    cache = SqliteRowCache(CacheLedger())
     table = _notes_table()
     # 実行
     cache.rows(tmp_path, "a", table)
@@ -344,7 +345,7 @@ def test_rows_when_file_appears(tmp_path: Path) -> None:
     """開けなかったファイルを配置した後は読む（正常系）。"""
     # 準備
     (tmp_path / "data").mkdir()
-    cache = SqliteRowCache()
+    cache = SqliteRowCache(CacheLedger())
     table = _notes_table()
     first = cache.rows(tmp_path, "sample", table)
     _create_notes(tmp_path / "data/notes.db", [_N1])
@@ -354,6 +355,48 @@ def test_rows_when_file_appears(tmp_path: Path) -> None:
     assert first.documents == []
     assert len(first.warnings) == 1
     assert _ids(second.documents) == ["n1"]
+
+
+def test_rows_when_reloaded_released(tmp_path: Path) -> None:
+    """読み直した行の前の文書を台帳から解放する（正常系）。"""
+    # 準備
+    (tmp_path / "data").mkdir()
+    db = tmp_path / "data/notes.db"
+    _create_notes(db, [_N1])
+    ledger = CacheLedger()
+    cache = SqliteRowCache(ledger)
+    table = _notes_table()
+    cache.rows(tmp_path, "sample", table)
+    writer = sqlite3.connect(db)
+    writer.execute("UPDATE notes SET title = '長いタイトルに書き換えた' WHERE id = 'n1'")
+    writer.commit()
+    writer.close()
+    # 実行
+    second = cache.rows(tmp_path, "sample", table)
+    # 検証
+    assert ledger.total == document_weight(second.documents[0])
+
+
+def test_drop_unit(tmp_path: Path) -> None:
+    """捨てた行は次の呼び出しで読み直す（正常系）。"""
+    # 準備
+    (tmp_path / "data").mkdir()
+    _create_notes(tmp_path / "data/notes.db", [_N1])
+    ledger = CacheLedger()
+    cache = SqliteRowCache(ledger)
+    table = _notes_table()
+    first = cache.rows(tmp_path, "sample", table)
+    last = ledger.last()
+    assert last is not None
+    # 実行
+    freed = cache.drop_unit(last[0])
+    total = ledger.total
+    second = cache.rows(tmp_path, "sample", table)
+    # 検証
+    assert freed == document_weight(first.documents[0])
+    assert total == 0
+    assert second is not first
+    assert second.documents == first.documents
 
 
 def test_inspect_table_violations(tmp_path: Path) -> None:
@@ -465,7 +508,7 @@ def test_rows_reload_when_written_while_reading(
         return result
 
     monkeypatch.setattr(sqlite_rows_module, "_fetch", fetch_then_write)
-    cache = SqliteRowCache()
+    cache = SqliteRowCache(CacheLedger())
     table = _notes_table()
     first = cache.rows(tmp_path, "sample", table)
     monkeypatch.setattr(sqlite_rows_module, "_fetch", original)

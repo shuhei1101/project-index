@@ -239,7 +239,7 @@ def test_document_store_load_when_table_changed(
     assert result.documents[0].id == "a"
     assert result.documents[0].metadata["related"] == [{"to": "b", "type": "references"}]
     a_keys = [
-        key for key in document_store._file_cache._files if key[0] == root / "rules" / "a.yaml"
+        key for key in document_store.caches.files._files if key[0] == root / "rules" / "a.yaml"
     ]
     assert len(a_keys) == 1
 
@@ -1954,3 +1954,144 @@ def test_load_when_sqlite_unopenable(
     assert result.problems[0].path == "data/notes.db"
     assert result.problems[0].reason == "unreadable"
     assert result.problems[0].detail.startswith("notes_db: ")
+
+
+@pytest.fixture
+def make_repo_target(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+) -> Callable[[str], Target]:
+    """配信元の ID を受けて、本文の大きさが同じ文書 2 件を持つ git の配信元の、`develop` の読む場所を作る関数を返す。"""
+
+    def _make(source_id: str) -> Target:
+        body = "x" * 1000
+        root = git_repo(
+            {
+                "rules/a.yaml": f"id: a\nname: {body}\n",
+                "rules/b.yaml": f"id: b\nname: {body}\n",
+            },
+            name=source_id,
+        )
+        source = _git_source(
+            root, root, make_source_config, make_served_source, source_id=source_id
+        )
+        return make_target(source, ref="develop", commit=run_git(root, "rev-parse", "HEAD").strip())
+
+    return _make
+
+
+def _held_sources(store: DocumentStore, kind: str) -> list[str | None]:
+    """台帳が保持している、種類の単位の配信元の ID を返す。"""
+    return [row.source for row in store.caches.usage().rows if row.kind == kind]
+
+
+def test_document_store_load_when_cache_over_limit(
+    tmp_path: Path, make_repo_target: Callable[[str], Target]
+) -> None:
+    """上限を超えたら、最も前に使用した配信元のリビジョンの文書を破棄する（正常系）。"""
+    # 準備
+    a, b, c = make_repo_target("a"), make_repo_target("b"), make_repo_target("c")
+    # 文書 1 件は 7 KB 前後: 配信元 2 つ（4 件）は収まり、3 つ（6 件）は収まらない
+    store = DocumentStore(SnapshotStore(tmp_path / "snapshots"), cache_max_bytes=36_000)
+    # 実行
+    store.load(a)
+    first = store.load(b)
+    store.load(a)
+    store.load(c)
+    held = _held_sources(store, "revision")
+    second = store.load(b)
+    # 検証
+    assert held == ["a", "c"]
+    assert second is not first
+    assert second == first
+
+
+def test_document_store_load_when_worktree_evicted(
+    tmp_path: Path, worktree_target: Target, make_repo_target: Callable[[str], Target]
+) -> None:
+    """破棄したワークツリーは、次の読み込みで初めての読み込みとして再読み込みする（正常系）。"""
+    # 準備
+    other = make_repo_target("other")
+    store = DocumentStore(SnapshotStore(tmp_path / "snapshots"), cache_max_bytes=16_000)
+    first = store.load(worktree_target)
+    before = store.has_worktree(worktree_target)
+    # 実行
+    store.load(other)
+    evicted = store.has_worktree(worktree_target)
+    second = store.load(worktree_target)
+    # 検証
+    assert before is True
+    assert evicted is False
+    assert second == first
+
+
+def test_document_store_load_when_shared_between_worktree_and_revision(
+    document_store: DocumentStore,
+    make_repo_target: Callable[[str], Target],
+    make_target: Callable[..., Target],
+) -> None:
+    """ワークツリーとリビジョンで内容が同じ文書を共有する（正常系）。"""
+    # 準備
+    revision = make_repo_target("sample")
+    root = revision.source.root
+    worktree = make_target(revision.source, base=root, worktree=root)
+    first = document_store.load(worktree)
+    before = document_store.caches.ledger.total
+    # 実行
+    second = document_store.load(revision)
+    # 検証
+    assert document_store.caches.ledger.total == before
+    assert [document.id for document in second.documents] == ["a", "b"]
+    assert second.documents[0] is first.documents[0]
+    assert second.documents[1] is first.documents[1]
+
+
+def test_document_store_load_when_evicted_while_used(
+    tmp_path: Path, make_repo_target: Callable[[str], Target]
+) -> None:
+    """破棄した後も、使用中の結果は変わらない（正常系）。"""
+    # 準備
+    a, b = make_repo_target("a"), make_repo_target("b")
+    store = DocumentStore(SnapshotStore(tmp_path / "snapshots"), cache_max_bytes=20_000)
+    used = store.load(a)
+    # 実行
+    store.load(b)
+    # 検証
+    assert _held_sources(store, "revision") == ["b"]
+    assert store.caches.ledger.total <= 20_000
+    assert [document.id for document in used.documents] == ["a", "b"]
+    assert [document.data["name"] for document in used.documents] == ["x" * 1000, "x" * 1000]
+
+
+def test_document_store_find_page_when_sqlite_row_used(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    make_notes_db: Callable[..., Path],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+    document_store: DocumentStore,
+) -> None:
+    """SQLite の表の行を参照した後に、文書を最後に使用したものにする（正常系）。"""
+    # 準備
+    root = git_repo({"rules/a.yaml": "id: a\nname: A\n"})
+    make_notes_db(root)
+    source = make_served_source(
+        root=root,
+        is_git=True,
+        repo_root=root,
+        config=make_source_config(documents=[RULES_TABLE, notes_db_table()], default_ref="develop"),
+    )
+    target = make_target(source, ref=run_git(root, "rev-parse", "HEAD").strip())
+    # 実行
+    result = document_store.find_page(target, "data/notes.db", doc_id="n1")
+    # 検証
+    assert result is not None
+    assert result.id == "n1"
+    last = document_store.caches.ledger.last()
+    assert last is not None
+    assert last[0].kind == "revision"
+    assert _held_sources(document_store, "sqlite") == [source.id]

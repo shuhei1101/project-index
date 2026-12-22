@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from fastapi import FastAPI
 
 from project_index.server.lifespan import build_lifespan
-from project_index.shared.runtime import ExecutionSlots
+from project_index.shared.runtime import CacheUsage, ExecutionSlots
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
@@ -37,7 +37,13 @@ def test_build_lifespan() -> None:
 
     seen = SimpleNamespace(purge_expired=purge_expired)
     mcps = [_fake_mcp("docs", events), _fake_mcp("admin", events)]
-    lifespan = build_lifespan(mcps, seen=seen, slots=ExecutionSlots())  # pyright: ignore[reportArgumentType]
+    usage = CacheUsage(total_mb=0, limit_mb=0, rows=[])
+    lifespan = build_lifespan(
+        mcps,  # pyright: ignore[reportArgumentType]
+        seen=seen,  # pyright: ignore[reportArgumentType]
+        slots=ExecutionSlots(),
+        read_cache=lambda: usage,
+    )
 
     def recording_tasks() -> set[str]:
         return {t.get_coro().__qualname__ for t in asyncio.all_tasks()}  # pyright: ignore[reportOptionalMemberAccess]

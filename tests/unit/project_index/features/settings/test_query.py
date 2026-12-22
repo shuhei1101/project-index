@@ -40,6 +40,7 @@ def test_load_terminal_config(tmp_path: Path) -> None:
     assert result.snapshot_max_gb == 10
     assert result.snapshot_retention_days == 7
     assert result.snapshot_keep == 20
+    assert result.cache_max_gb == 2
 
 
 def test_load_terminal_config_when_snapshot_limits_set(tmp_path: Path) -> None:
@@ -60,6 +61,29 @@ def test_load_terminal_config_when_snapshot_limits_set(tmp_path: Path) -> None:
     assert not {"snapshot_max_gb", "snapshot_retention_days", "snapshot_keep"} & set(
         result.unknown_keys
     )
+
+
+def test_load_terminal_config_when_cache_limit_set(tmp_path: Path) -> None:
+    """キャッシュのメモリの上限を読み込む（正常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "1"\nclone: /tmp/clone\ncache_max_gb: 0.5\n', encoding="utf-8")
+    # 実行
+    result = load_terminal_config(path, settings=load_settings())
+    # 検証
+    assert result.cache_max_gb == 0.5
+    assert "cache_max_gb" not in result.unknown_keys
+
+
+def test_load_terminal_config_when_cache_limit_invalid(tmp_path: Path) -> None:
+    """0 以下のキャッシュのメモリの上限を断る（異常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "1"\nclone: /tmp/clone\ncache_max_gb: 0\n', encoding="utf-8")
+    # 実行・検証
+    with pytest.raises(TerminalConfigInvalidError) as exc_info:
+        load_terminal_config(path, settings=load_settings())
+    assert [v.path for v in exc_info.value.violations] == ["cache_max_gb"]
 
 
 def test_load_terminal_config_when_state_dir_env_set(

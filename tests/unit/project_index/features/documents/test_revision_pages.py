@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from project_index.features.documents.cache_ledger import CacheLedger
 from project_index.features.documents.pages import find_page
 from project_index.features.documents.revision_cache import RevisionCache
 from project_index.features.documents.revision_pages import find_revision_page
@@ -105,7 +106,7 @@ def test_find_revision_page(
     target = make_target(source, ref="develop", commit=head)
     loaded = DocumentStore(SnapshotStore(tmp_path / "snapshots")).load(target, from_blobs=True)
     expected = find_page(loaded.documents, page, doc_id=doc_id)
-    cache = RevisionCache(BackgroundGate())
+    cache = RevisionCache(BackgroundGate(), CacheLedger())
     # 実行
     found = find_revision_page(cache, source, head, tables, _no_dates, page, doc_id=doc_id)
     # 検証
@@ -137,7 +138,7 @@ def test_find_revision_page_when_reads_candidates_only(
         return real(self, blob)
 
     monkeypatch.setattr(BlobReader, "read_text", recording)
-    cache = RevisionCache(BackgroundGate())
+    cache = RevisionCache(BackgroundGate(), CacheLedger())
     # 実行
     found = find_revision_page(cache, source, head, [RULES_TABLE], _no_dates, "rules/a")
     # 検証
@@ -158,7 +159,7 @@ def test_find_revision_page_when_missing(
     head = run_git(root, "rev-parse", "HEAD").strip()
     tables = [RULES_TABLE, NOTES_TABLE, TERMS_TABLE]
     source = _source(root, tables, make_source_config, make_served_source)
-    cache = RevisionCache(BackgroundGate())
+    cache = RevisionCache(BackgroundGate(), CacheLedger())
     # 実行
     found = find_revision_page(cache, source, head, tables, _no_dates, "no/such")
     # 検証
@@ -185,7 +186,7 @@ def test_find_revision_page_when_dates_of_candidates(
         received.append(list(paths))
         return {"rules/a.yaml": FileDates(created=moment, updated=moment)}
 
-    cache = RevisionCache(BackgroundGate())
+    cache = RevisionCache(BackgroundGate(), CacheLedger())
     # 実行
     found = find_revision_page(cache, source, head, [RULES_TABLE], dates_of, "rules/a")
     # 検証
@@ -224,7 +225,7 @@ def test_find_revision_page_when_body_index(
         return real(self, blob)
 
     monkeypatch.setattr(BlobReader, "read_text", recording)
-    cache = RevisionCache(BackgroundGate())
+    cache = RevisionCache(BackgroundGate(), CacheLedger())
     # 実行
     found = find_revision_page(cache, source, head, [NOTES_TABLE], _no_dates, "notes/guide.md")
     # 検証
