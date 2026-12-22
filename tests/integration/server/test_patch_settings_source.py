@@ -1,15 +1,24 @@
 from __future__ import annotations
 
 import dataclasses
+import logging
 from typing import TYPE_CHECKING
 
-from project_index.shared.narrowing import as_yaml_object
-from tests.conftest import dig, load_yaml
-from tests.integration.server.conftest import note_direct_commit_files, sample_config, sample_files
+from project_index.shared.narrowing import as_yaml_list, as_yaml_object
+from tests.conftest import dig, load_yaml, strings
+from tests.integration.server.conftest import (
+    SAMPLE_SCHEMA,
+    loaded_logs,
+    note_direct_commit_files,
+    sample_config,
+    sample_files,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
+
+    import pytest
 
     from tests.integration.server.conftest import ServerEnv, SourceSpec
 
@@ -281,3 +290,51 @@ def test_normal_when_direct_commit_changed(
         "writeApiKinds": [],
         "writeApiConfig": False,
     }
+
+
+def test_normal_when_other_worktree_loaded(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """配信元のフォルダを変更すると変更後のスキーマで検査した文書を返却し、読み込み済みのほかの配信元のワークツリーは再び読み込まない（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    extra = make_source("extra", git=False)
+    limited = SAMPLE_SCHEMA.replace("    title: 名前\n", "    title: 名前\n    maxLength: 1\n")
+    changed = make_source(
+        "changed", sample_files(**{"schemas/sample.schema.yaml": limited}), git=False
+    )
+    worktree = add_worktree(sample.folder, "y")
+    env = make_server(sample, extra)
+    caplog.set_level(logging.INFO)
+    in_worktree = {"cwd": str(sample.folder), "worktree": str(worktree), "format": "json"}
+    before = env.call("search_docs", **in_worktree)
+    in_extra = {
+        "cwd": str(extra.folder),
+        "source": "extra",
+        "filter": {"field": "id", "op": "eq", "values": ["doc-1"]},
+        "view": "full",
+        "format": "json",
+    }
+    env.call("search_docs", **in_extra)
+    # 実行
+    response = env.client.patch(
+        "/settings/sources/extra",
+        json={
+            "expectedVersion": _version(env),
+            "source": {"config": [str(changed.config[0])]},
+        },
+    )
+    moved = env.call("search_docs", **in_extra)
+    after = env.call("search_docs", **in_worktree)
+    # 検証
+    assert response.status_code == 200
+    assert dig(moved.data, "items", 0, "path") == f"{changed.folder}/docs/doc-1.yaml"
+    violations = [note for note in strings(moved.data["notes"]) if note.startswith("doc-1:")]
+    assert len(violations) == 1
+    assert "'文書 1' is too long" in violations[0]
+    assert len(loaded_logs(caplog, worktree)) == 1
+    assert [dig(item, "id") for item in as_yaml_list(before.data["items"])] == ["doc-1", "doc-2"]
+    assert after.data["items"] == before.data["items"]

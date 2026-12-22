@@ -7,6 +7,7 @@ import re
 import shutil
 import sqlite3
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -15,6 +16,7 @@ from tests.conftest import contents, dig, objects, strings
 from tests.integration.server.conftest import (
     DirectCommitSource,
     SourceSpec,
+    loaded_logs,
     sqlite_files,
     write_notes_db,
 )
@@ -181,6 +183,14 @@ SIBLING_COMMON_SCHEMA = (
     "      name: {type: string}\n"
     "      type: {type: string}\n"
 )
+# `name` が別のファイルの定義を指すスキーマ
+NAME_REF_SCHEMA = (
+    "type: object\n"
+    "properties:\n"
+    "  id: {type: string}\n"
+    "  name: {$ref: 'common.schema.yaml#/$defs/name'}\n"
+)
+NAME_COMMON_SCHEMA = "$defs:\n  name:\n    type: string\n"
 # 最上位の `tree` が別のファイルの中で循環する定義を指し、中身の違う同じ名前の `$defs.tree` も持つスキーマ
 TREE_REF_SCHEMA = (
     "type: object\n"
@@ -1560,6 +1570,114 @@ def test_normal_when_ref_has_sibling_keywords(
     assert [dig(item, "id") for item in as_yaml_list(dig(filtered.data, "items"))] == ["doc-3"]
 
 
+def test_normal_when_other_default_ref_moved(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    commit_all: Callable[..., str],
+    sample_doc_text: Callable[..., str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """ほかの配信元の `default_ref` が進んで組み立て直しても、読み込み済みのワークツリーを再び読み込まない（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    extra = make_source("extra")
+    worktree = add_worktree(sample.folder, "y")
+    env = make_server(sample, extra)
+    caplog.set_level(logging.INFO)
+    in_worktree = {"cwd": str(sample.folder), "worktree": str(worktree), "format": "json"}
+    in_extra = {
+        "cwd": str(extra.folder),
+        "source": "extra",
+        "filter": DOC_1,
+        "format": "json",
+    }
+    before = env.call("search_docs", **in_worktree)
+    env.call("search_docs", **in_extra)
+    commit_all(extra.folder, {"docs/doc-1.yaml": sample_doc_text("doc-1", "変更後の名前")})
+    # 実行
+    moved = env.call("search_docs", **in_extra)
+    after = env.call("search_docs", **in_worktree)
+    # 検証
+    assert dig(moved.data, "items", 0, "values", "name") == "変更後の名前"
+    assert len(loaded_logs(caplog, worktree)) == 1
+    assert [dig(item, "id") for item in as_yaml_list(before.data["items"])] == ["doc-1", "doc-2"]
+    assert after.data["items"] == before.data["items"]
+
+
+def test_normal_when_worktree_schema_ref_target_changed(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+) -> None:
+    """種類のスキーマの `$ref` の参照先のファイルのみを変更しても、次の呼び出しで変更後のスキーマを使用する（正常系）。"""
+    # 準備
+    files = sample_file_set(
+        **{
+            "schemas/sample.schema.yaml": NAME_REF_SCHEMA,
+            "schemas/common.schema.yaml": NAME_COMMON_SCHEMA,
+        }
+    )
+    source = make_source("sample", files)
+    worktree = add_worktree(source.folder, "y")
+    env = make_server(source)
+    arguments = {
+        "cwd": str(source.folder),
+        "worktree": str(worktree),
+        "filter": DOC_1,
+        "view": "full",
+        "format": "json",
+    }
+    # 実行
+    before = env.call("search_docs", **arguments)
+    (worktree / "schemas" / "common.schema.yaml").write_text(
+        NAME_COMMON_SCHEMA + "    maxLength: 1\n", encoding="utf-8"
+    )
+    after = env.call("search_docs", repeat_seen=True, **arguments)
+    # 検証
+    assert not before.is_error
+    assert [
+        note for note in strings(before.data.get("notes", [])) if note.startswith("doc-1:")
+    ] == []
+    violations = [note for note in strings(after.data["notes"]) if note.startswith("doc-1:")]
+    assert len(violations) == 1
+    assert "'文書 1' is too long" in violations[0]
+
+
+def test_normal_when_committed_after_loaded(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    commit_all: Callable[..., str],
+    sample_doc_text: Callable[..., str],
+) -> None:
+    """ファイルの内容が変わらずに commit が進んだ後も、新しい commit の日時を返却する（正常系）。"""
+    # 準備
+    source = make_source("sample", date="2026-01-05T00:00:00+00:00")
+    worktree = add_worktree(source.folder, "x")
+    (worktree / "docs" / "doc-1.yaml").write_text(
+        sample_doc_text("doc-1", "ワークツリーの名前"), encoding="utf-8"
+    )
+    env = make_server(source)
+    arguments = {
+        "cwd": str(source.folder),
+        "worktree": str(worktree),
+        "filter": DOC_1,
+        "fields": ["updated"],
+        "format": "json",
+    }
+    # 実行
+    before = env.call("search_docs", **arguments)
+    commit_all(worktree, {}, date="2026-01-15T00:00:00+00:00")
+    after = env.call("search_docs", **arguments)
+    # 検証
+    updated = str(dig(after.data, "items", 0, "values", "updated"))
+    assert datetime.fromisoformat(updated) == datetime.fromisoformat("2026-01-15T00:00:00+00:00")
+    version = dig(before.data, "items", 0, "values", "version")
+    assert dig(after.data, "items", 0, "values", "version") == version
+
+
 def test_normal_when_schema_ref_unresolvable(
     make_source: Callable[..., SourceSpec],
     make_server: Callable[..., ServerEnv],
@@ -1587,7 +1705,6 @@ def test_normal_when_schema_ref_unresolvable(
     assert "schemas/sample.schema.yaml" in notes
 
 
-LOADED_LOG = "ワークツリーを読み込んだ"
 # ワークツリーの読み込みを待つ間に、同じ呼び出しを送り直す回数と間隔
 LOADING_RETRIES = 30
 LOADING_RETRY_SEC = 1
@@ -1602,15 +1719,6 @@ def _put_git(folder: Path, body: str, monkeypatch: pytest.MonkeyPatch) -> None:
     script.write_text(f'#!/bin/sh\n{body}\nexec "{real}" "$@"\n', encoding="utf-8")
     script.chmod(0o755)
     monkeypatch.setenv("PATH", f"{folder}{os.pathsep}{os.environ['PATH']}")
-
-
-def _loaded_logs(caplog: pytest.LogCaptureFixture, worktree: Path) -> list[str]:
-    """ワークツリーを読み込んだログの行のうち、`worktree` のものを返す。"""
-    return [
-        record.getMessage()
-        for record in caplog.records
-        if LOADED_LOG in record.getMessage() and str(worktree) in record.getMessage()
-    ]
 
 
 def _call_until_loaded(env: ServerEnv, **arguments: object) -> ToolResult:
@@ -1658,7 +1766,7 @@ def test_normal_when_new_worktree(
     started = time.monotonic()
     full = env.call("search_docs", view="full", filter=DOC_1, **common)
     timings.append(time.monotonic() - started)
-    logs_after_three = _loaded_logs(caplog, worktree)
+    logs_after_three = loaded_logs(caplog, worktree)
     (worktree / "docs" / "doc-2.yaml").write_text(
         sample_doc_text("doc-2", "書き換えた名前"), encoding="utf-8"
     )
@@ -1717,7 +1825,7 @@ def test_error_when_worktree_loading(
     assert loaded.is_error is False
     assert "ワークツリーの名前" in loaded.text
     assert waited < 30
-    assert len(_loaded_logs(caplog, worktree)) == 1
+    assert len(loaded_logs(caplog, worktree)) == 1
 
 
 def test_error_when_unexpected(
