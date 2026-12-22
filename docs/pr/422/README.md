@@ -19,7 +19,7 @@ AI Monitor のエージェントは、設計書・規約の参照と書き込み
 | --- | --- |
 | [#399](https://github.com/shuhei1101/project-index/issues/399)（[PR #405](https://github.com/shuhei1101/project-index/pull/405)） | 同じキャッシュにメモリの上限を追加した。依存として先に完了している |
 | [#414](https://github.com/shuhei1101/project-index/issues/414)（[PR #417](https://github.com/shuhei1101/project-index/pull/417)） | 書き込みの後の通知の判定を子プロセスで動かした。別のプロセスの起動・停止・再起動の方法の参考にする |
-| [#418](https://github.com/shuhei1101/project-index/issues/418)（[PR #419](https://github.com/shuhei1101/project-index/pull/419)） | 進行中。`loader.py` の `documents_from_text` に引数を追加し、書き込みの処理を変更する |
+| [#418](https://github.com/shuhei1101/project-index/issues/418)（[PR #419](https://github.com/shuhei1101/project-index/pull/419)） | `loader.py` の `documents_from_text` に引数を追加し、書き込みの処理を変更した。develop の取り込みで反映済み |
 
 ## 計画書
 
