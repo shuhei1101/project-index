@@ -1,0 +1,4 @@
+scope_out:
+  - item: MOD-98 と docs/guide/設定.md の表にある `\|`
+    reason: 本文の Markdown の表のセルにあり、区切りの記号と区別するためのエスケープとして必要で、画面に `\` が表示されないため対応しない
+    plan: none
