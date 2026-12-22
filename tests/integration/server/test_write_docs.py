@@ -3883,7 +3883,8 @@ def test_normal_when_create_records_without_id_key(
         for item in as_yaml_list(dig(result.data, "results"))
     ]
     found = {
-        dig(item, "id"): dig(item, "version") for item in as_yaml_list(dig(listed.data, "items"))
+        dig(item, "id"): dig(item, "values", "version")
+        for item in as_yaml_list(dig(listed.data, "items"))
     }
     remote_after = run_git(direct.bare, "rev-parse", "develop").strip()
     changed = run_git(direct.bare, "show", "--name-only", "--format=%s", remote_after).split("\n")
