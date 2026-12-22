@@ -122,6 +122,13 @@ functions:
         mock: 文書の検査（偽物）・時計（偽物）
         expected: '`WriteDeadlineExceededError` が伝わり、2 件目と 3 件目が適用されない'
         exception: '-'
+      - name: test_apply_operations_when_reapplied_twice
+        case: 正常
+        summary: 適用し直しが 2 回起きても、合格した操作のみを残す
+        condition: a・b・c の 3 件の `replace` を `atomic=False`。`check_batch` が 1 回目に b、2 回目に c の違反を返却する
+        mock: 文書の検査（偽物）
+        expected: '`check_batch` が a・b・c、a・c、a の順に呼ばれる。結果の行は a が `replaced`、b と c が `failed` で、`docs` と `pending` に a の書き換えのみが残る'
+        exception: '-'
   - name: apply_one
     title: 操作 1 件の適用
     kind: 関数

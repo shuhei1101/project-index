@@ -286,7 +286,16 @@ classes:
         returns:
           type: None
           description: なし
-        process: 1. `docs`・`pending`・`bodies`・`markdown_stopped` を控えの値にし、`file_ids` を戻した `docs` から作り直す
+        process: |-
+          1. `docs`・`pending`・`bodies` を控えの辞書のコピーにし、`markdown_stopped` を控えの値にする（後の `commit` が控えを変えないため、同じ控えへ何度でも戻せる）
+          2. `file_ids` を戻した `docs` から作成する
+        unit_tests:
+          - name: test_restore_when_twice
+            case: 正常
+            summary: 同じ控えへ 2 回戻しても、控えの内容になる
+            condition: 文書 a・b の作業状態の控えを取り、a を差し替えて戻した後、b の差し替えと本文のファイルの記録をして、同じ控えへ戻す
+            mock: なし
+            expected: '`docs` が a・b で、`pending` と `bodies` が空'
       - name: write_pending
         title: 記録した内容の書き込み
         summary: 記録した内容をファイルへ書き、削除する予定のファイルを消して、触ったパスを返却する
