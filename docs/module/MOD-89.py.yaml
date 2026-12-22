@@ -357,10 +357,17 @@ functions:
         expected: 返ったスレッドを join し、`checks.checking` と `snapshots.exporting` が `False` になるまで待った後、`registry.loading` が `False`、`registry.served()` が 1 つ、`checks.get` がその配信元の検査の結果を返し、標準出力に配信元の ID。キャッシュの上限の補正が、検査を始める前に 1 回始まる
       - name: test_start_loading_when_failed
         case: 異常
-        summary: 読み込みの例外をログに書いて待ちを解く
+        summary: 検査の例外をログに書いて待ちを解く
         condition: '`build_handlers` した `Handlers` の `checks.refresh` を、`RuntimeError` を送るものに差し替える'
         mock: '`checks.refresh`（例外を送る偽物）'
         expected: スレッドを join し、`checks.checking` が `False` になるまで待った後、`caplog` に `error` の行が 1 件あり、`registry.loading` が `False`。キャッシュの上限の補正が、検査を始める前に 1 回始まる
+      - name: test_start_loading_when_load_failed
+        case: 異常
+        summary: 読み込みの例外をログに書き、補正を始めて検査は始めない
+        condition: 配信元の無い端末の設定で `build_handlers` した `Handlers` の `registry.load` を、`RuntimeError` を送るものに差し替える
+        mock: '`registry.load`（例外を送る偽物）・『配信元の検査と書き出しの開始』・キャッシュの上限の補正の開始（呼び出しの記録）'
+        expected: スレッドを join した後、`caplog` の `error` の行が「配信元の読み込みに失敗した」の 1 件のみで、補正の開始が 1 回呼ばれ、検査の開始が呼ばれない
+        exception: 配信元の読み込みの失敗
 refs:
   - to: IF-15
     type: requires

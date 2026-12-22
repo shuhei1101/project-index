@@ -93,7 +93,7 @@ classes:
         type: int \| None
         access: 内部 (_)
         default: None
-        description: 補正を始めた時点の、キャッシュを除いた RSS。`None` の間は補正しない
+        description: 補正を始めてからの、キャッシュを除いた RSS の最小。`None` の間は補正しない
       - name: _evicted
         title: 破棄の有無
         type: bool
@@ -191,7 +191,7 @@ classes:
         process: |-
           1. `_baseline` が `None` か、`read_rss()` が `None` の場合、上限を `limit_bytes` として手順 4 へ進む
           2. `_evicting` の中で `_evicted` を取り出して `False` に戻す。取り出した値が `True` か、RSS が `_baseline + limit_bytes` を超えている場合、排他の外で `trim()` を呼び、RSS を取得し直す
-          3. 上限を、`limit_bytes` から `max(0, RSS − _baseline − ledger.total)` を差し引いた値にする。`limit_bytes × LIMIT_FLOOR_RATIO` より小さくしない
+          3. `max(0, RSS − ledger.total)` が `_baseline` より小さい場合、`_baseline` をその値に置き換える。上限を、`limit_bytes` から `max(0, RSS − ledger.total) − _baseline` を差し引いた値にする。`limit_bytes × LIMIT_FLOOR_RATIO` より小さくしない
           4. `_evicting` の中で `_limit` を上限に置き換え、排他を解放してから `enforce()` を呼ぶ
         unit_tests:
           - name: test_cache_budget_adjust
@@ -224,6 +224,12 @@ classes:
             condition: RSS の取得が `None` を返却する
             mock: RSS の取得
             expected: '`limit` が設定した上限のまま'
+          - name: test_cache_budget_adjust_when_baseline_lowered
+            case: 正常
+            summary: キャッシュを除いた RSS が基準より小さければ、基準を置き換える
+            condition: RSS 500 で基準を記録し、合計 0・上限 1,000 で、RSS を 100 にして呼んだ後、RSS を 400 にして呼ぶ
+            mock: RSS の取得・返却
+            expected: '`limit` が 1 回目は 1,000、2 回目は 700'
       - name: set_baseline
         title: 基準の RSS の記録
         kind: メソッド
@@ -255,9 +261,10 @@ classes:
           type: threading.Thread
           description: 起こしたスレッド
         process: |-
-          1. `set_baseline()` を呼ぶ（呼び出し元のスレッドで実行する）
+          1. `set_baseline()` を呼ぶ（呼び出し元のスレッドで実行する）。例外の場合、`[error]` キャッシュの上限の補正の基準を記録できなかった（例外のスタックトレース）を書き、`_baseline` が `None` のまま手順 2 へ進む
           2. 次を繰り返すスレッドを起こして返却する
              - `_stopped` の合図を `interval` 秒まで待ち、合図があれば終える
+             - `_baseline` が `None` の場合、`set_baseline()` を呼ぶ
              - `adjust()` を呼ぶ
              - 前回の削除から `prune_interval` 秒が過ぎていれば、`_prune()` を呼ぶ
              - 例外の場合、`[error]` キャッシュの上限の補正に失敗した（例外のスタックトレース）を書いて次の間隔へ進む
@@ -274,6 +281,13 @@ classes:
             condition: RSS の取得が 2 回目（最初の補正）のみ `RuntimeError` を送る
             mock: RSS の取得
             expected: ERROR の 1 行の後に、次の補正が実行される
+            exception: RSS の取得の失敗
+          - name: test_cache_budget_start_when_baseline_failed
+            case: 異常
+            summary: 基準の記録の例外の後も、次の間隔で記録し直して補正する
+            condition: '`interval=0.01`・上限 1,000 で、RSS の取得が 1 回目は `RuntimeError` を送り、2 回目は 100、3 回目からは 400 を返却する'
+            mock: RSS の取得・返却
+            expected: 例外を呼び出し元へ送らず、ERROR の 1 行（基準を記録できなかった）の後に `limit` が 700 になる
             exception: RSS の取得の失敗
       - name: stop
         title: 補正の終了
