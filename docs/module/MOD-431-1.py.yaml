@@ -10,7 +10,14 @@ diagrams:
         文書の行 ..> 照合の組み立て
         文書の行 ..> 照合用のパスの正規化
         ファイルの収集 ..> 文書の行
+        ファイルの収集 ..> パスの照合
+        索引に無いファイル ..> 文書の行
+        索引に無いファイル ..> パスの照合
         照合の組み立て ..> パスの照合 : 作る
+        照合の組み立て ..> 照合用のパスの正規化
+        class 索引に無いファイル {
+          <<function>>
+        }
         class 文書の行 {
           <<BaseModel>>
         }
@@ -29,6 +36,7 @@ diagrams:
         }
         click 文書の行 href "id:MOD-71#data_models[DocumentTable]"
         click ファイルの収集 href "id:MOD-27#functions[collect_files]"
+        click 索引に無いファイル href "id:MOD-27#functions[unindexed_files]"
 data_models:
   - name: PathMatcher
     title: パスの照合
@@ -205,7 +213,8 @@ tags:
   - name: topic:文書
   - name: topic:キャッシュ
   - name: topic:性能
-  - name: action:絞り込み
+  - name: topic:正規表現
+  - name: action:照合
 notes:
   配置: 型を持つ types.py から、照合の処理とその結果の保持を分けるため
   照合の結果を保持しない理由: パスごとの照合の結果は保持しない。ai-monitor の 18,171 ファイル × 48 行の照合の CPU 時間は、コンパイルを含めて 0.1 秒未満で、ワークツリーの間で共有して短縮できる時間が、大きさの上限と排他の追加に見合わない

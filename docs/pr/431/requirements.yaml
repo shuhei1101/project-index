@@ -46,3 +46,6 @@ scope_out:
   - item: '検索の条件 op: glob・作業場所の glob（shared/paths.py）の照合の正規表現化'
     reason: 文書の行の照合ではなく、ワークツリーの初回の読み込みで呼ばれないため対応しない
     plan: none
+  - item: indexable_files の exclude_paths の照合の正規表現化
+    reason: exclude_paths を指定する呼び出し元は project-index files コマンドのみで、ワークツリーの読み込みでは呼ばれないため対応しない
+    plan: none

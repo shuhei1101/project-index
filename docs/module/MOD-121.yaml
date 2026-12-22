@@ -26,6 +26,10 @@ diagrams:
         配信中の配信元 o-- 配信元の設定
         配信元の設定 o-- 文書の行
         配信元の設定 o-- スクリプトの行
+        文書の行 ..> 照合の組み立て
+        class 照合の組み立て {
+          <<function>>
+        }
         class 配信元の一覧 {
           +再読み込みする(端末の設定) list
           +引く(配信元の ID) 配信中の配信元
@@ -92,6 +96,7 @@ diagrams:
         click 配信元の状態 href "id:MOD-67#data_models[SourceStatus]"
         click 配信元の設定 href "id:MOD-71#data_models[SourceConfig]"
         click 文書の行 href "id:MOD-71#data_models[DocumentTable]"
+        click 照合の組み立て href "id:MOD-431-1#functions[compile_path_matcher]"
         click スクリプトの行 href "id:MOD-71#data_models[ScriptEntry]"
 notes:
   受け持つこと: |-

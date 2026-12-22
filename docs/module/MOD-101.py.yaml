@@ -5,6 +5,7 @@ tags:
   - name: topic:ユーティリティ
     main: true
   - name: topic:パス
+  - name: action:照合
 test_files:
   - tests/unit/project_index/shared/test_paths.py
 functions:

@@ -19,6 +19,14 @@ diagrams:
         配信中の配信元 o-- 配信元の設定
         配信元の設定 o-- 文書の行
         配信元の設定 o-- スクリプトの行
+        文書の行 ..> 照合の組み立て
+        文書の行 ..> 照合用のパスの正規化
+        class 照合の組み立て {
+          <<function>>
+        }
+        class 照合用のパスの正規化 {
+          <<function>>
+        }
         class 配信元の読み込み {
           <<function>>
         }
@@ -46,6 +54,8 @@ diagrams:
         }
         click 配信元の読み込み href "id:MOD-70#functions[load_source]"
         click 配信元の状態 href "id:MOD-67#data_models[SourceStatus]"
+        click 照合の組み立て href "id:MOD-431-1#functions[compile_path_matcher]"
+        click 照合用のパスの正規化 href "id:MOD-431-1#functions[normalize_match_path]"
 data_models:
   - name: DocumentTable
     title: 文書の行
