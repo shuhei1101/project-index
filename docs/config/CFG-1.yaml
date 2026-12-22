@@ -42,6 +42,7 @@ notes:
     | --- | --- | --- |
     | `PROJECT_INDEX_CONFIG` | `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml` | 端末の設定のパス |
     | `XDG_CONFIG_HOME` | `~/.config` | `PROJECT_INDEX_CONFIG` が無い場合に端末の設定を探すフォルダの親。相対パスは未設定として扱う |
+    | `PROJECT_INDEX_PROMPTS_DIR` | クローンの直下の `content/prompts/` | 文書の MCP の instructions・2 つの MCP のツールの description・書き込みの後の通知のプロンプトの YAML を読み込むフォルダ |
     | `XDG_STATE_HOME` | `~/.local/state` | `PROJECT_INDEX_STATE_DIR` と `state_dir` が無い場合の状態の配置先の親。相対パスは未設定として扱う |
   設定の検証: どちらの設定もスキーマを project-index が持ち、起動時と再読み込みのときに検証する。`settings[]` に無いキーと、存在しない ID への参照は違反にする。ただし端末の設定の最上位の無いキーは違反にせず、値を使用せずにファイルに残し、キーのパスを警告として返却する（`sources[]` の行と `scope` の無いキーは違反）。`id` は配信元の設定の中で一意にする
   作業場所の glob: '`scope.read`・`scope.write`・`direct_commit.scope`・`direct_commit.kinds` のパスは作業場所と照合する。`/**` を付けないパスはそのフォルダのみに該当し、`/**` を付けると中のフォルダにも該当する'
@@ -105,7 +106,7 @@ notes:
     | 索引に無いファイル | 管理用の YAML のフォルダの配下のファイルのうち、`files[]` に無いもの。管理用の YAML 自身・「管理用の YAML に載せるファイル」の除外の条件に該当するファイル・行の `exclude[]` に該当するファイル・ほかの行の `paths[]` に該当するファイル・より深いフォルダにあるほかの管理用の YAML のフォルダの配下のファイルは数えない。Git の配信元（`storage.type` が `git`）では、Git が無視するファイルも数えない |
     | ファイルが無い行 | `files[].path` が指すファイルが無い行 |
   スクリプトのコマンド: '`run` の先頭のコマンドは、`/` を含めば配信元のフォルダからのパス、含まなければ PATH から探し、PATH に無ければ project-index を実行している Python の環境の `bin` から探す。1 回ごとに `script_timeout_sec` の制限時間を適用する'
-  バージョンの比較: '`version` を project-index が参照できるバージョンと比べ、結果を `current`（同じ）・`old`（古い）・`newer`（新しい）で管理の MCP の `status`・`check_project` に出す。`old` は [設定の移し替え](id:IF-16) で移し替え、`newer` は移し替えずに project-index を更新する'
+  バージョンの比較: '`version` を project-index が参照できるバージョンと比べ、結果を `current`（同じ）・`old`（古い）・`newer`（新しい）で管理の MCP の `status`・`check_project` に出す。`old` は [設定の移し替え](id:IF-16) で移し替え、`newer` は移し替えずに project-index を更新する。端末の設定が `newer` の場合は、違反にして起動を止める'
   雛形: |-
     | ファイル | 内容 |
     | --- | --- |
@@ -170,208 +171,12 @@ notes:
 id: CFG-1
 visibility: internal
 settings:
-  - key: documents[].sqlite
-    title: SQLite の表
-    file: project-index.yaml
-    type: obj
-    required: false
-    description: この行の文書を、SQLite の表かビューの 1 行 1 件で読み取り専用で配信する。記載した行は `paths[]`・`exclude[]`・`schema`・`records`・`body_file`・`converter`・`validators[]`・`after_write[]`・`writable` を持てず、`write_docs`・`delete_docs`・書き込みの API はこの行の種類への操作を断る。`list_changes` の対象にしない
-    missing: 記載しない行は、今までどおり `paths[]` のファイルから文書を集める
-    reload: reload
-    visibility: user
-  - key: documents[].sqlite.file
-    title: SQLite のファイル
-    file: project-index.yaml
-    type: str
-    required: true
-    description: データベースのファイルの、配信元のフォルダからの相対パス。`worktree`・`ref` の指定によらず、配信元のフォルダ（Git の配信元はクローン本体）のファイルを読み取り専用で開く
-    missing: '`documents[{番号}].sqlite.file` の違反にする。ファイルが無い・開けないときは、その行だけ配信せず `describe(warnings: full)` の注意と `check_project` の違反で通知し（引数なしの `describe()` は、作業中の配信元の件数のみを出す）、ほかの行の配信は続ける'
-    reload: reload
-    visibility: user
-  - key: documents[].sqlite.table
-    title: 表かビュー
-    file: project-index.yaml
-    type: str
-    required: true
-    description: 配信する表か SQL のビューの名前。共通のキー `id` に対応する列の値が文書の ID になり、値が重なる行は最初の行だけを配信して警告する
-    missing: '`documents[{番号}].sqlite.table` の違反にする。表かビューが無いときも同じ違反にし、その行だけ配信しない'
-    reload: reload
-    visibility: user
-  - key: documents[].sqlite.where
-    title: 配信する行の条件
-    file: project-index.yaml
-    type: str
-    required: false
-    description: SQL の `WHERE` 句の条件（`status != 'closed'` など）。該当する行だけを配信する。読み取り専用で開くため、書き込む文は実行できない
-    default: なし（全ての行）
-    reload: reload
-    visibility: user
-  - key: documents[].sqlite.order_by
-    title: 行の並び
-    file: project-index.yaml
-    type: str
-    required: false
-    description: SQL の `ORDER BY` 句の列と向き（`updated_at DESC` など）。`limit` を超えたときにどの行を配信するかを決める
-    default: 共通のキー `id` に対応する列の昇順
-    reload: reload
-    visibility: user
-  - key: documents[].sqlite.limit
-    title: 読み込む行の上限
-    file: project-index.yaml
-    type: int
-    required: false
-    allowed: 1 以上
-    description: '配信する行の数の上限。`where` に該当する行が上限を超えたときは `order_by` の先頭から上限までを配信し、配信しなかった行の数を `describe(warnings: full)` の注意と `check_project` の警告で通知する（引数なしの `describe()` は、作業中の配信元の件数のみを出す）'
-    default: '1000'
-    reload: reload
-    visibility: user
-  - key: documents[].sqlite.columns[]
-    title: 列の説明
-    file: project-index.yaml
-    type: list[obj]
-    required: true
-    description: '配信する列の並び。`describe(source, kind)` が種類のスキーマの代わりに返却し、`search_docs` の項目と `view: full` の本文はこの列だけを持つ。`metadata` の対応が指す列はここに記載する'
-    missing: '`documents[{番号}].sqlite.columns` の違反にする。表に無い列と、`metadata` が指すがここに無い列も違反にする'
-    reload: reload
-    visibility: user
-  - key: documents[].sqlite.columns[].name
-    title: 列名
-    file: project-index.yaml
-    type: str
-    required: true
-    description: 表かビューの列の名前
-    reload: reload
-    visibility: user
-  - key: documents[].sqlite.columns[].type
-    title: 列の型
-    file: project-index.yaml
-    type: '`text` / `integer` / `real` / `json`'
-    required: false
-    description: 列の値の読み方。`json` は JSON の文字列を配列・オブジェクトにして持ち、`tags`・`aliases` など配列の共通のキーに対応する列は `json` にする。JSON として読めない値の行は、その列を空にして警告する
-    default: text
-    reload: reload
-    visibility: user
-  - key: documents[].sqlite.columns[].description
-    title: 列の説明文
-    file: project-index.yaml
-    type: str
-    required: true
-    description: '`describe(source, kind)` が返却する列の意味'
-    reload: reload
-    visibility: user
-  - key: sources[].direct_commit.on_conflict
-    title: 衝突したときのスクリプト
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: obj
-    required: false
-    description: 画面のサーバーからの直コミット（書き込みの API）が衝突して修正をブランチに残した後に、その配信元で実行するスクリプト。端末の設定のファイルにだけ記載できる。端末の設定の API は取得の応答に含めず、保存・1 行の追加・1 行の変更で受け取ったら断り、保存の後もファイルの値を残す
-    missing: 衝突したときはブランチを残すだけで、スクリプトを実行しない
-    reload: reload
-    visibility: user
-  - key: sources[].direct_commit.on_conflict.command
-    title: 衝突したときに実行するコマンド
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: list[str]
-    required: true
-    allowed: 1 要素以上。先頭は絶対パスか PATH にあるコマンド
-    description: '`on_conflict` を記載したときに実行するコマンドと引数の並び。シェルを経由せずに実行し、クローン本体を作業ディレクトリにする。環境変数 `PROJECT_INDEX_SOURCE`（配信元の ID）・`PROJECT_INDEX_CONFLICT_BRANCH`（残したブランチ）・`PROJECT_INDEX_CONFLICT_COMMIT`（残したコミットの SHA）・`PROJECT_INDEX_BASE_COMMIT`・`PROJECT_INDEX_TARGET_BRANCH`（コミットするブランチ）・`PROJECT_INDEX_COMMIT_MESSAGE`・`PROJECT_INDEX_SCRIPT_TIMEOUT_SEC`（制限時間の秒数。小数を含む）を加える。制限時間は、書き込みの API の応答の上限までの残りと `script_timeout_sec` の短い方にする'
-    missing: '`on_conflict` を記載して `command` が無いときは `sources[{番号}].direct_commit.on_conflict.command` の違反にし、起動時の検証でその配信元を配信しない'
-    reload: reload
-    visibility: user
-  - key: direct_commit.config
-    title: 配信元の設定の直コミットの許可
-    file: project-index.yaml
-    type: bool
-    required: false
-    description: '`true` のとき、書き込みの API がこの配信元の配信元の設定（`project-index.yaml`）を直コミットで書き換えることを許可する。端末の設定の `sources[].direct_commit.write_api_config` も `true` の配信元だけが書き換えられる。コマンドを持つキー（`validators`・`converters`・`generators`）と、許可と書き込む先を決めるキー（`direct_commit`・`worktrees`）の書き換えは、この値によらず断る。`true` のときは `direct_commit.kinds` を省略できる'
-    default: false（配信元の設定を書き込みの API で書き換えられない）
-    reload: reload
-    visibility: user
-  - key: sources[].direct_commit.write_api_config
-    title: 書き込みの API から配信元の設定を直コミットできるか
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: bool
-    required: false
-    description: '`true` のとき、作業場所を持たない書き込みの API（画面のサーバーからの要求）から、この配信元の配信元の設定を直コミットで書き換えられる。配信元の設定の `direct_commit.config` が `true` でない配信元では使用せず、警告を返却する。`config` が配信元のフォルダの `project-index.yaml` 1 つでない配信元でも、書き込みの API は断る'
-    default: false（書き込みの API から配信元の設定を書き換えられない）
-    reload: reload
-    visibility: user
-  - key: log_level
-    title: ログのレベル
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: "'DEBUG' | 'INFO' | 'WARNING' | 'ERROR' | 'CRITICAL'"
-    required: false
-    allowed: '`DEBUG`・`INFO`・`WARNING`・`ERROR`・`CRITICAL`。それ以外は端末の設定の違反にして起動を止める'
-    default: INFO
-    description: 出力するログのレベルの下限
-    env_var: PROJECT_INDEX_LOG_LEVEL
-    reload: restart
-    visibility: user
-  - key: validators[].input
-    title: 検査の入力
-    file: project-index.yaml
-    type: '`document` / `documents`'
-    required: false
-    description: '`documents` の行は、`write_docs`・`delete_docs`・書き込みの API の 1 回の呼び出しで検査する複数の文書を、検査のスクリプトの 1 回の起動へまとめて指定する（標準入力と標準出力は [文書の書き込み](id:IF-6) の制約「まとめての入力の標準入力」「まとめての入力の標準出力」）。`document` の行は、文書ごとに起動して標準入力に文書 1 件の YAML を指定する。`converters[]`・`generators[]` の行は持たない'
-    default: document（文書ごとに起動する）
-    missing: 文書ごとに起動する。`document`・`documents` 以外の値は `validators[{番号}].input` の違反にし、起動時の検証でその配信元を配信しない
-    reload: reload
-    visibility: user
-  - key: snapshot_max_gb
-    title: リビジョンの書き出しの容量の上限
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: float
-    required: false
-    default: '10'
-    allowed: 0 より大きい数
-    description: '`{state_dir}/snapshots` 全体の容量の上限（GB。1 GB = 1024^3 バイト）。起動時と書き出し時に合計（書き出しの途中の `{commit}.tmp` を含む）が超えていたら、今使用している書き出しと `{commit}.tmp` 以外を、最後に使用した時刻が早いものから上限以下になるまで削除する'
-    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_max_gb` の違反にする
-    reload: restart
-    visibility: user
-  - key: snapshot_retention_days
-    title: リビジョンの書き出しの期限
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: int
-    required: false
-    default: '7'
-    allowed: 1 以上の整数
-    description: 最後に使用してからこの日数を過ぎた commit の書き出しと `{commit}.tmp` を、起動時と書き出し時に削除する。commit の書き出しが無くなった repo のフォルダも削除する。最後に使用した時刻はフォルダの更新日時で決める
-    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_retention_days` の違反にする
-    reload: restart
-    visibility: user
-  - key: snapshot_keep
-    title: repo ごとに残すリビジョンの書き出しの数
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: int
-    required: false
-    default: '20'
-    allowed: 1 以上の整数
-    description: repo ごとに残す commit の書き出しの数。起動時と書き出し時に超えていたら、今使用している書き出し以外を最後に使用した時刻が早いものから削除する
-    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_keep` の違反にする
-    reload: restart
-    visibility: user
-  - key: cache_max_gb
-    title: キャッシュのメモリの上限
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: float
-    required: false
-    default: '2'
-    allowed: 0 より大きい数
-    description: 文書のキャッシュ全体が使用するメモリの上限（GB。1 GB = 1024^3 バイト）。超えたら、最も前に使用したワークツリー・配信元のリビジョン・日時・SQLite の表の行から上限以下になるまで破棄する。破棄したものは次の要求で再読み込みする
-    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `cache_max_gb` の違反にする
-    reload: restart
-    visibility: user
-    refs:
-      - to: NFR-1
-        item: requirements[キャッシュのメモリの上限]
-        type: references
-        when: 既定値の根拠と、上限を超えたときの扱いを確認する際に参照する。
   - key: version
     title: 設定のバージョン
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml・project-index.yaml
     type: str
     allowed: 整数の文字列
-    description: 設定を記載したときのスキーマのバージョン。端末の設定では必須で、配信元の設定では省略できる（省くと、サーバーが参照できるバージョンとして扱う）。扱いは補足「バージョンの比較」
+    description: 設定を記載したときのスキーマのバージョン。端末の設定では必須で、配信元の設定では省略できる（省くと、サーバーが参照できるバージョンとして扱う）。端末の設定では、サーバーが参照できるバージョンより新しい値を違反にして起動を止める。配信元の設定での扱いは補足「バージョンの比較」
     missing: 端末の設定に無い場合は、端末の設定の違反にして起動を止める
     reload: reload
     visibility: user
@@ -504,6 +309,34 @@ settings:
     description: 作業場所を持たない書き込みの API（画面のサーバーからの要求）から直コミットできる種類の ID の並び。配信元の設定の `direct_commit.kinds[]` に無い種類は使用せず、警告を返却する
     reload: reload
     visibility: user
+  - key: sources[].direct_commit.write_api_config
+    title: 書き込みの API から配信元の設定を直コミットできるか
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: bool
+    required: false
+    description: '`true` のとき、作業場所を持たない書き込みの API（画面のサーバーからの要求）から、この配信元の配信元の設定を直コミットで書き換えられる。配信元の設定の `direct_commit.config` が `true` でない配信元では使用せず、警告を返却する。`config` が配信元のフォルダの `project-index.yaml` 1 つでない配信元でも、書き込みの API は断る'
+    default: false（書き込みの API から配信元の設定を書き換えられない）
+    reload: reload
+    visibility: user
+  - key: sources[].direct_commit.on_conflict
+    title: 衝突したときのスクリプト
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: obj
+    required: false
+    description: 画面のサーバーからの直コミット（書き込みの API）が衝突して修正をブランチに残した後に、その配信元で実行するスクリプト。端末の設定のファイルにだけ記載できる。端末の設定の API は取得の応答に含めず、保存・1 行の追加・1 行の変更で受け取ったら断り、保存の後もファイルの値を残す
+    missing: 衝突したときはブランチを残すだけで、スクリプトを実行しない
+    reload: reload
+    visibility: user
+  - key: sources[].direct_commit.on_conflict.command
+    title: 衝突したときに実行するコマンド
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: list[str]
+    required: true
+    allowed: 1 要素以上。先頭は絶対パスか PATH にあるコマンド
+    description: '`on_conflict` を記載したときに実行するコマンドと引数の並び。シェルを経由せずに実行し、クローン本体を作業ディレクトリにする。環境変数 `PROJECT_INDEX_SOURCE`（配信元の ID）・`PROJECT_INDEX_CONFLICT_BRANCH`（残したブランチ）・`PROJECT_INDEX_CONFLICT_COMMIT`（残したコミットの SHA）・`PROJECT_INDEX_BASE_COMMIT`・`PROJECT_INDEX_TARGET_BRANCH`（コミットするブランチ）・`PROJECT_INDEX_COMMIT_MESSAGE`・`PROJECT_INDEX_SCRIPT_TIMEOUT_SEC`（制限時間の秒数。小数を含む）を加える。制限時間は、書き込みの API の応答の上限までの残りと `script_timeout_sec` の短い方にする'
+    missing: '`on_conflict` を記載して `command` が無いときは `sources[{番号}].direct_commit.on_conflict.command` の違反にし、起動時の検証でその配信元を配信しない'
+    reload: reload
+    visibility: user
   - key: sources[].storage
     title: 読み書きの方法
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -540,6 +373,17 @@ settings:
     description: 起動時の検証の失敗と警告などのログを書くフォルダ。出力の書式は補足「ログ」
     reload: restart
     visibility: user
+  - key: log_level
+    title: ログのレベル
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: "'DEBUG' | 'INFO' | 'WARNING' | 'ERROR' | 'CRITICAL'"
+    required: false
+    allowed: '`DEBUG`・`INFO`・`WARNING`・`ERROR`・`CRITICAL`。それ以外は端末の設定の違反にして起動を止める'
+    default: INFO
+    description: 出力するログのレベルの下限
+    env_var: PROJECT_INDEX_LOG_LEVEL
+    reload: restart
+    visibility: user
   - key: seen_retention_days
     title: 返却済みの記録の保持日数
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -550,6 +394,55 @@ settings:
     description: この日数を過ぎた会話キーの記録を消す
     reload: restart
     visibility: user
+  - key: snapshot_max_gb
+    title: リビジョンの書き出しの容量の上限
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: float
+    required: false
+    default: '10'
+    allowed: 0 より大きい数
+    description: '`{state_dir}/snapshots` 全体の容量の上限（GB。1 GB = 1024^3 バイト）。起動時と書き出し時に合計（書き出しの途中の `{commit}.tmp` を含む）が超えていたら、今使用している書き出しと `{commit}.tmp` 以外を、最後に使用した時刻が早いものから上限以下になるまで削除する'
+    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_max_gb` の違反にする
+    reload: restart
+    visibility: user
+  - key: snapshot_retention_days
+    title: リビジョンの書き出しの期限
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: int
+    required: false
+    default: '7'
+    allowed: 1 以上の整数
+    description: 最後に使用してからこの日数を過ぎた commit の書き出しと `{commit}.tmp` を、起動時と書き出し時に削除する。commit の書き出しが無くなった repo のフォルダも削除する。最後に使用した時刻はフォルダの更新日時で決める
+    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_retention_days` の違反にする
+    reload: restart
+    visibility: user
+  - key: snapshot_keep
+    title: repo ごとに残すリビジョンの書き出しの数
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: int
+    required: false
+    default: '20'
+    allowed: 1 以上の整数
+    description: repo ごとに残す commit の書き出しの数。起動時と書き出し時に超えていたら、今使用している書き出し以外を最後に使用した時刻が早いものから削除する
+    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_keep` の違反にする
+    reload: restart
+    visibility: user
+  - key: cache_max_gb
+    title: キャッシュのメモリの上限
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: float
+    required: false
+    default: '2'
+    allowed: 0 より大きい数
+    description: 文書のキャッシュ全体が使用するメモリの上限（GB。1 GB = 1024^3 バイト）。超えたら、最も前に使用したワークツリー・配信元のリビジョン・日時・SQLite の表の行から上限以下になるまで破棄する。破棄したものは次の要求で再読み込みする
+    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `cache_max_gb` の違反にする
+    reload: restart
+    visibility: user
+    refs:
+      - to: NFR-1
+        item: requirements[キャッシュのメモリの上限]
+        type: references
+        when: 既定値の根拠と、上限を超えたときの扱いを確認する際に参照する。
   - key: script_timeout_sec
     title: スクリプトの制限時間
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -779,6 +672,15 @@ settings:
     description: '`false` にすると、その種類の本文（`body_file` の本文のファイル）の直コミットを断り、メタデータのみを許可する。本文のファイルが書き換わる・作られる・移る・削除される直コミットは違反にする'
     reload: reload
     visibility: user
+  - key: direct_commit.config
+    title: 配信元の設定の直コミットの許可
+    file: project-index.yaml
+    type: bool
+    required: false
+    description: '`true` のとき、書き込みの API がこの配信元の配信元の設定（`project-index.yaml`）を直コミットで書き換えることを許可する。端末の設定の `sources[].direct_commit.write_api_config` も `true` の配信元だけが書き換えられる。コマンドを持つキー（`validators`・`converters`・`generators`）と、許可と書き込む先を決めるキー（`direct_commit`・`worktrees`）の書き換えは、この値によらず断る。`true` のときは `direct_commit.kinds` を省略できる'
+    default: false（配信元の設定を書き込みの API で書き換えられない）
+    reload: reload
+    visibility: user
   - key: documents[].id
     title: 文書の行の ID
     file: project-index.yaml
@@ -830,7 +732,7 @@ settings:
     type: str | {source, path, ref}
     required: true
     description: 'この行の文書を検査するスキーマ。スキーマの `title` が種類の名前になる。`records` を持つ行はファイル全体のスキーマを指す。文字列は配信元の直下からの相対パス。オブジェクト（`{source: knowledge, path: schemas/note.schema.yaml, ref: v1.4.0}`）は、端末の設定の `sources` の ID が `source` の配信元のリポジトリの、リビジョン `ref`（タグ・commit）の `path` を参照し、スキーマの中の `$ref` も同じリビジョンで解く。参照先が検証で外れていても、端末の設定に行があれば参照する。`sqlite` を持つ行は記載しない'
-    missing: 参照先の配信元が端末の設定に無い・Git のリポジトリでない、`ref` を解けない、`path` が無い場合は `documents[{番号}].schema` の違反にする
+    missing: '`sqlite` を持たない行では `documents[{番号}].schema` の違反にし、その配信元を配信しない。参照先を解けない場合（参照先の配信元が端末の設定に無い・Git のリポジトリでない、`ref` を解けない、`path` が無い）は、同じ違反にしてその行のみを除外し、ほかの行を配信する'
     reload: reload
     visibility: user
   - key: documents[].validators[]
@@ -929,6 +831,277 @@ settings:
     required: false
     description: 行の全文書のメタデータの `alias_type` になる値。列から参照した値より優先する。`alias_type` を持つ行の文書のエイリアスのキーは、起動時と `check_project` で alias-inject のスキーマ（取り込んだバージョンは `check_project` の結果に出る）に照合し、違反した文書は警告して用語の検索とツールチップから外す
     missing: 行の文書の `aliases` を、用語の検索・`list_match_words`・alias-inject の照合に使用しない
+    reload: reload
+    visibility: user
+  - key: documents[].sqlite
+    title: SQLite の表
+    file: project-index.yaml
+    type: obj
+    required: false
+    description: この行の文書を、SQLite の表かビューの 1 行 1 件で読み取り専用で配信する。記載した行は `paths[]`・`exclude[]`・`schema`・`records`・`body_file`・`converter`・`validators[]`・`after_write[]`・`writable` を持てず、`write_docs`・`delete_docs`・書き込みの API はこの行の種類への操作を断る。`list_changes` の対象にしない
+    missing: 記載しない行は、今までどおり `paths[]` のファイルから文書を集める
+    reload: reload
+    visibility: user
+  - key: documents[].sqlite.file
+    title: SQLite のファイル
+    file: project-index.yaml
+    type: str
+    required: true
+    description: データベースのファイルの、配信元のフォルダからの相対パス。`worktree`・`ref` の指定によらず、配信元のフォルダ（Git の配信元はクローン本体）のファイルを読み取り専用で開く
+    missing: '`documents[{番号}].sqlite.file` の違反にする。ファイルが無い・開けないときは、その行だけ配信せず `describe(warnings: full)` の注意と `check_project` の違反で通知し（引数なしの `describe()` は、作業中の配信元の件数のみを出す）、ほかの行の配信は続ける'
+    reload: reload
+    visibility: user
+  - key: documents[].sqlite.table
+    title: 表かビュー
+    file: project-index.yaml
+    type: str
+    required: true
+    description: 配信する表か SQL のビューの名前。共通のキー `id` に対応する列の値が文書の ID になり、値が重なる行は最初の行だけを配信して警告する
+    missing: '`documents[{番号}].sqlite.table` の違反にする。表かビューが無いときも同じ違反にし、その行だけ配信しない'
+    reload: reload
+    visibility: user
+  - key: documents[].sqlite.where
+    title: 配信する行の条件
+    file: project-index.yaml
+    type: str
+    required: false
+    description: SQL の `WHERE` 句の条件（`status != 'closed'` など）。該当する行だけを配信する。読み取り専用で開くため、書き込む文は実行できない
+    default: なし（全ての行）
+    reload: reload
+    visibility: user
+  - key: documents[].sqlite.order_by
+    title: 行の並び
+    file: project-index.yaml
+    type: str
+    required: false
+    description: SQL の `ORDER BY` 句の列と向き（`updated_at DESC` など）。`limit` を超えたときにどの行を配信するかを決める
+    default: 共通のキー `id` に対応する列の昇順
+    reload: reload
+    visibility: user
+  - key: documents[].sqlite.limit
+    title: 読み込む行の上限
+    file: project-index.yaml
+    type: int
+    required: false
+    allowed: 1 以上
+    description: '配信する行の数の上限。`where` に該当する行が上限を超えたときは `order_by` の先頭から上限までを配信し、配信しなかった行の数を `describe(warnings: full)` の注意と `check_project` の警告で通知する（引数なしの `describe()` は、作業中の配信元の件数のみを出す）'
+    default: '1000'
+    reload: reload
+    visibility: user
+  - key: documents[].sqlite.columns[]
+    title: 列の説明
+    file: project-index.yaml
+    type: list[obj]
+    required: true
+    description: '配信する列の並び。`describe(source, kind)` が種類のスキーマの代わりに返却し、`search_docs` の項目と `view: full` の本文はこの列だけを持つ。`metadata` の対応が指す列はここに記載する'
+    missing: '`documents[{番号}].sqlite.columns` の違反にする。表に無い列と、`metadata` が指すがここに無い列も違反にする'
+    reload: reload
+    visibility: user
+  - key: documents[].sqlite.columns[].name
+    title: 列名
+    file: project-index.yaml
+    type: str
+    required: true
+    description: 表かビューの列の名前
+    reload: reload
+    visibility: user
+  - key: documents[].sqlite.columns[].type
+    title: 列の型
+    file: project-index.yaml
+    type: '`text` / `integer` / `real` / `json`'
+    required: false
+    description: 列の値の読み方。`json` は JSON の文字列を配列・オブジェクトにして持ち、`tags`・`aliases` など配列の共通のキーに対応する列は `json` にする。JSON として読めない値の行は、その列を空にして警告する
+    default: text
+    reload: reload
+    visibility: user
+  - key: documents[].sqlite.columns[].description
+    title: 列の説明文
+    file: project-index.yaml
+    type: str
+    required: true
+    description: '`describe(source, kind)` が返却する列の意味'
+    reload: reload
+    visibility: user
+  - key: validators[].id
+    title: 検査の ID
+    file: project-index.yaml
+    type: str
+    required: true
+    description: 検査の主キー。`documents[].validators[]` から参照する
+    missing: '`validators[{番号}].id` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: validators[].run
+    title: 検査のコマンド
+    file: project-index.yaml
+    type: list[str]
+    required: true
+    allowed: 1 要素以上
+    description: 配信元のフォルダで実行するコマンド。標準入力に文書の YAML を受け、終了コードと標準出力の JSON（違反の一覧）で結果を返却する。コマンドの探し方は補足「スクリプトのコマンド」
+    missing: '`validators[{番号}].run` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: validators[].on
+    title: 検査の時点
+    file: project-index.yaml
+    type: list[`read` / `write` / `delete`]
+    required: false
+    default: '`[write]`'
+    description: '`read` は参照時に適用し、不合格は警告として返却する。`write` は書き込み時に適用し、不合格なら書き込まない。`delete` は `delete_docs` での削除時に適用し、不合格なら削除しない。`delete` では、環境変数 `PROJECT_INDEX_VALIDATE_ON` に `delete`、`PROJECT_INDEX_DELETE_IDS` に同じ呼び出しで削除する全ての文書の `id` を 1 行に 1 件指定する'
+    reload: reload
+    visibility: user
+  - key: validators[].input
+    title: 検査の入力
+    file: project-index.yaml
+    type: '`document` / `documents`'
+    required: false
+    description: '`documents` の行は、`write_docs`・`delete_docs`・書き込みの API の 1 回の呼び出しで検査する複数の文書を、検査のスクリプトの 1 回の起動へまとめて指定する（標準入力と標準出力は [文書の書き込み](id:IF-6) の制約「まとめての入力の標準入力」「まとめての入力の標準出力」）。`document` の行は、文書ごとに起動して標準入力に文書 1 件の YAML を指定する。`converters[]`・`generators[]` の行は持たない'
+    default: document（文書ごとに起動する）
+    missing: 文書ごとに起動する。`document`・`documents` 以外の値は `validators[{番号}].input` の違反にし、起動時の検証でその配信元を配信しない
+    reload: reload
+    visibility: user
+  - key: converters[].id
+    title: 変換の ID
+    file: project-index.yaml
+    type: str
+    required: true
+    description: 変換の主キー。`documents[].converter` から参照する
+    missing: '`converters[{番号}].id` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: converters[].run
+    title: 変換のコマンド
+    file: project-index.yaml
+    type: list[str]
+    required: true
+    allowed: 1 要素以上
+    description: 標準入力に文書の YAML を受け、標準出力に Markdown を返却するコマンド。文書の取得で Git の配信元を参照する場合（`ref` を指した場合と、省いて `default_ref` で参照する場合）は、環境変数 `PROJECT_INDEX_COMMIT` にそのリビジョンの commit の SHA を受け取り、`git show {commit}:{path}` でそのリビジョンの本文以外のファイルを参照できる。`disk` の配信元・Git 管理外の配信元と、`try_convert` では受け取らない
+    missing: '`converters[{番号}].run` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: converters[].cache
+    title: 変換の結果のキャッシュ
+    file: project-index.yaml
+    type: bool
+    required: false
+    default: 'true'
+    description: '`false` の行の変換は、変換の結果のキャッシュを参照も保存もせず、文書を開くたびにスクリプトを実行する。本文の外部のファイルを参照する変換で使用する。`validators[]`・`generators[]` の行は持たない'
+    reload: reload
+    visibility: user
+  - key: generators[].id
+    title: 生成の ID
+    file: project-index.yaml
+    type: str
+    required: true
+    description: 生成の主キー。`documents[].after_write[]` から参照する
+    missing: '`generators[{番号}].id` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: generators[].run
+    title: 生成のコマンド
+    file: project-index.yaml
+    type: list[str]
+    required: true
+    allowed: 1 要素以上
+    description: 書き込んだ文書のパスを引数に受けるコマンド
+    missing: '`generators[{番号}].run` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: nav.tabs[]
+    title: 画面のタブ
+    file: project-index.yaml
+    type: list[obj]
+    required: false
+    description: dev-docs の文書の画面の上部に並べるタブ。project-index は読み取り API の配信元の設定でこの値を返却し、管理の MCP の `write_nav` で書き換える
+    missing: "文書の行ごとにタブを作り、`auto: {document: 行の id, group_by: '@folder'}` でフォルダごとにグループ化する"
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].title
+    title: タブの名前
+    file: project-index.yaml
+    type: str
+    required: true
+    description: タブに出す名前
+    missing: '`nav.tabs[{番号}].title` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[]
+    title: サイドバーの項目
+    file: project-index.yaml
+    type: list[obj]
+    required: true
+    description: サイドバーの項目の並び。1 要素は `group`・`page`・`auto` のどれかを持つ
+    missing: '`nav.tabs[{番号}].items` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].group
+    title: サイドバーの見出し
+    file: project-index.yaml
+    type: str
+    required: false
+    description: 子の `items[]` を持つ見出し。入れ子にできる
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].page
+    title: ページの文書
+    file: project-index.yaml
+    type: str
+    required: false
+    description: 1 ファイルのみの行は `documents[].id`、複数ファイルの行の 1 つは `{行の id}/{文書の ID}`。同じタブで `page`（`group` の中を含む）が指す文書は、`auto` の結果から除く
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].auto
+    title: 文書の自動の並び
+    file: project-index.yaml
+    type: obj
+    required: false
+    description: 文書の行の文書をページとして並べる
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].auto.document
+    title: 並べる文書の行
+    file: project-index.yaml
+    type: str
+    required: false
+    default: 全ての行
+    description: 並べる文書の行の ID（`documents[].id`）
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].auto.group_by
+    title: グループにする項目
+    file: project-index.yaml
+    type: str
+    required: false
+    default: グループにしない
+    description: 項目のパス（`tags.lang`・`kind` など）か `'@folder'`。`'@folder'` は、行の `paths` の glob のワイルドカードより前のフォルダを起点に、フォルダごとの入れ子の group にする。各フォルダの `index.yaml` の文書を先頭に並べ、起点の直下の文書は group に入れない。管理用の YAML の行の文書は、本文のファイル（`body_file` が指すファイル）のパスのフォルダごとの group にする。この場合の起点は、`auto` が並べる同じ行の文書の全てに共通する最も深いフォルダで、本文のファイルを持たない文書は group に入れない
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].auto.folder_depth
+    title: グループの階層数の上限
+    file: project-index.yaml
+    type: int
+    required: false
+    default: 制限しない
+    allowed: 1 以上の整数
+    description: "`group_by` が `'@folder'` の場合に、起点から数えて作る group の入れ子の階層数の上限。上限より深いフォルダの文書は、上限の階層の group に入れる"
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].auto.filter
+    title: 並べる文書の条件
+    file: project-index.yaml
+    type: obj
+    required: false
+    default: 対象の文書を全て並べる
+    description: '`auto` で並べる文書を絞る条件。`search_docs` の `filter` と同じ書式（`and`・`or`・`not` の入れ子）。項目には、行のスキーマの項目と共通のキーに加えて、行の `metadata` で対応付けたキー（`category` など）を指定できる。どの文書にも該当しない場合は、起動時と `check_project` が警告する。書式の誤りは、そのタブを空にして違反として返却する'
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].title
+    title: サイドバーの名前の上書き
+    file: project-index.yaml
+    type: str
+    required: false
+    default: 文書の名前
+    description: サイドバーに出す名前
     reload: reload
     visibility: user
   - key: files[]
@@ -1031,176 +1204,4 @@ settings:
     required: false
     description: '`project-index checkpoint` が記録する確認の時点。Git の配信元は `commit` と `reviewed`、Git 管理外は `checked_at` を持つ'
     reload: immediate
-    visibility: user
-  - key: validators[].id
-    title: 検査の ID
-    file: project-index.yaml
-    type: str
-    required: true
-    description: 検査の主キー。`documents[].validators[]` から参照する
-    missing: '`validators[{番号}].id` の違反にし、その配信元を配信しない'
-    reload: reload
-    visibility: user
-  - key: validators[].run
-    title: 検査のコマンド
-    file: project-index.yaml
-    type: list[str]
-    required: true
-    allowed: 1 要素以上
-    description: 配信元のフォルダで実行するコマンド。標準入力に文書の YAML を受け、終了コードと標準出力の JSON（違反の一覧）で結果を返却する。コマンドの探し方は補足「スクリプトのコマンド」
-    missing: '`validators[{番号}].run` の違反にし、その配信元を配信しない'
-    reload: reload
-    visibility: user
-  - key: validators[].on
-    title: 検査の時点
-    file: project-index.yaml
-    type: list[`read` / `write` / `delete`]
-    required: false
-    default: '`[write]`'
-    description: '`read` は参照時に適用し、不合格は警告として返却する。`write` は書き込み時に適用し、不合格なら書き込まない。`delete` は `delete_docs` での削除時に適用し、不合格なら削除しない。`delete` では、環境変数 `PROJECT_INDEX_VALIDATE_ON` に `delete`、`PROJECT_INDEX_DELETE_IDS` に同じ呼び出しで削除する全ての文書の `id` を 1 行に 1 件指定する'
-    reload: reload
-    visibility: user
-  - key: converters[].id
-    title: 変換の ID
-    file: project-index.yaml
-    type: str
-    required: true
-    description: 変換の主キー。`documents[].converter` から参照する
-    missing: '`converters[{番号}].id` の違反にし、その配信元を配信しない'
-    reload: reload
-    visibility: user
-  - key: converters[].run
-    title: 変換のコマンド
-    file: project-index.yaml
-    type: list[str]
-    required: true
-    allowed: 1 要素以上
-    description: 標準入力に文書の YAML を受け、標準出力に Markdown を返却するコマンド。文書の取得で Git の配信元を参照する場合（`ref` を指した場合と、省いて `default_ref` で参照する場合）は、環境変数 `PROJECT_INDEX_COMMIT` にそのリビジョンの commit の SHA を受け取り、`git show {commit}:{path}` でそのリビジョンの本文以外のファイルを参照できる。`disk` の配信元・Git 管理外の配信元と、`try_convert` では受け取らない
-    missing: '`converters[{番号}].run` の違反にし、その配信元を配信しない'
-    reload: reload
-    visibility: user
-  - key: converters[].cache
-    title: 変換の結果のキャッシュ
-    file: project-index.yaml
-    type: bool
-    required: false
-    default: 'true'
-    description: '`false` の行の変換は、変換の結果のキャッシュを参照も保存もせず、文書を開くたびにスクリプトを実行する。本文の外部のファイルを参照する変換で使用する。`validators[]`・`generators[]` の行は持たない'
-    reload: reload
-    visibility: user
-  - key: generators[].id
-    title: 生成の ID
-    file: project-index.yaml
-    type: str
-    required: true
-    description: 生成の主キー。`documents[].after_write[]` から参照する
-    missing: '`generators[{番号}].id` の違反にし、その配信元を配信しない'
-    reload: reload
-    visibility: user
-  - key: generators[].run
-    title: 生成のコマンド
-    file: project-index.yaml
-    type: list[str]
-    required: true
-    allowed: 1 要素以上
-    description: 書き込んだ文書のパスを引数に受けるコマンド
-    missing: '`generators[{番号}].run` の違反にし、その配信元を配信しない'
-    reload: reload
-    visibility: user
-  - key: nav.tabs[]
-    title: 画面のタブ
-    file: project-index.yaml
-    type: list[obj]
-    required: false
-    description: dev-docs の文書の画面の上部に並べるタブ。project-index は読み取り API の配信元の設定でこの値を返却し、管理の MCP の `write_nav` で書き換える
-    missing: "文書の行ごとにタブを作り、`auto: {document: 行の id, group_by: '@folder'}` でフォルダごとにグループ化する"
-    reload: reload
-    visibility: user
-  - key: nav.tabs[].title
-    title: タブの名前
-    file: project-index.yaml
-    type: str
-    required: true
-    description: タブに出す名前
-    missing: '`nav.tabs[{番号}].title` の違反にする'
-    reload: reload
-    visibility: user
-  - key: nav.tabs[].items[]
-    title: サイドバーの項目
-    file: project-index.yaml
-    type: list[obj]
-    required: true
-    description: サイドバーの項目の並び。1 要素は `group`・`page`・`auto` のどれかを持つ
-    missing: '`nav.tabs[{番号}].items` の違反にする'
-    reload: reload
-    visibility: user
-  - key: nav.tabs[].items[].group
-    title: サイドバーの見出し
-    file: project-index.yaml
-    type: str
-    required: false
-    description: 子の `items[]` を持つ見出し。入れ子にできる
-    reload: reload
-    visibility: user
-  - key: nav.tabs[].items[].page
-    title: ページの文書
-    file: project-index.yaml
-    type: str
-    required: false
-    description: 1 ファイルのみの行は `documents[].id`、複数ファイルの行の 1 つは `{行の id}/{文書の ID}`。同じタブで `page`（`group` の中を含む）が指す文書は、`auto` の結果から除く
-    reload: reload
-    visibility: user
-  - key: nav.tabs[].items[].title
-    title: サイドバーの名前の上書き
-    file: project-index.yaml
-    type: str
-    required: false
-    default: 文書の名前
-    description: サイドバーに出す名前
-    reload: reload
-    visibility: user
-  - key: nav.tabs[].items[].auto
-    title: 文書の自動の並び
-    file: project-index.yaml
-    type: obj
-    required: false
-    description: 文書の行の文書をページとして並べる
-    reload: reload
-    visibility: user
-  - key: nav.tabs[].items[].auto.document
-    title: 並べる文書の行
-    file: project-index.yaml
-    type: str
-    required: false
-    default: 全ての行
-    description: 並べる文書の行の ID（`documents[].id`）
-    reload: reload
-    visibility: user
-  - key: nav.tabs[].items[].auto.group_by
-    title: グループにする項目
-    file: project-index.yaml
-    type: str
-    required: false
-    default: グループにしない
-    description: 項目のパス（`tags.lang`・`kind` など）か `'@folder'`。`'@folder'` は、行の `paths` の glob のワイルドカードより前のフォルダを起点に、フォルダごとの入れ子の group にする。各フォルダの `index.yaml` の文書を先頭に並べ、起点の直下の文書は group に入れない。管理用の YAML の行の文書は、本文のファイル（`body_file` が指すファイル）のパスのフォルダごとの group にする。この場合の起点は、`auto` が並べる同じ行の文書の全てに共通する最も深いフォルダで、本文のファイルを持たない文書は group に入れない
-    reload: reload
-    visibility: user
-  - key: nav.tabs[].items[].auto.folder_depth
-    title: グループの階層数の上限
-    file: project-index.yaml
-    type: int
-    required: false
-    default: 制限しない
-    allowed: 1 以上の整数
-    description: "`group_by` が `'@folder'` の場合に、起点から数えて作る group の入れ子の階層数の上限。上限より深いフォルダの文書は、上限の階層の group に入れる"
-    reload: reload
-    visibility: user
-  - key: nav.tabs[].items[].auto.filter
-    title: 並べる文書の条件
-    file: project-index.yaml
-    type: obj
-    required: false
-    default: 対象の文書を全て並べる
-    description: '`auto` で並べる文書を絞る条件。`search_docs` の `filter` と同じ書式（`and`・`or`・`not` の入れ子）。項目には、行のスキーマの項目と共通のキーに加えて、行の `metadata` で対応付けたキー（`category` など）を指定できる。どの文書にも該当しない場合は、起動時と `check_project` が警告する。書式の誤りは、そのタブを空にして違反として返却する'
-    reload: reload
     visibility: user
