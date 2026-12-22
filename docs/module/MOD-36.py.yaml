@@ -441,5 +441,6 @@ notes:
     | `npm`・`mdmark` の子プロセスの実行 | 子プロセス・run・subprocess・timeout | `shared/child_process.py` の `run_script` | 既存を使用する。制限時間を超えたときに、`npm` が起動した子のプロセスも止める |
     | `_run_tool` | 実行・失敗・UpdateFailedError | `_run`（`git`・`uv` の実行） | 別に新規作成する。`_run` は失敗を ERROR のログに出して更新を止める処理で、更新を続ける `npm`・`mdmark` に広げると分岐用の引数が増える |
     | `_find_mdmark_mismatch` | 一致・比較・mismatch・配置先 | 無し | 別に新規作成する |
+    | `VERSION_UNAVAILABLE` | 取得できません・unavailable | 無し | 別に新規作成する。2 つの CLI の理由で同じ表記にする |
     | `_mdmark_version` | version・バージョン・mdmark | `shared/version.py`（project-index のバージョン）・`integrations/mdmark.py`（`check --text -` の点検） | 別に新規作成する。入力と出力がどちらとも違う |
 visibility: internal
