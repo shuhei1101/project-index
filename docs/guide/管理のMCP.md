@@ -198,7 +198,7 @@ http://127.0.0.1:8786/ project-index 0.2.0（pid 4242・commit 5b7054a）
 | `commit` | str | `git pull --ff-only` の後のクローンの HEAD |
 | `mdmark` | dict | mdmark の CLI を入れ直した結果。`PATH` に mdmark の CLI が無いときは持たない |
 | `mdmark.ref` | str | 入れた mdmark の参照（端末の設定の `mdmark_ref`） |
-| `mdmark.reinstalled` | bool | `npm install -g` が成功し、npm グローバル配置先と `PATH` の mdmark の CLI のバージョンが一致したか |
+| `mdmark.reinstalled` | bool | `npm install -g` が成功し、npm グローバル配置先と `PATH` の mdmark の CLI が同じファイルか、バージョンが一致したか |
 | `mdmark.error` | str | 入れ直せなかった理由。`reinstalled: true` のときは持たない |
 
 `migration_needed: true` のときは、`project-index migrate` を実行してから `restart` を呼びます。

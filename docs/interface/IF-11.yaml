@@ -27,7 +27,7 @@ flows:
         T-->>G: migrate --plan
         T->>N: install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop
         T->>N: prefix -g
-        T->>T: npm グローバル配置先と PATH の mdmark --version を比べる（一致）
+        T->>T: npm グローバル配置先と PATH の mdmark が同じファイルかを確認する（同じ）
         T-->>C: updated・migration_needed: false・restarting・mdmark
         T->>T: 起動し直す
       ```
@@ -304,7 +304,8 @@ flows:
         T-->>G: migrate --plan
         T->>N: install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop
         T->>N: prefix -g
-        T->>T: npm グローバル配置先と PATH の mdmark --version を比べる（違う）
+        T->>T: npm グローバル配置先と PATH の mdmark が同じファイルかを確認する（違う）
+        T->>T: 2 つの mdmark --version を比べる（違う）
         T-->>C: updated・restarting・mdmark（reinstalled: false・error）
         T->>T: 起動し直す
       ```
@@ -316,6 +317,75 @@ flows:
       - '`h/mdmark` は変わらない'
       - 起動し直した後の `status` の `version` が新しいバージョン
     test: test_normal_when_mdmark_shadowed
+  - name: 正常系（--version を持たない mdmark に固定している）
+    summary: '`--version` を持たないバージョンへ入れ直しても、npm グローバル配置先と `PATH` の CLI が同じファイルなら成功にする'
+    setup:
+      - name: Mock
+        description: 正常系と同じ配置の `npm` と `mdmark`。`npm` の `install -g` は、`p/bin/mdmark` を `--version` で終了コード 1 で終わるスクリプトへ書き換える
+      - name: 上流
+        description: 正常系と同じ
+      - name: 端末の設定
+        description: '`mdmark_ref` にタグを記載した端末の設定'
+        notes: '`mdmark_ref: v0.13.0`'
+    flow: |-
+      <!-- map: {"title": "正常系（--version を持たない mdmark に固定している）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as update
+        participant G as project-index のクローン
+        participant N as npm
+
+        C->>T: 引数なし
+        T->>G: git pull --ff-only・uv sync
+        T-->>G: migrate --plan
+        T->>N: install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0
+        T->>N: prefix -g
+        T->>T: npm グローバル配置先と PATH の mdmark が同じファイルかを確認する（同じ）
+        T-->>C: updated・restarting・mdmark（reinstalled: true）
+        T->>T: 起動し直す
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`updated: true`・`restarting: true`'
+      - '`mdmark` が `{"ref": "v0.13.0", "reinstalled": true}`（`error` を持たない）'
+    test: test_normal_when_mdmark_version_unsupported
+  - name: 正常系（使用される mdmark の CLI のバージョンを取得できない）
+    summary: '`PATH` で使用される CLI が違うファイルで、`--version` が失敗すれば、理由を応答に入れて更新と再起動を続ける'
+    setup:
+      - name: Mock
+        description: 正常系と同じ `npm` のスクリプトと、`--version` で終了コード 1 で終わる `mdmark` のスクリプトを配置した一時フォルダ h
+        notes: h を `PATH` で `p/bin` より先に配置する
+      - name: 上流
+        description: 正常系と同じ
+    flow: |-
+      <!-- map: {"title": "正常系（使用される mdmark の CLI のバージョンを取得できない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as update
+        participant G as project-index のクローン
+        participant N as npm
+
+        C->>T: 引数なし
+        T->>G: git pull --ff-only・uv sync
+        T-->>G: migrate --plan
+        T->>N: install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop
+        T->>N: prefix -g
+        T->>T: npm グローバル配置先と PATH の mdmark が同じファイルかを確認する（違う）
+        T->>T: 2 つの mdmark --version を比べる（PATH の CLI が失敗）
+        T-->>C: updated・restarting・mdmark（reinstalled: false・error）
+        T->>T: 起動し直す
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError` ではなく、`updated: true`・`restarting: true`'
+      - '`mdmark.reinstalled` が `false` で、`error` に `p/bin/mdmark` と `h/mdmark` のパスと、`h/mdmark` のバージョンを取得できなかったことが入る'
+    test: test_normal_when_mdmark_version_unavailable
 lead: クローンを `git pull --ff-only` と `uv sync` で更新して再起動する管理の MCP の `update` の入出力を定め、`update` を修正するときに参照する。
 tags:
   - name: topic:サーバー
@@ -370,10 +440,10 @@ response:
     example: develop
   - name: mdmark.reinstalled
     type: bool
-    description: '`npm install -g` が終了コード 0 で終わり、npm グローバル配置先の `mdmark` と `PATH` で使用される `mdmark` の `--version` が一致したか'
+    description: '`npm install -g` が終了コード 0 で終わり、npm グローバル配置先の `mdmark` と `PATH` で使用される `mdmark` が同じファイルか、`--version` が一致したか'
   - name: mdmark.error
     type: str | None
-    description: 入れ直せなかったときの、実行したコマンドと標準エラーの末尾（`npm` が見つからない・制限時間を超えたときはその旨。`--version` が一致しないときは、2 つの `mdmark` のパスとバージョン）
+    description: 入れ直せなかったときの、実行したコマンドと標準エラーの末尾（`npm` が見つからない・制限時間を超えたときはその旨。違うファイルで `--version` が一致しないときは、2 つの `mdmark` のパスとバージョン（取得できなかったバージョンはその旨））
     notes: '`reinstalled: true` のときはキーを持たない'
   - name: previous_commit
     type: str | None
@@ -418,7 +488,7 @@ constraints:
     constraint: '`git pull --ff-only` の後のクローンの HEAD（`commit`）を、稼働中のプロセスが起動した時点のクローンの HEAD（`previous_commit`）と比べ、違えば `uv sync` と `migrate --plan` を実行して、移し替えが要らなければ起動し直す。取り込む commit が無いのに起動し直すときは、`previous_commit` と `commit` を INFO のログに出す。`previous_commit` が `null` のときは、`updated` が `true` のときだけ起動し直す'
     notes: マージの後のローカルの最新化でクローンが先に fast-forward されていても、稼働中のプロセスへ新しいコードを効かせるため
   - item: mdmark の CLI の入れ直しの成否
-    constraint: '`npm install -g` が終了コード 0 で終わった後、`{npm prefix -g の出力}/bin/mdmark` と、`PATH` で見つかる `mdmark` の `--version` の標準出力を比べ、一致するときだけ `mdmark.reinstalled` を `true` にする。一致しないときと、`npm prefix -g`・`--version` のどれかが失敗したときは、理由を `mdmark.error` に入れて更新と再起動を続ける。`PATH` で見つかる `mdmark` は書き換えない'
-    notes: '`mdmark --version` は配布物を作成した元の commit を返却するため、`mdmark_ref` とは比べない。`npm prefix -g` と `--version` のタイムアウトはそれぞれ 5 秒（停止の検知のみが役割のため、実測の最大 0.49 秒の 10 倍から導いた値）'
+    constraint: '`npm install -g` が終了コード 0 で終わった後、`{npm prefix -g の出力}/bin/mdmark` と、`PATH` で見つかる `mdmark` が、シンボリックリンクを解いて同じファイルを指すかを確認する。同じファイルなら、`--version` を実行せずに `mdmark.reinstalled` を `true` にする。違うファイルなら、2 つの `--version` の標準出力を比べ、一致するときだけ `true` にする。`npm prefix -g` が失敗したとき・配置先に `mdmark` が無いとき・違うファイルで `--version` が一致しないか失敗したときは、理由を `mdmark.error` に入れて更新と再起動を続ける。`PATH` で見つかる `mdmark` は書き換えない'
+    notes: '`mdmark --version` は配布物を作成した元の commit を返却するため、`mdmark_ref` とは比べない。`--version` は v0.14.0 より前の CLI に無いため、同じファイルなら実行しない。`npm prefix -g` と `--version` のタイムアウトはそれぞれ 5 秒（停止の検知のみが役割のため、実測の最大 0.49 秒の 10 倍から導いた値）'
 test_file: tests/integration/server/test_update.py
 visibility: internal
