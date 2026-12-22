@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import tempfile
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
@@ -53,7 +54,8 @@ def _script_folders(
         if not item.startswith(("-", "/"))
     ]
     return {
-        PurePosixPath(relative).parent.as_posix()
+        # PoC: フォルダ全体ではなく、指すファイルだけを取り出す
+        relative if os.environ.get("POC_STORE") else PurePosixPath(relative).parent.as_posix()
         for relative in relatives
         if read_file_at(repo, commit, relative) is not None
     }

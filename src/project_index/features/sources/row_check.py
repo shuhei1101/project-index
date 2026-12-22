@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
+import os
+import sqlite3
 import threading
 from typing import TYPE_CHECKING, cast
 
@@ -125,6 +128,34 @@ _checked: dict[str, str | None] = {}
 _checked_lock = threading.Lock()
 
 
+def _database() -> sqlite3.Connection | None:
+    """PoC: 検査の結果の保存先を開く（保存しない構成なら `None`）。"""
+    path = os.environ.get("POC_STORE")
+    if not path:
+        return None
+    connection = sqlite3.connect(f"{path}.checks", timeout=30, isolation_level=None)
+    connection.execute("CREATE TABLE IF NOT EXISTS checks(key TEXT PRIMARY KEY, rule TEXT)")
+    return connection
+
+
+def _saved(key: str) -> tuple[bool, str | None]:
+    """保存した検査の結果を返す。"""
+    connection = _database()
+    if connection is None:
+        return False, None
+    with contextlib.closing(connection):
+        row = connection.execute("SELECT rule FROM checks WHERE key = ?", (key,)).fetchone()
+    return (False, None) if row is None else (True, row[0])
+
+
+def _save(key: str, rule: str | None) -> None:
+    """検査の結果を保存する。"""
+    connection = _database()
+    if connection is not None:
+        with contextlib.closing(connection):
+            connection.execute("INSERT OR REPLACE INTO checks VALUES (?, ?)", (key, rule))
+
+
 def _check_schema(key_path: str, schema: object) -> Violation | None:
     """スキーマが JSON Schema（Draft 2020-12）として正しいかを確かめる（同じ内容の結果は使い回す）。"""
     text = json.dumps(
@@ -134,6 +165,9 @@ def _check_schema(key_path: str, schema: object) -> Violation | None:
     with _checked_lock:
         found = key in _checked
         rule = _checked.get(key)
+    # PoC: 前の起動までに検査した結果を引く
+    if not found:
+        found, rule = _saved(key)
     # 初めての内容: メタスキーマで検査して結果を記録する
     if not found:
         rule = None
@@ -144,4 +178,5 @@ def _check_schema(key_path: str, schema: object) -> Violation | None:
             rule = f"スキーマが正しくありません: {error.message}"
         with _checked_lock:
             _checked[key] = rule
+        _save(key, rule)
     return None if rule is None else Violation(path=key_path, rule=rule)
