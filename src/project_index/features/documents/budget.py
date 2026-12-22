@@ -45,6 +45,11 @@ def document_weight(document: Document) -> int:
     return size + DOCUMENT_BYTES + (int(size * BODY_FACTOR) if document.body_path is None else 0)
 
 
+def _rss() -> int:
+    with open("/proc/self/statm", encoding="ascii") as statm:
+        return int(statm.read().split()[1]) * 4096
+
+
 class CacheBudget:
     """単位（ワークツリー・配信元のリビジョン・日時）ごとの大きさを持ち、上限を超えたら使用した順に破棄する。"""
 
@@ -101,6 +106,11 @@ class CacheBudget:
         with self._lock:
             self._units.pop(unit, None)
             self._units[unit] = (size, drop)
+        if self._evict_shared():
+            self._pending.set()
+
+    def _evict_shared(self) -> bool:
+        """上限以下になるまで、最も前に使用した単位から破棄する（破棄したら真）。"""
         dropped = False
         while True:
             with self._lock:
@@ -111,23 +121,26 @@ class CacheBudget:
             action()
             dropped = True
             self.evicted += 1
-        if dropped:
-            self._pending.set()
+        return dropped
 
     def _trim_loop(self) -> None:
         libc = ctypes.CDLL("libc.so.6")
         while True:
-            self._pending.wait()
+            pending = self._pending.wait(TRIM_INTERVAL_SEC)
             self._pending.clear()
+            # 破棄が無くても、RSS が上限を超えていれば返却と上限の決め直しを行う
+            over = FEEDBACK and _rss() > START_RSS_BYTES + (self.limit or 0)
+            if not pending and not over:
+                continue
             started = time.perf_counter()
             libc.malloc_trim(0)
             self.trim_sec = max(self.trim_sec, time.perf_counter() - started)
             self.trims += 1
             if FEEDBACK and self.limit is not None:
-                with open("/proc/self/statm", encoding="ascii") as statm:
-                    rss = int(statm.read().split()[1]) * 4096
-                outside = max(0, rss - START_RSS_BYTES - self._total)
+                outside = max(0, _rss() - START_RSS_BYTES - self._total)
                 self.max_bytes = max(self.limit // 4, self.limit - outside)
+                if SHARE and self._evict_shared():
+                    libc.malloc_trim(0)
             time.sleep(TRIM_INTERVAL_SEC)
 
     def report(self) -> dict[str, object]:
