@@ -72,7 +72,7 @@ requirements:
     value: '50'
     unit: 件
     overflow: 50 件を超える要求は `InvalidArgumentError` で断り、何も書かない
-    rationale: 1 回の書き込み・削除で配信元の排他を握る時間と、検査の実行の時間を抑えるため。`write_docs` の `operations`・`delete_docs` の `targets` の件数の上限。dev-docs の値をそのまま移す
+    rationale: 1 回の書き込み・削除で配信元の排他を握る時間と、検査の実行の時間を抑えるため。`write_docs` の `operations`・`delete_docs` の `targets` の件数の上限。書き込みの API の件数の上限は別の項目で定める。dev-docs の値をそのまま移す
   - id: NFR-8
     name: 起動から接続を受け付けるまでの時間
     english_name: listen_start_time
@@ -268,7 +268,7 @@ requirements:
         notes: 実測が無いため、小さなリポジトリの取得の見込み。測って p99.9 で差し替える
       - part: 戻しと応答の組み立て
         value: '3'
-        notes: コミットの取り消しと書き込んだファイルの戻しは手元の git だけで終わる
+        notes: コミットの取り消しと書き込んだファイルの戻しは手元の git だけで終わる。書き込みの API の件数の上限 1,000 件でも、git の呼び出しをまとめて収める（aituber の PoC の実測は、新規 1,000 件の取り消しが約 0.5 秒。既存のファイルを戻す場合は実装の後に測る）
       - part: アプリの決定値
         value: '8'
         notes: 5 + 3
@@ -381,37 +381,37 @@ requirements:
     name: 書き込みの API の応答の上限
     english_name: write_api_response_limit
     category: 可用性
-    external_constraint: dev-docs の画面のサーバーが project-index への問い合わせを打ち切る制限時間 45 秒
+    external_constraint: 書き込みの API の呼び出し側が応答を待つ制限時間。aituber は 60 秒、dev-docs の画面のサーバーは 72 秒
     source_kind: 外部 API の制限
-    source: https://github.com/shuhei1101/dev-docs/blob/develop/docs/nonfunctional/NFR-155-1.yaml（非機能要件『project-index への問い合わせの制限時間』）
-    value: '36'
+    source: aituber の設定 `project_index.request_timeout_sec`（https://github.com/shuhei1101/aituber/blob/develop/config/defaults.yaml）と、dev-docs の非機能要件『project-index の書き込みの API の待ち』（https://github.com/shuhei1101/dev-docs/blob/develop/docs/nonfunctional/NFR-155-1.yaml）
+    value: '48'
     unit: 秒
     measurement: 衝突したときのスクリプトに、制限時間より長く待つスクリプトを指定して衝突する要求を送信し、応答までの時間と `conflict.script.timedOut` を測る
     breakdown:
       - part: 外側の待ち
-        value: '45'
-        notes: dev-docs の画面のサーバーの `PROJECT_INDEX_TIMEOUT_SEC`
+        value: '60'
+        notes: 呼び出し側の待ちのうち最も短い aituber の `project_index.request_timeout_sec`。dev-docs の `PROJECT_INDEX_WRITE_TIMEOUT_SEC` は 72 秒
       - part: 安全率
         value: 20%
         notes: 文書の MCP の応答の上限と同じく、要求の送受信と端末の負荷の分を差し引く
       - part: アプリの決定値
-        value: '36'
-        notes: 45 × 0.8
-    rationale: 衝突したときのスクリプトは任意の時間がかかるため、応答の上限を外側の待ちにして、スクリプトの制限時間を上限までの残りの時間で決める（規約『資源の値の決め方』の入れ子の待ち）。dev-docs の制限時間を変えたら合わせて再決定する
+        value: '48'
+        notes: 60 × 0.8
+    rationale: 衝突したときのスクリプトは任意の時間がかかるため、応答の上限を外側の待ちにして、スクリプトの制限時間を上限までの残りの時間で決める（規約『資源の値の決め方』の入れ子の待ち）。外側の待ちは、書き込みの API を呼ぶ側の待ちのうち最も短いものにする。dev-docs か aituber の待ちを変えたら合わせて再決定する
     overflow: 'スクリプトを上限までの残りの時間で止め、ブランチを残したまま `conflict.script.timedOut: true` を返却する'
   - id: NFR-23
     name: 書き込みの API の書き込みの期限
     english_name: write_api_write_deadline
     category: 可用性
-    external_constraint: 書き込みの API の応答の上限 36 秒
+    external_constraint: 書き込みの API の応答の上限 48 秒
     source_kind: 外部 API の制限
     source: NFR-1#requirements[書き込みの API の応答の上限]
-    value: '20'
+    value: '32'
     unit: 秒
     measurement: 期限より長く待つ検査のスクリプトを持つ種類へ書き込みの API を送信し、応答までの時間と、ファイルが書き換わっていないことを測る
     breakdown:
       - part: 外側の待ち
-        value: '36'
+        value: '48'
         notes: 書き込みの API の応答の上限
       - part: 取り込みとプッシュの所要時間の余裕
         value: '8'
@@ -423,9 +423,9 @@ requirements:
         value: '5'
         notes: 直コミットのプッシュの所要時間
       - part: アプリの決定値
-        value: '20'
-        notes: 36 − (8 + 3 + 5)
-    rationale: 書き込みの API は画面のサーバーから呼ばれるため、文書の MCP の応答の上限から導いた書き込みの期限ではなく、書き込みの API の応答の上限から、期限の後に要る取り込みとプッシュの余裕・生成とコミット・プッシュを差し引いて導く（規約『資源の値の決め方』の入れ子の待ち）。衝突したときの一時のワークツリーでの検査のやり直しと書き込みの開始もこの期限の中に収める。端末の設定では変えられない固定の値にし、端末の設定の `write_deadline_sec` は文書の MCP の書き込みにだけ使用する。外側の待ち（dev-docs の制限時間）を変えたら合わせて再決定する
+        value: '32'
+        notes: 48 − (8 + 3 + 5)
+    rationale: 書き込みの API は画面のサーバーから呼ばれるため、文書の MCP の応答の上限から導いた書き込みの期限ではなく、書き込みの API の応答の上限から、期限の後に要る取り込みとプッシュの余裕・生成とコミット・プッシュを差し引いて導く（規約『資源の値の決め方』の入れ子の待ち）。衝突したときの一時のワークツリーでの検査のやり直しと書き込みの開始もこの期限の中に収める。件数の上限 1,000 件の書き始めまでの実測（最大 13.31 秒）に 50% の余裕を加えた 20.0 秒が収まる。端末の設定では変えられない固定の値にし、端末の設定の `write_deadline_sec` は文書の MCP の書き込みにだけ使用する。外側の待ち（呼び出し側の制限時間）を変えたら合わせて再決定する
     overflow: 期限を過ぎたら、ファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する
   - id: NFR-24
     name: 書き込みの後の通知の判定の実行スロットの数
@@ -514,5 +514,27 @@ requirements:
         notes: 1 回目 / 2 回目。最大 1.77 倍（8 commit）。commit の書き出しは 0 回。同じ端末で全配信元のプロセスが再読み込み中の 1 回は 2.17 倍（0.061 秒 / 0.028 秒）
     rationale: 1 回目に増えるのは、commit のファイルの一覧と、文書・本文・種類のスキーマのファイルの blob の読み込みと、候補のファイルに絞ったファイルの日時のみで、2 回目の取得と同じ桁に収まる。端末の負荷で秒数が揺れるため、同じプロセスで続けて測った 2 回目に対する比で決める
     overflow: 超えても止めない。dev-docs の画面の表示が遅れる
+  - id: NFR-27
+    name: 書き込みの API の 1 回の操作の件数の上限
+    english_name: write_api_operations_max
+    category: 性能
+    external_constraint: 書き込みの API の書き込みの期限 32 秒と応答の上限 48 秒
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/project-index/issues/407
+    value: '1000'
+    unit: 件
+    overflow: '`writes` と `deletes` の合計が 1,000 件を超える要求は `InvalidArgumentError` で断り、何も書かない。1,000 件までの要求が期限を過ぎたら、ファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する'
+    measurement: 一時の配信元とリモートに対して稼働中のサーバーとは別のプロセスで、1,000 件の `create` と `replace`（`content`）を 3 回ずつ送信し、書き始めまでとプッシュの終了までの所要時間の最大、同じ配信元へのほかの書き込みが待つ時間、RSS の最大値を測る。GitHub との通信の時間は、aituber の PoC の実測（`fetch` 1.94 秒・1,000 件のプッシュ 3.55 秒）を加える
+    breakdown:
+      - part: 書き始めまで
+        value: 20.0 秒
+        notes: aituber の PoC の実測の最大 13.31 秒（登録。処理の短縮の後）× 1.5。書き込みの期限 32 秒に収まる
+      - part: プッシュの終了まで
+        value: 27.6 秒
+        notes: aituber の PoC の実測の最大 18.40 秒（登録。処理の短縮の後）× 1.5。応答の上限 48 秒 − 余裕 8 秒の 40 秒に収まる
+      - part: アプリの決定値
+        value: '1000'
+        notes: 要望の件数。どちらの時間も収まる
+    rationale: aituber が最大 1,000 件規模のアセットを 1 回の要求・1 つのコミットで登録・修正するための要望の件数。50% の余裕を加えても書き込みの期限と応答の上限に収まるため、そのまま上限にする。実測は 3 回ずつで、実装の後に測って差し替える。収まることを保証する操作は [画面のサーバーからの直コミットの書き込み](id:IF-38) の制約「期限に収まる件数」のとおり。1,000 件の処理の間は同じ配信元の排他を握り続けるため、ほかの書き込みが期限を過ぎる場合がある（同じく制約「ほかの書き込みの待ち」）。`write_docs`・`delete_docs` は 50 件（1 回の操作の件数の上限）のままにする
 id: NFR-1
 visibility: internal
