@@ -1848,7 +1848,7 @@ def test_error_when_unexpected(
     env = make_server(source)
     _put_git(
         tmp_path / "bin",
-        'for arg in "$@"; do [ "$arg" = archive ] && { echo "fatal: archive failed" >&2; exit 128; }; done',
+        'for arg in "$@"; do [ "$arg" = ls-tree ] && { echo "fatal: ls-tree failed" >&2; exit 128; }; done',
         monkeypatch,
     )
     caplog.set_level(logging.ERROR)
@@ -1858,8 +1858,8 @@ def test_error_when_unexpected(
     # 検証
     assert result.is_error is True
     assert result.text.startswith("UnexpectedError: GitError:")
-    assert "git archive" in result.text
-    assert "fatal: archive failed" in result.text
+    assert "ls-tree" in result.text
+    assert "fatal: ls-tree failed" in result.text
     assert not result.text.startswith("Error executing tool")
     assert "ツールの処理に失敗した（search_docs）" in caplog.text
     assert "Traceback" in caplog.text

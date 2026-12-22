@@ -9,6 +9,7 @@ from ruamel.yaml import YAML
 
 from project_index.features.documents import file_cache as file_cache_module
 from project_index.features.documents import loader as loader_module
+from project_index.features.documents import parse_reader as parse_reader_module
 from project_index.features.documents import revision_cache as revision_cache_module
 from project_index.features.documents.sync import check_sync
 from project_index.features.search.exclusion import search_exclude_violations
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
     import pytest
 
     from project_index.features.access.types import Target
+    from project_index.features.documents.parsed import ParsedFileKey
     from project_index.features.sources.config_check import ReadRef
     from project_index.features.sources.types import DocumentTable
     from project_index.shared.errors import Violation
@@ -338,7 +340,7 @@ def test_normal_when_background_check_running(
     release = threading.Event()
     reads: list[float] = []
     real_list_documents = route_module.list_documents
-    real_load_file = loader_module.load_file
+    real_parse_text = parse_reader_module.parse_text
 
     def held_list_documents(target: Target, **kwargs: object) -> object:
         # sample の一覧だけを、合図まで応答の最中に保つ
@@ -347,15 +349,16 @@ def test_normal_when_background_check_running(
             release.wait(timeout=BACKGROUND_WAIT_SEC)
         return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
 
-    def recorded_load_file(root: Path, path: str, table: DocumentTable, **kwargs: object) -> object:
-        # 裏の検査が large の文書のファイルを読み込んだ時刻を記録する
-        if threading.current_thread().name == CHECK_THREAD and kwargs["source_id"] == "large":
+    def recorded_parse_text(
+        text: str, key: ParsedFileKey, *args: object, **kwargs: object
+    ) -> object:
+        # 裏の検査が large の文書のファイルを解析した時刻を記録する
+        if threading.current_thread().name == CHECK_THREAD and key.source_id == "large":
             reads.append(time.perf_counter())
-        return cast("Callable[..., object]", real_load_file)(root, path, table, **kwargs)
+        return cast("Callable[..., object]", real_parse_text)(text, key, *args, **kwargs)
 
     monkeypatch.setattr(route_module, "list_documents", held_list_documents)
-    for module in (file_cache_module, revision_cache_module):
-        monkeypatch.setattr(module, "load_file", recorded_load_file)
+    monkeypatch.setattr(parse_reader_module, "parse_text", recorded_parse_text)
     # large を先に並べ、起動の直後の裏の検査で先に検査させる
     env = make_server(large, make_source("sample", main_files(), branch="main"))
     # sample の default_ref の裏の書き出しを済ませ、応答の最中に休むのを裏の検査だけにする

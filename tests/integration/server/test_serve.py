@@ -1488,7 +1488,7 @@ def test_normal_when_background_export_times_out(
     time_out_archive: Callable[..., list[str]],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """裏の書き出しが上限で止まっても配信を続け、文書の取得は書き出さずに返し、次の単語での検索が書き出し直す（正常系）。"""
+    """裏の書き出しが上限で止まっても配信を続け、文書の取得と単語での検索は、書き出さずに結果を返却する（正常系）。"""
     # 準備
     sample = make_source("sample")
     commit = run_git(sample.folder, "rev-parse", "develop").strip()
@@ -1503,7 +1503,6 @@ def test_normal_when_background_export_times_out(
     document = env.client.get("/sources/sample/docs/docs/doc-1.yaml")
     exported_after_document = _exported(caplog)
     found = env.client.get("/sources/sample/search", params={"q": "文書"})
-    exported_after_search = _exported(caplog)
     response = env.client.get("/sources/sample/docs")
     # 検証
     stopped = [r.getMessage() for r in caplog.records if STOPPED_LINE in r.getMessage()]
@@ -1519,10 +1518,8 @@ def test_normal_when_background_export_times_out(
     assert document.status_code == 200
     assert exported_after_document == []
     assert found.status_code == 200
-    assert len(exported_after_search) == 1
-    assert commit in exported_after_search[0]
     assert response.status_code == 200
-    assert _exported(caplog) == exported_after_search
+    assert _exported(caplog) == []
 
 
 def test_normal_when_disk_storage(

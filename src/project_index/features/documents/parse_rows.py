@@ -131,12 +131,15 @@ def to_insert(item: ParsedBody | ParsedDocument | ParsedFile) -> RowInsert:
 def insert_row(connection: sqlite3.Connection, insert: RowInsert, now: int) -> int:
     """1 件を保存して行の番号を返却する（同じ鍵の行があれば、値を変えずにその番号）。"""
     unique = insert.columns[0]
+    # 文字列のまま指定すると、共有する本文の文字列が UTF-8 の複製を持ち続けるため、バイト列で指定する
+    marks = ["CAST(? AS TEXT)" if isinstance(value, str) else "?" for value in insert.values]
+    values = [v.encode("utf-8") if isinstance(v, str) else v for v in insert.values]
     row = cast(
         "tuple[int] | None",
         connection.execute(
             f"INSERT INTO {insert.table}({', '.join(insert.columns)}, last_used_at)"  # noqa: S608
-            f" VALUES (?, ?, ?, ?) ON CONFLICT({unique}) DO NOTHING RETURNING id",
-            (*insert.values, now),
+            f" VALUES ({', '.join(marks)}, ?) ON CONFLICT({unique}) DO NOTHING RETURNING id",
+            (*values, now),
         ).fetchone(),
     )
     if row is None:

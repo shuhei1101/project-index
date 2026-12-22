@@ -865,7 +865,7 @@ flows:
     summary: '`ProjectIndexError` でない例外を、例外の型と内容を持つ `isError` の応答にする'
     setup:
       - name: Mock
-        description: 'project-index を起動する環境の `PATH` の先頭に、`archive` の呼び出しだけ標準エラーに `fatal: archive failed` を出して 128 で終わる `git` のスクリプトを配置する'
+        description: 'project-index を起動する環境の `PATH` の先頭に、`ls-tree` の呼び出しのみ標準エラーに `fatal: ls-tree failed` を出して 128 で終わる `git` のスクリプトを配置する'
       - name: 入力
         description: '`ref` に sample の 1 つ前の commit、`view: summary`'
     flow: |-
@@ -877,16 +877,16 @@ flows:
         participant T as search_docs
 
         C->>T: ref: 1 つ前の commit
-        T->>T: リビジョンの書き出しの git archive が 0 以外で終わる（GitError）
+        T->>T: commit のファイルの一覧の git ls-tree が 0 以外で終わる（GitError）
         T-->>C: isError（UnexpectedError・例外の型と内容）
       ```
 
       <!-- /map -->
     expected:
-      - '`isError: true` で、本文が `UnexpectedError: GitError:` で始まり、失敗した git のコマンド（`git archive`）と標準エラーの `fatal: archive failed` を含む'
+      - '`isError: true` で、本文が `UnexpectedError: GitError:` で始まり、失敗した git のコマンド（`ls-tree`）と標準エラーの `fatal: ls-tree failed` を含む'
       - 応答が `Error executing tool` で始まらない
       - サーバーのログに `ツールの処理に失敗した（search_docs）` と例外のトレースバックが残る
-      - 続けての `ref` を省いた `search_docs` は文書を返却する
+      - 続けての、フォルダを指して `ref` を省いた `search_docs` は文書を返却する
     test: test_error_when_unexpected
   - name: 正常系（disk の配信元をワークツリーの作業場所から引く）
     summary: disk の配信元はワークツリーに読み替えず、登録したフォルダの文書と文書の日時を返す
