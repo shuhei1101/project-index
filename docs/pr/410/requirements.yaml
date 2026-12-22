@@ -23,11 +23,15 @@ docs:
   - page: docs/interface/IF-38.yaml
     new: false
     change: 書き込みの API の件数の上限 1,000 件・期限に収まる保証の範囲・プッシュが断られた後のやり直しが期限を過ぎた場合の扱い・ほかの書き込みが待つ場合の扱いを制約に追加し、1,000 件の正常系と、検査の不合格・件数の超過の異常系を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:55:41.844790+00:00'
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
     change: NFR-7 の対象を write_docs・delete_docs に限り、書き込みの API の件数の上限を追加する。NFR-22 の外側の待ちを dev-docs 72 秒・aituber 60 秒に修正し、応答の上限と NFR-23 の書き込みの期限を再導出する。NFR-15 に 1,000 件の計測値を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:55:41.844790+00:00'
   - page: docs/module/MOD-183.py.yaml
     new: false
     change: 書き込みの期限と応答の上限の値を変更する
