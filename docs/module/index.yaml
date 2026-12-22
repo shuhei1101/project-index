@@ -500,3 +500,5 @@ items:
     summary: 配信元のファイルの中身の取得。
   - page: MOD-400-1.py.yaml
     summary: JSON Schema を検査の合否を変えずに 1 つに合わせる処理と、合わせたスキーマからの項目のスキーマの取得。
+  - page: MOD-419-1.py.yaml
+    summary: '`records` の配列へ追加する要素の保持と、ファイル全体の内容への 1 回でのまとめ。'

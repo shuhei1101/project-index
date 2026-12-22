@@ -188,6 +188,7 @@ notes:
     | [op_create.py](id:MOD-248)・[op_update.py](id:MOD-249)・[op_rename.py](id:MOD-252)・[op_replace_text.py](id:MOD-253) | `op` ごとの適用 |
     | [rename_plan.py](id:MOD-250)・[rename_referrers.py](id:MOD-251) | `rename` の計画と参照元の書き換え |
     | [session.py](id:MOD-244)・[document_check.py](id:MOD-245)・[body.py](id:MOD-247)・[owners.py](id:MOD-246) | 作業状態・検査と記録・本文のファイル・ファイルの持ち主の、`op` に共通の処理 |
+    | [record_appends.py](id:MOD-419-1) | `records` の配列へ追加する要素の保持と、ファイル全体の内容へのまとめ |
     | [delete_apply.py](id:MOD-255) | 削除の適用 |
     | [commit_target.py](id:MOD-256)・[commit_checks.py](id:MOD-257)・[commit_run.py](id:MOD-258) | `write_docs`・`delete_docs` の直コミット |
     | [commit_documents.py](id:MOD-261)・[commit_documents_apply.py](id:MOD-259)・[commit_documents_run.py](id:MOD-260) | 書き込みの API の直コミット |

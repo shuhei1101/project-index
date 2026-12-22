@@ -262,6 +262,13 @@ functions:
         default: None
         passing: keyword
         description: '`body_file` の本文を読む関数（`root` からのパスを受け、内容か、無ければ `None` を返す）。`None` は `root` のファイルを読む'
+      - name: first_index
+        title: 最初の要素の番号
+        type: int
+        required: false
+        default: '0'
+        passing: keyword
+        description: '`records` の配列の最初の要素の番号。配列の一部のみを持つ内容を指定する場合に、ファイル全体での番号を指定する。`record_index`・ID の `#{位置}`・`LoadProblem` の位置に使用する'
     returns:
       type: tuple[list[Document], list[LoadProblem]]
       description: 作った文書と、文書にできなかった理由
@@ -301,6 +308,12 @@ functions:
         condition: "`records: items`・`body_file: path` の行の `notes/index.yaml` が `items: [{path: a.md}, {title: b}, {path: ''}, {path: none.md}, {path: 3}]` で、`notes/a.md` だけを置く"
         mock: なし（`tmp_path`）
         expected: 文書は 3 件（`items[0]`・`items[1]`・`items[2]`）。`items[1]`・`items[2]` は `body_path` が `None`、`body` が要素を YAML に書き出した文字列、`id`・`metadata.name` が `notes/index.yaml#1`・`notes/index.yaml#2`、`version` が要素の『値のハッシュ』。`missing_body_file` の `LoadProblem` は `items[3]`・`items[4]` の 2 件
+      - name: test_documents_from_text_when_first_index
+        case: 正常
+        summary: 配列の一部の内容を、ファイル全体での番号で文書にする
+        condition: '`records: items` の行で、`items` が ID の列を持たない要素 1 件の内容に `first_index=5` を指定する'
+        mock: なし（`tmp_path`）
+        expected: 文書の `record_index` が 5、`id` が `{パス}#5`
   - name: unindexed_files
     title: 索引に無いファイル
     container: project_index/features/documents/loader.py

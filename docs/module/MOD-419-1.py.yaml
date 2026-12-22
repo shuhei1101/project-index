@@ -1,0 +1,262 @@
+id: MOD-419-1
+title: 索引のサーバー / 書き込み / record_appends.py
+lead: '`records` の配列へ追加する要素を操作の間で保持し、ファイル全体の内容へ 1 回でまとめる処理を受け持ち、書き込みの record_appends.py を修正するときに参照する。'
+visibility: internal
+test_files:
+  - tests/unit/project_index/features/write/test_record_appends.py
+data_models:
+  - name: RecordBase
+    title: 追加先の内容
+    container: project_index/features/write/record_appends.py
+    usecase: 書き込み
+    role: 値
+    summary: 要素を追加する前のファイルの、往復編集の読み込みの結果
+    description: '`@dataclass(frozen=True)`。'
+    properties:
+      - name: pending
+        title: 読み込んだ時点の書く予定の内容
+        type: str | None
+        description: '`WriteSession.pending` のそのファイルの値。`None` は作業ツリーのファイルから読み込んだことを表す。今の `pending` の値と同じオブジェクトでなければ、読み込みの結果を使用しない'
+      - name: source
+        title: ファイルの文字列
+        type: str
+        description: 読み込んだ文字列。ファイルが無ければ空の文字列
+      - name: file_map
+        title: 往復編集の内容
+        type: CommentedMap
+        description: '`load_roundtrip` の結果。要素を加えるのは『保持した要素のまとめ』のみで、加えた後は破棄する'
+classes:
+  - name: RecordAppends
+    title: 追加する要素の保持
+    container: project_index/features/write/record_appends.py
+    usecase: 書き込み
+    role: 値
+    summary: 検査に合格し、まだファイルの内容へまとめていない要素
+    description: '`@dataclass`。`WriteSession` が 1 つ持つ。'
+    kind: クラス
+    properties:
+      - name: elements
+        title: ファイルと配列 → 追加する要素
+        type: dict[tuple[str, str], tuple[YamlObject, ...]]
+        default: '{}'
+        description: （配信元の直下からのファイルのパス, 種類の行の `records`）→ 追加する順の要素。値を書き換えずに差し替えるため、控えは辞書のコピーで足りる
+      - name: bases
+        title: ファイル → 追加先の内容
+        type: dict[str, RecordBase]
+        default: '{}'
+        description: ファイルのパス → 追加先の内容。`snapshot`・`restore` の対象にしない（操作を取り消した後も読み込みの結果を使用する）
+    methods:
+      - name: has
+        title: 保持の有無
+        summary: ファイルへ追加する要素を保持しているか
+        kind: メソッド
+        scope: public
+        args:
+          - name: path
+            title: ファイルのパス
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのファイルのパス
+        returns:
+          type: bool
+          description: 保持していれば `True`
+      - name: drop
+        title: 保持の破棄
+        summary: ファイルへ追加する要素と、追加先の内容を破棄する
+        kind: メソッド
+        scope: public
+        args:
+          - name: path
+            title: ファイルのパス
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのファイルのパス
+        returns:
+          type: None
+          description: なし
+functions:
+  - name: records_of
+    title: records の配列
+    kind: 関数
+    container: project_index/features/write/record_appends.py
+    usecase: 書き込み
+    role: サービス
+    summary: ファイルの内容から `records` の配列を返却する
+    scope: public
+    args:
+      - name: file_map
+        title: ファイルの内容の辞書
+        type: CommentedMap
+        required: true
+        passing: positional
+        description: ファイルの内容の辞書
+      - name: records
+        title: '`records` のキー'
+        type: str
+        required: true
+        passing: positional
+        description: '`records` のキー'
+    returns:
+      type: list[object]
+      description: '`records` の配列。配列でなければ `RuntimeError` を送出する'
+  - name: next_record_index
+    title: 追加する要素の番号
+    kind: 関数
+    container: project_index/features/write/record_appends.py
+    usecase: 書き込み
+    role: サービス
+    summary: 次に追加する要素の、配列の中の番号を返却する
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: path
+        title: ファイルのパス
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の直下からのファイルのパス
+      - name: records
+        title: '`records` のキー'
+        type: str
+        required: true
+        passing: positional
+        description: 種類の行の `records`
+    returns:
+      type: int
+      description: 追加先の内容の配列の要素の数に、保持している要素の数を加えた値（0 始まりの番号）
+    process: |-
+      1. 追加先の内容（`bases`）を取得する。無い場合と、`pending` が今の `session.pending` の値と同じオブジェクトでない場合は、ファイルの文字列（無いファイルは空の文字列）を `load_roundtrip` で読み込んで記録する。読み込めない場合は `YamlLoadError` をそのまま送出する
+      2. 配列の要素の数（配列の項目が無いか値が無ければ 0。辞書でない要素も数える）と、同じファイルと配列の `elements` の数を合計する
+    unit_tests:
+      - name: test_next_record_index
+        case: 正常
+        summary: 読み込みは 1 回で、保持した要素を含めた番号を返却する
+        condition: 要素 2 件のファイルで、番号の取得と要素の追加を 3 回繰り返す
+        mock: '`load_roundtrip`（呼び出しを記録する）'
+        expected: 番号が 2・3・4 で、`load_roundtrip` の呼び出しが 1 回
+      - name: test_next_record_index_when_pending_changed
+        case: 正常
+        summary: 書く予定の内容が変わった場合は、再度読み込む
+        condition: 番号を取得した後、同じファイルの要素が 5 件の内容を `session.commit` で記録する
+        mock: なし
+        expected: 次の番号が 5
+      - name: test_next_record_index_when_restored
+        case: 正常
+        summary: 操作を取り消した後も、読み込みの結果を使用する
+        condition: 要素 2 件のファイルに 1 件を追加し、追加する前の控えへ `restore` する
+        mock: '`load_roundtrip`（呼び出しを記録する）'
+        expected: 番号が 2 に戻り、`load_roundtrip` の呼び出しは合計 1 回
+  - name: append_record
+    title: 要素の追加の記録
+    kind: 関数
+    container: project_index/features/write/record_appends.py
+    usecase: 書き込み
+    role: サービス
+    summary: 検査に合格した要素を保持し、その文書を今の文書に加える
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: records
+        title: '`records` のキー'
+        type: str
+        required: true
+        passing: positional
+        description: 種類の行の `records`
+      - name: element
+        title: 要素
+        type: YamlObject
+        required: true
+        passing: positional
+        description: 配列へ追加する要素
+      - name: document
+        title: 文書
+        type: Document
+        required: true
+        passing: positional
+        description: 要素から組み立てた文書。追加先のファイルは `document.path`
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `session.appends.elements` の同じファイルと配列の値を、末尾に要素を加えた値に差し替える
+      2. `session.docs` の末尾に文書を加え、`session.file_ids` の同じファイルと種類の並びに ID を加える（ファイルのほかの文書は再度組み立てない）
+  - name: merge_record_appends
+    title: 保持した要素のまとめ
+    kind: 関数
+    container: project_index/features/write/record_appends.py
+    usecase: 書き込み
+    role: サービス
+    summary: 保持した要素を加えたファイル全体の内容を、書く予定の内容にする
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: path
+        title: ファイルのパス
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の直下からのファイルのパス。要素を保持していない場合は何もしない
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. 追加先の内容を、[追加する要素の番号](id:MOD-419-1#functions[next_record_index]) の手順 1 と同じく取得する
+      2. ファイルの配列ごとに、保持した要素を順に末尾へ加える。配列の項目が無いか値が無ければ、空の配列を作ってから加える
+      3. `dump_roundtrip`（`original` は追加先の内容の `source`。空の文字列なら `None`）で文字列にし、`session.pending` に記録する
+      4. 保持した要素と追加先の内容を破棄する（`file_map` は要素を加えた後の内容になるため、再び使用しない）
+    unit_tests:
+      - name: test_merge_record_appends
+        case: 正常
+        summary: 1 件ずつ書き出した内容と同じになる
+        condition: parametrize で、字下げのある配列・字下げの無い配列・コメントの行と行末のコメント・フロー形式の値・後ろに別の項目がある配列・空の配列・配列の項目が無いファイル・無いファイルのそれぞれに 3 件を追加する
+        mock: なし
+        expected: '`pending` の内容が、1 件ごとに読み込みと書き出しを繰り返した場合の文字列（値で記載する）と同じ'
+      - name: test_merge_record_appends_when_comment_after_flow
+        case: 正常
+        summary: フロー形式の値の直後のコメントは、追加した要素の後ろに残る
+        condition: 'parametrize で、最後の要素が `tags: [x, y]` で終わり次の行がコメントのファイルと、`files: []` の次の行がコメントのファイルに 2 件を追加する'
+        mock: なし
+        expected: 追加した 2 件が続けて並び、コメントの行がその後ろに 1 行ある
+      - name: test_merge_record_appends_when_two_kinds
+        case: 正常
+        summary: 同じファイルの 2 つの配列への追加を、1 回の書き出しでまとめる
+        condition: 1 つのファイルの `items` と `terms` を持つ 2 つの種類へ 1 件ずつ追加する
+        mock: '`dump_roundtrip`（呼び出しを記録する）'
+        expected: どちらの配列にも要素が加わり、ファイル全体の `dump_roundtrip` の呼び出しが 1 回
+notes:
+  全体の処理の回数: ファイル全体の読み込みと書き出しは、要素の追加のみが続く間は、ファイルごとに 1 回ずつになる。同じファイルの全体の内容を要するほかの操作（`update`・`replace`・`rename`・`replace_text`・削除）が間に入ると、[ファイルの内容](id:MOD-244#classes[WriteSession].methods[text]) が保持した要素をまとめるため、入った回数の分増える。
+  コメントの位置: 配列の最後の値がフロー形式（空の配列 `[]` を含む）で、その直後にコメントの行があるファイルへ 2 件以上を追加すると、コメントは追加した全ての要素の後ろに残る。1 件ずつ書き出す場合は、追加した要素の間に残る。値・要素の順・ほかのコメントの位置は、どちらも同じになる。
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `RecordAppends`・`RecordBase` | append・pending・buffer・往復編集の保持 | [rename_referrers.py](id:MOD-251) の `_RecordsFile`（改名 1 件の中で、読み込みの結果と書き換えた要素を持つ） | 別に新規作成する。`_RecordsFile` は既存の要素を書き換え、操作をまたぐ保持と取り消しを扱わない |
+    | `next_record_index` | 要素の番号・末尾・record_index | `apply_create` の中の、書き出した文字列を再度読み込んで数える処理 | 既存の処理を置き換える |
+    | `append_record` | 記録・commit・file_ids | [内容の記録](id:MOD-244#classes[WriteSession].methods[commit]) | 別に新規作成する。`commit` はファイル全体の文字列を受け、同じファイルの文書を全て差し替える |
+    | `merge_record_appends` | 書き出し・finish_write・dump | [session.py](id:MOD-244) の `finish_write`（要素 1 件を置き換えて書き出す） | 別に新規作成する。書き出しには同じ `dump_roundtrip` を使用する |
+    | `records_of` | records の配列 | session.py の同名の関数 | 既存を使用する。session.py がこのファイルを import するため、循環しないようにこのファイルへ移動する |
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+  - name: action:追加
+  - name: topic:性能
+  - name: tool:ruamel.yaml

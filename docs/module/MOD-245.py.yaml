@@ -120,6 +120,85 @@ functions:
         mock: 文書の検査（偽物）
         expected: '`ValidationFailedError` で、違反のパスが分かれたキーを指す'
         exception: 検査の違反がある
+  - name: check_and_append
+    title: 検査と追加
+    kind: 関数
+    container: project_index/features/write/document_check.py
+    usecase: 書き込み
+    role: 検証
+    summary: '`records` の配列へ追加する要素のみを文書にして検査し、合格したら保持する（点検できなかった Markdown のキーも返却する）'
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: 文書の検査
+      - name: table
+        title: 種類の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: '`records` を持つ種類の行'
+      - name: path
+        title: 配信元の直下からのファイルのパス
+        type: str
+        required: true
+        passing: positional
+        description: 追加先の管理用の YAML
+      - name: element
+        title: 要素
+        type: YamlObject
+        required: true
+        passing: positional
+        description: 配列の末尾へ追加する要素
+      - name: bodies
+        title: 本文のファイルのパス → 本文
+        type: Mapping[str, str]
+        required: true
+        passing: keyword
+        description: 要素と一緒に作成する本文のファイル
+    returns:
+      type: tuple[Document, list[UncheckedKey]]
+      description: 追加した要素の文書と、点検できなかった Markdown のキー
+    process: |-
+      1. [追加する要素の番号](id:MOD-419-1#functions[next_record_index]) を取得する
+      2. 要素 1 件のみを `records` の配列に持つ内容を `dump_roundtrip` で文字列にし、`session.build`（`first_index` は手順 1 の番号）で文書にする。ファイル全体は読み込まない。作れない場合、`ValidationFailedError` を送出する
+      3. `path`・手順 2 の文字列・`bodies`・要素の番号のハッシュで、[検査と記録](id:MOD-245#functions[check_and_commit]) の手順 2〜4 と同じく検査する（`new=True`・`previous=None`）。値の無いフローのエントリは手順 2 の文字列のみを確認する（書き込む前のファイルには、追加する要素の配下のエントリが無い）
+      4. 違反があれば、スキーマの説明を添えて `ValidationFailedError` を送出する。無ければ、`bodies` を作業状態に記録し、[要素の追加の記録](id:MOD-419-1#functions[append_record]) で要素を保持して返却する
+    unit_tests:
+      - name: test_check_and_append
+        case: 正常
+        summary: 追加する要素のみを文書にし、ファイル全体から組み立てた文書と同じになる
+        condition: parametrize で、ID の列を持つ要素・持たない要素・本文のファイルを持つ要素を、要素 2 件のファイルへ追加する
+        mock: 文書の検査（違反なしを返却する偽物）
+        expected: 返却した文書の `id`・`record_index`（2）・`data`・`body`・`version`・`metadata` が、`session.text` の内容を文書にした 3 件目と同じ
+      - name: test_check_and_append_when_violation
+        case: 異常
+        summary: 違反がある要素を保持しない
+        condition: '`check` が違反 1 件を返却する'
+        mock: 文書の検査（偽物）
+        expected: '`ValidationFailedError`。`docs`・`bodies`・保持した要素が変わらない'
+        exception: 検査の違反がある
+      - name: test_check_and_append_when_same_input
+        case: 正常
+        summary: 同じ番号の同じ要素の検査の結果を使い回す
+        condition: 同じ要素を 2 回。間で `session.restore` で 1 回目の前の控えへ戻す
+        mock: 文書の検査（呼び出しを記録する偽物）
+        expected: '`check` が 1 回呼ばれ、2 回とも同じ文書を返却する'
+      - name: test_check_and_append_when_other_element_has_split_flow_key
+        case: 正常
+        summary: ほかの要素の分かれたフローのキーは、追加する要素の違反にしない
+        condition: '既にある要素が `{a: 1, b}` の値を持つファイルへ追加する'
+        mock: 文書の検査（偽物）
+        expected: 違反が無く、要素を保持する
 visibility: internal
 test_files:
   - tests/unit/project_index/features/write/test_document_check.py
@@ -128,3 +207,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 内部の関数 `_check_document` | 検査・点検・記録 | `check_and_commit` の中の処理 | `check_and_commit` の中の手順 3・4 を切り出す（同じ入力の結果があるときに飛ばすため） |
+    | `check_and_append` | 検査・記録・追加 | `check_and_commit`（ファイル全体の文字列を受け、全ての文書を組み立てる） | 別に新規作成する。広げると、全体か要素かを分ける引数が増える。文書の検査・結果の記録・違反の送出は、内部の関数を共用する |
