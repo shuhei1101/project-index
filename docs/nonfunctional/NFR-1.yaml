@@ -603,5 +603,59 @@ requirements:
     rationale: 規約『資源の値の決め方』が許容する誤タイムアウト率 0.1% に合わせる。届かなかった通知が次の書き込みで届くのは、同じセッションで同じファイルをもう一度書き込む場合に限られるため、緩めない。判定を索引のサーバーのプロセスのスレッドで動かすと、検索の計算のスレッド 12 本と重なる計測で 36 件のうち 2 件が 3 秒を超えたため、別のプロセスで動かす（同じ条件で最大 1.17 秒）
     measurement: 稼働中の記録の `post_write` の行のうち、結果が `cancelled` と `error` の行の合計の割合を出す。1,000 件以上の行で計算する
     overflow: 応答の前に切断された問い合わせと、判定が失敗した問い合わせの通知は、通知済みに記録せず、同じセッションで同じファイルを次に書き込んだ際に通知する。割合が決定値を超えた場合は、稼働中の記録の待ちと処理の時間から原因を調べ、判定の子プロセスの数を再計算する
+  - id: NFR-32
+    name: 解析結果の保存先の容量の上限
+    english_name: parse_store_max_size
+    category: 性能
+    external_constraint: PC のディスクを、複数の常駐サービスとリポジトリで共有する
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/project-index/pull/422#discussion_r5017468672
+    value: '5'
+    unit: GB
+    overflow: 最後に使用した日時が早い解析結果から、上限以下になるまで削除し、INFO のログに記録する。削除した解析結果は、次に使用するときに再び解析する。確認する時点は、起動時の裏の検査の終了後と、稼働中の記録の間隔ごと
+    measurement: 本番と同じ配信元の複製に対して稼働中のサーバーとは別のプロセスで、全ての配信元と、ai-monitor のワークツリー 30 個を読み込み、`parse-store.sqlite3` と `-wal` の大きさの合計を測る
+    breakdown:
+      - part: 試作の実測
+        value: 2.7 GB
+        notes: ai-monitor のワークツリー 30 個。管理用の YAML をファイル単位で保存した場合の値
+      - part: アプリの決定値
+        value: 5 GB
+        notes: 利用者の決定値。文書の値と本文を分けて保存するため、試作より小さくなる見込み。実装の工程で全ての配信元を計測して確認する
+    rationale: 上限に達すると、使用していない解析結果の削除と再解析が増えるため、試作の実測に余裕を加えた値にする。端末の設定の `parse_store_max_gb` で変えられる
+  - id: NFR-33
+    name: 検索の待ち時間
+    english_name: search_wait_time
+    category: 性能
+    external_constraint: AI Monitor のエージェントは、設計書・規約の参照のたびに検索の応答を待つ
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/project-index/pull/422#discussion_r5017465548
+    value: '3'
+    unit: 秒（90 パーセンタイル）
+    overflow: 超えても止めない。ワークツリーの読み込みが、読み込みを待つ上限までに終了しない場合は `WorktreeLoadingError` を返却する
+    measurement: エージェントの会話記録から `search_docs` の呼び出しと結果の時刻の差を集計し、反映後の 24 時間以上の期間の 90 パーセンタイルを求める
+    breakdown:
+      - part: 変更の前
+        value: 21.2 秒
+        notes: 2026-12-22 の約 13 時間の集計
+      - part: アプリの決定値
+        value: 3 秒
+        notes: 利用者の決定値
+    rationale: エージェントが実際に待つ時間で判定するため、サーバーの処理時間ではなく、呼び出し側の時刻の差を使用する。解析結果が保存先に無い最初の 1 回（導入と、保存の形式の変更の直後）は対象に含めない
+  - id: NFR-34
+    name: 書き込みの待ち時間
+    english_name: write_wait_time
+    category: 性能
+    external_constraint: AI Monitor のエージェントは、設計書の作成・修正のたびに書き込みの応答を待つ
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/project-index/pull/422#discussion_r5017465548
+    value: '10'
+    unit: 秒（90 パーセンタイル）
+    overflow: 超えても止めない。書き込みの期限を過ぎた場合は、何も書かずに `WriteDeadlineExceededError` を返却する
+    measurement: 検索の待ち時間と同じ集計を、`write_docs` で求める
+    breakdown:
+      - part: アプリの決定値
+        value: 10 秒
+        notes: 利用者の決定値。検査のスクリプトの実行を含むため、検索より長くする
+    rationale: 検索の待ち時間と同じく、呼び出し側の時刻の差で判定する。解析結果が保存先に無い最初の 1 回は対象に含めない
 id: NFR-1
 visibility: internal

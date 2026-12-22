@@ -91,11 +91,15 @@ docs:
   - page: docs/config/CFG-1.yaml
     new: false
     change: 状態のフォルダに保存した解析の結果を追加し、大きさの上限のキーを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
   - page: docs/architecture/ARCH-1.yaml
     new: false
     change: 状態のフォルダの用途に、保存した解析の結果を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
   - page: docs/library/LIB-10.yaml
     new: false
     change: SQLite への書き込みと、保存した文字列の照合（instr）の利用方法を追加する
@@ -103,7 +107,9 @@ docs:
   - page: docs/guide/設定.md
     new: false
     change: 端末の設定のキーの一覧に、保存した解析の結果の大きさの上限を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
   - page: docs/guide/文書のMCP.md
     new: false
     change: WorktreeLoadingError の説明を、変更後の発生の条件に修正する
@@ -115,7 +121,9 @@ docs:
   - page: project-index.yaml
     new: false
     change: データの設計書を配信する種類の行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
   - page: docs/module/MOD-113.yaml
     new: false
     change: 解析の結果の保存と読み込みを受け持つファイルの分担を追加する
@@ -194,6 +202,56 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T13:40:10.477713+00:00'
+  - page: docs/data/DATA-422-1.yaml
+    new: true
+    change: ファイルの解析結果の項目・鍵と、保存先の共通の決まりを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/data/DATA-422-2.yaml
+    new: true
+    change: 文書の解析結果の項目・鍵を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/data/DATA-422-3.yaml
+    new: true
+    change: 本文の項目・鍵を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/data/DATA-422-4.yaml
+    new: true
+    change: スキーマの検査結果の項目・鍵を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/data/index.yaml
+    new: true
+    change: データの設計書の目次を作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/index.yaml
+    new: false
+    change: データの設計書のフォルダの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/layout/LAY-73-1.yaml
+    new: false
+    change: データの設計書のフォルダを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/module/MOD-67.py.yaml
+    new: false
+    change: 端末の設定の型に、解析結果の保存先の容量の上限のキーを追加する
+    status: todo
+  - page: docs/module/MOD-64.py.yaml
+    new: false
+    change: 端末の設定の読み込みの単体テストに、解析結果の保存先の容量の上限のキーを追加する
+    status: todo
 scope_out:
   - item: Rust などへの書き直し
     reason: Issue で見送りと決めている。同じ内容を何度も解析する構造を修正すれば、重い処理は C で実装された SQLite に任せられる

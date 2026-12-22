@@ -1,0 +1,208 @@
+id: DATA-422-2
+visibility: internal
+title: 'データ: 文書の解析結果'
+lead: ファイル 1 つか管理用の YAML の要素 1 つから作る文書 1 件の、本文を除く値を定め、文書の項目の保存と検索の照合に使用する値を変えるときに参照する。
+datastore: SQLite
+fields:
+  - key: source_id
+    title: 配信元の ID
+    type: string
+    required: true
+    description: 文書を持つ配信元
+    example: ai-monitor
+  - key: path
+    title: ファイルのパス
+    type: string
+    required: true
+    description: 文書の値を持つファイルの、配信元の直下からのパス。`records` の種類は管理用の YAML のパス
+    example: src/files.yaml
+  - key: table_hash
+    title: 文書の行の定義のハッシュ
+    type: string
+    required: true
+    description: 『ファイルの解析結果』の同じキーと同じ値
+  - key: element_hash
+    title: 文書の値のハッシュ
+    type: string
+    required: true
+    description: 1 ファイル 1 文書の種類は、ファイルの内容の SHA。`records` の種類は、要素の値のハッシュ。要素の番号と、ほかの要素の内容は含めない
+    unique: '`source_id`・`path`・`table_hash` の組の中'
+  - key: document_id
+    title: 文書の ID
+    type: string
+    required: false
+    description: 共通のキー `id` に対応する項目の値。項目が無い文書は持たず、取得の時点でパスと要素の番号から決める
+    example: SC-1
+  - key: data
+    title: 文書の値
+    type: object
+    required: true
+    description: YAML から読み込んだ値。日付などの型を保つ
+  - key: metadata
+    title: 共通のメタデータ
+    type: object
+    required: true
+    description: '`table_hash` の行の `metadata` の対応で決めた、共通のキーの値'
+  - key: body_path
+    title: 本文のファイルのパス
+    type: string
+    required: false
+    description: 本文のファイルを指す要素のみが持つ、配信元の直下からのパス。本文のファイルの有無と内容は、取得の時点で確認する
+    example: src/project_index/main.py
+  - key: own_body_sha
+    title: 自身の本文の SHA
+    type: ref
+    required: false
+    description: '`body_path` を持たない文書のみが持つ、本文を指す値。本文は、1 ファイル 1 文書の種類ではファイルの内容、`records` の種類では要素を書き出した YAML'
+    ref: DATA-422-3#fields[content_sha]
+  - key: versions[]
+    title: バージョンの並び
+    type: array
+    required: true
+    description: 本文の内容ごとのバージョン。本文のファイルを持つ文書は、本文のみが変わってもバージョンが変わる
+  - key: versions[].body_sha
+    title: バージョンの本文の SHA
+    type: ref
+    required: true
+    description: バージョンを求めた本文
+    unique: 文書の中
+    ref: DATA-422-3#fields[content_sha]
+  - key: versions[].version
+    title: バージョン
+    type: string
+    required: true
+    description: '`search_docs` が返却し、`expected_version` と比べる値'
+    example: 69ada3
+  - key: match_text
+    title: 照合用の文字列
+    type: string
+    required: true
+    description: 検索の `*` が対象にする、文書の値の全ての文字列。検索と同じ正規化（NFKC と casefold）をして、検索する単語に含まれない文字で区切ってつなぐ
+  - key: last_used_at
+    title: 最終使用日時
+    type: datetime
+    required: true
+    description: この結果を最後に使用した日時
+keys:
+  - fields:
+      - source_id
+      - path
+      - table_hash
+      - element_hash
+lifecycle:
+  - key: （全体）
+    growth: 値の異なる文書ごとに 1 件。管理用の YAML の 1 行の変更では、その行の 1 件のみ増える
+    retention: 容量の上限を超えるまで
+    deletion: 物理削除。容量の上限を超えたら、最終使用日時が早いものから削除する
+  - key: versions[]
+    growth: 本文のファイルの内容ごとに 1 件
+    retention: 文書の解析結果と同じ
+    deletion: 文書の解析結果と同時に削除する
+usage:
+  - interface: IF-2
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-3
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-4
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-6
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-7
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-15
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-24
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-25
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-28
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+refs:
+  - to: DATA-422-1
+    type: references
+    when: 文書の並びと、保存先の共通の決まり（形式の番号・削除）を確認するときに参照する。
+  - to: SC-6
+    item: scenarios[正常シナリオ（内容が同じ文書を持つ別のワークツリーを指す）]
+    type: requires
+    when: 鍵を変えるときに、ワークツリーをまたぐ再利用の期待値を確認する。
+  - to: SC-7
+    item: scenarios[正常シナリオ（作った直後のワークツリーに書き込む）]
+    type: requires
+    when: 書き込みと同時の登録を変えるときに、書き込みの後の期待値を確認する。
+notes:
+  本文を分ける理由: 本文のファイルのみの変更で、管理用の YAML を再び解析せず、値と照合用の文字列も保存し直さないため。
+  名前とパス: |-
+    共通のキー `name` を持たない文書の名前は、ファイルか本文のファイルのパスから決まる。
+    パスを鍵に含めるため、改名したファイルの文書は別の結果になる。
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:データストア
+  - name: topic:キャッシュ
+  - name: topic:sqlite
+  - name: topic:メタデータ
+  - name: action:保存
+  - name: action:検索

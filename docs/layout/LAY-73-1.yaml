@@ -253,6 +253,14 @@ entries:
           - index.yaml
           - README.mark.md
           - files.yml
+      - type: folder
+        name: data
+        contents: データの構造
+        content_types:
+          - design_doc
+        naming:
+          - DATA-{n}.yaml
+          - index.yaml
   - type: folder
     name: plugins
     contents: 配布するプラグイン

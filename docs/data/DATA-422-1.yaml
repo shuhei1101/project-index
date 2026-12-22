@@ -1,0 +1,188 @@
+id: DATA-422-1
+visibility: internal
+title: 'データ: ファイルの解析結果'
+lead: 配信元のファイル 1 つを解析し、どの文書を持つかを表すデータを定め、解析結果の保存先に保存する項目・鍵・削除の方針を変えるときに参照する。
+datastore: SQLite
+fields:
+  - key: source_id
+    title: 配信元の ID
+    type: string
+    required: true
+    description: ファイルを持つ配信元
+    example: ai-monitor
+  - key: path
+    title: ファイルのパス
+    type: string
+    required: true
+    description: 配信元の直下からのパス。ワークツリーとリビジョンの場所は含めない
+    example: docs/scenario/SC-1.yaml
+  - key: content_sha
+    title: 内容の SHA
+    type: string
+    required: true
+    description: ファイルの内容の、Git の blob と同じ計算の SHA-1
+    example: ce013625030ba8dba906f756967f9e9ca394464a
+  - key: table_hash
+    title: 文書の行の定義のハッシュ
+    type: string
+    required: true
+    description: 配信元の設定の `documents[]` のうち、このファイルに該当する行の定義のハッシュ。`metadata` の対応などを変えると値が変わり、変更前の結果を使用しない
+  - key: entries[]
+    title: 文書の並び
+    type: array
+    required: true
+    description: ファイルが持つ文書の、ファイルの中の順の並び。1 ファイル 1 文書の種類は 1 件、`records` の種類は要素ごとに 1 件。文書にできない場合は空
+  - key: entries[].position
+    title: 要素の番号
+    type: int
+    required: false
+    description: '`records` の配列の中の番号（0 始まり）。1 ファイル 1 文書の種類は持たない'
+    example: '3'
+  - key: entries[].element_hash
+    title: 文書の値のハッシュ
+    type: ref
+    required: true
+    description: この文書の解析結果を指す。`source_id`・`path`・`table_hash` と合わせて 1 件に決まる
+    ref: DATA-422-2#fields[element_hash]
+  - key: problems[]
+    title: 文書にできなかった理由
+    type: array
+    required: true
+    description: ファイルの内容のみで決まる理由の並び。本文のファイルが無いことは、取得の時点で確認するため含めない
+  - key: problems[].reason
+    title: 理由の種類
+    type: enum
+    required: true
+    description: '`unreadable`（YAML として読めない）/ `not_mapping`（最上位か要素が辞書でない）'
+  - key: problems[].detail
+    title: 理由の説明
+    type: string
+    required: true
+    description: 利用者に通知する文
+  - key: problems[].line
+    title: 行
+    type: int
+    required: false
+    description: YAML として読めない箇所の行
+  - key: problems[].column
+    title: 列
+    type: int
+    required: false
+    description: YAML として読めない箇所の列
+  - key: last_used_at
+    title: 最終使用日時
+    type: datetime
+    required: true
+    description: この結果を最後に使用した日時。更新の時点は補足の「最終使用日時の更新」のとおり
+keys:
+  - fields:
+      - source_id
+      - path
+      - content_sha
+      - table_hash
+lifecycle:
+  - key: （全体）
+    growth: 内容の異なるファイルごとに 1 件。同じ内容のワークツリーが増えても増えない
+    retention: 容量の上限を超えるまで
+    deletion: 物理削除。容量の上限を超えたら、最終使用日時が早いものから削除する
+usage:
+  - interface: IF-2
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-3
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-4
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-6
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-7
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-15
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-24
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-25
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-28
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+refs:
+  - to: SC-4
+    item: scenarios[正常シナリオ（前回の起動で保存した解析結果を再利用する）]
+    type: requires
+    when: 保存する項目を変えるときに、再起動の後の再利用の期待値を確認する。
+  - to: CFG-1
+    item: settings[parse_store_max_gb]
+    type: requires
+    when: 削除の方針を変えるときに、容量の上限の扱いを確認する。
+notes:
+  保存先のファイル: |-
+    - 『ファイルの解析結果』『[文書の解析結果](id:DATA-422-2)』『[本文](id:DATA-422-3)』『[スキーマの検査結果](id:DATA-422-4)』を、状態のフォルダの `parse-store.sqlite3` 1 つに保存する
+    - 原本は配信元のファイルのため、いつ削除しても再作成できる。移し替えの処理は持たない
+  形式の番号: |-
+    保存先は、形式の番号と、文字の正規化に使用する Unicode のデータのバージョンを 1 組持つ。
+    どちらかがサーバーの値と違う場合は、保存先を削除して再作成する。
+    形式の番号は、保存する項目か、解析・正規化の処理の結果が変わる変更で増やす。
+  日時の扱い: ファイルの日時は commit とワークツリーで変わるため保存せず、取得の時点で付ける。
+  指す先が無い場合: |-
+    4 つのデータは別々に削除されるため、指す先が無い場合がある。
+    無い場合は保存されていないものとして、配信元のファイルから再び解析する。
+    検索の候補の絞り込みでは、保存先に無い文書を必ず候補に残す。
+  最終使用日時の更新: |-
+    使用のたびには書き込まず、使用したものをプロセスの中に記録して、次の時点でまとめて更新する。
+
+    - 稼働中の記録の間隔ごと。前回の更新から 1 日を過ぎたものに限る
+    - 容量の上限を超えて削除する直前。このプロセスが使用したもの全て
+  容量の確認と縮小: |-
+    | 項目 | 決定 |
+    | --- | --- |
+    | 確認する時点 | 起動時の裏の検査の終了後と、稼働中の記録の間隔ごと（前回の確認の後に保存した場合に限る） |
+    | 大きさ | `parse-store.sqlite3` と、その `-wal` のファイルの合計 |
+    | 空き領域の返却 | 作成時に `auto_vacuum` を `INCREMENTAL` にし、削除の後に `incremental_vacuum` を小分けに実行して、`-wal` を切り詰める |
+    | `VACUUM` を使用しない理由 | 残る全体を書き出すため、残る大きさと同じ空き領域が要る。93 MB を残す場合に `-wal` が 93 MB になった |
+    | 所要時間 | 371 MB から 185 MB を返却する場合に、合計 0.66 秒、1 回（2,000 ページ）で最大 0.07 秒 |
+
+    削除と返却は裏のスレッドで実行し、要求の応答を待たせない。
+tags:
+  - name: topic:データストア
+    main: true
+  - name: topic:キャッシュ
+  - name: topic:sqlite
+  - name: topic:ファイル
+  - name: topic:文書
+  - name: action:保存
+  - name: action:削除
