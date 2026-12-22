@@ -2716,3 +2716,9 @@ files:
   tags:
   - topic:pr
   - pr:428
+- path: 432/README.md
+  name: 'PR #432 目次と概要'
+  description: 'PR #432「使い方を機能ごとの手順書に、リファレンスを設計書に置き換える」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:432
