@@ -295,3 +295,5 @@ tags:
   - name: topic:yaml
   - name: action:読み込み
   - name: action:組み立て
+test_files:
+  - tests/unit/project_index/features/documents/test_parse_build.py

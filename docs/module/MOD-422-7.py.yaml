@@ -312,3 +312,5 @@ tags:
   - name: action:読み込み
   - name: topic:ログ
   - name: action:記録
+test_files:
+  - tests/unit/project_index/features/documents/test_parse_reader.py

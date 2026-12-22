@@ -98,3 +98,5 @@ tags:
     main: true
   - name: action:検索
   - name: topic:文字列
+test_files:
+  - tests/unit/project_index/features/search/test_narrow.py

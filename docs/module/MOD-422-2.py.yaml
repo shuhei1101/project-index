@@ -340,3 +340,5 @@ enums:
       - value: schema_checks
         title: スキーマの検査
         description: スキーマの検査結果
+test_files:
+  - tests/unit/project_index/features/documents/test_parsed.py

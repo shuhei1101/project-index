@@ -347,3 +347,5 @@ tags:
   - name: topic:sqlite
   - name: topic:キャッシュ
   - name: topic:排他
+test_files:
+  - tests/unit/project_index/features/documents/test_parse_database.py

@@ -396,3 +396,5 @@ tags:
   - name: action:読み込み
   - name: action:取得
   - name: topic:リビジョン
+test_files:
+  - tests/unit/project_index/features/documents/test_file_contents.py

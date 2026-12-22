@@ -160,3 +160,5 @@ tags:
   - name: topic:周期
   - name: action:保存
   - name: action:更新
+test_files:
+  - tests/unit/project_index/features/documents/test_parse_upkeep.py

@@ -511,3 +511,5 @@ tags:
   - name: action:取得
   - name: action:照合
   - name: action:削除
+test_files:
+  - tests/unit/project_index/features/documents/test_parse_store.py

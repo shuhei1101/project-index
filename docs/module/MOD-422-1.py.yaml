@@ -104,3 +104,5 @@ tags:
   - name: action:検索
   - name: action:変換
   - name: action:照合
+test_files:
+  - tests/unit/project_index/shared/test_match_text.py
