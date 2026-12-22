@@ -1,6 +1,6 @@
 $ (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; tmp=$(mktemp); { cp .basedpyright/baseline.json "$tmp" && { uv run basedpyright --writebaseline --baselinefile "$tmp" || rc=1; diff -u .basedpyright/baseline.json "$tmp" || rc=1; }; } || rc=1; rm -f "$tmp"; uv run complexipy src tests || rc=1; uv run lint-imports || rc=1; exit $rc)
 All checks passed!
-1092 files already formatted
+1107 files already formatted
 updated undefined with 873 errors (error count didn't change)
 0 errors, 0 warnings, 0 notes
 ──────────────────────────────── 🐙 complexipy ─────────────────────────────────
@@ -238,15 +238,60 @@ src/project_index/features/documents/aliases.py
     _type_rule 15  ✅  PASSED  
     check_alias_document 15  ✅  PASSED  
 
+src/project_index/features/documents/cache_budget.py
+    CacheBudget::__init__ 0  ✅  PASSED  
+    CacheBudget::adjust 0  ✅  PASSED  
+    CacheBudget::limit 0  ✅  PASSED  
+    CacheBudget::stop 0  ✅  PASSED  
+    CacheBudget::set_baseline 1  ✅  PASSED  
+    CacheBudget::enforce 3  ✅  PASSED  
+    CacheBudget::_warn_single_unit 4  ✅  PASSED  
+    CacheBudget::_adjusted_limit 5  ✅  PASSED  
+    CacheBudget::_evict 9  ✅  PASSED  
+    CacheBudget::start 12  ✅  PASSED  
+
+src/project_index/features/documents/cache_ledger.py
+    CacheLedger::__init__ 0  ✅  PASSED  
+    CacheLedger::_entries 0  ✅  PASSED  
+    CacheLedger::_row 0  ✅  PASSED  
+    CacheLedger::count 0  ✅  PASSED  
+    CacheLedger::last 0  ✅  PASSED  
+    CacheLedger::row 0  ✅  PASSED  
+    CacheLedger::total 0  ✅  PASSED  
+    CacheLedger::use 0  ✅  PASSED  
+    _shared_key 0  ✅  PASSED  
+    CacheLedger::_touch 1  ✅  PASSED  
+    CacheLedger::hold 1  ✅  PASSED  
+    CacheLedger::oldest 1  ✅  PASSED  
+    CacheLedger::release 1  ✅  PASSED  
+    CacheLedger::set_extra 1  ✅  PASSED  
+    document_weight 1  ✅  PASSED  
+    CacheLedger::_resize 2  ✅  PASSED  
+    CacheLedger::rows 2  ✅  PASSED  
+    CacheLedger::_release 4  ✅  PASSED  
+    CacheLedger::_hold 5  ✅  PASSED  
+
 src/project_index/features/documents/common_keys.py
     mismatched_common_key_lines 3  ✅  PASSED  
     mismatched_common_keys 5  ✅  PASSED  
 
 src/project_index/features/documents/dates_cache.py
     FileDatesCache::__init__ 0  ✅  PASSED  
-    FileDatesCache::clear 0  ✅  PASSED  
+    FileDatesCache::drop_unit 0  ✅  PASSED  
+    FileDatesCache::_cached 1  ✅  PASSED  
+    FileDatesCache::_drop 1  ✅  PASSED  
+    FileDatesCache::clear 1  ✅  PASSED  
     FileDatesCache::path_dates 11  ✅  PASSED  
     FileDatesCache::dates 15  ✅  PASSED  
+
+src/project_index/features/documents/document_caches.py
+    DocumentCaches::__init__ 0  ✅  PASSED  
+    DocumentCaches::clear 0  ✅  PASSED  
+    DocumentCaches::invalidate 0  ✅  PASSED  
+    DocumentCaches::prune 0  ✅  PASSED  
+    DocumentCaches::drop_unit 1  ✅  PASSED  
+    DocumentCaches::use 1  ✅  PASSED  
+    DocumentCaches::usage 2  ✅  PASSED  
 
 src/project_index/features/documents/field_paths.py
     invalid_path 0  ✅  PASSED  
@@ -279,11 +324,13 @@ src/project_index/features/documents/fields.py
 
 src/project_index/features/documents/file_cache.py
     FileCache::__init__ 0  ✅  PASSED  
-    FileCache::clear 0  ✅  PASSED  
     table_hash 0  ✅  PASSED  
+    FileCache::_drop 1  ✅  PASSED  
+    FileCache::clear 1  ✅  PASSED  
+    _discard_key 1  ✅  PASSED  
     FileCache::discard 2  ✅  PASSED  
-    FileCache::_drop 3  ✅  PASSED  
     FileCache::invalidate 3  ✅  PASSED  
+    FileCache::drop_unit 4  ✅  PASSED  
     _body_stamps 5  ✅  PASSED  
     FileCache::load_table 8  ✅  PASSED  
 
@@ -327,12 +374,15 @@ src/project_index/features/documents/ref_paths.py
 
 src/project_index/features/documents/revision_cache.py
     RevisionCache::__init__ 0  ✅  PASSED  
+    _revision_unit 0  ✅  PASSED  
     RevisionCache::_collected_files 1  ✅  PASSED  
     RevisionCache::blob_reader 1  ✅  PASSED  
+    RevisionCache::drop_unit 1  ✅  PASSED  
     RevisionCache::repo_text 1  ✅  PASSED  
     _date_stamps 1  ✅  PASSED  
     _documents_from_blob 1  ✅  PASSED  
     _revision_fresh 1  ✅  PASSED  
+    RevisionCache::_drop 2  ✅  PASSED  
     RevisionCache::_read_revision 2  ✅  PASSED  
     RevisionCache::file_text 2  ✅  PASSED  
     _body_reader 2  ✅  PASSED  
@@ -346,7 +396,9 @@ src/project_index/features/documents/revision_loads.py
     RevisionLoads::__init__ 0  ✅  PASSED  
     RevisionLoads::peek 1  ✅  PASSED  
     RevisionLoad::find_page 2  ✅  PASSED  
-    RevisionLoads::get 2  ✅  PASSED  
+    RevisionLoads::drop_unit 2  ✅  PASSED  
+    RevisionLoads::held_commits 2  ✅  PASSED  
+    RevisionLoads::get 5  ✅  PASSED  
     _revision_load 6  ✅  PASSED  
 
 src/project_index/features/documents/revision_pages.py
@@ -361,10 +413,12 @@ src/project_index/features/documents/schema.py
 src/project_index/features/documents/schema_cache.py
     SchemaCache::__init__ 0  ✅  PASSED  
     SchemaCache::clear 0  ✅  PASSED  
+    SchemaCache::count 0  ✅  PASSED  
     SchemaCache::invalidate 3  ✅  PASSED  
     SchemaCache::startup_schema 3  ✅  PASSED  
     SchemaCache::revision_schema 4  ✅  PASSED  
     SchemaCache::file_schema 5  ✅  PASSED  
+    SchemaCache::prune 6  ✅  PASSED  
 
 src/project_index/features/documents/sqlite_documents.py
     sqlite_row_documents 1  ✅  PASSED  
@@ -374,9 +428,11 @@ src/project_index/features/documents/sqlite_documents.py
 
 src/project_index/features/documents/sqlite_rows.py
     SqliteRowCache::__init__ 0  ✅  PASSED  
+    SqliteRowCache::drop_unit 0  ✅  PASSED  
     _connect 0  ✅  PASSED  
     _definition_hash 0  ✅  PASSED  
     _quote 0  ✅  PASSED  
+    SqliteRowCache::_drop 1  ✅  PASSED  
     _fetch 1  ✅  PASSED  
     _resolve_file 1  ✅  PASSED  
     _sqlite_of 1  ✅  PASSED  
@@ -403,18 +459,19 @@ src/project_index/features/documents/store.py
     DocumentStore::read_root 1  ✅  PASSED  
     DocumentStore::_revision_load_of 2  ✅  PASSED  
     DocumentStore::file_text 2  ✅  PASSED  
+    DocumentStore::find_page 2  ✅  PASSED  
     DocumentStore::_commit_of 3  ✅  PASSED  
     DocumentStore::row_schema 3  ✅  PASSED  
     _unique 3  ✅  PASSED  
     DocumentStore::_find_revision_file_page 4  ✅  PASSED  
     DocumentStore::file_updated 4  ✅  PASSED  
+    DocumentStore::_find_ref_page 5  ✅  PASSED  
     DocumentStore::_tables 5  ✅  PASSED  
     DocumentStore::get 5  ✅  PASSED  
     DocumentStore::_load_uncached 6  ✅  PASSED  
     DocumentStore::schema 7  ✅  PASSED  
     DocumentStore::load 9  ✅  PASSED  
     DocumentStore::_load_walked 10  ✅  PASSED  
-    DocumentStore::find_page 10  ✅  PASSED  
 
 src/project_index/features/documents/sync.py
     _row_files 5  ✅  PASSED  
@@ -427,12 +484,13 @@ src/project_index/features/documents/sync.py
 
 src/project_index/features/documents/worktree_walks.py
     WorktreeWalks::__init__ 0  ✅  PASSED  
-    WorktreeWalks::clear 0  ✅  PASSED  
     WorktreeWalks::has 0  ✅  PASSED  
     WorktreeWalks::lock 0  ✅  PASSED  
+    WorktreeWalks::clear 1  ✅  PASSED  
+    WorktreeWalks::drop_unit 1  ✅  PASSED  
     WorktreeWalks::load 1  ✅  PASSED  
     _folders_fresh 5  ✅  PASSED  
-    WorktreeWalks::_load 7  ✅  PASSED  
+    WorktreeWalks::_load 9  ✅  PASSED  
 
 src/project_index/features/history/blob.py
     BlobReader::__init__ 0  ✅  PASSED  
@@ -1103,7 +1161,9 @@ src/project_index/features/sources/service.py
 
 src/project_index/features/sources/source_at.py
     _file_stamp 1  ✅  PASSED  
+    source_at_counts 1  ✅  PASSED  
     _cached_source_at 4  ✅  PASSED  
+    prune_source_at 6  ✅  PASSED  
     _config_files_at 7  ✅  PASSED  
     load_source_at 7  ✅  PASSED  
 
@@ -1757,11 +1817,17 @@ src/project_index/shared/logger.py
 src/project_index/shared/lru.py
     LruDict::__contains__ 0  ✅  PASSED  
     LruDict::__init__ 0  ✅  PASSED  
+    LruDict::__iter__ 0  ✅  PASSED  
     LruDict::__len__ 0  ✅  PASSED  
     LruDict::clear 0  ✅  PASSED  
     LruDict::pop 0  ✅  PASSED  
+    LruDict::values 0  ✅  PASSED  
     LruDict::get 1  ✅  PASSED  
     LruDict::put 1  ✅  PASSED  
+
+src/project_index/shared/memory.py
+    read_rss_bytes 1  ✅  PASSED  
+    trim_free_memory 1  ✅  PASSED  
 
 src/project_index/shared/narrowing.py
     is_dict 0  ✅  PASSED  
@@ -1875,7 +1941,7 @@ src/project_index/shared/yaml_io.py
     load_roundtrip 3  ✅  PASSED  
     _children 5  ✅  PASSED  
     _to_node 7  ✅  PASSED  
-    _restore_flow_text 8  ✅  PASSED  
+    _restore_flow_text 9  ✅  PASSED  
     _collect_entries_without_value 10  ✅  PASSED  
     _indent_of 12  ✅  PASSED  
 
@@ -2479,10 +2545,13 @@ tests/integration/server/test_search_page.py
 tests/integration/server/test_serve.py
     _instructions 0  ✅  PASSED  
     _kind_row 0  ✅  PASSED  
+    _log_number 0  ✅  PASSED  
+    _max_gb 0  ✅  PASSED  
     _mcp 0  ✅  PASSED  
     _place_snapshot 0  ✅  PASSED  
     _wait_loaded 0  ✅  PASSED  
     _when_line 0  ✅  PASSED  
+    fake_rss 0  ✅  PASSED  
     test_normal_when_builtin_source_unavailable 0  ✅  PASSED  
     test_normal_when_git_storage_outside_work_tree 0  ✅  PASSED  
     test_normal_when_killed 0  ✅  PASSED  
@@ -2494,7 +2563,9 @@ tests/integration/server/test_serve.py
     test_normal_when_source_invalid 0  ✅  PASSED  
     test_normal_when_stopped 0  ✅  PASSED  
     test_normal_when_xdg_dirs_set 0  ✅  PASSED  
+    _FakeRss::read 1  ✅  PASSED  
     _argument_keys 1  ✅  PASSED  
+    _bulk_files 1  ✅  PASSED  
     _descriptions 1  ✅  PASSED  
     _rendered 1  ✅  PASSED  
     _tool_data 1  ✅  PASSED  
@@ -2505,32 +2576,39 @@ tests/integration/server/test_serve.py
     test_normal_when_requested_source_loaded_first 1  ✅  PASSED  
     test_normal_when_requested_while_loading 1  ✅  PASSED  
     test_normal_when_slow_source_not_blocking 1  ✅  PASSED  
+    _cache_rows 2  ✅  PASSED  
     _exported 2  ✅  PASSED  
+    _records 2  ✅  PASSED  
     test_error_when_terminal_config_invalid 2  ✅  PASSED  
     test_normal_when_builtin_source_registered 2  ✅  PASSED  
     test_normal_when_configs_merged 2  ✅  PASSED  
     test_normal_when_first_config_not_committed 2  ✅  PASSED  
     test_normal_when_paths_base_set 2  ✅  PASSED  
     test_normal_when_source_guide_exceeds_limit 2  ✅  PASSED  
+    _evicted_revisions 3  ✅  PASSED  
     test_error_when_source_load_failed 3  ✅  PASSED  
     test_normal 3  ✅  PASSED  
     test_normal_when_alias_and_nav_warned 3  ✅  PASSED  
     test_normal_when_background_export_times_out 3  ✅  PASSED  
+    test_normal_when_cache_limit_adjusted_by_rss 3  ✅  PASSED  
     test_normal_when_ignored_config_first 3  ✅  PASSED  
     test_normal_when_log_level_set 3  ✅  PASSED  
     test_normal_when_source_guide_changed_before_connect 3  ✅  PASSED  
     test_normal_when_terminal_config_has_unknown_top_level_key 3  ✅  PASSED  
     _json_lines 4  ✅  PASSED  
     _model_keys 4  ✅  PASSED  
+    test_normal_when_cache_evicted_over_memory_limit 4  ✅  PASSED  
     test_normal_when_config_read_from_default_ref 4  ✅  PASSED  
     test_normal_when_config_version_old 4  ✅  PASSED  
     test_normal_when_search_exclude_invalid 4  ✅  PASSED  
+    test_normal_when_single_cache_unit_exceeds_memory_limit 4  ✅  PASSED  
     test_normal_when_snapshots_pruned_on_start 4  ✅  PASSED  
     test_normal_when_mcp_text_from_prompts 6  ✅  PASSED  
     test_normal_when_sqlite_file_unopenable 6  ✅  PASSED  
     _listening_addresses 7  ✅  PASSED  
     test_normal_when_builtin_source_added 7  ✅  PASSED  
     test_normal_when_document_row_invalid 7  ✅  PASSED  
+    _wait_record 8  ✅  PASSED  
     test_normal_when_logging_json_lines 8  ✅  PASSED  
     test_normal_when_direct_commit_config_invalid 12  ✅  PASSED  
     test_normal_when_metadata_out_of_sync 15  ✅  PASSED  
@@ -3156,10 +3234,60 @@ tests/unit/project_index/features/documents/test_aliases.py
     test_check_alias_document_when_required_missing 3  ✅  PASSED  
     test_alias_schema_matches_alias_keys 5  ✅  PASSED  
 
+tests/unit/project_index/features/documents/test_cache_budget.py
+    _Bench::__init__ 0  ✅  PASSED  
+    _Bench::drop 0  ✅  PASSED  
+    _Bench::keep 0  ✅  PASSED  
+    _Bench::prune 0  ✅  PASSED  
+    _Bench::trim 0  ✅  PASSED  
+    make_bench 0  ✅  PASSED  
+    test_cache_budget_adjust 0  ✅  PASSED  
+    test_cache_budget_adjust_when_baseline_lowered 0  ✅  PASSED  
+    test_cache_budget_adjust_when_evicted 0  ✅  PASSED  
+    test_cache_budget_adjust_when_floor 0  ✅  PASSED  
+    test_cache_budget_adjust_when_recovered 0  ✅  PASSED  
+    test_cache_budget_adjust_when_rss_unreadable 0  ✅  PASSED  
+    test_cache_budget_enforce 0  ✅  PASSED  
+    test_cache_budget_enforce_when_reloaded_while_dropping 0  ✅  PASSED  
+    test_cache_budget_enforce_when_single_unit_recovered 0  ✅  PASSED  
+    test_cache_budget_enforce_when_under_limit 0  ✅  PASSED  
+    test_cache_budget_set_baseline 0  ✅  PASSED  
+    test_cache_budget_start 0  ✅  PASSED  
+    test_cache_budget_stop 0  ✅  PASSED  
+    test_cache_budget_stop_when_started_after 0  ✅  PASSED  
+    _wait_until 1  ✅  PASSED  
+    started 1  ✅  PASSED  
+    test_cache_budget_enforce_when_single_unit 1  ✅  PASSED  
+    _lines 2  ✅  PASSED  
+    test_cache_budget_start_when_failed 3  ✅  PASSED  
+    test_cache_budget_start_when_baseline_failed 5  ✅  PASSED  
+
+tests/unit/project_index/features/documents/test_cache_ledger.py
+    _document 0  ✅  PASSED  
+    test_cache_ledger_hold_when_metadata_differs 0  ✅  PASSED  
+    test_cache_ledger_oldest 0  ✅  PASSED  
+    test_cache_ledger_oldest_when_single 0  ✅  PASSED  
+    test_cache_ledger_release 0  ✅  PASSED  
+    test_cache_ledger_release_when_held_twice 0  ✅  PASSED  
+    test_cache_ledger_set_extra 0  ✅  PASSED  
+    test_cache_ledger_set_extra_when_order_kept 0  ✅  PASSED  
+    test_document_weight 0  ✅  PASSED  
+    test_document_weight_when_no_body_file 0  ✅  PASSED  
+    test_cache_ledger_hold 1  ✅  PASSED  
+    test_cache_ledger_rows 1  ✅  PASSED  
+
 tests/unit/project_index/features/documents/test_common_keys.py
     test_mismatched_common_key_lines 0  ✅  PASSED  
     test_mismatched_common_keys 0  ✅  PASSED  
     test_mismatched_common_keys_when_matched 0  ✅  PASSED  
+
+tests/unit/project_index/features/documents/test_document_caches.py
+    document_store 0  ✅  PASSED  
+    revision_target 0  ✅  PASSED  
+    test_document_caches_prune 0  ✅  PASSED  
+    test_document_caches_drop_unit_when_root_shared 1  ✅  PASSED  
+    test_document_caches_usage 1  ✅  PASSED  
+    _schema_entries 2  ✅  PASSED  
 
 tests/unit/project_index/features/documents/test_field_paths.py
     test_field_arrays 0  ✅  PASSED  
@@ -3295,6 +3423,7 @@ tests/unit/project_index/features/documents/test_schema.py
 tests/unit/project_index/features/documents/test_sqlite_rows.py
     _no_id_table 0  ✅  PASSED  
     _notes_table 0  ✅  PASSED  
+    test_drop_unit 0  ✅  PASSED  
     test_file_signature_changes_with_wal 0  ✅  PASSED  
     test_file_signature_when_missing 0  ✅  PASSED  
     test_inspect_table_warnings 0  ✅  PASSED  
@@ -3310,6 +3439,7 @@ tests/unit/project_index/features/documents/test_sqlite_rows.py
     test_rows_reuse_when_unchanged 0  ✅  PASSED  
     test_rows_when_file_appears 0  ✅  PASSED  
     test_rows_when_other_source 0  ✅  PASSED  
+    test_rows_when_reloaded_released 0  ✅  PASSED  
     _create_notes 1  ✅  PASSED  
     _ids 1  ✅  PASSED  
     test_inspect_table_when_id_column_missing 1  ✅  PASSED  
@@ -3327,6 +3457,7 @@ tests/unit/project_index/features/documents/test_store.py
     _row_schema_source 0  ✅  PASSED  
     _two_commits 0  ✅  PASSED  
     document_store 0  ✅  PASSED  
+    make_repo_target 0  ✅  PASSED  
     test_document_store_blob_reader 0  ✅  PASSED  
     test_document_store_file_text 0  ✅  PASSED  
     test_document_store_file_text_when_ref 0  ✅  PASSED  
@@ -3336,10 +3467,12 @@ tests/unit/project_index/features/documents/test_store.py
     test_document_store_file_updated_when_ref_and_path_only 0  ✅  PASSED  
     test_document_store_find_page_when_revision_loaded 0  ✅  PASSED  
     test_document_store_find_page_when_revision_not_loaded 0  ✅  PASSED  
+    test_document_store_find_page_when_sqlite_row_used 0  ✅  PASSED  
     test_document_store_get_when_missing 0  ✅  PASSED  
     test_document_store_has_worktree 0  ✅  PASSED  
     test_document_store_invalidate 0  ✅  PASSED  
     test_document_store_load_when_background 0  ✅  PASSED  
+    test_document_store_load_when_cache_over_limit 0  ✅  PASSED  
     test_document_store_load_when_cached 0  ✅  PASSED  
     test_document_store_load_when_commit 0  ✅  PASSED  
     test_document_store_load_when_dates_shared_repo 0  ✅  PASSED  
@@ -3350,6 +3483,7 @@ tests/unit/project_index/features/documents/test_store.py
     test_document_store_load_when_revision_reused_after_clear 0  ✅  PASSED  
     test_document_store_load_when_revision_table_changed 0  ✅  PASSED  
     test_document_store_load_when_unknown_kind 0  ✅  PASSED  
+    test_document_store_load_when_worktree_evicted 0  ✅  PASSED  
     test_document_store_load_when_worktrees_over_keep 0  ✅  PASSED  
     test_document_store_location 0  ✅  PASSED  
     test_document_store_location_when_ref 0  ✅  PASSED  
@@ -3378,11 +3512,14 @@ tests/unit/project_index/features/documents/test_store.py
     test_document_store_load_when_from_blobs_not_utf8 1  ✅  PASSED  
     test_document_store_load_when_many_tables 1  ✅  PASSED  
     test_document_store_load_when_revision_reused 1  ✅  PASSED  
+    test_document_store_load_when_shared_between_worktree_and_revision 1  ✅  PASSED  
     test_document_store_load_when_worktree_file_added 1  ✅  PASSED  
     test_document_store_schema_when_revision 1  ✅  PASSED  
     test_load_when_sqlite_unopenable 1  ✅  PASSED  
     walk_calls 1  ✅  PASSED  
+    _held_sources 2  ✅  PASSED  
     test_document_store_load_when_deleted 2  ✅  PASSED  
+    test_document_store_load_when_evicted_while_used 2  ✅  PASSED  
     test_document_store_load_when_from_blobs 2  ✅  PASSED  
     test_document_store_load_when_from_blobs_symlink 2  ✅  PASSED  
     test_document_store_load_when_table_changed 2  ✅  PASSED  
@@ -3999,6 +4136,7 @@ tests/unit/project_index/features/session_start/test_service.py
 tests/unit/project_index/features/settings/test_query.py
     _valid_settings 0  ✅  PASSED  
     test_load_terminal_config 0  ✅  PASSED  
+    test_load_terminal_config_when_cache_limit_set 0  ✅  PASSED  
     test_load_terminal_config_when_env_overrides 0  ✅  PASSED  
     test_load_terminal_config_when_missing 0  ✅  PASSED  
     test_load_terminal_config_when_port_env_invalid 0  ✅  PASSED  
@@ -4014,6 +4152,7 @@ tests/unit/project_index/features/settings/test_query.py
     test_unknown_top_level_keys_when_none 0  ✅  PASSED  
     test_validate_terminal_config 0  ✅  PASSED  
     test_validate_terminal_config_when_unknown_top_level_key 0  ✅  PASSED  
+    test_load_terminal_config_when_cache_limit_invalid 1  ✅  PASSED  
     test_load_terminal_config_when_log_level_invalid 1  ✅  PASSED  
     test_load_terminal_config_when_schema_invalid 1  ✅  PASSED  
     test_load_terminal_config_when_unknown_row_key 1  ✅  PASSED  
@@ -4260,8 +4399,11 @@ tests/unit/project_index/features/sources/test_service.py
     test_load_source_when_version_old 2  ✅  PASSED  
 
 tests/unit/project_index/features/sources/test_source_at.py
+    source_at_cache 0  ✅  PASSED  
     test_load_source_at_when_paths_base_set 0  ✅  PASSED  
     test_load_source_at_when_unchanged 0  ✅  PASSED  
+    test_prune_source_at 0  ✅  PASSED  
+    test_source_at_counts 0  ✅  PASSED  
     test_load_source_at 1  ✅  PASSED  
     test_load_source_at_when_config_missing 1  ✅  PASSED  
     test_load_source_at_when_invalid 1  ✅  PASSED  
@@ -5148,8 +5290,15 @@ tests/unit/project_index/shared/test_lru.py
     test_lru_dict_contains 0  ✅  PASSED  
     test_lru_dict_get 0  ✅  PASSED  
     test_lru_dict_get_when_missing 0  ✅  PASSED  
+    test_lru_dict_iter 0  ✅  PASSED  
     test_lru_dict_put 0  ✅  PASSED  
     test_lru_dict_put_when_present 0  ✅  PASSED  
+    test_lru_dict_values 0  ✅  PASSED  
+
+tests/unit/project_index/shared/test_memory.py
+    test_read_rss_bytes 0  ✅  PASSED  
+    test_trim_free_memory 0  ✅  PASSED  
+    test_trim_free_memory_when_unavailable 0  ✅  PASSED  
 
 tests/unit/project_index/shared/test_narrowing.py
     test_is_dict 0  ✅  PASSED  
@@ -5178,11 +5327,11 @@ tests/unit/project_index/shared/test_runtime.py
     test_execution_slots_run_docs_when_full 0  ✅  PASSED  
     test_execution_slots_run_docs_when_raised 0  ✅  PASSED  
     test_read_rss_mb 0  ✅  PASSED  
-    test_record_periodically 0  ✅  PASSED  
     test_execution_slots_running 1  ✅  PASSED  
     _fill_docs 2  ✅  PASSED  
     _periodic_lines 2  ✅  PASSED  
     _record_lines 2  ✅  PASSED  
+    test_record_periodically 2  ✅  PASSED  
 
 tests/unit/project_index/shared/test_schema_check.py
     test_as_list 0  ✅  PASSED  
@@ -5264,6 +5413,7 @@ tests/unit/project_index/shared/test_version.py
 tests/unit/project_index/shared/test_yaml_io.py
     test_c_loader_available 0  ✅  PASSED  
     test_dump_roundtrip 0  ✅  PASSED  
+    test_dump_roundtrip_when_flow_aliased 0  ✅  PASSED  
     test_dump_roundtrip_when_flow_style_preserved 0  ✅  PASSED  
     test_dump_roundtrip_when_flow_text_unchanged 0  ✅  PASSED  
     test_dump_roundtrip_when_flow_value_changed 0  ✅  PASSED  
@@ -5395,6 +5545,7 @@ tests/unit/project_index/test_serve.py
     test_run_serve_when_prompt_invalid 0  ✅  PASSED  
     test_run_serve_when_restart 0  ✅  PASSED  
     test_run_serve_when_stopped 0  ✅  PASSED  
+    _recording_budget_start 1  ✅  PASSED  
     _wait_until 1  ✅  PASSED  
     test_build_handlers_when_default_ref_moved 1  ✅  PASSED  
     test_build_handlers_when_unknown_key_reloaded 1  ✅  PASSED  
@@ -5403,6 +5554,7 @@ tests/unit/project_index/test_serve.py
     _warnings 2  ✅  PASSED  
     test_build_handlers_when_out_of_sync 2  ✅  PASSED  
     test_start_loading_when_failed 2  ✅  PASSED  
+    test_start_loading_when_load_failed 2  ✅  PASSED  
     test_run_serve_when_log_after_close 5  ✅  PASSED  
     _join_background_threads 8  ✅  PASSED  
 
@@ -5426,7 +5578,7 @@ All functions are within the allowed complexity.
 Contracts
 ---------
 
-Analyzed 253 files, 1011 dependencies.
+Analyzed 257 files, 1027 dependencies.
 --------------------------------------
 
 パッケージ全体の依存の向き KEPT
