@@ -7,6 +7,7 @@ tags:
   - name: action:更新
   - name: action:再起動
   - name: tool:git
+  - name: tool:mdmark
 test_files:
   - tests/unit/project_index/features/lifecycle/test_update.py
 functions:
@@ -74,19 +75,19 @@ functions:
         case: 正常
         summary: 取り込んで移し替えが要らなければ再起動を要求する
         condition: HEAD が変わる。`migrate --plan` の標準出力が空。`pyproject.toml` の `version` が `0.3.0`。`mdmark_ref` が `develop`。`shutil.which("mdmark")` がパスを返す
-        mock: '`subprocess.run`（コマンドごとの終了コードと標準出力）・`shutil.which`'
-        expected: '`version` が `0.3.0`、`updated`・`restarting` が `True`、`control.requested` が `True`。呼んだコマンドが `rev-parse`・`pull --ff-only`・`rev-parse`・`uv sync`・`migrate --plan`・`npm install -g github:shuhei1101/mdmark#develop` の順。`mdmark.reinstalled` が `True`'
+        mock: '`subprocess.run`（コマンドごとの終了コードと標準出力）・`run_script`（`npm prefix -g` に、`PATH` の `mdmark` を `bin/` に持つ一時フォルダを返却する）・`shutil.which`'
+        expected: '`version` が `0.3.0`、`updated`・`restarting` が `True`、`control.requested` が `True`。呼んだコマンドが `rev-parse`・`pull --ff-only`・`rev-parse`・`uv sync`・`migrate --plan`・`npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop`・`npm prefix -g` の順。`mdmark.reinstalled` が `True`'
       - name: test_update_clone_when_up_to_date
         case: 正常
         summary: 新しい commit が無ければ mdmark の CLI だけを入れ直す
         condition: '`git pull` の前後で HEAD が同じで、`control.running_commit` もその HEAD'
-        mock: '`subprocess.run`・`shutil.which`'
+        mock: '`subprocess.run`・`run_script`・`shutil.which`'
         expected: '`updated`・`restarting` が `False`、`uv sync` を呼ばず `npm install -g` を 1 回呼ぶ、`mdmark.reinstalled` が `True`、`control.requested` が `False`'
       - name: test_update_clone_when_migration_needed
         case: 正常
         summary: 移し替えが要れば再起動しない
         condition: '`migrate --plan` の標準出力が `2: rename ...`'
-        mock: '`subprocess.run`・`shutil.which`'
+        mock: '`subprocess.run`・`run_script`・`shutil.which`'
         expected: '`migration_needed` が `True`、`restarting` が `False`、`control.requested` が `False`、`npm install -g` を 1 回呼ぶ'
       - name: test_update_clone_when_in_progress
         case: 異常
@@ -111,19 +112,19 @@ functions:
         case: 異常
         summary: 取り込みに失敗したら mdmark を入れ直さない
         condition: '`git pull --ff-only` が終了コード 1。`shutil.which("mdmark")` がパスを返す'
-        mock: '`subprocess.run`・`shutil.which`'
+        mock: '`subprocess.run`・`run_script`・`shutil.which`'
         expected: '`UpdateFailedError`。`npm` を呼ばない'
       - name: test_update_clone_when_running_process_stale
         case: 正常
         summary: 取り込む commit が無くても、起動した commit と違えば起動し直す
         condition: '`git pull` の前後で HEAD が `b`、`control.running_commit` が `a`。`migrate --plan` の標準出力が空。`pyproject.toml` の `version` が `0.3.0`'
-        mock: '`subprocess.run`・`shutil.which`'
+        mock: '`subprocess.run`・`run_script`・`shutil.which`'
         expected: '`updated` が `False`、`restarting` が `True`、`previous_commit` が `a`・`commit` が `b`、`version` が `0.3.0`、`control.requested` が `True`。`uv sync`・`migrate --plan` を呼ぶ。INFO のログに `a` と `b` が出る'
       - name: test_update_clone_when_running_commit_unknown
         case: 正常
         summary: 起動した commit が無ければ取り込んだかだけで決める
         condition: '`git pull` の前後で HEAD が同じ、`control.running_commit` が `None`'
-        mock: '`subprocess.run`・`shutil.which`'
+        mock: '`subprocess.run`・`run_script`・`shutil.which`'
         expected: '`updated`・`restarting` が `False`、`previous_commit` が `None`、`uv sync` を呼ばない'
     callees:
       - '#functions[_run]'
@@ -206,7 +207,7 @@ functions:
     container: project_index/features/lifecycle/update.py
     usecase: 更新
     role: 実行
-    summary: '`PATH` に mdmark の CLI があれば `npm install -g` で入れ直し、結果を返す'
+    summary: '`PATH` に mdmark の CLI があれば `npm install -g` で入れ直し、使用される CLI が更新されたかを確認して結果を返却する'
     scope: internal
     is_async: false
     thread_safe: true
@@ -218,59 +219,219 @@ functions:
         required: true
         passing: positional
         description: 入れる mdmark のブランチ・タグ・commit の SHA
+      - name: cwd
+        title: 実行する場所
+        type: Path
+        required: true
+        passing: keyword
+        description: クローン
     returns:
       type: MdmarkReinstallResult | None
       description: 入れ直した結果。`PATH` に `mdmark` が無いときは `None`
     process: |-
       1. `shutil.which("mdmark")` で `PATH` の mdmark の CLI を探す
-         - 無い場合、`None` を返す
-      2. `["npm", "install", "-g", f"{MDMARK_PACKAGE}#{mdmark_ref}"]` を `subprocess.run(argv, capture_output=True, text=True, timeout=COMMAND_TIMEOUT_SEC)` で実行する
+         - 無い場合、`None` を返却する
+      2. `["npm", "install", "-g", f"{MDMARK_PACKAGE}/{mdmark_ref}"]` を `COMMAND_TIMEOUT_SEC` で実行する（ツールの実行）
          - `[INFO]` mdmark の CLI を入れ直す（mdmark_ref）
-      3. 結果で分ける
-         - 終了コード 0 の場合、`reinstalled` を `True`、`error` を `None` にする
-         - `FileNotFoundError` の場合、`error` を `{コマンド}: コマンドが見つかりません` にする
-         - `TimeoutExpired` の場合、`error` を `{コマンド}: {COMMAND_TIMEOUT_SEC} 秒で打ち切りました` にする
-         - それ以外の `OSError`（実行の権限が無い 等）の場合、`error` を `{コマンド}: {例外の文}` にする
-         - 終了コードが 0 以外の場合、`error` を `{コマンド}: 終了コード {コード}` と標準エラーの末尾 `STDERR_TAIL_CHARS` 文字を改行でつないだ文にする
+      3. 使用される CLI と入れ直した CLI の違いを `error` にする（使用される CLI の違いの確認。違いが無ければ `None`）
+      4. 手順 2・3 が `UpdateFailedError` を送出した場合、そのメッセージを `error` にする
+      5. `reinstalled` を `error` が `None` かにして、`MdmarkReinstallResult(ref=mdmark_ref, reinstalled=..., error=...)` を返却する
          - `reinstalled` が `False` の場合、`[WARNING]` mdmark の CLI を入れ直せなかった（error）
-      4. `MdmarkReinstallResult(ref=mdmark_ref, reinstalled=..., error=...)` を返す
     unit_tests:
       - name: test_reinstall_mdmark
         case: 正常
         summary: 参照を付けて入れ直す
-        condition: '`shutil.which("mdmark")` がパスを返す。`npm` が終了コード 0。`mdmark_ref` が `v0.13.0`'
-        mock: '`subprocess.run`・`shutil.which`'
-        expected: '`ref` が `v0.13.0`・`reinstalled` が `True`・`error` が `None`。`subprocess.run` の引数が `["npm", "install", "-g", "github:shuhei1101/mdmark#v0.13.0"]`、`timeout` が `COMMAND_TIMEOUT_SEC`'
+        condition: '`shutil.which("mdmark")` が `{一時フォルダ}/bin/mdmark` を返却し、`npm prefix -g` がその一時フォルダを返却する。`mdmark_ref` が `v0.13.0`'
+        mock: '`run_script`・`shutil.which`'
+        expected: '`ref` が `v0.13.0`・`reinstalled` が `True`・`error` が `None`。`run_script` の 1 回目の引数が `["npm", "install", "-g", "https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0"]`、`timeout_sec` が `COMMAND_TIMEOUT_SEC`。`--version` を実行しない'
       - name: test_reinstall_mdmark_when_absent
         case: 正常
         summary: mdmark の CLI が無ければ入れ直さない
         condition: '`shutil.which("mdmark")` が `None`'
-        mock: '`subprocess.run`・`shutil.which`'
-        expected: '`None`。`subprocess.run` を呼ばない'
+        mock: '`run_script`・`shutil.which`'
+        expected: '`None`。`run_script` を呼ばない'
       - name: test_reinstall_mdmark_when_failed
         case: 正常
-        summary: npm が失敗しても例外にせず理由を返す
-        condition: '`npm` が終了コード 1、標準エラー `npm error code ENOTFOUND`'
-        mock: '`subprocess.run`・`shutil.which`'
-        expected: '`reinstalled` が `False`、`error` に `npm install -g github:shuhei1101/mdmark#develop: 終了コード 1` と `npm error code ENOTFOUND` が入る'
-      - name: test_reinstall_mdmark_when_npm_not_found
+        summary: npm が失敗しても例外にせず理由を返却する
+        condition: '`run_script` が終了コード 1・標準エラー `npm error code ENOTFOUND` の `ScriptFailedError` を送出する'
+        mock: '`run_script`・`shutil.which`'
+        expected: '`reinstalled` が `False`、`error` に `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop: 終了コード 1` と `npm error code ENOTFOUND` が入る。`npm prefix -g` を呼ばない。WARNING のログが出る'
+      - name: test_reinstall_mdmark_when_shadowed
         case: 正常
-        summary: npm が無い
-        condition: '`subprocess.run` が `FileNotFoundError` を送出する'
-        mock: '`subprocess.run`・`shutil.which`'
-        expected: '`reinstalled` が `False`、`error` が `npm install -g github:shuhei1101/mdmark#develop: コマンドが見つかりません`'
-      - name: test_reinstall_mdmark_when_timeout
+        summary: 使用される CLI が違えば入れ直せなかった結果にする
+        condition: '`PATH` の `mdmark` が npm グローバル配置先と違うファイルで、`--version` が `v0.15.0` と `v0.14.0`'
+        mock: '`run_script`・`shutil.which`'
+        expected: '`reinstalled` が `False`、`error` に 2 つのパスと `v0.15.0`・`v0.14.0` が入る'
+    callees:
+      - '#functions[_run_tool]'
+      - '#functions[_find_mdmark_mismatch]'
+  - name: _find_mdmark_mismatch
+    title: 使用される CLI の違いの確認
+    kind: 関数
+    container: project_index/features/lifecycle/update.py
+    usecase: 更新
+    role: 検証
+    summary: '`PATH` で使用される mdmark の CLI が、npm グローバル配置先の CLI と違えば理由を返却する'
+    scope: internal
+    is_async: false
+    thread_safe: true
+    side_effects: 子プロセスを実行する
+    args:
+      - name: cwd
+        title: 実行する場所
+        type: Path
+        required: true
+        passing: keyword
+        description: クローン
+    returns:
+      type: str | None
+      description: 違いの理由。同じ CLI なら `None`
+    process: |-
+      1. `npm prefix -g` を `MDMARK_CHECK_TIMEOUT_SEC` で実行し（ツールの実行）、前後の空白を除いた出力の `bin/mdmark` を npm グローバル配置先の CLI にする
+      2. `shutil.which("mdmark")` で `PATH` の CLI を探し直す
+         - 無い場合、配置先のパスと `PATH` に見つからないことを理由にして返却する
+      3. 2 つのパスを `Path.resolve()` で解き、同じファイルなら `None` を返却する
+      4. 2 つの CLI のバージョンを取得する（mdmark のバージョンの取得）
+         - どちらも取得でき、一致する場合、`None` を返却する
+         - それ以外の場合、2 つのパスとバージョン（取得できなかった値は `取得できません`）を理由にして返却する
+    exceptions:
+      - name: UpdateFailedError
+        condition: '`npm prefix -g` の実行から伝わる'
+        message: ツールの実行のメッセージ
+    unit_tests:
+      - name: test_find_mdmark_mismatch_when_symlink
         case: 正常
+        summary: シンボリックリンクの先が同じファイルなら違いにしない
+        condition: '`PATH` の `mdmark` が、配置先の `bin/mdmark` を指すシンボリックリンク'
+        mock: '`run_script`・`shutil.which`（ファイルとリンクは一時フォルダに作成する）'
+        expected: '`None`。`--version` を実行しない'
+      - name: test_find_mdmark_mismatch_when_same_version
+        case: 正常
+        summary: 違うファイルでもバージョンが一致すれば違いにしない
+        condition: 2 つの `mdmark` が違うファイルで、`--version` がどちらも `v0.15.0`
+        mock: '`run_script`・`shutil.which`'
+        expected: '`None`。`--version` の `timeout_sec` が `MDMARK_CHECK_TIMEOUT_SEC`'
+      - name: test_find_mdmark_mismatch_when_version_unavailable
+        case: 正常
+        summary: バージョンを取得できなければ違いにする
+        condition: 2 つの `mdmark` が違うファイルで、`--version` がどちらも `ScriptFailedError` を送出する
+        mock: '`run_script`・`shutil.which`'
+        expected: 理由に 2 つのパスと `取得できません` が入る（どちらも取得できない場合を一致にしない）
+      - name: test_find_mdmark_mismatch_when_not_on_path
+        case: 正常
+        summary: 入れ直した後に PATH に無ければ違いにする
+        condition: '`shutil.which("mdmark")` が `None`'
+        mock: '`run_script`・`shutil.which`'
+        expected: 理由に配置先のパスが入る
+    callees:
+      - '#functions[_run_tool]'
+      - '#functions[_mdmark_version]'
+  - name: _mdmark_version
+    title: mdmark のバージョンの取得
+    kind: 関数
+    container: project_index/features/lifecycle/update.py
+    usecase: 更新
+    role: 実行
+    summary: mdmark の CLI の `--version` の出力を返却する（取得できなければ `None`）
+    scope: internal
+    is_async: false
+    thread_safe: true
+    side_effects: 子プロセスを実行する
+    args:
+      - name: path
+        title: CLI のパス
+        type: Path
+        required: true
+        passing: positional
+        description: '`mdmark` の実行ファイル'
+      - name: cwd
+        title: 実行する場所
+        type: Path
+        required: true
+        passing: keyword
+        description: クローン
+    returns:
+      type: str | None
+      description: 前後の空白を除いた標準出力。v0.13.0 以前の CLI・起動できない CLI は `None`
+    process: |-
+      1. `[path, "--version"]` を `MDMARK_CHECK_TIMEOUT_SEC` で実行し（ツールの実行）、前後の空白を除いた標準出力を返却する
+         - `UpdateFailedError` の場合、`None` を返却する
+           - `[WARNING]` mdmark のバージョンを取得できない（path・理由）
+    callees:
+      - '#functions[_run_tool]'
+  - name: _run_tool
+    title: ツールの実行
+    kind: 関数
+    container: project_index/features/lifecycle/update.py
+    usecase: 更新
+    role: 実行
+    summary: '`npm`・`mdmark` のコマンドを実行し、失敗を `UpdateFailedError` に変換する'
+    scope: internal
+    is_async: false
+    thread_safe: true
+    side_effects: 子プロセスを実行する
+    args:
+      - name: argv
+        title: コマンド
+        type: list[str]
+        required: true
+        passing: positional
+        description: 実行するコマンドと引数
+      - name: cwd
+        title: 実行する場所
+        type: Path
+        required: true
+        passing: keyword
+        description: クローン
+      - name: timeout_sec
+        title: 打ち切りの秒数
+        type: float
+        required: true
+        passing: keyword
+        description: コマンドを打ち切るまでの秒数
+    returns:
+      type: str
+      description: 標準出力
+    process: |-
+      1. [スクリプトの実行](id:MOD-88#functions[run_script])を `argv`・`cwd`・`timeout_sec` で呼び、標準出力を返却する
+         - `ScriptError`（コマンドが無い・打ち切り・終了コードが 0 以外）と `OSError`（実行の権限が無い 等）の場合、`UpdateFailedError` を送出する
+    exceptions:
+      - name: UpdateFailedError
+        condition: '`run_script` が `ScriptError` か `OSError` を送出した'
+        message: '`{コマンド}: {理由}`（`command` を持つ）'
+    unit_tests:
+      - name: test_run_tool_when_not_found
+        case: 異常
+        summary: コマンドが無い
+        condition: '`run_script` が `ScriptNotFoundError` を送出する'
+        mock: '`run_script`'
+        expected: '`UpdateFailedError` のメッセージが `npm prefix -g: ` で始まり、`見つかりません` を含む'
+        exception: '`run_script` が `ScriptError` か `OSError` を送出した'
+      - name: test_run_tool_when_timeout
+        case: 異常
         summary: 打ち切る
-        condition: '`subprocess.run` が `TimeoutExpired` を送出する'
-        mock: '`subprocess.run`・`shutil.which`'
-        expected: '`reinstalled` が `False`、`error` に `300 秒で打ち切りました` が入る'
-      - name: test_reinstall_mdmark_when_os_error
-        case: 正常
-        summary: npm を実行できない
-        condition: '`subprocess.run` が `PermissionError("Permission denied")` を送出する'
-        mock: '`subprocess.run`・`shutil.which`'
-        expected: '`reinstalled` が `False`、`error` が `npm install -g github:shuhei1101/mdmark#develop: Permission denied`'
+        condition: '`run_script` が `ScriptTimeoutError` を送出する'
+        mock: '`run_script`'
+        expected: '`UpdateFailedError` のメッセージに制限時間を超えたことが入る'
+        exception: '`run_script` が `ScriptError` か `OSError` を送出した'
+      - name: test_run_tool_when_os_error
+        case: 異常
+        summary: コマンドを実行できない
+        condition: '`run_script` が `PermissionError("Permission denied")` を送出する'
+        mock: '`run_script`'
+        expected: '`UpdateFailedError` のメッセージが `npm prefix -g: Permission denied`'
+        exception: '`run_script` が `ScriptError` か `OSError` を送出した'
+    callees:
+      - MOD-88#functions[run_script]
 notes:
   決まり: '`git pull --ff-only`・`uv sync` で更新し、新しいコードで移し替えの要否を確かめる。'
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `npm`・`mdmark` の子プロセスの実行 | 子プロセス・run・subprocess・timeout | `shared/child_process.py` の `run_script` | 既存を使用する。制限時間を超えたときに、`npm` が起動した子のプロセスも止める |
+    | `_run_tool` | 実行・失敗・UpdateFailedError | `_run`（`git`・`uv` の実行） | 別に新規作成する。`_run` は失敗を ERROR のログに出して更新を止める処理で、更新を続ける `npm`・`mdmark` に広げると分岐用の引数が増える |
+    | `_find_mdmark_mismatch` | 一致・比較・mismatch・配置先 | 無し | 別に新規作成する |
+    | `_mdmark_version` | version・バージョン・mdmark | `shared/version.py`（project-index のバージョン）・`integrations/mdmark.py`（`check --text -` の点検） | 別に新規作成する。入力と出力がどちらとも違う |
 visibility: internal

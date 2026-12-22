@@ -8,6 +8,7 @@ tags:
   - name: action:再起動
   - name: tool:git
   - name: topic:型ヒント
+  - name: tool:mdmark
 data_models:
   - name: RestartResult
     title: 再起動の結果
@@ -82,11 +83,11 @@ data_models:
       - name: reinstalled
         title: 入れ直せたか
         type: bool
-        description: '`npm install -g` が終了コード 0 で終わったら `True`'
+        description: '`npm install -g` が終了コード 0 で終わり、npm グローバル配置先の `mdmark` と `PATH` の `mdmark` が同じファイルか、`--version` が一致したら `True`'
       - name: error
         title: 入れ直せなかった理由
         type: str | None
-        description: 実行したコマンドと、終了コード・打ち切り・コマンドが無いこと・標準エラーの末尾。`reinstalled` が `True` のときは `None`
+        description: 実行したコマンドと、終了コード・打ち切り・コマンドが無いこと・標準エラーの末尾。使用される `mdmark` が入れ直した `mdmark` と違うときは、2 つのパスとバージョン。`reinstalled` が `True` のときは `None`
 constants:
   - name: COMMAND_TIMEOUT_SEC
     title: 更新のコマンドの打ち切り
@@ -110,6 +111,19 @@ constants:
     title: mdmark の配布元
     container: project_index/features/lifecycle/types.py
     usecase: 更新
-    summary: '`npm install -g` に渡す mdmark の配布元（`#` の後ろに `mdmark_ref` をつなぐ）'
-    value: '"github:shuhei1101/mdmark"'
+    summary: '`npm install -g` に渡す mdmark の配布元（GitHub が参照ごとに配布する tar.gz。`/` の後ろに `mdmark_ref` をつなぐ）'
+    value: '"https://codeload.github.com/shuhei1101/mdmark/tar.gz"'
+  - name: MDMARK_CHECK_TIMEOUT_SEC
+    title: mdmark の CLI の確認の打ち切り
+    container: project_index/features/lifecycle/types.py
+    usecase: 更新
+    summary: '`npm prefix -g` と `mdmark --version` それぞれの打ち切りの秒数（実測の最大 0.49 秒の 10 倍から導いた値）'
+    value: '5'
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `MDMARK_CHECK_TIMEOUT_SEC` | timeout・打ち切り・mdmark・check | `COMMAND_TIMEOUT_SEC`（更新のコマンドの 300 秒）・端末の設定の `script_timeout_sec`（点検のスクリプト） | 別に新規作成する。待つ対象の所要時間が違い、値の導き方も違う |
