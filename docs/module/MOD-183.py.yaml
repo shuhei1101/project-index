@@ -83,7 +83,7 @@ functions:
     summary: 書き込みの API の期限で呼ぶ
     condition: 書き込みと削除の直コミットを、受けた `limits` を記録する偽物にして POST
     mock: 書き込みと削除の直コミット（偽物）
-    expected: '`limits.write_deadline.limit_sec` が 20、`limits.respond_by.limit_sec` が 36'
+    expected: '`limits.write_deadline.limit_sec` が 32、`limits.respond_by.limit_sec` が 48'
   - name: test_build_write_router_when_source_config_file
     case: 正常
     summary: 配信元の設定の原本を camelCase で返す
@@ -101,7 +101,7 @@ functions:
     summary: 書き込みの関所を通ってから呼ぶ
     condition: 書き込みの関所を、受けたキーと期限を記録する偽物にして POST
     mock: 書き込みの排他のキーの解決・排他の中の直コミット・直コミットの後処理・書き込みの関所（偽物）
-    expected: 関所がキーの解決の結果と `limit_sec` が 20 の期限で握られ、排他の中の直コミットは関所を握っている間に、直コミットの後処理は関所を放した後に呼ばれる
+    expected: 関所がキーの解決の結果と `limit_sec` が 32 の期限で握られ、排他の中の直コミットは関所を握っている間に、直コミットの後処理は関所を放した後に呼ばれる
 refs:
 - to: IF-38
   type: requires
@@ -113,7 +113,7 @@ constants:
   container: project_index/server/routes/write.py
   usecase: 直コミット
   summary: 要求を受けてから応答を返すまでの秒数
-  value: '36'
+  value: '48'
   notes:
     導き方: '[非機能要件](id:NFR-1) の NFR-22'
 - name: WRITE_API_WRITE_DEADLINE_SEC
@@ -121,6 +121,6 @@ constants:
   container: project_index/server/routes/write.py
   usecase: 直コミット
   summary: 要求を受けてから検査とファイルの置き換えの開始を終えるまでの秒数
-  value: '20'
+  value: '32'
   notes:
     導き方: '[非機能要件](id:NFR-1) の NFR-23'

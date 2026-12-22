@@ -102,14 +102,14 @@ def invalid_argument(violations: list[Violation]) -> InvalidArgumentError:
     )
 
 
-def check_operations(operations: list[Operation]) -> None:
+def check_operations(operations: list[Operation], *, maximum: int = OPERATIONS_MAX) -> None:
     """件数と `op` ごとの必須のキーを確認する。"""
-    if not 1 <= len(operations) <= OPERATIONS_MAX:
+    if not 1 <= len(operations) <= maximum:
         raise invalid_argument(
             [
                 Violation(
                     path="operations",
-                    rule=f"1〜{OPERATIONS_MAX} 件にしてください（今: {len(operations)} 件）",
+                    rule=f"1〜{maximum} 件にしてください（今: {len(operations)} 件）",
                     fix="操作を分けて呼んでください",
                 )
             ]

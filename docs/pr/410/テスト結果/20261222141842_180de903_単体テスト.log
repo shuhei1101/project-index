@@ -1,0 +1,252 @@
+Red の確認（追加分の実装の前。テストコードの commit 180de903。手元での個別実行）
+
+$ uv run pytest -v --continue-on-collection-errors tests/unit/project_index/features/write/{test_session,test_dispatch,test_delete_apply,test_op_replace_text,test_rename_referrers}.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-bulk-commit-api/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-bulk-commit-api
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 14 items / 1 error
+
+tests/unit/project_index/features/write/test_dispatch.py::test_run_generators_when_config_commit PASSED [  7%]
+tests/unit/project_index/features/write/test_dispatch.py::test_run_generators_when_worktree PASSED [ 14%]
+tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_batch_validator PASSED [ 21%]
+tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_batch_violation_atomic PASSED [ 28%]
+tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_batch_violation_not_atomic PASSED [ 35%]
+tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_deadline_passed FAILED [ 42%]
+tests/unit/project_index/features/write/test_delete_apply.py::test_remove_documents_when_deadline_passed FAILED [ 50%]
+tests/unit/project_index/features/write/test_delete_apply.py::test_remove_documents_when_deadline_passed_in_files FAILED [ 57%]
+tests/unit/project_index/features/write/test_delete_apply.py::test_remove_documents_when_deadline_passed_in_bodies FAILED [ 64%]
+tests/unit/project_index/features/write/test_delete_apply.py::test_apply_deletes_when_deadline_passed FAILED [ 71%]
+tests/unit/project_index/features/write/test_delete_apply.py::test_apply_deletes_when_deadline_passed_in_unlinks FAILED [ 78%]
+tests/unit/project_index/features/write/test_op_replace_text.py::test_apply_replace_text_when_deadline_passed FAILED [ 85%]
+tests/unit/project_index/features/write/test_rename_referrers.py::test_rewrite_referrers_when_deadline_passed FAILED [ 92%]
+tests/unit/project_index/features/write/test_rename_referrers.py::test_rewrite_referrers_when_deadline_passed_in_records FAILED [100%]
+
+==================================== ERRORS ====================================
+___ ERROR collecting tests/unit/project_index/features/write/test_session.py ___
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-bulk-commit-api/tests/unit/project_index/features/write/test_session.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_session.py:11: in <module>
+    from project_index.features.write.session import (
+E   ImportError: cannot import name 'SPLIT_OR_RETRY_STEP' from 'project_index.features.write.session' (/home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-bulk-commit-api/src/project_index/features/write/session.py)
+=================================== FAILURES ===================================
+__________________ test_apply_operations_when_deadline_passed __________________
+
+batch_session = WriteSession(store=namespace(load=<function batch_session.<locals>.load at 0x7b6782ed4250>), target=Target(source=Serv...=Deadline(limit_sec=32, started=0, clock=<function expire_when.<locals>.<lambda> at 0x7b6782ed4670>), check_results={})
+
+    def test_apply_operations_when_deadline_passed(batch_session: WriteSession) -> None:
+        """操作の途中で書き込みの期限を過ぎたら、残りの操作を適用せずに止める（異常系）。"""
+        # 準備
+        checker, calls = _batch_checker(lambda _count: set())
+        expire_when(batch_session, lambda: batch_session.docs["a"].body == "id: a\nupdated: true\n")
+        # 実行・検証
+>       with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE WriteDeadlineExceededError
+
+tests/unit/project_index/features/write/test_dispatch.py:222: Failed
+__________________ test_remove_documents_when_deadline_passed __________________
+
+make_session = <function make_session.<locals>._make at 0x7b6782ed54e0>
+
+    def test_remove_documents_when_deadline_passed(
+        make_session: Callable[[dict[str, str]], WriteSession],
+    ) -> None:
+        """`records` の文書を除く途中で期限を過ぎたら止める（異常系）。"""
+        # 準備
+        session = make_session(FILES)
+        expire_when(session, lambda: bool(session.pending))
+        # 実行・検証
+>       with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE WriteDeadlineExceededError
+
+tests/unit/project_index/features/write/test_delete_apply.py:52: Failed
+_____________ test_remove_documents_when_deadline_passed_in_files ______________
+
+make_session = <function make_session.<locals>._make at 0x7b6782ed7690>
+
+    def test_remove_documents_when_deadline_passed_in_files(
+        make_session: Callable[[dict[str, str]], WriteSession],
+    ) -> None:
+        """1 ファイル 1 文書の文書を消す途中で期限を過ぎたら止める（異常系）。"""
+        # 準備
+        session = make_session(RULES)
+        expire_when(session, lambda: bool(session.pending))
+        # 実行・検証
+>       with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE WriteDeadlineExceededError
+
+tests/unit/project_index/features/write/test_delete_apply.py:66: Failed
+_____________ test_remove_documents_when_deadline_passed_in_bodies _____________
+
+make_session = <function make_session.<locals>._make at 0x7b6782d04e00>
+
+    def test_remove_documents_when_deadline_passed_in_bodies(
+        make_session: Callable[[dict[str, str]], WriteSession],
+    ) -> None:
+        """本文のファイルの確認の途中で期限を過ぎたら止める（異常系）。"""
+        # 準備
+        session = make_session(FILES)
+        expire_when(session, lambda: sorted(session.docs) == ["f1"])
+        # 実行・検証
+>       with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE WriteDeadlineExceededError
+
+tests/unit/project_index/features/write/test_delete_apply.py:80: Failed
+___________________ test_apply_deletes_when_deadline_passed ____________________
+
+make_session = <function make_session.<locals>._make at 0x7b6782d06980>
+
+    def test_apply_deletes_when_deadline_passed(
+        make_session: Callable[[dict[str, str]], WriteSession],
+    ) -> None:
+        """削除の対象の確認の途中で期限を過ぎたら、`atomic` によらず全体を止める（異常系）。"""
+        # 準備
+        session = make_session(RULES)
+        checks: list[int] = []
+    
+        def expired() -> bool:
+            checks.append(1)
+            return len(checks) > 1
+    
+        expire_when(session, expired)
+        checker = FakeChecker()
+        request = DeleteRequest(
+            targets=[
+                DeleteTarget(id="a", expected_version=session.docs["a"].version),
+                DeleteTarget(id="b", expected_version=session.docs["b"].version),
+                DeleteTarget(id="c", expected_version=session.docs["c"].version),
+            ],
+            atomic=False,
+        )
+        # 実行・検証
+>       with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE WriteDeadlineExceededError
+
+tests/unit/project_index/features/write/test_delete_apply.py:109: Failed
+______________ test_apply_deletes_when_deadline_passed_in_unlinks ______________
+
+make_session = <function make_session.<locals>._make at 0x7b6782d8c0f0>
+
+    def test_apply_deletes_when_deadline_passed_in_unlinks(
+        make_session: Callable[[dict[str, str]], WriteSession],
+    ) -> None:
+        """参照の除外の途中で期限を過ぎたら止める（異常系）。"""
+        # 準備
+        related = "related:\n  - to: a\n    type: references\n"
+        session = make_session(
+            {
+                "rules/a.yaml": "id: a\nname: A\n",
+                "rules/b.yaml": f"id: b\nname: B\n{related}",
+                "rules/c.yaml": f"id: c\nname: C\n{related}",
+            }
+        )
+        expire_when(session, lambda: bool(session.pending))
+        request = DeleteRequest(
+            targets=[DeleteTarget(id="a", expected_version=session.docs["a"].version)],
+            on_referenced="unlink",
+        )
+        # 実行・検証
+>       with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE WriteDeadlineExceededError
+
+tests/unit/project_index/features/write/test_delete_apply.py:133: Failed
+_________________ test_apply_replace_text_when_deadline_passed _________________
+
+make_session = <function make_session.<locals>._make at 0x7b6782d8ddd0>
+
+    def test_apply_replace_text_when_deadline_passed(
+        make_session: Callable[[dict[str, str]], WriteSession],
+    ) -> None:
+        """該当する文書の置換の途中で期限を過ぎたら止める（異常系）。"""
+        # 準備
+        session = make_session(
+            {
+                "rules/a.yaml": "id: a\nname: 旧\n",
+                "rules/b.yaml": "id: b\nname: 旧\n",
+                "rules/c.yaml": "id: c\nname: 旧\n",
+            }
+        )
+        expire_when(session, lambda: bool(session.pending))
+        operation = ReplaceTextOp(
+            op="replace_text",
+            filter=Condition(field="id", op="eq", values=["a", "b", "c"]),
+            old="旧",
+            new="新",
+        )
+        now = datetime(2026, 12, 22, tzinfo=UTC)
+        # 実行・検証
+>       with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE WriteDeadlineExceededError
+
+tests/unit/project_index/features/write/test_op_replace_text.py:44: Failed
+_________________ test_rewrite_referrers_when_deadline_passed __________________
+
+make_session = <function make_session.<locals>._make at 0x7b6782d8fb60>
+
+    def test_rewrite_referrers_when_deadline_passed(
+        make_session: Callable[[dict[str, str]], WriteSession],
+    ) -> None:
+        """参照元の書き換えの途中で期限を過ぎたら止める（異常系）。"""
+        # 準備
+        related = "related:\n  - to: old-id\n    type: references\n"
+        session = make_session(
+            {
+                "rules/a.yaml": f"id: a\nname: A\n{related}",
+                "rules/b.yaml": f"id: b\nname: B\n{related}",
+                "rules/c.yaml": f"id: c\nname: C\n{related}",
+            }
+        )
+        expire_when(session, lambda: bool(session.pending))
+        # 実行・検証
+>       with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE WriteDeadlineExceededError
+
+tests/unit/project_index/features/write/test_rename_referrers.py:40: Failed
+____________ test_rewrite_referrers_when_deadline_passed_in_records ____________
+
+make_session = <function make_session.<locals>._make at 0x7b6782dc9fe0>
+
+    def test_rewrite_referrers_when_deadline_passed_in_records(
+        make_session: Callable[[dict[str, str]], WriteSession],
+    ) -> None:
+        """`records` の要素の記録の途中で期限を過ぎたら止める（異常系）。"""
+        # 準備
+        related = "    related:\n      - to: old-id\n        type: references\n"
+        session = make_session(
+            {
+                "files/index.yaml": (
+                    f"files:\n  - id: f1\n    name: F1\n{related}  - id: f2\n    name: F2\n{related}"
+                )
+            }
+        )
+        expire_when(session, lambda: bool(session.pending))
+        checker = FakeChecker()
+        # 実行・検証
+>       with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE WriteDeadlineExceededError
+
+tests/unit/project_index/features/write/test_rename_referrers.py:61: Failed
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/write/test_session.py
+FAILED tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_deadline_passed
+FAILED tests/unit/project_index/features/write/test_delete_apply.py::test_remove_documents_when_deadline_passed
+FAILED tests/unit/project_index/features/write/test_delete_apply.py::test_remove_documents_when_deadline_passed_in_files
+FAILED tests/unit/project_index/features/write/test_delete_apply.py::test_remove_documents_when_deadline_passed_in_bodies
+FAILED tests/unit/project_index/features/write/test_delete_apply.py::test_apply_deletes_when_deadline_passed
+FAILED tests/unit/project_index/features/write/test_delete_apply.py::test_apply_deletes_when_deadline_passed_in_unlinks
+FAILED tests/unit/project_index/features/write/test_op_replace_text.py::test_apply_replace_text_when_deadline_passed
+FAILED tests/unit/project_index/features/write/test_rename_referrers.py::test_rewrite_referrers_when_deadline_passed
+FAILED tests/unit/project_index/features/write/test_rename_referrers.py::test_rewrite_referrers_when_deadline_passed_in_records
+===================== 9 failed, 5 passed, 1 error in 0.61s =====================

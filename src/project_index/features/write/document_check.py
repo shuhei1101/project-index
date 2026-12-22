@@ -71,7 +71,7 @@ def check_and_commit(
             message=f"検査に通らない操作があります: {len(hinted)} 件", violations=hinted
         )
     session.bodies.update(bodies or {})
-    session.commit(path, text, table)
+    session.commit(path, text, table, documents)
     return document, unchecked
 
 
@@ -155,6 +155,9 @@ def _worktree_text(session: WriteSession, path: str) -> str | None:
 
 def _entry_paths(text: str, prefix: ItemPath, file: str) -> list[ItemPath]:
     """値の無いフローのエントリのうち `prefix` の配下のものを、`prefix` からのパスで返す。"""
+    # 括弧が無い文字列はフロー形式を持たない: 構文を解析しない
+    if "{" not in text and "[" not in text:
+        return []
     return [
         entry.path[len(prefix) :]
         for entry in flow_entries_without_value(text, file=file)

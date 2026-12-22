@@ -94,8 +94,10 @@ def remove_documents(session: WriteSession, documents: list[Document]) -> None:
     )
     for document in documents:
         if document.record_index is None:
+            session.check_deadline()
             session.commit(document.path, None, source.table(document.kind))
     for document in records:
+        session.check_deadline()
         table = source.table(document.kind)
         if table.records is None:
             msg = "文書の行に records がありません"
@@ -111,6 +113,7 @@ def _remove_bodies(session: WriteSession, documents: list[Document]) -> None:
     """消した要素の本文のファイルを、同じ管理用の YAML の残る要素が指していなければ消す。"""
     source = session.target.source
     for document in documents:
+        session.check_deadline()
         table = source.table(document.kind)
         if table.records is None or table.body_file is None or document.body_path is None:
             continue
@@ -158,6 +161,7 @@ def _apply_unlinks(
     target = session.target
     unlinked: list[Document] = []
     for referrer_id, removed in unlink_plan.items():
+        session.check_deadline()
         referrer = session.docs[referrer_id]
         table = target.source.table(referrer.kind)
         path, text = _unlink(session, referrer, removed)
@@ -206,6 +210,8 @@ def apply_deletes(
     accepted: list[Document] = []
     unlink_plan: dict[str, set[str]] = {}
     for index, item in enumerate(request.targets):
+        # 期限の超過は対象の失敗にせず、`atomic` によらず全体を止める
+        session.check_deadline()
         try:
             document, referrers = _delete_target(session, item, leaving, request.on_referenced)
         except ProjectIndexError as error:
