@@ -2132,6 +2132,7 @@ tests/integration/server/test_commit_documents.py
     _source_config_body 0  ✅  PASSED  
     _version 0  ✅  PASSED  
     _worktrees 0  ✅  PASSED  
+    make_bulk_records_source 0  ✅  PASSED  
     test_error_when_base_commit_unusable 0  ✅  PASSED  
     test_error_when_cross_origin 0  ✅  PASSED  
     test_error_when_invalid_at_base_commit 0  ✅  PASSED  
@@ -2147,6 +2148,8 @@ tests/integration/server/test_commit_documents.py
     test_normal_when_item_versions 0  ✅  PASSED  
     test_normal_when_source_config_written 0  ✅  PASSED  
     _creates 1  ✅  PASSED  
+    _entry_creates 1  ✅  PASSED  
+    _memo_creates 1  ✅  PASSED  
     _openapi_violations 1  ✅  PASSED  
     _replaces 1  ✅  PASSED  
     test_error_when_source_config_protected_key_changed 1  ✅  PASSED  
@@ -2162,7 +2165,9 @@ tests/integration/server/test_commit_documents.py
     test_error_when_replace_content_unparseable 3  ✅  PASSED  
     test_normal 3  ✅  PASSED  
     test_normal_when_create_records_without_id_key 3  ✅  PASSED  
+    test_error_when_bulk_records_validation_failed 4  ✅  PASSED  
     test_normal_when_bulk_written 7  ✅  PASSED  
+    test_normal_when_bulk_records_created 10  ✅  PASSED  
 
 tests/integration/server/test_delete_docs.py
     _referenced_files 0  ✅  PASSED  
@@ -2808,6 +2813,7 @@ tests/integration/server/test_write_docs.py
     test_normal_when_replace_text 4  ✅  PASSED  
     test_error_when_source_lock_waiters_exceed_execution_slots 5  ✅  PASSED  
     test_normal_when_create_records_without_id_key 5  ✅  PASSED  
+    test_normal_when_not_atomic_records 6  ✅  PASSED  
     test_normal_when_set_ref_path 6  ✅  PASSED  
     test_normal_when_text_edits_ref_path 8  ✅  PASSED  
 
