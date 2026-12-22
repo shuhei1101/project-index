@@ -51,6 +51,12 @@ constants:
     usecase: 直コミット
     summary: 取得とプッシュをするリモート（呼び出しで上書きしない）
     value: '"origin"'
+  - name: RETRY_LATER_STEP
+    title: 期限の超過の次の手順
+    container: project_index/features/write/direct_commit.py
+    usecase: 直コミット
+    summary: 取得の前か取得の間に書き込みの期限を過ぎた場合に、例外へ添える次の手順
+    value: '"時間を置いてから再実行してください"'
 data_models:
   - name: PushOutcome
     title: プッシュの結末
@@ -495,3 +501,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 基点にあるパス（`_paths_at`） | ls-tree・パスがあるか・リビジョンのファイルの一覧・cat-file | このファイルの `_exists_at`（1 件ずつの `cat-file`）、文書のストアの revision_cache.py の commit のファイルの一覧（全てのファイルの blob とモード） | `_exists_at` を置き換える（使用する箇所は `rollback` のみのため削除する）。revision_cache.py の一覧は、commit の全てのファイルを読み込みキャッシュに残す処理で、入力と意味が違う |
+    | 期限の超過の次の手順（`RETRY_LATER_STEP`） | 時間を置いて・next_steps・再実行してください | 同じ文面を持つ定数は無く、各例外が文面を直接持つ | 新規作成。`sync_worktree` の 2 か所で同じ文面を使用するため、ファイル先頭の定数にする |
