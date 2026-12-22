@@ -148,6 +148,35 @@ classes:
           type: None
           description: なし
         process: 1. `_schemas`・`_revision_schemas`・`_startup_schemas` を空にし、`_generation` を 1 つ増やす
+      - name: prune
+        title: 使用しなくなったスキーマの削除
+        summary: 文書を保持していない commit と、無くなったファイルのスキーマを捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: held
+            title: 保持している commit
+            type: set[tuple[Path, str]]
+            required: true
+            passing: positional
+            description: 文書を保持している (`repo_root`, commit)
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. ロックの外で `_schemas` のパスごとに `stat` を取り、無いファイルを集める
+          2. `_lock` の中で、集めたファイルの `_schemas` と、(`repo_root`, commit) が `held` に無い `_revision_schemas` を除く。`_startup_schemas` は残す（配信元と行の定義の数で決まる）
+      - name: count
+        title: 件数
+        summary: 保持しているスキーマの数を返却する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: int
+          description: 件数
+        process: 1. `_schemas`・`_revision_schemas`・`_startup_schemas` の件数の和を返却する
 notes:
   配置: 文書のストアのキャッシュのうち、スキーマだけを持つため
   再利用と新規作成の判定: |-

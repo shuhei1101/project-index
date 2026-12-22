@@ -24,3 +24,5 @@ items:
   summary: ruamel.yaml の読み込みの字句の解析と構文の解析を C（libyaml）で行う拡張。`YAML(pure=False)` のときに ruamel.yaml が使用する。
 - page: LIB-347-1.yaml
   summary: 環境変数・設定ファイル・引数などのソースを優先順位つきで重ね、型と検証つきの設定のオブジェクトを作る pydantic の拡張。
+- page: LIB-405-1.yaml
+  summary: C の共有ライブラリの関数を Python から呼ぶ標準ライブラリ。読み込み済みの C ライブラリの関数も呼べる。

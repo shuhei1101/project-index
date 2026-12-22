@@ -71,10 +71,15 @@ classes:
         type: dict[tuple[Path, str], LruDict[tuple[str, tuple[str, ...]], RevisionLoad]]
         access: 内部 (_)
         description: '(`repo_root`, 配信元の ID) → 使用した順の (解いた commit, 読んだ文書の行の定義のハッシュの並び) → 読み込みの結果。値は [リビジョンの読み込みの結果](#data_models[RevisionLoad])。(`repo_root`, 配信元の ID) ごとに [使用した順の辞書](id:MOD-356-39#classes[LruDict])（`keep` は `REVISION_LOAD_KEEP`）で持つ'
+      - name: ledger
+        title: キャッシュの台帳
+        type: CacheLedger
+        access: 公開
+        description: 初期化の引数 `ledger` で受け取る（文書のストアの [キャッシュの台帳](id:MOD-405-1#classes[CacheLedger])）
     methods:
       - name: get
         title: 読み込みの結果
-        summary: リビジョンの読み込みの結果を、保持したものから返し、無ければ読み込んで保持する
+        summary: リビジョンの読み込みの結果を、保持したものから返却し、無ければ読み込んで保持する
         kind: メソッド
         scope: public
         thread_safe: true
@@ -102,7 +107,7 @@ classes:
           description: 読み込みの結果と文書のページの索引
         process: |-
           1. `_revision_loads[group]` の `get(key)` があれば返却する
-          2. 無ければロックの外で `load` を呼ぶ。結果を文書のページの索引とともに `RevisionLoad` にして `_revision_loads[group]`（無ければ作る）の `put` で入れる（上限を超えたら最も前に使用した commit から捨てる）。`RevisionLoad` を返却する
+          2. 無ければロックの外で `load` を呼ぶ。`_lock` の中で `ledger.hold` に `revision` の単位と結果の文書を指定し、返却された文書に置き換えた結果を、文書のページの索引とともに `RevisionLoad` にして `_revision_loads[group]`（無ければ作る）の `put` で入れる（上限を超えたら最も前に使用した commit から捨て、その文書を `ledger.release` で解放する。同じキーの結果を置き換えた場合も、前の文書を解放する）。`RevisionLoad` を返却する
 
           文書のページの索引は、読み込みの結果の文書を行の順にたどり、同じキーでは先に現れた文書を残して作る。規則は [文書のページの特定](id:MOD-356-1#functions[find_page]) と同じ
              - `pages`: [文書のページのパス](id:MOD-356-1#functions[page_path]) → 文書
@@ -131,6 +136,33 @@ classes:
           type: RevisionLoad | None
           description: 保持した読み込みの結果。無ければ `None`
         process: 1. `_revision_loads[group]` の `get(key)` を返却する。`group` か `key` が無ければ `None` を返却し、読み込まない
+      - name: drop_unit
+        title: 単位の破棄
+        summary: 1 つの配信元の読み込みの結果を全て捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 破棄する単位
+        returns:
+          type: None
+          description: なし
+        process: 1. `_lock` の中で `_revision_loads` から (`unit.root`, `unit.source`) を除き、文書を `ledger.release` で解放する
+      - name: held_commits
+        title: 保持している commit
+        summary: 読み込みの結果を保持している commit を返却する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: set[tuple[Path, str]]
+          description: (`repo_root`, commit) の集合
+        process: 1. `_revision_loads` の全てのキーから (`repo_root`, commit) の集合を作って返却する
 constants:
   - name: REVISION_LOAD_KEEP
     title: 保持するリビジョンの読み込みの数

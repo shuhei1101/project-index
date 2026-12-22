@@ -1,0 +1,317 @@
+id: MOD-405-2
+title: 索引のサーバー / 文書のストア / cache_budget.py
+lead: 文書のキャッシュのメモリの上限の判定・最も前に使用した単位からの破棄・OS に返却されないメモリによる上限の補正を受け持ち、文書のストアの cache_budget.py を修正する際に参照する。
+tags:
+  - name: topic:キャッシュ
+    main: true
+  - name: topic:メモリ
+  - name: topic:文書
+  - name: topic:データストア
+  - name: action:削除
+function_types:
+  - name: DropUnit
+    title: 単位の破棄
+    container: project_index/features/documents/cache_budget.py
+    usecase: 共通
+    summary: 1 つの単位を、保持している全てのキャッシュから破棄する関数
+    args:
+      - name: unit
+        title: 単位
+        type: CacheUnit
+        required: true
+        passing: positional
+        description: 破棄する単位
+    returns:
+      type: None
+      description: なし
+classes:
+  - name: CacheBudget
+    title: キャッシュの上限
+    container: project_index/features/documents/cache_budget.py
+    usecase: 共通
+    role: 状態
+    summary: 台帳の合計が上限を超えたら最も前に使用した単位から破棄し、RSS の実測から上限を補正する
+    kind: クラス
+    description: |-
+      文書のストアが 1 つ作る。`enforce` は要求のスレッドが文書を読み込んだ後に呼び、`adjust` は `start` が起こすデーモンのスレッドが間隔ごとに呼ぶ。
+
+      RSS の取得・返却・時計は、テストで差し替えられるように公開の属性で持つ。
+    properties:
+      - name: ledger
+        title: 台帳
+        type: CacheLedger
+        access: 公開
+        description: '[キャッシュの台帳](id:MOD-405-1#classes[CacheLedger])'
+      - name: limit_bytes
+        title: 設定した上限
+        type: int
+        access: 公開
+        description: 端末の設定の `cache_max_gb` をバイトにした値
+      - name: read_rss
+        title: RSS の取得
+        type: Callable[[], int \| None]
+        access: 公開
+        default: read_rss_bytes
+        description: '[RSS のバイト数](id:MOD-405-3#functions[read_rss_bytes])'
+      - name: trim
+        title: OS への返却
+        type: Callable[[], bool]
+        access: 公開
+        default: trim_free_memory
+        description: '[解放済みの領域の返却](id:MOD-405-3#functions[trim_free_memory])'
+      - name: interval
+        title: 補正の間隔
+        type: float
+        access: 公開
+        default: ADJUST_INTERVAL_SEC
+        description: 秒
+      - name: prune_interval
+        title: 使用しなくなった要素の削除の間隔
+        type: float
+        access: 公開
+        default: RUNTIME_RECORD_INTERVAL_SEC
+        description: 秒
+      - name: _drop
+        title: 単位の破棄
+        type: DropUnit
+        access: 内部 (_)
+        description: 初期化の引数で受け取る、文書のストアの単位の破棄
+      - name: _prune
+        title: 使用しなくなった要素の削除
+        type: Callable[[], None]
+        access: 内部 (_)
+        description: 初期化の引数で受け取る、文書のストアの使用しなくなった要素の削除
+      - name: _limit
+        title: 補正した上限
+        type: int
+        access: 内部 (_)
+        description: 判定に使用する上限。初期値は `limit_bytes`
+      - name: _baseline
+        title: 基準の RSS
+        type: int \| None
+        access: 内部 (_)
+        default: None
+        description: 起動時の検査が終了した時点の、キャッシュを除いた RSS。`None` の間は補正しない
+      - name: _evicted
+        title: 破棄の有無
+        type: bool
+        access: 内部 (_)
+        default: 'False'
+        description: 前回の補正の後に破棄したか
+      - name: _warned
+        title: 警告済みの単位
+        type: CacheUnit \| None
+        access: 内部 (_)
+        default: None
+        description: 上限を超えた 1 単位として警告を残した単位
+      - name: _evicting
+        title: 破棄の排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: '`enforce` を 1 つずつ進め、`_limit`・`_evicted`・`_warned` を守る。キャッシュと台帳の排他より先に取る'
+    methods:
+      - name: limit
+        title: 補正した上限
+        kind: メソッド
+        summary: 判定に使用する上限を返却する（`property`）
+        scope: public
+        thread_safe: true
+        returns:
+          type: int
+          description: バイト数
+        process: 1. `_limit` を返却する
+      - name: enforce
+        title: 上限の判定と破棄
+        kind: メソッド
+        summary: 合計が上限を超えていれば、最も前に使用した単位から上限以下になるまで破棄する
+        scope: public
+        thread_safe: true
+        side_effects: キャッシュを破棄し、ログに書く
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `ledger.total` が `_limit` 以下の場合、排他を取らずに、`_warned` があれば `None` に戻して終える
+          2. `_evicting` の中で、`ledger.total` が `_limit` を超え、`ledger.oldest()` がある間、次を繰り返す
+             - 単位の内訳（`ledger.row`）を破棄の記録に加え、`_drop` で破棄する
+             - 破棄の間にほかのスレッドが同じ単位を読み込んで台帳に残っている場合は、`ledger.use` で最後に使用したものにする
+             - 繰り返しは、始めた時点の単位の数を上限にする
+          3. 1 つ以上破棄した場合、`_evicted` を `True` にし、`[info]` キャッシュを破棄した（破棄した単位の数・解放した大きさ（破棄の前後の `ledger.total` の差）・合計・補正した上限。`extra` の `evicted_items` に破棄した順の内訳）を 1 行書く
+          4. 残りが 1 単位で `_limit` を超えている場合、`_warned` と違う単位のときのみ、`[warning]` キャッシュの 1 単位がメモリの上限を超えている（種類・配信元・大きさ・補正した上限）を書いて `_warned` にする
+
+          本文の書式は『起動』の制約「キャッシュの内訳の書式」のとおり
+        unit_tests:
+          - name: test_cache_budget_enforce
+            case: 正常
+            summary: 最も前に使用した単位から、上限以下になるまで破棄する
+            condition: 大きさが同じ `a`・`b`・`c` をこの順に保持し、`a` を使用した後、上限を 2 単位分にして呼ぶ
+            mock: 破棄（単位を記録し、台帳から解放する関数）
+            expected: '`b` のみを破棄し、INFO の 1 行に `evicted=1` と、`evicted_items` に `b` の種類・配信元・件数・大きさがある'
+          - name: test_cache_budget_enforce_when_under_limit
+            case: 正常
+            summary: 上限以下なら破棄しない
+            condition: 上限を 3 単位分にして呼ぶ
+            mock: 同上
+            expected: 破棄が呼ばれず、ログの行が無い
+          - name: test_cache_budget_enforce_when_single_unit
+            case: 正常
+            summary: 残りが 1 単位なら保持し、警告を 1 回残す
+            condition: 1 つの単位のみを保持し、上限をその半分にして 2 回呼ぶ
+            mock: 同上
+            expected: 破棄が呼ばれず、WARNING の行が 1 行
+          - name: test_cache_budget_enforce_when_single_unit_recovered
+            case: 正常
+            summary: 上限以下に戻った後に再び超えたら、もう一度警告する
+            condition: 上限を超えて呼び、一部を解放して上限以下で呼び、再び超えて呼ぶ
+            mock: 同上
+            expected: WARNING の行が 2 行
+          - name: test_cache_budget_enforce_when_reloaded_while_dropping
+            case: 正常
+            summary: 破棄の間に再び読み込まれた単位で、繰り返しが止まる
+            condition: 破棄の関数が解放した直後に同じ大きさを保持し直す
+            mock: 破棄（解放して保持し直す関数）
+            expected: 単位の数以下の回数で終える
+      - name: adjust
+        title: 上限の補正
+        kind: メソッド
+        summary: RSS の増加のうちキャッシュに含まれない分を、設定した上限から差し引く
+        scope: public
+        thread_safe: true
+        side_effects: 解放済みの領域を OS に返却する。キャッシュを破棄する場合がある
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `_baseline` が `None` か、`read_rss()` が `None` の場合、`_limit` を `limit_bytes` にして手順 4 へ進む
+          2. 前回の補正の後に破棄したか、RSS が `_baseline + limit_bytes` を超えている場合、`trim()` を呼び、RSS を取得し直す
+          3. `_limit` を、`limit_bytes` から `max(0, RSS − _baseline − ledger.total)` を差し引いた値にする。`limit_bytes × LIMIT_FLOOR_RATIO` より小さくしない
+          4. `enforce()` を呼ぶ
+        unit_tests:
+          - name: test_cache_budget_adjust
+            case: 正常
+            summary: キャッシュ以外の増加を上限から差し引く
+            condition: 基準の RSS 100、合計 0、上限 1,000 で、RSS を 400 にして呼ぶ
+            mock: RSS の取得・返却
+            expected: '`limit` が 700'
+          - name: test_cache_budget_adjust_when_recovered
+            case: 正常
+            summary: 増加が減れば設定した上限へ戻す
+            condition: 続けて RSS を 100 にして呼ぶ
+            mock: RSS の取得・返却
+            expected: '`limit` が 1,000'
+          - name: test_cache_budget_adjust_when_floor
+            case: 正常
+            summary: 下限より小さくしない
+            condition: RSS を 5,000 にして呼ぶ
+            mock: RSS の取得・返却
+            expected: '`limit` が 250 で、返却が 1 回呼ばれる'
+          - name: test_cache_budget_adjust_when_evicted
+            case: 正常
+            summary: 破棄の後の補正でのみ返却する
+            condition: RSS が基準のまま、破棄の後に 2 回呼ぶ
+            mock: RSS の取得・返却・破棄
+            expected: 返却は 1 回目のみ呼ばれる
+          - name: test_cache_budget_adjust_when_rss_unreadable
+            case: 正常
+            summary: RSS を取得できなければ補正しない
+            condition: RSS の取得が `None` を返却する
+            mock: RSS の取得
+            expected: '`limit` が設定した上限のまま'
+      - name: set_baseline
+        title: 基準の RSS の記録
+        kind: メソッド
+        summary: キャッシュを除いた今の RSS を補正の基準にする
+        scope: public
+        thread_safe: true
+        side_effects: 解放済みの領域を OS に返却する
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `trim()` を呼ぶ（検査の一時の領域を基準に含めない）
+          2. `read_rss()` から `ledger.total` を差し引いた値（0 より小さくしない）を `_baseline` にする。`read_rss()` が `None` の場合は `None` のままにする
+        unit_tests:
+          - name: test_cache_budget_set_baseline
+            case: 正常
+            summary: 返却の後の RSS からキャッシュの分を差し引く
+            condition: 合計 200、返却の後の RSS 500 で呼び、RSS 800 で `adjust` を呼ぶ（上限 1,000）
+            mock: RSS の取得（返却の前は 900）・返却
+            expected: '`limit` が 700（800 − 300 − 200 = 300 を差し引く）'
+      - name: start
+        title: 補正の開始
+        kind: メソッド
+        summary: 補正と使用しなくなった要素の削除を、裏のスレッドで間隔ごとに続ける
+        scope: public
+        thread_safe: true
+        side_effects: デーモンのスレッド（`project-index-cache-budget`）を 1 つ起こす
+        args:
+          - name: ready
+            title: 検査の終了
+            type: Callable[[], bool]
+            required: true
+            passing: positional
+            description: 起動時の検査が終了したか。初めて `True` になった時に基準の RSS を記録する
+        returns:
+          type: threading.Thread
+          description: 起こしたスレッド
+        process: |-
+          1. 次を繰り返すスレッドを起こして返却する
+             - `interval` 秒待つ
+             - `_baseline` が `None` で `ready()` が `True` の場合、`set_baseline()` を呼ぶ
+             - `adjust()` を呼ぶ
+             - 前回の削除から `prune_interval` 秒が過ぎていれば、`_prune()` を呼ぶ
+             - 例外の場合、`[error]` キャッシュの上限の補正に失敗した（例外のスタックトレース）を書いて次の間隔へ進む
+        unit_tests:
+          - name: test_cache_budget_start
+            case: 正常
+            summary: 検査が終了してから基準を記録する
+            condition: '`interval=0.01` で、`ready` を 3 回目から `True` にする'
+            mock: RSS の取得・返却・使用しなくなった要素の削除
+            expected: 基準の記録が `ready` の `True` の後に 1 回で、補正が続く
+          - name: test_cache_budget_start_when_failed
+            case: 異常
+            summary: 例外の後も続ける
+            condition: RSS の取得が 1 回目のみ `RuntimeError` を送る
+            mock: RSS の取得
+            expected: ERROR の 1 行の後に、次の補正が実行される
+            exception: RSS の取得の失敗
+constants:
+  - name: ADJUST_INTERVAL_SEC
+    title: 補正の間隔
+    container: project_index/features/documents/cache_budget.py
+    usecase: 共通
+    value: '10'
+    summary: キャッシュの上限を補正する間隔の秒数
+    refs:
+      - to: NFR-1
+        item: requirements[キャッシュの上限の補正の間隔]
+        type: requires
+        when: 間隔を変える際に、返却の所要時間と許容範囲から導いた決定値を確認する。
+  - name: LIMIT_FLOOR_RATIO
+    title: 補正した上限の下限
+    container: project_index/features/documents/cache_budget.py
+    usecase: 共通
+    value: '0.25'
+    summary: 設定した上限に対する、補正した上限の下限の割合
+    refs:
+      - to: NFR-1
+        item: requirements[補正したキャッシュの上限の下限]
+        type: requires
+        when: 下限を変える際に、決定値の根拠を確認する。
+notes:
+  配置: 文書のストアのキャッシュ全体の上限のみを持つため。大きさと使用した順は台帳が持つ
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `CacheBudget`（キャッシュのメモリの上限の判定・破棄・補正） | 上限・破棄・evict・budget・max_bytes・容量 | 履歴の `SnapshotStore` の容量の上限（ディスクのフォルダを最後に使用した時刻の順に削除する） | 新規作成する（対象がディスクのフォルダとメモリの辞書で違い、順の決め方・大きさの数え方・補正を共用できない） |
+    | `start`（間隔ごとの裏のスレッド） | 定期・interval・Thread・daemon・record_periodically | [定期の記録](id:MOD-236-1#functions[record_periodically])（イベントループのタスク） | 新規作成する（`malloc_trim` と破棄は最大 1 秒ほどかかり、イベントループで実行すると要求の応答が止まる） |
+refs:
+  - to: IF-15
+    item: constraints[キャッシュのメモリの上限]
+    type: requires
+    when: 判定の時点・破棄の順・警告を変える際に、起動の制約と合うかを確認する。
+  - to: IF-15
+    item: constraints[キャッシュの上限の補正]
+    type: requires
+    when: 補正の式・返却の条件を変える際に、起動の制約と合うかを確認する。
+visibility: internal

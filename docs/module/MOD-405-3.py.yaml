@@ -1,0 +1,70 @@
+id: MOD-405-3
+title: 索引のサーバー / 共通 / memory.py
+lead: プロセスの RSS の取得と、解放済みの領域の OS への返却を受け持ち、共通の memory.py を修正する際に参照する。
+tags:
+  - name: topic:メモリ
+    main: true
+  - name: topic:ユーティリティ
+  - name: tool:ctypes
+functions:
+  - name: read_rss_bytes
+    title: RSS のバイト数
+    kind: 関数
+    container: project_index/shared/memory.py
+    usecase: 共通
+    summary: 今のプロセスの RSS をバイト数で返却する
+    scope: public
+    thread_safe: true
+    returns:
+      type: int | None
+      description: RSS（バイト）。取得できなければ `None`
+    process: |-
+      1. `/proc/self/statm` の 2 つ目の値（ページ数）× `os.sysconf("SC_PAGE_SIZE")` を返却する
+      2. ファイルが無いか読み込めない（`OSError`・`ValueError`・`IndexError`）場合、`None` を返却する
+    unit_tests:
+      - name: test_read_rss_bytes
+        case: 正常
+        summary: Linux では正の値
+        condition: そのまま呼ぶ
+        mock: なし
+        expected: 0 より大きい整数
+  - name: trim_free_memory
+    title: 解放済みの領域の返却
+    kind: 関数
+    container: project_index/shared/memory.py
+    usecase: 共通
+    summary: 解放済みの領域を OS に返却する
+    scope: public
+    thread_safe: true
+    side_effects: プロセスの RSS が減る場合がある。実行の間、ほかのスレッドのメモリの確保が待たされる
+    returns:
+      type: bool
+      description: 返却の関数を呼んだか。`malloc_trim` の無い環境は `False`
+    process: |-
+      1. `ctypes.CDLL(None)` の `malloc_trim` を、引数 0 で呼んで `True` を返却する
+      2. ライブラリを開けないか `malloc_trim` が無い（`OSError`・`AttributeError`）場合、何もせずに `False` を返却する
+    unit_tests:
+      - name: test_trim_free_memory
+        case: 正常
+        summary: glibc では返却の関数を呼ぶ
+        condition: そのまま呼ぶ
+        mock: なし
+        expected: '`True`'
+      - name: test_trim_free_memory_when_unavailable
+        case: 正常
+        summary: '`malloc_trim` の無い環境では何もしない'
+        condition: '`malloc_trim` を持たないライブラリで呼ぶ'
+        mock: '`ctypes.CDLL` を、属性の無いオブジェクトを返却する関数に差し替える'
+        expected: '`False`'
+notes:
+  配置: 稼働中の記録とキャッシュの上限の両方が使用し、OS とのやり取りのみを持つため
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `read_rss_bytes`（RSS のバイト数） | RSS・statm・read_rss_mb | [RSS の読み取り](id:MOD-236-1#functions[read_rss_mb])（MB に切り捨てた整数） | 既存を広げる（`/proc/self/statm` の読み取りをこの関数へ移し、`read_rss_mb` はこの関数の値を MB にする） |
+    | `trim_free_memory`（解放済みの領域の返却） | malloc_trim・ctypes・gc | なし | 新規作成する |
+refs:
+  - to: LIB-405-1
+    type: requires
+    when: '`malloc_trim` の呼び方・使用できない環境の扱いを変える際に参照する。'
+visibility: internal

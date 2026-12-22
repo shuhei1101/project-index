@@ -179,6 +179,16 @@ classes:
         type: SqliteRowCache
         access: 内部 (_)
         description: '[SQLite の表の行のキャッシュ](id:MOD-237#classes[SqliteRowCache])。全ての配信元で 1 つ持つ'
+      - name: ledger
+        title: キャッシュの台帳
+        type: CacheLedger
+        access: 公開
+        description: '[キャッシュの台帳](id:MOD-405-1#classes[CacheLedger])。初期化で 1 つ作り、文書を保持する全てのキャッシュに指定する'
+      - name: budget
+        title: キャッシュの上限
+        type: CacheBudget
+        access: 公開
+        description: '[キャッシュの上限](id:MOD-405-2#classes[CacheBudget])。初期化の引数 `cache_max_bytes`（省くと `sys.maxsize` で、破棄しない）・`_drop_unit`・`_prune` を指定して作る'
     methods:
       - name: load
         title: 文書を集める
@@ -186,7 +196,7 @@ classes:
         kind: メソッド
         scope: public
         thread_safe: true
-        side_effects: キャッシュを更新する。`ref` があればリビジョンを書き出す
+        side_effects: キャッシュを更新する。`ref` があればリビジョンを書き出す。キャッシュの上限を超えていれば、最も前に使用した単位を破棄する
         args:
           - name: target
             title: 読む場所
@@ -232,6 +242,7 @@ classes:
              - `target.ref` がある場合、行ごとに `_revision_cache.load_table` で読む。`from_blobs` が真で書き出さない場合は、`reader` に `_revision_cache.blob_reader(repo_root)` を指定する
           6. 行の順に文書を並べ、先に現れた ID を残して、後に現れた同じ ID の文書を `duplicate_id` にする（`detail` に ID と先の文書のファイル）。除外した文書は `duplicates` に行の順で入れる
           7. `sqlite` を持つ行があれば、`with_sqlite_rows(_sqlite_rows, source, 結果, その行)` で SQLite の表の行の文書をつなぐ。`LoadResult` を返却する
+          8. 結果を返却する前に、読んだ文書の単位（`target.ref` があれば `revision`、無ければ `worktree`）を `ledger.use` で最後に使用したものにし、`budget.enforce()` を呼ぶ。手順 1 の保持した結果を返却する場合も同じ。日時と SQLite の表の行は、手順 4・7 のキャッシュが先に使用を記録するため、文書が最後に使用したものになる
         exceptions:
           - name: UnknownKindError
             condition: '`kinds` に有効な文書の行に無い種類がある'
@@ -409,6 +420,30 @@ classes:
             condition: '`sqlite.file` が無い行と YAML の行'
             mock: なし
             expected: YAML の文書を返し、`problems` に `path` が `sqlite.file`・`reason` が `unreadable`・`detail` に行の id と開けない理由の 1 件がある
+          - name: test_document_store_load_when_cache_over_limit
+            case: 正常
+            summary: 上限を超えたら、最も前に使用した配信元のリビジョンの文書を破棄する
+            condition: '`cache_max_bytes` を 2 つの配信元の分にし、`a`・`b`・`a`・`c` の順に `ref` を指定して読む'
+            mock: なし（一時フォルダの git リポジトリ）
+            expected: '`b` のリビジョンの単位が台帳に無く、`a`・`c` がある。`b` を読み直した結果が最初の結果と等しい'
+          - name: test_document_store_load_when_worktree_evicted
+            case: 正常
+            summary: 破棄したワークツリーは、次の読み込みで初めての読み込みとして再読み込みする
+            condition: ワークツリーを読んだ後に別の配信元を読んで破棄させ、同じワークツリーを読む
+            mock: なし（一時フォルダの git リポジトリ）
+            expected: 破棄の後は `has_worktree` が `False`、再読み込みの結果が最初の結果と等しい
+          - name: test_document_store_load_when_shared_between_worktree_and_revision
+            case: 正常
+            summary: ワークツリーとリビジョンで内容が同じ文書を共有する
+            condition: 同じ commit のワークツリーと `ref` を 1 回ずつ読む
+            mock: なし（一時フォルダの git リポジトリ）
+            expected: '`ledger.total` が、ワークツリーのみを読んだ場合の文書の大きさから増えず（日時とたどった結果を除く）、同じ文書が同じオブジェクト'
+          - name: test_document_store_load_when_evicted_while_used
+            case: 正常
+            summary: 破棄した後も、使用中の結果は変わらない
+            condition: '`load` の結果を持ったまま、別の配信元を読んで破棄させる'
+            mock: なし（一時フォルダの git リポジトリ）
+            expected: 持っている結果の文書の件数と本文が変わらず、`ledger.total` に破棄した単位の大きさを含まない
       - name: get
         title: ID で引く
         summary: ID の並びの順に文書を返す
@@ -663,7 +698,7 @@ classes:
         process: |-
           1. `_file_cache.clear()`・`_schema_cache.clear()`・`_dates_cache.clear()`・`_worktree_walks.clear()` を順に呼ぶ（起動の『配信元の再読み込み』と『配信元のキャッシュの破棄』が呼ぶ）
              - 排他はクラスごとに取り、4 つを 1 つの排他の中で空にはしない。順に空にしている間の読み込みがキャッシュに残した結果は、更新日時と大きさ・行の定義のハッシュ・`SchemaCache` の世代の照合で、次の読み込みが古い内容として使わない
-          2. `_revision_cache` は、commit の blob と文書の行の定義で中身が決まり古くならないので空にしない
+          2. `_revision_cache` は、commit の blob と文書の行の定義で中身が決まり古くならないので空にしない。大きさの上限の対象には含まれ、上限を超えたら破棄する
       - name: location
         title: 文書の場所
         summary: 文書のファイルの絶対パスを返す。リビジョンを読んだ文書は返さない
@@ -777,6 +812,8 @@ classes:
           3. `target.ref` が無い場合、`load(target)` の文書を [文書のページの特定](id:MOD-356-1#functions[find_page]) で照合する
 
           文書のページの索引の作り方は [リビジョンの読み込みの結果の保持](id:MOD-356-6#classes[RevisionLoads].methods[get])
+
+          `target.ref` がある場合は、返却する前に `revision` の単位を `ledger.use` で最後に使用したものにし、`budget.enforce()` を呼ぶ
         unit_tests:
           - name: test_document_store_find_page
             case: 正常
@@ -959,6 +996,69 @@ classes:
             condition: Git の管理外の配信元で、`rules/a.yaml`・UTF-8 でないバイト列の `rules/b.yaml`・無いパスを引く
             mock: なし（`tmp_path`）
             expected: '`rules/a.yaml` はファイルの内容、`rules/b.yaml` と無いパスは `None`'
+      - name: cache_usage
+        title: キャッシュの内訳
+        summary: キャッシュの大きさの合計・補正した上限・種類と配信元ごとの内訳を返却する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: CacheUsage
+          description: 稼働中の記録に出力する内訳
+        process: |-
+          1. `ledger.total`・`budget.limit` を MB にし、`ledger.rows()` の後に、大きさを見積もらない種類の行（`mb` は `None`）を続けた `CacheUsage` を返却する
+             - `source_config`: [作業場所の配信元の件数](id:MOD-352-4#functions[source_at_counts]) の配信元ごとの行
+             - `schema`: `_schema_cache.count()` の 1 行（`source` は `None`）。0 件なら行を持たない
+        unit_tests:
+          - name: test_document_store_cache_usage
+            case: 正常
+            summary: 種類と配信元ごとの行と、大きさを見積もらない種類の行
+            condition: ワークツリーを指定した読み込みと、`ref` を指定した種類のスキーマの取得をした後に呼ぶ
+            mock: なし（一時フォルダの git リポジトリ）
+            expected: '`worktree`・`dates` の行が `mb` を持ち、`schema` の行は `entries` が 1 以上で `mb` が `None`'
+      - name: _drop_unit
+        title: 単位の破棄
+        summary: 1 つの単位を、保持している全てのキャッシュから破棄する
+        kind: メソッド
+        scope: internal
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 破棄する単位
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `unit.kind` で分ける（`match` と `assert_never`）
+             - `worktree`: `_file_cache.drop_unit(unit)`・`_worktree_walks.drop_unit(unit)`
+             - `revision`: `_revision_loads.drop_unit(unit)`・`_revision_cache.drop_unit(unit)`
+             - `dates`: `_dates_cache.drop_unit(unit)`
+             - `sqlite`: `_sqlite_rows.drop_unit(unit)`
+
+          種類のスキーマと、`commit` のファイルの一覧（`_trees`・`_collected`。`TREE_KEEP` 件の上限を持つ）は破棄しない
+      - name: _prune
+        title: 使用しなくなった要素の削除
+        summary: 無くなったワークツリーと、文書を保持していない commit の、配信元の設定と種類のスキーマを削除する
+        kind: メソッド
+        scope: internal
+        thread_safe: true
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `_schema_cache.prune(_revision_loads.held_commits())` を呼ぶ
+          2. [無くなった作業場所の配信元の削除](id:MOD-352-4#functions[prune_source_at]) を呼ぶ
+        unit_tests:
+          - name: test_document_store_prune
+            case: 正常
+            summary: 文書を保持していない commit のスキーマを削除する
+            condition: '`ref` を指定して文書とスキーマを読み、リビジョンの単位を破棄してから呼ぶ'
+            mock: なし（一時フォルダの git リポジトリ）
+            expected: '`cache_usage` の `schema` の件数が、破棄した commit の分だけ減る。文書を保持している間に呼んだ場合は減らない'
 visibility: internal
 notes:
   SQLite の表の行: '`documents[].sqlite` を持つ行はファイルを集めず、読む場所によらず[SQLite の表の行のキャッシュ](id:MOD-237#classes[SqliteRowCache]) の `rows`（配信元のフォルダはクローン本体）を呼んで文書を加える。リビジョンやワークツリーの結果のキャッシュには SQLite の行の文書を含めず、返すたびに `rows` の結果をつなぐ。`rows` の `warnings` は、1 件ずつ `path` が `sqlite.file`・`reason` が `unreadable`・`detail` が `{行の id}: {警告}` の `LoadProblem` にして `problems` に加える。`schema`・`row_schema` は `sqlite` を持つ行に `columns_schema` の結果を返す'
@@ -966,3 +1066,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `file_text`（読む場所のファイルの文字列） | file_text・read_root・_file_text・read_text | `read_root`（`ref` があれば commit を書き出したフォルダを返却する）・読み取り API の `_file_text`（ファイルを UTF-8 で読む）・[リビジョンのファイルの文字列](id:MOD-356-3#classes[RevisionCache].methods[file_text]) | 新規作成する（読む場所に応じて、`ref` があればリビジョンのファイルの文字列を、無ければ読むフォルダのファイルを返却する起点のみを持つ。`read_root` は書き出すため使用しない） |
+    | `cache_usage`・`_drop_unit`・`_prune` | 内訳・破棄・prune・usage | `clear`（全てのキャッシュを捨てる）・`invalidate`（書き込んだファイルを捨てる） | 新規作成する（単位ごとの破棄と、件数・大きさの集計は無い。キャッシュをまとめて持つこのクラスが、種類ごとのキャッシュへ振り分ける） |

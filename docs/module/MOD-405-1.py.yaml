@@ -1,0 +1,420 @@
+id: MOD-405-1
+title: 索引のサーバー / 文書のストア / cache_ledger.py
+lead: 文書のキャッシュが保持している文書の共有・大きさの見積もり・使用した順の台帳を受け持ち、文書のストアの cache_ledger.py を修正する際に参照する。
+tags:
+  - name: topic:キャッシュ
+    main: true
+  - name: topic:メモリ
+  - name: topic:文書
+  - name: topic:データストア
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map: {"title": "キャッシュの台帳"} -->
+
+      ```mermaid
+      flowchart LR
+        C["文書のキャッシュ<br>file_cache・revision_cache・revision_loads<br>dates_cache・worktree_walks・sqlite_rows"] -.->|"hold・release・set_extra・use"| L["キャッシュの台帳<br>CacheLedger"]
+        B["キャッシュの上限<br>CacheBudget"] -.->|"total・oldest"| L
+        L -.-> W["文書の大きさの見積もり<br>document_weight"]
+        L -.->|"返却する"| R["キャッシュの内訳の行<br>CacheUsageRow"]
+        B -.->|"drop"| S["文書のストア<br>DocumentStore"]
+        S -.->|"単位の破棄"| C
+      ```
+
+      <!-- /map -->
+enums:
+  - name: CacheKind
+    title: キャッシュの種類
+    container: project_index/features/documents/cache_ledger.py
+    usecase: 共通
+    summary: 上限の対象になるキャッシュの単位の種類（`Literal` の型エイリアス）
+    values:
+      - value: worktree
+        title: ワークツリーの文書
+        description: 作業ツリーかワークツリーから読み込んだ、1 つの配信元の文書
+      - value: revision
+        title: リビジョンの文書
+        description: 1 つの配信元の、保持している全ての commit の文書
+      - value: dates
+        title: ファイルの日時
+        description: commit 1 つのファイルの日時
+      - value: sqlite
+        title: SQLite の表の行
+        description: '`documents[].sqlite` を持つ行 1 つの文書'
+data_models:
+  - name: CacheUnit
+    title: キャッシュの単位
+    container: project_index/features/documents/cache_ledger.py
+    usecase: 共通
+    role: 値
+    summary: まとめて破棄するキャッシュの 1 単位を指すキー
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。辞書のキーにする'
+    properties:
+      - name: kind
+        title: 種類
+        type: CacheKind
+        description: 単位の種類
+      - name: source
+        title: 配信元
+        type: str
+        description: 配信元の ID
+      - name: root
+        title: フォルダ
+        type: Path
+        description: '`worktree` は読むフォルダ、`revision` は `repo_root`、`dates` は作業ツリー、`sqlite` は配信元のフォルダ'
+      - name: key
+        title: 区別するキー
+        type: str
+        default: '""'
+        description: '`dates` は commit と配信元の `root` の相対パス、`sqlite` は行の ID と行の定義のハッシュを `:` でつないだ文字列。ほかの種類は空'
+functions:
+  - name: document_weight
+    title: 文書の大きさの見積もり
+    kind: 関数
+    container: project_index/features/documents/cache_ledger.py
+    usecase: 共通
+    summary: 文書 1 件が使用するメモリを、要素をたどらずに見積もる
+    scope: public
+    thread_safe: true
+    args:
+      - name: document
+        title: 文書
+        type: Document
+        required: true
+        passing: positional
+        description: 見積もる文書
+    returns:
+      type: int
+      description: バイト数
+    process: |-
+      1. 本文の大きさ（`sys.getsizeof(document.body)`）に `DOCUMENT_BYTES` を加える
+      2. `document.body_path` が `None` の場合、本文と同じ内容の値の辞書の分として、本文の大きさに `VALUE_FACTOR` を掛けた値を加える
+      3. `RSS_FACTOR` を掛けて整数にする
+    unit_tests:
+      - name: test_document_weight
+        case: 正常
+        summary: 本文のファイルを持つ文書は本文と固定の大きさのみ
+        condition: 本文が ASCII 1,000 文字（`sys.getsizeof` は 1,041 バイト）で `body_path` を持つ文書
+        mock: なし
+        expected: 5513（(1,041 + 3,200) × 1.3 の整数部）
+      - name: test_document_weight_when_no_body_file
+        case: 正常
+        summary: 本文のファイルを持たない文書は値の辞書の分を加える
+        condition: 同じ本文で `body_path` が `None` の文書
+        mock: なし
+        expected: 7137（(1,041 + 3,200 + 1,249) × 1.3 の整数部）
+classes:
+  - name: CacheLedger
+    title: キャッシュの台帳
+    container: project_index/features/documents/cache_ledger.py
+    usecase: 共通
+    role: 状態
+    summary: 単位ごとに保持している文書と大きさ、使用した順を持ち、内容が同じ文書を 1 つのオブジェクトで共有する
+    kind: クラス
+    description: |-
+      文書のストアが 1 つ作り、各キャッシュと [キャッシュの上限](id:MOD-405-2#classes[CacheBudget]) に指定する。
+
+      合計の大きさは、保持している単位が 1 つ以上ある文書を 1 回のみ数える。キャッシュが `release` した時点で単位から除くため、処理中の要求が使用している文書は合計に含まない。
+
+      台帳はキャッシュを呼ばない。排他は「キャッシュの排他 → 台帳の排他」の順にのみ取り、キャッシュの辞書への追加・削除と `hold`・`release` を同じキャッシュの排他の中で行う。
+    properties:
+      - name: _lock
+        title: 排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: 全ての状態の読み書きを守る
+      - name: _held
+        title: 保持している文書
+        type: dict[int, tuple[Document, int, int]]
+        access: 内部 (_)
+        description: '`id(document)` → (文書, 大きさの見積もり, 保持している単位の数)。文書を参照し続けるため、保持の間は `id` が再利用されない'
+      - name: _shared
+        title: 共有する文書
+        type: dict[tuple[str, str, str, int \| None, str, datetime \| None, datetime \| None], Document]
+        access: 内部 (_)
+        description: (配信元の ID, 種類, パス, 要素の番号, バージョン, 作成日時, 更新日時) → 保持している文書
+      - name: _documents
+        title: 単位ごとの文書
+        type: dict[CacheUnit, dict[int, int]]
+        access: 内部 (_)
+        description: 単位 → `id(document)` → その単位の中で保持した回数
+      - name: _extras
+        title: 文書以外の大きさ
+        type: dict[CacheUnit, tuple[int, int]]
+        access: 内部 (_)
+        description: 単位 → (要素の数, バイト数)。日時と、ワークツリーのたどった結果に使用する
+      - name: _sizes
+        title: 単位ごとの大きさ
+        type: OrderedDict[CacheUnit, int]
+        access: 内部 (_)
+        description: 使用した順（末尾が最後に使用した単位）の、単位 → その単位が保持している文書と文書以外の大きさの合計。大きさが 0 になった単位は除く
+      - name: _total
+        title: 合計
+        type: int
+        access: 内部 (_)
+        default: '0'
+        description: 共有する文書を 1 回のみ数えた、全ての単位の大きさの合計
+    methods:
+      - name: total
+        title: 大きさの合計
+        kind: メソッド
+        summary: 共有する文書を 1 回のみ数えた大きさの合計を返却する（`property`）
+        scope: public
+        thread_safe: true
+        returns:
+          type: int
+          description: バイト数
+        process: 1. `_total` を返却する
+      - name: hold
+        title: 文書の保持
+        kind: メソッド
+        summary: 文書を単位が保持するものとして記録し、内容が同じ文書は保持済みのオブジェクトに置き換えて返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 保持する単位
+          - name: documents
+            title: 文書
+            type: Sequence[Document]
+            required: true
+            passing: positional
+            description: 読み込んだ文書
+        returns:
+          type: list[Document]
+          description: キャッシュに入れる文書。`documents` と同じ並びで、同じ内容の文書は保持済みのオブジェクト
+        process: |-
+          1. 文書ごとに `_shared` を検索し、保持済みの文書と全ての項目が等しければ保持済みの文書を使用する。等しくない場合（`metadata` の定義のみが違う場合など）は、共有せずに渡された文書を使用する
+          2. 初めて保持する文書は、`document_weight` の大きさを `_held` に記録して `_total` に加え、`_shared` に無ければ追加する
+          3. その単位が初めて保持する文書は、`_held` の単位の数を 1 つ増やし、`_sizes` に大きさを加える。保持済みの場合は `_documents` の回数のみを増やす
+          4. 単位を最後に使用したものにし、使用する文書の並びを返却する
+        unit_tests:
+          - name: test_cache_ledger_hold
+            case: 正常
+            summary: 内容が同じ文書を 2 つの単位で共有する
+            condition: 同じ内容の別のオブジェクトの文書を、`worktree` と `revision` の単位で 1 件ずつ保持する
+            mock: なし
+            expected: 2 回目は 1 回目と同じオブジェクトを返却し、`total` は文書 1 件分、`rows` は両方の単位に 1 件分の大きさを持つ
+          - name: test_cache_ledger_hold_when_metadata_differs
+            case: 正常
+            summary: 本文が同じでもメタデータが違う文書は共有しない
+            condition: '`metadata` のみが違う 2 件を保持する'
+            mock: なし
+            expected: 2 件とも渡したオブジェクトを返却し、`total` は 2 件分
+      - name: release
+        title: 文書の解放
+        kind: メソッド
+        summary: 単位が保持している文書を除く
+        scope: public
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 保持している単位
+          - name: documents
+            title: 文書
+            type: Sequence[Document]
+            required: true
+            passing: positional
+            description: '`hold` が返却した文書'
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. 文書ごとに、その単位の `_documents` の回数を 1 つ減らす。0 になったら単位から除き、`_sizes` から大きさを差し引き、`_held` の単位の数を 1 つ減らす
+          2. 保持する単位が無くなった文書は、`_held` と `_shared`（同じオブジェクトの場合のみ）から除き、`_total` から差し引く
+          3. 大きさが 0 になった単位を `_sizes` から除く
+        unit_tests:
+          - name: test_cache_ledger_release
+            case: 正常
+            summary: 保持する単位が残っている間は合計に数える
+            condition: 2 つの単位で共有する文書を、1 つずつ解放する
+            mock: なし
+            expected: 1 つ目の解放の後の `total` は 1 件分のまま、2 つ目の後は 0
+          - name: test_cache_ledger_release_when_held_twice
+            case: 正常
+            summary: 同じ単位で 2 回保持した文書は、2 回解放するまで残る
+            condition: 同じ単位で同じ文書を 2 回保持し、1 回解放する
+            mock: なし
+            expected: '`total` は 1 件分。もう 1 回解放すると 0'
+      - name: set_extra
+        title: 文書以外の大きさの記録
+        kind: メソッド
+        summary: 単位の文書以外の要素の数と大きさを置き換える
+        scope: public
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 記録する単位
+          - name: entries
+            title: 要素の数
+            type: int
+            required: true
+            passing: keyword
+            description: 内訳に出す要素の数。数えない要素は 0
+          - name: size
+            title: 大きさ
+            type: int
+            required: true
+            passing: keyword
+            description: バイト数。0 は記録を除く
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `_extras` を置き換え、前の値との差を `_sizes` と `_total` に加える
+          2. 単位を最後に使用したものにする。大きさが 0 になった単位は `_sizes` から除く
+        unit_tests:
+          - name: test_cache_ledger_set_extra
+            case: 正常
+            summary: 置き換えと 0 での削除
+            condition: '`dates` の単位に 100 バイト、200 バイト、0 バイトの順に記録する'
+            mock: なし
+            expected: '`total` が 100、200、0 の順に変わり、最後は `rows` が空'
+      - name: use
+        title: 使用の記録
+        kind: メソッド
+        summary: 単位を最後に使用したものにする
+        scope: public
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 使用した単位
+        returns:
+          type: None
+          description: なし
+        process: 1. `_sizes` にある単位を末尾へ移す。無い単位は何もしない
+      - name: oldest
+        title: 最も前に使用した単位
+        kind: メソッド
+        summary: 最も前に使用した単位を返却する
+        scope: public
+        thread_safe: true
+        returns:
+          type: CacheUnit | None
+          description: 単位が 1 つ以下の場合は `None`（最後の 1 単位は破棄しない）
+        process: 1. `_sizes` の件数が 2 以上なら先頭の単位を、それ以外は `None` を返却する
+        unit_tests:
+          - name: test_cache_ledger_oldest
+            case: 正常
+            summary: 使用した順で最も前の単位
+            condition: '`a`・`b` の順に保持し、`use(a)` を呼ぶ'
+            mock: なし
+            expected: '`b`'
+          - name: test_cache_ledger_oldest_when_single
+            case: 正常
+            summary: 残りが 1 単位なら無し
+            condition: 1 つの単位のみを保持する
+            mock: なし
+            expected: '`None`'
+      - name: last
+        title: 残った 1 単位
+        kind: メソッド
+        summary: 最後に使用した単位と大きさを返却する
+        scope: public
+        thread_safe: true
+        returns:
+          type: tuple[CacheUnit, int] | None
+          description: 単位とバイト数。保持していなければ `None`
+        process: 1. `_sizes` の末尾を返却する
+      - name: row
+        title: 単位の内訳
+        kind: メソッド
+        summary: 1 つの単位の要素の数と大きさを返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 調べる単位
+        returns:
+          type: CacheUsageRow
+          description: 種類・配信元・要素の数（文書の件数と `set_extra` の要素の数の和）・MB。保持していない単位は 0
+        process: 1. `_documents`・`_extras`・`_sizes` から作って返却する
+      - name: rows
+        title: 種類と配信元ごとの内訳
+        kind: メソッド
+        summary: 種類と配信元ごとの要素の数と大きさを返却する
+        scope: public
+        thread_safe: true
+        returns:
+          type: list[CacheUsageRow]
+          description: 種類・配信元の ID の順。共有する文書は、保持している単位の全ての行に数える
+        process: 1. 単位ごとの内訳を (種類, 配信元) で合計し、種類・配信元の順に並べて返却する
+        unit_tests:
+          - name: test_cache_ledger_rows
+            case: 正常
+            summary: 同じ配信元の単位を 1 行にまとめる
+            condition: 配信元 `sample` の 2 つのワークツリーに 1 件ずつ、`other` のリビジョンに 1 件を保持する
+            mock: なし
+            expected: '`revision`・`other` が 1 件、`worktree`・`sample` が 2 件の 2 行'
+constants:
+  - name: DOCUMENT_BYTES
+    title: 文書 1 件の固定の大きさ
+    container: project_index/features/documents/cache_ledger.py
+    usecase: 共通
+    value: '3200'
+    summary: 本文と値の辞書を除く、文書 1 件のメタデータ・索引などのバイト数
+  - name: VALUE_FACTOR
+    title: 値の辞書の倍率
+    container: project_index/features/documents/cache_ledger.py
+    usecase: 共通
+    value: '1.2'
+    summary: 本文の大きさに対する、本文と同じ内容の値の辞書の大きさの倍率
+  - name: RSS_FACTOR
+    title: RSS の倍率
+    container: project_index/features/documents/cache_ledger.py
+    usecase: 共通
+    value: '1.3'
+    summary: 要素の大きさの合計に対する、RSS の増加の倍率
+  - name: DATE_ENTRY_BYTES
+    title: 日時 1 件の大きさ
+    container: project_index/features/documents/cache_ledger.py
+    usecase: 共通
+    value: '90'
+    summary: ファイル 1 つの日時（パスを含む）のバイト数。`RSS_FACTOR` を掛けて使用する
+  - name: WALK_ENTRY_BYTES
+    title: たどった結果 1 件の大きさ
+    container: project_index/features/documents/cache_ledger.py
+    usecase: 共通
+    value: '125'
+    summary: ワークツリーのファイル 1 つのパスと、フォルダの更新日時の分のバイト数。`RSS_FACTOR` を掛けて使用する
+notes:
+  配置: 文書を保持する全てのキャッシュが使用し、`Document` の項目を参照するため、共通ではなく文書のストアの分類に配置する
+  定数の導出: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 定数 | 導出元 |
+    | --- | --- |
+    | `DOCUMENT_BYTES`・`VALUE_FACTOR` | 6 つの配信元（文書 1,461〜6,115 件）で、要素をたどって合計した大きさとの差が -2〜+6% になる値 |
+    | `RSS_FACTOR` | 全種類の破棄の前後の RSS の差 3,037 MB ÷ 要素の合計 2,337 MB |
+    | `DATE_ENTRY_BYTES` | 4 つの配信元（2,910〜22,846 ファイル）の実測 73〜93 バイト |
+    | `WALK_ENTRY_BYTES` | 4 つの配信元（3,126〜18,055 ファイル）の実測 120〜129 バイト |
+
+    <!-- /table -->
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `CacheLedger`（保持している文書の大きさと使用した順の台帳） | 台帳・大きさ・getsizeof・weight・OrderedDict・LRU・共有・weakref | [使用した順の辞書](id:MOD-356-39#classes[LruDict])（件数の上限で古いキーから捨てる）・[使用した順の記録](id:MOD-365-1)（ディスクのパスの順） | 新規作成する（1 つの単位の値が複数のキャッシュに分かれ、大きさの合計と共有を数える。`LruDict` は値を持って件数で捨てるため、意味が違う） |
+    | `CacheUnit`（破棄する単位のキー） | 単位・unit・key・group | リビジョンのキャッシュの (`repo_root`, 配信元の ID) の組 | 新規作成する（種類をまたいで 1 つの順に並べるため、種類を持つキーが要る） |
+    | `document_weight`（文書の大きさの見積もり） | 大きさ・size・bytes・getsizeof | ファイルの大きさ（`st_size`）を使用する照合のみ | 新規作成する |
+visibility: internal

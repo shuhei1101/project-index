@@ -57,6 +57,11 @@ classes:
         type: threading.Lock
         access: 内部 (_)
         description: '`_entries` を守る'
+      - name: ledger
+        title: キャッシュの台帳
+        type: CacheLedger
+        access: 公開
+        description: 初期化の引数 `ledger` で受け取る（文書のストアの [キャッシュの台帳](id:MOD-405-1#classes[CacheLedger])）
     methods:
       - name: rows
         title: 行の取得
@@ -89,8 +94,8 @@ classes:
         process: |-
           1. `file_signature` で今の署名を取る（ファイルが無ければ `None`）
           2. `table` の `sqlite`・`metadata`・`alias_type` と id から行の定義のハッシュを求める
-          3. `_lock` を取り、（`source_id`、id、ハッシュ）の `_entries` の署名が今の署名と等しく `None` でなければその結果を返す
-          4. 等しくなければ `read_rows` で読み直し、そのキーの `_entries` を置き換えて返す
+          3. `_lock` を取り、（`source_id`、id、ハッシュ）の `_entries` の署名が今の署名と等しく `None` でなければ、`ledger.use` で `sqlite` の単位を最後に使用したものにして、その結果を返す
+          4. 等しくなければ `read_rows` で読み直し、`ledger.hold` に単位（`root` は配信元のフォルダ、`key` は行の id と行の定義のハッシュ）と文書を指定し、返却された文書に置き換えた結果で、そのキーの `_entries` を置き換えて返す。前の結果の文書は `ledger.release` で解放する
         unit_tests:
           - name: test_rows_reuse_when_unchanged
             case: 正常
@@ -128,6 +133,36 @@ classes:
             condition: 同じ行を、配信元の ID `a` と `b` で 1 回ずつ呼ぶ
             mock: '`read_rows` を呼び出しの回数を数える関数に差し替える'
             expected: '`read_rows` の呼び出しが 2 回'
+          - name: test_rows_when_reloaded_released
+            case: 正常
+            summary: 読み直した行の前の文書を台帳から解放する
+            condition: 1 行のみを書き換えて 2 回呼ぶ
+            mock: なし（一時フォルダの SQLite のファイル）
+            expected: '`ledger.total` が、書き換えた後の行の文書の大きさと等しい'
+      - name: drop_unit
+        title: 単位の破棄
+        summary: 1 つの行の読んだ結果を捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 破棄する単位
+        returns:
+          type: None
+          description: なし
+        process: 1. `_lock` の中で、配信元の ID と `unit.key` のキーを `_entries` から除き、文書を `ledger.release` で解放する
+        unit_tests:
+          - name: test_drop_unit
+            case: 正常
+            summary: 捨てた行は次の呼び出しで読み直す
+            condition: '`rows` の後に `drop_unit` を呼び、もう一度 `rows` を呼ぶ'
+            mock: なし（一時フォルダの SQLite のファイル）
+            expected: '`drop_unit` の後の `ledger.total` が 0 で、2 回目の `rows` が最初と同じ文書を返却する'
 functions:
   - name: file_signature
     title: ファイルの署名の取得

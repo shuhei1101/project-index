@@ -51,6 +51,12 @@ functions:
         required: true
         passing: keyword
         description: 古い記録の削除を動かし、定期の記録で数を読む
+      - name: read_cache
+        title: キャッシュの内訳
+        type: Callable[[], CacheUsage]
+        required: true
+        passing: keyword
+        description: 定期の記録で呼ぶ、キャッシュの内訳を返却する関数
     returns:
       type: Callable[[FastAPI], AbstractAsyncContextManager[None]]
       description: FastAPI の `lifespan` に渡す関数
@@ -58,7 +64,7 @@ functions:
       1. 返す関数は、`contextlib.AsyncExitStack` に各 MCP の `session_manager.run()` を入れる（マウントした子のアプリの寿命は動かないため）
       2. 会話の記録の古い記録を、文書の MCP の実行スロット（`slots.run_docs`）で削除する（会話の記録.古い記録の削除）
          - `[info]` 古い会話の記録を削除した（件数）
-      3. 共通の『定期の記録』（`record_periodically(slots)`）をタスクにして裏で回す
+      3. 共通の『定期の記録』（`record_periodically(slots, read_cache=read_cache)`）をタスクにして裏で回す
       4. `yield` し、止まるときに定期の記録のタスクを取り消して終わりを待ち、スタックを閉じる
     unit_tests:
       - name: test_build_lifespan

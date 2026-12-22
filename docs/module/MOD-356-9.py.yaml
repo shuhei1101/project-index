@@ -20,6 +20,11 @@ classes:
         type: dict[tuple[Path, str, str], dict[str, FileDates]]
         access: 内部 (_)
         description: (作業ツリー, 解いた commit, 配信元の `root` の `repo_root` からの相対パス) → 配信元の直下からのパスに直した履歴の『ファイルの日時』の結果。commit が変わればキーが変わり、同じリポジトリの `root` の違う配信元を分ける
+      - name: ledger
+        title: キャッシュの台帳
+        type: CacheLedger
+        access: 公開
+        description: 初期化の引数 `ledger` で受け取る（文書のストアの [キャッシュの台帳](id:MOD-405-1#classes[CacheLedger])）
     methods:
       - name: dates
         title: ファイルの日時
@@ -44,8 +49,8 @@ classes:
           type: dict[str, FileDates]
           description: 配信元の直下からのパス → 日時。Git でない配信元と commit の無いリポジトリは空
         process: |-
-          1. 作業ツリー（ワークツリーか `repo_root`）・commit（`revision`。`None` は作業ツリーの `HEAD` を解いた SHA）・配信元の `root` の `repo_root` からの相対パスで `_dates` を引き、あれば返却する
-          2. 無ければ、作業ツリーと commit で履歴の『ファイルの日時』を呼び、配信元の直下からのパスに直してキャッシュして返却する
+          1. 作業ツリー（ワークツリーか `repo_root`）・commit（`revision`。`None` は作業ツリーの `HEAD` を解いた SHA）・配信元の `root` の `repo_root` からの相対パスで `_dates` を引き、あれば `ledger.use` で `dates` の単位を最後に使用したものにして返却する
+          2. 無ければ、作業ツリーと commit で履歴の『ファイルの日時』を呼び、配信元の直下からのパスに直してキャッシュして返却する。キャッシュする際は、`_lock` の中で `ledger.set_extra` に、ファイルの数と、ファイルの数 × `DATE_ENTRY_BYTES` × `RSS_FACTOR` を指定する
       - name: clear
         title: 全ての破棄
         summary: 日時のキャッシュを全て捨てる
@@ -55,7 +60,7 @@ classes:
         returns:
           type: None
           description: なし
-        process: 1. `_dates` を空にする
+        process: 1. `_dates` を空にし、それぞれの単位の `ledger.set_extra` を 0 にする
       - name: path_dates
         title: 絞ったパスのファイルの日時
         summary: 指定したパスのファイルの日時のみを、配信元の直下からのパスで返却する（commit から辿れる全履歴のファイルの日時を計算しない）
@@ -85,8 +90,25 @@ classes:
           type: dict[str, FileDates]
           description: 配信元の直下からのパス → 日時。`paths` のファイルのみを持つ。Git でない配信元と `paths` が空の場合は空
         process: |-
-          1. `dates` と同じキーで `_dates` を引き、あれば `paths` のファイルのみを取り出して返却する
+          1. `dates` と同じキーで `_dates` を引き、あれば `ledger.use` で単位を最後に使用したものにし、`paths` のファイルのみを取り出して返却する
           2. 無ければ、履歴の『ファイルの日時』を `pathspec` に `paths` を `repo_root` からのパスにした並びを指定して呼び、配信元の直下からのパスにして返却する。結果は `_dates` に入れない（`_dates` は commit の全てのファイルの日時を持つ）
+      - name: drop_unit
+        title: 単位の破棄
+        summary: 1 つの commit のファイルの日時を捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 破棄する単位
+        returns:
+          type: None
+          description: なし
+        process: 1. `_lock` の中で、`unit.root` と `unit.key`（commit と相対パス）のキーを `_dates` から除き、`ledger.set_extra` を 0 にする
 notes:
   配置: 文書のストアのキャッシュのうち、履歴の日時だけを持つため
   再利用と新規作成の判定: |-

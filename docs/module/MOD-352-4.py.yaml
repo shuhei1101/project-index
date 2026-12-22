@@ -98,11 +98,53 @@ functions:
         mock: なし（一時フォルダで `git init` と `git worktree add`）
         expected: どの呼び出しも作り直した配信元を返し、足した行が `config.documents` にある（無視した設定の呼び出しでは、`config_files` の先頭がワークツリーのファイルになる）
         exception: '-'
+  - name: prune_source_at
+    title: 無くなった作業場所の配信元の削除
+    kind: 関数
+    container: project_index/features/sources/source_at.py
+    usecase: 共通
+    summary: フォルダが無くなった作業場所の配信元を、キャッシュから捨てる
+    scope: public
+    thread_safe: true
+    side_effects: 作業場所の配信元のキャッシュから要素を削除する
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. ロックの外で、キャッシュのキーの `root` ごとにフォルダがあるかを確認する
+      2. ロックの中で、フォルダが無い `root` の要素を除く
+    unit_tests:
+      - name: test_prune_source_at
+        case: 正常
+        summary: 無くなったワークツリーの配信元のみを捨てる
+        condition: 2 つのワークツリーで `load_source_at` を呼び、片方のフォルダを削除してから呼ぶ
+        mock: なし（一時フォルダの git リポジトリ）
+        expected: '`source_at_counts` の件数が 2 から 1 に減る'
+  - name: source_at_counts
+    title: 作業場所の配信元の件数
+    kind: 関数
+    container: project_index/features/sources/source_at.py
+    usecase: 共通
+    summary: キャッシュしている作業場所の配信元の数を、配信元ごとに返却する
+    scope: public
+    thread_safe: true
+    returns:
+      type: dict[str, int]
+      description: 配信元の ID → 件数
+    process: 1. ロックの中でキャッシュのキーを配信元の ID ごとに数えて返却する
+    unit_tests:
+      - name: test_source_at_counts
+        case: 正常
+        summary: 配信元ごとの件数
+        condition: 配信元 `a` を 2 つのワークツリー、`b` を 1 つのワークツリーで読み込む
+        mock: なし（一時フォルダの git リポジトリ）
+        expected: '`a` が 2、`b` が 1'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `source_at.py` | load_source_at・作業場所の配信元 | 配信元の service.py（行数の基準を超える） | 新規作成する。パッケージの『分ける順番』の 4 番目のとおり、service.py から作業場所の配信元の読み込みの役割を切り出す |
+    | `prune_source_at`・`source_at_counts` | prune・削除・件数・count | なし（キャッシュは要素を捨てる処理を持たない） | 新規作成する |
 tags:
   - name: topic:配信元
     main: true

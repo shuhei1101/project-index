@@ -21,6 +21,10 @@ data_models:
         title: 収集の結果
         type: dict[str, list[str]]
         description: 行の定義のハッシュ → 『ファイルの収集』の結果
+      - name: unit
+        title: 単位
+        type: CacheUnit
+        description: たどった結果の大きさを数える単位（`worktree`・配信元の ID・読むフォルダ）
 classes:
   - name: WorktreeWalks
     title: ワークツリーのたどり
@@ -45,6 +49,11 @@ classes:
         type: dict[Path, threading.Lock]
         access: 内部 (_)
         description: 同じワークツリーのたどりと読み込みを 1 つずつにする。後から来た呼び出しは先の読み込みの終わりを待ち、その結果を使う。辞書への追加は `_lock` の中で行う
+      - name: ledger
+        title: キャッシュの台帳
+        type: CacheLedger
+        access: 公開
+        description: 初期化の引数 `ledger` で受け取る（文書のストアの [キャッシュの台帳](id:MOD-405-1#classes[CacheLedger])）
     methods:
       - name: lock
         title: ワークツリーの排他
@@ -119,7 +128,7 @@ classes:
           2. `_worktrees.get(root)` が `None` の場合、『フォルダごとの列挙』でたどり、ファイルの一覧と、フォルダごとの更新日時を記録する
           3. `_worktrees.get(root)` がある場合、記録したフォルダごとに `stat` を取る。更新日時が変わった・無くなったフォルダがあればたどり直して置き換え、無ければ記録したファイルの一覧を使う
           4. 行ごとの『ファイルの収集』の結果を、行の定義のハッシュごとに `collected` に持ち、ファイルの一覧が変わらなければ集め直さない。文書の読み込みは、ファイルの一覧と収集の結果を指定して `load_walked` に任せる
-          5. 読み込みを終えたら `_worktrees.put(root, たどった結果)` を呼び、捨てたワークツリーの `_worktree_locks` も除く。捨てたワークツリーは、次に指されたときに初めての読み込みとして再読み込みする
+          5. 読み込みを終えたら `_worktrees.put(root, たどった結果)` を呼び、捨てたワークツリーの `_worktree_locks` も除く。`ledger.set_extra` で、単位の文書以外の大きさを、ファイルの数 × `WALK_ENTRY_BYTES` × `RSS_FACTOR`（要素の数は 0）にし、捨てたワークツリーの単位は 0 にする。捨てたワークツリーは、次に指されたときに初めての読み込みとして再読み込みする
           6. 手順 2 でたどった場合だけ、`[info]` ワークツリーを読み込んだ（配信元・ワークツリーのパス・秒数）を書く（手順 3 のたどり直しではログを書かない）
       - name: clear
         title: 全ての破棄
@@ -130,7 +139,27 @@ classes:
         returns:
           type: None
           description: なし
-        process: 1. `_worktrees` を空にする（`_worktree_locks` は残す）
+        process: 1. `_worktrees` を空にし、それぞれの単位の `ledger.set_extra` を 0 にする（`_worktree_locks` は残す）
+      - name: drop_unit
+        title: 単位の破棄
+        summary: 1 つのワークツリーのたどった結果を捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 破棄する単位
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `_lock` の中で `_worktrees` から `unit.root` を除き、`ledger.set_extra` を 0 にする。無ければ何もしない
+
+          `_worktree_locks` は残す（読み込み中のスレッドが排他を持っている場合がある）。次に指された際は、初めての読み込みとして再読み込みする
 constants:
   - name: WORKTREE_KEEP
     title: 保持するワークツリーの数
