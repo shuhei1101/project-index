@@ -1,0 +1,218 @@
+id: MOD-431-1
+title: 索引のサーバー / 配信元 / path_matcher.py
+lead: 文書の行の `paths`・`exclude` をコンパイル済みの正規表現にして、ファイルのパスと照合する処理を受け持ち、配信元の path_matcher.py を修正する際に参照する。
+visibility: internal
+diagrams:
+  - name: 全体
+    diagram: |-
+      classDiagram
+        direction TD
+        文書の行 ..> 照合の組み立て
+        文書の行 ..> 照合用のパスの正規化
+        ファイルの収集 ..> 文書の行
+        照合の組み立て ..> パスの照合 : 作る
+        class 文書の行 {
+          <<BaseModel>>
+        }
+        class ファイルの収集 {
+          <<function>>
+        }
+        class 照合の組み立て {
+          <<function>>
+        }
+        class 照合用のパスの正規化 {
+          <<function>>
+        }
+        class パスの照合 {
+          +行に当たるか(正規化済みのパス) bool
+          +除外の名前に当たるか(正規化済みのパス) bool
+        }
+        click 文書の行 href "id:MOD-71#data_models[DocumentTable]"
+        click ファイルの収集 href "id:MOD-27#functions[collect_files]"
+data_models:
+  - name: PathMatcher
+    title: パスの照合
+    container: project_index/features/sources/path_matcher.py
+    usecase: 共通
+    role: DTO
+    summary: 1 つの文書の行の `paths`・`exclude` を、照合の対象ごとにまとめたコンパイル済みの正規表現
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。メソッドは正規化済みのパスを受け取り、パスを正規化しない。正規化済みとは、照合用のパスの正規化を適用しても変わらないことを表す。'
+    properties:
+      - name: paths
+        title: ファイル
+        type: re.Pattern[str] | None
+        access: 公開
+        description: '`paths` の全ての値をまとめた正規表現。値が無ければ `None`'
+      - name: excluded_paths
+        title: 除外するパス
+        type: re.Pattern[str] | None
+        access: 公開
+        description: '`exclude` のうち `/` を含む値をまとめた正規表現。パス全体と照合する。値が無ければ `None`'
+      - name: excluded_names
+        title: 除外する名前
+        type: re.Pattern[str] | None
+        access: 公開
+        description: '`exclude` のうち `/` を含まない値をまとめた正規表現。ファイル名（最後の `/` より後ろ）と照合する。値が無ければ `None`'
+    methods:
+      - name: excludes
+        title: 除外の名前に当たるか
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        summary: 正規化済みのパスが `exclude` のどれかに該当するかを返却する
+        args:
+          - name: path
+            title: ファイルのパス
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からの、正規化済みのパス（`/` 区切り）
+        returns:
+          type: bool
+          description: 該当すれば `True`
+        process: 1. `excluded_paths` がパス全体に一致するか、`excluded_names` がファイル名に一致すれば `True` を返却する
+        unit_tests:
+          - name: test_path_matcher_excludes
+            case: 正常
+            summary: '`/` を含む値はパス全体、含まない値はファイル名と照合する'
+            condition: '`exclude` が `("docs/pr/**", "README.md")` で `docs/pr/1/a.md`・`x/docs/pr/a.md`・`docs/README.md`・`docs/README.md/a.md`'
+            mock: なし
+            expected: '`True`・`False`・`True`・`False`'
+            exception: '-'
+          - name: test_path_matcher_excludes_when_empty
+            case: 正常
+            summary: '`exclude` の無い行'
+            condition: '`exclude` が `()` で `docs/a.md`'
+            mock: なし
+            expected: '`False`'
+            exception: '-'
+      - name: matches
+        title: 行に当たるか
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        summary: 正規化済みのパスが `paths` に該当し、`exclude` に該当しないかを返却する
+        args:
+          - name: path
+            title: ファイルのパス
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からの、正規化済みのパス（`/` 区切り）
+        returns:
+          type: bool
+          description: 行の文書になれば `True`
+        process: |-
+          1. `paths` が `None` か、パス全体に一致しなければ `False` を返却する
+          2. 除外の名前に当たるかが `False` なら `True` を返却する
+        unit_tests:
+          - name: test_path_matcher_matches_when_compared_with_full_match
+            case: 正常
+            summary: '`PurePosixPath.full_match` と同じ結果になる'
+            condition: '`**/*.md`・`docs/**`・`docs/*.md`・`docs/[ab].md`・`docs/?.md`・`./docs/*.md`・`docs//*.md`・`docs/a.md`・`**`・`*` のそれぞれ 1 つを `paths` に持つ照合と、全てを `paths` に持つ照合で、`docs/a.md`・`docs/x/b.md`・`docs/.hidden/c.md`・`.x`・`docs/A.md`・`docs/a\nb.md`・`docs/a.mdx`・`src/a.py` を照合する'
+            mock: なし
+            expected: 全ての組で、`paths` のどれかに `PurePosixPath(path).full_match(値)` が当たるかと一致する
+            exception: '-'
+          - name: test_path_matcher_matches_when_no_paths
+            case: 正常
+            summary: '`paths` の無い行（SQLite の表の行）'
+            condition: '`paths` が `()` で `docs/a.md`'
+            mock: なし
+            expected: '`False`'
+            exception: '-'
+functions:
+  - name: compile_path_matcher
+    title: 照合の組み立て
+    kind: 関数
+    container: project_index/features/sources/path_matcher.py
+    usecase: 共通
+    role: 変換
+    summary: '`paths`・`exclude` の組からパスの照合を作り、同じ組では作った結果を使い回す'
+    description: '`functools.lru_cache(maxsize=PATH_MATCHER_KEEP)` で、引数の値の組ごとに結果を保持する。結果は引数のみから決定するため、設定の再読み込みとキャッシュの破棄で削除しない。`DocumentTable` のインスタンスに結果を持たせると、`model_copy` で `paths` を差し替えた行が差し替える前の結果を引き継ぐため、値の組をキーにする。'
+    scope: public
+    thread_safe: true
+    args:
+      - name: paths
+        title: ファイル
+        type: tuple[str, ...]
+        required: true
+        passing: positional
+        description: 文書の行の `paths`
+      - name: exclude
+        title: 除外する名前
+        type: tuple[str, ...]
+        required: true
+        passing: positional
+        description: 文書の行の `exclude`
+    returns:
+      type: PathMatcher
+      description: 組に対応するパスの照合
+    process: |-
+      1. `exclude` を、`/` を含む値と含まない値に分ける（値を正規化する前の文字列で判定する）
+      2. `paths` と、分けた 2 つの並びを、それぞれ 1 つの正規表現にする（並びが空なら `None`）
+         - 値ごとに照合用のパスの正規化を適用し、`glob.translate`（`recursive=True`・`include_hidden=True`・`seps="/"`）で変換する（`PurePosixPath.full_match` と同じ変換）
+         - それぞれを `(?:…)` で囲んで `|` でつなぎ、1 回のみコンパイルする
+      3. パスの照合を作って返却する
+    callees:
+      - '#functions[normalize_match_path]'
+    unit_tests:
+      - name: test_compile_path_matcher_when_same_definition
+        case: 正常
+        summary: 同じ組は使い回し、違う組は新しく作る
+        condition: 同じ値の `paths`・`exclude` で 2 回と、`paths` の違う組で 1 回呼ぶ
+        mock: なし
+        expected: 1 回目と 2 回目は同じオブジェクトで、3 回目は別のオブジェクト
+        exception: '-'
+  - name: normalize_match_path
+    title: 照合用のパスの正規化
+    kind: 関数
+    container: project_index/features/sources/path_matcher.py
+    usecase: 共通
+    role: 変換
+    summary: パスか glob を、`PurePosixPath.full_match` が照合に使用する文字列にする
+    scope: public
+    thread_safe: true
+    args:
+      - name: path
+        title: パス
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の直下からのパスか glob
+    returns:
+      type: str
+      description: 重なった `/`・`.` の要素・末尾の `/` を除いたパス。要素の無いパスは空の文字列
+    process: 1. `PurePosixPath(path)` の要素があればその文字列、無ければ空の文字列を返却する（`..` は解かない）
+    unit_tests:
+      - name: test_normalize_match_path
+        case: 正常
+        summary: 正規化が要るパスと要らないパス
+        condition: '`docs//a.md`・`./docs/a.md`・`docs/a.md/`・`docs/a.md`・`docs/../a.md`・`.`・空の文字列'
+        mock: なし
+        expected: 初めの 4 つは `docs/a.md`、`docs/../a.md` はそのまま、残りの 2 つは空の文字列
+        exception: '-'
+constants:
+  - name: PATH_MATCHER_KEEP
+    title: 保持する照合の数
+    container: project_index/features/sources/path_matcher.py
+    usecase: 共通
+    summary: 照合の組み立てが保持する、`paths`・`exclude` の組の数。端末の設定の 30 の配信元の 574 行の組と、`check_project` が `paths` の値を 1 つずつ照合する組を合わせた 238 種類を超える 2 のべき乗。超えた組は、次の照合で再びコンパイルする
+    value: '512'
+tags:
+  - name: topic:配信元
+    main: true
+  - name: topic:パス
+  - name: topic:文書
+  - name: topic:キャッシュ
+  - name: topic:性能
+  - name: action:絞り込み
+notes:
+  配置: 型を持つ types.py から、照合の処理とその結果の保持を分けるため
+  照合の結果を保持しない理由: パスごとの照合の結果は保持しない。ai-monitor の 18,171 ファイル × 48 行の照合の CPU 時間は、コンパイルを含めて 0.1 秒未満で、ワークツリーの間で共有して短縮できる時間が、大きさの上限と排他の追加に見合わない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `PathMatcher`・`compile_path_matcher`（行の定義ごとのコンパイル済みの照合） | glob・full_match・matches・照合・正規表現・compile・translate | [globの照合](id:MOD-101#functions[match_glob])（作業場所の絶対パスを `~`・相対パスの展開をして照合し、`/**` はフォルダ自身にも該当する）・[検索の条件](id:MOD-53) の `op: glob`（文書の値との照合）・`compile_regex`（利用者の正規表現の組み立て） | 別に新規作成する（どれも `paths`・`exclude` の組を扱わず、照合の意味が違う） |
+    | `normalize_match_path`（照合用のパスの正規化） | 正規化・normalize・normpath・PurePosixPath | [パスの正規化](id:MOD-101#functions[normalize_path])（`~` と `..` を解いた絶対パスにする）・`posixpath.normpath`（`..` を解く） | 別に新規作成する（`..` を解くと、変更前の照合と結果が変わる） |
+    | `PATH_MATCHER_KEEP`（保持する照合の数） | KEEP・maxsize・上限・lru_cache | [保持する commit の日時の数](id:MOD-31#constants[COMMIT_DATE_KEEP]) | 別に新規作成する（数える対象が違う） |
+    | 照合の保持 | lru・LruDict・lru_cache | [使用した順の辞書](id:MOD-356-39#classes[LruDict])（排他を持たず、捨てたキーを返却する）・`functools.lru_cache`（履歴の commit の日時） | 既存を使用する（関数の結果の記憶のみで足り、捨てた後の片付けが無いため `functools.lru_cache` を使用する） |

@@ -67,13 +67,13 @@ functions:
         required: false
         default: None
         passing: keyword
-        description: '`walk_files(root)` で得たパス。渡されたらフォルダをたどらずにこれを使う。`None` はその場でたどる'
+        description: '`walk_files(root)` か commit のファイルの一覧で得た、[正規化済み](id:MOD-431-1#functions[normalize_match_path]) のパス。渡されたらフォルダをたどらずにこれを使用する。`None` はその場でたどる'
     returns:
       type: list[str]
       description: '`root` からのパス（`/` 区切り）の昇順。重複は含まない'
     process: |-
       1. `files` があればそのパス、無ければ中をたどるファイルの列挙（`walk_files`）で `root` の配下のファイルを `root` からのパスで得る
-      2. 文書の行.行に当たるかが `True` のパスを加える
+      2. 文書の行の `path_matcher` を 1 回のみ取得し、[行に当たるか](id:MOD-431-1#data_models[PathMatcher].methods[matches]) が `True` のパスを加える
       3. 昇順に並べて返す
     unit_tests:
       - name: test_collect_files
@@ -381,7 +381,7 @@ functions:
       description: '`root` からのパスの昇順'
     process: |-
       1. `files` があればそのうち `index_path` のフォルダの配下のパス（フォルダが `root` なら全て）、無ければ中をたどるファイルの列挙（`walk_files`）で `index_path` のフォルダの配下のファイルを `root` からのパスで得る
-      2. `index_path` 自身と `body_paths` にあるパスと、文書の行.除外の名前に当たるかが `True` のパスと、除外の条件に当たるか（`is_excluded_file`）が `True` のパスと、`others` のどれかの行の文書になるか（文書の行.`matches`）が `True` のパスと、`nested_dirs` のどれかのフォルダの配下のパスと、`ignored` に当たるパス（`/` で終わる値はそのフォルダの配下、それ以外は同じパス）を除き、昇順で返す
+      2. `index_path` 自身と `body_paths` にあるパスと、文書の行の `path_matcher`（行ごとに 1 回のみ取得する）の [除外の名前に当たるか](id:MOD-431-1#data_models[PathMatcher].methods[excludes]) が `True` のパスと、除外の条件に当たるか（`is_excluded_file`）が `True` のパスと、`others` のどれかの行の `path_matcher` の [行に当たるか](id:MOD-431-1#data_models[PathMatcher].methods[matches]) が `True` のパスと、`nested_dirs` のどれかのフォルダの配下のパスと、`ignored` に当たるパス（`/` で終わる値はそのフォルダの配下、それ以外は同じパス）を除き、昇順で返す
     unit_tests:
       - name: test_unindexed_files
         case: 正常

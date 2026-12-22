@@ -177,7 +177,7 @@ data_models:
         returns:
           type: bool
           description: 当たれば `True`
-        process: 1. `exclude` の値ごとに、`/` を含まない値は `PurePosixPath(PurePosixPath(path).name)`、含む値は `PurePosixPath(path)` が `full_match` で当たるかを確かめ、どれかに当たれば `True` を返す（`*` は名前の中だけ、`**` は 0 個以上のフォルダに当たる）
+        process: 1. `path_matcher` の [除外の名前に当たるか](id:MOD-431-1#data_models[PathMatcher].methods[excludes]) に、[照合用のパスの正規化](id:MOD-431-1#functions[normalize_match_path]) を適用した `path` を指定した結果を返却する（`*` は名前の中のみ、`**` は 0 個以上のフォルダに該当する）
         unit_tests:
           - name: test_document_table_excludes
             case: 正常
@@ -193,12 +193,19 @@ data_models:
             mock: なし
             expected: '`True`・`False`・`False`・`True`'
             exception: '-'
+          - name: test_document_table_excludes_when_not_normalized
+            case: 正常
+            summary: 正規化されていないパス
+            condition: '`exclude: ["docs/pr/**", README.md]` で `docs//pr/a.md`・`./docs/pr/a.md`・`docs/README.md/`'
+            mock: なし
+            expected: 全て `True`
+            exception: '-'
       - name: matches
         title: 行に当たるか
         kind: メソッド
         scope: public
         summary: ファイルがこの行の文書になるか（`paths` に当たり、除外の名前に当たらない）を返す
-        description: '`paths` で行を判定する箇所（ファイルの収集・変更の一覧・文書のページ）は全てこのメソッドで判定する。新しい文書の配置先は `excludes` で判定し、`records` を持たない行では続けてこのメソッドで判定する。'
+        description: '`paths` で行を判定する箇所（変更の一覧・文書のページなど）は、このメソッドで判定する。正規化済みの多数のパスを判定する『ファイルの収集』と『索引に無いファイル』は、パスごとの正規化を省くため、`path_matcher` を行ごとに 1 回のみ取得して同じ判定を使用する。新しい文書の配置先は `excludes` で判定し、`records` を持たない行では続けてこのメソッドで判定する。'
         args:
           - name: path
             title: ファイルのパス
@@ -209,7 +216,7 @@ data_models:
         returns:
           type: bool
           description: 行の文書になれば `True`
-        process: 1. `PurePosixPath(path)` が `paths` のどれかに `full_match` で当たり（`**` は 0 個以上のフォルダ、`*` は 1 つの名前の中だけ）、除外の名前に当たるかが `False` なら `True` を返す
+        process: 1. `path_matcher` の [行に当たるか](id:MOD-431-1#data_models[PathMatcher].methods[matches]) に、[照合用のパスの正規化](id:MOD-431-1#functions[normalize_match_path]) を適用した `path` を指定した結果を返却する（`**` は 0 個以上のフォルダ、`*` は 1 つの名前の中のみに該当する）
         unit_tests:
           - name: test_document_table_matches
             case: 正常
@@ -231,6 +238,13 @@ data_models:
             condition: '`paths: [docs/*.md]` で `src/a.md`'
             mock: なし
             expected: '`False`'
+            exception: '-'
+          - name: test_document_table_matches_when_not_normalized
+            case: 正常
+            summary: 正規化されていないパス
+            condition: '`paths: [docs/*.md]` で `docs//a.md`・`./docs/a.md`・`docs/a.md/`'
+            mock: なし
+            expected: 全て `True`
             exception: '-'
       - name: column
         title: 共通のキーの列名
@@ -267,6 +281,27 @@ data_models:
           type: bool
           description: SQLite の表の行は `False`、`writable` が無ければ `True`
         process: "1. `sqlite` があれば `False` を返却する\n2. `writable` が `None` なら `True`、それ以外は `writable` を返却する"
+      - name: path_matcher
+        title: パスの照合
+        kind: メソッド
+        role: 変換
+        scope: public
+        thread_safe: true
+        summary: この行の `paths`・`exclude` のコンパイル済みの照合を返却する（`@property`）
+        returns:
+          type: PathMatcher
+          description: 正規化済みのパスを受け取る照合
+        process: 1. [照合の組み立て](id:MOD-431-1#functions[compile_path_matcher]) に `tuple(paths)`・`tuple(exclude)` を指定した結果を返却する
+        callees:
+          - MOD-431-1#functions[compile_path_matcher]
+        unit_tests:
+          - name: test_document_table_path_matcher_when_paths_replaced
+            case: 正常
+            summary: '`model_copy` で差し替えた `paths` で照合する'
+            condition: '`paths: [docs/*.md]` の行で `docs/a.md` を照合した後、`model_copy(update={"paths": ["src/*.py"]})` の行で `docs/a.md`・`src/a.py` を照合する'
+            mock: なし
+            expected: 差し替える前の行は `True`、差し替えた行は `False`・`True`
+            exception: '-'
   - name: ScriptEntry
     title: スクリプトの行
     container: project_index/features/sources/types.py

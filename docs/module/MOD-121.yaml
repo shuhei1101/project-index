@@ -114,6 +114,7 @@ notes:
     | [registry.py](id:MOD-69) | 配信する配信元の一覧と再読み込み |
     | [row_waiters.py](id:MOD-356-18) | 端末の設定の行ごとの読み込みの進み具合と、読み込みを待つ要求 |
     | [reload_rows.py](id:MOD-356-19) | 端末の設定の行の読み直しと、行 1 つの読み込み |
+    | [path_matcher.py](id:MOD-431-1) | 文書の行の `paths`・`exclude` とファイルのパスの照合 |
 
     <!-- /table -->
 visibility: internal
