@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from project_index.features.validation.rules import check_id_format, check_schema
 from project_index.features.write.hints import attach_schema_hints
 from project_index.shared.errors import Violation
+from project_index.shared.schema_merge import merge_ref_siblings
 
 if TYPE_CHECKING:
     from project_index.shared.json_types import YamlObject
@@ -85,3 +86,21 @@ def test_attach_schema_hints_when_not_schema() -> None:
     result = attach_schema_hints(violations, schema=SCHEMA, data=data)
     # 検証
     assert [(item.path, item.schema) for item in result] == [("id", None), ("name", None)]
+
+
+def test_attach_schema_hints_when_merged_ref() -> None:
+    """`$ref` と同じ階層のキーの違反（正常系）。"""
+    # 準備
+    code = merge_ref_siblings(
+        {"type": "string", "pattern": "^[a-z]+$", "description": "共通の説明"},
+        {"pattern": "^.{3}$", "description": "同じ階層の説明"},
+    )
+    schema = cast("YamlObject", {"type": "object", "properties": {"code": code}})
+    data: YamlObject = {"code": "ab"}
+    violations = check_schema(data, schema, schema_file="schemas/note.schema.yaml")
+    # 実行
+    result = attach_schema_hints(violations, schema=schema, data=data)
+    # 検証
+    assert [(item.path, item.schema) for item in result] == [
+        ("code", {"description": "同じ階層の説明"})
+    ]

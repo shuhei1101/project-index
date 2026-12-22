@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, cast
 from urllib.parse import quote, unquote, urldefrag
 
 from project_index.shared.narrowing import is_dict, is_list
+from project_index.shared.schema_merge import merge_ref_siblings
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
@@ -195,6 +196,12 @@ class _Resolver:
         stack: tuple[str, ...],
     ) -> object:
         """`$ref` を持つ辞書を、参照先の中身と `$ref` 以外のキーを合わせた値にする。"""
+        # `$ref` と同じ階層のキーは、`$ref` を解かずに残すときも中の `$ref` を解く
+        siblings = {
+            key: self.resolve(item, current, document, stack)
+            for key, item in value.items()
+            if key != "$ref"
+        }
         location, fragment = urldefrag(ref)
         target_path = _target(current, location, posix=self._read is not None)
         identity = f"{target_path}#{fragment}"
@@ -205,26 +212,19 @@ class _Resolver:
             # 種類のスキーマの中の循環: 最上位の `$defs` を指したまま残す
             if self._is_base(target_path):
                 # 別のファイルから種類のスキーマへ戻る参照は、ファイルのパスを除いて種類のスキーマを指す
-                return {**value, "$ref": f"#{fragment}"} if location else dict(value)
+                return {**siblings, "$ref": f"#{fragment}" if location else ref}
             # 別のファイルの中の循環: 参照先の定義を最上位の `$defs` へ加えた名前を指す
             target_doc = document if not location else self._load(target_path)
             name = self._hoist(identity, target_path, fragment, target_doc)
-            return {**value, "$ref": _defs_ref(name)}
+            return {**siblings, "$ref": _defs_ref(name)}
         try:
             target_doc = document if not location else self._load(target_path)
             target = _pointer(target_doc, fragment)
         except _UnresolvedRefError as error:
             logger.warning("スキーマの参照を解けなかった（%s・%s・%s）", current, ref, error)
-            return dict(value)
+            return {**siblings, "$ref": ref}
         resolved = self.resolve(target, target_path, target_doc, (*stack, identity))
-        if not is_dict(resolved):
-            return resolved
-        extra = {
-            key: self.resolve(item, current, document, stack)
-            for key, item in value.items()
-            if key != "$ref"
-        }
-        return {**resolved, **extra}
+        return merge_ref_siblings(resolved, siblings) if siblings else resolved
 
 
 def resolve_schema_refs(

@@ -659,6 +659,12 @@ functions:
         mock: なし（一時の配信元）
         expected: '`InvalidArgumentError` の違反の `path` が `operations[0].content`、ファイルが変わらない'
         exception: '`content` の `replace` が 1 ファイル 1 文書の行の YAML の文書でない文書を指す'
+      - name: test_write_docs_when_create_with_new_path_merged_ref
+        case: 正常
+        summary: 最上位の `$ref` と同じ階層にキーを持つ種類の、`new_path` つきの `create` の ID
+        condition: '`ids.format` を持つ配信元で、ID の列を持たない `$defs` の定義を最上位の `$ref` で指すスキーマの 2 つの行に、それぞれ操作の `id` を省いた `new_path` つきの `create`。(1) 同じ階層が `properties: {name: {minLength: 1}}` と `unevaluatedProperties: false` (2) 参照先が `minProperties: 1`、同じ階層が `minProperties: 2`'
+        mock: 作業場所の配信元の読み込み（受け取った配信元を返却する偽物）
+        expected: どちらも `status` が `created`。(1) は `id` が `new_path` で、作成した YAML が `id` のキーを持たない。(2) は合わせたスキーマが最上位に `allOf` を持つため、`id` が `ids.format` で作った ID
   - name: delete_docs
     title: 文書の削除
     kind: 関数

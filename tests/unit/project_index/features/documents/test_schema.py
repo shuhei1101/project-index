@@ -84,3 +84,21 @@ def test_records_item_schema_when_missing(schema: YamlObject, records: str) -> N
     result = schema_module.records_item_schema(schema, records)
     # 検証
     assert result is None
+
+
+def test_records_item_schema_when_all_of() -> None:
+    """`allOf` の要素にある要素のスキーマ（正常系）。"""
+    # 準備
+    schema: YamlObject = {
+        "allOf": [
+            {
+                "properties": {
+                    "files": {"type": "array", "items": {"type": "object", "required": ["path"]}}
+                }
+            }
+        ]
+    }
+    # 実行
+    result = schema_module.records_item_schema(schema, "files")
+    # 検証
+    assert result == {"type": "object", "required": ["path"]}

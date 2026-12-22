@@ -1596,6 +1596,37 @@ flows:
       - 5 回目の文書 1 の `values.related` が `[{文書 2 の ID}, {文書 3 の ID}]`、`related_count` が 3
       - '6 回目が 20 件を返却し、`truncated` が `false` で `next_cursor` が無い。各文書の `related` は参照先の ID 5 件と `（45 件）`'
     test: test_normal_when_related_shrunk
+  - name: 正常系（$ref と同じ階層のキー）
+    summary: 種類のスキーマの `$ref` の参照先と、`$ref` と同じ階層のキーの両方を満たすかで検査し、文書を返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 参照と同じ階層にキーを持つスキーマ
+        description: 'sample の種類のスキーマが、最上位に `$ref: common.schema.yaml#/$defs/note`（同じフォルダの別のファイル）と `properties: {type: {const: effect}, extra: {type: string}}` を並べて持つ。`common.schema.yaml` の `$defs.note` は、文書が持つ全てのキー（`extra` を除く）の `properties` と `additionalProperties: false` を持ち、`type` は文字列'
+        notes: '文書 1 は `type: effect` で `extra` を持たず、スキーマに合う。文書 2 は `type: other`、文書 3 は `type: effect` で `extra` を持つ'
+    flow: |-
+      <!-- map: {"title": "正常系（$ref と同じ階層のキー）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+
+        C->>T: filter: id eq 文書 1・文書 2・文書 3
+        T->>T: 参照先と同じ階層のキーの両方で、文書を検査する
+        T-->>C: 文書 1・文書 2・文書 3 と違反の通知
+        C->>T: filter: name と type と extra の条件
+        T-->>C: 条件に該当する文書
+      ```
+
+      <!-- /map -->
+    expected:
+      - 結果に文書 1・文書 2・文書 3 がある
+      - '`notes` に文書 1 の違反が無い'
+      - '`notes` に、文書 2 の `type` が `effect` でない違反がある'
+      - '`notes` に、文書 3 の `extra` が参照先の `additionalProperties: false` に反する違反がある'
+      - 参照先のみで定義した `name` と、同じ階層で定義した `type`・`extra` を `filter` の項目として指定でき、`InvalidArgumentError` にならない
+    test: test_normal_when_ref_has_sibling_keywords
 lead: '条件に該当する文書の取得・一覧・件数・集計を返却する `search_docs` の入出力を定め、`search_docs` を修正するときに参照する。'
 tags:
   - name: topic:クエリ
@@ -2078,7 +2109,7 @@ constraints:
     constraint: メタデータの `id` が空なら、配信元の直下からのファイルのパス（拡張子付き）にする。`records` の要素は `body_file` が指すファイルのパス、`body_file` が無いか要素が本文のファイルを持たなければ `{管理用の YAML のパス}#{位置}`
     notes: 同じ名前で拡張子の違うファイルも別の文書になる
   - item: スキーマの参照の解決
-    constraint: '種類のスキーマの `$ref` は、最上位の `$defs` の中の相対パスの `$ref` を含めて、スキーマのファイルのフォルダを基準に解決してから検査に当てる。種類のスキーマの中で循環する参照は `#/$defs/...` のまま、参照先の別のファイルの中で循環する参照はそのファイルの定義を指したまま検査に当てる'
+    constraint: '種類のスキーマの `$ref` は、最上位の `$defs` の中の相対パスの `$ref` を含めて、スキーマのファイルのフォルダを基準に解決してから検査に当てる。種類のスキーマの中で循環する参照は `#/$defs/...` のまま、参照先の別のファイルの中で循環する参照はそのファイルの定義を指したまま検査に当てる。`$ref` と同じ階層に `properties`・`required` などの検査のキーを持つスキーマは、参照先と同じ階層のキーの両方を満たすかで検査し、合否は JSON Schema（Draft 2020-12）の仕様と一致する。`title`・`description`・`x-key` など検査に影響しないキーは、同じ階層の値を優先する'
   - item: 解決できないスキーマの参照
     constraint: '読み取りの検査で種類のスキーマの `$ref` を解決できない文書は、結果に含め、`notes` に文書の ID・解決できなかった `$ref`・スキーマのファイルのパスを入れる'
   - item: ワークツリーの読み込みの保持
@@ -2109,7 +2140,7 @@ constraints:
     notes: 項目のパスの解釈は `write_docs`・`metadata` の列名の `[]` と同じ
   - item: スキーマの合成と循環する参照の先のキー
     constraint: 種類のスキーマの `allOf`・`anyOf`・`oneOf` の各要素が定義したキーは、それらを持つスキーマと同じパスの項目として `filter`・`order_by`・`group_by`・`fields` で使用できる（最上位の `allOf` の要素の `top` は `top`、`a.allOf` の要素の `x` は `a.x`）。循環して最上位の `$defs` を指して残った `$ref`（`#/$defs/...`。別のファイルの中で循環し、最上位の `$defs` へ加えた定義を指す参照も含む）は参照先の定義のキーを項目にし、同じ定義へ戻った時点でそれより深いキーを項目にしない（`tree.children[].name` は項目にし、`tree.children[].children[].name` は項目にしない）。同じパスで型が食い違う項目は `string` にする
-    notes: 解決できずに残った `$ref` の先は項目にしない。循環しない `$ref` は参照先の中身に置き換えてから項目にする（スキーマの参照の解決）
+    notes: 解決できずに残った `$ref` の先は項目にしない。循環しない `$ref` は参照先の中身に置き換えてから項目にする（スキーマの参照の解決）。`$ref` と同じ階層で定義したキーと参照先で定義したキーは、どちらも同じパスの項目にする
   - item: 要求の中でたどるキャッシュ
     constraint: ワークツリーの読み込みで、消えたファイル・書き込んだファイルのキャッシュを捨てるときは、そのワークツリー・そのファイルのキャッシュだけをたどる。要求の中でたどるファイルのキャッシュの件数は、ほかに読み込んだワークツリーの数によらない
     notes: '全てのワークツリーのキャッシュをたどると、使ったワークツリーの数に比例して呼び出しが遅くなる（PR #236 の PoC 結果の No.2）'

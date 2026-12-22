@@ -179,6 +179,12 @@ functions:
         condition: スキーマが `properties` を持たない
         mock: なし
         expected: 共通のキーの型が `METADATA_FIELD_TYPES` と同じで、`tags`・`main_tags`・`related`・`aliases`・`avoid` が `array`、`port` が `number`
+      - name: test_known_fields_when_merged_ref
+        case: 正常
+        summary: '`allOf` の要素の項目が `true` の場合も、最上位の項目の型を維持する'
+        condition: 'スキーマが `properties: {a: {type: integer}}` と `allOf: [{properties: {a: true, b: {type: string}}}]` を持つ'
+        mock: なし
+        expected: '`a` が `number`、`b` が `string`'
   - name: heading_lines
     title: 見出しの行
     kind: 関数

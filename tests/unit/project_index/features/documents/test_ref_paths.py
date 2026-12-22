@@ -224,6 +224,101 @@ def _models_data() -> YamlObject:
     }
 
 
+_NODE_SCHEMA: YamlObject = {
+    "$ref": "#/$defs/node",
+    "$defs": {
+        "node": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"},
+                "children": {
+                    "type": "array",
+                    "x-key": "name",
+                    "items": {
+                        "$ref": "#/$defs/node",
+                        "properties": {
+                            "steps": {
+                                "type": "array",
+                                "x-key": "id",
+                                "items": {"type": "object"},
+                            }
+                        },
+                    },
+                },
+            },
+        }
+    },
+}
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        pytest.param("children[a].children[b]", ["children", 1, "children", 0], id="target"),
+        pytest.param("children[a].steps[s]", ["children", 1, "steps", 1], id="siblings"),
+    ],
+)
+def test_resolve_ref_path_when_ref_siblings(path: str, expected: list[str | int]) -> None:
+    """循環して残った `$ref` と同じ階層のキー（正常系）。"""
+    # 準備
+    data: YamlObject = {
+        "children": [
+            {"name": "z"},
+            {"name": "a", "children": [{"name": "b"}], "steps": [{"id": "r"}, {"id": "s"}]},
+        ]
+    }
+    # 実行
+    result = resolve_ref_path(data, _NODE_SCHEMA, path)
+    # 検証
+    assert result == expected
+
+
+_ALL_OF_SCHEMA: YamlObject = {
+    "type": "object",
+    "properties": {
+        "groups": {
+            "type": "array",
+            "x-key": "name",
+            "allOf": [
+                {
+                    "items": {
+                        "type": "object",
+                        "properties": {"steps": {"type": "array", "x-key": "id"}},
+                    }
+                }
+            ],
+        }
+    },
+    "allOf": [
+        {
+            "properties": {
+                "steps": {"type": "array", "x-key": "id", "items": {"type": "object"}},
+            }
+        }
+    ],
+}
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        pytest.param("steps[s].body", ["steps", 1, "body"], id="properties"),
+        pytest.param("groups[g].steps[s]", ["groups", 0, "steps", 1], id="items"),
+    ],
+)
+def test_resolve_ref_path_when_all_of(path: str, expected: list[str | int]) -> None:
+    """`allOf` の要素の項目（正常系）。"""
+    # 準備
+    data: YamlObject = {
+        "steps": [{"id": "r"}, {"id": "s", "body": "x"}],
+        "groups": [{"name": "g", "steps": [{"id": "r"}, {"id": "s"}]}],
+    }
+    # 実行
+    result = resolve_ref_path(data, _ALL_OF_SCHEMA, path)
+    # 検証
+    assert result == expected
+
+
 _FLOWS_SCHEMA: YamlObject = {
     "type": "object",
     "properties": {
@@ -283,3 +378,13 @@ def test_array_x_key_when_no_schema() -> None:
     result = ref_paths_module.array_x_key(data, {}, "flows")
     # 検証
     assert result is None
+
+
+def test_array_x_key_when_all_of() -> None:
+    """`allOf` の要素の配列（正常系）。"""
+    # 準備
+    data: YamlObject = {"steps": [{"id": "s"}]}
+    # 実行
+    result = ref_paths_module.array_x_key(data, _ALL_OF_SCHEMA, "steps")
+    # 検証
+    assert result == "id"

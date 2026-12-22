@@ -164,6 +164,23 @@ MISSING_REF_SCHEMA = DEFS_REF_SCHEMA.replace("common.schema.yaml", "missing.sche
 COMMON_SCHEMA = "$defs:\n  summary:\n    type: string\n"
 MISSING_REF = "missing.schema.yaml#/$defs/summary"
 ENTRIES = [{"summary": "a", "children": [{"summary": "b"}]}]
+# 最上位の `$ref` と同じ階層に `properties` を持ち、参照先が知らないキーを断るスキーマ
+SIBLING_REF_SCHEMA = (
+    "$ref: 'common.schema.yaml#/$defs/note'\n"
+    "properties:\n"
+    "  type: {const: effect}\n"
+    "  extra: {type: string}\n"
+)
+SIBLING_COMMON_SCHEMA = (
+    "$defs:\n"
+    "  note:\n"
+    "    type: object\n"
+    "    additionalProperties: false\n"
+    "    properties:\n"
+    "      id: {type: string}\n"
+    "      name: {type: string}\n"
+    "      type: {type: string}\n"
+)
 # 最上位の `tree` が別のファイルの中で循環する定義を指し、中身の違う同じ名前の `$defs.tree` も持つスキーマ
 TREE_REF_SCHEMA = (
     "type: object\n"
@@ -1483,6 +1500,64 @@ def test_normal_when_cyclic_ref_in_other_file(
     assert [
         note for note in strings(result.data.get("notes", [])) if note.startswith("doc-1:")
     ] == []
+
+
+def test_normal_when_ref_has_sibling_keywords(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    sample_file_set: Callable[..., dict[str, str]],
+    sample_doc_text: Callable[..., str],
+) -> None:
+    """種類のスキーマの `$ref` の参照先と、`$ref` と同じ階層のキーの両方を満たすかで検査し、文書を返却する（正常系）。"""
+    # 準備
+    files = sample_file_set(
+        **{
+            "schemas/sample.schema.yaml": SIBLING_REF_SCHEMA,
+            "schemas/common.schema.yaml": SIBLING_COMMON_SCHEMA,
+            "docs/doc-1.yaml": sample_doc_text("doc-1", "文書 1", type="effect"),
+            "docs/doc-2.yaml": sample_doc_text("doc-2", "文書 2", type="other"),
+            "docs/doc-3.yaml": sample_doc_text("doc-3", "文書 3", type="effect", extra="x"),
+        }
+    )
+    source = make_source("sample", files)
+    env = make_server(source)
+    cwd = str(source.folder)
+    # 実行
+    checked = env.call(
+        "search_docs",
+        cwd=cwd,
+        filter={"field": "id", "op": "eq", "values": ["doc-1", "doc-2", "doc-3"]},
+        format="json",
+    )
+    filtered = env.call(
+        "search_docs",
+        cwd=cwd,
+        filter={
+            "and": [
+                {"field": "name", "op": "eq", "values": ["文書 3"]},
+                {"field": "type", "op": "eq", "values": ["effect"]},
+                {"field": "extra", "op": "eq", "values": ["x"]},
+            ]
+        },
+        format="json",
+    )
+    # 検証
+    assert not checked.is_error
+    assert [dig(item, "id") for item in as_yaml_list(dig(checked.data, "items"))] == [
+        "doc-1",
+        "doc-2",
+        "doc-3",
+    ]
+    notes = strings(checked.data["notes"])
+    assert [note for note in notes if note.startswith("doc-1:")] == []
+    second = [note for note in notes if note.startswith("doc-2:")]
+    assert len(second) == 1
+    assert "'effect' was expected" in second[0]
+    third = [note for note in notes if note.startswith("doc-3:")]
+    assert len(third) == 1
+    assert "('extra' was unexpected)" in third[0]
+    assert not filtered.is_error
+    assert [dig(item, "id") for item in as_yaml_list(dig(filtered.data, "items"))] == ["doc-3"]
 
 
 def test_normal_when_schema_ref_unresolvable(

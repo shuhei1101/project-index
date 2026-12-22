@@ -228,6 +228,20 @@ def test_known_fields_when_composition() -> None:
     assert fields["c"] == "string"
 
 
+def test_known_fields_when_merged_ref() -> None:
+    """`allOf` の要素の項目が `true` の場合も、最上位の項目の型を維持する（正常系）。"""
+    # 準備
+    schema: YamlObject = {
+        "properties": {"a": {"type": "integer"}},
+        "allOf": [{"properties": {"a": True, "b": {"type": "string"}}}],
+    }
+    # 実行
+    fields = known_fields([schema])
+    # 検証
+    assert fields["a"] == "number"
+    assert fields["b"] == "string"
+
+
 def test_known_fields_when_recursive_ref() -> None:
     """循環して最上位の $defs を指して残った参照（正常系）。"""
     # 準備

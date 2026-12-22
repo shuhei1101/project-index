@@ -54,17 +54,17 @@ functions:
       description: '`$ref` を解いたスキーマ（最上位の `$defs` は、中の `$ref` を解いて残し、別のファイルの中で循環する定義を加える）'
     process: |-
       1. 参照先のファイルは、`$ref` を持つファイルのフォルダからのパスで『YAMLの読み込み』で読み、同じファイルは 1 回だけ読む（`read` があれば、`base` のフォルダからのパスを正規化して `read` で読む。`..` でリポジトリの直下より上を指す参照先は無いものとして扱う）
-      2. 値を先頭からたどり、`$ref` を持つオブジェクトは参照先の中身に、`$ref` 以外のキーを重ねたものに置き換えて続けてたどる
+      2. 値を先頭からたどり、`$ref` を持つオブジェクトは、解いた参照先の中身と、中の `$ref` を解いた `$ref` 以外のキーを、[参照先と同じ階層のキーの合わせ](id:MOD-400-1#functions[merge_ref_siblings])で合わせたものに置き換える
       3. 最上位の `$defs` は参照先として残し、各定義 `{名前}` の中の `$ref` を、たどっている途中の `$ref` に `{base}#/$defs/{名前}` を入れた状態から解く（自分自身へ戻る `#/$defs/{名前}` は解かずに残り、ほかのファイルを指す相対パスの `$ref` は解ける）
-      4. たどっている途中の `$ref` に戻る（循環する）場合、その `$ref` は解かずに残す
+      4. たどっている途中の `$ref` に戻る（循環する）場合、その `$ref` は解かずに残し、`$ref` 以外のキーは中の `$ref` を解いて同じ階層に残す
          - `[warning]` スキーマの循環する参照を解かずに残した（ファイル・`$ref`）。手順 3 で `$defs` の定義を解く途中の循環では出さない
-         - 参照先が `base` で、`$ref` がファイルのパスを持つ（別のファイルから `base` へ戻る）場合、その `$ref` を `#{参照先の JSON Pointer}` に書き換える（`$ref` 以外のキーはそのまま残す）
-         - 参照先が `base` と別のファイルの場合、その `$ref` を、参照先の定義を最上位の `$defs` へ加えた名前を指す `#/$defs/{名前}` に書き換える（`$ref` 以外のキーはそのまま残す）
+         - 参照先が `base` で、`$ref` がファイルのパスを持つ（別のファイルから `base` へ戻る）場合、その `$ref` を `#{参照先の JSON Pointer}` に書き換える
+         - 参照先が `base` と別のファイルの場合、その `$ref` を、参照先の定義を最上位の `$defs` へ加えた名前を指す `#/$defs/{名前}` に書き換える
            - 名前は `{base のフォルダからの参照先のファイルの相対パス}#{参照先の JSON Pointer}`（例: `common.schema.yaml#/$defs/tree`）。種類のスキーマの最上位の `$defs` の名前と重なる場合は、重ならなくなるまで末尾に `-{2 からの連番}` を付ける
            - `$ref` には、名前を JSON Pointer の 1 つの区切りとしてエスケープ（`~` → `~0`・`/` → `~1`）し、URL エンコードして入れる
            - 加える定義は、参照先の定義を、たどっている途中の `$ref` をその参照先だけにした状態から解いたもの。同じ参照先は 1 回だけ加え、2 回目からは同じ名前を指す（名前は定義を解く前に登録する）
            - `[warning]` は、手順 3 と同じく加える定義を解く途中の循環では出さない
-      5. 参照先が無い・読めない場合、その `$ref` は解かずに残す
+      5. 参照先が無い・読めない場合、その `$ref` は解かずに残す（`$ref` 以外のキーは手順 4 と同じく残す）
          - `[warning]` スキーマの参照を解けなかった（ファイル・`$ref`・理由）
     unit_tests:
       - name: test_resolve_schema_refs
@@ -115,6 +115,24 @@ functions:
         condition: '`base` が `schemas/note.schema.yaml`、`read` が辞書を引く関数で、`共通.schema.yaml#/$defs/x` と `../../out.schema.yaml#/$defs/y` を指す'
         mock: なし
         expected: '`x` は `read("schemas/共通.schema.yaml")` の中身に解け、リポジトリの外を指す `y` は `$ref` のまま残る'
+      - name: test_resolve_schema_refs_when_sibling_keywords
+        case: 正常
+        summary: '`$ref` と同じ階層の検査のキー'
+        condition: '最上位が `共通.schema.yaml` を指す `$ref` と `properties: {type: {const: a}}`、`共通.schema.yaml` が `additionalProperties: false`・`properties: {id, type}`'
+        mock: なし（`tmp_path`）
+        expected: '`properties` が `id`・`type` を持ち、`{id: x, type: a}` に違反が無く、`{id: x, type: b}` と `{id: x, type: a, extra: 1}` が違反になる'
+      - name: test_resolve_schema_refs_when_boolean_target
+        case: 正常
+        summary: 参照先が真偽値
+        condition: '`$defs` が `any: true`・`none: false`、`properties` の `a`・`b` がそれぞれを指す `$ref` と `type: string`'
+        mock: なし
+        expected: '`a` が `{type: string}`、`b` が `false`'
+      - name: test_resolve_schema_refs_when_cycle_with_siblings
+        case: 正常
+        summary: 循環する参照と同じ階層のキーの中の参照
+        condition: "`$defs.node.properties.child` が `#/$defs/node` を指す `$ref` と `properties: {name: {$ref: '共通.schema.yaml#/$defs/name'}}` を持つ"
+        mock: なし（`tmp_path`）
+        expected: '`child` の `$ref` が残り、`child.properties.name` が `name` の中身になる'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
