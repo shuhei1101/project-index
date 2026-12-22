@@ -267,7 +267,7 @@ classes:
             summary: ファイルを足したフォルダをたどり直す
             condition: ワークツリー x で 1 回呼んだ後、`rules/c.yaml` を作り、`rules` の更新日時を進めて 2 回目を呼ぶ
             mock: なし（`tmp_path`）
-            expected: 2 回目の結果に `rules/c.yaml` の文書があり、ログの `文書を読み込んだ` は 1 行のまま
+            expected: 2 回目の結果に `rules/c.yaml` の文書があり、ログの `文書を読み込んだ` が 2 行で、2 行目が `parsed=1 stored=0 shared=0`
           - name: test_document_store_load_when_worktree_concurrent
             case: 正常
             summary: 同じワークツリーの並行の呼び出しは 1 回だけたどる

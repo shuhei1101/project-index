@@ -438,6 +438,18 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/interface/IF-32.yaml
+    new: false
+    change: develop の取り込みの後に、読み込みの記録の期待値を「文書を読み込んだ」のログに修正する
+    status: todo
+  - page: docs/interface/IF-33.yaml
+    new: false
+    change: develop の取り込みの後に、読み込みの記録の期待値を「文書を読み込んだ」のログに修正する
+    status: todo
+  - page: docs/interface/IF-34.yaml
+    new: false
+    change: develop の取り込みの後に、読み込みの記録の期待値を「文書を読み込んだ」のログに修正する
+    status: todo
 scope_out:
   - item: Rust などへの書き直し
     reason: Issue で見送りと決めている。同じ内容を何度も解析する構造を修正すれば、重い処理は C で実装された SQLite に任せられる
