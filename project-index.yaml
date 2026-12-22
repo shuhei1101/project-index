@@ -10,6 +10,7 @@ github:
 direct_commit:
   branch: develop
   kinds:
+    - guide
     - architecture
     - nonfunctional
     - scenario
@@ -27,6 +28,7 @@ direct_commit:
     - mcp_server
     - launch
     - agent_flow
+    - flowchart
     - llm_call
     - evaluation
     - eval_criterion
@@ -35,12 +37,23 @@ direct_commit:
     - {id: src, body: false}
     - {id: tests, body: false}
     - {id: plugin, body: false}
-    - {id: docs_folder, body: false}
     - {id: repo, body: false}
     - {id: root, body: false}
     - rule_index
     - prompts
 documents:
+  - id: guide
+    title: 手順書
+    paths: ["docs/guide/*/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/guide.schema.yaml
+      ref: design-schemas/v14.1.0
+    converter: guide-markdown
+    metadata:
+      tags: tags[].name
+      main_tags: tags[main].name
   - id: architecture
     title: アーキテクチャ図
     alias_type: doc
@@ -49,7 +62,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/architecture.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -64,7 +77,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/nonfunctional.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -79,7 +92,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/scenario.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -94,7 +107,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/interface.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -108,7 +121,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/module.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -123,7 +136,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/config.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -138,7 +151,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/external_api.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -153,7 +166,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/library.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -168,7 +181,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/test_procedure.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -183,7 +196,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/dev_command.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -198,7 +211,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/layout.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -212,7 +225,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/glossary.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: terms
     alias_type: term
   - id: index
@@ -220,10 +233,11 @@ documents:
     paths:
       - docs/index.yaml
       - "docs/*/index.yaml"
+      - "docs/guide/*/index.yaml"
     schema:
       source: knowledge
       path: schemas/design/index.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       description: summary
   - id: files_guide
@@ -233,7 +247,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
     metadata:
@@ -245,7 +259,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
   - id: tests
@@ -254,7 +268,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
   - id: plugin
@@ -263,19 +277,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
-    records: files
-    body_file: path
-  - id: docs_folder
-    title: 文書のフォルダの目次と画面の設定
-    paths:
-      - docs/_theme/files.yml
-      - docs/glossary/files.yml
-    exclude: ["*.yaml"]
-    schema:
-      source: knowledge
-      path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
   - id: repo
@@ -289,7 +291,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
   - id: root
@@ -298,7 +300,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
   - id: rule_index
@@ -317,7 +319,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
   - id: pr_tasks
@@ -344,7 +346,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/agent.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -359,7 +361,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/mcp_server.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -374,7 +376,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/launch.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -389,13 +391,26 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/agent_flow.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: summary
       visibility: visibility
       tags: tags
       related: "**.refs[]"
+  - id: flowchart
+    title: 判定フローチャート
+    paths: ["docs/flowchart/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/flowchart.schema.yaml
+      ref: design-schemas/v14.1.0
+    converter: flowchart-markdown
+    alias_type: doc
+    metadata:
+      tags: tags[].name
+      main_tags: tags[main].name
   - id: llm_call
     title: LLM の呼び出し
     paths: ["docs/llm-call/*.yaml"]
@@ -403,7 +418,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/llm_call.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -418,7 +433,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/evaluation.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -433,7 +448,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/eval_criterion.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       visibility: visibility
@@ -445,7 +460,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/eval_case.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: summary
       visibility: visibility
@@ -454,6 +469,10 @@ validators:
   - id: rule_index_entry
     run: [rule-inject-validate-entry, --index, rules.yaml]
 converters:
+  - id: guide-markdown
+    run: [uv, run, --frozen, python, scripts/guide_markdown.py]
+  - id: flowchart-markdown
+    run: [uv, run, --frozen, python, scripts/flowchart_markdown.py]
   - id: prompt-doc
     run: [project-index, prompt-doc]
   - id: ai-monitor-pr-tasks
@@ -466,25 +485,30 @@ nav:
         - page: files_guide/docs/guide/変更履歴.md
     - title: 使い方
       items:
-        - group: 導入と更新
+        - group: 導入
           items:
-            - page: files_guide/docs/guide/project-indexを入れる.md
-            - page: files_guide/docs/guide/配信元を配信する.md
-            - page: files_guide/docs/guide/配信元を登録する.md
-            - page: files_guide/docs/guide/メタデータを付ける基準.md
-            - page: files_guide/docs/guide/project-indexを更新する.md
-        - group: コアコンセプト
+            - page: guide/guide-setup-install
+            - page: guide/guide-setup-update
+            - page: guide/guide-setup-migrate-settings
+        - group: 配信元
           items:
-            - page: files_guide/docs/guide/コアコンセプト-配信元と権限.md
-            - page: files_guide/docs/guide/コアコンセプト-文書のメタデータ.md
-            - page: files_guide/docs/guide/コアコンセプト-プラグイン.md
+            - page: guide/guide-source-register
+            - page: guide/guide-source-register-manual
+            - page: guide/guide-source-local
+            - page: guide/guide-source-code
+            - page: guide/guide-source-prompt
+            - page: guide/guide-source-sqlite
+            - page: guide/guide-source-scope
+            - page: guide/guide-source-direct-commit
+            - page: guide/guide-source-verify
+        - group: 文書の検索と書き込み
+          items:
+            - page: guide/guide-document-search
+            - page: guide/guide-document-write
         - group: 会話の指摘
           items:
-            - page: files_guide/docs/guide/会話の指摘を登録する.md
-        - group: 判定
-          items:
-            - page: files_guide/docs/guide/新しく作るか修正するかの判定.md
-            - page: files_guide/docs/guide/documentsの行の判定.md
+            - page: guide/guide-feedback-register
+        - auto: {document: guide, group_by: '@folder'}
     - title: 設計書
       items:
         - group: 全体
@@ -829,12 +853,20 @@ nav:
                       or:
                         - {field: name, op: eq, values: ['プラグイン']}
                         - {field: name, op: prefix, values: ['プラグイン / ']}
+            - group: 変換のスクリプト
+              items:
+                - auto:
+                    document: module
+                    filter: {field: name, op: prefix, values: ['変換のスクリプト / ']}
         - group: MCP サーバー
           items:
             - auto: {document: mcp_server}
         - group: エージェントフロー
           items:
             - auto: {document: agent_flow}
+        - group: 判定フローチャート
+          items:
+            - auto: {document: flowchart}
         - group: 外部ライブラリ
           items:
             - auto: {document: library}
@@ -844,12 +876,59 @@ nav:
             - page: dev_command
     - title: リファレンス
       items:
-        - group: MCP と API
+        - group: 設定
           items:
-            - page: files_guide/docs/guide/文書のMCP.md
-            - page: files_guide/docs/guide/管理のMCP.md
-            - page: files_guide/docs/guide/HTTPのAPI.md
-        - group: CLI と設定
+            - {page: config/CFG-1, title: 端末の設定と配信元の設定}
+        - group: 文書の MCP
           items:
-            - page: files_guide/docs/guide/CLI.md
-            - page: files_guide/docs/guide/設定.md
+            - {page: mcp_server/MCP-1, title: 共通の引数と動作}
+            - page: interface/IF-1
+            - page: interface/IF-2
+            - page: interface/IF-3
+            - page: interface/IF-4
+            - page: interface/IF-5
+            - page: interface/IF-6
+            - page: interface/IF-7
+        - group: 管理の MCP
+          items:
+            - {page: mcp_server/MCP-2, title: 共通の引数と動作}
+            - page: interface/IF-8
+            - page: interface/IF-9
+            - page: interface/IF-10
+            - page: interface/IF-11
+            - page: interface/IF-12
+            - page: interface/IF-13
+            - page: interface/IF-14
+        - group: 読み取り API
+          items:
+            - page: interface/IF-22
+            - page: interface/IF-23
+            - page: interface/IF-24
+            - page: interface/IF-25
+            - page: interface/IF-26
+            - page: interface/IF-27
+            - page: interface/IF-28
+            - page: interface/IF-29
+            - page: interface/IF-39
+            - page: interface/IF-385-1
+        - group: 書き込みの API
+          items:
+            - page: interface/IF-38
+        - group: 端末の設定の API
+          items:
+            - page: interface/IF-30
+            - page: interface/IF-31
+            - page: interface/IF-32
+            - page: interface/IF-33
+            - page: interface/IF-34
+        - group: CLI
+          items:
+            - page: interface/IF-15
+            - page: interface/IF-16
+            - page: interface/IF-17
+            - page: interface/IF-18
+            - page: interface/IF-106-1
+            - page: interface/IF-106-2
+            - page: interface/IF-106-3
+            - page: interface/IF-113-1
+            - page: interface/IF-113-2

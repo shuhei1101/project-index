@@ -1,0 +1,287 @@
+id: MOD-432-1
+visibility: internal
+title: 変換のスクリプト / guide_markdown.py
+lead: 手順書の YAML 1 件をテンプレートのセクション順の Markdown にするスクリプトを受け持ち、手順書の表示を修正するときに参照する。
+test_files:
+  - tests/unit/scripts/test_guide_markdown.py
+classes:
+  - name: GuideDocumentError
+    title: 手順書の入力の誤り
+    container: scripts/guide_markdown.py
+    usecase: 共通
+    role: 例外
+    summary: 手順書の YAML が、Markdown にできる構造でないことを表す例外
+    kind: クラス
+    inherits: Exception
+functions:
+  - name: main
+    title: 手順書の変換
+    kind: 関数
+    container: scripts/guide_markdown.py
+    usecase: 共通
+    role: CLI
+    summary: '`uv run --frozen python scripts/guide_markdown.py` で、標準入力の手順書の YAML を Markdown にして標準出力へ出力する'
+    scope: public
+    args:
+      - name: argv
+        title: コマンドの引数
+        type: list[str] | None
+        required: false
+        passing: positional
+        description: コマンドの引数。受け付ける引数は無い
+        default: None（`sys.argv[1:]`）
+    returns:
+      type: int
+      description: 終了コード。`0` は変換した、`2` は入力の誤り（YAML として読み込めない・文書の構造でない）、`3` は想定していない例外
+    process: |-
+      1. 標準入力と標準出力の文字コードを UTF-8 にし、標準入力の全体を YAML の読み込み（`load_yaml`）で読み込む。最上位が辞書でない（`is_dict`）場合、`GuideDocumentError` を送出する
+      2. `render_guide` の戻り値を標準出力へ出力し、`0` を返却する
+      3. `YamlLoadError` と `GuideDocumentError` は、標準エラーへ理由を出力して `2` を返却する。それ以外の例外は `traceback.print_exc()` で出力して `3` を返却する
+    unit_tests:
+      - name: test_main
+        case: 正常
+        summary: 標準入力の手順書を Markdown にする
+        condition: 手順書の YAML を標準入力に指定する
+        mock: 標準入力
+        expected: '`0` を返却し、標準出力が `render_guide` の戻り値と一致する'
+      - name: test_main_when_invalid_yaml
+        case: 異常
+        summary: YAML として読み込めない入力を誤りにする
+        condition: 閉じていない括弧を持つ文字列を標準入力に指定する
+        mock: 標準入力
+        expected: '`2` を返却し、標準出力は空で、標準エラーに理由が出る'
+      - name: test_main_when_not_mapping
+        case: 異常
+        summary: 最上位が配列の入力を誤りにする
+        condition: 配列の YAML を標準入力に指定する
+        mock: 標準入力
+        expected: '`2` を返却し、標準エラーに理由が出る'
+      - name: test_main_when_unexpected
+        case: 異常
+        summary: 想定していない例外を終了コードで区別する
+        condition: 手順書の YAML を標準入力に指定する
+        mock: 標準入力、`render_guide`（`RuntimeError` を送出する）
+        expected: '`3` を返却し、標準エラーにトレースバックが出る'
+    callees:
+      - MOD-104#functions[load_yaml]
+      - MOD-128#functions[is_dict]
+      - '#functions[render_guide]'
+  - name: render_guide
+    title: 手順書の描画
+    kind: 関数
+    container: scripts/guide_markdown.py
+    usecase: 共通
+    role: 変換
+    summary: 手順書の文書を、タイトル・冒頭リード・仕組み・前提・手順・Tips・トラブルシューティング・関連の並びの Markdown にする
+    scope: public
+    args:
+      - name: document
+        title: 手順書
+        type: Mapping[object, object]
+        required: true
+        passing: positional
+        description: 手順書の YAML を読み込んだ値
+    returns:
+      type: str
+      description: Markdown の本文（末尾は改行 1 つ）
+    process: |-
+      1. `# {name}` と `lead` を並べる
+      2. `mechanism` の `diagram` を見出し（`SECTION_TITLES`）の下に配置し、`body` があれば続ける
+      3. `prerequisites` を `render_table`（`PREREQUISITE_COLUMNS`）で表にする
+      4. `steps` を `render_steps` で番号付きリストにする
+      5. `tips` の要素ごとに、`### {title}` と `body` を並べる
+      6. `troubleshooting` を `render_table`（`TROUBLESHOOTING_COLUMNS`）で表にする
+      7. `related` の要素ごとに、`- [{to}](id:{to}): {when}` の行を並べる（`when` が無ければ `: {when}` を省く）
+      8. 無いキーと 0 件の配列は、見出しも出力しない。`id`・`tags`・`visibility` などのメタデータは出力しない
+    exceptions:
+      - name: GuideDocumentError
+        condition: '`name`・`lead`・`mechanism.diagram`・`steps` のどれかが無い、または `steps` が 0 件'
+        message: '`手順書に {キー} がありません`'
+    unit_tests:
+      - name: test_render_guide
+        case: 正常
+        summary: 全てのセクションをテンプレートの順に並べる
+        condition: 全てのキーを持つ手順書を指定する
+        mock: なし
+        expected: 見出しが `仕組み`・`前提`・`手順`・`Tips`・`トラブルシューティング`・`関連` の順に並び、見出しの前に `lead` がある
+      - name: test_render_guide_when_optional_missing
+        case: 正常
+        summary: 無いキーと 0 件の配列の見出しを出力しない
+        condition: '`name`・`lead`・`mechanism.diagram`・`steps` のみを持つ手順書と、同じ手順書に 0 件の `prerequisites`・`tips`・`troubleshooting`・`related` を加えたものを指定する'
+        mock: なし
+        expected: どちらも見出しが `仕組み`・`手順` のみになる
+      - name: test_render_guide_when_related_without_when
+        case: 正常
+        summary: '`when` の無い関連を ID のみの行にする'
+        condition: '`when` を持たない `related` の要素を指定する'
+        mock: なし
+        expected: 行が `- [{to}](id:{to})` で終わる
+      - name: test_render_guide_when_metadata
+        case: 正常
+        summary: メタデータを出力しない
+        condition: '`id`・`tags`・`visibility` を持つ手順書を指定する'
+        mock: なし
+        expected: 戻り値に ID とタグの値が無い
+      - name: test_render_guide_when_required_missing
+        case: 異常
+        summary: 必須のキーが無い手順書を誤りにする
+        condition: '`name`・`lead`・`mechanism`・`mechanism.diagram`・`steps` を 1 つずつ除いた手順書と、`steps` が 0 件の手順書を指定する'
+        mock: なし
+        expected: '`GuideDocumentError` で、理由に無いキーが含まれる'
+        exception: 必須のキーが無い
+    callees:
+      - '#functions[render_table]'
+      - '#functions[render_steps]'
+  - name: render_steps
+    title: 手順の描画
+    kind: 関数
+    container: scripts/guide_markdown.py
+    usecase: 共通
+    role: 変換
+    summary: 手順を、配列の順に番号を付けた番号付きリストにし、mdmark のステップの範囲で囲む
+    scope: public
+    args:
+      - name: steps
+        title: 手順
+        type: Sequence[Mapping[object, object]]
+        required: true
+        passing: positional
+        description: 手順書の `steps`
+    returns:
+      type: str
+      description: '`<!-- steps -->` で囲んだ番号付きリスト'
+    process: |-
+      1. 要素ごとに `{番号}. ` を付け、`body` の 2 行目以降を番号の幅で字下げする（空行は字下げしない）
+      2. 要素の間に空行を 1 つ入れて結合し、`<!-- steps -->` と `<!-- /steps -->` で囲む
+    exceptions:
+      - name: GuideDocumentError
+        condition: '`body` が無い要素がある'
+        message: '`手順書に steps の {番号} 件目の body がありません`'
+    unit_tests:
+      - name: test_render_steps
+        case: 正常
+        summary: コードブロックを含む手順を番号の中に入れる
+        condition: 2 行目以降にコードブロックを持つ手順と、1 行の手順を指定する
+        mock: なし
+        expected: '`<!-- steps -->` で囲まれ、`1. `・`2. ` で始まる。コードブロックの行が 3 文字字下げされ、空行は空のまま残る'
+      - name: test_render_steps_when_ten
+        case: 正常
+        summary: 番号の桁に合わせて字下げする
+        condition: 複数行の手順を 10 件指定する
+        mock: なし
+        expected: 10 件目の 2 行目が 4 文字字下げされる
+      - name: test_render_steps_when_body_missing
+        case: 異常
+        summary: 本文の無い手順を誤りにする
+        condition: '`body` を持たない要素を指定する'
+        mock: なし
+        expected: '`GuideDocumentError` で、理由に手順の番号が含まれる'
+        exception: 本文が無い
+  - name: render_table
+    title: 表の描画
+    kind: 関数
+    container: scripts/guide_markdown.py
+    usecase: 共通
+    role: 変換
+    summary: 辞書の配列を、指定した列の mdmark の表にする
+    scope: public
+    args:
+      - name: rows
+        title: 行
+        type: Sequence[Mapping[object, object]]
+        required: true
+        passing: positional
+        description: 表の行にする値の配列
+      - name: columns
+        title: 列
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 値のキーから列名への対応。並びが列の並びになる
+    returns:
+      type: str
+      description: '`<!-- table: {"kind": "data"} -->` で囲んだ表'
+    process: |-
+      1. 列名の行と区切りの行を作る
+      2. 行ごとに `columns` のキーの値をセルにする。値が無いセルは `-` にする
+      3. セルの末尾の改行を除き、`|` は `\|` に、残りの改行は `<br>` に置き換える
+    unit_tests:
+      - name: test_render_table
+        case: 正常
+        summary: 指定した列の並びで表にする
+        condition: キーの並びが `columns` と異なる行と、キーが欠けた行を指定する
+        mock: なし
+        expected: 列が `columns` の並びになり、欠けたセルが `-` になる
+      - name: test_render_table_when_escaped
+        case: 正常
+        summary: セルの `|` と改行を置き換える
+        condition: '`|`・途中の改行・末尾の改行を含む値を指定する'
+        mock: なし
+        expected: '`\|` と `<br>` になり、末尾の `<br>` は無い'
+constants:
+  - name: SECTION_TITLES
+    title: セクションの見出し
+    container: scripts/guide_markdown.py
+    usecase: 共通
+    role: 対応表
+    summary: 手順書のキーと、セクションの見出しの対応。並びがセクションの並びになる
+    entries:
+      - key: mechanism
+        value: '`仕組み`'
+      - key: prerequisites
+        value: '`前提`'
+      - key: steps
+        value: '`手順`'
+      - key: tips
+        value: '`Tips`'
+      - key: troubleshooting
+        value: '`トラブルシューティング`'
+      - key: related
+        value: '`関連`'
+  - name: PREREQUISITE_COLUMNS
+    title: 前提の列
+    container: scripts/guide_markdown.py
+    usecase: 共通
+    role: 対応表
+    summary: 前提の表のキーと列名の対応
+    entries:
+      - key: item
+        value: '`項目`'
+      - key: description
+        value: '`説明`'
+  - name: TROUBLESHOOTING_COLUMNS
+    title: トラブルシューティングの列
+    container: scripts/guide_markdown.py
+    usecase: 共通
+    role: 対応表
+    summary: トラブルシューティングの表のキーと列名の対応
+    entries:
+      - key: problem
+        value: '`問題`'
+      - key: solution
+        value: '`対処`'
+notes:
+  登録: |-
+    `project-index.yaml` の `converters` に、ID `guide-markdown`・`run: [uv, run, --frozen, python, scripts/guide_markdown.py]` で登録し、`documents[]` の `guide` の行の `converter` で指す。
+    組み込みの配信元は、行の `converter` を除いて使用するため、このスクリプトを実行しない。
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | YAML の読み込み | YAML・`load_yaml`・読み込み | [load_yaml](id:MOD-104#functions[load_yaml]) | 既存を使用する |
+    | 辞書の判定 | `is_dict`・辞書・絞り込み | [is_dict](id:MOD-128#functions[is_dict]) | 既存を使用する |
+    | `render_guide`・`render_steps` | 手順書・`render`・変換・Markdown | プロンプトの文書の変換（プロンプトの YAML のみを対象にする）。rule-inject・alias-inject に同じ役割のスクリプトがある | 別途新規作成する: 扱う文書の構造が異なる。ほかのリポジトリのスクリプトは、配信元のフォルダから参照できない |
+    | `render_table` | 表・`table`・`cell`・列 | プロンプトの文書の変換の `var_table`（変数の型・説明の決まった列の表） | 別途新規作成する: 列と欠けたセルの扱いが異なる。同じ見た目のコードは 2 か所目で、まとめると分岐用の引数が増える |
+    | `GuideDocumentError` | 入力の誤り・`Error` | `PromptDocError`（プロンプトの YAML の誤り） | 別途新規作成する: 表す誤りが異なる |
+    | 見出しと列名の定数 | 見出し・列・`TITLES`・`COLUMNS` | 無し | 別途新規作成する |
+
+    <!-- /table -->
+tags:
+  - name: topic:手順書
+    main: true
+  - name: topic:スクリプト
+  - name: topic:yaml
+  - name: topic:markdown
+  - name: tool:mdmark
+  - name: action:変換

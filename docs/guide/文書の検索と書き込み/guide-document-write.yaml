@@ -1,0 +1,129 @@
+id: guide-document-write
+kind: guide
+name: 文書を書き込む
+description: Claude Code に依頼して、配信元の文書を検査に合格した場合のみ作成・変更・改名・削除する手順と、タグの付け方・検査に失敗した場合の対処を示し、文書を追加・修正する際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: |-
+  Claude Code に依頼して、配信元の文書を作成・変更・削除します。
+  スキーマの検査に合格した変更のみが書き込まれます。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "書き込みで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        server[Project Index のサーバー]
+        schema[(スキーマと検査)]
+        docs[(作業中のワークツリー)]
+      end
+
+      admin([配信元の管理者])
+
+      user -->|依頼する| cc
+      cc -->|変更を指定する| server
+      server -->|検査する| schema
+      server -->|書き込む| docs
+      docs ---|変更を確認する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 検査に 1 件でも失敗すると、どの文書も書き換えない
+    - Git の配信元では、作業中のワークツリーに書き込み、コミットはしない
+prerequisites:
+  - item: 作業場所
+    description: 配信元への書き込みを許可してある（[配信元を使用できる作業場所を設定する](id:guide-source-scope)）
+  - item: ワークツリー
+    description: Git の配信元では、ワークツリーで作業している
+steps:
+  - body: |-
+      同じ内容の文書が無いかを検索する。
+      ある場合は、作成せずに既存の文書を変更する。
+
+      ```text
+      project-index で、認証の有効期限を扱う設計書があるかを検索してください
+      ```
+  - body: |-
+      種類ごとの記載方法を確認する。
+
+      ```text
+      project-index で、種類 interface のスキーマを示してください
+      ```
+  - body: |-
+      書き込みを依頼する。
+
+      ```text
+      IF-3 の制約に「有効期限は 30 分にする」を追加してください
+      ```
+  - body: |-
+      変更された箇所を確認し、コミットする。
+
+      ```bash
+      git diff
+      ```
+tips:
+  - title: 依頼できる変更
+    body: |-
+      | 変更 | 動作 |
+      | --- | --- |
+      | 作成・部分的な変更・全体の置換 | スキーマと配信元の検査に合格した場合のみ書き込む |
+      | 改名 | 文書の ID とファイル名を変更し、同じ配信元の参照元も書き換える |
+      | 単語の一括置換 | 条件に一致する文書の単語を、まとめて置換する |
+      | 削除 | ほかの文書から参照されている場合は拒否する。参照も除外して削除するように依頼できる |
+
+      「書き込まずに差分のみを示してください」と依頼すると、変更の前に結果を確認できます。
+      引数は [文書の書き込み](id:IF-6) と [文書の削除](id:IF-7) を参照してください。
+  - title: 新規作成か変更かを判断する
+    body: |-
+      同じ話題の文書がある場合の判断は、判定フローチャート [文書の新規作成と修正](id:flowchart-document-edit) に従います。
+      どの種類にするかは、[documents の行](id:flowchart-document-row) の判定に従います。
+  - title: タグの付け方
+    body: |-
+      | 決まり | 例 |
+      | --- | --- |
+      | 使用されているタグを確認し、同じ意味のタグを再利用する | `topic:設定` がある場合、`topic:コンフィグ` は作成しない |
+      | 複合語は単語に分ける | `エラー処理` は `topic:エラー` と `action:処理` |
+      | 動作は `action:`、題材は `topic:`、道具は `tool:` で始める | `action:検索`・`topic:文書`・`tool:git` |
+
+      配信元に独自の決まりがある場合は、その決まりに従います。
+  - title: メタデータの列名
+    body: |-
+      名前・概要文・タグは、種類ごとに別の列に保存されている場合があります。
+      書き込みでは共通の名前（`name`・`description`・`tags`）を指定でき、対応する列に変換されます。
+  - title: コミットとプッシュまで実行する
+    body: レビューの不要な文書は、[直コミットを許可する](id:guide-source-direct-commit) と、書き込みからプッシュまでを 1 回の依頼で実行できます。
+troubleshooting:
+  - problem: '`ValidationFailedError` が表示される'
+    solution: 変更した後の文書がスキーマか配信元の検査に違反している。文書は書き換わっていない。表示されたパスと修正方法のとおり、内容を修正する
+  - problem: '`VersionMismatchError` が表示される'
+    solution: 参照した後に、ほかの変更が入っている。文書を再取得してから、もう一度依頼する
+  - problem: '`DocumentReferencedError` が表示される'
+    solution: 削除する文書が、ほかの文書から参照されている。表示された参照元を修正するか、参照も除外して削除するように依頼する
+  - problem: '`WriteDeadlineExceededError` が表示される'
+    solution: 検査に時間がかかり、書き込みの期限を過ぎている。文書は書き換わっていない。1 回の件数を減らして、もう一度依頼する
+  - problem: Markdown の点検が実行されなかったと表示される
+    solution: mdmark の CLI が無い。書き込みは完了している。点検する場合は、CLI を入れる（[Project Index を導入する](id:guide-setup-install)）
+tags:
+  - name: scope:使い方
+  - name: topic:文書
+  - name: topic:書き込み
+    main: true
+  - name: topic:文書のMCP
+  - name: topic:検査
+  - name: topic:スキーマ
+  - name: topic:タグ
+  - name: topic:メタデータ
+  - name: tool:claude-code
+  - name: tool:mcp
+  - name: tool:mdmark
+  - name: action:書き込み
+  - name: action:削除
+  - name: action:改名
+  - name: action:置換

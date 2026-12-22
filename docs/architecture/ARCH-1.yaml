@@ -5,6 +5,8 @@ tags:
     main: true
   - name: topic:architecture
   - name: topic:境界
+  - name: topic:api
+  - name: tool:openapi
 overview:
   direction: LR
   nodes:
@@ -99,6 +101,18 @@ external_systems:
     notes:
       事前確認: 不要。受ける側で、こちらから費用や時間のかかる処理を始めない
       契約: 入出力は読み取り API・端末の設定の API・書き込みの API（[画面のサーバーからの直コミットの書き込み](id:IF-38)）のインターフェース定義（[配信元の一覧と状態](id:IF-22) など）が持つ
+      接続: '`http://127.0.0.1:{ポート}`。ポートは MCP と同じで、環境変数 `PROJECT_INDEX_PORT`、端末の設定の `port`、既定の 8786 の順に決める。`127.0.0.1` でだけ待ち受け、認証は持たない'
+      応答の形式: JSON のキーは camelCase にし、パス・クエリのパラメータ名は変えない。エラーは RFC 9457 の `application/problem+json` で返却し、404 は `missing`（`source`・`not_served`・`ref`・`doc`・`file`）に見つからなかったものを入れる
+      OpenAPI: |-
+        3 つの API の入出力は、OpenAPI の文書 `schemas/openapi.json` に配置する。稼働中のサーバーは OpenAPI（`/openapi.json`・`/docs`）を公開しない。別のリポジトリは、commit かタグで固定した `https://raw.githubusercontent.com/shuhei1101/project-index/{commit かタグ}/schemas/openapi.json` を取り込む
+
+        | 項目 | 内容 |
+        | --- | --- |
+        | `info.version` | 契約を壊す変更（ルート・キーの削除、型の変更）のときだけ上げる |
+        | operationId | `{タグ}-{名前}`（`read-list_documents` など） |
+        | 既定値 | 応答のスキーマは、配列・辞書の空の既定値を含めて、モデルの既定値を `default` に持つ |
+        | 失敗の応答 | `4XX`・`5XX` は `ProblemDetail`。構造は [画面のサーバーからの直コミットの書き込み](id:IF-38) の制約「problem+json のスキーマ」のとおり |
+        | 端末の設定の行の `direct_commit` | 要求は snake_case のキーの `SourceDirectCommit`、`GET /settings/sources` の応答は camelCase のキーの `SettingsSourceDirectCommit` |
   - name: git
     purpose: 配信元のリビジョンの解決と、過去のリビジョンのファイルの書き出し。直コミットの取得・早送りの取り込み・コミット・プッシュ・戻し
     direction: 双方向

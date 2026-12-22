@@ -89,7 +89,7 @@ flows:
       <!-- /map -->
     expected:
       - 1 回目の `notices` が文書 1 の 1 件で、`action` が `update_row`、`files_yaml` が行を持つ管理用の YAML
-      - 1 回目の `additional_context` が、行の名前・概要文・タグ・関連が中身と合わなくなったときだけ修正する旨と、メタデータを付ける基準を `search_docs` で取得する引数を持つ
+      - 1 回目の `additional_context` が、行の名前・概要文・タグ・関連が中身と合わなくなったときだけ修正する旨と、`review-metadata-changed`・`flowchart-metadata-related`・`flowchart-metadata-alias` を `search_docs` で取得する引数を持ち、`flowchart-metadata-draft` を持たない
       - 2 回目の `notices` が空で、`additional_context` が空文字
       - 別の `session_id` で呼ぶと、文書 1 を再び通知する
       - 2 回目の要求では、範囲と行の有無の判定が動かない
@@ -116,7 +116,7 @@ flows:
       <!-- /map -->
     expected:
       - '`action` が `add_row`'
-      - '`additional_context` が、管理用の YAML に行を追加する旨と、メタデータを付ける基準を `search_docs` で取得する引数を持つ'
+      - '`additional_context` が、管理用の YAML に行を追加する旨と、`flowchart-metadata-draft`・`flowchart-metadata-related`・`flowchart-metadata-alias` を `search_docs` で取得する引数を持ち、`review-metadata-changed` を持たない'
     test: test_normal_when_no_row
   - name: 正常系（エイリアスとルールの索引を持つ配信元）
     summary: 配信元の設定に `alias_type` を持つ行があり、配信元のフォルダに rule-inject の索引があると、文面にそれぞれ 1 行を足す
@@ -410,6 +410,30 @@ flows:
     expected:
       - 2 つの応答がどちらも 200 で、`notices` の合計が文書 1 の 1 件
     test: test_normal_when_same_path_in_parallel
+  - name: 正常系（行の無いファイルと行のあるファイル）
+    summary: 1 回の要求に行の無いファイルと行のあるファイルがあると、それぞれの基準を案内する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 配信元
+        description: 正常系と同じ `sample`
+    flow: |-
+      <!-- map: {"title": "正常系（行の無いファイルと行のあるファイル）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as POST /_admin/post-write
+
+        C->>T: session_id・paths（文書 1・行の無い文書 2）
+        T-->>C: notices（update_row・add_row）・additional_context（基準の行が 2 行）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`notices` が 2 件で、文書 1 の `action` が `update_row`、文書 2 の `action` が `add_row`'
+      - '`additional_context` に、行を追加するファイル向けの `flowchart-metadata-draft` を含む行と、行を修正するファイル向けの `review-metadata-changed` を含む行が 1 行ずつある'
+    test: test_normal_when_actions_mixed
 constraints:
   - item: 公開範囲
     constraint: 管理の MCP のツールにしない。読み取り API にも載せない
@@ -420,7 +444,8 @@ constraints:
     constraint: '`session_id` と `agent_id` の組ごとに、通知したパスを記録する。記録済みのパスは、範囲と行の有無の判定より前に除外する。記録は、判定の後にイベントループへ 1 回制御を戻してから接続が切断されていないことを確認し、応答の直前に行う。記録の際に、並行する要求が先に記録したパスを通知から除外する。この確認と記録は 1 つのロックの中で行う。応答の送信中に切断された要求のパスは、記録に残る。記録はプロセスのメモリに持ち、再起動で消える。`/clear`・圧縮の後は、`POST /_admin/session-start` が同じ会話キーの記録を捨てる'
     notes: 再起動の後に 1 回通知が重なるだけで、書き込みは止めない
   - item: 文面
-    constraint: 'メタデータを付ける基準のページを文書の MCP の `search_docs` で取得する引数（`source: project-index`・`outside_scope: true`・`filter` の `id` に基準のページ）を持つ'
+    constraint: 'メタデータを付ける基準の文書を文書の MCP の `search_docs` で取得する引数（`source: project-index`・`outside_scope: true`・`filter` の `id` の `eq` に基準の文書の ID の並び・`view: full`）を、`notices` に含まれる `action` ごとに 1 行ずつ持つ。`add_row` の ID は `flowchart-metadata-draft`・`flowchart-metadata-related`・`flowchart-metadata-alias`、`update_row` の ID は `review-metadata-changed`・`flowchart-metadata-related`・`flowchart-metadata-alias`。含まれない `action` の行は出さない'
+    notes: 行を追加するときは仮のメタデータの判定、修正するときは中身が変わったファイルの見直しの手順が必要で、もう一方は不要なため、`action` で分ける
   - item: エイリアスとルールの索引
     constraint: 配信元の設定に `alias_type` を持つ行があるときと、配信元のフォルダの直下に `rules.yaml` があるときだけ、それぞれ 1 行を足す。alias-inject・rule-inject のコードは呼ばない
   - item: タイムアウト

@@ -1,0 +1,357 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: changed
+    detail: 配信元が無い端末で配信する文書の範囲が、使い方の Markdown から、手順書とエージェントが実行する手順に変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: changed
+    detail: 配信元が無い端末で取得する、登録の手順とメタデータを付ける基準の文書が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-5.yaml
+    impact: changed
+    detail: スキル setup が取得する手順と基準の文書が変わる。質問・確認の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-13.yaml
+    impact: changed
+    detail: スキル feedback が取得する手順の文書が変わる。登録の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-14.yaml
+    impact: changed
+    detail: 書き込みの後の通知が案内する基準の文書が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: 組み込みの配信元への書き込みを断る動作は変わらない。配信する文書の範囲が変わるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: none
+    detail: 導入の操作と結果は変わらない。手順の説明のみを手順書へ移す
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: none
+    detail: 更新と移し替えの操作と結果は変わらない。手順の説明のみを手順書へ移す
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: none
+    detail: 導入から更新までの流れは変わらない
+    depends_on: []
+docs:
+  - page: README.md
+    new: false
+    change: docs/guide/ の Markdown へのリンクを手順書・設計書へのリンクに変更し、公開サイトの URL の行を除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: CLAUDE.md
+    new: false
+    change: 使い方のリンクを、機能ごとの手順書に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: project-index.yaml
+    new: false
+    change: 手順書・判定フローチャートの行と、それぞれの変換を追加し、knowledge のスキーマの参照を全ての行で design-schemas/v14.1.0 にそろえ、docs_folder の行を除き、「使い方」「リファレンス」のタブを規約に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
+  - page: files.yaml
+    new: false
+    change: 公開サイトの設定（docs/_config.yml）の行を除き、追加するスクリプトの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
+  - page: tests/files.yaml
+    new: false
+    change: 手順書の変換と判定フローチャートの変換の単体テストの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
+  - page: content/prompts/hooks/post-write-notice.yaml
+    new: false
+    change: 案内する基準の文書の ID を、行を追加する通知と行を修正する通知で分けて、移動先の文書に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
+  - page: plugins/project-index/skills/setup/SKILL.md
+    new: false
+    change: 取得する手順の ID を移動先のエージェントフローに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
+  - page: plugins/project-index/skills/feedback/SKILL.md
+    new: false
+    change: 取得する手順の ID を移動先のエージェントフローに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
+  - page: docs/index.yaml
+    new: false
+    change: guide/ と agent-flow/ の行の概要を変更後の内容に合わせ、flowchart/ の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/index.yaml
+    new: false
+    change: 機能のフォルダと変更履歴の行にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/files.yml
+    new: false
+    change: 手順書・設計書・エージェントフロー・判定フローチャートへ移して削除する Markdown の行を除き、変更履歴の行のみを残す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
+  - page: docs/agent-flow/index.yaml
+    new: false
+    change: 登録の手順とメタデータの見直しのエージェントフローの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
+  - page: docs/glossary/GLO-1.yaml
+    new: false
+    change: 用語『組み込みの配信元』の説明を、変更後の配信する範囲に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:03:24.916161+00:00'
+  - page: docs/architecture/ARCH-1.yaml
+    new: false
+    change: HTTP の API に共通する記述と OpenAPI の取り込み方を、外部システム連携へ移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:28:09.528778+00:00'
+  - page: docs/layout/LAY-73-1.yaml
+    new: false
+    change: docs/guide/ の機能のフォルダと docs/flowchart/・scripts/ を追加し、公開サイトのファイルを除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T15:57:39.552828+00:00'
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: 公開サイトの生成の操作を除く
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T15:57:39.552828+00:00'
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: 型検査・lint・単体テストの対象に scripts/ を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T15:57:39.552828+00:00'
+  - page: docs/guide/導入/index.yaml
+    new: true
+    change: 手順書の行を持つ目次を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/導入/guide-setup-install.yaml
+    new: true
+    change: project-index を導入する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/導入/guide-setup-update.yaml
+    new: true
+    change: project-index を更新する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/導入/guide-setup-migrate-settings.yaml
+    new: true
+    change: 端末の設定と配信元の設定を移し替える手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/配信元/index.yaml
+    new: true
+    change: 手順書の行を持つ目次を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/配信元/guide-source-register.yaml
+    new: true
+    change: スキルでフォルダを配信元に登録する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/配信元/guide-source-register-manual.yaml
+    new: true
+    change: 配信元を手動で登録する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/配信元/guide-source-local.yaml
+    new: true
+    change: コミットできないリポジトリを配信する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/配信元/guide-source-code.yaml
+    new: true
+    change: ソースコードを配信する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/配信元/guide-source-prompt.yaml
+    new: true
+    change: プロンプトを配信する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/配信元/guide-source-sqlite.yaml
+    new: true
+    change: SQLite の表を配信する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/配信元/guide-source-scope.yaml
+    new: true
+    change: 配信元を使用できる作業場所を設定する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/配信元/guide-source-direct-commit.yaml
+    new: true
+    change: 直コミットを許可する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/配信元/guide-source-verify.yaml
+    new: true
+    change: 設定の変更を確認する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/文書の検索と書き込み/index.yaml
+    new: true
+    change: 手順書の行を持つ目次を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/文書の検索と書き込み/guide-document-search.yaml
+    new: true
+    change: 文書を検索・参照する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/文書の検索と書き込み/guide-document-write.yaml
+    new: true
+    change: 文書を書き込む手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/会話の指摘/index.yaml
+    new: true
+    change: 手順書の行を持つ目次を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/guide/会話の指摘/guide-feedback-register.yaml
+    new: true
+    change: 会話の指摘を登録する手順書を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
+  - page: docs/library/LIB-7.yaml
+    new: false
+    change: 新しいタグに追従するときの更新対象を、ガイドの 2 ページから CFG-1 と手順書 guide-setup-install に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T15:57:39.552828+00:00'
+  - page: docs/agent-flow/register-source.yaml
+    new: true
+    change: 配信元の登録と見直しの手順を移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
+  - page: docs/agent-flow/register-feedback.yaml
+    new: true
+    change: 会話の指摘を登録する手順を移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
+  - page: docs/agent-flow/review-metadata-skew.yaml
+    new: true
+    change: メタデータの偏りを見直す手順を移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
+  - page: docs/agent-flow/review-metadata-changed.yaml
+    new: true
+    change: 中身が変わったファイルのメタデータを見直す手順を移し、書き換えた 1 ファイルにも適用できる記載にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
+  - page: docs/flowchart/index.yaml
+    new: true
+    change: 判定フローチャートの目次を作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
+  - page: docs/flowchart/flowchart-metadata-draft.yaml
+    new: true
+    change: 仮のメタデータの段階の判定を移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
+  - page: docs/flowchart/flowchart-metadata-related.yaml
+    new: true
+    change: 関連の候補の判定を移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
+  - page: docs/flowchart/flowchart-metadata-alias.yaml
+    new: true
+    change: エイリアスを付けるかの判定を移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
+  - page: docs/flowchart/flowchart-document-edit.yaml
+    new: true
+    change: 文書を新しく作るか修正するかの判定を移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
+  - page: docs/flowchart/flowchart-document-row.yaml
+    new: true
+    change: 文書を入れる documents の行の判定を移す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:44.600336+00:00'
+  - page: schemas/files.yaml
+    new: false
+    change: 組み込みの配信元が使用するスキーマ builtin-document.schema.yaml の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
+  - page: schemas/builtin-document.schema.yaml
+    new: true
+    change: 組み込みの配信元の行に差し替える、id のみを必須にするスキーマを作る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
+scope_out:
+  - item: 別のリポジトリ（dev-docs・knowledge・ai-monitor・mindstella・rule-inject）にある、削除するページへのリンクの修正
+    reason: 別のリポジトリの文書で、移動先のパスはこの作業 PR で決定する。対象は develop の検索で確認し、mindstella は既に改名済みのページ（読み取りAPI.md）を指している
+    plan: shuhei1101/dev-docs#486・shuhei1101/knowledge#761・shuhei1101/ai-monitor#4094・shuhei1101/mindstella#969・shuhei1101/rule-inject#289
+  - item: 変更履歴を YAML に移す変更
+    reason: 規約の tab-01 は変更履歴の形式を定めておらず、AI Monitor のリリースの作業が docs/guide/変更履歴.md へ追記する
+    plan: none
+  - item: 「設計書」タブのモジュール構成のグループの条件の修正
+    reason: 要望に含まれず、同じ内容の Issue がある
+    plan: '#430'
+  - item: rule-inject の docs/guide/導入/guide-setup-install.yaml の Tips「新しいバージョンに更新する」の修正
+    reason: 規約『プラグイン』（claude-plugin）の reload-timing-01 から外れ、マーケットプレイスの一覧の更新のみを案内している。別のリポジトリの文書で、要望に含まれない
+    plan: shuhei1101/rule-inject#289
+  - item: mdmark の map で、向きの無い線（---）が矢印付きで表示される不具合の修正
+    reason: テンプレート『手順書』が定める管理者への線を表現できない。別のリポジトリの不具合で、要望に含まれない
+    plan: shuhei1101/mdmark#1009

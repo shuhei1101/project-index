@@ -44,7 +44,7 @@ scenarios:
         participant C as 端末の設定
 
         U->>A: /project-index:feedback を実行する
-        A->>M: search_docs で指摘を登録する手順のページを取得する
+        A->>M: search_docs で指摘を登録する手順の文書を取得する
         A->>A: 今の文脈から利用者の指摘を 3 件検出する
         A->>U: 置き場所・Git の管理・有効にする範囲を 1 回だけ確認する
         U->>A: 一時フォルダ・管理外・sample のフォルダ
@@ -201,7 +201,7 @@ scenarios:
         participant M as 文書の MCP（/mcp）
 
         U->>A: /project-index:feedback を実行する
-        A->>M: search_docs で手順のページを取得する
+        A->>M: search_docs で手順の文書を取得する
         M-->>A: 接続の失敗
         A-->>U: /project-index:global-setup を案内して止まる
       ```

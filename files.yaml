@@ -103,18 +103,28 @@ files:
   related:
   - to: docs/guide/変更履歴.md
     type: see_also
-- path: docs/_config.yml
-  name: GitHub Pages の Jekyll の設定
-  description: GitHub Pages で公開ドキュメントを組むときのタイトルと、ビルドから除外する内部の文書のフォルダ・目次の URL を受け持ち、公開する範囲を修正するときに参照する。
+- path: scripts/flowchart_markdown.py
+  name: 判定フローチャートの変換のスクリプト
+  description: 判定フローチャートの YAML 1 件を、図と注記を持つ Markdown にする処理を受け持ち、判定フローチャートの表示を修正するときに参照する。
   tags:
-  - topic:設定
-  - topic:目次
-  - tool:github
+  - topic:判定フローチャート
+  - topic:スクリプト
+  - topic:yaml
+  - topic:markdown
   related:
-  - to: docs/_theme/_data/nav.project.yml
-    type: see_also
-  - to: CMD-1
-    type: see_also
+  - to: MOD-432-2
+    type: implements
+- path: scripts/guide_markdown.py
+  name: 手順書の変換のスクリプト
+  description: 手順書の YAML 1 件を、テンプレートのセクション順の Markdown にする処理を受け持ち、手順書の表示を修正するときに参照する。
+  tags:
+  - topic:手順書
+  - topic:スクリプト
+  - topic:yaml
+  - topic:markdown
+  related:
+  - to: MOD-432-1
+    type: implements
 - path: .basedpyright/baseline.json
   name: basedpyright のベースライン
   description: 型検査の既存の違反をファイルごとに記録し、lint の層が今の違反と比べる基準を受け持ち、既存の違反を修正して再び書き出すときに参照する。

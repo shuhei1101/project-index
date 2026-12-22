@@ -579,7 +579,7 @@ data_models:
         type: bool
         access: 公開
         default: 'False'
-        description: 端末の設定の行でなく、クローンのガイドから作った組み込みの配信元なら `True`。配信元の一覧は `True` の配信元を文書の MCP だけに返却する
+        description: 端末の設定の行でなく、クローンの手順書・エージェントフロー・判定フローチャートから作った組み込みの配信元なら `True`。配信元の一覧は `True` の配信元を文書の MCP だけに返却する
       - name: direct_commit_scope
         title: 直コミットを呼べる作業場所
         type: list[str]
@@ -727,7 +727,7 @@ data_models:
     usecase: 直コミット
     role: 設定
     summary: 配信元の設定の `direct_commit`
-    description: '`pydantic.BaseModel`（`frozen=True`）。`model_validator`（`mode="before"`）で `direct_commit.kinds[]` の文字列とオブジェクトの要素から `kinds`・`metadata_only_kinds` を作る。文字列の要素はそのまま `kinds` に入れ、オブジェクトの要素は `id` を `kinds` に、`body: false` の `id` を `metadata_only_kinds` に加える（入力にある `metadata_only_kinds` は残す）ため、属性名の `kinds`・`metadata_only_kinds` を指定した組み立てもそのまま通る。キーの意味はガイド『設定』の配信元の設定の `direct_commit`。'
+    description: '`pydantic.BaseModel`（`frozen=True`）。`model_validator`（`mode="before"`）で `direct_commit.kinds[]` の文字列とオブジェクトの要素から `kinds`・`metadata_only_kinds` を作る。文字列の要素はそのまま `kinds` に入れ、オブジェクトの要素は `id` を `kinds` に、`body: false` の `id` を `metadata_only_kinds` に加える（入力にある `metadata_only_kinds` は残す）ため、属性名の `kinds`・`metadata_only_kinds` を指定した組み立てもそのまま通る。キーの意味は[設定: 索引のサーバー](id:CFG-1)の配信元の設定の `direct_commit`。'
     properties:
       - name: branch
         title: コミットするブランチ

@@ -1,0 +1,6 @@
+summary: Claude Code に依頼する文書の検索・参照と、書き込み
+items:
+  - page: guide-document-search.yaml
+    summary: タグ・種類・本文の単語で検索し、関連と変更をたどる
+  - page: guide-document-write.yaml
+    summary: 検査に合格した変更のみを、作成・変更・改名・削除で書き込む

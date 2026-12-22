@@ -2088,6 +2088,28 @@ files:
   related:
   - to: src/project_index/features/sources/path_matcher.py
     type: tests
+- path: unit/scripts/test_flowchart_markdown.py
+  name: 判定フローチャートの変換の単体テスト
+  description: '`scripts/flowchart_markdown.py` の単体テストを受け持ち、判定フローチャートの表示のテストを修正するときに参照する。'
+  tags:
+  - topic:判定フローチャート
+  - topic:スクリプト
+  - topic:単体テスト
+  - tool:pytest
+  related:
+  - to: scripts/flowchart_markdown.py
+    type: tests
+- path: unit/scripts/test_guide_markdown.py
+  name: 手順書の変換の単体テスト
+  description: '`scripts/guide_markdown.py` の単体テストを受け持ち、手順書の表示のテストを修正するときに参照する。'
+  tags:
+  - topic:手順書
+  - topic:スクリプト
+  - topic:単体テスト
+  - tool:pytest
+  related:
+  - to: scripts/guide_markdown.py
+    type: tests
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
   reviewed: []

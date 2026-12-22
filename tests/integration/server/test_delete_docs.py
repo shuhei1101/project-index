@@ -208,7 +208,7 @@ def test_error_when_source_not_writable(
     clone = make_builtin_clone()
     env = make_server(sample, notes)
     target = notes.folder / "docs" / "doc-2.yaml"
-    page = clone / "docs" / "guide" / "配信元を登録する.md"
+    page = clone / "docs" / "flowchart" / "flowchart-metadata-draft.yaml"
     # 実行
     result = env.call(
         "delete_docs",
@@ -220,7 +220,7 @@ def test_error_when_source_not_writable(
         "delete_docs",
         cwd=str(clone),
         source="project-index",
-        targets=[{"id": "docs/guide/配信元を登録する.md", "expected_version": "0000000"}],
+        targets=[{"id": "flowchart-metadata-draft", "expected_version": "0000000"}],
     )
     # 検証
     assert result.is_error

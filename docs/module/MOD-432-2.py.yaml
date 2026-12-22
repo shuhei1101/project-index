@@ -1,0 +1,161 @@
+id: MOD-432-2
+visibility: internal
+title: 変換のスクリプト / flowchart_markdown.py
+lead: 判定フローチャートの YAML 1 件を図と注記を持つ Markdown にするスクリプトを受け持ち、判定フローチャートの表示を修正するときに参照する。
+test_files:
+  - tests/unit/scripts/test_flowchart_markdown.py
+classes:
+  - name: FlowchartDocumentError
+    title: 判定フローチャートの入力の誤り
+    container: scripts/flowchart_markdown.py
+    usecase: 共通
+    role: 例外
+    summary: 判定フローチャートの YAML が、Markdown にできる構造でないことを表す例外
+    kind: クラス
+    inherits: Exception
+functions:
+  - name: main
+    title: 判定フローチャートの変換
+    kind: 関数
+    container: scripts/flowchart_markdown.py
+    usecase: 共通
+    role: CLI
+    summary: '`uv run --frozen python scripts/flowchart_markdown.py` で、標準入力の判定フローチャートの YAML を Markdown にして標準出力へ出力する'
+    scope: public
+    args:
+      - name: argv
+        title: コマンドの引数
+        type: list[str] | None
+        required: false
+        passing: positional
+        description: コマンドの引数。受け付ける引数は無い
+        default: None（`sys.argv[1:]`）
+    returns:
+      type: int
+      description: 終了コード。`0` は変換した、`2` は入力の誤り（YAML として読み込めない・文書の構造でない）、`3` は想定していない例外
+    process: |-
+      1. 標準入力と標準出力の文字コードを UTF-8 にし、標準入力の全体を YAML の読み込み（`load_yaml`）で読み込む。最上位が辞書でない（`is_dict`）場合、`FlowchartDocumentError` を送出する
+      2. `render_flowchart` の戻り値を標準出力へ出力し、`0` を返却する
+      3. `YamlLoadError` と `FlowchartDocumentError` は、標準エラーへ理由を出力して `2` を返却する。それ以外の例外は `traceback.print_exc()` で出力して `3` を返却する
+    unit_tests:
+      - name: test_main
+        case: 正常
+        summary: 標準入力の判定フローチャートを Markdown にする
+        condition: 判定フローチャートの YAML を標準入力に指定する
+        mock: 標準入力
+        expected: '`0` を返却し、標準出力が `render_flowchart` の戻り値と一致する'
+      - name: test_main_when_invalid_yaml
+        case: 異常
+        summary: YAML として読み込めない入力を誤りにする
+        condition: 閉じていない括弧を持つ文字列を標準入力に指定する
+        mock: 標準入力
+        expected: '`2` を返却し、標準出力は空で、標準エラーに理由が出る'
+      - name: test_main_when_not_mapping
+        case: 異常
+        summary: 最上位が配列の入力を誤りにする
+        condition: 配列の YAML を標準入力に指定する
+        mock: 標準入力
+        expected: '`2` を返却し、標準エラーに理由が出る'
+      - name: test_main_when_unexpected
+        case: 異常
+        summary: 想定していない例外を終了コードで区別する
+        condition: 判定フローチャートの YAML を標準入力に指定する
+        mock: 標準入力、`render_flowchart`（`RuntimeError` を送出する）
+        expected: '`3` を返却し、標準エラーにトレースバックが出る'
+    callees:
+      - MOD-104#functions[load_yaml]
+      - MOD-128#functions[is_dict]
+      - '#functions[render_flowchart]'
+  - name: render_flowchart
+    title: 判定フローチャートの描画
+    kind: 関数
+    container: scripts/flowchart_markdown.py
+    usecase: 共通
+    role: 変換
+    summary: 判定フローチャートの文書を、タイトル・概要・項目の並びの Markdown にする
+    scope: public
+    args:
+      - name: document
+        title: 判定フローチャート
+        type: Mapping[object, object]
+        required: true
+        passing: positional
+        description: 判定フローチャートの YAML を読み込んだ値
+    returns:
+      type: str
+      description: Markdown の本文（末尾は改行 1 つ）
+    process: |-
+      1. `# {name}` を配置する
+      2. `items` の要素を並びの順に出力する
+         - `id` が `OVERVIEW_ID` の要素は、見出しを付けずに `body` のみを出力する
+         - `group` を持つ要素は `## {group}`・`### {name}`・`body` を出力する。直前の要素と `group` が同じ場合、`## {group}` を繰り返さない
+         - `group` を持たない要素は `## {name}`・`body` を出力する
+      3. `body` は、末尾の改行を除いて文字列のまま出力する（mdmark の map 図と注記の範囲を変えない）
+      4. `id`・`tags`・`description` などのメタデータは出力しない（`description` は `overview` の本文と同じ内容のため）
+    exceptions:
+      - name: FlowchartDocumentError
+        condition: '`name`・`items`・項目の `name`・`body` のどれかが無い、または `items` が 0 件'
+        message: '`判定フローチャートに {キー} がありません`'
+    unit_tests:
+      - name: test_render_flowchart
+        case: 正常
+        summary: 概要・グループを持つ項目・グループを持たない項目を並べる
+        condition: '`overview`、`group` を持つ map 図の項目、`group` を持たない項目を持つ文書を指定する'
+        mock: なし
+        expected: '`# {name}` の後に概要の本文が見出しなしで続き、`## {group}`・`### {name}`・図の本文、`## {name}`・本文の順に並ぶ'
+      - name: test_render_flowchart_when_same_group
+        case: 正常
+        summary: 同じグループの見出しを繰り返さない
+        condition: 同じ `group` が 2 件続き、別の `group` が 1 件続く文書を指定する
+        mock: なし
+        expected: '`## {group}` がグループごとに 1 回だけ出る'
+      - name: test_render_flowchart_when_map
+        case: 正常
+        summary: 図と注記の本文を変えない
+        condition: '`<!-- map: … -->` の範囲・`map-data`・字下げした注記を持つ `body` を指定する'
+        mock: なし
+        expected: '`body` の文字列がそのまま戻り値に含まれる'
+      - name: test_render_flowchart_when_metadata
+        case: 正常
+        summary: メタデータを出力しない
+        condition: '`id`・`description`・`aliases`・`tags` を持つ文書を指定する'
+        mock: なし
+        expected: 戻り値に ID・`description`・エイリアス・タグの値が無い
+      - name: test_render_flowchart_when_required_missing
+        case: 異常
+        summary: 必須のキーが無い文書を誤りにする
+        condition: '`name`・`items` を 1 つずつ除いた文書、`items` が 0 件の文書、項目の `name`・`body` を 1 つずつ除いた文書を指定する'
+        mock: なし
+        expected: '`FlowchartDocumentError` で、理由に無いキーが含まれる'
+        exception: 必須のキーが無い
+constants:
+  - name: OVERVIEW_ID
+    title: 概要の項目の ID
+    container: scripts/flowchart_markdown.py
+    usecase: 共通
+    summary: 見出しを付けずに出力する概要の項目の ID
+    value: '"overview"'
+notes:
+  登録: |-
+    `project-index.yaml` の `converters` に、ID `flowchart-markdown`・`run: [uv, run, --frozen, python, scripts/flowchart_markdown.py]` で登録し、`documents[]` の `flowchart` の行の `converter` で指す。
+    組み込みの配信元は、行の `converter` を除いて使用するため、このスクリプトを実行しない。
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | YAML の読み込み・辞書の判定 | YAML・`load_yaml`・`is_dict` | [load_yaml](id:MOD-104#functions[load_yaml])・[is_dict](id:MOD-128#functions[is_dict]) | 既存を使用する |
+    | `render_flowchart` | 判定フローチャート・`items`・`render`・見出し | [手順書の描画](id:MOD-432-1#functions[render_guide])（決まったキーの順のセクション）。knowledge に、全ての種類の文書を変換するスクリプトがある | 別途新規作成する: 項目の配列を並びの順に出力し、入力の構造が異なる。knowledge のスクリプトは、配信元のフォルダから参照できない |
+    | `main` | 標準入力・終了コード・`main` | [手順書の変換](id:MOD-432-1#functions[main]) | 別途新規作成する: 呼ぶ描画と例外が異なる。同じ見た目のコードは 2 か所目 |
+    | `FlowchartDocumentError` | 入力の誤り・`Error` | [手順書の入力の誤り](id:MOD-432-1#classes[GuideDocumentError]) | 別途新規作成する: 表す誤りが異なる |
+    | `OVERVIEW_ID` | `overview`・概要 | 無し | 別途新規作成する |
+
+    <!-- /table -->
+tags:
+  - name: topic:判定フローチャート
+    main: true
+  - name: topic:スクリプト
+  - name: topic:yaml
+  - name: topic:markdown
+  - name: tool:mdmark
+  - name: action:変換
