@@ -2088,7 +2088,6 @@ files:
   related:
   - to: src/project_index/features/sources/path_matcher.py
     type: tests
-  id: tests/unit/project_index/features/sources/test_path_matcher.py
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
   reviewed: []
