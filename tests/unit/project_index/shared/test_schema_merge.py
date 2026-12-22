@@ -265,14 +265,14 @@ def test_merge_ref_siblings_when_boolean(*, target: bool, expected: object) -> N
             id="unevaluated_items_in_siblings_valid",
         ),
         pytest.param(
-            {"prefixItems": [{}], "unevaluatedItems": False},
-            {"prefixItems": [{}, {}]},
+            {"prefixItems": [True], "unevaluatedItems": False},
+            {"prefixItems": [True, True]},
             [1, 2],
             False,
             id="unevaluated_items_in_target_invalid",
         ),
         pytest.param(
-            {"properties": {"o": {"prefixItems": [{}]}}},
+            {"properties": {"o": {"prefixItems": [True]}}},
             {"properties": {"o": {"unevaluatedItems": False}}},
             {"o": [1]},
             False,
