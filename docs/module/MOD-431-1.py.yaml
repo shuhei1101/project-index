@@ -225,3 +225,5 @@ notes:
     | `normalize_match_path`（照合用のパスの正規化） | 正規化・normalize・normpath・PurePosixPath | [パスの正規化](id:MOD-101#functions[normalize_path])（`~` と `..` を解いた絶対パスにする）・`posixpath.normpath`（`..` を解く） | 別に新規作成する（`..` を解くと、変更前の照合と結果が変わる） |
     | `PATH_MATCHER_KEEP`（保持する照合の数） | KEEP・maxsize・上限・lru_cache | [保持する commit の日時の数](id:MOD-31#constants[COMMIT_DATE_KEEP]) | 別に新規作成する（数える対象が違う） |
     | 照合の保持 | lru・LruDict・lru_cache | [使用した順の辞書](id:MOD-356-39#classes[LruDict])（排他を持たず、捨てたキーを返却する）・`functools.lru_cache`（履歴の commit の日時） | 既存を使用する（関数の結果の記憶のみで足り、捨てた後の片付けが無いため `functools.lru_cache` を使用する） |
+test_files:
+  - tests/unit/project_index/features/sources/test_path_matcher.py
