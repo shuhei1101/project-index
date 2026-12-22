@@ -268,7 +268,7 @@ constraints:
   constraint: '`writes` と `deletes` の合計は、書き込みの API の 1 回の操作の件数の上限まで。超えた要求は、取得の前に `InvalidArgumentError`（400。`errors[]` のパスは `writes`）で断り、上限と送信された件数を返却する。`write_docs`・`delete_docs` の件数の上限は適用しない'
   decided_by: NFR-1#requirements[書き込みの API の 1 回の操作の件数の上限]
 - item: 期限に収まる件数
-  constraint: 件数の上限までの要求が書き込みの期限と応答の上限に収まることを保証するのは、衝突せず、プッシュを断られない要求の `create` と `replace`（`content`）のみ。`replace`（`data`）・`update`・`rename`・`replace_text`・削除も件数の上限まで受け付け、期限を過ぎたら制約「書き込みの期限」のとおりに断る
+  constraint: 件数の上限までの要求が書き込みの期限と応答の上限に収まることを保証するのは、衝突せず、プッシュを断られない要求の `create` と `replace`（`content`）のみ。`replace`（`data`）・`update`・`rename`・`replace_text`・削除も件数の上限まで受け付け、期限を過ぎたら制約「書き込みの期限」のとおりに断る。保証は、上限の値を決定した計測の条件までの端末の負荷を前提にし、これを超える負荷で期限を過ぎた要求は、何も書き込まずに断る
   decided_by: NFR-1#requirements[書き込みの API の 1 回の操作の件数の上限]
 - item: プッシュが断られた後のやり直しと期限
   constraint: 期限を過ぎた場合の扱いは、[文書の書き込み](id:IF-6) の制約「直コミットのプッシュの再試行」と同じ。件数の多い要求は、1 回目の処理で期限の大半を使用するため、やり直しが期限に収まらない場合がある
