@@ -3240,6 +3240,71 @@ flows:
       - '2 回目は `applied: true` で、`results[].status` が順に `created`・`failed`・`created`。`memo/files.yaml` の要素は 0・2 番目の 2 件のみで、1 番目の本文のファイルは作成されない'
       - 次の `search_docs` が、結果と同じ ID と `version` で、成功した文書のみを返却する
     test: test_normal_when_not_atomic_records
+  - name: 正常系（読み込んでいないワークツリーに書く）
+    summary: 一度も読み込んでいないワークツリーへ、保存した解析結果を使用して書き込み、書き込んだ文書の解析結果を登録する
+    setup:
+      - name: Mock
+        description: なし
+      - name: ワークツリー
+        description: 同じ commit から作った sample の `.claude/worktrees/x` と `.claude/worktrees/y`。x は `search_docs` で読み込み済みで、y は一度も指定していない
+      - name: 入力
+        description: '`worktree` に y のパス、文書 1 の `update`（x で取得した `expected_version` と `set: {name}`）。続けて y の文書 1 の `search_docs`（`view: full`）'
+    flow: |-
+      <!-- map: {"title": "正常系（読み込んでいないワークツリーに書く）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant WT as ワークツリー y
+        participant PS as 解析結果の保存先
+
+        C->>T: worktree: y, operations: update 文書 1
+        PS-->>T: y の文書の解析結果
+        T->>WT: 文書 1 を書き込む
+        T->>PS: 書き込んだ文書 1 の解析結果を登録する
+        T-->>C: applied: true
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`applied: true` で、y の文書 1 の `name` が `set` の値になる'
+      - 書き込みまでの `文書を読み込んだ` のログの、`path` が y のパスの行の `parsed` が 0
+      - 続く `search_docs` が、書き込んだ `name` と、`write_docs` が返却した `version` を返却する
+      - 続く `search_docs` の `文書を読み込んだ` のログの行が出ないか、`parsed` が 0（登録した解析結果を使用する）
+      - x の文書 1 は変わらない
+    test: test_normal_when_worktree_not_loaded
+  - name: 正常系（解析結果を登録できない）
+    summary: 保存先のロックを取得できなくても書き込みは成功し、次の検索が書き込んだ内容を返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 保存先
+        description: ワークツリー x の文書を読み込んだ後に、テストが別の接続で保存先の書き込みのロックを取得し、`write_docs` の応答の後に解放する
+      - name: 入力
+        description: '`worktree` に x のパス、文書 1 の `update`（`set: {name}`）。ロックの解放の後に文書 1 の `search_docs`'
+    flow: |-
+      <!-- map: {"title": "正常系（解析結果を登録できない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant WT as ワークツリー x
+        participant PS as 解析結果の保存先
+
+        C->>T: operations: update 文書 1
+        T->>WT: 文書 1 を書き込む
+        T->>PS: 上限までにロックを取得できない
+        T-->>C: applied: true
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`applied: true` で、`isError` でない。文書 1 の YAML が `set` の値になる'
+      - 警告のログ `解析結果を保存できない` が 1 行出る
+      - ロックの解放の後の `search_docs` が、書き込んだ `name` と、`write_docs` が返却した `version` を返却する
+    test: test_normal_when_parse_result_not_registered
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -3256,7 +3321,7 @@ aliases:
 identifier: write_docs
 permissions: 対象の配信元の `scope.write` に `cwd` が当たること。Git の配信元はワークツリーにだけ書く。`commit` を指定した呼び出しは、`scope.write` の代わりに端末の設定の `sources[].direct_commit` に `cwd` が該当すること
 idempotent: false
-side_effects: 作業ツリー（Git 管理外の配信元はそのフォルダ）の文書の YAML と、`records`・`body_file` の行の文書の本文のファイルを作る・書き換える。`generators[]` のスクリプトを流して生成物を書き出す。Git 管理外の配信元では、`documents[].write_dates` が `false` の種類を除いてメタデータの `created`・`updated` を付ける。`commit` を指定した呼び出しは、コミットするブランチのワークツリーで操作が書き込んだファイルと生成物をコミットし、リモートへプッシュする。
+side_effects: 作業ツリー（Git 管理外の配信元はそのフォルダ）の文書の YAML と、`records`・`body_file` の行の文書の本文のファイルを作る・書き換える。`generators[]` のスクリプトを流して生成物を書き出す。書き込んだ文書の解析結果を、状態のフォルダの解析結果の保存先へ登録する。Git 管理外の配信元では、`documents[].write_dates` が `false` の種類を除いてメタデータの `created`・`updated` を付ける。`commit` を指定した呼び出しは、コミットするブランチのワークツリーで操作が書き込んだファイルと生成物をコミットし、リモートへプッシュする。
 callers:
   - SC-7#scenarios[正常シナリオ]
   - SC-7#scenarios[正常シナリオ（変更していない項目の引用符を保つ）]
@@ -3295,6 +3360,8 @@ callers:
   - SC-15#scenarios[正常シナリオ（本文の直コミットを断る種類のメタデータだけを書き換える）]
   - SC-15#scenarios[異常シナリオ（本文の直コミットを断る種類の本文を書き換える）]
   - SC-7#scenarios[正常シナリオ（ID のキーを持たない要素を追加する）]
+  - SC-7#scenarios[正常シナリオ（作った直後のワークツリーに書き込む）]
+  - SC-7#scenarios[正常シナリオ（書き込んだ文書の解析結果を保存できない）]
 exclusivity: 配信元ごとの排他ロックの中で、読み込み・バージョンの確認・検査・書き込みを行う。後から来た呼び出しは、制約「配信元ごとの排他の待ち」のとおり書き込みの期限までロックを待つ。`commit` を指定した呼び出しは、制約「直コミットの排他」のリポジトリの単位の排他も取る
 request:
   - name: source
@@ -3854,6 +3921,10 @@ constraints:
     constraint: 'まとめての起動の制限時間は、`input: document` の行の 1 回の起動と同じく `script_timeout_sec` と書き込みの期限までの残りの時間の短い方。制限時間で止めたときと起動できなかったときは、まとめた全ての文書の違反にし、期限で止めたときは `WriteDeadlineExceededError` にする'
   - item: 読み取りの時点のまとめての入力
     constraint: '`input: documents` の行を読み取りの時点（`on` に `read`）で実行するときは、文書ごとに要素 1 件の配列を標準入力に指定して起動し、読み取りの結果のキャッシュは今と同じく文書ごとに持つ'
+  - item: 解析結果の登録
+    constraint: 作業ツリーのファイルを全て書き込んだ後、応答の前に、書き込んだファイルの解析結果を [解析結果の保存先](id:DATA-422-1) へ登録する。保存先のロックを待つ時間は、決定値と書き込みの期限までの残りの時間の短い方までとする。登録できない場合は、警告のログ `解析結果を保存できない` を残し、書き込みは成功として返却する。`dry_run` と、検査に合格しない書き込みでは登録しない
+    decided_by: NFR-1#requirements[解析結果の登録を待つ上限]
+    notes: 登録しなかった文書は、次の要求が解析して保存する。`generators[]` が書き換えたファイルは登録せず、次の要求が解析する
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ]

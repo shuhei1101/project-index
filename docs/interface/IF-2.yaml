@@ -823,7 +823,7 @@ flows:
       <!-- /map -->
     expected:
       - 3 回の呼び出しがどれも `isError` でなく、端末の設定の `worktree_load_wait_sec`（既定）の内に返却される
-      - サーバーのログの `ワークツリーを読み込んだ（sample・{ワークツリー y のパス}・{秒数} 秒）` の行が、3 回の呼び出しの後も 1 行だけ
+      - サーバーのログの `文書を読み込んだ` の行のうち、`place` が `worktree` で `path` がワークツリー y のパスのものが、3 回の呼び出しの後も 1 行だけ
       - 3 回目の文書 1 が、ワークツリー y の `name` を返却する
       - ワークツリー y の文書 2 のファイルを書き換えた後の呼び出しは、書き換えた文書 2 を返却する
     test: test_normal_when_new_worktree
@@ -859,7 +859,7 @@ flows:
       - '1 回目が、送信してから 3 秒の内に `isError: true` で、`WorktreeLoadingError`、ワークツリー y のパス、読み込み中であることと、時間を空けて同じ呼び出しを送信する次の手を返却する'
       - 読み込み中の応答は、クローン本体の文書 1 を返却しない
       - 読み込み中の応答の後、同じ呼び出しが 30 秒の内にワークツリー y の文書 1 を返却する
-      - サーバーのログの `ワークツリーを読み込んだ（sample・{ワークツリー y のパス}・{秒数} 秒）` の行が 1 行だけ（読み込み中の呼び出しごとに読み込みを始め直していない）
+      - サーバーのログの `文書を読み込んだ` の行のうち、`place` が `worktree` で `path` がワークツリー y のパスのものが 1 行だけ（読み込み中の呼び出しごとに読み込みを始め直していない）
     test: test_error_when_worktree_loading
   - name: 異常系（想定外の例外・UnexpectedError）
     summary: '`ProjectIndexError` でない例外を、例外の型と内容を持つ `isError` の応答にする'
@@ -1627,6 +1627,158 @@ flows:
       - '`notes` に、文書 3 の `extra` が参照先の `additionalProperties: false` に反する違反がある'
       - 参照先のみで定義した `name` と、同じ階層で定義した `type`・`extra` を `filter` の項目として指定でき、`InvalidArgumentError` にならない
     test: test_normal_when_ref_has_sibling_keywords
+  - name: 正常系（内容が同じ別のワークツリー）
+    summary: 内容が同じ文書は、別のワークツリーで解析した結果を使用し、変更した文書のみを解析する
+    setup:
+      - name: Mock
+        description: なし
+      - name: ワークツリー
+        description: 同じ commit から作った sample の `.claude/worktrees/x` と `.claude/worktrees/y`。y の文書 1 の `name` のみを、commit せずに変更してある
+      - name: 管理用の YAML
+        description: 本文のファイルを持つ `records` の行 `code`。要素は 3 件で、y では 1 件目の `description` のみを変更し、2 件目の本文のファイルのみを変更してある
+      - name: 入力
+        description: '`worktree` に x のパス、続けて y のパス、`view: full`'
+    flow: |-
+      <!-- map: {"title": "正常系（内容が同じ別のワークツリー）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+        participant WT as ワークツリー y
+        participant PS as 解析結果の保存先
+
+        C->>T: worktree: x
+        T-->>C: x の文書
+        C->>T: worktree: y
+        WT-->>T: ファイルの一覧と内容の SHA
+        PS-->>T: 内容が同じ文書の解析結果
+        T->>PS: 変更した文書の解析結果を保存する
+        T-->>C: y の文書
+      ```
+
+      <!-- /map -->
+    expected:
+      - y の呼び出しが、変更した文書 1・`code` の 1 件目の `description`・2 件目の本文を y の内容で返却し、ほかの文書は x と同じ値と `version` を返却する
+      - y の全ての文書の `path` が、ワークツリー y の中の絶対パスになる
+      - y の `文書を読み込んだ` のログの `parsed` が 3 で、`stored` と `shared` の合計が残りの文書の件数と一致する
+      - その後の x の呼び出しは、変更前と同じ内容を返却する
+    test: test_normal_when_same_content_in_other_worktree
+  - name: 正常系（絞り込みと照合の結果が一致する）
+    summary: 照合用の文字列で候補を絞っても、保存先を使用しない場合と同じ文書を同じ並び順で返却する
+    setup:
+      - name: Mock
+        description: なし（保存先を使用できるアプリと、保存先と同じ名前のフォルダを配置して使用できないアプリの 2 つを、同じ配信元で起動する）
+      - name: 文書
+        description: 本文か値に、全角の英数字・大文字と小文字・`ß`・半角カナ・1 文字と 2 文字の単語・改行をまたぐ文字列・`%` と `_`・値と値の境目でつながる文字列を持つ文書と、どれも持たない文書
+      - name: 入力
+        description: 項目が `body`・`*`・`name` の条件を、`contains`・`eq`・`prefix`・`suffix`・`not_contains`・`ne`・`regex`・`glob`・`exists` と、`case_sensitive` の `true`・`false`、`match` の `any`・`all`、`and`・`or`・`not` の組み合わせで指定する
+    flow: |-
+      <!-- map: {"title": "正常系（絞り込みと照合の結果が一致する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+        participant PS as 解析結果の保存先
+
+        C->>T: filter: body が単語を含む
+        PS-->>T: 照合用の文字列に単語を含む文書
+        T-->>C: 文書の値と本文で照合した結果
+      ```
+
+      <!-- /map -->
+    expected:
+      - 全ての条件で、2 つのアプリの返却する文書の ID・並び順・`@matches` の値が一致する
+      - 値と値の境目でつながる文字列を `*` で検索しても、該当する文書として返却しない
+    test: test_normal_when_narrowed_by_match_text
+  - name: 正常系（解析結果が保存先から削除された後の検索）
+    summary: 読み込み済みの文書の解析結果が保存先に無くても、検索の結果から漏らさない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 保存先
+        description: sample の文書を読み込んだ後に、テストが別の接続で、文書 1 の解析結果と本文を保存先から削除した状態
+      - name: 入力
+        description: 文書 1 の本文にのみある単語を `body` の `contains` に指定する
+    flow: |-
+      <!-- map: {"title": "正常系（解析結果が保存先から削除された後の検索）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+        participant PS as 解析結果の保存先
+
+        C->>T: filter: body が単語を含む
+        PS-->>T: 文書 1 は保存先に無い
+        T-->>C: 文書 1
+      ```
+
+      <!-- /map -->
+    expected:
+      - 文書 1 を返却する
+      - 単語を含まないほかの文書を返却しない
+    test: test_normal_when_parse_result_deleted
+  - name: 正常系（commit の後の日時）
+    summary: ファイルの内容が変わらずに commit が進んだ後も、新しい commit の日時を返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: ワークツリー
+        description: sample の `.claude/worktrees/x`。文書 1 を commit せずに変更してある
+      - name: 入力
+        description: '`worktree` に x のパス、文書 1、`fields` に `updated`。1 回目の後に、文書 1 の変更を日時を指定して commit する'
+    flow: |-
+      <!-- map: {"title": "正常系（commit の後の日時）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+        participant G as git
+
+        C->>T: 文書 1 の updated
+        T-->>C: 前の commit の日時
+        C->>G: 文書 1 を commit する
+        C->>T: 文書 1 の updated
+        G-->>T: 新しい commit の履歴
+        T-->>C: 新しい commit の日時
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 回目の `updated` が、新しい commit の日時と一致する
+      - 2 回の `version` は同じ
+    test: test_normal_when_committed_after_loaded
+  - name: 正常系（ほかの配信元の読み込み中）
+    summary: ほかの配信元のワークツリーの読み込みが終了しない間も、待たずに返却する
+    setup:
+      - name: Mock
+        description: project-index を起動する環境の `PATH` の先頭に、作業場所が heavy のワークツリーの中のときだけ、解除のファイルができるまで待ってから本物の `git` を実行する `git` のスクリプトを配置する
+      - name: 配信元
+        description: sample と、作った直後のワークツリーを持つ heavy
+      - name: 入力
+        description: heavy のワークツリーを指す呼び出しを送信し、応答を待たずに sample の `search_docs` を送信する。sample の応答の後に解除のファイルを配置する
+    flow: |-
+      <!-- map: {"title": "正常系（ほかの配信元の読み込み中）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+
+        C->>T: source: heavy, worktree: heavy のワークツリー
+        C->>T: source: sample
+        T-->>C: sample の文書
+        T-->>C: heavy の文書
+      ```
+
+      <!-- /map -->
+    expected:
+      - sample の呼び出しが、解除のファイルを配置する前に sample の文書を返却する
+      - 解除のファイルを配置した後に、heavy の呼び出しが heavy の文書を返却する
+    test: test_normal_when_other_source_loading
 lead: '条件に該当する文書の取得・一覧・件数・集計を返却する `search_docs` の入出力を定め、`search_docs` を修正するときに参照する。'
 tags:
   - name: topic:クエリ
@@ -1650,6 +1802,9 @@ callers:
   - SC-6#scenarios[正常シナリオ（本文のファイルを持たない要素を引く）]
   - SC-15#scenarios[正常シナリオ]
   - SC-6#scenarios[正常シナリオ（多くの worktree を調べ続ける）]
+  - SC-6#scenarios[正常シナリオ（内容が同じ文書を持つ別のワークツリーを指す）]
+  - SC-6#scenarios[正常シナリオ（ほかの配信元の読み込み中に検索する）]
+  - SC-16#scenarios[正常シナリオ（再起動の直後に検索・書き込みする）]
 exclusivity: '読み取りだけで排他しない（`readOnlyHint: true` で並列に呼ばれる）'
 request:
   - name: source
@@ -2113,7 +2268,7 @@ constraints:
   - item: 解決できないスキーマの参照
     constraint: '読み取りの検査で種類のスキーマの `$ref` を解決できない文書は、結果に含め、`notes` に文書の ID・解決できなかった `$ref`・スキーマのファイルのパスを入れる'
   - item: ワークツリーの読み込みの保持
-    constraint: ワークツリーの設定・ファイルの一覧・本文のパス・スキーマの参照の解決をワークツリーごとに保持し、同じワークツリーを指す 2 回目以降の呼び出しで再度読み込まない。ワークツリーのファイルが変わったら、次の呼び出しで変わった分だけを再度読み込む。読み込みを終えたらサーバーのログに INFO で `ワークツリーを読み込んだ（{配信元}・{ワークツリーのパス}・{秒数} 秒）` を出す
+    constraint: ワークツリーの設定・ファイルの一覧・本文のパス・スキーマの参照の解決をワークツリーごとに保持し、同じワークツリーを指す 2 回目以降の呼び出しで再度読み込まない。ワークツリーのファイルが変わったら、次の呼び出しで変わった分だけを再度読み込む。読み込みを終えたら、[起動](id:IF-15) の制約「読み込みの記録」のログを出す
     notes: ファイルが変わったかの確認の方法はモジュール構成で決める
   - item: ワークツリーの読み込みの待ち
     constraint: ワークツリーの読み込みを、要求を受けてから端末の設定の `worktree_load_wait_sec`（既定は [非機能要件](id:NFR-1) のワークツリーの読み込みを待つ上限）まで待つ。終了しなければ `WorktreeLoadingError` を返却し、読み込みは止めずに続ける。読み込み中のワークツリーを指す後続の呼び出しは、同じ読み込みの終了を待つ
@@ -2167,6 +2322,14 @@ constraints:
   - item: 関連の縮め方
     constraint: '`view: summary`・`view: full`（`snippets`・`sections`・`lines` を含む）の `related` は、要素の `to` を出現順に重複を除いて並べた配列と、要素の数（`related_count`）にする。`fields` に `related` を指定した場合のみ要素をそのまま返却する。`exclude_fields` に `related` を指定すると返却しない。`format: markdown` は `{ID}, {ID}（{要素の数} 件）` の 1 つの値にする。縮めた `related` を 1 件以上返却した結果は、`notes` に `related は参照先の ID と件数のみを返却しました。type・when・item は fields: ["related"] か trace_related で取得できます` を 1 行出す'
     notes: '`max_chars`・`max_chars_per_field` は縮めた後の値で数える。`filter`・`order_by`・`group_by` の `related` は縮めない値で比べる'
+  - item: 解析結果の再利用
+    constraint: 文書の値と本文は、[解析結果の保存先](id:DATA-422-1) に同じ内容のものがあれば、配信元のファイルを解析せずに使用する。無い場合は配信元のファイルから解析し、保存先へ保存する。保存先の有無と、保存先から取得したかどうかで、応答の内容と並び順を変えない。commit していない変更・直接編集した内容・書き込みの直後の内容は、次の呼び出しから返却する
+    notes: '`trace_related`・`list_changes`・`list_match_words`・`write_docs`・`delete_docs` も同じ読み込みを使用する'
+  - item: 候補の絞り込み
+    constraint: '`filter` の条件のうち、項目が `body` か `*`、演算子が `contains`・`eq`・`prefix`・`suffix`、`case_sensitive` が `false` の条件は、保存先の照合用の文字列で候補を絞ってから照合する。正規表現・否定・`glob`・大小の比較・`exists`・`not_exists`・`case_sensitive: true` の条件は絞り込まない。`and` は絞り込める子の共通部分、`or` は全ての子を絞り込める場合のみ和集合で絞り、`not` は絞り込みに使用しない。絞り込んだ候補も、該当するかは文書の値と本文で照合して決める'
+    notes: 保存先に無い文書は候補に残す。ID の重なりは、絞り込みの前に全ての文書で解決する
+  - item: 文書の日時
+    constraint: 文書の作成日時・更新日時は、返却する時点の commit の履歴から付ける。ファイルの内容が変わらずに commit が進んだ場合も、次の呼び出しから新しい日時を返却する
 refs:
   - to: SC-6
     item: scenarios[正常シナリオ]

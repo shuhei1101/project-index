@@ -62,32 +62,34 @@ use_cases:
 docs:
   - page: docs/interface/IF-2.yaml
     new: false
-    change: ワークツリーの読み込みの待ちの制約・正常系・異常系を、待たずに応答する動作に修正する
-    status: todo
-  - page: docs/interface/IF-3.yaml
-    new: false
-    change: ワークツリーの読み込みを待たずに応答する動作を追加する
-    status: todo
-  - page: docs/interface/IF-4.yaml
-    new: false
-    change: ワークツリーの読み込みを待たずに応答する動作を追加する
-    status: todo
+    change: 解析結果の再利用・候補の絞り込み・文書の日時の制約と正常系を追加し、読み込みの記録の期待値を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:39.706916+00:00'
   - page: docs/interface/IF-6.yaml
     new: false
-    change: ワークツリーの読み込みの待ちの制約と WorktreeLoadingError の条件を修正する
-    status: todo
+    change: 書き込んだ文書の解析結果の登録の制約と正常系を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:39.706916+00:00'
   - page: docs/interface/IF-7.yaml
     new: false
-    change: ワークツリーの読み込みの待ちの制約と WorktreeLoadingError の条件を修正する
-    status: todo
+    change: 解析結果の登録の制約を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:39.706916+00:00'
   - page: docs/interface/IF-15.yaml
     new: false
     change: 解析の結果の保存・削除・再作成と、起動時の検査の結果の保存を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:39.706916+00:00'
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
-    change: 待ち時間の目標値とディスクの大きさの上限を追加し、読み込みを待つ上限とキャッシュの項目を見直す
-    status: todo
+    change: 待ち時間の目標値・保存先の容量の上限・解析結果の登録を待つ上限を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:39.706916+00:00'
   - page: docs/config/CFG-1.yaml
     new: false
     change: 状態のフォルダに保存した解析の結果を追加し、大きさの上限のキーを追加する
@@ -252,6 +254,18 @@ docs:
     new: false
     change: 端末の設定の読み込みの単体テストに、解析結果の保存先の容量の上限のキーを追加する
     status: todo
+  - page: docs/interface/IF-24.yaml
+    new: false
+    change: リビジョンの読み込みの制約に、保存した解析結果の使用を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:45.870290+00:00'
+  - page: docs/interface/IF-25.yaml
+    new: false
+    change: リビジョンの文書 1 件の読み込みの制約に、保存した解析結果の使用を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:45.870290+00:00'
 scope_out:
   - item: Rust などへの書き直し
     reason: Issue で見送りと決めている。同じ内容を何度も解析する構造を修正すれば、重い処理は C で実装された SQLite に任せられる
