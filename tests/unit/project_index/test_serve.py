@@ -623,10 +623,12 @@ def test_start_loading_when_load_failed(
         raise RuntimeError(msg)
 
     checked: list[bool] = []
+
+    def record_check(*_args: object, **_kwargs: object) -> None:
+        checked.append(True)
+
     monkeypatch.setattr(handlers.registry, "load", failing_load)
-    monkeypatch.setattr(
-        main_module, "check_and_export_later", lambda *_args, **_kwargs: checked.append(True)
-    )
+    monkeypatch.setattr(main_module, "check_and_export_later", record_check)
     starts = _recording_budget_start(handlers)
     # 実行
     with caplog.at_level(logging.ERROR):
