@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T01:12:38.082771+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: project-index.yaml への rule_index の行・rule_index_entry の検査・直コミットの許可の追加と、反映作業のスクリプトの作成
+    updated_by: planner
+    updated_at: '2026-12-22T01:19:21.955550+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: コードを変えないため対象外

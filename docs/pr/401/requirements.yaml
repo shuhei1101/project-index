@@ -18,11 +18,15 @@ docs:
   - page: project-index.yaml
     new: false
     change: ルール索引を配信する行 rule_index とエントリの検査 rule_index_entry を追加し、direct_commit.kinds に rule_index を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:19:16.836744+00:00'
   - page: docs/pr/files.yml
     new: false
     change: 'PR #401 の PR ドキュメントの行を追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:19:16.836744+00:00'
 scope_out:
   - item: nav（画面のタブとサイドバー）へのルール索引の項目の追加
     reason: 要望に含まれず、rules.yaml にエントリが無いため並べる文書が無い
@@ -30,3 +34,6 @@ scope_out:
   - item: 会話の指摘を登録するスキルの雛形（templates/feedback）への同じ検査の追加
     reason: 要望はこのリポジトリの配信元の設定が対象で、雛形は rule-inject が入っていない端末でも使用するため、検査のコマンドを前提にできない
     plan: none
+  - item: write_docs の create によるルール索引のエントリの追加
+    reason: create が要素に id を加え、id を許可しない索引のスキーマの違反になる。書き込みの処理の不具合で、配信元の設定では解消できない
+    plan: '#402'

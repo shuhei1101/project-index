@@ -2542,12 +2542,6 @@ files:
   tags:
   - topic:pr
   - pr:401
-- path: 401/README.md
-  name: 'PR #401 目次と概要'
-  description: 'PR #401「project-index.yaml でルール索引を配信し、索引のエントリの検査を validators に追加する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
-  tags:
-  - topic:pr
-  - pr:401
 - path: 401/索引のサーバー.mark.md
   name: 'PR #401 索引のサーバーの計画書'
   description: 'PR #401「project-index.yaml でルール索引を配信し、索引のエントリの検査を validators に追加する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
