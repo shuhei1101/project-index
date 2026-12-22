@@ -2776,3 +2776,21 @@ files:
   tags:
   - topic:pr
   - pr:433
+- path: 436/README.md
+  name: 'PR #436 目次と概要'
+  description: 'PR #436「テスト実行方法の `run_runner` が、`gh run watch` の途中停止後も実行の終了まで待機を再開してから結果を取得する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:436
+- path: 436/索引のサーバー.mark.md
+  name: 'PR #436 索引のサーバーの計画書'
+  description: 'PR #436「テスト実行方法の `run_runner` が、`gh run watch` の途中停止後も実行の終了まで待機を再開してから結果を取得する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:436
+- path: 436/要件.mark.md
+  name: 'PR #436 要件と変更箇所の由来'
+  description: 'PR #436「テスト実行方法の `run_runner` が、`gh run watch` の途中停止後も実行の終了まで待機を再開してから結果を取得する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:436
