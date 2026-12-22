@@ -5,6 +5,8 @@ tags:
     main: true
   - name: topic:architecture
   - name: topic:境界
+  - name: topic:api
+  - name: tool:openapi
 overview:
   direction: LR
   nodes:
