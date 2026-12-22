@@ -89,6 +89,39 @@ classes:
             condition: '`/a` を記録した会話キーを `forget` した後、同じ会話キーで `/a` を渡す'
             mock: なし
             expected: '`forget` が 1 を返し、`take_new` が `["/a"]` を返す'
+      - name: filter_new
+        title: 未通知のパスの抽出
+        summary: 記録に無いパスのみを返却する。記録には追加しない
+        description: 通知済みのパスを判定しないために、判定の前に呼ぶ。判定の間に別の要求が記録することがあるため、通知するかは `take_new` で決める。
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: key
+            title: 会話キー
+            type: SessionKey
+            required: true
+            passing: positional
+            description: 記録の単位
+          - name: paths
+            title: パス
+            type: Sequence[str]
+            required: true
+            passing: positional
+            description: 書き込んだパス
+        returns:
+          type: list[str]
+          description: 記録に無いパス（重なりを除き、指定した順）
+        process: |-
+          1. `_lock` を取る
+          2. `key` の記録に無いパスを、重なりを除いて指定した順に集めて返却する
+        unit_tests:
+          - name: test_filter_new
+            case: 正常
+            summary: 記録に無いパスのみを返却し、記録に追加しない
+            condition: '`take_new` で `/a` を記録した会話キーで、`["/a", "/b", "/b"]` を 2 回指定する'
+            mock: なし
+            expected: 2 回とも `["/b"]`
 refs:
   - to: IF-35
     item: constraints[通知の 1 回]

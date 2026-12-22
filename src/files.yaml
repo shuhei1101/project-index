@@ -563,6 +563,33 @@ files:
   related:
   - to: MOD-106-3
     type: implements
+- path: project_index/features/post_write/classify.py
+  name: 書き込んだ 1 つのパスの、管理用の YAML の範囲と行の有無の判定
+  description: 書き込んだ 1 つのパスについて、管理用の YAML の範囲と行の有無を親のフォルダのみから判定する処理を受け持ち、書き込みの後の通知の classify.py を修正する際に参照する。
+  tags:
+  - topic:通知
+  - topic:メタデータ
+  related:
+  - to: MOD-417-1
+    type: implements
+- path: project_index/features/post_write/judge_pool.py
+  name: 判定の子プロセスの起動・依頼の受け渡し・再起動・終了
+  description: 判定の子プロセスの起動・依頼の受け渡し・再起動・終了を受け持ち、書き込みの後の通知の judge_pool.py を修正する際に参照する。
+  tags:
+  - topic:通知
+  - topic:サーバー
+  related:
+  - to: MOD-417-2
+    type: implements
+- path: project_index/features/post_write/judge_worker.py
+  name: 判定の子プロセスのエントリーポイント
+  description: 標準入力の判定の依頼を 1 行ずつ判定し、標準出力へ結果を返却するエントリーポイントを受け持ち、書き込みの後の通知の judge_worker.py を修正する際に参照する。
+  tags:
+  - topic:通知
+  - topic:サーバー
+  related:
+  - to: MOD-417-3
+    type: implements
 - path: project_index/features/post_write/notified.py
   name: 会話キーごとの、書き込みの後の通知をしたパスの記録
   description: 会話キーごとに通知したパスをプロセスのメモリに記録し、未通知のパスだけを取り出す処理を受け持ち、書き込みの後の通知の notified.py を修正するときに参照する。
@@ -573,8 +600,8 @@ files:
   - to: MOD-174
     type: implements
 - path: project_index/features/post_write/service.py
-  name: 書き込んだパスの管理用の YAML の範囲と行の有無の判定と、通知の文面の作成
-  description: 書き込んだパスごとに配信元と管理用の YAML の範囲・行の有無を判定し、未通知のファイルの通知と文面を作る処理を受け持ち、書き込みの後の通知の service.py を修正するときに参照する。
+  name: 書き込んだパスごとの判定の依頼の作成と、判定の結果からの通知と文面の作成
+  description: 書き込んだパスごとに配信元を選んで判定の依頼を作り、判定の結果から未通知のファイルの通知と文面を作る処理を受け持ち、書き込みの後の通知の service.py を修正するときに参照する。
   tags:
   - topic:通知
   - topic:メタデータ
@@ -582,8 +609,8 @@ files:
   - to: MOD-175
     type: implements
 - path: project_index/features/post_write/types.py
-  name: '`POST /_admin/post-write` の本文と応答の型と、通知の文面のプロンプトの ID'
-  description: '`POST /_admin/post-write` の本文と応答の型と、通知の文面のプロンプトの ID・ルールの索引のファイル名を受け持ち、書き込みの後の通知の types.py を修正するときに参照する。'
+  name: '`POST /_admin/post-write` の本文・応答・判定の依頼の型と、通知の文面のプロンプトの ID'
+  description: '`POST /_admin/post-write` の本文・応答・判定の依頼の型と、通知の文面のプロンプトの ID・ルールの索引のファイル名を受け持ち、書き込みの後の通知の types.py を修正するときに参照する。'
   tags:
   - topic:通知
   - topic:型ヒント

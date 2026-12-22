@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 
+from project_index.features.post_write.judge_pool import JudgePool
 from project_index.server import app as app_module
 from project_index.server.app import build_app, include_routers, route_operation_id
 
@@ -106,9 +107,11 @@ def test_build_app_when_mcp_without_slash(
     make_mcp_handlers: Callable[..., Handlers], make_registry: Callable[..., FakeRegistry]
 ) -> None:
     """スラッシュ無しの MCP のパスへの POST をリダイレクトせずに MCP が受ける（正常系）。"""
-    # 準備
+    # 準備（寿命に入っても、判定の子プロセスは起動しない）
     handlers = make_mcp_handlers(
-        registry=make_registry(), seen=SimpleNamespace(purge_expired=lambda: 0)
+        registry=make_registry(),
+        seen=SimpleNamespace(purge_expired=lambda: 0),
+        judges=JudgePool(size=0),
     )
     app = build_app(handlers)
     with TestClient(app, base_url=LOCAL_BASE_URL, follow_redirects=False) as client:

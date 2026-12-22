@@ -1,0 +1,45 @@
+実測: 実装した判定（4dbd36fc）と変更前の判定（bcef5a9b の src）の比較（JST 20261222175820、常駐サーバーとは別のプロセス）
+
+===== スクリプト: cmp417.py {src} {old か new} {配信元}...
+import sys,time,random,statistics as st,importlib,os
+from pathlib import Path,PurePosixPath
+sys.path.insert(0,sys.argv[1]); which=sys.argv[2]
+import json
+from project_index.shared.yaml_io import load_yaml
+from project_index.features.sources.types import SourceConfig, ServedSource
+from project_index.features.documents.indexable import walk_files
+from project_index.integrations.git import ignored_paths
+import project_index; print(project_index.__file__,file=sys.stderr)
+def src(root,sid):
+    f=root/'project-index.yaml'; c=SourceConfig.model_validate(load_yaml(f.read_text()))
+    return ServedSource(id=sid,root=root,config_files=[f],config=c,is_git=True,repo_root=root,scope_read=[],scope_write=[],worktree_globs=[],schemas={},main_root=root)
+R=Path('/home/shuhei2441/repo'); out={}
+for sid in sys.argv[3:]:
+    b=R/sid/'.claude/worktrees/develop'; s=src(b,sid); random.seed(3)
+    fs=sorted(walk_files(b)); ig=[p for p in (ignored_paths(b) or [])]; smp=random.sample(fs,60)+[p for p in ig if not p.endswith('/')][:15]
+    if which=='old':
+        from project_index.features.post_write import service as S
+        from project_index.features.documents import loader
+        cache={}
+        def cf(r,t,files=None,cache=cache):
+            if t.id not in cache: cache[t.id]=loader.collect_files(r,t,files=files)
+            return cache[t.id]
+        S.collect_files=cf
+        w={b:fs}; g={b:ig}; f=lambda p:S.classify_path(b/p,[s],walked=w,ignored_by_base=g)
+    else:
+        from project_index.features.post_write.service import build_tasks
+        from project_index.features.post_write.classify import classify_path
+        f=lambda p:classify_path(build_tasks([str(b/p)],[s])[0])
+    out[sid]={p:(n.action,n.files_yaml) if (n:=f(p)) else None for p in smp}
+    if which=='new' and sid=='ai-monitor':
+        q=build_tasks([str(b/'src/ai_monitor/main.py')],[s])[0]; T=[];C=[]
+        for _ in range(200):
+            t=time.perf_counter();c=time.process_time();r=classify_path(q);T.append(time.perf_counter()-t);C.append(time.process_time()-c)
+        print('new',r.action,'wall median/max',round(st.median(T),4),round(max(T),4),'cpu median/max',round(st.median(C),4),round(max(C),4),'load',os.getloadavg(),file=sys.stderr)
+json.dump(out,sys.stdout,ensure_ascii=False,sort_keys=True)
+
+===== 所要時間（ai-monitor の src/ai_monitor/main.py を 200 回。load は負荷平均）
+new update_row wall median/max 0.0412 0.1186 cpu median/max 0.0196 0.0347 load (19.359375, 28.24951171875, 34.7451171875)
+
+===== 判定の結果の照合（配信元: (照合した件数, 通知の対象の件数, 違い)）
+{'ai-monitor': (68, 16, []), 'dev-docs': (61, 21, []), 'knowledge': (60, 20, []), 'mindstella': (62, 22, []), 'project-index': (63, 18, [])}

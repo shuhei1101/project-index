@@ -14,6 +14,7 @@ from project_index.features.describe.source_checks import SourceChecks
 from project_index.features.documents.store import DocumentStore
 from project_index.features.history.snapshot import SnapshotStore
 from project_index.features.lifecycle.control import RestartControl
+from project_index.features.post_write.judge_pool import JudgePool
 from project_index.features.post_write.notified import NotifiedStore
 from project_index.features.prompt_doc.runtime import PromptSet
 from project_index.features.seen.store import SeenStore
@@ -57,6 +58,8 @@ class Handlers:
     slots: ExecutionSlots
     # 文書の MCP の実行スロットに入る前に、同じリポジトリ・同じ配信元への書き込みを 1 つずつ通す（書き込み）
     write_gates: WriteGates
+    # 書き込みの後の通知の判定を動かす子プロセス（アプリの寿命が起動と終了を受け持つ）
+    judges: JudgePool
 
 
 def get_handlers(request: Request) -> Handlers:

@@ -3114,14 +3114,6 @@
                     "endColumn": 47,
                     "lineCount": 1
                 }
-            },
-            {
-                "code": "reportAny",
-                "range": {
-                    "startColumn": 33,
-                    "endColumn": 39,
-                    "lineCount": 1
-                }
             }
         ],
         "./tests/integration/server/test_prompt_doc.py": [

@@ -42,3 +42,17 @@ def test_forget() -> None:
     # 検証
     assert forgotten == 1
     assert again == ["/a"]
+
+
+def test_filter_new() -> None:
+    """記録に無いパスのみを返却し、記録に追加しない（正常系）。"""
+    # 準備
+    store = NotifiedStore()
+    key = SessionKey("s1", "")
+    store.take_new(key, ["/a"])
+    # 実行
+    first = store.filter_new(key, ["/a", "/b", "/b"])
+    second = store.filter_new(key, ["/a", "/b", "/b"])
+    # 検証
+    assert first == ["/b"]
+    assert second == ["/b"]

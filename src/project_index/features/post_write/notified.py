@@ -18,6 +18,12 @@ class NotifiedStore:
         self._records: dict[SessionKey, set[str]] = {}
         self._lock = threading.Lock()
 
+    def filter_new(self, key: SessionKey, paths: Sequence[str]) -> list[str]:
+        """記録に無いパスのみを、重なりを除いて指定した順に返却する。記録には追加しない。"""
+        with self._lock:
+            recorded = self._records.get(key, set())
+            return [path for path in dict.fromkeys(paths) if path not in recorded]
+
     def take_new(self, key: SessionKey, paths: Sequence[str]) -> list[str]:
         """記録に無いパスだけを渡した順に返し、返したパスを記録に追加する。"""
         with self._lock:

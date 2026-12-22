@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from project_index.features.describe.source_checks import SourceChecks
 from project_index.features.lifecycle.control import RestartControl
 from project_index.features.lifecycle.types import SERVE_ARGV, SHUTDOWN_WAIT_FACTOR
+from project_index.features.post_write.judge_pool import JudgePool
 from project_index.features.post_write.notified import NotifiedStore
 from project_index.features.post_write.types import NOTICE_PROMPT_ID
 from project_index.features.prompt_doc.runtime import load_prompts, prompts_dir
@@ -297,4 +298,6 @@ def build_handlers(terminal: TerminalConfig, settings: Settings) -> Handlers:
         notified=NotifiedStore(),
         slots=ExecutionSlots(),
         write_gates=WriteGates(),
+        # 子プロセスは、アプリの寿命が起動する
+        judges=JudgePool(),
     )

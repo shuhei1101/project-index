@@ -1,0 +1,6 @@
+前提確認: failed
+origin/develop に修正が無い（PR #417 がマージされていない）
+稼働中の commit: 8625e186e2313ba809825b4f19b953b5078e51e6（修正を含まない）・pid: 8170
+取り込む commit（/home/shuhei2441/repo/project-index/.claude/worktrees/develop）:
+（無し。update は稼働中の commit が古ければ起動し直す）
+索引のサーバーの更新: changed

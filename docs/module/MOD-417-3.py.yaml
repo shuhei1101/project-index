@@ -1,0 +1,76 @@
+id: MOD-417-3
+title: 索引のサーバー / 書き込みの後の通知 / judge_worker.py
+lead: 標準入力から判定の依頼を 1 行ずつ受け取り、判定の結果を標準出力へ 1 行ずつ返却する判定の子プロセスのエントリーポイントを受け持ち、書き込みの後の通知の judge_worker.py を修正する際に参照する。
+functions:
+  - name: serve_tasks
+    title: 判定の依頼の処理
+    kind: 関数
+    container: project_index/features/post_write/judge_worker.py
+    usecase: 書き込みの後の通知
+    role: エントリーポイント
+    summary: 依頼を 1 行ずつ参照して判定し、結果を 1 行ずつ書き込む。依頼の入力が閉じたら終わる
+    description: |-
+      `python -m project_index.features.post_write.judge_worker` が標準入力・標準出力を指定して呼ぶ。
+      親のプロセスが終了すると標準入力が閉じるため、親の異常終了でも自身で終わる。
+      標準出力は結果のみに使用し、ログは標準エラーに出す。
+    scope: public
+    is_async: false
+    thread_safe: false
+    side_effects: '`output` に書き込む'
+    args:
+      - name: tasks
+        title: 依頼の入力
+        type: BinaryIO
+        required: true
+        passing: positional
+        description: 1 行が 1 件の `JudgeTask` の JSON
+      - name: output
+        title: 結果の出力
+        type: BinaryIO
+        required: true
+        passing: positional
+        description: 1 行が 1 件の `JudgeReply` の JSON
+    returns:
+      type: None
+      description: '-'
+    process: |-
+      1. `tasks` から 1 行を参照する。入力が閉じていれば終わる
+      2. 行を `JudgeTask` として検証し、通知の判定（`classify_path`）を呼び、`JudgeReply(notice=...)` を作る
+         - 例外の場合、`JudgeReply(error={例外のスタックトレース})` を作る（プロセスは終わらせず、索引のサーバーがログに残す）
+      3. 結果を 1 行の JSON で `output` に書き込んで flush し、手順 1 へ戻る
+    unit_tests:
+      - name: test_serve_tasks
+        case: 正常
+        summary: 依頼の順に結果を 1 行ずつ返却する
+        condition: 行のある `docs/a.md` と範囲の外部の `tmp/x.md` の依頼を 2 行で指定する
+        mock: なし（`io.BytesIO` と一時ディレクトリの配信元）
+        expected: 2 行の結果があり、1 行目の `notice.action` が `update_row`、2 行目の `notice` が `None`
+      - name: test_serve_tasks_when_config_changed
+        case: 正常
+        summary: 依頼ごとの設定で判定する
+        condition: 同じ `docs/a.md` の依頼を、管理用の YAML の行を持つ `documents` と、その行を除いた `documents` の順に指定する
+        mock: なし
+        expected: 1 行目の `notice` が `None` でなく、2 行目の `notice` が `None`
+      - name: test_serve_tasks_when_failed
+        case: 異常
+        summary: 判定の例外を結果で返却し、次の依頼を続ける
+        condition: YAML として正しくない管理用の YAML の配信元の依頼の後に、正しい配信元の依頼を指定する
+        mock: なし
+        expected: 1 行目の `error` に例外の型の名前があり、2 行目の `notice` が `None` でない
+        exception: 判定で例外が出る
+    callees:
+      - MOD-417-1#functions[classify_path]
+      - MOD-173#data_models[JudgeTask]
+      - MOD-173#data_models[JudgeReply]
+refs:
+  - to: IF-15
+    item: constraints[書き込みの後の通知の判定の子プロセス]
+    type: requires
+    when: 子プロセスの終わり方を変える際に、親の終了で子プロセスを残さない制約と一致するかを確認する。
+visibility: internal
+tags:
+  - name: topic:通知
+    main: true
+  - name: topic:サーバー
+test_files:
+  - tests/unit/project_index/features/post_write/test_judge_worker.py

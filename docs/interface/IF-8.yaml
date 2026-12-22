@@ -326,10 +326,10 @@ response:
     description: MCP のツール名か、読み取り API のルートの名前。書き込みの後の通知の判定は `post_write`
   - name: running[].executor
     type: Literal['docs', 'post_write']
-    description: 要求を動かす実行スロット。`docs` は文書の MCP・読み取り API、`post_write` は書き込みの後の通知の判定
+    description: 要求を動かす実行スロット。`docs` は文書の MCP・読み取り API、`post_write` は書き込みの後の通知の判定の子プロセス
   - name: running[].state
     type: Literal['waiting', 'running']
-    description: 実行スロットの空きを待っているか、実行スロットで動いているか
+    description: 実行スロット（書き込みの後の通知の判定は子プロセス）の空きを待っているか、動いているか
   - name: running[].seconds
     type: float
     description: 要求を受けてからの経過秒
