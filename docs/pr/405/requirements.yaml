@@ -47,55 +47,75 @@ docs:
   - page: docs/module/MOD-29.py.yaml
     new: false
     change: キャッシュ全体の上限の判定と内訳の集計を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:43.849685+00:00'
   - page: docs/module/MOD-356-3.py.yaml
     new: false
     change: リビジョンのファイルごとのキャッシュに大きさの上限と破棄を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:43.849685+00:00'
   - page: docs/module/MOD-356-4.py.yaml
     new: false
     change: 作業ツリーのファイルごとのキャッシュに大きさの上限と破棄を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:43.849685+00:00'
   - page: docs/module/MOD-356-5.py.yaml
     new: false
     change: ワークツリーをたどった結果を大きさの上限の対象にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:43.849685+00:00'
   - page: docs/module/MOD-356-6.py.yaml
     new: false
     change: リビジョンの読み込みの結果を大きさの上限の対象にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:43.849685+00:00'
   - page: docs/module/MOD-356-8.py.yaml
     new: false
-    change: スキーマのキャッシュを大きさの上限の対象にする
-    status: todo
+    change: 使用しなくなったスキーマの削除と件数の取得を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:43.849685+00:00'
   - page: docs/module/MOD-356-9.py.yaml
     new: false
     change: ファイルの日時のキャッシュに上限と破棄を追加する
-    status: todo
-  - page: docs/module/MOD-356-39.py.yaml
-    new: false
-    change: 大きさの上限で破棄する機能を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:43.849685+00:00'
   - page: docs/module/MOD-352-4.py.yaml
     new: false
-    change: 作業場所の配信元のキャッシュに上限と破棄を追加する
-    status: todo
+    change: 無くなった作業場所の配信元の削除と件数の取得を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:43.849685+00:00'
   - page: docs/module/MOD-236-1.py.yaml
     new: false
     change: 稼働中の記録にキャッシュの内訳を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:43.849685+00:00'
   - page: docs/module/MOD-64.py.yaml
     new: false
     change: 端末の設定から読み込むキーにメモリの上限を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:43.849685+00:00'
   - page: docs/module/MOD-67.py.yaml
     new: false
     change: TerminalConfig にメモリの上限のキーを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:43.849685+00:00'
   - page: docs/module/MOD-89.py.yaml
     new: false
     change: キャッシュと稼働中の記録に、端末の設定の上限と内訳の取得を配線する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:43.849685+00:00'
   - page: docs/guide/配信元を配信する.md
     new: false
     change: 稼働中の記録にキャッシュの内訳と破棄の行を追加する
@@ -105,7 +125,57 @@ docs:
   - page: docs/module/MOD-113.yaml
     new: false
     change: キャッシュの大きさの上限と、SQLite の表の行のキャッシュの破棄を受け持つファイルの分担を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:43.849685+00:00'
+  - page: docs/module/MOD-405-1.py.yaml
+    new: true
+    change: 文書のキャッシュが保持している文書の共有・大きさの見積もり・使用した順の台帳を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:49.818103+00:00'
+  - page: docs/module/MOD-405-2.py.yaml
+    new: true
+    change: キャッシュのメモリの上限の判定・破棄・補正を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:49.818103+00:00'
+  - page: docs/module/MOD-405-3.py.yaml
+    new: true
+    change: RSS の取得と解放済みの領域の OS への返却を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:49.818103+00:00'
+  - page: docs/library/LIB-405-1.yaml
+    new: true
+    change: malloc_trim を呼ぶ ctypes の利用方法を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:49.818103+00:00'
+  - page: docs/module/MOD-237.py.yaml
+    new: false
+    change: SQLite の表の行のキャッシュを大きさの上限の対象にし、破棄を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:49.818103+00:00'
+  - page: docs/module/MOD-92.py.yaml
+    new: false
+    change: 定期の記録にキャッシュの内訳の取得を指定する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:49.818103+00:00'
+  - page: docs/module/MOD-90.py.yaml
+    new: false
+    change: 寿命にキャッシュの内訳の取得を指定する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:49.818103+00:00'
+  - page: docs/module/MOD-108.yaml
+    new: false
+    change: 共通の分類のファイルの並びに memory.py を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:44:49.818103+00:00'
 scope_out:
   - item: 変換の結果のキャッシュ（{state_dir}/converted）の容量の上限
     reason: ディスクのキャッシュで、メモリを使用しない
