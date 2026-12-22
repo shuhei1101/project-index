@@ -32,6 +32,10 @@ data_models:
         title: Markdown の点検を止めた理由
         type: str | None
         description: Markdown の点検を止めた理由
+      - name: appends
+        title: 追加する要素
+        type: dict[tuple[str, str], tuple[YamlObject, ...]]
+        description: '[追加する要素の保持](id:MOD-419-1#classes[RecordAppends]) の `elements`'
 classes:
   - name: WriteSession
     title: 書き込みの作業状態
@@ -89,6 +93,11 @@ classes:
         type: dict[tuple[str, str], list[str]]
         default: dict[tuple[str, str], list[str]]()
         description: 配信元の直下からのファイルのパスと種類の ID → `docs` にある文書の ID。`docs` を読み込んだ時点（`__post_init__`）で全ての文書から作成し、`commit` と `restore` で更新する。内容の記録（`commit`）が、差し替える文書を引くために持つ
+      - name: appends
+        title: 追加する要素の保持
+        type: RecordAppends
+        default: RecordAppends()
+        description: '`records` の配列へ追加する要素のうち、`pending` へまとめていないもの。`docs` には、保持した要素の文書も入る'
     kind: クラス
     methods:
       - name: source_id
@@ -114,9 +123,19 @@ classes:
         returns:
           type: str
           description: ファイルの内容（まだ書いていない新しい内容があればそれ）
+        process: |-
+          1. そのファイルへ追加する要素を保持していれば、[保持した要素のまとめ](id:MOD-419-1#functions[merge_record_appends]) で `pending` へまとめる
+          2. `pending` の内容、無ければ作業ツリーのファイルの内容を返却する
+        unit_tests:
+          - name: test_text_when_appended
+            case: 正常
+            summary: 保持した要素を含む内容を返却する
+            condition: 要素 1 件のファイルと、無いファイルのそれぞれへ 1 件を追加する
+            mock: なし
+            expected: '`exists` がどちらも `True` で、`text` の内容の配列の末尾に追加した要素がある。`pending` に同じ内容が入り、保持した要素が無くなる'
       - name: exists
         title: ファイルの有無
-        summary: ファイルがあるか（書く予定のものを含む）
+        summary: ファイルがあるか（書く予定のものと、追加する要素を保持しているものを含む）
         kind: メソッド
         scope: public
         args:
@@ -197,6 +216,13 @@ classes:
             default: None
             passing: positional
             description: 本文のファイルのパス → 本文
+          - name: first_index
+            title: 最初の要素の番号
+            type: int
+            required: false
+            default: '0'
+            passing: keyword
+            description: '[文字列からの文書の組み立て](id:MOD-27#functions[documents_from_text]) の `first_index`'
         returns:
           type: list[Document]
           description: 内容から文書を組み立てる（書かずに確認する）。本文は書く予定の内容で読む
@@ -235,7 +261,7 @@ classes:
           type: None
           description: なし
         process: |-
-          1. `pending` の `path` に `text` を記録する
+          1. `pending` の `path` に `text` を記録し、`path` へ追加する要素の保持を破棄する（`text` は呼び出し元が `text` メソッドの内容から作るため、保持した要素を含む）
           2. `file_ids` から `path` と種類の文書の ID を引き、`docs` のその文書が同じファイルと種類の場合のみ除く（全ての文書をたどらない）
           3. `text` があれば、`documents`（省いた場合は `build` で作った文書）を `docs` の末尾に加え、`file_ids` に記録する
         unit_tests:
@@ -287,7 +313,7 @@ classes:
           type: None
           description: なし
         process: |-
-          1. `docs`・`pending`・`bodies` を控えの辞書のコピーにし、`markdown_stopped` を控えの値にする（後の `commit` が控えを変えないため、同じ控えへ何度でも戻せる）
+          1. `docs`・`pending`・`bodies` と追加する要素（`appends.elements`）を控えの辞書のコピーにし、`markdown_stopped` を控えの値にする（後の `commit` が控えを変えないため、同じ控えへ何度でも戻せる）
           2. `file_ids` を戻した `docs` から作成する
         unit_tests:
           - name: test_restore_when_twice
@@ -296,6 +322,12 @@ classes:
             condition: 文書 a・b の作業状態の控えを取り、a を差し替えて戻した後、b の差し替えと本文のファイルの記録をして、同じ控えへ戻す
             mock: なし
             expected: '`docs` が a・b で、`pending` と `bodies` が空'
+          - name: test_restore_when_appended
+            case: 正常
+            summary: 控えの後に追加した要素のみを取り消す
+            condition: 要素 1 件を追加して控えを取り、もう 1 件を追加して戻す
+            mock: なし
+            expected: '`docs` と `text` の内容に、1 件目の要素があり、2 件目の要素が無い'
       - name: write_pending
         title: 記録した内容の書き込み
         summary: 記録した内容をファイルへ書き、削除する予定のファイルを消して、触ったパスを返却する
@@ -505,30 +537,6 @@ functions:
     returns:
       type: bool
       description: 書き換える文書に `created`・`updated` を付けるか（Git 管理外で、種類の行が許すとき）
-  - name: records_of
-    title: records の配列
-    kind: 関数
-    container: project_index/features/write/session.py
-    usecase: 書き込み
-    role: サービス
-    summary: ファイルの内容から `records` の配列を返却する
-    scope: public
-    args:
-      - name: file_map
-        title: ファイルの内容の辞書
-        type: CommentedMap
-        required: true
-        passing: positional
-        description: ファイルの内容の辞書
-      - name: records
-        title: '`records` のキー'
-        type: str
-        required: true
-        passing: positional
-        description: '`records` のキー'
-    returns:
-      type: list[object]
-      description: ファイルの内容から `records` の配列を返却する
   - name: content_for
     title: 操作の対象の内容
     kind: 関数

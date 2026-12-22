@@ -5,6 +5,8 @@ title: project-index
 # ビルドから除外するもの（visibility が internal の文書だけを持つ種類のフォルダと、PR ドキュメント・モック・生成物）
 exclude:
   - README.md
+  - _theme/
+  - agent-flow/
   - architecture/
   - config/
   - dev-command/
@@ -12,6 +14,7 @@ exclude:
   - interface/
   - layout/
   - library/
+  - mcp-server/
   - module/
   - nonfunctional/
   - scenario/
@@ -19,3 +22,14 @@ exclude:
   - pr/
   - mock/
   - generated/
+defaults:
+  - scope:
+      path: glossary/README.mark.md
+    values:
+      permalink: /glossary/
+  - scope:
+      path: guide/README.mark.md
+    values:
+      permalink: /guide/
+include:
+  - '**/README.mark.md'

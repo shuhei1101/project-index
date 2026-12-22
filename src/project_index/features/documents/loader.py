@@ -154,8 +154,12 @@ def documents_from_text(
     source_id: str,
     dates: Mapping[str, FileDates] | None = None,
     read_body: Callable[[str], str | None] | None = None,
+    first_index: int = 0,
 ) -> tuple[list[Document], list[LoadProblem]]:
-    """1 つのファイルの内容の文字列を、文書の行に従って 1 件以上の文書にする。"""
+    """1 つのファイルの内容の文字列を、文書の行に従って 1 件以上の文書にする。
+
+    `records` の配列の一部だけを持つ内容では、最初の要素のファイル全体での番号を `first_index` に渡す。
+    """
     dates = dates or {}
     common: _Common = {"path": path, "table": table, "source_id": source_id, "dates": dates}
     try:
@@ -188,7 +192,7 @@ def documents_from_text(
                 **common,
             )
         ], []
-    return _record_documents(data, table.records, root, common, read_body)
+    return _record_documents(data, table.records, root, common, read_body, first_index)
 
 
 def _record_documents(
@@ -197,6 +201,7 @@ def _record_documents(
     root: Path,
     common: _Common,
     read_body: Callable[[str], str | None] | None,
+    first_index: int,
 ) -> tuple[list[Document], list[LoadProblem]]:
     """`records` の配列の要素ごとに文書を作る。"""
     path = common["path"]
@@ -204,7 +209,7 @@ def _record_documents(
     records = get_field(loaded, records_key)
     documents: list[Document] = []
     problems: list[LoadProblem] = []
-    for index, record in enumerate(records if is_list(records) else []):
+    for index, record in enumerate(records if is_list(records) else [], start=first_index):
         if not is_dict(record):
             problems.append(
                 LoadProblem(

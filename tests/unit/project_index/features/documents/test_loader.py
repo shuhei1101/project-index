@@ -281,6 +281,24 @@ def test_documents_from_text_when_body_file_absent(
     ]
 
 
+def test_documents_from_text_when_first_index(tmp_path: Path) -> None:
+    """配列の一部の内容を、ファイル全体での番号で文書にする（正常系）。"""
+    # 準備
+    table = DocumentTable(
+        id="items",
+        paths=["index.yaml"],
+        schema_path="schemas/item.schema.yaml",
+        records="items",
+    )
+    # 実行
+    documents, problems = documents_from_text(
+        "items:\n  - name: A\n", tmp_path, "index.yaml", table, source_id="sample", first_index=5
+    )
+    # 検証
+    assert problems == []
+    assert [(doc.record_index, doc.id) for doc in documents] == [(5, "index.yaml#5")]
+
+
 @pytest.mark.parametrize(
     ("data", "expected"),
     [

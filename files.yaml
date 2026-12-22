@@ -94,22 +94,17 @@ files:
   related:
   - to: docs/guide/変更履歴.md
     type: see_also
-- path: docs/README.md
-  name: ドキュメント全体の目次
-  description: docs/index.yaml から生成したドキュメントの種類のフォルダの一覧を受け持ち、GitHub でドキュメント全体の目次を開くときに参照する。
-  tags:
-  - topic:目次
-  related:
-  - to: docs/index.yaml
-    type: see_also
 - path: docs/_config.yml
   name: GitHub Pages の Jekyll の設定
-  description: GitHub Pages で公開ドキュメントを組むときのタイトルと、ビルドから除外する内部の文書のフォルダを受け持ち、公開する範囲を修正するときに参照する。
+  description: GitHub Pages で公開ドキュメントを組むときのタイトルと、ビルドから除外する内部の文書のフォルダ・目次の URL を受け持ち、公開する範囲を修正するときに参照する。
   tags:
   - topic:設定
+  - topic:目次
   - tool:github
   related:
   - to: docs/_theme/_data/nav.project.yml
+    type: see_also
+  - to: CMD-1
     type: see_also
 - path: .basedpyright/baseline.json
   name: basedpyright のベースライン

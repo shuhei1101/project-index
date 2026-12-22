@@ -3201,6 +3201,45 @@ flows:
       - '`isError: true` の `ValidationFailedError` で、添字 0 の違反に `id` が許可されていないことが入る'
       - '`rules.yaml` は変わらない'
     test: test_error_when_create_records_id_not_allowed
+  - name: 正常系（同じ管理用の YAML への操作の一部のみを書き込む）
+    summary: '`atomic: false` で、同じ管理用の YAML への操作のうち失敗した操作の要素と本文のファイルを残さず、ほかの操作のみを書き込む'
+    setup:
+      - name: Mock
+        description: なし
+      - name: ID の列を持たない要素の種類
+        description: 正常系（ID のキーを持たない要素を追加する）と同じ種類 `rule_entry` と、ワークツリー x の `rules.yaml`（要素 1 件とコメントの行）
+      - name: ID の列を持たず、本文のファイルを持つ要素の種類
+        description: 正常系（ID のキーを持たない要素を追加する）と同じ種類 `memo_file` と、ワークツリー x の `memo/files.yaml`（要素 0 件）
+      - name: まとめての入力の検査
+        description: '種類 `memo_file` の `validators[]` に、`input: documents` で、本文が `NG` の文書を違反にする行を配置する'
+      - name: 入力
+        description: 'どちらも `atomic: false`。1 回目は `kind: rule_entry` の 4 件（0 番目は `create`、1 番目はスキーマに違反する `create`、2 番目は既にある要素 `rules.yaml#0` の `update`、3 番目は `create`）。2 回目は `kind: memo_file` の `create` 3 件（`path` と `@body`。1 番目のみ `@body` が `NG`）'
+    flow: |-
+      <!-- map: {"title": "正常系（同じ管理用の YAML への操作の一部のみを書き込む）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant WT as ワークツリー x
+
+        C->>T: rule_entry の 4 件, atomic: false
+        T->>T: 1 番目がスキーマに通らず、1 番目の変更のみを取り消して続ける
+        T->>WT: rules.yaml に 0・2・3 番目のみを書き込む
+        T-->>C: 1 番目は failed と違反、ほかは created・updated
+        C->>T: memo_file の create 3 件, atomic: false
+        T->>T: まとめての入力の検査で 1 番目が違反になり、1 番目を除いて最初の状態から再度適用する
+        T->>WT: memo/files.yaml と本文のファイルに 0・2 番目のみを書き込む
+        T-->>C: 1 番目は failed と違反、ほかは created
+      ```
+
+      <!-- /map -->
+    expected:
+      - '1 回目は `applied: true` で、`results[].status` が順に `created`・`failed`・`updated`・`created`'
+      - 1 回目の後の `rules.yaml` は、更新した既存の要素・0 番目の要素・3 番目の要素の順に並び、1 番目の要素を含まない。コメントの行は残る。追加した要素の `id` は `rules.yaml#1`・`rules.yaml#2`
+      - '2 回目は `applied: true` で、`results[].status` が順に `created`・`failed`・`created`。`memo/files.yaml` の要素は 0・2 番目の 2 件のみで、1 番目の本文のファイルは作成されない'
+      - 次の `search_docs` が、結果と同じ ID と `version` で、成功した文書のみを返却する
+    test: test_normal_when_not_atomic_records
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
