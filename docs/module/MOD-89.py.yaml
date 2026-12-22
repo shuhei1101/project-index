@@ -127,7 +127,7 @@ functions:
       5. 標準出力に `http://{bind}:{port}/` を出し、配信元の読み込みを裏で始める（配信元の読み込みの開始）
       6. `uvicorn.Server(uvicorn.Config(app, host=bind, port=port, log_config=None, timeout_graceful_shutdown=script_timeout_sec * SHUTDOWN_WAIT_FACTOR))` を作り、再起動の制御に取り付けて（サーバーの取り付け）`run()` する
          - 確かめた後に他のプロセスがポートを取り、uvicorn が待ち受けに失敗して止まった場合（`server.started` が `False`）、手順 3 と同じ本文を出して `EXIT_PORT_IN_USE` を返す
-      7. 止まった後、再起動を要求済み（`handlers.restart.requested`）かで分ける
+      7. 止まった後、文書のストアの [上限の補正の終了](id:MOD-405-2#classes[CacheBudget].methods[stop]) を呼び、再起動を要求済み（`handlers.restart.requested`）かで分ける
          - 要求済みの場合、ログのハンドラーを閉じ、`os.execv(sys.executable, [sys.executable, *SERVE_ARGV])` で同じプロセスを置き換える
          - 要求が無い場合、ログのハンドラーを閉じ、標準出力・標準エラーを flush してから `os._exit(0)` で終える（実行スロットの終わらないスレッドをインタープリタの終了で待たない。『起動』の文書の MCP・読み取り API の実行スロット）
     exceptions:
@@ -144,7 +144,7 @@ functions:
       - MOD-34#classes[RestartControl].methods[requested]
     test_setup:
       - name: background_threads_joined
-        description: 各テストの後に、`project-index-` で始まる名前の生きているスレッドが無くなるまで、一覧を取り直して join する。join はスレッドごとに 30 秒で打ち切り、30 秒を過ぎても残ったスレッドがあれば、その名前を出してテストを fail させる（読み込みのスレッドと、読み込みのスレッドが起動する検査・書き出しのスレッドの子プロセスが、後のテストのソケットの fd を exec まで持ち続けないようにする）
+        description: 各テストの後に、`project-index-` で始まる名前の生きているスレッドが無くなるまで、一覧を取り直して join する。join はスレッドごとに 30 秒で打ち切り、30 秒を過ぎても残ったスレッドがあれば、その名前を出してテストを fail させる（読み込みのスレッド・キャッシュの上限の補正のスレッドと、読み込みのスレッドが起動する検査・書き出しのスレッドの子プロセスが、後のテストのソケットの fd を exec まで持ち続けないようにする）
         notes: test_serve.py の autouse の fixture `_join_background_threads`
     unit_tests:
       - name: test_run_serve
@@ -289,7 +289,7 @@ functions:
         summary: 部品を作り配信元は読まない
         condition: '`state_dir` が無い一時フォルダの下、配信できる配信元 1 つと検証に失敗する配信元 1 つ'
         mock: なし
-        expected: '`state_dir` ができ、`registry.loading` が `True` で `registry.statuses()` が空。`handlers.reload_sources(terminal)` の後は `registry.served()` が 1 つ、`registry.statuses()` が 2 つ。`prompts` が `mcp/project-index/instructions` を持ち、`session-context` を持たない。`snapshots.keep`・`snapshots.retention_days`・`snapshots.max_bytes` が端末の設定の既定値（20・7・10 × 1024^3）。`gate` と `snapshots.gate`・`store.gate`・`checks.gate` が同じオブジェクト。`store.budget.limit_bytes` が `cache_max_gb` のバイト数'
+        expected: '`state_dir` ができ、`registry.loading` が `True` で `registry.statuses()` が空。`handlers.reload_sources(terminal)` の後は `registry.served()` が 1 つ、`registry.statuses()` が 2 つ。`prompts` が `mcp/project-index/instructions` を持ち、`session-context` を持たない。`snapshots.keep`・`snapshots.retention_days`・`snapshots.max_bytes` が端末の設定の既定値（20・7・10 × 1024^3）。`gate` と `snapshots.gate`・`store.gate`・`checks.gate` が同じオブジェクト。`store.caches.budget.limit_bytes` が `cache_max_gb` のバイト数'
       - name: test_build_handlers_when_out_of_sync
         case: 正常
         summary: 初回の読み込みでもずれを警告のログに書く

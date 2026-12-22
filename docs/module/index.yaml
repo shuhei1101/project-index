@@ -96,6 +96,8 @@ items:
     summary: 種類のスキーマのキャッシュ。
   - page: MOD-356-9.py.yaml
     summary: Git の配信元のファイルの日時のキャッシュ。
+  - page: MOD-405-4.py.yaml
+    summary: 文書のストアの全てのキャッシュのまとめと、単位の破棄・内訳の集計。
   - page: MOD-405-1.py.yaml
     summary: 文書のキャッシュが保持している文書の共有・大きさの見積もり・使用した順の台帳。
   - page: MOD-405-2.py.yaml

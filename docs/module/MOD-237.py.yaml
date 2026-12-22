@@ -49,9 +49,9 @@ classes:
     properties:
       - name: _entries
         title: 読んだ行
-        type: dict[tuple[str, str, str], SqliteRows]
+        type: dict[tuple[str, str], tuple[CacheUnit, SqliteRows]]
         access: 内部 (_)
-        description: （配信元の ID、行の id、行の定義のハッシュ）→ 読んだ結果。行の定義のハッシュは `sqlite`・`metadata`・`alias_type` と行の id を JSON にした文字列のハッシュで、過去の `ref` の定義と今の定義の結果を別々に持つ
+        description: （配信元の ID、行の id と行の定義のハッシュを `:` でつないだ文字列）→ 文書を保持している単位（`sqlite`）と読んだ結果。行の定義のハッシュは `sqlite`・`metadata`・`alias_type` と行の id を JSON にした文字列のハッシュで、過去の `ref` の定義と今の定義の結果を別々に持つ
       - name: _lock
         title: 排他
         type: threading.Lock
@@ -94,7 +94,7 @@ classes:
         process: |-
           1. `file_signature` で今の署名を取る（ファイルが無ければ `None`）
           2. `table` の `sqlite`・`metadata`・`alias_type` と id から行の定義のハッシュを求める
-          3. `_lock` を取り、（`source_id`、id、ハッシュ）の `_entries` の署名が今の署名と等しく `None` でなければ、`ledger.use` で `sqlite` の単位を最後に使用したものにして、その結果を返す
+          3. `_lock` を取り、（`source_id`、id とハッシュ）の `_entries` の署名が今の署名と等しく `None` でなければ、`ledger.use` で `sqlite` の単位を最後に使用したものにして、その結果を返す
           4. 等しくなければ `read_rows` で読み直し、`ledger.hold` に単位（`root` は配信元のフォルダ、`key` は行の id と行の定義のハッシュ）と文書を指定し、返却された文書に置き換えた結果で、そのキーの `_entries` を置き換えて返す。前の結果の文書は `ledger.release` で解放する
         unit_tests:
           - name: test_rows_reuse_when_unchanged

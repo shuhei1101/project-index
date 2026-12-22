@@ -35,9 +35,9 @@ classes:
     summary: 台帳の合計が上限を超えたら最も前に使用した単位から破棄し、RSS の実測から上限を補正する
     kind: クラス
     description: |-
-      文書のストアが 1 つ作る。`enforce` は要求のスレッドが文書を読み込んだ後に呼び、`adjust` は `start` が起こすデーモンのスレッドが間隔ごとに呼ぶ。
+      [文書のストアのキャッシュ](id:MOD-405-4#classes[DocumentCaches]) が 1 つ作る。`enforce` は要求のスレッドが文書を読み込んだ後に呼び、`adjust` は `start` が起こすデーモンのスレッドが間隔ごとに呼ぶ。
 
-      RSS の取得・返却・時計は、テストで差し替えられるように公開の属性で持つ。
+      RSS の取得・返却・間隔は、テストで差し替えられるように公開の属性で持つ。
     properties:
       - name: ledger
         title: 台帳
@@ -77,12 +77,12 @@ classes:
         title: 単位の破棄
         type: DropUnit
         access: 内部 (_)
-        description: 初期化の引数で受け取る、文書のストアの単位の破棄
+        description: 初期化の引数で受け取る、文書のストアのキャッシュの単位の破棄
       - name: _prune
         title: 使用しなくなった要素の削除
         type: Callable[[], None]
         access: 内部 (_)
-        description: 初期化の引数で受け取る、文書のストアの使用しなくなった要素の削除
+        description: 初期化の引数で受け取る、文書のストアのキャッシュの使用しなくなった要素の削除
       - name: _limit
         title: 補正した上限
         type: int
@@ -111,6 +111,11 @@ classes:
         type: threading.Lock
         access: 内部 (_)
         description: '`enforce` を 1 つずつ進め、`_limit`・`_evicted`・`_warned` の書き込みを守る。キャッシュと台帳の排他より先に取る。`trim`・`read_rss` は排他の外で呼ぶ'
+      - name: _stopped
+        title: 終了の合図
+        type: threading.Event
+        access: 内部 (_)
+        description: 補正のスレッドを終える合図
     methods:
       - name: limit
         title: 補正した上限
@@ -137,7 +142,7 @@ classes:
           2. `_evicting` の中で、`ledger.total` が `_limit` を超え、`ledger.oldest()` がある間、次を繰り返す
              - 単位の内訳（`ledger.row`）を破棄の記録に加え、`_drop` で破棄し、返却されたバイト数を解放した大きさに加える
              - 破棄の間にほかのスレッドが同じ単位を読み込んで台帳に残っている場合は、`ledger.use` で最後に使用したものにする
-             - 繰り返しは、始めた時点の単位の数を上限にする
+             - 繰り返しは、始めた時点の単位の数（`ledger.count()`）を上限にする
           3. 1 つ以上破棄した場合、`_evicted` を `True` にし、`[info]` キャッシュを破棄した（破棄した単位の数・解放した大きさ（`_drop` が返却したバイト数の和。破棄の間にほかのスレッドが保持した分の影響を受けない）・合計・補正した上限。`extra` の `evicted_items` に破棄した順の内訳）を 1 行書く
           4. 残りが 1 単位で `_limit` を超えている場合、`_warned` と違う単位のときのみ、`[warning]` キャッシュの 1 単位がメモリの上限を超えている（種類・配信元・大きさ・補正した上限）を書いて `_warned` にする
 
@@ -258,7 +263,7 @@ classes:
           description: 起こしたスレッド
         process: |-
           1. 次を繰り返すスレッドを起こして返却する
-             - `interval` 秒待つ
+             - `_stopped` の合図を `interval` 秒まで待ち、合図があれば終える
              - `_baseline` が `None` で `ready()` が `True` の場合、`set_baseline()` を呼ぶ
              - `adjust()` を呼ぶ
              - 前回の削除から `prune_interval` 秒が過ぎていれば、`_prune()` を呼ぶ
@@ -277,6 +282,23 @@ classes:
             mock: RSS の取得
             expected: ERROR の 1 行の後に、次の補正が実行される
             exception: RSS の取得の失敗
+      - name: stop
+        title: 補正の終了
+        kind: メソッド
+        summary: 補正のスレッドを終える
+        scope: public
+        thread_safe: true
+        returns:
+          type: None
+          description: なし
+        process: 1. `_stopped` を合図の状態にする。合図の後に `start` を呼んだ場合、スレッドは補正せずに終える
+        unit_tests:
+          - name: test_cache_budget_stop
+            case: 正常
+            summary: 補正のスレッドを終える
+            condition: '`interval` を 3,600 にして `start` した後に呼ぶ'
+            mock: RSS の取得・返却
+            expected: スレッドが終わる
 constants:
   - name: ADJUST_INTERVAL_SEC
     title: 補正の間隔

@@ -17,9 +17,9 @@ classes:
         description: '`_dates` の読み書きを守る（git の起動はロックの外で行う）'
       - name: _dates
         title: 日時のキャッシュ
-        type: dict[tuple[Path, str, str], dict[str, FileDates]]
+        type: dict[tuple[Path, str, str], tuple[CacheUnit, dict[str, FileDates]]]
         access: 内部 (_)
-        description: (作業ツリー, 解いた commit, 配信元の `root` の `repo_root` からの相対パス) → 配信元の直下からのパスに直した履歴の『ファイルの日時』の結果。commit が変わればキーが変わり、同じリポジトリの `root` の違う配信元を分ける
+        description: (作業ツリー, 解いた commit, 配信元の `root` の `repo_root` からの相対パス) → 大きさを数える単位（`dates`）と、配信元の直下からのパスに直した履歴の『ファイルの日時』の結果。commit が変わればキーが変わり、同じリポジトリの `root` の違う配信元を分ける
       - name: ledger
         title: キャッシュの台帳
         type: CacheLedger

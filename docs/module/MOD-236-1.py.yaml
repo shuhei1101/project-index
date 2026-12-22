@@ -175,7 +175,7 @@ data_models:
     usecase: 共通
     role: 値
     summary: 稼働中の記録に出力する、キャッシュの大きさの合計・上限・内訳
-    description: 文書のストアの [キャッシュの内訳](id:MOD-29#classes[DocumentStore].methods[cache_usage]) が作る。`@dataclass(frozen=True, slots=True)`
+    description: 文書のストアの [キャッシュの内訳](id:MOD-405-4#classes[DocumentCaches].methods[usage]) が作る。`@dataclass(frozen=True, slots=True)`
     properties:
       - name: total_mb
         title: 合計
@@ -524,7 +524,7 @@ functions:
         type: Callable[[], CacheUsage]
         required: true
         passing: keyword
-        description: 記録のたびに呼ぶ、キャッシュの内訳を返却する関数（lifespan が文書のストアの `cache_usage` を渡す）
+        description: 記録のたびに呼ぶ、キャッシュの内訳を返却する関数（lifespan が文書のストアの `caches.usage` を呼ぶ関数を指定する）
       - name: interval
         title: 間隔
         type: float
@@ -578,6 +578,12 @@ constants:
     usecase: 共通
     summary: 非機能要件『書き込みの後の通知の判定の実行スロットの数』
     value: '4'
+  - name: BYTES_PER_MB
+    title: 1 MB のバイト数
+    container: project_index/shared/runtime.py
+    usecase: 共通
+    value: 1024 * 1024
+    summary: RSS とキャッシュの大きさを MB にする際の単位
 test_files:
   - tests/unit/project_index/shared/test_runtime.py
 refs:

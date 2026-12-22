@@ -20,7 +20,7 @@ diagrams:
         B["キャッシュの上限<br>CacheBudget"] -.->|"total・oldest"| L
         L -.-> W["文書の大きさの見積もり<br>document_weight"]
         L -.->|"返却する"| R["キャッシュの内訳の行<br>CacheUsageRow"]
-        B -.->|"drop"| S["文書のストア<br>DocumentStore"]
+        B -.->|"drop"| S["文書のストアのキャッシュ<br>DocumentCaches"]
         S -.->|"単位の破棄"| C
       ```
 
@@ -115,7 +115,7 @@ classes:
     summary: 単位ごとに保持している文書と大きさ、使用した順を持ち、内容が同じ文書を 1 つのオブジェクトで共有する
     kind: クラス
     description: |-
-      文書のストアが 1 つ作り、各キャッシュと [キャッシュの上限](id:MOD-405-2#classes[CacheBudget]) に指定する。
+      [文書のストアのキャッシュ](id:MOD-405-4#classes[DocumentCaches]) が 1 つ作り、各キャッシュと [キャッシュの上限](id:MOD-405-2#classes[CacheBudget]) に指定する。
 
       合計の大きさは、保持している単位が 1 つ以上ある文書を 1 回のみ数える。キャッシュが `release` した時点で単位から除くため、処理中の要求が使用している文書は合計に含まない。
 
@@ -342,6 +342,16 @@ classes:
           type: tuple[CacheUnit, int] | None
           description: 単位とバイト数。保持していなければ `None`
         process: 1. `_sizes` の末尾を返却する
+      - name: count
+        title: 単位の数
+        kind: メソッド
+        summary: 保持している単位の数を返却する
+        scope: public
+        thread_safe: true
+        returns:
+          type: int
+          description: '`_sizes` の件数'
+        process: 1. `_sizes` の件数を返却する
       - name: row
         title: 単位の内訳
         kind: メソッド

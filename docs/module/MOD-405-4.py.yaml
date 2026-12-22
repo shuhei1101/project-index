@@ -1,0 +1,207 @@
+id: MOD-405-4
+title: 索引のサーバー / 文書のストア / document_caches.py
+lead: 文書のストアの全てのキャッシュを 1 つにまとめ、台帳と上限につなぐ処理・単位の破棄・内訳の集計を受け持ち、文書のストアの document_caches.py を修正する際に参照する。
+tags:
+  - name: topic:キャッシュ
+    main: true
+  - name: topic:メモリ
+  - name: topic:文書
+  - name: topic:データストア
+test_files:
+  - tests/unit/project_index/features/documents/test_document_caches.py
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map: {"title": "文書のストアのキャッシュ"} -->
+
+      ```mermaid
+      flowchart LR
+        S["文書のストア<br>DocumentStore"] -.->|"読み込み・use"| C["文書のストアのキャッシュ<br>DocumentCaches"]
+        C -.-> K["種類ごとのキャッシュ<br>file_cache・revision_cache・revision_loads<br>dates_cache・worktree_walks・sqlite_rows・schema_cache"]
+        C -.->|"enforce"| B["キャッシュの上限<br>CacheBudget"]
+        B -.->|"drop_unit・prune"| C
+        B -.->|"total・oldest"| L["キャッシュの台帳<br>CacheLedger"]
+        K -.->|"hold・release・set_extra・use"| L
+      ```
+
+      <!-- /map -->
+classes:
+  - name: DocumentCaches
+    title: 文書のストアのキャッシュ
+    container: project_index/features/documents/document_caches.py
+    usecase: 共通
+    role: 状態
+    summary: 文書のストアの全てのキャッシュを持ち、大きさの上限を超えた単位を種類ごとのキャッシュから破棄する
+    kind: クラス
+    description: 文書のストアが、裏の処理の関所と上限のバイト数（`max_bytes`）を指定して 1 つ作る。読み込みの手順は文書のストアが持ち、このクラスは破棄・内訳・空にする処理のみを持つ。
+    properties:
+      - name: ledger
+        title: キャッシュの台帳
+        type: CacheLedger
+        access: 公開
+        description: '[キャッシュの台帳](id:MOD-405-1#classes[CacheLedger])。初期化で 1 つ作り、文書を保持する全てのキャッシュに指定する'
+      - name: budget
+        title: キャッシュの上限
+        type: CacheBudget
+        access: 公開
+        description: '[キャッシュの上限](id:MOD-405-2#classes[CacheBudget])。初期化の引数 `max_bytes`・`drop_unit`・`prune` を指定して作る'
+      - name: files
+        title: ファイルのキャッシュ
+        type: FileCache
+        access: 公開
+        description: '[ファイルのキャッシュ](id:MOD-356-4#classes[FileCache])。`gate` を指定して作る'
+      - name: revisions
+        title: リビジョンのキャッシュ
+        type: RevisionCache
+        access: 公開
+        description: '[リビジョンのキャッシュ](id:MOD-356-3#classes[RevisionCache])。`gate` を指定して作る'
+      - name: schemas
+        title: スキーマのキャッシュ
+        type: SchemaCache
+        access: 公開
+        description: '[スキーマのキャッシュ](id:MOD-356-8#classes[SchemaCache])'
+      - name: dates
+        title: ファイルの日時のキャッシュ
+        type: FileDatesCache
+        access: 公開
+        description: '[ファイルの日時のキャッシュ](id:MOD-356-9#classes[FileDatesCache])'
+      - name: worktree_walks
+        title: ワークツリーのたどり
+        type: WorktreeWalks
+        access: 公開
+        description: '[ワークツリーのたどり](id:MOD-356-5#classes[WorktreeWalks])'
+      - name: revision_loads
+        title: リビジョンの読み込みの結果の保持
+        type: RevisionLoads
+        access: 公開
+        description: '[リビジョンの読み込みの結果の保持](id:MOD-356-6#classes[RevisionLoads])'
+      - name: sqlite_rows
+        title: SQLite の表の行のキャッシュ
+        type: SqliteRowCache
+        access: 公開
+        description: '[SQLite の表の行のキャッシュ](id:MOD-237#classes[SqliteRowCache])。全ての配信元で 1 つ持つ'
+    methods:
+      - name: use
+        title: 使用の記録と上限の判定
+        kind: メソッド
+        summary: 読んだ文書の単位を最後に使用したものにし、上限を超えていれば破棄する
+        scope: public
+        thread_safe: true
+        args:
+          - name: target
+            title: 読む場所
+            type: Target
+            required: true
+            passing: positional
+            description: 文書を読み終えた読む場所
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `target.ref` があれば `revision`（`repo_root`）、無ければ `worktree`（`target.base`）の単位を `ledger.use` で最後に使用したものにする
+          2. `budget.enforce()` を呼ぶ（キャッシュの排他とワークツリーごとの排他を解放した後に呼ぶ）
+      - name: usage
+        title: キャッシュの内訳
+        summary: キャッシュの大きさの合計・補正した上限・種類と配信元ごとの内訳を返却する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: CacheUsage
+          description: 稼働中の記録に出力する内訳
+        process: |-
+          1. `ledger.total`・`budget.limit` を MB にし、`ledger.rows()` の後に、大きさを見積もらない種類の行（`mb` は `None`）を続けた `CacheUsage` を返却する
+             - `source_config`: [作業場所の配信元の件数](id:MOD-352-4#functions[source_at_counts]) の配信元ごとの行
+             - `schema`: `schemas.count()` の 1 行（`source` は `None`）。0 件なら行を持たない
+        unit_tests:
+          - name: test_document_caches_usage
+            case: 正常
+            summary: 種類と配信元ごとの行と、大きさを見積もらない種類の行
+            condition: ワークツリーを指定した読み込みと、`ref` を指定した種類のスキーマの取得をした後に呼ぶ
+            mock: なし（一時フォルダの git リポジトリ）
+            expected: '`worktree`・`dates` の行が `mb` を持ち、`schema` の行は `entries` が 1 以上で `mb` が `None`'
+      - name: invalidate
+        title: 書き込んだファイルのキャッシュの破棄
+        kind: メソッド
+        summary: 書き込んだファイルの文書とスキーマのキャッシュを捨てる
+        scope: public
+        thread_safe: true
+        args:
+          - name: paths
+            title: パス
+            type: set[Path]
+            required: true
+            passing: positional
+            description: 書き込んだファイルの絶対パス
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `files.invalidate(paths)` を呼ぶ
+          2. `schemas.invalidate(paths)` を呼ぶ
+      - name: clear
+        title: 全てのキャッシュの破棄
+        kind: メソッド
+        summary: commit で内容が決まるものを除く、全てのキャッシュを捨てる
+        scope: public
+        thread_safe: true
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `files.clear()`・`schemas.clear()`・`dates.clear()`・`worktree_walks.clear()` を順に呼ぶ
+             - 排他はクラスごとに取り、4 つを 1 つの排他の中で空にはしない。順に空にしている間の読み込みがキャッシュに残した結果は、更新日時と大きさ・行の定義のハッシュ・`SchemaCache` の世代の照合で、次の読み込みが古い内容として使わない
+          2. `revisions` は、commit の blob と文書の行の定義で中身が決まり古くならないので空にしない。大きさの上限の対象には含まれ、上限を超えたら破棄する
+      - name: drop_unit
+        title: 単位の破棄
+        summary: 1 つの単位を、保持している全てのキャッシュから破棄する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 破棄する単位
+        returns:
+          type: int
+          description: 合計から減ったバイト数
+        process: |-
+          1. `unit.kind` で分ける（`match` と `assert_never`）
+             - `worktree`: `files.drop_unit(unit)`・`worktree_walks.drop_unit(unit)`
+             - `revision`: `revision_loads.drop_unit(unit)`・`revisions.drop_unit(unit)`
+             - `dates`: `dates.drop_unit(unit)`
+             - `sqlite`: `sqlite_rows.drop_unit(unit)`
+
+          種類のスキーマと、`commit` のファイルの一覧（`_trees`・`_collected`。`TREE_KEEP` 件の上限を持つ）は破棄しない
+
+          キャッシュの `drop_unit` が返却したバイト数の和を返却する
+      - name: prune
+        title: 使用しなくなった要素の削除
+        summary: 無くなったワークツリーと、文書を保持していない commit の、配信元の設定と種類のスキーマを削除する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `schemas.prune(revision_loads.held_commits())` を呼ぶ
+          2. [無くなった作業場所の配信元の削除](id:MOD-352-4#functions[prune_source_at]) を呼ぶ
+        unit_tests:
+          - name: test_document_caches_prune
+            case: 正常
+            summary: 文書を保持していない commit のスキーマを削除する
+            condition: '`ref` を指定して文書とスキーマを読み、リビジョンの単位を破棄してから呼ぶ'
+            mock: なし（一時フォルダの git リポジトリ）
+            expected: '`usage` の `schema` の件数が、破棄した commit の分だけ減る。文書を保持している間に呼んだ場合は減らない'
+notes:
+  配置: '`store.py` に加えると、モジュールの行数の上限（400 行）を超えるため、キャッシュの保持・破棄・集計をこのファイルに分ける'
+  単体テスト: '`use`・`invalidate`・`clear`・`drop_unit` は、文書のストアの読み込みを通した単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `DocumentCaches`（全てのキャッシュ・台帳・上限をまとめるクラス） | キャッシュ・caches・破棄・clear・usage・prune | [文書のストア](id:MOD-29#classes[DocumentStore])（種類ごとのキャッシュを直接持ち、`clear`・`invalidate` で空にする） | 別途新規作成する（文書のストアに加えると行数の上限を超える。読み込みの手順と、保持しているものの管理を分ける） |
+visibility: internal
