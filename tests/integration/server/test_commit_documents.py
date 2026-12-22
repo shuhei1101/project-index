@@ -1041,6 +1041,189 @@ def test_error_when_bulk_validation_failed(
     assert _git_state(direct, run_git) == before
 
 
+# 本文のファイルを持たない要素の種類 entry と、本文のファイルを持つ要素の種類 memo_file の文書の行
+BULK_RECORDS_ROWS = (
+    "  - id: entry\n"
+    "    paths: [entries.yaml]\n"
+    "    schema: schemas/entry.schema.yaml\n"
+    "    records: items\n"
+    "  - id: memo_file\n"
+    "    paths: [memo/files.yaml]\n"
+    "    schema: schemas/memo-file.schema.yaml\n"
+    "    records: files\n"
+    "    body_file: path\n"
+)
+# コメントの行と、フロー形式の値を持つ要素を含む管理用の YAML
+BULK_ENTRIES = (
+    "# 項目の一覧\n"
+    "items:\n"
+    "  - id: e1\n"
+    "    name: 項目 1  # 最初の項目\n"
+    '    parts: [{title: 導入, note: "2,000 円"}]\n'
+    "  - id: e2\n"
+    "    name: 項目 2\n"
+)
+BULK_RECORDS_FILES = {
+    "schemas/entry.schema.yaml": (
+        "type: object\n"
+        "properties:\n"
+        "  items:\n"
+        "    type: array\n"
+        "    items:\n"
+        "      type: object\n"
+        "      required: [id]\n"
+        "      properties:\n"
+        "        id: {type: string}\n"
+        "        name: {type: string}\n"
+    ),
+    "schemas/memo-file.schema.yaml": (
+        "type: object\n"
+        "properties:\n"
+        "  files:\n"
+        "    type: array\n"
+        "    items:\n"
+        "      type: object\n"
+        "      required: [path]\n"
+        "      properties:\n"
+        "        path: {type: string}\n"
+        "        name: {type: string}\n"
+    ),
+    "entries.yaml": BULK_ENTRIES,
+    "memo/files.yaml": "files:\n  - path: m0.md\n    name: 既存のメモ\n",
+    "memo/m0.md": "# 既存のメモ\n",
+}
+
+
+@pytest.fixture
+def make_bulk_records_source(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+) -> Callable[[], DirectCommitSource]:
+    """種類 entry・memo_file の直コミットを許可する配信元を作る関数を返す。"""
+
+    def _make() -> DirectCommitSource:
+        kinds = ("note", "entry", "memo_file")
+        config = direct_commit_config(kinds=kinds).replace(
+            "generators:\n", f"{BULK_RECORDS_ROWS}generators:\n"
+        )
+        return make_direct_commit_source(
+            config=config, files=BULK_RECORDS_FILES, write_api_kinds=list(kinds)
+        )
+
+    return _make
+
+
+def _entry_creates() -> list[dict[str, object]]:
+    """種類 entry の要素を ID ごとに作る操作を並べる。"""
+    return [
+        {"op": "create", "kind": "entry", "data": {"id": doc_id, "name": f"作成した {doc_id}"}}
+        for doc_id in BULK_IDS
+    ]
+
+
+def _memo_creates() -> list[dict[str, object]]:
+    """種類 memo_file の要素と本文のファイルを ID ごとに作る操作を並べる。"""
+    return [
+        {
+            "op": "create",
+            "kind": "memo_file",
+            "data": {
+                "path": f"{doc_id}.md",
+                "name": f"作成した {doc_id}",
+                "@body": f"# 本文 {doc_id}\n",
+            },
+        }
+        for doc_id in BULK_IDS
+    ]
+
+
+def test_normal_when_bulk_records_created(
+    make_bulk_records_source: Callable[[], DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+) -> None:
+    """件数の上限の要素を、本文のファイルを持たない種類と持つ種類のそれぞれで、1 つのコミットにする（正常系）。"""
+    # 準備
+    direct = make_bulk_records_source()
+    env = make_server(direct.spec)
+    remote_before = run_git(direct.bare, "rev-parse", "develop").strip()
+    # 実行
+    entries = env.client.post(
+        URL, json={"writes": _entry_creates(), "message": "docs: 項目を追加する"}
+    )
+    entries_text = (direct.develop / "entries.yaml").read_text(encoding="utf-8")
+    memos = env.client.post(
+        URL, json={"writes": _memo_creates(), "message": "docs: メモを追加する"}
+    )
+    listed = env.client.get("/sources/sample/docs")
+    # 検証
+    entries_data, memos_data = _json(entries), _json(memos)
+    assert entries.status_code == 200, entries_data
+    assert memos.status_code == 200, memos_data
+    entry_results, memo_results = (
+        objects(entries_data["results"]),
+        objects(memos_data["results"]),
+    )
+    assert [(item["id"], item["status"]) for item in entry_results] == [
+        (doc_id, "created") for doc_id in BULK_IDS
+    ]
+    assert [(item["id"], item["status"]) for item in memo_results] == [
+        (f"memo/{doc_id}.md", "created") for doc_id in BULK_IDS
+    ]
+    first, second = (
+        str(dig(entries_data, "commit", "sha")),
+        str(dig(memos_data, "commit", "sha")),
+    )
+    assert run_git(direct.bare, "rev-list", f"{remote_before}..develop").split() == [second, first]
+    assert _changed_files(direct, run_git, first) == ["entries.yaml"]
+    assert _changed_files(direct, run_git, second) == [
+        *(f"memo/{doc_id}.md" for doc_id in BULK_IDS),
+        "memo/files.yaml",
+    ]
+    assert _git_state(direct, run_git) == (second, second, "")
+    # 要求の前の内容が先頭からそのまま残り、後ろに指定の順で並ぶ
+    assert entries_text.startswith(BULK_ENTRIES)
+    assert objects(load_yaml(entries_text)["items"])[2:] == [
+        {"id": doc_id, "name": f"作成した {doc_id}"} for doc_id in BULK_IDS
+    ]
+    assert {
+        path.name: path.read_text(encoding="utf-8")
+        for path in (direct.develop / "memo").glob("bulk-*.md")
+    } == {f"{doc_id}.md": f"# 本文 {doc_id}\n" for doc_id in BULK_IDS}
+    documents = {
+        item["id"]: item["version"]
+        for item in objects(_json(listed)["documents"])
+        if "bulk-" in str(item["id"])
+    }
+    assert documents == {item["id"]: item["version"] for item in [*entry_results, *memo_results]}
+
+
+def test_error_when_bulk_records_validation_failed(
+    make_bulk_records_source: Callable[[], DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+) -> None:
+    """1 件の違反で、同じ管理用の YAML へ追加する 1,000 件の全てを書き込まない（異常系）。"""
+    # 準備
+    direct = make_bulk_records_source()
+    env = make_server(direct.spec)
+    before = _git_state(direct, run_git)
+    writes = _memo_creates()
+    writes[500]["data"] = {"path": "bulk-0500.md", "name": 1, "@body": "# 本文 bulk-0500\n"}
+    # 実行
+    response = env.client.post(URL, json={"writes": writes, "message": "docs: 追加する"})
+    # 検証
+    data = _json(response)
+    assert response.status_code == 422, data
+    paths = [str(item["path"]) for item in objects(data["errors"])]
+    assert paths
+    assert [path for path in paths if not path.startswith("writes[500]")] == []
+    assert (direct.develop / "memo/files.yaml").read_text(encoding="utf-8") == BULK_RECORDS_FILES[
+        "memo/files.yaml"
+    ]
+    assert [path.name for path in (direct.develop / "memo").glob("*.md")] == ["m0.md"]
+    assert _git_state(direct, run_git) == before
+
+
 def test_error_when_too_many_operations(
     make_direct_commit_source: Callable[..., DirectCommitSource],
     make_server: Callable[..., ServerEnv],
