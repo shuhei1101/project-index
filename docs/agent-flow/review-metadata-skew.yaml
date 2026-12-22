@@ -6,7 +6,7 @@ condition: 管理用の YAML の行に仮のメタデータを付けた場合
 steps:
   - name: 偏りを洗い出す
     body: |-
-      `{clone}` は端末の設定の `clone`、`{path}` は配信元のフォルダ、`{config}` は配信元の設定のファイル（`{path}/project-index.yaml`、ローカル運用は `{path}/project-index.local.yaml`）。
+      `{clone}` は端末の設定の `clone`、`{path}` は配信元のフォルダ。
 
       `{clone}/.venv/bin/python -m project_index skew --root {path} --files-yaml {管理用の YAML} --draft {行の案}` でメタデータの偏りを洗い出す。
 

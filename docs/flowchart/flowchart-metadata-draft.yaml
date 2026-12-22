@@ -77,3 +77,5 @@ tags:
   - name: topic:タグ
   - name: action:判定
   - name: action:付与
+aliases:
+  - 仮のメタデータの段階

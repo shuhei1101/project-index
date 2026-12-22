@@ -59,3 +59,6 @@ tags:
   - name: action:判定
   - name: action:作成
   - name: action:修正
+aliases:
+  - 文書の新規作成と修正
+  - 新しく作るか修正するかの判定

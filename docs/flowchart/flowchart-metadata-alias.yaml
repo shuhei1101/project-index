@@ -71,3 +71,5 @@ tags:
   - name: topic:用語
   - name: action:判定
   - name: action:付与
+aliases:
+  - エイリアスの付与

@@ -61,3 +61,5 @@ tags:
   - name: topic:設定
   - name: topic:文書
   - name: action:判定
+aliases:
+  - documentsの行の判定
