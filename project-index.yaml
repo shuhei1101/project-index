@@ -271,18 +271,7 @@ documents:
     title: 文書のフォルダの目次と画面の設定
     paths:
       - docs/_theme/files.yml
-      - docs/architecture/files.yml
-      - docs/config/files.yml
-      - docs/dev-command/files.yml
-      - docs/external-api/files.yml
       - docs/glossary/files.yml
-      - docs/interface/files.yml
-      - docs/layout/files.yml
-      - docs/library/files.yml
-      - docs/module/files.yml
-      - docs/nonfunctional/files.yml
-      - docs/scenario/files.yml
-      - docs/test-procedure/files.yml
     exclude: ["*.yaml"]
     schema:
       source: knowledge
