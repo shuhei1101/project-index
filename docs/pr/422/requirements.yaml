@@ -1,0 +1,192 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: changed
+    detail: 新規のワークツリーと再起動の後でも、読み込みの完了を待たずに検索の結果を受け取る
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: changed
+    detail: 新規のワークツリーと再起動の後でも、読み込みの完了を待たずに書き込む
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: changed
+    detail: 起動の後に、前回までに保存した解析の結果を使用する。保存した結果が旧形式か破損している場合は再作成する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: changed
+    detail: 再起動の後に、前の読み込みの処理を残さず、すぐに検索・書き込みができる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 参照・書き込み・設定の変更・更新を通した流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: run_only
+    detail: 変更の検知の方法が変わるため、直接編集した後の参照が編集後の内容を返却することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-8.yaml
+    impact: run_only
+    detail: 変わった文書の一覧が、変更前と同じ結果になることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 設定・スキーマを変えた後に、変更前の定義で保存した結果を返却しないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 画面のサーバーがブランチを指定して参照する結果が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 直コミットの後の参照が、コミットした内容を返却することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: まとめて書き込んだ後の参照が、書き込んだ内容を返却することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 更新で保存の形式が変わった後も、配信が続くことを確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-2.yaml
+    new: false
+    change: ワークツリーの読み込みの待ちの制約・正常系・異常系を、待たずに応答する動作に修正する
+    status: todo
+  - page: docs/interface/IF-3.yaml
+    new: false
+    change: ワークツリーの読み込みを待たずに応答する動作を追加する
+    status: todo
+  - page: docs/interface/IF-4.yaml
+    new: false
+    change: ワークツリーの読み込みを待たずに応答する動作を追加する
+    status: todo
+  - page: docs/interface/IF-6.yaml
+    new: false
+    change: ワークツリーの読み込みの待ちの制約と WorktreeLoadingError の条件を修正する
+    status: todo
+  - page: docs/interface/IF-7.yaml
+    new: false
+    change: ワークツリーの読み込みの待ちの制約と WorktreeLoadingError の条件を修正する
+    status: todo
+  - page: docs/interface/IF-10.yaml
+    new: false
+    change: 再起動の後に読み込みのプロセスが残らないことを追加する
+    status: todo
+  - page: docs/interface/IF-15.yaml
+    new: false
+    change: 解析の結果の保存・削除・再作成と、読み込みのプロセスの起動・停止を追加し、キャッシュの上限の制約を見直す
+    status: todo
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: 待ち時間の目標値とディスクの大きさの上限を追加し、読み込みを待つ上限とキャッシュの項目を見直す
+    status: todo
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: 状態のフォルダに保存した解析の結果を追加し、大きさの上限のキーを追加する
+    status: todo
+  - page: docs/architecture/ARCH-1.yaml
+    new: false
+    change: 状態のフォルダの用途に、保存した解析の結果を追加する
+    status: todo
+  - page: docs/library/LIB-10.yaml
+    new: false
+    change: SQLite への書き込みと FTS5 の利用方法を追加する
+    status: todo
+  - page: docs/guide/設定.md
+    new: false
+    change: 端末の設定のキーの一覧に、保存した解析の結果の大きさの上限を追加する
+    status: todo
+  - page: docs/guide/文書のMCP.md
+    new: false
+    change: WorktreeLoadingError の説明を、変更後の発生の条件に修正する
+    status: todo
+  - page: docs/guide/配信元を配信する.md
+    new: false
+    change: 稼働中の記録とキャッシュの上限の説明を、変更後の仕組みに合わせる
+    status: todo
+  - page: project-index.yaml
+    new: false
+    change: データの設計書を配信する種類の行を追加する
+    status: todo
+  - page: docs/module/MOD-113.yaml
+    new: false
+    change: 解析の結果の保存と読み込みを受け持つファイルの分担を追加する
+    status: todo
+  - page: docs/module/MOD-27.py.yaml
+    new: false
+    change: 解析の結果の保存と復元を追加する
+    status: todo
+  - page: docs/module/MOD-29.py.yaml
+    new: false
+    change: 保存した結果からの読み込みと、必要な文書のみの読み込みに変更する
+    status: todo
+  - page: docs/module/MOD-356-3.py.yaml
+    new: false
+    change: リビジョンのファイルごとの結果を、保存した結果から取得するように変更する
+    status: todo
+  - page: docs/module/MOD-356-4.py.yaml
+    new: false
+    change: 作業ツリーのファイルごとの結果を、内容をキーにして取得するように変更する
+    status: todo
+  - page: docs/module/MOD-356-5.py.yaml
+    new: false
+    change: ワークツリーの読み込みの待ちと、変更の検知の方法を変更する
+    status: todo
+  - page: docs/module/MOD-356-6.py.yaml
+    new: false
+    change: リビジョンの読み込みの結果の保持の方法を見直す
+    status: todo
+  - page: docs/module/MOD-356-9.py.yaml
+    new: false
+    change: ファイルの日時を、commit の差分のみから求めるように変更する
+    status: todo
+  - page: docs/module/MOD-405-4.py.yaml
+    new: false
+    change: キャッシュのまとめと上限の扱いを見直す
+    status: todo
+  - page: docs/module/MOD-116.yaml
+    new: false
+    change: 検索の索引を受け持つファイルの分担を追加する
+    status: todo
+  - page: docs/module/MOD-55.py.yaml
+    new: false
+    change: 索引での候補の絞り込みを追加する
+    status: todo
+  - page: docs/module/MOD-53.py.yaml
+    new: false
+    change: 条件から索引で絞り込める単語を取り出す処理を追加する
+    status: todo
+  - page: docs/module/MOD-356-31.py.yaml
+    new: false
+    change: 検索に必要な文書のみを読み込むように変更する
+    status: todo
+  - page: docs/module/MOD-89.py.yaml
+    new: false
+    change: 解析の結果の保存先と読み込みのプロセスを配線する
+    status: todo
+  - page: docs/module/MOD-92.py.yaml
+    new: false
+    change: 停止時に読み込みのプロセスを終了させる
+    status: todo
+scope_out:
+  - item: Rust などへの書き直し
+    reason: Issue で見送りと決めている。同じ内容を何度も解析する構造を修正すれば、重い処理は C で実装された SQLite に任せられる
+    plan: none
+  - item: 書き込みの API で records の種類へ多数の要素を追加する時間の短縮
+    reason: 原因が書き込みの処理にあり、ワークツリーの読み込みの待ちとは別の事象のため
+    plan: '#416'
+  - item: 書き込みの後の通知の判定の時間の短縮
+    reason: 'PR #417 で修正済みのため'
+    plan: none
