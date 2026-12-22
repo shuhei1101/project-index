@@ -102,6 +102,10 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T06:21:47.705807+00:00'
+  - page: docs/module/MOD-113.yaml
+    new: false
+    change: キャッシュの大きさの上限と、SQLite の表の行のキャッシュの破棄を受け持つファイルの分担を追加する
+    status: todo
 scope_out:
   - item: 変換の結果のキャッシュ（{state_dir}/converted）の容量の上限
     reason: ディスクのキャッシュで、メモリを使用しない
