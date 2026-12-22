@@ -204,11 +204,67 @@ classes:
             condition: '`ref` を指定して文書とスキーマを読み、リビジョンの単位を破棄してから呼ぶ'
             mock: なし（一時フォルダの git リポジトリ）
             expected: '`usage` の `schema` の件数が、破棄した commit の分だけ減る。文書を保持している間に呼んだ場合は減らない'
+      - name: retain_sources
+        title: 残す配信元以外の破棄
+        kind: メソッド
+        summary: 指定した配信元の分を残し、ほかの配信元のファイルの結果・起動時のスキーマ・ワークツリーのたどりを捨てる
+        scope: public
+        thread_safe: true
+        args:
+          - name: kept
+            title: 残す配信元
+            type: Collection[str]
+            required: true
+            passing: positional
+            description: キャッシュを残す配信元の ID
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `files.retain_sources(kept)`・`schemas.retain_sources(kept)`・`worktree_walks.retain_sources(kept)` を順に呼ぶ（排他は `clear` と同じくクラスごとに取る）
+          2. 次のキャッシュは、内容が変わればキーか照合の結果が変わるため捨てない。配信していない配信元の分は、大きさの上限を超えた場合に捨てる
+             - `dates`: キーが作業ツリー・commit・配信元の直下のパスで、commit の日時は変わらない。同じリポジトリのほかの配信元も同じ結果を使用する
+             - `revisions`・`revision_loads`: キーが配信元の ID・commit・行の定義のハッシュを含む
+             - `sqlite_rows`: キーが配信元の ID と行の定義のハッシュを含み、ファイルの変更を照合する
+
+          読み込み中の配信元の分を捨てた場合、読み込みを終えたスレッドが結果を再び入れる。配信していない配信元の分は、次に呼ばれた時点で捨てる
+        unit_tests:
+          - name: test_document_caches_retain_sources
+            case: 正常
+            summary: 残す配信元のワークツリーを残し、ほかの配信元の分を捨てる
+            condition: 配信元 `a`・`b` のワークツリーを 1 つずつ読み込み、`{"a"}` を指定して呼んだ後、`a` を再び読み込む
+            mock: なし（一時フォルダの git リポジトリ）
+            expected: 呼んだ後の `has_worktree` が `a` は `True`、`b` は `False` で、台帳の `rows` の `worktree` の行が `a` のみ。`a` の 2 回目の文書が 1 回目と同じオブジェクトで、`a` の `ワークツリーを読み込んだ` のログが 1 行
+          - name: test_document_caches_retain_sources_when_root_shared
+            case: 正常
+            summary: 同じフォルダを使用する一方の配信元を捨てても、もう一方の読み込みを残す
+            condition: 読むフォルダが同じで行の ID が違う配信元を `first`・`second` の順に読み込み、`{"second"}` を指定して呼ぶ。続けて `second` を再び読み込み、空の集合を指定して呼ぶ
+            mock: なし（一時フォルダの git リポジトリ）
+            expected: 1 回目の後の `has_worktree` が `True` で、台帳の `worktree` の行が `second` のみ。`ワークツリーを読み込んだ` のログが 1 行のまま。2 回目の後は `has_worktree` が `False` で、台帳に `worktree` の行が無い
+          - name: test_document_caches_retain_sources_when_id_changed
+            case: 正常
+            summary: 捨てた配信元のフォルダを別の ID で読み込む
+            condition: Git の管理外の配信元 `a` を読み込み、空の集合を指定して呼んだ後、同じフォルダと行の定義の配信元 `b` で読み込む
+            mock: なし（`tmp_path`）
+            expected: 文書の `source_id` が全て `b`
+          - name: test_document_caches_retain_sources_when_startup_schema_changed
+            case: 正常
+            summary: 残す配信元以外の起動時のスキーマのみを解き直す
+            condition: Git の管理外の配信元 `a`・`b` の種類のスキーマを取得する。`a` を、行の定義が同じでスキーマの中身が違う配信元に入れ替え、`{"b"}` を指定して呼んだ後、両方のスキーマを再び取得する
+            mock: 起動時のスキーマの解決（本物を包んで、配信元ごとの呼ばれた回数を記録する）
+            expected: '`a` は入れ替えた後のスキーマを返却し、解決は `a` が 2 回、`b` が 1 回'
+          - name: test_document_caches_retain_sources_when_rewalking
+            case: 正常
+            summary: たどり直しの途中で破棄しても、台帳に大きさを残さない
+            condition: 読むフォルダが同じ配信元 `a`・`b` を順に読み込み、ファイルを 1 つ追加する。`a` のたどり直しで、`worktree_walks.load` の `load_walked` に指定した関数の中で `{"b"}` を指定して呼ぶ。読み込みを終えた後に、空の集合を指定して呼ぶ
+            mock: なし（`tmp_path`）
+            expected: 読み込みを終えた後の台帳の `worktree` の単位が `a` のみ。空の集合を指定した後は、台帳の単位が 0 件で合計が 0
 notes:
   配置: '`store.py` に加えると、モジュールの行数の上限（400 行）を超えるため、キャッシュの保持・破棄・集計をこのファイルに分ける'
   単体テスト: '`use`・`invalidate`・`clear`・`drop_unit` は、文書のストアの読み込みを通した単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する'
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `retain_sources`（残す配信元以外の破棄。`FileCache`・`SchemaCache`・`WorktreeWalks`・`DocumentStore`・`DocumentChecker`・`ConvertService` の同じ名前のメソッドを含む） | 破棄・配信元・drop・discard・retain・clear・forget | `drop_unit`（1 つの単位を捨てる。ワークツリーのたどりは、配信元によらずフォルダで捨てる）・`clear`（全て捨てる）・[配信元の検査のキャッシュ](id:MOD-21#classes[SourceChecks]) の `forget`（検査の結果を ID で捨てる） | 別途新規作成する（配信元の ID の持ち方がキャッシュごとに違い、同じ役割の処理が無い。捨てる ID ではなく残す ID を指定するのは、配信していない配信元の分を漏らさず捨てるため） |
     | `DocumentCaches`（全てのキャッシュ・台帳・上限をまとめるクラス） | キャッシュ・caches・破棄・clear・usage・prune | [文書のストア](id:MOD-29#classes[DocumentStore])（種類ごとのキャッシュを直接持ち、`clear`・`invalidate` で空にする） | 別途新規作成する（文書のストアに加えると行数の上限を超える。読み込みの手順と、保持しているものの管理を分ける） |
 visibility: internal

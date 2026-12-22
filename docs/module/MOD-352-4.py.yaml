@@ -46,6 +46,7 @@ functions:
     callees:
       - MOD-356-17#functions[assemble_source]
       - MOD-356-16#functions[direct_commit_checks]
+      - MOD-99#functions[file_stamp]
     exceptions:
       - name: ValidationFailedError
         condition: '`root` の設定が無い・読めない・検証に通らない・スクリプトが無い'

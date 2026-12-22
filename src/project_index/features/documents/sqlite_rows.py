@@ -14,6 +14,7 @@ from project_index.features.documents.cache_ledger import CacheUnit
 from project_index.features.documents.fields import resolve_metadata
 from project_index.features.documents.types import Document
 from project_index.shared.errors import Violation
+from project_index.shared.files import file_stamp
 from project_index.shared.hashing import content_hash, value_hash
 from project_index.shared.yaml_io import dump_roundtrip
 
@@ -52,21 +53,12 @@ class SqliteRows:
     signature: SqliteSignature | None = None
 
 
-def _stamp(path: Path) -> tuple[int, int] | None:
-    """ファイルの更新日時（ナノ秒）とサイズを返す（無ければ `None`）。"""
-    try:
-        stat = path.stat()
-    except FileNotFoundError:
-        return None
-    return (stat.st_mtime_ns, stat.st_size)
-
-
 def file_signature(path: Path) -> SqliteSignature | None:
     """SQLite のファイルと `-wal` のファイルの更新日時とサイズを返す。"""
-    db = _stamp(path)
+    db = file_stamp(path)
     if db is None:
         return None
-    return SqliteSignature(db=db, wal=_stamp(path.with_name(path.name + "-wal")))
+    return SqliteSignature(db=db, wal=file_stamp(path.with_name(path.name + "-wal")))
 
 
 def _quote(identifier: str) -> str:

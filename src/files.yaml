@@ -1800,9 +1800,10 @@ files:
     type: implements
 - path: project_index/shared/files.py
   name: 一時ファイルからのファイルの置き換え
-  description: 一時ファイルからのファイルの置き換えを受け持ち、共通の files.py を修正するときに参照する。
+  description: 一時ファイルからのファイルの置き換えと、ファイルの変更を判定する値の取得を受け持ち、共通の files.py を修正するときに参照する。
   tags:
   - topic:共通
+  - topic:ファイル
   related:
   - to: MOD-99
     type: implements

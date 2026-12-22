@@ -17,9 +17,9 @@ classes:
         description: キャッシュの辞書と `_generation` の読み書きを守る（ファイルの読み込みはロックの外で行う）
       - name: _schemas
         title: スキーマのキャッシュ
-        type: dict[Path, tuple[int, int, YamlObject]]
+        type: dict[Path, tuple[dict[Path, tuple[int, int] | None], YamlObject]]
         access: 内部 (_)
-        description: スキーマの絶対パス → (更新日時, 大きさ, 読んだスキーマ)。ワークツリーの読む場所が使う
+        description: スキーマの絶対パス → (スキーマのファイルと `$ref` の参照先のファイルの絶対パス → [ファイルの更新日時と大きさ](id:MOD-99#functions[file_stamp])。参照先が無ければ `None`, `$ref` を解いたスキーマ)。ワークツリーの読む場所が使う
       - name: _revision_schemas
         title: リビジョンのスキーマのキャッシュ
         type: dict[tuple[Path, str, str], YamlObject]
@@ -31,14 +31,14 @@ classes:
         access: 内部 (_)
         description: (配信元の ID, 行の ID, 行の定義のハッシュ) → `$ref` を解いた起動時のスキーマ。ワークツリーの設定で作り直した配信元と配信中の配信元は、行の `schema`（`SchemaRef` の `ref` など）が違えば別のキーになる
       - name: _generation
-        title: clear の回数
+        title: 破棄の回数
         type: int
         access: 内部 (_)
-        description: '`clear` のたびに 1 つ増やす。`clear` の前に解き始めた起動時のスキーマを `_startup_schemas` に書き戻さないために使う'
+        description: '`clear`・`retain_sources` のたびに 1 つ増やす。破棄の前に解き始めた起動時のスキーマを `_startup_schemas` に書き戻さないために使う'
     methods:
       - name: file_schema
         title: ファイルのスキーマ
-        summary: スキーマのファイルを更新日時と大きさでキャッシュして返却する
+        summary: スキーマのファイルを、`$ref` の参照先を含む更新日時と大きさでキャッシュして返却する
         kind: メソッド
         scope: public
         thread_safe: true
@@ -53,8 +53,8 @@ classes:
           type: YamlObject | None
           description: '`$ref` を解いたスキーマ。ファイルが無い・読めない・辞書でなければ `None`（呼び出し元が起動時のスキーマにする）'
         process: |-
-          1. `path` の `stat` を取り、`_schemas` の更新日時と大きさが同じならキャッシュしたスキーマを返却する
-          2. 違えば『YAMLの読み込み』で読み、`$ref` を解いた（基準は `path`）結果で `_schemas` を置き換えて返却する。ファイルが無い・読めない場合は `None` を返却する
+          1. `_schemas` を `path` で引き、記録した全てのファイルの `file_stamp` が記録した値と同じならキャッシュしたスキーマを返却する
+          2. 違えば `path` の `file_stamp` を記録してから『YAMLの読み込み』で読み、`$ref` を解いた（基準は `path`）結果で `_schemas` を置き換えて返却する。`$ref` を解く際は、`on_read` に、参照先の `file_stamp` を初回のみ記録する関数を指定する（読み込む前に記録するため、読み込みの間の書き換えを次の呼び出しで検出できる。無い参照先は `None` を記録し、後から作成されたら解き直す）。ファイルが無い・読めない場合は `None` を返却する
       - name: startup_schema
         title: 起動時のスキーマ
         summary: 起動時のスキーマの `$ref` を解いた結果を、配信元と行の定義ごとに 1 回だけ作って返却する
@@ -77,7 +77,7 @@ classes:
         returns:
           type: YamlObject
           description: '`$ref` を解いた起動時のスキーマ'
-        process: 1. `_startup_schemas` を (配信元の ID, 行の ID, 行の定義のハッシュ) で検索し、無ければ解いて、解き始めてから `clear` されていなければ（`_generation` が同じ）持つ
+        process: 1. `_startup_schemas` を (配信元の ID, 行の ID, 行の定義のハッシュ) で検索し、無ければ解いて、解き始めてから `clear`・`retain_sources` が呼ばれていなければ（`_generation` が同じ）持つ
       - name: revision_schema
         title: リビジョンのスキーマ
         summary: リビジョンの種類のスキーマを、commit とスキーマのファイルの相対パスでキャッシュして返却する
@@ -137,7 +137,7 @@ classes:
         returns:
           type: None
           description: なし
-        process: 1. `_schemas` から `paths` のキーを除く
+        process: 1. `_schemas` から、記録したファイル（スキーマのファイルと `$ref` の参照先）のどれかが、`paths` か `paths` のシンボリックリンクを解いたパスにあるものを除く
       - name: clear
         title: 全ての破棄
         summary: スキーマのキャッシュを全て捨てる
@@ -177,6 +177,25 @@ classes:
           type: int
           description: 件数
         process: 1. `_schemas`・`_revision_schemas`・`_startup_schemas` の件数の和を返却する
+      - name: retain_sources
+        title: 残す配信元以外の破棄
+        summary: 指定した配信元以外の起動時のスキーマを捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: kept
+            title: 残す配信元
+            type: Collection[str]
+            required: true
+            passing: positional
+            description: 起動時のスキーマを残す配信元の ID
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `_lock` の中で、`_startup_schemas` から配信元の ID が `kept` に無いキーを除き、`_generation` を 1 つ増やす（解いている途中の残す配信元のスキーマも記録されず、次の呼び出しで再び解く）
+          2. `_schemas`（ファイルの更新日時と大きさで照合する）と `_revision_schemas`（commit で内容が決まる）は残す
 notes:
   配置: 文書のストアのキャッシュのうち、スキーマだけを持つため
   再利用と新規作成の判定: |-

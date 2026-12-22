@@ -1,0 +1,58 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 導入から参照・書き込み・設定の変更・更新までの流れは変わらないが、設定の変更の後の参照を壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 配信元の追加・変更・削除の結果は変わらないが、破棄が漏れると変更後に更新前の内容を返却する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 設定・スクリプトの変更を反映する流れは変わらないが、変更後の内容の反映を壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 起動と稼働中の動作の記述は変わらないが、キャッシュの破棄の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: エージェントが参照できる文書は変わらず、ほかの配信元が変わった後の待ちが無くなる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: 書き込みの結果は変わらず、ほかの配信元が変わった後の書き込みの失敗が減る
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: run_only
+    detail: 直接編集した内容が次の取得で返る動作は変わらないが、残したキャッシュが壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 画面のサーバーが取得する文書と変換の結果は変わらないが、キャッシュの破棄の変更が壊しうる
+    depends_on: []
+docs:
+  - page: docs/pr/files.yml
+    new: false
+    change: 'PR #433 の PR ドキュメントの行を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:39.155235+00:00'
+scope_out:
+  - item: 解析の結果の保存と、読み込みを待たずに応答する変更
+    reason: 読み込みそのものの短縮で、別の Issue が対象にしている
+    plan: '#413'
+  - item: 変わった配信元自身の、読み込み済みのワークツリーを残す変更
+    reason: Issue の期待する動作は、変わった配信元の分を破棄することである。変わった配信元の再度の読み込みは、#413 の解析の結果の保存で短くなるため対応しない
+    plan: none
+  - item: 全ての配信元を再読み込みする reload と端末の設定の保存での、破棄の範囲の限定
+    reason: 利用者が明示して全てを再読み込みする操作で、更新前の内容を残さないことを優先するため対応しない
+    plan: none

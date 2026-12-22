@@ -14,6 +14,7 @@ from project_index.features.sources.direct_commit_config import direct_commit_ch
 from project_index.features.sources.types import ServedSource
 from project_index.integrations.git import is_ignored
 from project_index.shared.errors import ValidationFailedError
+from project_index.shared.files import file_stamp
 
 if TYPE_CHECKING:
     from project_index.features.sources.types import ExclusionCheck
@@ -35,15 +36,6 @@ class _SourceAtEntry:
 # 配信元の ID と読む場所ごとの、作業場所の配信元の読み込みの結果
 _SOURCE_AT_CACHE: dict[tuple[str, Path], _SourceAtEntry] = {}
 _SOURCE_AT_LOCK = threading.Lock()
-
-
-def _file_stamp(path: Path) -> tuple[int, int] | None:
-    """ファイルの `mtime_ns`・`size` を返す（無ければ `None`）。"""
-    try:
-        stat = path.stat()
-    except OSError:
-        return None
-    return (stat.st_mtime_ns, stat.st_size)
 
 
 def _config_files_at(source: ServedSource, root: Path) -> tuple[list[Path], list[Path]]:
@@ -76,7 +68,7 @@ def _cached_source_at(source: ServedSource, root: Path) -> ServedSource | None:
     if entry is None or entry.base is not source:
         return None
     # 見張るファイルのどれかが変わっていれば使わない
-    if any(_file_stamp(path) != stamp for path, stamp in entry.stamps):
+    if any(file_stamp(path) != stamp for path, stamp in entry.stamps):
         return None
     return entry.served
 
@@ -130,7 +122,7 @@ def load_source_at(
     watched = [*files, *switched, *schema_files]
     entry = _SourceAtEntry(
         base=source,
-        stamps=tuple((path, _file_stamp(path)) for path in watched),
+        stamps=tuple((path, file_stamp(path)) for path in watched),
         served=served,
     )
     with _SOURCE_AT_LOCK:

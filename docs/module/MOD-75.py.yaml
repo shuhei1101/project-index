@@ -598,6 +598,31 @@ classes:
           1. `check` の手順 4 と同じ期限の確認・制限時間・`cwd`・`at` で、検査の scripts.py の『まとめての入力』を `stdin` にして『スクリプトの実行』を呼ぶ
           2. 動かせた場合、『まとめての出力の解釈』（`count` は文書の数）の結果を返却する
           3. `ScriptError` の場合、`check` と同じ `検査を実行できませんでした` の違反 1 件を全ての位置に入れる（期限で止めたときは `WriteDeadlineExceededError` が伝わる）
+      - name: retain_sources
+        title: 残す配信元以外の破棄
+        summary: 指定した配信元以外の読み取りの結果を捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        side_effects: '`_read_cache` から、残す配信元以外の結果を除く'
+        args:
+          - name: kept
+            title: 残す配信元
+            type: Collection[str]
+            required: true
+            passing: positional
+            description: 結果を残す配信元の ID
+        returns:
+          type: None
+          description: '-'
+        process: 1. `_lock` の中で、`_read_cache` から先頭の要素（配信元の ID）が `kept` に無いキーを除く（起動の『配信元のキャッシュの破棄』が呼ぶ。残したキーの順は変えない）
+        unit_tests:
+          - name: test_document_checker_retain_sources
+            case: 正常
+            summary: 残す配信元の結果は使い回し、ほかは再び検査する
+            condition: 配信元 `a`・`b` の文書を `on="read"` で 1 回ずつ検査し、`{"a"}` を指定して呼んだ後、両方をもう一度検査する
+            mock: '`run_script_at`（`[]` を返却し、呼ばれた回数を配信元ごとに数える）'
+            expected: スクリプトの実行が `a` は 1 回、`b` は 2 回
 constants:
   - name: VALIDATOR_ON_READ_CACHE
     title: 読み取りの検査の結果の数
