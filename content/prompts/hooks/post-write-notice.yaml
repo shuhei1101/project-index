@@ -61,6 +61,18 @@ examples:
           source: sample
           action: add_row
           files_yaml: docs/files.yml
+  - id: add-row-and-update-row
+    name: 行の無いファイルと行のあるファイル
+    values:
+      notices:
+        - path: /home/u/repo/sample/docs/new.md
+          source: sample
+          action: add_row
+          files_yaml: docs/files.yml
+        - path: /home/u/repo/sample/docs/guide.md
+          source: sample
+          action: update_row
+          files_yaml: docs/files.yml
   - id: aliases-and-rule-index
     name: エイリアスとルールの索引を持つ配信元
     values:
@@ -72,7 +84,18 @@ parts:
       - lang: ja
         text: |
           書き込んだファイルは配信元の管理用の YAML の範囲にあります。
-          メタデータの付け方は、文書の MCP の search_docs（source: "project-index"・outside_scope: true・filter: {"field": "id", "op": "eq", "values": ["docs/guide/メタデータを付ける基準.md"]}・view: "full"）で取得できます。
+  - id: criteria-add-row
+    when: '{{ notices | selectattr("action", "equalto", "add_row") | list }}'
+    texts:
+      - lang: ja
+        text: |
+          追加する行のメタデータの付け方は、文書の MCP の search_docs（source: "project-index"・outside_scope: true・filter: {"field": "id", "op": "eq", "values": ["flowchart-metadata-draft", "flowchart-metadata-related", "flowchart-metadata-alias"]}・view: "full"）で取得できます。
+  - id: criteria-update-row
+    when: '{{ notices | selectattr("action", "equalto", "update_row") | list }}'
+    texts:
+      - lang: ja
+        text: |
+          行を見直す手順と基準は、文書の MCP の search_docs（source: "project-index"・outside_scope: true・filter: {"field": "id", "op": "eq", "values": ["review-metadata-changed", "flowchart-metadata-related", "flowchart-metadata-alias"]}・view: "full"）で取得できます。
   - id: notices
     texts:
       - lang: ja

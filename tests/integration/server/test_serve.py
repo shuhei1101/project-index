@@ -1572,7 +1572,7 @@ def test_normal_when_builtin_source_added(
     wait_until_serving: Callable[..., None],
     tmp_path: Path,
 ) -> None:
-    """端末の設定に project-index の行が無いとき、クローンのガイドを組み込みの配信元として加える（正常系）。"""
+    """端末の設定に project-index の行が無いとき、クローンの手順書・エージェントフロー・判定フローチャートを組み込みの配信元として加える（正常系）。"""
     # 準備
     clone = make_builtin_clone()
     before = {path: path.read_bytes() for path in clone.rglob("*") if path.is_file()}
@@ -1595,8 +1595,11 @@ def test_normal_when_builtin_source_added(
     assert "project-index" not in [row["id"] for row in sources.json()["sources"]]
     assert not guide.is_error
     assert sorted(str(dig(doc, "id")) for doc in as_yaml_list(dig(guide.data, "items"))) == [
-        "docs/guide/メタデータを付ける基準.md",
-        "docs/guide/配信元を登録する.md",
+        "flowchart-metadata-alias",
+        "flowchart-metadata-draft",
+        "flowchart-metadata-related",
+        "guide-setup-install",
+        "register-source",
     ]
     assert guide.data.get("notes", []) == []
     assert settings.read_text(encoding="utf-8") == settings_text
@@ -1609,6 +1612,7 @@ def test_normal_when_builtin_source_registered(
     free_port: Callable[[], int],
     start_serve: Callable[..., subprocess.Popen[str]],
     wait_until_serving: Callable[..., None],
+    call_tool: Callable[..., YamlObject],
 ) -> None:
     """端末の設定に project-index の行があるときは、組み込みの配信元を加えない（正常系）。"""
     # 準備
@@ -1618,8 +1622,11 @@ def test_normal_when_builtin_source_registered(
         'version: "3"\n'
         "name: project-index\n"
         "documents:\n"
-        "  - id: files_guide\n"
-        "    paths: [docs/guide/files.yml]\n"
+        "  - id: guide\n"
+        "    paths: [docs/guide/*/*.yaml]\n"
+        "    schema: schemas/builtin-document.schema.yaml\n"
+        "  - id: src\n"
+        "    paths: [src/files.yaml]\n"
         "    schema: templates/files.schema.yaml\n"
         "    records: files\n"
         "    body_file: path\n",
@@ -1634,6 +1641,19 @@ def test_normal_when_builtin_source_registered(
     wait_until_serving(process, port)
     # 実行
     sources = httpx.get(f"http://127.0.0.1:{port}/sources", timeout=10)
+    with httpx.Client(timeout=15) as client:
+        found = _tool_data(
+            call_tool(
+                client,
+                port,
+                "/mcp/",
+                "search_docs",
+                cwd=str(clone),
+                source="project-index",
+                view="ids",
+                format="json",
+            )
+        )
     process.terminate()
     process.wait(timeout=15)
     output = process.stdout.read() if process.stdout else ""
@@ -1641,6 +1661,10 @@ def test_normal_when_builtin_source_registered(
     assert output.splitlines().count("project-index") == 1
     assert "project-index（組み込み）" not in output
     assert [row["id"] for row in sources.json()["sources"]] == ["project-index"]
+    assert {str(dig(item, "id")) for item in as_yaml_list(dig(found, "items"))} == {
+        "guide-setup-install",
+        "src/app.py",
+    }
 
 
 def test_normal_when_builtin_source_unavailable(

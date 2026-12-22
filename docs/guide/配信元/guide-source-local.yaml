@@ -1,0 +1,97 @@
+id: guide-source-local
+kind: guide
+name: コミットできないリポジトリを配信する
+description: Project Index のファイルを全て Git に無視させ、リポジトリに何もコミットせずに配信する手順と、使用できない機能を示し、設定をコミットできないリポジトリを検索できるようにする際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: 設定をコミットできないリポジトリを、Git に無視させたファイルのみで配信します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "ローカル運用で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        subgraph repo[リポジトリのクローン]
+          local[(Project Index のファイル<br>*.local.*)]
+          files[(コードと文書)]
+        end
+        settings[(端末の設定)]
+        server[Project Index のサーバー]
+      end
+
+      admin([リポジトリの管理者])
+
+      user -->|登録を依頼する| cc
+      cc -->|作成する| local
+      cc -->|配信元の行を追加する| settings
+      server -->|参照する| local
+      server -->|配信する| files
+      files ---|管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 追加するファイルは全て `*.local.*` の名前にし、`info/exclude` で Git に無視させる。
+      `.gitignore` は書き換えない
+    - サーバーは Git を参照せず、登録したフォルダのファイルをそのまま配信する
+
+    > [!WARNING]
+    > `git clean -x` は、Git が無視するファイルも削除します。
+    > `files.local.yaml` に記載した名前・概要文・タグは、削除すると復元できません。
+prerequisites:
+  - item: Project Index
+    description: 導入してあり、サーバーが起動している（[Project Index を導入する](id:guide-setup-install)）
+steps:
+  - body: |-
+      リポジトリのフォルダを指定して、スキルを実行する。
+
+      ```text
+      /project-index:setup /home/me/repo/company-app
+      ```
+  - body: 運用の質問で「ローカル運用」を選択する。
+  - body: 残りの質問に回答し、記載する内容の表を了承する（[フォルダを配信元に登録する](id:guide-source-register) と同じ）。
+  - body: |-
+      追加したファイルが Git の変更に含まれないことを確認する。
+
+      ```bash
+      git -C /home/me/repo/company-app status --short
+      ```
+tips:
+  - title: 作成されるファイル
+    body: |-
+      | ファイル | コミットする運用 | ローカル運用 |
+      | --- | --- | --- |
+      | 配信元の設定 | `project-index.yaml` | `project-index.local.yaml` |
+      | 管理用の YAML | `files.yaml` | `files.local.yaml` |
+      | スキーマ | `schemas/files.schema.yaml` | `schemas/files.schema.local.yaml` |
+      | 検査・変換のスクリプト | 任意の名前 | `*.local.*` の名前（例: `scripts/check.local.py`） |
+
+      端末の設定にある配信元の行には、`storage: {type: disk}` が記載されます。
+  - title: コミットする運用との違い
+    body: |-
+      - クローン本体で直接作業でき、ワークツリーは不要である
+      - どの作業場所から参照しても、登録したフォルダにある今のファイルが返却される
+      - ブランチやコミットを指定した検索と、コミット間の変更一覧は使用できない
+      - 設定・スキーマ・スクリプトの変更は、`reload` を呼び出すまで反映されない
+      - 直コミットは使用できない
+troubleshooting:
+  - problem: '`settings.local.json` などの別のファイルが `git status` に表示されなくなった'
+    solution: '`*.local.*` の指定は、追跡していないファイルのうち、同じ書式の名前を持つものも無視する。コミットする場合は `git add --force` で追加する'
+  - problem: 追加した `*.local.*` のファイルが検索結果に無い
+    solution: その端末のみで使用するファイルとして、管理用の YAML に記載する対象から除外される。検索の対象にする場合は、ファイル名を変更する
+tags:
+  - name: scope:使い方
+  - name: topic:配信元
+    main: true
+  - name: topic:リポジトリ
+  - name: topic:gitignore
+  - name: topic:端末の設定
+  - name: topic:スキル
+  - name: tool:git
+  - name: action:登録

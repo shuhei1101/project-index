@@ -1939,14 +1939,19 @@ def test_normal_when_builtin_source_read(
     make_builtin_clone: Callable[[], Path],
     make_source: Callable[..., SourceSpec],
     make_server: Callable[..., ServerEnv],
+    tmp_path: Path,
 ) -> None:
-    """組み込みの配信元の手順のページを、outside_scope: true と sections で一部のセクションだけ返す（正常系）。"""
+    """組み込みの配信元の基準の文書を、outside_scope: true と ID で必要な文書だけ返却する（正常系）。"""
     # 準備
     make_builtin_clone()
     sample = make_source("sample")
     env = make_server(sample)
-    cwd = str(sample.folder)
-    criteria = {"field": "id", "op": "eq", "values": ["docs/guide/メタデータを付ける基準.md"]}
+    cwd = str(tmp_path)
+    criteria = {
+        "field": "id",
+        "op": "eq",
+        "values": ["flowchart-metadata-draft", "flowchart-metadata-related"],
+    }
     # 実行
     part = env.call(
         "search_docs",
@@ -1955,17 +1960,23 @@ def test_normal_when_builtin_source_read(
         outside_scope=True,
         filter=criteria,
         view="full",
-        sections=["仮のメタデータ"],
     )
     refused = env.call("search_docs", cwd=cwd, source="project-index", filter=criteria)
     everything = env.call(
-        "search_docs", cwd=cwd, source="*", outside_scope=True, view="ids", format="json"
+        "search_docs",
+        cwd=str(sample.folder),
+        source="*",
+        outside_scope=True,
+        view="ids",
+        format="json",
     )
     # 検証
     assert not part.is_error
     assert part.text.splitlines()[0] == OUTSIDE_LINE
-    assert "仮のメタデータの段階" in part.text
-    assert "関連の候補の表" not in part.text
+    draft = part.text.index("id: flowchart-metadata-draft\nname: 仮のメタデータの段階\n")
+    related = part.text.index("id: flowchart-metadata-related\nname: 関連の候補\n")
+    assert draft < related
+    assert "flowchart-metadata-alias" not in part.text
     assert refused.is_error
     assert "SourceNotReadableError" in refused.text
     assert "outside_scope: true" in refused.text

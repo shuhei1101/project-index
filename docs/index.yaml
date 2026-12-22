@@ -20,7 +20,7 @@ items:
   - page: test-procedure/
     summary: テスト種別ごとの実行方法
   - page: guide/
-    summary: project-index の使い方（はじめに・使い方・リファレンス）
+    summary: 変更履歴と、機能ごとの手順書
   - page: scenario/
     summary: 単一 / 複合ユースケースの業務フロー設計（E2E テストの元）
   - page: interface/
@@ -30,8 +30,10 @@ items:
   - page: mcp-server/
     summary: MCP サーバーごとの接続の仕方と提供するツール
   - page: agent-flow/
-    summary: スキルの手順を記載するエージェントフロー
+    summary: スキルの手順と、スキルが取得して進める手順を記載するエージェントフロー
   - page: data/
     summary: 利用者と決めるデータの構造（項目・鍵・保持と削除）
   - page: er/
     summary: データストアのテーブル・カラム・制約
+  - page: flowchart/
+    summary: メタデータの付与・文書の新規作成と修正・配信元の設定の行の判定フローチャート

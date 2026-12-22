@@ -359,7 +359,7 @@ items:
   - page: MOD-124.py.yaml
     summary: '`documents[].schema` でほかの配信元のリビジョンのスキーマを指す参照の型と、その読み取り。'
   - page: MOD-172.py.yaml
-    summary: クローンのガイドを組み込みの配信元にする処理。
+    summary: クローンの手順書・エージェントフロー・判定フローチャートを組み込みの配信元にする処理。
   - page: MOD-125.py.yaml
     summary: 読み取り API の配信元の設定・文書の一覧・文書の取得・検討事項の取得。
   - page: MOD-126.py.yaml
@@ -540,3 +540,7 @@ items:
     summary: 解析結果の保存先の行の値の作成・復元と、行を扱う SQL。
   - page: MOD-422-11.py.yaml
     summary: 集めた文書からの、ID の重なりの除外と読み込みの結果の組み立て。
+  - page: MOD-432-1.py.yaml
+    summary: 手順書の YAML を Markdown にする配信元の変換のスクリプト。
+  - page: MOD-432-2.py.yaml
+    summary: 判定フローチャートの YAML を Markdown にする配信元の変換のスクリプト。

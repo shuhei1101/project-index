@@ -30,7 +30,7 @@ scenarios:
           DD->>DD: マージした設定をスキーマで検証し、検査・変換・生成のスクリプトを実行できるか確かめる
           DD->>DD: 読み取り API と文書の MCP の配信元に加える
         end
-        DD->>DD: sources に project-index の行が無いので、クローンの docs/guide/ を組み込みの配信元 project-index として文書の MCP に加える
+        DD->>DD: sources に project-index の行が無いので、クローンの手順書・エージェントフロー・判定フローチャートを組み込みの配信元 project-index として文書の MCP に加える
         DD->>DD: 127.0.0.1:8786 で待ち受ける
         DD-->>U: 待ち受けたアドレスと配信している配信元を標準出力に出す
       ```
@@ -826,7 +826,7 @@ scenarios:
         U->>DD: project-index serve
         DD->>CF: 端末の設定を読み、スキーマで検証する
         DD->>DD: sources に project-index の行が無いことを確認する
-        DD->>CF: クローンの project-index.yaml から docs/guide/ の行だけを読み込む
+        DD->>CF: クローンの project-index.yaml から手順書・エージェントフロー・判定フローチャートの行のみを読み込む
         DD->>DD: 文書の MCP の配信元に組み込みの配信元 project-index として加える
         DD->>DD: 127.0.0.1:8786 で待ち受ける
         DD-->>U: 待ち受けたアドレスと、組み込みの配信元を配信していることを標準出力に出す

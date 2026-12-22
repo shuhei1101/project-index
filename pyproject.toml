@@ -1,6 +1,6 @@
 [project]
 name = "project-index"
-version = "0.2.0"
+version = "0.3.0"
 description = "文書とソースコードの索引・検索・書き込みを提供するサービス"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -104,6 +104,7 @@ runtime-evaluated-decorators = ["dataclasses.dataclass", "pydantic.dataclasses.d
 "src/project_index/commands.py" = ["T20"]
 "src/project_index/features/prompt_doc/cli.py" = ["T20"]
 "plugins/project-index/hooks/*.py" = ["T20", "TID251"]
+"scripts/*.py" = ["T20"]   # 変換のスクリプトは、入力の誤りの理由を標準エラーへ出す
 "docs/pr/**/*.py" = ["T20", "S603", "S607", "TID251"]   # 反映作業のスクリプトは print で結果を出し、固定の引数で git を呼ぶ
 # 規約の検査を加える前からある bool の位置引数（修正したらその行を削除する）
 "docs/pr/19/反映作業/端末の設定の配信元のパスの修正/実行.py" = ["FBT"]
@@ -142,7 +143,7 @@ exclude = ["**/node_modules", "**/__pycache__", "**/.*", "docs/pr/*/反映作業
 # 設計書が単体テストを置く _ 付きの関数・属性を、テストから呼ぶ
 [[tool.pyright.executionEnvironments]]
 root = "tests"
-extraPaths = [".", "src"]
+extraPaths = [".", "src", "scripts"]
 reportPrivateUsage = false
 
 [tool.importlinter]
@@ -186,5 +187,7 @@ max-complexity-allowed = 15
 
 [tool.pytest]
 testpaths = ["tests"]
+# scripts/ のスクリプトを、テストからモジュールとして import する
+pythonpath = ["scripts"]
 addopts = ["-ra", "--import-mode=importlib", "-W", "error"]
 strict = true

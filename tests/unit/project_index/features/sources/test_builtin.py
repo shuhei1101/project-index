@@ -11,45 +11,73 @@ if TYPE_CHECKING:
 
     from project_index.features.settings.types import SourceEntry, TerminalConfig
 
-# リポジトリの雛形の管理用の YAML のスキーマ（組み込みの配信元が差し替える先）
-FILES_SCHEMA = (Path(__file__).resolve().parents[5] / "templates" / "files.schema.yaml").read_text(
-    encoding="utf-8"
+# リポジトリに同梱する、組み込みの配信元が差し替えるスキーマ
+BUILTIN_SCHEMA_FILE = (
+    Path(__file__).resolve().parents[5] / "schemas" / "builtin-document.schema.yaml"
 )
 
-CLONE_CONFIG = (
-    'version: "3"\n'
-    "name: project-index\n"
-    "documents:\n"
-    "  - id: files_guide\n"
-    "    paths: [docs/guide/files.yml]\n"
-    "    schema:\n"
-    "      source: knowledge\n"
-    "      path: schemas/knowledge-files.schema.yaml\n"
-    "      ref: design-schemas/v9.2.0\n"
-    "    records: files\n"
-    "    body_file: path\n"
-    "  - id: src\n"
-    "    paths: [src/files.yaml]\n"
-    "    schema:\n"
-    "      source: knowledge\n"
-    "      path: schemas/knowledge-files.schema.yaml\n"
-    "      ref: design-schemas/v9.2.0\n"
-    "    records: files\n"
-    "    body_file: path\n"
-)
+# knowledge のスキーマを参照する 4 つの行（取り出す 3 つの行は、組み込みの配信元の並びと違う順）
+CLONE_CONFIG = """\
+version: "3"
+name: project-index
+documents:
+  - id: src
+    paths: [src/files.yaml]
+    schema: {source: knowledge, path: schemas/knowledge-files.schema.yaml, ref: v14.1.0}
+    records: files
+    body_file: path
+  - id: flowchart
+    paths: [docs/flowchart/*.yaml]
+    schema: {source: knowledge, path: schemas/flowchart.schema.yaml, ref: v14.1.0}
+  - id: guide
+    paths: [docs/guide/*/*.yaml]
+    schema: {source: knowledge, path: schemas/guide.schema.yaml, ref: v14.1.0}
+    validators: [check]
+    converter: guide-markdown
+    after_write: [build]
+  - id: agent_flow
+    paths: [docs/agent-flow/*.yaml]
+    schema: {source: knowledge, path: schemas/design/agent_flow.schema.yaml, ref: v14.1.0}
+validators:
+  - id: check
+    run: [python3, scripts/check.py]
+converters:
+  - id: guide-markdown
+    run: [python3, scripts/guide_markdown.py]
+generators:
+  - id: build
+    run: [python3, scripts/build.py]
+"""
 
-SRC_ONLY_CONFIG = (
-    'version: "3"\n'
-    "name: project-index\n"
-    "documents:\n"
-    "  - id: src\n"
-    "    paths: [src/files.yaml]\n"
-    "    schema: templates/files.schema.yaml\n"
-    "    records: files\n"
-    "    body_file: path\n"
-)
+SRC_ONLY_CONFIG = """\
+version: "3"
+name: project-index
+documents:
+  - id: src
+    paths: [src/files.yaml]
+    schema: templates/files.schema.yaml
+    records: files
+    body_file: path
+"""
 
-GUIDE_FILES = "files:\n- path: 配信元を登録する.md\n  visibility: public\n"
+FLOWCHART_MISSING_CONFIG = """\
+version: "3"
+name: project-index
+documents:
+  - id: guide
+    paths: [docs/guide/*/*.yaml]
+    schema: {source: knowledge, path: schemas/guide.schema.yaml, ref: v14.1.0}
+  - id: agent_flow
+    paths: [docs/agent-flow/*.yaml]
+    schema: {source: knowledge, path: schemas/design/agent_flow.schema.yaml, ref: v14.1.0}
+"""
+
+FLOWCHART_OUTSIDE_CONFIG = f"""\
+{FLOWCHART_MISSING_CONFIG}\
+  - id: flowchart
+    paths: [../flowchart/*.yaml]
+    schema: {{source: knowledge, path: schemas/flowchart.schema.yaml, ref: v14.1.0}}
+"""
 
 
 def test_load_builtin_source(
@@ -57,17 +85,17 @@ def test_load_builtin_source(
     write_files: Callable[[Path, dict[str, str]], None],
     make_terminal_config: Callable[..., TerminalConfig],
 ) -> None:
-    """ガイドの行だけの読み取りだけの配信元を作る（正常系）。"""
+    """3 つの行だけの読み取りだけの配信元を作る（正常系）。"""
     # 準備
     clone = tmp_path / "clone"
     write_files(
         clone,
         {
             "project-index.yaml": CLONE_CONFIG,
-            "templates/files.schema.yaml": FILES_SCHEMA,
-            "docs/guide/files.yml": GUIDE_FILES,
-            "docs/guide/配信元を登録する.md": "# 配信元を登録する\n",
-            "src/files.yaml": "files: []\n",
+            "schemas/builtin-document.schema.yaml": BUILTIN_SCHEMA_FILE.read_text(encoding="utf-8"),
+            "docs/guide/導入/guide-a.yaml": "id: guide-a\nname: 導入する\n",
+            "docs/agent-flow/flow-a.yaml": "id: flow-a\ntitle: 登録する手順\n",
+            "docs/flowchart/flowchart-a.yaml": "id: flowchart-a\nname: 選び方\n",
         },
     )
     terminal = make_terminal_config(clone=clone, sources=[])
@@ -77,8 +105,14 @@ def test_load_builtin_source(
     assert reason is None
     assert served is not None
     assert served.id == "project-index"
-    assert [row.id for row in served.config.documents] == ["files_guide"]
-    assert served.config.documents[0].schema_path == "templates/files.schema.yaml"
+    assert [
+        (row.id, row.schema_path, row.validators, row.converter, row.after_write)
+        for row in served.config.documents
+    ] == [
+        ("guide", "schemas/builtin-document.schema.yaml", [], None, []),
+        ("agent_flow", "schemas/builtin-document.schema.yaml", [], None, []),
+        ("flowchart", "schemas/builtin-document.schema.yaml", [], None, []),
+    ]
     assert served.scope_read == []
     assert served.scope_write == []
     assert served.outside_read is True
@@ -127,15 +161,72 @@ def test_load_builtin_source_when_row_missing(
     write_files: Callable[[Path, dict[str, str]], None],
     make_terminal_config: Callable[..., TerminalConfig],
 ) -> None:
-    """ガイドの行が無い（異常系）。"""
+    """取り出す行が 1 つも無い（異常系）。"""
+    # 準備
+    clone = tmp_path / "clone"
+    write_files(clone, {"project-index.yaml": SRC_ONLY_CONFIG})
+    terminal = make_terminal_config(clone=clone, sources=[])
+    # 実行
+    served, reason = load_builtin_source(terminal, exclusion_check=search_exclude_violations)
+    # 検証
+    assert served is None
+    assert reason is not None
+    assert "guide" in reason
+    assert "agent_flow" in reason
+    assert "flowchart" in reason
+
+
+def test_load_builtin_source_when_row_partially_missing(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_terminal_config: Callable[..., TerminalConfig],
+) -> None:
+    """取り出す行の一部だけが無い（異常系）。"""
+    # 準備
+    clone = tmp_path / "clone"
+    write_files(clone, {"project-index.yaml": FLOWCHART_MISSING_CONFIG})
+    terminal = make_terminal_config(clone=clone, sources=[])
+    # 実行
+    served, reason = load_builtin_source(terminal, exclusion_check=search_exclude_violations)
+    # 検証
+    assert served is None
+    assert reason is not None
+    assert "flowchart" in reason
+    assert "guide" not in reason
+    assert "agent_flow" not in reason
+
+
+def test_load_builtin_source_when_schema_missing(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_terminal_config: Callable[..., TerminalConfig],
+) -> None:
+    """クローンに差し替えるスキーマが無い（異常系）。"""
+    # 準備
+    clone = tmp_path / "clone"
+    write_files(clone, {"project-index.yaml": CLONE_CONFIG})
+    terminal = make_terminal_config(clone=clone, sources=[])
+    # 実行
+    served, reason = load_builtin_source(terminal, exclusion_check=search_exclude_violations)
+    # 検証
+    assert served is None
+    assert reason is not None
+    assert "schemas/builtin-document.schema.yaml" in reason
+
+
+def test_load_builtin_source_when_row_excluded(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_terminal_config: Callable[..., TerminalConfig],
+) -> None:
+    """取り出した行の一部のみに違反がある（異常系）。"""
     # 準備
     clone = tmp_path / "clone"
     write_files(
         clone,
         {
-            "project-index.yaml": SRC_ONLY_CONFIG,
-            "templates/files.schema.yaml": FILES_SCHEMA,
-            "src/files.yaml": "files: []\n",
+            "project-index.yaml": FLOWCHART_OUTSIDE_CONFIG,
+            "schemas/builtin-document.schema.yaml": BUILTIN_SCHEMA_FILE.read_text(encoding="utf-8"),
         },
     )
     terminal = make_terminal_config(clone=clone, sources=[])
@@ -144,4 +235,5 @@ def test_load_builtin_source_when_row_missing(
     # 検証
     assert served is None
     assert reason is not None
-    assert "files_guide" in reason
+    assert "documents[2].paths[0]" in reason
+    assert "../flowchart/*.yaml" in reason

@@ -24,9 +24,60 @@ tools:
 notes:
   接続: |-
     プラグインの `.mcp.json` が `alwaysLoad: true` で配る。`PROJECT_INDEX_PORT` の既定は 8786。
-    `/project-index:global-setup` が、端末の設定の `port` が既定と違うときだけ Claude Code の env に `PROJECT_INDEX_PORT` を記載する。
+    `/project-index:global-setup` が、端末の設定の `port` が既定と違うときだけ Claude Code の env に `PROJECT_INDEX_PORT` を記載し、既定に戻したときは除く。
     `.mcp.json` の `${PROJECT_INDEX_PORT}` は、シェルに同じ環境変数があればその値で展開する。
     呼び出しの `cwd`・`session_id`・`agent_id` は、PreToolUse のフックが入れる。
+  ツールの種類: |-
+    読み取りのツール（`describe`・`search_docs`・`trace_related`・`list_changes`・`list_match_words`）は `readOnlyHint: true` を持ち、並列に呼び出せる。
+    `write_docs` は `destructiveHint: false`、`delete_docs` は `destructiveHint: true` を持つ。
+  共通の引数: |-
+    どのツールも全ての配信元で共通で、対象の配信元は引数 `source` で指す。
+    次の引数は、持つツールの間で意味が同じである。型・既定・制限はツールごとのインターフェース定義に記載する。
+    ツールが持たない引数は無視する。`operations[]` など、引数の中のオブジェクトが持たないキーは引数の誤りにする。
+
+    <!-- table: {"kind": "data"} -->
+
+    | 引数 | 持つツール | 省略したとき・指定できないとき |
+    | --- | --- | --- |
+    | `source` | 全て | 省略すると作業中の配信元。`describe` は配信元の一覧を返却し、`list_match_words` は省略できない。`search_docs`・`list_changes` は配列か `*` も受ける |
+    | `ref` | `search_docs`・`trace_related` | 省略すると配信元の `default_ref`、作業中の配信元は作業ツリー。Git 管理外の配信元と `storage.type: disk` の配信元では指定できない |
+    | `worktree` | 全て | 省略すると、`cwd` がワークツリーの中ならそのワークツリー。`storage.type: disk` の配信元では指定できない |
+    | `format` | 読み取りのツール | 省略すると `markdown` |
+    | `cwd`・`session_id`・`agent_id` | `cwd` は全て。`session_id`・`agent_id` は `search_docs`・`trace_related`・`list_changes`・`write_docs` | フックが入れるため、エージェントは指定しない |
+    | `outside_scope` | `describe`・`search_docs`・`trace_related`・`list_changes` | 省略すると、作業範囲の外の配信元を参照しない |
+    | `include_excluded` | `search_docs`・`trace_related`・`list_changes`・`list_match_words` | 省略すると、`documents[].search_exclude` に該当する文書を除く |
+
+    <!-- /table -->
+  返却の形式: |-
+    `format: markdown` は text のみを返却し、`format: json` は structuredContent と text に同じ JSON を入れる。
+    `write_docs`・`delete_docs` は `format` を持たず、常に JSON を返却する。
+
+    | 返却するもの | `markdown` | `json` |
+    | --- | --- | --- |
+    | 一覧・件数・集計 | 先頭に総件数を記載した Markdown の表 | 行の配列と総件数を持つオブジェクト |
+    | 本文 | 文書ごとに `<document>` で包む。YAML の文書は YAML、Markdown の文書は Markdown のまま | 文書のオブジェクトの配列 |
+    | 差分 | git と同じ `+`・`-` の行。`view: full` は文書ごとに `<document>` で包む | 変わったキーと前後の値 |
+  文書の場所と範囲: |-
+    `search_docs`・`trace_related`・`list_changes` は、返却した文書ごとに場所（`path`）と範囲（`scope`）を付ける。
+    `markdown` は `<document>` の属性、`json` は各項目の直下に記載する。
+    rule-inject がこの 2 つの値で文書を既読にするため、3 つのツールで同じ決め方にする。
+    決め方は [文書の検索](id:IF-2) の制約「範囲の決め方」と、ツールごとのレスポンスに記載する。
+  会話ごとの返却: |-
+    サーバーは会話キー（`session_id`・`agent_id`）ごとに、返却した文書の ID とハッシュを記録する。
+    同じバージョンの本文（`search_docs`）と、関連の相手の名前・概要文（`trace_related`）は、2 回目から `（この会話で返却済み）` にする。
+    `repeat_seen: true` で再取得できる。
+    記録は、`/clear`・圧縮の後に [セッションの開始](id:IF-21) が削除する。
+  エラーの形式: |-
+    エラーは `isError: true` のツールの結果にし、text に次の順で記載する。
+
+    1. `{エラー名}: {内容}`
+    2. 違反のパス・候補などの詳細（YAML）
+    3. 次の手（箇条書き）
+
+    引数の検証に strict tool use は使用せず、サーバーが検証して `InvalidArgumentError` を返却する。
+    端末の設定に無い配信元の ID を `source` に指定すると、どのツールも `UnknownSourceError` を返却する。
+    ほかのエラーでない例外（`GitError` など）で処理を終えられないと、どのツールも `UnexpectedError: {例外の型}: {内容}` を返却し、例外のトレースバックをサーバーのログに残す。
+    ほかのエラーの発生条件は、ツールごとのインターフェース定義の例外に記載する。
 refs:
   - to: IF-20
     type: references

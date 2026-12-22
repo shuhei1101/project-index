@@ -1,0 +1,57 @@
+$ # TP-1 の TL-2 の run_runner（文書から取り出したコマンド）
+run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="tests/integration/server/test_write_nav.py" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+  # 上限の 2040 秒は、workflow の timeout-minutes（29 分）に、ランナーの割り当てを待つ 5 分を加えた値
+  end=$(($(date +%s) + 2040))
+  while :; do
+    left=$((end - $(date +%s)))
+    timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+    result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+    case "$result" in completed*) break ;; esac
+    if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 2040 秒で終わりません" >&2; exit 1; fi
+    sleep 30
+  done
+  dir="/tmp/test-log-$run_id"
+  n=0
+  until rm -rf "$dir" && timeout -k 30 120 gh run download "$run_id" -n test-log -D "$dir"; do
+    n=$((n+1))
+    if [ $n -ge 3 ]; then break; fi
+    sleep 30
+  done
+  if [ $n -lt 3 ]; then
+    cat "$dir/test.log" || exit 1
+  else
+    log=$(timeout -k 30 120 gh run view "$run_id" --log-failed)
+    if [ -z "$log" ]; then echo "実行 $run_id のログを取得できません" >&2; exit 1; fi
+    printf '%s\n' "$log"
+  fi
+  [ "$result" = "completed success" ]
+)
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 8 items
+
+tests/integration/server/test_write_nav.py::test_normal PASSED           [ 12%]
+tests/integration/server/test_write_nav.py::test_normal_when_filter_matches_nothing PASSED [ 25%]
+tests/integration/server/test_write_nav.py::test_error_when_nav_invalid PASSED [ 37%]
+tests/integration/server/test_write_nav.py::test_error_when_tab_missing PASSED [ 50%]
+tests/integration/server/test_write_nav.py::test_error_when_config_missing PASSED [ 62%]
+tests/integration/server/test_write_nav.py::test_error_when_config_unparsable PASSED [ 75%]
+tests/integration/server/test_write_nav.py::test_error_when_item_not_group PASSED [ 87%]
+tests/integration/server/test_write_nav.py::test_normal_when_group_by_folder PASSED [100%]
+
+============================== 8 passed in 1.92s ===============================
+終了コード: 0
+
+# gh の呼び出しの記録（最初の gh run watch を 5 秒で停止させた）
+02:54:15 gh workflow run test.yml --ref fix/test-procedure/resume-run-watch -f layer=integration -f paths=tests/integration/server/test_write_nav.py
+02:54:17 gh api repos/{owner}/{repo}/actions/runs/51128861807?exclude_pull_requests=true
+02:54:18 gh run watch 51128861807 --interval 30 --exit-status
+02:54:23 watch を 5 秒で停止
+02:54:23 gh run view 51128861807 --json status,conclusion --jq .status + " " + .conclusion
+02:54:52 gh run watch 51128861807 --interval 30 --exit-status
+02:54:53 gh run view 51128861807 --json status,conclusion --jq .status + " " + .conclusion
+02:54:52 gh run download 51128861807 -n test-log -D /tmp/test-log-51128861807

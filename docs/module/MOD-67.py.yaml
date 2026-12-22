@@ -610,7 +610,7 @@ data_models:
     usecase: 直コミット
     role: 設定
     summary: 端末の設定の `sources[].direct_commit`
-    description: '`pydantic.BaseModel`（`extra="forbid"`）。キーの意味はガイド『設定』の端末の設定の `sources[].direct_commit`。端末の設定のファイルの行と、端末の設定の API の要求（`sources[].direct_commit`・`source.direct_commit`）の構造で、JSON のキーも snake_case のまま。取得の応答は『応答の直コミットを呼べる作業場所』（`SettingsSourceDirectCommit`）にして返却する'
+    description: '`pydantic.BaseModel`（`extra="forbid"`）。キーの意味は[設定: 索引のサーバー](id:CFG-1)の端末の設定の `sources[].direct_commit`。端末の設定のファイルの行と、端末の設定の API の要求（`sources[].direct_commit`・`source.direct_commit`）の構造で、JSON のキーも snake_case のまま。取得の応答は『応答の直コミットを呼べる作業場所』（`SettingsSourceDirectCommit`）にして返却する'
     properties:
       - name: scope
         title: 呼べる作業場所

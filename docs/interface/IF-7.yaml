@@ -735,6 +735,7 @@ exceptions:
     notes: クローン本体のパス（配信元の設定をワークツリーから読んでいても、ワークツリーの親のクローン本体）と、`worktree` でワークツリーを指すことを添える
   - name: DeleteNotAllowedError
     condition: 'Git 管理外の配信元か `storage.type: disk` の配信元で、種類の `documents[].writable` が削除を許していない'
+    notes: 種類の ID と、削除を許すキー `documents[].writable` を添える
   - name: DocumentNotFoundError
     condition: '`targets[].id` の文書が無い'
     notes: 見つからなかった ID と近い ID の候補を添える

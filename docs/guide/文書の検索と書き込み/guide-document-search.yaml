@@ -1,0 +1,120 @@
+id: guide-document-search
+kind: guide
+name: 文書を検索・参照する
+description: Claude Code に依頼して、配信元の文書をタグ・種類・本文の単語で検索し、関連と変更をたどる手順と、依頼の例・結果を絞る方法を示し、規約や設計書を探す際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: Claude Code に依頼して、配信元の規約・設計書・ソースコードを検索し、必要な部分を参照します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "検索で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        server[Project Index のサーバー]
+        sources[(配信元の文書)]
+      end
+
+      admin([配信元の管理者])
+
+      user -->|依頼する| cc
+      cc -->|条件を指定して検索する| server
+      server -->|参照する| sources
+      server -->|文書を返却する| cc
+      sources ---|管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 検索では、名前・概要文・タグなどのメタデータと、本文を条件にできる
+    - 配信元を指定しない場合は、作業場所を含む配信元を検索する
+prerequisites:
+  - item: 配信元
+    description: 登録してある（[フォルダを配信元に登録する](id:guide-source-register)）
+  - item: 作業場所
+    description: 配信元の参照を許可してある（[配信元を使用できる作業場所を設定する](id:guide-source-scope)）
+steps:
+  - body: |-
+      使用できる配信元と、文書の種類を確認する。
+
+      ```text
+      project-index で、使用できる配信元と、配信元 sample の種類を示してください
+      ```
+  - body: |-
+      使用されているタグを確認する。
+
+      ```text
+      project-index で、配信元 sample のタグを件数つきで一覧にしてください
+      ```
+  - body: |-
+      条件を指定して検索する。
+
+      ```text
+      project-index で、タグが topic:認証 で、本文に「有効期限」を含む文書を一覧にしてください
+      ```
+  - body: |-
+      一覧から選んだ文書の本文を参照し、目的の記述があることを確認する。
+
+      ```text
+      IF-3 の本文を参照し、有効期限の決まりを説明してください
+      ```
+tips:
+  - title: 目的とツールの対応
+    body: |-
+      | 目的 | ツール |
+      | --- | --- |
+      | 配信元と種類を確認する | [describe](id:IF-1) |
+      | 検索・参照・集計をする | [search_docs](id:IF-2) |
+      | 設計書とコードの関連をたどる | [trace_related](id:IF-3) |
+      | 変更された文書を確認する | [list_changes](id:IF-4) |
+      | 用語の照合に使用する単語を取得する | [list_match_words](id:IF-5) |
+
+      引数・上限・エラーは、リンク先の設計書を参照してください。
+  - title: 依頼の例
+    body: |-
+      | 目的 | 依頼 |
+      | --- | --- |
+      | 全ての配信元から検索する | `全ての配信元から、命名の規約を検索してください` |
+      | 一致した行の前後のみを参照する | `「有効期限」を含む行を、前後 2 行つきで示してください` |
+      | 長い文書の一部を参照する | `README.md の「導入」のセクションのみを示してください` |
+      | 一致した行が多い順に並べる | `「認証」を含む文書を、一致した行の数が多い順に示してください` |
+      | 設計書を実装するコードを確認する | `IF-3 を実装するコードと、そのテストをたどってください` |
+      | 前回参照した後の変更を確認する | `前回参照した後に変わった文書を示してください` |
+      | 単語が追加された変更を特定する | `「有効期限」が追加されたコミットと文書を示してください` |
+  - title: 同じ文書が省略される場合
+    body: |-
+      同じ会話で参照した文書は、内容が変わるまで本文が省略されます。
+      もう一度本文が必要な場合は、「返却済みの文書も再取得してください」と依頼してください。
+  - title: 検索から除外されている文書を参照する
+    body: |-
+      配信元の設定によって、無効にした文書などが検索結果から除外される場合があります。
+      除外した件数は、結果に表示されます。
+      参照する場合は、「除外された文書も含めてください」と依頼してください。
+troubleshooting:
+  - problem: 検索結果が 0 件になる
+    solution: 条件が狭いか、作業場所と別の配信元にある。使用されているタグを確認して条件を変更するか、配信元を指定する
+  - problem: '`WorktreeLoadingError` が表示される'
+    solution: ワークツリーを初めて読み込む処理が続いている。導入・更新の直後など、解析結果がまだ保存されていない場合に発生しやすい。時間を空けて、もう一度依頼する
+  - problem: 本文の途中に「残り」の文字数が表示される
+    solution: 文字数の上限で省略されている。セクションか行の範囲を指定して依頼する
+tags:
+  - name: scope:使い方
+  - name: topic:文書
+  - name: topic:検索
+    main: true
+  - name: topic:文書のMCP
+  - name: topic:関連
+  - name: topic:変更
+  - name: topic:タグ
+  - name: topic:用語
+  - name: topic:本文
+  - name: tool:claude-code
+  - name: tool:mcp
+  - name: action:検索
+  - name: action:絞り込み

@@ -221,6 +221,7 @@ exceptions:
     notes: '`isError: true`'
   - name: ConverterNotDefinedError
     condition: '`file` の文書の種類が `converters[]` を指さない'
+    notes: 変換しない種類の値は、[文書の取得](id:IF-25) で確認する
   - name: ConvertScriptError
     condition: 変換スクリプトが 0 以外で終わった、または `script_timeout_sec` を超えた
     notes: '`isError: true` で終了コードと stderr を返す'

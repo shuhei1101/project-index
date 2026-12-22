@@ -1,0 +1,173 @@
+id: guide-source-register-manual
+kind: guide
+name: 配信元を手動で登録する
+description: 配信元の設定と端末の設定を自分で記載して文書を配信する手順と、Git リポジトリで参照されるブランチ・設定を分ける方法を示し、YAML の文書を独自のスキーマで配信する際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: 配信元の設定と端末の設定を記載し、独自のスキーマを持つ YAML の文書を配信します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "手動の登録で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        config[(配信元の設定<br>project-index.yaml)]
+        docs[(文書とスキーマ)]
+        settings[(端末の設定)]
+        server[Project Index のサーバー]
+        cc[Claude Code]
+      end
+
+      admin([配信元の管理者])
+
+      user -->|記載する| config
+      user -->|記載する| settings
+      settings -->|指定する| config
+      server -->|読み込む| settings
+      server -->|配信する| docs
+      cc -->|検索する| server
+      config ---|管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 配信元の設定には、配信する文書の範囲とスキーマを記載する
+    - 端末の設定には、配信元の設定を指すパスと、使用できる作業場所を記載する
+prerequisites:
+  - item: Project Index
+    description: 導入してある（[Project Index を導入する](id:guide-setup-install)）
+  - item: 文書のスキーマ
+    description: 配信する文書の JSON Schema が、配信元のフォルダにある
+steps:
+  - body: |-
+      配信元のフォルダに `project-index.yaml` を作成し、配信する文書を `documents[]` に記載する。
+
+      ```yaml
+      version: "3"
+      name: knowledge
+      description: どのプロジェクトでも使用するコーディング規約
+      documents:
+        - id: rules
+          paths: [docs/rule/*.yaml]
+          title: 規約
+          schema: schemas/rule.schema.yaml
+      ```
+  - body: Git リポジトリの場合は、`project-index.yaml` とスキーマを `default_ref` のブランチ（既定は `develop`）へコミットする。
+  - body: |-
+      設定に違反が無いことを確認する。
+
+      ```text
+      project-index-admin の check_project で /home/me/repo/knowledge を検査してください
+      ```
+  - body: |-
+      端末の設定 `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml` で、`sources[]` に配信元の行を追加する。
+
+      ```yaml
+      sources:
+        - id: knowledge
+          config: /home/me/repo/knowledge/project-index.yaml
+          scope:
+            read: [/home/me/repo/sample/**]
+            write: [/home/me/repo/knowledge]
+      ```
+  - body: |-
+      設定を反映し、配信元の一覧に `knowledge` が表示されることを確認する。
+
+      ```text
+      project-index-admin の reload で設定を読み込み、status で配信元 knowledge の状態を確認してください
+      ```
+tips:
+  - title: Git リポジトリで参照されるブランチ
+    body: |-
+      端末の設定にある `config` には、ワークツリーではなく、クローン本体の `project-index.yaml` を指定してください。
+
+      | 参照するもの | 参照する場所 |
+      | --- | --- |
+      | 文書・設定・スキーマ・検査と変換のスクリプト | `default_ref` のブランチ。クローン本体が別のブランチでも変わらない |
+      | 作業中のワークツリーにある文書・設定・スクリプト | Claude Code の作業場所か、引数 `worktree` が指すワークツリー |
+
+      `default_ref` のブランチへマージした変更は、`reload` を呼び出さなくても反映されます。
+      ワークツリーを配置する既定の場所は `.claude/worktrees/*` で、`worktrees[]` で変更できます。
+      相対パスは、クローン本体の直下を基準にします。
+  - title: 端末ごとの設定を重ねる
+    body: |-
+      `config` に複数のファイルを並べると、順にマージします。
+      共通の設定をリポジトリに、端末ごとの設定を Git 管理外に配置できます。
+
+      ```yaml
+      config:
+        - /home/me/repo/knowledge/project-index.yaml
+        - /home/me/.config/project-index/knowledge.yaml
+      ```
+
+      `documents[]` などの表は `id` が同じ行を上書きし、ほかの配列は後から読み込んだ値で置き換えます。
+      先頭のファイルを配置したフォルダが、配信元のフォルダになります。
+
+      `.gitignore` で無視したファイル（`project-index.local.yaml` など）を先頭に配置すると、そのファイルのみをディスクから参照します。
+      無視していないファイルが `default_ref` のブランチに無い場合は、配信元を配信しません。
+  - title: 上のフォルダにある文書を配信する
+    body: |-
+      設定ファイルより上のフォルダにある文書は、`paths_base` で基準のフォルダを指定して配信します。
+      `documents[].paths` は基準のフォルダから、`schema` は設定ファイルのフォルダから、それぞれ相対パスで記載してください。
+
+      ```yaml
+      name: brain
+      paths_base: ../../..
+      documents:
+        - id: knowhow
+          paths: [docs/knowhow/*.yaml, content/shared/*.yaml]
+          schema: knowhow.schema.yaml
+      ```
+
+      基準のフォルダに指定できるのは、設定ファイルのフォルダより上で、リポジトリの直下までのフォルダです。
+      書き込める作業場所の既定は、設定ファイルのフォルダのままです。
+  - title: 列の名前が違う文書を検索できるようにする
+    body: |-
+      名前や概要文を別のキーに持つ文書は、`metadata` で対応を記載します。
+
+      ```yaml
+      metadata:
+        name: title
+        description: meta.summary
+        tags: tags[].name
+        main_tags: tags[main].name
+      search_exclude: {field: status, op: eq, values: [inactive]}
+      ```
+
+      `search_exclude` に該当する文書は、検索結果から除外されます。
+      書式と全てのキーは [設定: 索引のサーバー](id:CFG-1) を参照してください。
+  - title: サーバーを手動で起動する
+    body: |-
+      通常は、プラグインのフックがサーバーを起動します。
+      手動で起動する場合は、クローンのフォルダで次のコマンドを実行してください。
+
+      ```bash
+      .venv/bin/project-index serve
+      ```
+
+      配信している配信元の ID が、標準出力に表示されます。
+troubleshooting:
+  - problem: '`status` に配信元が表示されないか、`serving` にならない'
+    solution: キーの誤りがある。`status` に出た理由のとおり修正する（[設定の変更を確認する](id:guide-source-verify)）
+  - problem: 「{ブランチ} に {パス} がありません」と表示される
+    solution: 配信元の設定が `default_ref` のブランチに無い。コミットするか、`default_ref` を実際のブランチ名にする
+  - problem: '`paths_base` の違反が表示される'
+    solution: 基準のフォルダが、設定ファイルのフォルダより下か横、またはリポジトリの外を指している。設定ファイルのフォルダより上のフォルダを指定する
+tags:
+  - name: scope:使い方
+  - name: topic:配信元
+    main: true
+  - name: topic:設定
+  - name: topic:端末の設定
+  - name: topic:スキーマ
+  - name: topic:リビジョン
+  - name: topic:ワークツリー
+  - name: topic:フォルダ
+  - name: tool:git
+  - name: action:登録
+  - name: action:配信

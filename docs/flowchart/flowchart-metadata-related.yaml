@@ -1,0 +1,76 @@
+id: flowchart-metadata-related
+kind: flowchart
+name: 関連の候補 判定フローチャート
+description: 管理用の YAML の行に、tests・implements・see_also のどの関連の候補を付けるかを判定し、追加する行と、関連を持たない行に関連を付ける際に参照する。
+status: current
+visibility: internal
+rev: 1
+items:
+  - id: overview
+    name: 概要
+    body: |-
+      管理用の YAML の行に、tests・implements・see_also のどの関連の候補を付けるかを判定し、追加する行と、関連を持たない行に関連を付ける際に参照する。
+
+      `{clone}` は端末の設定の `clone`、`{path}` は配信元のフォルダ。
+  - id: metadata-related-flow-01
+    group: 関連の候補 判定フローチャート
+    name: 判定フロー
+    body: |-
+      <!-- map: {"title": "関連の候補"} -->
+
+      ```mermaid
+      flowchart TB
+        start(("管理用の YAML の行に、関連の候補を付けたい"))
+        q1{"行がテストのファイルで、同じ名前のコードが範囲にあるか"}
+        q2{"行がコードで、実装のパスを持つ設計書のキーの値がそのパスと一致するか"}
+        q3{"links の出力で、行を指す設計書があるか"}
+        q4{"行を指す設計書は、実装のパスを持つ種類か"}
+        q5{"行はコードか"}
+        q6{"links の出力で、行の文書が配信元の文書を指すか"}
+        a1["そのコードを指す tests を付ける"]
+        a2["その設計書を指す implements を付ける"]
+        a3["行を指す設計書への implements を付ける"]
+        a4["行を指す設計書への see_also を付ける"]
+        a5["指す先の文書への see_also を付ける"]
+        r1(["付けた候補を行の案にする"])
+        start --> q1
+        q1 -->|YES| a1
+        q1 -->|NO| q2
+        a1 --> q2
+        q2 -->|YES| a2
+        q2 -->|NO| q3
+        a2 --> q3
+        q3 -->|YES| q4
+        q3 -->|NO| q6
+        q4 -->|YES| q5
+        q4 -->|NO| a4
+        q5 -->|YES| a3
+        q5 -->|NO| q6
+        a3 --> q6
+        a4 --> q6
+        q6 -->|YES| a5
+        q6 -->|NO| r1
+        a5 --> r1
+      ```
+
+      <!-- map-data: {"version": 1, "notes": {"q1": {"annotations": ["metadata-related-n1"]}, "q2": {"annotations": ["metadata-related-n2"]}, "q3": {"annotations": ["metadata-related-n3"]}, "a1": {"annotations": ["metadata-related-n4"]}, "r1": {"annotations": ["metadata-related-n5"]}}} -->
+
+      <!-- /map -->
+
+      ※[metadata-related-n1]: 同じ名前のコード: テストのファイル名から `test_` の接頭辞（`_test`・`.test` の接尾辞）を除いた名前のコード
+
+      ※[metadata-related-n2]: 実装のパスを持つ設計書: 配信元の登録で聞いた、実装のパスを持つ設計書の種類とキーの文書を `search_docs`（`filter` は `kind`、`format: json`）で引く。聞いていないときは、YAML の文書の行の種類のうち、値が範囲のファイルのパスに一致するキーを持つ種類とそのキーにする。種類とキーが無しなら、この判定は NO にする
+
+      ※[metadata-related-n3]: links の出力: `{clone}/.venv/bin/python -m project_index links --root {path} --paths {配信元の範囲の glob}` の出力（指す側のファイルごとの `targets`）
+
+      ※[metadata-related-n4]: tests の `to`: 文書の ID で、指すコードの配信元の直下からの拡張子付きのパス
+
+      ※[metadata-related-n5]: 行の案: 候補は全て管理用の YAML の行の側に付ける。設計書 → コードの向きの関連は付けない
+tags:
+  - name: topic:関連
+    main: true
+  - name: topic:判定フローチャート
+  - name: topic:メタデータ
+  - name: topic:yaml
+  - name: action:判定
+  - name: action:付与

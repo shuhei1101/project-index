@@ -17,13 +17,13 @@ content_types:
     summary: project-index の AI Monitor の設計書（YAML）
   - name: guide_doc
     group: role
-    summary: 公開ドキュメントの Markdown
+    summary: 機能ごとの手順書（YAML）と変更履歴の Markdown
   - name: pr_doc
     group: role
     summary: 作業 PR ごとの計画書・テスト結果・反映作業
   - name: index
     group: role
-    summary: フォルダの目次の原本と、公開する文書を持つフォルダで、そこから生成した README.mark.md
+    summary: フォルダの目次の原本
   - name: file_list
     group: role
     summary: YAML でないファイルの名前・概要文・タグ・関連の一覧（files.yaml）
@@ -66,9 +66,6 @@ content_types:
   - name: plugin
     group: feature
     summary: プラグイン project-index
-  - name: pages
-    group: feature
-    summary: 公開ドキュメントの GitHub Pages への配信
   - name: api_schema
     group: role
     summary: 読み取り API・端末の設定の API・書き込みの API の OpenAPI
@@ -108,32 +105,15 @@ entries:
         name: index.yaml
         contents: '`docs/` の目次の原本'
         content_types: [index]
-      - type: file
-        name: _config.yml
-        contents: GitHub Pages の Jekyll の設定（Pages に出さないフォルダ・目次の URL）
-        content_types: [tool_config, pages]
-      - type: folder
-        name: _theme
-        contents: Pages のテーマのデータ
-        children:
-          - type: folder
-            name: _data
-            contents: Pages のナビゲーション（`nav.project.yml`）
-            content_types: [pages]
-            generated_from:
-              path: docs/guide/files.yml
-              command: CMD-1#categories[ビルド・生成]
-          - type: file
-            name: files.yml
-            contents: '`_data/` の管理用の YAML'
-            content_types:
-              - file_list
-              - pages
       - type: folder
         name: agent-flow
-        contents: スキルのエージェントフロー
+        contents: スキルのエージェントフローと、スキルが取得して進める手順のエージェントフロー
         content_types: [design_doc]
-        naming: ['skill-{スキルの名前}.yaml', index.yaml]
+        naming:
+          - skill-{スキルの名前}.yaml
+          - register-{登録するもの}.yaml
+          - review-{見直すもの}.yaml
+          - index.yaml
         id_root: true
       - type: folder
         name: architecture
@@ -220,13 +200,20 @@ entries:
           - index.yaml
       - type: folder
         name: guide
-        contents: 公開ドキュメントの Markdown と、その管理用の YAML（`files.yml`）・目次（`index.yaml`・`README.mark.md`）
-        content_types: [guide_doc, pages]
+        contents: 公開ドキュメント。機能ごとのフォルダの手順書と、変更履歴とその管理用の YAML（`files.yml`）・目次（`index.yaml`）
+        content_types: [guide_doc]
         naming:
-          - '{page}.md'
+          - 変更履歴.md
           - files.yml
           - index.yaml
-          - README.mark.md
+        children:
+          - type: folder
+            name: '{feature}'
+            contents: 機能 1 つの手順書と目次。サイドバーのグループ 1 つになる
+            content_types: [guide_doc]
+            naming:
+              - guide-{operation}.yaml
+              - index.yaml
       - type: folder
         name: pr
         contents: 作業 PR ごとの PR ドキュメント
@@ -245,14 +232,12 @@ entries:
               - pr_doc
       - type: folder
         name: glossary
-        contents: 用語集と、目次（`index.yaml`・`README.mark.md`）・目次の管理用の YAML（`files.yml`）
+        contents: 用語集と目次
         content_types:
           - glossary
         naming:
           - GLO-{n}.yaml
           - index.yaml
-          - README.mark.md
-          - files.yml
       - type: folder
         name: data
         contents: データの構造
@@ -268,6 +253,14 @@ entries:
           - design_doc
         naming:
           - ER-{n}.yaml
+          - index.yaml
+      - type: folder
+        name: flowchart
+        contents: メタデータの付与・文書の新規作成と修正・配信元の設定の行の判定フローチャート
+        content_types:
+          - design_doc
+        naming:
+          - flowchart-{判定するもの}.yaml
           - index.yaml
   - type: folder
     name: plugins
@@ -308,7 +301,7 @@ entries:
                   - SKILL.md
   - type: folder
     name: schemas
-    contents: 配信元へ配る設定のスキーマ（配信元の設定・プロンプトファイル・プロンプトのスキーマが `$ref` で指す共通の型）と、読み取り API・端末の設定の API・書き込みの API の OpenAPI
+    contents: 配信元へ配る設定のスキーマ（配信元の設定・プロンプトファイル・プロンプトのスキーマが `$ref` で指す共通の型）と、組み込みの配信元の文書のスキーマ、読み取り API・端末の設定の API・書き込みの API の OpenAPI
     content_types: [config_schema]
     naming:
       - '{name}.schema.yaml'
@@ -337,6 +330,12 @@ entries:
           - config_schema
           - server
       - type: file
+        name: builtin-document.schema.yaml
+        contents: 組み込みの配信元の手順書・エージェントフロー・判定フローチャートの行に差し替えるスキーマ（`id` のみを必須にする）
+        content_types:
+          - design_schema
+          - server
+      - type: file
         name: files.yaml
         contents: '`schemas/` のスキーマの管理用の YAML'
         content_types:
@@ -350,6 +349,12 @@ entries:
         generated_from:
           path: src/project_index/server/openapi.py
           command: CMD-1#categories[ビルド・生成]
+  - type: folder
+    name: scripts
+    contents: 配信元 project-index の変換のスクリプト（文書の YAML を Markdown にする）
+    content_types: [source]
+    naming:
+      - '{kind}_markdown.py'
   - type: folder
     name: src
     contents: コード（src レイアウトのため、パッケージ 1 つと管理用の YAML だけを配置する）
@@ -393,7 +398,7 @@ entries:
           - plugin
   - type: folder
     name: tests
-    contents: 索引のサーバーとプラグインのフックの単体テスト（`unit/`）・結合テスト（`integration/`）と、その管理用の YAML（`files.yaml`）・共通の fixture（`conftest.py`）
+    contents: 索引のサーバー・プラグインのフック・変換のスクリプトの単体テスト（`unit/`）・結合テスト（`integration/`）と、その管理用の YAML（`files.yaml`）・共通の fixture（`conftest.py`）
     content_types: [test]
     convention: python-testing-layers
   - type: folder
@@ -463,7 +468,7 @@ entries:
           - file_list
   - type: file
     name: files.yaml
-    contents: 直下と `docs/` の直下のファイル（設定の YAML を含む）の管理用の YAML
+    contents: 直下と `scripts/` のファイル（設定の YAML を含む）の管理用の YAML
     content_types:
       - file_list
   - type: file
@@ -523,5 +528,4 @@ refs:
     when: テストのフォルダを追加・移動するときに、テストの層と実行方法を確認する。
 notes:
   Git で管理する生成物: |-
-    `docs/guide/`・`docs/glossary/` の `README.mark.md` と `docs/_theme/_data/nav.project.yml` は Pages で目次として表示するため、生成物でも Git で管理する。
     `schemas/project-index.schema.json` は配信元の 1 行目の `$schema` が raw の URL で指すため、生成物でも Git で管理する。

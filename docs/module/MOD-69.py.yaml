@@ -604,7 +604,7 @@ classes:
           - name: test_source_registry_load_when_builtin
             case: 正常
             summary: 読み込みで組み込みの配信元を作る
-            condition: '`sources: []` で `clone` にガイドの行を持つ一時フォルダの端末の設定で `load`、続けて id `project-index` の行を追加した端末の設定で `reload`'
+            condition: '`sources: []` で `clone` に `guide`・`agent_flow`・`flowchart` の行を持つ一時フォルダの端末の設定で `load`、続けて id `project-index` の行を追加した端末の設定で `reload`'
             mock: なし（一時フォルダ）
             expected: '`load` の後は `docs_served` に `project-index`（`builtin` が真）があり `served` は空。`reload` の後は `_builtin` が `None`'
 constants:

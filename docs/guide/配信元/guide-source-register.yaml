@@ -1,0 +1,124 @@
+id: guide-source-register
+kind: guide
+name: フォルダを配信元に登録する
+description: スキルでフォルダを配信元として登録し、ファイルの名前・概要文・タグを付けて検索できるようにする手順と、2 回目以降の見直しを示し、検索するフォルダを追加・見直しする際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: スキルでフォルダを Project Index の配信元として登録し、Claude Code から検索・参照できるようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "登録で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        folder[(配信元のフォルダ<br>文書と管理用の YAML)]
+        settings[(端末の設定)]
+        server[Project Index のサーバー]
+      end
+
+      admin([配信元の管理者])
+
+      user -->|質問に回答する| cc
+      cc -->|名前・概要文・タグを記載する| folder
+      cc -->|配信元の行を追加する| settings
+      server -->|読み込む| settings
+      server -->|文書を配信する| folder
+      folder ---|文書を管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 配信元は、配信元の設定（`project-index.yaml`）を配置したフォルダ 1 つである
+    - ソースコードなど YAML でない文書の名前・概要文・タグは、管理用の YAML（`files.yaml`）に記載する
+    - 書き換える内容は記載の前に表で示し、断ると何も書き換えない
+prerequisites:
+  - item: Project Index
+    description: 導入してあり、サーバーが起動している（[Project Index を導入する](id:guide-setup-install)）
+steps:
+  - body: |-
+      登録するフォルダを指定して、スキルを実行する。
+      省略すると、今の作業場所が対象になる。
+
+      ```text
+      /project-index:setup /home/me/repo/sample
+      ```
+  - body: |-
+      運用の質問に回答する。
+      設定をコミットできるリポジトリでは「コミットする」、できないリポジトリでは「ローカル運用」を選択する。
+  - body: 書き込める作業場所・参照できる作業場所・検索できるようにするファイルの質問に回答する。
+  - body: 追加・削除・改名する行と、名前・概要文・タグ・関連の案を表で確認し、了承する。
+  - body: スキルの結果に、追加した配信元が表示され、違反が無いことを確認する。
+  - body: |-
+      登録した文書を検索できることを確認する。
+
+      ```text
+      project-index で、配信元 sample の文書を一覧にしてください
+      ```
+tips:
+  - title: 質問の既定値
+    body: |-
+      | 質問 | 既定値 |
+      | --- | --- |
+      | 運用 | コミットする |
+      | 書き込める作業場所 | 登録するフォルダ |
+      | 参照できる作業場所 | 登録するフォルダと、その配下 |
+      | 検索できるようにするファイル | 全てのファイル。`.git`・`node_modules`・`.claude/worktrees` の配下は除外する |
+      | Git が無視するファイルの除外 | 除外しない。`.env`・`.env.*` は除外する。コミットする運用の Git リポジトリでは、質問せずに除外する |
+      | 実装のパスを持つ設計書の種類とキー | 範囲のファイルをパスで指す種類とキー |
+
+      作業場所の指定は [配信元を使用できる作業場所を設定する](id:guide-source-scope)、ローカル運用は [コミットできないリポジトリを配信する](id:guide-source-local) を参照してください。
+  - title: 2 回目以降は見直しに使用する
+    body: |-
+      同じスキルをもう一度実行すると、範囲のファイルと管理用の YAML を照合します。
+
+      | 対象 | 案の内容 |
+      | --- | --- |
+      | 追加したファイル | 名前・概要文・タグ・関連を付けた行を追加する |
+      | 削除したファイル | 行を削除する |
+      | 改名したファイル | 行のパスのみを変更し、名前・概要文・タグは維持する |
+      | 前回の確認後に中身が変わったファイル | 今の値と新しい案を並べて示す |
+      | 似ている概要文・1 件のみに付くタグ・半数以上に付くタグ | 見直しの案を示す |
+
+      中身が変わっていないファイルは参照しません。
+  - title: 作業の途中で追加したファイル
+    body: |-
+      Claude Code が範囲のファイルを作成・削除・改名すると、管理用の YAML を修正する案内が表示され、そのまま修正されます。
+      スキルを再実行する必要はありません。
+  - title: スキルが追加で提案する設定
+    body: |-
+      - フォルダに `content/prompts/` がある場合、プロンプトを配信する行を追加する（[プロンプトを配信する](id:guide-source-prompt)）
+      - フォルダに `docs/pr/` がある場合、PR ドキュメントを配信する行を追加する
+      - alias-inject を使用している場合、alias-inject が参照する一覧に、配信元の設定を追加か修正する
+  - title: スキルが実行する手順
+    body: |-
+      スキルは、エージェントフロー [配信元を登録する手順](id:register-source) を取得して進めます。
+      名前・概要文・タグを付ける基準も、このエージェントフローから参照できます。
+troubleshooting:
+  - problem: スキルが違反を示して停止する
+    solution: 配信元の設定に誤りがある。端末の設定は書き換わっていない。表示されたキーのパスと理由のとおり `project-index.yaml` を修正し、もう一度実行する
+  - problem: スキルが `/project-index:global-setup` を案内して停止する
+    solution: 端末の設定が無いか、サーバーに接続できない。案内のとおりスキルを実行してから、もう一度登録する
+  - problem: スキルが Project Index の更新を案内して停止する
+    solution: サーバーかプラグインが古い。[Project Index を更新する](id:guide-setup-update) の手順で、両方を更新する
+  - problem: 登録したファイルが検索結果に無い
+    solution: バイナリ・空のファイル・名前が `*.local.*` のファイルは対象にならない。それ以外のファイルは、スキルを再実行して管理用の YAML に追加する
+tags:
+  - name: scope:使い方
+  - name: topic:配信元
+    main: true
+  - name: topic:スキル
+  - name: topic:管理
+  - name: topic:メタデータ
+  - name: topic:タグ
+  - name: topic:端末の設定
+  - name: topic:プロンプト
+  - name: tool:claude-code
+  - name: tool:alias-inject
+  - name: action:登録
+  - name: action:見直し

@@ -1113,14 +1113,14 @@ flows:
       - '`isError` ではない'
     test: test_normal_when_body_file_absent
   - name: 正常系（組み込みの配信元を参考に読む）
-    summary: '組み込みの配信元の手順のページを、`outside_scope: true` と `sections` で一部のセクションだけ返却する'
+    summary: '組み込みの配信元の基準の文書を、`outside_scope: true` と ID で必要な文書だけ返却する'
     setup:
       - name: Mock
         description: なし
       - name: 配信元
-        description: '`sources: []` で加わった組み込みの配信元 `project-index`（クローンのコピーの `docs/guide/` に、`## 仮のメタデータ` のセクションを持つ基準のページ）'
+        description: '`sources: []` で加わった組み込みの配信元 `project-index`（クローンのコピーの `docs/flowchart/` に、判定フローチャート `flowchart-metadata-draft`・`flowchart-metadata-related`・`flowchart-metadata-alias`）'
       - name: 入力
-        description: '`source: project-index`, `outside_scope: true`, `filter: id eq 基準のページ`, `view: full`, `sections: [仮のメタデータ]`。`cwd` はどの配信元にも該当しないフォルダ'
+        description: '`source: project-index`, `outside_scope: true`, `filter: id eq [flowchart-metadata-draft, flowchart-metadata-related]`, `view: full`。`cwd` はどの配信元にも該当しないフォルダ'
     flow: |-
       <!-- map: {"title": "正常系（組み込みの配信元を参考に読む）"} -->
 
@@ -1128,17 +1128,17 @@ flows:
       sequenceDiagram
         participant C as クライアント
         participant T as search_docs
-        participant ST as クローンの docs/guide/
+        participant ST as クローンの docs/flowchart/
 
-        C->>T: source: project-index, outside_scope: true, sections: [仮のメタデータ]
+        C->>T: source: project-index, outside_scope: true, filter（2 件の id）, view: full
         T->>T: scope が空で cwd が該当せず、outside_read が真
-        T-->>ST: ページを参照する
-        T-->>C: 作業範囲の外（参考）、そのセクションの本文
+        T-->>ST: 2 件の文書を参照する
+        T-->>C: 作業範囲の外（参考）、2 件の文書の全文
       ```
 
       <!-- /map -->
     expected:
-      - 先頭の行に「作業範囲の外（参考）」があり、`## 仮のメタデータ` のセクションの本文だけを返却する
+      - 先頭の行に「作業範囲の外（参考）」があり、指定した 2 件の文書の YAML の全文だけを、指定した順で返却する
       - '`outside_scope` を省くと、異常系（読めない配信元・SourceNotReadableError）と同じエラーで、`fix` が `outside_scope: true` を案内する'
       - '`source: *` に `outside_scope: true` を渡しても、組み込みの配信元の文書を返却しない'
     test: test_normal_when_builtin_source_read
@@ -2320,6 +2320,7 @@ exceptions:
     notes: 違反したキーのパスと理由を添える
   - name: WorktreeNotMatchedError
     condition: '`worktree` が配信元の `worktrees` に当たらない'
+    notes: 渡したパスと `worktrees` の値を添える
   - name: InvalidArgumentError
     condition: '知らない項目・型の合わない値を条件・並べ替え・`group_by` に渡した、束に `and`・`or`・`not` のキーを 2 つ以上持たせた、`@matches` を条件に使った、`sections` と `lines` を同時に渡した、`view: full` 以外で `sections`・`lines` を渡した、`lines` の `offset`・`limit` が 1 未満、`storage.type: disk` の配信元に `ref`・`worktree` を渡した、`@random` を `order_by` のほかのキーと並べた・`filter`・`group_by`・`fields` に指定した、`order_by` が `@random` でない呼び出しに `seed` を指定した、`seed` が範囲外、`exclude_seen: true` の続きの取得で除いた文書の集まりが 1 ページ目と違う'
     notes: 項目のパス・期待する型・実際の値と、`describe(source, kind)` でスキーマを見ることを添える
@@ -2327,7 +2328,7 @@ exceptions:
     condition: '`ref` を commit に解決できない'
   - name: WorktreeLoadingError
     condition: '`worktree` か `cwd` が指すワークツリーの読み込みが、端末の設定の `worktree_load_wait_sec` までに終了しなかった'
-    notes: ワークツリーのパスと、時間を空けて同じ呼び出しを送信することを添える。読み込みは止めずに続ける
+    notes: ワークツリーのパスと、時間を空けて同じ呼び出しを送信することを添える。読み込みは止めずに続ける。導入・更新の直後など、解析結果がまだ保存されていない場合に発生しやすい
   - name: UnexpectedError
     condition: '`ProjectIndexError` でない例外（`GitError` など）で処理を終了できなかった'
     notes: 例外の型と内容を返却する。サーバーのログには例外のトレースバックを残す
@@ -2339,6 +2340,7 @@ constraints:
     constraint: '`limit` は最大 100'
   - item: 文字数
     constraint: '`max_chars` は最大 40,000。達したら `truncated` と `next_cursor` を返す'
+    notes: '打ち切ったときは、`notes` で `cursor` を指定して続きを取得するか、`fields` を絞るか `view: ids` で再取得することを案内する'
   - item: 注釈
     constraint: '`readOnlyHint: true`'
   - item: 引数の検証
@@ -2446,6 +2448,9 @@ constraints:
     constraint: 配信元の `default_ref` が進んで組み立て直した場合は、その配信元の読み込み済みの内容のみを破棄する。ほかの配信元のワークツリーの読み込みは保持したままにし、次の呼び出しで再度読み込まない
   - item: ワークツリーのスキーマの反映
     constraint: ワークツリーで、種類のスキーマの `$ref` の参照先のファイルのみを変更した場合も、次の呼び出しで変更後のスキーマを使用する。ほかの配信元の変更による破棄に依存しない
+  - item: 作成日時と更新日時
+    constraint: メタデータの `created`・`updated` は、Git の配信元ではそのファイルの最初と最後のコミットの日時、コミットの日時が無ければ文書の `created`・`updated` の値の順に決める。どちらも無ければ空にし、並べ替えでは末尾に並べる
+    notes: 'Git 管理外の配信元と `storage.type: disk` の配信元の値は、[文書の書き込み](id:IF-6) の制約「日時の付与」で付ける'
 refs:
   - to: SC-6
     item: scenarios[正常シナリオ]

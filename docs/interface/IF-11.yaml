@@ -462,7 +462,7 @@ exceptions:
   - name: なし（正常終了）
     condition: 新しい commit が無く起動した commit とクローンの HEAD が同じ、または依存を入れ直せた
   - name: UpdateFailedError
-    condition: '`git pull --ff-only` か `uv sync` が 0 以外で終わった'
+    condition: '`git pull --ff-only`・`uv sync`・`migrate --plan` のどれかが 0 以外で終わったか、300 秒で打ち切った'
     notes: '`isError: true` で失敗したコマンドと stderr を返す。再起動しない'
   - name: RestartInProgressError
     condition: 再起動か更新がまだ終わっていない

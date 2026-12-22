@@ -16,7 +16,7 @@ layers:
       ```bash
       uv run pytest tests/unit/
       ```
-    description: pytest で実行する。プロセスの外のもの（ネットワーク・常駐のサーバー）に依存しない。モジュールの行数（`test_module_lines.py`）と設計書との一致（`test_module_docs.py`）と、配置した OpenAPI との一致（`test_openapi.py`）の検査もこの層で実行する。
+    description: pytest で実行する。プロセスの外のもの（ネットワーク・常駐のサーバー）に依存しない。モジュールの行数（`test_module_lines.py`）と設計書との一致（`test_module_docs.py`）と、配置した OpenAPI との一致（`test_openapi.py`）の検査もこの層で実行する。`scripts/` のスクリプトのテスト（`tests/unit/scripts/`）は、`pyproject.toml` の `pythonpath` でスクリプトをモジュールとして import する。
     prerequisites:
       - 外部依存なし
     run_one:
@@ -29,7 +29,33 @@ layers:
     location: runner
     run_runner: |-
       ```bash
-      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --interval 30 --exit-status > /dev/null || rc=1; if gh run download "$run_id" -n test-log -D "/tmp/test-log-$run_id"; then cat "/tmp/test-log-$run_id/test.log"; else gh run view "$run_id" --log-failed; fi; exit $rc)
+      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+        # 上限の 600 秒は、workflow の timeout-minutes（5 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        end=$(($(date +%s) + 600))
+        while :; do
+          left=$((end - $(date +%s)))
+          timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+          result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+          case "$result" in completed*) break ;; esac
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 600 秒で終わりません" >&2; exit 1; fi
+          sleep 30
+        done
+        dir="/tmp/test-log-$run_id"
+        n=0
+        until rm -rf "$dir" && timeout -k 30 120 gh run download "$run_id" -n test-log -D "$dir"; do
+          n=$((n+1))
+          if [ $n -ge 3 ]; then break; fi
+          sleep 30
+        done
+        if [ $n -lt 3 ]; then
+          cat "$dir/test.log" || exit 1
+        else
+          log=$(timeout -k 30 120 gh run view "$run_id" --log-failed)
+          if [ -z "$log" ]; then echo "実行 $run_id のログを取得できません" >&2; exit 1; fi
+          printf '%s\n' "$log"
+        fi
+        [ "$result" = "completed success" ]
+      )
       ```
   - id: TL-2
     name: 結合テスト（バック）
@@ -53,7 +79,33 @@ layers:
     location: runner
     run_runner: |-
       ```bash
-      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="{結合テストのパス}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --interval 30 --exit-status > /dev/null || rc=1; if gh run download "$run_id" -n test-log -D "/tmp/test-log-$run_id"; then cat "/tmp/test-log-$run_id/test.log"; else gh run view "$run_id" --log-failed; fi; exit $rc)
+      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="{結合テストのパス}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+        # 上限の 2040 秒は、workflow の timeout-minutes（29 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        end=$(($(date +%s) + 2040))
+        while :; do
+          left=$((end - $(date +%s)))
+          timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+          result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+          case "$result" in completed*) break ;; esac
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 2040 秒で終わりません" >&2; exit 1; fi
+          sleep 30
+        done
+        dir="/tmp/test-log-$run_id"
+        n=0
+        until rm -rf "$dir" && timeout -k 30 120 gh run download "$run_id" -n test-log -D "$dir"; do
+          n=$((n+1))
+          if [ $n -ge 3 ]; then break; fi
+          sleep 30
+        done
+        if [ $n -lt 3 ]; then
+          cat "$dir/test.log" || exit 1
+        else
+          log=$(timeout -k 30 120 gh run view "$run_id" --log-failed)
+          if [ -z "$log" ]; then echo "実行 $run_id のログを取得できません" >&2; exit 1; fi
+          printf '%s\n' "$log"
+        fi
+        [ "$result" = "completed success" ]
+      )
       ```
   - id: TL-3
     name: E2E テスト
@@ -68,7 +120,7 @@ layers:
     name: lint
     run_all: |-
       ```bash
-      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; tmp=$(mktemp); { cp .basedpyright/baseline.json "$tmp" && { uv run basedpyright --writebaseline --baselinefile "$tmp" || rc=1; diff -u .basedpyright/baseline.json "$tmp" || rc=1; }; } || rc=1; rm -f "$tmp"; uv run complexipy src tests || rc=1; uv run lint-imports || rc=1; exit $rc)
+      (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; tmp=$(mktemp); { cp .basedpyright/baseline.json "$tmp" && { uv run basedpyright --writebaseline --baselinefile "$tmp" || rc=1; diff -u .basedpyright/baseline.json "$tmp" || rc=1; }; } || rc=1; rm -f "$tmp"; uv run complexipy src tests scripts || rc=1; uv run lint-imports || rc=1; exit $rc)
       ```
     description: |-
       ruff で linter・formatter の check を、basedpyright（strict と knowledge の規約『スタイル』の『型検査で止めるもの』の設定）で型検査を、complexipy で cognitive complexity を、import-linter で依存の向きの契約（`[tool.importlinter]`）を検査する。型検査と cognitive complexity はプロジェクト全体に回す。

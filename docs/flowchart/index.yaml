@@ -1,0 +1,12 @@
+summary: メタデータの付与・文書の新規作成と修正・配信元の設定の行の判定
+items:
+  - page: flowchart-metadata-draft.yaml
+    summary: 仮のメタデータを付けるときに中身を参照する段階
+  - page: flowchart-metadata-related.yaml
+    summary: 関連の候補の種類
+  - page: flowchart-metadata-alias.yaml
+    summary: エイリアスを付けるか
+  - page: flowchart-document-edit.yaml
+    summary: 文書を新規作成するか修正するか
+  - page: flowchart-document-row.yaml
+    summary: 文書を入れる documents の行

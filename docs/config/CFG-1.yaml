@@ -8,16 +8,22 @@ tags:
   - name: topic:リビジョン
   - name: topic:メモリ
   - name: topic:キャッシュ
+  - name: topic:配信元
+  - name: topic:メタデータ
+  - name: topic:ナビゲーション
 files:
   - file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     manages: 端末の設定（配信元の一覧と権限（直コミットを呼べる作業場所と、作業場所を持たない書き込みの API から直コミットできる種類と配信元の設定の直コミットの許可・書き込みの API が衝突したときに実行するスクリプト `sources[].direct_commit` を含む）・`state_dir`・`log_dir`・`log_level`・`port`・`bind`・`seen_retention_days`・`snapshot_max_gb`・`snapshot_retention_days`・`snapshot_keep`・`cache_max_gb`・`parse_store_max_gb`・`script_timeout_sec`・`write_deadline_sec`・`worktree_load_wait_sec`・`mdmark_ref`）
-    notes: git 管理外。場所は環境変数 `PROJECT_INDEX_CONFIG` で上書きする。キーの一覧は公開ドキュメント『設定』、型は [端末の設定の型](id:MOD-67) の `TerminalConfig`
+    notes: git 管理外。場所は環境変数 `PROJECT_INDEX_CONFIG` で上書きする。型は [端末の設定の型](id:MOD-67) の `TerminalConfig`
   - file: project-index.yaml
     manages: 配信元の設定（文書の範囲・種類・参照するブランチ・検査と変換と生成のスクリプト・`nav`・`decisions`・`github`・直コミットを許可する種類・配信元の設定の直コミットの許可・コミットするブランチ `direct_commit`・読み取り専用で配信する SQLite の表 `documents[].sqlite`）
     notes: 各リポジトリの直下に配置し、git で管理する。端末の設定の `config` でほかの名前も指定できる。管理の MCP にフォルダを渡したときは `project-index.yaml`、無ければ移行の間の `dev-docs.yaml` を探す（[管理の service.py](id:MOD-10) の `CONFIG_FILE`・`LEGACY_CONFIG_FILE`）
   - file: project-index.local.yaml
     manages: '配信元の設定の端末ごとの上書き。ローカル運用（端末の設定の行が `storage.type: disk`）では、配信元の設定そのもの'
     notes: 各リポジトリの直下に配置し、`.gitignore` する。ローカル運用では、管理用の YAML（`files.local.yaml`）・スキーマ（`schemas/*.local.yaml`）・スクリプトも `*.local.*` の名前にし、`.gitignore` を書き換えず `info/exclude` に `*.local.*` の 1 行を追加して Git に無視させる
+  - file: files.yaml
+    manages: YAML でない文書（ソースコードなど）のメタデータを 1 ファイル 1 行で持つ管理用の YAML
+    notes: '配信元の設定の `records: files`・`body_file: path` の行で指す。配置場所と名前は自由で、ローカル運用では `files.local.yaml` にする'
 notes:
   状態のフォルダ: 会話記録の SQLite・解析結果の保存先（[ファイルの解析結果](id:DATA-422-1)）・リビジョンの書き出し・変換の結果は `${XDG_STATE_HOME:-~/.local/state}/project-index` に配置する。場所は環境変数 `PROJECT_INDEX_STATE_DIR`、無ければ端末の設定のキー `state_dir` で上書きする
   待ち受けのポート: 環境変数 `PROJECT_INDEX_PORT` を優先し、無ければ端末の設定のキー `port`（既定 8786）。プラグインの `.mcp.json` も同じ環境変数を参照する。SessionStart・PostToolUse のフックは同じ順（`PROJECT_INDEX_PORT` → 端末の設定の `port` → 既定）で接続先のポートを決める
@@ -29,9 +35,804 @@ notes:
     | JSON Lines 構造化ログ（`python-shared-logger`） | 出力先は標準出力。ファイルへの保存は起動する側 | 標準エラーと `{log_dir}/project-index.log` | 標準出力は待ち受けたアドレスの行に使用しているためログを混ぜない。SessionStart のフックは起動したサーバーの標準出力と標準エラーを捨てるため、ファイルにも出力する |
     | pydantic-settings による設定管理（`python-shared-settings`） | 既定値は YAML だけに配置する | 既定値を Settings と端末の設定の型のフィールドに持つ | 端末の設定は利用者が記載する 1 つのファイルで、既定値の層を別の YAML に持つと、既定値とスキーマの 2 か所を合わせる必要が出る |
     | pydantic-settings による設定管理 | `os.environ` を直接参照しない | 子プロセスへ環境変数全体を引き継ぐ [子プロセスの環境変数](id:MOD-347-3#functions[child_process_env]) と、プラグインのフックが `os.environ` を参照する | Settings は定めたキーだけを持ち、`PATH` などを子プロセスへ渡せない。フックは Claude Code が標準ライブラリだけの Python で起動し、pydantic-settings を import できない。どちらも ruff の `TID251` の除外にする |
+  環境変数: |-
+    環境変数のみで指定する値は次のとおり。ほかの環境変数は `settings[]` の `env_var` に記載する。空の値は未設定として扱う
+
+    | 環境変数 | 既定 | 説明 |
+    | --- | --- | --- |
+    | `PROJECT_INDEX_CONFIG` | `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml` | 端末の設定のパス |
+    | `XDG_CONFIG_HOME` | `~/.config` | `PROJECT_INDEX_CONFIG` が無い場合に端末の設定を探すフォルダの親。相対パスは未設定として扱う |
+    | `PROJECT_INDEX_PROMPTS_DIR` | クローンの直下の `content/prompts/` | 文書の MCP の instructions・2 つの MCP のツールの description・書き込みの後の通知のプロンプトの YAML を読み込むフォルダ |
+    | `XDG_STATE_HOME` | `~/.local/state` | `PROJECT_INDEX_STATE_DIR` と `state_dir` が無い場合の状態の配置先の親。相対パスは未設定として扱う |
+  設定の検証: どちらの設定もスキーマを project-index が持ち、起動時と再読み込みのときに検証する。`settings[]` に無いキーと、存在しない ID への参照は違反にする。ただし端末の設定の最上位の無いキーは違反にせず、値を使用せずにファイルに残し、キーのパスを警告として返却する（`sources[]` の行と `scope` の無いキーは違反）。`id` は配信元の設定の中で一意にする
+  作業場所の glob: '`scope.read`・`scope.write`・`direct_commit.scope`・`direct_commit.kinds` のパスは作業場所と照合する。`/**` を付けないパスはそのフォルダのみに該当し、`/**` を付けると中のフォルダにも該当する'
+  配信元の設定のパス: 配信元の設定のパスは、全て配信元のフォルダ（先頭の設定ファイルのフォルダ）からの相対にする。ただし `documents[].paths[]` と返却する文書のパスは、`paths_base` を記載した配信元では基準のフォルダからの相対にする
+  設定のマージ: |-
+    `sources[].config` に並べた順に読み込み、マージした結果が配信元の設定のスキーマを満たせば有効にする。先頭のファイルが `.gitignore` で無視されている場合は、Git の配信元でも先頭のファイルのみをディスクから読み込む
+
+    | 値の種類 | マージの仕方 |
+    | --- | --- |
+    | 値（`name`・`default_ref` など） | 後のファイルの値で上書きする |
+    | オブジェクト（`nav` など） | キーごとに再帰的にマージする |
+    | テーブル（`documents[]`・`validators[]`・`converters[]`・`generators[]`） | `id` が同じ行は後のファイルの行で上書きし、新規の `id` の行は追加する |
+    | 値の配列（`worktrees[]` など） | 後のファイルの配列で置き換える |
+  共通のメタデータ: |-
+    文書の種類によらず、検索・関連のたどり・読み取り API は同じキーのメタデータを参照する。`documents[].metadata` に記載しなかったキーは、同じ名前の列から参照する。値は文字列のみ
+
+    | 項目 | 内容 |
+    | --- | --- |
+    | 共通のキー | `id`・`name`・`description`・`tags`・`main_tags`・`related`・`status`・`visibility` と、エイリアスのキー（`alias_type`・`aliases`・`command`・`cwd`・`url`・`avoid`・`skill`・`tool`・`path`・`port`・`replacement`） |
+    | 入れ子の列 | `meta.summary` のように `.` でつなぐ |
+    | オブジェクトの配列 | `tags: tags[].name` で要素ごとの値を、`main_tags: tags[main].name` で `main` が真の要素の値を取り出す。`write_docs` は、元の要素の `name`・`main` を保ってオブジェクトの配列へ書き戻す |
+    | どの深さの列もまとめる | 先頭の `**.` は、どの深さの同じ名前の列もまとめて取り出す（`related: "**.refs[]"` は最上位と入れ子の全ての `refs` の要素を出現順に並べる）。`**` は先頭に 1 つのみ記載できる。`write_docs` はこのキーへの操作を断る |
+    | ID の既定 | 配信元の直下からの拡張子付きのパス（`design/repo.yaml`）。`records` の要素は、`body_file` があれば指すファイルのパス、`body_file` が無いか本文のファイルを持たなければ `{管理用の YAML のパス}#{位置}` |
+    | 名前の既定 | ファイル名から拡張子を除いた名前。`records` の要素は `body_file` が指すファイルの名前、`body_file` が無いか本文のファイルを持たなければ `id` |
+  スキーマの表示のキーワード: |-
+    `converter` を持たない行の YAML の文書は、種類のスキーマの項目に記載した次のキーワードに沿って、dev-docs の画面のサーバーが画面の本文にする
+
+    | キーワード | 値 | 説明 |
+    | --- | --- | --- |
+    | `title` | str | 見出し・表の列名・項目の名前 |
+    | `x-heading` | str | 項目の前に配置する見出し |
+    | `x-shape` | `body` / `table` / `sections` / `list` / `diagram` / `attributes` | 項目の表し方。`diagram` は図と閉じた元データの表、`attributes` は「項目 / 値」の表 |
+    | `x-key` | str | `sections` の要素の見出しにするキー |
+    | `x-diagram` | `flowchart` / `dataflow` / `architecture` / `state` / `er` | `x-shape: diagram` の図の種類。`er` は mdmark の ER 図（列を持たない実体は同じ文書の `tables[]` の列で補う）、それ以外は mdmark のフロー図で描く |
+    | `x-hidden` | bool | `true` の項目と表の列を本文に出さない |
+  管理用の YAML: |-
+    雛形のスキーマは `templates/files.schema.yaml`（JSON Schema Draft 2020-12）で、配信元のフォルダにコピーして行の `schema` で指す。1 行ずつの検査にはこのスキーマの `files.items` を適用する。`properties.files.items` を定めないスキーマを指すと、`check_project` が `documents[{番号}].schema` の違反にする
+
+    ```yaml
+    documents:
+      - id: src
+        paths: [src/files.yaml]
+        schema: schemas/files.schema.yaml
+        records: files
+        body_file: path
+    ```
+  管理用の YAML に載せるファイル: |-
+    次の除外の条件に該当しないファイルを、1 ファイル 1 行で載せる。`.gitignore` は参照しない。`.git`・`node_modules`・`.claude/worktrees` の下と、名前が `.git` のファイルはたどらない。外すファイルは `documents[].exclude[]` で指定する
+
+    | 除外の条件 | 見分け方 |
+    | --- | --- |
+    | バイナリ | 先頭 8192 バイトに NUL バイトがある |
+    | 空のファイル | 0 バイト |
+    | その端末のみで使用するファイル | ファイル名が `*.local.*` に該当する |
+  メタデータのずれ: |-
+    起動時と再読み込みのときに、メタデータと管理用の YAML のずれを数える。1 件でもあれば、配信元の ID・ずれの種類・件数・並びの値を種類ごとに 1 行で警告のログに記録し、配信は止めない
+
+    | ずれ | 内容 |
+    | --- | --- |
+    | `metadata` の列の欠け | `metadata` に記載した列が無い文書。記載していないキーは数えない。`**.` で始まる列は、取り出した結果が空の文書も数えない |
+    | 索引に無いファイル | 管理用の YAML のフォルダの配下のファイルのうち、`files[]` に無いもの。管理用の YAML 自身・「管理用の YAML に載せるファイル」の除外の条件に該当するファイル・行の `exclude[]` に該当するファイル・ほかの行の `paths[]` に該当するファイル・より深いフォルダにあるほかの管理用の YAML のフォルダの配下のファイルは数えない。Git の配信元（`storage.type` が `git`）では、Git が無視するファイルも数えない |
+    | ファイルが無い行 | `files[].path` が指すファイルが無い行 |
+  スクリプトのコマンド: '`run` の先頭のコマンドは、`/` を含めば配信元のフォルダからのパス、含まなければ PATH から探し、PATH に無ければ project-index を実行している Python の環境の `bin` から探す。1 回ごとに `script_timeout_sec` の制限時間を適用する'
+  バージョンの比較: '`version` を project-index が参照できるバージョンと比べ、結果を `current`（同じ）・`old`（古い）・`newer`（新しい）で管理の MCP の `status`・`check_project` に出す。`old` は [設定の移し替え](id:IF-16) で移し替え、`newer` は移し替えずに project-index を更新する。端末の設定が `newer` の場合は、違反にして起動を止める'
+  雛形: |-
+    | ファイル | 内容 |
+    | --- | --- |
+    | `templates/settings.yaml` | 端末の設定の雛形。`/project-index:global-setup` が端末の設定の元にする |
+    | `templates/project-index.yaml` | 配信元の設定の雛形。プロンプトの行（`prompts`）と、`project-index prompt-doc` を呼ぶ `converters[]` の行（`prompt-doc`）を持つ |
+    | `templates/files.schema.yaml` | 管理用の YAML のスキーマ |
+    | `schemas/prompt.schema.yaml` | プロンプトの YAML のスキーマ。knowledge の `schemas/prompt.schema.yaml` のコピー |
+    | `schemas/common.schema.yaml` | プロンプトのスキーマが `$ref` で指す共通の型 |
+
+    配信元の設定の 1 行目に `# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/project-index/v{バージョン}/schemas/project-index.schema.json` を配置すると、エディターで補完と検証を使用できる。`{バージョン}` は project-index のバージョンで、`/project-index:setup` が記載する
+  記載例: |-
+    端末の設定
+
+    ```yaml
+    version: "1"
+    clone: /home/me/repo/project-index
+    sources:
+      - id: knowledge
+        config: /home/me/repo/knowledge/project-index.yaml
+        scope:
+          read: [/home/me/repo/ai-monitor/**, /home/me/repo/aituber/**]
+          write: [/home/me/repo/knowledge]
+      - id: workspace
+        config:
+          - /home/me/repo/knowledge/tmp/workspace/project-index.yaml
+          - /home/me/repo/knowledge/tmp/workspace/local.yaml
+        scope:
+          write: [/home/me/repo/**]
+      - id: company-app
+        config: /home/me/repo/company-app/project-index.local.yaml
+        storage:
+          type: disk
+        scope:
+          read: [/home/me/repo/company-app/**]
+          write: [/home/me/repo/company-app]
+    ```
+
+    配信元の設定の `nav`
+
+    ```yaml
+    nav:
+      tabs:
+        - title: 規約
+          items:
+            - auto: {document: rules, group_by: tags.lang}
+        - title: コード
+          items:
+            - auto: {document: src, group_by: '@folder', folder_depth: 2}
+        - title: MCP
+          items:
+            - auto:
+                filter:
+                  and:
+                    - {field: tags, op: eq, values: [mcp]}
+                    - not: {field: tags, op: eq, values: [設計]}
+        - title: 設計書
+          items:
+            - group: アーキテクチャ
+              items:
+                - page: architecture
+    ```
 id: CFG-1
 visibility: internal
 settings:
+  - key: version
+    title: 設定のバージョン
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml・project-index.yaml
+    type: str
+    allowed: 整数の文字列
+    description: 設定を記載したときのスキーマのバージョン。端末の設定では必須で、配信元の設定では省略できる（省くと、サーバーが参照できるバージョンとして扱う）。端末の設定では、サーバーが参照できるバージョンより新しい値を違反にして起動を止める。配信元の設定での扱いは補足「バージョンの比較」
+    missing: 端末の設定に無い場合は、端末の設定の違反にして起動を止める
+    reload: reload
+    visibility: user
+  - key: clone
+    title: クローンの場所
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: str
+    required: true
+    description: project-index のクローンの場所。プラグインのフックが `project-index serve` を起動するクローン
+    missing: 端末の設定の違反にして起動を止める
+    reload: immediate
+    visibility: user
+  - key: port
+    title: 待ち受けのポート
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: int
+    required: false
+    default: '8786'
+    allowed: 1〜65535
+    description: 読み取り API・文書の MCP・管理の MCP を待ち受ける 1 つのポート
+    env_var: PROJECT_INDEX_PORT
+    reload: restart
+    visibility: user
+  - key: bind
+    title: 待ち受けのアドレス
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: str
+    required: false
+    default: 127.0.0.1
+    description: 待ち受けるアドレス
+    reload: restart
+    visibility: user
+  - key: sources[]
+    title: 配信元
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: list[obj]
+    required: false
+    default: '`[]`'
+    description: 配信元のテーブル。1 行が 1 つの配信元
+    reload: reload
+    visibility: user
+  - key: sources[].id
+    title: 配信元の ID
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: str
+    required: false
+    default: 配信元の設定の `name`
+    allowed: 英小文字・数字・`-`
+    description: 主キー。MCP の引数 `source` で指す
+    reload: reload
+    visibility: user
+  - key: sources[].config
+    title: 配信元の設定のパス
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: str | list[str]
+    required: true
+    description: 配信元の設定の YAML の絶対パス。配列なら上から順にマージする。先頭のファイルのフォルダが配信元のフォルダになる。ファイルの名前は任意
+    missing: 端末の設定の違反にして起動を止める
+    reload: reload
+    visibility: user
+  - key: sources[].enabled
+    title: 配信元の行を配信するか
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: bool
+    required: false
+    default: 'true'
+    description: '`false` で、行を消さずに配信を止める'
+    reload: reload
+    visibility: user
+  - key: sources[].scope.read
+    title: 参照できる作業場所
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: list[str]
+    required: false
+    default: '`[]`'
+    description: この配信元を参照できる作業場所（`cwd`）のパスの glob
+    reload: reload
+    visibility: user
+  - key: sources[].scope.write
+    title: 参照と書き込みができる作業場所
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: list[str]
+    required: false
+    default: 配信元のフォルダのみ
+    description: この配信元を参照と書き込みができる作業場所のパスの glob。極力小さくする。Git 管理外の配信元は、書き込みの先が 1 か所に決まるため広くしてよい
+    reload: reload
+    visibility: user
+  - key: sources[].outside_read
+    title: 作業範囲の外から参照できるか
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: bool
+    required: false
+    default: 'true'
+    description: '`scope` に該当しない作業場所からも、MCP の引数 `outside_scope: true` で作業範囲の外（参考）として参照できるか。`false` の配信元は `scope` の外から一切参照できない'
+    reload: reload
+    visibility: user
+  - key: sources[].direct_commit
+    title: 直コミットの呼び出しの許可
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: obj
+    required: false
+    description: この配信元への直コミットを呼べる作業場所と、書き込みの API から直コミットできる種類。配信元の設定の `direct_commit` が無い配信元では使用しない
+    missing: どの作業場所からも、書き込みの API からも直コミットできない
+    reload: reload
+    visibility: user
+  - key: sources[].direct_commit.scope
+    title: 直コミットを呼べる作業場所
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: list[str]
+    required: false
+    default: '`[]`（どの作業場所からも呼べない）'
+    description: 直コミットを許可した全ての種類の直コミットを呼べる作業場所のパスの glob。該当する作業場所からは、この配信元の `describe` と、コミットするブランチのワークツリーを参照する `search_docs` も使用できる
+    reload: reload
+    visibility: user
+  - key: sources[].direct_commit.kinds
+    title: 種類ごとの直コミットを呼べる作業場所
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: dict[str, list[str]]
+    required: false
+    default: '`{}`'
+    description: 種類の ID → その種類の直コミットを呼べる作業場所のパスの glob。記載した種類は `scope` の代わりにこの glob で判定する。該当する作業場所からは、`scope` と同じく `describe` と `search_docs`（返却する文書は種類で絞らない）も使用できる。配信元の設定の `direct_commit.kinds[]` に無い種類は使用せず、警告を返却する
+    reload: reload
+    visibility: user
+  - key: sources[].direct_commit.write_api_kinds
+    title: 書き込みの API から直コミットできる種類
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: list[str]
+    required: false
+    default: '`[]`（書き込みの API から直コミットできない）'
+    description: 作業場所を持たない書き込みの API（画面のサーバーからの要求）から直コミットできる種類の ID の並び。配信元の設定の `direct_commit.kinds[]` に無い種類は使用せず、警告を返却する
+    reload: reload
+    visibility: user
+  - key: sources[].direct_commit.write_api_config
+    title: 書き込みの API から配信元の設定を直コミットできるか
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: bool
+    required: false
+    description: '`true` のとき、作業場所を持たない書き込みの API（画面のサーバーからの要求）から、この配信元の配信元の設定を直コミットで書き換えられる。配信元の設定の `direct_commit.config` が `true` でない配信元では使用せず、警告を返却する。`config` が配信元のフォルダの `project-index.yaml` 1 つでない配信元でも、書き込みの API は断る'
+    default: false（書き込みの API から配信元の設定を書き換えられない）
+    reload: reload
+    visibility: user
+  - key: sources[].direct_commit.on_conflict
+    title: 衝突したときのスクリプト
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: obj
+    required: false
+    description: 画面のサーバーからの直コミット（書き込みの API）が衝突して修正をブランチに残した後に、その配信元で実行するスクリプト。端末の設定のファイルにだけ記載できる。端末の設定の API は取得の応答に含めず、保存・1 行の追加・1 行の変更で受け取ったら断り、保存の後もファイルの値を残す
+    missing: 衝突したときはブランチを残すだけで、スクリプトを実行しない
+    reload: reload
+    visibility: user
+  - key: sources[].direct_commit.on_conflict.command
+    title: 衝突したときに実行するコマンド
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: list[str]
+    required: true
+    allowed: 1 要素以上。先頭は絶対パスか PATH にあるコマンド
+    description: '`on_conflict` を記載したときに実行するコマンドと引数の並び。シェルを経由せずに実行し、クローン本体を作業ディレクトリにする。環境変数 `PROJECT_INDEX_SOURCE`（配信元の ID）・`PROJECT_INDEX_CONFLICT_BRANCH`（残したブランチ）・`PROJECT_INDEX_CONFLICT_COMMIT`（残したコミットの SHA）・`PROJECT_INDEX_BASE_COMMIT`・`PROJECT_INDEX_TARGET_BRANCH`（コミットするブランチ）・`PROJECT_INDEX_COMMIT_MESSAGE`・`PROJECT_INDEX_SCRIPT_TIMEOUT_SEC`（制限時間の秒数。小数を含む）を加える。制限時間は、書き込みの API の応答の上限までの残りと `script_timeout_sec` の短い方にする'
+    missing: '`on_conflict` を記載して `command` が無いときは `sources[{番号}].direct_commit.on_conflict.command` の違反にし、起動時の検証でその配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: sources[].storage
+    title: 読み書きの方法
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: obj
+    required: false
+    description: 配信元の読み書きの方法
+    reload: reload
+    visibility: user
+  - key: sources[].storage.type
+    title: 読み書きの方法の種類
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: '`git` / `disk`'
+    required: false
+    default: 配信元のフォルダが Git の作業ツリーの中なら `git`、外なら `disk`
+    description: '`git` は `default_ref` のリビジョンから参照し、ワークツリーへ書き込む。`disk` は Git を参照せず、登録したフォルダのファイルを参照し、`scope.write` に該当すればそのフォルダ（クローン本体でも）へ書き込む。Git の作業ツリーの外のフォルダに `git` を指定した行は、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: state_dir
+    title: 状態の配置先
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: str
+    required: false
+    default: '`${XDG_STATE_HOME:-~/.local/state}/project-index`'
+    description: 会話キーごとの返却済みの記録・変換の結果・リビジョンの書き出し・表の列の設定を配置するフォルダ
+    env_var: PROJECT_INDEX_STATE_DIR
+    reload: restart
+    visibility: user
+  - key: log_dir
+    title: ログの配置先
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: str
+    required: false
+    default: '`{state_dir}/logs`'
+    description: 起動時の検証の失敗と警告などのログを書くフォルダ。出力の書式は補足「ログ」
+    reload: restart
+    visibility: user
+  - key: log_level
+    title: ログのレベル
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: "'DEBUG' | 'INFO' | 'WARNING' | 'ERROR' | 'CRITICAL'"
+    required: false
+    allowed: '`DEBUG`・`INFO`・`WARNING`・`ERROR`・`CRITICAL`。それ以外は端末の設定の違反にして起動を止める'
+    default: INFO
+    description: 出力するログのレベルの下限
+    env_var: PROJECT_INDEX_LOG_LEVEL
+    reload: restart
+    visibility: user
+  - key: seen_retention_days
+    title: 返却済みの記録の保持日数
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: int
+    required: false
+    default: '7'
+    allowed: 1 以上の整数
+    description: この日数を過ぎた会話キーの記録を消す
+    reload: restart
+    visibility: user
+  - key: snapshot_max_gb
+    title: リビジョンの書き出しの容量の上限
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: float
+    required: false
+    default: '10'
+    allowed: 0 より大きい数
+    description: '`{state_dir}/snapshots` 全体の容量の上限（GB。1 GB = 1024^3 バイト）。起動時と書き出し時に合計（書き出しの途中の `{commit}.tmp` を含む）が超えていたら、今使用している書き出しと `{commit}.tmp` 以外を、最後に使用した時刻が早いものから上限以下になるまで削除する'
+    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_max_gb` の違反にする
+    reload: restart
+    visibility: user
+  - key: snapshot_retention_days
+    title: リビジョンの書き出しの期限
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: int
+    required: false
+    default: '7'
+    allowed: 1 以上の整数
+    description: 最後に使用してからこの日数を過ぎた commit の書き出しと `{commit}.tmp` を、起動時と書き出し時に削除する。commit の書き出しが無くなった repo のフォルダも削除する。最後に使用した時刻はフォルダの更新日時で決める
+    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_retention_days` の違反にする
+    reload: restart
+    visibility: user
+  - key: snapshot_keep
+    title: repo ごとに残すリビジョンの書き出しの数
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: int
+    required: false
+    default: '20'
+    allowed: 1 以上の整数
+    description: repo ごとに残す commit の書き出しの数。起動時と書き出し時に超えていたら、今使用している書き出し以外を最後に使用した時刻が早いものから削除する
+    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_keep` の違反にする
+    reload: restart
+    visibility: user
+  - key: cache_max_gb
+    title: キャッシュのメモリの上限
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: float
+    required: false
+    default: '2'
+    allowed: 0 より大きい数
+    description: 文書のキャッシュ全体が使用するメモリの上限（GB。1 GB = 1024^3 バイト）。超えたら、最も前に使用したワークツリー・配信元のリビジョン・日時・SQLite の表の行から上限以下になるまで破棄する。破棄したものは次の要求で再読み込みする
+    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `cache_max_gb` の違反にする
+    reload: restart
+    visibility: user
+    refs:
+      - to: NFR-1
+        item: requirements[キャッシュのメモリの上限]
+        type: references
+        when: 既定値の根拠と、上限を超えたときの扱いを確認する際に参照する。
+  - key: script_timeout_sec
+    title: スクリプトの制限時間
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: int
+    required: false
+    default: '30'
+    allowed: 1 以上の整数
+    description: 検査・変換・生成のスクリプト 1 回の制限時間（秒）。超えたスクリプトは止めて失敗として返却する
+    reload: restart
+    visibility: user
+  - key: write_deadline_sec
+    title: 書き込みの期限
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: int
+    required: false
+    default: '32'
+    allowed: 1 以上の整数
+    description: 文書の MCP の書き込み・削除で、要求を受けてからファイルを書き換え始めてよい上限（秒）
+    reload: restart
+    visibility: user
+  - key: worktree_load_wait_sec
+    title: ワークツリーの読み込みを待つ上限
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: int
+    required: false
+    default: '22'
+    allowed: 1 以上の整数
+    description: 文書の MCP が、初めて指されたワークツリーの読み込みを待つ上限（秒）
+    reload: restart
+    visibility: user
+  - key: mdmark_ref
+    title: mdmark の参照
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: str
+    required: false
+    default: v0.16.0
+    allowed: ブランチ・`v{MAJOR}.{MINOR}.{PATCH}` のタグ・commit の SHA
+    description: mdmark の CLI を、管理の MCP の `update` が入れ直し、global-setup が入れ方を案内するときの参照。既定は、project-index が追従している mdmark のタグ。別のタグか commit の SHA を記載すると、そのバージョンに固定する。`develop` を記載すると、develop の最新を使用する。変更は次の `update` で有効になる
+    visibility: user
+  - key: name
+    title: 配信元の名前
+    file: project-index.yaml
+    type: str
+    required: true
+    description: 配信元の名前。読み取り API のパスと、端末の設定の `sources[].id` の既定に使用する
+    missing: '`name` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: enabled
+    title: 配信元を配信するか
+    file: project-index.yaml
+    type: bool
+    required: false
+    default: 'true'
+    description: '`false` でこの配信元を配信しない。端末の設定の `sources[].enabled` と両方が `true` の場合のみ配信する'
+    reload: reload
+    visibility: user
+  - key: default_ref
+    title: 既定のリビジョン
+    file: project-index.yaml
+    type: str
+    required: false
+    default: develop
+    description: リビジョンを指さない場合に参照するリビジョン。Git の配信元は、この設定自身・種類のスキーマ・`validators`・`converters` のスクリプトもこのリビジョンから参照する（ディスクの先頭の設定の `default_ref` を使用する）。先頭の設定が `default_ref` に無く `.gitignore` で無視されていれば、先頭の設定のみをディスクから参照する
+    reload: reload
+    visibility: user
+  - key: visibility
+    title: 公開範囲
+    file: project-index.yaml
+    type: obj
+    required: false
+    description: Pages に出す文書の条件
+    reload: reload
+    visibility: user
+  - key: worktrees[]
+    title: ワークツリーの場所
+    file: project-index.yaml
+    type: list[str]
+    required: false
+    default: '`[./.claude/worktrees/*]`'
+    description: ワークツリーの場所の glob。メインのリポジトリの直下（Git でない配信元は配信元のフォルダ）からの相対パスか絶対パス。端末の設定がワークツリーの設定を指しても、メインのリポジトリから数える
+    reload: reload
+    visibility: user
+  - key: paths_base
+    title: paths の基準のフォルダ
+    file: project-index.yaml
+    type: str
+    required: false
+    default: 配信元のフォルダ
+    allowed: 配信元のフォルダか、それより上のフォルダ。Git の配信元はリポジトリの直下まで
+    description: '`documents[].paths[]` の基準のフォルダ。配信元のフォルダからの相対パスで記載する。`schema`・スクリプトのパス・`sources[].scope.write` の既定・作業中の配信元の判定は配信元のフォルダのままにする'
+    reload: reload
+    visibility: user
+  - key: decisions.folders[]
+    title: 話し合いの記録のフォルダ
+    file: project-index.yaml
+    type: list[str]
+    required: false
+    default: '`[]`'
+    description: 設計書の `decisions`（検討事項の ID）のリンク先を探す話し合いの記録（MindStella のワークスペース）のフォルダ（例 `[tmp/project-index改善]`）。メインのリポジトリの直下（Git でない配信元は配信元のフォルダ）からの相対パスか絶対パス。ちょうど 1 つのフォルダに `.mindstella/docs/{ID}.md` がある ID のみが、その文書を描く画面へのリンクになる
+    reload: reload
+    visibility: user
+  - key: description
+    title: 配信元の説明
+    file: project-index.yaml
+    type: str
+    required: false
+    default: 空
+    description: '`describe()` の一覧に出す 1 文'
+    reload: reload
+    visibility: user
+  - key: instructions
+    title: 説明書
+    file: project-index.yaml
+    type: str
+    required: false
+    default: 空
+    description: '`describe(source)` で返却する、その配信元に固有の使用方法'
+    reload: reload
+    visibility: user
+  - key: when
+    title: 使用する場面
+    file: project-index.yaml
+    type: list[str]
+    required: false
+    default: '`[]`'
+    description: どのような場合にこの配信元で検索するかを 1 行ずつ記載する。`describe` の一覧・説明書に全ての行を出し、文書の MCP の `instructions` の配信元の一覧に 1 行目を出す
+    reload: reload
+    visibility: user
+  - key: ids.format
+    title: 新規の文書の ID の形式
+    file: project-index.yaml
+    type: str
+    required: false
+    default: 制約なし
+    description: '`write_docs` で新規の文書を作る場合の ID の形式（`{kind}-{slug}` など）。合わない ID は書き込みで断る'
+    reload: reload
+    visibility: user
+  - key: related.types[]
+    title: 関連の種類
+    file: project-index.yaml
+    type: list[str]
+    required: false
+    default: '`[references, depends_on, see_also, implements, tests]`'
+    description: 文書の `related` の各行の `type` に使用してよい単語。一覧に無い単語は検査で断る。`implements` はコード → 設計書、`tests` はテスト → コードの関連
+    reload: reload
+    visibility: user
+  - key: diff.ignore_keys[]
+    title: 差分に出さないキー
+    file: project-index.yaml
+    type: list[str]
+    required: false
+    default: '`[updated]`'
+    description: 差分と `list_changes` に出さないキー
+    reload: reload
+    visibility: user
+  - key: github.repository
+    title: GitHub のリポジトリ
+    file: project-index.yaml
+    type: str
+    required: false
+    allowed: '`owner/name`'
+    description: 記載した配信元は、dev-docs の文書の画面のコメントのパネルに `Issue を作成` のボタンを出す
+    reload: reload
+    visibility: user
+  - key: github.issue_labels[]
+    title: Issue に付けるラベル
+    file: project-index.yaml
+    type: list[str]
+    required: false
+    default: '`[]`'
+    description: Issue の作成画面の URL の `labels` に指定するラベル
+    reload: reload
+    visibility: user
+  - key: direct_commit
+    title: 直コミット
+    file: project-index.yaml
+    type: obj
+    required: false
+    description: 直コミットの設定。端末の設定の読み書きの方法が `git` の配信元のみで使用する。キーの型の誤りと必須のキーの欠けは、ほかのキーの違反と同じく、その配信元を配信しない
+    missing: 直コミットを許可しない
+    reload: reload
+    visibility: user
+  - key: direct_commit.branch
+    title: コミットするブランチ
+    file: project-index.yaml
+    type: str
+    required: true
+    description: 直コミットでコミットしてプッシュするブランチ。`write_docs`・`delete_docs` の `commit` で `direct_commit.branches[]` に該当するブランチを指定すると、その呼び出しのみ上書きする。このブランチを指すワークツリーが `worktrees[]` に該当しない場合は警告を返却し、配信は続けて直コミットのみを断る
+    missing: '`direct_commit.branch` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: direct_commit.branches[]
+    title: 上書きできるブランチ
+    file: project-index.yaml
+    type: list[str]
+    required: false
+    default: '`[]`（上書きできない）'
+    description: '`commit` で上書きできるブランチの名前か glob の並び。該当しないブランチを指定した呼び出しは断る。`direct_commit.branch` は記載しなくても常に使用できる'
+    reload: reload
+    visibility: user
+  - key: direct_commit.kinds[]
+    title: 直コミットを許可する種類
+    file: project-index.yaml
+    type: list[str | obj]
+    required: true
+    allowed: 1 つ以上
+    description: 直コミットを許可する種類の ID（`documents[].id`）の並び。要素は ID の文字列か、`id`・`body` を持つオブジェクトで記載する。`documents[]` に無い ID は違反にし、配信は続けてその配信元の直コミットのみを断る。`direct_commit.config` が `true` の場合は省略できる
+    missing: '`direct_commit.config` が `true` でなければ `direct_commit.kinds` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: direct_commit.kinds[].id
+    title: 許可する種類の ID
+    file: project-index.yaml
+    type: str
+    required: true
+    description: オブジェクトの要素の種類の ID（`documents[].id`）
+    missing: '`direct_commit.kinds` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: direct_commit.kinds[].body
+    title: 本文の直コミットの許可
+    file: project-index.yaml
+    type: bool
+    required: false
+    default: 'true'
+    description: '`false` にすると、その種類の本文（`body_file` の本文のファイル）の直コミットを断り、メタデータのみを許可する。本文のファイルが書き換わる・作られる・移る・削除される直コミットは違反にする'
+    reload: reload
+    visibility: user
+  - key: direct_commit.config
+    title: 配信元の設定の直コミットの許可
+    file: project-index.yaml
+    type: bool
+    required: false
+    description: '`true` のとき、書き込みの API がこの配信元の配信元の設定（`project-index.yaml`）を直コミットで書き換えることを許可する。端末の設定の `sources[].direct_commit.write_api_config` も `true` の配信元だけが書き換えられる。コマンドを持つキー（`validators`・`converters`・`generators`）と、許可と書き込む先を決めるキー（`direct_commit`・`worktrees`）の書き換えは、この値によらず断る。`true` のときは `direct_commit.kinds` を省略できる'
+    default: false（配信元の設定を書き込みの API で書き換えられない）
+    reload: reload
+    visibility: user
+  - key: documents[].id
+    title: 文書の行の ID
+    file: project-index.yaml
+    type: str
+    required: true
+    description: 主キー。`nav`・ほかのキーから参照し、文書の MCP の `kind` になる。1 行は、同じ形式・同じスキーマ・同じ検査で扱う文書のまとまり
+    missing: '`documents[{番号}].id` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: documents[].paths[]
+    title: 文書のパス
+    file: project-index.yaml
+    type: list[str]
+    required: true
+    description: ファイルのパスか glob の並び。該当した各ファイルが、それぞれ別の文書になる。文書の ID は YAML の `id`。`sqlite` を持つ行は記載しない
+    missing: '`sqlite` を持たない行では `documents[{番号}].paths` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: documents[].exclude[]
+    title: 除外するパス
+    file: project-index.yaml
+    type: list[str]
+    required: false
+    default: '`[]`'
+    description: '`paths[]` に該当したファイルのうち、この行の文書にしないファイルの glob の並び。`/` を含まない要素はファイル名（パスの末尾の要素）に、`/` を含む要素は `paths[]` と同じ基準のフォルダからのパスに照合する（`docs/pr/**` など）。ほかの行の `paths[]` に該当すれば、その行の文書になる'
+    reload: reload
+    visibility: user
+  - key: documents[].title
+    title: 文書の行の表示名
+    file: project-index.yaml
+    type: str
+    required: false
+    default: 1 ファイルなら文書の `name`、glob なら `id`
+    description: '`nav` が無い場合の dev-docs の文書の画面のタブの名前と、MCP に出す名前'
+    reload: reload
+    visibility: user
+  - key: documents[].enabled
+    title: 文書の行を配信するか
+    file: project-index.yaml
+    type: bool
+    required: false
+    default: 'true'
+    description: '`false` で配信も検索もしない'
+    reload: reload
+    visibility: user
+  - key: documents[].schema
+    title: 文書のスキーマ
+    file: project-index.yaml
+    type: str | {source, path, ref}
+    required: true
+    description: 'この行の文書を検査するスキーマ。スキーマの `title` が種類の名前になる。`records` を持つ行はファイル全体のスキーマを指す。文字列は配信元の直下からの相対パス。オブジェクト（`{source: knowledge, path: schemas/note.schema.yaml, ref: v1.4.0}`）は、端末の設定の `sources` の ID が `source` の配信元のリポジトリの、リビジョン `ref`（タグ・commit）の `path` を参照し、スキーマの中の `$ref` も同じリビジョンで解く。参照先が検証で外れていても、端末の設定に行があれば参照する。`sqlite` を持つ行は記載しない'
+    missing: '`sqlite` を持たない行では `documents[{番号}].schema` の違反にし、その配信元を配信しない。参照先を解けない場合（参照先の配信元が端末の設定に無い・Git のリポジトリでない、`ref` を解けない、`path` が無い）は、同じ違反にしてその行のみを除外し、ほかの行を配信する'
+    reload: reload
+    visibility: user
+  - key: documents[].validators[]
+    title: 適用する検査
+    file: project-index.yaml
+    type: list[str]
+    required: false
+    default: '`[]`'
+    description: 適用する `validators[].id`。スキーマの検査は常に適用する
+    reload: reload
+    visibility: user
+  - key: documents[].converter
+    title: 適用する変換
+    file: project-index.yaml
+    type: str
+    required: false
+    default: 既定の変換
+    description: 使用する `converters[].id`。持たない行の YAML の文書は、補足「スキーマの表示のキーワード」に沿って表示する
+    reload: reload
+    visibility: user
+  - key: documents[].writable
+    title: 書き込みの許可
+    file: project-index.yaml
+    type: bool
+    required: false
+    default: 'true'
+    description: '`write_docs`・`delete_docs` を許可するか'
+    reload: reload
+    visibility: user
+  - key: documents[].after_write[]
+    title: 書き込みの後の生成
+    file: project-index.yaml
+    type: list[str]
+    required: false
+    default: '`[]`'
+    description: 書き込みの後に実行する `generators[].id`
+    reload: reload
+    visibility: user
+  - key: documents[].search
+    title: 検索の対象にするか
+    file: project-index.yaml
+    type: bool
+    required: false
+    default: 'true'
+    description: '`false` で検索の対象にしない'
+    reload: reload
+    visibility: user
+  - key: documents[].search_exclude
+    title: 既定の検索から除く条件
+    file: project-index.yaml
+    type: obj
+    required: false
+    description: '既定の検索から除く文書の条件。`search_docs` の `filter` と同じ構造（`and`・`or`・`not` と条件）で、共通のキーと種類の項目を比べる（`body`・`*`・計算項目は使用できない）。該当する文書は `search_docs`・`list_changes`・`trace_related`・`list_match_words` と読み取り API の単語での検索の既定の結果から除き、`include_excluded` を付けた呼び出しのみが返却する。読み取り API の文書の一覧は除かずに、該当する文書に `excluded: true` を付ける'
+    missing: どの文書も除かない
+    reload: reload
+    visibility: user
+  - key: documents[].records
+    title: 文書にする配列
+    file: project-index.yaml
+    type: str
+    required: false
+    description: ファイルの中のこの配列の各要素を 1 件の文書にする。要素 1 つずつの検査・変換と、`search_docs`・`list_changes` の項目の一覧には `schema` の `properties.{records}.items` を適用する。`describe` はファイル全体のスキーマを返却する
+    missing: 1 ファイルを 1 件の文書にする
+    reload: reload
+    visibility: user
+  - key: documents[].body_file
+    title: 本文のファイルの列
+    file: project-index.yaml
+    type: str
+    required: false
+    description: '`records` の各要素で、本文として返却するファイルのパスを持つ列。パスは YAML のファイルからの相対。列が無いか値が `null`・空の文字列の要素は、本文のファイルを持たない文書として、`body_file` の無い行の要素と同じ本文・ID・名前で配信する'
+    reload: reload
+    visibility: user
+  - key: documents[].write_dates
+    title: 書き込みの日時を付けるか
+    file: project-index.yaml
+    type: bool
+    required: false
+    default: 'true'
+    description: '`false` で、Git 管理外の配信元と `storage.type: disk` の配信元でも、この行の文書へ `write_docs` が `created`・`updated` を付けない。`created`・`updated` を許可しないスキーマの種類に指定する'
+    reload: reload
+    visibility: user
+  - key: documents[].metadata
+    title: 共通のキーと列名の対応
+    file: project-index.yaml
+    type: dict[str, str]
+    required: false
+    default: '`{}`（各キーは同じ名前の列から参照する）'
+    description: '共通のキー → 列名の対応（`name: title`）。書式と既定は補足「共通のメタデータ」'
+    reload: reload
+    visibility: user
+  - key: documents[].alias_type
+    title: エイリアスの種類
+    file: project-index.yaml
+    type: '`term` / `doc` / `command` / `url` / `skill` / `tool` / `path` / `env` / `avoid`'
+    required: false
+    description: 行の全文書のメタデータの `alias_type` になる値。列から参照した値より優先する。`alias_type` を持つ行の文書のエイリアスのキーは、起動時と `check_project` で alias-inject のスキーマ（取り込んだバージョンは `check_project` の結果に出る）に照合し、違反した文書は警告して用語の検索とツールチップから外す
+    missing: 行の文書の `aliases` を、用語の検索・`list_match_words`・alias-inject の照合に使用しない
+    reload: reload
+    visibility: user
   - key: documents[].sqlite
     title: SQLite の表
     file: project-index.yaml
@@ -121,53 +922,33 @@ settings:
     description: '`describe(source, kind)` が返却する列の意味'
     reload: reload
     visibility: user
-  - key: sources[].direct_commit.on_conflict
-    title: 衝突したときのスクリプト
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: obj
-    required: false
-    description: 画面のサーバーからの直コミット（書き込みの API）が衝突して修正をブランチに残した後に、その配信元で実行するスクリプト。端末の設定のファイルにだけ記載できる。端末の設定の API は取得の応答に含めず、保存・1 行の追加・1 行の変更で受け取ったら断り、保存の後もファイルの値を残す
-    missing: 衝突したときはブランチを残すだけで、スクリプトを実行しない
+  - key: validators[].id
+    title: 検査の ID
+    file: project-index.yaml
+    type: str
+    required: true
+    description: 検査の主キー。`documents[].validators[]` から参照する
+    missing: '`validators[{番号}].id` の違反にし、その配信元を配信しない'
     reload: reload
     visibility: user
-  - key: sources[].direct_commit.on_conflict.command
-    title: 衝突したときに実行するコマンド
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+  - key: validators[].run
+    title: 検査のコマンド
+    file: project-index.yaml
     type: list[str]
     required: true
-    allowed: 1 要素以上。先頭は絶対パスか PATH にあるコマンド
-    description: '`on_conflict` を記載したときに実行するコマンドと引数の並び。シェルを経由せずに実行し、配信元の ID・残したブランチの名前・コミットの SHA・コミットするブランチを指定する（指定の方法と制限時間はインターフェース定義で決める）'
-    missing: '`on_conflict` を記載して `command` が無いときは `sources[{番号}].direct_commit.on_conflict.command` の違反にし、起動時の検証でその配信元を配信しない'
+    allowed: 1 要素以上
+    description: 配信元のフォルダで実行するコマンド。標準入力に文書の YAML を受け、終了コードと標準出力の JSON（違反の一覧）で結果を返却する。コマンドの探し方は補足「スクリプトのコマンド」
+    missing: '`validators[{番号}].run` の違反にし、その配信元を配信しない'
     reload: reload
     visibility: user
-  - key: direct_commit.config
-    title: 配信元の設定の直コミットの許可
+  - key: validators[].on
+    title: 検査の時点
     file: project-index.yaml
-    type: bool
+    type: list[`read` / `write` / `delete`]
     required: false
-    description: '`true` のとき、書き込みの API がこの配信元の配信元の設定（`project-index.yaml`）を直コミットで書き換えることを許可する。端末の設定の `sources[].direct_commit.write_api_config` も `true` の配信元だけが書き換えられる。コマンドを持つキー（`validators`・`converters`・`generators`）と、許可と書き込む先を決めるキー（`direct_commit`・`worktrees`）の書き換えは、この値によらず断る。`true` のときは `direct_commit.kinds` を省略できる'
-    default: false（配信元の設定を書き込みの API で書き換えられない）
+    default: '`[write]`'
+    description: '`read` は参照時に適用し、不合格は警告として返却する。`write` は書き込み時に適用し、不合格なら書き込まない。`delete` は `delete_docs` での削除時に適用し、不合格なら削除しない。`delete` では、環境変数 `PROJECT_INDEX_VALIDATE_ON` に `delete`、`PROJECT_INDEX_DELETE_IDS` に同じ呼び出しで削除する全ての文書の `id` を 1 行に 1 件指定する'
     reload: reload
-    visibility: user
-  - key: sources[].direct_commit.write_api_config
-    title: 書き込みの API から配信元の設定を直コミットできるか
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: bool
-    required: false
-    description: '`true` のとき、作業場所を持たない書き込みの API（画面のサーバーからの要求）から、この配信元の配信元の設定を直コミットで書き換えられる。配信元の設定の `direct_commit.config` が `true` でない配信元では使用せず、警告を返却する。`config` が配信元のフォルダの `project-index.yaml` 1 つでない配信元でも、書き込みの API は断る'
-    default: false（書き込みの API から配信元の設定を書き換えられない）
-    reload: reload
-    visibility: user
-  - key: log_level
-    title: ログのレベル
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: "'DEBUG' | 'INFO' | 'WARNING' | 'ERROR' | 'CRITICAL'"
-    required: false
-    allowed: '`DEBUG`・`INFO`・`WARNING`・`ERROR`・`CRITICAL`。それ以外は端末の設定の違反にして起動を止める'
-    default: INFO
-    description: 出力するログのレベルの下限
-    env_var: PROJECT_INDEX_LOG_LEVEL
-    reload: restart
     visibility: user
   - key: validators[].input
     title: 検査の入力
@@ -179,49 +960,250 @@ settings:
     missing: 文書ごとに起動する。`document`・`documents` 以外の値は `validators[{番号}].input` の違反にし、起動時の検証でその配信元を配信しない
     reload: reload
     visibility: user
-  - key: snapshot_max_gb
-    title: リビジョンの書き出しの容量の上限
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: float
-    required: false
-    default: '10'
-    allowed: 0 より大きい数
-    description: '`{state_dir}/snapshots` 全体の容量の上限（GB。1 GB = 1024^3 バイト）。起動時と書き出し時に合計（書き出しの途中の `{commit}.tmp` を含む）が超えていたら、今使用している書き出しと `{commit}.tmp` 以外を、最後に使用した時刻が早いものから上限以下になるまで削除する'
-    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_max_gb` の違反にする
-    reload: restart
+  - key: converters[].id
+    title: 変換の ID
+    file: project-index.yaml
+    type: str
+    required: true
+    description: 変換の主キー。`documents[].converter` から参照する
+    missing: '`converters[{番号}].id` の違反にし、その配信元を配信しない'
+    reload: reload
     visibility: user
-  - key: snapshot_retention_days
-    title: リビジョンの書き出しの期限
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+  - key: converters[].run
+    title: 変換のコマンド
+    file: project-index.yaml
+    type: list[str]
+    required: true
+    allowed: 1 要素以上
+    description: 標準入力に文書の YAML を受け、標準出力に Markdown を返却するコマンド。文書の取得で Git の配信元を参照する場合（`ref` を指した場合と、省いて `default_ref` で参照する場合）は、環境変数 `PROJECT_INDEX_COMMIT` にそのリビジョンの commit の SHA を受け取り、`git show {commit}:{path}` でそのリビジョンの本文以外のファイルを参照できる。`disk` の配信元・Git 管理外の配信元と、`try_convert` では受け取らない
+    missing: '`converters[{番号}].run` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: converters[].cache
+    title: 変換の結果のキャッシュ
+    file: project-index.yaml
+    type: bool
+    required: false
+    default: 'true'
+    description: '`false` の行の変換は、変換の結果のキャッシュを参照も保存もせず、文書を開くたびにスクリプトを実行する。本文の外部のファイルを参照する変換で使用する。`validators[]`・`generators[]` の行は持たない'
+    reload: reload
+    visibility: user
+  - key: generators[].id
+    title: 生成の ID
+    file: project-index.yaml
+    type: str
+    required: true
+    description: 生成の主キー。`documents[].after_write[]` から参照する
+    missing: '`generators[{番号}].id` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: generators[].run
+    title: 生成のコマンド
+    file: project-index.yaml
+    type: list[str]
+    required: true
+    allowed: 1 要素以上
+    description: 書き込んだ文書のパスを引数に受けるコマンド
+    missing: '`generators[{番号}].run` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: nav.tabs[]
+    title: 画面のタブ
+    file: project-index.yaml
+    type: list[obj]
+    required: false
+    description: dev-docs の文書の画面の上部に並べるタブ。project-index は読み取り API の配信元の設定でこの値を返却し、管理の MCP の `write_nav` で書き換える
+    missing: "文書の行ごとにタブを作り、`auto: {document: 行の id, group_by: '@folder'}` でフォルダごとにグループ化する"
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].title
+    title: タブの名前
+    file: project-index.yaml
+    type: str
+    required: true
+    description: タブに出す名前
+    missing: '`nav.tabs[{番号}].title` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[]
+    title: サイドバーの項目
+    file: project-index.yaml
+    type: list[obj]
+    required: true
+    description: サイドバーの項目の並び。1 要素は `group`・`page`・`auto` のどれかを持つ
+    missing: '`nav.tabs[{番号}].items` の違反にし、その配信元を配信しない'
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].group
+    title: サイドバーの見出し
+    file: project-index.yaml
+    type: str
+    required: false
+    description: 子の `items[]` を持つ見出し。入れ子にできる
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].page
+    title: ページの文書
+    file: project-index.yaml
+    type: str
+    required: false
+    description: 1 ファイルのみの行は `documents[].id`、複数ファイルの行の 1 つは `{行の id}/{文書の ID}`。同じタブで `page`（`group` の中を含む）が指す文書は、`auto` の結果から除く
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].auto
+    title: 文書の自動の並び
+    file: project-index.yaml
+    type: obj
+    required: false
+    description: 文書の行の文書をページとして並べる
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].auto.document
+    title: 並べる文書の行
+    file: project-index.yaml
+    type: str
+    required: false
+    default: 全ての行
+    description: 並べる文書の行の ID（`documents[].id`）
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].auto.group_by
+    title: グループにする項目
+    file: project-index.yaml
+    type: str
+    required: false
+    default: グループにしない
+    description: 項目のパス（`tags.lang`・`kind` など）か `'@folder'`。`'@folder'` は、行の `paths` の glob のワイルドカードより前のフォルダを起点に、フォルダごとの入れ子の group にする。各フォルダの `index.yaml` の文書を先頭に並べ、起点の直下の文書は group に入れない。管理用の YAML の行の文書は、本文のファイル（`body_file` が指すファイル）のパスのフォルダごとの group にする。この場合の起点は、`auto` が並べる同じ行の文書の全てに共通する最も深いフォルダで、本文のファイルを持たない文書は group に入れない
+    reload: reload
+    visibility: user
+  - key: nav.tabs[].items[].auto.folder_depth
+    title: グループの階層数の上限
+    file: project-index.yaml
     type: int
     required: false
-    default: '7'
+    default: 制限しない
     allowed: 1 以上の整数
-    description: 最後に使用してからこの日数を過ぎた commit の書き出しと `{commit}.tmp` を、起動時と書き出し時に削除する。commit の書き出しが無くなった repo のフォルダも削除する。最後に使用した時刻はフォルダの更新日時で決める
-    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_retention_days` の違反にする
-    reload: restart
+    description: "`group_by` が `'@folder'` の場合に、起点から数えて作る group の入れ子の階層数の上限。上限より深いフォルダの文書は、上限の階層の group に入れる"
+    reload: reload
     visibility: user
-  - key: snapshot_keep
-    title: repo ごとに残すリビジョンの書き出しの数
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: int
+  - key: nav.tabs[].items[].auto.filter
+    title: 並べる文書の条件
+    file: project-index.yaml
+    type: obj
     required: false
-    default: '20'
-    allowed: 1 以上の整数
-    description: repo ごとに残す commit の書き出しの数。起動時と書き出し時に超えていたら、今使用している書き出し以外を最後に使用した時刻が早いものから削除する
-    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_keep` の違反にする
-    reload: restart
+    default: 対象の文書を全て並べる
+    description: '`auto` で並べる文書を絞る条件。`search_docs` の `filter` と同じ書式（`and`・`or`・`not` の入れ子）。項目には、行のスキーマの項目と共通のキーに加えて、行の `metadata` で対応付けたキー（`category` など）を指定できる。どの文書にも該当しない場合は、起動時と `check_project` が警告する。書式の誤りは、そのタブを空にして違反として返却する'
+    reload: reload
     visibility: user
-  - key: cache_max_gb
-    title: キャッシュのメモリの上限
-    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    type: float
+  - key: nav.tabs[].items[].title
+    title: サイドバーの名前の上書き
+    file: project-index.yaml
+    type: str
     required: false
-    default: '2'
-    allowed: 0 より大きい数
-    description: 文書のキャッシュ全体が使用するメモリの上限（GB。1 GB = 1024^3 バイト）。超えたら、最も前に使用したワークツリー・配信元のリビジョン・日時・SQLite の表の行から上限以下になるまで破棄する。破棄したものは次の要求で再読み込みする
-    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `cache_max_gb` の違反にする
-    reload: restart
+    default: 文書の名前
+    description: サイドバーに出す名前
+    reload: reload
+    visibility: user
+  - key: files[]
+    title: 管理用の YAML の行
+    file: files.yaml
+    type: list[obj]
+    required: true
+    description: 配信するファイルの並び。1 行が 1 つの文書になる
+    missing: 管理用の YAML の違反にする
+    reload: immediate
+    visibility: user
+  - key: files[].path
+    title: ファイルのパス
+    file: files.yaml
+    type: str
+    required: true
+    allowed: glob は記載できない
+    description: 管理用の YAML のフォルダからの相対パス。1 行に 1 ファイルを記載する
+    missing: 管理用の YAML の違反にする
+    reload: immediate
+    visibility: user
+  - key: files[].id
+    title: ファイルの文書の ID
+    file: files.yaml
+    type: str
+    required: false
+    default: '`path` が指すファイルの、配信元の直下からの拡張子付きのパス'
+    description: ファイルの文書の変わらない ID。行の `alias_type` で管理用の YAML の行をエイリアスとして照合させる場合に記載する
+    reload: immediate
+    visibility: user
+  - key: files[].name
+    title: ファイルの名前
+    file: files.yaml
+    type: str
+    required: false
+    default: ファイル名から拡張子を除いた名前
+    description: 何のファイルかを表す日本語の名詞句（例 `タスクのリポジトリ`）。クラス名・ファイル名の繰り返しは記載しない
+    reload: immediate
+    visibility: user
+  - key: files[].aliases
+    title: ファイルの別名
+    file: files.yaml
+    type: list[str]
+    required: false
+    description: 本文や会話でこのファイルの文書を呼ぶ別の名前
+    reload: immediate
+    visibility: user
+  - key: files[].inject_when
+    title: 別名の照合条件
+    file: files.yaml
+    type: obj
+    required: false
+    description: alias-inject が名前・別名を照合した本文に、この条件に該当する場合のみ文書を案内する
+    reload: immediate
+    visibility: user
+  - key: files[].description
+    title: ファイルの概要文
+    file: files.yaml
+    type: str
+    required: false
+    description: 1 文で「何を受け持つか」と「どんなときに参照するか」を記載する（例 `タスクの保存と取得を受け持ち、保存先や検索の条件を変えるときに参照する`）。関数の一覧・実装の手順は記載しない
+    reload: immediate
+    visibility: user
+  - key: files[].tags
+    title: ファイルのタグ
+    file: files.yaml
+    type: list[str]
+    required: false
+    description: '`topic`（扱う概念）と `tool`（使用するライブラリ・外部サービス）。`kind`・`scope`・状態・評価の単語は記載しない'
+    reload: immediate
+    visibility: user
+  - key: files[].related
+    title: ファイルの関連
+    file: files.yaml
+    type: list[obj]
+    required: false
+    description: '`implements`（コード → 設計書。設計書と 1 対 1 の部分は必ず記載する）・`tests`（テスト → コード）・`see_also`。import で分かる依存と、逆向き（設計書 → コード）の関連は記載しない。`to` は関連先の文書の ID で、関連先が `id` を持たないファイルなら拡張子付きのパス（`src/a.py`）'
+    reload: immediate
+    visibility: user
+  - key: files[].status
+    title: ファイルの状態
+    file: files.yaml
+    type: str
+    required: false
+    description: '`deprecated` など、検索で外したい状態のみを記載する'
+    reload: immediate
+    visibility: user
+  - key: files[].category
+    title: ファイルの分類
+    file: files.yaml
+    type: str
+    required: false
+    description: '文書をタブに分ける分類（例 `使い方`）。`nav` の `auto.filter` の `field: category` で絞る'
+    reload: immediate
+    visibility: user
+  - key: checkpoint
+    title: 確認の時点
+    file: files.yaml
+    type: obj
+    required: false
+    description: '`project-index checkpoint` が記録する確認の時点。Git の配信元は `commit` と `reviewed`、Git 管理外は `checked_at` を持つ'
+    reload: immediate
     visibility: user
     refs:
       - to: NFR-1

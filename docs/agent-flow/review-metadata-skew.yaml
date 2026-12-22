@@ -1,0 +1,25 @@
+id: review-metadata-skew
+type: flow
+title: メタデータの偏りを見直す手順
+summary: 仮のメタデータを付けた後に、ほぼ同じ概要文・1 件だけのタグ・半数以上に付くタグを洗い出して見直す
+condition: 管理用の YAML の行に仮のメタデータを付けた場合
+steps:
+  - name: 偏りを洗い出す
+    body: |-
+      `{clone}` は端末の設定の `clone`、`{path}` は配信元のフォルダ。
+
+      `{clone}/.venv/bin/python -m project_index skew --root {path} --files-yaml {管理用の YAML} --draft {行の案}` でメタデータの偏りを洗い出す。
+
+      - `--files-yaml` は管理用の YAML ごとに繰り返す。行の案は、追加する行と見直した行の `path`（`{path}` からのパス）・`description`・`tags` を 1 行ずつ持つ JSON Lines のファイル
+      - 管理用の YAML が確認の時点（`checkpoint`）を持つときは `--only-draft` も渡す
+  - name: 見直しの案を作る
+    body: 出力の `similar_descriptions`（ほぼ同じ `description` の組）・`singleton_tags`（1 件だけのタグ）・`dominant_tags`（半数以上に付くタグ）ごとに、今の値と見直しの案を作る。
+refs:
+  - to: IF-113-2
+    type: references
+    when: 偏りの判定の基準か出力の項目を確認するとき。
+tags:
+  - topic:メタデータ
+  - topic:タグ
+  - action:見直し
+visibility: internal
