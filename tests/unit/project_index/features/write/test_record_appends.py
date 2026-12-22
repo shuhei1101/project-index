@@ -10,11 +10,13 @@ from ruamel.yaml.comments import CommentedMap
 from project_index.features.write import record_appends as record_appends_module
 from project_index.features.write.record_appends import (
     append_record,
+    merge_all_record_appends,
     merge_record_appends,
     next_record_index,
 )
+from project_index.shared.errors import WriteDeadlineExceededError
 from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip
-from tests.unit.project_index.features.write.conftest import ITEMS, TERMS
+from tests.unit.project_index.features.write.conftest import ITEMS, TERMS, expire_when
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -26,15 +28,15 @@ LISTS = "lists/index.yaml"
 TWO_ITEMS = "items:\n  - id: a\n    name: A\n  - id: b\n    name: B\n"
 
 
-def _append(session: WriteSession, doc_id: str, table: DocumentTable = ITEMS) -> int:
+def _append(
+    session: WriteSession, doc_id: str, table: DocumentTable = ITEMS, *, path: str = LISTS
+) -> int:
     """ID と名前を持つ要素 1 件を追加し、その要素の番号を返す。"""
     records = table.records or ""
     element = CommentedMap({"id": doc_id, "name": doc_id.upper()})
-    index = next_record_index(session, LISTS, records)
+    index = next_record_index(session, path, records)
     text = dump_roundtrip(CommentedMap({records: [element]}))
-    append_record(
-        session, records, element, session.build(LISTS, text, table, first_index=index)[0]
-    )
+    append_record(session, records, element, session.build(path, text, table, first_index=index)[0])
     return index
 
 
@@ -263,3 +265,33 @@ def test_merge_record_appends_when_restored(
     merge_record_appends(session, LISTS)
     # 検証
     assert session.pending == {LISTS: expected}
+
+
+def test_merge_all_record_appends(make_session: Callable[..., WriteSession]) -> None:
+    """要素を保持している全てのファイルをまとめる（正常系）。"""
+    # 準備
+    other = "lists/other.yaml"
+    session = make_session({LISTS: "items: []\n", other: "items: []\n"}, (ITEMS,))
+    _append(session, "b")
+    _append(session, "c", path=other)
+    # 実行
+    merge_all_record_appends(session)
+    # 検証
+    assert session.pending == {
+        LISTS: "items:\n  - id: b\n    name: B\n",
+        other: "items:\n  - id: c\n    name: C\n",
+    }
+
+
+def test_merge_all_record_appends_when_deadline_passed(
+    make_session: Callable[..., WriteSession],
+) -> None:
+    """期限を過ぎていれば、まとめずに止める（異常系）。"""
+    # 準備
+    session = make_session({LISTS: "items: []\n"}, (ITEMS,))
+    _append(session, "b")
+    expire_when(session, lambda: True)
+    # 実行・検証
+    with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+        merge_all_record_appends(session)
+    assert session.pending == {}
