@@ -83,7 +83,7 @@ scenarios:
       - ログのワークツリー x の読み込みの記録で、解析した文書が 0 件である
       - '続けて呼んだ `write_docs` が `applied: true` を返却する'
     test: test_normal_when_used_right_after_restart
-success_guarantee: 起動し直した project-index が同じポートで待ち受け、配信元を配信している。再起動の前に保存した解析結果を再利用し、直後の検索と書き込みが読み込み中のエラーにならない。
+success_guarantee: 起動し直した project-index が同じポートで待ち受け、配信元を配信している。文書の解析結果が保存先にある場合は、それを再利用し、直後の検索と書き込みが読み込み中のエラーにならない。
 minimal_guarantee: 文書の MCP の処理が詰まっていても、管理の MCP の `status`・`restart` は応答する。
 frequency: 文書の MCP が応答しなくなったとき
 priority: 高

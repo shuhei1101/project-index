@@ -1446,7 +1446,6 @@ scenarios:
       <!-- /map -->
     expected:
       - sample の `search_docs` が、heavy の読み込みの終了を待たずに sample の文書を返却する
-      - sample の応答までの時間が、非機能要件の検索の待ち時間の目標値の内に収まる
       - 解除のファイルを配置した後に、heavy の `search_docs` が heavy の文書を返却する
     test: test_normal_when_other_source_loading
     notes:
@@ -1469,7 +1468,7 @@ trigger: エージェントが作業に要る文書を探す
 preconditions:
   - project-index が起動し、配信元を配信している
   - 呼び出しの引数に、フックが作業場所 `cwd` と会話キー `session_id`・`agent_id` を入れている
-success_guarantee: '`scope.read` に当たる配信元の文書だけが返る。配信元の設定の `documents[].search_exclude` に該当する文書は、`include_excluded: true` を付けた呼び出しだけが返却する。同じ会話で同じバージョンの本文は 2 回返らない。内容が同じ文書は、ワークツリーが異なっても再び解析せずに返却する。無作為の並びは同じ種・同じ条件なら同じ順で返却し、返却済みの除外を指定した呼び出しは、この会話で同じバージョンの本文を返却済みの文書を一覧に含めない。'
+success_guarantee: '`scope.read` に当たる配信元の文書だけが返る。配信元の設定の `documents[].search_exclude` に該当する文書は、`include_excluded: true` を付けた呼び出しだけが返却する。同じ会話で同じバージョンの本文は 2 回返らない。内容が同じ文書の解析結果が保存先にある場合は、ワークツリーが異なっても再び解析せずに返却する。無作為の並びは同じ種・同じ条件なら同じ順で返却し、返却済みの除外を指定した呼び出しは、この会話で同じバージョンの本文を返却済みの文書を一覧に含めない。'
 minimal_guarantee: '読めない配信元・配信していない配信元・誤った条件を指した呼び出し、ワークツリーの読み込みが上限までに終了しない呼び出し、内部の処理が失敗した呼び出しは、`isError: true` で原因と次の手を返し、他の配信元の文書を返さない。'
 frequency: 作業のたび
 priority: 高

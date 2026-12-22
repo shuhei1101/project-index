@@ -188,6 +188,12 @@ docs:
     new: false
     change: 削除の後の保存先の扱いを追加する
     status: todo
+  - page: docs/glossary/GLO-1.yaml
+    new: false
+    change: 用語「解析結果の保存先」を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:40:10.477713+00:00'
 scope_out:
   - item: Rust などへの書き直し
     reason: Issue で見送りと決めている。同じ内容を何度も解析する構造を修正すれば、重い処理は C で実装された SQLite に任せられる
