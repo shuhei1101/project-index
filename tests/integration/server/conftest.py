@@ -955,8 +955,19 @@ def started_judges(parent: int) -> list[int]:
     return found
 
 
+def wait_judges_reaped(pids: list[int]) -> None:
+    """動作中の親が、判定の子プロセスの終了を全て回収するまで待つ。
+
+    終了の途中と、終了して回収されていないプロセスも、残っているものとして数える。
+    """
+    wait_for(
+        lambda: not any(Path(f"/proc/{pid}").exists() for pid in pids),
+        f"判定の子プロセスが回収されていない: {pids}",
+    )
+
+
 def wait_judges_gone(pids: list[int]) -> None:
-    """判定の子プロセスが全て終了するまで待つ。"""
+    """親が終了した後に、判定の子プロセスが全て終了するまで待つ（回収は確認しない）。"""
     wait_for(
         lambda: not any(_runs_judge(pid) for pid in pids), f"判定の子プロセスが残っている: {pids}"
     )

@@ -12,7 +12,7 @@ import httpx
 from project_index.shared.narrowing import as_yaml_list, as_yaml_object
 from project_index.shared.runtime import DOCS_WORKERS
 from tests.conftest import dig
-from tests.integration.server.conftest import started_judges, wait_judges_gone
+from tests.integration.server.conftest import started_judges, wait_judges_reaped
 
 if TYPE_CHECKING:
     import subprocess
@@ -110,8 +110,8 @@ def test_normal(
     assert sources["sample"]["status"] == "serving"
     assert started_count(state_dir) == started + 1
     assert reopened.status_code == 200
-    # 再起動の前の判定の子プロセスが残っていない
-    wait_judges_gone(judges)
+    # 再起動の前の判定の子プロセスが残っていない（親の ID が変わらないため、回収まで確認する）
+    wait_judges_reaped(judges)
 
 
 def test_error_when_restart_in_progress(

@@ -30,7 +30,7 @@ from tests.integration.server.conftest import (
     sample_sync_files,
     started_judges,
     wait_for,
-    wait_judges_gone,
+    wait_judges_reaped,
 )
 
 if TYPE_CHECKING:
@@ -360,12 +360,11 @@ def test_normal_when_disconnected(
         build_app(dataclasses.replace(env.handlers, judges=_judges(folder, HELD))), port
     )
     path, other = str(sample.folder / "src/a.py"), str(sample.folder / "src/extra0.py")
-    # 実行（文書 1 の判定を止めたまま、接続を閉じてから合図を出す）
+    # 実行（文書 1 の判定を止めたまま接続を閉じ、切断した要求が終わってから合図を出す）
     with _send(port, {"session_id": "s1", "paths": [path, other]}):
         _wait_entered(folder, 1)
-    time.sleep(0.5)
-    (folder / "gate").touch()
     wait_for(lambda: len(_record_lines(caplog)) == 1, "切断した要求が終わらなかった")
+    (folder / "gate").touch()
     cancelled = _record_lines(caplog)[0]
     notices = _post_to(port, {"session_id": "s1", "paths": [path]})
     # 検証
@@ -423,7 +422,7 @@ def test_normal_when_judge_exited(
     path = str(sample.folder / "src/a.py")
     judges = started_judges(os.getpid())
     _kill(judges)
-    wait_judges_gone(judges)
+    wait_judges_reaped(judges)
     # 実行
     response = _post(env, {"session_id": "s1", "paths": [path]})
     # 検証
