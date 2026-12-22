@@ -9,7 +9,7 @@ entry:
 identifier: post_post_write
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
 idempotent: false
-side_effects: 通知したパスを `session_id`（と `agent_id`）の通知済みの記録に追加する
+side_effects: 通知したパスを `session_id`（と `agent_id`）の通知済みの記録に追加する。応答の前に接続が切断された要求のパスは追加しない
 callers:
   - IF-36#flows[正常系]
 exclusivity: 通知済みの記録の読み書きは 1 つのロックで行う
@@ -72,14 +72,17 @@ flows:
       sequenceDiagram
         participant C as クライアント
         participant T as POST /_admin/post-write
-        participant I as 配信元の索引
+        participant I as 判定の子プロセス
         participant R as 通知済みの記録
 
         C->>T: session_id・paths（文書 1）
-        T->>I: パスを含む配信元と管理用の YAML の範囲・行を引く
-        T->>R: session_id で未通知かを確かめ、通知済みに追加する
+        T->>R: session_id で未通知かを確認する
+        T->>I: 管理用の YAML の範囲・行を判定する
+        T->>T: 接続が切断されていないかを確認する
+        T->>R: 通知済みに追加する
         T-->>C: notices（update_row）・additional_context
         C->>T: 同じ session_id・paths（文書 1）
+        T->>R: session_id で通知済みかを確認する
         T-->>C: notices が空・additional_context が空文字
       ```
 
@@ -89,6 +92,7 @@ flows:
       - 1 回目の `additional_context` が、行の名前・概要文・タグ・関連が中身と合わなくなったときだけ修正する旨と、メタデータを付ける基準を `search_docs` で取得する引数を持つ
       - 2 回目の `notices` が空で、`additional_context` が空文字
       - 別の `session_id` で呼ぶと、文書 1 を再び通知する
+      - 2 回目の要求では、範囲と行の有無の判定が動かない
     test: test_normal
   - name: 正常系（行の無いファイル）
     summary: 管理用の YAML の範囲にあり行の無いファイルは `add_row` の通知を返す
@@ -235,35 +239,119 @@ flows:
     expected:
       - 合図を出す前に 200 で、`notices` が文書 1 の `update_row` の 1 件
     test: test_normal_when_docs_slots_full
-  - name: 正常系（判定の実行スロットが埋まっている）
-    summary: 書き込みの後の通知の判定の実行スロットが全て使用中なら、待たずに通知せずに応答する
+  - name: 正常系（判定の子プロセスが全て使用中）
+    summary: 判定の子プロセスが全て使用中なら、空くまで待ってから通知を返却する
     setup:
       - name: Mock
-        description: 判定（`judge_post_write`）を、テストが合図を出すまで止めるものに差し替え、別の `session_id` の要求で判定の実行スロットを全て埋める
-        notes: 合図は `threading.Event`
+        description: 判定の子プロセスでの判定を、テストが合図を出すまで止めるものに差し替え、別の `session_id` の要求で判定の子プロセスを全て使用中にする
       - name: 配信元
         description: 正常系と同じ `sample`
     flow: |-
-      <!-- map: {"title": "正常系（判定の実行スロットが埋まっている）"} -->
+      <!-- map: {"title": "正常系（判定の子プロセスが全て使用中）"} -->
 
       ```mermaid
       sequenceDiagram
         participant C as クライアント
         participant T as POST /_admin/post-write
 
-        C->>T: 判定の実行スロットの本数だけ要求を送信し、応答しないままにする
+        C->>T: 判定の子プロセスの数の要求を送信し、応答しないままにする
         C->>T: session_id・paths（文書 1）
-        T-->>C: notices が空・additional_context が空文字
+        T->>T: 子プロセスが空くまで待つ
         C->>C: 合図を出す
-        C->>T: 同じ session_id・paths（文書 1）
-        T-->>C: notices（update_row）
+        T-->>C: notices（update_row）・additional_context
       ```
 
       <!-- /map -->
     expected:
-      - 合図を出す前の要求が 200 で、`notices` が空で `additional_context` が空文字
-      - 合図の後に同じ `session_id` で文書 1 を指定すると、文書 1 を通知する
-    test: test_normal_when_post_write_slots_full
+      - 合図を出す前は応答しない
+      - 合図の後に 200 で、`notices` が文書 1 の `update_row` の 1 件
+    test: test_normal_when_judges_busy
+  - name: 正常系（応答の前に切断された）
+    summary: 応答の前に接続が切断された要求のパスは通知済みに記録せず、次の要求で通知する
+    setup:
+      - name: Mock
+        description: 判定の子プロセスでの判定を、テストが合図を出すまで止めるものに差し替える
+      - name: 配信元
+        description: 正常系と同じ `sample`（文書 2 は、管理用の YAML の範囲にあり行の無い Markdown）
+      - name: クライアント
+        description: 実際に待ち受けるサーバーへ接続し、応答の前に接続を閉じる
+    flow: |-
+      <!-- map: {"title": "正常系（応答の前に切断された）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as POST /_admin/post-write
+
+        C->>T: session_id・paths（文書 1・文書 2）
+        T->>T: 文書 1 の判定を始める
+        C->>T: 接続を閉じる
+        C->>C: 合図を出す
+        T->>T: 切断を検知し、文書 2 を判定せず、通知済みに追加しない
+        C->>T: 同じ session_id・paths（文書 1）
+        T-->>C: notices（update_row）・additional_context
+      ```
+
+      <!-- /map -->
+    expected:
+      - 切断した要求で、文書 2 の判定が動かない
+      - 同じ `session_id` の次の要求で、文書 1 を通知する
+      - 切断した要求の稼働中の記録の結果が `cancelled`
+    test: test_normal_when_disconnected
+  - name: 正常系（受け取る前に切断された）
+    summary: サーバーが受け取る前に呼び出し元が切断した要求のパスも、通知済みに記録しない
+    setup:
+      - name: Mock
+        description: なし（`project-index serve` を子プロセスで起動し、要求の前に一時停止（`SIGSTOP`）する）
+      - name: 配信元
+        description: 正常系と同じ `sample`
+    flow: |-
+      <!-- map: {"title": "正常系（受け取る前に切断された）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as POST /_admin/post-write
+
+        C->>T: プロセスを一時停止する
+        C->>T: session_id・paths（文書 1）
+        C->>T: 応答を待たずに接続を閉じる
+        C->>T: プロセスを再開する
+        T->>T: 切断を検知し、通知済みに追加しない
+        C->>T: 同じ session_id・paths（文書 1）
+        T-->>C: notices（update_row）・additional_context
+      ```
+
+      <!-- /map -->
+    expected:
+      - 再開の後の同じ `session_id` の要求で、文書 1 を通知する
+    test: test_normal_when_disconnected_before_received
+  - name: 正常系（判定の子プロセスが終了した）
+    summary: 判定の子プロセスが終了していたら、再起動して判定する
+    setup:
+      - name: Mock
+        description: なし（判定の子プロセスを全て `SIGKILL` で終了する）
+      - name: 配信元
+        description: 正常系と同じ `sample`
+    flow: |-
+      <!-- map: {"title": "正常系（判定の子プロセスが終了した）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as POST /_admin/post-write
+        participant I as 判定の子プロセス
+
+        C->>I: 終了する
+        C->>T: session_id・paths（文書 1）
+        T->>I: 再起動して判定する
+        T-->>C: notices（update_row）・additional_context
+      ```
+
+      <!-- /map -->
+    expected:
+      - 200 で、`notices` が文書 1 の `update_row` の 1 件
+    test: test_normal_when_judge_exited
 constraints:
   - item: 公開範囲
     constraint: 管理の MCP のツールにしない。読み取り API にも載せない
@@ -271,21 +359,22 @@ constraints:
   - item: 通知の対象
     constraint: '配信元のフォルダ（ワークツリーを含む）の下で、`records: files` の行の管理用の YAML の範囲（`project-index files` と同じ判定）に該当するファイルだけ。管理用の YAML そのもの・配信元の設定・YAML の文書・範囲に該当しないファイルは通知しない'
   - item: 通知の 1 回
-    constraint: '`session_id` と `agent_id` の組ごとに、通知したパスを記録する。記録はプロセスのメモリに持ち、再起動で消える。`/clear`・圧縮の後は、`POST /_admin/session-start` が同じ会話キーの記録を捨てる'
+    constraint: '`session_id` と `agent_id` の組ごとに、通知したパスを記録する。記録済みのパスは、範囲と行の有無の判定より前に除外する。記録は、判定の後にイベントループへ 1 回制御を戻してから接続が切断されていないことを確認し、応答の直前に行う。応答の送信中に切断された要求のパスは、記録に残る。記録はプロセスのメモリに持ち、再起動で消える。`/clear`・圧縮の後は、`POST /_admin/session-start` が同じ会話キーの記録を捨てる'
     notes: 再起動の後に 1 回通知が重なるだけで、書き込みは止めない
   - item: 文面
     constraint: 'メタデータを付ける基準のページを文書の MCP の `search_docs` で取得する引数（`source: project-index`・`outside_scope: true`・`filter` の `id` に基準のページ）を持つ'
   - item: エイリアスとルールの索引
     constraint: 配信元の設定に `alias_type` を持つ行があるときと、配信元のフォルダの直下に `rules.yaml` があるときだけ、それぞれ 1 行を足す。alias-inject・rule-inject のコードは呼ばない
   - item: タイムアウト
-    constraint: 制限なし（呼ぶ側のフックが `NOTICE_TIMEOUT_SEC` 秒で打ち切る）
+    constraint: サーバーは上限を持たず、呼び出し元の接続の切断で打ち切る（フックは `NOTICE_TIMEOUT_SEC` 秒で切断する）。切断を検知したら、子プロセスの空きの待ちと、まだ判定していないパスの判定を続けない
   - item: 配信元の読み込みの間
     constraint: 読み込みを待たずに、通知せずに答える
-  - item: 実行スロット
-    constraint: '書き込みの後の通知の判定の専用の実行スロットで動かし、文書の MCP・読み取り API の実行スロットは使用しない。専用の実行スロットが全て使用中なら、空くのを待たずに `notices: []`・`additional_context: ""` で応答し、通知済みの記録に追加しない'
-    decided_by: NFR-1#requirements[書き込みの後の通知の判定の実行スロットの数]
-  - item: ワークツリーのたどり
-    constraint: 1 回の要求で、配信元ごとにワークツリーをたどる回数を 1 回以下にする。管理用の YAML の行の数・要求のパスの数によらない
+  - item: 判定の子プロセス
+    constraint: '範囲と行の有無の判定は、索引のサーバーと別のプロセスの、常駐する専用の子プロセスで動かし、文書の MCP・読み取り API の実行スロットは使用しない。子プロセスが全て使用中なら、空くまで待つ。子プロセスが判定の途中で終了したか、判定で例外が出た場合は、そのパスを通知せず、通知済みの記録に追加しない。終了した子プロセスは、次の判定の前に再起動する'
+    decided_by: NFR-1#requirements[書き込みの後の通知の判定の子プロセスの数]
+    notes: 索引のサーバーのプロセスのスレッドで動かすと、検索の計算と CPU の時間を取り合い、判定が待たされ、検索も遅くなる
+  - item: 調べるファイル
+    constraint: 配信元のワークツリーの全てのファイルをたどらない。管理用の YAML は、書き込んだパスの親のフォルダ（配信元の直下まで）の直下にあるファイルのみから探す。Git が無視するかは、書き込んだパスのみを Git に問い合わせる。判定の結果は、`project-index files` と同じ範囲になる
 status_codes:
   - code: '200'
     condition: '受け付けた（通知しないときも `notices: []` で返す）'
