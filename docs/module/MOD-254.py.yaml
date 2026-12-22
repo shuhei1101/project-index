@@ -147,6 +147,12 @@ functions:
         condition: 同じファイルへの `create` 3 件を `atomic=True`。添字 1 が違反になる
         mock: 文書の検査（偽物）・`dump_roundtrip`（ファイル全体の呼び出しを記録する）
         expected: '`failures` が添字 1 の 1 件で、全体の書き出しが 0 回'
+      - name: test_apply_operations_when_records_update_failed
+        case: 正常
+        summary: 保持した要素をまとめた後の操作が失敗しても、追加した要素のみを残す
+        condition: parametrize で、`create`・同じファイルの既にある要素への違反になる `update`・`create` の 3 件と、最後の `create` を除いた 2 件を、それぞれ `atomic=False` で適用する
+        mock: 文書の検査（添字 1 の要素に違反を返却する偽物）
+        expected: '`failures` が添字 1 の 1 件。`pending` の配列が、3 件では既存の要素（変更なし）・添字 0・添字 2 の順、2 件では既存の要素（変更なし）・添字 0 の順になる'
   - name: apply_one
     title: 操作 1 件の適用
     kind: 関数

@@ -132,7 +132,9 @@ functions:
       type: int
       description: 追加先の内容の配列の要素の数に、保持している要素の数を加えた値（0 始まりの番号）
     process: |-
-      1. 追加先の内容（`bases`）を取得する。無い場合と、`pending` が今の `session.pending` の値と同じオブジェクトでない場合は、ファイルの文字列（無いファイルは空の文字列）を `load_roundtrip` で読み込んで記録する。読み込めない場合は `YamlLoadError` をそのまま送出する
+      1. 追加先の内容（`bases`）を取得する。無い場合と、`pending` が今の `session.pending` の値と同じオブジェクトでない場合は、ファイルの文字列を `load_roundtrip` で読み込んで記録する。読み込めない場合は `YamlLoadError` をそのまま送出する
+         - ファイルの文字列は、`session.pending` にファイルのパスがあればその値（`None` は空の文字列）、無ければ作業ツリーのファイルを直接読み込んだ内容（無いファイルは空の文字列）にする
+         - `WriteSession` の `text` と `exists` は使用しない（`text` は『保持した要素のまとめ』を呼び、`exists` は要素を保持している無いファイルでも `True` を返却するため）
       2. 配列の要素の数（配列の項目が無いか値が無ければ 0。辞書でない要素も数える）と、同じファイルと配列の `elements` の数を合計する
     unit_tests:
       - name: test_next_record_index
@@ -240,6 +242,12 @@ functions:
         condition: 1 つのファイルの `items` と `terms` を持つ 2 つの種類へ 1 件ずつ追加する
         mock: '`dump_roundtrip`（呼び出しを記録する）'
         expected: どちらの配列にも要素が加わり、ファイル全体の `dump_roundtrip` の呼び出しが 1 回
+      - name: test_merge_record_appends_when_restored
+        case: 正常
+        summary: まとめた後に操作を取り消しても、追加先の内容を再度読み込んでまとめる
+        condition: parametrize で、要素 1 件のファイルと無いファイルのそれぞれに 1 件を追加して控えを取り、`session.text` でまとめてから `restore` し、再度まとめる
+        mock: なし
+        expected: 再帰せずに終了し、`pending` の配列が、既存の要素と追加した 1 件のみになる（追加した要素が重複しない）
 notes:
   全体の処理の回数: ファイル全体の読み込みと書き出しは、要素の追加のみが続く間は、ファイルごとに 1 回ずつになる。同じファイルの全体の内容を要するほかの操作（`update`・`replace`・`rename`・`replace_text`・削除）が間に入ると、[ファイルの内容](id:MOD-244#classes[WriteSession].methods[text]) が保持した要素をまとめるため、入った回数の分増える。
   コメントの位置: 配列の最後の値がフロー形式（空の配列 `[]` を含む）で、その直後にコメントの行があるファイルへ 2 件以上を追加すると、コメントは追加した全ての要素の後ろに残る。1 件ずつ書き出す場合は、追加した要素の間に残る。値・要素の順・ほかのコメントの位置は、どちらも同じになる。
