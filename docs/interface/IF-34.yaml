@@ -292,6 +292,43 @@ flows:
       - サーバーのログの `ワークツリーを読み込んだ（sample・{ワークツリー y のパス}・{秒数} 秒）` の行が、削除の後の `search_docs` の後も 1 行のみ
       - 削除の後の `search_docs` が、削除の前と同じ y の文書を返却する
     test: test_normal_when_other_worktree_loaded
+  - name: 正常系（削除した配信元のフォルダを別の id で追加する）
+    summary: 読み込み済みの配信元を削除した後、同じフォルダを別の id で追加すると、削除した配信元の内容を使用しない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 端末の設定
+        description: '`sources` に sample と extra の 2 行'
+      - name: 削除する配信元
+        description: Git の管理外のフォルダの extra。文書 1 が文書 2 を `related` で指す
+        notes: 削除の前に `search_docs` で文書を読み込む
+      - name: 入力
+        description: 取得した `version`。削除の後に、extra と同じフォルダを指す again の行を `POST /settings/sources` で追加する
+        notes: パスの `id` は `extra`
+    flow: |-
+      <!-- map: {"title": "正常系（削除した配信元のフォルダを別の id で追加する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as DELETE /settings/sources/extra
+        participant CF as 端末の設定
+
+        C->>E: expectedVersion
+        E->>CF: extra の行のみを削除する
+        E->>E: extra を配信から除外し、読み込み済みの内容を破棄する
+        E-->>C: 200（version・配信元ごとの状態）
+        C->>E: POST /settings/sources で again の行
+        E->>CF: again の行を追加する
+        E-->>C: 201 added
+        C->>E: trace_related で source: again の文書 1
+        E-->>C: again の文書 2
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`trace_related`（`format: json`）の `items` の文書 2 が `source` を持たない（起点と同じ配信元 again の文書として返却する）'
+    test: test_normal_when_folder_added_with_other_id
 test_file: tests/integration/server/test_delete_settings_source.py
 id: IF-34
 visibility: internal

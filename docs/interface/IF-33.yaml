@@ -453,7 +453,7 @@ flows:
       - '`GET /settings/sources` が返却する extra の行の `directCommit` が、変えていない `scope` と送信した `kinds` を持つ'
     test: test_normal_when_direct_commit_changed
   - name: 正常系（ほかの配信元のワークツリーを読み込み済み）
-    summary: 配信元のフォルダを変更すると変更後の文書を返却し、読み込み済みのほかの配信元のワークツリーは再び読み込まない
+    summary: 配信元のフォルダを変更すると変更後のスキーマで検査した文書を返却し、読み込み済みのほかの配信元のワークツリーは再び読み込まない
     setup:
       - name: Mock
         description: なし
@@ -462,8 +462,8 @@ flows:
       - name: ワークツリー
         description: '`git worktree add` で作った sample の `.claude/worktrees/y`。変更の前に `search_docs` で 1 回読み込む'
       - name: 変更後のフォルダ
-        description: extra と同じ種類と文書の ID を持ち、文書 1 の `name` が異なる別のフォルダ
-        notes: 変更の前に、extra の文書 1 も `search_docs` で読み込む
+        description: 'extra と行の定義と文書が同じで、スキーマの `name` に `maxLength: 1` を加えた別のフォルダ。extra とこのフォルダは、どちらも Git の管理外にする'
+        notes: '変更の前に、extra の文書 1 も `view: full` の `search_docs` で読み込み、変更前のスキーマを保持させる'
       - name: 入力
         description: 取得した `version` と、`config` を変更後のフォルダの設定にした `source`
         notes: パスの `id` は `extra`
@@ -481,8 +481,8 @@ flows:
         E->>CF: extra の行のみを書き換える
         E->>E: extra の配信元のみを再読み込みする
         E-->>C: 200（version・配信元ごとの状態）
-        C->>E: search_docs で extra の文書 1
-        E-->>C: 変更後のフォルダの文書 1
+        C->>E: search_docs で extra の文書 1（view: full）
+        E-->>C: 変更後のフォルダの文書 1 と、変更後のスキーマの違反
         C->>E: search_docs で worktree: y
         WT-->>E: 変わったファイルの有無
         E-->>C: 読み込み済みの y の文書
@@ -490,7 +490,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 変更の後の `search_docs` が、変更後のフォルダの文書 1 の `name` を返却する
+      - 変更の後の `search_docs` が、変更後のフォルダの文書 1 を返却し、`notes` に `name` が `maxLength` に反する違反がある
       - サーバーのログの `ワークツリーを読み込んだ（sample・{ワークツリー y のパス}・{秒数} 秒）` の行が、変更の後の `search_docs` の後も 1 行のみ
       - 変更の後の `search_docs` が、変更の前と同じ y の文書を返却する
     test: test_normal_when_other_worktree_loaded

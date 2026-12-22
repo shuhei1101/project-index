@@ -1669,6 +1669,41 @@ flows:
       - サーバーのログの `ワークツリーを読み込んだ（sample・{ワークツリー y のパス}・{秒数} 秒）` の行が、最後の呼び出しの後も 1 行のみ
       - 最後の呼び出しが、1 回目と同じ y の文書を返却する
     test: test_normal_when_other_default_ref_moved
+  - name: 正常系（ワークツリーのスキーマの参照先を変更）
+    summary: 種類のスキーマの `$ref` の参照先のファイルのみを変更しても、次の呼び出しで変更後のスキーマを使用する
+    setup:
+      - name: Mock
+        description: なし
+      - name: ワークツリー
+        description: sample の `.claude/worktrees/y`。種類のスキーマの `name` が、別のファイル `common.schema.yaml` の定義を `$ref` で指す
+      - name: 参照先の変更
+        description: '1 回目の呼び出しの後に、y の `common.schema.yaml` の定義に `maxLength: 1` を加える'
+        notes: 種類のスキーマのファイルは変更しない
+      - name: 入力
+        description: '`worktree` に y のパス、文書 1 の `view: full`。2 回目は `repeat_seen: true` を加える'
+    flow: |-
+      <!-- map: {"title": "正常系（ワークツリーのスキーマの参照先を変更）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+        participant WT as ワークツリー y
+
+        C->>T: worktree: y, 文書 1
+        WT-->>T: 種類のスキーマと参照先
+        T-->>C: 文書 1
+        C->>WT: 参照先のファイルのみを変更する
+        C->>T: 同じ呼び出し
+        WT-->>T: 変更後の参照先
+        T-->>C: 文書 1 と、変更後のスキーマの違反
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の `notes` に違反が無い
+      - 2 回目の `notes` に、文書 1 の `name` が `maxLength` に反する違反がある
+    test: test_normal_when_worktree_schema_ref_target_changed
 lead: '条件に該当する文書の取得・一覧・件数・集計を返却する `search_docs` の入出力を定め、`search_docs` を修正するときに参照する。'
 tags:
   - name: topic:クエリ
@@ -2211,6 +2246,8 @@ constraints:
     notes: '`max_chars`・`max_chars_per_field` は縮めた後の値で数える。`filter`・`order_by`・`group_by` の `related` は縮めない値で比べる'
   - item: ほかの配信元が変わった場合の保持
     constraint: 配信元の `default_ref` が進んで組み立て直した場合は、その配信元の読み込み済みの内容のみを破棄する。ほかの配信元のワークツリーの読み込みは保持したままにし、次の呼び出しで再度読み込まない
+  - item: ワークツリーのスキーマと日時の反映
+    constraint: ワークツリーで、種類のスキーマの `$ref` の参照先のファイルのみを変更した場合と、commit のみをした場合も、次の呼び出しで変更後のスキーマと、文書を最後に変更した commit の日時を使用する。ほかの配信元の変更による破棄に依存しない
 refs:
   - to: SC-6
     item: scenarios[正常シナリオ]
