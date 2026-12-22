@@ -149,6 +149,13 @@ classes:
           type: Iterator[K]
           description: 使用した順（先頭が最も前に使用したキー）のキー
         process: 1. `_items` のキーを返却する
+        unit_tests:
+          - name: test_lru_dict_iter
+            case: 正常
+            summary: キーを使用した順に返却し、使用した順を変えない
+            condition: '`keep=2` で `a`（値 1）・`b` を入れ、キーを並びにしてから `c` を入れる'
+            mock: なし
+            expected: '`["a", "b"]` を返却し、`c` を入れたときに `[("a", 1)]` を返却する'
       - name: values
         title: 値の並び
         kind: メソッド
@@ -159,6 +166,13 @@ classes:
           type: ValuesView[V]
           description: 使用した順の値
         process: 1. `_items` の値を返却する
+        unit_tests:
+          - name: test_lru_dict_values
+            case: 正常
+            summary: 値を使用した順に返却し、使用した順を変えない
+            condition: '`keep=2` で `a`（値 1）・`b`（値 2）を入れ、値を並びにしてから `c` を入れる'
+            mock: なし
+            expected: '`[1, 2]` を返却し、`c` を入れたときに `[("a", 1)]` を返却する'
       - name: __len__
         title: 件数
         summary: 持つキーの数を返却する

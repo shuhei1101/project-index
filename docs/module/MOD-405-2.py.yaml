@@ -299,6 +299,12 @@ classes:
             condition: '`interval` を 3,600 にして `start` した後に呼ぶ'
             mock: RSS の取得・返却
             expected: スレッドが終わる
+          - name: test_cache_budget_stop_when_started_after
+            case: 正常
+            summary: 終了の合図の後に開始しても補正しない
+            condition: '`interval` を 0.01 にし、`stop` の後に `start` を呼ぶ'
+            mock: RSS の取得・返却
+            expected: スレッドが終わり、RSS の取得が呼ばれない
 constants:
   - name: ADJUST_INTERVAL_SEC
     title: 補正の間隔

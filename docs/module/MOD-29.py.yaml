@@ -740,7 +740,7 @@ classes:
 
           文書のページの索引の作り方は [リビジョンの読み込みの結果の保持](id:MOD-356-6#classes[RevisionLoads].methods[get])
 
-          `target.ref` がある場合は、返却する前に `caches.use(target)` を呼ぶ（手順 1 の 4 で SQLite の表の行を参照する前）
+          `target.ref` がある場合は、手順 1 の 1〜4 のどこで文書が決まっても（無い場合も）、返却する直前に `caches.use(target)` を 1 回呼ぶ。手順 1 の 4 で参照した SQLite の表の行より後に、文書を使用したものになる
         unit_tests:
           - name: test_document_store_find_page
             case: 正常
@@ -766,6 +766,12 @@ classes:
             condition: '`test_document_store_find_page_when_revision_not_loaded` と同じ配信元で、`load(target)` の後に `rules/a` を引く'
             mock: '[リビジョンの文書のページの特定](id:MOD-388-1#functions[find_revision_page])（本物を包んで呼ばれた回数を記録する）'
             expected: '`rules/a.yaml` の文書を返却し、リビジョンの文書のページの特定を呼ばない'
+          - name: test_document_store_find_page_when_sqlite_row_used
+            case: 正常
+            summary: SQLite の表の行を参照した後に、文書を最後に使用したものにする
+            condition: '`sqlite` を持つ行のある Git の配信元で、`ref` を指定し、SQLite の表の行の文書を指すページを引く'
+            mock: なし（一時フォルダの git リポジトリと SQLite のファイル）
+            expected: 文書を返却し、`caches.ledger.last()` の単位の `kind` が `revision` で、`sqlite` の単位も保持している
       - name: file_updated
         title: リビジョンのファイルの日時
         summary: Git の配信元で、読む場所のリビジョンでファイルを最後に変えた commit の日時を返却する
