@@ -96,7 +96,7 @@ files:
     type: see_also
 - path: docs/_config.yml
   name: GitHub Pages の Jekyll の設定
-  description: GitHub Pages で公開ドキュメントを組むときのタイトルと、ビルドから除外する内部の文書のフォルダを受け持ち、公開する範囲を修正するときに参照する。
+  description: GitHub Pages で公開ドキュメントを組むときのタイトルと、ビルドから除外する内部の文書のフォルダ・目次の URL を受け持ち、公開する範囲を修正するときに参照する。
   tags:
   - topic:設定
   - tool:github

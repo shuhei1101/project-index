@@ -47,95 +47,141 @@ docs:
   - page: docs/layout/LAY-73-1.yaml
     new: false
     change: 目次の README.md と削除する files.yml を naming とエントリから除き、公開文書を持つフォルダの README.mark.md と、Git で管理する生成物の記載を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/dev-command/CMD-1.yaml
     new: false
     change: 「ビルド・生成」の 1 の書き出すファイルの記載を移行後の構成に合わせ、2 回実行した確認の記録を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/_config.yml
     new: false
     change: publish の出力（exclude・defaults・include）に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: project-index.yaml
     new: false
     change: 種類 docs_folder の paths から、削除する 11 件の files.yml を除く
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: files.yaml
     new: false
     change: docs/README.md の行を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/README.md
     new: false
     change: 削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/guide/README.md
     new: false
     change: README.mark.md へ改名する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/guide/README.mark.md
     new: true
     change: index.yaml から生成する公開ドキュメントの目次を、README.md から改名する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/guide/files.yml
     new: false
     change: 目次の行のパスを README.mark.md に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/glossary/README.md
     new: false
     change: README.mark.md へ改名する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/glossary/README.mark.md
     new: true
     change: index.yaml から生成する用語集の目次を、README.md から改名する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/glossary/files.yml
     new: false
     change: 目次の行のパスを README.mark.md に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/architecture/README.md
     new: false
     change: この行のみを持つ files.yml とともに削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/config/README.md
     new: false
     change: この行のみを持つ files.yml とともに削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/dev-command/README.md
     new: false
     change: この行のみを持つ files.yml とともに削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/external-api/README.md
     new: false
     change: この行のみを持つ files.yml とともに削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/interface/README.md
     new: false
     change: この行のみを持つ files.yml とともに削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/layout/README.md
     new: false
     change: この行のみを持つ files.yml とともに削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/library/README.md
     new: false
     change: この行のみを持つ files.yml とともに削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/module/README.md
     new: false
     change: この行のみを持つ files.yml とともに削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/nonfunctional/README.md
     new: false
     change: この行のみを持つ files.yml とともに削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/scenario/README.md
     new: false
     change: この行のみを持つ files.yml とともに削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/test-procedure/README.md
     new: false
     change: この行のみを持つ files.yml とともに削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:50:48.676083+00:00'
   - page: docs/pr/files.yml
     new: false
     change: 'PR #419 の PR ドキュメントの行を追加する'
