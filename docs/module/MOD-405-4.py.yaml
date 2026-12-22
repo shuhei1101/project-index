@@ -253,6 +253,12 @@ classes:
             condition: Git の管理外の配信元 `a`・`b` の種類のスキーマを取得する。`a` を、行の定義が同じでスキーマの中身が違う配信元に入れ替え、`{"b"}` を指定して呼んだ後、両方のスキーマを再び取得する
             mock: 起動時のスキーマの解決（本物を包んで、配信元ごとの呼ばれた回数を記録する）
             expected: '`a` は入れ替えた後のスキーマを返却し、解決は `a` が 2 回、`b` が 1 回'
+          - name: test_document_caches_retain_sources_when_rewalking
+            case: 正常
+            summary: たどり直しの途中で破棄しても、台帳に大きさを残さない
+            condition: 読むフォルダが同じ配信元 `a`・`b` を順に読み込み、ファイルを 1 つ追加する。`a` のたどり直しで、`worktree_walks.load` の `load_walked` に指定した関数の中で `{"b"}` を指定して呼ぶ。読み込みを終えた後に、空の集合を指定して呼ぶ
+            mock: なし（`tmp_path`）
+            expected: 読み込みを終えた後の台帳の `worktree` の単位が `a` のみ。空の集合を指定した後は、台帳の単位が 0 件で合計が 0
 notes:
   配置: '`store.py` に加えると、モジュールの行数の上限（400 行）を超えるため、キャッシュの保持・破棄・集計をこのファイルに分ける'
   単体テスト: '`use`・`invalidate`・`clear`・`drop_unit` は、文書のストアの読み込みを通した単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する'
