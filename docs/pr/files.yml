@@ -2674,3 +2674,9 @@ files:
   tags:
   - topic:pr
   - pr:422
+- path: 423/README.md
+  name: 'PR #423 目次と概要'
+  description: 'PR #423「PoC: 解析の結果を SQLite に保存し、読み込みを待たずに検索・書き込みに応答する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:423
