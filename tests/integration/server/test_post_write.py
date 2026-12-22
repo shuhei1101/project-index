@@ -219,9 +219,9 @@ def test_normal_when_actions_mixed(
     # 実行
     response = _post(env, {"session_id": "s1", "paths": paths})
     # 検証
-    body = response.json()
-    lines = body["additional_context"].splitlines()
-    assert [(notice["path"], notice["action"]) for notice in body["notices"]] == [
+    body = cast("YamlObject", response.json())
+    lines = str(body["additional_context"]).splitlines()
+    assert [(notice["path"], notice["action"]) for notice in objects(body["notices"])] == [
         (paths[0], "update_row"),
         (paths[1], "add_row"),
     ]
