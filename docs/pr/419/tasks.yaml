@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T06:52:54.058571+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-244・MOD-245・MOD-248・MOD-254 を修正する。始めに処理ごとの所要時間を計測する。MOD-243・MOD-255・MOD-114 は変更の要否を確認する
+    status: done
+    note: MOD-419-1（record_appends.py）を新規作成し、MOD-27・MOD-114・MOD-244・MOD-245・MOD-248・MOD-254 を修正する。MOD-243・MOD-255 は変更しない
+    updated_by: planner
+    updated_at: '2026-12-22T08:08:20.028364+00:00'
   - process: ドキュメント修正
     status: todo
     note: 目次の移行（目次のファイル・docs/_config.yml・管理用の YAML・project-index.yaml・LAY-73-1・CMD-1）と、NFR-1・ガイド『HTTPのAPI』。NFR-1 とガイドの値は、実装の後の計測の結果で確定する
