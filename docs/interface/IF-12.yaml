@@ -755,6 +755,7 @@ tags:
   - name: topic:配信元
   - name: tool:mcp
   - name: topic:メタデータ
+  - name: topic:ナビゲーション
 aliases:
   - 'check_project'
 identifier: check_project
