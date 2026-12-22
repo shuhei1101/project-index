@@ -23,3 +23,21 @@ confirmations:
     approver: shuhei1101
     commit:
     thread: https://github.com/shuhei1101/project-index/pull/422#discussion_r5017469327
+  - topic: 非常に重い負荷の間に限り、WorktreeLoadingError を認めるか
+    decision: NFR-28 の計測の負荷を要件の対象から除いて進める。マージの後に実際の使用を集計し、1 件でも発生したら、同時に処理する重い要求の数の制限・読み込みの別プロセス化の順に対応する Issue を起票する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/project-index/pull/422#discussion_r5023477830
+  - topic: ワークツリーを増やした場合のメモリの条件を見直すか
+    decision: 条件を「変更前より増えないこと」に見直す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/project-index/pull/422#discussion_r5023478952
+  - topic: 設計書のサイドバーに「データ」「ER 図」を追加した画面でよいか
+    decision: 2 つのグループを追加した画面で進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/project-index/pull/422#discussion_r5023480029
