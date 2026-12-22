@@ -2,11 +2,11 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-4.yaml
     impact: changed
-    detail: 一時的な理由で読み込みに失敗した配信元が、利用者の操作なしで配信に戻る。設定の違反では再試行を繰り返さない
+    detail: 一時的な理由で読み込みに失敗した配信元が、利用者の操作なしで配信に戻る。稼働中の失敗では、前の設定での配信を続ける。設定の違反では再試行を繰り返さない
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-16.yaml
-    impact: changed
+    impact: following
     detail: 起動し直した後に一時的に失敗した配信元が、利用者の操作なしで配信に戻る
     depends_on:
       - docs/scenario/SC-4.yaml
