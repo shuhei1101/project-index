@@ -1,0 +1,25 @@
+confirmations:
+  - topic: 今の重さを減らす修正を先に入れるか
+    decision: 'パスの照合の修正のみを別の Issue・PR で先に入れ、#427 も #413 より先に着手する（推奨案 A）'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/project-index/pull/422#discussion_r5017463936
+  - topic: 待ち時間の目標値
+    decision: エージェント側の 90 パーセンタイルで、search_docs は 3 秒以下、write_docs は 10 秒以下（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/project-index/pull/422#discussion_r5017465548
+  - topic: 解析の結果を保存するファイルの大きさの上限の既定値
+    decision: 5 GB。端末の設定で変更できる（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/project-index/pull/422#discussion_r5017468672
+  - topic: 導入・更新の直後の 1 回のエラーを認めるか
+    decision: 保存した結果が無い最初の 1 回に限り認める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/project-index/pull/422#discussion_r5017469327
