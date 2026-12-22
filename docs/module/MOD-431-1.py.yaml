@@ -196,7 +196,7 @@ constants:
     title: 保持する照合の数
     container: project_index/features/sources/path_matcher.py
     usecase: 共通
-    summary: 照合の組み立てが保持する、`paths`・`exclude` の組の数。端末の設定の 30 の配信元の 574 行の組と、`check_project` が `paths` の値を 1 つずつ照合する組を合わせた 238 種類を超える 2 のべき乗。超えた組は、次の照合で再びコンパイルする
+    summary: 照合の組み立てが保持する、`paths`・`exclude` の組の数。端末の設定の 31 の配信元の 615 行の組と、`check_project` が `paths` の値を 1 つずつ照合する組を合わせた 240 種類に、ワークツリーごとに `paths` を変更した行の組の余裕を加えた 2 のべき乗。超えた組は、次の照合で再びコンパイルする
     value: '512'
 tags:
   - name: topic:配信元
