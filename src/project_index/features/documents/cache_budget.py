@@ -50,7 +50,7 @@ class CacheBudget:
         self._prune = prune
         # 判定に使用する、補正した上限
         self._limit = limit_bytes
-        # キャッシュを除いた、起動時の検査が終了した時点の RSS（`None` の間は補正しない）
+        # キャッシュを除いた、補正を始めた時点の RSS（`None` の間は補正しない）
         self._baseline: int | None = None
         # 前回の補正の後に破棄したか
         self._evicted = False
@@ -87,21 +87,21 @@ class CacheBudget:
 
     def set_baseline(self) -> None:
         """今の RSS からキャッシュの大きさを差し引いた値を、補正の基準にする。"""
-        # 検査の一時の領域を基準に含めない
+        # 配信元の読み込みの一時の領域を基準に含めない
         self.trim()
         rss = self.read_rss()
         if rss is not None:
             self._baseline = max(0, rss - self.ledger.total)
 
-    def start(self, ready: Callable[[], bool]) -> threading.Thread:
-        """間隔ごとに上限を補正し、使用しなくなった要素を削除するスレッドを起こして返却する。"""
+    def start(self) -> threading.Thread:
+        """今の RSS を基準にし、間隔ごとに上限を補正し、使用しなくなった要素を削除するスレッドを起こして返却する。"""
+
+        self.set_baseline()
 
         def work() -> None:
             pruned_at = time.monotonic()
             while not self._stopped.wait(self.interval):
                 try:
-                    if self._baseline is None and ready():
-                        self.set_baseline()
                     self.adjust()
                     if time.monotonic() - pruned_at >= self.prune_interval:
                         pruned_at = time.monotonic()

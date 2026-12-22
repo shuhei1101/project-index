@@ -264,27 +264,19 @@ def test_cache_budget_set_baseline(make_bench: Callable[[int], _Bench]) -> None:
 
 
 def test_cache_budget_start(make_bench: Callable[[int], _Bench], started: list[_Bench]) -> None:
-    """検査の終了の後に基準を記録し、間隔ごとに補正する（正常系）。"""
+    """始めた時点の RSS を基準にし、間隔ごとに補正する（正常系）。"""
     # 準備
     bench = make_bench(1000)
     started.append(bench)
     bench.budget.interval = 0.01
     bench.budget.prune_interval = 0.01
-    answers: list[bool] = []
-
-    def ready() -> bool:
-        answers.append(len(answers) == 2)
-        return answers[-1]
-
     # 実行
-    bench.budget.start(ready)
-    _wait_until(lambda: bench.trims == 1)
+    bench.budget.start()
     bench.rss = 400
-    _wait_until(lambda: bench.budget.limit == 700)
     # 検証
-    assert answers == [False, False, True]
-    assert bench.trims == 1
+    _wait_until(lambda: bench.budget.limit == 700)
     _wait_until(lambda: bench.pruned > 0)
+    assert bench.trims == 1
 
 
 def test_cache_budget_stop(make_bench: Callable[[int], _Bench]) -> None:
@@ -292,7 +284,7 @@ def test_cache_budget_stop(make_bench: Callable[[int], _Bench]) -> None:
     # 準備
     bench = make_bench(1000)
     bench.budget.interval = 3600
-    thread = bench.budget.start(lambda: False)
+    thread = bench.budget.start()
     # 実行
     bench.budget.stop()
     thread.join(timeout=10)
@@ -314,11 +306,12 @@ def test_cache_budget_stop_when_started_after(make_bench: Callable[[int], _Bench
     bench.budget.read_rss = read_rss
     bench.budget.stop()
     # 実行
-    thread = bench.budget.start(lambda: True)
+    thread = bench.budget.start()
     thread.join(timeout=10)
     # 検証
     assert thread.is_alive() is False
-    assert calls == []
+    # 基準の記録の 1 回のみ
+    assert calls == [1]
 
 
 def test_cache_budget_start_when_failed(
@@ -331,19 +324,19 @@ def test_cache_budget_start_when_failed(
     bench = make_bench(1000)
     started.append(bench)
     bench.budget.interval = 0.01
-    results: Iterator[int | None] = iter([100, 100, 100])
     calls: list[int] = []
 
     def read_rss() -> int | None:
         calls.append(1)
-        if len(calls) == 1:
+        # 1 回目は基準の記録、2 回目は最初の補正
+        if len(calls) == 2:
             raise RuntimeError
-        return next(results, 100)
+        return 100
 
     bench.budget.read_rss = read_rss
     # 実行
-    bench.budget.start(lambda: False)
-    _wait_until(lambda: len(calls) >= 3)
+    bench.budget.start()
+    _wait_until(lambda: len(calls) >= 4)
     # 検証
     assert [record.getMessage() for record in _lines(caplog, logging.ERROR)] == [
         "キャッシュの上限の補正に失敗した"

@@ -535,12 +535,12 @@ def _wait_until(predicate: Callable[[], bool], timeout: float = 30) -> None:
 
 
 def _recording_budget_start(handlers: Handlers) -> list[bool]:
-    """キャッシュの上限の補正の開始を、スレッドを起こさない記録に差し替える（検査が始まっていたかを記録する）。"""
+    """キャッシュの上限の補正の開始を、スレッドを起こさない記録に差し替える（検査を始める前かを記録する）。"""
     starts: list[bool] = []
 
-    def start(ready: Callable[[], bool]) -> threading.Thread:
+    def start() -> threading.Thread:
         checks = handlers.checks
-        starts.append(checks.checking or checks.get("sample") is not None)
+        starts.append(not checks.checking and checks.get("sample") is None)
         return threading.Thread()
 
     handlers.store.caches.budget.start = start
@@ -572,7 +572,7 @@ def test_start_loading(
     assert len(handlers.registry.served()) == 1
     assert handlers.checks.get("sample") is not None
     assert "sample" in capsys.readouterr().out.splitlines()
-    # 補正を始めた時点で、検査が始まっているか終わっている
+    # 補正は、検査を始める前に 1 回始まる
     assert starts == [True]
 
 
@@ -606,7 +606,7 @@ def test_start_loading_when_failed(
     # 検証
     assert len([record for record in caplog.records if record.levelno == logging.ERROR]) == 1
     assert handlers.registry.loading is False
-    assert len(starts) == 1
+    assert starts == [True]
 
 
 def test_build_handlers_when_unknown_key_reloaded(

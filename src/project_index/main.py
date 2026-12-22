@@ -159,7 +159,11 @@ def start_loading(handlers: Handlers) -> threading.Thread:
 
     def work() -> None:
         try:
-            handlers.registry.load(handlers.terminal)
+            try:
+                handlers.registry.load(handlers.terminal)
+            finally:
+                # 検査は要求の応答中に休み、終わる時点が決まらない。始める前の RSS を補正の基準にする
+                handlers.store.caches.budget.start()
             # 検査と書き出しは裏で流し、待たない
             check_and_export_later(
                 handlers.registry.served(),
@@ -172,9 +176,6 @@ def start_loading(handlers: Handlers) -> threading.Thread:
                 print(f"{source.id}（組み込み）" if source.builtin else source.id, flush=True)
         except Exception:
             logger.exception("配信元の読み込みに失敗した")
-        finally:
-            # 検査を始める前の状態を終了と見なさないよう、検査を始めた後に補正を始める
-            handlers.store.caches.budget.start(lambda: not handlers.checks.checking)
 
     thread = threading.Thread(target=work, name="project-index-loading", daemon=True)
     thread.start()
