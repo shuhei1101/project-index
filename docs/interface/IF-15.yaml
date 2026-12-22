@@ -1603,7 +1603,7 @@ flows:
       - name: 配信元
         description: 文書の数と本文の大きさが同じで、本文の内容が異なる first・second
       - name: 保存先
-        description: first・second を配信した前のプロセスが保存した状態
+        description: first・second を配信した前のプロセスが保存した状態。保存した解析結果の最終使用日時を、過去の日時へ変更してある（日時が秒の単位で、短い間に再び起動すると削除の順番が決定しないため）
       - name: 端末の設定
         description: '`sources` は second の 1 行。`parse_store_max_gb` は、配信元 1 つ分は収まり、2 つ分は収まらない値'
     flow: |-

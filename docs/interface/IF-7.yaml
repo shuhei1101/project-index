@@ -585,6 +585,7 @@ flows:
       - 削除の後の x の `search_docs` が、n1 を返却せず、n2 を返却する
       - x の `search_docs` の `文書を読み込んだ` のログの行が出ないか、`parsed` が 0（登録した解析結果を使用する）
       - y の `search_docs` が n1・n2 を返却し、`path` が y のパスの `文書を読み込んだ` のログの `parsed` が 0
+      - 削除の直後（続く `search_docs` の前）に、保存先のファイルの解析結果が、書き換えた管理用の YAML の 1 件のみ増える
     test: test_normal_when_parse_result_kept
 lead: 文書を物理削除し、`related` からの参照を拒否するか除外する `delete_docs` の入出力を定め、`delete_docs` を修正するときに参照する。
 tags:
