@@ -74,9 +74,9 @@ functions:
       - name: test_update_clone
         case: 正常
         summary: 取り込んで移し替えが要らなければ再起動を要求する
-        condition: HEAD が変わる。`migrate --plan` の標準出力が空。`pyproject.toml` の `version` が `0.3.0`。`mdmark_ref` が `develop`。`shutil.which("mdmark")` がパスを返す
+        condition: HEAD が変わる。`migrate --plan` の標準出力が空。`pyproject.toml` の `version` が `0.3.0`。`mdmark_ref` が `v0.13.0`。`shutil.which("mdmark")` がパスを返す
         mock: '`subprocess.run`（コマンドごとの終了コードと標準出力）・`run_script`（`npm prefix -g` に、`PATH` の `mdmark` を `bin/` に持つ一時フォルダを返却する）・`shutil.which`'
-        expected: '`version` が `0.3.0`、`updated`・`restarting` が `True`、`control.requested` が `True`。呼んだコマンドが `rev-parse`・`pull --ff-only`・`rev-parse`・`uv sync`・`migrate --plan`・`npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop`・`npm prefix -g` の順。`mdmark.reinstalled` が `True`'
+        expected: '`version` が `0.3.0`、`updated`・`restarting` が `True`、`control.requested` が `True`。呼んだコマンドが `rev-parse`・`pull --ff-only`・`rev-parse`・`uv sync`・`migrate --plan`・`npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0`・`npm prefix -g` の順。`mdmark.reinstalled` が `True`'
       - name: test_update_clone_when_up_to_date
         case: 正常
         summary: 新しい commit が無ければ mdmark の CLI だけを入れ直す
@@ -253,9 +253,9 @@ functions:
       - name: test_reinstall_mdmark_when_failed
         case: 正常
         summary: npm が失敗しても例外にせず理由を返却する
-        condition: '`run_script` が終了コード 1・標準エラー `npm error code ENOTFOUND` の `ScriptFailedError` を送出する'
+        condition: '`mdmark_ref` が `v0.13.0`。`run_script` が終了コード 1・標準エラー `npm error code ENOTFOUND` の `ScriptFailedError` を送出する'
         mock: '`run_script`・`shutil.which`'
-        expected: '`reinstalled` が `False`、`error` に `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop: 終了コード 1` と `npm error code ENOTFOUND` が入る。`npm prefix -g` を呼ばない。WARNING のログが出る'
+        expected: '`reinstalled` が `False`、`error` に `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0: 終了コード 1` と `npm error code ENOTFOUND` が入る。`npm prefix -g` を呼ばない。WARNING のログが出る'
       - name: test_reinstall_mdmark_when_shadowed
         case: 正常
         summary: 使用される CLI が違えば入れ直せなかった結果にする

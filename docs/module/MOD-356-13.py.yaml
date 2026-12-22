@@ -234,6 +234,12 @@ functions:
         condition: '`sqlite.limit: 0`・`columns: []`・`columns[0].type: date`・`file` が配信元のフォルダの外を指す `../x.db`'
         mock: なし
         expected: それぞれ `sqlite.limit`・`sqlite.columns`・`sqlite.columns[0].type`・`sqlite.file` の違反
+      - name: test_validate_source_config_when_nav_folder_depth
+        case: 正常
+        summary: nav の auto の folder_depth の範囲
+        condition: '`nav.tabs[0].items` に、`auto` の `folder_depth` が `1`・`0`・`1.5`・`"2"`・`true` の項目と、`items` の中の `auto` の `folder_depth` が `-1` の `group` の項目をこの順に並べる'
+        mock: なし
+        expected: '`nav.tabs[0].items[1].auto.folder_depth`〜`nav.tabs[0].items[4].auto.folder_depth` と `nav.tabs[0].items[5].items[0].auto.folder_depth` の違反が 1 件ずつあり、`nav.tabs[0].items[0]` の違反が無い'
   - name: resolve_paths_base
     title: paths の基準のフォルダの解決
     kind: 関数
@@ -609,6 +615,7 @@ tags:
     main: true
   - name: topic:設定
   - name: action:検証
+  - name: topic:ナビゲーション
 refs:
   - to: IF-15
     type: requires
