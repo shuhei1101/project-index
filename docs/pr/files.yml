@@ -2692,3 +2692,9 @@ files:
   tags:
   - topic:pr
   - pr:428
+- path: 431/README.md
+  name: 'PR #431 目次と概要'
+  description: 'PR #431「文書の行とファイルのパスの照合を短縮し、ワークツリーの初回の読み込みの CPU 時間を減らす」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:431
