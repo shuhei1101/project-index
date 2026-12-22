@@ -398,7 +398,7 @@ requirements:
         value: '48'
         notes: 60 × 0.8
     rationale: 衝突したときのスクリプトは任意の時間がかかるため、応答の上限を外側の待ちにして、スクリプトの制限時間を上限までの残りの時間で決める（規約『資源の値の決め方』の入れ子の待ち）。外側の待ちは、書き込みの API を呼ぶ側の待ちのうち最も短いものにする。dev-docs か aituber の待ちを変えたら合わせて再決定する
-    overflow: 'スクリプトを上限までの残りの時間で止め、ブランチを残したまま `conflict.script.timedOut: true` を返却する'
+    overflow: '残りの時間を確認する時点は、生成・プッシュ・スクリプトのそれぞれの開始の前。スクリプトを上限までの残りの時間で止め、ブランチを残したまま `conflict.script.timedOut: true` を返却する'
   - id: NFR-23
     name: 書き込みの API の書き込みの期限
     english_name: write_api_write_deadline
@@ -426,7 +426,7 @@ requirements:
         value: '32'
         notes: 48 − (8 + 3 + 5)
     rationale: 書き込みの API は画面のサーバーから呼ばれるため、文書の MCP の応答の上限から導いた書き込みの期限ではなく、書き込みの API の応答の上限から、期限の後に要る取り込みとプッシュの余裕・生成とコミット・プッシュを差し引いて導く（規約『資源の値の決め方』の入れ子の待ち）。衝突したときの一時のワークツリーでの検査のやり直しと書き込みの開始もこの期限の中に収める。件数の上限 1,000 件の書き始めまでの実測（最大 13.31 秒）に 50% の余裕を加えた 20.0 秒が収まる。端末の設定では変えられない固定の値にし、端末の設定の `write_deadline_sec` は文書の MCP の書き込みにだけ使用する。外側の待ち（呼び出し側の制限時間）を変えたら合わせて再決定する
-    overflow: 期限を過ぎたら、ファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する
+    overflow: 残りの時間を確認する時点は、排他の待ち・取得・検査のそれぞれの開始の前と、ファイルの置き換えの前。期限を過ぎたら、ファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する
   - id: NFR-24
     name: 書き込みの後の通知の判定の実行スロットの数
     english_name: post_write_executor_workers
@@ -523,7 +523,7 @@ requirements:
     source: https://github.com/shuhei1101/project-index/issues/407
     value: '1000'
     unit: 件
-    overflow: '`writes` と `deletes` の合計が 1,000 件を超える要求は `InvalidArgumentError` で断り、何も書かない。1,000 件までの要求が期限を過ぎたら、ファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する'
+    overflow: '`writes` と `deletes` の合計が 1,000 件を超える要求は `InvalidArgumentError` で断り、何も書かない。確認する時点は、要求を受けた後の、リモートからの取得の前。1,000 件までの要求が期限を過ぎたら、ファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する'
     measurement: 一時の配信元とリモートに対して稼働中のサーバーとは別のプロセスで、1,000 件の `create` と `replace`（`content`）を 3 回ずつ送信し、書き始めまでとプッシュの終了までの所要時間の最大、同じ配信元へのほかの書き込みが待つ時間、RSS の最大値を測る。GitHub との通信の時間は、aituber の PoC の実測（`fetch` 1.94 秒・1,000 件のプッシュ 3.55 秒）を加える
     breakdown:
       - part: 書き始めまで

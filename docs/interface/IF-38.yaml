@@ -194,7 +194,7 @@ status_codes:
 - code: '404'
   condition: 無い配信元（`UnknownSourceError`）・配信していない配信元（`SourceNotServedError`）・更新や削除する文書が無い（`DocumentNotFoundError`）
 - code: '409'
-  condition: 文書か配信元の設定のバージョンが取り込んだ後の今のバージョンと違う（`VersionMismatchError`）、直コミットを使用できない配信元（`DirectCommitNotConfiguredError`）、`sourceConfig` を送った配信元の端末の設定の `config` が `project-index.yaml` 1 つでない（`SourceConfigSplitError`）、コミットするブランチのワークツリーが無い（`CommitWorktreeNotFoundError`）、ワークツリーに未プッシュのコミット（`UnpushedCommitsError`）・書き込むファイルに未コミットの変更（`UncommittedChangesError`）がある、削除する文書が参照されている（`DocumentReferencedError`）、プッシュが 2 回断られた（`PushRejectedError`）、`baseCommit` がクローンに無いかコミットするブランチの祖先でない（`BaseCommitUnusableError`）
+  condition: 文書か配信元の設定のバージョンが取り込んだ後の今のバージョンと違う（`VersionMismatchError`）、直コミットを使用できない配信元（`DirectCommitNotConfiguredError`）、`sourceConfig` を送った配信元の端末の設定の `config` が `project-index.yaml` 1 つでない（`SourceConfigSplitError`）、コミットするブランチのワークツリーが無い（`CommitWorktreeNotFoundError`）、ワークツリーに未プッシュのコミット（`UnpushedCommitsError`）・書き込むファイルに未コミットの変更（`UncommittedChangesError`）がある、削除する文書が参照されている（`DocumentReferencedError`）、プッシュが 2 回断られたか、1 回目に断られて取り消した時点で書き込みの期限を過ぎていた（`PushRejectedError`）、`baseCommit` がクローンに無いかコミットするブランチの祖先でない（`BaseCommitUnusableError`）
 - code: '422'
   condition: '検査に合格しない（`ValidationFailedError`。配信元の設定の `direct_commit.kinds[]` に無い種類の文書が書き換わる・`body: false` の種類の本文のファイルが書き換わる・作られる・移る・削除される・秘密の値を含む・配信元の設定の書き換えられないキーが変わる・書き換えた後の配信元の設定がスキーマか起動の検証に合格しない・`writes[]` の `replace` の `content` を YAML として読み込めないも同じ）'
   notes: '`errors[]` に、`writes`・`deletes` の別と添字・項目のパス・決まり・直し方を全て並べる'
@@ -205,7 +205,7 @@ status_codes:
   condition: リモートからの取得に失敗した（`FetchFailedError`）か、プッシュに失敗した・結果が不明（`PushFailedError`）
   notes: 書き込んだファイルと生成物を戻した後に返却する
 - code: '504'
-  condition: 書き込みの期限を過ぎた（`WriteDeadlineExceededError`）
+  condition: 書き込みの期限を過ぎた（`WriteDeadlineExceededError`。リモートからの取得を期限で止めた場合を含む）
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`・`kinds`・`reason` など）。応答のスキーマは制約「problem+json のスキーマ」、例外ごとの拡張メンバーと型は補足「problem+json の拡張メンバー」
 constraints:
 - item: オリジンの確認
@@ -271,7 +271,7 @@ constraints:
   constraint: 件数の上限までの要求が書き込みの期限と応答の上限に収まることを保証するのは、衝突せず、プッシュを断られない要求の `create` と `replace`（`content`）のみ。`replace`（`data`）・`update`・`rename`・`replace_text`・削除も件数の上限まで受け付け、期限を過ぎたら制約「書き込みの期限」のとおりに断る
   decided_by: NFR-1#requirements[書き込みの API の 1 回の操作の件数の上限]
 - item: プッシュが断られた後のやり直しと期限
-  constraint: やり直しの間も、書き込みの期限は要求を受けた時刻から数え続ける。取り消した時点で期限を過ぎていれば、やり直さずに `PushRejectedError`（409）を返却する。やり直しの取得の途中で過ぎれば `FetchFailedError`（502）、検査からファイルの置き換えの前までに過ぎれば `WriteDeadlineExceededError`（504）を返却する。いずれも何も書き込まれていないため、呼び出し側は同じ要求を再実行できる
+  constraint: 期限を過ぎた場合の扱いは、[文書の書き込み](id:IF-6) の制約「直コミットのプッシュの再試行」と同じ。件数の多い要求は、1 回目の処理で期限の大半を使用するため、やり直しが期限に収まらない場合がある
 - item: 取り消しの所要時間
   constraint: 件数の上限までのファイルの取り消しと応答の組み立てを、余裕の内訳「戻しと応答の組み立て」の秒数に収める。新規のファイルの削除と、既存のファイルを戻す場合の両方を対象にする
   decided_by: NFR-1#requirements[直コミットの取り込みとプッシュの所要時間の余裕]
