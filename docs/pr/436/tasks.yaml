@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T17:50:34.767417+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: docs/test-procedure/TP-1.yaml の TL-1・TL-2 の run_runner と docs/pr/files.yml
+    updated_by: planner
+    updated_at: '2026-12-22T17:56:14.563130+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: ソースコードを変えないため対象外。run_runner の動作は、gh を差し替えた実行と実際のランナーでの実行で確認する
