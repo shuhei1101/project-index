@@ -6,7 +6,7 @@ version:
   latest: v0.10.0
   checked_on: '2026-11-09'
   source: https://github.com/shuhei1101/mdmark/tree/develop
-  pinning: '既定は develop の最新。端末の設定の `mdmark_ref`（既定 `develop`）を `npm install -g github:shuhei1101/mdmark#{mdmark_ref}` の参照に使い、`v{MAJOR}.{MINOR}.{PATCH}` のタグか commit の SHA を記載するとそのバージョンに固定する。`npm install -g` は入れた時点の配布物で止まるため、管理の MCP の `update` が同じ参照で入れ直す'
+  pinning: '既定は develop の最新。端末の設定の `mdmark_ref`（既定 `develop`）を `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{mdmark_ref}` の参照に使い、`v{MAJOR}.{MINOR}.{PATCH}` のタグか commit の SHA を記載するとそのバージョンに固定する。`npm install -g` は入れた時点の配布物で止まるため、管理の MCP の `update` が同じ参照で入れ直す'
 catalogs:
   - name: コマンド
     version: develop（mdmark#328 のマージ後）
@@ -34,6 +34,14 @@ catalogs:
             type: int
             description: '`0` はずれが 0 件。`1` はずれが 1 件以上'
             notes: 引数の誤りなどで点検しなかったときも `1` で、標準エラーに原因を出し、`ずれ {件数} 件` の行を出さない
+      - name: mdmark --version
+        kind: コマンド
+        purpose: 入っている配布物のバージョンを確認する
+        description: 配布物のバージョンを標準出力に 1 行で出す。タグから入れた CLI は `v0.15.0`、ブランチか commit から入れた CLI は `v0.15.0+develop.ce98fd7` の形式になる。末尾は配布物を作成した元の commit で、入れる際に指定した commit とは一致しない
+        returns:
+          - name: 標準出力
+            type: str
+            description: 配布物のバージョンの 1 行
 lead: 文書の書き込みで Markdown の値を点検する mdmark の CLI の利用方法を定め、書き込みの点検を修正するときに参照する。
 tags:
   - name: topic:ライブラリ
@@ -44,6 +52,7 @@ dependency_scope: 必須
 adoption: 採用
 used_in:
   - src/project_index/integrations/mdmark.py
+  - src/project_index/features/lifecycle/update.py
 upstream: shuhei1101/mdmark
 verification:
   state: 済

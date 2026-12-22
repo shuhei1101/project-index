@@ -262,6 +262,9 @@ constraints:
 - item: problem+json のスキーマ
   constraint: OpenAPI の 4XX・5XX の応答のスキーマは、例外ごとの problem+json のスキーマを `type`（`urn:project-index:error:{例外名}`）で判別する `oneOf` にする。例外ごとのスキーマは、共通のキー（`type`・`title`・`status`・`detail`・`nextSteps`）と、その例外が返却する拡張メンバーだけを型つきで持つ。同じ名前のキーも例外ごとの型で宣言する（`reason` は `BaseCommitUnusableError` だけ `Literal["not_found", "not_ancestor"]`、ほかは `str`）
   notes: 書き込みの API の例外は補足「problem+json の拡張メンバー」の表のとおり。読み取り API・端末の設定の API が返却する例外も同じ `oneOf` に含め、例外のフィールドをそのまま拡張メンバーの型にする
+- item: ID の列を持たない要素の作成の ID
+  constraint: '`writes` の `create` が追加した要素の ID は、[文書の書き込み](id:IF-6) の制約「作成の ID」で決める。`results[].id` はその操作を適用した時点の ID にする'
+  notes: 同じ要求の `deletes` が同じ管理用の YAML の前の要素を削除すると、要素の番号が削除した数だけ小さくなるため、次の読み込みの ID は `results[].id` と違う
 flows:
 - name: 正常系
   summary: 書き込みと削除を 1 つのコミットにまとめてプッシュする
@@ -995,6 +998,41 @@ flows:
   - 422 の `application/problem+json` で、`errors[]` に `writes[0]` の `content` のパスと `3 行目 11 列目` を含む理由がある
   - n1 は変わらず、リモートとワークツリーは変わらない
   test: test_error_when_replace_content_unparseable
+- name: 正常系（ID のキーを持たない要素を追加する）
+  summary: 要素のスキーマが ID の列を持たない `records` の種類の `create` を、ID を指定せずに直コミットする
+  setup:
+  - name: Mock
+    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+  - name: 配信元
+    description: '正常系の sample に、`paths: [rules.yaml]`・`records: rules` の種類 `rule_entry` を加えたもの。配信元の設定の `direct_commit` は `branch: develop`・`kinds: [note, rule_entry]`'
+    notes: '要素のスキーマは `id` を定めず、`additionalProperties: false` を持つ。端末の設定の sample の行は `direct_commit.write_api_kinds: [note, rule_entry]`'
+  - name: 文書
+    description: '`develop` にコミット済みの `rules.yaml`（要素 1 件）'
+  - name: 入力
+    description: '`writes` に `kind: rule_entry` の `create` を 2 件（`id`・`new_path` を省く）、`message`'
+  flow: |-
+    <!-- map: {"title": "正常系（ID のキーを持たない要素を追加する）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant C as クライアント
+      participant E as POST /sources/{source}/commits
+      participant WT as develop のワークツリー
+      participant R as リモート
+
+      C->>E: writes（rule_entry の create を 2 件）, message
+      E->>E: 全ての操作を write_docs と同じ検査に通す
+      E->>WT: rules.yaml の末尾へ 2 件を追加し、1 つのコミットにする
+      E->>R: develop をプッシュする
+      E-->>C: 200 applied, results, commit
+    ```
+
+    <!-- /map -->
+  expected:
+  - 200 で `applied` が `true`、`results[].status` が `created`、`results[].id` が `rules.yaml#1`・`rules.yaml#2`
+  - リモートの `develop` に 1 コミットだけ増え、`rules.yaml` の末尾に追加した 2 件が `id` のキーを持たずに指定の順で並ぶ
+  - 次の文書の一覧が、結果と同じ ID で追加した文書を返却する
+  test: test_normal_when_create_records_without_id_key
 test_file: tests/integration/server/test_commit_documents.py
 visibility: internal
 tags:

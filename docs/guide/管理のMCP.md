@@ -182,6 +182,8 @@ http://127.0.0.1:8786/ project-index 0.2.0（pid 4242・commit 5b7054a）
 取り込む commit が無くても、クローンの HEAD が動いているプロセスの起動した commit と違えば、`uv sync` を実行して起動し直します。
 新しいバージョンのコードで `{clone}/.venv/bin/python -m project_index migrate --plan` を実行し、当てる手順があれば移し替えが要るとします。
 `git pull`・`uv sync`・`migrate --plan` は、それぞれ 300 秒で打ち切ります。
+続けて、`PATH` に mdmark の CLI があれば、端末の設定の `mdmark_ref` が指すバージョンへ `npm install -g` で入れ直します。
+入れ直せなくても、更新と再起動は続けます。
 
 引数はありません。
 
@@ -194,6 +196,10 @@ http://127.0.0.1:8786/ project-index 0.2.0（pid 4242・commit 5b7054a）
 | `restarting` | bool | 応答の後に起動し直すか |
 | `previous_commit` | str / null | 動いているプロセスが起動した時点のクローンの HEAD（`status` の `commit`）。`null` のときは `updated` だけで起動し直すかを決める |
 | `commit` | str | `git pull --ff-only` の後のクローンの HEAD |
+| `mdmark` | dict | mdmark の CLI を入れ直した結果。`PATH` に mdmark の CLI が無いときは持たない |
+| `mdmark.ref` | str | 入れた mdmark の参照（端末の設定の `mdmark_ref`） |
+| `mdmark.reinstalled` | bool | `npm install -g` が成功し、npm グローバル配置先と `PATH` の mdmark の CLI のバージョンが一致したか |
+| `mdmark.error` | str | 入れ直せなかった理由。`reinstalled: true` のときは持たない |
 
 `migration_needed: true` のときは、`project-index migrate` を実行してから `restart` を呼びます。
 配信できなかった配信元と、配信元の設定のバージョンの新旧は、起動し直した後の `status` で確かめます。
