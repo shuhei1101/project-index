@@ -231,7 +231,7 @@ def test_build_post_write_router_when_judge_failed(
         "/_admin/post-write", json={"session_id": "s1", "paths": [failed, judged]}
     )
     # 検証
-    body: YamlObject = response.json()
+    body = cast("YamlObject", response.json())
     assert response.status_code == 200
     assert [notice["path"] for notice in objects(body["notices"])] == [judged]
     assert handlers.notified.filter_new(SessionKey("s1", ""), [failed, judged]) == [failed]
