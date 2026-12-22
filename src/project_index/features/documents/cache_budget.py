@@ -50,7 +50,7 @@ class CacheBudget:
         self._prune = prune
         # 判定に使用する、補正した上限
         self._limit = limit_bytes
-        # キャッシュを除いた、補正を始めた時点の RSS（`None` の間は補正しない）
+        # キャッシュを除いた RSS の、補正を始めてからの最小（`None` の間は補正しない）
         self._baseline: int | None = None
         # 前回の補正の後に破棄したか
         self._evicted = False
@@ -95,13 +95,18 @@ class CacheBudget:
 
     def start(self) -> threading.Thread:
         """今の RSS を基準にし、間隔ごとに上限を補正し、使用しなくなった要素を削除するスレッドを起こして返却する。"""
-
-        self.set_baseline()
+        # 基準を記録できなくても呼び出し元の処理を止めず、スレッドの中で次の間隔に記録し直す
+        try:
+            self.set_baseline()
+        except Exception:
+            logger.exception("キャッシュの上限の補正の基準を記録できなかった")
 
         def work() -> None:
             pruned_at = time.monotonic()
             while not self._stopped.wait(self.interval):
                 try:
+                    if self._baseline is None:
+                        self.set_baseline()
                     self.adjust()
                     if time.monotonic() - pruned_at >= self.prune_interval:
                         pruned_at = time.monotonic()
@@ -129,7 +134,10 @@ class CacheBudget:
         if evicted or rss > self._baseline + self.limit_bytes:
             self.trim()
             rss = self.read_rss() or rss
-        unreturned = max(0, rss - self._baseline - self.ledger.total)
+        outside = max(0, rss - self.ledger.total)
+        # 基準の記録の時点に処理中だった要求の一時の領域が、基準に残り続けないようにする
+        self._baseline = min(self._baseline, outside)
+        unreturned = outside - self._baseline
         return max(int(self.limit_bytes * LIMIT_FLOOR_RATIO), self.limit_bytes - unreturned)
 
     def _evict(self) -> None:
