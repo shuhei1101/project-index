@@ -19,3 +19,8 @@ confirmations:
     decided_by: thumbs_up
     approver: shuhei1101
     thread: https://github.com/shuhei1101/project-index/pull/432#discussion_r5018371627
+  - topic: 開発ドキュメントの画面は変更後の表示でよいか
+    decision: この画面で進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/project-index/pull/432#discussion_r5020977744
