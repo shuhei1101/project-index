@@ -51,7 +51,7 @@ classes:
         description: 端末の設定の `cache_max_gb` をバイトにした値
       - name: read_rss
         title: RSS の取得
-        type: Callable[[], int \| None]
+        type: Callable[[], int | None]
         access: 公開
         default: read_rss_bytes
         description: '[RSS のバイト数](id:MOD-405-3#functions[read_rss_bytes])'
@@ -90,7 +90,7 @@ classes:
         description: 判定に使用する上限。初期値は `limit_bytes`
       - name: _baseline
         title: 基準の RSS
-        type: int \| None
+        type: int | None
         access: 内部 (_)
         default: None
         description: 補正を始めてからの、キャッシュを除いた RSS の最小。`None` の間は補正しない
@@ -102,7 +102,7 @@ classes:
         description: 前回の補正の後に破棄したか
       - name: _warned
         title: 警告済みの単位
-        type: CacheUnit \| None
+        type: CacheUnit | None
         access: 内部 (_)
         default: None
         description: 上限を超えた 1 単位として警告を残した単位
