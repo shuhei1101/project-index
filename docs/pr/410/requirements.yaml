@@ -116,6 +116,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/module/MOD-254.py.yaml
+    change: 操作ごとに書き込みの期限を確認し、期限を過ぎたら残りの操作を適用せずに止める
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:05:50.265208+00:00'
 scope_out:
   - item: write_docs・delete_docs の件数の上限の拡張
     reason: 要望は書き込みの API のみ。文書の MCP の応答の上限 48 秒は Claude Code の制限から決まり、延長できない
@@ -126,3 +131,6 @@ scope_out:
   - item: 常駐サーバーのメモリの上限
     reason: この PR は 1,000 件の処理中の使用量の計測と記録のみを対象にし、上限は別の Issue で対応する
     plan: '#399'
+  - item: 直コミットの後の最初の要求が、ワークツリーの全ての文書を読み込み直す待ち
+    reason: コミットしたブランチが進むたびに配信元を組み立て直し、キャッシュを捨てる今の動作による（実測 5〜9.8 秒）。書き込みの API に限らず、検索と件数の少ない書き込みにも影響するため、ワークツリーの読み込みの待ちを扱う別の Issue で対応する
+    plan: '#413'
