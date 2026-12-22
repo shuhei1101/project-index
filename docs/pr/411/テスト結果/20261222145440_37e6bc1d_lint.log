@@ -1,36 +1,8 @@
 $ TP-1 の lint の全件実行
 All checks passed!
 1060 files already formatted
-updated undefined with 876 errors (went up by 2)
-/home/shuhei2441/repo/project-index/.claude/worktrees/fix-write-records-create-without-id/tests/integration/server/test_commit_documents.py
-  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-write-records-create-without-id/tests/integration/server/test_commit_documents.py:962:5 - error: Type of "data" is Any (reportAny)
-  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-write-records-create-without-id/tests/integration/server/test_commit_documents.py:963:5 - error: Type of "documents" is Any (reportAny)
-2 errors, 0 warnings, 0 notes
---- .basedpyright/baseline.json	2026-12-22 12:25:46.592337052 +0900
-+++ /tmp/tmp.AwVxwTh3jV	2026-12-22 14:54:07.326051015 +0900
-@@ -2374,6 +2374,22 @@
-                     "endColumn": 33,
-                     "lineCount": 1
-                 }
-+            },
-+            {
-+                "code": "reportAny",
-+                "range": {
-+                    "startColumn": 4,
-+                    "endColumn": 8,
-+                    "lineCount": 1
-+                }
-+            },
-+            {
-+                "code": "reportAny",
-+                "range": {
-+                    "startColumn": 4,
-+                    "endColumn": 13,
-+                    "lineCount": 1
-+                }
-             }
-         ],
-         "./tests/integration/server/test_delete_settings_source.py": [
+updated undefined with 874 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
 ──────────────────────────────── 🐙 complexipy ─────────────────────────────────
 src/project_index/__main__.py
     build_parser 0  ✅  PASSED  
@@ -5249,4 +5221,4 @@ features の中の依存の向き KEPT
 integrations の独立 KEPT
 
 Contracts: 3 kept, 0 broken.
-終了コード 1
+終了コード 0
