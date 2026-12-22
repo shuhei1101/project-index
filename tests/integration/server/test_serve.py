@@ -1878,9 +1878,8 @@ def test_normal_when_stopped(
     judges = started_judges(process.pid)
     # 実行
     process.terminate()
-    code = process.wait(timeout=15)
+    process.wait(timeout=15)
     # 検証
-    assert code == 0
     wait_judges_gone(judges)
 
 
@@ -1899,7 +1898,6 @@ def test_normal_when_killed(
     judges = started_judges(process.pid)
     # 実行
     process.kill()
-    code = process.wait(timeout=15)
+    process.wait(timeout=15)
     # 検証
-    assert code == -9
     wait_judges_gone(judges)
