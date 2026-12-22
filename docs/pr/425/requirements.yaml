@@ -2,12 +2,12 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-2.yaml
     impact: changed
-    detail: 導入の案内が示す mdmark の既定のバージョンを変更する（既定値を固定する場合のみ。develop のままの場合は none にする）
+    detail: 導入の案内が示す mdmark の既定のバージョンを、develop の最新から v0.16.0 に変更する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-3.yaml
     impact: changed
-    detail: 更新で入れ直す mdmark の既定のバージョンを変更する（既定値を固定する場合のみ。develop のままの場合は none にする）
+    detail: 更新で入れ直す mdmark の既定のバージョンを、develop の最新から v0.16.0 に変更する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-10.yaml
@@ -32,7 +32,7 @@ use_cases:
 docs:
   - page: docs/guide/設定.md
     new: false
-    change: nav の auto の group_by の行を管理用の YAML の行の文書をフォルダごとに分ける動作に修正し、folder_depth の行を追加する。mdmark_ref の既定値を固定する場合は、その行も変更する
+    change: nav の auto の group_by の行を管理用の YAML の行の文書をフォルダごとに分ける動作に修正し、folder_depth の行を追加する。mdmark_ref の既定値を v0.16.0 に修正する
     status: todo
   - page: docs/library/LIB-7.yaml
     new: false
@@ -44,11 +44,11 @@ docs:
     status: todo
   - page: docs/guide/管理のMCP.md
     new: false
-    change: update が入れ直す mdmark の既定の参照の記載を確認し、mdmark_ref の既定値を固定する場合は修正する
+    change: update が入れ直す mdmark の既定の参照を v0.16.0 として記載する
     status: todo
   - page: docs/guide/project-indexを入れる.md
     new: false
-    change: mdmark の CLI の導入方法の既定の参照の記載を、mdmark_ref の既定値を固定する場合は修正する
+    change: mdmark の CLI の導入方法の既定の参照を v0.16.0 に修正する
     status: todo
 scope_out:
   - item: モジュール構成の設計書の題名から、フォルダ名と種類名の前置きを削除する

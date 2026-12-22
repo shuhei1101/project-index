@@ -49,7 +49,7 @@ tasks:
     updated_at: '2026-12-22T11:58:12.830631+00:00'
   - process: インターフェース定義設計
     status: todo
-    note: IF-12・IF-14・IF-23 に folder_depth を追加する。mdmark_ref の既定値を固定する場合は IF-11 も変更する
+    note: IF-12・IF-14・IF-23 に folder_depth を追加し、IF-11 の mdmark_ref の既定値を v0.16.0 に変更する
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP サーバーとエージェントの構成を変えないため対象外（機能を呼ぶインターフェースの選び方）
@@ -57,7 +57,7 @@ tasks:
     updated_at: '2026-12-22T11:58:12.830631+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
     status: todo
-    note: mdmark_ref の既定値を固定する場合のみ、skill-global-setup を変更する。develop のままの場合は対象外にする
+    note: skill-global-setup の mdmark_ref の既定値を v0.16.0 に変更する
   - process: 精度評価設計
     status: skipped
     reason: LLM・意思決定モデルを使用するノードを変えないため対象外（精度評価をするか）
@@ -75,10 +75,10 @@ tasks:
     updated_at: '2026-12-22T11:58:12.830631+00:00'
   - process: モジュール構成設計
     status: todo
-    note: MOD-79 に folder_depth を追加する。mdmark_ref の既定値を固定する場合は MOD-67・MOD-36・CFG-1 も変更する
+    note: MOD-79 に folder_depth を追加し、MOD-67・MOD-36・CFG-1 の mdmark_ref の既定値を v0.16.0 に変更する
   - process: ドキュメント修正
     status: todo
-    note: ガイド『設定』、LIB-7、LAY-73-1、mdmark.config.yaml、mdmark-version.ini、files.yaml、project-index.yaml の module の行。mdmark_ref の既定値を固定する場合は、ガイド『管理のMCP』『project-indexを入れる』も変更する
+    note: ガイド『設定』『管理のMCP』『project-indexを入れる』、LIB-7、LAY-73-1、mdmark.config.yaml、mdmark-version.ini、files.yaml、project-index.yaml の module の行
   - process: 単体テスト作成
     status: todo
   - process: 実装

@@ -53,5 +53,5 @@ mdmark の CLI の入れ直し:
   確認: null
   切り戻し: null
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
-  確認方法: update の応答の mdmark.reinstalled が true で、PATH の mdmark の --version が、mdmark_ref の既定値を v0.16.0 に固定した場合は v0.16.0、develop のままの場合は v0.16.0 以降を返却する
+  確認方法: update の応答の mdmark.reinstalled が true で、PATH の mdmark の --version が v0.16.0 を返却する
   状態: skipped
