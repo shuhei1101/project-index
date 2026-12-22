@@ -1,6 +1,6 @@
 $ TP-1 の lint の全件実行
 All checks passed!
-1060 files already formatted
+1072 files already formatted
 updated undefined with 874 errors (error count didn't change)
 0 errors, 0 warnings, 0 notes
 ──────────────────────────────── 🐙 complexipy ─────────────────────────────────
@@ -1295,15 +1295,15 @@ src/project_index/features/write/delete_apply.py
 
 src/project_index/features/write/direct_commit.py
     _head 0  ✅  PASSED  
-    _exists_at 1  ✅  PASSED  
     _push_failed 1  ✅  PASSED  
+    _paths_at 2  ✅  PASSED  
     _verify_push 2  ✅  PASSED  
     commit_written 2  ✅  PASSED  
-    rollback 4  ✅  PASSED  
     _write_or_rollback 5  ✅  PASSED  
     push_commit 7  ✅  PASSED  
     run_direct_commit 7  ✅  PASSED  
-    sync_worktree 11  ✅  PASSED  
+    rollback 10  ✅  PASSED  
+    sync_worktree 13  ✅  PASSED  
 
 src/project_index/features/write/dispatch.py
     _append_failure 0  ✅  PASSED  
@@ -1324,7 +1324,7 @@ src/project_index/features/write/dispatch.py
 src/project_index/features/write/document_check.py
     _worktree_text 1  ✅  PASSED  
     _check_document 2  ✅  PASSED  
-    _entry_paths 2  ✅  PASSED  
+    _entry_paths 4  ✅  PASSED  
     check_and_commit 5  ✅  PASSED  
     _item_path_text 6  ✅  PASSED  
     _flow_violations 7  ✅  PASSED  
@@ -1461,18 +1461,20 @@ src/project_index/features/write/session.py
     WriteSession::exists 1  ✅  PASSED  
     WriteSession::text 1  ✅  PASSED  
     _element_text 1  ✅  PASSED  
+    _ids_by_file 1  ✅  PASSED  
     records_of 1  ✅  PASSED  
     skip_columns 1  ✅  PASSED  
     writable_table 1  ✅  PASSED  
     writes_dates 1  ✅  PASSED  
+    WriteSession::check_deadline 2  ✅  PASSED  
+    WriteSession::write_pending 2  ✅  PASSED  
     finish_write 3  ✅  PASSED  
     prefixed_violations 3  ✅  PASSED  
-    WriteSession::write_pending 4  ✅  PASSED  
     content_for 4  ✅  PASSED  
     stamp_dates 4  ✅  PASSED  
-    WriteSession::commit 6  ✅  PASSED  
     WriteSession::read_body 6  ✅  PASSED  
     check_version 6  ✅  PASSED  
+    WriteSession::commit 8  ✅  PASSED  
     document_diff 8  ✅  PASSED  
     new_document 12  ✅  PASSED  
 
@@ -1690,6 +1692,7 @@ src/project_index/shared/child_process.py
 
 src/project_index/shared/deadline.py
     Deadline::cap 0  ✅  PASSED  
+    Deadline::exceeded 0  ✅  PASSED  
     Deadline::remaining 0  ✅  PASSED  
     Deadline::check 1  ✅  PASSED  
 
@@ -1701,7 +1704,9 @@ src/project_index/shared/errors.py
     _plain 10  ✅  PASSED  
 
 src/project_index/shared/files.py
+    _replace_or_delete 2  ✅  PASSED  
     replace_file 3  ✅  PASSED  
+    replace_files 3  ✅  PASSED  
 
 src/project_index/shared/hashing.py
     value_hash 0  ✅  PASSED  
@@ -2007,10 +2012,13 @@ tests/integration/server/test_checkpoint.py
 
 tests/integration/server/test_commit_documents.py
     _body 0  ✅  PASSED  
+    _changed_files 0  ✅  PASSED  
     _conflict_branches 0  ✅  PASSED  
     _conflicting_body 0  ✅  PASSED  
     _git_state 0  ✅  PASSED  
+    _json 0  ✅  PASSED  
     _replace_content_body 0  ✅  PASSED  
+    _replaced_text 0  ✅  PASSED  
     _source_config_body 0  ✅  PASSED  
     _version 0  ✅  PASSED  
     _worktrees 0  ✅  PASSED  
@@ -2028,16 +2036,23 @@ tests/integration/server/test_commit_documents.py
     test_normal_when_dry_run 0  ✅  PASSED  
     test_normal_when_item_versions 0  ✅  PASSED  
     test_normal_when_source_config_written 0  ✅  PASSED  
+    _creates 1  ✅  PASSED  
     _openapi_violations 1  ✅  PASSED  
+    _replaces 1  ✅  PASSED  
     test_error_when_source_config_protected_key_changed 1  ✅  PASSED  
     test_error_when_sqlite_kind_included 1  ✅  PASSED  
     test_normal_when_conflict_kept_in_branch 1  ✅  PASSED  
     test_normal_when_replace_content 1  ✅  PASSED  
     test_error_when_body_not_allowed 2  ✅  PASSED  
     test_error_when_disallowed_kind_rewritten 2  ✅  PASSED  
+    test_error_when_too_many_operations 2  ✅  PASSED  
     test_error_when_validation_failed 2  ✅  PASSED  
+    test_error_when_bulk_push_rejected 3  ✅  PASSED  
+    test_error_when_bulk_validation_failed 3  ✅  PASSED  
     test_error_when_replace_content_unparseable 3  ✅  PASSED  
     test_normal 3  ✅  PASSED  
+    test_normal_when_create_records_without_id_key 3  ✅  PASSED  
+    test_normal_when_bulk_written 7  ✅  PASSED  
 
 tests/integration/server/test_delete_docs.py
     _referenced_files 0  ✅  PASSED  
@@ -2513,13 +2528,16 @@ tests/integration/server/test_update.py
     test_normal 0  ✅  PASSED  
     test_normal_when_mdmark_absent 0  ✅  PASSED  
     test_normal_when_mdmark_reinstall_fails 0  ✅  PASSED  
+    test_normal_when_mdmark_shadowed 0  ✅  PASSED  
+    test_normal_when_mdmark_version_unavailable 0  ✅  PASSED  
+    test_normal_when_mdmark_version_unsupported 0  ✅  PASSED  
     test_normal_when_migration_needed 0  ✅  PASSED  
     test_normal_when_running_process_stale 0  ✅  PASSED  
     test_normal_when_up_to_date 0  ✅  PASSED  
     FakeTools::npm_calls 1  ✅  PASSED  
     _read_result 1  ✅  PASSED  
     _without_mdmark 4  ✅  PASSED  
-    fake_tools 7  ✅  PASSED  
+    fake_tools 13  ✅  PASSED  
 
 tests/integration/server/test_write_docs.py
     _absent_files 0  ✅  PASSED  
@@ -2530,6 +2548,7 @@ tests/integration/server/test_write_docs.py
     _disk_source 0  ✅  PASSED  
     _edit 0  ✅  PASSED  
     _elsewhere 0  ✅  PASSED  
+    _entries_files 0  ✅  PASSED  
     _git_state 0  ✅  PASSED  
     _local_folder 0  ✅  PASSED  
     _markdown_setup 0  ✅  PASSED  
@@ -2556,6 +2575,7 @@ tests/integration/server/test_write_docs.py
     test_error_when_branch_not_allowed 0  ✅  PASSED  
     test_error_when_builtin_source_written 0  ✅  PASSED  
     test_error_when_commit_worktree_not_found 0  ✅  PASSED  
+    test_error_when_create_records_id_not_allowed 0  ✅  PASSED  
     test_error_when_direct_commit_body_not_allowed 0  ✅  PASSED  
     test_error_when_direct_commit_contains_secret 0  ✅  PASSED  
     test_error_when_direct_commit_generator_failed 0  ✅  PASSED  
@@ -2650,6 +2670,7 @@ tests/integration/server/test_write_docs.py
     test_normal_when_rename 4  ✅  PASSED  
     test_normal_when_replace_text 4  ✅  PASSED  
     test_error_when_source_lock_waiters_exceed_execution_slots 5  ✅  PASSED  
+    test_normal_when_create_records_without_id_key 5  ✅  PASSED  
     test_normal_when_set_ref_path 6  ✅  PASSED  
     test_normal_when_text_edits_ref_path 8  ✅  PASSED  
 
@@ -4233,6 +4254,16 @@ tests/unit/project_index/features/validation/test_service.py
     test_document_checker_check_batch_when_violation 2  ✅  PASSED  
     test_document_checker_check_when_batch_on_read 2  ✅  PASSED  
 
+tests/unit/project_index/features/write/conftest.py
+    FakeChecker::__init__ 0  ✅  PASSED  
+    FakeChecker::_row_schema 0  ✅  PASSED  
+    FakeChecker::check 0  ✅  PASSED  
+    FakeChecker::check_delete 0  ✅  PASSED  
+    FakeChecker::check_markdown 0  ✅  PASSED  
+    expire_when 0  ✅  PASSED  
+    FakeChecker::check_batch 1  ✅  PASSED  
+    make_session 5  ✅  PASSED  
+
 tests/unit/project_index/features/write/test_apply.py
     _assert_field_fix 0  ✅  PASSED  
     _flows_content 0  ✅  PASSED  
@@ -4328,6 +4359,11 @@ tests/unit/project_index/features/write/test_commit_documents.py
     make_env 4  ✅  PASSED  
     make_commit_env 7  ✅  PASSED  
 
+tests/unit/project_index/features/write/test_commit_documents_apply.py
+    _request 0  ✅  PASSED  
+    test_check_commit_documents_size 0  ✅  PASSED  
+    test_check_commit_documents_size_when_too_many 1  ✅  PASSED  
+
 tests/unit/project_index/features/write/test_commit_plan.py
     _disk_storage 0  ✅  PASSED  
     _with_problems 0  ✅  PASSED  
@@ -4378,7 +4414,15 @@ tests/unit/project_index/features/write/test_conflict.py
     test_verify_base_commit_when_not_ancestor 0  ✅  PASSED  
     test_verify_base_commit_when_not_found 0  ✅  PASSED  
 
+tests/unit/project_index/features/write/test_delete_apply.py
+    test_apply_deletes_when_deadline_passed 0  ✅  PASSED  
+    test_apply_deletes_when_deadline_passed_in_unlinks 0  ✅  PASSED  
+    test_remove_documents_when_deadline_passed 0  ✅  PASSED  
+    test_remove_documents_when_deadline_passed_in_bodies 0  ✅  PASSED  
+    test_remove_documents_when_deadline_passed_in_files 0  ✅  PASSED  
+
 tests/unit/project_index/features/write/test_direct_commit.py
+    _deadline 0  ✅  PASSED  
     _install_hook 0  ✅  PASSED  
     git_identity 0  ✅  PASSED  
     limits 0  ✅  PASSED  
@@ -4386,6 +4430,7 @@ tests/unit/project_index/features/write/test_direct_commit.py
     remote 0  ✅  PASSED  
     test_commit_written 0  ✅  PASSED  
     test_commit_written_when_generator_touched_dirty 0  ✅  PASSED  
+    test_commit_written_when_special_characters 0  ✅  PASSED  
     test_commit_written_when_staged_other 0  ✅  PASSED  
     test_push_commit 0  ✅  PASSED  
     test_push_commit_when_delivered_but_failed 0  ✅  PASSED  
@@ -4393,28 +4438,37 @@ tests/unit/project_index/features/write/test_direct_commit.py
     test_push_commit_when_rejected 0  ✅  PASSED  
     test_push_commit_when_unreachable 0  ✅  PASSED  
     test_rollback 0  ✅  PASSED  
+    test_rollback_when_no_paths 0  ✅  PASSED  
+    test_rollback_when_special_characters 0  ✅  PASSED  
     test_run_direct_commit 0  ✅  PASSED  
     test_run_direct_commit_when_push_failed 0  ✅  PASSED  
+    test_run_direct_commit_when_rejected_after_deadline 0  ✅  PASSED  
     test_run_direct_commit_when_rejected_once 0  ✅  PASSED  
     test_run_direct_commit_when_rejected_twice 0  ✅  PASSED  
     test_run_direct_commit_when_write_failed 0  ✅  PASSED  
     test_sync_worktree 0  ✅  PASSED  
+    test_sync_worktree_when_deadline_passed 0  ✅  PASSED  
     test_sync_worktree_when_fetch_failed 0  ✅  PASSED  
     test_sync_worktree_when_overwritten 0  ✅  PASSED  
     test_sync_worktree_when_unpushed 0  ✅  PASSED  
     _push_from_other_clone 1  ✅  PASSED  
+    test_sync_worktree_when_fetch_deadline 1  ✅  PASSED  
+    _record_git 2  ✅  PASSED  
+    test_rollback_when_many 8  ✅  PASSED  
 
 tests/unit/project_index/features/write/test_dispatch.py
     _table 0  ✅  PASSED  
     generator_source 0  ✅  PASSED  
     recorded_ats 0  ✅  PASSED  
     test_apply_operations_when_batch_validator 0  ✅  PASSED  
+    test_apply_operations_when_deadline_passed 0  ✅  PASSED  
     test_run_generators_when_config_commit 0  ✅  PASSED  
     test_run_generators_when_worktree 0  ✅  PASSED  
     _updates 1  ✅  PASSED  
     batch_session 2  ✅  PASSED  
     test_apply_operations_when_batch_violation_atomic 2  ✅  PASSED  
     test_apply_operations_when_batch_violation_not_atomic 3  ✅  PASSED  
+    test_apply_operations_when_reapplied_twice 4  ✅  PASSED  
     _batch_checker 7  ✅  PASSED  
 
 tests/unit/project_index/features/write/test_document_check.py
@@ -4424,10 +4478,12 @@ tests/unit/project_index/features/write/test_document_check.py
     _empty_schema 0  ✅  PASSED  
     _table 0  ✅  PASSED  
     session 0  ✅  PASSED  
+    test_check_and_commit_when_no_flow 0  ✅  PASSED  
     test_check_and_commit_when_same_input 0  ✅  PASSED  
     test_check_and_commit_when_text_differs 0  ✅  PASSED  
     _FakeChecker::__init__ 1  ✅  PASSED  
     test_check_and_commit_when_same_input_violation 1  ✅  PASSED  
+    test_check_and_commit_when_split_flow_key 1  ✅  PASSED  
 
 tests/unit/project_index/features/write/test_hints.py
     test_attach_schema_hints 1  ✅  PASSED  
@@ -4450,8 +4506,12 @@ tests/unit/project_index/features/write/test_locks.py
     test_write_gates_hold_when_deadline 0  ✅  PASSED  
     test_write_gates_hold_when_repo 0  ✅  PASSED  
 
+tests/unit/project_index/features/write/test_op_replace_text.py
+    test_apply_replace_text_when_deadline_passed 0  ✅  PASSED  
+
 tests/unit/project_index/features/write/test_operations.py
     test_check_operations 0  ✅  PASSED  
+    test_check_operations_when_maximum 0  ✅  PASSED  
     test_check_operations_when_replace_content 0  ✅  PASSED  
     test_operation_when_content_not_replace 0  ✅  PASSED  
     test_operation_when_key_not_allowed 0  ✅  PASSED  
@@ -4486,6 +4546,10 @@ tests/unit/project_index/features/write/test_references.py
     test_rewrite_references 0  ✅  PASSED  
     test_rewrite_references_when_moved 0  ✅  PASSED  
     test_rewrite_references_when_skipped 0  ✅  PASSED  
+
+tests/unit/project_index/features/write/test_rename_referrers.py
+    test_rewrite_referrers_when_deadline_passed 0  ✅  PASSED  
+    test_rewrite_referrers_when_deadline_passed_in_records 0  ✅  PASSED  
 
 tests/unit/project_index/features/write/test_replace.py
     test_replace_in_body 0  ✅  PASSED  
@@ -4616,8 +4680,18 @@ tests/unit/project_index/features/write/test_service.py
     make_commit_env 7  ✅  PASSED  
 
 tests/unit/project_index/features/write/test_session.py
+    session 0  ✅  PASSED  
+    test_check_deadline 0  ✅  PASSED  
+    test_check_deadline_when_passed 0  ✅  PASSED  
     test_check_version_when_fields 0  ✅  PASSED  
     test_check_version_when_mismatch 0  ✅  PASSED  
+    test_commit 0  ✅  PASSED  
+    test_commit_when_deleted 0  ✅  PASSED  
+    test_commit_when_id_changes 0  ✅  PASSED  
+    test_commit_when_restored 0  ✅  PASSED  
+    test_restore_when_twice 0  ✅  PASSED  
+    test_write_pending 0  ✅  PASSED  
+    test_write_pending_when_body_fails 0  ✅  PASSED  
 
 tests/unit/project_index/features/write/test_source_config.py
     _source 0  ✅  PASSED  
@@ -4898,6 +4972,7 @@ tests/unit/project_index/shared/test_deadline.py
     test_deadline_cap 0  ✅  PASSED  
     test_deadline_check 0  ✅  PASSED  
     test_deadline_check_when_passed 0  ✅  PASSED  
+    test_deadline_exceeded 0  ✅  PASSED  
     test_deadline_remaining 0  ✅  PASSED  
     test_deadline_remaining_when_passed 0  ✅  PASSED  
 
@@ -4909,6 +4984,9 @@ tests/unit/project_index/shared/test_files.py
     test_replace_file 0  ✅  PASSED  
     test_replace_file_when_new_folder 0  ✅  PASSED  
     test_replace_file_when_replace_fails 0  ✅  PASSED  
+    test_replace_files 0  ✅  PASSED  
+    test_replace_files_when_empty 0  ✅  PASSED  
+    test_replace_files_when_one_fails 3  ✅  PASSED  
 
 tests/unit/project_index/shared/test_hashing.py
     test_content_hash 0  ✅  PASSED  
@@ -5206,7 +5284,7 @@ All functions are within the allowed complexity.
 Contracts
 ---------
 
-Analyzed 249 files, 994 dependencies.
+Analyzed 249 files, 993 dependencies.
 -------------------------------------
 
 パッケージ全体の依存の向き KEPT

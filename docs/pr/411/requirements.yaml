@@ -89,6 +89,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T04:54:00.029280+00:00'
+  - page: docs/guide/HTTPのAPI.md
+    new: false
+    change: 期限に収まる件数の説明を 1 ファイル 1 文書の種類に限定し、records の種類の要求を分ける件数の目安を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:22:46.183704+00:00'
 scope_out:
   - item: docs/guide/ の機能ごとのフォルダへの分割と、「リファレンス」の設計書のページへの置き換え
     reason: 要望はタブの構成と並びのみで、ページの分割と書式の変更を含まない
@@ -105,3 +111,6 @@ scope_out:
   - item: AI Monitor の公開ドキュメントの書き出し（design_docs publish）が、種類のフォルダの目次 README.md を削除し、docs/_config.yml を書き換えることへの対応
     reason: 書き出しの仕様が、目次を Git で管理するフォルダ構成（LAY-73-1）と異なる。今回の要望に含まれないため、該当の変更は取り込まない
     plan: '#415'
+  - item: records の種類の同じファイルへ多数の要素を追加する場合の所要時間の改善
+    reason: id を指定した create でも発生し、今回の変更によるものではない。要望にも含まれない。今回は IF-38 とガイドの記載のみを実測に合わせる
+    plan: '#416'
