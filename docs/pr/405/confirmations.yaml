@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 常駐サーバーのキャッシュに設けるメモリの上限の既定値
+    decision: 2 GB（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 79f6fecc45e5d12a1dfc722b99438de0b56872f2
+    thread: https://github.com/shuhei1101/project-index/pull/405#discussion_r5012126107
