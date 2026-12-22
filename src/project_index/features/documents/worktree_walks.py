@@ -158,6 +158,10 @@ class WorktreeWalks:
             # 読み込んでいる間に単位の配信元が捨てられた: 読み込んだ配信元の単位にする
             if walk.unit.source not in walk.sources:
                 walk.unit = CacheUnit(kind="worktree", source=source_id, root=root)
+            # たどり直しの間に、前の結果の大きさが別の単位へ移された: 置き換える前にその単位から除く
+            previous = self._worktrees.get(root)
+            if previous is not None and previous.unit != walk.unit:
+                self.ledger.set_extra(previous.unit, entries=0, size=0)
             # 上限を超えたら、最も前に使用したワークツリーの記録から捨てる
             for dropped, dropped_walk in self._worktrees.put(root, walk):
                 self._worktree_locks.pop(dropped, None)
