@@ -43,6 +43,9 @@ refs:
   - to: SC-13
     type: references
     when: 工程を変えるときに、会話の指摘を登録するシナリオの流れと突き合わせる。
+  - to: register-feedback
+    type: references
+    when: スキルが取得する手順の内容を確認するとき。
 tags:
   - topic:スキル
   - topic:ルール

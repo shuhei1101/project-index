@@ -47,6 +47,9 @@ refs:
   - to: SC-5
     type: references
     when: 工程を変えるときに、配信元を追加するシナリオの流れと突き合わせる。
+  - to: register-source
+    type: references
+    when: スキルが取得する手順の内容を確認するとき。
 tags:
   - topic:スキル
   - topic:配信元
