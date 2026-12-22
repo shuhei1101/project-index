@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+import textwrap
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -640,6 +641,12 @@ RULE_ITEM_SCHEMA = (
 )
 
 
+def _records_schema(records: str, item_schema: str) -> str:
+    """要素のスキーマを `records` のキーの配列に当てる、管理用の YAML のスキーマを返却する。"""
+    items = textwrap.indent(item_schema, " " * 6)
+    return f"type: object\nproperties:\n  {records}:\n    type: array\n    items:\n{items}"
+
+
 @pytest.mark.parametrize(
     "overrides",
     [
@@ -662,7 +669,7 @@ def test_write_docs_when_create_records_without_id_key(
         {
             "rules.yaml": "rules:\n  - name: 既存\n",
             "rules/extra.yaml": "rules: []\n",
-            "schemas/rule-item.schema.yaml": RULE_ITEM_SCHEMA,
+            "schemas/rule-item.schema.yaml": _records_schema("rules", RULE_ITEM_SCHEMA),
         },
         tables=[table],
         **overrides,
@@ -704,7 +711,10 @@ def test_write_docs_when_create_records_without_id_key_body_file(
         body_file="path",
     )
     env = make_env(
-        {"memo/files.yaml": "files: []\n", "schemas/rule-item.schema.yaml": RULE_ITEM_SCHEMA},
+        {
+            "memo/files.yaml": "files: []\n",
+            "schemas/rule-item.schema.yaml": _records_schema("files", RULE_ITEM_SCHEMA),
+        },
         tables=[table],
     )
     operation = CreateOp(
@@ -744,8 +754,8 @@ def test_write_docs_when_create_records_id_column_in_schema(
         {
             "assets.yaml": "items: []\n",
             "composed.yaml": "items: []\n",
-            "schemas/asset.schema.yaml": ASSET_SCHEMA,
-            "schemas/composed.schema.yaml": COMPOSED_SCHEMA,
+            "schemas/asset.schema.yaml": _records_schema("items", ASSET_SCHEMA),
+            "schemas/composed.schema.yaml": _records_schema("items", COMPOSED_SCHEMA),
         },
         tables=tables,
         ids_format="{kind}-{slug}",
