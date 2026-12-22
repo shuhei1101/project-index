@@ -21,6 +21,7 @@ diagrams:
           +残りの時間()
           +制限時間の切り詰め()
           +期限の確認()
+          +期限の超過の作成()
         }
         class 書き込みの期限の超過 {
           <<exception>>
@@ -109,7 +110,7 @@ data_models:
         returns:
           type: None
           description: '-'
-        process: 1. 残りの時間が 0 の場合、`WriteDeadlineExceededError`（`deadline_sec=limit_sec`・`elapsed_sec=clock() - started` を小数点 1 桁に丸めた値）を送る
+        process: 1. 残りの時間が 0 の場合、`next_step` を `検査のスクリプトの所要時間を確認してから再実行してください` にした期限の超過の作成（`exceeded`）の例外を送る
         exceptions:
           - name: WriteDeadlineExceededError
             condition: 残りの時間が 0
@@ -128,6 +129,30 @@ data_models:
             mock: 時計（偽物）
             expected: '`WriteDeadlineExceededError` の `deadline_sec` が 32、`elapsed_sec` が 33'
             exception: 残りの時間が 0
+      - name: exceeded
+        title: 期限の超過の作成
+        kind: メソッド
+        summary: 書き込みの期限の超過の例外を、次の手順の文面を添えて作る（送出しない）
+        scope: public
+        thread_safe: true
+        args:
+          - name: next_step
+            title: 次の手順
+            type: str
+            required: true
+            passing: positional
+            description: '`next_steps` に入れる文面'
+        returns:
+          type: WriteDeadlineExceededError
+          description: '`deadline_sec`・`elapsed_sec`・`next_steps` を持つ例外'
+        process: 1. `deadline_sec=limit_sec`、`elapsed_sec=clock() - started` を小数点 1 桁に丸めた値、`next_steps=[next_step]`、メッセージを `書き込みの期限（{limit_sec} 秒）を超えたため、ファイルを書き換えずに止めました（経過 {elapsed_sec} 秒）` にした `WriteDeadlineExceededError` を返却する
+        unit_tests:
+          - name: test_deadline_exceeded
+            case: 正常
+            summary: 次の手順と経過した秒数を持つ例外を作る
+            condition: '`started=10`・`limit_sec=32`、`clock` が 43 を返す期限で `exceeded("時間を置いてから再実行してください")`'
+            mock: 時計（偽物）
+            expected: '`WriteDeadlineExceededError` の `deadline_sec` が 32、`elapsed_sec` が 33、`next_steps` が渡した文面の 1 件'
   - name: CallLimits
     title: 呼び出しの期限
     container: project_index/shared/deadline.py
@@ -149,3 +174,10 @@ data_models:
 test_files:
   - tests/unit/project_index/shared/test_deadline.py
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 期限の超過の作成（`Deadline.exceeded`） | 期限の超過・WriteDeadlineExceededError・deadline_exceeded・経過 | このファイルの `Deadline.check`（同じ例外を作って送る）、[locks.py](id:MOD-82) の `_deadline_exceeded`（排他を待った秒数から作る） | `Deadline.check` の例外を作る部分を切り出し、次の手順の文面を引数にして広げる。`_deadline_exceeded` は `Deadline` を持たず、排他を待った秒数を期限と経過の両方にするため、まとめない |

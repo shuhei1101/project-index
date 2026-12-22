@@ -62,4 +62,69 @@ functions:
         mock: '`os.replace`（`OSError` を送る）'
         expected: '`OSError` が伝わり、元のファイルは変わらず、`.tmp` のファイルが残らない'
         exception: 書き込みか置き換えに失敗する
+  - name: replace_files
+    title: 複数のファイルの置き換え
+    kind: 関数
+    container: project_index/shared/files.py
+    usecase: 共通
+    role: 書き込み
+    summary: 複数のファイルを並列に置き換えるか削除し、全てが終わるまで待つ
+    scope: public
+    side_effects: '`contents` のファイルを書き換えるか削除する'
+    args:
+      - name: contents
+        title: ファイルごとの内容
+        type: Mapping[Path, str | None]
+        required: true
+        passing: positional
+        description: ファイルの絶対パス → 記載する文字列（`None` は削除する）
+    returns:
+      type: None
+      description: 何も返却しない
+    process: |-
+      1. `contents` が空なら何もしない
+      2. `ThreadPoolExecutor` を、`REPLACE_WORKERS` と件数の小さい方のスレッドの数で作り、ファイルごとに、内容が `None` ならファイルを削除し（無くてもよい）、それ以外は `replace_file` を呼ぶ
+      3. 並びの順に結果を受け取る
+         - 例外の場合、開始していない分を取り消し、開始した分の終了を待ってから、最初に受け取った例外をそのまま送出する（呼び出し元の取り消しと、残りの置き換えが重ならないようにする）
+    exceptions:
+      - name: OSError
+        condition: 1 件でも置き換えか削除に失敗する
+        message: OS の誤りのまま
+    unit_tests:
+      - name: test_replace_files
+        case: 正常
+        summary: 置き換え・作成・削除をまとめて行う
+        condition: 既存のファイル a の新しい内容・無いフォルダの下のファイル b の内容・既存のファイル c と無いファイル d の `None`
+        mock: なし（一時フォルダ）
+        expected: a・b が渡した内容になり、c が無く、`.tmp` のファイルが残らない
+      - name: test_replace_files_when_empty
+        case: 正常
+        summary: 空の並びは何もしない
+        condition: '`{}`'
+        mock: なし
+        expected: 何も送出しない
+      - name: test_replace_files_when_one_fails
+        case: 異常
+        summary: 1 件の失敗は、開始した分の終了を待ってから送出する
+        condition: 40 件のうち 1 件目が失敗し、同時に開始したほかの 1 件は合図まで終わらない
+        mock: '`replace_file`（1 件目は `OSError` を送り、ほかは開始と終了を記録する）'
+        expected: '`OSError` が伝わり、伝わった時点で開始した分が全て終了していて、その後に開始する分が無い'
+        exception: 1 件でも置き換えか削除に失敗する
 visibility: internal
+constants:
+  - name: REPLACE_WORKERS
+    title: ファイルの置き換えの並列数
+    container: project_index/shared/files.py
+    usecase: 共通
+    summary: 複数のファイルを同時に置き換えるスレッドの数の上限
+    value: '16'
+    notes:
+      導き方: 1 件の置き換えの待ちの大半は `os.fsync` で、待つ間は GIL を持たない。aituber の PoC の実測で、1,000 件の置き換えは 1 件ずつの約 9 秒が 16 並列で約 2 秒になった。[非機能要件](id:NFR-1) の NFR-23 の内訳「生成とコミット」「プッシュ」の 8 秒に、コミットとプッシュを加えても収まる
+notes:
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 複数のファイルの置き換え（`replace_files`） | 置き換え・並列・まとめて・replace_file・ThreadPoolExecutor | このファイルの `replace_file`（1 件の置き換え）、配信元の一覧の `ThreadPoolExecutor`（配信元の行の読み込み） | 別に新規作成。1 件の置き換えは `replace_file` を呼び、並列の実行と失敗したときの待ち合わせのみを受け持つ。配信元の読み込みは扱うデータと失敗の扱いが違う |
+    | ファイルの置き換えの並列数（`REPLACE_WORKERS`） | 並列数・同時・workers | 起動の実行スロットの数、同時に読み込む行の数 | 別に新規作成。値の根拠（`os.fsync` の待ち）が違う。使用するのはこのファイルのみのため、ファイル先頭の定数にする |

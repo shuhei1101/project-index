@@ -82,7 +82,7 @@ functions:
     process: |-
       1. 新規の内容から文書を作る。作れない場合、`ValidationFailedError` を送出する
       2. `path`・`text`・`bodies`・`previous`・`new`・`index`・`doc_id` のハッシュが `session.check_results` にあれば、記録した違反と点検できなかったキーを使用し、手順 3・4 を飛ばす（`atomic` でない適用し直しの周回で、同じ内容の文書の検査を再び起動しない）
-      3. `checker.check` を `on="write"`・`defer_batch=True` で呼ぶ（`input: documents` の行は [操作の適用](id:MOD-254#functions[apply_operations]) が全ての操作の後にまとめて実行する）。値の無いフローのエントリの違反を加える
+      3. `checker.check` を `on="write"`・`defer_batch=True` で呼ぶ（`input: documents` の行は [操作の適用](id:MOD-254#functions[apply_operations]) が全ての操作の後にまとめて実行する）。値の無いフローのエントリの違反を加える。新規の内容と書き込む前の内容のそれぞれについて、`{` も `[` も含まない文字列はフロー形式を持たないため、構文を解析せずにエントリ無しとする
       4. 違反が無ければ、変えた Markdown の値を mdmark の点検で確認する。違反と点検できなかったキーを手順 2 のハッシュで `session.check_results` に記録する（mdmark を期限や制限時間で止めた場合は記録しない）
       5. 違反があれば、スキーマの説明を添えて `ValidationFailedError` を送出する。無ければ作業状態に記録して、文書と点検できなかったキーを返却する
     unit_tests:
@@ -107,6 +107,19 @@ functions:
         mock: 文書の検査（偽物）
         expected: '`check` が 2 回呼ばれる'
         exception: '-'
+      - name: test_check_and_commit_when_no_flow
+        case: 正常
+        summary: フロー形式の括弧が無い内容は、構文の解析を省く
+        condition: 新規の内容と書き込む前の内容のどちらも、`{` と `[` を含まない
+        mock: 文書の検査（偽物）・`flow_entries_without_value`（呼び出しを記録する）
+        expected: '`flow_entries_without_value` が呼ばれず、違反が無い'
+      - name: test_check_and_commit_when_split_flow_key
+        case: 異常
+        summary: フロー形式で分かれたキーは違反のまま
+        condition: '新規の内容が `{a: 1, b}` の値を持ち、書き込む前の内容は括弧を持たない'
+        mock: 文書の検査（偽物）
+        expected: '`ValidationFailedError` で、違反のパスが分かれたキーを指す'
+        exception: 検査の違反がある
 visibility: internal
 test_files:
   - tests/unit/project_index/features/write/test_document_check.py

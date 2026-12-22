@@ -46,6 +46,27 @@ functions:
     returns:
       type: None
       description: なし
+    process: |-
+      1. `writes` と `deletes` の件数の合計が、`WRITE_API_OPERATIONS_MAX` 件を超えるか、`source_config` も無いまま 0 件なら、`path` が `writes`、`rule` が `writes と deletes の合計を 1〜{WRITE_API_OPERATIONS_MAX} 件にしてください（今: {件数} 件）`、`fix` が `操作を分けて呼んでください` の違反で `InvalidArgumentError` を送出する
+      2. `writes` があれば、`maximum` を `WRITE_API_OPERATIONS_MAX` にした [操作の確認](id:MOD-243#functions[check_operations]) を呼び、違反のパスの `operations` を `writes` に替えて送出する
+    exceptions:
+      - name: InvalidArgumentError
+        condition: 件数の合計が範囲の外か、`writes` の必須のキーが無い
+        message: '`引数が正しくありません: {件数} 件`'
+    unit_tests:
+      - name: test_check_commit_documents_size
+        case: 正常
+        summary: 合計が上限までの要求を通す
+        condition: '`writes` が 999 件・`deletes` が 1 件'
+        mock: なし
+        expected: 送出しない
+      - name: test_check_commit_documents_size_when_too_many
+        case: 異常
+        summary: 合計が上限を超える要求を断る
+        condition: '`writes` が 1,000 件・`deletes` が 1 件'
+        mock: なし
+        expected: '`InvalidArgumentError` の違反の `path` が `writes` で、`rule` に 1000 件と 1001 件がある'
+        exception: 件数の合計が範囲の外か、`writes` の必須のキーが無い
   - name: check_commit_documents_content
     title: 書き込みの API の内容の確認
     kind: 関数
@@ -132,3 +153,19 @@ functions:
       type: tuple[CommittedDocuments, list[tuple[str, int, str, str]], dict[str, Document]]
       description: 書き込み・削除の順に適用し、書き換わる文書と書き込む前の文書を返却する
 visibility: internal
+constants:
+  - name: WRITE_API_OPERATIONS_MAX
+    title: 書き込みの API の 1 回の操作の上限
+    container: project_index/features/write/commit_documents_apply.py
+    usecase: 直コミット
+    summary: 書き込みの API の `writes` と `deletes` の件数の合計の上限
+    value: '1000'
+    notes:
+      導き方: '[非機能要件](id:NFR-1) の NFR-27'
+notes:
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 書き込みの API の 1 回の操作の上限（`WRITE_API_OPERATIONS_MAX`） | 件数の上限・OPERATIONS_MAX・WRITE_API | [operations.py](id:MOD-243#constants[OPERATIONS_MAX]) の `OPERATIONS_MAX`（`write_docs`・`delete_docs` の上限）、[routes/write.py](id:MOD-183) の書き込みの API の期限 | 別に新規作成。`OPERATIONS_MAX` とは値の根拠と対象の入口が違う。使用するのは件数の確認のこのファイルのみのため、ファイル先頭の定数にする |

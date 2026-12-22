@@ -253,6 +253,23 @@ classes:
         returns:
           type: list[Path]
           description: 記録した内容をファイルへ書き、削除する予定のファイルを消して、触ったパスを返却する
+        process: |-
+          1. 本文のファイル（`bodies`）を、書く場所の絶対パスと内容（`None` は削除）にして、[複数のファイルの置き換え](id:MOD-99#functions[replace_files]) で全て書き込む
+          2. 続けて、`pending` のファイル（管理用の YAML を含む）を同じく書き込む（管理用の YAML が指す本文のファイルを先にそろえる）
+          3. 書き込んだ・削除したパスを文書のストアの `invalidate` に渡し、本文のファイル・`pending` の並びの順で返却する
+        unit_tests:
+          - name: test_write_pending
+            case: 正常
+            summary: 本文のファイルを全て書き込んでから、管理用の YAML を書き込む
+            condition: '`bodies` に作成と削除の 2 件、`pending` に管理用の YAML を含む 2 件'
+            mock: '`replace_files`（受けた内容を順に記録して本物を呼ぶ）'
+            expected: 1 回目が `bodies` の 2 件、2 回目が `pending` の 2 件で、ファイルが記録した内容になり、戻り値が `bodies`・`pending` の順の 4 件の絶対パス
+          - name: test_write_pending_when_body_fails
+            case: 異常
+            summary: 本文のファイルの書き込みに失敗したら、管理用の YAML を書き込まない
+            condition: '`bodies` 1 件・`pending` 1 件'
+            mock: '`replace_files`（1 回目に `OSError` を送る）'
+            expected: '`OSError` が伝わり、`pending` のファイルは変わらない'
 functions:
   - name: check_version
     title: バージョンの確かめ

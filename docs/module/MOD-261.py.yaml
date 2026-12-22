@@ -125,7 +125,7 @@ functions:
     process: |-
       手順 1〜4 を排他の中の直コミット（`commit_documents_locked`）、手順 5〜7 を直コミットの後処理（`finish_commit_documents`）が受け持ち、この関数は 2 つを順に呼んで返す。書き込みの API は、書き込みの関所を放した後に後処理を呼ぶため 2 つを分けて呼ぶ
 
-      1. `writes` と `deletes` の件数の合計が `OPERATIONS_MAX` 件を超えるか、`source_config` も無いまま 0 件なら `InvalidArgumentError` を送る。`writes` は文書の書き込みの操作の確かめ（`check_operations`）にかける
+      1. 書き込みの API の件数の確認（[check_commit_documents_size](id:MOD-259#functions[check_commit_documents_size])）で、`writes` と `deletes` の件数の合計と、`writes` の必須のキーを確認する
 
       2. `registry.get_for_docs(request.source)` で配信元を引き、直コミットの書き込む先（`resolve_commit_plan`）で計画を作る。許可する種類は作業場所でなく、書き込みの API から直コミットできる種類（`write_api_committable_kinds`）にする。空で `writes`・`deletes` があれば取得の前に、配信元の `direct_commit.kinds` を `kinds` に添え、`next_steps` で端末の設定の `sources[].direct_commit.write_api_kinds` を示す `DirectCommitNotPermittedError` を送る。`source_config` があれば、取得の前に配信元の設定の許可の確認（`check_source_config_permitted`）と配信元の設定のファイル（`source_config_relative_path`）を呼ぶ
 
