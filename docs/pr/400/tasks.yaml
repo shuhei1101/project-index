@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T00:09:20.932125+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-352-3・MOD-356-12 を修正し、解いたスキーマの properties を参照するモジュールへの影響を確認する
+    status: done
+    note: MOD-400-1 を新設し、MOD-352-3・MOD-356-12・MOD-28 を修正する。MOD-123 は単体テストのみ追加し、MOD-52・MOD-248・MOD-102 は変更不要と確認した
+    updated_by: planner
+    updated_at: '2026-12-22T00:33:44.191688+00:00'
   - process: ドキュメント修正
     status: skipped
     reason: 利用者向けの使い方・リファレンスに、同じ階層のキーの扱いの記載が無く、操作も変わらないため対象外

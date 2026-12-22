@@ -45,12 +45,46 @@ docs:
     updated_at: '2026-12-22T00:13:58.339264+00:00'
   - page: docs/module/MOD-352-3.py.yaml
     new: false
-    change: resolve_schema_refs の処理手順 2 を、参照先と同じ階層のキーの両方を満たす合わせ方へ改め、単体テストを追加する
-    status: todo
+    change: resolve_schema_refs の処理手順を、参照先と同じ階層のキーの両方を満たす合わせ方へ改め、循環して残る $ref と同じ階層のキーの中の $ref も解く。単体テストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:33:29.757352+00:00'
   - page: docs/module/MOD-356-12.py.yaml
     new: false
-    change: 循環して残った $ref と同じ階層のキーの合わせ方を MOD-352-3 に合わせ、合成のキーの先の項目の x-key を取得する手順と単体テストを追加する
-    status: todo
+    change: 循環して残った $ref の合わせ方を共通の処理へ移し、allOf の要素の項目・items・x-key を取得する手順と単体テストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:33:29.757352+00:00'
+  - page: docs/module/MOD-400-1.py.yaml
+    new: true
+    change: 検査の合否を変えずにスキーマを合わせる処理と、合わせたスキーマから項目のスキーマを取得する処理を定める
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:33:35.567132+00:00'
+  - page: docs/module/MOD-28.py.yaml
+    new: false
+    change: records_item_schema が allOf の要素からも要素のスキーマを取得する手順と単体テストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:33:35.567132+00:00'
+  - page: docs/module/MOD-123.py.yaml
+    new: false
+    change: 合わせたスキーマの違反に同じ階層の説明が付くことを確認する単体テストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:33:35.567132+00:00'
+  - page: docs/module/MOD-108.yaml
+    new: false
+    change: 共通の分類のファイルの表に schema_merge.py の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:33:35.567132+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: 目次に MOD-400-1 の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T00:33:35.567132+00:00'
 scope_out:
   - item: aituber のアセットのスキーマの書き換え（$ref と同じ階層の properties をやめる）
     reason: スキーマは JSON Schema の仕様どおりで、修正するのは project-index の参照の解決のため対応しない
