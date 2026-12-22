@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import logging
 import os
 import sys
 import time
@@ -28,7 +29,10 @@ from tests.integration.server.conftest import (
     RULE_ENTRY_SCHEMA,
     ServerEnv,
     direct_commit_config,
+    loaded_counts,
+    lock_parse_store,
     metadata_only_config,
+    store_logs,
 )
 
 if TYPE_CHECKING:
@@ -5693,3 +5697,95 @@ def test_error_when_replace_content_invalid_argument(
     assert "Extra inputs are not permitted" in results[2].text
     assert "records" in results[3].text
     assert (target.read_text(encoding="utf-8"), notes.read_text(encoding="utf-8")) == before
+
+
+def test_normal_when_worktree_not_loaded(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """一度も読み込んでいないワークツリーへ、保存した解析結果を使用して書き込み、書き込んだ文書の解析結果を登録する（正常系）。"""
+    # 準備
+    source = make_source("sample")
+    x = add_worktree(source.folder, "x")
+    y = add_worktree(source.folder, "y")
+    env = make_server(source)
+    env.wait_background()
+    arguments = {
+        "cwd": str(source.folder),
+        "filter": {"field": "id", "op": "eq", "values": ["doc-1"]},
+        "view": "full",
+        "format": "json",
+    }
+    in_x = env.call("search_docs", worktree=str(x), **arguments)
+    version = str(dig(in_x.data, "items", 0, "values", "version"))
+    x_text = (x / "docs" / "doc-1.yaml").read_text(encoding="utf-8")
+    caplog.set_level(logging.INFO)
+    # 実行
+    result = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(y),
+        operations=[_update("doc-1", version, set={"name": "新規の名前"})],
+    )
+    writing = loaded_counts(caplog, path=str(y))
+    caplog.clear()
+    found = env.call("search_docs", worktree=str(y), **arguments)
+    # 検証
+    assert not result.is_error
+    assert result.data["applied"] is True
+    assert (
+        load_yaml((y / "docs" / "doc-1.yaml").read_text(encoding="utf-8"))["name"] == "新規の名前"
+    )
+    assert writing.rows >= 1
+    assert writing.parsed == 0
+    assert dig(found.data, "items", 0, "values", "name") == "新規の名前"
+    assert dig(found.data, "items", 0, "values", "version") == dig(
+        result.data, "results", 0, "version"
+    )
+    assert loaded_counts(caplog, path=str(y)).parsed == 0
+    assert (x / "docs" / "doc-1.yaml").read_text(encoding="utf-8") == x_text
+
+
+def test_normal_when_parse_result_not_registered(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """保存先のロックを取得できなくても書き込みは成功し、次の検索が書き込んだ内容を返却する（正常系）。"""
+    # 準備
+    source = make_source("sample")
+    worktree = add_worktree(source.folder, "x")
+    env = make_server(source)
+    env.wait_background()
+    arguments = {
+        "cwd": str(source.folder),
+        "worktree": str(worktree),
+        "filter": {"field": "id", "op": "eq", "values": ["doc-1"]},
+        "view": "full",
+        "format": "json",
+    }
+    env.call("search_docs", **arguments)
+    target = worktree / "docs" / "doc-1.yaml"
+    caplog.set_level(logging.INFO)
+    # 実行
+    with lock_parse_store(env.state_dir):
+        result = env.call(
+            "write_docs",
+            cwd=str(source.folder),
+            worktree=str(worktree),
+            operations=[_update("doc-1", _version(target), set={"name": "新規の名前"})],
+        )
+    logs = store_logs(caplog, "解析結果を保存できない")
+    found = env.call("search_docs", **arguments)
+    # 検証
+    assert not result.is_error
+    assert result.data["applied"] is True
+    assert load_yaml(target.read_text(encoding="utf-8"))["name"] == "新規の名前"
+    assert [level for level, _ in logs] == [logging.WARNING]
+    assert dig(found.data, "items", 0, "values", "name") == "新規の名前"
+    assert dig(found.data, "items", 0, "values", "version") == dig(
+        result.data, "results", 0, "version"
+    )

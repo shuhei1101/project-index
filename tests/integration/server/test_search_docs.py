@@ -1,35 +1,42 @@
 from __future__ import annotations
 
 import hashlib
+import itertools
 import logging
-import os
 import re
-import shutil
 import sqlite3
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import pytest
+
 from project_index.shared.narrowing import as_yaml_list, as_yaml_object
 from tests.conftest import contents, dig, objects, strings
 from tests.integration.server.conftest import (
+    PARSE_STORE,
+    SAMPLE_SCHEMA,
     DirectCommitSource,
     SourceSpec,
+    loaded_counts,
     loaded_logs,
+    lock_parse_store,
+    put_git,
+    read_parse_store,
     sqlite_files,
+    wait_for,
     write_notes_db,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
-    import pytest
+    from collections.abc import Callable, Sequence
 
     from project_index.features.sources.types import DocumentTable
     from project_index.shared.errors import Violation
-    from project_index.shared.json_types import YamlValue
-    from tests.integration.server.conftest import ServerEnv, ToolResult
+    from project_index.shared.json_types import YamlObject, YamlValue
+    from tests.integration.server.conftest import ServerEnv, ServerRun, ToolResult
 
 FILES_SCHEMA = Path(__file__).parents[3] / "templates" / "files.schema.yaml"
 BROKEN_CONFIG = "name: broken\ndocuments:\n  - id: sample\n    schema: schemas/sample.schema.yaml\n"
@@ -1710,17 +1717,6 @@ LOADING_RETRIES = 30
 LOADING_RETRY_SEC = 1
 
 
-def _put_git(folder: Path, body: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    """`body` を実行してから本物の git を実行する `git` のスクリプトを、PATH の先頭に置く。"""
-    real = shutil.which("git")
-    assert real is not None
-    folder.mkdir(parents=True)
-    script = folder / "git"
-    script.write_text(f'#!/bin/sh\n{body}\nexec "{real}" "$@"\n', encoding="utf-8")
-    script.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{folder}{os.pathsep}{os.environ['PATH']}")
-
-
 def _call_until_loaded(env: ServerEnv, **arguments: object) -> ToolResult:
     """読み込み中のエラーでなくなるまで、同じ `search_docs` を間を空けて送り直す。"""
     result = env.call("search_docs", **arguments)
@@ -1801,7 +1797,7 @@ def test_error_when_worktree_loading(
     (worktree / "docs" / "doc-1.yaml").write_text(
         sample_doc_text("doc-1", "ワークツリーの名前"), encoding="utf-8"
     )
-    _put_git(tmp_path / "bin", f'case "$PWD" in "{worktree}"*) sleep 3;; esac', monkeypatch)
+    put_git(tmp_path / "bin", f'case "$PWD" in "{worktree}"*) sleep 3;; esac', monkeypatch)
     caplog.set_level(logging.INFO)
     arguments = {
         "cwd": str(source.folder),
@@ -1846,7 +1842,7 @@ def test_error_when_unexpected(
     run_git(source.folder, "add", "-A")
     run_git(source.folder, "commit", "-m", "文書 3")
     env = make_server(source)
-    _put_git(
+    put_git(
         tmp_path / "bin",
         'for arg in "$@"; do [ "$arg" = ls-tree ] && { echo "fatal: ls-tree failed" >&2; exit 128; }; done',
         monkeypatch,
@@ -2640,3 +2636,327 @@ def test_normal_when_related_shrunk(
         and dig(item, "related_count") == 45
         for item in objects(dig(limited.data, "items"))
     )
+
+
+CODE_ROW = (
+    "  - id: code\n"
+    "    paths: [code/files.yaml]\n"
+    "    schema: schemas/files.schema.yaml\n"
+    "    records: files\n"
+    "    body_file: path\n"
+)
+
+
+def _by_id(result: ToolResult) -> dict[str, YamlObject]:
+    """検索の結果の文書を、ID をキーにした辞書にする（絶対パスは除く）。"""
+    return {
+        str(item["id"]): {key: value for key, value in item.items() if key != "path"}
+        for item in objects(result.data["items"])
+    }
+
+
+def test_normal_when_same_content_in_other_worktree(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    write_files: Callable[[Path, dict[str, str]], None],
+    sample_file_set: Callable[..., dict[str, str]],
+    sample_config_text: Callable[..., str],
+    sample_doc_text: Callable[..., str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """内容が同じ文書は、別のワークツリーで解析した結果を使用し、変更した文書のみを解析する（正常系）。"""
+    # 準備
+    rows = "files:\n  - path: a.py\n    description: {}\n  - path: b.py\n  - path: c.py\n"
+    files = sample_file_set(
+        **{
+            "project-index.yaml": sample_config_text(CODE_ROW),
+            "schemas/files.schema.yaml": FILES_SCHEMA.read_text(encoding="utf-8"),
+            "code/files.yaml": rows.format("処理 a"),
+            "code/a.py": "a = 1\n",
+            "code/b.py": "b = 1\n",
+            "code/c.py": "c = 1\n",
+        }
+    )
+    source = make_source("sample", files)
+    x = add_worktree(source.folder, "x")
+    y = add_worktree(source.folder, "y")
+    write_files(
+        y,
+        {
+            "docs/doc-1.yaml": sample_doc_text("doc-1", "変更後の名前"),
+            "code/files.yaml": rows.format("変更後の処理 a"),
+            "code/b.py": "b = 2\n",
+        },
+    )
+    env = make_server(source)
+    env.wait_background()
+    caplog.set_level(logging.INFO)
+    arguments = {"cwd": str(source.folder), "view": "full", "format": "json"}
+    # 実行
+    in_x = env.call("search_docs", worktree=str(x), **arguments)
+    in_y = env.call("search_docs", worktree=str(y), **arguments)
+    again = env.call("search_docs", worktree=str(x), **arguments)
+    # 検証
+    before, after = _by_id(in_x), _by_id(in_y)
+    assert sorted(before) == ["code/a.py", "code/b.py", "code/c.py", "doc-1", "doc-2"]
+    assert sorted(after) == sorted(before)
+    assert "変更後の名前" in str(after["doc-1"])
+    assert "変更後の処理 a" in str(after["code/a.py"])
+    assert "b = 2" in str(after["code/b.py"])
+    assert after["doc-2"] == before["doc-2"]
+    assert after["code/c.py"] == before["code/c.py"]
+    assert all(str(item["path"]).startswith(f"{y}/") for item in objects(in_y.data["items"]))
+    counts = loaded_counts(caplog, source="sample", path=str(y))
+    assert counts.rows == 1
+    assert counts.parsed == 3
+    assert counts.stored + counts.shared == 2
+    assert again.data["items"] == in_x.data["items"]
+
+
+# 照合で違いが出やすい文字列を 1 つずつ持つ文書と、どれも持たない文書
+MATCH_DOCS = {
+    "wide": {"description": "ＡＢＣ１２３ の仕様"},
+    "upper": {"description": "ABC123 and Straße"},
+    "lower": {"description": "abc123 と strasse"},
+    "kana": {"description": "ｶﾞｲﾄﾞ の検索"},
+    "kana-full": {"description": "ガイド の検"},
+    "lines": {"description": "一行目\n二行目"},
+    "percent": {"description": "100% の a_b"},
+    "similar": {"description": "100 の axb"},
+    "border": {"description": "前半", "tags": ["後半", "abc"]},
+    "plain": {},
+}
+MATCH_WORDS = [
+    ["ＡＢＣ"],
+    ["abc"],
+    ["ABC123"],
+    ["ß"],
+    ["ss"],
+    ["ガイド"],
+    ["ｶﾞ"],
+    ["検"],
+    ["検索"],
+    ["一行目\n二行目"],
+    ["0%"],
+    ["a_b"],
+    ["前半後半"],
+    ["abc", "検"],
+]
+WORD_OPS = ["contains", "not_contains", "eq", "ne", "prefix", "suffix"]
+MATCH_FIELDS = ["body", "*", "name"]
+WORD_FILTERS: list[object] = [
+    {"field": field, "op": op, "values": words, "case_sensitive": sensitive, "match": match}
+    for field, op, words, sensitive in itertools.product(
+        MATCH_FIELDS, WORD_OPS, MATCH_WORDS, (True, False)
+    )
+    for match in (("any", "all") if len(words) > 1 else ("any",))
+]
+PATTERN_FILTERS: list[object] = [
+    {"field": field, "op": op, "values": [value], "case_sensitive": sensitive}
+    for field, (op, value), sensitive in itertools.product(
+        MATCH_FIELDS,
+        [("regex", "abc[0-9]+"), ("regex", "^name: UP"), ("glob", "*abc*"), ("glob", "l*")],
+        (True, False),
+    )
+]
+_ABC = {"field": "body", "op": "contains", "values": ["abc"]}
+_KANA = {"field": "*", "op": "contains", "values": ["検"]}
+_BORDER = {"field": "tags", "op": "eq", "values": ["後半"]}
+GROUP_FILTERS: list[object] = [
+    *({"field": field, "op": "exists"} for field in MATCH_FIELDS),
+    {"and": [_ABC, _BORDER]},
+    {"or": [_ABC, _KANA]},
+    {"not": _ABC},
+    {"not": {"or": [_ABC, _KANA]}},
+    {"and": [{"not": _KANA}, {"or": [_ABC, _BORDER]}]},
+]
+
+
+def _matches(run: ServerRun, filters: Sequence[object]) -> list[list[tuple[object, object]]]:
+    """条件ごとに、返却された文書の ID と `@matches` を並び順のまま返す。"""
+    found: list[list[tuple[object, object]]] = []
+    for condition in filters:
+        result = run.env.call(
+            "search_docs",
+            cwd=str(run.env.folders["sample"]),
+            filter=condition,
+            fields=["@matches"],
+            format="json",
+        )
+        assert not result.is_error, result.text
+        # 該当する文書が無い結果は `items` を持たない
+        items = objects(result.data.get("items") or [])
+        found.append([(item["id"], dig(item, "values", "@matches")) for item in items])
+    return found
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [
+        pytest.param(WORD_FILTERS, id="word"),
+        pytest.param(PATTERN_FILTERS, id="pattern"),
+        pytest.param(GROUP_FILTERS, id="group"),
+    ],
+)
+def test_normal_when_narrowed_by_match_text(
+    make_source: Callable[..., SourceSpec],
+    start_run: Callable[..., ServerRun],
+    sample_config_text: Callable[..., str],
+    sample_doc_text: Callable[..., str],
+    tmp_path: Path,
+    filters: list[object],
+) -> None:
+    """照合用の文字列で候補を絞っても、保存先を使用しない場合と同じ文書を同じ並び順で返却する（正常系）。"""
+    # 準備
+    docs = {
+        f"docs/{name}.yaml": sample_doc_text(name, name.upper(), **values)
+        for name, values in MATCH_DOCS.items()
+    }
+    schema = {"schemas/sample.schema.yaml": SAMPLE_SCHEMA}
+    source = make_source("sample", {"project-index.yaml": sample_config_text(), **schema, **docs})
+    (tmp_path / "unsaved" / PARSE_STORE).mkdir(parents=True)
+    saved = start_run(source, state="saved")
+    unsaved = start_run(source, state="unsaved")
+    border = [{"field": "*", "op": "contains", "values": [word]} for word in ("前半", "前半後半")]
+    # 実行
+    narrowed = _matches(saved, filters)
+    scanned = _matches(unsaved, filters)
+    joined = _matches(saved, border)
+    # 検証
+    assert narrowed == scanned
+    assert any(narrowed)
+    assert [[doc_id for doc_id, _ in found] for found in joined] == [["border"], []]
+    assert read_parse_store(saved.env.state_dir, "SELECT count(*) FROM parsed_documents") == [(10,)]
+
+
+def test_normal_when_parse_result_deleted(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    sample_file_set: Callable[..., dict[str, str]],
+    sample_doc_text: Callable[..., str],
+) -> None:
+    """読み込み済みの文書の解析結果が保存先に無くても、検索の結果から漏らさない（正常系）。"""
+    # 準備
+    doc = sample_doc_text("doc-1", "文書 1", description="固有の単語")
+    source = make_source("sample", sample_file_set(**{"docs/doc-1.yaml": doc}))
+    env = make_server(source)
+    env.wait_background()
+    arguments = {
+        "cwd": str(source.folder),
+        "filter": {"field": "body", "op": "contains", "values": ["固有の単語"]},
+        "format": "json",
+    }
+    env.call("search_docs", **arguments)
+    deleted = [
+        read_parse_store(
+            env.state_dir,
+            f"DELETE FROM {table} WHERE instr(match_text, '固有の単語') > 0 RETURNING id",  # noqa: S608
+        )
+        for table in ("parsed_documents", "parsed_bodies")
+    ]
+    # 実行
+    result = env.call("search_docs", **arguments)
+    # 検証
+    assert [len(rows) for rows in deleted] == [1, 1]
+    assert [item["id"] for item in objects(result.data["items"])] == ["doc-1"]
+
+
+def test_normal_when_other_source_loading(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ほかの配信元のワークツリーの読み込みが終了しない間も、待たずに返却する（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    heavy = make_source("heavy")
+    worktree = add_worktree(heavy.folder, "x")
+    release = tmp_path / "release"
+    reached = tmp_path / "reached"
+    put_git(
+        tmp_path / "bin",
+        f'case "$PWD" in "{worktree}"*) touch "{reached}";'
+        f' while [ ! -e "{release}" ]; do sleep 0.05; done;; esac',
+        monkeypatch,
+    )
+    env = make_server(sample, heavy)
+    env.wait_background()
+    # 実行
+    with ThreadPoolExecutor(1) as pool:
+        waiting = pool.submit(
+            env.call,
+            "search_docs",
+            cwd=str(heavy.folder),
+            source="heavy",
+            worktree=str(worktree),
+            format="json",
+        )
+        try:
+            wait_for(reached.exists, "heavy のワークツリーの読み込みが始まらなかった")
+            found = env.call("search_docs", cwd=str(sample.folder), source="sample", format="json")
+            finished_early = waiting.done()
+        finally:
+            release.touch()
+        loaded = waiting.result(timeout=30)
+    # 検証
+    assert finished_early is False
+    assert [item["id"] for item in objects(found.data["items"])] == ["doc-1", "doc-2"]
+    assert not loaded.is_error
+    assert [item["id"] for item in objects(loaded.data["items"])] == ["doc-1", "doc-2"]
+
+
+def test_normal_when_parse_result_save_deferred(
+    make_source: Callable[..., SourceSpec],
+    start_run: Callable[..., ServerRun],
+    add_worktree: Callable[..., Path],
+    write_files: Callable[[Path, dict[str, str]], None],
+    sample_doc_text: Callable[..., str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """保存先のロックを取得できなくても、解放を待たずに全ての文書を返却し、解析結果は後から裏で保存する（正常系）。"""
+    # 準備
+    source = make_source("sample")
+    worktree = add_worktree(source.folder, "x")
+    write_files(
+        worktree,
+        {
+            "docs/doc-1.yaml": sample_doc_text("doc-1", "変更後の文書 1"),
+            "docs/doc-2.yaml": sample_doc_text("doc-2", "変更後の文書 2"),
+        },
+    )
+    caplog.set_level(logging.INFO)
+    first = start_run(source, interval=0.05)
+    first.env.wait_background()
+    arguments = {
+        "cwd": str(source.folder),
+        "worktree": str(worktree),
+        "view": "full",
+        "format": "json",
+    }
+    count = "SELECT count(*) FROM parsed_files"
+    # 実行
+    with lock_parse_store(first.env.state_dir):
+        before = first.env.call("search_docs", **arguments)
+        locked = read_parse_store(first.env.state_dir, count)
+    wait_for(
+        lambda: read_parse_store(first.env.state_dir, count) == [(4,)],
+        "解析結果が裏で保存されなかった",
+    )
+    first.stop()
+    caplog.clear()
+    second = start_run(source)
+    after = second.env.call("search_docs", **arguments)
+    # 検証
+    assert not before.is_error
+    assert [dig(item, "values", "name") for item in objects(before.data["items"])] == [
+        "変更後の文書 1",
+        "変更後の文書 2",
+    ]
+    assert locked == [(2,)]
+    assert after.data["items"] == before.data["items"]
+    counts = loaded_counts(caplog, source="sample", path=str(worktree))
+    assert counts.rows == 1
+    assert counts.parsed == 0

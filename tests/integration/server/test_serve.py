@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import socket
+import sqlite3
 import threading
 import time
 from dataclasses import dataclass
@@ -18,6 +19,7 @@ from typing import TYPE_CHECKING, cast
 
 import httpx
 import pytest
+from jsonschema.validators import Draft202012Validator
 
 from project_index.features.admin.types import (
     CheckProjectRequest,
@@ -29,6 +31,7 @@ from project_index.features.changes.types import ChangesRequest
 from project_index.features.describe.types import DescribeRequest
 from project_index.features.documents import cache_budget as cache_budget_module
 from project_index.features.documents.cache_ledger import CacheLedger
+from project_index.features.history import query as history_query_module
 from project_index.features.history import snapshot as snapshot_module
 from project_index.features.post_write.judge_pool import JudgePool
 from project_index.features.prompt_doc.runtime import DEFAULT_PROMPTS_DIR, PromptSet, load_prompts
@@ -54,12 +57,17 @@ from tests.integration.server.conftest import (
     DIRECT_RULE_SCHEMA,
     NOTE_LIST_SCRIPT,
     NOTE_SCHEMA,
+    PARSE_STORE,
     SourceSpec,
     direct_commit_config,
+    loaded_counts,
+    put_git,
+    read_parse_store,
     sample_config,
     sample_doc,
     sample_files,
     started_judges,
+    store_logs,
     wait_judges_gone,
 )
 
@@ -71,7 +79,12 @@ if TYPE_CHECKING:
     from pydantic import BaseModel
 
     from project_index.shared.json_types import YamlObject
-    from tests.integration.server.conftest import LoadingServerEnv, ServerEnv, ToolResult
+    from tests.integration.server.conftest import (
+        LoadingServerEnv,
+        ServerEnv,
+        ServerRun,
+        ToolResult,
+    )
 
 
 BROKEN_CONFIG = "name: broken\ndocuments:\n  - id: sample\n    schema: schemas/sample.schema.yaml\n"
@@ -2166,3 +2179,368 @@ def test_normal_when_killed(
     process.wait(timeout=15)
     # 検証
     wait_judges_gone(judges)
+
+
+# 保存先の手入れの間隔（秒）と、手入れの結果を待つ上限
+_UPKEEP_INTERVAL_SEC = 0.05
+_UPKEEP_WAIT_SEC = 30
+_RECREATED_LOG = "解析結果の保存先を再作成した"
+_NOT_SAVED_LOG = "解析結果を保存できない"
+_DELETED_LOG = "解析結果を削除した"
+
+
+def _documents(run: ServerRun, source: str = "sample") -> list[YamlObject]:
+    """読み取り API で文書の一覧を取得する。"""
+    response = run.env.client.get(f"/sources/{source}/docs")
+    assert response.status_code == 200
+    return cast("list[YamlObject]", response.json()["documents"])
+
+
+def _wait_until(condition: Callable[[], bool], message: str) -> None:
+    """条件が真になるまで待つ（上限を超えたら AssertionError）。"""
+    deadline = time.monotonic() + _UPKEEP_WAIT_SEC
+    while not condition():
+        assert time.monotonic() < deadline, message
+        time.sleep(_UPKEEP_INTERVAL_SEC)
+
+
+def _source_status(run: ServerRun, source: str) -> YamlObject:
+    """管理の MCP の `status` の、配信元の行を返す。"""
+    status = run.env.call_admin("status", format="json").data
+    return next(
+        row
+        for row in cast("list[YamlObject]", as_yaml_list(status["sources"]))
+        if row["id"] == source
+    )
+
+
+def test_normal_when_parse_results_reused(
+    make_source: Callable[..., SourceSpec],
+    start_run: Callable[..., ServerRun],
+    commit_all: Callable[..., str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """前のプロセスが保存した解析結果を使用し、変わった文書のみを解析する（正常系）。"""
+    # 準備
+    sample = make_source(
+        "sample", sample_files(**{"docs/doc-3.yaml": sample_doc("doc-3", "文書 3")})
+    )
+    caplog.set_level(logging.INFO)
+    first = start_run(sample)
+    first.stop()
+    commit_all(
+        sample.folder,
+        {
+            "docs/doc-1.yaml": sample_doc("doc-1", "変更後の文書 1"),
+            "docs/doc-4.yaml": sample_doc("doc-4", "文書 4"),
+        },
+        delete=("docs/doc-2.yaml",),
+    )
+    caplog.clear()
+    # 実行
+    second = start_run(sample)
+    second.env.wait_background()
+    status = second.env.call_admin("status", format="json").data
+    documents = _documents(second)
+    counts = loaded_counts(caplog, source="sample")
+    second.stop()
+    fresh = _documents(start_run(sample, state="fresh"))
+    # 検証
+    assert status["checking"] is False
+    assert [row["id"] for row in documents] == ["doc-1", "doc-3", "doc-4"]
+    assert documents[0]["name"] == "変更後の文書 1"
+    assert documents == fresh
+    assert counts.parsed == 2
+    assert counts.stored >= 1
+
+
+@pytest.mark.parametrize("name", ["format", "unicode", "ruamel.yaml"])
+def test_normal_when_parse_store_version_mismatch(
+    make_source: Callable[..., SourceSpec],
+    start_run: Callable[..., ServerRun],
+    caplog: pytest.LogCaptureFixture,
+    name: str,
+) -> None:
+    """形式の番号の値が一致しない保存先を、削除して再作成する（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    caplog.set_level(logging.INFO)
+    first = start_run(sample)
+    before = _documents(first)
+    first.stop()
+    state_dir = first.env.state_dir
+    current = read_parse_store(state_dir, "SELECT value FROM meta WHERE key = ?", name)[0][0]
+    read_parse_store(state_dir, "UPDATE meta SET value = 'old' WHERE key = ?", name)
+    caplog.clear()
+    # 実行
+    second = start_run(sample)
+    recreated = store_logs(caplog, _RECREATED_LOG)
+    after = _documents(second)
+    second.stop()
+    caplog.clear()
+    third = start_run(sample)
+    third.stop()
+    # 検証
+    assert recreated == [
+        (logging.INFO, f"{_RECREATED_LOG}（reason=version detail={name}: old → {current}）")
+    ]
+    assert after == before
+    assert store_logs(caplog, _RECREATED_LOG) == []
+    counts = loaded_counts(caplog, source="sample")
+    assert counts.rows >= 1
+    assert counts.parsed == 0
+
+
+def _break_file(run: ServerRun, _monkeypatch: pytest.MonkeyPatch) -> ServerRun | None:
+    """停止した後に、保存先を SQLite でない内容で上書きする。"""
+    run.stop()
+    (run.env.state_dir / PARSE_STORE).write_bytes(b"not a database" * 1000)
+    return None
+
+
+def _break_reading(run: ServerRun, monkeypatch: pytest.MonkeyPatch) -> ServerRun | None:
+    """稼働中の保存先の読み取りを、1 回だけ破損のエラーにする。"""
+    database = run.env.handlers.store.caches.parses.store.database
+    original = database.read
+    broken = threading.Event()
+
+    def read(run_read: Callable[..., object], fallback: object) -> object:
+        def fail(_connection: object, _generation: int) -> object:
+            error = sqlite3.DatabaseError("file is not a database")
+            error.sqlite_errorcode = sqlite3.SQLITE_NOTADB
+            raise error
+
+        if broken.is_set():
+            return original(run_read, fallback)
+        broken.set()
+        return original(fail, fallback)
+
+    monkeypatch.setattr(database, "read", read)
+    return run
+
+
+@pytest.mark.parametrize(
+    "break_store",
+    [pytest.param(_break_file, id="starting"), pytest.param(_break_reading, id="running")],
+)
+def test_normal_when_parse_store_broken(
+    make_source: Callable[..., SourceSpec],
+    start_run: Callable[..., ServerRun],
+    commit_all: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    break_store: Callable[[ServerRun, pytest.MonkeyPatch], ServerRun | None],
+) -> None:
+    """SQLite として開けない保存先と、稼働中に破損を表すエラーを返却した保存先を、削除して再作成する（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    caplog.set_level(logging.INFO)
+    first = start_run(sample)
+    first.env.wait_background()
+    running = break_store(first, monkeypatch)
+    commit_all(sample.folder, {"docs/doc-3.yaml": sample_doc("doc-3", "文書 3")})
+    caplog.clear()
+    # 実行
+    run = running or start_run(sample)
+    documents = _documents(run)
+    run.stop()
+    # 検証
+    logs = store_logs(caplog, _RECREATED_LOG)
+    assert len(logs) == 1
+    assert logs[0][0] == logging.WARNING
+    assert "reason=broken" in logs[0][1]
+    assert [row["id"] for row in documents] == ["doc-1", "doc-2", "doc-3"]
+    assert read_parse_store(run.env.state_dir, "PRAGMA integrity_check") == [("ok",)]
+    assert read_parse_store(run.env.state_dir, "SELECT count(*) FROM parsed_files") != [(0,)]
+
+
+def _large_files(name: str) -> dict[str, str]:
+    """数と本文の大きさが同じで、本文の内容が配信元ごとに異なる文書を持つファイル一式を返す。"""
+    docs = {
+        f"docs/doc-{number}.yaml": sample_doc(
+            f"doc-{number}", f"文書 {number}", description=f"{name}-{number} " * 20_000
+        )
+        for number in range(1, 5)
+    }
+    return sample_files(**{"project-index.yaml": sample_config(name=name)}) | docs
+
+
+def _age_parse_rows(state_dir: Path) -> None:
+    """最終使用日時は秒の単位のため、保存済みの行を最後に使用した時刻を過去にする。"""
+    for table in ("parsed_files", "parsed_documents", "parsed_bodies"):
+        read_parse_store(state_dir, f"UPDATE {table} SET last_used_at = last_used_at - 100")  # noqa: S608
+
+
+def test_normal_when_parse_store_over_limit(
+    make_source: Callable[..., SourceSpec],
+    start_run: Callable[..., ServerRun],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """使用していない配信元の解析結果を削除し、ファイルの大きさを上限以下にする（正常系）。"""
+    # 準備
+    first = make_source("first", _large_files("alpha"))
+    second = make_source("second", _large_files("gamma"))
+    caplog.set_level(logging.INFO)
+    both = start_run(first, second)
+    before = _documents(both, "first")
+    both.stop()
+    state_dir = both.env.state_dir
+    _age_parse_rows(state_dir)
+    # 2 つの配信元の大きさの 4 分の 3 を上限にする（配信元 1 つ分は収まる）
+    limit = (state_dir / PARSE_STORE).stat().st_size * 3 // 4
+    extra = f"parse_store_max_gb: {limit / 1024**3!r}\n"
+    caplog.clear()
+    # 実行
+    only = start_run(second, settings_extra=extra, interval=_UPKEEP_INTERVAL_SEC)
+    _wait_until(lambda: store_logs(caplog, _DELETED_LOG) != [], "解析結果が削除されなかった")
+    listed = _documents(only, "second")
+    deleted = _records(caplog, _DELETED_LOG)
+    files = [state_dir / PARSE_STORE, state_dir / f"{PARSE_STORE}-wal"]
+    size = sum(path.stat().st_size for path in files if path.is_file())
+    only.stop()
+    caplog.clear()
+    start_run(second, settings_extra=extra).stop()
+    again = loaded_counts(caplog, source="second")
+    restored = start_run(first, second)
+    after = _documents(restored, "first")
+    # 検証
+    assert [row["id"] for row in listed] == ["doc-1", "doc-2", "doc-3", "doc-4"]
+    assert deleted[0].levelno == logging.INFO
+    assert _log_number(deleted[-1], "store_mb") <= _log_number(deleted[-1], "limit_mb")
+    assert size <= limit
+    assert again.rows >= 1
+    assert again.parsed == 0
+    assert after == before
+
+
+def test_normal_when_parse_store_unavailable(
+    make_source: Callable[..., SourceSpec],
+    start_run: Callable[..., ServerRun],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """保存先を作成できなくても起動し、配信元のファイルを解析して配信する（正常系）。"""
+    # 準備
+    placed = tmp_path / "state" / PARSE_STORE / "memo.txt"
+    placed.parent.mkdir(parents=True)
+    placed.write_text("メモ\n", encoding="utf-8")
+    caplog.set_level(logging.INFO)
+    # 実行
+    run = start_run(make_source("sample"), interval=_UPKEEP_INTERVAL_SEC)
+    listed = [_documents(run) for _ in range(3)]
+    run.stop()
+    # 検証
+    assert [[row["id"] for row in documents] for documents in listed] == [["doc-1", "doc-2"]] * 3
+    logs = store_logs(caplog, _NOT_SAVED_LOG)
+    assert len(logs) == 1
+    assert logs[0][0] == logging.WARNING
+    assert f"path={placed.parent} " in logs[0][1]
+    assert placed.read_text(encoding="utf-8") == "メモ\n"
+
+
+def test_normal_when_schema_check_reused(
+    make_source: Callable[..., SourceSpec],
+    start_run: Callable[..., ServerRun],
+    commit_all: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """前のプロセスが検査したスキーマは検査せず、内容が変わったスキーマのみを検査する（正常系）。"""
+    # 準備
+    checked: list[object] = []
+    original = Draft202012Validator.check_schema
+
+    def check_schema(schema: dict[str, object]) -> None:
+        checked.append(schema["title"])
+        original(schema)
+
+    monkeypatch.setattr(Draft202012Validator, "check_schema", check_schema)
+    rows = "".join(
+        f"  - id: {name}\n    paths: [{name}/*.yaml]\n    schema: schemas/{name}.schema.yaml\n"
+        for name in ("extra", "wrong")
+    )
+    sample = make_source(
+        "sample",
+        sample_files(
+            **{
+                "project-index.yaml": sample_config(rows),
+                "schemas/extra.schema.yaml": "title: 追加\ntype: object\n",
+                "schemas/wrong.schema.yaml": "title: 誤り\ntype: 5\n",
+            }
+        ),
+    )
+    first = start_run(sample, interval=_UPKEEP_INTERVAL_SEC)
+    before = _source_status(first, "sample")
+    first_checked = sorted(set(checked), key=str)
+    _wait_until(
+        lambda: (
+            read_parse_store(first.env.state_dir, "SELECT count(*) FROM schema_checks") == [(3,)]
+        ),
+        "スキーマの検査の結果が保存されなかった",
+    )
+    first.stop()
+    commit_all(sample.folder, {"schemas/extra.schema.yaml": "title: 変更後の追加\ntype: object\n"})
+    checked.clear()
+    # 実行
+    second = start_run(sample)
+    after = _source_status(second, "sample")
+    second.stop()
+    # 検証
+    assert first_checked == ["サンプル", "誤り", "追加"]
+    assert checked == ["変更後の追加"]
+    assert before["excluded_rows"] == [
+        {
+            "index": 2,
+            "kind": "wrong",
+            "errors": [
+                "documents[2].schema: スキーマが正しくありません:"
+                " 5 is not valid under any of the given schemas"
+            ],
+        }
+    ]
+    assert after["excluded_rows"] == before["excluded_rows"]
+
+
+def test_normal_when_scripts_checked_without_archive(
+    make_source: Callable[..., SourceSpec],
+    start_run: Callable[..., ServerRun],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`git archive` が上限を超えても、スクリプトを指す配信元を配信する（正常系）。"""
+    # 準備
+    scripts = (
+        "    converter: md\n"
+        "    validators: [check]\n"
+        "converters:\n"
+        "  - id: md\n"
+        "    run: [python3, scripts/md.py]\n"
+        "validators:\n"
+        "  - id: check\n"
+        "    run: [python3, scripts/check.py]\n"
+    )
+    script = "import sys\nsys.stdin.read()\nprint('[]')\n"
+    sample = make_source(
+        "sample",
+        sample_files(
+            **{
+                "project-index.yaml": sample_config(scripts),
+                "scripts/md.py": script,
+                "scripts/check.py": script,
+            }
+        ),
+    )
+    broken = make_source(
+        "broken",
+        sample_files(**{"project-index.yaml": sample_config(NO_SCRIPT_EXTRA, name="broken")}),
+    )
+    put_git(tmp_path / "bin", '[ "$1" = archive ] && sleep 2', monkeypatch)
+    monkeypatch.setattr(snapshot_module, "GIT_ARCHIVE_TIMEOUT_SEC", 0.2)
+    monkeypatch.setattr(history_query_module, "GIT_ARCHIVE_TIMEOUT_SEC", 0.2)
+    # 実行
+    run = start_run(sample, broken)
+    served = _source_status(run, "sample")
+    excluded = _source_status(run, "broken")
+    # 検証
+    assert served["status"] == "serving"
+    assert excluded["status"] == "not_served"
+    assert excluded["errors"] == ["converters[0]: スクリプト scripts/missing.py が見つかりません"]
