@@ -34,9 +34,9 @@ mdmark の読み込み先の固定:
   回数: 1 回限り
   起動し直す対象: project-index serve（127.0.0.1:8786）
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
+  疎通確認: 索引のサーバーの更新と再起動/疎通確認.py
+  実行: 索引のサーバーの更新と再起動/実行.py
+  確認: 索引のサーバーの更新と再起動/確認.py
   切り戻し: null
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
   確認方法: 管理の MCP の status が返却する稼働中の commit が、develop の worktree の HEAD と一致する
@@ -48,9 +48,9 @@ mdmark の CLI の入れ直し:
   時期: マージの後
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
+  疎通確認: mdmark の CLI の入れ直し/疎通確認.py
+  実行: mdmark の CLI の入れ直し/実行.py
+  確認: mdmark の CLI の入れ直し/確認.py
   切り戻し: null
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
   確認方法: PATH の mdmark の --version の出力の全体が v0.16.0 と一致する

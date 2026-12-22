@@ -33,23 +33,33 @@ docs:
   - page: docs/guide/設定.md
     new: false
     change: nav の auto の group_by の行を管理用の YAML の行の文書をフォルダごとに分ける動作に修正し、folder_depth の行を追加する。mdmark_ref の既定値を v0.16.0 に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:48:00.492900+00:00'
   - page: docs/library/LIB-7.yaml
     new: false
     change: mdmark のバージョンと npm の公開状況の記載を v0.16.0 の内容に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:48:00.492900+00:00'
   - page: docs/layout/LAY-73-1.yaml
     new: false
     change: リポジトリの直下の mdmark-version.ini を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:48:00.492900+00:00'
   - page: docs/guide/管理のMCP.md
     new: false
-    change: update が入れ直す mdmark の既定の参照を v0.16.0 として記載する
-    status: todo
+    change: update が入れ直す mdmark の既定の参照を、値を記載せずにガイド『設定』へのリンクで示す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:48:00.492900+00:00'
   - page: docs/guide/project-indexを入れる.md
     new: false
     change: mdmark の CLI の導入方法の既定の参照を v0.16.0 に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:48:00.492900+00:00'
 scope_out:
   - item: モジュール構成の設計書の題名から、フォルダ名と種類名の前置きを削除する
     reason: 要望に含まれない。nav のグループが前置きを filter の条件に使用しており、nav の修正も要る。alias_type の削除を前提にする後続の作業である

@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T12:36:51.186954+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: ガイド『設定』『管理のMCP』『project-indexを入れる』、LIB-7、LAY-73-1、mdmark.config.yaml、mdmark-version.ini、files.yaml、project-index.yaml の module の行
+    updated_by: planner
+    updated_at: '2026-12-22T12:48:01.730940+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
