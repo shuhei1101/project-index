@@ -1,0 +1,17 @@
+前提確認: ok
+マージした commit: missing（マージ前）
+--- 連絡の本文
+> from: planner
+> to: task-planner
+
+この Issue の依存だった project-index の修正が完了し、着手できる。
+
+- 修正: [shuhei1101/project-index#400](https://github.com/shuhei1101/project-index/pull/400)（commit [{マージした commit}](https://github.com/shuhei1101/project-index/commit/{マージした commit})）
+- 起点: [shuhei1101/project-index#398](https://github.com/shuhei1101/project-index/issues/398)
+- 内容: スキーマの `$ref` と同じ階層のキーと参照先の両方で検査する。稼働中の索引のサーバーへ反映済みで、`asset_visual_effect`・`asset_audio_effect` の検索結果に `additionalProperties` の違反の行が付かない
+
+<!-- project-index#400 -->
+
+---
+連絡のコメント: changed
+ラベルの付与: changed
