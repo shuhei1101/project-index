@@ -53,19 +53,10 @@ def _excluded(table: DocumentTable, path: str) -> InvalidArgumentError:
     )
 
 
-def new_document_path(table: DocumentTable, doc_id: str) -> tuple[str, bool]:
-    """`create` の文書を書くファイルを、文書の行の `paths` の先頭から決める。"""
+def new_document_path(table: DocumentTable, doc_id: str) -> str:
+    """`records` を持たない種類の `create` の文書を書くファイルを、文書の行の `paths` の先頭から決める。"""
     first = table.paths[0] if table.paths else ""
-    has_glob = bool(GLOB_CHARS.search(first))
-    if table.records is not None:
-        if has_glob or not first:
-            # 要素を追加する 1 つのファイルを先頭に指定させる
-            raise _undecided(table, FIX_RECORDS_SINGLE_FILE)
-        # 管理用の YAML の名前が除外の名前に当たると、要素を足しても文書にならない
-        if table.excludes(first):
-            raise _excluded(table, first)
-        return first, True
-    if not has_glob:
+    if not GLOB_CHARS.search(first):
         # ID から 1 ファイルを作る glob を先頭に指定させる
         raise _undecided(table, FIX_NEEDS_GLOB)
     folder, _, name = first.rpartition("/")
@@ -84,7 +75,19 @@ def new_document_path(table: DocumentTable, doc_id: str) -> tuple[str, bool]:
     if not table.matches(path):
         # フォルダの階層の glob を `**` にさせる（`**` の階層は取り除いても `paths` に当たる）
         raise _undecided(table, FIX_FOLDER_RECURSIVE)
-    return path, False
+    return path
+
+
+def new_record_path(table: DocumentTable) -> str:
+    """`records` を持つ種類の `create` が要素を追加する管理用の YAML を、文書の行の `paths` の先頭から決める。"""
+    first = table.paths[0] if table.paths else ""
+    if not first or GLOB_CHARS.search(first):
+        # 要素を追加する 1 つのファイルを先頭に指定させる
+        raise _undecided(table, FIX_RECORDS_SINGLE_FILE)
+    # 管理用の YAML の名前が除外の名前に当たると、要素を足しても文書にならない
+    if table.excludes(first):
+        raise _excluded(table, first)
+    return first
 
 
 def _requested_invalid(rule: str, fix: str) -> InvalidArgumentError:

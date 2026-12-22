@@ -316,7 +316,7 @@ YAML として読めないファイルがあっても、そのファイルを除
 | --- | --- | --- |
 | `op` | すべて | `create`（新しい文書）・`update`（部分更新）・`replace`（全項目の置き換え）・`rename`（改名）・`replace_text`（一括置換）。upsert は無い |
 | `kind` | `create`（必須） | 種類（`documents[].id`）。スキーマと配置先を決める |
-| `id` | `update`・`replace`・`rename`（必須）、`create`（省略可） | 対象の文書の ID。`create` で省くと `ids.format` から作る（ID がパスの種類で `new_path` を指定したときは、正規化した `new_path` を ID にする。作成のパスを参照） |
+| `id` | `update`・`replace`・`rename`（必須）、`create`（省略可） | 対象の文書の ID。`create` で省くと `ids.format` から作る（ID がパスの種類で `new_path` を指定したときは、正規化した `new_path` を、ID の列を持たない `records` の種類は要素の位置を ID にする。作成のパスを参照） |
 | `expected_version` | `update`・`replace`・`rename`（必須） | 読んだときのバージョン。`update` では項目のパスごとのハッシュも受ける |
 | `data` | `create`（必須）・`replace`（`data` か `content` のどちらか 1 つが必須） | 文書の全項目 |
 | `content` | `replace` | 置き換えた後の文書のファイルの内容の全体（YAML の本文の文字列）。`data` と同時に指定できない。「本文の文字列の置き換え」を参照 |
@@ -427,7 +427,7 @@ mdmark の CLI が `PATH` に無いか、点検が端末の設定の `script_tim
 フォルダの階層に glob を持つ行（`portrait/*/*.yaml` など）の文書も、`portrait/c1/a1.yaml` のようにフォルダを決めて作成できます。
 
 - `new_path` は正規化してから照合します
-- 文書の ID は、操作の `id` か `data` の ID の値を使用します。どちらも省くと、種類の行が `records` を持たずスキーマを持ち、そのスキーマが最上位に `allOf`・`anyOf`・`oneOf`・`$ref` を持たず、最上位の `properties` に ID の列が無い種類（ID がパスの種類）では正規化した `new_path` を ID にし、`data` に ID を加えずに作成します。それ以外の種類（`records` を持つ種類と、スキーマを持たない種類と、最上位でスキーマを合成するか `properties` を持たない種類を含む）は `ids.format` から作ります
+- 文書の ID は、操作の `id` か `data` の ID の値を使用します。どちらも省くと、種類の行が `records` を持たずスキーマを持ち、そのスキーマが最上位に `allOf`・`anyOf`・`oneOf`・`$ref` を持たず、最上位の `properties` に ID の列が無い種類（ID がパスの種類）では正規化した `new_path` を ID にし、`data` に ID を加えずに作成します。`records` を持つ種類は、要素のスキーマが同じ条件で ID の列を持たなければ、`new_path` を省いたときも `data` に ID を加えずに追加し、本文のファイルを指す要素は本文のファイルのパス、それ以外の要素は `{管理用の YAML のパス}#{要素の番号}`（番号は 0 から）を ID にします。それ以外の種類（スキーマを持たない種類と、最上位でスキーマを合成するか `properties` を持たない種類を含む）は `ids.format` から作ります
 - 正規化した値が絶対パスか `..` を含むとき（配信元の外を指す）・種類の行の `paths` に該当しないか `exclude[]` に該当するとき・既にあるファイル（`records` を持つ行は無いファイル）を指すときは、`new_path` の違反の `InvalidArgumentError` で、何も書き込みません
 - `records` を持つ行の `create` は、指定した管理用の YAML の `records` の配列の末尾へ要素を追加します。`body_file` を持つ行でも `new_path` は管理用の YAML を指し、本文のファイルは `data` の `body_file` の列で指します
 - `commit` を指定した `create` でも指定できます

@@ -2608,3 +2608,27 @@ files:
   tags:
   - topic:pr
   - pr:410
+- path: 411/README.md
+  name: 'PR #411 目次と概要'
+  description: 'PR #411「ID のキーを持たない records の種類への要素の追加・update による mdmark の CLI の入れ直し・開発ドキュメントのタブの構成を修正する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:411
+- path: 411/プラグイン.mark.md
+  name: 'PR #411 プラグインの計画書'
+  description: 'PR #411「ID のキーを持たない records の種類への要素の追加・update による mdmark の CLI の入れ直し・開発ドキュメントのタブの構成を修正する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:411
+- path: 411/索引のサーバー.mark.md
+  name: 'PR #411 索引のサーバーの計画書'
+  description: 'PR #411「ID のキーを持たない records の種類への要素の追加・update による mdmark の CLI の入れ直し・開発ドキュメントのタブの構成を修正する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:411
+- path: 411/要件.mark.md
+  name: 'PR #411 要件と変更箇所の由来'
+  description: 'PR #411「ID のキーを持たない records の種類への要素の追加・update による mdmark の CLI の入れ直し・開発ドキュメントのタブの構成を修正する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:411

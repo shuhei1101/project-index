@@ -1413,6 +1413,48 @@ scenarios:
       - ワークツリー x の 3 件の文書はどれも書き換わらない
       - '`atomic: false` では添字 0・2 の文書だけを書き込み、添字 1 を添字つきの失敗として返却する'
     test: test_error_when_batch_validator_failed
+  - name: 正常シナリオ（ID のキーを持たない要素を追加する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: ID のキーを持たない要素の種類
+        description: 'sample に、`paths` が `rules.yaml`・`rules/*.yaml`、`records: rules` の種類 `rule_entry` を追加し、ワークツリー x に `rules.yaml`（要素 1 件）と `rules/extra.yaml`（要素 0 件）を配置したもの'
+        notes: '要素のスキーマは `id` を定めず、`additionalProperties: false` を持つ'
+      - name: ID のキーを持たず、本文のファイルを持つ要素の種類
+        description: 'sample に、`paths` が `memo/files.yaml`、`records: files`・`body_file: path` の種類 `memo_file` を追加したもの'
+        notes: 要素のスキーマは `id` を定めない。ワークツリー x に `memo/m1.md` は無い
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`worktree` にワークツリー x のパスを指定する。どの操作も `id` を省く。sample は `ids.format`（`{kind}-{slug}`）を持つ'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（ID のキーを持たない要素を追加する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+        participant WT as ワークツリー x
+
+        A->>M: write_docs(operations: create・kind: rule_entry・data を 2 件。new_path は省く)
+        M->>M: rule_entry の要素のスキーマが ID のキーを持たないことを確認する
+        M->>M: スキーマと validators で検査する
+        M->>WT: rules.yaml の rules の末尾へ、id を加えずに 2 件を追加する
+        M-->>A: 作成した文書の id（rules.yaml#1・rules.yaml#2）と version
+        A->>M: write_docs(operations: create・kind: rule_entry・new_path: rules/extra.yaml・data)
+        M->>WT: rules/extra.yaml の rules の末尾へ、id を加えずに追加する
+        M-->>A: 作成した文書の id（rules/extra.yaml#0）と version
+        A->>M: write_docs(operations: create・kind: memo_file・data（path: m1.md・@body）)
+        M->>WT: memo/files.yaml の files の末尾へ、id を加えずに追加し、memo/m1.md に本文を作成する
+        M-->>A: 作成した文書の id（memo/m1.md）と version
+      ```
+
+      <!-- /map -->
+    expected:
+      - 全ての結果の `status` が `created` で、`id` と `version` を返却する
+      - 追加した要素は `id` のキーを持たず、`data` の内容のまま配列の末尾に指定の順で並ぶ。既にある要素は変わらない
+      - 本文のファイルを持たない要素の `id` は `{管理用の YAML のパス}#{0 から始まる要素の番号}`、本文のファイルを指す要素の `id` は本文のファイルのパスになる
+      - 次の `search_docs` が、結果と同じ ID で追加した文書を返却する
+    test: test_normal_when_create_records_without_id_key
 lead: エージェントが文書の MCP で、作業ツリーの YAML の文書を検査に合格させてから作成・修正・削除するシナリオを定め、書き込みの流れを変えるときに参照する。
 tags:
   - name: topic:文書
@@ -1424,6 +1466,7 @@ tags:
   - name: topic:本文
   - name: action:置換
   - name: action:検査
+  - name: topic:id
 primary_actor: エージェント（Claude Code）
 stakeholders:
   - name: エージェント（Claude Code）
