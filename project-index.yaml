@@ -474,14 +474,8 @@ nav:
   tabs:
     - title: はじめに
       items:
-        - group: コアコンセプト
-          items:
-            - page: files_guide/docs/guide/コアコンセプト-配信元と権限.md
-            - page: files_guide/docs/guide/コアコンセプト-文書のメタデータ.md
-            - page: files_guide/docs/guide/コアコンセプト-プラグイン.md
-        - group: リリース
-          items:
-            - page: files_guide/docs/guide/変更履歴.md
+        - {page: root/README.md, title: 概要}
+        - page: files_guide/docs/guide/変更履歴.md
     - title: 使い方
       items:
         - group: 導入と更新
@@ -491,6 +485,14 @@ nav:
             - page: files_guide/docs/guide/配信元を登録する.md
             - page: files_guide/docs/guide/メタデータを付ける基準.md
             - page: files_guide/docs/guide/project-indexを更新する.md
+        - group: コアコンセプト
+          items:
+            - page: files_guide/docs/guide/コアコンセプト-配信元と権限.md
+            - page: files_guide/docs/guide/コアコンセプト-文書のメタデータ.md
+            - page: files_guide/docs/guide/コアコンセプト-プラグイン.md
+        - group: 会話の指摘
+          items:
+            - page: files_guide/docs/guide/会話の指摘を登録する.md
         - group: 判定
           items:
             - page: files_guide/docs/guide/新しく作るか修正するかの判定.md
@@ -839,6 +841,12 @@ nav:
                       or:
                         - {field: name, op: eq, values: ['プラグイン']}
                         - {field: name, op: prefix, values: ['プラグイン / ']}
+        - group: MCP サーバー
+          items:
+            - auto: {document: mcp_server}
+        - group: エージェントフロー
+          items:
+            - auto: {document: agent_flow}
         - group: 外部ライブラリ
           items:
             - auto: {document: library}
@@ -846,23 +854,6 @@ nav:
           items:
             - page: test_procedure
             - page: dev_command
-    - title: コード
-      items:
-        - group: 索引のサーバー
-          items:
-            - auto: {document: src, group_by: tags}
-        - group: プラグイン
-          items:
-            - auto: {document: plugin}
-        - group: テスト
-          items:
-            - auto: {document: tests, group_by: tags}
-        - group: プロンプト
-          items:
-            - auto: {document: prompts, group_by: kind}
-        - group: スキーマ・雛形・CI
-          items:
-            - auto: {document: repo}
     - title: リファレンス
       items:
         - group: MCP と API
@@ -874,9 +865,3 @@ nav:
           items:
             - page: files_guide/docs/guide/CLI.md
             - page: files_guide/docs/guide/設定.md
-    - title: 用語集
-      items:
-        - group: 用語集
-          items:
-            - page: files_guide/docs/guide/用語集.md
-            - auto: {document: glossary}
