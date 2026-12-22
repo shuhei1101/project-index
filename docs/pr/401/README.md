@@ -1,0 +1,1 @@
+# project-index.yaml でルール索引を配信し、索引のエントリの検査を validators に追加する
