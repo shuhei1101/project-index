@@ -258,7 +258,8 @@ def _restore_flow_text(dumped: str, original: str) -> str:
     copied = 0
     # ほかの範囲に含まれない範囲だけのため、前から順につなぐ
     for path, (start, end) in sorted(dumped_ranges.items(), key=lambda item: item[1][0]):
-        if path not in original_ranges:
+        # エイリアスのパスは参照先と同じ範囲を持つ: 置き換えた範囲を重ねてつながない
+        if path not in original_ranges or start < copied:
             continue
         source_start, source_end = original_ranges[path]
         source = original[source_start:source_end]
