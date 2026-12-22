@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T11:58:12.830631+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-12・IF-14・IF-23 に folder_depth を追加し、IF-11 の mdmark の参照を、バージョンを記載しない「既定の参照」に変更する
+    updated_by: planner
+    updated_at: '2026-12-22T12:27:11.881861+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP サーバーとエージェントの構成を変えないため対象外（機能を呼ぶインターフェースの選び方）
