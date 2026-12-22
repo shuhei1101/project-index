@@ -100,5 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T16:54:17.029854+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     note: 組み込みの配信元（IF-15・IF-2・IF-6・IF-7）と通知（IF-35）
+    updated_by: planner
+    updated_at: '2026-12-22T17:21:32.406687+00:00'
