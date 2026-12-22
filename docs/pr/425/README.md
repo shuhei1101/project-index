@@ -15,7 +15,7 @@ mdmark v0.16.0 の配布物へ追従し、モジュール構成の設計書を a
 | [#420](https://github.com/shuhei1101/project-index/issues/420) | `mdmark-version.ini` と `mdmark.config.yaml` の `version` が無い。設計書 LIB-7 は v0.10.0 を最新と記載している |
 | [#421](https://github.com/shuhei1101/project-index/issues/421) | モジュール構成の題名は同じ名前が複数になり、題名から設計書を特定できない。[shuhei1101/knowledge#742](https://github.com/shuhei1101/knowledge/pull/742) で、モジュール構成の行に `alias_type` を記載しない決まりが規約『ドキュメント管理』に追加された |
 
-進行中の [#422](https://github.com/shuhei1101/project-index/pull/422)（起点 [#413](https://github.com/shuhei1101/project-index/issues/413)）は、端末の設定のキーを追加する場合に、同じ `docs/guide/設定.md`・CFG-1・MOD-67 を変更する。
+進行中の [#422](https://github.com/shuhei1101/project-index/pull/422)（起点 [#413](https://github.com/shuhei1101/project-index/issues/413)）は、端末の設定のキーを追加する場合に、同じ `docs/guide/設定.md`・MOD-67 を変更する。
 
 ## 計画書
 

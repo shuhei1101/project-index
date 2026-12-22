@@ -2,12 +2,12 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-2.yaml
     impact: changed
-    detail: 導入の案内が示す mdmark の既定のバージョンを、develop の最新から v0.16.0 に変更する
+    detail: 導入の案内が示す mdmark を、develop の最新から既定のバージョンに変更する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-3.yaml
     impact: changed
-    detail: 更新で入れ直す mdmark の既定のバージョンを、develop の最新から v0.16.0 に変更する
+    detail: 更新で入れ直す mdmark を、develop の最新から既定のバージョンに変更する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-10.yaml
