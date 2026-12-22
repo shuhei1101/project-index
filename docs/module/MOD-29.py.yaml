@@ -374,6 +374,13 @@ classes:
             condition: '`load` の結果を持ったまま、別の配信元を読んで破棄させる'
             mock: なし（一時フォルダの git リポジトリ）
             expected: 持っている結果の文書の件数と本文が変わらず、`caches.ledger.total` に破棄した単位の大きさを含まない
+          - name: test_document_store_load_when_only_committed
+            case: 正常
+            summary: commit のみをした後に、変わった日時を返却する
+            condition: ワークツリーの `rules/a.yaml` を書き換えて `load` し、日時を指定して commit した後（ファイルの更新日時と大きさは同じ）に `load` する
+            mock: 『ファイルの読み込み』（本物を包んで、読んだパスを記録する）
+            expected: 2 回目の `rules/a.yaml` の `updated` が commit の日時になり、2 回目に読んだパスが `rules/a.yaml` のみ
+            exception: '-'
       - name: get
         title: ID で引く
         summary: ID の並びの順に文書を返す
@@ -517,6 +524,27 @@ classes:
             mock: なし（`tmp_path`）
             expected: '`required` が `[a]`・`[b]`・`[a]` の順に返る'
             exception: '-'
+          - name: test_document_store_schema_when_ref_target_changed
+            case: 正常
+            summary: 参照先のファイルのみを書き換えた後に、書き換えた後の定義で解く
+            condition: ワークツリーの種類のスキーマが `common.schema.yaml` の定義を `$ref` で指す。`schema` を呼び、`common.schema.yaml` のみを書き換えて呼び、変更せずにもう一度呼ぶ
+            mock: スキーマの参照の解決（本物を包んで、呼ばれた回数を記録する）
+            expected: 2 回目が書き換えた後の定義を持ち、3 回目は 2 回目と同じオブジェクト。解決は 2 回呼ばれる
+            exception: '-'
+          - name: test_document_store_schema_when_ref_target_created
+            case: 正常
+            summary: 無かった参照先を作成した後に、作成した定義で解く
+            condition: ワークツリーの種類のスキーマが、無い `common.schema.yaml` の定義を `$ref` で指す。`schema` を呼んだ後に `common.schema.yaml` を作成し、再び呼ぶ
+            mock: なし（一時フォルダの git リポジトリ）
+            expected: 1 回目は `$ref` が残り、2 回目は作成した定義の中身になる
+            exception: '-'
+          - name: test_document_store_schema_when_ref_target_invalidated
+            case: 正常
+            summary: 参照先の同じ大きさ・同じ更新日時の書き換え
+            condition: ワークツリーの種類のスキーマが `common.schema.yaml` の定義を `$ref` で指す。`schema` を呼んだ後、`common.schema.yaml` を同じ大きさで書き換えて `os.utime` で更新日時を戻し、そのパスで `invalidate` してから呼ぶ
+            mock: なし（一時フォルダの git リポジトリ）
+            expected: 書き換えた後の定義を返却する
+            exception: '-'
       - name: row_schema
         title: 文書に当てるスキーマ
         summary: 文書 1 件の内容に当てるスキーマを返す。`records` を持つ行は 1 行のスキーマ
@@ -625,7 +653,7 @@ classes:
           type: None
           description: '-'
         process: |-
-          1. [全てのキャッシュの破棄](id:MOD-405-4#classes[DocumentCaches].methods[clear]) を呼ぶ（起動の『配信元の再読み込み』と『配信元のキャッシュの破棄』が呼ぶ）
+          1. [全てのキャッシュの破棄](id:MOD-405-4#classes[DocumentCaches].methods[clear]) を呼ぶ（起動の『配信元の再読み込み』が呼ぶ）
       - name: location
         title: 文書の場所
         summary: 文書のファイルの絶対パスを返す。リビジョンを読んだ文書は返さない
@@ -929,6 +957,24 @@ classes:
             condition: Git の管理外の配信元で、`rules/a.yaml`・UTF-8 でないバイト列の `rules/b.yaml`・無いパスを引く
             mock: なし（`tmp_path`）
             expected: '`rules/a.yaml` はファイルの内容、`rules/b.yaml` と無いパスは `None`'
+      - name: retain_sources
+        title: 残す配信元以外の破棄
+        summary: 指定した配信元の分を残し、ほかの配信元のキャッシュを捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        side_effects: '`caches.files`・`caches.schemas`・`caches.worktree_walks` から、残す配信元以外の分を捨てる'
+        args:
+          - name: kept
+            title: 残す配信元
+            type: Collection[str]
+            required: true
+            passing: positional
+            description: キャッシュを残す配信元の ID
+        returns:
+          type: None
+          description: '-'
+        process: 1. [残す配信元以外の破棄](id:MOD-405-4#classes[DocumentCaches].methods[retain_sources]) を呼ぶ（起動の『配信元のキャッシュの破棄』が呼ぶ）
 visibility: internal
 notes:
   SQLite の表の行: '`documents[].sqlite` を持つ行はファイルを集めず、読む場所によらず[SQLite の表の行のキャッシュ](id:MOD-237#classes[SqliteRowCache]) の `rows`（配信元のフォルダはクローン本体）を呼んで文書を加える。リビジョンやワークツリーの結果のキャッシュには SQLite の行の文書を含めず、返すたびに `rows` の結果をつなぐ。`rows` の `warnings` は、1 件ずつ `path` が `sqlite.file`・`reason` が `unreadable`・`detail` が `{行の id}: {警告}` の `LoadProblem` にして `problems` に加える。`schema`・`row_schema` は `sqlite` を持つ行に `columns_schema` の結果を返す'

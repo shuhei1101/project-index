@@ -1,6 +1,6 @@
 id: MOD-99
 title: 索引のサーバー / 共通 / files.py
-lead: 一時ファイルからのファイルの置き換えを受け持ち、共通の files.py を修正するときに参照する。
+lead: 一時ファイルからのファイルの置き換えと、ファイルの変更を判定する値の取得を受け持ち、共通の files.py を修正するときに参照する。
 tags:
   - name: topic:ユーティリティ
     main: true
@@ -134,6 +134,33 @@ functions:
     returns:
       type: None
       description: 何も返却しない
+  - name: file_stamp
+    title: ファイルの更新日時と大きさ
+    kind: 関数
+    container: project_index/shared/files.py
+    usecase: 共通
+    role: 読み取り
+    summary: ファイルの (更新日時, 大きさ) を返却する（無ければ `None`）
+    scope: public
+    thread_safe: true
+    args:
+      - name: path
+        title: ファイル
+        type: Path
+        required: true
+        passing: positional
+        description: 確認するファイルのパス
+    returns:
+      type: tuple[int, int] | None
+      description: (`st_mtime_ns`, `st_size`)。`stat` が `OSError` になれば `None`
+    process: 1. `path` の `stat` を取り、`st_mtime_ns` と `st_size` の組を返却する。`OSError` なら `None` を返却する
+    unit_tests:
+      - name: test_file_stamp
+        case: 正常
+        summary: あるファイルと無いファイル
+        condition: 3 バイトのファイルと、無いパス
+        mock: なし（`tmp_path`）
+        expected: あるファイルは (`st_mtime_ns`, 3)、無いパスは `None`
 visibility: internal
 constants:
   - name: REPLACE_WORKERS
@@ -151,4 +178,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 複数のファイルの置き換え（`replace_files`）と、その 1 件分（`_replace_or_delete`） | 置き換え・並列・まとめて・replace_file・ThreadPoolExecutor | このファイルの `replace_file`（1 件の置き換え）、配信元の一覧の `ThreadPoolExecutor`（配信元の行の読み込み） | 別に新規作成。1 件の置き換えは `replace_file` を呼び、並列の実行と失敗したときの待ち合わせのみを受け持つ。配信元の読み込みは扱うデータと失敗の扱いが違う |
+    | ファイルの更新日時と大きさ（`file_stamp`） | 更新日時・大きさ・stat・st_mtime_ns・stamp | 配信元の source_at.py の `_file_stamp`（同じ入力と出力）・[SQLite のファイルの署名](id:MOD-237#data_models[SqliteSignature])（WAL のファイルも含む） | 既存を移動する（`_file_stamp` を、作業場所の配信元の読み込みとスキーマのキャッシュの両方が使用するため、公開にして移す） |
     | ファイルの置き換えの並列数（`REPLACE_WORKERS`） | 並列数・同時・workers | 起動の実行スロットの数、同時に読み込む行の数 | 別に新規作成。値の根拠（`os.fsync` の待ち）が違う。使用するのはこのファイルのみのため、ファイル先頭の定数にする |

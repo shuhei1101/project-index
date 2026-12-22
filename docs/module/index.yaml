@@ -289,7 +289,7 @@ items:
   - page: MOD-356-34.py.yaml
     summary: 直コミットのエラーの階層。
   - page: MOD-99.py.yaml
-    summary: 一時ファイルからのファイルの置き換え。
+    summary: 一時ファイルからのファイルの置き換えと、ファイルの変更を判定する値の取得。
   - page: MOD-100.py.yaml
     summary: 内容のハッシュ（文書のバージョン）。
   - page: MOD-356-39.py.yaml
