@@ -1,0 +1,48 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 導入から参照・書き込み・更新までの流れは変わらないが、配信する文書の判定の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: エージェントが参照できる文書は変わらず、新規のワークツリーを初めて参照する際の待ちが短くなる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: 書き込み先の判定の結果は変わらないが、同じ判定の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-8.yaml
+    impact: run_only
+    detail: 変わった文書の一覧の結果は変わらないが、同じ判定の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 画面のサーバーが取得する文書は変わらないが、同じ判定の変更が壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-14.yaml
+    impact: run_only
+    detail: 書き込みの後の通知の対象は変わらないが、同じ判定の変更が壊しうる
+    depends_on: []
+docs:
+  - page: docs/pr/files.yml
+    new: false
+    change: 'PR #431 の PR ドキュメントの行を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:27.662735+00:00'
+scope_out:
+  - item: 解析の結果の保存と、読み込みを待たずに応答する変更
+    reason: 利用者の決定により、照合の短縮のみをこの作業 PR で先に入れる
+    plan: '#413'
+  - item: 設定の変更のたびに、変わっていない配信元のワークツリーの読み込みまで消去される不具合の修正
+    reason: 照合の時間とは別の事象で、別の Issue が対象にしている
+    plan: '#427'
+  - item: '検索の条件 op: glob・作業場所の glob（shared/paths.py）の照合の正規表現化'
+    reason: 文書の行の照合ではなく、ワークツリーの初回の読み込みで呼ばれないため対応しない
+    plan: none
