@@ -437,7 +437,7 @@ response:
   - name: mdmark.ref
     type: str
     description: 入れた mdmark の参照（端末の設定の `mdmark_ref`。無ければ既定の参照）
-    example: develop
+    example: v0.13.0
   - name: mdmark.reinstalled
     type: bool
     description: '`npm install -g` が終了コード 0 で終わり、npm グローバル配置先の `mdmark` と `PATH` で使用される `mdmark` が同じファイルか、`--version` が一致したか'
