@@ -120,14 +120,15 @@ classes:
           2. 今の要求の記録（`current_record`）の `state` を `running` にし、待った時間を `slot_wait` に加算する
           3. 受け渡しのタスクを作る。タスクは次を行い、結果によらず最後に枠を `_idle` に戻す
              - 子プロセスが無いか終了していれば起動する。起動できない場合は `JudgeFailedError` を送出する
-             - 依頼を 1 行で書き込む。書き込めない場合は、子プロセスが既に終了しているため、再起動して 1 回のみ再び書き込む
-             - 結果の 1 行を参照する。行が返却されずに出力が閉じた場合は、子プロセスを片付けて `JudgeFailedError` を送出する
+             - 依頼を 1 行で書き込む。書き込みで接続の例外が出たか、書き込みの直後に標準入力の `is_closing()` が真の場合は、子プロセスが既に終了しているため、再起動して 1 回のみ再び書き込む（終了した子プロセスへの書き込みは、例外が出ない場合がある）
+             - 結果の 1 行を参照する。行が返却されずに出力が閉じた場合は、子プロセスを片付けて `JudgeFailedError` を送出する（終了の直後で `is_closing()` が偽の場合も、判定の途中の終了と区別できないため、ここに含まれる）
+             - 結果の行が読み取りの上限を超えた場合・`JudgeReply` として検証できない場合など、受け渡しで想定外の例外が出た場合も、子プロセスを片付けて `JudgeFailedError` を送出する（残りの出力を次の依頼の結果にしない）
              - 結果が `error` を持つ場合は、`JudgeFailedError` を送出する
           4. `asyncio.shield` でタスクの完了を待ち、結果を返却する。待っている間に取り消された場合、判定中の 1 件は完了まで動かし、結果と例外を捨てる
           5. 終わる際に、記録の `state` を `waiting` に戻し、処理の時間を `elapsed` に加算する
         exceptions:
           - name: JudgeFailedError
-            condition: 判定の途中で子プロセスが終了した、判定で例外が出た、または子プロセスを起動できない
+            condition: 判定の途中で子プロセスが終了した、判定で例外が出た、結果の行を受け取れない、または子プロセスを起動できない
             message: 終了コードか、例外のスタックトレース
         unit_tests:
           - name: test_judge_pool_judge
@@ -157,7 +158,7 @@ classes:
           - name: test_judge_pool_judge_when_exited
             case: 正常
             summary: 終了していた子プロセスを再起動して判定する
-            condition: 起動した子プロセスを `SIGKILL` で終了した後に依頼する
+            condition: 起動した子プロセスを `SIGKILL` で終了し、終了を確認（`wait`）してから依頼する
             mock: なし
             expected: 結果を返却する
           - name: test_judge_pool_judge_when_exited_while_judging
@@ -174,6 +175,19 @@ classes:
             mock: なし
             expected: '`JudgeFailedError` の本文に例外の型の名前がある'
             exception: 判定で例外が出る
+          - name: test_judge_pool_judge_when_exit_unnoticed
+            case: 正常
+            summary: 終了をまだ検知していない子プロセスへの書き込みでも、再起動して判定する
+            condition: '`returncode` が `None` のまま、書き込みの直後に標準入力の `is_closing()` が真になる子プロセスに依頼する'
+            mock: 1 つ目の子プロセスの標準入力（`write`・`drain` が例外を出さず、`is_closing()` が真を返却する偽物）
+            expected: 再起動した子プロセスの結果を返却する
+          - name: test_judge_pool_judge_when_reply_invalid
+            case: 異常
+            summary: 結果の行を受け取れない場合は例外にし、次は再起動する
+            condition: 1 回目に読み取りの上限を超える行、または JSON でない行を返却する子プロセスに、2 回依頼する（行の種類ごとに確認する）
+            mock: 子プロセスのコマンド（記録のファイルが無ければ作って不正な行を返却し、あれば結果を返却するもの）
+            expected: 1 回目が `JudgeFailedError`、2 回目が 2 回目の依頼の結果を返却する
+            exception: 結果の行を受け取れない
         callees:
           - MOD-417-3#functions[serve_tasks]
       - name: close

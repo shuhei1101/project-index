@@ -330,7 +330,7 @@ flows:
     summary: 判定の子プロセスが終了していたら、再起動して判定する
     setup:
       - name: Mock
-        description: なし（判定の子プロセスを全て `SIGKILL` で終了する）
+        description: なし（判定の子プロセスを全て `SIGKILL` で終了し、終了を確認してから要求を送信する）
       - name: 配信元
         description: 正常系と同じ `sample`
     flow: |-
