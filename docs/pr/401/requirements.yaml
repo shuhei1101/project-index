@@ -30,7 +30,7 @@ docs:
 scope_out:
   - item: nav（画面のタブとサイドバー）へのルール索引の項目の追加
     reason: 要望に含まれず、rules.yaml にエントリが無いため並べる文書が無い
-    plan: none
+    plan: '#403'
   - item: 会話の指摘を登録するスキルの雛形（templates/feedback）への同じ検査の追加
     reason: 要望はこのリポジトリの配信元の設定が対象で、雛形は rule-inject が入っていない端末でも使用するため、検査のコマンドを前提にできない
     plan: none
