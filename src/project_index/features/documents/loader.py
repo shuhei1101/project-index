@@ -309,7 +309,8 @@ def unindexed_files(
     nested_prefixes = tuple(f"{folder}/" for folder in nested_dirs)
     # Git が無視するパス: `/` で終わる値はフォルダの配下、それ以外は同じパスに当てる
     ignored_prefixes = tuple(path for path in ignored if path.endswith("/"))
-    ignored_files = {path for path in ignored if not path.endswith("/")}
+    # `/` で終わる値はファイルのパスと一致しないため、フォルダの値を含めたまま照合する
+    ignored_files = set(ignored)
     # パスは正規化済みのため、パスごとの正規化を省いて照合する
     matcher = table.path_matcher
     other_matchers = [other.path_matcher for other in others]
