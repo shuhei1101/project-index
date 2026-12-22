@@ -8,7 +8,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import httpx
 import pytest
@@ -51,7 +51,7 @@ UPDATE_CALL = json.dumps(
 )
 NO_RESTART_WAIT_SEC = 3
 # 端末の設定に `mdmark_ref` を記載しない場合の参照
-DEFAULT_MDMARK_REF = str(TerminalConfig.model_fields["mdmark_ref"].default)
+DEFAULT_MDMARK_REF = cast("str", TerminalConfig.model_fields["mdmark_ref"].default)
 NPM_DEFAULT = (
     f"install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{DEFAULT_MDMARK_REF}"
 )
