@@ -179,7 +179,7 @@ functions:
         summary: 入れ子のパスと例
         condition: '`traits`（`items.properties` に `name`、`example` に 1 件）'
         mock: なし
-        expected: 見出しの行が `\| 変数 \| 型 \| 必須 \| 例 \| 説明 \| 出典 \|`、`traits[].name` の行があり、`traits` の例がフロー形式の 1 行
+        expected: 見出しの行が `| 変数 | 型 | 必須 | 例 | 説明 | 出典 |`、`traits[].name` の行があり、`traits` の例がフロー形式の 1 行
       - name: test_var_table_when_required
         case: 正常
         summary: 必須の列を ✓ と空欄にする
