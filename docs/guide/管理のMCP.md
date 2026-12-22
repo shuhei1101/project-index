@@ -182,7 +182,7 @@ http://127.0.0.1:8786/ project-index 0.2.0（pid 4242・commit 5b7054a）
 取り込む commit が無くても、クローンの HEAD が動いているプロセスの起動した commit と違えば、`uv sync` を実行して起動し直します。
 新しいバージョンのコードで `{clone}/.venv/bin/python -m project_index migrate --plan` を実行し、当てる手順があれば移し替えが要るとします。
 `git pull`・`uv sync`・`migrate --plan` は、それぞれ 300 秒で打ち切ります。
-続けて、`PATH` に mdmark の CLI があれば、端末の設定の `mdmark_ref` が指すバージョンへ `npm install -g` で入れ直します。
+続けて、`PATH` に mdmark の CLI があれば、端末の設定の `mdmark_ref`（既定は[設定](./設定.md)の表のとおり）が指すバージョンへ `npm install -g` で入れ直します。
 入れ直せなくても、更新と再起動は続けます。
 
 引数はありません。
