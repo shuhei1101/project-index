@@ -24,7 +24,7 @@ from project_index.features.sources.config_rows import columns_schema
 from project_index.shared.background import BackgroundGate
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Collection, Iterable, Sequence
     from datetime import datetime
     from pathlib import Path
 
@@ -215,6 +215,10 @@ class DocumentStore:
     def clear(self) -> None:
         """全てのキャッシュを捨てる。"""
         self.caches.clear()
+
+    def retain_sources(self, kept: Collection[str]) -> None:
+        """指定した配信元の分を残し、ほかの配信元のキャッシュを捨てる。"""
+        self.caches.retain_sources(kept)
 
     def _find_ref_page(self, target: Target, page: str, doc_id: str | None) -> Document | None:
         """Git のリビジョンの文書のページの文書を、ファイルの行、SQLite の表の行の順に引く。"""

@@ -118,6 +118,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `FileDatesCache`（Git の配信元のファイルの日時のキャッシュ） | 日時・dates・FileDates・lru_cache・キャッシュ | store.py の `_dates` と処理。[ファイルの日時](id:MOD-31#functions[file_dates])は git を起動して日時を求める関数で、結果を持たない。同じファイルの `_commit_date` の `functools.lru_cache` は commit 1 つの日時の記憶で、作業ツリー・配信元の `root` ごとのファイルの日時を持たない | 既存を移動する（store.py の状態と処理を、履歴の日時だけを持つクラスへ分ける） |
+    | `date_stamps`・`DateStamps`（日時の照合の値） | 日時・照合・stamps・FileDates | revision_cache.py の `_date_stamps`・`_DateStamps`（リビジョンのファイルの結果の照合） | 既存を移動する（作業ツリーとリビジョンの両方の照合が使用するため、公開にして移す） |
     | `path_dates`（絞ったパスのファイルの日時） | pathspec・日時・file_dates | `dates`（commit の全てのファイルの日時を計算して保持する）・[ファイルの日時](id:MOD-31#functions[file_dates]) の `pathspec` | 既存を広げる（`file_dates` の `pathspec` をパスの並びにし、保持した全ての日時があれば使用するメソッドを追加する） |
     | `drop_unit`（commit の日時の破棄） | 破棄・drop・clear | `clear`（全て捨てる） | 新規作成する（1 つの commit のみを捨てる処理が無い） |
   単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
@@ -129,3 +130,43 @@ tags:
   - name: topic:データストア
   - name: topic:履歴
   - name: tool:git
+function_types:
+  - name: DateStamps
+    title: 日時の照合の値の型
+    container: project_index/features/documents/dates_cache.py
+    usecase: 共通
+    role: 型の別名
+    summary: '`tuple[tuple[str, FileDates | None], ...]` の別名で、(配信元の直下からのパス, 日時) のパスの順の並び'
+functions:
+  - name: date_stamps
+    title: 日時の照合の値
+    kind: 関数
+    container: project_index/features/documents/dates_cache.py
+    usecase: 共通
+    role: 変換
+    summary: ファイルと、文書が指す本文のファイルの (パス, 日時) を、パスの順に返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: path
+        title: ファイル
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の直下からのパス
+      - name: documents
+        title: 文書
+        type: Sequence[Document]
+        required: true
+        passing: positional
+        description: ファイルから読み込んだ文書
+      - name: dates
+        title: ファイルの日時
+        type: dict[str, FileDates]
+        required: true
+        passing: positional
+        description: 配信元の直下からのパス → 日時
+    returns:
+      type: DateStamps
+      description: ファイルの結果の照合に使用する値。日時の無いパスは `None`
+    process: 1. `path` と、`documents` の `body_path`（`None` を除く）の重複しないパスを並べ、それぞれの `dates` の値と組にして返却する

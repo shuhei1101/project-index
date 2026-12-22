@@ -1,4 +1,4 @@
-"""一時ファイルからのファイルの置き換え。"""
+"""一時ファイルからのファイルの置き換えと、ファイルの変更を判定する値の取得。"""
 
 from __future__ import annotations
 
@@ -14,6 +14,15 @@ if TYPE_CHECKING:
 
 # 複数のファイルを同時に置き換えるスレッドの数の上限（待ちの大半は `os.fsync`）
 REPLACE_WORKERS = 16
+
+
+def file_stamp(path: Path) -> tuple[int, int] | None:
+    """ファイルの更新日時（ナノ秒）と大きさを返却する（`stat` できなければ `None`）。"""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return (stat.st_mtime_ns, stat.st_size)
 
 
 def replace_file(path: Path, content: str) -> None:

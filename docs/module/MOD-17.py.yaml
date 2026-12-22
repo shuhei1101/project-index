@@ -18,6 +18,7 @@ diagrams:
         class 変換 {
           +変換する(読み書きの場所, 文書) 変換の結果
           +キャッシュを捨てる() None
+          +残す配信元以外の破棄(配信元の ID) None
         }
         class スクリプトの実行 {
           <<function>>
@@ -34,7 +35,7 @@ classes:
     usecase: 文書の取得
     role: サービス
     summary: 文書の種類が指す `converters[]` のスクリプトで、文書を Markdown にする
-    description: '`converters[]` の結果は (配信元, 種類, 変換の ID, 文書のバージョン, `run` の値のハッシュ, project-index のバージョン（動いているバージョン）, 変換のスクリプトの状態) を名前にしたファイルで `{state_dir}/converted` に保存し、同じ文書・バージョン・スクリプトは 1 回だけ変換する。`converters[]` の行の `cache` が `False` の変換は変換の結果のキャッシュを参照も保存もせず、要求のたびにスクリプトを動かす。'
+    description: '`converters[]` の結果は (配信元, 種類, 変換の ID, 文書のバージョン, `run` の値のハッシュ, project-index のバージョン（動いているバージョン）, 変換のスクリプトの状態) のハッシュを、配信元の接頭辞の後に付けた名前のファイルで `{state_dir}/converted` に保存し、同じ文書・バージョン・スクリプトは 1 回だけ変換する。`converters[]` の行の `cache` が `False` の変換は変換の結果のキャッシュを参照も保存もせず、要求のたびにスクリプトを動かす。'
     kind: クラス
     properties:
       - name: cache_dir
@@ -214,12 +215,39 @@ classes:
             description: '`converters[]` の行の `run`'
         returns:
           type: Path
-          description: '`cache_dir` の下の `{ハッシュ}.md`'
+          description: '`cache_dir` の下の `{配信元の接頭辞}-{ハッシュ}.md`'
         process: |-
           1. 変換のスクリプトの状態を作る
              - `script_at(target)` が commit を返却する場合（クローン本体で `config_commit` がある）、その commit の SHA にする（スクリプトはその commit から取り出して動かす）
              - それ以外（ワークツリー・disk・Git の管理外の配信元）の場合、配信元の scripts.py の『スクリプトの状態』（`script_stamp(target.config_base, run, use_git=target.source.is_git)`）にする
-          2. (配信元の ID, 種類, 変換の ID, 文書のバージョン, `run` の『値のハッシュ』, `RUNNING_VERSION`, スクリプトの状態) を NUL でつないだ SHA-256 の先頭 32 文字を名前にした `cache_dir` の下の `.md` のパスを返却する
+          2. (配信元の ID, 種類, 変換の ID, 文書のバージョン, `run` の『値のハッシュ』, `RUNNING_VERSION`, スクリプトの状態) を NUL でつないだ SHA-256 の先頭 32 文字の前に、配信元の接頭辞（`_source_prefix`）と `-` を付けた名前の `cache_dir` の下の `.md` のパスを返却する
+      - name: retain_sources
+        title: 残す配信元以外の破棄
+        summary: 指定した配信元以外の変換の結果のファイルを削除する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        side_effects: '`cache_dir` のファイルを削除する'
+        args:
+          - name: kept
+            title: 残す配信元
+            type: Collection[str]
+            required: true
+            passing: positional
+            description: 変換の結果を残す配信元の ID
+        returns:
+          type: None
+          description: '-'
+        process: |-
+          1. `cache_dir` が無ければ何もしない
+          2. `kept` の接頭辞（`_source_prefix`）の集合を作り、`cache_dir` の下の `*.md` のファイルのうち、名前の最初の `-` より前が集合に無いものを削除して、使用した順の記録から除く（`_order.forget`）。前のプロセスが作成したファイルも対象にし、接頭辞の無い名前のファイルは削除する。[ファイルの置き換え](id:MOD-99#functions[replace_file]) の一時ファイル（`.tmp`）は、保存中の変換が使用しているため対象にしない
+        unit_tests:
+          - name: test_convert_service_retain_sources
+            case: 正常
+            summary: 残す配信元の結果は使い回し、ほかは再び変換する
+            condition: 配信元 `a`・`b` の文書を変換し、`cache_dir` に接頭辞の無い名前の `.md` と、`a` の結果のファイルの一時ファイル（`.{ファイル名}.x.tmp`）を配置する。新規の `ConvertService`（同じ `cache_dir`）で `{"a"}` を指定して呼び、両方の文書をもう一度変換する
+            mock: '`run_script_at`（`# 変換した` を返却し、呼ばれた回数を配信元ごとに数える）'
+            expected: 呼んだ直後の `cache_dir` のファイルが、`a` の結果 1 件と一時ファイルのみ。スクリプトの実行が `a` は 1 回、`b` は 2 回
 constants:
   - name: CONVERT_CACHE_KEEP
     title: 変換の結果を残す数
@@ -238,3 +266,31 @@ refs:
     type: requires
     when: インターフェース定義『文書の取得』の入出力を変えるときに、この設計書の関数と型を合わせる。
 visibility: internal
+functions:
+  - name: _source_prefix
+    title: 配信元の接頭辞
+    kind: 関数
+    container: project_index/features/convert/service.py
+    usecase: 文書の取得
+    role: 変換
+    summary: 変換の結果のファイル名の先頭に付ける、配信元の ID のハッシュを返却する
+    scope: internal
+    thread_safe: true
+    args:
+      - name: source_id
+        title: 配信元の ID
+        type: str
+        required: true
+        passing: positional
+        description: 文書の配信元の ID
+    returns:
+      type: str
+      description: '`-` を含まない 16 文字の 16 進の文字列'
+    process: 1. `source_id` を UTF-8 にした SHA-256 の先頭 16 文字を返却する（配信元の ID は `-` を含むため、そのままは使用しない）
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_source_prefix`（配信元の接頭辞） | 接頭辞・ハッシュ・sha256・value_hash | [値のハッシュ](id:MOD-100#functions[value_hash])（6 桁のバージョン。配信元どうしが重なるおそれがある）・`_cache_path` の SHA-256（配信元の ID を名前から判別できない） | 別途新規作成する |
+
+    `retain_sources` の判定は [文書のストアのキャッシュ](id:MOD-405-4) にまとめて記載する。

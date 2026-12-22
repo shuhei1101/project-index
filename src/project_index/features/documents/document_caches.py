@@ -17,6 +17,7 @@ from project_index.features.sources.source_at import prune_source_at, source_at_
 from project_index.shared.runtime import BYTES_PER_MB, CacheUsage, CacheUsageRow
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from pathlib import Path
 
     from project_index.features.access.types import Target
@@ -76,6 +77,12 @@ class DocumentCaches:
         self.schemas.clear()
         self.dates.clear()
         self.worktree_walks.clear()
+
+    def retain_sources(self, kept: Collection[str]) -> None:
+        """指定した配信元の分を残し、ほかの配信元のキャッシュを捨てる（内容をキーか照合で区別するものは残す）。"""
+        self.files.retain_sources(kept)
+        self.schemas.retain_sources(kept)
+        self.worktree_walks.retain_sources(kept)
 
     def drop_unit(self, unit: CacheUnit) -> int:
         """1 つの単位を保持している全てのキャッシュから破棄し、合計から減ったバイト数を返却する。"""

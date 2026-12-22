@@ -25,6 +25,10 @@ data_models:
         title: 単位
         type: CacheUnit
         description: たどった結果の大きさを数える単位（`worktree`・配信元の ID・読むフォルダ）
+      - name: sources
+        title: 使用する配信元
+        type: set[str]
+        description: このフォルダを読み込んだ配信元の ID。`_worktrees` にある間は `unit` の配信元を含む。読み書きは `WorktreeWalks` の `_lock` の中でする
 classes:
   - name: WorktreeWalks
     title: ワークツリーのたどり
@@ -101,7 +105,7 @@ classes:
             type: str
             required: true
             passing: positional
-            description: ログに記載する配信元の ID
+            description: ログに記載し、たどった結果に使用する配信元として記録する ID
           - name: root
             title: 読むフォルダ
             type: Path
@@ -126,9 +130,9 @@ classes:
         process: |-
           1. `lock(root)` の排他の中で行い、排他を待った秒数を今の要求の記録に足す（`current_record().add_lock_wait`。要求の外なら足さない）
           2. `_worktrees.get(root)` が `None` の場合、『フォルダごとの列挙』でたどり、ファイルの一覧と、フォルダごとの更新日時を記録する
-          3. `_worktrees.get(root)` がある場合、記録したフォルダごとに `stat` を取る。更新日時が変わった・無くなったフォルダがあればたどり直して置き換え、無ければ記録したファイルの一覧を使う。たどり直した結果の `unit` は、置き換える前の結果から引き継ぐ（読むフォルダが同じ別の配信元が先に読んでいる場合に、前の単位の大きさを台帳に残さない）
+          3. `_worktrees.get(root)` がある場合、記録したフォルダごとに `stat` を取る。更新日時が変わった・無くなったフォルダがあればたどり直して置き換え、無ければ記録したファイルの一覧を使う。たどり直した結果の `unit` と `sources` は、置き換える前の結果から引き継ぐ（読むフォルダが同じ別の配信元が先に読んでいる場合に、前の単位の大きさを台帳に残さない）
           4. 行ごとの『ファイルの収集』の結果を、行の定義のハッシュごとに `collected` に持ち、ファイルの一覧が変わらなければ集め直さない。文書の読み込みは、ファイルの一覧と収集の結果を指定して `load_walked` に任せる
-          5. 読み込みを終えたら `_worktrees.put(root, たどった結果)` を呼び、捨てたワークツリーの `_worktree_locks` も除く。`ledger.set_extra` で、単位の文書以外の大きさを、ファイルの数 × `WALK_ENTRY_BYTES` × `RSS_FACTOR`（要素の数は 0）にし、`put` が返却した捨てた `WorktreeWalk` の `unit` は 0 にする（使用した順は変わらず、文書が残っていれば破棄の対象のまま残る）。捨てたワークツリーは、次に指されたときに初めての読み込みとして再読み込みする
+          5. 読み込みを終えたら、`_lock` の中で `sources` に `source_id` を加え、`unit` の配信元が `sources` に無ければ（読み込み中に捨てられた）`unit` を `source_id` の単位にする。たどり直しの間に `retain_sources` が前の結果の大きさを残る配信元の単位へ移した場合は、`_worktrees` にある前の結果の `unit` が異なるため、その単位の `ledger.set_extra` を 0 にする。続けて `_worktrees.put(root, たどった結果)` を呼び、捨てたワークツリーの `_worktree_locks` も除く。`ledger.set_extra` で、単位の文書以外の大きさを、ファイルの数 × `WALK_ENTRY_BYTES` × `RSS_FACTOR`（要素の数は 0）にし、`put` が返却した捨てた `WorktreeWalk` の `unit` は 0 にする（使用した順は変わらず、文書が残っていれば破棄の対象のまま残る）。捨てたワークツリーは、次に指されたときに初めての読み込みとして再読み込みする
           6. [読み込みの記録](id:MOD-422-7#functions[log_load]) を、`load_walked` の結果の `counts` と、たどりを含む秒数で呼ぶ。`first` は、手順 2 でたどった場合に `True` にする
       - name: clear
         title: 全ての破棄
@@ -162,6 +166,28 @@ classes:
           `_worktree_locks` は残す（読み込み中のスレッドが排他を持っている場合がある）。次に指された際は、初めての読み込みとして再読み込みする
 
           台帳が返却したバイト数の和を返却する
+      - name: retain_sources
+        title: 残す配信元以外の破棄
+        summary: 指定した配信元が使用しない、たどった結果を捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: kept
+            title: 残す配信元
+            type: Collection[str]
+            required: true
+            passing: positional
+            description: たどった結果を残す配信元の ID
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `_lock` の中で、`_worktrees` の結果ごとに `sources` から `kept` に無い ID を除く
+             - `sources` が空になった場合、`_worktrees` から除き、`unit` の `ledger.set_extra` を 0 にする（`_worktree_locks` は残す）
+             - `sources` が残り、`unit` の配信元が `kept` に無い場合、`unit` の `ledger.set_extra` を 0 にし、`sources` を ID の順に並べた先頭の配信元の単位に置き換えて、`load` の手順 5 と同じ大きさを記録する
+
+          たどった結果はフォルダの更新日時と行の定義のハッシュで照合するため、残す配信元のために残しても更新前の内容にならない
 constants:
   - name: WORKTREE_KEEP
     title: 保持するワークツリーの数
@@ -179,7 +205,7 @@ notes:
     | `WorktreeWalks`（ワークツリーごとのたどった結果と排他） | ワークツリー・たどり・排他・lock | store.py の `_worktrees`・`_worktree_locks` と処理。[文書の MCP の組み立て](id:MOD-94) の `_loads`（ワークツリーごとの読み込みの Future）は同じワークツリーの同時の読み込みを 1 つにするだけで、たどった結果を持たない | 既存を移動する（store.py の状態と処理を、ワークツリーのたどりだけを持つクラスへ分ける） |
     | `_worktrees` の上限つきの辞書 | 上限・KEEP・OrderedDict・move_to_end・popitem・next(iter( | `OrderedDict`・`move_to_end`・`popitem`・`next(iter(` で探した、件数の上限を超えたら使用した順の古いキーから捨てる辞書（[検査のサービス](id:MOD-75#classes[DocumentChecker]) の `_read_cache`・store.py の `_trees`・`_worktrees`・`_revision_loads`）と `functools.lru_cache`（[履歴の問い合わせ](id:MOD-31) の commit の日時） | 既存を広げる（[使用した順の辞書](id:MOD-356-39#classes[LruDict]) へまとめる） |
     | `drop_unit`（ワークツリーのたどった結果の破棄） | 破棄・drop・pop・clear | `clear`（全て捨てる） | 新規作成する（1 つのワークツリーのみを捨てる処理が無い） |
-  単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
+  単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する。`retain_sources` は [文書のストアのキャッシュ](id:MOD-405-4#classes[DocumentCaches]) の単体テストで確認する
 visibility: internal
 tags:
   - name: topic:キャッシュ

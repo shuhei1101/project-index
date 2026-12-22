@@ -29,7 +29,7 @@ from project_index.shared.errors import Violation
 from project_index.shared.hashing import value_hash
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Collection, Mapping, Sequence
 
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import Document
@@ -329,6 +329,13 @@ class DocumentChecker:
         """読み取りの結果のキャッシュを捨てる。"""
         with self._lock:
             self._read_cache.clear()
+
+    def retain_sources(self, kept: Collection[str]) -> None:
+        """指定した配信元以外の読み取りの結果を捨てる。"""
+        with self._lock:
+            # キーの先頭は配信元の ID
+            for key in [key for key in self._read_cache if key[0] not in kept]:
+                del self._read_cache[key]
 
 
 def _batch_positions(

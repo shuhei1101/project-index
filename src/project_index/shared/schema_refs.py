@@ -26,12 +26,17 @@ class _UnresolvedRefError(Exception):
     """`$ref` の参照先が無い・読めないことを表す。"""
 
 
-def _disk_schema(path: PurePath, cache: dict[str, object]) -> object:
+def _disk_schema(
+    path: Path, cache: dict[str, object], on_read: Callable[[Path], None] | None
+) -> object:
     """参照先のスキーマのファイルをディスクから読む（同じファイルは 1 回だけ読む）。"""
     key = str(path)
     if key not in cache:
+        # 無い・読めないファイルも、読む前に通知する
+        if on_read is not None:
+            on_read(path)
         try:
-            cache[key] = load_yaml(Path(path).read_text(encoding="utf-8"), file=key)
+            cache[key] = load_yaml(path.read_text(encoding="utf-8"), file=key)
         except (OSError, UnicodeDecodeError, YamlLoadError) as error:
             raise _UnresolvedRefError(str(error)) from error
     return cache[key]
@@ -101,8 +106,16 @@ def _defs_ref(name: str) -> str:
 class _Resolver:
     """スキーマの `$ref` を参照先の中身で置き換える（参照先のファイルは 1 回だけ読む）。"""
 
-    def __init__(self, read: ReadText | None, base: PurePath, names: set[str]) -> None:
+    def __init__(
+        self,
+        read: ReadText | None,
+        base: PurePath,
+        names: set[str],
+        on_read: Callable[[Path], None] | None,
+    ) -> None:
         self._read = read
+        # ディスクから参照先のファイルを読む前に、その絶対パスで呼ぶ関数
+        self._on_read = on_read
         self._base = base
         self._files: dict[str, object] = {}
         # 最上位の `$defs` の定義・加える定義を解いている途中か（途中の循環は警告しない）
@@ -152,7 +165,7 @@ class _Resolver:
     def _load(self, path: PurePath) -> object:
         """参照先のファイルを読む（`read` が無ければディスクから）。"""
         if self._read is None:
-            return _disk_schema(Path(path).resolve(), self._files)
+            return _disk_schema(Path(path).resolve(), self._files, self._on_read)
         return _read_schema(path, self._read, self._files)
 
     def resolve(
@@ -228,12 +241,19 @@ class _Resolver:
 
 
 def resolve_schema_refs(
-    schema: YamlMapping, base: Path | PurePosixPath, *, read: ReadText | None = None
+    schema: YamlMapping,
+    base: Path | PurePosixPath,
+    *,
+    read: ReadText | None = None,
+    on_read: Callable[[Path], None] | None = None,
 ) -> YamlObject:
-    """種類のスキーマの `$ref` を参照先の中身で置き換えたスキーマを返す。"""
+    """種類のスキーマの `$ref` を参照先の中身で置き換えたスキーマを返す。
+
+    `on_read` は、`read` を指定せずにディスクから参照先のファイルを読む前に、その絶対パスで呼ぶ。
+    """
     defs: object = schema.get("$defs")
     names = {name for name in defs if isinstance(name, str)} if is_dict(defs) else set[str]()
-    resolver = _Resolver(read, base, names)
+    resolver = _Resolver(read, base, names, on_read)
     result = resolver.resolve(schema, base, schema, ())
     # 最上位の `$ref` が辞書でない値を指したときは、解かずに返す
     if not is_dict(result):

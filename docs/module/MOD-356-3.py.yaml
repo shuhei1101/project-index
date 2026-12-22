@@ -153,7 +153,7 @@ classes:
           1. `commit` のファイルの blob の SHA を `_trees` から引く（無ければ `commit_files` と同じく起動してキャッシュする）
           2. 行の『ファイルの収集』の結果を `_collected` に (`repo_root`, 配信元の ID, `commit`, 行の定義のハッシュ) で持ち、当たれば集め直さない。`partial` が `True` の場合は `files` から『ファイルの収集』で集め、`_collected` を参照せず保持もしない
           3. 集めたファイルごとに `gate.each` の中で `_revision_files` と照合する。blob の SHA が無いファイルは読まない
-             - blob の SHA と、本文のファイル（無いファイルを含む）の (パス, blob の SHA) が同じで、日時（`dates`）も同じなら、キャッシュした結果を使用する
+             - blob の SHA と、本文のファイル（無いファイルを含む）の (パス, blob の SHA) が同じで、日時（`dates` から作った [日時の照合の値](id:MOD-356-9#functions[date_stamps])）も同じなら、キャッシュした結果を使用する
              - 日時のみが違う場合、保持している文書に [日時の付与](id:MOD-422-6#functions[with_dates]) をして置き換える（解析しない）
           4. 残りのファイルを、[commit の内容](id:MOD-422-8#classes[CommitContents]) を渡して `parses.read` で 1 回にまとめて読み込み、日時を付ける。`_lock` の中で `ledger.hold` に `revision` の単位と読んだ文書を指定し、返却された文書を結果にして `_revision_files`・`_keys_by_group` を置き換える。前の結果の文書は、置き換えた後に `ledger.release` で解放する
           5. `partial` が `False` の場合のみ、`_revision_files` のキーのうち `repo_root`・配信元の ID・行の ID が同じで、今回の commit のファイルに当たらないもの、または行の定義のハッシュが違うものを削除し、その文書を `ledger.release` で解放する（たどるのは `_keys_by_group` の配信元のキーのみ）

@@ -53,6 +53,8 @@ MCP_HEADERS = {
 }
 SAME_ORIGIN = {"Sec-Fetch-Site": "same-origin"}
 
+LOADED_LOG = "ワークツリーを読み込んだ"
+
 SAMPLE_SCHEMA = """\
 type: object
 title: サンプル
@@ -211,6 +213,15 @@ class ServerEnv:
             text="".join(part["text"] for part in result["content"] if part["type"] == "text"),
             structured=result.get("structuredContent"),
         )
+
+
+def loaded_logs(caplog: pytest.LogCaptureFixture, worktree: Path) -> list[str]:
+    """ワークツリーを読み込んだログの行のうち、`worktree` のものを返す。"""
+    return [
+        record.getMessage()
+        for record in caplog.records
+        if LOADED_LOG in record.getMessage() and str(worktree) in record.getMessage()
+    ]
 
 
 def sample_config(
