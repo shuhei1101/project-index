@@ -94,7 +94,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T13:53:05.677333+00:00'
   - process: 実装
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:00:11.329172+00:00'
   - process: 結合テスト作成
     status: todo
     note: 入出力を変えないため、新規のテストは作らず、既存の結合テストを実行範囲の判定に従って実行する
