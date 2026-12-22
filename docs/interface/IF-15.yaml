@@ -1335,6 +1335,118 @@ flows:
         item: settings[snapshot_max_gb]
         type: references
         when: 容量の上限・期限のキーの既定値と範囲を確認する際に参照する。
+  - name: 正常系（メモリの上限を超えたキャッシュを破棄する）
+    summary: 最も前に使用した配信元のリビジョンの文書を破棄し、次の要求で再読み込みする
+    setup:
+      - name: Mock
+        description: RSS の取得を、常に同じ値を返却する関数に差し替える（補正で上限が変わらないようにする）。一時フォルダに配信元と状態のフォルダを作り、project-index のアプリをテストのクライアントで呼ぶ
+        notes: 稼働中の記録の間隔を短い値にする
+      - name: 配信元
+        description: git リポジトリの first・second・third。文書の数と本文の大きさを 3 つとも同じにする
+      - name: 端末の設定
+        description: '`cache_max_gb` を、リビジョンの文書が 2 つの配信元の分は収まり、3 つの配信元の分は収まらない値にする'
+    flow: |-
+      <!-- map: {"title": "正常系（メモリの上限を超えたキャッシュを破棄する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+        participant G as git
+
+        S->>S: 裏の検査を終える
+        C->>S: 読み取り API で first・second・first の文書の一覧を取得する
+        S-->>C: 200 文書の一覧
+        C->>S: 読み取り API で third の文書の一覧を取得する
+        S->>G: third の default_ref の commit を読み込む
+        S->>S: 合計が上限を超えたため、second のリビジョンの文書を破棄する
+        S-->>C: 200 文書の一覧
+        S->>S: キャッシュの内訳を稼働中の記録に出力する
+        C->>S: 読み取り API で second の文書の一覧を取得する
+        S->>G: second の default_ref の commit を再読み込みする
+        S-->>C: 200 文書の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - third の取得の後のログの `キャッシュを破棄した` の `evicted_items` に、`kind` が `revision`・`source` が `second` の要素があり、`source` が `first`・`third` の `revision` の要素が無い
+      - '`キャッシュを破棄した` の行が `evicted`・`freed_mb`・`cache_mb`・`cache_limit_mb` を持ち、`cache_mb` が `cache_limit_mb` 以下'
+      - その後の `稼働中の記録` の `cache` に、`revision` の first・third の要素が `entries` と `mb` つきであり、second の要素が無い
+      - '`稼働中の記録` の `source_config`・`schema` の要素は、`entries` を持ち `mb` が `null`'
+      - 破棄の後の second の文書の一覧が 200 で、破棄の前と一致する
+    test: test_normal_when_cache_evicted_over_memory_limit
+    refs:
+      - to: SC-4
+        item: scenarios[正常シナリオ（稼働中にメモリの上限を超えたキャッシュを破棄する）]
+        type: references
+        when: このインターフェースの入出力やフローを変える際に、シナリオ『起動する』の対応する流れと期待値を確認する。
+      - to: CFG-1
+        item: settings[cache_max_gb]
+        type: references
+        when: メモリの上限のキーの既定値と範囲を確認する際に参照する。
+  - name: 正常系（OS に返却されないメモリの分、キャッシュの上限を下げる）
+    summary: RSS の増加のうちキャッシュに含まれない分を上限から差し引き、減れば設定した上限まで戻す
+    setup:
+      - name: Mock
+        description: RSS の取得を、`一定の値 + その時点のキャッシュの大きさの合計 + テストが指定する増分` を返却する関数に差し替える（増分の初期値は 0）。一時フォルダに配信元と状態のフォルダを作り、project-index のアプリをテストのクライアントで呼ぶ
+        notes: 補正の間隔と稼働中の記録の間隔を短い値にする
+      - name: 配信元
+        description: git リポジトリの first・second。文書の数と本文の大きさを同じにする
+      - name: 端末の設定
+        description: '`cache_max_gb` を、2 つの配信元の文書が収まる値にする'
+    flow: |-
+      <!-- map: {"title": "正常系（OS に返却されないメモリの分、キャッシュの上限を下げる）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+        participant R as RSS の取得
+
+        S->>R: 裏の検査が終了した時点の RSS を基準にする
+        C->>S: 読み取り API で first・second の文書の一覧を取得する
+        S-->>C: 200 文書の一覧
+        C->>R: 増分を、設定した上限の半分にする
+        S->>S: 増分を上限から差し引き、first の文書を破棄する
+        C->>R: 増分を 0 に戻す
+        S->>S: 上限を設定した値に戻す
+      ```
+
+      <!-- /map -->
+    expected:
+      - 増分を設定した上限の半分にした後の `稼働中の記録` の `cache_limit_mb` が設定した上限の半分になり、`cache_mb` がその値以下になる
+      - ログの `キャッシュを破棄した` の `evicted_items` で、`revision` の first が second より先に載るか、first のみが載る
+      - 増分を設定した上限より大きくしても、`cache_limit_mb` は設定した上限の 25% を下回らない
+      - 増分を 0 に戻した後の `稼働中の記録` の `cache_limit_mb` が、設定した上限に戻る
+    test: test_normal_when_cache_limit_adjusted_by_rss
+  - name: 正常系（1 つの配信元の文書のみでメモリの上限を超える）
+    summary: 最後の 1 単位は破棄せずに保持し、警告のログを 1 回残す
+    setup:
+      - name: Mock
+        description: RSS の取得を、常に同じ値を返却する関数に差し替える。一時フォルダに配信元と状態のフォルダを作り、project-index のアプリをテストのクライアントで呼ぶ
+      - name: 配信元
+        description: git リポジトリの sample
+      - name: 端末の設定
+        description: '`cache_max_gb` を、sample のリビジョンの文書 1 つ分より小さい値にする'
+    flow: |-
+      <!-- map: {"title": "正常系（1 つの配信元の文書のみでメモリの上限を超える）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+
+        C->>S: 読み取り API で sample の文書の一覧を 2 回取得する
+        S->>S: 残りが 1 単位のため破棄せず、警告のログを 1 回残す
+        S-->>C: 200 文書の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 回の取得が 200 を返却し、内容が一致する
+      - 警告のログ `キャッシュの 1 単位がメモリの上限を超えている` が、`revision`・sample について 1 行で、大きさと上限を持つ
+      - 2 回の取得の後の `稼働中の記録` の `cache` に、`revision` の sample の要素がある
+    test: test_normal_when_single_cache_unit_exceeds_memory_limit
 lead: 端末の設定を読み、検証に合格した配信元を 1 プロセス・1 ポートで配信する `project-index serve` の入出力を定め、起動を修正するときに参照する。
 tags:
   - name: topic:サーバー
@@ -1343,6 +1455,9 @@ tags:
   - name: topic:cli
   - name: topic:リビジョン
   - name: action:削除
+  - name: topic:メモリ
+  - name: topic:キャッシュ
+  - name: topic:ログ
 aliases:
   - 'project-index serve'
 identifier: serve
@@ -1513,7 +1628,7 @@ constraints:
     decided_by: NFR-1#requirements[管理の MCP の実行スロットの数]
     notes: 専用の実行スロットの本数は非機能要件の決定値。`restart` の停止の待ちは今どおり処理中の要求を待つ
   - item: 稼働中の記録
-    constraint: 文書の MCP・読み取り API・書き込みの後の通知の判定の要求ごとに、ツール・配信元・実行スロットの待ち・排他の待ち・処理の時間・要求の中でたどったファイルのキャッシュの件数を INFO の 1 行でログに残す。あわせて、実行中・待ち中の処理の数と RSS を、決定値の間隔ごとに INFO の 1 行でログに残す
+    constraint: 文書の MCP・読み取り API・書き込みの後の通知の判定の要求ごとに、ツール・配信元・実行スロットの待ち・排他の待ち・処理の時間・要求の中でたどったファイルのキャッシュの件数を INFO の 1 行でログに残す。あわせて、実行中・待ち中の処理の数・RSS・キャッシュの大きさの合計と補正した上限を、決定値の間隔ごとに INFO の 1 行でログに残し、同じ行の `extra` の項目 `cache` に、キャッシュの種類と配信元ごとの件数と大きさを出力する（書式は制約「キャッシュの内訳の書式」）
     decided_by: NFR-1#requirements[稼働中の記録の間隔]
     notes: 'ログだけで劣化の始まりと詰まった処理を指せるようにする（PR #236 の要件 No.4）'
   - item: 文書の MCP・読み取り API の実行スロット
@@ -1538,6 +1653,26 @@ constraints:
   - item: リビジョンの書き出しの上限
     constraint: 起動時は、裏の書き出しのスレッドの中で `default_ref` の書き出しより前に、`{state_dir}/snapshots` の全ての repo の書き出しを端末の設定の `snapshot_keep`・`snapshot_retention_days`・`snapshot_max_gb` で判定して削除する。repo ごとに `snapshot_keep` を超えた commit の書き出しを最後に使用した時刻が早いものから削除し、期限を過ぎた commit の書き出しと `{commit}.tmp` を削除し、commit の書き出しが無くなった repo のフォルダを削除してから、合計が容量の上限を超えた分を最後に使用した時刻が早い commit の書き出しから削除する。削除したものがあれば、info のログ `リビジョンの書き出しを削除した` を、削除したフォルダの数と解放したバイト数つきで 1 行記録する。待ち受け・配信元の読み込み・要求は削除を待たない
     notes: 書き出し時の削除は、書き出した後に裏の処理のスレッドで同じ判定を同じ順（件数 → 期限 → repo のフォルダ → 容量）で行い、要求の中の書き出しも削除を待たない。大きさを数える・削除するフォルダ 1 つを裏の処理の 1 件にし、制約「裏の処理の譲り方」の休みを挟む。`{commit}.tmp` は容量の合計に数えるが、容量の上限で削除する候補にはしない。削除に失敗したフォルダは警告のログに残し、配信を止めない
+  - item: キャッシュのメモリの上限
+    constraint: 文書のキャッシュの大きさの見積もりの合計を、端末の設定の `cache_max_gb` 以下に収める。単位は、ワークツリー 1 つの文書（たどった結果を含む）・配信元 1 つのリビジョンの文書（保持している全ての commit）・commit 1 つのファイルの日時の 3 種類とし、種類と配信元によらず、最も前に使用した単位から破棄する。内容が同じ文書は 1 つのオブジェクトを共有し、合計では 1 回のみ数える。判定は、要求か裏の処理が文書を読み込んだ後と、補正の間隔ごとに行う。破棄した単位は次の要求で再読み込みし、応答の内容は変えない。処理中の要求が使用している文書は、要求の終了まで残る。破棄でたどるのは、破棄する単位のキャッシュのみとする
+    decided_by: NFR-1#requirements[キャッシュのメモリの上限]
+    notes: 残りが 1 単位で上限を超える場合は、破棄しても次の要求で同じ大きさを再読み込みし、メモリの最大は変わらずに応答のみが遅くなるため、破棄せずに保持する。単位が上限を超えた時に 1 回、警告のログ `キャッシュの 1 単位がメモリの上限を超えている` を、種類・配信元・大きさ・上限つきで残し、同じ単位が上限以下に戻るか破棄されるまで繰り返さない
+  - item: キャッシュの上限の補正
+    constraint: 解放した領域の一部は OS に返却されないため、裏のスレッドで補正の間隔ごとに、`RSS − 基準の RSS − キャッシュの大きさの合計`（0 より小さい場合は 0）を設定した上限から差し引いた値を、判定に使用する上限にする。差し引く量が減れば、設定した上限まで戻す。補正した上限は、設定した上限に下限の割合を掛けた値より小さくしない。間隔の間にキャッシュを破棄した場合と、RSS が `基準の RSS + 設定した上限` を超えている場合は、先に `malloc_trim` で解放済みの領域を OS に返却する。基準の RSS は、起動時の検査が終了した時点の RSS から、その時点のキャッシュの大きさの合計を差し引いた値とし、検査が終了するまでは補正しない。要求は補正と返却の終了を待たない
+    decided_by: NFR-1#requirements[キャッシュの上限の補正の間隔]
+    notes: 下限の割合は NFR-1 の「補正したキャッシュの上限の下限」。RSS を取得できない環境では補正せず、`malloc_trim` の無い環境では返却せずに、設定した上限のみで判定する
+  - item: 使用しなくなったキャッシュの要素
+    constraint: 上限の対象に含めない配信元の設定・種類のスキーマのキャッシュは、稼働中の記録の間隔ごとに、フォルダが無くなったワークツリーの要素と、リビジョンの文書を保持していない commit の要素を削除する
+    decided_by: NFR-1#requirements[稼働中の記録の間隔]
+    notes: PoC の計測で、配信元の設定は 18〜29 MB、種類のスキーマは 5〜21 MB で、文書のキャッシュに比べて小さいため、大きさの上限の対象にしない。SQLite の表の行・ほかの配信元のスキーマの参照・行の検査の結果・検査の読み込みの結果は合計 0.2 MB のため、対象にしない
+  - item: キャッシュの内訳の書式
+    constraint: |-
+      `稼働中の記録` の本文は `稼働中の記録（running={実行中} waiting={待ち中} rss_mb={RSS} cache_mb={合計} cache_limit_mb={補正した上限}）`。項目 `cache` は `{kind, source, entries, mb}` の配列で、`kind` は `worktree`（ワークツリーの文書）・`revision`（リビジョンの文書）・`dates`（ファイルの日時）・`source_config`（配信元の設定）・`schema`（種類のスキーマ）。`source` は配信元の ID で、配信元に分けられない要素は `null`。`entries` は保持している要素の数、`mb` は大きさの見積もりで、上限の対象でない種類は `null` にする。
+
+      `キャッシュを破棄した` の本文は `キャッシュを破棄した（evicted={単位の数} freed_mb={解放した大きさ} cache_mb={合計} cache_limit_mb={補正した上限}）`。項目 `evicted_items` は、破棄した順の `{kind, source, worktree, entries, mb}` の配列で、`worktree` は `kind` が `worktree` の要素のみがフォルダのパスを持つ。1 回の判定につき INFO の 1 行にする。
+
+      MB は 1024^2 バイト
+    notes: ワークツリーとリビジョンで共有する文書は、両方の行の `mb` に数える。このため `cache` の `mb` の合計は `cache_mb` より大きくなる場合がある。上限の判定には `cache_mb` を使用する
 refs:
   - to: SC-4
     item: scenarios[正常シナリオ]

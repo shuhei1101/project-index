@@ -1016,7 +1016,7 @@ trigger: '利用者が `project-index serve` を実行するか、ポートに�
 preconditions:
   - '`PROJECT_INDEX_CONFIG`（既定 `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）に端末の設定がある'
   - '`PROJECT_INDEX_PORT`（既定 8786）のポートが空いている'
-success_guarantee: 検証に通った配信元が読み取り API と `/mcp` の文書の MCP で参照できる。`/mcp` のツールは配信元の数によらず変わらない。稼働中のキャッシュは、再起動なしでメモリの上限以下に収まる。
+success_guarantee: 検証に通った配信元が読み取り API と `/mcp` の文書の MCP で参照できる。`/mcp` のツールは配信元の数によらず変わらない。稼働中のキャッシュは、再起動なしでメモリの上限以下に収まる。1 つの配信元の文書のみで上限を超える場合は、その文書を保持し、超えたことを警告のログに残す。
 minimal_guarantee: 検証に失敗した配信元があっても、他の配信元と `/_admin/mcp` は配信する。違反が `documents[]` の 1 つの行に閉じるときは、その行の文書だけを配信せず、同じ配信元のほかの行の文書は配信する。除外した行は管理の MCP の `status` の警告にも出る。失敗した配信元の id・違反したキーのパス・理由がエラーログに残る。
 frequency: 端末の起動ごと・project-index の更新ごと
 priority: 高
