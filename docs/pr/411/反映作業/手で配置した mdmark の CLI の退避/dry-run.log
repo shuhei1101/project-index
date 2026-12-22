@@ -1,0 +1,2 @@
+前提確認: failed
+索引のサーバーの稼働中の commit add05b17501e2aa2ce3fbb86dcfb419aaf9f9e6c は修正の前。先に「索引のサーバーの更新と再起動」を実行する
