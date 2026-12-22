@@ -313,3 +313,33 @@ def test_resolve_schema_refs_when_cycle_with_siblings(
         "$ref": "#/$defs/node",
         "properties": {"name": {"type": "string"}},
     }
+
+
+def test_resolve_schema_refs_when_on_read(
+    tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]
+) -> None:
+    """読み込む参照先のパスを、無いファイルも含めて通知する（正常系）。"""
+    # 準備
+    write_files(
+        tmp_path,
+        {
+            "共通.schema.yaml": "$defs:\n  x:\n    $ref: 別.schema.yaml#/$defs/y\n",
+            "別.schema.yaml": "$defs:\n  y: {type: string}\n",
+        },
+    )
+    schema: YamlObject = {
+        "properties": {
+            "a": {"$ref": "共通.schema.yaml#/$defs/x"},
+            "b": {"$ref": "無い.schema.yaml#/$defs/z"},
+        }
+    }
+    notified: set[Path] = set()
+    # 実行
+    resolve_schema_refs(schema, tmp_path / "rule.schema.yaml", on_read=notified.add)
+    # 検証
+    root = tmp_path.resolve()
+    assert notified == {
+        root / "共通.schema.yaml",
+        root / "別.schema.yaml",
+        root / "無い.schema.yaml",
+    }

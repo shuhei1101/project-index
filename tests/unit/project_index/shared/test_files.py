@@ -110,3 +110,16 @@ def test_replace_files_when_one_fails(tmp_path: Path, monkeypatch: pytest.Monkey
     assert release.is_set()
     assert sorted(finished) == sorted(started)
     assert 1 <= len(started) < 39
+
+
+def test_file_stamp(tmp_path: Path) -> None:
+    """あるファイルは更新日時と大きさ、無いファイルは None（正常系）。"""
+    # 準備
+    path = tmp_path / "a.yaml"
+    path.write_text("abc", encoding="utf-8")
+    # 実行
+    found = files_module.file_stamp(path)
+    missing = files_module.file_stamp(tmp_path / "missing.yaml")
+    # 検証
+    assert found == (path.stat().st_mtime_ns, 3)
+    assert missing is None

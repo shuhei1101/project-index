@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 from contextlib import closing, contextmanager
+from dataclasses import replace
 from logging.handlers import RotatingFileHandler
 from typing import TYPE_CHECKING, cast
 
@@ -24,6 +25,7 @@ from project_index.main import (
     check_port,
     run_serve,
 )
+from project_index.shared.errors import SourceNotServedError
 from project_index.shared.settings import load_settings
 from tests.conftest import load_yaml
 
@@ -674,3 +676,63 @@ def test_build_handlers_when_unknown_key_reloaded_changed(
     # 検証
     assert handlers.terminal.unknown_keys == ["mindstella"]
     assert any("mindstella" in record.getMessage() for record in caplog.records)
+
+
+@pytest.fixture
+def two_worktrees(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    sample_files: dict[str, str],
+    make_entry: Callable[..., SourceEntry],
+    make_terminal_config: Callable[..., TerminalConfig],
+) -> tuple[Handlers, dict[str, Target], TerminalConfig]:
+    """Git の配信元 a・b のワークツリーを 1 つずつ読み込んだ配線済みの関数と、その読む場所・端末の設定を返す。"""
+    roots = {name: git_repo(sample_files, name=name) for name in ("a", "b")}
+    terminal = make_terminal_config(
+        sources=[
+            make_entry(str(root / "project-index.yaml"), source_id=name)
+            for name, root in roots.items()
+        ]
+    )
+    handlers = build_handlers(terminal, load_settings())
+    handlers.reload_sources(terminal)
+    targets: dict[str, Target] = {}
+    for name, root in roots.items():
+        worktree = root / ".claude" / "worktrees" / "x"
+        run_git(root, "worktree", "add", "-b", "feat/x", str(worktree))
+        targets[name] = Target(handlers.registry.get(name), worktree, None, worktree, "read")
+        handlers.store.load(targets[name])
+    return handlers, targets, terminal
+
+
+def test_build_handlers_when_other_source_rebuilt(
+    two_worktrees: tuple[Handlers, dict[str, Target], TerminalConfig],
+    commit_all: Callable[..., str],
+) -> None:
+    """ほかの配信元の default_ref が進んでも、読み込み済みのワークツリーを残す（正常系）。"""
+    # 準備
+    handlers, targets, _ = two_worktrees
+    commit_all(targets["b"].source.root, {"docs/rule/doc-1.yaml": "id: doc-1\nname: 更新後\n"})
+    # 実行
+    handlers.registry.get("b")
+    # 検証
+    assert handlers.store.has_worktree(targets["a"]) is True
+    assert handlers.store.has_worktree(targets["b"]) is False
+
+
+def test_build_handlers_when_excluded_source_deleted(
+    two_worktrees: tuple[Handlers, dict[str, Target], TerminalConfig],
+    commit_all: Callable[..., str],
+) -> None:
+    """default_ref の更新で除外された配信元の分も、次の再読み込みで捨てる（正常系）。"""
+    # 準備
+    handlers, targets, terminal = two_worktrees
+    commit_all(targets["b"].source.root, {"project-index.yaml": "documents: 1\n"})
+    with pytest.raises(SourceNotServedError):
+        handlers.registry.get("b")
+    without_b = replace(terminal, sources=[entry for entry in terminal.sources if entry.id != "b"])
+    # 実行
+    handlers.reload_changed(without_b)
+    # 検証
+    assert handlers.store.has_worktree(targets["a"]) is True
+    assert handlers.store.has_worktree(targets["b"]) is False

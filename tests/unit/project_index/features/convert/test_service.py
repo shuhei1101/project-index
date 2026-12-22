@@ -422,6 +422,45 @@ def test_convert_service_clear(
     assert len(calls) == 2
 
 
+def test_convert_service_retain_sources(
+    tmp_path: Path,
+    make_converted_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """残す配信元の結果は使い回し、ほかは再び変換する（正常系）。"""
+    # 準備
+    calls: list[str] = []
+
+    def fake_run_script(run: Sequence[str], *, stdin: str, **kwargs: object) -> ScriptResult:
+        calls.append(stdin)
+        return ScriptResult(stdout="# 変換した\n", stderr="")
+
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
+    target = make_converted_target(
+        converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
+    )
+    targets = {name: replace(target, source=replace(target.source, id=name)) for name in ("a", "b")}
+    # スクリプトの標準入力（本文）で、どちらの配信元の変換かを見分ける
+    documents = {name: make_document(source_id=name, body=name) for name in targets}
+    cache_dir = tmp_path / "converted"
+    _service(tmp_path, {}).convert(targets["a"], documents["a"])
+    [kept] = cache_dir.iterdir()
+    _service(tmp_path, {}).convert(targets["b"], documents["b"])
+    saving = cache_dir / f".{kept.name}.x.tmp"
+    saving.write_text("", encoding="utf-8")
+    (cache_dir / "0123456789abcdef.md").write_text("", encoding="utf-8")
+    service = _service(tmp_path, {})
+    # 実行
+    service.retain_sources({"a"})
+    remaining = set(cache_dir.iterdir())
+    for name, document in documents.items():
+        service.convert(targets[name], document)
+    # 検証
+    assert remaining == {kept, saving}
+    assert sorted(calls) == ["a", "b", "b"]
+
+
 # 本文の `body` と、`x-heading: 処理の流れ` の `flow` を持つスキーマ
 LINK_SCHEMA = {
     "properties": {
