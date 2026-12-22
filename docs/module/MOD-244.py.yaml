@@ -84,6 +84,11 @@ classes:
         type: dict[str, tuple[list[Violation], list[UncheckedKey]]]
         default: dict[str, tuple[list[Violation], list[UncheckedKey]]]()
         description: '[検査と記録](id:MOD-245#functions[check_and_commit]) の入力のハッシュ → 違反と点検できなかったキー。`snapshot`・`restore` の対象にしない（`atomic` でない適用し直しの周回で使い回す）'
+      - name: file_ids
+        title: ファイルと種類 → 文書の ID
+        type: dict[tuple[str, str], list[str]]
+        default: dict[tuple[str, str], list[str]]()
+        description: 配信元の直下からのファイルのパスと種類の ID → `docs` にある文書の ID。内容の記録（`commit`）が、差し替える文書を引くために持つ
     kind: クラス
     methods:
       - name: source_id
@@ -219,9 +224,39 @@ classes:
             required: true
             passing: positional
             description: 種類の行
+          - name: documents
+            title: 作成済みの文書
+            type: list[Document] | None
+            required: false
+            default: None
+            passing: positional
+            description: '`text` と記録済みの本文から作った文書。省くと `build` で作る'
         returns:
           type: None
           description: なし
+        process: |-
+          1. `pending` の `path` に `text` を記録する
+          2. `file_ids` から `path` と種類の文書の ID を引き、`docs` のその文書が同じファイルと種類の場合のみ除く（全ての文書をたどらない）
+          3. `text` があれば、`documents`（省いた場合は `build` で作った文書）を `docs` の末尾に加え、`file_ids` に記録する
+        unit_tests:
+          - name: test_commit
+            case: 正常
+            summary: 渡した文書に差し替え、文書を作り直さない
+            condition: 2 つのファイルの文書 a・b があり、a のファイルの新しい内容と、そこから作った文書 a2 を渡す
+            mock: '`build`（呼び出しを記録する）'
+            expected: '`docs` が b・a2 の順になり、`build` を呼ばない'
+          - name: test_commit_when_deleted
+            case: 正常
+            summary: 消すファイルの文書だけを除く
+            condition: 2 つのファイルの文書 a・b があり、a のファイルの `text` を `None` にする
+            mock: なし
+            expected: '`docs` が b のみで、`pending` の a のファイルが `None`'
+          - name: test_commit_when_restored
+            case: 正常
+            summary: 戻した後の記録は、戻した文書を差し替える
+            condition: 文書 a のファイルを文書 x に差し替えてから `restore` し、同じファイルを文書 y に差し替える
+            mock: なし
+            expected: '`docs` が y のみ'
       - name: snapshot
         title: 作業状態の控え
         summary: 操作の前の状態を返却する（失敗した操作の変更を戻すため）
@@ -245,6 +280,7 @@ classes:
         returns:
           type: None
           description: なし
+        process: 1. `docs`・`pending`・`bodies`・`markdown_stopped` を控えの値にし、`file_ids` を戻した `docs` から作り直す
       - name: write_pending
         title: 記録した内容の書き込み
         summary: 記録した内容をファイルへ書き、削除する予定のファイルを消して、触ったパスを返却する

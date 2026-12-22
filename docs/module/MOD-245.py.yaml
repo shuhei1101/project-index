@@ -84,7 +84,7 @@ functions:
       2. `path`・`text`・`bodies`・`previous`・`new`・`index`・`doc_id` のハッシュが `session.check_results` にあれば、記録した違反と点検できなかったキーを使用し、手順 3・4 を飛ばす（`atomic` でない適用し直しの周回で、同じ内容の文書の検査を再び起動しない）
       3. `checker.check` を `on="write"`・`defer_batch=True` で呼ぶ（`input: documents` の行は [操作の適用](id:MOD-254#functions[apply_operations]) が全ての操作の後にまとめて実行する）。値の無いフローのエントリの違反を加える。新規の内容と書き込む前の内容のそれぞれについて、`{` も `[` も含まない文字列はフロー形式を持たないため、構文を解析せずにエントリ無しとする
       4. 違反が無ければ、変えた Markdown の値を mdmark の点検で確認する。違反と点検できなかったキーを手順 2 のハッシュで `session.check_results` に記録する（mdmark を期限や制限時間で止めた場合は記録しない）
-      5. 違反があれば、スキーマの説明を添えて `ValidationFailedError` を送出する。無ければ作業状態に記録して、文書と点検できなかったキーを返却する
+      5. 違反があれば、スキーマの説明を添えて `ValidationFailedError` を送出する。無ければ、手順 1 で作った文書を渡して作業状態に記録し（同じ内容から文書を再度作らない）、文書と点検できなかったキーを返却する
     unit_tests:
       - name: test_check_and_commit_when_same_input
         case: 正常

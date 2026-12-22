@@ -86,7 +86,7 @@ functions:
       description: 操作を順に適用する。失敗した操作は `failed` の行にして次へ進む
     process: |-
       1. 作業状態の控え（`WriteSession.snapshot`）を取る
-      2. 操作ごとに、作業状態の控えを取ってから [操作 1 件の適用](id:MOD-254#functions[apply_one]) を呼ぶ。失敗した操作は控えへ戻して `failed` の行にし、次へ進む。除外する操作（手順 4）は適用せず、まとめての入力の検査の違反の `failed` の行にする
+      2. 操作ごとに、`session.deadline` があれば期限の確認（`check`）をし、作業状態の控えを取ってから [操作 1 件の適用](id:MOD-254#functions[apply_one]) を呼ぶ。失敗した操作は控えへ戻して `failed` の行にし、次へ進む。除外する操作（手順 4）は適用せず、まとめての入力の検査の違反の `failed` の行にする
       3. 後の操作が同じファイルに当たるときは、適用した後の内容に重ねる
       4. 成功した操作の結果の行ごとに、（操作の添字, `session.docs` の文書）を文書の ID で記録する（後の操作が同じ文書を書き換えたら後の操作で上書きする）。記録した文書で `checker.check_batch(on="write", deadline=session.deadline)` を実行し、違反のあった文書の操作の添字ごとに違反を `ValidationFailedError` にまとめる
          - 違反が無い場合、結果を返却する
@@ -114,6 +114,13 @@ functions:
         condition: 3 件の `update` を `atomic=False`。`check_batch` が 1 回目だけ添字 1 の操作の文書に違反を返却する
         mock: 文書の検査（偽物）
         expected: '`check_batch` が 2 回呼ばれ、2 回目は 2 件。結果の行は添字 0・2 が `updated`、添字 1 が `failed` で、作業状態に添字 1 の書き換えが残らない'
+        exception: '-'
+      - name: test_apply_operations_when_deadline_passed
+        case: 異常
+        summary: 操作の途中で書き込みの期限を過ぎたら、残りの操作を適用せずに止める
+        condition: 3 件の `update`。書き込みの期限は、1 件目の適用の後に残りの時間が 0 になる
+        mock: 文書の検査（偽物）・時計（偽物）
+        expected: '`WriteDeadlineExceededError` が伝わり、2 件目と 3 件目が適用されない'
         exception: '-'
   - name: apply_one
     title: 操作 1 件の適用
