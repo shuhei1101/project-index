@@ -284,3 +284,10 @@ tags:
   - name: topic:検査
     main: true
   - name: topic:性能
+notes:
+  再利用と新規作成の判定: |-
+    `flowchart-reuse-choice` と `flowchart-config-location` で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `URGENT_POLL_SEC` | 確認する間隔・POLL・待ち | [保存先の手入れ](id:MOD-422-5) の `READY_POLL_SEC`（1 秒。起動時の検査の終了の確認） | 別途新規作成する。待っている要求の遅れを抑えるための値で、意味が違う。このファイルの 3 か所で使用し、環境や利用者で変えないため、ファイル先頭の定数にする |

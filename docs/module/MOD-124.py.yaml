@@ -184,3 +184,10 @@ constants:
     usecase: 起動
     summary: (参照先の配信元の ID, リポジトリの直下, 解いた commit, パス) → 読んだ `RefSchema` のモジュールの辞書。行の読み込みと組み立て直しをまたいで使い回す。commit の中身は変わらないので捨てない。読み書きはモジュールの `threading.Lock` の中で行い、ファイルの読み取りはロックの外で行う
     value: '{}'
+notes:
+  再利用と新規作成の判定: |-
+    `flowchart-reuse-choice` で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `RefSchema.schema_hash` | スキーマのハッシュ・hash・cached | 共通の hashing.py の [値の型を区別するハッシュ](id:MOD-100#functions[typed_hash])・[値のハッシュ](id:MOD-100#functions[value_hash])（6 桁に切り詰める） | ハッシュの計算は既存の `typed_hash` を使用する。求めた値を保持するプロパティのみを新規作成する。同じスキーマを指す行ごとに求め直さないため |

@@ -344,6 +344,7 @@ notes:
     | `ParsedFile`・`ParsedDocument`・`ParsedBody` | 解析結果・読み込みの結果・Document・LoadResult | [Document](id:MOD-30#data_models[Document])（日時と場所ごとに決まる値を含む） | 新規作成する。日時と名前は commit と場所で変わり、保存・共有する値に含められない |
     | `ParsedFileKey`・`ParsedDocumentKey` | FileKey・キー | [file_cache.py](id:MOD-356-4) の `FileKey`（絶対パスを含む） | 新規作成する。ワークツリーの間で共有する鍵は、絶対パスを含められない |
     | `LoadCounts` | 件数・counts・記録 | [要求の記録](id:MOD-236-1) の `scanned`（たどったキーの数） | 新規作成する。数えるものが違う |
+    | `share_content` | 共有・同じオブジェクト・重複 | [台帳](id:MOD-405-1#classes[CacheLedger]) の `hold`（全ての項目が等しい文書を、保持済みのオブジェクトに置き換える） | 別途新規作成する。台帳は文書を作った後に文書の単位で共有し、行の定義が違う `ParsedDocument` が持つ内容は共有しない |
 tags:
   - name: topic:文書
     main: true

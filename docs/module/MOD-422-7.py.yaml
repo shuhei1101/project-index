@@ -159,7 +159,7 @@ classes:
 
           1. `contents.sha` でファイルの内容の SHA を求め、鍵を作る。読めないファイルは、例外の本文を `detail` にした `unreadable` の理由のみを持つ結果にする（保存しない）
           2. 鍵を `_files` から引き、無いものを `store.find_files` で取得する。取得したファイルの文書の値は、`_documents`、`store.find_documents` の順に引く。`store.find_documents` で取得した文書のうち `own_body_sha` を持つものは、自身の本文を `_bodies`、`store.find_bodies` の順に引き、本文が揃わなければ無い文書とする。1 件でも無い文書があれば、そのファイルは手順 3 で解析する
-          3. 残りのファイルを `gate.each` の中で解析する。`contents.read` の内容から SHA を求め直して鍵にし（手順 1 の後に書き換えられた内容を、前の SHA で保存しない）、[内容の解析](id:MOD-422-6#functions[parse_text]) に渡す。`reuse` は、手順 2 と同じ順で文書の値と自身の本文を引き、本文が揃わなければ `None` を返却する関数にする
+          3. 残りのファイルを `gate.each` の中で解析する。`contents.read` の内容から SHA を求め直して鍵にし（手順 1 の後に書き換えられた内容を、前の SHA で保存しない）、[内容の解析](id:MOD-422-6#functions[parse_text]) に渡す。`reuse` は、渡された全ての鍵の文書の値と自身の本文を、手順 2 と同じ順でまとめて取得し、本文が揃う文書のみを返却する関数にする
              - UTF-8 として読めない内容は、`unreadable` の理由のみを持つ解析結果にして保存する
           4. 本文のファイルの SHA を `contents.body_sha` で求め、`_bodies`、`store.find_bodies` の順に引く。無ければ `contents.read_body` の内容から作り、鍵は内容から求め直した SHA にする
           5. 新しい解析結果を `_files`・`_documents`・`_bodies` に入れる。ほかのスレッドが先に入れた同じ鍵のものがあれば、そちらを使用する。文書の値は、行の定義のみが違う値を `_contents` から取得し、[内容の共有](id:MOD-422-2#functions[share_content]) で内容を共有してから入れる
@@ -222,6 +222,12 @@ classes:
             condition: 同じファイルを、行の定義・`title` のみを変えた定義・`metadata` を変えた定義の順に、前の結果を保持したまま読み込む
             mock: なし（`tmp_path`）
             expected: 3 件の鍵が全て違い、`data` が全て同じオブジェクト。`title` のみを変えた定義は `metadata` も同じオブジェクトで、`metadata` を変えた定義は変えた後のメタデータを持つ
+          - name: test_parse_reader_read_when_many_elements
+            case: 正常
+            summary: 保存先の読み取りの回数が、要素の数に比例しない
+            condition: 本文のファイルを持たない要素 3 件と 300 件のファイルを、それぞれ保存した後に 1 件のみを変え、新しい `ParseReader` で読み込む
+            mock: '`ParseDatabase.read`（本物を包んで回数を記録する）'
+            expected: どちらも `parsed` が 1 で残りが `stored`。2 つの読み取りの回数が等しい
       - name: live_rows
         title: 保持している行
         kind: メソッド

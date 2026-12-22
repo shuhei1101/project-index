@@ -43,6 +43,11 @@ classes:
         type: threading.Event
         access: 内部 (_)
         description: スレッドを終える合図
+      - name: _schema_results
+        title: 保存を待つスキーマの検査結果
+        type: dict[str, str | None]
+        access: 内部 (_)
+        description: 取り出した後に、まだ保存できていない検査結果
     methods:
       - name: start
         title: 手入れの開始
@@ -93,7 +98,7 @@ classes:
           description: なし
         process: |-
           1. 保存先を使用できない場合、保存先のファイルの『保存先を開く』を再び試し、開けなければ終える
-          2. `store.save_pending()` を呼び、`take_schema_results()` の結果があれば `store.save_schema_results` で保存する
+          2. `store.save_pending()` を呼び、`take_schema_results()` の結果を `_schema_results` に加えて `store.save_schema_results` で保存する。`done` が返却されたら `_schema_results` を空にし、それ以外は次の間隔で再び保存する
           3. `store.touch(今 − TOUCH_INTERVAL_SEC)` を呼ぶ
           4. `first` が `True` か、`store.take_changed()` が `True` の場合に限り、『ファイルの大きさ』が `limit_bytes` を超えるかを確認する
              - 超える場合、`live_rows()` を加えて `store.touch(今)` を呼び（このプロセスが使用している行を最後に使用したものにする）、`store.delete_oldest(limit_bytes)` を呼ぶ（削除と空き領域の返却をする）。1 行以上を削除したら、`解析結果を削除した` を [起動](id:IF-15) の制約「解析結果のログの書式」のとおり残す
@@ -123,6 +128,12 @@ classes:
             condition: 使用量が上限以下でファイルの大きさが上限を超える保存先で、別の接続が読み取りのトランザクションを開いたまま呼び、閉じた後に、保存せずに再び呼ぶ
             mock: なし（`tmp_path`）
             expected: 2 回目の後に `file_bytes` が上限以下
+          - name: test_parse_upkeep_run_once_when_schema_results_not_saved
+            case: 正常
+            summary: 保存できなかったスキーマの検査結果を、次の間隔で保存する
+            condition: 別の接続がロックを持つ間に呼び、解放の後に再び呼ぶ。`take_schema_results` は、1 回目と 2 回目に違う結果を返却する。`UPKEEP_WAIT_SEC` を短い値にする
+            mock: なし（`tmp_path`）
+            expected: 1 回目の後は保存先に検査結果が無く、2 回目の後に両方の結果がある
       - name: stop
         title: 手入れの終了
         kind: メソッド

@@ -40,11 +40,11 @@ functions:
         default: '0'
       - name: reuse
         title: 既にある文書の値
-        type: Callable[[ParsedDocumentKey], ParsedDocument | None]
+        type: Callable[[Sequence[ParsedDocumentKey]], Mapping[ParsedDocumentKey, ParsedDocument]]
         required: false
         passing: keyword
-        description: 保持しているか保存した文書の値を返却する関数
-        default: 常に `None`
+        description: 鍵の並びのうち、保持しているか保存した文書の値があるものを返却する関数。1 つのファイルにつき 1 回のみ呼ぶ
+        default: 常に空の辞書
     returns:
       type: ParsedFile
       description: ファイルの解析結果
@@ -52,7 +52,7 @@ functions:
       1. 『YAMLの読み込み』で読む。`YamlLoadError` は `unreadable`、最上位が辞書でない場合は `not_mapping` の理由のみを持つ解析結果にする
       2. `table.records` が無い場合、`element_hash` を `key.content_sha`、自身の本文をファイルの内容にした文書の値を 1 件作る
       3. `table.records` がある場合、配列の要素ごとに作る。番号は `first_index` から数え、辞書でない要素は `not_mapping` の理由にする
-         - `element_hash` を [値の型を区別するハッシュ](id:MOD-100) で求め、`reuse` が文書の値を返却したらそれを使用する
+         - `element_hash` を [値の型を区別するハッシュ](id:MOD-100) で求め、全ての要素の鍵を集めてから `reuse` を 1 回呼び、文書の値が返却された要素はそれを使用する
          - 無ければ作る。`table.body_file` の列の値を持つ要素は、『本文のファイルのパスの解決』の結果を `body_path` にする（配信元の外を指す場合は `None`）。持たない要素は、要素を YAML に書き出した文字列を自身の本文にする
       4. 文書の値の `metadata` は『メタデータの解決』の結果にする。名前は補わない
     unit_tests:
