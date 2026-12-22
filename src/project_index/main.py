@@ -134,6 +134,7 @@ def run_serve(args: argparse.Namespace) -> int:
         )
         handlers.restart.attach(server)
         server.run()
+        handlers.store.caches.budget.stop()
         if not server.started:
             # 確かめた後に他のプロセスがポートを取った
             _report_port(terminal.bind, port)
@@ -159,7 +160,11 @@ def start_loading(handlers: Handlers) -> threading.Thread:
 
     def work() -> None:
         try:
-            handlers.registry.load(handlers.terminal)
+            try:
+                handlers.registry.load(handlers.terminal)
+            finally:
+                # 検査は要求の応答中に休み、終わる時点が決まらない。始める前の RSS を補正の基準にする
+                handlers.store.caches.budget.start()
             # 検査と書き出しは裏で流し、待たない
             check_and_export_later(
                 handlers.registry.served(),
@@ -218,7 +223,9 @@ def build_handlers(terminal: TerminalConfig, settings: Settings) -> Handlers:
         retention_days=terminal.snapshot_retention_days,
         gate=gate,
     )
-    store = DocumentStore(snapshots, gate=gate)
+    store = DocumentStore(
+        snapshots, gate=gate, cache_max_bytes=int(terminal.cache_max_gb * _BYTES_PER_GB)
+    )
     converter = ConvertService(state_dir / "converted", store, terminal.script_timeout_sec)
     seen = SeenStore(state_dir / "seen.sqlite3", terminal.seen_retention_days)
     checker = DocumentChecker(store, terminal.script_timeout_sec)

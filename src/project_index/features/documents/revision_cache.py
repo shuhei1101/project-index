@@ -7,6 +7,7 @@ import posixpath
 import threading
 from typing import TYPE_CHECKING
 
+from project_index.features.documents.cache_ledger import CacheUnit
 from project_index.features.documents.file_cache import table_hash
 from project_index.features.documents.indexable import is_walked
 from project_index.features.documents.loader import collect_files, documents_from_text, load_file
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
     from pathlib import Path
 
+    from project_index.features.documents.cache_ledger import CacheLedger
     from project_index.features.documents.types import Document
     from project_index.features.history.types import FileDates
     from project_index.features.sources.types import DocumentTable, ServedSource
@@ -39,11 +41,14 @@ type _CachedRevisionFile = tuple[str, _BodyBlobs, _DateStamps, list[Document], l
 class RevisionCache:
     """リビジョンのファイルごとに読み込みの結果を持ち、blob・日時・行の定義が変わったファイルだけ読み直す。"""
 
-    def __init__(self, gate: BackgroundGate) -> None:
+    def __init__(self, gate: BackgroundGate, ledger: CacheLedger) -> None:
         # 裏の検査が読むとき、要求の応答中はファイル 1 件ごとに休ませる関所
         self.gate = gate
+        self.ledger = ledger
         self._lock = threading.Lock()
         self._revision_files: dict[_RevisionKey, _CachedRevisionFile] = {}
+        # (`repo_root`, 配信元の ID) → `_revision_files` のキー（`_revision_files` と一緒に更新する）
+        self._keys_by_group: dict[tuple[Path, str], set[_RevisionKey]] = {}
         # (repo_root, commit) → repo_root からのパス → blob の SHA
         self._trees: LruDict[tuple[Path, str], dict[str, str]] = LruDict(keep=TREE_KEEP)
         # `repo_root` → 書き出さずに commit の blob を読む `git cat-file --batch`
@@ -193,7 +198,7 @@ class RevisionCache:
             blobs[path] = sha
         blobs.update(self._link_blobs(repo_root, links, blobs))
         with self._lock:
-            for dropped in self._trees.put(key, blobs):
+            for dropped, _ in self._trees.put(key, blobs):
                 # 捨てた commit の収集の結果も捨てる
                 for collected in [k for k in self._collected if (k[0], k[2]) == dropped]:
                     del self._collected[collected]
@@ -234,7 +239,11 @@ class RevisionCache:
             return cached[3], cached[4]
         found, issues = load()
         with self._lock:
+            # 前の結果より先に保持し、内容が変わらない文書を同じオブジェクトのまま残す
+            found = self.ledger.hold(_revision_unit(key[:2]), found)
+            self._drop(key)
             self._revision_files[key] = (blob, body_blobs(found), stamps(found), found, issues)
+            self._keys_by_group.setdefault(key[:2], set()).add(key)
         return found, issues
 
     def _collected_files(
@@ -271,12 +280,34 @@ class RevisionCache:
         with self._lock:
             for key in [
                 key
-                for key in self._revision_files
-                if key[:2] == owner
-                and key[3] == table_id
-                and (key[2] not in seen or key[4] != hashed)
+                for key in self._keys_by_group.get(owner, ())
+                if key[3] == table_id and (key[2] not in seen or key[4] != hashed)
             ]:
-                del self._revision_files[key]
+                self._drop(key)
+
+    def drop_unit(self, unit: CacheUnit) -> int:
+        """1 つの配信元のリビジョンのファイルの結果を全て捨て、合計から減ったバイト数を返却する。"""
+        with self._lock:
+            return sum(
+                self._drop(key)
+                for key in list(self._keys_by_group.get((unit.root, unit.source), ()))
+            )
+
+    def _drop(self, key: _RevisionKey) -> int:
+        """1 つのキーの結果を捨て、合計から減ったバイト数を返却する（`_lock` の中で呼ぶ）。"""
+        cached = self._revision_files.pop(key, None)
+        if cached is None:
+            return 0
+        keys = self._keys_by_group[key[:2]]
+        keys.discard(key)
+        if not keys:
+            del self._keys_by_group[key[:2]]
+        return self.ledger.release(_revision_unit(key[:2]), cached[3])
+
+
+def _revision_unit(group: tuple[Path, str]) -> CacheUnit:
+    """(`repo_root`, 配信元の ID) の、リビジョンの文書の単位を返却する。"""
+    return CacheUnit(kind="revision", source=group[1], root=group[0])
 
 
 def _revision_fresh(

@@ -14,7 +14,7 @@ classes:
     usecase: 共通
     role: キャッシュ
     summary: 件数の上限を超えたら、使用した順の古いキーから捨てる辞書
-    description: '`Generic[K, V]`。排他を持たず、呼び出し側が自分の排他の中で呼ぶ。捨てたキーを返却し、捨てたキーに紐づく別のキャッシュの片付けは呼び出し側が行う'
+    description: '`Generic[K, V]`。排他を持たず、呼び出し側が自分の排他の中で呼ぶ。捨てたキーと値を返却し、捨てたキーに紐づく別のキャッシュと、捨てた値の片付けは呼び出し側が行う'
     kind: クラス
     properties:
       - name: keep
@@ -80,24 +80,24 @@ classes:
             passing: positional
             description: 入れる値
         returns:
-          type: list[K]
-          description: 捨てたキー（捨てた順）
+          type: list[tuple[K, V]]
+          description: 捨てたキーと値（捨てた順）
         process: |-
           1. `key` を `_items` の末尾に入れる（既にあれば値を置き換えて末尾へ移す）
-          2. 件数が `keep` を超えた分だけ先頭から捨て、捨てたキーを捨てた順に返却する
+          2. 件数が `keep` を超えた分だけ先頭から捨て、捨てたキーと値を捨てた順に返却する。同じキーの値を置き換えた場合、前の値は返却しない
         unit_tests:
           - name: test_lru_dict_put
             case: 正常
             summary: 上限を超えたら最も前に使用したキーを捨てる
-            condition: '`keep=2` で `a`・`b`・`c` を入れる'
+            condition: '`keep=2` で `a`（値 1）・`b`（値 2）・`c`（値 3）を入れる'
             mock: なし
-            expected: '`c` を入れたときに `["a"]` を返却し、`b`・`c` が残る'
+            expected: '`c` を入れたときに `[("a", 1)]` を返却し、`b`・`c` が残る'
           - name: test_lru_dict_put_when_present
             case: 正常
             summary: 既にあるキーは置き換えて最後に使用したキーにする
-            condition: '`keep=2` で `a`・`b` を入れ、`a` を別の値で入れてから `c` を入れる'
+            condition: '`keep=2` で `a`・`b`（値 2）を入れ、`a` を別の値で入れてから `c` を入れる'
             mock: なし
-            expected: '`a` を入れ直したときは空を返却し、`a` は新しい値。`c` を入れたときに `["b"]` を返却する'
+            expected: '`a` を入れ直したときは空を返却し、`a` は新しい値。`c` を入れたときに `[("b", 2)]` を返却する'
       - name: pop
         title: 取り出し
         summary: キーを除き、値を返却する
@@ -136,9 +136,43 @@ classes:
           - name: test_lru_dict_contains
             case: 正常
             summary: 有無の確認では使用した順を変えない
-            condition: '`keep=2` で `a`・`b` を入れ、`"a" in` を確認してから `c` を入れる'
+            condition: '`keep=2` で `a`（値 1）・`b` を入れ、`"a" in` を確認してから `c` を入れる'
             mock: なし
-            expected: '`True` を返却し、`c` を入れたときに `["a"]` を返却する'
+            expected: '`True` を返却し、`c` を入れたときに `[("a", 1)]` を返却する'
+      - name: __iter__
+        title: キーの並び
+        kind: メソッド
+        summary: 持つキーを、使用した順を変えずに返却する
+        scope: public
+        thread_safe: false
+        returns:
+          type: Iterator[K]
+          description: 使用した順（先頭が最も前に使用したキー）のキー
+        process: 1. `_items` のキーを返却する
+        unit_tests:
+          - name: test_lru_dict_iter
+            case: 正常
+            summary: キーを使用した順に返却し、使用した順を変えない
+            condition: '`keep=2` で `a`（値 1）・`b` を入れ、キーを並びにしてから `c` を入れる'
+            mock: なし
+            expected: '`["a", "b"]` を返却し、`c` を入れたときに `[("a", 1)]` を返却する'
+      - name: values
+        title: 値の並び
+        kind: メソッド
+        summary: 持つ値を、使用した順を変えずに返却する
+        scope: public
+        thread_safe: false
+        returns:
+          type: ValuesView[V]
+          description: 使用した順の値
+        process: 1. `_items` の値を返却する
+        unit_tests:
+          - name: test_lru_dict_values
+            case: 正常
+            summary: 値を使用した順に返却し、使用した順を変えない
+            condition: '`keep=2` で `a`（値 1）・`b`（値 2）を入れ、値を並びにしてから `c` を入れる'
+            mock: なし
+            expected: '`[1, 2]` を返却し、`c` を入れたときに `[("a", 1)]` を返却する'
       - name: __len__
         title: 件数
         summary: 持つキーの数を返却する
@@ -165,4 +199,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `LruDict`（件数の上限を超えたら使用した順の古いキーから捨てる辞書） | LRU・上限・KEEP・OrderedDict・move_to_end・popitem・next(iter(・lru_cache | store.py の `_trees`・`_worktrees`・`_revision_loads` と、[検査のサービス](id:MOD-75#classes[DocumentChecker]) の `_read_cache` の 4 か所の同じ見た目のコード。`functools.lru_cache`（[履歴の問い合わせ](id:MOD-31) の commit の日時）は関数の結果の記憶で、捨てたキーを返却できず、ロックの外で読んだ結果を後から入れられない | 既存を広げる（共通の配置先へ移す）。同じ見た目のコードが 3 か所以上あり、捨てたキーを返却すれば呼び出し側ごとの片付け（`_collected`・`_worktree_locks` の除去）に分岐用の引数が要らない |
+    | `put` の戻り値の値 | 捨てた値・dropped・put・popitem | `put`（捨てたキーのみを返却する） | 既存を広げる（捨てた値の片付けが要る呼び出し元が増えるため、キーと値の組を返却する） |
+    | `__iter__`・`values`（持つキーと値の並び） | 並び・values・keys・items | `__contains__`・`__len__`（有無と件数のみ） | 新規作成する（保持している commit の取得と、単位を破棄する際の全ての値の後片付けに要る。`get` は使用した順を変えるため使用しない） |
 visibility: internal

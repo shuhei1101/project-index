@@ -111,6 +111,22 @@ class SchemaCache:
             for path in [path for path in self._schemas if path in paths]:
                 del self._schemas[path]
 
+    def prune(self, held: set[tuple[Path, str]]) -> None:
+        """文書を保持していない commit と、無くなったファイルのスキーマを捨てる。"""
+        with self._lock:
+            paths = list(self._schemas)
+        missing = [path for path in paths if not path.is_file()]
+        with self._lock:
+            for path in missing:
+                self._schemas.pop(path, None)
+            for key in [key for key in self._revision_schemas if key[:2] not in held]:
+                del self._revision_schemas[key]
+
+    def count(self) -> int:
+        """保持しているスキーマの数を返却する。"""
+        with self._lock:
+            return len(self._schemas) + len(self._revision_schemas) + len(self._startup_schemas)
+
     def clear(self) -> None:
         """全てのスキーマのキャッシュを捨てる。"""
         with self._lock:

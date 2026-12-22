@@ -1,19 +1,23 @@
 from __future__ import annotations
 
 import dataclasses
+import functools
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import shutil
 import socket
 import threading
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import httpx
+import pytest
 
 from project_index.features.admin.types import (
     CheckProjectRequest,
@@ -23,6 +27,8 @@ from project_index.features.admin.types import (
 )
 from project_index.features.changes.types import ChangesRequest
 from project_index.features.describe.types import DescribeRequest
+from project_index.features.documents import cache_budget as cache_budget_module
+from project_index.features.documents.cache_ledger import CacheLedger
 from project_index.features.history import snapshot as snapshot_module
 from project_index.features.post_write.judge_pool import JudgePool
 from project_index.features.prompt_doc.runtime import DEFAULT_PROMPTS_DIR, PromptSet, load_prompts
@@ -31,6 +37,7 @@ from project_index.features.search.types import MatchWordsRequest, SearchRequest
 from project_index.features.sources import registry as registry_module
 from project_index.features.write.types import DeleteRequest, WriteRequest
 from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC
+from project_index.server import lifespan as lifespan_module
 from project_index.server.app import build_app
 from project_index.server.mcp.admin import NoArguments
 from project_index.server.mcp.prompt_ids import mcp_prompt_ids
@@ -41,6 +48,7 @@ from project_index.server.mcp.result import (
     tool_prompt_id,
 )
 from project_index.shared.narrowing import as_yaml_list, as_yaml_object
+from project_index.shared.runtime import record_periodically
 from tests.conftest import contents, dig, load_yaml, strings
 from tests.integration.server.conftest import (
     DIRECT_RULE_SCHEMA,
@@ -48,6 +56,9 @@ from tests.integration.server.conftest import (
     NOTE_SCHEMA,
     SourceSpec,
     direct_commit_config,
+    sample_config,
+    sample_doc,
+    sample_files,
     started_judges,
     wait_judges_gone,
 )
@@ -56,7 +67,6 @@ if TYPE_CHECKING:
     import subprocess
     from collections.abc import Callable
 
-    import pytest
     from fastapi import FastAPI
     from pydantic import BaseModel
 
@@ -1861,6 +1871,240 @@ def test_normal_when_sqlite_file_unopenable(
     assert "data/notes.db" in logs[0]
     assert db_created is False
     assert [dig(item, "id") for item in as_yaml_list(dig(rows.data, "items"))] == ["n1", "n2"]
+
+
+# 稼働中の記録・キャッシュの破棄・1 単位の超過のログの書き出し
+RECORD_LINE = "稼働中の記録（"
+EVICTED_LINE = "キャッシュを破棄した（"
+SINGLE_UNIT_LINE = "キャッシュの 1 単位がメモリの上限を超えている"
+_BYTES_PER_MB = 1024 * 1024
+# キャッシュの上限のテストの配信元が持つ文書の数。
+# 本文は約 50,000 文字で、1 つの配信元のリビジョンの文書の大きさの見積もりは約 2.8 MB になる
+_BULK_COUNT = 20
+_BULK_CHARS = 50_000
+# 補正と稼働中の記録の間隔（秒）
+_SHORT_INTERVAL_SEC = 0.05
+# 差し替えた RSS の、キャッシュを除いた一定の値（バイト）
+_FIXED_RSS = 100 * _BYTES_PER_MB
+
+
+@dataclass
+class _FakeRss:
+    """差し替えた RSS（`ledger` があれば、キャッシュの大きさの合計と `growth` を加える）。"""
+
+    ledger: CacheLedger | None = None
+    growth: int = 0
+
+    def read(self) -> int:
+        total = 0 if self.ledger is None else self.ledger.total
+        return _FIXED_RSS + total + self.growth
+
+
+@pytest.fixture
+def fake_rss(monkeypatch: pytest.MonkeyPatch) -> _FakeRss:
+    """上限の補正が使用する RSS の取得を差し替え、補正と稼働中の記録の間隔を短くする。"""
+    rss = _FakeRss()
+    monkeypatch.setattr(cache_budget_module, "read_rss_bytes", rss.read)
+    monkeypatch.setattr(cache_budget_module, "ADJUST_INTERVAL_SEC", _SHORT_INTERVAL_SEC)
+    monkeypatch.setattr(
+        lifespan_module,
+        "record_periodically",
+        functools.partial(record_periodically, interval=_SHORT_INTERVAL_SEC),
+    )
+    return rss
+
+
+def _bulk_files(name: str) -> dict[str, str]:
+    """数と本文の大きさが同じ文書を持つ、配信元のファイル一式を返す。"""
+    docs = {
+        f"docs/doc-{number:02}.yaml": sample_doc(
+            f"doc-{number:02}", f"doc {number}", description="x" * _BULK_CHARS
+        )
+        for number in range(1, _BULK_COUNT + 1)
+    }
+    base = sample_files(**{"project-index.yaml": sample_config(name=name)})
+    return {path: text for path, text in base.items() if not path.startswith("docs/")} | docs
+
+
+def _max_gb(megabytes: float) -> str:
+    """`cache_max_gb` を MB の値で指定する端末の設定の行を返す。"""
+    return f"cache_max_gb: {megabytes / 1024!r}\n"
+
+
+def _records(caplog: pytest.LogCaptureFixture, prefix: str) -> list[logging.LogRecord]:
+    """本文が `prefix` で始まるログの行を返す。"""
+    return [record for record in caplog.records if record.getMessage().startswith(prefix)]
+
+
+def _log_number(record: logging.LogRecord, name: str) -> float:
+    """ログの本文の `{name}={数}` の数を返す。"""
+    found = re.search(rf"\b{name}=([\d.]+)", record.getMessage())
+    assert found is not None, record.getMessage()
+    return float(found[1])
+
+
+def _wait_record(
+    caplog: pytest.LogCaptureFixture,
+    *,
+    limit_mb: float | None = None,
+    max_cache_mb: float = math.inf,
+) -> logging.LogRecord:
+    """呼び出しの後に出力された稼働中の記録を返す。
+
+    `limit_mb` があれば補正した上限がその値になるまで、`max_cache_mb` があれば破棄が済んで
+    キャッシュの大きさがその値以下になるまで待つ。
+    """
+    seen = len(_records(caplog, RECORD_LINE))
+    deadline = time.monotonic() + 30
+    while True:
+        assert time.monotonic() < deadline, "稼働中の記録が上限の時間までに出力されなかった"
+        # 呼び出しの時点で集計の途中だった 1 行を除く
+        for record in _records(caplog, RECORD_LINE)[seen + 1 :]:
+            matched = limit_mb is None or _log_number(record, "cache_limit_mb") == limit_mb
+            if matched and _log_number(record, "cache_mb") <= max_cache_mb:
+                return record
+        time.sleep(_SHORT_INTERVAL_SEC)
+
+
+def _cache_rows(record: logging.LogRecord, kind: str) -> dict[str | None, tuple[int, float | None]]:
+    """稼働中の記録の内訳のうち、種類が `kind` の要素の、配信元 → (件数, 大きさ) を返す。"""
+    rows = cast("list[dict[str, object]]", vars(record)["cache"])
+    return {
+        cast("str | None", row["source"]): (
+            cast("int", row["entries"]),
+            cast("float | None", row["mb"]),
+        )
+        for row in rows
+        if row["kind"] == kind
+    }
+
+
+def _evicted_revisions(records: list[logging.LogRecord]) -> list[object]:
+    """破棄のログの行が挙げたリビジョンの文書の配信元を、破棄した順に返す。"""
+    return [
+        item["source"]
+        for record in records
+        for item in cast("list[dict[str, object]]", vars(record)["evicted_items"])
+        if item["kind"] == "revision"
+    ]
+
+
+def test_normal_when_cache_evicted_over_memory_limit(
+    make_source: Callable[..., SourceSpec],
+    make_loading_server: Callable[..., LoadingServerEnv],
+    add_worktree: Callable[..., Path],
+    fake_rss: _FakeRss,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """最も前に使用した配信元のリビジョンの文書を破棄し、次の要求で再読み込みする（正常系）。"""
+    # 準備
+    specs = [make_source(name, _bulk_files(name)) for name in ("first", "second", "third")]
+    caplog.set_level(logging.INFO)
+    # リビジョンの文書は、2 つの配信元で約 5.6 MB、3 つで約 8.4 MB になる
+    loading = make_loading_server(*specs, settings_extra=_max_gb(8))
+    fake_rss.ledger = loading.env.handlers.store.caches.ledger
+    loading.finish()
+    env = loading.env
+    env.wait_background()
+    # 大きさを見積もらない種類（配信元の設定・種類のスキーマ）を保持させる
+    worktree = str(add_worktree(env.folders["first"]))
+    counted = env.call("search_docs", source="first", cwd=worktree, view="count")
+    env.client.get("/sources/first/docs/docs/doc-01.yaml")
+    # 実行
+    env.client.get("/sources/first/docs")
+    before = env.client.get("/sources/second/docs")
+    env.client.get("/sources/first/docs")
+    seen = len(_records(caplog, EVICTED_LINE))
+    third = env.client.get("/sources/third/docs")
+    evicted = _records(caplog, EVICTED_LINE)[seen:]
+    record = _wait_record(caplog)
+    after = env.client.get("/sources/second/docs")
+    # 検証
+    assert third.status_code == 200
+    assert _evicted_revisions(evicted) == ["second"]
+    assert _log_number(evicted[-1], "evicted") >= 1
+    assert _log_number(evicted[-1], "freed_mb") > 0
+    assert _log_number(evicted[-1], "cache_mb") <= _log_number(evicted[-1], "cache_limit_mb")
+    revisions = _cache_rows(record, "revision")
+    assert sorted(revisions, key=str) == ["first", "third"]
+    assert [revisions[name][0] for name in ("first", "third")] == [20, 20]
+    assert all(mb is not None and mb > 0 for _, mb in revisions.values())
+    configs = _cache_rows(record, "source_config")
+    schemas = _cache_rows(record, "schema")
+    assert counted.is_error is False
+    assert configs["first"][0] >= 1
+    assert configs["first"][1] is None
+    assert schemas[None][0] >= 1
+    assert schemas[None][1] is None
+    assert before.status_code == 200
+    assert after.status_code == 200
+    assert after.json() == before.json()
+
+
+def test_normal_when_cache_limit_adjusted_by_rss(
+    make_source: Callable[..., SourceSpec],
+    make_loading_server: Callable[..., LoadingServerEnv],
+    fake_rss: _FakeRss,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """RSS の増加のうちキャッシュに含まれない分を上限から差し引き、減れば設定した上限まで戻す（正常系）。"""
+    # 準備
+    specs = [make_source(name, _bulk_files(name)) for name in ("first", "second")]
+    caplog.set_level(logging.INFO)
+    loading = make_loading_server(*specs, settings_extra=_max_gb(8))
+    fake_rss.ledger = loading.env.handlers.store.caches.ledger
+    loading.finish()
+    env = loading.env
+    env.wait_background()
+    # 実行
+    responses = [env.client.get(f"/sources/{name}/docs") for name in ("first", "second")]
+    seen = len(_records(caplog, EVICTED_LINE))
+    fake_rss.growth = 4 * _BYTES_PER_MB
+    halved = _wait_record(caplog, limit_mb=4.0, max_cache_mb=4.0)
+    evicted = _records(caplog, EVICTED_LINE)[seen:]
+    fake_rss.growth = 16 * _BYTES_PER_MB
+    floored = _wait_record(caplog, limit_mb=2.0)
+    fake_rss.growth = 0
+    restored = _wait_record(caplog, limit_mb=8.0)
+    # 検証
+    assert [response.status_code for response in responses] == [200, 200]
+    assert _log_number(halved, "cache_limit_mb") == 4.0
+    assert _log_number(halved, "cache_mb") <= 4.0
+    assert _evicted_revisions(evicted) == ["first"]
+    assert _log_number(floored, "cache_limit_mb") == 2.0
+    assert _log_number(restored, "cache_limit_mb") == 8.0
+
+
+def test_normal_when_single_cache_unit_exceeds_memory_limit(
+    make_source: Callable[..., SourceSpec],
+    make_loading_server: Callable[..., LoadingServerEnv],
+    fake_rss: _FakeRss,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """最後の 1 単位は破棄せずに保持し、警告のログを 1 回残す（正常系）。"""
+    # 準備
+    sample = make_source("sample", _bulk_files("sample"))
+    caplog.set_level(logging.INFO)
+    # リビジョンの文書は約 2.8 MB になる
+    loading = make_loading_server(sample, settings_extra=_max_gb(1))
+    fake_rss.ledger = loading.env.handlers.store.caches.ledger
+    loading.finish()
+    env = loading.env
+    env.wait_background()
+    # 実行
+    responses = [env.client.get("/sources/sample/docs") for _ in range(2)]
+    record = _wait_record(caplog)
+    # 検証
+    warned = [
+        r.getMessage()
+        for r in _records(caplog, SINGLE_UNIT_LINE)
+        if "kind=revision source=sample" in r.getMessage()
+    ]
+    assert [response.status_code for response in responses] == [200, 200]
+    assert responses[0].json() == responses[1].json()
+    assert len(warned) == 1
+    assert re.search(r" mb=[\d.]+ limit_mb=1\.00", warned[0])
+    assert _cache_rows(record, "revision")["sample"][0] == 20
 
 
 def test_normal_when_stopped(

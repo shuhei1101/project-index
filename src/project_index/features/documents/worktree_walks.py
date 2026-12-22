@@ -9,6 +9,11 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from project_index.features.documents.cache_ledger import (
+    RSS_FACTOR,
+    WALK_ENTRY_BYTES,
+    CacheUnit,
+)
 from project_index.features.documents.file_cache import table_hash
 from project_index.features.documents.indexable import walk_tree
 from project_index.features.documents.loader import collect_files
@@ -19,6 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
     from pathlib import Path
 
+    from project_index.features.documents.cache_ledger import CacheLedger
     from project_index.features.documents.types import LoadResult
     from project_index.features.sources.types import DocumentTable
 
@@ -39,12 +45,15 @@ class WorktreeWalk:
     folders: dict[str, int]
     # 行の定義のハッシュ → 『ファイルの収集』の結果
     collected: dict[str, list[str]]
+    # たどった結果の大きさを数える単位
+    unit: CacheUnit
 
 
 class WorktreeWalks:
     """ワークツリーごとにたどった結果を持ち、フォルダの中のファイルが増減したときだけたどり直す。"""
 
-    def __init__(self) -> None:
+    def __init__(self, ledger: CacheLedger) -> None:
+        self.ledger = ledger
         self._lock = threading.Lock()
         self._worktrees: LruDict[Path, WorktreeWalk] = LruDict(keep=WORKTREE_KEEP)
         self._worktree_locks: dict[Path, threading.Lock] = {}
@@ -77,7 +86,15 @@ class WorktreeWalks:
     def clear(self) -> None:
         """全てのたどった結果を捨てる（ワークツリーごとの排他は残す）。"""
         with self._lock:
+            for walk in self._worktrees.values():
+                self.ledger.set_extra(walk.unit, entries=0, size=0)
             self._worktrees.clear()
+
+    def drop_unit(self, unit: CacheUnit) -> int:
+        """1 つのワークツリーのたどった結果を捨て、合計から減ったバイト数を返却する（排他は残す）。"""
+        with self._lock:
+            walk = self._worktrees.pop(unit.root)
+            return 0 if walk is None else self.ledger.set_extra(walk.unit, entries=0, size=0)
 
     def _load(
         self,
@@ -94,7 +111,13 @@ class WorktreeWalks:
         # 初めて読む・フォルダの中のファイルが増減した: たどり直す
         if walk is None or not _folders_fresh(root, walk.folders):
             files, folders = walk_tree(root)
-            walk = WorktreeWalk(files=files, folders=folders, collected={})
+            # たどり直し: 前の結果の単位を引き継ぎ、別の配信元が記録した大きさを台帳に残さない
+            unit = (
+                CacheUnit(kind="worktree", source=source_id, root=root)
+                if walk is None
+                else walk.unit
+            )
+            walk = WorktreeWalk(files=files, folders=folders, collected={}, unit=unit)
         collected: dict[str, list[str]] = {}
         for table in tables:
             key = table_hash(table)
@@ -105,8 +128,11 @@ class WorktreeWalks:
         # 読み込みを終えてから記録し、読み込み中のワークツリーを読み込み済みとみなさない
         with self._lock:
             # 上限を超えたら、最も前に使用したワークツリーの記録から捨てる
-            for dropped in self._worktrees.put(root, walk):
+            for dropped, dropped_walk in self._worktrees.put(root, walk):
                 self._worktree_locks.pop(dropped, None)
+                self.ledger.set_extra(dropped_walk.unit, entries=0, size=0)
+            size = int(len(walk.files) * WALK_ENTRY_BYTES * RSS_FACTOR)
+            self.ledger.set_extra(walk.unit, entries=0, size=size)
         if cold:
             logger.info(
                 "ワークツリーを読み込んだ（%s・%s・%.1f 秒）",

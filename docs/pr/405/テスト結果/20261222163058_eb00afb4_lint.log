@@ -1,0 +1,639 @@
+$ uv run ruff check . ; uv run ruff format --check . ; uv run basedpyright
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/project_index/features/documents/test_cache_budget.py:1:1
+   |
+ 1 | / from __future__ import annotations
+ 2 | |
+ 3 | | import logging
+ 4 | | import time
+ 5 | | from pathlib import Path
+ 6 | | from typing import TYPE_CHECKING
+ 7 | |
+ 8 | | import pytest
+ 9 | |
+10 | | from project_index.features.documents.cache_budget import CacheBudget
+11 | | from project_index.features.documents.cache_ledger import CacheLedger, CacheUnit
+   | |________________________________________________________________________________^
+12 |
+13 |   if TYPE_CHECKING:
+   |
+help: Organize imports
+  |
+8 | import pytest
+  -
+9 | from project_index.features.documents.cache_budget import CacheBudget
+  |
+
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/project_index/features/documents/test_cache_ledger.py:1:1
+   |
+ 1 | / from __future__ import annotations
+ 2 | |
+ 3 | | from pathlib import Path
+ 4 | | from typing import TYPE_CHECKING
+ 5 | |
+ 6 | | from project_index.features.documents.cache_ledger import (
+ 7 | |     CacheLedger,
+ 8 | |     CacheUnit,
+ 9 | |     document_weight,
+10 | | )
+11 | | from project_index.features.documents.types import Document
+   | |___________________________________________________________^
+12 |
+13 |   if TYPE_CHECKING:
+   |
+help: Organize imports
+   |
+10 | )
+11 +
+12 | from project_index.features.documents.types import Document
+   |
+
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/project_index/features/documents/test_document_caches.py:13:5
+   |
+12 |   if TYPE_CHECKING:
+13 | /     from collections.abc import Callable
+14 | |     from pathlib import Path
+15 | |
+16 | |     from project_index.features.access.types import Target
+17 | |     from project_index.features.documents.document_caches import DocumentCaches
+   | |_______________________________________________________________________________^
+help: Organize imports
+   |
+15 |
+   -     from project_index.features.access.types import Target
+16 |     from project_index.features.documents.document_caches import DocumentCaches
+17 |
+18 +     from project_index.features.access.types import Target
+19 +
+20 |
+   |
+
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/project_index/features/documents/test_revision_pages.py:1:1
+   |
+ 1 | / from __future__ import annotations
+ 2 | |
+ 3 | | from datetime import datetime
+ 4 | | from typing import TYPE_CHECKING
+ 5 | |
+ 6 | | import pytest
+ 7 | |
+ 8 | | from project_index.features.documents.cache_ledger import CacheLedger
+ 9 | | from project_index.features.documents.pages import find_page
+10 | | from project_index.features.documents.revision_cache import RevisionCache
+11 | | from project_index.features.documents.revision_pages import find_revision_page
+12 | | from project_index.features.documents.store import DocumentStore
+13 | | from project_index.features.history.blob import BlobReader
+14 | | from project_index.features.history.snapshot import SnapshotStore
+15 | | from project_index.features.history.types import FileDates
+16 | | from project_index.features.sources.types import DocumentTable
+17 | | from project_index.shared.background import BackgroundGate
+   | |__________________________________________________________^
+18 |
+19 |   if TYPE_CHECKING:
+   |
+help: Organize imports
+  |
+6 | import pytest
+7 + from project_index.features.documents.cache_ledger import CacheLedger
+8 |
+  - from project_index.features.documents.cache_ledger import CacheLedger
+9 | from project_index.features.documents.pages import find_page
+  |
+
+unsorted-imports: [*] Import block is un-sorted or un-formatted
+  --> tests/unit/project_index/features/documents/test_sqlite_rows.py:1:1
+   |
+ 1 | / from __future__ import annotations
+ 2 | |
+ 3 | | import json
+ 4 | | import sqlite3
+ 5 | | from typing import TYPE_CHECKING
+ 6 | |
+ 7 | | import pytest
+ 8 | |
+ 9 | | from project_index.features.documents import sqlite_rows as sqlite_rows_module
+10 | | from project_index.features.documents.cache_ledger import CacheLedger, document_weight
+11 | | from project_index.features.documents.sqlite_rows import (
+12 | |     SqliteRowCache,
+13 | |     SqliteRows,
+14 | |     file_signature,
+15 | |     inspect_table,
+16 | |     read_rows,
+17 | | )
+18 | | from project_index.features.sources.types import DocumentTable, SqliteColumn, SqliteTable
+   | |_________________________________________________________________________________________^
+19 |
+20 |   if TYPE_CHECKING:
+   |
+help: Organize imports
+   |
+7  | import pytest
+8  + from project_index.features.documents.cache_ledger import CacheLedger, document_weight
+9  |
+10 | from project_index.features.documents import sqlite_rows as sqlite_rows_module
+   - from project_index.features.documents.cache_ledger import CacheLedger, document_weight
+11 | from project_index.features.documents.sqlite_rows import (
+   |
+
+Found 5 errors.
+[*] 5 fixable with `--fix`.
+unformatted: File would be reformatted
+   --> docs/pr/405/索引のサーバー.mark.md:191:1
+    |
+190 |
+191 +
+192 | def evict():
+--------------------------------------------------------------------------------
+197 |
+198 +
+199 | def trim():  # 10 秒ごとに、破棄した後か、RSS が上限を超えたとき
+    |
+
+1 file would be reformatted, 1078 files already formatted
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/integration/server/conftest.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/integration/server/conftest.py:859:24 - error: Type of "caches" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/integration/server/conftest.py:859:24 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/integration/server/conftest.py:859:24 - error: Type of "stop" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/integration/server/conftest.py:859:24 - error: Argument type is unknown
+    Argument corresponds to parameter "callback" in function "callback" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/integration/server/conftest.py:859:39 - error: Cannot access attribute "caches" for class "DocumentStore"
+    Attribute "caches" is unknown (reportAttributeAccessIssue)
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:10:6 - error: Import "project_index.features.documents.cache_budget" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:10:59 - error: Type of "CacheBudget" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:11:6 - error: Import "project_index.features.documents.cache_ledger" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:11:59 - error: Type of "CacheLedger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:11:72 - error: Type of "CacheUnit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:16:1 - error: Type of "A" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:17:1 - error: Type of "B" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:18:1 - error: Type of "C" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:26:9 - error: Type of "ledger" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:31:9 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:31:35 - error: Type of "ledger" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:31:60 - error: Type of "drop" is partially unknown
+    Type of "drop" is "(unit: Unknown) -> int" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:32:9 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:33:9 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:35:20 - error: Type of parameter "unit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:37:9 - error: Type of "ledger" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:37:9 - error: Type of "set_extra" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:38:9 - error: Type of "ledger" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:38:9 - error: Type of "use" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:40:20 - error: Type of parameter "unit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:41:9 - error: Type of "dropped" is partially unknown
+    Type of "dropped" is "list[Unknown]" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:41:9 - error: Type of "append" is partially unknown
+    Type of "append" is "(object: Unknown, /) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:41:29 - error: Argument type is unknown
+    Argument corresponds to parameter "object" in function "append" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:42:16 - error: Type of "ledger" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:42:16 - error: Type of "set_extra" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:42:16 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:64:9 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:64:9 - error: Type of "stop" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:86:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:86:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:87:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:87:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:88:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:88:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:89:5 - error: Type of "ledger" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:89:5 - error: Type of "use" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:91:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:91:5 - error: Type of "enforce" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:93:12 - error: Type of "dropped" is partially unknown
+    Type of "dropped" is "list[Unknown]" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:110:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:110:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:111:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:111:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:112:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:112:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:114:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:114:5 - error: Type of "enforce" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:116:12 - error: Type of "dropped" is partially unknown
+    Type of "dropped" is "list[Unknown]" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:126:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:126:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:128:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:128:5 - error: Type of "enforce" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:129:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:129:5 - error: Type of "enforce" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:131:12 - error: Type of "dropped" is partially unknown
+    Type of "dropped" is "list[Unknown]" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:143:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:143:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:144:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:144:5 - error: Type of "enforce" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:145:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:145:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:146:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:146:5 - error: Type of "enforce" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:147:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:147:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:149:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:149:5 - error: Type of "enforce" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:161:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:161:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:162:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:162:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:164:25 - error: Type of parameter "unit" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:165:17 - error: Type of "drop" is partially unknown
+    Type of "drop" is "(unit: Unknown) -> int" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:165:28 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "drop" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:166:9 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:166:20 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:169:5 - error: Type of "budget" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:169:26 - error: Type of "ledger" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:171:5 - error: Type of "enforce" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:173:12 - error: Type of "dropped" is partially unknown
+    Type of "dropped" is "list[Unknown]" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:181:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:181:5 - error: Type of "set_baseline" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:184:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:184:5 - error: Type of "adjust" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:186:12 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:186:12 - error: Type of "limit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:193:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:193:5 - error: Type of "set_baseline" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:195:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:195:5 - error: Type of "adjust" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:198:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:198:5 - error: Type of "adjust" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:200:12 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:200:12 - error: Type of "limit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:207:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:207:5 - error: Type of "set_baseline" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:211:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:211:5 - error: Type of "adjust" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:213:12 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:213:12 - error: Type of "limit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:221:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:221:5 - error: Type of "set_baseline" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:222:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:222:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:223:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:223:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:224:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:224:5 - error: Type of "enforce" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:227:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:227:5 - error: Type of "adjust" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:228:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:228:5 - error: Type of "adjust" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:230:12 - error: Type of "dropped" is partially unknown
+    Type of "dropped" is "list[Unknown]" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:238:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:238:5 - error: Type of "set_baseline" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:241:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:241:5 - error: Type of "adjust" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:243:12 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:243:12 - error: Type of "limit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:250:5 - error: Type of "keep" is partially unknown
+    Type of "keep" is "(unit: Unknown, size: int) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:250:16 - error: Argument type is unknown
+    Argument corresponds to parameter "unit" in function "keep" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:257:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:259:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:259:5 - error: Type of "set_baseline" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:261:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:261:5 - error: Type of "adjust" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:263:12 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:263:12 - error: Type of "limit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:271:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:272:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:280:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:280:5 - error: Type of "start" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:283:25 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:283:25 - error: Type of "limit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:283:25 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:294:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:295:5 - error: Type of "thread" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:295:14 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:295:14 - error: Type of "start" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:297:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:297:5 - error: Type of "stop" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:298:5 - error: Type of "join" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:300:12 - error: Type of "is_alive" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:307:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:314:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:315:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:315:5 - error: Type of "stop" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:317:5 - error: Type of "thread" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:317:14 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:317:14 - error: Type of "start" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:318:5 - error: Type of "join" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:320:12 - error: Type of "is_alive" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:333:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:343:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:345:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py:345:5 - error: Type of "start" is unknown (reportUnknownMemberType)
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:6:6 - error: Import "project_index.features.documents.cache_ledger" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:7:5 - error: Type of "CacheLedger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:8:5 - error: Type of "CacheUnit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:9:5 - error: Type of "document_weight" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:16:1 - error: Type of "A" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:17:1 - error: Type of "B" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:50:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:60:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:68:5 - error: Type of "ledger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:72:5 - error: Type of "held_first" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:72:18 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:73:5 - error: Type of "held_second" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:73:19 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:77:12 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:78:14 - error: Type of "kind" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:78:24 - error: Type of "entries" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:78:37 - error: Type of "mb" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:78:49 - error: Type of "row" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:78:56 - error: Type of "rows" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:87:5 - error: Type of "ledger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:91:5 - error: Type of "held_first" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:91:18 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:92:5 - error: Type of "held_second" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:92:19 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:96:12 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:102:5 - error: Type of "ledger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:103:5 - error: Type of "held" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:103:12 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:104:5 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:106:5 - error: Type of "freed_first" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:106:19 - error: Type of "release" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:107:5 - error: Type of "total_first" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:107:19 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:108:5 - error: Type of "freed_second" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:108:20 - error: Type of "release" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:113:12 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:119:5 - error: Type of "ledger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:120:5 - error: Type of "held" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:120:12 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:121:5 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:123:5 - error: Type of "release" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:124:5 - error: Type of "total_first" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:124:19 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:125:5 - error: Type of "release" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:128:12 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:134:5 - error: Type of "ledger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:135:5 - error: Type of "unit" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:137:5 - error: Type of "first" is partially unknown
+    Type of "first" is "tuple[Unknown, Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:137:14 - error: Type of "set_extra" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:137:59 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:138:5 - error: Type of "second" is partially unknown
+    Type of "second" is "tuple[Unknown, Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:138:15 - error: Type of "set_extra" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:138:60 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:139:5 - error: Type of "third" is partially unknown
+    Type of "third" is "tuple[Unknown, Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:139:14 - error: Type of "set_extra" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:139:57 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:144:12 - error: Type of "rows" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:150:5 - error: Type of "ledger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:151:5 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:152:5 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:154:5 - error: Type of "set_extra" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:155:5 - error: Type of "oldest_first" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:155:20 - error: Type of "oldest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:156:5 - error: Type of "set_extra" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:157:5 - error: Type of "oldest_second" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:157:21 - error: Type of "oldest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:166:5 - error: Type of "ledger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:167:5 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:168:5 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:169:5 - error: Type of "use" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:171:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:171:14 - error: Type of "oldest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:179:5 - error: Type of "ledger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:180:5 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:182:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:182:14 - error: Type of "oldest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:190:5 - error: Type of "ledger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:191:5 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:192:5 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:193:5 - error: Type of "hold" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:195:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:195:14 - error: Type of "rows" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:197:14 - error: Type of "kind" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:197:24 - error: Type of "source" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:197:36 - error: Type of "entries" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py:197:53 - error: Type of "row" is unknown (reportUnknownVariableType)
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:17:10 - error: Import "project_index.features.documents.document_caches" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:17:66 - error: Type of "DocumentCaches" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:49:21 - error: Type of parameter "caches" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:51:13 - error: Type of "entries" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:51:29 - error: Type of "row" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:51:36 - error: Type of "usage" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:51:36 - error: Type of "rows" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:51:59 - error: Type of "kind" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:63:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:63:14 - error: Type of "caches" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:63:14 - error: Type of "usage" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:63:29 - error: Cannot access attribute "caches" for class "DocumentStore"
+    Attribute "caches" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:65:5 - error: Type of "rows" is partially unknown
+    Type of "rows" is "dict[Unknown, Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:65:13 - error: Type of "kind" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:65:31 - error: Type of "row" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:65:38 - error: Type of "rows" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:66:12 - error: Type of "source" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:67:12 - error: Type of "entries" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:68:12 - error: Type of "mb" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:69:12 - error: Type of "entries" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:70:12 - error: Type of "mb" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:71:12 - error: Type of "source" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:72:12 - error: Type of "entries" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:73:12 - error: Type of "mb" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:74:12 - error: Type of "limit_mb" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:80:5 - error: Type of "caches" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:80:14 - error: Type of "caches" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:80:29 - error: Cannot access attribute "caches" for class "DocumentStore"
+    Attribute "caches" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:84:5 - error: Type of "prune" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:85:28 - error: Argument type is unknown
+    Argument corresponds to parameter "caches" in function "_schema_entries" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:86:5 - error: Type of "last" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:86:12 - error: Type of "ledger" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:86:12 - error: Type of "last" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:88:5 - error: Type of "drop_unit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:89:5 - error: Type of "prune" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_document_caches.py:92:28 - error: Argument type is unknown
+    Argument corresponds to parameter "caches" in function "_schema_entries" (reportUnknownArgumentType)
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_revision_pages.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_revision_pages.py:8:6 - error: Import "project_index.features.documents.cache_ledger" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_revision_pages.py:8:59 - error: Type of "CacheLedger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_revision_pages.py:109:45 - error: Expected 1 positional argument (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_revision_pages.py:141:45 - error: Expected 1 positional argument (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_revision_pages.py:162:45 - error: Expected 1 positional argument (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_revision_pages.py:189:45 - error: Expected 1 positional argument (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_revision_pages.py:228:45 - error: Expected 1 positional argument (reportCallIssue)
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:10:6 - error: Import "project_index.features.documents.cache_ledger" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:10:59 - error: Type of "CacheLedger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:10:72 - error: Type of "document_weight" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:258:28 - error: Expected 0 positional arguments (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:276:28 - error: Expected 0 positional arguments (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:307:28 - error: Expected 0 positional arguments (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:335:28 - error: Expected 0 positional arguments (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:348:28 - error: Expected 0 positional arguments (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:366:5 - error: Type of "ledger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:367:28 - error: Expected 0 positional arguments (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:377:12 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:385:5 - error: Type of "ledger" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:386:28 - error: Expected 0 positional arguments (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:389:5 - error: Type of "last" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:389:12 - error: Type of "last" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:392:5 - error: Type of "freed" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:392:13 - error: Type of "drop_unit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:392:19 - error: Cannot access attribute "drop_unit" for class "SqliteRowCache"
+    Attribute "drop_unit" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:393:5 - error: Type of "total" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:393:13 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py:511:28 - error: Expected 0 positional arguments (reportCallIssue)
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:241:5 - error: Type of "a_keys" is partially unknown
+    Type of "a_keys" is "list[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:242:17 - error: Type of "key" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:242:24 - error: Type of "caches" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:242:24 - error: Type of "files" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:242:24 - error: Type of "_files" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:242:39 - error: Cannot access attribute "caches" for class "DocumentStore"
+    Attribute "caches" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:244:16 - error: Argument type is partially unknown
+    Argument corresponds to parameter "obj" in function "len"
+    Argument type is "list[Unknown]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:1988:13 - error: Type of "source" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:1988:28 - error: Type of "row" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:1988:35 - error: Type of "caches" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:1988:35 - error: Type of "usage" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:1988:35 - error: Type of "rows" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:1988:41 - error: Cannot access attribute "caches" for class "DocumentStore"
+    Attribute "caches" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:1988:64 - error: Type of "kind" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:1998:66 - error: No parameter named "cache_max_bytes" (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2018:66 - error: No parameter named "cache_max_bytes" (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2042:5 - error: Type of "before" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2042:14 - error: Type of "caches" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2042:14 - error: Type of "ledger" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2042:14 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2042:29 - error: Cannot access attribute "caches" for class "DocumentStore"
+    Attribute "caches" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2046:12 - error: Type of "caches" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2046:12 - error: Type of "ledger" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2046:12 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2046:27 - error: Cannot access attribute "caches" for class "DocumentStore"
+    Attribute "caches" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2058:66 - error: No parameter named "cache_max_bytes" (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2064:12 - error: Type of "caches" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2064:12 - error: Type of "ledger" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2064:12 - error: Type of "total" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2064:18 - error: Cannot access attribute "caches" for class "DocumentStore"
+    Attribute "caches" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2094:5 - error: Type of "last" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2094:12 - error: Type of "caches" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2094:12 - error: Type of "ledger" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2094:12 - error: Type of "last" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2094:27 - error: Cannot access attribute "caches" for class "DocumentStore"
+    Attribute "caches" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_store.py:2096:12 - error: Type of "kind" is unknown (reportUnknownMemberType)
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/settings/test_query.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/settings/test_query.py:43:12 - error: Type of "cache_max_gb" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/settings/test_query.py:43:19 - error: Cannot access attribute "cache_max_gb" for class "TerminalConfig"
+    Attribute "cache_max_gb" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/settings/test_query.py:74:12 - error: Type of "cache_max_gb" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/settings/test_query.py:74:19 - error: Cannot access attribute "cache_max_gb" for class "TerminalConfig"
+    Attribute "cache_max_gb" is unknown (reportAttributeAccessIssue)
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/sources/test_source_at.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/sources/test_source_at.py:17:5 - error: "prune_source_at" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/sources/test_source_at.py:17:5 - error: Type of "prune_source_at" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/sources/test_source_at.py:18:5 - error: "source_at_counts" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/sources/test_source_at.py:18:5 - error: Type of "source_at_counts" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/sources/test_source_at.py:222:5 - error: Type of "before" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/sources/test_source_at.py:244:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/server/test_lifespan.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/server/test_lifespan.py:11:42 - error: "CacheUsage" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/server/test_lifespan.py:11:42 - error: Type of "CacheUsage" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/server/test_lifespan.py:40:5 - error: Type of "usage" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/server/test_lifespan.py:41:5 - error: Type of "lifespan" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/server/test_lifespan.py:42:34 - error: Unnecessary "# pyright: ignore" rule: "reportArgumentType" (reportUnnecessaryTypeIgnoreComment)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/server/test_lifespan.py:43:39 - error: Unnecessary "# pyright: ignore" rule: "reportArgumentType" (reportUnnecessaryTypeIgnoreComment)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/server/test_lifespan.py:45:9 - error: No parameter named "read_cache" (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/server/test_lifespan.py:45:28 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_lru.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_lru.py:81:5 - error: Type of "keys" is partially unknown
+    Type of "keys" is "list[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_lru.py:81:17 - error: Argument of type "LruDict[str, int]" cannot be assigned to parameter "iterable" of type "Iterable[_T@list]" in function "__init__"
+    "LruDict[str, int]" is incompatible with protocol "Iterable[_T@list]"
+      "__iter__" is not present (reportArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_lru.py:95:5 - error: Type of "values" is partially unknown
+    Type of "values" is "list[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_lru.py:95:19 - error: Type of "values" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_lru.py:95:19 - error: Argument type is unknown
+    Argument corresponds to parameter "iterable" in function "__init__" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_lru.py:95:23 - error: Cannot access attribute "values" for class "LruDict[str, int]"
+    Attribute "values" is unknown (reportAttributeAccessIssue)
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_memory.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_memory.py:6:6 - error: Import "project_index.shared.memory" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_memory.py:6:41 - error: Type of "read_rss_bytes" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_memory.py:6:57 - error: Type of "trim_free_memory" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_memory.py:15:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_memory.py:24:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_memory.py:38:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_runtime.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_runtime.py:13:5 - error: "CacheUsage" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_runtime.py:13:5 - error: Type of "CacheUsage" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_runtime.py:14:5 - error: "CacheUsageRow" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_runtime.py:14:5 - error: Type of "CacheUsageRow" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_runtime.py:388:5 - error: Type of "row" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_runtime.py:391:9 - error: Type of "task" is partially unknown
+    Type of "task" is "Task[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_runtime.py:392:13 - error: Argument type is unknown
+    Argument corresponds to parameter "coro" in function "create_task" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_runtime.py:394:17 - error: No parameter named "read_cache" (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_runtime.py:394:36 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/test_serve.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/test_serve.py:413:12 - error: Type of "caches" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/test_serve.py:413:12 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/test_serve.py:413:12 - error: Type of "limit_bytes" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/test_serve.py:413:27 - error: Cannot access attribute "caches" for class "DocumentStore"
+    Attribute "caches" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/test_serve.py:546:5 - error: Type of "caches" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/test_serve.py:546:5 - error: Type of "budget" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/test_serve.py:546:20 - error: Cannot access attribute "caches" for class "DocumentStore"
+    Attribute "caches" is unknown (reportAttributeAccessIssue)
+393 errors, 0 warnings, 0 notes
+# 型検査の違反は、実装が無いことによる
