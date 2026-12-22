@@ -48,11 +48,15 @@ docs:
   - page: README.md
     new: false
     change: docs/guide/ の Markdown へのリンクを手順書・設計書へのリンクに変更し、公開サイトの URL の行を除く
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: CLAUDE.md
     new: false
     change: 使い方のリンクを、機能ごとの手順書に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: project-index.yaml
     new: false
     change: 手順書・判定フローチャートの行と、それぞれの変換を追加し、knowledge のスキーマの参照を全ての行で design-schemas/v14.1.0 にそろえ、docs_folder の行を除き、「使い方」「リファレンス」のタブを規約に合わせる
@@ -80,11 +84,15 @@ docs:
   - page: docs/index.yaml
     new: false
     change: guide/ と agent-flow/ の行の概要を変更後の内容に合わせ、flowchart/ の行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/index.yaml
     new: false
     change: 機能のフォルダと変更履歴の行にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/files.yml
     new: false
     change: 手順書・設計書・エージェントフロー・判定フローチャートへ移して削除する Markdown の行を除き、変更履歴の行のみを残す
@@ -128,79 +136,117 @@ docs:
   - page: docs/guide/導入/index.yaml
     new: true
     change: 手順書の行を持つ目次を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/導入/guide-setup-install.yaml
     new: true
     change: project-index を導入する手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/導入/guide-setup-update.yaml
     new: true
     change: project-index を更新する手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/導入/guide-setup-migrate-settings.yaml
     new: true
     change: 端末の設定と配信元の設定を移し替える手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/配信元/index.yaml
     new: true
     change: 手順書の行を持つ目次を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/配信元/guide-source-register.yaml
     new: true
     change: スキルでフォルダを配信元に登録する手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/配信元/guide-source-register-manual.yaml
     new: true
     change: 配信元を手動で登録する手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/配信元/guide-source-local.yaml
     new: true
     change: コミットできないリポジトリを配信する手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/配信元/guide-source-code.yaml
     new: true
     change: ソースコードを配信する手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/配信元/guide-source-prompt.yaml
     new: true
     change: プロンプトを配信する手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/配信元/guide-source-sqlite.yaml
     new: true
     change: SQLite の表を配信する手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/配信元/guide-source-scope.yaml
     new: true
     change: 配信元を使用できる作業場所を設定する手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/配信元/guide-source-direct-commit.yaml
     new: true
     change: 直コミットを許可する手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/配信元/guide-source-verify.yaml
     new: true
     change: 設定の変更を確認する手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/文書の検索と書き込み/index.yaml
     new: true
     change: 手順書の行を持つ目次を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/文書の検索と書き込み/guide-document-search.yaml
     new: true
     change: 文書を検索・参照する手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/文書の検索と書き込み/guide-document-write.yaml
     new: true
     change: 文書を書き込む手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/会話の指摘/index.yaml
     new: true
     change: 手順書の行を持つ目次を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/guide/会話の指摘/guide-feedback-register.yaml
     new: true
     change: 会話の指摘を登録する手順書を作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:03.716256+00:00'
   - page: docs/library/LIB-7.yaml
     new: false
     change: 新しいタグに追従するときの更新対象を、ガイドの 2 ページから CFG-1 と手順書 guide-setup-install に変更する

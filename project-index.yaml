@@ -45,7 +45,6 @@ direct_commit:
 documents:
   - id: guide
     title: 手順書
-    alias_type: doc
     paths: ["docs/guide/*/*.yaml"]
     exclude: [index.yaml]
     schema:

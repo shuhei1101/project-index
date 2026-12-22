@@ -85,14 +85,16 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T15:57:40.466947+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: 手順書・目次・README.md・CLAUDE.md。手順書を作成する前に、project-index.yaml に guide の行と docs/guide/*/index.yaml の目次の範囲を追加する。変換・nav・docs_folder の行の削除と、files.yaml・スキルは実装の工程で修正する
+    updated_by: planner
+    updated_at: '2026-12-22T16:23:06.242755+00:00'
   - process: 単体テスト作成
     status: todo
     note: builtin.py・手順書の変換・判定フローチャートの変換・mdmark_ref の既定値の一致。pyproject.toml の [tool.pytest] の pythonpath に scripts、root が tests の [[tool.pyright.executionEnvironments]] の extraPaths に scripts を追加する
   - process: 実装
     status: todo
-    note: builtin.py・通知のプロンプト・手順書の変換・判定フローチャートの変換・配信の設定（flowchart の行への converter の登録と、nav の「モジュール構成」への「変換のスクリプト」のグループの追加を含む）・スキル・公開サイトのファイルの削除・反映作業のスクリプト。変換のスクリプトは理由を print で標準エラーへ出力するため、pyproject.toml の [tool.ruff.lint.per-file-ignores] に scripts/*.py の T20 を追加する。判定フローチャートの画面に図と注記が警告なしで表示されることを確認する
+    note: builtin.py・通知のプロンプト・手順書の変換・判定フローチャートの変換・配信の設定（guide と flowchart の行への converter の登録と、nav の「使い方」「リファレンス」の変更、「モジュール構成」への「変換のスクリプト」のグループの追加を含む）・スキル・移した docs/guide/ の Markdown と files.yml の行の削除・公開サイトのファイルの削除・反映作業のスクリプト。変換のスクリプトは理由を print で標準エラーへ出力するため、pyproject.toml の [tool.ruff.lint.per-file-ignores] に scripts/*.py の T20 を追加する。判定フローチャートの画面に図と注記が警告なしで表示されることを確認する
   - process: 結合テスト作成
     status: todo
     note: 組み込みの配信元（IF-15・IF-2・IF-6・IF-7）と通知（IF-35）
