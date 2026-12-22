@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T14:31:19.421787+00:00'
   - process: インターフェース定義設計
-    status: todo
-    note: IF-32・IF-33・IF-34 の再読み込みの範囲の制約と、IF-15 の default_ref が進んだ場合の制約に、ほかの配信元の読み込み済みの内容を残すことと結合テストを追加する。入出力は変えない
+    status: done
+    note: IF-32・IF-33・IF-34 の再読み込みの範囲の制約と、IF-2 の default_ref が進んだ場合の制約に、ほかの配信元の読み込み済みの内容を残すことと結合テストのフローを追加した。入出力は変えない
+    updated_by: planner
+    updated_at: '2026-12-22T14:34:12.608620+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェントと MCP サーバーの構成を変えないため対象外
