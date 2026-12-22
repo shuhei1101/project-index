@@ -1,0 +1,103 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 判定の対象を絞る変更で、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: SC-1 の利用者の流れを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-14 に、時間切れで届かなかった通知が次の書き込みで届くシナリオを追加する
+    updated_by: planner
+    updated_at: '2026-12-22T06:46:01.295737+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 通知済みの記録はプロセスのメモリにあり、保存するデータの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-35・IF-36・IF-15・IF-10・IF-8 と、目標値・子プロセスの数を持つ NFR-1 を修正する
+    updated_by: planner
+    updated_at: '2026-12-22T07:26:14.505891+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP サーバーとエージェントの構成を変えず、既存のフックを修正するため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えないため対象外（精度評価をするか）
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばないため対象外（画面設計要否）
+    updated_by: planner
+    updated_at: '2026-12-22T06:40:44.014097+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-173・MOD-174・MOD-175・MOD-176・MOD-236-1 と、起動・停止で子プロセスを扱う MOD-89・MOD-90・MOD-92・MOD-271 を修正し、判定・子プロセスの一式・子プロセスのエントリーポイントの MOD-417-1〜MOD-417-3 を追加する
+    updated_by: planner
+    updated_at: '2026-12-22T08:05:10.248960+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: ガイド『コアコンセプト-プラグイン』『管理のMCP』『配信元を配信する』、docs/pr/files.yml
+    updated_by: planner
+    updated_at: '2026-12-22T07:26:14.505891+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:00:11.485449+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:00:11.485449+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:31:25.193257+00:00'

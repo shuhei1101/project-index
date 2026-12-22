@@ -157,3 +157,8 @@ data_models:
         type: Settings
         access: 公開
         description: 起点で環境変数だけから作った設定。`reload`・端末の設定の API・`update` が端末の設定を読み直すときに `load_terminal_config` へ指定する
+      - name: judges
+        title: 判定の子プロセスの一式
+        type: JudgePool
+        access: 公開
+        description: 書き込みの後の通知の判定を動かす子プロセス（書き込みの後の通知）。lifespan が起動と終了を受け持つ

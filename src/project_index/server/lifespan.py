@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
     from mcp.server.mcpserver import MCPServer
 
+    from project_index.features.post_write.judge_pool import JudgePool
     from project_index.features.seen.store import SeenStore
     from project_index.shared.runtime import ExecutionSlots
 
@@ -22,9 +23,9 @@ logger = logging.getLogger(__name__)
 
 
 def build_lifespan(
-    mcps: Sequence[MCPServer], *, seen: SeenStore, slots: ExecutionSlots
+    mcps: Sequence[MCPServer], *, seen: SeenStore, slots: ExecutionSlots, judges: JudgePool
 ) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
-    """MCP のセッションの管理と定期の記録を親のアプリの寿命で動かし、起動時に古い会話の記録を削除する。"""
+    """MCP のセッションの管理・判定の子プロセス・定期の記録を親のアプリの寿命で動かし、起動時に古い会話の記録を削除する。"""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
@@ -34,6 +35,8 @@ def build_lifespan(
                 await stack.enter_async_context(mcp.session_manager.run())
             removed = await slots.run_docs(seen.purge_expired)
             logger.info("古い会話の記録を削除した（%s 件）", removed)
+            # 起動の完了は待たない
+            judges.start()
             # 実行中・待ち中の数と RSS を、寿命の間ずっと裏で記録する
             recorder = asyncio.create_task(record_periodically(slots))
             try:
@@ -42,5 +45,6 @@ def build_lifespan(
                 recorder.cancel()
                 with suppress(asyncio.CancelledError):
                     await recorder
+                await judges.close()
 
     return lifespan

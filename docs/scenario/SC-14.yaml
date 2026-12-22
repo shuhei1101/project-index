@@ -4,7 +4,7 @@ lead: エージェントが配信元のフォルダの下のファイルを書�
 primary_actor: エージェント（Claude Code）
 stakeholders:
   - name: エージェント（Claude Code）
-    interest: 範囲のファイルを書き換えた・作った直後に、管理用の YAML の行を追加・修正するかを判断できる。同じファイルで通知が繰り返されず、他の文脈が埋もれない
+    interest: 範囲のファイルを書き換えた・作った直後に、管理用の YAML の行を追加・修正するかを判断できる。同じファイルで通知が繰り返されず、他の文脈が埋もれない。書き込みのたびに通知の判定で長く待たされない
   - name: 利用者
     interest: 行の無いファイルと、中身と合わないメタデータが配信元に残らない。alias-inject・rule-inject を入れていなくても、書き込みが止まらない
 trigger: エージェントが Write・Edit か MCP のツールで、配信元のフォルダの下のファイルを書き換える・作る
@@ -12,7 +12,7 @@ preconditions:
   - プラグイン `project-index` を入れ、project-index が端末の設定の配信元を配信している
   - 書き換えるファイルが、端末の設定の `sources[]` のどれかの配信元のフォルダの下にある
 success_guarantee: 範囲のファイルを書き換えた・作った直後の文脈に、管理用の YAML の行の有無に合った通知が、ファイルごとにセッションで 1 回だけ入る。通知はメタデータを付ける基準を文書の MCP で取得する引数を持つ。
-minimal_guarantee: 通知の有無によらず、書き込みは止まらず、ツールの結果は変わらない。配信元を検索できないときは何も通知しない。
+minimal_guarantee: 通知の有無によらず、書き込みは止まらず、ツールの結果は変わらない。配信元を検索できないときは何も通知しない。判定が終わらなくても、エージェントは待つ上限を過ぎたら次へ進める。project-index が待つ上限までに応答できなかった通知は、同じセッションで同じファイルを次に書き込んだ直後に入る（応答の送信中に待つ上限を過ぎた通知は除く）。
 frequency: 作業のたび（範囲のファイルを書き換えるたび）
 priority: 中
 scenarios:
@@ -190,6 +190,44 @@ scenarios:
       - 文書 1 は書き換えた内容になっている
       - project-index を起動した後に、別のファイルを書き換えると通知が入る
     test: test_error_when_source_not_found
+  - name: 異常シナリオ（通知が時間切れになった）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: project-index
+        description: 1 回目の Edit の直前にプロセスを一時停止（`SIGSTOP`）し、フックが待つ上限を過ぎて Edit の結果が返った後に再開（`SIGCONT`）する
+        notes: 停止している間の接続は OS が受け付けるため、フックの要求は再開の後に project-index へ届く。2 回目の Edit は再開の後に行う
+      - name: サンプルの配信元
+        description: 正常シナリオと同じ sample
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（通知が時間切れになった）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant WT as ワークツリー x
+        participant H as 書き込みの後のフック
+        participant S as project-index
+
+        A->>WT: Edit で文書 1 を書き換える
+        WT-->>A: 書き換えの結果
+        H->>S: 書き込んだパスを問い合わせる
+        H->>H: 待つ上限を過ぎて打ち切る
+        H-->>A: 出力なし（終了コード 0）
+        S->>S: 切断された問い合わせを通知済みにしない
+        A->>WT: Edit で文書 1 をもう一度書き換える
+        H->>S: 書き込んだパスを問い合わせる
+        S-->>H: 文書 1 の通知
+        H-->>A: 行のメタデータを中身に合わせる修正の通知（文脈に追加）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の Edit の直後の文脈に、通知もエラーも入らない
+      - 同じセッションの 2 回目の Edit の直後の文脈に、文書 1 の行の修正の通知が 1 回入る
+      - 2 回の Edit の結果は、フックが無い場合と同じで、文書 1 は書き換えた内容になっている
+      - project-index を一時停止したまま、1 回目の Edit の結果が返る
+    test: test_error_when_notice_timed_out
 refs:
   - to: SC-1
     item: scenarios[正常シナリオ]
@@ -212,3 +250,4 @@ tags:
   - name: topic:エイリアス
   - name: topic:通知
   - name: tool:claude-code
+  - name: topic:タイムアウト

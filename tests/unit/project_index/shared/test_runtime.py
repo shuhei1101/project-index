@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from project_index.shared import runtime
 from project_index.shared.runtime import (
     DOCS_WORKERS,
     ExecutionSlots,
@@ -109,6 +108,21 @@ def test_execution_slots_request_when_cancelled(caplog: pytest.LogCaptureFixture
     assert len(lines) == 1
     assert "cancelled" in lines[0]
     assert slots.running() == []
+
+
+def test_execution_slots_request_when_outcome_set(caplog: pytest.LogCaptureFixture) -> None:
+    """記録に入れた結果をログに残す（正常系）。"""
+    # 準備
+    caplog.set_level(logging.INFO)
+    slots = ExecutionSlots()
+    # 実行
+    with slots.request("post_write", executor="post_write") as record:
+        record.outcome = "error"
+    # 検証
+    lines = _record_lines(caplog)
+    assert len(lines) == 1
+    assert "tool=post_write" in lines[0]
+    assert "outcome=error" in lines[0]
 
 
 def test_execution_slots_run_docs() -> None:
@@ -223,121 +237,6 @@ def test_execution_slots_run_admin_when_docs_full() -> None:
     # 検証
     assert value == "admin"
     assert released_before is False
-
-
-def test_execution_slots_try_run_post_write() -> None:
-    """空いていれば動かして戻り値を返す（正常系）。"""
-    # 準備
-    slots = ExecutionSlots()
-
-    async def scenario() -> tuple[str | None, float]:
-        with slots.request("post_write", executor="post_write") as record:
-            value = await slots.try_run_post_write(lambda: "ok")
-        return value, record.elapsed
-
-    # 実行
-    value, elapsed = asyncio.run(scenario())
-    # 検証
-    assert value == "ok"
-    assert elapsed >= 0.0
-
-
-def test_execution_slots_try_run_post_write_when_full() -> None:
-    """全て使用中なら動かさずに None（正常系）。"""
-    # 準備
-    slots = ExecutionSlots()
-    gate = threading.Event()
-    started = threading.Semaphore(0)
-    called: list[bool] = []
-
-    async def scenario() -> tuple[str | None, str | None]:
-        blockers = [
-            asyncio.create_task(slots.try_run_post_write(_blocker(gate, started)))
-            for _ in range(runtime.POST_WRITE_WORKERS)
-        ]
-        for _ in range(runtime.POST_WRITE_WORKERS):
-            await asyncio.to_thread(started.acquire, True, 10)
-        async with asyncio.timeout(5):
-            during = await slots.try_run_post_write(lambda: called.append(True) or "extra")
-        gate.set()
-        await asyncio.gather(*blockers)
-        after = await slots.try_run_post_write(lambda: "after")
-        return during, after
-
-    # 実行
-    during, after = asyncio.run(scenario())
-    # 検証
-    assert during is None
-    assert called == []
-    assert after == "after"
-
-
-def test_execution_slots_try_run_post_write_when_docs_full() -> None:
-    """文書の MCP の実行スロットが埋まっていても動く（正常系）。"""
-    # 準備
-    slots = ExecutionSlots()
-    gate = threading.Event()
-
-    async def scenario() -> tuple[str | None, bool]:
-        blockers = await _fill_docs(slots, gate)
-        async with asyncio.timeout(5):
-            value = await slots.try_run_post_write(lambda: "ok")
-        released_before = gate.is_set()
-        gate.set()
-        await asyncio.gather(*blockers)
-        return value, released_before
-
-    # 実行
-    value, released_before = asyncio.run(scenario())
-    # 検証
-    assert value == "ok"
-    assert released_before is False
-
-
-def test_execution_slots_try_run_post_write_when_cancelled_while_starting() -> None:
-    """動き始める直前の取り消しで使用中の数を 1 回だけ戻す（異常系）。"""
-    # 準備
-    entered = threading.Event()
-    release = threading.Event()
-    finished = threading.Event()
-
-    def clock() -> float:
-        # 判定の実行スロットのスレッドが動き始めの時刻を取るところで止める
-        if threading.current_thread().name.startswith("post_write") and not release.is_set():
-            entered.set()
-            release.wait(timeout=10)
-        return 0.0
-
-    slots = ExecutionSlots(clock=clock)
-    gate = threading.Event()
-    started = threading.Semaphore(0)
-
-    async def scenario() -> str | None:
-        task = asyncio.create_task(slots.try_run_post_write(finished.set))
-        await asyncio.to_thread(entered.wait, 10)
-        task.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await task
-        release.set()
-        await asyncio.to_thread(finished.wait, 10)
-        await asyncio.sleep(0.05)
-        blockers = [
-            asyncio.create_task(slots.try_run_post_write(_blocker(gate, started)))
-            for _ in range(runtime.POST_WRITE_WORKERS)
-        ]
-        for _ in range(runtime.POST_WRITE_WORKERS):
-            await asyncio.to_thread(started.acquire, True, 10)
-        async with asyncio.timeout(5):
-            extra = await slots.try_run_post_write(lambda: "extra")
-        gate.set()
-        await asyncio.gather(*blockers)
-        return extra
-
-    # 実行
-    extra = asyncio.run(scenario())
-    # 検証
-    assert finished.is_set()
-    assert extra is None
 
 
 def test_execution_slots_running() -> None:

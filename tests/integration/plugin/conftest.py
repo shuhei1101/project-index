@@ -2,15 +2,17 @@ from __future__ import annotations
 
 import json
 import os
+import select
 import socket
 import subprocess
 import sys
 import threading
+import time
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -78,6 +80,17 @@ def free_port() -> Callable[[], int]:
     return _find
 
 
+def _wait_closed(connection: socket.socket, released: threading.Event, limit_sec: float) -> bool:
+    """接続の相手が閉じるまで待ち、閉じたかを返す（`released` か上限で打ち切る）。"""
+    deadline = time.monotonic() + limit_sec
+    while not released.is_set() and time.monotonic() < deadline:
+        readable, _, _ = select.select([connection], [], [], 0.05)
+        # 本文は受け取り終えているため、読み取れるのは相手が閉じたときのみ
+        if readable:
+            return True
+    return False
+
+
 @dataclass
 class ContextServer:
     """`POST /_admin/session-start` を真似る HTTP サーバーのポートと、受けた本文・パス。"""
@@ -85,6 +98,8 @@ class ContextServer:
     port: int
     bodies: list[YamlObject] = field(default_factory=list[YamlObject])
     paths: list[str] = field(default_factory=list[str])
+    # 応答の前に、呼び出し元が接続を切断したことを検知すると立つ
+    disconnected: threading.Event = field(default_factory=threading.Event)
 
 
 @pytest.fixture
@@ -103,9 +118,11 @@ def context_server() -> Callable[..., AbstractContextManager[ContextServer]]:
                 length = int(self.headers.get("Content-Length", "0"))
                 holder[0].bodies.append(json.loads(self.rfile.read(length)))
                 holder[0].paths.append(self.path)
-                # 応答しない設定のときは、テストが終わるまで待つ
-                if hold_sec:
-                    released.wait(hold_sec)
+                # 応答しない設定のときは、呼び出し元の切断かテストの終了まで待つ
+                if hold_sec and _wait_closed(
+                    cast("socket.socket", self.connection), released, hold_sec
+                ):
+                    holder[0].disconnected.set()
                 payload = json.dumps(response or {"forgotten": True}).encode("utf-8")
                 try:
                     self.send_response(200)

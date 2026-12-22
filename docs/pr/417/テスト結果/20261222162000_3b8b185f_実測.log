@@ -1,0 +1,222 @@
+実測: 書き込みの後の通知の判定の方式と目標値（2026-12-22 JST、WSL2・8 コア・負荷平均 17〜43）
+対象のコード: 3b8b185f（変更前）と、変更方針どおりに作成した試作（下の proto.py の new）
+
+===== 1. 変更前と試作の判定の結果の照合と所要時間: proto.py
+import sys,time,random,posixpath,os,statistics as st
+from pathlib import Path,PurePosixPath
+from project_index.shared.yaml_io import load_yaml
+from project_index.features.post_write import service as S
+from project_index.features.documents.indexable import is_walked, walk_files
+from project_index.features.sources.types import SourceConfig, ServedSource
+from project_index.integrations.git import is_ignored
+from project_index.features.documents.loader import unindexed_files
+def src(root,sid):
+    f=root/'project-index.yaml'; c=SourceConfig.model_validate(load_yaml(f.read_text()))
+    return ServedSource(id=sid,root=root,config_files=[f],config=c,is_git=True,repo_root=root,scope_read=[],scope_write=[],worktree_globs=[],schemas={},main_root=root,config_commit=None,outside_read=True,config_dir=PurePosixPath('.'),storage=None,builtin=False,excluded_rows=())
+def new(path,sources):
+    loc=S._locate(path,sources)
+    if loc is None: return None
+    source,base,rel=loc
+    if not is_walked(rel): return None
+    tabs=[t for t in source.config.documents if t.enabled and t.records is not None and t.body_file is not None]
+    if rel in S._config_paths(source) or any(t.matches(rel) for t in tabs): return None
+    parts=rel.split('/')[:-1]; names=[]
+    for i in range(len(parts)+1):
+        d='/'.join(parts[:i])
+        if d and os.path.islink(base/d): return None
+        try: names+=[(d+'/'+e.name if d else e.name) for e in os.scandir(base/d) if not e.is_dir(follow_symlinks=False) and is_walked(e.name)]
+        except OSError: return None
+    idx={t.id:[n for n in names if t.matches(n)] for t in tabs}
+    ig=None
+    dirs={posixpath.dirname(i) or '.' for v in idx.values() for i in v}
+    for t,ip in S._candidates(rel,tabs,idx):
+        start=posixpath.dirname(ip) or '.'
+        if unindexed_files(base,ip,(),t,files=[rel],others=[o for o in source.config.documents if o.enabled and o.id!=t.id],nested_dirs=S._deeper_dirs(start,dirs)):
+            if ig is None: ig=is_ignored(base/rel,base)
+            if ig: return None
+            return S.Notice(path=str(path),source=source.id,action='update_row' if S._has_row(base,ip,t,rel) else 'add_row',files_yaml=ip)
+    return None
+if __name__=='__main__':
+    R=Path('/home/shuhei2441/repo'); random.seed(7)
+    for sid in sys.argv[1:]:
+        b=R/sid/'.claude/worktrees/develop'
+        if not (b/'project-index.yaml').exists(): print(sid,'skip'); continue
+        try: s=src(b,sid)
+        except Exception as e: print(sid,'ERR',str(e)[:200]); continue
+        fs=list(walk_files(b)); 
+        ign=S.ignored_paths(b) or []; igf=[p for p in ign if not p.endswith('/')]
+        smp=random.sample(fs,min(len(fs),400))+igf[:40]
+        for d in [p for p in ign if p.endswith('/')][:20]:
+            smp+=[d+x for x in list(walk_files(b/d))[:2]]
+        w={b:fs}; g={b:ign}; diff=[]; tn=[]; cp=[]; acts={}
+        # 対照は collect_files の結果のみ使い回す
+        import functools
+        cache={}; orig=S.collect_files
+        S.collect_files=lambda r,t,files=None:cache[t.id] if t.id in cache else cache.setdefault(t.id,orig(r,t,files=files))
+        for p in smp:
+            o=S.classify_path(b/p,[s],walked=w,ignored_by_base=g)
+            t0=time.perf_counter();c0=time.process_time(); n=new(b/p,[s]); tn.append(time.perf_counter()-t0); cp.append(time.process_time()-c0)
+            if o!=n: diff.append((p,o,n))
+            k=o.action if o else None; acts[k]=acts.get(k,0)+1
+        S.collect_files=orig
+        print(sid,'files',len(fs),'checked',len(smp),acts,'diff',len(diff),diff[:2],'new ms p50/p99/max',[round(1000*x,1) for x in(st.median(tn),sorted(tn)[int(len(tn)*.99)],max(tn))],'cpu max ms',round(1000*max(cp),1),flush=True)
+    if sys.argv[1]!='ai-monitor': sys.exit()
+    b=R/'ai-monitor/.claude/worktrees/develop'; s=src(b,'ai-monitor'); q=b/'src/ai_monitor/main.py'
+    for nm,f in(('old',lambda:S.classify_path(q,[s])),('new',lambda:new(q,[s]))):
+        T=[];C=[]
+        for _ in range(5 if nm=='old' else 200):
+            t=time.perf_counter();c=time.process_time();r=f();T.append(time.perf_counter()-t);C.append(time.process_time()-c)
+        print(nm,r and r.action,'wall median/max',round(st.median(T),4),round(max(T),4),'cpu',round(st.median(C),4),round(max(C),4))
+    print(os.getloadavg(),os.cpu_count())
+
+===== 2. 1 つのプロセスで検索の計算のスレッドが重なる場合の所要時間（スレッド）: gil2.py
+import sys,time,threading,statistics as st
+sys.path.insert(0,'/tmp/pi417')
+from proto import src,new; from pathlib import Path
+b=Path('/home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop'); s=src(b,'ai-monitor'); q=b/sys.argv[3]
+stop=False
+if len(sys.argv)>4: sys.setswitchinterval(float(sys.argv[4]))
+cnt=[0]*64
+def burn(i=0):
+    from pathlib import PurePosixPath
+    while not stop:
+        PurePosixPath('docs/a/b/c.md').full_match('docs/**/*.md'); cnt[i]+=1
+n=int(sys.argv[1]); th=[threading.Thread(target=burn,args=(_,),daemon=True) for _ in range(n)]
+for t in th:t.start()
+T=[]; end=time.time()+float(sys.argv[2])
+while time.time()<end:
+    t=time.perf_counter(); new(q,[s]); T.append(time.perf_counter()-t)
+stop=True; T.sort()
+print('burn',n,sys.argv[3],'n',len(T),'p50',round(st.median(T),3),'p90',round(T[int(len(T)*.9)],3),'max',round(T[-1],3),'>3s',sum(x>3 for x in T),'sw',sys.getswitchinterval(),'burn/s',int(sum(cnt)/float(sys.argv[2])),flush=True)
+
+===== 3. 判定を別のプロセスで動かす場合の所要時間: mp.py
+import sys,time,threading,statistics as st,multiprocessing as mp
+sys.path.insert(0,'/tmp/pi417')
+from proto import src,new; from pathlib import Path
+b=Path('/home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop')
+def child(c):
+    s=src(b,'ai-monitor')
+    while True:
+        p=c.recv()
+        if p is None: return
+        r=new(Path(p),[s]); c.send(r.model_dump() if r else None)
+if __name__=='__main__':
+    ctx=mp.get_context('spawn'); a,c=ctx.Pipe(); p=ctx.Process(target=child,args=(c,)); p.start()
+    q=str(b/'src/ai_monitor/main.py'); a.send(q); a.recv()
+    rss=[l for l in open(f'/proc/{p.pid}/status') if 'VmRSS' in l][0].split()[1]
+    stop=False
+    def burn():
+        from pathlib import PurePosixPath
+        while not stop: PurePosixPath('docs/a/b/c.md').full_match('docs/**/*.md')
+    for _ in range(12): threading.Thread(target=burn,daemon=True).start()
+    T=[];end=time.time()+float(sys.argv[1])
+    while time.time()<end:
+        t=time.perf_counter(); a.send(q); a.recv(); T.append(time.perf_counter()-t)
+    stop=True; a.send(None); T.sort()
+    print('proc burn12 n',len(T),'p50',round(st.median(T),3),'p90',round(T[int(len(T)*.9)],3),'max',round(T[-1],3),'>3s',sum(x>3 for x in T),'child rss MB',int(rss)//1024)
+
+===== 4. フックが打ち切った後に届いた要求の切断の判定（サーバー）: disc_srv.py
+import asyncio, time, uvicorn, sys
+from starlette.applications import Starlette
+from starlette.routing import Route
+from starlette.responses import JSONResponse
+async def h(req):
+    t=time.time(); b=await req.json()
+    d0=await req.is_disconnected()
+    await asyncio.sleep(0); d1=await req.is_disconnected()
+    await asyncio.to_thread(time.sleep,0.05); d2=await req.is_disconnected()
+    print("RECV",b["n"],"late",round(t-b["sent"],2),"disc now/after-yield/after-50ms",d0,d1,d2,flush=True)
+    return JSONResponse({})
+uvicorn.run(Starlette(routes=[Route("/p",h,methods=["POST"])]),host="127.0.0.1",port=int(sys.argv[1]),log_level="error")
+
+===== 4. 同（クライアント）: disc.py
+import subprocess,sys,time,json,urllib.request,os,signal,socket
+s=socket.socket();s.bind(("127.0.0.1",0));port=s.getsockname()[1];s.close()
+p=subprocess.Popen([sys.executable,"/tmp/pi417/disc_srv.py",str(port)]);time.sleep(2.5)
+def q(n,to):
+    r=urllib.request.Request(f"http://127.0.0.1:{port}/p",data=json.dumps({"n":n,"sent":time.time()}).encode(),headers={"Content-Type":"application/json"})
+    try: urllib.request.urlopen(r,timeout=to).read(); return "ok"
+    except Exception as e: return type(e).__name__
+try:
+    print("normal",q("normal",3),flush=True)
+    for i in range(10):
+        os.kill(p.pid,signal.SIGSTOP); r=q(f"stopped{i}",0.5); time.sleep(.1); os.kill(p.pid,signal.SIGCONT); time.sleep(.4); print(r,flush=True)
+    print("normal",q("normal2",3),flush=True)
+finally: os.kill(p.pid,signal.SIGCONT); p.terminate()
+
+===== 5. 要求の頻度と、子プロセスの数ごとの待ちの見積もり: arr.py
+import re,glob,os,json,datetime as D,bisect
+from collections import Counter
+A=set()
+for f in glob.glob(os.path.expanduser('~/.local/state/project-index/logs/project-index.log*')):
+    for l in open(f,errors='replace'):
+        if 'executor=post_write' not in l: continue
+        m=re.search(r'slot_wait=([\d.]+) .*elapsed=([\d.]+)',l); t=D.datetime.fromisoformat(json.loads(l)['ts']).timestamp()
+        A.add((t-float(m[1])-float(m[2]),l))
+a=sorted(x[0] for x in A); print(D.datetime.fromtimestamp(a[0]),D.datetime.fromtimestamp(a[-1]),len(a))
+for w in(1,3): c=Counter(bisect.bisect_left(a,t+w)-i for i,t in enumerate(a)); print(w,'s max',max(c),sorted(c.items()))
+# 並ぶ要求を、処理時間 s・子プロセス n で処理したときの、待ちと処理の合計
+import heapq
+for s in(0.24,0.59,1.17):
+    for n in(1,2,3,4):
+        h=[0]*n; o=[]
+        for t in a:
+            b=max(t,heapq.heappop(h)); heapq.heappush(h,b+s); o.append(b+s-t)
+        o.sort(); print('svc',s,'n',n,'p99.9',round(o[int(len(o)*.999)],2),'max',round(o[-1],2),'>3s%',round(100*sum(x>3 for x in o)/len(o),3))
+
+===== 6. 実行中の要求の数の分布: run.py
+import re,glob,os
+from collections import Counter
+c=Counter()
+for f in glob.glob(os.path.expanduser('~/.local/state/project-index/logs/project-index.log*')):
+    for l in open(f,errors='replace'):
+        m=re.search(r'稼働中の記録（running=(\d+) waiting=(\d+)',l)
+        if m:c[int(m[1])]+=1
+n=sum(c.values());print('running dist',n,sorted(c.items()))
+
+===== 出力
+$ python proto.py {配信元}
+aituber files 9646 checked 435 {'update_row': 71, None: 355, 'add_row': 9} diff 0 [] new ms p50/p99/max [27.9, 255.7, 360.6] cpu max ms 139.9
+mindstella files 5623 checked 429 {'update_row': 157, None: 271, 'add_row': 1} diff 0 [] new ms p50/p99/max [5.4, 115.9, 149.5] cpu max ms 66.8
+dev-docs files 3668 checked 441 {None: 338, 'update_row': 103} diff 0 [] new ms p50/p99/max [4.6, 75.5, 99.0] cpu max ms 40.8
+voice-paste files 2500 checked 442 {None: 231, 'update_row': 207, 'add_row': 4} diff 0 [] new ms p50/p99/max [11.4, 97.7, 145.1] cpu max ms 37.1
+rule-inject files 1338 checked 436 {None: 281, 'update_row': 146, 'add_row': 9} diff 0 [] new ms p50/p99/max [2.9, 45.6, 63.5] cpu max ms 23.7
+mdmark files 6679 checked 411 {None: 235, 'update_row': 176} diff 0 [] new ms p50/p99/max [14.4, 462.1, 643.9] cpu max ms 312.9
+claude-balancer files 2919 checked 443 {None: 252, 'update_row': 158, 'add_row': 33} diff 0 [] new ms p50/p99/max [7.3, 82.9, 177.2] cpu max ms 36.0
+project-index files 3126 checked 441 {None: 321, 'update_row': 120} diff 0 [] new ms p50/p99/max [8.0, 85.1, 140.2] cpu max ms 44.2
+knowledge files 3140 checked 416 {None: 287, 'update_row': 129} diff 0 [] new ms p50/p99/max [4.6, 138.9, 180.2] cpu max ms 51.5
+gui-support files 2183 checked 443 {None: 276, 'update_row': 121, 'add_row': 46} diff 0 [] new ms p50/p99/max [5.2, 50.9, 69.5] cpu max ms 26.0
+ai-monitor files 18055 checked 438 {None: 350, 'update_row': 88} diff 0 [] new ms p50/p99/max [12.4, 335.2, 790.3] cpu max ms 194.3
+old update_row wall median/max 1.3102 1.5119 cpu 0.919 1.0345
+new update_row wall median/max 0.0278 0.0705 cpu 0.0189 0.035
+(20.06787109375, 18.3056640625, 19.5830078125) 8
+$ python gil2.py {計算のスレッドの数} {秒} src/ai_monitor/main.py [切り替えの間隔]（1・4 本は切り替えの間隔の引数を追加する前の同じ計測）
+burn 1 src/ai_monitor/main.py n 211 p50 0.089 p90 0.142 max 0.254 >3s 0
+burn 4 src/ai_monitor/main.py n 57 p50 0.336 p90 0.509 max 0.7 >3s 0
+burn 12 src/ai_monitor/main.py n 21 p50 1.247 p90 1.94 max 3.105 >3s 1
+burn 12 src/ai_monitor/main.py n 15 p50 1.672 p90 2.926 max 3.01 >3s 1 sw 0.005 burn/s 56876
+burn 12 src/ai_monitor/main.py n 20 p50 1.264 p90 1.879 max 3.478 >3s 1 sw 0.001 burn/s 61624
+$ python mp.py 25
+proc burn12 n 90 p50 0.236 p90 0.587 max 1.165 >3s 0 child rss MB 49
+$ python disc.py（RECV の列は、受信の直後・イベントループに 1 回戻した後・50ms 後の is_disconnected。late は壁時計の差）
+RECV normal late 0.01 False False False
+RECV stopped0..9 late 0.60〜0.61（stopped2 のみ -0.36。計測中に壁時計が戻った） False True True（10 回とも同じ）
+RECV normal2 late 0.0 False False False
+$ python arr.py
+2026-12-22 10:38:30.172071 2026-12-22 16:15:15.748819 3474
+1 s max 6 [(1, 2822), (2, 544), (3, 92), (4, 12), (5, 3), (6, 1)]
+3 s max 7 [(1, 1852), (2, 1070), (3, 394), (4, 110), (5, 40), (6, 7), (7, 1)]
+svc 0.24 n 1 p99.9 0.76 max 0.85 >3s% 0.0
+svc 0.24 n 2 p99.9 0.4 max 0.46 >3s% 0.0
+svc 0.24 n 3 p99.9 0.24 max 0.35 >3s% 0.0
+svc 0.24 n 4 p99.9 0.24 max 0.24 >3s% 0.0
+svc 0.59 n 1 p99.9 2.51 max 2.77 >3s% 0.0
+svc 0.59 n 2 p99.9 1.16 max 1.42 >3s% 0.0
+svc 0.59 n 3 p99.9 0.84 max 1.05 >3s% 0.0
+svc 0.59 n 4 p99.9 0.59 max 0.83 >3s% 0.0
+svc 1.17 n 1 p99.9 5.9 max 7.06 >3s% 2.792
+svc 1.17 n 2 p99.9 2.76 max 3.16 >3s% 0.086
+svc 1.17 n 3 p99.9 2.0 max 2.21 >3s% 0.0
+svc 1.17 n 4 p99.9 1.59 max 1.99 >3s% 0.0
+$ python run.py
+running dist 353 [(0, 60), (1, 60), (2, 34), (3, 36), (4, 29), (5, 17), (6, 15), (7, 16), (8, 14), (9, 10), (10, 14), (11, 11), (12, 37)]
