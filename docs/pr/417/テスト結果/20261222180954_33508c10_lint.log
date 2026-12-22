@@ -1,10 +1,7 @@
-lint（違反なし）: 4dbd36fc。TL-6 の全件実行
-$ ruff check . / ruff format --check . / basedpyright（ベースラインの写しへの書き出しとの比較） / complexipy src tests / lint-imports
-
+lint（違反なし）: 33508c10。TL-6 の全件実行。ruff は --no-cache を加え、型検査とそのほかを並行に実行した
+$ uv run ruff check --no-cache . ; uv run ruff format --no-cache --check . ; uv run complexipy src tests ; uv run lint-imports
 All checks passed!
 1091 files already formatted
-updated undefined with 873 errors (error count didn't change)
-0 errors, 0 warnings, 0 notes
 ──────────────────────────────── 🐙 complexipy ─────────────────────────────────
 src/project_index/__main__.py
     build_parser 0  ✅  PASSED  
@@ -574,7 +571,7 @@ src/project_index/features/post_write/judge_pool.py
     JudgePool::_exchange 3  ✅  PASSED  
     JudgePool::_request 3  ✅  PASSED  
     JudgePool::close 3  ✅  PASSED  
-    JudgePool::judge 3  ✅  PASSED  
+    JudgePool::judge 4  ✅  PASSED  
 
 src/project_index/features/post_write/judge_worker.py
     serve_tasks 3  ✅  PASSED  
@@ -3600,6 +3597,7 @@ tests/unit/project_index/features/post_write/test_judge_pool.py
     _entered 3  ✅  PASSED  
     _processes 3  ✅  PASSED  
     test_judge_pool_close 4  ✅  PASSED  
+    test_judge_pool_close_when_waiting 5  ✅  PASSED  
     test_judge_pool_judge_when_cancelled_while_waiting 6  ✅  PASSED  
 
 tests/unit/project_index/features/post_write/test_judge_worker.py
@@ -5364,5 +5362,9 @@ features の中の依存の向き KEPT
 integrations の独立 KEPT
 
 Contracts: 3 kept, 0 broken.
+lintA rc=0
 
-終了コード 0
+$ uv run basedpyright --writebaseline --baselinefile {ベースラインのコピー} ; diff -u .basedpyright/baseline.json {コピー}
+updated undefined with 873 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+lintB rc=0
