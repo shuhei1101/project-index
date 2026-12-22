@@ -6,9 +6,10 @@ from typing import TYPE_CHECKING
 
 from project_index.features.documents.pages import page_path
 from project_index.features.read.types import SearchItem, SearchResult
-from project_index.features.search.filters import match_words, normalize
+from project_index.features.search.filters import match_words
 from project_index.features.search.snippets import count_matches, snippet_lines
 from project_index.features.search.types import Condition
+from project_index.shared.match_text import normalize_text
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -31,7 +32,7 @@ def search_words(
     include_excluded: bool = False,
 ) -> SearchResult:
     """語を全て含む文書と一致した箇所を返す。"""
-    words = normalize(q).split()
+    words = normalize_text(q).split()
     flags = excluded if excluded is not None else [False] * len(documents)
     found = sorted(
         (

@@ -23,6 +23,7 @@ from project_index.features.search.hits import (
 )
 from project_index.features.search.items import BODY, MATCHES, ItemBuild, fit_page
 from project_index.features.search.load_targets import load_targets, per_source_counts
+from project_index.features.search.narrow import narrow_documents
 from project_index.features.search.ordering import group_counts, ordered_hits, random_seed
 from project_index.features.search.search_exclude import (
     exclusion_of,
@@ -47,6 +48,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from project_index.features.access.types import Target
+    from project_index.features.documents.parse_store import ParseStore
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import Document
     from project_index.features.search.fields import FieldType
@@ -124,11 +126,16 @@ def _hits(
     body_conditions: list[Condition],
     fields: dict[str, FieldType],
     today: date,
+    parses: ParseStore,
 ) -> list[Hit]:
     """条件に当たる文書を集める（`@matches` を使う呼び出しは本文の当たった行を数える）。"""
     counts_matches = MATCHES in request.fields or any(
         key.field == MATCHES for key in request.order_by or []
     )
+
+    def match(node: Condition | Group | None, document: Document) -> bool:
+        return match_filter(node, document, fields=fields, today=today)
+
     return [
         Hit(
             target,
@@ -137,8 +144,9 @@ def _hits(
             count_matches(document.body, body_conditions) if counts_matches else 0,
         )
         for index, target, documents in loaded
-        for document in documents
-        if match_filter(request.filter, document, fields=fields, today=today)
+        # 保存した文字列で候補を絞り、該当するかは条件の照合で判定する
+        for document in narrow_documents(request.filter, documents, parses, match)
+        if match(request.filter, document)
     ]
 
 
@@ -209,7 +217,10 @@ def search_docs(
     limit, max_chars = _bounded(request, notes)
     body_conditions = _body_conditions(request.filter)
     hits, excluded = _exclude(
-        request, _hits(request, loaded, body_conditions, fields, today), fields, today
+        request,
+        _hits(request, loaded, body_conditions, fields, today, store.caches.parses.store),
+        fields,
+        today,
     )
     if excluded:
         notes.append(excluded_note(excluded))

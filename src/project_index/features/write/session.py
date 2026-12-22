@@ -12,9 +12,8 @@ from project_index.features.access.types import Target
 from project_index.features.changes.compare import diff_lines
 from project_index.features.documents.field_paths import get_field
 from project_index.features.documents.field_write import set_field
-from project_index.features.documents.loader import (
-    documents_from_text,
-)
+from project_index.features.documents.loader import documents_from_text
+from project_index.features.documents.parse_reader import LOAD_WAIT_SEC
 from project_index.features.documents.store import DocumentStore
 from project_index.features.documents.types import Document
 from project_index.features.sources.types import (
@@ -236,6 +235,9 @@ class WriteSession:
         replace_files(pending)
         touched = [*bodies, *pending]
         self.store.invalidate(touched)
+        # 次の読み込みで解析し直さないよう、期限までの残りの時間の中で登録する
+        wait_sec = LOAD_WAIT_SEC if self.deadline is None else self.deadline.cap(LOAD_WAIT_SEC)
+        self.store.register(self.target, touched, wait_sec=wait_sec)
         return touched
 
 

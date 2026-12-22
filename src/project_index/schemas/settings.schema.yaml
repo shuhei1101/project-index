@@ -158,6 +158,14 @@ properties:
     examples:
       - 2
       - 0.5
+  parse_store_max_gb:
+    type: number
+    title: 解析結果の保存先の容量の上限
+    description: 解析結果の保存先（`{state_dir}/parse-store.sqlite3`）の大きさの上限（GB。1 GB = 1024^3 バイト）。
+    exclusiveMinimum: 0
+    examples:
+      - 5
+      - 0.5
   script_timeout_sec:
     type: integer
     title: スクリプトの制限時間

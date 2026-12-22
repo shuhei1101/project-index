@@ -4,9 +4,10 @@ import logging
 import sqlite3
 import stat
 from contextlib import closing
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
 from project_index.features.documents.parse_database import ParseDatabase, WaitBudget
 
 if TYPE_CHECKING:
@@ -29,16 +30,20 @@ def database(tmp_path: Path) -> ParseDatabase:
 def _pragma(database: ParseDatabase, name: str) -> object:
     """PRAGMA の値を返す。"""
     return database.read(
-        lambda connection, _: connection.execute(f"PRAGMA {name}").fetchone()[0], None
+        lambda connection, _: cast(
+            "tuple[object]", connection.execute(f"PRAGMA {name}").fetchone()
+        )[0],
+        None,
     )
 
 
 def _count(database: ParseDatabase, table: str) -> int:
     """テーブルの行の数を返す。"""
     return database.read(
-        lambda connection, _: int(
-            connection.execute(f"SELECT count(*) FROM {table}").fetchone()[0]  # noqa: S608
-        ),
+        lambda connection, _: cast(
+            "tuple[int]",
+            connection.execute(f"SELECT count(*) FROM {table}").fetchone(),  # noqa: S608
+        )[0],
         -1,
     )
 

@@ -6,7 +6,8 @@ import difflib
 import unicodedata
 from typing import TYPE_CHECKING
 
-from project_index.features.search.filters import compile_regex, normalize
+from project_index.features.search.filters import compile_regex
+from project_index.shared.match_text import normalize_text
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
@@ -113,4 +114,4 @@ def count_occurrences(text: str, query: ContainsQuery) -> int:
         return len(list(pattern.finditer(target)))
     if query.case_sensitive:
         return text.count(query.value)
-    return normalize(text).count(normalize(query.value))
+    return normalize_text(text).count(normalize_text(query.value))

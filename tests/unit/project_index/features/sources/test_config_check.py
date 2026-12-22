@@ -811,7 +811,9 @@ def _violations(root: Path, *schemas: str) -> list[Violation]:
         {"id": f"row-{index}", "paths": [f"docs/{index}/*.yaml"], "schema": schema}
         for index, schema in enumerate(schemas)
     ]
-    return validate_source_config(_config_value(documents=rows), root=root)
+    return validate_source_config(
+        _config_value(documents=rows), root=root, exclusion_check=search_exclude_violations
+    )
 
 
 def _forget(monkeypatch: pytest.MonkeyPatch) -> None:

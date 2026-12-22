@@ -129,6 +129,8 @@ notes:
     | [parse_reader.py](id:MOD-422-7) | 保持している解析結果・保存した解析結果・ファイルの解析の順の読み込みと、読み込みの記録 |
     | [file_contents.py](id:MOD-422-8) | 作業ツリーのファイルか commit の blob の、内容の SHA と内容の取得 |
     | [parse_store.py](id:MOD-422-4) | 解析結果の行の取得・保存・照合 |
+    | [parse_rows.py](id:MOD-422-10) | 解析結果の保存先の行の値の作成・復元と、行を扱う SQL |
+    | [load_results.py](id:MOD-422-11) | 集めた文書からの、ID の重なりの除外と読み込みの結果の組み立て |
     | [parse_database.py](id:MOD-422-3) | 解析結果の保存先のファイルの作成・再作成・接続・ロックの待ち・縮小 |
     | [parse_upkeep.py](id:MOD-422-5) | 解析結果の保存先の、間隔ごとの保存・更新・容量の確認 |
 

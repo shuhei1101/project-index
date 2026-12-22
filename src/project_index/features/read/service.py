@@ -153,7 +153,7 @@ def list_documents(
 ) -> DocumentListResponse:
     """読み取りの場所の文書の ID・パス・種類・メタデータ・バージョンを、`documents[]` の行の順に返す。"""
     # 文書の一覧はリビジョンを書き出さずに commit の blob から読む
-    loaded = store.load(target, from_blobs=True)
+    loaded = store.load(target)
     rows = target.source.config.documents
     order = {row.id: index for index, row in enumerate(rows)}
     # 種類の表示名は、ref によらず配信中の配信元の設定の行を参照する
@@ -226,7 +226,7 @@ def get_document(
     document = store.find_page(target, path, doc_id=doc_id)
     # 文書が無い: YAML を読めなかったファイルなら読めなかった位置を返し、それも無ければ 404
     if document is None:
-        broken = _unreadable(store.load(target, from_blobs=True).problems, path)
+        broken = _unreadable(store.load(target).problems, path)
         if broken is None:
             raise DocumentNotFoundError(message=f"文書がありません: {path}", missing=[path])
         return DocumentValueResponse(

@@ -6,13 +6,13 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 import pytest
+
 from project_index.features.documents.parse_build import build_documents, parse_text
 from project_index.features.documents.parse_database import ParseDatabase, WaitBudget
 from project_index.features.documents.parse_store import ParseStore
 from project_index.features.documents.parsed import ParsedBody, ParsedFileKey
-from project_index.features.search.narrow import narrow_documents
-
 from project_index.features.search.filters import match_filter
+from project_index.features.search.narrow import narrow_documents
 from project_index.features.search.types import Condition, Group
 from project_index.features.sources.types import DocumentTable
 
@@ -21,7 +21,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.documents.parsed import RowRef
-
     from project_index.features.documents.types import Document
 
 TODAY = date(2026, 12, 23)
@@ -72,8 +71,8 @@ def _build(values: Sequence[str]) -> tuple[list[Document], Callable[[ParseStore]
     text = "items:\n" + "".join(f"- {value}\n" for value in values)
     key = ParsedFileKey(source_id="s", path="items.yaml", content_sha=text, table_hash="items")
     file = parse_text(text, key, ITEMS)
-    no_body: Callable[[str], ParsedBody | None] = {}.get
-    documents, _ = build_documents(file, ITEMS, no_body)
+    bodies: dict[str, ParsedBody] = {}
+    documents, _ = build_documents(file, ITEMS, bodies.get)
 
     def save(store: ParseStore) -> None:
         assert store.save([file], [], WaitBudget(1)) == "done"

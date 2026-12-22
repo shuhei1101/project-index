@@ -18,6 +18,7 @@ import uvicorn
 
 from project_index import main as main_module
 from project_index.features.access.types import Target
+from project_index.features.documents.parse_upkeep import ParseUpkeep
 from project_index.main import (
     PortInUseError,
     build_handlers,
@@ -572,6 +573,19 @@ def _recording_budget_start(handlers: Handlers) -> list[bool]:
     return starts
 
 
+@pytest.fixture(autouse=True)
+def upkeep_starts(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
+    """解析結果の保存先の手入れの開始を、スレッドを起こさない記録に差し替える（検査中かの関数の結果を記録する）。"""
+    starts: list[bool] = []
+
+    def start(_self: ParseUpkeep, busy: Callable[[], bool]) -> threading.Thread:
+        starts.append(busy())
+        return threading.Thread()
+
+    monkeypatch.setattr(ParseUpkeep, "start", start)
+    return starts
+
+
 def test_start_loading(
     tmp_path: Path,
     write_files: Callable[[Path, dict[str, str]], None],
@@ -579,6 +593,7 @@ def test_start_loading(
     make_terminal_config: Callable[..., TerminalConfig],
     make_entry: Callable[..., SourceEntry],
     capsys: pytest.CaptureFixture[str],
+    upkeep_starts: list[bool],
 ) -> None:
     """裏で配信元を読み ID を出す（正常系）。"""
     # 準備
@@ -599,6 +614,8 @@ def test_start_loading(
     assert "sample" in capsys.readouterr().out.splitlines()
     # 補正は、検査を始める前に 1 回始まる
     assert starts == [True]
+    # 保存先の手入れも 1 回始まる
+    assert len(upkeep_starts) == 1
 
 
 def test_start_loading_when_failed(

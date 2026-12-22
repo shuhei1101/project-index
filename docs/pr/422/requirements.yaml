@@ -456,6 +456,18 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T16:53:57.258140+00:00'
+  - page: docs/module/MOD-422-10.py.yaml
+    new: true
+    change: 解析結果の保存先の行の値と SQL を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:33.609181+00:00'
+  - page: docs/module/MOD-422-11.py.yaml
+    new: true
+    change: 読み込みの結果の組み立てを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:33.609181+00:00'
 scope_out:
   - item: Rust などへの書き直し
     reason: Issue で見送りと決めている。同じ内容を何度も解析する構造を修正すれば、重い処理は C で実装された SQLite に任せられる

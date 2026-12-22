@@ -1,11 +1,10 @@
 from __future__ import annotations
 
 import time
-from typing import TYPE_CHECKING
-
-from project_index.features.documents.file_contents import WorktreeContents, decode_text
+from typing import TYPE_CHECKING, cast
 
 from project_index.features.documents import file_contents as file_contents_module
+from project_index.features.documents.file_contents import WorktreeContents, decode_text
 from project_index.shared.hashing import blob_sha
 
 if TYPE_CHECKING:
@@ -18,7 +17,7 @@ if TYPE_CHECKING:
 def _recording(monkeypatch: pytest.MonkeyPatch, name: str) -> list[str]:
     """`WorktreeContents` のメソッドを包んで呼ばれたパスを記録し、その並びを返す。"""
     calls: list[str] = []
-    real = getattr(WorktreeContents, name)
+    real = cast("Callable[[WorktreeContents, str], bytes | None]", getattr(WorktreeContents, name))
 
     def recording(self: WorktreeContents, path: str) -> bytes | None:
         calls.append(path)

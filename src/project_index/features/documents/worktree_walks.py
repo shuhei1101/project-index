@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import os
 import threading
 import time
@@ -17,6 +16,7 @@ from project_index.features.documents.cache_ledger import (
 from project_index.features.documents.file_cache import table_hash
 from project_index.features.documents.indexable import walk_tree
 from project_index.features.documents.loader import collect_files
+from project_index.features.documents.parse_reader import log_load
 from project_index.shared.lru import LruDict
 from project_index.shared.runtime import current_record
 
@@ -27,8 +27,6 @@ if TYPE_CHECKING:
     from project_index.features.documents.cache_ledger import CacheLedger
     from project_index.features.documents.types import LoadResult
     from project_index.features.sources.types import DocumentTable
-
-logger = logging.getLogger(__name__)
 
 # 保持するワークツリーのたどった結果の数（超えたら最も前に使用したものから捨てる）
 WORKTREE_KEEP = 20
@@ -167,13 +165,8 @@ class WorktreeWalks:
                 self._worktree_locks.pop(dropped, None)
                 self.ledger.set_extra(dropped_walk.unit, entries=0, size=0)
             self._record_size(walk)
-        if cold:
-            logger.info(
-                "ワークツリーを読み込んだ（%s・%s・%.1f 秒）",
-                source_id,
-                root,
-                time.monotonic() - started,
-            )
+        seconds = time.monotonic() - started
+        log_load("worktree", source_id, str(root), result.counts, seconds, first=cold)
         return result
 
 

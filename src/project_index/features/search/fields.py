@@ -16,6 +16,7 @@ from project_index.features.documents.fields import (
 )
 from project_index.features.search.types import Heading
 from project_index.shared.errors import InvalidArgumentError
+from project_index.shared.match_text import string_leaves
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
@@ -38,17 +39,6 @@ DEFS_REF_PREFIX = "#/$defs/"
 type FieldType = Literal["string", "number", "boolean", "array", "object", "date"]
 # 行の metadata の対応付けを指定しないときの空の対応
 NO_COLUMNS: Mapping[str, str] = MappingProxyType({})
-
-
-def _leaves(value: object) -> list[str]:
-    """入れ子の値から文字列の葉を集める。"""
-    if isinstance(value, str):
-        return [value]
-    if is_dict(value):
-        return [leaf for item in value.values() for leaf in _leaves(item)]
-    if is_list(value):
-        return [leaf for item in value for leaf in _leaves(item)]
-    return []
 
 
 def heading_lines(lines: Sequence[str]) -> list[Heading]:
@@ -89,7 +79,7 @@ _COMPUTED: dict[str, Callable[[Document], object]] = {
     "created": lambda document: document.created,
     "updated": lambda document: document.updated,
     "body": lambda document: document.body,
-    "*": lambda document: [*_leaves(document.data), document.body],
+    "*": lambda document: [*string_leaves(document.data), document.body],
     "@chars": lambda document: len(document.body),
     "@path": _path,
     "@matches": lambda _: None,

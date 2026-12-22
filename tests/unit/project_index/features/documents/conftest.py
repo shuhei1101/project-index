@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
 from project_index.features.documents.parse_build import parse_text
 from project_index.features.documents.parse_database import ParseDatabase
 from project_index.features.documents.parse_store import ParseStore
 from project_index.features.documents.parsed import ParsedFile, ParsedFileKey
-
 from project_index.features.sources.types import DocumentTable
 from project_index.shared.hashing import blob_sha
 
@@ -64,8 +64,9 @@ def make_parsed() -> Callable[..., ParsedFile]:
 def count_rows(store: ParseStore, table: Table) -> int:
     """保存先のテーブルの行の数を返す。"""
     return store.database.read(
-        lambda connection, _: int(
-            connection.execute(f"SELECT count(*) FROM {table}").fetchone()[0]  # noqa: S608
-        ),
+        lambda connection, _: cast(
+            "tuple[int]",
+            connection.execute(f"SELECT count(*) FROM {table}").fetchone(),  # noqa: S608
+        )[0],
         -1,
     )

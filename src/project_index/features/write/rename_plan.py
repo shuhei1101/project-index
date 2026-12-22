@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from project_index.features.documents.field_paths import get_field
 from project_index.features.documents.field_write import set_field
-from project_index.features.documents.loader import (
+from project_index.features.documents.parse_build import (
     resolve_body_path,
 )
 from project_index.features.write.placement import (

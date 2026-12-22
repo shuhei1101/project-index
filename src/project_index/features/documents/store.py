@@ -5,20 +5,25 @@ from __future__ import annotations
 import functools
 import logging
 import sys
+import time
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.document_caches import DocumentCaches
 from project_index.features.documents.file_cache import table_hash
+from project_index.features.documents.file_contents import WorktreeContents
 from project_index.features.documents.indexable import walk_files
+from project_index.features.documents.load_results import to_result
 from project_index.features.documents.pages import find_page, not_found_error
+from project_index.features.documents.parse_database import WaitBudget
+from project_index.features.documents.parse_reader import ReadItem, log_load
+from project_index.features.documents.parsed import LoadCounts
 from project_index.features.documents.revision_pages import find_revision_page
 from project_index.features.documents.schema import records_item_schema
 from project_index.features.documents.sqlite_documents import (
     sqlite_row_documents,
     with_sqlite_rows,
 )
-from project_index.features.documents.types import Document, LoadProblem, LoadResult
 from project_index.features.history.query import commit_date, resolve_ref
 from project_index.features.sources.config_rows import columns_schema
 from project_index.shared.background import BackgroundGate
@@ -29,8 +34,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.access.types import Target
-    from project_index.features.documents.file_cache import FileKey
+    from project_index.features.documents.parse_store import ParseStore
     from project_index.features.documents.revision_loads import RevisionLoad
+    from project_index.features.documents.types import Document, LoadProblem, LoadResult
     from project_index.features.history.blob import BlobReader
     from project_index.features.history.snapshot import SnapshotStore
     from project_index.features.sources.types import DocumentTable
@@ -48,11 +54,20 @@ class DocumentStore:
         *,
         gate: BackgroundGate | None = None,
         cache_max_bytes: int = sys.maxsize,
+        parse_store: ParseStore | None = None,
+        parse_store_max_bytes: int = sys.maxsize,
     ) -> None:
         self.snapshots = snapshots
         # 裏の検査が読むとき、要求の応答中はファイル 1 件ごとに休ませる関所
         self.gate = gate if gate is not None else BackgroundGate()
-        self.caches = DocumentCaches(self.gate, max_bytes=cache_max_bytes)
+        self.caches = DocumentCaches(
+            self.gate,
+            max_bytes=cache_max_bytes,
+            parse_store=parse_store,
+            parse_store_max_bytes=parse_store_max_bytes,
+        )
+        # 読み込みを記録した (配信元の ID, 読むフォルダ)。初めての読み込みかの判定に使用する
+        self._seen_folders: set[tuple[str, Path]] = set()
 
     def read_root(self, target: Target) -> Path:
         """読むフォルダを決める（`ref` があればリビジョンを書き出す）。"""
@@ -105,13 +120,12 @@ class DocumentStore:
         *,
         kinds: Sequence[str] | None = None,
         files: Sequence[str] | None = None,
-        from_blobs: bool = False,
     ) -> LoadResult:
         """読む場所の文書を、文書の行ごとに集めて返却する。
 
         `files` は呼び出し元が読むフォルダを `walk_files` でたどったパス。
         無ければここで 1 回だけたどり、行ごとにたどり直さない。
-        `from_blobs` は、`ref` のある読む場所を書き出さずに commit の blob から読む（`files` を渡したときは使わない）。
+        `ref` のある読む場所は、状態のフォルダへ書き出さずに commit の blob から読む。
         """
         revision = None if target.ref is None else self._commit_of(target)
         all_tables = self._tables(target, kinds)
@@ -120,11 +134,11 @@ class DocumentStore:
         sqlite_tables = [table for table in all_tables if table.sqlite is not None]
         # リビジョンを丸ごと読む: 同じ commit と行の定義の読み込みの結果があれば照合せずに返す
         if revision is not None and files is None:
-            result = self._revision_load_of(target, revision, tables, from_blobs=from_blobs).result
+            result = self._revision_load_of(target, revision, tables).result
+        elif revision is not None:
+            result = self._load_revision(target, tables, revision, files)
         else:
-            result = self._load_uncached(
-                target, tables, revision, files=files, from_blobs=from_blobs
-            )
+            result = self._load_worktree(target, tables, files)
         if sqlite_tables:
             result = with_sqlite_rows(self.caches.sqlite_rows, target.source, result, sqlite_tables)
         self.caches.use(target)
@@ -212,6 +226,31 @@ class DocumentStore:
         """書き込んだファイルのキャッシュを捨てる。"""
         self.caches.invalidate(set(paths))
 
+    def register(self, target: Target, paths: Sequence[Path], *, wait_sec: float) -> None:
+        """書き込んだファイルを読み直して解析し、解析結果を保存先に登録する（例外は呼び出し元に送らない）。"""
+        root = target.base
+        try:
+            # 削除したファイル・配信元の外のファイルは登録しない
+            files = [path for path in paths if path.is_relative_to(root) and path.is_file()]
+            relatives = [path.relative_to(root).as_posix() for path in files]
+            items = [
+                ReadItem(relative, table, table_hash(table))
+                for table in self._tables(target, None)
+                for relative in relatives
+                if table.sqlite is None and table.matches(relative)
+            ]
+            if items:
+                self.caches.parses.read(
+                    items,
+                    WorktreeContents(root, use_index=False),
+                    source_id=target.source.id,
+                    wait=WaitBudget(wait_sec),
+                    defer=False,
+                )
+        except Exception:
+            # ファイルの書き込みは終わっているため、登録の失敗で書き込みを失敗にしない
+            logger.exception("書き込んだファイルの解析結果を登録できなかった")
+
     def clear(self) -> None:
         """全てのキャッシュを捨てる。"""
         self.caches.clear()
@@ -253,7 +292,7 @@ class DocumentStore:
         if found is not None:
             return found
         # 候補に無い: 全文書を blob から読み込んで、文書が無いことを確かめる
-        loaded = self._revision_load_of(target, commit, tables, from_blobs=True)
+        loaded = self._revision_load_of(target, commit, tables)
         return loaded.find_page(page, doc_id=doc_id)
 
     def _commit_of(self, target: Target) -> str:
@@ -282,115 +321,79 @@ class DocumentStore:
         return [row for row in source.config.documents if row.enabled]
 
     def _revision_load_of(
-        self,
-        target: Target,
-        revision: str,
-        tables: list[DocumentTable],
-        *,
-        from_blobs: bool = False,
+        self, target: Target, revision: str, tables: list[DocumentTable]
     ) -> RevisionLoad:
         """リビジョンの読み込みの結果を、保持したものから返却し、無ければ読み込んで保持する。"""
         source = target.source
         return self.caches.revision_loads.get(
             (source.repo_root or source.root, source.id),
             (revision, tuple(table_hash(table) for table in tables)),
-            lambda: self._load_uncached(
-                target, tables, revision, files=None, from_blobs=from_blobs
-            ),
+            lambda: self._load_revision(target, tables, revision, None),
         )
 
-    def _load_uncached(
+    def _load_revision(
         self,
         target: Target,
         tables: list[DocumentTable],
-        revision: str | None,
-        *,
+        revision: str,
         files: Sequence[str] | None,
-        from_blobs: bool,
     ) -> LoadResult:
-        """読む場所の文書を、保持した結果を使わずに文書の行ごとに集める。"""
-        # 書き出さずに読む: commit のファイルの一覧から、たどるパスを選んで blob を読む
-        if revision is not None and from_blobs and files is None:
-            source = target.source
-            reader = self.caches.revisions.blob_reader(source.repo_root or source.root)
-            commit_files = self.caches.revisions.commit_files(source, revision)
-            return self._load_walked(
-                target, source.root, tables, revision, commit_files, reader=reader
-            )
-        root = target.base if revision is None else self._revision_root(target, revision)
+        """リビジョンの文書を、書き出さずに commit の blob から文書の行ごとに集める。"""
+        started = time.monotonic()
+        source = target.source
+        cache = self.caches.revisions
+        dates = self.caches.dates.dates(target, revision)
+        listed = cache.commit_files(source, revision) if files is None else files
+        documents: list[Document] = []
+        problems: list[LoadProblem] = []
+        counts = LoadCounts()
+        for table in tables:
+            found, issues, loaded = cache.load_table(source, table, dates, listed, revision)
+            documents.extend(found)
+            problems.extend(issues)
+            counts.add(loaded)
+        seconds = time.monotonic() - started
+        log_load("revision", source.id, revision, counts, seconds, first=not documents)
+        return to_result(source.id, documents, problems, counts)
+
+    def _load_worktree(
+        self, target: Target, tables: list[DocumentTable], files: Sequence[str] | None
+    ) -> LoadResult:
+        """作業ツリーの文書を集める。"""
         # ワークツリーを読む: ワークツリーごとの排他の中で、たどった結果を使い回す
-        if revision is None and target.worktree is not None and files is None:
+        if target.worktree is not None and files is None:
             return self.caches.worktree_walks.load(
                 target.source.id,
-                root,
+                target.base,
                 tables,
-                functools.partial(self._load_walked, target, root, tables, None),
+                functools.partial(self._load_walked, target, tables),
             )
-        return self._load_walked(target, root, tables, revision, files)
+        started = time.monotonic()
+        root = target.base
+        result = self._load_walked(
+            target, tables, list(walk_files(root)) if files is None else files
+        )
+        place = "folder" if target.worktree is None else "worktree"
+        folder = (target.source.id, root)
+        first = place == "folder" and folder not in self._seen_folders
+        if first:
+            self._seen_folders.add(folder)
+        seconds = time.monotonic() - started
+        log_load(place, target.source.id, str(root), result.counts, seconds, first=first)
+        return result
 
     def _load_walked(
         self,
         target: Target,
-        root: Path,
         tables: list[DocumentTable],
-        revision: str | None,
-        files: Sequence[str] | None,
+        files: Sequence[str],
         collected: dict[str, list[str]] | None = None,
-        *,
-        reader: BlobReader | None = None,
     ) -> LoadResult:
-        """読むフォルダのファイルから、文書の行ごとに文書を集める（`reader` があれば commit の blob から読む）。"""
-        dates = self.caches.dates.dates(target, revision)
-        walked = list(walk_files(root)) if files is None else files
-        documents: list[Document] = []
-        problems: list[LoadProblem] = []
-        kind_ids = {table.id for table in tables}
-        seen_keys: set[FileKey] = set()
-        for table in tables:
-            if revision is None:
-                found, issues, seen = self.caches.files.load_table(
-                    root,
-                    table,
-                    target.source.id,
-                    dates,
-                    walked,
-                    None if collected is None else collected[table.id],
-                )
-                seen_keys |= seen
-            else:
-                found, issues = self.caches.revisions.load_table(
-                    target.source, root, table, dates, walked, revision, reader
-                )
-            documents.extend(found)
-            problems.extend(issues)
+        """たどった作業ツリーのファイルから、文書の行の文書を集める。"""
+        root = target.base
+        source_id = target.source.id
+        dates = self.caches.dates.dates(target, None)
+        loaded = self.caches.files.load_tables(root, tables, source_id, dates, files, collected)
         # 削除されたファイルのキャッシュを捨てる
-        self.caches.files.discard(root, kind_ids, seen_keys)
-        duplicates: list[Document] = []
-        unique = _unique(documents, problems, duplicates)
-        problems.sort(key=lambda problem: problem.path)
-        for problem in problems:
-            logger.debug("%s: %s: %s", target.source.id, problem.path, problem.reason)
-        return LoadResult(documents=unique, problems=problems, duplicates=duplicates)
-
-
-def _unique(
-    documents: list[Document], problems: list[LoadProblem], duplicates: list[Document]
-) -> list[Document]:
-    """ID が先の文書と重なる文書を除き、重なりを `problems` に、除いた文書を `duplicates` に足す。"""
-    first: dict[str, Document] = {}
-    unique: list[Document] = []
-    for document in documents:
-        earlier = first.get(document.id)
-        if earlier is None:
-            first[document.id] = document
-            unique.append(document)
-            continue
-        problems.append(
-            LoadProblem(
-                path=document.path,
-                reason="duplicate_id",
-                detail=f"ID {document.id} は先の文書（{earlier.path}）と重なります",
-            )
-        )
-        duplicates.append(document)
-    return unique
+        self.caches.files.discard(root, {table.id for table in tables}, loaded.seen)
+        return to_result(source_id, loaded.documents, loaded.problems, loaded.counts)

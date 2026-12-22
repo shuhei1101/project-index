@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+
 from project_index.features.documents.parse_database import ParseDatabase
 from project_index.features.documents.parse_store import ParseStore
-
 from project_index.features.documents.store import DocumentStore
 from project_index.features.documents.types import LoadResult
 from project_index.features.history.snapshot import SnapshotStore
@@ -1022,5 +1022,5 @@ def test_search_docs_when_narrowed(tmp_path: Path, make_env: Callable[..., Searc
     # 検証
     assert narrowed.total_count == 2
     assert narrowed.total_count == plain.total_count
-    assert narrowed.documents == plain.documents
+    assert narrowed.items == plain.items
     assert narrowed.notes == plain.notes

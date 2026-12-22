@@ -10,10 +10,10 @@ from project_index.features.documents.field_paths import (
     field_arrays,
     get_field,
 )
-from project_index.features.documents.loader import (
+from project_index.features.documents.pages import not_found_error
+from project_index.features.documents.parse_build import (
     resolve_body_path,
 )
-from project_index.features.documents.pages import not_found_error
 from project_index.features.documents.types import Document
 from project_index.features.write.types import (
     DeleteRequest,

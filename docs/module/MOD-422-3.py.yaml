@@ -98,7 +98,7 @@ classes:
           2. ファイルが無ければ、権限 600 で作成し、`auto_vacuum=INCREMENTAL`・`journal_mode=WAL` を設定して `STORE_SCHEMA` のテーブルを作成し、`meta` に『形式の番号』を保存する
           3. ファイルがあれば、`meta` を読み、『形式の番号』と比べる
              - 違う値がある場合、`version` の理由で再作成する（下の「再作成」）
-             - SQLite として開けない・`meta` が無い場合、`broken` の理由で再作成する
+             - SQLite でない・破損している・`meta` が無い場合、`broken` の理由で再作成する。ロックや権限など、ほかの理由で開けない場合は、削除せずに手順 4 に進む
           4. 作成と再作成の `OSError`・`sqlite3.Error` は、『警告』を呼び、使用できない状態にする
 
           再作成: `_guard` の中で、`path` と、末尾に `-wal`・`-shm` を付けたファイルを削除し、`generation` を 1 増やして手順 2 を行う。フォルダなど、通常のファイルでないものは削除しない（作成に失敗する）。`解析結果の保存先を再作成した` を、[起動](id:IF-15) の制約「解析結果のログの書式」のとおり残す
@@ -179,10 +179,10 @@ classes:
         args:
           - name: run
             title: 書き込む関数
-            type: Callable[[sqlite3.Connection, int], None]
+            type: Callable[[sqlite3.Connection, int], object]
             required: true
             passing: positional
-            description: 接続と世代を受け取る関数
+            description: 接続と世代を受け取る関数。返却した値は使用しない
           - name: wait
             title: 残り時間
             type: WaitBudget

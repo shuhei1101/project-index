@@ -166,7 +166,7 @@ classes:
              - `target.worktree` があり `target.ref` と `files` が `None` の場合、`caches.worktree_walks.load` に任せる。文書を読む関数には、下の `target.ref` が `None` の場合の読み込みと手順 6 を指定する
              - `target.ref` が `None` の場合、`caches.files.load_tables` で全ての行を 1 回で読み、`caches.files.discard(読むフォルダ, 読んだ行の ID の集合, 該当したキー)` を呼ぶ
              - `target.ref` がある場合、行ごとに `caches.revisions.load_table` で読む
-          6. 行の順に文書を並べ、先に現れた ID を残して、後に現れた同じ ID の文書を `duplicate_id` にする（`detail` に ID と先の文書のファイル）。除外した文書は `duplicates` に行の順で入れ、件数を `counts` に入れる
+          6. 行の順に文書を並べ、先に現れた ID を残して、後に現れた同じ ID の文書を `duplicate_id` にする（`detail` に ID と先の文書のファイル）。除外した文書は `duplicates` に行の順で入れ、件数を `counts` に入れる（[読み込みの結果の組み立て](id:MOD-422-11#functions[to_result])）
              - 作業ツリー（`folder`）とリビジョン（`revision`）の読み込みは、[読み込みの記録](id:MOD-422-7#functions[log_load]) を呼ぶ。`first` は、`folder` はそのフォルダの初めての読み込み、`revision` は文書が 0 件の場合に `True` にする。ワークツリーは `caches.worktree_walks.load` が記録する
           7. `sqlite` を持つ行があれば、`with_sqlite_rows(caches.sqlite_rows, source, 結果, その行)` で SQLite の表の行の文書をつなぐ
           8. 結果を返却する前に、読んだ文書の単位（`target.ref` があれば `revision`、無ければ `worktree`）を、[使用の記録と上限の判定](id:MOD-405-4#classes[DocumentCaches].methods[use]) で最後に使用したものにし、上限を超えていれば破棄する。手順 1 の保持した結果を返却する場合も同じ。日時と SQLite の表の行は、手順 3・7 のキャッシュが先に使用を記録するため、文書が最後に使用したものになる
@@ -285,7 +285,7 @@ classes:
             summary: 裏の処理のスレッドでは、要求の応答中はファイルごとに休む
             condition: 文書 3 件の配信元を、関所の `foreground` の中で、別のスレッドの `background` の中と、要求のスレッド（`background` の外）で 1 回ずつ読む（それぞれ別のストア）
             mock: 関所の休み（偽物。呼ばれた回数を数える）
-            expected: 裏の処理のスレッドの読み込みで休みが 3 回、要求のスレッドの読み込みで 0 回呼ばれ、どちらも文書 3 件を返す
+            expected: 裏の処理のスレッドの読み込みで休みがファイルの件数の 3 回以上（照合・取得・解析・保存のそれぞれの後）、要求のスレッドの読み込みで 0 回呼ばれ、どちらも文書 3 件を返す
           - name: test_document_store_load_when_table_changed
             case: 正常
             summary: 行の定義が変わると再読み込みする

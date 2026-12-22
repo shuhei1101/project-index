@@ -160,6 +160,8 @@ class TerminalConfig(BaseModel):
     snapshot_keep: int = 20
     # 文書のキャッシュ全体が使用するメモリの上限（GB。1 GB = 1024^3 バイト）
     cache_max_gb: float = 2
+    # 解析結果の保存先の容量の上限（GB。1 GB = 1024^3 バイト）
+    parse_store_max_gb: float = 5
     script_timeout_sec: int = 30
     # 書き込み・削除で、要求を受けてからファイルを書き換え始めてよい上限（秒）
     write_deadline_sec: int = 32

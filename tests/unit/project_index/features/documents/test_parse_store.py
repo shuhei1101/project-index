@@ -5,12 +5,12 @@ import pickle
 import sqlite3
 from contextlib import closing
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 import pytest
+
 from project_index.features.documents.parse_database import ParseDatabase, WaitBudget
 from project_index.features.documents.parsed import ParsedBody
-
 from project_index.shared.hashing import blob_sha
 from tests.unit.project_index.features.documents.conftest import ITEMS, NOTES, count_rows
 
@@ -262,12 +262,13 @@ def test_parse_store_delete_oldest(aged_store: tuple[ParseStore, list[ParsedBody
     # 実行
     deleted = store.delete_oldest(500_000)
     # 検証
-    remaining = store.database.read(
-        lambda connection, _: [
-            int(row[0]) for row in connection.execute("SELECT id FROM parsed_bodies ORDER BY id")
-        ],
+    found = store.database.read(
+        lambda connection, _: cast(
+            "list[tuple[int]]", connection.execute("SELECT id FROM parsed_bodies").fetchall()
+        ),
         [],
     )
+    remaining = [row[0] for row in found]
     assert deleted > 0
     assert store.database.file_bytes() <= 500_000
     assert rows[-1] in remaining

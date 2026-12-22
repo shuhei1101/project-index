@@ -135,6 +135,7 @@ def run_serve(args: argparse.Namespace) -> int:
         handlers.restart.attach(server)
         server.run()
         handlers.store.caches.budget.stop()
+        handlers.store.caches.upkeep.stop()
         if not server.started:
             # 確かめた後に他のプロセスがポートを取った
             _report_port(terminal.bind, port)
@@ -172,6 +173,8 @@ def start_loading(handlers: Handlers) -> threading.Thread:
                 checks=handlers.checks,
                 snapshots=handlers.snapshots,
             )
+            # 保存先の手入れは、起動時の裏の検査の終了を待ってから始める
+            handlers.store.caches.upkeep.start(lambda: handlers.checks.checking)
             for source in handlers.registry.docs_served():
                 # 組み込みの配信元は、端末の設定の行と見分けられるように印を付ける
                 print(f"{source.id}（組み込み）" if source.builtin else source.id, flush=True)
@@ -199,9 +202,12 @@ def check_port(bind: str, port: int) -> None:
 def build_handlers(terminal: TerminalConfig, settings: Settings) -> Handlers:
     """端末の設定から部品を 1 回だけ作り、配線済みの関数にする（配信元は読まない）。"""
     from project_index.features.convert.service import ConvertService
+    from project_index.features.documents.parse_database import ParseDatabase
+    from project_index.features.documents.parse_store import ParseStore
     from project_index.features.documents.store import DocumentStore
     from project_index.features.history.snapshot import SnapshotStore
     from project_index.features.seen.store import SeenStore
+    from project_index.features.sources.row_check import seed_schema_results
     from project_index.features.validation.service import DocumentChecker
     from project_index.features.write.locks import RepositoryLocks, SourceLocks, WriteGates
 
@@ -223,8 +229,18 @@ def build_handlers(terminal: TerminalConfig, settings: Settings) -> Handlers:
         retention_days=terminal.snapshot_retention_days,
         gate=gate,
     )
+    # 保存先を開けなくても、解析結果を保存せずに配信する
+    database = ParseDatabase(state_dir / "parse-store.sqlite3")
+    database.open()
+    parse_store = ParseStore(database)
+    # 前の起動までに検査したスキーマは検査しない
+    seed_schema_results(parse_store.schema_results())
     store = DocumentStore(
-        snapshots, gate=gate, cache_max_bytes=int(terminal.cache_max_gb * _BYTES_PER_GB)
+        snapshots,
+        gate=gate,
+        cache_max_bytes=int(terminal.cache_max_gb * _BYTES_PER_GB),
+        parse_store=parse_store,
+        parse_store_max_bytes=int(terminal.parse_store_max_gb * _BYTES_PER_GB),
     )
     converter = ConvertService(state_dir / "converted", store, terminal.script_timeout_sec)
     seen = SeenStore(state_dir / "seen.sqlite3", terminal.seen_retention_days)

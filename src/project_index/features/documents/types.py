@@ -6,10 +6,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
+from project_index.features.documents.parsed import DocumentOrigin, LoadCounts
 from project_index.shared.errors import Violation
 from project_index.shared.json_types import YamlObject, YamlValue
 
 AliasType = Literal["term", "doc", "command", "url", "skill", "tool", "path", "env", "avoid"]
+# 文書にできなかった理由の種類
+LoadReason = Literal["unreadable", "duplicate_id", "missing_body_file", "not_mapping"]
 
 
 @dataclass(frozen=True)
@@ -28,6 +31,8 @@ class Document:
     version: str
     created: datetime | None
     updated: datetime | None
+    # 文書を作った値と本文。SQLite の表の行の文書は `None`
+    origin: DocumentOrigin | None = field(default=None, compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -35,7 +40,7 @@ class LoadProblem:
     """文書にできなかったファイルと理由。"""
 
     path: str
-    reason: Literal["unreadable", "duplicate_id", "missing_body_file", "not_mapping"]
+    reason: LoadReason
     detail: str
     line: int | None = None
     column: int | None = None
@@ -70,6 +75,8 @@ class LoadResult:
     problems: list[LoadProblem] = field(default_factory=list[LoadProblem])
     # 先の文書と ID が重なり `documents` から除いた文書（行の順）
     duplicates: list[Document] = field(default_factory=list[Document])
+    # この読み込みで新たに読み込んだ文書の、取得元ごとの件数
+    counts: LoadCounts = field(default_factory=LoadCounts)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

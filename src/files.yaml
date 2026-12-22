@@ -385,6 +385,78 @@ files:
   related:
   - to: MOD-356-6
     type: implements
+- path: project_index/features/documents/file_contents.py
+  name: 作業ツリーのファイルか commit の blob の、内容の SHA と内容の取得
+  description: 作業ツリーのファイルか commit の blob の、内容の SHA と内容の取得を受け持ち、文書のストアの file_contents.py を修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  related:
+  - to: MOD-422-8
+    type: implements
+- path: project_index/features/documents/load_results.py
+  name: 集めた文書からの、ID の重なりの除外と読み込みの結果の組み立て
+  description: 集めた文書からの、ID の重なりの除外と読み込みの結果の組み立てを受け持ち、文書のストアの load_results.py を修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  related:
+  - to: MOD-422-11
+    type: implements
+- path: project_index/features/documents/parse_build.py
+  name: ファイルの内容からの解析結果の作成と、解析結果からの文書の組み立て
+  description: ファイルの内容からの解析結果の作成と、解析結果からの文書の組み立てを受け持ち、文書のストアの parse_build.py を修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  related:
+  - to: MOD-422-6
+    type: implements
+- path: project_index/features/documents/parse_database.py
+  name: 解析結果の保存先のファイルの作成・再作成・接続・ロックの待ち・縮小
+  description: 解析結果の保存先のファイルの作成・再作成・接続・ロックの待ち・縮小を受け持ち、文書のストアの parse_database.py を修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  related:
+  - to: MOD-422-3
+    type: implements
+- path: project_index/features/documents/parse_reader.py
+  name: 保持・保存した解析結果とファイルの解析の順の読み込みと、読み込みの記録
+  description: 保持・保存した解析結果とファイルの解析の順の読み込みと、読み込みの記録を受け持ち、文書のストアの parse_reader.py を修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  related:
+  - to: MOD-422-7
+    type: implements
+- path: project_index/features/documents/parse_rows.py
+  name: 保存先の行の値の作成と、行の追加・取得・更新・削除の SQL
+  description: 保存先の行の値の作成と、行の追加・取得・更新・削除の SQLを受け持ち、文書のストアの parse_rows.py を修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  related:
+  - to: MOD-422-10
+    type: implements
+- path: project_index/features/documents/parse_store.py
+  name: 解析結果の行の取得・保存・照合
+  description: 解析結果の行の取得・保存・照合を受け持ち、文書のストアの parse_store.py を修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  related:
+  - to: MOD-422-4
+    type: implements
+- path: project_index/features/documents/parse_upkeep.py
+  name: 解析結果の保存先の、間隔ごとの保存・最終使用日時の更新・容量の確認
+  description: 解析結果の保存先の、間隔ごとの保存・最終使用日時の更新・容量の確認を受け持ち、文書のストアの parse_upkeep.py を修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  related:
+  - to: MOD-422-5
+    type: implements
+- path: project_index/features/documents/parsed.py
+  name: ファイル・文書・本文の解析結果と、その鍵の型
+  description: ファイル・文書・本文の解析結果と、その鍵の型を受け持ち、文書のストアの parsed.py を修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  related:
+  - to: MOD-422-2
+    type: implements
 - path: project_index/features/documents/revision_pages.py
   name: commit を書き出さずに文書のページの文書を引き当てる処理
   description: '`ref` を持つ読む場所で、commit を書き出さず全文書も読み込まずに文書のページの文書を引き当てることを受け持ち、文書のストアの revision_pages.py を修正するときに参照する。'
@@ -868,6 +940,14 @@ files:
   - topic:検索
   related:
   - to: MOD-356-31
+    type: implements
+- path: project_index/features/search/narrow.py
+  name: 保存した照合用の文字列での、文書の候補の絞り込み
+  description: 保存した照合用の文字列での、文書の候補の絞り込みを受け持ち、検索の narrow.py を修正するときに参照する。
+  tags:
+  - topic:検索
+  related:
+  - to: MOD-422-9
     type: implements
 - path: project_index/features/search/ordering.py
   name: 検索の結果の並べ替えと集計
@@ -1814,6 +1894,14 @@ files:
   - topic:共通
   related:
   - to: MOD-100
+    type: implements
+- path: project_index/shared/match_text.py
+  name: 照合で比べる文字列の正規化と、値の中の文字列の取り出し
+  description: 照合で比べる文字列の正規化と、値の中の文字列の取り出しを受け持ち、共通の match_text.py を修正するときに参照する。
+  tags:
+  - topic:共通
+  related:
+  - to: MOD-422-1
     type: implements
 - path: project_index/shared/narrowing.py
   name: YAML・JSON から読んだ値の辞書・配列への絞り込み

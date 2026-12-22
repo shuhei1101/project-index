@@ -536,3 +536,7 @@ items:
     summary: 作業ツリーのファイルか commit の blob の、内容の SHA と内容の取得。
   - page: MOD-422-9.py.yaml
     summary: 保存した照合用の文字列での、文書の候補の絞り込み。
+  - page: MOD-422-10.py.yaml
+    summary: 解析結果の保存先の行の値の作成・復元と、行を扱う SQL。
+  - page: MOD-422-11.py.yaml
+    summary: 集めた文書からの、ID の重なりの除外と読み込みの結果の組み立て。
