@@ -23,6 +23,25 @@ tools:
     interface: IF-14#
 notes:
   接続: プラグインの `.mcp.json` が配る。接続先のポートは [文書の MCP](id:MCP-1) と同じ `PROJECT_INDEX_PORT` で決定する。`127.0.0.1` だけで待ち受け、作業場所では絞らない。instructions は持たない。
+  ツールの種類: |-
+    `status`・`check_project`・`try_convert` は `readOnlyHint: true` を持つ。
+    `reload`・`write_nav` は `destructiveHint: false`、`restart`・`update` は `destructiveHint: true` を持つ。
+  引数と返却の形式: |-
+    [文書の MCP](id:MCP-1) のフックが入れる `cwd`・`session_id`・`agent_id` は、管理の MCP のツールには入らない。
+    `status`・`reload`・`check_project`・`write_nav` は引数 `format`（既定 `markdown`）を持つ。
+    `restart`・`update`・`try_convert` は `format` を持たず、常に JSON を返却する。
+    JSON の返却とエラーの形式は、文書の MCP と同じにする。
+  実行スロットと制限時間: |-
+    文書の MCP・読み取り API と別の実行スロットで動かすため、文書の MCP の要求が詰まっている間も `status`・`restart` は応答する。
+    ツール全体のタイムアウトは設けない。配信元のスクリプトは `script_timeout_sec`、`update` が実行するコマンドは [更新](id:IF-11) の制約の秒数で打ち切る。
+  設定のバージョンの比較: |-
+    `status`・`check_project` は、設定の `version` を project-index が参照できるバージョンと比べて、次の値を返却する。
+
+    | 値 | 意味 | 利用者の対処 |
+    | --- | --- | --- |
+    | `current` | 同じ | なし |
+    | `old` | 設定が古い | [設定の移し替え](id:IF-16) を実行する |
+    | `newer` | 設定が新しい | project-index を [更新](id:IF-11) する |
 refs:
   - to: CFG-1
     type: references
