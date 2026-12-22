@@ -1425,7 +1425,7 @@ scenarios:
         notes: 要素のスキーマは `id` を定めない。ワークツリー x に `memo/m1.md` は無い
       - name: project-index
         description: sample を配信している project-index
-        notes: '`worktree` にワークツリー x のパスを指定する。どの操作も `id` を省く'
+        notes: '`worktree` にワークツリー x のパスを指定する。どの操作も `id` を省く。sample は `ids.format`（`{kind}-{slug}`）を持つ'
     flow: |-
       <!-- map: {"title": "正常シナリオ（ID のキーを持たない要素を追加する）"} -->
 
@@ -1466,6 +1466,7 @@ tags:
   - name: topic:本文
   - name: action:置換
   - name: action:検査
+  - name: topic:id
 primary_actor: エージェント（Claude Code）
 stakeholders:
   - name: エージェント（Claude Code）

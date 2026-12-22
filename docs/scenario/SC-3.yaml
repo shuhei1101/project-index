@@ -4,7 +4,7 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバルの配置先に一時フォルダを返却し、`install -g` で配置先の `mdmark` を新しいバージョンへ書き換えて終了コード 0 で終わる）'
+        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバル配置先に一時フォルダを返却し、`install -g` で配置先の `mdmark` を新しいバージョンへ書き換えて終了コード 0 で終わる）'
       - name: project-index のクローン
         description: テスト用の bare リポジトリを上流にしたクローン
         notes: 上流に 1 つ新しいバージョンの commit がある。端末の設定の移し替えの手順は無い
@@ -12,7 +12,7 @@ scenarios:
         description: '`sources` に sample と notes の 2 行'
         notes: '`mdmark_ref` が無い（既定の `develop`）'
       - name: mdmark の CLI
-        description: '`PATH` で使用される `mdmark` が、`npm` のグローバルの配置先にある'
+        description: '`PATH` で使用される `mdmark` が、npm グローバル配置先にある'
     flow: |-
       <!-- map: {"title": "正常シナリオ"} -->
 
@@ -43,12 +43,12 @@ scenarios:
   - name: 正常シナリオ（端末の設定が古くなる）
     setup:
       - name: Mock
-        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバルの配置先に一時フォルダを返却し、`install -g` で配置先の `mdmark` を新しいバージョンへ書き換えて終了コード 0 で終わる）'
+        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバル配置先に一時フォルダを返却し、`install -g` で配置先の `mdmark` を新しいバージョンへ書き換えて終了コード 0 で終わる）'
       - name: project-index のクローン
         description: 正常シナリオと同じ
         notes: 新しいバージョンが端末の設定のキーを 1 つ改名する移し替えの手順を持つ
       - name: mdmark の CLI
-        description: '`PATH` で使用される `mdmark` が、`npm` のグローバルの配置先にある'
+        description: '`PATH` で使用される `mdmark` が、npm グローバル配置先にある'
       - name: 端末の設定
         description: 正常シナリオと同じ `sources`
         notes: '`mdmark_ref` が無い（既定の `develop`）'
@@ -205,11 +205,11 @@ scenarios:
   - name: 正常シナリオ（mdmark の CLI を入れ直せない）
     setup:
       - name: Mock
-        description: '`npm`（`PATH` の先頭に、標準エラーに 1 行を出して終了コード 1 で終わるスクリプトを置く）'
+        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバル配置先に一時フォルダを返却し、`install -g` では標準エラーに 1 行を出して終了コード 1 で終わる）'
       - name: project-index のクローン
         description: 正常シナリオと同じ
       - name: mdmark の CLI
-        description: '`PATH` で使用される `mdmark` が、`npm` のグローバルの配置先にある'
+        description: '`PATH` で使用される `mdmark` が、npm グローバル配置先にある'
       - name: 端末の設定
         description: 正常シナリオと同じ `sources`
         notes: '`mdmark_ref: v0.13.0`'
@@ -239,7 +239,7 @@ scenarios:
   - name: 正常シナリオ（project-index に新しい commit が無い）
     setup:
       - name: Mock
-        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバルの配置先に一時フォルダを返却し、`install -g` で配置先の `mdmark` を新しいバージョンへ書き換えて終了コード 0 で終わる）'
+        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバル配置先に一時フォルダを返却し、`install -g` で配置先の `mdmark` を新しいバージョンへ書き換えて終了コード 0 で終わる）'
       - name: project-index のクローン
         description: テスト用の bare リポジトリを上流にしたクローン
         notes: 上流がクローンと同じ commit で、project-index がその commit から起動している
@@ -247,7 +247,7 @@ scenarios:
         description: 正常シナリオと同じ `sources`
         notes: '`mdmark_ref` が無い（既定の `develop`）'
       - name: mdmark の CLI
-        description: '`PATH` で使用される `mdmark` が、`npm` のグローバルの配置先にある'
+        description: '`PATH` で使用される `mdmark` が、npm グローバル配置先にある'
     flow: |-
       <!-- map: {"title": "正常シナリオ（project-index に新しい commit が無い）"} -->
 
@@ -273,7 +273,7 @@ scenarios:
   - name: 正常シナリオ（クローンが既に最新で稼働中のプロセスが更新前のコード）
     setup:
       - name: Mock
-        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバルの配置先に一時フォルダを返却し、`install -g` で配置先の `mdmark` を新しいバージョンへ書き換えて終了コード 0 で終わる）'
+        description: '`npm`（`PATH` の先頭に、受けた引数を記録するスクリプトを置く。グローバル配置先に一時フォルダを返却し、`install -g` で配置先の `mdmark` を新しいバージョンへ書き換えて終了コード 0 で終わる）'
       - name: project-index のクローン
         description: テスト用の bare リポジトリを上流にしたクローン
         notes: project-index を起動した後に、クローンを上流の 1 つ新しいバージョンの commit まで fast-forward しておく（移し替えの手順は無い）
@@ -281,7 +281,7 @@ scenarios:
         description: 正常シナリオと同じ `sources`
         notes: '`mdmark_ref` が無い（既定の `develop`）'
       - name: mdmark の CLI
-        description: '`PATH` で使用される `mdmark` が、`npm` のグローバルの配置先にある'
+        description: '`PATH` で使用される `mdmark` が、npm グローバル配置先にある'
     flow: |-
       <!-- map: {"title": "正常シナリオ（クローンが既に最新で稼働中のプロセスが更新前のコード）"} -->
 
@@ -319,8 +319,8 @@ scenarios:
         description: 正常シナリオと同じ `sources`
         notes: '`mdmark_ref` が無い（既定の `develop`）'
       - name: 手で配置した mdmark の CLI
-        description: '`PATH` で `npm` のグローバルの配置先より先にあるフォルダに配置した、前のバージョンを返却する `mdmark`'
-        notes: '`npm` のグローバルの配置先の `mdmark` は、入れ直しの後に新しいバージョンを返却する'
+        description: '`PATH` で npm グローバル配置先より先にあるフォルダに配置した、前のバージョンを返却する `mdmark`'
+        notes: 'npm グローバル配置先の `mdmark` は、入れ直しの後に新しいバージョンを返却する'
     flow: |-
       <!-- map: {"title": "正常シナリオ（使用される mdmark の CLI が入れ直した CLI と違う）"} -->
 
@@ -350,6 +350,7 @@ tags:
   - name: topic:セットアップ
     main: true
   - name: action:更新
+  - name: tool:mdmark
 primary_actor: 利用者
 stakeholders:
   - name: 利用者
