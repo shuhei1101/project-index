@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T03:27:10.407191+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-248・MOD-35・MOD-36 と、単体テストを持つ MOD-84 を修正する
+    updated_by: planner
+    updated_at: '2026-12-22T04:20:16.301747+00:00'
   - process: ドキュメント修正
     status: todo
     note: project-index.yaml の nav.tabs、LIB-7、ガイド『文書のMCP』『project-indexを入れる』、docs/pr/files.yml
