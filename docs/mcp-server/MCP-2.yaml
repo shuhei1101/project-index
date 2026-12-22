@@ -31,6 +31,7 @@ notes:
     `status`・`reload`・`check_project`・`write_nav` は引数 `format`（既定 `markdown`）を持つ。
     `restart`・`update`・`try_convert` は `format` を持たず、常に JSON を返却する。
     JSON の返却とエラーの形式は、文書の MCP と同じにする。
+    ただし、ほかのエラーでない例外は `UnexpectedError` にせず、サーバーのログに残してから、MCP の SDK のエラーの応答に任せる。
   実行スロットと制限時間: |-
     文書の MCP・読み取り API と別の実行スロットで動かすため、文書の MCP の要求が詰まっている間も `status`・`restart` は応答する。
     ツール全体のタイムアウトは設けない。配信元のスクリプトは `script_timeout_sec`、`update` が実行するコマンドは [更新](id:IF-11) の制約の秒数で打ち切る。

@@ -1,0 +1,63 @@
+id: flowchart-document-row
+kind: flowchart
+name: documents の行 判定フローチャート
+description: 文書を既存の documents の行に入れるか、新しい行（新しいスキーマ）を作るかを判定し、新しい文書の配置先を決める際に参照する。
+status: current
+visibility: internal
+rev: 1
+items:
+  - id: overview
+    name: 概要
+    body: |-
+      文書を既存の documents の行に入れるか、新しい行（新しいスキーマ）を作るかを判定し、新しい文書の配置先を決める際に参照する。
+
+      documents の行は、`project-index.yaml` の `documents[]` の 1 行。
+      各キーは [設定](id:CFG-1) の `documents[]` にある。
+  - id: document-row-flow-01
+    group: documents の行 判定フローチャート
+    name: 判定フロー
+    body: |-
+      <!-- map: {"title": "documents の行"} -->
+
+      ```mermaid
+      flowchart TB
+        start(("文書を 1 件、documents の行に入れたい"))
+        q1{"同じ種類の文書を扱う既存の行があるか"}
+        q2{"文書の形式が、その行の records・body_file に合うか"}
+        q3{"文書の項目が、その行の schema に収まるか"}
+        q4{"文書の配置先が、その行の paths に当たり、exclude に当たらないか"}
+        q5{"文書を、その行の validators の検査に通る内容にできるか"}
+        a1["その行の paths に、文書の配置先を追加する。配置先のファイル名が exclude に当たるときは、当たらない配置先に変える"]
+        r1(["その行に入れる"])
+        r2(["新しい行を作る（新しいスキーマを作る）"])
+        start --> q1
+        q1 -->|NO| r2
+        q1 -->|YES| q2
+        q2 -->|YES| q3
+        q2 -->|NO| r2
+        q3 -->|NO| r2
+        q3 -->|YES| q4
+        q4 -->|YES| q5
+        q4 -->|NO| a1
+        a1 --> q5
+        q5 -->|YES| r1
+        q5 -->|NO| r2
+      ```
+
+      <!-- map-data: {"version": 1, "notes": {"q1": {"annotations": ["document-row-n1"]}, "q2": {"annotations": ["document-row-n2"]}, "q3": {"annotations": ["document-row-n3"]}}} -->
+
+      <!-- /map -->
+
+      ※[document-row-n1]: 種類: 文書が説明する対象の種類（規約・シナリオ・設計書 など）。`describe(source)` の `kinds[]` の名前（行の `title`・スキーマの `title`）と比べる
+
+      ※[document-row-n2]: 形式: YAML の 1 ファイルが 1 文書か、配列の各要素が 1 文書か（`records`）、本文が別のファイルか（`body_file`）。ソースコードなど YAML でない文書は管理用の YAML の `files[]` の 1 行として扱い、`records: files`・`body_file: path` の行が形式に合う行になる。アプリが SQLite の表に持つ行は、表を指す `sqlite` の行が形式に合う行になる（読み取り専用。書き込みはアプリで行う）
+
+      ※[document-row-n3]: 収まる: 文書が `schema` の必須の項目を全て持ち、持たせたい項目が全て `schema` にあること。`describe(source, kind)` でスキーマを見て確かめる。列名が共通のキー（`name`・`tags` など）と違うだけなら行の `metadata` の列名の対応が読み替えるので、収まらない理由にしない。`schema` の無い行は収まるものとする
+tags:
+  - name: topic:配信元
+    main: true
+  - name: topic:判定フローチャート
+  - name: topic:スキーマ
+  - name: topic:設定
+  - name: topic:文書
+  - name: action:判定

@@ -76,6 +76,7 @@ notes:
 
     引数の検証に strict tool use は使用せず、サーバーが検証して `InvalidArgumentError` を返却する。
     端末の設定に無い配信元の ID を `source` に指定すると、どのツールも `UnknownSourceError` を返却する。
+    ほかのエラーでない例外（`GitError` など）で処理を終えられないと、どのツールも `UnexpectedError: {例外の型}: {内容}` を返却し、例外のトレースバックをサーバーのログに残す。
     ほかのエラーの発生条件は、ツールごとのインターフェース定義の例外に記載する。
 refs:
   - to: IF-20

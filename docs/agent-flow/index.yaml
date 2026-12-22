@@ -1,4 +1,4 @@
-summary: スキルの手順を記載するエージェントフロー
+summary: スキルの手順と、スキルが取得して進める手順を記載するエージェントフロー
 items:
   - page: skill-global-setup.yaml
     summary: 端末に project-index を用意するスキル
@@ -6,3 +6,11 @@ items:
     summary: フォルダを配信元として登録するスキル
   - page: skill-feedback.yaml
     summary: 会話の指摘を登録するスキル
+  - page: register-source.yaml
+    summary: 配信元の登録と見直しの手順
+  - page: register-feedback.yaml
+    summary: 会話の指摘を登録する手順
+  - page: review-metadata-changed.yaml
+    summary: 中身が変わったファイルのメタデータを見直す手順
+  - page: review-metadata-skew.yaml
+    summary: メタデータの偏りを見直す手順

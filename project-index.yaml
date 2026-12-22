@@ -27,6 +27,7 @@ direct_commit:
     - mcp_server
     - launch
     - agent_flow
+    - flowchart
     - llm_call
     - evaluation
     - eval_criterion
@@ -49,7 +50,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/architecture.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -64,7 +65,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/nonfunctional.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -79,7 +80,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/scenario.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -94,7 +95,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/interface.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -108,7 +109,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/module.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -123,7 +124,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/config.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -138,7 +139,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/external_api.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -153,7 +154,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/library.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -168,7 +169,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/test_procedure.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -183,7 +184,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/dev_command.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -198,7 +199,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/layout.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -212,7 +213,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/glossary.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: terms
     alias_type: term
   - id: index
@@ -223,7 +224,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/index.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       description: summary
   - id: files_guide
@@ -233,7 +234,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
     metadata:
@@ -245,7 +246,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
   - id: tests
@@ -254,7 +255,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
   - id: plugin
@@ -263,7 +264,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
   - id: docs_folder
@@ -275,7 +276,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
   - id: repo
@@ -289,7 +290,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
   - id: root
@@ -298,7 +299,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
   - id: rule_index
@@ -317,7 +318,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/knowledge-files.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     records: files
     body_file: path
   - id: pr_tasks
@@ -344,7 +345,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/agent.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -359,7 +360,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/mcp_server.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -374,7 +375,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/launch.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -389,13 +390,25 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/agent_flow.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: summary
       visibility: visibility
       tags: tags
       related: "**.refs[]"
+  - id: flowchart
+    title: 判定フローチャート
+    paths: ["docs/flowchart/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/flowchart.schema.yaml
+      ref: design-schemas/v14.1.0
+    alias_type: doc
+    metadata:
+      tags: tags[].name
+      main_tags: tags[main].name
   - id: llm_call
     title: LLM の呼び出し
     paths: ["docs/llm-call/*.yaml"]
@@ -403,7 +416,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/llm_call.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -418,7 +431,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/evaluation.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       description: lead
@@ -433,7 +446,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/eval_criterion.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: title
       visibility: visibility
@@ -445,7 +458,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/eval_case.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.1.0
     metadata:
       name: summary
       visibility: visibility

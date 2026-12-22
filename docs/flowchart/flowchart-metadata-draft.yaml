@@ -1,0 +1,79 @@
+id: flowchart-metadata-draft
+kind: flowchart
+name: 仮のメタデータの段階 判定フローチャート
+description: メタデータを持たないファイルに仮のメタデータ（name・description・tags）を付けるときに、ファイルの中身をどの段階まで参照するかを判定し、管理用の YAML に行を追加する際に参照する。
+status: current
+visibility: internal
+rev: 1
+items:
+  - id: overview
+    name: 概要
+    body: |-
+      メタデータを持たないファイルに仮のメタデータ（name・description・tags）を付けるときに、ファイルの中身をどの段階まで参照するかを判定し、管理用の YAML に行を追加する際に参照する。
+
+      管理用の YAML の行が既にメタデータを持つファイルには付けない。
+      `{clone}` は端末の設定の `clone`、`{path}` は配信元のフォルダ。
+  - id: metadata-draft-flow-01
+    group: 仮のメタデータの段階 判定フローチャート
+    name: 判定フロー
+    body: |-
+      <!-- map: {"title": "仮のメタデータの段階"} -->
+
+      ```mermaid
+      flowchart TB
+        start(("メタデータを持たないファイルに、仮のメタデータを付けたい"))
+        q1{"範囲に目次のページがあるか"}
+        q2{"段階 2 の出力の next_stage が true か"}
+        q3{"段階 3 で name・description・tags を決められたか"}
+        q4{"段階 4 で name・description・tags を決められたか"}
+        a1["段階 1: 目次のページの全文を参照し、分類とタグの語彙を決める"]
+        a2["段階 1 を飛ばし、タグは既存のタグだけから選ぶ"]
+        a3["段階 2: outline の出力で付ける"]
+        a4["段階 3: 各見出しの直下の最初の段落を参照する"]
+        a5["段階 4: コードブロックの外の文章を参照する"]
+        a6["段階 5: 全文を参照する"]
+        r1(["決めた値を仮のメタデータにする"])
+        start --> q1
+        q1 -->|YES| a1
+        q1 -->|NO| a2
+        a1 --> a3
+        a2 --> a3
+        a3 --> q2
+        q2 -->|NO| r1
+        q2 -->|YES| a4
+        a4 --> q3
+        q3 -->|YES| r1
+        q3 -->|NO| a5
+        a5 --> q4
+        q4 -->|YES| r1
+        q4 -->|NO| a6
+        a6 --> r1
+      ```
+
+      <!-- map-data: {"version": 1, "notes": {"q1": {"annotations": ["metadata-draft-n1"]}, "a1": {"annotations": ["metadata-draft-n2"]}, "a3": {"annotations": ["metadata-draft-n3"]}, "r1": {"annotations": ["metadata-draft-n4"]}}} -->
+
+      <!-- /map -->
+
+      ※[metadata-draft-n1]: 目次のページ: `index`・`README`・ファイルへのリンクを多く持つページ
+
+      ※[metadata-draft-n2]: 語彙: ファイルを指すリンクの文字列と同じ行の説明は、そのファイルの `name`・`description` の材料にする
+
+      ※[metadata-draft-n3]: outline の出力: `{clone}/.venv/bin/python -m project_index outline --root {path} --paths {ファイル}`（`--paths` は繰り返せる）の出力（1 ファイル 1 行の JSON）。`existing_description` があれば材料にする
+
+      ※[metadata-draft-n4]: 決めた値: 項目『値の基準』で決めた値
+  - id: metadata-draft-value-01
+    name: 値の基準
+    body: |-
+      | キー | 基準 |
+      | --- | --- |
+      | `name` | 何のファイルかを表す日本語の名詞句。クラス名・ファイル名の繰り返しにしない |
+      | `description` | 「何を受け持つか」と「どんなときに参照するか」の 1 文。関数の一覧・実装の手順は入れない |
+      | `tags` | `topic`（扱う概念）と `tool`（使用するライブラリ・外部サービス）で、付けるタグがあるときだけ付ける。既存のタグ（`search_docs` の `group_by: tags`）と段階 1 の語彙から選ぶ |
+tags:
+  - name: topic:メタデータ
+    main: true
+  - name: topic:判定フローチャート
+  - name: topic:yaml
+  - name: topic:タグ
+  - name: action:判定
+  - name: action:付与

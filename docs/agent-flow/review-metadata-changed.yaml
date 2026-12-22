@@ -1,0 +1,55 @@
+id: review-metadata-changed
+type: flow
+title: 中身が変わったファイルのメタデータを見直す手順
+summary: 中身が変わったファイルの、管理用の YAML の行の名前・概要文・タグ・関連を見直す
+condition: 登録済みの配信元を見直す場合か、作業の途中で管理用の YAML の範囲のファイルを書き換えた・作成した・削除した・改名した場合
+steps:
+  - name: 中身が変わったファイルを求める
+    when: 登録済みの配信元を見直す場合（作業の途中で書き換えた場合は、書き換えたファイルを対象にして次の工程へ進む）
+    body: |-
+      `{clone}` は端末の設定の `clone`、`{path}` は配信元のフォルダ、`{config}` は配信元の設定のファイル（`{path}/project-index.yaml`、ローカル運用は `{path}/project-index.local.yaml`）。
+
+      - `records: files` の行ごとに `{clone}/.venv/bin/python -m project_index changed --root {path} --files-yaml {管理用の YAML}` で、確認の時点の後に中身が変わった行のファイルを求める
+      - 出力の `files` を対象にし、`files` に無いファイルは読まない
+      - 標準エラーに起点を切り替えた旨が出たら、候補の表と一緒に示す
+  - name: メタデータの案を作る
+    body: |-
+      対象のファイルを判定フローチャート『仮のメタデータの段階』（`flowchart-metadata-draft`）の段階 2〜5 で読み、メタデータの新しい案を作る。
+      関連は判定フローチャート『関連の候補』（`flowchart-metadata-related`）、エイリアスは判定フローチャート『エイリアスの付与』（`flowchart-metadata-alias`）で判定する。
+  - name: 行を見直す
+    body: |-
+      登録済みの配信元を見直す場合は、案を今の値と並べて利用者に示し、了承された行だけを書き換える。
+
+      作業の途中の場合は、配信元の登録の手順を待たず、作業中のエージェントが管理用の YAML の行を `write_docs` で修正する。
+
+      | ファイルの変更 | 行の扱い |
+      | --- | --- |
+      | 書き換えた | 名前・概要文・タグ・関連が中身と合わなくなった場合だけ、行を修正する |
+      | 作成した | 行を追加する |
+      | 削除した | 行を削除する |
+      | 改名した | 行のパスを新しくし、メタデータは残す |
+    calls:
+      - type: mcp
+        server: MCP-1#
+        tool: write_docs
+refs:
+  - to: SC-14
+    type: references
+    when: 工程を変えるときに、範囲のファイルを書き換えるシナリオの流れと突き合わせる。
+  - to: IF-106-2
+    type: references
+    when: 中身が変わったファイルの起点の選び方か出力の項目を確認するとき。
+  - to: flowchart-metadata-draft
+    type: references
+    when: 中身を参照する段階とメタデータの値の基準を確認するとき。
+  - to: flowchart-metadata-related
+    type: references
+    when: 関連を見直すとき。
+  - to: flowchart-metadata-alias
+    type: references
+    when: エイリアスを見直すとき。
+tags:
+  - topic:メタデータ
+  - topic:yaml
+  - action:見直し
+visibility: internal

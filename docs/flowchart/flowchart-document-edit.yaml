@@ -1,0 +1,61 @@
+id: flowchart-document-edit
+kind: flowchart
+name: 文書の新規作成と修正 判定フローチャート
+description: 文書を記載する前に、同じ話題の文書を検索し、新規作成するか既存の文書を修正するかを判定し、文書やルールを記載する際に参照する。
+status: current
+visibility: internal
+rev: 1
+items:
+  - id: overview
+    name: 概要
+    body: |-
+      文書を記載する前に、同じ話題の文書を検索し、新規作成するか既存の文書を修正するかを判定し、文書やルールを記載する際に参照する。
+
+      新しい文書を作るときは、続けて [documents の行](id:flowchart-document-row) で入れる行を決める。
+  - id: document-edit-flow-01
+    group: 文書の新規作成と修正 判定フローチャート
+    name: 判定フロー
+    body: |-
+      <!-- map: {"title": "文書の新規作成と修正"} -->
+
+      ```mermaid
+      flowchart TB
+        start(("文書を記載したい"))
+        q1{"話題のタグ・エイリアス・全文の順に全て引いて、同じ話題の文書が見つかるか"}
+        q2{"見つかった文書のどれかは、主題が書きたい内容と同じか"}
+        q3{"見つかった文書のどれかの一部が、書きたい内容と重なるか"}
+        q4{"重なる部分は、その文書のセクションとして収まるか"}
+        r1(["既存の文書を修正する"])
+        r2(["既存の文書にセクションを追加する"])
+        r3(["新しい文書を作り、関連（related）で既存の文書を指す"])
+        r4(["新しい文書を作る"])
+        start --> q1
+        q1 -->|NO| r4
+        q1 -->|YES| q2
+        q2 -->|NO| q3
+        q2 -->|YES| r1
+        q3 -->|NO| r4
+        q3 -->|YES| q4
+        q4 -->|YES| r2
+        q4 -->|NO| r3
+      ```
+
+      <!-- map-data: {"version": 1, "notes": {"q1": {"annotations": ["document-edit-n1", "document-edit-n2", "document-edit-n3"]}, "q2": {"annotations": ["document-edit-n4"]}}} -->
+
+      <!-- /map -->
+
+      ※[document-edit-n1]: タグ: 文書の `tags`。`search_docs` の `filter` で `tags` を指して引く。配信元のタグは `group_by: tags` で一覧できる
+
+      ※[document-edit-n2]: エイリアス: 文書の別名。`search_docs` の `term` で、`alias_type` を持つ行の文書の `name` と `aliases` の値を照合して引く
+
+      ※[document-edit-n3]: 全文: 文書の本文。`search_docs` の `filter` で `body` を指して引く
+
+      ※[document-edit-n4]: 主題: 文書が説明する対象 1 つ
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:判定フローチャート
+  - name: topic:検索
+  - name: action:判定
+  - name: action:作成
+  - name: action:修正
