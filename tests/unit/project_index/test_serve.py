@@ -10,7 +10,6 @@ import sys
 import threading
 import time
 from contextlib import closing, contextmanager
-from dataclasses import replace
 from logging.handlers import RotatingFileHandler
 from typing import TYPE_CHECKING, cast
 
@@ -730,7 +729,9 @@ def test_build_handlers_when_excluded_source_deleted(
     commit_all(targets["b"].source.root, {"project-index.yaml": "documents: 1\n"})
     with pytest.raises(SourceNotServedError):
         handlers.registry.get("b")
-    without_b = replace(terminal, sources=[entry for entry in terminal.sources if entry.id != "b"])
+    without_b = terminal.model_copy(
+        update={"sources": [entry for entry in terminal.sources if entry.id != "b"]}
+    )
     # 実行
     handlers.reload_changed(without_b)
     # 検証
