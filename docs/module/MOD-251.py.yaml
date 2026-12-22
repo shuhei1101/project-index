@@ -74,3 +74,5 @@ functions:
         mock: 文書の検査（偽物）・時計（偽物）
         expected: '`WriteDeadlineExceededError` が伝わり、2 件目の要素の検査を呼ばない'
 visibility: internal
+test_files:
+  - tests/unit/project_index/features/write/test_rename_referrers.py

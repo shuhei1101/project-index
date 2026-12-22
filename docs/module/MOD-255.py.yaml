@@ -129,3 +129,5 @@ functions:
         mock: 文書の検査（偽物）・時計（偽物）
         expected: '`WriteDeadlineExceededError` が伝わり、2 件目の参照元が記録されない'
 visibility: internal
+test_files:
+  - tests/unit/project_index/features/write/test_delete_apply.py
