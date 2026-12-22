@@ -83,7 +83,9 @@ docs:
   - page: docs/guide/HTTPのAPI.md
     new: false
     change: 書き込みの API の件数の上限と、応答を待つ時間の目安を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:27:51.203599+00:00'
   - page: docs/interface/IF-6.yaml
     new: false
     change: 直コミットのやり直しの間に書き込みの期限を過ぎた場合のエラーを修正し、取得を期限で止めた場合を WriteDeadlineExceededError にする
@@ -93,7 +95,9 @@ docs:
   - page: docs/guide/文書のMCP.md
     new: false
     change: 直コミットの再試行の説明と、エラーの表にある WriteDeadlineExceededError・PushRejectedError の条件を、IF-6 の変更に合わせて修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:27:51.203599+00:00'
   - page: docs/module/MOD-129.py.yaml
     new: false
     change: 書き込みの期限の超過の例外を、次の手順の文面を指定して作成するメソッドを追加する

@@ -82,8 +82,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T04:11:21.134597+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: docs/guide/HTTPのAPI.md・docs/guide/文書のMCP.md
+    updated_by: planner
+    updated_at: '2026-12-22T04:27:54.880207+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
