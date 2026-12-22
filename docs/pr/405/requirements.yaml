@@ -23,19 +23,27 @@ docs:
   - page: docs/config/CFG-1.yaml
     new: false
     change: メモリの上限のキーを端末の設定に追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:21:22.738079+00:00'
   - page: docs/guide/設定.md
     new: false
     change: 端末の設定のキーの一覧に、メモリの上限のキーを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:21:22.738079+00:00'
   - page: docs/interface/IF-15.yaml
     new: false
     change: 稼働中の記録にキャッシュの内訳を追加し、上限を超えたキャッシュを破棄する正常系・制約を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:21:22.738079+00:00'
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
     change: メモリの上限の決定値と根拠を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:21:22.738079+00:00'
   - page: docs/module/MOD-29.py.yaml
     new: false
     change: キャッシュ全体の上限の判定と内訳の集計を追加する
@@ -88,6 +96,12 @@ docs:
     new: false
     change: キャッシュと稼働中の記録に、端末の設定の上限と内訳の取得を配線する
     status: todo
+  - page: docs/guide/配信元を配信する.md
+    new: false
+    change: 稼働中の記録にキャッシュの内訳と破棄の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:21:47.705807+00:00'
 scope_out:
   - item: 変換の結果のキャッシュ（{state_dir}/converted）の容量の上限
     reason: ディスクのキャッシュで、メモリを使用しない
