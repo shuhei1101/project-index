@@ -9,10 +9,15 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from project_index.shared.hashing import content_hash, value_hash
+from project_index.shared.narrowing import as_yaml_list
 from project_index.shared.schema_check import schema_violations
+from tests.conftest import dig, load_yaml
 from tests.integration.server.conftest import (
     F1_BODY,
     METADATA_ONLY_FILES,
+    RULE_ENTRIES,
+    RULE_ENTRY_ROW,
+    RULE_ENTRY_SCHEMA,
     direct_commit_config,
     metadata_only_config,
 )
@@ -917,4 +922,64 @@ def test_error_when_replace_content_unparseable(
     assert _git_state(direct, run_git) == before
     assert (direct.develop / "notes" / "n1.yaml").read_text(encoding="utf-8") == NOTES[
         "notes/n1.yaml"
+    ]
+
+
+def test_normal_when_create_records_without_id_key(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+    run_git: Callable[..., str],
+) -> None:
+    """要素のスキーマが ID の列を持たない `records` の種類の `create` を、ID を指定せずに直コミットする（正常系）。"""
+    # 準備
+    config = direct_commit_config(kinds=("note", "rule_entry")).replace(
+        "generators:\n", f"{RULE_ENTRY_ROW}generators:\n"
+    )
+    direct = make_direct_commit_source(
+        config=config,
+        files={
+            **NOTES,
+            "rules.yaml": RULE_ENTRIES,
+            "schemas/rule-entry.schema.yaml": RULE_ENTRY_SCHEMA,
+        },
+        write_api_kinds=["note", "rule_entry"],
+    )
+    env = make_server(direct.spec)
+    remote_before = run_git(direct.bare, "rev-parse", "develop").strip()
+    # 実行
+    response = env.client.post(
+        URL,
+        json={
+            "writes": [
+                {"op": "create", "kind": "rule_entry", "data": {"name": "ルール A"}},
+                {"op": "create", "kind": "rule_entry", "data": {"name": "ルール B"}},
+            ],
+            "message": "docs: ルールを追加する",
+        },
+    )
+    listed = env.client.get("/sources/sample/docs", params={"values": "true"})
+    # 検証
+    data: YamlObject = response.json()
+    documents: YamlObject = listed.json()
+    entries = [
+        (dig(row, "id"), dig(row, "value"))
+        for row in as_yaml_list(dig(documents, "documents"))
+        if dig(row, "kind") == "rule_entry"
+    ]
+    assert response.status_code == 200, data
+    assert data["applied"] is True
+    assert [
+        (dig(item, "status"), dig(item, "id")) for item in as_yaml_list(dig(data, "results"))
+    ] == [
+        ("created", "rules.yaml#1"),
+        ("created", "rules.yaml#2"),
+    ]
+    assert run_git(direct.bare, "rev-parse", "develop~1").strip() == remote_before
+    assert load_yaml(run_git(direct.bare, "show", "develop:rules.yaml")) == {
+        "rules": [{"name": "既存のルール"}, {"name": "ルール A"}, {"name": "ルール B"}]
+    }
+    assert entries == [
+        ("rules.yaml#0", {"name": "既存のルール"}),
+        ("rules.yaml#1", {"name": "ルール A"}),
+        ("rules.yaml#2", {"name": "ルール B"}),
     ]
