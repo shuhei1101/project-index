@@ -205,8 +205,80 @@ functions:
         condition: 'Git の日時を付けた文書に、空の `dates` を渡す。内容は `updated: 2026-01-02` を持つ'
         mock: なし
         expected: '`created` が `None`、`updated` が 2026-01-02 の 0 時'
+  - name: resolve_body_path
+    title: 本文のファイルのパスの解決
+    kind: 関数
+    container: project_index/features/documents/parse_build.py
+    usecase: 文書の読み込み・書き込み
+    role: 変換
+    summary: '`body_file` の列の値を管理用の YAML のフォルダから解き、配信元の直下からのパスを返す'
+    scope: public
+    thread_safe: true
+    args:
+      - name: path
+        title: 管理用の YAML のパス
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の直下からのパス
+      - name: value
+        title: 列の値
+        type: object
+        required: true
+        passing: positional
+        description: 要素の `body_file` の列の値
+    returns:
+      type: str | None
+      description: 配信元の直下からのパス。値が空でない文字列でないときと、配信元の外を指すときは `None`
+    process: |-
+      1. `value` が空でない文字列でなければ `None` を返す
+      2. `path` のフォルダと `value` をつないで正規化する
+      3. `..` か `../`・`/` で始まる場合は `None`、それ以外は正規化したパスを返す
+    unit_tests:
+      - name: test_resolve_body_path
+        case: 正常
+        summary: 管理用の YAML のフォルダから解く
+        condition: '`path` が `notes/index.yaml` で、`value` が `n1.md`・`../../outside/n3.md`・`../a.md`・空の文字列・`1`'
+        mock: なし
+        expected: '`notes/n1.md`・`None`・`a.md`・`None`・`None`'
+  - name: lacks_body_file
+    title: 本文のファイルを持たない要素の判定
+    kind: 関数
+    container: project_index/features/documents/parse_build.py
+    usecase: 文書の読み込み・書き込み
+    role: 判定
+    summary: '`body_file` の行の要素が、本文のファイルを持たない要素かを返す'
+    description: 読み込み（内容の解析）と書き込み（`@body` の確かめ）が同じ判定を使う。
+    scope: public
+    thread_safe: true
+    args:
+      - name: data
+        title: 要素
+        type: YamlMapping
+        required: true
+        passing: positional
+        description: '`records` の配列の 1 要素'
+      - name: column
+        title: 本文のファイルの列
+        type: str
+        required: true
+        passing: positional
+        description: 行の `body_file`（`.` でつないだ入れ子の列も受ける）
+    returns:
+      type: bool
+      description: 列が無いか値が `None`・空の文字列なら `True`
+    process: |-
+      1. 『項目の取得』で `column` の値を取る
+      2. 値が `None` か空の文字列なら `True`、それ以外（文字列でない値を含む）は `False` を返す
+    unit_tests:
+      - name: test_lacks_body_file
+        case: 正常
+        summary: 列の有無と値
+        condition: "`column` が `path` で、`data` が `{}`・`{path: null}`・`{path: ''}`・`{path: a.md}`・`{path: 3}`"
+        mock: なし
+        expected: '`True`・`True`・`True`・`False`・`False`'
 notes:
-  配置: loader.py から、文書の作成を分ける。loader.py はファイルの収集と、内容から文書を作る起点のみを持つ
+  配置: loader.py から、文書の作成を分ける。loader.py はファイルの収集と、内容から文書を作る起点のみを持つ。loader.py がこのファイルを import するため、本文のファイルのパスの解決と判定もこのファイルに配置し、import を循環させない
   改行の扱い: |-
     解析結果の本文は、作業ツリーの読み取りと同じく改行を LF に統一する。
     commit の blob から読む文書も、CRLF のファイルの本文とバージョンが作業ツリーの文書と一致する。
@@ -215,6 +287,7 @@ notes:
     | --- | --- | --- | --- |
     | `parse_text`・`build_documents` | 文書を作る・組み立て・build | [loader.py](id:MOD-27) の `_build`・`_record_documents` | 既存を移動して分ける。日時・名前・本文のファイルに依存しない解析と、それらを加える組み立てに分ける |
     | `with_dates` | 日時・timestamps・dates | loader.py の `_timestamps`・`_as_datetime` | 既存を移動する。commit が進んだ後に、解析せずに日時のみを付け直すため、独立した関数にする |
+    | `resolve_body_path`・`lacks_body_file` | 本文のファイル・body_file・パスの解決 | loader.py の同じ名前の関数 | 既存を移動する。内容の解析が使用し、loader.py に残すと import が循環する。書き込みの呼び出し元は、import 元を変える |
     | `version_of` | version・バージョン・ハッシュ | loader.py の中の `content_hash`・`value_hash` の呼び出し | 既存を移動する。計算の方法は変えない |
 tags:
   - name: topic:文書

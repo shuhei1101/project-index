@@ -102,7 +102,7 @@ classes:
           - name: test_parse_upkeep_run_once_when_over_limit
             case: 正常
             summary: 使用していない解析結果から削除する
-            condition: 2 つの配信元の解析結果を保存し、片方のみを保持した状態で、1 つ分の上限にして `first=True` で呼ぶ
+            condition: 2 つの配信元の解析結果を保存して全ての最終使用日時を過去の同じ値にし、片方のみを保持した状態で、1 つ分の上限にして `first=True` で呼ぶ
             mock: なし（`tmp_path`・`caplog`）
             expected: 保持している配信元の行が全て残り、もう片方の行が減る。INFO のログが 1 行で、`store_mb` が `limit_mb` 以下
           - name: test_parse_upkeep_run_once_when_not_changed
