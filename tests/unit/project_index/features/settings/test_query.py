@@ -22,6 +22,14 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 
+REPO_ROOT = Path(__file__).parents[5]
+
+
+def _repo_text(name: str) -> str:
+    """リポジトリの直下からのパスのファイルの本文を返却する。"""
+    return (REPO_ROOT / name).read_text(encoding="utf-8")
+
+
 def test_load_terminal_config(tmp_path: Path) -> None:
     """既定値を埋める（正常系）。"""
     # 準備
@@ -41,6 +49,28 @@ def test_load_terminal_config(tmp_path: Path) -> None:
     assert result.snapshot_retention_days == 7
     assert result.snapshot_keep == 20
     assert result.cache_max_gb == 2
+
+
+def test_load_terminal_config_when_mdmark_ref_omitted(tmp_path: Path) -> None:
+    """省いた mdmark の参照の既定値が、既定値を記載したほかのファイルと一致する（正常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "1"\nclone: /tmp/clone\n', encoding="utf-8")
+    version = _repo_text("mdmark-version.ini")
+    schema = _repo_text("src/project_index/schemas/settings.schema.yaml")
+    skill = _repo_text("plugins/project-index/skills/global-setup/SKILL.md")
+    flow = _repo_text("docs/agent-flow/skill-global-setup.yaml")
+    settings_guide = _repo_text("docs/guide/設定.md")
+    setup_guide = _repo_text("docs/guide/project-indexを入れる.md")
+    # 実行
+    ref = load_terminal_config(path, settings=load_settings()).mdmark_ref
+    # 検証
+    assert version.splitlines()[0] == ref
+    assert f"commit の SHA）。既定は `{ref}`。" in schema
+    assert f"端末の設定の `mdmark_ref`。無ければ `{ref}`。" in skill
+    assert f"端末の設定の `mdmark_ref`。無ければ `{ref}`。" in flow
+    assert f"| `mdmark_ref` | str |  | `{ref}` |" in settings_guide
+    assert f"端末の設定の `mdmark_ref` で、既定は `{ref}`。" in setup_guide
 
 
 def test_load_terminal_config_when_snapshot_limits_set(tmp_path: Path) -> None:

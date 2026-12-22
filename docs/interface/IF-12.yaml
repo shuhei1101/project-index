@@ -722,6 +722,32 @@ flows:
       - '`sync.items` に `mismatched_common_keys` の `rules: a: name（int）`・`rules: b: tags（str）`・`rules: b: port（str）` がこの順にあり、`c` の文書を含まない'
       - '`violations` が空で、ほかの同期の件数は 0'
     test: test_normal_when_common_key_type_mismatch
+  - name: 正常系（nav の auto の folder_depth に違反がある）
+    summary: 1 以上の整数でない `folder_depth` を、入れ子の項目を含めて違反として返却する
+    setup:
+      - name: Mock
+        description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
+      - name: config
+        description: "検証に通る sample の設定の `nav` に、`auto` が `{document: sample, group_by: '@folder', folder_depth: {値}}` の項目を並べた YAML の文字列"
+        notes: タブ 1 つの `items` に、`folder_depth` が `0`・`1.5`・`"2"`・`true`・`1` の項目をこの順に並べ、最後に `items` の中の `auto` の `folder_depth` が `-1` の `group` の項目を配置する
+    flow: |-
+      <!-- map: {"title": "正常系（nav の auto の folder_depth に違反がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as check_project
+
+        C->>T: path・config
+        T->>T: nav の auto の folder_depth をスキーマで検証する
+        T-->>C: violations
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`violations` に `nav.tabs[0].items[0].auto.folder_depth`〜`nav.tabs[0].items[3].auto.folder_depth` の 4 件と、`nav.tabs[0].items[5].items[0].auto.folder_depth` がそれぞれ理由と一緒にある'
+      - '`folder_depth` が `1` の `nav.tabs[0].items[4]` の違反が無い'
+    test: test_normal_when_folder_depth_invalid
 lead: 配信元の設定・管理用の YAML・スクリプトを検証する管理の MCP の `check_project` の入出力を定め、`check_project` を修正するときに参照する。
 tags:
   - name: action:検査
@@ -729,6 +755,7 @@ tags:
   - name: topic:配信元
   - name: tool:mcp
   - name: topic:メタデータ
+  - name: topic:ナビゲーション
 aliases:
   - 'check_project'
 identifier: check_project
@@ -917,5 +944,7 @@ constraints:
   - item: SQLite の行の検証
     constraint: '`documents[].sqlite` を持つ行は、ファイルの有無・表かビューの有無・`columns[]` と `metadata` が指す列の有無・ファイルの行のキー（`paths[]`・`schema`・`records` など）との併記を違反にし、`where` に該当する行が `limit` を超えることと `id` の列の値の重なりを警告にする。ファイルは配信元のフォルダ（クローン本体）のものを読み取り専用で開く'
     notes: ワークツリーのパスを渡しても、ファイルはクローン本体のものを確認する
+  - item: nav の auto の folder_depth
+    constraint: "`folder_depth` は 1 以上の整数のみを受け付け、それ以外の値を違反にする。`group_by` が `'@folder'` でない `auto` の `folder_depth` は、違反・警告にしない"
 test_file: tests/integration/server/test_check_project.py
 visibility: internal

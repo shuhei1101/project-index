@@ -6,6 +6,7 @@ tags:
     main: true
   - name: topic:端末
   - name: action:取得
+  - name: tool:mdmark
 test_files:
   - tests/unit/project_index/features/settings/test_query.py
 diagrams:
@@ -199,6 +200,12 @@ functions:
         mock: なし（一時フォルダ）
         expected: '`TerminalConfigInvalidError` の違反のパスが `cache_max_gb`'
         exception: '`cache_max_gb` が範囲外'
+      - name: test_load_terminal_config_when_mdmark_ref_omitted
+        case: 正常
+        summary: 省いた mdmark の参照の既定値が、既定値を記載したほかのファイルと一致する
+        condition: '`mdmark_ref` を記載しない設定と、リポジトリの `mdmark-version.ini`・`settings.schema.yaml`・スキル global-setup の `SKILL.md`・エージェントフロー `skill-global-setup.yaml`・ガイド『設定』『project-indexを入れる』'
+        mock: なし（一時フォルダと、リポジトリのファイル）
+        expected: '`mdmark_ref` が `mdmark-version.ini` の 1 行目と同じ。`settings.schema.yaml` の `mdmark_ref` の説明・`SKILL.md`・`skill-global-setup.yaml`・ガイド 2 件の `mdmark_ref` の既定値の記載に、その値がある'
   - name: validate_terminal_config
     title: 端末の設定の検証
     kind: 関数

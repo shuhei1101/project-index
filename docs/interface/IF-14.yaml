@@ -68,12 +68,12 @@ flows:
       - '`warnings` にタブ `none` の条件が 0 件に当たる警告が 1 件ある'
     test: test_normal_when_filter_matches_nothing
   - name: 異常系（検証に通らない・NavInvalidError）
-    summary: '`check_filter` に通らない条件を書かない'
+    summary: '`check_filter` に通らない条件と、スキーマに通らない `folder_depth` を書かない'
     setup:
       - name: Mock
         description: なし
       - name: 入力
-        description: '`add`（タブ `bad`、`filter` の `op` が無い値 `like`）'
+        description: '1 回目は `add`（タブ `bad`、`filter` の `op` が無い値 `like`）。2 回目は `add`（タブ `depth`、`auto` が `{document: sample, group_by: ''@folder'', folder_depth: 0}`）'
     flow: |-
       <!-- map: {"title": "異常系（検証に通らない・NavInvalidError）"} -->
 
@@ -85,12 +85,16 @@ flows:
         C->>T: add タブ bad
         T->>T: check_filter に通らない
         T-->>C: NavInvalidError
+        C->>T: add タブ depth
+        T->>T: スキーマに通らない
+        T-->>C: NavInvalidError
       ```
 
       <!-- /map -->
     expected:
-      - '`isError: true` で、`op` のキーのパスと `like` が使えないことを返す'
+      - '1 回目は `isError: true` で、`op` のキーのパスと `like` が使えないことを返す'
       - '`project-index.yaml` は書き換わらない'
+      - '2 回目は `isError: true` で、`folder_depth` のキーのパスと理由を返却する'
     test: test_error_when_nav_invalid
   - name: 異常系（無いタブ・InvalidArgumentError）
     summary: 無いタブの修正を断る
@@ -195,13 +199,13 @@ flows:
       - どちらの `project-index.yaml` も書き換わらない
     test: test_error_when_item_not_group
   - name: 正常系（フォルダでグループ化する auto を書き込む）
-    summary: "`group_by: '@folder'` の `auto` を検証に通して書き、文書の数を返す"
+    summary: "`group_by: '@folder'` と `folder_depth` を持つ `auto` を検証に通して書き、文書の数を返す"
     setup:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
         notes: '-'
       - name: 入力
-        description: "`add`（タブ `folders`、`auto` が `{document: sample, group_by: '@folder'}`）"
+        description: "`add`（タブ `folders`、`auto` が `{document: sample, group_by: '@folder', folder_depth: 2}`）"
         notes: sample の文書は 3 件
     flow: |-
       <!-- map: {"title": "正常系（フォルダでグループ化する auto を書き込む）"} -->
@@ -220,7 +224,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - "`project-index.yaml` の `nav` にタブ `folders` が加わり、その `auto` の `group_by` が `'@folder'`"
+      - "`project-index.yaml` の `nav` にタブ `folders` が加わり、その `auto` の `group_by` が `'@folder'`、`folder_depth` が 2"
       - '`counts` のその `auto` が 3'
       - '`warnings` が空'
     test: test_normal_when_group_by_folder
@@ -341,5 +345,7 @@ constraints:
     constraint: "`auto` の `group_by` は、項目のパスかフォルダでグループ化する指定 `'@folder'` を受ける。`'@folder'` は項目のパスとして検査しない。`counts` は `group_by` によらず条件に当たる文書の数"
   - item: 設定の探し方
     constraint: 書き込む先がフォルダのときは `project-index.yaml` を探し、無ければ `dev-docs.yaml` を探す（今の各リポジトリが `project-index.yaml` へ改名するまでの移行の間）
+  - item: auto の folder_depth
+    constraint: '`auto` の `folder_depth` は 1 以上の整数のみを受け付け、それ以外の値は `NavInvalidError` で断る。`counts` は `folder_depth` によらず条件に当たる文書の数'
 test_file: tests/integration/server/test_write_nav.py
 visibility: internal

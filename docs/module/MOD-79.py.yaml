@@ -8,6 +8,7 @@ tags:
   - name: action:読み取り
   - name: tool:fastapi
   - name: topic:型ヒント
+  - name: topic:ナビゲーション
 data_models:
   - name: NavTab
     title: 種類のタブ
@@ -283,9 +284,9 @@ data_models:
           - name: test_source_config_response_serialize_nav
             case: 正常
             summary: 配信元の設定に記載したキーだけを返却する
-            condition: '`{"tabs": [{"title": "t", "items": [{"page": "p"}, {"group": "g", "auto": {"document": "d", "filter": {"and": [{"field": "k", "op": "exists"}]}}}]}]}` を `SourceNav.model_validate` した `nav`'
+            condition: '`{"tabs": [{"title": "t", "items": [{"page": "p"}, {"auto": {"group_by": "@folder", "folder_depth": 2}}, {"group": "g", "auto": {"document": "d", "filter": {"and": [{"field": "k", "op": "exists"}]}}}]}]}` を `SourceNav.model_validate` した `nav`'
             mock: なし
-            expected: '`model_dump(mode="json")` の `nav` が入力と同じ辞書で、`items`・`auto`・`group_by`・`values`・`match`・`case_sensitive`・`or`・`not` を加えない'
+            expected: '`model_dump(mode="json")` の `nav` が入力と同じ辞書で、`items`・`auto`・`group_by`・`folder_depth`・`values`・`match`・`case_sensitive`・`or`・`not` を加えない'
           - name: test_source_config_response_serialize_nav_when_none
             case: 正常
             summary: nav が無いときは null にする
@@ -780,6 +781,13 @@ data_models:
         access: 公開
         default: None
         description: '`auto.filter`。型は文書の検索の [条件](id:MOD-58) と同じモデル'
+      - name: folder_depth
+        title: group の階層数の上限
+        type: int | None
+        access: 公開
+        default: None
+        description: '`auto.folder_depth`。`group_by` が `@folder` の場合に作る group の入れ子の階層数の上限。`None` は記載していないことを表す'
+        notes: 1 以上の整数かは配信元の設定のスキーマ（`$defs/nav_item`）が検証するため、このモデルでは範囲を検証しない
   - name: DocumentCommonKeys
     title: 文書の共通のキー
     container: project_index/features/read/types.py
@@ -930,5 +938,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `DocumentListItem.kind_title` | `kind_title`・`kindTitle`・`title`・種類の表示名・表示名 | 配信元 / types.py の `DocumentTable.title`（`documents[]` の行の表示名）と、この設計書の `SourceDocumentRow`（`DocumentTable` を継承し、配信元の設定の取得で `title` を返却する） | 既存を使用する: 値は `DocumentTable.title` をそのまま入れる。文書の一覧の要素・文書の取得の `metadata` には同じ役割のフィールドが無いため、応答のフィールドだけを追加する |
+    | `SourceNavAuto.folder_depth` | `folder_depth`・`depth`・`階層の数`・`階層数` | 関連 / types.py の `RelatedRequest` の `depth`（関連をたどる深さ） | 別に新規作成する: `depth` は関連をたどる回数の上限で、サイドバーの group の階層数とは意味が違う |
 
     <!-- /table -->

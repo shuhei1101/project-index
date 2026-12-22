@@ -103,7 +103,6 @@ documents:
       main_tags: tags[main].name
   - id: module
     title: モジュール構成
-    alias_type: doc
     paths: ["docs/module/*.yaml"]
     exclude: [index.yaml]
     schema:
