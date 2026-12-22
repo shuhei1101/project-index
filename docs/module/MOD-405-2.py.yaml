@@ -93,7 +93,7 @@ classes:
         type: int \| None
         access: 内部 (_)
         default: None
-        description: 起動時の検査が終了した時点の、キャッシュを除いた RSS。`None` の間は補正しない
+        description: 補正を始めた時点の、キャッシュを除いた RSS。`None` の間は補正しない
       - name: _evicted
         title: 破棄の有無
         type: bool
@@ -235,7 +235,7 @@ classes:
           type: None
           description: なし
         process: |-
-          1. `trim()` を呼ぶ（検査の一時の領域を基準に含めない）
+          1. `trim()` を呼ぶ（配信元の読み込みの一時の領域を基準に含めない）
           2. `read_rss()` から `ledger.total` を差し引いた値（0 より小さくしない）を `_baseline` にする。`read_rss()` が `None` の場合は `None` のままにする
         unit_tests:
           - name: test_cache_budget_set_baseline
@@ -247,38 +247,31 @@ classes:
       - name: start
         title: 補正の開始
         kind: メソッド
-        summary: 補正と使用しなくなった要素の削除を、裏のスレッドで間隔ごとに続ける
+        summary: 今の RSS を基準にし、間隔ごとに上限を補正するスレッドを起こす
         scope: public
         thread_safe: true
         side_effects: デーモンのスレッド（`project-index-cache-budget`）を 1 つ起こす
-        args:
-          - name: ready
-            title: 検査の終了
-            type: Callable[[], bool]
-            required: true
-            passing: positional
-            description: 起動時の検査が終了したか。初めて `True` になった時に基準の RSS を記録する
         returns:
           type: threading.Thread
           description: 起こしたスレッド
         process: |-
-          1. 次を繰り返すスレッドを起こして返却する
+          1. `set_baseline()` を呼ぶ（呼び出し元のスレッドで実行する）
+          2. 次を繰り返すスレッドを起こして返却する
              - `_stopped` の合図を `interval` 秒まで待ち、合図があれば終える
-             - `_baseline` が `None` で `ready()` が `True` の場合、`set_baseline()` を呼ぶ
              - `adjust()` を呼ぶ
              - 前回の削除から `prune_interval` 秒が過ぎていれば、`_prune()` を呼ぶ
              - 例外の場合、`[error]` キャッシュの上限の補正に失敗した（例外のスタックトレース）を書いて次の間隔へ進む
         unit_tests:
           - name: test_cache_budget_start
             case: 正常
-            summary: 検査が終了してから基準を記録する
-            condition: '`interval=0.01` で、`ready` を 3 回目から `True` にする'
+            summary: 始めた時点の RSS を基準にし、間隔ごとに補正する
+            condition: '`interval=0.01`・RSS 100・上限 1,000 で始めた後、RSS を 400 にする'
             mock: RSS の取得・返却・使用しなくなった要素の削除
-            expected: 基準の記録が `ready` の `True` の後に 1 回で、補正が続く
+            expected: '`limit` が 700 になり、使用しなくなった要素の削除が呼ばれる。返却は基準の記録の 1 回のみ'
           - name: test_cache_budget_start_when_failed
             case: 異常
             summary: 例外の後も続ける
-            condition: RSS の取得が 1 回目のみ `RuntimeError` を送る
+            condition: RSS の取得が 2 回目（最初の補正）のみ `RuntimeError` を送る
             mock: RSS の取得
             expected: ERROR の 1 行の後に、次の補正が実行される
             exception: RSS の取得の失敗
@@ -304,7 +297,7 @@ classes:
             summary: 終了の合図の後に開始しても補正しない
             condition: '`interval` を 0.01 にし、`stop` の後に `start` を呼ぶ'
             mock: RSS の取得・返却
-            expected: スレッドが終わり、RSS の取得が呼ばれない
+            expected: スレッドが終わり、RSS の取得は基準の記録の 1 回のみ
 constants:
   - name: ADJUST_INTERVAL_SEC
     title: 補正の間隔
