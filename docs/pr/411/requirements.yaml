@@ -38,15 +38,21 @@ docs:
   - page: docs/guide/文書のMCP.md
     new: false
     change: 操作の id の行と「作成のパス」に、ID のキーを持たない records の種類で id を省いた create の追加先と、追加した要素の ID を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:01:22.787193+00:00'
   - page: docs/guide/project-indexを入れる.md
     new: false
     change: mdmark の CLI の入れ方のコマンドを、codeload の tar.gz を取得元にしたコマンドへ変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:01:22.787193+00:00'
   - page: docs/library/LIB-7.yaml
     new: false
     change: mdmark の CLI の取得元とバージョンの固定の方法を、codeload の tar.gz を取得元にしたコマンドへ変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:01:22.787193+00:00'
   - page: project-index.yaml
     new: false
     change: nav.tabs を、利用者の確認で決定した構成と並びに変更する
@@ -57,6 +63,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T03:28:42.824355+00:00'
+  - page: docs/guide/管理のMCP.md
+    new: false
+    change: update の返すフィールドに、記載の無い mdmark（入れ直しの結果）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:01:22.787193+00:00'
 scope_out:
   - item: docs/guide/ の機能ごとのフォルダへの分割と、「リファレンス」の設計書のページへの置き換え
     reason: 要望はタブの構成と並びのみで、ページの分割と書式の変更を含まない
