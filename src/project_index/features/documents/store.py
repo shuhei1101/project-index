@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import functools
 import logging
+import os
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
+from project_index.features.documents.budget import CacheBudget
 from project_index.features.documents.dates_cache import FileDatesCache
 from project_index.features.documents.file_cache import FileCache, table_hash
 from project_index.features.documents.indexable import walk_files
@@ -58,6 +60,10 @@ class DocumentStore:
         self._revision_loads = RevisionLoads()
         # SQLite の表の行のキャッシュ（配信元の ID をキーに含み、ワークツリー・リビジョンごとに分けない）
         self._sqlite_rows = SqliteRowCache()
+        # PoC: 環境変数があるときだけ、全体の上限で破棄する
+        limit = os.environ.get("PI_POC_CACHE_MB")
+        self._group_sizes: dict[tuple[Path, str], tuple[tuple[int, int | None], int]] = {}
+        self.budget = None if limit is None else CacheBudget(int(limit) * 1024 * 1024)
 
     def read_root(self, target: Target) -> Path:
         """読むフォルダを決める（`ref` があればリビジョンを書き出す）。"""
@@ -130,9 +136,46 @@ class DocumentStore:
             result = self._load_uncached(
                 target, tables, revision, files=files, from_blobs=from_blobs
             )
+        if self.budget is not None:
+            self._account(target, revision)
         if not sqlite_tables:
             return result
         return with_sqlite_rows(self._sqlite_rows, target.source, result, sqlite_tables)
+
+    def _account(self, target: Target, revision: str | None) -> None:
+        """PoC: 読んだ単位の大きさを更新し、上限を超えた分を破棄する。"""
+        budget = self.budget
+        assert budget is not None
+        for key, size in self._dates_cache.sizes().items():
+            if not budget.has(("dates", key), size):
+                budget.touch(("dates", key), size, functools.partial(self._dates_cache.drop, key))
+        if revision is None:
+            root = target.base
+
+            def drop_root() -> None:
+                self._file_cache.drop_root(root)
+                self._worktree_walks.drop(root)
+
+            budget.touch(("worktree", root), self._file_cache.root_bytes(root), drop_root)
+            return
+        source = target.source
+        group = (source.repo_root or source.root, source.id)
+
+        def drop_group() -> None:
+            self._revision_loads.drop_group(group)
+            self._revision_cache.drop_group(group)
+
+        stamp = (self._revision_cache.group_bytes(group), self._revision_loads.versions.get(group))
+        known = self._group_sizes.get(group)
+        # 保持する結果が変わったときだけ、共有されていない文書を数え直す
+        if known is None or known[0] != stamp:
+            known = (stamp, stamp[0] + self._orphans(group))
+            self._group_sizes[group] = known
+        budget.touch(("revision", group), known[1], drop_group)
+
+    def _orphans(self, group: tuple[Path, str]) -> int:
+        held = self._revision_cache.held(group)
+        return self._revision_loads.orphan_bytes(group, held)
 
     def sqlite_documents(
         self, target: Target, tables: Sequence[DocumentTable]

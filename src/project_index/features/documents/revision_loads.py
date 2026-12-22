@@ -45,6 +45,7 @@ class RevisionLoads:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
+        self.versions: dict[tuple[Path, str], int] = {}
         # (`repo_root`, 配信元の ID) → (commit, 行の定義のハッシュの並び) → 読み込みの結果
         self._revision_loads: dict[
             tuple[Path, str], LruDict[tuple[str, tuple[str, ...]], RevisionLoad]
@@ -65,9 +66,24 @@ class RevisionLoads:
         loaded = _revision_load(load())
         with self._lock:
             loads = self._revision_loads.setdefault(group, LruDict(keep=REVISION_LOAD_KEEP))
+            # PoC: 保持する結果が変わった回数
+            self.versions[group] = self.versions.get(group, 0) + 1
             # 上限を超えたら、最も前に使用した commit の結果から捨てる
             loads.put(key, loaded)
         return loaded
+
+    def drop_group(self, group: tuple[Path, str]) -> None:
+        """PoC: 配信元の読み込みの結果を全て破棄する。"""
+        with self._lock:
+            self._revision_loads.pop(group, None)
+
+    def orphan_bytes(self, group: tuple[Path, str], held: set[int]) -> int:
+        """PoC: ファイルごとの結果に無い（`held` に無い）文書だけの大きさの見積もり。"""
+        with self._lock:
+            loads = self._revision_loads.get(group)
+            results = [] if loads is None else [load.result for load in loads._items.values()]
+        orphans = {id(d): d for r in results for d in r.documents if id(d) not in held}
+        return documents_weight(list(orphans.values()))
 
     def peek(
         self, group: tuple[Path, str], key: tuple[str, tuple[str, ...]]

@@ -6,6 +6,7 @@ import hashlib
 import threading
 from typing import TYPE_CHECKING
 
+from project_index.features.documents.budget import documents_weight
 from project_index.features.documents.loader import collect_files, load_file
 from project_index.shared.runtime import current_record
 
@@ -38,6 +39,9 @@ class FileCache:
         self.gate = gate
         self._lock = threading.Lock()
         self._files: dict[FileKey, _CachedFile] = {}
+        # PoC: 読むフォルダごとの大きさの見積もりと、キーごとの (読むフォルダ, 大きさ)
+        self._root_bytes: dict[Path, int] = {}
+        self._weights: dict[FileKey, tuple[Path, int]] = {}
         # (読むフォルダ, 読んだ行の ID の集合) → 前回の読み込みの収集で当たった `_files` のキー
         self._seen_keys: dict[tuple[Path, frozenset[str]], set[FileKey]] = {}
         # 絶対パス → そのパスを持つ `_files` のキー（`_files` と一緒に更新する）
@@ -81,7 +85,11 @@ class FileCache:
             else:
                 found, issues = load_file(root, path, table, source_id=source_id, dates=dates)
                 stamps = _body_stamps(root, found)
+                weight = documents_weight(found)
                 with self._lock:
+                    self._unweigh(key)
+                    self._weights[key] = (root, weight)
+                    self._root_bytes[root] = self._root_bytes.get(root, 0) + weight
                     self._files[key] = (stat.st_mtime_ns, stat.st_size, found, issues, stamps)
                     self._keys_by_path.setdefault(key[0], set()).add(key)
             documents.extend(found)
@@ -114,12 +122,34 @@ class FileCache:
         """全てのキャッシュを捨てる。"""
         with self._lock:
             self._files.clear()
+            self._weights.clear()
+            self._root_bytes.clear()
             self._seen_keys.clear()
             self._keys_by_path.clear()
+
+    def root_bytes(self, root: Path) -> int:
+        """PoC: 読むフォルダの大きさの見積もり。"""
+        with self._lock:
+            return self._root_bytes.get(root, 0)
+
+    def drop_root(self, root: Path) -> None:
+        """PoC: 読むフォルダの全てのファイルの結果を破棄する。"""
+        with self._lock:
+            for key in [key for key, (owner, _) in self._weights.items() if owner == root]:
+                self._drop(key)
+            self._root_bytes.pop(root, None)
+            for group in [group for group in self._seen_keys if group[0] == root]:
+                del self._seen_keys[group]
+
+    def _unweigh(self, key: FileKey) -> None:
+        before = self._weights.pop(key, None)
+        if before is not None and before[0] in self._root_bytes:
+            self._root_bytes[before[0]] -= before[1]
 
     def _drop(self, key: FileKey) -> None:
         """`_files` と `_keys_by_path` から 1 つのキーを捨てる（`_lock` の中で呼ぶ）。"""
         self._files.pop(key, None)
+        self._unweigh(key)
         keys = self._keys_by_path.get(key[0])
         if keys is not None:
             keys.discard(key)

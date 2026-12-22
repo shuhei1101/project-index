@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 from typing import TYPE_CHECKING
 
+from project_index.features.documents.budget import DATES_ENTRY_BYTES
 from project_index.features.history.query import file_dates
 from project_index.integrations.git import GitError, run_git
 
@@ -54,6 +55,16 @@ class FileDatesCache:
             with self._lock:
                 self._dates[key] = cached
         return cached
+
+    def sizes(self) -> dict[tuple[Path, str, str], int]:
+        """PoC: キーごとの大きさの見積もり。"""
+        with self._lock:
+            return {key: len(value) * DATES_ENTRY_BYTES for key, value in self._dates.items()}
+
+    def drop(self, key: tuple[Path, str, str]) -> None:
+        """PoC: 1 つの commit の日時を破棄する。"""
+        with self._lock:
+            self._dates.pop(key, None)
 
     def path_dates(
         self, target: Target, revision: str, paths: Sequence[str]

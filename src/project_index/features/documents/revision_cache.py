@@ -7,6 +7,7 @@ import posixpath
 import threading
 from typing import TYPE_CHECKING
 
+from project_index.features.documents.budget import documents_weight
 from project_index.features.documents.file_cache import table_hash
 from project_index.features.documents.indexable import is_walked
 from project_index.features.documents.loader import collect_files, documents_from_text, load_file
@@ -44,6 +45,9 @@ class RevisionCache:
         self.gate = gate
         self._lock = threading.Lock()
         self._revision_files: dict[_RevisionKey, _CachedRevisionFile] = {}
+        # PoC: キーごとの大きさと、(repo_root, 配信元の ID) ごとの大きさの見積もり
+        self._weights: dict[_RevisionKey, int] = {}
+        self._group_bytes: dict[tuple[Path, str], int] = {}
         # (repo_root, commit) → repo_root からのパス → blob の SHA
         self._trees: LruDict[tuple[Path, str], dict[str, str]] = LruDict(keep=TREE_KEEP)
         # `repo_root` → 書き出さずに commit の blob を読む `git cat-file --batch`
@@ -233,9 +237,37 @@ class RevisionCache:
         ):
             return cached[3], cached[4]
         found, issues = load()
+        weight = documents_weight(found)
         with self._lock:
+            self._unweigh(key)
+            self._weights[key] = weight
+            self._group_bytes[key[:2]] = self._group_bytes.get(key[:2], 0) + weight
             self._revision_files[key] = (blob, body_blobs(found), stamps(found), found, issues)
         return found, issues
+
+    def _unweigh(self, key: _RevisionKey) -> None:
+        self._group_bytes[key[:2]] = self._group_bytes.get(key[:2], 0) - self._weights.pop(key, 0)
+
+    def group_bytes(self, group: tuple[Path, str]) -> int:
+        """PoC: 配信元のリビジョンの大きさの見積もり。"""
+        with self._lock:
+            return self._group_bytes.get(group, 0)
+
+    def held(self, group: tuple[Path, str]) -> set[int]:
+        """PoC: ファイルごとの結果が持つ文書の `id`。"""
+        with self._lock:
+            return {
+                id(d) for k, v in self._revision_files.items() if k[:2] == group for d in v[3]
+            }
+
+    def drop_group(self, group: tuple[Path, str]) -> None:
+        """PoC: 配信元のリビジョンのファイルの結果と収集の結果を破棄する。"""
+        with self._lock:
+            for key in [key for key in self._revision_files if key[:2] == group]:
+                del self._revision_files[key]
+                self._unweigh(key)
+            for collected in [k for k in self._collected if k[:2] == group]:
+                del self._collected[collected]
 
     def _collected_files(
         self,
@@ -277,6 +309,7 @@ class RevisionCache:
                 and (key[2] not in seen or key[4] != hashed)
             ]:
                 del self._revision_files[key]
+                self._unweigh(key)
 
 
 def _revision_fresh(

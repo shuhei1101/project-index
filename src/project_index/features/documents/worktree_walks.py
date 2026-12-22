@@ -74,6 +74,11 @@ class WorktreeWalks:
                 record.add_lock_wait(time.monotonic() - waited_from)
             return self._load(source_id, root, tables, load_walked)
 
+    def drop(self, root: Path) -> None:
+        """PoC: ワークツリーのたどった結果を破棄する。"""
+        with self._lock:
+            self._worktrees.pop(root)
+
     def clear(self) -> None:
         """全てのたどった結果を捨てる（ワークツリーごとの排他は残す）。"""
         with self._lock:
