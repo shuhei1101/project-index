@@ -90,6 +90,10 @@ operationId は `{タグ}-{名前}`（`read-list_documents` など）です。
 `writes[]` の `replace` は、`data` の代わりに `content`（YAML の本文の文字列）を受け、その文字列のままファイルに書き込みます（[文書のMCP](./文書のMCP.md) の「本文の文字列の置き換え」）。
 `content` の指定の誤りは 400、YAML として読み込めない `content` は 422 です。
 文書の取得の `content` は、そのまま `replace` の `content` に指定できます。`records` の行・管理用の YAML の行・SQLite の表の行の文書では `null` で、YAML として読み込めないファイルでも返します。
+1 回の要求で受ける操作は、`writes` と `deletes` の合計で 1,000 件までです。超えた要求は 400 で断ります。
+書き込みの期限は件数によらず 32 秒で、応答は 48 秒以内に返します。呼び出し側の待ち時間は、60 秒以上にしてください。
+1,000 件が期限に収まるのは、`create` と `content` を指定した `replace` の要求で、ほかの変更と衝突せず、プッシュも断られない場合です。
+期限を過ぎた要求（504）は何も書き込んでいないため、同じ要求を再実行できます。同じ配信元へのほかの書き込みを待つ間に期限を過ぎた要求も同じです。
 本文には `message`（コミットの説明）が必須で、`branch`（上書きするブランチ）・`onReferenced`（`fail`・`unlink`）を指定できます。
 SQLite の表の行の文書への操作を含む要求は 403（`ReadOnlyKindError`）で断り、失敗の本文の `errors[]` に断った操作の位置（`writes[1]` など）を返します。
 応答は `applied`・`results[]`（`kind` が `write`・`delete`）・`unlinked[]`・`commit`（`sha`・`branch`・`retried`）・`conflict` です。

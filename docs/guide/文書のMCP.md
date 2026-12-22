@@ -486,6 +486,7 @@ mdmark の CLI が `PATH` に無いか、点検が端末の設定の `script_tim
 6. プッシュする
 
 - プッシュが断られたら、コミットと書き込んだファイルを戻して取得から 1 回だけやり直します。2 回目も断られたら戻して `PushRejectedError` です
+- 書き込みの期限は、やり直しの間も要求を受けた時刻から数え続けます。プッシュを断られて戻した時点で期限を過ぎていれば、やり直さずに `PushRejectedError` です。やり直しの取得からファイルの書き込みの前までに期限を過ぎれば `WriteDeadlineExceededError` です
 - 通信の失敗などで終わったプッシュは、リモートを取得し直して届いたかを照合し、届いていれば成功として扱います。届いていなければ戻して `PushFailedError` で、照合もできないときは結果が不明であることとコミットの SHA を添えます
 - 生成が失敗したときは、コミットせずに戻して `DirectCommitGeneratorError` です
 - 秘密の値は、GitHub・AWS・Slack・OpenAI・Anthropic のトークン、秘密鍵の見出し、メールアドレスの書式で照合します。見つかると `ValidationFailedError` で、項目のパスと種類だけを返却し、値は返却しません
@@ -653,7 +654,7 @@ Git 管理外の配信元と `storage.type: disk` の配信元では、種類の
 | DeleteNotAllowedError | Git 管理外の配信元か `storage.type: disk` の配信元で、種類の `documents[].writable` が削除を許していない | 種類の ID と `documents[].writable` のパス |
 | ReadOnlyKindError | 操作か削除の対象が `documents[].sqlite` の行の種類の文書（直コミットを許可していても断る） | 種類の ID・該当する操作か対象の位置・書き込みはデータを持つアプリで行う旨 |
 | LastReadNotFoundError | `list_changes` の `from` を省いたが、この会話で本文を読んだ記録が無い | `from` を渡すこと |
-| WriteDeadlineExceededError | `write_docs`・`delete_docs` で、ファイルを書き換える前に端末の設定の `write_deadline_sec` を過ぎた | 書き込みの期限・経過した秒数・ファイルを書き換えていないことと、検査のスクリプトの所要時間を確かめてから再実行すること |
+| WriteDeadlineExceededError | `write_docs`・`delete_docs` で、ファイルを書き換える前に端末の設定の `write_deadline_sec` を過ぎた（直コミットで、リモートからの取得を期限で止めた場合と、プッシュを断られた後のやり直しで期限を過ぎた場合を含む） | 書き込みの期限・経過した秒数・ファイルを書き換えていないことと、検査のスクリプトの所要時間を確かめてから再実行すること |
 | WorktreeLoadingError | `search_docs`・`write_docs`・`delete_docs` が指すワークツリーの初めての読み込みが、端末の設定の `worktree_load_wait_sec` までに終わらない。読み込みは止めずに続ける | ワークツリーのパスと、時間を空けて同じ呼び出しを再実行すること |
 | DirectCommitNotConfiguredError | `commit` を指定したが、配信元に直コミットの設定が無い・`storage.type: disk`・許可する種類が `documents[]` に無い | 配信元の ID と理由 |
 | DirectCommitNotPermittedError | `commit` を指定したが、`cwd` が書き換わる文書の種類の直コミットを呼べる作業場所に該当しない | 該当しなかった種類 |
@@ -661,8 +662,8 @@ Git 管理外の配信元と `storage.type: disk` の配信元では、種類の
 | CommitWorktreeNotFoundError | コミットするブランチを指すワークツリーが `worktrees` に無い | ブランチ名 |
 | UnpushedCommitsError | コミットするブランチのワークツリーにプッシュしていないコミットがあるか、早送りで取り込めない | ワークツリーのパスと先行・遅延のコミット数 |
 | UncommittedChangesError | 書き込むファイル・生成物にコミットしていない変更があるか、コミットしていない変更が早送りで取り込む変更と重なる | 変更のあるファイルのパス |
-| FetchFailedError | リモートから取得できない | git の標準エラーの末尾 |
-| PushRejectedError | やり直した後のプッシュもリモートに断られた | リモートが返した理由 |
+| FetchFailedError | リモートから取得できない（書き込みの期限で止めた場合を除く） | git の標準エラーの末尾 |
+| PushRejectedError | やり直した後のプッシュもリモートに断られた、または 1 回目に断られて戻した時点で書き込みの期限を過ぎていた | リモートが返した理由 |
 | PushFailedError | 通信の失敗などでプッシュが届かない、届いたかを照合できない、またはプッシュの時間が残っていない | git の標準エラーの末尾と、照合できないときは結果が不明であることとコミットの SHA |
 | DirectCommitGeneratorError | `commit` を指定した書き込みで `generators[]` が失敗した | スクリプトのパスと理由 |
 | UnexpectedError | どのツールでも、上のエラーでない例外（`GitError` など）で処理を終えられない | `UnexpectedError: {例外の型}: {内容}` |
