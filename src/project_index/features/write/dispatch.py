@@ -257,6 +257,7 @@ def _apply_each(
     # 文書の ID → 最後に書き換えた操作の添字と文書
     written: dict[str, tuple[int, Document]] = {}
     for index, operation in enumerate(operations):
+        session.check_deadline()
         # まとめての入力の検査で除外した操作: 適用せずに失敗にする
         if index in excluded:
             _append_failure(applied, operation, index, excluded[index])

@@ -71,7 +71,7 @@ def check_and_commit(
             message=f"検査に通らない操作があります: {len(hinted)} 件", violations=hinted
         )
     session.bodies.update(bodies or {})
-    session.commit(path, text, table)
+    session.commit(path, text, table, documents)
     return document, unchecked
 
 

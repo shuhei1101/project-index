@@ -1355,6 +1355,7 @@ files:
   description: 文書を持つ作業状態と文書の検査の偽物を受け持ち、書き込みの単体テストの共通の準備を修正するときに参照する。
   tags:
   - topic:書き込み
+  - topic:テスト補助
   - tool:pytest
 - path: unit/project_index/features/write/test_apply.py
   name: 項目の操作の適用と、共通のキーの列名への読み替えの単体テスト
