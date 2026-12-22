@@ -877,6 +877,39 @@ files:
   related:
   - to: src/project_index/features/outline/service.py
     type: tests
+- path: unit/project_index/features/post_write/conftest.py
+  name: 書き込みの後の通知の単体テストの共通の準備
+  description: 判定の依頼と配信元のファイルのフィクスチャを受け持ち、書き込みの後の通知の単体テストの準備を修正する際に参照する。
+  tags:
+  - topic:テスト補助
+  - tool:pytest
+- path: unit/project_index/features/post_write/test_classify.py
+  name: 書き込んだ 1 つのパスの範囲と行の有無の判定の単体テスト
+  description: 書き込みの後の通知の classify.py の単体テストを受け持ち、書き込みの後の通知の classify.py のテストを修正する際に参照する。
+  tags:
+  - topic:通知
+  - tool:pytest
+  related:
+  - to: src/project_index/features/post_write/classify.py
+    type: tests
+- path: unit/project_index/features/post_write/test_judge_pool.py
+  name: 判定の子プロセスの一式の単体テスト
+  description: 書き込みの後の通知の judge_pool.py の単体テストを受け持ち、書き込みの後の通知の judge_pool.py のテストを修正する際に参照する。
+  tags:
+  - topic:通知
+  - tool:pytest
+  related:
+  - to: src/project_index/features/post_write/judge_pool.py
+    type: tests
+- path: unit/project_index/features/post_write/test_judge_worker.py
+  name: 判定の子プロセスのエントリーポイントの単体テスト
+  description: 書き込みの後の通知の judge_worker.py の単体テストを受け持ち、書き込みの後の通知の judge_worker.py のテストを修正する際に参照する。
+  tags:
+  - topic:通知
+  - tool:pytest
+  related:
+  - to: src/project_index/features/post_write/judge_worker.py
+    type: tests
 - path: unit/project_index/features/post_write/test_notified.py
   name: 書き込みの後の通知をしたパスの記録の単体テスト
   description: 書き込みの後の通知の notified.py の単体テストを受け持ち、書き込みの後の通知の notified.py のテストを修正するときに参照する。
@@ -887,7 +920,7 @@ files:
   - to: src/project_index/features/post_write/notified.py
     type: tests
 - path: unit/project_index/features/post_write/test_service.py
-  name: 書き込んだパスの範囲と行の有無の判定の単体テスト
+  name: 書き込んだパスごとの判定の依頼と通知の文面の作成の単体テスト
   description: 書き込みの後の通知の service.py の単体テストを受け持ち、書き込みの後の通知の service.py のテストを修正するときに参照する。
   tags:
   - topic:通知
