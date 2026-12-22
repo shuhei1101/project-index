@@ -29,6 +29,18 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T06:41:52.610591+00:00'
+  - page: docs/guide/管理のMCP.md
+    new: false
+    change: status の running[].executor・running[].state の説明を、書き込みの後の通知の判定の子プロセスに合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:36:29.663722+00:00'
+  - page: docs/guide/配信元を配信する.md
+    new: false
+    change: 稼働中の記録の対象に書き込みの後の通知の判定を追加し、成否の値の意味を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:36:29.663722+00:00'
 scope_out:
   - item: 検索・書き込みの読み込みでの全ファイルの照合（collect_files を使用する file_cache・revision_cache・sync）の短縮
     reason: 通知の判定で collect_files を使用しなければ、本 Issue の事象は解消する。検索・書き込みの読み込みの遅延は別の Issue が対象にしている

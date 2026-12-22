@@ -51,7 +51,7 @@ tasks:
     updated_at: '2026-12-22T06:40:44.014097+00:00'
   - process: インターフェース定義設計
     status: done
-    note: IF-35・IF-36・IF-15・IF-8 と、目標値・子プロセスの数を持つ NFR-1 を修正する
+    note: IF-35・IF-36・IF-15・IF-10・IF-8 と、目標値・子プロセスの数を持つ NFR-1 を修正する
     updated_by: planner
     updated_at: '2026-12-22T07:26:14.505891+00:00'
   - process: エージェント・MCP サーバー設計
@@ -84,7 +84,7 @@ tasks:
     note: MOD-174・MOD-175・MOD-176・MOD-236-1 と、起動・停止で子プロセスを扱うモジュールを修正し、判定の子プロセスのモジュールを追加する
   - process: ドキュメント修正
     status: done
-    note: ガイド『コアコンセプト-プラグイン』、docs/pr/files.yml
+    note: ガイド『コアコンセプト-プラグイン』『管理のMCP』『配信元を配信する』、docs/pr/files.yml
     updated_by: planner
     updated_at: '2026-12-22T07:26:14.505891+00:00'
   - process: 単体テスト作成
