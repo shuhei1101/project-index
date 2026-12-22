@@ -55,7 +55,7 @@ docs:
     status: todo
   - page: project-index.yaml
     new: false
-    change: 手順書の行と変換を追加し、docs_folder の行を除き、「使い方」「リファレンス」のタブを規約に合わせる
+    change: 手順書・判定フローチャートの行と手順書の変換を追加し、docs_folder の行を除き、「使い方」「リファレンス」のタブを規約に合わせる
     status: todo
   - page: files.yaml
     new: false
@@ -67,7 +67,7 @@ docs:
     status: todo
   - page: content/prompts/hooks/post-write-notice.yaml
     new: false
-    change: メタデータの付け方として案内する文書の ID を、移動先のエージェントフローに変更する
+    change: 案内する基準の文書の ID を、行を追加する通知と行を修正する通知で分けて、移動先の文書に変更する
     status: todo
   - page: plugins/project-index/skills/setup/SKILL.md
     new: false
@@ -79,7 +79,7 @@ docs:
     status: todo
   - page: docs/index.yaml
     new: false
-    change: guide/ と agent-flow/ の行の概要を、機能ごとの手順書と追加するエージェントフローに合わせる
+    change: guide/ と agent-flow/ の行の概要を変更後の内容に合わせ、flowchart/ の行を追加する
     status: todo
   - page: docs/guide/index.yaml
     new: false
@@ -87,23 +87,25 @@ docs:
     status: todo
   - page: docs/guide/files.yml
     new: false
-    change: 手順書・設計書・エージェントフローへ移して削除する Markdown の行を除き、変更履歴の行のみを残す
+    change: 手順書・設計書・エージェントフロー・判定フローチャートへ移して削除する Markdown の行を除き、変更履歴の行のみを残す
     status: todo
   - page: docs/agent-flow/index.yaml
     new: false
-    change: 登録の手順・メタデータを付ける基準・判定のエージェントフローの行を追加する
+    change: 登録の手順とメタデータの見直しのエージェントフローの行を追加する
     status: todo
   - page: docs/glossary/GLO-1.yaml
     new: false
     change: 用語『組み込みの配信元』の説明を、変更後の配信する範囲に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:03:24.916161+00:00'
   - page: docs/architecture/ARCH-1.yaml
     new: false
     change: HTTP の API に共通する記述と OpenAPI の取り込み方を、外部システム連携へ移す
     status: todo
   - page: docs/layout/LAY-73-1.yaml
     new: false
-    change: docs/guide/ の機能のフォルダと scripts/ を追加し、公開サイトのファイルを除く
+    change: docs/guide/ の機能のフォルダと docs/flowchart/・scripts/ を追加し、公開サイトのファイルを除く
     status: todo
   - page: docs/dev-command/CMD-1.yaml
     new: false
@@ -192,6 +194,50 @@ docs:
   - page: docs/guide/会話の指摘/guide-feedback-register.yaml
     new: true
     change: 会話の指摘を登録する手順書を作る
+    status: todo
+  - page: docs/library/LIB-7.yaml
+    new: false
+    change: 新しいタグに追従するときの更新対象を、ガイドの 2 ページから CFG-1 と手順書 guide-setup-install に変更する
+    status: todo
+  - page: docs/agent-flow/register-source.yaml
+    new: true
+    change: 配信元の登録と見直しの手順を移す
+    status: todo
+  - page: docs/agent-flow/register-feedback.yaml
+    new: true
+    change: 会話の指摘を登録する手順を移す
+    status: todo
+  - page: docs/agent-flow/review-metadata-skew.yaml
+    new: true
+    change: メタデータの偏りを見直す手順を移す
+    status: todo
+  - page: docs/agent-flow/review-metadata-changed.yaml
+    new: true
+    change: 中身が変わったファイルのメタデータを見直す手順を移し、書き換えた 1 ファイルにも適用できる記載にする
+    status: todo
+  - page: docs/flowchart/index.yaml
+    new: true
+    change: 判定フローチャートの目次を作る
+    status: todo
+  - page: docs/flowchart/flowchart-metadata-draft.yaml
+    new: true
+    change: 仮のメタデータの段階の判定を移す
+    status: todo
+  - page: docs/flowchart/flowchart-metadata-related.yaml
+    new: true
+    change: 関連の候補の判定を移す
+    status: todo
+  - page: docs/flowchart/flowchart-metadata-alias.yaml
+    new: true
+    change: エイリアスを付けるかの判定を移す
+    status: todo
+  - page: docs/flowchart/flowchart-document-edit.yaml
+    new: true
+    change: 文書を新しく作るか修正するかの判定を移す
+    status: todo
+  - page: docs/flowchart/flowchart-document-row.yaml
+    new: true
+    change: 文書を入れる documents の行の判定を移す
     status: todo
 scope_out:
   - item: 別のリポジトリ（dev-docs・knowledge・ai-monitor・mindstella・rule-inject）にある、削除するページへのリンクの修正

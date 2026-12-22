@@ -1091,7 +1091,7 @@ scenarios:
       sequenceDiagram
         actor A as エージェント
         participant M as 文書の MCP（/mcp）
-        participant G as クローンの手順書とエージェントフロー
+        participant G as クローンの手順書・エージェントフロー・判定フローチャート
 
         A->>M: describe(outside_scope: true)
         M-->>A: 作業範囲の外で参照できる配信元の一覧（組み込みの配信元 project-index。作業範囲の外（参考））
@@ -1106,9 +1106,9 @@ scenarios:
     expected:
       - '`describe(outside_scope: true)` の作業範囲の外の一覧に、組み込みの配信元 project-index が「作業範囲の外（参考）」の表示付きで出る'
       - 引数なしの `describe()` は、組み込みの配信元を使用できる配信元の一覧に記載しない
-      - '`search_docs` が、クローンの `docs/agent-flow/` の配信元の登録の手順の文書と、仮のメタデータを付ける基準の文書を返却する'
+      - '`search_docs` が、クローンの `docs/agent-flow/` の配信元の登録の手順の文書と、`docs/flowchart/` の仮のメタデータを付ける基準の文書を返却する'
       - '仮のメタデータを付ける基準の文書は、ほかの基準（関連の候補・エイリアスなど）の本文を含まない'
-      - 組み込みの配信元が返却するのはクローンの手順書（`docs/guide/`）とエージェントフロー（`docs/agent-flow/`）のみで、クローンのほかの設計書・ソースコードは返却しない
+      - 組み込みの配信元が返却するのはクローンの手順書（`docs/guide/`）・エージェントフロー（`docs/agent-flow/`）・判定フローチャート（`docs/flowchart/`）のみで、クローンのほかの設計書・ソースコードは返却しない
       - '`outside_scope` を省いた `search_docs(source: project-index)` は、異常シナリオ（読めない配信元を指す）と同じエラーを返却する'
     test: test_normal_when_builtin_guide_read
   - name: 正常シナリオ（project-index を登録した端末で手順と基準を参照する）

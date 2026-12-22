@@ -55,7 +55,7 @@ tasks:
     note: 全てのツールに共通する記述の MCP-1・MCP-2 への移動
   - process: エージェントフロー・LLM 呼び出し設計
     status: todo
-    note: 登録の手順・メタデータを付ける基準・判定のエージェントフローの新設と、skill-setup・skill-feedback の取得先
+    note: 登録の手順とメタデータの見直しのエージェントフロー・判定フローチャートの新設と、skill-setup・skill-feedback の取得先
   - process: 精度評価設計
     status: skipped
     reason: スキルは Claude Code のエージェントで、精度評価の対象ではない（精度評価をするか）
@@ -73,7 +73,7 @@ tasks:
     updated_at: '2026-12-22T13:53:34.151807+00:00'
   - process: モジュール構成設計
     status: todo
-    note: builtin.py・手順書の変換のスクリプト、フォルダ構成・開発コマンド・テスト実行方法
+    note: builtin.py（MOD-172）・手順書の変換のスクリプト、削除するページ名かガイドを指す記述（MOD-64・MOD-67・MOD-69・MOD-71・MOD-121・module/index.yaml）、フォルダ構成・開発コマンド・テスト実行方法・外部ライブラリ（LIB-4・LIB-7）
   - process: ドキュメント修正
     status: todo
     note: 手順書・目次・README.md・CLAUDE.md。配信の設定（project-index.yaml）・files.yaml・スキルは実装の工程で修正する
