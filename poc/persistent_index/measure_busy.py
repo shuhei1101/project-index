@@ -4,7 +4,7 @@ from server import *
 mode, port = sys.argv[1], int(sys.argv[2]); os.environ["POC_SALT"] = f"ai-monitor:{time.time():.0f}"
 calls = json.load(open("/tmp/poc-413/queries.json"))["calls"]; roots = {r[0]: r[1] for r in json.loads((OUT / "state/sources.json").read_text())}
 fix = lambda v: json.loads(v) if isinstance(v, str) and v[:1] in "[{" else v
-pool = [(c["args"]["source"], {k: fix(v) for k, v in c["args"].items() if k in ("filter", "view", "fields", "snippets", "limit", "group_by")}) for c in calls if c["args"].get("source") in roots and c["args"]["source"] != "ai-monitor"]
+pool = [(c["args"]["source"], {k: fix(v) for k, v in c["args"].items() if k in ("filter", "view", "fields", "snippets", "limit", "group_by")}) for c in calls if isinstance(c["args"].get("source"), str) and c["args"]["source"] in roots and c["args"]["source"] != "ai-monitor"]
 random.Random(413).shuffle(pool)
 s = Server(mode, port); s.wait(); time.sleep(5)
 for sid in {p[0] for p in pool}: s.call("search_docs", timeout=200, source=sid, cwd="/tmp/poc-413/none", outside_scope=True, limit=1)
