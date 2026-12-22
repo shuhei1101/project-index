@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T11:58:12.830631+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-79 に folder_depth を追加し、MOD-67 の mdmark_ref の既定値を v0.16.0 に変更する。MOD-36 のテストケースの参照は、既定値に依存しない値に変更する
+    status: done
+    note: MOD-79 に folder_depth、MOD-356-13 に folder_depth の範囲の単体テストを追加し、MOD-67 の mdmark_ref の既定値を v0.16.0 に変更する。MOD-64 に、既定値が記載箇所と一致することの単体テストを追加する。MOD-36 のテストケースの参照は、既定値に依存しない値に変更する
+    updated_by: planner
+    updated_at: '2026-12-22T12:36:51.186954+00:00'
   - process: ドキュメント修正
     status: todo
     note: ガイド『設定』『管理のMCP』『project-indexを入れる』、LIB-7、LAY-73-1、mdmark.config.yaml、mdmark-version.ini、files.yaml、project-index.yaml の module の行
