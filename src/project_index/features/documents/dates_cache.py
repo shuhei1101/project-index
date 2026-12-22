@@ -19,7 +19,19 @@ if TYPE_CHECKING:
 
     from project_index.features.access.types import Target
     from project_index.features.documents.cache_ledger import CacheLedger
+    from project_index.features.documents.types import Document
     from project_index.features.history.types import FileDates
+
+# (配信元の直下からのパス, 日時) のパスの順の並び
+type DateStamps = tuple[tuple[str, FileDates | None], ...]
+
+
+def date_stamps(
+    path: str, documents: Sequence[Document], dates: dict[str, FileDates]
+) -> DateStamps:
+    """ファイルと、文書が指す本文のファイルの (パス, 日時) を、パスの順に返却する。"""
+    paths = {path} | {d.body_path for d in documents if d.body_path is not None}
+    return tuple((item, dates.get(item)) for item in sorted(paths))
 
 
 class FileDatesCache:

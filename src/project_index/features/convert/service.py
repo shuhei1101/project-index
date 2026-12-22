@@ -17,6 +17,7 @@ from project_index.shared.use_order import UseOrder
 from project_index.shared.version import RUNNING_VERSION
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from pathlib import Path
 
     from project_index.features.documents.store import DocumentStore
@@ -64,7 +65,7 @@ class ConvertService:
             script_state,
         )
         name = hashlib.sha256("\0".join(parts).encode("utf-8")).hexdigest()[:32]
-        return self.cache_dir / f"{name}.md"
+        return self.cache_dir / f"{_source_prefix(target.source.id)}-{name}.md"
 
     def _prune(self, current: Path) -> None:
         """キャッシュが `CONVERT_CACHE_KEEP` を超えたら、使用した順の古いものから消す（今のものは残す）。"""
@@ -141,3 +142,20 @@ class ConvertService:
         for item in self.cache_dir.iterdir():
             if item.is_file():
                 item.unlink(missing_ok=True)
+
+    def retain_sources(self, kept: Collection[str]) -> None:
+        """指定した配信元以外の変換の結果のファイルを消す（保存中の一時ファイルは残す）。"""
+        if not self.cache_dir.is_dir():
+            return
+        prefixes = {_source_prefix(source_id) for source_id in kept}
+        for item in list(self.cache_dir.glob("*.md")):
+            # 配信元の接頭辞の無い名前のファイルも消す
+            if item.name.partition("-")[0] not in prefixes:
+                item.unlink(missing_ok=True)
+                self._order.forget(item)
+
+
+def _source_prefix(source_id: str) -> str:
+    """変換の結果のファイル名の先頭に付ける、配信元の ID のハッシュを返却する。"""
+    # 配信元の ID は区切りの `-` を含むため、そのままは使用しない
+    return hashlib.sha256(source_id.encode("utf-8")).hexdigest()[:16]

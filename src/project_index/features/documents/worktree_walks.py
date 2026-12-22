@@ -6,7 +6,7 @@ import logging
 import os
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.cache_ledger import (
@@ -21,7 +21,7 @@ from project_index.shared.lru import LruDict
 from project_index.shared.runtime import current_record
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Collection, Sequence
     from pathlib import Path
 
     from project_index.features.documents.cache_ledger import CacheLedger
@@ -47,6 +47,8 @@ class WorktreeWalk:
     collected: dict[str, list[str]]
     # たどった結果の大きさを数える単位
     unit: CacheUnit
+    # このフォルダを読み込んだ配信元の ID（読み書きは `WorktreeWalks` の `_lock` の中でする）
+    sources: set[str] = field(default_factory=set[str])
 
 
 class WorktreeWalks:
@@ -90,11 +92,36 @@ class WorktreeWalks:
                 self.ledger.set_extra(walk.unit, entries=0, size=0)
             self._worktrees.clear()
 
+    def retain_sources(self, kept: Collection[str]) -> None:
+        """指定した配信元が使用しない、たどった結果を捨てる（ワークツリーごとの排他は残す）。"""
+        with self._lock:
+            for walk in list(self._worktrees.values()):
+                self._retain(walk, kept)
+
     def drop_unit(self, unit: CacheUnit) -> int:
         """1 つのワークツリーのたどった結果を捨て、合計から減ったバイト数を返却する（排他は残す）。"""
         with self._lock:
             walk = self._worktrees.pop(unit.root)
             return 0 if walk is None else self.ledger.set_extra(walk.unit, entries=0, size=0)
+
+    def _retain(self, walk: WorktreeWalk, kept: Collection[str]) -> None:
+        """1 つのワークツリーのたどった結果から、残す配信元以外を除く（`_lock` の中で呼ぶ）。"""
+        root = walk.unit.root
+        walk.sources.intersection_update(kept)
+        # 使用する配信元が残っていない: たどった結果を捨てる
+        if not walk.sources:
+            self._worktrees.pop(root)
+            self.ledger.set_extra(walk.unit, entries=0, size=0)
+        # 大きさを数えている配信元のみを除いた: 残る配信元の単位へ大きさを移す
+        elif walk.unit.source not in kept:
+            self.ledger.set_extra(walk.unit, entries=0, size=0)
+            walk.unit = CacheUnit(kind="worktree", source=min(walk.sources), root=root)
+            self._record_size(walk)
+
+    def _record_size(self, walk: WorktreeWalk) -> None:
+        """たどった結果の大きさを、その単位で台帳に記録する。"""
+        size = int(len(walk.files) * WALK_ENTRY_BYTES * RSS_FACTOR)
+        self.ledger.set_extra(walk.unit, entries=0, size=size)
 
     def _load(
         self,
@@ -111,13 +138,13 @@ class WorktreeWalks:
         # 初めて読む・フォルダの中のファイルが増減した: たどり直す
         if walk is None or not _folders_fresh(root, walk.folders):
             files, folders = walk_tree(root)
-            # たどり直し: 前の結果の単位を引き継ぎ、別の配信元が記録した大きさを台帳に残さない
-            unit = (
-                CacheUnit(kind="worktree", source=source_id, root=root)
-                if walk is None
-                else walk.unit
-            )
-            walk = WorktreeWalk(files=files, folders=folders, collected={}, unit=unit)
+            unit = CacheUnit(kind="worktree", source=source_id, root=root)
+            fresh = WorktreeWalk(files=files, folders=folders, collected={}, unit=unit)
+            # たどり直し: 前の結果の単位と配信元を引き継ぎ、別の配信元が記録した大きさを台帳に残さない
+            if walk is not None:
+                with self._lock:
+                    fresh.unit, fresh.sources = walk.unit, walk.sources
+            walk = fresh
         collected: dict[str, list[str]] = {}
         for table in tables:
             key = table_hash(table)
@@ -127,12 +154,15 @@ class WorktreeWalks:
         result = load_walked(walk.files, collected)
         # 読み込みを終えてから記録し、読み込み中のワークツリーを読み込み済みとみなさない
         with self._lock:
+            walk.sources.add(source_id)
+            # 読み込んでいる間に単位の配信元が捨てられた: 読み込んだ配信元の単位にする
+            if walk.unit.source not in walk.sources:
+                walk.unit = CacheUnit(kind="worktree", source=source_id, root=root)
             # 上限を超えたら、最も前に使用したワークツリーの記録から捨てる
             for dropped, dropped_walk in self._worktrees.put(root, walk):
                 self._worktree_locks.pop(dropped, None)
                 self.ledger.set_extra(dropped_walk.unit, entries=0, size=0)
-            size = int(len(walk.files) * WALK_ENTRY_BYTES * RSS_FACTOR)
-            self.ledger.set_extra(walk.unit, entries=0, size=size)
+            self._record_size(walk)
         if cold:
             logger.info(
                 "ワークツリーを読み込んだ（%s・%s・%.1f 秒）",
