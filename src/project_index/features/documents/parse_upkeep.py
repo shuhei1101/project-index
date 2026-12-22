@@ -41,6 +41,8 @@ class ParseUpkeep:
         # 前回の呼び出しの後に検査したスキーマの結果を返却する関数
         self.take_schema_results = take_schema_results
         self.interval: float = RUNTIME_RECORD_INTERVAL_SEC
+        # 取り出した後に、まだ保存できていないスキーマの検査結果
+        self._schema_results: dict[str, str | None] = {}
         self._stopped = threading.Event()
 
     def start(self, busy: Callable[[], bool]) -> threading.Thread:
@@ -65,9 +67,7 @@ class ParseUpkeep:
             if not self.store.database.open():
                 return
             self.store.save_pending()
-            results = self.take_schema_results()
-            if results:
-                self.store.save_schema_results(results)
+            self._save_schema_results()
             self.store.touch(int(time.time()) - TOUCH_INTERVAL_SEC)
             changed = self.store.take_changed()
             if first or changed:
@@ -78,6 +78,12 @@ class ParseUpkeep:
     def stop(self) -> None:
         """裏のスレッドを終える（実行中の 1 回は終わりを待たない）。"""
         self._stopped.set()
+
+    def _save_schema_results(self) -> None:
+        """スキーマの検査結果を保存する（保存できなければ、次の間隔で再び保存する）。"""
+        self._schema_results |= self.take_schema_results()
+        if self._schema_results and self.store.save_schema_results(self._schema_results) == "done":
+            self._schema_results = {}
 
     def _enforce_limit(self) -> None:
         """ファイルの大きさが上限を超えていれば、使用していない解析結果から削除する。"""

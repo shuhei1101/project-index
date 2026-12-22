@@ -24,7 +24,7 @@ from project_index.shared.narrowing import is_dict, is_list
 from project_index.shared.yaml_io import YamlLoadError, dump_roundtrip, load_yaml
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
 
     from project_index.features.documents.parsed import ParsedFileKey
     from project_index.features.history.types import FileDates
@@ -32,9 +32,9 @@ if TYPE_CHECKING:
     from project_index.shared.json_types import YamlMapping, YamlObject
 
 
-def _no_reuse(_key: ParsedDocumentKey) -> ParsedDocument | None:
+def _no_reuse(_keys: Sequence[ParsedDocumentKey]) -> Mapping[ParsedDocumentKey, ParsedDocument]:
     """既にある文書の値を使用しない。"""
-    return None
+    return {}
 
 
 def resolve_body_path(path: str, value: object) -> str | None:
@@ -59,7 +59,9 @@ def parse_text(
     table: DocumentTable,
     *,
     first_index: int = 0,
-    reuse: Callable[[ParsedDocumentKey], ParsedDocument | None] = _no_reuse,
+    reuse: Callable[
+        [Sequence[ParsedDocumentKey]], Mapping[ParsedDocumentKey, ParsedDocument]
+    ] = _no_reuse,
 ) -> ParsedFile:
     """1 つのファイルの内容を、文書の行に従ってファイルの解析結果にする。
 
@@ -85,7 +87,7 @@ def parse_text(
             own_body=ParsedBody(key.content_sha, text),
         )
         return ParsedFile(key, (ParsedEntry(None, document),), ())
-    entries: list[ParsedEntry] = []
+    elements: list[tuple[int, YamlObject, ParsedDocumentKey]] = []
     problems: list[LoadProblem] = []
     records = get_field(data, table.records)
     for index, record in enumerate(records if is_list(records) else [], start=first_index):
@@ -94,10 +96,14 @@ def parse_text(
             problems.append(LoadProblem(key.path, "not_mapping", detail))
             continue
         element = cast("YamlObject", record)
-        element_key = _document_key(key, typed_hash(element))
-        document = reuse(element_key) or _parse_element(element, element_key, table)
-        entries.append(ParsedEntry(index, document))
-    return ParsedFile(key, tuple(entries), tuple(problems))
+        elements.append((index, element, _document_key(key, typed_hash(element))))
+    # 保存先の読み取りを要素の数だけ繰り返さないように、全ての要素の鍵を 1 回で指定する
+    known = reuse([element_key for _, _, element_key in elements])
+    entries = tuple(
+        ParsedEntry(index, known.get(element_key) or _parse_element(element, element_key, table))
+        for index, element, element_key in elements
+    )
+    return ParsedFile(key, entries, tuple(problems))
 
 
 def _document_key(key: ParsedFileKey, element_hash: str) -> ParsedDocumentKey:

@@ -241,13 +241,11 @@ class ParseReader:
             return
         # SHA を求めた後に書き換えられた内容を、前の SHA で保存しない
         key = _file_key(item, source_id, blob_sha(data))
-        reused: set[int] = set()
+        known: dict[ParsedDocumentKey, ParsedDocument] = {}
 
-        def reuse(document_key: ParsedDocumentKey) -> ParsedDocument | None:
-            document = self._known_documents(batch, [document_key]).get(document_key)
-            if document is not None:
-                reused.add(id(document))
-            return document
+        def reuse(keys: Sequence[ParsedDocumentKey]) -> dict[ParsedDocumentKey, ParsedDocument]:
+            known.update(self._known_documents(batch, keys))
+            return known
 
         try:
             text = decode_text(data)
@@ -258,7 +256,7 @@ class ParseReader:
         entries: list[ParsedEntry] = []
         for entry in parsed.entries:
             document = entry.document
-            if id(document) not in reused:
+            if document.key not in known:
                 if document.own_body is not None:
                     document.own_body = self._share_body(document.own_body)
                 document = self._share_document(document)
