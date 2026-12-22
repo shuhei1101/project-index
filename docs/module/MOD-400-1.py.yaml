@@ -49,9 +49,10 @@ functions:
       type: object
       description: 合わせたスキーマ。検査の合否は、`$ref` と同じ階層のキーを持つ元のスキーマと一致する。引数は変えない
     process: |-
-      1. 参照先と同じ階層の両方が検査のキーを持ち、どちらかが最上位に `UNEVALUATED_KEYWORDS` のキーを持つ場合、同じ階層のキーに、参照先の検査のキーを `allOf` の最後の要素として追加して返却する
+      1. 参照先と同じ階層の両方が検査のキーを持ち、参照先が最上位に `UNEVALUATED_KEYWORDS` のキーを持つ場合、同じ階層のキーに、参照先の検査のキーを `allOf` の最後の要素として追加して返却する
          - 説明のキーは、参照先のものに同じ階層のものを上書きして最上位に入れ、`$` で始まるキーを除いて追加する要素にも入れる
-      2. それ以外は、スキーマの合わせの結果を返却する
+      2. 両方が検査のキーを持ち、同じ階層のみが最上位に `UNEVALUATED_KEYWORDS` のキーを持つ場合、スキーマの合わせの手順 3 を適用せず、手順 4・5 で合わせて返却する（`UNEVALUATED_KEYWORDS` のキーは最上位に残る）
+      3. それ以外は、スキーマの合わせの結果を返却する
     unit_tests:
       - name: test_merge_ref_siblings
         case: 正常
@@ -64,7 +65,7 @@ functions:
         summary: '`unevaluatedProperties` を持つ'
         condition: '(1) 参照先が `properties.a`、同じ階層が `unevaluatedProperties: false` (2) 参照先が `properties.a`・`unevaluatedProperties: false`・`x-key`、同じ階層が `properties.b`'
         mock: なし
-        expected: どちらも同じ階層のキーが最上位、参照先の検査のキーが `allOf` の要素になり、(2) の `x-key` は最上位にも残る
+        expected: '(1) は `properties.a` と `unevaluatedProperties: false` が最上位に並び、`allOf` を持たない。(2) は同じ階層のキーが最上位、参照先の検査のキーが `allOf` の要素になり、`x-key` は最上位にも残る'
       - name: test_merge_ref_siblings_when_boolean
         case: 正常
         summary: 参照先が真偽値
@@ -216,6 +217,8 @@ notes:
   合わせ方の根拠: |-
     `allOf` の要素は、最上位の `properties` などが評価した項目を参照できず、最上位の `unevaluated*` は `allOf` の要素が評価した項目を参照できる。
     `$ref` の参照先と同じ階層のキーの関係は、`allOf` の要素と最上位の関係と等しい。
+    同じ階層のみが `unevaluated*` を持つ場合は、参照先のキーを最上位へ合わせても、評価した項目を最上位の `unevaluated*` から参照できる。
+    最上位の `allOf` は `create` で作る文書 ID の扱い（[作成の適用](id:MOD-248#functions[apply_create])）を変えるため、この場合は参照先を `allOf` の要素にしない。
     `properties` の中の同じ名前の項目どうしは、互いの評価した項目を参照しないため、両方を `allOf` の要素にする。
   説明のキーを要素にも入れる理由: 違反に添える説明（[スキーマの説明の添付](id:MOD-123#functions[attach_schema_hints])）は、違反したスキーマの説明のキーを参照する。
   再利用と新規作成の判定: |-
