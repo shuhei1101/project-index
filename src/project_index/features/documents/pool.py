@@ -48,8 +48,8 @@ class DocumentPool:
             if found is not None:
                 if (
                     found.body == document.body
-                    and found.data == document.data
-                    and found.metadata == document.metadata
+                    # 本文のファイルを持たない文書は、本文が同じなら値も同じ。メタデータは値から決まる
+                    and (document.body_path is None or found.data == document.data)
                 ):
                     self.shared += 1
                     return found

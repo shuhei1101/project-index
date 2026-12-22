@@ -13,6 +13,7 @@ from project_index.features.documents.dates_cache import FileDatesCache
 from project_index.features.documents.file_cache import FileCache, table_hash
 from project_index.features.documents.indexable import walk_files
 from project_index.features.documents.pages import find_page, not_found_error
+from project_index.features.documents.pool import ENABLED as SHARE
 from project_index.features.documents.revision_cache import RevisionCache
 from project_index.features.documents.revision_loads import RevisionLoads
 from project_index.features.documents.revision_pages import find_revision_page
@@ -165,6 +166,10 @@ class DocumentStore:
             self._revision_loads.drop_group(group)
             self._revision_cache.drop_group(group)
 
+        # 共有する変種は、生きている文書の合計を文書の記録が持つため、単位ごとに数えない
+        if SHARE:
+            budget.touch(("revision", group), 0, drop_group)
+            return
         stamp = (self._revision_cache.group_bytes(group), self._revision_loads.versions.get(group))
         known = self._group_sizes.get(group)
         # 保持する結果が変わったときだけ、共有されていない文書を数え直す

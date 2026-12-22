@@ -24,7 +24,7 @@ DOCUMENT_BYTES = int(os.environ.get("PI_POC_DOC_BYTES", "3200"))
 FILE_BYTES = 700
 # 要素の大きさの合計に対する RSS の増加の倍率（PYTHONMALLOC=malloc の計測で (3371 - 334) / 2337）
 RSS_FACTOR = float(os.environ.get("PI_POC_RSS_FACTOR", "1.3"))
-DATES_ENTRY_BYTES = int(os.environ.get("PI_POC_DATES_BYTES", "400"))
+DATES_ENTRY_BYTES = int(os.environ.get("PI_POC_DATES_BYTES", "120"))
 TRIM_INTERVAL_SEC = 10.0
 # PoC: 1 なら、malloc_trim の後の RSS から、キャッシュに含まれない分を差し引いて上限を決め直す
 FEEDBACK = os.environ.get("PI_POC_FEEDBACK", "0") == "1"
