@@ -10,8 +10,8 @@ sys.dont_write_bytecode = True
 
 import common  # noqa: E402
 
-# restart は要求を受け付けた時点で応答する。読み取りと同じ上限にする
-RESTART_TIMEOUT_SEC = common.shared.READ_TIMEOUT_SEC
+# restart は要求を受け付けた時点で応答する。status と同じ上限にする
+RESTART_TIMEOUT_SEC = common.shared.STATUS_TIMEOUT_SEC
 # 受け付ける引数は、無し（本番）か --dry-run のみ
 MAX_ARGV = 2
 

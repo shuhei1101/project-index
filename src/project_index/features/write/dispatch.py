@@ -50,6 +50,7 @@ from project_index.features.write.op_create import apply_create
 from project_index.features.write.op_rename import apply_rename
 from project_index.features.write.op_replace_text import apply_replace_text
 from project_index.features.write.op_update import apply_update
+from project_index.features.write.record_appends import merge_record_appends
 from project_index.features.write.session import prefixed_violations
 
 logger = logging.getLogger(__name__)
@@ -233,6 +234,11 @@ def apply_operations(
         )
         found = _batch_failures(session, checker, written)
         if not found:
+            # まとめて当てる要求で失敗した操作がある: 書き込まないため、ファイルの内容にまとめない
+            if not (atomic and applied.failures):
+                for path in dict.fromkeys(path for path, _ in session.appends.elements):
+                    session.check_deadline()
+                    merge_record_appends(session, path)
             return applied
         if atomic:
             _mark_failed(applied, operations, found)

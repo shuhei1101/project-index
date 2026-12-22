@@ -17,9 +17,11 @@ if TYPE_CHECKING:
 
 # スクリプトの全体の待ちの上限。起動する側のコマンドの待ちの上限 300 秒から、安全率 20% を引く
 TOTAL_SEC = 240
-# 読み取りの HTTP の上限。status の応答の上限
+# 読み取りの HTTP の上限
 READ_TIMEOUT_SEC = 10
-# 1 回目を含む試行の回数と、指数バックオフの基準。待ちは最大でも 2 + 4 = 6 秒で、読み取り 3 回と合わせて 36 秒に収まる
+# 管理の MCP の応答の上限。負荷平均 50 の端末で status が 25 秒を超えた実測の 1.5 倍を切り上げる
+STATUS_TIMEOUT_SEC = 40
+# 1 回目を含む試行の回数と、指数バックオフの基準。待ちは最大でも 2 + 4 = 6 秒で、status 3 回と合わせて 126 秒に収まる
 ATTEMPTS = 3
 BACKOFF_BASE_SEC = 2
 SERVER_ERROR = 500
@@ -134,4 +136,6 @@ def call_tool(
 def status() -> dict[str, Any]:
     """索引のサーバーの状態を 1 回取得する。"""
     arguments: dict[str, object] = {"format": "json"}
-    return call_tool(ADMIN_MCP, "status", arguments, timeout=READ_TIMEOUT_SEC)["structuredContent"]
+    return call_tool(ADMIN_MCP, "status", arguments, timeout=STATUS_TIMEOUT_SEC)[
+        "structuredContent"
+    ]

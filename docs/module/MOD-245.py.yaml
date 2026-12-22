@@ -208,3 +208,4 @@ notes:
     | --- | --- | --- | --- |
     | 内部の関数 `_check_document` | 検査・点検・記録 | `check_and_commit` の中の処理 | `check_and_commit` の中の手順 3・4 を切り出す（同じ入力の結果があるときに飛ばすため） |
     | `check_and_append` | 検査・記録・追加 | `check_and_commit`（ファイル全体の文字列を受け、全ての文書を組み立てる） | 別に新規作成する。広げると、全体か要素かを分ける引数が増える。文書の検査・結果の記録・違反の送出は、内部の関数を共用する |
+    | 内部の関数 `_checked`・`_unreadable`・`_document_entries` | 検査・送出・フローのエントリ | `check_and_commit`・`_flow_violations` の中の処理 | 切り出す。`check_and_commit` と `check_and_append` が共用し、値の無いフローのエントリの取得方法のみを分ける |

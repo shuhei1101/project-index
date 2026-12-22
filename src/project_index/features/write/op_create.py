@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 
 from ruamel.yaml.comments import CommentedMap
 
-from project_index.features.documents.field_paths import get_field
 from project_index.features.documents.field_write import set_field
 from project_index.features.documents.fields import resolve_metadata
 from project_index.features.write.apply import apply_operation
@@ -26,10 +25,7 @@ from project_index.features.write.types import (
 from project_index.shared.errors import (
     Violation,
 )
-from project_index.shared.yaml_io import (
-    dump_roundtrip,
-    load_roundtrip,
-)
+from project_index.shared.yaml_io import dump_roundtrip
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -39,14 +35,13 @@ if TYPE_CHECKING:
     )
     from project_index.features.validation.service import DocumentChecker
     from project_index.features.write.session import WriteSession
-    from project_index.shared.json_types import YamlMapping
+    from project_index.shared.json_types import YamlMapping, YamlObject
 
 from project_index.features.write.body import check_body, create_body
-from project_index.features.write.document_check import check_and_commit
+from project_index.features.write.document_check import check_and_append, check_and_commit
 from project_index.features.write.operations import CreateOp, invalid_argument
 from project_index.features.write.session import (
     document_diff,
-    records_of,
     stamp_dates,
     writable_table,
     writes_dates,
@@ -109,8 +104,8 @@ def _create_content(
     table: DocumentTable,
     column_id: str | None,
     now: datetime,
-) -> tuple[str, str, bool]:
-    """`create` を当てた、(ファイルのパス, 新しい内容, 配列への追加か) を返す。
+) -> tuple[str, YamlObject, bool]:
+    """`create` を当てた、(ファイルのパス, 文書の内容, 配列への追加か) を返す。
 
     `column_id` は ID の列に入れる値で、ID の列を持たない種類の文書では `None`。
     """
@@ -121,22 +116,12 @@ def _create_content(
         set_field(data, table.column("id"), column_id)
     if writes_dates(session, table):
         stamp_dates(data, "create", now, None)
-    if append:
-        text = session.text(path) if session.exists(path) else ""
-        file_map = load_roundtrip(text, file=path) if text else CommentedMap()
-        if table.records is None:
-            msg = "文書の行に records がありません"
-            raise RuntimeError(msg)
-        if get_field(file_map, table.records) is None:
-            set_field(file_map, table.records, [])
-        records_of(file_map, table.records).append(data)
-        # 既にある管理用の YAML へ追加するときは、元のファイルの配列の字下げに合わせる
-        return path, dump_roundtrip(file_map, original=text or None), True
-    if session.exists(path):
+    # 1 ファイル 1 文書: 既にあるファイルは上書きしない
+    if not append and session.exists(path):
         raise invalid_argument(
             [Violation(path="id", rule=f"{path} は既にあります", fix="別の ID にしてください")]
         )
-    return path, dump_roundtrip(CommentedMap(data)), False
+    return path, data, append
 
 
 # スキーマを合成するキーワード（最上位にあると、ID の列を最上位の properties の外から取り込みうる）
@@ -236,24 +221,25 @@ def apply_create(
     check_body(operation, table, None)
     columns = resolve_metadata(operation.data or {}, table)
     doc_id, column_id = _decide_id(session, checker, operation, table, columns, created_ids)
-    path, text, appended = _create_content(session, operation, table, column_id, now)
+    path, data, append = _create_content(session, operation, table, column_id, now)
     body = create_body(session, operation, table, path, index)
-    # 配列へ追加した文書は、配列の末尾の要素
-    index_in_file = (
-        len(records_of(load_roundtrip(text), table.records or "")) - 1 if appended else None
-    )
-    document, unchecked = check_and_commit(
-        session,
-        checker,
-        table,
-        path,
-        text,
-        index=index_in_file,
-        doc_id=doc_id,
-        new=True,
-        previous=None,
-        bodies=body,
-    )
+    # 配列への追加: 追加する要素だけを検査して保持する
+    if append:
+        document, unchecked = check_and_append(session, checker, table, path, data, bodies=body)
+    # 1 ファイル 1 文書: ファイルの内容を検査して記録する
+    else:
+        document, unchecked = check_and_commit(
+            session,
+            checker,
+            table,
+            path,
+            dump_roundtrip(CommentedMap(data)),
+            index=None,
+            doc_id=doc_id,
+            new=True,
+            previous=None,
+            bodies=body,
+        )
     created_ids.add(document.id)
     return (
         WriteResultItem(

@@ -7,10 +7,11 @@ sys.dont_write_bytecode = True
 
 import common  # noqa: E402
 
-# 全配信元の読み込みの実測は 28〜60 秒。その 3 倍を 5 秒の間隔で待つ（全体の上限 240 秒に収まる）。
+# 全配信元の読み込みの実測は 28〜60 秒。全体の上限 240 秒から、最後の 1 周
+# （status 40 秒・git 2 回で 40 秒）を引いた 160 秒まで、5 秒の間隔で待つ。
 # この待ちが再試行を兼ねるため、1 回ごとの取得では再試行しない
 INTERVAL_SEC = 5
-WAIT_SEC = 180
+WAIT_SEC = 160
 
 deadline = time.monotonic() + WAIT_SEC
 last = ""
