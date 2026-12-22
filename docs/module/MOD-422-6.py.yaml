@@ -157,6 +157,19 @@ functions:
     process: |-
       1. `document.versions` に本文の SHA があれば返却する
       2. 無ければ求めて `document.versions` に加える。1 ファイル 1 文書は本文の『内容のハッシュ』、本文のファイルを持つ要素は `[要素, 本文]`、持たない要素は要素の『値のハッシュ』
+    unit_tests:
+      - name: test_version_of
+        case: 正常
+        summary: 文書の種類ごとの計算
+        condition: 1 ファイル 1 文書・本文のファイルを持つ要素・本文のファイルを持たない要素（`parametrize`）
+        mock: なし
+        expected: 順に、本文の『内容のハッシュ』・`[要素, 本文]` の『値のハッシュ』・要素の『値のハッシュ』と等しく、`document.versions` に本文の SHA をキーとして入る
+      - name: test_version_of_when_saved
+        case: 正常
+        summary: 保存した値を求め直さない
+        condition: '`document.versions` の本文の SHA の値を `saved` にする'
+        mock: なし
+        expected: '`saved` を返却する'
   - name: with_dates
     title: 日時の付与
     kind: 関数

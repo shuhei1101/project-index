@@ -13,7 +13,7 @@ functions:
     summary: commit を書き出さず全文書も読み込まずに、文書のページの候補のファイルのみを blob から読み込んで、文書のページの文書を返却する
     scope: public
     thread_safe: true
-    side_effects: リビジョンのキャッシュに、読み込んだ候補のファイルの結果を入れる
+    side_effects: リビジョンのキャッシュに、読み込んだ候補のファイルの結果を入れる。ログを書く
     args:
       - name: cache
         title: リビジョンのキャッシュ
@@ -67,7 +67,7 @@ functions:
          - 文書のファイルの候補: パスが `page` と同じファイルと、拡張子を落としたパスが `page`（1 ファイル 1 文書の[文書のページのパス](id:MOD-356-1#functions[page_path])）か `page` のフォルダ（`records` の文書の文書のページのパス `{拡張子を落とした path}/{id}`）と同じファイル
          - 管理用の YAML の候補: フォルダが `page` の上のフォルダ（配信元の直下を含む）で、`body_file` を持つ行の `matches` に該当し、`cache.file_text` で取得した本文に `page` のファイル名を含むファイル（含まないファイルは `page` を本文のファイルに持たない）
       3. `dates_of(候補)` で候補のファイルのみの日時を得る（全履歴のファイルの日時を計算しない。管理用の YAML の行の本文のファイルの日時は含めず、その文書の `updated` は `None` になる）
-      4. 文書の行ごとに `cache.load_table(source, 行, 手順 3 の日時, 候補（`body_file` を持たない行は文書のファイルの候補のみ）, commit, partial=True)` を呼び、候補のファイルのみを blob から読み込む
+      4. 文書の行ごとに `cache.load_table(source, 行, 手順 3 の日時, 候補（`body_file` を持たない行は文書のファイルの候補のみ）, commit, partial=True)` を呼び、候補のファイルのみを blob から読み込む。全ての行の件数を合計し、[読み込みの記録](id:MOD-422-7#functions[log_load]) を、`place` を `revision`、`path` を `commit`、`first` を `False` にして呼ぶ（新たに読み込んだ文書が無ければ記録されない）
       5. 行の順に並べた文書を [文書のページの特定](id:MOD-356-1#functions[find_page])（`doc_id` を渡す）で照合し、結果を返却する。読めなかったファイルの理由は返却しない
     unit_tests:
       - name: test_find_revision_page
@@ -100,6 +100,12 @@ functions:
         condition: '`body_file` を持つ行で、`notes/files.yaml`（`guide.md` を本文に持つ）・`files.yaml`（`top.md` を本文に持つ）・`other/files.yaml`（`../notes/guide.md` を本文に持つ）を commit し、`notes/guide.md` を取得する'
         mock: '`BlobReader.read_text`（本物を包んで読んだ blob を記録する）'
         expected: '`notes/files.yaml` の `notes/guide.md` を本文に持つ文書を返却し、`top.md`・`other/files.yaml` の blob を読み込まない'
+      - name: test_find_revision_page_when_logged
+        case: 正常
+        summary: 新たに読み込んだ文書を記録する
+        condition: '`test_find_revision_page_when_reads_candidates_only` と同じ配信元で、`rules/a` を 2 回引く'
+        mock: '`caplog`'
+        expected: '`文書を読み込んだ` が 1 行のみで、`place=revision`・`parsed=1 stored=0 shared=0`'
 notes:
   配置: 文書のストア（store.py）を 400 行未満に保つため、書き出さずに文書 1 件を引き当てる処理を分ける
   全文書の照合との違い: 候補のファイルのみを読むため、全文書の読み込みが後に現れた同じ ID として除く文書（`duplicate_id`）も、文書のページのパスに該当すれば返却する（同じ ID の文書を返却するかは保証しない。[文書の取得](id:IF-25) の制約「リビジョンの文書 1 件の読み込み」）。候補のファイルに無い文書（本文のファイルのパスが上のフォルダに無い管理用の YAML の行など）は、呼び出し元の [文書のストア](id:MOD-29#classes[DocumentStore].methods[find_page]) が全文書の読み込みで引き直す

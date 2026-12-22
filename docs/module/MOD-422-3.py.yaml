@@ -99,7 +99,7 @@ classes:
           3. ファイルがあれば、`meta` を読み、『形式の番号』と比べる
              - 違う値がある場合、`version` の理由で再作成する（下の「再作成」）
              - SQLite として開けない・`meta` が無い場合、`broken` の理由で再作成する
-          4. 作成と再作成の `OSError`・`sqlite3.Error` は、『読み取り』の「失敗の扱い」のとおり警告を残し、使用できない状態にする
+          4. 作成と再作成の `OSError`・`sqlite3.Error` は、『警告』を呼び、使用できない状態にする
 
           再作成: `_guard` の中で、`path` と、末尾に `-wal`・`-shm` を付けたファイルを削除し、`generation` を 1 増やして手順 2 を行う。フォルダなど、通常のファイルでないものは削除しない（作成に失敗する）。`解析結果の保存先を再作成した` を、[起動](id:IF-15) の制約「解析結果のログの書式」のとおり残す
         unit_tests:
@@ -153,9 +153,9 @@ classes:
         process: |-
           1. 使用できない状態なら `fallback` を返却する
           2. 接続を取り出して（無ければ開いて）`run` を呼び、結果を返却する。WAL のため、書き込み中のロックを待たない
-             - `sqlite3.Error`・`OSError`・`pickle.UnpicklingError` の場合、「失敗の扱い」を行い、`fallback` を返却する
+             - `sqlite3.Error`・`OSError` の場合、「失敗の扱い」を行い、`fallback` を返却する。行ごとの復元の失敗は、`run` が扱う（[行の復元](id:MOD-422-4#classes[ParseStore].methods[_restore])）
 
-          失敗の扱い: `sqlite_errorcode` の下位 8 ビットが `SQLITE_CORRUPT`・`SQLITE_NOTADB` で、世代が接続を開いた時点と同じなら、`broken` の理由で再作成する。それ以外は、`_warned` と違う場合に限り `解析結果を保存できない` の警告を残し、`_warned` に記録する
+          失敗の扱い: `sqlite_errorcode` の下位 8 ビットが `SQLITE_CORRUPT`・`SQLITE_NOTADB` で、世代が接続を開いた時点と同じなら、`broken` の理由で再作成する。それ以外は、『警告』を呼ぶ
         unit_tests:
           - name: test_parse_database_read_when_corrupt
             case: 正常
@@ -242,11 +242,12 @@ classes:
         thread_safe: true
         side_effects: 保存先のファイルを縮める
         returns:
-          type: None
-          description: なし
+          type: bool
+          description: 全て返却し、`-wal` を切り詰めたか。`False` は、次の間隔で再び行う
         process: |-
-          1. `freelist_count` が 0 になるまで、`PRAGMA incremental_vacuum(VACUUM_PAGES)` を 1 回ずつ『書き込み』で実行する（残り時間は 1 回ごとに `UPKEEP_WAIT_SEC`）。`done` 以外が返却されたら終える
-          2. `PRAGMA wal_checkpoint(TRUNCATE)` を実行する。読み取り中の接続があり切り詰められない場合は、次の確認で切り詰める
+          1. `freelist_count` が 0 になるまで、`PRAGMA incremental_vacuum(VACUUM_PAGES)` を 1 回ずつ『書き込み』で実行する（残り時間は 1 回ごとに `UPKEEP_WAIT_SEC`）。`done` 以外が返却されるか、`freelist_count` が減らなければ `False` を返却する
+          2. トランザクションの外で `PRAGMA wal_checkpoint(TRUNCATE)` を実行する。読み取り中の接続があり切り詰められない場合（結果の `busy` が 1）と、失敗した場合は `False` を返却する
+          3. `True` を返却する
         unit_tests:
           - name: test_parse_database_shrink
             case: 正常
@@ -254,6 +255,12 @@ classes:
             condition: 1 MB の本文を 5 行保存し、4 行を削除してから呼ぶ
             mock: なし（`tmp_path`）
             expected: '`file_bytes` が削除の前の半分より小さく、残した 1 行を読み取れる'
+          - name: test_parse_database_shrink_when_reading
+            case: 正常
+            summary: 途中で終えたことを返却する
+            condition: 別の接続が読み取りのトランザクションを開いたまま呼び、閉じた後に再び呼ぶ
+            mock: なし（`tmp_path`）
+            expected: 1 回目が `False`、2 回目が `True` で、2 回目の後に `-wal` の大きさが 0
       - name: close
         title: 接続を閉じる
         kind: メソッド
@@ -265,6 +272,24 @@ classes:
           type: None
           description: なし
         process: 1. `_opened` を `False` にし、`_idle` の接続を閉じる
+      - name: warn
+        title: 警告
+        kind: メソッド
+        summary: 保存先の失敗を、理由が変わった場合に限りログに残す
+        scope: public
+        thread_safe: true
+        side_effects: ログを書く
+        args:
+          - name: error
+            title: 例外
+            type: Exception
+            required: true
+            passing: positional
+            description: ログに残す例外
+        returns:
+          type: None
+          description: なし
+        process: 1. 例外の種類と内容が `_warned` と違う場合に限り、`解析結果を保存できない` の警告を [起動](id:IF-15) の制約「解析結果のログの書式」のとおり残し、`_warned` に記録する
 functions:
   - name: store_format
     title: 形式の番号
@@ -310,10 +335,6 @@ constants:
     usecase: 共通
     summary: 裏の保存・更新・削除が、1 回のトランザクションでロックを待つ秒数。応答を待つ利用者がいないため、1 回の保存でロックを持つ時間の最大 0.155 秒（NFR-35 の計測）の 10 倍を超える値にし、超えたら次の間隔で再び行う
     value: '5'
-refs:
-  - to: ER-422-1
-    type: requires
-    when: テーブルの構造を変えるときに、テーブルの定義と形式の番号を合わせる。
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

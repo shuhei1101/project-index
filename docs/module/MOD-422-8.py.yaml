@@ -104,6 +104,16 @@ classes:
         type: bool
         access: 内部 (_)
         description: 初めての SHA の取得で、[変更の無いファイルの SHA](id:MOD-86) を `_shas` に入れるか。読み込むファイルが `GIT_MIN_FILES` 件以上の場合に `True` にする
+      - name: _started_ns
+        title: 読み込みの開始時刻
+        type: int
+        access: 内部 (_)
+        description: 作成した時点の `time.time_ns()`
+      - name: _stamps
+        title: 本文のファイルの記録
+        type: dict[str, tuple[int, int]]
+        access: 内部 (_)
+        description: パス → SHA を求める前に取得した（更新日時, 大きさ）
     methods:
       - name: sha
         title: 内容の SHA
@@ -170,7 +180,24 @@ classes:
         returns:
           type: str | None
           description: 無いファイル・配信元の外を指すファイルは `None`
-        process: 1. `sha` と同じ手順で求める。索引に無いパスは `read_body` の内容から求め、`None` なら `None` を入れる
+        process: |-
+          1. パスの初めての呼び出しで `stat` を取り、（更新日時, 大きさ）を `_stamps` に入れる。`OSError` の場合は (−1, −1) を入れ、SHA を `None` にする
+          2. 状態の変更日時が `_started_ns` − `CHANGE_MARGIN_NS` より前なら、`sha` と同じ手順で求める。索引に無いパスは `read_body` の内容から求め、`None` なら `None` にする
+          3. それ以外は、`_shas` を使用せずに `read_body` の内容から求める（`stat` より後の内容になるため、古い SHA と新しい `stat` の組にならない）
+          4. 2 回目以降の呼び出しは、初めての呼び出しの SHA を返却する
+        unit_tests:
+          - name: test_worktree_contents_body_sha_when_changed_after_index
+            case: 正常
+            summary: 索引の SHA を取得した後の書き換えを反映する
+            condition: commit したファイルの `sha` を呼んで索引の SHA を取得した後、本文のファイルを同じ大きさの別の内容に書き換えて `body_sha` を呼ぶ
+            mock: なし（`tmp_path`）
+            expected: SHA が書き換えた後の内容のもので、`body_stamp` が書き換えた後の更新日時と大きさ
+          - name: test_worktree_contents_body_sha_when_not_changed
+            case: 正常
+            summary: 変わっていない本文のファイルは索引の SHA を使用する
+            condition: commit したファイルの状態の変更日時より `CHANGE_MARGIN_NS` 以上後の `_started_ns` にする
+            mock: '`read_body`（本物を包んで回数を記録する）'
+            expected: SHA が `git hash-object` の結果と一致し、`read_body` が呼ばれない
       - name: read_body
         title: 本文のファイルの読み取り
         kind: メソッド
@@ -197,6 +224,23 @@ classes:
             condition: '`root` の外のファイルを指すシンボリックリンク'
             mock: なし（`tmp_path`）
             expected: '`None`'
+      - name: body_stamp
+        title: 本文のファイルの記録
+        kind: メソッド
+        summary: '`body_sha` が SHA を求める前に取得した、更新日時と大きさを返却する'
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: '`body_sha` を呼んだパス'
+        returns:
+          type: tuple[int, int]
+          description: （更新日時, 大きさ）。無いファイルは (−1, −1)
+        process: 1. `_stamps` の値を返却する
   - name: CommitContents
     title: commit の内容
     container: project_index/features/documents/file_contents.py
@@ -327,9 +371,17 @@ constants:
     usecase: 共通
     summary: これより少ないファイルの SHA は、git を起動せずに内容から求める。git の 2 回の起動（計画書の計測で 0.03〜0.08 秒）より、少ない数のファイルの読み取りが短いため
     value: '8'
+  - name: CHANGE_MARGIN_NS
+    title: 変更の判定の余裕
+    container: project_index/features/documents/file_contents.py
+    usecase: 共通
+    summary: 読み込みの開始時刻との比較に加える余裕（2 秒）。ファイルの日時の刻み（数ミリ秒）と、`/mnt/c` のファイルの日時を付ける Windows との時刻のずれを含める。余裕の間に変わったファイルは、内容を読み込むのみで結果は変わらない
+    value: '2_000_000_000'
 notes:
   更新日時を先に記録する: |-
-    呼び出し元のファイルのキャッシュは、`stat` を記録した後に SHA を求める。
+    文書のファイルは、呼び出し元のファイルのキャッシュが `stat` を記録した後に SHA を求める。
+    本文のファイルは、解析するまでパスが分からず、索引の SHA の取得が `stat` より前になるため、`body_sha` が `stat` を記録し、索引の SHA を取得する前から変わっていないファイルに限り索引の SHA を使用する。
+    判定には、利用者が戻すことのできる更新日時ではなく、状態の変更日時（`st_ctime_ns`）を使用する。
     間に書き換えられた場合は、次の呼び出しの照合で `stat` が変わり、読み直す。
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
@@ -341,3 +393,5 @@ tags:
     main: true
   - name: tool:git
   - name: action:読み込み
+  - name: action:取得
+  - name: topic:リビジョン

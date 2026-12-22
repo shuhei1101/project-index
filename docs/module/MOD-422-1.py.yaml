@@ -103,3 +103,4 @@ tags:
     main: true
   - name: action:検索
   - name: action:変換
+  - name: action:照合

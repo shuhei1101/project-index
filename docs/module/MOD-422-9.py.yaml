@@ -56,7 +56,7 @@ functions:
          - 単語は [正規化](id:MOD-422-1) する。空の単語・`LEAF_SEPARATOR` を含む単語がある条件と、`values` が空の条件は、絞り込めない
          - `body` は本文の行、`*` は本文の行と文書の値の行の両方に、単語を含まないと確認した場合に除く
       3. 最上位が絞り込めなければ、`documents` をそのまま返却する
-      4. `origin` を持たない文書（SQLite の表の行）と、保存した行が無いか今の世代と違う文書は、常に候補に残す
+      4. `origin` を持たない文書（SQLite の表の行）と、保存した行が無い文書は、常に候補に残す。保存先の世代は [解析結果の保存先](id:MOD-422-4#classes[ParseStore]) の照合が確認し、世代が違う行の文書も候補に残る
     unit_tests:
       - name: test_narrow_documents_when_result_same
         case: 正常
@@ -80,7 +80,7 @@ functions:
         case: 正常
         summary: '`and` は本文を参照しない子を先に判定する'
         condition: '`and` が、`body` の `contains`、`kind` の `eq` の順'
-        mock: '`ParseStore`（本物を包んで渡された番号を記録する）'
+        mock: '`ParseStore`（本物を包んで渡された行を記録する）'
         expected: 本文の照合に渡る行が、`kind` に該当する文書のもののみ
 refs:
   - to: IF-2
@@ -97,3 +97,4 @@ tags:
   - name: action:絞り込み
     main: true
   - name: action:検索
+  - name: topic:文字列

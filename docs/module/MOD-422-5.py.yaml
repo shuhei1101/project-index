@@ -24,9 +24,9 @@ classes:
         description: 端末の設定の `parse_store_max_gb` のバイト数
       - name: live_rows
         title: 保持している行
-        type: Callable[[], dict[Table, set[int]]]
+        type: Callable[[], dict[Table, set[RowRef]]]
         access: 公開
-        description: メモリに保持している解析結果の行の番号を返却する関数（[解析結果の読み込み](id:MOD-422-7#classes[ParseReader]) の `live_rows`）
+        description: メモリに保持している解析結果の行を返却する関数（[解析結果の読み込み](id:MOD-422-7#classes[ParseReader]) の `live_rows`）
       - name: take_schema_results
         title: 新しいスキーマの検査結果
         type: Callable[[], dict[str, str | None]]
@@ -96,7 +96,7 @@ classes:
           2. `store.save_pending()` を呼び、`take_schema_results()` の結果があれば `store.save_schema_results` で保存する
           3. `store.touch(今 − TOUCH_INTERVAL_SEC)` を呼ぶ
           4. `first` が `True` か、`store.take_changed()` が `True` の場合に限り、『ファイルの大きさ』が `limit_bytes` を超えるかを確認する
-             - 超える場合、`live_rows()` を加えて `store.touch(今)` を呼び（このプロセスが使用している行を最後に使用したものにする）、`store.delete_oldest(limit_bytes)` を呼ぶ。1 行以上を削除したら、`解析結果を削除した` を [起動](id:IF-15) の制約「解析結果のログの書式」のとおり残す
+             - 超える場合、`live_rows()` を加えて `store.touch(今)` を呼び（このプロセスが使用している行を最後に使用したものにする）、`store.delete_oldest(limit_bytes)` を呼ぶ（削除と空き領域の返却をする）。1 行以上を削除したら、`解析結果を削除した` を [起動](id:IF-15) の制約「解析結果のログの書式」のとおり残す
           5. 例外の場合、スタックトレースを `[error]` のログに書き、次の間隔で続ける
         unit_tests:
           - name: test_parse_upkeep_run_once_when_over_limit
@@ -117,6 +117,12 @@ classes:
             condition: 保存先と同じ名前のフォルダを配置して開き、フォルダを削除してから呼ぶ
             mock: なし（`tmp_path`）
             expected: 保存先が作成され、次の保存が `done`
+          - name: test_parse_upkeep_run_once_when_shrink_incomplete
+            case: 正常
+            summary: 返却を途中で終えたら、保存が無くても次の間隔で再び返却する
+            condition: 使用量が上限以下でファイルの大きさが上限を超える保存先で、別の接続が読み取りのトランザクションを開いたまま呼び、閉じた後に、保存せずに再び呼ぶ
+            mock: なし（`tmp_path`）
+            expected: 2 回目の後に `file_bytes` が上限以下
       - name: stop
         title: 手入れの終了
         kind: メソッド
@@ -152,3 +158,5 @@ tags:
   - name: topic:キャッシュ
   - name: action:削除
   - name: topic:周期
+  - name: action:保存
+  - name: action:更新

@@ -72,7 +72,7 @@ classes:
     role: リポジトリ
     summary: 解析結果を鍵の並びでまとめて取得・保存し、保存した文字列で照合する
     kind: クラス
-    description: 取得と照合は保存先のファイルの『読み取り』、保存は『書き込み』を通し、失敗は保存されていないものとして扱う。
+    description: 取得と照合は保存先のファイルの『読み取り』、保存は『書き込み』を通し、失敗は保存されていないものとして扱う。行の番号は、保存先のファイルが関数に渡した世代と組にして扱い、再作成の前後の番号を取り違えない。
     properties:
       - name: database
         title: 保存先のファイル
@@ -81,25 +81,30 @@ classes:
         description: '[解析結果の保存先のファイル](id:MOD-422-3#classes[ParseDatabase])'
       - name: _pending
         title: 保存を待つ解析結果
-        type: list[weakref.ref[ParsedFile]]
+        type: list[weakref.ref[ParsedFile] | weakref.ref[ParsedBody]]
         access: 内部 (_)
-        description: 残り時間の中で保存できなかったファイルの解析結果。弱参照で持ち、キャッシュから破棄されたものは保存しない
+        description: 残り時間の中で保存できなかったファイルの解析結果と、本文のファイルの本文。弱参照で持ち、キャッシュから破棄されたものは保存しない
       - name: _used
         title: 使用した行
-        type: dict[Table, set[int]]
+        type: dict[Table, set[RowRef]]
         access: 内部 (_)
-        description: 前回の更新の後に取得した行の番号（テーブルごと）
+        description: 前回の更新の後に取得した行（テーブルごと）
       - name: _changed
-        title: 保存の有無
+        title: 容量の確認の要否
         type: bool
         access: 内部 (_)
-        description: 前回の容量の確認の後に保存したか
+        description: 前回の容量の確認の後に保存したか、前回の削除か返却を途中で終えたか
         default: 'False'
       - name: _lock
         title: 排他
         type: threading.Lock
         access: 内部 (_)
-        description: '`_pending`・`_used`・`_changed` の読み書きを守る'
+        description: '`_pending`・`_used`・`_changed`・`_broken` の読み書きを守る'
+      - name: _broken
+        title: 復元できない行
+        type: dict[Table, set[RowRef]]
+        access: 内部 (_)
+        description: 復元に失敗した行。次の保存で削除する
     methods:
       - name: find_files
         title: ファイルの解析結果の取得
@@ -119,7 +124,7 @@ classes:
           description: 保存していない鍵は含まない
         process: |-
           1. 鍵を『鍵のハッシュ』にし、`SELECT_CHUNK` 件ずつ `parsed_files` から取得する
-          2. `entries`・`problems` を復元し、行の番号を `_used` に加える
+          2. 1 行ずつ『行の復元』で `entries`・`problems` を復元し、復元した行を `_used` に加える
       - name: find_documents
         title: 文書の解析結果の取得
         kind: メソッド
@@ -136,7 +141,7 @@ classes:
         returns:
           type: dict[ParsedDocumentKey, StoredDocument]
           description: 保存していない鍵は含まない
-        process: 1. `find_files` と同じく `parsed_documents` から取得し、`document_versions` を行の番号で取得して付ける
+        process: 1. `find_files` と同じく `parsed_documents` から取得して復元し、`document_versions` を行の番号で取得して付ける
       - name: find_bodies
         title: 本文の取得
         kind: メソッド
@@ -153,7 +158,7 @@ classes:
         returns:
           type: dict[str, ParsedBody]
           description: 保存していない SHA は含まない
-        process: 1. `find_files` と同じく `parsed_bodies` から取得する。`text` が `NULL` の行は、`text` が `None` の本文にする
+        process: 1. `find_files` と同じく `parsed_bodies` から取得する。`text` はバイト列で取得し、『行の復元』の中で UTF-8 の文字列にする。`NULL` の行は、`text` が `None` の本文にする
       - name: save
         title: 解析結果の保存
         kind: メソッド
@@ -191,12 +196,13 @@ classes:
           type: Literal['done', 'timeout', 'failed']
           description: 全て保存した / 残りがある / 使用できないか失敗した
         process: |-
-          1. `files` と `bodies` から、`row` が無いか今の世代と違うもの（本文・文書の値・ファイル）と、`saved_versions` に無いバージョンを集める
+          1. `files` と `bodies` から、`row` が無いか今の世代と違うもの（本文・文書の値・ファイル）と、`saved_versions` に無いバージョンを集める。無ければ、書き込まずに `done` を返却する
           2. 本文と文書の値を合わせて `SAVE_BATCH` 件ずつ、保存先のファイルの『書き込み』で保存する。照合用の文字列は、書き込みの前に [正規化](id:MOD-422-1) して作る。本文 → 文書の値とバージョン → ファイルの順に保存し、指す先が無いファイルの行を残さない
              - 同じ鍵の行が既にある場合は、値を変えずに行の番号を取得する
              - バージョンは、文書の行がまだある場合に限り追加する（ほかのスレッドが削除した行を指さない）
-          3. 書き込めた分の `row`・`saved_versions` を、今の世代の値にする
-          4. `timeout` が返却された場合、`defer` が `True` なら残りのファイルを `_pending` に加える
+             - `_broken` に今の世代の行があれば、最初の書き込みで、保存の前にその行を削除する。`done` が返却されたら `_broken` から除く
+          3. 書き込めた分の `saved_versions` に加え、`row` の世代を、『書き込み』が関数に渡した世代にする（`COMMIT` の後に再作成された場合は、今の世代と違うため、保存していないものになる）
+          4. `timeout` が返却された場合、`defer` が `True` なら、残りのファイルと、残りの本文のファイルの本文を `_pending` に加える
         unit_tests:
           - name: test_parse_store_save
             case: 正常
@@ -213,9 +219,9 @@ classes:
           - name: test_parse_store_save_when_timeout
             case: 正常
             summary: 残りを後から保存する
-            condition: 別の接続がロックを持つ間に `defer=True`・残り 0.01 秒で保存し、ロックの解放の後に `save_pending` を呼ぶ
+            condition: 1 ファイル 1 文書のファイルと、本文のファイルを持つ要素 2 件のファイルを、別の接続がロックを持つ間に `defer=True`・残り 0.01 秒で保存し、ロックの解放の後に `save_pending` を呼ぶ
             mock: なし（`tmp_path`）
-            expected: 1 回目が `timeout` で行が無い。`save_pending` の後に全ての行がある
+            expected: 1 回目が `timeout` で行が無い。`save_pending` の後に、本文のファイルの本文を含む全ての行があり、`find_files`・`find_documents`・`find_bodies` で全て取得できる
           - name: test_parse_store_save_when_pending_released
             case: 正常
             summary: 破棄された解析結果は保存しない
@@ -228,6 +234,12 @@ classes:
             condition: 保存した解析結果を保持したまま保存先を再作成し、同じ解析結果を保存する
             mock: なし（`tmp_path`）
             expected: 新しい世代の行が追加され、`row.generation` が今の世代
+          - name: test_parse_store_save_when_recreated_after_commit
+            case: 正常
+            summary: '`COMMIT` の直後の再作成で、前の番号に新しい世代を付けない'
+            condition: 保存先のファイルの『書き込み』が `done` を返却した直後に、保存先を再作成する。続けて同じ解析結果を保存する
+            mock: '`ParseDatabase.write`（本物を包み、返却の直前に再作成する）'
+            expected: 1 回目の後の `row.generation` が今の世代と違い、2 回目で新しい保存先に行が追加される
       - name: save_pending
         title: 待っている解析結果の保存
         kind: メソッド
@@ -237,17 +249,17 @@ classes:
         returns:
           type: None
           description: なし
-        process: 1. `_pending` を取り出し、破棄されていないものを `save`（残り時間は 1 回ごとに `UPKEEP_WAIT_SEC`、`defer=True`）に渡す
+        process: 1. `_pending` を取り出し、破棄されていないものをファイルと本文に分け、`files` と `bodies` として `save`（残り時間は 1 回ごとに `UPKEEP_WAIT_SEC`、`defer=True`）に渡す
       - name: unmatched_documents
         title: 値に単語を含まない文書
         kind: メソッド
-        summary: 番号の並びのうち、照合用の文字列に単語を含まないと確認した文書の番号を返却する
+        summary: 行の並びのうち、照合用の文字列に単語を含まないと確認した文書の行を返却する
         scope: public
         thread_safe: true
         args:
-          - name: ids
-            title: 行の番号
-            type: Sequence[int]
+          - name: rows
+            title: 行
+            type: Sequence[RowRef]
             required: true
             passing: positional
             description: 照合する行
@@ -258,28 +270,34 @@ classes:
             passing: positional
             description: 正規化した単語
         returns:
-          type: set[int]
-          description: 単語を含まないと確認した行の番号
+          type: set[RowRef]
+          description: 単語を含まないと確認した行
         process: |-
-          1. 番号の並びを `json_each` で渡し、`parsed_documents` の `instr(match_text, 単語) = 0` の行の番号を返却する
-             - 削除された行と、読み取りに失敗した場合の行は含まない（呼び出し元が候補に残す）
+          1. 『読み取り』が関数に渡した世代と同じ行の番号を `json_each` で指定し、`parsed_documents` の `instr(match_text, 単語) = 0` の行を返却する
+             - 世代が違う行・削除された行と、読み取りに失敗した場合の行は含まない（呼び出し元が候補に残す）
         unit_tests:
           - name: test_parse_store_unmatched_documents_when_row_deleted
             case: 正常
             summary: 削除された行を含めない
-            condition: 2 行を保存して 1 行を削除し、どちらにも含まれない単語で両方の番号を渡す
+            condition: 2 行を保存して 1 行を削除し、どちらにも含まれない単語で両方の行を指定する
             mock: なし（`tmp_path`）
-            expected: 残っている行の番号のみ
+            expected: 残っている行のみ
+          - name: test_parse_store_unmatched_documents_when_recreated
+            case: 正常
+            summary: 前の世代の行を含めない
+            condition: 単語を含む文書を保存して行を取得し、保存先を再作成して、単語を含まない別の文書を同じ番号に保存する。前の行とその単語を指定する
+            mock: なし（`tmp_path`）
+            expected: 空
       - name: unmatched_bodies
         title: 単語を含まない本文
         kind: メソッド
-        summary: 番号の並びのうち、照合用の文字列に単語を含まないと確認した本文の番号を返却する
+        summary: 行の並びのうち、照合用の文字列に単語を含まないと確認した本文の行を返却する
         scope: public
         thread_safe: true
         args:
-          - name: ids
-            title: 行の番号
-            type: Sequence[int]
+          - name: rows
+            title: 行
+            type: Sequence[RowRef]
             required: true
             passing: positional
             description: 照合する行
@@ -290,8 +308,8 @@ classes:
             passing: positional
             description: 正規化した単語
         returns:
-          type: set[int]
-          description: 単語を含まないと確認した行の番号
+          type: set[RowRef]
+          description: 単語を含まないと確認した行
         process: 1. `unmatched_documents` と同じ照合を `parsed_bodies` で行う
       - name: schema_results
         title: スキーマの検査結果の取得
@@ -337,7 +355,7 @@ classes:
             description: この UNIX 時刻より前の行のみを更新する
           - name: rows
             title: 加える行
-            type: Mapping[Table, Collection[int]] | None
+            type: Mapping[Table, Collection[RowRef]] | None
             required: false
             passing: keyword
             description: '`_used` のほかに更新する行'
@@ -347,11 +365,11 @@ classes:
           description: なし
         process: |-
           1. `_used` を取り出し、`rows` を加える
-          2. `SELECT_CHUNK` 件ずつ、最終使用日時が `before` より前の行のみを更新する
+          2. `SELECT_CHUNK` 件ずつ、『書き込み』が関数に渡した世代の行のうち、最終使用日時が `before` より前の行のみを更新する
       - name: delete_oldest
         title: 使用していない行の削除
         kind: メソッド
-        summary: 最終使用日時が早い行から、上限以下になるまで削除する
+        summary: 最終使用日時が早い行から上限以下になるまで削除し、空き領域を返却する
         scope: public
         thread_safe: true
         side_effects: 保存先の行を削除し、ファイルを縮める
@@ -366,9 +384,11 @@ classes:
           type: int
           description: 削除した行の数
         process: |-
-          1. 『使用している大きさ』が `limit` 以下なら終える
-          2. 4 つのテーブル（`parsed_files`・`parsed_documents`・`parsed_bodies`・`schema_checks`）から、最終使用日時が早い順に `DELETE_BATCH` 件ずつ取得し、合わせて並べた先頭の `DELETE_BATCH` 件を 1 つのトランザクションで削除して、手順 1 に戻る
-          3. 削除した行があれば、保存先のファイルの『空き領域の返却』を呼ぶ
+          1. 次を繰り返す
+             - 『使用している大きさ』が `limit` 以下なら、繰り返しを終える
+             - 4 つのテーブル（`parsed_files`・`parsed_documents`・`parsed_bodies`・`schema_checks`）から、最終使用日時が早い順に `DELETE_BATCH` 件ずつ取得し、合わせて並べた先頭の `DELETE_BATCH` 件を、1 つの『書き込み』（残り時間は `UPKEEP_WAIT_SEC`）で削除する。`done` 以外が返却されるか、削除した行が無ければ、繰り返しを終える
+          2. 削除した行の有無によらず、保存先のファイルの『空き領域の返却』を呼ぶ（呼び出し元は、ファイルの大きさが上限を超える場合のみこのメソッドを呼ぶ）
+          3. 手順 1 の『書き込み』が `done` 以外か、手順 2 が `False` なら、`_changed` を `True` にする（保存が無くても、次の間隔で再び確認する）
         unit_tests:
           - name: test_parse_store_delete_oldest
             case: 正常
@@ -382,16 +402,73 @@ classes:
             condition: 上限より小さい保存先
             mock: なし（`tmp_path`）
             expected: 0 を返却し、行の数が変わらない
+          - name: test_parse_store_delete_oldest_when_write_failed
+            case: 正常
+            summary: 書き込めなければ終え、次の間隔で確認する
+            condition: 上限を超えた保存先で、『書き込み』が `failed` を返却する
+            mock: '`ParseDatabase.write`（`failed` を返却する）'
+            expected: 0 を返却して終わり、続く `take_changed` が `True`
+          - name: test_parse_store_delete_oldest_when_nothing_to_delete
+            case: 正常
+            summary: 削除する行が無ければ終える
+            condition: 行が無い保存先で、上限を 0 にする
+            mock: なし（`tmp_path`）
+            expected: 0 を返却して終わる
+          - name: test_parse_store_delete_oldest_when_free_pages_over_limit
+            case: 正常
+            summary: 使用量が上限以下でも空き領域を返却する
+            condition: 1 MB の本文 5 行のうち 4 行を削除し、使用量より大きくファイルの大きさより小さい上限にする
+            mock: なし（`tmp_path`）
+            expected: 0 を返却し、行の数が変わらず、`file_bytes` が上限以下
       - name: take_changed
-        title: 保存の有無の取り出し
+        title: 容量の確認の要否の取り出し
         kind: メソッド
-        summary: 前回の呼び出しの後に保存したかを返却し、記録を戻す
+        summary: 容量の確認が要るかを返却し、記録を戻す
         scope: public
         thread_safe: true
         returns:
           type: bool
-          description: 保存したか
+          description: 前回の呼び出しの後に保存したか、削除か返却を途中で終えたか
         process: 1. `_changed` を返却し、`False` に戻す
+      - name: _restore
+        title: 行の復元
+        kind: メソッド
+        summary: 取得した 1 行を値にし、復元できなければ、その行のみを保存されていないものにする
+        scope: internal
+        thread_safe: true
+        side_effects: '`_broken` に加える。ログを書く'
+        args:
+          - name: table
+            title: テーブル
+            type: Table
+            required: true
+            passing: positional
+            description: 行のテーブル
+          - name: row
+            title: 行
+            type: RowRef
+            required: true
+            passing: positional
+            description: 行の番号と世代
+          - name: restore
+            title: 復元する関数
+            type: Callable[[], T]
+            required: true
+            passing: positional
+            description: 取得した列を値にする関数
+        returns:
+          type: T | None
+          description: 復元した値。復元できなければ `None`
+        process: |-
+          1. `restore` を呼び、結果を返却する
+             - 例外の場合、種類によらず捕捉する（pickle の復元は、`UnpicklingError` のほかに `EOFError`・`AttributeError`・`ImportError`・`IndexError` なども送出する）。行を `_broken` に加え、保存先のファイルの『警告』を呼んで `None` を返却する
+        unit_tests:
+          - name: test_parse_store_find_when_payload_broken
+            case: 正常
+            summary: 復元できない行のみを保存されていないものにし、次の保存で置き換える
+            condition: 文書の値 2 件を保存し、1 件の `payload` を、途中で切れた pickle・無いモジュールを指す pickle・pickle でないバイト列にする（`parametrize`）。2 件を同時に取得し、壊した 1 件を保存し直して、再び取得する
+            mock: なし（`tmp_path`）
+            expected: 1 回目は壊していない 1 件のみを返却し、警告が 1 行で、`generation` が変わらない。2 回目は 2 件とも返却する
 constants:
   - name: SELECT_CHUNK
     title: 1 回に取得する鍵の数
@@ -431,3 +508,6 @@ tags:
   - name: topic:キャッシュ
   - name: action:保存
   - name: action:検索
+  - name: action:取得
+  - name: action:照合
+  - name: action:削除

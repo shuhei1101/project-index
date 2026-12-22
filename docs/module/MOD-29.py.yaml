@@ -389,6 +389,12 @@ classes:
             condition: 解析結果の保存先を渡したストアで読んだ後、同じ保存先を開いた別のストアで読む
             mock: 『内容の解析』（本物を包んで呼ばれたパスを記録する）
             expected: 文書が全ての項目で等しく、『内容の解析』が呼ばれず、`counts.stored` が文書の件数
+          - name: test_document_store_load_when_body_changed_while_loading
+            case: 正常
+            summary: 読み込み中に書き換えた本文のファイルを、次の読み込みで反映する
+            condition: '`body_file` の行の本文のファイルを、`body_sha` が返却された直後に同じ大きさの別の内容へ書き換える。書き換えずに再び `load` する'
+            mock: '`WorktreeContents.body_sha`（本物を包み、1 回目の返却の直前に書き換える）'
+            expected: 2 回目の文書の本文が、書き換えた後の内容
       - name: get
         title: ID で引く
         summary: ID の並びの順に文書を返す
