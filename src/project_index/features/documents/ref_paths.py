@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from project_index.features.documents.field_paths import (
     invalid_path,
@@ -11,11 +11,16 @@ from project_index.features.documents.field_paths import (
     plain_tokens,
 )
 from project_index.shared.narrowing import is_dict, is_list
+from project_index.shared.schema_merge import (
+    find_keyword_schema,
+    find_property_schema,
+    merge_ref_siblings,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
-    from project_index.shared.json_types import YamlMapping, YamlObject
+    from project_index.shared.json_types import YamlMapping
 
 
 # 参照の型の項目のパスの先頭
@@ -34,9 +39,13 @@ def array_x_key(data: YamlMapping, schema: YamlMapping, path: str) -> str | None
     # スキーマを最上位から並びの順にたどる（位置は配列の items、キーは辞書の項目へ進む）
     node = _schema_node(schema, schema)
     for token in tokens:
-        child = node.get("items") if isinstance(token, int) else _property_schema(node, token)
+        child = (
+            find_keyword_schema(node, "items")
+            if isinstance(token, int)
+            else _property_schema(node, token)
+        )
         node = _schema_node(schema, child)
-    key = node.get("x-key")
+    key = _x_key(node)
     return key if isinstance(key, str) else None
 
 
@@ -73,7 +82,7 @@ def resolve_ref_path(
             position = _element_position(current, node, key, path, tokens)
             tokens.append(position)
             current = current[position]
-            node = _schema_node(schema, node.get("items"))
+            node = _schema_node(schema, find_keyword_schema(node, "items"))
             continue
         # 最後の区切りが辞書の無いキーで、無いキーを許す: 書き込み先のキーとして加えて終える
         if missing_last and index == len(parts) - 1 and is_dict(current) and key not in current:
@@ -139,13 +148,13 @@ def _closing_bracket(path: str, start: int) -> int | None:
 
 def _element_position(
     elements: list[object],
-    node: YamlMapping,
+    node: Mapping[object, object],
     value: str,
     path: str,
     parents: Sequence[str | int],
 ) -> int:
     """配列のスキーマの `x-key` のキーが `value` の要素の位置を返す（`{値}#{順番}` は順番目）。"""
-    key = node.get("x-key")
+    key = _x_key(node)
     if not isinstance(key, str):
         raise invalid_path(path, f"{path}: {join_tokens(parents)} は x-key を持たない配列です")
     matches = _positions(elements, key, value)
@@ -175,28 +184,46 @@ def _positions(elements: list[object], key: str, value: str) -> list[int]:
     ]
 
 
-def _property_schema(node: YamlMapping, key: str) -> object:
+def _x_key(node: Mapping[object, object]) -> object:
+    """配列のスキーマの `x-key` を返却する（最上位に無ければ `allOf` の要素の先頭から探す）。"""
+    if "x-key" in node:
+        return node["x-key"]
+    elements = node.get("allOf")
+    if not is_list(elements):
+        return None
+    found = (_x_key(element) for element in elements if is_dict(element))
+    return next((key for key in found if key is not None), None)
+
+
+def _property_schema(node: Mapping[object, object], key: str) -> object:
     """辞書のスキーマから `key` の項目のスキーマを返す（無ければ `additionalProperties`）。"""
-    properties = node.get("properties")
-    if isinstance(properties, dict) and key in properties:
-        return properties[key]
-    return node.get("additionalProperties")
+    schema = find_property_schema(node, key)
+    return find_keyword_schema(node, "additionalProperties") if schema is None else schema
 
 
-def _schema_node(root: YamlMapping, node: object) -> YamlObject:
-    """スキーマの `$ref`（`#/...`）を最上位から解き、`$ref` 以外のキーを重ねた辞書を返す。"""
+def _schema_node(
+    root: YamlMapping, node: object, visited: frozenset[str] = frozenset()
+) -> dict[object, object]:
+    """スキーマと `allOf` の要素の `$ref`（`#/...`）を最上位から解き、`$ref` 以外のキーを合わせた辞書を返却する。"""
     current = node
-    seen: set[str] = set()
+    seen = visited
     while is_dict(current) and isinstance(current.get("$ref"), str):
         reference = str(current["$ref"])
         # 最上位の外を指す参照と、循環する参照は解かない
         if not reference.startswith("#/") or reference in seen:
             break
-        seen.add(reference)
+        seen |= {reference}
         target = _pointer(root, reference)
         rest = {key: value for key, value in current.items() if key != "$ref"}
-        current = {**target, **rest} if is_dict(target) else rest
-    return cast("YamlObject", current) if is_dict(current) else {}  # キーは文字列
+        # 参照先が無い: 同じ階層のキーのみで続ける
+        current = rest if target is None else merge_ref_siblings(target, rest)
+    if not is_dict(current):
+        return {}
+    elements = current.get("allOf")
+    if not is_list(elements):
+        return current
+    # `allOf` の要素は、たどっている途中の `$ref` を引き継いで解く
+    return {**current, "allOf": [_schema_node(root, element, seen) for element in elements]}
 
 
 def _pointer(root: YamlMapping, reference: str) -> object:

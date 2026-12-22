@@ -4,16 +4,16 @@ import logging
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
+import pytest
 from jsonschema import Draft202012Validator
 from jsonschema.validators import validator_for
 
+from project_index.shared.schema_check import schema_violations
 from project_index.shared.schema_refs import resolve_schema_refs
 from tests.conftest import dig
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-    import pytest
 
     from project_index.shared.json_types import YamlObject
 
@@ -221,3 +221,95 @@ def test_resolve_schema_refs_when_read(caplog: pytest.LogCaptureFixture) -> None
     # 検証
     assert dig(result, "properties", "a") == {"type": "integer"}
     assert dig(result, "properties", "b") == {"$ref": "../../out.schema.yaml#/$defs/y"}
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param({"id": "x", "type": "a"}, True, id="valid"),
+        pytest.param({"id": "x", "type": "b"}, False, id="sibling_const"),
+        pytest.param({"id": "x", "type": "a", "extra": 1}, False, id="unknown_key"),
+    ],
+)
+def test_resolve_schema_refs_when_sibling_keywords(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    *,
+    value: YamlObject,
+    expected: bool,
+) -> None:
+    """`$ref` と同じ階層の検査のキー（正常系）。"""
+    # 準備
+    write_files(
+        tmp_path,
+        {
+            "schemas/共通.schema.yaml": (
+                "$defs:\n"
+                "  effect:\n"
+                "    type: object\n"
+                "    additionalProperties: false\n"
+                "    properties:\n"
+                "      id:\n"
+                "        type: string\n"
+                "      type:\n"
+                "        enum: [a, b]\n"
+            )
+        },
+    )
+    schema: YamlObject = {
+        "$ref": "共通.schema.yaml#/$defs/effect",
+        "properties": {"type": {"const": "a"}},
+    }
+    # 実行
+    result = resolve_schema_refs(schema, tmp_path / "schemas" / "asset.schema.yaml")
+    # 検証
+    assert dig(result, "properties") == {
+        "id": {"type": "string"},
+        "type": {"enum": ["a", "b"], "const": "a"},
+    }
+    assert (schema_violations(result, value) == []) is expected
+
+
+def test_resolve_schema_refs_when_boolean_target(tmp_path: Path) -> None:
+    """参照先が真偽値（正常系）。"""
+    # 準備
+    schema: YamlObject = {
+        "$defs": {"any": True, "none": False},
+        "properties": {
+            "a": {"$ref": "#/$defs/any", "type": "string"},
+            "b": {"$ref": "#/$defs/none", "type": "string"},
+        },
+    }
+    # 実行
+    result = resolve_schema_refs(schema, tmp_path / "rule.schema.yaml")
+    # 検証
+    assert dig(result, "properties") == {"a": {"type": "string"}, "b": False}
+
+
+def test_resolve_schema_refs_when_cycle_with_siblings(
+    tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]
+) -> None:
+    """循環する参照と同じ階層のキーの中の参照（正常系）。"""
+    # 準備
+    write_files(tmp_path, {"schemas/共通.schema.yaml": "$defs:\n  name:\n    type: string\n"})
+    schema: YamlObject = {
+        "$defs": {
+            "node": {
+                "type": "object",
+                "properties": {
+                    "child": {
+                        "$ref": "#/$defs/node",
+                        "properties": {"name": {"$ref": "共通.schema.yaml#/$defs/name"}},
+                    }
+                },
+            }
+        },
+        "properties": {"root": {"$ref": "#/$defs/node"}},
+    }
+    # 実行
+    result = resolve_schema_refs(schema, tmp_path / "schemas" / "rule.schema.yaml")
+    # 検証
+    assert dig(result, "properties", "root", "properties", "child") == {
+        "$ref": "#/$defs/node",
+        "properties": {"name": {"type": "string"}},
+    }

@@ -1,0 +1,334 @@
+# 単体テスト（Red。実装の前。commit 41b282dc）
+
+実装の前から pass した追加分のテスト:
+- test_known_fields_when_merged_ref: src/project_index/features/search/fields.py の _walk_properties（辞書でない項目を飛ばす）と _walk（allOf の要素を同じパスでたどる）が既に持つ振る舞い。fd4df8f5 で追加
+- test_resolve_ref_path_when_ref_siblings[siblings]: src/project_index/features/documents/ref_paths.py の _schema_node（同じ階層のキーを参照先に重ねる）が既に持つ振る舞い。3e0a22cf の時点で存在
+
+## ランナーでの全件実行（run_runner、layer=unit）
+https://github.com/shuhei1101/project-index/actions/runs/50938596490
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2166 items / 3 errors
+
+==================================== ERRORS ====================================
+____ ERROR collecting tests/unit/project_index/features/write/test_hints.py ____
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_hints.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_hints.py:8: in <module>
+    from project_index.shared.schema_merge import merge_ref_siblings
+E   ModuleNotFoundError: No module named 'project_index.shared.schema_merge'
+____ ERROR collecting tests/unit/project_index/shared/test_schema_check.py _____
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/shared/test_schema_check.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_schema_check.py:17: in <module>
+    from project_index.shared.schema_merge import merge_ref_siblings
+E   ModuleNotFoundError: No module named 'project_index.shared.schema_merge'
+____ ERROR collecting tests/unit/project_index/shared/test_schema_merge.py _____
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/shared/test_schema_merge.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_schema_merge.py:9: in <module>
+    from project_index.shared.schema_merge import (
+E   ModuleNotFoundError: No module named 'project_index.shared.schema_merge'
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/write/test_hints.py
+ERROR tests/unit/project_index/shared/test_schema_check.py
+ERROR tests/unit/project_index/shared/test_schema_merge.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 3 errors during collection !!!!!!!!!!!!!!!!!!!!
+============================== 3 errors in 2.87s ===============================
+
+## 手元の個別実行（収集のエラーで全件が止まるため、変更したテストファイルを --continue-on-collection-errors で実行）
+$ uv run pytest -v --tb=line --continue-on-collection-errors {変更したテストファイル}
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 170 items / 3 errors
+
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs PASSED [  0%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle PASSED [  1%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_relative_ref_in_defs PASSED [  1%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_in_other_file PASSED [  2%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_in_other_file_with_same_name PASSED [  2%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_back_to_base PASSED [  3%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_missing PASSED [  4%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_read PASSED [  4%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_sibling_keywords[valid] FAILED [  5%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_sibling_keywords[sibling_const] FAILED [  5%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_sibling_keywords[unknown_key] FAILED [  6%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_boolean_target FAILED [  7%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_with_siblings FAILED [  7%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path[first] PASSED [  8%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path[second] PASSED [  8%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_missing_last[element_key] PASSED [  9%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_missing_last[dict_key] PASSED [ 10%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_missing_last_unresolved[element] PASSED [ 10%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_missing_last_unresolved[middle] PASSED [ 11%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_dict_key PASSED [ 11%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_unresolved[no_x_key] PASSED [ 12%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_unresolved[missing] PASSED [ 12%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_unresolved[order] PASSED [ 13%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_unresolved[no_key] PASSED [ 14%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_nested_brackets[element] PASSED [ 14%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_nested_brackets[order] PASSED [ 15%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_nested_brackets[dict_key] PASSED [ 15%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_unbalanced_brackets[unclosed] PASSED [ 16%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_unbalanced_brackets[extra_close] PASSED [ 17%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_unbalanced_brackets[close_without_open] PASSED [ 17%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_unbalanced_brackets[name_after_close] PASSED [ 18%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_ref_siblings[target] FAILED [ 18%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_ref_siblings[siblings] PASSED [ 19%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_all_of[properties] FAILED [ 20%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_all_of[items] FAILED [ 20%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_array_x_key PASSED [ 21%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_array_x_key_when_ref PASSED [ 21%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_array_x_key_when_no_schema PASSED [ 22%]
+tests/unit/project_index/features/documents/test_ref_paths.py::test_array_x_key_when_all_of FAILED [ 22%]
+tests/unit/project_index/features/documents/test_schema.py::test_startup_schema PASSED [ 23%]
+tests/unit/project_index/features/documents/test_schema.py::test_records_item_schema PASSED [ 24%]
+tests/unit/project_index/features/documents/test_schema.py::test_records_item_schema_when_missing[no_items] PASSED [ 24%]
+tests/unit/project_index/features/documents/test_schema.py::test_records_item_schema_when_missing[no_properties] PASSED [ 25%]
+tests/unit/project_index/features/documents/test_schema.py::test_records_item_schema_when_missing[other_records] PASSED [ 25%]
+tests/unit/project_index/features/documents/test_schema.py::test_records_item_schema_when_all_of FAILED [ 26%]
+tests/unit/project_index/features/search/test_fields.py::test_field_values PASSED [ 27%]
+tests/unit/project_index/features/search/test_fields.py::test_heading_lines PASSED [ 27%]
+tests/unit/project_index/features/search/test_fields.py::test_field_values_when_columns PASSED [ 28%]
+tests/unit/project_index/features/search/test_fields.py::test_with_metadata_fields PASSED [ 28%]
+tests/unit/project_index/features/search/test_fields.py::test_with_metadata_fields_when_rows_differ PASSED [ 29%]
+tests/unit/project_index/features/search/test_fields.py::test_field_values_when_array_item_keys PASSED [ 30%]
+tests/unit/project_index/features/search/test_fields.py::test_known_fields_when_array_items PASSED [ 30%]
+tests/unit/project_index/features/search/test_fields.py::test_known_fields_metadata_types PASSED [ 31%]
+tests/unit/project_index/features/search/test_fields.py::test_known_fields_when_composition PASSED [ 31%]
+tests/unit/project_index/features/search/test_fields.py::test_known_fields_when_merged_ref PASSED [ 32%]
+tests/unit/project_index/features/search/test_fields.py::test_known_fields_when_recursive_ref PASSED [ 32%]
+tests/unit/project_index/features/search/test_fields.py::test_known_fields_when_unresolvable_ref PASSED [ 33%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_indent_preserved[add_to] PASSED [ 34%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_indent_preserved[replace] PASSED [ 34%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_records_indent_preserved PASSED [ 35%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs PASSED [ 35%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_create PASSED [ 36%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_create_with_new_path PASSED [ 37%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_create_new_path_exists PASSED [ 37%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_create_records_with_new_path PASSED [ 38%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_create_records_new_path_missing PASSED [ 38%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_create_with_new_path_as_id PASSED [ 39%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_create_with_new_path_id_column_in_schema PASSED [ 40%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_create_with_new_path_composed_schema PASSED [ 40%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_create_with_new_path_merged_ref FAILED [ 41%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_create_with_new_path_id_exists PASSED [ 41%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_dry_run PASSED [ 42%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_partial PASSED [ 42%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_not_git PASSED [ 43%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_without_dates PASSED [ 44%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_replace_content PASSED [ 44%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_replace_content_not_git PASSED [ 45%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_replace_content_unparseable PASSED [ 45%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_replace_content_schema PASSED [ 46%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_replace_content_records PASSED [ 47%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_invalid PASSED [ 47%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_version_mismatch PASSED [ 48%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_too_many PASSED [ 48%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_metadata_mapped PASSED [ 49%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_mdmark_warning PASSED [ 50%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_mdmark_unavailable PASSED [ 50%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_file PASSED [ 51%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_file_rejected[outside_source] PASSED [ 51%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_file_rejected[existing_file] PASSED [ 52%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_not_accepted[no_body_file] PASSED [ 52%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_not_accepted[create_without_body] PASSED [ 53%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_not_accepted[body_file_column_changed] PASSED [ 54%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_not_accepted[unset_body] PASSED [ 54%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_file_absent PASSED [ 55%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_file_absent_rejected[create_body_only] PASSED [ 55%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_file_absent_rejected[update_body_only] PASSED [ 56%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_file_absent_rejected[update_column_only] PASSED [ 57%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_file_absent_rejected[text_edits_body] PASSED [ 57%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_file_absent_rejected[rename_new_path] PASSED [ 58%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_file_absent_rejected[unset_column] PASSED [ 58%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_body_file_absent_rejected[replace_without_column] PASSED [ 59%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_existing_body_file_adopted PASSED [ 60%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_existing_body_file_rejected[body_file_of_other_element] PASSED [ 60%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_existing_body_file_rejected[records_index] PASSED [ 61%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_existing_body_file_rejected[file_of_document] PASSED [ 61%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_existing_body_file_rejected[body_with_existing_file] PASSED [ 62%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_existing_body_file_rejected[adopted_in_same_call] PASSED [ 62%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_existing_body_file_rejected[empty_records_index] PASSED [ 63%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_non_document_file_not_adoptable[config] PASSED [ 64%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_non_document_file_not_adoptable[script] PASSED [ 64%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_non_document_file_not_adoptable[excluded] PASSED [ 65%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_non_document_file_not_adoptable[schema] PASSED [ 65%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_non_document_file_not_adoptable[config_under_paths_base] PASSED [ 66%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_non_document_file_not_adoptable[script_under_paths_base] PASSED [ 67%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_nested_body_file PASSED [ 67%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_nested_body_file_rejected[replace_without_column] PASSED [ 68%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_nested_body_file_rejected[unset_column] PASSED [ 68%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_nested_body_file_rejected[update_body_only] PASSED [ 69%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs PASSED [ 70%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_unlink PASSED [ 70%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_unlink_indent_preserved PASSED [ 71%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_unlink_nested PASSED [ 71%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_records_indent_preserved PASSED [ 72%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_records PASSED [ 72%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_body_file_shared PASSED [ 73%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_body_file_absent PASSED [ 74%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_referenced PASSED [ 74%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_not_allowed PASSED [ 75%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_tags_are_objects PASSED [ 75%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_deadline_passed PASSED [ 76%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_deadline_passed_not_atomic PASSED [ 77%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_no_time_for_generators PASSED [ 77%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_deadline_passed PASSED [ 78%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_rename PASSED [ 78%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_rename_reads_candidates_only PASSED [ 79%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_rename_records_referrers PASSED [ 80%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_rename_invalid[no_new_id_and_path] PASSED [ 80%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_rename_invalid[id_exists] PASSED [ 81%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_rename_new_path_outside_source[parent] PASSED [ 81%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_rename_new_path_outside_source[absolute] PASSED [ 82%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_replace_text PASSED [ 82%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_replace_text_invalid PASSED [ 83%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_rename_body_references PASSED [ 84%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_replace_text_body[all] PASSED [ 84%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_replace_text_body[name_only] PASSED [ 85%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_replace_text_body[body_only] PASSED [ 85%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_direct_commit_checks PASSED [ 86%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_direct_commit_body_not_allowed[set_body] PASSED [ 87%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_direct_commit_body_not_allowed[text_edits_body] PASSED [ 87%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_direct_commit_body_not_allowed[rename_new_path] PASSED [ 88%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_direct_commit_body_not_allowed[rename_referrer] PASSED [ 88%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_direct_commit_body_not_allowed[replace_text] PASSED [ 89%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_direct_commit_metadata_only PASSED [ 90%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_direct_commit_body_not_allowed PASSED [ 90%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_direct_commit_generator_failed PASSED [ 91%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_direct_commit_invalid_arguments[not-atomic] PASSED [ 91%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_direct_commit_invalid_arguments[worktree] PASSED [ 92%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_direct_commit_not_permitted_workplace PASSED [ 92%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_commit_branch_worktree PASSED [ 93%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_other_worktree PASSED [ 94%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_delete_validator_fails PASSED [ 94%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_delete_validator_retry PASSED [ 95%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_sqlite_kind PASSED [ 95%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_sqlite_kind_not_atomic PASSED [ 96%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_replace_text_matches_sqlite PASSED [ 97%]
+tests/unit/project_index/features/write/test_service.py::test_delete_docs_when_sqlite_kind PASSED [ 97%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_flow_entry_without_value PASSED [ 98%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_replace_text_flow_entry_without_value PASSED [ 98%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_flow_split_key_remains[other_key] PASSED [ 99%]
+tests/unit/project_index/features/write/test_service.py::test_write_docs_when_flow_split_key_remains[quoted_value] PASSED [100%]
+
+==================================== ERRORS ====================================
+____ ERROR collecting tests/unit/project_index/shared/test_schema_merge.py _____
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/tests/unit/project_index/shared/test_schema_merge.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_schema_merge.py:9: in <module>
+    from project_index.shared.schema_merge import (
+E   ModuleNotFoundError: No module named 'project_index.shared.schema_merge'
+____ ERROR collecting tests/unit/project_index/shared/test_schema_check.py _____
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/tests/unit/project_index/shared/test_schema_check.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_schema_check.py:17: in <module>
+    from project_index.shared.schema_merge import merge_ref_siblings
+E   ModuleNotFoundError: No module named 'project_index.shared.schema_merge'
+____ ERROR collecting tests/unit/project_index/features/write/test_hints.py ____
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/tests/unit/project_index/features/write/test_hints.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_hints.py:8: in <module>
+    from project_index.shared.schema_merge import merge_ref_siblings
+E   ModuleNotFoundError: No module named 'project_index.shared.schema_merge'
+=================================== FAILURES ===================================
+E   AssertionError: assert {'type': {'const': 'a'}} == {'id': {'type...'const': 'a'}}
+      
+      Differing items:
+      {'type': {'const': 'a'}} != {'type': {'enum': ['a', 'b'], 'const': 'a'}}
+      Right contains 1 more item:
+      {'id': {'type': 'string'}}
+      
+      Full diff: (-: missing in left side, +: extra in left side)...
+      
+      ...Full output truncated, use '-vv' to show
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/tests/unit/project_index/shared/test_schema_refs.py:266: AssertionError: assert {'type': {'const': 'a'}} == {'id': {'type...'const': 'a'}}
+E   AssertionError: assert {'type': {'const': 'a'}} == {'id': {'type...'const': 'a'}}
+      
+      Differing items:
+      {'type': {'const': 'a'}} != {'type': {'enum': ['a', 'b'], 'const': 'a'}}
+      Right contains 1 more item:
+      {'id': {'type': 'string'}}
+      
+      Full diff: (-: missing in left side, +: extra in left side)...
+      
+      ...Full output truncated, use '-vv' to show
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/tests/unit/project_index/shared/test_schema_refs.py:266: AssertionError: assert {'type': {'const': 'a'}} == {'id': {'type...'const': 'a'}}
+E   AssertionError: assert {'type': {'const': 'a'}} == {'id': {'type...'const': 'a'}}
+      
+      Differing items:
+      {'type': {'const': 'a'}} != {'type': {'enum': ['a', 'b'], 'const': 'a'}}
+      Right contains 1 more item:
+      {'id': {'type': 'string'}}
+      
+      Full diff: (-: missing in left side, +: extra in left side)...
+      
+      ...Full output truncated, use '-vv' to show
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/tests/unit/project_index/shared/test_schema_refs.py:266: AssertionError: assert {'type': {'const': 'a'}} == {'id': {'type...'const': 'a'}}
+E   AssertionError: assert {'a': True, 'b': False} == {'a': {'type'...}, 'b': False}
+      
+      Omitting 1 identical items, use -vv to show
+      Differing items:
+      {'a': True} != {'a': {'type': 'string'}}
+      
+      Full diff: (-: missing in left side, +: extra in left side)
+        {...
+      
+      ...Full output truncated, use '-vv' to show
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/tests/unit/project_index/shared/test_schema_refs.py:286: AssertionError: assert {'a': True, 'b': False} == {'a': {'type'...}, 'b': False}
+E   AssertionError: assert {'$ref': '#/$...$defs/name'}}} == {'$ref': '#/$...': 'string'}}}
+      
+      Omitting 1 identical items, use -vv to show
+      Differing items:
+      {'properties': {'name': {'$ref': '共通.schema.yaml#/$defs/name'}}} != {'properties': {'name': {'type': 'string'}}}
+      
+      Full diff: (-: missing in left side, +: extra in left side)
+        {...
+      
+      ...Full output truncated, use '-vv' to show
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.schema_refs:schema_refs.py:204 スキーマの循環する参照を解かずに残した（/tmp/pytest-of-shuhei2441/pytest-5/test_resolve_schema_refs_when_10/schemas/rule.schema.yaml・#/$defs/node）
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/tests/unit/project_index/shared/test_schema_refs.py:312: AssertionError: assert {'$ref': '#/$...$defs/name'}}} == {'$ref': '#/$...': 'string'}}}
+E   project_index.shared.errors.InvalidArgumentError: children[a].children[b]: children[1].children は x-key を持たない配列です
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/src/project_index/features/documents/ref_paths.py:150: project_index.shared.errors.InvalidArgumentError: children[a].children[b]: children[1].children は x-key を持たない配列です
+E   project_index.shared.errors.InvalidArgumentError: steps[s].body: steps は x-key を持たない配列です
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/src/project_index/features/documents/ref_paths.py:150: project_index.shared.errors.InvalidArgumentError: steps[s].body: steps は x-key を持たない配列です
+E   project_index.shared.errors.InvalidArgumentError: groups[g].steps[s]: groups[0].steps は x-key を持たない配列です
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/src/project_index/features/documents/ref_paths.py:150: project_index.shared.errors.InvalidArgumentError: groups[g].steps[s]: groups[0].steps は x-key を持たない配列です
+E   AssertionError: assert None == 'id'
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/tests/unit/project_index/features/documents/test_ref_paths.py:390: AssertionError: assert None == 'id'
+E   AssertionError: assert None == {'type': 'object', 'required': ['path']}
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/tests/unit/project_index/features/documents/test_schema.py:104: AssertionError: assert None == {'type': 'object', 'required': ['path']}
+E   project_index.shared.errors.ValidationFailedError: 検査に通らない操作があります: 1 件
+/home/shuhei2441/repo/project-index/.claude/worktrees/fix-schema-ref-sibling-keywords/src/project_index/features/write/service.py:109: project_index.shared.errors.ValidationFailedError: 検査に通らない操作があります: 1 件
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/shared/test_schema_merge.py
+ERROR tests/unit/project_index/shared/test_schema_check.py
+ERROR tests/unit/project_index/features/write/test_hints.py
+FAILED tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_sibling_keywords[valid]
+FAILED tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_sibling_keywords[sibling_const]
+FAILED tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_sibling_keywords[unknown_key]
+FAILED tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_boolean_target
+FAILED tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_with_siblings
+FAILED tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_ref_siblings[target]
+FAILED tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_all_of[properties]
+FAILED tests/unit/project_index/features/documents/test_ref_paths.py::test_resolve_ref_path_when_all_of[items]
+FAILED tests/unit/project_index/features/documents/test_ref_paths.py::test_array_x_key_when_all_of
+FAILED tests/unit/project_index/features/documents/test_schema.py::test_records_item_schema_when_all_of
+FAILED tests/unit/project_index/features/write/test_service.py::test_write_docs_when_create_with_new_path_merged_ref
+================== 11 failed, 159 passed, 3 errors in 14.71s ===================

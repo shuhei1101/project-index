@@ -215,6 +215,12 @@ functions:
         condition: 'スキーマ `{"$ref": "common.json#/$defs/name"}`、`common.json` に `{"$defs": {"name": {"type": "string"}}}`（`$schema` は Draft 2020-12）を登録した `registry`、値 `1`'
         mock: なし
         expected: '`[Violation(path="$", rule="型が違う（期待: string）")]`'
+      - name: test_schema_violations_when_merged_ref
+        case: 正常
+        summary: 参照先と同じ階層のキーを合わせたスキーマの知らないキー
+        condition: '参照先 `{additionalProperties: false, properties: {a: {type: integer}}}` と、同じ階層のキー `{properties: {a: {minimum: 1}, b: {type: string}}}` を合わせたスキーマ（[参照先と同じ階層のキーの合わせ](id:MOD-400-1#functions[merge_ref_siblings])）、値 `{a: 1, b: x}`'
+        mock: なし
+        expected: '`[Violation(path="b", rule="知らないキー")]`（`a` の違反を含まない）'
   - name: iter_validation_errors
     title: 検査器の誤りの列挙
     kind: 関数

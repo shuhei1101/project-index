@@ -553,6 +553,54 @@ def test_write_docs_when_create_with_new_path_composed_schema(
     )
 
 
+MERGED_SCHEMA = (
+    "$ref: '#/$defs/base'\n"
+    "properties:\n  name:\n    minLength: 1\n"
+    "unevaluatedProperties: false\n"
+    "$defs:\n  base:\n    type: object\n    required: [name]\n"
+    "    properties:\n      name:\n        type: string\n"
+)
+
+
+KEPT_SCHEMA = (
+    "$ref: '#/$defs/base'\n"
+    "minProperties: 2\n"
+    "$defs:\n  base:\n    type: object\n    minProperties: 1\n"
+    "    properties:\n      name:\n        type: string\n"
+)
+
+
+def test_write_docs_when_create_with_new_path_merged_ref(
+    make_env: Callable[..., WriteEnv],
+) -> None:
+    """最上位の `$ref` と同じ階層にキーを持つ種類の、`new_path` つきの `create` の ID（正常系）。"""
+    # 準備
+    tables = [
+        DocumentTable(
+            id="merged", paths=["merged/*/*.yaml"], schema_path="schemas/merged.schema.yaml"
+        ),
+        DocumentTable(id="kept", paths=["kept/*/*.yaml"], schema_path="schemas/kept.schema.yaml"),
+    ]
+    env = make_env(
+        {"schemas/merged.schema.yaml": MERGED_SCHEMA, "schemas/kept.schema.yaml": KEPT_SCHEMA},
+        tables=tables,
+        ids_format="{kind}-{slug}",
+    )
+    operations = [
+        CreateOp(op="create", kind="merged", new_path="merged/c1/a1.yaml", data={"name": "Doc A"}),
+        CreateOp(op="create", kind="kept", new_path="kept/c1/b1.yaml", data={"name": "Doc B"}),
+    ]
+    # 実行
+    result = env.write(operations=operations)
+    # 検証
+    assert [item.status for item in result.results] == ["created", "created"]
+    assert [item.id for item in result.results] == ["merged/c1/a1.yaml", "kept-doc-b"]
+    assert (env.worktree / "merged/c1/a1.yaml").read_text(encoding="utf-8") == "name: Doc A\n"
+    assert (env.worktree / "kept/c1/b1.yaml").read_text(encoding="utf-8") == (
+        "name: Doc B\nid: kept-doc-b\n"
+    )
+
+
 def test_write_docs_when_create_with_new_path_id_exists(
     make_env: Callable[..., WriteEnv],
 ) -> None:

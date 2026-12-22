@@ -172,6 +172,30 @@ TREE_COMMON_SCHEMA = (
 TREE = {"name": "a", "children": [{"name": "b", "children": [{"name": "c"}]}]}
 
 
+# 最上位の `$ref` と同じ階層に `properties` を持ち、参照先が知らないキーを断るスキーマ
+SIBLING_REF_SCHEMA = (
+    "$ref: 'common.schema.yaml#/$defs/note'\nproperties:\n  type: {const: effect}\n"
+)
+SIBLING_COMMON_SCHEMA = (
+    "$defs:\n"
+    "  note:\n"
+    "    type: object\n"
+    "    additionalProperties: false\n"
+    "    properties:\n"
+    "      id: {type: string}\n"
+    "      name: {type: string}\n"
+    "      type: {type: string}\n"
+    "      uses:\n"
+    "        type: array\n"
+    "        x-key: name\n"
+    "        items:\n"
+    "          type: object\n"
+    "          properties:\n"
+    "            name: {type: string}\n"
+    "            body: {type: string}\n"
+)
+
+
 # `functions`（`$ref` で `x-key: name` の配列）・`x-key` を持たない `steps`・値が文字列の辞書 `notes` を持つスキーマ
 REF_PATH_SCHEMA = (
     "type: object\n"
@@ -2064,6 +2088,102 @@ def test_normal_when_relative_ref_in_defs(
     assert result.data["applied"] is True
     assert dig(result.data, "results", 0, "status") == "updated"
     assert load_yaml(target.read_text(encoding="utf-8"))["description"] == "一件目"
+
+
+def test_normal_when_ref_has_sibling_keywords(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    sample_doc_text: Callable[..., str],
+) -> None:
+    """種類のスキーマの `$ref` の参照先と、`$ref` と同じ階層のキーの両方を満たす文書を書き込む（正常系）。"""
+    # 準備
+    files = sample_file_set(
+        **{
+            "schemas/sample.schema.yaml": SIBLING_REF_SCHEMA,
+            "schemas/common.schema.yaml": SIBLING_COMMON_SCHEMA,
+            "docs/doc-1.yaml": sample_doc_text(
+                "doc-1",
+                "文書 1",
+                type="effect",
+                uses=[{"name": "b", "body": "そのまま"}, {"name": "a", "body": "書き出す"}],
+            ),
+        }
+    )
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    target = worktree / "docs" / "doc-1.yaml"
+    # 実行
+    result = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=[
+            _update("doc-1", _version(target), text_edits=[_edit("#uses[a].body")]),
+            {
+                "op": "create",
+                "kind": "sample",
+                "id": "doc-9",
+                "data": {"name": "文書 9", "type": "effect"},
+            },
+        ],
+    )
+    # 検証
+    assert not result.is_error
+    assert result.data["applied"] is True
+    assert [dig(item, "status") for item in as_yaml_list(dig(result.data, "results"))] == [
+        "updated",
+        "created",
+    ]
+    assert load_yaml(target.read_text(encoding="utf-8"))["uses"] == [
+        {"name": "b", "body": "そのまま"},
+        {"name": "a", "body": "保存する"},
+    ]
+    assert load_yaml((worktree / "docs" / "doc-9.yaml").read_text(encoding="utf-8")) == {
+        "name": "文書 9",
+        "type": "effect",
+        "id": "doc-9",
+    }
+
+
+def test_error_when_ref_sibling_keyword_violated(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    sample_doc_text: Callable[..., str],
+) -> None:
+    """参照先を満たし、`$ref` と同じ階層のキーを満たさない文書を拒否する（異常系）。"""
+    # 準備
+    files = sample_file_set(
+        **{
+            "schemas/sample.schema.yaml": SIBLING_REF_SCHEMA,
+            "schemas/common.schema.yaml": SIBLING_COMMON_SCHEMA,
+            "docs/doc-1.yaml": sample_doc_text(
+                "doc-1",
+                "文書 1",
+                type="effect",
+                uses=[{"name": "b", "body": "そのまま"}, {"name": "a", "body": "書き出す"}],
+            ),
+        }
+    )
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    target = worktree / "docs" / "doc-1.yaml"
+    before = target.read_text(encoding="utf-8")
+    # 実行
+    result = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=[_update("doc-1", _version(target), set={"type": "other"})],
+    )
+    # 検証
+    assert result.is_error
+    assert "ValidationFailedError" in result.text
+    assert "operations[0].type" in result.text
+    assert "'effect' was expected" in result.text
+    assert "検査に通らない操作があります: 1 件" in result.text
+    assert target.read_text(encoding="utf-8") == before
 
 
 def test_normal_when_cyclic_ref_in_other_file(

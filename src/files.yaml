@@ -1765,6 +1765,15 @@ files:
   related:
   - to: MOD-102
     type: implements
+- path: project_index/shared/schema_merge.py
+  name: 検査の合否を変えずに JSON Schema を合わせる処理
+  description: JSON Schema を検査の合否を変えずに 1 つに合わせる処理と、合わせたスキーマから項目のスキーマを取得する処理を受け持ち、共通の schema_merge.py を修正する際に参照する。
+  tags:
+  - topic:共通
+  - topic:スキーマ
+  related:
+  - to: MOD-400-1
+    type: implements
 - path: project_index/shared/schema_refs.py
   name: JSON Schema の `$ref` を参照先の中身で置き換える処理
   description: JSON Schema の `$ref` を参照先の中身で置き換える処理を受け持ち、共通の schema_refs.py を修正するときに参照する。
