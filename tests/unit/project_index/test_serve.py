@@ -584,7 +584,7 @@ def test_start_loading_when_failed(
     make_entry: Callable[..., SourceEntry],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """読み込みの例外をログに書いて待ちを解く（異常系）。"""
+    """検査の例外をログに書いて待ちを解く（異常系）。"""
     # 準備
     write_files(tmp_path / "ws", sample_files)
     terminal = make_terminal_config(
@@ -607,6 +607,37 @@ def test_start_loading_when_failed(
     assert len([record for record in caplog.records if record.levelno == logging.ERROR]) == 1
     assert handlers.registry.loading is False
     assert starts == [True]
+
+
+def test_start_loading_when_load_failed(
+    make_terminal_config: Callable[..., TerminalConfig],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """読み込みの例外をログに書き、補正を始めて検査は始めない（異常系）。"""
+    # 準備
+    handlers = build_handlers(make_terminal_config(sources=[]), load_settings())
+
+    def failing_load(terminal: TerminalConfig) -> None:
+        msg = "読み込みに失敗した"
+        raise RuntimeError(msg)
+
+    checked: list[bool] = []
+    monkeypatch.setattr(handlers.registry, "load", failing_load)
+    monkeypatch.setattr(
+        main_module, "check_and_export_later", lambda *_args, **_kwargs: checked.append(True)
+    )
+    starts = _recording_budget_start(handlers)
+    # 実行
+    with caplog.at_level(logging.ERROR):
+        thread = main_module.start_loading(handlers)
+        thread.join(timeout=30)
+    # 検証
+    assert [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR] == [
+        "配信元の読み込みに失敗した"
+    ]
+    assert starts == [True]
+    assert checked == []
 
 
 def test_build_handlers_when_unknown_key_reloaded(

@@ -200,6 +200,23 @@ def test_cache_budget_adjust_when_recovered(make_bench: Callable[[int], _Bench])
     assert bench.budget.limit == 1000
 
 
+def test_cache_budget_adjust_when_baseline_lowered(make_bench: Callable[[int], _Bench]) -> None:
+    """キャッシュを除いた RSS が基準より小さければ、基準を置き換える（正常系）。"""
+    # 準備
+    bench = make_bench(1000)
+    bench.rss = 500
+    bench.budget.set_baseline()
+    bench.rss = 100
+    bench.budget.adjust()
+    lowered = bench.budget.limit
+    bench.rss = 400
+    # 実行
+    bench.budget.adjust()
+    # 検証
+    assert lowered == 1000
+    assert bench.budget.limit == 700
+
+
 def test_cache_budget_adjust_when_floor(make_bench: Callable[[int], _Bench]) -> None:
     """上限を下限の割合より小さくしない（正常系）。"""
     # 準備
@@ -340,4 +357,33 @@ def test_cache_budget_start_when_failed(
     # 検証
     assert [record.getMessage() for record in _lines(caplog, logging.ERROR)] == [
         "キャッシュの上限の補正に失敗した"
+    ]
+
+
+def test_cache_budget_start_when_baseline_failed(
+    make_bench: Callable[[int], _Bench],
+    started: list[_Bench],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """基準の記録の例外をログに書き、次の間隔で記録し直して補正する（異常系）。"""
+    # 準備
+    bench = make_bench(1000)
+    started.append(bench)
+    bench.budget.interval = 0.01
+    calls: list[int] = []
+
+    def read_rss() -> int | None:
+        calls.append(1)
+        # 1 回目は開始の時点の記録、2 回目は記録し直し、3 回目からは補正
+        if len(calls) == 1:
+            raise RuntimeError
+        return 100 if len(calls) == 2 else 400
+
+    bench.budget.read_rss = read_rss
+    # 実行
+    bench.budget.start()
+    # 検証
+    _wait_until(lambda: bench.budget.limit == 700)
+    assert [record.getMessage() for record in _lines(caplog, logging.ERROR)] == [
+        "キャッシュの上限の補正の基準を記録できなかった"
     ]
