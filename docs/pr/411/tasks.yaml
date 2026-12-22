@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T04:20:16.301747+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: project-index.yaml の nav.tabs、LIB-7、ガイド『文書のMCP』『project-indexを入れる』、docs/pr/files.yml
+    updated_by: planner
+    updated_at: '2026-12-22T04:43:18.062206+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

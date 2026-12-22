@@ -56,7 +56,9 @@ docs:
   - page: project-index.yaml
     new: false
     change: nav.tabs を、利用者の確認で決定した構成と並びに変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:43:16.662723+00:00'
   - page: docs/pr/files.yml
     new: false
     change: 'PR #411 の PR ドキュメントの行を追加する'
