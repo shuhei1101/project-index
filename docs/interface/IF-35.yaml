@@ -389,3 +389,4 @@ tags:
   - name: topic:メタデータ
   - name: topic:エイリアス
   - name: topic:api
+  - name: topic:タイムアウト
