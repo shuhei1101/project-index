@@ -11,3 +11,8 @@ confirmations:
     approver: shuhei1101
     commit:
     thread: https://github.com/shuhei1101/project-index/pull/419#discussion_r5014628121
+  - topic: 1,000 件の要素の追加が期限に収まらない場合に、件数の上限を定めて 400 で断る終了の条件を変更してよいか
+    decision: 要求を断らずに受け付け、期限を過ぎたら何も書き込まずに 504 を返却する。期限に収まる保証は、追加先が既に持つ要素が 1,000 件までの場合に限る（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/project-index/pull/419#discussion_r5016170179
