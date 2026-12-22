@@ -39,9 +39,12 @@ else:
     print("前提確認: ok")
 
 # 計画（--dry-run もここを通る）: 読み取りのみのため、集計まで行う
-print(f"対象: {since.astimezone():%Y-%m-%d %H:%M} の後の呼び出し")
+print(
+    f"対象: {since.astimezone():%Y-%m-%d %H:%M} から {common.PERIOD.days * 24} 時間以内の呼び出し"
+)
 summaries = common.summarize(since)
 common.print_summary(summaries)
+common.print_loading(summaries, since)
 short = common.shortages(summaries)
 print(f"件数: {'missing（' + '・'.join(short) + '）' if short else 'ok'}")
 print(
