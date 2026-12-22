@@ -16,6 +16,7 @@ from project_index.main import build_handlers
 from project_index.server.error_handlers import register_error_handlers
 from project_index.server.routes.post_write import build_post_write_router
 from project_index.shared.settings import load_settings
+from tests.conftest import objects
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable
@@ -73,7 +74,7 @@ def _client(handlers: Handlers) -> TestClient:
 
 def _with_judges(handlers: Handlers, judges: FakeJudges) -> Handlers:
     """判定の子プロセスの一式を偽物にした配線済みの関数を返す。"""
-    return dataclasses.replace(handlers, judges=judges)  # pyright: ignore[reportArgumentType]
+    return dataclasses.replace(handlers, judges=judges)
 
 
 async def _call(handlers: Handlers, paths: list[str], leave: asyncio.Event) -> YamlObject:
@@ -231,7 +232,7 @@ def test_build_post_write_router_when_judge_failed(
     )
     # 検証
     assert response.status_code == 200
-    assert [notice["path"] for notice in response.json()["notices"]] == [judged]
+    assert [notice["path"] for notice in objects(response.json()["notices"])] == [judged]
     assert handlers.notified.filter_new(SessionKey("s1", ""), [failed, judged]) == [failed]
     assert len(_record_lines(caplog)) == 1
     assert "outcome=error" in _record_lines(caplog)[0]

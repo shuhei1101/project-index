@@ -4,8 +4,8 @@ import os
 from typing import TYPE_CHECKING
 
 import pytest
-from project_index.features.post_write.classify import classify_path
 
+from project_index.features.post_write.classify import classify_path
 from project_index.features.sources.types import DocumentTable
 from tests.unit.project_index.features.post_write.conftest import files_table
 
@@ -178,4 +178,5 @@ def test_classify_path_when_other_folder_exists(
     result = classify_path(make_task(source_root, "docs/a.md"))
     # 検証
     assert result is not None
-    assert sorted(opened) == [".", "docs"]
+    # 配信元の外部（YAML のライブラリが自身のフォルダを開く）は対象にしない
+    assert sorted(path for path in opened if not path.startswith("..")) == [".", "docs"]

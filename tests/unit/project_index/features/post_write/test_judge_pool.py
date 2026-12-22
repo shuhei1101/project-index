@@ -8,8 +8,8 @@ from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING
 
 import pytest
-from project_index.features.post_write.judge_pool import JUDGE_PROCESSES, JudgePool
 
+from project_index.features.post_write.judge_pool import JUDGE_PROCESSES, JudgePool
 from project_index.features.post_write.types import JudgeFailedError
 from project_index.shared.runtime import ExecutionSlots
 from tests.unit.project_index.features.post_write.conftest import SOURCE_FILES
