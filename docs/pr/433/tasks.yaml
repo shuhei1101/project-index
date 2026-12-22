@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T14:31:19.421787+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: 'MOD-263・MOD-405-4・MOD-29・MOD-356-4・MOD-356-5・MOD-356-8・MOD-75・MOD-17・MOD-109 と、$ref の解決（schema_refs.py）など。変換の結果の保存先と組み込みの配信元の扱いを決め、PR #422 の設計と突き合わせる'
+    status: done
+    note: MOD-263・MOD-405-4・MOD-29・MOD-356-3・MOD-356-4・MOD-356-5・MOD-356-8・MOD-356-9・MOD-352-3・MOD-352-4・MOD-99・MOD-75・MOD-17・MOD-109・MOD-89。残す配信元の ID を指定して、それ以外のキャッシュを破棄する
+    updated_by: planner
+    updated_at: '2026-12-22T15:33:26.093651+00:00'
   - process: ドキュメント修正
     status: done
     note: docs/pr/files.yml
