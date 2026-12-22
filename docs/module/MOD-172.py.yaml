@@ -60,7 +60,8 @@ functions:
       3. `documents[]` から `id` が `BUILTIN_ROW_IDS` の行を、`BUILTIN_ROW_IDS` の順に取り出す。1 つでも無い場合、`(None, 理由)` を返却する。理由には無い行の ID を全て並べる
       4. 取り出した行ごとに `schema` を `BUILTIN_SCHEMA_PATH` に差し替え、`BUILTIN_REMOVED_KEYS` のキーを除き、`version` と `name`（`BUILTIN_SOURCE_ID`）と `documents`（取り出した行だけ）を持つ設定の値を作る（クローンの設定のほかのキーは持たない）
       5. 設定の値からの配信元の組み立て（`assemble_values`）を、`root` を `clone`・`source_id` を `BUILTIN_SOURCE_ID`・`scope_read` と `scope_write` を空・`outside_read` を真・`storage` を `disk`・`builtin` を真・`exclusion_check` を引数の `exclusion_check` で呼ぶ
-      6. 違反があれば `(None, 違反の 1 件目の理由)`、無ければ `(配信元, None)` を返却する
+      6. 違反があれば `(None, 違反の 1 件目の理由)` を返却する
+      7. 配信元の `excluded_rows` が 0 件でない場合、`(None, 除外した行の 1 件目の理由)` を返却する（`assemble_values` は、行に閉じる違反を戻り値の違反に含めず、該当する行を除外して配信元を組み立てる）。0 件の場合、`(配信元, None)` を返却する
     unit_tests:
       - name: test_load_builtin_source
         case: 正常
@@ -102,6 +103,13 @@ functions:
         mock: なし
         expected: 配信元が `None` で、理由に `schemas/builtin-document.schema.yaml` が入る
         exception: '-'
+      - name: test_load_builtin_source_when_row_excluded
+        case: 異常
+        summary: 取り出した行の一部のみに違反がある
+        condition: '`clone` の `project-index.yaml` が 3 つの行を持ち、`flowchart` の行の `paths[]` のみが配信元の外部（`../flowchart/*.yaml`）を指す。`schemas/builtin-document.schema.yaml` を配置する'
+        mock: なし
+        expected: 配信元が `None` で、理由に `flowchart` の行の `paths` の違反が入る
+        exception: '-'
 notes:
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
@@ -119,3 +127,4 @@ tags:
     main: true
   - name: topic:手順書
   - name: action:読み込み
+  - name: topic:判定フローチャート
