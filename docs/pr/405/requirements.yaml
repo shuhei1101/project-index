@@ -182,6 +182,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T06:52:34.034508+00:00'
+  - page: docs/module/MOD-405-4.py.yaml
+    new: true
+    change: 文書のストアの全てのキャッシュのまとめ・単位の破棄・内訳の集計を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:16:47.334812+00:00'
 scope_out:
   - item: 変換の結果のキャッシュ（{state_dir}/converted）の容量の上限
     reason: ディスクのキャッシュで、メモリを使用しない
