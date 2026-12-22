@@ -1,0 +1,62 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: changed
+    detail: 導入の案内が示す mdmark の既定のバージョンを変更する（既定値を固定する場合のみ。develop のままの場合は none にする）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: changed
+    detail: 更新で入れ直す mdmark の既定のバージョンを変更する（既定値を固定する場合のみ。develop のままの場合は none にする）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 画面の構成に階層数の上限を記載できるようになるが、検査してから書き込む流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 画面のサーバーが受け取る画面の構成に階層数の上限が加わるが、読み取りの流れは変わらない
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: none
+    detail: 導入から更新までの全体の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: none
+    detail: 配信元 project-index のモジュール構成のみが別名の照合から除外され、調査の流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/guide/設定.md
+    new: false
+    change: nav の auto の group_by の行を管理用の YAML の行の文書をフォルダごとに分ける動作に修正し、folder_depth の行を追加する。mdmark_ref の既定値を固定する場合は、その行も変更する
+    status: todo
+  - page: docs/library/LIB-7.yaml
+    new: false
+    change: mdmark のバージョンと npm の公開状況の記載を v0.16.0 の内容に修正する
+    status: todo
+  - page: docs/layout/LAY-73-1.yaml
+    new: false
+    change: リポジトリの直下の mdmark-version.ini を追加する
+    status: todo
+  - page: docs/guide/管理のMCP.md
+    new: false
+    change: update が入れ直す mdmark の既定の参照の記載を確認し、mdmark_ref の既定値を固定する場合は修正する
+    status: todo
+  - page: docs/guide/project-indexを入れる.md
+    new: false
+    change: mdmark の CLI の導入方法の既定の参照の記載を、mdmark_ref の既定値を固定する場合は修正する
+    status: todo
+scope_out:
+  - item: モジュール構成の設計書の題名から、フォルダ名と種類名の前置きを削除する
+    reason: 要望に含まれない。nav のグループが前置きを filter の条件に使用しており、nav の修正も要る。alias_type の削除を前提にする後続の作業である
+    plan: to_file
+  - item: folder_depth を画面のサイドバーに適用する
+    reason: 画面の動作は dev-docs が持ち、shuhei1101/dev-docs#467 で対応するため、このリポジトリでは対応しない
+    plan: none
+  - item: 配信元 project-index の nav に folder_depth を設定する
+    reason: 要望に含まれない。画面で有効になるのが shuhei1101/dev-docs#467 の対応後で、設定する値も画面の表示を確認してから決めるため
+    plan: to_file

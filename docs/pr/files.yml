@@ -2680,3 +2680,21 @@ files:
   tags:
   - topic:pr
   - pr:425
+- path: 425/プラグイン.mark.md
+  name: 'PR #425 プラグインの計画書'
+  description: 'PR #425「nav の auto に folder_depth を追加し、mdmark v0.16.0 へ追従し、モジュール構成を別名の照合から除外する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:425
+- path: 425/索引のサーバー.mark.md
+  name: 'PR #425 索引のサーバーの計画書'
+  description: 'PR #425「nav の auto に folder_depth を追加し、mdmark v0.16.0 へ追従し、モジュール構成を別名の照合から除外する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:425
+- path: 425/要件.mark.md
+  name: 'PR #425 要件と変更箇所の由来'
+  description: 'PR #425「nav の auto に folder_depth を追加し、mdmark v0.16.0 へ追従し、モジュール構成を別名の照合から除外する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:425
