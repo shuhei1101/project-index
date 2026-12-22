@@ -123,7 +123,7 @@ def test_update_clone(
     _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
     # 実行
-    result = update_clone(clone, control=control, mdmark_ref="develop")
+    result = update_clone(clone, control=control, mdmark_ref="v0.13.0")
     # 検証
     assert result.version == "0.3.0"
     assert result.updated is True
@@ -139,7 +139,7 @@ def test_update_clone(
     assert fake.calls[4][0] == str(clone / ".venv" / "bin" / "python")
     assert fake.calls[4][1:] == ["-m", "project_index", "migrate", "--plan"]
     assert fake.calls[5:] == [
-        ["npm", "install", "-g", "https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop"],
+        ["npm", "install", "-g", "https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0"],
         ["npm", "prefix", "-g"],
     ]
     assert {call["cwd"] for call in [*fake.kwargs, *tool.kwargs]} == {clone}
@@ -158,14 +158,14 @@ def test_update_clone_when_up_to_date(monkeypatch: pytest.MonkeyPatch, clone: Pa
     _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
     # 実行
-    result = update_clone(clone, control=control, mdmark_ref="develop")
+    result = update_clone(clone, control=control, mdmark_ref="v0.13.0")
     # 検証
     assert result.updated is False
     assert result.restarting is False
     assert result.version == result.previous_version
     assert ["uv", "sync"] not in fake.calls
     assert tool.calls == [
-        ["npm", "install", "-g", "https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop"],
+        ["npm", "install", "-g", "https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0"],
         ["npm", "prefix", "-g"],
     ]
     assert result.mdmark is not None
@@ -187,7 +187,7 @@ def test_update_clone_when_running_process_stale(
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
     caplog.set_level(logging.INFO, logger="project_index.features.lifecycle.update")
     # 実行
-    result = update_clone(clone, control=control, mdmark_ref="develop")
+    result = update_clone(clone, control=control, mdmark_ref="v0.13.0")
     # 検証
     assert result.updated is False
     assert result.restarting is True
@@ -215,7 +215,7 @@ def test_update_clone_when_running_commit_unknown(
     _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
     # 実行
-    result = update_clone(clone, control=control, mdmark_ref="develop")
+    result = update_clone(clone, control=control, mdmark_ref="v0.13.0")
     # 検証
     assert result.updated is False
     assert result.restarting is False
@@ -234,13 +234,13 @@ def test_update_clone_when_migration_needed(
     _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
     # 実行
-    result = update_clone(clone, control=control, mdmark_ref="develop")
+    result = update_clone(clone, control=control, mdmark_ref="v0.13.0")
     # 検証
     assert result.migration_needed is True
     assert result.restarting is False
     assert control.requested is False
     assert tool.calls == [
-        ["npm", "install", "-g", "https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop"],
+        ["npm", "install", "-g", "https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0"],
         ["npm", "prefix", "-g"],
     ]
 
@@ -255,7 +255,7 @@ def test_update_clone_when_in_progress(
     control.request()
     # 実行・検証
     with pytest.raises(RestartInProgressError):
-        update_clone(clone, control=control, mdmark_ref="develop")
+        update_clone(clone, control=control, mdmark_ref="v0.13.0")
     assert fake.calls == []
 
 
@@ -267,9 +267,9 @@ def test_update_clone_when_up_to_date_then_again(
     fake = FakeRun(_ok("aaa\n"), _ok(), _ok("aaa\n"), _ok("aaa\n"), _ok(), _ok("aaa\n"))
     _install(monkeypatch, fake)
     _install_mdmark(monkeypatch, None)
-    update_clone(clone, control=control, mdmark_ref="develop")
+    update_clone(clone, control=control, mdmark_ref="v0.13.0")
     # 実行
-    result = update_clone(clone, control=control, mdmark_ref="develop")
+    result = update_clone(clone, control=control, mdmark_ref="v0.13.0")
     # 検証
     assert result.updated is False
 
@@ -289,9 +289,9 @@ def test_update_clone_when_failed_then_again(
     _install(monkeypatch, fake)
     _install_mdmark(monkeypatch, None)
     with pytest.raises(UpdateFailedError):
-        update_clone(clone, control=control, mdmark_ref="develop")
+        update_clone(clone, control=control, mdmark_ref="v0.13.0")
     # 実行
-    result = update_clone(clone, control=control, mdmark_ref="develop")
+    result = update_clone(clone, control=control, mdmark_ref="v0.13.0")
     # 検証
     assert result.updated is False
 
@@ -308,7 +308,7 @@ def test_update_clone_when_pull_fails(
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
     # 実行・検証
     with pytest.raises(UpdateFailedError, match="git pull --ff-only"):
-        update_clone(clone, control=control, mdmark_ref="develop")
+        update_clone(clone, control=control, mdmark_ref="v0.13.0")
     assert fake.calls == [["git", "rev-parse", "HEAD"], ["git", "pull", "--ff-only"]]
     assert tool.calls == []
 
@@ -384,7 +384,7 @@ def test_reinstall_mdmark_when_absent(monkeypatch: pytest.MonkeyPatch, tmp_path:
     _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, None)
     # 実行
-    result = _reinstall_mdmark("develop", cwd=tmp_path)
+    result = _reinstall_mdmark("v0.13.0", cwd=tmp_path)
     # 検証
     assert result is None
     assert tool.calls == []
@@ -406,13 +406,13 @@ def test_reinstall_mdmark_when_failed(
     _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
     # 実行
-    result = _reinstall_mdmark("develop", cwd=tmp_path)
+    result = _reinstall_mdmark("v0.13.0", cwd=tmp_path)
     # 検証
     assert result is not None
     assert result.reinstalled is False
     assert result.error is not None
     assert (
-        "npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop: 終了コード 1"
+        "npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0: 終了コード 1"
         in result.error
     )
     assert "npm error code ENOTFOUND" in result.error
@@ -427,7 +427,7 @@ def test_reinstall_mdmark_when_shadowed(monkeypatch: pytest.MonkeyPatch, tmp_pat
     _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, "/opt/local/bin/mdmark")
     # 実行
-    result = _reinstall_mdmark("develop", cwd=tmp_path)
+    result = _reinstall_mdmark("v0.13.0", cwd=tmp_path)
     # 検証
     assert result is not None
     assert result.reinstalled is False

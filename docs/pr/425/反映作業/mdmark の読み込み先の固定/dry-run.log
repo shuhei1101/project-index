@@ -1,0 +1,6 @@
+前提確認: ok（/home/shuhei2441/repo/project-index/.claude/worktrees/chore-nav-folder-depth-and-mdmark-v0-16-0・v0.16.0）
+--- /dev/null
++++ mdmark-version.ini
+@@ -0,0 +1 @@
++v0.16.0
+読み込み先の固定: changed（1 ファイル）

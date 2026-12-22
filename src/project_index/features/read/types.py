@@ -111,6 +111,8 @@ class SourceNavAuto(BaseModel):
     document: str | None = None
     # 項目のパスか、フォルダでグループ化する `@folder`
     group_by: str | None = None
+    # `@folder` で作る group の入れ子の階層数の上限。1 以上の整数かは配信元の設定のスキーマが検証する
+    folder_depth: int | None = None
     filter: Condition | Group | None = None
 
 
