@@ -38,6 +38,7 @@ direct_commit:
     - {id: docs_folder, body: false}
     - {id: repo, body: false}
     - {id: root, body: false}
+    - rule_index
     - prompts
 documents:
   - id: architecture
@@ -312,6 +313,15 @@ documents:
       ref: design-schemas/v9.2.0
     records: files
     body_file: path
+  - id: rule_index
+    title: ルール索引のエントリ
+    paths: [rules.yaml]
+    schema:
+      source: rule-inject
+      path: src/rule_inject/features/index/check/index.schema.yaml
+      ref: v0.3.0
+    records: rules
+    validators: [rule_index_entry]
   - id: files_pr
     title: PR ドキュメントの Markdown
     paths: ["docs/pr/files.yml"]
@@ -452,6 +462,9 @@ documents:
       name: summary
       visibility: visibility
       tags: tags
+validators:
+  - id: rule_index_entry
+    run: [rule-inject-validate-entry, --index, rules.yaml]
 converters:
   - id: prompt-doc
     run: [project-index, prompt-doc]
