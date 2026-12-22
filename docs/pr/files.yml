@@ -2578,3 +2578,9 @@ files:
   tags:
   - topic:pr
   - pr:405
+- path: 406/README.md
+  name: 'PR #406 目次と概要'
+  description: 'PR #406「PoC: キャッシュの内訳の計測と、大きさの上限による RSS の減少の検証」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:406
