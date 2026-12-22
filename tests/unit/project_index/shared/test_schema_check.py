@@ -14,6 +14,7 @@ from project_index.shared.schema_check import (
     iter_validation_errors,
     schema_violations,
 )
+from project_index.shared.schema_merge import merge_ref_siblings
 
 if TYPE_CHECKING:
     from referencing.jsonschema import SchemaRegistry
@@ -168,6 +169,22 @@ def test_schema_violations_when_registry() -> None:
     result = schema_violations(schema, 1, registry=registry)
     # 検証
     assert result == [Violation(path="$", rule="型が違う（期待: string）")]
+
+
+def test_schema_violations_when_merged_ref() -> None:
+    """参照先と同じ階層のキーを合わせたスキーマの知らないキー（正常系）。"""
+    # 準備
+    schema = cast(
+        "YamlObject",
+        merge_ref_siblings(
+            {"additionalProperties": False, "properties": {"a": {"type": "integer"}}},
+            {"properties": {"a": {"minimum": 1}, "b": {"type": "string"}}},
+        ),
+    )
+    # 実行
+    result = schema_violations(schema, {"a": 1, "b": "x"})
+    # 検証
+    assert result == [Violation(path="b", rule="知らないキー")]
 
 
 def test_iter_validation_errors() -> None:

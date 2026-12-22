@@ -1793,6 +1793,16 @@ files:
   related:
   - to: src/project_index/shared/schema_check.py
     type: tests
+- path: unit/project_index/shared/test_schema_merge.py
+  name: 検査の合否を変えずに JSON Schema を合わせる処理の単体テスト
+  description: 共通の schema_merge.py の単体テストを受け持ち、共通の schema_merge.py のテストを修正する際に参照する。
+  tags:
+  - topic:共通
+  - topic:スキーマ
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/schema_merge.py
+    type: tests
 - path: unit/project_index/shared/test_schema_refs.py
   name: JSON Schema の `$ref` の参照先の中身での置き換えの単体テスト
   description: 共通の schema_refs.py の単体テストを受け持ち、共通の schema_refs.py のテストを修正するときに参照する。
