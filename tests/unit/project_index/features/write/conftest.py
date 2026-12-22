@@ -2,24 +2,27 @@
 
 from __future__ import annotations
 
+from fnmatch import fnmatch
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from project_index.features.documents.loader import documents_from_text
 from project_index.features.sources.types import DocumentTable
 from project_index.features.validation.markdown import MarkdownCheck
+from project_index.features.write import document_check as document_check_module
 from project_index.features.write.session import WriteSession
 from project_index.shared.deadline import Deadline
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
     from pathlib import Path
 
     from project_index.features.access.types import Target
     from project_index.features.documents.types import Document
     from project_index.features.sources.types import ServedSource, SourceConfig
+    from project_index.features.validation.service import DocumentChecker
     from project_index.shared.errors import Violation
     from project_index.shared.json_types import YamlObject
 
@@ -32,6 +35,22 @@ FILES = DocumentTable(
     schema_path="schemas/files.schema.yaml",
     records="files",
     body_file="path",
+    writable=True,
+)
+
+# 同じファイルの 2 つの配列を、それぞれの種類の文書にする行
+ITEMS = DocumentTable(
+    id="items",
+    paths=["lists/index.yaml"],
+    schema_path="schemas/item.schema.yaml",
+    records="items",
+    writable=True,
+)
+TERMS = DocumentTable(
+    id="terms",
+    paths=["lists/index.yaml"],
+    schema_path="schemas/term.schema.yaml",
+    records="terms",
     writable=True,
 )
 
@@ -71,6 +90,16 @@ def expire_when(session: WriteSession, expired: Callable[[], bool]) -> None:
     session.deadline = Deadline(limit_sec=32, started=0, clock=lambda: 100 if expired() else 0)
 
 
+def append_element(
+    session: WriteSession, table: DocumentTable, path: str, element: YamlObject
+) -> Document:
+    """違反の無い要素 1 件を `records` の配列へ追加し、その文書を返す。"""
+    document, _ = document_check_module.check_and_append(
+        session, cast("DocumentChecker", FakeChecker()), table, path, element, bodies={}
+    )
+    return document
+
+
 @pytest.fixture
 def make_session(
     tmp_path: Path,
@@ -78,19 +107,21 @@ def make_session(
     make_served_source: Callable[..., ServedSource],
     make_target: Callable[..., Target],
     write_files: Callable[[Path, dict[str, str]], None],
-) -> Callable[[dict[str, str]], WriteSession]:
-    """種類 rules と files のファイルを書き、その文書を持つ作業状態を作る関数を返す。"""
+) -> Callable[..., WriteSession]:
+    """種類の行（省くと rules と files）のファイルを書き、その文書を持つ作業状態を作る関数を返す。"""
 
-    def _make(files: dict[str, str]) -> WriteSession:
+    def _make(
+        files: dict[str, str], tables: Sequence[DocumentTable] = (RULES, FILES)
+    ) -> WriteSession:
         root = tmp_path / "sample"
         write_files(root, files)
-        source = make_served_source(root=root, config=make_source_config(documents=[RULES, FILES]))
+        source = make_served_source(root=root, config=make_source_config(documents=list(tables)))
         documents: list[Document] = []
         for path, text in files.items():
-            table = {"rules": RULES, "files": FILES}[path.split("/")[0]]
-            if path.endswith(".yaml"):
-                found, _ = documents_from_text(text, root, path, table, source_id="sample")
-                documents.extend(found)
+            for table in tables:
+                if fnmatch(path, table.paths[0]):
+                    found, _ = documents_from_text(text, root, path, table, source_id="sample")
+                    documents.extend(found)
 
         def load(_target: object) -> SimpleNamespace:
             return SimpleNamespace(documents=documents)

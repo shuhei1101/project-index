@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, cast, override
 
 import pytest
 
@@ -17,7 +17,7 @@ from project_index.features.sources.types import (
 )
 from project_index.features.write import dispatch as dispatch_module
 from project_index.features.write.dispatch import apply_operations, run_generators
-from project_index.features.write.operations import ReplaceOp, UpdateOp
+from project_index.features.write.operations import CreateOp, ReplaceOp, UpdateOp
 from project_index.features.write.session import WriteSession
 from project_index.features.write.types import WriteResultItem
 from project_index.shared.child_process import ScriptResult
@@ -26,14 +26,19 @@ from project_index.shared.errors import (
     Violation,
     WriteDeadlineExceededError,
 )
-from tests.unit.project_index.features.write.conftest import FakeChecker, expire_when
+from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip, load_yaml
+from tests.unit.project_index.features.write.conftest import ITEMS, FakeChecker, expire_when
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    from ruamel.yaml.comments import CommentedMap
+
     from project_index.features.access.types import Target
     from project_index.features.documents.types import Document
     from project_index.features.validation.service import DocumentChecker
+    from project_index.features.write.operations import Operation
+    from project_index.shared.json_types import YamlObject
 
 CONFIG_COMMIT = "1111111111111111111111111111111111111111"
 
@@ -260,3 +265,140 @@ def test_apply_operations_when_reapplied_twice(
         "b": "旧",
         "c": "旧",
     }
+
+
+LISTS = "lists/index.yaml"
+# `records` の要素を読み書きしうるモジュール
+RECORD_MODULES = ("record_appends", "session", "document_check", "op_create")
+
+
+class _NgChecker(FakeChecker):
+    """名前が NG の要素に違反を返却する、ID の列を持たない種類の文書の検査の偽物。"""
+
+    @override
+    def _row_schema(self, _target: object, _kind: str) -> YamlObject:
+        return {"type": "object", "properties": {"name": {}}}
+
+    @override
+    def check(self, _target: object, document: Document, **_kwargs: object) -> list[Violation]:
+        return [Violation(path="name", rule="NG")] if document.data["name"] == "NG" else []
+
+
+@pytest.fixture
+def whole_file_calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """既にある要素「既存」を含む内容の、読み込み（load）と書き出し（dump）を記録する並びを返却する。"""
+    calls: list[str] = []
+
+    def recording_load(text: str, *, file: str | None = None) -> CommentedMap:
+        if "既存" in text:
+            calls.append("load")
+        return load_roundtrip(text, file=file)
+
+    def recording_dump(doc: CommentedMap, *, original: str | None = None) -> str:
+        dumped = dump_roundtrip(doc, original=original)
+        if "既存" in dumped:
+            calls.append("dump")
+        return dumped
+
+    for module in RECORD_MODULES:
+        target = f"project_index.features.write.{module}"
+        monkeypatch.setattr(f"{target}.load_roundtrip", recording_load, raising=False)
+        monkeypatch.setattr(f"{target}.dump_roundtrip", recording_dump, raising=False)
+    return calls
+
+
+def _creates(*names: str) -> list[Operation]:
+    return [CreateOp(op="create", kind="items", data={"name": name}) for name in names]
+
+
+def _pending_names(session: WriteSession) -> list[object]:
+    """書く予定の内容の配列の要素の名前。"""
+    loaded = cast("dict[str, list[dict[str, object]]]", load_yaml(session.pending[LISTS] or ""))
+    return [element["name"] for element in loaded["items"]]
+
+
+@pytest.mark.parametrize("count", [pytest.param(3, id="3"), pytest.param(30, id="30")])
+def test_apply_operations_when_records_created(
+    make_session: Callable[..., WriteSession], whole_file_calls: list[str], count: int
+) -> None:
+    """同じ管理用の YAML への追加は、件数によらず全体の読み込みと書き出しが 1 回ずつになる（正常系）。"""
+    # 準備
+    session = make_session({LISTS: "items:\n  - name: 既存\n  - name: 二\n"}, (ITEMS,))
+    names = [f"n{number}" for number in range(count)]
+    # 実行
+    applied = apply_operations(
+        session, cast("DocumentChecker", _NgChecker()), _creates(*names), {}, NOW
+    )
+    # 検証
+    assert applied.failures == []
+    assert whole_file_calls == ["load", "dump"]
+    assert _pending_names(session) == ["既存", "二", *names]
+
+
+def test_apply_operations_when_records_not_atomic(
+    make_session: Callable[..., WriteSession],
+) -> None:
+    """失敗した操作の要素を残さず、後の要素の番号を詰める（正常系）。"""
+    # 準備
+    session = make_session({LISTS: "items:\n  - name: 既存\n"}, (ITEMS,))
+    existing = f"{LISTS}#0"
+    update = UpdateOp(
+        op="update",
+        id=existing,
+        expected_version=session.docs[existing].version,
+        set={"name": "更新"},
+    )
+    operations = [*_creates("一", "NG"), update, *_creates("三")]
+    # 実行
+    applied = apply_operations(
+        session, cast("DocumentChecker", _NgChecker()), operations, {}, NOW, atomic=False
+    )
+    # 検証
+    assert [index for index, _ in applied.failures] == [1]
+    assert _pending_names(session) == ["更新", "一", "三"]
+    assert applied.ids == [f"{LISTS}#1", existing, f"{LISTS}#2"]
+
+
+def test_apply_operations_when_records_failed_atomic(
+    make_session: Callable[..., WriteSession], whole_file_calls: list[str]
+) -> None:
+    """`atomic` で失敗があれば、ファイル全体を書き出さない（正常系）。"""
+    # 準備
+    session = make_session({LISTS: "items:\n  - name: 既存\n"}, (ITEMS,))
+    # 実行
+    applied = apply_operations(
+        session, cast("DocumentChecker", _NgChecker()), _creates("一", "NG", "三"), {}, NOW
+    )
+    # 検証
+    assert [index for index, _ in applied.failures] == [1]
+    assert whole_file_calls == ["load"]
+
+
+@pytest.mark.parametrize(
+    ("last", "expected"),
+    [
+        pytest.param(["三"], ["既存", "一", "三"], id="create_after_failure"),
+        pytest.param([], ["既存", "一"], id="failure_at_last"),
+    ],
+)
+def test_apply_operations_when_records_update_failed(
+    make_session: Callable[..., WriteSession], last: list[str], expected: list[str]
+) -> None:
+    """保持した要素をまとめた後の操作が失敗しても、追加した要素のみを残す（正常系）。"""
+    # 準備
+    session = make_session({LISTS: "items:\n  - name: 既存\n"}, (ITEMS,))
+    existing = f"{LISTS}#0"
+    update = UpdateOp(
+        op="update",
+        id=existing,
+        expected_version=session.docs[existing].version,
+        set={"name": "NG"},
+    )
+    operations = [*_creates("一"), update, *_creates(*last)]
+    # 実行
+    applied = apply_operations(
+        session, cast("DocumentChecker", _NgChecker()), operations, {}, NOW, atomic=False
+    )
+    # 検証
+    assert [index for index, _ in applied.failures] == [1]
+    assert _pending_names(session) == expected
