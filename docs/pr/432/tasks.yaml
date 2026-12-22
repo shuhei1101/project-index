@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T14:15:23.031198+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: MCP ツール・HTTP の API・CLI の記述の移動、組み込みの配信元（IF-15・IF-2）、通知の文面（IF-35）
+    updated_by: planner
+    updated_at: '2026-12-22T14:28:10.174528+00:00'
   - process: エージェント・MCP サーバー設計
     status: todo
     note: 全てのツールに共通する記述の MCP-1・MCP-2 への移動

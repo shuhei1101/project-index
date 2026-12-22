@@ -102,7 +102,9 @@ docs:
   - page: docs/architecture/ARCH-1.yaml
     new: false
     change: HTTP の API に共通する記述と OpenAPI の取り込み方を、外部システム連携へ移す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:28:09.528778+00:00'
   - page: docs/layout/LAY-73-1.yaml
     new: false
     change: docs/guide/ の機能のフォルダと docs/flowchart/・scripts/ を追加し、公開サイトのファイルを除く
@@ -238,6 +240,14 @@ docs:
   - page: docs/flowchart/flowchart-document-row.yaml
     new: true
     change: 文書を入れる documents の行の判定を移す
+    status: todo
+  - page: schemas/files.yaml
+    new: false
+    change: 組み込みの配信元が使用するスキーマ builtin-document.schema.yaml の行を追加する
+    status: todo
+  - page: schemas/builtin-document.schema.yaml
+    new: true
+    change: 組み込みの配信元の行に差し替える、id のみを必須にするスキーマを作る
     status: todo
 scope_out:
   - item: 別のリポジトリ（dev-docs・knowledge・ai-monitor・mindstella・rule-inject）にある、削除するページへのリンクの修正
