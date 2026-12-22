@@ -547,6 +547,46 @@ flows:
       - '`isError: true` で、添字 0 と `guide.md` の行の ID の違反として、種類 `files` は本文の直コミットを断っていることを返却する'
       - リモートと develop のワークツリーは変わらず、`guide.md` と `files.yml` の行も残る
     test: test_error_when_direct_commit_body_delete_not_allowed
+  - name: 正常系（削除した文書の解析結果を残す）
+    summary: 削除で書き換えた管理用の YAML の解析結果を登録し、同じ文書を持つ別のワークツリーは保存した解析結果から返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: ワークツリー
+        description: 同じ commit から作った sample の `.claude/worktrees/x` と `.claude/worktrees/y`。x は `search_docs` で読み込み済みで、y は一度も指定していない
+      - name: 管理用の YAML
+        description: '`records` の行 `notes`。要素は n1・n2 の 2 件'
+      - name: 入力
+        description: '`worktree` に x のパス、`targets` に n1。続けて x と y の `search_docs`（`view: full`）'
+    flow: |-
+      <!-- map: {"title": "正常系（削除した文書の解析結果を残す）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as delete_docs
+        participant WT as ワークツリー x
+        participant PS as 解析結果の保存先
+        participant S as search_docs
+
+        C->>T: worktree: x, targets: n1
+        T->>WT: 管理用の YAML から n1 を除く
+        T->>PS: 管理用の YAML の解析結果を登録する
+        T-->>C: deleted
+        C->>S: worktree: x
+        S-->>C: n2
+        C->>S: worktree: y
+        PS-->>S: n1・n2 の解析結果
+        S-->>C: n1・n2
+      ```
+
+      <!-- /map -->
+    expected:
+      - 削除の後の x の `search_docs` が、n1 を返却せず、n2 を返却する
+      - x の `search_docs` の `文書を読み込んだ` のログの行が出ないか、`parsed` が 0（登録した解析結果を使用する）
+      - y の `search_docs` が n1・n2 を返却し、`path` が y のパスの `文書を読み込んだ` のログの `parsed` が 0
+      - 削除の直後（続く `search_docs` の前）に、保存先のファイルの解析結果が、書き換えた管理用の YAML の 1 件のみ増える
+    test: test_normal_when_parse_result_kept
 lead: 文書を物理削除し、`related` からの参照を拒否するか除外する `delete_docs` の入出力を定め、`delete_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -558,7 +598,7 @@ aliases:
 identifier: delete_docs
 permissions: 対象の配信元の `scope.write` に `cwd` が当たること。Git の配信元はワークツリーだけ。`commit` を指定した呼び出しは、`write_docs` と同じく `scope.write` の代わりに端末の設定の `sources[].direct_commit` に `cwd` が該当すること。Git 管理外の配信元は種類の `documents[].writable` が削除を許すこと
 idempotent: false
-side_effects: '作業ツリー（Git 管理外の配信元はそのフォルダ）の文書のファイルと、`records`・`body_file` の行の文書の本文のファイルを削除する（本文のファイルを持たない要素は要素だけを除く）。`on_referenced: unlink` のときは参照元の文書の `related` も書き換える。`generators[]` を流す。`commit` を指定した呼び出しは、`write_docs` と同じく、削除したファイル・書き換えた参照元・生成物だけをコミットしてプッシュする。'
+side_effects: '作業ツリー（Git 管理外の配信元はそのフォルダ）の文書のファイルと、`records`・`body_file` の行の文書の本文のファイルを削除する（本文のファイルを持たない要素は要素だけを除く）。`on_referenced: unlink` のときは参照元の文書の `related` も書き換える。`generators[]` を流す。削除で書き換えたファイルの解析結果を、状態のフォルダの解析結果の保存先へ登録する。`commit` を指定した呼び出しは、`write_docs` と同じく、削除したファイル・書き換えた参照元・生成物だけをコミットしてプッシュする。'
 callers:
   - SC-7#scenarios[正常シナリオ（参照も外して消す）]
   - SC-7#scenarios[正常シナリオ（変更していない項目の引用符を保つ）]
@@ -773,6 +813,9 @@ constraints:
   - item: まとめての入力の削除の検査
     constraint: '`on` に `delete` を持つ `input: documents` の `validators[]` の行は、削除の時点の検査の 1 周ごとに、その行を持つ種類の `targets` の文書をまとめて 1 回だけ起動する。標準入力・標準出力・制限時間は [文書の書き込み](id:IF-6) の制約「まとめての入力の標準入力」「まとめての入力の標準出力」「まとめての入力の制限時間と失敗」と同じで、環境変数 `PROJECT_INDEX_VALIDATE_ON`・`PROJECT_INDEX_DELETE_IDS` は `input: document` の行と同じ値を指定する。`index` が指す文書の添字の違反にする'
     notes: 参照を除外して書き換える文書の書き込みの時点の検査も、[文書の書き込み](id:IF-6) の制約「まとめての入力の検査」と同じく、書き換える全ての文書を 1 回の起動へまとめる
+  - item: 解析結果の登録
+    constraint: '`write_docs` と同じ。削除で書き換えたファイル（`records` の種類の管理用の YAML と、`on_referenced: unlink` で書き換えた文書）の解析結果を登録する。削除した文書の解析結果は、保存先から削除しない'
+    notes: 同じ内容の文書を、ほかのワークツリーとリビジョンが使用するため残す。使用されなくなった解析結果は、容量の上限を超えたときに削除される。登録できない場合の結合テストは [文書の書き込み](id:IF-6) が持つ
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ（参照も外して消す）]

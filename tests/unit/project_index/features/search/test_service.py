@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from project_index.features.documents.parse_database import ParseDatabase
+from project_index.features.documents.parse_store import ParseStore
 from project_index.features.documents.store import DocumentStore
 from project_index.features.documents.types import LoadResult
 from project_index.features.history.snapshot import SnapshotStore
@@ -89,6 +91,7 @@ def make_env(
         extra_sources: list[ServedSource] | None = None,
         documents: list[DocumentTable] | None = None,
         schemas: dict[str, YamlObject] | None = None,
+        parse_store: ParseStore | None = None,
     ) -> SearchEnv:
         root = tmp_path / "sample"
         write_files(root, files)
@@ -100,7 +103,7 @@ def make_env(
         )
         config = make_source_config(documents=documents or [table], validators=validators or [])
         source = make_served_source(id="sample", root=root, config=config, schemas=schemas or {})
-        store = DocumentStore(SnapshotStore(tmp_path / "snapshots"))
+        store = DocumentStore(SnapshotStore(tmp_path / "snapshots"), parse_store=parse_store)
         checker = DocumentChecker(store, timeout_sec=10)
         seen = SeenStore(tmp_path / "seen.sqlite3", retention_days=7)
         registry = make_registry(source, *(extra_sources or []))
@@ -992,3 +995,32 @@ def test_search_docs_when_related_within_max_chars(make_env: Callable[..., Searc
     assert result.returned == 20
     assert result.truncated is False
     assert result.next_cursor is None
+
+
+def test_search_docs_when_narrowed(tmp_path: Path, make_env: Callable[..., SearchEnv]) -> None:
+    """絞り込みの有無で結果が変わらない（正常系）。"""
+    # 準備
+    files = {
+        "docs/a.yaml": "id: a\nname: 対象 ＡＢＣ\n",
+        "docs/b.yaml": "id: b\nname: 対象 abc\n",
+        "docs/c.yaml": "id: c\nname: ほか\n",
+        "docs/d.yaml": "- 辞書でない\n",
+    }
+    database = ParseDatabase(tmp_path / "parse-store.sqlite3")
+    database.open()
+    request = {
+        "filter": {
+            "and": [
+                {"field": "body", "op": "contains", "values": ["Abc"]},
+                {"field": "kind", "op": "eq", "values": ["rules"]},
+            ]
+        }
+    }
+    # 実行
+    narrowed = make_env(files, parse_store=ParseStore(database)).search(**request)
+    plain = make_env(files).search(**request)
+    # 検証
+    assert narrowed.total_count == 2
+    assert narrowed.total_count == plain.total_count
+    assert narrowed.items == plain.items
+    assert narrowed.notes == plain.notes

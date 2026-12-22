@@ -2,52 +2,70 @@
 
 from __future__ import annotations
 
-import functools
+import dataclasses
 import posixpath
 import threading
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.cache_ledger import CacheUnit
-from project_index.features.documents.dates_cache import date_stamps
+from project_index.features.documents.dates_cache import DateStamps, date_stamps
 from project_index.features.documents.file_cache import table_hash
+from project_index.features.documents.file_contents import CommitContents
 from project_index.features.documents.indexable import is_walked
-from project_index.features.documents.loader import collect_files, documents_from_text, load_file
-from project_index.features.documents.types import LoadProblem
+from project_index.features.documents.loader import collect_files
+from project_index.features.documents.parse_build import with_dates
+from project_index.features.documents.parse_database import WaitBudget
+from project_index.features.documents.parse_reader import LOAD_WAIT_SEC, ReadItem
+from project_index.features.documents.parsed import ParsedFile
+from project_index.features.documents.types import Document, LoadProblem
 from project_index.features.history.blob import BlobReader
+from project_index.features.history.types import SYMLINK_MODE
 from project_index.integrations.git import run_git
 from project_index.shared.lru import LruDict
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
     from pathlib import Path
 
     from project_index.features.documents.cache_ledger import CacheLedger
-    from project_index.features.documents.dates_cache import DateStamps
-    from project_index.features.documents.types import Document
+    from project_index.features.documents.parse_reader import ParseReader, ReadFile
+    from project_index.features.documents.parsed import LoadCounts
     from project_index.features.history.types import FileDates
     from project_index.features.sources.types import DocumentTable, ServedSource
     from project_index.shared.background import BackgroundGate
 
 # 保持する commit のファイルの一覧の数（超えたら最も前に使用したものから捨てる）
 TREE_KEEP = 20
-# `git ls-tree` のシンボリックリンクのモード
-_SYMLINK_MODE = "120000"
 
-type _BodyBlobs = tuple[tuple[str, str], ...]
 # (repo_root, 配信元の ID, repo_root からのパス, 文書の行の ID, 文書の行の定義のハッシュ)
 type _RevisionKey = tuple[Path, str, str, str, str]
-type _CachedRevisionFile = tuple[str, _BodyBlobs, DateStamps, list[Document], list[LoadProblem]]
+
+
+@dataclass(frozen=True, slots=True)
+class CachedRevisionFile:
+    """1 つのファイルの照合の値と、読み込んだ文書。"""
+
+    blob: str
+    # 文書が指す本文のファイルの (パス, blob の SHA)。パスの順で、無いファイルの SHA は空
+    bodies: tuple[tuple[str, str], ...]
+    dates: DateStamps
+    parsed: ParsedFile
+    # 日時を付けた文書
+    documents: list[Document]
+    problems: list[LoadProblem]
 
 
 class RevisionCache:
-    """リビジョンのファイルごとに読み込みの結果を持ち、blob・日時・行の定義が変わったファイルだけ読み直す。"""
+    """リビジョンのファイルごとに読み込みの結果を持ち、blob か行の定義が変わったファイルのみ読み込む。"""
 
-    def __init__(self, gate: BackgroundGate, ledger: CacheLedger) -> None:
+    def __init__(self, gate: BackgroundGate, ledger: CacheLedger, parses: ParseReader) -> None:
         # 裏の検査が読むとき、要求の応答中はファイル 1 件ごとに休ませる関所
         self.gate = gate
         self.ledger = ledger
+        self.parses = parses
         self._lock = threading.Lock()
-        self._revision_files: dict[_RevisionKey, _CachedRevisionFile] = {}
+        self._revision_files: dict[_RevisionKey, CachedRevisionFile] = {}
         # (`repo_root`, 配信元の ID) → `_revision_files` のキー（`_revision_files` と一緒に更新する）
         self._keys_by_group: dict[tuple[Path, str], set[_RevisionKey]] = {}
         # (repo_root, commit) → repo_root からのパス → blob の SHA
@@ -68,10 +86,10 @@ class RevisionCache:
     def commit_files(self, source: ServedSource, commit: str) -> list[str]:
         """commit のファイルのうち、配信元の直下の下にあり、たどるパスに当たるものを配信元の直下からのパスで返却する。"""
         repo_root = source.repo_root or source.root
-        prefix = source.root.relative_to(repo_root).as_posix()
+        prefix = _prefix(source)
         blobs = self._blobs(repo_root, commit)
         # 配信元の直下がリポジトリの直下: 全てのパスがそのまま配信元の直下からのパス
-        if prefix == ".":
+        if not prefix:
             return [path for path in blobs if is_walked(path)]
         head = f"{prefix}/"
         return [
@@ -83,81 +101,64 @@ class RevisionCache:
     def load_table(
         self,
         source: ServedSource,
-        root: Path,
         table: DocumentTable,
         dates: dict[str, FileDates],
         files: Sequence[str],
         commit: str,
-        reader: BlobReader | None = None,
         *,
         partial: bool = False,
-    ) -> tuple[list[Document], list[LoadProblem]]:
-        """リビジョンの 1 つの文書の行のファイルを集め、blob・日時・行の定義が変わったファイルだけ読む。
+    ) -> tuple[list[Document], list[LoadProblem], LoadCounts]:
+        """リビジョンの 1 つの文書の行のファイルを集め、blob か行の定義が変わったファイルのみを commit の blob から読む。
 
-        `reader` があれば、書き出しを読まずに commit の blob の内容から読む。
         `partial` が真なら、`files` は commit の一部のファイルで、収集の結果を保持せず、読まなかったファイルのキャッシュを捨てない。
         """
         repo_root = source.repo_root or source.root
-        prefix = source.root.relative_to(repo_root).as_posix()
+        prefix = _prefix(source)
         blobs = self._blobs(repo_root, commit)
+        contents = CommitContents(blobs, prefix, self.blob_reader(repo_root))
         hashed = table_hash(table)
-
-        def from_repo(path: str) -> str:
-            return path if prefix == "." else f"{prefix}/{path}"
-
-        def body_blobs(found: Sequence[Document]) -> _BodyBlobs:
-            paths = sorted({d.body_path for d in found if d.body_path is not None})
-            return tuple((path, blobs.get(from_repo(path), "")) for path in paths)
-
-        def load(path: str, blob: str) -> tuple[list[Document], list[LoadProblem]]:
-            """書き出しを読む / 書き出さずに commit の blob の内容から読む。"""
-            if reader is None:
-                return load_file(root, path, table, source_id=source.id, dates=dates)
-            return _documents_from_blob(
-                reader,
-                blob,
-                _body_reader(reader, blobs, from_repo),
-                root,
-                path,
-                table,
-                source_id=source.id,
-                dates=dates,
-            )
-
-        documents: list[Document] = []
-        problems: list[LoadProblem] = []
-        seen: set[str] = set()
         # commit の一部のファイル: 集めるのみで保持しない（commit 全体の収集の結果を欠けさせない）
         collected = (
-            collect_files(root, table, files=files)
+            collect_files(source.root, table, files=files)
             if partial
-            else self._collected_files((repo_root, source.id, commit, hashed), root, table, files)
-        )
-        # ファイル 1 件ごとの照合と読み込みを、裏の処理の 1 件にする（要求のスレッドでは何もしない）
-        for path in self.gate.each(collected):
-            relative = from_repo(path)
-            blob = blobs.get(relative)
-            if blob is None:
-                continue
-            seen.add(relative)
-            found, issues = self._read_revision(
-                (repo_root, source.id, relative, table.id, hashed),
-                blob,
-                body_blobs,
-                functools.partial(date_stamps, path, dates=dates),
-                functools.partial(load, path, blob),
+            else self._collected_files(
+                (repo_root, source.id, commit, hashed), source.root, table, files
             )
-            documents.extend(found)
-            problems.extend(issues)
+        )
+        found: dict[str, CachedRevisionFile] = {}
+        pending: dict[str, _RevisionKey] = {}
+        seen: dict[str, str] = {}
+        # ファイル 1 件ごとの照合を、裏の処理の 1 件にする（要求のスレッドでは何もしない）
+        for path in self.gate.each(collected):
+            relative = _from_repo(prefix, path)
+            if relative not in blobs:
+                continue
+            seen[path] = relative
+            key = (repo_root, source.id, relative, table.id, hashed)
+            fresh = self._fresh(key, path, contents, dates)
+            if fresh is not None:
+                found[path] = fresh
+            else:
+                pending[path] = key
+        files_read, counts = self.parses.read(
+            [ReadItem(path, table, hashed) for path in pending],
+            contents,
+            source_id=source.id,
+            wait=WaitBudget(LOAD_WAIT_SEC),
+        )
+        for (path, key), file in zip(pending.items(), files_read, strict=True):
+            found[path] = self._hold(key, _to_cached(path, file, contents, dates))
         # 全てのファイルを読んだ場合のみ、今の commit に無いファイルと、行の定義が変わった結果を捨てる
-        self._discard_revisions((repo_root, source.id), table.id, seen, hashed, partial=partial)
-        return documents, problems
+        if not partial:
+            self._discard_revisions((repo_root, source.id), table.id, set(seen.values()), hashed)
+        documents = [document for path in seen for document in found[path].documents]
+        problems = [problem for path in seen for problem in found[path].problems]
+        return documents, problems, counts
 
     def file_text(self, source: ServedSource, commit: str, path: str) -> str | None:
         """commit の配信元の直下からのパスのファイルを、書き出さずに blob から文字列で返却する。"""
         repo_root = source.repo_root or source.root
-        prefix = source.root.relative_to(repo_root).as_posix()
-        return self.repo_text(repo_root, commit, path if prefix == "." else f"{prefix}/{path}")
+        return self.repo_text(repo_root, commit, _from_repo(_prefix(source), path))
 
     def repo_text(self, repo_root: Path, commit: str, path: str) -> str | None:
         """commit の `repo_root` からのパスのファイルを、書き出さずに blob から文字列で返却する。
@@ -193,7 +194,7 @@ class RevisionCache:
             if kind != "blob":
                 continue
             # シンボリックリンクは、リンク先を解いてから持つ
-            if mode == _SYMLINK_MODE:
+            if mode == SYMLINK_MODE:
                 links[path] = sha
                 continue
             blobs[path] = sha
@@ -223,29 +224,39 @@ class RevisionCache:
                 resolved[path] = blobs[linked]
         return resolved
 
-    def _read_revision(
+    def _fresh(
         self,
         key: _RevisionKey,
-        blob: str,
-        body_blobs: Callable[[Sequence[Document]], _BodyBlobs],
-        stamps: Callable[[Sequence[Document]], DateStamps],
-        load: Callable[[], tuple[list[Document], list[LoadProblem]]],
-    ) -> tuple[list[Document], list[LoadProblem]]:
-        """キャッシュが新しければキャッシュを、古ければファイルを再読み込みしてキャッシュする。"""
+        path: str,
+        contents: CommitContents,
+        dates: dict[str, FileDates],
+    ) -> CachedRevisionFile | None:
+        """blob が変わっていないファイルの結果を、今の日時にして返却する（変わったか保持していなければ `None`）。"""
         with self._lock:
             cached = self._revision_files.get(key)
-        if cached is not None and _revision_fresh(
-            cached, blob, body_blobs(cached[3]), stamps(cached[3])
+        if (
+            cached is None
+            or cached.blob != contents.blobs[key[2]]
+            or any((contents.body_sha(body) or "") != sha for body, sha in cached.bodies)
         ):
-            return cached[3], cached[4]
-        found, issues = load()
+            return None
+        stamps = date_stamps(path, cached.documents, dates)
+        if stamps == cached.dates:
+            return cached
+        # 日時のみが違う: 解析せずに付け直す
+        documents = [with_dates(document, dates) for document in cached.documents]
+        return self._hold(key, dataclasses.replace(cached, documents=documents, dates=stamps))
+
+    def _hold(self, key: _RevisionKey, cached: CachedRevisionFile) -> CachedRevisionFile:
+        """1 つのファイルの結果を保持し、台帳が共有する文書に置き換えた結果を返却する。"""
         with self._lock:
             # 前の結果より先に保持し、内容が変わらない文書を同じオブジェクトのまま残す
-            found = self.ledger.hold(_revision_unit(key[:2]), found)
+            documents = self.ledger.hold(_revision_unit(key[:2]), cached.documents)
+            held = dataclasses.replace(cached, documents=documents)
             self._drop(key)
-            self._revision_files[key] = (blob, body_blobs(found), stamps(found), found, issues)
+            self._revision_files[key] = held
             self._keys_by_group.setdefault(key[:2], set()).add(key)
-        return found, issues
+        return held
 
     def _collected_files(
         self,
@@ -264,20 +275,9 @@ class RevisionCache:
         return collected
 
     def _discard_revisions(
-        self,
-        owner: tuple[Path, str],
-        table_id: str,
-        seen: set[str],
-        hashed: str,
-        *,
-        partial: bool = False,
+        self, owner: tuple[Path, str], table_id: str, seen: set[str], hashed: str
     ) -> None:
-        """配信元の行のキャッシュのうち、読んだファイルに無いものと行の定義が変わったものを捨てる。
-
-        `partial` が真なら（commit の一部のファイルを読んだ）、読まなかったファイルの結果を残すため何もしない。
-        """
-        if partial:
-            return
+        """配信元の行のキャッシュのうち、読んだファイルに無いものと行の定義が変わったものを捨てる。"""
         with self._lock:
             for key in [
                 key
@@ -303,7 +303,7 @@ class RevisionCache:
         keys.discard(key)
         if not keys:
             del self._keys_by_group[key[:2]]
-        return self.ledger.release(_revision_unit(key[:2]), cached[3])
+        return self.ledger.release(_revision_unit(key[:2]), cached.documents)
 
 
 def _revision_unit(group: tuple[Path, str]) -> CacheUnit:
@@ -311,46 +311,27 @@ def _revision_unit(group: tuple[Path, str]) -> CacheUnit:
     return CacheUnit(kind="revision", source=group[1], root=group[0])
 
 
-def _revision_fresh(
-    cached: _CachedRevisionFile, blob: str, bodies: _BodyBlobs, stamps: DateStamps
-) -> bool:
-    """リビジョンのファイルのキャッシュが、blob・本文の blob・日時とも変わらず、本文のファイルの欠けも無いか。"""
-    return (
-        cached[0] == blob
-        and not any(issue.reason == "missing_body_file" for issue in cached[4])
-        and cached[1] == bodies
-        and cached[2] == stamps
-    )
+def _prefix(source: ServedSource) -> str:
+    """`repo_root` からの配信元の直下のパスを返却する（直下が同じなら空）。"""
+    prefix = source.root.relative_to(source.repo_root or source.root).as_posix()
+    return "" if prefix == "." else prefix
 
 
-def _body_reader(
-    reader: BlobReader, blobs: dict[str, str], from_repo: Callable[[str], str]
-) -> Callable[[str], str | None]:
-    """本文のファイルを同じ commit の blob から読む関数を返却する（無い・UTF-8 で読めないなら `None`）。"""
-
-    def read(path: str) -> str | None:
-        blob = blobs.get(from_repo(path))
-        return None if blob is None else reader.read_text(blob)
-
-    return read
+def _from_repo(prefix: str, path: str) -> str:
+    """配信元の直下からのパスを、`repo_root` からのパスにする。"""
+    return f"{prefix}/{path}" if prefix else path
 
 
-def _documents_from_blob(
-    reader: BlobReader,
-    blob: str,
-    read_body: Callable[[str], str | None],
-    root: Path,
-    path: str,
-    table: DocumentTable,
-    *,
-    source_id: str,
-    dates: dict[str, FileDates],
-) -> tuple[list[Document], list[LoadProblem]]:
-    """commit のファイルの blob の内容を、文書の行に従って 1 件以上の文書にする。"""
-    text = reader.read_text(blob)
-    # UTF-8 で読めない: ファイルの読み込みと同じく読めないファイルにする
-    if text is None:
-        return [], [LoadProblem(path=path, reason="unreadable", detail="UTF-8 で読めません")]
-    return documents_from_text(
-        text, root, path, table, source_id=source_id, dates=dates, read_body=read_body
+def _to_cached(
+    path: str, file: ReadFile, contents: CommitContents, dates: dict[str, FileDates]
+) -> CachedRevisionFile:
+    """読み込んだファイルに日時を付け、照合の値と一緒にする。"""
+    documents = [with_dates(document, dates) for document in file.documents]
+    return CachedRevisionFile(
+        blob=contents.sha(path),
+        bodies=tuple((body, contents.body_sha(body) or "") for body in file.parsed.body_paths()),
+        dates=date_stamps(path, documents, dates),
+        parsed=file.parsed,
+        documents=documents,
+        problems=file.problems,
     )

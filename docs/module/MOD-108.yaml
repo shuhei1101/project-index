@@ -80,6 +80,7 @@ notes:
     | [child_env.py](id:MOD-347-3) | 子プロセスへ引き継ぐ環境変数の組み立て |
     | [json_types.py](id:MOD-266) | YAML・JSON から読み込んだ値の再帰の型エイリアス |
     | [source_access.py](id:MOD-350-1) | 作業場所から使える配信元と権限の型 |
+    | [match_text.py](id:MOD-422-1) | 照合で比べる文字列の正規化と、値の中の文字列の取り出し |
 
     <!-- /table -->
 visibility: internal

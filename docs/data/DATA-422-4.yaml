@@ -1,0 +1,121 @@
+id: DATA-422-4
+visibility: internal
+title: 'スキーマの検査結果'
+lead: 配信元のスキーマ自体が JSON Schema として正しいかを検査した結果を定め、起動時の検査で再利用する値を変えるときに参照する。
+datastore: SQLite
+fields:
+  - key: schema_hash
+    title: スキーマの内容のハッシュ
+    type: string
+    required: true
+    description: '`$ref` を解いた後のスキーマの値と、検査に使用する jsonschema のバージョンから求めるハッシュ'
+    unique: 全体
+  - key: violation
+    title: 違反の説明
+    type: string
+    required: false
+    description: スキーマとして正しくない場合の、利用者に通知する文。正しい場合は持たない
+  - key: last_used_at
+    title: 最終使用日時
+    type: datetime
+    required: true
+    description: この結果を最後に使用した日時
+lifecycle:
+  - key: （全体）
+    growth: 内容の異なるスキーマごとに 1 件
+    retention: 容量の上限を超えるまで
+    deletion: 物理削除。容量の上限を超えたら、最終使用日時が早いものから削除する
+usage:
+  - interface: IF-1
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-2
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-3
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-4
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-5
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-6
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-7
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-9
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-12
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-13
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-14
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-15
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-31
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-32
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-33
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-38
+    access: write
+    fields:
+      - violation
+      - last_used_at
+refs:
+  - to: DATA-422-1
+    type: references
+    when: 保存先の共通の決まり（形式の番号・削除）を確認するときに参照する。
+tags:
+  - name: topic:スキーマ
+    main: true
+  - name: topic:データストア
+  - name: topic:キャッシュ
+  - name: topic:sqlite
+  - name: action:検査
+  - name: action:保存
+  - name: tool:jsonschema

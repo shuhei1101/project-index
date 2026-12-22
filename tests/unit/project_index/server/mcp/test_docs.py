@@ -533,6 +533,32 @@ def test_ensure_worktree(
     assert loads == {}
 
 
+def test_ensure_worktree_when_foreground(
+    tmp_path: Path,
+    make_mcp_handlers: Callable[..., Handlers],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """読み込みの間は要求の応答中になる（正常系）。"""
+    # 準備
+    target = _worktree_target(tmp_path, make_served_source, make_target)
+    monkeypatch.setattr(docs_module, "resolve_read_targets", _returning([target]), raising=False)
+    store = _fake_store(loaded=False)
+    handlers = make_mcp_handlers(store=store)
+    seen: list[bool] = []
+
+    def load(_target: Target) -> None:
+        seen.append(handlers.gate.active)
+
+    monkeypatch.setattr(store, "load", load)
+    # 実行
+    asyncio.run(docs_module._ensure_worktree(SearchRequest(source="sample"), handlers, {}))
+    # 検証
+    assert seen == [True]
+    assert handlers.gate.active is False
+
+
 def test_ensure_worktree_when_loaded(
     tmp_path: Path,
     make_mcp_handlers: Callable[..., Handlers],

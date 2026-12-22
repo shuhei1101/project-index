@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import logging
 import os
+import sqlite3
 import threading
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, cast
@@ -13,12 +15,15 @@ from project_index.features.documents import dates_cache as dates_cache_module
 from project_index.features.documents import file_cache as file_cache_module
 from project_index.features.documents import indexable as indexable_module
 from project_index.features.documents import loader as loader_module
+from project_index.features.documents import parse_reader as parse_reader_module
 from project_index.features.documents import revision_cache as revision_cache_module
 from project_index.features.documents import revision_loads as revision_loads_module
 from project_index.features.documents import schema as schema_module
 from project_index.features.documents import schema_cache as schema_cache_module
 from project_index.features.documents import store as store_module
 from project_index.features.documents import worktree_walks as worktree_walks_module
+from project_index.features.documents.file_contents import WorktreeContents
+from project_index.features.documents.parse_reader import ParseReader
 from project_index.features.documents.store import DocumentStore
 from project_index.features.history import query as query_module
 from project_index.features.history import snapshot as snapshot_module
@@ -38,6 +43,8 @@ if TYPE_CHECKING:
     from types import ModuleType
 
     from project_index.features.access.types import Target
+    from project_index.features.documents.parse_store import ParseStore
+    from project_index.features.documents.parsed import ParsedFileKey
     from project_index.features.documents.revision_loads import RevisionLoad
     from project_index.features.documents.types import Document, LoadResult
     from project_index.shared.json_types import YamlObject
@@ -170,14 +177,7 @@ def test_document_store_load_when_cached(
 ) -> None:
     """変わったファイルだけ再読み込みする（正常系）。"""
     # 準備
-    calls: list[str] = []
-    real = loader_module.load_file
-
-    def recording(root: Path, path: str, *args: object, **kwargs: object) -> object:
-        calls.append(path)
-        return cast("Callable[..., object]", real)(root, path, *args, **kwargs)
-
-    monkeypatch.setattr(file_cache_module, "load_file", recording)
+    calls = _recording_parse_text(monkeypatch)
     document_store.load(workspace)
     calls.clear()
     write_files(workspace.base, {"rules/a.yaml": "id: a\nname: A2 changed\n"})
@@ -222,14 +222,7 @@ def test_document_store_load_when_table_changed(
     after_target = make_target(
         make_served_source(root=root, config=make_source_config(documents=[after]))
     )
-    calls: list[str] = []
-    real = loader_module.load_file
-
-    def recording(root: Path, path: str, *args: object, **kwargs: object) -> object:
-        calls.append(path)
-        return cast("Callable[..., object]", real)(root, path, *args, **kwargs)
-
-    monkeypatch.setattr(file_cache_module, "load_file", recording)
+    calls = _recording_parse_text(monkeypatch)
     document_store.load(before_target)
     calls.clear()
     # 実行
@@ -338,17 +331,16 @@ def test_document_store_load_when_commit(
     assert calls == []
 
 
-def _recording_load_file(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """本物の `load_file` を包んで呼ばれたパスを記録し、その並びを返す。"""
+def _recording_parse_text(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """本物の『内容の解析』を包んで呼ばれたパスを記録し、その並びを返す。"""
     calls: list[str] = []
-    real = loader_module.load_file
+    real = parse_reader_module.parse_text
 
-    def recording(root: Path, path: str, *args: object, **kwargs: object) -> object:
-        calls.append(path)
-        return cast("Callable[..., object]", real)(root, path, *args, **kwargs)
+    def recording(text: str, key: ParsedFileKey, *args: object, **kwargs: object) -> object:
+        calls.append(key.path)
+        return cast("Callable[..., object]", real)(text, key, *args, **kwargs)
 
-    for module in (file_cache_module, revision_cache_module):
-        monkeypatch.setattr(module, "load_file", recording)
+    monkeypatch.setattr(parse_reader_module, "parse_text", recording)
     return calls
 
 
@@ -382,7 +374,7 @@ def test_document_store_load_when_revision_reused(
     # 準備
     root, first, second = _two_commits(git_repo, write_files, run_git)
     source = _git_source(root, root, make_source_config, make_served_source)
-    calls = _recording_load_file(monkeypatch)
+    calls = _recording_parse_text(monkeypatch)
     document_store.load(make_target(source, ref="develop", commit=first))
     calls.clear()
     # 実行
@@ -409,7 +401,7 @@ def test_document_store_load_when_revision_reused_after_clear(
     # 準備
     root, first, second = _two_commits(git_repo, write_files, run_git)
     source = _git_source(root, root, make_source_config, make_served_source)
-    calls = _recording_load_file(monkeypatch)
+    calls = _recording_parse_text(monkeypatch)
     document_store.load(make_target(source, ref="develop", commit=first))
     document_store.clear()
     calls.clear()
@@ -447,7 +439,7 @@ def test_document_store_load_when_revision_table_changed(
             config=make_source_config(documents=[table], default_ref="develop"),
         )
 
-    calls = _recording_load_file(monkeypatch)
+    calls = _recording_parse_text(monkeypatch)
     document_store.load(make_target(source_with({}), ref="develop", commit=head))
     # 実行
     result = document_store.load(
@@ -1216,14 +1208,14 @@ def test_document_store_load_when_worktree_cached(
     # 準備
     walks = _count_calls(monkeypatch, worktree_walks_module, "walk_tree")
     collects = _count_calls(monkeypatch, worktree_walks_module, "collect_files")
-    caplog.set_level(logging.INFO, logger=worktree_walks_module.__name__)
+    caplog.set_level(logging.INFO)
     # 実行
     first = document_store.load(worktree_target)
     second = document_store.load(worktree_target)
     # 検証
     assert len(walks) == 1
     assert len(collects) == 1
-    assert caplog.text.count("ワークツリーを読み込んだ") == 1
+    assert caplog.text.count("文書を読み込んだ") == 1
     assert [document.data["name"] for document in first.documents] == ["A", "B"]
     assert [document.data["name"] for document in second.documents] == ["A", "B"]
 
@@ -1235,7 +1227,7 @@ def test_document_store_load_when_worktree_file_added(
 ) -> None:
     """ファイルを足したフォルダをたどり直す（正常系）。"""
     # 準備
-    caplog.set_level(logging.INFO, logger=worktree_walks_module.__name__)
+    caplog.set_level(logging.INFO)
     document_store.load(worktree_target)
     rules = worktree_target.base / "rules"
     (rules / "c.yaml").write_text("id: c\nname: C\n", encoding="utf-8")
@@ -1244,8 +1236,10 @@ def test_document_store_load_when_worktree_file_added(
     # 実行
     result = document_store.load(worktree_target)
     # 検証
+    logs = [r.getMessage() for r in caplog.records if "文書を読み込んだ" in r.getMessage()]
     assert [document.id for document in result.documents] == ["a", "b", "c"]
-    assert caplog.text.count("ワークツリーを読み込んだ") == 1
+    assert len(logs) == 2
+    assert "parsed=1 stored=0 shared=0" in logs[1]
 
 
 def test_document_store_load_when_worktree_concurrent(
@@ -1381,7 +1375,7 @@ def test_document_store_load_when_background(tmp_path: Path, workspace: Target) 
     with foreground_gate.foreground():
         foreground_found = foreground_store.load(workspace).documents
     # 検証
-    assert len(background_slept) == 3
+    assert len(background_slept) >= 3
     assert foreground_slept == []
     assert len(background_found) == 4
     assert len(foreground_found) == 4
@@ -1423,7 +1417,7 @@ def _recording_collect_files(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return calls
 
 
-def test_document_store_load_when_from_blobs(
+def test_document_store_load_when_ref_not_exported(
     tmp_path: Path,
     git_repo: Callable[..., Path],
     run_git: Callable[..., str],
@@ -1432,7 +1426,7 @@ def test_document_store_load_when_from_blobs(
     make_target: Callable[..., Target],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """書き出さずに commit の blob から読む（正常系）。"""
+    """リビジョンを書き出さずに読む（正常系）。"""
     # 準備
     root = git_repo(
         {
@@ -1451,22 +1445,20 @@ def test_document_store_load_when_from_blobs(
     )
     target = make_target(source, ref="develop", commit=first)
     checkouts = _recording_checkout(monkeypatch)
-    from_blobs = DocumentStore(SnapshotStore(tmp_path / "snapshots-blobs"))
-    exported = DocumentStore(SnapshotStore(tmp_path / "snapshots-export"))
     # 実行
-    blobs_result = from_blobs.load(target, from_blobs=True)
-    blobs_checkouts = list(checkouts)
-    export_result = exported.load(target)
+    revision = DocumentStore(SnapshotStore(tmp_path / "snapshots-ref")).load(target)
+    checked_out = DocumentStore(SnapshotStore(tmp_path / "snapshots-base")).load(
+        make_target(source)
+    )
     # 検証
-    assert blobs_checkouts == []
-    assert checkouts == [first]
-    assert blobs_result.documents == export_result.documents
-    assert [document.body for document in blobs_result.documents if document.kind == "notes"] == [
+    assert checkouts == []
+    assert revision.documents == checked_out.documents
+    assert [document.body for document in revision.documents if document.kind == "notes"] == [
         "# X\n"
     ]
 
 
-def test_document_store_load_when_from_blobs_symlink(
+def test_document_store_load_when_ref_symlink(
     tmp_path: Path,
     git_repo: Callable[..., Path],
     run_git: Callable[..., str],
@@ -1474,7 +1466,7 @@ def test_document_store_load_when_from_blobs_symlink(
     make_served_source: Callable[..., ServedSource],
     make_target: Callable[..., Target],
 ) -> None:
-    """シンボリックリンクは書き出しと同じくリンク先の内容で読む（正常系）。"""
+    """シンボリックリンクは作業ツリーと同じくリンク先の内容で読む（正常系）。"""
     # 準備
     root = git_repo({"rules/a.yaml": "name: A\n"})
     os.symlink("a.yaml", root / "rules" / "b.yaml")
@@ -1484,23 +1476,23 @@ def test_document_store_load_when_from_blobs_symlink(
     commit = run_git(root, "rev-parse", "HEAD").strip()
     source = _git_source(root, root, make_source_config, make_served_source)
     target = make_target(source, ref="develop", commit=commit)
-    from_blobs = DocumentStore(SnapshotStore(tmp_path / "snapshots-blobs"))
-    exported = DocumentStore(SnapshotStore(tmp_path / "snapshots-export"))
     # 実行
-    blobs_result = from_blobs.load(target, from_blobs=True)
-    export_result = exported.load(target)
+    revision = DocumentStore(SnapshotStore(tmp_path / "snapshots-ref")).load(target)
+    checked_out = DocumentStore(SnapshotStore(tmp_path / "snapshots-base")).load(
+        make_target(source)
+    )
     # 検証
-    assert [(document.path, document.data) for document in blobs_result.documents] == [
+    assert [(document.path, document.data) for document in revision.documents] == [
         ("rules/a.yaml", {"name": "A"}),
         ("rules/b.yaml", {"name": "A"}),
     ]
-    assert [(document.path, document.data) for document in export_result.documents] == [
+    assert [(document.path, document.data) for document in checked_out.documents] == [
         ("rules/a.yaml", {"name": "A"}),
         ("rules/b.yaml", {"name": "A"}),
     ]
 
 
-def test_document_store_load_when_from_blobs_not_utf8(
+def test_document_store_load_when_ref_not_utf8(
     tmp_path: Path,
     git_repo: Callable[..., Path],
     run_git: Callable[..., str],
@@ -1518,7 +1510,7 @@ def test_document_store_load_when_from_blobs_not_utf8(
     source = _git_source(root, root, make_source_config, make_served_source)
     store = DocumentStore(SnapshotStore(tmp_path / "snapshots"))
     # 実行
-    result = store.load(make_target(source, ref="develop", commit=commit), from_blobs=True)
+    result = store.load(make_target(source, ref="develop", commit=commit))
     # 検証
     assert [(problem.path, problem.reason) for problem in result.problems] == [
         ("rules/x.yaml", "unreadable")
@@ -1542,18 +1534,12 @@ def test_document_store_load_when_collected_reused(
     second = commit_all(root, {"rules/c.yaml": "id: c\n"})
     source = _git_source(root, root, make_source_config, make_served_source)
     calls = _recording_collect_files(monkeypatch)
-    first_result = document_store.load(
-        make_target(source, ref="develop", commit=first), from_blobs=True
-    )
+    first_result = document_store.load(make_target(source, ref="develop", commit=first))
     calls.clear()
     # 実行
-    second_result = document_store.load(
-        make_target(source, ref="develop", commit=first), from_blobs=True
-    )
+    second_result = document_store.load(make_target(source, ref="develop", commit=first))
     second_calls = list(calls)
-    third_result = document_store.load(
-        make_target(source, ref="develop", commit=second), from_blobs=True
-    )
+    third_result = document_store.load(make_target(source, ref="develop", commit=second))
     # 検証
     assert second_calls == []
     assert second_result.documents == first_result.documents
@@ -1576,7 +1562,7 @@ def test_document_store_load_when_revision_load_reused(
     root, first, second = _two_commits(git_repo, write_files, run_git)
     source = _git_source(root, root, make_source_config, make_served_source)
     collected = _recording_collect_files(monkeypatch)
-    loaded = _recording_load_file(monkeypatch)
+    loaded = _recording_parse_text(monkeypatch)
     first_result = document_store.load(make_target(source, ref="develop", commit=first))
     second_result = document_store.load(make_target(source, ref="develop", commit=second))
     collected.clear()
@@ -1779,7 +1765,7 @@ def test_document_store_find_page_when_revision_missing(
     # 実行
     found = document_store.find_page(target, "no/such")
     collected_after_find = list(collected)
-    loaded = document_store.load(target, from_blobs=True)
+    loaded = document_store.load(target)
     # 検証
     assert found is None
     assert checkouts == []
@@ -2142,14 +2128,14 @@ def test_document_store_load_when_only_committed(
     run_git(root, "commit", "-m", "b")
     write_files(root, {"rules/a.yaml": "id: a\nname: new\n"})
     document_store.load(schema_worktree)
-    calls = _count_calls(monkeypatch, file_cache_module, "load_file")
+    calls = _recording_parse_text(monkeypatch)
     dates = {"GIT_AUTHOR_DATE": OCT_02, "GIT_COMMITTER_DATE": OCT_02}
     run_git(root, "commit", "-am", "new", env=dates)
     # 実行
     result = document_store.load(schema_worktree)
     # 検証
     assert result.documents[0].updated == datetime.fromisoformat(OCT_02)
-    assert [cast("tuple[object, ...]", call)[1] for call in calls] == ["rules/a.yaml"]
+    assert calls == []
 
 
 def test_document_store_schema_when_ref_target_changed(
@@ -2207,3 +2193,176 @@ def test_document_store_schema_when_ref_target_invalidated(
     result = document_store.schema(schema_worktree, "rules")
     # 検証
     assert dig(result, "properties", "name") == {"title": "bbb"}
+
+
+def test_document_store_load_when_kinds_after_head_moved(
+    document_store: DocumentStore,
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+) -> None:
+    """一部の種類のみを読んだ後も、残りの種類の日時を付け直す（正常系）。"""
+    # 準備
+    files = {"rules/a.yaml": "id: a\n", "memos/m.yaml": "id: m\n"}
+    root = git_repo(files, date=OCT_01)
+    memos = DocumentTable(
+        id="memos", paths=["memos/*.yaml"], schema_path="schemas/rule.schema.yaml"
+    )
+    source = make_served_source(
+        root=root,
+        is_git=True,
+        repo_root=root,
+        config=make_source_config(documents=[RULES_TABLE, memos], default_ref="develop"),
+    )
+    target = make_target(source)
+    write_files(root, {"rules/a.yaml": "id: a\nname: A2\n", "memos/m.yaml": "id: m\nname: M2\n"})
+    document_store.load(target)
+    dates = {"GIT_AUTHOR_DATE": OCT_02, "GIT_COMMITTER_DATE": OCT_02}
+    run_git(root, "commit", "-am", "second", env=dates)
+    # 実行
+    document_store.load(target, kinds=["rules"])
+    result = document_store.load(target)
+    # 検証
+    assert [document.updated for document in result.documents] == [
+        datetime.fromisoformat(OCT_02),
+        datetime.fromisoformat(OCT_02),
+    ]
+
+
+def test_document_store_load_when_restarted(
+    tmp_path: Path,
+    workspace: Target,
+    make_parse_store: Callable[..., ParseStore],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """別のストアが、保存した解析結果を使用する（正常系）。"""
+    # 準備
+    snapshots = SnapshotStore(tmp_path / "snapshots")
+    first = DocumentStore(snapshots, parse_store=make_parse_store()).load(workspace)
+    calls = _recording_parse_text(monkeypatch)
+    # 実行
+    second = DocumentStore(snapshots, parse_store=make_parse_store()).load(workspace)
+    # 検証
+    assert second.documents == first.documents
+    assert calls == []
+    assert second.counts.stored == 4
+
+
+def test_document_store_load_when_body_changed_while_loading(
+    document_store: DocumentStore, workspace: Target, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """読み込み中に書き換えた本文のファイルを、次の読み込みで反映する（正常系）。"""
+    # 準備
+    body = workspace.base / "notes" / "x.md"
+    rewrites = iter([lambda: body.write_text("# Z\n", encoding="utf-8")])
+    real = WorktreeContents.body_sha
+
+    def rewriting(self: WorktreeContents, path: str) -> str | None:
+        sha = real(self, path)
+        next(rewrites, lambda: 0)()
+        return sha
+
+    monkeypatch.setattr(WorktreeContents, "body_sha", rewriting)
+    document_store.load(workspace)
+    # 実行
+    result = document_store.load(workspace)
+    # 検証
+    by_id = {document.id: document for document in result.documents}
+    assert by_id["notes/x.md"].body == "# Z\n"
+
+
+@pytest.fixture
+def stored_store(tmp_path: Path, make_parse_store: Callable[..., ParseStore]) -> DocumentStore:
+    """解析結果の保存先を持つ文書のストアを返す。"""
+    return DocumentStore(SnapshotStore(tmp_path / "snapshots"), parse_store=make_parse_store())
+
+
+def test_document_store_register(
+    stored_store: DocumentStore,
+    workspace: Target,
+    write_files: Callable[[Path, dict[str, str]], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """書き込んだファイルを次の読み込みで解析しない（正常系）。"""
+    # 準備
+    stored_store.load(workspace)
+    index = workspace.base / "notes" / "files.yaml"
+    write_files(
+        workspace.base,
+        {"notes/files.yaml": "files:\n  - path: x.md\n    name: 変更\n  - path: y.md\n"},
+    )
+    stored_store.invalidate([index])
+    stored_store.register(workspace, [index], wait_sec=1)
+    calls = _recording_parse_text(monkeypatch)
+    # 実行
+    result = stored_store.load(workspace)
+    # 検証
+    by_id = {document.id: document for document in result.documents}
+    assert calls == []
+    assert by_id["notes/x.md"].metadata["name"] == "変更"
+
+
+def test_document_store_register_when_deleted(
+    stored_store: DocumentStore,
+    workspace: Target,
+    write_files: Callable[[Path, dict[str, str]], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """削除したファイルを飛ばす（正常系）。"""
+    # 準備
+    write_files(workspace.base, {"rules/b.yaml": "id: b\nname: B2\n"})
+    deleted = workspace.base / "rules" / "a.yaml"
+    deleted.unlink()
+    calls = _recording_parse_text(monkeypatch)
+    # 実行
+    stored_store.register(workspace, [deleted, workspace.base / "rules" / "b.yaml"], wait_sec=1)
+    # 検証
+    assert calls == ["rules/b.yaml"]
+
+
+def test_document_store_register_when_locked(
+    tmp_path: Path,
+    stored_store: DocumentStore,
+    workspace: Target,
+    write_files: Callable[[Path, dict[str, str]], None],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """ロックを待ち切れなければ警告を残す（正常系）。"""
+    # 準備
+    stored_store.load(workspace)
+    path = workspace.base / "rules" / "a.yaml"
+    write_files(workspace.base, {"rules/a.yaml": "id: a\nname: 変更\n"})
+    stored_store.invalidate([path])
+    database = tmp_path / "parse-store.sqlite3"
+    with closing(sqlite3.connect(database, isolation_level=None)) as other:
+        other.execute("BEGIN IMMEDIATE")
+        # 実行
+        stored_store.register(workspace, [path], wait_sec=0.01)
+    result = stored_store.load(workspace)
+    # 検証
+    assert caplog.text.count("解析結果を保存できない") == 1
+    assert result.documents[0].data["name"] == "変更"
+
+
+def test_document_store_register_when_failed(
+    stored_store: DocumentStore,
+    workspace: Target,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """例外を呼び出し元に送らない（正常系）。"""
+
+    # 準備
+    def failing(_self: ParseReader, *_args: object, **_kwargs: object) -> object:
+        msg = "read failed"
+        raise RuntimeError(msg)
+
+    monkeypatch.setattr(ParseReader, "read", failing)
+    # 実行
+    stored_store.register(workspace, [workspace.base / "rules" / "a.yaml"], wait_sec=1)
+    # 検証
+    errors = [record for record in caplog.records if record.levelno == logging.ERROR]
+    assert len(errors) == 1

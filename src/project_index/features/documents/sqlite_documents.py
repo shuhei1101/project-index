@@ -60,7 +60,9 @@ def with_sqlite_rows(
         known.add(document.id)
         documents.append(document)
     merged = sorted([*result.problems, *problems], key=lambda problem: problem.path)
-    return LoadResult(documents=documents, problems=merged, duplicates=duplicates)
+    return LoadResult(
+        documents=documents, problems=merged, duplicates=duplicates, counts=result.counts
+    )
 
 
 def _sqlite_problems(table: DocumentTable, warnings: Sequence[str]) -> list[LoadProblem]:

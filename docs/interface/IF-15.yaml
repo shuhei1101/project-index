@@ -891,7 +891,7 @@ flows:
         type: references
         when: このインターフェースの入出力やフローを変えるときに、シナリオ『起動する』の対応する流れと期待値を確認する。
   - name: 正常系（裏のリビジョンの書き出しが上限を超える）
-    summary: 裏の書き出しが上限で止まっても配信を続け、文書の取得は書き出さずに返し、次の単語での検索が書き出し直す
+    summary: 裏の書き出しが上限で止まっても配信を続け、文書の取得と単語での検索は、書き出さずに結果を返却する
     setup:
       - name: Mock
         description: git の実行を、`archive` の 1 回目だけ待ち時間の上限を超えたときと同じ失敗（`GitError` の `timed_out`）を返すものに差し替える
@@ -913,7 +913,7 @@ flows:
         S->>G: 書き出さずに main の commit の候補のファイルのみを blob から読み込む
         S-->>C: 200 文書
         C->>S: 読み取り API で sample の文書を単語で検索する
-        S->>G: 要求の中で main の commit を書き出し直す
+        S->>G: 書き出さずに main の commit のファイルを blob から読み込む
         S-->>C: 200 検索の結果
         C->>S: 読み取り API で sample の文書の一覧を取得する
         S->>S: 検索で読み込んだ main の commit の結果を使用し、書き出さない
@@ -923,8 +923,8 @@ flows:
       - 警告のログに、止めた git の引数（`main` の commit）と上限の秒数が 1 行ある
       - '`status` が sample を `serving`、`exporting: false` で返す'
       - その後の文書の取得が 200 を返し、ログの `リビジョンを書き出した` を出さない
-      - その後の単語での検索が 200 を返し、ログの `リビジョンを書き出した` が 1 行出る
-      - その後の文書の一覧の取得が 200 を返し、ログの `リビジョンを書き出した` を新たに出さない
+      - その後の単語での検索が 200 を返し、ログの `リビジョンを書き出した` を出さない
+      - その後の文書の一覧の取得が 200 を返し、ログの `リビジョンを書き出した` を出さない
     test: test_normal_when_background_export_times_out
     refs:
       - to: SC-4
@@ -1507,6 +1507,209 @@ flows:
     expected:
       - 起動していた判定の子プロセスが残っていない
     test: test_normal_when_killed
+  - name: 正常系（保存した解析結果を再利用する）
+    summary: 前のプロセスが保存した解析結果を使用し、変わった文書のみを解析する
+    setup:
+      - name: Mock
+        description: なし（一時フォルダに配信元と状態のフォルダを作り、project-index のアプリをテストのクライアントで呼ぶ）
+      - name: 配信元
+        description: git リポジトリの sample。文書 3 件
+      - name: 前のプロセス
+        description: 同じ状態のフォルダでアプリを起動し、`status` の `checking` が `false` になってから停止する。停止の後に、文書 1 の変更・文書 2 の削除・文書 4 の追加を `default_ref` へ commit する
+    flow: |-
+      <!-- map: {"title": "正常系（保存した解析結果を再利用する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+        participant PS as 解析結果の保存先
+
+        PS-->>S: 裏の検査で、文書 3 の解析結果
+        S->>PS: 文書 1・文書 4 の解析結果を保存する
+        C->>S: 管理の MCP の status（checking が false になるまで繰り返す）
+        C->>S: 読み取り API で文書の一覧を取得する
+        S-->>C: 200 文書 1・文書 3・文書 4
+      ```
+
+      <!-- /map -->
+    expected:
+      - 文書の一覧が、空の状態のフォルダで起動したアプリの一覧と、内容・並び順とも一致する
+      - 2 回目の起動からの、sample の `文書を読み込んだ` のログの `parsed` の合計が 2
+      - 同じ範囲の `stored` の合計が 1 以上
+    test: test_normal_when_parse_results_reused
+  - name: 正常系（保存先の形式が一致しない）
+    summary: 形式の番号の値が一致しない保存先を、削除して再作成する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 保存先
+        description: 前のプロセスが作成した保存先の、形式の番号・Unicode のデータのバージョン・ruamel.yaml のバージョンのどれか 1 つを別の値へ変更した状態。3 つの場合をそれぞれ確認する
+    flow: |-
+      <!-- map: {"title": "正常系（保存先の形式が一致しない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+        participant PS as 解析結果の保存先
+
+        PS-->>S: 一致しない値
+        S->>PS: 削除して再作成する
+        C->>S: 読み取り API で文書の一覧を取得する
+        S-->>C: 200 文書の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - INFO のログ `解析結果の保存先を再作成した` が 1 行で、`reason` が `version`、`detail` が変更した値の名前と前後の値を持つ
+      - 文書の一覧が、前のプロセスの一覧と一致する
+      - 検査の終了の後に停止して再び起動すると、sample の `parsed` の合計が 0
+    test: test_normal_when_parse_store_version_mismatch
+  - name: 正常系（保存先が破損している）
+    summary: SQLite として開けない保存先と、稼働中に破損を表すエラーを返却した保存先を、削除して再作成する
+    setup:
+      - name: Mock
+        description: 稼働中の場合のみ、起動の後の保存先の読み取りが 1 回だけ、`sqlite_errorcode` が `SQLITE_NOTADB` の `sqlite3.DatabaseError` を送出するように差し替える
+      - name: 保存先
+        description: 2 つの場合をそれぞれ確認する。起動時の場合は、`parse-store.sqlite3` を SQLite でない内容で上書きしてから起動する。稼働中の場合は、正常な保存先で起動し、差し替えた後に新規の文書を読み込む
+        notes: 開いている接続はページのキャッシュを使用するため、稼働中にファイルを上書きしても破損のエラーになるとは限らない
+    flow: |-
+      <!-- map: {"title": "正常系（保存先が破損している）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+        participant PS as 解析結果の保存先
+
+        PS-->>S: 開けない
+        S->>PS: 削除して再作成する
+        C->>S: 読み取り API で文書の一覧を取得する
+        S-->>C: 200 文書の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - 警告のログ `解析結果の保存先を再作成した` が 1 行で、`reason` が `broken`
+      - どちらの場合も、文書の一覧が 200 で全ての文書を返却する
+      - 再作成の後の `parse-store.sqlite3` が、SQLite として開ける
+    test: test_normal_when_parse_store_broken
+  - name: 正常系（保存先の容量の上限を超える）
+    summary: 使用していない配信元の解析結果を削除し、ファイルの大きさを上限以下にする
+    setup:
+      - name: Mock
+        description: なし（稼働中の記録の間隔を短い値にする）
+      - name: 配信元
+        description: 文書の数と本文の大きさが同じで、本文の内容が異なる first・second
+      - name: 保存先
+        description: first・second を配信した前のプロセスが保存した状態。保存した解析結果の最終使用日時を、過去の日時へ変更してある（日時が秒の単位で、短い間に再び起動すると削除の順番が決定しないため）
+      - name: 端末の設定
+        description: '`sources` は second の 1 行。`parse_store_max_gb` は、配信元 1 つ分は収まり、2 つ分は収まらない値'
+    flow: |-
+      <!-- map: {"title": "正常系（保存先の容量の上限を超える）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+        participant PS as 解析結果の保存先
+
+        PS-->>S: 裏の検査で、second の解析結果
+        S->>PS: 検査の終了後に、first の解析結果を削除する
+        C->>S: 読み取り API で second の文書の一覧を取得する
+        S-->>C: 200 文書の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - INFO のログ `解析結果を削除した` の `store_mb` が `limit_mb` 以下で、`parse-store.sqlite3` と `-wal` の大きさの合計も上限以下
+      - 停止して再び起動すると、second の `parsed` の合計が 0
+      - first を配信元に戻して起動すると、first の文書の一覧が削除の前と一致する
+    test: test_normal_when_parse_store_over_limit
+  - name: 正常系（解析結果を保存できない）
+    summary: 保存先を作成できなくても起動し、配信元のファイルを解析して配信する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 保存先
+        description: 状態のフォルダに、ファイルを 1 つ持つ `parse-store.sqlite3` という名前のフォルダを配置する
+    flow: |-
+      <!-- map: {"title": "正常系（解析結果を保存できない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+        participant PS as 解析結果の保存先
+
+        S->>PS: 作成に失敗する
+        C->>S: 読み取り API で文書の一覧を取得する
+        S-->>C: 200 文書の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - 文書の一覧が 200 で全ての文書を返却する
+      - 警告のログ `解析結果を保存できない` が 1 行で、`path` が保存先のパス。文書の一覧を繰り返し取得しても増えない
+      - 配置したフォルダと中のファイルが残っている
+    test: test_normal_when_parse_store_unavailable
+  - name: 正常系（スキーマ自体の検査の結果を再利用する）
+    summary: 前のプロセスが検査したスキーマは検査せず、内容が変わったスキーマのみを検査する
+    setup:
+      - name: Mock
+        description: jsonschema のスキーマ自体の検査を、呼び出しを数えてから本物を呼ぶ関数に差し替える
+      - name: 配信元
+        description: 正しいスキーマの行 2 つと、JSON Schema として正しくないスキーマの行 1 つを持つ sample
+      - name: 前のプロセス
+        description: 同じ状態のフォルダで起動して停止する。停止の後に、正しいスキーマの 1 つを変更して commit する
+    flow: |-
+      <!-- map: {"title": "正常系（スキーマ自体の検査の結果を再利用する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+        participant PS as 解析結果の保存先
+
+        PS-->>S: 変わっていないスキーマの検査の結果
+        S->>PS: 変更したスキーマの検査の結果を保存する
+        C->>S: 管理の MCP の status
+        S-->>C: sample の警告
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 回目の起動の、スキーマ自体の検査の呼び出しが、変更したスキーマの 1 回
+      - 正しくないスキーマの行の違反のパスと理由が、1 回目の起動と一致する
+    test: test_normal_when_schema_check_reused
+  - name: 正常系（スクリプトの有無を書き出さずに確認する）
+    summary: '`git archive` が上限を超えても、スクリプトを指す配信元を配信する'
+    setup:
+      - name: Mock
+        description: '`PATH` の先頭に、`archive` のときだけ `git archive` の待ち時間の上限より長く待つ `git` のスクリプトを配置する'
+        notes: '`git archive` の待ち時間の上限を短い値にする'
+      - name: 配信元
+        description: '`validators`・`converters` のスクリプトを持つ sample と、`default_ref` に無いスクリプトを指す broken'
+    flow: |-
+      <!-- map: {"title": "正常系（スクリプトの有無を書き出さずに確認する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+        participant G as git
+
+        G-->>S: スクリプトのファイルの有無
+        C->>S: 管理の MCP の status
+        S-->>C: sample は配信中、broken は配信していない理由
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`status` が sample を配信中と返却する'
+      - '`status` が、broken のスクリプトが無いことを、変更前と同じ違反のパスと理由で返却する'
+    test: test_normal_when_scripts_checked_without_archive
 lead: 端末の設定を読み、検証に合格した配信元を 1 プロセス・1 ポートで配信する `project-index serve` の入出力を定め、起動を修正するときに参照する。
 tags:
   - name: topic:サーバー
@@ -1523,7 +1726,7 @@ aliases:
 identifier: serve
 permissions: なし
 idempotent: false
-side_effects: '`bind`:`port` で待ち受ける。`{state_dir}/snapshots` の上限を超えたリビジョンの書き出しを削除する。検証の失敗と警告のログを、JSON Lines で標準エラーと `log_dir` の `project-index.log` に記載する'
+side_effects: '`bind`:`port` で待ち受ける。`{state_dir}/snapshots` の上限を超えたリビジョンの書き出しを削除する。`{state_dir}/parse-store.sqlite3` を作成し、文書の解析結果の保存と、容量の上限を超えた解析結果の削除をする。検証の失敗と警告のログを、JSON Lines で標準エラーと `log_dir` の `project-index.log` に記載する'
 callers:
   - SC-4#scenarios[正常シナリオ]
   - SC-4#scenarios[正常シナリオ（設定とスキーマを default_ref から読む）]
@@ -1541,6 +1744,11 @@ callers:
   - SC-4#scenarios[異常シナリオ（裏のリビジョンの書き出しが上限を超える）]
   - SC-10#scenarios[異常シナリオ（直コミットの設定が検証に通らない）]
   - SC-4#scenarios[正常シナリオ（起動時に上限を超えたリビジョンの書き出しを削除する）]
+  - SC-4#scenarios[正常シナリオ（前回の起動で保存した解析結果を再利用する）]
+  - SC-4#scenarios[正常シナリオ（解析結果の保存先の形式が古い）]
+  - SC-4#scenarios[正常シナリオ（解析結果の保存先が破損している）]
+  - SC-4#scenarios[正常シナリオ（解析結果の保存先が大きさの上限を超える）]
+  - SC-4#scenarios[異常シナリオ（解析結果を保存できない）]
 exclusivity: 同じポートで待ち受けるプロセスは 1 つだけ（後からの起動はポート使用中で終わる）
 request:
   - name: PROJECT_INDEX_CONFIG
@@ -1666,13 +1874,13 @@ constraints:
   - item: 参照先が見つからない配信元
     constraint: 参照先のスキーマを読めない行は、`documents[{番号}].schema` の違反として制約「行に閉じる違反」のとおりその行だけを配信から除外し、エラーログに残す（違反の条件は配信元の検査と同じ）
   - item: リビジョンの先の書き出し
-    constraint: 全ての行の読み込みの後に、検査の終了を待たずに Git の配信元ごとに `default_ref` の commit を裏のスレッドで書き出す。`reload`・端末の設定の保存の後と、`default_ref` が進んで配信元を組み立て直した後も同じく書き出す。待ち受け・配信元の読み込み・要求は書き出しを待たない。文書の一覧・文書の取得・配信元の設定の取得は書き出しを使用せずに commit の blob から読み込む。語での検索で同じ commit を読む要求は、書き出しの最中ならその終了を待ち、書き出し直さない
-    notes: 書き出しが `git archive` の待ち時間の上限を超えたときは警告のログに残して止め、配信元は配信し続ける。その commit を読む次の語での検索が書き出し直す。書き出しの最中かは管理の MCP の `status` の `exporting` で返す
+    constraint: 全ての行の読み込みの後に、検査の終了を待たずに Git の配信元ごとに `default_ref` の commit を裏のスレッドで書き出す。`reload`・端末の設定の保存の後と、`default_ref` が進んで配信元を組み立て直した後も同じく書き出す。待ち受け・配信元の読み込み・要求は書き出しを待たない。文書の一覧・文書の取得・語での検索・配信元の設定の取得と、文書の MCP のリビジョンの読み込みは、書き出しを使用せずに commit の blob から読み込む。書き出しは、commit のフォルダが要るスクリプトの実行などで使用する
+    notes: 書き出しが `git archive` の待ち時間の上限を超えたときは警告のログに残して止め、配信元は配信し続ける。commit のフォルダが要る次の処理が書き出し直す。書き出しの最中かは管理の MCP の `status` の `exporting` で返す
   - item: 読み書きの方法
     constraint: 端末の設定の行の `storage.type`（`git`・`disk`）で決める。省略すると、配信元のフォルダが Git の作業ツリーの中なら `git`、外なら `disk`。Git の作業ツリーの外部のフォルダに `git` を指定した行は、その配信元だけを配信せず、エラーログに `sources[{添字}].storage.type` とフォルダが Git の作業ツリーの中に無い理由を残す
     notes: 端末の設定のスキーマの違反（プロセスを止める）ではなく、配信元の検証の失敗として扱う
   - item: 裏の処理の譲り方
-    constraint: 裏の検査は 1 本のスレッドで配信元を順に行い、裏のリビジョンの書き出しも 1 本のスレッドで行う。裏の処理の 1 件（検査は文書のファイル 1 件、書き出しは commit 1 件）とその後の休みは、検査と書き出しのどちらか 1 つだけが行う。1 件ごとに、文書の MCP と読み取り API の要求に応答している最中かを確認し、応答の最中ならその 1 件にかかった時間の 9 倍だけ休んでから次へ進む。これで、裏の処理の全体が使用する時間を 1 割に抑える。応答の最中でなければ休まない。起動・再読み込みの配信元の行の読み込みも、要求が待っている行を除き、文書の行ごとのスキーマの検証（`documents[].schema`）と種類のスキーマの読み込みを 1 件にして同じ関所で休む。行の読み込みでは、配信元の読み込みを待っている要求も応答の最中として数える
+    constraint: 裏の検査は 1 本のスレッドで配信元を順に行い、裏のリビジョンの書き出しも 1 本のスレッドで行う。裏の処理の 1 件（検査は文書のファイル 1 件、書き出しは commit 1 件）とその後の休みは、検査と書き出しのどちらか 1 つだけが行う。1 件ごとに、文書の MCP と読み取り API の要求に応答している最中かを確認し、応答の最中ならその 1 件にかかった時間の 9 倍だけ休んでから次へ進む。これで、裏の処理の全体が使用する時間を 1 割に抑える。応答の最中でなければ休まない。起動・再読み込みの配信元の行の読み込みも、要求が待っている行を除き、文書の行ごとのスキーマの検証（`documents[].schema`）と種類のスキーマの読み込みを 1 件にして同じ関所で休む。行の読み込みでは、配信元の読み込みを待っている要求も応答の最中として数える。休んでいる行を要求が待ち始めた場合は、その行の休みを終えて進める。ワークツリーの初めての読み込みも、応答の最中として数える
     notes: 裏の検査と要求は 1 つのプロセスの中で GIL を取り合う。休む間は GIL を手放すため、要求の処理に CPU を回せる。1 割は、起動の直後の画面の 1 回目の上限（裏の検査を止めた計測に余裕を足した値）のうち、余裕の割合が最も小さい ai-monitor（23.3 / 21.0 秒で 11%）を超えない値。応答が絶えない間も休みは有限なので、裏の検査と書き出しは止まらずに済むが、応答が絶えない間は最大でおよそ 10 倍の時間がかかる。済むまで管理の MCP の `status` の `checking`・`exporting` は `true`。裏の書き出しは検査の終了を待たずに始めるため（リビジョンの先の書き出し）、検査が延びても書き出しの開始は遅れない
   - item: YAML の読み込み
     constraint: 文書・配信元の設定・スキーマの YAML は、ruamel.yaml.clib の C の解析（`YAML(typ="safe", pure=False)`）で読み、`YAMLError` のときだけ pure で読み直す。値の解決はどちらも ruamel.yaml の YAML 1.2。起動のときに C の解析を使用できなければ、警告のログを 1 行残して pure で動き続ける
@@ -1735,6 +1943,28 @@ constraints:
 
       `キャッシュの 1 単位がメモリの上限を超えている` の本文は `キャッシュの 1 単位がメモリの上限を超えている（kind={種類} source={配信元} mb={大きさ} limit_mb={補正した上限}）`
     notes: ワークツリーとリビジョンで共有する文書は、両方の行の `mb` に数える。このため `cache` の `mb` の合計は `cache_mb` より大きくなる場合がある。上限の判定には `cache_mb` を使用する
+  - item: 解析結果の保存先
+    constraint: 配信元の読み込みの前に、`{state_dir}/parse-store.sqlite3` を開く。無い場合は作成する。[形式の番号](id:DATA-422-1#notes[形式の番号]) の値が一致しない場合と、SQLite として開けない場合は、付属の `-wal`・`-shm` と合わせて削除して再作成し、`解析結果の保存先を再作成した` をログに記録する。稼働中の読み取りか書き込みで、SQLite が破損を表すエラーコード（`SQLITE_CORRUPT`・`SQLITE_NOTADB`）を返却した場合も同じく再作成し、その要求は配信元のファイルを解析して応答する。作成・読み取り・書き込みに失敗した場合は、`解析結果を保存できない` を警告のログに記録し、配信元のファイルを解析して配信を続ける。失敗を理由に、待ち受け・配信元の読み込み・要求を止めない
+    notes: このファイルと付属のファイル以外（同じ名前のフォルダなど）は削除しない。同じ理由の警告は、保存できる状態に戻るまで繰り返さない
+  - item: 解析結果の保存先の容量の上限
+    constraint: 起動時の裏の検査の終了後と、稼働中の記録の間隔ごと（前回の確認の後に保存した場合か、前回の削除・返却を途中で終えた場合に限る）に、`parse-store.sqlite3` と `-wal` の大きさの合計を端末の設定の `parse_store_max_gb` と比べる。超えていれば、このプロセスが使用したものの最終使用日時を更新してから、最終使用日時が早いものから上限以下になるまで削除し、空き領域をディスクに返却する。削除した場合は、INFO のログ `解析結果を削除した` を 1 行記録する。裏のスレッドで実行し、待ち受け・配信元の読み込み・要求は終了を待たない
+    decided_by: NFR-1#requirements[解析結果の保存先の容量の上限]
+  - item: 読み込みの記録
+    constraint: 文書の読み込みの 1 回ごとに、INFO のログ `文書を読み込んだ` を 1 行記録する。対象は、ワークツリー・配信元のフォルダ（起動時の裏の検査を含む）・リビジョンの読み込みの全てとする。件数は、その場所に新たに読み込んだ文書を次のどれか 1 つに数える。`parsed` は、値か本文を配信元のファイルから求めた文書。`stored` は、配信元のファイルを解析せずに保存先から取得した文書。`shared` は、プロセスが既に保持していた値と本文を使用した文書。同じ場所の 2 回目以降で、新たに読み込んだ文書が無い場合は記録しない
+    notes: SQLite の表の行の文書は数えない。書式は制約「解析結果のログの書式」のとおり
+  - item: 解析結果のログの書式
+    constraint: |-
+      | ログ | 本文 | 値 |
+      | --- | --- | --- |
+      | `文書を読み込んだ` | `文書を読み込んだ（place={場所の種類} source={配信元} path={場所} parsed={件数} stored={件数} shared={件数} sec={秒数}）` | `place` は `worktree`（ワークツリー）・`folder`（配信元のフォルダ）・`revision`（リビジョン）。`path` はフォルダの絶対パスで、`revision` は commit の SHA。`sec` は小数 1 桁 |
+      | `解析結果の保存先を再作成した` | `解析結果の保存先を再作成した（reason={理由} detail={内容}）` | `reason` は `version`（形式の番号の値が一致しない。INFO）・`broken`（開けないか破損している。警告）。`detail` は、一致しない値の名前と前後の値か、例外の内容 |
+      | `解析結果を保存できない` | `解析結果を保存できない（path={保存先のパス} detail={例外の内容}）` | 警告 |
+      | `解析結果を削除した` | `解析結果を削除した（deleted={件数} freed_mb={返却した大きさ} store_mb={削除の後の大きさ} limit_mb={上限}）` | INFO。MB は 1024^2 バイトで小数 2 桁 |
+  - item: スキーマ自体の検査の再利用
+    constraint: '`documents[].schema` のスキーマが JSON Schema として正しいかの検査は、[スキーマの検査結果](id:DATA-422-4) に同じ内容の結果があれば実行しない。違反の結果も再利用し、再利用した場合も同じ違反を返却する'
+  - item: スクリプトの有無の確認
+    constraint: 配信元の読み込みで `validators`・`converters` のスクリプトを確認する際は、`default_ref` の全てのファイルを取り出さず、`run` が指すファイルのみを確認する
+    notes: 高負荷の場合に `git archive` が待ち時間の上限を超え、配信元が配信から外れることを防ぐ。スクリプトを実行する際の書き出しは変えない
   - item: バージョンの表示
     constraint: '`project-index --version` は、サーバーを起動せずに `project-index {バージョン}` を標準出力へ出し、終了コード 0 で終わる'
     notes: サブコマンドを付けない `project-index` コマンドのオプション

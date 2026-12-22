@@ -98,7 +98,7 @@ functions:
          - `created`・`updated` の場合、文書の日時（無ければ空）
          - メタデータのキー（`METADATA_KEYS`）の場合、`document.metadata`
          - `body` の場合、本文
-         - `*` の場合、`data` の全ての文字列の葉と本文
+         - `*` の場合、`data` の全ての [文字列の葉](id:MOD-422-1#functions[string_leaves]) と本文
          - `@chars` は本文の文字数、`@path` は `document.path`（`records` の行は `{path}#{record_index}`）、`@sections` は Markdownの本文かが `True` の文書なら本文の見出しの文字列、それ以外は `data` の最上位のキーの並び
          - `@matches` は条件で決まり文書だけでは決まらないので、値を持たない（文書の検索が当たった行の数で数える）
          - `columns` のキーで `METADATA_KEYS` に無い場合、`data` から対応付けた列（`columns[項目]`）を項目の取得で取得する

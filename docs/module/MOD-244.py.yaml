@@ -339,7 +339,7 @@ classes:
         process: |-
           1. 本文のファイル（`bodies`）を、書く場所の絶対パスと内容（`None` は削除）にして、[複数のファイルの置き換え](id:MOD-99#functions[replace_files]) で全て書き込む
           2. 続けて、`pending` のファイル（管理用の YAML を含む）を同じく書き込む（管理用の YAML が指す本文のファイルを先にそろえる）
-          3. 書き込んだ・削除したパスを文書のストアの `invalidate` に渡し、本文のファイル・`pending` の並びの順で返却する
+          3. 書き込んだ・削除したパスを文書のストアの `invalidate` に渡し、続けて [解析結果の登録](id:MOD-29#classes[DocumentStore].methods[register]) に渡す。残りの秒数は、`LOAD_WAIT_SEC` と、`deadline` があればその残りの短い方にする。本文のファイル・`pending` の並びの順で返却する
         unit_tests:
           - name: test_write_pending
             case: 正常
@@ -353,6 +353,12 @@ classes:
             condition: '`bodies` 1 件・`pending` 1 件'
             mock: '`replace_files`（1 回目に `OSError` を送る）'
             expected: '`OSError` が伝わり、`pending` のファイルは変わらない'
+          - name: test_write_pending_when_registered
+            case: 正常
+            summary: 書き込んだ後に解析結果を登録する
+            condition: '`pending` に 1 件を持ち、`deadline` の残りが 0.2 秒'
+            mock: 文書のストアの `invalidate`・`register`（呼び出しを記録する）
+            expected: '`invalidate`・`register` の順に同じパスで呼ばれ、`wait_sec` が 0.2 以下'
       - name: check_deadline
         title: 期限の確認
         summary: 書き込みの期限を過ぎていれば、件数を分けるか時間を置いて再実行する案内を添えて超過を送出する

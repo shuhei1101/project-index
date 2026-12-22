@@ -16,6 +16,8 @@ diagrams:
         文書の検索 ..> 文書を集める
         文書の検索 ..> 条件の確かめ
         文書の検索 ..> 条件の照合
+        文書の検索 ..> 候補の絞り込み
+        候補の絞り込み ..> 条件の照合
         文書の検索 ..> 続きの位置
         文書の検索 ..> 文書の検査 : on read
         文書の検索 ..> 会話の記録 : 返却済み
@@ -47,6 +49,9 @@ diagrams:
           <<method>>
         }
         class 条件の確かめ {
+          <<function>>
+        }
+        class 候補の絞り込み {
           <<function>>
         }
         class 条件の照合 {
@@ -105,6 +110,7 @@ diagrams:
         click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
         click 文書を集める href "id:MOD-29#classes[DocumentStore].methods[load]"
         click 条件の確かめ href "id:MOD-356-32#functions[check_filter]"
+        click 候補の絞り込み href "id:MOD-422-9#functions[narrow_documents]"
         click 条件の照合 href "id:MOD-53#functions[match_filter]"
         click 文書の検査 href "id:MOD-75#classes[DocumentChecker]"
         click 会話の記録 href "id:MOD-59#classes[SeenStore]"
@@ -140,6 +146,7 @@ notes:
     | [filters.py](id:MOD-53) | 条件の照合・語の照合・正規表現・比べる値の解釈 |
     | [filter_check.py](id:MOD-356-32) | 条件の木の確認 |
     | [search_exclude.py](id:MOD-356-33) | `search_exclude` の条件の確認と照合 |
+    | [narrow.py](id:MOD-422-9) | 保存した照合用の文字列での、文書の候補の絞り込み |
 
     <!-- /table -->
 visibility: internal

@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import threading
+from importlib import metadata
 from typing import TYPE_CHECKING, cast
 
 from jsonschema.exceptions import SchemaError
@@ -20,6 +19,7 @@ from project_index.features.sources.schema_ref import (
     SchemaRefError,
 )
 from project_index.shared.errors import Violation
+from project_index.shared.hashing import typed_hash
 from project_index.shared.narrowing import as_yaml_object
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
@@ -61,10 +61,10 @@ def _schema_violation(
         return found if found is not None else _check_schema_file(read_text, key_path, value)
     # オブジェクトはほかの配信元のリビジョンのスキーマを読む
     try:
-        schema = read_ref(SchemaRef.model_validate(value)).schema
+        found = read_ref(SchemaRef.model_validate(value))
     except SchemaRefError as error:
         return Violation(path=key_path, rule=error.rule)
-    return _check_schema(key_path, schema)
+    return _check_schema(key_path, found.schema, found.schema_hash)
 
 
 def row_violations(
@@ -115,22 +115,44 @@ def _search_exclude_violations(
 
 def _check_schema_file(read_text: ReadText, key_path: str, relative: str) -> Violation | None:
     """スキーマのファイルが JSON Schema（Draft 2020-12）として正しいかを確かめる。"""
-    return _check_schema(key_path, load_yaml(read_text(relative) or ""))
+    schema = load_yaml(read_text(relative) or "")
+    return _check_schema(key_path, schema, typed_hash(schema))
 
 
 # スキーマの内容のハッシュ → `check_schema` の違反の理由（違反が無ければ `None`）。内容だけで決まるので捨てない
 _checked: dict[str, str | None] = {}
 
 
+# `check_schema` を呼んだ結果のうち、`take_schema_results` で取り出していないもの
+_unsaved: dict[str, str | None] = {}
+
+
+# `_checked`・`_unsaved` の読み書きを守る
 _checked_lock = threading.Lock()
 
 
-def _check_schema(key_path: str, schema: object) -> Violation | None:
+# メタスキーマの検査の結果を変えうる、検査に使用するライブラリのバージョン
+_JSONSCHEMA_VERSION = metadata.version("jsonschema")
+
+
+def seed_schema_results(results: Mapping[str, str | None]) -> None:
+    """前の起動までに保存したスキーマの検査結果を取り込む。"""
+    with _checked_lock:
+        for key, rule in results.items():
+            _checked.setdefault(key, rule)
+
+
+def take_schema_results() -> dict[str, str | None]:
+    """前回の呼び出しの後に検査した結果を返却する。"""
+    with _checked_lock:
+        results = dict(_unsaved)
+        _unsaved.clear()
+        return results
+
+
+def _check_schema(key_path: str, schema: object, schema_hash: str) -> Violation | None:
     """スキーマが JSON Schema（Draft 2020-12）として正しいかを確かめる（同じ内容の結果は使い回す）。"""
-    text = json.dumps(
-        schema, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str
-    )
-    key = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    key = typed_hash([_JSONSCHEMA_VERSION, schema_hash])
     with _checked_lock:
         found = key in _checked
         rule = _checked.get(key)
@@ -144,4 +166,5 @@ def _check_schema(key_path: str, schema: object) -> Violation | None:
             rule = f"スキーマが正しくありません: {error.message}"
         with _checked_lock:
             _checked[key] = rule
+            _unsaved[key] = rule
     return None if rule is None else Violation(path=key_path, rule=rule)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 from typing import TYPE_CHECKING, cast
 
@@ -8,6 +9,7 @@ import pytest
 from project_index.integrations import git as git_module
 from project_index.integrations.git import (
     GitError,
+    clean_blobs,
     ignored_paths,
     is_ignored,
     repo_root,
@@ -204,3 +206,47 @@ def test_worktree_heads(git_repo: Callable[..., Path], run_git: Callable[..., st
         (root.resolve(), "develop"),
         (feature.resolve(), "feat/x"),
     ]
+
+
+def test_clean_blobs(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    write_files: Callable[[Path, dict[str, str]], None],
+) -> None:
+    """変更したファイルと指定のあるファイルを含めない（正常系）。"""
+    # 準備
+    root = git_repo({"same.yaml": "a\n", "changed.yaml": "b\n", "skipped.yaml": "c\n"})
+    (root / "link.yaml").symlink_to("same.yaml")
+    run_git(root, "add", "-A")
+    run_git(root, "commit", "-m", "link")
+    run_git(root, "update-index", "--skip-worktree", "skipped.yaml")
+    write_files(root, {"changed.yaml": "b2\n", "untracked.yaml": "d\n"})
+    expected = run_git(root, "hash-object", "same.yaml").strip()
+    # 実行
+    result = clean_blobs(root)
+    # 検証
+    assert result == {"same.yaml": expected}
+
+
+def test_clean_blobs_when_restored_mtime(
+    git_repo: Callable[..., Path], write_files: Callable[[Path, dict[str, str]], None]
+) -> None:
+    """大きさと更新日時を戻した書き換えを含めない（正常系）。"""
+    # 準備
+    root = git_repo({"a.yaml": "aaa\n", "b.yaml": "bbb\n"})
+    path = root / "a.yaml"
+    before = path.stat()
+    write_files(root, {"a.yaml": "zzz\n"})
+    os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+    # 実行
+    result = clean_blobs(root)
+    # 検証
+    assert set(result) == {"b.yaml"}
+
+
+def test_clean_blobs_when_not_repo(tmp_path: Path) -> None:
+    """Git の作業ツリーでない（正常系）。"""
+    # 実行
+    result = clean_blobs(tmp_path)
+    # 検証
+    assert result == {}

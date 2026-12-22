@@ -720,7 +720,7 @@ scenarios:
         DD->>SRC: 書き出さずに default_ref の commit の候補のファイルのみを blob から読み込む
         DD-->>U: 文書
         U->>DD: 読み取り API で sample の文書を単語で検索する
-        DD->>SRC: 要求の中で default_ref の commit を書き出し直す
+        DD->>SRC: 書き出さずに default_ref の commit のファイルを blob から読み込む
         DD-->>U: 検索の結果
         U->>DD: 読み取り API で sample の文書の一覧を取得する
         DD->>DD: 検索で読み込んだ default_ref の commit の結果を使用し、書き出さない
@@ -730,8 +730,8 @@ scenarios:
       - 警告のログに、止めた git の引数（`main` の commit）と上限の秒数が 1 行残る
       - 裏の書き出しを止めた後も、sample は配信中のままで、管理の MCP の `status` は裏の書き出しの最中でないことを返却する
       - その後の文書の取得は、書き出さずに commit の blob から 200 を返却し、ログの `リビジョンを書き出した` を出さない
-      - その後の最初の単語での検索は、要求の中で `main` の commit を書き出し直して 200 を返却し、ログの `リビジョンを書き出した` が 1 行出る。書き出し直しも上限を超えたときは、画面のサーバーが文書を読むの異常シナリオ（リビジョンの書き出しが上限を超える）と同じエラーを返却する
-      - その後の文書の一覧の取得は、書き出さずに 200 を返却し、ログの `リビジョンを書き出した` を新たに出さない
+      - その後の最初の単語での検索は、書き出さずに commit の blob から 200 を返却し、ログの `リビジョンを書き出した` を出さない
+      - その後の文書の一覧の取得は、書き出さずに 200 を返却し、ログの `リビジョンを書き出した` を出さない
     test: test_error_when_background_export_times_out
     refs:
       - to: SC-11
@@ -996,6 +996,182 @@ scenarios:
     notes:
       起動時に読み込んだ文書: 起動時の検査で読み込んだ文書もキャッシュの大きさに数える。3 つの配信元を取得する前に使用したため、second より先に破棄される。
       上限の補正: OS に返却されないメモリの分、上限を引き下げる補正が働くと、小さな上限では first も破棄される。補正の量はキャッシュ以外のメモリの増加で変わるため、残る配信元は期待値に含めず、破棄の順のみを確認する。
+  - name: 正常シナリオ（前回の起動で保存した解析結果を再利用する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。`project-index serve` を子プロセスで起動する）
+      - name: サンプルの配信元
+        description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ
+        notes: id `sample`。文書 3 件
+      - name: 前回の起動
+        description: 同じ `state_dir` で起動し、裏の検査が終了した後に sample の文書の一覧を取得して、停止した状態
+      - name: 停止の間の変更
+        description: 文書 1 の `name` を変更し、文書 2 を削除し、文書 4 を追加して `default_ref` へ commit する
+        notes: 文書 3 は変更しない
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（前回の起動で保存した解析結果を再利用する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant DD as project-index
+        participant PS as 解析結果の保存先
+        participant SRC as sample
+
+        U->>DD: project-index serve
+        DD->>SRC: 裏の検査で、ファイルの一覧と内容の SHA を取得する
+        DD->>PS: 文書 3 の解析結果を取得する
+        DD->>SRC: 文書 1・文書 4 を解析する
+        DD->>PS: 文書 1・文書 4 の解析結果を保存する
+        U->>DD: 管理の MCP の status で検査の終了を確認する
+        U->>DD: 読み取り API で文書の一覧を取得する
+        DD-->>U: 文書 1・文書 3・文書 4
+      ```
+
+      <!-- /map -->
+    expected:
+      - 文書の一覧が、変更後の文書 1・文書 3・文書 4 を返却し、文書 2 を返却しない
+      - 起動から文書の一覧の取得までの、ログの sample の読み込みの記録の合計で、解析した文書が 2 件である
+      - 同じ範囲の読み込みの記録に、保存先から文書を取得した記録が 1 件以上ある
+      - 文書の一覧の内容と並び順が、`state_dir` を空にして起動した場合と一致する
+    test: test_normal_when_parse_results_reused
+  - name: 正常シナリオ（解析結果の保存先の形式が古い）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。`project-index serve` を子プロセスで起動する）
+      - name: サンプルの配信元
+        description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ
+        notes: id `sample`
+      - name: 形式が古い保存先
+        description: 同じ `state_dir` で起動して sample の文書の一覧を取得し、停止した後に、保存先に記録された形式の番号を 1 つ前の番号へ変更した状態
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（解析結果の保存先の形式が古い）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant DD as project-index
+        participant PS as 解析結果の保存先
+        participant SRC as sample
+
+        U->>DD: project-index serve
+        DD->>PS: 形式の番号が異なるため、削除して再作成する
+        U->>DD: 読み取り API で文書の一覧を取得する
+        DD->>SRC: 文書を解析する
+        DD->>PS: 解析結果を保存する
+        DD-->>U: 文書の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - 文書の一覧が 200 を返却し、内容が前回の起動で取得した一覧と一致する
+      - ログに、保存先を再作成したことと理由（形式の番号の違い）が記載される
+      - 裏の検査が終了した後に停止し、再び起動して検査の終了の後に文書の一覧を取得すると、2 回目の起動からの読み込みの記録の合計で、解析した文書が 0 件である
+    test: test_normal_when_parse_store_version_old
+  - name: 正常シナリオ（解析結果の保存先が破損している）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。`project-index serve` を子プロセスで起動する）
+      - name: サンプルの配信元
+        description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ
+        notes: id `sample`
+      - name: 破損した保存先
+        description: 保存先のファイルを、SQLite として開けない内容で上書きした状態
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（解析結果の保存先が破損している）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant DD as project-index
+        participant PS as 解析結果の保存先
+        participant SRC as sample
+
+        U->>DD: project-index serve
+        DD->>PS: 開けないため、削除して再作成する
+        U->>DD: 読み取り API で文書の一覧を取得する
+        DD->>SRC: 文書を解析する
+        DD->>PS: 解析結果を保存する
+        DD-->>U: 文書の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - 待ち受けを開始し、文書の一覧が 200 で sample の全ての文書を返却する
+      - 警告のログに、保存先を再作成したことと理由（開けなかった原因）が記載される
+      - 裏の検査が終了した後に停止し、再び起動して検査の終了の後に文書の一覧を取得すると、2 回目の起動からの読み込みの記録の合計で、解析した文書が 0 件である
+    test: test_normal_when_parse_store_broken
+  - name: 正常シナリオ（解析結果の保存先が大きさの上限を超える）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。`project-index serve` を子プロセスで起動する）
+      - name: 2 つの配信元
+        description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ 2 つ
+        notes: id `first`・`second`。文書の数と本文の大きさを同じにする
+      - name: 保存済みの解析結果
+        description: 端末の設定に first・second を登録して起動し、両方の文書の一覧を取得して停止した後に、端末の設定から first の行を除外した状態
+      - name: 端末の設定
+        description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
+        notes: '`sources` に second の 1 行。保存先の大きさの上限を、配信元 1 つ分は収まり、2 つ分は収まらない小さな値にする'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（解析結果の保存先が大きさの上限を超える）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant DD as project-index
+        participant PS as 解析結果の保存先
+
+        U->>DD: project-index serve
+        U->>DD: 読み取り API で second の文書の一覧を取得する
+        DD->>PS: second の解析結果を取得する
+        DD-->>U: 文書の一覧
+        DD->>PS: 上限を超えているため、使用していない first の解析結果を削除する
+        DD->>DD: 削除した件数と解放した容量をログに記録する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 保存先のファイルの大きさが、端末の設定の上限以下になる
+      - ログに、削除した解析結果の件数と解放した容量が記載される
+      - 削除と裏の検査が終了した後に停止し、再び起動して検査の終了の後に second の文書の一覧を取得すると、2 回目の起動からの second の読み込みの記録の合計で、解析した文書が 0 件である
+    test: test_normal_when_parse_store_pruned
+    notes:
+      削除の待ち: 待ち受けと文書の一覧の応答が削除の終了を待たないことは、小さなデータでは差が出ないため期待値に含めず、単体テストで確認する。
+  - name: 異常シナリオ（解析結果を保存できない）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。`project-index serve` を子プロセスで起動する）
+      - name: サンプルの配信元
+        description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ
+        notes: id `sample`
+      - name: 作成できない保存先
+        description: 保存先のファイルと同じ名前の、空でないフォルダを `state_dir` に配置した状態
+        notes: ファイルの作成と再作成の両方が失敗する
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（解析結果を保存できない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant DD as project-index
+        participant PS as 解析結果の保存先
+        participant SRC as sample
+
+        U->>DD: project-index serve
+        DD->>PS: 作成に失敗する
+        DD->>DD: 警告のログに理由を記録する
+        U->>DD: 読み取り API で文書の一覧を取得する
+        DD->>SRC: 文書を解析する
+        DD-->>U: 文書の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - 待ち受けを開始し、文書の一覧が 200 で sample の全ての文書を返却する
+      - 警告のログに、保存先のパスと保存できない理由が記載される
+      - 配置したフォルダとその中のファイルが残っている
+    test: test_error_when_parse_store_unavailable
 lead: 利用者が `project-index serve` で端末の設定の配信元を配信し始めるシナリオを定め、起動の流れを変えるときに参照する。
 tags:
   - name: topic:サーバー
@@ -1016,8 +1192,8 @@ trigger: '利用者が `project-index serve` を実行するか、ポートに�
 preconditions:
   - '`PROJECT_INDEX_CONFIG`（既定 `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）に端末の設定がある'
   - '`PROJECT_INDEX_PORT`（既定 8786）のポートが空いている'
-success_guarantee: 検証に通った配信元が読み取り API と `/mcp` の文書の MCP で参照できる。`/mcp` のツールは配信元の数によらず変わらない。稼働中のキャッシュは、再起動なしでメモリの上限以下に収まる。1 つの配信元の文書のみで上限を超える場合は、その文書を保持し、超えたことを警告のログに残す。
-minimal_guarantee: 検証に失敗した配信元があっても、他の配信元と `/_admin/mcp` は配信する。違反が `documents[]` の 1 つの行に閉じるときは、その行の文書だけを配信せず、同じ配信元のほかの行の文書は配信する。除外した行は管理の MCP の `status` の警告にも出る。失敗した配信元の id・違反したキーのパス・理由がエラーログに残る。
+success_guarantee: 検証に通った配信元が読み取り API と `/mcp` の文書の MCP で参照できる。`/mcp` のツールは配信元の数によらず変わらない。稼働中のキャッシュは、再起動なしでメモリの上限以下に収まる。1 つの配信元の文書のみで上限を超える場合は、その文書を保持し、超えたことを警告のログに残す。前回の起動までに保存した解析結果は、内容が変わっていない文書に再利用する。
+minimal_guarantee: 検証に失敗した配信元があっても、他の配信元と `/_admin/mcp` は配信する。違反が `documents[]` の 1 つの行に閉じるときは、その行の文書だけを配信せず、同じ配信元のほかの行の文書は配信する。除外した行は管理の MCP の `status` の警告にも出る。解析結果を保存できない場合も、文書を解析して配信する。失敗した配信元の id・違反したキーのパス・理由がエラーログに残る。
 frequency: 端末の起動ごと・project-index の更新ごと
 priority: 高
 refs:

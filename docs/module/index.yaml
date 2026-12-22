@@ -518,6 +518,28 @@ items:
     summary: JSON Schema を検査の合否を変えずに 1 つに合わせる処理と、合わせたスキーマからの項目のスキーマの取得。
   - page: MOD-419-1.py.yaml
     summary: '`records` の配列へ追加する要素の保持と、ファイル全体の内容への 1 回でのまとめ。'
+  - page: MOD-422-1.py.yaml
+    summary: 検索の照合で比べる文字列の正規化と、値の中の文字列の取り出し。
+  - page: MOD-422-2.py.yaml
+    summary: ファイル・文書・本文の解析結果と、その鍵の型。
+  - page: MOD-422-3.py.yaml
+    summary: 解析結果の保存先のファイルの作成・再作成・接続・ロックの待ち・縮小。
+  - page: MOD-422-4.py.yaml
+    summary: 解析結果の行の取得・保存・照合。
+  - page: MOD-422-5.py.yaml
+    summary: 解析結果の保存先の、間隔ごとの保存・更新・容量の確認。
+  - page: MOD-422-6.py.yaml
+    summary: ファイルの内容からの解析結果の作成と、解析結果からの文書の組み立て。
+  - page: MOD-422-7.py.yaml
+    summary: 保持・保存した解析結果とファイルの解析の順の読み込みと、読み込みの記録。
+  - page: MOD-422-8.py.yaml
+    summary: 作業ツリーのファイルか commit の blob の、内容の SHA と内容の取得。
+  - page: MOD-422-9.py.yaml
+    summary: 保存した照合用の文字列での、文書の候補の絞り込み。
+  - page: MOD-422-10.py.yaml
+    summary: 解析結果の保存先の行の値の作成・復元と、行を扱う SQL。
+  - page: MOD-422-11.py.yaml
+    summary: 集めた文書からの、ID の重なりの除外と読み込みの結果の組み立て。
   - page: MOD-432-1.py.yaml
     summary: 手順書の YAML を Markdown にする配信元の変換のスクリプト。
   - page: MOD-432-2.py.yaml

@@ -1,0 +1,97 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T10:33:26.025085+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書（MOD-29・MOD-356-4・IF-2 など）が既にある
+    updated_by: planner
+    updated_at: '2026-12-22T10:33:26.025085+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue でない
+    updated_by: planner
+    updated_at: '2026-12-22T10:33:26.025085+00:00'
+  - process: PoC 検証
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T12:56:24.698384+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 複合ユースケースの流れは変わらない
+    updated_by: planner
+    updated_at: '2026-12-22T10:33:26.025085+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を持たないサーバーの変更
+    updated_by: planner
+    updated_at: '2026-12-22T10:33:26.025085+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を持たないサーバーの変更
+    updated_by: planner
+    updated_at: '2026-12-22T10:33:26.025085+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:34:22.710342+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を持たないサーバーの変更
+    updated_by: planner
+    updated_at: '2026-12-22T10:33:26.025085+00:00'
+  - process: データ設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:37.857026+00:00'
+  - process: インターフェース定義設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:47.003061+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツールの構成と使用方法は変わらない
+    updated_by: planner
+    updated_at: '2026-12-22T10:33:26.025085+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM を呼び出さない
+    updated_by: planner
+    updated_at: '2026-12-22T10:33:26.025085+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を呼び出さない
+    updated_by: planner
+    updated_at: '2026-12-22T10:33:26.025085+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面を持たないサーバーの変更
+    updated_by: planner
+    updated_at: '2026-12-22T10:33:26.025085+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を持たないサーバーの変更
+    updated_by: planner
+    updated_at: '2026-12-22T10:33:26.025085+00:00'
+  - process: モジュール構成設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:40.301823+00:00'
+  - process: ドキュメント修正
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:51.600541+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T17:16:55.174229+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:41.467585+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T23:19:35.275795+00:00'

@@ -2,17 +2,23 @@
 
 from __future__ import annotations
 
+import sys
 from typing import TYPE_CHECKING, assert_never
 
 from project_index.features.documents.cache_budget import CacheBudget
 from project_index.features.documents.cache_ledger import CacheLedger, CacheUnit
 from project_index.features.documents.dates_cache import FileDatesCache
 from project_index.features.documents.file_cache import FileCache
+from project_index.features.documents.parse_database import ParseDatabase
+from project_index.features.documents.parse_reader import ParseReader
+from project_index.features.documents.parse_store import ParseStore
+from project_index.features.documents.parse_upkeep import ParseUpkeep
 from project_index.features.documents.revision_cache import RevisionCache
 from project_index.features.documents.revision_loads import RevisionLoads
 from project_index.features.documents.schema_cache import SchemaCache
 from project_index.features.documents.sqlite_rows import SqliteRowCache
 from project_index.features.documents.worktree_walks import WorktreeWalks
+from project_index.features.sources.row_check import take_schema_results
 from project_index.features.sources.source_at import prune_source_at, source_at_counts
 from project_index.shared.runtime import BYTES_PER_MB, CacheUsage, CacheUsageRow
 
@@ -27,11 +33,26 @@ if TYPE_CHECKING:
 class DocumentCaches:
     """文書のストアの全てのキャッシュを持ち、大きさの上限を超えた単位を種類ごとのキャッシュから破棄する。"""
 
-    def __init__(self, gate: BackgroundGate, *, max_bytes: int) -> None:
+    def __init__(
+        self,
+        gate: BackgroundGate,
+        *,
+        max_bytes: int,
+        parse_store: ParseStore | None = None,
+        parse_store_max_bytes: int = sys.maxsize,
+    ) -> None:
         self.ledger = CacheLedger()
+        # 保存先の指定が無ければ、解析結果を保存しない
+        self.parses = ParseReader(parse_store or ParseStore(ParseDatabase(None)), gate)
+        self.upkeep = ParseUpkeep(
+            self.parses.store,
+            parse_store_max_bytes,
+            live_rows=self.parses.live_rows,
+            take_schema_results=take_schema_results,
+        )
         self.budget = CacheBudget(self.ledger, max_bytes, drop=self.drop_unit, prune=self.prune)
-        self.files = FileCache(gate, self.ledger)
-        self.revisions = RevisionCache(gate, self.ledger)
+        self.files = FileCache(gate, self.ledger, self.parses)
+        self.revisions = RevisionCache(gate, self.ledger, self.parses)
         self.schemas = SchemaCache()
         self.dates = FileDatesCache(self.ledger)
         self.worktree_walks = WorktreeWalks(self.ledger)

@@ -7,7 +7,7 @@ entry:
 identifier: commit_documents
 permissions: '`Origin` を持たない要求（サーバーの側からの呼び出し）か、project-index と同じオリジンからの要求だけ。書き換わる全ての文書の種類が、端末の設定の `sources[].direct_commit.write_api_kinds` と配信元の設定の `direct_commit.kinds[]` の両方にあること。`sourceConfig` を送ったときは、端末の設定の `sources[].direct_commit.write_api_config` と配信元の設定の `direct_commit.config` が両方とも `true` であること'
 idempotent: false
-side_effects: 'コミットするブランチのワークツリーへ書き込み、1 つのコミットにしてリモートへプッシュする。`sourceConfig` を送ったときは、プッシュした後にその配信元を再読み込みする（`dryRun: true` のときは何も変えない）'
+side_effects: 'コミットするブランチのワークツリーへ書き込み、1 つのコミットにしてリモートへプッシュする。書き換えたファイルの解析結果を、状態のフォルダの解析結果の保存先へ登録する。`sourceConfig` を送ったときは、プッシュした後にその配信元を再読み込みする（`dryRun: true` のときは何も変えない）'
 callers:
 - SC-17#scenarios[正常シナリオ]
 - SC-17#scenarios[正常シナリオ（試しに書く）]
@@ -221,7 +221,7 @@ constraints:
 - item: 書き込みと削除の 1 つのコミット
   constraint: '`writes` を並び順に適用し、続けて `deletes` を適用した後の文書を検査する。全ての操作が合格したときだけ書き込み、書き込んだ・削除したファイルと生成物を 1 つのコミットにする。`atomic: false` は受け付けない'
 - item: 直コミットの流れ
-  constraint: '[文書の書き込み](id:IF-6) の制約「直コミットの書き込む先」「直コミットの流れ」「秘密の値の検査」「直コミットのプッシュの再試行」「直コミットの取り込み・生成・プッシュの制限時間」「直コミットの生成の失敗」「直コミットのプッシュの結果の照合」と同じ'
+  constraint: '[文書の書き込み](id:IF-6) の制約「直コミットの書き込む先」「直コミットの流れ」「秘密の値の検査」「直コミットのプッシュの再試行」「直コミットの取り込み・生成・プッシュの制限時間」「直コミットの生成の失敗」「直コミットのプッシュの結果の照合」「解析結果の登録」と同じ'
 - item: バージョンの照合
   constraint: 取得と取り込みの後のワークツリーの文書のバージョンと、`writes[].expected_version`・`deletes[].expectedVersion` を照合する
 - item: 書き込みの期限

@@ -239,6 +239,7 @@ callers:
   - SC-16#scenarios[正常シナリオ（文書の MCP が詰まっている）]
   - SC-3#scenarios[正常シナリオ（クローンが既に最新で稼働中のプロセスが更新前のコード）]
   - SC-10#scenarios[正常シナリオ（共通のキーの値が型に合わない文書がある）]
+  - SC-4#scenarios[正常シナリオ（前回の起動で保存した解析結果を再利用する）]
 exclusivity: '読み取りだけで排他しない（`readOnlyHint: true`）'
 request:
   - name: format

@@ -45,16 +45,26 @@ classes:
         type: CacheBudget
         access: 公開
         description: '[キャッシュの上限](id:MOD-405-2#classes[CacheBudget])。初期化の引数 `max_bytes`・`drop_unit`・`prune` を指定して作る'
+      - name: parses
+        title: 解析結果の読み込み
+        type: ParseReader
+        access: 公開
+        description: '[解析結果の読み込み](id:MOD-422-7#classes[ParseReader])。初期化の引数 `parse_store`（[解析結果の保存先](id:MOD-422-4#classes[ParseStore])。省くと、保存しない保存先）と `gate` を指定して 1 つ作る'
+      - name: upkeep
+        title: 保存先の手入れ
+        type: ParseUpkeep
+        access: 公開
+        description: '[保存先の手入れ](id:MOD-422-5#classes[ParseUpkeep])。初期化の引数 `parse_store_max_bytes`（省くと `sys.maxsize`）・`parses.live_rows`・配信元の [検査結果の取り出し](id:MOD-356-14#functions[take_schema_results]) を指定して 1 つ作る。起動の処理が開始と終了を呼ぶ'
       - name: files
         title: ファイルのキャッシュ
         type: FileCache
         access: 公開
-        description: '[ファイルのキャッシュ](id:MOD-356-4#classes[FileCache])。`gate` を指定して作る'
+        description: '[ファイルのキャッシュ](id:MOD-356-4#classes[FileCache])。`gate`・`ledger`・`parses` を指定して作る'
       - name: revisions
         title: リビジョンのキャッシュ
         type: RevisionCache
         access: 公開
-        description: '[リビジョンのキャッシュ](id:MOD-356-3#classes[RevisionCache])。`gate` を指定して作る'
+        description: '[リビジョンのキャッシュ](id:MOD-356-3#classes[RevisionCache])。`gate`・`ledger`・`parses` を指定して作る'
       - name: schemas
         title: スキーマのキャッシュ
         type: SchemaCache
@@ -151,7 +161,8 @@ classes:
         process: |-
           1. `files.clear()`・`schemas.clear()`・`dates.clear()`・`worktree_walks.clear()` を順に呼ぶ
              - 排他はクラスごとに取り、4 つを 1 つの排他の中で空にはしない。順に空にしている間の読み込みがキャッシュに残した結果は、更新日時と大きさ・行の定義のハッシュ・`SchemaCache` の世代の照合で、次の読み込みが古い内容として使わない
-          2. `revisions` は、commit の blob と文書の行の定義で中身が決まり古くならないので空にしない。大きさの上限の対象には含まれ、上限を超えたら破棄する
+          2. 解析結果の保存先は、内容で鍵が決まるため変えない。次の読み込みは、保存した解析結果を使用する
+          3. `revisions` は、commit の blob と文書の行の定義で中身が決まり古くならないので空にしない。大きさの上限の対象には含まれ、上限を超えたら破棄する
       - name: drop_unit
         title: 単位の破棄
         summary: 1 つの単位を、保持している全てのキャッシュから破棄する
@@ -226,6 +237,7 @@ classes:
              - `dates`: キーが作業ツリー・commit・配信元の直下のパスで、commit の日時は変わらない。同じリポジトリのほかの配信元も同じ結果を使用する
              - `revisions`・`revision_loads`: キーが配信元の ID・commit・行の定義のハッシュを含む
              - `sqlite_rows`: キーが配信元の ID と行の定義のハッシュを含み、ファイルの変更を照合する
+          3. 解析結果の保存先は、内容で鍵が決まるため変えない。捨てた配信元も、次の読み込みは保存した解析結果を使用する
 
           読み込み中の配信元の分を捨てた場合、読み込みを終えたスレッドが結果を再び入れる。配信していない配信元の分は、次に呼ばれた時点で捨てる
         unit_tests:
@@ -234,13 +246,13 @@ classes:
             summary: 残す配信元のワークツリーを残し、ほかの配信元の分を捨てる
             condition: 配信元 `a`・`b` のワークツリーを 1 つずつ読み込み、`{"a"}` を指定して呼んだ後、`a` を再び読み込む
             mock: なし（一時フォルダの git リポジトリ）
-            expected: 呼んだ後の `has_worktree` が `a` は `True`、`b` は `False` で、台帳の `rows` の `worktree` の行が `a` のみ。`a` の 2 回目の文書が 1 回目と同じオブジェクトで、`a` の `ワークツリーを読み込んだ` のログが 1 行
+            expected: 呼んだ後の `has_worktree` が `a` は `True`、`b` は `False` で、台帳の `rows` の `worktree` の行が `a` のみ。`a` の 2 回目の文書が 1 回目と同じオブジェクトで、`a` の `文書を読み込んだ` のログが 1 行
           - name: test_document_caches_retain_sources_when_root_shared
             case: 正常
             summary: 同じフォルダを使用する一方の配信元を捨てても、もう一方の読み込みを残す
             condition: 読むフォルダが同じで行の ID が違う配信元を `first`・`second` の順に読み込み、`{"second"}` を指定して呼ぶ。続けて `second` を再び読み込み、空の集合を指定して呼ぶ
             mock: なし（一時フォルダの git リポジトリ）
-            expected: 1 回目の後の `has_worktree` が `True` で、台帳の `worktree` の行が `second` のみ。`ワークツリーを読み込んだ` のログが 1 行のまま。2 回目の後は `has_worktree` が `False` で、台帳に `worktree` の行が無い
+            expected: 1 回目の後の `has_worktree` が `True` で、台帳の `worktree` の行が `second` のみ。`文書を読み込んだ` のうち `source=second` の行が、`{"second"}` を指定した破棄と `second` の 2 回目の読み込みの後も 1 行のみ。2 回目の後は `has_worktree` が `False` で、台帳に `worktree` の行が無い
           - name: test_document_caches_retain_sources_when_id_changed
             case: 正常
             summary: 捨てた配信元のフォルダを別の ID で読み込む

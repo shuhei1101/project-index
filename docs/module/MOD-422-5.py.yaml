@@ -1,0 +1,175 @@
+id: MOD-422-5
+visibility: internal
+title: 索引のサーバー / 文書のストア / parse_upkeep.py
+lead: 解析結果の保存先の、間隔ごとの保存・最終使用日時の更新・容量の確認を受け持ち、文書のストアの parse_upkeep.py を修正する際に参照する。
+classes:
+  - name: ParseUpkeep
+    title: 解析結果の保存先の手入れ
+    container: project_index/features/documents/parse_upkeep.py
+    usecase: 共通
+    role: 状態
+    summary: 裏のスレッドで、保存先の保存・更新・削除を間隔ごとに進める
+    kind: クラス
+    description: 文書のストアの読み込みと応答は、手入れの終了を待たない。
+    properties:
+      - name: store
+        title: 解析結果の保存先
+        type: ParseStore
+        access: 公開
+        description: '[解析結果の保存先](id:MOD-422-4#classes[ParseStore])'
+      - name: limit_bytes
+        title: 容量の上限
+        type: int
+        access: 公開
+        description: 端末の設定の `parse_store_max_gb` のバイト数
+      - name: live_rows
+        title: 保持している行
+        type: Callable[[], dict[Table, set[RowRef]]]
+        access: 公開
+        description: メモリに保持している解析結果の行を返却する関数（[解析結果の読み込み](id:MOD-422-7#classes[ParseReader]) の `live_rows`）
+      - name: take_schema_results
+        title: 新しいスキーマの検査結果
+        type: Callable[[], dict[str, str | None]]
+        access: 公開
+        description: 前回の呼び出しの後に検査した結果を返却する関数（配信元の row_check.py の `take_schema_results`）
+      - name: interval
+        title: 間隔
+        type: float
+        access: 公開
+        description: 手入れの間隔の秒数
+        default: RUNTIME_RECORD_INTERVAL_SEC
+      - name: _stopped
+        title: 終える合図
+        type: threading.Event
+        access: 内部 (_)
+        description: スレッドを終える合図
+      - name: _schema_results
+        title: 保存を待つスキーマの検査結果
+        type: dict[str, str | None]
+        access: 内部 (_)
+        description: 取り出した後に、まだ保存できていない検査結果
+    methods:
+      - name: start
+        title: 手入れの開始
+        kind: メソッド
+        summary: 裏のスレッドを起こし、起動時の裏の検査の終了後と間隔ごとに手入れをする
+        scope: public
+        thread_safe: true
+        side_effects: デーモンのスレッドを 1 つ起こす
+        args:
+          - name: busy
+            title: 検査中か
+            type: Callable[[], bool]
+            required: true
+            passing: positional
+            description: 起動時の裏の検査が終わっていなければ `True` を返却する関数
+        returns:
+          type: threading.Thread
+          description: 起こしたスレッド
+        process: |-
+          1. デーモンのスレッドを起こして返却する。スレッドは次を行う
+             - `busy()` が `False` になるまで `READY_POLL_SEC` 秒ごとに確認し、`run_once(first=True)` を呼ぶ
+             - `interval` 秒ごとに `run_once()` を呼ぶ
+             - `_stopped` が立ったら終える
+        unit_tests:
+          - name: test_parse_upkeep_start_when_busy
+            case: 正常
+            summary: 検査の終了の後に始める
+            condition: '`busy` が 2 回 `True` を返却した後に `False` を返却する。`READY_POLL_SEC`・`interval` を短い値にする'
+            mock: '`run_once`（呼び出しを記録する）'
+            expected: '`run_once` の 1 回目が、`busy` の 3 回目の後に `first=True` で呼ばれる'
+      - name: run_once
+        title: 1 回の手入れ
+        kind: メソッド
+        summary: 待っている保存・スキーマの検査結果の保存・最終使用日時の更新・容量の確認をする
+        scope: public
+        thread_safe: true
+        side_effects: 保存先を書き換える。ログを書く
+        args:
+          - name: first
+            title: 初回か
+            type: bool
+            required: false
+            passing: keyword
+            description: 起動の後の 1 回目か
+            default: 'False'
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. 保存先を使用できない場合、保存先のファイルの『保存先を開く』を再び試し、開けなければ終える
+          2. `store.save_pending()` を呼び、`take_schema_results()` の結果を `_schema_results` に加えて `store.save_schema_results` で保存する。`done` が返却されたら `_schema_results` を空にし、それ以外は次の間隔で再び保存する
+          3. `store.touch(今 − TOUCH_INTERVAL_SEC)` を呼ぶ
+          4. `first` が `True` か、`store.take_changed()` が `True` の場合に限り、『ファイルの大きさ』が `limit_bytes` を超えるかを確認する
+             - 超える場合、`live_rows()` を加えて `store.touch(今)` を呼び（このプロセスが使用している行を最後に使用したものにする）、`store.delete_oldest(limit_bytes)` を呼ぶ（削除と空き領域の返却をする）。1 行以上を削除したら、`解析結果を削除した` を [起動](id:IF-15) の制約「解析結果のログの書式」のとおり残す
+          5. 例外の場合、スタックトレースを `[error]` のログに書き、次の間隔で続ける
+        unit_tests:
+          - name: test_parse_upkeep_run_once_when_over_limit
+            case: 正常
+            summary: 使用していない解析結果から削除する
+            condition: 2 つの配信元の解析結果を保存して全ての最終使用日時を過去の同じ値にし、片方のみを保持した状態で、1 つ分の上限にして `first=True` で呼ぶ
+            mock: なし（`tmp_path`・`caplog`）
+            expected: 保持している配信元の行が全て残り、もう片方の行が減る。INFO のログが 1 行で、`store_mb` が `limit_mb` 以下
+          - name: test_parse_upkeep_run_once_when_not_changed
+            case: 正常
+            summary: 保存が無ければ容量を確認しない
+            condition: 1 回目の後に、保存せずに 2 回目を呼ぶ
+            mock: 『ファイルの大きさ』（本物を包んで回数を記録する）
+            expected: 2 回目に『ファイルの大きさ』が呼ばれない
+          - name: test_parse_upkeep_run_once_when_reopened
+            case: 正常
+            summary: 使用できる状態に戻ったら保存を始める
+            condition: 保存先と同じ名前のフォルダを配置して開き、フォルダを削除してから呼ぶ
+            mock: なし（`tmp_path`）
+            expected: 保存先が作成され、次の保存が `done`
+          - name: test_parse_upkeep_run_once_when_shrink_incomplete
+            case: 正常
+            summary: 返却を途中で終えたら、保存が無くても次の間隔で再び返却する
+            condition: 使用量が上限以下でファイルの大きさが上限を超える保存先で、別の接続が読み取りのトランザクションを開いたまま呼び、閉じた後に、保存せずに再び呼ぶ
+            mock: なし（`tmp_path`）
+            expected: 2 回目の後に `file_bytes` が上限以下
+          - name: test_parse_upkeep_run_once_when_schema_results_not_saved
+            case: 正常
+            summary: 保存できなかったスキーマの検査結果を、次の間隔で保存する
+            condition: 別の接続がロックを持つ間に呼び、解放の後に再び呼ぶ。`take_schema_results` は、1 回目と 2 回目に違う結果を返却する。`UPKEEP_WAIT_SEC` を短い値にする
+            mock: なし（`tmp_path`）
+            expected: 1 回目の後は保存先に検査結果が無く、2 回目の後に両方の結果がある
+      - name: stop
+        title: 手入れの終了
+        kind: メソッド
+        summary: 裏のスレッドを終える
+        scope: public
+        thread_safe: true
+        returns:
+          type: None
+          description: なし
+        process: 1. `_stopped` を立てる。実行中の 1 回は終わりを待たない
+constants:
+  - name: READY_POLL_SEC
+    title: 検査の終了を確認する間隔
+    container: project_index/features/documents/parse_upkeep.py
+    usecase: 共通
+    summary: 起動時の裏の検査の終了を確認する間隔の秒数。確認は変数の参照のみで、負荷は無視できる
+    value: '1'
+  - name: TOUCH_INTERVAL_SEC
+    title: 最終使用日時を更新する間隔
+    container: project_index/features/documents/parse_upkeep.py
+    usecase: 共通
+    summary: 最終使用日時の更新を省く秒数（1 日）。`DATA-422-1` の補足「最終使用日時の更新」のとおり
+    value: '86400'
+notes:
+  配置: 保存と取得（parse_store.py）と、いつ行うかの決定を分ける
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ParseUpkeep` | 定期・間隔・裏のスレッド・prune | [キャッシュの上限](id:MOD-405-2#classes[CacheBudget]) のスレッド（10 秒ごとの補正と 60 秒ごとの削除） | 別途新規作成する。保存先の削除は数秒かかる場合があり、メモリの上限の補正を遅らせない |
+tags:
+  - name: topic:データストア
+    main: true
+  - name: topic:キャッシュ
+  - name: action:削除
+  - name: topic:周期
+  - name: action:保存
+  - name: action:更新
+test_files:
+  - tests/unit/project_index/features/documents/test_parse_upkeep.py

@@ -55,7 +55,7 @@ overview:
       label: 読み取り
     - from: SRV
       to: STATE
-      label: 会話記録
+      label: 会話記録・解析結果
     - from: SRV
       to: REPO
       label: ファイル

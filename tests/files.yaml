@@ -781,6 +781,75 @@ files:
   related:
   - to: src/project_index/features/documents/sqlite_rows.py
     type: tests
+- path: unit/project_index/features/documents/conftest.py
+  name: 文書のストアの単体テストの共通の準備
+  description: 解析結果の保存先と、内容を解析したファイルの解析結果を作るフィクスチャを受け持ち、文書のストアの単体テストの準備を修正するときに参照する。
+  tags:
+  - topic:テスト補助
+  - tool:pytest
+- path: unit/project_index/features/documents/test_parsed.py
+  name: 解析結果の鍵のハッシュの単体テスト
+  description: 文書のストアの parsed.py の単体テストを受け持ち、文書のストアの parsed.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/parsed.py
+    type: tests
+- path: unit/project_index/features/documents/test_parse_database.py
+  name: 解析結果の保存先のファイルの作成・再作成・読み書き・縮小の単体テスト
+  description: 文書のストアの parse_database.py の単体テストを受け持ち、文書のストアの parse_database.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/parse_database.py
+    type: tests
+- path: unit/project_index/features/documents/test_parse_store.py
+  name: 解析結果の保存・取得・照合・削除の単体テスト
+  description: 文書のストアの parse_store.py の単体テストを受け持ち、文書のストアの parse_store.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/parse_store.py
+    type: tests
+- path: unit/project_index/features/documents/test_parse_upkeep.py
+  name: 解析結果の保存先の間隔ごとの保存・更新・容量の確認の単体テスト
+  description: 文書のストアの parse_upkeep.py の単体テストを受け持ち、文書のストアの parse_upkeep.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/parse_upkeep.py
+    type: tests
+- path: unit/project_index/features/documents/test_parse_build.py
+  name: 内容の解析と、解析結果からの文書の組み立ての単体テスト
+  description: 文書のストアの parse_build.py の単体テストを受け持ち、文書のストアの parse_build.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/parse_build.py
+    type: tests
+- path: unit/project_index/features/documents/test_parse_reader.py
+  name: 保持・保存・解析の順の読み込みと、読み込みの記録の単体テスト
+  description: 文書のストアの parse_reader.py の単体テストを受け持ち、文書のストアの parse_reader.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/parse_reader.py
+    type: tests
+- path: unit/project_index/features/documents/test_file_contents.py
+  name: 作業ツリーの内容の SHA と内容の取得の単体テスト
+  description: 文書のストアの file_contents.py の単体テストを受け持ち、文書のストアの file_contents.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/file_contents.py
+    type: tests
 - path: unit/project_index/features/documents/test_revision_pages.py
   name: 書き出さずに文書のページの文書を引き当てる処理の単体テスト
   description: 文書のストアの revision_pages.py の単体テストを受け持ち、文書のストアの revision_pages.py のテストを修正するときに参照する。
@@ -1154,6 +1223,15 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/search/filters.py
+    type: tests
+- path: unit/project_index/features/search/test_narrow.py
+  name: 保存した文字列での候補の絞り込みの単体テスト
+  description: 検索の narrow.py の単体テストを受け持ち、検索の narrow.py のテストを修正するときに参照する。
+  tags:
+  - topic:検索
+  - tool:pytest
+  related:
+  - to: src/project_index/features/search/narrow.py
     type: tests
 - path: unit/project_index/features/search/test_render.py
   name: '`search_docs` の結果の Markdownの単体テスト'
@@ -1891,6 +1969,15 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/shared/hashing.py
+    type: tests
+- path: unit/project_index/shared/test_match_text.py
+  name: 照合で比べる文字列の正規化と、文字列の取り出しの単体テスト
+  description: 共通の match_text.py の単体テストを受け持ち、共通の match_text.py のテストを修正するときに参照する。
+  tags:
+  - topic:共通
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/match_text.py
     type: tests
 - path: unit/project_index/shared/test_narrowing.py
   name: YAML・JSON から読んだ値の辞書・配列への絞り込みの単体テスト

@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, cast
 
@@ -13,6 +14,7 @@ from pydantic import BaseModel, ConfigDict
 from project_index.features.history.query import read_file_at, resolve_ref
 from project_index.integrations.git import repo_root
 from project_index.shared.errors import RefNotFoundError
+from project_index.shared.hashing import typed_hash
 from project_index.shared.json_types import YamlObject
 from project_index.shared.narrowing import is_dict
 from project_index.shared.schema_refs import resolve_schema_refs
@@ -47,6 +49,11 @@ class RefSchema:
 
     schema: YamlObject
     commit: str
+
+    @cached_property
+    def schema_hash(self) -> str:
+        """スキーマの値の、型を区別するハッシュを返却する（同じスキーマを指す行の間で 1 回のみ求める）。"""
+        return typed_hash(self.schema)
 
 
 class SchemaRefError(Exception):

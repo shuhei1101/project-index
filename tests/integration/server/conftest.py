@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import socket
 import sqlite3
@@ -9,8 +10,8 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterator
-from contextlib import ExitStack
+from collections.abc import Callable, Generator, Iterator
+from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -24,6 +25,7 @@ from project_index.features.post_write.judge_pool import JUDGE_PROCESSES
 from project_index.features.settings.query import load_terminal_config
 from project_index.features.sources import registry as registry_module
 from project_index.features.sources import reload_rows as reload_rows_module
+from project_index.features.sources import row_check as row_check_module
 from project_index.features.sources.registry import SourceRegistry
 from project_index.integrations.git import GitError
 from project_index.main import build_handlers, start_loading
@@ -53,7 +55,7 @@ MCP_HEADERS = {
 }
 SAME_ORIGIN = {"Sec-Fetch-Site": "same-origin"}
 
-LOADED_LOG = "ワークツリーを読み込んだ"
+LOADED_LOG = "文書を読み込んだ（place=worktree"
 
 SAMPLE_SCHEMA = """\
 type: object
@@ -216,12 +218,78 @@ class ServerEnv:
 
 
 def loaded_logs(caplog: pytest.LogCaptureFixture, worktree: Path) -> list[str]:
-    """ワークツリーを読み込んだログの行のうち、`worktree` のものを返す。"""
+    """ワークツリーの文書を読み込んだログの行のうち、`worktree` のものを返す。"""
     return [
         record.getMessage()
         for record in caplog.records
         if LOADED_LOG in record.getMessage() and str(worktree) in record.getMessage()
     ]
+
+
+@dataclass(frozen=True)
+class LoadedCounts:
+    """`文書を読み込んだ` のログの件数の合計。"""
+
+    rows: int
+    parsed: int
+    stored: int
+    shared: int
+
+
+def loaded_counts(
+    caplog: pytest.LogCaptureFixture, *, source: str = "", path: str = ""
+) -> LoadedCounts:
+    """`文書を読み込んだ` のログのうち、配信元の ID と場所のパスが一致する行の件数を合計する（省くと全て）。"""
+    pattern = re.compile(
+        rf"文書を読み込んだ（place=\w+ source={re.escape(source) or '.*?'} path={re.escape(path) or '.*?'}"
+        r" parsed=(\d+) stored=(\d+) shared=(\d+) sec="
+    )
+    found = [
+        [int(value) for value in match.groups()]
+        for match in (pattern.search(record.getMessage()) for record in caplog.records)
+        if match is not None
+    ]
+    parsed, stored, shared = (sum(row[index] for row in found) for index in range(3))
+    return LoadedCounts(len(found), parsed, stored, shared)
+
+
+# 解析結果の保存先のファイル（状態のフォルダからのパス）
+PARSE_STORE = "parse-store.sqlite3"
+
+
+def read_parse_store(state_dir: Path, sql: str, *values: object) -> list[tuple[object, ...]]:
+    """解析結果の保存先を別の接続で開き、SQL の結果の行を返す（変更は commit する）。"""
+    with closing(sqlite3.connect(state_dir / PARSE_STORE)) as connection, connection:
+        return connection.execute(sql, values).fetchall()
+
+
+@contextmanager
+def lock_parse_store(state_dir: Path) -> Generator[None]:
+    """別の接続で解析結果の保存先の書き込みのロックを取得し、抜けるときに解放する。"""
+    with closing(sqlite3.connect(state_dir / PARSE_STORE, isolation_level=None)) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        yield
+        connection.execute("ROLLBACK")
+
+
+def store_logs(caplog: pytest.LogCaptureFixture, prefix: str) -> list[tuple[int, str]]:
+    """本文が `prefix` で始まるログの行の、レベルと本文を返す。"""
+    return [
+        (record.levelno, record.getMessage())
+        for record in caplog.records
+        if record.getMessage().startswith(prefix)
+    ]
+
+
+def put_git(folder: Path, body: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`body` を実行してから本物の git を実行する `git` のスクリプトを、PATH の先頭に置く。"""
+    real = shutil.which("git")
+    assert real is not None
+    folder.mkdir(parents=True)
+    script = folder / "git"
+    script.write_text(f'#!/bin/sh\n{body}\nexec "{real}" "$@"\n', encoding="utf-8")
+    script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{folder}{os.pathsep}{os.environ['PATH']}")
 
 
 def sample_config(
@@ -789,6 +857,81 @@ def make_server(tmp_path: Path) -> Iterator[Callable[..., ServerEnv]]:
         # 裏の検査・書き出し・書き出しの削除のスレッドを、後のテストの差し替えに触れる前に終える
         for env in created:
             env.wait_background()
+
+
+@dataclass
+class ServerRun:
+    """停止した後に、同じ状態のフォルダで起動し直せるアプリ。"""
+
+    env: ServerEnv
+    stack: ExitStack
+    # 保存先の手入れのスレッド
+    upkeep: list[threading.Thread]
+
+    def stop(self) -> None:
+        """裏の処理が済むのを待ってから、アプリと裏のスレッドを止めて保存先を閉じる。"""
+        self.env.wait_background()
+        caches = self.env.handlers.store.caches
+        caches.upkeep.stop()
+        for thread in self.upkeep:
+            thread.join(timeout=BACKGROUND_WAIT_SEC)
+        self.stack.close()
+        caches.parses.store.database.close()
+
+
+@pytest.fixture
+def start_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[Callable[..., ServerRun]]:
+    """`project-index serve` と同じ順で配信元を読み込んだアプリを起動する関数を返す。
+
+    `state` が同じ起動は、状態のフォルダを共有する。前の起動は、呼び出す側が `stop` で止めておく。
+    """
+    runs: list[ServerRun] = []
+
+    def _start(
+        *specs: SourceSpec, state: str = "state", settings_extra: str = "", interval: float = 60
+    ) -> ServerRun:
+        # プロセスを起動し直した場合と同じく、スキーマの検査の結果をメモリに持たない状態で始める
+        monkeypatch.setattr(row_check_module, "_checked", {})
+        monkeypatch.setattr(row_check_module, "_unsaved", {})
+        state_dir = tmp_path / state
+        settings_path = tmp_path / f"settings-{state}.yaml"
+        settings_path.write_text(
+            _settings_text(tmp_path, state_dir, list(specs), settings_extra), encoding="utf-8"
+        )
+        handlers = build_handlers(
+            load_terminal_config(settings_path, settings=load_settings()), load_settings()
+        )
+        handlers.store.caches.upkeep.interval = interval
+        stack = ExitStack()
+        stack.callback(handlers.store.caches.budget.stop)
+        before = set(threading.enumerate())
+        start_loading(handlers).join(timeout=LOADING_WAIT_SEC)
+        upkeep = [
+            thread
+            for thread in threading.enumerate()
+            if thread not in before and thread.name == "project-index-parse-upkeep"
+        ]
+        client = stack.enter_context(
+            TestClient(build_app(handlers), base_url=LOCAL_BASE_URL, raise_server_exceptions=False)
+        )
+        env = ServerEnv(
+            root=tmp_path,
+            settings_path=settings_path,
+            state_dir=state_dir,
+            handlers=handlers,
+            client=client,
+            folders={spec.id: spec.folder for spec in specs},
+            settings_extra=settings_extra,
+        )
+        run = ServerRun(env, stack, upkeep)
+        runs.append(run)
+        return run
+
+    yield _start
+    for run in runs:
+        run.stop()
 
 
 @dataclass

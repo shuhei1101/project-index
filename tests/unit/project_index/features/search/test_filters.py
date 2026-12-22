@@ -8,7 +8,6 @@ import pytest
 from project_index.features.search.filters import (
     compile_regex,
     match_filter,
-    normalize,
     parse_compare_value,
 )
 from project_index.features.search.types import Condition, Group
@@ -30,14 +29,6 @@ FIELDS: dict[str, FieldType] = {
     "@path": "string",
     "@matches": "number",
 }
-
-
-def test_normalize() -> None:
-    """全角と大文字（正常系）。"""
-    # 実行
-    result = normalize("ＡＢｃ")
-    # 検証
-    assert result == "abc"
 
 
 def test_parse_compare_value() -> None:

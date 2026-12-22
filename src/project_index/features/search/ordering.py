@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-import unicodedata
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from project_index.features.search.fields import field_values
 from project_index.features.search.filter_check import (
     RANDOM_FIELD,
-)
-from project_index.features.search.filters import (
-    normalize,
 )
 from project_index.features.search.hits import (
     Hit,
@@ -25,6 +21,7 @@ from project_index.features.search.types import (
     OrderKey,
     SearchRequest,
 )
+from project_index.shared.match_text import normalize_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -45,7 +42,7 @@ def _sort_value(hit: Hit, field: str) -> float | str | None:
         return (value if value.tzinfo else value.replace(tzinfo=UTC)).timestamp()
     if isinstance(value, bool | int | float):
         return float(value)
-    return unicodedata.normalize("NFKC", str(value)).casefold()
+    return normalize_text(str(value))
 
 
 def _order(hits: list[Hit], request: SearchRequest) -> list[Hit]:
@@ -88,7 +85,7 @@ def group_counts(hits: Sequence[Hit], field: str) -> list[GroupCount]:
     for number, hit in enumerate(hits):
         values = field_values(hit.document, field) or [NONE_LABEL]
         for value in dict.fromkeys(str(item) for item in values):
-            spellings.setdefault(normalize(value), {}).setdefault(value, set()).add(number)
+            spellings.setdefault(normalize_text(value), {}).setdefault(value, set()).add(number)
     groups: list[GroupCount] = []
     for per_spelling in spellings.values():
         # 付いた文書が最も多い表記で返す（同数なら値の昇順で先のもの）

@@ -121,7 +121,11 @@ async def _load_worktree_recorded(
     request: SearchRequest | WriteRequest | DeleteRequest, handlers: Handlers, source_id: str
 ) -> object:
     """ワークツリーの読み込みを、呼び出し元と別の要求の記録の範囲で動かす（時間切れの後も 1 行残す）。"""
-    with handlers.slots.request("worktree_load", sources=[source_id]):
+    # 呼び出し元が待つのをやめた後も要求の応答中として数え、要求が待っていない行の読み込みを休ませる
+    with (
+        handlers.slots.request("worktree_load", sources=[source_id]),
+        handlers.gate.foreground(),
+    ):
         return await handlers.slots.run_docs(_load_worktree, request, handlers)
 
 

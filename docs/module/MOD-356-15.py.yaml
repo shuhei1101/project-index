@@ -69,7 +69,7 @@ functions:
     kind: 関数
     container: project_index/features/sources/script_check.py
     usecase: 共通
-    summary: スクリプトのファイルが commit にあるかを、そのリビジョンから取り出したフォルダで確かめる
+    summary: スクリプトのファイルが commit にあるかを、行のコマンドが指すファイルのみで確かめる
     scope: public
     is_async: false
     args:
@@ -99,9 +99,24 @@ functions:
         description: ブランチの先頭のコミットの SHA
     returns:
       type: list[Violation]
-      description: スクリプトのファイルが commit にあるかを、そのリビジョンから取り出したフォルダで確かめる
+      description: 確かめられなかった行の違反
     process: |-
-      1. スクリプトのファイルが commit にあるかを、そのリビジョンから取り出したフォルダで確かめる。
+      1. 行のコマンドの引数のうち、`-` で始まるものと絶対パスを除き、`repo` からのパスにする
+      2. パスごとに [1 つのパスの項目](id:MOD-31#functions[file_entry]) で commit にあるかを調べる。シンボリックリンクは、リンク先のパスを同じ commit で調べる。`GitError` は無いものとする
+      3. 一時フォルダに、あったファイルを空のファイル、フォルダを空のフォルダとして作り、『スクリプトの確かめ』をその中の配信元の直下で呼んで、結果を返却する（内容は使用しないため取り出さない。`git archive` を起動しない）
+    unit_tests:
+      - name: test_check_scripts_at
+        case: 正常
+        summary: commit にあるスクリプトのみを有りとする
+        condition: '`scripts/c.py` を commit し、`scripts/new.py` は作業ツリーのみに置く。それぞれを指す変換の行'
+        mock: '`git archive` の実行（呼ばれないことを確認する）'
+        expected: '`scripts/new.py` の行のみが違反'
+      - name: test_check_scripts_at_when_symlink
+        case: 正常
+        summary: リンク先が commit にあれば有りとする
+        condition: '`scripts/a.py` を指すシンボリックリンクと、無いファイルを指すシンボリックリンクを commit する'
+        mock: なし（一時フォルダで `git init`）
+        expected: 無いファイルを指すリンクの行のみが違反
 notes:
   配置: 設定の検証のうち、スクリプトのファイルの有無だけを持つため
   再利用と新規作成の判定: |-
@@ -109,6 +124,7 @@ notes:
     | --- | --- | --- | --- |
     | `check_scripts` | [service.py](id:MOD-70) の `check_scripts` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
     | `check_scripts_at` | [service.py](id:MOD-70) の `_check_scripts_at` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | `LINK_DEPTH_MAX` | 無し（リンク・depth・上限・循環で検索した。[revision_cache.py](id:MOD-356-3) はリンク先を 1 回のみ解く） | 別途新規作成する | `flowchart-config-location` で、このファイルのみが使用し、環境で変わらない値のため、ファイルに配置する |
 visibility: internal
 tags:
   - name: topic:配信元
@@ -119,3 +135,10 @@ refs:
   - to: IF-15
     type: requires
     when: インターフェース定義『起動』の入出力を変えるときに、この設計書の関数と型を合わせる。
+constants:
+  - name: LINK_DEPTH_MAX
+    title: シンボリックリンクを解く回数の上限
+    container: project_index/features/sources/script_check.py
+    usecase: 共通
+    summary: リンクが循環しても終了するための上限。Linux のパスの解決の上限（40 回）と同じ値にする
+    value: '40'

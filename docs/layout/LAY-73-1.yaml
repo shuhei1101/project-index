@@ -239,6 +239,22 @@ entries:
           - GLO-{n}.yaml
           - index.yaml
       - type: folder
+        name: data
+        contents: データの構造
+        content_types:
+          - design_doc
+        naming:
+          - DATA-{n}.yaml
+          - index.yaml
+      - name: er
+        type: folder
+        contents: ER 図
+        content_types:
+          - design_doc
+        naming:
+          - ER-{n}.yaml
+          - index.yaml
+      - type: folder
         name: flowchart
         contents: メタデータの付与・文書の新規作成と修正・配信元の設定の行の判定フローチャート
         content_types:

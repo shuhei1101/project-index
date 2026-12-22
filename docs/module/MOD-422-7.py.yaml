@@ -1,0 +1,333 @@
+id: MOD-422-7
+visibility: internal
+title: 索引のサーバー / 文書のストア / parse_reader.py
+lead: ファイルの並びを、保持している解析結果・保存した解析結果・ファイルの解析の順で文書にする処理と、読み込みの記録を受け持ち、文書のストアの parse_reader.py を修正する際に参照する。
+diagrams:
+  - name: 全体
+    diagram: |-
+      <!-- map: {"title": "解析結果の読み込み"} -->
+
+      ```mermaid
+      flowchart LR
+        F["ファイルのキャッシュ<br>FileCache"] -.-> R["解析結果の読み込み<br>ParseReader"]
+        V["リビジョンのキャッシュ<br>RevisionCache"] -.-> R
+        R -.-> C["ファイルの内容<br>FileContents"]
+        R -.-> S["解析結果の保存先<br>ParseStore"]
+        R -.-> B["内容の解析・文書の組み立て<br>parse_text・build_documents"]
+        S -.-> D["保存先のファイル<br>ParseDatabase"]
+        U["保存先の手入れ<br>ParseUpkeep"] -.-> S
+        U -.->|"live_rows"| R
+      ```
+
+      <!-- /map -->
+data_models:
+  - name: ReadItem
+    title: 読み込むファイル
+    container: project_index/features/documents/parse_reader.py
+    usecase: 共通
+    role: DTO
+    summary: 読み込むファイルと、該当した文書の行
+    description: '`dataclass(frozen=True, slots=True)`。'
+    properties:
+      - name: path
+        title: ファイル
+        type: str
+        access: 公開
+        description: 配信元の直下からのパス
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        access: 公開
+        description: ファイルが該当した文書の行
+      - name: table_hash
+        title: 行の定義のハッシュ
+        type: str
+        access: 公開
+        description: '[行の定義のハッシュ](id:MOD-356-4#functions[table_hash])'
+  - name: ReadFile
+    title: 読み込んだファイル
+    container: project_index/features/documents/parse_reader.py
+    usecase: 共通
+    role: DTO
+    summary: 1 つのファイルの解析結果と、組み立てた文書
+    description: '`dataclass(frozen=True, slots=True)`。'
+    properties:
+      - name: parsed
+        title: ファイルの解析結果
+        type: ParsedFile
+        access: 公開
+        description: 共有する解析結果。保持する側がこの参照を持つ間、次の読み込みで使用される
+      - name: documents
+        title: 文書
+        type: list[Document]
+        access: 公開
+        description: 日時を付けていない文書
+      - name: problems
+        title: 理由
+        type: list[LoadProblem]
+        access: 公開
+        description: 文書にできなかった理由
+classes:
+  - name: ParseReader
+    title: 解析結果の読み込み
+    container: project_index/features/documents/parse_reader.py
+    usecase: 共通
+    role: サービス
+    summary: 解析結果をプロセスの中で 1 つずつ共有し、無いもののみを保存先とファイルから読み込む
+    kind: クラス
+    properties:
+      - name: store
+        title: 解析結果の保存先
+        type: ParseStore
+        access: 公開
+        description: '[解析結果の保存先](id:MOD-422-4#classes[ParseStore])'
+      - name: gate
+        title: 裏の処理の関所
+        type: BackgroundGate
+        access: 公開
+        description: 文書のストアの `gate`。保存先からの 1 回の取得と、1 ファイルの解析を、それぞれ裏の処理の 1 件にする
+      - name: _files
+        title: 保持しているファイル
+        type: WeakValueDictionary[ParsedFileKey, ParsedFile]
+        access: 内部 (_)
+        description: どこかのキャッシュが保持しているファイルの解析結果
+      - name: _documents
+        title: 保持している文書の値
+        type: WeakValueDictionary[ParsedDocumentKey, ParsedDocument]
+        access: 内部 (_)
+        description: どこかの文書が保持している文書の値
+      - name: _bodies
+        title: 保持している本文
+        type: WeakValueDictionary[str, ParsedBody]
+        access: 内部 (_)
+        description: どこかの文書が保持している本文
+      - name: _lock
+        title: 排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: 4 つの辞書の読み書きを守る（取得と解析はロックの外で行う）
+      - name: _contents
+        title: 内容が同じ文書の値
+        type: WeakValueDictionary[tuple[str, str, str], ParsedDocument]
+        access: 内部 (_)
+        description: （配信元の ID, パス, 文書の値のハッシュ）→ 文書の値。`project-index.yaml` の行の定義が commit の間で変わっても、同じ内容の値を 1 つのみ保持するために参照する
+    methods:
+      - name: read
+        title: ファイルの読み込み
+        kind: メソッド
+        summary: ファイルの並びを読み込み、文書と、取得元ごとの件数を返却する
+        scope: public
+        thread_safe: true
+        side_effects: 保存先に解析結果を保存する
+        args:
+          - name: items
+            title: 読み込むファイル
+            type: Sequence[ReadItem]
+            required: true
+            passing: positional
+            description: 読み込むファイルの並び
+          - name: contents
+            title: ファイルの内容
+            type: FileContents
+            required: true
+            passing: positional
+            description: '[ファイルの内容](id:MOD-422-8)'
+          - name: source_id
+            title: 配信元の ID
+            type: str
+            required: true
+            passing: keyword
+            description: 文書に付ける配信元の ID
+          - name: wait
+            title: 残り時間
+            type: WaitBudget
+            required: true
+            passing: keyword
+            description: 保存先のロックを待つ残り時間。1 回の読み込みで 1 つを使い回す
+          - name: defer
+            title: 後の保存
+            type: bool
+            required: false
+            passing: keyword
+            description: ロックを待ち切れずに残った解析結果を、後から裏で保存するか
+            default: 'True'
+        returns:
+          type: tuple[list[ReadFile], LoadCounts]
+          description: '`items` の順の結果と件数'
+        process: |-
+          `READ_BATCH` 件ずつ、次を行う。
+
+          1. `contents.sha` でファイルの内容の SHA を求め、鍵を作る。読めないファイルは、例外の本文を `detail` にした `unreadable` の理由のみを持つ結果にする（保存しない）
+          2. 鍵を `_files` から引き、無いものを `store.find_files` で取得する。取得したファイルの文書の値は、`_documents`、`store.find_documents` の順に引く。`store.find_documents` で取得した文書のうち `own_body_sha` を持つものは、自身の本文を `_bodies`、`store.find_bodies` の順に引き、本文が揃わなければ無い文書とする。1 件でも無い文書があれば、そのファイルは手順 3 で解析する
+          3. 残りのファイルを `gate.each` の中で解析する。`contents.read` の内容から SHA を求め直して鍵にし（手順 1 の後に書き換えられた内容を、前の SHA で保存しない）、[内容の解析](id:MOD-422-6#functions[parse_text]) に渡す。`reuse` は、渡された全ての鍵の文書の値と自身の本文を、手順 2 と同じ順でまとめて取得し、本文が揃う文書のみを返却する関数にする
+             - UTF-8 として読めない内容は、`unreadable` の理由のみを持つ解析結果にして保存する
+          4. 本文のファイルの SHA を `contents.body_sha` で求め、`_bodies`、`store.find_bodies` の順に引く。無ければ `contents.read_body` の内容から作り、鍵は内容から求め直した SHA にする
+          5. 新しい解析結果を `_files`・`_documents`・`_bodies` に入れる。ほかのスレッドが先に入れた同じ鍵のものがあれば、そちらを使用する。文書の値は、行の定義のみが違う値を `_contents` から取得し、[内容の共有](id:MOD-422-2#functions[share_content]) で内容を共有してから入れる
+          6. [文書の組み立て](id:MOD-422-6#functions[build_documents]) で文書にする
+          7. 読み込んだ全てのファイルの解析結果と、本文のファイルの本文を、`store.save` に `wait` と `defer` を指定して渡す（保存済みのものは `store.save` が除く）。`defer` が `False` で `timeout` が返却された場合は、`解析結果を保存できない` の警告を 1 行残す
+
+          件数は文書 1 件ごとに、値か本文をファイルから作ったら `parsed`、値か本文を保存先から取得したら `stored`、どちらも保持していたら `shared` に数える（前の条件を優先する）
+        unit_tests:
+          - name: test_parse_reader_read_when_stored
+            case: 正常
+            summary: 保存した解析結果を使用する
+            condition: 1 つ目の `ParseReader` で読み込み、同じ保存先を持つ 2 つ目で読み込む
+            mock: 『YAMLの読み込み』（本物を包んで回数を記録する）
+            expected: 2 つ目の件数が全て `stored` で、文書が 1 つ目と全ての項目で等しい。『YAMLの読み込み』が呼ばれない
+          - name: test_parse_reader_read_when_shared
+            case: 正常
+            summary: 保持している解析結果を共有する
+            condition: 内容が同じ 2 つのフォルダを、1 つ目の結果を保持したまま順に読み込む
+            mock: なし（`tmp_path`）
+            expected: 2 つ目の件数が全て `shared` で、文書の `data` と `body` が同じオブジェクト
+          - name: test_parse_reader_read_when_one_element_changed
+            case: 正常
+            summary: 変わった要素のみを解析した件数にする
+            condition: 本文のファイルを持つ要素 3 件のうち、1 件目の値と、2 件目の本文のファイルを変えたフォルダを読み込む
+            mock: なし（`tmp_path`）
+            expected: '`parsed` が 2、`shared` が 1'
+          - name: test_parse_reader_read_when_document_pruned
+            case: 正常
+            summary: 指す先が無ければ解析し直す
+            condition: 読み込んで保存した後、`parsed_documents` の 1 行を削除し、新しい `ParseReader` で読み込む
+            mock: なし（`tmp_path`）
+            expected: 文書が最初と等しく、削除した行が再び保存される
+          - name: test_parse_reader_read_when_changed_after_sha
+            case: 正常
+            summary: SHA を求めた後の書き換えを、新しい内容の鍵で保存する
+            condition: '`contents.sha` が書き換える前の SHA を返却し、`contents.read` が書き換えた後の内容を返却する'
+            mock: '`FileContents`（偽物）'
+            expected: 文書が書き換えた後の内容で、保存した鍵が書き換えた後の SHA
+          - name: test_parse_reader_read_when_body_missing
+            case: 正常
+            summary: 無い本文のファイルを毎回解析しない
+            condition: 要素 1 件の `body_file` が無いファイルを指すフォルダを、2 回読み込む
+            mock: 『YAMLの読み込み』（本物を包んで回数を記録する）
+            expected: 2 回とも `missing_body_file` が 1 件で、『YAMLの読み込み』は 1 回のみ呼ばれる
+          - name: test_parse_reader_read_when_store_unavailable
+            case: 正常
+            summary: 保存先を使用できなくても読み込む
+            condition: '`path` が `None` の保存先'
+            mock: なし（`tmp_path`）
+            expected: 件数が全て `parsed` で、文書が保存先を使用した場合と等しい
+          - name: test_parse_reader_read_when_own_body_pruned
+            case: 正常
+            summary: 自身の本文のみが無ければ解析し直す
+            condition: 1 ファイル 1 文書のファイルと、本文のファイルを持たない要素 2 件のファイル（`parametrize`）を読み込んで保存した後、`parsed_bodies` の 1 行のみを削除し、新しい `ParseReader` で読み込む
+            mock: なし（`tmp_path`）
+            expected: 文書が全ての項目で最初と等しく、理由が 0 件。`parsed` が 1 以上で、削除した行が再び保存される
+          - name: test_parse_reader_read_when_table_changed
+            case: 正常
+            summary: 行の定義が違っても、内容が同じ値を共有する
+            condition: 同じファイルを、行の定義・`title` のみを変えた定義・`metadata` を変えた定義の順に、前の結果を保持したまま読み込む
+            mock: なし（`tmp_path`）
+            expected: 3 件の鍵が全て違い、`data` が全て同じオブジェクト。`title` のみを変えた定義は `metadata` も同じオブジェクトで、`metadata` を変えた定義は変えた後のメタデータを持つ
+          - name: test_parse_reader_read_when_many_elements
+            case: 正常
+            summary: 保存先の読み取りの回数が、要素の数に比例しない
+            condition: 本文のファイルを持たない要素 3 件と 300 件のファイルを、それぞれ保存した後に 1 件のみを変え、新しい `ParseReader` で読み込む
+            mock: '`ParseDatabase.read`（本物を包んで回数を記録する）'
+            expected: どちらも `parsed` が 1 で残りが `stored`。2 つの読み取りの回数が等しい
+      - name: live_rows
+        title: 保持している行
+        kind: メソッド
+        summary: 保持している解析結果の、保存した行を返却する
+        scope: public
+        thread_safe: true
+        returns:
+          type: dict[Table, set[RowRef]]
+          description: テーブル → 行
+        process: 1. `_files`・`_documents`・`_bodies` の `row` のうち、今の世代のものをテーブルごとに集める
+functions:
+  - name: log_load
+    title: 読み込みの記録
+    kind: 関数
+    summary: 読み込みの 1 回を、件数と一緒にログに残す
+    container: project_index/features/documents/parse_reader.py
+    usecase: 共通
+    role: 記録
+    scope: public
+    thread_safe: true
+    side_effects: ログを書く
+    args:
+      - name: place
+        title: 場所の種類
+        type: Literal['worktree', 'folder', 'revision']
+        required: true
+        passing: positional
+        description: 読み込んだ場所の種類
+      - name: source_id
+        title: 配信元の ID
+        type: str
+        required: true
+        passing: positional
+        description: 読み込んだ配信元
+      - name: path
+        title: 場所
+        type: str
+        required: true
+        passing: positional
+        description: フォルダの絶対パスか、commit の SHA
+      - name: counts
+        title: 件数
+        type: LoadCounts
+        required: true
+        passing: positional
+        description: 取得元ごとの件数
+      - name: seconds
+        title: 秒数
+        type: float
+        required: true
+        passing: positional
+        description: 読み込みにかかった秒数
+      - name: first
+        title: 初回か
+        type: bool
+        required: true
+        passing: keyword
+        description: その場所の初めての読み込みか
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `counts.total()` が 0 で、`first` が `False` なら何もしない
+      2. `文書を読み込んだ` を、[起動](id:IF-15) の制約「解析結果のログの書式」のとおり INFO で残す
+    unit_tests:
+      - name: test_log_load_when_nothing_loaded
+        case: 正常
+        summary: 2 回目以降で新たに読み込んだ文書が無ければ残さない
+        condition: 件数が全て 0 で、`first` が `False`・`True`（`parametrize`）
+        mock: '`caplog`'
+        expected: '`False` は 0 行、`True` は `parsed=0 stored=0 shared=0` の 1 行'
+constants:
+  - name: READ_BATCH
+    title: 1 回に読み込むファイルの数
+    container: project_index/features/documents/parse_reader.py
+    usecase: 共通
+    summary: 保存先からの取得と保存をまとめるファイルの数。裏の検査が、要求の応答中に続けて使用する時間を抑える
+    value: '200'
+  - name: LOAD_WAIT_SEC
+    title: 読み込みと登録がロックを待つ秒数
+    container: project_index/features/documents/parse_reader.py
+    usecase: 共通
+    summary: '[解析結果の登録を待つ上限](id:NFR-1#requirements[解析結果の登録を待つ上限]) の決定値'
+    value: '0.5'
+notes:
+  メモリの共有: |-
+    保持している解析結果は弱参照で引く。
+    文書は `origin` で文書の値と本文を、ファイルのキャッシュとリビジョンのキャッシュは `ReadFile.parsed` を持つため、台帳が単位を破棄すると、ほかに使用していない解析結果も解放される。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ParseReader` | 読み込み・load・共有・WeakValueDictionary | [file_cache.py](id:MOD-356-4)・[revision_cache.py](id:MOD-356-3)（場所ごとの照合と保持）、[台帳](id:MOD-405-1) の文書の共有 | 別途新規作成する。解析の前に鍵で引く処理が、作業ツリーとリビジョンで共通になる。台帳の共有は、文書を作った後に比べるため残す |
+    | `log_load` | ワークツリーを読み込んだ・ログ | [worktree_walks.py](id:MOD-356-5) のログ | 既存を置き換える。対象を全ての場所に広げ、件数を加える |
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:キャッシュ
+  - name: topic:データストア
+  - name: action:読み込み
+  - name: topic:ログ
+  - name: action:記録
+test_files:
+  - tests/unit/project_index/features/documents/test_parse_reader.py

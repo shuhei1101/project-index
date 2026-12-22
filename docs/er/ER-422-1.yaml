@@ -1,0 +1,311 @@
+id: ER-422-1
+visibility: internal
+title: 解析結果の保存先
+lead: 状態のフォルダの `parse-store.sqlite3` のテーブル・カラム・制約を定め、解析結果の保存と検索の SQL を変えるときに参照する。
+er:
+  entities:
+    - name: ファイルの解析結果
+      columns:
+        - type: INTEGER
+          name: id
+          key: PK
+        - type: BLOB
+          name: key
+          key: UK
+    - name: 文書の解析結果
+      columns:
+        - type: INTEGER
+          name: id
+          key: PK
+        - type: BLOB
+          name: key
+          key: UK
+    - name: 文書のバージョン
+      columns:
+        - type: INTEGER
+          name: document_id
+          key: FK
+        - type: BLOB
+          name: body_sha
+    - name: 解析結果の本文
+      columns:
+        - type: INTEGER
+          name: id
+          key: PK
+        - type: BLOB
+          name: content_sha
+          key: UK
+    - name: スキーマの検査結果
+    - name: 形式の番号
+  relations:
+    - from: 文書の解析結果
+      to: 文書のバージョン
+      from_column: id
+      to_column: document_id
+      from_cardinality: '1'
+      to_cardinality: 0..n
+      label: 持つ
+    - from: 解析結果の本文
+      to: 文書のバージョン
+      from_column: content_sha
+      to_column: body_sha
+      from_cardinality: 0..1
+      to_cardinality: 0..n
+      label: SHA で指す
+tables:
+  - name: meta
+    title: 形式の番号
+    source: DATA-422-1#
+    datastore: SQLite
+    summary: 保存の形式・Unicode のデータ・YAML の解析のバージョン
+    primary_key: key
+    scale: 4 行
+    retention: 保存先を再作成するまで
+    deletion: 保存先ごと削除する
+    columns:
+      - name: key
+        title: 名前
+        type: TEXT
+        not_null: true
+        primary_key: true
+        description: 値の名前
+        enum_values: "'format' / 'unicode' / 'ruamel.yaml' / 'ruamel.yaml.clib'"
+      - name: value
+        title: 値
+        type: TEXT
+        not_null: true
+        description: 保存先を作成した時点の値
+        example: 16.0.0
+  - name: parsed_bodies
+    title: 解析結果の本文
+    source: DATA-422-3#
+    datastore: SQLite
+    summary: 内容ごとの本文と照合用の文字列
+    primary_key: id
+    scale: ～数十万
+    deletion: 物理削除
+    columns:
+      - name: id
+        title: 番号
+        type: INTEGER
+        not_null: true
+        primary_key: true
+        auto: 採番
+        description: '`AUTOINCREMENT` で採番し、削除した番号を再利用しない'
+        notes: メモリに残る番号が、後から保存した別の本文を指さないため
+      - name: content_sha
+        title: 内容の SHA
+        source: DATA-422-3#fields[content_sha]
+        type: BLOB
+        length: 20 バイト
+        not_null: true
+        unique: true
+        description: SHA-1 のバイト列
+      - name: text
+        title: 本文
+        source: DATA-422-3#fields[text]
+        type: TEXT
+        description: UTF-8 として読めない内容は `NULL`
+        notes: '`DATA-422-3` の `readable` は、この列が `NULL` でないことで表す'
+      - name: match_text
+        title: 照合用の文字列
+        source: DATA-422-3#fields[match_text]
+        type: TEXT
+        description: '`text` が `NULL` の場合は `NULL`'
+      - name: last_used_at
+        title: 最終使用日時
+        source: DATA-422-3#fields[last_used_at]
+        type: INTEGER
+        not_null: true
+        description: UTC の UNIX 時刻（秒）
+    indexes:
+      - name: parsed_bodies_last_used_at_idx
+        columns: last_used_at
+        kind: 通常
+        notes: 最終使用日時が早い行からの削除で使用する
+  - name: parsed_documents
+    title: 文書の解析結果
+    source: DATA-422-2#
+    datastore: SQLite
+    summary: 文書 1 件の、本文を除く値と照合用の文字列
+    primary_key: id
+    scale: ～数十万
+    deletion: 物理削除
+    columns:
+      - name: id
+        title: 番号
+        type: INTEGER
+        not_null: true
+        primary_key: true
+        auto: 採番
+        description: '`AUTOINCREMENT` で採番し、削除した番号を再利用しない'
+      - name: key
+        title: 鍵
+        source: DATA-422-2#fields[element_hash]
+        type: BLOB
+        length: 32 バイト
+        not_null: true
+        unique: true
+        description: 配信元の ID・ファイルのパス・行の定義のハッシュ・文書の値のハッシュを、長さを付けてつないだ SHA-256
+        notes: 4 つの値は検索にも表示にも使用しないため、個別の列を持たない
+      - name: payload
+        title: 文書の値
+        source: DATA-422-2#fields[data]
+        type: BLOB
+        not_null: true
+        description: '`data`・`metadata`・`body_path`・`own_body_sha` を、型を保つ pickle にしたバイト列'
+        notes: '`document_id` は `metadata` の `id` で表す'
+      - name: match_text
+        title: 照合用の文字列
+        source: DATA-422-2#fields[match_text]
+        type: TEXT
+        not_null: true
+        description: 値の全ての文字列を正規化し、NUL 文字でつないだ文字列
+      - name: last_used_at
+        title: 最終使用日時
+        source: DATA-422-2#fields[last_used_at]
+        type: INTEGER
+        not_null: true
+        description: UTC の UNIX 時刻（秒）
+    indexes:
+      - name: parsed_documents_last_used_at_idx
+        columns: last_used_at
+        kind: 通常
+        notes: 最終使用日時が早い行からの削除で使用する
+  - name: document_versions
+    title: 文書のバージョン
+    source: DATA-422-2#fields[versions[]]
+    datastore: SQLite
+    summary: 本文の内容ごとの文書のバージョン
+    primary_key: (document_id, body_sha)
+    deletion: 物理削除。文書の解析結果と同時に削除する
+    transaction: parsed_documents
+    description: '`WITHOUT ROWID` で作成する。'
+    columns:
+      - name: document_id
+        title: 文書の番号
+        type: INTEGER
+        not_null: true
+        primary_key: true
+        foreign_key:
+          table: parsed_documents.id
+          on_delete: CASCADE
+        description: バージョンを持つ文書
+      - name: body_sha
+        title: 本文の SHA
+        source: DATA-422-2#fields[versions[].body_sha]
+        type: BLOB
+        length: 20 バイト
+        not_null: true
+        primary_key: true
+        description: バージョンを求めた本文
+        notes: 本文は別に削除されるため、外部キーにしない
+      - name: version
+        title: バージョン
+        source: DATA-422-2#fields[versions[].version]
+        type: TEXT
+        not_null: true
+        description: '`search_docs` が返却する値'
+  - name: parsed_files
+    title: ファイルの解析結果
+    source: DATA-422-1#
+    datastore: SQLite
+    summary: ファイル 1 つが持つ文書の並びと、文書にできなかった理由
+    primary_key: id
+    scale: ～数十万
+    deletion: 物理削除
+    columns:
+      - name: id
+        title: 番号
+        type: INTEGER
+        not_null: true
+        primary_key: true
+        auto: 採番
+        description: '`AUTOINCREMENT` で採番し、削除した番号を再利用しない'
+      - name: key
+        title: 鍵
+        source: DATA-422-1#fields[content_sha]
+        type: BLOB
+        length: 32 バイト
+        not_null: true
+        unique: true
+        description: 配信元の ID・ファイルのパス・内容の SHA・行の定義のハッシュを、長さを付けてつないだ SHA-256
+        notes: 4 つの値は検索にも表示にも使用しないため、個別の列を持たない
+      - name: entries
+        title: 文書の並び
+        source: DATA-422-1#fields[entries[]]
+        type: BLOB
+        not_null: true
+        description: （要素の番号, 文書の値のハッシュ）の並びを pickle にしたバイト列
+      - name: problems
+        title: 文書にできなかった理由
+        source: DATA-422-1#fields[problems[]]
+        type: BLOB
+        not_null: true
+        description: 理由の種類・説明・行・列の並びを pickle にしたバイト列
+      - name: last_used_at
+        title: 最終使用日時
+        source: DATA-422-1#fields[last_used_at]
+        type: INTEGER
+        not_null: true
+        description: UTC の UNIX 時刻（秒）
+    indexes:
+      - name: parsed_files_last_used_at_idx
+        columns: last_used_at
+        kind: 通常
+        notes: 最終使用日時が早い行からの削除で使用する
+  - name: schema_checks
+    title: スキーマの検査結果
+    source: DATA-422-4#
+    datastore: SQLite
+    summary: スキーマ自体が JSON Schema として正しいかの検査の結果
+    primary_key: id
+    scale: ～千
+    deletion: 物理削除
+    columns:
+      - name: id
+        title: 番号
+        type: INTEGER
+        not_null: true
+        primary_key: true
+        auto: 採番
+        description: '`AUTOINCREMENT` で採番する'
+      - name: schema_hash
+        title: スキーマの内容のハッシュ
+        source: DATA-422-4#fields[schema_hash]
+        type: BLOB
+        length: 32 バイト
+        not_null: true
+        unique: true
+        description: SHA-256 のバイト列
+      - name: violation
+        title: 違反の説明
+        source: DATA-422-4#fields[violation]
+        type: TEXT
+        description: 正しいスキーマは `NULL`
+      - name: last_used_at
+        title: 最終使用日時
+        source: DATA-422-4#fields[last_used_at]
+        type: INTEGER
+        not_null: true
+        description: UTC の UNIX 時刻（秒）
+    indexes:
+      - name: schema_checks_last_used_at_idx
+        columns: last_used_at
+        kind: 通常
+        notes: 最終使用日時が早い行からの削除で使用する
+refs:
+  - to: DATA-422-1
+    type: references
+    when: 項目の意味・保持・削除の決まりを確認するときに参照する。
+notes:
+  最終使用日時の形式: 削除の順の比較にのみ使用し、利用者に表示しないため、ISO 8601 の文字列ではなく整数にする。
+  pickle の使用: |-
+    値の型（日付・日時・集合）と、アンカーによる値の共有を保つため、JSON ではなく pickle にする。
+    読み込むのは、サーバーが作成した状態のフォルダのファイルのみで、所有者のみが読み書きできる権限（600）で作成する。
+tags:
+  - name: topic:データストア
+    main: true
+  - name: topic:er図
+  - name: topic:sqlite
+  - name: topic:キャッシュ

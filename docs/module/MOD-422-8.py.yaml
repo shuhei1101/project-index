@@ -1,0 +1,407 @@
+id: MOD-422-8
+visibility: internal
+title: 索引のサーバー / 文書のストア / file_contents.py
+lead: 作業ツリーのファイルか commit の blob の、内容の SHA と内容の取得を受け持ち、文書のストアの file_contents.py を修正する際に参照する。
+classes:
+  - name: FileContents
+    title: ファイルの内容
+    container: project_index/features/documents/file_contents.py
+    usecase: 共通
+    role: インターフェース
+    summary: 解析結果の読み込みが使用する、SHA と内容の取得のインターフェース
+    kind: インタフェース
+    description: '`Protocol`。1 回の読み込みごとに作り、同じパスの SHA を使い回す。'
+    properties: []
+    methods:
+      - name: sha
+        title: 内容の SHA
+        kind: メソッド
+        summary: ファイルの内容の SHA を返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス
+        returns:
+          type: str
+          description: Git の blob と同じ計算の SHA-1
+        process: 1. 実装が定める。読めない場合は `OSError` を送出する
+      - name: read
+        title: 内容の読み取り
+        kind: メソッド
+        summary: ファイルの内容をバイト列で返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス
+        returns:
+          type: bytes
+          description: ファイルの内容
+        process: 1. 実装が定める。読めない場合は `OSError` を送出する
+      - name: body_sha
+        title: 本文のファイルの SHA
+        kind: メソッド
+        summary: 本文のファイルの内容の SHA を返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス
+        returns:
+          type: str | None
+          description: 無いファイル・配信元の外を指すファイルは `None`
+        process: 1. 実装が定める
+      - name: read_body
+        title: 本文のファイルの読み取り
+        kind: メソッド
+        summary: 本文のファイルの内容をバイト列で返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス
+        returns:
+          type: bytes | None
+          description: 無いファイル・配信元の外を指すファイルは `None`
+        process: 1. 実装が定める
+  - name: WorktreeContents
+    title: 作業ツリーの内容
+    container: project_index/features/documents/file_contents.py
+    usecase: 共通
+    role: アダプター
+    summary: 作業ツリーのファイルの内容を、Git の索引の SHA を使用して取得する
+    kind: クラス
+    properties:
+      - name: root
+        title: 読むフォルダ
+        type: Path
+        access: 公開
+        description: 配信元の直下に当たるフォルダ
+      - name: _shas
+        title: SHA
+        type: dict[str, str | None]
+        access: 内部 (_)
+        description: パス → 内容の SHA。求めたものを使い回す
+      - name: _use_index
+        title: 索引の使用
+        type: bool
+        access: 内部 (_)
+        description: 初めての SHA の取得で、[変更の無いファイルの SHA](id:MOD-86) を `_shas` に入れるか。読み込むファイルが `GIT_MIN_FILES` 件以上の場合に `True` にする
+      - name: _started_ns
+        title: 読み込みの開始時刻
+        type: int
+        access: 内部 (_)
+        description: 作成した時点の `time.time_ns()`
+      - name: _stamps
+        title: 本文のファイルの記録
+        type: dict[str, tuple[int, int]]
+        access: 内部 (_)
+        description: パス → SHA を求める前に取得した（更新日時, 大きさ）
+    methods:
+      - name: sha
+        title: 内容の SHA
+        kind: メソッド
+        summary: ファイルの内容の SHA を返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス
+        returns:
+          type: str
+          description: Git の blob と同じ計算の SHA-1
+        process: |-
+          1. `_use_index` が `True` で初めての呼び出しなら、`clean_blobs(root)` の結果を `_shas` に入れる
+          2. `_shas` にあれば返却する。無ければ `read` の内容から [内容の SHA](id:MOD-100) を求めて入れる
+        unit_tests:
+          - name: test_worktree_contents_sha
+            case: 正常
+            summary: 変更の無いファイルは読み込まずに SHA を求める
+            condition: commit したファイル・変更したファイル・未追跡のファイル・Git が無視するファイル・シンボリックリンク・`assume-unchanged` を指定して変更したファイル
+            mock: '`read`（本物を包んで呼ばれたパスを記録する）'
+            expected: 全ての SHA が、ファイルの内容（リンクはリンク先の内容）を `git hash-object` で求めた値と一致し、`read` が呼ばれるのは commit したファイル以外
+          - name: test_worktree_contents_sha_when_not_repo
+            case: 正常
+            summary: Git の管理外のフォルダ
+            condition: '`git init` していない一時フォルダのファイル'
+            mock: なし（`tmp_path`）
+            expected: 内容から求めた SHA を返却する
+      - name: read
+        title: 内容の読み取り
+        kind: メソッド
+        summary: ファイルの内容をバイト列で返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス
+        returns:
+          type: bytes
+          description: ファイルの内容
+        process: 1. `root / path` の内容を返却する
+      - name: body_sha
+        title: 本文のファイルの SHA
+        kind: メソッド
+        summary: 本文のファイルの内容の SHA を返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス
+        returns:
+          type: str | None
+          description: 無いファイル・配信元の外を指すファイルは `None`
+        process: |-
+          1. パスの初めての呼び出しで `stat` を取り、（更新日時, 大きさ）を `_stamps` に入れる。`OSError` の場合は (−1, −1) を入れ、SHA を `None` にする
+          2. 状態の変更日時が `_started_ns` − `CHANGE_MARGIN_NS` より前なら、`sha` と同じ手順で求める。索引に無いパスは `read_body` の内容から求め、`None` なら `None` にする
+          3. それ以外は、`_shas` を使用せずに `read_body` の内容から求める（`stat` より後の内容になるため、古い SHA と新しい `stat` の組にならない）
+          4. 2 回目以降の呼び出しは、初めての呼び出しの SHA を返却する
+        unit_tests:
+          - name: test_worktree_contents_body_sha_when_changed_after_index
+            case: 正常
+            summary: 索引の SHA を取得した後の書き換えを反映する
+            condition: commit したファイルの `sha` を呼んで索引の SHA を取得した後、本文のファイルを同じ大きさの別の内容に書き換えて `body_sha` を呼ぶ
+            mock: なし（`tmp_path`）
+            expected: SHA が書き換えた後の内容のもので、`body_stamp` が書き換えた後の更新日時と大きさ
+          - name: test_worktree_contents_body_sha_when_not_changed
+            case: 正常
+            summary: 変わっていない本文のファイルは索引の SHA を使用する
+            condition: commit したファイルの状態の変更日時より `CHANGE_MARGIN_NS` 以上後の `_started_ns` にする
+            mock: '`read_body`（本物を包んで回数を記録する）'
+            expected: SHA が `git hash-object` の結果と一致し、`read_body` が呼ばれない
+      - name: read_body
+        title: 本文のファイルの読み取り
+        kind: メソッド
+        summary: 本文のファイルの内容をバイト列で返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス
+        returns:
+          type: bytes | None
+          description: 無いファイル・配信元の外を指すファイルは `None`
+        process: |-
+          1. シンボリックリンクを解いたパスが `root` の外にあるか、通常のファイルでなければ `None` を返却する
+          2. 内容を返却する。`OSError` の場合は `None` を返却する
+        unit_tests:
+          - name: test_worktree_contents_read_body_when_outside
+            case: 正常
+            summary: 配信元の外を指すリンクを読まない
+            condition: '`root` の外のファイルを指すシンボリックリンク'
+            mock: なし（`tmp_path`）
+            expected: '`None`'
+      - name: body_stamp
+        title: 本文のファイルの記録
+        kind: メソッド
+        summary: '`body_sha` が SHA を求める前に取得した、更新日時と大きさを返却する'
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: '`body_sha` を呼んだパス'
+        returns:
+          type: tuple[int, int]
+          description: （更新日時, 大きさ）。無いファイルは (−1, −1)
+        process: 1. `_stamps` の値を返却する
+  - name: CommitContents
+    title: commit の内容
+    container: project_index/features/documents/file_contents.py
+    usecase: 共通
+    role: アダプター
+    summary: commit の blob の内容を、書き出さずに取得する
+    kind: クラス
+    properties:
+      - name: blobs
+        title: blob の一覧
+        type: Mapping[str, str]
+        access: 公開
+        description: '`repo_root` からのパス → blob の SHA（[リビジョンのキャッシュ](id:MOD-356-3#classes[RevisionCache]) の `_trees`）'
+      - name: prefix
+        title: 配信元の直下
+        type: str
+        access: 公開
+        description: '`repo_root` からの配信元の直下のパス。直下が同じなら空'
+      - name: reader
+        title: blob の読み取り
+        type: BlobReader
+        access: 公開
+        description: 履歴の blob の読み取り
+    methods:
+      - name: sha
+        title: 内容の SHA
+        kind: メソッド
+        summary: ファイルの内容の SHA を返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス
+        returns:
+          type: str
+          description: Git の blob と同じ計算の SHA-1
+        process: 1. `blobs` のパスの SHA を返却する。無ければ `FileNotFoundError` を送出する
+      - name: read
+        title: 内容の読み取り
+        kind: メソッド
+        summary: ファイルの内容をバイト列で返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス
+        returns:
+          type: bytes
+          description: ファイルの内容
+        process: 1. `reader.read_bytes` で blob の内容を返却する。無ければ `FileNotFoundError` を送出する
+      - name: body_sha
+        title: 本文のファイルの SHA
+        kind: メソッド
+        summary: 本文のファイルの内容の SHA を返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス
+        returns:
+          type: str | None
+          description: 無いファイル・配信元の外を指すファイルは `None`
+        process: 1. `blobs` のパスの SHA を返却する。無ければ `None`
+      - name: read_body
+        title: 本文のファイルの読み取り
+        kind: メソッド
+        summary: 本文のファイルの内容をバイト列で返却する
+        scope: public
+        thread_safe: true
+        args:
+          - name: path
+            title: ファイル
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の直下からのパス
+        returns:
+          type: bytes | None
+          description: 無いファイル・配信元の外を指すファイルは `None`
+        process: 1. `reader.read_bytes` で blob の内容を返却する。無ければ `None`
+functions:
+  - name: decode_text
+    title: 文字列への変換
+    kind: 関数
+    summary: ファイルの内容を、改行を LF に統一した文字列にする
+    container: project_index/features/documents/file_contents.py
+    usecase: 共通
+    role: 変換
+    scope: public
+    thread_safe: true
+    args:
+      - name: data
+        title: 内容
+        type: bytes
+        required: true
+        passing: positional
+        description: ファイルの内容
+    returns:
+      type: str
+      description: 改行を LF に統一した文字列
+    process: 1. UTF-8 として読み、`\r\n`・`\r` を `\n` に置き換える（`Path.read_text` と同じ結果にする）
+    exceptions:
+      - name: UnicodeDecodeError
+        condition: UTF-8 として読めない
+    unit_tests:
+      - name: test_decode_text
+        case: 正常
+        summary: 改行を統一する
+        condition: '`a\r\nb\rc\n` のバイト列'
+        mock: なし
+        expected: '`a\nb\nc\n`'
+constants:
+  - name: GIT_MIN_FILES
+    title: 索引を使用するファイルの数
+    container: project_index/features/documents/file_contents.py
+    usecase: 共通
+    summary: これより少ないファイルの SHA は、git を起動せずに内容から求める。git の 2 回の起動（計画書の計測で 0.03〜0.08 秒）より、少ない数のファイルの読み取りが短いため
+    value: '8'
+  - name: CHANGE_MARGIN_NS
+    title: 変更の判定の余裕
+    container: project_index/features/documents/file_contents.py
+    usecase: 共通
+    summary: 読み込みの開始時刻との比較に加える余裕（2 秒）。ファイルの日時の刻み（数ミリ秒）と、`/mnt/c` のファイルの日時を付ける Windows との時刻のずれを含める。余裕の間に変わったファイルは、内容を読み込むのみで結果は変わらない
+    value: '2_000_000_000'
+  - name: MISSING_STAMP
+    title: 無いファイルの照合の値
+    container: project_index/features/documents/file_contents.py
+    usecase: 共通
+    summary: 無いファイルの（更新日時, 大きさ）。作業ツリーのファイルのキャッシュも使用する
+    value: (-1, -1)
+notes:
+  更新日時を先に記録する: |-
+    文書のファイルは、呼び出し元のファイルのキャッシュが `stat` を記録した後に SHA を求める。
+    本文のファイルは、解析するまでパスが分からず、索引の SHA の取得が `stat` より前になるため、`body_sha` が `stat` を記録し、索引の SHA を取得する前から変わっていないファイルに限り索引の SHA を使用する。
+    判定には、利用者が戻すことのできる更新日時ではなく、状態の変更日時（`st_ctime_ns`）を使用する。
+    `/mnt/c` のファイルで、日時を付ける Windows と WSL の時刻のずれが `CHANGE_MARGIN_NS` を超える場合は、読み込み中の編集を検知できない。
+    間に書き換えられた場合は、次の呼び出しの照合で `stat` が変わり、読み直す。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `FileContents` と 2 つの実装 | 読み取り・内容・read・blob・SHA | [revision_cache.py](id:MOD-356-3) の `_documents_from_blob`・`_body_reader`、loader.py の `_body_file` | 既存を移動して分ける。作業ツリーと commit で違うのは内容の取得のみのため、読み込みの処理を 1 つにする |
+    | `decode_text` | decode・UTF-8・改行 | [blob.py](id:MOD-171-1) の `read_text`（改行を変換しない） | 新規作成する。`read_text` は、ファイルの中身の表示とスキーマの読み取りが内容をそのまま使用するため変えない |
+    | `MISSING_STAMP` | 無いファイル・更新日時・-1 | 無し（変更前の [file_cache.py](id:MOD-356-4) は、無い本文のファイルを照合に含めない） | 別途新規作成する。無いファイルを照合に含めるために使用する。file_cache.py も同じ意味で使用するため、公開の定数 1 つにする |
+tags:
+  - name: topic:ファイル
+    main: true
+  - name: tool:git
+  - name: action:読み込み
+  - name: action:取得
+  - name: topic:リビジョン
+test_files:
+  - tests/unit/project_index/features/documents/test_file_contents.py

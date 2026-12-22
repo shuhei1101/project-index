@@ -147,3 +147,6 @@ terms:
     description: '文書の値の最上位のキーごとの値のハッシュ。読み取り API の文書の取得が `itemVersions` で返却し、`expected_version` の辞書に指定すると同じ文書の別の項目の変更と衝突しない'
     aliases:
       - itemVersions
+  - id: parse-store
+    name: 解析結果の保存先
+    description: 文書の解析結果と照合用の文字列を内容ごとに 1 つだけ保存し、ワークツリーと再起動をまたいで再利用する、状態のフォルダの SQLite のファイル。原本ではないため、削除しても再作成できる

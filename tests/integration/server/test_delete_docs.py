@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import TYPE_CHECKING
 
 from project_index.shared.hashing import content_hash, value_hash
 from project_index.shared.narrowing import as_yaml_list
-from tests.conftest import dig, load_yaml
+from tests.conftest import dig, load_yaml, objects
+from tests.integration.server.conftest import loaded_counts, read_parse_store
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
+
+    import pytest
 
     from project_index.shared.json_types import YamlObject
     from tests.integration.server.conftest import DirectCommitSource, ServerEnv, SourceSpec
@@ -780,3 +784,66 @@ def test_error_when_sqlite_kind_deleted(
     assert "notes_db" in result.text
     assert target.exists()
     assert db.read_bytes() == db_before
+
+
+def test_normal_when_parse_result_kept(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    sample_config_text: Callable[..., str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """削除で書き換えた管理用の YAML の解析結果を登録し、同じ文書を持つ別のワークツリーは保存した解析結果から返却する（正常系）。"""
+    # 準備
+    row = (
+        "  - id: notes\n"
+        "    paths: [notes.yaml]\n"
+        "    schema: schemas/sample.schema.yaml\n"
+        "    records: notes\n"
+    )
+    files = sample_file_set(
+        **{
+            "project-index.yaml": sample_config_text(row),
+            "notes.yaml": "notes:\n  - id: n1\n    name: メモ 1\n  - id: n2\n    name: メモ 2\n",
+        }
+    )
+    source = make_source("sample", files)
+    x = add_worktree(source.folder, "x")
+    y = add_worktree(source.folder, "y")
+    env = make_server(source)
+    env.wait_background()
+    arguments = {
+        "cwd": str(source.folder),
+        "filter": {"field": "kind", "op": "eq", "values": ["notes"]},
+        "view": "full",
+        "format": "json",
+    }
+    before = env.call("search_docs", worktree=str(x), **arguments)
+    count = "SELECT count(*) FROM parsed_files"
+    saved = read_parse_store(env.state_dir, count)
+    caplog.set_level(logging.INFO)
+    # 実行
+    result = env.call(
+        "delete_docs",
+        cwd=str(source.folder),
+        worktree=str(x),
+        targets=[
+            {"id": "n1", "expected_version": dig(before.data, "items", 0, "values", "version")}
+        ],
+    )
+    registered = read_parse_store(env.state_dir, count)
+    caplog.clear()
+    in_x = env.call("search_docs", worktree=str(x), **arguments)
+    in_y = env.call("search_docs", worktree=str(y), **arguments)
+    # 検証
+    assert not result.is_error
+    assert dig(result.data, "results", 0, "status") == "deleted"
+    # 書き換えた管理用の YAML の 1 件が、検索の前に登録されている
+    assert (saved, registered) == ([(3,)], [(4,)])
+    assert [item["id"] for item in objects(in_x.data["items"])] == ["n2"]
+    assert loaded_counts(caplog, path=str(x)).parsed == 0
+    assert [item["id"] for item in objects(in_y.data["items"])] == ["n1", "n2"]
+    counts = loaded_counts(caplog, path=str(y))
+    assert counts.rows == 1
+    assert counts.parsed == 0

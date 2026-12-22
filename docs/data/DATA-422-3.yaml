@@ -1,0 +1,185 @@
+id: DATA-422-3
+visibility: internal
+title: '解析結果の本文'
+lead: 文書の本文を内容ごとに 1 件のみ持つデータを定め、本文の保存と、検索の本文の照合に使用する値を変えるときに参照する。
+datastore: SQLite
+fields:
+  - key: content_sha
+    title: 内容の SHA
+    type: string
+    required: true
+    description: 本文の内容の、Git の blob と同じ計算の SHA-1
+    example: ce013625030ba8dba906f756967f9e9ca394464a
+    unique: 全体
+  - key: readable
+    title: 読み取りの可否
+    type: bool
+    required: true
+    description: UTF-8 の文字列として読めるか。読めないファイルを毎回読み込まないために記録する
+  - key: text
+    title: 本文
+    type: string
+    required: false
+    description: 改行を LF に統一した本文。`readable` が `true` の場合のみ持つ
+  - key: match_text
+    title: 照合用の文字列
+    type: string
+    required: false
+    description: 本文に、検索と同じ正規化（NFKC と casefold）をした文字列。`readable` が `true` の場合のみ持つ
+  - key: last_used_at
+    title: 最終使用日時
+    type: datetime
+    required: true
+    description: この本文を最後に使用した日時
+lifecycle:
+  - key: （全体）
+    growth: 内容の異なる本文ごとに 1 件。配信元・パス・ワークツリーが違っても、内容が同じ場合は増えない
+    retention: 容量の上限を超えるまで
+    deletion: 物理削除。容量の上限を超えたら、最終使用日時が早いものから削除する
+usage:
+  - interface: IF-2
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-3
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-4
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-5
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-6
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-7
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-9
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-12
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-13
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-14
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-15
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-24
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-25
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-28
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-31
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-32
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-33
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-38
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+refs:
+  - to: DATA-422-1
+    type: references
+    when: 保存先の共通の決まり（形式の番号・削除）を確認するときに参照する。
+  - to: DATA-422-2
+    type: references
+    when: 本文を指す文書の値を確認するときに参照する。
+notes:
+  照合の範囲: |-
+    照合用の文字列は候補の絞り込みにのみ使用し、該当するかは今の照合の処理が本文から判定する。
+    該当する文書を候補から除くことが無いように、絞り込めない条件では全ての文書を候補に残す。
+tags:
+  - name: topic:本文
+    main: true
+  - name: topic:データストア
+  - name: topic:キャッシュ
+  - name: topic:sqlite
+  - name: topic:文書
+  - name: action:保存
+  - name: action:検索

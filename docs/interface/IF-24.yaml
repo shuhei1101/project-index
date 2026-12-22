@@ -342,6 +342,11 @@ callers:
   - SC-11#scenarios[正常シナリオ（配信元を読み込んだ直後に開く）]
   - SC-11#scenarios[正常シナリオ（裏の書き出しの最中に開く）]
   - SC-4#scenarios[異常シナリオ（裏のリビジョンの書き出しが上限を超える）]
+  - SC-4#scenarios[正常シナリオ（前回の起動で保存した解析結果を再利用する）]
+  - SC-4#scenarios[正常シナリオ（解析結果の保存先の形式が古い）]
+  - SC-4#scenarios[正常シナリオ（解析結果の保存先が破損している）]
+  - SC-4#scenarios[正常シナリオ（解析結果の保存先が大きさの上限を超える）]
+  - SC-4#scenarios[異常シナリオ（解析結果を保存できない）]
 exclusivity: 読み取りだけで排他しない
 request:
   - name: source
@@ -446,7 +451,7 @@ constraints:
   - item: disk の配信元
     constraint: '端末の設定の行が `storage.type: disk` の配信元は、`ref` を無視して登録したフォルダの文書を返し、応答の `ref` を空にする'
   - item: リビジョンの読み込み
-    constraint: commit を状態のフォルダへ書き出さずに、commit のファイルの一覧（`ls-tree`）と、変わったファイルの blob の内容（`cat-file --batch`）から読み込む。同じ commit の 2 回目は、ファイルと文書の行のパターンの照合の結果を使い回す
+    constraint: commit を状態のフォルダへ書き出さずに、commit のファイルの一覧（`ls-tree`）の SHA で [解析結果の保存先](id:DATA-422-1) を検索し、保存先に無いファイルのみ、blob の内容（`cat-file --batch`）から読み込んで解析し、保存先へ保存する。同じ commit の 2 回目は、ファイルと文書の行のパターンの照合の結果を使い回す
     notes: 同じ commit と文書の行の定義の読み込みの結果は、書き出しから読んだか blob から読んだかによらず、文書の取得・語での検索と共有する（文書のストアのリビジョンの読み込みの結果）。種類のスキーマと配信元の設定の取得も、書き出しを使用せずに commit の blob から読む。書き出しの最中でも、文書の一覧はその終了を待たない
   - item: SQLite の表の行
     constraint: '`documents[].sqlite` を持つ行の文書も一覧に含める。`ref` によらず今の `sqlite.file` の行を返却し、`documents[].path` は `sqlite.file` の配信元のフォルダからのパス、`documents[].value` は `columns[]` の列の値にする'

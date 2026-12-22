@@ -20,6 +20,8 @@ GIT_TIMEOUT_SEC = 8
 GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0"}
 GIT_ARCHIVE_TIMEOUT_SEC = 20
 STDERR_TAIL_LINES = 5
+# 索引の通常のファイルのモード（シンボリックリンク・サブモジュールは含まない）
+_FILE_MODES = ("100644", "100755")
 
 
 class GitError(Exception):
@@ -150,3 +152,31 @@ def worktree_heads(repo: Path) -> list[tuple[Path, str]]:
         elif line.startswith("branch refs/heads/") and path is not None:
             heads.append((path, line.removeprefix("branch refs/heads/")))
     return heads
+
+
+def clean_blobs(root: Path) -> dict[str, str]:
+    """フォルダの配下の、索引と内容が同じ追跡済みのファイルの blob の SHA を、`root` からのパスで返却する。
+
+    Git の作業ツリーでないなど一覧を取れないときは空を返却する。
+    """
+    try:
+        listed = run_git(["ls-files", "-s", "-v", "-z"], cwd=root, binary=True)
+        changed = run_git(["diff-files", "--name-only", "--relative", "-z"], cwd=root, binary=True)
+    except GitError, FileNotFoundError, NotADirectoryError:
+        return {}
+    blobs: dict[str, str] = {}
+    for entry in _records(listed):
+        meta, path = entry.split("\t", 1)
+        state, mode, sha, _ = meta.split(" ")
+        # `H`（通常）のほかは、内容の変更を検知しない指定か競合のため、索引の SHA を使用しない
+        if state == "H" and mode in _FILE_MODES:
+            blobs[path] = sha
+    for path in _records(changed):
+        blobs.pop(path, None)
+    return blobs
+
+
+def _records(output: str | bytes) -> list[str]:
+    """`-z` の出力を、ファイルシステムと同じ文字列のパスで分ける。"""
+    text = output if isinstance(output, str) else os.fsdecode(output)
+    return [record for record in text.split("\0") if record]

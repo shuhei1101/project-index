@@ -1,17 +1,12 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING
-
-import pytest
+from typing import TYPE_CHECKING, cast
 
 from project_index.features.documents import loader as loader_module
 from project_index.features.documents.loader import (
     collect_files,
     documents_from_text,
-    lacks_body_file,
-    load_file,
-    resolve_body_path,
 )
 from project_index.features.history.types import FileDates
 from project_index.features.sources.types import DocumentTable
@@ -21,7 +16,9 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from project_index.shared.json_types import YamlObject
+    import pytest
+
+    from project_index.features.documents.types import Document, LoadProblem
 
 
 def test_collect_files(tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]) -> None:
@@ -126,7 +123,17 @@ def test_collect_files_when_files_given(
     assert walked == []
 
 
-def test_load_file_when_yaml(
+def _from_file(
+    root: Path, path: str, table: DocumentTable, **options: object
+) -> tuple[list[Document], list[LoadProblem]]:
+    """`root` のファイルの内容の文字列から文書を組み立てる。"""
+    text = (root / path).read_text(encoding="utf-8")
+    return cast("Callable[..., tuple[list[Document], list[LoadProblem]]]", documents_from_text)(
+        text, root, path, table, **options
+    )
+
+
+def test_documents_from_text_when_yaml(
     tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]
 ) -> None:
     """YAML の 1 ファイル 1 文書（正常系）。"""
@@ -140,7 +147,7 @@ def test_load_file_when_yaml(
         metadata={"name": "title"},
     )
     # 実行
-    documents, problems = load_file(tmp_path, "rules/a.yaml", table, source_id="sample")
+    documents, problems = _from_file(tmp_path, "rules/a.yaml", table, source_id="sample")
     # 検証
     assert problems == []
     assert len(documents) == 1
@@ -150,7 +157,7 @@ def test_load_file_when_yaml(
     assert documents[0].record_index is None
 
 
-def test_load_file_when_records(
+def test_documents_from_text_when_records(
     tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]
 ) -> None:
     """records と body_file（正常系）。"""
@@ -171,7 +178,7 @@ def test_load_file_when_records(
         body_file="path",
     )
     # 実行
-    documents, problems = load_file(tmp_path, "src/files.yaml", table, source_id="sample")
+    documents, problems = _from_file(tmp_path, "src/files.yaml", table, source_id="sample")
     # 検証
     assert problems == []
     assert [doc.id for doc in documents] == ["src/a.py", "src/b.py"]
@@ -299,47 +306,7 @@ def test_documents_from_text_when_first_index(tmp_path: Path) -> None:
     assert [(doc.record_index, doc.id) for doc in documents] == [(5, "index.yaml#5")]
 
 
-@pytest.mark.parametrize(
-    ("data", "expected"),
-    [
-        pytest.param({}, True, id="no_column"),
-        pytest.param({"path": None}, True, id="null"),
-        pytest.param({"path": ""}, True, id="empty"),
-        pytest.param({"path": "a.md"}, False, id="value"),
-        pytest.param({"path": 3}, False, id="not_string"),
-    ],
-)
-def test_lacks_body_file(data: YamlObject, expected: bool) -> None:
-    """列の有無と値（正常系）。"""
-    # 準備
-    column = "path"
-    # 実行
-    result = lacks_body_file(data, column)
-    # 検証
-    assert result is expected
-
-
-@pytest.mark.parametrize(
-    ("value", "expected"),
-    [
-        pytest.param("n1.md", "notes/n1.md", id="same_folder"),
-        pytest.param("../../outside/n3.md", None, id="outside_source"),
-        pytest.param("../a.md", "a.md", id="parent_folder"),
-        pytest.param("", None, id="empty"),
-        pytest.param(1, None, id="not_string"),
-    ],
-)
-def test_resolve_body_path(value: object, expected: str | None) -> None:
-    """管理用の YAML のフォルダから解く（正常系）。"""
-    # 準備
-    path = "notes/index.yaml"
-    # 実行
-    result = resolve_body_path(path, value)
-    # 検証
-    assert result == expected
-
-
-def test_load_file_when_dates(
+def test_documents_from_text_when_dates(
     tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]
 ) -> None:
     """日時の優先順位（正常系）。"""
@@ -361,9 +328,9 @@ def test_load_file_when_dates(
         )
     }
     # 実行
-    doc_a = load_file(tmp_path, "a.yaml", table, source_id="s", dates=dates)[0][0]
-    doc_b = load_file(tmp_path, "b.yaml", table, source_id="s", dates=dates)[0][0]
-    doc_c = load_file(tmp_path, "c.yaml", table, source_id="s", dates=dates)[0][0]
+    doc_a = _from_file(tmp_path, "a.yaml", table, source_id="s", dates=dates)[0][0]
+    doc_b = _from_file(tmp_path, "b.yaml", table, source_id="s", dates=dates)[0][0]
+    doc_c = _from_file(tmp_path, "c.yaml", table, source_id="s", dates=dates)[0][0]
     # 検証
     assert doc_a.created == datetime.fromisoformat("2025-12-01T00:00:00+09:00")
     assert doc_a.updated == datetime.fromisoformat("2025-12-05T00:00:00+09:00")
@@ -373,7 +340,7 @@ def test_load_file_when_dates(
     assert doc_c.updated is None
 
 
-def test_load_file_when_unreadable(
+def test_documents_from_text_when_unreadable(
     tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]
 ) -> None:
     """読めない YAML（異常系）。"""
@@ -381,7 +348,7 @@ def test_load_file_when_unreadable(
     write_files(tmp_path, {"a.yaml": "a: [1\n"})
     table = DocumentTable(id="rules", paths=["*.yaml"], schema_path="schemas/rule.schema.yaml")
     # 実行
-    documents, problems = load_file(tmp_path, "a.yaml", table, source_id="sample")
+    documents, problems = _from_file(tmp_path, "a.yaml", table, source_id="sample")
     # 検証
     assert documents == []
     assert problems[0].reason == "unreadable"
@@ -392,7 +359,7 @@ def test_load_file_when_unreadable(
     assert problems[0].column >= 1
 
 
-def test_load_file_when_missing_body_file(
+def test_documents_from_text_when_missing_body_file(
     tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]
 ) -> None:
     """無い本文のファイル（異常系）。"""
@@ -409,13 +376,13 @@ def test_load_file_when_missing_body_file(
         body_file="path",
     )
     # 実行
-    documents, problems = load_file(tmp_path, "src/files.yaml", table, source_id="sample")
+    documents, problems = _from_file(tmp_path, "src/files.yaml", table, source_id="sample")
     # 検証
     assert documents == []
     assert [problem.reason for problem in problems] == ["missing_body_file"] * 2
 
 
-def test_load_file_when_default_name(
+def test_documents_from_text_when_default_name(
     tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]
 ) -> None:
     """名前の既定（正常系）。"""
@@ -444,16 +411,16 @@ def test_load_file_when_default_name(
         id="items", paths=["list.yaml"], schema_path="schemas/rule.schema.yaml", records="items"
     )
     # 実行
-    rule_docs = load_file(tmp_path, "rules/a.yaml", rules, source_id="sample")[0]
-    src_docs = load_file(tmp_path, "src/files.yaml", src, source_id="sample")[0]
-    item_docs = load_file(tmp_path, "list.yaml", items, source_id="sample")[0]
+    rule_docs = _from_file(tmp_path, "rules/a.yaml", rules, source_id="sample")[0]
+    src_docs = _from_file(tmp_path, "src/files.yaml", src, source_id="sample")[0]
+    item_docs = _from_file(tmp_path, "list.yaml", items, source_id="sample")[0]
     # 検証
     assert [doc.metadata["name"] for doc in rule_docs] == ["a"]
     assert [doc.metadata["name"] for doc in src_docs] == ["a", "部品 B"]
     assert [doc.metadata["name"] for doc in item_docs] == ["list.yaml#0"]
 
 
-def test_load_file_when_same_stem(
+def test_documents_from_text_when_same_stem(
     tmp_path: Path, write_files: Callable[[Path, dict[str, str]], None]
 ) -> None:
     """同じ名前で拡張子の違うファイルが別の ID の文書になる（正常系）。"""
@@ -488,9 +455,9 @@ def test_load_file_when_same_stem(
     )
     # 実行
     documents = [
-        *load_file(tmp_path, "src/files.yaml", src, source_id="sample")[0],
-        *load_file(tmp_path, "docs/files.yaml", docs, source_id="sample")[0],
-        *load_file(tmp_path, "docs/index.yaml", index, source_id="sample")[0],
+        *_from_file(tmp_path, "src/files.yaml", src, source_id="sample")[0],
+        *_from_file(tmp_path, "docs/files.yaml", docs, source_id="sample")[0],
+        *_from_file(tmp_path, "docs/index.yaml", index, source_id="sample")[0],
     ]
     # 検証
     assert [doc.id for doc in documents] == [

@@ -49,6 +49,7 @@ def test_load_terminal_config(tmp_path: Path) -> None:
     assert result.snapshot_retention_days == 7
     assert result.snapshot_keep == 20
     assert result.cache_max_gb == 2
+    assert result.parse_store_max_gb == 5
 
 
 def test_load_terminal_config_when_mdmark_ref_omitted(tmp_path: Path) -> None:
@@ -115,6 +116,29 @@ def test_load_terminal_config_when_cache_limit_invalid(tmp_path: Path) -> None:
     with pytest.raises(TerminalConfigInvalidError) as exc_info:
         load_terminal_config(path, settings=load_settings())
     assert [v.path for v in exc_info.value.violations] == ["cache_max_gb"]
+
+
+def test_load_terminal_config_when_parse_store_limit_set(tmp_path: Path) -> None:
+    """解析結果の保存先の容量の上限を読み込む（正常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "1"\nclone: /tmp/clone\nparse_store_max_gb: 0.5\n', encoding="utf-8")
+    # 実行
+    result = load_terminal_config(path, settings=load_settings())
+    # 検証
+    assert result.parse_store_max_gb == 0.5
+    assert "parse_store_max_gb" not in result.unknown_keys
+
+
+def test_load_terminal_config_when_parse_store_limit_invalid(tmp_path: Path) -> None:
+    """0 以下の容量の上限を断る（異常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "1"\nclone: /tmp/clone\nparse_store_max_gb: 0\n', encoding="utf-8")
+    # 実行・検証
+    with pytest.raises(TerminalConfigInvalidError) as exc_info:
+        load_terminal_config(path, settings=load_settings())
+    assert [v.path for v in exc_info.value.violations] == ["parse_store_max_gb"]
 
 
 def test_load_terminal_config_when_state_dir_env_set(

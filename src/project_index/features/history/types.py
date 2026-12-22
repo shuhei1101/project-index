@@ -8,6 +8,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+# `git ls-tree` のシンボリックリンクのモード
+SYMLINK_MODE = "120000"
+
 
 @dataclass(frozen=True)
 class ResolvedRef:
@@ -75,7 +78,7 @@ class FileDates:
 class TreeEntry:
     """commit の木の 1 つの項目（`git ls-tree -l` の 1 行）。"""
 
-    # `100644`・`100755`・`120000`（シンボリックリンク）・`040000`（フォルダ）など
+    # `100644`・`100755`・`SYMLINK_MODE`・`040000`（フォルダ）など
     mode: str
     kind: Literal["blob", "tree", "commit"]
     sha: str

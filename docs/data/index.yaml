@@ -1,0 +1,10 @@
+summary: 利用者と決めるデータの構造（項目・鍵・保持と削除）
+items:
+  - page: DATA-422-1.yaml
+    summary: 解析結果の保存先の、ファイル 1 つが持つ文書の並びと共通の決まり
+  - page: DATA-422-2.yaml
+    summary: 解析結果の保存先の、文書 1 件の値・バージョン・照合用の文字列
+  - page: DATA-422-3.yaml
+    summary: 解析結果の保存先の、内容ごとの本文と照合用の文字列
+  - page: DATA-422-4.yaml
+    summary: 解析結果の保存先の、スキーマ自体の検査の結果

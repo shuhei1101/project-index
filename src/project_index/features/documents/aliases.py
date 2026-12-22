@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import functools
-import unicodedata
 from importlib import resources
 from typing import TYPE_CHECKING, cast
 
@@ -14,6 +13,7 @@ from project_index.features.documents.types import (
     MatchWord,
 )
 from project_index.shared.errors import Violation
+from project_index.shared.match_text import normalize_text
 from project_index.shared.narrowing import as_optional_str, as_yaml_object, is_dict, is_list
 from project_index.shared.yaml_io import load_yaml
 
@@ -176,12 +176,7 @@ def match_words(entries: Sequence[AliasEntry]) -> list[MatchWord]:
     return words
 
 
-def _normalize(text: str) -> str:
-    """条件の比較と同じ正規化（NFKC と `casefold`）。"""
-    return unicodedata.normalize("NFKC", text).casefold()
-
-
 def term_ids(entries: Sequence[AliasEntry], term: str) -> set[str]:
     """`name` か `aliases` が用語に一致するエイリアスの文書の ID を返す。"""
-    target = _normalize(term)
-    return {word.id for word in match_words(entries) if _normalize(word.word) == target}
+    target = normalize_text(term)
+    return {word.id for word in match_words(entries) if normalize_text(word.word) == target}

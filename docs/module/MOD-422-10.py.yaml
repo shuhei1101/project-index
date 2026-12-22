@@ -1,0 +1,444 @@
+id: MOD-422-10
+visibility: internal
+title: 索引のサーバー / 文書のストア / parse_rows.py
+lead: 解析結果の保存先の、行の値の作成・復元と、行の追加・取得・更新・削除の SQL を受け持ち、文書のストアの parse_rows.py を修正する際に参照する。
+data_models:
+  - name: RowInsert
+    title: 保存する行
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: DTO
+    summary: 保存する 1 件と、書き込みの前に作った行の値
+    description: '`dataclass(frozen=True, slots=True)`。'
+    properties:
+      - name: item
+        title: 保存する解析結果
+        type: ParsedBody | ParsedDocument | ParsedFile
+        access: 公開
+        description: 本文・文書の値・ファイルのどれか
+      - name: table
+        title: テーブル
+        type: Table
+        access: 公開
+        description: 保存するテーブル
+      - name: columns
+        title: 列
+        type: tuple[str, ...]
+        access: 公開
+        description: 列の名前。先頭は一意の列
+      - name: values
+        title: 値
+        type: tuple[object, ...]
+        access: 公開
+        description: 列の順の値
+      - name: versions
+        title: バージョン
+        type: tuple[tuple[str, str], ...]
+        access: 公開
+        default: ()
+        description: 文書の値の（本文の SHA, バージョン）
+functions:
+  - name: load_entries
+    title: 文書の並びの復元
+    kind: 関数
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: 変換
+    summary: 保存した文書の並びを値に戻す
+    scope: public
+    thread_safe: true
+    args:
+      - name: data
+        title: 列の値
+        type: bytes
+        required: true
+        passing: positional
+        description: '`parsed_files.entries`'
+    returns:
+      type: tuple[tuple[int | None, str], ...]
+      description: （要素の番号, 文書の値のハッシュ）の並び
+    process: 1. pickle を値に戻す
+  - name: load_problems
+    title: 理由の復元
+    kind: 関数
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: 変換
+    summary: 保存した、文書にできなかった理由を値に戻す
+    scope: public
+    thread_safe: true
+    args:
+      - name: path
+        title: ファイルのパス
+        type: str
+        required: true
+        passing: positional
+        description: 鍵のパス。行には保存しない
+      - name: data
+        title: 列の値
+        type: bytes
+        required: true
+        passing: positional
+        description: '`parsed_files.problems`'
+    returns:
+      type: tuple[LoadProblem, ...]
+      description: 理由の並び
+    process: 1. pickle を値に戻し、`path` を付けて理由にする
+  - name: load_payload
+    title: 文書の値の復元
+    kind: 関数
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: 変換
+    summary: 保存した文書の値を戻す
+    scope: public
+    thread_safe: true
+    args:
+      - name: data
+        title: 列の値
+        type: bytes
+        required: true
+        passing: positional
+        description: '`parsed_documents.payload`'
+    returns:
+      type: tuple[YamlObject, YamlObject, str | None, str | None]
+      description: 内容・メタデータ・本文のファイルのパス・自身の本文の SHA
+    process: 1. pickle を値に戻す
+  - name: load_text
+    title: 本文の復元
+    kind: 関数
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: 変換
+    summary: 保存した本文のバイト列を文字列にする
+    scope: public
+    thread_safe: true
+    args:
+      - name: data
+        title: 列の値
+        type: bytes | None
+        required: true
+        passing: positional
+        description: '`parsed_bodies.text`'
+    returns:
+      type: str | None
+      description: 本文。`NULL` の行は `None`
+    process: 1. UTF-8 の文字列にする
+  - name: is_saved
+    title: 保存済みの判定
+    kind: 関数
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: 判定
+    summary: 解析結果を今の世代に保存したかを返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: item
+        title: 解析結果
+        type: ParsedBody | ParsedDocument | ParsedFile
+        required: true
+        passing: positional
+        description: 確認する解析結果
+      - name: generation
+        title: 世代
+        type: int
+        required: true
+        passing: positional
+        description: 保存先の今の世代
+    returns:
+      type: bool
+      description: '`row` があり、世代が同じなら `True`'
+    process: 1. `row` の有無と世代を確認する
+  - name: unsaved_parts
+    title: 保存していない本文と文書の値
+    kind: 関数
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: 絞り込み
+    summary: ファイルと本文から、保存していない本文と文書の値を保存する順に並べる
+    scope: public
+    thread_safe: true
+    args:
+      - name: files
+        title: ファイルの解析結果
+        type: Sequence[ParsedFile]
+        required: true
+        passing: positional
+        description: 保存する解析結果
+      - name: bodies
+        title: 本文のファイルの本文
+        type: Sequence[ParsedBody]
+        required: true
+        passing: positional
+        description: 文書が指す本文のファイルの本文
+      - name: generation
+        title: 世代
+        type: int
+        required: true
+        passing: positional
+        description: 保存先の今の世代
+    returns:
+      type: list[ParsedBody | ParsedDocument]
+      description: 本文、文書の値の順。同じオブジェクトは 1 回のみ
+    process: 1. 今の世代に保存していない本文と文書の値、`saved_versions` に無いバージョンを持つ文書の値を集める
+  - name: to_insert
+    title: 行の値の作成
+    kind: 関数
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: 変換
+    summary: 保存する 1 件の行の値を作る
+    scope: public
+    thread_safe: true
+    args:
+      - name: item
+        title: 解析結果
+        type: ParsedBody | ParsedDocument | ParsedFile
+        required: true
+        passing: positional
+        description: 保存する 1 件
+    returns:
+      type: RowInsert
+      description: テーブル・列・値
+    process: 1. 種類ごとに、[解析結果の保存先](id:ER-422-1) の列の値を作る。照合用の文字列は [正規化](id:MOD-422-1) する
+  - name: insert_row
+    title: 行の追加
+    kind: 関数
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: 保存
+    summary: 1 件とそのバージョンを保存し、行の番号を返却する
+    scope: public
+    side_effects: 保存先に行を追加する
+    args:
+      - name: connection
+        title: 接続
+        type: sqlite3.Connection
+        required: true
+        passing: positional
+        description: 書き込みのトランザクションを始めた接続
+      - name: insert
+        title: 保存する行
+        type: RowInsert
+        required: true
+        passing: positional
+        description: 『行の値の作成』の結果
+      - name: now
+        title: 今の日時
+        type: int
+        required: true
+        passing: positional
+        description: 最終使用日時にする UNIX 時刻
+    returns:
+      type: int
+      description: 行の番号。同じ鍵の行が既にあれば、値を変えずにその番号
+    process: |-
+      1. 行を追加し、同じ鍵の行があれば番号を取得する
+      2. バージョンを、同じ本文のものが無い場合に限り追加する
+  - name: delete_rows
+    title: 行の削除
+    kind: 関数
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: 削除
+    summary: 世代が同じ行を削除する
+    scope: public
+    side_effects: 保存先の行を削除する
+    args:
+      - name: connection
+        title: 接続
+        type: sqlite3.Connection
+        required: true
+        passing: positional
+        description: 書き込みのトランザクションを始めた接続
+      - name: table
+        title: テーブル
+        type: Table
+        required: true
+        passing: positional
+        description: 削除するテーブル
+      - name: rows
+        title: 行
+        type: Iterable[RowRef]
+        required: true
+        passing: positional
+        description: 削除する行
+      - name: generation
+        title: 世代
+        type: int
+        required: true
+        passing: positional
+        description: 接続の世代
+    returns:
+      type: None
+      description: なし
+    process: 1. 世代が同じ行の番号を `json_each` で指定して削除する
+  - name: touch_rows
+    title: 最終使用日時の書き換え
+    kind: 関数
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: 更新
+    summary: 世代が同じ行のうち、指定の日時より前の行を今の日時にする
+    scope: public
+    side_effects: 保存先の行を書き換える
+    args:
+      - name: connection
+        title: 接続
+        type: sqlite3.Connection
+        required: true
+        passing: positional
+        description: 書き込みのトランザクションを始めた接続
+      - name: table
+        title: テーブル
+        type: Table
+        required: true
+        passing: positional
+        description: 更新するテーブル
+      - name: rows
+        title: 行
+        type: Iterable[RowRef]
+        required: true
+        passing: positional
+        description: 更新する行
+      - name: before
+        title: 更新する範囲
+        type: int
+        required: true
+        passing: positional
+        description: この UNIX 時刻より前の行のみを更新する
+      - name: generation
+        title: 世代
+        type: int
+        required: true
+        passing: positional
+        description: 接続の世代
+    returns:
+      type: None
+      description: なし
+    process: 1. 世代が同じ行の番号を `json_each` で指定して更新する
+  - name: oldest_rows
+    title: 使用していない行の取得
+    kind: 関数
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: 読み取り
+    summary: 全てのテーブルから、最終使用日時が早い順に行と大きさを取得する
+    scope: public
+    args:
+      - name: connection
+        title: 接続
+        type: sqlite3.Connection
+        required: true
+        passing: positional
+        description: 読み取りの接続
+      - name: limit
+        title: 件数
+        type: int
+        required: true
+        passing: positional
+        description: 取得する行の数の上限
+    returns:
+      type: list[tuple[Table, int, int]]
+      description: （テーブル, 番号, 文字列とバイト列の列の大きさの和）
+    process: 1. テーブルごとに `limit` 件を取得し、合わせて最終使用日時の順に並べて、先頭の `limit` 件を返却する
+  - name: select_versions
+    title: バージョンの取得
+    kind: 関数
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: 読み取り
+    summary: 文書の行ごとのバージョンを取得する
+    scope: public
+    args:
+      - name: connection
+        title: 接続
+        type: sqlite3.Connection
+        required: true
+        passing: positional
+        description: 読み取りの接続
+      - name: rows
+        title: 行
+        type: Iterable[RowRef]
+        required: true
+        passing: positional
+        description: 文書の行
+      - name: generation
+        title: 世代
+        type: int
+        required: true
+        passing: positional
+        description: 接続の世代
+    returns:
+      type: dict[RowRef, dict[str, str]]
+      description: 文書の行 → 本文の SHA → バージョン
+    process: 1. 世代が同じ行の番号を `json_each` で指定して取得する
+  - name: select_unmatched
+    title: 単語を含まない行の取得
+    kind: 関数
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    role: 照合
+    summary: 世代が同じ行のうち、照合用の文字列に単語を含まない行を取得する
+    scope: public
+    args:
+      - name: connection
+        title: 接続
+        type: sqlite3.Connection
+        required: true
+        passing: positional
+        description: 読み取りの接続
+      - name: table
+        title: テーブル
+        type: Table
+        required: true
+        passing: positional
+        description: '`parsed_documents` か `parsed_bodies`'
+      - name: rows
+        title: 行
+        type: Iterable[RowRef]
+        required: true
+        passing: positional
+        description: 照合する行
+      - name: word
+        title: 単語
+        type: str
+        required: true
+        passing: positional
+        description: 正規化した単語
+      - name: generation
+        title: 世代
+        type: int
+        required: true
+        passing: positional
+        description: 接続の世代
+    returns:
+      type: set[RowRef]
+      description: 単語を含まないと確認した行。削除された行と世代が違う行は含まない
+    process: 1. `instr(match_text, 単語) = 0` の行を取得する
+constants:
+  - name: TABLES
+    title: テーブルの並び
+    container: project_index/features/documents/parse_rows.py
+    usecase: 共通
+    summary: 最終使用日時を持つ、保存先の全てのテーブル
+    value: get_args(Table)
+notes:
+  配置: '[parse_store.py](id:MOD-422-4) を 400 行未満に保つため、接続を受け取る SQL と、行の値の作成・復元を分ける'
+  単体テスト: このファイルの関数は [解析結果の保存先](id:MOD-422-4#classes[ParseStore]) の部品で、解析結果の保存先の単体テスト（`tests/unit/project_index/features/documents/test_parse_store.py`）で確認する
+  再利用と新規作成の判定: |-
+    `flowchart-reuse-choice` で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `is_saved`・`unsaved_parts`・`insert_row`・`delete_rows`・`touch_rows`・`oldest_rows`・`select_versions`・`select_unmatched`・`TABLES` | 保存・行の追加・削除・INSERT・DELETE | 設計の時点で [parse_store.py](id:MOD-422-4) が持っていた処理、[会話の記録](id:MOD-59#classes[SeenStore]) の SQL（テーブルと削除の条件が違う） | 既存を移動する。parse_store.py を 400 行未満に保つため、接続を受け取る SQL のみを分ける。会話の記録とは、テーブルも世代の扱いも違う |
+    | `load_entries`・`load_problems`・`load_payload`・`load_text`・`to_insert` | 復元・変換・pickle・行の値 | parse_store.py の『行の復元』（失敗した行の記録を含む） | 既存を移動する。値の変換のみを分け、失敗の記録は parse_store.py に残す |
+    | `RowInsert` | 行・保存する値・insert | parse_store.py の `StoredFile`・`StoredDocument`（復元した値） | 別途新規作成する。保存する前の列の値を持ち、復元した値とは向きと項目が違う。書き込みのロックを持つ間に、正規化と pickle の変換をしないために使用する |
+tags:
+  - name: topic:データストア
+    main: true
+  - name: topic:sqlite
+  - name: action:保存
+  - name: action:取得
+  - name: action:変換

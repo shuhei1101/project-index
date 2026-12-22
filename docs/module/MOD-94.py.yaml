@@ -394,7 +394,7 @@ functions:
     process: |-
       1. `request.ref` がある場合、何もしない
       2. 文書の MCP の実行スロット（`handlers.slots.run_docs`） で、ワークツリーの設定を再読み込みせずに（`reload_worktree=False`）場所を解く。`SearchRequest` は権限と作業場所の『読む場所の解決』を `source`・`worktree`・`cwd`・`outside_scope` で、`WriteRequest`・`DeleteRequest` は『書く場所の解決』を `source`・`worktree`・`cwd` で呼ぶ。場所を解けない（`ProjectIndexError`）、場所が 1 つでない、または `worktree` が `None` なら何もしない（解けないときは、サービスが同じ解決で同じエラーを返す）
-      3. `loads` にそのワークツリーの終わっていないタスクが無ければ、次を 文書の MCP の実行スロット（`handlers.slots.run_docs`） で行うタスクを作って入れ、終わったら `loads` から除くコールバックを付ける。タスクの中は要求の記録の範囲（`handlers.slots.request("worktree_load", sources=[場所の配信元の ID])`）に入り、時間切れで呼び出し元が先に返っても、読み込みの記録を別の 1 行で残す
+      3. `loads` にそのワークツリーの終わっていないタスクが無ければ、次を 文書の MCP の実行スロット（`handlers.slots.run_docs`） で行うタスクを作って入れ、終わったら `loads` から除くコールバックを付ける。タスクの中は要求の記録の範囲（`handlers.slots.request("worktree_load", sources=[場所の配信元の ID])`）に入り、時間切れで呼び出し元が先に返っても、読み込みの記録を別の 1 行で残す。続けて裏の処理の関所の応答中（`handlers.gate.foreground()`）に入り、読み込みの間は、起動時の設定の読み込みのうち要求が待っていない行と、裏の検査を休ませる
          - 手順 2 と同じ解決を、ワークツリーの設定を再読み込みして（`reload_worktree=True`）呼び直す（設定が変わっていなければ配信元の『作業場所の配信元の読み込み』のキャッシュで返る）
          - 文書のストア.ワークツリーを読み込んだかが `False` なら、解き直した場所で文書のストア.文書を集める（`load`）を呼ぶ
       4. `async with asyncio.timeout(handlers.terminal.worktree_load_wait_sec)` の中でタスクを `asyncio.shield` で包んで await する
@@ -444,6 +444,12 @@ functions:
         condition: '`worktree_load_wait_sec=1`、読む場所の解決が `reload_worktree=True` のときだけ外から合図するまで終わらない。ワークツリー x を指す `SearchRequest`'
         mock: 権限と作業場所の『読む場所の解決』（`reload_worktree` を記録する偽物）、文書のストア（`has_worktree` が `False`）
         expected: 上限の 1 秒で `WorktreeLoadingError` を送り、解決が `reload_worktree=False`・`True` の順に呼ばれる
+      - name: test_ensure_worktree_when_foreground
+        case: 正常
+        summary: 読み込みの間は要求の応答中になる
+        condition: 読み込んでいないワークツリー x を指す要求
+        mock: 文書のストア（`load` が呼ばれた時点の `handlers.gate.active` を記録する偽物）
+        expected: 記録した `active` が `True` で、終了後は `False`
 refs:
   - to: IF-2
     type: requires

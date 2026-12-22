@@ -13,10 +13,10 @@ diagrams:
     diagram: |-
       classDiagram
         direction TD
-        ファイルの読み込み ..> メタデータの解決
+        内容の解析 ..> メタデータの解決
         メタデータの解決 ..> 項目の取得
         メタデータのずれの確かめ ..> metadataの列の欠け
-        class ファイルの読み込み {
+        class 内容の解析 {
           <<function>>
         }
         class メタデータの解決 {
@@ -31,7 +31,7 @@ diagrams:
         class metadataの列の欠け {
           <<function>>
         }
-        click ファイルの読み込み href "id:MOD-27#functions[load_file]"
+        click 内容の解析 href "id:MOD-422-6#functions[parse_text]"
         click 項目の取得 href "id:MOD-356-10#functions[get_field]"
         click メタデータのずれの確かめ href "id:MOD-356-2#functions[check_sync]"
 constants:

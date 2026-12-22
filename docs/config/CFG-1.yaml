@@ -13,7 +13,7 @@ tags:
   - name: topic:ナビゲーション
 files:
   - file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    manages: 端末の設定（配信元の一覧と権限（直コミットを呼べる作業場所と、作業場所を持たない書き込みの API から直コミットできる種類と配信元の設定の直コミットの許可・書き込みの API が衝突したときに実行するスクリプト `sources[].direct_commit` を含む）・`state_dir`・`log_dir`・`log_level`・`port`・`bind`・`seen_retention_days`・`snapshot_max_gb`・`snapshot_retention_days`・`snapshot_keep`・`cache_max_gb`・`script_timeout_sec`・`write_deadline_sec`・`worktree_load_wait_sec`・`mdmark_ref`）
+    manages: 端末の設定（配信元の一覧と権限（直コミットを呼べる作業場所と、作業場所を持たない書き込みの API から直コミットできる種類と配信元の設定の直コミットの許可・書き込みの API が衝突したときに実行するスクリプト `sources[].direct_commit` を含む）・`state_dir`・`log_dir`・`log_level`・`port`・`bind`・`seen_retention_days`・`snapshot_max_gb`・`snapshot_retention_days`・`snapshot_keep`・`cache_max_gb`・`parse_store_max_gb`・`script_timeout_sec`・`write_deadline_sec`・`worktree_load_wait_sec`・`mdmark_ref`）
     notes: git 管理外。場所は環境変数 `PROJECT_INDEX_CONFIG` で上書きする。型は [端末の設定の型](id:MOD-67) の `TerminalConfig`
   - file: project-index.yaml
     manages: 配信元の設定（文書の範囲・種類・参照するブランチ・検査と変換と生成のスクリプト・`nav`・`decisions`・`github`・直コミットを許可する種類・配信元の設定の直コミットの許可・コミットするブランチ `direct_commit`・読み取り専用で配信する SQLite の表 `documents[].sqlite`）
@@ -25,7 +25,7 @@ files:
     manages: YAML でない文書（ソースコードなど）のメタデータを 1 ファイル 1 行で持つ管理用の YAML
     notes: '配信元の設定の `records: files`・`body_file: path` の行で指す。配置場所と名前は自由で、ローカル運用では `files.local.yaml` にする'
 notes:
-  状態のフォルダ: 会話記録の SQLite・リビジョンの書き出し・変換の結果は `${XDG_STATE_HOME:-~/.local/state}/project-index` に配置する。場所は環境変数 `PROJECT_INDEX_STATE_DIR`、無ければ端末の設定のキー `state_dir` で上書きする
+  状態のフォルダ: 会話記録の SQLite・解析結果の保存先（[ファイルの解析結果](id:DATA-422-1)）・リビジョンの書き出し・変換の結果は `${XDG_STATE_HOME:-~/.local/state}/project-index` に配置する。場所は環境変数 `PROJECT_INDEX_STATE_DIR`、無ければ端末の設定のキー `state_dir` で上書きする
   待ち受けのポート: 環境変数 `PROJECT_INDEX_PORT` を優先し、無ければ端末の設定のキー `port`（既定 8786）。プラグインの `.mcp.json` も同じ環境変数を参照する。SessionStart・PostToolUse のフックは同じ順（`PROJECT_INDEX_PORT` → 端末の設定の `port` → 既定）で接続先のポートを決める
   設定の読み込み: 環境変数（`PROJECT_INDEX_CONFIG`・`PROJECT_INDEX_PORT`・`PROJECT_INDEX_STATE_DIR`・`PROJECT_INDEX_LOG_LEVEL`・`PROJECT_INDEX_PROMPTS_DIR`・`XDG_CONFIG_HOME`・`XDG_STATE_HOME`）と端末の設定は、pydantic-settings の [設定](id:MOD-347-2#data_models[Settings]) で環境変数 → 端末の設定 → 既定の順に重ねて読み込む。環境変数で上書きできるキーの既定値は Settings のフィールドだけに持ち、端末の設定だけのキーの既定値は [端末の設定の型](id:MOD-67#data_models[TerminalConfig]) のフィールドに持つ
   ログ: ロガーから出力するログは 1 行 1 JSON（`ts`・`level`・`name`・`msg`、`extra` の項目、例外の `exc`）で、標準エラーと `{log_dir}/project-index.log` へ出力する。出力するレベルの下限は `PROJECT_INDEX_LOG_LEVEL`、無ければ端末の設定の `log_level`（既定 `INFO`）
@@ -1205,3 +1205,24 @@ settings:
     description: '`project-index checkpoint` が記録する確認の時点。Git の配信元は `commit` と `reviewed`、Git 管理外は `checked_at` を持つ'
     reload: immediate
     visibility: user
+    refs:
+      - to: NFR-1
+        item: requirements[キャッシュのメモリの上限]
+        type: references
+        when: 既定値の根拠と、上限を超えたときの扱いを確認する際に参照する。
+  - key: parse_store_max_gb
+    title: 解析結果の保存先の容量の上限
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: float
+    required: false
+    default: '5'
+    allowed: 0 より大きい数
+    description: '`{state_dir}/parse-store.sqlite3` の大きさの上限（GB。1 GB = 1024^3 バイト。`-wal` のファイルを含む）。超えたら、最後に使用した日時が早い解析結果から上限以下になるまで削除し、空いた領域をディスクに返却する。削除した解析結果は、次に使用するときに再び解析する'
+    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `parse_store_max_gb` の違反にする
+    reload: restart
+    visibility: user
+    refs:
+      - to: NFR-1
+        item: requirements[解析結果の保存先の容量の上限]
+        type: references
+        when: 既定値の根拠と、上限を超えたときの扱いを確認する際に参照する。

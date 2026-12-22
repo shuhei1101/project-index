@@ -12,8 +12,10 @@ if TYPE_CHECKING:
 
 # 要求の応答中に、裏の検査と書き出しが合わせて使用する時間の割合の上限
 BACKGROUND_SHARE = 0.1
+# 要求が待ち始めたかを、排他を待つ間と休む間に確認する間隔の秒数
+URGENT_POLL_SEC = 0.05
 
-__all__ = ["BACKGROUND_SHARE", "BackgroundGate"]
+__all__ = ["BACKGROUND_SHARE", "URGENT_POLL_SEC", "BackgroundGate"]
 
 
 class BackgroundGate:
@@ -72,13 +74,20 @@ class BackgroundGate:
             self._local.background -= 1
 
     @contextlib.contextmanager
-    def unit(self) -> Generator[None]:
-        """裏の処理の 1 件を他の裏の処理と重ならずに実行し、応答中なら 1 件の後に休む。"""
+    def unit(self, *, urgent: Callable[[], bool] | None = None) -> Generator[None]:
+        """裏の処理の 1 件を他の裏の処理と重ならずに実行し、応答中なら 1 件の後に休む。
+
+        `urgent` が真になったら（要求が結果を待ち始めたら）、排他も休みも待たずに進める。
+        """
         # 要求のスレッド: 何もせずに処理だけを実行する
         if not self.in_background:
             yield
             return
-        with self._turn:
+        # 排他を待つ間に急ぐことになった: ほかの裏の処理と重ねて実行し、休まない
+        if not self._acquire_turn(urgent):
+            yield
+            return
+        try:
             depth = getattr(self._local, "units", 0)
             self._local.units = depth + 1
             started = self.clock()
@@ -89,17 +98,37 @@ class BackgroundGate:
             # 入れ子の一番外の 1 件で、応答中の要求があれば、使用した時間の割合が上限になるまで休む
             if depth == 0 and self.active:
                 elapsed = self.clock() - started
-                self.sleep(elapsed * (1 - BACKGROUND_SHARE) / BACKGROUND_SHARE)
+                self._rest(elapsed * (1 - BACKGROUND_SHARE) / BACKGROUND_SHARE, urgent)
+        finally:
+            self._turn.release()
 
     @contextlib.contextmanager
-    def yield_unit(self) -> Generator[None]:
+    def yield_unit(self, *, urgent: Callable[[], bool] | None = None) -> Generator[None]:
         """応答中だけ、裏の処理の 1 件を他の裏の処理と重ならずに実行して休む。応答中でなければ排他を取らずに実行する。"""
         # 応答中でない裏の処理のスレッド: 他の裏の処理と重なって進める
         if self.in_background and not self.active:
             yield
             return
-        with self.unit():
+        with self.unit(urgent=urgent):
             yield
+
+    def _acquire_turn(self, urgent: Callable[[], bool] | None) -> bool:
+        """裏の処理の排他を取る（待つ間に `urgent` が真になったら、取らずに `False`）。"""
+        if urgent is None:
+            return self._turn.acquire()
+        while not self._turn.acquire(timeout=URGENT_POLL_SEC):
+            if urgent():
+                return False
+        return True
+
+    def _rest(self, seconds: float, urgent: Callable[[], bool] | None) -> None:
+        """1 件の後に休む（`urgent` があれば、真になるか応答中の要求が無くなった時点で終える）。"""
+        if urgent is None:
+            self.sleep(seconds)
+            return
+        while seconds > 0 and self.active and not urgent():
+            self.sleep(min(seconds, URGENT_POLL_SEC))
+            seconds -= URGENT_POLL_SEC
 
     def each[T](self, items: Iterable[T]) -> Iterator[T]:
         """要素 1 つごとに、取り出しと呼び出し側の 1 回分の処理を裏の処理の 1 件にする。"""

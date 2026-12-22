@@ -10,12 +10,14 @@ from jsonschema import Draft202012Validator
 from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.types import ExcludedRow
 from project_index.features.sources import config_check as config_check_module
+from project_index.features.sources import row_check as row_check_module
 from project_index.features.sources.config_check import (
     ConfigViolations,
     check_source_config,
     excluded_rows,
     validate_source_config,
 )
+from project_index.features.sources.row_check import seed_schema_results, take_schema_results
 from project_index.features.sources.types import (
     SourceConfig,
 )
@@ -23,7 +25,7 @@ from project_index.shared.errors import Violation
 from project_index.shared.narrowing import as_yaml_list
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from project_index.shared.json_types import YamlObject, YamlValue
 
@@ -785,3 +787,81 @@ def test_validate_source_config_when_sqlite_invalid(
     )
     # 検証
     assert [v.path for v in result] == [path]
+
+
+@pytest.fixture
+def fresh_checks(monkeypatch: pytest.MonkeyPatch) -> list[object]:
+    """スキーマの検査の結果を空にし、`check_schema` に渡されたスキーマの並びを返す。"""
+    monkeypatch.setattr(row_check_module, "_checked", {})
+    monkeypatch.setattr(row_check_module, "_unsaved", {})
+    calls: list[object] = []
+    real = Draft202012Validator.check_schema
+
+    def recording(schema: object) -> None:
+        calls.append(schema)
+        real(cast("Mapping[str, object]", schema))
+
+    monkeypatch.setattr(Draft202012Validator, "check_schema", recording)
+    return calls
+
+
+def _violations(root: Path, *schemas: str) -> list[Violation]:
+    """スキーマのファイルごとに 1 行を持つ設定を検証し、違反を返す。"""
+    rows: list[YamlValue] = [
+        {"id": f"row-{index}", "paths": [f"docs/{index}/*.yaml"], "schema": schema}
+        for index, schema in enumerate(schemas)
+    ]
+    return validate_source_config(
+        _config_value(documents=rows), root=root, exclusion_check=search_exclude_violations
+    )
+
+
+def _forget(monkeypatch: pytest.MonkeyPatch) -> None:
+    """プロセスが保持しているスキーマの検査の結果を忘れさせる。"""
+    monkeypatch.setattr(row_check_module, "_checked", {})
+
+
+def test_seed_schema_results(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    fresh_checks: list[object],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """取り込んだスキーマは検査しない（正常系）。"""
+    # 準備
+    write_files(tmp_path, {"broken.schema.yaml": "type: 3\n", "ok.schema.yaml": "type: object\n"})
+    first = _violations(tmp_path, "broken.schema.yaml")
+    results = take_schema_results()
+    _forget(monkeypatch)
+    fresh_checks.clear()
+    # 実行
+    seed_schema_results(results)
+    second = _violations(tmp_path, "broken.schema.yaml", "ok.schema.yaml")
+    # 検証
+    assert len(first) == 1
+    assert second == first
+    assert fresh_checks == [{"type": "object"}]
+
+
+def test_seed_schema_results_when_quoted(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    fresh_checks: list[object],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """型のみが違うスキーマに前の結果を使用しない（正常系）。"""
+    # 準備
+    write_files(
+        tmp_path,
+        {"date.schema.yaml": "title: 2026-01-02\n", "text.schema.yaml": "title: '2026-01-02'\n"},
+    )
+    before = _violations(tmp_path, "date.schema.yaml")
+    results = take_schema_results()
+    _forget(monkeypatch)
+    # 実行
+    seed_schema_results(results)
+    after = _violations(tmp_path, "text.schema.yaml")
+    # 検証
+    assert len(before) == 1
+    assert after == []
+    assert len(fresh_checks) == 2

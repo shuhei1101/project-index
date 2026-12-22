@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Literal, assert_never
 
 from project_index.features.search.fields import NO_COLUMNS, as_datetime, field_values
 from project_index.features.search.types import Condition, Group
+from project_index.shared.match_text import normalize_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -35,11 +36,6 @@ type ValueOp = Literal[
     "lte",
 ]
 RELATIVE_DAYS = re.compile(r"^(?P<sign>[+-])(?P<days>\d+)d$")
-
-
-def normalize(text: str) -> str:
-    """NFKC と `casefold` をした文字列にする。"""
-    return unicodedata.normalize("NFKC", text).casefold()
 
 
 def compile_regex(value: str, *, case_sensitive: bool) -> re.Pattern[str]:
@@ -175,7 +171,7 @@ def _test_compare(
 
 def _folded(condition: Condition, values: list[object], expected: str) -> tuple[list[str], str]:
     """文書の値と比べる値を、条件の大文字小文字の扱いでそろえる。"""
-    fold: Callable[[str], str] = _same if condition.case_sensitive else normalize
+    fold: Callable[[str], str] = _same if condition.case_sensitive else normalize_text
     return [fold(_text(value)) for value in values], fold(expected)
 
 
@@ -265,6 +261,6 @@ def match_filter(
 def match_words(document: Document, words: Sequence[str]) -> bool:
     """空白で区切った語を全て含む文書かを判定する。"""
     haystack = "\n".join(
-        normalize(_text(value)) for value in [*field_values(document, "*"), document.id]
+        normalize_text(_text(value)) for value in [*field_values(document, "*"), document.id]
     )
     return all(word in haystack for word in words)
