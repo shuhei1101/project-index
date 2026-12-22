@@ -1,0 +1,6 @@
+前提確認: ok
+稼働中のプロセス: pid 31575・起動した commit b8af89087b8be2ce47b767747ac5a0cb6a0a2657
+クローンの HEAD: b8af89087b8be2ce47b767747ac5a0cb6a0a2657
+リモートの develop: b8af89087b8be2ce47b767747ac5a0cb6a0a2657
+稼働中のプロセスが更新前か: ok（更新済み）
+索引のサーバーの更新と再起動: skipped

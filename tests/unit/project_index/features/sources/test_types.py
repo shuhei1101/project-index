@@ -95,6 +95,29 @@ def test_document_table_excludes_when_path_pattern() -> None:
     assert by_name is True
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        pytest.param("docs//pr/a.md", id="double-slash"),
+        pytest.param("./docs/pr/a.md", id="leading-dot"),
+        pytest.param("docs/README.md/", id="trailing-slash"),
+    ],
+)
+def test_document_table_excludes_when_not_normalized(path: str) -> None:
+    """正規化されていないパス（正常系）。"""
+    # 準備
+    table = DocumentTable(
+        id="notes",
+        paths=["docs/**/*"],
+        schema_path="schemas/rule.schema.yaml",
+        exclude=["docs/pr/**", "README.md"],
+    )
+    # 実行
+    result = table.excludes(path)
+    # 検証
+    assert result is True
+
+
 def test_document_table_column() -> None:
     """記載した列名と記載していないキー（正常系）。"""
     # 準備
@@ -149,6 +172,47 @@ def test_document_table_matches_when_outside_paths() -> None:
     result = table.matches("src/a.md")
     # 検証
     assert result is False
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        pytest.param("docs//a.md", id="double-slash"),
+        pytest.param("./docs/a.md", id="leading-dot"),
+        pytest.param("docs/a.md/", id="trailing-slash"),
+    ],
+)
+def test_document_table_matches_when_not_normalized(path: str) -> None:
+    """正規化されていないパス（正常系）。"""
+    # 準備
+    table = DocumentTable(
+        id="notes",
+        paths=["docs/*.md"],
+        schema_path="schemas/rule.schema.yaml",
+    )
+    # 実行
+    result = table.matches(path)
+    # 検証
+    assert result is True
+
+
+def test_document_table_path_matcher_when_paths_replaced() -> None:
+    """`model_copy` で差し替えた `paths` で照合する（正常系）。"""
+    # 準備
+    table = DocumentTable(
+        id="notes",
+        paths=["docs/*.md"],
+        schema_path="schemas/rule.schema.yaml",
+    )
+    # 実行
+    before = table.path_matcher.matches("docs/a.md")
+    replaced = table.model_copy(update={"paths": ["src/*.py"]})
+    old_path = replaced.path_matcher.matches("docs/a.md")
+    new_path = replaced.path_matcher.matches("src/a.py")
+    # 検証
+    assert before is True
+    assert old_path is False
+    assert new_path is True
 
 
 @pytest.mark.parametrize(
