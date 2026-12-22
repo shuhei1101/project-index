@@ -383,12 +383,3 @@ functions:
         expected: '`["d.py", "dist2/b.js"]`（名前が `dist` で始まる別のフォルダは数える）'
         exception: '-'
 visibility: internal
-notes:
-  再利用と新規作成の判定: |-
-    <!-- table: {"kind": "data"} -->
-
-    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
-    | --- | --- | --- | --- |
-    | `_Common` | `TypedDict`・`common: dict[str, Any]`・共通の引数 | このファイルの `common`（`dict[str, Any]` の辞書）と、文書の MCP / docs.py の `_WaitTarget`（別の引数の `TypedDict`） | 既存を置き換える: 値の型が異なる引数を 1 つの辞書で指定するため、`dict` の注釈では値の型を `Any` 以外で表せない。キーごとに型を持つ `TypedDict` にする |
-
-    <!-- /table -->
