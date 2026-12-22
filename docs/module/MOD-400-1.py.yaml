@@ -226,4 +226,5 @@ notes:
     | --- | --- | --- | --- |
     | `merge_ref_siblings`・`merge_schemas` | merge・combine・allOf・マージ・合わせ | 配信元の merge.py の `merge_configs`（設定の YAML のマージ）、書き込みの apply.py の `_merge`（文書の値の上書き） | 別途新規作成する。候補は後の値で上書きし、検査の合否を維持する合わせ方と意味が異なる |
     | `find_property_schema`・`find_keyword_schema` | properties・items・additionalProperties・項目のスキーマ | 文書のストアの ref_paths.py の `_property_schema`、schema.py の `records_item_schema` の取り出し | 既存を広げる。`allOf` の要素からの取得を共通に移し、2 つのファイルから使用する |
+    | `_as_dict`・`_as_list`（値を辞書・配列に絞り込む内部の関数） | as_dict・as_list・as_yaml・is_dict | 共通の narrowing.py の `as_yaml_object`・`as_yaml_list`、schema_check.py の `_as_list` | 別途新規作成する。スキーマは `is_dict` で `dict[object, object]` に絞り込んで扱い、候補が返却する `YamlObject`・`list[str]` と型が異なる |
     | `CHECK_KEYWORDS`・`UNEVALUATED_KEYWORDS` | keyword・検査のキー・unevaluated | 検索の fields.py の `COMPOSITION_KEYS`、書き込みの op_create.py の `_COMPOSING_KEYWORDS` | 別途新規作成する。候補は合成のキーのみを持ち、意味が異なる |
