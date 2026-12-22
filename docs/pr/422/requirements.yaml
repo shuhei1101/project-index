@@ -115,11 +115,15 @@ docs:
   - page: docs/guide/文書のMCP.md
     new: false
     change: WorktreeLoadingError の説明を、変更後の発生の条件に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:14:02.018331+00:00'
   - page: docs/guide/配信元を配信する.md
     new: false
     change: 稼働中の記録の説明に、保存した結果の削除・再作成の行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:14:02.018331+00:00'
   - page: project-index.yaml
     new: false
     change: データの設計書を配信する種類の行を追加する
