@@ -1,0 +1,93 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 既存の単位の破棄（drop_unit）を使用し、未検証の技術に依存しないため対象外。事象は develop のコードで再現済み
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 利用者の流れを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作と結果を変えず、シナリオの記述が変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 保存するデータの構造を変えないため対象外（変換の結果はキャッシュのファイルで、設計書を持たない）
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: インターフェース定義設計
+    status: todo
+    note: IF-32・IF-33・IF-34 の再読み込みの範囲の制約と、IF-15 の default_ref が進んだ場合の制約に、ほかの配信元の読み込み済みの内容を残すことと結合テストを追加する。入出力は変えない
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェントと MCP サーバーの構成を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えないため対象外（精度評価をするか）
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばないため対象外（画面設計要否）
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:19.421787+00:00'
+  - process: モジュール構成設計
+    status: todo
+    note: 'MOD-263・MOD-405-4・MOD-29・MOD-356-8・MOD-75・MOD-17・MOD-109 など。変換の結果の保存先と組み込みの配信元の扱いを決め、PR #422 の設計と突き合わせる'
+  - process: ドキュメント修正
+    status: done
+    note: docs/pr/files.yml
+    updated_by: planner
+    updated_at: '2026-12-22T14:31:40.939744+00:00'
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo
