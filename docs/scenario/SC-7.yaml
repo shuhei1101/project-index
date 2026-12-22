@@ -1455,6 +1455,82 @@ scenarios:
       - 本文のファイルを持たない要素の `id` は `{管理用の YAML のパス}#{0 から始まる要素の番号}`、本文のファイルを指す要素の `id` は本文のファイルのパスになる
       - 次の `search_docs` が、結果と同じ ID で追加した文書を返却する
     test: test_normal_when_create_records_without_id_key
+  - name: 正常シナリオ（作った直後のワークツリーに書き込む）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。`cwd` はテストが引数に入れる）
+      - name: 読み込み済みのワークツリー
+        description: sample の `.claude/worktrees/x`。`search_docs` が応答し、文書 1 の `version` を持っている状態
+      - name: 作った直後のワークツリー
+        description: x と同じ commit から `git worktree add` で作った sample の `.claude/worktrees/y`
+        notes: '`search_docs` で一度も指定していない。文書 1 の内容は x と同じため、`version` も同じ'
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`worktree` にワークツリー y のパスを指定する'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（作った直後のワークツリーに書き込む）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+        participant WT as ワークツリー y
+        participant PS as 解析結果の保存先
+
+        A->>M: write_docs(worktree: y, operations: update 文書 1・expected_version・set)
+        M->>PS: ワークツリー y の文書の解析結果を取得する
+        M->>M: 変更後の文書を検査する
+        M->>WT: 文書 1 を書き込む
+        M->>PS: 変更後の文書 1 の解析結果を登録する
+        M-->>A: 新しい version と差分
+        A->>M: search_docs(worktree: y, filter: id が文書 1, view: full)
+        M-->>A: 書き込んだ値と新しい version
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`write_docs` の結果が `applied: true` で、読み込み中のエラーを返却しない'
+      - ログのワークツリー y の読み込みの記録で、解析した文書が 0 件である
+      - 次の `search_docs` が、書き込んだ値と新しい `version` を返却する
+      - ワークツリー x の文書 1 は変わらない
+    test: test_normal_when_new_worktree_written
+  - name: 正常シナリオ（書き込んだ文書の解析結果を保存できない）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: ロック中の保存先
+        description: テストが別の接続で解析結果の保存先の書き込みのロックを取得し、`write_docs` の応答まで保持する
+        notes: ロックは `write_docs` の応答の後に解放する
+      - name: project-index
+        description: 正常シナリオと同じ sample を配信している project-index
+        notes: '`worktree` にワークツリー x のパスを指定する'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（書き込んだ文書の解析結果を保存できない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+        participant WT as ワークツリー x
+        participant PS as 解析結果の保存先
+
+        A->>M: write_docs(worktree: x, operations: update 文書 1・expected_version・set)
+        M->>WT: 文書 1 を書き込む
+        M->>PS: 解析結果の登録に失敗する
+        M->>M: 警告のログに理由を記録する
+        M-->>A: 新しい version と差分
+        A->>M: search_docs(worktree: x, filter: id が文書 1, view: full)
+        M->>WT: 変更した文書 1 を解析する
+        M-->>A: 書き込んだ値と新しい version
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`write_docs` の結果が `applied: true` で、書き込みの期限の内に応答する'
+      - ワークツリー x の文書 1 の YAML が `set` の値になる
+      - 警告のログに、解析結果を保存できなかった理由が記載される
+      - 次の `search_docs` が、書き込んだ値と新しい `version` を返却する
+    test: test_normal_when_parse_result_not_saved
 lead: エージェントが文書の MCP で、作業ツリーの YAML の文書を検査に合格させてから作成・修正・削除するシナリオを定め、書き込みの流れを変えるときに参照する。
 tags:
   - name: topic:文書
@@ -1467,6 +1543,7 @@ tags:
   - name: action:置換
   - name: action:検査
   - name: topic:id
+  - name: topic:キャッシュ
 primary_actor: エージェント（Claude Code）
 stakeholders:
   - name: エージェント（Claude Code）

@@ -44,7 +44,46 @@ scenarios:
       - '`restart` が非機能要件『文書の MCP の応答の上限』の内に応答し、再起動の後に `127.0.0.1` のポートを再び待ち受ける'
       - 再起動の後の `status` が `sample` を配信していることを返却する
     test: test_normal_when_docs_mcp_clogged
-success_guarantee: 起動し直した project-index が同じポートで待ち受け、配信元を配信している。
+  - name: 正常シナリオ（再起動の直後に検索・書き込みする）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: サンプルの配信元
+        description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリと、そのワークツリー（`.claude/worktrees/x`）
+        notes: id `sample`。`scope.read`・`scope.write` は sample のフォルダ
+      - name: 読み込み済みのワークツリー
+        description: 再起動の前に、ワークツリー x を指定した `search_docs` が応答した状態
+      - name: 端末の設定
+        description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
+        notes: '`sources` に sample の 1 行'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（再起動の直後に検索・書き込みする）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        actor A as エージェント
+        participant AD as 管理の MCP
+        participant DD as project-index
+        participant PS as 解析結果の保存先
+
+        U->>AD: restart
+        AD-->>U: 再起動すること
+        AD->>DD: 再起動する
+        A->>DD: search_docs(worktree: x)
+        DD->>PS: ワークツリー x の文書の解析結果を取得する
+        DD-->>A: ワークツリー x の文書
+        A->>DD: write_docs(worktree: x, operations: update 文書 1・expected_version・set)
+        DD-->>A: 新しい version と差分
+      ```
+
+      <!-- /map -->
+    expected:
+      - 待ち受けを再開した後の最初の `search_docs` が、読み込み中のエラーを返却せず、再起動の前と同じ文書を同じ並び順で返却する
+      - ログのワークツリー x の読み込みの記録で、解析した文書が 0 件である
+      - '続けて呼んだ `write_docs` が `applied: true` を返却する'
+    test: test_normal_when_used_right_after_restart
+success_guarantee: 起動し直した project-index が同じポートで待ち受け、配信元を配信している。再起動の前に保存した解析結果を再利用し、直後の検索と書き込みが読み込み中のエラーにならない。
 minimal_guarantee: 文書の MCP の処理が詰まっていても、管理の MCP の `status`・`restart` は応答する。
 frequency: 文書の MCP が応答しなくなったとき
 priority: 高
@@ -61,3 +100,4 @@ tags:
   - name: topic:サーバー
     main: true
   - name: action:起動
+  - name: topic:キャッシュ
