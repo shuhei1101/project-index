@@ -2674,3 +2674,9 @@ files:
   tags:
   - topic:pr
   - pr:419
+- path: 425/README.md
+  name: 'PR #425 目次と概要'
+  description: 'PR #425「nav の auto に folder_depth を追加し、mdmark v0.16.0 へ追従し、モジュール構成を別名の照合から除外する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:425

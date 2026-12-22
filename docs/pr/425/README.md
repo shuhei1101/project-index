@@ -1,0 +1,1 @@
+# nav の auto に folder_depth を追加し、mdmark v0.16.0 へ追従し、モジュール構成を別名の照合から除外する
