@@ -201,11 +201,11 @@ class WriteSession:
         )
 
     def restore(self, snapshot: Snapshot) -> None:
-        """操作の前の状態へ戻す。"""
-        self.docs = snapshot.docs
+        """操作の前の状態へ戻す（控えは変えず、同じ控えへ何度でも戻せる）。"""
+        self.docs = dict(snapshot.docs)
         self.file_ids = _ids_by_file(self.docs)
-        self.pending = snapshot.pending
-        self.bodies = snapshot.bodies
+        self.pending = dict(snapshot.pending)
+        self.bodies = dict(snapshot.bodies)
         self.markdown_stopped = snapshot.markdown_stopped
 
     def write_pending(self) -> list[Path]:
