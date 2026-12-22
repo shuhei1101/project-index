@@ -1,4 +1,4 @@
-lint 層の全件実行のコマンドを、検査ごとに分けて並列に実行した（commit 8d93a004 の内容）
+lint 層の全件実行のコマンドを、検査ごとに分けて並列に実行した（commit 9843e014）
 $ uv run ruff check . ; uv run ruff format --check .
 All checks passed!
 ruff check rc=0
@@ -2013,10 +2013,13 @@ tests/integration/server/test_checkpoint.py
 
 tests/integration/server/test_commit_documents.py
     _body 0  ✅  PASSED  
+    _changed_files 0  ✅  PASSED  
     _conflict_branches 0  ✅  PASSED  
     _conflicting_body 0  ✅  PASSED  
     _git_state 0  ✅  PASSED  
+    _json 0  ✅  PASSED  
     _replace_content_body 0  ✅  PASSED  
+    _replaced_text 0  ✅  PASSED  
     _source_config_body 0  ✅  PASSED  
     _version 0  ✅  PASSED  
     _worktrees 0  ✅  PASSED  
@@ -2034,16 +2037,22 @@ tests/integration/server/test_commit_documents.py
     test_normal_when_dry_run 0  ✅  PASSED  
     test_normal_when_item_versions 0  ✅  PASSED  
     test_normal_when_source_config_written 0  ✅  PASSED  
+    _creates 1  ✅  PASSED  
     _openapi_violations 1  ✅  PASSED  
+    _replaces 1  ✅  PASSED  
     test_error_when_source_config_protected_key_changed 1  ✅  PASSED  
     test_error_when_sqlite_kind_included 1  ✅  PASSED  
     test_normal_when_conflict_kept_in_branch 1  ✅  PASSED  
     test_normal_when_replace_content 1  ✅  PASSED  
     test_error_when_body_not_allowed 2  ✅  PASSED  
     test_error_when_disallowed_kind_rewritten 2  ✅  PASSED  
+    test_error_when_too_many_operations 2  ✅  PASSED  
     test_error_when_validation_failed 2  ✅  PASSED  
+    test_error_when_bulk_push_rejected 3  ✅  PASSED  
+    test_error_when_bulk_validation_failed 3  ✅  PASSED  
     test_error_when_replace_content_unparseable 3  ✅  PASSED  
     test_normal 3  ✅  PASSED  
+    test_normal_when_bulk_written 7  ✅  PASSED  
 
 tests/integration/server/test_delete_docs.py
     _referenced_files 0  ✅  PASSED  
