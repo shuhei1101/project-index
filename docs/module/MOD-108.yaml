@@ -6,6 +6,7 @@ tags:
     main: true
   - name: topic:型ヒント
   - name: tool:basedpyright
+  - name: action:照合
 diagrams:
   - name: 全体
     diagram: |-
