@@ -162,6 +162,41 @@ def test_parse_reader_read_when_one_element_changed(
     assert [document.body for document in _documents(second)] == ["# X\n", "# Y2\n", "# Z\n"]
 
 
+def test_parse_reader_read_when_many_elements(
+    source_root: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_parse_store: Callable[..., ParseStore],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """保存先の読み取りの回数が、要素の数に比例しない（正常系）。"""
+    # 準備
+    calls: list[int] = []
+    real = ParseDatabase.read
+
+    def recording[T](
+        self: ParseDatabase, run: Callable[[sqlite3.Connection, int], T], default: T
+    ) -> T:
+        calls.append(1)
+        return real(self, run, default)
+
+    store = make_parse_store()
+    monkeypatch.setattr(ParseDatabase, "read", recording)
+    reads: list[int] = []
+    # 実行
+    for count in (3, 300):
+        items = [f"- id: a{count}-{index}\n" for index in range(count)]
+        write_files(source_root, {"items.yaml": "items:\n" + "".join(items)})
+        _read(ParseReader(store, BackgroundGate()), source_root, ITEMS_ITEM)
+        items[0] = f"- id: changed-{count}\n"
+        write_files(source_root, {"items.yaml": "items:\n" + "".join(items)})
+        calls.clear()
+        _, counts = _read(ParseReader(store, BackgroundGate()), source_root, ITEMS_ITEM)
+        reads.append(len(calls))
+        assert counts == LoadCounts(parsed=1, stored=count - 1)
+    # 検証
+    assert reads[1] == reads[0]
+
+
 def _delete_one(store: ParseStore, table: str) -> None:
     """テーブルの最も早い番号の行を 1 件削除する。"""
 

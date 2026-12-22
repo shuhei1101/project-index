@@ -6,12 +6,12 @@ import threading
 from contextlib import closing
 from typing import TYPE_CHECKING
 
+from project_index.features.documents import parse_store as parse_store_module
+from project_index.features.documents import parse_upkeep as parse_upkeep_module
 from project_index.features.documents.parse_database import ParseDatabase, WaitBudget
 from project_index.features.documents.parse_store import ParseStore
 from project_index.features.documents.parse_upkeep import ParseUpkeep
 from project_index.features.documents.parsed import ParsedBody
-
-from project_index.features.documents import parse_upkeep as parse_upkeep_module
 from project_index.shared.hashing import blob_sha
 from tests.unit.project_index.features.documents.conftest import count_rows
 
@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     import pytest
+
     from project_index.features.documents.parsed import ParsedFile, RowRef, Table
 
 
@@ -152,6 +153,30 @@ def test_parse_upkeep_run_once_when_reopened(
     assert path.is_file()
     assert result == "done"
     assert count_rows(store, "parsed_files") == 1
+
+
+def test_parse_upkeep_run_once_when_schema_results_not_saved(
+    tmp_path: Path, make_parse_store: Callable[..., ParseStore], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """保存できなかったスキーマの検査結果を、次の間隔で保存する（正常系）。"""
+    # 準備
+    monkeypatch.setattr(parse_store_module, "UPKEEP_WAIT_SEC", 0.01)
+    store = make_parse_store()
+    taken: list[dict[str, str | None]] = [{"0a": None}, {"0b": "違反"}]
+    upkeep = ParseUpkeep(
+        store, 100_000_000, live_rows=dict, take_schema_results=lambda: taken.pop(0)
+    )
+    path = tmp_path / "parse-store.sqlite3"
+    with closing(sqlite3.connect(path, isolation_level=None)) as writer:
+        writer.execute("BEGIN IMMEDIATE")
+        upkeep.run_once()
+        writer.execute("ROLLBACK")
+    during = store.schema_results()
+    # 実行
+    upkeep.run_once()
+    # 検証
+    assert during == {}
+    assert store.schema_results() == {"0a": None, "0b": "違反"}
 
 
 def test_parse_upkeep_run_once_when_shrink_incomplete(

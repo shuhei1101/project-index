@@ -4,6 +4,8 @@ from datetime import datetime
 from typing import TYPE_CHECKING, cast
 
 import pytest
+
+from project_index.features.documents import parse_build as parse_build_module
 from project_index.features.documents.parse_build import (
     build_documents,
     lacks_body_file,
@@ -13,8 +15,6 @@ from project_index.features.documents.parse_build import (
     with_dates,
 )
 from project_index.features.documents.parsed import ParsedBody, ParsedFileKey
-
-from project_index.features.documents import parse_build as parse_build_module
 from project_index.features.history.types import FileDates
 from project_index.shared.hashing import blob_sha, content_hash, value_hash
 from tests.unit.project_index.features.documents.conftest import ITEMS, NOTES, RULES
@@ -27,7 +27,6 @@ if TYPE_CHECKING:
         ParsedDocumentKey,
         ParsedFile,
     )
-
     from project_index.features.documents.types import Document
     from project_index.features.sources.types import DocumentTable
     from project_index.shared.json_types import YamlObject
@@ -61,7 +60,7 @@ def test_parse_text_when_element_reused(
     key = ParsedFileKey(source_id="sample", path="items.yaml", content_sha="s", table_hash="items")
     values: dict[ParsedDocumentKey, ParsedDocument] = {known.key: known}
     # 実行
-    result = parse_text(text, key, ITEMS, reuse=values.get)
+    result = parse_text(text, key, ITEMS, reuse=lambda _keys: values)
     # 検証
     assert result.entries[0].document is known
     assert [entry.document.data["id"] for entry in result.entries] == ["a", "b"]
@@ -85,7 +84,7 @@ def test_build_documents_when_index_moved(make_parsed: Callable[..., ParsedFile]
     known = before.entries[0].document
     values = {known.key: known}
     key = ParsedFileKey(source_id="sample", path="items.yaml", content_sha="s", table_hash="items")
-    after = parse_text("items:\n- x: 0\n- x: 1\n", key, ITEMS, reuse=values.get)
+    after = parse_text("items:\n- x: 0\n- x: 1\n", key, ITEMS, reuse=lambda _keys: values)
     # 実行
     documents, problems = build_documents(after, ITEMS, _no_body)
     # 検証
