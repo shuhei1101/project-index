@@ -366,7 +366,10 @@ def test_render_steps() -> None:
     from guide_markdown import render_steps
 
     # 準備
-    steps = [{"body": "見本を入れる。\n\n```bash\nuv sync\n```"}, {"body": "見本を開く。"}]
+    steps: list[dict[object, object]] = [
+        {"body": "見本を入れる。\n\n```bash\nuv sync\n```"},
+        {"body": "見本を開く。"},
+    ]
     # 実行
     result = render_steps(steps)
     # 検証
@@ -392,7 +395,7 @@ def test_render_steps_when_ten() -> None:
     from guide_markdown import render_steps
 
     # 準備
-    steps = [{"body": "1 行目\n2 行目"}] * 10
+    steps: list[dict[object, object]] = [{"body": "1 行目\n2 行目"}] * 10
     # 実行
     result = render_steps(steps)
     # 検証
@@ -404,7 +407,7 @@ def test_render_steps_when_body_missing() -> None:
     from guide_markdown import GuideDocumentError, render_steps
 
     # 準備
-    steps = [{"body": "見本を入れる。"}, {"title": "本文の無い手順"}]
+    steps: list[dict[object, object]] = [{"body": "見本を入れる。"}, {"title": "本文の無い手順"}]
     # 実行・検証
     with pytest.raises(GuideDocumentError, match="2"):
         render_steps(steps)
@@ -418,7 +421,10 @@ def test_render_table() -> None:
     from guide_markdown import render_table
 
     # 準備
-    rows = [{"description": "端末に入っている", "item": "uv"}, {"item": "クローン"}]
+    rows: list[dict[object, object]] = [
+        {"description": "端末に入っている", "item": "uv"},
+        {"item": "クローン"},
+    ]
     # 実行
     result = render_table(rows, {"item": "項目", "description": "説明"})
     # 検証
@@ -441,7 +447,7 @@ def test_render_table_when_escaped() -> None:
     from guide_markdown import render_table
 
     # 準備
-    rows = [{"item": "a|b", "description": "1 行目\n2 行目\n"}]
+    rows: list[dict[object, object]] = [{"item": "a|b", "description": "1 行目\n2 行目\n"}]
     # 実行
     result = render_table(rows, {"item": "項目", "description": "説明"})
     # 検証

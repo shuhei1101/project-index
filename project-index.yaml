@@ -864,6 +864,9 @@ nav:
         - group: エージェントフロー
           items:
             - auto: {document: agent_flow}
+        - group: 判定フローチャート
+          items:
+            - auto: {document: flowchart}
         - group: 外部ライブラリ
           items:
             - auto: {document: library}
