@@ -12,7 +12,7 @@ idempotent: false
 side_effects: 通知したパスを `session_id`（と `agent_id`）の通知済みの記録に追加する。応答の前に接続が切断された要求のパスは追加しない
 callers:
   - IF-36#flows[正常系]
-exclusivity: 通知済みの記録の読み書きは 1 つのロックで行う
+exclusivity: 通知済みの記録の読み書きは 1 つのロックで行う。並行する要求が同じパスを判定した場合は、先に記録した要求のみが通知する
 request:
   - name: session_id
     type: str
@@ -352,6 +352,64 @@ flows:
     expected:
       - 200 で、`notices` が文書 1 の `update_row` の 1 件
     test: test_normal_when_judge_exited
+  - name: 正常系（判定が失敗した）
+    summary: 判定の途中で子プロセスが終了したか、判定で例外が出たパスは通知せず、次の要求で通知する
+    setup:
+      - name: Mock
+        description: 判定の子プロセスでの 1 回目の判定を、途中でプロセスを終了するものと、例外を出すものに順に差し替える
+      - name: 配信元
+        description: 正常系と同じ `sample`
+    flow: |-
+      <!-- map: {"title": "正常系（判定が失敗した）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as POST /_admin/post-write
+        participant I as 判定の子プロセス
+
+        C->>T: session_id・paths（文書 1）
+        T->>I: 判定する
+        I-->>T: 途中で終了する（または例外）
+        T-->>C: notices が空・additional_context が空文字
+        C->>T: 同じ session_id・paths（文書 1）
+        T->>I: 判定する（終了していた場合は再起動する）
+        T-->>C: notices（update_row）・additional_context
+      ```
+
+      <!-- /map -->
+    expected:
+      - どちらの失敗でも、1 回目の応答が 200 で、`notices` が空で `additional_context` が空文字
+      - 1 回目の要求の稼働中の記録の結果が `error` で、原因がエラーログに残る
+      - 同じ `session_id` の次の要求で、文書 1 を通知する
+    test: test_normal_when_judge_failed
+  - name: 正常系（同じパスの要求が並行する）
+    summary: 同じ会話の並行する要求が同じパスを判定しても、1 つの要求のみが通知する
+    setup:
+      - name: Mock
+        description: 判定の子プロセスでの判定を、テストが合図を出すまで止めるものに差し替える
+      - name: 配信元
+        description: 正常系と同じ `sample`
+    flow: |-
+      <!-- map: {"title": "正常系（同じパスの要求が並行する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as POST /_admin/post-write
+
+        C->>T: session_id・paths（文書 1）
+        C->>T: 同じ session_id・paths（文書 1）
+        T->>T: 2 つの要求の判定を始める
+        C->>C: 合図を出す
+        T-->>C: 片方は notices（update_row）
+        T-->>C: もう片方は notices が空
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 つの応答がどちらも 200 で、`notices` の合計が文書 1 の 1 件
+    test: test_normal_when_same_path_in_parallel
 constraints:
   - item: 公開範囲
     constraint: 管理の MCP のツールにしない。読み取り API にも載せない
@@ -359,18 +417,18 @@ constraints:
   - item: 通知の対象
     constraint: '配信元のフォルダ（ワークツリーを含む）の下で、`records: files` の行の管理用の YAML の範囲（`project-index files` と同じ判定）に該当するファイルだけ。管理用の YAML そのもの・配信元の設定・YAML の文書・範囲に該当しないファイルは通知しない'
   - item: 通知の 1 回
-    constraint: '`session_id` と `agent_id` の組ごとに、通知したパスを記録する。記録済みのパスは、範囲と行の有無の判定より前に除外する。記録は、判定の後にイベントループへ 1 回制御を戻してから接続が切断されていないことを確認し、応答の直前に行う。応答の送信中に切断された要求のパスは、記録に残る。記録はプロセスのメモリに持ち、再起動で消える。`/clear`・圧縮の後は、`POST /_admin/session-start` が同じ会話キーの記録を捨てる'
+    constraint: '`session_id` と `agent_id` の組ごとに、通知したパスを記録する。記録済みのパスは、範囲と行の有無の判定より前に除外する。記録は、判定の後にイベントループへ 1 回制御を戻してから接続が切断されていないことを確認し、応答の直前に行う。記録の際に、並行する要求が先に記録したパスを通知から除外する。この確認と記録は 1 つのロックの中で行う。応答の送信中に切断された要求のパスは、記録に残る。記録はプロセスのメモリに持ち、再起動で消える。`/clear`・圧縮の後は、`POST /_admin/session-start` が同じ会話キーの記録を捨てる'
     notes: 再起動の後に 1 回通知が重なるだけで、書き込みは止めない
   - item: 文面
     constraint: 'メタデータを付ける基準のページを文書の MCP の `search_docs` で取得する引数（`source: project-index`・`outside_scope: true`・`filter` の `id` に基準のページ）を持つ'
   - item: エイリアスとルールの索引
     constraint: 配信元の設定に `alias_type` を持つ行があるときと、配信元のフォルダの直下に `rules.yaml` があるときだけ、それぞれ 1 行を足す。alias-inject・rule-inject のコードは呼ばない
   - item: タイムアウト
-    constraint: サーバーは上限を持たず、呼び出し元の接続の切断で打ち切る（フックは `NOTICE_TIMEOUT_SEC` 秒で切断する）。切断を検知したら、子プロセスの空きの待ちと、まだ判定していないパスの判定を続けない
+    constraint: サーバーは上限を持たず、呼び出し元の接続の切断で打ち切る（フックは `NOTICE_TIMEOUT_SEC` 秒で切断する）。切断を検知したら、子プロセスの空きの待ちと、まだ判定していないパスの判定を続けない。子プロセスで判定中の 1 件は完了まで動かし、結果を捨てる
   - item: 配信元の読み込みの間
     constraint: 読み込みを待たずに、通知せずに答える
   - item: 判定の子プロセス
-    constraint: '範囲と行の有無の判定は、索引のサーバーと別のプロセスの、常駐する専用の子プロセスで動かし、文書の MCP・読み取り API の実行スロットは使用しない。子プロセスが全て使用中なら、空くまで待つ。子プロセスが判定の途中で終了したか、判定で例外が出た場合は、そのパスを通知せず、通知済みの記録に追加しない。終了した子プロセスは、次の判定の前に再起動する'
+    constraint: '範囲と行の有無の判定は、索引のサーバーと別のプロセスの、常駐する専用の子プロセスで動かし、文書の MCP・読み取り API の実行スロットは使用しない。子プロセスが全て使用中なら、空くまで待つ。子プロセスが判定の途中で終了したか、判定で例外が出た場合は、そのパスを通知せず、通知済みの記録に追加しない。この要求は、稼働中の記録の結果を `error` にし、原因をエラーログに残す。終了した子プロセスは、次の判定の前に再起動する'
     decided_by: NFR-1#requirements[書き込みの後の通知の判定の子プロセスの数]
     notes: 索引のサーバーのプロセスのスレッドで動かすと、検索の計算と CPU の時間を取り合い、判定が待たされ、検索も遅くなる
   - item: 調べるファイル

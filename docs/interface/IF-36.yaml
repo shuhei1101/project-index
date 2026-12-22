@@ -9,7 +9,7 @@ entry:
 identifier: hooks/post_tool_use.py
 permissions: 利用者の権限で動く
 idempotent: false
-side_effects: '`POST /_admin/post-write` が通知したパスを通知済みとして記録する（フックが打ち切った問い合わせのパスは記録しない）'
+side_effects: '`POST /_admin/post-write` が通知したパスを通知済みとして記録する（応答の前に切断した問い合わせのパスは記録しない）'
 callers:
   - SC-14#scenarios[正常シナリオ]
   - SC-14#scenarios[正常シナリオ（MCP のツールで書き込んだ）]
@@ -241,7 +241,7 @@ flows:
 exceptions:
   - name: なし（問い合わせに失敗した）
     condition: 接続できない・`NOTICE_TIMEOUT_SEC` 秒で返らない・200 以外・応答の JSON が読めない
-    notes: 何も出力せず終了コード 0 で戻る。書き込みとツールの結果は変えない。届かなかった通知は、同じセッションで同じファイルを次に書き込んだ際に届く
+    notes: 何も出力せず終了コード 0 で戻る。書き込みとツールの結果は変えない。応答の前に切断した問い合わせの通知は、同じセッションで同じファイルを次に書き込んだ際に届く
   - name: なし（入力が読めない）
     condition: stdin が JSON として読めない、または `tool_input` が辞書でない
     notes: 何も出力せず終了コード 0 で戻る
