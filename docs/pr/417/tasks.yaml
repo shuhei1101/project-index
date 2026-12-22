@@ -79,7 +79,7 @@ tasks:
     updated_at: '2026-12-22T06:40:44.014097+00:00'
   - process: モジュール構成設計
     status: todo
-    note: MOD-174・MOD-175・MOD-176 を修正する。フック・実行スロットを変える場合は MOD-177・MOD-236-1 も修正する
+    note: MOD-174・MOD-175・MOD-176・MOD-236-1 を修正する。フックを変える場合は MOD-177 も修正する
   - process: ドキュメント修正
     status: todo
     note: ガイド『コアコンセプト-プラグイン』、docs/pr/files.yml
