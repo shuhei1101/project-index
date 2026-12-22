@@ -193,8 +193,8 @@ functions:
     process: |-
       1. `changed_paths` でコミットするパスと、生成が書き換えた未コミットの変更のあるパスを求める
       2. 後者がある場合、そのパスを添えて `UncommittedChangesError` を送る
-      3. `add -A -- {パス}` を呼ぶ
-      4. `commit --only -m {説明} -- {パス}` を呼び、他にステージされた変更をコミットに含めない
+      3. `--literal-pathspecs add -A -- {パス}` を呼ぶ（`[`・`*` を含むパスをパターンとして解釈し、この呼び出しが書き込んでいないファイルまでコミットすることを防ぐ）
+      4. `--literal-pathspecs commit --only -m {説明} -- {パス}` を呼び、他にステージされた変更をコミットに含めない
       5. `rev-parse HEAD` とコミットしたパスを返す
     exceptions:
       - name: UncommittedChangesError
@@ -220,6 +220,12 @@ functions:
         mock: なし
         expected: '`UncommittedChangesError` に `docs/index.md`。コミットしない'
         exception: 生成が未コミットの変更のあるファイルを書き換えた
+      - name: test_commit_written_when_special_characters
+        case: 正常
+        summary: パターンの文字を含むパスを、ファイル名としてコミットする
+        condition: '`docs/a[1].yaml` を書き込み、前の控えにある `docs/a1.yaml` に未コミットの変更がある'
+        mock: なし
+        expected: コミットの変更が `docs/a[1].yaml` のみで、`docs/a1.yaml` は未コミットの変更のまま
   - name: push_commit
     title: プッシュと照合
     kind: 関数

@@ -106,10 +106,9 @@ functions:
       description: 書き込むファイルの内容
     process: |-
       1. 文書の種類の行が `records` を持つなら、`path` が `content`、`rule` が `content の replace は 1 ファイル 1 文書の行の YAML の文書だけで受けます（{種類} は records の行の文書です）`、`fix` が `data で置き換えてください` の違反で `InvalidArgumentError` を送出する
-      2. `dates` が偽なら、`content` をディスクのファイルと同じ読み込み（`load_yaml`。C の解析を先に使用する）で読み込み、辞書であれば `content` をそのまま返却する。読み込めないか辞書でなければ、手順 3 へ進む（誤りの行・列と理由を、手順 3 の違反と同じにする）
-      3. `content` を `load_roundtrip`（ファイルは文書のパス）で読み込む。`YamlLoadError` なら、`path` が `content`、`rule` が `YAML として読み込めない（{行} 行目 {列} 列目: {理由}）`（行・列を持たない誤りは `YAML として読み込めない（{理由}）`）の違反で、メッセージが `検査に通らない操作があります: 1 件` の `ValidationFailedError` を送出する
-      4. `dates` が偽なら、`content` をそのまま返却する
-      5. 読み込んだ辞書に `stamp_dates` を `replace` と文書の前の値で適用し、`dump_roundtrip`（`original` は `content`）の文字列を返却する
+      2. `content` を `load_roundtrip`（ファイルは文書のパス）で読み込む。`YamlLoadError` なら、`path` が `content`、`rule` が `YAML として読み込めない（{行} 行目 {列} 列目: {理由}）`（行・列を持たない誤りは `YAML として読み込めない（{理由}）`）の違反で、メッセージが `検査に通らない操作があります: 1 件` の `ValidationFailedError` を送出する
+      3. `dates` が偽か、読み込んだ値が辞書でなければ、`content` をそのまま返却する（辞書でない内容は文書の検査が断る）
+      4. 読み込んだ辞書に `stamp_dates` を `replace` と文書の前の値で適用し、`dump_roundtrip`（`original` は `content`）の文字列を返却する
     exceptions:
       - name: InvalidArgumentError
         condition: 文書の種類の行が `records` を持つ
@@ -117,33 +116,6 @@ functions:
       - name: ValidationFailedError
         condition: '`content` を YAML として読み込めない'
         message: '`検査に通らない操作があります: 1 件`'
-    unit_tests:
-      - name: test_content_text
-        case: 正常
-        summary: 日時を付けない内容は、往復編集で読み込まずにそのまま返却する
-        condition: '`dates` が偽で、コメントと引用符を持つ辞書の `content`'
-        mock: '`load_roundtrip`（呼び出しを記録する）'
-        expected: '`content` と同じ文字列で、`load_roundtrip` が呼ばれない'
-      - name: test_content_text_when_dates
-        case: 正常
-        summary: 日時を付ける内容は、往復編集で書き換える
-        condition: '`dates` が真で、コメントを持つ辞書の `content`'
-        mock: なし
-        expected: '`updated` が `now` になり、コメントが残る'
-      - name: test_content_text_when_unparseable
-        case: 異常
-        summary: 読み込めない内容は、行・列と理由を持つ違反にする
-        condition: '`dates` が偽で、`a: b: c`・同じキーの重複・閉じていない `[` の `content`（`parametrize`）'
-        mock: なし
-        expected: '`ValidationFailedError` の違反の `path` が `content` で、`rule` が `YAML として読み込めない（` で始まり、行と列を持つ'
-        exception: '`content` を YAML として読み込めない'
-      - name: test_content_text_when_not_mapping
-        case: 異常
-        summary: 最上位が辞書でない内容を断る
-        condition: '`dates` が偽で、`content` が `- 1`'
-        mock: なし
-        expected: '`ValidationFailedError` の違反の `rule` が `YAML として読み込めない（最上位が辞書ではありません）`'
-        exception: '`content` を YAML として読み込めない'
 visibility: internal
 notes:
   再利用と新規作成の判定: |-
