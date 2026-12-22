@@ -1,0 +1,163 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: changed
+    detail: 一時的な理由で読み込みに失敗した配信元が、利用者の操作なしで配信に戻る。設定の違反では再試行を繰り返さない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: changed
+    detail: 起動し直した後に一時的に失敗した配信元が、利用者の操作なしで配信に戻る
+    depends_on:
+      - docs/scenario/SC-4.yaml
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: changed
+    detail: 文書の改名時に、配信元の検査が改名前の ID を判別する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 参照・書き込み・設定の変更・更新の一連の流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 更新の後の再起動で、配信元が配信に戻ることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 設定を変えた後の再読み込みと、違反の案内が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 配信元の追加・変更・削除の後に、再試行が変更前の設定で配信を戻さないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 配信していない配信元への応答が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 直コミットでの書き込みの検査が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: まとめて書き込む場合の検査が変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-15.yaml
+    new: false
+    change: 一時的に失敗した配信元の再試行と、復帰の後の処理を追加する
+    status: todo
+  - page: docs/interface/IF-8.yaml
+    new: false
+    change: 再試行中の配信元の状態と理由の表示を追加する
+    status: todo
+  - page: docs/interface/IF-9.yaml
+    new: false
+    change: 再読み込みで一時的に失敗した配信元の扱いを追加する
+    status: todo
+  - page: docs/interface/IF-6.yaml
+    new: false
+    change: 書き込み時点の検査に指定する改名前 ID の制約と、正常系・異常系を追加する
+    status: todo
+  - page: docs/interface/IF-38.yaml
+    new: false
+    change: write_docs と共通の検査の入力の変更を反映する
+    status: todo
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: validators の検査が受け取る改名前 ID を追加する
+    status: todo
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: 配信元の読み込みの再試行の間隔と上限を追加する
+    status: todo
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: 再起動の前後で配信中の配信元を比べる確認を追加する
+    status: todo
+  - page: docs/guide/配信元/guide-source-verify.yaml
+    new: false
+    change: 一時的な失敗からの自動復帰と、SourceNotServedError の対処の違いを追加する
+    status: todo
+  - page: docs/module/MOD-69.py.yaml
+    new: false
+    change: 失敗した行の再試行と、復帰した行の差し替えを追加する
+    status: todo
+  - page: docs/module/MOD-356-19.py.yaml
+    new: false
+    change: 行の読み込みの結果に、一時的な失敗かの区別を追加する
+    status: todo
+  - page: docs/module/MOD-121.yaml
+    new: false
+    change: 再試行を受け持つファイルの分担を追加する
+    status: todo
+  - page: docs/module/MOD-70.py.yaml
+    new: false
+    change: 配信元の読み込みが、時間切れを違反に置き換えずに伝えるように変更する
+    status: todo
+  - page: docs/module/MOD-356-17.py.yaml
+    new: false
+    change: 配信元の組み立てが、時間切れを違反に置き換えずに伝えるように変更する
+    status: todo
+  - page: docs/module/MOD-124.py.yaml
+    new: false
+    change: スキーマの参照の時間切れを、参照先が無い違反と区別する
+    status: todo
+  - page: docs/module/MOD-356-15.py.yaml
+    new: false
+    change: スクリプトの有無の確認の時間切れを、スクリプトが無い違反と区別する
+    status: todo
+  - page: docs/module/MOD-31.py.yaml
+    new: false
+    change: リビジョンの解決とファイルの読み込みの時間切れを、見つからない場合と区別する
+    status: todo
+  - page: docs/module/MOD-86.py.yaml
+    new: false
+    change: リポジトリの直下の取得の時間切れを、Git でない場合と区別する
+    status: todo
+  - page: docs/module/MOD-89.py.yaml
+    new: false
+    change: 再試行の開始と停止を配線する
+    status: todo
+  - page: docs/module/MOD-263.py.yaml
+    new: false
+    change: 復帰した配信元の裏の検査と書き出しを追加する
+    status: todo
+  - page: docs/module/MOD-74.py.yaml
+    new: false
+    change: 検査に指定する改名前 ID の組み立てを追加する
+    status: todo
+  - page: docs/module/MOD-75.py.yaml
+    new: false
+    change: 書き込み時点の検査の引数に改名前 ID を追加する
+    status: todo
+  - page: docs/module/MOD-254.py.yaml
+    new: false
+    change: 改名した文書の改名前 ID を集めて検査に指定し、改名前の文書を検査の入力から除外する
+    status: todo
+  - page: docs/module/MOD-1.yaml
+    new: false
+    change: 前置きを含む名前での説明を修正し、分類の指定方法を記載する。docs/module/ の全ての設計書の題名の前置きの削除を、この行で管理する
+    status: todo
+  - page: project-index.yaml
+    new: false
+    change: nav の「モジュール構成」のグループの条件を、題名に依存しないものに変更する
+    status: todo
+scope_out:
+  - item: knowledge の検査 knowledge-checks の改名への対応
+    reason: shuhei1101/knowledge#769 が、この変更を常駐サーバーへ反映した後に対応する
+    plan: none
+  - item: ai-monitor のテンプレート『反映作業スクリプト』への、再起動の前後の配信元の比較の追加
+    reason: 配信元の状態は project-index に固有で、ほかの監視対象に共通する条件ではない。このリポジトリの 1 か所に配置する
+    plan: none
+  - item: 過去の作業 PR の反映作業のスクリプトへの、配信元の状態の確認の追加
+    reason: 実行済みの記録のため、修正しない
+    plan: none
