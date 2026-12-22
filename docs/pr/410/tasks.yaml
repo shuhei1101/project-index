@@ -81,7 +81,7 @@ tasks:
     status: todo
   - process: ドキュメント修正
     status: todo
-    note: docs/guide/HTTPのAPI.md
+    note: docs/guide/HTTPのAPI.md・docs/guide/文書のMCP.md
   - process: 単体テスト作成
     status: todo
   - process: 実装

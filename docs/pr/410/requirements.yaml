@@ -66,11 +66,21 @@ docs:
     status: todo
   - page: docs/module/MOD-178.py.yaml
     new: false
-    change: 取り消しの git の呼び出しをパスのまとまりごとにまとめる
+    change: 取り消しの git の呼び出しをパスのまとまりごとにまとめ、取得を書き込みの期限で止めた場合に WriteDeadlineExceededError を送信する
     status: todo
   - page: docs/guide/HTTPのAPI.md
     new: false
     change: 書き込みの API の件数の上限と、応答を待つ時間の目安を追加する
+    status: todo
+  - page: docs/interface/IF-6.yaml
+    new: false
+    change: 直コミットのやり直しの間に書き込みの期限を過ぎた場合のエラーを修正し、取得を期限で止めた場合を WriteDeadlineExceededError にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:02:45.252706+00:00'
+  - page: docs/guide/文書のMCP.md
+    new: false
+    change: エラーの表にある WriteDeadlineExceededError・PushRejectedError の条件を、IF-6 の変更に合わせて修正する
     status: todo
 scope_out:
   - item: write_docs・delete_docs の件数の上限の拡張
