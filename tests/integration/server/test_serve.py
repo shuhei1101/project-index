@@ -68,6 +68,7 @@ from tests.integration.server.conftest import (
     sample_files,
     started_judges,
     store_logs,
+    wait_for,
     wait_judges_gone,
 )
 
@@ -2181,9 +2182,8 @@ def test_normal_when_killed(
     wait_judges_gone(judges)
 
 
-# 保存先の手入れの間隔（秒）と、手入れの結果を待つ上限
+# 保存先の手入れの間隔（秒）
 _UPKEEP_INTERVAL_SEC = 0.05
-_UPKEEP_WAIT_SEC = 30
 _RECREATED_LOG = "解析結果の保存先を再作成した"
 _NOT_SAVED_LOG = "解析結果を保存できない"
 _DELETED_LOG = "解析結果を削除した"
@@ -2194,14 +2194,6 @@ def _documents(run: ServerRun, source: str = "sample") -> list[YamlObject]:
     response = run.env.client.get(f"/sources/{source}/docs")
     assert response.status_code == 200
     return cast("list[YamlObject]", response.json()["documents"])
-
-
-def _wait_until(condition: Callable[[], bool], message: str) -> None:
-    """条件が真になるまで待つ（上限を超えたら AssertionError）。"""
-    deadline = time.monotonic() + _UPKEEP_WAIT_SEC
-    while not condition():
-        assert time.monotonic() < deadline, message
-        time.sleep(_UPKEEP_INTERVAL_SEC)
 
 
 def _source_status(run: ServerRun, source: str) -> YamlObject:
@@ -2392,7 +2384,7 @@ def test_normal_when_parse_store_over_limit(
     caplog.clear()
     # 実行
     only = start_run(second, settings_extra=extra, interval=_UPKEEP_INTERVAL_SEC)
-    _wait_until(lambda: store_logs(caplog, _DELETED_LOG) != [], "解析結果が削除されなかった")
+    wait_for(lambda: store_logs(caplog, _DELETED_LOG) != [], "解析結果が削除されなかった")
     listed = _documents(only, "second")
     deleted = _records(caplog, _DELETED_LOG)
     files = [state_dir / PARSE_STORE, state_dir / f"{PARSE_STORE}-wal"]
@@ -2471,7 +2463,7 @@ def test_normal_when_schema_check_reused(
     first = start_run(sample, interval=_UPKEEP_INTERVAL_SEC)
     before = _source_status(first, "sample")
     first_checked = sorted(set(checked), key=str)
-    _wait_until(
+    wait_for(
         lambda: (
             read_parse_store(first.env.state_dir, "SELECT count(*) FROM schema_checks") == [(3,)]
         ),
