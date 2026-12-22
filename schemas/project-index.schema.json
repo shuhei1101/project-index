@@ -584,8 +584,12 @@
             },
             "folder_depth": {
               "type": "integer",
+              "title": "group の階層数の上限",
               "minimum": 1,
-              "description": "group_by が '@folder' の場合に作る group の入れ子の階層数の上限。省くと制限しない"
+              "description": "group_by が '@folder' の場合に作る group の入れ子の階層数の上限。省くと制限しない",
+              "examples": [
+                2
+              ]
             },
             "filter": {
               "$ref": "#/$defs/filter"
