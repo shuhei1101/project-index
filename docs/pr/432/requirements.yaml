@@ -60,27 +60,39 @@ docs:
   - page: project-index.yaml
     new: false
     change: 手順書・判定フローチャートの行と、それぞれの変換を追加し、knowledge のスキーマの参照を全ての行で design-schemas/v14.1.0 にそろえ、docs_folder の行を除き、「使い方」「リファレンス」のタブを規約に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
   - page: files.yaml
     new: false
     change: 公開サイトの設定（docs/_config.yml）の行を除き、追加するスクリプトの行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
   - page: tests/files.yaml
     new: false
     change: 手順書の変換と判定フローチャートの変換の単体テストの行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
   - page: content/prompts/hooks/post-write-notice.yaml
     new: false
     change: 案内する基準の文書の ID を、行を追加する通知と行を修正する通知で分けて、移動先の文書に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
   - page: plugins/project-index/skills/setup/SKILL.md
     new: false
     change: 取得する手順の ID を移動先のエージェントフローに変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
   - page: plugins/project-index/skills/feedback/SKILL.md
     new: false
     change: 取得する手順の ID を移動先のエージェントフローに変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
   - page: docs/index.yaml
     new: false
     change: guide/ と agent-flow/ の行の概要を変更後の内容に合わせ、flowchart/ の行を追加する
@@ -96,7 +108,9 @@ docs:
   - page: docs/guide/files.yml
     new: false
     change: 手順書・設計書・エージェントフロー・判定フローチャートへ移して削除する Markdown の行を除き、変更履歴の行のみを残す
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
   - page: docs/agent-flow/index.yaml
     new: false
     change: 登録の手順とメタデータの見直しのエージェントフローの行を追加する
@@ -316,11 +330,15 @@ docs:
   - page: schemas/files.yaml
     new: false
     change: 組み込みの配信元が使用するスキーマ builtin-document.schema.yaml の行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
   - page: schemas/builtin-document.schema.yaml
     new: true
     change: 組み込みの配信元の行に差し替える、id のみを必須にするスキーマを作る
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:54:17.732194+00:00'
 scope_out:
   - item: 別のリポジトリ（dev-docs・knowledge・ai-monitor・mindstella・rule-inject）にある、削除するページへのリンクの修正
     reason: 別のリポジトリの文書で、移動先のパスはこの作業 PR で決定する。対象は develop の検索で確認し、mindstella は既に改名済みのページ（読み取りAPI.md）を指している
