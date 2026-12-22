@@ -81,6 +81,16 @@ NODE_DEFS = (
     "        items:\n"
     "          $ref: '#/$defs/node'\n"
 )
+# `$ref` と同じ階層のキーを合わせられる定義 base と、合わせると合否が変わる定義 code を加えたもの
+DESIGN_DEFS = NODE_DEFS + (
+    "  base:\n"
+    "    type: object\n"
+    "    properties:\n"
+    "      a: {type: string}\n"
+    "  code:\n"
+    "    type: string\n"
+    "    pattern: '^[a-z]+$'\n"
+)
 DESIGN_SCHEMA = (
     "type: object\n"
     "properties:\n"
@@ -88,7 +98,14 @@ DESIGN_SCHEMA = (
     "    $ref: '#/$defs/title'\n"
     "  tree:\n"
     "    $ref: '#/$defs/node'\n"
-) + NODE_DEFS
+    "  merged:\n"
+    "    $ref: '#/$defs/base'\n"
+    "    properties:\n"
+    "      b: {type: integer}\n"
+    "  kept:\n"
+    "    $ref: '#/$defs/code'\n"
+    "    pattern: '^.{3}$'\n"
+) + DESIGN_DEFS
 FILES_SCHEMA = (
     "type: object\n"
     "properties:\n"
@@ -131,6 +148,15 @@ def test_normal_when_schemas_requested(
         "$ref": "#/$defs/node"
     }
     assert "node" in design["$defs"]
+    assert design["properties"]["merged"] == {
+        "type": "object",
+        "properties": {"a": {"type": "string"}, "b": {"type": "integer"}},
+    }
+    assert design["properties"]["kept"] == {
+        "type": "string",
+        "pattern": "^[a-z]+$",
+        "allOf": [{"pattern": "^.{3}$"}],
+    }
     files_guide = schemas["files_guide"]
     assert files_guide["properties"]["path"] == {"type": "string"}
     assert files_guide["properties"]["tree"]["properties"]["children"]["items"] == {
