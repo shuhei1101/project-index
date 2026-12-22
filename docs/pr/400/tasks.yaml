@@ -1,0 +1,93 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 既存の設計書（MOD-352-3・MOD-356-12・IF-2・IF-6）が対象箇所を持つため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 既存の参照解決の不具合修正で、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 利用者とエージェントの操作の流れを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を持たない索引のサーバーの変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を持たない索引のサーバーの変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: シナリオの流れと期待値を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を持たない索引のサーバーの変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: インターフェース定義設計
+    status: todo
+    note: IF-2・IF-6 のスキーマの $ref の制約に、同じ階層のキーと参照先の両方を満たす検査を追加し、IF-23 の解いたスキーマの説明を確認する
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP サーバーとエージェントの構成を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面を持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: モジュール構成設計
+    status: todo
+    note: MOD-352-3・MOD-356-12 を修正し、解いたスキーマの properties を参照するモジュールへの影響を確認する
+  - process: ドキュメント修正
+    status: skipped
+    reason: 利用者向けの使い方・リファレンスに、同じ階層のキーの扱いの記載が無く、操作も変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T00:09:20.932125+00:00'
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo

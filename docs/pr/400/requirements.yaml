@@ -1,0 +1,51 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: 正しい文書に違反の通知が付かなくなる。シナリオの記述は変えず、検索の検査の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: 正しい文書の書き込みが拒否されなくなる。シナリオの記述は変えず、書き込みの検査の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 種類のスキーマの変更を確認してから配信に入れる流れは変えず、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 画面のサーバーが受け取る種類のスキーマの内容が変わる。シナリオの記述は変えず、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 直コミットでの登録の検査が変わる。シナリオの記述は変えず、回帰を確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-2.yaml
+    new: false
+    change: 種類のスキーマの $ref の制約に、$ref と同じ階層のキーと参照先の両方を満たすかで検査することを追加し、その流れを追加する
+    status: todo
+  - page: docs/interface/IF-6.yaml
+    new: false
+    change: 種類のスキーマの $ref の制約に、$ref と同じ階層のキーと参照先の両方を満たすかで検査することを追加し、その流れを追加する
+    status: todo
+  - page: docs/interface/IF-23.yaml
+    new: false
+    change: 返却する種類のスキーマの説明に、$ref と同じ階層のキーの合わせ方を追加する
+    status: todo
+  - page: docs/module/MOD-352-3.py.yaml
+    new: false
+    change: resolve_schema_refs の処理手順 2 を、参照先と同じ階層のキーの両方を満たす合わせ方へ改め、単体テストを追加する
+    status: todo
+  - page: docs/module/MOD-356-12.py.yaml
+    new: false
+    change: 循環して残った $ref と同じ階層のキーの合わせ方を MOD-352-3 に合わせ、合成のキーの先の項目の x-key を取得する手順と単体テストを追加する
+    status: todo
+scope_out:
+  - item: aituber のアセットのスキーマの書き換え（$ref と同じ階層の properties をやめる）
+    reason: スキーマは JSON Schema の仕様どおりで、修正するのは project-index の参照の解決のため対応しない
+    plan: none

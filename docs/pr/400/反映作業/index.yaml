@@ -1,0 +1,43 @@
+索引のサーバーの更新と再起動:
+  説明: 稼働中の索引のサーバー（待ち受け 127.0.0.1:8786）は develop の worktree のコードで動いており、マージしたコードを起動し直すまで読み込まない。管理の MCP の update で develop の worktree をマージ後の commit へ早送りして起動し直す。切り戻しは、不具合の修正を戻す PR をマージした後に同じ作業を実行する
+  タグ: [再起動]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: project-index serve（127.0.0.1:8786）
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 配信元 aituber-assets の種類 asset_visual_effect と asset_audio_effect を search_docs で検索した結果に、additionalProperties の違反の行が 0 件である
+  状態: skipped
+映像エフェクト 3 件の登録:
+  説明: 索引のサーバーの更新と再起動の後に、登録を拒否された映像エフェクト 3 件（Issue 398 の本文が指す register-payloads.json の引数）を、aituber の MCP の register_asset で登録する。登録は aituber の develop へ 1 件ごとに直コミットされる。切り戻しは、登録した 3 件のアセットを aituber のアセットの削除の API で削除する
+  タグ: [データの登録]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 配信元 aituber-assets に、register-payloads.json の 3 件の id の文書があり、違反の行が付かない
+  状態: skipped
+後続の Issue への着手の連絡:
+  説明: 索引のサーバーの更新と再起動の後に、後続の aituber の Issue 576 へ、この修正で着手できる旨をコメントし、確認:task-planner を付ける
+  タグ: [依頼]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: aituber の Issue 576 に、着手できる旨のコメントと確認:task-planner のラベルがある
+  状態: skipped
