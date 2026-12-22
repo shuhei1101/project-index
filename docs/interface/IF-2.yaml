@@ -1704,6 +1704,37 @@ flows:
       - 1 回目の `notes` に違反が無い
       - 2 回目の `notes` に、文書 1 の `name` が `maxLength` に反する違反がある
     test: test_normal_when_worktree_schema_ref_target_changed
+  - name: 正常系（commit の後の日時）
+    summary: ファイルの内容が変わらずに commit が進んだ後も、新しい commit の日時を返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: ワークツリー
+        description: sample の `.claude/worktrees/x`。文書 1 を commit せずに変更してある
+      - name: 入力
+        description: '`worktree` に x のパス、文書 1、`fields` に `updated`。1 回目の後に、文書 1 の変更を日時を指定して commit する'
+    flow: |-
+      <!-- map: {"title": "正常系（commit の後の日時）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+        participant G as git
+
+        C->>T: 文書 1 の updated
+        T-->>C: 前の commit の日時
+        C->>G: 文書 1 を commit する
+        C->>T: 文書 1 の updated
+        G-->>T: 新しい commit の履歴
+        T-->>C: 新しい commit の日時
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 回目の `updated` が、新しい commit の日時と一致する
+      - 2 回の `version` は同じ
+    test: test_normal_when_committed_after_loaded
 lead: '条件に該当する文書の取得・一覧・件数・集計を返却する `search_docs` の入出力を定め、`search_docs` を修正するときに参照する。'
 tags:
   - name: topic:クエリ
