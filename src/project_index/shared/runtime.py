@@ -1,4 +1,4 @@
-"""文書の MCP・読み取り API・管理の MCP・書き込みの後の通知の判定の専用の実行スロットと、稼働中の記録。"""
+"""文書の MCP・読み取り API・管理の MCP の専用の実行スロットと、稼働中の記録。"""
 
 from __future__ import annotations
 
@@ -25,8 +25,6 @@ logger = logging.getLogger(__name__)
 DOCS_WORKERS = min(32, (os.cpu_count() or 1) + 4)
 # 管理の MCP の実行スロットの数（長い処理 1 件と、その間の status・restart 1 件）
 ADMIN_WORKERS = 2
-# 書き込みの後の通知の判定の実行スロットの数（3 秒の間に届く要求の最大 3 件 × 1.2 を切り上げ）
-POST_WRITE_WORKERS = 4
 # 実行中・待ち中の数と RSS を記録する間隔の秒数
 RUNTIME_RECORD_INTERVAL_SEC = 60
 # メモリの大きさの表示の単位（1 MB = 1024^2 バイト）
@@ -36,12 +34,12 @@ __all__ = [
     "ADMIN_WORKERS",
     "BYTES_PER_MB",
     "DOCS_WORKERS",
-    "POST_WRITE_WORKERS",
     "RUNTIME_RECORD_INTERVAL_SEC",
     "CacheUsage",
     "CacheUsageRow",
     "ExecutionSlots",
     "Executor",
+    "RequestOutcome",
     "RequestRecord",
     "RequestState",
     "RunningRequest",
@@ -53,6 +51,7 @@ __all__ = [
 
 Executor = Literal["docs", "post_write"]
 RequestState = Literal["waiting", "running"]
+RequestOutcome = Literal["ok", "error", "cancelled"]
 
 
 @dataclass(slots=True)
@@ -62,9 +61,9 @@ class RequestRecord:
     tool: str
     # 要求が指す配信元の ID の並び（指さないときは空）
     sources: list[str] = field(default_factory=list[str])
-    # 要求を動かす実行スロット
+    # 要求を動かす実行スロット（post_write は、書き込みの後の通知の判定の子プロセス）
     executor: Executor = "docs"
-    # 実行スロットで関数を動かしている間は running
+    # 実行スロットで関数を動かしている間と、子プロセスで判定している間は running
     state: RequestState = "waiting"
     # request に入った時刻（ExecutionSlots.clock の値）
     received_at: float = 0.0
@@ -76,6 +75,8 @@ class RequestRecord:
     elapsed: float = 0.0
     # 捨てるかを判定するためにたどったファイルのキャッシュのキーの数の合計
     scanned: int = 0
+    # 例外を出さずに終わる要求の成否（判定の失敗は error、接続の切断は cancelled）
+    outcome: RequestOutcome = "ok"
 
     def add_lock_wait(self, seconds: float) -> None:
         """排他を待った秒数を足す。"""
@@ -154,15 +155,10 @@ class ExecutionSlots:
         self.admin_executor = concurrent.futures.ThreadPoolExecutor(
             max_workers=ADMIN_WORKERS, thread_name_prefix="admin"
         )
-        self.post_write_executor = concurrent.futures.ThreadPoolExecutor(
-            max_workers=POST_WRITE_WORKERS, thread_name_prefix="post_write"
-        )
         self.clock = clock
         # 文書の MCP の実行スロットで動いている数と、入れて動き始めていない数（_guard で読み書きする）
         self._running = 0
         self._waiting = 0
-        # 書き込みの後の通知の判定の実行スロットに入れて、終わっていない仕事の数（_guard で読み書きする）
-        self._post_write_busy = 0
         # request の範囲に入っている要求の記録（キーは id(record)。_guard で読み書きする）
         self._requests: dict[int, RequestRecord] = {}
         self._guard = threading.Lock()
@@ -198,15 +194,14 @@ class ExecutionSlots:
         token = _current.set(record)
         with self._guard:
             self._requests[id(record)] = record
-        outcome = "ok"
         try:
             yield record
         except asyncio.CancelledError:
             # 呼び出し元の取り消し・切断
-            outcome = "cancelled"
+            record.outcome = "cancelled"
             raise
         except BaseException:
-            outcome = "error"
+            record.outcome = "error"
             raise
         finally:
             logger.info(
@@ -219,7 +214,7 @@ class ExecutionSlots:
                 record.lock_wait,
                 record.elapsed,
                 record.scanned,
-                outcome,
+                record.outcome,
             )
             with self._guard:
                 self._requests.pop(id(record), None)
@@ -263,49 +258,6 @@ class ExecutionSlots:
                 # 動き始める前の取り消し: ThreadPoolExecutor は仕事を呼ばないため、ここで戻す
                 if job.state == "waiting":
                     self._waiting -= 1
-                    job.state = "cancelled"
-            raise
-
-    async def try_run_post_write[T](self, func: Callable[..., T], *args: object) -> T | None:
-        """関数を書き込みの後の通知の判定の実行スロットで動かす。全て使用中なら動かさずに None を返す。"""
-        job = _Job()
-        with self._guard:
-            if self._post_write_busy >= POST_WRITE_WORKERS:
-                return None
-            self._post_write_busy += 1
-        queued_at = self.clock()
-        context = contextvars.copy_context()
-
-        def _work() -> T:
-            started_at = self.clock()
-            with self._guard:
-                # 取り消し済みなら、使用中の数は取り消した側が戻している
-                releases = job.state == "waiting"
-                job.state = "running"
-            record = current_record()
-            if record is not None:
-                record.state = "running"
-            try:
-                return func(*args)
-            finally:
-                finished_at = self.clock()
-                # 動き始める前に取り消されていなければ、使用中の数をここで戻す
-                if releases:
-                    with self._guard:
-                        self._post_write_busy -= 1
-                if record is not None:
-                    record.state = "waiting"
-                    record.slot_wait += started_at - queued_at
-                    record.elapsed += finished_at - started_at
-
-        loop = asyncio.get_running_loop()
-        try:
-            return await loop.run_in_executor(self.post_write_executor, context.run, _work)
-        except asyncio.CancelledError:
-            with self._guard:
-                # 動き始める前の取り消し: ThreadPoolExecutor は仕事を呼ばないため、ここで戻す
-                if job.state == "waiting":
-                    self._post_write_busy -= 1
                     job.state = "cancelled"
             raise
 

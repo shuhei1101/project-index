@@ -403,7 +403,13 @@ items:
   - page: MOD-174.py.yaml
     summary: 会話キーごとに書き込みの後の通知をしたパスの記録。
   - page: MOD-175.py.yaml
-    summary: 書き込んだパスの配信元・管理用の YAML の範囲と行の有無の判定と、通知の文面。
+    summary: 書き込んだパスの判定の依頼と、通知の文面。
+  - page: MOD-417-1.py.yaml
+    summary: 書き込んだパスの、管理用の YAML の範囲と行の有無の判定。
+  - page: MOD-417-2.py.yaml
+    summary: 判定の子プロセスの起動・依頼の受け渡し・再起動・終了。
+  - page: MOD-417-3.py.yaml
+    summary: 判定の子プロセスのエントリーポイント。
   - page: MOD-176.py.yaml
     summary: '`POST /_admin/post-write` のルート。'
   - page: MOD-177.py.yaml

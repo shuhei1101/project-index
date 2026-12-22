@@ -23,6 +23,7 @@ flows:
         C->>T: 引数なし
         T-->>C: pid・restarting
         T->>S: 処理中の要求を待って止める
+        S->>S: 判定の子プロセスを終了する
         S->>S: 同じプロセスで起動し直す
         C->>S: status
         S-->>C: 待ち受けのアドレス・配信元
@@ -34,6 +35,7 @@ flows:
       - '`/mcp` の接続を張ったまま `restart` を呼んでも、起動し直した子プロセスがポートの確かめで止まらず待ち受ける'
       - 起動し直した後の `status` の `pid` が同じで、`loading` が `false` になった後に sample が `serving`
       - 起動し直した後に `/mcp` を張り直すと呼べる
+      - 再起動の前の判定の子プロセスが残っていない
     test: test_normal
   - name: 異常系（再起動の途中で呼ばれる・RestartInProgressError）
     summary: 停止を待っている間に 2 回目の `restart` を呼ぶと断る

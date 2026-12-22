@@ -57,6 +57,12 @@ functions:
         required: true
         passing: keyword
         description: 定期の記録で呼ぶ、キャッシュの内訳を返却する関数
+      - name: judges
+        title: 判定の子プロセスの一式
+        type: JudgePool
+        required: true
+        passing: keyword
+        description: アプリの寿命の間、判定の子プロセスを常駐させる
     returns:
       type: Callable[[FastAPI], AbstractAsyncContextManager[None]]
       description: FastAPI の `lifespan` に渡す関数
@@ -64,13 +70,17 @@ functions:
       1. 返す関数は、`contextlib.AsyncExitStack` に各 MCP の `session_manager.run()` を入れる（マウントした子のアプリの寿命は動かないため）
       2. 会話の記録の古い記録を、文書の MCP の実行スロット（`slots.run_docs`）で削除する（会話の記録.古い記録の削除）
          - `[info]` 古い会話の記録を削除した（件数）
-      3. 共通の『定期の記録』（`record_periodically(slots, read_cache=read_cache)`）をタスクにして裏で回す
-      4. `yield` し、止まるときに定期の記録のタスクを取り消して終わりを待ち、スタックを閉じる
+      3. 判定の子プロセスの起動を始める（`judges.start`。起動の完了は待たない）
+      4. 共通の『定期の記録』（`record_periodically(slots, read_cache=read_cache)`）をタスクにして裏で回す
+      5. `yield` し、止まるときに定期の記録のタスクを取り消して終わりを待ち、判定の子プロセスを終了し（`judges.close`）、スタックを閉じる
     unit_tests:
       - name: test_build_lifespan
         case: 正常
-        summary: MCP のセッションの管理を動かす
+        summary: MCP のセッションの管理と判定の子プロセスを動かす
         condition: 2 つの MCP を渡して寿命に入る
-        mock: MCP（`session_manager.run()` が入った・出たを記録する偽物）・会話の記録（偽物）
-        expected: 入ると 2 つとも run が入り、古い記録の削除が 1 回呼ばれ、定期の記録のタスクが動く。出ると 2 つとも出て、定期の記録のタスクが取り消されている
+        mock: MCP（`session_manager.run()` が入った・出たを記録する偽物）・会話の記録（偽物）・判定の子プロセスの一式（呼ばれたメソッドを記録する偽物）
+        expected: 入ると 2 つとも run が入り、古い記録の削除と `judges.start` が 1 回ずつ呼ばれ、定期の記録のタスクが動く。出ると 2 つとも出て、定期の記録のタスクが取り消され、`judges.close` が 1 回呼ばれている
+    callees:
+      - MOD-417-2#classes[JudgePool].methods[start]
+      - MOD-417-2#classes[JudgePool].methods[close]
 visibility: internal

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import functools
 import hashlib
 import json
@@ -28,6 +29,7 @@ from project_index.features.describe.types import DescribeRequest
 from project_index.features.documents import cache_budget as cache_budget_module
 from project_index.features.documents.cache_ledger import CacheLedger
 from project_index.features.history import snapshot as snapshot_module
+from project_index.features.post_write.judge_pool import JudgePool
 from project_index.features.prompt_doc.runtime import DEFAULT_PROMPTS_DIR, PromptSet, load_prompts
 from project_index.features.related.types import RelatedRequest
 from project_index.features.search.types import MatchWordsRequest, SearchRequest
@@ -56,6 +58,8 @@ from tests.integration.server.conftest import (
     sample_config,
     sample_doc,
     sample_files,
+    started_judges,
+    wait_judges_gone,
 )
 
 if TYPE_CHECKING:
@@ -1014,7 +1018,9 @@ def test_normal_when_requested_while_loading(
     # 準備
     loading = make_loading_server(make_source("sample"))
     port = free_port()
-    serve_in_thread(build_app(loading.env.handlers), port)
+    # 判定の子プロセスは 1 つのイベントループでのみ使用できるため、待ち受けるアプリの分を別に作る
+    handlers = dataclasses.replace(loading.env.handlers, judges=JudgePool())
+    serve_in_thread(build_app(handlers), port)
     responses: dict[str, httpx.Response] = {}
 
     def request_docs() -> None:
@@ -2089,3 +2095,43 @@ def test_normal_when_single_cache_unit_exceeds_memory_limit(
     assert len(warned) == 1
     assert re.search(r" mb=[\d.]+ limit_mb=1\.00", warned[0])
     assert _cache_rows(record, "revision")["sample"][0] == 20
+
+
+def test_normal_when_stopped(
+    make_source: Callable[..., SourceSpec],
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    start_serve: Callable[..., subprocess.Popen[str]],
+    wait_until_serving: Callable[..., None],
+) -> None:
+    """停止の要求で終了し、書き込みの後の通知の判定の子プロセスを残さない（正常系）。"""
+    # 準備
+    port = free_port()
+    process = start_serve(write_settings(make_source("sample")), port)
+    wait_until_serving(process, port)
+    judges = started_judges(process.pid)
+    # 実行
+    process.terminate()
+    process.wait(timeout=15)
+    # 検証
+    wait_judges_gone(judges)
+
+
+def test_normal_when_killed(
+    make_source: Callable[..., SourceSpec],
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    start_serve: Callable[..., subprocess.Popen[str]],
+    wait_until_serving: Callable[..., None],
+) -> None:
+    """後片付けをせずに終了しても、判定の子プロセスが自身で終了する（正常系）。"""
+    # 準備
+    port = free_port()
+    process = start_serve(write_settings(make_source("sample")), port)
+    wait_until_serving(process, port)
+    judges = started_judges(process.pid)
+    # 実行
+    process.kill()
+    process.wait(timeout=15)
+    # 検証
+    wait_judges_gone(judges)

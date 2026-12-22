@@ -71,6 +71,7 @@ def build_app(handlers: Handlers) -> FastAPI:
             seen=handlers.seen,
             slots=handlers.slots,
             read_cache=lambda: handlers.store.caches.usage(),
+            judges=handlers.judges,
         ),
         docs_url=None,
         redoc_url=None,

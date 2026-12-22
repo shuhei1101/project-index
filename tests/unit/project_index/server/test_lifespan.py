@@ -27,7 +27,7 @@ def _fake_mcp(name: str, events: list[str]) -> SimpleNamespace:
 
 
 def test_build_lifespan() -> None:
-    """MCP のセッションの管理を動かす（正常系）。"""
+    """MCP のセッションの管理と判定の子プロセスを動かす（正常系）。"""
     # 準備
     events: list[str] = []
 
@@ -35,7 +35,11 @@ def test_build_lifespan() -> None:
         events.append("purge")
         return 0
 
+    async def close() -> None:
+        events.append("judges.close")
+
     seen = SimpleNamespace(purge_expired=purge_expired)
+    judges = SimpleNamespace(start=lambda: events.append("judges.start"), close=close)
     mcps = [_fake_mcp("docs", events), _fake_mcp("admin", events)]
     usage = CacheUsage(total_mb=0, limit_mb=0, rows=[])
     lifespan = build_lifespan(
@@ -43,6 +47,7 @@ def test_build_lifespan() -> None:
         seen=seen,  # pyright: ignore[reportArgumentType]
         slots=ExecutionSlots(),
         read_cache=lambda: usage,
+        judges=judges,  # pyright: ignore[reportArgumentType]
     )
 
     def recording_tasks() -> set[str]:
@@ -60,7 +65,10 @@ def test_build_lifespan() -> None:
     assert inside.count("docs.enter") == 1
     assert inside.count("admin.enter") == 1
     assert inside.count("purge") == 1
+    assert inside.count("judges.start") == 1
+    assert "judges.close" not in inside
     assert "record_periodically" in tasks_inside
     assert "docs.exit" in events
     assert "admin.exit" in events
+    assert events.count("judges.close") == 1
     assert "record_periodically" not in tasks_after

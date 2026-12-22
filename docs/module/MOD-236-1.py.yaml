@@ -38,7 +38,7 @@ data_models:
     usecase: 共通
     role: 状態
     summary: 1 回の要求の待ち・処理の時間と、要求の中でたどったファイルのキャッシュの件数を集める
-    description: '`ExecutionSlots.request` が要求ごとに 1 つ作り、`contextvars` の値として置く。`run_docs` が文脈を写して実行スロットのスレッドへ渡す。文書のストアは `current_record` で引いて書き足す。`@dataclass(slots=True)`。書き足しは要求のスレッドだけが行うため排他を持たない'
+    description: '`ExecutionSlots.request` が要求ごとに 1 つ作り、`contextvars` の値として置く。`run_docs` が文脈を写して実行スロットのスレッドへ渡す。文書のストアと判定の子プロセスの一式は `current_record` で引いて書き足す。`@dataclass(slots=True)`。書き足しは要求のスレッドだけが行うため排他を持たない'
     properties:
       - name: tool
         title: ツール
@@ -73,17 +73,22 @@ data_models:
         title: 実行スロット
         type: Literal['docs', 'post_write']
         default: "'docs'"
-        description: 要求を動かす実行スロット
+        description: 要求を動かす実行スロット。`post_write` は、書き込みの後の通知の判定の子プロセス
       - name: state
         title: 状態
         type: Literal['waiting', 'running']
         default: "'waiting'"
-        description: 実行スロットで関数を動かしている間は `running`、それ以外は `waiting`
+        description: 実行スロットで関数を動かしている間と、子プロセスで判定している間は `running`、それ以外は `waiting`
       - name: received_at
         title: 受けた時刻
         type: float
         default: '0.0'
         description: '`request` に入った時刻（`ExecutionSlots.clock` の値）。経過秒の起点'
+      - name: outcome
+        title: 結果
+        type: Literal['ok', 'error', 'cancelled']
+        default: "'ok'"
+        description: 例外を出さずに終わる要求の成否。書き込みの後の通知の判定のルートが、判定の失敗（`error`）と接続の切断（`cancelled`）を入れる
     methods:
       - name: add_lock_wait
         title: 排他の待ちを足す
@@ -231,17 +236,6 @@ classes:
         type: threading.Lock
         access: 内部 (_)
         description: '`_running`・`_waiting` の読み書きを守る'
-      - name: post_write_executor
-        title: 書き込みの後の通知の判定の実行スロット
-        type: concurrent.futures.ThreadPoolExecutor
-        access: 公開
-        description: '`max_workers=POST_WRITE_WORKERS`・`thread_name_prefix="post_write"`'
-      - name: _post_write_busy
-        title: 判定の実行スロットの使用中の数
-        type: int
-        access: 内部 (_)
-        default: '0'
-        description: 書き込みの後の通知の判定の実行スロットに入れて、まだ終わっていない仕事の数。`_guard` で読み書きする
       - name: _requests
         title: 終わっていない要求の記録
         type: dict[int, RequestRecord]
@@ -283,7 +277,7 @@ classes:
         process: |-
           1. `RequestRecord(tool, list(sources), executor, received_at=clock())` を作り、`current_record` の `ContextVar` に置く（`set` のトークンを持つ）。`_guard` の中で `_requests` に加える
           2. 呼び出し側の処理を実行する
-          3. 抜けるとき、成否（正常は `ok`、`asyncio.CancelledError` は `cancelled`、それ以外の例外は `error`）を決め、`[info]` 要求を処理した（ツール・配信元（`sources` を `,` でつなぐ）・実行スロット・`slot_wait`・`lock_wait`・`elapsed`・`scanned`・成否）を書く
+          3. 抜けるとき、成否（例外が無ければ記録の `outcome`、`asyncio.CancelledError` は `cancelled`、それ以外の例外は `error`）を決め、`[info]` 要求を処理した（ツール・配信元（`sources` を `,` でつなぐ）・実行スロット・`slot_wait`・`lock_wait`・`elapsed`・`scanned`・成否）を書く
           4. `_guard` の中で `_requests` から除き、`ContextVar` をトークンで戻し、例外はそのまま伝える
         unit_tests:
           - name: test_execution_slots_request
@@ -299,6 +293,12 @@ classes:
             mock: なし（`caplog`）
             expected: '`CancelledError` が伝わり、INFO の 1 行に `cancelled` が入る。`running()` が空'
             exception: タスクが取り消される
+          - name: test_execution_slots_request_when_outcome_set
+            case: 正常
+            summary: 記録に入れた結果をログに残す
+            condition: '`request("post_write", executor="post_write")` の中で、記録の `outcome` を `error` にして例外を出さずに抜ける'
+            mock: なし（`caplog`）
+            expected: INFO の 1 行に `post_write` と `error` が入る
       - name: run_docs
         title: 文書の MCP の実行スロットで動かす
         kind: メソッド
@@ -396,52 +396,6 @@ classes:
           type: tuple[int, int]
           description: (実行中の数, 待ち中の数)
         process: 1. `_guard` の中で `_running` と `_waiting` を読んで返す
-      - name: try_run_post_write
-        title: 書き込みの後の通知の判定の実行スロットで動かす
-        kind: メソッド
-        summary: 関数を書き込みの後の通知の判定の実行スロットで動かす。全て使用中なら動かさずに `None` を返却する（`async`）
-        scope: public
-        thread_safe: true
-        args:
-          - name: func
-            title: 関数
-            type: Callable[..., T]
-            required: true
-            passing: positional
-            description: 実行スロットで動かす同期の関数
-          - name: args
-            title: 引数
-            type: object
-            required: false
-            passing: positional
-            description: '`*args`。`func` に渡す位置引数'
-        returns:
-          type: T | None
-          description: '`func` の戻り値。全て使用中なら `None`'
-        process: |-
-          1. `_guard` の中で `_post_write_busy` が `POST_WRITE_WORKERS` 以上なら、`None` を返す（以降の手順は実行しない）。未満なら 1 つ進め、仕事の状態を `waiting` で作る
-          2. `run_docs` と同じく、呼び出し元の文脈を写して `loop.run_in_executor(post_write_executor, ...)` で `func(*args)` を動かして await し、今の要求の記録に `state`・`slot_wait`・`elapsed` を書く
-          3. `_post_write_busy` は、動き始めた仕事は終わったとき（例外のときも）、動き始める前に取り消された仕事は取り消したときに `_guard` の中で戻す
-          4. `func` の戻り値を返す（例外はそのまま伝える）
-        unit_tests:
-          - name: test_execution_slots_try_run_post_write
-            case: 正常
-            summary: 空いていれば動かして戻り値を返す
-            condition: '`request("post_write", executor="post_write")` の中で、`"ok"` を返す関数を動かす'
-            mock: なし
-            expected: '`"ok"` を返し、記録の `elapsed` が 0 以上'
-          - name: test_execution_slots_try_run_post_write_when_full
-            case: 正常
-            summary: 全て使用中なら動かさずに None
-            condition: '`POST_WRITE_WORKERS` 本の関数をイベントで止めたまま、もう 1 本を動かす'
-            mock: なし
-            expected: もう 1 本は待たずに `None` を返し、その関数は呼ばれない。イベントを放した後は、また値を返す
-          - name: test_execution_slots_try_run_post_write_when_docs_full
-            case: 正常
-            summary: 文書の MCP の実行スロットが埋まっていても動く
-            condition: '`DOCS_WORKERS` 本の `run_docs` をイベントで止めたまま、`try_run_post_write` で `"ok"` を返す関数を動かす'
-            mock: なし
-            expected: イベントを放す前に `"ok"` を返す
       - name: running
         title: 実行中の要求の一覧
         kind: メソッド
@@ -572,12 +526,6 @@ constants:
     usecase: 共通
     summary: 非機能要件『稼働中の記録の間隔』
     value: '60'
-  - name: POST_WRITE_WORKERS
-    title: 書き込みの後の通知の判定の実行スロットの数
-    container: project_index/shared/runtime.py
-    usecase: 共通
-    summary: 非機能要件『書き込みの後の通知の判定の実行スロットの数』
-    value: '4'
   - name: BYTES_PER_MB
     title: 1 MB のバイト数
     container: project_index/shared/runtime.py
