@@ -72,4 +72,4 @@ scope_out:
     plan: to_file
   - item: ai-monitor のフェーズ『実装』の「関連ドキュメントの修正」が、knowledge に無いテンプレート（template-reference・template-setup-procedure・template-getting-started）の参照を求めている
     reason: 要望に含まれない。ai-monitor の手順の逸脱で、同じ内容の Issue shuhei1101/ai-monitor#4012 が既にあるため、このリポジトリでは対応しない
-    plan: none
+    plan: shuhei1101/ai-monitor#4012
