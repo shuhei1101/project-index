@@ -39,11 +39,15 @@ docs:
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
     change: NFR-27（書き込みの API の件数の上限）の計測方法・内訳・根拠に、records の種類の create の計測結果を追加する。NFR-23 など期限の項目は、結果で変わる記載のみ修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T10:29:36.221720+00:00'
   - page: docs/guide/HTTPのAPI.md
     new: false
     change: 期限に収まる件数の説明と、records の種類の要求を 50 件以下に分ける案内を、計測の結果に合わせて修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T10:29:36.221720+00:00'
   - page: docs/layout/LAY-73-1.yaml
     new: false
     change: 目次の README.md と削除する files.yml を naming とエントリから除き、公開文書を持つフォルダの README.mark.md と、Git で管理する生成物の記載を修正する

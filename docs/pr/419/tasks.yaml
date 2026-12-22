@@ -90,7 +90,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T08:59:40.580983+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:54:32.553363+00:00'
   - process: 実装
     status: todo
     note: 反映作業/shared.py の READ_TIMEOUT_SEC（10 秒）を、#417 の反映作業の実測（負荷平均 50 で status の応答が 25 秒を超過）に合わせて見直す
