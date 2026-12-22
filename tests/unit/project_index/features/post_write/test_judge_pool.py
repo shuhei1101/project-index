@@ -80,7 +80,7 @@ async def _pool(
 
 def _processes(pool: JudgePool) -> list[asyncio.subprocess.Process]:
     """動いている子プロセスを返す。"""
-    slots = pool._slots  # pyright: ignore[reportPrivateUsage]
+    slots = pool._slots
     return [
         slot.process
         for slot in slots
