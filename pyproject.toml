@@ -142,7 +142,7 @@ exclude = ["**/node_modules", "**/__pycache__", "**/.*", "docs/pr/*/反映作業
 # 設計書が単体テストを置く _ 付きの関数・属性を、テストから呼ぶ
 [[tool.pyright.executionEnvironments]]
 root = "tests"
-extraPaths = [".", "src"]
+extraPaths = [".", "src", "scripts"]
 reportPrivateUsage = false
 
 [tool.importlinter]
@@ -186,5 +186,7 @@ max-complexity-allowed = 15
 
 [tool.pytest]
 testpaths = ["tests"]
+# scripts/ のスクリプトを、テストからモジュールとして import する
+pythonpath = ["scripts"]
 addopts = ["-ra", "--import-mode=importlib", "-W", "error"]
 strict = true

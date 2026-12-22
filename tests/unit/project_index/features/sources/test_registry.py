@@ -1348,9 +1348,6 @@ def test_source_registry_load_when_builtin(
     """読み込みで組み込みの配信元を作る（正常系）。"""
     # 準備
     clone = tmp_path / "clone"
-    files_schema = (
-        Path(__file__).resolve().parents[5] / "templates" / "files.schema.yaml"
-    ).read_text(encoding="utf-8")
     write_files(
         clone,
         {
@@ -1358,15 +1355,22 @@ def test_source_registry_load_when_builtin(
                 'version: "3"\n'
                 "name: project-index\n"
                 "documents:\n"
-                "  - id: files_guide\n"
-                "    paths: [docs/guide/files.yml]\n"
-                "    schema: templates/files.schema.yaml\n"
-                "    records: files\n"
-                "    body_file: path\n"
+                "  - id: guide\n"
+                "    paths: [docs/guide/*/*.yaml]\n"
+                "    schema: schemas/guide.schema.yaml\n"
+                "  - id: agent_flow\n"
+                "    paths: [docs/agent-flow/*.yaml]\n"
+                "    schema: schemas/agent_flow.schema.yaml\n"
+                "  - id: flowchart\n"
+                "    paths: [docs/flowchart/*.yaml]\n"
+                "    schema: schemas/flowchart.schema.yaml\n"
             ),
-            "templates/files.schema.yaml": files_schema,
-            "docs/guide/files.yml": "files:\n- path: a.md\n",
-            "docs/guide/a.md": "# a\n",
+            "schemas/builtin-document.schema.yaml": (
+                "type: object\nrequired: [id]\nproperties:\n  id: {type: string}\n"
+            ),
+            "docs/guide/導入/guide-a.yaml": "id: guide-a\n",
+            "docs/agent-flow/flow-a.yaml": "id: flow-a\n",
+            "docs/flowchart/flowchart-a.yaml": "id: flowchart-a\n",
         },
     )
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
