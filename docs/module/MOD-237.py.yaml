@@ -153,9 +153,12 @@ classes:
             passing: positional
             description: 破棄する単位
         returns:
-          type: None
-          description: なし
-        process: 1. `_lock` の中で、配信元の ID と `unit.key` のキーを `_entries` から除き、文書を `ledger.release` で解放する
+          type: int
+          description: 合計から減ったバイト数
+        process: |-
+          1. `_lock` の中で、配信元の ID と `unit.key` のキーを `_entries` から除き、文書を `ledger.release` で解放する
+
+          台帳が返却したバイト数の和を返却する
         unit_tests:
           - name: test_drop_unit
             case: 正常
@@ -347,6 +350,11 @@ refs:
     item: settings[documents[].sqlite]
     type: requires
     when: 設定のキーを変えるときに、読むキーと既定値を合わせる。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `drop_unit`（1 つの行の読んだ結果の破棄） | 破棄・drop・clear | なし（要素を捨てる処理を持たない） | 新規作成する |
 visibility: internal
 tags:
   - name: topic:sqlite

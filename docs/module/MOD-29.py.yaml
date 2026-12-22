@@ -1030,8 +1030,8 @@ classes:
             passing: positional
             description: 破棄する単位
         returns:
-          type: None
-          description: なし
+          type: int
+          description: 合計から減ったバイト数
         process: |-
           1. `unit.kind` で分ける（`match` と `assert_never`）
              - `worktree`: `_file_cache.drop_unit(unit)`・`_worktree_walks.drop_unit(unit)`
@@ -1040,6 +1040,8 @@ classes:
              - `sqlite`: `_sqlite_rows.drop_unit(unit)`
 
           種類のスキーマと、`commit` のファイルの一覧（`_trees`・`_collected`。`TREE_KEEP` 件の上限を持つ）は破棄しない
+
+          キャッシュの `drop_unit` が返却したバイト数の和を返却する
       - name: _prune
         title: 使用しなくなった要素の削除
         summary: 無くなったワークツリーと、文書を保持していない commit の、配信元の設定と種類のスキーマを削除する

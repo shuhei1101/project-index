@@ -8,6 +8,8 @@ tags:
   - name: topic:文書
   - name: topic:データストア
   - name: action:削除
+test_files:
+  - tests/unit/project_index/features/documents/test_cache_budget.py
 function_types:
   - name: DropUnit
     title: 単位の破棄
@@ -22,8 +24,8 @@ function_types:
         passing: positional
         description: 破棄する単位
     returns:
-      type: None
-      description: なし
+      type: int
+      description: 合計から減ったバイト数
 classes:
   - name: CacheBudget
     title: キャッシュの上限
@@ -108,7 +110,7 @@ classes:
         title: 破棄の排他
         type: threading.Lock
         access: 内部 (_)
-        description: '`enforce` を 1 つずつ進め、`_limit`・`_evicted`・`_warned` を守る。キャッシュと台帳の排他より先に取る'
+        description: '`enforce` を 1 つずつ進め、`_limit`・`_evicted`・`_warned` の書き込みを守る。キャッシュと台帳の排他より先に取る。`trim`・`read_rss` は排他の外で呼ぶ'
     methods:
       - name: limit
         title: 補正した上限
@@ -131,12 +133,12 @@ classes:
           type: None
           description: なし
         process: |-
-          1. `ledger.total` が `_limit` 以下の場合、排他を取らずに、`_warned` があれば `None` に戻して終える
+          1. `ledger.total` が `_limit` 以下の場合、破棄せずに終える。`_warned` があれば、`_evicting` の中で `None` に戻す
           2. `_evicting` の中で、`ledger.total` が `_limit` を超え、`ledger.oldest()` がある間、次を繰り返す
-             - 単位の内訳（`ledger.row`）を破棄の記録に加え、`_drop` で破棄する
+             - 単位の内訳（`ledger.row`）を破棄の記録に加え、`_drop` で破棄し、返却されたバイト数を解放した大きさに加える
              - 破棄の間にほかのスレッドが同じ単位を読み込んで台帳に残っている場合は、`ledger.use` で最後に使用したものにする
              - 繰り返しは、始めた時点の単位の数を上限にする
-          3. 1 つ以上破棄した場合、`_evicted` を `True` にし、`[info]` キャッシュを破棄した（破棄した単位の数・解放した大きさ（破棄の前後の `ledger.total` の差）・合計・補正した上限。`extra` の `evicted_items` に破棄した順の内訳）を 1 行書く
+          3. 1 つ以上破棄した場合、`_evicted` を `True` にし、`[info]` キャッシュを破棄した（破棄した単位の数・解放した大きさ（`_drop` が返却したバイト数の和。破棄の間にほかのスレッドが保持した分の影響を受けない）・合計・補正した上限。`extra` の `evicted_items` に破棄した順の内訳）を 1 行書く
           4. 残りが 1 単位で `_limit` を超えている場合、`_warned` と違う単位のときのみ、`[warning]` キャッシュの 1 単位がメモリの上限を超えている（種類・配信元・大きさ・補正した上限）を書いて `_warned` にする
 
           本文の書式は『起動』の制約「キャッシュの内訳の書式」のとおり
@@ -170,7 +172,7 @@ classes:
             summary: 破棄の間に再び読み込まれた単位で、繰り返しが止まる
             condition: 破棄の関数が解放した直後に同じ大きさを保持し直す
             mock: 破棄（解放して保持し直す関数）
-            expected: 単位の数以下の回数で終える
+            expected: 単位の数以下の回数で終え、ログの `freed_mb` が破棄した単位の大きさの和で、負の値にならない
       - name: adjust
         title: 上限の補正
         kind: メソッド
@@ -182,10 +184,10 @@ classes:
           type: None
           description: なし
         process: |-
-          1. `_baseline` が `None` か、`read_rss()` が `None` の場合、`_limit` を `limit_bytes` にして手順 4 へ進む
-          2. 前回の補正の後に破棄したか、RSS が `_baseline + limit_bytes` を超えている場合、`trim()` を呼び、RSS を取得し直す
-          3. `_limit` を、`limit_bytes` から `max(0, RSS − _baseline − ledger.total)` を差し引いた値にする。`limit_bytes × LIMIT_FLOOR_RATIO` より小さくしない
-          4. `enforce()` を呼ぶ
+          1. `_baseline` が `None` か、`read_rss()` が `None` の場合、上限を `limit_bytes` として手順 4 へ進む
+          2. `_evicting` の中で `_evicted` を取り出して `False` に戻す。取り出した値が `True` か、RSS が `_baseline + limit_bytes` を超えている場合、排他の外で `trim()` を呼び、RSS を取得し直す
+          3. 上限を、`limit_bytes` から `max(0, RSS − _baseline − ledger.total)` を差し引いた値にする。`limit_bytes × LIMIT_FLOOR_RATIO` より小さくしない
+          4. `_evicting` の中で `_limit` を上限に置き換え、排他を解放してから `enforce()` を呼ぶ
         unit_tests:
           - name: test_cache_budget_adjust
             case: 正常

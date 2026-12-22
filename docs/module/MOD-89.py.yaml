@@ -345,7 +345,7 @@ functions:
       1. 次を実行するデーモンのスレッドを起こして返す
          - `handlers.registry.load(handlers.terminal)` を呼ぶ（行ごとに読み込み、読み込み終えた行から待ちを解く）
          - 配信中の配信元で『配信元の検査と書き出しの開始』を呼ぶ（全ての行を読み込んだ後に裏で行ごとに検査してから書き出す。キャッシュは捨てず、待たない）
-         - 検査を始めた後に、文書のストアの [上限の補正の開始](id:MOD-405-2#classes[CacheBudget].methods[start]) を、検査が終了したか（`not checks.checking`）を返却する関数を指定して呼ぶ（検査を始める前に呼ぶと、検査していない状態を終了と判定する）。読み込みに失敗した場合は始めず、設定した上限のみで判定する
+         - 検査を始めた後に、文書のストアの [上限の補正の開始](id:MOD-405-2#classes[CacheBudget].methods[start]) を、検査が終了したか（`not checks.checking`）を返却する関数を指定して呼ぶ（検査を始める前に呼ぶと、検査していない状態を終了と判定する）。例外の場合も、下の `[error]` を書いた後に始める（`finally` で 1 回のみ呼ぶ）
          - 配信中の配信元の ID を標準出力に 1 行ずつ出し、組み込みの配信元があれば続けて `{ID}（組み込み）` を出す
          - 例外の場合、`[error]` 配信元の読み込みに失敗した（例外のスタックトレース）を書いてスレッドを終える（配信元の一覧は待ちを解いている）
     unit_tests:
@@ -354,13 +354,13 @@ functions:
         summary: 裏で配信元を読み ID を出す
         condition: 配信できる配信元 1 つの端末の設定で `build_handlers` した `Handlers`
         mock: なし（`capsys`）
-        expected: 返ったスレッドを join し、`checks.checking` と `snapshots.exporting` が `False` になるまで待った後、`registry.loading` が `False`、`registry.served()` が 1 つ、`checks.get` がその配信元の検査の結果を返し、標準出力に配信元の ID
+        expected: 返ったスレッドを join し、`checks.checking` と `snapshots.exporting` が `False` になるまで待った後、`registry.loading` が `False`、`registry.served()` が 1 つ、`checks.get` がその配信元の検査の結果を返し、標準出力に配信元の ID。キャッシュの上限の補正が、検査を始めた後に 1 回始まる
       - name: test_start_loading_when_failed
         case: 異常
         summary: 読み込みの例外をログに書いて待ちを解く
         condition: '`build_handlers` した `Handlers` の `checks.refresh` を、`RuntimeError` を送るものに差し替える'
         mock: '`checks.refresh`（例外を送る偽物）'
-        expected: スレッドを join し、`checks.checking` が `False` になるまで待った後、`caplog` に `error` の行が 1 件あり、`registry.loading` が `False`
+        expected: スレッドを join し、`checks.checking` が `False` になるまで待った後、`caplog` に `error` の行が 1 件あり、`registry.loading` が `False`。キャッシュの上限の補正が 1 回始まる
 refs:
   - to: IF-15
     type: requires

@@ -184,6 +184,8 @@ notes:
     | --- | --- | --- | --- |
     | `SchemaCache`（種類のスキーマのキャッシュ） | スキーマ・キャッシュ・schema・$ref・世代 | store.py の `_schemas`・`_revision_schemas`・`_startup_schemas`・`_generation` と処理。配信元の読み込みの `_row_schemas`（[配信元の読み込み](id:MOD-70)）は起動時に行のスキーマを 1 回読むだけで、読む場所ごとの結果を持たない。[スキーマの参照の解決](id:MOD-352-3#functions[resolve_schema_refs]) は `$ref` を解く関数で、結果を持たない | 既存を移動する（store.py の状態と処理を、スキーマだけを持つクラスへ分ける） |
     | `revision_schema` の `read`（スキーマと `$ref` の参照先を blob から読む） | read・ReadText・blob・git show | [スキーマの参照の解決](id:MOD-352-3#functions[resolve_schema_refs]) の `read`（リポジトリの直下からのパスで参照先を読む）・配信元の『スキーマの参照』の `read` | 既存を使用する（`resolve_schema_refs` の `read` をそのまま渡し、書き出したフォルダのパスを返却する関数を置き換える） |
+    | `prune`（使用しなくなったスキーマの削除） | 削除・prune・invalidate・clear | `invalidate`（書き込んだファイルのスキーマを捨てる）・`clear`（全て捨てる） | 新規作成する（保持している commit とファイルの有無で判定する処理が無い） |
+    | `count`（件数） | 件数・count・len | なし | 新規作成する |
   単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
 visibility: internal
 tags:

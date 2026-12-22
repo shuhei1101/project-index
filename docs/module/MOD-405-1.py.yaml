@@ -7,6 +7,8 @@ tags:
   - name: topic:メモリ
   - name: topic:文書
   - name: topic:データストア
+test_files:
+  - tests/unit/project_index/features/documents/test_cache_ledger.py
 diagrams:
   - name: 全体
     diagram: |-
@@ -226,19 +228,19 @@ classes:
             passing: positional
             description: '`hold` が返却した文書'
         returns:
-          type: None
-          description: なし
+          type: int
+          description: 合計から減ったバイト数。ほかの単位が保持している文書の分は含まない
         process: |-
           1. 文書ごとに、その単位の `_documents` の回数を 1 つ減らす。0 になったら単位から除き、`_sizes` から大きさを差し引き、`_held` の単位の数を 1 つ減らす
           2. 保持する単位が無くなった文書は、`_held` と `_shared`（同じオブジェクトの場合のみ）から除き、`_total` から差し引く
-          3. 大きさが 0 になった単位を `_sizes` から除く
+          3. 大きさが 0 になった単位を `_sizes` から除き、`_total` から差し引いたバイト数を返却する。残った単位の使用した順は変えない
         unit_tests:
           - name: test_cache_ledger_release
             case: 正常
             summary: 保持する単位が残っている間は合計に数える
             condition: 2 つの単位で共有する文書を、1 つずつ解放する
             mock: なし
-            expected: 1 つ目の解放の後の `total` は 1 件分のまま、2 つ目の後は 0
+            expected: 1 つ目の解放は 0 を返却し、`total` は 1 件分のまま。2 つ目の解放は 1 件分の大きさを返却し、`total` は 0
           - name: test_cache_ledger_release_when_held_twice
             case: 正常
             summary: 同じ単位で 2 回保持した文書は、2 回解放するまで残る
@@ -271,22 +273,29 @@ classes:
             passing: keyword
             description: バイト数。0 は記録を除く
         returns:
-          type: None
-          description: なし
+          type: int
+          description: 合計から減ったバイト数。増えた場合は 0
         process: |-
           1. `_extras` を置き換え、前の値との差を `_sizes` と `_total` に加える
-          2. 単位を最後に使用したものにする。大きさが 0 になった単位は `_sizes` から除く
+          2. 使用した順は変えない。`_sizes` に無い単位は末尾に追加し、大きさが 0 になった単位は `_sizes` から除く
+          3. `_total` が減ったバイト数を返却する
         unit_tests:
           - name: test_cache_ledger_set_extra
             case: 正常
             summary: 置き換えと 0 での削除
             condition: '`dates` の単位に 100 バイト、200 バイト、0 バイトの順に記録する'
             mock: なし
-            expected: '`total` が 100、200、0 の順に変わり、最後は `rows` が空'
+            expected: '`total` が 100、200、0 の順に変わり、返却する値は 0、0、200。最後は `rows` が空'
+          - name: test_cache_ledger_set_extra_when_order_kept
+            case: 正常
+            summary: 大きさの記録では使用した順を変えない
+            condition: '`a`・`b` の順に文書を保持し、`a` に大きさ 100 を記録した後、0 を記録する'
+            mock: なし
+            expected: どちらの記録の後も `oldest()` が `a`
       - name: use
         title: 使用の記録
         kind: メソッド
-        summary: 単位を最後に使用したものにする
+        summary: 単位を最後に使用したものにする（使用した順を変えるのは `hold` と `use` のみ）
         scope: public
         thread_safe: true
         args:

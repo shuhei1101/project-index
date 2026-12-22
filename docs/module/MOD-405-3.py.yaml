@@ -6,6 +6,8 @@ tags:
     main: true
   - name: topic:ユーティリティ
   - name: tool:ctypes
+test_files:
+  - tests/unit/project_index/shared/test_memory.py
 functions:
   - name: read_rss_bytes
     title: RSS のバイト数

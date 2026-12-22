@@ -162,7 +162,7 @@ classes:
         returns:
           type: None
           description: なし
-        process: 1. `_files`・`_seen_keys`・`_keys_by_path` ・`_units`・`_keys_by_unit` を空にし、全ての文書を `ledger.release` で解放する
+        process: 1. `_files`・`_seen_keys`・`_keys_by_path`・`_units`・`_keys_by_unit` を空にし、全ての文書を `ledger.release` で解放する
       - name: drop_unit
         title: 単位の破棄
         summary: 1 つの単位のファイルの結果を全て捨てる
@@ -177,11 +177,13 @@ classes:
             passing: positional
             description: 破棄する単位
         returns:
-          type: None
-          description: なし
+          type: int
+          description: 合計から減ったバイト数
         process: |-
           1. `_lock` の中で、`_keys_by_unit` の `unit` のキーを `invalidate` と同じく除く（`_files` 全体はたどらない）
           2. `_seen_keys` のうち、読むフォルダが `unit.root` のものを除く
+
+          台帳が返却したバイト数の和を返却する
 functions:
   - name: table_hash
     title: 行の定義のハッシュ

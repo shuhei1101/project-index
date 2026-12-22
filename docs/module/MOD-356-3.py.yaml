@@ -241,12 +241,14 @@ classes:
             passing: positional
             description: 破棄する単位
         returns:
-          type: None
-          description: なし
+          type: int
+          description: 合計から減ったバイト数
         process: |-
           1. `_lock` の中で、`_keys_by_group` の (`unit.root`, `unit.source`) のキーを `_revision_files` から除き、文書を `ledger.release` で解放する
 
           `_trees`・`_collected`・`_blob_readers` は残す（文書を保持せず、件数の上限を持つ）
+
+          台帳が返却したバイト数の和を返却する
 constants:
   - name: TREE_KEEP
     title: キャッシュする commit の blob の数
