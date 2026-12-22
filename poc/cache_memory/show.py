@@ -1,7 +1,11 @@
 """PoC: breakdown.jsonl を 1 段階 1 行で表示する。"""
 import json, sys
 for line in open(sys.argv[1]):
-    d = json.loads(line); r = d["r"]; extra = {}
+    try:
+        d = json.loads(line)
+    except json.JSONDecodeError:
+        print('（計測の途中でサーバーが打ち切られた）', line[:40]); continue
+    r = d["r"]; extra = {}
     if d["step"] == "walk":
         extra = {"total": r["total_mb"], **{k: v["mb"] for k, v in r["kinds"].items()}}
         extra["owners"] = {k: {o: (x["mb"], x["entries"]) for o, x in v["owners"].items() if x["mb"] > 20} for k, v in r["kinds"].items()}

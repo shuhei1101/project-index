@@ -10,6 +10,9 @@ import time
 from collections import OrderedDict
 from typing import TYPE_CHECKING
 
+from project_index.features.documents.pool import ENABLED as SHARE
+from project_index.features.documents.pool import POOL
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
@@ -23,17 +26,23 @@ FILE_BYTES = 700
 RSS_FACTOR = float(os.environ.get("PI_POC_RSS_FACTOR", "1.3"))
 DATES_ENTRY_BYTES = int(os.environ.get("PI_POC_DATES_BYTES", "400"))
 TRIM_INTERVAL_SEC = 10.0
+# PoC: 1 なら、malloc_trim の後の RSS から、キャッシュに含まれない分を差し引いて上限を決め直す
+FEEDBACK = os.environ.get("PI_POC_FEEDBACK", "0") == "1"
+START_RSS_BYTES = 230 * 1024 * 1024
 TRIM = os.environ.get("PI_POC_TRIM", "1") == "1"
 
 
 def documents_weight(documents: Sequence[Document]) -> int:
     """ファイル 1 つの読み込みの結果の大きさを見積もる。"""
     total = FILE_BYTES
-    for document in documents:
-        size = sys.getsizeof(document.body)
-        # 本文のファイルを持たない文書は、本文と同じ内容の値の辞書も持つ
-        total += size + DOCUMENT_BYTES + (int(size * BODY_FACTOR) if document.body_path is None else 0)
-    return total
+    return total + sum(document_weight(document) for document in documents)
+
+
+def document_weight(document: Document) -> int:
+    """文書 1 件の大きさを見積もる。"""
+    size = sys.getsizeof(document.body)
+    # 本文のファイルを持たない文書は、本文と同じ内容の値の辞書も持つ
+    return size + DOCUMENT_BYTES + (int(size * BODY_FACTOR) if document.body_path is None else 0)
 
 
 class CacheBudget:
@@ -41,6 +50,7 @@ class CacheBudget:
 
     def __init__(self, max_bytes: int | None) -> None:
         self.max_bytes = max_bytes
+        self.limit = max_bytes
         self._lock = threading.Lock()
         self._units: OrderedDict[tuple[str, object], tuple[int, Callable[[], None]]] = OrderedDict()
         self._total = 0
@@ -62,6 +72,9 @@ class CacheBudget:
         """単位の大きさを更新して最後に使用したものにし、上限を超えた分を破棄する。"""
         dropped: list[Callable[[], None]] = []
         size = int(size * RSS_FACTOR)
+        if SHARE:
+            self._touch_shared(unit, size, drop)
+            return
         with self._lock:
             before = self._units.pop(unit, None)
             self._total += size - (before[0] if before else 0)
@@ -78,6 +91,29 @@ class CacheBudget:
             self.evicted += len(dropped)
             self._pending.set()
 
+    def _shared_total(self) -> int:
+        """共有する文書の生きている分と、日時の合計。"""
+        dates = sum(size for (kind, _), (size, _) in self._units.items() if kind == "dates")
+        return int(POOL.total * RSS_FACTOR) + dates
+
+    def _touch_shared(self, unit: tuple[str, object], size: int, drop: Callable[[], None]) -> None:
+        """PoC: 生きている文書の合計で判定し、上限以下になるまで最も前に使用した単位から破棄する。"""
+        with self._lock:
+            self._units.pop(unit, None)
+            self._units[unit] = (size, drop)
+        dropped = False
+        while True:
+            with self._lock:
+                self._total = self._shared_total()
+                if self.max_bytes is None or self._total <= self.max_bytes or len(self._units) <= 1:
+                    break
+                _, (_, action) = self._units.popitem(last=False)
+            action()
+            dropped = True
+            self.evicted += 1
+        if dropped:
+            self._pending.set()
+
     def _trim_loop(self) -> None:
         libc = ctypes.CDLL("libc.so.6")
         while True:
@@ -87,6 +123,11 @@ class CacheBudget:
             libc.malloc_trim(0)
             self.trim_sec = max(self.trim_sec, time.perf_counter() - started)
             self.trims += 1
+            if FEEDBACK and self.limit is not None:
+                with open("/proc/self/statm", encoding="ascii") as statm:
+                    rss = int(statm.read().split()[1]) * 4096
+                outside = max(0, rss - START_RSS_BYTES - self._total)
+                self.max_bytes = max(self.limit // 4, self.limit - outside)
             time.sleep(TRIM_INTERVAL_SEC)
 
     def report(self) -> dict[str, object]:
@@ -101,6 +142,9 @@ class CacheBudget:
                 "elements_mb": round(self._total / 1048576 / RSS_FACTOR, 1),
                 "kinds": kinds,
                 "evicted": self.evicted,
+                "shared": POOL.shared,
+                "documents": len(POOL),
                 "trims": self.trims,
+                "effective_mb": None if self.max_bytes is None else self.max_bytes // 1048576,
                 "trim_max_sec": round(self.trim_sec, 3),
             }

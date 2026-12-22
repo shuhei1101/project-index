@@ -6,6 +6,8 @@ import posixpath
 from datetime import date, datetime, time
 from typing import TYPE_CHECKING, TypedDict, cast
 
+from project_index.features.documents.pool import ENABLED as SHARE
+from project_index.features.documents.pool import POOL
 from project_index.features.documents.field_paths import get_field
 from project_index.features.documents.fields import resolve_metadata
 from project_index.features.documents.indexable import is_excluded_file, walk_files
@@ -129,7 +131,7 @@ def _build(
             else posixpath.splitext(posixpath.basename(key_path))[0]
         )
     file_dates = dates.get(key_path)
-    return Document(
+    document = Document(
         id=document_id,
         kind=table.id,
         source_id=source_id,
@@ -143,6 +145,8 @@ def _build(
         created=_timestamps(data, "created", file_dates),
         updated=_timestamps(data, "updated", file_dates),
     )
+    # PoC: 内容が同じ文書を共有する
+    return POOL.share(document) if SHARE else document
 
 
 def documents_from_text(

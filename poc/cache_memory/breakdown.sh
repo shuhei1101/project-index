@@ -4,7 +4,7 @@
 C="http://127.0.0.1:$(($1 + 1))"; O=$2; : > "$O/breakdown.jsonl"
 g() { echo "{\"step\":\"$1\",\"r\":$(curl -s -m 300 "$C/$1")}" >> "$O/breakdown.jsonl"; }
 until curl -s "$C/rss" | grep -q '"running": \[0, 0\]'; do sleep 2; done
-g rss; g budget; g trim; [ "${3:-}" = walk ] && g walk
+g rss; g budget; g trim; [ "${3:-}" = walk ] && g walk; g budget
 g pymalloc; g gc
 if [ "${4:-}" = trimonly ]; then g trim; g rss; exit; fi
 g 'drop?kinds=revision'; g 'drop?kinds=file,walks'; g 'drop?kinds=dates'
