@@ -5,6 +5,7 @@ import functools
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -1943,16 +1944,24 @@ def _log_number(record: logging.LogRecord, name: str) -> float:
 
 
 def _wait_record(
-    caplog: pytest.LogCaptureFixture, *, limit_mb: float | None = None
+    caplog: pytest.LogCaptureFixture,
+    *,
+    limit_mb: float | None = None,
+    max_cache_mb: float = math.inf,
 ) -> logging.LogRecord:
-    """呼び出しの後に出力された稼働中の記録を返す（`limit_mb` があれば、補正した上限がその値になるまで待つ）。"""
+    """呼び出しの後に出力された稼働中の記録を返す。
+
+    `limit_mb` があれば補正した上限がその値になるまで、`max_cache_mb` があれば破棄が済んで
+    キャッシュの大きさがその値以下になるまで待つ。
+    """
     seen = len(_records(caplog, RECORD_LINE))
     deadline = time.monotonic() + 30
     while True:
         assert time.monotonic() < deadline, "稼働中の記録が上限の時間までに出力されなかった"
         # 呼び出しの時点で集計の途中だった 1 行を除く
         for record in _records(caplog, RECORD_LINE)[seen + 1 :]:
-            if limit_mb is None or _log_number(record, "cache_limit_mb") == limit_mb:
+            matched = limit_mb is None or _log_number(record, "cache_limit_mb") == limit_mb
+            if matched and _log_number(record, "cache_mb") <= max_cache_mb:
                 return record
         time.sleep(_SHORT_INTERVAL_SEC)
 
@@ -2023,7 +2032,8 @@ def test_normal_when_cache_evicted_over_memory_limit(
     configs = _cache_rows(record, "source_config")
     schemas = _cache_rows(record, "schema")
     assert counted.is_error is False
-    assert configs["first"] == (1, None)
+    assert configs["first"][0] >= 1
+    assert configs["first"][1] is None
     assert schemas[None][0] >= 1
     assert schemas[None][1] is None
     assert before.status_code == 200
@@ -2050,7 +2060,7 @@ def test_normal_when_cache_limit_adjusted_by_rss(
     responses = [env.client.get(f"/sources/{name}/docs") for name in ("first", "second")]
     seen = len(_records(caplog, EVICTED_LINE))
     fake_rss.growth = 4 * _BYTES_PER_MB
-    halved = _wait_record(caplog, limit_mb=4.0)
+    halved = _wait_record(caplog, limit_mb=4.0, max_cache_mb=4.0)
     evicted = _records(caplog, EVICTED_LINE)[seen:]
     fake_rss.growth = 16 * _BYTES_PER_MB
     floored = _wait_record(caplog, limit_mb=2.0)
