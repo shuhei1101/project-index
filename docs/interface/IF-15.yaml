@@ -1735,6 +1735,9 @@ constraints:
 
       `キャッシュの 1 単位がメモリの上限を超えている` の本文は `キャッシュの 1 単位がメモリの上限を超えている（kind={種類} source={配信元} mb={大きさ} limit_mb={補正した上限}）`
     notes: ワークツリーとリビジョンで共有する文書は、両方の行の `mb` に数える。このため `cache` の `mb` の合計は `cache_mb` より大きくなる場合がある。上限の判定には `cache_mb` を使用する
+  - item: バージョンの表示
+    constraint: '`project-index --version` は、サーバーを起動せずに `project-index {バージョン}` を標準出力へ出し、終了コード 0 で終わる'
+    notes: サブコマンドを付けない `project-index` コマンドのオプション
 refs:
   - to: SC-4
     item: scenarios[正常シナリオ]
