@@ -211,3 +211,20 @@ def test_check_deadline_when_passed(
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限") as exc_info:
         session.check_deadline()
     assert exc_info.value.next_steps == [SPLIT_OR_RETRY_STEP]
+
+
+def test_restore_when_twice(make_session: Callable[[dict[str, str]], WriteSession]) -> None:
+    """同じ控えへ 2 回戻しても、控えの内容になる（正常系）。"""
+    # 準備
+    session = make_session(A_AND_B)
+    snapshot = session.snapshot()
+    session.commit("rules/a.yaml", "id: x\nname: X\n", RULES)
+    session.restore(snapshot)
+    session.commit("rules/b.yaml", "id: y\nname: Y\n", RULES)
+    session.bodies["files/f1.md"] = "1\n"
+    # 実行
+    session.restore(snapshot)
+    # 検証
+    assert list(session.docs) == ["a", "b"]
+    assert session.pending == {}
+    assert session.bodies == {}
