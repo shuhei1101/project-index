@@ -1025,13 +1025,13 @@ flows:
       - 'slow の合図の前の `status` が `loading: true` を返却し、合図の後に全ての行を読み込んだ `status` が `loading: false` で slow と sample を `serving` で返却する'
     test: test_normal_when_slow_source_not_blocking
   - name: 正常系（組み込みの配信元を加える）
-    summary: 端末の設定に id `project-index` の行が無いとき、クローンの `docs/guide/` を読み取りだけの組み込みの配信元として文書の MCP に加える
+    summary: 端末の設定に id `project-index` の行が無いとき、クローンの手順書・エージェントフロー・判定フローチャートを読み取りだけの組み込みの配信元として文書の MCP に加える
     setup:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動し、空きポートを `PROJECT_INDEX_PORT` に入れる）
       - name: 端末の設定
-        description: '`sources: []`。`clone` は、`project-index.yaml` に `docs/guide/files.yml` を `paths` に持つ `files_guide` の行と、`templates/files.schema.yaml` を持つクローンのコピー'
-        notes: '`files_guide` の行の `schema` は knowledge の配信元を指す（knowledge は配信していない）'
+        description: '`sources: []`。`clone` は、`project-index.yaml` に `guide`（`docs/guide/*/*.yaml`）・`agent_flow`（`docs/agent-flow/*.yaml`）・`flowchart`（`docs/flowchart/*.yaml`）とほかの種類の行を持ち、`schemas/builtin-document.schema.yaml` を持つクローンのコピー'
+        notes: 3 つの行の `schema` は knowledge の配信元を指す（knowledge は配信していない）。`guide` の行は、クローンの `converters[]` を指す `converter` を持つ
     flow: |-
       <!-- map: {"title": "正常系（組み込みの配信元を加える）"} -->
 
@@ -1044,15 +1044,15 @@ flows:
         U->>T: project-index serve
         T->>T: 端末の設定を検証し、127.0.0.1 で待ち受ける
         T->>T: sources に id project-index の行が無いことを確認する
-        T-->>CL: clone の project-index.yaml から files_guide の行を読み込む
-        T->>T: 行の schema を clone の templates/files.schema.yaml に差し替え、組み込みの配信元として加える
+        T-->>CL: clone の project-index.yaml から guide・agent_flow・flowchart の行を読み込む
+        T->>T: 行の schema を clone の schemas/builtin-document.schema.yaml に差し替え、スクリプトを指すキーを除き、組み込みの配信元として加える
         T-->>U: 待ち受けたアドレスと project-index（組み込み）を標準出力に出す
       ```
 
       <!-- /map -->
     expected:
       - 標準出力に `project-index（組み込み）` が出る
-      - '文書の MCP の `search_docs(source: project-index, outside_scope: true)` が `docs/guide/files.yml` の行の文書を返却し、クローンのほかの行（設計書・ソースコード）の文書は返却しない'
+      - '文書の MCP の `search_docs(source: project-index, outside_scope: true)` が `guide`・`agent_flow`・`flowchart` の行の文書を返却し、クローンのほかの行（設計書・ソースコード）の文書は返却しない'
       - knowledge の配信元が無くても、組み込みの配信元の文書がスキーマの違反なしで返却される
       - 読み取り API の `/sources` の一覧に組み込みの配信元を含めない
       - 端末の設定のファイルとクローンのファイルは変わらない
@@ -1084,7 +1084,7 @@ flows:
       - 文書の MCP の `project-index` は端末の設定の行の `scope` と全ての `documents` の行で配信する
     test: test_normal_when_builtin_source_registered
   - name: 正常系（組み込みの配信元を加えられない）
-    summary: クローンに `project-index.yaml` か `files_guide` の行が無いときは、警告をログに書いて組み込みの配信元を加えずに起動を続ける
+    summary: クローンに `project-index.yaml` か、`guide`・`agent_flow`・`flowchart` のどれかの行が無いときは、警告をログに書いて組み込みの配信元を加えずに起動を続ける
     setup:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動する）
@@ -1681,8 +1681,8 @@ constraints:
     constraint: 配信元の行の読み込みは、ほかの配信元のスキーマの参照を読み込んだ結果を、参照先のリビジョンを commit に解いた後の、参照先の配信元・commit・パスの組ごとに、JSON Schema として正しいかの検査の結果をスキーマの内容のハッシュごとに、行と組み立て直しをまたいで使い回す。参照先のブランチが進むと解いた commit が変わるため、組み立て直しは進んだ後のスキーマを読み込む
     notes: 多くの配信元が knowledge の同じスキーマを参照するため、行の読み込みの CPU の大半（スキーマの読み込みと `check_schema`）を省ける
   - item: 組み込みの配信元
-    constraint: '`sources[]` に id `project-index` の行が無いときだけ、`clone` の `project-index.yaml` の `files_guide` の行を id `project-index` の配信元として文書の MCP に加える。読み書きは `disk`、`scope.read`・`scope.write` は空、`outside_read` は `true`、行の `schema` は `clone` の `templates/files.schema.yaml` に差し替える。読み取り API・管理の MCP の配信元の一覧には含めない。`reload` で端末の設定を読み直したときも同じ判定をする'
-    notes: knowledge の配信元を登録していない端末でもスキーマを解決できるように、クローンが持つスキーマに差し替える。`scope` が空のため常に作業範囲の外（参考）として参照し、書き込みは読み取りだけの配信元と同じエラーになる
+    constraint: '`sources[]` に id `project-index` の行が無いときだけ、`clone` の `project-index.yaml` の `guide`・`agent_flow`・`flowchart` の行を id `project-index` の配信元として文書の MCP に加える。読み書きは `disk`、`scope.read`・`scope.write` は空、`outside_read` は `true` にする。取り出した行は、`schema` を `clone` の `schemas/builtin-document.schema.yaml` に差し替え、`validators`・`converter`・`after_write` を除く。`project-index.yaml` か 3 つの行のどれかが無ければ、組み込みの配信元を加えず、無いファイルか行の ID を警告のログに残す。読み取り API・管理の MCP の配信元の一覧には含めない。`reload` で端末の設定を読み直したときも同じ判定をする'
+    notes: knowledge の配信元を登録していない端末でもスキーマを解決できるように、クローンが持つスキーマに差し替える。`documents[].schema` は必須で、省いた行は配信元に及ぶ違反になるため、行から除かずに差し替える。同梱するスキーマは、`id` を必須にし、ほかのキーを制限しない。文書の検査は knowledge のスキーマを持つ配信元 `project-index` の側で済んでいるため、読み取りだけの組み込みの配信元では再度検査しない。このため `search_docs` の条件に使用できる項目は、共通のメタデータ・`body`・`*`・計算項目のみになる。`validators`・`converter`・`after_write` は、組み込みの配信元が持たないスクリプトの ID を指すため除く。`scope` が空のため常に作業範囲の外（参考）として参照し、書き込みは読み取りだけの配信元と同じエラーになる
   - item: 管理の MCP の実行スロット
     constraint: 管理の MCP のツールは、文書の MCP・読み取り API と別の専用の実行スロットで動かす。文書の MCP・読み取り API の実行スロットが埋まっていても、管理の MCP の要求は待たない
     decided_by: NFR-1#requirements[管理の MCP の実行スロットの数]

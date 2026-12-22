@@ -310,7 +310,7 @@ exceptions:
     condition: 対象の設定が無い・YAML として読めない・`version` が無い（終了コード 2）
   - name: MigrationFailed
     condition: 手順の途中で失敗した、または当てた結果が新しいバージョンのスキーマに違反した（終了コード 4。端末の設定の最上位の知らないキーは違反にしない）
-    notes: 全ての手順を当てて新しいスキーマで検証してから書き込むため、ファイルには触らない。失敗した手順と理由を stderr に出す
+    notes: 全ての手順を当てて新しいスキーマで検証してから書き込むため、ファイルには触らない。失敗した手順と理由を stderr に出す。配信元の設定が新しいスキーマに違反したときは、違反したキーのパスと、`/project-index:setup` で移し替える案内も出す
   - name: DestructiveStepBlocked
     condition: 当てる手順に破壊的なものがあり、`--allow-destructive` が無い（終了コード 5）
     notes: ファイルに触らず、破壊的な手順を stderr に出す
