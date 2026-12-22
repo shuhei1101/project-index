@@ -34,6 +34,7 @@ callers:
 - SC-17#scenarios[異常シナリオ（配信元の設定を複数のファイルに分けている）]
 - SC-17#scenarios[正常シナリオ（1,000 件の文書をまとめて作成し、置き換える）]
 - SC-17#scenarios[異常シナリオ（1,000 件のうち 1 件が検査に合格しない）]
+- SC-17#scenarios[正常シナリオ（1 つの管理用の YAML へ 1,000 件の要素をまとめて追加する）]
 exclusivity: '[文書の書き込み](id:IF-6) の制約「直コミットの排他」と同じ排他で、直コミットどうしを 1 つずつ進める。配信元ごとの排他は、[文書の書き込み](id:IF-6) の制約「配信元ごとの排他の待ち」と同じく書き込みの API の書き込みの期限まで待つ。待つ間に期限を過ぎた要求の扱いは制約「ほかの書き込みの待ち」'
 request:
 - name: source
@@ -1190,7 +1191,7 @@ flows:
     description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
   - name: 配信元
     description: '正常系の sample に、`paths: [entries.yaml]`・`records: items` の種類 `entry` と、`paths: [memo/files.yaml]`・`records: files`・`body_file: path` の種類 `memo_file` を加えたもの。配信元の設定の `direct_commit` は `branch: develop`・`kinds: [note, entry, memo_file]`'
-    notes: '端末の設定の sample の行は `direct_commit.write_api_kinds: [note, entry, memo_file]`'
+    notes: '要素のスキーマは、`entry` が文字列の `id` を必須にし、`memo_file` が `id` を定めない（文書の ID は本文のファイルのパスになる）。どちらも `name` を文字列に限る。端末の設定の sample の行は `direct_commit.write_api_kinds: [note, entry, memo_file]`'
   - name: 文書
     description: '`develop` にコミット済みの `entries.yaml`（要素 2 件）と `memo/files.yaml`（要素 1 件と、その本文のファイル）'
     notes: '`entries.yaml` は、コメントの行と、フロー形式の値（`{title: 導入, note: "2,000 円"}`）を持つ要素を含む'
@@ -1235,7 +1236,7 @@ flows:
     description: 正常系（1 つの管理用の YAML へ 1,000 件の要素を追加する）と同じ sample
   - name: 入力
     description: '`kind: memo_file` の `create` 1,000 件（`data` は、無いファイルを指す `path` と `@body`）'
-    notes: '`writes[500]` のみがスキーマに違反する値を持つ'
+    notes: '`writes[500]` のみがスキーマに違反する値（数値の `name`）を持つ'
   flow: |-
     <!-- map: {"title": "異常系（1,000 件の要素のうち 1 件が検査に通らない・422）"} -->
 
