@@ -14,7 +14,7 @@
   確認方法: 管理の MCP の status が返却する稼働中の commit が、develop の worktree の HEAD と一致し、その commit の src/project_index/features/documents/parse_store.py に ParseStore がある
   状態: skipped
 エージェント側の待ち時間の集計:
-  説明: '索引のサーバーの更新と再起動の後のエージェントの会話の記録から、文書の MCP のツールごとの待ち時間（中央値・90 パーセンタイル）と、WorktreeLoadingError・時間切れの件数を Issue #413 の本文と同じ方法で集計し、変更前の値と NFR-1 の目標値と比べる。読み取りのみで、稼働中のものを変えない'
+  説明: '索引のサーバーの更新と再起動の後のエージェントの会話の記録から、文書の MCP のツールごとの待ち時間（中央値・90 パーセンタイル）と、WorktreeLoadingError・時間切れの件数を Issue #413 の本文と同じ方法で集計し、変更前の値と NFR-1 の目標値と比べる。集計の始まりは、変更後のサーバーが初めての起動で作成する保存先（~/.local/state/project-index/parse-store.sqlite3）の作成時刻にする。サーバーのログは数時間で入れ替わり、起動の行が残らないため。読み取りのみで、稼働中のものを変えない'
   タグ: [計測]
   実行者: planner
   時期: マージの後

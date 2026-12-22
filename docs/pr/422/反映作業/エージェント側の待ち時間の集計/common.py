@@ -17,10 +17,8 @@ import shared
 CLONE = "/home/shuhei2441/repo/project-index/.claude/worktrees/develop"
 # この作業 PR で追加するファイル。稼働中の commit にあれば、マージした変更を含む
 NEW_FILE = "src/project_index/features/documents/parse_store.py"
-LOG_DIR = Path("/home/shuhei2441/.local/state/project-index/logs")
-LOG_NAME = "project-index.log"
-# アプリの寿命の始まりに 1 回だけ出る行。最後の行を、今のプロセスの起動とみなす
-STARTED = "古い会話の記録を削除した"
+# 変更後のサーバーが、初めての起動で作成するファイル。サーバーのログは数時間で入れ替わり、起動の行が残らない
+STORE = Path("/home/shuhei2441/.local/state/project-index/parse-store.sqlite3")
 HOME = Path("/home/shuhei2441")
 TRANSCRIPTS = ".claude*/projects/**/*.jsonl"
 PREFIX = "mcp__plugin_project-index_project-index__"
@@ -68,17 +66,20 @@ def includes_change(commit: str) -> bool:
 
 
 def started_at() -> datetime:
-    """今のプロセスが起動した時刻を、ログから返却する。"""
-    found: datetime | None = None
-    for path in sorted(LOG_DIR.glob(f"{LOG_NAME}*"), key=lambda item: item.stat().st_mtime):
-        with path.open(encoding="utf-8", errors="replace") as log:
-            for line in log:
-                if STARTED in line:
-                    found = datetime.fromisoformat(json.loads(line)["ts"])
-    if found is None:
-        msg = f"{LOG_DIR} に起動の行（{STARTED}）が無い"
+    """マージした変更を含むサーバーが初めて起動した時刻を、保存先のファイルの作成時刻から返却する。"""
+    # `st_birthtime` は Linux の Python に無いため、stat のコマンドで取得する
+    result = subprocess.run(
+        ["stat", "-c", "%W", str(STORE)],
+        capture_output=True,
+        text=True,
+        timeout=shared.within(GIT_TIMEOUT_SEC),
+        check=False,
+    )
+    # 作成時刻を持たないファイルシステムは 0 を返却する
+    if result.returncode != 0 or int(result.stdout) <= 0:
+        msg = f"stat -c %W {STORE}: {result.stdout.strip()} {result.stderr.strip()}"
         raise RuntimeError(msg)
-    return found
+    return datetime.fromtimestamp(int(result.stdout), UTC)
 
 
 def transcripts(since: datetime) -> list[Path]:

@@ -1,4 +1,4 @@
-"""管理の MCP・ログ・会話の記録を、読み取りだけで参照できるかを確認する。"""
+"""管理の MCP・保存先のファイル・会話の記録を、読み取りだけで参照できるかを確認する。"""
 
 import sys
 
@@ -19,7 +19,7 @@ def _transcripts() -> object:
 failed = False
 for label, check in (
     ("管理の MCP の status", common.running_commit),
-    ("ログの起動の行", common.started_at),
+    ("保存先の作成時刻", common.started_at),
     ("会話の記録", _transcripts),
 ):
     try:

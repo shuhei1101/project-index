@@ -1,6 +1,7 @@
 """索引のサーバーの再起動の後の、エージェント側の待ち時間を集計する（読み取りのみ）。"""
 
 import sys
+from datetime import UTC, datetime, timedelta
 
 sys.dont_write_bytecode = True
 
@@ -8,6 +9,8 @@ import common  # noqa: E402
 
 # 受け付ける引数は、無し（本番）か --dry-run のみ
 MAX_ARGV = 2
+# マージの前の dry-run で集計する期間
+DRY_RUN_HOURS = 3
 
 # 前提確認
 if len(sys.argv) > MAX_ARGV or (len(sys.argv) == MAX_ARGV and sys.argv[1] != "--dry-run"):
@@ -18,10 +21,11 @@ dry_run = len(sys.argv) == MAX_ARGV
 try:
     commit = common.shared.retry(common.running_commit)
     included = common.includes_change(commit)
-    since = common.started_at()
+    # 変更前のサーバーは保存先を作成しない
+    since = common.started_at() if included else datetime.now(UTC) - timedelta(hours=DRY_RUN_HOURS)
 except Exception as error:  # noqa: BLE001
     print("前提確認: failed")
-    print(f"status / ls-tree / 起動の行: {error}")
+    print(f"status / ls-tree / 保存先の作成時刻: {error}")
     sys.exit(1)
 if not included:
     print("前提確認: failed")
@@ -35,7 +39,7 @@ else:
     print("前提確認: ok")
 
 # 計画（--dry-run もここを通る）: 読み取りのみのため、集計まで行う
-print(f"対象: {since.astimezone():%Y-%m-%d %H:%M} の起動の後の呼び出し")
+print(f"対象: {since.astimezone():%Y-%m-%d %H:%M} の後の呼び出し")
 summaries = common.summarize(since)
 common.print_summary(summaries)
 short = common.shortages(summaries)
