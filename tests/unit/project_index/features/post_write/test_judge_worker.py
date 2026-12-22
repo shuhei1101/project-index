@@ -4,7 +4,6 @@ import io
 from typing import TYPE_CHECKING
 
 from project_index.features.post_write.judge_worker import serve_tasks
-
 from project_index.features.post_write.types import JudgeReply
 from tests.unit.project_index.features.post_write.conftest import RULES_TABLE, SOURCE_FILES
 

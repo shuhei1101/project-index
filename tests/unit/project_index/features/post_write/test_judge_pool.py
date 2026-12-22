@@ -367,3 +367,27 @@ def test_judge_pool_close(tmp_path: Path, make_task: Callable[..., JudgeTask]) -
     # 検証
     assert len(pids) == 2
     assert [pid for pid in pids if _alive(pid)] == []
+
+
+def test_judge_pool_close_when_waiting(tmp_path: Path, make_task: Callable[..., JudgeTask]) -> None:
+    """空きを待つ依頼が残っていても、子プロセスを残さない（正常系）。"""
+    # 準備
+    task = make_task(tmp_path, "docs/a.md")
+
+    async def scenario() -> tuple[int, list[BaseException | None]]:
+        async with _pool(size=1, command=_fake(tmp_path, GATED)) as pool:
+            judging = asyncio.create_task(pool.judge(task))
+            await _until(lambda: len(_entered(tmp_path)) == 1)
+            waiting = [asyncio.create_task(pool.judge(task)) for _ in range(2)]
+            await asyncio.sleep(0.05)
+            pid = _processes(pool)[0].pid
+            # 実行
+            await pool.close()
+            await asyncio.wait([judging, *waiting])
+            return pid, [item.exception() for item in waiting]
+
+    pid, errors = asyncio.run(scenario())
+    # 検証
+    assert _alive(pid) is False
+    assert [type(error) for error in errors] == [JudgeFailedError, JudgeFailedError]
+    assert _entered(tmp_path) == [pid]
