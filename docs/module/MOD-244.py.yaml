@@ -700,6 +700,24 @@ functions:
     returns:
       type: Document
       description: ファイルから組み立てた文書のうち、操作の対象を選ぶ
+  - name: _ids_by_file
+    title: ファイルごとの文書の ID
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: 変換
+    summary: 文書の ID を、ファイルのパスと種類の ID ごとにまとめる
+    scope: internal
+    args:
+      - name: docs
+        title: 文書の ID → 文書
+        type: Mapping[str, Document]
+        required: true
+        passing: positional
+        description: 作業状態の文書
+    returns:
+      type: dict[tuple[str, str], list[str]]
+      description: '`file_ids` の値'
 visibility: internal
 constants:
   - name: SPLIT_OR_RETRY_STEP
@@ -714,5 +732,5 @@ notes:
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | ファイルと種類 → 文書の ID（`file_ids`） | パスごとの索引・keys_by_path・file_ids | 文書のストアの file_cache.py の `_keys_by_path`（絶対パス → キャッシュのキー） | 別に新規作成。file_cache.py はディスクのファイルのキャッシュを捨てるための索引で、書き込む前の作業状態を持たない |
+    | ファイルと種類 → 文書の ID（`file_ids`）と、その作成（`_ids_by_file`） | パスごとの索引・keys_by_path・file_ids | 文書のストアの file_cache.py の `_keys_by_path`（絶対パス → キャッシュのキー） | 別に新規作成。file_cache.py はディスクのファイルのキャッシュを捨てるための索引で、書き込む前の作業状態を持たない |
     | 期限の確認（`check_deadline`）と次の手順（`SPLIT_OR_RETRY_STEP`） | 期限の確認・deadline.check・check_before_write | [deadline.py](id:MOD-129) の `Deadline.check`（検査のスクリプトの所要時間の確認を案内する）、[dispatch.py](id:MOD-254) の `check_before_write`（`CallLimits` を受ける） | `Deadline.exceeded` を使用して新規作成。操作の途中の超過は検査のスクリプトが原因とは限らず、案内が違う。操作・削除・置換・改名の 4 つのファイルで使用するため、期限を持つ作業状態のメソッドにする |

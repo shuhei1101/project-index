@@ -110,6 +110,30 @@ functions:
         mock: '`replace_file`（1 件目は `OSError` を送り、ほかは開始と終了を記録する）'
         expected: '`OSError` が伝わり、伝わった時点で開始した分が全て終了していて、その後に開始する分が無い'
         exception: 1 件でも置き換えか削除に失敗する
+  - name: _replace_or_delete
+    title: 1 件の置き換えか削除
+    kind: 関数
+    container: project_index/shared/files.py
+    usecase: 共通
+    role: 書き込み
+    summary: 内容があればファイルを置き換え、`None` ならファイルを削除する（無くてもよい）
+    scope: internal
+    args:
+      - name: path
+        title: 対象
+        type: Path
+        required: true
+        passing: positional
+        description: ファイルの絶対パス
+      - name: content
+        title: 内容
+        type: str | None
+        required: true
+        passing: positional
+        description: 記載する文字列（`None` は削除する）
+    returns:
+      type: None
+      description: 何も返却しない
 visibility: internal
 constants:
   - name: REPLACE_WORKERS
@@ -126,5 +150,5 @@ notes:
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | 複数のファイルの置き換え（`replace_files`） | 置き換え・並列・まとめて・replace_file・ThreadPoolExecutor | このファイルの `replace_file`（1 件の置き換え）、配信元の一覧の `ThreadPoolExecutor`（配信元の行の読み込み） | 別に新規作成。1 件の置き換えは `replace_file` を呼び、並列の実行と失敗したときの待ち合わせのみを受け持つ。配信元の読み込みは扱うデータと失敗の扱いが違う |
+    | 複数のファイルの置き換え（`replace_files`）と、その 1 件分（`_replace_or_delete`） | 置き換え・並列・まとめて・replace_file・ThreadPoolExecutor | このファイルの `replace_file`（1 件の置き換え）、配信元の一覧の `ThreadPoolExecutor`（配信元の行の読み込み） | 別に新規作成。1 件の置き換えは `replace_file` を呼び、並列の実行と失敗したときの待ち合わせのみを受け持つ。配信元の読み込みは扱うデータと失敗の扱いが違う |
     | ファイルの置き換えの並列数（`REPLACE_WORKERS`） | 並列数・同時・workers | 起動の実行スロットの数、同時に読み込む行の数 | 別に新規作成。値の根拠（`os.fsync` の待ち）が違う。使用するのはこのファイルのみのため、ファイル先頭の定数にする |
