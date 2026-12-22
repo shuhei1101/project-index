@@ -1,0 +1,99 @@
+id: MOD-422-9
+visibility: internal
+title: 索引のサーバー / 検索 / narrow.py
+lead: 保存した照合用の文字列で、条件に該当しうる文書の候補を絞り込む処理を受け持ち、検索の narrow.py を修正する際に参照する。
+functions:
+  - name: narrow_documents
+    title: 候補の絞り込み
+    kind: 関数
+    summary: 条件に該当しないと確認した文書を除き、残りを元の順で返却する
+    container: project_index/features/search/narrow.py
+    usecase: 共通
+    role: 絞り込み
+    scope: public
+    thread_safe: true
+    args:
+      - name: node
+        title: 条件の木
+        type: Condition | Group | None
+        required: true
+        passing: positional
+        description: '`search_docs` の `filter`'
+      - name: documents
+        title: 文書
+        type: list[Document]
+        required: true
+        passing: positional
+        description: 1 つの読む場所の文書
+      - name: store
+        title: 解析結果の保存先
+        type: ParseStore
+        required: true
+        passing: positional
+        description: '[解析結果の保存先](id:MOD-422-4#classes[ParseStore])'
+      - name: match
+        title: 条件の照合
+        type: Callable[[Condition, Document], bool]
+        required: true
+        passing: positional
+        description: 本文を参照しない条件 1 つを、文書に照合する関数
+    returns:
+      type: list[Document]
+      description: 条件に該当しうる文書。該当するかは、呼び出し元が条件の照合で判定する
+    process: |-
+      1. 本文を参照する条件（`field` が `body`・`*`）が木に無ければ、`documents` をそのまま返却する
+      2. 条件の木をたどり、該当しうる文書の番号の集まりを求める。求められない条件は「絞り込めない」とする
+
+         | 条件 | 該当しうる文書 |
+         | --- | --- |
+         | `body`・`*` 以外 | `match` が `True` を返却した文書 |
+         | `body`・`*` で、演算子が `contains`・`eq`・`prefix`・`suffix`、`case_sensitive` が `False` | 単語ごとに、含まないと確認した文書を除いた文書。`match` が `all` なら共通部分、`any` なら和集合 |
+         | 上のほかの `body`・`*` の条件 | 絞り込めない |
+         | `and` | 絞り込める子の共通部分。本文を参照しない子を先に判定し、残った文書のみを次の子で照合する。全ての子が絞り込めなければ、絞り込めない |
+         | `or` | 全ての子の和集合。1 つでも絞り込めない子があれば、絞り込めない |
+         | `not` | 絞り込めない |
+
+         - 単語は [正規化](id:MOD-422-1) する。空の単語・`LEAF_SEPARATOR` を含む単語がある条件と、`values` が空の条件は、絞り込めない
+         - `body` は本文の行、`*` は本文の行と文書の値の行の両方に、単語を含まないと確認した場合に除く
+      3. 最上位が絞り込めなければ、`documents` をそのまま返却する
+      4. `origin` を持たない文書（SQLite の表の行）と、保存した行が無いか今の世代と違う文書は、常に候補に残す
+    unit_tests:
+      - name: test_narrow_documents_when_result_same
+        case: 正常
+        summary: 絞り込みの有無で結果が変わらない
+        condition: '次の条件を `parametrize` で並べ、保存した文書 20 件（NFKC・casefold で変わる文字、NUL 文字、空の本文、入れ子の値を含む）に照合する。`contains`・`eq`・`prefix`・`suffix` と、`regex`・`ne`・`not_contains`・`glob`・`exists`・`case_sensitive: true`、`match` の 2 つの値、`and`・`or`・`not` の入れ子'
+        mock: なし（`tmp_path`）
+        expected: 絞り込んだ後に照合した結果が、全件を照合した結果と、文書・並び順とも一致する
+      - name: test_narrow_documents_when_row_missing
+        case: 正常
+        summary: 保存した行が無い文書を残す
+        condition: 保存していない文書・行を削除した文書・前の世代の行を持つ文書・`origin` を持たない文書と、どれも含まない単語
+        mock: なし（`tmp_path`）
+        expected: 4 件とも候補に残る
+      - name: test_narrow_documents_when_no_body_condition
+        case: 正常
+        summary: 本文を参照しない条件では照合しない
+        condition: '`id` の `eq` の条件'
+        mock: '`ParseStore`（呼び出しを記録する）'
+        expected: '`documents` と同じ並びで、保存先の照合が呼ばれない'
+      - name: test_narrow_documents_when_and_ordered
+        case: 正常
+        summary: '`and` は本文を参照しない子を先に判定する'
+        condition: '`and` が、`body` の `contains`、`kind` の `eq` の順'
+        mock: '`ParseStore`（本物を包んで渡された番号を記録する）'
+        expected: 本文の照合に渡る行が、`kind` に該当する文書のもののみ
+refs:
+  - to: IF-2
+    type: requires
+    when: 絞り込む条件を変えるときに、制約「候補の絞り込み」と合わせる。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `narrow_documents` | 絞り込み・候補・filter・match | [条件の照合](id:MOD-53#functions[match_filter])（文書 1 件ごとに最終の判定をする）、[条件の木のたどり](id:MOD-53#functions[walk_conditions]) | 別途新規作成する。文書の集まりに対する前段の処理で、判定そのものは既存の条件の照合に任せる |
+tags:
+  - name: topic:クエリ
+  - name: topic:データストア
+  - name: action:絞り込み
+    main: true
+  - name: action:検索

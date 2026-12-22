@@ -105,7 +105,9 @@ docs:
   - page: docs/library/LIB-10.yaml
     new: false
     change: SQLite への書き込みと、保存した文字列の照合（instr）の利用方法を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/guide/設定.md
     new: false
     change: 端末の設定のキーの一覧に、保存した解析の結果の大きさの上限を追加する
@@ -133,75 +135,87 @@ docs:
   - page: docs/module/MOD-113.yaml
     new: false
     change: 解析の結果の保存と読み込みを受け持つファイルの分担を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-27.py.yaml
     new: false
-    change: 解析の結果の保存と復元を追加する
-    status: todo
+    change: 文書の作成を parse_build.py に分け、使用しなくなる load_file を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-29.py.yaml
     new: false
-    change: 保存した結果からの読み込みに変更する
-    status: todo
+    change: 解析結果の読み込みに変更し、書き込んだファイルの登録を追加する。リビジョンは書き出さずに読む
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-356-3.py.yaml
     new: false
     change: リビジョンのファイルごとの結果を、保存した結果から取得するように変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-356-4.py.yaml
     new: false
     change: 作業ツリーのファイルごとの結果を、内容をキーにして取得し、commit が進んだ後に日時を付け直すように変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-356-5.py.yaml
     new: false
-    change: ワークツリーの読み込みの待ちと、変更の検知の方法を変更する
-    status: todo
-  - page: docs/module/MOD-356-6.py.yaml
-    new: false
-    change: リビジョンの読み込みの結果の保持の方法を見直す
-    status: todo
+    change: 読み込みのログを、件数を持つ記録に置き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-405-4.py.yaml
     new: false
     change: 解析の結果の保存先を、キャッシュのまとめに加える（台帳・破棄・補正は変更しない）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-116.yaml
     new: false
     change: 保存した文字列での候補の絞り込みを受け持つファイルの分担を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-55.py.yaml
     new: false
     change: 照合の前に、保存した文字列での候補の絞り込みを呼ぶ処理を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-53.py.yaml
     new: false
-    change: 正規化の処理を、保存する文字列の作成と共通で使用するように変更する
-    status: todo
+    change: 正規化の関数を共通の分類に移動する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-89.py.yaml
     new: false
     change: 解析の結果の保存先を配線する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-356-14.py.yaml
     new: false
     change: スキーマ自体の検査の結果の保存と取得を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-356-15.py.yaml
     new: false
-    change: スクリプトの有無の確認で、指すファイルのみを取り出すように変更する
-    status: todo
-  - page: docs/module/MOD-114.yaml
-    new: false
-    change: 保存先への登録を受け持つファイルの分担を追加する
-    status: todo
+    change: スクリプトの有無の確認を、git archive を起動せずに指すファイルのみで行うように変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-244.py.yaml
     new: false
-    change: 書き換えた文書の解析の結果を、保存先への登録に渡す処理を追加する
-    status: todo
-  - page: docs/module/MOD-254.py.yaml
-    new: false
-    change: ファイルを書き換えた後に、変更した文書を保存先へ登録する処理を追加する
-    status: todo
-  - page: docs/module/MOD-255.py.yaml
-    new: false
-    change: 削除の後の保存先の扱いを追加する
-    status: todo
+    change: ファイルを書き込んだ後に、解析結果の登録を呼ぶ処理を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/glossary/GLO-1.yaml
     new: false
     change: 用語「解析結果の保存先」を追加する
@@ -253,11 +267,15 @@ docs:
   - page: docs/module/MOD-67.py.yaml
     new: false
     change: 端末の設定の型に、解析結果の保存先の容量の上限のキーを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/module/MOD-64.py.yaml
     new: false
     change: 端末の設定の読み込みの単体テストに、解析結果の保存先の容量の上限のキーを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
   - page: docs/interface/IF-24.yaml
     new: false
     change: リビジョンの読み込みの制約に、保存した解析結果の使用を追加する
@@ -288,6 +306,138 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T14:21:07.016513+00:00'
+  - page: docs/er/ER-422-1.yaml
+    new: true
+    change: 解析結果の保存先のテーブルを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/er/index.yaml
+    new: true
+    change: ER 図の目次を作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-1.py.yaml
+    new: true
+    change: 照合で比べる文字列の正規化を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-2.py.yaml
+    new: true
+    change: 解析結果の型を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-3.py.yaml
+    new: true
+    change: 保存先のファイルの扱いを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-4.py.yaml
+    new: true
+    change: 解析結果の取得・保存・照合を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-5.py.yaml
+    new: true
+    change: 保存先の手入れを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-6.py.yaml
+    new: true
+    change: 内容の解析と文書の組み立てを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-7.py.yaml
+    new: true
+    change: 解析結果の読み込みを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-8.py.yaml
+    new: true
+    change: ファイルの内容の取得を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-9.py.yaml
+    new: true
+    change: 検索の候補の絞り込みを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: 新規のモジュール構成の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-24.py.yaml
+    new: false
+    change: 正規化の関数を共通のものに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-25.py.yaml
+    new: false
+    change: 構成図の呼び出し元を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-30.py.yaml
+    new: false
+    change: 文書に解析結果、読み込みの結果に件数を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-52.py.yaml
+    new: false
+    change: 文字列の葉の取り出しを共通のものに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-86.py.yaml
+    new: false
+    change: 変更の無いファイルの SHA の取得を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-100.py.yaml
+    new: false
+    change: 内容の SHA と、値の型を区別するハッシュを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-108.yaml
+    new: false
+    change: ファイルの分担に match_text.py を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-125.py.yaml
+    new: false
+    change: 文書の読み込みの引数の変更に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-356-30.py.yaml
+    new: false
+    change: 正規化の関数を共通のものに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-388-1.py.yaml
+    new: false
+    change: リビジョンの行の読み込みの引数の変更に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
 scope_out:
   - item: Rust などへの書き直し
     reason: Issue で見送りと決めている。同じ内容を何度も解析する構造を修正すれば、重い処理は C で実装された SQLite に任せられる

@@ -1,0 +1,4 @@
+summary: データストアのテーブル・カラム・制約
+items:
+  - page: ER-422-1.yaml
+    summary: 解析結果の保存先（`parse-store.sqlite3`）のテーブル

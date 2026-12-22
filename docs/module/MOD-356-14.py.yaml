@@ -6,7 +6,13 @@ constants:
     title: スキーマの検査の結果
     container: project_index/features/sources/row_check.py
     usecase: 起動
-    summary: スキーマの『値のハッシュ』→ Draft 2020-12 の `check_schema` の違反の理由（違反が無ければ `None`）のモジュールの辞書。結果はスキーマの内容だけで決まるので捨てない。読み書きはモジュールの `threading.Lock` の中で行い、`check_schema` はロックの外で呼ぶ
+    summary: スキーマの内容のハッシュ（jsonschema のバージョンとスキーマの値の組の [値の型を区別するハッシュ](id:MOD-100#functions[typed_hash])）→ Draft 2020-12 の `check_schema` の違反の理由（違反が無ければ `None`）のモジュールの辞書。結果はスキーマの内容のみで決まるので捨てない。読み書きはモジュールの `threading.Lock` の中で行い、`check_schema` はロックの外で呼ぶ
+    value: '{}'
+  - name: _unsaved
+    title: 保存していない検査結果
+    container: project_index/features/sources/row_check.py
+    usecase: 共通
+    summary: '`check_schema` を呼んだ結果のうち、`take_schema_results` で取り出していないもの。`_checked` と同じロックで読み書きする'
     value: '{}'
 functions:
   - name: row_violations
@@ -65,12 +71,59 @@ functions:
       description: 文書の行 1 つ分の違反を返す
     process: |-
       1. 文書の行 1 つ分の違反を返す。
+  - name: seed_schema_results
+    title: 検査結果の取り込み
+    kind: 関数
+    summary: 前の起動までに保存したスキーマの検査結果を取り込む
+    container: project_index/features/sources/row_check.py
+    usecase: 共通
+    scope: public
+    thread_safe: true
+    side_effects: '`_checked` に追加する'
+    args:
+      - name: results
+        title: 検査結果
+        type: Mapping[str, str | None]
+        required: true
+        passing: positional
+        description: スキーマの内容のハッシュ → 違反の理由
+    returns:
+      type: None
+      description: なし
+    process: 1. ロックの中で、`_checked` に無いハッシュの結果を加える。`_unsaved` には加えない
+    unit_tests:
+      - name: test_seed_schema_results
+        case: 正常
+        summary: 取り込んだスキーマは検査しない
+        condition: 2 つのスキーマのうち 1 つの結果を取り込み、両方の行を検証する。取り込んだ結果は違反を持つ
+        mock: '`Draft202012Validator.check_schema`（本物を包んで回数を記録する）'
+        expected: '`check_schema` がもう 1 つのスキーマで 1 回のみ呼ばれ、取り込んだ違反の理由を返却する'
+      - name: test_seed_schema_results_when_quoted
+        case: 正常
+        summary: 型のみが違うスキーマに前の結果を使用しない
+        condition: "`title: 2026-01-02`（日付。違反）の結果を取り込み、`title: '2026-01-02'` のスキーマを検証する"
+        mock: なし
+        expected: 違反が無い
+  - name: take_schema_results
+    title: 新しい検査結果の取り出し
+    kind: 関数
+    summary: 前回の呼び出しの後に検査した結果を返却する
+    container: project_index/features/sources/row_check.py
+    usecase: 共通
+    scope: public
+    thread_safe: true
+    side_effects: '`_unsaved` を空にする'
+    returns:
+      type: dict[str, str | None]
+      description: スキーマの内容のハッシュ → 違反の理由
+    process: 1. ロックの中で `_unsaved` を取り出して空にし、返却する
 notes:
   配置: 設定全体の検証のうち、文書の行に閉じる検証を持つため
   再利用と新規作成の判定: |-
     | 候補 | 既存 | 判定 | 理由 |
     | --- | --- | --- | --- |
     | `_checked` | [service.py](id:MOD-70) の `_checked` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
+    | `seed_schema_results`・`take_schema_results` | `_checked`（プロセスの中のみで使い回す検査結果） | 既存を広げる | 検証の関数の引数に保存先を加えず、既にある辞書の前後で保存した結果を出し入れする。検査の経路（組み立て・再読み込み・検査のツール）を変えない |
     | `row_violations` | [service.py](id:MOD-70) の `_row_violations` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
   単体テスト: このファイルの関数は [配信元の設定の検証](id:MOD-356-13) の部品で、単体テストは配信元の設定の検証の単体テスト（`tests/unit/project_index/features/sources/test_config_check.py`）で確認する
 visibility: internal

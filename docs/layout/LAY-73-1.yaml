@@ -261,6 +261,14 @@ entries:
         naming:
           - DATA-{n}.yaml
           - index.yaml
+      - name: er
+        type: folder
+        contents: ER 図
+        content_types:
+          - design_doc
+        naming:
+          - ER-{n}.yaml
+          - index.yaml
   - type: folder
     name: plugins
     contents: 配布するプラグイン

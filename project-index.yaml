@@ -16,6 +16,7 @@ direct_commit:
     - interface
     - module
     - data
+    - er
     - config
     - api
     - library
@@ -124,6 +125,21 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/data.schema.yaml
+      ref: design-schemas/v14.2.0
+    metadata:
+      name: title
+      description: lead
+      visibility: visibility
+      tags: tags[].name
+      main_tags: tags[main].name
+  - id: er
+    title: ER 図
+    alias_type: doc
+    paths: ["docs/er/*.yaml"]
+    exclude: [index.yaml]
+    schema:
+      source: knowledge
+      path: schemas/design/er.schema.yaml
       ref: design-schemas/v14.2.0
     metadata:
       name: title
@@ -531,6 +547,9 @@ nav:
             - page: data/DATA-422-3
             - page: data/DATA-422-4
             - auto: {document: data}
+        - group: ER 図
+          items:
+            - auto: {document: er}
         - group: インターフェース定義
           items:
             - group: 文書の MCP

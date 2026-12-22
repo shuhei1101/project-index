@@ -106,6 +106,12 @@ data_models:
         type: datetime | None
         access: 公開
         description: git の最後の commit の日時、無ければ文書の `updated` の項目。どちらも無ければ `None`（並べ替えの末尾）
+      - name: origin
+        title: 解析結果
+        type: DocumentOrigin | None
+        access: 公開
+        description: 文書を作った値と本文（[文書の解析結果](id:MOD-422-2#data_models[DocumentOrigin])）。等値の比較と `repr` に含めない（`field(compare=False, repr=False)`）。SQLite の表の行の文書は `None`
+        default: None
   - name: LoadProblem
     title: 読めなかったファイル
     container: project_index/features/documents/types.py
@@ -165,6 +171,12 @@ data_models:
         access: 公開
         default: '[]'
         description: 先に現れた文書と ID が重なり `documents` から除外した文書。`documents[]` の行の順。同じファイルの重なりの検出で使用する
+      - name: counts
+        title: 件数
+        type: LoadCounts
+        access: 公開
+        description: この読み込みで新たに読み込んだ文書の、取得元ごとの件数（[読み込みの件数](id:MOD-422-2#data_models[LoadCounts])）
+        default: LoadCounts()
   - name: SyncReport
     title: メタデータのずれ
     container: project_index/features/documents/types.py

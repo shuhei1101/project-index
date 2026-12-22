@@ -21,24 +21,45 @@ catalogs:
       - name: sqlite3.Error
         kind: クラス
         purpose: 開けないファイル・SQLite でないファイル・SQL の誤りをまとめて捕える例外の基底
+      - name: PRAGMA
+        kind: SQL
+        purpose: '`journal_mode=WAL`・`auto_vacuum=INCREMENTAL`・`synchronous=NORMAL`・`foreign_keys=ON`・`busy_timeout` で接続とファイルを設定し、`incremental_vacuum`・`wal_checkpoint(TRUNCATE)` でファイルを縮める'
+      - name: BEGIN IMMEDIATE
+        kind: SQL
+        purpose: 書き込みのロックを先に取得してから、複数の行を 1 つのトランザクションで保存する（`isolation_level=None` で開いた接続で使用する）
+      - name: instr
+        kind: SQL の関数
+        purpose: 正規化した文字列に単語が含まれるかを、Python の文字列にせずに照合する
+      - name: json_each
+        kind: SQL の関数
+        purpose: 行の番号の並びを 1 つの引数で渡し、変数の数の上限を超えずに絞り込む
+      - name: sqlite3.Error.sqlite_errorcode
+        kind: 属性
+        purpose: 破損（`SQLITE_CORRUPT`・`SQLITE_NOTADB`）とロックの待ち切れ（`SQLITE_BUSY`）を区別する。拡張コードがあるため下位 8 ビットで比べる
 purl: pkg:generic/python-stdlib/sqlite3
 dependency_scope: 必須
 adoption: 採用
 used_in:
   - src/project_index/features/documents/sqlite_rows.py
+  - src/project_index/features/documents/parse_database.py
+  - src/project_index/features/documents/parse_store.py
 upstream: python/cpython
 license: PSF-2.0
 official_url: https://docs.python.org/3/library/sqlite3.html
 docs_url: https://docs.python.org/3/library/sqlite3.html
 verification:
   state: 済
-  date: '2026-11-22'
-  detail: Python 3.14（SQLite 3.50.4）で、`mode=ro` の接続が行を読め、`DELETE` を `attempt to write a readonly database` で断ること。`1=1; DELETE FROM t` のように 2 文を含む文字列を `ProgrammingError`（`You can only execute one statement at a time.`）で断ること。無いファイルを `unable to open database file` で断ってファイルを作らず、SQLite でないファイルを `file is not a database` で断ること。WAL のモードでチェックポイントをしない書き込みで `{file}-wal` の更新日時とサイズが変わることを確かめた
+  date: '2026-12-22'
+  detail: Python 3.14（SQLite 3.50.4）で、`mode=ro` の接続が行を読め、`DELETE` を `attempt to write a readonly database` で断ること。`1=1; DELETE FROM t` のように 2 文を含む文字列を `ProgrammingError`（`You can only execute one statement at a time.`）で断ること。無いファイルを `unable to open database file` で断ってファイルを作らず、SQLite でないファイルを `file is not a database` で断ること。WAL のモードでチェックポイントをしない書き込みで `{file}-wal` の更新日時とサイズが変わることを確かめた。2026-12-22 に、書き込みで使用する動作を同じバージョンで確かめた。`AUTOINCREMENT` が削除した番号を再利用しないこと、ほかの接続がロックを持つ間の `BEGIN IMMEDIATE` が `busy_timeout` の 0.3 秒の後に `SQLITE_BUSY` の `OperationalError` になること、その間も WAL の読み取りが待たないこと、`instr` が NUL 文字の後ろの文字列にも一致すること
 limitations:
   - item: WAL の未反映の書き込み
     content: チェックポイントの前の書き込みは本体のファイルではなく `{file}-wal` だけを変えるため、読み直す判定は両方のファイルの更新日時とサイズで比べる
   - item: WAL のモードの読み取り専用の接続
     content: WAL のモードのファイルは、`mode=ro` の接続でも `-wal`・`-shm` が無ければ作る（本体のファイルは書き換えない）。読んだ後の署名を持たないと、次の呼び出しで変わったものとして読み直す
+  - item: AUTOINCREMENT の無い番号の再利用
+    content: '`INTEGER PRIMARY KEY` のみの列は、最大の番号の行を削除すると、その番号を次の行に使用する。番号をメモリに残す場合は `AUTOINCREMENT` を付ける'
+  - item: 開いている接続での破損の検出
+    content: 稼働中にファイルを別の内容で上書きしても、開いている接続はページのキャッシュを使用するため、破損のエラーになるとは限らない
 visibility: internal
 tags:
   - name: topic:ライブラリ

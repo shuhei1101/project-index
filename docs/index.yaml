@@ -33,3 +33,5 @@ items:
     summary: スキルの手順を記載するエージェントフロー
   - page: data/
     summary: 利用者と決めるデータの構造（項目・鍵・保持と削除）
+  - page: er/
+    summary: データストアのテーブル・カラム・制約

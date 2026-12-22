@@ -1,0 +1,342 @@
+id: MOD-422-2
+visibility: internal
+title: 索引のサーバー / 文書のストア / parsed.py
+lead: ファイル・文書・本文の解析結果と、その鍵の型を受け持ち、文書のストアの parsed.py を修正する際に参照する。
+data_models:
+  - name: RowRef
+    title: 保存した行
+    container: project_index/features/documents/parsed.py
+    usecase: 共通
+    role: DTO
+    summary: 保存先の行を指す値
+    description: '`dataclass(frozen=True, slots=True)`。'
+    properties:
+      - name: generation
+        title: 保存先の世代
+        type: int
+        access: 公開
+        description: 保存先を再作成するたびに 1 増える番号。今の世代と違う行は、保存されていないものとして扱う
+      - name: id
+        title: 番号
+        type: int
+        access: 公開
+        description: テーブルの `id`
+  - name: ParsedFileKey
+    title: ファイルの解析結果の鍵
+    container: project_index/features/documents/parsed.py
+    usecase: 共通
+    role: DTO
+    summary: ファイルの解析結果を 1 件に決める 4 つの値
+    description: '`dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: source_id
+        title: 配信元の ID
+        type: str
+        access: 公開
+        description: '`DATA-422-1` の `source_id`'
+      - name: path
+        title: ファイルのパス
+        type: str
+        access: 公開
+        description: 配信元の直下からのパス
+      - name: content_sha
+        title: 内容の SHA
+        type: str
+        access: 公開
+        description: Git の blob と同じ計算の SHA-1
+      - name: table_hash
+        title: 行の定義のハッシュ
+        type: str
+        access: 公開
+        description: '[行の定義のハッシュ](id:MOD-356-4#functions[table_hash])'
+  - name: ParsedDocumentKey
+    title: 文書の解析結果の鍵
+    container: project_index/features/documents/parsed.py
+    usecase: 共通
+    role: DTO
+    summary: 文書の解析結果を 1 件に決める 4 つの値
+    description: '`dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: source_id
+        title: 配信元の ID
+        type: str
+        access: 公開
+        description: '`DATA-422-2` の `source_id`'
+      - name: path
+        title: ファイルのパス
+        type: str
+        access: 公開
+        description: 文書の値を持つファイルのパス
+      - name: table_hash
+        title: 行の定義のハッシュ
+        type: str
+        access: 公開
+        description: ファイルの解析結果の鍵と同じ値
+      - name: element_hash
+        title: 文書の値のハッシュ
+        type: str
+        access: 公開
+        description: 1 ファイル 1 文書は内容の SHA、`records` の要素は値の型を区別するハッシュ（共通の hashing.py の `typed_hash`）
+  - name: ParsedBody
+    title: 本文
+    container: project_index/features/documents/parsed.py
+    usecase: 共通
+    role: DTO
+    summary: 内容ごとに 1 つのみ保持する本文
+    description: '`dataclass(slots=True, eq=False, weakref_slot=True)`。`row` のみを後から書き換える。'
+    properties:
+      - name: sha
+        title: 内容の SHA
+        type: str
+        access: 公開
+        description: 本文の内容の SHA
+      - name: text
+        title: 本文
+        type: str | None
+        access: 公開
+        description: 改行を LF に統一した文字列。UTF-8 として読めなければ `None`
+      - name: row
+        title: 保存した行
+        type: RowRef | None
+        access: 公開
+        default: None
+        description: 保存していなければ `None`
+  - name: ParsedDocument
+    title: 文書の値
+    container: project_index/features/documents/parsed.py
+    usecase: 共通
+    role: DTO
+    summary: 場所と日時によらない、文書 1 件の値
+    description: '`dataclass(slots=True, eq=False, weakref_slot=True)`。ワークツリーとリビジョンの間で共有するため、`versions`・`saved_versions`・`row` を除いて書き換えない。'
+    properties:
+      - name: key
+        title: 鍵
+        type: ParsedDocumentKey
+        access: 公開
+        description: 文書の解析結果の鍵
+      - name: data
+        title: 内容
+        type: YamlObject
+        access: 公開
+        description: ファイルか要素の値
+      - name: metadata
+        title: メタデータ
+        type: YamlObject
+        access: 公開
+        description: 『メタデータの解決』の結果。`name` が無い文書は、名前を補わない
+      - name: body_path
+        title: 本文のファイルのパス
+        type: str | None
+        access: 公開
+        description: 本文のファイルを指す要素のみが持つ、配信元の直下からのパス
+      - name: own_body
+        title: 自身の本文
+        type: ParsedBody | None
+        access: 公開
+        description: 本文のファイルを指さない文書のみが持つ。`body_path` と両方が `None` の要素は、配信元の外を指す要素
+      - name: versions
+        title: バージョン
+        type: dict[str, str]
+        access: 公開
+        description: 本文の SHA → バージョン
+      - name: saved_versions
+        title: 保存したバージョン
+        type: set[str]
+        access: 公開
+        default: 空
+        description: 保存先に保存した `versions` のキー
+      - name: row
+        title: 保存した行
+        type: RowRef | None
+        access: 公開
+        default: None
+        description: 保存していなければ `None`
+  - name: ParsedEntry
+    title: 文書の並びの要素
+    container: project_index/features/documents/parsed.py
+    usecase: 共通
+    role: DTO
+    summary: ファイルの中の文書 1 件の位置と値
+    description: '`dataclass(frozen=True, slots=True)`。'
+    properties:
+      - name: index
+        title: 要素の番号
+        type: int | None
+        access: 公開
+        description: '`records` の配列の中の番号。1 ファイル 1 文書は `None`'
+      - name: document
+        title: 文書の値
+        type: ParsedDocument
+        access: 公開
+        description: 文書の値
+  - name: ParsedFile
+    title: ファイルの解析結果
+    container: project_index/features/documents/parsed.py
+    usecase: 共通
+    role: DTO
+    summary: ファイル 1 つが持つ文書の並びと、文書にできなかった理由
+    description: '`dataclass(slots=True, eq=False, weakref_slot=True)`。'
+    properties:
+      - name: key
+        title: 鍵
+        type: ParsedFileKey
+        access: 公開
+        description: ファイルの解析結果の鍵
+      - name: entries
+        title: 文書の並び
+        type: tuple[ParsedEntry, ...]
+        access: 公開
+        description: ファイルの中の順の並び
+      - name: problems
+        title: 理由
+        type: tuple[LoadProblem, ...]
+        access: 公開
+        description: 内容のみで決まる `unreadable`・`not_mapping` の理由
+      - name: row
+        title: 保存した行
+        type: RowRef | None
+        access: 公開
+        default: None
+        description: 保存していなければ `None`
+    methods:
+      - name: body_paths
+        title: 本文のファイルの一覧
+        kind: メソッド
+        summary: 文書が指す本文のファイルのパスを、重複を除いた昇順で返却する
+        scope: public
+        thread_safe: true
+        returns:
+          type: tuple[str, ...]
+          description: 無いファイルのパスも含む
+        process: 1. `entries` の `document.body_path` のうち、`None` でない値を重複を除いて昇順に並べる
+  - name: DocumentOrigin
+    title: 文書の解析結果
+    container: project_index/features/documents/parsed.py
+    usecase: 共通
+    role: DTO
+    summary: 1 件の文書を作った値と本文
+    description: '`dataclass(frozen=True, slots=True)`。文書が保持されている間、共有する値と本文を保持し、検索の候補の絞り込みに、保存した行の番号を渡す。'
+    properties:
+      - name: document
+        title: 文書の値
+        type: ParsedDocument
+        access: 公開
+        description: 文書の値
+      - name: body
+        title: 本文
+        type: ParsedBody
+        access: 公開
+        description: 文書の本文
+  - name: LoadCounts
+    title: 読み込みの件数
+    container: project_index/features/documents/parsed.py
+    usecase: 共通
+    role: DTO
+    summary: 新たに読み込んだ文書の、取得元ごとの件数
+    description: '`dataclass(slots=True)`。定義は [起動](id:IF-15) の制約「読み込みの記録」のとおり。'
+    properties:
+      - name: parsed
+        title: 解析した件数
+        type: int
+        access: 公開
+        default: '0'
+        description: 値か本文を配信元のファイルから求めた文書
+      - name: stored
+        title: 保存先の件数
+        type: int
+        access: 公開
+        default: '0'
+        description: 配信元のファイルを解析せずに、保存先から取得した文書
+      - name: shared
+        title: 共有した件数
+        type: int
+        access: 公開
+        default: '0'
+        description: プロセスが既に保持していた値と本文を使用した文書
+    methods:
+      - name: total
+        title: 合計
+        kind: メソッド
+        summary: 3 つの件数の和を返却する
+        scope: public
+        returns:
+          type: int
+          description: 新たに読み込んだ文書の件数
+        process: 1. `parsed + stored + shared` を返却する
+      - name: add
+        title: 加算
+        kind: メソッド
+        summary: 別の読み込みの件数を足す
+        scope: public
+        side_effects: 3 つの件数を書き換える
+        args:
+          - name: other
+            title: 足す件数
+            type: LoadCounts
+            required: true
+            passing: positional
+            description: 別の読み込みの件数
+        returns:
+          type: None
+          description: なし
+        process: 1. 3 つの件数をそれぞれ足す
+functions:
+  - name: key_digest
+    title: 鍵のハッシュ
+    kind: 関数
+    container: project_index/features/documents/parsed.py
+    usecase: 共通
+    role: 変換
+    summary: 鍵の値を、保存先の `key` 列のバイト列にする
+    scope: public
+    thread_safe: true
+    args:
+      - name: key
+        title: 鍵
+        type: ParsedFileKey | ParsedDocumentKey
+        required: true
+        passing: positional
+        description: ファイルか文書の解析結果の鍵
+    returns:
+      type: bytes
+      description: 32 バイトの SHA-256
+    process: 1. 鍵の値を宣言の順に UTF-8 にし、それぞれの前に長さと `:` を付けてつないだ値の SHA-256 を返却する
+    unit_tests:
+      - name: test_key_digest_when_boundary_moved
+        case: 正常
+        summary: 値の境目が違う鍵は別の値にする
+        condition: '`source_id` と `path` が（`a`, `bc`）の鍵と（`ab`, `c`）の鍵'
+        mock: なし
+        expected: 2 つの値が違う
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ParsedFile`・`ParsedDocument`・`ParsedBody` | 解析結果・読み込みの結果・Document・LoadResult | [Document](id:MOD-30#data_models[Document])（日時と場所ごとに決まる値を含む） | 新規作成する。日時と名前は commit と場所で変わり、保存・共有する値に含められない |
+    | `ParsedFileKey`・`ParsedDocumentKey` | FileKey・キー | [file_cache.py](id:MOD-356-4) の `FileKey`（絶対パスを含む） | 新規作成する。ワークツリーの間で共有する鍵は、絶対パスを含められない |
+    | `LoadCounts` | 件数・counts・記録 | [要求の記録](id:MOD-236-1) の `scanned`（たどったキーの数） | 新規作成する。数えるものが違う |
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:キャッシュ
+  - name: topic:dto
+enums:
+  - name: Table
+    title: 解析結果のテーブル
+    container: project_index/features/documents/parsed.py
+    usecase: 共通
+    summary: 最終使用日時を持つ、解析結果の保存先のテーブル
+    description: '`Literal` の型エイリアス。'
+    values:
+      - value: parsed_files
+        title: ファイル
+        description: ファイルの解析結果
+      - value: parsed_documents
+        title: 文書
+        description: 文書の解析結果
+      - value: parsed_bodies
+        title: 本文
+        description: 解析結果の本文
+      - value: schema_checks
+        title: スキーマの検査
+        description: スキーマの検査結果

@@ -7,7 +7,7 @@ classes:
     container: project_index/features/documents/revision_cache.py
     usecase: 共通
     role: キャッシュ
-    summary: '`ref` を持つ読む場所の commit のファイルの一覧と、ファイルごとの読み込みの結果を blob の SHA と日時でキャッシュする'
+    summary: '`ref` を持つ読む場所の commit のファイルの一覧と、ファイルごとの読み込みの結果を blob の SHA でキャッシュする'
     description: 中身は commit の blob と文書の行の定義で決まり古くならないので、文書のストアの `clear` では空にしない。
     kind: クラス
     properties:
@@ -15,7 +15,7 @@ classes:
         title: 裏の処理の関所
         type: BackgroundGate
         access: 公開
-        description: 初期化の引数 `gate` で受け取る（文書のストアの `gate`）。ファイル 1 件ごとの照合と読み込みを裏の処理の 1 件にする
+        description: 初期化の引数 `gate` で受け取る（文書のストアの `gate`）。ファイル 1 件ごとの照合を裏の処理の 1 件にする
       - name: _lock
         title: 排他
         type: threading.Lock
@@ -23,13 +23,12 @@ classes:
         description: キャッシュの辞書の読み書きを守る（ファイルの読み込みと git の起動はロックの外で行う）
       - name: _revision_files
         title: リビジョンのファイルのキャッシュ
-        type: dict[tuple[Path, str, str, str, str], tuple[str, tuple[tuple[str, str], ...], tuple[tuple[str, FileDates | None], ...], list[Document], list[LoadProblem]]]
+        type: dict[tuple[Path, str, str, str, str], CachedRevisionFile]
         access: 内部 (_)
         description: |-
-          (`repo_root`, 配信元の ID, ファイルの `repo_root` からの相対パス, 文書の行の ID, 文書の行の定義のハッシュ) → (ファイルの blob の SHA, 文書が指す本文のファイルの (パス, blob の SHA) のパスの順の並び, ファイルと本文のファイルの (パス, 日時) の並び, 文書, 理由)。
-          `ref` を持つ読む場所が使い、commit をまたいで、blob と日時の変わらないファイルの読み込みを使い回す。
+          (`repo_root`, 配信元の ID, ファイルの `repo_root` からの相対パス, 文書の行の ID, 文書の行の定義のハッシュ) → [リビジョンのファイルの結果](#data_models[CachedRevisionFile])。
+          `ref` を持つ読む場所が使い、commit をまたいで、blob の変わらないファイルの読み込みを使い回す。
           中身は commit の blob と文書の行の定義で決まり古くならないので、`clear` では空にしない（大きさの上限を超えたら `drop_unit` で破棄する）。
-          文書の行の定義のハッシュは `DocumentTable` の全ての項目の `repr` の SHA-256 で、`paths`・`metadata` などが変われば別のキーになる
       - name: _trees
         title: commit のファイルの blob のキャッシュ
         type: LruDict[tuple[Path, str], dict[str, str]]
@@ -39,7 +38,7 @@ classes:
         title: blob の読み取り
         type: dict[Path, BlobReader]
         access: 内部 (_)
-        description: '`repo_root` → 履歴の blob の読み取り。`from_blobs` の `load` が初めてそのリポジトリを読むときに作り、捨てない（子プロセスはリポジトリごとに 1 本）'
+        description: '`repo_root` → 履歴の blob の読み取り。初めてそのリポジトリのリビジョンを読む際に作り、捨てない（子プロセスはリポジトリごとに 1 本）'
       - name: _collected
         title: commit の収集の結果
         type: dict[tuple[Path, str, str, str], list[str]]
@@ -55,6 +54,11 @@ classes:
         type: dict[tuple[Path, str], set[tuple[Path, str, str, str, str]]]
         access: 内部 (_)
         description: (`repo_root`, 配信元の ID) → `_revision_files` のキー。`_revision_files` へ入れる・捨てる際に一緒に更新し、配信元のキーのみをたどる
+      - name: parses
+        title: 解析結果の読み込み
+        type: ParseReader
+        access: 公開
+        description: 初期化の引数 `parses` で受け取る（[解析結果の読み込み](id:MOD-422-7#classes[ParseReader])）
     methods:
       - name: blob_reader
         title: blob の読み取り
@@ -111,12 +115,6 @@ classes:
             required: true
             passing: positional
             description: 参照する配信元
-          - name: root
-            title: 読むフォルダ
-            type: Path
-            required: true
-            passing: positional
-            description: commit を書き出したフォルダの下の配信元の直下（`reader` があれば `source.root`）
           - name: table
             title: 文書の行
             type: DocumentTable
@@ -141,13 +139,6 @@ classes:
             required: true
             passing: positional
             description: 解いた commit
-          - name: reader
-            title: blob の読み取り
-            type: BlobReader | None
-            required: false
-            default: None
-            passing: positional
-            description: あれば書き出しを読まずに commit の blob の内容から読む
           - name: partial
             title: 一部のファイルの読み込み
             type: bool
@@ -156,16 +147,16 @@ classes:
             passing: keyword
             description: '`True` なら `files` は commit の一部のファイル（[リビジョンの文書のページの特定](id:MOD-388-1#functions[find_revision_page]) が選んだ候補）で、収集の結果を `_collected` に保持せず、読み込まなかったファイルのキャッシュを捨てない'
         returns:
-          type: tuple[list[Document], list[LoadProblem]]
-          description: 文書と読めなかったファイル
+          type: tuple[list[Document], list[LoadProblem], LoadCounts]
+          description: 文書・読めなかったファイル・新たに読み込んだ文書の件数
         process: |-
           1. `commit` のファイルの blob の SHA を `_trees` から引く（無ければ `commit_files` と同じく起動してキャッシュする）
-          2. 行の『ファイルの収集』の結果を `_collected` に (`repo_root`, 配信元の ID, `commit`, 行の定義のハッシュ) で持ち、当たれば集め直さない（書き出しを読むときも同じ）。`partial` が `True` の場合は `files` から『ファイルの収集』で集め、`_collected` を参照せず保持もしない
-          3. 集めたファイルごとに `gate.each` の中で照合して読む
-             - `_revision_files` の blob の SHA が同じで、理由に `missing_body_file` が無く、本文のファイルの (パス, blob の SHA) と、ファイルと本文のファイルの日時（`dates`）も同じならキャッシュした結果を使う
-             - それ以外は『ファイルの読み込み』で読み、`_lock` の中で `ledger.hold` に `revision` の単位と読んだ文書を指定し、返却された文書を結果にして `_revision_files`・`_keys_by_group` を置き換える。前の結果の文書は、置き換えた後に `ledger.release` で解放する。blob の SHA が無いファイルは読まない
-             - `reader` がある場合（書き出さずに読む）、『ファイルの読み込み』の代わりに、ファイルの blob の内容を `reader` の『blobの文字列』で読み、『文字列からの文書の組み立て』（`root` は `source.root`）で文書にする。本文のファイルは、同じ commit の `_trees` の blob を同じ読み取りで読む関数（`read_body`）で読む。UTF-8 で読めないファイルは、『ファイルの読み込み』と同じく `unreadable` の理由にする
-          4. `partial` が `False` の場合のみ、`_revision_files` のキーのうち `repo_root`・配信元の ID・行の ID が同じで、今回の commit のファイルに当たらないもの、または行の定義のハッシュが違うものを削除し、その文書を `ledger.release` で解放する（たどるのは `_keys_by_group` の配信元のキーのみ）（`_revision_files` を今の commit と行の定義のファイルの数に抑える）
+          2. 行の『ファイルの収集』の結果を `_collected` に (`repo_root`, 配信元の ID, `commit`, 行の定義のハッシュ) で持ち、当たれば集め直さない。`partial` が `True` の場合は `files` から『ファイルの収集』で集め、`_collected` を参照せず保持もしない
+          3. 集めたファイルごとに `gate.each` の中で `_revision_files` と照合する。blob の SHA が無いファイルは読まない
+             - blob の SHA と、本文のファイル（無いファイルを含む）の (パス, blob の SHA) が同じで、日時（`dates`）も同じなら、キャッシュした結果を使用する
+             - 日時のみが違う場合、保持している文書に [日時の付与](id:MOD-422-6#functions[with_dates]) をして置き換える（解析しない）
+          4. 残りのファイルを、[commit の内容](id:MOD-422-8#classes[CommitContents]) を渡して `parses.read` で 1 回にまとめて読み込み、日時を付ける。`_lock` の中で `ledger.hold` に `revision` の単位と読んだ文書を指定し、返却された文書を結果にして `_revision_files`・`_keys_by_group` を置き換える。前の結果の文書は、置き換えた後に `ledger.release` で解放する
+          5. `partial` が `False` の場合のみ、`_revision_files` のキーのうち `repo_root`・配信元の ID・行の ID が同じで、今回の commit のファイルに当たらないもの、または行の定義のハッシュが違うものを削除し、その文書を `ledger.release` で解放する（たどるのは `_keys_by_group` の配信元のキーのみ）
       - name: file_text
         title: リビジョンのファイルの文字列
         summary: commit のファイルの内容を、書き出さずに blob から UTF-8 の文字列で返却する
@@ -194,8 +185,7 @@ classes:
         returns:
           type: str | None
           description: ファイルの内容。commit に無い・UTF-8 で読めないファイルは `None`
-        process: |-
-          1. `path` を `repo_root` からのパスにして `repo_text` を呼び、結果を返却する
+        process: 1. `path` を `repo_root` からのパスにして `repo_text` を呼び、結果を返却する
       - name: repo_text
         title: リポジトリのファイルの文字列
         summary: commit の `repo_root` からのパスのファイルを、書き出さずに blob から UTF-8 の文字列で返却する
@@ -278,3 +268,42 @@ tags:
   - name: topic:リビジョン
   - name: tool:git
   - name: action:読み込み
+data_models:
+  - name: CachedRevisionFile
+    title: リビジョンのファイルの結果
+    container: project_index/features/documents/revision_cache.py
+    usecase: 共通
+    role: DTO
+    summary: 1 つのファイルの照合の値と、読み込んだ文書
+    description: '`dataclass(frozen=True, slots=True)`。'
+    properties:
+      - name: blob
+        title: blob の SHA
+        type: str
+        access: 公開
+        description: ファイルの blob の SHA
+      - name: bodies
+        title: 本文のファイル
+        type: tuple[tuple[str, str], ...]
+        access: 公開
+        description: 文書が指す本文のファイルの (パス, blob の SHA)。パスの順。無いファイルの SHA は空
+      - name: dates
+        title: 日時
+        type: tuple[tuple[str, FileDates | None], ...]
+        access: 公開
+        description: ファイルと本文のファイルの (パス, 日時)。パスの順
+      - name: parsed
+        title: ファイルの解析結果
+        type: ParsedFile
+        access: 公開
+        description: 共有する解析結果
+      - name: documents
+        title: 文書
+        type: list[Document]
+        access: 公開
+        description: 日時を付けた文書
+      - name: problems
+        title: 理由
+        type: list[LoadProblem]
+        access: 公開
+        description: 文書にできなかった理由

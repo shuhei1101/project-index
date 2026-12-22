@@ -27,7 +27,7 @@ functions:
       type: list[GroupCount]
       description: 正規化した値ごとの件数を、件数の降順・値の昇順で返す
     process: |-
-      1. 正規化した値ごとの件数を、件数の降順・値の昇順で返す。
+      1. [照合用の正規化](id:MOD-422-1#functions[normalize_text]) をした値ごとの件数を、件数の降順・値の昇順で返す。
   - name: ordered_hits
     title: 並べた該当
     kind: 関数

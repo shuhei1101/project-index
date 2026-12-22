@@ -1,0 +1,211 @@
+id: MOD-422-6
+visibility: internal
+title: 索引のサーバー / 文書のストア / parse_build.py
+lead: ファイルの内容からの解析結果の作成と、解析結果からの文書の組み立てを受け持ち、文書のストアの parse_build.py を修正する際に参照する。
+functions:
+  - name: parse_text
+    title: 内容の解析
+    kind: 関数
+    summary: 1 つのファイルの内容を、文書の行に従ってファイルの解析結果にする
+    container: project_index/features/documents/parse_build.py
+    usecase: 共通
+    role: 変換
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 内容
+        type: str
+        required: true
+        passing: positional
+        description: 改行を LF に統一したファイルの内容
+      - name: key
+        title: 鍵
+        type: ParsedFileKey
+        required: true
+        passing: positional
+        description: ファイルの解析結果の鍵
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: ファイルが該当した文書の行
+      - name: first_index
+        title: 最初の要素の番号
+        type: int
+        required: false
+        passing: keyword
+        description: '`records` の配列の一部のみを持つ内容の、最初の要素のファイル全体での番号'
+        default: '0'
+      - name: reuse
+        title: 既にある文書の値
+        type: Callable[[ParsedDocumentKey], ParsedDocument | None]
+        required: false
+        passing: keyword
+        description: 保持しているか保存した文書の値を返却する関数
+        default: 常に `None`
+    returns:
+      type: ParsedFile
+      description: ファイルの解析結果
+    process: |-
+      1. 『YAMLの読み込み』で読む。`YamlLoadError` は `unreadable`、最上位が辞書でない場合は `not_mapping` の理由のみを持つ解析結果にする
+      2. `table.records` が無い場合、`element_hash` を `key.content_sha`、自身の本文をファイルの内容にした文書の値を 1 件作る
+      3. `table.records` がある場合、配列の要素ごとに作る。番号は `first_index` から数え、辞書でない要素は `not_mapping` の理由にする
+         - `element_hash` を [値の型を区別するハッシュ](id:MOD-100) で求め、`reuse` が文書の値を返却したらそれを使用する
+         - 無ければ作る。`table.body_file` の列の値を持つ要素は、『本文のファイルのパスの解決』の結果を `body_path` にする（配信元の外を指す場合は `None`）。持たない要素は、要素を YAML に書き出した文字列を自身の本文にする
+      4. 文書の値の `metadata` は『メタデータの解決』の結果にする。名前は補わない
+    unit_tests:
+      - name: test_parse_text_when_element_reused
+        case: 正常
+        summary: 既にある要素は作り直さない
+        condition: 要素 2 件のうち 1 件の値を `reuse` が返却する
+        mock: 『メタデータの解決』（本物を包んで回数を記録する）
+        expected: 返却した文書の値が同じオブジェクトのまま `entries` に入り、『メタデータの解決』が 1 回のみ呼ばれる
+      - name: test_parse_text_when_not_mapping_element
+        case: 正常
+        summary: 辞書でない要素
+        condition: '`items: [{id: a}, 3, {id: b}]`'
+        mock: なし
+        expected: '`entries` の番号が 0・2 で、`problems` が `items[1]` の `not_mapping` の 1 件'
+  - name: build_documents
+    title: 文書の組み立て
+    kind: 関数
+    summary: ファイルの解析結果と本文から、日時を付けない文書を作る
+    container: project_index/features/documents/parse_build.py
+    usecase: 共通
+    role: 変換
+    scope: public
+    thread_safe: true
+    args:
+      - name: file
+        title: ファイルの解析結果
+        type: ParsedFile
+        required: true
+        passing: positional
+        description: 組み立てる解析結果
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: ファイルが該当した文書の行
+      - name: body_of
+        title: 本文の取得
+        type: Callable[[str], ParsedBody | None]
+        required: true
+        passing: positional
+        description: 本文のファイルのパスから本文を返却する関数。無いファイル・配信元の外を指すファイルは `None`
+    returns:
+      type: tuple[list[Document], list[LoadProblem]]
+      description: 文書と、文書にできなかった理由
+    process: |-
+      1. `entries` の順に、本文を決める
+         - 自身の本文を持つ文書は、その本文
+         - `body_path` を持つ文書は `body_of(body_path)`。`None` か、`text` が `None` の本文なら、`missing_body_file` の理由にして飛ばす
+         - どちらも無い（配信元の外を指す）文書も、`missing_body_file` の理由にして飛ばす
+      2. バージョンは『本文ごとのバージョン』にする
+      3. ID は `metadata` の `id`。無ければ、`body_path` か `path`（`records` で `body_path` が無ければ末尾に `#{番号}`）にする
+      4. `metadata` の `name` が空の場合のみ、`metadata` を複製して名前を補う。1 ファイル 1 文書と、本文のファイルを持つ要素は、ファイル名から拡張子を除いた値。本文のファイルを持たない要素は ID
+      5. 文書の `origin` に、文書の値と本文を入れる
+      6. 理由は、`problems` と手順 1 の理由を、要素の番号の順に並べる（番号は `entries` に無い番号から求める）
+    unit_tests:
+      - name: test_build_documents_when_index_moved
+        case: 正常
+        summary: 番号が変わった要素の ID と名前
+        condition: ID の項目を持たない要素の前に、別の要素を追加したファイル。同じ文書の値を使用する
+        mock: なし
+        expected: ID と名前が新しい番号の `{パス}#1` になる
+      - name: test_build_documents_when_problems_mixed
+        case: 正常
+        summary: 理由の並び
+        condition: '`items: [{path: none.md}, 3, {path: none2.md}]` で、`body_of` が常に `None`'
+        mock: なし
+        expected: 理由が `missing_body_file`・`not_mapping`・`missing_body_file` の順
+      - name: test_build_documents_when_shared
+        case: 正常
+        summary: 文書の値を書き換えない
+        condition: 同じ解析結果から 2 回組み立てる
+        mock: なし
+        expected: 1 回目と 2 回目の `metadata` が等しく、文書の値の `metadata` に `name` が追加されない
+  - name: version_of
+    title: 本文ごとのバージョン
+    kind: 関数
+    summary: 文書の値と本文の組のバージョンを返却する
+    container: project_index/features/documents/parse_build.py
+    usecase: 共通
+    role: 変換
+    scope: public
+    thread_safe: true
+    side_effects: '`document.versions` に追加する'
+    args:
+      - name: document
+        title: 文書の値
+        type: ParsedDocument
+        required: true
+        passing: positional
+        description: バージョンを求める文書の値
+      - name: body
+        title: 本文
+        type: ParsedBody
+        required: true
+        passing: positional
+        description: 文書の本文
+    returns:
+      type: str
+      description: '`search_docs` が返却するバージョン'
+    process: |-
+      1. `document.versions` に本文の SHA があれば返却する
+      2. 無ければ求めて `document.versions` に加える。1 ファイル 1 文書は本文の『内容のハッシュ』、本文のファイルを持つ要素は `[要素, 本文]`、持たない要素は要素の『値のハッシュ』
+  - name: with_dates
+    title: 日時の付与
+    kind: 関数
+    summary: Git の日時か内容の項目の日時を付けた文書を返却する
+    container: project_index/features/documents/parse_build.py
+    usecase: 共通
+    role: 変換
+    scope: public
+    thread_safe: true
+    args:
+      - name: document
+        title: 文書
+        type: Document
+        required: true
+        passing: positional
+        description: 日時を付ける文書
+      - name: dates
+        title: ファイルの日時
+        type: Mapping[str, FileDates]
+        required: true
+        passing: positional
+        description: 配信元の直下からのパス → 日時
+    returns:
+      type: Document
+      description: 日時を付けた文書
+    process: |-
+      1. `dates` の `body_path`（無ければ `path`）の値、無ければ内容の `created`・`updated` の項目（ISO 8601 の文字列か日時）を、作成日時と更新日時にする
+      2. 今の値と同じなら、渡された文書をそのまま返却する
+    unit_tests:
+      - name: test_with_dates_when_untracked_again
+        case: 正常
+        summary: Git の日時が無くなったら内容の日時に戻す
+        condition: 'Git の日時を付けた文書に、空の `dates` を渡す。内容は `updated: 2026-01-02` を持つ'
+        mock: なし
+        expected: '`created` が `None`、`updated` が 2026-01-02 の 0 時'
+notes:
+  配置: loader.py から、文書の作成を分ける。loader.py はファイルの収集と、内容から文書を作る起点のみを持つ
+  改行の扱い: |-
+    解析結果の本文は、作業ツリーの読み取りと同じく改行を LF に統一する。
+    commit の blob から読む文書も、CRLF のファイルの本文とバージョンが作業ツリーの文書と一致する。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `parse_text`・`build_documents` | 文書を作る・組み立て・build | [loader.py](id:MOD-27) の `_build`・`_record_documents` | 既存を移動して分ける。日時・名前・本文のファイルに依存しない解析と、それらを加える組み立てに分ける |
+    | `with_dates` | 日時・timestamps・dates | loader.py の `_timestamps`・`_as_datetime` | 既存を移動する。commit が進んだ後に、解析せずに日時のみを付け直すため、独立した関数にする |
+    | `version_of` | version・バージョン・ハッシュ | loader.py の中の `content_hash`・`value_hash` の呼び出し | 既存を移動する。計算の方法は変えない |
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:yaml
+  - name: action:読み込み
+  - name: action:組み立て

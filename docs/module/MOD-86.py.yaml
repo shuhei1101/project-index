@@ -404,4 +404,46 @@ functions:
         condition: '`develop` のクローン本体、`feat/x` のワークツリー、`--detach` のワークツリー'
         mock: なし（一時フォルダで `git init`）
         expected: クローン本体と `develop`、ワークツリーと `feat/x` の 2 件
+  - name: clean_blobs
+    title: 変更の無いファイルの SHA
+    kind: 関数
+    summary: フォルダの配下の、索引と内容が同じ追跡済みのファイルの blob の SHA を返却する
+    container: project_index/integrations/git.py
+    usecase: 共通
+    role: 読み取り
+    scope: public
+    thread_safe: true
+    args:
+      - name: root
+        title: フォルダ
+        type: Path
+        required: true
+        passing: positional
+        description: 配信元の直下のフォルダ
+    returns:
+      type: dict[str, str]
+      description: '`root` からのパス → 40 桁の SHA'
+    process: |-
+      1. `root` で `ls-files -s -v -z` を呼び、状態が `H` で、モードが `100644`・`100755` の行のパスと SHA を集める（`assume-unchanged`・`skip-worktree` を指定したファイルと、シンボリックリンク・サブモジュールは含めない）
+      2. `root` で `diff-files --name-only --relative -z` を呼び、出たパスを除く
+         - `GitError`・`FileNotFoundError`・`NotADirectoryError` の場合、空を返却する（呼び出し元が内容から求める）
+    unit_tests:
+      - name: test_clean_blobs
+        case: 正常
+        summary: 変更したファイルと指定のあるファイルを含めない
+        condition: commit した 4 ファイルのうち、1 つを書き換え、1 つを `skip-worktree` にし、1 つをシンボリックリンクにする。未追跡のファイルを 1 つ置く
+        mock: なし（一時フォルダで `git init`）
+        expected: 残りの 1 ファイルのみで、SHA が `git hash-object` の結果と同じ
+      - name: test_clean_blobs_when_restored_mtime
+        case: 正常
+        summary: 大きさと更新日時を戻した書き換えを含めない
+        condition: commit したファイルを同じ大きさで書き換え、更新日時を元の値に戻す
+        mock: なし（一時フォルダで `git init`）
+        expected: そのファイルを含まない
+      - name: test_clean_blobs_when_not_repo
+        case: 正常
+        summary: Git の作業ツリーでない
+        condition: '`git init` していない一時フォルダ'
+        mock: なし
+        expected: 空
 visibility: internal

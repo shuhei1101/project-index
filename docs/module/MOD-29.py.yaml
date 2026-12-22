@@ -15,7 +15,7 @@ diagrams:
       classDiagram
         direction TD
         文書のストア ..> ファイルの収集
-        文書のストア ..> ファイルの読み込み
+        文書のストア ..> 解析結果の読み込み
         文書のストア ..> 文書 : 返す
         文書のストア ..> 読み込みの結果 : 返す
         文書のストア ..> スキーマの参照の解決
@@ -28,8 +28,8 @@ diagrams:
         class ファイルの収集 {
           <<function>>
         }
-        class ファイルの読み込み {
-          <<function>>
+        class 解析結果の読み込み {
+          <<class>>
         }
         class 文書 {
           <<dataclass>>
@@ -50,7 +50,7 @@ diagrams:
           <<function>>
         }
         click ファイルの収集 href "id:MOD-27#functions[collect_files]"
-        click ファイルの読み込み href "id:MOD-27#functions[load_file]"
+        click 解析結果の読み込み href "id:MOD-422-7#classes[ParseReader]"
         click 文書 href "id:MOD-30#data_models[Document]"
         click 読み込みの結果 href "id:MOD-30#data_models[LoadResult]"
         click スキーマの参照の解決 href "id:MOD-352-3#functions[resolve_schema_refs]"
@@ -98,16 +98,17 @@ classes:
     role: キャッシュ
     summary: 読む場所（`Target`）ごとに文書を集め、ファイルごとに結果をキャッシュする
     description: |-
-      キャッシュのキーはファイルの絶対パス・文書の行の ID・文書の行の定義のハッシュ。更新日時（`st_mtime_ns`）と大きさが変わったファイルだけを再読み込みする。
-      `ref` を持つ読む場所は、ファイルの blob の SHA と日時をキーの照合に使い、commit をまたいで変わらないファイルの結果を使い回す（[リビジョンのキャッシュ](id:MOD-356-3#classes[RevisionCache])）。
-      ワークツリーの設定で文書の行（`metadata`・`schema` など）が変わったときは、行の定義のハッシュが変わるので、`clear` を通らずに前の行で読んだ結果を使わない。行の定義のハッシュは `table_hash`（`DocumentTable` の全ての項目の `repr` の SHA-256）。
+      作業ツリーのファイルは、絶対パス・文書の行の ID・文書の行の定義のハッシュで照合し、更新日時（`st_mtime_ns`）と大きさが変わったファイルのみを読み込む。
+      `ref` を持つ読む場所は、ファイルの blob の SHA で照合する（[リビジョンのキャッシュ](id:MOD-356-3#classes[RevisionCache])）。
+      どちらも、変わったファイルは [解析結果の読み込み](id:MOD-422-7#classes[ParseReader]) で、保持している解析結果・保存した解析結果・ファイルの解析の順に取得する。
+      ワークツリーの設定で文書の行（`metadata`・`schema` など）が変わった場合は、行の定義のハッシュが変わるため、変更前の行で読んだ結果を使用しない。
     kind: クラス
     properties:
       - name: snapshots
         title: リビジョンの書き出し
         type: SnapshotStore
         access: 公開
-        description: '`ref` のある `Target` の全文書を、`from_blobs` を指定しない `load` で読み込む場合に使用する（文書 1 件の取得・種類のスキーマ・読む場所のファイルの文字列は使用しない）'
+        description: '`ref` のある `Target` の `read_root` で使用する（文書の読み込み・文書 1 件の取得・種類のスキーマ・読む場所のファイルの文字列は使用しない）'
       - name: gate
         title: 裏の処理の関所
         type: BackgroundGate
@@ -118,7 +119,12 @@ classes:
         title: キャッシュ
         type: DocumentCaches
         access: 公開
-        description: '[文書のストアのキャッシュ](id:MOD-405-4#classes[DocumentCaches])。`gate` と、初期化の引数 `cache_max_bytes`（省くと `sys.maxsize` で、破棄しない）を指定して 1 つ作る'
+        description: '[文書のストアのキャッシュ](id:MOD-405-4#classes[DocumentCaches])。`gate` と、初期化の引数 `cache_max_bytes`（省くと `sys.maxsize` で、破棄しない）を指定して 1 つ作る。初期化の引数 `parse_store`（解析結果の保存先。省くと保存しない）・`parse_store_max_bytes`（その容量の上限）を渡す'
+      - name: _seen_folders
+        title: 読み込んだフォルダ
+        type: set[tuple[str, Path]]
+        access: 内部 (_)
+        description: 読み込みを記録した (配信元の ID, 読むフォルダ)。初めての読み込みかの判定に使用する。`folder` の読み込みのみで、配信元の数までしか増えない
     methods:
       - name: load
         title: 文書を集める
@@ -126,7 +132,7 @@ classes:
         kind: メソッド
         scope: public
         thread_safe: true
-        side_effects: キャッシュを更新する。`ref` があればリビジョンを書き出す。キャッシュの上限を超えていれば、最も前に使用した単位を破棄する
+        side_effects: キャッシュを更新し、解析結果を保存先に保存する。キャッシュの上限を超えていれば、最も前に使用した単位を破棄する。ログを書く
         args:
           - name: target
             title: 読む場所
@@ -148,31 +154,22 @@ classes:
             default: None
             passing: keyword
             description: 読むフォルダを `walk_files` でたどったパス。呼び出し元が既にたどったときに渡す。`None` は `load` が 1 回だけたどる
-          - name: from_blobs
-            title: 書き出さずに読む
-            type: bool
-            required: false
-            default: 'False'
-            passing: keyword
-            description: '`True` は、`ref` のある読む場所を状態のフォルダへ書き出さずに commit の blob から読む（文書の一覧が渡す）。`files` を渡したときと `ref` が無いときは使わない'
         returns:
           type: LoadResult
           description: 集めた文書と読めなかったファイル
         process: |-
-          1. `target.ref` があり `files` が `None` の場合、`caches.revision_loads.get` に (`repo_root`, 配信元の ID)・(読む場所の commit, 読む文書の行の定義のハッシュの並び)・手順 2〜7 をする関数を指定し、結果の `result` を返却する。`from_blobs` の真偽はキーに含めない（同じ commit と行の定義なら同じ文書になる）
-          2. 読むフォルダを決める
-             - `target.ref` が `None` の場合、`target.base`
-             - `target.ref` があり、`from_blobs` が偽か `files` がある場合、読む場所の commit（下の「読む場所の commit」）を `snapshots.checkout` で書き出し、その下に `source.root` の `repo_root` からの相対パスをつなぐ
-             - `target.ref` があり、`from_blobs` が真で `files` が `None` の場合、書き出さずに `source.root` にする。手順 5 のファイルは `caches.revisions.commit_files(source, 読む場所の commit)` で得る（`walk_files` でたどらない）
-          3. 文書の行を決める。`kinds` があれば `source.table` で引き（無い種類は `UnknownKindError`）、無ければ `enabled` の全ての行。`sqlite` を持つ行は手順 7 で扱い、手順 4〜6 から除く
-          4. Git の配信元の場合、履歴の『ファイルの日時』を `caches.dates.dates(target, 読む場所の commit)`（`ref` が無ければ `None`）で得る
-          5. 読むフォルダのファイルを、`files` が無ければ `walk_files` で 1 回だけたどって得て、読む場所に応じて次のクラスで行ごとに読む
-             - `target.worktree` があり `target.ref` と `files` が `None` の場合、`caches.worktree_walks.load` に任せる。ファイルの一覧と収集の結果を受けて文書を読む関数には、下の `target.ref` が `None` の場合の読み込みと手順 6 を指定する
-             - `target.ref` が `None` の場合、行ごとに `caches.files.load_table` で読み、全ての行を読んだ後に `caches.files.discard(読むフォルダ, 読んだ行の ID の集合, 該当したキー)` を呼ぶ
-             - `target.ref` がある場合、行ごとに `caches.revisions.load_table` で読む。`from_blobs` が真で書き出さない場合は、`reader` に `caches.revisions.blob_reader(repo_root)` を指定する
-          6. 行の順に文書を並べ、先に現れた ID を残して、後に現れた同じ ID の文書を `duplicate_id` にする（`detail` に ID と先の文書のファイル）。除外した文書は `duplicates` に行の順で入れる
-          7. `sqlite` を持つ行があれば、`with_sqlite_rows(caches.sqlite_rows, source, 結果, その行)` で SQLite の表の行の文書をつなぐ。`LoadResult` を返却する
-          8. 結果を返却する前に、読んだ文書の単位（`target.ref` があれば `revision`、無ければ `worktree`）を、[使用の記録と上限の判定](id:MOD-405-4#classes[DocumentCaches].methods[use]) で最後に使用したものにし、上限を超えていれば破棄する。手順 1 の保持した結果を返却する場合も同じ。日時と SQLite の表の行は、手順 4・7 のキャッシュが先に使用を記録するため、文書が最後に使用したものになる
+          1. `target.ref` があり `files` が `None` の場合、`caches.revision_loads.get` に (`repo_root`, 配信元の ID)・(読む場所の commit, 読む文書の行の定義のハッシュの並び)・手順 2〜6 をする関数を指定し、結果の `result` を使用する
+          2. 文書の行を決める。`kinds` があれば `source.table` で引き（無い種類は `UnknownKindError`）、無ければ `enabled` の全ての行。`sqlite` を持つ行は手順 7 で扱い、手順 3〜6 から除く
+          3. Git の配信元の場合、履歴の『ファイルの日時』を `caches.dates.dates(target, 読む場所の commit)`（`ref` が無ければ `None`）で得る
+          4. ファイルの一覧を得る。`files` があればそれを使用する。無ければ、`target.ref` がある場合は `caches.revisions.commit_files(source, 読む場所の commit)`、無い場合は `walk_files` で `target.base` を 1 回のみたどる。リビジョンは状態のフォルダへ書き出さない
+          5. 読む場所に応じて次のクラスで読む
+             - `target.worktree` があり `target.ref` と `files` が `None` の場合、`caches.worktree_walks.load` に任せる。文書を読む関数には、下の `target.ref` が `None` の場合の読み込みと手順 6 を指定する
+             - `target.ref` が `None` の場合、`caches.files.load_tables` で全ての行を 1 回で読み、`caches.files.discard(読むフォルダ, 読んだ行の ID の集合, 該当したキー)` を呼ぶ
+             - `target.ref` がある場合、行ごとに `caches.revisions.load_table` で読む
+          6. 行の順に文書を並べ、先に現れた ID を残して、後に現れた同じ ID の文書を `duplicate_id` にする（`detail` に ID と先の文書のファイル）。除外した文書は `duplicates` に行の順で入れ、件数を `counts` に入れる
+             - 作業ツリー（`folder`）とリビジョン（`revision`）の読み込みは、[読み込みの記録](id:MOD-422-7#functions[log_load]) を呼ぶ。`first` は、`folder` はそのフォルダの初めての読み込み、`revision` は文書が 0 件の場合に `True` にする。ワークツリーは `caches.worktree_walks.load` が記録する
+          7. `sqlite` を持つ行があれば、`with_sqlite_rows(caches.sqlite_rows, source, 結果, その行)` で SQLite の表の行の文書をつなぐ
+          8. 結果を返却する前に、読んだ文書の単位（`target.ref` があれば `revision`、無ければ `worktree`）を、[使用の記録と上限の判定](id:MOD-405-4#classes[DocumentCaches].methods[use]) で最後に使用したものにし、上限を超えていれば破棄する。手順 1 の保持した結果を返却する場合も同じ。日時と SQLite の表の行は、手順 3・7 のキャッシュが先に使用を記録するため、文書が最後に使用したものになる
         exceptions:
           - name: UnknownKindError
             condition: '`kinds` に有効な文書の行に無い種類がある'
@@ -192,8 +189,8 @@ classes:
             case: 正常
             summary: 変わったファイルだけ再読み込みする
             condition: 2 回呼ぶ間に `rules/a.yaml` だけを書き換える
-            mock: '`load_file`（本物を包んで呼ばれたパスを記録する）'
-            expected: 2 回目に `load_file` が呼ばれたのは `rules/a.yaml` だけで、結果に書き換えた内容が載る
+            mock: 『内容の解析』（本物を包んで呼ばれたパスを記録する）
+            expected: 2 回目に 『内容の解析』 が呼ばれたのは `rules/a.yaml` だけで、結果に書き換えた内容が載る
             exception: '-'
           - name: test_document_store_load_when_deleted
             case: 正常
@@ -226,20 +223,20 @@ classes:
             case: 正常
             summary: 新しい commit でも変わったファイルだけ再読み込みする
             condition: Git の配信元で `rules/a.yaml`・`rules/b.yaml` を commit し、最初の commit を持つ読む場所で `load` した後、`rules/a.yaml` だけを書き換えた 2 つ目の commit を持つ読む場所で `load` する
-            mock: '`load_file`（本物を包んで呼ばれたパスを記録する）'
-            expected: 2 回目に `load_file` が呼ばれたのは `rules/a.yaml` だけで、`rules/a.yaml` の文書が書き換えた内容と 2 つ目の commit の日時、`rules/b.yaml` の文書が最初の内容を返す
+            mock: 『内容の解析』（本物を包んで呼ばれたパスを記録する）
+            expected: 2 回目に 『内容の解析』 が呼ばれたのは `rules/a.yaml` だけで、`rules/a.yaml` の文書が書き換えた内容と 2 つ目の commit の日時、`rules/b.yaml` の文書が最初の内容を返す
           - name: test_document_store_load_when_revision_reused_after_clear
             case: 正常
             summary: 配信元の組み立て直しの後も変わったファイルだけ再読み込みする
             condition: test_document_store_load_when_revision_reused と同じ配信元で、最初の commit を持つ読む場所で `load` し、`clear` を呼んだ後、`rules/a.yaml` だけを書き換えた 2 つ目の commit を持つ読む場所で `load` する
-            mock: '`load_file`（本物を包んで呼ばれたパスを記録する）'
-            expected: 2 回目に `load_file` が呼ばれたのは `rules/a.yaml` だけ
+            mock: 『内容の解析』（本物を包んで呼ばれたパスを記録する）
+            expected: 2 回目に 『内容の解析』 が呼ばれたのは `rules/a.yaml` だけ
           - name: test_document_store_load_when_revision_table_changed
             case: 正常
             summary: 文書の行の定義が変われば再読み込みする
             condition: 'Git の配信元で `rules/a.yaml`（`title` を持つ）を commit し、同じ commit を持つ読む場所で、行 `rules` の `metadata` を `{}` にした配信元と `{name: title}` にした配信元で順に `load` する'
-            mock: '`load_file`（本物を包んで呼ばれたパスを記録する）'
-            expected: 2 回とも `load_file` が `rules/a.yaml` で呼ばれ、2 回目の文書の `name` が `title` の値
+            mock: 『内容の解析』（本物を包んで呼ばれたパスを記録する）
+            expected: 2 回とも 『内容の解析』 が `rules/a.yaml` で呼ばれ、2 回目の文書の `name` が `title` の値
           - name: test_document_store_load_when_dates_shared_repo
             case: 正常
             summary: 同じリポジトリで root の違う配信元の日時を取り違えない
@@ -264,13 +261,13 @@ classes:
             summary: ワークツリーは 2 回目からたどり直さない
             condition: ワークツリー x を指す読む場所で 2 回呼ぶ
             mock: フォルダごとの列挙・ファイルの収集（本物を包んで呼ばれた回数を記録する）
-            expected: どちらも 1 回だけ呼ばれ、ログの `ワークツリーを読み込んだ` が 1 行。2 回とも同じ文書を返す
+            expected: どちらも 1 回だけ呼ばれ、ログの `文書を読み込んだ` が 1 行。2 回とも同じ文書を返す
           - name: test_document_store_load_when_worktree_file_added
             case: 正常
             summary: ファイルを足したフォルダをたどり直す
             condition: ワークツリー x で 1 回呼んだ後、`rules/c.yaml` を作り、`rules` の更新日時を進めて 2 回目を呼ぶ
             mock: なし（`tmp_path`）
-            expected: 2 回目の結果に `rules/c.yaml` の文書があり、ログの `ワークツリーを読み込んだ` は 1 行のまま
+            expected: 2 回目の結果に `rules/c.yaml` の文書があり、ログの `文書を読み込んだ` は 1 行のまま
           - name: test_document_store_load_when_worktree_concurrent
             case: 正常
             summary: 同じワークツリーの並行の呼び出しは 1 回だけたどる
@@ -293,39 +290,39 @@ classes:
             case: 正常
             summary: 行の定義が変わると再読み込みする
             condition: '行 `rules` の文書 `rules/a.yaml` が列 `refs` に `b` を持つ。`metadata` に `related` の対応が無い行の配信元で `load` した後、同じ ID・同じ `root` で `metadata` に `related: refs` を加えた行の配信元で `load` する。ファイルは書き換えない'
-            mock: '`load_file`（本物を包んで呼ばれたパスを記録する）'
-            expected: 2 回目に `load_file` が `rules/a.yaml` で呼ばれ、`a` の `metadata["related"]` が `b` を指す。`caches.files._files` に `rules/a.yaml` のキーが 1 つだけ残る
+            mock: 『内容の解析』（本物を包んで呼ばれたパスを記録する）
+            expected: 2 回目に 『内容の解析』 が `rules/a.yaml` で呼ばれ、`a` の `metadata["related"]` が `b` を指す。`caches.files._files` に `rules/a.yaml` のキーが 1 つだけ残る
             exception: '-'
-          - name: test_document_store_load_when_from_blobs
+          - name: test_document_store_load_when_ref_not_exported
             case: 正常
-            summary: 書き出さずに commit の blob から読む
-            condition: test_document_store_load_when_ref と同じ配信元で、`rules/a.yaml` と `body_file` の行の `src/files.yaml`・`src/a.py` を commit し、最初の commit を持つ読む場所で `from_blobs=True` と `False` の別のストアで読む
+            summary: リビジョンを書き出さずに読む
+            condition: test_document_store_load_when_ref と同じ配信元で、`rules/a.yaml` と `body_file` の行の `src/files.yaml`・`src/a.py` を commit し、最初の commit を持つ読む場所と、同じ commit を checkout した作業ツリーで、別のストアで読む
             mock: リビジョンの書き出し（本物を包んで呼ばれた回数を記録する）
-            expected: 2 つの結果の文書（値・本文・日時・バージョン）が同じで、`from_blobs=True` のストアでは書き出しが呼ばれない
-          - name: test_document_store_load_when_from_blobs_symlink
+            expected: 2 つの結果の文書（値・本文・日時・バージョン）が同じで、リビジョンの書き出しが呼ばれない
+          - name: test_document_store_load_when_ref_symlink
             case: 正常
-            summary: シンボリックリンクは書き出しと同じくリンク先の内容で読む
-            condition: '`rules/a.yaml` と、それを指すシンボリックリンク `rules/b.yaml`（`id` を持たない文書）、無いファイルを指す `rules/c.yaml` を commit し、`from_blobs=True` と `False` で読む'
+            summary: シンボリックリンクは作業ツリーと同じくリンク先の内容で読む
+            condition: '`rules/a.yaml` と、それを指すシンボリックリンク `rules/b.yaml`（`id` を持たない文書）、無いファイルを指す `rules/c.yaml` を commit し、`ref` と作業ツリーで読む'
             mock: なし（`tmp_path` に `git init`）
             expected: どちらも `rules/b.yaml` の文書が `rules/a.yaml` と同じ値で、`rules/c.yaml` の文書が無い
-          - name: test_document_store_load_when_from_blobs_not_utf8
+          - name: test_document_store_load_when_ref_not_utf8
             case: 正常
             summary: UTF-8 で読めないファイル
-            condition: Shift_JIS の `rules/x.yaml` を commit し、`from_blobs=True` で読む
+            condition: Shift_JIS の `rules/x.yaml` を commit し、`ref` で読む
             mock: なし
             expected: '`problems` に `rules/x.yaml` の `unreadable`'
           - name: test_document_store_load_when_collected_reused
             case: 正常
             summary: 同じ commit の 2 回目は集め直さない
-            condition: Git の配信元で、同じ commit を持つ読む場所を `from_blobs=True` で 2 回読み、`rules/c.yaml` を足した 2 つ目の commit を持つ読む場所で 3 回目を読む
+            condition: Git の配信元で、同じ commit を持つ読む場所を 2 回読み、`rules/c.yaml` を足した 2 つ目の commit を持つ読む場所で 3 回目を読む
             mock: 『ファイルの収集』（本物を包んで呼ばれた回数を記録する）
             expected: 2 回目は収集が呼ばれず、2 回とも同じ文書。3 回目は収集が呼ばれ、`rules/c.yaml` の文書を返す
           - name: test_document_store_load_when_revision_load_reused
             case: 正常
             summary: 交互に届く 2 つの commit を照合し直さない
             condition: Git の配信元で `rules/a.yaml` だけが違う 2 つの commit を持つ読む場所を、最初の commit・2 つ目・最初・2 つ目の順に `load` する
-            mock: ファイルの収集・`load_file`（本物を包んで呼ばれた回数を記録する）
-            expected: 3 回目と 4 回目はファイルの収集も `load_file` も呼ばず、それぞれ 1 回目・2 回目と同じ `LoadResult` を返却する
+            mock: ファイルの収集・『内容の解析』（本物を包んで呼ばれた回数を記録する）
+            expected: 3 回目と 4 回目はファイルの収集も 『内容の解析』 も呼ばず、それぞれ 1 回目・2 回目と同じ `LoadResult` を返却する
           - name: test_document_store_load_when_revision_loads_over_keep
             case: 正常
             summary: 上限を超えた読み込みの結果を最も前に使用したものから捨てる
@@ -374,6 +371,24 @@ classes:
             condition: '`load` の結果を持ったまま、別の配信元を読んで破棄させる'
             mock: なし（一時フォルダの git リポジトリ）
             expected: 持っている結果の文書の件数と本文が変わらず、`caches.ledger.total` に破棄した単位の大きさを含まない
+          - name: test_document_store_load_when_head_moved
+            case: 正常
+            summary: commit が進んだら、変わっていないファイルの日時を付け直す
+            condition: Git の配信元の作業ツリーを読んだ後、作業ツリーと内容が同じ `rules/a.yaml` の変更を commit して、もう一度読む
+            mock: 『内容の解析』（本物を包んで呼ばれたパスを記録する）
+            expected: 2 回目の `rules/a.yaml` の `updated` が新しい commit の日時で、『内容の解析』が呼ばれない
+          - name: test_document_store_load_when_kinds_after_head_moved
+            case: 正常
+            summary: 一部の種類のみを読んだ後も、残りの種類の日時を付け直す
+            condition: commit が進んだ後、`kinds=["rules"]` で読み、続けて全ての種類を読む
+            mock: なし（`tmp_path` に `git init`）
+            expected: 全ての種類の文書の `updated` が、新しい commit までの日時
+          - name: test_document_store_load_when_restarted
+            case: 正常
+            summary: 別のストアが、保存した解析結果を使用する
+            condition: 解析結果の保存先を渡したストアで読んだ後、同じ保存先を開いた別のストアで読む
+            mock: 『内容の解析』（本物を包んで呼ばれたパスを記録する）
+            expected: 文書が全ての項目で等しく、『内容の解析』が呼ばれず、`counts.stored` が文書の件数
       - name: get
         title: ID で引く
         summary: ID の並びの順に文書を返す
@@ -597,8 +612,7 @@ classes:
         returns:
           type: None
           description: '-'
-        process: |-
-          1. [書き込んだファイルのキャッシュの破棄](id:MOD-405-4#classes[DocumentCaches].methods[invalidate]) を呼ぶ
+        process: 1. [書き込んだファイルのキャッシュの破棄](id:MOD-405-4#classes[DocumentCaches].methods[invalidate]) を呼ぶ
         unit_tests:
           - name: test_document_store_invalidate
             case: 正常
@@ -614,6 +628,67 @@ classes:
             mock: なし（`tmp_path`）
             expected: 書き換えた内容を返し、記録の `scanned` が 1（1 件目のワークツリーの前回のキーの数。ほかのワークツリーの数によらない）
             exception: '-'
+      - name: register
+        title: 書き込んだファイルの解析結果の登録
+        kind: メソッド
+        summary: 書き込んだファイルを読み直して解析し、解析結果を保存先に登録する
+        description: 管理用の YAML は全体を解析する。最大の 678 KB（3,523 件）の解析の CPU 時間は 0.13 秒で、書き込みの待ち時間の目標値への影響は小さい。
+        scope: public
+        thread_safe: true
+        side_effects: 解析結果の保存先を書き換える。ログを書く
+        args:
+          - name: target
+            title: 書く場所
+            type: Target
+            required: true
+            passing: positional
+            description: 書き込みの『書く場所の解決』の結果
+          - name: paths
+            title: 書き込んだファイル
+            type: Sequence[Path]
+            required: true
+            passing: positional
+            description: 書き込んだ・削除したファイルの絶対パス
+          - name: wait_sec
+            title: 残りの秒数
+            type: float
+            required: true
+            passing: keyword
+            description: 保存先のロックを待つ残りの秒数
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `paths` のうち、ファイルがあり、`target` の有効な文書の行（`sqlite` を持つ行を除く）に該当するものを、該当した行ごとに [読み込むファイル](id:MOD-422-7#data_models[ReadItem]) にする。該当するものが無ければ終える
+          2. `caches.parses.read` に、作業ツリーの内容・`wait_sec` の残り時間・`defer=False` を渡す。文書は使用しない
+          3. ロックを待ち切れずに登録しなかった文書は、次の読み込みで解析する
+
+          例外は `[error]` のログに書き、呼び出し元に送らない（ファイルの書き込みは終わっている）
+        unit_tests:
+          - name: test_document_store_register
+            case: 正常
+            summary: 書き込んだファイルを次の読み込みで解析しない
+            condition: 管理用の YAML の要素 1 件を書き換えて `invalidate`・`register` を呼び、続けて `load` する
+            mock: 『内容の解析』（本物を包んで呼ばれたパスを記録する）
+            expected: '`load` で『内容の解析』が呼ばれず、書き換えた値を返却する'
+          - name: test_document_store_register_when_deleted
+            case: 正常
+            summary: 削除したファイルを飛ばす
+            condition: '`paths` に削除したファイルと書き換えたファイルを渡す'
+            mock: なし（`tmp_path`）
+            expected: 書き換えたファイルのみが登録され、例外が発生しない
+          - name: test_document_store_register_when_locked
+            case: 正常
+            summary: ロックを待ち切れなければ警告を残す
+            condition: 別の接続が保存先のロックを持つ間に、`wait_sec=0.01` で呼ぶ
+            mock: なし（`tmp_path`・`caplog`）
+            expected: 例外が発生せず、`解析結果を保存できない` の警告が 1 行。ロックの解放の後の `load` が書き換えた値を返却する
+          - name: test_document_store_register_when_failed
+            case: 正常
+            summary: 例外を呼び出し元に送らない
+            condition: '`caches.parses.read` が `RuntimeError` を送出する'
+            mock: '`caches.parses.read`（例外を送出する偽物）・`caplog`'
+            expected: 例外が発生せず、`[error]` のログが 1 行
       - name: clear
         title: 全て捨てる
         summary: 全てのキャッシュを捨てる
@@ -624,8 +699,7 @@ classes:
         returns:
           type: None
           description: '-'
-        process: |-
-          1. [全てのキャッシュの破棄](id:MOD-405-4#classes[DocumentCaches].methods[clear]) を呼ぶ（起動の『配信元の再読み込み』と『配信元のキャッシュの破棄』が呼ぶ）
+        process: 1. [全てのキャッシュの破棄](id:MOD-405-4#classes[DocumentCaches].methods[clear]) を呼ぶ（起動の『配信元の再読み込み』と『配信元のキャッシュの破棄』が呼ぶ）
       - name: location
         title: 文書の場所
         summary: 文書のファイルの絶対パスを返す。リビジョンを読んだ文書は返さない
@@ -703,7 +777,7 @@ classes:
         kind: メソッド
         scope: public
         thread_safe: true
-        side_effects: '`ref` がある場合、リビジョンのキャッシュに候補のファイルの結果を入れる。候補のファイルに無ければ `load(target, from_blobs=True)` と同じ。いずれも commit を書き出さない。`ref` が無い場合、`load` と同じ'
+        side_effects: '`ref` がある場合、リビジョンのキャッシュに候補のファイルの結果を入れる。候補のファイルに無ければ `load(target)` と同じ。いずれも commit を書き出さない。`ref` が無い場合、`load` と同じ'
         args:
           - name: target
             title: 読む場所
@@ -731,7 +805,7 @@ classes:
           1. `target.ref` がある場合、`sqlite` を持たない有効な文書の行と読む場所の commit で、次の順に引く（commit を書き出さない）
              1. `caches.revision_loads.peek` を `load` の手順 1 と同じキーで引き、保持した読み込みの結果があれば、その [索引での文書のページの特定](id:MOD-356-6#data_models[RevisionLoad].methods[find_page]) で引く（文書の数によらず辞書を 1〜2 回引くのみにする）
              2. 保持した結果が無い場合、[リビジョンの文書のページの特定](id:MOD-388-1#functions[find_revision_page])（`caches.revisions` と、候補のファイルのみの日時を返却する `caches.dates.path_dates(target, commit, ・)` を指定する。commit から辿れる全履歴のファイルの日時を計算しない）で、候補のファイルのみを blob から読み込んで引く。全文書を読み込まない
-             3. 1・2 で無ければ、`_revision_load_of` に `from_blobs=True` を指定した読み込みの結果（`load(target, from_blobs=True)` と同じ結果）の文書のページの索引で引く（文書が無いことを、全文書を blob から読み込んで確認する）
+             3. 1・2 で無ければ、`_revision_load_of` の読み込みの結果（`load(target)` と同じ結果）の文書のページの索引で引く（文書が無いことを、全文書を blob から読み込んで確認する）
              4. それでも無ければ、`sqlite` を持つ行の文書を `sqlite_documents` で読み込み、[文書のページの特定](id:MOD-356-1#functions[find_page]) で照合する
           2. 手順 1 の索引の引き方
              - `doc_id` がある場合、`file_ids` を (`page`, `doc_id`) で引く
@@ -757,7 +831,7 @@ classes:
           - name: test_document_store_find_page_when_revision_missing
             case: 正常
             summary: 無いパスは全文書を blob から読み込んで確認する
-            condition: '`test_document_store_find_page_when_revision_not_loaded` と同じ配信元で `no/such` を引き、続けて `load(target, from_blobs=True)` を呼ぶ'
+            condition: '`test_document_store_find_page_when_revision_not_loaded` と同じ配信元で `no/such` を引き、続けて `load(target)` を呼ぶ'
             mock: '`snapshots.checkout`・ファイルの収集（本物を包んで呼ばれた回数を記録する）'
             expected: '`None` を返却し、`snapshots.checkout` を呼ばない。続けた `load` はファイルの収集を呼び直さず、保持した結果を返却する'
           - name: test_document_store_find_page_when_revision_loaded
@@ -843,7 +917,9 @@ classes:
         returns:
           type: Path
           description: '`ref` が無ければ `target.base`、あればリビジョンを書き出したフォルダ'
-        process: "1. `target.ref` が `None` なら `target.base` を返却する\n2. それ以外は `ref` の commit のリビジョンを書き出したフォルダを返却する"
+        process: |-
+          1. `target.ref` が `None` なら `target.base` を返却する
+          2. それ以外は `ref` の commit のリビジョンを書き出したフォルダを返却する
       - name: sqlite_documents
         title: SQLite の行の文書
         kind: メソッド
@@ -866,7 +942,7 @@ classes:
         returns:
           type: tuple[list[Document], list[LoadProblem]]
           description: 文書と、開けない理由などの読み込めなかったファイル
-        process: "1. `sqlite_row_documents(caches.sqlite_rows, target.source, tables)` を返却する"
+        process: 1. `sqlite_row_documents(caches.sqlite_rows, target.source, tables)` を返却する
       - name: blob_reader
         title: blobの読み取りの貸し出し
         kind: メソッド

@@ -45,16 +45,26 @@ classes:
         type: CacheBudget
         access: 公開
         description: '[キャッシュの上限](id:MOD-405-2#classes[CacheBudget])。初期化の引数 `max_bytes`・`drop_unit`・`prune` を指定して作る'
+      - name: parses
+        title: 解析結果の読み込み
+        type: ParseReader
+        access: 公開
+        description: '[解析結果の読み込み](id:MOD-422-7#classes[ParseReader])。初期化の引数 `parse_store`（[解析結果の保存先](id:MOD-422-4#classes[ParseStore])。省くと、保存しない保存先）と `gate` を指定して 1 つ作る'
+      - name: upkeep
+        title: 保存先の手入れ
+        type: ParseUpkeep
+        access: 公開
+        description: '[保存先の手入れ](id:MOD-422-5#classes[ParseUpkeep])。初期化の引数 `parse_store_max_bytes`（省くと `sys.maxsize`）・`parses.live_rows`・配信元の [検査結果の取り出し](id:MOD-356-14#functions[take_schema_results]) を指定して 1 つ作る。起動の処理が開始と終了を呼ぶ'
       - name: files
         title: ファイルのキャッシュ
         type: FileCache
         access: 公開
-        description: '[ファイルのキャッシュ](id:MOD-356-4#classes[FileCache])。`gate` を指定して作る'
+        description: '[ファイルのキャッシュ](id:MOD-356-4#classes[FileCache])。`gate`・`ledger`・`parses` を指定して作る'
       - name: revisions
         title: リビジョンのキャッシュ
         type: RevisionCache
         access: 公開
-        description: '[リビジョンのキャッシュ](id:MOD-356-3#classes[RevisionCache])。`gate` を指定して作る'
+        description: '[リビジョンのキャッシュ](id:MOD-356-3#classes[RevisionCache])。`gate`・`ledger`・`parses` を指定して作る'
       - name: schemas
         title: スキーマのキャッシュ
         type: SchemaCache
@@ -151,7 +161,8 @@ classes:
         process: |-
           1. `files.clear()`・`schemas.clear()`・`dates.clear()`・`worktree_walks.clear()` を順に呼ぶ
              - 排他はクラスごとに取り、4 つを 1 つの排他の中で空にはしない。順に空にしている間の読み込みがキャッシュに残した結果は、更新日時と大きさ・行の定義のハッシュ・`SchemaCache` の世代の照合で、次の読み込みが古い内容として使わない
-          2. `revisions` は、commit の blob と文書の行の定義で中身が決まり古くならないので空にしない。大きさの上限の対象には含まれ、上限を超えたら破棄する
+          2. 解析結果の保存先は、内容で鍵が決まるため変えない。次の読み込みは、保存した解析結果を使用する
+          3. `revisions` は、commit の blob と文書の行の定義で中身が決まり古くならないので空にしない。大きさの上限の対象には含まれ、上限を超えたら破棄する
       - name: drop_unit
         title: 単位の破棄
         summary: 1 つの単位を、保持している全てのキャッシュから破棄する

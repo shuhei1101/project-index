@@ -114,7 +114,7 @@ functions:
         summary: 既定値を埋める
         condition: '`version`・`clone` と `sources` 1 行（`config` は文字列）だけの設定'
         mock: なし（一時フォルダ）
-        expected: '`port` が 8786、`bind` が `127.0.0.1`、`sources[0].config` が配列、`log_dir` が `{state_dir}/logs`、`snapshot_max_gb` が 10、`snapshot_retention_days` が 7、`snapshot_keep` が 20、`cache_max_gb` が 2'
+        expected: '`port` が 8786、`bind` が `127.0.0.1`、`sources[0].config` が配列、`log_dir` が `{state_dir}/logs`、`snapshot_max_gb` が 10、`snapshot_retention_days` が 7、`snapshot_keep` が 20、`cache_max_gb` が 2、`parse_store_max_gb` が 5'
       - name: test_load_terminal_config_when_state_dir_env_set
         case: 正常
         summary: 状態の置き場を環境変数で決める
@@ -206,6 +206,19 @@ functions:
         condition: '`mdmark_ref` を記載しない設定と、リポジトリの `mdmark-version.ini`・`settings.schema.yaml`・スキル global-setup の `SKILL.md`・エージェントフロー `skill-global-setup.yaml`・ガイド『設定』『project-indexを入れる』'
         mock: なし（一時フォルダと、リポジトリのファイル）
         expected: '`mdmark_ref` が `mdmark-version.ini` の 1 行目と同じ。`settings.schema.yaml` の `mdmark_ref` の説明・`SKILL.md`・`skill-global-setup.yaml`・ガイド 2 件の `mdmark_ref` の既定値の記載に、その値がある'
+      - name: test_load_terminal_config_when_parse_store_limit_set
+        case: 正常
+        summary: 解析結果の保存先の容量の上限を読み込む
+        condition: '`parse_store_max_gb: 0.5` を持つ設定'
+        mock: なし（一時フォルダ）
+        expected: '`parse_store_max_gb` が 0.5。`unknown_keys` に `parse_store_max_gb` を含まない'
+      - name: test_load_terminal_config_when_parse_store_limit_invalid
+        case: 異常
+        summary: 0 以下の容量の上限を断る
+        condition: '`parse_store_max_gb: 0` を持つ設定'
+        mock: なし（一時フォルダ）
+        expected: '`TerminalConfigInvalidError` の違反のパスが `parse_store_max_gb`'
+        exception: '`parse_store_max_gb` が範囲外'
   - name: validate_terminal_config
     title: 端末の設定の検証
     kind: 関数

@@ -246,7 +246,7 @@ functions:
       type: set[str]
       description: 当たった文書の ID
     process: |-
-      1. 用語と各エイリアスの照合する語を、条件の比較と同じ正規化（NFKC と `casefold`）にする
+      1. 用語と各エイリアスの照合する語を、条件の比較と同じ [照合用の正規化](id:MOD-422-1#functions[normalize_text])にする
       2. 完全一致する語を持つエイリアスの `id` を集めて返す
     unit_tests:
       - name: test_term_ids

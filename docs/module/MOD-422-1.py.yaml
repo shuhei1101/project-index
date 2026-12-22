@@ -1,0 +1,105 @@
+id: MOD-422-1
+visibility: internal
+title: 索引のサーバー / 共通 / match_text.py
+lead: 検索の照合で比べる文字列の正規化と、値の中の文字列の取り出しを受け持ち、共通の match_text.py を修正する際に参照する。
+functions:
+  - name: normalize_text
+    title: 照合用の正規化
+    kind: 関数
+    container: project_index/shared/match_text.py
+    usecase: 共通
+    role: 変換
+    summary: NFKC と casefold をした文字列にする
+    scope: public
+    thread_safe: true
+    args:
+      - name: text
+        title: 文字列
+        type: str
+        required: true
+        passing: positional
+        description: 正規化する文字列
+    returns:
+      type: str
+      description: 正規化した文字列
+    process: 1. `unicodedata.normalize("NFKC", text).casefold()` を返却する
+    unit_tests:
+      - name: test_normalize_text
+        case: 正常
+        summary: 全角・半角と大文字・小文字をそろえる
+        condition: '`ＡＢＣ ｶﾞ ẞ`'
+        mock: なし
+        expected: '`abc ガ ss`'
+  - name: string_leaves
+    title: 文字列の葉
+    kind: 関数
+    container: project_index/shared/match_text.py
+    usecase: 共通
+    role: 変換
+    summary: 入れ子の値から文字列の葉を集める
+    scope: public
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: 文書の値
+    returns:
+      type: list[str]
+      description: 辞書の値・配列の要素を上からたどった文字列。辞書のキーと、文字列以外の値は含まない
+    process: 1. 文字列はその 1 件、辞書は値ごと、配列は要素ごとにたどった結果をつなげて返却する。ほかの型は空にする
+    unit_tests:
+      - name: test_string_leaves
+        case: 正常
+        summary: 入れ子の文字列のみを集める
+        condition: '`{a: x, b: [y, {c: z}, 1], d: 2026-01-02（日付）}`'
+        mock: なし
+        expected: '`[x, y, z]`'
+  - name: joined_match_text
+    title: 値の照合用の文字列
+    kind: 関数
+    container: project_index/shared/match_text.py
+    usecase: 共通
+    role: 変換
+    summary: 値の全ての文字列を正規化し、区切りでつないだ文字列にする
+    scope: public
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: 文書の値
+    returns:
+      type: str
+      description: 検索の `*` が対象にする文字列。文字列が無ければ空
+    process: 1. 『文字列の葉』を 1 件ずつ正規化し、`LEAF_SEPARATOR` でつなぐ
+    unit_tests:
+      - name: test_joined_match_text
+        case: 正常
+        summary: 隣り合う値をまたぐ単語に一致しない
+        condition: '`{a: AB, b: CD}`'
+        mock: なし
+        expected: '`ab` と `cd` の間が `LEAF_SEPARATOR` で、`bc` を含まない'
+constants:
+  - name: LEAF_SEPARATOR
+    title: 値の区切り
+    container: project_index/shared/match_text.py
+    usecase: 共通
+    summary: 照合用の文字列の値の区切り。検索する単語に NUL 文字が含まれる条件は、候補を絞り込まない
+    value: "'\\0'"
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `normalize_text` | normalize・NFKC・casefold・正規化 | [filters.py](id:MOD-53) の `normalize`、[aliases.py](id:MOD-24) の `_normalize`、[ordering.py](id:MOD-356-30) の並べ替えの正規化 | 既存を移動する。照合と保存で同じ規則を使用する必要があり、文書のストアから検索の分類を参照しないため、共通の分類に 1 つのみ配置する。3 か所はこの関数を呼ぶ |
+    | `string_leaves` | leaves・葉・文字列を集める | [fields.py](id:MOD-52) の `_leaves`、書き込みの秘密の値の検出の `_string_leaves`（パスを付けて返却する） | `_leaves` を移動する。`_string_leaves` は返却するものが違うため変更しない |
+    | `joined_match_text` | 照合用・つなぐ・join | なし | 新規作成する |
+tags:
+  - name: topic:文字列
+    main: true
+  - name: action:検索
+  - name: action:変換

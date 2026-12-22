@@ -14,10 +14,11 @@ diagrams:
       classDiagram
         direction TD
         文書のストア ..> ファイルの収集
-        文書のストア ..> ファイルの読み込み
+        文書のストア ..> 解析結果の読み込み
+        解析結果の読み込み ..> 解析結果の保存先
         文書のストア ..> 文書 : 返す
         文書のストア ..> 読み込みの結果 : 返す
-        ファイルの読み込み ..> メタデータの解決
+        解析結果の読み込み ..> メタデータの解決
         文書のストア ..> スキーマの参照の解決
         メタデータの解決 ..> 項目の取得
         読み込みの結果 o-- 文書
@@ -51,8 +52,11 @@ diagrams:
         class ファイルの収集 {
           <<function>>
         }
-        class ファイルの読み込み {
-          <<function>>
+        class 解析結果の読み込み {
+          <<class>>
+        }
+        class 解析結果の保存先 {
+          <<class>>
         }
         class メタデータの解決 {
           <<function>>
@@ -71,7 +75,8 @@ diagrams:
         }
         click 文書のストア href "id:MOD-29#classes[DocumentStore]"
         click ファイルの収集 href "id:MOD-27#functions[collect_files]"
-        click ファイルの読み込み href "id:MOD-27#functions[load_file]"
+        click 解析結果の読み込み href "id:MOD-422-7#classes[ParseReader]"
+        click 解析結果の保存先 href "id:MOD-422-4#classes[ParseStore]"
         click 文書 href "id:MOD-30#data_models[Document]"
         click 読み込みの結果 href "id:MOD-30#data_models[LoadResult]"
         click メタデータの解決 href "id:MOD-25#functions[resolve_metadata]"
@@ -87,6 +92,7 @@ notes:
   受け持つこと: |-
     `records` の要素も 1 件の文書にする。
     読んだ文書はファイルの更新日時と大きさでキャッシュし、変わったファイルだけを再読み込みする。
+    解析結果は、内容を鍵にして状態のフォルダの SQLite に保存し、ワークツリー・リビジョン・再起動をまたいで再利用する（[ER 図](id:ER-422-1)）。
     キャッシュの大きさの合計が端末の設定の上限を超えたら、最も前に使用したワークツリー・リビジョン・日時・SQLite の表の行から破棄する。
   ファイルの分け方: |-
     <!-- table: {"kind": "data"} -->
@@ -99,7 +105,7 @@ notes:
     | [field_write.py](id:MOD-356-11) | 項目の値の設定と削除 |
     | [ref_paths.py](id:MOD-356-12) | 参照の型の項目のパスの解決と、配列の項目の解決 |
     | [indexable.py](id:MOD-26) | たどるフォルダと、載せるファイルの判定 |
-    | [loader.py](id:MOD-27) | ファイルの収集と、ファイルからの文書の作成 |
+    | [loader.py](id:MOD-27) | ファイルの収集と、内容の文字列からの文書の作成 |
     | [schema.py](id:MOD-28) | 配信元が起動時に読んだ行のスキーマと、`records` の行のスキーマ |
     | [store.py](id:MOD-29) | 読む場所ごとの文書の読み込みと、ID の引き当て・種類のスキーマ・文書の場所 |
     | [pages.py](id:MOD-356-1) | 文書のページのパスと、パスや ID からの文書の引き当て |
@@ -118,6 +124,13 @@ notes:
     | [types.py](id:MOD-30) | 文書・読み込みの誤りと結果・同期のずれ・エイリアスの型 |
     | [sqlite_rows.py](id:MOD-237) | SQLite の表の行の読み取り専用の読み込みとキャッシュ、表と列の確認 |
     | [common_keys.py](id:MOD-354-1) | 共通のキーの値が宣言した型に合うかの判定と、型に合わない共通のキーの同期のずれの行 |
+    | [parsed.py](id:MOD-422-2) | ファイル・文書・本文の解析結果と、その鍵の型 |
+    | [parse_build.py](id:MOD-422-6) | ファイルの内容からの解析結果の作成と、解析結果からの文書の組み立て |
+    | [parse_reader.py](id:MOD-422-7) | 保持している解析結果・保存した解析結果・ファイルの解析の順の読み込みと、読み込みの記録 |
+    | [file_contents.py](id:MOD-422-8) | 作業ツリーのファイルか commit の blob の、内容の SHA と内容の取得 |
+    | [parse_store.py](id:MOD-422-4) | 解析結果の行の取得・保存・照合 |
+    | [parse_database.py](id:MOD-422-3) | 解析結果の保存先のファイルの作成・再作成・接続・ロックの待ち・縮小 |
+    | [parse_upkeep.py](id:MOD-422-5) | 解析結果の保存先の、間隔ごとの保存・更新・容量の確認 |
 
     <!-- /table -->
 visibility: internal

@@ -67,7 +67,7 @@ functions:
          - 文書のファイルの候補: パスが `page` と同じファイルと、拡張子を落としたパスが `page`（1 ファイル 1 文書の[文書のページのパス](id:MOD-356-1#functions[page_path])）か `page` のフォルダ（`records` の文書の文書のページのパス `{拡張子を落とした path}/{id}`）と同じファイル
          - 管理用の YAML の候補: フォルダが `page` の上のフォルダ（配信元の直下を含む）で、`body_file` を持つ行の `matches` に該当し、`cache.file_text` で取得した本文に `page` のファイル名を含むファイル（含まないファイルは `page` を本文のファイルに持たない）
       3. `dates_of(候補)` で候補のファイルのみの日時を得る（全履歴のファイルの日時を計算しない。管理用の YAML の行の本文のファイルの日時は含めず、その文書の `updated` は `None` になる）
-      4. 文書の行ごとに `cache.load_table(source, source.root, 行, 手順 3 の日時, 候補（`body_file` を持たない行は文書のファイルの候補のみ）, commit, cache.blob_reader(repo_root), partial=True)` を呼び、候補のファイルのみを blob から読み込む
+      4. 文書の行ごとに `cache.load_table(source, 行, 手順 3 の日時, 候補（`body_file` を持たない行は文書のファイルの候補のみ）, commit, partial=True)` を呼び、候補のファイルのみを blob から読み込む
       5. 行の順に並べた文書を [文書のページの特定](id:MOD-356-1#functions[find_page])（`doc_id` を渡す）で照合し、結果を返却する。読めなかったファイルの理由は返却しない
     unit_tests:
       - name: test_find_revision_page

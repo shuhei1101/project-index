@@ -218,6 +218,12 @@ data_models:
         access: 公開
         default: '2'
         description: 文書のキャッシュ全体が使用するメモリの上限（GB。1 GB = 1024^3 バイト）
+      - name: parse_store_max_gb
+        title: 解析結果の保存先の容量の上限
+        type: float
+        access: 公開
+        description: '`{state_dir}/parse-store.sqlite3` の容量の上限（GB。1 GB = 1024^3 バイト）'
+        default: '5'
   - name: SettingsSourcesRequest
     title: 配信元の保存の要求
     container: project_index/features/settings/types.py

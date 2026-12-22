@@ -72,4 +72,75 @@ functions:
         condition: '`{"a": 1, "b": 2}` と `{"b": 2, "a": 1}`'
         mock: なし
         expected: 同じ値
+  - name: blob_sha
+    title: 内容の SHA
+    kind: 関数
+    summary: Git の blob と同じ計算の SHA-1 を返却する
+    container: project_index/shared/hashing.py
+    usecase: 共通
+    role: 変換
+    scope: public
+    thread_safe: true
+    args:
+      - name: data
+        title: 内容
+        type: bytes
+        required: true
+        passing: positional
+        description: ファイルの内容
+    returns:
+      type: str
+      description: 40 桁の 16 進の文字列
+    process: 1. `blob {バイト数}\0` と内容をつないだ値の SHA-1 の 16 進の文字列を返却する
+    unit_tests:
+      - name: test_blob_sha
+        case: 正常
+        summary: Git と同じ値にする
+        condition: '`hello\n` のバイト列'
+        mock: なし
+        expected: '`ce013625030ba8dba906f756967f9e9ca394464a`'
+  - name: typed_hash
+    title: 値の型を区別するハッシュ
+    kind: 関数
+    summary: 型・キーの順・値の共有のどれかが違う値を、別のハッシュにする
+    container: project_index/shared/hashing.py
+    usecase: 共通
+    role: 変換
+    scope: public
+    thread_safe: true
+    args:
+      - name: value
+        title: 値
+        type: object
+        required: true
+        passing: positional
+        description: YAML から読み込んだ値
+    returns:
+      type: str
+      description: 64 桁の 16 進の文字列
+    process: |-
+      1. 値を上からたどり、型の名前と、長さを付けた値をつないだバイト列を作る
+         - 辞書は、キー（型を含む）と値を、並びのとおりに続ける
+         - 配列は要素を並びのとおりに続ける。集合は、要素ごとのハッシュを昇順に並べる
+         - 辞書・配列・集合・日付・日時は、同じオブジェクトが 2 回目に出たら、何番目に出たオブジェクトかの番号のみを続ける
+      2. バイト列の SHA-256 の全ての桁を返却する
+    unit_tests:
+      - name: test_typed_hash_when_different
+        case: 正常
+        summary: 違う値は別のハッシュにする
+        condition: "次の組を `parametrize` で並べる。`2026-01-02`（日付）と `'2026-01-02'`、`a: 1`・`b: 2` の順と逆の順、キーの `1` と `'1'`、`&x [1]`・`*x` と `[1]`・`[1]`、`1` と `1.0` と `true`"
+        mock: なし
+        expected: 組の中のハッシュが全て違う
+      - name: test_typed_hash_when_loaded_twice
+        case: 正常
+        summary: 同じ YAML は同じハッシュにする
+        condition: 日付・集合・アンカーを含む YAML を 2 回読み込む
+        mock: なし
+        expected: 2 つのハッシュが同じ
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `typed_hash` | ハッシュ・value_hash・sha256・鍵 | `value_hash`（型とキーの順を区別せず、6 桁に切り詰める） | 別途新規作成する。`value_hash` は利用者に返却するバージョンで、計算の方法を変えると全ての文書のバージョンが変わる |
+    | `blob_sha` | SHA-1・blob・hash-object | なし（`git ls-tree` の SHA の取得のみ） | 新規作成する |
