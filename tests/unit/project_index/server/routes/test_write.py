@@ -213,8 +213,8 @@ def test_build_write_router_when_limits(
     response = client.post("/sources/sample/commits", json=body)
     # 検証
     assert response.status_code == 200
-    assert limits[0].write_deadline.limit_sec == 20
-    assert limits[0].respond_by.limit_sec == 36
+    assert limits[0].write_deadline.limit_sec == 32
+    assert limits[0].respond_by.limit_sec == 48
 
 
 def test_build_write_router_when_source_config_file(
@@ -315,6 +315,6 @@ def test_build_write_router_when_write_gate(
     response = client.post("/sources/sample/commits", json=body)
     # 検証
     assert response.status_code == 200
-    assert held == [(keys, 20)]
+    assert held == [(keys, 32)]
     assert events == ["gate-in", "locked", "gate-out", "finish:pending"]
     assert time.monotonic() - started < 5

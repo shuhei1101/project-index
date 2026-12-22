@@ -285,7 +285,7 @@ constants:
     title: 1 回の操作の上限
     container: project_index/features/write/operations.py
     usecase: 書き込み
-    summary: '`operations`・`targets` の件数の上限'
+    summary: '`write_docs` の `operations`・`delete_docs` の `targets` の件数の上限'
     value: '50'
 functions:
   - name: invalid_argument
@@ -321,11 +321,18 @@ functions:
         required: true
         passing: positional
         description: 操作の並び
+      - name: maximum
+        title: 件数の上限
+        type: int
+        required: false
+        default: OPERATIONS_MAX
+        passing: keyword
+        description: 呼び出し元の 1 回の操作の件数の上限（書き込みの API は `WRITE_API_OPERATIONS_MAX`）
     returns:
       type: None
       description: なし
     process: |-
-      1. 件数が 1〜`OPERATIONS_MAX` 件でなければ、`path` が `operations`、`rule` が `1〜{OPERATIONS_MAX} 件にしてください（今: {件数} 件）`、`fix` が `操作を分けて呼んでください` の違反で `InvalidArgumentError` を送出する
+      1. 件数が 1〜`maximum` 件でなければ、`path` が `operations`、`rule` が `1〜{maximum} 件にしてください（今: {件数} 件）`、`fix` が `操作を分けて呼んでください` の違反で `InvalidArgumentError` を送出する
       2. 操作ごとに `match operation` で `op` のモデルへ振り分け（`case _` は `assert_never`）、必須のキーが `None` なら `path` が `operations[{添字}].{キー}`、`rule` が `{op} には {キー} が要ります` の違反にする。必須のキーは `CreateOp` が `kind`・`data`、`UpdateOp`・`RenameOp` が `id`・`expected_version`、`ReplaceOp` が `id`・`expected_version`、`ReplaceTextOp` が `filter`・`old`・`new`
          - `RenameOp` で `new_id`・`new_path` が両方 `None` なら、`path` が `operations[{添字}].new_id`、`rule` が `rename には new_id か new_path が要ります`、`fix` が `改名後の ID（new_id）かパス（new_path）を指定してください` の違反にする
          - `ReplaceTextOp` で `old` が空の文字列なら、`path` が `operations[{添字}].old`、`rule` が `old は空にできません`、`fix` が `置換する前の文字列を指定してください` の違反にする
@@ -383,6 +390,12 @@ functions:
         mock: なし
         expected: '`pydantic.ValidationError`'
         exception: '`op` が持てないキー'
+      - name: test_check_operations_when_maximum
+        case: 正常
+        summary: 呼び出し元の件数の上限で判定する
+        condition: '`OPERATIONS_MAX` + 1 件を、`maximum` を `OPERATIONS_MAX` + 1 にして'
+        mock: なし
+        expected: 送出しない
   - name: given_keys
     title: 項目の操作のキーの取り出し
     kind: 関数

@@ -32,7 +32,9 @@ callers:
 - SC-17#scenarios[異常シナリオ（書き換えた後の配信元の設定が検証に合格しない）]
 - SC-17#scenarios[異常シナリオ（書き換えられないキーを書き換える）]
 - SC-17#scenarios[異常シナリオ（配信元の設定を複数のファイルに分けている）]
-exclusivity: '[文書の書き込み](id:IF-6) の制約「直コミットの排他」と同じ排他で、直コミットどうしを 1 つずつ進める。配信元ごとの排他は、[文書の書き込み](id:IF-6) の制約「配信元ごとの排他の待ち」と同じく書き込みの API の書き込みの期限まで待つ'
+- SC-17#scenarios[正常シナリオ（1,000 件の文書をまとめて作成し、置き換える）]
+- SC-17#scenarios[異常シナリオ（1,000 件のうち 1 件が検査に合格しない）]
+exclusivity: '[文書の書き込み](id:IF-6) の制約「直コミットの排他」と同じ排他で、直コミットどうしを 1 つずつ進める。配信元ごとの排他は、[文書の書き込み](id:IF-6) の制約「配信元ごとの排他の待ち」と同じく書き込みの API の書き込みの期限まで待つ。待つ間に期限を過ぎた要求の扱いは制約「ほかの書き込みの待ち」'
 request:
 - name: source
   location: path
@@ -184,7 +186,7 @@ status_codes:
 - code: '200'
   condition: '書き込み・コミット・プッシュをした、`dryRun: true` で検査に合格した、または衝突して修正をブランチに残した（`conflict` を入れる）'
 - code: '400'
-  condition: 要求の型の検証に失敗した（`message` が無い・`writes`・`deletes` が両方とも空で `sourceConfig` も無い・`writes[]` の `replace` の `content` の指定が [文書の書き込み](id:IF-6) の制約「本文の文字列の置き換え」に合わない。`InvalidArgumentError`）
+  condition: 要求の型の検証に失敗した（`message` が無い・`writes`・`deletes` が両方とも空で `sourceConfig` も無い・`writes` と `deletes` の合計が書き込みの API の件数の上限を超える・`writes[]` の `replace` の `content` の指定が [文書の書き込み](id:IF-6) の制約「本文の文字列の置き換え」に合わない。`InvalidArgumentError`）
   notes: 起動の『例外の変換の登録』が problem+json にし、`errors[]` にキーのパスと理由を並べる
 - code: '403'
   condition: 別のオリジンの要求（`CrossOriginError`）、書き換わる文書の種類が配信元の設定の `direct_commit.kinds[]` にはあるが端末の設定の `write_api_kinds` に無いか、書き込みの API から直コミットできる種類が 1 つも無い（`DirectCommitNotPermittedError`）、`sourceConfig` を送ったが端末の設定の `write_api_config` か配信元の設定の `direct_commit.config` が `true` でない（`SourceConfigNotPermittedError`）、上書きできないブランチを指定した（`BranchNotAllowedError`）、書き換わる文書に SQLite の表の行の種類がある（`ReadOnlyKindError`）
@@ -192,7 +194,7 @@ status_codes:
 - code: '404'
   condition: 無い配信元（`UnknownSourceError`）・配信していない配信元（`SourceNotServedError`）・更新や削除する文書が無い（`DocumentNotFoundError`）
 - code: '409'
-  condition: 文書か配信元の設定のバージョンが取り込んだ後の今のバージョンと違う（`VersionMismatchError`）、直コミットを使用できない配信元（`DirectCommitNotConfiguredError`）、`sourceConfig` を送った配信元の端末の設定の `config` が `project-index.yaml` 1 つでない（`SourceConfigSplitError`）、コミットするブランチのワークツリーが無い（`CommitWorktreeNotFoundError`）、ワークツリーに未プッシュのコミット（`UnpushedCommitsError`）・書き込むファイルに未コミットの変更（`UncommittedChangesError`）がある、削除する文書が参照されている（`DocumentReferencedError`）、プッシュが 2 回断られた（`PushRejectedError`）、`baseCommit` がクローンに無いかコミットするブランチの祖先でない（`BaseCommitUnusableError`）
+  condition: 文書か配信元の設定のバージョンが取り込んだ後の今のバージョンと違う（`VersionMismatchError`）、直コミットを使用できない配信元（`DirectCommitNotConfiguredError`）、`sourceConfig` を送った配信元の端末の設定の `config` が `project-index.yaml` 1 つでない（`SourceConfigSplitError`）、コミットするブランチのワークツリーが無い（`CommitWorktreeNotFoundError`）、ワークツリーに未プッシュのコミット（`UnpushedCommitsError`）・書き込むファイルに未コミットの変更（`UncommittedChangesError`）がある、削除する文書が参照されている（`DocumentReferencedError`）、プッシュが 2 回断られたか、1 回目に断られて取り消した時点で書き込みの期限を過ぎていた（`PushRejectedError`）、`baseCommit` がクローンに無いかコミットするブランチの祖先でない（`BaseCommitUnusableError`）
 - code: '422'
   condition: '検査に合格しない（`ValidationFailedError`。配信元の設定の `direct_commit.kinds[]` に無い種類の文書が書き換わる・`body: false` の種類の本文のファイルが書き換わる・作られる・移る・削除される・秘密の値を含む・配信元の設定の書き換えられないキーが変わる・書き換えた後の配信元の設定がスキーマか起動の検証に合格しない・`writes[]` の `replace` の `content` を YAML として読み込めないも同じ）'
   notes: '`errors[]` に、`writes`・`deletes` の別と添字・項目のパス・決まり・直し方を全て並べる'
@@ -203,7 +205,7 @@ status_codes:
   condition: リモートからの取得に失敗した（`FetchFailedError`）か、プッシュに失敗した・結果が不明（`PushFailedError`）
   notes: 書き込んだファイルと生成物を戻した後に返却する
 - code: '504'
-  condition: 書き込みの期限を過ぎた（`WriteDeadlineExceededError`）
+  condition: 書き込みの期限を過ぎた（`WriteDeadlineExceededError`。リモートからの取得を期限で止めた場合を含む）
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`・`kinds`・`reason` など）。応答のスキーマは制約「problem+json のスキーマ」、例外ごとの拡張メンバーと型は補足「problem+json の拡張メンバー」
 constraints:
 - item: オリジンの確認
@@ -262,6 +264,19 @@ constraints:
 - item: problem+json のスキーマ
   constraint: OpenAPI の 4XX・5XX の応答のスキーマは、例外ごとの problem+json のスキーマを `type`（`urn:project-index:error:{例外名}`）で判別する `oneOf` にする。例外ごとのスキーマは、共通のキー（`type`・`title`・`status`・`detail`・`nextSteps`）と、その例外が返却する拡張メンバーだけを型つきで持つ。同じ名前のキーも例外ごとの型で宣言する（`reason` は `BaseCommitUnusableError` だけ `Literal["not_found", "not_ancestor"]`、ほかは `str`）
   notes: 書き込みの API の例外は補足「problem+json の拡張メンバー」の表のとおり。読み取り API・端末の設定の API が返却する例外も同じ `oneOf` に含め、例外のフィールドをそのまま拡張メンバーの型にする
+- item: 件数の上限
+  constraint: '`writes` と `deletes` の合計は、書き込みの API の 1 回の操作の件数の上限まで。超えた要求は、取得の前に `InvalidArgumentError`（400。`errors[]` のパスは `writes`）で断り、上限と送信された件数を返却する。`write_docs`・`delete_docs` の件数の上限は適用しない'
+  decided_by: NFR-1#requirements[書き込みの API の 1 回の操作の件数の上限]
+- item: 期限に収まる件数
+  constraint: 件数の上限までの要求が書き込みの期限と応答の上限に収まることを保証するのは、衝突せず、プッシュを断られない要求の `create` と `replace`（`content`）のみ。`replace`（`data`）・`update`・`rename`・`replace_text`・削除も件数の上限まで受け付け、期限を過ぎたら制約「書き込みの期限」のとおりに断る。保証は、上限の値を決定した計測の条件までの端末の負荷を前提にし、これを超える負荷で期限を過ぎた要求は、何も書き込まずに断る
+  decided_by: NFR-1#requirements[書き込みの API の 1 回の操作の件数の上限]
+- item: プッシュが断られた後のやり直しと期限
+  constraint: 期限を過ぎた場合の扱いは、[文書の書き込み](id:IF-6) の制約「直コミットのプッシュの再試行」と同じ。件数の多い要求は、1 回目の処理で期限の大半を使用するため、やり直しが期限に収まらない場合がある
+- item: 取り消しの所要時間
+  constraint: 件数の上限までのファイルの取り消しと応答の組み立てを、余裕の内訳「戻しと応答の組み立て」の秒数に収める。新規のファイルの削除と、既存のファイルを戻す場合の両方を対象にする
+  decided_by: NFR-1#requirements[直コミットの取り込みとプッシュの所要時間の余裕]
+- item: ほかの書き込みの待ち
+  constraint: 件数の多い要求の処理中も排他を途中で放さず、同じ配信元へのほかの書き込みは、それぞれの書き込みの期限まで待つ。待つ間か、待った後の処理で期限を過ぎた書き込みは、何も書き込まずに `WriteDeadlineExceededError` を返却し、`nextSteps` で再実行を案内する
 - item: ID の列を持たない要素の作成の ID
   constraint: '`writes` の `create` が追加した要素の ID は、[文書の書き込み](id:IF-6) の制約「作成の ID」で決める。`results[].id` はその操作を適用した時点の ID にする'
   notes: 同じ要求の `deletes` が同じ管理用の YAML の前の要素を削除すると、要素の番号が削除した数だけ小さくなるため、次の読み込みの ID は `results[].id` と違う
@@ -998,6 +1013,141 @@ flows:
   - 422 の `application/problem+json` で、`errors[]` に `writes[0]` の `content` のパスと `3 行目 11 列目` を含む理由がある
   - n1 は変わらず、リモートとワークツリーは変わらない
   test: test_error_when_replace_content_unparseable
+- name: 正常系（1,000 件を作成し、本文の文字列で置き換える）
+  summary: 件数の上限の文書を、要求ごとに 1 つのコミットにする
+  setup:
+  - name: Mock
+    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+  - name: 配信元
+    description: 正常系と同じ sample
+  - name: 入力
+    description: 1 回目は、sample に無い ID の種類 `note` の文書 1,000 件の `create`。2 回目は、同じ 1,000 件を値の違う `content` で置き換える `replace`
+    notes: 2 回目の `expected_version` は、1 回目の応答の `results[].version`
+  flow: |-
+    <!-- map: {"title": "正常系（1,000 件を作成し、本文の文字列で置き換える）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant C as クライアント
+      participant E as POST /sources/{source}/commits
+      participant WT as develop のワークツリー
+      participant R as リモート
+
+      C->>E: writes（create 1,000 件）, message
+      E->>E: 1,000 件を検査する
+      E->>WT: 1,000 件のファイルを作成し、1 つのコミットにする
+      E->>R: develop をプッシュする
+      E-->>C: 200 applied, results（1,000 件）, commit
+      C->>E: writes（replace の content 1,000 件）, message
+      E->>E: 1,000 件を検査する
+      E->>WT: 1,000 件のファイルを置き換え、1 つのコミットにする
+      E->>R: develop をプッシュする
+      E-->>C: 200 applied, results（1,000 件）, commit
+    ```
+
+    <!-- /map -->
+  expected:
+  - 1 回目は 200 で、`results` の 1,000 件が全て `created`
+  - 2 回目は 200 で、`results` の 1,000 件が全て `replaced`
+  - リモートの `develop` に要求ごとに 1 コミットのみが増え、`commit.sha` と一致し、変更は 1,000 件のファイルと生成物のみ
+  - 2 回目の後のリモートの 1,000 件のファイルが、送信した `content` と一致する
+  - develop のワークツリーの `git status` に変更が出ない
+  test: test_normal_when_bulk_written
+- name: 異常系（1,000 件のうち 1 件が検査に通らない・422）
+  summary: 1 件の違反で 1,000 件の全てを書き込まない
+  setup:
+  - name: Mock
+    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+  - name: 配信元
+    description: 正常系と同じ sample
+  - name: 入力
+    description: sample に無い ID の種類 `note` の文書 1,000 件の `create`
+    notes: '`writes[500]` のみがスキーマに違反する値を持つ'
+  flow: |-
+    <!-- map: {"title": "異常系（1,000 件のうち 1 件が検査に通らない・422）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant C as クライアント
+      participant E as POST /sources/{source}/commits
+
+      C->>E: writes（create 1,000 件）, message
+      E->>E: writes[500] がスキーマに通らない
+      E-->>C: 422 ValidationFailedError
+    ```
+
+    <!-- /map -->
+  expected:
+  - 422 で、`errors[]` のパスが全て `writes[500]` で始まる
+  - 1,000 件のどのファイルも作成されず、リモートとワークツリーは変わらない
+  test: test_error_when_bulk_validation_failed
+- name: 異常系（件数の上限を超える・400）
+  summary: '`writes` と `deletes` の合計で判定する'
+  setup:
+  - name: Mock
+    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+  - name: 配信元
+    description: 正常系と同じ sample
+  - name: 文書
+    description: '`develop` にコミット済みの種類 `note` の文書 n1 と、そのバージョン'
+  - name: 入力
+    description: '`writes` に sample に無い ID の文書 1,000 件の `create`、`deletes` に n1'
+    notes: 合計 1,001 件
+  flow: |-
+    <!-- map: {"title": "異常系（件数の上限を超える・400）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant C as クライアント
+      participant E as POST /sources/{source}/commits
+
+      C->>E: writes（create 1,000 件）, deletes（n1）, message
+      E->>E: 合計が上限を超える
+      E-->>C: 400 InvalidArgumentError
+    ```
+
+    <!-- /map -->
+  expected:
+  - 400 で、`errors[]` に上限の 1,000 件と、送信した件数の 1,001 件がある
+  - リモートとワークツリーは変わらない
+  test: test_error_when_too_many_operations
+- name: 異常系（1,000 件のプッシュが断られる・409）
+  summary: 新規のファイルと既存のファイルを、全て書き込みの前の内容に戻す
+  setup:
+  - name: Mock
+    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+  - name: 配信元
+    description: 正常系と同じ sample。リモートのベアリポジトリは、全てのプッシュを断るフックを持つ
+  - name: 文書
+    description: '`develop` にコミット済みの種類 `note` の文書 500 件と、そのバージョン'
+  - name: 入力
+    description: '`writes` に、コミット済みの 500 件の `replace`（`content`）と、sample に無い ID の文書 500 件の `create`'
+  flow: |-
+    <!-- map: {"title": "異常系（1,000 件のプッシュが断られる・409）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant C as クライアント
+      participant E as POST /sources/{source}/commits
+      participant WT as develop のワークツリー
+      participant R as リモート
+
+      C->>E: writes（replace 500 件・create 500 件）, message
+      E->>WT: 1,000 件を書き込み、1 つのコミットにする
+      E->>R: develop をプッシュする
+      R-->>E: 断る
+      E->>WT: コミットを取り消し、500 件を元の内容に戻し、500 件を削除する
+      E->>E: 取得から 1 回のみやり直し、同じく断られて戻す
+      E-->>C: 409 PushRejectedError
+    ```
+
+    <!-- /map -->
+  expected:
+  - 409 で、`type` が `PushRejectedError` を指し、`reason` にリモートの理由がある
+  - develop のワークツリーの HEAD が要求の前と同じで、`git status` に変更が出ない
+  - コミット済みの 500 件は元の内容のままで、作成した 500 件のファイルは残らない
+  - リモートの `develop` は変わらない
+  test: test_error_when_bulk_push_rejected
 - name: 正常系（ID のキーを持たない要素を追加する）
   summary: 要素のスキーマが ID の列を持たない `records` の種類の `create` を、ID を指定せずに直コミットする
   setup:
@@ -1045,6 +1195,7 @@ tags:
 - name: topic:yaml
 - name: topic:エラー
 - name: action:置換
+- name: action:コミット
 refs:
 - to: IF-6
   type: references

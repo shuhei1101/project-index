@@ -17,11 +17,16 @@ from project_index.features.sources.types import (
 )
 from project_index.features.write import dispatch as dispatch_module
 from project_index.features.write.dispatch import apply_operations, run_generators
-from project_index.features.write.operations import UpdateOp
+from project_index.features.write.operations import ReplaceOp, UpdateOp
 from project_index.features.write.session import WriteSession
 from project_index.features.write.types import WriteResultItem
 from project_index.shared.child_process import ScriptResult
-from project_index.shared.errors import ValidationFailedError, Violation
+from project_index.shared.errors import (
+    ValidationFailedError,
+    Violation,
+    WriteDeadlineExceededError,
+)
+from tests.unit.project_index.features.write.conftest import FakeChecker, expire_when
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -206,3 +211,52 @@ def test_apply_operations_when_batch_violation_not_atomic(batch_session: WriteSe
     assert statuses == {0: "updated", 1: "failed", 2: "updated"}
     assert batch_session.docs["b"].body == "id: b\n"
     assert batch_session.docs["a"].body == "id: a\nupdated: true\n"
+
+
+def test_apply_operations_when_deadline_passed(batch_session: WriteSession) -> None:
+    """操作の途中で書き込みの期限を過ぎたら、残りの操作を適用せずに止める（異常系）。"""
+    # 準備
+    checker, calls = _batch_checker(lambda _count: set())
+    expire_when(batch_session, lambda: batch_session.docs["a"].body == "id: a\nupdated: true\n")
+    # 実行・検証
+    with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+        apply_operations(batch_session, checker, list(_updates()), {}, NOW, atomic=False)
+    assert batch_session.docs["b"].body == "id: b\n"
+    assert batch_session.docs["c"].body == "id: c\n"
+    assert calls == []
+
+
+def test_apply_operations_when_reapplied_twice(
+    make_session: Callable[[dict[str, str]], WriteSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """適用し直しが 2 回起きても、合格した操作のみを残す（正常系）。"""
+    # 準備
+    session = make_session(
+        {f"rules/{doc_id}.yaml": f"id: {doc_id}\nname: 旧\n" for doc_id in BATCH_IDS}
+    )
+    violating, calls = _batch_checker(lambda count: {1: {"b"}, 2: {"c"}}.get(count, set()))
+    checker = FakeChecker()
+    monkeypatch.setattr(checker, "check_batch", violating.check_batch)
+    operations = [
+        ReplaceOp(
+            op="replace",
+            id=doc_id,
+            expected_version=session.docs[doc_id].version,
+            content=f"id: {doc_id}\nname: 新\n",
+        )
+        for doc_id in BATCH_IDS
+    ]
+    # 実行
+    applied = apply_operations(
+        session, cast("DocumentChecker", checker), list(operations), {}, NOW, atomic=False
+    )
+    # 検証
+    assert calls == [["a", "b", "c"], ["a", "c"], ["a"]]
+    statuses = {item.index: item.status for item in applied.results}
+    assert statuses == {0: "replaced", 1: "failed", 2: "failed"}
+    assert list(session.pending) == ["rules/a.yaml"]
+    assert {doc_id: document.data["name"] for doc_id, document in session.docs.items()} == {
+        "a": "新",
+        "b": "旧",
+        "c": "旧",
+    }

@@ -30,15 +30,20 @@ class Deadline:
         """期限を過ぎていれば書き込みの期限の超過を送る。"""
         if self.remaining() > 0:
             return
+        next_step = "検査のスクリプトの所要時間を確認してから再実行してください"
+        raise self.exceeded(next_step)
+
+    def exceeded(self, next_step: str) -> WriteDeadlineExceededError:
+        """書き込みの期限の超過の例外を、次の手順の文面を添えて作る（送らない）。"""
         elapsed = round(self.clock() - self.started, 1)
-        raise WriteDeadlineExceededError(
+        return WriteDeadlineExceededError(
             message=(
                 f"書き込みの期限（{self.limit_sec:g} 秒）を超えたため、"
                 f"ファイルを書き換えずに止めました（経過 {elapsed:g} 秒）"
             ),
             deadline_sec=self.limit_sec,
             elapsed_sec=elapsed,
-            next_steps=["検査のスクリプトの所要時間を確認してから再実行してください"],
+            next_steps=[next_step],
         )
 
 

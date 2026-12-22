@@ -141,6 +141,7 @@ def apply_replace_text(
     with_body = fields is None or BODY_KEY in fields
     seen: set[str] = set()
     for doc_id in _matched(session, checker, operation):
+        session.check_deadline()
         document = session.docs[doc_id]
         table = session.target.source.table(document.kind)
         text = session.text(document.path)

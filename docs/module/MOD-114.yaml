@@ -26,7 +26,7 @@ diagrams:
         文書の書き込み ..> 指定した文書の配置先
         文書の書き込み ..> 文字列からの文書の組み立て
         文書の書き込み ..> 文書の検査
-        文書の書き込み ..> ファイルの置き換え
+        文書の書き込み ..> 複数のファイルの置き換え
         文書の書き込み ..> 改名後のパス : rename
         文書の書き込み ..> 参照の書き換え : rename
         文書の書き込み ..> 文字列の値の置換 : replace_text
@@ -131,7 +131,7 @@ diagrams:
         class 文書の検査 {
           <<class>>
         }
-        class ファイルの置き換え {
+        class 複数のファイルの置き換え {
           <<function>>
         }
         class スクリプトの実行 {
@@ -166,7 +166,7 @@ diagrams:
         click 指定した文書の配置先 href "id:MOD-83#functions[requested_document_path]"
         click 文字列からの文書の組み立て href "id:MOD-27#functions[documents_from_text]"
         click 文書の検査 href "id:MOD-75#classes[DocumentChecker]"
-        click ファイルの置き換え href "id:MOD-99#functions[replace_file]"
+        click 複数のファイルの置き換え href "id:MOD-99#functions[replace_files]"
         click スクリプトの実行 href "id:MOD-88#functions[run_script]"
         click 会話の記録 href "id:MOD-59#classes[SeenStore]"
         click 文書の削除 href "id:MOD-84#functions[delete_docs]"

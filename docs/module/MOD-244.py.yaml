@@ -84,6 +84,11 @@ classes:
         type: dict[str, tuple[list[Violation], list[UncheckedKey]]]
         default: dict[str, tuple[list[Violation], list[UncheckedKey]]]()
         description: '[検査と記録](id:MOD-245#functions[check_and_commit]) の入力のハッシュ → 違反と点検できなかったキー。`snapshot`・`restore` の対象にしない（`atomic` でない適用し直しの周回で使い回す）'
+      - name: file_ids
+        title: ファイルと種類 → 文書の ID
+        type: dict[tuple[str, str], list[str]]
+        default: dict[tuple[str, str], list[str]]()
+        description: 配信元の直下からのファイルのパスと種類の ID → `docs` にある文書の ID。`docs` を読み込んだ時点（`__post_init__`）で全ての文書から作成し、`commit` と `restore` で更新する。内容の記録（`commit`）が、差し替える文書を引くために持つ
     kind: クラス
     methods:
       - name: source_id
@@ -219,9 +224,45 @@ classes:
             required: true
             passing: positional
             description: 種類の行
+          - name: documents
+            title: 作成済みの文書
+            type: list[Document] | None
+            required: false
+            default: None
+            passing: positional
+            description: '`text` と記録済みの本文から作った文書。省くと `build` で作る'
         returns:
           type: None
           description: なし
+        process: |-
+          1. `pending` の `path` に `text` を記録する
+          2. `file_ids` から `path` と種類の文書の ID を引き、`docs` のその文書が同じファイルと種類の場合のみ除く（全ての文書をたどらない）
+          3. `text` があれば、`documents`（省いた場合は `build` で作った文書）を `docs` の末尾に加え、`file_ids` に記録する
+        unit_tests:
+          - name: test_commit
+            case: 正常
+            summary: 渡した文書に差し替え、文書を作り直さない
+            condition: 2 つのファイルの文書 a・b があり、a のファイルの新しい内容と、そこから作った文書 a2 を渡す
+            mock: '`build`（呼び出しを記録する）'
+            expected: '`docs` が b・a2 の順になり、`build` を呼ばない'
+          - name: test_commit_when_deleted
+            case: 正常
+            summary: 消すファイルの文書だけを除く
+            condition: 2 つのファイルの文書 a・b があり、a のファイルの `text` を `None` にする
+            mock: なし
+            expected: '`docs` が b のみで、`pending` の a のファイルが `None`'
+          - name: test_commit_when_restored
+            case: 正常
+            summary: 戻した後の記録は、戻した文書を差し替える
+            condition: 文書 a のファイルを文書 x に差し替えてから `restore` し、同じファイルを文書 y に差し替える
+            mock: なし
+            expected: '`docs` が y のみ'
+          - name: test_commit_when_id_changes
+            case: 正常
+            summary: 作業状態を作成した直後の記録で、ID が変わる文書に差し替える
+            condition: 文書 a を読み込んで作成した直後の作業状態で、a のファイルを ID が異なる文書 c の内容にする
+            mock: なし
+            expected: '`docs` が c のみで、a が残らない'
       - name: snapshot
         title: 作業状態の控え
         summary: 操作の前の状態を返却する（失敗した操作の変更を戻すため）
@@ -245,6 +286,16 @@ classes:
         returns:
           type: None
           description: なし
+        process: |-
+          1. `docs`・`pending`・`bodies` を控えの辞書のコピーにし、`markdown_stopped` を控えの値にする（後の `commit` が控えを変えないため、同じ控えへ何度でも戻せる）
+          2. `file_ids` を戻した `docs` から作成する
+        unit_tests:
+          - name: test_restore_when_twice
+            case: 正常
+            summary: 同じ控えへ 2 回戻しても、控えの内容になる
+            condition: 文書 a・b の作業状態の控えを取り、a を差し替えて戻した後、b の差し替えと本文のファイルの記録をして、同じ控えへ戻す
+            mock: なし
+            expected: '`docs` が a・b で、`pending` と `bodies` が空'
       - name: write_pending
         title: 記録した内容の書き込み
         summary: 記録した内容をファイルへ書き、削除する予定のファイルを消して、触ったパスを返却する
@@ -253,6 +304,52 @@ classes:
         returns:
           type: list[Path]
           description: 記録した内容をファイルへ書き、削除する予定のファイルを消して、触ったパスを返却する
+        process: |-
+          1. 本文のファイル（`bodies`）を、書く場所の絶対パスと内容（`None` は削除）にして、[複数のファイルの置き換え](id:MOD-99#functions[replace_files]) で全て書き込む
+          2. 続けて、`pending` のファイル（管理用の YAML を含む）を同じく書き込む（管理用の YAML が指す本文のファイルを先にそろえる）
+          3. 書き込んだ・削除したパスを文書のストアの `invalidate` に渡し、本文のファイル・`pending` の並びの順で返却する
+        unit_tests:
+          - name: test_write_pending
+            case: 正常
+            summary: 本文のファイルを全て書き込んでから、管理用の YAML を書き込む
+            condition: '`bodies` に作成と削除の 2 件、`pending` に管理用の YAML を含む 2 件'
+            mock: '`replace_files`（受けた内容を順に記録して本物を呼ぶ）'
+            expected: 1 回目が `bodies` の 2 件、2 回目が `pending` の 2 件で、ファイルが記録した内容になり、戻り値が `bodies`・`pending` の順の 4 件の絶対パス
+          - name: test_write_pending_when_body_fails
+            case: 異常
+            summary: 本文のファイルの書き込みに失敗したら、管理用の YAML を書き込まない
+            condition: '`bodies` 1 件・`pending` 1 件'
+            mock: '`replace_files`（1 回目に `OSError` を送る）'
+            expected: '`OSError` が伝わり、`pending` のファイルは変わらない'
+      - name: check_deadline
+        title: 期限の確認
+        summary: 書き込みの期限を過ぎていれば、件数を分けるか時間を置いて再実行する案内を添えて超過を送出する
+        kind: メソッド
+        scope: public
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `deadline` が無いか残りの時間があれば何もしない
+          2. 残りの時間が 0 の場合、次の手順を `SPLIT_OR_RETRY_STEP` にした `deadline.exceeded` の例外を送出する
+        exceptions:
+          - name: WriteDeadlineExceededError
+            condition: 書き込みの期限を過ぎている
+            message: '`書き込みの期限（{秒数} 秒）を超えたため、ファイルを書き換えずに止めました（経過 {秒数} 秒）`'
+        unit_tests:
+          - name: test_check_deadline
+            case: 正常
+            summary: 期限の前と、期限を持たない作業状態では送出しない
+            condition: 残りの時間がある期限と、期限なし
+            mock: なし
+            expected: どちらも送出しない
+          - name: test_check_deadline_when_passed
+            case: 異常
+            summary: 期限を過ぎている
+            condition: 残りの時間が 0 の期限
+            mock: なし
+            expected: '`WriteDeadlineExceededError` で、`next_steps` が `SPLIT_OR_RETRY_STEP` の 1 件'
+            exception: 書き込みの期限を過ぎている
 functions:
   - name: check_version
     title: バージョンの確かめ
@@ -612,4 +709,37 @@ functions:
     returns:
       type: Document
       description: ファイルから組み立てた文書のうち、操作の対象を選ぶ
+  - name: _ids_by_file
+    title: ファイルごとの文書の ID
+    kind: 関数
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    role: 変換
+    summary: 文書の ID を、ファイルのパスと種類の ID ごとにまとめる
+    scope: internal
+    args:
+      - name: docs
+        title: 文書の ID → 文書
+        type: Mapping[str, Document]
+        required: true
+        passing: positional
+        description: 作業状態の文書
+    returns:
+      type: dict[tuple[str, str], list[str]]
+      description: '`file_ids` の値'
 visibility: internal
+constants:
+  - name: SPLIT_OR_RETRY_STEP
+    title: 操作の途中の期限の超過の次の手順
+    container: project_index/features/write/session.py
+    usecase: 書き込み
+    summary: 操作の適用の途中で書き込みの期限を過ぎた場合に、例外へ添える次の手順
+    value: '"1 回の操作の件数を分けるか、時間を置いてから再実行してください"'
+notes:
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | ファイルと種類 → 文書の ID（`file_ids`）と、その作成（`_ids_by_file`） | パスごとの索引・keys_by_path・file_ids | 文書のストアの file_cache.py の `_keys_by_path`（絶対パス → キャッシュのキー） | 別に新規作成。file_cache.py はディスクのファイルのキャッシュを捨てるための索引で、書き込む前の作業状態を持たない |
+    | 期限の確認（`check_deadline`）と次の手順（`SPLIT_OR_RETRY_STEP`） | 期限の確認・deadline.check・check_before_write | [deadline.py](id:MOD-129) の `Deadline.check`（検査のスクリプトの所要時間の確認を案内する）、[dispatch.py](id:MOD-254) の `check_before_write`（`CallLimits` を受ける） | `Deadline.exceeded` を使用して新規作成。操作の途中の超過は検査のスクリプトが原因とは限らず、案内が違う。操作・削除・置換・改名の 4 つのファイルで使用するため、期限を持つ作業状態のメソッドにする |

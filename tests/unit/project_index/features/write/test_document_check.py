@@ -9,6 +9,7 @@ import pytest
 
 from project_index.features.sources.types import DocumentTable
 from project_index.features.validation.markdown import MarkdownCheck
+from project_index.features.write import document_check as document_check_module
 from project_index.features.write.document_check import check_and_commit
 from project_index.features.write.session import WriteSession
 from project_index.shared.errors import ValidationFailedError, Violation
@@ -122,3 +123,33 @@ def test_check_and_commit_when_text_differs(session: WriteSession) -> None:
     _check(session, checker, "id: a\nname: B\n")
     # 検証
     assert checker.checks == 2
+
+
+def test_check_and_commit_when_no_flow(
+    session: WriteSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """フロー形式の括弧が無い内容は、構文の解析を省く（正常系）。"""
+    # 準備
+    calls: list[str] = []
+
+    def fake(text: str, **_kwargs: object) -> list[object]:
+        calls.append(text)
+        return []
+
+    monkeypatch.setattr(document_check_module, "flow_entries_without_value", fake)
+    (session.target.base / PATH).write_text("id: a\nname: 前\n", encoding="utf-8")
+    # 実行
+    _check(session, _FakeChecker())
+    # 検証
+    assert calls == []
+    assert session.pending[PATH] == TEXT
+
+
+def test_check_and_commit_when_split_flow_key(session: WriteSession) -> None:
+    """フロー形式で分かれたキーは違反のまま（異常系）。"""
+    # 準備
+    (session.target.base / PATH).write_text(TEXT, encoding="utf-8")
+    # 実行・検証
+    with pytest.raises(ValidationFailedError) as exc_info:
+        _check(session, _FakeChecker(), "id: a\nmeta: {a: 1, b}\n")
+    assert [violation.path for violation in exc_info.value.violations] == ["meta.b"]
