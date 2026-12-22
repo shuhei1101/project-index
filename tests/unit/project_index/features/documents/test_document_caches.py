@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import sys
 from dataclasses import replace
 from typing import TYPE_CHECKING
@@ -9,11 +10,12 @@ import pytest
 
 from project_index.features.documents import schema_cache as schema_cache_module
 from project_index.features.documents.store import DocumentStore
+from project_index.features.documents.types import LoadResult
 from project_index.features.history.snapshot import SnapshotStore
 from project_index.features.sources.types import DocumentTable, ServedSource, SourceConfig
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
     from pathlib import Path
 
     from project_index.features.access.types import Target
@@ -215,6 +217,39 @@ def test_document_caches_retain_sources_when_root_shared(
     assert kept == (True, ["second"])
     assert len(logs) == 1
     assert dropped == (False, [])
+
+
+def test_document_caches_retain_sources_when_rewalking(
+    document_store: DocumentStore,
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+) -> None:
+    """たどり直しの途中で破棄しても、台帳に大きさを残さない（正常系）。"""
+    # 準備
+    caches = document_store.caches
+    root = tmp_path / "ws"
+    write_files(root, {"rules/a.yaml": "id: a\n"})
+
+    def load(files: Sequence[str], collected: dict[str, list[str]]) -> LoadResult:
+        return LoadResult()
+
+    def discard_and_load(files: Sequence[str], collected: dict[str, list[str]]) -> LoadResult:
+        caches.retain_sources({"b"})
+        return LoadResult()
+
+    caches.worktree_walks.load("a", root, [RULES_TABLE], load)
+    caches.worktree_walks.load("b", root, [RULES_TABLE], load)
+    write_files(root, {"rules/b.yaml": "id: b\n"})
+    stat = (root / "rules").stat()
+    os.utime(root / "rules", ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
+    # 実行
+    caches.worktree_walks.load("a", root, [RULES_TABLE], discard_and_load)
+    sources = _worktree_sources(caches)
+    caches.retain_sources(set())
+    # 検証
+    assert sources == ["a"]
+    assert caches.ledger.count() == 0
+    assert caches.ledger.total == 0
 
 
 def test_document_caches_retain_sources_when_id_changed(
