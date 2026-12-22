@@ -55,8 +55,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T14:28:10.174528+00:00'
   - process: エージェント・MCP サーバー設計
-    status: todo
+    status: done
     note: 全てのツールに共通する記述の MCP-1・MCP-2 への移動
+    updated_by: planner
+    updated_at: '2026-12-22T14:36:53.624814+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
     status: todo
     note: 登録の手順とメタデータの見直しのエージェントフロー・判定フローチャートの新設と、skill-setup・skill-feedback の取得先。文書を作成する前に、project-index.yaml に flowchart の行を追加する
