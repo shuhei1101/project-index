@@ -240,14 +240,14 @@ classes:
           description: '-'
         process: |-
           1. `cache_dir` が無ければ何もしない
-          2. `kept` の接頭辞（`_source_prefix`）の集合を作り、`cache_dir` の下のファイルのうち、名前の最初の `-` より前が集合に無いものを削除して、使用した順の記録から除く（`_order.forget`）。前のプロセスが作成したファイルも対象にし、接頭辞の無い名前のファイルは削除する
+          2. `kept` の接頭辞（`_source_prefix`）の集合を作り、`cache_dir` の下の `*.md` のファイルのうち、名前の最初の `-` より前が集合に無いものを削除して、使用した順の記録から除く（`_order.forget`）。前のプロセスが作成したファイルも対象にし、接頭辞の無い名前のファイルは削除する。[ファイルの置き換え](id:MOD-99#functions[replace_file]) の一時ファイル（`.tmp`）は、保存中の変換が使用しているため対象にしない
         unit_tests:
           - name: test_convert_service_retain_sources
             case: 正常
             summary: 残す配信元の結果は使い回し、ほかは再び変換する
-            condition: 配信元 `a`・`b` の文書を変換し、`cache_dir` に接頭辞の無い名前の `.md` を配置する。新規の `ConvertService`（同じ `cache_dir`）で `{"a"}` を指定して呼び、両方の文書をもう一度変換する
+            condition: 配信元 `a`・`b` の文書を変換し、`cache_dir` に接頭辞の無い名前の `.md` と、`a` の結果のファイルの一時ファイル（`.{ファイル名}.x.tmp`）を配置する。新規の `ConvertService`（同じ `cache_dir`）で `{"a"}` を指定して呼び、両方の文書をもう一度変換する
             mock: '`run_script_at`（`# 変換した` を返却し、呼ばれた回数を配信元ごとに数える）'
-            expected: 呼んだ直後の `cache_dir` のファイルが `a` の 1 件のみ。スクリプトの実行が `a` は 1 回、`b` は 2 回
+            expected: 呼んだ直後の `cache_dir` のファイルが、`a` の結果 1 件と一時ファイルのみ。スクリプトの実行が `a` は 1 回、`b` は 2 回
 constants:
   - name: CONVERT_CACHE_KEEP
     title: 変換の結果を残す数

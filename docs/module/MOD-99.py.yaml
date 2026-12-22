@@ -4,6 +4,8 @@ lead: 一時ファイルからのファイルの置き換えと、ファイル�
 tags:
   - name: topic:ユーティリティ
     main: true
+  - name: topic:ファイル
+  - name: action:置換
 test_files:
   - tests/unit/project_index/shared/test_files.py
 functions:
@@ -178,5 +180,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 複数のファイルの置き換え（`replace_files`）と、その 1 件分（`_replace_or_delete`） | 置き換え・並列・まとめて・replace_file・ThreadPoolExecutor | このファイルの `replace_file`（1 件の置き換え）、配信元の一覧の `ThreadPoolExecutor`（配信元の行の読み込み） | 別に新規作成。1 件の置き換えは `replace_file` を呼び、並列の実行と失敗したときの待ち合わせのみを受け持つ。配信元の読み込みは扱うデータと失敗の扱いが違う |
-    | ファイルの更新日時と大きさ（`file_stamp`） | 更新日時・大きさ・stat・st_mtime_ns・stamp | 配信元の source_at.py の `_file_stamp`（同じ入力と出力）・[SQLite のファイルの署名](id:MOD-237#data_models[SqliteSignature])（WAL のファイルも含む） | 既存を移動する（`_file_stamp` を、作業場所の配信元の読み込みとスキーマのキャッシュの両方が使用するため、公開にして移す） |
+    | ファイルの更新日時と大きさ（`file_stamp`） | 更新日時・大きさ・stat・st_mtime_ns・stamp | 配信元の source_at.py の `_file_stamp`（同じ入力と出力）・文書のストアの sqlite_rows.py の `_stamp`（同じ入力と出力。`None` にする例外が `FileNotFoundError` のみ）・[SQLite のファイルの署名](id:MOD-237#data_models[SqliteSignature])（WAL のファイルも含む） | 既存を移動する（`_file_stamp` を公開にして移し、作業場所の配信元の読み込み・スキーマのキャッシュ・SQLite のファイルの署名が使用する。`_stamp` は削除する） |
     | ファイルの置き換えの並列数（`REPLACE_WORKERS`） | 並列数・同時・workers | 起動の実行スロットの数、同時に読み込む行の数 | 別に新規作成。値の根拠（`os.fsync` の待ち）が違う。使用するのはこのファイルのみのため、ファイル先頭の定数にする |

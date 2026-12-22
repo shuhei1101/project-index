@@ -27,8 +27,13 @@ diagrams:
         部品の配線 ..> 配線済みの関数 : 作る
         部品の配線 ..> 配信元の再読み込み : まとめる
         配信元の再読み込み ..> 配信元の一覧 : 再読み込みする
-        配信元の再読み込み ..> 配信元のキャッシュの破棄
-        配信元のキャッシュの破棄 ..> 配信元の検査
+        配信元の再読み込み ..> 配信元の検査の再実行
+        部品の配線 ..> 変わった配信元の再読み込み : まとめる
+        変わった配信元の再読み込み ..> 配信元の一覧 : 変わった行を再読み込みする
+        変わった配信元の再読み込み ..> 配信元のキャッシュの破棄
+        配信元のキャッシュの破棄 ..> 配信元の一覧 : 残す配信元を求める
+        配信元のキャッシュの破棄 ..> 配信元の検査の再実行
+        配信元の検査の再実行 ..> 配信元の検査
         配信元の一覧 ..> 配信元のキャッシュの破棄 : 組み立て直した・入れ替えた後に呼ぶ
         class 待ち受けの開始 {
           <<function>>
@@ -54,6 +59,12 @@ diagrams:
         class 配信元のキャッシュの破棄 {
           <<function>>
         }
+        class 変わった配信元の再読み込み {
+          <<function>>
+        }
+        class 配信元の検査の再実行 {
+          <<function>>
+        }
         class 配信元の検査 {
           <<function>>
         }
@@ -74,6 +85,8 @@ diagrams:
         click アプリの組み立て href "id:MOD-90#functions[build_app]"
         click 配信元の一覧 href "id:MOD-69#classes[SourceRegistry]"
         click 再起動の制御 href "id:MOD-34#classes[RestartControl]"
+        click 変わった配信元の再読み込み href "id:MOD-263#functions[reload_changed_sources]"
+        click 配信元の検査の再実行 href "id:MOD-263#functions[recheck_sources]"
         click 配線済みの関数 href "id:MOD-271#data_models[Handlers]"
 classes:
   - name: PortInUseError

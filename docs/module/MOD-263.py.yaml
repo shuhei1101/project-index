@@ -148,10 +148,18 @@ functions:
       type: threading.Thread
       description: 裏の書き出しのスレッド（テストが join する）
     process: |-
-      1. 残す配信元の ID を求める。`registry.docs_served()`（配信中の配信元と組み込みの配信元）の ID から、`sources` の ID を除く
+      1. 残す配信元の ID を求める。`registry.docs_served()`（配信中の配信元と組み込みの配信元）の ID と、`registry.statuses_with_loading()` の状態が `loading` の行の ID から、`sources` の ID を除く
+         - `loading` の行は、起動の読み込みが終わっていない配信元である。前のプロセスが保存した変換の結果を残す。`id` を省いた行は読み込むまで ID が決定しないため対象にできず、変換の結果を次の要求で作り直す
          - 配信していない配信元（行を削除した・`default_ref` の更新で検証に合格せず除外した）の ID は含まれないため、除外の経路によらず捨てる対象になる
       2. 文書のストア・文書の検査・変換の `retain_sources` に、残す配信元の ID を指定する
       3. `sources` から組み込みの配信元（`builtin`）を除いた配信元で『配信元の検査の再実行』を呼び、返ったスレッドを返す
+    unit_tests:
+      - name: test_discard_source_caches_when_loading
+        case: 正常
+        summary: 起動の読み込みが終わっていない配信元も残す
+        condition: 配信中の a・b と、状態が `loading` の c を持つ配信元の一覧で、`sources` に b を指定する
+        mock: 配信元の一覧・文書のストア・文書の検査・変換（指定された ID を記録する偽物）
+        expected: 3 つの `retain_sources` が `{"a", "c"}` で呼ばれる
   - name: log_source_check
     title: 配信元の検査の結果のログ
     kind: 関数
