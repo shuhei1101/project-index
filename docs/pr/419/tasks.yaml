@@ -93,5 +93,6 @@ tasks:
     status: todo
   - process: 実装
     status: todo
+    note: 反映作業/shared.py の READ_TIMEOUT_SEC（10 秒）を、#417 の反映作業の実測（負荷平均 50 で status の応答が 25 秒を超過）に合わせて見直す
   - process: 結合テスト作成
     status: todo
