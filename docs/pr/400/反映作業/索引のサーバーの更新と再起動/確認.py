@@ -7,7 +7,8 @@ sys.dont_write_bytecode = True
 
 import common  # noqa: E402
 
-# 全配信元の読み込みの実測は 28〜60 秒。その 3 倍を 5 秒の間隔で待つ
+# 全配信元の読み込みの実測は 28〜60 秒。その 3 倍を 5 秒の間隔で待つ（全体の上限 240 秒に収まる）。
+# この待ちが再試行を兼ねるため、1 回ごとの取得では再試行しない
 INTERVAL_SEC = 5
 WAIT_SEC = 180
 
@@ -19,7 +20,7 @@ while True:
         head = common.clone_head()
         # 起動し直した後のコードで、配信元の読み込みを終えている
         if status["commit"] == head and not status["loading"]:
-            total, violations = common.effect_violations()
+            total, violations = common.shared.effect_violations()
             break
         last = f"起動した commit {status['commit']}・クローンの HEAD {head}・loading {status['loading']}"
     except Exception as error:  # noqa: BLE001

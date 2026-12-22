@@ -31,6 +31,7 @@ for label, check in (
     (f"{common.REPO}#{common.ISSUE}", common.issue),
     (f"{common.SOURCE_REPO}#{common.SOURCE_PR}", common.merged_commit),
     (f"ラベル {common.LABEL}", label_exists),
+    ("索引のサーバーの検索", lambda: common.shared.retry(common.shared.effect_violations)),
 ):
     try:
         check()

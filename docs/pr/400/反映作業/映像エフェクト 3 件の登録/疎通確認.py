@@ -23,20 +23,15 @@ def report(label: str, problem: str | None) -> None:
 def check_mcp() -> str | None:
     """登録のツールがあり、読み取りのツールを呼べるか。"""
     with common.AituberMcp() as mcp:
-        names = [
-            tool["name"] for tool in mcp.request("tools/list", {}, common.READ_TIMEOUT_SEC)["tools"]
-        ]
-        read = mcp.request(
-            "tools/call",
-            {
-                "name": "split_sentences",
-                "arguments": {"lines": [{"character": {"id": "kotonoha-akane"}, "text": "確認。"}]},
-            },
-            common.READ_TIMEOUT_SEC,
+        names = mcp.tools().keys()
+        lines = [{"character": {"id": "kotonoha-akane"}, "text": "確認。"}]
+        call: dict[str, object] = {"name": "split_sentences", "arguments": {"lines": lines}}
+        read = common.shared.retry(
+            lambda: mcp.request("tools/call", call, common.shared.READ_TIMEOUT_SEC)
         )
     if "register_asset" not in names:
         return f"{common.AITUBER_MCP} の tools/list に register_asset が無い"
-    return str(read["content"]) if read.get("isError") else None
+    return str(read["content"]) if read and read.get("isError") else None
 
 
 def check_api() -> str | None:
@@ -52,8 +47,8 @@ def check_payloads() -> str | None:
 
 def check_index() -> str | None:
     """索引のサーバーが、修正を取り込んだコードで動いているか。"""
-    found = common.search_effects("kind", ["asset_visual_effect"])
-    if common.violations(found):
+    _, violations = common.shared.retry(common.shared.effect_violations) or (0, [])
+    if violations:
         return "索引のサーバーが更新前。先に『索引のサーバーの更新と再起動』を実行する"
     return None
 

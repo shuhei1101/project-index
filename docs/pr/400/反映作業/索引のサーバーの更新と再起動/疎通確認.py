@@ -9,14 +9,14 @@ import common  # noqa: E402
 failed = False
 for label, check in (
     ("管理の MCP の status", common.status),
-    ("文書の MCP の search_docs", common.effect_violations),
+    ("文書の MCP の search_docs", common.shared.effect_violations),
     ("クローンの HEAD", common.clone_head),
 ):
     try:
-        check()
+        common.shared.retry(check)
         print(f"{label}: ok")
     except Exception as error:  # noqa: BLE001
         failed = True
         print(f"{label}: failed")
-        print(f"{common.BASE_URL} / {common.CLONE}: {error}")
+        print(f"{common.ADMIN_MCP} / {common.shared.DOCS_MCP} / {common.CLONE}: {error}")
 sys.exit(1 if failed else 0)

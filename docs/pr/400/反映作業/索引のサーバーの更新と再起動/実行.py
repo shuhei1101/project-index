@@ -4,16 +4,14 @@
 """
 
 import json
-import subprocess
 import sys
 
 sys.dont_write_bytecode = True
 
 import common  # noqa: E402
 
-# update は git pull・uv sync・migrate --plan・npm install -g を各 300 秒で打ち切るため、その合計 1200 秒に余裕を持たせる
-UPDATE_TIMEOUT_SEC = 1260
-RESTART_TIMEOUT_SEC = 10
+# restart は要求を受け付けた時点で応答する。読み取りと同じ上限にする
+RESTART_TIMEOUT_SEC = common.shared.READ_TIMEOUT_SEC
 # 受け付ける引数は、無し（本番）か --dry-run のみ
 MAX_ARGV = 2
 
@@ -24,15 +22,9 @@ if len(sys.argv) > MAX_ARGV or (len(sys.argv) == MAX_ARGV and sys.argv[1] != "--
     sys.exit(1)
 dry_run = len(sys.argv) == MAX_ARGV
 try:
-    status = common.status()
+    status = common.shared.retry(common.status)
     head = common.clone_head()
-    remote = subprocess.run(
-        ["git", "-C", common.CLONE, "ls-remote", "origin", "refs/heads/develop"],
-        capture_output=True,
-        text=True,
-        timeout=common.GIT_TIMEOUT_SEC,
-        check=True,
-    ).stdout.split()[0]
+    remote = common.shared.retry(common.remote_head)
 except Exception as error:  # noqa: BLE001
     print("前提確認: failed")
     print(f"status / rev-parse HEAD / ls-remote origin develop: {error}")
@@ -54,9 +46,13 @@ if dry_run:
     print("索引のサーバーの更新と再起動: changed")
     sys.exit(0)
 
-# 適用: update・restart は冪等でないため再試行しない
+# 適用: update・restart は冪等でないため再試行しない。
+# update はサーバー側で各コマンドを打ち切るため、全体の残り時間まで応答を待つ。
+# 応答の前に打ち切った場合も、再実行が稼働中のプロセスの commit から続きを判定する
 try:
-    result = common.call_tool(common.ADMIN_MCP, "update", {}, UPDATE_TIMEOUT_SEC)
+    result = common.shared.call_tool(
+        common.ADMIN_MCP, "update", {}, timeout=common.shared.TOTAL_SEC
+    )
 except Exception as error:  # noqa: BLE001
     print("索引のサーバーの更新: failed")
     print(f"POST {common.ADMIN_MCP} update: {error}")
@@ -73,7 +69,9 @@ if outcome.get("restarting"):
     sys.exit(0)
 # 取り込む commit が無く、稼働中のプロセスのみが更新前
 try:
-    restarted = common.call_tool(common.ADMIN_MCP, "restart", {}, RESTART_TIMEOUT_SEC)
+    restarted = common.shared.call_tool(
+        common.ADMIN_MCP, "restart", {}, timeout=RESTART_TIMEOUT_SEC
+    )
 except Exception as error:  # noqa: BLE001
     print("索引のサーバーの再起動: failed")
     print(f"POST {common.ADMIN_MCP} restart: {error}")

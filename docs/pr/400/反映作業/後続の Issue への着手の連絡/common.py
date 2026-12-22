@@ -3,7 +3,15 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import shared
 
 REPO = "shuhei1101/aituber"
 ISSUE = "576"
@@ -11,23 +19,57 @@ LABEL = "確認:task-planner"
 SOURCE_REPO = "shuhei1101/project-index"
 SOURCE_PR = "400"
 MARKER = "<!-- project-index#400 -->"
-GH_TIMEOUT_SEC = 60
+# gh の 1 回の上限。実測の最大 0.58 秒の 10 倍（4 種類を 3 回ずつ計測）を切り上げる
+GH_TIMEOUT_SEC = 10
+# 回復の時刻を取得できない二次のレートリミットの待ち（GitHub の公開仕様の、1 分以上待つ指定）
+SECONDARY_LIMIT_SEC = 60
+RATE_LIMIT = re.compile(r"rate limit|HTTP 429", re.IGNORECASE)
+TRANSIENT = re.compile(
+    r"HTTP 5\d\d|timeout|timed out|connection|error connecting|TLS|EOF|no such host", re.IGNORECASE
+)
 
 
-def gh(*args: str, text: str | None = None) -> str:
-    """gh を 1 回実行し、標準出力を返却する。"""
+def gh_once(*args: str, text: str | None = None) -> str:
+    """gh を 1 回実行し、標準出力を返却する（失敗は再試行できるかで分ける）。"""
     result = subprocess.run(
         ["gh", *args],
         input=text,
         capture_output=True,
         text=True,
-        timeout=GH_TIMEOUT_SEC,
+        timeout=shared.within(GH_TIMEOUT_SEC),
         check=False,
     )
-    if result.returncode != 0:
-        msg = f"gh {' '.join(args)}: {result.stderr.strip()}"
-        raise RuntimeError(msg)
-    return result.stdout
+    if result.returncode == 0:
+        return result.stdout
+    message = f"gh {' '.join(args)}: {result.stderr.strip()}"
+    if RATE_LIMIT.search(result.stderr):
+        raise shared.RateLimitError(message, _reset_at())
+    if TRANSIENT.search(result.stderr):
+        raise shared.TransientError(message)
+    raise RuntimeError(message)
+
+
+def _reset_at() -> float:
+    """使い切ったレートリミットの回復の時刻を返却する（残りがある場合は、二次のレートリミットとして扱う）。"""
+    result = subprocess.run(
+        ["gh", "api", "rate_limit"],
+        capture_output=True,
+        text=True,
+        timeout=shared.within(GH_TIMEOUT_SEC),
+        check=False,
+    )
+    limits = json.loads(result.stdout)["resources"] if result.returncode == 0 else {}
+    resets = [
+        limits[name]["reset"]
+        for name in ("core", "graphql")
+        if name in limits and limits[name]["remaining"] == 0
+    ]
+    return max(resets) if resets else time.time() + SECONDARY_LIMIT_SEC
+
+
+def gh(*args: str) -> str:
+    """読み取りの gh を、一時的な失敗を再試行して実行する。"""
+    return shared.retry(lambda: gh_once(*args)) or ""
 
 
 def issue() -> dict[str, object]:
