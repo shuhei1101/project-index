@@ -1084,7 +1084,7 @@ flows:
       - 文書の MCP の `project-index` は端末の設定の行の `scope` と全ての `documents` の行で配信する
     test: test_normal_when_builtin_source_registered
   - name: 正常系（組み込みの配信元を加えられない）
-    summary: クローンに `project-index.yaml` か、`guide`・`agent_flow`・`flowchart` のどれかの行が無いときは、警告をログに書いて組み込みの配信元を加えずに起動を続ける
+    summary: クローンに `project-index.yaml` か、`guide`・`agent_flow`・`flowchart` のどれかの行が無いときと、取り出した行のどれかに違反があるときは、警告をログに書いて組み込みの配信元を加えずに起動を続ける
     setup:
       - name: Mock
         description: なし（`project-index serve` を子プロセスで起動する）
