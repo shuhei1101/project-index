@@ -35,8 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T11:58:12.830631+00:00'
   - process: 単一ユースケース設計
-    status: todo
-    note: 着手時に、mdmark_ref の既定値を利用者へ確認する。v0.16.0 に固定する場合は SC-2・SC-3 を変更する。develop のままの場合は対象外にする
+    status: done
+    note: SC-2・SC-3 の mdmark の既定の参照を v0.16.0 に変更する
+    updated_by: planner
+    updated_at: '2026-12-22T12:05:02.627985+00:00'
   - process: モック作成
     status: skipped
     reason: 利用者に見える画面の見た目を変えないため対象外（モック要否）
