@@ -27,7 +27,7 @@ def _fake_mcp(name: str, events: list[str]) -> SimpleNamespace:
 
 
 def test_build_lifespan() -> None:
-    """MCP のセッションの管理を動かす（正常系）。"""
+    """MCP のセッションの管理と判定の子プロセスを動かす（正常系）。"""
     # 準備
     events: list[str] = []
 
@@ -35,9 +35,18 @@ def test_build_lifespan() -> None:
         events.append("purge")
         return 0
 
+    async def close() -> None:
+        events.append("judges.close")
+
     seen = SimpleNamespace(purge_expired=purge_expired)
+    judges = SimpleNamespace(start=lambda: events.append("judges.start"), close=close)
     mcps = [_fake_mcp("docs", events), _fake_mcp("admin", events)]
-    lifespan = build_lifespan(mcps, seen=seen, slots=ExecutionSlots())  # pyright: ignore[reportArgumentType]
+    lifespan = build_lifespan(
+        mcps,  # pyright: ignore[reportArgumentType]
+        seen=seen,  # pyright: ignore[reportArgumentType]
+        slots=ExecutionSlots(),
+        judges=judges,  # pyright: ignore[reportArgumentType]
+    )
 
     def recording_tasks() -> set[str]:
         return {t.get_coro().__qualname__ for t in asyncio.all_tasks()}  # pyright: ignore[reportOptionalMemberAccess]
@@ -54,7 +63,10 @@ def test_build_lifespan() -> None:
     assert inside.count("docs.enter") == 1
     assert inside.count("admin.enter") == 1
     assert inside.count("purge") == 1
+    assert inside.count("judges.start") == 1
+    assert "judges.close" not in inside
     assert "record_periodically" in tasks_inside
     assert "docs.exit" in events
     assert "admin.exit" in events
+    assert events.count("judges.close") == 1
     assert "record_periodically" not in tasks_after
