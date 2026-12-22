@@ -1,14 +1,14 @@
 files:
 - path: コアコンセプト-配信元と権限.md
   visibility: public
-  category: はじめに
+  category: 使い方
   tags:
   - topic:配信元
   - topic:権限
   - topic:スコープ
 - path: コアコンセプト-プラグイン.md
   visibility: public
-  category: はじめに
+  category: 使い方
   tags:
   - topic:プラグイン
   - topic:フック
@@ -17,7 +17,7 @@ files:
   - topic:環境変数
 - path: コアコンセプト-文書のメタデータ.md
   visibility: public
-  category: はじめに
+  category: 使い方
   tags:
   - topic:メタデータ
   - topic:タグ
