@@ -70,3 +70,6 @@ scope_out:
   - item: 配信元 project-index の nav に folder_depth を設定する
     reason: 要望に含まれない。画面で有効になるのが shuhei1101/dev-docs#467 の対応後で、設定する値も画面の表示を確認してから決めるため
     plan: to_file
+  - item: ai-monitor のフェーズ『実装』の「関連ドキュメントの修正」が、knowledge に無いテンプレート（template-reference・template-setup-procedure・template-getting-started）の参照を求めている
+    reason: 要望に含まれない。ai-monitor の手順の逸脱で、同じ内容の Issue shuhei1101/ai-monitor#4012 が既にあるため、このリポジトリでは対応しない
+    plan: none
