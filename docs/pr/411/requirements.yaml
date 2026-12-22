@@ -71,6 +71,24 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T04:01:22.787193+00:00'
+  - page: docs/guide/files.yml
+    new: false
+    change: コアコンセプトの 3 ページの分類を「使い方」に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:00.029280+00:00'
+  - page: docs/guide/index.yaml
+    new: false
+    change: 目次の並びを、変更履歴を先頭、コアコンセプトの 3 ページを導入の手順の後に変更し、README.md・はじめに.md・使い方.md と Pages のナビゲーションを再作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:00.029280+00:00'
+  - page: files.yaml
+    new: false
+    change: project-index.yaml の行にタグ topic:ナビゲーション を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:00.029280+00:00'
 scope_out:
   - item: docs/guide/ の機能ごとのフォルダへの分割と、「リファレンス」の設計書のページへの置き換え
     reason: 要望はタブの構成と並びのみで、ページの分割と書式の変更を含まない
@@ -81,3 +99,9 @@ scope_out:
   - item: templates/feedback/project-index.yaml の「用語集」のタブの変更
     reason: 会話の指摘の登録先として利用者の端末に書き出す雛形で、開発ドキュメントの配信の設定ではないため、規約の対象にならない
     plan: none
+  - item: dev-docs のタブをクリックした後、文書の取得を待つ間に画面が切り替わらない事象の修正
+    reason: 索引のサーバーの高負荷で文書の取得に最大 24.7 秒かかったためで、取得を待つ間に前の画面を出し続けるのは dev-docs の設計（KEEP_PREVIOUS_MS）。今回の要望にも含まれない
+    plan: none
+  - item: AI Monitor の公開ドキュメントの書き出し（design_docs publish）が、種類のフォルダの目次 README.md を削除し、docs/_config.yml を書き換えることへの対応
+    reason: 書き出しの仕様が、目次を Git で管理するフォルダ構成（LAY-73-1）と異なる。今回の要望に含まれないため、該当の変更は取り込まない
+    plan: to_file
