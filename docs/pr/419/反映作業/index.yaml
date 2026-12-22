@@ -11,7 +11,7 @@
   確認: 索引のサーバーの更新と再起動/確認.py
   切り戻し: null
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
-  確認方法: 管理の MCP の status が返却する稼働中の commit が、develop の worktree の HEAD と一致する
+  確認方法: 管理の MCP の status が返却する稼働中の commit が、develop の worktree の HEAD と一致し、その commit に src/project_index/features/write/record_appends.py がある
   状態: skipped
 公開サイトの目次の表示の確認:
   説明: GitHub Pages は develop の docs/ から公開サイトを組み立てるため、目次の改名と docs/_config.yml の変更の結果はマージの後にのみ確認できる。マージ後の commit のビルドの完了を待ち、公開サイトの /guide/ と /glossary/ を取得する。読み取りのみで、稼働中のものを変えない
@@ -25,5 +25,5 @@
   確認: 公開サイトの目次の表示の確認/確認.py
   切り戻し: null
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
-  確認方法: GitHub Pages の最新のビルドがマージ後の commit で成功し、https://shuhei1101.github.io/project-index/guide/ と https://shuhei1101.github.io/project-index/glossary/ が応答 200 で目次の表を含む
+  確認方法: GitHub Pages の最新のビルドが、docs/guide/README.mark.md と docs/glossary/README.mark.md を持つ commit で成功し、https://shuhei1101.github.io/project-index/guide/ と https://shuhei1101.github.io/project-index/glossary/ が応答 200 で目次の表を含む
   状態: skipped

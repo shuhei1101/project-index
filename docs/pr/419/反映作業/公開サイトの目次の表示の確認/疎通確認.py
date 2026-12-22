@@ -8,7 +8,6 @@ import common  # noqa: E402
 
 failed = False
 for label, check in (
-    ("リモートの develop", common.develop_head),
     ("公開サイトのビルド", common.latest_build),
     ("公開サイト", lambda: common.page("guide")),
 ):

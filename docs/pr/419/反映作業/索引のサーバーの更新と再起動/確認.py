@@ -1,4 +1,4 @@
-"""索引のサーバーが、クローンの HEAD の commit で起動していることを確認する。"""
+"""索引のサーバーが、この作業 PR の変更を含むクローンの HEAD の commit で起動していることを確認する。"""
 
 import sys
 import time
@@ -18,10 +18,14 @@ while True:
     try:
         status = common.shared.status()
         head = common.clone_head()
-        # 起動し直した後のコードで、配信元の読み込みを終えている
-        if status["commit"] == head and not status["loading"]:
+        included = common.includes_change(status["commit"])
+        # マージした変更を含むコードで起動し直し、配信元の読み込みを終えている
+        if included and status["commit"] == head and not status["loading"]:
             break
-        last = f"起動した commit {status['commit']}・クローンの HEAD {head}・loading {status['loading']}"
+        last = (
+            f"起動した commit {status['commit']}・クローンの HEAD {head}・"
+            f"{common.NEW_FILE} の有無 {included}・loading {status['loading']}"
+        )
     except Exception as error:  # noqa: BLE001
         last = str(error)
     if time.monotonic() >= deadline:

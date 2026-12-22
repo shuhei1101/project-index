@@ -33,9 +33,11 @@ def _gh(path: str) -> dict[str, Any]:
     return json.loads(result.stdout)
 
 
-def develop_head() -> str:
-    """リモートの develop の commit を取得する。"""
-    return _gh(f"repos/{REPO}/commits/develop")["sha"]
+def includes_change(commit: str) -> bool:
+    """この作業 PR で改名した目次を、commit が全て持つか。"""
+    tree = _gh(f"repos/{REPO}/git/trees/{commit}:docs?recursive=1")["tree"]
+    paths = {entry["path"] for entry in tree}
+    return all(f"{name}/README.mark.md" in paths for name in PAGES)
 
 
 def latest_build() -> tuple[str, str]:

@@ -1,4 +1,4 @@
-"""develop の最新の commit のビルドが成功し、公開サイトの目次のページに表があることを確認する。"""
+"""この作業 PR の変更を含む commit のビルドが成功し、公開サイトの目次のページに表があることを確認する。"""
 
 import sys
 import time
@@ -16,12 +16,14 @@ deadline = time.monotonic() + WAIT_SEC
 last = ""
 while True:
     try:
-        head = common.develop_head()
         state, commit = common.latest_build()
+        included = common.includes_change(commit)
         missing = [name for name in common.PAGES if "<table" not in common.page(name)]
-        if state == "built" and commit == head and not missing:
+        if state == "built" and included and not missing:
             break
-        last = f"ビルド {state}・{commit}、develop {head}、表の無いページ {missing}"
+        last = (
+            f"ビルド {state}・{commit}、README.mark.md の有無 {included}、表の無いページ {missing}"
+        )
     except Exception as error:  # noqa: BLE001
         last = str(error)
     if time.monotonic() >= deadline:
@@ -29,6 +31,6 @@ while True:
         print(f"{WAIT_SEC} 秒待った。最後の結果: {last}")
         sys.exit(1)
     time.sleep(INTERVAL_SEC)
-print(f"公開サイトのビルド: ok（{head}）")
+print(f"公開サイトのビルド: ok（{commit}）")
 for name in common.PAGES:
     print(f"{common.SITE}/{name}/: ok（200・目次の表あり）")

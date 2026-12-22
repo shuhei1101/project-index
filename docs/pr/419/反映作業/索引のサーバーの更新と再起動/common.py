@@ -13,6 +13,8 @@ import shared
 CLONE = "/home/shuhei2441/repo/project-index/.claude/worktrees/develop"
 # git の 1 回の上限。最も重い ls-remote の実測の最大 1.83 秒の 10 倍（3 回計測）を切り上げる
 GIT_TIMEOUT_SEC = 20
+# この作業 PR で新規作成するファイル。稼働中の commit にあれば、マージした変更を含む
+NEW_FILE = "src/project_index/features/write/record_appends.py"
 
 
 def _git(*args: str) -> str:
@@ -38,3 +40,8 @@ def clone_head() -> str:
 def remote_head() -> str:
     """リモートの develop の commit を 1 回取得する。"""
     return _git("ls-remote", "origin", "refs/heads/develop").split()[0]
+
+
+def includes_change(commit: str) -> bool:
+    """この作業 PR の変更を含む commit か（無い commit は例外になる）。"""
+    return bool(_git("ls-tree", "--name-only", commit, "--", NEW_FILE))
