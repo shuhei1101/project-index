@@ -57,6 +57,8 @@ class JudgePool:
             self._idle.put_nowait(slot)
         # 完了まで参照を保持する、起動と受け渡しのタスク
         self._tasks: set[asyncio.Task[object]] = set()
+        # 終了を始めたか（始めた後は、空きを待っていた依頼を受け渡さない）
+        self._closing = False
 
     def start(self) -> None:
         """全ての枠の子プロセスの起動を始め、完了を待たずに戻る。"""
@@ -67,6 +69,11 @@ class JudgePool:
         """空いている子プロセスに判定を依頼し、結果を返却する。全て使用中なら空くまで待つ。"""
         queued_at = self._clock()
         slot = await self._idle.get()
+        if self._closing:
+            # 枠を戻して、次に待っている依頼も終わらせる
+            self._idle.put_nowait(slot)
+            message = "判定の子プロセスを終了しています"
+            raise JudgeFailedError(message)
         started_at = self._clock()
         record = current_record()
         if record is not None:
@@ -85,6 +92,7 @@ class JudgePool:
 
     async def close(self) -> None:
         """判定の完了を待たずに全ての子プロセスを終わらせ、終了を回収する。"""
+        self._closing = True
         tasks = list(self._tasks)
         for task in tasks:
             task.cancel()
