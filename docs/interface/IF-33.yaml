@@ -491,7 +491,7 @@ flows:
       <!-- /map -->
     expected:
       - 変更の後の `search_docs` が、変更後のフォルダの文書 1 を返却し、`notes` に `name` が `maxLength` に反する違反がある
-      - サーバーのログの `ワークツリーを読み込んだ（sample・{ワークツリー y のパス}・{秒数} 秒）` の行が、変更の後の `search_docs` の後も 1 行のみ
+      - サーバーのログの `文書を読み込んだ` の行のうち、`place` が `worktree` で `path` がワークツリー y のパスのものが、変更の後の `search_docs` の後も 1 行のみ
       - 変更の後の `search_docs` が、変更の前と同じ y の文書を返却する
     test: test_normal_when_other_worktree_loaded
 test_file: tests/integration/server/test_patch_settings_source.py

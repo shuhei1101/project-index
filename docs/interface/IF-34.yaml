@@ -289,7 +289,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - サーバーのログの `ワークツリーを読み込んだ（sample・{ワークツリー y のパス}・{秒数} 秒）` の行が、削除の後の `search_docs` の後も 1 行のみ
+      - サーバーのログの `文書を読み込んだ` の行のうち、`place` が `worktree` で `path` がワークツリー y のパスのものが、削除の後の `search_docs` の後も 1 行のみ
       - 削除の後の `search_docs` が、削除の前と同じ y の文書を返却する
     test: test_normal_when_other_worktree_loaded
   - name: 正常系（削除した配信元のフォルダを別の id で追加する）

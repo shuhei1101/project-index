@@ -237,6 +237,7 @@ classes:
              - `dates`: キーが作業ツリー・commit・配信元の直下のパスで、commit の日時は変わらない。同じリポジトリのほかの配信元も同じ結果を使用する
              - `revisions`・`revision_loads`: キーが配信元の ID・commit・行の定義のハッシュを含む
              - `sqlite_rows`: キーが配信元の ID と行の定義のハッシュを含み、ファイルの変更を照合する
+          3. 解析結果の保存先は、内容で鍵が決まるため変えない。捨てた配信元も、次の読み込みは保存した解析結果を使用する
 
           読み込み中の配信元の分を捨てた場合、読み込みを終えたスレッドが結果を再び入れる。配信していない配信元の分は、次に呼ばれた時点で捨てる
         unit_tests:
@@ -245,13 +246,13 @@ classes:
             summary: 残す配信元のワークツリーを残し、ほかの配信元の分を捨てる
             condition: 配信元 `a`・`b` のワークツリーを 1 つずつ読み込み、`{"a"}` を指定して呼んだ後、`a` を再び読み込む
             mock: なし（一時フォルダの git リポジトリ）
-            expected: 呼んだ後の `has_worktree` が `a` は `True`、`b` は `False` で、台帳の `rows` の `worktree` の行が `a` のみ。`a` の 2 回目の文書が 1 回目と同じオブジェクトで、`a` の `ワークツリーを読み込んだ` のログが 1 行
+            expected: 呼んだ後の `has_worktree` が `a` は `True`、`b` は `False` で、台帳の `rows` の `worktree` の行が `a` のみ。`a` の 2 回目の文書が 1 回目と同じオブジェクトで、`a` の `文書を読み込んだ` のログが 1 行
           - name: test_document_caches_retain_sources_when_root_shared
             case: 正常
             summary: 同じフォルダを使用する一方の配信元を捨てても、もう一方の読み込みを残す
             condition: 読むフォルダが同じで行の ID が違う配信元を `first`・`second` の順に読み込み、`{"second"}` を指定して呼ぶ。続けて `second` を再び読み込み、空の集合を指定して呼ぶ
             mock: なし（一時フォルダの git リポジトリ）
-            expected: 1 回目の後の `has_worktree` が `True` で、台帳の `worktree` の行が `second` のみ。`ワークツリーを読み込んだ` のログが 1 行のまま。2 回目の後は `has_worktree` が `False` で、台帳に `worktree` の行が無い
+            expected: 1 回目の後の `has_worktree` が `True` で、台帳の `worktree` の行が `second` のみ。`文書を読み込んだ` のうち `source=second` の行が、`{"second"}` を指定した破棄と `second` の 2 回目の読み込みの後も 1 行のみ。2 回目の後は `has_worktree` が `False` で、台帳に `worktree` の行が無い
           - name: test_document_caches_retain_sources_when_id_changed
             case: 正常
             summary: 捨てた配信元のフォルダを別の ID で読み込む

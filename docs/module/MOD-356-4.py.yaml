@@ -273,9 +273,9 @@ data_models:
         description: 文書が指す本文のファイルの (パス, 更新日時, 大きさ)。パスの順。無いファイルの更新日時と大きさは −1
       - name: dates
         title: 日時
-        type: tuple[tuple[str, FileDates | None], ...]
+        type: DateStamps
         access: 公開
-        description: ファイルと本文のファイルの (パス, Git の日時)。パスの順
+        description: ファイルと本文のファイルの [日時の照合の値](id:MOD-356-9#functions[date_stamps])
       - name: parsed
         title: ファイルの解析結果
         type: ParsedFile
