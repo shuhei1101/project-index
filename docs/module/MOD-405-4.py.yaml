@@ -178,6 +178,13 @@ classes:
           種類のスキーマと、`commit` のファイルの一覧（`_trees`・`_collected`。`TREE_KEEP` 件の上限を持つ）は破棄しない
 
           キャッシュの `drop_unit` が返却したバイト数の和を返却する
+        unit_tests:
+          - name: test_document_caches_drop_unit_when_root_shared
+            case: 正常
+            summary: 読むフォルダが同じ 2 つの配信元の単位を全て破棄すると、台帳に大きさが残らない
+            condition: 配信元 `first` で作業ツリーを読み込み、ファイルを 1 つ追加した後、読むフォルダが同じ配信元 `second` で読み込み、台帳に残る単位を全て破棄する
+            mock: なし
+            expected: 台帳の `total` と `count` が 0
       - name: prune
         title: 使用しなくなった要素の削除
         summary: 無くなったワークツリーと、文書を保持していない commit の、配信元の設定と種類のスキーマを削除する
