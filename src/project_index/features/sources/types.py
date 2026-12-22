@@ -10,6 +10,11 @@ from typing import Literal
 from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
 
 from project_index.features.settings.types import ExcludedRow, OnConflictScript, StorageType
+from project_index.features.sources.path_matcher import (
+    PathMatcher,
+    compile_path_matcher,
+    normalize_match_path,
+)
 from project_index.features.sources.schema_ref import SchemaRef
 from project_index.shared.errors import KindNotServedError, UnknownKindError, Violation
 from project_index.shared.json_types import YamlObject
@@ -90,24 +95,18 @@ class DocumentTable(BaseModel):
         """共通のキーを読み書きする列名（`metadata` に無ければキーと同じ名前）。"""
         return self.metadata.get(key, key)
 
+    @property
+    def path_matcher(self) -> PathMatcher:
+        """この行の `paths`・`exclude` のコンパイル済みの照合（正規化済みのパスを受け取る）。"""
+        return compile_path_matcher(tuple(self.paths), tuple(self.exclude))
+
     def excludes(self, path: str) -> bool:
         """`exclude` のどれかに当たるか（`/` を含む値はパス全体、含まない値はファイル名に当てる）。"""
-        target = PurePosixPath(path)
-        name = PurePosixPath(target.name)
-        return any(
-            # `/` を含む値: 配信元の直下からのパスで当てる（`docs/pr/**` など）
-            target.full_match(pattern)
-            if "/" in pattern
-            # `/` を含まない値: ファイル名（パスの末尾の要素）で当てる
-            else name.full_match(pattern)
-            for pattern in self.exclude
-        )
+        return self.path_matcher.excludes(normalize_match_path(path))
 
     def matches(self, path: str) -> bool:
         """ファイルがこの行の文書になるか（`paths` に当たり、`exclude` に当たらない）。"""
-        target = PurePosixPath(path)
-        in_paths = any(target.full_match(pattern) for pattern in self.paths)
-        return in_paths and not self.excludes(path)
+        return self.path_matcher.matches(normalize_match_path(path))
 
 
 class ScriptEntry(BaseModel):

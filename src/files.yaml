@@ -1969,6 +1969,17 @@ files:
   related:
   - to: MOD-347-3
     type: implements
+- path: project_index/features/sources/path_matcher.py
+  name: 文書の行の `paths`・`exclude` と、ファイルのパスの照合
+  description: 文書の行の `paths`・`exclude` とファイルのパスの照合を受け持ち、配信元の path_matcher.py を修正する際に参照する。
+  tags:
+  - topic:配信元
+  - topic:パス
+  - topic:正規表現
+  related:
+  - to: MOD-431-1
+    type: implements
+  id: src/project_index/features/sources/path_matcher.py
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
   reviewed: []

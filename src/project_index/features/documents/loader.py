@@ -28,10 +28,13 @@ def collect_files(
 ) -> list[str]:
     """文書の行に当たるファイルを配信元の直下から集める。
 
-    `files` は呼び出し元が `walk_files(root)` でたどったパスで、渡されたらフォルダをたどらない。
+    `files` は呼び出し元が `walk_files(root)` か commit のファイルの一覧で得た正規化済みのパスで、
+    渡されたらフォルダをたどらない。
     """
     candidates = walk_files(root) if files is None else files
-    return sorted({path for path in candidates if table.matches(path)})
+    # パスは正規化済みのため、パスごとの正規化を省いて照合する
+    matcher = table.path_matcher
+    return sorted({path for path in candidates if matcher.matches(path)})
 
 
 class _Common(TypedDict):
@@ -288,7 +291,8 @@ def unindexed_files(
     行の `exclude` に当たるファイルと、除外の条件に当たるファイルと、`others` のどれかの行の文書になるファイルと、
     `nested_dirs`（より深いフォルダの管理用の YAML のフォルダ）の配下のファイルと、
     `ignored`（Git が無視するパス。`/` で終わる値はフォルダ）に当たるファイルは数えない。
-    `files` は呼び出し元が `walk_files(root)` でたどったパスで、渡されたらフォルダをたどらない。
+    `files` は呼び出し元が `walk_files(root)` でたどったパスか、書き込んだ 1 件のパスで、
+    どちらも正規化済みに限る。渡されたらフォルダをたどらない。
     """
     start = posixpath.dirname(index_path) or "."
     candidates: Iterable[str]
@@ -306,14 +310,17 @@ def unindexed_files(
     # Git が無視するパス: `/` で終わる値はフォルダの配下、それ以外は同じパスに当てる
     ignored_prefixes = tuple(path for path in ignored if path.endswith("/"))
     ignored_files = {path for path in ignored if not path.endswith("/")}
+    # パスは正規化済みのため、パスごとの正規化を省いて照合する
+    matcher = table.path_matcher
+    other_matchers = [other.path_matcher for other in others]
     return sorted(
         path
         for path in candidates
         if path not in excluded
-        and not table.excludes(path)
+        and not matcher.excludes(path)
         and not is_excluded_file(root, path)
         # ほかの行の文書として配信するファイルは、管理用の YAML に記載しない
-        and not any(other.matches(path) for other in others)
+        and not any(other.matches(path) for other in other_matchers)
         # より深いフォルダの管理用の YAML の範囲は、その管理用の YAML の側で数える
         and not path.startswith(nested_prefixes)
         # Git の配信元で Git が無視するファイルは、配信できないため記載しない
