@@ -28,6 +28,8 @@ class Document:
     version: str
     created: datetime | None
     updated: datetime | None
+    # PoC: 正規化済みの文字列の番号（0 は保存していない文書）
+    text_id: int = field(default=0, compare=False, repr=False)
 
 
 @dataclass(frozen=True)

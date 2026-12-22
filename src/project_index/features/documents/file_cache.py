@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import threading
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.cache_ledger import CacheUnit
 from project_index.features.documents.loader import collect_files, load_file
+from project_index.features.documents.parse_store import Parsed, ParseStore, with_dates
 from project_index.shared.runtime import current_record
 
 if TYPE_CHECKING:
@@ -48,6 +50,10 @@ class FileCache:
         # `_files` のキー → 文書を保持している単位と、その逆引き（`_files` と一緒に更新する）
         self._units: dict[FileKey, CacheUnit] = {}
         self._keys_by_unit: dict[CacheUnit, set[FileKey]] = {}
+        # PoC: 解析の結果の保存先（無ければ今の処理のまま）
+        store = os.environ.get("POC_STORE")
+        self.store = ParseStore(store) if store else None
+        self._parsed: dict[FileKey, Parsed] = {}
 
     def load_table(
         self,
@@ -100,6 +106,53 @@ class FileCache:
             problems.extend(issues)
         return documents, problems, seen
 
+    def preload(
+        self,
+        root: Path,
+        tables: Sequence[DocumentTable],
+        source_id: str,
+        dates: dict[str, FileDates],
+        collected: dict[str, list[str]],
+    ) -> None:
+        """PoC: 全ての行の変わったファイルを 1 回で保存した結果から取得し、`load_table` の照合に当たるようにする。"""
+        if self.store is None:
+            return
+        unit = CacheUnit(kind="worktree", source=source_id, root=root)
+        wanted: list[tuple[DocumentTable, str, str]] = []
+        stats: list[os.stat_result] = []
+        for table in tables:
+            hashed = table_hash(table)
+            for path in collected[table.id]:
+                absolute = root / path
+                try:
+                    stat = absolute.stat()
+                except OSError:
+                    continue
+                cached = self._files.get((absolute, table.id, hashed))
+                if cached is not None and cached[:2] == (stat.st_mtime_ns, stat.st_size):
+                    continue
+                wanted.append((table, hashed, path))
+                stats.append(stat)
+        if not wanted:
+            return
+        # 更新日時と大きさを先に記録し、その後で内容の SHA を求める（間の書き換えは次の照合で読み直す）
+        for (table, hashed, path), stat, parsed in zip(
+            wanted, stats, self.store.load_worktree(root, wanted, source_id), strict=True
+        ):
+            key = (root / path, table.id, hashed)
+            found = [with_dates(document, dates) for document in parsed.documents]
+            stamps = _body_stamps(root, found) if table.body_file else ()
+            with self._lock:
+                found = self.ledger.hold(unit, found)
+                self._drop(key)
+                self._files[key] = (
+                    stat.st_mtime_ns, stat.st_size, found, parsed.problems, stamps,
+                )
+                self._parsed[key] = parsed
+                self._keys_by_path.setdefault(key[0], set()).add(key)
+                self._units[key] = unit
+                self._keys_by_unit.setdefault(unit, set()).add(key)
+
     def discard(self, root: Path, kind_ids: set[str], seen_keys: set[FileKey]) -> None:
         """前回の読み込みで当たり今回当たらなかったファイルのキャッシュだけを捨てる。
 
@@ -140,6 +193,7 @@ class FileCache:
     def _drop(self, key: FileKey) -> int:
         """1 つのキーの結果を捨て、合計から減ったバイト数を返却する（`_lock` の中で呼ぶ）。"""
         cached = self._files.pop(key, None)
+        self._parsed.pop(key, None)
         if cached is None:
             return 0
         unit = self._units.pop(key)

@@ -16,7 +16,7 @@ from project_index.features.documents.cache_ledger import (
 )
 from project_index.features.documents.file_cache import table_hash
 from project_index.features.documents.indexable import walk_tree
-from project_index.features.documents.loader import collect_files
+from project_index.features.documents.loader import PathMatches, collect_files
 from project_index.shared.lru import LruDict
 from project_index.shared.runtime import current_record
 
@@ -57,6 +57,7 @@ class WorktreeWalks:
         self._lock = threading.Lock()
         self._worktrees: LruDict[Path, WorktreeWalk] = LruDict(keep=WORKTREE_KEEP)
         self._worktree_locks: dict[Path, threading.Lock] = {}
+        self.matches = PathMatches() if os.environ.get("POC_STORE") else None
 
     def lock(self, root: Path) -> threading.Lock:
         """ワークツリーごとの排他を返却する（無ければ作る）。"""
@@ -119,6 +120,11 @@ class WorktreeWalks:
             )
             walk = WorktreeWalk(files=files, folders=folders, collected={}, unit=unit)
         collected: dict[str, list[str]] = {}
+        if self.matches is not None and any(table_hash(t) not in walk.collected for t in tables):
+            for table, paths in zip(
+                tables, self.matches.collect(tables, walk.files).values(), strict=True
+            ):
+                walk.collected[table_hash(table)] = paths
         for table in tables:
             key = table_hash(table)
             if key not in walk.collected:

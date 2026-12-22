@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING
 from project_index.features.documents.document_caches import DocumentCaches
 from project_index.features.documents.file_cache import table_hash
 from project_index.features.documents.indexable import walk_files
+from project_index.features.documents.loader import collect_files
+from project_index.features.documents.parse_store import with_dates
 from project_index.features.documents.pages import find_page, not_found_error
 from project_index.features.documents.revision_pages import find_revision_page
 from project_index.features.documents.schema import records_item_schema
@@ -305,6 +307,8 @@ class DocumentStore:
         from_blobs: bool,
     ) -> LoadResult:
         """読む場所の文書を、保持した結果を使わずに文書の行ごとに集める。"""
+        if revision is not None and files is None and self.caches.files.store is not None:
+            return self._load_revision(target, tables, revision)
         # 書き出さずに読む: commit のファイルの一覧から、たどるパスを選んで blob を読む
         if revision is not None and from_blobs and files is None:
             source = target.source
@@ -324,6 +328,44 @@ class DocumentStore:
             )
         return self._load_walked(target, root, tables, revision, files)
 
+    def _load_revision(
+        self, target: Target, tables: list[DocumentTable], commit: str
+    ) -> LoadResult:
+        """PoC: commit のファイルの SHA から保存した解析の結果を引き、書き出しも読み込みもせずに文書を集める。"""
+        store = self.caches.files.store
+        assert store is not None  # noqa: S101
+        source = target.source
+        repo_root = source.repo_root or source.root
+        prefix = source.root.relative_to(repo_root).as_posix()
+        blobs = self.caches.revisions._blobs(repo_root, commit)  # noqa: SLF001
+        reader = self.caches.revisions.blob_reader(repo_root)
+        head = "" if prefix == "." else f"{prefix}/"
+        matches = self.caches.worktree_walks.matches
+        assert matches is not None  # noqa: S101
+        collected = matches.collect(tables, self.caches.revisions.commit_files(source, commit))
+        wanted = [(t, table_hash(t), path) for t in tables for path in collected[t.id]]
+
+        def read(path: str) -> bytes | OSError:
+            blob = blobs.get(head + path)
+            data = None if blob is None else reader.read_bytes(blob)
+            return FileNotFoundError(path) if data is None else data
+
+        parsed = store.load(
+            source.root,
+            wanted,
+            source.id,
+            sha_of=lambda path: blobs.get(head + path, ""),
+            read=read,
+            read_body=read,
+        )
+        dates = self.caches.dates.dates(target, commit)
+        documents = [with_dates(d, dates) for item in parsed for d in item.documents]
+        problems = [problem for item in parsed for problem in item.problems]
+        duplicates: list[Document] = []
+        unique = _unique(documents, problems, duplicates)
+        problems.sort(key=lambda problem: problem.path)
+        return LoadResult(documents=unique, problems=problems, duplicates=duplicates)
+
     def _load_walked(
         self,
         target: Target,
@@ -342,6 +384,10 @@ class DocumentStore:
         problems: list[LoadProblem] = []
         kind_ids = {table.id for table in tables}
         seen_keys: set[FileKey] = set()
+        if revision is None and self.caches.files.store is not None:
+            if collected is None:
+                collected = {t.id: list(collect_files(root, t, files=walked)) for t in tables}
+            self.caches.files.preload(root, tables, target.source.id, dates, collected)
         for table in tables:
             if revision is None:
                 found, issues, seen = self.caches.files.load_table(

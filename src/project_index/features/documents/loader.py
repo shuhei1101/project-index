@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import glob
 import posixpath
+import re
 from datetime import date, datetime, time
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, TypedDict, cast
 
 from project_index.features.documents.field_paths import get_field
@@ -32,6 +35,54 @@ def collect_files(
     """
     candidates = walk_files(root) if files is None else files
     return sorted({path for path in candidates if table.matches(path)})
+
+
+def _compiled(patterns: Iterable[str]) -> re.Pattern[str] | None:
+    """`PurePosixPath.full_match` と同じ照合を、パターンの並びを 1 つにまとめた正規表現にする。"""
+    # full_match と同じく、パターンをパスとして正規化してから変換する
+    sources = [
+        glob.translate(str(PurePosixPath(item)), recursive=True, include_hidden=True, seps="/")
+        for item in patterns
+    ]
+    return re.compile("|".join(f"(?:{item})" for item in sources)) if sources else None
+
+
+class PathMatches:
+    """PoC: 文書の行の組ごとに、パス → 当たる行の番号の対応を、ワークツリーの間で共有する。"""
+
+    def __init__(self) -> None:
+        self._memo: dict[tuple[tuple[tuple[str, ...], tuple[str, ...]], ...], dict[str, tuple[int, ...]]] = {}
+
+    def collect(self, tables: Sequence[DocumentTable], files: Sequence[str]) -> dict[str, list[str]]:
+        """行の ID → 当たるファイルの、並べ替えた一覧を返す。"""
+        key = tuple((tuple(table.paths), tuple(table.exclude)) for table in tables)
+        memo = self._memo.setdefault(key, {})
+        unseen = [path for path in files if path not in memo]
+        if unseen:
+            # `/` を含む `exclude` はパス全体に、含まない値はファイル名に当てる
+            rules = [
+                (
+                    _compiled(paths),
+                    _compiled(item for item in exclude if "/" in item),
+                    _compiled(item for item in exclude if "/" not in item),
+                )
+                for paths, exclude in key
+            ]
+            for path in unseen:
+                name = path.rpartition("/")[2]
+                memo[path] = tuple(
+                    index
+                    for index, (inside, outside, outside_name) in enumerate(rules)
+                    if inside is not None
+                    and inside.match(path)
+                    and not (outside is not None and outside.match(path))
+                    and not (outside_name is not None and outside_name.match(name))
+                )
+        found: list[list[str]] = [[] for _ in tables]
+        for path in files:
+            for index in memo[path]:
+                found[index].append(path)
+        return {table.id: sorted(set(paths)) for table, paths in zip(tables, found, strict=True)}
 
 
 class _Common(TypedDict):

@@ -12,6 +12,7 @@ from project_index.features.search.fields import known_fields
 from project_index.features.search.filter_check import (
     check_filter,
 )
+from project_index.features.search.narrow import narrow
 from project_index.features.search.filters import (
     match_filter,
 )
@@ -44,6 +45,7 @@ from project_index.shared.errors import InvalidArgumentError, Violation
 from project_index.shared.hashing import value_hash
 
 if TYPE_CHECKING:
+    from project_index.features.documents.parse_store import ParseStore
     from collections.abc import Callable
 
     from project_index.features.access.types import Target
@@ -124,11 +126,23 @@ def _hits(
     body_conditions: list[Condition],
     fields: dict[str, FieldType],
     today: date,
+    parse_store: ParseStore | None = None,
 ) -> list[Hit]:
     """条件に当たる文書を集める（`@matches` を使う呼び出しは本文の当たった行を数える）。"""
     counts_matches = MATCHES in request.fields or any(
         key.field == MATCHES for key in request.order_by or []
     )
+    if parse_store is not None:
+        loaded = [
+            (index, target, narrow(
+                    request.filter,
+                    documents,
+                    parse_store,
+                    lambda node, document: match_filter(node, document, fields=fields, today=today),
+                ),
+            )
+            for index, target, documents in loaded
+        ]
     return [
         Hit(
             target,
@@ -209,7 +223,9 @@ def search_docs(
     limit, max_chars = _bounded(request, notes)
     body_conditions = _body_conditions(request.filter)
     hits, excluded = _exclude(
-        request, _hits(request, loaded, body_conditions, fields, today), fields, today
+        request, _hits(
+            request, loaded, body_conditions, fields, today, store.caches.files.store
+        ), fields, today
     )
     if excluded:
         notes.append(excluded_note(excluded))
