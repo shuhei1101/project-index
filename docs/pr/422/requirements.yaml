@@ -108,24 +108,6 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T14:44:23.600030+00:00'
-  - page: docs/guide/設定.md
-    new: false
-    change: 端末の設定のキーの一覧に、保存した解析の結果の大きさの上限を追加する
-    status: done
-    updated_by: planner
-    updated_at: '2026-12-22T13:56:36.843631+00:00'
-  - page: docs/guide/文書のMCP.md
-    new: false
-    change: WorktreeLoadingError の説明を、変更後の発生の条件に修正する
-    status: done
-    updated_by: planner
-    updated_at: '2026-12-22T14:14:02.018331+00:00'
-  - page: docs/guide/配信元を配信する.md
-    new: false
-    change: 稼働中の記録の説明に、保存した結果の削除・再作成の行を追加する
-    status: done
-    updated_by: planner
-    updated_at: '2026-12-22T14:14:02.018331+00:00'
   - page: project-index.yaml
     new: false
     change: データの設計書を配信する種類の行を追加する
@@ -497,16 +479,23 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T18:24:30.953316+00:00'
-  - page: docs/guide/HTTPのAPI.md
-    change: 単語での検索のエラーから、書き出しが上限を超えた場合の 504 を削除する
-    status: done
-    updated_by: planner
-    updated_at: '2026-12-22T18:24:30.953316+00:00'
   - page: docs/module/MOD-33.py.yaml
     change: シンボリックリンクのモードの定数を追加する
     status: done
     updated_by: planner
     updated_at: '2026-12-22T19:34:27.829477+00:00'
+  - page: docs/guide/配信元/guide-source-verify.yaml
+    new: false
+    change: 応答が遅い場合に確認するログに、文書の読み込みと解析結果の保存先の記録を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T22:41:54.343700+00:00'
+  - page: docs/guide/文書の検索と書き込み/guide-document-search.yaml
+    new: false
+    change: WorktreeLoadingError の対処に、解析結果がまだ保存されていない場合に発生しやすいことを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T22:41:54.343700+00:00'
 scope_out:
   - item: Rust などへの書き直し
     reason: Issue で見送りと決めている。同じ内容を何度も解析する構造を修正すれば、重い処理は C で実装された SQLite に任せられる
