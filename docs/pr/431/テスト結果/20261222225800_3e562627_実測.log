@@ -1,0 +1,127 @@
+# 実測（照合の結果の一致と、ワークツリーの読み込みの CPU 時間）
+# 計測したコード: 変更前は develop の b8af8908、変更後は 3e562627（その後の 9355ac3e は collect_files を変更していない）
+# 稼働中のサーバーとは別のプロセスで、state_dir を一時フォルダにして実行した
+# 起動時の配信元の設定の警告の行（照合と読み込みに影響しない）は除いた
+# MindStella のワークスペースの配信元の名前は、番号に置き換えた
+
+--- common.py
+"""計測で共有する、稼働中のサーバーとは別の state_dir で配信元を読み込む部品の組み立て。"""
+import json, os, shutil
+from pathlib import Path
+def handlers(name, only=None):
+    from project_index.shared.yaml_io import load_yaml
+    state = Path("/tmp/pi431/state") / name
+    shutil.rmtree(state, ignore_errors=True); state.mkdir(parents=True)
+    config = load_yaml((Path.home() / ".config/project-index/settings.yaml").read_text())
+    config["state_dir"] = str(state)
+    if only: config["sources"] = [s for s in config["sources"] if s["id"] in only]
+    file = state / "settings.yaml"; file.write_text(json.dumps(config, ensure_ascii=False))
+    os.environ.update(PROJECT_INDEX_CONFIG=str(file), PROJECT_INDEX_STATE_DIR=str(state), UV_NO_SYNC="1", PYTHONDONTWRITEBYTECODE="1")
+    from project_index.main import build_handlers
+    from project_index.features.settings.query import load_terminal_config
+    from project_index.shared.settings import load_settings
+    settings = load_settings(); terminal = load_terminal_config(settings.config_file, settings=settings)
+    h = build_handlers(terminal, settings); h.registry.load(terminal)
+    return h
+
+--- measure_load.py
+"""ai-monitor のワークツリーを初めて読み込む CPU 時間を計測する（PYTHONPATH で変更前・変更後のコードを切り替える）。"""
+import sys, time, os
+from pathlib import Path
+import project_index
+from common import handlers
+from project_index.features.access.service import resolve_read_targets
+from project_index.features.documents import worktree_walks as ww
+from project_index.features.documents import loader
+h = handlers("load-" + sys.argv[1], only=["ai-monitor", "knowledge"])
+wt = Path("/home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop")
+trees = sorted(p for p in wt.parent.iterdir() if (p / "project-index.yaml").exists() and p != wt)[:2]
+real = loader.collect_files; spent = [0.0]
+def timed(*a, **k):
+    c = time.thread_time(); r = real(*a, **k); spent[0] += time.thread_time() - c; return r
+ww.collect_files = timed
+print(sys.argv[1], Path(project_index.__file__).parents[1])
+for i, w in enumerate([wt, *trees], 1):
+    t = resolve_read_targets(registry=h.registry, source="ai-monitor", cwd=str(w), worktree=str(w))[0]
+    spent[0] = 0; c = time.thread_time(); s = time.perf_counter()
+    r = h.store.load(t)
+    print(f"  {i} 個目: 読み込みの CPU {time.thread_time()-c:.2f} 秒（うち収集 {spent[0]:.2f} 秒）・所要 {time.perf_counter()-s:.2f} 秒・文書 {len(r.documents)} 件・load {os.getloadavg()[0]:.0f}", flush=True)
+
+--- check_matches.py
+"""配信中の全ての配信元の全てのファイル（間引きなし）で、行ごとの収集の結果が変更前の照合と一致するかを確認する。"""
+from pathlib import PurePosixPath
+from common import handlers
+from project_index.features.documents.indexable import walk_files
+from project_index.features.documents.loader import collect_files
+def old_excludes(t, path):
+    target = PurePosixPath(path); name = PurePosixPath(target.name)
+    return any(target.full_match(p) if "/" in p else name.full_match(p) for p in t.exclude)
+def old_matches(t, path):
+    target = PurePosixPath(path)
+    return any(target.full_match(p) for p in t.paths) and not old_excludes(t, path)
+h = handlers("match")
+extra = ["a/.hidden/x.yaml", ".x", "docs/a\nb.yaml", "docs/.yaml", "x/y/z.local.md"]
+total = bad = hit = n = 0
+sources = h.registry.served()
+for s in sources:
+    tables = [t for t in s.config.documents if t.enabled and t.sqlite is None]
+    files = [*walk_files(s.root), *extra]; n += len(files)
+    for t in tables:
+        total += len(files)
+        old = sorted({p for p in files if old_matches(t, p)}); new = collect_files(s.root, t, files=files); hit += len(new)
+        if old != new: bad += 1; print("違い", s.id, t.id, sorted(set(old) ^ set(new))[:3])
+    print(s.id, "ファイル", len(files), "行", len(tables), flush=True)
+print("配信元", len(sources), "ファイル", n, "照合", total, "該当", hit, "不一致の行", bad)
+
+--- 出力: measure_load.py（変更前・変更後を交互に 2 回）
+$ PYTHONPATH={コード}/src:. .venv/bin/python measure_load.py {before|after}
+before /home/shuhei2441/repo/project-index/.claude/worktrees/develop/src
+  1 個目: 読み込みの CPU 7.60 秒（うち収集 3.98 秒）・所要 11.38 秒・文書 6156 件・load 8
+  2 個目: 読み込みの CPU 6.45 秒（うち収集 1.98 秒）・所要 18.35 秒・文書 6137 件・load 12
+  3 個目: 読み込みの CPU 5.68 秒（うち収集 2.10 秒）・所要 6.60 秒・文書 6163 件・load 12
+after /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-compile-path-matching/src
+  1 個目: 読み込みの CPU 3.71 秒（うち収集 0.08 秒）・所要 4.80 秒・文書 6156 件・load 14
+  2 個目: 読み込みの CPU 3.69 秒（うち収集 0.03 秒）・所要 4.84 秒・文書 6137 件・load 15
+  3 個目: 読み込みの CPU 3.67 秒（うち収集 0.05 秒）・所要 4.50 秒・文書 6163 件・load 15
+before /home/shuhei2441/repo/project-index/.claude/worktrees/develop/src
+  1 個目: 読み込みの CPU 7.63 秒（うち収集 3.87 秒）・所要 9.23 秒・文書 6156 件・load 16
+  2 個目: 読み込みの CPU 5.37 秒（うち収集 1.80 秒）・所要 6.25 秒・文書 6137 件・load 16
+  3 個目: 読み込みの CPU 5.55 秒（うち収集 1.99 秒）・所要 6.35 秒・文書 6163 件・load 17
+after /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-compile-path-matching/src
+  1 個目: 読み込みの CPU 3.66 秒（うち収集 0.09 秒）・所要 4.83 秒・文書 6156 件・load 16
+  2 個目: 読み込みの CPU 3.29 秒（うち収集 0.03 秒）・所要 3.73 秒・文書 6137 件・load 15
+  3 個目: 読み込みの CPU 3.31 秒（うち収集 0.04 秒）・所要 3.82 秒・文書 6163 件・load 15
+
+--- 出力: check_matches.py
+$ PYTHONPATH=src:. .venv/bin/python check_matches.py
+dev-docs ファイル 3792 行 25
+knowledge ファイル 3268 行 32
+ai-monitor ファイル 18176 行 48
+shuhdev-gateway ファイル 1091 行 26
+claude-balancer ファイル 3021 行 35
+alias-inject ファイル 879 行 18
+rule-inject ファイル 1438 行 34
+aituber ファイル 9867 行 43
+mdmark ファイル 6764 行 41
+voice-input ファイル 2619 行 35
+gui-support ファイル 2249 行 31
+mindstella ファイル 5766 行 24
+observability ファイル 994 行 35
+project-index ファイル 3243 行 32
+（MindStella のワークスペース 1） ファイル 6770 行 7
+（MindStella のワークスペース 2） ファイル 6770 行 7
+（MindStella のワークスペース 3） ファイル 10 行 1
+aituber-assets ファイル 3484 行 8
+aituber-characters ファイル 9 行 1
+aituber-material-templates ファイル 4508 行 1
+aituber-node-docs ファイル 62 行 5
+（MindStella のワークスペース 4） ファイル 64 行 7
+（MindStella のワークスペース 5） ファイル 435 行 7
+（MindStella のワークスペース 6） ファイル 109 行 7
+（MindStella のワークスペース 7） ファイル 767 行 7
+（MindStella のワークスペース 8） ファイル 182 行 7
+（MindStella のワークスペース 9） ファイル 2609 行 7
+（MindStella のワークスペース 10） ファイル 234 行 7
+（MindStella のワークスペース 11） ファイル 5928 行 7
+media-transcript ファイル 748 行 29
+配信元 30 ファイル 95856 照合 2632055 該当 11298 不一致の行 0
