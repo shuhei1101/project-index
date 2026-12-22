@@ -582,6 +582,11 @@
               "minLength": 1,
               "description": "項目のパスか、フォルダでグループ化する '@folder'"
             },
+            "folder_depth": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "group_by が '@folder' の場合に作る group の入れ子の階層数の上限。省くと制限しない"
+            },
             "filter": {
               "$ref": "#/$defs/filter"
             }
