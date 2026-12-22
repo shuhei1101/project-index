@@ -17,7 +17,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-16.yaml
     impact: changed
-    detail: 再起動の後に、前の読み込みの処理を残さず、すぐに検索・書き込みができる
+    detail: 再起動の後に、保存した解析の結果を使用して、読み込みの完了を待たずに検索・書き込みができる
     depends_on: []
   - kind: composite
     scenario: docs/scenario/SC-1.yaml
@@ -80,13 +80,9 @@ docs:
     new: false
     change: ワークツリーの読み込みの待ちの制約と WorktreeLoadingError の条件を修正する
     status: todo
-  - page: docs/interface/IF-10.yaml
-    new: false
-    change: 再起動の後に読み込みのプロセスが残らないことを追加する
-    status: todo
   - page: docs/interface/IF-15.yaml
     new: false
-    change: 解析の結果の保存・削除・再作成と、読み込みのプロセスの起動・停止を追加し、キャッシュの上限の制約を見直す
+    change: 解析の結果の保存・削除・再作成と、起動時の検査の結果の保存を追加する
     status: todo
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
@@ -102,7 +98,7 @@ docs:
     status: todo
   - page: docs/library/LIB-10.yaml
     new: false
-    change: SQLite への書き込みと FTS5 の利用方法を追加する
+    change: SQLite への書き込みと、保存した文字列の照合（instr）の利用方法を追加する
     status: todo
   - page: docs/guide/設定.md
     new: false
@@ -114,7 +110,7 @@ docs:
     status: todo
   - page: docs/guide/配信元を配信する.md
     new: false
-    change: 稼働中の記録とキャッシュの上限の説明を、変更後の仕組みに合わせる
+    change: 稼働中の記録の説明に、保存した結果の削除・再作成の行を追加する
     status: todo
   - page: project-index.yaml
     new: false
@@ -130,7 +126,7 @@ docs:
     status: todo
   - page: docs/module/MOD-29.py.yaml
     new: false
-    change: 保存した結果からの読み込みと、必要な文書のみの読み込みに変更する
+    change: 保存した結果からの読み込みに変更する
     status: todo
   - page: docs/module/MOD-356-3.py.yaml
     new: false
@@ -138,7 +134,7 @@ docs:
     status: todo
   - page: docs/module/MOD-356-4.py.yaml
     new: false
-    change: 作業ツリーのファイルごとの結果を、内容をキーにして取得するように変更する
+    change: 作業ツリーのファイルごとの結果を、内容をキーにして取得し、commit が進んだ後に日時を付け直すように変更する
     status: todo
   - page: docs/module/MOD-356-5.py.yaml
     new: false
@@ -148,37 +144,49 @@ docs:
     new: false
     change: リビジョンの読み込みの結果の保持の方法を見直す
     status: todo
-  - page: docs/module/MOD-356-9.py.yaml
-    new: false
-    change: ファイルの日時を、commit の差分のみから求めるように変更する
-    status: todo
   - page: docs/module/MOD-405-4.py.yaml
     new: false
-    change: キャッシュのまとめと上限の扱いを見直す
+    change: 解析の結果の保存先を、キャッシュのまとめに加える（台帳・破棄・補正は変更しない）
     status: todo
   - page: docs/module/MOD-116.yaml
     new: false
-    change: 検索の索引を受け持つファイルの分担を追加する
+    change: 保存した文字列での候補の絞り込みを受け持つファイルの分担を追加する
     status: todo
   - page: docs/module/MOD-55.py.yaml
     new: false
-    change: 索引での候補の絞り込みを追加する
+    change: 照合の前に、保存した文字列での候補の絞り込みを呼ぶ処理を追加する
     status: todo
   - page: docs/module/MOD-53.py.yaml
     new: false
-    change: 条件から索引で絞り込める単語を取り出す処理を追加する
-    status: todo
-  - page: docs/module/MOD-356-31.py.yaml
-    new: false
-    change: 検索に必要な文書のみを読み込むように変更する
+    change: 正規化の処理を、保存する文字列の作成と共通で使用するように変更する
     status: todo
   - page: docs/module/MOD-89.py.yaml
     new: false
-    change: 解析の結果の保存先と読み込みのプロセスを配線する
+    change: 解析の結果の保存先を配線する
     status: todo
-  - page: docs/module/MOD-92.py.yaml
+  - page: docs/module/MOD-356-14.py.yaml
     new: false
-    change: 停止時に読み込みのプロセスを終了させる
+    change: スキーマ自体の検査の結果の保存と取得を追加する
+    status: todo
+  - page: docs/module/MOD-356-15.py.yaml
+    new: false
+    change: スクリプトの有無の確認で、指すファイルのみを取り出すように変更する
+    status: todo
+  - page: docs/module/MOD-114.yaml
+    new: false
+    change: 保存先への登録を受け持つファイルの分担を追加する
+    status: todo
+  - page: docs/module/MOD-244.py.yaml
+    new: false
+    change: 書き換えた文書の解析の結果を、保存先への登録に渡す処理を追加する
+    status: todo
+  - page: docs/module/MOD-254.py.yaml
+    new: false
+    change: ファイルを書き換えた後に、変更した文書を保存先へ登録する処理を追加する
+    status: todo
+  - page: docs/module/MOD-255.py.yaml
+    new: false
+    change: 削除の後の保存先の扱いを追加する
     status: todo
 scope_out:
   - item: Rust などへの書き直し
