@@ -2620,3 +2620,15 @@ files:
   tags:
   - topic:pr
   - pr:419
+- path: 419/索引のサーバー.mark.md
+  name: 'PR #419 索引のサーバーの計画書'
+  description: 'PR #419「書き込みの API で records の種類へ多数の要素を期限内に追加できるようにし、公開ドキュメントの目次を AI Monitor の規約の構成へ移行する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:419
+- path: 419/要件.mark.md
+  name: 'PR #419 要件と変更箇所の由来'
+  description: 'PR #419「書き込みの API で records の種類へ多数の要素を期限内に追加できるようにし、公開ドキュメントの目次を AI Monitor の規約の構成へ移行する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:419
