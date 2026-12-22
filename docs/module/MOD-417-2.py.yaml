@@ -75,6 +75,12 @@ classes:
         access: 内部 (_)
         default: time.perf_counter
         description: 待ちと処理の時間を測る
+      - name: _closing
+        title: 終了を始めたか
+        type: bool
+        access: 内部 (_)
+        default: "False"
+        description: '`close` が始まった後は真'
     methods:
       - name: start
         title: 起動
@@ -117,6 +123,7 @@ classes:
           description: 通知の対象でなければ `None`
         process: |-
           1. `_idle` から枠を取る（空くまで待つ。待っている間に取り消されたら、枠を取らずに終わる）
+             - `_closing` が真の場合は、枠を `_idle` に戻して `JudgeFailedError` を送出する（以降の手順は実行しない）
           2. 今の要求の記録（`current_record`）の `state` を `running` にし、待った時間を `slot_wait` に加算する
           3. 受け渡しのタスクを作る。タスクは次を行い、結果によらず最後に枠を `_idle` に戻す
              - 子プロセスが無いか終了していれば起動する。起動できない場合は `JudgeFailedError` を送出する
@@ -128,8 +135,8 @@ classes:
           5. 終わる際に、記録の `state` を `waiting` に戻し、処理の時間を `elapsed` に加算する
         exceptions:
           - name: JudgeFailedError
-            condition: 判定の途中で子プロセスが終了した、判定で例外が出た、結果の行を受け取れない、または子プロセスを起動できない
-            message: 終了コードか、例外のスタックトレース
+            condition: 判定の途中で子プロセスが終了した、判定で例外が出た、結果の行を受け取れない、子プロセスを起動できない、または `close` が始まっている
+            message: 終了コード・例外のスタックトレース・終了している旨のどれか
         unit_tests:
           - name: test_judge_pool_judge
             case: 正常
@@ -202,8 +209,9 @@ classes:
           type: None
           description: '-'
         process: |-
-          1. `_tasks` のタスクを取り消し、終わりを待つ
-          2. 全ての枠の子プロセスを `kill` し、終了を待って回収する（再起動の `os.execv` の後に、回収されないプロセスを残さない）
+          1. `_closing` を真にする（空きを待っていた依頼が、戻された枠で新規の受け渡しを始めない）
+          2. `_tasks` のタスクを取り消し、終わりを待つ
+          3. 全ての枠の子プロセスを `kill` し、終了を待って回収する（再起動の `os.execv` の後に、回収されないプロセスを残さない）
         unit_tests:
           - name: test_judge_pool_close
             case: 正常
@@ -211,6 +219,12 @@ classes:
             condition: 1 件の判定を止めたまま `close` を呼ぶ
             mock: 子プロセスのコマンド（合図のファイルができるまで待って返却するもの）
             expected: 起動した全ての子プロセスの PID が存在しない
+          - name: test_judge_pool_close_when_waiting
+            case: 正常
+            summary: 空きを待つ依頼が残っていても、子プロセスを残さない
+            condition: '`size` を 1 にし、1 件の判定を止め、2 件が空きを待つ状態で `close` を呼ぶ'
+            mock: 子プロセスのコマンド（合図のファイルができるまで待って返却するもの）
+            expected: 子プロセスの PID が存在せず、待っていた 2 件が `JudgeFailedError` になる。新規の子プロセスは依頼を受け取らない
 constants:
   - name: JUDGE_PROCESSES
     title: 判定の子プロセスの数
