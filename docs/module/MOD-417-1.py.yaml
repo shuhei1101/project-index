@@ -104,3 +104,5 @@ tags:
     main: true
   - name: topic:メタデータ
   - name: topic:性能
+test_files:
+  - tests/unit/project_index/features/post_write/test_classify.py

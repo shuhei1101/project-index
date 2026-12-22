@@ -156,3 +156,18 @@ tags:
     main: true
   - name: topic:型ヒント
   - name: topic:メタデータ
+classes:
+  - name: JudgeFailedError
+    title: 判定の失敗
+    container: project_index/features/post_write/types.py
+    usecase: 書き込みの後の通知
+    role: 例外
+    summary: パスの判定の結果を受け取れないことを表す
+    description: 本文は終了コードか、例外のスタックトレース。応答には変換せず、`judge_tasks` が捕捉する。
+    kind: クラス
+    inherits: Exception
+notes:
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 判定の失敗の例外 | Failed・Exited・Script・子プロセス | `child_process.py` の `ScriptError`（配信元のスクリプトの 1 回の実行の失敗）・`blob.py` の `_ProcessExitedError`（1 往復の途中の終了。ファイルの内部のみで使用する） | 別に新規作成する。判定の例外と受け取れない結果も含み、意味が違う |

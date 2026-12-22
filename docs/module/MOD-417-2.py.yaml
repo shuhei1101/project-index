@@ -244,3 +244,5 @@ tags:
   - name: topic:サーバー
   - name: topic:性能
   - name: action:起動
+test_files:
+  - tests/unit/project_index/features/post_write/test_judge_pool.py

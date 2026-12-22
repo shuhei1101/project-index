@@ -72,3 +72,5 @@ tags:
   - name: topic:通知
     main: true
   - name: topic:サーバー
+test_files:
+  - tests/unit/project_index/features/post_write/test_judge_worker.py
