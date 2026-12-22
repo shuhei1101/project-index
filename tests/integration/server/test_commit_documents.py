@@ -959,8 +959,8 @@ def test_normal_when_create_records_without_id_key(
     )
     listed = env.client.get("/sources/sample/docs", params={"values": "true"})
     # 検証
-    data: YamlObject = response.json()
-    documents: YamlObject = listed.json()
+    data = cast("YamlObject", response.json())
+    documents = cast("YamlObject", listed.json())
     entries = [
         (dig(row, "id"), dig(row, "value"))
         for row in as_yaml_list(dig(documents, "documents"))
