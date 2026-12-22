@@ -65,6 +65,12 @@ def leaves(value: object) -> list[str]:
     return []
 
 
+def _salted(source_id: str) -> str:
+    """計測で、指定した配信元だけを保存した結果が無い状態にする（`POC_SALT={配信元}:{値}`）。"""
+    salt = os.environ.get("POC_SALT", "")
+    return source_id + salt if salt.startswith(f"{source_id}:") else source_id
+
+
 def _digest(*parts: bytes) -> bytes:
     """長さを付けてつないだ値のハッシュを求める。"""
     hashed = hashlib.blake2b(digest_size=20)
@@ -184,7 +190,7 @@ class ParseStore:
     ) -> list[Parsed]:
         """(行, 行の定義のハッシュ, パス) の並びの解析の結果を、保存したものか解析で求めて返す。"""
 
-        source = source_id.encode()
+        source = _salted(source_id).encode()
         first = [
             _digest(FORMAT, source, hashed.encode(), path.encode(), sha_of(path).encode())
             for _, hashed, path in wanted
@@ -296,7 +302,7 @@ def _parse(
         *documents_from_text(text, root, path, table, source_id=source_id, read_body=body_text)
     )
     sha = blob_sha(data).encode()
-    key = _digest(FORMAT, source_id.encode(), hashed.encode(), path.encode(), sha)
+    key = _digest(FORMAT, _salted(source_id).encode(), hashed.encode(), path.encode(), sha)
     if table.body_file is None:
         return parsed, key, None
     full = _digest(key, *(f"{p}\0{body_sha}".encode() for p, body_sha in bodies.items()))

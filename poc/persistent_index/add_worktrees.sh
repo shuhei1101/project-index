@@ -11,6 +11,7 @@ for b in $(git -C ~/repo/ai-monitor worktree list --porcelain | sed -n 's#^branc
 done
 for c in $(git log --first-parent --format=%h develop | awk 'NR%3==0' | sed -n 1,200p); do
   [ "$(count)" -ge 30 ] && break
+  [ -e ".claude/worktrees/old-$c" ] && continue
   if has "$c"; then git worktree add -f -q --detach ".claude/worktrees/old-$c" "$c"; fi
 done
 count
