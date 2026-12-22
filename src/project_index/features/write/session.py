@@ -21,6 +21,11 @@ from project_index.features.sources.types import (
     DocumentTable,
 )
 from project_index.features.validation.markdown import UncheckedKey
+from project_index.features.write.record_appends import (
+    RecordAppends,
+    merge_record_appends,
+    records_of,
+)
 from project_index.shared.deadline import Deadline
 from project_index.shared.errors import (
     InvalidArgumentError,
@@ -31,7 +36,7 @@ from project_index.shared.errors import (
 )
 from project_index.shared.files import replace_files
 from project_index.shared.hashing import value_hash
-from project_index.shared.narrowing import is_list
+from project_index.shared.json_types import YamlObject
 from project_index.shared.yaml_io import (
     dump_roundtrip,
     load_roundtrip,
@@ -43,7 +48,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.seen.types import LastRead
-    from project_index.shared.json_types import YamlMapping, YamlObject
+    from project_index.shared.json_types import YamlMapping
 
 from project_index.features.write.operations import invalid_argument
 
@@ -82,6 +87,8 @@ class Snapshot:
     pending: dict[str, str | None]
     bodies: dict[str, str | None]
     markdown_stopped: str | None
+    # `records` の配列へ追加する、まだ `pending` へまとめていない要素
+    appends: dict[tuple[str, str], tuple[YamlObject, ...]]
 
 
 # 文書ごとの検査の結果（違反と点検できなかったキー）
@@ -110,6 +117,8 @@ class WriteSession:
     file_ids: dict[tuple[str, str], list[str]] = field(
         default_factory=dict[tuple[str, str], list[str]]
     )
+    # `records` の配列へ追加する、まだ `pending` へまとめていない要素（`docs` にはその文書も入る）
+    appends: RecordAppends = field(default_factory=RecordAppends)
 
     def __post_init__(self) -> None:
         self.docs = {document.id: document for document in self.store.load(self.target).documents}
@@ -121,13 +130,16 @@ class WriteSession:
 
     def text(self, path: str) -> str:
         """ファイルの内容（まだ書いていない新しい内容があればそれ）。"""
+        merge_record_appends(self, path)
         pending = self.pending.get(path)
         if pending is not None:
             return pending
         return (self.target.base / path).read_text(encoding="utf-8")
 
     def exists(self, path: str) -> bool:
-        """ファイルがあるか（書く予定のものを含む）。"""
+        """ファイルがあるか（書く予定のものと、追加する要素を保持しているものを含む）。"""
+        if self.appends.has(path):
+            return True
         if path in self.pending:
             return self.pending[path] is not None
         return (self.target.base / path).is_file()
@@ -153,6 +165,8 @@ class WriteSession:
         text: str,
         table: DocumentTable,
         bodies: Mapping[str, str | None] | None = None,
+        *,
+        first_index: int = 0,
     ) -> list[Document]:
         """内容から文書を組み立てる（書かずに確かめる）。本文は書く予定の内容で読む。"""
         found, _ = documents_from_text(
@@ -162,6 +176,7 @@ class WriteSession:
             table,
             source_id=self.source_id,
             read_body=lambda body_path: self.read_body(body_path, bodies),
+            first_index=first_index,
         )
         return found
 
@@ -174,6 +189,8 @@ class WriteSession:
     ) -> None:
         """新しい内容を記録し、今の文書をそれに差し替える（`documents` は `text` から作成済みの文書）。"""
         self.pending[path] = text
+        # `text` は、保持した要素を含む内容から作られている
+        self.appends.drop(path)
         key = (path, table.id)
         for doc_id in self.file_ids.pop(key, []):
             document = self.docs.get(doc_id)
@@ -198,6 +215,7 @@ class WriteSession:
             pending=dict(self.pending),
             bodies=dict(self.bodies),
             markdown_stopped=self.markdown_stopped,
+            appends=dict(self.appends.elements),
         )
 
     def restore(self, snapshot: Snapshot) -> None:
@@ -207,6 +225,7 @@ class WriteSession:
         self.pending = dict(snapshot.pending)
         self.bodies = dict(snapshot.bodies)
         self.markdown_stopped = snapshot.markdown_stopped
+        self.appends.elements = dict(snapshot.appends)
 
     def write_pending(self) -> list[Path]:
         """記録した内容をファイルへ書き、消す予定のファイルを消して、触ったパスを返す。"""
@@ -277,15 +296,6 @@ def stamp_dates(
 def writes_dates(session: WriteSession, table: DocumentTable) -> bool:
     """書き換える文書に `created`・`updated` を付けるか（Git 管理外で、種類の行が許すとき）。"""
     return not session.target.source.is_git and table.write_dates
-
-
-def records_of(file_map: CommentedMap, records: str) -> list[object]:
-    """ファイルの内容から `records` の配列を返す。"""
-    rows = get_field(file_map, records)
-    if not is_list(rows):
-        msg = f"{records} が配列ではありません"
-        raise RuntimeError(msg)
-    return rows
 
 
 def content_for(

@@ -1529,6 +1529,16 @@ files:
   related:
   - to: src/project_index/features/write/source_config.py
     type: tests
+- path: unit/project_index/features/write/test_document_check.py
+  name: 書き換えた文書と追加する要素の検査と記録の単体テスト
+  description: 書き込みの document_check.py の単体テストを受け持ち、書き込みの document_check.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - topic:検査
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/document_check.py
+    type: tests
 - path: unit/project_index/features/write/test_hints.py
   name: '`write_docs` のスキーマの違反に、違反した項目のスキーマの説明を添える処理の単体テスト'
   description: 書き込みの hints.py の単体テストを受け持ち、書き込みの hints.py のテストを修正するときに参照する。
@@ -1582,6 +1592,16 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/write/placement.py
+    type: tests
+- path: unit/project_index/features/write/test_record_appends.py
+  name: 配列へ追加する要素の保持とまとめの単体テスト
+  description: 書き込みの record_appends.py の単体テストを受け持ち、書き込みの record_appends.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - topic:性能
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/record_appends.py
     type: tests
 - path: unit/project_index/features/write/test_references.py
   name: '`rename` の改名後のパスと、参照元の旧 ID・旧パスを指す箇所の書き換えの単体テスト'

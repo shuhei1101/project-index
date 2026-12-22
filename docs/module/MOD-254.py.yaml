@@ -89,7 +89,7 @@ functions:
       2. 操作ごとに、[期限の確認](id:MOD-244#classes[WriteSession].methods[check_deadline]) をし、作業状態の控えを取ってから [操作 1 件の適用](id:MOD-254#functions[apply_one]) を呼ぶ。失敗した操作は控えへ戻して `failed` の行にし、次へ進む。除外する操作（手順 4）は適用せず、まとめての入力の検査の違反の `failed` の行にする
       3. 後の操作が同じファイルに当たるときは、適用した後の内容に重ねる
       4. 成功した操作の結果の行ごとに、（操作の添字, `session.docs` の文書）を文書の ID で記録する（後の操作が同じ文書を書き換えたら後の操作で上書きする）。記録した文書で `checker.check_batch(on="write", deadline=session.deadline)` を実行し、違反のあった文書の操作の添字ごとに違反を `ValidationFailedError` にまとめる
-         - 違反が無い場合、結果を返却する
+         - 違反が無い場合、[全てのファイルの保持した要素のまとめ](id:MOD-419-1#functions[merge_all_record_appends]) を実行し、結果を返却する。`atomic` で失敗した操作がある場合は、書き込まないためまとめない
          - `atomic` の場合、違反のあった操作を `failures` に加え、結果の行を `failed` に置き換えて返却する
          - `atomic` でない場合、作業状態を手順 1 の控えへ戻し、違反のあった操作を除外して手順 2 から適用し直す（新規の違反が出なくなるまで繰り返す。内容が前の周回と同じ文書の文書ごとの検査は、[検査と記録](id:MOD-245#functions[check_and_commit]) が記録した結果を使用する）
       5. `WriteDeadlineExceededError` は `failed` の行にせず、`atomic` によらずそのまま送出する（何も書かない）
@@ -129,6 +129,30 @@ functions:
         mock: 文書の検査（偽物）
         expected: '`check_batch` が a・b・c、a・c、a の順に呼ばれる。結果の行は a が `replaced`、b と c が `failed` で、`docs` と `pending` に a の書き換えのみが残る'
         exception: '-'
+      - name: test_apply_operations_when_records_created
+        case: 正常
+        summary: 同じ管理用の YAML への追加は、件数によらず全体の読み込みと書き出しが 1 回ずつになる
+        condition: 要素 2 件のファイルへの `create` 3 件と 30 件（parametrize）
+        mock: 文書の検査（偽物）・`load_roundtrip` と `dump_roundtrip`（ファイル全体の呼び出しを記録する）
+        expected: 全体の読み込みと書き出しが 1 回ずつで、`pending` の配列に追加した要素が指定の順で並ぶ
+      - name: test_apply_operations_when_records_not_atomic
+        case: 正常
+        summary: 失敗した操作の要素を残さず、後の要素の番号を詰める
+        condition: ID の列を持たない種類への `create`・違反になる `create`・既にある要素の `update`・`create` を `atomic=False`
+        mock: 文書の検査（添字 1 の要素に違反を返却する偽物）
+        expected: '`pending` の配列が、更新した要素・添字 0・添字 3 の順で、追加した要素の ID の番号が 1・2'
+      - name: test_apply_operations_when_records_failed_atomic
+        case: 正常
+        summary: '`atomic` で失敗があれば、ファイル全体を書き出さない'
+        condition: 同じファイルへの `create` 3 件を `atomic=True`。添字 1 が違反になる
+        mock: 文書の検査（偽物）・`dump_roundtrip`（ファイル全体の呼び出しを記録する）
+        expected: '`failures` が添字 1 の 1 件で、全体の書き出しが 0 回'
+      - name: test_apply_operations_when_records_update_failed
+        case: 正常
+        summary: 保持した要素をまとめた後の操作が失敗しても、追加した要素のみを残す
+        condition: parametrize で、`create`・同じファイルの既にある要素への違反になる `update`・`create` の 3 件と、最後の `create` を除いた 2 件を、それぞれ `atomic=False` で適用する
+        mock: 文書の検査（添字 1 の要素に違反を返却する偽物）
+        expected: '`failures` が添字 1 の 1 件。`pending` の配列が、3 件では既存の要素（変更なし）・添字 0・添字 2 の順、2 件では既存の要素（変更なし）・添字 0 の順になる'
   - name: apply_one
     title: 操作 1 件の適用
     kind: 関数

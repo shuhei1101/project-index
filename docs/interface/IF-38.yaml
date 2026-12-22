@@ -34,6 +34,7 @@ callers:
 - SC-17#scenarios[異常シナリオ（配信元の設定を複数のファイルに分けている）]
 - SC-17#scenarios[正常シナリオ（1,000 件の文書をまとめて作成し、置き換える）]
 - SC-17#scenarios[異常シナリオ（1,000 件のうち 1 件が検査に合格しない）]
+- SC-17#scenarios[正常シナリオ（1 つの管理用の YAML へ 1,000 件の要素をまとめて追加する）]
 exclusivity: '[文書の書き込み](id:IF-6) の制約「直コミットの排他」と同じ排他で、直コミットどうしを 1 つずつ進める。配信元ごとの排他は、[文書の書き込み](id:IF-6) の制約「配信元ごとの排他の待ち」と同じく書き込みの API の書き込みの期限まで待つ。待つ間に期限を過ぎた要求の扱いは制約「ほかの書き込みの待ち」'
 request:
 - name: source
@@ -268,7 +269,7 @@ constraints:
   constraint: '`writes` と `deletes` の合計は、書き込みの API の 1 回の操作の件数の上限まで。超えた要求は、取得の前に `InvalidArgumentError`（400。`errors[]` のパスは `writes`）で断り、上限と送信された件数を返却する。`write_docs`・`delete_docs` の件数の上限は適用しない'
   decided_by: NFR-1#requirements[書き込みの API の 1 回の操作の件数の上限]
 - item: 期限に収まる件数
-  constraint: 件数の上限までの要求が書き込みの期限と応答の上限に収まることを保証するのは、衝突せず、プッシュを断られない要求の、1 ファイル 1 文書の種類の `create` と `replace`（`content`）のみ。`records` の種類の `create` は、同じ管理用の YAML へ追加する件数が増えるほど 1 件あたりの時間が延びるため、保証に含めない。`records` の種類の `create`・`replace`（`data`）・`update`・`rename`・`replace_text`・削除も件数の上限まで受け付け、期限を過ぎたら制約「書き込みの期限」のとおりに断る。保証は、上限の値を決定した計測の条件までの端末の負荷を前提にし、これを超える負荷で期限を過ぎた要求は、何も書き込まずに断る
+  constraint: 件数の上限までの要求が書き込みの期限と応答の上限に収まることを保証するのは、衝突せず、プッシュを断られない要求の、1 ファイル 1 文書の種類の `create` と `replace`（`content`）、`records` の種類の `create`（本文のファイルを作成する場合を含む）のみ。`records` の種類の `create` は、追加先の管理用の YAML が既に持つ要素が、上限の値を決定した計測の件数までの場合に限る。`records` の種類の `replace`（`data`）・`update`・`rename`・`replace_text`・削除も件数の上限まで受け付け、期限を過ぎたら制約「書き込みの期限」のとおりに断る。保証は、上限の値を決定した計測の条件までの端末の負荷を前提にし、これを超える負荷で期限を過ぎた要求は、何も書き込まずに断る
   decided_by: NFR-1#requirements[書き込みの API の 1 回の操作の件数の上限]
 - item: プッシュが断られた後のやり直しと期限
   constraint: 期限を過ぎた場合の扱いは、[文書の書き込み](id:IF-6) の制約「直コミットのプッシュの再試行」と同じ。件数の多い要求は、1 回目の処理で期限の大半を使用するため、やり直しが期限に収まらない場合がある
@@ -1183,6 +1184,77 @@ flows:
   - リモートの `develop` に 1 コミットだけ増え、`rules.yaml` の末尾に追加した 2 件が `id` のキーを持たずに指定の順で並ぶ
   - 次の文書の一覧が、結果と同じ ID で追加した文書を返却する
   test: test_normal_when_create_records_without_id_key
+- name: 正常系（1 つの管理用の YAML へ 1,000 件の要素を追加する）
+  summary: 件数の上限の要素を、本文のファイルを持たない種類と持つ種類のそれぞれで、1 つのコミットにする
+  setup:
+  - name: Mock
+    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+  - name: 配信元
+    description: '正常系の sample に、`paths: [entries.yaml]`・`records: items` の種類 `entry` と、`paths: [memo/files.yaml]`・`records: files`・`body_file: path` の種類 `memo_file` を加えたもの。配信元の設定の `direct_commit` は `branch: develop`・`kinds: [note, entry, memo_file]`'
+    notes: '要素のスキーマは、`entry` が文字列の `id` を必須にし、`memo_file` が `id` を定めない（文書の ID は本文のファイルのパスになる）。どちらも `name` を文字列に限る。端末の設定の sample の行は `direct_commit.write_api_kinds: [note, entry, memo_file]`'
+  - name: 文書
+    description: '`develop` にコミット済みの `entries.yaml`（要素 2 件）と `memo/files.yaml`（要素 1 件と、その本文のファイル）'
+    notes: '`entries.yaml` は、コメントの行と、フロー形式の値（`{title: 導入, note: "2,000 円"}`）を持つ要素を含む'
+  - name: 入力
+    description: '1 回目は、sample に無い ID の `kind: entry` の `create` 1,000 件。2 回目は、`kind: memo_file` の `create` 1,000 件（`data` は、無いファイルを指す `path` と `@body`）'
+  flow: |-
+    <!-- map: {"title": "正常系（1 つの管理用の YAML へ 1,000 件の要素を追加する）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant C as クライアント
+      participant E as POST /sources/{source}/commits
+      participant WT as develop のワークツリー
+      participant R as リモート
+
+      C->>E: writes（entry の create 1,000 件）, message
+      E->>E: 1,000 件を検査する
+      E->>WT: entries.yaml の末尾へ 1,000 件を追加し、1 つのコミットにする
+      E->>R: develop をプッシュする
+      E-->>C: 200 applied, results（1,000 件）, commit
+      C->>E: writes（memo_file の create 1,000 件）, message
+      E->>E: 1,000 件を検査する
+      E->>WT: 1,000 件の本文のファイルを作成し、memo/files.yaml の末尾へ 1,000 件を追加し、1 つのコミットにする
+      E->>R: develop をプッシュする
+      E-->>C: 200 applied, results（1,000 件）, commit
+    ```
+
+    <!-- /map -->
+  expected:
+  - 2 回とも 200 で、`results` の 1,000 件が全て `created`
+  - リモートの `develop` に要求ごとに 1 コミットのみが増え、`commit.sha` と一致する。変更は、1 回目が `entries.yaml` と生成物のみ、2 回目が `memo/files.yaml`・1,000 件の本文のファイル・生成物のみ
+  - 1 回目の後の `entries.yaml` は、要求の前の内容が先頭からそのまま残り（コメント・字下げ・フロー形式の記載方法を含む）、その後ろに 1,000 件が指定の順で並ぶ
+  - 2 回目の後の 1,000 件の本文のファイルが、送信した `@body` と一致する
+  - 次の文書の一覧が、結果と同じ ID とバージョンで追加した 2,000 件の文書を返却する
+  test: test_normal_when_bulk_records_created
+- name: 異常系（1,000 件の要素のうち 1 件が検査に通らない・422）
+  summary: 1 件の違反で、同じ管理用の YAML へ追加する 1,000 件の全てを書き込まない
+  setup:
+  - name: Mock
+    description: なし（一時フォルダに git の配信元とベアリポジトリのリモートと端末の設定を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+  - name: 配信元
+    description: 正常系（1 つの管理用の YAML へ 1,000 件の要素を追加する）と同じ sample
+  - name: 入力
+    description: '`kind: memo_file` の `create` 1,000 件（`data` は、無いファイルを指す `path` と `@body`）'
+    notes: '`writes[500]` のみがスキーマに違反する値（数値の `name`）を持つ'
+  flow: |-
+    <!-- map: {"title": "異常系（1,000 件の要素のうち 1 件が検査に通らない・422）"} -->
+
+    ```mermaid
+    sequenceDiagram
+      participant C as クライアント
+      participant E as POST /sources/{source}/commits
+
+      C->>E: writes（memo_file の create 1,000 件）, message
+      E->>E: writes[500] がスキーマに通らない
+      E-->>C: 422 ValidationFailedError
+    ```
+
+    <!-- /map -->
+  expected:
+  - 422 で、`errors[]` のパスが全て `writes[500]` で始まる
+  - '`memo/files.yaml` が要求の前と同じ内容で、1,000 件のどの本文のファイルも作成されず、リモートとワークツリーは変わらない'
+  test: test_error_when_bulk_records_validation_failed
 test_file: tests/integration/server/test_commit_documents.py
 visibility: internal
 tags:

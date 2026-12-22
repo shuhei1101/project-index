@@ -3815,6 +3815,127 @@ def _entries_files() -> dict[str, str]:
     }
 
 
+# 標準入力の配列のうち、本文が `NG` の要素ごとに `index` つきの違反を出す検査のスクリプト
+NG_BODY_SCRIPT = (
+    "import json, sys\n"
+    "items = json.loads(sys.stdin.read())\n"
+    "print(json.dumps([\n"
+    "    {'index': index, 'path': 'path', 'rule': 'NG は使用できない'}\n"
+    "    for index, item in enumerate(items)\n"
+    "    if item['body'] == 'NG'\n"
+    "]))\n"
+)
+
+
+def test_normal_when_not_atomic_records(
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+) -> None:
+    """`atomic: false` で、同じ管理用の YAML への操作のうち失敗した操作の要素と本文のファイルを残さず、ほかの操作のみを書き込む（正常系）。"""
+    # 準備
+    config = ENTRIES_CONFIG.replace(
+        "    body_file: path\n", "    body_file: path\n    validators: [ng_body]\n"
+    ) + (
+        "validators:\n"
+        "  - id: ng_body\n"
+        "    run: [python3, scripts/ng_body.py]\n"
+        "    input: documents\n"
+    )
+    files = {
+        **_entries_files(),
+        "rules.yaml": "# ルールの一覧\nrules:\n  - name: 既存のルール\n",
+        "scripts/ng_body.py": NG_BODY_SCRIPT,
+    }
+    direct = make_direct_commit_source(config=config, files=files)
+    env = make_server(direct.spec)
+
+    def write(*operations: dict[str, object]) -> ToolResult:
+        return env.call(
+            "write_docs",
+            cwd=str(direct.folder),
+            worktree=str(direct.x),
+            operations=list(operations),
+            atomic=False,
+        )
+
+    def versions(kind: str) -> dict[YamlValue, YamlValue]:
+        found = env.call(
+            "search_docs",
+            cwd=str(direct.folder),
+            worktree=str(direct.x),
+            source="sample",
+            filter={"field": "kind", "op": "eq", "values": [kind]},
+            format="json",
+        )
+        return {
+            dig(item, "id"): dig(item, "values", "version")
+            for item in as_yaml_list(dig(found.data, "items"))
+        }
+
+    before = versions("rule_entry")
+    # 実行
+    first = write(
+        {"op": "create", "kind": "rule_entry", "data": {"name": "ルール A"}},
+        {"op": "create", "kind": "rule_entry", "data": {"name": 1}},
+        {
+            "op": "update",
+            "id": "rules.yaml#0",
+            "expected_version": before["rules.yaml#0"],
+            "set": {"name": "更新したルール"},
+        },
+        {"op": "create", "kind": "rule_entry", "data": {"name": "ルール B"}},
+    )
+    rules = versions("rule_entry")
+    second = write(
+        {"op": "create", "kind": "memo_file", "data": {"path": "m0.md", "@body": "# メモ 0\n"}},
+        {"op": "create", "kind": "memo_file", "data": {"path": "m1.md", "@body": "NG"}},
+        {"op": "create", "kind": "memo_file", "data": {"path": "m2.md", "@body": "# メモ 2\n"}},
+    )
+    memos = versions("memo_file")
+    # 検証
+    assert not first.is_error, first.text
+    first_results = objects(first.data["results"])
+    assert first.data["applied"] is True
+    assert [item["status"] for item in first_results] == [
+        "created",
+        "failed",
+        "updated",
+        "created",
+    ]
+    assert str(dig(first_results, 1, "errors", 0, "path")).startswith("operations[1]")
+    rules_text = (direct.x / "rules.yaml").read_text(encoding="utf-8")
+    assert rules_text.startswith("# ルールの一覧\n")
+    assert load_yaml(rules_text) == {
+        "rules": [{"name": "更新したルール"}, {"name": "ルール A"}, {"name": "ルール B"}]
+    }
+    assert rules == {
+        "rules.yaml#0": first_results[2]["version"],
+        "rules.yaml#1": first_results[0]["version"],
+        "rules.yaml#2": first_results[3]["version"],
+    }
+    assert [first_results[index]["id"] for index in (0, 2, 3)] == [
+        "rules.yaml#1",
+        "rules.yaml#0",
+        "rules.yaml#2",
+    ]
+    assert not second.is_error, second.text
+    second_results = objects(second.data["results"])
+    assert second.data["applied"] is True
+    assert [item["status"] for item in second_results] == ["created", "failed", "created"]
+    assert str(dig(second_results, 1, "errors", 0, "path")).startswith("operations[1]")
+    assert dig(second_results, 1, "errors", 0, "rule") == "ng_body: NG は使用できない"
+    assert load_yaml((direct.x / "memo/files.yaml").read_text(encoding="utf-8")) == {
+        "files": [{"path": "m0.md"}, {"path": "m2.md"}]
+    }
+    assert sorted(path.name for path in (direct.x / "memo").glob("*.md")) == ["m0.md", "m2.md"]
+    assert (direct.x / "memo/m0.md").read_text(encoding="utf-8") == "# メモ 0\n"
+    assert (direct.x / "memo/m2.md").read_text(encoding="utf-8") == "# メモ 2\n"
+    assert memos == {
+        "memo/m0.md": second_results[0]["version"],
+        "memo/m2.md": second_results[2]["version"],
+    }
+
+
 @pytest.mark.parametrize(
     "ids",
     [

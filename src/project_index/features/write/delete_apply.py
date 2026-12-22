@@ -39,13 +39,13 @@ if TYPE_CHECKING:
     from project_index.features.write.session import WriteSession
     from project_index.shared.json_types import YamlMapping
 
+from project_index.features.write.record_appends import records_of
 from project_index.features.write.session import (
     check_version,
     content_for,
     finish_write,
     new_document,
     prefixed_violations,
-    records_of,
 )
 
 

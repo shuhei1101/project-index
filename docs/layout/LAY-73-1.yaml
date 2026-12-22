@@ -23,7 +23,7 @@ content_types:
     summary: 作業 PR ごとの計画書・テスト結果・反映作業
   - name: index
     group: role
-    summary: フォルダの目次の原本と、そこから生成した README.md
+    summary: フォルダの目次の原本と、公開する文書を持つフォルダで、そこから生成した README.mark.md
   - name: file_list
     group: role
     summary: YAML でないファイルの名前・概要文・タグ・関連の一覧（files.yaml）
@@ -109,15 +109,8 @@ entries:
         contents: '`docs/` の目次の原本'
         content_types: [index]
       - type: file
-        name: README.md
-        contents: '`index.yaml` から生成した `docs/` の目次'
-        content_types: [index]
-        generated_from:
-          path: docs/index.yaml
-          command: CMD-1#categories[ビルド・生成]
-      - type: file
         name: _config.yml
-        contents: GitHub Pages の Jekyll の設定（Pages に出さないフォルダ・タブ）
+        contents: GitHub Pages の Jekyll の設定（Pages に出さないフォルダ・目次の URL）
         content_types: [tool_config, pages]
       - type: folder
         name: _theme
@@ -144,39 +137,53 @@ entries:
         id_root: true
       - type: folder
         name: architecture
-        contents: アーキテクチャ図。設計書のフォルダは、目次の `index.yaml` と、そこから生成した `README.md` と、`README.md` の管理用の YAML（`files.yml`）を持つ
+        contents: アーキテクチャ図。設計書のフォルダは、目次の `index.yaml` を持つ
         content_types: [design_doc]
-        naming: ['ARCH-{n}.yaml', index.yaml, README.md, files.yml]
+        naming:
+          - ARCH-{n}.yaml
+          - index.yaml
       - type: folder
         name: config
         contents: 設定
         content_types: [design_doc]
-        naming: ['CFG-{n}.yaml', index.yaml, README.md, files.yml]
+        naming:
+          - CFG-{n}.yaml
+          - index.yaml
       - type: folder
         name: dev-command
         contents: 開発コマンド
         content_types: [design_doc]
-        naming: ['CMD-{n}.yaml', index.yaml, README.md, files.yml]
+        naming:
+          - CMD-{n}.yaml
+          - index.yaml
       - type: folder
         name: external-api
         contents: 外部API
         content_types: [design_doc]
-        naming: ['API-{n}.yaml', index.yaml, README.md, files.yml]
+        naming:
+          - API-{n}.yaml
+          - index.yaml
       - type: folder
         name: interface
         contents: インターフェース定義
         content_types: [design_doc]
-        naming: ['IF-{n}.yaml', index.yaml, README.md, files.yml]
+        naming:
+          - IF-{n}.yaml
+          - index.yaml
       - type: folder
         name: layout
         contents: フォルダ構成
         content_types: [design_doc]
-        naming: ['LAY-{n}.yaml', index.yaml, README.md, files.yml]
+        naming:
+          - LAY-{n}.yaml
+          - index.yaml
       - type: folder
         name: library
         contents: 外部ライブラリ
         content_types: [design_doc]
-        naming: ['LIB-{n}.yaml', index.yaml, README.md, files.yml]
+        naming:
+          - LIB-{n}.yaml
+          - index.yaml
       - type: folder
         name: mcp-server
         contents: MCP サーバーの定義
@@ -186,27 +193,40 @@ entries:
         name: module
         contents: モジュール構成。Python のファイルごとの設計書は ID の後ろに拡張子を付ける
         content_types: [design_doc]
-        naming: ['MOD-{n}.yaml', 'MOD-{n}.py.yaml', index.yaml, README.md, files.yml]
+        naming:
+          - MOD-{n}.yaml
+          - MOD-{n}.py.yaml
+          - index.yaml
       - type: folder
         name: nonfunctional
         contents: 非機能要件
         content_types: [design_doc]
-        naming: ['NFR-{n}.yaml', index.yaml, README.md, files.yml]
+        naming:
+          - NFR-{n}.yaml
+          - index.yaml
       - type: folder
         name: scenario
         contents: シナリオ
         content_types: [design_doc]
-        naming: ['SC-{n}.yaml', index.yaml, README.md, files.yml]
+        naming:
+          - SC-{n}.yaml
+          - index.yaml
       - type: folder
         name: test-procedure
         contents: テスト実行方法
         content_types: [design_doc]
-        naming: ['TP-{n}.yaml', index.yaml, README.md, files.yml]
+        naming:
+          - TP-{n}.yaml
+          - index.yaml
       - type: folder
         name: guide
-        contents: 公開ドキュメントの Markdown と、その管理用の YAML（`files.yml`）・目次（`index.yaml`・`README.md`）
+        contents: 公開ドキュメントの Markdown と、その管理用の YAML（`files.yml`）・目次（`index.yaml`・`README.mark.md`）
         content_types: [guide_doc, pages]
-        naming: ['{page}.md', files.yml, index.yaml, README.md]
+        naming:
+          - '{page}.md'
+          - files.yml
+          - index.yaml
+          - README.mark.md
       - type: folder
         name: pr
         contents: 作業 PR ごとの PR ドキュメント
@@ -225,13 +245,13 @@ entries:
               - pr_doc
       - type: folder
         name: glossary
-        contents: 用語集
+        contents: 用語集と、目次（`index.yaml`・`README.mark.md`）・目次の管理用の YAML（`files.yml`）
         content_types:
           - glossary
         naming:
           - GLO-{n}.yaml
           - index.yaml
-          - README.md
+          - README.mark.md
           - files.yml
   - type: folder
     name: plugins
@@ -482,5 +502,5 @@ refs:
     when: テストのフォルダを追加・移動するときに、テストの層と実行方法を確認する。
 notes:
   Git で管理する生成物: |-
-    `docs/` の `README.md` と `docs/_theme/_data/nav.project.yml` は GitHub と Pages で目次として表示するため、生成物でも Git で管理する。
+    `docs/guide/`・`docs/glossary/` の `README.mark.md` と `docs/_theme/_data/nav.project.yml` は Pages で目次として表示するため、生成物でも Git で管理する。
     `schemas/project-index.schema.json` は配信元の 1 行目の `$schema` が raw の URL で指すため、生成物でも Git で管理する。

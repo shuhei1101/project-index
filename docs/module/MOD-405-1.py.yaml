@@ -133,7 +133,7 @@ classes:
         description: '`id(document)` → (文書, 大きさの見積もり, 保持している単位の数)。文書を参照し続けるため、保持の間は `id` が再利用されない'
       - name: _shared
         title: 共有する文書
-        type: dict[tuple[str, str, str, int \| None, str, datetime \| None, datetime \| None], Document]
+        type: dict[tuple[str, str, str, int | None, str, datetime | None, datetime | None], Document]
         access: 内部 (_)
         description: (配信元の ID, 種類, パス, 要素の番号, バージョン, 作成日時, 更新日時) → 保持している文書
       - name: _documents

@@ -32,12 +32,12 @@ if TYPE_CHECKING:
     from project_index.features.write.session import WriteSession
 
 from project_index.features.write.document_check import check_and_commit
+from project_index.features.write.record_appends import records_of
 from project_index.features.write.rename_plan import mentions, rename_needles, rewritten_body
 from project_index.features.write.session import (
     content_for,
     document_diff,
     finish_write,
-    records_of,
     skip_columns,
     stamp_dates,
     writable_table,

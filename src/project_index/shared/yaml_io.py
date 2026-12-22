@@ -254,18 +254,22 @@ def _restore_flow_text(dumped: str, original: str) -> str:
         return dumped
     original_ranges = _flow_ranges(original_root, ())
     dumped_ranges = _flow_ranges(dumped_root, ())
-    result = dumped
-    # 後ろの範囲から置き換え、前の範囲の位置をずらさない
-    for path, (start, end) in sorted(
-        dumped_ranges.items(), key=lambda item: item[1][0], reverse=True
-    ):
-        if path not in original_ranges:
+    pieces: list[str] = []
+    copied = 0
+    # ほかの範囲に含まれない範囲だけのため、前から順につなぐ
+    for path, (start, end) in sorted(dumped_ranges.items(), key=lambda item: item[1][0]):
+        # エイリアスのパスは参照先と同じ範囲を持つ: 置き換えた範囲を重ねてつながない
+        if path not in original_ranges or start < copied:
             continue
         source_start, source_end = original_ranges[path]
         source = original[source_start:source_end]
-        if _same_value(source, dumped[start:end]):
-            result = result[:start] + source + result[end:]
-    return result
+        current = dumped[start:end]
+        # 同じ文字列: 置き換えても変わらないため、値を読まずに残す
+        if source == current or not _same_value(source, current):
+            continue
+        pieces += [dumped[copied:start], source]
+        copied = end
+    return "".join([*pieces, dumped[copied:]])
 
 
 def _indent_of(original: str) -> dict[str, int]:

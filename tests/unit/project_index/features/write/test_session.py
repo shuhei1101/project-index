@@ -19,7 +19,13 @@ from project_index.shared.errors import (
 )
 from project_index.shared.files import replace_files
 from project_index.shared.hashing import value_hash
-from tests.unit.project_index.features.write.conftest import RULES, expire_when
+from project_index.shared.yaml_io import load_yaml
+from tests.unit.project_index.features.write.conftest import (
+    ITEMS,
+    RULES,
+    append_element,
+    expire_when,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -228,3 +234,48 @@ def test_restore_when_twice(make_session: Callable[[dict[str, str]], WriteSessio
     assert list(session.docs) == ["a", "b"]
     assert session.pending == {}
     assert session.bodies == {}
+
+
+LISTS = "lists/index.yaml"
+
+
+def test_restore_when_appended(make_session: Callable[..., WriteSession]) -> None:
+    """控えの後に追加した要素のみを取り消す（正常系）。"""
+    # 準備
+    session = make_session({LISTS: "items: []\n"}, (ITEMS,))
+    append_element(session, ITEMS, LISTS, {"id": "a", "name": "A"})
+    snapshot = session.snapshot()
+    append_element(session, ITEMS, LISTS, {"id": "b", "name": "B"})
+    # 実行
+    session.restore(snapshot)
+    # 検証
+    assert list(session.docs) == ["a"]
+    assert load_yaml(session.text(LISTS)) == {"items": [{"id": "a", "name": "A"}]}
+
+
+@pytest.mark.parametrize(
+    ("files", "expected"),
+    [
+        pytest.param(
+            {LISTS: "items:\n  - id: a\n    name: A\n"},
+            "items:\n  - id: a\n    name: A\n  - id: b\n    name: B\n",
+            id="existing_file",
+        ),
+        pytest.param({}, "items:\n  - id: b\n    name: B\n", id="missing_file"),
+    ],
+)
+def test_text_when_appended(
+    make_session: Callable[..., WriteSession], files: dict[str, str], expected: str
+) -> None:
+    """保持した要素を含む内容を返却する（正常系）。"""
+    # 準備
+    session = make_session(files, (ITEMS,))
+    append_element(session, ITEMS, LISTS, {"id": "b", "name": "B"})
+    # 実行
+    exists = session.exists(LISTS)
+    text = session.text(LISTS)
+    # 検証
+    assert exists is True
+    assert text == expected
+    assert session.pending == {LISTS: expected}
+    assert session.appends.has(LISTS) is False

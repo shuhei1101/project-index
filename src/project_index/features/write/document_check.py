@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from ruamel.yaml.comments import CommentedMap
+
+from project_index.features.documents.field_write import set_field
 from project_index.features.write.hints import attach_schema_hints
 from project_index.shared.errors import (
     ValidationFailedError,
@@ -13,11 +16,12 @@ from project_index.shared.hashing import value_hash
 from project_index.shared.narrowing import is_dict, is_list
 from project_index.shared.yaml_io import (
     ItemPath,
+    dump_roundtrip,
     flow_entries_without_value,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
     from project_index.features.documents.types import Document
     from project_index.features.sources.types import (
@@ -26,8 +30,9 @@ if TYPE_CHECKING:
     from project_index.features.validation.markdown import UncheckedKey
     from project_index.features.validation.service import DocumentChecker
     from project_index.features.write.session import WriteSession
-    from project_index.shared.json_types import YamlMapping
+    from project_index.shared.json_types import YamlMapping, YamlObject
 
+from project_index.features.write.record_appends import append_record, next_record_index
 from project_index.features.write.session import new_document
 
 
@@ -47,19 +52,90 @@ def check_and_commit(
     """新しい内容を文書にして検査し、通れば記録する（点検できなかった Markdown のキーも返す）。"""
     documents = session.build(path, text, table, bodies)
     if not documents:
-        raise ValidationFailedError(
-            message="検査に通らない操作があります: 1 件",
-            violations=[Violation(path="$", rule="文書として読み込めません")],
-        )
+        raise _unreadable()
     document = new_document(documents, index, doc_id)
     key = value_hash([path, text, bodies, previous, new, index, doc_id])
+
+    def flow_violations() -> list[Violation]:
+        return _flow_violations(
+            _document_entries(text, _worktree_text(session, path), table, document)
+        )
+
+    unchecked = _checked(
+        session, checker, document, key, flow_violations, new=new, previous=previous
+    )
+    session.bodies.update(bodies or {})
+    session.commit(path, text, table, documents)
+    return document, unchecked
+
+
+def check_and_append(
+    session: WriteSession,
+    checker: DocumentChecker,
+    table: DocumentTable,
+    path: str,
+    element: YamlObject,
+    *,
+    bodies: Mapping[str, str],
+) -> tuple[Document, list[UncheckedKey]]:
+    """`records` の配列へ追加する要素だけを文書にして検査し、通れば保持する（点検できなかった Markdown のキーも返す）。"""
+    if table.records is None:
+        msg = "文書の行に records がありません"
+        raise RuntimeError(msg)
+    index = next_record_index(session, path, table.records)
+    # ファイル全体は読まず、追加する要素 1 件だけの配列を持つ内容にする
+    file_map = CommentedMap()
+    set_field(file_map, table.records, [element])
+    text = dump_roundtrip(file_map)
+    documents = session.build(path, text, table, bodies, first_index=index)
+    if not documents:
+        raise _unreadable()
+    document = documents[0]
+    prefix: ItemPath = (*table.records.split("."), 0)
+
+    def flow_violations() -> list[Violation]:
+        return _flow_violations(_entry_paths(text, prefix, path))
+
+    unchecked = _checked(
+        session,
+        checker,
+        document,
+        value_hash([path, text, bodies, index]),
+        flow_violations,
+        new=True,
+        previous=None,
+    )
+    session.bodies.update(bodies)
+    append_record(session, table.records, element, document)
+    return document, unchecked
+
+
+def _unreadable() -> ValidationFailedError:
+    """内容から文書を作れないときの例外。"""
+    return ValidationFailedError(
+        message="検査に通らない操作があります: 1 件",
+        violations=[Violation(path="$", rule="文書として読み込めません")],
+    )
+
+
+def _checked(
+    session: WriteSession,
+    checker: DocumentChecker,
+    document: Document,
+    key: str,
+    flow_violations: Callable[[], list[Violation]],
+    *,
+    new: bool,
+    previous: YamlMapping | None,
+) -> list[UncheckedKey]:
+    """文書を検査し、違反があれば送出する（点検できなかった Markdown のキーを返す）。"""
     cached = session.check_results.get(key)
     # 同じ入力の検査の結果がある（`atomic` でない適用し直しの周回）: 検査を再び起動しない
     if cached is not None:
         violations, unchecked = list(cached[0]), list(cached[1])
     else:
         violations, unchecked = _check_document(
-            session, checker, table, path, text, document, new=new, previous=previous, key=key
+            session, checker, document, key, flow_violations, new=new, previous=previous
         )
     if violations:
         # スキーマの違反に、違反した項目のスキーマの説明を添える
@@ -70,22 +146,18 @@ def check_and_commit(
         raise ValidationFailedError(
             message=f"検査に通らない操作があります: {len(hinted)} 件", violations=hinted
         )
-    session.bodies.update(bodies or {})
-    session.commit(path, text, table, documents)
-    return document, unchecked
+    return unchecked
 
 
 def _check_document(
     session: WriteSession,
     checker: DocumentChecker,
-    table: DocumentTable,
-    path: str,
-    text: str,
     document: Document,
+    key: str,
+    flow_violations: Callable[[], list[Violation]],
     *,
     new: bool,
     previous: YamlMapping | None,
-    key: str,
 ) -> tuple[list[Violation], list[UncheckedKey]]:
     """文書を検査し、変えた Markdown の値を点検して、結果を作業状態に記録する。"""
     # `input: documents` の行は、操作の適用が全ての操作の後にまとめて実行する
@@ -98,7 +170,7 @@ def _check_document(
             deadline=session.deadline,
             defer_batch=True,
         ),
-        *_flow_violations(text, _worktree_text(session, path), table, document),
+        *flow_violations(),
     ]
     unchecked: list[UncheckedKey] = []
     stopped = False
@@ -121,10 +193,10 @@ def _check_document(
     return violations, unchecked
 
 
-def _flow_violations(
+def _document_entries(
     text: str, original: str | None, table: DocumentTable, document: Document
-) -> list[Violation]:
-    """値の無いフローのエントリを、文書からのパスの違反にする（書き込む前の文字列の分も含める）。"""
+) -> list[ItemPath]:
+    """値の無いフローのエントリを、文書からのパスで返す（書き込む前の文字列の分も含める）。"""
     # `records` の文書: 書き換える要素の配下だけを、要素からのパスで見る
     prefix: ItemPath = ()
     if table.records is not None and document.record_index is not None:
@@ -137,6 +209,11 @@ def _flow_violations(
             for path in _entry_paths(original, prefix, document.path)
             if _has_item(document.data, path)
         ]
+    return paths
+
+
+def _flow_violations(paths: list[ItemPath]) -> list[Violation]:
+    """値の無いフローのエントリのパスを、パスごとに 1 件の違反にする。"""
     return [
         Violation(
             path=_item_path_text(path),

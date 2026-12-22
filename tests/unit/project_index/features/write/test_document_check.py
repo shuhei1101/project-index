@@ -13,12 +13,14 @@ from project_index.features.write import document_check as document_check_module
 from project_index.features.write.document_check import check_and_commit
 from project_index.features.write.session import WriteSession
 from project_index.shared.errors import ValidationFailedError, Violation
+from tests.unit.project_index.features.write.conftest import FILES, ITEMS
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
     from project_index.features.access.types import Target
+    from project_index.features.documents.types import Document
     from project_index.features.sources.types import ServedSource
     from project_index.features.validation.service import DocumentChecker
     from project_index.shared.json_types import YamlObject
@@ -153,3 +155,125 @@ def test_check_and_commit_when_split_flow_key(session: WriteSession) -> None:
     with pytest.raises(ValidationFailedError) as exc_info:
         _check(session, _FakeChecker(), "id: a\nmeta: {a: 1, b}\n")
     assert [violation.path for violation in exc_info.value.violations] == ["meta.b"]
+
+
+LISTS = "lists/index.yaml"
+
+
+def _append(
+    session: WriteSession,
+    checker: _FakeChecker,
+    element: YamlObject,
+    *,
+    table: DocumentTable = ITEMS,
+    path: str = LISTS,
+    bodies: dict[str, str] | None = None,
+) -> tuple[Document, object]:
+    return document_check_module.check_and_append(
+        session, cast("DocumentChecker", checker), table, path, element, bodies=bodies or {}
+    )
+
+
+def _values(document: Document) -> dict[str, object]:
+    """ファイル全体から組み立てた文書と比べる項目。"""
+    return {
+        "id": document.id,
+        "record_index": document.record_index,
+        "data": document.data,
+        "body": document.body,
+        "version": document.version,
+        "metadata": document.metadata,
+    }
+
+
+@pytest.mark.parametrize(
+    ("files", "table", "path", "element", "bodies"),
+    [
+        pytest.param(
+            {LISTS: "items:\n  - id: a\n    name: A\n  - id: b\n    name: B\n"},
+            ITEMS,
+            LISTS,
+            {"id": "c", "name": "C", "tags": ["x", "y"]},
+            {},
+            id="with_id",
+        ),
+        pytest.param(
+            {LISTS: "items:\n  - name: A\n  - name: B\n"},
+            ITEMS,
+            LISTS,
+            {"name": "C"},
+            {},
+            id="without_id",
+        ),
+        pytest.param(
+            {
+                "files/index.yaml": "files:\n  - path: a.md\n  - path: b.md\n",
+                "files/a.md": "A\n",
+                "files/b.md": "B\n",
+            },
+            FILES,
+            "files/index.yaml",
+            {"path": "c.md", "name": "C"},
+            {"files/c.md": "C の本文\n"},
+            id="body_file",
+        ),
+    ],
+)
+def test_check_and_append(
+    make_session: Callable[..., WriteSession],
+    files: dict[str, str],
+    table: DocumentTable,
+    path: str,
+    element: YamlObject,
+    bodies: dict[str, str],
+) -> None:
+    """追加する要素のみを文書にし、ファイル全体から組み立てた文書と同じになる（正常系）。"""
+    # 準備
+    session = make_session(files, (table,))
+    # 実行
+    document, _ = _append(session, _FakeChecker(), element, table=table, path=path, bodies=bodies)
+    # 検証
+    whole = session.build(path, session.text(path), table)
+    assert document.record_index == 2
+    assert _values(document) == _values(whole[2])
+
+
+def test_check_and_append_when_violation(make_session: Callable[..., WriteSession]) -> None:
+    """違反がある要素を保持しない（異常系）。"""
+    # 準備
+    session = make_session({LISTS: "items:\n  - id: a\n    name: A\n"}, (ITEMS,))
+    checker = _FakeChecker([Violation(path="name", rule="NG")])
+    # 実行・検証
+    with pytest.raises(ValidationFailedError, match="検査に通らない操作があります: 1 件"):
+        _append(session, checker, {"id": "b", "name": "B"}, bodies={"lists/b.md": "B\n"})
+    assert list(session.docs) == ["a"]
+    assert session.bodies == {}
+    assert session.appends.has(LISTS) is False
+
+
+def test_check_and_append_when_same_input(make_session: Callable[..., WriteSession]) -> None:
+    """同じ番号の同じ要素の検査の結果を使い回す（正常系）。"""
+    # 準備
+    session = make_session({LISTS: "items:\n  - id: a\n    name: A\n"}, (ITEMS,))
+    checker = _FakeChecker()
+    before = session.snapshot()
+    # 実行
+    first = _append(session, checker, {"id": "b", "name": "B"})
+    session.restore(before)
+    second = _append(session, checker, {"id": "b", "name": "B"})
+    # 検証
+    assert checker.checks == 1
+    assert first == second
+
+
+def test_check_and_append_when_other_element_has_split_flow_key(
+    make_session: Callable[..., WriteSession],
+) -> None:
+    """ほかの要素の分かれたフローのキーは、追加する要素の違反にしない（正常系）。"""
+    # 準備
+    session = make_session({LISTS: "items:\n  - id: a\n    meta: {a: 1, b}\n"}, (ITEMS,))
+    # 実行
+    document, _ = _append(session, _FakeChecker(), {"id": "b", "name": "B"})
+    # 検証
+    assert document.id == "b"
+    assert session.appends.has(LISTS) is True
