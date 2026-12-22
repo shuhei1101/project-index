@@ -55,7 +55,7 @@ tasks:
     note: 全てのツールに共通する記述の MCP-1・MCP-2 への移動
   - process: エージェントフロー・LLM 呼び出し設計
     status: todo
-    note: 登録の手順とメタデータの見直しのエージェントフロー・判定フローチャートの新設と、skill-setup・skill-feedback の取得先
+    note: 登録の手順とメタデータの見直しのエージェントフロー・判定フローチャートの新設と、skill-setup・skill-feedback の取得先。文書を作成する前に、project-index.yaml に flowchart の行を追加する
   - process: 精度評価設計
     status: skipped
     reason: スキルは Claude Code のエージェントで、精度評価の対象ではない（精度評価をするか）
@@ -76,7 +76,7 @@ tasks:
     note: builtin.py（MOD-172）・手順書の変換のスクリプト、削除するページ名かガイドを指す記述（MOD-64・MOD-67・MOD-69・MOD-71・MOD-121・module/index.yaml）、フォルダ構成・開発コマンド・テスト実行方法・外部ライブラリ（LIB-4・LIB-7）
   - process: ドキュメント修正
     status: todo
-    note: 手順書・目次・README.md・CLAUDE.md。配信の設定（project-index.yaml）・files.yaml・スキルは実装の工程で修正する
+    note: 手順書・目次・README.md・CLAUDE.md。手順書を作成する前に、project-index.yaml に guide の行と docs/guide/*/index.yaml の目次の範囲を追加する。変換・nav・docs_folder の行の削除と、files.yaml・スキルは実装の工程で修正する
   - process: 単体テスト作成
     status: todo
     note: builtin.py・手順書の変換・mdmark_ref の既定値の一致
