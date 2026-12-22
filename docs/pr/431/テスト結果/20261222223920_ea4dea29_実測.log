@@ -1,0 +1,72 @@
+# 照合の方法ごとの CPU 時間（time.process_time、ai-monitor の develop のワークツリー、試作）
+$ PYTHONPATH=src .venv/bin/python bench.py
+--- bench.py
+import functools,glob,re,time
+from pathlib import Path,PurePosixPath
+from project_index.shared.yaml_io import load_yaml
+from project_index.features.sources.types import DocumentTable
+from project_index.features.documents.indexable import walk_files
+R=Path("/home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop")
+d=load_yaml((R/"project-index.yaml").read_text())["documents"]
+T=[DocumentTable(id=x["id"],paths=x.get("paths",[]),exclude=x.get("exclude",[])) for x in d if not x.get("sqlite")]
+F=list(walk_files(R)); print(len(F),len(T))
+def norm(p):
+    q=PurePosixPath(p); return str(q) if q.parts else ""
+def comp(ps):
+    s=[glob.translate(norm(p),recursive=True,include_hidden=True,seps="/") for p in ps]
+    return re.compile("|".join(f"(?:{i})" for i in s)) if s else None
+@functools.lru_cache(maxsize=1024)
+def matcher(paths,exclude):
+    return comp(paths),comp([e for e in exclude if "/" in e]),comp([e for e in exclude if "/" not in e])
+def ok(m,p):
+    a,b,c=m
+    return a is not None and a.match(p) is not None and not(b is not None and b.match(p)) and not(c is not None and c.match(p.rpartition("/")[2]))
+def run(n,f):
+    t=time.process_time(); r=f(); print(n,round(time.process_time()-t,3)); return r
+old=run("old",lambda:[[p for p in F if t.matches(p)] for t in T])
+a=run("a: per call lru+normalize",lambda:[[p for p in F if ok(matcher(tuple(t.paths),tuple(t.exclude)),norm(p))] for t in T])
+b=run("b: matcher once, normalize each",lambda:[[p for p in F if ok(m,norm(p))] for t in T for m in [matcher(tuple(t.paths),tuple(t.exclude))]])
+matcher.cache_clear()
+c=run("c: matcher once, no normalize (cold)",lambda:[[p for p in F if ok(m,p)] for t in T for m in [matcher(tuple(t.paths),tuple(t.exclude))]])
+c2=run("c warm",lambda:[[p for p in F if ok(m,p)] for t in T for m in [matcher(tuple(t.paths),tuple(t.exclude))]])
+def shared():
+    k={}
+    for p in F: k[p]=tuple(i for i,t in enumerate(T) if False)
+    return k
+memo={p:tuple(i for i,r in enumerate(c) if p in s[i]) for s in [[set(r) for r in c]] for p in F}
+def look():
+    out=[[] for _ in T]
+    for p in F:
+        for i in memo[p]: out[i].append(p)
+    return out
+e=run("shared lookup (2nd worktree)",look)
+print(old==a==b==c==e, all(p==norm(p) for p in F))
+--- 出力
+ 22:39:20 up 1 day, 23:37,  0 user,  load average: 10.00, 13.96, 17.30
+18171 48
+old 3.829
+a: per call lru+normalize 1.996
+b: matcher once, normalize each 1.734
+c: matcher once, no normalize (cold) 0.071
+c warm 0.087
+shared lookup (2nd worktree) 0.001
+True True
+
+# 端末の設定の配信元の行の定義の数
+--- rows.py
+from pathlib import Path
+from project_index.shared.yaml_io import load_yaml
+s=load_yaml((Path.home()/".config/project-index/settings.yaml").read_text())
+rows=pats=n=probe=0;K=set()
+for x in s["sources"]:
+    for c in x.get("config") or []:
+        f=Path(c).expanduser()
+        if not f.exists(): print("missing"); continue
+        n+=1
+        for d in load_yaml(f.read_text()).get("documents",[]):
+            if d.get("sqlite"): continue
+            rows+=1; p=tuple(d.get("paths",[])); e=tuple(d.get("exclude",[]))
+            K.add((p,e)); K.update(((q,),e) for q in p); pats+=len(p)+len(e); probe+=len(p)
+print("configs",n,"rows",rows,"distinct incl. check_project single patterns",len(K),"patterns",pats)
+--- 出力
+configs 31 rows 615 distinct incl. check_project single patterns 240 patterns 1320

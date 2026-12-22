@@ -214,6 +214,8 @@ items:
     summary: 設定の YAML の読み込みと配信元の組み立て。
   - page: MOD-71.py.yaml
     summary: 配信元の設定・文書の行・スクリプト・配信中の配信元の型。
+  - page: MOD-431-1.py.yaml
+    summary: 文書の行の `paths`・`exclude` とファイルのパスの照合。
   - page: MOD-72.py.yaml
     summary: スキーマで Markdown と宣言したキーのうち操作で変えた値を mdmark の点検に通し、描画時の書き方の警告を違反にする。
   - page: MOD-73.py.yaml

@@ -224,3 +224,4 @@ tags:
   - name: action:検索
   - name: action:絞り込み
   - name: topic:フィルター
+  - name: action:照合
