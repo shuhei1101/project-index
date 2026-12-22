@@ -286,8 +286,8 @@ flows:
         C->>T: session_id・paths（文書 1・文書 2）
         T->>T: 文書 1 の判定を始める
         C->>T: 接続を閉じる
-        C->>C: 合図を出す
         T->>T: 切断を検知し、文書 2 を判定せず、通知済みに追加しない
+        C->>C: 合図を出す
         C->>T: 同じ session_id・paths（文書 1）
         T-->>C: notices（update_row）・additional_context
       ```
