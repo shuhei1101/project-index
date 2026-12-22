@@ -124,7 +124,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/design/data.schema.yaml
-      ref: design-schemas/v9.2.0
+      ref: design-schemas/v14.2.0
     metadata:
       name: title
       description: lead

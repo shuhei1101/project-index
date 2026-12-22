@@ -1,6 +1,6 @@
 id: DATA-422-3
 visibility: internal
-title: 'データ: 本文'
+title: '解析結果の本文'
 lead: 文書の本文を内容ごとに 1 件のみ持つデータを定め、本文の保存と、検索の本文の照合に使用する値を変えるときに参照する。
 datastore: SQLite
 fields:
@@ -58,6 +58,13 @@ usage:
       - text
       - match_text
       - last_used_at
+  - interface: IF-5
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
   - interface: IF-6
     access: write
     fields:
@@ -66,6 +73,34 @@ usage:
       - match_text
       - last_used_at
   - interface: IF-7
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-9
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-12
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-13
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-14
     access: write
     fields:
       - readable
@@ -94,6 +129,34 @@ usage:
       - match_text
       - last_used_at
   - interface: IF-28
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-31
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-32
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-33
+    access: write
+    fields:
+      - readable
+      - text
+      - match_text
+      - last_used_at
+  - interface: IF-38
     access: write
     fields:
       - readable

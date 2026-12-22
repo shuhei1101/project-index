@@ -1,6 +1,6 @@
 id: DATA-422-4
 visibility: internal
-title: 'データ: スキーマの検査結果'
+title: 'スキーマの検査結果'
 lead: 配信元のスキーマ自体が JSON Schema として正しいかを検査した結果を定め、起動時の検査で再利用する値を変えるときに参照する。
 datastore: SQLite
 fields:
@@ -26,7 +26,37 @@ lifecycle:
     retention: 容量の上限を超えるまで
     deletion: 物理削除。容量の上限を超えたら、最終使用日時が早いものから削除する
 usage:
-  - interface: IF-15
+  - interface: IF-1
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-2
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-3
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-4
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-5
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-6
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-7
     access: write
     fields:
       - violation
@@ -37,6 +67,41 @@ usage:
       - violation
       - last_used_at
   - interface: IF-12
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-13
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-14
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-15
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-31
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-32
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-33
+    access: write
+    fields:
+      - violation
+      - last_used_at
+  - interface: IF-38
     access: write
     fields:
       - violation

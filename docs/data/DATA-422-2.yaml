@@ -1,6 +1,6 @@
 id: DATA-422-2
 visibility: internal
-title: 'データ: 文書の解析結果'
+title: '文書の解析結果'
 lead: ファイル 1 つか管理用の YAML の要素 1 つから作る文書 1 件の、本文を除く値を定め、文書の項目の保存と検索の照合に使用する値を変えるときに参照する。
 datastore: SQLite
 fields:
@@ -25,7 +25,7 @@ fields:
     title: 文書の値のハッシュ
     type: string
     required: true
-    description: 1 ファイル 1 文書の種類は、ファイルの内容の SHA。`records` の種類は、要素の値のハッシュ。要素の番号と、ほかの要素の内容は含めない
+    description: 1 ファイル 1 文書の種類は、ファイルの内容の SHA。`records` の種類は、要素の値の SHA-256 の全ての桁。求め方は補足の「文書の値のハッシュの求め方」のとおり
     unique: '`source_id`・`path`・`table_hash` の組の中'
   - key: document_id
     title: 文書の ID
@@ -42,7 +42,7 @@ fields:
     title: 共通のメタデータ
     type: object
     required: true
-    description: '`table_hash` の行の `metadata` の対応で決めた、共通のキーの値'
+    description: '`table_hash` の行の `metadata` の対応で決めた、共通のキーの値。`name` に対応する項目が無い文書は名前を持たず、取得の時点で決める（補足の「名前とパス」のとおり）'
   - key: body_path
     title: 本文のファイルのパス
     type: string
@@ -126,6 +126,15 @@ usage:
       - versions[]
       - match_text
       - last_used_at
+  - interface: IF-5
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
   - interface: IF-6
     access: write
     fields:
@@ -136,6 +145,42 @@ usage:
       - match_text
       - last_used_at
   - interface: IF-7
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-9
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-12
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-13
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-14
     access: write
     fields:
       - document_id
@@ -180,6 +225,42 @@ usage:
       - versions[]
       - match_text
       - last_used_at
+  - interface: IF-31
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-32
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-33
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
+  - interface: IF-38
+    access: write
+    fields:
+      - document_id
+      - data
+      - metadata
+      - versions[]
+      - match_text
+      - last_used_at
 refs:
   - to: DATA-422-1
     type: references
@@ -195,8 +276,28 @@ refs:
 notes:
   本文を分ける理由: 本文のファイルのみの変更で、管理用の YAML を再び解析せず、値と照合用の文字列も保存し直さないため。
   名前とパス: |-
-    共通のキー `name` を持たない文書の名前は、ファイルか本文のファイルのパスから決まる。
+    共通のキー `name` に対応する項目が無い文書の名前は、取得の時点で次のとおりに決める。
+
+    | 文書 | 名前 |
+    | --- | --- |
+    | 1 ファイル 1 文書 | ファイルの名前から拡張子を除いた値 |
+    | 本文のファイルを持つ `records` の要素 | 本文のファイルの名前から拡張子を除いた値 |
+    | 本文のファイルを持たない `records` の要素 | 文書の ID。ID に対応する項目も無い場合は、要素の番号で変わる |
+
     パスを鍵に含めるため、改名したファイルの文書は別の結果になる。
+  文書の値のハッシュの求め方: |-
+    要素の値か要素を書き出した YAML が異なる場合は、必ず別のハッシュにする。
+    このため、次の違いを区別する。
+
+    | 区別する違い | 例 |
+    | --- | --- |
+    | 値の型 | `a: 2026-01-02` と `a: '2026-01-02'` |
+    | キーの順 | `a: 1`・`b: 2` の順と `b: 2`・`a: 1` の順 |
+    | キーの型 | `1: x` と `'1': x` |
+    | アンカーによる値の共有 | `a: &x [1]`・`b: *x` と `a: [1]`・`b: [1]` |
+
+    要素の番号と、ほかの要素の内容は含めない。
+    バージョン（`versions[].version`）は、上の違いを区別せず桁を切り詰めた別の値のため、鍵に使用しない。
 tags:
   - name: topic:文書
     main: true

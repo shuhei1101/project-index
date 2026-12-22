@@ -1,6 +1,6 @@
 id: DATA-422-1
 visibility: internal
-title: 'データ: ファイルの解析結果'
+title: 'ファイルの解析結果'
 lead: 配信元のファイル 1 つを解析し、どの文書を持つかを表すデータを定め、解析結果の保存先に保存する項目・鍵・削除の方針を変えるときに参照する。
 datastore: SQLite
 fields:
@@ -104,6 +104,12 @@ usage:
       - entries[]
       - problems[]
       - last_used_at
+  - interface: IF-5
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
   - interface: IF-6
     access: write
     fields:
@@ -111,6 +117,30 @@ usage:
       - problems[]
       - last_used_at
   - interface: IF-7
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-9
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-12
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-13
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-14
     access: write
     fields:
       - entries[]
@@ -140,6 +170,30 @@ usage:
       - entries[]
       - problems[]
       - last_used_at
+  - interface: IF-31
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-32
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-33
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
+  - interface: IF-38
+    access: write
+    fields:
+      - entries[]
+      - problems[]
+      - last_used_at
 refs:
   - to: SC-4
     item: scenarios[正常シナリオ（前回の起動で保存した解析結果を再利用する）]
@@ -151,12 +205,15 @@ refs:
     when: 削除の方針を変えるときに、容量の上限の扱いを確認する。
 notes:
   保存先のファイル: |-
-    - 『ファイルの解析結果』『[文書の解析結果](id:DATA-422-2)』『[本文](id:DATA-422-3)』『[スキーマの検査結果](id:DATA-422-4)』を、状態のフォルダの `parse-store.sqlite3` 1 つに保存する
+    - 『ファイルの解析結果』『[文書の解析結果](id:DATA-422-2)』『[解析結果の本文](id:DATA-422-3)』『[スキーマの検査結果](id:DATA-422-4)』を、状態のフォルダの `parse-store.sqlite3` 1 つに保存する
     - 原本は配信元のファイルのため、いつ削除しても再作成できる。移し替えの処理は持たない
   形式の番号: |-
-    保存先は、形式の番号と、文字の正規化に使用する Unicode のデータのバージョンを 1 組持つ。
-    どちらかがサーバーの値と違う場合は、保存先を削除して再作成する。
-    形式の番号は、保存する項目か、解析・正規化の処理の結果が変わる変更で増やす。
+    保存先は、次の 3 つの値を 1 組持つ。
+    どれかがサーバーの値と違う場合は、保存先を削除して再作成する。
+
+    - 形式の番号。保存する項目か、解析・正規化の処理の結果が変わる変更で増やす
+    - 文字の正規化に使用する Unicode のデータのバージョン
+    - YAML の解析に使用する ruamel.yaml と ruamel.yaml.clib のバージョン
   日時の扱い: ファイルの日時は commit とワークツリーで変わるため保存せず、取得の時点で付ける。
   指す先が無い場合: |-
     4 つのデータは別々に削除されるため、指す先が無い場合がある。
