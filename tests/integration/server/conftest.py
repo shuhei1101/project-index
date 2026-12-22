@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 
 from project_index import main as main_module
 from project_index.features.history import snapshot as snapshot_module
+from project_index.features.post_write.judge_pool import JUDGE_PROCESSES
 from project_index.features.settings.query import load_terminal_config
 from project_index.features.sources import registry as registry_module
 from project_index.features.sources import reload_rows as reload_rows_module
@@ -909,6 +910,56 @@ def serve_in_thread() -> Iterator[Callable[[FastAPI, int], None]]:
     for server, thread in servers:
         server.should_exit = True
         thread.join(timeout=LOADING_WAIT_SEC)
+
+
+# 判定の子プロセスの起動・終了を待つ上限
+JUDGE_WAIT_SEC = 30
+JUDGE_MODULE = b"project_index.features.post_write.judge_worker"
+
+
+def wait_for(condition: Callable[[], bool], message: str) -> None:
+    """条件が真になるまで待つ（上限を超えたら AssertionError）。"""
+    deadline = time.monotonic() + JUDGE_WAIT_SEC
+    while not condition():
+        assert time.monotonic() < deadline, message
+        time.sleep(0.02)
+
+
+def _runs_judge(pid: int) -> bool:
+    """プロセスが、終了していない判定の子プロセスか（終了したプロセスのコマンドラインは空になる）。"""
+    try:
+        return JUDGE_MODULE in Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        return False
+
+
+def _parent_of(pid: int) -> int | None:
+    """親のプロセスの ID を返す。プロセスが無ければ `None`。"""
+    try:
+        lines = Path(f"/proc/{pid}/status").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    return next(int(line.split()[1]) for line in lines if line.startswith("PPid:"))
+
+
+def started_judges(parent: int) -> list[int]:
+    """`parent` が起動した判定の子プロセスが決まった数になるまで待ち、その ID を返す。"""
+    found: list[int] = []
+
+    def ready() -> bool:
+        pids = [int(path.name) for path in Path("/proc").iterdir() if path.name.isdigit()]
+        found[:] = [pid for pid in pids if _runs_judge(pid) and _parent_of(pid) == parent]
+        return len(found) == JUDGE_PROCESSES
+
+    wait_for(ready, "判定の子プロセスが起動しなかった")
+    return found
+
+
+def wait_judges_gone(pids: list[int]) -> None:
+    """判定の子プロセスが全て終了するまで待つ。"""
+    wait_for(
+        lambda: not any(_runs_judge(pid) for pid in pids), f"判定の子プロセスが残っている: {pids}"
+    )
 
 
 @pytest.fixture

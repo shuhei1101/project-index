@@ -159,7 +159,7 @@ def test_normal_when_query_failed(
     run_hook: Callable[..., HookRun],
     context_server: Callable[..., AbstractContextManager[ContextServer]],
 ) -> None:
-    """サーバーが返らなければ、何も出力せずに終了コード 0 で戻る（正常系）。"""
+    """サーバーが返らなければ、接続を閉じ、何も出力せずに終了コード 0 で戻る（正常系）。"""
     # 準備
     event, _ = _edit_event(tmp_path)
     hooks_dir = _hooks_with_notice_timeout(tmp_path, 1)
@@ -170,10 +170,12 @@ def test_normal_when_query_failed(
             "post_tool_use", event, {"PROJECT_INDEX_PORT": str(server.port)}, hooks_dir=hooks_dir
         )
         elapsed = time.monotonic() - started
+        disconnected = server.disconnected.wait(timeout=2)
     # 検証
     assert result.code == 0
     assert result.stdout == ""
     assert elapsed < 2
+    assert disconnected
 
 
 def test_normal_when_input_unparsable(run_hook: Callable[..., HookRun]) -> None:

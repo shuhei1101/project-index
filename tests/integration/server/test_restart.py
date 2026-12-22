@@ -12,6 +12,7 @@ import httpx
 from project_index.shared.narrowing import as_yaml_list, as_yaml_object
 from project_index.shared.runtime import DOCS_WORKERS
 from tests.conftest import dig
+from tests.integration.server.conftest import started_judges, wait_judges_gone
 
 if TYPE_CHECKING:
     import subprocess
@@ -86,6 +87,7 @@ def test_normal(
     process = start_serve(settings, port)
     wait_until_serving(process, port)
     started = started_count(state_dir)
+    judges = started_judges(process.pid)
     # 実行（/mcp の接続を張ったまま restart を呼ぶ）
     with httpx.Client(timeout=15) as client:
         client.post(f"http://127.0.0.1:{port}/mcp/", headers=MCP_HEADERS, json=INITIALIZE)
@@ -108,6 +110,8 @@ def test_normal(
     assert sources["sample"]["status"] == "serving"
     assert started_count(state_dir) == started + 1
     assert reopened.status_code == 200
+    # 再起動の前の判定の子プロセスが残っていない
+    wait_judges_gone(judges)
 
 
 def test_error_when_restart_in_progress(
