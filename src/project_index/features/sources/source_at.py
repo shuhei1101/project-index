@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import threading
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -17,7 +18,7 @@ from project_index.shared.errors import ValidationFailedError
 if TYPE_CHECKING:
     from project_index.features.sources.types import ExclusionCheck
 
-__all__ = ["load_source_at"]
+__all__ = ["load_source_at", "prune_source_at", "source_at_counts"]
 
 
 @dataclass(frozen=True)
@@ -135,3 +136,19 @@ def load_source_at(
     with _SOURCE_AT_LOCK:
         _SOURCE_AT_CACHE[(source.id, root)] = entry
     return served
+
+
+def prune_source_at() -> None:
+    """フォルダが無くなった作業場所の配信元を、キャッシュから捨てる。"""
+    with _SOURCE_AT_LOCK:
+        roots = {root for _, root in _SOURCE_AT_CACHE}
+    missing = {root for root in roots if not root.is_dir()}
+    with _SOURCE_AT_LOCK:
+        for key in [key for key in _SOURCE_AT_CACHE if key[1] in missing]:
+            del _SOURCE_AT_CACHE[key]
+
+
+def source_at_counts() -> dict[str, int]:
+    """キャッシュしている作業場所の配信元の数を、配信元ごとに返却する。"""
+    with _SOURCE_AT_LOCK:
+        return dict(Counter(source_id for source_id, _ in _SOURCE_AT_CACHE))

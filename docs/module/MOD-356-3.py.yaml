@@ -28,7 +28,7 @@ classes:
         description: |-
           (`repo_root`, 配信元の ID, ファイルの `repo_root` からの相対パス, 文書の行の ID, 文書の行の定義のハッシュ) → (ファイルの blob の SHA, 文書が指す本文のファイルの (パス, blob の SHA) のパスの順の並び, ファイルと本文のファイルの (パス, 日時) の並び, 文書, 理由)。
           `ref` を持つ読む場所が使い、commit をまたいで、blob と日時の変わらないファイルの読み込みを使い回す。
-          中身は commit の blob と文書の行の定義で決まり古くならないので、`clear` では空にしない。
+          中身は commit の blob と文書の行の定義で決まり古くならないので、`clear` では空にしない（大きさの上限を超えたら `drop_unit` で破棄する）。
           文書の行の定義のハッシュは `DocumentTable` の全ての項目の `repr` の SHA-256 で、`paths`・`metadata` などが変われば別のキーになる
       - name: _trees
         title: commit のファイルの blob のキャッシュ
@@ -45,6 +45,16 @@ classes:
         type: dict[tuple[Path, str, str, str], list[str]]
         access: 内部 (_)
         description: (`repo_root`, 配信元の ID, 解いた commit, 文書の行の定義のハッシュ) → 『ファイルの収集』の結果。commit の中身と行の定義で決まり古くならないので `clear` では空にしない。`_trees` から捨てた (`repo_root`, commit) の要素も一緒に捨て、`TREE_KEEP` 件の commit の分に抑える
+      - name: ledger
+        title: キャッシュの台帳
+        type: CacheLedger
+        access: 公開
+        description: 初期化の引数 `ledger` で受け取る（文書のストアの [キャッシュの台帳](id:MOD-405-1#classes[CacheLedger])）
+      - name: _keys_by_group
+        title: 配信元ごとのキー
+        type: dict[tuple[Path, str], set[tuple[Path, str, str, str, str]]]
+        access: 内部 (_)
+        description: (`repo_root`, 配信元の ID) → `_revision_files` のキー。`_revision_files` へ入れる・捨てる際に一緒に更新し、配信元のキーのみをたどる
     methods:
       - name: blob_reader
         title: blob の読み取り
@@ -153,9 +163,9 @@ classes:
           2. 行の『ファイルの収集』の結果を `_collected` に (`repo_root`, 配信元の ID, `commit`, 行の定義のハッシュ) で持ち、当たれば集め直さない（書き出しを読むときも同じ）。`partial` が `True` の場合は `files` から『ファイルの収集』で集め、`_collected` を参照せず保持もしない
           3. 集めたファイルごとに `gate.each` の中で照合して読む
              - `_revision_files` の blob の SHA が同じで、理由に `missing_body_file` が無く、本文のファイルの (パス, blob の SHA) と、ファイルと本文のファイルの日時（`dates`）も同じならキャッシュした結果を使う
-             - それ以外は『ファイルの読み込み』で読んで `_revision_files` を置き換える。blob の SHA が無いファイルは読まない
+             - それ以外は『ファイルの読み込み』で読み、`_lock` の中で `ledger.hold` に `revision` の単位と読んだ文書を指定し、返却された文書を結果にして `_revision_files`・`_keys_by_group` を置き換える。前の結果の文書は、置き換えた後に `ledger.release` で解放する。blob の SHA が無いファイルは読まない
              - `reader` がある場合（書き出さずに読む）、『ファイルの読み込み』の代わりに、ファイルの blob の内容を `reader` の『blobの文字列』で読み、『文字列からの文書の組み立て』（`root` は `source.root`）で文書にする。本文のファイルは、同じ commit の `_trees` の blob を同じ読み取りで読む関数（`read_body`）で読む。UTF-8 で読めないファイルは、『ファイルの読み込み』と同じく `unreadable` の理由にする
-          4. `partial` が `False` の場合のみ、`_revision_files` のキーのうち `repo_root`・配信元の ID・行の ID が同じで、今回の commit のファイルに当たらないもの、または行の定義のハッシュが違うものを削除する（`_revision_files` を今の commit と行の定義のファイルの数に抑える）
+          4. `partial` が `False` の場合のみ、`_revision_files` のキーのうち `repo_root`・配信元の ID・行の ID が同じで、今回の commit のファイルに当たらないもの、または行の定義のハッシュが違うものを削除し、その文書を `ledger.release` で解放する（たどるのは `_keys_by_group` の配信元のキーのみ）（`_revision_files` を今の commit と行の定義のファイルの数に抑える）
       - name: file_text
         title: リビジョンのファイルの文字列
         summary: commit のファイルの内容を、書き出さずに blob から UTF-8 の文字列で返却する
@@ -217,6 +227,28 @@ classes:
         process: |-
           1. `commit` のファイルの blob の SHA を `_trees` から `path` で引く（無ければ `commit_files` と同じく起動してキャッシュする）。無ければ `None` を返却する
           2. `blob_reader(repo_root)` の『blobの文字列』で読んだ結果を返却する
+      - name: drop_unit
+        title: 単位の破棄
+        summary: 1 つの配信元のリビジョンのファイルの結果を全て捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 破棄する単位
+        returns:
+          type: int
+          description: 合計から減ったバイト数
+        process: |-
+          1. `_lock` の中で、`_keys_by_group` の (`unit.root`, `unit.source`) のキーを `_revision_files` から除き、文書を `ledger.release` で解放する
+
+          `_trees`・`_collected`・`_blob_readers` は残す（文書を保持せず、件数の上限を持つ）
+
+          台帳が返却したバイト数の和を返却する
 constants:
   - name: TREE_KEEP
     title: キャッシュする commit の blob の数
@@ -235,6 +267,7 @@ notes:
     | `load_table` の `partial`（一部のファイルの読み込み） | 絞り込み・files・候補 | `load_table` の `files`（収集の結果を commit ごとに保持するため、一部のファイルを指定すると保持した収集の結果が欠ける） | 既存を広げる（一部のファイルを指定した場合は収集の結果を保持しない引数を追加する。commit の全てのファイルへパスを照合しないよう、候補のみを `files` で指定する） |
     | `file_text`（書き出さずに commit のファイルの文字列を返却する） | blob・read_text・本文のファイル・_file_text | `_body_reader`（本文のファイルを同じ commit の blob から読む関数を返却する内部の関数）・[blob の読み取り](id:MOD-171-1)（blob の SHA から読む）・読み取り API の `_file_text`（読むフォルダのファイルを読む） | 既存を広げる（`_body_reader` と同じ読み方を、パスで引く公開のメソッドにする） |
     | `repo_text`（`repo_root` からのパスで引くファイルの文字列） | repo_text・file_text・read・blob | `file_text`（配信元の直下からのパスで引く） | 既存を広げる（種類のスキーマの `$ref` は `repo_root` からのパスで配信元の直下の外も指すため、`file_text` の読み方を `repo_root` からのパスで引くメソッドに分け、`file_text` はそれを呼ぶ） |
+    | `drop_unit`（配信元ごとの破棄） | 破棄・drop・discard | `_discard_revisions`（今回の commit に無いファイルを捨てる） | 新規作成する（配信元の全ての結果を捨てる処理が無い） |
   単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
 visibility: internal
 tags:

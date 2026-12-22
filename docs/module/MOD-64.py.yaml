@@ -113,7 +113,7 @@ functions:
         summary: 既定値を埋める
         condition: '`version`・`clone` と `sources` 1 行（`config` は文字列）だけの設定'
         mock: なし（一時フォルダ）
-        expected: '`port` が 8786、`bind` が `127.0.0.1`、`sources[0].config` が配列、`log_dir` が `{state_dir}/logs`、`snapshot_max_gb` が 10、`snapshot_retention_days` が 7、`snapshot_keep` が 20'
+        expected: '`port` が 8786、`bind` が `127.0.0.1`、`sources[0].config` が配列、`log_dir` が `{state_dir}/logs`、`snapshot_max_gb` が 10、`snapshot_retention_days` が 7、`snapshot_keep` が 20、`cache_max_gb` が 2'
       - name: test_load_terminal_config_when_state_dir_env_set
         case: 正常
         summary: 状態の置き場を環境変数で決める
@@ -186,6 +186,19 @@ functions:
         condition: '`snapshot_max_gb: 2.5`・`snapshot_retention_days: 3`・`snapshot_keep: 5` を持つ設定'
         mock: なし（一時フォルダ）
         expected: '`snapshot_max_gb` が 2.5、`snapshot_retention_days` が 3、`snapshot_keep` が 5。`unknown_keys` にこの 3 つを含まない'
+      - name: test_load_terminal_config_when_cache_limit_set
+        case: 正常
+        summary: キャッシュのメモリの上限を読み込む
+        condition: '`cache_max_gb: 0.5` を持つ設定'
+        mock: なし（一時フォルダ）
+        expected: '`cache_max_gb` が 0.5。`unknown_keys` に `cache_max_gb` を含まない'
+      - name: test_load_terminal_config_when_cache_limit_invalid
+        case: 異常
+        summary: 0 以下のキャッシュのメモリの上限を断る
+        condition: '`cache_max_gb: 0` を持つ設定'
+        mock: なし（一時フォルダ）
+        expected: '`TerminalConfigInvalidError` の違反のパスが `cache_max_gb`'
+        exception: '`cache_max_gb` が範囲外'
   - name: validate_terminal_config
     title: 端末の設定の検証
     kind: 関数

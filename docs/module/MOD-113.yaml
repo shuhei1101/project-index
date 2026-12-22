@@ -7,6 +7,7 @@ tags:
     main: true
   - name: topic:キャッシュ
   - name: action:読み込み
+  - name: topic:メモリ
 diagrams:
   - name: 全体
     diagram: |-
@@ -86,6 +87,7 @@ notes:
   受け持つこと: |-
     `records` の要素も 1 件の文書にする。
     読んだ文書はファイルの更新日時と大きさでキャッシュし、変わったファイルだけを再読み込みする。
+    キャッシュの大きさの合計が端末の設定の上限を超えたら、最も前に使用したワークツリー・リビジョン・日時・SQLite の表の行から破棄する。
   ファイルの分け方: |-
     <!-- table: {"kind": "data"} -->
 
@@ -110,6 +112,9 @@ notes:
     | [sqlite_documents.py](id:MOD-356-7) | SQLite の表の行の文書の読み込みと、ファイルの行の結果へのつなぎ |
     | [schema_cache.py](id:MOD-356-8) | 種類のスキーマのキャッシュ |
     | [dates_cache.py](id:MOD-356-9) | Git の配信元のファイルの日時のキャッシュ |
+    | [document_caches.py](id:MOD-405-4) | 文書のストアの全てのキャッシュのまとめ・単位の破棄・内訳の集計 |
+    | [cache_ledger.py](id:MOD-405-1) | 文書のキャッシュが保持している文書の共有・大きさの見積もり・使用した順の台帳 |
+    | [cache_budget.py](id:MOD-405-2) | キャッシュのメモリの上限の判定・破棄・補正 |
     | [types.py](id:MOD-30) | 文書・読み込みの誤りと結果・同期のずれ・エイリアスの型 |
     | [sqlite_rows.py](id:MOD-237) | SQLite の表の行の読み取り専用の読み込みとキャッシュ、表と列の確認 |
     | [common_keys.py](id:MOD-354-1) | 共通のキーの値が宣言した型に合うかの判定と、型に合わない共通のキーの同期のずれの行 |

@@ -150,6 +150,50 @@ data_models:
         title: 経過秒
         type: float
         description: 要求を受けてからの秒数
+  - name: CacheUsageRow
+    title: キャッシュの内訳の行
+    container: project_index/shared/runtime.py
+    usecase: 共通
+    role: 値
+    summary: 種類と配信元ごとの、保持している要素の数と大きさ
+    description: '`@dataclass(frozen=True, slots=True)`'
+    properties:
+      - name: kind
+        title: 種類
+        type: str
+        description: '`worktree`・`revision`・`dates`・`sqlite`・`source_config`・`schema`'
+      - name: source
+        title: 配信元
+        type: str | None
+        description: 配信元の ID。配信元に分けられない要素は `None`
+      - name: entries
+        title: 要素の数
+        type: int
+        description: 保持している要素の数
+      - name: mb
+        title: 大きさ
+        type: float | None
+        description: 大きさの見積もり（MB）。大きさの上限の対象でない種類は `None`
+  - name: CacheUsage
+    title: キャッシュの内訳
+    container: project_index/shared/runtime.py
+    usecase: 共通
+    role: 値
+    summary: 稼働中の記録に出力する、キャッシュの大きさの合計・上限・内訳
+    description: 文書のストアの [キャッシュの内訳](id:MOD-405-4#classes[DocumentCaches].methods[usage]) が作る。`@dataclass(frozen=True, slots=True)`
+    properties:
+      - name: total_mb
+        title: 合計
+        type: float
+        description: 大きさの見積もりの合計（MB）
+      - name: limit_mb
+        title: 上限
+        type: float
+        description: 補正した上限（MB）
+      - name: rows
+        title: 内訳
+        type: list[CacheUsageRow]
+        description: 種類と配信元ごとの行
 classes:
   - name: ExecutionSlots
     title: 実行スロット
@@ -404,8 +448,8 @@ functions:
       type: int | None
       description: RSS（MB）。読めなければ `None`
     process: |-
-      1. `/proc/self/statm` の 2 つ目の値（ページ数）× `os.sysconf("SC_PAGE_SIZE")` を MB にして返す
-      2. ファイルが無いか読めない（`OSError`・`ValueError`）場合、`None` を返す
+      1. 共通の [RSS のバイト数](id:MOD-405-3#functions[read_rss_bytes]) を MB にして返す
+      2. `None` の場合、`None` を返す
     unit_tests:
       - name: test_read_rss_mb
         case: 正常
@@ -418,7 +462,7 @@ functions:
     kind: 関数
     container: project_index/shared/runtime.py
     usecase: 共通
-    summary: 実行中・待ち中の数と RSS を、間隔ごとに INFO の 1 行でログに残し続ける（`async`）
+    summary: 実行中・待ち中の数・RSS・キャッシュの内訳を、間隔ごとに INFO の 1 行でログに残し続ける（`async`）
     scope: public
     thread_safe: true
     side_effects: ログに書く
@@ -429,6 +473,12 @@ functions:
         required: true
         passing: positional
         description: 数を読む実行スロット
+      - name: read_cache
+        title: キャッシュの内訳
+        type: Callable[[], CacheUsage]
+        required: true
+        passing: keyword
+        description: 記録のたびに呼ぶ、キャッシュの内訳を返却する関数（lifespan が文書のストアの `caches.usage` を呼ぶ関数を指定する）
       - name: interval
         title: 間隔
         type: float
@@ -448,15 +498,15 @@ functions:
       description: 取り消されるまで戻らない
     process: |-
       1. `interval` 秒待つ（`asyncio.sleep`）
-      2. `slots.counts()` と `read_rss()` を読み、`[info]` 稼働中の記録（実行中・待ち中・RSS）を書く
+      2. `slots.counts()`・`read_rss()`・`read_cache()` を読み、`[info]` 稼働中の記録（実行中・待ち中・RSS・キャッシュの合計・補正した上限。大きさは小数 2 桁。`extra` の `cache` に、内訳の行を `{kind, source, entries, mb}` にした並び）を書く
       3. 手順 1 へ戻る。`CancelledError` はそのまま伝える（lifespan の終わりで取り消す）
     unit_tests:
       - name: test_record_periodically
         case: 正常
         summary: 間隔ごとに 1 行
-        condition: '`interval=0.01`・RSS を 100 で返す偽物で動かし、3 行書かれた後に取り消す'
-        mock: RSS の読み取り（偽物）
-        expected: INFO の行に実行中・待ち中・`100` が入る。取り消しで `CancelledError` が伝わる
+        condition: '`interval=0.01`・RSS を 100・キャッシュの内訳を 1 行で返す偽物で動かし、3 行書かれた後に取り消す'
+        mock: RSS の読み取り・キャッシュの内訳（偽物）
+        expected: INFO の行に実行中・待ち中・`100`・`cache_mb`・`cache_limit_mb` が入り、レコードの `cache` が 1 行の内訳を持つ。取り消しで `CancelledError` が伝わる
 constants:
   - name: DOCS_WORKERS
     title: 文書の MCP の実行スロットの数
@@ -476,6 +526,12 @@ constants:
     usecase: 共通
     summary: 非機能要件『稼働中の記録の間隔』
     value: '60'
+  - name: BYTES_PER_MB
+    title: 1 MB のバイト数
+    container: project_index/shared/runtime.py
+    usecase: 共通
+    value: 1024 * 1024
+    summary: RSS とキャッシュの大きさを MB にする際の単位
 test_files:
   - tests/unit/project_index/shared/test_runtime.py
 refs:
@@ -490,8 +546,15 @@ refs:
   - to: NFR-1
     type: references
     when: 実行スロットの数・記録の間隔の値を確認するとき。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `CacheUsage`・`CacheUsageRow`（稼働中の記録に出力するキャッシュの内訳） | 内訳・usage・件数・大きさ・RunningRequest | `RunningRequest`（状態の取得が返却する要求のコピー） | 新規作成する（要求とキャッシュで項目が違う。共通の runtime.py が文書のストアの型を参照しないよう、出力する側に配置する） |
 visibility: internal
 tags:
   - name: topic:サーバー
   - name: topic:性能
   - name: topic:ログ
+  - name: topic:メモリ
+  - name: topic:キャッシュ

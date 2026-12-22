@@ -6,9 +6,11 @@ tags:
   - name: topic:環境変数
   - name: topic:端末
   - name: topic:リビジョン
+  - name: topic:メモリ
+  - name: topic:キャッシュ
 files:
   - file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    manages: 端末の設定（配信元の一覧と権限（直コミットを呼べる作業場所と、作業場所を持たない書き込みの API から直コミットできる種類と配信元の設定の直コミットの許可・書き込みの API が衝突したときに実行するスクリプト `sources[].direct_commit` を含む）・`state_dir`・`log_dir`・`log_level`・`port`・`bind`・`seen_retention_days`・`snapshot_max_gb`・`snapshot_retention_days`・`snapshot_keep`・`script_timeout_sec`・`write_deadline_sec`・`worktree_load_wait_sec`・`mdmark_ref`）
+    manages: 端末の設定（配信元の一覧と権限（直コミットを呼べる作業場所と、作業場所を持たない書き込みの API から直コミットできる種類と配信元の設定の直コミットの許可・書き込みの API が衝突したときに実行するスクリプト `sources[].direct_commit` を含む）・`state_dir`・`log_dir`・`log_level`・`port`・`bind`・`seen_retention_days`・`snapshot_max_gb`・`snapshot_retention_days`・`snapshot_keep`・`cache_max_gb`・`script_timeout_sec`・`write_deadline_sec`・`worktree_load_wait_sec`・`mdmark_ref`）
     notes: git 管理外。場所は環境変数 `PROJECT_INDEX_CONFIG` で上書きする。キーの一覧は公開ドキュメント『設定』、型は [端末の設定の型](id:MOD-67) の `TerminalConfig`
   - file: project-index.yaml
     manages: 配信元の設定（文書の範囲・種類・参照するブランチ・検査と変換と生成のスクリプト・`nav`・`decisions`・`github`・直コミットを許可する種類・配信元の設定の直コミットの許可・コミットするブランチ `direct_commit`・読み取り専用で配信する SQLite の表 `documents[].sqlite`）
@@ -210,3 +212,19 @@ settings:
     missing: 既定値で判定する。範囲外の値は端末の設定の検証で `snapshot_keep` の違反にする
     reload: restart
     visibility: user
+  - key: cache_max_gb
+    title: キャッシュのメモリの上限
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: float
+    required: false
+    default: '2'
+    allowed: 0 より大きい数
+    description: 文書のキャッシュ全体が使用するメモリの上限（GB。1 GB = 1024^3 バイト）。超えたら、最も前に使用したワークツリー・配信元のリビジョン・日時・SQLite の表の行から上限以下になるまで破棄する。破棄したものは次の要求で再読み込みする
+    missing: 既定値で判定する。範囲外の値は端末の設定の検証で `cache_max_gb` の違反にする
+    reload: restart
+    visibility: user
+    refs:
+      - to: NFR-1
+        item: requirements[キャッシュのメモリの上限]
+        type: references
+        when: 既定値の根拠と、上限を超えたときの扱いを確認する際に参照する。

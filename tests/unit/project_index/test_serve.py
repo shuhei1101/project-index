@@ -410,6 +410,7 @@ def test_build_handlers(
     assert handlers.snapshots.keep == 20
     assert handlers.snapshots.retention_days == 7
     assert handlers.snapshots.max_bytes == 10 * 1024**3
+    assert handlers.store.caches.budget.limit_bytes == 2 * 1024**3
     assert handlers.snapshots.gate is handlers.gate
     assert handlers.store.gate is handlers.gate
     assert handlers.checks.gate is handlers.gate
@@ -533,6 +534,19 @@ def _wait_until(predicate: Callable[[], bool], timeout: float = 30) -> None:
         time.sleep(0.05)
 
 
+def _recording_budget_start(handlers: Handlers) -> list[bool]:
+    """キャッシュの上限の補正の開始を、スレッドを起こさない記録に差し替える（検査を始める前かを記録する）。"""
+    starts: list[bool] = []
+
+    def start() -> threading.Thread:
+        checks = handlers.checks
+        starts.append(not checks.checking and checks.get("sample") is None)
+        return threading.Thread()
+
+    handlers.store.caches.budget.start = start
+    return starts
+
+
 def test_start_loading(
     tmp_path: Path,
     write_files: Callable[[Path, dict[str, str]], None],
@@ -548,6 +562,7 @@ def test_start_loading(
         sources=[make_entry(str(tmp_path / "ws" / "project-index.yaml"))]
     )
     handlers = build_handlers(terminal, load_settings())
+    starts = _recording_budget_start(handlers)
     # 実行
     thread = main_module.start_loading(handlers)
     thread.join(timeout=30)
@@ -557,6 +572,8 @@ def test_start_loading(
     assert len(handlers.registry.served()) == 1
     assert handlers.checks.get("sample") is not None
     assert "sample" in capsys.readouterr().out.splitlines()
+    # 補正は、検査を始める前に 1 回始まる
+    assert starts == [True]
 
 
 def test_start_loading_when_failed(
@@ -567,7 +584,7 @@ def test_start_loading_when_failed(
     make_entry: Callable[..., SourceEntry],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """読み込みの例外をログに書いて待ちを解く（異常系）。"""
+    """検査の例外をログに書いて待ちを解く（異常系）。"""
     # 準備
     write_files(tmp_path / "ws", sample_files)
     terminal = make_terminal_config(
@@ -580,6 +597,7 @@ def test_start_loading_when_failed(
         raise RuntimeError(msg)
 
     handlers.checks.refresh = failing_refresh
+    starts = _recording_budget_start(handlers)
     # 実行
     with caplog.at_level(logging.ERROR):
         thread = main_module.start_loading(handlers)
@@ -588,6 +606,40 @@ def test_start_loading_when_failed(
     # 検証
     assert len([record for record in caplog.records if record.levelno == logging.ERROR]) == 1
     assert handlers.registry.loading is False
+    assert starts == [True]
+
+
+def test_start_loading_when_load_failed(
+    make_terminal_config: Callable[..., TerminalConfig],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """読み込みの例外をログに書き、補正を始めて検査は始めない（異常系）。"""
+    # 準備
+    handlers = build_handlers(make_terminal_config(sources=[]), load_settings())
+
+    def failing_load(terminal: TerminalConfig) -> None:
+        msg = "読み込みに失敗した"
+        raise RuntimeError(msg)
+
+    checked: list[bool] = []
+
+    def record_check(*_args: object, **_kwargs: object) -> None:
+        checked.append(True)
+
+    monkeypatch.setattr(handlers.registry, "load", failing_load)
+    monkeypatch.setattr(main_module, "check_and_export_later", record_check)
+    starts = _recording_budget_start(handlers)
+    # 実行
+    with caplog.at_level(logging.ERROR):
+        thread = main_module.start_loading(handlers)
+        thread.join(timeout=30)
+    # 検証
+    assert [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR] == [
+        "配信元の読み込みに失敗した"
+    ]
+    assert starts == [True]
+    assert checked == []
 
 
 def test_build_handlers_when_unknown_key_reloaded(

@@ -71,10 +71,15 @@ classes:
         type: dict[tuple[Path, str], LruDict[tuple[str, tuple[str, ...]], RevisionLoad]]
         access: 内部 (_)
         description: '(`repo_root`, 配信元の ID) → 使用した順の (解いた commit, 読んだ文書の行の定義のハッシュの並び) → 読み込みの結果。値は [リビジョンの読み込みの結果](#data_models[RevisionLoad])。(`repo_root`, 配信元の ID) ごとに [使用した順の辞書](id:MOD-356-39#classes[LruDict])（`keep` は `REVISION_LOAD_KEEP`）で持つ'
+      - name: ledger
+        title: キャッシュの台帳
+        type: CacheLedger
+        access: 公開
+        description: 初期化の引数 `ledger` で受け取る（文書のストアの [キャッシュの台帳](id:MOD-405-1#classes[CacheLedger])）
     methods:
       - name: get
         title: 読み込みの結果
-        summary: リビジョンの読み込みの結果を、保持したものから返し、無ければ読み込んで保持する
+        summary: リビジョンの読み込みの結果を、保持したものから返却し、無ければ読み込んで保持する
         kind: メソッド
         scope: public
         thread_safe: true
@@ -102,7 +107,7 @@ classes:
           description: 読み込みの結果と文書のページの索引
         process: |-
           1. `_revision_loads[group]` の `get(key)` があれば返却する
-          2. 無ければロックの外で `load` を呼ぶ。結果を文書のページの索引とともに `RevisionLoad` にして `_revision_loads[group]`（無ければ作る）の `put` で入れる（上限を超えたら最も前に使用した commit から捨てる）。`RevisionLoad` を返却する
+          2. 無ければロックの外で `load` を呼ぶ。`_lock` の中で `ledger.hold` に `revision` の単位と結果の文書を指定し、返却された文書に置き換えた結果を、文書のページの索引とともに `RevisionLoad` にして `_revision_loads[group]`（無ければ作る）の `put` で入れる（上限を超えたら最も前に使用した commit から捨て、`put` が返却した捨てた `RevisionLoad` の文書を `ledger.release` で解放する。ほかのスレッドが同じキーの結果を先に入れていた場合は、`put` の前に `pop` で取り出し、その文書も解放する）。`RevisionLoad` を返却する
 
           文書のページの索引は、読み込みの結果の文書を行の順にたどり、同じキーでは先に現れた文書を残して作る。規則は [文書のページの特定](id:MOD-356-1#functions[find_page]) と同じ
              - `pages`: [文書のページのパス](id:MOD-356-1#functions[page_path]) → 文書
@@ -131,6 +136,36 @@ classes:
           type: RevisionLoad | None
           description: 保持した読み込みの結果。無ければ `None`
         process: 1. `_revision_loads[group]` の `get(key)` を返却する。`group` か `key` が無ければ `None` を返却し、読み込まない
+      - name: drop_unit
+        title: 単位の破棄
+        summary: 1 つの配信元の読み込みの結果を全て捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 破棄する単位
+        returns:
+          type: int
+          description: 合計から減ったバイト数
+        process: |-
+          1. `_lock` の中で `_revision_loads` から (`unit.root`, `unit.source`) を除き、文書を `ledger.release` で解放する
+
+          台帳が返却したバイト数の和を返却する
+      - name: held_commits
+        title: 保持している commit
+        summary: 読み込みの結果を保持している commit を返却する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: set[tuple[Path, str]]
+          description: (`repo_root`, commit) の集合
+        process: 1. `_revision_loads` の全てのキーから (`repo_root`, commit) の集合を作って返却する
 constants:
   - name: REVISION_LOAD_KEEP
     title: 保持するリビジョンの読み込みの数
@@ -149,6 +184,8 @@ notes:
     | 配信元ごとの上限つきの辞書 | 上限・KEEP・OrderedDict・move_to_end・popitem・next(iter( | `OrderedDict`・`move_to_end`・`popitem`・`next(iter(` で探した、件数の上限を超えたら使用した順の古いキーから捨てる辞書（[検査のサービス](id:MOD-75#classes[DocumentChecker]) の `_read_cache`・store.py の `_trees`・`_worktrees`・`_revision_loads`）と `functools.lru_cache`（[履歴の問い合わせ](id:MOD-31) の commit の日時） | 既存を広げる（[使用した順の辞書](id:MOD-356-39#classes[LruDict]) へまとめる） |
     | `RevisionLoad.find_page`（索引での文書のページの特定） | find_page・索引・file_ids | store.py の `find_page` の索引の引き方（`file_ids`・`pages`・`files` を引く処理） | 既存を移動する（保持した結果と全文書を blob から読み込んだ結果の 2 か所で引くため、索引を持つ型のメソッドにし、store.py を 400 行以下に保つ） |
     | `peek`（読み込まずに保持した結果を返却する） | peek・保持・読み込まずに | `get`（無ければ読み込んで保持する） | 既存を広げる（`get` の保持した結果の参照のみを公開のメソッドにする） |
+    | `drop_unit`（配信元の読み込みの結果の破棄） | 破棄・drop・pop・clear | なし（件数の上限で捨てる `put` のみ） | 新規作成する |
+    | `held_commits`（保持している commit） | commit・keys・保持 | `peek`（1 つのキーの結果を返却する） | 新規作成する（全てのキーの commit を返却する処理が無い） |
   単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
 visibility: internal
 tags:

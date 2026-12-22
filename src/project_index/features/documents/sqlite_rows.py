@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, cast
 
 from ruamel.yaml.comments import CommentedMap
 
+from project_index.features.documents.cache_ledger import CacheUnit
 from project_index.features.documents.fields import resolve_metadata
 from project_index.features.documents.types import Document
 from project_index.shared.errors import Violation
@@ -19,6 +20,7 @@ from project_index.shared.yaml_io import dump_roundtrip
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from project_index.features.documents.cache_ledger import CacheLedger
     from project_index.features.sources.types import DocumentTable, SqliteTable
     from project_index.shared.json_types import YamlObject, YamlValue
 
@@ -238,24 +240,44 @@ def _definition_hash(table: DocumentTable) -> str:
 class SqliteRowCache:
     """配信元と行の定義ごとに読んだ行を持ち、署名か行の定義が変わったときだけ読み直す。"""
 
-    def __init__(self) -> None:
-        # （配信元の ID、行の id、行の定義のハッシュ）→ 読んだ結果
-        self._entries: dict[tuple[str, str, str], SqliteRows] = {}
+    def __init__(self, ledger: CacheLedger) -> None:
+        self.ledger = ledger
+        # （配信元の ID、行の id と行の定義のハッシュ）→ 保持している単位と読んだ結果
+        self._entries: dict[tuple[str, str], tuple[CacheUnit, SqliteRows]] = {}
         self._lock = threading.Lock()
 
     def rows(self, source_root: Path, source_id: str, table: DocumentTable) -> SqliteRows:
         """署名が前回と同じなら読んだ行を、違えば読み直した行を返す。"""
         path = _resolve_file(source_root, _sqlite_of(table))
         signature = None if path is None else file_signature(path)
-        key = (source_id, table.id, _definition_hash(table))
+        unit = CacheUnit(
+            kind="sqlite",
+            source=source_id,
+            root=source_root,
+            key=f"{table.id}:{_definition_hash(table)}",
+        )
+        key = (source_id, unit.key)
         with self._lock:
             cached = self._entries.get(key)
             # 前回と同じ署名: 読んだ行を使い回す
-            if cached is not None and signature is not None and cached.signature == signature:
-                return cached
+            if cached is not None and signature is not None and cached[1].signature == signature:
+                self.ledger.use(cached[0])
+                return cached[1]
             result = read_rows(source_root, source_id, table)
-            self._entries[key] = result
+            result = replace(result, documents=self.ledger.hold(unit, result.documents))
+            self._drop(key)
+            self._entries[key] = (unit, result)
             return result
+
+    def drop_unit(self, unit: CacheUnit) -> int:
+        """1 つの行の読んだ結果を捨て、合計から減ったバイト数を返却する。"""
+        with self._lock:
+            return self._drop((unit.source, unit.key))
+
+    def _drop(self, key: tuple[str, str]) -> int:
+        """1 つのキーの結果を捨て、合計から減ったバイト数を返却する（`_lock` の中で呼ぶ）。"""
+        entry = self._entries.pop(key, None)
+        return 0 if entry is None else self.ledger.release(entry[0], entry[1].documents)
 
 
 def _table_violations(

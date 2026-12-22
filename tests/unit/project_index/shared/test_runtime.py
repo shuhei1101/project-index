@@ -9,6 +9,8 @@ import pytest
 
 from project_index.shared.runtime import (
     DOCS_WORKERS,
+    CacheUsage,
+    CacheUsageRow,
     ExecutionSlots,
     current_record,
     read_rss_mb,
@@ -282,9 +284,17 @@ def test_record_periodically(caplog: pytest.LogCaptureFixture) -> None:
     # 準備
     caplog.set_level(logging.INFO)
     slots = ExecutionSlots()
+    row = CacheUsageRow(kind="revision", source="sample", entries=3, mb=1.234)
 
     async def scenario() -> None:
-        task = asyncio.create_task(record_periodically(slots, interval=0.01, read_rss=lambda: 100))
+        task = asyncio.create_task(
+            record_periodically(
+                slots,
+                read_cache=lambda: CacheUsage(total_mb=1.234, limit_mb=2048, rows=[row]),
+                interval=0.01,
+                read_rss=lambda: 100,
+            )
+        )
         # 間隔の 20 倍の間動かしてから取り消す
         await asyncio.sleep(0.2)
         task.cancel()
@@ -297,3 +307,8 @@ def test_record_periodically(caplog: pytest.LogCaptureFixture) -> None:
     assert "100" in lines[0]
     assert "running=0" in lines[0]
     assert "waiting=0" in lines[0]
+    assert "cache_mb=1.23 cache_limit_mb=2048.00" in lines[0]
+    records = [r for r in caplog.records if "稼働中の記録" in r.getMessage()]
+    assert vars(records[0])["cache"] == [
+        {"kind": "revision", "source": "sample", "entries": 3, "mb": 1.23}
+    ]
