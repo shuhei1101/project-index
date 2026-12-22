@@ -60,7 +60,7 @@ functions:
         summary: 単語の増減の列
         condition: 文書 1 が `unchanged` で、`contains_changes` が commit `3f2a9c1` の `added` と commit `8b1d4e0` の `removed`
         mock: なし
-        expected: 表の見出しに `単語の増減` があり、文書 1 の行が `\| doc-1 \| unchanged \|  \| added 3f2a9c1・removed 8b1d4e0 \|`
+        expected: 表の見出しに `単語の増減` があり、文書 1 の行が `| doc-1 | unchanged |  | added 3f2a9c1・removed 8b1d4e0 |`
       - name: test_render_changes_markdown_when_outside_scope
         case: 正常
         summary: 作業範囲の外の表示
