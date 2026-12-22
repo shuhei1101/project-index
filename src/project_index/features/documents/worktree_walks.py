@@ -111,7 +111,12 @@ class WorktreeWalks:
         # 初めて読む・フォルダの中のファイルが増減した: たどり直す
         if walk is None or not _folders_fresh(root, walk.folders):
             files, folders = walk_tree(root)
-            unit = CacheUnit(kind="worktree", source=source_id, root=root)
+            # たどり直し: 前の結果の単位を引き継ぎ、別の配信元が記録した大きさを台帳に残さない
+            unit = (
+                CacheUnit(kind="worktree", source=source_id, root=root)
+                if walk is None
+                else walk.unit
+            )
             walk = WorktreeWalk(files=files, folders=folders, collected={}, unit=unit)
         collected: dict[str, list[str]] = {}
         for table in tables:

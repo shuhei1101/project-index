@@ -155,6 +155,9 @@ properties:
     title: キャッシュのメモリの上限
     description: 文書のキャッシュ全体が使用するメモリの上限（GB。1 GB = 1024^3 バイト）。
     exclusiveMinimum: 0
+    examples:
+      - 2
+      - 0.5
   script_timeout_sec:
     type: integer
     title: スクリプトの制限時間
