@@ -1,0 +1,97 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: changed
+    detail: 稼働中に、上限を超えたキャッシュを自動で破棄し、キャッシュの種類と配信元ごとの内訳をログに記録する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: 破棄した後の参照で再読み込みするため、調査の流れと応答の内容が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: run_only
+    detail: キャッシュの保持を変えるため、直接編集した後の参照が編集後の内容を返却することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 画面のサーバーがブランチを指定して参照する際のキャッシュも破棄の対象になるため、読み取りの流れが変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: メモリの上限のキーを端末の設定に追加する
+    status: todo
+  - page: docs/guide/設定.md
+    new: false
+    change: 端末の設定のキーの一覧に、メモリの上限のキーを追加する
+    status: todo
+  - page: docs/interface/IF-15.yaml
+    new: false
+    change: 稼働中の記録にキャッシュの内訳を追加し、上限を超えたキャッシュを破棄する正常系・制約を追加する
+    status: todo
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: メモリの上限の決定値と根拠を追加する
+    status: todo
+  - page: docs/module/MOD-29.py.yaml
+    new: false
+    change: キャッシュ全体の上限の判定と内訳の集計を追加する
+    status: todo
+  - page: docs/module/MOD-356-3.py.yaml
+    new: false
+    change: リビジョンのファイルごとのキャッシュに大きさの上限と破棄を追加する
+    status: todo
+  - page: docs/module/MOD-356-4.py.yaml
+    new: false
+    change: 作業ツリーのファイルごとのキャッシュに大きさの上限と破棄を追加する
+    status: todo
+  - page: docs/module/MOD-356-5.py.yaml
+    new: false
+    change: ワークツリーをたどった結果を大きさの上限の対象にする
+    status: todo
+  - page: docs/module/MOD-356-6.py.yaml
+    new: false
+    change: リビジョンの読み込みの結果を大きさの上限の対象にする
+    status: todo
+  - page: docs/module/MOD-356-8.py.yaml
+    new: false
+    change: スキーマのキャッシュを大きさの上限の対象にする
+    status: todo
+  - page: docs/module/MOD-356-9.py.yaml
+    new: false
+    change: ファイルの日時のキャッシュに上限と破棄を追加する
+    status: todo
+  - page: docs/module/MOD-356-39.py.yaml
+    new: false
+    change: 大きさの上限で破棄する機能を追加する
+    status: todo
+  - page: docs/module/MOD-352-4.py.yaml
+    new: false
+    change: 作業場所の配信元のキャッシュに上限と破棄を追加する
+    status: todo
+  - page: docs/module/MOD-236-1.py.yaml
+    new: false
+    change: 稼働中の記録にキャッシュの内訳を追加する
+    status: todo
+  - page: docs/module/MOD-64.py.yaml
+    new: false
+    change: 端末の設定から読み込むキーにメモリの上限を追加する
+    status: todo
+  - page: docs/module/MOD-67.py.yaml
+    new: false
+    change: TerminalConfig にメモリの上限のキーを追加する
+    status: todo
+  - page: docs/module/MOD-89.py.yaml
+    new: false
+    change: キャッシュと稼働中の記録に、端末の設定の上限と内訳の取得を配線する
+    status: todo
+scope_out:
+  - item: 変換の結果のキャッシュ（{state_dir}/converted）の容量の上限
+    reason: ディスクのキャッシュで、メモリを使用しない
+    plan: none
+  - item: リビジョンの書き出し（{state_dir}/snapshots）の自動削除
+    reason: 'PR #389 で容量・期限・件数の上限を実装済み'
+    plan: none
