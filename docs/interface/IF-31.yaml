@@ -141,6 +141,8 @@ flows:
       - name: 入力
         description: '`Origin` を持たない要求で、sample の 1 行'
     flow: |-
+      <!-- map: {"title": "正常系（端末の設定の最上位に知らないキーがある）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -153,6 +155,8 @@ flows:
         E->>E: 配信元を再読み込みする
         E-->>C: 200 配信元ごとの状態と警告
       ```
+
+      <!-- /map -->
     expected:
       - 200 で、sample が `serving`
       - '`warnings` に `path` が `mindstella` の 1 件がある'

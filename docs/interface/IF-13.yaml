@@ -135,12 +135,18 @@ flows:
         description: 一時フォルダに `a.md` を置く
         notes: '`config` に `name` の無い設定を渡す'
     flow: |-
+      <!-- map: {"title": "異常系（設定が違反する・ValidationFailedError）"} -->
+
+      ```mermaid
       sequenceDiagram
         participant C as クライアント
         participant T as try_convert
 
         C->>T: path・file・config
         T-->>C: isError（ValidationFailedError）
+      ```
+
+      <!-- /map -->
     expected:
       - '`isError: true` で違反の件数と `check_project` の案内を返す'
       - 配信元のフォルダが変わらない
@@ -154,12 +160,18 @@ flows:
         description: 一時フォルダに `a.md` を置く
         notes: '`config` に `name: [` を渡す'
     flow: |-
+      <!-- map: {"title": "異常系（設定が読めない・ConfigParseError）"} -->
+
+      ```mermaid
       sequenceDiagram
         participant C as クライアント
         participant T as try_convert
 
         C->>T: path・file・config
         T-->>C: isError（ConfigParseError）
+      ```
+
+      <!-- /map -->
     expected:
       - '`isError: true` で読めなかった行・列・理由を返す'
     test: test_error_when_config_parse_error

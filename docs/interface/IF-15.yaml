@@ -811,6 +811,8 @@ flows:
       - name: 端末の設定
         description: '`sources` に brain の 1 行'
     flow: |-
+      <!-- map: {"title": "正常系（paths の基準のフォルダを指定する）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -825,6 +827,8 @@ flows:
         C->>T: search_docs（source: brain）
         T-->>C: 文書
       ```
+
+      <!-- /map -->
     expected:
       - '`search_docs(source: brain)` が `docs/knowhow/a.yaml`・`content/node-docs/shared/b.yaml` の文書を返却し、`docs/design/c.yaml` を返却しない'
       - 返した文書のパスが repo の直下からの相対パス（`docs/knowhow/a.yaml`）
@@ -840,6 +844,8 @@ flows:
       - name: 端末の設定
         description: '`sources` に sample の 1 行。最上位に知らないキー `mindstella`（入れ子の値を持つ）と `prot`（`port` の打ち間違い）を持つ'
     flow: |-
+      <!-- map: {"title": "正常系（端末の設定の最上位に知らないキーがある）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -853,6 +859,8 @@ flows:
         C->>T: describe()
         T-->>C: 使える配信元と、知らないキーの警告
       ```
+
+      <!-- /map -->
     expected:
       - '`/sources/sample/docs` が 200 を返却する'
       - 警告のログに、端末の設定のファイルと知らないキーのパス `mindstella`・`prot` がある
@@ -869,6 +877,8 @@ flows:
         description: git リポジトリの sample（`default_ref` は `main`）と Git 管理外の notes
         notes: 状態のフォルダは空
     flow: |-
+      <!-- map: {"title": "正常系（default_ref のリビジョンを先に書き出す）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -881,6 +891,8 @@ flows:
         C->>S: 読み取り API で sample の文書の一覧を取得する
         S-->>C: 200 文書の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 状態のフォルダの下に sample の `main` の commit の書き出しがあり、notes の書き出しは無い
       - ログの `リビジョンを書き出した` が `main` の commit で 1 行で、文書の一覧の取得の後も増えない
@@ -899,6 +911,8 @@ flows:
         description: git リポジトリの sample（`default_ref` は `main`）
         notes: 状態のフォルダは空
     flow: |-
+      <!-- map: {"title": "正常系（裏のリビジョンの書き出しが上限を超える）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -919,6 +933,8 @@ flows:
         S->>S: 検索で読み込んだ main の commit の結果を使用し、書き出さない
         S-->>C: 200 文書の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 警告のログに、止めた git の引数（`main` の commit）と上限の秒数が 1 行ある
       - '`status` が sample を `serving`、`exporting: false` で返す'
@@ -1004,6 +1020,8 @@ flows:
         description: 配信元 slow・sample の 2 行（この順）
         notes: '-'
     flow: |-
+      <!-- map: {"title": "正常系（読み込みの遅い行がほかの行を止めない）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -1020,6 +1038,8 @@ flows:
         C->>T: status
         T-->>C: loading: false・slow と sample が serving
       ```
+
+      <!-- /map -->
     expected:
       - 'slow の合図の前に、`source: sample` の `search_docs` が sample の文書を返却する'
       - 'slow の合図の前の `status` が `loading: true` を返却し、合図の後に全ての行を読み込んだ `status` が `loading: false` で slow と sample を `serving` で返却する'
@@ -1306,6 +1326,8 @@ flows:
         description: '`snapshots` の下に、sample の repo のフォルダへ期限内の commit のフォルダ 3 つ・期限を過ぎた commit のフォルダ 1 つ・期限内の `{commit}.tmp` 1 つを、どの配信元にも該当しない repo のフォルダへ期限を過ぎた commit のフォルダ 1 つと期限を過ぎた `{commit}.tmp` 1 つを配置する'
         notes: 更新日時は `os.utime` で決める。端末の設定の `snapshot_retention_days`・`snapshot_max_gb` を小さな値にし、期限内の commit のフォルダ 3 つと期限内の `.tmp` の合計は上限を超え、2 つと期限内の `.tmp` と `main` の書き出しの合計は上限以下になるように大きさをそろえる
     flow: |-
+      <!-- map: {"title": "正常系（起動時に上限を超えたリビジョンの書き出しを削除する）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -1320,6 +1342,8 @@ flows:
         C->>S: 読み取り API で sample の文書を取得する
         S-->>C: 200 文書
       ```
+
+      <!-- /map -->
     expected:
       - 期限を過ぎた commit のフォルダ 2 つと期限を過ぎた `{commit}.tmp`、どの配信元にも該当しない repo のフォルダが無い
       - sample の期限内の commit のフォルダのうち更新日時が最も早い 1 つが無く、残りの 2 つと期限内の `{commit}.tmp` がある

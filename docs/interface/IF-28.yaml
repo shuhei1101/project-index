@@ -88,6 +88,8 @@ flows:
       - name: サンプルの配信元
         description: 親の commit を持つ git リポジトリの sample
     flow: |-
+      <!-- map: {"title": "正常系（リビジョンの書き出しが上限を超える commit を指す）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -97,6 +99,8 @@ flows:
         E->>E: 書き出さずに、親の commit のファイルを blob から読み込む
         E-->>C: 200 検索の結果
       ```
+
+      <!-- /map -->
     expected:
       - 200 で、`items` が親の commit にある、単語を含む文書のみになる
       - '`archive` を呼ばず、状態のフォルダに親の commit の書き出しが無い'

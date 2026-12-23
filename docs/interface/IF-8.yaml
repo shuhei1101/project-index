@@ -103,6 +103,8 @@ flows:
       - name: 配信元
         description: Git 管理外の sample の 1 行
     flow: |-
+      <!-- map: {"title": "正常系（再読み込みした配信元を検査している）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -117,6 +119,8 @@ flows:
         C->>T: format: json
         T-->>C: checking: false・sync.unindexed_files を持つ
       ```
+
+      <!-- /map -->
     expected:
       - '合図の前の `status` が `checking: true` で、sample を `serving`・`sync: null` で返す'
       - 合図の前の markdown に、再読み込みの最中であることが出る
@@ -136,6 +140,8 @@ flows:
       - name: 配信元
         description: git リポジトリの sample の 1 行
     flow: |-
+      <!-- map: {"title": "正常系（裏でリビジョンを書き出している）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -147,6 +153,8 @@ flows:
         C->>T: format: json
         T-->>C: exporting: false
       ```
+
+      <!-- /map -->
     expected:
       - '合図の前の `status` が書き出しを待たずに `loading: false`・`exporting: true` を返す'
       - 合図の前の markdown に、リビジョンの書き出しの最中であることが出る

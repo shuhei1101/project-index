@@ -136,6 +136,8 @@ flows:
       - name: サンプルの配信元
         description: 正常系（リビジョンを指す）と同じ sample
     flow: |-
+      <!-- map: {"title": "正常系（リビジョンの書き出しが上限を超える commit を指す）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -145,6 +147,8 @@ flows:
         E->>E: 書き出さずに、親の commit のファイルを blob から読み込む
         E-->>C: 200 親の commit の文書の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 200 で、`documents` が正常系（リビジョンを指す）と同じ親の commit の文書の一覧
       - 包みの git の `archive` を文書の一覧の要求の中で呼ばない
@@ -186,6 +190,8 @@ flows:
       - name: サンプルの配信元
         description: 正常系と同じ sample
     flow: |-
+      <!-- map: {"title": "正常系（裏の検査の最中に応答する）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -199,6 +205,8 @@ flows:
         E-->>C: 200 文書の一覧
         B->>B: 休みを挟まずに検査を済ませる
       ```
+
+      <!-- /map -->
     expected:
       - 応答の最中に裏の検査が 1 秒あたりに読み込んだファイルの数が、合図の後の 2 割以下
       - 応答の最中も、裏の検査が読み込んだファイルの数が 1 件以上増える（止まらない）
@@ -224,6 +232,8 @@ flows:
       - name: サンプルの配信元
         description: 正常系と同じ sample。端末の設定で large の後に並べる
     flow: |-
+      <!-- map: {"title": "正常系（ほかの配信元の読み込みの最中に応答する）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -237,6 +247,8 @@ flows:
         E-->>C: 200 文書の一覧
         L->>L: 休みを挟まずに large を読み込み終える
       ```
+
+      <!-- /map -->
     expected:
       - 応答の最中に large の文書の行の検証が 1 秒あたりに進んだ数が、合図の後の 2 割以下
       - 応答の最中も、large の文書の行の検証が 1 件以上進む（止まらない）
@@ -259,6 +271,8 @@ flows:
       - name: サンプルの配信元
         description: 正常系と同じ sample
     flow: |-
+      <!-- map: {"title": "正常系（同じ commit を 2 回取得する）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -269,6 +283,8 @@ flows:
         C->>E: GET /sources/sample/docs?values=true（同じ commit）
         E-->>C: 200 文書の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 2 回とも 200 で、同じ `documents` を返す
       - 2 回目の要求の中の、文書の行のパターンとファイルの照合の呼び出しが 0 回
@@ -282,6 +298,8 @@ flows:
       - name: サンプルの配信元
         description: '正常系と同じ sample。`files.yaml` の行に flow の中の `:` を含む plain scalar（`tags: [scope:a, topic:b]`）を持たせる'
     flow: |-
+      <!-- map: {"title": "正常系（C の読み込みで読めない YAML を含む）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -291,6 +309,8 @@ flows:
         E->>E: C で読めない files.yaml を pure で読み直す
         E-->>C: 200 文書の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 200 で、`files.yaml` の行の文書の `tags` が `scope:a`・`topic:b`
       - '`documents` の各要素の `value` が、pure の読み込みだけで読んだときと同じ'
