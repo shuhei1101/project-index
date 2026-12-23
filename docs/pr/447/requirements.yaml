@@ -18,15 +18,21 @@ docs:
   - page: docs/library/LIB-7.yaml
     new: false
     change: mdmark のバージョン・固定方法・コマンドの一覧・動作確認の記載を v0.17.1 の内容に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T20:15:03.545136+00:00'
   - page: docs/config/CFG-1.yaml
     new: false
     change: mdmark_ref の既定値を v0.17.1 に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T20:15:03.545136+00:00'
   - page: docs/guide/導入/guide-setup-install.yaml
     new: false
     change: mdmark の CLI の導入方法にある既定のバージョンを v0.17.1 に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T20:15:03.545136+00:00'
 scope_out:
   - item: docs/guide/ の `---|ラベル|` の線を持つ図 15 件の修正
     reason: 確認の結果、矢じりの無い線が意図どおりのため修正しない。どれも管理者と管理対象の関係を示す線で、knowledge のテンプレート『手順書』の例と同じ記法である
