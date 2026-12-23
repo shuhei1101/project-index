@@ -219,7 +219,7 @@ def test_normal_when_reload_fails_transiently(
         lambda: "retry_reason" not in env.source_statuses()["sample"],
         "sample を再試行で読み込まなかった",
     )
-    described = env.call("describe", cwd=str(sample.folder), source="sample")
+    described = env.call("describe", cwd=str(sample.folder), format="json")
     after = env.source_statuses()["sample"]
     # 検証
     reloaded = {str(row["id"]): row for row in objects(result.data["sources"])}
@@ -230,5 +230,7 @@ def test_normal_when_reload_fails_transiently(
     assert "秒を超えたため止めました" in str(reloaded["sample"]["retry_reason"])
     assert not found.is_error
     assert "doc-1" in found.text
-    assert "書き換えた説明" in described.text
+    assert [dig(item, "description") for item in as_yaml_list(dig(described.data, "sources"))] == [
+        "書き換えた説明"
+    ]
     assert after["status"] == "serving"
