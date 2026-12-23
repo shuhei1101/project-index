@@ -71,7 +71,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`describe(source: sample)` の説明が後の YAML の `description` になる'
+      - '引数なしの `describe()` の `sources[]` で、sample の `description` が後の YAML の値になる'
       - '`id` が同じ `documents[]` の行は後の YAML の `paths` の文書を返し、前の YAML だけにある `paths` の文書は返さない'
       - 後の YAML で追加した `documents[]` の行の文書を `search_docs` が返す
     test: test_normal_when_configs_merged
