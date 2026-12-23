@@ -1,5 +1,5 @@
 id: MOD-356-21
-title: 索引のサーバー / 管理 / check_project.py
+title: check_project.py
 lead: 管理の MCP の `check_project` の中身を受け持ち、管理の check_project.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/admin/test_check_project.py
@@ -42,6 +42,7 @@ functions:
       6. `source` があれば、索引の同期を求めて件数と先頭 `SYNC_ITEMS_LIMIT` 件の内訳にする（`check_sync`）。`alias_violations` を `violations` に加え、nav の警告（読み取り API）を `warnings` にする
       7. `alias_schema_version` はエイリアスのスキーマの取り込み元のタグ（文書のストア）にする
       8. 配信元の設定に `direct_commit` があれば、配信元のワークツリーが指すブランチ（`worktree list --porcelain`）と登録済みの行の `sources[].direct_commit.kinds` のキーで直コミットの設定の確認を呼び、違反を `violations`、警告を `warnings` に加える
+         - ワークツリーが指すブランチの取得が git の一時的な失敗の場合、直コミットの設定を確認せず、`config[0]` の [一時的な失敗の違反](id:MOD-440-1#functions[temporary_violation]) に `RECHECK_NOTE` を追加して `violations` に加える
     unit_tests:
       - name: test_check_project
         case: 正常
@@ -128,6 +129,12 @@ functions:
         condition: '端末の設定に登録済みの配信元。文書 1 件が `port: "8080"` を持つ'
         mock: なし（一時ディレクトリ）
         expected: '`violations` が空、`sync.mismatched_common_keys` が 1 で、`sync.items` が `kind` が `mismatched_common_keys` の 1 件'
+      - name: test_check_project_when_temporary
+        case: 異常
+        summary: ワークツリーの一覧の時間切れを、直コミットの設定の違反にしない
+        condition: '`direct_commit` を持つ配信元'
+        mock: ワークツリーのブランチの一覧（`timed_out=True` の `GitError` を送出する偽物）
+        expected: '`violations` が `config[0]` の 1 件で、理由の末尾が `もう一度検査してください`'
     callees:
       - 'MOD-356-20#functions[load_candidate]'
       - 'MOD-10#functions[version_state]'
@@ -144,6 +151,7 @@ tags:
   - name: action:管理
   - name: topic:配信元
   - name: action:検査
+  - name: scope:管理
 refs:
   - to: IF-12
     type: requires

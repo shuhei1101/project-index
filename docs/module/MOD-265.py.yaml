@@ -1,11 +1,12 @@
 id: MOD-265
-title: 索引のサーバー / 検索 / excluded_kinds.py
+title: excluded_kinds.py
 lead: '`search_docs` の `filter` の `kind` の条件が、行に閉じる違反で除外した行の種類を指すときの通知を受け持ち、検索の excluded_kinds.py を修正するときに参照する。'
 tags:
   - name: action:検索
     main: true
   - name: topic:配信元
   - name: topic:警告
+  - name: scope:検索
 test_files:
   - tests/unit/project_index/features/search/test_excluded_kinds.py
 functions:

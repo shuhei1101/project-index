@@ -1,5 +1,5 @@
 id: MOD-32
-title: 索引のサーバー / 履歴 / snapshot.py
+title: snapshot.py
 lead: リビジョンの書き出しを受け持ち、履歴の snapshot.py を修正するときに参照する。
 tags:
   - name: topic:履歴
@@ -8,6 +8,7 @@ tags:
   - name: tool:git
   - name: action:削除
   - name: topic:キャッシュ
+  - name: scope:履歴
 test_files:
   - tests/unit/project_index/features/history/test_snapshot.py
 diagrams:

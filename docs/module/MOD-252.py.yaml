@@ -1,10 +1,11 @@
 id: MOD-252
-title: 索引のサーバー / 書き込み / op_rename.py
+title: op_rename.py
 lead: '`rename` の操作の適用を受け持ち、書き込みの op_rename.py を修正するときに参照する。'
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: scope:書き込み
 functions:
   - name: apply_rename
     title: 改名の適用

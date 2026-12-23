@@ -1,5 +1,5 @@
 id: MOD-71
-title: 索引のサーバー / 配信元 / types.py
+title: types.py
 lead: 配信元の設定・文書の行・スクリプト・配信中の配信元の型を受け持ち、配信元の types.py を修正するときに参照する。
 tags:
   - name: topic:配信元
@@ -7,6 +7,7 @@ tags:
   - name: action:読み込み
   - name: action:配信
   - name: topic:型ヒント
+  - name: scope:配信元
 test_files:
   - tests/unit/project_index/features/sources/test_types.py
 diagrams:
@@ -622,6 +623,12 @@ data_models:
         access: 公開
         default: ()
         description: 行に閉じる違反で `config.documents` から除外した行
+      - name: retry_reason
+        title: 再試行の理由
+        type: str | None
+        access: 公開
+        default: None
+        description: '種類の行のスキーマの読み込みの一時的な失敗で行を除外したときの、最初の失敗の理由（`{キーのパス}: {理由}`）。無ければ `None`'
     methods:
       - name: table
         title: 文書の行を引く

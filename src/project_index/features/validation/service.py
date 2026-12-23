@@ -45,6 +45,8 @@ VALIDATOR_ON_READ_CACHE = 4096
 VALIDATE_ON_ENV = "PROJECT_INDEX_VALIDATE_ON"
 # 同じ呼び出しで削除する文書の `id` を 1 行に 1 件で指定する環境変数
 DELETE_IDS_ENV = "PROJECT_INDEX_DELETE_IDS"
+# 同じ呼び出しで改名し、文書が無くなった改名前の `id` を 1 行に 1 件で指定する環境変数
+RENAMED_IDS_ENV = "PROJECT_INDEX_RENAMED_IDS"
 
 type _ReadKey = tuple[str, str, str, str, str, str, str]
 # (基準のフォルダ, `run`, Git の配信元か) → スクリプトの状態
@@ -52,6 +54,7 @@ type ScriptStamps = dict[tuple[str, tuple[str, ...], bool], str]
 
 __all__ = [
     "DELETE_IDS_ENV",
+    "RENAMED_IDS_ENV",
     "VALIDATE_ON_ENV",
     "VALIDATOR_ON_READ_CACHE",
     "DocumentChecker",
@@ -217,15 +220,17 @@ class DocumentChecker:
         *,
         on: Literal["write", "delete"],
         delete_ids: Sequence[str] = (),
+        renamed_ids: Sequence[str] = (),
         deadline: Deadline | None = None,
     ) -> list[list[Violation]]:
         """`input: documents` の `validators[]` の行を、行ごとに文書をまとめて 1 回だけ起動する。"""
         positions = _batch_positions(target.source, documents, on)
-        env = (
-            {VALIDATE_ON_ENV: "delete", DELETE_IDS_ENV: "\n".join(delete_ids)}
-            if on == "delete"
-            else None
-        )
+        env: dict[str, str] | None = None
+        if on == "delete":
+            env = {VALIDATE_ON_ENV: "delete", DELETE_IDS_ENV: "\n".join(delete_ids)}
+        elif renamed_ids:
+            # 改名がある書き込み: 文書が無くなった改名前の ID を指定する
+            env = {RENAMED_IDS_ENV: "\n".join(renamed_ids)}
         found: list[list[Violation]] = [[] for _ in documents]
         for validator_id, indexes in positions.items():
             # まとめての検査はキャッシュしない

@@ -30,6 +30,7 @@ from project_index.features.sources.schema_ref import (
     read_schema_ref,
     terminal_lookup,
 )
+from project_index.integrations.git import GitError
 from project_index.integrations.git import repo_root as git_repo_root
 from project_index.shared.errors import Violation
 from project_index.shared.paths import normalize_path
@@ -80,11 +81,15 @@ def disk_reader(root: Path) -> ReadText:
 
 
 def commit_reader(root: Path, repo: Path, commit: str) -> ReadText:
-    """配信元の直下からの相対パスのファイルを commit から読む関数。"""
+    """配信元の直下からの相対パスのファイルを、1 回だけ commit から読む関数。"""
     prefix = root.relative_to(repo) if root.is_relative_to(repo) else Path()
+    cache: dict[str, str | None] = {}
 
     def _read(relative: str) -> str | None:
-        return read_file_at(repo, commit, (PurePosixPath(prefix.as_posix()) / relative).as_posix())
+        if relative not in cache:
+            path = (PurePosixPath(prefix.as_posix()) / relative).as_posix()
+            cache[relative] = read_file_at(repo, commit, path)
+        return cache[relative]
 
     return _read
 
@@ -110,13 +115,22 @@ def ref_reader(lookup: SchemaRefLookup | None) -> ReadRef:
     """参照先のスキーマを 1 回の組み立ての中で 1 回だけ読む関数を返す。"""
     resolved: list[SchemaRefLookup] = [lookup] if lookup is not None else []
     cache: dict[SchemaRef, RefSchema] = {}
+    # 一時的に失敗した参照先の配信元の ID → 例外（同じ参照先の残りの行を、git を呼ばずに同じ失敗にする）
+    failed: dict[str, GitError] = {}
 
     def _read(ref: SchemaRef) -> RefSchema:
         # 端末の設定は、参照の行を初めて読むときだけ読む
         if not resolved:
             resolved.append(_settings_lookup())
+        if ref.source in failed:
+            raise failed[ref.source]
         if ref not in cache:
-            cache[ref] = read_schema_ref(ref, lookup=resolved[0])
+            try:
+                cache[ref] = read_schema_ref(ref, lookup=resolved[0])
+            except GitError as error:
+                if error.temporary:
+                    failed[ref.source] = error
+                raise
         return cache[ref]
 
     return _read

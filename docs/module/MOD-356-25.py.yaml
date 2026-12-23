@@ -1,5 +1,5 @@
 id: MOD-356-25
-title: 索引のサーバー / 書き込み / array_keys.py
+title: array_keys.py
 lead: 配列の要素の指定の展開を受け持ち、書き込みの array_keys.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/write/test_array_keys.py
@@ -174,3 +174,4 @@ tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: scope:書き込み

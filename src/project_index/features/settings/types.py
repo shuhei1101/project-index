@@ -34,6 +34,8 @@ class SourceStatus:
     config: tuple[str, ...] = ()
     # `serving` のとき、行に閉じる違反で除外した行
     excluded_rows: tuple[ExcludedRow, ...] = ()
+    # 自動の再試行の対象になっているときの、最後の一時的な失敗の理由（`{キーのパス}: {理由}`）
+    retry_reason: str | None = None
 
 
 @dataclass(frozen=True)

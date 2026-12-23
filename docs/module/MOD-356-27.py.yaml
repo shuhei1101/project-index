@@ -1,5 +1,5 @@
 id: MOD-356-27
-title: 索引のサーバー / 書き込み / commit_types.py
+title: commit_types.py
 lead: 書き込みの API の直コミットの要求と結果の型を受け持ち、書き込みの commit_types.py を修正するときに参照する。
 data_models:
   - name: CommitDocumentsRequest
@@ -594,3 +594,4 @@ tags:
   - name: topic:型ヒント
   - name: topic:api
   - name: action:書き込み
+  - name: scope:書き込み

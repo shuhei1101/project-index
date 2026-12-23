@@ -1,10 +1,11 @@
 id: MOD-255
-title: 索引のサーバー / 書き込み / delete_apply.py
+title: delete_apply.py
 lead: 削除の対象の確認と参照の除外と、文書の削除の適用を受け持ち、書き込みの delete_apply.py を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: scope:書き込み
 data_models:
   - name: DeletedDocuments
     title: 削除の対象と参照を除外した結果

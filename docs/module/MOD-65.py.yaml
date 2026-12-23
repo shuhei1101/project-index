@@ -1,5 +1,5 @@
 id: MOD-65
-title: 索引のサーバー / 起動 / routes/settings.py
+title: routes/settings.py
 lead: 端末の設定のルーター（`GET`・`PUT`・`POST /settings/sources` と `PATCH`・`DELETE /settings/sources/{id}`）を受け持ち、起動の routes/settings.py を修正するときに参照する。
 tags:
   - name: topic:設定
@@ -7,6 +7,7 @@ tags:
   - name: topic:端末
   - name: topic:ルート
   - name: tool:fastapi
+  - name: scope:起動
 test_files:
   - tests/unit/project_index/server/routes/test_settings.py
 diagrams:

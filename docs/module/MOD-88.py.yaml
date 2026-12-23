@@ -1,10 +1,11 @@
 id: MOD-88
-title: 索引のサーバー / 共通 / child_process.py
+title: child_process.py
 lead: '子プロセスの制限時間つきの実行と、実行できるかの確かめを受け持ち、共通の child_process.py を修正するときに参照する。'
 tags:
   - name: topic:スクリプト
     main: true
   - name: action:実行
+  - name: scope:共通
 test_files:
   - tests/unit/project_index/shared/test_child_process.py
 data_models:

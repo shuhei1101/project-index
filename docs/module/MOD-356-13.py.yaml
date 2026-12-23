@@ -1,5 +1,5 @@
 id: MOD-356-13
-title: 索引のサーバー / 配信元 / config_check.py
+title: config_check.py
 lead: 配信元の設定の検証と、違反の範囲ごとの分類を受け持ち、配信元の config_check.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/sources/test_config_check.py
@@ -500,7 +500,15 @@ functions:
       type: ReadText
       description: 配信元の直下からの相対パスのファイルを commit から読む関数
     process: |-
-      1. 配信元の直下からの相対パスのファイルを commit から読む関数。
+      1. 配信元の直下からの相対パスのファイルを commit から読む関数を返す。
+      2. 返却する関数は、読んだ内容を相対パスごとに保持し、同じファイルを再度読まない（検証の後のスキーマの読み込みで、git の一時的な失敗が発生しないようにする）。例外は保持しない
+    unit_tests:
+      - name: test_commit_reader
+        case: 正常
+        summary: 同じファイルを 1 回のみ読む
+        condition: commit にあるファイルと無いファイルを 2 回ずつ読む
+        mock: リビジョンのファイル（本物を包んで回数を数える）
+        expected: 内容と `None` を 2 回ずつ返却し、呼び出しはファイルごとに 1 回
   - name: disk_reader
     title: ディスクの読み取り
     kind: 関数
@@ -541,6 +549,14 @@ functions:
       description: 参照先のスキーマを 1 回の組み立ての中で 1 回だけ読む関数を返す
     process: |-
       1. 参照先のスキーマを 1 回の組み立ての中で 1 回だけ読む関数を返す。
+      2. 返却する関数は、参照先の読み取りが一時的な失敗（`temporary` が `True` の `GitError`）になった場合、参照先の配信元の ID ごとに例外を保持して送出する。同じ配信元を指す以降の参照は、git を呼び出さずに保持した例外を送出する（行の数の分、待ち時間の上限まで待つことを防ぐ）
+    unit_tests:
+      - name: test_ref_reader_when_temporary
+        case: 異常
+        summary: 一時的に失敗した参照先を 1 回の組み立ての中で再度呼ばない
+        condition: 同じ配信元の別のスキーマを指す参照 2 件と、別の配信元を指す参照 1 件を順に読む
+        mock: 参照先のスキーマの読み取り（1 つ目の配信元のみ `timed_out=True` の `GitError` を送出し、回数を数える偽物）
+        expected: 1 つ目の配信元の 2 件はどちらも同じ `GitError` を送出し、読み取りの呼び出しは 1 回。別の配信元の参照はスキーマを返却する
   - name: validate_steps
     title: 範囲つきの検証
     kind: 関数
@@ -592,6 +608,13 @@ functions:
       description: 配信元の設定を検証し、違反ごとに及ぶ範囲を添えて返す
     process: |-
       1. 配信元の設定を検証し、違反ごとに及ぶ範囲を添えて返す。
+    unit_tests:
+      - name: test_validate_steps_when_schema_temporary
+        case: 異常
+        summary: スキーマの読み込みの時間切れを、行のみに及ぶ一時的な失敗にする
+        condition: 自分のスキーマを指す行か、ほかの配信元のスキーマを指す行（パラメータ）と、正しい行。前者は `search_exclude` を持つ
+        mock: ファイルの読み込みと参照先の読み取り（`timed_out=True` の `GitError` を送出する偽物）
+        expected: 違反が 1 件で、型が `TemporaryViolation`、パスが `documents[0].schema`、範囲が行 0
 notes:
   配置: 設定全体の検証を、配信元の組み立てと分けて持つため
   再利用と新規作成の判定: |-
@@ -616,6 +639,7 @@ tags:
   - name: topic:設定
   - name: action:検証
   - name: topic:ナビゲーション
+  - name: scope:配信元
 refs:
   - to: IF-15
     type: requires

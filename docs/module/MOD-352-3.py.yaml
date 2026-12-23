@@ -1,4 +1,4 @@
-title: 索引のサーバー / 共通 / schema_refs.py
+title: schema_refs.py
 lead: JSON Schema の `$ref` を参照先の中身で置き換える処理を受け持ち、共通の schema_refs.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -158,4 +158,5 @@ tags:
     main: true
   - name: topic:ユーティリティ
   - name: action:読み込み
+  - name: scope:共通
 id: MOD-352-3

@@ -1,5 +1,5 @@
 id: MOD-173
-title: 索引のサーバー / 書き込みの後の通知 / types.py
+title: types.py
 lead: '`POST /_admin/post-write` の本文と応答の型と、通知の文面のプロンプトの ID・ルールの索引のファイル名を受け持ち、書き込みの後の通知の types.py を修正するときに参照する。'
 data_models:
   - name: PostWriteRequest
@@ -156,6 +156,7 @@ tags:
     main: true
   - name: topic:型ヒント
   - name: topic:メタデータ
+  - name: scope:書き込みの後の通知
 classes:
   - name: JudgeFailedError
     title: 判定の失敗

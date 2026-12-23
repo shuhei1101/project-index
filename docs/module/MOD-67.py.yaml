@@ -1,5 +1,5 @@
 id: MOD-67
-title: 索引のサーバー / 端末の設定 / types.py
+title: types.py
 lead: 端末の設定と、端末の設定の API の `sources[]` の要求と結果、配信元の状態の型を受け持ち、端末の設定の types.py を修正するときに参照する。
 tags:
   - name: topic:設定
@@ -9,6 +9,7 @@ tags:
   - name: topic:直コミット
   - name: topic:応答
   - name: tool:mdmark
+  - name: scope:端末の設定
 diagrams:
   - name: 全体
     diagram: |-
@@ -816,6 +817,12 @@ data_models:
         access: 公開
         default: ()
         description: '`serving` のとき、行に閉じる違反で除外した行。管理の `status` が返却する'
+      - name: retry_reason
+        title: 再試行の理由
+        type: str | None
+        access: 公開
+        default: None
+        description: '一時的に読み込みに失敗し、自動の再試行の対象になっているときの最後の失敗の理由（`{キーのパス}: {理由}`）。`not_served` と、前の設定か一部の行を除いて配信中の `serving` が持つ'
   - name: ExcludedRow
     title: 除外した行
     container: project_index/features/settings/types.py

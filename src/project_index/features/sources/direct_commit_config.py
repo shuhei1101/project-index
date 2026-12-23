@@ -88,7 +88,10 @@ def source_worktree_branches(source: ServedSource) -> set[str]:
         return set()
     try:
         heads = worktree_heads(source.repo_root)
-    except GitError:
+    except GitError as error:
+        # 一時的な失敗は、ワークツリーが無い結果と区別する
+        if error.temporary:
+            raise
         return set()
     return {branch for path, branch in heads if match_glob(path, source.worktree_globs)}
 

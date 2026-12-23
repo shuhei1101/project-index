@@ -1,5 +1,5 @@
 id: MOD-356-18
-title: 索引のサーバー / 配信元 / row_waiters.py
+title: row_waiters.py
 lead: 端末の設定の行ごとの読み込みの進み具合と、読み込みを待つ要求を受け持ち、配信元の row_waiters.py を修正するときに参照する。
 classes:
   - name: RowWaiters
@@ -263,3 +263,4 @@ tags:
   - name: topic:レジストリ
   - name: topic:端末
   - name: action:読み込み
+  - name: scope:配信元

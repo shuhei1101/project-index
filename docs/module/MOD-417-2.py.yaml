@@ -1,5 +1,5 @@
 id: MOD-417-2
-title: 索引のサーバー / 書き込みの後の通知 / judge_pool.py
+title: judge_pool.py
 lead: 判定の子プロセスの起動・依頼の受け渡し・再起動・終了を受け持ち、書き込みの後の通知の judge_pool.py を修正する際に参照する。
 diagrams:
   - name: 全体
@@ -258,5 +258,6 @@ tags:
   - name: topic:サーバー
   - name: topic:性能
   - name: action:起動
+  - name: scope:書き込みの後の通知
 test_files:
   - tests/unit/project_index/features/post_write/test_judge_pool.py

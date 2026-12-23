@@ -1,11 +1,12 @@
 id: MOD-259
-title: 索引のサーバー / 書き込み / commit_documents_apply.py
+title: commit_documents_apply.py
 lead: 書き込みの API の書き込みと削除の確認と適用を受け持ち、書き込みの commit_documents_apply.py を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
   - name: action:コミット
+  - name: scope:書き込み
 data_models:
   - name: CommittedDocuments
     title: 書き込みの API の適用の結果

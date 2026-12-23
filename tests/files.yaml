@@ -1374,6 +1374,38 @@ files:
   related:
   - to: src/project_index/features/sources/registry.py
     type: tests
+- path: unit/project_index/features/sources/test_registry_status.py
+  name: 配信元の一覧の行の差し替えの単体テスト
+  description: 配信元の registry_status.py の単体テストを受け持ち、行の差し替えと前の設定での配信の維持のテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - topic:単体テスト
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/registry_status.py
+    type: tests
+- path: unit/project_index/features/sources/test_retry_queue.py
+  name: 再試行の待ち行列の単体テスト
+  description: 配信元の retry_queue.py の単体テストを受け持ち、再試行の間隔・順・取り消しのテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - action:再試行
+  - topic:単体テスト
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/retry_queue.py
+    type: tests
+- path: unit/project_index/features/sources/test_temporary.py
+  name: 一時的な失敗の違反の単体テスト
+  description: 配信元の temporary.py の単体テストを受け持ち、一時的な失敗の理由の文面のテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - topic:エラー
+  - topic:単体テスト
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/temporary.py
+    type: tests
 - path: unit/project_index/features/sources/test_builtin.py
   name: クローンのガイドを組み込みの配信元にする処理の単体テスト
   description: 配信元の builtin.py の単体テストを受け持ち、配信元の builtin.py のテストを修正するときに参照する。
@@ -1587,6 +1619,17 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/write/direct_commit.py
+    type: tests
+- path: unit/project_index/features/write/test_batch_check.py
+  name: まとめての検査と改名前の ID の単体テスト
+  description: 書き込みの batch_check.py の単体テストを受け持ち、まとめての検査と改名前の ID の決定のテストを修正するときに参照する。
+  tags:
+  - action:書き込み
+  - action:検査
+  - topic:単体テスト
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/batch_check.py
     type: tests
 - path: unit/project_index/features/write/test_dispatch.py
   name: 書き込みの後の生成を動かすスクリプトの取り出し元の単体テスト
@@ -2196,6 +2239,17 @@ files:
   - tool:pytest
   related:
   - to: scripts/guide_markdown.py
+    type: tests
+- path: unit/scripts/test_restart_check.py
+  name: 再起動の確認の単体テスト
+  description: '`scripts/restart_check.py` の単体テストを受け持ち、再起動の前後の状態の比較のテストを修正するときに参照する。'
+  tags:
+  - topic:スクリプト
+  - action:再起動
+  - topic:単体テスト
+  - tool:pytest
+  related:
+  - to: scripts/restart_check.py
     type: tests
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b

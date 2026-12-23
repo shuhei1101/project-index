@@ -1,5 +1,5 @@
 id: MOD-172
-title: 索引のサーバー / 配信元 / builtin.py
+title: builtin.py
 lead: クローンの手順書・エージェントフロー・判定フローチャートを組み込みの配信元にする処理を受け持ち、配信元の builtin.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/sources/test_builtin.py
@@ -128,3 +128,4 @@ tags:
   - name: topic:手順書
   - name: action:読み込み
   - name: topic:判定フローチャート
+  - name: scope:配信元

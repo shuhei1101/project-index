@@ -1,5 +1,5 @@
 id: MOD-121
-title: 索引のサーバー / 配信元
+title: 配信元
 lead: |-
   `sources[]` の行ごとに配信元の設定をマージして検証し、配信する配信元の一覧を作る配信元の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
 tags:
@@ -7,6 +7,7 @@ tags:
     main: true
   - name: action:読み込み
   - name: action:配信
+  - name: scope:配信元
 diagrams:
   - name: 全体
     diagram: |-
@@ -14,6 +15,7 @@ diagrams:
         direction TD
         配信元の一覧 ..> 配信元の読み込み : 行ごとに
         配信元の一覧 ..> 組み込みの配信元の読み込み : 行の前に
+        配信元の一覧 ..> 再試行の待ち行列 : 一時的に失敗した行
         組み込みの配信元の読み込み ..> 設定の値からの組み立て
         配信元の読み込み ..> 設定の値からの組み立て
         配信元の読み込み ..> 設定のマージ : config の並び
@@ -83,6 +85,11 @@ diagrams:
           +ID: str
           +コマンド: list
         }
+        class 再試行の待ち行列 {
+          +対象を追加する(行の位置) None
+          +対象を入れ替える(行の位置の並び) None
+        }
+        click 再試行の待ち行列 href "id:MOD-440-2#classes[RetryQueue]"
         click 配信元の一覧 href "id:MOD-69#classes[SourceRegistry]"
         click 配信元の読み込み href "id:MOD-70#functions[load_source]"
         click 組み込みの配信元の読み込み href "id:MOD-172#functions[load_builtin_source]"
@@ -101,6 +108,7 @@ diagrams:
 notes:
   受け持つこと: |-
     再読み込みは新しい一覧を作ってから差し替え、その間の要求には古い一覧で応える。
+    git の一時的な失敗は、配信元の読み込みの結果（`retry_reason`）まで伝え、配信元の一覧が再試行の待ち行列へ追加する。
   ファイルの分け方: |-
     <!-- table: {"kind": "data"} -->
 
@@ -110,7 +118,7 @@ notes:
     | [config_rows.py](id:MOD-267) | `documents[]` の行とテーブルの行に閉じる検査 |
     | [source_at.py](id:MOD-352-4) | 作業ツリー・ワークツリーからの配信元の再読み込み |
     | [scripts.py](id:MOD-352-2) | 配信元のスクリプトのリビジョンからの実行とスクリプトの状態 |
-    | [registry_status.py](id:MOD-352-7) | 配信元の一覧が ID の重なる行を除外するときの状態の差し替え |
+    | [registry_status.py](id:MOD-352-7) | 配信元の一覧の行の差し替え、ID の重なる行の除外、一時的な失敗のときの前の設定での配信の維持 |
     | [config_check.py](id:MOD-356-13) | 配信元の設定の検証と、違反の範囲ごとの分類 |
     | [row_check.py](id:MOD-356-14) | 文書の行 1 つ分の検証とスキーマのファイルの確認 |
     | [script_check.py](id:MOD-356-15) | 配信元のスクリプトのファイルの確認 |
@@ -120,6 +128,8 @@ notes:
     | [builtin.py](id:MOD-172) | クローンの手順書・エージェントフロー・判定フローチャートを組み込みの配信元にする処理 |
     | [row_waiters.py](id:MOD-356-18) | 端末の設定の行ごとの読み込みの進み具合と、読み込みを待つ要求 |
     | [reload_rows.py](id:MOD-356-19) | 端末の設定の行の読み直しと、行 1 つの読み込み |
+    | [temporary.py](id:MOD-440-1) | 一時的な失敗の違反の型と理由の文面 |
+    | [retry_queue.py](id:MOD-440-2) | 一時的に失敗した行の再試行の待ち行列 |
     | [path_matcher.py](id:MOD-431-1) | 文書の行の `paths`・`exclude` とファイルのパスの照合 |
 
     <!-- /table -->

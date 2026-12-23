@@ -469,3 +469,34 @@ def test_render_status_when_checking_and_exporting() -> None:
         == "リビジョンの書き出し: 書き出し中（書き出し中のリビジョンを読む要求は待たされます）"
     )
     assert any(line.startswith("| sample |") for line in lines[4:])
+
+
+def test_render_status_when_retrying() -> None:
+    """再試行中の配信元の表（正常系）。"""
+    # 準備
+    status = ServerStatus(
+        address="http://127.0.0.1:8786/",
+        version="0.2.0",
+        pid=4242,
+        terminal=TerminalState(file="/tmp/settings.yaml", version_state="current"),
+        sources=[
+            dataclasses.replace(
+                _not_served("a", ["sources[0]: 時間切れ"]), retry_reason="sources[0]: 時間切れ"
+            ),
+            dataclasses.replace(_serving("b"), retry_reason="documents[1].schema: 時間切れ"),
+            _serving("c"),
+        ],
+    )
+    # 実行
+    lines = render_status(status).splitlines()
+    # 検証
+    start = lines.index("再試行中の配信元:")
+    assert lines[start - 1 :] == [
+        "",
+        "再試行中の配信元:",
+        "",
+        "| 配信元 | 状態 | 理由 |",
+        "| --- | --- | --- |",
+        "| a | not_served | sources[0]: 時間切れ |",
+        "| b | serving | documents[1].schema: 時間切れ |",
+    ]

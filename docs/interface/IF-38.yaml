@@ -282,6 +282,8 @@ constraints:
 - item: ID の列を持たない要素の作成の ID
   constraint: '`writes` の `create` が追加した要素の ID は、[文書の書き込み](id:IF-6) の制約「作成の ID」で決める。`results[].id` はその操作を適用した時点の ID にする'
   notes: 同じ要求の `deletes` が同じ管理用の YAML の前の要素を削除すると、要素の番号が削除した数だけ小さくなるため、次の読み込みの ID は `results[].id` と違う
+- item: 改名前の ID の指定
+  constraint: '`writes` に `rename` を含む要求の `input: documents` の `validators[]` の行には、[文書の書き込み](id:IF-6) の制約「改名前の ID の指定」と同じ環境変数を指定する。衝突して `baseCommit` の一時のワークツリーで検査をやり直す場合は、その適用の結果から再度求める'
 flows:
 - name: 正常系
   summary: 書き込みと削除を 1 つのコミットにまとめてプッシュする

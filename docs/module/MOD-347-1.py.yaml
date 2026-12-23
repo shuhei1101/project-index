@@ -1,5 +1,5 @@
 id: MOD-347-1
-title: 索引のサーバー / 共通 / logger.py
+title: logger.py
 lead: ログを JSON Lines の 1 行にするフォーマッタと、モジュールごとのロガーの取得を受け持ち、共通の logger.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -91,3 +91,4 @@ notes:
 tags:
   - name: topic:ログ
   - name: topic:ユーティリティ
+  - name: scope:共通

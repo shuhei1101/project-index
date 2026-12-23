@@ -5,7 +5,12 @@ from typing import TYPE_CHECKING
 
 from project_index.shared.narrowing import as_yaml_list, as_yaml_object
 from tests.conftest import dig, load_yaml
-from tests.integration.server.conftest import loaded_logs, note_direct_commit_files
+from tests.integration.server.conftest import (
+    NO_RETRY_SEC,
+    loaded_logs,
+    note_direct_commit_files,
+    shared_ref_files,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -13,7 +18,14 @@ if TYPE_CHECKING:
 
     import pytest
 
-    from tests.integration.server.conftest import ServerEnv, SourceSpec
+    from project_index.features.settings.types import SourceEntry
+    from tests.integration.server.conftest import (
+        LoadHook,
+        LoadResult,
+        ServerEnv,
+        SourceSpec,
+        TimeOutGit,
+    )
 
 
 ORIGIN = {"Origin": "http://127.0.0.1:8786"}
@@ -298,3 +310,50 @@ def test_normal_when_other_worktree_loaded(
     assert [dig(item, "id") for item in as_yaml_list(before.data["items"])] == ["doc-1", "doc-2"]
     assert after.data["items"] == before.data["items"]
     assert [dig(item, "id") for item in as_yaml_list(added.data["items"])] == ["doc-1", "doc-2"]
+
+
+def test_normal_when_other_source_waiting_retry(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    time_out_git: TimeOutGit,
+    hook_load_source: Callable[[LoadHook], None],
+) -> None:
+    """1 行の追加の際に、値が変わっていない再試行中の行も再度読み込む（正常系）。"""
+    # 準備
+    sample = make_source("sample", shared_ref_files("sample", "specs"))
+    notes = make_source("notes")
+    shared = make_source("shared", enabled=False)
+    extra = make_source("extra")
+    timeouts = time_out_git(lambda _args, cwd: cwd == shared.folder, interval=NO_RETRY_SEC)
+    loaded: list[str | None] = []
+
+    def load(entry: SourceEntry, original: Callable[[], LoadResult]) -> LoadResult:
+        loaded.append(entry.id)
+        return original()
+
+    env = make_server(sample, notes, shared)
+    before = env.source_statuses()["sample"]
+    timeouts.finish()
+    hook_load_source(load)
+    # 実行
+    response = env.client.post(
+        "/settings/sources",
+        json={
+            "expectedVersion": env.client.get("/settings/sources").json()["version"],
+            "source": _row(extra),
+        },
+        headers=ORIGIN,
+    )
+    # 検証
+    specs = env.call("search_docs", cwd=str(sample.folder), source="sample", view="ids")
+    added = env.call("search_docs", cwd=str(extra.folder), source="extra", view="ids")
+    after = env.source_statuses()["sample"]
+    assert "excluded_rows" in before
+    assert "retry_reason" in before
+    assert response.status_code == 201
+    assert response.json()["result"] == "added"
+    assert loaded == ["sample", "extra"]
+    assert "specs-1" in specs.text
+    assert "doc-1" in added.text
+    assert "excluded_rows" not in after
+    assert "retry_reason" not in after

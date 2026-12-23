@@ -1,10 +1,11 @@
 id: MOD-251
-title: 索引のサーバー / 書き込み / rename_referrers.py
+title: rename_referrers.py
 lead: '`rename` で同じ配信元のほかの文書の参照を書き換える処理を受け持ち、書き込みの rename_referrers.py を修正するときに参照する。'
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: scope:書き込み
 data_models:
   - name: ChangedDocument
     title: 書き換えた文書

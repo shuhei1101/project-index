@@ -977,3 +977,41 @@ def test_document_checker_check_batch_when_deadline_passed(
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
         _checker({}).check_batch(target, [make_document()], on="write", deadline=deadline)
     assert calls == []
+
+
+_RENAMED_ENV_SCRIPT = (
+    "import json, os; "
+    "print(json.dumps([{'index': 0, 'rule': "
+    "repr(os.environ.get('PROJECT_INDEX_RENAMED_IDS'))}]))"
+)
+
+
+@pytest.mark.parametrize(
+    ("renamed_ids", "expected"),
+    [
+        pytest.param(["a", "b"], "batch: 'a\\nb'", id="renamed"),
+        pytest.param([], "batch: None", id="empty"),
+    ],
+)
+def test_document_checker_check_batch_when_renamed(
+    make_batch_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    renamed_ids: list[str],
+    expected: str,
+) -> None:
+    """改名前の ID を環境変数で指定する（正常系）。"""
+    # 準備
+    target = make_batch_target(
+        ScriptEntry(
+            id="batch",
+            run=[sys.executable, "-c", _RENAMED_ENV_SCRIPT],
+            on=["write"],
+            input="documents",
+        )
+    )
+    # 実行
+    result = _checker({}).check_batch(
+        target, [make_document()], on="write", renamed_ids=renamed_ids
+    )
+    # 検証
+    assert [violation.rule for violation in result[0]] == [expected]

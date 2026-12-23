@@ -1,4 +1,4 @@
-title: 索引のサーバー / 検索 / exclusion.py
+title: exclusion.py
 lead: 文書の行の `search_exclude` を行のスキーマから作った項目で検査する処理を受け持ち、検索の exclusion.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -58,4 +58,5 @@ tags:
   - name: topic:フィルター
     main: true
   - name: action:検査
+  - name: scope:検索
 id: MOD-352-5

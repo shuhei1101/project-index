@@ -1,5 +1,5 @@
 id: MOD-356-38
-title: 索引のサーバー / プロンプトの文書の変換
+title: プロンプトの文書の変換
 lead: プロンプトの YAML を mdmark の Markdown と、サーバーが起動のときに使用する本文にするプロンプトの文書の変換の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
 tags:
   - name: topic:プロンプト
@@ -8,6 +8,7 @@ tags:
   - name: action:変換
   - name: tool:jinja2
   - name: action:描画
+  - name: scope:プロンプトの文書の変換
 notes:
   ファイルの分け方: |-
     <!-- table: {"kind": "data"} -->

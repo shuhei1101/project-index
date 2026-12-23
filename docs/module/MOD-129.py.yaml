@@ -1,11 +1,12 @@
 id: MOD-129
-title: 索引のサーバー / 共通 / deadline.py
+title: deadline.py
 lead: 1 回のツールの呼び出しの期限を受け持ち、共通の deadline.py を修正するときに参照する。
 tags:
   - name: topic:タイムアウト
     main: true
   - name: topic:ユーティリティ
   - name: topic:期限
+  - name: scope:共通
 diagrams:
   - name: 全体
     diagram: |-

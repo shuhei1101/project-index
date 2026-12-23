@@ -1,4 +1,4 @@
-title: 索引のサーバー / 配信元 / registry_status.py
+title: registry_status.py
 lead: 配信元の一覧が ID の重なる行を除外するときの状態の差し替えを受け持ち、配信元の registry_status.py を修正するときに参照する。
 visibility: internal
 functions:
@@ -84,13 +84,225 @@ functions:
     returns:
       type: SourceStatus
       description: '`status` が `not_served` で、`sources[{index}].id` に `{source_id} は既に使用されています` の違反を持つ状態'
+  - name: place_row
+    title: 行の差し替え
+    kind: 関数
+    container: project_index/features/sources/registry_status.py
+    usecase: 起動
+    role: 変換
+    summary: 読み込んだ行 1 つを一覧に加えるか差し替え、ID が重なる後の位置の行を除外する
+    scope: public
+    thread_safe: true
+    args:
+      - name: rows
+        title: 今の一覧
+        type: SourceRows
+        required: true
+        passing: positional
+        description: 差し替える前の一覧（書き換えない）
+      - name: entry
+        title: 端末の設定の行
+        type: SourceEntry
+        required: true
+        passing: positional
+        description: 読み込んだ行
+      - name: index
+        title: 行の位置
+        type: int
+        required: true
+        passing: positional
+        description: '`sources[]` の位置'
+      - name: served
+        title: 配信中の配信元
+        type: ServedSource | None
+        required: true
+        passing: positional
+        description: 配信しなければ `None`
+      - name: status
+        title: 状態
+        type: SourceStatus
+        required: true
+        passing: positional
+        description: 読み込んだ行の状態
+    returns:
+      type: tuple[SourceRows, bool]
+      description: 差し替えた後の一覧と、ID が重なる後の位置の行を除外したか
+    process: |-
+      1. 一覧をコピーし、`index` の行の配信元・対応・状態を除く
+      2. `served` の ID が、ほかの位置の配信中の行と重なる場合
+         - 先の位置の行と重なる場合、`served` を配信せず、状態を『重なる行の状態』にする
+         - 後の位置の行と重なる場合、『重なる行の除外』でその行を除外し、`served` を配信する
+      3. 配信元・対応・状態を加え、状態を位置の順に並べて返却する
+    unit_tests:
+      - name: test_place_row
+        case: 正常
+        summary: 同じ位置の行を差し替える
+        condition: 位置 0・1 の 2 行を配信中の一覧で、位置 1 を新しい配信元に差し替える
+        mock: なし
+        expected: 位置 1 が新しい配信元で、状態が位置の順の 2 件、除外は `False`。渡した一覧は変わらない
+      - name: test_place_row_when_not_served
+        case: 正常
+        summary: 配信しない結果で配信中の行を除く
+        condition: 位置 0 を配信中の一覧で、位置 0 の `not_served` の状態を指定する
+        mock: なし
+        expected: 配信元と対応に位置 0 の行が無く、状態が `not_served`
+      - name: test_place_row_when_duplicate_before
+        case: 正常
+        summary: 先の位置の行と ID が重なる
+        condition: 位置 0 の `a` が配信中で、位置 1 の `a` を加える
+        mock: なし
+        expected: 位置 0 のみを配信し、位置 1 の状態の違反が `sources[1].id`
+      - name: test_place_row_when_duplicate_after
+        case: 正常
+        summary: 後の位置の行と ID が重なる
+        condition: 位置 1 の `a` が配信中で、位置 0 の `a` を加える
+        mock: なし
+        expected: 位置 0 のみを配信し、位置 1 の状態の違反が `sources[1].id`、除外は `True`
+  - name: settle_row
+    title: 前の設定での配信の維持
+    kind: 関数
+    container: project_index/features/sources/registry_status.py
+    usecase: 起動
+    role: 判定
+    summary: 一時的に失敗した行の結果を採用するか、前の配信元を維持するかを決める
+    scope: public
+    thread_safe: true
+    args:
+      - name: previous
+        title: 前の配信元
+        type: ServedSource | None
+        required: true
+        passing: positional
+        description: 同じ値の行で配信中だった配信元。無ければ `None`
+      - name: previous_status
+        title: 前の状態
+        type: SourceStatus | None
+        required: true
+        passing: positional
+        description: 前の配信元の状態。無ければ `None`
+      - name: served
+        title: 読み込んだ配信元
+        type: ServedSource | None
+        required: true
+        passing: positional
+        description: 新しい結果
+      - name: status
+        title: 読み込んだ状態
+        type: SourceStatus
+        required: true
+        passing: positional
+        description: 新しい結果の状態
+    returns:
+      type: tuple[ServedSource | None, SourceStatus]
+      description: 採用する配信元と状態
+    process: |-
+      1. `status.retry_reason` が `None` か、`previous` が `None` の場合、新しい結果を返却する
+      2. `served` があり、除外した行の種類（`excluded_rows[].kind`）の集合が、前の状態の集合の真部分集合の場合、新しい結果を返却する（行の一部のみが復帰した場合）。件数が減っても、前に配信していた種類を除外する結果は採用しない
+      3. それ以外は、`previous` と、前の状態の位置と `retry_reason` のみを新しい値にした状態を返却する
+    unit_tests:
+      - name: test_settle_row
+        case: 正常
+        summary: 前の配信元を維持する
+        condition: 前の配信元があり、新しい結果が `retry_reason` を持つ `not_served` と、`retry_reason` を持ち 1 行を除外した `serving`（パラメータ）。前の状態の除外は 0 件
+        mock: なし
+        expected: 前の配信元と、`retry_reason` のみが新しい前の状態を返却する
+      - name: test_settle_row_when_fewer_excluded
+        case: 正常
+        summary: 除外した行が減る結果を採用する
+        condition: 前の状態が種類 A・B を除外し、新しい結果が B のみを除外して `retry_reason` を持つ
+        mock: なし
+        expected: 新しい結果を返却する
+      - name: test_settle_row_when_violation
+        case: 正常
+        summary: 設定の違反は採用する
+        condition: 前の配信元があり、新しい結果が `retry_reason` を持たない `not_served`
+        mock: なし
+        expected: 新しい結果を返却する
+      - name: test_settle_row_when_no_previous
+        case: 正常
+        summary: 前の配信元が無い
+        condition: '`previous` が `None` で、新しい結果が `retry_reason` を持つ'
+        mock: なし
+        expected: 新しい結果を返却する
+      - name: test_settle_row_when_other_kind_excluded
+        case: 正常
+        summary: 件数が減っても、配信中の種類を除外する結果は採用しない
+        condition: 前の状態が種類 A・B を除外して C を配信中で、新しい結果が C のみを除外して `retry_reason` を持つ
+        mock: なし
+        expected: 前の配信元と、`retry_reason` のみが新しい前の状態を返却する
+  - name: row_at
+    title: 位置の行
+    kind: 関数
+    container: project_index/features/sources/registry_status.py
+    usecase: 起動
+    role: 変換
+    summary: 行の位置の、配信中の配信元と状態を取り出す
+    scope: public
+    thread_safe: true
+    args:
+      - name: rows
+        title: 今の一覧
+        type: SourceRows
+        required: true
+        passing: positional
+        description: 配信中の配信元・行の対応・状態の組
+      - name: index
+        title: 行の位置
+        type: int
+        required: true
+        passing: positional
+        description: '`sources[]` の位置'
+    returns:
+      type: tuple[ServedSource | None, SourceStatus | None]
+      description: 配信中の配信元と状態。無ければそれぞれ `None`
+    process: 1. 位置が `index` の状態と、行の対応の位置が `index` の配信元を返却する。状態の ID では参照しない（ID が重なって除外された行は、同じ ID のほかの行の配信元を持たないため）
+    unit_tests:
+      - name: test_row_at
+        case: 正常
+        summary: 位置の配信中の配信元と状態を返却する
+        condition: 位置 0・1 の 2 行を配信中の一覧で、位置 1 と、行の無い位置 2 を参照する
+        mock: なし
+        expected: 位置 1 は配信元と状態、位置 2 はどちらも `None`
+      - name: test_row_at_when_duplicate
+        case: 正常
+        summary: ID が重なって除外された行に、同じ ID のほかの行の配信元を返却しない
+        condition: 位置 0 の `a` が配信中で、位置 1 の `a` が `not_served` の一覧で、位置 1 を参照する
+        mock: なし
+        expected: 配信元が `None`、状態が位置 1 の `not_served`
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `registry_status.py` | duplicate・重なり・状態 | 配信元の registry.py の内部の関数（行数の基準を超える） | 新規作成する。registry.py から状態の差し替えの役割を切り出す |
+    | `SourceRows`・`place_row` | 行・差し替え・一覧・publish・重なり | registry.py の内部の処理 `_publish`・`_refresh` の一覧の差し替え・[読み直した行](id:MOD-356-19#data_models[RebuiltRows])（全ての行の読み直しの結果で、読み込んだ行の位置を持つ） | 既存を移動する。起動の読み込み・組み立て直し・再試行の 3 か所で同じ差し替えになるため、関数にする |
+    | `row_at` | 位置・行・状態・index | registry.py の内部の処理 `_previous_rows`（状態の ID で配信元を参照する） | 既存を広げる。行の配信元と状態の対応を求める知識は同じで、前に読んだ行の並び・再試行・行の反映の 3 か所が、1 行のみを位置から参照するため |
+    | `settle_row` | 前の設定・維持・一時的な失敗・フォールバック | registry.py の `_refresh`（読めなければ配信を止める）・[行の読み直し](id:MOD-356-19#functions[rebuild_rows])（同じ行の使い回し） | 別に新規作成する。一時的な失敗のときに前の配信元を維持する既存の処理が無い |
 tags:
   - name: topic:配信元
     main: true
   - name: topic:レジストリ
+  - name: scope:配信元
 id: MOD-352-7
+data_models:
+  - name: SourceRows
+    title: 行の一覧
+    container: project_index/features/sources/registry_status.py
+    usecase: 共通
+    role: DTO
+    summary: 配信中の配信元・行の対応・状態の組
+    description: '`dataclass(frozen=True, slots=True)`。'
+    properties:
+      - name: sources
+        title: 配信中の配信元
+        type: dict[str, ServedSource]
+        description: 配信元の ID → 配信元
+      - name: entries
+        title: 行の対応
+        type: dict[str, tuple[SourceEntry, int]]
+        description: 配信中の ID → 読んだ端末の設定の行と位置
+      - name: statuses
+        title: 状態
+        type: list[SourceStatus]
+        description: '`sources[]` の順の状態'
+test_files:
+  - tests/unit/project_index/features/sources/test_registry_status.py

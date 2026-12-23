@@ -1,5 +1,5 @@
 id: MOD-53
-title: 索引のサーバー / 検索 / filters.py
+title: filters.py
 lead: 条件の照合・語の照合・正規表現・比べる値の解釈を受け持ち、検索の filters.py を修正するときに参照する。
 tags:
   - name: topic:クエリ
@@ -9,6 +9,7 @@ tags:
   - name: topic:フィルター
   - name: topic:正規表現
   - name: action:照合
+  - name: scope:検索
 test_files:
   - tests/unit/project_index/features/search/test_filters.py
 diagrams:

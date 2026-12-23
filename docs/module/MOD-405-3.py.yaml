@@ -1,11 +1,12 @@
 id: MOD-405-3
-title: 索引のサーバー / 共通 / memory.py
+title: memory.py
 lead: プロセスの RSS の取得と、解放済みの領域の OS への返却を受け持ち、共通の memory.py を修正する際に参照する。
 tags:
   - name: topic:メモリ
     main: true
   - name: topic:ユーティリティ
   - name: tool:ctypes
+  - name: scope:共通
 test_files:
   - tests/unit/project_index/shared/test_memory.py
 functions:

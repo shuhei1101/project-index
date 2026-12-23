@@ -1,4 +1,4 @@
-title: 索引のサーバー / 配信元 / source_at.py
+title: source_at.py
 lead: 配信中の配信元の設定を、作業ツリーかワークツリーの同じ場所から再読み込みする処理とそのキャッシュを受け持ち、配信元の source_at.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -42,6 +42,7 @@ functions:
       3. `source.config_root` の `repo_root`（無ければ `source.root`）からの相対パスを `root` の下につないだフォルダを設定ファイルのフォルダにし、配信元 / service.py の『配信元の組み立て』（`assemble_source`）で、ディスクの設定・スキーマ・スクリプトから（`default_ref` を読まずに）組み立てる（設定のバージョンは比べない）
          - 違反がある場合、その違反を持つ `ValidationFailedError` を送る
       4. 作った配信元の `direct_commit_scope`・`direct_commit_kinds`・`direct_commit_write_api_kinds`・`direct_commit_on_conflict` を `source` から引き継ぎ、`direct_commit_problems` を読み直した設定の直コミットの設定の確認（`worktree_branches` は空）の違反にする
+         - `assemble_source` の `temporary_note` には `REREAD_NOTE` を指定する。作った配信元の `retry_reason` がある場合（スキーマの参照の一時的な失敗で行を除外した場合）は、手順 5 のキャッシュへ入れずに返却し、次の要求で再度読み込む
       5. 作った配信元を、配信元の ID と `root` をキーに、元の配信元・手順 2 の設定のファイルと作った配信元が読んだスキーマのファイルの `mtime_ns`・`size` と一緒にキャッシュへ入れ、返す。手順 2 でクローン本体のファイルへ切り替えた設定は、`root` の側のパスにファイルが無いことも記録し、手順 1 はそのパスにファイルが現れたらキャッシュを使わない
     callees:
       - MOD-356-17#functions[assemble_source]
@@ -99,6 +100,12 @@ functions:
         mock: なし（一時フォルダで `git init` と `git worktree add`）
         expected: どの呼び出しも作り直した配信元を返し、足した行が `config.documents` にある（無視した設定の呼び出しでは、`config_files` の先頭がワークツリーのファイルになる）
         exception: '-'
+      - name: test_load_source_at_when_temporary
+        case: 正常
+        summary: 一時的な失敗で行を除外した結果をキャッシュしない
+        condition: shared のスキーマを参照する行を持つワークツリーの設定。1 回目の読み込みのみ時間切れにする
+        mock: 参照先のスキーマの読み取り（1 回目のみ `timed_out=True` の `GitError` を送出する偽物）
+        expected: 1 回目は行を除外した配信元、2 回目は全ての行を持つ配信元を返却する
   - name: prune_source_at
     title: 無くなった作業場所の配信元の削除
     kind: 関数
@@ -151,4 +158,5 @@ tags:
     main: true
   - name: topic:ワークツリー
   - name: action:読み込み
+  - name: scope:配信元
 id: MOD-352-4

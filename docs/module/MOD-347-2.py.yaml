@@ -1,5 +1,5 @@
 id: MOD-347-2
-title: 索引のサーバー / 共通 / settings.py
+title: settings.py
 lead: 環境変数と端末の設定の値を優先順位つきで重ねる Settings を受け持ち、共通の settings.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -339,3 +339,4 @@ tags:
   - name: topic:設定
   - name: topic:環境変数
   - name: tool:pydantic
+  - name: scope:共通

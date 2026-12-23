@@ -1,11 +1,12 @@
 id: MOD-75
-title: 索引のサーバー / 検査 / service.py
+title: service.py
 lead: 検査をまとめて実行する処理と、読み取りの結果のキャッシュを受け持ち、検査の service.py を修正するときに参照する。
 tags:
   - name: action:検査
     main: true
   - name: topic:スキーマ
   - name: tool:jsonschema
+  - name: scope:検査
 test_files:
   - tests/unit/project_index/features/validation/test_service.py
 diagrams:
@@ -508,12 +509,19 @@ classes:
             default: None
             passing: keyword
             description: '`check` と同じ'
+          - name: renamed_ids
+            title: 改名前の ID
+            type: Sequence[str]
+            required: false
+            passing: keyword
+            description: 同じ呼び出しで改名し、文書が無くなった改名前の ID（書き込みの時点のみ）
+            default: ()
         returns:
           type: list[list[Violation]]
           description: '`documents` の位置ごとの違反（長さは `documents` と同じ）'
         process: |-
           1. 文書ごとに種類の行を引き、SQLite の表の行は除く。行の `validators` の ID のうち、`input` が `documents` で `on` を行の `on` に持つものを、最初に出た順に集め、ID ごとに対象の文書の位置を並べる（種類の違う文書も同じ ID ならまとめる）
-          2. ID ごとに `_run_batch` を 1 回呼び、返却された違反を対象の文書の位置へ入れる。`on` が `delete` の場合、`env` は `check_delete` と同じ値（`VALIDATE_ON_ENV` が `delete`、`DELETE_IDS_ENV` が `delete_ids` を改行でつないだ値）にする
+          2. ID ごとに `_run_batch` を 1 回呼び、返却された違反を対象の文書の位置へ入れる。`on` が `delete` の場合、`env` は `check_delete` と同じ値（`VALIDATE_ON_ENV` が `delete`、`DELETE_IDS_ENV` が `delete_ids` を改行でつないだ値）にする。`on` が `write` で `renamed_ids` が空でない場合、`env` は `RENAMED_IDS_ENV` が `renamed_ids` を改行でつないだ値にし、空の場合は指定しない
           3. 位置ごとの違反を返却する（キャッシュしない）
         unit_tests:
           - name: test_document_checker_check_batch
@@ -551,6 +559,12 @@ classes:
             mock: スクリプトの実行（呼ばれた回数を記録する偽物）・時計（偽物）
             expected: '`WriteDeadlineExceededError`。スクリプトの実行が呼ばれない'
             exception: '`deadline` があり、検査のスクリプトを動かす前か動かした後に期限を過ぎている'
+          - name: test_document_checker_check_batch_when_renamed
+            case: 正常
+            summary: 改名前の ID を環境変数で指定する
+            condition: '`on="write"` で、`renamed_ids` が `["a", "b"]` と空（パラメータ）'
+            mock: なし（環境変数を違反の文面に出力する検査のスクリプト）
+            expected: 前者は `PROJECT_INDEX_RENAMED_IDS` が `a\nb`、後者は環境変数が無い
       - name: _run_batch
         title: まとめての検査を 1 回動かす
         summary: '`input: documents` の検査のスクリプト 1 つを、文書の配列を標準入力にして 1 回動かす'
@@ -642,6 +656,12 @@ constants:
     usecase: 文書の削除
     summary: 同じ呼び出しで削除する文書の `id` を 1 行に 1 件で指定する環境変数の名前
     value: "'PROJECT_INDEX_DELETE_IDS'"
+  - name: RENAMED_IDS_ENV
+    title: 改名前の ID の環境変数
+    container: project_index/features/validation/service.py
+    usecase: 文書の書き込み
+    summary: 同じ呼び出しで改名し、文書が無くなった改名前の `id` を 1 行に 1 件で指定する環境変数
+    value: PROJECT_INDEX_RENAMED_IDS
 visibility: internal
 functions:
   - name: _cached_stamp
@@ -684,4 +704,6 @@ notes:
     | `_run_batch` | スクリプトの実行・検査を動かす | `_run_validator` | 別に新規作成する（標準入力と出力の解釈が違う。広げると入力の形式で分岐する引数が増える） |
     | 内部のメソッド `_run_script` | スクリプトの実行・期限・制限時間 | `_run_validator` の中の処理 | `_run_validator` の中の期限の確認・起動・失敗の違反を切り出し、`_run_validator`・`_run_batch` で共有する |
     | 内部の関数 `_batch_positions` | まとめる・位置・検査の ID | `check` の `validators` の行の絞り込み | `check_batch` の手順 1 を切り出す（cognitive complexity の上限のため） |
+    | `RENAMED_IDS_ENV` | 改名・環境変数・ID の並び | `DELETE_IDS_ENV`（同じ呼び出しで削除する ID）・`VALIDATE_ON_ENV` | 別に新規作成する。`DELETE_IDS_ENV` は削除の時点の値として検査が参照しており、改名前の ID を入れると意味が変わる。1 行に 1 件の書式は同じにする |
+    | `check_batch` の `renamed_ids` | 引数・ID の並び | `check_batch` の `delete_ids` | 既存を広げる（書き込みの時点の引数を追加する） |
     | `check` の `defer_batch` | 後に回す・まとめて | `check` の `on` | 既存を広げる（書き込みの検査で `input: documents` の行だけを除外する） |

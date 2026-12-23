@@ -1,5 +1,5 @@
 id: MOD-356-24
-title: 索引のサーバー / 書き込み / columns.py
+title: columns.py
 lead: 共通のキーの列名への読み替えと、指定したキーへの戻しを受け持ち、書き込みの columns.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/write/test_columns.py
@@ -157,3 +157,4 @@ tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: scope:書き込み

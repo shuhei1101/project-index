@@ -1,5 +1,5 @@
 id: MOD-175
-title: 索引のサーバー / 書き込みの後の通知 / service.py
+title: service.py
 lead: 書き込んだパスごとに配信元を選んで判定の依頼を作り、判定の結果から未通知のファイルの通知と文面を作る処理を受け持ち、書き込みの後の通知の service.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/post_write/test_service.py
@@ -181,3 +181,4 @@ tags:
     main: true
   - name: topic:メタデータ
   - name: topic:エイリアス
+  - name: scope:書き込みの後の通知

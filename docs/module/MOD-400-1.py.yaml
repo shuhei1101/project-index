@@ -1,5 +1,5 @@
 id: MOD-400-1
-title: 索引のサーバー / 共通 / schema_merge.py
+title: schema_merge.py
 lead: JSON Schema を検査の合否を変えずに 1 つに合わせる処理と、合わせたスキーマから項目のスキーマを取得する処理を受け持ち、共通の schema_merge.py を修正する際に参照する。
 visibility: internal
 test_files:
@@ -9,6 +9,7 @@ tags:
     main: true
   - name: topic:ユーティリティ
   - name: action:検証
+  - name: scope:共通
 constants:
   - name: CHECK_KEYWORDS
     title: 検査のキー

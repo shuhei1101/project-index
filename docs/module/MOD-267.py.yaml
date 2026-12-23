@@ -1,5 +1,5 @@
 id: MOD-267
-title: 索引のサーバー / 配信元 / config_rows.py
+title: config_rows.py
 lead: 配信元の設定の `documents[]` の行とテーブルの行に閉じる検査と、`sqlite` を持つ行の列の説明のスキーマを受け持ち、配信元の config_rows.py を修正するときに参照する。
 constants:
   - name: SQLITE_EXCLUSIVE_KEYS
@@ -181,5 +181,6 @@ tags:
   - name: topic:配信元
     main: true
   - name: action:検証
+  - name: scope:配信元
 test_files:
   - tests/unit/project_index/features/sources/test_config_rows.py

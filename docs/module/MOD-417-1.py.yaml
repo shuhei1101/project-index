@@ -1,5 +1,5 @@
 id: MOD-417-1
-title: 索引のサーバー / 書き込みの後の通知 / classify.py
+title: classify.py
 lead: 書き込んだ 1 つのパスについて、管理用の YAML の範囲と行の有無を親のフォルダのみから判定する処理を受け持ち、書き込みの後の通知の classify.py を修正する際に参照する。
 functions:
   - name: classify_path
@@ -104,5 +104,6 @@ tags:
     main: true
   - name: topic:メタデータ
   - name: topic:性能
+  - name: scope:書き込みの後の通知
 test_files:
   - tests/unit/project_index/features/post_write/test_classify.py

@@ -1,5 +1,5 @@
 id: MOD-89
-title: 索引のサーバー / 起動 / main.py
+title: main.py
 lead: '`project-index serve` の部品の配線と待ち受けを受け持ち、起動の main.py を修正するときに参照する。'
 tags:
   - name: topic:サーバー
@@ -7,6 +7,7 @@ tags:
   - name: action:起動
   - name: action:配線
   - name: tool:fastapi
+  - name: scope:起動
 test_files:
   - tests/unit/project_index/test_serve.py
 diagrams:
@@ -140,7 +141,7 @@ functions:
       5. 標準出力に `http://{bind}:{port}/` を出し、配信元の読み込みを裏で始める（配信元の読み込みの開始）
       6. `uvicorn.Server(uvicorn.Config(app, host=bind, port=port, log_config=None, timeout_graceful_shutdown=script_timeout_sec * SHUTDOWN_WAIT_FACTOR))` を作り、再起動の制御に取り付けて（サーバーの取り付け）`run()` する
          - 確かめた後に他のプロセスがポートを取り、uvicorn が待ち受けに失敗して止まった場合（`server.started` が `False`）、手順 3 と同じ本文を出して `EXIT_PORT_IN_USE` を返す
-      7. 止まった後、文書のストアの [上限の補正の終了](id:MOD-405-2#classes[CacheBudget].methods[stop]) と [保存先の手入れの終了](id:MOD-422-5#classes[ParseUpkeep].methods[stop]) を呼び、再起動を要求済み（`handlers.restart.requested`）かで分ける
+      7. 止まった後、文書のストアの [上限の補正の終了](id:MOD-405-2#classes[CacheBudget].methods[stop]) と [保存先の手入れの終了](id:MOD-422-5#classes[ParseUpkeep].methods[stop]) と、配信元の一覧の `stop_retries` を呼び、再起動を要求済み（`handlers.restart.requested`）かで分ける
          - 要求済みの場合、ログのハンドラーを閉じ、`os.execv(sys.executable, [sys.executable, *SERVE_ARGV])` で同じプロセスを置き換える
          - 要求が無い場合、ログのハンドラーを閉じ、標準出力・標準エラーを flush してから `os._exit(0)` で終える（実行スロットの終わらないスレッドをインタープリタの終了で待たない。『起動』の文書の MCP・読み取り API の実行スロット）
     exceptions:

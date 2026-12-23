@@ -1,10 +1,11 @@
 id: MOD-247
-title: 索引のサーバー / 書き込み / body.py
+title: body.py
 lead: 操作の `@body` と `body_file` の列の確認と、作る文書の本文を受け持ち、書き込みの body.py を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: scope:書き込み
 functions:
   - name: check_body
     title: 本文の指定の確認

@@ -1,5 +1,5 @@
 id: MOD-79
-title: 索引のサーバー / 読み取り API / types.py
+title: types.py
 lead: 読み取り API の要求と応答のデータモデルを受け持ち、読み取り API の types.py を修正するときに参照する。
 tags:
   - name: topic:api
@@ -9,6 +9,7 @@ tags:
   - name: tool:fastapi
   - name: topic:型ヒント
   - name: topic:ナビゲーション
+  - name: scope:読み取り API
 data_models:
   - name: NavTab
     title: 種類のタブ

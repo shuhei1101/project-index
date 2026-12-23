@@ -10,29 +10,33 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable, Generator, Iterator
+from collections.abc import Callable, Generator, Iterator, Sequence
 from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
 from fastapi.testclient import TestClient
 
 from project_index import main as main_module
+from project_index.features.history import query as history_query_module
 from project_index.features.history import snapshot as snapshot_module
 from project_index.features.post_write.judge_pool import JUDGE_PROCESSES
 from project_index.features.settings.query import load_terminal_config
 from project_index.features.sources import registry as registry_module
 from project_index.features.sources import reload_rows as reload_rows_module
+from project_index.features.sources import retry_queue as retry_queue_module
 from project_index.features.sources import row_check as row_check_module
 from project_index.features.sources.registry import SourceRegistry
-from project_index.integrations.git import GitError
+from project_index.integrations import git as git_module
+from project_index.integrations.git import GIT_TIMEOUT_SEC, GitError
 from project_index.main import build_handlers, start_loading
 from project_index.server.app import build_app
 from project_index.server.deps import Handlers
 from project_index.shared.json_types import YamlObject
 from project_index.shared.settings import load_settings
+from tests.conftest import objects
 
 if TYPE_CHECKING:
     from contextlib import AbstractContextManager
@@ -54,6 +58,11 @@ MCP_HEADERS = {
     "Content-Type": "application/json",
 }
 SAME_ORIGIN = {"Sec-Fetch-Site": "same-origin"}
+
+# 裏の再試行のスレッドの名前
+RETRY_THREAD = "project-index-source-retry"
+# テストの間に再試行が始まらない間隔の秒数
+NO_RETRY_SEC = 3600
 
 LOADED_LOG = "文書を読み込んだ（place=worktree"
 
@@ -179,6 +188,18 @@ class ServerEnv:
                 )
                 raise AssertionError(message)
             time.sleep(0.05)
+
+    def stop_retries(self) -> None:
+        """配信元の再試行を終え、実行中の再試行が結果を反映するか破棄するまで待つ。"""
+        self.handlers.registry.stop_retries()
+        for thread in threading.enumerate():
+            if thread.name == RETRY_THREAD:
+                thread.join(timeout=BACKGROUND_WAIT_SEC)
+
+    def source_statuses(self) -> dict[str, YamlObject]:
+        """管理の MCP の `status` の配信元の行を、ID ごとに返す。"""
+        status = self.call_admin("status", format="json").data
+        return {str(row["id"]): row for row in objects(status["sources"])}
 
     def call(self, name: str, **arguments: object) -> ToolResult:
         """`/mcp` のツールを HTTP で呼ぶ。"""
@@ -360,6 +381,30 @@ def partial_files() -> dict[str, str]:
 def partial_file_set() -> Callable[[], dict[str, str]]:
     """`specs` の行のスキーマだけが読み込めない配信元のファイル一式を作る関数を返す。"""
     return partial_files
+
+
+def shared_ref_files(name: str, *kinds: str) -> dict[str, str]:
+    """自分のスキーマの種類 `rules` と、配信元 shared のスキーマを参照する種類 `kinds` の文書を 1 件ずつ持つ配信元のファイル一式を返す。"""
+    rows = "".join(
+        f"  - id: {kind}\n"
+        f"    paths: [{kind}/*.yaml]\n"
+        "    schema: {source: shared, path: schemas/sample.schema.yaml, ref: develop}\n"
+        for kind in kinds
+    )
+    config = (
+        f"name: {name}\n"
+        "default_ref: develop\n"
+        "documents:\n"
+        "  - id: rules\n"
+        "    paths: [rules/*.yaml]\n"
+        "    schema: schemas/sample.schema.yaml\n"
+        f"{rows}"
+    )
+    return {
+        "project-index.yaml": config,
+        "schemas/sample.schema.yaml": SAMPLE_SCHEMA,
+        **{f"{kind}/{kind}-1.yaml": sample_doc(f"{kind}-1", kind) for kind in ("rules", *kinds)},
+    }
 
 
 def note_direct_commit_files(name: str) -> dict[str, str]:
@@ -818,6 +863,103 @@ def make_builtin_clone(
     return _make
 
 
+type GitMatch = Callable[[list[str], Path], bool]
+
+
+@dataclass(frozen=True)
+class GitCall:
+    """時間切れにした git の呼び出し 1 回。"""
+
+    args: list[str]
+    cwd: Path
+    # 呼び出したスレッドの名前
+    thread: str
+
+
+@dataclass
+class GitTimeouts:
+    """指定した git の呼び出しを時間切れにする差し替えと、時間切れにした呼び出しの記録。"""
+
+    calls: list[GitCall] = field(default_factory=list[GitCall])
+    active: threading.Event = field(default_factory=threading.Event)
+
+    def start(self) -> None:
+        """指定した git の呼び出しを時間切れにし始める。"""
+        self.active.set()
+
+    def finish(self) -> None:
+        """合図を出し、全ての git の呼び出しを成功させる。"""
+        self.active.clear()
+
+
+class TimeOutGit(Protocol):
+    """git の呼び出しの差し替えを始める関数。"""
+
+    def __call__(
+        self, matches: GitMatch, *, interval: float, started: bool = True
+    ) -> GitTimeouts: ...
+
+
+@pytest.fixture
+def time_out_git(monkeypatch: pytest.MonkeyPatch) -> TimeOutGit:
+    """配信元の読み込みの git の呼び出しのうち、指定したもののみを時間切れにし、再試行の間隔を差し替える関数を返す。"""
+    real = git_module.run_git
+
+    def _time_out(matches: GitMatch, *, interval: float, started: bool = True) -> GitTimeouts:
+        """`interval` は最初の再試行までの秒数。`started` が偽のときは、`start` を呼ぶまで時間切れにしない。"""
+        timeouts = GitTimeouts()
+        if started:
+            timeouts.start()
+
+        def run_git(
+            args: Sequence[str], *, cwd: Path, binary: bool = False, timeout: float | None = None
+        ) -> str | bytes:
+            if timeouts.active.is_set() and matches(list(args), cwd):
+                timeouts.calls.append(GitCall(list(args), cwd, threading.current_thread().name))
+                message = f"{GIT_TIMEOUT_SEC} 秒を超えたため止めました"
+                raise GitError(list(args), -1, message, timed_out=True)
+            return real(args, cwd=cwd, binary=binary, timeout=timeout)
+
+        for module in (git_module, history_query_module):
+            monkeypatch.setattr(module, "run_git", run_git)
+        monkeypatch.setattr(retry_queue_module, "RETRY_FIRST_SEC", interval)
+        return timeouts
+
+    return _time_out
+
+
+type LoadResult = tuple[ServedSource | None, SourceStatus]
+# 端末の設定の行と、その行の本物の読み込みを受け取り、読み込みの結果を返す関数
+type LoadHook = Callable[[SourceEntry, Callable[[], LoadResult]], LoadResult]
+
+
+@pytest.fixture
+def hook_load_source(monkeypatch: pytest.MonkeyPatch) -> Callable[[LoadHook], None]:
+    """配信元の読み込み（`load_source`）を、指定した関数を経由するものに差し替える関数を返す。"""
+    original = registry_module.load_source
+
+    def _hook(hook: LoadHook) -> None:
+        def load(
+            entry: SourceEntry,
+            *,
+            index: int,
+            lookup: SchemaRefLookup | None = None,
+            unit: Callable[[], AbstractContextManager[None]] | None = None,
+            exclusion_check: ExclusionCheck,
+        ) -> LoadResult:
+            return hook(
+                entry,
+                lambda: original(
+                    entry, index=index, lookup=lookup, unit=unit, exclusion_check=exclusion_check
+                ),
+            )
+
+        for module in (registry_module, reload_rows_module):
+            monkeypatch.setattr(module, "load_source", load)
+
+    return _hook
+
+
 @pytest.fixture
 def make_server(tmp_path: Path) -> Iterator[Callable[..., ServerEnv]]:
     """端末の設定を書いてアプリを起動し、HTTP のテストのクライアントを持つ環境を作る関数を返す。
@@ -854,8 +996,9 @@ def make_server(tmp_path: Path) -> Iterator[Callable[..., ServerEnv]]:
 
     with stack:
         yield _make
-        # 裏の検査・書き出し・書き出しの削除のスレッドを、後のテストの差し替えに触れる前に終える
+        # 裏の再試行・検査・書き出し・書き出しの削除のスレッドを、後のテストの差し替えに触れる前に終える
         for env in created:
+            env.stop_retries()
             env.wait_background()
 
 
@@ -870,6 +1013,7 @@ class ServerRun:
 
     def stop(self) -> None:
         """裏の処理が済むのを待ってから、アプリと裏のスレッドを止めて保存先を閉じる。"""
+        self.env.stop_retries()
         self.env.wait_background()
         caches = self.env.handlers.store.caches
         caches.upkeep.stop()

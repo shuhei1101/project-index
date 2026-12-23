@@ -1,0 +1,209 @@
+id: MOD-440-2
+visibility: internal
+title: retry_queue.py
+lead: 一時的に読み込みに失敗した配信元の行を、間隔を空けて裏の 1 本のスレッドで 1 件ずつ再試行する待ち行列を受け持ち、再試行の間隔や順を修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/sources/test_retry_queue.py
+classes:
+  - name: RetryQueue
+    title: 再試行の待ち行列
+    container: project_index/features/sources/retry_queue.py
+    usecase: 起動
+    role: スケジューラー
+    kind: クラス
+    summary: 再試行の対象の行の位置と次の時刻を持ち、時刻になった行から 1 件ずつ実行する
+    description: 再試行の内容（行の読み込みと一覧の差し替え）は持たず、初期化の引数 `run` で受け取る。状態の読み書きは `_condition` の中で行い、`run` は `_condition` の外で呼ぶ。
+    properties:
+      - name: _run
+        title: 再試行の処理
+        type: Callable[[int], bool]
+        access: 内部 (_)
+        description: 初期化の引数 `run` で受け取る。行の位置を受け取り、再試行を続ける場合に `True` を返却する
+      - name: _items
+        title: 再試行の対象
+        type: dict[int, _RetryItem]
+        access: 内部 (_)
+        default: '{}'
+        description: 行の位置 → 次の時刻（`time.monotonic`）・今の間隔・再試行を実行中か
+      - name: _condition
+        title: 待ちと排他
+        type: threading.Condition
+        access: 内部 (_)
+        description: 対象の変更と終了をスレッドへ通知する
+      - name: _thread
+        title: 裏のスレッド
+        type: threading.Thread | None
+        access: 内部 (_)
+        default: None
+        description: 最初の対象を追加した時点で始める（`daemon=True`、名前は `project-index-source-retry`）。対象が無い間は待つ
+      - name: _stopped
+        title: 終了したか
+        type: bool
+        access: 内部 (_)
+        default: 'False'
+        description: '`stop` の後は対象を追加しない'
+    methods:
+      - name: add
+        title: 対象を追加する
+        kind: メソッド
+        summary: 行を再試行の対象に追加する
+        scope: public
+        thread_safe: true
+        side_effects: 裏のスレッドを始める（始めていない場合）
+        args:
+          - name: index
+            title: 行の位置
+            type: int
+            required: true
+            passing: positional
+            description: '`sources[]` の位置'
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. 終了した後の場合と、対象にある位置で再試行を実行していない場合は、何もしない
+             - 実行中の位置の場合は、`replace` と同じく新しい項目に入れ替え、実行中の結果を対象に反映しない（再試行が結果を反映してから対象を除外するまでの間に、別の契機が一時的に失敗した場合の対象を残す）
+          2. 間隔を `RETRY_FIRST_SEC`、次の時刻を今の時刻 + 間隔 × `RETRY_JITTER_MIN`〜1.0 の乱数にして追加し、スレッドへ通知する
+        unit_tests:
+          - name: test_retry_queue_add
+            case: 正常
+            summary: 間隔を空けて実行し、続けない結果で対象から除外する
+            condition: 間隔を 0.02 秒に差し替え、`run` が `False` を返却する行 0 を追加する
+            mock: 再試行の処理（呼ばれた位置と時刻を記録する偽物）
+            expected: '`run(0)` が 0.016 秒以上後に 1 回のみ呼ばれる'
+          - name: test_retry_queue_add_when_continued
+            case: 正常
+            summary: 続ける結果で間隔を 2 倍にし、上限で止める
+            condition: 最初の間隔 0.02 秒・上限 0.05 秒に差し替え、`run` が 4 回 `True` を返却した後に `False` を返却する
+            mock: 再試行の処理（偽物）・乱数（1.0 に固定）
+            expected: 待ちの間隔が 0.02・0.04・0.05・0.05・0.05 秒以上で、`run` が 5 回呼ばれる
+          - name: test_retry_queue_add_when_two_rows
+            case: 正常
+            summary: 2 行を同時に実行しない
+            condition: 行 0・1 を追加し、`run(0)` をテストが合図を出すまで止める
+            mock: 再試行の処理（止められる偽物）
+            expected: 合図の前は `run(1)` が呼ばれず、合図の後に呼ばれる
+          - name: test_retry_queue_add_when_run_failed
+            case: 異常
+            summary: 再試行の処理の例外でスレッドを止めない
+            condition: '`run` の 1 回目が `RuntimeError` を送出し、2 回目が `False` を返却する'
+            mock: 再試行の処理（偽物）
+            expected: エラーのログが 1 行で、`run` が 2 回呼ばれる
+          - name: test_retry_queue_add_when_running
+            case: 正常
+            summary: 実行中に追加した行を、続けない結果の後も再試行する
+            condition: '`run(0)` の開始の合図を待ってから `add(0)` を呼び、`run(0)` を再開して `False` を返却させる。2 回目の `run(0)` も `False` を返却する'
+            mock: 再試行の処理（開始を通知し、再開の合図まで止まる偽物。合図は `threading.Event`）・乱数（1.0 に固定）
+            expected: 最初の間隔の後に `run(0)` が 2 回目として呼ばれ、その後は呼ばれない
+      - name: replace
+        title: 対象を入れ替える
+        kind: メソッド
+        summary: 待っている再試行を全て取り消し、指定した行のみを対象にする
+        scope: public
+        thread_safe: true
+        side_effects: 待っている再試行を取り消す
+        args:
+          - name: indexes
+            title: 行の位置の並び
+            type: Iterable[int]
+            required: true
+            passing: positional
+            description: 新しい一覧で一時的に失敗した行の位置
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. 対象を全て除外し、`indexes` の行を `add` と同じ値で追加してスレッドへ通知する
+             - 実行中の再試行は止めない。終わった時点で対象の項目が入れ替わっているため、結果を対象に反映しない
+        unit_tests:
+          - name: test_retry_queue_replace
+            case: 正常
+            summary: 待っている再試行を取り消す
+            condition: 行 0 を追加した後に、行 1 のみで入れ替える
+            mock: 再試行の処理（偽物）
+            expected: '`run(1)` のみが呼ばれる'
+          - name: test_retry_queue_replace_when_running
+            case: 正常
+            summary: 実行中に入れ替えた行の間隔を最初に戻す
+            condition: '`run(0)` を止めている間に行 0 で入れ替え、合図の後に `True` を返却する'
+            mock: 再試行の処理（止められる偽物）・乱数（1.0 に固定）
+            expected: 次の `run(0)` までの待ちが最初の間隔になる
+      - name: stop
+        title: 終了する
+        kind: メソッド
+        summary: 対象を全て除外し、裏のスレッドを終える
+        scope: public
+        thread_safe: true
+        side_effects: 裏のスレッドを終える
+        args: []
+        returns:
+          type: None
+          description: なし（実行中の再試行の終わりを待たない）
+        process: 1. `_stopped` を `True` にして対象を全て除外し、スレッドへ通知する
+        unit_tests:
+          - name: test_retry_queue_stop
+            case: 正常
+            summary: 終了の後は再試行しない
+            condition: 行 0 を追加した直後に `stop` を呼び、行 1 を追加する
+            mock: 再試行の処理（偽物）
+            expected: 最初の間隔の 3 倍を待っても `run` が呼ばれず、スレッドが終わる
+      - name: _work
+        title: 裏のスレッドの処理
+        kind: メソッド
+        summary: 次の時刻が最も早い行から 1 件ずつ実行する
+        scope: internal
+        args: []
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `_condition` の中で、対象が無ければ通知を待ち、あれば最も早い時刻まで待つ。待つ間に対象が変わった場合は選び直す。`_stopped` なら終える
+             - 選んだ項目を実行中にしてから `_condition` を離す
+          2. `_condition` の外で `run({位置})` を呼ぶ
+             - 例外の場合、`[exception]` 配信元の再試行に失敗した（位置）を記録し、続ける結果として扱う
+          3. `_condition` の中で、選んだ時の項目が対象に残っている場合のみ反映する
+             - 続ける場合、実行中を解除し、間隔を `min(間隔 × 2, RETRY_MAX_SEC)` にして次の時刻を決める
+             - 続けない場合、対象から除外する
+constants:
+  - name: RETRY_FIRST_SEC
+    title: 最初の間隔
+    container: project_index/features/sources/retry_queue.py
+    usecase: 起動
+    summary: 一時的に失敗した後、1 回目の再試行までの秒数
+    value: '10'
+    notes:
+      導き方: 非機能要件『配信元の読み込みの再試行の間隔』の決定値
+  - name: RETRY_MAX_SEC
+    title: 間隔の上限
+    container: project_index/features/sources/retry_queue.py
+    usecase: 起動
+    summary: 2 倍ずつ延長する間隔の上限の秒数
+    value: '160'
+    notes:
+      導き方: 非機能要件『配信元の読み込みの再試行の間隔』の決定値
+  - name: RETRY_JITTER_MIN
+    title: ジッターの下限
+    container: project_index/features/sources/retry_queue.py
+    usecase: 起動
+    summary: 間隔に掛ける乱数の下限（上限は 1.0）
+    value: '0.8'
+    notes:
+      導き方: 非機能要件『配信元の読み込みの再試行の間隔』の決定値
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `RetryQueue` | 再試行・リトライ・retry・周期・間隔・裏のスレッド・upkeep | [保存先の手入れ](id:MOD-422-5#classes[ParseUpkeep])・[上限の補正](id:MOD-405-2#classes[CacheBudget])（どちらも一定の間隔で全体を 1 回処理する）・[行の読み込みの待ち](id:MOD-356-18#classes[RowWaiters])（起動の読み込みの順と要求の待ち） | 別に新規作成する。行ごとに異なる時刻と間隔を持ち、対象が実行中に変わる既存の処理が無い |
+    | 直コミットのプッシュの再試行の共用 | 再試行・プッシュ・上限 | [direct_commit.py](id:MOD-178)（要求の中で期限まで繰り返す） | 共用しない。要求が待つ再試行と、待つ相手がいない裏の再試行で、終える条件が異なる |
+refs:
+  - to: IF-15
+    item: constraints[配信元の読み込みの再試行]
+    type: requires
+    when: 再試行の間隔・順・取り消しを変えるときに、制約と合わせる。
+tags:
+  - name: topic:配信元
+    main: true
+  - name: action:再試行
+  - name: action:読み込み
+  - name: topic:周期
+  - name: scope:配信元

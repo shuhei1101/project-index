@@ -136,6 +136,7 @@ def run_serve(args: argparse.Namespace) -> int:
         server.run()
         handlers.store.caches.budget.stop()
         handlers.store.caches.upkeep.stop()
+        handlers.registry.stop_retries()
         if not server.started:
             # 確かめた後に他のプロセスがポートを取った
             _report_port(terminal.bind, port)

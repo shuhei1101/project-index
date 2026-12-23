@@ -1,11 +1,12 @@
 id: MOD-261
-title: 索引のサーバー / 書き込み / commit_documents.py
+title: commit_documents.py
 lead: 書き込みの API の要求を 1 つの直コミットにする起点を受け持ち、書き込みの commit_documents.py を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
   - name: action:コミット
+  - name: scope:書き込み
 test_files:
   - tests/unit/project_index/features/write/test_commit_documents.py
 data_models:

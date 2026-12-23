@@ -9,6 +9,7 @@ import pytest
 from ruamel.yaml import YAML
 
 from project_index.shared.narrowing import is_dict, is_list
+from tests.conftest import dig
 
 REPO_ROOT = Path(__file__).parents[3]
 DOCS_DIR = REPO_ROOT / "docs" / "module"
@@ -19,6 +20,9 @@ TYPE_KEYS = ("data_models", "classes", "enums", "function_types")
 # 引数の照合から除く、束縛される最初の引数
 BOUND_ARGS = ("self", "cls")
 PROPERTY_DECORATORS = ("property", "cached_property")
+# 分類を表すタグの頭と、分類のグループを並べる `nav` のグループの名前
+SCOPE_PREFIX = "scope:"
+MODULE_GROUP = "モジュール構成"
 QUALIFIED = re.compile(r"\b(?:[A-Za-z_]\w*\.)+([A-Za-z_]\w*)")
 
 
@@ -250,3 +254,89 @@ def test_module_docs(doc_path: Path) -> None:
     errors = _doc_errors(doc_path)
     # 検証
     assert errors == []
+
+
+def _nav_scopes(items: object) -> list[str]:
+    """`nav` の項目を入れ子までたどり、`auto` の条件が指定する `scope:` のタグを集める。"""
+    scopes: list[str] = []
+    for item in _items(items):
+        scopes += _nav_scopes(item.get("items"))
+        auto = item.get("auto")
+        condition = auto.get("filter") if is_dict(auto) else None
+        if is_dict(condition) and is_list(values := condition.get("values")):
+            scopes += [str(value) for value in values if str(value).startswith(SCOPE_PREFIX)]
+    return scopes
+
+
+def _module_groups(items: object) -> list[dict[object, object]]:
+    """`nav` の項目を入れ子までたどり、「モジュール構成」のグループを集める。"""
+    groups: list[dict[object, object]] = []
+    for item in _items(items):
+        if item.get("group") == MODULE_GROUP:
+            groups.append(item)
+        groups += _module_groups(item.get("items"))
+    return groups
+
+
+def _scope_errors(documents: dict[str, list[str]], groups: list[str]) -> list[str]:
+    """設計書の `scope:` のタグの過不足と、`nav` のグループの条件との食い違いを返却する。"""
+    errors = [
+        f"{name}: scope のタグは 1 つのみにする（{scopes}）"
+        for name, scopes in documents.items()
+        if len(scopes) != 1
+    ]
+    errors += [
+        f"{name}: {scope} の nav のグループが無い"
+        for name, scopes in documents.items()
+        for scope in scopes
+        if scope not in groups
+    ]
+    used = {scope for scopes in documents.values() for scope in scopes}
+    errors += [f"{scope} のタグを持つ設計書が無い" for scope in groups if scope not in used]
+    return errors
+
+
+def test_module_docs_when_scope() -> None:
+    """設計書の分類のタグと、サイドバーのグループの条件が一致する（正常系）。"""
+    # 準備
+    yaml = YAML(typ="safe")
+    nav = dig(yaml.load((REPO_ROOT / "project-index.yaml").read_text(encoding="utf-8")), "nav")
+    groups = [
+        scope
+        for tab in _items(dig(nav, "tabs"))
+        for group in _module_groups(tab.get("items"))
+        for scope in _nav_scopes(group.get("items"))
+    ]
+    documents = {
+        path.name: [
+            str(tag["name"])
+            for tag in _items(dig(yaml.load(path.read_text(encoding="utf-8")), "tags"))
+            if str(tag["name"]).startswith(SCOPE_PREFIX)
+        ]
+        for path in sorted(DOCS_DIR.glob("MOD-*.yaml"))
+    }
+    # 実行
+    errors = _scope_errors(documents, groups)
+    # 検証
+    assert groups != []
+    assert errors == []
+
+
+def test_scope_errors() -> None:
+    """付け忘れ・2 つ以上のタグ・グループに無いタグ・設計書の無いグループを検出する（異常系）。"""
+    # 準備
+    documents = {
+        "none.yaml": [],
+        "two.yaml": ["scope:a", "scope:b"],
+        "unknown.yaml": ["scope:x"],
+        "ok.yaml": ["scope:a"],
+    }
+    # 実行
+    errors = _scope_errors(documents, ["scope:a", "scope:b", "scope:c"])
+    # 検証
+    assert errors == [
+        "none.yaml: scope のタグは 1 つのみにする（[]）",
+        "two.yaml: scope のタグは 1 つのみにする（['scope:a', 'scope:b']）",
+        "unknown.yaml: scope:x の nav のグループが無い",
+        "scope:c のタグを持つ設計書が無い",
+    ]

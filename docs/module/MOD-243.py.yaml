@@ -1,11 +1,12 @@
 id: MOD-243
-title: 索引のサーバー / 書き込み / operations.py
+title: operations.py
 lead: '`write_docs` の操作の `op` ごとのモデルと、件数と `op` ごとの必須のキーの確認を受け持ち、書き込みの operations.py を修正するときに参照する。'
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
   - name: action:置換
+  - name: scope:書き込み
 test_files:
   - tests/unit/project_index/features/write/test_operations.py
 data_models:

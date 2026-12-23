@@ -1,5 +1,5 @@
 id: MOD-106-3
-title: 索引のサーバー / アウトライン / types.py
+title: types.py
 lead: アウトラインと次の段階へ進む理由の型を受け持ち、アウトラインの types.py を修正するときに参照する。
 enums:
   - name: NextStageReason
@@ -207,4 +207,5 @@ tags:
   - name: topic:アウトライン
     main: true
   - name: topic:型ヒント
+  - name: scope:アウトライン
 visibility: internal

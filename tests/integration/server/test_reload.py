@@ -9,6 +9,7 @@ from project_index.features.describe import source_checks as source_checks_modul
 from project_index.features.documents.sync import check_sync
 from project_index.shared.narrowing import as_yaml_list
 from tests.conftest import dig, objects, strings
+from tests.integration.server.conftest import wait_for
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import SyncReport
     from project_index.features.sources.types import ServedSource
-    from tests.integration.server.conftest import ServerEnv, SourceSpec
+    from tests.integration.server.conftest import ServerEnv, SourceSpec, TimeOutGit
 
 # 止めた検査の合図を待つ上限
 CHECK_WAIT_SEC = 30
@@ -185,3 +186,51 @@ def test_normal_when_reloaded_before_checks_finish(
     assert answered_while_blocked
     assert dig(source, "sync", "unindexed_files") == 1
     assert len(calls) == 3
+
+
+def test_normal_when_reload_fails_transiently(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    time_out_git: TimeOutGit,
+    commit_all: Callable[..., str],
+    sample_config_text: Callable[..., str],
+) -> None:
+    """時間切れになった配信元は前の設定で配信を続け、自動の再試行で更新後の設定に差し替える（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    notes = make_source("notes")
+    # 読み込みの最初の呼び出し（リポジトリの直下）を時間切れにする
+    timeouts = time_out_git(
+        lambda args, cwd: cwd == sample.folder and args[:2] == ["rev-parse", "--show-toplevel"],
+        interval=0.1,
+        started=False,
+    )
+    env = make_server(sample, notes)
+    env.wait_background()
+    commit_all(
+        sample.folder, {"project-index.yaml": sample_config_text(description="書き換えた説明")}
+    )
+    timeouts.start()
+    # 実行
+    result = env.call_admin("reload", format="json")
+    found = env.call("search_docs", cwd=str(sample.folder), source="sample", view="ids")
+    timeouts.finish()
+    wait_for(
+        lambda: "retry_reason" not in env.source_statuses()["sample"],
+        "sample を再試行で読み込まなかった",
+    )
+    described = env.call("describe", cwd=str(sample.folder), format="json")
+    after = env.source_statuses()["sample"]
+    # 検証
+    reloaded = {str(row["id"]): row for row in objects(result.data["sources"])}
+    assert not result.is_error
+    assert "removed" not in result.data
+    assert "not_served" not in result.data
+    assert reloaded["sample"]["status"] == "serving"
+    assert "秒を超えたため止めました" in str(reloaded["sample"]["retry_reason"])
+    assert not found.is_error
+    assert "doc-1" in found.text
+    assert [dig(item, "description") for item in as_yaml_list(dig(described.data, "sources"))] == [
+        "書き換えた説明"
+    ]
+    assert after["status"] == "serving"

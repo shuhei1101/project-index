@@ -1,5 +1,5 @@
 id: MOD-356-6
-title: 索引のサーバー / 文書のストア / revision_loads.py
+title: revision_loads.py
 lead: リビジョンの読み込みの結果と文書のページの索引の保持を受け持ち、文書のストアの revision_loads.py を修正するときに参照する。
 data_models:
   - name: RevisionLoad
@@ -195,3 +195,4 @@ tags:
   - name: topic:データストア
   - name: topic:リビジョン
   - name: action:読み込み
+  - name: scope:文書のストア

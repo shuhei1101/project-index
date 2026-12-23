@@ -1,0 +1,345 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: changed
+    detail: 一時的な理由で読み込みに失敗した配信元が、利用者の操作なしで、全ての種類の文書を含めて配信に戻る。稼働中の失敗では、前の設定での配信を続ける。設定の違反では再試行を繰り返さない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: following
+    detail: 起動し直した後に一時的に失敗した配信元が、利用者の操作なしで配信に戻る
+    depends_on:
+      - docs/scenario/SC-4.yaml
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: changed
+    detail: 文書の改名時に、配信元の検査が改名前の ID を判別する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 参照・書き込み・設定の変更・更新の一連の流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 更新の後の再起動で、配信元が配信に戻ることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 設定を変えた後の再読み込みと、違反の案内が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-12.yaml
+    impact: run_only
+    detail: 配信元の追加・変更・削除の流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 配信していない配信元への応答が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 直コミットでの書き込みの検査が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: まとめて書き込む場合の検査が変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-15.yaml
+    new: false
+    change: 一時的に失敗した配信元の再試行と、復帰の後の処理を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/interface/IF-8.yaml
+    new: false
+    change: 再試行中の配信元の状態と理由の表示を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/interface/IF-9.yaml
+    new: false
+    change: 再読み込みで一時的に失敗した配信元の扱いを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/interface/IF-6.yaml
+    new: false
+    change: 書き込み時点の検査に指定する改名前 ID の制約と、正常系・異常系を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/interface/IF-38.yaml
+    new: false
+    change: write_docs と共通の検査の入力の変更を反映する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: validators の検査が受け取る改名前 ID を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: 配信元の読み込みの再試行の間隔と上限を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: 再起動の前後で配信中の配信元を比べる確認を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T06:46:37.912014+00:00'
+  - page: docs/guide/配信元/guide-source-verify.yaml
+    new: false
+    change: 一時的な失敗からの自動復帰と、SourceNotServedError の対処の違いを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:43:32.923417+00:00'
+  - page: docs/module/MOD-69.py.yaml
+    new: false
+    change: 失敗した行の再試行と、復帰した行の差し替えを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-356-19.py.yaml
+    new: false
+    change: 行の読み込みの結果に、一時的な失敗かの区別を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-121.yaml
+    new: false
+    change: 再試行を受け持つファイルの分担を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-70.py.yaml
+    new: false
+    change: 配信元の読み込みが、時間切れを違反に置き換えずに伝えるように変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-356-17.py.yaml
+    new: false
+    change: 配信元の組み立てが、時間切れを違反に置き換えずに伝えるように変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-124.py.yaml
+    new: false
+    change: スキーマの参照の時間切れを、参照先が無い違反と区別する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-356-15.py.yaml
+    new: false
+    change: スクリプトの有無の確認の時間切れを、スクリプトが無い違反と区別する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-31.py.yaml
+    new: false
+    change: リビジョンの解決とファイルの読み込みの時間切れを、見つからない場合と区別する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-86.py.yaml
+    new: false
+    change: リポジトリの直下の取得の時間切れを、Git でない場合と区別する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-89.py.yaml
+    new: false
+    change: 停止の際に再試行を終える処理を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-75.py.yaml
+    new: false
+    change: 書き込み時点の検査の引数に改名前 ID を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-254.py.yaml
+    new: false
+    change: 改名した文書の改名前 ID を集めて検査に指定し、改名前の文書を検査の入力から除外する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-1.yaml
+    new: false
+    change: 前置きを含む名前での説明を修正し、分類の指定方法を記載する。docs/module/ の全ての設計書の題名の前置きの削除を、この行で管理する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: project-index.yaml
+    new: false
+    change: nav の「モジュール構成」のグループの条件を、題名に依存しないものに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/interface/IF-32.yaml
+    new: false
+    change: 1 行の追加の際に、再試行中の配信元も再度読み込むことを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/interface/IF-33.yaml
+    new: false
+    change: 1 行の変更の際に、再試行中の配信元も再度読み込むことを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/interface/IF-34.yaml
+    new: false
+    change: 1 行の削除の際に、再試行中の配信元も再度読み込むことを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/interface/IF-12.yaml
+    new: false
+    change: 検査中の git の時間切れを、設定の誤りと区別する制約を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/module/MOD-440-1.py.yaml
+    new: true
+    change: 一時的な失敗を設定の違反と区別する型と、理由の文面の組み立てを新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-440-2.py.yaml
+    new: true
+    change: 一時的に失敗した行の再試行の待ち行列を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-440-3.py.yaml
+    new: true
+    change: まとめての入力の検査と、改名前 ID の決定を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-440-4.py.yaml
+    new: true
+    change: 再起動の前後で配信元の状態を比べるスクリプトを新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-352-7.py.yaml
+    new: false
+    change: 行の差し替えと、前の設定での配信の維持を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-352-4.py.yaml
+    new: false
+    change: 一時的な失敗で行を除外した結果をキャッシュしないように変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-356-13.py.yaml
+    new: false
+    change: 一時的に失敗した参照先を再度呼ばない処理と、参照したファイルの内容の保持を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-356-14.py.yaml
+    new: false
+    change: スキーマの読み込みの一時的な失敗を、行のみに及ぶ違反にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-356-16.py.yaml
+    new: false
+    change: ワークツリーの一覧の時間切れを、ワークツリーが無い結果と区別する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-67.py.yaml
+    new: false
+    change: 配信元の状態に再試行の理由を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-71.py.yaml
+    new: false
+    change: 配信中の配信元に再試行の理由を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-11.py.yaml
+    new: false
+    change: status の配信元の状態に再試行の理由を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-10.py.yaml
+    new: false
+    change: 配信元の状態の行に再試行の理由を入れる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-9.py.yaml
+    new: false
+    change: 再試行中の配信元の表を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-356-20.py.yaml
+    new: false
+    change: 一時的な失敗の違反の案内を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-356-21.py.yaml
+    new: false
+    change: ワークツリーの一覧の時間切れを、直コミットの設定の違反と区別する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/MOD-114.yaml
+    new: false
+    change: まとめての検査を受け持つファイルの分担を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: 新規作成した設計書の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/layout/LAY-73-1.yaml
+    new: false
+    change: scripts に再起動の確認スクリプトを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:37:51.459214+00:00'
+scope_out:
+  - item: knowledge の検査 knowledge-checks の改名への対応
+    reason: shuhei1101/knowledge#769 が、この変更を常駐サーバーへ反映した後に対応する
+    plan: none
+  - item: ai-monitor のテンプレート『反映作業スクリプト』への、再起動の前後の配信元の比較の追加
+    reason: 配信元の状態は project-index に固有で、ほかの監視対象に共通する条件ではない。このリポジトリの 1 か所に配置する
+    plan: none
+  - item: 過去の作業 PR の反映作業のスクリプトへの、配信元の状態の確認の追加
+    reason: 実行済みの記録のため、修正しない
+    plan: none
+  - item: 規約『資源値の決め方』への、待つ相手がいない常駐処理の再試行の行の追加
+    reason: knowledge の規約の変更のため、knowledge で対応する（shuhei1101/knowledge#776）。この PR の設計は、NFR-36 に規約に従わない理由を記載して成り立つ
+    plan: none
+  - item: モジュール構成の設計書の構成図を、画面で図として表示する修正
+    reason: 設計書のスキーマ『モジュール構成』の diagrams の決まり（map のマーカーで囲む）に合わない既存の記載で、今回の要望に含まれない
+    plan: '#441'

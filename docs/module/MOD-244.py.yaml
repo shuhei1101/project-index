@@ -1,10 +1,11 @@
 id: MOD-244
-title: 索引のサーバー / 書き込み / session.py
+title: session.py
 lead: 1 回の書き込み・削除の作業状態と、ファイルの内容と文書の行き来を受け持ち、書き込みの session.py を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: scope:書き込み
 test_files:
   - tests/unit/project_index/features/write/test_session.py
 data_models:

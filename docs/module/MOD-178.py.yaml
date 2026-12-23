@@ -1,5 +1,5 @@
 id: MOD-178
-title: 索引のサーバー / 書き込み / direct_commit.py
+title: direct_commit.py
 lead: 直コミットの取得・コミット・プッシュ・照合・戻しを受け持ち、書き込みの direct_commit.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -494,6 +494,7 @@ tags:
     main: true
   - name: action:書き込み
   - name: tool:git
+  - name: scope:書き込み
 notes:
   再利用と新規作成の判定: |-
     flowchart-reuse-choice で判定した。

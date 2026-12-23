@@ -1,5 +1,5 @@
 id: MOD-8
-title: 索引のサーバー / 権限と作業場所 / types.py
+title: types.py
 lead: 作業場所・読み書きする場所の型を受け持ち、権限と作業場所の types.py を修正するときに参照する。
 tags:
   - name: topic:権限
@@ -7,6 +7,7 @@ tags:
   - name: topic:スコープ
   - name: topic:worktree
   - name: topic:型ヒント
+  - name: scope:権限と作業場所
 diagrams:
   - name: 全体
     diagram: |-

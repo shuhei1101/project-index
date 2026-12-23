@@ -1,4 +1,4 @@
-title: 索引のサーバー / 管理
+title: 管理
 lead: 管理の MCP の `status`・`reload`・`check_project`・`try_convert`・`write_nav` の中身と応答の文を受け持つ管理の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
 visibility: internal
 notes:
@@ -23,4 +23,5 @@ tags:
   - name: tool:mcp
     main: true
   - name: action:管理
+  - name: scope:管理
 id: MOD-352-8

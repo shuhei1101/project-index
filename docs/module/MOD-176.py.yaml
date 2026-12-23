@@ -1,5 +1,5 @@
 id: MOD-176
-title: 索引のサーバー / 起動 / routes/post_write.py
+title: routes/post_write.py
 lead: '`POST /_admin/post-write` のルートを受け持ち、起動の routes/post_write.py を修正するときに参照する。'
 test_files:
   - tests/unit/project_index/server/routes/test_post_write.py
@@ -97,3 +97,4 @@ tags:
     main: true
   - name: topic:ルート
   - name: tool:fastapi
+  - name: scope:起動

@@ -33,7 +33,14 @@ from project_index.features.sources.config_check import (
 from project_index.features.sources.direct_commit_config import with_direct_commit
 from project_index.features.sources.merge import merge_configs
 from project_index.features.sources.script_check import check_scripts
+from project_index.features.sources.temporary import (
+    RETRY_NOTE,
+    temporary_reason,
+    temporary_violation,
+    with_note,
+)
 from project_index.features.sources.types import SOURCE_CONFIG_VERSION, ServedSource
+from project_index.integrations.git import GitError
 from project_index.shared.errors import ValidationFailedError, Violation
 
 if TYPE_CHECKING:
@@ -107,6 +114,33 @@ def load_source(
 
     `unit` は、文書の行 1 つ分のスキーマの確かめと読み込みを包む文脈を返す関数（配信元の一覧が休ませる単位）。
     """
+    try:
+        return _load(entry, index, lookup, unit or contextlib.nullcontext, exclusion_check)
+    except GitError as error:
+        if not error.temporary:
+            raise
+        # 配信元に及ぶ一時的な失敗: 再試行の対象の状態にする
+        source_id = entry_source_id(entry) or f"sources[{index}]"
+        violation = with_note(temporary_violation(f"sources[{index}]", error), RETRY_NOTE)
+        _log_violations(source_id, [violation])
+        return None, SourceStatus(
+            id=source_id,
+            index=index,
+            status="not_served",
+            errors=[violation],
+            config=tuple(entry.config),
+            retry_reason=temporary_reason([violation]),
+        )
+
+
+def _load(
+    entry: SourceEntry,
+    index: int,
+    lookup: SchemaRefLookup | None,
+    unit: Callable[[], AbstractContextManager[None]],
+    exclusion_check: ExclusionCheck,
+) -> tuple[ServedSource | None, SourceStatus]:
+    """配信元の設定を読んで検証し、配信中の配信元と状態を作る（git の一時的な失敗は例外のまま送る）。"""
     fallback_id = entry.id or f"sources[{index}]"
     config_files = tuple(entry.config)
     # 端末の設定で無効な行は、設定を読まない
@@ -136,7 +170,7 @@ def load_source(
         at=at,
         lookup=lookup,
         storage=storage,
-        unit=unit or contextlib.nullcontext,
+        unit=unit,
         exclusion_check=exclusion_check,
     )
     violations = entry_storage_violations(violations, index)
@@ -193,4 +227,5 @@ def load_source(
         config_version=config_version,
         config=config_files,
         excluded_rows=served.excluded_rows,
+        retry_reason=served.retry_reason,
     )

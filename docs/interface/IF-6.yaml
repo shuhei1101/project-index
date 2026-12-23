@@ -3305,6 +3305,138 @@ flows:
       - 警告のログ `解析結果を保存できない` が 1 行出る
       - ロックの解放の後の `search_docs` が、書き込んだ `name` と、`write_docs` が返却した `version` を返却する
     test: test_normal_when_parse_result_not_registered
+  - name: 正常系（検査に改名前の ID を指定する）
+    summary: '`rename` の改名前の ID を環境変数で受け取った検査が、改名前の文書を照合の相手から除外する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 別名の重なりの検査
+        description: 'sample の種類の `validators[]` に、`input: documents` の行 `alias` を配置する。スクリプトは `PROJECT_INDEX_RENAMED_IDS` の値（無ければ `unset`）と標準入力の要素の `id` を一時のファイルに追記し、改名前の ID を除いた作業ツリーの文書と `aliases` が重なる要素の違反を出す'
+      - name: 1 件ずつの検査
+        description: 同じ種類の `validators[]` に、`input` を省いた行 `single` を配置する。スクリプトは `PROJECT_INDEX_RENAMED_IDS` の値（無ければ `unset`）を別の一時のファイルに追記し、`[]` を出して終了する
+      - name: 入力
+        description: 'ワークツリー x の、`aliases` を 1 つ持つ文書 2 の `rename`（`new_id: doc-9`）と、文書 3 の `rename`（`new_id: doc-10`）'
+        notes: 続けて、改名を含まない文書 1 の `update` を 1 件で呼ぶ
+    flow: |-
+      <!-- map: {"title": "正常系（検査に改名前の ID を指定する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant V as 検査のスクリプト
+        participant WT as ワークツリー x
+
+        C->>T: worktree: x, operations: rename 2 件
+        T->>T: 全ての操作を適用する
+        T->>V: alias を PROJECT_INDEX_RENAMED_IDS（doc-2・doc-3）付きで起動する
+        V-->>T: []
+        T->>WT: 改名後のファイルを作成し、改名前のファイルを削除する
+        T-->>C: applied: true、2 件の renamed
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`applied: true` で、改名前の文書との `aliases` の重なりが違反にならない'
+      - '`alias` の 1 回目の環境変数が `doc-2` と `doc-3` の 2 行で、標準入力に `doc-2`・`doc-3` の要素が無い'
+      - '`alias` の 2 回目（改名を含まない呼び出し）の環境変数が `unset`'
+      - '`single` の環境変数が全て `unset`'
+    test: test_normal_when_renamed_ids_given
+  - name: 正常系（書き換えた文書を同じ呼び出しで改名する）
+    summary: 改名の前に書き換えた文書の改名前の要素を、検査の標準入力に残さない
+    setup:
+      - name: Mock
+        description: なし
+      - name: まとめての入力の検査
+        description: 'sample の種類の `validators[]` に、`input: documents` の行 `batch` を配置する。スクリプトは標準入力の要素の `id` と `PROJECT_INDEX_RENAMED_IDS` の値を一時のファイルに追記し、`[]` を出して終了する'
+      - name: 入力
+        description: 'ワークツリー x の文書 2 の `update`（`set` で `name` を変更）と、文書 2 の `rename`（`new_id: doc-9`）'
+        notes: '`rename` の `expected_version` は、`update` の後の文書のバージョンにする'
+    flow: |-
+      <!-- map: {"title": "正常系（書き換えた文書を同じ呼び出しで改名する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant V as 検査のスクリプト
+
+        C->>T: worktree: x, operations: update・文書 2, rename・文書 2
+        T->>T: 全ての操作を適用し、適用した後に無い文書 2 を検査の対象から除外する
+        T->>V: batch を起動する（標準入力に doc-9 の 1 件）
+        V-->>T: []
+        T-->>C: applied: true
+      ```
+
+      <!-- /map -->
+    expected:
+      - 一時のファイルの標準入力の `id` が `doc-9` のみで、`doc-2` が無い
+      - 環境変数が `doc-2` の 1 行
+      - '`docs/doc-9.yaml` の `name` が変更後の値で、`docs/doc-2.yaml` が無い'
+    test: test_normal_when_updated_then_renamed
+  - name: 正常系（一部の改名が成立しない）
+    summary: 成立しなかった改名と ID が変わらない改名を、改名前の ID に含めない
+    setup:
+      - name: Mock
+        description: なし
+      - name: まとめての入力の検査
+        description: 'sample の種類の `validators[]` に、`input: documents` の行 `batch` を配置する。スクリプトは起動のたびに `PROJECT_INDEX_RENAMED_IDS` の値を一時のファイルに追記し、`body` の `name` が `NG` の要素の違反を出す'
+      - name: 入力
+        description: '`atomic: false` で、添字 0 は文書 1 の `rename`（`new_id: doc-7`）、添字 1 は `expected_version` が一致しない文書 2 の `rename`、添字 2 は `new_path` のみの文書 3 の `rename`、添字 3 は `name` が `NG` の文書 4 の `rename`（`new_id: doc-8`）'
+    flow: |-
+      <!-- map: {"title": "正常系（一部の改名が成立しない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant V as 検査のスクリプト
+
+        C->>T: worktree: x, atomic: false, operations: rename 4 件
+        T->>T: 添字 1 はバージョンの不一致で適用しない
+        T->>V: batch を起動する（改名前の ID は doc-1・doc-4）
+        V-->>T: 添字 3 の文書の違反
+        T->>T: 添字 3 を除外し、最初の状態から適用し直す
+        T->>V: batch を起動する（改名前の ID は doc-1 のみ）
+        V-->>T: []
+        T-->>C: 添字 0・2 は renamed、添字 1・3 は failed
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の起動の環境変数が `doc-1` と `doc-4` の 2 行で、2 回目が `doc-1` の 1 行
+      - どちらの環境変数にも、適用に失敗した `doc-2` と、ID が変わらない `doc-3` が無い
+      - '`results` の添字 0・2 が `renamed`、添字 1・3 が `failed` で、文書 2・文書 4 のファイルが変わらない'
+    test: test_normal_when_some_renames_failed
+  - name: 異常系（改名前の ID への参照が残る・ValidationFailedError）
+    summary: 検査が、改名前の ID を指す参照を参照切れの違反にする
+    setup:
+      - name: Mock
+        description: なし
+      - name: 参照の実在の検査
+        description: 'sample の種類の `validators[]` に、`input: documents` の行 `refs` を配置する。スクリプトは、要素の参照先が、改名前の ID を除いた作業ツリーの文書か標準入力の文書に無い場合に、`{index: {要素の位置}, path: related[0].to, rule: 参照先が無い}` を出す'
+      - name: 入力
+        description: 'ワークツリー x の、添字 0 は文書 2 の `rename`（`new_id: doc-9`）、添字 1 は文書 3 の `related` に `to: doc-2` を設定する `update`'
+    flow: |-
+      <!-- map: {"title": "異常系（改名前の ID への参照が残る・ValidationFailedError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant V as 検査のスクリプト
+
+        C->>T: worktree: x, operations: rename・文書 2, update・文書 3
+        T->>V: refs を PROJECT_INDEX_RENAMED_IDS（doc-2）付きで起動する
+        V-->>T: 文書 3 の参照先が無い違反
+        T-->>C: isError（添字 1・related[0].to・refs: 参照先が無い）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError: true` で `ValidationFailedError`、違反は添字 1 の 1 件のみ'
+      - ワークツリー x の文書 2・文書 3 が変わらず、`docs/doc-9.yaml` が無い
+    test: test_error_when_reference_to_renamed_id_remains
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -3316,6 +3448,7 @@ tags:
   - name: topic:本文
   - name: action:置換
   - name: topic:id
+  - name: action:改名
 aliases:
   - 'write_docs'
 identifier: write_docs
@@ -3363,6 +3496,9 @@ callers:
   - SC-7#scenarios[正常シナリオ（作った直後のワークツリーに書き込む）]
   - SC-7#scenarios[正常シナリオ（書き込んだ文書の解析結果を保存できない）]
   - SC-16#scenarios[正常シナリオ（再起動の直後に検索・書き込みする）]
+  - SC-7#scenarios[正常シナリオ（検査が改名前の ID を判別して改名する）]
+  - SC-7#scenarios[異常シナリオ（改名前の ID への参照が残る）]
+  - SC-7#scenarios[異常シナリオ（改名する文書の別名がほかの文書と重なる）]
 exclusivity: 配信元ごとの排他ロックの中で、読み込み・バージョンの確認・検査・書き込みを行う。後から来た呼び出しは、制約「配信元ごとの排他の待ち」のとおり書き込みの期限までロックを待つ。`commit` を指定した呼び出しは、制約「直コミットの排他」のリポジトリの単位の排他も取る
 request:
   - name: source
@@ -3915,7 +4051,7 @@ constraints:
     constraint: '`input: documents` の `validators[]` の行は、書き込みの時点（`on` に `write`）で検査する全ての文書（操作の対象と、`rename` の参照元・`replace_text` で置換した文書）のうち、種類の行の `validators[]` にその行の ID を持つ文書を、配信元ごとに 1 回の起動へまとめる。`input` を省いた行と `input: document` の行は、今と同じく文書ごとに起動し、標準入力に文書 1 件の YAML を指定する'
     notes: 種類の違う文書も、同じ行を指すなら 1 回にまとめる。スキーマ・ID の形式・関連の種類の検査と mdmark の点検は今と同じく文書ごとに実行する
   - item: まとめての入力の標準入力
-    constraint: '標準入力に JSON の配列を指定する。要素は文書 1 件ごとの `{"id": 文書の ID, "kind": 種類, "body": 文書の YAML（`input: document` の行の標準入力と同じ文字列）}` で、並びは操作の添字の順。環境変数は `input: document` の行と同じ'
+    constraint: '標準入力に JSON の配列を指定する。要素は文書 1 件ごとの `{"id": 文書の ID, "kind": 種類, "body": 文書の YAML（`input: document` の行の標準入力と同じ文字列）}` で、並びは操作の添字の順。全ての操作を適用した後に無い文書（書き換えた後に、同じ呼び出しで改名した文書の改名前の ID）は含めない。環境変数は、`input: document` の行と同じものに、制約「改名前の ID の指定」のものを加える'
   - item: まとめての入力の標準出力
     constraint: '標準出力は `input: document` の行と同じ違反の配列の JSON で、違反ごとに標準入力の配列の位置（0 始まり）を `index` に持たせる。`index` が指す文書の違反にし、その文書を書き換える操作の添字で返却する。`index` が無い・整数でない・配列の範囲外の違反と、出力が違反の配列の JSON でないときは、まとめた全ての文書の違反にする'
     notes: '決まりの頭に `{行の ID}: ` を付けるのは `input: document` の行と同じ'
@@ -3927,6 +4063,9 @@ constraints:
     constraint: 作業ツリーのファイルを全て書き込んだ後、応答の前に、書き込んだファイルの解析結果を [解析結果の保存先](id:DATA-422-1) へ登録する。保存先のロックを待つ時間は、決定値と書き込みの期限までの残りの時間の短い方までとする。登録できない場合は、警告のログ `解析結果を保存できない` を残し、書き込みは成功として返却する。`dry_run` と、検査に合格しない書き込みでは登録しない
     decided_by: NFR-1#requirements[解析結果の登録を待つ上限]
     notes: 登録しなかった文書は、次の要求が解析して保存する。`generators[]` が書き換えたファイルは登録せず、次の要求が解析する
+  - item: 改名前の ID の指定
+    constraint: '書き込みの時点の `input: documents` の `validators[]` の行に、環境変数 `PROJECT_INDEX_RENAMED_IDS` で改名前の ID を 1 行に 1 件指定する。対象は、適用に成功した `rename` の改名前の ID のうち、呼び出しの前に配信元の文書にあり、全ての操作を適用した後の文書に無い ID とする。対象が無い場合は、環境変数を指定しない。`atomic: false` で違反のあった操作を除外して適用し直す場合は、適用し直した結果から再度求める'
+    notes: '次の改名は対象に含まれない: 適用に失敗した改名、検査の違反で除外された改名、`new_path` のみで ID が変わらない改名、改名した後に同じ呼び出しで同じ ID の文書を作成した改名。`input` を省いた行と `input: document` の行は、操作ごとに起動し、後の操作の改名を判別できないため、指定しない。ほかの文書と照合する検査は `input: documents` を使用する。検査は、作業ツリーに残っている改名前の文書を照合の相手から除外し、改名前の ID への参照を参照切れにするために使用する'
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ]

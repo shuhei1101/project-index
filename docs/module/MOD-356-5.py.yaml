@@ -1,5 +1,5 @@
 id: MOD-356-5
-title: 索引のサーバー / 文書のストア / worktree_walks.py
+title: worktree_walks.py
 lead: ワークツリーごとのたどった結果と排他を受け持ち、文書のストアの worktree_walks.py を修正するときに参照する。
 data_models:
   - name: WorktreeWalk
@@ -214,3 +214,4 @@ tags:
   - name: topic:データストア
   - name: topic:worktree
   - name: action:読み込み
+  - name: scope:文書のストア

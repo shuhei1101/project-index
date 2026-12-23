@@ -1,6 +1,6 @@
 id: MOD-422-1
 visibility: internal
-title: 索引のサーバー / 共通 / match_text.py
+title: match_text.py
 lead: 検索の照合で比べる文字列の正規化と、値の中の文字列の取り出しを受け持ち、共通の match_text.py を修正する際に参照する。
 functions:
   - name: normalize_text
@@ -104,5 +104,6 @@ tags:
   - name: action:検索
   - name: action:変換
   - name: action:照合
+  - name: scope:共通
 test_files:
   - tests/unit/project_index/shared/test_match_text.py

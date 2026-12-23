@@ -1,11 +1,12 @@
 id: MOD-260
-title: 索引のサーバー / 書き込み / commit_documents_run.py
+title: commit_documents_run.py
 lead: 書き込みの API の 1 回の要求の、今のブランチと一時のワークツリーへの書き込みを受け持ち、書き込みの commit_documents_run.py を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
   - name: action:コミット
+  - name: scope:書き込み
 classes:
   - name: CommitDocumentsRun
     title: 書き込みの API の 1 回の書き込み

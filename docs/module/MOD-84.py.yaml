@@ -1,5 +1,5 @@
 id: MOD-84
-title: 索引のサーバー / 書き込み / service.py
+title: service.py
 lead: '`write_docs`・`delete_docs` の起点（件数の確認・書く場所・排他・適用・書き込み・生成の順）を受け持ち、書き込みの service.py を修正するときに参照する。'
 tags:
   - name: topic:文書
@@ -7,6 +7,7 @@ tags:
   - name: action:書き込み
   - name: action:検証
   - name: tool:ruamel.yaml
+  - name: scope:書き込み
 test_files:
   - tests/unit/project_index/features/write/test_service.py
 diagrams:

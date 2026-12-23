@@ -1,5 +1,5 @@
 id: MOD-108
-title: 索引のサーバー / 共通
+title: 共通
 lead: どの分類からも使用する例外の階層・YAML の読み書き・内容のハッシュ・パスの照合・子プロセスの実行・終了コード・スキーマの参照の解決を受け持つ共通の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
 tags:
   - name: topic:ユーティリティ
@@ -7,6 +7,7 @@ tags:
   - name: topic:型ヒント
   - name: tool:basedpyright
   - name: action:照合
+  - name: scope:共通
 diagrams:
   - name: 全体
     diagram: |-

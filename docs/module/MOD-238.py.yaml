@@ -1,5 +1,5 @@
 id: MOD-238
-title: 索引のサーバー / 書き込み / conflict.py
+title: conflict.py
 lead: 書き込みの API が衝突したときの、編集を始めたときのコミットの確認・一時のワークツリーでのブランチへのコミット・衝突したときのスクリプトの実行を受け持ち、書き込みの conflict.py を修正するときに参照する。
 tags:
 - name: topic:直コミット
@@ -8,6 +8,7 @@ tags:
 - name: topic:ブランチ
 - name: action:書き込み
 - name: tool:git
+- name: scope:書き込み
 diagrams:
 - name: 全体
   diagram: |-

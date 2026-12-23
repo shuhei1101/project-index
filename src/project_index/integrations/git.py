@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import logging
 import os
 import subprocess
@@ -20,12 +21,14 @@ GIT_TIMEOUT_SEC = 8
 GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0"}
 GIT_ARCHIVE_TIMEOUT_SEC = 20
 STDERR_TAIL_LINES = 5
+# git を起動できない `OSError` のうち、一時的な失敗にするエラー番号（端末の資源の不足）
+RESOURCE_ERRNOS = (errno.EAGAIN, errno.ENOMEM, errno.EMFILE, errno.ENFILE)
 # 索引の通常のファイルのモード（シンボリックリンク・サブモジュールは含まない）
 _FILE_MODES = ("100644", "100755")
 
 
 class GitError(Exception):
-    """git が 0 以外で終わったか待ち時間の上限を超えたこと。"""
+    """git が 0 以外で終わったか、待ち時間の上限を超えたか、資源の不足で起動できなかったこと。"""
 
     def __init__(
         self,
@@ -34,6 +37,7 @@ class GitError(Exception):
         stderr: str,
         *,
         timed_out: bool = False,
+        resource_shortage: bool = False,
         stdout: str = "",
     ) -> None:
         super().__init__(f"git {' '.join(args_)}: {stderr}")
@@ -41,8 +45,15 @@ class GitError(Exception):
         self.returncode = returncode
         self.stderr = stderr
         self.timed_out = timed_out
+        # 端末の資源の不足で git を起動できなかったか
+        self.resource_shortage = resource_shortage
         # 失敗した呼び出しの標準出力（`push --porcelain` の参照の行を読む）
         self.stdout = stdout
+
+    @property
+    def temporary(self) -> bool:
+        """再試行で解消し得る失敗か（時間切れか資源の不足）。"""
+        return self.timed_out or self.resource_shortage
 
 
 def _tail(text: str) -> str:
@@ -81,6 +92,14 @@ def run_git(
             f"{limit} 秒を超えたため止めました",
             timed_out=True,
         ) from error
+    except OSError as error:
+        # フォルダが無いなど、資源の不足でない失敗はそのまま送る
+        if error.errno not in RESOURCE_ERRNOS:
+            raise
+        logger.warning("git を起動できなかった（引数: %s・cwd: %s・%s）", list(args), cwd, error)
+        raise GitError(
+            list(args), -1, f"起動できませんでした（{error}）", resource_shortage=True
+        ) from error
     if completed.returncode != 0:
         stderr = completed.stderr.decode("utf-8", errors="replace")
         stdout = completed.stdout.decode("utf-8", errors="replace")
@@ -94,7 +113,12 @@ def repo_root(path: Path) -> Path | None:
     """フォルダが Git の作業ツリーの中なら、その直下を返す。"""
     try:
         output = run_git(["rev-parse", "--show-toplevel"], cwd=path)
-    except GitError, FileNotFoundError, NotADirectoryError:
+    except GitError as error:
+        # 一時的な失敗は、Git の管理外と区別する
+        if error.temporary:
+            raise
+        return None
+    except FileNotFoundError, NotADirectoryError:
         return None
     text = output if isinstance(output, str) else output.decode("utf-8")
     return normalize_path(text.rstrip("\n"))
@@ -104,7 +128,12 @@ def main_repo_root(path: Path) -> Path | None:
     """ワークツリーの中からでも、メインのリポジトリ（クローン本体）の直下を返す。"""
     try:
         output = run_git(["rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=path)
-    except GitError, FileNotFoundError, NotADirectoryError:
+    except GitError as error:
+        # 一時的な失敗は、Git の管理外と区別する
+        if error.temporary:
+            raise
+        return None
+    except FileNotFoundError, NotADirectoryError:
         return None
     text = output if isinstance(output, str) else output.decode("utf-8")
     return normalize_path(str(Path(text.rstrip("\n")).parent))
@@ -115,8 +144,13 @@ def is_ignored(path: Path, top: Path) -> bool:
     try:
         relative = Path(os.path.abspath(path)).relative_to(top).as_posix()
         run_git(["check-ignore", "-q", "--", relative], cwd=top)
-    except GitError, ValueError, FileNotFoundError, NotADirectoryError:
+    except GitError as error:
+        # 一時的な失敗は、無視されていない判定にしない
+        if error.temporary:
+            raise
         # 無視されていない（終了コード 1）と、失敗（128）は区別しない
+        return False
+    except ValueError, FileNotFoundError, NotADirectoryError:
         return False
     return True
 

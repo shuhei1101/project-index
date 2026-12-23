@@ -1,4 +1,4 @@
-title: 索引のサーバー / 起動 / openapi.py
+title: openapi.py
 lead: 読み取り API・端末の設定の API・書き込みの API の OpenAPI の作成を受け持ち、起動の openapi.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -169,4 +169,5 @@ tags:
   - name: topic:スキーマ
   - name: action:生成
   - name: topic:既定値
+  - name: scope:起動
 id: MOD-272

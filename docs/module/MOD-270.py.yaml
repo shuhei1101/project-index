@@ -1,5 +1,5 @@
 id: MOD-270
-title: 索引のサーバー / 書き込み / array_elements.py
+title: array_elements.py
 lead: 列名が `[]`・`[{キー}]` を含む共通のキーへの操作を、オブジェクトの配列の要素へ適用する処理を受け持ち、書き込みの array_elements.py を修正するときに参照する。
 constants:
   - name: ALL_KEY_PATTERN
@@ -256,3 +256,4 @@ tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: scope:書き込み

@@ -1,6 +1,6 @@
 id: MOD-422-3
 visibility: internal
-title: 索引のサーバー / 文書のストア / parse_database.py
+title: parse_database.py
 lead: 解析結果の保存先のファイルの作成・再作成・接続・ロックの待ち・大きさの縮小を受け持ち、文書のストアの parse_database.py を修正する際に参照する。
 classes:
   - name: WaitBudget
@@ -347,5 +347,6 @@ tags:
   - name: topic:sqlite
   - name: topic:キャッシュ
   - name: topic:排他
+  - name: scope:文書のストア
 test_files:
   - tests/unit/project_index/features/documents/test_parse_database.py

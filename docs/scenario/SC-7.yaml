@@ -1531,6 +1531,109 @@ scenarios:
       - 警告のログに、解析結果を保存できなかった理由が記載される
       - 次の `search_docs` が、書き込んだ値と新しい `version` を返却する
     test: test_normal_when_parse_result_not_saved
+  - name: 正常シナリオ（検査が改名前の ID を判別して改名する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: 別名の重なりの検査
+        description: sample の種類の `validators[]` に、配信元の設定でまとめての入力を選んだ行を配置する。スクリプトは、受け取った文書の `aliases` を作業ツリーの文書と照合し、重なれば違反を返却する。照合する相手から、改名前の ID として受け取った文書を除外する
+      - name: 今の入力のみを使用する検査
+        description: 同じ種類の `validators[]` に、改名前の ID を参照しない行を配置する。スクリプトは受け取った文書の内容のみを検査し、違反なしで終了する
+      - name: 別名を持つ文書
+        description: ワークツリー x の文書 2（`docs/doc-2.yaml`）が `aliases` を 1 つ持つ
+        notes: ほかの文書は同じ別名を持たない
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`worktree` にワークツリー x のパスを指定する'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（検査が改名前の ID を判別して改名する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+        participant V as 検査のスクリプト
+        participant WT as ワークツリー x
+
+        A->>M: write_docs(operations: 改名・文書 2・expected_version・改名後の ID doc-9)
+        M->>V: 改名後の文書と、改名前の ID（doc-2）を指定して起動する
+        V->>WT: doc-2 を除外した文書と、別名を照合する
+        V-->>M: 違反なし
+        M->>WT: docs/doc-9.yaml を作成して docs/doc-2.yaml を削除する
+        M-->>A: 改名した文書の id と書き込んだ後の version
+      ```
+
+      <!-- /map -->
+    expected:
+      - '改名前の文書 2 との別名の重なりが違反にならず、`applied: true` を返却する'
+      - ワークツリー x に `docs/doc-9.yaml` があり、`docs/doc-2.yaml` が無い。`docs/doc-9.yaml` の `aliases` は改名の前と同じ
+      - 今の入力のみを使用する検査は、スクリプトを変更せずに合格する
+    test: test_normal_when_validator_knows_renamed_id
+  - name: 異常シナリオ（改名前の ID への参照が残る）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: 参照の実在の検査
+        description: sample の種類の `validators[]` に、配信元の設定でまとめての入力を選んだ行を配置する。スクリプトは、受け取った文書の参照先が、作業ツリーの文書か受け取った文書にあるかを確認する。改名前の ID として受け取った文書は、無いものとして扱う
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`worktree` にワークツリー x のパス。`operations` は、添字 0 が文書 2 の改名（改名後の ID `doc-9`）、添字 1 が文書 3 の `update` で、参照先に改名前の ID `doc-2` を設定する。`atomic` は既定（`true`）'
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（改名前の ID への参照が残る）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+        participant V as 検査のスクリプト
+
+        A->>M: write_docs(operations: 改名・文書 2、update・文書 3)
+        M->>M: 全ての操作を適用する
+        M->>V: 書き換えた文書と、改名前の ID（doc-2）を指定して起動する
+        V-->>M: 文書 3 の参照先 doc-2 が無い違反
+        M-->>A: エラー（添字 1・違反したパス・決まり）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError: true` で、添字 1 の違反として、検査のスクリプトの ID と、参照先が無いことを返却する'
+      - ワークツリー x の文書 2・文書 3 は変わらず、`docs/doc-9.yaml` は作成されない
+    test: test_error_when_reference_to_renamed_id_remains
+  - name: 異常シナリオ（改名する文書の別名がほかの文書と重なる）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: 別名の重なりの検査
+        description: 正常シナリオ（検査が改名前の ID を判別して改名する）と同じ検査を配置する
+      - name: 同じ別名を持つ文書
+        description: ワークツリー x の文書 2（`docs/doc-2.yaml`）と文書 3 が、同じ `aliases` を 1 つ持つ
+        notes: 文書 3 は改名しない。検査を実行しない直接の編集で配置する
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`worktree` にワークツリー x のパス。`operations` は文書 2 の改名（改名後の ID `doc-9`）の 1 件'
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（改名する文書の別名がほかの文書と重なる）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+        participant V as 検査のスクリプト
+        participant WT as ワークツリー x
+
+        A->>M: write_docs(operations: 改名・文書 2・expected_version・改名後の ID doc-9)
+        M->>V: 改名後の文書と、改名前の ID（doc-2）を指定して起動する
+        V->>WT: doc-2 を除外した文書と、別名を照合する
+        V-->>M: 文書 3 と別名が重なる違反
+        M-->>A: エラー（添字 0・違反したパス・決まり）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError: true` で、添字 0 の違反として、検査のスクリプトの ID と、文書 3 と別名が重なることを返却する'
+      - 違反に、改名前の文書 2 との重なりは含まれない
+      - ワークツリー x の文書 2・文書 3 は変わらず、`docs/doc-9.yaml` は作成されない
+    test: test_error_when_renamed_alias_duplicated
 lead: エージェントが文書の MCP で、作業ツリーの YAML の文書を検査に合格させてから作成・修正・削除するシナリオを定め、書き込みの流れを変えるときに参照する。
 tags:
   - name: topic:文書
@@ -1544,6 +1647,7 @@ tags:
   - name: action:検査
   - name: topic:id
   - name: topic:キャッシュ
+  - name: action:改名
 primary_actor: エージェント（Claude Code）
 stakeholders:
   - name: エージェント（Claude Code）
@@ -1555,7 +1659,7 @@ preconditions:
   - project-index が起動し、配信元を配信している
   - 呼び出しの引数に、フックが作業場所 `cwd` と会話キーを入れている
   - エージェントが直す文書を `search_docs` で読み、`version` を持っている
-success_guarantee: 変更を当てた後の文書が配信元のスキーマと `validators[]` に通り、作業ツリー（Git 管理外の配信元はそのフォルダ）のファイルだけが書き換わる。新しいバージョンが返る。書き込んだ文書の解析結果を保存できない場合も、書き込みは成功する。変えた Markdown の値は、mdmark の CLI を使えるときは点検に通っており、使えないとき（CLI が無い・制限時間を超えた）は点検できなかった理由が返る。
+success_guarantee: 変更を当てた後の文書が配信元のスキーマと `validators[]` に通り、作業ツリー（Git 管理外の配信元はそのフォルダ）のファイルだけが書き換わる。新しいバージョンが返る。改名する書き込みでは、検査が改名前の ID を判別できる。書き込んだ文書の解析結果を保存できない場合も、書き込みは成功する。変えた Markdown の値は、mdmark の CLI を使えるときは点検に通っており、使えないとき（CLI が無い・制限時間を超えた）は点検できなかった理由が返る。
 minimal_guarantee: '検査に通らない書き込み、改名後の ID が既にある文書と重なる改名、種類の配置先に該当しないか既にあるファイルを指すパスを指定した作成、要素を追加する管理用の YAML として種類の配置先に該当しないか無いファイルを指すパスを指定した作成、mdmark の警告がある Markdown の値の書き込み、`scope.write` に当たらない作業場所からの書き込み、クローン本体への書き込み、本文のファイルのパスが配信元の外を指す書き込み、`create`・`rename` の `new_path` が配信元の外を指す書き込み、書き込みの期限を過ぎた書き込みは、ファイルを 1 つも書き換えない（`atomic: true` のときは他の操作も書かない）。書き込まなかったときは `isError: true` で理由を返却する。'
 frequency: 作業のたび
 priority: 高

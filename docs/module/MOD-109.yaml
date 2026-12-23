@@ -1,5 +1,5 @@
 id: MOD-109
-title: 索引のサーバー / 変換
+title: 変換
 lead: |-
   `converters[]` を指す種類の文書を、配信元のスクリプトで Markdown にする変換の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
 tags:
@@ -7,6 +7,7 @@ tags:
     main: true
   - name: topic:markdown
   - name: tool:mdmark
+  - name: scope:変換
 diagrams:
   - name: 全体
     diagram: |-

@@ -544,3 +544,11 @@ items:
     summary: 手順書の YAML を Markdown にする配信元の変換のスクリプト。
   - page: MOD-432-2.py.yaml
     summary: 判定フローチャートの YAML を Markdown にする配信元の変換のスクリプト。
+  - page: MOD-440-1.py.yaml
+    summary: git の一時的な失敗の違反の型と、理由の文面の組み立て。
+  - page: MOD-440-2.py.yaml
+    summary: 一時的に読み込みに失敗した配信元の行の、再試行の待ち行列。
+  - page: MOD-440-3.py.yaml
+    summary: 書き込みの、まとめての入力の検査と改名前の ID の決定。
+  - page: MOD-440-4.py.yaml
+    summary: 再起動の前後で配信元の状態を比べる、反映作業の確認のスクリプト。

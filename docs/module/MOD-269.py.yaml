@@ -1,5 +1,5 @@
 id: MOD-269
-title: 索引のサーバー / 検索 / hits.py
+title: hits.py
 lead: 条件に該当した文書と、その無作為の並び・この会話で返却済みの文書の除外を受け持ち、検索の hits.py を修正するときに参照する。
 data_models:
   - name: Hit
@@ -180,3 +180,4 @@ tags:
   - name: topic:クエリ
     main: true
   - name: action:検索
+  - name: scope:検索

@@ -1,5 +1,5 @@
 id: MOD-240
-title: プラグイン / フックの端末の設定 / terminal_settings.py
+title: terminal_settings.py
 lead: フックが接続先のポートと端末の設定のパスを決める規則と既定値を受け持ち、フックの terminal_settings.py を修正するときに参照する。
 test_files:
   - tests/unit/plugins/project_index/hooks/test_terminal_settings.py
@@ -192,3 +192,4 @@ tags:
   - name: topic:設定
   - name: topic:端末
   - name: topic:ポート
+  - name: scope:プラグイン

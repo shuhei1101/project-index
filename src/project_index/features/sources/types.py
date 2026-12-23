@@ -239,6 +239,8 @@ class ServedSource:
     direct_commit_problems: list[Violation] = field(default_factory=list[Violation])
     # 行に閉じる違反で `config.documents` から除外した行
     excluded_rows: tuple[ExcludedRow, ...] = ()
+    # 種類の行のスキーマの読み込みの一時的な失敗で行を除外したときの、最初の失敗の理由（`{キーのパス}: {理由}`）
+    retry_reason: str | None = None
 
     @property
     def config_root(self) -> Path:

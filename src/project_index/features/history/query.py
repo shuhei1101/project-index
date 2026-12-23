@@ -60,6 +60,20 @@ def _not_found(argument: str, ref: str) -> RefNotFoundError:
     )
 
 
+def _find_commit(repo_root: Path, args: list[str], argument: str, ref: str) -> str:
+    """git の引数で commit を引く（見つからなければ `RefNotFoundError`）。"""
+    try:
+        commit = _text(args, repo_root).strip()
+    except GitError as error:
+        # 一時的な失敗は、無いリビジョンと区別する
+        if error.temporary:
+            raise
+        raise _not_found(argument, ref) from error
+    if not commit:
+        raise _not_found(argument, ref)
+    return commit
+
+
 def resolve_ref(repo_root: Path, ref: str, *, date_base: str, argument: str = "ref") -> ResolvedRef:
     """ブランチ・タグ・commit・日時を commit とその日時に解く。"""
     if DATE_PATTERN.match(ref):
@@ -68,21 +82,12 @@ def resolve_ref(repo_root: Path, ref: str, *, date_base: str, argument: str = "r
         if len(ref) == len("2026-10-03"):
             moment = datetime.combine(moment.date(), time.max)
         stamp = moment.astimezone().isoformat() if moment.tzinfo is None else moment.isoformat()
-        try:
-            commit = _text(["rev-list", "-1", f"--before={stamp}", date_base], repo_root).strip()
-        except GitError as error:
-            raise _not_found(argument, ref) from error
-        if not commit:
-            raise _not_found(argument, ref)
+        args = ["rev-list", "-1", f"--before={stamp}", date_base]
     else:
         if ref.startswith("-"):
             raise _not_found(argument, ref)
-        try:
-            commit = _text(
-                ["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], repo_root
-            ).strip()
-        except GitError as error:
-            raise _not_found(argument, ref) from error
+        args = ["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"]
+    commit = _find_commit(repo_root, args, argument, ref)
     return ResolvedRef(input=ref, commit=commit, date=_commit_date(repo_root, commit))
 
 
@@ -232,7 +237,10 @@ def read_file_at(work_root: Path, commit: str, path: str) -> str | None:
     """commit のあるファイルを書き出さずに読む。"""
     try:
         output = run_git(["show", f"{commit}:{path}"], cwd=work_root, binary=True)
-    except GitError:
+    except GitError as error:
+        # 一時的な失敗は、無いファイルと区別する
+        if error.temporary:
+            raise
         return None
     return output.decode("utf-8") if isinstance(output, bytes) else output
 

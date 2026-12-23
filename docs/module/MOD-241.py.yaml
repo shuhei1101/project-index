@@ -1,5 +1,5 @@
 id: MOD-241
-title: 索引のサーバー / 文書のMCP / docs_tools.py
+title: docs_tools.py
 lead: 文書の MCP のツールの表（名前・注釈・要求のモデル・サービスの呼び出し・描画）を受け持ち、文書の MCP の docs_tools.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/server/mcp/test_docs_tools.py
@@ -182,6 +182,7 @@ tags:
     main: true
   - name: topic:ツール
   - name: topic:テーブル
+  - name: scope:文書のMCP
 classes:
   - name: DocsWaits
     title: 文書の MCP の待ち

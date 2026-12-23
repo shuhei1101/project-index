@@ -1,5 +1,5 @@
 id: MOD-130
-title: 索引のサーバー / 書き込み / references.py
+title: references.py
 lead: '`rename` の改名後のパスの決定と、参照元の文書の旧 ID・旧パスを指す箇所の書き換えを受け持ち、書き込みの references.py を修正するときに参照する。'
 test_files:
   - tests/unit/project_index/features/write/test_references.py
@@ -220,3 +220,4 @@ tags:
   - name: action:書き込み
   - name: action:改名
   - name: topic:参照
+  - name: scope:書き込み

@@ -82,7 +82,7 @@ flows:
       ```
     expected:
       - '`isError` を返却せず、`not_served` が空'
-      - '再読み込みした後の `describe(source: sample)` が書き換えた `description` を返却する'
+      - '再読み込みした後の引数なしの `describe()` の `sources[]` で、sample が書き換えた `description` を持つ'
       - 引数なしの `describe()` の `warnings` に、知らないキーのパス `mindstella` を持つ 1 件がある
       - 警告のログに、端末の設定のファイルと知らないキーのパス `mindstella` がある
     test: test_normal_when_terminal_config_has_unknown_top_level_key
@@ -144,12 +144,42 @@ flows:
         item: scenarios[正常シナリオ（再読み込みの検査が済む前に再読み込みする）]
         type: references
         when: このインターフェースの入出力やフローを変えるときに、シナリオ『設定・スクリプトを変える』の対応する流れと期待値を確認する。
+  - name: 正常系（配信中の配信元の再読み込みが一時的に失敗する）
+    summary: 時間切れになった配信元は前の設定で配信を続け、自動の再試行で更新後の設定に差し替える
+    setup:
+      - name: Mock
+        description: git の呼び出し（`run_git`）を、起動の後から合図を出すまで、sample フォルダでの、リポジトリの直下を求める呼び出しのみ時間切れの例外を送出するものに差し替える。再試行の間隔は短い値に差し替える
+        notes: 合図は `threading.Event`
+      - name: 配信元
+        description: git リポジトリの sample と notes を配信した後、sample の `default_ref` に `description` を書き換える commit をする
+    flow: |-
+      <!-- map: {"title": "正常系（配信中の配信元の再読み込みが一時的に失敗する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as reload
+
+        C->>T: 引数なし
+        T->>T: sample の読み込みが時間切れになり、前の設定での配信を続ける
+        T-->>C: not_served は空・sources の sample に retry_reason
+        C->>T: 合図を出す
+        T->>T: 裏で sample を再度読み込み、差し替える
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError` を返却せず、`removed` と `not_served` が空で、`sources[]` の sample が `serving` と `retry_reason` を持つ'
+      - '合図の前の `search_docs(source: sample)` が文書を返却する'
+      - '合図の後、`reload` を再度呼ばずに、引数なしの `describe()` の `sources[]` で sample が書き換えた `description` を持ち、`status` の sample に `retry_reason` のキーが無い'
+    test: test_normal_when_reload_fails_transiently
 lead: 端末の設定と配信元の設定を再読み込みする管理の MCP の `reload` の入出力を定め、`reload` を修正するときに参照する。
 tags:
   - name: topic:設定
     main: true
   - name: action:再読み込み
   - name: tool:mcp
+  - name: action:再試行
 identifier: reload
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
 idempotent: true
@@ -205,5 +235,8 @@ constraints:
     notes: '`reload` の応答には記載しない'
   - item: タイムアウト
     constraint: 制限なし（スクリプトの確かめは配信元ごとに `script_timeout_sec` で打ち切る）。応答は配信元の一覧を差し替えた時点で返し、検査とリビジョンの書き出しは待たない
+  - item: 一時的な失敗
+    constraint: '[起動](id:IF-15) の制約「一時的な失敗の範囲」「配信元の読み込みの再試行」と同じ。再読み込みの前に同じ値の行で配信中だった配信元が一時的に失敗した場合は、前の設定での配信を続け、`not_served` に含めず、`sources[].retry_reason` で返却する。配信していなかった配信元と、値が変わった行の配信元は `not_served` に含める'
+    notes: 応答は再試行を待たない。前の設定での配信を続ける配信元も、文書・検査・変換のキャッシュは破棄する
 test_file: tests/integration/server/test_reload.py
 visibility: internal

@@ -1,5 +1,5 @@
 id: MOD-356-20
-title: 索引のサーバー / 管理 / candidate.py
+title: candidate.py
 lead: 配信元の設定のファイルの検索と、端末の設定によらない配信元の組み立てを受け持ち、管理の candidate.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/admin/test_candidate.py
@@ -66,7 +66,7 @@ functions:
       3. 文字列を YAML として読み、辞書なら `version` を文字列にして `config_version` にする（`load_yaml`）
          - 読めない場合、`ConfigParseError` を送出する
       4. `config` がある場合、一時フォルダに `project-index.yaml` を書き、そのファイルを読む対象にする
-      5. 配信元を組み立てる（`assemble_source`、`root_override` は `root`、`scope_read` は空、`scope_write` は `None`、`lookup` はサーバーの端末の設定から作った引き当て（端末の設定からの引き当て）、`storage` は引数の `storage`、`exclusion_check` は検索 / exclusion.py の `search_exclude_violations`）
+      5. 配信元を組み立てる（`assemble_source`。git の一時的な失敗は、`config[0]` か `documents[{番号}].schema` の違反になり、理由の末尾に `RECHECK_NOTE` を持つ。`root_override` は `root`、`scope_read` は空、`scope_write` は `None`、`lookup` はサーバーの端末の設定から作った引き当て（端末の設定からの引き当て）、`storage` は引数の `storage`、`exclusion_check` は検索 / exclusion.py の `search_exclude_violations`）
       6. 戻り値を分ける
          - 設定が `None` の場合、違反を `violations` に入れる
          - 設定があり配信元が `None` の場合、違反を `script_violations` に入れる
@@ -150,3 +150,4 @@ tags:
   - name: topic:配信元
   - name: topic:設定
   - name: action:検索
+  - name: scope:管理

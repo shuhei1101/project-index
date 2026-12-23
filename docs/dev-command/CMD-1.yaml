@@ -7,6 +7,7 @@ tags:
   - name: tool:uv
   - name: tool:ruff
   - name: tool:basedpyright
+  - name: action:再起動
 categories:
   - name: 環境構築（クローン直後）
     commands: |-
@@ -61,11 +62,30 @@ categories:
       ```bash
       tmux kill-session -t project-index
       ```
+
+      3. 稼働中の索引のサーバーを再起動する前に、配信中の配信元と除外した行の種類を記録する
+
+      ```bash
+      python3 scripts/restart_check.py record {記録のファイル}
+      ```
+
+      4. 再起動した後に、配信しなくなった配信元と、増えた除外の行が無いことを確認する（合格しなければ上限まで待ち、理由を出して終了コード 1 で終わる）
+
+      ```bash
+      python3 scripts/restart_check.py verify {記録のファイル} --commit {再起動の後の commit}
+      ```
+
+      再起動する作業 PR の反映作業は、再起動の前に 3、確認で 4 を実行する。
     effects: 端末の設定の `state_dir` に会話の記録・リビジョンの書き出し・ログを記録する
     verification:
       state: 済
-      date: '2026-11-12'
-      detail: 作業 PR の worktree で配信元 `ai-monitor` を持つ端末の設定とポート 8796 で起動し、`/sources` が `serving` を返却して `/mcp` の `search_docs` が応えること、停止でポートが閉じることを確認した
+      date: '2026-12-23'
+      detail: 作業 PR の worktree で配信元 `ai-monitor` を持つ端末の設定とポート 8796 で起動し、`/sources` が `serving` を返却して `/mcp` の `search_docs` が応えること、停止でポートが閉じることを確認した（2026-11-12）。3 と 4 は稼働中の索引のサーバー（ポート 8786）に対して実行し、4 が稼働中の commit で終了コード 0、異なる commit で終了コード 1 になることを確認した。再起動は実行していない（2026-12-23）
+    refs:
+      - to: MOD-440-4
+        item: functions[main]
+        type: references
+        when: 再起動の確認のコマンドを変えるときに、引数と終了コードを確認する。
   - name: テスト
     refs:
       - to: TP-1

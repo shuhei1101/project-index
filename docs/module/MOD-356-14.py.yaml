@@ -1,5 +1,5 @@
 id: MOD-356-14
-title: 索引のサーバー / 配信元 / row_check.py
+title: row_check.py
 lead: 文書の行 1 つ分の検証とスキーマのファイルの確認を受け持ち、配信元の row_check.py を修正するときに参照する。
 constants:
   - name: _checked
@@ -71,6 +71,7 @@ functions:
       description: 文書の行 1 つ分の違反を返す
     process: |-
       1. 文書の行 1 つ分の違反を返す。
+      2. 行のスキーマの読み込み（自分のスキーマのファイルと、ほかの配信元のスキーマの参照）が一時的な失敗（`temporary` が `True` の `GitError`）になった場合、`documents[{番号}].schema` の [一時的な失敗の違反](id:MOD-440-1#functions[temporary_violation]) を加え、`search_exclude` の検査をせずに返却する。行のみに及ぶ失敗になり、ほかの行の検証は続ける
   - name: seed_schema_results
     title: 検査結果の取り込み
     kind: 関数
@@ -132,6 +133,7 @@ tags:
     main: true
   - name: topic:スキーマ
   - name: action:検証
+  - name: scope:配信元
 refs:
   - to: IF-15
     type: requires

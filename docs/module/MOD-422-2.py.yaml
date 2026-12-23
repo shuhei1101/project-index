@@ -1,6 +1,6 @@
 id: MOD-422-2
 visibility: internal
-title: 索引のサーバー / 文書のストア / parsed.py
+title: parsed.py
 lead: ファイル・文書・本文の解析結果と、その鍵の型を受け持ち、文書のストアの parsed.py を修正する際に参照する。
 data_models:
   - name: RowRef
@@ -350,6 +350,7 @@ tags:
     main: true
   - name: topic:キャッシュ
   - name: topic:dto
+  - name: scope:文書のストア
 enums:
   - name: Table
     title: 解析結果のテーブル

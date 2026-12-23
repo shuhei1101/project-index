@@ -1,5 +1,5 @@
 id: MOD-54
-title: 索引のサーバー / 検索 / render.py
+title: render.py
 lead: '`search_docs` の結果の Markdown を受け持ち、検索の render.py を修正するときに参照する。'
 tags:
   - name: topic:クエリ
@@ -7,6 +7,7 @@ tags:
   - name: action:検索
   - name: action:絞り込み
   - name: action:描画
+  - name: scope:検索
 test_files:
   - tests/unit/project_index/features/search/test_render.py
 diagrams:

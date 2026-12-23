@@ -30,7 +30,13 @@ from project_index.features.sources.direct_commit_config import (
     source_worktree_branches,
 )
 from project_index.features.sources.schema_ref import terminal_lookup
+from project_index.features.sources.temporary import (
+    RECHECK_NOTE,
+    temporary_violation,
+    with_note,
+)
 from project_index.features.sources.types import SOURCE_CONFIG_VERSION, ServedSource
+from project_index.integrations.git import GitError
 from project_index.shared.errors import (
     Violation,
 )
@@ -124,10 +130,8 @@ def check_project(request: CheckProjectRequest, *, handlers: Handlers) -> CheckP
     )
     items = [SyncItem(kind=kind, path=path) for kind, paths in entries for path in paths]  # pyright: ignore[reportArgumentType]
     # 直コミットの設定の、直コミットだけを断る違反と警告
-    commit_violations, commit_warnings = direct_commit_checks(
-        source.config,
-        worktree_branches=source_worktree_branches(source),
-        terminal_kinds=_terminal_direct_commit_kinds(handlers, candidate.root),
+    commit_violations, commit_warnings = _direct_commit_violations(
+        source, _terminal_direct_commit_kinds(handlers, candidate.root)
     )
     # 行に閉じる違反は、配信では行だけを除外するので、違反と除外する行の両方に載せる
     row_violations = [
@@ -152,6 +156,21 @@ def check_project(request: CheckProjectRequest, *, handlers: Handlers) -> CheckP
         warnings=[*nav_warnings(handlers.store, source), *sqlite_warnings, *commit_warnings],
         excluded_rows=[ExcludedRowItem.of(row) for row in source.excluded_rows],
         alias_schema_version=alias_schema_version(),
+    )
+
+
+def _direct_commit_violations(
+    source: ServedSource, terminal_kinds: list[str]
+) -> tuple[list[Violation], list[Violation]]:
+    """直コミットの設定の違反と警告を求める。ワークツリーの一覧の一時的な失敗は、設定を確認せずに違反 1 件にする。"""
+    try:
+        branches = source_worktree_branches(source)
+    except GitError as error:
+        if not error.temporary:
+            raise
+        return [with_note(temporary_violation("config[0]", error), RECHECK_NOTE)], []
+    return direct_commit_checks(
+        source.config, worktree_branches=branches, terminal_kinds=terminal_kinds
     )
 
 

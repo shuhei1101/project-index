@@ -1,6 +1,6 @@
 id: MOD-422-4
 visibility: internal
-title: 索引のサーバー / 文書のストア / parse_store.py
+title: parse_store.py
 lead: 解析結果の行の取得・保存・照合を受け持ち、文書のストアの parse_store.py を修正する際に参照する。
 data_models:
   - name: StoredFile
@@ -511,5 +511,6 @@ tags:
   - name: action:取得
   - name: action:照合
   - name: action:削除
+  - name: scope:文書のストア
 test_files:
   - tests/unit/project_index/features/documents/test_parse_store.py

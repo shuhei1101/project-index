@@ -1,5 +1,5 @@
 id: MOD-356-26
-title: 索引のサーバー / 書き込み / text_edits.py
+title: text_edits.py
 lead: 文字列の項目の置き換えと本文の適用を受け持ち、書き込みの text_edits.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/write/test_text_edits.py
@@ -173,3 +173,4 @@ tags:
   - name: action:書き込み
   - name: topic:本文
   - name: action:置換
+  - name: scope:書き込み

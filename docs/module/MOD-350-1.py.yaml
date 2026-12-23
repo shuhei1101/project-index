@@ -1,4 +1,4 @@
-title: 索引のサーバー / 共通 / source_access.py
+title: source_access.py
 lead: 作業場所から使える配信元と権限の型を受け持ち、共通の source_access.py を修正するときに参照する。
 data_models:
   - name: SourceAccess
@@ -73,4 +73,5 @@ tags:
     main: true
   - name: topic:型ヒント
   - name: topic:配信元
+  - name: scope:共通
 id: MOD-350-1

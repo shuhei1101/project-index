@@ -1,5 +1,5 @@
 id: MOD-183
-title: 索引のサーバー / 起動 / routes/write.py
+title: routes/write.py
 lead: 画面のサーバーが呼ぶ書き込みの API のルーター（`POST /sources/{source}/commits`）を受け持ち、起動の routes/write.py を修正するときに参照する。
 tags:
 - name: topic:api
@@ -8,6 +8,7 @@ tags:
 - name: action:書き込み
 - name: tool:fastapi
 - name: topic:ルート
+- name: scope:起動
 test_files:
 - tests/unit/project_index/server/routes/test_write.py
 diagrams:

@@ -1,5 +1,5 @@
 id: MOD-365-1
-title: 索引のサーバー / 共通 / use_order.py
+title: use_order.py
 lead: ディスクのキャッシュのファイル・フォルダを使用した順に並べる記録を受け持ち、共通の use_order.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/shared/test_use_order.py
@@ -155,3 +155,4 @@ tags:
   - name: topic:ファイル
   - name: topic:フォルダ
   - name: action:削除
+  - name: scope:共通

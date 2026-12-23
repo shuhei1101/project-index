@@ -71,7 +71,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`describe(source: sample)` の説明が後の YAML の `description` になる'
+      - '引数なしの `describe()` の `sources[]` で、sample の `description` が後の YAML の値になる'
       - '`id` が同じ `documents[]` の行は後の YAML の `paths` の文書を返し、前の YAML だけにある `paths` の文書は返さない'
       - 後の YAML で追加した `documents[]` の行の文書を `search_docs` が返す
     test: test_normal_when_configs_merged
@@ -139,6 +139,7 @@ scenarios:
       - 読み取り API の broken の文書の取得が 404 を返し、読み取り API の sample の文書の取得と `/mcp` は応答する
       - 'エラーログに `broken: documents[0].paths: 必須のキーが無い` の形で、配信元の id・違反したキーのパス・理由が残る'
       - '`/_admin/mcp` に MCP のセッションを張れる'
+      - 設定の違反は再試行の対象にせず、再試行の最初の間隔を過ぎた後も、エラーログの broken の違反が起動時の 1 回分のみである
     test: test_error_when_source_config_invalid
   - name: 異常シナリオ（スクリプトを実行できない）
     setup:
@@ -1172,6 +1173,128 @@ scenarios:
       - 警告のログに、保存先のパスと保存できない理由が記載される
       - 配置したフォルダとその中のファイルが残っている
     test: test_error_when_parse_store_unavailable
+  - name: 正常シナリオ（一時的に読み込みに失敗した配信元が自動で配信に戻る）
+    setup:
+      - name: Mock
+        description: PATH の先頭に包みの git を配置する。作業場所が sample のフォルダの配下の呼び出しのみ、解除のファイルができるまで、git の待ち時間の上限より長く待たせる。解除のファイルがある場合と、ほかの作業場所の呼び出しは、本物の git をそのまま呼ぶ
+        notes: 解除のファイルは、`status` で sample の失敗を確認した後にテストが配置する
+      - name: サンプルの配信元
+        description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ
+        notes: id `sample`
+      - name: 失敗しない配信元
+        description: 文書の種類を 1 つと `project-index.yaml` を持つ git リポジトリ
+        notes: id `notes`。sample とは別のフォルダ
+      - name: 端末の設定
+        description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
+        notes: '`sources` に sample と notes の 2 行'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（一時的に読み込みに失敗した配信元が自動で配信に戻る）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant DD as project-index
+        participant SRC as sample
+
+        U->>DD: project-index serve
+        DD->>SRC: 配信元の設定を読み込む
+        DD->>DD: git が待ち時間の上限を超えたため、sample を再試行の対象にして、notes の配信を始める
+        U->>DD: 管理の MCP の status
+        DD-->>U: sample は配信していない（時間切れの理由と、自動で再試行すること）、notes は配信中
+        DD->>SRC: 間隔を空けて、裏で sample を再度読み込む
+        DD->>DD: sample を配信元に加え、裏で検査と書き出しを始める
+        U->>DD: 管理の MCP の status
+        DD-->>U: sample と notes は配信中
+      ```
+
+      <!-- /map -->
+    expected:
+      - sample の読み込みに失敗している間も、読み取り API の notes の文書の取得が 200 を返却する
+      - 失敗の後の `status` で、sample が配信していない状態になり、理由に git の時間切れと、自動で再試行することが含まれる
+      - sample を、Git でない配信元や、設定が無い配信元として扱わない
+      - 解除のファイルを配置した後、`reload` も再起動も実行せずに、`status` で sample が配信中になる
+      - '配信に戻った後の `search_docs(source: sample)` が、`default_ref` の文書を返却する'
+      - 配信に戻った後の `status` で、sample の索引の同期の件数が検査の後の値になる
+      - ログに、sample の読み込みの失敗と、再試行で配信に戻ったことが残る
+    test: test_normal_when_source_recovered_after_transient_failure
+  - name: 正常シナリオ（稼働中の組み立て直しが一時的に失敗しても配信を続ける）
+    setup:
+      - name: Mock
+        description: PATH の先頭に包みの git を配置する。待機のファイルがある間、sample のフォルダの配下でファイルの内容を取り出す呼び出しのみを、git の待ち時間の上限より長く待たせる。ほかの呼び出しは本物の git をそのまま呼ぶ
+        notes: 待機のファイルは kind_b の commit の前に配置し、1 回目の `describe` の後に削除する
+      - name: サンプルの配信元
+        description: 文書の種類 `kind_a` を持つ `project-index.yaml` を `default_ref` のブランチに commit した git リポジトリ
+        notes: id `sample`。起動して配信中
+      - name: 端末の設定
+        description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
+        notes: '`sources` に sample の 1 行'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（稼働中の組み立て直しが一時的に失敗しても配信を続ける）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant DD as project-index
+        participant SRC as sample
+
+        U->>SRC: default_ref のブランチに文書の種類 kind_b を commit する
+        U->>DD: describe(source: sample)
+        DD->>SRC: 更新後の commit の設定を読み込む
+        DD->>DD: git が待ち時間の上限を超えたため、前の設定での配信を続け、sample を再試行の対象にする
+        DD-->>U: 種類の一覧（kind_a のみ）
+        DD->>SRC: 間隔を空けて、裏で sample を再度読み込む
+        U->>DD: describe(source: sample)
+        DD-->>U: 種類の一覧（kind_a・kind_b）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '組み立て直しに失敗した後の `describe(source: sample)` がエラーにならず、前の設定の種類の一覧（`kind_a` のみ）を返却する'
+      - 失敗の後も、`status` で sample が配信中のままになる
+      - '待機のファイルを削除した後、`reload` を実行せずに、`describe(source: sample)` の種類の一覧に `kind_a`・`kind_b` が載る'
+      - 警告のログに、sample の組み立て直しの失敗と git の時間切れが残る
+    test: test_normal_when_served_while_rebuild_fails_transiently
+  - name: 正常シナリオ（スキーマの参照の時間切れで除外した行が自動で配信に戻る）
+    setup:
+      - name: Mock
+        description: PATH の先頭に包みの git を配置する。作業場所が shared のフォルダの配下の呼び出しのみ、解除のファイルができるまで、git の待ち時間の上限より長く待たせる。解除のファイルがある場合と、ほかの作業場所の呼び出しは、本物の git をそのまま呼ぶ
+        notes: 解除のファイルは、`status` で除外した行を確認した後にテストが配置する
+      - name: スキーマを持つ配信元
+        description: 種類 `specs` のスキーマをタグ付きの commit に持つ git リポジトリ
+        notes: id `shared`
+      - name: サンプルの配信元
+        description: '`documents[]` に 2 つの行を持つ git リポジトリ'
+        notes: id `sample`。`documents[0]`（種類 `rules`）は自分のフォルダのスキーマ、`documents[1]`（種類 `specs`）は shared のスキーマをタグで参照する。それぞれの種類の文書を 1 件ずつ持つ
+      - name: 端末の設定
+        description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
+        notes: '`sources` に sample と shared の 2 行。shared の行は無効にする'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（スキーマの参照の時間切れで除外した行が自動で配信に戻る）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant DD as project-index
+        participant SH as shared
+
+        U->>DD: project-index serve
+        DD->>SH: documents[1] のスキーマを読み込む
+        DD->>DD: git が待ち時間の上限を超えたため、documents[1] を除外して sample の配信を始め、sample を再試行の対象にする
+        U->>DD: 管理の MCP の status
+        DD-->>U: sample は配信中、除外した行 documents[1]（時間切れの理由と、自動で再試行すること）
+        DD->>SH: 間隔を空けて、裏でスキーマを再度読み込む
+        DD->>DD: 全ての行を持つ sample に差し替える
+        U->>DD: 管理の MCP の status
+        DD-->>U: sample は配信中（除外した行は無い）
+      ```
+
+      <!-- /map -->
+    expected:
+      - スキーマを参照できない間も、読み取り API の sample の `rules` の文書の取得が 200 を返却する
+      - 失敗の後の `status` で、sample が配信中になり、警告に除外した行（`documents[1]`・種類 `specs`）と、git の時間切れと、自動で再試行することが含まれる
+      - 解除のファイルを配置した後、`reload` も再起動も実行せずに、`status` の sample の警告から除外した行が無くなる
+      - その後の読み取り API の sample の `rules` と `specs` の文書の取得が、どちらも 200 を返却する
+    test: test_normal_when_excluded_row_recovered_after_schema_timeout
 lead: 利用者が `project-index serve` で端末の設定の配信元を配信し始めるシナリオを定め、起動の流れを変えるときに参照する。
 tags:
   - name: topic:サーバー
@@ -1182,6 +1305,8 @@ tags:
   - name: action:削除
   - name: topic:メモリ
   - name: topic:ログ
+  - name: action:再試行
+  - name: topic:タイムアウト
 primary_actor: 利用者
 stakeholders:
   - name: 利用者
@@ -1192,8 +1317,8 @@ trigger: '利用者が `project-index serve` を実行するか、ポートに�
 preconditions:
   - '`PROJECT_INDEX_CONFIG`（既定 `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）に端末の設定がある'
   - '`PROJECT_INDEX_PORT`（既定 8786）のポートが空いている'
-success_guarantee: 検証に通った配信元が読み取り API と `/mcp` の文書の MCP で参照できる。`/mcp` のツールは配信元の数によらず変わらない。稼働中のキャッシュは、再起動なしでメモリの上限以下に収まる。1 つの配信元の文書のみで上限を超える場合は、その文書を保持し、超えたことを警告のログに残す。前回の起動までに保存した解析結果は、内容が変わっていない文書に再利用する。
-minimal_guarantee: 検証に失敗した配信元があっても、他の配信元と `/_admin/mcp` は配信する。違反が `documents[]` の 1 つの行に閉じるときは、その行の文書だけを配信せず、同じ配信元のほかの行の文書は配信する。除外した行は管理の MCP の `status` の警告にも出る。解析結果を保存できない場合も、文書を解析して配信する。失敗した配信元の id・違反したキーのパス・理由がエラーログに残る。
+success_guarantee: 検証に通った配信元が読み取り API と `/mcp` の文書の MCP で参照できる。`/mcp` のツールは配信元の数によらず変わらない。稼働中のキャッシュは、再起動なしでメモリの上限以下に収まる。1 つの配信元の文書のみで上限を超える場合は、その文書を保持し、超えたことを警告のログに残す。一時的な理由（git の時間切れなど）で読み込みに失敗した配信元は、利用者の操作なしで、`documents[]` の全ての行を含めて配信に戻る。前回の起動までに保存した解析結果は、内容が変わっていない文書に再利用する。
+minimal_guarantee: 検証に失敗した配信元があっても、他の配信元と `/_admin/mcp` は配信する。違反が `documents[]` の 1 つの行に閉じるときは、その行の文書だけを配信せず、同じ配信元のほかの行の文書は配信する。除外した行は管理の MCP の `status` の警告にも出る。起動時にスキーマの参照のみが一時的な理由で失敗した行も、同じように除外し、ほかの行の文書は配信する。稼働中の組み立て直しが一時的な理由で失敗した配信元は、前の設定での配信を続ける。解析結果を保存できない場合も、文書を解析して配信する。失敗した配信元の id・違反したキーのパス・理由がエラーログに残る。
 frequency: 端末の起動ごと・project-index の更新ごと
 priority: 高
 refs:

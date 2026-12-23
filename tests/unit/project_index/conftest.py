@@ -12,6 +12,7 @@ from project_index.features.access.types import Target
 from project_index.features.convert.service import ConvertService
 from project_index.features.documents.store import DocumentStore
 from project_index.features.documents.types import Document
+from project_index.features.history import query as query_module
 from project_index.features.history.snapshot import SnapshotStore
 from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.query import load_terminal_config
@@ -29,13 +30,15 @@ from project_index.features.sources.types import (
     ServedSource,
     SourceConfig,
 )
+from project_index.integrations import git as git_module
+from project_index.integrations.git import GitError
 from project_index.main import build_handlers
 from project_index.shared.errors import UnknownSourceError
 from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from project_index.features.prompt_doc.runtime import PromptSet
     from project_index.server.deps import Handlers
@@ -84,6 +87,39 @@ def sample_files() -> dict[str, str]:
         "docs/rule/doc-1.yaml": "id: doc-1\nname: 文書 1\n",
         "docs/rule/doc-2.yaml": "id: doc-2\nname: 文書 2\n",
     }
+
+
+type GitMatch = Callable[[Sequence[str], Path], bool]
+# 該当する git の呼び出しを時間切れにし、その引数の並びを返却する関数
+type TimeOutGit = Callable[[GitMatch], list[list[str]]]
+
+
+def git_timeout(*args: str) -> GitError:
+    """待ち時間の上限を超えた git の例外を作る。"""
+    return GitError(list(args), -1, "8 秒を超えたため止めました", timed_out=True)
+
+
+@pytest.fixture
+def time_out_git(monkeypatch: pytest.MonkeyPatch) -> TimeOutGit:
+    """指定した git の呼び出しのみを時間切れにする関数を返す（時間切れにした呼び出しの引数の並びを返却する）。"""
+    real = git_module.run_git
+
+    def _time_out(matches: GitMatch) -> list[list[str]]:
+        calls: list[list[str]] = []
+
+        def run_git(
+            args: Sequence[str], *, cwd: Path, binary: bool = False, timeout: float | None = None
+        ) -> str | bytes:
+            if matches(args, cwd):
+                calls.append(list(args))
+                raise git_timeout(*args)
+            return real(args, cwd=cwd, binary=binary, timeout=timeout)
+
+        for module in (git_module, query_module):
+            monkeypatch.setattr(module, "run_git", run_git)
+        return calls
+
+    return _time_out
 
 
 @pytest.fixture

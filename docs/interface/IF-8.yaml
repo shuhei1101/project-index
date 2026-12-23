@@ -219,6 +219,36 @@ flows:
       - markdown の「除外した行」の表に partial の行 1 がある
       - '除外した行を持たない配信元は `format: json` に `excluded_rows` のキーを持たない'
     test: test_normal_when_document_row_excluded
+  - name: 正常系（再試行を待っている配信元がある）
+    summary: 一時的に失敗した配信元の状態と一緒に、再試行を待っていることと理由を返却する
+    setup:
+      - name: Mock
+        description: git の呼び出し（`run_git`）を、指定した配信元のフォルダでの呼び出しのみ時間切れの例外を送出するものに差し替える。再試行の間隔は、テスト中に再試行が始まらない値にする
+      - name: 配信元
+        description: 起動時に時間切れになる stopped、スキーマの参照先のみが時間切れになる partial、配信した後の `default_ref` の組み立て直しが時間切れになる stale、失敗しない sample、`documents[0].paths` が無い broken。partial のスキーマの参照先にする shared の行は無効にする
+    flow: |-
+      <!-- map: {"title": "正常系（再試行を待っている配信元がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as status
+
+        C->>T: format: json
+        T->>T: 配信元ごとの状態と、再試行の対象を取得する
+        T-->>C: 配信元の状態と retry_reason
+        C->>T: 引数なし
+        T-->>C: 配信元の表と「再試行中の配信元」の表
+      ```
+
+      <!-- /map -->
+    expected:
+      - stopped が `not_served` で、`errors` と `retry_reason` に `sources[0]`・時間切れの git の引数・自動で再試行することがある
+      - partial が `serving` で、`excluded_rows` の理由と `retry_reason` に `documents[1].schema` と時間切れがある
+      - stale が `serving` で、`excluded_rows` のキーを持たず、`retry_reason` に時間切れがある
+      - sample と broken は `retry_reason` のキーを持たない
+      - markdown の「再試行中の配信元」の表が stopped・partial・stale の 3 行を持つ
+    test: test_normal_when_retry_waiting
 lead: 待ち受けのアドレス・バージョン・端末の設定・配信元ごとの状態を返却する管理の MCP の `status` の入出力を定め、`status` を修正するときに参照する。
 tags:
   - name: topic:サーバー
@@ -226,6 +256,7 @@ tags:
   - name: topic:状態
   - name: action:取得
   - name: tool:mcp
+  - name: action:再試行
 identifier: status
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
 idempotent: true
@@ -240,6 +271,9 @@ callers:
   - SC-3#scenarios[正常シナリオ（クローンが既に最新で稼働中のプロセスが更新前のコード）]
   - SC-10#scenarios[正常シナリオ（共通のキーの値が型に合わない文書がある）]
   - SC-4#scenarios[正常シナリオ（前回の起動で保存した解析結果を再利用する）]
+  - SC-4#scenarios[正常シナリオ（一時的に読み込みに失敗した配信元が自動で配信に戻る）]
+  - SC-4#scenarios[正常シナリオ（稼働中の組み立て直しが一時的に失敗しても配信を続ける）]
+  - SC-4#scenarios[正常シナリオ（スキーマの参照の時間切れで除外した行が自動で配信に戻る）]
 exclusivity: '読み取りだけで排他しない（`readOnlyHint: true`）'
 request:
   - name: format
@@ -357,6 +391,10 @@ response:
   - name: sources[].sync.mismatched_common_keys
     type: int
     description: 共通のキーの値が宣言した型に合わない、文書とキーの組の件数（`check_project` と同じ）
+  - name: sources[].retry_reason
+    type: str
+    description: '一時的に読み込みに失敗し、自動の再試行を待っている配信元の、最後の失敗の理由（`{キーのパス}: {理由}`）'
+    notes: '再試行の対象の配信元のみが持ち、それ以外は `format: json` にキーを持たない。`status` の値は変えない（配信していなければ `not_served`、前の設定か一部の行を除いて配信中なら `serving`）。markdown は配信元の表の後に「再試行中の配信元」の見出しと、配信元・状態・理由の表で出す（[起動](id:IF-15) の制約「配信元の読み込みの再試行」）'
 response_example: |-
   ```markdown
   http://127.0.0.1:8786/ project-index 0.2.0（pid 4242・commit 5b7054a）
@@ -396,5 +434,8 @@ constraints:
     decided_by: NFR-1#requirements[管理の MCP の実行スロットの数]
   - item: 実行中の要求
     constraint: 文書の MCP・読み取り API・書き込みの後の通知の判定の要求を、要求を受けてから応答するまで並べる。管理の MCP の要求は含めない
+  - item: 一時的な失敗の理由
+    constraint: 一時的な失敗の `sources[].errors[]` と `sources[].excluded_rows[].errors[]` の理由は、`一時的な理由で読み込みに失敗しました（{失敗の内容}）。自動で再試行します` にする。失敗の内容には、時間切れになった git の引数と上限の秒数を入れる。配信元に及ぶ失敗のキーのパスは `sources[{番号}]`、行のみに及ぶ失敗は `documents[{番号}].schema` にする
+    notes: '`status` の値は増やさない。`not_served` を参照する dev-docs の画面のサーバーなどは、理由の文面で再試行中であることを確認できる。文書の MCP・読み取り API が返却する `SourceNotServedError` と除外した行の理由も同じ文面になる'
 test_file: tests/integration/server/test_get_status.py
 visibility: internal

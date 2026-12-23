@@ -1,11 +1,12 @@
 id: MOD-266
-title: 索引のサーバー / 共通 / json_types.py
+title: json_types.py
 lead: YAML・JSON から読み込んだ値の再帰の型エイリアスを受け持ち、共通の json_types.py を修正するときに参照する。
 tags:
   - name: topic:型ヒント
     main: true
   - name: topic:yaml
   - name: topic:json
+  - name: scope:共通
 data_models:
   - name: JsonValue
     title: JSON の値

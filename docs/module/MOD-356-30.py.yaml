@@ -1,5 +1,5 @@
 id: MOD-356-30
-title: 索引のサーバー / 検索 / ordering.py
+title: ordering.py
 lead: 検索の結果の並べ替えと集計を受け持ち、検索の ordering.py を修正するときに参照する。
 functions:
   - name: group_counts
@@ -106,6 +106,7 @@ tags:
   - name: topic:クエリ
     main: true
   - name: action:検索
+  - name: scope:検索
 refs:
   - to: IF-2
     type: requires

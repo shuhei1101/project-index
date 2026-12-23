@@ -13,6 +13,7 @@ import socket
 import sqlite3
 import threading
 import time
+import traceback
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -52,12 +53,13 @@ from project_index.server.mcp.result import (
 )
 from project_index.shared.narrowing import as_yaml_list, as_yaml_object
 from project_index.shared.runtime import record_periodically
-from tests.conftest import contents, dig, load_yaml, strings
+from tests.conftest import contents, dig, load_yaml, objects, strings
 from tests.integration.server.conftest import (
     DIRECT_RULE_SCHEMA,
     NOTE_LIST_SCRIPT,
     NOTE_SCHEMA,
     PARSE_STORE,
+    RETRY_THREAD,
     SourceSpec,
     direct_commit_config,
     loaded_counts,
@@ -66,6 +68,7 @@ from tests.integration.server.conftest import (
     sample_config,
     sample_doc,
     sample_files,
+    shared_ref_files,
     started_judges,
     store_logs,
     wait_for,
@@ -79,11 +82,15 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
     from pydantic import BaseModel
 
+    from project_index.features.settings.types import SourceEntry
     from project_index.shared.json_types import YamlObject
     from tests.integration.server.conftest import (
+        LoadHook,
         LoadingServerEnv,
+        LoadResult,
         ServerEnv,
         ServerRun,
+        TimeOutGit,
         ToolResult,
     )
 
@@ -2536,3 +2543,334 @@ def test_normal_when_scripts_checked_without_archive(
     assert served["status"] == "serving"
     assert excluded["status"] == "not_served"
     assert excluded["errors"] == ["converters[0]: スクリプト scripts/missing.py が見つかりません"]
+
+
+# 一時的な失敗のテストで、合図の前から繰り返す再試行の最初の間隔の秒数
+RETRY_SEC = 0.1
+# 合図の前の 2 回の要求が終わるまで、再試行が始まらない間隔の秒数
+RETRY_AFTER_REQUESTS_SEC = 5
+CHECK_VALIDATOR = "validators:\n  - id: check\n    run: [python3, scripts/check.py]\n"
+
+
+def _is_top_level(args: list[str]) -> bool:
+    """リポジトリの直下を求める git の呼び出しか。"""
+    return args[:2] == ["rev-parse", "--show-toplevel"]
+
+
+def _is_top_level_of_default_ref(args: list[str]) -> bool:
+    """`default_ref` の設定を読み込む処理が、リポジトリの直下を求める git の呼び出しか。"""
+    callers = {frame.name for frame in traceback.extract_stack()}
+    return _is_top_level(args) and "read_default_ref_config" in callers
+
+
+def _is_commit(args: list[str]) -> bool:
+    """リビジョンを commit に解く git の呼び出しか。"""
+    return args[:2] == ["rev-parse", "--verify"]
+
+
+def _is_content(args: list[str]) -> bool:
+    """commit のファイルの内容を取得する git の呼び出しか。"""
+    return args[0] == "show" and ":" in args[-1]
+
+
+def _is_config_content(args: list[str]) -> bool:
+    """commit の配信元の設定の内容を取得する git の呼び出しか。"""
+    return _is_content(args) and args[-1].endswith(":project-index.yaml")
+
+
+def _is_script_entry(args: list[str]) -> bool:
+    """commit にスクリプトがあるかを確認する git の呼び出しか。"""
+    return "ls-tree" in args
+
+
+def _kinds_config(*kinds: str) -> str:
+    """種類 `kinds` のみを持つ sample の設定を作る。"""
+    rows = "".join(_kind_row(kind) for kind in kinds)
+    return f"name: sample\ndefault_ref: develop\ndocuments:\n{rows}"
+
+
+def _described_kinds(env: ServerEnv) -> list[str]:
+    """`describe(source: sample)` の種類の ID を並べる。"""
+    result = env.call("describe", cwd=str(env.folders["sample"]), source="sample", format="json")
+    assert not result.is_error
+    return [str(kind["id"]) for kind in objects(result.data["kinds"])]
+
+
+@pytest.mark.parametrize(
+    "storage", [pytest.param(None, id="omitted"), pytest.param("git", id="git")]
+)
+@pytest.mark.parametrize(
+    "matches",
+    [
+        pytest.param(_is_top_level, id="top_level"),
+        pytest.param(_is_top_level_of_default_ref, id="top_level_of_default_ref"),
+        pytest.param(_is_commit, id="commit"),
+        pytest.param(_is_config_content, id="config_content"),
+        pytest.param(_is_script_entry, id="script_entry"),
+    ],
+)
+def test_normal_when_source_recovered_after_git_timeout(
+    matches: Callable[[list[str]], bool],
+    storage: str | None,
+    make_source: Callable[..., SourceSpec],
+    start_run: Callable[..., ServerRun],
+    time_out_git: TimeOutGit,
+    commit_all: Callable[..., str],
+) -> None:
+    """git の時間切れで読み込めなかった配信元を、`reload` なしで配信に戻す（正常系）。"""
+    # 準備
+    sample = make_source(
+        "sample",
+        sample_files(
+            **{
+                "project-index.yaml": _kinds_config("kind_a") + CHECK_VALIDATOR,
+                "scripts/check.py": "print('[]')\n",
+            }
+        ),
+        storage=storage,
+    )
+    # ディスクの設定は commit せず、default_ref の設定と違う種類にする
+    (sample.folder / "project-index.yaml").write_text(_kinds_config("kind_disk"), encoding="utf-8")
+    notes = make_source("notes")
+    timeouts = time_out_git(
+        lambda args, cwd: cwd == sample.folder and matches(args), interval=RETRY_SEC
+    )
+    # 実行
+    env = start_run(sample, notes).env
+    failed = env.call("search_docs", cwd=str(sample.folder), source="sample")
+    found = env.call("search_docs", cwd=str(notes.folder), source="notes", view="ids")
+    loading = env.call_admin("status", format="json").data["loading"]
+    timeouts.finish()
+    wait_for(
+        lambda: env.source_statuses()["sample"]["status"] == "serving",
+        "sample が配信に戻らなかった",
+    )
+    recovered = _described_kinds(env)
+    wait_for(
+        lambda: env.source_statuses()["sample"].get("sync") is not None,
+        "sample の裏の検査が済まなかった",
+    )
+    synced = env.source_statuses()["sample"]
+    commit_all(
+        sample.folder, {"project-index.yaml": _kinds_config("kind_a", "kind_b") + CHECK_VALIDATOR}
+    )
+    updated = _described_kinds(env)
+    # 検証
+    assert failed.is_error
+    assert failed.text.startswith("SourceNotServedError")
+    assert "秒を超えたため止めました" in failed.text
+    assert "自動で再試行します" in failed.text
+    assert not found.is_error
+    assert "doc-1" in found.text
+    assert loading is False
+    assert recovered == ["kind_a"]
+    assert dig(synced, "sync", "unindexed_files") == 0
+    assert updated == ["kind_a", "kind_b"]
+
+
+def test_normal_when_excluded_row_recovered_after_schema_timeout(
+    make_source: Callable[..., SourceSpec],
+    start_run: Callable[..., ServerRun],
+    time_out_git: TimeOutGit,
+) -> None:
+    """参照先の git の時間切れで除外した行を、`reload` なしで配信に戻す（正常系）。"""
+    # 準備
+    sample = make_source("sample", shared_ref_files("sample", "specs", "notes"))
+    shared = make_source("shared", enabled=False)
+    timeouts = time_out_git(lambda _args, cwd: cwd == shared.folder, interval=RETRY_SEC)
+    # 実行
+    env = start_run(sample, shared).env
+    before = env.call("search_docs", cwd=str(sample.folder), source="sample", view="ids")
+    timeouts.finish()
+    wait_for(
+        lambda: env.source_statuses()["sample"].get("excluded_rows") is None,
+        "除外した行が配信に戻らなかった",
+    )
+    after = env.call("search_docs", cwd=str(sample.folder), source="sample", view="ids")
+    # 検証
+    assert not before.is_error
+    assert "rules-1" in before.text
+    assert "specs-1" not in before.text
+    assert "notes-1" not in before.text
+    assert len([call for call in timeouts.calls if call.thread != RETRY_THREAD]) == 1
+    assert "rules-1" in after.text
+    assert "specs-1" in after.text
+    assert "notes-1" in after.text
+
+
+def test_normal_when_rebuild_fails_transiently(
+    make_source: Callable[..., SourceSpec],
+    start_run: Callable[..., ServerRun],
+    time_out_git: TimeOutGit,
+    commit_all: Callable[..., str],
+) -> None:
+    """組み立て直しが時間切れになっても前の設定で配信を続け、要求を再試行で待たせない（正常系）。"""
+    # 準備
+    sample = make_source("sample", sample_files(**{"project-index.yaml": _kinds_config("kind_a")}))
+    timeouts = time_out_git(
+        lambda args, _cwd: _is_content(args), interval=RETRY_AFTER_REQUESTS_SEC, started=False
+    )
+    env = start_run(sample).env
+    env.wait_background()
+    commit_all(sample.folder, {"project-index.yaml": _kinds_config("kind_a", "kind_b")})
+    timeouts.start()
+    # 実行
+    first = _described_kinds(env)
+    first_calls = len(timeouts.calls)
+    second = _described_kinds(env)
+    second_calls = len(timeouts.calls)
+    before = env.source_statuses()["sample"]
+    timeouts.finish()
+    wait_for(
+        lambda: env.source_statuses()["sample"].get("retry_reason") is None,
+        "sample を再試行で組み立て直さなかった",
+    )
+    after = _described_kinds(env)
+    # 検証
+    assert first == ["kind_a"]
+    assert second == ["kind_a"]
+    assert first_calls == 1
+    assert second_calls == 1
+    assert before["status"] == "serving"
+    assert after == ["kind_a", "kind_b"]
+
+
+def test_normal_when_retry_finds_violation(
+    make_source: Callable[..., SourceSpec],
+    start_run: Callable[..., ServerRun],
+    time_out_git: TimeOutGit,
+    hook_load_source: Callable[[LoadHook], None],
+) -> None:
+    """再試行の結果が設定の違反の場合は、違反の理由に差し替えて再試行を中止する（正常系）。"""
+    # 準備
+    broken = make_source("broken", {"project-index.yaml": BROKEN_CONFIG})
+    timeouts = time_out_git(lambda _args, cwd: cwd == broken.folder, interval=RETRY_SEC)
+    loads: list[LoadResult] = []
+
+    def load(_entry: SourceEntry, original: Callable[[], LoadResult]) -> LoadResult:
+        loads.append(original())
+        # 時間切れにするのは 1 回目の読み込みのみ
+        timeouts.finish()
+        return loads[-1]
+
+    hook_load_source(load)
+    # 実行
+    env = start_run(broken).env
+    wait_for(
+        lambda: env.source_statuses()["broken"].get("retry_reason") is None,
+        "broken の再試行が中止されなかった",
+    )
+    time.sleep(RETRY_SEC * 3)
+    status = env.source_statuses()["broken"]
+    # 検証
+    assert loads[0][1].retry_reason is not None
+    assert len(loads) == 2
+    assert status["status"] == "not_served"
+    assert any("documents[0].paths" in error for error in strings(status["errors"]))
+    assert not any("一時的な理由" in error for error in strings(status["errors"]))
+    assert "retry_reason" not in status
+
+
+def _settings_version(env: ServerEnv) -> str:
+    """端末の設定の API で、今の端末の設定のバージョンを取得する。"""
+    return cast("str", env.client.get("/settings/sources").json()["version"])
+
+
+def _delete_sample(env: ServerEnv) -> int:
+    """sample の行を削除し、応答のステータスコードを返す。"""
+    url = f"/settings/sources/sample?expectedVersion={_settings_version(env)}"
+    return env.client.delete(url).status_code
+
+
+def _disable_sample(env: ServerEnv) -> int:
+    """sample の行を無効にし、応答のステータスコードを返す。"""
+    return env.client.patch(
+        "/settings/sources/sample",
+        json={"expectedVersion": _settings_version(env), "source": {"enabled": False}},
+    ).status_code
+
+
+def _move_sample_config(env: ServerEnv) -> int:
+    """sample の行の `config` を、`alt/` の設定に変更し、応答のステータスコードを返す。"""
+    config = str(env.folders["sample"] / "alt" / "project-index.yaml")
+    return env.client.patch(
+        "/settings/sources/sample",
+        json={"expectedVersion": _settings_version(env), "source": {"config": [config]}},
+    ).status_code
+
+
+@pytest.mark.parametrize(
+    ("change", "statuses", "searched_text"),
+    [
+        pytest.param(_delete_sample, {"notes": "serving"}, "Error", id="delete"),
+        pytest.param(
+            _disable_sample,
+            {"sample": "disabled", "notes": "serving"},
+            "SourceNotServedError",
+            id="disable",
+        ),
+        pytest.param(
+            _move_sample_config,
+            {"sample": "serving", "notes": "serving"},
+            "doc-9",
+            id="config",
+        ),
+    ],
+)
+def test_normal_when_row_changed_during_retry(
+    change: Callable[[ServerEnv], int],
+    statuses: dict[str, str],
+    searched_text: str,
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    time_out_git: TimeOutGit,
+    hook_load_source: Callable[[LoadHook], None],
+) -> None:
+    """再試行の読み込み中に行が変更・無効化・削除された場合は、読み込んだ結果を破棄する（正常系）。"""
+    # 準備
+    sample = make_source(
+        "sample",
+        sample_files(
+            **{
+                "alt/project-index.yaml": sample_config(),
+                "alt/schemas/sample.schema.yaml": sample_files()["schemas/sample.schema.yaml"],
+                "alt/docs/doc-9.yaml": sample_doc("doc-9", "文書 9"),
+            }
+        ),
+    )
+    notes = make_source("notes")
+    timeouts = time_out_git(lambda _args, cwd: cwd == sample.folder, interval=RETRY_SEC)
+    entered = threading.Event()
+    release = threading.Event()
+    retried: list[LoadResult] = []
+
+    def load(_entry: SourceEntry, original: Callable[[], LoadResult]) -> LoadResult:
+        result = original()
+        # 再試行の読み込み: 変更前の設定で読み込んだ結果を、合図まで返さない
+        if threading.current_thread().name == RETRY_THREAD and result[0] is not None:
+            entered.set()
+            release.wait(timeout=LOADING_REQUEST_SEC)
+            retried.append(result)
+        return result
+
+    hook_load_source(load)
+    env = make_server(sample, notes)
+    before = env.source_statuses()["sample"]
+    timeouts.finish()
+    # 実行
+    reached = entered.wait(timeout=LOADING_REQUEST_SEC)
+    status_code = change(env)
+    retried_before = len(retried)
+    release.set()
+    env.stop_retries()
+    after = env.source_statuses()
+    searched = env.call("search_docs", cwd=str(sample.folder), source="sample", view="ids")
+    # 検証
+    assert before["status"] == "not_served"
+    assert reached
+    assert status_code == 200
+    assert retried_before == 0
+    assert len(retried) == 1
+    assert {source_id: row["status"] for source_id, row in after.items()} == statuses
+    assert searched_text in searched.text
+    assert "doc-1" not in searched.text

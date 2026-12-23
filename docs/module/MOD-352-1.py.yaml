@@ -1,4 +1,4 @@
-title: 索引のサーバー / 共通 / exit_codes.py
+title: exit_codes.py
 lead: '`project-index` のコマンドが返却する終了コードを受け持ち、共通の exit_codes.py を修正するときに参照する。'
 visibility: internal
 constants:
@@ -29,4 +29,5 @@ tags:
   - name: topic:終了コード
     main: true
   - name: action:起動
+  - name: scope:共通
 id: MOD-352-1

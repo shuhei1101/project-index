@@ -1,5 +1,5 @@
 id: MOD-113-2
-title: 索引のサーバー / 本文のリンク / types.py
+title: types.py
 lead: 本文が指すファイルと取り出し方の型を受け持ち、本文のリンクの types.py を修正するときに参照する。
 enums:
   - name: LinkVia
@@ -59,4 +59,5 @@ tags:
   - name: topic:関連
     main: true
   - name: topic:型ヒント
+  - name: scope:本文のリンク
 visibility: internal

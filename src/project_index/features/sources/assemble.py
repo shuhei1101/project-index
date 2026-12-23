@@ -25,8 +25,15 @@ from project_index.features.sources.config_rows import (
 )
 from project_index.features.sources.merge import merge_configs
 from project_index.features.sources.script_check import check_scripts, check_scripts_at
+from project_index.features.sources.temporary import (
+    RECHECK_NOTE,
+    RETRY_NOTE,
+    temporary_reason,
+    temporary_violation,
+    with_note,
+)
 from project_index.features.sources.types import SOURCE_CONFIG_VERSION, ServedSource, SourceConfig
-from project_index.integrations.git import is_ignored, main_repo_root
+from project_index.integrations.git import GitError, is_ignored, main_repo_root
 from project_index.integrations.git import repo_root as git_repo_root
 from project_index.shared.errors import ProjectIndexError, ValidationFailedError, Violation
 from project_index.shared.narrowing import as_yaml_object, is_dict
@@ -135,19 +142,27 @@ def assemble_source(
     lookup: SchemaRefLookup | None = None,
     storage: StorageType | None = None,
     exclusion_check: ExclusionCheck,
+    temporary_note: str = RECHECK_NOTE,
 ) -> tuple[ServedSource | None, SourceConfig | None, list[Violation]]:
     """設定を読み、マージ・検証・スクリプトの確かめをして、配信中の配信元を作る。"""
-    return assemble_entry(
-        files,
-        source_id=source_id,
-        scope_read=scope_read,
-        scope_write=scope_write,
-        outside_read=outside_read,
-        root_override=root_override,
-        lookup=lookup,
-        storage=storage,
-        exclusion_check=exclusion_check,
-    )
+    try:
+        return assemble_entry(
+            files,
+            source_id=source_id,
+            scope_read=scope_read,
+            scope_write=scope_write,
+            outside_read=outside_read,
+            root_override=root_override,
+            lookup=lookup,
+            storage=storage,
+            exclusion_check=exclusion_check,
+            temporary_note=temporary_note,
+        )
+    except GitError as error:
+        if not error.temporary:
+            raise
+        # 配信元に及ぶ一時的な失敗: 設定の違反と区別した違反 1 件にする
+        return None, None, [with_note(temporary_violation("config[0]", error), temporary_note)]
 
 
 def entry_default_ref_config(first: Path, storage: StorageType | None) -> tuple[str, str] | None:
@@ -200,6 +215,7 @@ def assemble_entry(
     storage: StorageType | None = None,
     unit: CheckUnit = contextlib.nullcontext,
     exclusion_check: ExclusionCheck,
+    temporary_note: str = RETRY_NOTE,
 ) -> tuple[ServedSource | None, SourceConfig | None, list[Violation]]:
     """配信元の組み立て。`at` は（`default_ref` の commit, そのリビジョンの先頭の設定の内容）。"""
     values, violations = read_configs(files, at[1] if at else None)
@@ -220,6 +236,7 @@ def assemble_entry(
         storage=storage,
         unit=unit,
         exclusion_check=exclusion_check,
+        temporary_note=temporary_note,
     )
 
 
@@ -265,6 +282,7 @@ def _build(
     builtin: bool = False,
     unit: CheckUnit = contextlib.nullcontext,
     exclusion_check: ExclusionCheck,
+    temporary_note: str = RETRY_NOTE,
 ) -> tuple[ServedSource | None, SourceConfig | None, list[Violation]]:
     """マージした設定の値から配信元を組み立てる（`scope_write` はそのまま使用する）。"""
     top, violations = _storage_top(root, storage)
@@ -273,8 +291,9 @@ def _build(
     commit = at[0] if at and top is not None else None
     read_text = commit_reader(root, top, commit) if top and commit else disk_reader(root)
     read_ref = ref_reader(lookup)
+    steps = validate_steps(merged, read_text, read_ref, root, unit, exclusion_check=exclusion_check)
     checked = classify_violations(
-        validate_steps(merged, read_text, read_ref, root, unit, exclusion_check=exclusion_check)
+        [(with_note(violation, temporary_note), scope) for violation, scope in steps]
     )
     # 配信元に及ぶ違反があれば、行に閉じる違反も含めて配信しない
     if checked.source:
@@ -311,6 +330,7 @@ def _build(
         storage=storage,
         builtin=builtin,
         excluded_rows=excluded,
+        retry_reason=temporary_reason(v for items in checked.rows.values() for v in items),
     )
     return served, config, []
 

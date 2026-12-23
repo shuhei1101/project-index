@@ -1,11 +1,12 @@
 id: MOD-258
-title: 索引のサーバー / 書き込み / commit_run.py
+title: commit_run.py
 lead: '`commit` を指定した `write_docs`・`delete_docs` を取り込みからプッシュまで進める処理を受け持ち、書き込みの commit_run.py を修正するときに参照する。'
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
   - name: action:コミット
+  - name: scope:書き込み
 functions:
   - name: commit_locks
     title: 直コミットの排他

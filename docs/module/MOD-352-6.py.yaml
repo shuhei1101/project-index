@@ -1,4 +1,4 @@
-title: 索引のサーバー / 管理 / write_nav.py
+title: write_nav.py
 lead: 管理の MCP の `write_nav` の中身を受け持ち、管理の write_nav.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -124,4 +124,5 @@ tags:
     main: true
   - name: topic:ナビゲーション
   - name: action:管理
+  - name: scope:管理
 id: MOD-352-6

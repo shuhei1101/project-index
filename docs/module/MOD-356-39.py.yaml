@@ -1,10 +1,11 @@
 id: MOD-356-39
-title: 索引のサーバー / 共通 / lru.py
+title: lru.py
 lead: 件数の上限を超えたら使用した順の古いキーから捨てる辞書を受け持ち、共通の lru.py を修正するときに参照する。
 tags:
   - name: topic:ユーティリティ
     main: true
   - name: topic:キャッシュ
+  - name: scope:共通
 test_files:
   - tests/unit/project_index/shared/test_lru.py
 classes:

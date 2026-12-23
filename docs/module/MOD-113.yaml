@@ -1,5 +1,5 @@
 id: MOD-113
-title: 索引のサーバー / 文書のストア
+title: 文書のストア
 lead: |-
   `documents[]` の行ごとにファイルを集めて文書にし、メタデータ・バージョン・日時を付ける文書のストアの分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
 tags:
@@ -8,6 +8,7 @@ tags:
   - name: topic:キャッシュ
   - name: action:読み込み
   - name: topic:メモリ
+  - name: scope:文書のストア
 diagrams:
   - name: 全体
     diagram: |-
