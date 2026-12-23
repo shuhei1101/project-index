@@ -4,6 +4,7 @@ import asyncio
 import dataclasses
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -1520,6 +1521,44 @@ def test_source_registry_get_when_default_ref_moved_temporary(
     assert loader.order == ["a"]
     [status] = registry.statuses()
     assert (status.status, status.retry_reason) == ("serving", RETRY_REASON)
+
+
+def test_source_registry_get_when_default_ref_moved_violation(
+    retry_registry: Callable[..., SourceRegistry],
+    monkeypatch: pytest.MonkeyPatch,
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+    make_served_source: Callable[..., ServedSource],
+    make_status: Callable[..., SourceStatus],
+) -> None:
+    """組み立て直しが設定の違反になったら、待っていた要求にも古い配信元を返却しない（異常系）。"""
+    # 準備
+    broken = Violation(path="documents[0].paths", rule="必須のキーが無い")
+    loader = _RetryLoader(
+        {
+            "a": [
+                (make_served_source(id="a", config_commit="old"), make_status("a", 0)),
+                (None, make_status("a", 0, "not_served", errors=[broken])),
+            ]
+        }
+    )
+    registry = retry_registry(loader)
+    registry.reload(make_terminal_config(sources=_entries(make_entry, "a")))
+    # 2 つの要求が commit の違いを確認してから、組み立て直しのロックへ進む
+    confirmed = threading.Barrier(2)
+
+    def moved_commit(_source: ServedSource) -> str:
+        confirmed.wait(timeout=RETRY_WAIT_SEC)
+        return "new"
+
+    monkeypatch.setattr(registry_module, "current_commit", moved_commit)
+    # 実行
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [executor.submit(registry.get, "a") for _ in range(2)]
+        errors = [future.exception() for future in futures]
+    # 検証
+    assert [type(error) for error in errors] == [SourceNotServedError, SourceNotServedError]
+    assert loader.order == ["a", "a"]
 
 
 def test_source_registry_reload_changed_when_retrying(
