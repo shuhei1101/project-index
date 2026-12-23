@@ -1,0 +1,35 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: none
+    detail: 流れは変わらず、図の形式のみを修正する（4 図）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: none
+    detail: 流れは変わらず、図の形式のみを修正する（1 図）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: none
+    detail: 流れは変わらず、図の形式のみを修正する（3 図）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: none
+    detail: 流れは変わらず、図の形式のみを修正する（6 図）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-12.yaml
+    impact: none
+    detail: 流れは変わらず、図の形式のみを修正する（1 図）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: none
+    detail: 流れは変わらず、図の形式のみを修正する（1 図）
+    depends_on: []
+scope_out:
+  - item: docs/pr/ の PR ドキュメントにある図
+    reason: 過去の作業の記録で、設計書のスキーマの対象でないため対応しない
+    plan: none
