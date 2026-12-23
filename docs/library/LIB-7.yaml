@@ -2,14 +2,14 @@ id: LIB-7
 title: "mdmark"
 kind: "CLI"
 version:
-  current: v0.16.0
-  latest: v0.16.0
-  checked_on: '2026-12-22'
-  source: https://github.com/shuhei1101/mdmark/tree/v0.16.0
-  pinning: 'リリース済みのタグに固定する。端末の設定の `mdmark_ref`（既定 `v0.16.0`）を `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{mdmark_ref}` の参照に使い、別の `v{MAJOR}.{MINOR}.{PATCH}` のタグか commit の SHA を記載するとそのバージョンに変わる。`npm install -g` は入れた時点の配布物で止まるため、管理の MCP の `update` が同じ参照で入れ直す。新しいタグに追従するときは、`mdmark-version.ini`・`mdmark.config.yaml` の `version` と、`mdmark_ref` の既定値を持つ端末の設定のモデルとそのモジュール構成の設計書・スキーマの説明・スキル global-setup の SKILL.md とエージェントフロー・設定の設計書（`CFG-1`）・手順書（`guide-setup-install`）を更新する'
+  current: v0.17.0
+  latest: v0.17.0
+  checked_on: '2026-12-24'
+  source: https://github.com/shuhei1101/mdmark/tree/v0.17.0
+  pinning: 'リリース済みのタグに固定する。端末の設定の `mdmark_ref`（既定 `v0.17.0`）を `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{mdmark_ref}` の参照に使い、別の `v{MAJOR}.{MINOR}.{PATCH}` のタグか commit の SHA を記載するとそのバージョンに変わる。`npm install -g` は入れた時点の配布物で止まるため、管理の MCP の `update` が同じ参照で入れ直す。新しいタグに追従するときは、`mdmark-version.ini`・`mdmark.config.yaml` の `version` と、`mdmark_ref` の既定値を持つ端末の設定のモデルとそのモジュール構成の設計書・スキーマの説明・スキル global-setup の SKILL.md とエージェントフロー・設定の設計書（`CFG-1`）・手順書（`guide-setup-install`）を更新する'
 catalogs:
   - name: コマンド
-    version: v0.16.0
+    version: v0.17.0
     entries:
       - name: mdmark check --text
         kind: コマンド
@@ -56,7 +56,7 @@ used_in:
 upstream: shuhei1101/mdmark
 verification:
   state: 済
-  date: '2026-12-22'
-  detail: 'v0.10.0 の master を jsDelivr から読み、画面の結合テストの環境の Chromium で、`テーブル設定` のボタン・ダイアログの `「{列名}」を隠す`・`「{列名}」を表示` のボタンと、隠した列があるときの読み上げ名 `テーブル設定（1 列を非表示）` を確認した。以下は v0.9.0 で確認した内容。`project-index serve` を起動し、Chromium で文書の画面を開いて、jsDelivr の `dist/index.js`（200）を読み込み、`dist/index.css` を置き、見出し・表・コードブロックが本文に描かれ、目次が出ることを確かめた。本文の文字列を選んでコメントを追加すると、`commentStore.save` が呼ばれ、コメントのパネルに見出しつきで並ぶ。`mount` は `commentStore.load({docId})`・`save({docId, comment})` を受け、`update` は Markdown の文字列を受ける。`comments` の機能は既定でオフのため、`config.features.comments` を `true` にして渡す。`v0.9.0` のタグに `dist/mount.js` は無い。v0.9.0 では、描く先の要素の幅が 48rem 未満のとき `.mdmark-content [id]` に `scroll-margin-block-start: calc(var(--mdmark-sticky-top, 0px) + 3.5rem)` が当たり、`side-toc`（右側の目次）の機能が既定でオンになる。E2E `test_利用者がコメントを渡す.py` の 4 件が v0.9.0 の master で pass する。CLI の `--version` と `check --text -` は、2026-12-22 に codeload の tar.gz から一時フォルダへ入れて確認した。タグ `v0.15.0` は `v0.15.0`、commit `6520b10f` は `v0.15.0+develop.ce98fd7` を出力し、タグ `v0.13.0` は `Unknown option` で終了コード 1 になる。`check --text -` は 3 つとも動作した。タグ `v0.16.0` も 2026-12-22 に同じ方法で確認した。`--version` は `v0.16.0` を出力し、`check --text -` は、ずれ 0 件の文字列で終了コード 0、知らないマーカーを持つ文字列で `unknown_mark` の行と終了コード 1 になる'
+  date: '2026-12-24'
+  detail: 'v0.10.0 の master を jsDelivr から読み、画面の結合テストの環境の Chromium で、`テーブル設定` のボタン・ダイアログの `「{列名}」を隠す`・`「{列名}」を表示` のボタンと、隠した列があるときの読み上げ名 `テーブル設定（1 列を非表示）` を確認した。以下は v0.9.0 で確認した内容。`project-index serve` を起動し、Chromium で文書の画面を開いて、jsDelivr の `dist/index.js`（200）を読み込み、`dist/index.css` を置き、見出し・表・コードブロックが本文に描かれ、目次が出ることを確かめた。本文の文字列を選んでコメントを追加すると、`commentStore.save` が呼ばれ、コメントのパネルに見出しつきで並ぶ。`mount` は `commentStore.load({docId})`・`save({docId, comment})` を受け、`update` は Markdown の文字列を受ける。`comments` の機能は既定でオフのため、`config.features.comments` を `true` にして渡す。`v0.9.0` のタグに `dist/mount.js` は無い。v0.9.0 では、描く先の要素の幅が 48rem 未満のとき `.mdmark-content [id]` に `scroll-margin-block-start: calc(var(--mdmark-sticky-top, 0px) + 3.5rem)` が当たり、`side-toc`（右側の目次）の機能が既定でオンになる。E2E `test_利用者がコメントを渡す.py` の 4 件が v0.9.0 の master で pass する。CLI の `--version` と `check --text -` は、2026-12-22 に codeload の tar.gz から一時フォルダへ入れて確認した。タグ `v0.15.0` は `v0.15.0`、commit `6520b10f` は `v0.15.0+develop.ce98fd7` を出力し、タグ `v0.13.0` は `Unknown option` で終了コード 1 になる。`check --text -` は 3 つとも動作した。タグ `v0.16.0` も 2026-12-22 に同じ方法で確認した。`--version` は `v0.16.0` を出力し、`check --text -` は、ずれ 0 件の文字列で終了コード 0、知らないマーカーを持つ文字列で `unknown_mark` の行と終了コード 1 になる。タグ `v0.17.0` も 2026-12-24 に同じ方法で確認した。`--version` は `v0.17.0` を出力し、`check --text -` の出力の形式と終了コードは `v0.16.0` と同じ'
 official_url: https://github.com/shuhei1101/mdmark
 visibility: internal

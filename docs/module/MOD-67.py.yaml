@@ -182,7 +182,7 @@ data_models:
         title: mdmark の参照
         type: str
         access: 公開
-        default: '"v0.16.0"'
+        default: '"v0.17.0"'
         description: '`update` が mdmark の CLI を入れ直す参照（ブランチ・`v{MAJOR}.{MINOR}.{PATCH}` のタグ・commit の SHA）。スキーマで `^[A-Za-z0-9][A-Za-z0-9._/-]*$` に当たることを検証する'
         example: v0.13.0
       - name: listen_port

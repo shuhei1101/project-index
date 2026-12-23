@@ -478,7 +478,7 @@ settings:
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: str
     required: false
-    default: v0.16.0
+    default: v0.17.0
     allowed: ブランチ・`v{MAJOR}.{MINOR}.{PATCH}` のタグ・commit の SHA
     description: mdmark の CLI を、管理の MCP の `update` が入れ直し、global-setup が入れ方を案内するときの参照。既定は、project-index が追従している mdmark のタグ。別のタグか commit の SHA を記載すると、そのバージョンに固定する。`develop` を記載すると、develop の最新を使用する。変更は次の `update` で有効になる
     visibility: user

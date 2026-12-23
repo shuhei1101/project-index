@@ -50,6 +50,8 @@ UPDATE_CALL = json.dumps(
     }
 )
 NO_RESTART_WAIT_SEC = 3
+# 上流に積む新しいバージョン（稼働中のバージョンの次のメジャー）
+NEXT_VERSION = f"{int(RUNNING_VERSION.split('.')[0]) + 1}.0.0"
 # 端末の設定に `mdmark_ref` を記載しない場合の参照
 DEFAULT_MDMARK_REF = cast("str", TerminalConfig.model_fields["mdmark_ref"].default)
 NPM_DEFAULT = (
@@ -201,7 +203,9 @@ def test_normal(
     process = start_serve_from_clone(project_index_clone.clone, settings, port)
     wait_until_serving(process, port)
     started_head = project_index_clone.head()
-    upstream = project_index_clone.push_upstream(project_index_clone.bump_version("0.3.0"), "bump")
+    upstream = project_index_clone.push_upstream(
+        project_index_clone.bump_version(NEXT_VERSION), "bump"
+    )
     started = started_count(state_dir)
     # 実行
     with httpx.Client(timeout=300) as client:
@@ -212,7 +216,7 @@ def test_normal(
     # 検証
     assert result["structuredContent"] == {
         "previous_version": RUNNING_VERSION,
-        "version": "0.3.0",
+        "version": NEXT_VERSION,
         "updated": True,
         "migration_needed": False,
         "restarting": True,
@@ -221,7 +225,7 @@ def test_normal(
         "mdmark": REINSTALLED_DEFAULT,
     }
     assert project_index_clone.head() == upstream
-    assert dig(status, "structuredContent", "version") == "0.3.0"
+    assert dig(status, "structuredContent", "version") == NEXT_VERSION
     assert tools.npm_calls() == [NPM_DEFAULT, NPM_PREFIX]
     assert NEW_MDMARK in tools.installed.read_text(encoding="utf-8")
 
@@ -286,7 +290,9 @@ def test_normal_when_running_process_stale(
     process = start_serve_from_clone(project_index_clone.clone, settings, port)
     wait_until_serving(process, port)
     started_head = project_index_clone.head()
-    upstream = project_index_clone.push_upstream(project_index_clone.bump_version("0.3.0"), "bump")
+    upstream = project_index_clone.push_upstream(
+        project_index_clone.bump_version(NEXT_VERSION), "bump"
+    )
     project_index_clone.run_git(project_index_clone.clone, "pull", "--ff-only")
     started = started_count(state_dir)
     # 実行
@@ -298,7 +304,7 @@ def test_normal_when_running_process_stale(
     # 検証
     assert result["structuredContent"] == {
         "previous_version": RUNNING_VERSION,
-        "version": "0.3.0",
+        "version": NEXT_VERSION,
         "updated": False,
         "migration_needed": False,
         "restarting": True,
@@ -308,7 +314,7 @@ def test_normal_when_running_process_stale(
     }
     assert started_head != upstream
     assert dig(status, "structuredContent", "commit") == upstream
-    assert dig(status, "structuredContent", "version") == "0.3.0"
+    assert dig(status, "structuredContent", "version") == NEXT_VERSION
     assert tools.npm_calls() == [NPM_DEFAULT, NPM_PREFIX]
 
 
@@ -334,7 +340,7 @@ def test_normal_when_migration_needed(
     query = (project_index_clone.work / SETTINGS_QUERY).read_text(encoding="utf-8")
     project_index_clone.push_upstream(
         {
-            **project_index_clone.bump_version("0.3.0"),
+            **project_index_clone.bump_version(NEXT_VERSION),
             SETTINGS_QUERY: query.replace('SETTINGS_VERSION = "1"', 'SETTINGS_VERSION = "2"'),
             "src/project_index/migrations/settings/2/steps.yaml": MIGRATION_STEPS,
         },
@@ -381,7 +387,7 @@ def test_error_when_pull_fails(
     wait_until_serving(process, port)
     project_index_clone.run_git(project_index_clone.clone, "commit", "--allow-empty", "-m", "local")
     head = project_index_clone.head()
-    project_index_clone.push_upstream(project_index_clone.bump_version("0.3.0"), "upstream")
+    project_index_clone.push_upstream(project_index_clone.bump_version(NEXT_VERSION), "upstream")
     started = started_count(state_dir)
     # 実行
     with httpx.Client(timeout=300) as client:
@@ -421,7 +427,7 @@ def test_error_when_restart_in_progress(
     process = start_serve_from_clone(project_index_clone.clone, settings, port)
     wait_until_serving(process, port)
     head = project_index_clone.head()
-    project_index_clone.push_upstream(project_index_clone.bump_version("0.3.0"), "upstream")
+    project_index_clone.push_upstream(project_index_clone.bump_version(NEXT_VERSION), "upstream")
     started = started_count(state_dir)
 
     def convert() -> None:
@@ -474,7 +480,7 @@ def test_normal_when_mdmark_absent(
     port = free_port()
     process = start_serve_from_clone(project_index_clone.clone, settings, port)
     wait_until_serving(process, port)
-    project_index_clone.push_upstream(project_index_clone.bump_version("0.3.0"), "bump")
+    project_index_clone.push_upstream(project_index_clone.bump_version(NEXT_VERSION), "bump")
     started = started_count(state_dir)
     # 実行
     with httpx.Client(timeout=300) as client:
@@ -508,7 +514,7 @@ def test_normal_when_mdmark_reinstall_fails(
     port = free_port()
     process = start_serve_from_clone(project_index_clone.clone, settings, port)
     wait_until_serving(process, port)
-    project_index_clone.push_upstream(project_index_clone.bump_version("0.3.0"), "bump")
+    project_index_clone.push_upstream(project_index_clone.bump_version(NEXT_VERSION), "bump")
     started = started_count(state_dir)
     # 実行
     with httpx.Client(timeout=300) as client:
@@ -526,7 +532,7 @@ def test_normal_when_mdmark_reinstall_fails(
     assert f"npm {NPM_V0_13_0}" in str(dig(data, "mdmark", "error"))
     assert "npm error code ENOTFOUND" in str(dig(data, "mdmark", "error"))
     assert tools.npm_calls() == [NPM_V0_13_0]
-    assert dig(status, "structuredContent", "version") == "0.3.0"
+    assert dig(status, "structuredContent", "version") == NEXT_VERSION
 
 
 def test_normal_when_mdmark_shadowed(
@@ -549,7 +555,7 @@ def test_normal_when_mdmark_shadowed(
     port = free_port()
     process = start_serve_from_clone(project_index_clone.clone, settings, port)
     wait_until_serving(process, port)
-    project_index_clone.push_upstream(project_index_clone.bump_version("0.3.0"), "bump")
+    project_index_clone.push_upstream(project_index_clone.bump_version(NEXT_VERSION), "bump")
     started = started_count(state_dir)
     # 実行
     with httpx.Client(timeout=300) as client:
@@ -568,7 +574,7 @@ def test_normal_when_mdmark_shadowed(
     assert f"{tools.shadow}・v0.15.0" in error
     assert f"{tools.installed}・v0.16.0" in error
     assert OLD_MDMARK in tools.shadow.read_text(encoding="utf-8")
-    assert dig(status, "structuredContent", "version") == "0.3.0"
+    assert dig(status, "structuredContent", "version") == NEXT_VERSION
 
 
 def test_normal_when_mdmark_version_unsupported(
@@ -591,7 +597,7 @@ def test_normal_when_mdmark_version_unsupported(
     port = free_port()
     process = start_serve_from_clone(project_index_clone.clone, settings, port)
     wait_until_serving(process, port)
-    project_index_clone.push_upstream(project_index_clone.bump_version("0.3.0"), "bump")
+    project_index_clone.push_upstream(project_index_clone.bump_version(NEXT_VERSION), "bump")
     started = started_count(state_dir)
     # 実行
     with httpx.Client(timeout=300) as client:
@@ -626,7 +632,7 @@ def test_normal_when_mdmark_version_unavailable(
     port = free_port()
     process = start_serve_from_clone(project_index_clone.clone, settings, port)
     wait_until_serving(process, port)
-    project_index_clone.push_upstream(project_index_clone.bump_version("0.3.0"), "bump")
+    project_index_clone.push_upstream(project_index_clone.bump_version(NEXT_VERSION), "bump")
     started = started_count(state_dir)
     # 実行
     with httpx.Client(timeout=300) as client:
@@ -663,7 +669,7 @@ def test_error_when_terminal_config_invalid(
     process = start_serve_from_clone(project_index_clone.clone, settings, port)
     wait_until_serving(process, port)
     head = project_index_clone.head()
-    project_index_clone.push_upstream(project_index_clone.bump_version("0.3.0"), "upstream")
+    project_index_clone.push_upstream(project_index_clone.bump_version(NEXT_VERSION), "upstream")
     settings.write_text(settings.read_text(encoding="utf-8") + "mdmark_ref: -x\n", encoding="utf-8")
     started = started_count(state_dir)
     # 実行
