@@ -317,6 +317,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-23T00:29:30.579422+00:00'
+  - page: docs/layout/LAY-73-1.yaml
+    new: false
+    change: scripts に再起動の確認スクリプトを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:37:51.459214+00:00'
 scope_out:
   - item: knowledge の検査 knowledge-checks の改名への対応
     reason: shuhei1101/knowledge#769 が、この変更を常駐サーバーへ反映した後に対応する
