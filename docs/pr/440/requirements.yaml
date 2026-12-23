@@ -96,7 +96,9 @@ docs:
   - page: docs/dev-command/CMD-1.yaml
     new: false
     change: 再起動の前後で配信中の配信元を比べる確認を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T06:46:37.912014+00:00'
   - page: docs/guide/配信元/guide-source-verify.yaml
     new: false
     change: 一時的な失敗からの自動復帰と、SourceNotServedError の対処の違いを追加する
