@@ -35,9 +35,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T23:47:49.067381+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-22T23:58:22.864056+00:00'
+    updated_at: '2026-12-23T00:00:08.759759+00:00'
   - process: モック作成
     status: skipped
     reason: サイドバーの表示名は Issue で決まっており、作る人が決める余地が無い

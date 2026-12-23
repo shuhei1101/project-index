@@ -33,7 +33,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-12.yaml
     impact: run_only
-    detail: 配信元の追加・変更・削除の後に、再試行が変更前の設定で配信を戻さないことを確認する
+    detail: 配信元の追加・変更・削除の流れが変わらないことを確認する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-11.yaml
