@@ -320,6 +320,8 @@ scenarios:
         description: 同じ repo の `content/node-docs/edge/project-index.yaml`
         notes: '`paths_base: ../../../..`（repo の直下より上）'
     flow: |-
+      <!-- map: {"title": "異常シナリオ（paths_base と paths が範囲の外を指す）"} -->
+
       ```mermaid
       sequenceDiagram
         actor A as 利用者・エージェント
@@ -330,6 +332,8 @@ scenarios:
         A->>AD: check_project（edge の設定ファイルのパス）
         AD-->>A: 違反（キーのパスと理由）
       ```
+
+      <!-- /map -->
     expected:
       - brain の `check_project` が、`paths_base` と設定ファイルのフォルダかそれより上のフォルダを指す必要がある理由、`documents[0].paths[2]` と基準のフォルダの外を指している理由を並べて返却する
       - edge の `check_project` が、`paths_base` とリポジトリの外を指している理由を返却する
@@ -345,6 +349,8 @@ scenarios:
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample の 1 行。配信中に、最上位へ project-index が知らないキー `mindstella` を追加し、sample の `project-index.yaml` の `description` を書き換えておく'
     flow: |-
+      <!-- map: {"title": "正常シナリオ（端末の設定の最上位に知らないキーがある状態で再読み込みする）"} -->
+
       ```mermaid
       sequenceDiagram
         actor A as 利用者・エージェント
@@ -357,6 +363,8 @@ scenarios:
         A->>DM: describe
         DM-->>A: 新しい description と、知らないキーの警告
       ```
+
+      <!-- /map -->
     expected:
       - '`reload` がエラーにならず、sample を再読み込みした配信元として返却する'
       - '`reload` の後の `describe` が書き換えた `description` を返却し、引数なしの `describe()` の警告に `mindstella` が載る'
@@ -373,6 +381,8 @@ scenarios:
         description: 配信中の配信元 sample（Git 管理外のフォルダ。管理用の YAML に無いファイル 1 件）
         notes: '`project-index.yaml` の `description` を書き換えておく'
     flow: |-
+      <!-- map: {"title": "正常シナリオ（再読み込みの検査が済む前に再読み込みする）"} -->
+
       ```mermaid
       sequenceDiagram
         actor A as 利用者・エージェント
@@ -393,6 +403,8 @@ scenarios:
         A->>DM: describe
         DM-->>A: 2 回目に書き換えた description
       ```
+
+      <!-- /map -->
     expected:
       - 2 回目の `reload` が、1 回目の検査が合図で止まっている間に応答する
       - 合図の前の `status` が再読み込みの最中であることを返却する

@@ -237,6 +237,8 @@ scenarios:
       - name: project-index
         description: 状態のフォルダ（`state_dir`）を空にし、sample を端末の設定に並べて起動した project-index
     flow: |-
+      <!-- map: {"title": "正常シナリオ（配信元を読み込んだ直後に開く）"} -->
+
       ```mermaid
       sequenceDiagram
         participant DD as dev-docs の画面のサーバー
@@ -259,6 +261,8 @@ scenarios:
         DD->>PI: sample の文書の一覧を取得する（リビジョンを省く）
         PI-->>DD: 新しい commit の文書の一覧
       ```
+
+      <!-- /map -->
     expected:
       - リビジョンの書き出しは、配信元の読み込みの後に、検査の終了と最初の取得を待たずに行い、ログの `リビジョンを書き出した` が `main` の commit で 1 行出る
       - '`status` が裏の書き出しの最中であることを返却し、書き出しが済んだ後は最中でないことを返却する'
@@ -278,6 +282,8 @@ scenarios:
         description: 状態のフォルダ（`state_dir`）を空にし、sample を端末の設定に並べて起動した project-index
         notes: 管理の MCP の `status` で、`main` の裏の書き出しが済んだことを確認してから始める
     flow: |-
+      <!-- map: {"title": "異常シナリオ（リビジョンの書き出しが上限を超える）"} -->
+
       ```mermaid
       sequenceDiagram
         participant DD as dev-docs の画面のサーバー
@@ -293,6 +299,8 @@ scenarios:
         DD->>PI: 配信元の一覧と状態を取得する
         PI-->>DD: sample が配信中
       ```
+
+      <!-- /map -->
     expected:
       - 単語での検索が 200 で、親の commit の文書を返却する。書き出しが上限を超えたことのエラーを返却しない
       - 書き出しの途中のフォルダが状態のフォルダに残らない
@@ -310,6 +318,8 @@ scenarios:
       - name: project-index
         description: 状態のフォルダ（`state_dir`）を空にし、sample を端末の設定に並べて起動した project-index
     flow: |-
+      <!-- map: {"title": "正常シナリオ（裏の書き出しの最中に開く）"} -->
+
       ```mermaid
       sequenceDiagram
         participant DD as dev-docs の画面のサーバー
@@ -323,6 +333,8 @@ scenarios:
         PI-->>DD: default_ref の commit から読んだ文書の一覧
         DD->>PI: 管理の MCP の status で、まだ裏の書き出しの最中であることを確認する
       ```
+
+      <!-- /map -->
     expected:
       - 文書の一覧の取得が、裏の書き出しの終了を待たずに 200 を返却し、応答の直後の `status` が裏の書き出しの最中であることを返却する
       - 包みの git の `archive` の呼び出しが `main` の commit で 1 回だけ（裏の書き出しの分）で、ログの `リビジョンを書き出した` も 1 行のまま
@@ -374,6 +386,8 @@ scenarios:
       - name: project-index
         description: slow・sample の順に端末の設定に並べて起動した project-index
     flow: |-
+      <!-- map: {"title": "正常シナリオ（起動の直後に配信元の一覧を取得する）"} -->
+
       ```mermaid
       sequenceDiagram
         participant DD as dev-docs の画面のサーバー
@@ -392,6 +406,8 @@ scenarios:
         DD->>PI: 配信元の一覧と状態を取得する
         PI-->>DD: slow・sample が配信中
       ```
+
+      <!-- /map -->
     expected:
       - slow の読み込みが終わる前の、読み込み中の配信元も含めた配信元の一覧の取得が、slow の読み込みを待たずに 2 秒以内に 200 を返却し、slow を読み込み中として端末の設定の順に並べる
       - slow の読み込みが終わる前に、配信元の一覧が sample を配信中として返却し、sample の文書の一覧の取得が 200 を返却する
@@ -411,6 +427,8 @@ scenarios:
       - name: project-index
         description: 状態のフォルダ（`state_dir`）を空にし、large と sample を端末の設定に並べて起動した project-index
     flow: |-
+      <!-- map: {"title": "正常シナリオ（裏の検査の最中に開く）"} -->
+
       ```mermaid
       sequenceDiagram
         participant DD as dev-docs の画面のサーバー
@@ -425,6 +443,8 @@ scenarios:
         DD->>PI: テストが合図を出し、large の検査を続けさせる
         DD->>PI: 管理の MCP の status で、裏の検査が済んだことを確認する
       ```
+
+      <!-- /map -->
     expected:
       - '文書の一覧の取得が、裏の検査の終了を待たずに 200 を返却し、応答の直後の `status` が `checking: true` を返却する'
       - '合図の後、裏の検査が済んだ `status` が `checking: false` を返却し、large と sample の `sync` が検査を止めずに済ませたときと同じ件数になる'
@@ -444,6 +464,8 @@ scenarios:
         description: sample の文書の一覧の処理を、テストが合図を出すまで止まるものに差し替える（応答の最中の状態を保つ）。large の行の読み込みの文書の行ごとの検証を実行した時刻を記録する包みを配置する。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を呼ぶ
         notes: 合図は、large の検証が始まってから 1 秒の後に出す。sample の読み込みとそのほかの処理は差し替えない
     flow: |-
+      <!-- map: {"title": "正常シナリオ（ほかの配信元の読み込みの最中に開く）"} -->
+
       ```mermaid
       sequenceDiagram
         participant DD as dev-docs の画面のサーバー
@@ -459,6 +481,8 @@ scenarios:
         DD->>PI: 配信元の一覧と状態を取得する
         PI-->>DD: large・sample が配信中
       ```
+
+      <!-- /map -->
     expected:
       - 応答の最中に large の文書の行の検証が 1 秒あたりに進んだ数が、合図の後の 2 割以下
       - 応答の最中も、large の文書の行の検証が 1 件以上進む（止まらない）
