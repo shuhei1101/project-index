@@ -11,7 +11,7 @@
   確認: 索引のサーバーの更新と再起動/確認.py
   切り戻し: null
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
-  確認方法: 管理の MCP の status が返却する稼働中の commit が develop の worktree の HEAD と一致し、loading が false で、再起動の前に serving だった配信元が全て serving で、除外された documents の行が再起動の前より増えていない
+  確認方法: 管理の MCP の status が返却する稼働中の commit が develop の worktree の HEAD と一致し、loading が false で、再起動の前に serving だった配信元が全て serving で、除外された documents の行が再起動の前より増えていない。再起動の前の記録が無い場合（先にほかの作業が同じサーバーを再起動し、実行が skipped で終わった場合）は、commit と loading のみを確認する
   状態: skipped
 連絡ボードの行の削除:
   説明: '連絡ボードの行 331「索引のサーバーを再起動した後に、配信していない配信元が無いかを確認する」は、#435 の修正までの暫定の対処のため、索引のサーバーの更新と再起動の確認に合格した後に削除する。スクリプトを持たず、planner が tester の報告を受けた後に AI Monitor の MCP の remove_notice_rows（ids: [331]）で削除する（連絡ボードの書き込みは、このリポジトリのコードと認証では行えないため）。切り戻しは、同じ内容の行を再度追加する'

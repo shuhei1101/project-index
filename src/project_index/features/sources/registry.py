@@ -287,35 +287,34 @@ class SourceRegistry:
         if current is None or current == source.config_commit:
             return source
         with self._reload_lock:
-            latest = self._snapshot[0].get(source.id, source)
-            # 待つ間にほかの要求が組み立て直したか、一時的に失敗した: 続けて読み込まない
-            if (
-                latest.config_commit == current
-                or source.id not in self._entries
-                or self._retrying(source.id)
-            ):
-                return latest
-            entry, index = self._entries[source.id]
-            loaded, status = load_source(
-                entry, index=index, lookup=self._lookup, exclusion_check=self.exclusion_check
+            latest = self._snapshot[0].get(source.id)
+            served = None if latest is None else self._rebuild(latest, current)
+        # 配信を停止した（待つ間にほかの要求が停止した場合を含む）: 今の状態の例外にする
+        return self.get(source.id) if served is None else served
+
+    def _rebuild(self, source: ServedSource, current: str) -> ServedSource | None:
+        """配信中の配信元を `default_ref` の今の commit で組み立て直す（`_reload_lock` の中で呼ぶ）。"""
+        # 待つ間にほかの要求が組み立て直したか、一時的に失敗した: 続けて読み込まない
+        if source.config_commit == current or self._retrying(source.id):
+            return source
+        entry, index = self._entries[source.id]
+        loaded, status = load_source(
+            entry, index=index, lookup=self._lookup, exclusion_check=self.exclusion_check
+        )
+        served = self._put_row(entry, index, (loaded, status), rebuilt=True)
+        reason = status.retry_reason
+        if reason is not None:
+            self._retries.add(index)
+            logger.warning(
+                "default_ref の更新の読み込みに一時的に失敗した（%s・%s）", source.id, reason
             )
-            served = self._put_row(entry, index, (loaded, status), rebuilt=True)
-            if status.retry_reason is not None:
-                self._retries.add(index)
-                logger.warning(
-                    "default_ref の更新の読み込みに一時的に失敗した（%s・%s）",
-                    source.id,
-                    status.retry_reason,
-                )
-            else:
-                logger.info(
-                    "default_ref が進んだので配信元を組み立て直した（%s・%s → %s）",
-                    source.id,
-                    source.config_commit,
-                    current,
-                )
-        if served is None:
-            return self.get(source.id)
+        else:
+            logger.info(
+                "default_ref が進んだので配信元を組み立て直した（%s・%s → %s）",
+                source.id,
+                source.config_commit,
+                current,
+            )
         return served
 
     def _retrying(self, source_id: str) -> bool:

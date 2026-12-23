@@ -275,7 +275,7 @@ notes:
     | --- | --- | --- | --- |
     | `registry_status.py` | duplicate・重なり・状態 | 配信元の registry.py の内部の関数（行数の基準を超える） | 新規作成する。registry.py から状態の差し替えの役割を切り出す |
     | `SourceRows`・`place_row` | 行・差し替え・一覧・publish・重なり | registry.py の内部の処理 `_publish`・`_refresh` の一覧の差し替え・[読み直した行](id:MOD-356-19#data_models[RebuiltRows])（全ての行の読み直しの結果で、読み込んだ行の位置を持つ） | 既存を移動する。起動の読み込み・組み立て直し・再試行の 3 か所で同じ差し替えになるため、関数にする |
-    | `row_at` | 位置・行・状態・index | registry.py の内部の処理 `_previous_rows`（状態の ID で配信元を参照する） | 既存を移動する。前に読んだ行の並び・再試行・組み立て直しの 3 か所で、位置から行を参照するため |
+    | `row_at` | 位置・行・状態・index | registry.py の内部の処理 `_previous_rows`（状態の ID で配信元を参照する） | 既存を広げる。行の配信元と状態の対応を求める知識は同じで、前に読んだ行の並び・再試行・行の反映の 3 か所が、1 行のみを位置から参照するため |
     | `settle_row` | 前の設定・維持・一時的な失敗・フォールバック | registry.py の `_refresh`（読めなければ配信を止める）・[行の読み直し](id:MOD-356-19#functions[rebuild_rows])（同じ行の使い回し） | 別に新規作成する。一時的な失敗のときに前の配信元を維持する既存の処理が無い |
 tags:
   - name: topic:配信元
