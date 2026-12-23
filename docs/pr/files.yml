@@ -2836,3 +2836,9 @@ files:
   tags:
   - topic:pr
   - pr:440
+- path: 442/README.md
+  name: 'PR #442 目次と概要'
+  description: 'PR #442「モジュール構成の構成図と、インターフェース定義・シナリオのシーケンス図を mdmark の map の形式にし、画面で図として表示する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:442
