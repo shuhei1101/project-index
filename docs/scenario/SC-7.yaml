@@ -1567,7 +1567,6 @@ scenarios:
     expected:
       - '改名前の文書 2 との別名の重なりが違反にならず、`applied: true` を返却する'
       - ワークツリー x に `docs/doc-9.yaml` があり、`docs/doc-2.yaml` が無い。`docs/doc-9.yaml` の `aliases` は改名の前と同じ
-      - ほかの文書と重なる別名を持つ文書の改名は、今までどおり違反になり、書き込まない
       - 今の入力のみを使用する検査は、スクリプトを変更せずに合格する
     test: test_normal_when_validator_knows_renamed_id
   - name: 異常シナリオ（改名前の ID への参照が残る）
@@ -1600,6 +1599,41 @@ scenarios:
       - '`isError: true` で、添字 1 の違反として、検査のスクリプトの ID と、参照先が無いことを返却する'
       - ワークツリー x の文書 2・文書 3 は変わらず、`docs/doc-9.yaml` は作成されない
     test: test_error_when_reference_to_renamed_id_remains
+  - name: 異常シナリオ（改名する文書の別名がほかの文書と重なる）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: 別名の重なりの検査
+        description: 正常シナリオ（検査が改名前の ID を判別して改名する）と同じ検査を配置する
+      - name: 同じ別名を持つ文書
+        description: ワークツリー x の文書 2（`docs/doc-2.yaml`）と文書 3 が、同じ `aliases` を 1 つ持つ
+        notes: 文書 3 は改名しない。検査を実行しない直接の編集で配置する
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`worktree` にワークツリー x のパス。`operations` は文書 2 の改名（改名後の ID `doc-9`）の 1 件'
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（改名する文書の別名がほかの文書と重なる）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+        participant V as 検査のスクリプト
+        participant WT as ワークツリー x
+
+        A->>M: write_docs(operations: 改名・文書 2・expected_version・改名後の ID doc-9)
+        M->>V: 改名後の文書と、改名前の ID（doc-2）を指定して起動する
+        V->>WT: doc-2 を除外した文書と、別名を照合する
+        V-->>M: 文書 3 と別名が重なる違反
+        M-->>A: エラー（添字 0・違反したパス・決まり）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError: true` で、添字 0 の違反として、検査のスクリプトの ID と、文書 3 と別名が重なることを返却する'
+      - 違反に、改名前の文書 2 との重なりは含まれない
+      - ワークツリー x の文書 2・文書 3 は変わらず、`docs/doc-9.yaml` は作成されない
+    test: test_error_when_renamed_alias_duplicated
 lead: エージェントが文書の MCP で、作業ツリーの YAML の文書を検査に合格させてから作成・修正・削除するシナリオを定め、書き込みの流れを変えるときに参照する。
 tags:
   - name: topic:文書
