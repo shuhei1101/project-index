@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T19:59:34.721357+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-67 の mdmark_ref の既定値を v0.17.1 に変更する
+    updated_by: planner
+    updated_at: '2026-12-23T20:10:37.551058+00:00'
   - process: ドキュメント修正
     status: todo
     note: LIB-7、CFG-1、ガイド『Project Index を導入する』、mdmark.config.yaml、mdmark-version.ini
