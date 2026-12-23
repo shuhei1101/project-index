@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import json
 import logging
 import os
 import sys
@@ -2365,15 +2366,18 @@ def test_error_when_validator_timed_out(
 
 
 def _batch_validator_files(
-    sample_file_set: Callable[..., dict[str, str]], scripts: dict[str, str]
+    sample_file_set: Callable[..., dict[str, str]],
+    scripts: dict[str, str],
+    *,
+    batch_id: str = "batch",
 ) -> dict[str, str]:
     """文書 3 件（doc-1〜doc-3）と、`scripts` の ID の検査のスクリプトを持つ配信元のファイル一式。
 
-    ID が `batch` の行は `input: documents` にし、それ以外の行は `input` を省く。
+    ID が `batch_id` の行は `input: documents` にし、それ以外の行は `input` を省く。
     """
     rows = "".join(
         f"  - id: {validator_id}\n    run: [python3, scripts/{validator_id}.py]\n"
-        + ("    input: documents\n" if validator_id == "batch" else "")
+        + ("    input: documents\n" if validator_id == batch_id else "")
         for validator_id in scripts
     )
     config = (
@@ -5789,3 +5793,224 @@ def test_normal_when_parse_result_not_registered(
     assert dig(found.data, "items", 0, "values", "version") == dig(
         result.data, "results", 0, "version"
     )
+
+
+# 起動のたびに、改名前の ID の環境変数の値（無ければ `unset`）と標準入力の文書の ID を {log} に 1 行で追記する処理。
+# 後に続く処理が `violations` に違反を入れる
+RENAMED_BATCH_HEAD = """\
+import json, os, pathlib, sys
+items = json.loads(sys.stdin.read())
+renamed = os.environ.get("PROJECT_INDEX_RENAMED_IDS", "unset")
+with open({log!r}, "a", encoding="utf-8") as file:
+    file.write(json.dumps({{"renamed": renamed, "ids": [item["id"] for item in items]}}) + "\\n")
+files = {{path.stem: path.read_text(encoding="utf-8") for path in pathlib.Path("docs").glob("*.yaml")}}
+others = {{key: text for key, text in files.items() if key not in renamed.split("\\n")}}
+violations = []
+"""
+# 作業ツリーの文書（改名前の文書を除く）と `aliases` の行が同じ文書を違反にする処理
+SAME_ALIAS_CHECK = """\
+def aliases(text):
+    return [line for line in text.splitlines() if line.startswith("aliases:")]
+for index, item in enumerate(items):
+    used = [line for key, text in others.items() if key != item["id"] for line in aliases(text)]
+    if any(line in used for line in aliases(item["body"])):
+        violations.append({"index": index, "path": "aliases", "rule": "別名が重なる"})
+"""
+# 名前が `NG` の文書を違反にする処理
+NG_NAME_CHECK = """\
+for index, item in enumerate(items):
+    if "name: NG" in item["body"].splitlines():
+        violations.append({"index": index, "path": "name", "rule": "NG は使用できない"})
+"""
+# 作業ツリーの文書（改名前の文書を除く）にも標準入力にも無い文書への参照を違反にする処理
+MISSING_REF_CHECK = """\
+import re
+known = {*others, *(item["id"] for item in items)}
+for index, item in enumerate(items):
+    if any(to not in known for to in re.findall(r"to: (\\S+)", item["body"])):
+        violations.append({"index": index, "path": "related[0].to", "rule": "参照先が無い"})
+"""
+
+
+def _renamed_batch_script(log: Path, check: str = "") -> str:
+    """改名前の ID と標準入力の文書の ID を `log` に追記してから、`check` の違反を出す検査のスクリプト。"""
+    return RENAMED_BATCH_HEAD.format(log=str(log)) + check + "print(json.dumps(violations))\n"
+
+
+def _batch_runs(log: Path) -> list[YamlObject]:
+    """`_renamed_batch_script` の起動ごとの記録を返す。"""
+    return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+
+
+def test_normal_when_renamed_ids_given(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    tmp_path: Path,
+) -> None:
+    """`rename` の改名前の ID を環境変数で受け取った検査が、改名前の文書を照合の相手から除外する（正常系）。"""
+    # 準備
+    alias_log = tmp_path / "alias.log"
+    single_log = tmp_path / "single.log"
+    files = _batch_validator_files(
+        sample_file_set,
+        {
+            "alias": _renamed_batch_script(alias_log, SAME_ALIAS_CHECK),
+            "single": "import os\n"
+            + _counting_script(single_log, "os.environ.get('PROJECT_INDEX_RENAMED_IDS', 'unset')"),
+        },
+        batch_id="alias",
+    )
+    files["docs/doc-2.yaml"] = "id: doc-2\nname: 文書 2\naliases: [second]\n"
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    common = {"cwd": str(source.folder), "worktree": str(worktree)}
+    docs = worktree / "docs"
+    # 実行
+    renamed = env.call(
+        "write_docs",
+        **common,
+        operations=[
+            _rename("doc-2", _version(docs / "doc-2.yaml"), new_id="doc-9"),
+            _rename("doc-3", _version(docs / "doc-3.yaml"), new_id="doc-10"),
+        ],
+    )
+    updated = env.call(
+        "write_docs",
+        **common,
+        operations=[_update("doc-1", _version(docs / "doc-1.yaml"), set={"name": "新しい名前"})],
+    )
+    # 検証
+    assert not renamed.is_error
+    assert renamed.data["applied"] is True
+    assert [dig(item, "status") for item in as_yaml_list(renamed.data["results"])] == [
+        "renamed",
+        "renamed",
+    ]
+    assert not updated.is_error
+    assert _batch_runs(alias_log) == [
+        {"renamed": "doc-2\ndoc-3", "ids": ["doc-9", "doc-10"]},
+        {"renamed": "unset", "ids": ["doc-1"]},
+    ]
+    assert single_log.read_text(encoding="utf-8") == "unset\nunset\nunset\n"
+    assert sorted(path.name for path in docs.iterdir()) == [
+        "doc-1.yaml",
+        "doc-10.yaml",
+        "doc-9.yaml",
+    ]
+
+
+def test_normal_when_updated_then_renamed(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    tmp_path: Path,
+) -> None:
+    """改名の前に書き換えた文書の改名前の要素を、検査の標準入力に残さない（正常系）。"""
+    # 準備
+    log = tmp_path / "batch.log"
+    files = _batch_validator_files(sample_file_set, {"batch": _renamed_batch_script(log)})
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    common = {"cwd": str(source.folder), "worktree": str(worktree)}
+    docs = worktree / "docs"
+    update = _update("doc-2", _version(docs / "doc-2.yaml"), set={"name": "新しい名前 2"})
+    # `rename` に指定する、`update` の後のバージョンを取得する
+    tried = env.call("write_docs", **common, operations=[update], dry_run=True)
+    updated_version = str(dig(tried.data, "results", 0, "version"))
+    log.unlink()
+    # 実行
+    result = env.call(
+        "write_docs",
+        **common,
+        operations=[update, _rename("doc-2", updated_version, new_id="doc-9")],
+    )
+    # 検証
+    assert not result.is_error
+    assert result.data["applied"] is True
+    assert _batch_runs(log) == [{"renamed": "doc-2", "ids": ["doc-9"]}]
+    assert load_yaml((docs / "doc-9.yaml").read_text(encoding="utf-8"))["name"] == "新しい名前 2"
+    assert not (docs / "doc-2.yaml").exists()
+
+
+def test_normal_when_some_renames_failed(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    tmp_path: Path,
+) -> None:
+    """成立しなかった改名と ID が変わらない改名を、改名前の ID に含めない（正常系）。"""
+    # 準備
+    log = tmp_path / "batch.log"
+    files = _batch_validator_files(
+        sample_file_set, {"batch": _renamed_batch_script(log, NG_NAME_CHECK)}
+    )
+    files["docs/doc-4.yaml"] = "id: doc-4\nname: NG\n"
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    docs = worktree / "docs"
+    second_before = (docs / "doc-2.yaml").read_text(encoding="utf-8")
+    fourth_before = (docs / "doc-4.yaml").read_text(encoding="utf-8")
+    # 実行
+    result = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=[
+            _rename("doc-1", _version(docs / "doc-1.yaml"), new_id="doc-7"),
+            _rename("doc-2", "000000", new_id="doc-6"),
+            _rename("doc-3", _version(docs / "doc-3.yaml"), new_path="docs/moved-3.yaml"),
+            _rename("doc-4", _version(docs / "doc-4.yaml"), new_id="doc-8"),
+        ],
+        atomic=False,
+    )
+    # 検証
+    assert not result.is_error
+    assert [run["renamed"] for run in _batch_runs(log)] == ["doc-1\ndoc-4", "doc-1"]
+    assert [
+        (dig(item, "index"), dig(item, "status")) for item in as_yaml_list(result.data["results"])
+    ] == [(0, "renamed"), (1, "failed"), (2, "renamed"), (3, "failed")]
+    assert (docs / "doc-2.yaml").read_text(encoding="utf-8") == second_before
+    assert (docs / "doc-4.yaml").read_text(encoding="utf-8") == fourth_before
+
+
+def test_error_when_reference_to_renamed_id_remains(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_file_set: Callable[..., dict[str, str]],
+    tmp_path: Path,
+) -> None:
+    """検査が、改名前の ID を指す参照を参照切れの違反にする（異常系）。"""
+    # 準備
+    log = tmp_path / "refs.log"
+    files = _batch_validator_files(
+        sample_file_set, {"refs": _renamed_batch_script(log, MISSING_REF_CHECK)}, batch_id="refs"
+    )
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    docs = worktree / "docs"
+    second_before = (docs / "doc-2.yaml").read_text(encoding="utf-8")
+    third_before = (docs / "doc-3.yaml").read_text(encoding="utf-8")
+    # 実行
+    result = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=[
+            _rename("doc-2", _version(docs / "doc-2.yaml"), new_id="doc-9"),
+            _update(
+                "doc-3",
+                _version(docs / "doc-3.yaml"),
+                set={"related": [{"to": "doc-2", "type": "references"}]},
+            ),
+        ],
+    )
+    # 検証
+    assert result.is_error is True
+    assert result.text.startswith("ValidationFailedError")
+    assert "operations[1].related[0].to" in result.text
+    assert "operations[0]" not in result.text
+    assert result.text.count("refs: 参照先が無い") == 1
+    assert (docs / "doc-2.yaml").read_text(encoding="utf-8") == second_before
+    assert (docs / "doc-3.yaml").read_text(encoding="utf-8") == third_before
+    assert not (docs / "doc-9.yaml").exists()

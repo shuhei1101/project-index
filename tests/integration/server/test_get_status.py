@@ -12,6 +12,7 @@ from project_index.features.history.snapshot import SnapshotStore
 from project_index.server.mcp import docs_tools as docs_tools_module
 from project_index.shared.narrowing import as_yaml_list
 from tests.conftest import contents, dig, objects, strings
+from tests.integration.server.conftest import NO_RETRY_SEC, shared_ref_files
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -22,7 +23,12 @@ if TYPE_CHECKING:
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import SyncReport
     from project_index.features.sources.types import ServedSource
-    from tests.integration.server.conftest import LoadingServerEnv, ServerEnv, SourceSpec
+    from tests.integration.server.conftest import (
+        LoadingServerEnv,
+        ServerEnv,
+        SourceSpec,
+        TimeOutGit,
+    )
 
 LOADING_LINE = (
     "配信元: 読み込み中（読み込みが終わっていない配信元を指す文書の MCP の呼び出しは待たされます）"
@@ -273,3 +279,57 @@ def test_normal_when_document_row_excluded(
     assert "除外した行:" in markdown.text
     assert "| partial | documents[1] | specs | documents[1].schema: " in markdown.text
     assert "excluded_rows" not in contents(dig(states, "sample"))
+
+
+def test_normal_when_retry_waiting(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    time_out_git: TimeOutGit,
+    commit_all: Callable[..., str],
+) -> None:
+    """一時的に失敗した配信元の状態と一緒に、再試行を待っていることと理由を返却する（正常系）。"""
+    # 準備
+    stopped = make_source("stopped")
+    partial = make_source("partial", shared_ref_files("partial", "specs"))
+    stale = make_source("stale")
+    sample = make_source("sample")
+    broken = make_source("broken", {"project-index.yaml": BROKEN_CONFIG})
+    shared = make_source("shared", enabled=False)
+    updated: list[Path] = []
+
+    def matches(args: list[str], cwd: Path) -> bool:
+        # stale は、default_ref の更新の後の、ファイルの内容の取得のみを時間切れにする
+        content = args[0] == "show" and ":" in args[-1]
+        return cwd in (stopped.folder, shared.folder) or (cwd in updated and content)
+
+    time_out_git(matches, interval=NO_RETRY_SEC)
+    env = make_server(stopped, partial, stale, sample, broken, shared)
+    env.wait_background()
+    commit_all(stale.folder, {"docs/doc-3.yaml": "id: doc-3\nname: 文書 3\n"})
+    updated.append(stale.folder)
+    described = env.call("describe", cwd=str(stale.folder), source="stale")
+    # 実行
+    sources = env.source_statuses()
+    markdown = env.call_admin("status")
+    # 検証
+    assert not described.is_error
+    assert sources["stopped"]["status"] == "not_served"
+    [error] = strings(sources["stopped"]["errors"])
+    for text in (error, str(sources["stopped"]["retry_reason"])):
+        assert "sources[0]" in text
+        assert "git rev-parse --show-toplevel" in text
+        assert "秒を超えたため止めました" in text
+        assert "自動で再試行します" in text
+    assert sources["partial"]["status"] == "serving"
+    [row] = objects(sources["partial"]["excluded_rows"])
+    [row_error] = strings(row["errors"])
+    for text in (row_error, str(sources["partial"]["retry_reason"])):
+        assert "documents[1].schema" in text
+        assert "秒を超えたため止めました" in text
+    assert sources["stale"]["status"] == "serving"
+    assert "excluded_rows" not in sources["stale"]
+    assert "秒を超えたため止めました" in str(sources["stale"]["retry_reason"])
+    assert "retry_reason" not in sources["sample"]
+    assert "retry_reason" not in sources["broken"]
+    table = markdown.text.split("再試行中の配信元:")[1].strip().splitlines()[2:]
+    assert [line.split(" | ")[0] for line in table] == ["| stopped", "| partial", "| stale"]

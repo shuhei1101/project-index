@@ -5,19 +5,21 @@ from typing import TYPE_CHECKING
 import pytest
 
 from project_index.shared.narrowing import as_yaml_list
-from tests.conftest import contents, dig
+from tests.conftest import contents, dig, objects
 from tests.integration.server.conftest import (
     DIRECT_RULE_SCHEMA,
+    NO_RETRY_SEC,
     NOTE_LIST_SCRIPT,
     NOTE_SCHEMA,
     direct_commit_config,
+    shared_ref_files,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from tests.integration.server.conftest import ServerEnv, SourceSpec
+    from tests.integration.server.conftest import ServerEnv, SourceSpec, TimeOutGit
 
 # どの文書にも当たらない `auto` の条件のタブ `none` を持つ nav
 NONE_NAV = (
@@ -1029,3 +1031,48 @@ def test_normal_when_folder_depth_invalid(
         "nav.tabs[0].items[5].items[0].auto.folder_depth",
     ]
     assert all(dig(item, "rule") for item in violations)
+
+
+@pytest.mark.parametrize(
+    ("folder", "option", "path"),
+    [
+        pytest.param("sample", "--show-toplevel", "config[0]", id="top_level"),
+        pytest.param("sample", "--git-common-dir", "config[0]", id="main_repo"),
+        pytest.param("shared", "--show-toplevel", "documents[1].schema", id="schema_ref"),
+    ],
+)
+def test_normal_when_git_times_out(
+    folder: str,
+    option: str,
+    path: str,
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    time_out_git: TimeOutGit,
+) -> None:
+    """git の時間切れを、設定の誤りではなく一時的な失敗の違反として返却する（正常系）。"""
+    # 準備
+    sample = make_source("sample", shared_ref_files("sample", "specs"))
+    shared = make_source("shared")
+    folders = {"sample": sample.folder, "shared": shared.folder}
+    timeouts = time_out_git(
+        lambda args, cwd: cwd == folders[folder] and option in args,
+        interval=NO_RETRY_SEC,
+        started=False,
+    )
+    env = make_server(sample, shared)
+    env.wait_background()
+    before = env.source_statuses()["sample"]
+    timeouts.start()
+    # 実行
+    result = env.call_admin("check_project", path=str(sample.folder), format="json")
+    # 検証
+    after = env.source_statuses()["sample"]
+    [violation] = objects(result.data["violations"])
+    assert violation["path"] == path
+    assert option in str(violation["rule"])
+    assert "秒を超えたため止めました" in str(violation["rule"])
+    assert str(violation["rule"]).endswith("もう一度検査してください")
+    assert "script_errors" not in result.data
+    assert after == before
+    assert after["status"] == "serving"
+    assert "retry_reason" not in after
