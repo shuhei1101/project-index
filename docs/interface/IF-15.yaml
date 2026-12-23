@@ -69,7 +69,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - '`describe(source: sample)` の説明が後の YAML の `description` になる'
+      - '引数なしの `describe()` の `sources[]` で、sample の `description` が後の YAML の値になる'
       - '`id` が同じ `documents[]` の行は後の YAML の `paths` の文書だけを返す'
       - 後の YAML で追加した行の文書を `search_docs` が返す
     test: test_normal_when_configs_merged

@@ -82,7 +82,7 @@ flows:
       ```
     expected:
       - '`isError` を返却せず、`not_served` が空'
-      - '再読み込みした後の `describe(source: sample)` が書き換えた `description` を返却する'
+      - '再読み込みした後の引数なしの `describe()` の `sources[]` で、sample が書き換えた `description` を持つ'
       - 引数なしの `describe()` の `warnings` に、知らないキーのパス `mindstella` を持つ 1 件がある
       - 警告のログに、端末の設定のファイルと知らないキーのパス `mindstella` がある
     test: test_normal_when_terminal_config_has_unknown_top_level_key
@@ -171,7 +171,7 @@ flows:
     expected:
       - '`isError` を返却せず、`removed` と `not_served` が空で、`sources[]` の sample が `serving` と `retry_reason` を持つ'
       - '合図の前の `search_docs(source: sample)` が文書を返却する'
-      - '合図の後、`reload` を再度呼ばずに `describe(source: sample)` が書き換えた `description` を返却し、`status` の sample に `retry_reason` のキーが無い'
+      - '合図の後、`reload` を再度呼ばずに、引数なしの `describe()` の `sources[]` で sample が書き換えた `description` を持ち、`status` の sample に `retry_reason` のキーが無い'
     test: test_normal_when_reload_fails_transiently
 lead: 端末の設定と配信元の設定を再読み込みする管理の MCP の `reload` の入出力を定め、`reload` を修正するときに参照する。
 tags:
