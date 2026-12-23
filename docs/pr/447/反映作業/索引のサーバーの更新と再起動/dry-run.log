@@ -1,0 +1,6 @@
+前提確認: ok
+稼働中のプロセス: pid 12424・起動した commit afcec1d78be8f89f6684aa67a0961728c85980bf
+クローンの HEAD: afcec1d78be8f89f6684aa67a0961728c85980bf
+リモートの develop: afcec1d78be8f89f6684aa67a0961728c85980bf
+稼働中のプロセスが更新前か: ok（更新済み）
+索引のサーバーの更新と再起動: skipped
