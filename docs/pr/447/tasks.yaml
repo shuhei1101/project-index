@@ -60,8 +60,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T19:59:34.721357+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
-    status: todo
+    status: done
     note: skill-global-setup の mdmark_ref の既定値を v0.17.1 に変更する
+    updated_by: planner
+    updated_at: '2026-12-23T20:02:10.627291+00:00'
   - process: 精度評価設計
     status: skipped
     reason: LLM・意思決定モデルを使用するノードを変えないため対象外（精度評価をするか）
