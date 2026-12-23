@@ -1,5 +1,5 @@
 id: MOD-356-19
-title: 索引のサーバー / 配信元 / reload_rows.py
+title: reload_rows.py
 lead: 端末の設定の行の読み直しと、行 1 つの読み込みを受け持ち、配信元の reload_rows.py を修正するときに参照する。
 data_models:
   - name: RebuiltRows
@@ -60,14 +60,21 @@ functions:
         required: false
         default: None
         passing: positional
-        description: 前に読んだ行ごとの (行, 配信中の配信元, 状態)。`None` なら全ての行を読み込む
+        description: 前に読んだ行ごとの (行, 配信中の配信元, 状態)。`None` なら全ての行を読み込み、前の配信元を維持しない
+      - name: reuse
+        title: 使い回すか
+        type: bool
+        required: false
+        passing: keyword
+        description: '`False` なら同じ値の行も読み込み、前に読んだ行は一時的な失敗のときの維持にのみ使用する'
+        default: 'True'
     returns:
       type: RebuiltRows
       description: 配信中の配信元・状態・行の対応・読み込んだ行
     process: |-
       1. `sources[]` の行ごとに読む
-         - `previous` があり、前に読んだ行に同じ値の行（`SourceEntry` どうしが等しい）があり（使っていない前の行から順に探す）、前の行の状態が `serving` か `disabled` の場合、前の行の配信元と状態をそのまま使い、状態の位置だけを新しい行の位置に替える
-         - それ以外は、行を配信元の読み込み（`lookup` を指定する）で読み、位置を `loaded` に入れる
+         - `reuse` が `True` で、前に読んだ行に同じ値の行（`SourceEntry` どうしが等しい）があり（使っていない前の行から順に探す）、前の行の状態が `serving` か `disabled` で `retry_reason` が無い場合、前の行の配信元と状態をそのまま使い、状態の位置だけを新しい行の位置に替える
+         - それ以外は、行を配信元の読み込み（`lookup` を指定する）で読み、位置を `loaded` に入れる。前に読んだ同じ値の行があれば、[前の設定での配信の維持](id:MOD-352-7#functions[settle_row]) で採用する配信元と状態を決める（値が変わった行は前の配信元を維持しない）
       2. 配信する配信元の ID が先の行と重なる場合（`id` を省いて設定の `name` が同じなど）、後の行を `sources[{n}].id` の重複の違反を持つ `not_served` にする
       3. 配信中の配信元・状態・行の対応・読み込んだ行を返却する
   - name: load_row
@@ -115,6 +122,7 @@ functions:
       description: 配信元（配信しなければ `None`）と状態
     process: |-
       1. [配信元の読み込み](id:MOD-70#functions[load_source]) を `lookup`・`unit`・`exclusion_check` を指定して呼ぶ
+         - git の一時的な失敗は、配信元の読み込みが `retry_reason` を持つ状態にして返却する（例外にならない）
       2. 例外の場合、`[error]` 配信元の行の読み込みに失敗した（行の位置・例外のスタックトレース）を書き、状態を `not_served`・ID を行の `id`（無ければ `sources[{n}]`）・違反を `Violation(path="sources[{n}]", rule="読み込みに失敗しました（{例外の型}: {本文}）", fix="エラーログを確かめ、reload で再読み込みしてください")` にする
   - name: current_commit
     title: default_ref の今の commit
@@ -135,7 +143,7 @@ functions:
     returns:
       type: str | None
       description: 解いた commit。Git でない・解けなければ `None`
-    process: 1. `repo_root` が無ければ `None`。あれば `default_ref` を履歴の『リビジョンの解決』で解き、`ProjectIndexError` なら `None`
+    process: 1. `repo_root` が無ければ `None`。あれば `default_ref` を履歴の『リビジョンの解決』で解き、`ProjectIndexError` か、`temporary` が `True` の `GitError` なら `None`（確認できない間は、今の配信元での配信を続ける）
 notes:
   配置: 配信元の一覧の状態を持たない、行の読み込みの処理だけを持つため
   再利用と新規作成の判定: |-
@@ -153,3 +161,4 @@ tags:
   - name: topic:レジストリ
   - name: topic:端末
   - name: action:読み込み
+  - name: scope:配信元

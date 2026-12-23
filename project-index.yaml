@@ -643,263 +643,167 @@ nav:
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / パッケージ']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / パッケージ / ']}
+                    filter: {field: tags, op: eq, values: ['scope:パッケージ']}
             - group: 入口
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 入口']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 入口 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:入口']}
             - group: 起動
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 起動']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 起動 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:起動']}
             - group: 端末の設定
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 端末の設定']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 端末の設定 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:端末の設定']}
             - group: 配信元
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 配信元']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 配信元 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:配信元']}
             - group: 権限と作業場所
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 権限と作業場所']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 権限と作業場所 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:権限と作業場所']}
             - group: 文書のストア
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 文書のストア']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 文書のストア / ']}
+                    filter: {field: tags, op: eq, values: ['scope:文書のストア']}
             - group: 検索
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 検索']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 検索 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:検索']}
             - group: 関連
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 関連']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 関連 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:関連']}
             - group: 変更
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 変更']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 変更 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:変更']}
             - group: 説明
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 説明']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 説明 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:説明']}
             - group: 書き込み
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 書き込み']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 書き込み / ']}
+                    filter: {field: tags, op: eq, values: ['scope:書き込み']}
             - group: 書き込みの後の通知
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 書き込みの後の通知']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 書き込みの後の通知 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:書き込みの後の通知']}
             - group: 検査
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 検査']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 検査 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:検査']}
             - group: 変換
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 変換']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 変換 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:変換']}
             - group: スクリプトの実行
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / スクリプトの実行']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / スクリプトの実行 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:スクリプトの実行']}
             - group: プロンプトの文書の変換
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / プロンプトの文書の変換']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / プロンプトの文書の変換 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:プロンプトの文書の変換']}
             - group: 履歴
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 履歴']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 履歴 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:履歴']}
             - group: 会話の記録
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 会話の記録']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 会話の記録 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:会話の記録']}
             - group: セッションの開始
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / セッションの開始']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / セッションの開始 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:セッションの開始']}
             - group: 文書のMCP
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 文書のMCP']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 文書のMCP / ']}
+                    filter: {field: tags, op: eq, values: ['scope:文書のMCP']}
             - group: 管理
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 管理']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 管理 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:管理']}
             - group: 管理の操作
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 管理の操作']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 管理の操作 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:管理の操作']}
             - group: 再起動と更新
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 再起動と更新']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 再起動と更新 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:再起動と更新']}
             - group: 設定の移し替え
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 設定の移し替え']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 設定の移し替え / ']}
+                    filter: {field: tags, op: eq, values: ['scope:設定の移し替え']}
             - group: 読み取り API
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 読み取り API']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 読み取り API / ']}
+                    filter: {field: tags, op: eq, values: ['scope:読み取り API']}
             - group: アウトライン
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / アウトライン']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / アウトライン / ']}
+                    filter: {field: tags, op: eq, values: ['scope:アウトライン']}
             - group: 確認の時点
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 確認の時点']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 確認の時点 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:確認の時点']}
             - group: 本文のリンク
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 本文のリンク']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 本文のリンク / ']}
+                    filter: {field: tags, op: eq, values: ['scope:本文のリンク']}
             - group: メタデータの偏り
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / メタデータの偏り']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / メタデータの偏り / ']}
+                    filter: {field: tags, op: eq, values: ['scope:メタデータの偏り']}
             - group: 共通
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['索引のサーバー / 共通']}
-                        - {field: name, op: prefix, values: ['索引のサーバー / 共通 / ']}
+                    filter: {field: tags, op: eq, values: ['scope:共通']}
             - group: プラグイン
               items:
                 - auto:
                     document: module
-                    filter:
-                      or:
-                        - {field: name, op: eq, values: ['プラグイン']}
-                        - {field: name, op: prefix, values: ['プラグイン / ']}
+                    filter: {field: tags, op: eq, values: ['scope:プラグイン']}
             - group: 変換のスクリプト
               items:
                 - auto:
                     document: module
-                    filter: {field: name, op: prefix, values: ['変換のスクリプト / ']}
+                    filter: {field: tags, op: eq, values: ['scope:変換のスクリプト']}
         - group: MCP サーバー
           items:
             - auto: {document: mcp_server}

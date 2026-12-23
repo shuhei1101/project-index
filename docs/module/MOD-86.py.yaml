@@ -1,11 +1,12 @@
 id: MOD-86
-title: 索引のサーバー / 履歴 / git.py
+title: git.py
 lead: git の実行と、リポジトリの直下の解決を受け持ち、履歴の git.py を修正するときに参照する。
 tags:
   - name: topic:履歴
     main: true
   - name: topic:リビジョン
   - name: tool:git
+  - name: scope:履歴
 test_files:
   - tests/unit/project_index/integrations/test_git.py
 diagrams:
@@ -101,6 +102,17 @@ classes:
         access: 公開
         default: '""'
         description: 失敗した呼び出しの標準出力（直コミットの `push --porcelain` の参照の行を参照する）。待ち時間の超過は空
+      - name: resource_shortage
+        title: 端末の資源の不足
+        type: bool
+        access: 公開
+        default: 'False'
+        description: 端末の資源の不足で git を起動できなかったか。`True` のとき `returncode` は `-1`
+      - name: temporary
+        title: 一時的な失敗か
+        type: bool
+        access: 公開
+        description: '`timed_out` か `resource_shortage` が `True` か（プロパティ）。再試行で解消し得る失敗を、git が 0 以外で終わった失敗と区別する'
 constants:
   - name: GIT_TIMEOUT_SEC
     title: git の待ち時間の上限
@@ -130,6 +142,12 @@ constants:
     value: '20'
     notes:
       導き方: 規約『資源の値の決め方』の下流を待つタイムアウト。端末の負荷が高い間（load average 15〜21・8 コア）に project-index のクローン（WSL の `/mnt/c` の下）で `git archive --format=tar {develop の commit}` を 30 回測った最長は 12.3 秒（中央値 7.5 秒）。最長を p99.9 の代わりにし、その 50% の余裕を追加して切り上げた。外側の待ちは Claude Code の MCP のツールの呼び出しの時間切れ 1 分。内側の待ちが最も重なる `list_changes` の区間指定（`from`・`to` のどちらも書き出していない commit）では、`git archive` 2 回（20 秒 × 2）と `resolve_ref`・`file_dates`・`ls-tree` の各 `GIT_TIMEOUT_SEC` の上限の合計が 1 分を超えうる。超えた呼び出しは Claude Code の側で失敗になり、書き出し済みの commit は再実行で書き出さない
+  - name: RESOURCE_ERRNOS
+    title: 端末の資源の不足のエラー番号
+    container: project_index/integrations/git.py
+    usecase: 共通
+    summary: git を起動できない `OSError` のうち、一時的な失敗にするエラー番号
+    value: EAGAIN・ENOMEM・EMFILE・ENFILE
 functions:
   - name: run_git
     title: gitの実行
@@ -175,6 +193,7 @@ functions:
       2. `["git", *args]` を `subprocess.run(cwd=cwd, env=child_process_env(GIT_ENV), stdin=DEVNULL, capture_output=True, timeout={上限})` で実行する（[子プロセスの環境変数](id:MOD-347-3#functions[child_process_env])）
          - `subprocess.TimeoutExpired` の場合（`subprocess.run` が子プロセスを止める）、`timed_out=True` の `GitError` を送る
          - `[warning]` git が待ち時間の上限を超えた（引数・`cwd`・秒数）
+         - 起動の `OSError` の `errno` が `RESOURCE_ERRNOS` にある場合、`resource_shortage=True` の `GitError` を送出する。それ以外の `OSError`（フォルダが無いなど）はそのまま送出する
       3. 終了コードが 0 以外の場合、`GitError` を送る
       4. 標準出力を返す
     exceptions:
@@ -184,6 +203,9 @@ functions:
       - name: GitError
         condition: '待ち時間の上限を超える'
         message: '`git {args}: {上限} 秒を超えたため止めました`'
+      - name: GitError
+        condition: 端末の資源の不足で git を起動できない
+        message: '`git {args}: 起動できませんでした（{OSError の本文}）`'
     unit_tests:
       - name: test_run_git
         case: 正常
@@ -212,6 +234,13 @@ functions:
         mock: なし
         expected: '`GitError` の `timed_out` が `True`、メッセージに `0.1 秒`'
         exception: 待ち時間の上限を超える
+      - name: test_run_git_when_resource_shortage
+        case: 異常
+        summary: 端末の資源の不足を一時的な失敗にする
+        condition: '`subprocess.run` が `errno` に `EAGAIN`・`ENOMEM`・`EMFILE`・`ENFILE` を持つ `OSError` を送出する（パラメータ）'
+        mock: '`subprocess.run`'
+        expected: '`GitError` の `resource_shortage` と `temporary` が `True`'
+        exception: 端末の資源の不足で git を起動できない
   - name: repo_root
     title: リポジトリの直下
     kind: 関数
@@ -233,7 +262,7 @@ functions:
       description: 作業ツリーの直下。Git の管理外なら `None`
     process: |-
       1. `rev-parse --show-toplevel` を呼ぶ（gitの実行）
-         - `GitError` の場合、`None` を返す
+         - `GitError` の場合、`None` を返す。ただし `temporary` が `True` の場合は、Git の管理外と区別するためそのまま送出する
       2. 出力の末尾の改行を除いて正規化したパスを返す
     unit_tests:
       - name: test_repo_root
@@ -248,6 +277,12 @@ functions:
         condition: '`git init` していない一時フォルダ'
         mock: なし
         expected: '`None`'
+      - name: test_repo_root_when_temporary
+        case: 異常
+        summary: 時間切れを Git の管理外にしない
+        condition: 一時リポジトリの直下
+        mock: gitの実行（`timed_out=True` の `GitError` を送出する偽物）
+        expected: '`GitError` を送出する'
   - name: main_repo_root
     title: メインのリポジトリの直下
     kind: 関数
@@ -269,7 +304,7 @@ functions:
       description: '`git rev-parse --git-common-dir` の親。Git の作業ツリーでなければ `None`'
     process: |-
       1. `rev-parse --path-format=absolute --git-common-dir` を呼ぶ（gitの実行）
-         - `GitError` の場合、`None` を返す
+         - `GitError` の場合、`None` を返す。ただし `temporary` が `True` の場合はそのまま送出する
       2. 出力の末尾の改行を除いたパスの親を正規化して返す
     unit_tests:
       - name: test_main_repo_root
@@ -286,6 +321,12 @@ functions:
         mock: なし
         expected: '`None`'
         exception: '-'
+      - name: test_main_repo_root_when_temporary
+        case: 異常
+        summary: 時間切れを Git の管理外にしない
+        condition: 一時リポジトリの直下
+        mock: gitの実行（`timed_out=True` の `GitError` を送出する偽物）
+        expected: '`GitError` を送出する'
   - name: is_ignored
     title: 無視されているファイル
     kind: 関数
@@ -314,7 +355,7 @@ functions:
     process: |-
       1. `top` で `check-ignore -q -- {path の top からの相対パス}` を呼ぶ（gitの実行）
       2. 終了コード 0 なら `True` を返す
-         - `GitError` の場合（無視されていない終了コード 1 と、失敗の 128）、`False` を返す
+         - `GitError` の場合（無視されていない終了コード 1 と、失敗の 128）、`False` を返す。ただし `temporary` が `True` の場合はそのまま送出する
     unit_tests:
       - name: test_is_ignored
         case: 正常
@@ -330,6 +371,12 @@ functions:
         mock: なし（一時フォルダで `git init`）
         expected: '`False`'
         exception: '-'
+      - name: test_is_ignored_when_temporary
+        case: 異常
+        summary: 時間切れを無視されていない判定にしない
+        condition: 一時リポジトリの `project-index.yaml`
+        mock: gitの実行（`timed_out=True` の `GitError` を送出する偽物）
+        expected: '`GitError` を送出する'
   - name: ignored_paths
     title: 無視されているパスの一覧
     kind: 関数

@@ -1,5 +1,5 @@
 id: MOD-356-7
-title: 索引のサーバー / 文書のストア / sqlite_documents.py
+title: sqlite_documents.py
 lead: SQLite の表の行の文書の読み込みと、ファイルの行の結果へのつなぎを受け持ち、文書のストアの sqlite_documents.py を修正するときに参照する。
 functions:
   - name: sqlite_row_documents
@@ -116,3 +116,4 @@ tags:
   - name: topic:データストア
   - name: topic:sqlite
   - name: action:読み込み
+  - name: scope:文書のストア

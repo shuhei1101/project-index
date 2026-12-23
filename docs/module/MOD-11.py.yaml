@@ -1,11 +1,12 @@
 id: MOD-11
-title: 索引のサーバー / 管理の操作 / types.py
+title: types.py
 lead: 管理の MCP の `status`・`reload`・`check_project`・`try_convert` の要求と結果の型を受け持ち、管理の操作の types.py を修正するときに参照する。
 tags:
   - name: tool:mcp
     main: true
   - name: action:管理
   - name: topic:型ヒント
+  - name: scope:管理の操作
 data_models:
   - name: SyncCounts
     title: 索引の同期の件数
@@ -115,6 +116,12 @@ data_models:
         access: 公開
         default: '[]'
         description: '`serving` のとき、行に閉じる違反で配信から除外した行。空のとき `format: json` はキーを持たない'
+      - name: retry_reason
+        title: 再試行の理由
+        type: str | None
+        access: 公開
+        default: None
+        description: '自動の再試行を待っているときの最後の失敗の理由。`None` のとき `format: json` はキーを持たない'
   - name: TerminalState
     title: 端末の設定の状態
     container: project_index/features/admin/types.py

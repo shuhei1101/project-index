@@ -1,6 +1,6 @@
 id: MOD-422-6
 visibility: internal
-title: 索引のサーバー / 文書のストア / parse_build.py
+title: parse_build.py
 lead: ファイルの内容からの解析結果の作成と、解析結果からの文書の組み立てを受け持ち、文書のストアの parse_build.py を修正する際に参照する。
 functions:
   - name: parse_text
@@ -295,5 +295,6 @@ tags:
   - name: topic:yaml
   - name: action:読み込み
   - name: action:組み立て
+  - name: scope:文書のストア
 test_files:
   - tests/unit/project_index/features/documents/test_parse_build.py

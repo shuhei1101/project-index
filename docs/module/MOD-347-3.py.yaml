@@ -1,5 +1,5 @@
 id: MOD-347-3
-title: 索引のサーバー / 共通 / child_env.py
+title: child_env.py
 lead: git と配信元のスクリプトの子プロセスへ引き継ぐ環境変数の組み立てを受け持ち、共通の child_env.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -46,3 +46,4 @@ notes:
 tags:
   - name: topic:環境変数
   - name: topic:ユーティリティ
+  - name: scope:共通

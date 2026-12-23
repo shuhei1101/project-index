@@ -1,5 +1,5 @@
 id: MOD-64
-title: 索引のサーバー / 端末の設定 / query.py
+title: query.py
 lead: 端末の設定の読み込みと検証を受け持ち、端末の設定の query.py を修正するときに参照する。
 tags:
   - name: topic:設定
@@ -7,6 +7,7 @@ tags:
   - name: topic:端末
   - name: action:取得
   - name: tool:mdmark
+  - name: scope:端末の設定
 test_files:
   - tests/unit/project_index/features/settings/test_query.py
 diagrams:

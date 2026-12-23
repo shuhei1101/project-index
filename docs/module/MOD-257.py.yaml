@@ -1,11 +1,12 @@
 id: MOD-257
-title: 索引のサーバー / 書き込み / commit_checks.py
+title: commit_checks.py
 lead: 直コミットの本文と秘密の値の検査と、書き込みの後の生成を受け持ち、書き込みの commit_checks.py を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
   - name: action:コミット
+  - name: scope:書き込み
 data_models:
   - name: BodyChange
     title: 本文の変更

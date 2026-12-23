@@ -1,5 +1,5 @@
 id: MOD-237
-title: 索引のサーバー / 文書のストア / sqlite_rows.py
+title: sqlite_rows.py
 lead: '`documents[].sqlite` を持つ行の SQLite の表を読み取り専用で開いて 1 行 1 件の文書にし、ファイルが変わったときだけ読み直す処理と、表と列の確認を受け持ち、文書のストアの sqlite_rows.py を修正するときに参照する。'
 test_files:
   - tests/unit/project_index/features/documents/test_sqlite_rows.py
@@ -371,3 +371,4 @@ tags:
   - name: topic:文書
   - name: topic:キャッシュ
   - name: action:読み込み
+  - name: scope:文書のストア

@@ -1,5 +1,5 @@
 id: MOD-85
-title: 索引のサーバー / 書き込み / types.py
+title: types.py
 lead: '`write_docs`・`delete_docs` の要求と結果の型を受け持ち、書き込みの types.py を修正するときに参照する。'
 tags:
   - name: topic:文書
@@ -8,6 +8,7 @@ tags:
   - name: action:検証
   - name: tool:ruamel.yaml
   - name: topic:型ヒント
+  - name: scope:書き込み
 data_models:
   - name: WriteRequest
     title: 書き込みの要求

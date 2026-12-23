@@ -1,5 +1,5 @@
 id: MOD-242
-title: 索引のサーバー / 文書のMCP / prompt_ids.py
+title: prompt_ids.py
 lead: 2 つの MCP が描画するプロンプトの ID の並びを受け持ち、文書の MCP の prompt_ids.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/server/mcp/test_prompt_ids.py
@@ -37,3 +37,4 @@ tags:
   - name: topic:プロンプト
     main: true
   - name: topic:ツール
+  - name: scope:文書のMCP

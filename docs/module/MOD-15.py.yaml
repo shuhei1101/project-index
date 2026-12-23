@@ -1,5 +1,5 @@
 id: MOD-15
-title: 索引のサーバー / 変更 / types.py
+title: types.py
 lead: '`list_changes` の要求と結果の型を受け持ち、変更の types.py を修正するときに参照する。'
 tags:
   - name: topic:差分
@@ -7,6 +7,7 @@ tags:
   - name: action:比較
   - name: tool:git
   - name: topic:型ヒント
+  - name: scope:変更
 diagrams:
   - name: 全体
     diagram: |-

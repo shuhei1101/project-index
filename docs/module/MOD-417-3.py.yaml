@@ -1,5 +1,5 @@
 id: MOD-417-3
-title: 索引のサーバー / 書き込みの後の通知 / judge_worker.py
+title: judge_worker.py
 lead: 標準入力から判定の依頼を 1 行ずつ受け取り、判定の結果を標準出力へ 1 行ずつ返却する判定の子プロセスのエントリーポイントを受け持ち、書き込みの後の通知の judge_worker.py を修正する際に参照する。
 functions:
   - name: serve_tasks
@@ -72,5 +72,6 @@ tags:
   - name: topic:通知
     main: true
   - name: topic:サーバー
+  - name: scope:書き込みの後の通知
 test_files:
   - tests/unit/project_index/features/post_write/test_judge_worker.py

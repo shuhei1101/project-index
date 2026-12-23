@@ -1,11 +1,12 @@
 id: MOD-248
-title: 索引のサーバー / 書き込み / op_create.py
+title: op_create.py
 lead: '`create` の操作の適用を受け持ち、書き込みの op_create.py を修正するときに参照する。'
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
   - name: topic:id
+  - name: scope:書き込み
 functions:
   - name: apply_create
     title: 作成の適用

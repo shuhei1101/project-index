@@ -1,5 +1,5 @@
 id: MOD-106-5
-title: 索引のサーバー / アウトライン / code.py
+title: code.py
 lead: Python・TypeScript・JavaScript の関数・クラス・import と docstring、package.json の説明の取り出しを受け持ち、アウトラインの code.py を修正するときに参照する。
 functions:
   - name: outline_python
@@ -113,6 +113,7 @@ tags:
   - name: topic:アウトライン
     main: true
   - name: tool:ast
+  - name: scope:アウトライン
 test_files:
   - tests/unit/project_index/features/outline/test_code.py
 visibility: internal

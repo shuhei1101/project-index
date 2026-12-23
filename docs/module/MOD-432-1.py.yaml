@@ -1,6 +1,6 @@
 id: MOD-432-1
 visibility: internal
-title: 変換のスクリプト / guide_markdown.py
+title: guide_markdown.py
 lead: 手順書の YAML 1 件をテンプレートのセクション順の Markdown にするスクリプトを受け持ち、手順書の表示を修正するときに参照する。
 test_files:
   - tests/unit/scripts/test_guide_markdown.py
@@ -285,3 +285,4 @@ tags:
   - name: topic:markdown
   - name: tool:mdmark
   - name: action:変換
+  - name: scope:変換のスクリプト

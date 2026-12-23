@@ -1,10 +1,11 @@
 id: MOD-254
-title: 索引のサーバー / 書き込み / dispatch.py
+title: dispatch.py
 lead: 操作を種類ごとの適用へ振り分けて順に適用する処理と、書き込みの前後の確認を受け持ち、書き込みの dispatch.py を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: scope:書き込み
 data_models:
   - name: AppliedOperations
     title: 操作を順に適用した結果
@@ -88,7 +89,7 @@ functions:
       1. 作業状態の控え（`WriteSession.snapshot`）を取る
       2. 操作ごとに、[期限の確認](id:MOD-244#classes[WriteSession].methods[check_deadline]) をし、作業状態の控えを取ってから [操作 1 件の適用](id:MOD-254#functions[apply_one]) を呼ぶ。失敗した操作は控えへ戻して `failed` の行にし、次へ進む。除外する操作（手順 4）は適用せず、まとめての入力の検査の違反の `failed` の行にする
       3. 後の操作が同じファイルに当たるときは、適用した後の内容に重ねる
-      4. 成功した操作の結果の行ごとに、（操作の添字, `session.docs` の文書）を文書の ID で記録する（後の操作が同じ文書を書き換えたら後の操作で上書きする）。記録した文書で `checker.check_batch(on="write", deadline=session.deadline)` を実行し、違反のあった文書の操作の添字ごとに違反を `ValidationFailedError` にまとめる
+      4. 成功した操作の結果の行ごとに、（操作の添字, `session.docs` の文書）を文書の ID で記録する（後の操作が同じ文書を書き換えたら後の操作で上書きする）。手順 1 の控えの文書の ID・適用した後の `session.docs`・結果の行から [改名前の ID](id:MOD-440-3#functions[renamed_ids]) を求め、記録した文書を [まとめての入力の検査](id:MOD-440-3#functions[batch_failures]) にかける（適用し直すたびに求め直す）
          - 違反が無い場合、[全てのファイルの保持した要素のまとめ](id:MOD-419-1#functions[merge_all_record_appends]) を実行し、結果を返却する。`atomic` で失敗した操作がある場合は、書き込まないためまとめない
          - `atomic` の場合、違反のあった操作を `failures` に加え、結果の行を `failed` に置き換えて返却する
          - `atomic` でない場合、作業状態を手順 1 の控えへ戻し、違反のあった操作を除外して手順 2 から適用し直す（新規の違反が出なくなるまで繰り返す。内容が前の周回と同じ文書の文書ごとの検査は、[検査と記録](id:MOD-245#functions[check_and_commit]) が記録した結果を使用する）
@@ -153,6 +154,18 @@ functions:
         condition: parametrize で、`create`・同じファイルの既にある要素への違反になる `update`・`create` の 3 件と、最後の `create` を除いた 2 件を、それぞれ `atomic=False` で適用する
         mock: 文書の検査（添字 1 の要素に違反を返却する偽物）
         expected: '`failures` が添字 1 の 1 件。`pending` の配列が、3 件では既存の要素（変更なし）・添字 0・添字 2 の順、2 件では既存の要素（変更なし）・添字 0 の順になる'
+      - name: test_apply_operations_when_updated_and_renamed
+        case: 正常
+        summary: 書き換えた後に改名した文書を、改名後の要素 1 件のみで検査する
+        condition: 文書 a の `update` と、a から b への `rename`
+        mock: 文書の検査（受け取った文書と `renamed_ids` を記録する偽物）
+        expected: 検査が b の 1 件と、改名前の ID `["a"]` を受け取る
+      - name: test_apply_operations_when_rename_not_atomic
+        case: 正常
+        summary: 除外した改名の ID を指定しない
+        condition: '`atomic=False`。a から b、c から d への `rename` のうち、b が検査の違反になる'
+        mock: 文書の検査（1 回目のみ b を違反にする偽物）
+        expected: 1 回目は `["a", "c"]`、適用し直した 2 回目は `["c"]` を受け取る
   - name: apply_one
     title: 操作 1 件の適用
     kind: 関数
@@ -409,4 +422,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `apply_operations` の `atomic` | atomic・まとめて・失敗・やり直し | [delete_apply.py](id:MOD-255) の削除の時点の検査の繰り返し（違反の出た文書を除いて検査し直す） | 既存を広げる（`apply_operations` に引数を追加する。削除の繰り返しとは対象が操作と文書で違うため共有しない） |
-    | 内部の関数 `_apply_each`・`_append_failure`・`_batch_failures`・`_mark_failed` | 操作の適用・失敗の行・まとめての検査 | `apply_operations` の中の処理（`failed` の行の組み立て） | `apply_operations` の中の処理を切り出す（手順 2〜4 を周回ごとに繰り返すため。`failed` の行の組み立ては `_append_failure` で共有する） |
+    | 内部の関数 `_apply_each`・`_append_failure`・`_mark_failed` | 操作の適用・失敗の行・まとめての検査 | `apply_operations` の中の処理（`failed` の行の組み立て） | `apply_operations` の中の処理を切り出す（手順 2〜4 を周回ごとに繰り返すため。`failed` の行の組み立ては `_append_failure` で共有する） |

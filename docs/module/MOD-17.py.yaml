@@ -1,11 +1,12 @@
 id: MOD-17
-title: 索引のサーバー / 変換 / service.py
+title: service.py
 lead: '`converters[]` の実行と結果のキャッシュを受け持ち、変換の service.py を修正するときに参照する。'
 tags:
   - name: action:変換
     main: true
   - name: topic:markdown
   - name: tool:mdmark
+  - name: scope:変換
 test_files:
   - tests/unit/project_index/features/convert/test_service.py
 diagrams:

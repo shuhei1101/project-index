@@ -1,10 +1,11 @@
 id: MOD-253
-title: 索引のサーバー / 書き込み / op_replace_text.py
+title: op_replace_text.py
 lead: '`replace_text` の操作の適用を受け持ち、書き込みの op_replace_text.py を修正するときに参照する。'
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: scope:書き込み
 functions:
   - name: apply_replace_text
     title: 一括置換の適用

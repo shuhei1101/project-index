@@ -1,5 +1,5 @@
 id: MOD-110
-title: 索引のサーバー / 変更
+title: 変更
 lead: |-
   `list_changes` で区間か前回参照した時点から変わった文書・キー・差分の行を返却する変更の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
 tags:
@@ -7,6 +7,7 @@ tags:
     main: true
   - name: action:比較
   - name: tool:git
+  - name: scope:変更
 diagrams:
   - name: 全体
     diagram: |-

@@ -1,5 +1,5 @@
 id: MOD-405-1
-title: 索引のサーバー / 文書のストア / cache_ledger.py
+title: cache_ledger.py
 lead: 文書のキャッシュが保持している文書の共有・大きさの見積もり・使用した順の台帳を受け持ち、文書のストアの cache_ledger.py を修正する際に参照する。
 tags:
   - name: topic:キャッシュ
@@ -7,6 +7,7 @@ tags:
   - name: topic:メモリ
   - name: topic:文書
   - name: topic:データストア
+  - name: scope:文書のストア
 test_files:
   - tests/unit/project_index/features/documents/test_cache_ledger.py
 diagrams:

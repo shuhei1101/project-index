@@ -1,5 +1,5 @@
 id: MOD-127
-title: 索引のサーバー / 読み取り API
+title: 読み取り API
 lead: |-
   画面のサーバーが呼ぶ配信元・文書・検討事項・検索・リビジョン・ファイルの中身の読み取り API の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
 tags:
@@ -8,6 +8,7 @@ tags:
   - name: topic:エンドポイント
   - name: action:読み取り
   - name: tool:fastapi
+  - name: scope:読み取り API
 diagrams:
   - name: 全体
     diagram: |-

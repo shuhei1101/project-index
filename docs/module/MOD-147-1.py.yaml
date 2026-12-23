@@ -1,5 +1,5 @@
 id: MOD-147-1
-title: 索引のサーバー / 共通 / background.py
+title: background.py
 lead: 読み取り API・文書の MCP の要求の応答中に、裏の検査と書き出しが使用する時間を抑える関所を受け持ち、共通の background.py を修正するときに参照する。
 diagrams:
   - name: 全体
@@ -284,6 +284,7 @@ tags:
   - name: topic:検査
     main: true
   - name: topic:性能
+  - name: scope:共通
 notes:
   再利用と新規作成の判定: |-
     `flowchart-reuse-choice` と `flowchart-config-location` で判定した。

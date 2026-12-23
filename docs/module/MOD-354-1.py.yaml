@@ -1,4 +1,4 @@
-title: 索引のサーバー / 文書のストア / common_keys.py
+title: common_keys.py
 lead: 共通のキーの値が宣言した型に合うかの判定と、型に合わない共通のキーの同期のずれの行を受け持ち、文書のストアの common_keys.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -113,4 +113,5 @@ tags:
     main: true
   - name: topic:メタデータ
   - name: action:検査
+  - name: scope:文書のストア
 id: MOD-354-1

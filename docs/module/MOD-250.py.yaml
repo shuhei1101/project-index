@@ -1,10 +1,11 @@
 id: MOD-250
-title: 索引のサーバー / 書き込み / rename_plan.py
+title: rename_plan.py
 lead: '`rename` の改名の前後の ID とパスと、改名した文書と参照元の本文の書き換えを受け持ち、書き込みの rename_plan.py を修正するときに参照する。'
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: scope:書き込み
 data_models:
   - name: RenamePlan
     title: 改名の計画

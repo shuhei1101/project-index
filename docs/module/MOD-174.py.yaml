@@ -1,5 +1,5 @@
 id: MOD-174
-title: 索引のサーバー / 書き込みの後の通知 / notified.py
+title: notified.py
 lead: 会話キーごとに通知したファイルのパスをプロセスのメモリに記録し、未通知のパスだけを取り出す処理を受け持ち、書き込みの後の通知の notified.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/post_write/test_notified.py
@@ -133,3 +133,4 @@ tags:
     main: true
   - name: topic:会話
   - name: topic:セッション
+  - name: scope:書き込みの後の通知

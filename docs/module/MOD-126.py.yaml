@@ -1,5 +1,5 @@
 id: MOD-126
-title: 索引のサーバー / 起動 / routes/read.py
+title: routes/read.py
 lead: 読み取り API のルーター（`/sources` の下）を受け持ち、起動の routes/read.py を修正するときに参照する。
 tags:
   - name: topic:api
@@ -8,6 +8,7 @@ tags:
   - name: action:読み取り
   - name: tool:fastapi
   - name: topic:ルート
+  - name: scope:起動
 test_files:
   - tests/unit/project_index/server/routes/test_read.py
 diagrams:

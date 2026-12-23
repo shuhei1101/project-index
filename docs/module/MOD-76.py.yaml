@@ -1,5 +1,5 @@
 id: MOD-76
-title: 索引のサーバー / 読み取り API / nav.py
+title: nav.py
 lead: '`nav` の `auto` に該当する文書の数・`filter` の検証・警告（管理の MCP と配信元の説明が使う）を受け持ち、読み取り API の nav.py を修正するときに参照する。'
 tags:
   - name: topic:api
@@ -7,6 +7,7 @@ tags:
   - name: topic:エンドポイント
   - name: action:読み取り
   - name: tool:fastapi
+  - name: scope:読み取り API
 test_files:
   - tests/unit/project_index/features/read/test_nav.py
 diagrams:

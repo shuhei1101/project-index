@@ -1,5 +1,5 @@
 id: MOD-91
-title: 索引のサーバー / 起動 / error_handlers.py
+title: error_handlers.py
 lead: 例外の problem+json への変換を受け持ち、起動の error_handlers.py を修正するときに参照する。
 tags:
   - name: topic:サーバー
@@ -11,6 +11,7 @@ tags:
   - name: tool:openapi
   - name: topic:スキーマ
   - name: topic:エラー
+  - name: scope:起動
 test_files:
   - tests/unit/project_index/server/test_error_handlers.py
 diagrams:

@@ -1,5 +1,5 @@
 id: MOD-236-1
-title: 索引のサーバー / 共通 / runtime.py
+title: runtime.py
 lead: 文書の MCP・読み取り API と管理の MCP の専用の実行スロットと、要求ごと・定期の稼働中の記録を受け持ち、共通の runtime.py を修正するときに参照する。
 diagrams:
   - name: 全体
@@ -558,3 +558,4 @@ tags:
   - name: topic:ログ
   - name: topic:メモリ
   - name: topic:キャッシュ
+  - name: scope:共通

@@ -1,11 +1,12 @@
 id: MOD-263
-title: 索引のサーバー / 起動 / reload.py
+title: reload.py
 lead: 配信元の一覧の再読み込みと、配信元の内容をキャッシュした部品のキャッシュの破棄・裏での検査を受け持ち、起動の reload.py を修正するときに参照する。
 tags:
   - name: topic:配信元
     main: true
   - name: action:読み込み
   - name: topic:キャッシュ
+  - name: scope:起動
 test_files:
   - tests/unit/project_index/test_reload.py
 functions:

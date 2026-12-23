@@ -1,6 +1,6 @@
 id: MOD-422-10
 visibility: internal
-title: 索引のサーバー / 文書のストア / parse_rows.py
+title: parse_rows.py
 lead: 解析結果の保存先の、行の値の作成・復元と、行の追加・取得・更新・削除の SQL を受け持ち、文書のストアの parse_rows.py を修正する際に参照する。
 data_models:
   - name: RowInsert
@@ -442,3 +442,4 @@ tags:
   - name: action:保存
   - name: action:取得
   - name: action:変換
+  - name: scope:文書のストア

@@ -1,5 +1,5 @@
 id: MOD-171-1
-title: 索引のサーバー / 履歴 / blob.py
+title: blob.py
 lead: commit のファイルの blob の内容を、書き出さずに 1 本の `git cat-file --batch` から読む処理を受け持ち、履歴の blob.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/history/test_blob.py
@@ -154,3 +154,4 @@ tags:
     main: true
   - name: topic:リビジョン
   - name: tool:git
+  - name: scope:履歴

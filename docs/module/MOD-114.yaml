@@ -1,5 +1,5 @@
 id: MOD-114
-title: 索引のサーバー / 書き込み
+title: 書き込み
 lead: |-
   `write_docs`・`delete_docs` の操作を検査に合格させてから作業ツリーに書き込む書き込みの分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
 tags:
@@ -8,6 +8,7 @@ tags:
   - name: action:書き込み
   - name: action:検証
   - name: tool:ruamel.yaml
+  - name: scope:書き込み
 diagrams:
   - name: 全体
     diagram: |-
@@ -185,6 +186,7 @@ notes:
     | [operations.py](id:MOD-243) | `op` ごとのモデルと、件数と必須のキーの確認 |
     | [apply.py](id:MOD-80)・[array_elements.py](id:MOD-270) | 項目の操作の適用と、オブジェクトの配列の要素への書き戻し |
     | [dispatch.py](id:MOD-254) | `op` ごとの適用への振り分けと、書き込みの前後の確認 |
+    | [batch_check.py](id:MOD-440-3) | まとめての入力の検査と、検査に指定する改名前の ID の決定 |
     | [op_create.py](id:MOD-248)・[op_update.py](id:MOD-249)・[op_rename.py](id:MOD-252)・[op_replace_text.py](id:MOD-253) | `op` ごとの適用 |
     | [rename_plan.py](id:MOD-250)・[rename_referrers.py](id:MOD-251) | `rename` の計画と参照元の書き換え |
     | [session.py](id:MOD-244)・[document_check.py](id:MOD-245)・[body.py](id:MOD-247)・[owners.py](id:MOD-246) | 作業状態・検査と記録・本文のファイル・ファイルの持ち主の、`op` に共通の処理 |

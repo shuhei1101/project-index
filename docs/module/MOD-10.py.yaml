@@ -1,10 +1,11 @@
 id: MOD-10
-title: 索引のサーバー / 管理 / service.py
+title: service.py
 lead: 管理の MCP の `status`・`reload` の中身を受け持ち、管理の service.py を修正するときに参照する。
 tags:
   - name: tool:mcp
     main: true
   - name: action:管理
+  - name: scope:管理
 test_files:
   - tests/unit/project_index/features/admin/test_service.py
 functions:
@@ -167,6 +168,7 @@ functions:
          - `serving` の場合、`registry.served()` の同じ ID の配信元（`default_ref` の commit を確かめない） の `config.version` を `config_version` にし、新旧を求め（バージョンの新旧）、`with_sync` が真で `handlers.checks.get(id)` の最後の検査の結果があればその `report` から索引の同期の件数を作る。`with_sync` が偽か検査の結果が無ければ `sync` を `None` にする。配信元のファイルはたどらない（`check_sync` を呼ばない）
          - `not_served` の場合、`errors` を `{path}: {rule}` の文字列にし、他は `None` にする
          - `disabled` の場合、`errors` を空、他は `None` にする
+         - `serving` と `not_served` のどちらも、状態の `retry_reason` を入れる
     unit_tests:
       - name: test_source_states
         case: 正常
@@ -192,6 +194,12 @@ functions:
         condition: '`serving` の 1 行で、配信元の検査のキャッシュに結果がある。`with_sync=False`'
         mock: なし
         expected: '`serving` の行の `sync` が `None`'
+      - name: test_source_states_when_retrying
+        case: 正常
+        summary: 再試行の理由を入れる
+        condition: '`retry_reason` を持つ `serving` と `not_served`、持たない `serving`'
+        mock: 配信元の一覧（決めた状態を返却する偽物）
+        expected: 前の 2 つが理由を持ち、最後は `None`
     callees:
       - '#functions[version_state]'
   - name: version_state

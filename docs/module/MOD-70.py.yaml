@@ -1,11 +1,12 @@
 id: MOD-70
-title: 索引のサーバー / 配信元 / service.py
+title: service.py
 lead: 配信元の読み込みを受け持ち、配信元の service.py を修正するときに参照する。
 tags:
   - name: topic:配信元
     main: true
   - name: action:読み込み
   - name: action:配信
+  - name: scope:配信元
 test_files:
   - tests/unit/project_index/features/sources/test_service.py
 diagrams:
@@ -121,6 +122,9 @@ functions:
       9. 種類ごとのスキーマを設定ファイルのフォルダから、文書の行 1 つごとに `unit` の 1 件の中で読み（設定の commit がある場合はそのリビジョンのファイル。`schema_path` が `SchemaRef` の行は参照先のスキーマの読み取りの結果）、`worktrees` をメインのリポジトリの直下（Git でなければ設定ファイルのフォルダ）からの絶対パスにして、`ServedSource` を作る。`config_dir` は `root` から設定ファイルのフォルダへの相対パス、`scope_write` が無ければ `[str(設定ファイルのフォルダ)]`。ID は `entry.id`、無ければ `config.name`。`outside_read` は `entry.outside_read`、`storage` は `entry.storage` の `type`（省いた行は `None`）。`storage` が `disk` の場合、`worktree_globs` は空にする
       10. 設定に `direct_commit` があれば、ワークツリーのブランチ（`source_worktree_branches`）と `entry.direct_commit.kinds` のキーと `entry.direct_commit.write_api_kinds`・`entry.direct_commit.write_api_config` で直コミットの設定の確認を呼ぶ。違反は `[error]`（配信を続け、直コミットだけを断る）、警告は `[warning]` に書き、`direct_commit_scope` に `entry.direct_commit.scope`、`direct_commit_kinds` に `entry.direct_commit.kinds` のうち `direct_commit.kinds` にある種類、`direct_commit_write_api_kinds` に `entry.direct_commit.write_api_kinds` のうち `direct_commit.kinds` にある種類、`direct_commit_on_conflict` に `entry.direct_commit.on_conflict`、`direct_commit_write_api_config` に `entry.direct_commit.write_api_config` が真で配信元の `direct_commit.config` も真のときだけ `True`、`direct_commit_problems` に違反を入れる
       11. `ServedSource` と `serving` を返す
+
+      どの手順でも、git の一時的な失敗（`temporary` が `True` の `GitError`）が送出された場合は、`sources[{index}]` の [一時的な失敗の違反](id:MOD-440-1#functions[temporary_violation]) に `RETRY_NOTE` を追加し、違反と `retry_reason` を持つ `not_served` を返却する。ID は `entry.id`、無ければディスクの設定の `name`（行の配信元の ID）、それも無ければ `sources[{index}]`。
+      種類の行のスキーマのみが一時的に失敗した場合は、`ServedSource.retry_reason` を `serving` の状態の `retry_reason` に入れる。
 
       違反で返すときは `[error]` 配信元を配信しない（違反ごとに `{id}: {パス}: {理由}`）を書く。
     unit_tests:
@@ -238,6 +242,24 @@ functions:
         condition: '配信元の設定に `direct_commit`、端末の設定の行に `direct_commit.on_conflict.command: [notify]`'
         mock: なし（一時フォルダの配信元）
         expected: 配信中の配信元の `direct_commit_on_conflict.command` が `[notify]`
+      - name: test_load_source_when_temporary
+        case: 異常
+        summary: 配信元に及ぶ時間切れを、再試行の対象の `not_served` にする
+        condition: 時間切れにする呼び出しを、リポジトリの直下・`default_ref` の commit・設定のファイル・スクリプトの有無・メインのリポジトリ・ワークツリーの一覧の順に変える（パラメータ）。行は `id` を省く
+        mock: gitの実行（指定した呼び出しのみ `timed_out=True` の `GitError` を送出する偽物）
+        expected: '`None` と `not_served`。ID が設定の `name`、違反が `sources[0]` の 1 件で、理由の末尾が `自動で再試行します`、`retry_reason` が `sources[0]: ` で始まる'
+      - name: test_load_source_when_git_storage_temporary
+        case: 異常
+        summary: '`storage.type: git` の行の時間切れを、作業ツリーの外にある違反にしない'
+        condition: '`storage.type` が `git` の行'
+        mock: リポジトリの直下（`timed_out=True` の `GitError` を送出する偽物）
+        expected: 違反のパスが `sources[0]` で、`storage.type` の違反が無い
+      - name: test_load_source_when_schema_temporary
+        case: 正常
+        summary: スキーマの参照のみの時間切れは、行を除外して配信する
+        condition: 自分のスキーマの行と、shared のスキーマを参照する行 2 つ
+        mock: shared のフォルダでの git の実行（`timed_out=True` の `GitError` を送出し、回数を数える偽物）
+        expected: '`serving` で `excluded_rows` が 2 件、`retry_reason` が `documents[1].schema: ` で始まり、git の呼び出しが 1 回'
   - name: entry_source_id
     title: 行の配信元の ID
     kind: 関数

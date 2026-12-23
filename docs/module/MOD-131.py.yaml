@@ -1,5 +1,5 @@
 id: MOD-131
-title: 索引のサーバー / 書き込み / replace.py
+title: replace.py
 lead: '`replace_text` の文書の配下の文字列の値の置換を受け持ち、書き込みの replace.py を修正するときに参照する。'
 test_files:
   - tests/unit/project_index/features/write/test_replace.py
@@ -132,3 +132,4 @@ tags:
     main: true
   - name: action:書き込み
   - name: action:置換
+  - name: scope:書き込み

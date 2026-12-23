@@ -1,5 +1,5 @@
 id: MOD-385-1
-title: 索引のサーバー / 読み取り API / files.py
+title: files.py
 lead: 配信元のファイルの中身の取得（範囲・シンボリックリンク・大きさの判定と Content-Type の決定）を受け持ち、読み取り API の files.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/read/test_files.py
@@ -235,3 +235,4 @@ tags:
   - name: topic:api
   - name: action:読み取り
   - name: topic:画像
+  - name: scope:読み取り API

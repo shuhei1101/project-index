@@ -1,5 +1,5 @@
 id: MOD-22
-title: 索引のサーバー / 説明 / types.py
+title: types.py
 lead: '`describe` の要求と結果の型を受け持ち、説明の types.py を修正するときに参照する。'
 tags:
   - name: topic:配信元
@@ -7,6 +7,7 @@ tags:
   - name: topic:警告
   - name: action:案内
   - name: topic:型ヒント
+  - name: scope:説明
 data_models:
   - name: DescribeRequest
     title: 説明の要求

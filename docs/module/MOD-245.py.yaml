@@ -1,10 +1,11 @@
 id: MOD-245
-title: 索引のサーバー / 書き込み / document_check.py
+title: document_check.py
 lead: 新しい内容を文書にして検査し、合格したら記録する処理を受け持ち、書き込みの document_check.py を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: scope:書き込み
 functions:
   - name: check_and_commit
     title: 検査と記録

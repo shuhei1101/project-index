@@ -1,5 +1,5 @@
 id: MOD-356-31
-title: 索引のサーバー / 検索 / load_targets.py
+title: load_targets.py
 lead: 読む場所ごとの文書の読み込みと、読めなかった理由の通知を受け持ち、検索の load_targets.py を修正するときに参照する。
 functions:
   - name: load_targets
@@ -81,6 +81,7 @@ tags:
   - name: action:検索
   - name: action:読み込み
   - name: topic:通知
+  - name: scope:検索
 refs:
   - to: IF-2
     type: requires

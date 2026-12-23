@@ -1,5 +1,5 @@
 id: MOD-356-17
-title: 索引のサーバー / 配信元 / assemble.py
+title: assemble.py
 lead: 設定の YAML の読み込みと配信元の組み立てを受け持ち、配信元の assemble.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/sources/test_assemble.py
@@ -69,6 +69,7 @@ functions:
       4. その commit の `first` の相対パスのファイルを読む（リビジョンのファイル）
          - 無く、`first` が無視されている場合（無視されているファイル）、ディスクの `first` の内容を使う
          - 無く、無視されていない場合、`config[0]` のパスの違反の `ValidationFailedError` を送る
+         - 手順 1・3・4 の git の一時的な失敗（`temporary` が `True` の `GitError`）は、`None` と違反のどちらにも変換せずそのまま送出する
       5. commit と内容を返す
     exceptions:
       - name: ValidationFailedError
@@ -110,6 +111,13 @@ functions:
         mock: なし（一時フォルダで `git init`）
         expected: '`ValidationFailedError` の違反のパスが `config[0]` で、`develop に project-index.yaml がありません`'
         exception: そのリビジョンに設定のファイルが無い
+      - name: test_read_default_ref_config_when_temporary
+        case: 異常
+        summary: 時間切れを Git の管理外・無いリビジョン・無いファイルにしない
+        condition: 時間切れにする呼び出しを、リポジトリの直下・リビジョンの解決・リビジョンのファイル・無視されているファイルの順に変える（パラメータ）
+        mock: gitの実行（指定した呼び出しのみ `timed_out=True` の `GitError` を送出する偽物）
+        expected: どれも `GitError` を送出する
+        exception: 一時的な失敗
   - name: assemble_source
     title: 配信元の組み立て
     kind: 関数
@@ -177,6 +185,13 @@ functions:
         required: true
         passing: keyword
         description: '`validate_source_config` へ指定する'
+      - name: temporary_note
+        title: 一時的な失敗の案内
+        type: str
+        required: false
+        passing: keyword
+        description: 一時的な失敗の違反の理由の末尾に追加する文面
+        default: RECHECK_NOTE
     returns:
       type: tuple[ServedSource | None, SourceConfig | None, list[Violation]]
       description: 配信中の配信元・設定・違反。読めないか検証に失敗したら `(None, None, 違反)`、スクリプトの確かめに失敗したら `(None, 設定, 違反)`
@@ -186,6 +201,8 @@ functions:
       3. 設定を作り、スクリプトを確かめる（`check_scripts`）
       4. paths の基準のフォルダを解く（『paths の基準のフォルダの解決』。範囲の違反は手順 2 の検証で返している）
       5. スキーマ・ワークツリーの glob を解いて配信中の配信元を作る
+
+      どの手順でも、git の一時的な失敗（`temporary` が `True` の `GitError`）が送出された場合は、`config[0]` の [一時的な失敗の違反](id:MOD-440-1#functions[temporary_violation]) に `temporary_note` を追加し、`(None, None, 違反 1 件)` を返却する。
 
       `root_override` は設定ファイルのフォルダを置き換える（作業ツリー・ワークツリーの同じ場所で再読み込みするとき）。
     unit_tests:
@@ -213,6 +230,18 @@ functions:
         condition: Git 管理外のフォルダの設定、`storage="git"`
         mock: なし（一時ディレクトリ）
         expected: '`(None, None, 違反 1 件)` で、違反のパスが `storage.type`'
+      - name: test_assemble_source_when_temporary
+        case: 異常
+        summary: 配信元に及ぶ一時的な失敗を違反 1 件にする
+        condition: Git の一時リポジトリの配信元、`temporary_note` は既定
+        mock: メインのリポジトリの直下（`timed_out=True` の `GitError` を送出する偽物）
+        expected: '`(None, None, 違反 1 件)` で、パスが `config[0]`、理由の末尾が `もう一度検査してください`'
+      - name: test_assemble_source_when_schema_temporary
+        case: 正常
+        summary: スキーマの参照の一時的な失敗は、行を除外して組み立てる
+        condition: 自分のスキーマの行と、shared のスキーマを参照する行
+        mock: 参照先のスキーマの読み取り（`timed_out=True` の `GitError` を送出する偽物）
+        expected: '違反が空で、`excluded_rows` が参照の行 1 件、`retry_reason` が `documents[1].schema: ` で始まる'
     callees:
       - MOD-68#functions[merge_configs]
       - 'MOD-356-13#functions[validate_source_config]'
@@ -288,6 +317,8 @@ functions:
     process: |-
       1. 読み書きの方法から Git のリポジトリの直下を決め、設定の値をスキーマと文書の行で検証する（違反があれば違反を返却する）
       2. 配信元の設定を作り（`direct_commit.kinds[]` は、文字列の要素とオブジェクトの要素の `id` を `DirectCommitConfig.kinds`、`body: false` の要素の `id` を `metadata_only_kinds`、`direct_commit.config` を `DirectCommitConfig.config` にする）、スクリプトを確認する
+         - 検証の違反には [一時的な失敗の案内の追加](id:MOD-440-1#functions[with_note]) を適用してから、除外した行を組み立てる
+         - 除外した行に一時的な失敗の違反がある場合、[一時的な失敗の理由](id:MOD-440-1#functions[temporary_reason]) を配信中の配信元の `retry_reason` に入れる
       3. 行ごとのスキーマを読み込み、`scope_write` をそのまま、`builtin` を持つ配信中の配信元を返却する
     unit_tests:
       - name: test_assemble_values
@@ -395,11 +426,19 @@ functions:
         required: true
         passing: keyword
         description: '`search_exclude` を持つ行の検査'
+      - name: temporary_note
+        title: 一時的な失敗の案内
+        type: str
+        required: false
+        passing: keyword
+        description: 一時的な失敗の違反の理由の末尾に追加する文面
+        default: RETRY_NOTE
     returns:
       type: tuple[ServedSource | None, SourceConfig | None, list[Violation]]
       description: 配信元の組み立て。`at` は（`default_ref` の commit, そのリビジョンの先頭の設定の内容）
     process: |-
       1. 配信元の組み立て。`at` は（`default_ref` の commit, そのリビジョンの先頭の設定の内容）。
+      2. git の一時的な失敗（`temporary` が `True` の `GitError`）は変換せずに送出する（配信元の読み込みと『配信元の組み立て』が、それぞれのキーのパスの違反にする）
   - name: entry_default_ref_config
     title: default_ref の先頭の設定
     kind: 関数
@@ -499,6 +538,7 @@ tags:
   - name: topic:設定
   - name: topic:yaml
   - name: action:読み込み
+  - name: scope:配信元
 refs:
   - to: IF-15
     type: requires

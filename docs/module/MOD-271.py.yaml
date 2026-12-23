@@ -1,4 +1,4 @@
-title: 索引のサーバー / 起動 / deps.py
+title: deps.py
 lead: 配線済みの関数の型と、ルートがそれを受け取る依存の注入を受け持ち、起動の deps.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -46,6 +46,7 @@ tags:
   - name: action:配線
   - name: tool:fastapi
   - name: topic:di
+  - name: scope:起動
 id: MOD-271
 data_models:
   - name: Handlers

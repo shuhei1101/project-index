@@ -1,5 +1,5 @@
 id: MOD-356-16
-title: 索引のサーバー / 配信元 / direct_commit_config.py
+title: direct_commit_config.py
 lead: 端末の設定の直コミットの確認と、直コミットの作業場所の付与を受け持ち、配信元の direct_commit_config.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/sources/test_direct_commit_config.py
@@ -107,7 +107,7 @@ functions:
       description: ブランチの名前。Git の管理外・一覧を取れないときは空
     process: |-
       1. `repo_root` が `None` の場合、空を返す
-      2. 履歴の『ワークツリーのブランチ』を呼び（`GitError` は空を返す）、`worktree_globs` に該当するワークツリーのブランチを返す
+      2. 履歴の『ワークツリーのブランチ』を呼び（`GitError` は空を返す。`temporary` が `True` の場合は、ワークツリーが無い違反と区別するためそのまま送出する）、`worktree_globs` に該当するワークツリーのブランチを返す
     unit_tests:
       - name: test_source_worktree_branches
         case: 正常
@@ -115,6 +115,12 @@ functions:
         condition: '`master` のクローン本体と、`.claude/worktrees/` の下の `develop` のワークツリー'
         mock: なし（一時フォルダで `git init`）
         expected: '`{develop}`'
+      - name: test_source_worktree_branches_when_temporary
+        case: 異常
+        summary: 時間切れをワークツリーが無い結果にしない
+        condition: Git の配信元
+        mock: ワークツリーのブランチ（`timed_out=True` の `GitError` を送出する偽物）
+        expected: '`GitError` を送出する'
   - name: with_direct_commit
     title: 直コミットの付与
     kind: 関数
@@ -156,6 +162,7 @@ tags:
   - name: topic:直コミット
   - name: topic:端末
   - name: topic:設定
+  - name: scope:配信元
 refs:
   - to: IF-15
     type: requires

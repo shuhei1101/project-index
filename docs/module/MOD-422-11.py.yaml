@@ -1,6 +1,6 @@
 id: MOD-422-11
 visibility: internal
-title: 索引のサーバー / 文書のストア / load_results.py
+title: load_results.py
 lead: 集めた文書からの、ID の重なりの除外と読み込みの結果の組み立てを受け持ち、文書のストアの load_results.py を修正する際に参照する。
 functions:
   - name: to_result
@@ -55,3 +55,4 @@ tags:
     main: true
   - name: action:読み込み
   - name: action:組み立て
+  - name: scope:文書のストア

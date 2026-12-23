@@ -1,6 +1,6 @@
 id: MOD-422-5
 visibility: internal
-title: 索引のサーバー / 文書のストア / parse_upkeep.py
+title: parse_upkeep.py
 lead: 解析結果の保存先の、間隔ごとの保存・最終使用日時の更新・容量の確認を受け持ち、文書のストアの parse_upkeep.py を修正する際に参照する。
 classes:
   - name: ParseUpkeep
@@ -171,5 +171,6 @@ tags:
   - name: topic:周期
   - name: action:保存
   - name: action:更新
+  - name: scope:文書のストア
 test_files:
   - tests/unit/project_index/features/documents/test_parse_upkeep.py

@@ -1,10 +1,11 @@
 id: MOD-262
-title: 索引のサーバー / 起動 / serve_logging.py
+title: serve_logging.py
 lead: '`project-index serve` のログの出力先（標準エラーと `{状態の配置先}/project-index.log`）の設定と後片付けを受け持ち、起動の serve_logging.py を修正するときに参照する。'
 tags:
   - name: topic:ログ
     main: true
   - name: topic:サーバー
+  - name: scope:起動
 constants:
   - name: LOG_FILE
     title: ログのファイル名

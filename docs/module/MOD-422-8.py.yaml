@@ -1,6 +1,6 @@
 id: MOD-422-8
 visibility: internal
-title: 索引のサーバー / 文書のストア / file_contents.py
+title: file_contents.py
 lead: 作業ツリーのファイルか commit の blob の、内容の SHA と内容の取得を受け持ち、文書のストアの file_contents.py を修正する際に参照する。
 classes:
   - name: FileContents
@@ -403,5 +403,6 @@ tags:
   - name: action:読み込み
   - name: action:取得
   - name: topic:リビジョン
+  - name: scope:文書のストア
 test_files:
   - tests/unit/project_index/features/documents/test_file_contents.py

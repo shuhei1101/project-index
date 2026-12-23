@@ -1,5 +1,5 @@
 id: MOD-356-3
-title: 索引のサーバー / 文書のストア / revision_cache.py
+title: revision_cache.py
 lead: '`ref` を持つ読む場所の commit のファイルの一覧と、ファイルごとの読み込みの結果のキャッシュを受け持ち、文書のストアの revision_cache.py を修正するときに参照する。'
 classes:
   - name: RevisionCache
@@ -268,6 +268,7 @@ tags:
   - name: topic:リビジョン
   - name: tool:git
   - name: action:読み込み
+  - name: scope:文書のストア
 data_models:
   - name: CachedRevisionFile
     title: リビジョンのファイルの結果

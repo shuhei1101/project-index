@@ -1,5 +1,5 @@
 id: MOD-356-34
-title: 索引のサーバー / 共通 / commit_errors.py
+title: commit_errors.py
 lead: 直コミットのエラーの階層を受け持ち、共通の commit_errors.py を修正するときに参照する。
 classes:
   - name: DirectCommitNotConfiguredError
@@ -144,3 +144,4 @@ tags:
     main: true
   - name: topic:直コミット
   - name: topic:ユーティリティ
+  - name: scope:共通

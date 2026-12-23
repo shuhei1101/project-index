@@ -1,6 +1,6 @@
 id: MOD-422-9
 visibility: internal
-title: 索引のサーバー / 検索 / narrow.py
+title: narrow.py
 lead: 保存した照合用の文字列で、条件に該当しうる文書の候補を絞り込む処理を受け持ち、検索の narrow.py を修正する際に参照する。
 functions:
   - name: narrow_documents
@@ -98,5 +98,6 @@ tags:
     main: true
   - name: action:検索
   - name: topic:文字列
+  - name: scope:検索
 test_files:
   - tests/unit/project_index/features/search/test_narrow.py

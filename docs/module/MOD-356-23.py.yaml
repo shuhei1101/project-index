@@ -1,5 +1,5 @@
 id: MOD-356-23
-title: 索引のサーバー / 権限と作業場所 / workplace.py
+title: workplace.py
 lead: 作業場所からの使用できる配信元と権限を受け持ち、権限と作業場所の workplace.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/access/test_workplace.py
@@ -544,6 +544,7 @@ tags:
   - name: topic:スコープ
   - name: topic:worktree
   - name: topic:配信元
+  - name: scope:権限と作業場所
 refs:
   - to: IF-2
     type: requires

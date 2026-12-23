@@ -1,6 +1,6 @@
 id: MOD-422-7
 visibility: internal
-title: 索引のサーバー / 文書のストア / parse_reader.py
+title: parse_reader.py
 lead: ファイルの並びを、保持している解析結果・保存した解析結果・ファイルの解析の順で文書にする処理と、読み込みの記録を受け持ち、文書のストアの parse_reader.py を修正する際に参照する。
 diagrams:
   - name: 全体
@@ -329,5 +329,6 @@ tags:
   - name: action:読み込み
   - name: topic:ログ
   - name: action:記録
+  - name: scope:文書のストア
 test_files:
   - tests/unit/project_index/features/documents/test_parse_reader.py

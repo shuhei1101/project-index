@@ -1,5 +1,5 @@
 id: MOD-356-28
-title: 索引のサーバー / 書き込み / commit_plan.py
+title: commit_plan.py
 lead: 直コミットの書き込む先の決定と、書き込む前の変更の確認を受け持ち、書き込みの commit_plan.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/write/test_commit_plan.py
@@ -274,3 +274,4 @@ tags:
     main: true
   - name: action:書き込み
   - name: tool:git
+  - name: scope:書き込み

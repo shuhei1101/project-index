@@ -1,5 +1,5 @@
 id: MOD-356-8
-title: 索引のサーバー / 文書のストア / schema_cache.py
+title: schema_cache.py
 lead: 種類のスキーマのキャッシュを受け持ち、文書のストアの schema_cache.py を修正するときに参照する。
 classes:
   - name: SchemaCache
@@ -213,3 +213,4 @@ tags:
   - name: topic:文書
   - name: topic:データストア
   - name: topic:スキーマ
+  - name: scope:文書のストア

@@ -1,5 +1,5 @@
 id: MOD-356-15
-title: 索引のサーバー / 配信元 / script_check.py
+title: script_check.py
 lead: 配信元のスクリプトのファイルの確認を受け持ち、配信元の script_check.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/sources/test_script_check.py
@@ -102,7 +102,7 @@ functions:
       description: 確かめられなかった行の違反
     process: |-
       1. 行のコマンドの引数のうち、`-` で始まるものと絶対パスを除き、`repo` からのパスにする
-      2. パスごとに [1 つのパスの項目](id:MOD-31#functions[file_entry]) で commit にあるかを調べる。シンボリックリンクは、リンク先のパスを同じ commit で調べる。`GitError` は無いものとする
+      2. パスごとに [1 つのパスの項目](id:MOD-31#functions[file_entry]) で commit にあるかを調べる。シンボリックリンクは、リンク先のパスを同じ commit で調べる。`GitError` は無いものとする。ただし `temporary` が `True` の場合はそのまま送出する
       3. 一時フォルダに、あったファイルを空のファイル、フォルダを空のフォルダとして作り、『スクリプトの確かめ』をその中の配信元の直下で呼んで、結果を返却する（内容は使用しないため取り出さない。`git archive` を起動しない）
     unit_tests:
       - name: test_check_scripts_at
@@ -117,6 +117,12 @@ functions:
         condition: '`scripts/a.py` を指すシンボリックリンクと、無いファイルを指すシンボリックリンクを commit する'
         mock: なし（一時フォルダで `git init`）
         expected: 無いファイルを指すリンクの行のみが違反
+      - name: test_check_scripts_at_when_temporary
+        case: 異常
+        summary: 時間切れをスクリプトが無い違反にしない
+        condition: commit にあるスクリプトを指す行
+        mock: 1 つのパスの項目（`timed_out=True` の `GitError` を送出する偽物）
+        expected: 違反を返却せずに `GitError` を送出する
 notes:
   配置: 設定の検証のうち、スクリプトのファイルの有無だけを持つため
   再利用と新規作成の判定: |-
@@ -131,6 +137,7 @@ tags:
     main: true
   - name: topic:スクリプト
   - name: action:検証
+  - name: scope:配信元
 refs:
   - to: IF-15
     type: requires

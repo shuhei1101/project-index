@@ -1,5 +1,5 @@
 id: MOD-179
-title: 索引のサーバー / 書き込み / secrets.py
+title: secrets.py
 lead: 直コミットで書き込む値の秘密の値の照合を受け持ち、書き込みの secrets.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -157,3 +157,4 @@ tags:
   - name: topic:秘密
     main: true
   - name: action:検査
+  - name: scope:書き込み

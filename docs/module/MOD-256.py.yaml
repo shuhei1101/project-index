@@ -1,11 +1,12 @@
 id: MOD-256
-title: 索引のサーバー / 書き込み / commit_target.py
+title: commit_target.py
 lead: 直コミットの配信元と計画・書く場所・排他・期限を受け持ち、書き込みの commit_target.py を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
   - name: action:コミット
+  - name: scope:書き込み
 test_files:
   - tests/unit/project_index/features/write/test_commit_target.py
 constants:

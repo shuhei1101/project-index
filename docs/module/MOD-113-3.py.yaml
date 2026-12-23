@@ -1,5 +1,5 @@
 id: MOD-113-3
-title: 索引のサーバー / 本文のリンク / service.py
+title: service.py
 lead: 本文のリンクとパスの取り出しと、実在するファイルへの解決・1 行の JSON への変換を受け持ち、本文のリンクの service.py を修正するときに参照する。
 constants:
   - name: TARGET_SUFFIXES
@@ -444,6 +444,7 @@ tags:
   - name: topic:関連
     main: true
   - name: topic:リンク
+  - name: scope:本文のリンク
 test_files:
   - tests/unit/project_index/features/links/test_service.py
 visibility: internal

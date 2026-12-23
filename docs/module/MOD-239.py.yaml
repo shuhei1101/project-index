@@ -1,5 +1,5 @@
 id: MOD-239
-title: 索引のサーバー / 書き込み / source_config.py
+title: source_config.py
 lead: 書き込みの API が配信元の設定（`project-index.yaml`）を直コミットで書き換えるときの許可・原本の取得・書き換えられないキー・検査を受け持ち、書き込みの source_config.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -338,3 +338,4 @@ tags:
   - name: action:書き込み
   - name: action:検証
   - name: tool:ruamel.yaml
+  - name: scope:書き込み

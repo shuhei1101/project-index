@@ -1,10 +1,11 @@
 id: MOD-246
-title: 索引のサーバー / 書き込み / owners.py
+title: owners.py
 lead: ファイルを持つ文書と、配信元の文書でないファイルの判定を受け持ち、書き込みの owners.py を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: action:書き込み
+  - name: scope:書き込み
 functions:
   - name: file_owner
     title: ファイルを持つ文書

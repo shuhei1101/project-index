@@ -1,5 +1,5 @@
 id: MOD-31
-title: 索引のサーバー / 履歴 / query.py
+title: query.py
 lead: git によるリビジョンの解決・一覧・変わったファイル・ファイルの日時・ワークツリーの一覧を受け持ち、履歴の query.py を修正するときに参照する。
 tags:
   - name: topic:履歴
@@ -7,6 +7,7 @@ tags:
   - name: topic:リビジョン
   - name: tool:git
   - name: action:取得
+  - name: scope:履歴
 test_files:
   - tests/unit/project_index/features/history/test_query.py
 diagrams:
@@ -121,7 +122,7 @@ functions:
       1. `ref` が ISO 8601 の日付か日時（`datetime.fromisoformat` で解析できる。タイムゾーンが無ければ端末のタイムゾーン、日付だけならその日の終わり）の場合、`rev-list -1 --before={日時} {date_base}` でその時点の最後の commit にする
          - 空の場合（それより前に commit が無い）、`RefNotFoundError` を送る
       2. それ以外は `rev-parse --verify --quiet {ref}^{commit}` で解く
-         - `GitError` の場合、`RefNotFoundError` を送る
+         - `GitError` の場合、`RefNotFoundError` を送る。ただし `temporary` が `True` の場合（手順 1 の呼び出しを含む）は、無いリビジョンと区別するためそのまま送出する
       3. commit の日時を、(`repo_root`, commit) ごとに保持した日時（`functools.lru_cache(maxsize=COMMIT_DATE_KEEP)` の内部の関数）から引く。無ければ `show -s --format=%cI {commit}` で引いて保持する。`ResolvedRef` を返す（commit の日時は変わらないので、同じ commit は要求ごとに git を 1 回だけ呼ぶ）
     exceptions:
       - name: RefNotFoundError
@@ -161,6 +162,12 @@ functions:
         condition: '`main` に commit 1 つの一時リポジトリで、`main` を 2 回解く'
         mock: git の実行（本物を包んで引数を記録する）
         expected: 2 回とも同じ `commit` と `date` で、`show` の呼び出しは 1 回だけ、`rev-parse` は 2 回
+      - name: test_resolve_ref_when_temporary
+        case: 異常
+        summary: 時間切れを無いリビジョンにしない
+        condition: ブランチ `main` と、日付の `2026-10-03`
+        mock: gitの実行（`timed_out=True` の `GitError` を送出する偽物）
+        expected: どちらも `RefNotFoundError` ではなく `GitError` を送出する
   - name: list_refs
     title: リビジョンの一覧
     kind: 関数
@@ -431,7 +438,7 @@ functions:
       description: ファイルの中身。その commit に無ければ `None`
     process: |-
       1. `show {commit}:{path}` を `binary=True` で呼び、UTF-8 で読んで返す
-         - `GitError` の場合、`None` を返す
+         - `GitError` の場合、`None` を返す。ただし `temporary` が `True` の場合は、無いファイルと区別するためそのまま送出する
     unit_tests:
       - name: test_read_file_at
         case: 正常
@@ -445,6 +452,12 @@ functions:
         condition: 後で追加したファイルを最初の commit で
         mock: なし
         expected: '`None`'
+      - name: test_read_file_at_when_temporary
+        case: 異常
+        summary: 時間切れを無いファイルにしない
+        condition: commit にあるファイル
+        mock: gitの実行（`timed_out=True` の `GitError` を送出する偽物）
+        expected: '`GitError` を送出する'
   - name: export_paths_at
     title: リビジョンのフォルダの取り出し
     kind: 関数

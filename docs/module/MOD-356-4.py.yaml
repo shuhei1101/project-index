@@ -1,5 +1,5 @@
 id: MOD-356-4
-title: 索引のサーバー / 文書のストア / file_cache.py
+title: file_cache.py
 lead: '`ref` の無い読む場所のファイルごとの読み込みの結果のキャッシュを受け持ち、文書のストアの file_cache.py を修正するときに参照する。'
 classes:
   - name: FileCache
@@ -247,6 +247,7 @@ tags:
   - name: topic:文書
   - name: topic:データストア
   - name: action:読み込み
+  - name: scope:文書のストア
 data_models:
   - name: CachedFile
     title: ファイルの結果

@@ -1,5 +1,5 @@
 id: MOD-249
-title: 索引のサーバー / 書き込み / op_update.py
+title: op_update.py
 lead: '`update`・`replace` の操作の適用を受け持ち、書き込みの op_update.py を修正するときに参照する。'
 tags:
   - name: topic:文書
@@ -8,6 +8,7 @@ tags:
   - name: action:置換
   - name: topic:yaml
   - name: topic:本文
+  - name: scope:書き込み
 functions:
   - name: apply_update
     title: 部分更新・置き換えの適用

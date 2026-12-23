@@ -1,5 +1,5 @@
 id: MOD-356-35
-title: 索引のサーバー / 変更 / sides.py
+title: sides.py
 lead: 比べる前と後の文書と語の増減の組み立てを受け持ち、変更の sides.py を修正するときに参照する。
 data_models:
   - name: Sides
@@ -129,6 +129,7 @@ tags:
     main: true
   - name: action:比較
   - name: topic:文書
+  - name: scope:変更
 refs:
   - to: IF-4
     type: requires

@@ -1,5 +1,5 @@
 id: MOD-405-2
-title: 索引のサーバー / 文書のストア / cache_budget.py
+title: cache_budget.py
 lead: 文書のキャッシュのメモリの上限の判定・最も前に使用した単位からの破棄・OS に返却されないメモリによる上限の補正を受け持ち、文書のストアの cache_budget.py を修正する際に参照する。
 tags:
   - name: topic:キャッシュ
@@ -8,6 +8,7 @@ tags:
   - name: topic:文書
   - name: topic:データストア
   - name: action:削除
+  - name: scope:文書のストア
 test_files:
   - tests/unit/project_index/features/documents/test_cache_budget.py
 function_types:

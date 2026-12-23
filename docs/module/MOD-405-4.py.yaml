@@ -1,5 +1,5 @@
 id: MOD-405-4
-title: 索引のサーバー / 文書のストア / document_caches.py
+title: document_caches.py
 lead: 文書のストアの全てのキャッシュを 1 つにまとめ、台帳と上限につなぐ処理・単位の破棄・内訳の集計を受け持ち、文書のストアの document_caches.py を修正する際に参照する。
 tags:
   - name: topic:キャッシュ
@@ -7,6 +7,7 @@ tags:
   - name: topic:メモリ
   - name: topic:文書
   - name: topic:データストア
+  - name: scope:文書のストア
 test_files:
   - tests/unit/project_index/features/documents/test_document_caches.py
 diagrams:

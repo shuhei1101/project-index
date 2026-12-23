@@ -1,5 +1,5 @@
 id: MOD-268
-title: 索引のサーバー / 管理 / nav_operations.py
+title: nav_operations.py
 lead: '`write_nav` の操作 1 件を、`nav` の複製のタブと group に適用する処理を受け持ち、管理の nav_operations.py を修正するときに参照する。'
 constants:
   - name: NAV_ITEM_SEPARATOR
@@ -54,6 +54,7 @@ tags:
     main: true
   - name: action:管理
   - name: topic:nav
+  - name: scope:管理
 notes:
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->

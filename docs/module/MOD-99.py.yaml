@@ -1,11 +1,12 @@
 id: MOD-99
-title: 索引のサーバー / 共通 / files.py
+title: files.py
 lead: 一時ファイルからのファイルの置き換えと、ファイルの変更を判定する値の取得を受け持ち、共通の files.py を修正するときに参照する。
 tags:
   - name: topic:ユーティリティ
     main: true
   - name: topic:ファイル
   - name: action:置換
+  - name: scope:共通
 test_files:
   - tests/unit/project_index/shared/test_files.py
 functions:

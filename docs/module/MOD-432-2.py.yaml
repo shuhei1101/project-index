@@ -1,6 +1,6 @@
 id: MOD-432-2
 visibility: internal
-title: 変換のスクリプト / flowchart_markdown.py
+title: flowchart_markdown.py
 lead: 判定フローチャートの YAML 1 件を図と注記を持つ Markdown にするスクリプトを受け持ち、判定フローチャートの表示を修正するときに参照する。
 test_files:
   - tests/unit/scripts/test_flowchart_markdown.py
@@ -159,3 +159,4 @@ tags:
   - name: topic:markdown
   - name: tool:mdmark
   - name: action:変換
+  - name: scope:変換のスクリプト

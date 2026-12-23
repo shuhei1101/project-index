@@ -1,4 +1,4 @@
-title: 索引のサーバー / 配信元 / scripts.py
+title: scripts.py
 lead: 配信元のスクリプトを `config_commit` のリビジョンから取り出して動かす処理と、スクリプトのフォルダの状態のハッシュを受け持ち、配信元の scripts.py を修正するときに参照する。
 visibility: internal
 test_files:
@@ -289,4 +289,5 @@ tags:
   - name: topic:スクリプト
     main: true
   - name: action:実行
+  - name: scope:配信元
 id: MOD-352-2

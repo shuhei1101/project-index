@@ -1,5 +1,5 @@
 id: MOD-419-1
-title: 索引のサーバー / 書き込み / record_appends.py
+title: record_appends.py
 lead: '`records` の配列へ追加する要素を操作の間で保持し、ファイル全体の内容へ 1 回でまとめる処理を受け持ち、書き込みの record_appends.py を修正するときに参照する。'
 visibility: internal
 test_files:
@@ -303,3 +303,4 @@ tags:
   - name: action:追加
   - name: topic:性能
   - name: tool:ruamel.yaml
+  - name: scope:書き込み

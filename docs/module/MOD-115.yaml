@@ -1,5 +1,5 @@
 id: MOD-115
-title: 索引のサーバー / 検査
+title: 検査
 lead: |-
   文書を種類のスキーマ・`ids.format`・`related.types`・`validators[]` で検査し、違反を返却する検査の分類のファイルの並びと決まりを定め、この分類のファイルを追加・移動するときに参照する。
 tags:
@@ -7,6 +7,7 @@ tags:
     main: true
   - name: topic:スキーマ
   - name: tool:jsonschema
+  - name: scope:検査
 diagrams:
   - name: 全体
     diagram: |-

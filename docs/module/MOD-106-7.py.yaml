@@ -1,5 +1,5 @@
 id: MOD-106-7
-title: 索引のサーバー / 確認の時点 / types.py
+title: types.py
 lead: 確認の時点の記録・起点・変わったファイルの一覧と管理用の YAML が無い例外の型を受け持ち、確認の時点の types.py を修正するときに参照する。
 enums:
   - name: BaseKind
@@ -144,4 +144,5 @@ tags:
   - name: topic:確認の時点
     main: true
   - name: topic:型ヒント
+  - name: scope:確認の時点
 visibility: internal

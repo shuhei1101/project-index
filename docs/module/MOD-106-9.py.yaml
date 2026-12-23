@@ -1,5 +1,5 @@
 id: MOD-106-9
-title: 索引のサーバー / 確認の時点 / record.py
+title: record.py
 lead: 管理用の YAML の `checkpoint` への確認の時点の書き込みを受け持ち、確認の時点の record.py を修正するときに参照する。
 functions:
   - name: record_checkpoint
@@ -100,6 +100,7 @@ tags:
     main: true
   - name: action:記録
   - name: tool:ruamel.yaml
+  - name: scope:確認の時点
 test_files:
   - tests/unit/project_index/features/checkpoint/test_record.py
 visibility: internal

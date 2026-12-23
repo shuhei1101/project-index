@@ -1,5 +1,5 @@
 id: MOD-431-1
-title: 索引のサーバー / 配信元 / path_matcher.py
+title: path_matcher.py
 lead: 文書の行の `paths`・`exclude` をコンパイル済みの正規表現にして、ファイルのパスと照合する処理を受け持ち、配信元の path_matcher.py を修正する際に参照する。
 visibility: internal
 diagrams:
@@ -242,6 +242,7 @@ tags:
   - name: topic:性能
   - name: topic:正規表現
   - name: action:照合
+  - name: scope:配信元
 notes:
   配置: 型を持つ types.py から、照合の処理とその結果の保持を分けるため
   照合の結果を保持しない理由: パスごとの照合の結果は保持しない。ai-monitor の 18,171 ファイル × 48 行の照合の CPU 時間は、コンパイルを含めて 0.1 秒未満で、ワークツリーの間で共有して短縮できる時間が、大きさの上限と排他の追加に見合わない

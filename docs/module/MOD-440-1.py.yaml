@@ -1,0 +1,151 @@
+id: MOD-440-1
+visibility: internal
+title: temporary.py
+lead: git の時間切れなどの一時的な失敗を設定の違反と区別する型と、理由の文面の組み立てを受け持ち、一時的な失敗の扱いを修正するときに参照する。
+test_files:
+  - tests/unit/project_index/features/sources/test_temporary.py
+data_models:
+  - name: TemporaryViolation
+    title: 一時的な失敗の違反
+    container: project_index/features/sources/temporary.py
+    usecase: 共通
+    role: 値オブジェクト
+    summary: 再試行で解消し得る失敗を表す `Violation` の派生
+    description: '`dataclass(frozen=True, slots=True, kw_only=True)`。フィールドは追加しない。型のみで設定の違反と区別し、応答に変換した値は `Violation` と同じになる。'
+    inherits: Violation
+functions:
+  - name: temporary_violation
+    title: 一時的な失敗の違反の作成
+    kind: 関数
+    container: project_index/features/sources/temporary.py
+    usecase: 共通
+    role: 変換
+    summary: 一時的な git の失敗から、キーのパスと理由を持つ違反を作る
+    scope: public
+    thread_safe: true
+    args:
+      - name: path
+        title: キーのパス
+        type: str
+        required: true
+        passing: positional
+        description: '`sources[{番号}]`・`documents[{番号}].schema`・`config[0]`'
+      - name: error
+        title: git の失敗
+        type: GitError
+        required: true
+        passing: positional
+        description: '`temporary` が `True` の例外'
+    returns:
+      type: TemporaryViolation
+      description: '`rule` が `一時的な理由で読み込みに失敗しました（{error の本文}）`、`fix` が空の違反'
+    process: 1. `rule` に `一時的な理由で読み込みに失敗しました（{error}）` を入れた `TemporaryViolation` を返却する。`error` の本文は git の引数と上限の秒数を持つ
+    unit_tests:
+      - name: test_temporary_violation
+        case: 正常
+        summary: git の引数と上限の秒数を理由に含める
+        condition: 引数が `["rev-parse", "--show-toplevel"]`、標準エラーが `8 秒を超えたため止めました` の時間切れの `GitError`
+        mock: なし
+        expected: '`rule` が `一時的な理由で読み込みに失敗しました（git rev-parse --show-toplevel: 8 秒を超えたため止めました）`、`fix` が空'
+  - name: with_note
+    title: 一時的な失敗の案内の追加
+    kind: 関数
+    container: project_index/features/sources/temporary.py
+    usecase: 共通
+    role: 変換
+    summary: 一時的な失敗の違反のみに、次に起きることの案内を追加する
+    scope: public
+    thread_safe: true
+    args:
+      - name: violation
+        title: 違反
+        type: Violation
+        required: true
+        passing: positional
+        description: 設定の違反か一時的な失敗の違反
+      - name: note
+        title: 案内
+        type: str
+        required: true
+        passing: positional
+        description: '`RETRY_NOTE`・`RECHECK_NOTE`・`REREAD_NOTE` のどれか'
+    returns:
+      type: Violation
+      description: '`TemporaryViolation` は `rule` の末尾に `。{note}` を追加した違反、それ以外は同じオブジェクト'
+    process: |-
+      1. `TemporaryViolation` でない場合、そのまま返却する
+      2. `rule` の末尾に `。{note}` を追加した `TemporaryViolation` を返却する
+    unit_tests:
+      - name: test_with_note
+        case: 正常
+        summary: 一時的な失敗のみに案内を追加する
+        condition: 一時的な失敗の違反と設定の違反に `RETRY_NOTE` を指定する
+        mock: なし
+        expected: 一時的な失敗は `rule` の末尾が `。自動で再試行します` で型が `TemporaryViolation` のまま。設定の違反は同じオブジェクト
+  - name: temporary_reason
+    title: 一時的な失敗の理由
+    kind: 関数
+    container: project_index/features/sources/temporary.py
+    usecase: 共通
+    role: 変換
+    summary: 違反の並びから、最初の一時的な失敗の理由を取り出す
+    scope: public
+    thread_safe: true
+    args:
+      - name: violations
+        title: 違反の並び
+        type: Iterable[Violation]
+        required: true
+        passing: positional
+        description: 1 回の読み込みで見つかった違反
+    returns:
+      type: str | None
+      description: '最初の `TemporaryViolation` の `{path}: {rule}`。無ければ `None`'
+    process: '1. `TemporaryViolation` を先頭から探し、`{path}: {rule}` を返却する。無ければ `None` を返却する'
+    unit_tests:
+      - name: test_temporary_reason
+        case: 正常
+        summary: 最初の一時的な失敗を理由にする
+        condition: 設定の違反・一時的な失敗の違反 2 件の並びと、設定の違反のみの並び
+        mock: なし
+        expected: '前者は 1 件目の一時的な失敗の `{path}: {rule}`、後者は `None`'
+constants:
+  - name: RETRY_NOTE
+    title: 自動の再試行の案内
+    container: project_index/features/sources/temporary.py
+    usecase: 起動
+    summary: 配信元の一覧が再試行する読み込みの理由に追加する文面
+    value: 自動で再試行します
+  - name: RECHECK_NOTE
+    title: 再度の検査の案内
+    container: project_index/features/sources/temporary.py
+    usecase: 共通
+    summary: '`check_project`・`try_convert` の理由に追加する文面。結果を配信に反映せず、自動では再試行しない'
+    value: もう一度検査してください
+  - name: REREAD_NOTE
+    title: 次の要求での再読み込みの案内
+    container: project_index/features/sources/temporary.py
+    usecase: 共通
+    summary: 作業場所の配信元の理由に追加する文面。結果をキャッシュしないため、次の要求が再度読み込む
+    value: 次の要求で再度読み込みます
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `TemporaryViolation` | 一時的・再試行・transient・timed_out・違反 | 共通の errors.py の `Violation`・[gitの失敗](id:MOD-86#classes[GitError]) の `timed_out`・解析結果の保存先の `SaveResult`（ロックの待ちの結果） | 既存を継承する。`Violation` にフィールドを追加すると、`asdict` で変換する応答の値が変わるため、型のみで区別する |
+    | `temporary_violation`・`with_note`・`temporary_reason` | 理由・違反の作成・案内 | [重なる行の状態](id:MOD-352-7#functions[duplicate_status])（ID の重なり専用） | 別に新規作成する。3 か所（配信元の読み込み・文書の行の検証・`check_project`）で同じ文面を使用する |
+refs:
+  - to: IF-8
+    type: requires
+    when: 一時的な失敗の理由の文面を変えるときに、制約「一時的な失敗の理由」と合わせる。
+  - to: IF-12
+    type: requires
+    when: '`check_project` の理由の文面を変えるときに、制約「一時的な失敗」と合わせる。'
+tags:
+  - name: topic:配信元
+    main: true
+  - name: action:読み込み
+  - name: action:再試行
+  - name: topic:エラー
+  - name: tool:git
+  - name: scope:配信元
