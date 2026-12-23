@@ -267,6 +267,36 @@ flows:
       - 追加の後の `search_docs` が、追加の前と同じ y の文書を返却する
       - extra の文書を `search_docs` が返却する
     test: test_normal_when_other_worktree_loaded
+  - name: 正常系（再試行中の配信元がある）
+    summary: 1 行の追加の際に、値が変わっていない再試行中の行も再度読み込む
+    setup:
+      - name: Mock
+        description: git の呼び出し（`run_git`）を、起動時のみ、sample のスキーマの参照先のフォルダでの呼び出しに時間切れの例外を送出するものに差し替える。再試行の間隔は、テスト中に再試行が始まらない値にする
+      - name: 端末の設定
+        description: スキーマの参照の時間切れで `documents[1]`（種類 `specs`）を除外して配信中の sample と、失敗していない notes の 2 行
+      - name: 入力
+        description: 取得した `version` を `expectedVersion` にした extra の行
+    flow: |-
+      <!-- map: {"title": "正常系（再試行中の配信元がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as POST /settings/sources
+        participant F as settings.yaml
+
+        C->>E: expectedVersion, extra の行
+        E->>F: sources の末尾に追加する
+        E->>E: extra と、再試行中の sample を読み込む（notes は読み込まない）
+        E-->>C: 201 added
+      ```
+
+      <!-- /map -->
+    expected:
+      - '応答の後の `search_docs(source: sample)` が `specs` の文書を返却し、`status` の sample に `excluded_rows` と `retry_reason` のキーが無い'
+      - extra の文書を `search_docs` が返却する
+      - notes の配信元を再度読み込まない（`load_source` の対象が sample と extra のみ）
+    test: test_normal_when_other_source_waiting_retry
 lead: 端末の設定へ配信元の行を 1 行追加する端末の設定の API の入出力を定め、配信元の 1 行の追加を修正するときに参照する。
 tags:
   - name: topic:設定
@@ -362,7 +392,7 @@ constraints:
   - item: 内容のバージョンの照合
     constraint: '排他ロックを取った後に `settings.yaml` の内容のバージョンと照合し、同じ id の行の確認より前に断る。フローの `expectedVersion` は、直前に `GET /settings/sources` で取得した `version`'
   - item: 再読み込みの範囲
-    constraint: 追加した行の配信元だけを読み込み、ほかの配信元は再読み込みしない。ほかの配信元の読み込み済みの文書・スキーマ・検査と変換の結果も破棄しない
+    constraint: 追加した行の配信元だけを読み込み、ほかの配信元は再読み込みしない（再試行中の配信元は、[起動](id:IF-15) の制約「再試行中の契機」のとおり再度読み込む）。ほかの配信元の読み込み済みの文書・スキーマ・検査と変換の結果も破棄しない
   - item: 衝突したときのスクリプト
     constraint: 送信した行に `direct_commit.on_conflict` があれば、`source.direct_commit.on_conflict` を送信できないキーとして 422 で断り、ファイルを書き換えない
 test_file: tests/integration/server/test_add_settings_source.py

@@ -1710,6 +1710,176 @@ flows:
       - '`status` が sample を配信中と返却する'
       - '`status` が、broken のスクリプトが無いことを、変更前と同じ違反のパスと理由で返却する'
     test: test_normal_when_scripts_checked_without_archive
+  - name: 正常系（一時的に読み込みに失敗した配信元が自動で配信に戻る）
+    summary: git の時間切れで読み込めなかった配信元を、`reload` なしで配信に戻す
+    setup:
+      - name: Mock
+        description: git の呼び出し（`run_git`）を、合図を出すまで、sample のフォルダでの指定した呼び出しのみ時間切れの例外を送出するものに差し替える。再試行の間隔は短い値に差し替える
+        notes: '合図は `threading.Event`。時間切れにする呼び出しをパラメータにする: リポジトリの直下（全ての呼び出し）・リポジトリの直下（`default_ref` の設定を読み込む呼び出しのみ）・`default_ref` の commit・設定のファイルの内容・スクリプトの有無'
+      - name: 配信元
+        description: git リポジトリの sample と notes の 2 行。sample は `validators` のスクリプトを 1 つ持つ
+        notes: 'sample の `default_ref` の設定は種類 `kind_a` を持ち、ディスクの設定は持たない。`storage` を省いた行と `storage.type: git` の行の両方で確認する'
+    flow: |-
+      <!-- map: {"title": "正常系（一時的に読み込みに失敗した配信元が自動で配信に戻る）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+        participant G as git
+
+        S->>G: sample を読み込む
+        G-->>S: 時間切れ
+        S->>S: sample を再試行の対象にし、notes を配信する
+        C->>S: search_docs（source: sample）
+        S-->>C: SourceNotServedError
+        C->>S: 合図を出す
+        S->>G: 間隔を空けて sample を再度読み込む
+        S->>S: sample を配信し、裏で検査と書き出しを始める
+        C->>S: search_docs（source: sample）
+        S-->>C: sample の文書
+      ```
+
+      <!-- /map -->
+    expected:
+      - '合図の前の `search_docs(source: sample)` が待ち続けずに `SourceNotServedError` を返却し、メッセージに時間切れと、自動で再試行することが含まれる'
+      - '合図の前の `search_docs(source: notes)` が文書を返却し、`status` の `loading` が `false` になる'
+      - 合図の後、`reload` を呼ばずに `status` の sample が `serving` になる
+      - '合図の後の `describe(source: sample)` の種類に、`default_ref` の設定のみが持つ `kind_a` がある（Git の配信元として、`default_ref` の設定で組み立てる）'
+      - '合図の後に `default_ref` へ種類を追加する commit をすると、次の `describe(source: sample)` に反映される'
+      - 合図の後の裏の検査が済むと、sample の `sync` に件数がある
+    test: test_normal_when_source_recovered_after_git_timeout
+  - name: 正常系（スキーマの参照の時間切れで除外した行が自動で配信に戻る）
+    summary: 参照先の git の時間切れで除外した行を、`reload` なしで配信に戻す
+    setup:
+      - name: Mock
+        description: git の呼び出し（`run_git`）を、合図を出すまで、shared のフォルダでの呼び出しのみ時間切れの例外を送出し、呼び出しの回数を数えるものに差し替える。再試行の間隔は短い値に差し替える
+        notes: 合図は `threading.Event`
+      - name: 配信元
+        description: '`documents[0]`（種類 `rules`）は自分のスキーマ、`documents[1]`（種類 `specs`）と `documents[2]`（種類 `notes`）は shared のスキーマを参照する sample。shared の行は無効にする'
+    flow: |-
+      <!-- map: {"title": "正常系（スキーマの参照の時間切れで除外した行が自動で配信に戻る）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+        participant G as git（shared）
+
+        S->>G: documents[1] のスキーマを読み込む
+        G-->>S: 時間切れ
+        S->>S: documents[1]・documents[2] を除外して sample を配信し、再試行の対象にする
+        C->>S: search_docs（kind: rules）
+        S-->>C: rules の文書
+        C->>S: 合図を出す
+        S->>G: 間隔を空けて sample を再度読み込む
+        S->>S: 全ての行を持つ sample に差し替える
+        C->>S: search_docs（kind: specs）
+        S-->>C: specs の文書
+      ```
+
+      <!-- /map -->
+    expected:
+      - 合図の前の `search_docs` が `rules` の文書を返却する
+      - 起動時の読み込みで、shared のフォルダでの git の呼び出しが 1 回のみ（`documents[2]` は呼び出さずに同じ失敗にする）
+      - 合図の後、`reload` を呼ばずに `specs` と `notes` の文書を返却し、`status` の sample に `excluded_rows` のキーが無い
+    test: test_normal_when_excluded_row_recovered_after_schema_timeout
+  - name: 正常系（default_ref の組み立て直しが一時的に失敗する）
+    summary: 組み立て直しが時間切れになっても前の設定で配信を続け、要求を再試行で待たせない
+    setup:
+      - name: Mock
+        description: git の呼び出し（`run_git`）を、起動の後から合図を出すまで、ファイルの内容の取得のみ時間切れの例外を送出し、呼び出しの回数を数えるものに差し替える。再試行の間隔は、合図まで再試行が始まらない値にする
+        notes: 合図は `threading.Event`
+      - name: 配信元
+        description: 種類 `kind_a` を持つ sample を配信した後、`default_ref` に種類 `kind_b` を追加する commit をする
+    flow: |-
+      <!-- map: {"title": "正常系（default_ref の組み立て直しが一時的に失敗する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+        participant G as git
+
+        C->>S: describe（source: sample）
+        S->>G: 更新後の commit の設定を読み込む
+        G-->>S: 時間切れ
+        S-->>C: 前の設定の種類の一覧
+        C->>S: describe（source: sample）
+        S-->>C: 前の設定の種類の一覧（git を呼び出さない）
+        C->>S: 合図を出し、再試行を始めさせる
+        S->>G: sample を再度読み込む
+        C->>S: describe（source: sample）
+        S-->>C: kind_b を含む種類の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - 合図の前の 2 回の `describe` が `isError` を返却せず、種類の一覧が `kind_a` のみ
+      - 2 回目の `describe` で、sample の設定を読み込む git の呼び出しが増えない
+      - 合図の前の `status` の sample が `serving` のまま
+      - 合図の後、`reload` を呼ばずに `describe` の種類の一覧に `kind_a`・`kind_b` がある
+    test: test_normal_when_rebuild_fails_transiently
+  - name: 正常系（再試行の読み込みが設定の違反になる）
+    summary: 再試行の結果が設定の違反の場合は、違反の理由に差し替えて再試行を中止する
+    setup:
+      - name: Mock
+        description: git の呼び出し（`run_git`）を、1 回目の読み込みのみ時間切れの例外を送出するものに差し替え、配信元の読み込み（`load_source`）の回数を数える。再試行の間隔は短い値に差し替える
+      - name: 配信元
+        description: '`default_ref` の `project-index.yaml` の `documents[0]` に、必須のキー `paths` が無い broken の 1 行'
+    flow: |-
+      <!-- map: {"title": "正常系（再試行の読み込みが設定の違反になる）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+
+        S->>S: broken の読み込みが時間切れになる
+        S->>S: 間隔を空けて再度読み込み、設定の違反になる
+        S->>S: 違反の理由に差し替え、再試行を中止する
+        C->>S: status
+        S-->>C: not_served（documents[0].paths の違反）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`status` の broken が `not_served` で、`errors` が `documents[0].paths` の違反になり、`retry_reason` のキーが無い'
+      - 再試行の間隔の 3 倍の時間が過ぎても、`load_source` の回数が 2 のまま増えない
+    test: test_normal_when_retry_finds_violation
+  - name: 正常系（再試行の読み込み中に対象の行が変わる）
+    summary: 再試行の読み込み中に行が変更・無効化・削除された場合は、読み込んだ結果を破棄する
+    setup:
+      - name: Mock
+        description: 配信元の読み込み（`load_source`）を、1 回目は時間切れの例外を送出し、再試行の読み込みはテストが合図を出すまで止めてから変更前の設定の配信元を返却するものに差し替える。再試行の間隔は短い値に差し替える
+        notes: 合図は `threading.Event`
+      - name: 端末の設定
+        description: sample と notes の 2 行。再試行の読み込み中に、端末の設定の API で sample の行を書き換える
+        notes: '書き換えをパラメータにする: 1 行の削除・`enabled: false` への変更・`config` の変更'
+    flow: |-
+      <!-- map: {"title": "正常系（再試行の読み込み中に対象の行が変わる）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant S as project-index serve
+
+        S->>S: sample の読み込みが時間切れになる
+        S->>S: 再試行で sample の読み込みを始める（止まっている）
+        C->>S: 端末の設定の API で sample の行を書き換える
+        S-->>C: 書き換えの結果
+        C->>S: 合図を出す
+        S->>S: 行が変わっているため、読み込んだ結果を破棄する
+        C->>S: status
+        S-->>C: 書き換えた後の状態
+      ```
+
+      <!-- /map -->
+    expected:
+      - 端末の設定の API が、再試行の読み込みの終了を待たずに応答する
+      - 合図の後の `status` が書き換えた後の状態のままになる（削除は sample が無い・無効は `disabled`・`config` の変更は変更後の設定で `serving`）
+      - 合図の後も、変更前の設定の文書を `search_docs` が返却しない
+    test: test_normal_when_row_changed_during_retry
 lead: 端末の設定を読み、検証に合格した配信元を 1 プロセス・1 ポートで配信する `project-index serve` の入出力を定め、起動を修正するときに参照する。
 tags:
   - name: topic:サーバー
@@ -1721,12 +1891,14 @@ tags:
   - name: topic:メモリ
   - name: topic:キャッシュ
   - name: topic:ログ
+  - name: action:再試行
+  - name: topic:タイムアウト
 aliases:
   - 'project-index serve'
 identifier: serve
 permissions: なし
 idempotent: false
-side_effects: '`bind`:`port` で待ち受ける。`{state_dir}/snapshots` の上限を超えたリビジョンの書き出しを削除する。`{state_dir}/parse-store.sqlite3` を作成し、文書の解析結果の保存と、容量の上限を超えた解析結果の削除をする。検証の失敗と警告のログを、JSON Lines で標準エラーと `log_dir` の `project-index.log` に記載する'
+side_effects: '`bind`:`port` で待ち受ける。`{state_dir}/snapshots` の上限を超えたリビジョンの書き出しを削除する。`{state_dir}/parse-store.sqlite3` を作成し、文書の解析結果の保存と、容量の上限を超えた解析結果の削除をする。一時的に読み込みに失敗した配信元を、間隔を空けて再度読み込む。検証の失敗と警告のログを、JSON Lines で標準エラーと `log_dir` の `project-index.log` に記載する'
 callers:
   - SC-4#scenarios[正常シナリオ]
   - SC-4#scenarios[正常シナリオ（設定とスキーマを default_ref から読む）]
@@ -1749,6 +1921,9 @@ callers:
   - SC-4#scenarios[正常シナリオ（解析結果の保存先が破損している）]
   - SC-4#scenarios[正常シナリオ（解析結果の保存先が大きさの上限を超える）]
   - SC-4#scenarios[異常シナリオ（解析結果を保存できない）]
+  - SC-4#scenarios[正常シナリオ（一時的に読み込みに失敗した配信元が自動で配信に戻る）]
+  - SC-4#scenarios[正常シナリオ（稼働中の組み立て直しが一時的に失敗しても配信を続ける）]
+  - SC-4#scenarios[正常シナリオ（スキーマの参照の時間切れで除外した行が自動で配信に戻る）]
 exclusivity: 同じポートで待ち受けるプロセスは 1 つだけ（後からの起動はポート使用中で終わる）
 request:
   - name: PROJECT_INDEX_CONFIG
@@ -1825,7 +2000,7 @@ exceptions:
     notes: '標準エラーに `{ファイル}: {キーのパス}: {理由}` を全て出し、待ち受けずに終了コード 4 で終わる。代わりの文は持たない'
   - name: SourceNotServedError
     condition: ある行の読み込みが例外で止まった後に、その行の配信元を指す要求が届いた
-    notes: 起動は止めず、要求に返す。残りの行は読み込み続ける
+    notes: 起動は止めず、要求に返す。残りの行は読み込み続ける。一時的な失敗の場合は、メッセージに自動で再試行することを含める
 constraints:
   - item: 待ち受けのアドレス
     constraint: '`127.0.0.1`'
@@ -1844,7 +2019,7 @@ constraints:
     constraint: 管理用の YAML のフォルダの配下（下のフォルダを含む）のファイルから、管理用の YAML 自身と `SKIP_DIRS` を除いたもの
     notes: 件数は配信元を受け取って求める関数で求め、配信元の状態には持たない。再読み込みのときも同じ関数で求め直す
   - item: 設定・スキーマ・スクリプトの読み元
-    constraint: 'Git の配信元は、ディスクの `project-index.yaml` から `default_ref` だけを読み（ディスクに無いか読めないときは既定の `develop`）、`project-index.yaml`・`documents[].schema` のスキーマ・`validators`・`converters` のスクリプトを `default_ref` から読む（`generators` は書き込み先のワークツリーのスクリプトで動く）。要求ごとに `default_ref` の commit を確かめ、変わっていれば配信元を組み立て直す。Git でない配信元と、端末の設定の行が `storage.type: disk` の配信元は、ディスクの設定・スキーマ・スクリプトを読み、`default_ref`・リポジトリの直下・メインのリポジトリを求めない。先頭の設定が `default_ref` に無く、`git check-ignore` で無視されていれば、先頭の設定はディスクから読み、スキーマとスクリプトは `default_ref` から読む。無視されていなければ `config[0]` の `{default_ref} に {パス} がありません` で配信しない'
+    constraint: 'Git の配信元は、ディスクの `project-index.yaml` から `default_ref` だけを読み（ディスクに無いか読めないときは既定の `develop`）、`project-index.yaml`・`documents[].schema` のスキーマ・`validators`・`converters` のスクリプトを `default_ref` から読む（`generators` は書き込み先のワークツリーのスクリプトで動く）。要求ごとに `default_ref` の commit を確かめ、変わっていれば配信元を組み立て直す（再試行中の配信元は、制約「再試行中の契機」のとおり）。Git でない配信元と、端末の設定の行が `storage.type: disk` の配信元は、ディスクの設定・スキーマ・スクリプトを読み、`default_ref`・リポジトリの直下・メインのリポジトリを求めない。先頭の設定が `default_ref` に無く、`git check-ignore` で無視されていれば、先頭の設定はディスクから読み、スキーマとスクリプトは `default_ref` から読む。無視されていなければ `config[0]` の `{default_ref} に {パス} がありません` で配信しない'
     notes: '`worktree` の引数で作業ツリー・ワークツリーを指して読むときは、そのフォルダの設定とスクリプトを使う。そのフォルダに無く、無視されている設定のファイルは、クローン本体のディスクのファイルを使う'
   - item: paths の基準のフォルダ
     constraint: '配信元の設定の `paths_base` を設定ファイル（`config` の先頭）のフォルダから解き、`documents[].paths` をそのフォルダから解く。返却する文書のパスと `exclude[]`・管理用の YAML の同期のパスも基準のフォルダからの相対パスにする。`paths_base` を省くと設定ファイルのフォルダ。`documents[].schema`・`validators`・`converters`・`generators` などのほかの相対パス、`scope.write` の既定、作業中の配信元の判定は設定ファイルのフォルダで解く。Git の配信元は `default_ref` の commit からも基準のフォルダからの相対パスで参照する'
@@ -1968,6 +2143,29 @@ constraints:
   - item: バージョンの表示
     constraint: '`project-index --version` は、サーバーを起動せずに `project-index {バージョン}` を標準出力へ出し、終了コード 0 で終わる'
     notes: サブコマンドを付けない `project-index` コマンドのオプション
+  - item: 一時的な失敗の判別
+    constraint: 配信元の読み込みの中で、git の呼び出しが待ち時間の上限を超えた場合と、端末の資源の不足（`EAGAIN`・`ENOMEM`・`EMFILE`・`ENFILE`）で git を起動できない場合を、一時的な失敗とする。一時的な失敗は、「Git の作業ツリーでない」「リビジョンを解決できない」「ファイルが無い」「無視されていない」のどの結果にも置き換えず、読み込みの結果まで伝える。それ以外の例外と設定の違反は、一時的な失敗にしない
+    notes: 対象の呼び出しは、リポジトリの直下・メインのリポジトリ・`default_ref` の commit・設定のファイル・無視の確認・スキーマ・スクリプトの有無・commit の日時の取得。`storage.type` に `git` を指定した行も、作業ツリーの外にある違反にしない
+  - item: 一時的な失敗の範囲
+    constraint: 種類の行のスキーマの読み込みでの一時的な失敗は、その行のみに及ぶ失敗とし、制約「行に閉じる違反」と同じくその行を除外して配信する。それ以外の一時的な失敗は配信元に及ぶ失敗とし、配信元を配信しない。どちらの場合も、配信中の配信元の読み込みに失敗した場合は、行の除外も配信の停止もせず、前の設定での配信を続ける
+    notes: 1 回の読み込みの中で、スキーマの参照先の配信元で一時的な失敗が発生した後は、同じ参照先を指す残りの行を、git を呼び出さずに同じ失敗にする。行の数の分、待ち時間の上限まで待つことを防ぐため
+  - item: 配信元の読み込みの再試行
+    constraint: 一時的に失敗した配信元を、[非機能要件](id:NFR-1) の再試行の間隔を空けて、裏の 1 本のスレッドで 1 件ずつ再度読み込む。成功するか、一時的な失敗以外の結果になるまで続け、回数の上限は持たない。成功した場合は配信元を差し替え、その配信元のキャッシュを破棄し、起動時と同じ裏の検査とリビジョンの書き出しを始め、INFO のログを 1 行記録する。再試行で再び一時的に失敗した場合は、警告のログを 1 行記録し、間隔を延長する
+    notes: 起動時の `loading` は、最初の読み込みが終わった時点で `false` にし、再試行を待たない。再試行中の配信元への要求は、読み込みを待たずに応答する（配信していない場合は `SourceNotServedError`）
+    decided_by: NFR-1#requirements[配信元の読み込みの再試行の間隔]
+  - item: 再試行中の契機
+    constraint: |-
+      再試行を待っている間と、再試行の読み込み中に次の契機が発生した場合は、表のとおりにする。
+
+      | 契機 | 扱い |
+      | --- | --- |
+      | `default_ref` が進む | 要求ごとの commit の確認と組み立て直しをせず、次の再試行で最新の commit を読み込む |
+      | `reload`・端末の設定の全体の保存 | 待っている再試行を取り消し、全ての行を読み込んだ結果から、再試行の対象を再度決定する |
+      | 端末の設定の 1 行の追加・変更・削除 | 値が変わっていない再試行中の行も再度読み込み、結果から再試行の対象を再度決定する |
+      | 対象の行の変更・無効化・削除 | 再試行を中止し、読み込み中の結果は破棄する |
+      | 結果が設定の違反になる | 違反の扱い（配信しない、または行の除外）にして、再試行を中止する |
+      | 結果が行のみに及ぶ失敗になる | 配信していない配信元は、その行を除外して配信を始める。配信中の配信元は、除外した行が減る場合のみ差し替える。どちらも再試行を続ける |
+    notes: 読み込みを始めた時点の端末の設定の行と、結果を反映する時点の行を比べ、異なれば結果を破棄する
 refs:
   - to: SC-4
     item: scenarios[正常シナリオ]

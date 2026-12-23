@@ -946,5 +946,8 @@ constraints:
     notes: ワークツリーのパスを渡しても、ファイルはクローン本体のものを確認する
   - item: nav の auto の folder_depth
     constraint: "`folder_depth` は 1 以上の整数のみを受け付け、それ以外の値を違反にする。`group_by` が `'@folder'` でない `auto` の `folder_depth` は、違反・警告にしない"
+  - item: 一時的な失敗
+    constraint: '[起動](id:IF-15) の制約「一時的な失敗の判別」に該当する失敗は、[状態の取得](id:IF-8) の制約「一時的な失敗の理由」と同じキーのパスの違反にし、理由の末尾を `もう一度検査してください` にする。設定の誤り（ファイルが無い・リビジョンを解決できないなど）の違反にしない'
+    notes: '`check_project` は結果を配信中の配信元に反映しないため、自動では再試行しない'
 test_file: tests/integration/server/test_check_project.py
 visibility: internal
