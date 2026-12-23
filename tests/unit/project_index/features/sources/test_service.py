@@ -518,3 +518,113 @@ def test_load_source_when_unit(
     assert plain is not None
     assert entered == ["unit"] * 6
     assert served.schemas == plain.schemas
+
+
+SCRIPT_CONFIG = (
+    "worktrees: [.claude/worktrees/*]\n"
+    "validators:\n"
+    "  - id: check\n"
+    "    run: [python3, scripts/check.py]\n"
+    "direct_commit:\n"
+    "  branch: develop\n"
+    "  kinds: [rules]\n"
+)
+
+
+@pytest.mark.parametrize(
+    "part",
+    [
+        pytest.param("--show-toplevel", id="repo_root"),
+        pytest.param("--verify", id="default_ref"),
+        pytest.param(":project-index.yaml", id="config_file"),
+        pytest.param("ls-tree", id="script"),
+        pytest.param("--git-common-dir", id="main_repo_root"),
+        pytest.param("worktree", id="worktrees"),
+    ],
+)
+def test_load_source_when_temporary(
+    git_repo: Callable[..., Path],
+    sample_files: dict[str, str],
+    make_entry: Callable[..., SourceEntry],
+    time_out_git: Callable[..., list[list[str]]],
+    part: str,
+) -> None:
+    """配信元に及ぶ時間切れを、再試行の対象の `not_served` にする（異常系）。"""
+    # 準備
+    root = git_repo(
+        {
+            **sample_files,
+            "project-index.yaml": sample_files["project-index.yaml"] + SCRIPT_CONFIG,
+            "scripts/check.py": "print('[]')\n",
+        }
+    )
+    entry = make_entry(str(root / "project-index.yaml"))
+    calls = time_out_git(lambda args, _cwd: part in " ".join(args))
+    # 実行
+    served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
+    # 検証
+    assert len(calls) == 1
+    assert served is None
+    assert (status.id, status.status) == ("sample", "not_served")
+    assert [violation.path for violation in status.errors] == ["sources[0]"]
+    assert status.errors[0].rule.endswith("。自動で再試行します")
+    assert status.retry_reason is not None
+    assert status.retry_reason.startswith("sources[0]: ")
+
+
+def test_load_source_when_git_storage_temporary(
+    git_repo: Callable[..., Path],
+    sample_files: dict[str, str],
+    make_entry: Callable[..., SourceEntry],
+    time_out_git: Callable[..., list[list[str]]],
+) -> None:
+    """`storage.type: git` の行の時間切れを、作業ツリーの外にある違反にしない（異常系）。"""
+    # 準備
+    root = git_repo(sample_files)
+    entry = make_entry(str(root / "project-index.yaml"), storage={"type": "git"})
+    time_out_git(lambda args, _cwd: "--show-toplevel" in args)
+    # 実行
+    served, status = load_source(entry, index=0, exclusion_check=search_exclude_violations)
+    # 検証
+    assert served is None
+    assert [violation.path for violation in status.errors] == ["sources[0]"]
+
+
+SHARED_ROWS = (
+    "  - id: specs\n"
+    "    paths: [docs/spec/*.yaml]\n"
+    "    schema: {source: shared, path: schemas/spec.schema.yaml, ref: v1}\n"
+    "  - id: notes\n"
+    "    paths: [docs/note/*.yaml]\n"
+    "    schema: {source: shared, path: schemas/note.schema.yaml, ref: v1}\n"
+)
+
+
+def test_load_source_when_schema_temporary(
+    git_repo: Callable[..., Path],
+    sample_files: dict[str, str],
+    make_entry: Callable[..., SourceEntry],
+    time_out_git: Callable[..., list[list[str]]],
+) -> None:
+    """スキーマの参照のみの時間切れは、行を除外して配信する（正常系）。"""
+    # 準備
+    shared = git_repo({"project-index.yaml": "name: shared\ndocuments: []\n"}, name="shared")
+    root = git_repo(
+        {**sample_files, "project-index.yaml": sample_files["project-index.yaml"] + SHARED_ROWS}
+    )
+    entry = make_entry(str(root / "project-index.yaml"))
+    calls = time_out_git(lambda _args, cwd: cwd == shared)
+    # 実行
+    served, status = load_source(
+        entry,
+        index=0,
+        lookup={"shared": shared / "project-index.yaml"}.get,
+        exclusion_check=search_exclude_violations,
+    )
+    # 検証
+    assert served is not None
+    assert status.status == "serving"
+    assert [row.kind for row in status.excluded_rows] == ["specs", "notes"]
+    assert status.retry_reason is not None
+    assert status.retry_reason.startswith("documents[1].schema: ")
+    assert len(calls) == 1

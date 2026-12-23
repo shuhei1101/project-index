@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 import os
 import subprocess
 from typing import TYPE_CHECKING, cast
@@ -12,13 +13,14 @@ from project_index.integrations.git import (
     clean_blobs,
     ignored_paths,
     is_ignored,
+    main_repo_root,
     repo_root,
     run_git,
     worktree_heads,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
     from pathlib import Path
 
 
@@ -250,3 +252,71 @@ def test_clean_blobs_when_not_repo(tmp_path: Path) -> None:
     result = clean_blobs(tmp_path)
     # 検証
     assert result == {}
+
+
+@pytest.mark.parametrize(
+    "number",
+    [
+        pytest.param(errno.EAGAIN, id="eagain"),
+        pytest.param(errno.ENOMEM, id="enomem"),
+        pytest.param(errno.EMFILE, id="emfile"),
+        pytest.param(errno.ENFILE, id="enfile"),
+    ],
+)
+def test_run_git_when_resource_shortage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, number: int
+) -> None:
+    """端末の資源の不足を一時的な失敗にする（異常系）。"""
+
+    # 準備
+    def failing_run(*_args: object, **_kwargs: object) -> object:
+        raise OSError(number, "資源の不足")
+
+    monkeypatch.setattr(subprocess, "run", failing_run)
+    # 実行・検証
+    with pytest.raises(GitError, match="起動できませんでした") as exc_info:
+        run_git(["status"], cwd=tmp_path)
+    assert exc_info.value.returncode == -1
+    assert exc_info.value.resource_shortage is True
+    assert exc_info.value.temporary is True
+
+
+def _every_call(_args: Sequence[str], _cwd: Path) -> bool:
+    """全ての git の呼び出しに該当する。"""
+    return True
+
+
+def test_repo_root_when_temporary(
+    git_repo: Callable[..., Path], time_out_git: Callable[..., list[list[str]]]
+) -> None:
+    """時間切れを Git の管理外にしない（異常系）。"""
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n"})
+    time_out_git(_every_call)
+    # 実行・検証
+    with pytest.raises(GitError, match="8 秒を超えた"):
+        repo_root(root)
+
+
+def test_main_repo_root_when_temporary(
+    git_repo: Callable[..., Path], time_out_git: Callable[..., list[list[str]]]
+) -> None:
+    """時間切れを Git の管理外にしない（異常系）。"""
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n"})
+    time_out_git(_every_call)
+    # 実行・検証
+    with pytest.raises(GitError, match="8 秒を超えた"):
+        main_repo_root(root)
+
+
+def test_is_ignored_when_temporary(
+    git_repo: Callable[..., Path], time_out_git: Callable[..., list[list[str]]]
+) -> None:
+    """時間切れを無視されていない判定にしない（異常系）。"""
+    # 準備
+    root = git_repo({"project-index.yaml": "name: sample\n"})
+    time_out_git(_every_call)
+    # 実行・検証
+    with pytest.raises(GitError, match="8 秒を超えた"):
+        is_ignored(root / "project-index.yaml", root)

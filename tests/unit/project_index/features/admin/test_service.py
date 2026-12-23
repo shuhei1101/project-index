@@ -387,3 +387,30 @@ def test_get_status_when_checking_and_exporting(
     assert status.checking is True
     assert status.exporting is True
     assert status.loading is False
+
+
+def test_source_states_when_retrying(
+    make_status: Callable[..., SourceStatus],
+    make_handlers: Callable[..., Handlers],
+    make_served_source: Callable[..., ServedSource],
+) -> None:
+    """再試行の理由を入れる（正常系）。"""
+    # 準備
+    statuses = [
+        make_status("a", 0, retry_reason="documents[1].schema: 時間切れ"),
+        make_status("b", 1, "not_served", retry_reason="sources[1]: 時間切れ"),
+        make_status("c", 2),
+    ]
+    registry = SimpleNamespace(
+        statuses=lambda: statuses,
+        statuses_with_loading=lambda: statuses,
+        served=lambda: [make_served_source(id="a"), make_served_source(id="c")],
+    )
+    # 実行
+    states = _source_states(make_handlers(registry=registry), with_sync=False)
+    # 検証
+    assert [(state.id, state.retry_reason) for state in states] == [
+        ("a", "documents[1].schema: 時間切れ"),
+        ("b", "sources[1]: 時間切れ"),
+        ("c", None),
+    ]

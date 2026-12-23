@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
+
+from project_index.features.sources import direct_commit_config as direct_commit_config_module
 from project_index.features.sources.direct_commit_config import (
     direct_commit_checks,
     source_worktree_branches,
@@ -12,6 +15,8 @@ from project_index.features.sources.types import (
     ServedSource,
     SourceConfig,
 )
+from project_index.integrations.git import GitError
+from tests.unit.project_index.conftest import git_timeout
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -110,3 +115,22 @@ def test_source_worktree_branches(
     result = source_worktree_branches(source)
     # 検証
     assert result == {"develop"}
+
+
+def test_source_worktree_branches_when_temporary(
+    tmp_path: Path,
+    make_served_source: Callable[..., ServedSource],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """時間切れをワークツリーが無い結果にしない（異常系）。"""
+    # 準備
+    source = make_served_source(root=tmp_path, is_git=True, repo_root=tmp_path)
+
+    def timed_out(_repo: object) -> object:
+        error = git_timeout("worktree", "list")
+        raise error
+
+    monkeypatch.setattr(direct_commit_config_module, "worktree_heads", timed_out)
+    # 実行・検証
+    with pytest.raises(GitError, match="8 秒を超えた"):
+        source_worktree_branches(source)

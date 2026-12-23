@@ -9,6 +9,7 @@ import pytest
 
 from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.sources import source_at as source_at_module
+from project_index.features.sources.schema_ref import RefSchema, SchemaRef
 from project_index.features.sources.service import (
     load_source,
 )
@@ -18,6 +19,7 @@ from project_index.features.sources.source_at import (
     source_at_counts,
 )
 from project_index.shared.errors import ValidationFailedError
+from tests.unit.project_index.conftest import git_timeout
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -244,3 +246,40 @@ def test_source_at_counts(
     result = source_at_counts()
     # 検証
     assert result == {"sample": 2, "other": 1}
+
+
+@pytest.mark.usefixtures("source_at_cache")
+def test_load_source_at_when_temporary(
+    cloned_source: ServedSource,
+    worktree: Path,
+    sample_files: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """一時的な失敗で行を除外した結果をキャッシュしない（正常系）。"""
+    # 準備
+    extra = (
+        "  - id: specs\n"
+        "    paths: [docs/spec/*.yaml]\n"
+        "    schema: {source: shared, path: schemas/spec.schema.yaml, ref: v1}\n"
+    )
+    (worktree / "project-index.yaml").write_text(
+        sample_files["project-index.yaml"] + extra, encoding="utf-8"
+    )
+    failures = [git_timeout("rev-parse", "v1")]
+
+    def read_schema_ref(_ref: SchemaRef, **_kwargs: object) -> RefSchema:
+        if failures:
+            raise failures.pop()
+        return RefSchema(schema={"title": "spec", "type": "object"}, commit="c1")
+
+    monkeypatch.setattr(
+        "project_index.features.sources.config_check.read_schema_ref", read_schema_ref
+    )
+    # 実行
+    first = load_source_at(cloned_source, worktree, exclusion_check=search_exclude_violations)
+    second = load_source_at(cloned_source, worktree, exclusion_check=search_exclude_violations)
+    # 検証
+    assert [row.kind for row in first.excluded_rows] == ["specs"]
+    assert first.excluded_rows[0].errors[0].endswith("。次の要求で再度読み込みます")
+    assert second.excluded_rows == ()
+    assert [row.id for row in second.config.documents] == ["rules", "specs"]

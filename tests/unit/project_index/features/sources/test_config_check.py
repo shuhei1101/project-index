@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 from jsonschema import Draft202012Validator
+from project_index.features.sources.temporary import TemporaryViolation
 
 from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.types import ExcludedRow
@@ -14,15 +15,21 @@ from project_index.features.sources import row_check as row_check_module
 from project_index.features.sources.config_check import (
     ConfigViolations,
     check_source_config,
+    commit_reader,
     excluded_rows,
+    ref_reader,
     validate_source_config,
+    validate_steps,
 )
 from project_index.features.sources.row_check import seed_schema_results, take_schema_results
+from project_index.features.sources.schema_ref import RefSchema, SchemaRef
 from project_index.features.sources.types import (
     SourceConfig,
 )
+from project_index.integrations.git import GitError
 from project_index.shared.errors import Violation
 from project_index.shared.narrowing import as_yaml_list
+from tests.unit.project_index.conftest import git_timeout
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -865,3 +872,100 @@ def test_seed_schema_results_when_quoted(
     assert len(before) == 1
     assert after == []
     assert len(fresh_checks) == 2
+
+
+def test_commit_reader(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """同じファイルを 1 回のみ読む（正常系）。"""
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n"})
+    head = run_git(root, "rev-parse", "HEAD").strip()
+    calls: list[str] = []
+    real = config_check_module.read_file_at
+
+    def recording(repo: Path, commit: str, path: str) -> str | None:
+        calls.append(path)
+        return real(repo, commit, path)
+
+    monkeypatch.setattr(config_check_module, "read_file_at", recording)
+    read = commit_reader(root, root, head)
+    # 実行
+    results = [read("a.yaml"), read("a.yaml"), read("none.yaml"), read("none.yaml")]
+    # 検証
+    assert results == ["a: 1\n", "a: 1\n", None, None]
+    assert calls == ["a.yaml", "none.yaml"]
+
+
+def test_ref_reader_when_temporary(monkeypatch: pytest.MonkeyPatch) -> None:
+    """一時的に失敗した参照先を 1 回の組み立ての中で再度呼ばない（異常系）。"""
+    # 準備
+    calls: list[str] = []
+
+    def read_schema_ref(ref: SchemaRef, **_kwargs: object) -> RefSchema:
+        calls.append(ref.source)
+        if ref.source == "slow":
+            error = git_timeout("rev-parse", "--show-toplevel")
+            raise error
+        return RefSchema(schema={"title": "note"}, commit="c1")
+
+    monkeypatch.setattr(config_check_module, "read_schema_ref", read_schema_ref)
+    read = ref_reader(lambda _source_id: None)
+    # 実行・検証
+    with pytest.raises(GitError) as first:
+        read(SchemaRef(source="slow", path="a.schema.yaml", ref="v1"))
+    with pytest.raises(GitError) as second:
+        read(SchemaRef(source="slow", path="b.schema.yaml", ref="v1"))
+    found = read(SchemaRef(source="other", path="c.schema.yaml", ref="v1"))
+    assert second.value is first.value
+    assert found.schema == {"title": "note"}
+    assert calls == ["slow", "other"]
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        pytest.param(
+            {
+                "schema": "schemas/slow.schema.yaml",
+                "search_exclude": {"field": "id", "op": "eq", "values": ["a"]},
+            },
+            id="own_schema",
+        ),
+        pytest.param(
+            {"schema": {"source": "slow", "path": "a.schema.yaml", "ref": "v1"}}, id="other_source"
+        ),
+    ],
+)
+def test_validate_steps_when_schema_temporary(tmp_path: Path, row: YamlObject) -> None:
+    """スキーマの読み込みの時間切れを、行のみに及ぶ一時的な失敗にする（異常系）。"""
+    # 準備
+    value = _config_value(
+        documents=[
+            {"id": "slow", "paths": ["docs/slow/*.yaml"], **row},
+            {"id": "rules", "paths": ["docs/rule/*.yaml"], "schema": "schemas/rule.schema.yaml"},
+        ]
+    )
+
+    def read_text(relative: str) -> str | None:
+        if relative == "schemas/slow.schema.yaml":
+            error = git_timeout("show", relative)
+            raise error
+        return RULE_SCHEMA
+
+    def read_ref(ref: SchemaRef) -> RefSchema:
+        error = git_timeout("rev-parse", ref.source)
+        raise error
+
+    # 実行
+    steps = validate_steps(
+        value, read_text, read_ref, tmp_path, exclusion_check=search_exclude_violations
+    )
+    # 検証
+    assert len(steps) == 1
+    violation, scope = steps[0]
+    assert isinstance(violation, TemporaryViolation)
+    assert violation.path == "documents[0].schema"
+    assert scope == 0

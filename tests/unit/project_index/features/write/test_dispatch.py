@@ -17,7 +17,7 @@ from project_index.features.sources.types import (
 )
 from project_index.features.write import dispatch as dispatch_module
 from project_index.features.write.dispatch import apply_operations, run_generators
-from project_index.features.write.operations import CreateOp, ReplaceOp, UpdateOp
+from project_index.features.write.operations import CreateOp, RenameOp, ReplaceOp, UpdateOp
 from project_index.features.write.session import WriteSession
 from project_index.features.write.types import WriteResultItem
 from project_index.shared.child_process import ScriptResult
@@ -402,3 +402,65 @@ def test_apply_operations_when_records_update_failed(
     # 検証
     assert [index for index, _ in applied.failures] == [1]
     assert _pending_names(session) == expected
+
+
+class _RenameChecker(FakeChecker):
+    """まとめての検査が受け取った文書と改名前の ID を記録し、1 回目のみ `violating` の文書に違反を返却する偽物。"""
+
+    def __init__(self, *violating: str) -> None:
+        super().__init__()
+        self.batches: list[tuple[list[str], object]] = []
+        self._violating = violating
+
+    @override
+    def check_batch(
+        self, _target: object, documents: list[Document], **kwargs: object
+    ) -> list[list[Violation]]:
+        self.batches.append(([document.id for document in documents], kwargs.get("renamed_ids")))
+        violating = self._violating if len(self.batches) == 1 else ()
+        return [
+            [Violation(path="name", rule="batch: NG")] if document.id in violating else []
+            for document in documents
+        ]
+
+
+def test_apply_operations_when_updated_and_renamed(
+    make_session: Callable[[dict[str, str]], WriteSession],
+) -> None:
+    """書き換えた後に改名した文書を、改名後の要素 1 件のみで検査する（正常系）。"""
+    # 準備
+    session = make_session({"rules/a.yaml": "id: a\nname: 旧\n"})
+    checker = _RenameChecker()
+    operations: list[Operation] = [
+        UpdateOp(
+            op="update",
+            id="a",
+            expected_version=session.docs["a"].version,
+            set={"name": "新"},
+        ),
+        RenameOp(op="rename", id="a", new_id="b"),
+    ]
+    # 実行
+    applied = apply_operations(
+        session, cast("DocumentChecker", checker), operations, {}, NOW, atomic=True
+    )
+    # 検証
+    assert applied.failures == []
+    assert checker.batches == [(["b"], ["a"])]
+
+
+def test_apply_operations_when_rename_not_atomic(
+    make_session: Callable[[dict[str, str]], WriteSession],
+) -> None:
+    """除外した改名の ID を指定しない（正常系）。"""
+    # 準備
+    session = make_session({"rules/a.yaml": "id: a\nname: A\n", "rules/c.yaml": "id: c\nname: C\n"})
+    checker = _RenameChecker("b")
+    operations: list[Operation] = [
+        RenameOp(op="rename", id="a", new_id="b", expected_version=session.docs["a"].version),
+        RenameOp(op="rename", id="c", new_id="d", expected_version=session.docs["c"].version),
+    ]
+    # 実行
+    apply_operations(session, cast("DocumentChecker", checker), operations, {}, NOW, atomic=False)
+    # 検証
+    assert checker.batches == [(["b", "d"], ["a", "c"]), (["d"], ["c"])]

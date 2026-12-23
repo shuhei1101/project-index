@@ -1,23 +1,26 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import threading
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
 from project_index.features.search.exclusion import search_exclude_violations
-from project_index.features.settings.types import SourceStatus
+from project_index.features.settings.types import ExcludedRow, SourceStatus
 from project_index.features.sources import registry as registry_module
 from project_index.features.sources import reload_rows as reload_rows_module
+from project_index.features.sources import retry_queue as retry_queue_module
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.sources.types import ServedSource
 from project_index.shared.background import BackgroundGate
 from project_index.shared.errors import SourceNotServedError, UnknownSourceError, Violation
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Generator
     from contextlib import AbstractContextManager
 
     from project_index.features.settings.types import SourceEntry, TerminalConfig
@@ -1388,3 +1391,310 @@ def test_source_registry_load_when_builtin(
     assert [(item.id, item.builtin) for item in loaded] == [("project-index", True)]
     assert served_after_load == []
     assert registry._builtin is None
+
+
+RETRY_REASON = "sources[0]: 一時的な理由で読み込みに失敗しました。自動で再試行します"
+# 裏の再試行を待つ上限の秒数
+RETRY_WAIT_SEC = 5
+
+
+class _RetryLoader:
+    """行の ID ごとに決めた結果を順に返却し（最後の結果を繰り返す）、読んだ ID を記録する配信元の読み込みの偽物。"""
+
+    def __init__(self, results: dict[str, list[LoadResult]]) -> None:
+        self.order: list[str] = []
+        # 値があれば、この回数目の読み込みを `resume` まで止める
+        self.hold_at: int | None = None
+        self.started = threading.Event()
+        self.resume = threading.Event()
+        self.finished = threading.Event()
+        self._results = results
+
+    def __call__(self, entry: SourceEntry, *, index: int, **_kwargs: object) -> LoadResult:
+        source_id = str(entry.id)
+        self.order.append(source_id)
+        if len(self.order) == self.hold_at:
+            self.started.set()
+            self.resume.wait(timeout=RETRY_WAIT_SEC)
+            self.finished.set()
+        results = self._results[source_id]
+        served, status = results.pop(0) if len(results) > 1 else results[0]
+        return served, dataclasses.replace(status, index=index)
+
+
+def _wait_until(predicate: Callable[[], bool]) -> None:
+    """条件が成り立つまで待つ。"""
+    limit = time.monotonic() + RETRY_WAIT_SEC
+    while not predicate():
+        assert time.monotonic() < limit
+        time.sleep(0.005)
+
+
+@pytest.fixture
+def retry_registry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Generator[Callable[..., SourceRegistry]]:
+    """配信元の読み込みの偽物と再試行の間隔を差し替えた一覧を作る関数を返し、テストの後に再試行を終える。"""
+    created: list[SourceRegistry] = []
+
+    def _make(
+        loader: _RetryLoader,
+        *,
+        interval: float = 0.02,
+        loading: bool = False,
+        on_rebuilt: Callable[[ServedSource], None] | None = None,
+    ) -> SourceRegistry:
+        monkeypatch.setattr(retry_queue_module, "RETRY_FIRST_SEC", interval)
+        for module in (registry_module, reload_rows_module):
+            monkeypatch.setattr(module, "load_source", loader)
+        registry = SourceRegistry(
+            on_rebuilt=on_rebuilt, loading=loading, exclusion_check=search_exclude_violations
+        )
+        created.append(registry)
+        return registry
+
+    yield _make
+    for registry in created:
+        registry.stop_retries()
+
+
+def test_source_registry_reload_when_temporary(
+    retry_registry: Callable[..., SourceRegistry],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+    make_served_source: Callable[..., ServedSource],
+    make_status: Callable[..., SourceStatus],
+) -> None:
+    """一時的に失敗した行は前の設定で配信を続ける（正常系）。"""
+    # 準備
+    first = make_served_source(id="a")
+    loader = _RetryLoader(
+        {
+            "a": [
+                (first, make_status("a", 0)),
+                (None, make_status("a", 0, "not_served", retry_reason=RETRY_REASON)),
+            ]
+        }
+    )
+    registry = retry_registry(loader, interval=60)
+    terminal = make_terminal_config(sources=_entries(make_entry, "a"))
+    registry.reload(terminal)
+    # 実行
+    [status] = registry.reload(terminal)
+    # 検証
+    assert (status.status, status.retry_reason) == ("serving", RETRY_REASON)
+    assert registry.served() == [first]
+
+
+def test_source_registry_get_when_default_ref_moved_temporary(
+    git_repo: Callable[..., Path],
+    commit_all: Callable[..., str],
+    sample_files: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+    make_status: Callable[..., SourceStatus],
+) -> None:
+    """組み立て直しの一時的な失敗で前の設定を維持し、要求を待たせない（正常系）。"""
+    # 準備
+    root = git_repo(sample_files)
+    terminal = make_terminal_config(
+        sources=[make_entry(str(root / "project-index.yaml"), source_id="a")]
+    )
+    monkeypatch.setattr(retry_queue_module, "RETRY_FIRST_SEC", 60)
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
+    registry.reload(terminal)
+    [before] = registry.served()
+    commit_all(root, {"docs/rule/doc-3.yaml": "id: doc-3\nname: 文書 3\n"})
+    loader = _RetryLoader(
+        {"a": [(None, make_status("a", 0, "not_served", retry_reason=RETRY_REASON))]}
+    )
+    monkeypatch.setattr(registry_module, "load_source", loader)
+    # 実行
+    results = [registry.get("a"), registry.get("a"), registry.get("a")]
+    registry.stop_retries()
+    # 検証
+    assert [source is before for source in results] == [True, True, True]
+    assert loader.order == ["a"]
+    [status] = registry.statuses()
+    assert (status.status, status.retry_reason) == ("serving", RETRY_REASON)
+
+
+def test_source_registry_reload_changed_when_retrying(
+    retry_registry: Callable[..., SourceRegistry],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+    make_served_source: Callable[..., ServedSource],
+    make_status: Callable[..., SourceStatus],
+) -> None:
+    """再試行中の行も再度読み込む（正常系）。"""
+    # 準備
+    loader = _RetryLoader(
+        {
+            "a": [(make_served_source(id="a"), make_status("a", 0, retry_reason=RETRY_REASON))],
+            "b": [(make_served_source(id="b"), make_status("b", 1))],
+            "c": [(make_served_source(id="c"), make_status("c", 2))],
+        }
+    )
+    registry = retry_registry(loader, interval=60)
+    registry.reload(make_terminal_config(sources=_entries(make_entry, "a", "b")))
+    loader.order.clear()
+    # 実行
+    registry.reload_changed(make_terminal_config(sources=_entries(make_entry, "a", "b", "c")))
+    # 検証
+    assert loader.order == ["a", "c"]
+
+
+def test_source_registry_reload_changed_when_changed_row_temporary(
+    retry_registry: Callable[..., SourceRegistry],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+    make_served_source: Callable[..., ServedSource],
+    make_status: Callable[..., SourceStatus],
+) -> None:
+    """値が変わった行は前の設定を維持しない（正常系）。"""
+    # 準備
+    loader = _RetryLoader(
+        {
+            "a": [
+                (make_served_source(id="a"), make_status("a", 0)),
+                (None, make_status("a", 0, "not_served", retry_reason=RETRY_REASON)),
+            ]
+        }
+    )
+    registry = retry_registry(loader, interval=60)
+    registry.reload(make_terminal_config(sources=_entries(make_entry, "a")))
+    changed = make_entry("/tmp/a/project-index.yaml", source_id="a", scope={"read": ["/x/**"]})
+    # 実行
+    [status] = registry.reload_changed(make_terminal_config(sources=[changed]))
+    # 検証
+    assert (status.status, status.retry_reason) == ("not_served", RETRY_REASON)
+    assert registry.served() == []
+
+
+def test_source_registry_retry_row(
+    retry_registry: Callable[..., SourceRegistry],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+    make_served_source: Callable[..., ServedSource],
+    make_status: Callable[..., SourceStatus],
+) -> None:
+    """一時的に失敗した行を配信に戻す（正常系）。"""
+    # 準備
+    recovered = make_served_source(id="a")
+    loader = _RetryLoader(
+        {
+            "a": [
+                (None, make_status("a", 0, "not_served", retry_reason=RETRY_REASON)),
+                (recovered, make_status("a", 0)),
+            ],
+            "b": [(make_served_source(id="b"), make_status("b", 1))],
+        }
+    )
+    rebuilt: list[ServedSource] = []
+    registry = retry_registry(loader, loading=True, on_rebuilt=rebuilt.append)
+    # 実行
+    registry.load(make_terminal_config(sources=_entries(make_entry, "a", "b")))
+    loading = registry.loading
+    _wait_until(lambda: bool(rebuilt))
+    # 検証
+    assert loading is False
+    assert [source.id for source in registry.served()] == ["a", "b"]
+    assert [status.retry_reason for status in registry.statuses()] == [None, None]
+    assert rebuilt == [recovered]
+
+
+def test_source_registry_retry_row_when_violation(
+    retry_registry: Callable[..., SourceRegistry],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+    make_status: Callable[..., SourceStatus],
+) -> None:
+    """設定の違反になったら再試行を中止する（正常系）。"""
+    # 準備
+    broken = Violation(path="documents[0].paths", rule="必須のキーが無い")
+    loader = _RetryLoader(
+        {
+            "a": [
+                (None, make_status("a", 0, "not_served", retry_reason=RETRY_REASON)),
+                (None, make_status("a", 0, "not_served", errors=[broken])),
+            ]
+        }
+    )
+    registry = retry_registry(loader)
+    # 実行
+    registry.reload(make_terminal_config(sources=_entries(make_entry, "a")))
+    _wait_until(lambda: registry.statuses()[0].errors == [broken])
+    time.sleep(0.1)
+    # 検証
+    [status] = registry.statuses()
+    assert (status.status, status.retry_reason) == ("not_served", None)
+    assert loader.order == ["a", "a"]
+
+
+def test_source_registry_retry_row_when_partial(
+    retry_registry: Callable[..., SourceRegistry],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+    make_served_source: Callable[..., ServedSource],
+    make_status: Callable[..., SourceStatus],
+) -> None:
+    """行のみに及ぶ失敗でも配信を始め、再試行を続ける（正常系）。"""
+    # 準備
+    excluded = (ExcludedRow(index=1, kind="specs", errors=("documents[1].schema: NG",)),)
+    loader = _RetryLoader(
+        {
+            "a": [
+                (None, make_status("a", 0, "not_served", retry_reason=RETRY_REASON)),
+                (
+                    make_served_source(id="a"),
+                    make_status("a", 0, excluded_rows=excluded, retry_reason=RETRY_REASON),
+                ),
+                (make_served_source(id="a"), make_status("a", 0)),
+            ]
+        }
+    )
+    loader.hold_at = 3
+    registry = retry_registry(loader)
+    # 実行
+    registry.reload(make_terminal_config(sources=_entries(make_entry, "a")))
+    assert loader.started.wait(timeout=RETRY_WAIT_SEC)
+    [partial] = registry.statuses()
+    loader.resume.set()
+    _wait_until(lambda: registry.statuses()[0].retry_reason is None)
+    # 検証
+    assert (partial.status, partial.excluded_rows) == ("serving", excluded)
+    assert registry.statuses()[0].excluded_rows == ()
+
+
+def test_source_registry_retry_row_when_changed(
+    retry_registry: Callable[..., SourceRegistry],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+    make_served_source: Callable[..., ServedSource],
+    make_status: Callable[..., SourceStatus],
+) -> None:
+    """読み込みの間に行が変わった場合は結果を破棄する（正常系）。"""
+    # 準備
+    loader = _RetryLoader(
+        {
+            "a": [
+                (None, make_status("a", 0, "not_served", retry_reason=RETRY_REASON)),
+                (make_served_source(id="a"), make_status("a", 0)),
+            ],
+            "b": [(make_served_source(id="b"), make_status("b", 1))],
+        }
+    )
+    loader.hold_at = 3
+    registry = retry_registry(loader)
+    registry.reload(make_terminal_config(sources=_entries(make_entry, "a", "b")))
+    assert loader.started.wait(timeout=RETRY_WAIT_SEC)
+    # 実行
+    registry.reload_changed(make_terminal_config(sources=_entries(make_entry, "b")))
+    waited = loader.finished.is_set()
+    loader.resume.set()
+    time.sleep(0.1)
+    # 検証
+    assert waited is False
+    assert [status.id for status in registry.statuses()] == ["b"]
+    assert [source.id for source in registry.served()] == ["b"]

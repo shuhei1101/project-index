@@ -7,7 +7,7 @@ import pytest
 
 from project_index.features.admin.check_project import check_project
 from project_index.features.admin.types import CheckProjectRequest
-from tests.unit.project_index.conftest import SAMPLE_CONFIG, SAMPLE_SCHEMA
+from tests.unit.project_index.conftest import SAMPLE_CONFIG, SAMPLE_SCHEMA, git_timeout
 from tests.unit.project_index.features.admin.conftest import (
     RULE_SCHEMA,
     admin_handlers,
@@ -471,3 +471,35 @@ def test_check_project_when_sqlite(
     ]
     assert [w.path for w in result.warnings] == ["documents[1].sqlite.limit"]
     assert "1" in result.warnings[0].rule
+
+
+def test_check_project_when_temporary(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_terminal_config: Callable[..., TerminalConfig],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ワークツリーの一覧の時間切れを、直コミットの設定の違反にしない（異常系）。"""
+    # 準備
+    write_files(
+        tmp_path,
+        {
+            "project-index.yaml": DIRECT_COMMIT_CONFIG,
+            "schemas/rule.schema.yaml": RULE_SCHEMA,
+            "docs/note/n1.yaml": "id: n1\n",
+        },
+    )
+    handlers = admin_handlers(make_terminal_config)
+
+    def timed_out(_source: object) -> object:
+        error = git_timeout("worktree", "list")
+        raise error
+
+    monkeypatch.setattr(
+        "project_index.features.admin.check_project.source_worktree_branches", timed_out
+    )
+    # 実行
+    result = check_project(CheckProjectRequest(path=str(tmp_path)), handlers=handlers)
+    # 検証
+    assert [item.path for item in result.violations] == ["config[0]"]
+    assert result.violations[0].rule.endswith("。もう一度検査してください")

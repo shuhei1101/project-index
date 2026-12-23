@@ -11,6 +11,7 @@ from project_index.features.sources.schema_ref import (
     read_schema_ref,
     terminal_lookup,
 )
+from project_index.integrations.git import GitError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -207,3 +208,30 @@ def test_read_schema_ref_when_cached(
     assert second_tag == first_tag
     assert after_move.commit == moved
     assert after_move.schema == {"title": "moved", "type": "object"}
+
+
+@pytest.mark.parametrize(
+    "part",
+    [
+        pytest.param("--show-toplevel", id="repo_root"),
+        pytest.param("--verify", id="ref"),
+        pytest.param(":schemas/note.schema.yaml", id="file"),
+    ],
+)
+def test_read_schema_ref_when_temporary(
+    schemas_repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    time_out_git: Callable[..., list[list[str]]],
+    part: str,
+) -> None:
+    """時間切れを参照先が無い違反にしない（異常系）。"""
+    # 準備
+    lookup = _lookup({"schemas": schemas_repo / "project-index.yaml"})
+    ref = SchemaRef(source="schemas", path="schemas/note.schema.yaml", ref="v1")
+    calls = time_out_git(lambda args, _cwd: part in " ".join(args))
+    # 実行・検証
+    with pytest.raises(GitError, match="8 秒を超えた"):
+        read_schema_ref(ref, lookup=lookup)
+    assert len(calls) == 1
+    monkeypatch.undo()
+    assert read_schema_ref(ref, lookup=lookup).schema["title"] == "note"

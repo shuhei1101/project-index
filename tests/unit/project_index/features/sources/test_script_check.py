@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
+
 from project_index.features.history import query as query_module
 from project_index.features.sources import script_check as script_check_module
 from project_index.features.sources.script_check import check_scripts, check_scripts_at
@@ -9,12 +11,12 @@ from project_index.features.sources.types import (
     ScriptEntry,
     SourceConfig,
 )
+from project_index.integrations.git import GitError
+from tests.unit.project_index.conftest import git_timeout
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
-
-    import pytest
 
 
 def test_check_scripts(
@@ -104,3 +106,27 @@ def test_check_scripts_at_when_symlink(
     result = check_scripts_at(config, root, root, head)
     # 検証
     assert [violation.path for violation in result] == ["converters[1]"]
+
+
+def test_check_scripts_at_when_temporary(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    make_source_config: Callable[..., SourceConfig],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """時間切れをスクリプトが無い違反にしない（異常系）。"""
+    # 準備
+    root = git_repo({"scripts/c.py": "print('x')\n"})
+    head = run_git(root, "rev-parse", "HEAD").strip()
+    config = make_source_config(
+        converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])],
+    )
+
+    def timed_out(*_args: object) -> object:
+        error = git_timeout("ls-tree")
+        raise error
+
+    monkeypatch.setattr(script_check_module, "file_entry", timed_out)
+    # 実行・検証
+    with pytest.raises(GitError, match="8 秒を超えた"):
+        check_scripts_at(config, root, root, head)

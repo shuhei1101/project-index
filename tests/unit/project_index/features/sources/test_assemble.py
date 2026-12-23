@@ -11,12 +11,15 @@ from project_index.features.sources.assemble import (
     assemble_values,
     compare_config_version,
 )
+from project_index.integrations.git import GitError
 from project_index.shared.errors import ValidationFailedError
+from tests.unit.project_index.conftest import git_timeout
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from project_index.features.sources.schema_ref import SchemaRef
     from project_index.shared.json_types import YamlObject, YamlValue
 
 RULE_SCHEMA = "title: rule\ntype: object\n"
@@ -397,3 +400,105 @@ def test_assemble_values_when_config_only(
     assert config.direct_commit is not None
     assert config.direct_commit.config is True
     assert config.direct_commit.kinds == []
+
+
+@pytest.mark.parametrize(
+    "part",
+    [
+        pytest.param("--show-toplevel", id="repo_root"),
+        pytest.param("--verify", id="ref"),
+        pytest.param(":project-index.yaml", id="file"),
+        pytest.param("check-ignore", id="ignored"),
+    ],
+)
+def test_read_default_ref_config_when_temporary(
+    git_repo: Callable[..., Path],
+    write_files: Callable[[Path, dict[str, str]], None],
+    time_out_git: Callable[..., list[list[str]]],
+    part: str,
+) -> None:
+    """時間切れを Git の管理外・無いリビジョン・無いファイルにしない（異常系）。"""
+    from project_index.features.sources.assemble import read_default_ref_config
+
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n"})
+    write_files(root, {"project-index.yaml": "name: sample\n"})
+    calls = time_out_git(lambda args, _cwd: part in " ".join(args))
+    # 実行・検証
+    with pytest.raises(GitError, match="8 秒を超えた"):
+        read_default_ref_config(root / "project-index.yaml")
+    assert len(calls) == 1
+
+
+def test_assemble_source_when_temporary(
+    git_repo: Callable[..., Path],
+    sample_files: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """配信元に及ぶ一時的な失敗を違反 1 件にする（異常系）。"""
+    # 準備
+    root = git_repo(sample_files)
+
+    def timed_out(_path: object) -> object:
+        error = git_timeout("rev-parse", "--git-common-dir")
+        raise error
+
+    monkeypatch.setattr(assemble_module, "main_repo_root", timed_out)
+    # 実行
+    served, config, violations = assemble_source(
+        [root / "project-index.yaml"],
+        source_id=None,
+        scope_read=[],
+        scope_write=None,
+        exclusion_check=search_exclude_violations,
+    )
+    # 検証
+    assert served is None
+    assert config is None
+    assert [item.path for item in violations] == ["config[0]"]
+    assert violations[0].rule.endswith("。もう一度検査してください")
+
+
+SHARED_ROW = (
+    "  - id: specs\n"
+    "    paths: [docs/spec/*.yaml]\n"
+    "    schema: {source: shared, path: schemas/spec.schema.yaml, ref: v1}\n"
+)
+
+
+def test_assemble_source_when_schema_temporary(
+    tmp_path: Path,
+    sample_files: dict[str, str],
+    write_files: Callable[[Path, dict[str, str]], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """スキーマの参照の一時的な失敗は、行を除外して組み立てる（正常系）。"""
+    # 準備
+    write_files(
+        tmp_path,
+        {
+            **sample_files,
+            "project-index.yaml": sample_files["project-index.yaml"] + SHARED_ROW,
+        },
+    )
+
+    def timed_out(ref: SchemaRef, **_kwargs: object) -> object:
+        error = git_timeout("rev-parse", ref.ref)
+        raise error
+
+    monkeypatch.setattr("project_index.features.sources.config_check.read_schema_ref", timed_out)
+    # 実行
+    served, _, violations = assemble_source(
+        [tmp_path / "project-index.yaml"],
+        source_id=None,
+        scope_read=[],
+        scope_write=None,
+        lookup=lambda _source_id: None,
+        exclusion_check=search_exclude_violations,
+    )
+    # 検証
+    assert violations == []
+    assert served is not None
+    assert [(row.index, row.kind) for row in served.excluded_rows] == [(1, "specs")]
+    assert served.retry_reason is not None
+    assert served.retry_reason.startswith("documents[1].schema: ")
