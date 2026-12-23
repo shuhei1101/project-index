@@ -1,0 +1,36 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: run_only
+    detail: 導入の案内が示す mdmark の既定のバージョンが変わるが、導入の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 更新で再導入する mdmark の既定のバージョンが変わるが、更新の流れは変わらない
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: none
+    detail: 導入から更新までの全体の流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-7.yaml
+    new: false
+    change: mdmark のバージョン・固定方法・コマンドの一覧・動作確認の記載を v0.17.1 の内容に修正する
+    status: todo
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: mdmark_ref の既定値を v0.17.1 に修正する
+    status: todo
+  - page: docs/guide/導入/guide-setup-install.yaml
+    new: false
+    change: mdmark の CLI の導入方法にある既定のバージョンを v0.17.1 に修正する
+    status: todo
+scope_out:
+  - item: docs/guide/ の `---|ラベル|` の線を持つ図 15 件の修正
+    reason: 確認の結果、矢じりの無い線が意図どおりのため修正しない。どれも管理者と管理対象の関係を示す線で、knowledge のテンプレート『手順書』の例と同じ記法である
+    plan: none
+  - item: 端末の mdmark の常駐サーバー（unit mdmark-mcp）の更新
+    reason: 同じ端末の同じ unit を、shuhei1101/gui-support#319 の反映作業が v0.17.1 以降へ更新する。project-index は CLI のみを使用し、常駐サーバーに依存しないため、このリポジトリでは対応しない
+    plan: none
