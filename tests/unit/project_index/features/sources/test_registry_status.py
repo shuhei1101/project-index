@@ -234,7 +234,7 @@ def test_settle_row_when_other_kind_excluded(
 
 
 def test_row_at(make_rows: Callable[..., SourceRows]) -> None:
-    """位置の配信中の配信元と状態を返す（正常系）。"""
+    """位置の配信中の配信元と状態を返却する（正常系）。"""
     # 準備
     rows = make_rows(a=0, b=1)
     # 実行・検証
@@ -245,7 +245,7 @@ def test_row_at(make_rows: Callable[..., SourceRows]) -> None:
 def test_row_at_when_duplicate(
     make_rows: Callable[..., SourceRows], make_status: Callable[..., SourceStatus]
 ) -> None:
-    """ID が重なって除外された行に、同じ ID のほかの行の配信元を返さない（正常系）。"""
+    """ID が重なって除外された行に、同じ ID のほかの行の配信元を返却しない（正常系）。"""
     # 準備
     rows = make_rows(a=0)
     dropped = make_status("a", 1, "not_served")

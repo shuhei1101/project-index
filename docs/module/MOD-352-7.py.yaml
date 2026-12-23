@@ -230,12 +230,52 @@ functions:
         condition: 前の状態が種類 A・B を除外して C を配信中で、新しい結果が C のみを除外して `retry_reason` を持つ
         mock: なし
         expected: 前の配信元と、`retry_reason` のみが新しい前の状態を返却する
+  - name: row_at
+    title: 位置の行
+    kind: 関数
+    container: project_index/features/sources/registry_status.py
+    usecase: 起動
+    role: 変換
+    summary: 行の位置の、配信中の配信元と状態を取り出す
+    scope: public
+    thread_safe: true
+    args:
+      - name: rows
+        title: 今の一覧
+        type: SourceRows
+        required: true
+        passing: positional
+        description: 配信中の配信元・行の対応・状態の組
+      - name: index
+        title: 行の位置
+        type: int
+        required: true
+        passing: positional
+        description: '`sources[]` の位置'
+    returns:
+      type: tuple[ServedSource | None, SourceStatus | None]
+      description: 配信中の配信元と状態。無ければそれぞれ `None`
+    process: 1. 位置が `index` の状態と、行の対応の位置が `index` の配信元を返却する。状態の ID では参照しない（ID が重なって除外された行は、同じ ID のほかの行の配信元を持たないため）
+    unit_tests:
+      - name: test_row_at
+        case: 正常
+        summary: 位置の配信中の配信元と状態を返却する
+        condition: 位置 0・1 の 2 行を配信中の一覧で、位置 1 と、行の無い位置 2 を参照する
+        mock: なし
+        expected: 位置 1 は配信元と状態、位置 2 はどちらも `None`
+      - name: test_row_at_when_duplicate
+        case: 正常
+        summary: ID が重なって除外された行に、同じ ID のほかの行の配信元を返却しない
+        condition: 位置 0 の `a` が配信中で、位置 1 の `a` が `not_served` の一覧で、位置 1 を参照する
+        mock: なし
+        expected: 配信元が `None`、状態が位置 1 の `not_served`
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `registry_status.py` | duplicate・重なり・状態 | 配信元の registry.py の内部の関数（行数の基準を超える） | 新規作成する。registry.py から状態の差し替えの役割を切り出す |
     | `SourceRows`・`place_row` | 行・差し替え・一覧・publish・重なり | registry.py の内部の処理 `_publish`・`_refresh` の一覧の差し替え・[読み直した行](id:MOD-356-19#data_models[RebuiltRows])（全ての行の読み直しの結果で、読み込んだ行の位置を持つ） | 既存を移動する。起動の読み込み・組み立て直し・再試行の 3 か所で同じ差し替えになるため、関数にする |
+    | `row_at` | 位置・行・状態・index | registry.py の内部の処理 `_previous_rows`（状態の ID で配信元を参照する） | 既存を移動する。前に読んだ行の並び・再試行・組み立て直しの 3 か所で、位置から行を参照するため |
     | `settle_row` | 前の設定・維持・一時的な失敗・フォールバック | registry.py の `_refresh`（読めなければ配信を止める）・[行の読み直し](id:MOD-356-19#functions[rebuild_rows])（同じ行の使い回し） | 別に新規作成する。一時的な失敗のときに前の配信元を維持する既存の処理が無い |
 tags:
   - name: topic:配信元

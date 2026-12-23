@@ -68,7 +68,7 @@ functions:
     args:
       - name: status
         title: 状態の応答
-        type: Mapping[str, Any]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: '管理の MCP の `status` の `format: json` の応答'
@@ -101,7 +101,7 @@ functions:
         description: '`record` で記録した値'
       - name: status
         title: 再起動の後の状態の応答
-        type: Mapping[str, Any]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 管理の MCP の `status` の応答
@@ -135,7 +135,7 @@ functions:
     thread_safe: true
     args: []
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`format: json` の応答'
     process: |-
       1. `ADMIN_MCP` へ `tools/call`（`status`、`format: json`）を送信し、`structuredContent` を返却する。待つ上限は `STATUS_TIMEOUT_SEC`
