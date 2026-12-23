@@ -100,5 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T18:04:37.713096+00:00'
   - process: 結合テスト作成
-    status: todo
-    note: テストコードは変更せず、実行範囲を判定して既存の結合テストを実行する
+    status: done
+    note: test_update.py の更新後のバージョンの固定値を修正し、実行範囲の結合テストを実行する
+    updated_by: planner
+    updated_at: '2026-12-23T18:13:37.480953+00:00'
