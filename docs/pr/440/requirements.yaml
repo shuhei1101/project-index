@@ -100,7 +100,9 @@ docs:
   - page: docs/guide/配信元/guide-source-verify.yaml
     new: false
     change: 一時的な失敗からの自動復帰と、SourceNotServedError の対処の違いを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:43:32.923417+00:00'
   - page: docs/module/MOD-69.py.yaml
     new: false
     change: 失敗した行の再試行と、復帰した行の差し替えを追加する
