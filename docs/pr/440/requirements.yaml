@@ -54,31 +54,45 @@ docs:
   - page: docs/interface/IF-15.yaml
     new: false
     change: 一時的に失敗した配信元の再試行と、復帰の後の処理を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
   - page: docs/interface/IF-8.yaml
     new: false
     change: 再試行中の配信元の状態と理由の表示を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
   - page: docs/interface/IF-9.yaml
     new: false
     change: 再読み込みで一時的に失敗した配信元の扱いを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
   - page: docs/interface/IF-6.yaml
     new: false
     change: 書き込み時点の検査に指定する改名前 ID の制約と、正常系・異常系を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
   - page: docs/interface/IF-38.yaml
     new: false
     change: write_docs と共通の検査の入力の変更を反映する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
   - page: docs/config/CFG-1.yaml
     new: false
     change: validators の検査が受け取る改名前 ID を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
     change: 配信元の読み込みの再試行の間隔と上限を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
   - page: docs/dev-command/CMD-1.yaml
     new: false
     change: 再起動の前後で配信中の配信元を比べる確認を追加する
@@ -151,6 +165,30 @@ docs:
     new: false
     change: nav の「モジュール構成」のグループの条件を、題名に依存しないものに変更する
     status: todo
+  - page: docs/interface/IF-32.yaml
+    new: false
+    change: 1 行の追加の際に、再試行中の配信元も再度読み込むことを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/interface/IF-33.yaml
+    new: false
+    change: 1 行の変更の際に、再試行中の配信元も再度読み込むことを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/interface/IF-34.yaml
+    new: false
+    change: 1 行の削除の際に、再試行中の配信元も再度読み込むことを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
+  - page: docs/interface/IF-12.yaml
+    new: false
+    change: 検査中の git の時間切れを、設定の誤りと区別する制約を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:08:32.527329+00:00'
 scope_out:
   - item: knowledge の検査 knowledge-checks の改名への対応
     reason: shuhei1101/knowledge#769 が、この変更を常駐サーバーへ反映した後に対応する
