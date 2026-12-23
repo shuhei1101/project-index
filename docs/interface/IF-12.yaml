@@ -748,6 +748,37 @@ flows:
       - '`violations` に `nav.tabs[0].items[0].auto.folder_depth`〜`nav.tabs[0].items[3].auto.folder_depth` の 4 件と、`nav.tabs[0].items[5].items[0].auto.folder_depth` がそれぞれ理由と一緒にある'
       - '`folder_depth` が `1` の `nav.tabs[0].items[4]` の違反が無い'
     test: test_normal_when_folder_depth_invalid
+  - name: 正常系（検査中に git が時間切れになる）
+    summary: git の時間切れを、設定の誤りではなく一時的な失敗の違反として返却する
+    setup:
+      - name: Mock
+        description: git の呼び出し（`run_git`）を、指定した呼び出しのみ時間切れの例外を送出するものに差し替える
+        notes: '時間切れにする呼び出しをパラメータにする: sample のリポジトリの直下・sample のメインのリポジトリと、shared のフォルダでの呼び出し（スキーマの参照）'
+      - name: 配信元
+        description: 違反の無い git リポジトリの sample。`documents[1]` は shared のスキーマを参照する
+        notes: 端末の設定は sample と shared の 2 行
+    flow: |-
+      <!-- map: {"title": "正常系（検査中に git が時間切れになる）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as check_project
+        participant G as git
+
+        C->>T: path
+        T->>G: リポジトリの直下とスキーマの参照先を確認する
+        G-->>T: 時間切れ
+        T-->>C: violations（一時的な失敗）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`violations` が 1 件で、sample の呼び出しの時間切れではパスが `config[0]`、shared の呼び出しの時間切れではパスが `documents[1].schema` になる'
+      - 理由に、時間切れになった git の引数と上限の秒数があり、末尾が `もう一度検査してください` になる
+      - Git の作業ツリーでないことや、参照先のリビジョン・ファイルが無いことの違反と、`script_errors` が無い
+      - 配信中の sample の `status` が検査の前と変わらず、`retry_reason` のキーを持たない
+    test: test_normal_when_git_times_out
 lead: 配信元の設定・管理用の YAML・スクリプトを検証する管理の MCP の `check_project` の入出力を定め、`check_project` を修正するときに参照する。
 tags:
   - name: action:検査
@@ -947,7 +978,7 @@ constraints:
   - item: nav の auto の folder_depth
     constraint: "`folder_depth` は 1 以上の整数のみを受け付け、それ以外の値を違反にする。`group_by` が `'@folder'` でない `auto` の `folder_depth` は、違反・警告にしない"
   - item: 一時的な失敗
-    constraint: '[起動](id:IF-15) の制約「一時的な失敗の判別」に該当する失敗は、[状態の取得](id:IF-8) の制約「一時的な失敗の理由」と同じキーのパスの違反にし、理由の末尾を `もう一度検査してください` にする。設定の誤り（ファイルが無い・リビジョンを解決できないなど）の違反にしない'
-    notes: '`check_project` は結果を配信中の配信元に反映しないため、自動では再試行しない'
+    constraint: '[起動](id:IF-15) の制約「一時的な失敗の判別」に該当する失敗は、違反にし、理由を [状態の取得](id:IF-8) の制約「一時的な失敗の理由」の文面の末尾を `もう一度検査してください` に替えたものにする。キーのパスは、配信元に及ぶ失敗は `config[0]`、行のみに及ぶ失敗は `documents[{番号}].schema` にする。設定の誤り（ファイルが無い・リビジョンを解決できないなど）の違反にしない'
+    notes: '`check_project` は結果を配信中の配信元に反映しないため、自動では再試行しない。端末の設定に無いフォルダも検査し、行の番号を持たないため、配信元に及ぶ失敗のキーのパスに `sources[{番号}]` を使用しない'
 test_file: tests/integration/server/test_check_project.py
 visibility: internal
