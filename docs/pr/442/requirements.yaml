@@ -33,3 +33,4 @@ scope_out:
   - item: docs/pr/ の PR ドキュメントにある図
     reason: 過去の作業の記録で、設計書のスキーマの対象でないため対応しない
     plan: none
+docs: []
