@@ -315,17 +315,23 @@ def test_normal_when_retry_waiting(
     assert not described.is_error
     assert sources["stopped"]["status"] == "not_served"
     [error] = strings(sources["stopped"]["errors"])
-    for text in (error, str(sources["stopped"]["retry_reason"])):
-        assert "sources[0]" in text
-        assert "git rev-parse --show-toplevel" in text
-        assert "秒を超えたため止めました" in text
-        assert "自動で再試行します" in text
+    reason = str(sources["stopped"]["retry_reason"])
+    assert "sources[0]" in error
+    assert "git rev-parse --show-toplevel" in error
+    assert "秒を超えたため止めました" in error
+    assert "自動で再試行します" in error
+    assert "sources[0]" in reason
+    assert "git rev-parse --show-toplevel" in reason
+    assert "秒を超えたため止めました" in reason
+    assert "自動で再試行します" in reason
     assert sources["partial"]["status"] == "serving"
     [row] = objects(sources["partial"]["excluded_rows"])
     [row_error] = strings(row["errors"])
-    for text in (row_error, str(sources["partial"]["retry_reason"])):
-        assert "documents[1].schema" in text
-        assert "秒を超えたため止めました" in text
+    row_reason = str(sources["partial"]["retry_reason"])
+    assert "documents[1].schema" in row_error
+    assert "秒を超えたため止めました" in row_error
+    assert "documents[1].schema" in row_reason
+    assert "秒を超えたため止めました" in row_reason
     assert sources["stale"]["status"] == "serving"
     assert "excluded_rows" not in sources["stale"]
     assert "秒を超えたため止めました" in str(sources["stale"]["retry_reason"])
