@@ -100,5 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T20:22:20.210109+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     note: 追加・変更するテストは無い。実行範囲を判定し、範囲の結合テストを実行する
+    updated_by: planner
+    updated_at: '2026-12-23T20:27:45.730760+00:00'
