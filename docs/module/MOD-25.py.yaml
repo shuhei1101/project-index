@@ -10,7 +10,7 @@ tags:
 test_files:
   - tests/unit/project_index/features/documents/test_fields.py
 diagrams:
-  - name: 全体
+  - name: メタデータの解決
     diagram: |-
       <!-- map -->
 
@@ -19,14 +19,23 @@ diagrams:
         n1["内容の解析"]
         n2["メタデータの解決"]
         n3["項目の取得"]
-        n4["メタデータのずれの確かめ"]
-        n5["metadataの列の欠け"]
         n1 -.-> n2
         n2 -.-> n3
-        n4 -.-> n5
         click n1 "id:MOD-422-6#functions[parse_text]"
         click n3 "id:MOD-356-10#functions[get_field]"
-        click n4 "id:MOD-356-2#functions[check_sync]"
+      ```
+
+      <!-- /map -->
+  - name: 参照の欠けの確認
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["メタデータのずれの確かめ"]
+        n2["metadataの列の欠け"]
+        n1 -.-> n2
+        click n1 "id:MOD-356-2#functions[check_sync]"
       ```
 
       <!-- /map -->

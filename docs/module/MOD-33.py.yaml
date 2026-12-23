@@ -9,7 +9,7 @@ tags:
   - name: topic:型ヒント
   - name: scope:履歴
 diagrams:
-  - name: 全体
+  - name: リビジョン
     diagram: |-
       <!-- map -->
 
@@ -17,12 +17,21 @@ diagrams:
       flowchart LR
         n1["リビジョンの解決"]
         n2["解いたリビジョン<br>渡した値: str<br>commit: str<br>日時: datetime"]
-        n3["区間の commit"]
-        n4["区間の commit と親<br>commit: str<br>親: str"]
         n1 -.->|"返す"| n2
-        n3 -.->|"返す"| n4
         click n1 "id:MOD-31#functions[resolve_ref]"
-        click n3 "id:MOD-31#functions[list_commits]"
+      ```
+
+      <!-- /map -->
+  - name: commit
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["区間の commit"]
+        n2["区間の commit と親<br>commit: str<br>親: str"]
+        n1 -.->|"返す"| n2
+        click n1 "id:MOD-31#functions[list_commits]"
       ```
 
       <!-- /map -->

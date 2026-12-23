@@ -10,7 +10,7 @@ tags:
 test_files:
   - tests/unit/project_index/features/documents/test_loader.py
 diagrams:
-  - name: 全体
+  - name: ファイルの収集
     diagram: |-
       <!-- map -->
 
@@ -18,20 +18,29 @@ diagrams:
       flowchart LR
         n1["文書のストア"]
         n2["ファイルの収集"]
-        n3["文字列からの文書の組み立て"]
-        n4["内容の解析"]
-        n5["メタデータのずれの確かめ"]
-        n6["索引に無いファイル"]
-        n7["パスの照合"]
+        n3["メタデータのずれの確かめ"]
+        n4["索引に無いファイル"]
+        n5["パスの照合"]
         n1 -.-> n2
         n3 -.-> n4
-        n5 -.-> n6
-        n2 -.-> n7
-        n6 -.-> n7
+        n2 -.-> n5
+        n4 -.-> n5
         click n1 "id:MOD-29#classes[DocumentStore]"
-        click n4 "id:MOD-422-6#functions[parse_text]"
-        click n5 "id:MOD-356-2#functions[check_sync]"
-        click n7 "id:MOD-431-1#data_models[PathMatcher]"
+        click n3 "id:MOD-356-2#functions[check_sync]"
+        click n5 "id:MOD-431-1#data_models[PathMatcher]"
+      ```
+
+      <!-- /map -->
+  - name: 文書の作成
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文字列からの文書の組み立て"]
+        n2["内容の解析"]
+        n1 -.-> n2
+        click n2 "id:MOD-422-6#functions[parse_text]"
       ```
 
       <!-- /map -->

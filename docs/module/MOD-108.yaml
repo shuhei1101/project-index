@@ -9,7 +9,7 @@ tags:
   - name: action:照合
   - name: scope:共通
 diagrams:
-  - name: 全体
+  - name: 例外の階層
     diagram: |-
       <!-- map -->
 
@@ -22,21 +22,30 @@ diagrams:
         n5["引数の誤り"]
         n6["検査の不合格"]
         n7["バージョンの不一致"]
-        n8["YAMLの読み込み"]
-        n9["YAMLを読めない"]
-        n10["往復編集の読み込み"]
         n2 -->|"継承"| n1
         n3 -->|"継承"| n1
         n4 -->|"継承"| n1
         n5 -->|"継承"| n1
         n6 -->|"継承"| n1
         n7 -->|"継承"| n1
-        n8 -.->|"送る"| n9
-        n10 -.->|"送る"| n9
         click n1 "id:MOD-98#classes[ProjectIndexError]"
-        click n8 "id:MOD-104#functions[load_yaml]"
-        click n9 "id:MOD-104#classes[YamlLoadError]"
-        click n10 "id:MOD-104#functions[load_roundtrip]"
+      ```
+
+      <!-- /map -->
+  - name: YAML の読み込み
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["YAMLの読み込み"]
+        n2["YAMLを読めない"]
+        n3["往復編集の読み込み"]
+        n1 -.->|"送る"| n2
+        n3 -.->|"送る"| n2
+        click n1 "id:MOD-104#functions[load_yaml]"
+        click n2 "id:MOD-104#classes[YamlLoadError]"
+        click n3 "id:MOD-104#functions[load_roundtrip]"
       ```
 
       <!-- /map -->

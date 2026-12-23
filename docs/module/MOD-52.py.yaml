@@ -11,7 +11,7 @@ tags:
 test_files:
   - tests/unit/project_index/features/search/test_fields.py
 diagrams:
-  - name: 全体
+  - name: 使える項目
     diagram: |-
       <!-- map -->
 
@@ -19,20 +19,47 @@ diagrams:
       flowchart LR
         n1["条件の確かめ"]
         n2["使える項目"]
-        n3["条件の照合"]
-        n4["項目の値"]
-        n5["本文の範囲の選択"]
-        n6["見出しの行"]
-        n7["nav の警告"]
-        n8["行の metadata の項目"]
         n1 -.-> n2
-        n3 -.-> n4
-        n5 -.-> n6
-        n7 -.-> n8
         click n1 "id:MOD-356-32#functions[check_filter]"
-        click n3 "id:MOD-53#functions[match_filter]"
-        click n5 "id:MOD-50#functions[select_ranges]"
-        click n7 "id:MOD-76#functions[nav_warnings]"
+      ```
+
+      <!-- /map -->
+  - name: 項目の値
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["条件の照合"]
+        n2["項目の値"]
+        n1 -.-> n2
+        click n1 "id:MOD-53#functions[match_filter]"
+      ```
+
+      <!-- /map -->
+  - name: 見出しの行
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["本文の範囲の選択"]
+        n2["見出しの行"]
+        n1 -.-> n2
+        click n1 "id:MOD-50#functions[select_ranges]"
+      ```
+
+      <!-- /map -->
+  - name: 行の metadata の項目
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["nav の警告"]
+        n2["行の metadata の項目"]
+        n1 -.-> n2
+        click n1 "id:MOD-76#functions[nav_warnings]"
       ```
 
       <!-- /map -->

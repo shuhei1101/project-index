@@ -9,7 +9,7 @@ tags:
   - name: topic:型ヒント
   - name: scope:文書のストア
 diagrams:
-  - name: 全体
+  - name: 文書と読み込みの結果
     diagram: |-
       <!-- map -->
 
@@ -19,15 +19,24 @@ diagrams:
         n2["文書"]
         n3["読み込みの結果"]
         n4["読めなかったファイル"]
-        n5["メタデータのずれの確かめ"]
-        n6["メタデータのずれ"]
         n1 -.->|"返す"| n2
         n1 -.->|"返す"| n3
         n3 -->|"集約"| n2
         n3 -->|"集約"| n4
-        n5 -.->|"返す"| n6
         click n1 "id:MOD-29#classes[DocumentStore]"
-        click n5 "id:MOD-356-2#functions[check_sync]"
+      ```
+
+      <!-- /map -->
+  - name: 同期のずれ
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["メタデータのずれの確かめ"]
+        n2["メタデータのずれ"]
+        n1 -.->|"返す"| n2
+        click n1 "id:MOD-356-2#functions[check_sync]"
       ```
 
       <!-- /map -->

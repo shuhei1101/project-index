@@ -11,7 +11,7 @@ tags:
 test_files:
   - tests/unit/project_index/features/write/test_locks.py
 diagrams:
-  - name: 全体
+  - name: 配信元とリポジトリの排他
     diagram: |-
       <!-- map -->
 
@@ -21,21 +21,30 @@ diagrams:
         n2["配信元ごとの排他<br>握る(配信元の ID) ContextManager"]
         n3["文書の削除"]
         n4["リポジトリごとの排他<br>握る(リポジトリ, 待ち時間) ContextManager"]
-        n5["文書のMCP"]
-        n6["書き込みの関所<br>握る(キー, 期限) AsyncContextManager"]
-        n7["書き込みのAPI"]
-        n8["書き込みの排他のキー<br>repo<br>source_id"]
         n1 -.-> n2
         n3 -.-> n2
         n1 -.->|"直コミット"| n4
         n3 -.->|"直コミット"| n4
-        n5 -.->|"実行スロットに入る前"| n6
-        n7 -.->|"実行スロットに入る前"| n6
-        n6 -.-> n8
         click n1 "id:MOD-84#functions[write_docs]"
         click n3 "id:MOD-84#functions[delete_docs]"
-        click n5 "id:MOD-94#functions[build_docs_mcp]"
-        click n7 "id:MOD-183#functions[build_write_router]"
+      ```
+
+      <!-- /map -->
+  - name: 書き込みの関所
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書のMCP"]
+        n2["書き込みの関所<br>握る(キー, 期限) AsyncContextManager"]
+        n3["書き込みのAPI"]
+        n4["書き込みの排他のキー<br>repo<br>source_id"]
+        n1 -.->|"実行スロットに入る前"| n2
+        n3 -.->|"実行スロットに入る前"| n2
+        n2 -.-> n4
+        click n1 "id:MOD-94#functions[build_docs_mcp]"
+        click n3 "id:MOD-183#functions[build_write_router]"
       ```
 
       <!-- /map -->

@@ -5,7 +5,7 @@ visibility: internal
 test_files:
   - tests/unit/project_index/features/write/test_source_config.py
 diagrams:
-  - name: 全体
+  - name: 原本の取得
     diagram: |-
       <!-- map -->
 
@@ -15,16 +15,25 @@ diagrams:
         n2["配信元の設定の許可の確認"]
         n3["配信元の設定のファイル"]
         n4["直コミットの書き込む先"]
-        n5["配信元の設定の検査"]
-        n6["書き換えられないキーの違反"]
-        n7["配信元の設定の検証"]
         n1 -.-> n2
         n1 -.-> n3
         n1 -.-> n4
-        n5 -.-> n6
-        n5 -.-> n7
         click n4 "id:MOD-356-28#functions[resolve_commit_plan]"
-        click n7 "id:MOD-356-13#functions[validate_source_config]"
+      ```
+
+      <!-- /map -->
+  - name: 書き換えの検査
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["配信元の設定の検査"]
+        n2["書き換えられないキーの違反"]
+        n3["配信元の設定の検証"]
+        n1 -.-> n2
+        n1 -.-> n3
+        click n3 "id:MOD-356-13#functions[validate_source_config]"
       ```
 
       <!-- /map -->
