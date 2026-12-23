@@ -11,26 +11,23 @@ test_files:
 diagrams:
   - name: 設定の移し替え
     diagram: |-
-      classDiagram
-        direction TD
-        設定の移し替えの実行 ..> 対象の決定
-        設定の移し替えの実行 ..> 当てる手順の一覧
-        設定の移し替えの実行 ..> 移し替えの適用
-        class 設定の移し替えの実行 {
-          <<function>>
-        }
-        class 対象の決定 {
-          <<function>>
-        }
-        class 当てる手順の一覧 {
-          <<function>>
-        }
-        class 移し替えの適用 {
-          <<function>>
-        }
-        click 対象の決定 href "id:MOD-37#functions[resolve_target]"
-        click 当てる手順の一覧 href "id:MOD-37#functions[plan_migration]"
-        click 移し替えの適用 href "id:MOD-37#functions[apply_migration]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["設定の移し替えの実行"]
+        n2["対象の決定"]
+        n3["当てる手順の一覧"]
+        n4["移し替えの適用"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        click n2 "id:MOD-37#functions[resolve_target]"
+        click n3 "id:MOD-37#functions[plan_migration]"
+        click n4 "id:MOD-37#functions[apply_migration]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: run_migrate
     title: 設定の移し替えの実行

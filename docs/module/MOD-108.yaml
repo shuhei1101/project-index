@@ -9,33 +9,46 @@ tags:
   - name: action:照合
   - name: scope:共通
 diagrams:
-  - name: 全体
+  - name: 例外の階層
     diagram: |-
-      classDiagram
-        direction TD
-        索引のサーバーのエラー <|-- 読めない配信元
-        索引のサーバーのエラー <|-- 書き込めない配信元
-        索引のサーバーのエラー <|-- 配信していない配信元
-        索引のサーバーのエラー <|-- 引数の誤り
-        索引のサーバーのエラー <|-- 検査の不合格
-        索引のサーバーのエラー <|-- バージョンの不一致
-        YAMLの読み込み ..> YAMLを読めない : 送る
-        往復編集の読み込み ..> YAMLを読めない : 送る
-        class 索引のサーバーのエラー {
-          +エラーの名前: str
-          +本文: str
-          +次の手: list
-        }
-        class YAMLの読み込み {
-          <<function>>
-        }
-        class 往復編集の読み込み {
-          <<function>>
-        }
-        click 索引のサーバーのエラー href "id:MOD-98#classes[ProjectIndexError]"
-        click YAMLの読み込み href "id:MOD-104#functions[load_yaml]"
-        click YAMLを読めない href "id:MOD-104#classes[YamlLoadError]"
-        click 往復編集の読み込み href "id:MOD-104#functions[load_roundtrip]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["索引のサーバーのエラー<br>エラーの名前: str<br>本文: str<br>次の手: list"]
+        n2["読めない配信元"]
+        n3["書き込めない配信元"]
+        n4["配信していない配信元"]
+        n5["引数の誤り"]
+        n6["検査の不合格"]
+        n7["バージョンの不一致"]
+        n2 -->|"継承"| n1
+        n3 -->|"継承"| n1
+        n4 -->|"継承"| n1
+        n5 -->|"継承"| n1
+        n6 -->|"継承"| n1
+        n7 -->|"継承"| n1
+        click n1 "id:MOD-98#classes[ProjectIndexError]"
+      ```
+
+      <!-- /map -->
+  - name: YAML の読み込み
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["YAMLの読み込み"]
+        n2["YAMLを読めない"]
+        n3["往復編集の読み込み"]
+        n1 -.->|"送る"| n2
+        n3 -.->|"送る"| n2
+        click n1 "id:MOD-104#functions[load_yaml]"
+        click n2 "id:MOD-104#classes[YamlLoadError]"
+        click n3 "id:MOD-104#functions[load_roundtrip]"
+      ```
+
+      <!-- /map -->
 notes:
   例外の配置先: |-
     どの分類の関数も、呼び出し側へ返す失敗は `shared/errors.py` の子クラス（直コミットのエラーは `shared/commit_errors.py`）で送る。スクリプトの実行の失敗（共通の child_process.py）と YAML を読めないことは、それぞれの分類の例外で送り、呼び出し側が `Violation` か本文の誤りに変える。

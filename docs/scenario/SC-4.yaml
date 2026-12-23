@@ -615,6 +615,8 @@ scenarios:
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に brain の 1 行'
     flow: |-
+      <!-- map: {"title": "正常シナリオ（paths の基準のフォルダを指定する）"} -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -627,6 +629,8 @@ scenarios:
         DD->>DD: documents の paths を基準のフォルダから解き、スキーマは設定ファイルのフォルダから解く
         DD-->>U: brain を配信する
       ```
+
+      <!-- /map -->
     expected:
       - '`search_docs(source: brain)` が `docs/knowhow/a.yaml` と `content/node-docs/shared/b.yaml` の文書を返却し、`docs/design/c.yaml` の文書は返却しない'
       - 返却した文書のパスが、基準のフォルダ（repo の直下）からの相対パスになる
@@ -641,6 +645,8 @@ scenarios:
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample の 1 行。最上位に project-index が知らないキー `mindstella`（入れ子の値を持つ）と `prot`（`port` の打ち間違い）を持つ'
     flow: |-
+      <!-- map: {"title": "正常シナリオ（端末の設定の最上位に知らないキーがある）"} -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -654,6 +660,8 @@ scenarios:
         A->>DD: describe()
         DD-->>A: 使用できる配信元と、知らないキーの警告
       ```
+
+      <!-- /map -->
     expected:
       - 読み取り API の sample の文書の取得が 200 を返却する
       - 警告のログに、端末の設定のファイルと知らないキーのパス `mindstella`・`prot` が残る
@@ -676,6 +684,8 @@ scenarios:
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample と notes の 2 行。`state_dir` は空のフォルダ'
     flow: |-
+      <!-- map: {"title": "正常シナリオ（default_ref のリビジョンを先に書き出す）"} -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -688,6 +698,8 @@ scenarios:
         DD->>SRC: 裏で sample の default_ref の commit を書き出す
         DD-->>U: 待ち受けたアドレスと配信している配信元を標準出力に出す
       ```
+
+      <!-- /map -->
     expected:
       - 待ち受けと配信元の読み込みは、リビジョンの書き出しの終了を待たない（書き出しの最中も、管理の MCP の `status` が配信元の読み込みが済んだことと、裏の書き出しの最中であることを返却する）
       - ログの `リビジョンを書き出した` が sample の `main` の commit で 1 行出る
@@ -707,6 +719,8 @@ scenarios:
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample の 1 行。`state_dir` は空のフォルダ'
     flow: |-
+      <!-- map: {"title": "異常シナリオ（裏のリビジョンの書き出しが上限を超える）"} -->
+
       ```mermaid
       sequenceDiagram
         actor U as 利用者
@@ -727,6 +741,8 @@ scenarios:
         DD->>DD: 検索で読み込んだ default_ref の commit の結果を使用し、書き出さない
         DD-->>U: 文書の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 警告のログに、止めた git の引数（`main` の commit）と上限の秒数が 1 行残る
       - 裏の書き出しを止めた後も、sample は配信中のままで、管理の MCP の `status` は裏の書き出しの最中でないことを返却する

@@ -5,42 +5,32 @@ visibility: internal
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の行 ..> 照合の組み立て
-        文書の行 ..> 照合用のパスの正規化
-        ファイルの収集 ..> 文書の行
-        ファイルの収集 ..> パスの照合
-        索引に無いファイル ..> 文書の行
-        索引に無いファイル ..> パスの照合
-        照合の組み立て ..> パスの照合 : 作る
-        照合の組み立て ..> globの並びの正規表現
-        globの並びの正規表現 ..> 照合用のパスの正規化
-        class globの並びの正規表現 {
-          <<function>>
-        }
-        class 索引に無いファイル {
-          <<function>>
-        }
-        class 文書の行 {
-          <<BaseModel>>
-        }
-        class ファイルの収集 {
-          <<function>>
-        }
-        class 照合の組み立て {
-          <<function>>
-        }
-        class 照合用のパスの正規化 {
-          <<function>>
-        }
-        class パスの照合 {
-          +行に当たるか(正規化済みのパス) bool
-          +除外の名前に当たるか(正規化済みのパス) bool
-        }
-        click 文書の行 href "id:MOD-71#data_models[DocumentTable]"
-        click ファイルの収集 href "id:MOD-27#functions[collect_files]"
-        click 索引に無いファイル href "id:MOD-27#functions[unindexed_files]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の行"]
+        n2["照合の組み立て"]
+        n3["照合用のパスの正規化"]
+        n4["ファイルの収集"]
+        n5["パスの照合<br>行に当たるか(正規化済みのパス) bool<br>除外の名前に当たるか(正規化済みのパス) bool"]
+        n6["索引に無いファイル"]
+        n7["globの並びの正規表現"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n4 -.-> n1
+        n4 -.-> n5
+        n6 -.-> n1
+        n6 -.-> n5
+        n2 -.->|"作る"| n5
+        n2 -.-> n7
+        n7 -.-> n3
+        click n1 "id:MOD-71#data_models[DocumentTable]"
+        click n4 "id:MOD-27#functions[collect_files]"
+        click n6 "id:MOD-27#functions[unindexed_files]"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: PathMatcher
     title: パスの照合

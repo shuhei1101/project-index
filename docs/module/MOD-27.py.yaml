@@ -10,40 +10,40 @@ tags:
 test_files:
   - tests/unit/project_index/features/documents/test_loader.py
 diagrams:
-  - name: 全体
+  - name: ファイルの収集
     diagram: |-
-      classDiagram
-        direction TD
-        文書のストア ..> ファイルの収集
-          文字列からの文書の組み立て ..> 内容の解析
-        メタデータのずれの確かめ ..> 索引に無いファイル
-        ファイルの収集 ..> パスの照合
-        索引に無いファイル ..> パスの照合
-        class パスの照合 {
-          <<dataclass>>
-        }
-        class メタデータのずれの確かめ {
-          <<function>>
-        }
-        class 索引に無いファイル {
-          <<function>>
-        }
-        class 文書のストア {
-          <<class>>
-        }
-        class ファイルの収集 {
-          <<function>>
-        }
-        class 文字列からの文書の組み立て {
-          <<function>>
-        }
-        class 内容の解析 {
-          <<function>>
-        }
-        click メタデータのずれの確かめ href "id:MOD-356-2#functions[check_sync]"
-        click 文書のストア href "id:MOD-29#classes[DocumentStore]"
-        click 内容の解析 href "id:MOD-422-6#functions[parse_text]"
-        click パスの照合 href "id:MOD-431-1#data_models[PathMatcher]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書のストア"]
+        n2["ファイルの収集"]
+        n3["メタデータのずれの確かめ"]
+        n4["索引に無いファイル"]
+        n5["パスの照合"]
+        n1 -.-> n2
+        n3 -.-> n4
+        n2 -.-> n5
+        n4 -.-> n5
+        click n1 "id:MOD-29#classes[DocumentStore]"
+        click n3 "id:MOD-356-2#functions[check_sync]"
+        click n5 "id:MOD-431-1#data_models[PathMatcher]"
+      ```
+
+      <!-- /map -->
+  - name: 文書の作成
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文字列からの文書の組み立て"]
+        n2["内容の解析"]
+        n1 -.-> n2
+        click n2 "id:MOD-422-6#functions[parse_text]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: collect_files
     title: ファイルの収集

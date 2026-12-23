@@ -60,6 +60,8 @@ flows:
       - name: 端末の設定
         description: 配信元 slow・sample の 2 行（この順）と、`id` を持たずに配信元の設定の ID が `third` の 3 行目
     flow: |-
+      <!-- map: {"title": "正常系（読み込みを待たずに返す）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -70,6 +72,8 @@ flows:
         C->>E: slow と 3 行目の読み込みの合図を出し、GET /sources
         E-->>C: 200 全ての行の読み込みの後の状態
       ```
+
+      <!-- /map -->
     expected:
       - 合図の前の `include_loading=true` の要求が、待たずに 200 で slow を `loading`、3 行目を `sources[2]` の ID の `loading` で、端末の設定の順に返す
       - 合図の後の `include_loading` を渡さない要求が、`loading` を含まずに slow・sample・third（3 行目。配信元の設定の ID）を `serving` で、端末の設定の順に返す

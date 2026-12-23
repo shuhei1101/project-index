@@ -13,26 +13,22 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        配信元の保存 ..> 端末の設定の検証 : 書く前
-        端末の設定の読み込み ..> 端末の設定の検証 : 読んだ後
-        端末の設定の読み込み ..> 端末の設定 : 返す
-        class 配信元の保存 {
-          <<function>>
-        }
-        class 端末の設定の読み込み {
-          <<function>>
-        }
-        class 端末の設定の検証 {
-          <<function>>
-        }
-        class 端末の設定 {
-          +配信元: list
-          +状態の配置先: Path
-        }
-        click 配信元の保存 href "id:MOD-66#functions[save_sources]"
-        click 端末の設定 href "id:MOD-67#data_models[TerminalConfig]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["配信元の保存"]
+        n2["端末の設定の検証"]
+        n3["端末の設定の読み込み"]
+        n4["端末の設定<br>配信元: list<br>状態の配置先: Path"]
+        n1 -.->|"書く前"| n2
+        n3 -.->|"読んだ後"| n2
+        n3 -.->|"返す"| n4
+        click n1 "id:MOD-66#functions[save_sources]"
+        click n4 "id:MOD-67#data_models[TerminalConfig]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: SETTINGS_SCHEMA
     title: 端末の設定のスキーマ

@@ -4,36 +4,27 @@ lead: 判定の子プロセスの起動・依頼の受け渡し・再起動・�
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        通知のルーター ..> 判定の子プロセスの一式 : judge
-        アプリの寿命 ..> 判定の子プロセスの一式 : start・close
-        判定の子プロセスの一式 ..> 判定の依頼の処理 : 子プロセスで動かす
-        判定の子プロセスの一式 ..> 要求の記録 : 待ちと処理の時間を加算する
-        class 判定の子プロセスの一式 {
-          +start()
-          +judge(task)
-          +close()
-        }
-        class 判定の依頼の処理 {
-          <<function>>
-        }
-        class 通知のルーター {
-          <<function>>
-        }
-        class アプリの寿命 {
-          <<function>>
-        }
-        class 要求の記録 {
-          +state
-          +slot_wait
-          +elapsed
-        }
-        click 判定の子プロセスの一式 href "id:MOD-417-2#classes[JudgePool]"
-        click 判定の依頼の処理 href "id:MOD-417-3#functions[serve_tasks]"
-        click 通知のルーター href "id:MOD-176#functions[build_post_write_router]"
-        click アプリの寿命 href "id:MOD-92#functions[build_lifespan]"
-        click 要求の記録 href "id:MOD-236-1#data_models[RequestRecord]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["通知のルーター"]
+        n2["判定の子プロセスの一式<br>start()<br>judge(task)<br>close()"]
+        n3["アプリの寿命"]
+        n4["判定の依頼の処理"]
+        n5["要求の記録<br>state<br>slot_wait<br>elapsed"]
+        n1 -.->|"judge"| n2
+        n3 -.->|"start・close"| n2
+        n2 -.->|"子プロセスで動かす"| n4
+        n2 -.->|"待ちと処理の時間を加算する"| n5
+        click n1 "id:MOD-176#functions[build_post_write_router]"
+        click n2 "id:MOD-417-2#classes[JudgePool]"
+        click n3 "id:MOD-92#functions[build_lifespan]"
+        click n4 "id:MOD-417-3#functions[serve_tasks]"
+        click n5 "id:MOD-236-1#data_models[RequestRecord]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: JudgePool
     title: 判定の子プロセスの一式

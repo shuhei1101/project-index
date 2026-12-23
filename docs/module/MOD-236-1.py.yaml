@@ -4,33 +4,33 @@ lead: 文書の MCP・読み取り API と管理の MCP の専用の実行スロ
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書のMCP ..> 実行スロット : run_docs
-        読み取りAPI ..> 実行スロット : run_docs
-        管理のMCP ..> 実行スロット : run_admin
-        実行スロット ..> 要求の記録 : request で作る
-        文書のストア ..> 要求の記録 : current_record
-        起動 ..> 実行スロット : 作る
-        起動 ..> 定期の記録 : 裏で回す
-        定期の記録 ..> 実行スロット : counts
-        class 実行スロット {
-          +request()
-          +run_docs()
-          +run_admin()
-          +counts()
-        }
-        class 要求の記録 {
-          +add_lock_wait()
-          +add_scanned()
-        }
-        class 定期の記録 {
-          <<function>>
-        }
-        click 文書のMCP href "id:MOD-94"
-        click 管理のMCP href "id:MOD-93"
-        click 文書のストア href "id:MOD-29"
-        click 起動 href "id:MOD-89"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書のMCP"]
+        n2["実行スロット<br>request()<br>run_docs()<br>run_admin()<br>counts()"]
+        n3["読み取りAPI"]
+        n4["管理のMCP"]
+        n5["要求の記録<br>add_lock_wait()<br>add_scanned()"]
+        n6["文書のストア"]
+        n7["起動"]
+        n8["定期の記録"]
+        n1 -.->|"run_docs"| n2
+        n3 -.->|"run_docs"| n2
+        n4 -.->|"run_admin"| n2
+        n2 -.->|"request で作る"| n5
+        n6 -.->|"current_record"| n5
+        n7 -.->|"作る"| n2
+        n7 -.->|"裏で回す"| n8
+        n8 -.->|"counts"| n2
+        click n1 "id:MOD-94"
+        click n4 "id:MOD-93"
+        click n6 "id:MOD-29"
+        click n7 "id:MOD-89"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: RequestRecord
     title: 要求の記録

@@ -14,20 +14,19 @@ test_files:
 diagrams:
 - name: 全体
   diagram: |-
-    classDiagram
-      direction TD
-      書き込みの API の入口 ..> オリジンの確認
-      書き込みの API の入口 ..> 書き込みと削除の直コミット
-      class 書き込みの API の入口 {
-        <<function>>
-      }
-      class オリジンの確認 {
-        <<function>>
-      }
-      class 書き込みと削除の直コミット {
-        <<function>>
-      }
-      click 書き込みと削除の直コミット href "id:MOD-261#functions[commit_documents]"
+    <!-- map -->
+
+    ```mermaid
+    flowchart LR
+      n1["書き込みの API の入口"]
+      n2["オリジンの確認"]
+      n3["書き込みと削除の直コミット"]
+      n1 -.-> n2
+      n1 -.-> n3
+      click n3 "id:MOD-261#functions[commit_documents]"
+    ```
+
+    <!-- /map -->
 functions:
 - name: build_write_router
   title: 書き込みの API の入口

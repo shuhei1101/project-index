@@ -13,84 +13,64 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書のストア ..> ファイルの収集
-        文書のストア ..> 解析結果の読み込み
-        文書のストア ..> 文書 : 返す
-        文書のストア ..> 読み込みの結果 : 返す
-        文書のストア ..> スキーマの参照の解決
-        メタデータのずれの確かめ ..> 文書のストア
-        文書のストア ..> 文書のストアのキャッシュ
-        文書のストア ..> 表の行をつないだ結果
-        class 文書のストア {
-          <<class>>
-        }
-        class ファイルの収集 {
-          <<function>>
-        }
-        class 解析結果の読み込み {
-          <<class>>
-        }
-        class 文書 {
-          <<dataclass>>
-        }
-        class 読み込みの結果 {
-          <<dataclass>>
-        }
-        class スキーマの参照の解決 {
-          <<function>>
-        }
-        class メタデータのずれの確かめ {
-          <<function>>
-        }
-        class 文書のストアのキャッシュ {
-          <<class>>
-        }
-        class 表の行をつないだ結果 {
-          <<function>>
-        }
-        click ファイルの収集 href "id:MOD-27#functions[collect_files]"
-        click 解析結果の読み込み href "id:MOD-422-7#classes[ParseReader]"
-        click 文書 href "id:MOD-30#data_models[Document]"
-        click 読み込みの結果 href "id:MOD-30#data_models[LoadResult]"
-        click スキーマの参照の解決 href "id:MOD-352-3#functions[resolve_schema_refs]"
-        click メタデータのずれの確かめ href "id:MOD-356-2#functions[check_sync]"
-        click 文書のストアのキャッシュ href "id:MOD-405-4#classes[DocumentCaches]"
-        click 表の行をつないだ結果 href "id:MOD-356-7#functions[with_sqlite_rows]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書のストア"]
+        n2["ファイルの収集"]
+        n3["解析結果の読み込み"]
+        n4["文書"]
+        n5["読み込みの結果"]
+        n6["スキーマの参照の解決"]
+        n7["メタデータのずれの確かめ"]
+        n8["文書のストアのキャッシュ"]
+        n9["表の行をつないだ結果"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.->|"返す"| n4
+        n1 -.->|"返す"| n5
+        n1 -.-> n6
+        n7 -.-> n1
+        n1 -.-> n8
+        n1 -.-> n9
+        click n2 "id:MOD-27#functions[collect_files]"
+        click n3 "id:MOD-422-7#classes[ParseReader]"
+        click n4 "id:MOD-30#data_models[Document]"
+        click n5 "id:MOD-30#data_models[LoadResult]"
+        click n6 "id:MOD-352-3#functions[resolve_schema_refs]"
+        click n7 "id:MOD-356-2#functions[check_sync]"
+        click n8 "id:MOD-405-4#classes[DocumentCaches]"
+        click n9 "id:MOD-356-7#functions[with_sqlite_rows]"
+      ```
+
+      <!-- /map -->
   - name: リビジョンの文書 1 件
     diagram: |-
-      classDiagram
-        direction TD
-        文書のストア ..> リビジョンの読み込みの結果の保持
-        文書のストア ..> リビジョンの文書のページの特定
-        リビジョンの文書のページの特定 ..> リビジョンのキャッシュ
-        リビジョンの文書のページの特定 ..> 文書のページの特定
-        文書のストア ..> スキーマのキャッシュ
-        文書のストア ..> リビジョンのキャッシュ
-        class 文書のストア {
-          <<class>>
-        }
-        class リビジョンの読み込みの結果の保持 {
-          <<class>>
-        }
-        class リビジョンの文書のページの特定 {
-          <<function>>
-        }
-        class リビジョンのキャッシュ {
-          <<class>>
-        }
-        class 文書のページの特定 {
-          <<function>>
-        }
-        class スキーマのキャッシュ {
-          <<class>>
-        }
-        click リビジョンの読み込みの結果の保持 href "id:MOD-356-6#classes[RevisionLoads]"
-        click リビジョンの文書のページの特定 href "id:MOD-388-1#functions[find_revision_page]"
-        click リビジョンのキャッシュ href "id:MOD-356-3#classes[RevisionCache]"
-        click 文書のページの特定 href "id:MOD-356-1#functions[find_page]"
-        click スキーマのキャッシュ href "id:MOD-356-8#classes[SchemaCache]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書のストア"]
+        n2["リビジョンの読み込みの結果の保持"]
+        n3["リビジョンの文書のページの特定"]
+        n4["リビジョンのキャッシュ"]
+        n5["文書のページの特定"]
+        n6["スキーマのキャッシュ"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n3 -.-> n4
+        n3 -.-> n5
+        n1 -.-> n6
+        n1 -.-> n4
+        click n2 "id:MOD-356-6#classes[RevisionLoads]"
+        click n3 "id:MOD-388-1#functions[find_revision_page]"
+        click n4 "id:MOD-356-3#classes[RevisionCache]"
+        click n5 "id:MOD-356-1#functions[find_page]"
+        click n6 "id:MOD-356-8#classes[SchemaCache]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: DocumentStore
     title: 文書のストア

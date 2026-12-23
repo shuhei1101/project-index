@@ -4,25 +4,32 @@ lead: 読み取り API・文書の MCP の要求の応答中に、裏の検査�
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        読み取りAPI ..> 裏の処理の関所 : 要求の応答中
-        文書のMCP ..> 裏の処理の関所 : 要求の応答中
-        配信元の検査 ..> 裏の処理の関所 : 裏の処理のスレッド
-        文書のストア ..> 裏の処理の関所 : ファイル 1 件
-        リビジョンの書き出し ..> 裏の処理の関所 : commit 1 件
-        配信元の一覧 ..> 裏の処理の関所 : 文書の行 1 つ
-        class 裏の処理の関所 {
-          +要求の応答中()
-          +裏の処理のスレッド()
-          +裏の処理の1件()
-        }
-        click 読み取りAPI href "id:MOD-126"
-        click 文書のMCP href "id:MOD-94"
-        click 配信元の検査 href "id:MOD-21#classes[SourceChecks]"
-        click 文書のストア href "id:MOD-29"
-        click リビジョンの書き出し href "id:MOD-32#classes[SnapshotStore]"
-        click 配信元の一覧 href "id:MOD-69#classes[SourceRegistry]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["読み取りAPI"]
+        n2["裏の処理の関所<br>要求の応答中()<br>裏の処理のスレッド()<br>裏の処理の1件()"]
+        n3["文書のMCP"]
+        n4["配信元の検査"]
+        n5["文書のストア"]
+        n6["リビジョンの書き出し"]
+        n7["配信元の一覧"]
+        n1 -.->|"要求の応答中"| n2
+        n3 -.->|"要求の応答中"| n2
+        n4 -.->|"裏の処理のスレッド"| n2
+        n5 -.->|"ファイル 1 件"| n2
+        n6 -.->|"commit 1 件"| n2
+        n7 -.->|"文書の行 1 つ"| n2
+        click n1 "id:MOD-126"
+        click n3 "id:MOD-94"
+        click n4 "id:MOD-21#classes[SourceChecks]"
+        click n5 "id:MOD-29"
+        click n6 "id:MOD-32#classes[SnapshotStore]"
+        click n7 "id:MOD-69#classes[SourceRegistry]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: BackgroundGate
     title: 裏の処理の関所

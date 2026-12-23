@@ -12,51 +12,35 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        配信元の一覧 ..> 配信元の読み込み : 行ごとに
-        配信元の読み込み ..> 設定のマージ : config の並び
-        配信元の読み込み ..> 配信元の設定の検証
-        配信元の読み込み ..> スクリプトの確かめ
-        配信元の読み込み ..> 設定のバージョンの比較
-        配信元の読み込み ..> 配信中の配信元 : 作る
-        配信元の読み込み ..> 配信元の状態 : 作る
-        class 配信元の一覧 {
-          +再読み込みする(端末の設定) list
-          +引く(配信元の ID) 配信中の配信元
-          +配信中() list
-          +状態の一覧() list
-        }
-        class 配信元の読み込み {
-          <<function>>
-        }
-        class 設定のマージ {
-          <<function>>
-        }
-        class 配信元の設定の検証 {
-          <<function>>
-        }
-        class スクリプトの確かめ {
-          <<function>>
-        }
-        class 設定のバージョンの比較 {
-          <<function>>
-        }
-        class 配信中の配信元 {
-          +ID: str
-          +直下: Path
-        }
-        class 配信元の状態 {
-          +状態: str
-          +違反: list
-        }
-        click 配信元の一覧 href "id:MOD-69#classes[SourceRegistry]"
-        click 設定のマージ href "id:MOD-68#functions[merge_configs]"
-        click 配信元の設定の検証 href "id:MOD-356-13#functions[validate_source_config]"
-        click スクリプトの確かめ href "id:MOD-356-15#functions[check_scripts]"
-        click 設定のバージョンの比較 href "id:MOD-356-17#functions[compare_config_version]"
-        click 配信中の配信元 href "id:MOD-71#data_models[ServedSource]"
-        click 配信元の状態 href "id:MOD-67#data_models[SourceStatus]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["配信元の一覧<br>再読み込みする(端末の設定) list<br>引く(配信元の ID) 配信中の配信元<br>配信中() list<br>状態の一覧() list"]
+        n2["配信元の読み込み"]
+        n3["設定のマージ"]
+        n4["配信元の設定の検証"]
+        n5["スクリプトの確かめ"]
+        n6["設定のバージョンの比較"]
+        n7["配信中の配信元<br>ID: str<br>直下: Path"]
+        n8["配信元の状態<br>状態: str<br>違反: list"]
+        n1 -.->|"行ごとに"| n2
+        n2 -.->|"config の並び"| n3
+        n2 -.-> n4
+        n2 -.-> n5
+        n2 -.-> n6
+        n2 -.->|"作る"| n7
+        n2 -.->|"作る"| n8
+        click n1 "id:MOD-69#classes[SourceRegistry]"
+        click n3 "id:MOD-68#functions[merge_configs]"
+        click n4 "id:MOD-356-13#functions[validate_source_config]"
+        click n5 "id:MOD-356-15#functions[check_scripts]"
+        click n6 "id:MOD-356-17#functions[compare_config_version]"
+        click n7 "id:MOD-71#data_models[ServedSource]"
+        click n8 "id:MOD-67#data_models[SourceStatus]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: load_source
     title: 配信元の読み込み

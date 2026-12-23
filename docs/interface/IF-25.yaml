@@ -181,6 +181,8 @@ flows:
       - name: サンプルの配信元
         description: 正常系（リビジョンを指す）と同じ sample
     flow: |-
+      <!-- map: {"title": "正常系（リビジョンの書き出しが上限を超える commit を指す）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -190,6 +192,8 @@ flows:
         E->>E: 書き出さずに、親の commit の文書 1 と種類のスキーマのファイルを blob から読み込む
         E-->>C: 200 親の commit の文書 1
       ```
+
+      <!-- /map -->
     expected:
       - 200 で、`value`・`schema`・`content` が正常系（リビジョンを指す）と同じ親の commit の値
       - '差し替えた git の `archive` を文書の取得の要求の中で呼ばない'

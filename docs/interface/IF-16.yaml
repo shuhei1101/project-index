@@ -102,6 +102,8 @@ flows:
       - name: 端末の設定
         description: '`version: "1"` で改名前のキーと、最上位に知らないキー `mindstella`（入れ子の値を持つ）を持つ'
     flow: |-
+      <!-- map: {"title": "正常系（端末の設定の最上位に知らないキーがある）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -114,6 +116,8 @@ flows:
         M->>F: 書き換える
         M-->>C: 当てた手順とバックアップのパス（終了コード 0）
       ```
+
+      <!-- /map -->
     expected:
       - 終了コード 0 で、端末の設定の `version` が `"2"` で、キーが改名される
       - '`mindstella` の値が適用前と変わらない'

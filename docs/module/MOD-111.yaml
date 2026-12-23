@@ -11,80 +11,54 @@ tags:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        リビジョンの解決 ..> gitの実行
-        リビジョンの一覧 ..> gitの実行
-        変わったファイル ..> gitの実行
-        区間の commit ..> gitの実行
-        ファイルの日時 ..> gitの実行
-        一緒に変わったファイル ..> gitの実行
-        リビジョンのファイル ..> gitの実行
-        リポジトリの直下 ..> gitの実行
-        リビジョンの書き出し ..> gitの実行 : git archive
-        blobの読み取り ..> gitの実行 : git cat-file --batch
-        リビジョンの解決 ..> 解いたリビジョン : 返す
-        区間の commit ..> 区間の commit と親 : 返す
-        gitの実行 ..> gitの失敗 : 送る
-        class gitの実行 {
-          <<function>>
-        }
-        class リポジトリの直下 {
-          <<function>>
-        }
-        class リビジョンの解決 {
-          <<function>>
-        }
-        class リビジョンの一覧 {
-          <<function>>
-        }
-        class 変わったファイル {
-          <<function>>
-        }
-        class 区間の commit {
-          <<function>>
-        }
-        class ファイルの日時 {
-          <<function>>
-        }
-        class 一緒に変わったファイル {
-          <<function>>
-        }
-        class リビジョンのファイル {
-          <<function>>
-        }
-        class リビジョンの書き出し {
-          +書き出す(リポジトリ, commit) Path
-        }
-        class blobの読み取り {
-          +blobの内容(blob) bytes
-        }
-        class 解いたリビジョン {
-          +渡した値: str
-          +commit: str
-          +日時: datetime
-        }
-        class 区間の commit と親 {
-          +commit: str
-          +親: str
-        }
-        class gitの失敗 {
-          +終了コード: int
-        }
-        click リビジョンの解決 href "id:MOD-31#functions[resolve_ref]"
-        click gitの実行 href "id:MOD-86#functions[run_git]"
-        click リビジョンの一覧 href "id:MOD-31#functions[list_refs]"
-        click 変わったファイル href "id:MOD-31#functions[changed_files]"
-        click 区間の commit href "id:MOD-31#functions[list_commits]"
-        click ファイルの日時 href "id:MOD-31#functions[file_dates]"
-        click 一緒に変わったファイル href "id:MOD-31#functions[co_changed_files]"
-        click リビジョンのファイル href "id:MOD-31#functions[read_file_at]"
-        click リポジトリの直下 href "id:MOD-86#functions[repo_root]"
-        click リビジョンの書き出し href "id:MOD-32#classes[SnapshotStore]"
-        click blobの読み取り href "id:MOD-171-1#classes[BlobReader]"
-        click 解いたリビジョン href "id:MOD-33#data_models[ResolvedRef]"
-        click 区間の commit と親 href "id:MOD-33#data_models[CommitStep]"
-        click gitの失敗 href "id:MOD-86#classes[GitError]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["リビジョンの解決"]
+        n2["gitの実行"]
+        n3["リビジョンの一覧"]
+        n4["変わったファイル"]
+        n5["区間の commit"]
+        n6["ファイルの日時"]
+        n7["一緒に変わったファイル"]
+        n8["リビジョンのファイル"]
+        n9["リポジトリの直下"]
+        n10["リビジョンの書き出し<br>書き出す(リポジトリ, commit) Path"]
+        n11["blobの読み取り<br>blobの内容(blob) bytes"]
+        n12["解いたリビジョン<br>渡した値: str<br>commit: str<br>日時: datetime"]
+        n13["区間の commit と親<br>commit: str<br>親: str"]
+        n14["gitの失敗<br>終了コード: int"]
+        n1 -.-> n2
+        n3 -.-> n2
+        n4 -.-> n2
+        n5 -.-> n2
+        n6 -.-> n2
+        n7 -.-> n2
+        n8 -.-> n2
+        n9 -.-> n2
+        n10 -.->|"git archive"| n2
+        n11 -.->|"git cat-file --batch"| n2
+        n1 -.->|"返す"| n12
+        n5 -.->|"返す"| n13
+        n2 -.->|"送る"| n14
+        click n1 "id:MOD-31#functions[resolve_ref]"
+        click n2 "id:MOD-86#functions[run_git]"
+        click n3 "id:MOD-31#functions[list_refs]"
+        click n4 "id:MOD-31#functions[changed_files]"
+        click n5 "id:MOD-31#functions[list_commits]"
+        click n6 "id:MOD-31#functions[file_dates]"
+        click n7 "id:MOD-31#functions[co_changed_files]"
+        click n8 "id:MOD-31#functions[read_file_at]"
+        click n9 "id:MOD-86#functions[repo_root]"
+        click n10 "id:MOD-32#classes[SnapshotStore]"
+        click n11 "id:MOD-171-1#classes[BlobReader]"
+        click n12 "id:MOD-33#data_models[ResolvedRef]"
+        click n13 "id:MOD-33#data_models[CommitStep]"
+        click n14 "id:MOD-86#classes[GitError]"
+      ```
+
+      <!-- /map -->
 notes:
   受け持つこと: |-
     過去のリビジョンは `git archive` で `state_dir` に書き出し、作業ツリーと同じ読み方で参照できるようにする。文書の一覧は書き出さずに、commit の blob を `git cat-file --batch` で読む。

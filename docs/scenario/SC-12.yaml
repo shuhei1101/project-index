@@ -316,6 +316,8 @@ scenarios:
       - name: project-index
         description: 端末の設定で起動した project-index
     flow: |-
+      <!-- map: {"title": "正常シナリオ（端末の設定の最上位に知らないキーがある）"} -->
+
       ```mermaid
       sequenceDiagram
         participant DD as dev-docs の画面のサーバー
@@ -337,6 +339,8 @@ scenarios:
         PI->>CF: extra の行だけを削除し、extra の配信元を配信から除外する
         PI-->>DD: 削除した後の状態と、知らないキーの警告
       ```
+
+      <!-- /map -->
     expected:
       - 取得の応答が sample の行と、知らないキーのパス `mindstella` の警告を返却する
       - 保存が 200 で、応答が sample を配信中とする状態と、`mindstella` の警告を返却する

@@ -45,6 +45,8 @@ flows:
       - name: 入力
         description: extra の行（`id`・`config`・`scope.read`）
     flow: |-
+      <!-- map: {"title": "正常系（端末の設定の最上位に知らないキーがある）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -56,6 +58,8 @@ flows:
         E->>F: sources の末尾に追加し、配信元を再読み込みする
         E-->>C: 201 added と警告
       ```
+
+      <!-- /map -->
     expected:
       - 201 で、`result` が `added`
       - '`warnings` に `path` が `mindstella` の 1 件がある'

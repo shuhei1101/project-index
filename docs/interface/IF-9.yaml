@@ -68,6 +68,8 @@ flows:
       - name: 端末の設定
         description: sample の 1 行で起動した後、最上位に知らないキー `mindstella` を追加し、sample の `project-index.yaml` の `description` を書き換える
     flow: |-
+      <!-- map: {"title": "正常系（端末の設定の最上位に知らないキーがある）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -80,6 +82,8 @@ flows:
         T->>T: 配信元の一覧を差し替える
         T-->>C: added・removed・not_served
       ```
+
+      <!-- /map -->
     expected:
       - '`isError` を返却せず、`not_served` が空'
       - '再読み込みした後の引数なしの `describe()` の `sources[]` で、sample が書き換えた `description` を持つ'
@@ -121,6 +125,8 @@ flows:
       - name: 配信元
         description: Git 管理外の sample の 1 行（管理用の YAML に無いファイル 1 件）
     flow: |-
+      <!-- map: {"title": "正常系（前の再読み込みの検査が済む前に再読み込みする）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -135,6 +141,8 @@ flows:
         C->>T: 1 回目の検査に合図を出す
         T->>T: 1 回目の検査の結果を捨てる
       ```
+
+      <!-- /map -->
     expected:
       - 2 回目の `reload` が、1 回目の検査が合図で止まっている間に応答する
       - 検査が済んだ後の `status` の sample の `sync.unindexed_files` が 1 で、1 回目の検査の結果（5）で上書きされない

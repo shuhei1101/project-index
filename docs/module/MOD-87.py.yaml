@@ -11,29 +11,24 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        Markdownの点検 ..> スクリプトの実行
-        Markdownの点検 ..> 点検の出力の解釈
-        Markdownの点検 ..> mdmarkのずれ : 返す
-        Markdownの点検 ..> mdmarkを使えない : 送る
-        点検の出力の解釈 ..> mdmarkのずれ : 返す
-        class Markdownの点検 {
-          <<function>>
-        }
-        class 点検の出力の解釈 {
-          <<function>>
-        }
-        class スクリプトの実行 {
-          <<function>>
-        }
-        class mdmarkのずれ {
-          <<dataclass>>
-        }
-        class mdmarkを使えない {
-          <<exception>>
-        }
-        click スクリプトの実行 href "id:MOD-88#functions[run_script]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["Markdownの点検"]
+        n2["スクリプトの実行"]
+        n3["点検の出力の解釈"]
+        n4["mdmarkのずれ"]
+        n5["mdmarkを使えない"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.->|"返す"| n4
+        n1 -.->|"送る"| n5
+        n3 -.->|"返す"| n4
+        click n2 "id:MOD-88#functions[run_script]"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: MdmarkFinding
     title: mdmarkのずれ

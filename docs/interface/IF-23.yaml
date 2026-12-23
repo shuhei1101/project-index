@@ -91,6 +91,8 @@ flows:
       - name: サンプルの配信元
         description: git リポジトリの sample。状態のフォルダに書き出しが無い
     flow: |-
+      <!-- map: {"title": "正常系（リビジョンの書き出しが上限を超える commit でスキーマを求める）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -100,6 +102,8 @@ flows:
         E->>E: 書き出さずに、default_ref の commit の種類のスキーマのファイルを blob から読み込む
         E-->>C: 200 設定と schemas
       ```
+
+      <!-- /map -->
     expected:
       - 200 で、`schemas` が正常系（解いたスキーマを求める）と同じ行ごとの種類のスキーマ
       - '差し替えた git の `archive` を設定の取得の要求の中で呼ばない'

@@ -1,0 +1,103 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書が既にある
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue でない
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: '空白を含むラベルと click の id: の参照を持つ flowchart が mdmark の点検に合格することを、受付の判断で確認済み'
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 複合ユースケースの図は map の形式で記載済み
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 見た目の方向を変えない
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無い
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T07:49:27.177797+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 図の形式は設計書のスキーマが定めており、画面の見た目を作る余地が無い
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 保存するデータの構造を変えない
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: インターフェース定義設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T07:57:14.422048+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・使用する場面は変わらない
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM を呼び出さない
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を呼び出さない
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面部品を変更しない
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: UI 項目と操作が変わらない
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: モジュール構成設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T08:05:35.569532+00:00'
+  - process: ドキュメント修正
+    status: skipped
+    reason: 設計書のほかに修正するページが無い
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: 単体テスト作成
+    status: skipped
+    reason: コードを変更しない
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: 実装
+    status: skipped
+    reason: コードを変更しない。変換のスクリプトはリポジトリに残さない
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'
+  - process: 結合テスト作成
+    status: skipped
+    reason: コードを変更しない
+    updated_by: planner
+    updated_at: '2026-12-23T07:47:34.285970+00:00'

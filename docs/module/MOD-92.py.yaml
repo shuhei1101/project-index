@@ -14,16 +14,17 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        アプリの組み立て ..> アプリの寿命
-        class アプリの組み立て {
-          <<function>>
-        }
-        class アプリの寿命 {
-          <<function>>
-        }
-        click アプリの組み立て href "id:MOD-90#functions[build_app]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["アプリの組み立て"]
+        n2["アプリの寿命"]
+        n1 -.-> n2
+        click n1 "id:MOD-90#functions[build_app]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: build_lifespan
     title: アプリの寿命

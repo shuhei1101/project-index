@@ -14,16 +14,17 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        リビジョンの書き出し ..> gitの実行 : git archive
-        class gitの実行 {
-          <<function>>
-        }
-        class リビジョンの書き出し {
-          +書き出す(リポジトリ, commit) Path
-        }
-        click gitの実行 href "id:MOD-86#functions[run_git]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["リビジョンの書き出し<br>書き出す(リポジトリ, commit) Path"]
+        n2["gitの実行"]
+        n1 -.->|"git archive"| n2
+        click n2 "id:MOD-86#functions[run_git]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: SnapshotStore
     title: リビジョンの書き出し

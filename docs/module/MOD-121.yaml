@@ -9,102 +9,74 @@ tags:
   - name: action:配信
   - name: scope:配信元
 diagrams:
-  - name: 全体
+  - name: 配信元の読み込み
     diagram: |-
-      classDiagram
-        direction TD
-        配信元の一覧 ..> 配信元の読み込み : 行ごとに
-        配信元の一覧 ..> 組み込みの配信元の読み込み : 行の前に
-        配信元の一覧 ..> 再試行の待ち行列 : 一時的に失敗した行
-        組み込みの配信元の読み込み ..> 設定の値からの組み立て
-        配信元の読み込み ..> 設定の値からの組み立て
-        配信元の読み込み ..> 設定のマージ : config の並び
-        配信元の読み込み ..> 配信元の設定の検証
-        配信元の読み込み ..> スクリプトの確かめ
-        配信元の読み込み ..> 設定のバージョンの比較
-        スクリプトの確かめ ..> 実行できるかの確かめ
-        配信元の読み込み ..> 配信中の配信元 : 作る
-        配信元の読み込み ..> 配信元の状態 : 作る
-        配信中の配信元 o-- 配信元の設定
-        配信元の設定 o-- 文書の行
-        配信元の設定 o-- スクリプトの行
-        文書の行 ..> 照合の組み立て
-        class 照合の組み立て {
-          <<function>>
-        }
-        class 配信元の一覧 {
-          +再読み込みする(端末の設定) list
-          +引く(配信元の ID) 配信中の配信元
-          +配信中() list
-          +文書の MCP の配信中() list
-          +状態の一覧() list
-        }
-        class 配信元の読み込み {
-          <<function>>
-        }
-        class 組み込みの配信元の読み込み {
-          <<function>>
-        }
-        class 設定の値からの組み立て {
-          <<function>>
-        }
-        class 設定のマージ {
-          <<function>>
-        }
-        class 配信元の設定の検証 {
-          <<function>>
-        }
-        class スクリプトの確かめ {
-          <<function>>
-        }
-        class 設定のバージョンの比較 {
-          <<function>>
-        }
-        class 実行できるかの確かめ {
-          <<function>>
-        }
-        class 配信中の配信元 {
-          +ID: str
-          +直下: Path
-        }
-        class 配信元の状態 {
-          +状態: str
-          +違反: list
-        }
-        class 配信元の設定 {
-          +名前: str
-          +文書: list
-        }
-        class 文書の行 {
-          +ID: str
-          +ファイル: list
-          +除外する名前: list
-          +行に当たるか(ファイルのパス) bool
-        }
-        class スクリプトの行 {
-          +ID: str
-          +コマンド: list
-        }
-        class 再試行の待ち行列 {
-          +対象を追加する(行の位置) None
-          +対象を入れ替える(行の位置の並び) None
-        }
-        click 再試行の待ち行列 href "id:MOD-440-2#classes[RetryQueue]"
-        click 配信元の一覧 href "id:MOD-69#classes[SourceRegistry]"
-        click 配信元の読み込み href "id:MOD-70#functions[load_source]"
-        click 組み込みの配信元の読み込み href "id:MOD-172#functions[load_builtin_source]"
-        click 設定の値からの組み立て href "id:MOD-356-17#functions[assemble_values]"
-        click 設定のマージ href "id:MOD-68#functions[merge_configs]"
-        click 配信元の設定の検証 href "id:MOD-356-13#functions[validate_source_config]"
-        click スクリプトの確かめ href "id:MOD-356-15#functions[check_scripts]"
-        click 設定のバージョンの比較 href "id:MOD-356-17#functions[compare_config_version]"
-        click 実行できるかの確かめ href "id:MOD-88#functions[check_runnable]"
-        click 配信中の配信元 href "id:MOD-71#data_models[ServedSource]"
-        click 配信元の状態 href "id:MOD-67#data_models[SourceStatus]"
-        click 配信元の設定 href "id:MOD-71#data_models[SourceConfig]"
-        click 文書の行 href "id:MOD-71#data_models[DocumentTable]"
-        click 照合の組み立て href "id:MOD-431-1#functions[compile_path_matcher]"
-        click スクリプトの行 href "id:MOD-71#data_models[ScriptEntry]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["配信元の一覧<br>再読み込みする(端末の設定) list<br>引く(配信元の ID) 配信中の配信元<br>配信中() list<br>文書の MCP の配信中() list<br>状態の一覧() list"]
+        n2["配信元の読み込み"]
+        n3["組み込みの配信元の読み込み"]
+        n4["再試行の待ち行列<br>対象を追加する(行の位置) None<br>対象を入れ替える(行の位置の並び) None"]
+        n5["設定の値からの組み立て"]
+        n6["設定のマージ"]
+        n7["配信元の設定の検証"]
+        n8["スクリプトの確かめ"]
+        n9["設定のバージョンの比較"]
+        n10["実行できるかの確かめ"]
+        n11["配信中の配信元<br>ID: str<br>直下: Path"]
+        n12["配信元の状態<br>状態: str<br>違反: list"]
+        n1 -.->|"行ごとに"| n2
+        n1 -.->|"行の前に"| n3
+        n1 -.->|"一時的に失敗した行"| n4
+        n3 -.-> n5
+        n2 -.-> n5
+        n2 -.->|"config の並び"| n6
+        n2 -.-> n7
+        n2 -.-> n8
+        n2 -.-> n9
+        n8 -.-> n10
+        n2 -.->|"作る"| n11
+        n2 -.->|"作る"| n12
+        click n1 "id:MOD-69#classes[SourceRegistry]"
+        click n2 "id:MOD-70#functions[load_source]"
+        click n3 "id:MOD-172#functions[load_builtin_source]"
+        click n4 "id:MOD-440-2#classes[RetryQueue]"
+        click n5 "id:MOD-356-17#functions[assemble_values]"
+        click n6 "id:MOD-68#functions[merge_configs]"
+        click n7 "id:MOD-356-13#functions[validate_source_config]"
+        click n8 "id:MOD-356-15#functions[check_scripts]"
+        click n9 "id:MOD-356-17#functions[compare_config_version]"
+        click n10 "id:MOD-88#functions[check_runnable]"
+        click n11 "id:MOD-71#data_models[ServedSource]"
+        click n12 "id:MOD-67#data_models[SourceStatus]"
+      ```
+
+      <!-- /map -->
+  - name: 配信中の配信元の構造
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["配信中の配信元<br>ID: str<br>直下: Path"]
+        n2["配信元の設定<br>名前: str<br>文書: list"]
+        n3["文書の行<br>ID: str<br>ファイル: list<br>除外する名前: list<br>行に当たるか(ファイルのパス) bool"]
+        n4["スクリプトの行<br>ID: str<br>コマンド: list"]
+        n5["照合の組み立て"]
+        n1 -->|"集約"| n2
+        n2 -->|"集約"| n3
+        n2 -->|"集約"| n4
+        n3 -.-> n5
+        click n1 "id:MOD-71#data_models[ServedSource]"
+        click n2 "id:MOD-71#data_models[SourceConfig]"
+        click n3 "id:MOD-71#data_models[DocumentTable]"
+        click n4 "id:MOD-71#data_models[ScriptEntry]"
+        click n5 "id:MOD-431-1#functions[compile_path_matcher]"
+      ```
+
+      <!-- /map -->
 notes:
   受け持つこと: |-
     再読み込みは新しい一覧を作ってから差し替え、その間の要求には古い一覧で応える。

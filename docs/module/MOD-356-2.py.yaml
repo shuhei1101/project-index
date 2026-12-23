@@ -6,36 +6,29 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        メタデータのずれの確かめ ..> 文書のストア
-        メタデータのずれの確かめ ..> metadataの列の欠け
-        メタデータのずれの確かめ ..> 索引に無いファイル
-        メタデータのずれの確かめ ..> 型に合わない共通のキーの行
-        メタデータのずれの確かめ ..> メタデータのずれ : 返す
-        class メタデータのずれの確かめ {
-          <<function>>
-        }
-        class 文書のストア {
-          <<class>>
-        }
-        class metadataの列の欠け {
-          <<function>>
-        }
-        class 索引に無いファイル {
-          <<function>>
-        }
-        class 型に合わない共通のキーの行 {
-          <<function>>
-        }
-        class メタデータのずれ {
-          <<dataclass>>
-        }
-        click 文書のストア href "id:MOD-29#classes[DocumentStore]"
-        click metadataの列の欠け href "id:MOD-25#functions[missing_ref_fields]"
-        click 索引に無いファイル href "id:MOD-27#functions[unindexed_files]"
-        click 型に合わない共通のキーの行 href "id:MOD-354-1#functions[mismatched_common_key_lines]"
-        click メタデータのずれ href "id:MOD-30#data_models[SyncReport]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["メタデータのずれの確かめ"]
+        n2["文書のストア"]
+        n3["metadataの列の欠け"]
+        n4["索引に無いファイル"]
+        n5["型に合わない共通のキーの行"]
+        n6["メタデータのずれ"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n1 -.->|"返す"| n6
+        click n2 "id:MOD-29#classes[DocumentStore]"
+        click n3 "id:MOD-25#functions[missing_ref_fields]"
+        click n4 "id:MOD-27#functions[unindexed_files]"
+        click n5 "id:MOD-354-1#functions[mismatched_common_key_lines]"
+        click n6 "id:MOD-30#data_models[SyncReport]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: check_sync
     title: メタデータのずれの確かめ

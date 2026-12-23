@@ -10,31 +10,35 @@ tags:
 test_files:
   - tests/unit/project_index/features/documents/test_fields.py
 diagrams:
-  - name: 全体
+  - name: メタデータの解決
     diagram: |-
-      classDiagram
-        direction TD
-        内容の解析 ..> メタデータの解決
-        メタデータの解決 ..> 項目の取得
-        メタデータのずれの確かめ ..> metadataの列の欠け
-        class 内容の解析 {
-          <<function>>
-        }
-        class メタデータの解決 {
-          <<function>>
-        }
-        class 項目の取得 {
-          <<function>>
-        }
-        class メタデータのずれの確かめ {
-          <<function>>
-        }
-        class metadataの列の欠け {
-          <<function>>
-        }
-        click 内容の解析 href "id:MOD-422-6#functions[parse_text]"
-        click 項目の取得 href "id:MOD-356-10#functions[get_field]"
-        click メタデータのずれの確かめ href "id:MOD-356-2#functions[check_sync]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["内容の解析"]
+        n2["メタデータの解決"]
+        n3["項目の取得"]
+        n1 -.-> n2
+        n2 -.-> n3
+        click n1 "id:MOD-422-6#functions[parse_text]"
+        click n3 "id:MOD-356-10#functions[get_field]"
+      ```
+
+      <!-- /map -->
+  - name: 参照の欠けの確認
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["メタデータのずれの確かめ"]
+        n2["metadataの列の欠け"]
+        n1 -.-> n2
+        click n1 "id:MOD-356-2#functions[check_sync]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: METADATA_KEYS
     title: 共通のキー

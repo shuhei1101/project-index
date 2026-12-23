@@ -13,37 +13,23 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        会話の記録 ..> 会話キー : 受ける
-        会話の記録 ..> 前回読んだ内容 : 返す
-        会話の記録 ..> 閲覧と編集 : 返す
-        class 会話の記録 {
-          +返却済み(会話キー, 配信元, 種類, バージョン) set
-          +返したことを記録する(会話キー, 配信元, 種類, 文書) None
-          +前回読んだ内容(会話キー, 配信元, ID) dict
-          +閲覧と編集を記録する(会話キー, 配信元, ID, 種類) None
-          +閲覧と編集(会話キー, 配信元) list
-          +会話の記録を消す(会話キー) int
-          +古い記録の削除() int
-        }
-        class 会話キー {
-          +セッションの ID: str
-          +エージェントの ID: str
-        }
-        class 前回読んだ内容 {
-          +ID: str
-          +バージョン: str
-          +内容: str
-        }
-        class 閲覧と編集 {
-          +ID: str
-          +種類: str
-          +日時: datetime
-        }
-        click 会話キー href "id:MOD-60#data_models[SessionKey]"
-        click 前回読んだ内容 href "id:MOD-60#data_models[LastRead]"
-        click 閲覧と編集 href "id:MOD-60#data_models[Activity]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["会話の記録<br>返却済み(会話キー, 配信元, 種類, バージョン) set<br>返したことを記録する(会話キー, 配信元, 種類, 文書) None<br>前回読んだ内容(会話キー, 配信元, ID) dict<br>閲覧と編集を記録する(会話キー, 配信元, ID, 種類) None<br>閲覧と編集(会話キー, 配信元) list<br>会話の記録を消す(会話キー) int<br>古い記録の削除() int"]
+        n2["会話キー<br>セッションの ID: str<br>エージェントの ID: str"]
+        n3["前回読んだ内容<br>ID: str<br>バージョン: str<br>内容: str"]
+        n4["閲覧と編集<br>ID: str<br>種類: str<br>日時: datetime"]
+        n1 -.->|"受ける"| n2
+        n1 -.->|"返す"| n3
+        n1 -.->|"返す"| n4
+        click n2 "id:MOD-60#data_models[SessionKey]"
+        click n3 "id:MOD-60#data_models[LastRead]"
+        click n4 "id:MOD-60#data_models[Activity]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: SeenStore
     title: 会話の記録

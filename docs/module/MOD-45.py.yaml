@@ -12,20 +12,19 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        関連のたどり ..> 関連をたどる
-        関連をたどる ..> 関連の行
-        class 関連のたどり {
-          <<function>>
-        }
-        class 関連をたどる {
-          <<function>>
-        }
-        class 関連の行 {
-          <<function>>
-        }
-        click 関連のたどり href "id:MOD-47#functions[trace_related]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["関連のたどり"]
+        n2["関連をたどる"]
+        n3["関連の行"]
+        n1 -.-> n2
+        n2 -.-> n3
+        click n1 "id:MOD-47#functions[trace_related]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: related_links
     title: 関連の行

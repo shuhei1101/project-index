@@ -13,17 +13,17 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        検索の結果の Markdown ..> 検索の結果
-        class 検索の結果 {
-          +総件数: int
-          +文書: list
-        }
-        class 検索の結果の Markdown {
-          <<function>>
-        }
-        click 検索の結果 href "id:MOD-58#data_models[SearchResult]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["検索の結果の Markdown"]
+        n2["検索の結果<br>総件数: int<br>文書: list"]
+        n1 -.-> n2
+        click n2 "id:MOD-58#data_models[SearchResult]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: render_search_markdown
     title: 検索の結果の Markdown

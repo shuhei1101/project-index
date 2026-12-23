@@ -6,16 +6,17 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        メタデータの解決 ..> 項目の取得
-        class メタデータの解決 {
-          <<function>>
-        }
-        class 項目の取得 {
-          <<function>>
-        }
-        click メタデータの解決 href "id:MOD-25#functions[resolve_metadata]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["メタデータの解決"]
+        n2["項目の取得"]
+        n1 -.-> n2
+        click n1 "id:MOD-25#functions[resolve_metadata]"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: ArraySelector
     title: 要素の選び方

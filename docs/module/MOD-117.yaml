@@ -10,58 +10,43 @@ tags:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        読む場所の解決 ..> 作業中の配信元
-        読む場所の解決 ..> 権限の判定
-        読む場所の解決 ..> ワークツリーの解決
-        書く場所の解決 ..> 作業中の配信元
-        書く場所の解決 ..> 権限の判定
-        書く場所の解決 ..> ワークツリーの解決
-        使える配信元 ..> 権限の判定
-        作業場所の説明 ..> 作業中の配信元
-        権限の判定 ..> ワークツリーの解決
-        権限の判定 ..> globの照合
-        読む場所の解決 ..> 読み書きの場所 : 返す
-        書く場所の解決 ..> 読み書きの場所 : 返す
-        class 読む場所の解決 {
-          <<function>>
-        }
-        class 書く場所の解決 {
-          <<function>>
-        }
-        class 使える配信元 {
-          <<function>>
-        }
-        class 作業場所の説明 {
-          <<function>>
-        }
-        class 作業中の配信元 {
-          <<function>>
-        }
-        class 権限の判定 {
-          <<function>>
-        }
-        class ワークツリーの解決 {
-          <<function>>
-        }
-        class globの照合 {
-          <<function>>
-        }
-        class 読み書きの場所 {
-          +配信元: ServedSource
-          +直下: Path
-          +リビジョン: str
-        }
-        click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
-        click 作業中の配信元 href "id:MOD-356-23#functions[current_source]"
-        click 権限の判定 href "id:MOD-356-23#functions[access_of]"
-        click ワークツリーの解決 href "id:MOD-356-23#functions[find_worktree]"
-        click 書く場所の解決 href "id:MOD-7#functions[resolve_write_target]"
-        click 使える配信元 href "id:MOD-356-23#functions[available_sources]"
-        click 作業場所の説明 href "id:MOD-356-23#functions[describe_workplace]"
-        click globの照合 href "id:MOD-101#functions[match_glob]"
-        click 読み書きの場所 href "id:MOD-8#data_models[Target]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["読む場所の解決"]
+        n2["作業中の配信元"]
+        n3["権限の判定"]
+        n4["ワークツリーの解決"]
+        n5["書く場所の解決"]
+        n6["使える配信元"]
+        n7["作業場所の説明"]
+        n8["globの照合"]
+        n9["読み書きの場所<br>配信元: ServedSource<br>直下: Path<br>リビジョン: str"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n5 -.-> n2
+        n5 -.-> n3
+        n5 -.-> n4
+        n6 -.-> n3
+        n7 -.-> n2
+        n3 -.-> n4
+        n3 -.-> n8
+        n1 -.->|"返す"| n9
+        n5 -.->|"返す"| n9
+        click n1 "id:MOD-7#functions[resolve_read_targets]"
+        click n2 "id:MOD-356-23#functions[current_source]"
+        click n3 "id:MOD-356-23#functions[access_of]"
+        click n4 "id:MOD-356-23#functions[find_worktree]"
+        click n5 "id:MOD-7#functions[resolve_write_target]"
+        click n6 "id:MOD-356-23#functions[available_sources]"
+        click n7 "id:MOD-356-23#functions[describe_workplace]"
+        click n8 "id:MOD-101#functions[match_glob]"
+        click n9 "id:MOD-8#data_models[Target]"
+      ```
+
+      <!-- /map -->
 visibility: internal
 notes:
   ファイルの分け方: |-

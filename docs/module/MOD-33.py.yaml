@@ -9,29 +9,32 @@ tags:
   - name: topic:型ヒント
   - name: scope:履歴
 diagrams:
-  - name: 全体
+  - name: リビジョン
     diagram: |-
-      classDiagram
-        direction TD
-        リビジョンの解決 ..> 解いたリビジョン : 返す
-        区間の commit ..> 区間の commit と親 : 返す
-        class リビジョンの解決 {
-          <<function>>
-        }
-        class 区間の commit {
-          <<function>>
-        }
-        class 解いたリビジョン {
-          +渡した値: str
-          +commit: str
-          +日時: datetime
-        }
-        class 区間の commit と親 {
-          +commit: str
-          +親: str
-        }
-        click リビジョンの解決 href "id:MOD-31#functions[resolve_ref]"
-        click 区間の commit href "id:MOD-31#functions[list_commits]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["リビジョンの解決"]
+        n2["解いたリビジョン<br>渡した値: str<br>commit: str<br>日時: datetime"]
+        n1 -.->|"返す"| n2
+        click n1 "id:MOD-31#functions[resolve_ref]"
+      ```
+
+      <!-- /map -->
+  - name: commit
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["区間の commit"]
+        n2["区間の commit と親<br>commit: str<br>親: str"]
+        n1 -.->|"返す"| n2
+        click n1 "id:MOD-31#functions[list_commits]"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: ResolvedRef
     title: 解いたリビジョン

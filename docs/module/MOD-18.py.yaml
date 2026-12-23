@@ -11,15 +11,16 @@ tags:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        変換の結果 o-- 変換の失敗
-        class 変換の結果 {
-          +Markdown: str
-        }
-        class 変換の失敗 {
-          +理由: str
-        }
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["変換の結果<br>Markdown: str"]
+        n2["変換の失敗<br>理由: str"]
+        n1 -->|"集約"| n2
+      ```
+
+      <!-- /map -->
 data_models:
   - name: ConvertFailure
     title: 変換の失敗

@@ -6,26 +6,23 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の検索 ..> 条件の確かめ
-        条件の確かめ ..> 使える項目
-        条件の確かめ ..> 正規表現の組み立て
-        class 文書の検索 {
-          <<function>>
-        }
-        class 条件の確かめ {
-          <<function>>
-        }
-        class 使える項目 {
-          <<function>>
-        }
-        class 正規表現の組み立て {
-          <<function>>
-        }
-        click 文書の検索 href "id:MOD-55#functions[search_docs]"
-        click 使える項目 href "id:MOD-52#functions[known_fields]"
-        click 正規表現の組み立て href "id:MOD-53#functions[compile_regex]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の検索"]
+        n2["条件の確かめ"]
+        n3["使える項目"]
+        n4["正規表現の組み立て"]
+        n1 -.-> n2
+        n2 -.-> n3
+        n2 -.-> n4
+        click n1 "id:MOD-55#functions[search_docs]"
+        click n3 "id:MOD-52#functions[known_fields]"
+        click n4 "id:MOD-53#functions[compile_regex]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: RANDOM_FIELD
     title: 無作為の並びの項目

@@ -13,82 +13,55 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        待ち受けの開始 ..> 端末の設定の読み込み
-        待ち受けの開始 ..> ポートの確かめ
-        待ち受けの開始 ..> 部品の配線
-        待ち受けの開始 ..> アプリの組み立て
-        待ち受けの開始 ..> 再起動の制御 : 取り付ける
-        待ち受けの開始 ..> 配信元の読み込みの開始
-        配信元の読み込みの開始 ..> 配信元の一覧 : 裏のスレッドで行ごとに読み込む
-        配信元の読み込みの開始 ..> 配信元の検査 : 全ての行の後に
-        部品の配線 ..> 配信元の一覧 : 読み込み中で作る
-        部品の配線 ..> 再起動の制御 : 作る
-        部品の配線 ..> 配線済みの関数 : 作る
-        部品の配線 ..> 配信元の再読み込み : まとめる
-        配信元の再読み込み ..> 配信元の一覧 : 再読み込みする
-        配信元の再読み込み ..> 配信元の検査の再実行
-        部品の配線 ..> 変わった配信元の再読み込み : まとめる
-        変わった配信元の再読み込み ..> 配信元の一覧 : 変わった行を再読み込みする
-        変わった配信元の再読み込み ..> 配信元のキャッシュの破棄
-        配信元のキャッシュの破棄 ..> 配信元の一覧 : 残す配信元を求める
-        配信元のキャッシュの破棄 ..> 配信元の検査の再実行
-        配信元の検査の再実行 ..> 配信元の検査
-        配信元の一覧 ..> 配信元のキャッシュの破棄 : 組み立て直した・入れ替えた後に呼ぶ
-        class 待ち受けの開始 {
-          <<function>>
-        }
-        class 端末の設定の読み込み {
-          <<function>>
-        }
-        class ポートの確かめ {
-          <<function>>
-        }
-        class 部品の配線 {
-          <<function>>
-        }
-        class アプリの組み立て {
-          <<function>>
-        }
-        class 配信元の読み込みの開始 {
-          <<function>>
-        }
-        class 配信元の再読み込み {
-          <<function>>
-        }
-        class 配信元のキャッシュの破棄 {
-          <<function>>
-        }
-        class 変わった配信元の再読み込み {
-          <<function>>
-        }
-        class 配信元の検査の再実行 {
-          <<function>>
-        }
-        class 配信元の検査 {
-          <<function>>
-        }
-        class 配信元の一覧 {
-          +再読み込みする(端末の設定) list
-          +行ごとに読み込む(端末の設定) None
-        }
-        class 再起動の制御 {
-          +サーバーの取り付け(サーバー) None
-          +要求済み bool
-        }
-        class 配線済みの関数 {
-          +端末の設定: TerminalConfig
-          +配信元の一覧: SourceRegistry
-          +再起動の制御: RestartControl
-        }
-        click 端末の設定の読み込み href "id:MOD-64#functions[load_terminal_config]"
-        click アプリの組み立て href "id:MOD-90#functions[build_app]"
-        click 配信元の一覧 href "id:MOD-69#classes[SourceRegistry]"
-        click 再起動の制御 href "id:MOD-34#classes[RestartControl]"
-        click 変わった配信元の再読み込み href "id:MOD-263#functions[reload_changed_sources]"
-        click 配信元の検査の再実行 href "id:MOD-263#functions[recheck_sources]"
-        click 配線済みの関数 href "id:MOD-271#data_models[Handlers]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["待ち受けの開始"]
+        n2["端末の設定の読み込み"]
+        n3["ポートの確かめ"]
+        n4["部品の配線"]
+        n5["アプリの組み立て"]
+        n6["再起動の制御<br>サーバーの取り付け(サーバー) None<br>要求済み bool"]
+        n7["配信元の読み込みの開始"]
+        n8["配信元の一覧<br>再読み込みする(端末の設定) list<br>行ごとに読み込む(端末の設定) None"]
+        n9["配信元の検査"]
+        n10["配線済みの関数<br>端末の設定: TerminalConfig<br>配信元の一覧: SourceRegistry<br>再起動の制御: RestartControl"]
+        n11["配信元の再読み込み"]
+        n12["配信元の検査の再実行"]
+        n13["変わった配信元の再読み込み"]
+        n14["配信元のキャッシュの破棄"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n1 -.->|"取り付ける"| n6
+        n1 -.-> n7
+        n7 -.->|"裏のスレッドで行ごとに読み込む"| n8
+        n7 -.->|"全ての行の後に"| n9
+        n4 -.->|"読み込み中で作る"| n8
+        n4 -.->|"作る"| n6
+        n4 -.->|"作る"| n10
+        n4 -.->|"まとめる"| n11
+        n11 -.->|"再読み込みする"| n8
+        n11 -.-> n12
+        n4 -.->|"まとめる"| n13
+        n13 -.->|"変わった行を再読み込みする"| n8
+        n13 -.-> n14
+        n14 -.->|"残す配信元を求める"| n8
+        n14 -.-> n12
+        n12 -.-> n9
+        n8 -.->|"組み立て直した・入れ替えた後に呼ぶ"| n14
+        click n2 "id:MOD-64#functions[load_terminal_config]"
+        click n5 "id:MOD-90#functions[build_app]"
+        click n6 "id:MOD-34#classes[RestartControl]"
+        click n8 "id:MOD-69#classes[SourceRegistry]"
+        click n10 "id:MOD-271#data_models[Handlers]"
+        click n12 "id:MOD-263#functions[recheck_sources]"
+        click n13 "id:MOD-263#functions[reload_changed_sources]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: PortInUseError
     title: ポートが使用中

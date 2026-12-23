@@ -13,21 +13,20 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        端末の設定の入口 ..> 配信元の保存 : PUT
-        端末の設定の入口 ..> 同じオリジンの確認 : PUT の前
-        class 端末の設定の入口 {
-          <<function>>
-        }
-        class 配信元の保存 {
-          <<function>>
-        }
-        class 同じオリジンの確認 {
-          <<function>>
-        }
-        click 配信元の保存 href "id:MOD-66#functions[save_sources]"
-        click 同じオリジンの確認 href "id:MOD-96#functions[require_same_origin]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["端末の設定の入口"]
+        n2["配信元の保存"]
+        n3["同じオリジンの確認"]
+        n1 -.->|"PUT"| n2
+        n1 -.->|"PUT の前"| n3
+        click n2 "id:MOD-66#functions[save_sources]"
+        click n3 "id:MOD-96#functions[require_same_origin]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: build_settings_router
     title: 端末の設定の入口

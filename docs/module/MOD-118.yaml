@@ -10,53 +10,39 @@ tags:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        端末の設定の入口 ..> 配信元の保存 : PUT
-        端末の設定の入口 ..> 同じオリジンの確認 : PUT の前
-        配信元の保存 ..> 端末の設定の検証 : 書く前
-        端末の設定の読み込み ..> 端末の設定の検証 : 読んだ後
-        配信元の保存 ..> 配信元の再読み込み : 書いた後
-        端末の設定の入口 ..> 配信元の1行の変更 : PATCH
-        配信元の1行の変更 ..> 変わった配信元の再読み込み : 書いた後
-        class 配信元の1行の変更 {
-          <<function>>
-        }
-        class 変わった配信元の再読み込み {
-          <<function>>
-        }
-        click 配信元の1行の変更 href "id:MOD-66#functions[patch_source]"
-        click 変わった配信元の再読み込み href "id:MOD-263#functions[reload_changed_sources]"
-        端末の設定の読み込み ..> 端末の設定 : 返す
-        class 端末の設定の入口 {
-          <<function>>
-        }
-        class 配信元の保存 {
-          <<function>>
-        }
-        class 端末の設定の読み込み {
-          <<function>>
-        }
-        class 端末の設定の検証 {
-          <<function>>
-        }
-        class 同じオリジンの確認 {
-          <<function>>
-        }
-        class 配信元の再読み込み {
-          <<function>>
-        }
-        class 端末の設定 {
-          +配信元: list
-          +状態の配置先: Path
-        }
-        click 端末の設定の入口 href "id:MOD-65#functions[build_settings_router]"
-        click 配信元の保存 href "id:MOD-66#functions[save_sources]"
-        click 同じオリジンの確認 href "id:MOD-96#functions[require_same_origin]"
-        click 端末の設定の検証 href "id:MOD-64#functions[validate_terminal_config]"
-        click 端末の設定の読み込み href "id:MOD-64#functions[load_terminal_config]"
-        click 配信元の再読み込み href "id:MOD-263#functions[reload_sources]"
-        click 端末の設定 href "id:MOD-67#data_models[TerminalConfig]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["端末の設定の入口"]
+        n2["配信元の保存"]
+        n3["同じオリジンの確認"]
+        n4["端末の設定の検証"]
+        n5["端末の設定の読み込み"]
+        n6["配信元の再読み込み"]
+        n7["配信元の1行の変更"]
+        n8["変わった配信元の再読み込み"]
+        n9["端末の設定<br>配信元: list<br>状態の配置先: Path"]
+        n1 -.->|"PUT"| n2
+        n1 -.->|"PUT の前"| n3
+        n2 -.->|"書く前"| n4
+        n5 -.->|"読んだ後"| n4
+        n2 -.->|"書いた後"| n6
+        n1 -.->|"PATCH"| n7
+        n7 -.->|"書いた後"| n8
+        n5 -.->|"返す"| n9
+        click n1 "id:MOD-65#functions[build_settings_router]"
+        click n2 "id:MOD-66#functions[save_sources]"
+        click n3 "id:MOD-96#functions[require_same_origin]"
+        click n4 "id:MOD-64#functions[validate_terminal_config]"
+        click n5 "id:MOD-64#functions[load_terminal_config]"
+        click n6 "id:MOD-263#functions[reload_sources]"
+        click n7 "id:MOD-66#functions[patch_source]"
+        click n8 "id:MOD-263#functions[reload_changed_sources]"
+        click n9 "id:MOD-67#data_models[TerminalConfig]"
+      ```
+
+      <!-- /map -->
 notes:
   受け持つこと: |-
     `sources[]` の書き換えでは、他のキーとコメントを保つ。

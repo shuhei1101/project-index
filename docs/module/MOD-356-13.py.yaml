@@ -6,16 +6,17 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        配信元の読み込み ..> 配信元の設定の検証
-        class 配信元の読み込み {
-          <<function>>
-        }
-        class 配信元の設定の検証 {
-          <<function>>
-        }
-        click 配信元の読み込み href "id:MOD-70#functions[load_source]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["配信元の読み込み"]
+        n2["配信元の設定の検証"]
+        n1 -.-> n2
+        click n1 "id:MOD-70#functions[load_source]"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: ConfigViolations
     title: 配信元の設定の違反の分類

@@ -13,25 +13,23 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        スキーマの違反 ..> 誤りの違反への変換 : 誤りごと
-        誤りの違反への変換 ..> 項目のパスへの変換
-        誤りの違反への変換 ..> 必須のキーの読み込み
-        誤りの違反への変換 ..> 違反 : 返す
-        class スキーマの違反 {
-          <<function>>
-        }
-        class 誤りの違反への変換 {
-          <<function>>
-        }
-        class 項目のパスへの変換 {
-          <<function>>
-        }
-        class 必須のキーの読み込み {
-          <<function>>
-        }
-        click 違反 href "id:MOD-98#data_models[Violation]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["スキーマの違反"]
+        n2["誤りの違反への変換"]
+        n3["項目のパスへの変換"]
+        n4["必須のキーの読み込み"]
+        n5["違反"]
+        n1 -.->|"誤りごと"| n2
+        n2 -.-> n3
+        n2 -.-> n4
+        n2 -.->|"返す"| n5
+        click n5 "id:MOD-98#data_models[Violation]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: format_path
     title: 項目のパスへの変換

@@ -10,24 +10,19 @@ tags:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        呼び出しの期限 --> 期限 : 書き込みの期限・応答の上限
-        期限 ..> 書き込みの期限の超過 : 送る
-        class 呼び出しの期限 {
-          <<dataclass>>
-        }
-        class 期限 {
-          <<dataclass>>
-          +残りの時間()
-          +制限時間の切り詰め()
-          +期限の確認()
-          +期限の超過の作成()
-        }
-        class 書き込みの期限の超過 {
-          <<exception>>
-        }
-        click 書き込みの期限の超過 href "id:MOD-98#classes[ProjectIndexError]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["呼び出しの期限"]
+        n2["期限<br>残りの時間()<br>制限時間の切り詰め()<br>期限の確認()<br>期限の超過の作成()"]
+        n3["書き込みの期限の超過"]
+        n1 -->|"集約: 書き込みの期限・応答の上限"| n2
+        n2 -.->|"送る"| n3
+        click n3 "id:MOD-98#classes[ProjectIndexError]"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: Deadline
     title: 期限

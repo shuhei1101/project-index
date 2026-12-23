@@ -12,46 +12,35 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        配信元の説明 ..> 作業場所の説明 : 引数なし
-        配信元の説明 ..> 使える配信元 : 引数なし
-        配信元の説明 ..> 作業範囲の外で参照できる配信元 : 引数なしの outside_scope
-        配信元の説明 ..> 警告の収集 : 引数なし
-        配信元の説明 ..> 読む場所の解決 : source
-        配信元の説明 ..> 作業場所の配信元の読み込み : 作業ツリー・ワークツリー
-        配信元の説明 ..> 文書の行を引く : kind
-        class 配信元の説明 {
-          <<function>>
-        }
-        class 作業場所の説明 {
-          <<function>>
-        }
-        class 使える配信元 {
-          <<function>>
-        }
-        class 作業範囲の外で参照できる配信元 {
-          <<function>>
-        }
-        class 警告の収集 {
-          <<function>>
-        }
-        class 読む場所の解決 {
-          <<function>>
-        }
-        class 作業場所の配信元の読み込み {
-          <<function>>
-        }
-        class 文書の行を引く {
-          <<method>>
-        }
-        click 作業場所の説明 href "id:MOD-356-23#functions[describe_workplace]"
-        click 使える配信元 href "id:MOD-356-23#functions[available_sources]"
-        click 作業範囲の外で参照できる配信元 href "id:MOD-356-23#functions[outside_readable_sources]"
-        click 警告の収集 href "id:MOD-23#functions[collect_warnings]"
-        click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
-        click 作業場所の配信元の読み込み href "id:MOD-352-4#functions[load_source_at]"
-        click 文書の行を引く href "id:MOD-71#data_models[ServedSource]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["配信元の説明"]
+        n2["作業場所の説明"]
+        n3["使える配信元"]
+        n4["作業範囲の外で参照できる配信元"]
+        n5["警告の収集"]
+        n6["読む場所の解決"]
+        n7["作業場所の配信元の読み込み"]
+        n8["文書の行を引く"]
+        n1 -.->|"引数なし"| n2
+        n1 -.->|"引数なし"| n3
+        n1 -.->|"引数なしの outside_scope"| n4
+        n1 -.->|"引数なし"| n5
+        n1 -.->|"source"| n6
+        n1 -.->|"作業ツリー・ワークツリー"| n7
+        n1 -.->|"kind"| n8
+        click n2 "id:MOD-356-23#functions[describe_workplace]"
+        click n3 "id:MOD-356-23#functions[available_sources]"
+        click n4 "id:MOD-356-23#functions[outside_readable_sources]"
+        click n5 "id:MOD-23#functions[collect_warnings]"
+        click n6 "id:MOD-7#functions[resolve_read_targets]"
+        click n7 "id:MOD-352-4#functions[load_source_at]"
+        click n8 "id:MOD-71#data_models[ServedSource]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: describe
     title: 配信元の説明

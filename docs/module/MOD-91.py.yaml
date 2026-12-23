@@ -17,16 +17,17 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        アプリの組み立て ..> 例外の変換の登録
-        class アプリの組み立て {
-          <<function>>
-        }
-        class 例外の変換の登録 {
-          <<function>>
-        }
-        click アプリの組み立て href "id:MOD-90#functions[build_app]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["アプリの組み立て"]
+        n2["例外の変換の登録"]
+        n1 -.-> n2
+        click n1 "id:MOD-90#functions[build_app]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: PROBLEM_TYPE_BASE
     title: problem+json の type の頭
