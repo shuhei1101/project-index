@@ -34,39 +34,24 @@ mdmark の読み込み先の固定:
   回数: 1 回限り
   起動し直す対象: project-index serve（127.0.0.1:8786）
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
+  疎通確認: 索引のサーバーの更新と再起動/疎通確認.py
+  実行: 索引のサーバーの更新と再起動/実行.py
+  確認: 索引のサーバーの更新と再起動/確認.py
   切り戻し: null
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
   確認方法: 管理の MCP の status が返却する稼働中の commit が develop の worktree の HEAD と一致し、loading が false で、再起動の前に serving だった配信元が全て serving で、除外された documents の行が再起動の前より増えていない。再起動の前の記録が無い場合（先にほかの作業が同じサーバーを再起動し、実行が skipped で終わった場合）は、commit と loading のみを確認する
   状態: skipped
 mdmark の CLI の入れ直し:
-  説明: 索引のサーバーの更新と再起動の後に、管理の MCP の update を再度呼び、端末の mdmark の CLI をマージ後の既定の参照で入れ直す。再起動の前の update は、更新前のコードの既定値（v0.16.0）で入れ直すためである。切り戻しは、npm install -g に v0.16.0 の tar.gz を指定して入れ直す
+  説明: 索引のサーバーの更新と再起動の後に、管理の MCP の update を再度呼び、端末の mdmark の CLI をマージ後の既定の参照で入れ直す。再起動の前の update は、更新前のコードの既定値（v0.16.0）で入れ直すためである。先にほかの配布先の作業が v0.17.0 で入れ直していた場合は、何もしない。切り戻しは、npm install -g に v0.16.0 の tar.gz を指定して入れ直す
   タグ: [端末の設定, CLI]
   実行者: planner
   時期: マージの後
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: mdmark の CLI の入れ直し/疎通確認.py
+  実行: mdmark の CLI の入れ直し/実行.py
+  確認: mdmark の CLI の入れ直し/確認.py
+  切り戻し: mdmark の CLI の入れ直し/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
   確認方法: PATH の mdmark の --version の出力の全体が v0.17.0 と一致する
-  状態: skipped
-mdmark の常駐サーバーの再起動:
-  説明: 端末の mdmark の常駐サーバー（systemd --user の unit mdmark-mcp。待ち受け 127.0.0.1:8782）は v0.16.0 の配布物で動いているため、再起動して v0.17.0 以降のコードにする。unit は mdmark の develop を参照して起動する。先にほかの作業が再起動していて v0.17.0 以降で動いている場合は、何もしない。切り戻しは、unit の設定の上書き（drop-in）で、参照を再起動の前のバージョンの配布物の commit（v0.16.0+develop.5a27d9c は c0fa09e7d3edaa11f6d554d5a6bcbeaebdd35070）に固定して起動し、待ち受けを確認する。上書きを削除して再起動すると、develop の参照に戻る
-  タグ: [再起動, プラグイン]
-  実行者: planner
-  時期: マージの後
-  回数: 1 回限り
-  起動し直す対象: mdmark-mcp
-  可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
-  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
-  確認方法: 127.0.0.1:8782 の MCP の initialize が返却する serverInfo.version が v0.17.0 以降である
   状態: skipped

@@ -37,3 +37,6 @@ scope_out:
   - item: tests/integration/server/test_update.py の v0.16.0 の変更
     reason: 擬似の mdmark の CLI が出力する値で、既定値と連動しないため対応しない
     plan: none
+  - item: 端末の mdmark の常駐サーバー（unit mdmark-mcp）の更新
+    reason: 同じ端末の同じ unit を、shuhei1101/knowledge#784 と shuhei1101/gui-support#316 の反映作業が更新する。project-index は CLI のみを使用し、常駐サーバーに依存しないため、このリポジトリでは対応しない
+    plan: none
