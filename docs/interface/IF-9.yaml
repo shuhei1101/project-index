@@ -148,7 +148,7 @@ flows:
     summary: 時間切れになった配信元は前の設定で配信を続け、自動の再試行で更新後の設定に差し替える
     setup:
       - name: Mock
-        description: git の呼び出し（`run_git`）を、起動の後から合図を出すまで、sample のフォルダでの呼び出しのみ時間切れの例外を送出するものに差し替える。再試行の間隔は短い値に差し替える
+        description: git の呼び出し（`run_git`）を、起動の後から合図を出すまで、sample フォルダでの、リポジトリの直下を求める呼び出しのみ時間切れの例外を送出するものに差し替える。再試行の間隔は短い値に差し替える
         notes: 合図は `threading.Event`
       - name: 配信元
         description: git リポジトリの sample と notes を配信した後、sample の `default_ref` に `description` を書き換える commit をする

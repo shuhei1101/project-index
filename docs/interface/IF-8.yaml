@@ -225,7 +225,7 @@ flows:
       - name: Mock
         description: git の呼び出し（`run_git`）を、指定した配信元のフォルダでの呼び出しのみ時間切れの例外を送出するものに差し替える。再試行の間隔は、テスト中に再試行が始まらない値にする
       - name: 配信元
-        description: 起動時に時間切れになる stopped、スキーマの参照先のみが時間切れになる partial、配信した後の `default_ref` の組み立て直しが時間切れになる stale、失敗しない sample、`documents[0].paths` が無い broken
+        description: 起動時に時間切れになる stopped、スキーマの参照先のみが時間切れになる partial、配信した後の `default_ref` の組み立て直しが時間切れになる stale、失敗しない sample、`documents[0].paths` が無い broken。partial のスキーマの参照先にする shared の行は無効にする
     flow: |-
       <!-- map: {"title": "正常系（再試行を待っている配信元がある）"} -->
 

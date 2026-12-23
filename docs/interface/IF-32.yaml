@@ -273,7 +273,7 @@ flows:
       - name: Mock
         description: git の呼び出し（`run_git`）を、起動時のみ、sample のスキーマの参照先のフォルダでの呼び出しに時間切れの例外を送出するものに差し替える。再試行の間隔は、テスト中に再試行が始まらない値にする
       - name: 端末の設定
-        description: スキーマの参照の時間切れで `documents[1]`（種類 `specs`）を除外して配信中の sample と、失敗していない notes の 2 行
+        description: スキーマの参照の時間切れで `documents[1]`（種類 `specs`）を除外して配信中の sample、失敗していない notes、スキーマの参照先にする無効な shared の 3 行
       - name: 入力
         description: 取得した `version` を `expectedVersion` にした extra の行
     flow: |-
