@@ -9,126 +9,112 @@ tags:
   - name: action:絞り込み
   - name: scope:検索
 diagrams:
-  - name: 全体
+  - name: 検索の流れ
     diagram: |-
-      classDiagram
-        direction TD
-        文書の検索 ..> 読む場所の解決
-        文書の検索 ..> 文書を集める
-        文書の検索 ..> 条件の確かめ
-        文書の検索 ..> 条件の照合
-        文書の検索 ..> 候補の絞り込み
-        候補の絞り込み ..> 条件の照合
-        文書の検索 ..> 続きの位置
-        文書の検索 ..> 文書の検査 : on read
-        文書の検索 ..> 会話の記録 : 返却済み
-        文書の検索 ..> 検索の結果 : 返す
-        条件の確かめ ..> 使える項目
-        条件の照合 ..> 項目の値
-        条件の照合 ..> 比べる値の解釈
-        条件の照合 ..> 正規表現の組み立て
-        条件の確かめ ..> 正規表現の組み立て
-        文書の検索 ..> 抜粋の検索
-        文書の検索 ..> 当たった行の数 : @matches
-        文書の検索 ..> 本文の範囲の選択 : sections・lines
-        文書の検索 ..> 範囲の本文
-        本文の範囲の選択 ..> 見出しの行
-        本文の範囲の選択 ..> 行の分割
-        抜粋の検索 ..> 行の分割
-        当たった行の数 ..> 行の分割
-        抜粋の検索 ..> 正規表現の組み立て
-        当たった行の数 ..> 正規表現の組み立て
-        一致した箇所の抜き出し ..> 抜粋の検索
-        検索の結果の Markdown ..> 検索の結果
-        class 文書の検索 {
-          <<function>>
-        }
-        class 読む場所の解決 {
-          <<function>>
-        }
-        class 文書を集める {
-          <<method>>
-        }
-        class 条件の確かめ {
-          <<function>>
-        }
-        class 候補の絞り込み {
-          <<function>>
-        }
-        class 条件の照合 {
-          <<function>>
-        }
-        class 使える項目 {
-          <<function>>
-        }
-        class 項目の値 {
-          <<function>>
-        }
-        class 比べる値の解釈 {
-          <<function>>
-        }
-        class 正規表現の組み立て {
-          <<function>>
-        }
-        class 抜粋の検索 {
-          <<function>>
-        }
-        class 当たった行の数 {
-          <<function>>
-        }
-        class 行の分割 {
-          <<function>>
-        }
-        class 見出しの行 {
-          <<function>>
-        }
-        class 本文の範囲の選択 {
-          <<function>>
-        }
-        class 範囲の本文 {
-          <<function>>
-        }
-        class 一致した箇所の抜き出し {
-          <<function>>
-        }
-        class 続きの位置 {
-          <<function>>
-        }
-        class 文書の検査 {
-          <<class>>
-        }
-        class 会話の記録 {
-          <<class>>
-        }
-        class 検索の結果 {
-          +総件数: int
-          +文書: list
-        }
-        class 検索の結果の Markdown {
-          <<function>>
-        }
-        click 文書の検索 href "id:MOD-55#functions[search_docs]"
-        click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
-        click 文書を集める href "id:MOD-29#classes[DocumentStore].methods[load]"
-        click 条件の確かめ href "id:MOD-356-32#functions[check_filter]"
-        click 候補の絞り込み href "id:MOD-422-9#functions[narrow_documents]"
-        click 条件の照合 href "id:MOD-53#functions[match_filter]"
-        click 文書の検査 href "id:MOD-75#classes[DocumentChecker]"
-        click 会話の記録 href "id:MOD-59#classes[SeenStore]"
-        click 検索の結果 href "id:MOD-58#data_models[SearchResult]"
-        click 使える項目 href "id:MOD-52#functions[known_fields]"
-        click 項目の値 href "id:MOD-52#functions[field_values]"
-        click 比べる値の解釈 href "id:MOD-53#functions[parse_compare_value]"
-        click 正規表現の組み立て href "id:MOD-53#functions[compile_regex]"
-        click 抜粋の検索 href "id:MOD-56#functions[find_snippets]"
-        click 当たった行の数 href "id:MOD-56#functions[count_matches]"
-        click 本文の範囲の選択 href "id:MOD-50#functions[select_ranges]"
-        click 範囲の本文 href "id:MOD-50#functions[join_ranges]"
-        click 見出しの行 href "id:MOD-52#functions[heading_lines]"
-        click 行の分割 href "id:MOD-56#functions[split_lines]"
-        click 一致した箇所の抜き出し href "id:MOD-56#functions[snippet_lines]"
-        click 検索の結果の Markdown href "id:MOD-54#functions[render_search_markdown]"
-        click 続きの位置 href "id:MOD-51#functions[encode_cursor]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の検索"]
+        n2["読む場所の解決"]
+        n3["文書を集める"]
+        n4["条件の確かめ"]
+        n5["条件の照合"]
+        n6["候補の絞り込み"]
+        n7["続きの位置"]
+        n8["文書の検査"]
+        n9["会話の記録"]
+        n10["検索の結果<br>総件数: int<br>文書: list"]
+        n11["検索の結果の Markdown"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n1 -.-> n6
+        n6 -.-> n5
+        n1 -.-> n7
+        n1 -.->|"on read"| n8
+        n1 -.->|"返却済み"| n9
+        n1 -.->|"返す"| n10
+        n11 -.-> n10
+        click n1 "id:MOD-55#functions[search_docs]"
+        click n2 "id:MOD-7#functions[resolve_read_targets]"
+        click n3 "id:MOD-29#classes[DocumentStore].methods[load]"
+        click n4 "id:MOD-356-32#functions[check_filter]"
+        click n5 "id:MOD-53#functions[match_filter]"
+        click n6 "id:MOD-422-9#functions[narrow_documents]"
+        click n7 "id:MOD-51#functions[encode_cursor]"
+        click n8 "id:MOD-75#classes[DocumentChecker]"
+        click n9 "id:MOD-59#classes[SeenStore]"
+        click n10 "id:MOD-58#data_models[SearchResult]"
+        click n11 "id:MOD-54#functions[render_search_markdown]"
+      ```
+
+      <!-- /map -->
+  - name: 条件の照合
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["条件の確かめ"]
+        n2["条件の照合"]
+        n3["使える項目"]
+        n4["項目の値"]
+        n5["比べる値の解釈"]
+        n6["正規表現の組み立て"]
+        n1 -.-> n3
+        n2 -.-> n4
+        n2 -.-> n5
+        n2 -.-> n6
+        n1 -.-> n6
+        click n1 "id:MOD-356-32#functions[check_filter]"
+        click n2 "id:MOD-53#functions[match_filter]"
+        click n3 "id:MOD-52#functions[known_fields]"
+        click n4 "id:MOD-52#functions[field_values]"
+        click n5 "id:MOD-53#functions[parse_compare_value]"
+        click n6 "id:MOD-53#functions[compile_regex]"
+      ```
+
+      <!-- /map -->
+  - name: 本文の抜粋と範囲
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の検索"]
+        n2["正規表現の組み立て"]
+        n3["抜粋の検索"]
+        n4["当たった行の数"]
+        n5["本文の範囲の選択"]
+        n6["範囲の本文"]
+        n7["見出しの行"]
+        n8["行の分割"]
+        n9["一致した箇所の抜き出し"]
+        n1 -.-> n3
+        n1 -.->|"@matches"| n4
+        n1 -.->|"sections・lines"| n5
+        n1 -.-> n6
+        n5 -.-> n7
+        n5 -.-> n8
+        n3 -.-> n8
+        n4 -.-> n8
+        n3 -.-> n2
+        n4 -.-> n2
+        n9 -.-> n3
+        click n1 "id:MOD-55#functions[search_docs]"
+        click n2 "id:MOD-53#functions[compile_regex]"
+        click n3 "id:MOD-56#functions[find_snippets]"
+        click n4 "id:MOD-56#functions[count_matches]"
+        click n5 "id:MOD-50#functions[select_ranges]"
+        click n6 "id:MOD-50#functions[join_ranges]"
+        click n7 "id:MOD-52#functions[heading_lines]"
+        click n8 "id:MOD-56#functions[split_lines]"
+        click n9 "id:MOD-56#functions[snippet_lines]"
+      ```
+
+      <!-- /map -->
 notes:
   受け持つこと: |-
     指定した項目だけを返す。

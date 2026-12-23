@@ -11,33 +11,26 @@ tags:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書のストア ..> 文書 : 返す
-        文書のストア ..> 読み込みの結果 : 返す
-        読み込みの結果 o-- 文書
-        読み込みの結果 o-- 読めなかったファイル
-        メタデータのずれの確かめ ..> メタデータのずれ : 返す
-        class メタデータのずれの確かめ {
-          <<function>>
-        }
-        class メタデータのずれ {
-          <<dataclass>>
-        }
-        class 文書のストア {
-          <<class>>
-        }
-        class 文書 {
-          <<dataclass>>
-        }
-        class 読み込みの結果 {
-          <<dataclass>>
-        }
-        class 読めなかったファイル {
-          <<dataclass>>
-        }
-        click メタデータのずれの確かめ href "id:MOD-356-2#functions[check_sync]"
-        click 文書のストア href "id:MOD-29#classes[DocumentStore]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書のストア"]
+        n2["文書"]
+        n3["読み込みの結果"]
+        n4["読めなかったファイル"]
+        n5["メタデータのずれの確かめ"]
+        n6["メタデータのずれ"]
+        n1 -.->|"返す"| n2
+        n1 -.->|"返す"| n3
+        n3 -->|"集約"| n2
+        n3 -->|"集約"| n4
+        n5 -.->|"返す"| n6
+        click n1 "id:MOD-29#classes[DocumentStore]"
+        click n5 "id:MOD-356-2#functions[check_sync]"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: Document
     title: 文書

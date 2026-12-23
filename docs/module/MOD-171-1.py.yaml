@@ -6,15 +6,17 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書のストア ..> blobの読み取り : 文書の一覧
-        class blobの読み取り {
-          +blobの内容(blob) bytes
-          +blobの文字列(blob) str
-          +止める()
-        }
-        click 文書のストア href "id:MOD-29#classes[DocumentStore]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書のストア"]
+        n2["blobの読み取り<br>blobの内容(blob) bytes<br>blobの文字列(blob) str<br>止める()"]
+        n1 -.->|"文書の一覧"| n2
+        click n1 "id:MOD-29#classes[DocumentStore]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: BlobReader
     title: blobの読み取り

@@ -11,28 +11,23 @@ tags:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        変換 ..> スクリプトの実行 : converters[]
-        変換 ..> 変換の結果 : 返す
-        変換の結果 o-- 変換の失敗
-        class 変換 {
-          +変換する(読み書きの場所, 文書) 変換の結果
-          +キャッシュを捨てる() None
-          +残す配信元以外の破棄(配信元の ID) None
-        }
-        class スクリプトの実行 {
-          <<function>>
-        }
-        class 変換の結果 {
-          +Markdown: str
-        }
-        class 変換の失敗 {
-          +理由: str
-        }
-        click 変換 href "id:MOD-17#classes[ConvertService]"
-        click スクリプトの実行 href "id:MOD-88#functions[run_script]"
-        click 変換の結果 href "id:MOD-18#data_models[Converted]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["変換<br>変換する(読み書きの場所, 文書) 変換の結果<br>キャッシュを捨てる() None<br>残す配信元以外の破棄(配信元の ID) None"]
+        n2["スクリプトの実行"]
+        n3["変換の結果<br>Markdown: str"]
+        n4["変換の失敗<br>理由: str"]
+        n1 -.->|"converters[]"| n2
+        n1 -.->|"返す"| n3
+        n3 -->|"集約"| n4
+        click n1 "id:MOD-17#classes[ConvertService]"
+        click n2 "id:MOD-88#functions[run_script]"
+        click n3 "id:MOD-18#data_models[Converted]"
+      ```
+
+      <!-- /map -->
 notes:
   受け持つこと: |-
     変換の結果をキャッシュする。

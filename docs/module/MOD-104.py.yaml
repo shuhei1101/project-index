@@ -12,21 +12,22 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        YAMLの読み込み ..> YAMLを読めない : 送る
-        往復編集の読み込み ..> YAMLを読めない : 送る
-        class YAMLの読み込み {
-          <<function>>
-        }
-        class 往復編集の読み込み {
-          <<function>>
-        }
-        値の無いフローのエントリの検出 ..> 値の無いフローのエントリ : 返す
-        値の無いフローのエントリの検出 ..> YAMLを読めない : 送る
-        class 値の無いフローのエントリの検出 {
-          <<function>>
-        }
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["YAMLの読み込み"]
+        n2["YAMLを読めない"]
+        n3["往復編集の読み込み"]
+        n4["値の無いフローのエントリの検出"]
+        n5["値の無いフローのエントリ"]
+        n1 -.->|"送る"| n2
+        n3 -.->|"送る"| n2
+        n4 -.->|"返す"| n5
+        n4 -.->|"送る"| n2
+      ```
+
+      <!-- /map -->
 classes:
   - name: YamlLoadError
     title: YAMLを読めない

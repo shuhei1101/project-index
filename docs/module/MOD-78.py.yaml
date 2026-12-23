@@ -13,31 +13,26 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        読み取り API の入口 ..> 語での検索
-        語での検索 ..> 語の照合
-        語での検索 ..> 一致した箇所の抜き出し
-        語での検索 ..> 当たった行の数
-        class 読み取り API の入口 {
-          <<function>>
-        }
-        class 語での検索 {
-          <<function>>
-        }
-        class 語の照合 {
-          <<function>>
-        }
-        class 一致した箇所の抜き出し {
-          <<function>>
-        }
-        class 当たった行の数 {
-          <<function>>
-        }
-        click 読み取り API の入口 href "id:MOD-126#functions[build_read_router]"
-        click 語の照合 href "id:MOD-53#functions[match_words]"
-        click 一致した箇所の抜き出し href "id:MOD-56#functions[snippet_lines]"
-        click 当たった行の数 href "id:MOD-56#functions[count_matches]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["読み取り API の入口"]
+        n2["語での検索"]
+        n3["語の照合"]
+        n4["一致した箇所の抜き出し"]
+        n5["当たった行の数"]
+        n1 -.-> n2
+        n2 -.-> n3
+        n2 -.-> n4
+        n2 -.-> n5
+        click n1 "id:MOD-126#functions[build_read_router]"
+        click n3 "id:MOD-53#functions[match_words]"
+        click n4 "id:MOD-56#functions[snippet_lines]"
+        click n5 "id:MOD-56#functions[count_matches]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: SEARCH_QUERY_MAX
     title: 検索の語の文字数の上限

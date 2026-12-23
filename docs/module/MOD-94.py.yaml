@@ -11,74 +11,48 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の MCP の組み立て ..> ツールの結果
-        文書の MCP の組み立て ..> ツールのエラーの変換
-        文書の MCP の組み立て ..> 文書の MCP のツールの表
-        文書の MCP のツールの表 ..> 文書の検索
-        文書の MCP のツールの表 ..> 文書の書き込み
-        文書の MCP のツールの表 ..> 文書の削除
-        文書の MCP のツールの表 ..> 変更の一覧
-        文書の MCP のツールの表 ..> 関連のたどり
-        文書の MCP のツールの表 ..> 配信元の説明
-        文書の MCP の組み立て ..> 接続ごとに instructions を描く文書の MCP
-        文書の MCP の組み立て ..> 文書の MCP の instructions の描画
-        文書の MCP の instructions の描画 ..> 配信元の一覧 : 配信中・裏での確認の実行
-        class 接続ごとに instructions を描く文書の MCP {
-          +初期化(名前・instructions の描画)
-        }
-        class 文書の MCP の instructions の描画 {
-          <<function>>
-        }
-        class 配信元の一覧 {
-          <<class>>
-        }
-        click 配信元の一覧 href "id:MOD-69#classes[SourceRegistry]"
-        文書の MCP の組み立て ..> ツールのプロンプトの ID
-        class ツールのプロンプトの ID {
-          <<function>>
-        }
-        class 文書の MCP の組み立て {
-          <<function>>
-        }
-        class ツールの結果 {
-          <<function>>
-        }
-        class ツールのエラーの変換 {
-          <<function>>
-        }
-        class 文書の検索 {
-          <<function>>
-        }
-        class 文書の書き込み {
-          <<function>>
-        }
-        class 文書の削除 {
-          <<function>>
-        }
-        class 変更の一覧 {
-          <<function>>
-        }
-        class 関連のたどり {
-          <<function>>
-        }
-        class 配信元の説明 {
-          <<function>>
-        }
-        class 文書の MCP のツールの表 {
-          <<constant>>
-        }
-        click 文書の MCP のツールの表 href "id:MOD-241#constants[DOCS_TOOLS]"
-        click ツールのプロンプトの ID href "id:MOD-95#functions[tool_prompt_id]"
-        click ツールの結果 href "id:MOD-95#functions[to_tool_result]"
-        click ツールのエラーの変換 href "id:MOD-95#functions[tool_error]"
-        click 文書の検索 href "id:MOD-55#functions[search_docs]"
-        click 文書の書き込み href "id:MOD-84#functions[write_docs]"
-        click 文書の削除 href "id:MOD-84#functions[delete_docs]"
-        click 変更の一覧 href "id:MOD-14#functions[list_changes]"
-        click 関連のたどり href "id:MOD-47#functions[trace_related]"
-        click 配信元の説明 href "id:MOD-20#functions[describe]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の MCP の組み立て"]
+        n2["ツールの結果"]
+        n3["ツールのエラーの変換"]
+        n4["文書の検索"]
+        n5["文書の書き込み"]
+        n6["文書の削除"]
+        n7["変更の一覧"]
+        n8["関連のたどり"]
+        n9["配信元の説明"]
+        n10["接続ごとに instructions を描く文書の MCP<br>初期化(名前・instructions の描画)"]
+        n11["文書の MCP の instructions の描画"]
+        n12["配信元の一覧"]
+        n13["ツールのプロンプトの ID"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n1 -.-> n6
+        n1 -.-> n7
+        n1 -.-> n8
+        n1 -.-> n9
+        n1 -.-> n10
+        n1 -.-> n11
+        n11 -.->|"配信中・裏での確認の実行"| n12
+        n1 -.-> n13
+        click n2 "id:MOD-95#functions[to_tool_result]"
+        click n3 "id:MOD-95#functions[tool_error]"
+        click n4 "id:MOD-55#functions[search_docs]"
+        click n5 "id:MOD-84#functions[write_docs]"
+        click n6 "id:MOD-84#functions[delete_docs]"
+        click n7 "id:MOD-14#functions[list_changes]"
+        click n8 "id:MOD-47#functions[trace_related]"
+        click n9 "id:MOD-20#functions[describe]"
+        click n12 "id:MOD-69#classes[SourceRegistry]"
+        click n13 "id:MOD-95#functions[tool_prompt_id]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: DOCS_MCP_NAME
     title: 文書の MCP の名前

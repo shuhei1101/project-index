@@ -12,26 +12,23 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        関連のたどり ..> 関連の候補
-        関連の候補 ..> 一緒に変わったファイル
-        関連の候補 ..> 会話の記録 : 閲覧と編集
-        class 関連のたどり {
-          <<function>>
-        }
-        class 関連の候補 {
-          <<function>>
-        }
-        class 一緒に変わったファイル {
-          <<function>>
-        }
-        class 会話の記録 {
-          <<class>>
-        }
-        click 関連のたどり href "id:MOD-47#functions[trace_related]"
-        click 一緒に変わったファイル href "id:MOD-31#functions[co_changed_files]"
-        click 会話の記録 href "id:MOD-59#classes[SeenStore]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["関連のたどり"]
+        n2["関連の候補"]
+        n3["一緒に変わったファイル"]
+        n4["会話の記録"]
+        n1 -.-> n2
+        n2 -.-> n3
+        n2 -.->|"閲覧と編集"| n4
+        click n1 "id:MOD-47#functions[trace_related]"
+        click n3 "id:MOD-31#functions[co_changed_files]"
+        click n4 "id:MOD-59#classes[SeenStore]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: SIGNAL_WEIGHTS
     title: 信号の重み

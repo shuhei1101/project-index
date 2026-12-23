@@ -14,16 +14,17 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        読み取り API の入口 ..> 読み取りの場所
-        class 読み取り API の入口 {
-          <<function>>
-        }
-        class 読み取りの場所 {
-          <<function>>
-        }
-        click 読み取り API の入口 href "id:MOD-126#functions[build_read_router]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["読み取り API の入口"]
+        n2["読み取りの場所"]
+        n1 -.-> n2
+        click n1 "id:MOD-126#functions[build_read_router]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: read_target
     title: 読み取りの場所

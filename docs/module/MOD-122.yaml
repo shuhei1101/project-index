@@ -10,48 +10,37 @@ tags:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        関連のたどり ..> 読む場所の解決
-        関連のたどり ..> 文書を集める
-        関連のたどり ..> 関連をたどる
-        関連のたどり ..> 関連の候補
-        関連のたどり ..> 会話の記録 : 返却済み
-        関連をたどる ..> 関連の行
-        関連の候補 ..> 一緒に変わったファイル
-        関連の候補 ..> 会話の記録 : 閲覧と編集
-        class 関連のたどり {
-          <<function>>
-        }
-        class 読む場所の解決 {
-          <<function>>
-        }
-        class 文書を集める {
-          <<method>>
-        }
-        class 関連をたどる {
-          <<function>>
-        }
-        class 関連の行 {
-          <<function>>
-        }
-        class 関連の候補 {
-          <<function>>
-        }
-        class 一緒に変わったファイル {
-          <<function>>
-        }
-        class 会話の記録 {
-          <<class>>
-        }
-        click 関連のたどり href "id:MOD-47#functions[trace_related]"
-        click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
-        click 文書を集める href "id:MOD-29#classes[DocumentStore].methods[load]"
-        click 関連をたどる href "id:MOD-45#functions[walk_related]"
-        click 関連の候補 href "id:MOD-48#functions[suggest_related]"
-        click 会話の記録 href "id:MOD-59#classes[SeenStore]"
-        click 関連の行 href "id:MOD-45#functions[related_links]"
-        click 一緒に変わったファイル href "id:MOD-31#functions[co_changed_files]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["関連のたどり"]
+        n2["読む場所の解決"]
+        n3["文書を集める"]
+        n4["関連をたどる"]
+        n5["関連の候補"]
+        n6["会話の記録"]
+        n7["関連の行"]
+        n8["一緒に変わったファイル"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n1 -.->|"返却済み"| n6
+        n4 -.-> n7
+        n5 -.-> n8
+        n5 -.->|"閲覧と編集"| n6
+        click n1 "id:MOD-47#functions[trace_related]"
+        click n2 "id:MOD-7#functions[resolve_read_targets]"
+        click n3 "id:MOD-29#classes[DocumentStore].methods[load]"
+        click n4 "id:MOD-45#functions[walk_related]"
+        click n5 "id:MOD-48#functions[suggest_related]"
+        click n6 "id:MOD-59#classes[SeenStore]"
+        click n7 "id:MOD-45#functions[related_links]"
+        click n8 "id:MOD-31#functions[co_changed_files]"
+      ```
+
+      <!-- /map -->
 notes:
   受け持つこと: |-
     起点の文書かコードのパスから、メタデータの `related` を深さと向きの指定でたどる。

@@ -13,21 +13,20 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の書き込み ..> 操作を当てる
-        文書の削除 ..> 操作を当てる : related を外す
-        class 文書の書き込み {
-          <<function>>
-        }
-        class 操作を当てる {
-          <<function>>
-        }
-        class 文書の削除 {
-          <<function>>
-        }
-        click 文書の書き込み href "id:MOD-84#functions[write_docs]"
-        click 文書の削除 href "id:MOD-84#functions[delete_docs]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の書き込み"]
+        n2["操作を当てる"]
+        n3["文書の削除"]
+        n1 -.-> n2
+        n3 -.->|"related を外す"| n2
+        click n1 "id:MOD-84#functions[write_docs]"
+        click n3 "id:MOD-84#functions[delete_docs]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: apply_operation
     title: 操作を当てる

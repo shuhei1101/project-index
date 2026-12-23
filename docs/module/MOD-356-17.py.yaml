@@ -6,16 +6,17 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        配信元の読み込み ..> 設定のバージョンの比較
-        class 配信元の読み込み {
-          <<function>>
-        }
-        class 設定のバージョンの比較 {
-          <<function>>
-        }
-        click 配信元の読み込み href "id:MOD-70#functions[load_source]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["配信元の読み込み"]
+        n2["設定のバージョンの比較"]
+        n1 -.-> n2
+        click n1 "id:MOD-70#functions[load_source]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: compare_config_version
     title: 設定のバージョンの比較

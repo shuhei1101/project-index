@@ -13,53 +13,35 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        リビジョンの解決 ..> gitの実行
-        リビジョンの一覧 ..> gitの実行
-        変わったファイル ..> gitの実行
-        区間の commit ..> gitの実行
-        ファイルの日時 ..> gitの実行
-        一緒に変わったファイル ..> gitの実行
-        リビジョンのファイル ..> gitの実行
-        リビジョンの解決 ..> 解いたリビジョン : 返す
-        区間の commit ..> 区間の commit と親 : 返す
-        class gitの実行 {
-          <<function>>
-        }
-        class リビジョンの解決 {
-          <<function>>
-        }
-        class リビジョンの一覧 {
-          <<function>>
-        }
-        class 変わったファイル {
-          <<function>>
-        }
-        class 区間の commit {
-          <<function>>
-        }
-        class ファイルの日時 {
-          <<function>>
-        }
-        class 一緒に変わったファイル {
-          <<function>>
-        }
-        class リビジョンのファイル {
-          <<function>>
-        }
-        class 解いたリビジョン {
-          +渡した値: str
-          +commit: str
-          +日時: datetime
-        }
-        class 区間の commit と親 {
-          +commit: str
-          +親: str
-        }
-        click gitの実行 href "id:MOD-86#functions[run_git]"
-        click 解いたリビジョン href "id:MOD-33#data_models[ResolvedRef]"
-        click 区間の commit と親 href "id:MOD-33#data_models[CommitStep]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["リビジョンの解決"]
+        n2["gitの実行"]
+        n3["リビジョンの一覧"]
+        n4["変わったファイル"]
+        n5["区間の commit"]
+        n6["ファイルの日時"]
+        n7["一緒に変わったファイル"]
+        n8["リビジョンのファイル"]
+        n9["解いたリビジョン<br>渡した値: str<br>commit: str<br>日時: datetime"]
+        n10["区間の commit と親<br>commit: str<br>親: str"]
+        n1 -.-> n2
+        n3 -.-> n2
+        n4 -.-> n2
+        n5 -.-> n2
+        n6 -.-> n2
+        n7 -.-> n2
+        n8 -.-> n2
+        n1 -.->|"返す"| n9
+        n5 -.->|"返す"| n10
+        click n2 "id:MOD-86#functions[run_git]"
+        click n9 "id:MOD-33#data_models[ResolvedRef]"
+        click n10 "id:MOD-33#data_models[CommitStep]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: SHORT_SHA_LENGTH
     title: 短縮した commit の桁数

@@ -12,16 +12,17 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の検査 ..> 検査の出力の解釈
-        class 文書の検査 {
-          <<class>>
-        }
-        class 検査の出力の解釈 {
-          <<function>>
-        }
-        click 文書の検査 href "id:MOD-75#classes[DocumentChecker]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の検査"]
+        n2["検査の出力の解釈"]
+        n1 -.-> n2
+        click n1 "id:MOD-75#classes[DocumentChecker]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: parse_validator_output
     title: 検査の出力の解釈

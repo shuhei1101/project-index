@@ -13,58 +13,41 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        読み取り API の入口 ..> 配信元の設定の取得
-        読み取り API の入口 ..> 文書の一覧
-        読み取り API の入口 ..> 文書の取得
-        読み取り API の入口 ..> 検討事項の ID の一覧
-        読み取り API の入口 ..> 検討事項の文書の取得
-        文書の一覧 ..> 共通のキーの変換
-        文書の取得 ..> 共通のキーの変換
-        文書の取得 ..> 文書のページの特定
-        文書の取得 ..> 変換
-        文書の取得 ..> リビジョンのファイルの日時
-        検討事項の ID の一覧 ..> 検討事項の文書を探す
-        検討事項の文書の取得 ..> 検討事項の文書を探す
-        class 読み取り API の入口 {
-          <<function>>
-        }
-        class 配信元の設定の取得 {
-          <<function>>
-        }
-        class 文書の一覧 {
-          <<function>>
-        }
-        class 文書の取得 {
-          <<function>>
-        }
-        class 検討事項の ID の一覧 {
-          <<function>>
-        }
-        class 検討事項の文書の取得 {
-          <<function>>
-        }
-        class 共通のキーの変換 {
-          <<function>>
-        }
-        class 文書のページの特定 {
-          <<function>>
-        }
-        class リビジョンのファイルの日時 {
-          <<function>>
-        }
-        class 変換 {
-          <<class>>
-        }
-        class 検討事項の文書を探す {
-          <<function>>
-        }
-        click 読み取り API の入口 href "id:MOD-126#functions[build_read_router]"
-        click 文書のページの特定 href "id:MOD-29#classes[DocumentStore]"
-        click リビジョンのファイルの日時 href "id:MOD-29#classes[DocumentStore].methods[file_updated]"
-        click 変換 href "id:MOD-17#classes[ConvertService]"
-        click 検討事項の文書を探す href "id:MOD-16#functions[find_decisions]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["読み取り API の入口"]
+        n2["配信元の設定の取得"]
+        n3["文書の一覧"]
+        n4["文書の取得"]
+        n5["検討事項の ID の一覧"]
+        n6["検討事項の文書の取得"]
+        n7["共通のキーの変換"]
+        n8["文書のページの特定"]
+        n9["変換"]
+        n10["リビジョンのファイルの日時"]
+        n11["検討事項の文書を探す"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n1 -.-> n6
+        n3 -.-> n7
+        n4 -.-> n7
+        n4 -.-> n8
+        n4 -.-> n9
+        n4 -.-> n10
+        n5 -.-> n11
+        n6 -.-> n11
+        click n1 "id:MOD-126#functions[build_read_router]"
+        click n8 "id:MOD-29#classes[DocumentStore]"
+        click n9 "id:MOD-17#classes[ConvertService]"
+        click n10 "id:MOD-29#classes[DocumentStore].methods[file_updated]"
+        click n11 "id:MOD-16#functions[find_decisions]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: get_source_config
     title: 配信元の設定の取得

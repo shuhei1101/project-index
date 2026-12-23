@@ -13,43 +13,29 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        配信元の一覧 ..> 配信元の読み込み : 行ごとに
-        配信元の一覧 ..> 行の読み込みの待ち
-        配信元の一覧 ..> 行の読み直し
-        配信元の一覧 ..> 行の差し替え
-        配信元の一覧 ..> 再試行の待ち行列 : 一時的に失敗した行
-        class 配信元の一覧 {
-          +再読み込みする(端末の設定) list
-          +行ごとに読み込む(端末の設定) None
-          +指す行の待ち(ID・作業場所・全て) None
-          +引く(配信元の ID) 配信中の配信元
-          +裏での確認の実行(配信元の ID の並び) list
-          +配信中() list
-          +状態の一覧() list
-          +読み込み中を含めた状態の一覧() list
-        }
-        class 配信元の読み込み {
-          <<function>>
-        }
-        class 行の読み込みの待ち {
-          <<class>>
-        }
-        class 行の読み直し {
-          <<function>>
-        }
-        class 行の差し替え {
-          <<function>>
-        }
-        class 再試行の待ち行列 {
-          <<class>>
-        }
-        click 行の差し替え href "id:MOD-352-7#functions[place_row]"
-        click 再試行の待ち行列 href "id:MOD-440-2#classes[RetryQueue]"
-        click 配信元の読み込み href "id:MOD-70#functions[load_source]"
-        click 行の読み込みの待ち href "id:MOD-356-18#classes[RowWaiters]"
-        click 行の読み直し href "id:MOD-356-19#functions[rebuild_rows]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["配信元の一覧<br>再読み込みする(端末の設定) list<br>行ごとに読み込む(端末の設定) None<br>指す行の待ち(ID・作業場所・全て) None<br>引く(配信元の ID) 配信中の配信元<br>裏での確認の実行(配信元の ID の並び) list<br>配信中() list<br>状態の一覧() list<br>読み込み中を含めた状態の一覧() list"]
+        n2["配信元の読み込み"]
+        n3["行の読み込みの待ち"]
+        n4["行の読み直し"]
+        n5["行の差し替え"]
+        n6["再試行の待ち行列"]
+        n1 -.->|"行ごとに"| n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n1 -.->|"一時的に失敗した行"| n6
+        click n2 "id:MOD-70#functions[load_source]"
+        click n3 "id:MOD-356-18#classes[RowWaiters]"
+        click n4 "id:MOD-356-19#functions[rebuild_rows]"
+        click n5 "id:MOD-352-7#functions[place_row]"
+        click n6 "id:MOD-440-2#classes[RetryQueue]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: SourceRegistry
     title: 配信元の一覧

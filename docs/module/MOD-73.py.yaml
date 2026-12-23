@@ -12,24 +12,21 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の検査 ..> スキーマの検査
-        文書の検査 ..> IDの形の検査
-        文書の検査 ..> 関連の種類の検査
-        class 文書の検査 {
-          <<class>>
-        }
-        class スキーマの検査 {
-          <<function>>
-        }
-        class IDの形の検査 {
-          <<function>>
-        }
-        class 関連の種類の検査 {
-          <<function>>
-        }
-        click 文書の検査 href "id:MOD-75#classes[DocumentChecker]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の検査"]
+        n2["スキーマの検査"]
+        n3["IDの形の検査"]
+        n4["関連の種類の検査"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        click n1 "id:MOD-75#classes[DocumentChecker]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: SLUG_PATTERN
     title: slug の形

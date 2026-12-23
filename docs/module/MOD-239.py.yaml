@@ -7,36 +7,27 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        配信元の設定の原本の取得 ..> 配信元の設定の許可の確認
-        配信元の設定の原本の取得 ..> 配信元の設定のファイル
-        配信元の設定の原本の取得 ..> 直コミットの書き込む先
-        配信元の設定の検査 ..> 書き換えられないキーの違反
-        配信元の設定の検査 ..> 配信元の設定の検証
-        class 配信元の設定の原本の取得 {
-          <<function>>
-        }
-        class 配信元の設定の許可の確認 {
-          <<function>>
-        }
-        class 配信元の設定のファイル {
-          <<function>>
-        }
-        class 書き換えられないキーの違反 {
-          <<function>>
-        }
-        class 配信元の設定の検査 {
-          <<function>>
-        }
-        class 直コミットの書き込む先 {
-          <<function>>
-        }
-        class 配信元の設定の検証 {
-          <<function>>
-        }
-        click 直コミットの書き込む先 href "id:MOD-356-28#functions[resolve_commit_plan]"
-        click 配信元の設定の検証 href "id:MOD-356-13#functions[validate_source_config]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["配信元の設定の原本の取得"]
+        n2["配信元の設定の許可の確認"]
+        n3["配信元の設定のファイル"]
+        n4["直コミットの書き込む先"]
+        n5["配信元の設定の検査"]
+        n6["書き換えられないキーの違反"]
+        n7["配信元の設定の検証"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n5 -.-> n6
+        n5 -.-> n7
+        click n4 "id:MOD-356-28#functions[resolve_commit_plan]"
+        click n7 "id:MOD-356-13#functions[validate_source_config]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: PROTECTED_KEYS
     title: 書き換えられないキー

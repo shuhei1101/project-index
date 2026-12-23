@@ -12,59 +12,42 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        リビジョンの解決 ..> gitの実行
-        リビジョンの一覧 ..> gitの実行
-        変わったファイル ..> gitの実行
-        区間の commit ..> gitの実行
-        ファイルの日時 ..> gitの実行
-        一緒に変わったファイル ..> gitの実行
-        リビジョンのファイル ..> gitの実行
-        リポジトリの直下 ..> gitの実行
-        リビジョンの書き出し ..> gitの実行 : git archive
-        gitの実行 ..> gitの失敗 : 送る
-        class gitの実行 {
-          <<function>>
-        }
-        class リポジトリの直下 {
-          <<function>>
-        }
-        class リビジョンの解決 {
-          <<function>>
-        }
-        class リビジョンの一覧 {
-          <<function>>
-        }
-        class 変わったファイル {
-          <<function>>
-        }
-        class 区間の commit {
-          <<function>>
-        }
-        class ファイルの日時 {
-          <<function>>
-        }
-        class 一緒に変わったファイル {
-          <<function>>
-        }
-        class リビジョンのファイル {
-          <<function>>
-        }
-        class リビジョンの書き出し {
-          +書き出す(リポジトリ, commit) Path
-        }
-        class gitの失敗 {
-          +終了コード: int
-        }
-        click リビジョンの解決 href "id:MOD-31#functions[resolve_ref]"
-        click リビジョンの一覧 href "id:MOD-31#functions[list_refs]"
-        click 変わったファイル href "id:MOD-31#functions[changed_files]"
-        click 区間の commit href "id:MOD-31#functions[list_commits]"
-        click ファイルの日時 href "id:MOD-31#functions[file_dates]"
-        click 一緒に変わったファイル href "id:MOD-31#functions[co_changed_files]"
-        click リビジョンのファイル href "id:MOD-31#functions[read_file_at]"
-        click リビジョンの書き出し href "id:MOD-32#classes[SnapshotStore]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["リビジョンの解決"]
+        n2["gitの実行"]
+        n3["リビジョンの一覧"]
+        n4["変わったファイル"]
+        n5["区間の commit"]
+        n6["ファイルの日時"]
+        n7["一緒に変わったファイル"]
+        n8["リビジョンのファイル"]
+        n9["リポジトリの直下"]
+        n10["リビジョンの書き出し<br>書き出す(リポジトリ, commit) Path"]
+        n11["gitの失敗<br>終了コード: int"]
+        n1 -.-> n2
+        n3 -.-> n2
+        n4 -.-> n2
+        n5 -.-> n2
+        n6 -.-> n2
+        n7 -.-> n2
+        n8 -.-> n2
+        n9 -.-> n2
+        n10 -.->|"git archive"| n2
+        n2 -.->|"送る"| n11
+        click n1 "id:MOD-31#functions[resolve_ref]"
+        click n3 "id:MOD-31#functions[list_refs]"
+        click n4 "id:MOD-31#functions[changed_files]"
+        click n5 "id:MOD-31#functions[list_commits]"
+        click n6 "id:MOD-31#functions[file_dates]"
+        click n7 "id:MOD-31#functions[co_changed_files]"
+        click n8 "id:MOD-31#functions[read_file_at]"
+        click n10 "id:MOD-32#classes[SnapshotStore]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: GitError
     title: gitの失敗

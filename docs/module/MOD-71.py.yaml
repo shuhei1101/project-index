@@ -13,50 +13,32 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        配信元の読み込み ..> 配信中の配信元 : 作る
-        配信元の読み込み ..> 配信元の状態 : 作る
-        配信中の配信元 o-- 配信元の設定
-        配信元の設定 o-- 文書の行
-        配信元の設定 o-- スクリプトの行
-        文書の行 ..> 照合の組み立て
-        文書の行 ..> 照合用のパスの正規化
-        class 照合の組み立て {
-          <<function>>
-        }
-        class 照合用のパスの正規化 {
-          <<function>>
-        }
-        class 配信元の読み込み {
-          <<function>>
-        }
-        class 配信中の配信元 {
-          +ID: str
-          +直下: Path
-        }
-        class 配信元の状態 {
-          +状態: str
-          +違反: list
-        }
-        class 配信元の設定 {
-          +名前: str
-          +文書: list
-        }
-        class 文書の行 {
-          +ID: str
-          +ファイル: list
-          +除外する名前: list
-          +行に当たるか(ファイルのパス) bool
-        }
-        class スクリプトの行 {
-          +ID: str
-          +コマンド: list
-        }
-        click 配信元の読み込み href "id:MOD-70#functions[load_source]"
-        click 配信元の状態 href "id:MOD-67#data_models[SourceStatus]"
-        click 照合の組み立て href "id:MOD-431-1#functions[compile_path_matcher]"
-        click 照合用のパスの正規化 href "id:MOD-431-1#functions[normalize_match_path]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["配信元の読み込み"]
+        n2["配信中の配信元<br>ID: str<br>直下: Path"]
+        n3["配信元の状態<br>状態: str<br>違反: list"]
+        n4["配信元の設定<br>名前: str<br>文書: list"]
+        n5["文書の行<br>ID: str<br>ファイル: list<br>除外する名前: list<br>行に当たるか(ファイルのパス) bool"]
+        n6["スクリプトの行<br>ID: str<br>コマンド: list"]
+        n7["照合の組み立て"]
+        n8["照合用のパスの正規化"]
+        n1 -.->|"作る"| n2
+        n1 -.->|"作る"| n3
+        n2 -->|"集約"| n4
+        n4 -->|"集約"| n5
+        n4 -->|"集約"| n6
+        n5 -.-> n7
+        n5 -.-> n8
+        click n1 "id:MOD-70#functions[load_source]"
+        click n3 "id:MOD-67#data_models[SourceStatus]"
+        click n7 "id:MOD-431-1#functions[compile_path_matcher]"
+        click n8 "id:MOD-431-1#functions[normalize_match_path]"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: DocumentTable
     title: 文書の行

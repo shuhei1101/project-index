@@ -12,83 +12,58 @@ tags:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書のストア ..> ファイルの収集
-        文書のストア ..> 解析結果の読み込み
-        解析結果の読み込み ..> 解析結果の保存先
-        文書のストア ..> 文書 : 返す
-        文書のストア ..> 読み込みの結果 : 返す
-        解析結果の読み込み ..> メタデータの解決
-        文書のストア ..> スキーマの参照の解決
-        メタデータの解決 ..> 項目の取得
-        読み込みの結果 o-- 文書
-        読み込みの結果 o-- 読めなかったファイル
-        メタデータのずれの確かめ ..> 文書のストア
-        メタデータのずれの確かめ ..> metadataの列の欠け
-        メタデータのずれの確かめ ..> 索引に無いファイル
-        メタデータのずれの確かめ ..> 型に合わない共通のキーの行
-        メタデータのずれの確かめ ..> メタデータのずれ : 返す
-        class メタデータのずれの確かめ {
-          <<function>>
-        }
-        class metadataの列の欠け {
-          <<function>>
-        }
-        class 索引に無いファイル {
-          <<function>>
-        }
-        class 型に合わない共通のキーの行 {
-          <<function>>
-        }
-        class メタデータのずれ {
-          <<dataclass>>
-        }
-        class 文書のストア {
-          <<class>>
-        }
-        class スキーマの参照の解決 {
-          <<function>>
-        }
-        class ファイルの収集 {
-          <<function>>
-        }
-        class 解析結果の読み込み {
-          <<class>>
-        }
-        class 解析結果の保存先 {
-          <<class>>
-        }
-        class メタデータの解決 {
-          <<function>>
-        }
-        class 項目の取得 {
-          <<function>>
-        }
-        class 文書 {
-          <<dataclass>>
-        }
-        class 読み込みの結果 {
-          <<dataclass>>
-        }
-        class 読めなかったファイル {
-          <<dataclass>>
-        }
-        click 文書のストア href "id:MOD-29#classes[DocumentStore]"
-        click ファイルの収集 href "id:MOD-27#functions[collect_files]"
-        click 解析結果の読み込み href "id:MOD-422-7#classes[ParseReader]"
-        click 解析結果の保存先 href "id:MOD-422-4#classes[ParseStore]"
-        click 文書 href "id:MOD-30#data_models[Document]"
-        click 読み込みの結果 href "id:MOD-30#data_models[LoadResult]"
-        click メタデータの解決 href "id:MOD-25#functions[resolve_metadata]"
-        click スキーマの参照の解決 href "id:MOD-352-3#functions[resolve_schema_refs]"
-        click 項目の取得 href "id:MOD-356-10#functions[get_field]"
-        click 読めなかったファイル href "id:MOD-30#data_models[LoadProblem]"
-        click メタデータのずれの確かめ href "id:MOD-356-2#functions[check_sync]"
-        click metadataの列の欠け href "id:MOD-25#functions[missing_ref_fields]"
-        click 索引に無いファイル href "id:MOD-27#functions[unindexed_files]"
-        click 型に合わない共通のキーの行 href "id:MOD-354-1#functions[mismatched_common_key_lines]"
-        click メタデータのずれ href "id:MOD-30#data_models[SyncReport]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書のストア"]
+        n2["ファイルの収集"]
+        n3["解析結果の読み込み"]
+        n4["解析結果の保存先"]
+        n5["文書"]
+        n6["読み込みの結果"]
+        n7["メタデータの解決"]
+        n8["スキーマの参照の解決"]
+        n9["項目の取得"]
+        n10["読めなかったファイル"]
+        n11["メタデータのずれの確かめ"]
+        n12["metadataの列の欠け"]
+        n13["索引に無いファイル"]
+        n14["型に合わない共通のキーの行"]
+        n15["メタデータのずれ"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n3 -.-> n4
+        n1 -.->|"返す"| n5
+        n1 -.->|"返す"| n6
+        n3 -.-> n7
+        n1 -.-> n8
+        n7 -.-> n9
+        n6 -->|"集約"| n5
+        n6 -->|"集約"| n10
+        n11 -.-> n1
+        n11 -.-> n12
+        n11 -.-> n13
+        n11 -.-> n14
+        n11 -.->|"返す"| n15
+        click n1 "id:MOD-29#classes[DocumentStore]"
+        click n2 "id:MOD-27#functions[collect_files]"
+        click n3 "id:MOD-422-7#classes[ParseReader]"
+        click n4 "id:MOD-422-4#classes[ParseStore]"
+        click n5 "id:MOD-30#data_models[Document]"
+        click n6 "id:MOD-30#data_models[LoadResult]"
+        click n7 "id:MOD-25#functions[resolve_metadata]"
+        click n8 "id:MOD-352-3#functions[resolve_schema_refs]"
+        click n9 "id:MOD-356-10#functions[get_field]"
+        click n10 "id:MOD-30#data_models[LoadProblem]"
+        click n11 "id:MOD-356-2#functions[check_sync]"
+        click n12 "id:MOD-25#functions[missing_ref_fields]"
+        click n13 "id:MOD-27#functions[unindexed_files]"
+        click n14 "id:MOD-354-1#functions[mismatched_common_key_lines]"
+        click n15 "id:MOD-30#data_models[SyncReport]"
+      ```
+
+      <!-- /map -->
 notes:
   受け持つこと: |-
     `records` の要素も 1 件の文書にする。

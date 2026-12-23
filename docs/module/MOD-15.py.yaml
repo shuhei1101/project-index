@@ -11,17 +11,17 @@ tags:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        変更の一覧 ..> 変更の結果 : 返す
-        class 変更の一覧 {
-          <<function>>
-        }
-        class 変更の結果 {
-          +区間
-          +文書: list
-        }
-        click 変更の一覧 href "id:MOD-14#functions[list_changes]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["変更の一覧"]
+        n2["変更の結果<br>区間<br>文書: list"]
+        n1 -.->|"返す"| n2
+        click n1 "id:MOD-14#functions[list_changes]"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: ChangesRequest
     title: 変更の一覧の要求

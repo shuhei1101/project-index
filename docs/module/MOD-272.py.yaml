@@ -6,29 +6,24 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        OpenAPI の生成 ..> OpenAPI の作成
-        OpenAPI の作成 ..> ルーターの登録
-        OpenAPI の作成 ..> 操作の識別子
-        OpenAPI の作成 ..> 契約のルートの判定
-        class OpenAPI の生成 {
-          <<function>>
-        }
-        class OpenAPI の作成 {
-          <<function>>
-        }
-        class ルーターの登録 {
-          <<function>>
-        }
-        class 操作の識別子 {
-          <<function>>
-        }
-        class 契約のルートの判定 {
-          <<function>>
-        }
-        click ルーターの登録 href "id:MOD-90#functions[include_routers]"
-        click 操作の識別子 href "id:MOD-90#functions[route_operation_id]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["OpenAPI の生成"]
+        n2["OpenAPI の作成"]
+        n3["ルーターの登録"]
+        n4["操作の識別子"]
+        n5["契約のルートの判定"]
+        n1 -.-> n2
+        n2 -.-> n3
+        n2 -.-> n4
+        n2 -.-> n5
+        click n3 "id:MOD-90#functions[include_routers]"
+        click n4 "id:MOD-90#functions[route_operation_id]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: OPENAPI_TITLE
     title: OpenAPI のタイトル

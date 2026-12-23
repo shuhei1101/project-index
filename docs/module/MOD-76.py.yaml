@@ -13,39 +13,30 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        画面の構成の書き込み ..> nav の条件の数え
-        画面の構成の書き込み ..> nav の条件の確かめ
-        配信元の検査のキャッシュ ..> nav の警告
-        nav の警告 ..> nav の条件の数え
-        nav の警告 ..> nav の条件の項目
-        画面の構成の書き込み ..> nav の条件の項目
-        nav の条件の項目 ..> 行の metadata の項目
-        class 画面の構成の書き込み {
-          <<function>>
-        }
-        class 配信元の検査のキャッシュ {
-          <<class>>
-        }
-        class nav の条件の数え {
-          <<function>>
-        }
-        class nav の条件の確かめ {
-          <<function>>
-        }
-        class nav の警告 {
-          <<function>>
-        }
-        class nav の条件の項目 {
-          <<function>>
-        }
-        class 行の metadata の項目 {
-          <<function>>
-        }
-        click 画面の構成の書き込み href "id:MOD-352-6#functions[write_nav]"
-        click 配信元の検査のキャッシュ href "id:MOD-21#classes[SourceChecks]"
-        click 行の metadata の項目 href "id:MOD-52#functions[with_metadata_fields]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["画面の構成の書き込み"]
+        n2["nav の条件の数え"]
+        n3["nav の条件の確かめ"]
+        n4["配信元の検査のキャッシュ"]
+        n5["nav の警告"]
+        n6["nav の条件の項目"]
+        n7["行の metadata の項目"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n4 -.-> n5
+        n5 -.-> n2
+        n5 -.-> n6
+        n1 -.-> n6
+        n6 -.-> n7
+        click n1 "id:MOD-352-6#functions[write_nav]"
+        click n4 "id:MOD-21#classes[SourceChecks]"
+        click n7 "id:MOD-52#functions[with_metadata_fields]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: nav_auto_counts
     title: nav の条件の数え

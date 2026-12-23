@@ -12,37 +12,28 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        Markdownの値の点検 ..> 変えたMarkdownの値
-        Markdownの値の点検 ..> Markdownの点検 : 値ごと
-        Markdownの値の点検 ..> Markdownの点検の結果 : 返す
-        変えたMarkdownの値 ..> Markdownの値
-        Markdownの点検の結果 ..> 点検できなかったキー
-        Markdownの点検の結果 ..> 違反
-        class Markdownの値の点検 {
-          <<function>>
-        }
-        class 変えたMarkdownの値 {
-          <<function>>
-        }
-        class Markdownの値 {
-          <<function>>
-        }
-        class Markdownの点検 {
-          <<function>>
-        }
-        class Markdownの点検の結果 {
-          <<dataclass>>
-        }
-        class 点検できなかったキー {
-          <<dataclass>>
-        }
-        class 違反 {
-          <<dataclass>>
-        }
-        click Markdownの点検 href "id:MOD-87#functions[check_markdown]"
-        click 違反 href "id:MOD-98#data_models[Violation]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["Markdownの値の点検"]
+        n2["変えたMarkdownの値"]
+        n3["Markdownの点検"]
+        n4["Markdownの点検の結果"]
+        n5["Markdownの値"]
+        n6["点検できなかったキー"]
+        n7["違反"]
+        n1 -.-> n2
+        n1 -.->|"値ごと"| n3
+        n1 -.->|"返す"| n4
+        n2 -.-> n5
+        n4 -.-> n6
+        n4 -.-> n7
+        click n3 "id:MOD-87#functions[check_markdown]"
+        click n7 "id:MOD-98#data_models[Violation]"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: UncheckedKey
     title: 点検できなかったキー

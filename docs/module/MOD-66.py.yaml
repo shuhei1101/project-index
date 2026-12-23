@@ -11,26 +11,23 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        端末の設定の入口 ..> 配信元の保存 : PUT
-        配信元の保存 ..> 端末の設定の検証 : 書く前
-        配信元の保存 ..> 配信元の再読み込み : 書いた後
-        class 端末の設定の入口 {
-          <<function>>
-        }
-        class 配信元の保存 {
-          <<function>>
-        }
-        class 端末の設定の検証 {
-          <<function>>
-        }
-        class 配信元の再読み込み {
-          <<function>>
-        }
-        click 端末の設定の入口 href "id:MOD-65#functions[build_settings_router]"
-        click 端末の設定の検証 href "id:MOD-64#functions[validate_terminal_config]"
-        click 配信元の再読み込み href "id:MOD-263#functions[reload_sources]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["端末の設定の入口"]
+        n2["配信元の保存"]
+        n3["端末の設定の検証"]
+        n4["配信元の再読み込み"]
+        n1 -.->|"PUT"| n2
+        n2 -.->|"書く前"| n3
+        n2 -.->|"書いた後"| n4
+        click n1 "id:MOD-65#functions[build_settings_router]"
+        click n3 "id:MOD-64#functions[validate_terminal_config]"
+        click n4 "id:MOD-263#functions[reload_sources]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: save_sources
     title: 配信元の保存

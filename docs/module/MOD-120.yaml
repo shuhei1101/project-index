@@ -10,165 +10,131 @@ tags:
   - name: tool:fastapi
   - name: scope:起動
 diagrams:
-  - name: 全体
+  - name: 待ち受けの開始と部品の配線
     diagram: |-
-      classDiagram
-        direction TD
-        待ち受けの開始 ..> 端末の設定の読み込み
-        待ち受けの開始 ..> ポートの確かめ
-        待ち受けの開始 ..> 部品の配線
-        待ち受けの開始 ..> アプリの組み立て
-        待ち受けの開始 ..> 再起動の制御 : 取り付ける
-        部品の配線 ..> 配信元の一覧 : 再読み込みする
-        部品の配線 ..> 再起動の制御 : 作る
-        部品の配線 ..> 配線済みの関数 : 作る
-        部品の配線 ..> 配信元の再読み込み : まとめる
-        配信元の再読み込み ..> 配信元の一覧 : 再読み込みする
-        アプリの組み立て ..> 文書の MCP の組み立て
-        アプリの組み立て ..> 管理の MCP の組み立て
-        アプリの組み立て ..> 端末の設定の入口
-        アプリの組み立て ..> 読み取り API の入口
-        アプリの組み立て ..> セッションの開始のルーター
-        アプリの組み立て ..> 例外の変換の登録
-        アプリの組み立て ..> 操作の識別子
-        アプリの組み立て ..> アプリの寿命
-        アプリの組み立て ..> MCPのパスの補い : 取り付ける
-        class 待ち受けの開始 {
-          <<function>>
-        }
-        class 端末の設定の読み込み {
-          <<function>>
-        }
-        class ポートの確かめ {
-          <<function>>
-        }
-        class 部品の配線 {
-          <<function>>
-        }
-        class アプリの組み立て {
-          <<function>>
-        }
-        class MCPのパスの補い {
-          +__call__(scope, receive, send) None
-        }
-        class 配信元の再読み込み {
-          <<function>>
-        }
-        class 配信元の一覧 {
-          +再読み込みする(端末の設定) list
-        }
-        class 再起動の制御 {
-          +サーバーの取り付け(サーバー) None
-          +要求済み bool
-        }
-        class 配線済みの関数 {
-          +端末の設定: TerminalConfig
-          +配信元の一覧: SourceRegistry
-          +再起動の制御: RestartControl
-        }
-        class 文書の MCP の組み立て {
-          <<function>>
-        }
-        class 管理の MCP の組み立て {
-          <<function>>
-        }
-        class 端末の設定の入口 {
-          <<function>>
-        }
-        class 読み取り API の入口 {
-          <<function>>
-        }
-        class セッションの開始のルーター {
-          <<function>>
-        }
-        class 例外の変換の登録 {
-          <<function>>
-        }
-        class 操作の識別子 {
-          <<function>>
-        }
-        class アプリの寿命 {
-          <<function>>
-        }
-        click 待ち受けの開始 href "id:MOD-89#functions[run_serve]"
-        click 端末の設定の読み込み href "id:MOD-64#functions[load_terminal_config]"
-        click ポートの確かめ href "id:MOD-89#functions[check_port]"
-        click 部品の配線 href "id:MOD-89#functions[build_handlers]"
-        click アプリの組み立て href "id:MOD-90#functions[build_app]"
-        click 再起動の制御 href "id:MOD-34#classes[RestartControl]"
-        click 配信元の一覧 href "id:MOD-69#classes[SourceRegistry]"
-        click 配線済みの関数 href "id:MOD-271#data_models[Handlers]"
-        click 配信元の再読み込み href "id:MOD-263#functions[reload_sources]"
-        click 文書の MCP の組み立て href "id:MOD-94#functions[build_docs_mcp]"
-        click 管理の MCP の組み立て href "id:MOD-93#functions[build_admin_mcp]"
-        click 端末の設定の入口 href "id:MOD-65#functions[build_settings_router]"
-        click 読み取り API の入口 href "id:MOD-126#functions[build_read_router]"
-        click セッションの開始のルーター href "id:MOD-61#functions[build_session_start_router]"
-        click 例外の変換の登録 href "id:MOD-91#functions[register_error_handlers]"
-        click 操作の識別子 href "id:MOD-90#functions[route_operation_id]"
-        click アプリの寿命 href "id:MOD-92#functions[build_lifespan]"
-        click MCPのパスの補い href "id:MOD-90#classes[SlashlessMcpPathMiddleware]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["待ち受けの開始"]
+        n2["端末の設定の読み込み"]
+        n3["ポートの確かめ"]
+        n4["部品の配線"]
+        n5["アプリの組み立て"]
+        n6["再起動の制御<br>サーバーの取り付け(サーバー) None<br>要求済み bool"]
+        n7["配信元の一覧<br>再読み込みする(端末の設定) list"]
+        n8["配線済みの関数<br>端末の設定: TerminalConfig<br>配信元の一覧: SourceRegistry<br>再起動の制御: RestartControl"]
+        n9["配信元の再読み込み"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n1 -.->|"取り付ける"| n6
+        n4 -.->|"再読み込みする"| n7
+        n4 -.->|"作る"| n6
+        n4 -.->|"作る"| n8
+        n4 -.->|"まとめる"| n9
+        n9 -.->|"再読み込みする"| n7
+        click n1 "id:MOD-89#functions[run_serve]"
+        click n2 "id:MOD-64#functions[load_terminal_config]"
+        click n3 "id:MOD-89#functions[check_port]"
+        click n4 "id:MOD-89#functions[build_handlers]"
+        click n5 "id:MOD-90#functions[build_app]"
+        click n6 "id:MOD-34#classes[RestartControl]"
+        click n7 "id:MOD-69#classes[SourceRegistry]"
+        click n8 "id:MOD-271#data_models[Handlers]"
+        click n9 "id:MOD-263#functions[reload_sources]"
+      ```
+
+      <!-- /map -->
+  - name: アプリの組み立て
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["アプリの組み立て"]
+        n2["文書の MCP の組み立て"]
+        n3["管理の MCP の組み立て"]
+        n4["端末の設定の入口"]
+        n5["読み取り API の入口"]
+        n6["セッションの開始のルーター"]
+        n7["例外の変換の登録"]
+        n8["操作の識別子"]
+        n9["アプリの寿命"]
+        n10["MCPのパスの補い<br>__call__(scope, receive, send) None"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n1 -.-> n6
+        n1 -.-> n7
+        n1 -.-> n8
+        n1 -.-> n9
+        n1 -.->|"取り付ける"| n10
+        click n1 "id:MOD-90#functions[build_app]"
+        click n2 "id:MOD-94#functions[build_docs_mcp]"
+        click n3 "id:MOD-93#functions[build_admin_mcp]"
+        click n4 "id:MOD-65#functions[build_settings_router]"
+        click n5 "id:MOD-126#functions[build_read_router]"
+        click n6 "id:MOD-61#functions[build_session_start_router]"
+        click n7 "id:MOD-91#functions[register_error_handlers]"
+        click n8 "id:MOD-90#functions[route_operation_id]"
+        click n9 "id:MOD-92#functions[build_lifespan]"
+        click n10 "id:MOD-90#classes[SlashlessMcpPathMiddleware]"
+      ```
+
+      <!-- /map -->
   - name: 設定の移し替え
     diagram: |-
-      classDiagram
-        direction TD
-        設定の移し替えの実行 ..> 対象の決定
-        設定の移し替えの実行 ..> 当てる手順の一覧
-        設定の移し替えの実行 ..> 移し替えの適用
-        class 設定の移し替えの実行 {
-          <<function>>
-        }
-        class 対象の決定 {
-          <<function>>
-        }
-        class 当てる手順の一覧 {
-          <<function>>
-        }
-        class 移し替えの適用 {
-          <<function>>
-        }
-        click 設定の移し替えの実行 href "id:MOD-264#functions[run_migrate]"
-        click 対象の決定 href "id:MOD-37#functions[resolve_target]"
-        click 当てる手順の一覧 href "id:MOD-37#functions[plan_migration]"
-        click 移し替えの適用 href "id:MOD-37#functions[apply_migration]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["設定の移し替えの実行"]
+        n2["対象の決定"]
+        n3["当てる手順の一覧"]
+        n4["移し替えの適用"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        click n1 "id:MOD-264#functions[run_migrate]"
+        click n2 "id:MOD-37#functions[resolve_target]"
+        click n3 "id:MOD-37#functions[plan_migration]"
+        click n4 "id:MOD-37#functions[apply_migration]"
+      ```
+
+      <!-- /map -->
   - name: 配信元の再読み込みとキャッシュの破棄
-    diagram: |
-      classDiagram
-        direction TD
-        部品の配線 ..> 配信元の再読み込み : まとめる
-        部品の配線 ..> 変わった配信元の再読み込み : まとめる
-        配信元の再読み込み ..> 配信元の一覧 : 再読み込みする
-        配信元の再読み込み ..> 配信元の検査の再実行
-        変わった配信元の再読み込み ..> 配信元の一覧 : 変わった行を再読み込みする
-        変わった配信元の再読み込み ..> 配信元のキャッシュの破棄
-        配信元の一覧 ..> 配信元のキャッシュの破棄 : 組み立て直した・入れ替えた後に呼ぶ
-        配信元のキャッシュの破棄 ..> 配信元の一覧 : 残す配信元を求める
-        配信元のキャッシュの破棄 ..> 配信元の検査の再実行
-        class 部品の配線 {
-          <<function>>
-        }
-        class 配信元の再読み込み {
-          <<function>>
-        }
-        class 変わった配信元の再読み込み {
-          <<function>>
-        }
-        class 配信元のキャッシュの破棄 {
-          <<function>>
-        }
-        class 配信元の検査の再実行 {
-          <<function>>
-        }
-        class 配信元の一覧 {
-          +再読み込みする(端末の設定) list
-          +変わった行を再読み込みする(端末の設定) list
-        }
-        click 部品の配線 href "id:MOD-89#functions[build_handlers]"
-        click 配信元の再読み込み href "id:MOD-263#functions[reload_sources]"
-        click 変わった配信元の再読み込み href "id:MOD-263#functions[reload_changed_sources]"
-        click 配信元のキャッシュの破棄 href "id:MOD-263#functions[discard_source_caches]"
-        click 配信元の検査の再実行 href "id:MOD-263#functions[recheck_sources]"
-        click 配信元の一覧 href "id:MOD-69#classes[SourceRegistry]"
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["部品の配線"]
+        n2["配信元の再読み込み"]
+        n3["変わった配信元の再読み込み"]
+        n4["配信元の一覧<br>再読み込みする(端末の設定) list<br>変わった行を再読み込みする(端末の設定) list"]
+        n5["配信元の検査の再実行"]
+        n6["配信元のキャッシュの破棄"]
+        n1 -.->|"まとめる"| n2
+        n1 -.->|"まとめる"| n3
+        n2 -.->|"再読み込みする"| n4
+        n2 -.-> n5
+        n3 -.->|"変わった行を再読み込みする"| n4
+        n3 -.-> n6
+        n4 -.->|"組み立て直した・入れ替えた後に呼ぶ"| n6
+        n6 -.->|"残す配信元を求める"| n4
+        n6 -.-> n5
+        click n1 "id:MOD-89#functions[build_handlers]"
+        click n2 "id:MOD-263#functions[reload_sources]"
+        click n3 "id:MOD-263#functions[reload_changed_sources]"
+        click n4 "id:MOD-69#classes[SourceRegistry]"
+        click n5 "id:MOD-263#functions[recheck_sources]"
+        click n6 "id:MOD-263#functions[discard_source_caches]"
+      ```
+
+      <!-- /map -->
 notes:
   受け持つこと: |-
     待ち受けるのは、読み取り API・文書の MCP・管理の MCP・セッションの開始。

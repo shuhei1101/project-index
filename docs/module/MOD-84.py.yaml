@@ -11,120 +11,117 @@ tags:
 test_files:
   - tests/unit/project_index/features/write/test_service.py
 diagrams:
-  - name: 全体
+  - name: 操作の適用
     diagram: |-
-      classDiagram
-        direction TD
-        文書の書き込み ..> 書く場所の解決
-        文書の書き込み ..> 配信元ごとの排他
-        文書の書き込み ..> 文書を集める
-        文書の書き込み ..> バージョンの確かめ
-        文書の書き込み ..> オブジェクトの配列への書き戻し
-        文書の書き込み ..> 列名への読み替え
-        文書の書き込み ..> 操作を当てる
-        文書の書き込み ..> IDを作る
-        文書の書き込み ..> 新しい文書の配置先
-        文書の書き込み ..> 要素の追加先
-        文書の書き込み ..> 文字列からの文書の組み立て
-        文書の書き込み ..> 文書の検査
-        文書の書き込み ..> 文書の検査 : Markdownの値を点検する
-        文書の書き込み ..> 複数のファイルの置き換え
-        文書の書き込み ..> 改名後のパス : rename
-        文書の書き込み ..> 参照の書き換え : rename
-        文書の書き込み ..> 文字列の値の置換 : replace_text
-        文書の書き込み ..> 条件の照合 : replace_text
-        文書の書き込み ..> スクリプトの実行 : generators[]
-        文書の書き込み ..> 会話の記録 : edited
-        文書の削除 ..> 書く場所の解決
-        文書の削除 ..> 配信元ごとの排他
-        文書の削除 ..> バージョンの確かめ
-        文書の削除 ..> 操作を当てる : related を外す
-        文書の削除 ..> 文書の検査
-        class 文書の書き込み {
-          <<function>>
-        }
-        class 文書の削除 {
-          <<function>>
-        }
-        class 書く場所の解決 {
-          <<function>>
-        }
-        class 配信元ごとの排他 {
-          +握る(配信元の ID) ContextManager
-        }
-        class 文書を集める {
-          <<method>>
-        }
-        class バージョンの確かめ {
-          <<function>>
-        }
-        class オブジェクトの配列への書き戻し {
-          <<function>>
-        }
-        class 列名への読み替え {
-          <<function>>
-        }
-        class 操作を当てる {
-          <<function>>
-        }
-        class IDを作る {
-          <<function>>
-        }
-        class 新しい文書の配置先 {
-          <<function>>
-        }
-        class 要素の追加先 {
-          <<function>>
-        }
-        class 指定した文書の配置先 {
-          <<function>>
-        }
-        class 文字列からの文書の組み立て {
-          <<function>>
-        }
-        class 文書の検査 {
-          <<class>>
-        }
-        class 複数のファイルの置き換え {
-          <<function>>
-        }
-        class スクリプトの実行 {
-          <<function>>
-        }
-        class 会話の記録 {
-          <<class>>
-        }
-        class 改名後のパス {
-          <<function>>
-        }
-        class 参照の書き換え {
-          <<function>>
-        }
-        class 文字列の値の置換 {
-          <<function>>
-        }
-        class 条件の照合 {
-          <<function>>
-        }
-        click 改名後のパス href "id:MOD-130#functions[renamed_path]"
-        click 参照の書き換え href "id:MOD-130#functions[rewrite_references]"
-        click 文字列の値の置換 href "id:MOD-131#functions[replace_in_values]"
-        click 条件の照合 href "id:MOD-53#functions[match_filter]"
-        click 書く場所の解決 href "id:MOD-7#functions[resolve_write_target]"
-        click 配信元ごとの排他 href "id:MOD-82#classes[SourceLocks]"
-        click 文書を集める href "id:MOD-29#classes[DocumentStore]"
-        click オブジェクトの配列への書き戻し href "id:MOD-356-25#functions[expand_array_keys]"
-        click 列名への読み替え href "id:MOD-356-24#functions[to_columns]"
-        click 操作を当てる href "id:MOD-80#functions[apply_operation]"
-        click IDを作る href "id:MOD-81#functions[generate_id]"
-        click 新しい文書の配置先 href "id:MOD-83#functions[new_document_path]"
-        click 要素の追加先 href "id:MOD-83#functions[new_record_path]"
-        click 指定した文書の配置先 href "id:MOD-83#functions[requested_document_path]"
-        click 文字列からの文書の組み立て href "id:MOD-27#functions[documents_from_text]"
-        click 文書の検査 href "id:MOD-75#classes[DocumentChecker]"
-        click 複数のファイルの置き換え href "id:MOD-99#functions[replace_files]"
-        click スクリプトの実行 href "id:MOD-352-2#functions[run_script_at]"
-        click 会話の記録 href "id:MOD-59#classes[SeenStore]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の書き込み"]
+        n2["文書を集める"]
+        n3["バージョンの確かめ"]
+        n4["オブジェクトの配列への書き戻し"]
+        n5["列名への読み替え"]
+        n6["操作を当てる"]
+        n7["IDを作る"]
+        n8["新しい文書の配置先"]
+        n9["要素の追加先"]
+        n10["文字列からの文書の組み立て"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n1 -.-> n6
+        n1 -.-> n7
+        n1 -.-> n8
+        n1 -.-> n9
+        n1 -.-> n10
+        click n2 "id:MOD-29#classes[DocumentStore]"
+        click n4 "id:MOD-356-25#functions[expand_array_keys]"
+        click n5 "id:MOD-356-24#functions[to_columns]"
+        click n6 "id:MOD-80#functions[apply_operation]"
+        click n7 "id:MOD-81#functions[generate_id]"
+        click n8 "id:MOD-83#functions[new_document_path]"
+        click n9 "id:MOD-83#functions[new_record_path]"
+        click n10 "id:MOD-27#functions[documents_from_text]"
+      ```
+
+      <!-- /map -->
+  - name: 改名と文字列の置換
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の書き込み"]
+        n2["改名後のパス"]
+        n3["参照の書き換え"]
+        n4["文字列の値の置換"]
+        n5["条件の照合"]
+        n1 -.->|"rename"| n2
+        n1 -.->|"rename"| n3
+        n1 -.->|"replace_text"| n4
+        n1 -.->|"replace_text"| n5
+        click n2 "id:MOD-130#functions[renamed_path]"
+        click n3 "id:MOD-130#functions[rewrite_references]"
+        click n4 "id:MOD-131#functions[replace_in_values]"
+        click n5 "id:MOD-53#functions[match_filter]"
+      ```
+
+      <!-- /map -->
+  - name: 検査とファイルの書き込み
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の書き込み"]
+        n2["書く場所の解決"]
+        n3["配信元ごとの排他<br>握る(配信元の ID) ContextManager"]
+        n4["文書の検査"]
+        n5["複数のファイルの置き換え"]
+        n6["スクリプトの実行"]
+        n7["会話の記録"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.->|"Markdownの値を点検する"| n4
+        n1 -.-> n5
+        n1 -.->|"generators[]"| n6
+        n1 -.->|"edited"| n7
+        click n2 "id:MOD-7#functions[resolve_write_target]"
+        click n3 "id:MOD-82#classes[SourceLocks]"
+        click n4 "id:MOD-75#classes[DocumentChecker]"
+        click n5 "id:MOD-99#functions[replace_files]"
+        click n6 "id:MOD-352-2#functions[run_script_at]"
+        click n7 "id:MOD-59#classes[SeenStore]"
+      ```
+
+      <!-- /map -->
+  - name: 文書の削除
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["書く場所の解決"]
+        n2["配信元ごとの排他<br>握る(配信元の ID) ContextManager"]
+        n3["バージョンの確かめ"]
+        n4["操作を当てる"]
+        n5["文書の検査"]
+        n6["文書の削除"]
+        n6 -.-> n1
+        n6 -.-> n2
+        n6 -.-> n3
+        n6 -.->|"related を外す"| n4
+        n6 -.-> n5
+        click n1 "id:MOD-7#functions[resolve_write_target]"
+        click n2 "id:MOD-82#classes[SourceLocks]"
+        click n4 "id:MOD-80#functions[apply_operation]"
+        click n5 "id:MOD-75#classes[DocumentChecker]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: write_docs
     title: 文書の書き込み

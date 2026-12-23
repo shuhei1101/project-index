@@ -13,29 +13,24 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の書き込み ..> 新しい文書の配置先
-        文書の書き込み ..> 要素の追加先
-        文書の書き込み ..> 指定した文書の配置先
-        文書の書き込み ..> 指定したパスの正規化
-        指定した文書の配置先 ..> 指定したパスの正規化
-        class 文書の書き込み {
-          <<function>>
-        }
-        class 新しい文書の配置先 {
-          <<function>>
-        }
-        class 要素の追加先 {
-          <<function>>
-        }
-        class 指定した文書の配置先 {
-          <<function>>
-        }
-        class 指定したパスの正規化 {
-          <<function>>
-        }
-        click 文書の書き込み href "id:MOD-84#functions[write_docs]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の書き込み"]
+        n2["新しい文書の配置先"]
+        n3["要素の追加先"]
+        n4["指定した文書の配置先"]
+        n5["指定したパスの正規化"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n4 -.-> n5
+        click n1 "id:MOD-84#functions[write_docs]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: new_document_path
     title: 新しい文書の配置先

@@ -12,29 +12,24 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        変更の一覧 ..> 変わったキー
-        変更の一覧 ..> 差分の行
-        変更の一覧 ..> 語の出現数 : contains
-        語の出現数 ..> 正規表現の組み立て
-        class 変更の一覧 {
-          <<function>>
-        }
-        class 変わったキー {
-          <<function>>
-        }
-        class 差分の行 {
-          <<function>>
-        }
-        class 語の出現数 {
-          <<function>>
-        }
-        class 正規表現の組み立て {
-          <<function>>
-        }
-        click 変更の一覧 href "id:MOD-14#functions[list_changes]"
-        click 正規表現の組み立て href "id:MOD-53#functions[compile_regex]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["変更の一覧"]
+        n2["変わったキー"]
+        n3["差分の行"]
+        n4["語の出現数"]
+        n5["正規表現の組み立て"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.->|"contains"| n4
+        n4 -.-> n5
+        click n1 "id:MOD-14#functions[list_changes]"
+        click n5 "id:MOD-53#functions[compile_regex]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: changed_keys
     title: 変わったキー

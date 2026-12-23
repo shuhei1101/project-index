@@ -12,51 +12,37 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        読む場所の解決 ..> 作業中の配信元
-        読む場所の解決 ..> 権限の判定
-        読む場所の解決 ..> ワークツリーの解決
-        読む場所の解決 ..> リビジョンの解決
-        書く場所の解決 ..> 作業中の配信元
-        書く場所の解決 ..> 権限の判定
-        書く場所の解決 ..> ワークツリーの解決
-        書く場所の解決 ..> 作業場所の配信元の読み込み
-        読む場所の解決 ..> 読み書きの場所 : 返す
-        書く場所の解決 ..> 読み書きの場所 : 返す
-        class 読む場所の解決 {
-          <<function>>
-        }
-        class 作業中の配信元 {
-          <<function>>
-        }
-        class 権限の判定 {
-          <<function>>
-        }
-        class ワークツリーの解決 {
-          <<function>>
-        }
-        class リビジョンの解決 {
-          <<function>>
-        }
-        class 書く場所の解決 {
-          <<function>>
-        }
-        class 作業場所の配信元の読み込み {
-          <<function>>
-        }
-        class 読み書きの場所 {
-          +配信元: ServedSource
-          +直下: Path
-          +リビジョン: str
-          +解いた commit: str
-        }
-        click 作業中の配信元 href "id:MOD-356-23#functions[current_source]"
-        click 権限の判定 href "id:MOD-356-23#functions[access_of]"
-        click ワークツリーの解決 href "id:MOD-356-23#functions[find_worktree]"
-        click リビジョンの解決 href "id:MOD-31#functions[resolve_ref]"
-        click 作業場所の配信元の読み込み href "id:MOD-352-4#functions[load_source_at]"
-        click 読み書きの場所 href "id:MOD-8#data_models[Target]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["読む場所の解決"]
+        n2["作業中の配信元"]
+        n3["権限の判定"]
+        n4["ワークツリーの解決"]
+        n5["リビジョンの解決"]
+        n6["書く場所の解決"]
+        n7["作業場所の配信元の読み込み"]
+        n8["読み書きの場所<br>配信元: ServedSource<br>直下: Path<br>リビジョン: str<br>解いた commit: str"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n6 -.-> n2
+        n6 -.-> n3
+        n6 -.-> n4
+        n6 -.-> n7
+        n1 -.->|"返す"| n8
+        n6 -.->|"返す"| n8
+        click n2 "id:MOD-356-23#functions[current_source]"
+        click n3 "id:MOD-356-23#functions[access_of]"
+        click n4 "id:MOD-356-23#functions[find_worktree]"
+        click n5 "id:MOD-31#functions[resolve_ref]"
+        click n7 "id:MOD-352-4#functions[load_source_at]"
+        click n8 "id:MOD-8#data_models[Target]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: resolve_read_targets
     title: 読む場所の解決

@@ -13,40 +13,29 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        条件の確かめ ..> 使える項目
-        条件の照合 ..> 項目の値
-        本文の範囲の選択 ..> 見出しの行
-        nav の警告 ..> 行の metadata の項目
-        class 条件の確かめ {
-          <<function>>
-        }
-        class 条件の照合 {
-          <<function>>
-        }
-        class 使える項目 {
-          <<function>>
-        }
-        class 項目の値 {
-          <<function>>
-        }
-        class 見出しの行 {
-          <<function>>
-        }
-        class 本文の範囲の選択 {
-          <<function>>
-        }
-        class nav の警告 {
-          <<function>>
-        }
-        class 行の metadata の項目 {
-          <<function>>
-        }
-        click 条件の確かめ href "id:MOD-356-32#functions[check_filter]"
-        click 条件の照合 href "id:MOD-53#functions[match_filter]"
-        click 本文の範囲の選択 href "id:MOD-50#functions[select_ranges]"
-        click nav の警告 href "id:MOD-76#functions[nav_warnings]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["条件の確かめ"]
+        n2["使える項目"]
+        n3["条件の照合"]
+        n4["項目の値"]
+        n5["本文の範囲の選択"]
+        n6["見出しの行"]
+        n7["nav の警告"]
+        n8["行の metadata の項目"]
+        n1 -.-> n2
+        n3 -.-> n4
+        n5 -.-> n6
+        n7 -.-> n8
+        click n1 "id:MOD-356-32#functions[check_filter]"
+        click n3 "id:MOD-53#functions[match_filter]"
+        click n5 "id:MOD-50#functions[select_ranges]"
+        click n7 "id:MOD-76#functions[nav_warnings]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: COMPUTED_FIELDS
     title: 計算項目

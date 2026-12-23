@@ -13,94 +13,68 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        待ち受けの開始 ..> アプリの組み立て
-        アプリの組み立て ..> 文書の MCP の組み立て
-        アプリの組み立て ..> 管理の MCP の組み立て
-        アプリの組み立て ..> ルーターの登録
-        アプリの組み立て ..> 例外の変換の登録
-        アプリの組み立て ..> 操作の識別子
-        アプリの組み立て ..> アプリの寿命
-        アプリの組み立て ..> MCPのパスの補い : 取り付ける
-        class 待ち受けの開始 {
-          <<function>>
-        }
-        class アプリの組み立て {
-          <<function>>
-        }
-        class MCPのパスの補い {
-          +__call__(scope, receive, send) None
-        }
-        class 文書の MCP の組み立て {
-          <<function>>
-        }
-        class 管理の MCP の組み立て {
-          <<function>>
-        }
-        class ルーターの登録 {
-          <<function>>
-        }
-        class 例外の変換の登録 {
-          <<function>>
-        }
-        class 操作の識別子 {
-          <<function>>
-        }
-        class アプリの寿命 {
-          <<function>>
-        }
-        click 待ち受けの開始 href "id:MOD-89#functions[run_serve]"
-        click 文書の MCP の組み立て href "id:MOD-94#functions[build_docs_mcp]"
-        click 管理の MCP の組み立て href "id:MOD-93#functions[build_admin_mcp]"
-        click 例外の変換の登録 href "id:MOD-91#functions[register_error_handlers]"
-        click アプリの寿命 href "id:MOD-92#functions[build_lifespan]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["待ち受けの開始"]
+        n2["アプリの組み立て"]
+        n3["文書の MCP の組み立て"]
+        n4["管理の MCP の組み立て"]
+        n5["ルーターの登録"]
+        n6["例外の変換の登録"]
+        n7["操作の識別子"]
+        n8["アプリの寿命"]
+        n9["MCPのパスの補い<br>__call__(scope, receive, send) None"]
+        n1 -.-> n2
+        n2 -.-> n3
+        n2 -.-> n4
+        n2 -.-> n5
+        n2 -.-> n6
+        n2 -.-> n7
+        n2 -.-> n8
+        n2 -.->|"取り付ける"| n9
+        click n1 "id:MOD-89#functions[run_serve]"
+        click n3 "id:MOD-94#functions[build_docs_mcp]"
+        click n4 "id:MOD-93#functions[build_admin_mcp]"
+        click n6 "id:MOD-91#functions[register_error_handlers]"
+        click n8 "id:MOD-92#functions[build_lifespan]"
+      ```
+
+      <!-- /map -->
   - name: ルーター
     diagram: |-
-      classDiagram
-        direction TD
-        アプリの組み立て ..> ルーターの登録
-        OpenAPI の作成 ..> ルーターの登録
-        ルーターの登録 ..> 読み取り API の入口
-        ルーターの登録 ..> 端末の設定の入口
-        ルーターの登録 ..> 書き込みの API の入口
-        ルーターの登録 ..> セッションの開始のルーター
-        ルーターの登録 ..> 書き込みの後の通知のルーター
-        読み取り API の入口 ..> 配線済みの関数の取得 : 要求ごとに受け取る
-        class アプリの組み立て {
-          <<function>>
-        }
-        class OpenAPI の作成 {
-          <<function>>
-        }
-        class ルーターの登録 {
-          <<function>>
-        }
-        class 読み取り API の入口 {
-          <<function>>
-        }
-        class 端末の設定の入口 {
-          <<function>>
-        }
-        class 書き込みの API の入口 {
-          <<function>>
-        }
-        class セッションの開始のルーター {
-          <<function>>
-        }
-        class 書き込みの後の通知のルーター {
-          <<function>>
-        }
-        class 配線済みの関数の取得 {
-          <<function>>
-        }
-        click OpenAPI の作成 href "id:MOD-272#functions[build_openapi]"
-        click 読み取り API の入口 href "id:MOD-126#functions[build_read_router]"
-        click 端末の設定の入口 href "id:MOD-65#functions[build_settings_router]"
-        click 書き込みの API の入口 href "id:MOD-183#functions[build_write_router]"
-        click セッションの開始のルーター href "id:MOD-61#functions[build_session_start_router]"
-        click 書き込みの後の通知のルーター href "id:MOD-176#functions[build_post_write_router]"
-        click 配線済みの関数の取得 href "id:MOD-271#functions[get_handlers]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["アプリの組み立て"]
+        n2["ルーターの登録"]
+        n3["OpenAPI の作成"]
+        n4["読み取り API の入口"]
+        n5["端末の設定の入口"]
+        n6["書き込みの API の入口"]
+        n7["セッションの開始のルーター"]
+        n8["書き込みの後の通知のルーター"]
+        n9["配線済みの関数の取得"]
+        n1 -.-> n2
+        n3 -.-> n2
+        n2 -.-> n4
+        n2 -.-> n5
+        n2 -.-> n6
+        n2 -.-> n7
+        n2 -.-> n8
+        n4 -.->|"要求ごとに受け取る"| n9
+        click n3 "id:MOD-272#functions[build_openapi]"
+        click n4 "id:MOD-126#functions[build_read_router]"
+        click n5 "id:MOD-65#functions[build_settings_router]"
+        click n6 "id:MOD-183#functions[build_write_router]"
+        click n7 "id:MOD-61#functions[build_session_start_router]"
+        click n8 "id:MOD-176#functions[build_post_write_router]"
+        click n9 "id:MOD-271#functions[get_handlers]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: SlashlessMcpPathMiddleware
     title: MCP のパスの補い

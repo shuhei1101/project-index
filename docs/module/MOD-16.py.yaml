@@ -12,21 +12,20 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        検討事項の ID の一覧 ..> 検討事項の文書を探す
-        検討事項の文書の取得 ..> 検討事項の文書を探す
-        class 検討事項の文書を探す {
-          <<function>>
-        }
-        class 検討事項の ID の一覧 {
-          <<function>>
-        }
-        class 検討事項の文書の取得 {
-          <<function>>
-        }
-        click 検討事項の ID の一覧 href "id:MOD-125#functions[list_decisions]"
-        click 検討事項の文書の取得 href "id:MOD-125#functions[get_decision]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["検討事項の ID の一覧"]
+        n2["検討事項の文書を探す"]
+        n3["検討事項の文書の取得"]
+        n1 -.-> n2
+        n3 -.-> n2
+        click n1 "id:MOD-125#functions[list_decisions]"
+        click n3 "id:MOD-125#functions[get_decision]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: DECISION_ID
     title: 検討事項の ID の形式

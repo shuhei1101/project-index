@@ -15,44 +15,33 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の検索 ..> 条件の照合
-        条件の照合 ..> 項目の値
-        条件の照合 ..> 比べる値の解釈
-        条件の照合 ..> 正規表現の組み立て
-        条件の確かめ ..> 正規表現の組み立て
-        抜粋の検索 ..> 正規表現の組み立て
-        当たった行の数 ..> 正規表現の組み立て
-        class 文書の検索 {
-          <<function>>
-        }
-        class 条件の照合 {
-          <<function>>
-        }
-        class 項目の値 {
-          <<function>>
-        }
-        class 比べる値の解釈 {
-          <<function>>
-        }
-        class 正規表現の組み立て {
-          <<function>>
-        }
-        class 条件の確かめ {
-          <<function>>
-        }
-        class 抜粋の検索 {
-          <<function>>
-        }
-        class 当たった行の数 {
-          <<function>>
-        }
-        click 文書の検索 href "id:MOD-55#functions[search_docs]"
-        click 項目の値 href "id:MOD-52#functions[field_values]"
-        click 条件の確かめ href "id:MOD-356-32#functions[check_filter]"
-        click 抜粋の検索 href "id:MOD-56#functions[find_snippets]"
-        click 当たった行の数 href "id:MOD-56#functions[count_matches]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の検索"]
+        n2["条件の照合"]
+        n3["項目の値"]
+        n4["比べる値の解釈"]
+        n5["正規表現の組み立て"]
+        n6["条件の確かめ"]
+        n7["抜粋の検索"]
+        n8["当たった行の数"]
+        n1 -.-> n2
+        n2 -.-> n3
+        n2 -.-> n4
+        n2 -.-> n5
+        n6 -.-> n5
+        n7 -.-> n5
+        n8 -.-> n5
+        click n1 "id:MOD-55#functions[search_docs]"
+        click n3 "id:MOD-52#functions[field_values]"
+        click n6 "id:MOD-356-32#functions[check_filter]"
+        click n7 "id:MOD-56#functions[find_snippets]"
+        click n8 "id:MOD-56#functions[count_matches]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: parse_compare_value
     title: 比べる値の解釈

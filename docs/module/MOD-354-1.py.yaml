@@ -6,25 +6,22 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        メタデータのずれの確かめ ..> 型に合わない共通のキーの行
-        型に合わない共通のキーの行 ..> 型に合わない共通のキー
-        共通のキーの変換 ..> 型に合わない共通のキー
-        class メタデータのずれの確かめ {
-          <<function>>
-        }
-        class 共通のキーの変換 {
-          <<function>>
-        }
-        class 型に合わない共通のキーの行 {
-          <<function>>
-        }
-        class 型に合わない共通のキー {
-          <<function>>
-        }
-        click メタデータのずれの確かめ href "id:MOD-356-2#functions[check_sync]"
-        click 共通のキーの変換 href "id:MOD-125#functions[common_keys_of]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["メタデータのずれの確かめ"]
+        n2["型に合わない共通のキーの行"]
+        n3["型に合わない共通のキー"]
+        n4["共通のキーの変換"]
+        n1 -.-> n2
+        n2 -.-> n3
+        n4 -.-> n3
+        click n1 "id:MOD-356-2#functions[check_sync]"
+        click n4 "id:MOD-125#functions[common_keys_of]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: COMMON_KEY_ADAPTERS
     title: 共通のキーの型の検証

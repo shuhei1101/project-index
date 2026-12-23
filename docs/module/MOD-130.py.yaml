@@ -6,24 +6,21 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の書き込み ..> 改名後のパス
-        文書の書き込み ..> 参照の書き換え
-        文書の書き込み ..> 本文の参照の書き換え
-        class 文書の書き込み {
-          <<function>>
-        }
-        class 改名後のパス {
-          <<function>>
-        }
-        class 参照の書き換え {
-          <<function>>
-        }
-        class 本文の参照の書き換え {
-          <<function>>
-        }
-        click 文書の書き込み href "id:MOD-84#functions[write_docs]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の書き込み"]
+        n2["改名後のパス"]
+        n3["参照の書き換え"]
+        n4["本文の参照の書き換え"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        click n1 "id:MOD-84#functions[write_docs]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: renamed_path
     title: 改名後のパス

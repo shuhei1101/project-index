@@ -13,16 +13,17 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の書き込み ..> IDを作る
-        class 文書の書き込み {
-          <<function>>
-        }
-        class IDを作る {
-          <<function>>
-        }
-        click 文書の書き込み href "id:MOD-84#functions[write_docs]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の書き込み"]
+        n2["IDを作る"]
+        n1 -.-> n2
+        click n1 "id:MOD-84#functions[write_docs]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: ID_FALLBACK_SLUG
     title: slug の代わり

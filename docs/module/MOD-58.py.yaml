@@ -11,26 +11,22 @@ tags:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の検索 ..> 続きの位置
-        文書の検索 ..> 検索の結果 : 返す
-        検索の結果の Markdown ..> 検索の結果
-        class 文書の検索 {
-          <<function>>
-        }
-        class 続きの位置 {
-          <<function>>
-        }
-        class 検索の結果 {
-          +総件数: int
-          +文書: list
-        }
-        class 検索の結果の Markdown {
-          <<function>>
-        }
-        click 文書の検索 href "id:MOD-55#functions[search_docs]"
-        click 検索の結果の Markdown href "id:MOD-54#functions[render_search_markdown]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の検索"]
+        n2["続きの位置"]
+        n3["検索の結果<br>総件数: int<br>文書: list"]
+        n4["検索の結果の Markdown"]
+        n1 -.-> n2
+        n1 -.->|"返す"| n3
+        n4 -.-> n3
+        click n1 "id:MOD-55#functions[search_docs]"
+        click n4 "id:MOD-54#functions[render_search_markdown]"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: Condition
     title: 条件

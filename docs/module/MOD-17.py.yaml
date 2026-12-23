@@ -12,23 +12,20 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        変換 ..> スクリプトの実行 : converters[]
-        変換 ..> 変換の結果 : 返す
-        class 変換 {
-          +変換する(読み書きの場所, 文書) 変換の結果
-          +キャッシュを捨てる() None
-          +残す配信元以外の破棄(配信元の ID) None
-        }
-        class スクリプトの実行 {
-          <<function>>
-        }
-        class 変換の結果 {
-          +Markdown: str
-        }
-        click スクリプトの実行 href "id:MOD-352-2#functions[run_script_at]"
-        click 変換の結果 href "id:MOD-18#data_models[Converted]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["変換<br>変換する(読み書きの場所, 文書) 変換の結果<br>キャッシュを捨てる() None<br>残す配信元以外の破棄(配信元の ID) None"]
+        n2["スクリプトの実行"]
+        n3["変換の結果<br>Markdown: str"]
+        n1 -.->|"converters[]"| n2
+        n1 -.->|"返す"| n3
+        click n2 "id:MOD-352-2#functions[run_script_at]"
+        click n3 "id:MOD-18#data_models[Converted]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: ConvertService
     title: 変換

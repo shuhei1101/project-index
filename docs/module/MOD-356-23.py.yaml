@@ -6,49 +6,36 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        読む場所の解決 ..> 作業中の配信元
-        読む場所の解決 ..> 権限の判定
-        読む場所の解決 ..> ワークツリーの解決
-        書く場所の解決 ..> 作業中の配信元
-        書く場所の解決 ..> 権限の判定
-        書く場所の解決 ..> ワークツリーの解決
-        使える配信元 ..> 権限の判定
-        作業範囲の外で参照できる配信元 ..> 権限の判定
-        作業場所の説明 ..> 作業中の配信元
-        権限の判定 ..> ワークツリーの解決
-        権限の判定 ..> globの照合
-        class 読む場所の解決 {
-          <<function>>
-        }
-        class 作業中の配信元 {
-          <<function>>
-        }
-        class 権限の判定 {
-          <<function>>
-        }
-        class ワークツリーの解決 {
-          <<function>>
-        }
-        class 書く場所の解決 {
-          <<function>>
-        }
-        class 使える配信元 {
-          <<function>>
-        }
-        class 作業範囲の外で参照できる配信元 {
-          <<function>>
-        }
-        class 作業場所の説明 {
-          <<function>>
-        }
-        class globの照合 {
-          <<function>>
-        }
-        click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
-        click 書く場所の解決 href "id:MOD-7#functions[resolve_write_target]"
-        click globの照合 href "id:MOD-101#functions[match_glob]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["読む場所の解決"]
+        n2["作業中の配信元"]
+        n3["権限の判定"]
+        n4["ワークツリーの解決"]
+        n5["書く場所の解決"]
+        n6["使える配信元"]
+        n7["作業範囲の外で参照できる配信元"]
+        n8["作業場所の説明"]
+        n9["globの照合"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n5 -.-> n2
+        n5 -.-> n3
+        n5 -.-> n4
+        n6 -.-> n3
+        n7 -.-> n3
+        n8 -.-> n2
+        n3 -.-> n4
+        n3 -.-> n9
+        click n1 "id:MOD-7#functions[resolve_read_targets]"
+        click n5 "id:MOD-7#functions[resolve_write_target]"
+        click n9 "id:MOD-101#functions[match_glob]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: find_worktree
     title: ワークツリーの解決

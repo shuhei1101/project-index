@@ -6,29 +6,24 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        ファイルの中身の取得 ..> パスの区切り
-        ファイルの中身の取得 ..> commitのファイルの項目
-        ファイルの中身の取得 ..> blobの読み取り
-        ファイルの中身の取得 ..> 中身の種類
-        class ファイルの中身の取得 {
-          <<function>>
-        }
-        class パスの区切り {
-          <<function>>
-        }
-        class 中身の種類 {
-          <<function>>
-        }
-        class commitのファイルの項目 {
-          <<function>>
-        }
-        class blobの読み取り {
-          <<class>>
-        }
-        click commitのファイルの項目 href "id:MOD-31#functions[file_entry]"
-        click blobの読み取り href "id:MOD-171-1#classes[BlobReader]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["ファイルの中身の取得"]
+        n2["パスの区切り"]
+        n3["commitのファイルの項目"]
+        n4["blobの読み取り"]
+        n5["中身の種類"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        click n3 "id:MOD-31#functions[file_entry]"
+        click n4 "id:MOD-171-1#classes[BlobReader]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: RAW_FILE_MAX_BYTES
     title: ファイルの中身の取得の大きさの上限

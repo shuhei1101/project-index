@@ -12,56 +12,41 @@ test_files:
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の検査 ..> スキーマの検査
-        文書の検査 ..> IDの形の検査
-        文書の検査 ..> 関連の種類の検査
-        文書の検査 ..> スクリプトの実行 : validators[]
-        文書の検査 ..> 検査の出力の解釈
-        文書の検査 ..> 違反 : 返す
-        文書の検査 ..> 変えたMarkdownの値
-        文書の検査 ..> Markdownの値の点検
-        文書の検査 ..> 値のハッシュ : 読み取りのキー
-        class 文書の検査 {
-          <<class>>
-        }
-        class スキーマの検査 {
-          <<function>>
-        }
-        class IDの形の検査 {
-          <<function>>
-        }
-        class 関連の種類の検査 {
-          <<function>>
-        }
-        class 検査の出力の解釈 {
-          <<function>>
-        }
-        class スクリプトの実行 {
-          <<function>>
-        }
-        class 違反 {
-          <<dataclass>>
-        }
-        class 変えたMarkdownの値 {
-          <<function>>
-        }
-        class Markdownの値の点検 {
-          <<function>>
-        }
-        class 値のハッシュ {
-          <<function>>
-        }
-        click スキーマの検査 href "id:MOD-73#functions[check_schema]"
-        click IDの形の検査 href "id:MOD-73#functions[check_id_format]"
-        click 関連の種類の検査 href "id:MOD-73#functions[check_related]"
-        click 検査の出力の解釈 href "id:MOD-74#functions[parse_validator_output]"
-        click スクリプトの実行 href "id:MOD-352-2#functions[run_script_at]"
-        click 違反 href "id:MOD-98#data_models[Violation]"
-        click 変えたMarkdownの値 href "id:MOD-72#functions[changed_markdown]"
-        click Markdownの値の点検 href "id:MOD-72#functions[check_markdown_values]"
-        click 値のハッシュ href "id:MOD-100#functions[value_hash]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の検査"]
+        n2["スキーマの検査"]
+        n3["IDの形の検査"]
+        n4["関連の種類の検査"]
+        n5["スクリプトの実行"]
+        n6["検査の出力の解釈"]
+        n7["違反"]
+        n8["変えたMarkdownの値"]
+        n9["Markdownの値の点検"]
+        n10["値のハッシュ"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.->|"validators[]"| n5
+        n1 -.-> n6
+        n1 -.->|"返す"| n7
+        n1 -.-> n8
+        n1 -.-> n9
+        n1 -.->|"読み取りのキー"| n10
+        click n2 "id:MOD-73#functions[check_schema]"
+        click n3 "id:MOD-73#functions[check_id_format]"
+        click n4 "id:MOD-73#functions[check_related]"
+        click n5 "id:MOD-352-2#functions[run_script_at]"
+        click n6 "id:MOD-74#functions[parse_validator_output]"
+        click n7 "id:MOD-98#data_models[Violation]"
+        click n8 "id:MOD-72#functions[changed_markdown]"
+        click n9 "id:MOD-72#functions[check_markdown_values]"
+        click n10 "id:MOD-100#functions[value_hash]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: DocumentChecker
     title: 文書の検査
