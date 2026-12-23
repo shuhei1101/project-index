@@ -1403,6 +1403,7 @@ class _RetryLoader:
 
     def __init__(self, results: dict[str, list[LoadResult]]) -> None:
         self.order: list[str] = []
+        self.times: list[float] = []
         # 値があれば、この回数目の読み込みを `resume` まで止める
         self.hold_at: int | None = None
         self.started = threading.Event()
@@ -1413,6 +1414,7 @@ class _RetryLoader:
     def __call__(self, entry: SourceEntry, *, index: int, **_kwargs: object) -> LoadResult:
         source_id = str(entry.id)
         self.order.append(source_id)
+        self.times.append(time.monotonic())
         if len(self.order) == self.hold_at:
             self.started.set()
             self.resume.wait(timeout=RETRY_WAIT_SEC)
@@ -1698,3 +1700,27 @@ def test_source_registry_retry_row_when_changed(
     assert waited is False
     assert [status.id for status in registry.statuses()] == ["b"]
     assert [source.id for source in registry.served()] == ["b"]
+
+
+def test_source_registry_retry_row_when_temporary_again(
+    retry_registry: Callable[..., SourceRegistry],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+    make_served_source: Callable[..., ServedSource],
+    make_status: Callable[..., SourceStatus],
+) -> None:
+    """再試行が続けて一時的に失敗したら、間隔を延長する（正常系）。"""
+    # 準備
+    failed: LoadResult = (None, make_status("a", 0, "not_served", retry_reason=RETRY_REASON))
+    loader = _RetryLoader(
+        {"a": [failed, failed, failed, (make_served_source(id="a"), make_status("a", 0))]}
+    )
+    registry = retry_registry(loader, interval=0.05)
+    # 実行
+    registry.reload(make_terminal_config(sources=_entries(make_entry, "a")))
+    _wait_until(lambda: registry.statuses()[0].status == "serving")
+    # 検証（ジッターの下限 0.8 を掛けた間隔より長い）
+    assert loader.order == ["a", "a", "a", "a"]
+    assert loader.times[1] - loader.times[0] >= 0.04
+    assert loader.times[2] - loader.times[1] >= 0.08
+    assert loader.times[3] - loader.times[2] >= 0.16

@@ -135,6 +135,8 @@ class SourceRegistry:
             loaded = load_row(entry, index, lookup, unit, self.exclusion_check)
             with self._reload_lock:
                 self._put_row(entry, index, loaded)
+                if loaded[1].retry_reason is not None:
+                    self._retries.add(index)
             self._row_waiters.finish_row(index)
 
     def _rows(self) -> SourceRows:
@@ -152,8 +154,6 @@ class SourceRegistry:
         rows, dropped = place_row(self._rows(), entry, index, served, status)
         self._entries = rows.entries
         self._snapshot = (rows.sources, rows.statuses)
-        if status.retry_reason is not None:
-            self._retries.add(index)
         # 差し替えた配信元か除外した行の文書をキャッシュに残さないよう、新しい配信元で破棄させる
         adopted = served is not None and served is loaded[0]
         if served is not None and adopted and (rebuilt or dropped) and self._on_rebuilt is not None:
@@ -301,6 +301,7 @@ class SourceRegistry:
             )
             served = self._put_row(entry, index, (loaded, status), rebuilt=True)
             if status.retry_reason is not None:
+                self._retries.add(index)
                 logger.warning(
                     "default_ref の更新の読み込みに一時的に失敗した（%s・%s）",
                     source.id,

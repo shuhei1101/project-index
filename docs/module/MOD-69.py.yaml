@@ -707,6 +707,12 @@ classes:
             condition: 再試行の読み込みを止めている間に、a の行を削除した端末の設定で `reload_changed` を呼ぶ
             mock: 配信元の読み込み（再試行のみ止められる偽物）
             expected: '`reload_changed` が待たずに終わり、合図の後も `statuses()` に a が無い'
+          - name: test_source_registry_retry_row_when_temporary_again
+            case: 正常
+            summary: 再試行が続けて一時的に失敗したら、間隔を延長する
+            condition: 1〜3 回目が一時的な失敗、4 回目が `serving`。最初の間隔は 0.05 秒
+            mock: 配信元の読み込み（呼ばれた時刻を記録する偽物）
+            expected: 読み込みの間隔が 0.04・0.08・0.16 秒以上で、4 回目の後に `serving` になる
       - name: stop_retries
         title: 再試行を終える
         kind: メソッド
