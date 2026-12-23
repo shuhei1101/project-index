@@ -71,7 +71,10 @@ def _entry_kind(repo: Path, commit: str, path: str) -> str | None:
     for _ in range(LINK_DEPTH_MAX):
         try:
             entry = file_entry(repo, commit, path)
-        except GitError:
+        except GitError as error:
+            # 一時的な失敗は、無いスクリプトと区別する
+            if error.temporary:
+                raise
             return None
         if entry is None or entry.mode != SYMLINK_MODE:
             return None if entry is None else entry.kind

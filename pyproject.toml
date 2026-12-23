@@ -105,6 +105,7 @@ runtime-evaluated-decorators = ["dataclasses.dataclass", "pydantic.dataclasses.d
 "src/project_index/features/prompt_doc/cli.py" = ["T20"]
 "plugins/project-index/hooks/*.py" = ["T20", "TID251"]
 "scripts/*.py" = ["T20"]   # 変換のスクリプトは、入力の誤りの理由を標準エラーへ出す
+"scripts/restart_check.py" = ["TID251"]   # 標準ライブラリのみで動き、Settings を import しない
 "docs/pr/**/*.py" = ["T20", "S603", "S607", "TID251"]   # 反映作業のスクリプトは print で結果を出し、固定の引数で git を呼ぶ
 # 規約の検査を加える前からある bool の位置引数（修正したらその行を削除する）
 "docs/pr/19/反映作業/端末の設定の配信元のパスの修正/実行.py" = ["FBT"]

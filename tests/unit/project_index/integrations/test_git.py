@@ -23,6 +23,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
     from pathlib import Path
 
+    from tests.unit.project_index.conftest import TimeOutGit
+
 
 def test_run_git(git_repo: Callable[..., Path]) -> None:
     """標準出力を返す（正常系）。"""
@@ -286,9 +288,7 @@ def _every_call(_args: Sequence[str], _cwd: Path) -> bool:
     return True
 
 
-def test_repo_root_when_temporary(
-    git_repo: Callable[..., Path], time_out_git: Callable[..., list[list[str]]]
-) -> None:
+def test_repo_root_when_temporary(git_repo: Callable[..., Path], time_out_git: TimeOutGit) -> None:
     """時間切れを Git の管理外にしない（異常系）。"""
     # 準備
     root = git_repo({"a.yaml": "a: 1\n"})
@@ -299,7 +299,7 @@ def test_repo_root_when_temporary(
 
 
 def test_main_repo_root_when_temporary(
-    git_repo: Callable[..., Path], time_out_git: Callable[..., list[list[str]]]
+    git_repo: Callable[..., Path], time_out_git: TimeOutGit
 ) -> None:
     """時間切れを Git の管理外にしない（異常系）。"""
     # 準備
@@ -310,9 +310,7 @@ def test_main_repo_root_when_temporary(
         main_repo_root(root)
 
 
-def test_is_ignored_when_temporary(
-    git_repo: Callable[..., Path], time_out_git: Callable[..., list[list[str]]]
-) -> None:
+def test_is_ignored_when_temporary(git_repo: Callable[..., Path], time_out_git: TimeOutGit) -> None:
     """時間切れを無視されていない判定にしない（異常系）。"""
     # 準備
     root = git_repo({"project-index.yaml": "name: sample\n"})

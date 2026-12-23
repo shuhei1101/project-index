@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 from project_index.features.sources.assemble import assemble_source
 from project_index.features.sources.direct_commit_config import direct_commit_checks
+from project_index.features.sources.temporary import REREAD_NOTE
 from project_index.features.sources.types import ServedSource
 from project_index.integrations.git import is_ignored
 from project_index.shared.errors import ValidationFailedError
@@ -93,6 +94,7 @@ def load_source_at(
         outside_read=source.outside_read,
         root_override=root / relative_root,
         exclusion_check=exclusion_check,
+        temporary_note=REREAD_NOTE,
     )
     if violations or served is None:
         raise ValidationFailedError(
@@ -113,6 +115,9 @@ def load_source_at(
         direct_commit_on_conflict=source.direct_commit_on_conflict,
         direct_commit_problems=direct_commit_checks(served.config, worktree_branches=set())[0],
     )
+    # 一時的な失敗で行を除外した: キャッシュせず、次の要求で再度読み込む
+    if served.retry_reason is not None:
+        return served
     # 設定のファイル・切り替えたパス・作った配信元が読んだスキーマのファイルを見張る
     schema_files = [
         served.config_root / row.schema_path

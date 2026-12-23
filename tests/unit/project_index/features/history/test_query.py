@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from project_index.features.sources.types import ServedSource, SourceConfig
+    from tests.unit.project_index.conftest import TimeOutGit
 
 OCT_01 = "2026-10-01T12:00:00+09:00"
 OCT_02 = "2026-10-02T12:00:00+09:00"
@@ -532,7 +533,7 @@ def _every_call(_args: Sequence[str], _cwd: Path) -> bool:
     "ref", [pytest.param("main", id="branch"), pytest.param("2026-10-03", id="date")]
 )
 def test_resolve_ref_when_temporary(
-    git_repo: Callable[..., Path], time_out_git: Callable[..., list[list[str]]], ref: str
+    git_repo: Callable[..., Path], time_out_git: TimeOutGit, ref: str
 ) -> None:
     """時間切れを無いリビジョンにしない（異常系）。"""
     # 準備
@@ -546,7 +547,7 @@ def test_resolve_ref_when_temporary(
 def test_read_file_at_when_temporary(
     git_repo: Callable[..., Path],
     run_git: Callable[..., str],
-    time_out_git: Callable[..., list[list[str]]],
+    time_out_git: TimeOutGit,
 ) -> None:
     """時間切れを無いファイルにしない（異常系）。"""
     # 準備

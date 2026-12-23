@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
     from project_index.features.settings.types import SourceEntry, TerminalConfig
     from project_index.shared.json_types import YamlObject
+    from tests.unit.project_index.conftest import TimeOutGit
 
 NOTE_SCHEMA_V1 = (
     "title: note\ntype: object\nproperties:\n  body:\n    $ref: common.schema.yaml#/$defs/text\n"
@@ -221,7 +222,7 @@ def test_read_schema_ref_when_cached(
 def test_read_schema_ref_when_temporary(
     schemas_repo: Path,
     monkeypatch: pytest.MonkeyPatch,
-    time_out_git: Callable[..., list[list[str]]],
+    time_out_git: TimeOutGit,
     part: str,
 ) -> None:
     """時間切れを参照先が無い違反にしない（異常系）。"""

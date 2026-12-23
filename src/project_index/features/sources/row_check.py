@@ -18,6 +18,8 @@ from project_index.features.sources.schema_ref import (
     SchemaRef,
     SchemaRefError,
 )
+from project_index.features.sources.temporary import temporary_violation
+from project_index.integrations.git import GitError
 from project_index.shared.errors import Violation
 from project_index.shared.hashing import typed_hash
 from project_index.shared.narrowing import as_yaml_object
@@ -83,7 +85,13 @@ def row_violations(
         return [*violations, *sqlite_row_violations(index, row)]
     # 文書の行 1 つ分のスキーマの確かめを 1 件にする（配信元の一覧が休ませる単位）
     with unit():
-        found = _schema_violation(read_text, read_ref, index, row["schema"])
+        try:
+            found = _schema_violation(read_text, read_ref, index, row["schema"])
+        except GitError as error:
+            if not error.temporary:
+                raise
+            # 一時的な失敗: この行のみに及ぶ違反にし、ほかの行の検証を続ける
+            found = temporary_violation(f"documents[{index}].schema", error)
     if found is not None:
         return [*violations, found]
     if "search_exclude" in row:

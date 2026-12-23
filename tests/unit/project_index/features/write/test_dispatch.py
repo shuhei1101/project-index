@@ -26,6 +26,7 @@ from project_index.shared.errors import (
     Violation,
     WriteDeadlineExceededError,
 )
+from project_index.shared.hashing import value_hash
 from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip, load_yaml
 from tests.unit.project_index.features.write.conftest import ITEMS, FakeChecker, expire_when
 
@@ -438,7 +439,7 @@ def test_apply_operations_when_updated_and_renamed(
             expected_version=session.docs["a"].version,
             set={"name": "新"},
         ),
-        RenameOp(op="rename", id="a", new_id="b"),
+        RenameOp(op="rename", id="a", new_id="b", expected_version={"id": value_hash("a")}),
     ]
     # 実行
     applied = apply_operations(

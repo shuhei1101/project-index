@@ -89,17 +89,22 @@ def sample_files() -> dict[str, str]:
     }
 
 
+type GitMatch = Callable[[Sequence[str], Path], bool]
+# 該当する git の呼び出しを時間切れにし、その引数の並びを返却する関数
+type TimeOutGit = Callable[[GitMatch], list[list[str]]]
+
+
 def git_timeout(*args: str) -> GitError:
     """待ち時間の上限を超えた git の例外を作る。"""
     return GitError(list(args), -1, "8 秒を超えたため止めました", timed_out=True)
 
 
 @pytest.fixture
-def time_out_git(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[list[str]]]:
+def time_out_git(monkeypatch: pytest.MonkeyPatch) -> TimeOutGit:
     """指定した git の呼び出しのみを時間切れにする関数を返す（時間切れにした呼び出しの引数の並びを返却する）。"""
     real = git_module.run_git
 
-    def _time_out(matches: Callable[[Sequence[str], Path], bool]) -> list[list[str]]:
+    def _time_out(matches: GitMatch) -> list[list[str]]:
         calls: list[list[str]] = []
 
         def run_git(

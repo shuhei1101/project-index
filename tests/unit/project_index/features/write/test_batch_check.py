@@ -6,7 +6,6 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 from project_index.features.write.batch_check import batch_failures, renamed_ids
-
 from project_index.features.write.types import WriteResultItem
 from project_index.shared.errors import Violation
 

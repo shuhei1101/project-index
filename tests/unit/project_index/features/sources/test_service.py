@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Generator
 
     from project_index.features.settings.types import SourceEntry
+    from tests.unit.project_index.conftest import TimeOutGit
 
 
 RULE_SCHEMA = "title: rule\ntype: object\n"
@@ -546,7 +547,7 @@ def test_load_source_when_temporary(
     git_repo: Callable[..., Path],
     sample_files: dict[str, str],
     make_entry: Callable[..., SourceEntry],
-    time_out_git: Callable[..., list[list[str]]],
+    time_out_git: TimeOutGit,
     part: str,
 ) -> None:
     """配信元に及ぶ時間切れを、再試行の対象の `not_served` にする（異常系）。"""
@@ -576,7 +577,7 @@ def test_load_source_when_git_storage_temporary(
     git_repo: Callable[..., Path],
     sample_files: dict[str, str],
     make_entry: Callable[..., SourceEntry],
-    time_out_git: Callable[..., list[list[str]]],
+    time_out_git: TimeOutGit,
 ) -> None:
     """`storage.type: git` の行の時間切れを、作業ツリーの外にある違反にしない（異常系）。"""
     # 準備
@@ -604,7 +605,7 @@ def test_load_source_when_schema_temporary(
     git_repo: Callable[..., Path],
     sample_files: dict[str, str],
     make_entry: Callable[..., SourceEntry],
-    time_out_git: Callable[..., list[list[str]]],
+    time_out_git: TimeOutGit,
 ) -> None:
     """スキーマの参照のみの時間切れは、行を除外して配信する（正常系）。"""
     # 準備

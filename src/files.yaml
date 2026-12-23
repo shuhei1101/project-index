@@ -1136,9 +1136,27 @@ files:
   related:
   - to: MOD-69
     type: implements
+- path: project_index/features/sources/retry_queue.py
+  name: 一時的に失敗した配信元の行の再試行の待ち行列
+  description: 一時的に読み込みに失敗した配信元の行を、間隔を空けて裏で再試行する待ち行列を受け持ち、再試行の間隔や順を修正するときに参照する。
+  tags:
+  - topic:配信元
+  - action:再試行
+  related:
+  - to: MOD-440-2
+    type: implements
+- path: project_index/features/sources/temporary.py
+  name: 一時的な失敗の違反の型と理由の文面
+  description: git の時間切れなどの一時的な失敗を設定の違反と区別する型と理由の文面を受け持ち、一時的な失敗の扱いを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - topic:エラー
+  related:
+  - to: MOD-440-1
+    type: implements
 - path: project_index/features/sources/registry_status.py
-  name: ID の重なる行を除外するときの状態の差し替え
-  description: 配信元の一覧が ID の重なる行を除外するときの状態の差し替えを受け持ち、配信元の registry_status.py を修正するときに参照する。
+  name: 配信元の一覧の行の差し替えと、一時的な失敗のときの前の設定での配信の維持
+  description: 配信元の一覧の行の差し替え・ID の重なる行の除外・一時的な失敗のときの前の設定での配信の維持を受け持ち、配信元の registry_status.py を修正するときに参照する。
   tags:
   - topic:配信元
   related:
@@ -1393,6 +1411,16 @@ files:
   - topic:直コミット
   related:
   - to: MOD-178
+    type: implements
+- path: project_index/features/write/batch_check.py
+  name: 書き換えた文書のまとめての検査と、改名前の ID の決定
+  description: 書き換えた文書をまとめての入力の検査にかける処理と、検査に指定する改名前の ID の決定を受け持ち、書き込みの後のまとめての検査を修正するときに参照する。
+  tags:
+  - topic:文書
+  - action:書き込み
+  - action:検査
+  related:
+  - to: MOD-440-3
     type: implements
 - path: project_index/features/write/dispatch.py
   name: 操作を種類ごとの適用へ振り分けて順に適用する処理と、書き込みの前後の確認

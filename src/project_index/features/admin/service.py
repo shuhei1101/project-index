@@ -62,6 +62,7 @@ def _source_states(
                     version_state=version_state(config_version, SOURCE_CONFIG_VERSION),
                     sync=None if check is None else SyncCounts.of(check.report),
                     excluded_rows=[ExcludedRowItem.of(row) for row in status.excluded_rows],
+                    retry_reason=status.retry_reason,
                 )
             )
             continue
@@ -74,6 +75,7 @@ def _source_states(
                 config_version=None,
                 version_state=None,
                 sync=None,
+                retry_reason=status.retry_reason,
             )
         )
     return states

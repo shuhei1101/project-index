@@ -7,7 +7,6 @@ from project_index.features.sources.temporary import (
     temporary_violation,
     with_note,
 )
-
 from project_index.shared.errors import Violation
 from tests.unit.project_index.conftest import git_timeout
 

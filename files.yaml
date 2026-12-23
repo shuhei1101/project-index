@@ -125,6 +125,16 @@ files:
   related:
   - to: MOD-432-1
     type: implements
+- path: scripts/restart_check.py
+  name: 再起動の確認のスクリプト
+  description: 再起動の前の配信元の状態を記録し、再起動の後に悪化した配信元を失敗にする処理を受け持ち、再起動する反映作業の確認を修正するときに参照する。
+  tags:
+  - topic:スクリプト
+  - action:再起動
+  - action:検証
+  related:
+  - to: MOD-440-4
+    type: implements
 - path: .basedpyright/baseline.json
   name: basedpyright のベースライン
   description: 型検査の既存の違反をファイルごとに記録し、lint の層が今の違反と比べる基準を受け持ち、既存の違反を修正して再び書き出すときに参照する。

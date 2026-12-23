@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 from jsonschema import Draft202012Validator
-from project_index.features.sources.temporary import TemporaryViolation
 
 from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.types import ExcludedRow
@@ -23,6 +22,7 @@ from project_index.features.sources.config_check import (
 )
 from project_index.features.sources.row_check import seed_schema_results, take_schema_results
 from project_index.features.sources.schema_ref import RefSchema, SchemaRef
+from project_index.features.sources.temporary import TemporaryViolation
 from project_index.features.sources.types import (
     SourceConfig,
 )

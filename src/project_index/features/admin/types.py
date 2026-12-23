@@ -98,6 +98,8 @@ class SourceState:
     sync: SyncCounts | None
     # `serving` のとき、行に閉じる違反で配信から除外した行
     excluded_rows: list[ExcludedRowItem] = field(default_factory=list[ExcludedRowItem])
+    # 自動の再試行を待っているときの、最後の失敗の理由
+    retry_reason: str | None = None
 
 
 @dataclass(frozen=True)

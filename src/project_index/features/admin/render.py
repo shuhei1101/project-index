@@ -68,7 +68,18 @@ RUNNING_HEADER = [
 
 # 除外した行の表の見出し
 EXCLUDED_HEADER = ["| 配信元 | 行 | 種類 | 理由 |", "| --- | --- | --- | --- |"]
+# 再試行中の配信元の表の見出し
+RETRYING_HEADER = ["| 配信元 | 状態 | 理由 |", "| --- | --- | --- |"]
 EXCLUDED_ROWS_LINE = "配信では次の行だけを除外します"
+
+
+def _retrying_lines(sources: list[SourceState]) -> list[str]:
+    """自動の再試行を待っている配信元があれば、その表の行を返す（無ければ空）。"""
+    retrying = [state for state in sources if state.retry_reason is not None]
+    if not retrying:
+        return []
+    rows = [f"| {item.id} | {item.status} | {item.retry_reason} |" for item in retrying]
+    return ["", "再試行中の配信元:", "", *RETRYING_HEADER, *rows]
 
 
 def render_status(status: ServerStatus) -> str:
@@ -108,6 +119,7 @@ def render_status(status: ServerStatus) -> str:
             f"| {source_id} | documents[{row.index}] | {row.kind} | {'<br>'.join(row.errors)} |"
             for source_id, row in excluded
         )
+    lines.extend(_retrying_lines(status.sources))
     return "\n".join(lines)
 
 

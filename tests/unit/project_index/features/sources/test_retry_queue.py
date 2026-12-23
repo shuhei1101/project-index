@@ -3,12 +3,12 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 import pytest
-from project_index.features.sources.retry_queue import RetryQueue
 
 from project_index.features.sources import retry_queue as retry_queue_module
+from project_index.features.sources.retry_queue import RetryQueue
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
@@ -53,14 +53,13 @@ class _HeldRuns(_Runs):
         super().__init__(results)
         self.started = threading.Event()
         self.resume = threading.Event()
-        self.resumed_at = 0.0
 
+    @override
     def __call__(self, index: int) -> bool:
         result = super().__call__(index)
         if not self.started.is_set():
             self.started.set()
             self.resume.wait(timeout=WAIT_SEC)
-            self.resumed_at = time.monotonic()
         return result
 
 

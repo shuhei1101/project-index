@@ -5,7 +5,12 @@ from typing import TYPE_CHECKING
 import pytest
 
 from project_index.features.settings.types import ExcludedRow, SourceStatus
-from project_index.features.sources.registry_status import SourceRows, place_row, settle_row
+from project_index.features.sources.registry_status import (
+    SourceRows,
+    place_row,
+    row_at,
+    settle_row,
+)
 from project_index.shared.errors import Violation
 
 if TYPE_CHECKING:
@@ -226,3 +231,24 @@ def test_settle_row_when_other_kind_excluded(
     # 検証
     assert result[0] is previous
     assert result[1] == make_status("a", 0, excluded_rows=_excluded("A", "B"), retry_reason=REASON)
+
+
+def test_row_at(make_rows: Callable[..., SourceRows]) -> None:
+    """位置の配信中の配信元と状態を返す（正常系）。"""
+    # 準備
+    rows = make_rows(a=0, b=1)
+    # 実行・検証
+    assert row_at(rows, 1) == (rows.sources["b"], rows.statuses[1])
+    assert row_at(rows, 2) == (None, None)
+
+
+def test_row_at_when_duplicate(
+    make_rows: Callable[..., SourceRows], make_status: Callable[..., SourceStatus]
+) -> None:
+    """ID が重なって除外された行に、同じ ID のほかの行の配信元を返さない（正常系）。"""
+    # 準備
+    rows = make_rows(a=0)
+    dropped = make_status("a", 1, "not_served")
+    rows.statuses.append(dropped)
+    # 実行・検証
+    assert row_at(rows, 1) == (None, dropped)

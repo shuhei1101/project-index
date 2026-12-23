@@ -9,6 +9,7 @@ import pytest
 from ruamel.yaml import YAML
 
 from project_index.shared.narrowing import is_dict, is_list
+from tests.conftest import dig
 
 REPO_ROOT = Path(__file__).parents[3]
 DOCS_DIR = REPO_ROOT / "docs" / "module"
@@ -299,17 +300,17 @@ def test_module_docs_when_scope() -> None:
     """設計書の分類のタグと、サイドバーのグループの条件が一致する（正常系）。"""
     # 準備
     yaml = YAML(typ="safe")
-    config = yaml.load((REPO_ROOT / "project-index.yaml").read_text(encoding="utf-8"))
+    nav = dig(yaml.load((REPO_ROOT / "project-index.yaml").read_text(encoding="utf-8")), "nav")
     groups = [
         scope
-        for tab in _items(config["nav"]["tabs"])
+        for tab in _items(dig(nav, "tabs"))
         for group in _module_groups(tab.get("items"))
         for scope in _nav_scopes(group.get("items"))
     ]
     documents = {
         path.name: [
             str(tag["name"])
-            for tag in _items(yaml.load(path.read_text(encoding="utf-8")).get("tags"))
+            for tag in _items(dig(yaml.load(path.read_text(encoding="utf-8")), "tags"))
             if str(tag["name"]).startswith(SCOPE_PREFIX)
         ]
         for path in sorted(DOCS_DIR.glob("MOD-*.yaml"))

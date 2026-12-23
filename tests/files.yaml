@@ -2240,9 +2240,6 @@ files:
   related:
   - to: scripts/guide_markdown.py
     type: tests
-checkpoint:
-  commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
-  reviewed: []
 - path: unit/scripts/test_restart_check.py
   name: 再起動の確認の単体テスト
   description: '`scripts/restart_check.py` の単体テストを受け持ち、再起動の前後の状態の比較のテストを修正するときに参照する。'
@@ -2254,3 +2251,6 @@ checkpoint:
   related:
   - to: scripts/restart_check.py
     type: tests
+checkpoint:
+  commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
+  reviewed: []

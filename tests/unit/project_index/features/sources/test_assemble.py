@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 
     from project_index.features.sources.schema_ref import SchemaRef
     from project_index.shared.json_types import YamlObject, YamlValue
+    from tests.unit.project_index.conftest import TimeOutGit
 
 RULE_SCHEMA = "title: rule\ntype: object\n"
 
@@ -414,7 +415,7 @@ def test_assemble_values_when_config_only(
 def test_read_default_ref_config_when_temporary(
     git_repo: Callable[..., Path],
     write_files: Callable[[Path, dict[str, str]], None],
-    time_out_git: Callable[..., list[list[str]]],
+    time_out_git: TimeOutGit,
     part: str,
 ) -> None:
     """時間切れを Git の管理外・無いリビジョン・無いファイルにしない（異常系）。"""
