@@ -1,0 +1,96 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない。v0.17.0 の CLI の導入・点検・upgrade --plan は一時フォルダで確認済み
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 利用者の流れを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: SC-2・SC-3 は mdmark の参照を「既定の参照」と記載しており、値の変更で記述が変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: 入出力を変えないため対象外。IF-11 は mdmark の参照を「既定の参照」と記載している
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP サーバーとエージェントの構成を変えないため対象外（機能を呼ぶインターフェースの選び方）
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: todo
+    note: skill-global-setup の mdmark_ref の既定値を v0.17.0 に変更する
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えないため対象外（精度評価をするか）
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばないため対象外（画面設計要否）
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: モジュール構成設計
+    status: todo
+    note: MOD-67 の mdmark_ref の既定値を v0.17.0 に変更する
+  - process: ドキュメント修正
+    status: todo
+    note: LIB-7、CFG-1、ガイド『Project Index を導入する』、mdmark.config.yaml、mdmark-version.ini
+  - process: 単体テスト作成
+    status: skipped
+    reason: 既定値の記載箇所の一致は既存の test_load_terminal_config_when_mdmark_ref_omitted が検査し、追加・変更するテストが無いため対象外。全件の実行は実装の工程で行う
+    updated_by: planner
+    updated_at: '2026-12-23T17:37:57.108181+00:00'
+  - process: 実装
+    status: todo
+    note: types.py・settings.schema.yaml・SKILL.md の既定値を v0.17.0 に変更する
+  - process: 結合テスト作成
+    status: todo
+    note: テストコードは変更せず、実行範囲を判定して既存の結合テストを実行する
