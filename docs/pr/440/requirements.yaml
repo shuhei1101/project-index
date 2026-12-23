@@ -199,3 +199,6 @@ scope_out:
   - item: 過去の作業 PR の反映作業のスクリプトへの、配信元の状態の確認の追加
     reason: 実行済みの記録のため、修正しない
     plan: none
+  - item: 規約『資源値の決め方』への、待つ相手がいない常駐処理の再試行の行の追加
+    reason: knowledge の規約の変更のため、knowledge で対応する（shuhei1101/knowledge#776）。この PR の設計は、NFR-36 に規約に従わない理由を記載して成り立つ
+    plan: none
