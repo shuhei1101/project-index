@@ -78,7 +78,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T07:47:34.285970+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T08:05:35.569532+00:00'
   - process: ドキュメント修正
     status: skipped
     reason: 設計書のほかに修正するページが無い

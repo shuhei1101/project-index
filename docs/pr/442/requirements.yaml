@@ -33,4 +33,7 @@ scope_out:
   - item: docs/pr/ の PR ドキュメントにある図
     reason: 過去の作業の記録で、設計書のスキーマの対象でないため対応しない
     plan: none
+  - item: 図の多い文書の描画が完了するまでの時間の短縮
+    reason: '不具合: IF-15（58 図）の描画に約 40 秒かかる。develop でも同じで、画面側の不具合のため、今回の要望に含まれない。shuhei1101/dev-docs#500 に起票した'
+    plan: shuhei1101/dev-docs#500
 docs: []
