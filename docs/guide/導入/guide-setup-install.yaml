@@ -89,10 +89,10 @@ tips:
 
       mdmark の CLI（Node 24 以降が必要）を入れると、文書の書き込みで Markdown の値を点検します。
       入れなくても書き込みはできます。
-      既定のバージョンは `v0.16.0` で、端末の設定にある `mdmark_ref` で変更できます。
+      既定のバージョンは `v0.17.0` で、端末の設定にある `mdmark_ref` で変更できます。
 
       ```bash
-      npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.16.0
+      npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.17.0
       ```
   - title: 再インストール・端末移行・更新の後に再実行する
     body: |-

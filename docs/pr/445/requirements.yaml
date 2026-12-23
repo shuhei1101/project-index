@@ -18,15 +18,21 @@ docs:
   - page: docs/library/LIB-7.yaml
     new: false
     change: mdmark のバージョン・固定方法・コマンドの一覧・動作確認の記載を v0.17.0 の内容に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T17:56:09.208629+00:00'
   - page: docs/config/CFG-1.yaml
     new: false
     change: mdmark_ref の既定値を v0.17.0 に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T17:56:09.208629+00:00'
   - page: docs/guide/導入/guide-setup-install.yaml
     new: false
     change: mdmark の CLI の導入方法にある既定のバージョンを v0.17.0 に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T17:56:09.208629+00:00'
 scope_out:
   - item: tests/integration/server/test_update.py の v0.16.0 の変更
     reason: 擬似の mdmark の CLI が出力する値で、既定値と連動しないため対応しない
