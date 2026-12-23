@@ -1,8 +1,9 @@
-$ uv run pytest tests/unit/ -v
+$ gh workflow run test.yml --ref fix/design-docs/render-diagrams-as-map -f layer=unit（実行 51284754106）
+
 ============================= test session starts ==============================
-platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/fix-design-docs-render-diagrams-as-map/.venv/bin/python
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
 cachedir: .pytest_cache
-rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-design-docs-render-diagrams-as-map
+rootdir: /home/runner/work/project-index/project-index
 configfile: pyproject.toml
 plugins: anyio-4.16.0
 collecting ... collected 2785 items
@@ -2793,4 +2794,4 @@ tests/unit/scripts/test_restart_check.py::test_baseline PASSED           [ 99%]
 tests/unit/scripts/test_restart_check.py::test_regressions PASSED        [ 99%]
 tests/unit/scripts/test_restart_check.py::test_regressions_when_improved PASSED [100%]
 
-======================= 2785 passed in 80.05s (0:01:20) ========================
+======================= 2785 passed in 64.90s (0:01:04) ========================
