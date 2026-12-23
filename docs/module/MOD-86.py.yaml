@@ -494,3 +494,10 @@ functions:
         mock: なし
         expected: 空
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `RESOURCE_ERRNOS` | 資源の不足・errno・EAGAIN・ENOMEM・EMFILE・ENFILE | 起動の main.py の `BIND_ERRORS`（待ち受けのポートが使用中のエラー番号） | 別に新規作成する。資源の不足のエラー番号を扱う定数は、設計書と `src/` のどちらにも無い |
+    | `GitError` の `resource_shortage` | 起動の失敗・資源の不足・例外 | `GitError` の `timed_out`（待ち時間の超過のみ） | 既存を広げる。`timed_out` は時間切れとして参照されているため意味を変えず、起動できない失敗の値を追加する |
+    | `GitError` の `temporary` | 一時的・再試行・transient | `GitError` の `timed_out`・PR #422 の反映作業の `TransientError`（スクリプト専用） | 既存を広げる。2 つの値の判定を呼び出し元ごとに記載しないよう、1 つのプロパティにまとめる |

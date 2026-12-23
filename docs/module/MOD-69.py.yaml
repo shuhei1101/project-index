@@ -726,3 +726,10 @@ constants:
     summary: 起動の後の `load` が同時に読み込む行の数の上限（非機能要件の同時に読み込む行の数）
     value: '10'
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_retry_row` | 再試行・再読み込み・行・差し替え | `_load_rows`（起動の読み込み。次の行を選んで読む）・`_refresh`（`default_ref` の更新。`_reload_lock` を持ったまま読み込む）・`reload_changed`（全ての行を対象にする） | 別に新規作成する。`_reload_lock` の外で 1 行のみを読み込み、反映の前に一覧の世代を確認する既存の処理が無い。行の読み込み・前の設定の維持・差し替えは、既存と共通の関数（`load_row`・`settle_row`・`place_row`）を使用する |
+    | `stop_retries` | 停止・終了・stop | [上限の補正の終了](id:MOD-405-2#classes[CacheBudget].methods[stop])・[保存先の手入れの終了](id:MOD-422-5#classes[ParseUpkeep].methods[stop])（それぞれの裏のスレッドを終える） | 別に新規作成する。配信元の一覧が持つ待ち行列を終える処理が無く、`RetryQueue.stop` を呼ぶ |
+    | `_generation` | 世代・変更の確認・同じ行 | `_row_waiters.rows()`（行の値のみで、同じ値の行の読み直しを判別できない） | 別に新規作成する |

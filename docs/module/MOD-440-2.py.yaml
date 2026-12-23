@@ -24,7 +24,7 @@ classes:
         type: dict[int, _RetryItem]
         access: 内部 (_)
         default: '{}'
-        description: 行の位置 → 次の時刻（`time.monotonic`）と今の間隔
+        description: 行の位置 → 次の時刻（`time.monotonic`）・今の間隔・再試行を実行中か
       - name: _condition
         title: 待ちと排他
         type: threading.Condition
@@ -61,7 +61,8 @@ classes:
           type: None
           description: なし
         process: |-
-          1. 対象にある位置か、終了した後の場合は何もしない
+          1. 終了した後の場合と、対象にある位置で再試行を実行していない場合は、何もしない
+             - 実行中の位置の場合は、`replace` と同じく新しい項目に入れ替え、実行中の結果を対象に反映しない（再試行が結果を反映してから対象を除外するまでの間に、別の契機が一時的に失敗した場合の対象を残す）
           2. 間隔を `RETRY_FIRST_SEC`、次の時刻を今の時刻 + 間隔 × `RETRY_JITTER_MIN`〜1.0 の乱数にして追加し、スレッドへ通知する
         unit_tests:
           - name: test_retry_queue_add
@@ -88,6 +89,12 @@ classes:
             condition: '`run` の 1 回目が `RuntimeError` を送出し、2 回目が `False` を返却する'
             mock: 再試行の処理（偽物）
             expected: エラーのログが 1 行で、`run` が 2 回呼ばれる
+          - name: test_retry_queue_add_when_running
+            case: 正常
+            summary: 実行中に追加した行を、続けない結果の後も再試行する
+            condition: '`run(0)` の開始の合図を待ってから `add(0)` を呼び、`run(0)` を再開して `False` を返却させる。2 回目の `run(0)` も `False` を返却する'
+            mock: 再試行の処理（開始を通知し、再開の合図まで止まる偽物。合図は `threading.Event`）・乱数（1.0 に固定）
+            expected: 最初の間隔の後に `run(0)` が 2 回目として呼ばれ、その後は呼ばれない
       - name: replace
         title: 対象を入れ替える
         kind: メソッド
@@ -151,10 +158,11 @@ classes:
           description: なし
         process: |-
           1. `_condition` の中で、対象が無ければ通知を待ち、あれば最も早い時刻まで待つ。待つ間に対象が変わった場合は選び直す。`_stopped` なら終える
+             - 選んだ項目を実行中にしてから `_condition` を離す
           2. `_condition` の外で `run({位置})` を呼ぶ
              - 例外の場合、`[exception]` 配信元の再試行に失敗した（位置）を記録し、続ける結果として扱う
           3. `_condition` の中で、選んだ時の項目が対象に残っている場合のみ反映する
-             - 続ける場合、間隔を `min(間隔 × 2, RETRY_MAX_SEC)` にして次の時刻を決める
+             - 続ける場合、実行中を解除し、間隔を `min(間隔 × 2, RETRY_MAX_SEC)` にして次の時刻を決める
              - 続けない場合、対象から除外する
 constants:
   - name: RETRY_FIRST_SEC

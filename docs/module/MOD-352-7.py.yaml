@@ -197,7 +197,7 @@ functions:
       description: 採用する配信元と状態
     process: |-
       1. `status.retry_reason` が `None` か、`previous` が `None` の場合、新しい結果を返却する
-      2. `served` があり、除外した行の数が前の状態より少ない場合、新しい結果を返却する（行の一部のみが復帰した場合）
+      2. `served` があり、除外した行の種類（`excluded_rows[].kind`）の集合が、前の状態の集合の真部分集合の場合、新しい結果を返却する（行の一部のみが復帰した場合）。件数が減っても、前に配信していた種類を除外する結果は採用しない
       3. それ以外は、`previous` と、前の状態の位置と `retry_reason` のみを新しい値にした状態を返却する
     unit_tests:
       - name: test_settle_row
@@ -209,7 +209,7 @@ functions:
       - name: test_settle_row_when_fewer_excluded
         case: 正常
         summary: 除外した行が減る結果を採用する
-        condition: 前の状態の除外が 2 件、新しい結果の除外が 1 件で `retry_reason` を持つ
+        condition: 前の状態が種類 A・B を除外し、新しい結果が B のみを除外して `retry_reason` を持つ
         mock: なし
         expected: 新しい結果を返却する
       - name: test_settle_row_when_violation
@@ -224,6 +224,12 @@ functions:
         condition: '`previous` が `None` で、新しい結果が `retry_reason` を持つ'
         mock: なし
         expected: 新しい結果を返却する
+      - name: test_settle_row_when_other_kind_excluded
+        case: 正常
+        summary: 件数が減っても、配信中の種類を除外する結果は採用しない
+        condition: 前の状態が種類 A・B を除外して C を配信中で、新しい結果が C のみを除外して `retry_reason` を持つ
+        mock: なし
+        expected: 前の配信元と、`retry_reason` のみが新しい前の状態を返却する
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

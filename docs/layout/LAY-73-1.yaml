@@ -351,10 +351,11 @@ entries:
           command: CMD-1#categories[ビルド・生成]
   - type: folder
     name: scripts
-    contents: 配信元 project-index の変換のスクリプト（文書の YAML を Markdown にする）
+    contents: 配信元 project-index の変換のスクリプト（文書の YAML を Markdown にする）と、再起動の前後で配信元の状態を比べる確認のスクリプト
     content_types: [source]
     naming:
       - '{kind}_markdown.py'
+      - restart_check.py
   - type: folder
     name: src
     contents: コード（src レイアウトのため、パッケージ 1 つと管理用の YAML だけを配置する）
@@ -398,7 +399,7 @@ entries:
           - plugin
   - type: folder
     name: tests
-    contents: 索引のサーバー・プラグインのフック・変換のスクリプトの単体テスト（`unit/`）・結合テスト（`integration/`）と、その管理用の YAML（`files.yaml`）・共通の fixture（`conftest.py`）
+    contents: 索引のサーバー・プラグインのフック・`scripts/` のスクリプトの単体テスト（`unit/`）・結合テスト（`integration/`）と、その管理用の YAML（`files.yaml`）・共通の fixture（`conftest.py`）
     content_types: [test]
     convention: python-testing-layers
   - type: folder
