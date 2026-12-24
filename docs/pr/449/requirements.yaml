@@ -1,0 +1,26 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: SQLite の表の行を検索した結果が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: SQLite の表を指す行の追加と検査の結果が変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/module/MOD-237.py.yaml
+    new: false
+    change: 再読み込みで、値が変わっていない行の文書と警告を再利用する処理と、単体テストを追加する
+    status: todo
+  - page: docs/pr/files.yml
+    new: false
+    change: 'PR #449 の PR ドキュメントの行を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T10:39:37.625059+00:00'
+scope_out:
+  - item: SQLite の表の初回の読み込みの短縮
+    reason: 起点 Issue が対象に含めないと定めているため対応しない。初回と、キャッシュの上限で破棄した後の読み込みは、今までどおり全ての行の文書を作成する
+    plan: none
