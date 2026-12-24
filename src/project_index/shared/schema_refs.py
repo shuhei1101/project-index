@@ -101,6 +101,11 @@ def _relative_name(base: PurePath, target: PurePath, fragment: str, *, posix: bo
     return f"{relative}#{fragment}"
 
 
+def _escape(name: str) -> str:
+    """名前を、JSON Pointer の 1 つの区切りとしてエスケープする。"""
+    return name.replace("~", "~0").replace("/", "~1")
+
+
 def _unescape(token: str) -> str:
     """JSON Pointer の 1 つの区切りの、URL エンコードとエスケープを戻す。"""
     return unquote(token).replace("~1", "/").replace("~0", "~")
@@ -108,7 +113,13 @@ def _unescape(token: str) -> str:
 
 def defs_ref(name: str) -> str:
     """最上位の `$defs` の名前を指す `$ref` を作る（JSON Pointer の区切りとしてエスケープし、URL エンコードする）。"""
-    return DEFS_REF_PREFIX + quote(name.replace("~", "~0").replace("/", "~1"), safe="")
+    return DEFS_REF_PREFIX + quote(_escape(name), safe="")
+
+
+def _identity(path: PurePath, fragment: str) -> str:
+    """参照先のファイルと JSON Pointer を、URL エンコードの有無によらず同じになる文字列にする。"""
+    pointer = "".join(f"/{_escape(_unescape(part))}" for part in fragment.split("/") if part)
+    return f"{path}#{pointer}"
 
 
 def defs_ref_name(ref: object) -> str | None:
@@ -207,11 +218,16 @@ class _Resolver:
         """最上位の `$defs` を参照先として残したまま、各定義の中の `$ref` を解く。"""
         if not is_dict(defs):
             return defs
-        # 定義を自分自身への参照をたどる途中として解き、自分へ戻る `#/$defs/{名前}` だけを残す
+        # 定義を自分自身への参照をたどる途中として解き、自分へ戻る参照だけを残す
         self._in_defs = True
         try:
             return {
-                name: self.resolve(item, current, document, (f"{current}#/$defs/{name}",))
+                name: self.resolve(
+                    item,
+                    current,
+                    document,
+                    (_identity(current, defs_ref(str(name)).removeprefix("#")),),
+                )
                 for name, item in defs.items()
             }
         finally:
@@ -234,7 +250,7 @@ class _Resolver:
         }
         location, fragment = urldefrag(ref)
         target_path = _target(current, location, posix=self._read is not None)
-        identity = f"{target_path}#{fragment}"
+        identity = _identity(target_path, fragment)
         if identity in stack:
             # 循環する参照は解かずに残す（`$defs` の定義の中の循環は、定義の外からたどった側で警告する）
             if not self._in_defs:
