@@ -2920,3 +2920,9 @@ files:
   tags:
   - topic:pr
   - pr:449
+- path: 451/README.md
+  name: 'PR #451 目次と概要'
+  description: 'PR #451「SQLite の json の列の構造を設定に宣言し、列の中のキーを検索の条件・並べ替え・集計・返却する項目に指定できるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:451
