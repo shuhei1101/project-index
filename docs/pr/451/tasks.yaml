@@ -1,0 +1,87 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:02.669384+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書（CFG-1・IF-1・IF-2・MOD-267 など）が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:02.669384+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:02.669384+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 既存のスキーマのたどり（known_fields）と入れ子のパスの値の取得（get_field）に構造の宣言をつなぐ変更で、未検証の技術に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:02.669384+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:02.669384+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:02.669384+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:02.669384+00:00'
+  - process: 単一ユースケース設計
+    status: todo
+    note: SC-6・SC-10
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:02.669384+00:00'
+  - process: データ設計
+    status: todo
+    note: 設定の設計書 CFG-1 に、json の列の構造を宣言するキーを追加する
+  - process: インターフェース定義設計
+    status: todo
+    note: IF-1・IF-2・IF-12。IF-24・IF-25・IF-28 は変更の要否を確認する
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・使用する場面を変えないため対象外（describe と search_docs の説明文は変更後も正しい）
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:02.669384+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:02.669384+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えないため対象外（精度評価をするか）
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:02.669384+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:02.669384+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばないため対象外（画面設計要否）
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:02.669384+00:00'
+  - process: モジュール構成設計
+    status: todo
+    note: MOD-71・MOD-267・MOD-19 と、宣言の検査を追加する部品
+  - process: ドキュメント修正
+    status: todo
+    note: guide-source-sqlite・docs/pr/files.yml
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo
