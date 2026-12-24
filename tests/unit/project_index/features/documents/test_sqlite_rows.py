@@ -16,6 +16,7 @@ from project_index.features.documents.sqlite_rows import (
     read_rows,
 )
 from project_index.features.sources.types import DocumentTable, SqliteColumn, SqliteTable
+from project_index.shared import yaml_plain as yaml_plain_module
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -251,6 +252,39 @@ def test_read_rows_read_only(tmp_path: Path) -> None:
     assert result.documents == []
     assert len(result.warnings) == 1
     assert db.read_bytes() == before
+
+
+def test_read_rows_when_typical_values(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """実データに近い値の行を、往復編集の書き出しを使用せずに文書にする（正常系）。"""
+    # 準備
+    (tmp_path / "data").mkdir()
+    reviews = json.dumps([{"from": "reviewer", "quote": "必須: `a: b` を直す", "pr": 449}, {}])
+    _create_notes(
+        tmp_path / "data/notes.db",
+        [
+            (
+                "n1",
+                "見出し: 1",
+                "1 行目\n\n- 2 行目 # 3\n",
+                '["topic:pr", "1"]',
+                reviews,
+                "2026-12-24",
+            ),
+            ("n2", "it's: b", "1 行の本文", "[]", "[]", "2026-12-24T10:00:00+00:00"),
+        ],
+    )
+    calls: list[object] = []
+
+    def recording(doc: object) -> str:
+        calls.append(doc)
+        return ""
+
+    monkeypatch.setattr(yaml_plain_module, "dump_roundtrip", recording)
+    # 実行
+    result = read_rows(tmp_path, "sample", _notes_table())
+    # 検証
+    assert _ids(result.documents) == ["n1", "n2"]
+    assert calls == []
 
 
 def test_rows_reuse_when_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -502,6 +536,32 @@ def test_rows_same_as_first_read(
     assert result.documents == expected.documents
     assert result.omitted == expected.omitted
     assert result.warnings == expected.warnings
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        pytest.param("UPDATE notes SET title = '書き換えた' WHERE id = 'n1'", id="same_object"),
+        pytest.param(
+            "INSERT INTO notes VALUES ('n10', 't', 's', '[]', '[]', 'active')", id="index_replaced"
+        ),
+    ],
+)
+def test_rows_when_reused_released(tmp_path: Path, statement: str) -> None:
+    """文書を再利用した後も、台帳の合計が今の文書の大きさと一致する（正常系）。"""
+    # 準備
+    (tmp_path / "data").mkdir()
+    db = tmp_path / "data/notes.db"
+    _create_notes(db, [_N1, _N2, _N4])
+    ledger = CacheLedger()
+    cache = SqliteRowCache(ledger)
+    table = _notes_table()
+    cache.rows(tmp_path, "sample", table)
+    _execute(db, statement)
+    # 実行
+    second = cache.rows(tmp_path, "sample", table)
+    # 検証
+    assert ledger.total == sum(document_weight(document) for document in second.documents)
 
 
 def test_rows_when_value_type_changed(tmp_path: Path) -> None:
