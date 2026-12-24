@@ -11,6 +11,9 @@ tags:
   - name: topic:配信元
   - name: topic:メタデータ
   - name: topic:ナビゲーション
+  - name: topic:sqlite
+  - name: topic:json
+  - name: topic:スキーマ
 files:
   - file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     manages: 端末の設定（配信元の一覧と権限（直コミットを呼べる作業場所と、作業場所を持たない書き込みの API から直コミットできる種類と配信元の設定の直コミットの許可・書き込みの API が衝突したときに実行するスクリプト `sources[].direct_commit` を含む）・`state_dir`・`log_dir`・`log_level`・`port`・`bind`・`seen_retention_days`・`snapshot_max_gb`・`snapshot_retention_days`・`snapshot_keep`・`cache_max_gb`・`parse_store_max_gb`・`script_timeout_sec`・`write_deadline_sec`・`worktree_load_wait_sec`・`mdmark_ref`）
@@ -56,6 +59,40 @@ notes:
     | オブジェクト（`nav` など） | キーごとに再帰的にマージする |
     | テーブル（`documents[]`・`validators[]`・`converters[]`・`generators[]`） | `id` が同じ行は後のファイルの行で上書きし、新規の `id` の行は追加する |
     | 値の配列（`worktrees[]` など） | 後のファイルの配列で置き換える |
+  JSON 列の構造: |-
+    `documents[].sqlite.columns[].json.schema` には、列の値の構造を JSON Schema で記載する。値がオブジェクトの列は `type: object`、配列の列は `type: array` から記載する
+
+    ```yaml
+    columns:
+      - name: stats
+        type: json
+        description: 集計
+        json:
+          schema:
+            type: object
+            properties:
+              count: {type: integer}
+              projects: {type: array, items: {type: string}}
+      - name: actions
+        type: json
+        description: 対応
+        json:
+          schema:
+            type: array
+            items: {$ref: "#/$defs/action"}
+            $defs:
+              action:
+                type: object
+                properties:
+                  issue: {type: object, properties: {number: {type: integer}}}
+    ```
+
+    | 決まり | 内容 |
+    | --- | --- |
+    | 項目のパス | 列名から始まる `stats.count`・`actions[].issue.number` の書式。YAML の文書の種類と同じ規則で決定する |
+    | 型 | `integer`・`number` のキーは数値として比較・並べ替えをする |
+    | 列の説明 | `columns[].description` を使用する。宣言の最上位の `title` は使用しない |
+    | `$ref` | 宣言内の `$defs` にある定義のみを指せる（`#/$defs/{名前}`）。自分自身へ戻る参照も記載できる。ファイルとほかの列の定義は指せない |
   共通のメタデータ: |-
     文書の種類によらず、検索・関連のたどり・読み取り API は同じキーのメタデータを参照する。`documents[].metadata` に記載しなかったキーは、同じ名前の列から参照する。値は文字列のみ
 
@@ -920,6 +957,26 @@ settings:
     type: str
     required: true
     description: '`describe(source, kind)` が返却する列の意味'
+    reload: reload
+    visibility: user
+  - key: documents[].sqlite.columns[].json
+    title: JSON 列の設定
+    file: project-index.yaml
+    type: obj
+    required: false
+    condition: 'documents[].sqlite.columns[].type: json'
+    description: '`type: json` の列のみに適用する設定'
+    missing: 列内のキーを検索の項目に使用せず、列全体の値のみを項目にする。`json` でない列に記載した場合は `documents[{番号}].sqlite.columns[{番号}].json` の違反にし、その行のみを除外して、ほかの行を配信する
+    reload: reload
+    visibility: user
+  - key: documents[].sqlite.columns[].json.schema
+    title: JSON 列の構造
+    file: project-index.yaml
+    type: obj
+    required: true
+    condition: 'documents[].sqlite.columns[].type: json'
+    description: 列の値の構造を宣言する JSON Schema（Draft 2020-12）。宣言したキーは `search_docs` の項目に使用でき、`describe(source, kind)` がパスと型を返却する。書式は補足「JSON 列の構造」
+    missing: '`documents[{番号}].sqlite.columns[{番号}].json.schema` の違反にし、その配信元を配信しない。JSON Schema として正しくない場合と、`$ref` が宣言内の `$defs` にある定義を指さない場合は、同じ違反にしてその行のみを除外し、ほかの行を配信する'
     reload: reload
     visibility: user
   - key: validators[].id
