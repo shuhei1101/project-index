@@ -418,7 +418,8 @@ def test_source_schema_json_when_metadata() -> None:
     ]
     assert row["required"] == ["id"]
     assert row["properties"]["sqlite"]["required"] == ["file", "table", "columns"]
-    column = dig(row, "properties", "sqlite", "properties", "columns", "items")
+    sqlite = dig(cast("YamlObject", row), "properties", "sqlite")
+    column = dig(sqlite, "properties", "columns", "items")
     assert dig(column, "properties", "json", "required") == ["schema"]
 
 
