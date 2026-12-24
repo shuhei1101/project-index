@@ -90,9 +90,13 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T11:00:35.623834+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T11:07:07.667095+00:00'
   - process: 実装
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T11:07:07.667095+00:00'
   - process: 結合テスト作成
     status: todo
-    note: 入出力が変わらないため新規のテストは作成せず、実行範囲の既存のテストで回帰を確認する
+    note: 既存の結合テストの実行
