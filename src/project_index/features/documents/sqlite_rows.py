@@ -8,15 +8,13 @@ import threading
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, cast
 
-from ruamel.yaml.comments import CommentedMap
-
 from project_index.features.documents.cache_ledger import CacheUnit
 from project_index.features.documents.fields import resolve_metadata
 from project_index.features.documents.types import Document
 from project_index.shared.errors import Violation
 from project_index.shared.files import file_stamp
-from project_index.shared.hashing import content_hash, value_hash
-from project_index.shared.yaml_io import dump_roundtrip
+from project_index.shared.hashing import content_hash, typed_hash, value_hash
+from project_index.shared.yaml_plain import dump_plain
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -26,6 +24,7 @@ if TYPE_CHECKING:
     from project_index.shared.json_types import YamlObject, YamlValue
 
 __all__ = [
+    "RowState",
     "SqliteRowCache",
     "SqliteRows",
     "SqliteSignature",
@@ -43,6 +42,15 @@ class SqliteSignature:
     wal: tuple[int, int] | None
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RowState:
+    """次の読み込みで文書を再利用するかの判定に使用する、1 行の値のハッシュと警告。"""
+
+    value_hash: str
+    # JSON として読み込めない列の警告（文書を再利用した読み込みでも返却する）
+    warnings: tuple[str, ...]
+
+
 @dataclass(frozen=True)
 class SqliteRows:
     """1 つの行から作った文書と、配信しなかった行の数と警告。"""
@@ -51,6 +59,8 @@ class SqliteRows:
     omitted: int = 0
     warnings: list[str] = field(default_factory=list[str])
     signature: SqliteSignature | None = None
+    # 文書の ID → 次の読み込みで再利用するための行の状態
+    states: dict[str, RowState] = field(default_factory=dict[str, RowState])
 
 
 def file_signature(path: Path) -> SqliteSignature | None:
@@ -126,7 +136,7 @@ def _document(data: YamlObject, index: int, source_id: str, table: DocumentTable
     metadata["id"] = document_id
     if not metadata.get("name"):
         metadata["name"] = document_id
-    body = dump_roundtrip(CommentedMap(data))
+    body = dump_plain(data)
     return Document(
         id=document_id,
         kind=table.id,
@@ -175,7 +185,19 @@ def _kept_signature(
     return after if created_empty_wal else before
 
 
-def read_rows(source_root: Path, source_id: str, table: DocumentTable) -> SqliteRows:
+def _unchanged_document(
+    previous: Document | None, before: RowState | None, row_hash: str, index: int
+) -> Document | None:
+    """列の値が前回と同じなら前回の文書を、違えば `None` を返す。"""
+    if previous is None or before is None or before.value_hash != row_hash:
+        return None
+    # 途中の行の増減や並びの変更で番号が変わった: 番号のみを差し替える
+    return previous if previous.record_index == index else replace(previous, record_index=index)
+
+
+def read_rows(
+    source_root: Path, source_id: str, table: DocumentTable, previous: SqliteRows | None = None
+) -> SqliteRows:
     """SQLite のファイルを読み取り専用で開き、表かビューの行を 1 行 1 件の文書にする。"""
     sqlite = _sqlite_of(table)
     path = _resolve_file(source_root, sqlite)
@@ -203,17 +225,30 @@ def read_rows(source_root: Path, source_id: str, table: DocumentTable) -> Sqlite
     names = [column.name for column in sqlite.columns]
     warnings: list[str] = []
     documents: list[Document] = []
-    seen: set[str] = set()
+    states: dict[str, RowState] = {}
+    before = previous or SqliteRows()
+    reusable = {document.id: document for document in before.documents}
     for index, values in enumerate(fetched):
         row_id = str(dict(zip(names, values, strict=True)).get(id_column))
         # 重なる ID: 最初の行だけを残す
-        if row_id in seen:
+        if row_id in states:
             warnings.append(f"ID が重なる行があります: {row_id}（最初の行だけを配信します）")
             continue
-        seen.add(row_id)
-        data = _decode(values, sqlite, row_id, warnings)
-        documents.append(_document(data, index, source_id, table))
-    return SqliteRows(documents=documents, omitted=omitted, warnings=warnings, signature=signature)
+        state = before.states.get(row_id)
+        row_hash = typed_hash(values)
+        document = _unchanged_document(reusable.get(row_id), state, row_hash, index)
+        # 新しい行か、列の値が変わった行: 文書を作る
+        if document is None or state is None:
+            row_warnings: list[str] = []
+            data = _decode(values, sqlite, row_id, row_warnings)
+            document = _document(data, index, source_id, table)
+            state = RowState(value_hash=row_hash, warnings=tuple(row_warnings))
+        states[row_id] = state
+        warnings.extend(state.warnings)
+        documents.append(document)
+    return SqliteRows(
+        documents=documents, omitted=omitted, warnings=warnings, signature=signature, states=states
+    )
 
 
 def _definition_hash(table: DocumentTable) -> str:
@@ -255,7 +290,9 @@ class SqliteRowCache:
             if cached is not None and signature is not None and cached[1].signature == signature:
                 self.ledger.use(cached[0])
                 return cached[1]
-            result = read_rows(source_root, source_id, table)
+            # 値が変わっていない行は、前の結果の文書を再利用する
+            previous = None if cached is None else cached[1]
+            result = read_rows(source_root, source_id, table, previous)
             result = replace(result, documents=self.ledger.hold(unit, result.documents))
             self._drop(key)
             self._entries[key] = (unit, result)
