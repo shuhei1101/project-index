@@ -1076,3 +1076,86 @@ def test_normal_when_git_times_out(
     assert after == before
     assert after["status"] == "serving"
     assert "retry_reason" not in after
+
+
+def test_normal_when_json_column_schema_violations(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_config_text: Callable[..., str],
+) -> None:
+    """JSON 列の構造の誤った宣言を、列のキーのパスと理由つきの違反にする（正常系）。"""
+    from tests.integration.server.conftest import (
+        JSON_COLUMNS,
+        json_columns_row,
+        json_notes_files,
+        write_json_notes_db,
+    )
+
+    # 準備
+    good_row = json_columns_row("good_json", JSON_COLUMNS["tree"])
+    bad_row = json_columns_row(
+        "bad_json",
+        {
+            "name": "title",
+            "type": "text",
+            "description": "タイトル",
+            "json": {"schema": {"type": "string"}},
+        },
+        {
+            "name": "stats",
+            "type": "json",
+            "description": "統計",
+            "json": {"schema": {"type": "count"}},
+        },
+        {
+            "name": "actions",
+            "type": "json",
+            "description": "操作",
+            "json": {"schema": {"$ref": "#/$defs/none"}},
+        },
+        {
+            "name": "labels",
+            "type": "json",
+            "description": "ラベル",
+            "json": {"schema": {"$ref": "other.yaml"}},
+        },
+    )
+    no_schema_row = json_columns_row(
+        "no_schema", {"name": "stats", "type": "json", "description": "統計", "json": {}}
+    )
+    source = make_source("sample", json_notes_files(good_row + bad_row))
+    worktree = add_worktree(source.folder, "x")
+    write_json_notes_db(source.folder)
+    env = make_server()
+    # 実行
+    result = env.call_admin("check_project", path=str(worktree), format="json")
+    no_schema = env.call_admin(
+        "check_project",
+        path=str(worktree),
+        config=sample_config_text(good_row + no_schema_row),
+        format="json",
+    )
+    # 検証
+    rules = {str(item["path"]): str(item["rule"]) for item in objects(result.data["violations"])}
+    assert sorted(rules) == [
+        "documents[2].sqlite.columns[1].json",
+        "documents[2].sqlite.columns[2].json.schema",
+        "documents[2].sqlite.columns[3].json.schema",
+        "documents[2].sqlite.columns[4].json.schema",
+    ]
+    assert rules["documents[2].sqlite.columns[1].json"] == "type が json の列だけに記載できます"
+    assert "スキーマが正しくありません" in rules["documents[2].sqlite.columns[2].json.schema"]
+    assert rules["documents[2].sqlite.columns[3].json.schema"] == (
+        "$ref は宣言の $defs にある定義だけを指せます: #/$defs/none"
+    )
+    assert rules["documents[2].sqlite.columns[4].json.schema"] == (
+        "$ref は宣言の $defs にある定義だけを指せます: other.yaml"
+    )
+    assert [(row["index"], row["kind"]) for row in objects(result.data["excluded_rows"])] == [
+        (2, "bad_json")
+    ]
+    [violation] = objects(no_schema.data["violations"])
+    assert violation["path"] == "documents[2].sqlite.columns[1].json.schema"
+    assert violation["rule"] == "必須のキーが無い"
+    assert "excluded_rows" not in no_schema.data

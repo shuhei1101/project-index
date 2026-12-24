@@ -1895,3 +1895,118 @@ def write_notes_db(
     conn.commit()
     conn.close()
     return path
+
+
+def _node_schema(field: str) -> YamlObject:
+    """文字列のキー `field` と、自分自身の配列 `children` を持つ定義 `node` を指す宣言を返す。"""
+    return {
+        "$ref": "#/$defs/node",
+        "$defs": {
+            "node": {
+                "type": "object",
+                "properties": {
+                    field: {"type": "string"},
+                    "children": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+                },
+            }
+        },
+    }
+
+
+# JSON 列の名前 → `columns[]` の要素（`labels` は構造を宣言しない）
+JSON_COLUMNS: dict[str, YamlObject] = {
+    "stats": {
+        "name": "stats",
+        "type": "json",
+        "description": "統計",
+        "json": {
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "count": {"type": "integer"},
+                    "projects": {"type": "array", "items": {"type": "string"}},
+                },
+            }
+        },
+    },
+    "actions": {
+        "name": "actions",
+        "type": "json",
+        "description": "操作",
+        "json": {
+            "schema": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "issue": {"type": "object", "properties": {"number": {"type": "integer"}}}
+                    },
+                },
+            }
+        },
+    },
+    "labels": {"name": "labels", "type": "json", "description": "ラベル"},
+    "tree": {
+        "name": "tree",
+        "type": "json",
+        "description": "木",
+        "json": {"schema": _node_schema("name")},
+    },
+    "menu": {
+        "name": "menu",
+        "type": "json",
+        "description": "メニュー",
+        "json": {"schema": _node_schema("label")},
+    },
+}
+
+
+def json_columns_row(row_id: str, *columns: YamlObject) -> str:
+    """`data/notes.db` の表 `notes` の、列 `id` と `columns` を配信する行の YAML を返す。"""
+    lines = "".join(
+        f"        - {json.dumps(column, ensure_ascii=False)}\n"
+        for column in ({"name": "id", "description": "ID"}, *columns)
+    )
+    return (
+        f"  - id: {row_id}\n"
+        "    sqlite:\n"
+        "      file: data/notes.db\n"
+        "      table: notes\n"
+        f"      columns:\n{lines}"
+    )
+
+
+def json_notes_files(rows: str) -> dict[str, str]:
+    """YAML の種類 `sample` と、JSON 列を持つ SQLite の表の行 `rows` の配信元のファイル一式を返す（`data/` は Git で追跡しない）。"""
+    return sample_files(**{"project-index.yaml": sample_config(rows), ".gitignore": "data/\n"})
+
+
+# (id, stats, actions, labels, tree, menu)
+JSON_NOTES_ROWS = [
+    (
+        "n1",
+        '{"count": 9, "projects": ["game"]}',
+        '[{"issue": {"number": 12}}]',
+        '["draft"]',
+        '{"name": "root", "children": [{"name": "leaf"}]}',
+        '{"label": "top", "children": [{"label": "sub"}]}',
+    ),
+    ("n2", '{"count": 10, "projects": ["game", "talk"]}', "[]", '["done"]', None, None),
+    ("n3", '{"count": "many"}', None, None, None, None),
+]
+
+
+def write_json_notes_db(folder: Path) -> Path:
+    """配信元のフォルダの `data/notes.db` に、JSON の文字列の列を持つ表 `notes` を作って行を入れ、そのパスを返す。"""
+    path = folder / "data" / "notes.db"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute(
+            "CREATE TABLE notes"
+            " (id TEXT, title TEXT, stats TEXT, actions TEXT, labels TEXT, tree TEXT, menu TEXT)"
+        )
+        connection.executemany(
+            "INSERT INTO notes (id, stats, actions, labels, tree, menu) VALUES (?, ?, ?, ?, ?, ?)",
+            JSON_NOTES_ROWS,
+        )
+    return path

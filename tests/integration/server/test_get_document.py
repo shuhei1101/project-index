@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+import json
 import os
+import re
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
+from jsonschema import Draft202012Validator
+
+from project_index.shared.narrowing import as_yaml_object
+from tests.conftest import dig
 from tests.integration.server.test_list_documents import main_files
 
 if TYPE_CHECKING:
@@ -12,6 +18,7 @@ if TYPE_CHECKING:
 
     import pytest
 
+    from project_index.shared.json_types import YamlObject
     from tests.integration.server.conftest import ServerEnv, SourceSpec
 
 # コメントの行・引用符で囲んだ値を持ち、キーを title・id の順に記載した D-1
@@ -476,3 +483,54 @@ def test_normal_when_converter_script_changed(
     assert called == 1
     assert third.status_code == 200
     assert third.json()["markdown"] == "# v2\n"
+
+
+def test_normal_when_json_column_schema_declared(
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
+    """SQLite の行の文書のスキーマに、宣言した JSON 列の構造を含める（正常系）。"""
+    from tests.integration.server.conftest import (
+        JSON_COLUMNS,
+        json_columns_row,
+        json_notes_files,
+        write_json_notes_db,
+    )
+
+    # 準備
+    source = make_source(
+        "sample", json_notes_files(json_columns_row("notes_db", *JSON_COLUMNS.values()))
+    )
+    write_json_notes_db(source.folder)
+    env = make_server(source)
+    # 実行
+    response = env.client.get("/sources/sample/docs/data/notes.db", params={"id": "n1"})
+    # 検証
+    assert response.status_code == 200
+    body = cast("YamlObject", response.json())
+    assert body["value"] == {
+        "id": "n1",
+        "stats": {"count": 9, "projects": ["game"]},
+        "actions": [{"issue": {"number": 12}}],
+        "labels": ["draft"],
+        "tree": {"name": "root", "children": [{"name": "leaf"}]},
+        "menu": {"label": "top", "children": [{"label": "sub"}]},
+    }
+    schema = as_yaml_object(body["schema"])
+    assert dig(schema, "properties", "stats") == {
+        "title": "統計",
+        "type": "object",
+        "properties": {
+            "count": {"type": "integer"},
+            "projects": {"type": "array", "items": {"type": "string"}},
+        },
+    }
+    assert dig(schema, "properties", "labels") == {"title": "ラベル"}
+    definitions = as_yaml_object(schema["$defs"])
+    keys = [sorted(as_yaml_object(dig(item, "properties"))) for item in definitions.values()]
+    assert sorted(keys) == [["children", "label"], ["children", "name"]]
+    # 自分自身へ戻る `$ref` が残り、全ての `$ref` が最上位の `$defs` の定義を指す
+    text = json.dumps(schema, ensure_ascii=False)
+    refs = cast("list[str]", re.findall(r'"\$ref": "#/\$defs/([^"/]+)"', text))
+    assert len(refs) == text.count('"$ref"')
+    assert set(refs) == set(definitions)
+    Draft202012Validator.check_schema(schema)
