@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, cast
 
+from project_index.features.sources.json_columns import hoist_definitions
 from project_index.shared.errors import Violation
 from project_index.shared.narrowing import is_dict
+from project_index.shared.schema_refs import resolve_schema_refs
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -172,14 +174,28 @@ def document_row_violations(
 def columns_schema(table: DocumentTable) -> YamlObject:
     """`columns[]` から、読み取り API と `describe` が返す JSON Schema を作る。"""
     properties: YamlObject = {}
+    definitions: YamlObject = {}
     # `sqlite` を持たない行は列を持たない
     if table.sqlite is None:
         message = f"SQLite の表を指さない行です: {table.id}"
         raise ValueError(message)
-    for column in table.sqlite.columns:
+    for index, column in enumerate(table.sqlite.columns):
         node: YamlObject = {"title": column.description}
         schema_type = COLUMN_SCHEMA_TYPES.get(column.type)
         if schema_type is not None:
             node["type"] = schema_type
+        # 構造を宣言した JSON 列: 宣言に列の説明を重ね、定義は列ごとに重ならない名前で最上位に集める
+        if column.json_options is not None:
+            body, hoisted = hoist_definitions(
+                f"{index}.{column.name}", column.json_options.definition
+            )
+            node = {**body, **node}
+            definitions.update(hoisted)
         properties[column.name] = node
-    return {"type": "object", "properties": properties}
+    schema: YamlObject = {"type": "object", "properties": properties}
+    if not definitions:
+        return schema
+    # 宣言は定義のみを参照するため、ファイルを読まずに解く
+    return resolve_schema_refs(
+        {**schema, "$defs": definitions}, PurePosixPath(table.id), read=lambda _: None
+    )

@@ -8,6 +8,8 @@ tags:
   - name: action:案内
   - name: action:描画
   - name: scope:説明
+  - name: topic:sqlite
+  - name: topic:json
 test_files:
   - tests/unit/project_index/features/describe/test_render.py
 functions:
@@ -36,6 +38,7 @@ functions:
       3. 配信元の説明書は、`when` が空でなければ `使う場面:` の行と行ごとの `- {行}` を置いて空行を挟み、`instructions` をそのまま置き、`| kind | description |` の表を続ける（`sqlite` が真の種類は description の後ろに `（SQLite の表の行・読み取り専用）` を付ける）。`direct_commit` があれば、空行・`直コミット:` の行・`- ブランチ: {ブランチ}`・（`branches` があれば）`- 上書きできるブランチ: {, で繋いだ名前}`・`- 種類: {, で繋いだ種類}`（`metadata_only_kinds` にある種類は、種類の ID の後ろに `（メタデータだけ）` を付ける）の行を続ける。`refs` があれば `ブランチ: {,で繋いだ名前}`・`タグ: {同じ}` の行、`worktrees` があれば `| ワークツリー | ブランチ |` の表を続ける
          - 配信元の説明書の `warnings` が空でなければ、種類の表の後に空行・`注意:` の行・警告ごとに `- {警告}` の行を続ける
       4. 種類のスキーマは、`metadata` が空でなければ `| 共通のキー | 列名 |` の表を置き、```yaml でスキーマの YAML を囲む。`columns` があれば、YAML の代わりに `| 列 | 型 | 説明 |` の表と `SQLite の表の行の種類です。write_docs・delete_docs と list_changes の対象外です。` の行を置く
+         - `columns` に列内のキー（`json.fields`）が 1 つ以上あれば、列の表と対象外の旨の行の間に、空行・`JSON 列内のキー（search_docs の項目に指定できます）` の行・空行・`| 項目 | 型 |` の表を置く。行は全ての列の分を、列の順にまとめる
     unit_tests:
       - name: test_render_describe_markdown_when_source_when
         case: 正常
@@ -98,6 +101,12 @@ functions:
         condition: '`columns` が `id`（text）・`tags`（json）の種類のスキーマと、`sqlite` が真の種類 `notes_db` を持つ配信元の説明書'
         mock: なし
         expected: 種類のスキーマは `| id | text | ID |`・`| tags | json | タグ |` の行と対象外の旨の行を持ち ```yaml を持たない。説明書の `notes_db` の行に `（SQLite の表の行・読み取り専用）` が付く
+      - name: test_render_describe_markdown_when_json_fields
+        case: 正常
+        summary: JSON 列内のキーの表
+        condition: '`columns` に、`stats.count`（number）を持つ `stats`・`actions[].issue.number`（number）を持つ `actions`・宣言の無い `labels` を持つ種類のスキーマと、列内のキーが 1 つも無い種類のスキーマ'
+        mock: なし
+        expected: 前者は、列の表の後で対象外の旨の行の前に、見出しの行と `| stats.count | number |`・`| actions[].issue.number | number |` の行がこの順にある。後者は見出しの行と `| 項目 | 型 |` の表を持たない
       - name: test_render_describe_markdown_when_metadata_only_kinds
         case: 正常
         summary: 本文の直コミットを断る種類に印を付ける
@@ -111,3 +120,9 @@ functions:
         mock: なし
         expected: 表の後に `注意:` の行があり、`- ` で始まる行が無く、`{案内}` の行がある
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 内部の関数 `_json_field_lines`（JSON 列内のキーの表の行） | lines・rows・表・fields | このファイルの `_outside_rows`・`_direct_commit_lines`（それぞれ配信元の一覧・直コミットの案内の行を作る） | 別途新規作成する。表の列と、0 件の場合に何も出さない扱いが異なる。セルの文字列は既存の `_cell` を使用する |
+    | `JSON_FIELDS_LINE`（JSON 列内のキーの見出しの行） | LINE・NOTE・HEADING・見出し | このファイルの `SQLITE_SCHEMA_NOTE`・`DIRECT_COMMIT_HEADING` | 別途新規作成する。同じ文言の定数が無い |

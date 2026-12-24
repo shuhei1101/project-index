@@ -570,12 +570,81 @@ scenarios:
       - 型に合わない共通のキーを持つ文書も、`search_docs` で検索・参照できる
       - ほかの同期のずれの件数（管理用の YAML に無いファイル・ID が重なる文書など）は 0 のまま変わらない
     test: test_normal_when_common_key_type_mismatch
+  - name: 正常シナリオ（JSON 列の構造を宣言する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: 配信中の行
+        description: エージェントが調べるの正常シナリオ（JSON 列内のキーで検索する）と同じ `data/notes.db` を指し、列 `stats`・`actions` の構造を宣言していない行 `notes_db`
+      - name: 追加する宣言
+        description: sample のワークツリーの `project-index.yaml` で、行 `notes_db` に追加した列 `stats` の構造宣言
+        notes: 追加した `project-index.yaml` を `default_ref` へ commit してから `reload` する
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（JSON 列の構造を宣言する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant AM as 管理の MCP（/admin/mcp）
+        participant M as 文書の MCP（/mcp）
+
+        A->>AM: check_project(ワークツリーのパス)
+        AM->>AM: 宣言が JSON 列にあり、JSON Schema として正しいかを確認する
+        AM-->>A: 違反なし
+        A->>M: search_docs(filter: stats.count が 10 以上)
+        M-->>A: エラー（使用できる項目に stats.count が無い）
+        A->>AM: reload()
+        AM-->>A: sample を再読み込みした
+        A->>M: search_docs(filter: stats.count が 10 以上)
+        M-->>A: n2
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`check_project` が行 `notes_db` の違反を返却しない'
+      - '`reload` の前は `stats.count` を指定した `search_docs` が `isError: true` を返却し、`reload` の後は `n2` を返却する'
+      - project-index を再起動していない
+    test: test_normal_when_json_column_schema_declared
+  - name: 異常シナリオ（JSON 列の構造宣言が誤っている）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: 配信中の行
+        description: 正常シナリオ（JSON 列の構造を宣言する）と同じ、列 `stats`・`actions` の構造を宣言していない行 `notes_db`
+      - name: 誤った宣言
+        description: sample のワークツリーの `project-index.yaml` の行 `notes_db` で、JSON でない列 `title` に構造を宣言した設定と、列 `stats` の構造を JSON Schema として誤った内容（`type` に無い型名 `count`）で宣言した設定
+        notes: 設定ごとに `check_project` を呼ぶ
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（JSON 列の構造宣言が誤っている）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant AM as 管理の MCP（/admin/mcp）
+        participant M as 文書の MCP（/mcp）
+
+        A->>AM: check_project(ワークツリーのパス)
+        AM->>AM: JSON でない列に宣言がある・宣言が JSON Schema として誤っている
+        AM-->>A: 違反（列のキーのパスと理由）
+        A->>M: search_docs(filter: kind が notes_db)
+        M-->>A: 変える前の設定での n1 と n2
+      ```
+
+      <!-- /map -->
+    expected:
+      - JSON でない列に宣言した設定で、`check_project` が行 `notes_db` の列のキーのパスと、宣言できるのは JSON 列のみである理由を違反として返却する
+      - JSON Schema として誤った宣言の設定で、`check_project` が宣言のキーのパスと、誤りの理由を違反として返却する
+      - '`check_project` の後の `search_docs` が、変える前の設定での `n1` と `n2` を返却する'
+    test: test_error_when_json_column_schema_invalid
 lead: 利用者かエージェントが配信元の設定・スキーマ・スクリプトを変え、管理の MCP で確認してから `reload` で配信に入れるシナリオを定め、設定の変更の流れを変えるときに参照する。
 tags:
   - name: topic:設定
     main: true
   - name: topic:スクリプト
   - name: action:変更
+  - name: topic:sqlite
+  - name: topic:json
+  - name: action:検査
 primary_actor: 利用者・エージェント（Claude Code）
 stakeholders:
   - name: 利用者

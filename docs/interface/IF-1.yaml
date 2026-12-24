@@ -553,6 +553,43 @@ flows:
       - '引数なしの `warnings[]` に `sample: SQLite の行の警告 2` の行があり、`warnings: full` の `warnings[]` に、`missing_db` の id・ファイルのパス・開けない理由と、`notes_db` の配信しなかった行の数 1 がある'
       - '引数なしの「注意」の最後の行が「1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます」で、省いた配信元の数の文を持たず、`format: json` が `warnings_omitted_sources` のキーを持たない'
     test: test_normal_when_sqlite_kind
+  - name: 正常系（JSON 列の構造を宣言した種類）
+    summary: JSON 列の構造を宣言した種類で、宣言した構造と、`search_docs` に指定できる列内のキーのパスと型を返却する
+    setup:
+      - name: Mock
+        description: なし
+      - name: SQLite の行
+        description: 'sample の行 `notes_db`。`type: json` の列 `stats`・`actions`・`labels` を持ち、`stats` と `actions` の `json.schema` を宣言し、`labels` は宣言しない'
+        notes: '`stats` は `{type: object, properties: {count: {type: integer}, projects: {type: array, items: {type: string}}}}`、`actions` は `{type: array, items: {type: object, properties: {issue: {type: object, properties: {number: {type: integer}}}}}}`'
+      - name: 入力
+        description: '`source: sample, kind: notes_db` を、`format: markdown` と `format: json` で呼ぶ'
+    flow: |-
+      <!-- map: {"title": "正常系（JSON 列の構造を宣言した種類）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as describe
+
+        C->>T: source: sample, kind: notes_db
+        T->>T: 宣言した構造から、search_docs の項目と同じ規則でパスと型を求める
+        T-->>C: 列の説明と、JSON 列内のキーのパス・型
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`format: json` の `stats` の列が `json.schema`（宣言した構造）と、`json.fields[]` に `stats.count`（`number`）・`stats.projects`（`array`）を返却する'
+      - '`format: json` の `actions` の列の `json.fields[]` が、`actions[].issue`（`object`）・`actions[].issue.number`（`number`）を返却する'
+      - '`format: json` の `labels` の列と `type: text` の列が `json` のキーを持たない'
+      - '`format: markdown` が、列の表の後に「JSON 列内のキー」の表を持ち、`stats.count`・`stats.projects`・`actions[].issue`・`actions[].issue.number` の行と型を返却する'
+      - '`json.fields[]` の全ての `name` を、`search_docs` の `filter` の `exists` の条件がエラーにせずに受け付ける'
+      - 'JSON 列の構造を宣言していない種類の `format: markdown` が、「JSON 列内のキー」の表を持たない'
+    test: test_normal_when_json_column_schema_declared
+    refs:
+      - to: SC-6
+        item: scenarios[正常シナリオ（JSON 列内のキーで検索する）]
+        type: references
+        when: このインターフェースの入出力やフローを変えるときに、シナリオ『エージェントが調べる』の対応する流れと期待値を確認する。
   - name: 正常系（配信元の設定の行を除外した）
     summary: '行に閉じる違反で除外した行を、`warnings: full` と `source` だけの呼び出しの警告に返却し、作業中でない配信元の除外した行は既定の注意に出さない'
     setup:
@@ -616,6 +653,8 @@ tags:
   - name: action:案内
   - name: topic:スキーマ
   - name: tool:mcp
+  - name: topic:sqlite
+  - name: topic:json
 identifier: describe
 permissions: 引数なしは不要。`source` を渡すときはその配信元の `scope.read` か `scope.write` に `cwd` が当たるか、端末の設定の `sources[].direct_commit` の呼べる作業場所（`scope` か `kinds` のどれかの glob）に `cwd` が該当すること。直コミットの設定に直コミットだけを断る違反がある配信元は、呼べる作業場所からも説明を返却しない
 idempotent: true
@@ -628,6 +667,7 @@ callers:
   - SC-6#scenarios[異常シナリオ（作業範囲の外の参照を断る配信元を指す）]
   - SC-6#scenarios[正常シナリオ（instructions の調査の案内を受け取る）]
   - SC-6#scenarios[正常シナリオ（使う場面を書き換えた後に接続する）]
+  - SC-6#scenarios[正常シナリオ（JSON 列内のキーで検索する）]
   - SC-15#scenarios[正常シナリオ]
   - SC-15#scenarios[正常シナリオ（本文の直コミットを断る種類のメタデータだけを書き換える）]
 exclusivity: '読み取りだけで排他しない（`readOnlyHint: true`）'
@@ -794,6 +834,18 @@ response:
   - name: columns[].description
     type: str
     description: 列の説明文（`sqlite.columns[].description`）
+  - name: columns[].json.schema
+    type: dict
+    description: 宣言した JSON 列の構造（`sqlite.columns[].json.schema`）
+    notes: '構造を宣言した JSON 列のみ。宣言の無い列は `json` のキーを持たない。`format: json` は、宣言の中の空の値（`{}`・`[]`・空の文字列）と `null` のキーを持たない（`properties: {a: {}}` の `a` など。`json.fields[]` には `a` を含める）。`format: markdown` には出さない'
+  - name: columns[].json.fields[].name
+    type: str
+    description: '`search_docs` の `filter`・`order_by`・`group_by`・`fields` に指定できる、JSON 列内のキーのパス。並びは宣言の順。キーを持たない宣言（文字列の配列など）は、`format: json` で `fields` のキーを持たない'
+    example: actions[].issue.number
+    notes: '構造を宣言した JSON 列のみ。`format: markdown` は、列の表の後に、見出しの行「JSON 列内のキー（search_docs の項目に指定できます）」と `| 項目 | 型 |` の表で、全ての列の分をまとめて出す。宣言した列内のキーが 1 つも無い種類では、見出しの行と表を出さない'
+  - name: columns[].json.fields[].type
+    type: Literal['string', 'number', 'boolean', 'array', 'object', 'date']
+    description: 検索で値を比べるときの型。`integer` と `number` はどちらも `number` にする
   - name: direct_commit.metadata_only_kinds[]
     type: str
     description: '`direct_commit.kinds[]` のうち、配信元の設定で `body: false` を持つ（本文の直コミットを断り、メタデータだけを許可する）種類の ID'
@@ -853,7 +905,7 @@ constraints:
   - item: disk の配信元
     constraint: '端末の設定の行が `storage.type: disk` の配信元は、`refs`・`worktrees` を返さない。`worktree` を指定すると `InvalidArgumentError`'
   - item: SQLite の表の行の種類
-    constraint: '`documents[].sqlite` を持つ行の種類は、`describe(source, kind)` が `schema` の代わりに `sqlite.columns[]` を返却する。ファイルを開けない行と `limit` を超えた行は、引数なしと `source` を渡した呼び出しの警告にする（引数なしの `warnings: summary` は制約「注意の量」のとおり件数にまとめる）'
+    constraint: '`documents[].sqlite` を持つ行の種類は、`describe(source, kind)` が `schema` の代わりに `sqlite.columns[]` を返却する。`json.schema` を宣言した列は、列内のキーのパスと型を、[文書の検索](id:IF-2) の制約「JSON 列内のキー」と同じ規則で求めて添える。ファイルを開けない行と `limit` を超えた行は、引数なしと `source` を渡した呼び出しの警告にする（引数なしの `warnings: summary` は制約「注意の量」のとおり件数にまとめる）'
   - item: 除外した行
     constraint: '[起動](id:IF-15) の制約「行に閉じる違反」で除外した行は、引数なしと `source` を渡した呼び出しの警告にする（引数なしの `warnings: summary` は制約「注意の量」のとおり件数にまとめる）。除外した行の種類は `kinds[]` に含めず、`kind` で指すと `KindNotServedError` で断る'
   - item: 注意の量

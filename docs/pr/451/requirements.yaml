@@ -1,0 +1,60 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: changed
+    detail: エージェントが、JSON の列の中のキーを種類の説明で確認し、絞り込み・数値の比較・並べ替え・集計・返却する項目に指定する流れと、誤ったキーが違反になる流れを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: changed
+    detail: SQLite の表を指す行に JSON の列の構造を宣言する流れと、誤った宣言が検査で違反になる流れを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: run_only
+    detail: 構造を宣言していない配信元で、画面のサーバーが取得する文書とスキーマが変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: documents[].sqlite.columns[] に、json の列の構造を宣言する任意のキーを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:17:06.530872+00:00'
+  - page: docs/guide/配信元/guide-source-sqlite.yaml
+    new: false
+    change: json の列の構造の記載方法と、列の中のキーで検索する方法を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:38:36.796792+00:00'
+  - page: docs/pr/files.yml
+    new: false
+    change: 'PR #451 の PR ドキュメントの行を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:03:57.019691+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: MOD-451-1 の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:31:26.319029+00:00'
+  - page: src/files.yaml
+    new: false
+    change: json_columns.py の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:52:43.531643+00:00'
+  - page: tests/files.yaml
+    new: false
+    change: test_json_columns.py の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:52:43.531643+00:00'
+scope_out:
+  - item: metadata（共通のキーと列の対応）で、json の列の中のキーを指すこと
+    reason: 要望に含まれず、共通のキーは列の単位で対応付けられるため対応しない
+    plan: none
+  - item: ai-monitor の配信の設定への、occurrences・responses の構造の記載
+    reason: ai-monitor#4180 が、この対応が入った後に自身の作業 PR で記載するため対応しない
+    plan: none

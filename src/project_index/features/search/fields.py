@@ -6,7 +6,6 @@ import re
 from datetime import date, datetime
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal
-from urllib.parse import unquote
 
 from project_index.features.documents.field_paths import get_field
 from project_index.features.documents.fields import (
@@ -18,6 +17,7 @@ from project_index.features.search.types import Heading
 from project_index.shared.errors import InvalidArgumentError
 from project_index.shared.match_text import string_leaves
 from project_index.shared.narrowing import is_dict, is_list
+from project_index.shared.schema_refs import defs_ref_name
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -33,8 +33,6 @@ HEADING = re.compile(r"^\s{0,3}(?P<level>#{1,6})\s+(?P<text>.+?)\s*#*\s*$")
 FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 # 要素のスキーマを同じパスでたどる合成のキー
 COMPOSITION_KEYS = ("allOf", "anyOf", "oneOf")
-# 最上位の `$defs` の定義を指す `$ref` の接頭辞
-DEFS_REF_PREFIX = "#/$defs/"
 # 使える項目の型（値で分ける処理は match と assert_never で網羅する）
 type FieldType = Literal["string", "number", "boolean", "array", "object", "date"]
 # 行の metadata の対応付けを指定しないときの空の対応
@@ -152,17 +150,9 @@ def _defs_target(
     schema: dict[object, object], defs: Mapping[object, object], visiting: tuple[str, ...]
 ) -> tuple[str, object] | None:
     """最上位の `$defs` を指して残った `$ref` の、たどる定義の名前と中身を返却する。"""
-    ref = schema.get("$ref")
-    if not isinstance(ref, str) or not ref.startswith(DEFS_REF_PREFIX):
-        return None
-    raw = ref.removeprefix(DEFS_REF_PREFIX)
-    # `$defs` の定義の中をさらに指す JSON Pointer は、最上位の定義の名前でないのでたどらない
-    if "/" in raw:
-        return None
-    # JSON Pointer の名前として URL エンコードとエスケープを戻す
-    name = unquote(raw).replace("~1", "/").replace("~0", "~")
-    # たどっている途中の定義へ戻る参照・`$defs` に無い名前は、たどらない
-    if name in visiting or name not in defs:
+    name = defs_ref_name(schema.get("$ref"))
+    # 最上位の定義そのものを指さない参照・たどっている途中の定義へ戻る参照・`$defs` に無い名前は、たどらない
+    if name is None or name in visiting or name not in defs:
         return None
     return name, defs[name]
 

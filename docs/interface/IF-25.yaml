@@ -115,6 +115,35 @@ flows:
       - '`content` が `null`'
       - '`metadata.kindTitle` が `terms.yaml` を指す種類の行の `title`（`用語`）'
     test: test_normal_when_id_given
+  - name: 正常系（JSON 列の構造を宣言した SQLite の行）
+    summary: SQLite の行の文書のスキーマに、宣言した JSON 列の構造を含める
+    setup:
+      - name: Mock
+        description: なし
+      - name: サンプルの配信元
+        description: '[文書の検索](id:IF-2) の正常系（JSON 列内のキー）と同じ `data/notes.db` と行 `notes_db` を持つ sample'
+        notes: '`tree` と `menu` は、どちらも自分自身へ戻る同じ名前の定義 `$defs.node` を宣言に持つ'
+    flow: |-
+      <!-- map: {"title": "正常系（JSON 列の構造を宣言した SQLite の行）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /sources/{source}/docs/{path}
+
+        C->>E: GET /sources/sample/docs/data/notes.db?id=n1
+        E->>E: columns[] から、宣言した構造を含むスキーマを作る
+        E-->>C: 200 n1 の行の値とスキーマ
+      ```
+
+      <!-- /map -->
+    expected:
+      - '200 で、`value` が `n1` の列の値'
+      - '`schema.properties.stats` が、宣言した `type`・`properties` と、列の説明の `title` を持つ'
+      - '`schema.properties.labels` が、列の説明の `title` のみを持つ'
+      - '`schema` の最上位の `$defs` が `tree` と `menu` の定義を別々の名前で持ち、`schema` の中の全ての `$ref` の参照先がある'
+      - '`schema` が JSON Schema（Draft 2020-12）として正しい'
+    test: test_normal_when_json_column_schema_declared
   - name: 正常系（変換のスクリプトを指す種類）
     summary: '`converters[]` を指す種類は、スクリプトが出した Markdown を返す'
     setup:
@@ -339,6 +368,9 @@ tags:
   - name: action:読み取り
   - name: topic:本文
   - name: topic:yaml
+  - name: topic:sqlite
+  - name: topic:json
+  - name: topic:スキーマ
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
 idempotent: true
@@ -471,7 +503,7 @@ constraints:
     notes: commit の中身は変わらないため、使い回した結果は応答を変えない。`default_ref` が進んだら、進んだ後の commit で読み込み直す
     decided_by: NFR-1#requirements[負荷の高い間の文書 1 件の取得の所要時間]
   - item: SQLite の表の行
-    constraint: '`documents[].sqlite` を持つ行の文書は、`id` で引く。`ref` によらず今の `sqlite.file` の行を返却し、`value` は `columns[]` の列の値、`schema` は `columns[]` から作る JSON Schema（列ごとの `title` に `description`）にする。変換は既定の変換'
+    constraint: '`documents[].sqlite` を持つ行の文書は、`id` で引く。`ref` によらず今の `sqlite.file` の行を返却し、`value` は `columns[]` の列の値、`schema` は `columns[]` から作る JSON Schema（列ごとの `title` に `description`）にする。`json.schema` を宣言した列は、宣言した構造を含める。宣言の `$defs` の定義は、列ごとに重ならない名前で最上位の `$defs` に移し、`$ref` を移した先に合わせる。変換は既定の変換'
   - item: 項目ごとのバージョン
     constraint: '`value` の最上位のキーごとに、書き込みの照合（[文書の書き込み](id:IF-6) の `expected_version` の辞書）と同じ `value_hash` の計算で返却する。入れ子の項目のバージョンは返却しない'
   - item: ファイルの本文

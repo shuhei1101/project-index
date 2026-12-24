@@ -1,0 +1,520 @@
+# 追加したテストの Red: テストコードの commit 1fb7b934（手元の個別実行）
+
+8 件の失敗は、全て循環の判定の表記が一致しない不具合によるもの。
+
+$ uv run pytest -v tests/unit/project_index/shared/test_schema_refs.py tests/unit/project_index/features/sources/test_config_rows.py
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-sources-declare-sqlite-json-column-schema/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-sources-declare-sqlite-json-column-schema
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 36 items
+
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs PASSED [  2%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle PASSED [  5%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_relative_ref_in_defs PASSED [  8%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_in_other_file PASSED [ 11%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_in_other_file_with_same_name PASSED [ 13%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_back_to_base PASSED [ 16%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_missing PASSED [ 19%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_read PASSED [ 22%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_sibling_keywords[valid] PASSED [ 25%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_sibling_keywords[sibling_const] PASSED [ 27%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_sibling_keywords[unknown_key] PASSED [ 30%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_boolean_target PASSED [ 33%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_with_siblings PASSED [ 36%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_on_read PASSED [ 38%]
+tests/unit/project_index/shared/test_schema_refs.py::test_defs_ref_name[plain] PASSED [ 41%]
+tests/unit/project_index/shared/test_schema_refs.py::test_defs_ref_name[slash] PASSED [ 44%]
+tests/unit/project_index/shared/test_schema_refs.py::test_defs_ref_name[tilde] PASSED [ 47%]
+tests/unit/project_index/shared/test_schema_refs.py::test_defs_ref_name[japanese] PASSED [ 50%]
+tests/unit/project_index/shared/test_schema_refs.py::test_defs_ref_name[dotted] PASSED [ 52%]
+tests/unit/project_index/shared/test_schema_refs.py::test_defs_ref_name_when_not_definition[root] PASSED [ 55%]
+tests/unit/project_index/shared/test_schema_refs.py::test_defs_ref_name_when_not_definition[property] PASSED [ 58%]
+tests/unit/project_index/shared/test_schema_refs.py::test_defs_ref_name_when_not_definition[inside-definition] PASSED [ 61%]
+tests/unit/project_index/shared/test_schema_refs.py::test_defs_ref_name_when_not_definition[definition-in-file] PASSED [ 63%]
+tests/unit/project_index/shared/test_schema_refs.py::test_defs_ref_name_when_not_definition[number] PASSED [ 66%]
+tests/unit/project_index/shared/test_schema_refs.py::test_defs_ref_name_when_not_definition[none] PASSED [ 69%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_escaped[encoded] FAILED [ 72%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_escaped[mixed] FAILED [ 75%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_escaped[slash] FAILED [ 77%]
+tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_escaped[tilde] FAILED [ 80%]
+tests/unit/project_index/features/sources/test_config_rows.py::test_columns_schema PASSED [ 83%]
+tests/unit/project_index/features/sources/test_config_rows.py::test_columns_schema_when_json_schema PASSED [ 86%]
+tests/unit/project_index/features/sources/test_config_rows.py::test_columns_schema_when_same_definition_name PASSED [ 88%]
+tests/unit/project_index/features/sources/test_config_rows.py::test_columns_schema_when_escaped_name[japanese-column] FAILED [ 91%]
+tests/unit/project_index/features/sources/test_config_rows.py::test_columns_schema_when_escaped_name[space-in-column] FAILED [ 94%]
+tests/unit/project_index/features/sources/test_config_rows.py::test_columns_schema_when_escaped_name[japanese-definition] FAILED [ 97%]
+tests/unit/project_index/features/sources/test_config_rows.py::test_columns_schema_when_escaped_name[slash-in-definition] FAILED [100%]
+
+=================================== FAILURES ===================================
+_____________ test_resolve_schema_refs_when_cycle_escaped[encoded] _____________
+
+name = 'ノード', root_ref = '#/$defs/%E3%83%8E%E3%83%BC%E3%83%89'
+inner_ref = '#/$defs/%E3%83%8E%E3%83%BC%E3%83%89'
+
+    @pytest.mark.parametrize(
+        ("name", "root_ref", "inner_ref"),
+        [
+            pytest.param(
+                "ノード",
+                "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89",
+                "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89",
+                id="encoded",
+            ),
+            pytest.param("ノード", "#/$defs/ノード", "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89", id="mixed"),
+            pytest.param("a/b", "#/$defs/a~1b", "#/$defs/a~1b", id="slash"),
+            pytest.param("a~b", "#/$defs/a~0b", "#/$defs/a~0b", id="tilde"),
+        ],
+    )
+    def test_resolve_schema_refs_when_cycle_escaped(name: str, root_ref: str, inner_ref: str) -> None:
+        """URL エンコード・エスケープした参照の循環（正常系）。"""
+        # 準備
+        definition: YamlObject = {"properties": {"children": {"items": {"$ref": inner_ref}}}}
+        schema: YamlObject = {
+            "$defs": {name: definition},
+            "properties": {"root": {"$ref": root_ref}},
+        }
+        # 実行
+        result = resolve_schema_refs(schema, PurePosixPath("rule.schema.yaml"), read=lambda _: None)
+        # 検証
+>       assert dig(result, "$defs", name) == definition
+E       AssertionError: assert {'properties'...': {...}}}}}}} == {'properties'...%E3%83%89'}}}}
+E         
+E         Differing items:
+E         {'properties': {'children': {'items': {'properties': {'children': {'items': {...}}}}}}} != {'properties': {'children': {'items': {'$ref': '#/$defs/%E3%83%8E%E3%83%BC%E3%83%89'}}}}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           {
+E               'properties': {...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/shared/test_schema_refs.py:416: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.schema_refs:schema_refs.py:241 スキーマの循環する参照を解かずに残した（rule.schema.yaml・#/$defs/%E3%83%8E%E3%83%BC%E3%83%89）
+______________ test_resolve_schema_refs_when_cycle_escaped[mixed] ______________
+
+name = 'ノード', root_ref = '#/$defs/ノード'
+inner_ref = '#/$defs/%E3%83%8E%E3%83%BC%E3%83%89'
+
+    @pytest.mark.parametrize(
+        ("name", "root_ref", "inner_ref"),
+        [
+            pytest.param(
+                "ノード",
+                "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89",
+                "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89",
+                id="encoded",
+            ),
+            pytest.param("ノード", "#/$defs/ノード", "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89", id="mixed"),
+            pytest.param("a/b", "#/$defs/a~1b", "#/$defs/a~1b", id="slash"),
+            pytest.param("a~b", "#/$defs/a~0b", "#/$defs/a~0b", id="tilde"),
+        ],
+    )
+    def test_resolve_schema_refs_when_cycle_escaped(name: str, root_ref: str, inner_ref: str) -> None:
+        """URL エンコード・エスケープした参照の循環（正常系）。"""
+        # 準備
+        definition: YamlObject = {"properties": {"children": {"items": {"$ref": inner_ref}}}}
+        schema: YamlObject = {
+            "$defs": {name: definition},
+            "properties": {"root": {"$ref": root_ref}},
+        }
+        # 実行
+        result = resolve_schema_refs(schema, PurePosixPath("rule.schema.yaml"), read=lambda _: None)
+        # 検証
+>       assert dig(result, "$defs", name) == definition
+E       AssertionError: assert {'properties'...': {...}}}}}}} == {'properties'...%E3%83%89'}}}}
+E         
+E         Differing items:
+E         {'properties': {'children': {'items': {'properties': {'children': {'items': {...}}}}}}} != {'properties': {'children': {'items': {'$ref': '#/$defs/%E3%83%8E%E3%83%BC%E3%83%89'}}}}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           {
+E               'properties': {...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/shared/test_schema_refs.py:416: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.schema_refs:schema_refs.py:241 スキーマの循環する参照を解かずに残した（rule.schema.yaml・#/$defs/%E3%83%8E%E3%83%BC%E3%83%89）
+______________ test_resolve_schema_refs_when_cycle_escaped[slash] ______________
+
+name = 'a/b', root_ref = '#/$defs/a~1b', inner_ref = '#/$defs/a~1b'
+
+    @pytest.mark.parametrize(
+        ("name", "root_ref", "inner_ref"),
+        [
+            pytest.param(
+                "ノード",
+                "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89",
+                "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89",
+                id="encoded",
+            ),
+            pytest.param("ノード", "#/$defs/ノード", "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89", id="mixed"),
+            pytest.param("a/b", "#/$defs/a~1b", "#/$defs/a~1b", id="slash"),
+            pytest.param("a~b", "#/$defs/a~0b", "#/$defs/a~0b", id="tilde"),
+        ],
+    )
+    def test_resolve_schema_refs_when_cycle_escaped(name: str, root_ref: str, inner_ref: str) -> None:
+        """URL エンコード・エスケープした参照の循環（正常系）。"""
+        # 準備
+        definition: YamlObject = {"properties": {"children": {"items": {"$ref": inner_ref}}}}
+        schema: YamlObject = {
+            "$defs": {name: definition},
+            "properties": {"root": {"$ref": root_ref}},
+        }
+        # 実行
+        result = resolve_schema_refs(schema, PurePosixPath("rule.schema.yaml"), read=lambda _: None)
+        # 検証
+>       assert dig(result, "$defs", name) == definition
+E       AssertionError: assert {'properties'...': {...}}}}}}} == {'properties'...defs/a~1b'}}}}
+E         
+E         Differing items:
+E         {'properties': {'children': {'items': {'properties': {'children': {'items': {...}}}}}}} != {'properties': {'children': {'items': {'$ref': '#/$defs/a~1b'}}}}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           {
+E               'properties': {...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/shared/test_schema_refs.py:416: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.schema_refs:schema_refs.py:241 スキーマの循環する参照を解かずに残した（rule.schema.yaml・#/$defs/a~1b）
+______________ test_resolve_schema_refs_when_cycle_escaped[tilde] ______________
+
+name = 'a~b', root_ref = '#/$defs/a~0b', inner_ref = '#/$defs/a~0b'
+
+    @pytest.mark.parametrize(
+        ("name", "root_ref", "inner_ref"),
+        [
+            pytest.param(
+                "ノード",
+                "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89",
+                "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89",
+                id="encoded",
+            ),
+            pytest.param("ノード", "#/$defs/ノード", "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89", id="mixed"),
+            pytest.param("a/b", "#/$defs/a~1b", "#/$defs/a~1b", id="slash"),
+            pytest.param("a~b", "#/$defs/a~0b", "#/$defs/a~0b", id="tilde"),
+        ],
+    )
+    def test_resolve_schema_refs_when_cycle_escaped(name: str, root_ref: str, inner_ref: str) -> None:
+        """URL エンコード・エスケープした参照の循環（正常系）。"""
+        # 準備
+        definition: YamlObject = {"properties": {"children": {"items": {"$ref": inner_ref}}}}
+        schema: YamlObject = {
+            "$defs": {name: definition},
+            "properties": {"root": {"$ref": root_ref}},
+        }
+        # 実行
+        result = resolve_schema_refs(schema, PurePosixPath("rule.schema.yaml"), read=lambda _: None)
+        # 検証
+>       assert dig(result, "$defs", name) == definition
+E       AssertionError: assert {'properties'...': {...}}}}}}} == {'properties'...defs/a~0b'}}}}
+E         
+E         Differing items:
+E         {'properties': {'children': {'items': {'properties': {'children': {'items': {...}}}}}}} != {'properties': {'children': {'items': {'$ref': '#/$defs/a~0b'}}}}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           {
+E               'properties': {...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/shared/test_schema_refs.py:416: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.schema_refs:schema_refs.py:241 スキーマの循環する参照を解かずに残した（rule.schema.yaml・#/$defs/a~0b）
+____________ test_columns_schema_when_escaped_name[japanese-column] ____________
+
+column = '木', name = 'node', ref = '#/$defs/node', shown = '木.children[].name'
+hidden = '木.children[].children[].name'
+
+    @pytest.mark.parametrize(
+        ("column", "name", "ref", "shown", "hidden"),
+        [
+            pytest.param(
+                "木",
+                "node",
+                "#/$defs/node",
+                "木.children[].name",
+                "木.children[].children[].name",
+                id="japanese-column",
+            ),
+            pytest.param(
+                "my col",
+                "node",
+                "#/$defs/node",
+                "my col.children[].name",
+                "my col.children[].children[].name",
+                id="space-in-column",
+            ),
+            pytest.param(
+                "tree",
+                "ノード",
+                "#/$defs/ノード",
+                "tree.children[].name",
+                "tree.children[].children[].name",
+                id="japanese-definition",
+            ),
+            pytest.param(
+                "tree",
+                "a/b",
+                "#/$defs/a~1b",
+                "tree.children[].name",
+                "tree.children[].children[].name",
+                id="slash-in-definition",
+            ),
+        ],
+    )
+    def test_columns_schema_when_escaped_name(
+        column: str, name: str, ref: str, shown: str, hidden: str
+    ) -> None:
+        """URL エンコード・エスケープの対象の文字を含む、列名と定義の名前（正常系）。"""
+        # 準備
+        declaration: YamlObject = {
+            "$ref": ref,
+            "$defs": {
+                name: {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "children": {"type": "array", "items": {"$ref": ref}},
+                    },
+                }
+            },
+        }
+        table = _json_table(**{column: declaration})
+        # 実行
+        fields = known_fields([columns_schema(table)])
+        # 検証
+        assert shown in fields
+>       assert hidden not in fields
+E       AssertionError: assert '木.children[].children[].name' not in {'id': 'string', 'kind': 'string', 'created': 'date', 'updated': 'date', ...}
+
+tests/unit/project_index/features/sources/test_config_rows.py:193: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.schema_refs:schema_refs.py:241 スキーマの循環する参照を解かずに残した（t・#/$defs/0.%E6%9C%A8.node）
+____________ test_columns_schema_when_escaped_name[space-in-column] ____________
+
+column = 'my col', name = 'node', ref = '#/$defs/node'
+shown = 'my col.children[].name', hidden = 'my col.children[].children[].name'
+
+    @pytest.mark.parametrize(
+        ("column", "name", "ref", "shown", "hidden"),
+        [
+            pytest.param(
+                "木",
+                "node",
+                "#/$defs/node",
+                "木.children[].name",
+                "木.children[].children[].name",
+                id="japanese-column",
+            ),
+            pytest.param(
+                "my col",
+                "node",
+                "#/$defs/node",
+                "my col.children[].name",
+                "my col.children[].children[].name",
+                id="space-in-column",
+            ),
+            pytest.param(
+                "tree",
+                "ノード",
+                "#/$defs/ノード",
+                "tree.children[].name",
+                "tree.children[].children[].name",
+                id="japanese-definition",
+            ),
+            pytest.param(
+                "tree",
+                "a/b",
+                "#/$defs/a~1b",
+                "tree.children[].name",
+                "tree.children[].children[].name",
+                id="slash-in-definition",
+            ),
+        ],
+    )
+    def test_columns_schema_when_escaped_name(
+        column: str, name: str, ref: str, shown: str, hidden: str
+    ) -> None:
+        """URL エンコード・エスケープの対象の文字を含む、列名と定義の名前（正常系）。"""
+        # 準備
+        declaration: YamlObject = {
+            "$ref": ref,
+            "$defs": {
+                name: {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "children": {"type": "array", "items": {"$ref": ref}},
+                    },
+                }
+            },
+        }
+        table = _json_table(**{column: declaration})
+        # 実行
+        fields = known_fields([columns_schema(table)])
+        # 検証
+        assert shown in fields
+>       assert hidden not in fields
+E       AssertionError: assert 'my col.children[].children[].name' not in {'id': 'string', 'kind': 'string', 'created': 'date', 'updated': 'date', ...}
+
+tests/unit/project_index/features/sources/test_config_rows.py:193: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.schema_refs:schema_refs.py:241 スキーマの循環する参照を解かずに残した（t・#/$defs/0.my%20col.node）
+__________ test_columns_schema_when_escaped_name[japanese-definition] __________
+
+column = 'tree', name = 'ノード', ref = '#/$defs/ノード'
+shown = 'tree.children[].name', hidden = 'tree.children[].children[].name'
+
+    @pytest.mark.parametrize(
+        ("column", "name", "ref", "shown", "hidden"),
+        [
+            pytest.param(
+                "木",
+                "node",
+                "#/$defs/node",
+                "木.children[].name",
+                "木.children[].children[].name",
+                id="japanese-column",
+            ),
+            pytest.param(
+                "my col",
+                "node",
+                "#/$defs/node",
+                "my col.children[].name",
+                "my col.children[].children[].name",
+                id="space-in-column",
+            ),
+            pytest.param(
+                "tree",
+                "ノード",
+                "#/$defs/ノード",
+                "tree.children[].name",
+                "tree.children[].children[].name",
+                id="japanese-definition",
+            ),
+            pytest.param(
+                "tree",
+                "a/b",
+                "#/$defs/a~1b",
+                "tree.children[].name",
+                "tree.children[].children[].name",
+                id="slash-in-definition",
+            ),
+        ],
+    )
+    def test_columns_schema_when_escaped_name(
+        column: str, name: str, ref: str, shown: str, hidden: str
+    ) -> None:
+        """URL エンコード・エスケープの対象の文字を含む、列名と定義の名前（正常系）。"""
+        # 準備
+        declaration: YamlObject = {
+            "$ref": ref,
+            "$defs": {
+                name: {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "children": {"type": "array", "items": {"$ref": ref}},
+                    },
+                }
+            },
+        }
+        table = _json_table(**{column: declaration})
+        # 実行
+        fields = known_fields([columns_schema(table)])
+        # 検証
+        assert shown in fields
+>       assert hidden not in fields
+E       AssertionError: assert 'tree.children[].children[].name' not in {'id': 'string', 'kind': 'string', 'created': 'date', 'updated': 'date', ...}
+
+tests/unit/project_index/features/sources/test_config_rows.py:193: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.schema_refs:schema_refs.py:241 スキーマの循環する参照を解かずに残した（t・#/$defs/0.tree.%E3%83%8E%E3%83%BC%E3%83%89）
+__________ test_columns_schema_when_escaped_name[slash-in-definition] __________
+
+column = 'tree', name = 'a/b', ref = '#/$defs/a~1b'
+shown = 'tree.children[].name', hidden = 'tree.children[].children[].name'
+
+    @pytest.mark.parametrize(
+        ("column", "name", "ref", "shown", "hidden"),
+        [
+            pytest.param(
+                "木",
+                "node",
+                "#/$defs/node",
+                "木.children[].name",
+                "木.children[].children[].name",
+                id="japanese-column",
+            ),
+            pytest.param(
+                "my col",
+                "node",
+                "#/$defs/node",
+                "my col.children[].name",
+                "my col.children[].children[].name",
+                id="space-in-column",
+            ),
+            pytest.param(
+                "tree",
+                "ノード",
+                "#/$defs/ノード",
+                "tree.children[].name",
+                "tree.children[].children[].name",
+                id="japanese-definition",
+            ),
+            pytest.param(
+                "tree",
+                "a/b",
+                "#/$defs/a~1b",
+                "tree.children[].name",
+                "tree.children[].children[].name",
+                id="slash-in-definition",
+            ),
+        ],
+    )
+    def test_columns_schema_when_escaped_name(
+        column: str, name: str, ref: str, shown: str, hidden: str
+    ) -> None:
+        """URL エンコード・エスケープの対象の文字を含む、列名と定義の名前（正常系）。"""
+        # 準備
+        declaration: YamlObject = {
+            "$ref": ref,
+            "$defs": {
+                name: {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "children": {"type": "array", "items": {"$ref": ref}},
+                    },
+                }
+            },
+        }
+        table = _json_table(**{column: declaration})
+        # 実行
+        fields = known_fields([columns_schema(table)])
+        # 検証
+        assert shown in fields
+>       assert hidden not in fields
+E       AssertionError: assert 'tree.children[].children[].name' not in {'id': 'string', 'kind': 'string', 'created': 'date', 'updated': 'date', ...}
+
+tests/unit/project_index/features/sources/test_config_rows.py:193: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.schema_refs:schema_refs.py:241 スキーマの循環する参照を解かずに残した（t・#/$defs/0.tree.a~1b）
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_escaped[encoded]
+FAILED tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_escaped[mixed]
+FAILED tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_escaped[slash]
+FAILED tests/unit/project_index/shared/test_schema_refs.py::test_resolve_schema_refs_when_cycle_escaped[tilde]
+FAILED tests/unit/project_index/features/sources/test_config_rows.py::test_columns_schema_when_escaped_name[japanese-column]
+FAILED tests/unit/project_index/features/sources/test_config_rows.py::test_columns_schema_when_escaped_name[space-in-column]
+FAILED tests/unit/project_index/features/sources/test_config_rows.py::test_columns_schema_when_escaped_name[japanese-definition]
+FAILED tests/unit/project_index/features/sources/test_config_rows.py::test_columns_schema_when_escaped_name[slash-in-definition]
+========================= 8 failed, 28 passed in 0.18s =========================

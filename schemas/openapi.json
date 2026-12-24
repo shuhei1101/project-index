@@ -3333,6 +3333,19 @@
         "title": "InvalidArgumentErrorProblem",
         "type": "object"
       },
+      "JsonColumn": {
+        "description": "`documents[].sqlite.columns[].json` の値。",
+        "properties": {
+          "schema": {
+            "$ref": "#/components/schemas/YamlObject"
+          }
+        },
+        "required": [
+          "schema"
+        ],
+        "title": "JsonColumn",
+        "type": "object"
+      },
       "JsonValue": {},
       "KindNotServedErrorProblem": {
         "additionalProperties": false,
@@ -6309,6 +6322,17 @@
           "description": {
             "title": "Description",
             "type": "string"
+          },
+          "json": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JsonColumn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "required": [

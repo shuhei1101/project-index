@@ -16,10 +16,13 @@ import pytest
 from project_index.shared.narrowing import as_yaml_list, as_yaml_object
 from tests.conftest import contents, dig, objects, strings
 from tests.integration.server.conftest import (
+    JSON_COLUMNS,
     PARSE_STORE,
     SAMPLE_SCHEMA,
     DirectCommitSource,
     SourceSpec,
+    json_columns_row,
+    json_notes_files,
     loaded_counts,
     loaded_logs,
     lock_parse_store,
@@ -27,6 +30,7 @@ from tests.integration.server.conftest import (
     read_parse_store,
     sqlite_files,
     wait_for,
+    write_json_notes_db,
     write_notes_db,
 )
 
@@ -2960,3 +2964,118 @@ def test_normal_when_parse_result_save_deferred(
     counts = loaded_counts(caplog, source="sample", path=str(worktree))
     assert counts.rows == 1
     assert counts.parsed == 0
+
+
+def test_normal_when_json_column_keys(
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
+    """構造を宣言した JSON 列内のキーで、絞り込み・数値の比較・並べ替え・集計・項目の指定をする（正常系）。"""
+    # 準備
+    source = make_source(
+        "sample", json_notes_files(json_columns_row("notes_db", *JSON_COLUMNS.values()))
+    )
+    write_json_notes_db(source.folder)
+    env = make_server(source)
+    base = {"cwd": str(source.folder), "format": "json"}
+    # 実行
+    counted = env.call(
+        "search_docs", **base, filter={"field": "stats.count", "op": "gte", "values": ["10"]}
+    )
+    by_project = env.call(
+        "search_docs", **base, filter={"field": "stats.projects", "op": "eq", "values": ["talk"]}
+    )
+    by_issue = env.call(
+        "search_docs", **base, filter={"field": "actions[].issue.number", "op": "exists"}
+    )
+    ordered = env.call(
+        "search_docs",
+        **base,
+        filter=NOTES_DB_KIND,
+        order_by=[{"field": "stats.count", "direction": "desc"}],
+        fields=["stats.count"],
+    )
+    grouped = env.call(
+        "search_docs", **base, filter=NOTES_DB_KIND, group_by="stats.projects", view="count"
+    )
+    by_tree = env.call(
+        "search_docs",
+        **base,
+        filter={"field": "tree.children[].name", "op": "eq", "values": ["leaf"]},
+    )
+    by_menu = env.call(
+        "search_docs",
+        **base,
+        filter={"field": "menu.children[].label", "op": "eq", "values": ["sub"]},
+    )
+    by_label = env.call(
+        "search_docs", **base, filter={"field": "labels", "op": "eq", "values": ["draft"]}
+    )
+    # 検証
+    assert not counted.is_error
+    assert [dig(item, "id") for item in objects(counted.data["items"])] == ["n2"]
+    assert counted.data.get("notes", []) == []
+    assert [dig(item, "id") for item in objects(by_project.data["items"])] == ["n2"]
+    assert [dig(item, "id") for item in objects(by_issue.data["items"])] == ["n1"]
+    assert [
+        (dig(item, "id"), dig(item, "values", "stats.count"))
+        for item in objects(ordered.data["items"])
+    ] == [("n3", "many"), ("n2", 10), ("n1", 9)]
+    assert grouped.data["groups"] == [
+        {"value": "game", "count": 2},
+        {"value": "talk", "count": 1},
+        {"value": "（なし）", "count": 1},
+    ]
+    assert [dig(item, "id") for item in objects(by_tree.data["items"])] == ["n1"]
+    assert [dig(item, "id") for item in objects(by_menu.data["items"])] == ["n1"]
+    assert [dig(item, "id") for item in objects(by_label.data["items"])] == ["n1"]
+
+
+@pytest.mark.parametrize(
+    ("arguments", "path", "field"),
+    [
+        pytest.param(
+            {"filter": {"field": "stats.cnt", "op": "exists"}},
+            "filter.field",
+            "stats.cnt",
+            id="filter",
+        ),
+        pytest.param(
+            {"order_by": [{"field": "stats.cnt"}]}, "order_by[0].field", "stats.cnt", id="order-by"
+        ),
+        pytest.param({"group_by": "stats.cnt"}, "group_by", "stats.cnt", id="group-by"),
+        pytest.param(
+            {"filter": {"field": "labels.name", "op": "exists"}},
+            "filter.field",
+            "labels.name",
+            id="undeclared-column",
+        ),
+        pytest.param(
+            {"filter": {"field": "tree.label", "op": "exists"}},
+            "filter.field",
+            "tree.label",
+            id="other-column",
+        ),
+    ],
+)
+def test_error_when_json_column_key_undeclared(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    arguments: YamlObject,
+    path: str,
+    field: str,
+) -> None:
+    """JSON 列の宣言に無いキーと、構造を宣言していない列内のキーを、知らない項目として断る（異常系）。"""
+    # 準備
+    source = make_source(
+        "sample", json_notes_files(json_columns_row("notes_db", *JSON_COLUMNS.values()))
+    )
+    write_json_notes_db(source.folder)
+    env = make_server(source)
+    # 実行
+    result = env.call("search_docs", cwd=str(source.folder), **arguments)
+    # 検証
+    assert result.is_error
+    assert "InvalidArgumentError" in result.text
+    assert path in result.text
+    assert f"知らない項目です（{field}）" in result.text
+    assert "describe(source, kind)" in result.text

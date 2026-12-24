@@ -22,6 +22,7 @@ from project_index.features.settings.types import (
     SourceStatus,
     TerminalConfig,
 )
+from project_index.features.sources.config_rows import columns_schema
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.sources.types import (
     DirectCommitConfig,
@@ -201,6 +202,10 @@ def make_served_source(
             "schemas": {},
         }
         values.update(overrides)
+        # SQLite の表の行のスキーマは、配信元の組み立てと同じく列の説明から作る
+        config = cast("SourceConfig", values["config"])
+        rows = {row.id: columns_schema(row) for row in config.documents if row.sqlite is not None}
+        values["schemas"] = {**rows, **cast("dict[str, YamlObject]", values["schemas"])}
         return cast("Callable[..., ServedSource]", ServedSource)(**values)
 
     return _make

@@ -762,3 +762,88 @@ def test_normal_when_sqlite_kind(
     warnings = strings(listed.data["warnings"])
     assert any(w.startswith("sample: missing_db: ") and "data/missing.db" in w for w in warnings)
     assert any(w.startswith("sample: notes_db: ") and "1 行" in w for w in warnings)
+
+
+PLAIN_DB_ROW = (
+    "  - id: plain_db\n"
+    "    sqlite:\n"
+    "      file: data/plain.db\n"
+    "      table: notes\n"
+    "      columns:\n"
+    "        - {name: id, description: ID}\n"
+    "        - {name: labels, type: json, description: ラベル}\n"
+)
+
+
+def test_normal_when_json_column_schema_declared(
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
+    """JSON 列の構造を宣言した種類で、宣言した構造と、`search_docs` に指定できる列内のキーのパスと型を返却する（正常系）。"""
+    from tests.integration.server.conftest import (
+        JSON_COLUMNS,
+        json_columns_row,
+        json_notes_files,
+        write_json_notes_db,
+    )
+
+    # 準備
+    row = json_columns_row(
+        "notes_db", JSON_COLUMNS["stats"], JSON_COLUMNS["actions"], JSON_COLUMNS["labels"]
+    )
+    source = make_source("sample", json_notes_files(row + PLAIN_DB_ROW))
+    write_json_notes_db(source.folder)
+    env = make_server(source)
+    cwd = str(source.folder)
+    # 実行
+    markdown = env.call("describe", cwd=cwd, source="sample", kind="notes_db")
+    result = env.call("describe", cwd=cwd, source="sample", kind="notes_db", format="json")
+    plain = env.call("describe", cwd=cwd, source="sample", kind="plain_db")
+    searched = env.call(
+        "search_docs",
+        cwd=cwd,
+        filter={
+            "or": [
+                {"field": "stats.count", "op": "exists"},
+                {"field": "stats.projects", "op": "exists"},
+                {"field": "actions[].issue", "op": "exists"},
+                {"field": "actions[].issue.number", "op": "exists"},
+            ]
+        },
+        format="json",
+    )
+    # 検証
+    columns = {str(column["name"]): column for column in objects(result.data["columns"])}
+    assert columns["stats"]["json"] == {
+        "schema": {
+            "type": "object",
+            "properties": {
+                "count": {"type": "integer"},
+                "projects": {"type": "array", "items": {"type": "string"}},
+            },
+        },
+        "fields": [
+            {"name": "stats.count", "type": "number"},
+            {"name": "stats.projects", "type": "array"},
+        ],
+    }
+    assert dig(columns["actions"], "json", "fields") == [
+        {"name": "actions[].issue", "type": "object"},
+        {"name": "actions[].issue.number", "type": "number"},
+    ]
+    assert "json" not in columns["labels"]
+    assert "json" not in columns["id"]
+    assert (
+        "| labels | json | ラベル |\n"
+        "\n"
+        "JSON 列内のキー（search_docs の項目に指定できます）\n"
+        "\n"
+        "| 項目 | 型 |\n"
+        "| --- | --- |\n"
+        "| stats.count | number |\n"
+        "| stats.projects | array |\n"
+        "| actions[].issue | object |\n"
+        "| actions[].issue.number | number |\n"
+    ) in markdown.text
+    assert not searched.is_error
+    assert "| labels | json | ラベル |" in plain.text
+    assert "JSON 列内のキー" not in plain.text

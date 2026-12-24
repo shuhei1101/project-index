@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import dataclasses
+import sqlite3
 import sys
+from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, cast
@@ -36,6 +38,7 @@ from project_index.features.write.locks import RepositoryLocks, SourceLocks
 from project_index.features.write.operations import (
     CreateOp,
     Operation,
+    ReplaceTextOp,
     UpdateOp,
 )
 from project_index.features.write.service import delete_docs, write_docs
@@ -58,6 +61,7 @@ from project_index.shared.errors import (
     VersionMismatchError,
 )
 from project_index.shared.hashing import content_hash, value_hash
+from tests.conftest import load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -744,10 +748,11 @@ def _source_config_env(
     run_git: Callable[..., str],
     *,
     write_api_config: bool = True,
+    content: str = SOURCE_CONFIG_TEXT,
 ) -> CommitEnv:
     """project-index.yaml をコミットし、配信元の設定の直コミットを許可した配信元にする。"""
     commit_env = make_commit_env(write_api_kinds=["rules"])
-    (commit_env.develop / "project-index.yaml").write_text(SOURCE_CONFIG_TEXT, encoding="utf-8")
+    (commit_env.develop / "project-index.yaml").write_text(content, encoding="utf-8")
     run_git(commit_env.develop, "add", "project-index.yaml")
     run_git(commit_env.develop, "commit", "-m", "配信元の設定を追加する")
     run_git(commit_env.develop, "push", "origin", "data")
@@ -990,3 +995,85 @@ def test_finish_commit_documents_when_conflict(
     assert held == [True]
     assert result.conflict is not None
     assert result.conflict.branch is not None
+
+
+STATS_DB_ROW = (
+    "  - id: notes_db\n"
+    "    sqlite:\n"
+    "      file: data/notes.db\n"
+    "      table: notes\n"
+    "      columns:\n"
+    "        - {name: id, description: ID}\n"
+    "        - {name: stats, type: json, description: 統計}\n"
+)
+
+
+STATS_DB_CONFIG_TEXT = SOURCE_CONFIG_TEXT.replace("generators:\n", f"{STATS_DB_ROW}generators:\n")
+
+
+STATS_SCHEMA_CONFIG_TEXT = STATS_DB_CONFIG_TEXT.replace(
+    "type: json, description: 統計}",
+    "type: json, description: 統計,"
+    " json: {schema: {type: object, properties: {count: {type: integer}}}}}",
+)
+
+
+@pytest.mark.parametrize(
+    "current",
+    [
+        pytest.param(SOURCE_CONFIG_TEXT, id="row-added"),
+        pytest.param(STATS_DB_CONFIG_TEXT, id="json-schema-added"),
+    ],
+)
+def test_commit_documents_when_source_config_adds_sqlite_row(
+    make_commit_env: Callable[..., CommitEnv],
+    make_registry: Callable[..., SourceRegistry],
+    make_served_source: Callable[..., ServedSource],
+    run_git: Callable[..., str],
+    current: str,
+) -> None:
+    """同じ要求で変えた SQLite 行のスキーマを使用する（正常系）。"""
+    # 準備
+    commit_env = _source_config_env(make_commit_env, make_registry, run_git, content=current)
+    env = commit_env.env
+    database = env.clone / "data" / "notes.db"
+    database.parent.mkdir()
+    with closing(sqlite3.connect(database)) as connection:
+        connection.execute("CREATE TABLE notes (id TEXT, stats TEXT)")
+        connection.execute("""INSERT INTO notes VALUES ('n1', '{"count": 3}')""")
+        connection.commit()
+    # 配信中の行を、今の project-index.yaml の SQLite の行と一致させる
+    served = SourceConfig.model_validate(load_yaml(current))
+    rows = [row for row in served.documents if row.sqlite is not None]
+    config = env.source.config.model_copy(
+        update={"documents": [*env.source.config.documents, *rows]}
+    )
+    values = {item.name: getattr(env.source, item.name) for item in dataclasses.fields(env.source)}
+    env.source = make_served_source(**{**values, "config": config})
+    env.registry = make_registry(env.source)
+    operation = ReplaceTextOp.model_validate(
+        {
+            "op": "replace_text",
+            "old": "文書 1",
+            "new": "規約 1",
+            "filter": {
+                "and": [
+                    {"field": "kind", "op": "eq", "values": ["rules"]},
+                    {"field": "stats.count", "op": "not_exists"},
+                ]
+            },
+        }
+    )
+    reloaded: list[bool] = []
+    # 実行
+    result = _commit_documents(
+        commit_env,
+        reload_sources=lambda: reloaded.append(True),
+        writes=[operation],
+        source_config=_source_config(STATS_SCHEMA_CONFIG_TEXT, content_hash(current)),
+    )
+    # 検証
+    assert result.applied is True
+    assert reloaded == [True]
+    changed = run_git(commit_env.bare, "diff", "--name-only", "data~1", "data").split()
+    assert changed == ["docs/rule/doc-1.yaml", "project-index.yaml"]

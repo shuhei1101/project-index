@@ -292,6 +292,15 @@ properties:
                     enum: [text, integer, real, json]
                   description:
                     type: string
+                  json:
+                    description: type が json の列の設定
+                    type: object
+                    additionalProperties: false
+                    required: [schema]
+                    properties:
+                      schema:
+                        description: 列の値の構造を宣言する JSON Schema。宣言したキーは search_docs の項目に指定できる。$ref は宣言の $defs にある定義のみを指せる
+                        type: object
   validators:
     $ref: "#/$defs/validators"
   converters:

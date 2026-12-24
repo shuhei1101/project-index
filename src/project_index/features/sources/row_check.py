@@ -14,6 +14,7 @@ from project_index.features.sources.config_rows import (
     outside_root,
     sqlite_row_violations,
 )
+from project_index.features.sources.json_columns import outside_refs
 from project_index.features.sources.schema_ref import (
     SchemaRef,
     SchemaRefError,
@@ -22,7 +23,7 @@ from project_index.features.sources.temporary import temporary_violation
 from project_index.integrations.git import GitError
 from project_index.shared.errors import Violation
 from project_index.shared.hashing import typed_hash
-from project_index.shared.narrowing import as_yaml_object
+from project_index.shared.narrowing import as_yaml_list, as_yaml_object
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
@@ -80,9 +81,13 @@ def row_violations(
 ) -> list[Violation]:
     """文書の行 1 つ分の違反を返す。"""
     violations = document_row_violations(index, row, ids)
-    # SQLite の表の行: スキーマのファイルを持たないので、ファイルのパスだけを確かめる
+    # SQLite の表の行: スキーマのファイルを持たないので、ファイルのパスと JSON 列の宣言だけを確かめる
     if "sqlite" in row:
-        return [*violations, *sqlite_row_violations(index, row)]
+        return [
+            *violations,
+            *sqlite_row_violations(index, row),
+            *_json_column_violations(index, row),
+        ]
     # 文書の行 1 つ分のスキーマの確かめを 1 件にする（配信元の一覧が休ませる単位）
     with unit():
         try:
@@ -100,6 +105,35 @@ def row_violations(
             *_search_exclude_violations(read_text, read_ref, index, row, exclusion_check),
         ]
     return list(violations)
+
+
+def _json_column_violations(index: int, row: YamlObject) -> list[Violation]:
+    """SQLite の表の行の、JSON 列の構造の誤った宣言を違反にする。"""
+    violations: list[Violation] = []
+    columns = as_yaml_list(as_yaml_object(row["sqlite"]).get("columns"))
+    for position, item in enumerate(columns):
+        column = as_yaml_object(item)
+        if "json" not in column:
+            continue
+        key_path = f"documents[{index}].sqlite.columns[{position}].json"
+        # json 以外の型（省略は text）の列は、宣言の中を確かめずに違反にする
+        if column.get("type") != "json":
+            violations.append(Violation(path=key_path, rule="type が json の列だけに記載できます"))
+            continue
+        schema = as_yaml_object(as_yaml_object(column["json"]).get("schema"))
+        violations.extend(_declaration_violations(f"{key_path}.schema", schema))
+    return violations
+
+
+def _declaration_violations(key_path: str, schema: YamlObject) -> list[Violation]:
+    """宣言が JSON Schema として正しく、`$ref` が宣言内の定義だけを指すかを確かめる。"""
+    found = _check_schema(key_path, schema, typed_hash(schema))
+    if found is not None:
+        return [found]
+    return [
+        Violation(path=key_path, rule=f"$ref は宣言の $defs にある定義だけを指せます: {ref}")
+        for ref in outside_refs(schema)
+    ]
 
 
 def _search_exclude_violations(

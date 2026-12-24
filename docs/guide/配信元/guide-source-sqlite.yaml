@@ -5,7 +5,7 @@ description: アプリが SQLite に持つ表かビューの行を、読み取�
 status: current
 visibility: public
 rev: 1
-last_reviewed: '2026-12-23'
+last_reviewed: '2026-12-24'
 lead: アプリが SQLite に保存した表かビューの行を、読み取り専用の文書として検索できるようにします。
 mechanism:
   diagram: |-
@@ -83,6 +83,50 @@ tips:
       配列を JSON で保存した列には、`type: json` を記載してください。
       行に `alias_type: term` を追加すると、行の名前を用語として照合できます。
       キーの一覧は [設定: 索引のサーバー](id:CFG-1) を参照してください。
+  - title: JSON 列内のキーで検索する
+    body: |-
+      JSON のオブジェクトや、オブジェクトの配列を保存した列は、`json.schema` に構造を記載すると、列内のキーを検索の条件・並べ替え・集計・返却する項目に指定できます。
+      構造は JSON Schema で記載してください。
+
+      ```yaml
+      columns:
+        - {name: id, description: ゲーム実況 ID}
+        - name: stats
+          type: json
+          description: 視聴の集計
+          json:
+            schema:
+              type: object
+              properties:
+                views: {type: integer}
+                platforms: {type: array, items: {type: string}}
+        - name: clips
+          type: json
+          description: 切り抜き
+          json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  title: {type: string}
+      ```
+
+      キーは、列名から始まるパスで指定します。
+
+      | 列内のキー | 指定するパス |
+      | --- | --- |
+      | オブジェクトのキー | `stats.views` |
+      | 配列の要素のキー | `clips[].title` |
+
+      `integer`・`number` と記載したキーは、数値として比較・並べ替えをします。
+      指定できるパスと型は、種類の説明で確認できます。
+
+      ```text
+      project-index で、種類 game_commentary の説明を表示してください
+      ```
+
+      構造に記載できる内容は [設定: 索引のサーバー](id:CFG-1) の補足「JSON 列の構造」を参照してください。
   - title: データの変更が反映される時点
     body: |-
       アプリが行を書き換えると、次の検索から新しい内容が返却されます。
@@ -92,6 +136,10 @@ tips:
 troubleshooting:
   - problem: ファイル・表・列の違反が表示される
     solution: ファイルの場所か、表・列の名前に誤りがある。Git の配信元ではクローン本体のファイルを参照するため、クローン本体にファイルがあることも確認する
+  - problem: JSON 列内のキーを指定すると「知らない項目です」と表示される
+    solution: 列の構造が記載されていないか、記載した構造にそのキーが無い。`json.schema` に記載し、`reload` の後に再度検索する
+  - problem: '`json.schema` の違反が表示され、行が配信されない'
+    solution: '`type: json` でない列に記載しているか、JSON Schema に誤りがある。`$ref` は、同じ `json.schema` の `$defs` にある定義のみを指定できる'
   - problem: 行の一部が検索結果に無い
     solution: '`limit`（既定は 1000 行）を超えている。`where` で行を絞るか、`limit` を大きくする'
   - problem: 書き込みが `ReadOnlyKindError` で拒否される
@@ -107,3 +155,6 @@ tags:
   - name: topic:エイリアス
   - name: action:配信
   - name: action:読み取り
+  - name: topic:json
+  - name: topic:スキーマ
+  - name: action:検索

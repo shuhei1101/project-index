@@ -249,6 +249,12 @@ functions:
         condition: '`direct_commit.config: true`・`write_api_config: true` の配信元で、`nav` を変えた `source_config` と n1 の `update`'
         mock: なし（一時フォルダの git）。`reload_sources` は呼ばれたことを記録する偽物
         expected: リモートのコミットが 1 つ増え、変更が `project-index.yaml`・n1 だけ。`source_config.reloaded` が `True` で、`reload_sources` が 1 回呼ばれる
+      - name: test_commit_documents_when_source_config_adds_sqlite_row
+        case: 正常
+        summary: 同じ要求で変えた SQLite 行のスキーマを使用する
+        condition: '`parametrize` で、JSON 列 `stats` の構造を宣言した SQLite の行 `notes_db` を追加する `source_config` と、配信中の `notes_db` の `stats` に `json.schema` を追加する `source_config` を並べ、どちらも `filter` が「`kind` が `rules` で、`stats.count` を持たない」の `replace_text` を同時に受ける'
+        mock: なし（一時フォルダの git と SQLite のファイル）。`reload_sources` は呼ばれたことを記録する偽物
+        expected: 知らない項目・無い種類のエラーにならず、1 つのコミットに `project-index.yaml` と、`replace_text` に該当した `rules` の文書が入る
       - name: test_commit_documents_when_source_config_not_permitted
         case: 異常
         summary: 配信元の設定の許可が無ければ取得の前に断る
