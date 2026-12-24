@@ -168,19 +168,40 @@ functions:
         description: '`sqlite` を持つ行'
     returns:
       type: YamlObject
-      description: '`type: object` で、列ごとに `title`（`description`）と型（`text` は `string`、`integer`、`real` は `number`、`json` は型を持たない）を持つ `properties`'
+      description: '`type: object` で、列ごとに `title`（`description`）と型（`text` は `string`、`integer`、`real` は `number`、構造を宣言していない `json` は型を持たない）を持つ `properties`。宣言した `json` の列は、`$ref` を解いた宣言に `title`（`description`）を重ねたもの。宣言が `$defs` を持てば、列ごとに重ならない名前の定義を最上位の `$defs` に持つ'
+    process: |-
+      1. 列ごとに、`title` に `description` を入れたスキーマを作る。`text`・`integer`・`real` の列は型を加える
+      2. `json_options` を持つ列は、[定義の移動](id:MOD-451-1#functions[hoist_definitions]) に接頭辞 `{列の番号}.{列名}` と宣言を指定し、返却された宣言に手順 1 の `title` を重ねたものをその列のスキーマにし、定義を最上位の `$defs` に集める
+      3. 集めた定義が無ければ、`properties` だけのスキーマを返却する
+      4. 定義があれば、全体のスキーマを [スキーマの参照の解決](id:MOD-352-3#functions[resolve_schema_refs]) で解いて返却する。`read` は常に `None` を返却する関数にし、ファイルを読まない
+    description: 定義を最上位へ移してから参照を解く。宣言のまま解くと、宣言の最上位の `$ref` が循環する場合に、YAML の文書の種類より 1 段深いキーまで項目になる。循環する宣言は解くたびに警告のログが出るため、配信元の組み立て（`_row_schemas`）で 1 回のみ呼び、文書のストアは組み立てた結果を返却する。
     unit_tests:
       - name: test_columns_schema
         case: 正常
         summary: 列の並びと型と説明を写す
         condition: '`id`（text）・`count`（integer）・`tags`（json）の 3 列'
         mock: なし
-        expected: '`properties` が 3 列の順で、`id` が `string`・`count` が `integer`・`tags` は `type` を持たず、各 `title` が列の説明'
+        expected: '`properties` が 3 列の順で、`id` が `string`・`count` が `integer`・`tags` は `type` を持たず、各 `title` が列の説明。`$defs` を持たない'
+      - name: test_columns_schema_when_json_schema
+        case: 正常
+        summary: 宣言した構造を列のスキーマに含める
+        condition: '`stats`（json）の宣言が `{type: object, title: 宣言の題名, properties: {count: {type: integer}}}`、`actions`（json）の宣言が `items` から循環しない定義 `$defs.action` を指す、`labels`（json）は宣言なし'
+        mock: なし
+        expected: '`stats` が宣言の `type`・`properties` と、列の説明の `title` を持つ。`actions.items` が定義の中身で `$ref` を持たない。`labels` は `title` のみ'
+      - name: test_columns_schema_when_same_definition_name
+        case: 正常
+        summary: 列ごとの同じ名前の循環する定義
+        condition: '`tree` と `menu`（どちらも json）が、中身の異なる同じ名前の定義 `$defs.node` を持ち、宣言の最上位の `$ref` で指す。`node` は自分自身の配列 `children` を持つ'
+        mock: なし
+        expected: 最上位の `$defs` が `0.tree.node`・`1.menu.node` を持ち、全ての `$ref` の参照先がある。`known_fields` の結果に `tree.children[].name`・`menu.children[].label` があり、`tree.label`・`tree.children[].children[].name` が無い
 visibility: internal
 tags:
   - name: topic:配信元
     main: true
   - name: action:検証
   - name: scope:配信元
+  - name: topic:スキーマ
+  - name: topic:sqlite
+  - name: topic:json
 test_files:
   - tests/unit/project_index/features/sources/test_config_rows.py

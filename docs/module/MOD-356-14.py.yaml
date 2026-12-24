@@ -71,6 +71,10 @@ functions:
       description: 文書の行 1 つ分の違反を返す
     process: |-
       1. 文書の行 1 つ分の違反を返す。
+         `sqlite` を持つ行は、[SQLite の表の行の違反](id:MOD-267#functions[sqlite_row_violations]) と、`json` を持つ列ごとの次の違反のみを加える
+         - 列の `type` が `json` でなければ、`documents[{番号}].sqlite.columns[{列の番号}].json` に `type が json の列だけに記載できます` の違反
+         - `json.schema` がスキーマの検査（`_check_schema`）に合格しなければ、`documents[{番号}].sqlite.columns[{列の番号}].json.schema` にその違反
+         - 合格した宣言の [宣言の外を指す参照](id:MOD-451-1#functions[outside_refs]) ごとに、同じパスに `$ref は宣言の $defs にある定義だけを指せます: {$ref}` の違反
       2. 行のスキーマの読み込み（自分のスキーマのファイルと、ほかの配信元のスキーマの参照）が一時的な失敗（`temporary` が `True` の `GitError`）になった場合、`documents[{番号}].schema` の [一時的な失敗の違反](id:MOD-440-1#functions[temporary_violation]) を加え、`search_exclude` の検査をせずに返却する。行のみに及ぶ失敗になり、ほかの行の検証は続ける
   - name: seed_schema_results
     title: 検査結果の取り込み
@@ -134,6 +138,8 @@ tags:
   - name: topic:スキーマ
   - name: action:検証
   - name: scope:配信元
+  - name: topic:sqlite
+  - name: topic:json
 refs:
   - to: IF-15
     type: requires

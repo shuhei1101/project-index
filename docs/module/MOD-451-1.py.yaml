@@ -1,0 +1,113 @@
+id: MOD-451-1
+visibility: internal
+title: json_columns.py
+lead: SQLite の JSON 列の構造の宣言について、参照先の確認と、列ごとの定義の名前の付け替えを受け持ち、配信元の json_columns.py を修正する際に参照する。
+test_files: []
+functions:
+  - name: outside_refs
+    title: 宣言の外を指す参照
+    kind: 関数
+    container: project_index/features/sources/json_columns.py
+    usecase: 配信元の読み込み
+    role: 検証
+    summary: 宣言の中の `$ref` のうち、宣言内の `$defs` にある定義を指さないものを返却する
+    scope: public
+    is_async: false
+    args:
+      - name: declaration
+        title: 宣言
+        type: YamlMapping
+        required: true
+        passing: positional
+        description: '`json.schema` の値。JSON Schema として正しいことを確認済みのもの'
+    returns:
+      type: list[str]
+      description: 該当する `$ref` の値。出現の順で、重複を除く。無ければ空
+    process: |-
+      1. 宣言の辞書と配列を再帰でたどり、値が文字列の `$ref` を集める
+      2. [定義の名前](id:MOD-352-3#functions[defs_ref_name]) が `None` の値と、名前が宣言の最上位の `$defs` に無い値を返却する
+    unit_tests:
+      - name: test_outside_refs
+        case: 正常
+        summary: 宣言内の定義を指す参照は返却しない
+        condition: 最上位の `$defs` に `node`・`a/b` を持ち、`properties`・`items`・`$defs.node` の中から `#/$defs/node`・`#/$defs/a~1b` を指す宣言
+        mock: なし
+        expected: 空
+      - name: test_outside_refs_when_outside
+        case: 異常
+        summary: 宣言の外を指す参照を返却する
+        condition: '`parametrize` で、`#/$defs/none`・`other.yaml`・`other.yaml#/$defs/node`・`#`・`#/properties/x`・`#/$defs/node/properties/x` を `items` の中の `$ref` に持つ宣言を並べる（`$defs` は `node` のみ）'
+        mock: なし
+        expected: その `$ref` の値 1 件
+      - name: test_outside_refs_when_property_named_ref
+        case: 正常
+        summary: 名前が `$ref` のキーの定義を参照として扱わない
+        condition: '`properties` に、値が辞書のキー `$ref` を持つ宣言'
+        mock: なし
+        expected: 空
+  - name: hoist_definitions
+    title: 定義の移動
+    kind: 関数
+    container: project_index/features/sources/json_columns.py
+    usecase: 配信元の読み込み
+    role: 変換
+    summary: 宣言の最上位の `$defs` を、接頭辞を付けた名前の定義に分け、宣言と定義の中の `$ref` をその名前に合わせる
+    scope: public
+    is_async: false
+    args:
+      - name: prefix
+        title: 接頭辞
+        type: str
+        required: true
+        passing: positional
+        description: 定義の名前の前に付ける文字列。列ごとに重ならないもの
+      - name: declaration
+        title: 宣言
+        type: YamlMapping
+        required: true
+        passing: positional
+        description: '`json.schema` の値。変更しない'
+    returns:
+      type: tuple[YamlObject, YamlObject]
+      description: 最上位の `$defs` を除いた宣言と、`{prefix}.{定義の名前}` → 定義の辞書（`$defs` が無ければ空）
+    process: |-
+      1. 宣言の最上位の `$defs` を取り出す
+      2. 宣言の残りと各定義を再帰でたどり、[定義の名前](id:MOD-352-3#functions[defs_ref_name]) が取り出した `$defs` にある `$ref` を、[定義を指す参照](id:MOD-352-3#functions[defs_ref]) で `{prefix}.{名前}` を指す値に置き換える
+      3. 置き換えた宣言と、名前に接頭辞を付けた定義を返却する
+    unit_tests:
+      - name: test_hoist_definitions
+        case: 正常
+        summary: 定義の名前と参照を付け替える
+        condition: '接頭辞 `0.tree` と、`{$ref: "#/$defs/node", $defs: {node: {properties: {children: {items: {$ref: "#/$defs/node"}}}}}}`'
+        mock: なし
+        expected: '宣言が `{$ref: "#/$defs/0.tree.node"}` のみで、定義が `0.tree.node` の 1 件、その中の `$ref` も `#/$defs/0.tree.node`。引数の宣言は変わらない'
+      - name: test_hoist_definitions_when_no_defs
+        case: 正常
+        summary: 定義を持たない宣言
+        condition: '`{type: object, properties: {count: {type: integer}}}`'
+        mock: なし
+        expected: 宣言と等しい辞書と、空の辞書
+      - name: test_hoist_definitions_when_escaped_name
+        case: 正常
+        summary: 区切りの文字を含む名前の定義
+        condition: '`$defs` の名前が `a/b` で、`$ref` が `#/$defs/a~1b`'
+        mock: なし
+        expected: 定義の名前が `{prefix}.a/b` で、`$ref` を [定義の名前](id:MOD-352-3#functions[defs_ref_name]) に指定すると同じ名前になる
+notes:
+  配置: |-
+    [config_rows.py](id:MOD-267) と [row_check.py](id:MOD-356-14) の両方から使用する。
+    row_check.py は config_rows.py を参照するため、宣言の処理をどちらかに配置せず、2 つのファイルが参照するファイルに分ける。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `outside_refs`（宣言の外を指す参照） | $ref・unresolved・missing・参照先・解けない | [スキーマの参照の解決](id:MOD-352-3#functions[resolve_schema_refs])（解けない `$ref` を残して警告のログを出す） | 別途新規作成する。`resolve_schema_refs` は解決したスキーマを返却し、解けない参照を呼び出し側へ返却しない。ファイルを指す参照も受け付けるため、宣言の決まりと異なる |
+    | `hoist_definitions`（定義の移動） | $defs・hoist・rename・定義・移動・付け替え | スキーマの参照の解決の `_Resolver._hoist`（別のファイルの中で循環する定義を最上位の `$defs` へ加える） | 別途新規作成する。`_hoist` は参照をたどる途中の状態を持つ処理の一部で、入力がファイルのパスと JSON Pointer のため、列の宣言に適用できない |
+tags:
+  - name: topic:配信元
+    main: true
+  - name: topic:スキーマ
+  - name: topic:sqlite
+  - name: topic:json
+  - name: action:検証
+  - name: action:変換
+  - name: scope:配信元

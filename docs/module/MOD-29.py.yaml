@@ -8,6 +8,8 @@ tags:
   - name: action:読み込み
   - name: topic:データストア
   - name: scope:文書のストア
+  - name: topic:sqlite
+  - name: topic:スキーマ
 test_files:
   - tests/unit/project_index/features/documents/test_store.py
 diagrams:
@@ -456,7 +458,7 @@ classes:
           type: YamlObject
           description: JSON Schema
         process: |-
-          1. `source.table(kind)` で行を引く
+          1. `source.table(kind)` で行を引く。`sqlite` を持つ行は、`source.schemas` の配信元の組み立てで作った列の説明のスキーマを返却して終える（呼び出しごとに作り直さない）
           2. 起動時のスキーマを `caches.schemas.startup_schema(target.source, 行)` で得る。起動時のスキーマは `target.source`（ワークツリーでは、ワークツリーの設定で作り直した配信元）が設定を読んだときに解いたスキーマ
           3. `target.ref` と `target.worktree` がどちらも `None` の場合と、行の `schema_path` が `SchemaRef` の場合、手順 2 のスキーマを返却する（読む場所によらず参照したリビジョンのスキーマ）
           4. `target.ref` がある場合、`caches.schemas.revision_schema` の結果を返却する。指定するのは次の 4 つ
@@ -476,6 +478,12 @@ classes:
             mock: なし（`tmp_path`）
             expected: 書き換えたスキーマを返し、クローン本体では起動時のスキーマを返す
             exception: '-'
+          - name: test_document_store_schema_when_sqlite
+            case: 正常
+            summary: SQLite の表の行は組み立て時のスキーマを返す
+            condition: '循環する定義を持つ JSON 列の構造を宣言した `sqlite` の行を持つ配信元で、クローン本体・ワークツリーを読む場所のそれぞれで 2 回呼ぶ'
+            mock: 'なし（`tmp_path`。スキーマの参照の解決の警告のログを数える）'
+            expected: 宣言した構造を含むスキーマを返し、循環する参照の警告のログが、読む場所ごとの 2 回目の呼び出しで増えない
           - name: test_document_store_schema_when_ref
             case: 正常
             summary: '`$ref` を解いて返す'
@@ -1035,7 +1043,7 @@ classes:
         process: 1. [残す配信元以外の破棄](id:MOD-405-4#classes[DocumentCaches].methods[retain_sources]) を呼ぶ（起動の『配信元のキャッシュの破棄』が呼ぶ）
 visibility: internal
 notes:
-  SQLite の表の行: '`documents[].sqlite` を持つ行はファイルを集めず、読む場所によらず[SQLite の表の行のキャッシュ](id:MOD-237#classes[SqliteRowCache]) の `rows`（配信元のフォルダはクローン本体）を呼んで文書を加える。リビジョンやワークツリーの結果のキャッシュには SQLite の行の文書を含めず、返すたびに `rows` の結果をつなぐ。`rows` の `warnings` は、1 件ずつ `path` が `sqlite.file`・`reason` が `unreadable`・`detail` が `{行の id}: {警告}` の `LoadProblem` にして `problems` に加える。`schema`・`row_schema` は `sqlite` を持つ行に `columns_schema` の結果を返す'
+  SQLite の表の行: '`documents[].sqlite` を持つ行はファイルを集めず、読む場所によらず[SQLite の表の行のキャッシュ](id:MOD-237#classes[SqliteRowCache]) の `rows`（配信元のフォルダはクローン本体）を呼んで文書を加える。リビジョンやワークツリーの結果のキャッシュには SQLite の行の文書を含めず、返すたびに `rows` の結果をつなぐ。`rows` の `warnings` は、1 件ずつ `path` が `sqlite.file`・`reason` が `unreadable`・`detail` が `{行の id}: {警告}` の `LoadProblem` にして `problems` に加える。`schema`・`row_schema` は `sqlite` を持つ行に、配信元の組み立てで `columns_schema` が作ったスキーマを返す'
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

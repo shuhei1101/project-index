@@ -840,7 +840,7 @@ response:
     notes: '構造を宣言した JSON 列のみ。宣言の無い列は `json` のキーを持たない。`format: markdown` には出さない'
   - name: columns[].json.fields[].name
     type: str
-    description: '`search_docs` の `filter`・`order_by`・`group_by`・`fields` に指定できる、JSON 列内のキーのパス。並びは宣言の順'
+    description: '`search_docs` の `filter`・`order_by`・`group_by`・`fields` に指定できる、JSON 列内のキーのパス。並びは宣言の順。キーを持たない宣言（文字列の配列など）は、`format: json` で `fields` のキーを持たない'
     example: actions[].issue.number
     notes: '構造を宣言した JSON 列のみ。`format: markdown` は、列の表の後に、見出しの行「JSON 列内のキー（search_docs の項目に指定できます）」と `| 項目 | 型 |` の表で、全ての列の分をまとめて出す。宣言した列内のキーが 1 つも無い種類では、見出しの行と表を出さない'
   - name: columns[].json.fields[].type

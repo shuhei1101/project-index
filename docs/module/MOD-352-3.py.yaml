@@ -146,12 +146,68 @@ functions:
         condition: '`properties.a` が `共通.schema.yaml#/$defs/x`、`共通.schema.yaml` の `x` が `別.schema.yaml#/$defs/y`、`properties.b` が無い `無い.schema.yaml#/$defs/z` を指す'
         mock: なし（`tmp_path`）
         expected: '`on_read` が受け取ったパスの集合が、`共通.schema.yaml`・`別.schema.yaml`・`無い.schema.yaml` の絶対パスと一致する'
+  - name: defs_ref
+    title: 定義を指す参照
+    kind: 関数
+    container: project_index/shared/schema_refs.py
+    usecase: 共通
+    role: 変換
+    summary: 最上位の `$defs` の定義の名前を、その定義を指す `$ref` の値にする
+    scope: public
+    args:
+      - name: name
+        title: 定義の名前
+        type: str
+        required: true
+        passing: positional
+        description: 最上位の `$defs` のキー
+    returns:
+      type: str
+      description: '`#/$defs/{エスケープした名前}`'
+    process: 1. 名前を JSON Pointer の 1 つの区切りとしてエスケープ（`~` → `~0`・`/` → `~1`）し、URL エンコードして `#/$defs/` に続ける
+  - name: defs_ref_name
+    title: 定義の名前
+    kind: 関数
+    container: project_index/shared/schema_refs.py
+    usecase: 共通
+    role: 変換
+    summary: 最上位の `$defs` の定義を指す `$ref` の値から、定義の名前を取り出す
+    scope: public
+    args:
+      - name: ref
+        title: 参照
+        type: object
+        required: true
+        passing: positional
+        description: '`$ref` の値'
+    returns:
+      type: str | None
+      description: 定義の名前。最上位の `$defs` の定義そのものを指さない値は `None`
+    process: |-
+      1. 文字列でないか、`#/$defs/` で始まらなければ `None` を返却する
+      2. `#/$defs/` の後ろに `/` があれば（定義の中をさらに指す）`None` を返却する
+      3. URL エンコードと JSON Pointer のエスケープを戻した名前を返却する
+    unit_tests:
+      - name: test_defs_ref_name
+        case: 正常
+        summary: 定義を指す参照から名前を取り出す
+        condition: '`parametrize` で、`node`・`a/b`・`a~b`・`日本語`・`0.tree.node` を `defs_ref` に指定した結果を並べる'
+        mock: なし
+        expected: 元の名前と等しい
+      - name: test_defs_ref_name_when_not_definition
+        case: 正常
+        summary: 定義そのものを指さない値
+        condition: '`parametrize` で、`#`・`#/properties/x`・`#/$defs/node/properties/x`・`other.yaml#/$defs/node`・数値の `1`・`None` を並べる'
+        mock: なし
+        expected: '`None`'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `schema_refs.py` | schema・$ref・resolve・参照の解決 | 共通の schema_check.py（JSON Schema の違反の変換） | 新規作成する。schema_check.py は検査の違反の変換を受け持ち、`$ref` の解決とは受け持つことが異なる |
     | `resolve_schema_refs` の `on_read`（読み込む参照先のパスの通知） | 参照先・パス・read・on_read・missing | `read`（リポジトリの直下からのパスで中身を返却する。参照先のパスの解き方が変わり、リポジトリの外の参照先を読まない） | 既存の関数を広げる（ディスクから読む場合の解き方を変えず、読み込むパスのみを通知する引数を追加する） |
+    | `defs_ref_name`（定義の名前） | $defs・DEFS_REF_PREFIX・unquote・JSON Pointer・名前 | [fields.py](id:MOD-52) の `_defs_target`（`$ref` の接頭辞の確認と名前の復元をインラインで持つ） | 既存を移動する。検索と、[JSON 列の宣言](id:MOD-451-1) の処理が同じ知識を使用するため、`$ref` を扱う共通のファイルへ移し、`_defs_target` もこの関数を呼ぶ |
+    | `defs_ref`（定義を指す参照） | _defs_ref・quote・エスケープ | このファイルの `_defs_ref` | 既存を広げる。ほかのファイルから使用するため、公開の名前にする |
     | `ReadText` | ReadText・read_text・読み取り | 配信元の service.py の `ReadText`（同じ形の型の別名） | 新規作成する。配信元の service.py は配信元の分類にあり、共通から参照できない |
 tags:
   - name: topic:スキーマ
@@ -159,4 +215,5 @@ tags:
   - name: topic:ユーティリティ
   - name: action:読み込み
   - name: scope:共通
+  - name: action:変換
 id: MOD-352-3
