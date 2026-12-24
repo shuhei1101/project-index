@@ -31,6 +31,8 @@ ADDED_FILE = "src/project_index/features/sources/json_columns.py"
 TOTAL_SEC = 240
 # git の 1 回の上限。最も重い ls-remote の実測の最大 1.83 秒の 10 倍（PR #422 の 3 回計測）を切り上げる
 GIT_TIMEOUT_SEC = 20
+# tools/list の 1 回の上限。同じサーバーの status の上限（40 秒）に合わせる
+TOOLS_LIST_TIMEOUT_SEC = 40
 # 1 回目を含む試行の回数と、指数バックオフの基準。status 3 回（40 秒ずつ）と待ち最大 6 秒が全体の上限に収まる
 ATTEMPTS = 3
 BACKOFF_BASE_SEC = 2
@@ -67,10 +69,9 @@ def retry[T](action: Callable[[], T]) -> T:
     return action()
 
 
-def call_tool(name: str, *, timeout: float) -> dict[str, Any]:
-    """引数の無い管理の MCP のツールを 1 回呼び、結果を返却する。"""
-    params = {"name": name, "arguments": {}}
-    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params}
+def _request(method: str, params: dict[str, Any], *, timeout: float) -> dict[str, Any]:
+    """管理の MCP のメソッドを 1 回呼び、結果を返却する。"""
+    body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
     request = urllib.request.Request(
         ADMIN_MCP,
         data=json.dumps(body).encode(),
@@ -84,6 +85,36 @@ def call_tool(name: str, *, timeout: float) -> dict[str, Any]:
     # 応答がイベントの形式なら、`data:` の行が本文
     lines = [line[6:] for line in raw.splitlines() if line.startswith("data: ")]
     return json.loads(lines[0] if lines else raw)["result"]
+
+
+def call_tool(name: str, *, timeout: float) -> dict[str, Any]:
+    """引数の無い管理の MCP のツールを 1 回呼び、結果を返却する。"""
+    return _request("tools/call", {"name": name, "arguments": {}}, timeout=timeout)
+
+
+def tool_schemas() -> dict[str, dict[str, Any]]:
+    """稼働中の管理の MCP のツールの名前 → `inputSchema` を 1 回取得する。"""
+    result = _request("tools/list", {}, timeout=TOOLS_LIST_TIMEOUT_SEC)
+    return {tool["name"]: tool["inputSchema"] for tool in result["tools"]}
+
+
+def argument_problems(
+    schemas: dict[str, dict[str, Any]], name: str, arguments: dict[str, Any]
+) -> list[str]:
+    """ツールに指定する引数が、稼働中のサーバーの `inputSchema` に一致しない箇所を返却する。"""
+    # import できない環境では、呼び出し側が照合の失敗として扱う
+    import jsonschema
+
+    schema = schemas.get(name)
+    if schema is None:
+        return ["ツールが無い"]
+    validator = jsonschema.Draft202012Validator(schema)
+    problems = [error.message for error in validator.iter_errors(arguments)]
+    # `additionalProperties` の指定が無いスキーマでも、知らない名前の引数を不一致にする
+    if "additionalProperties" not in schema:
+        known = schema.get("properties", {})
+        problems.extend(f"知らない引数: {key}" for key in arguments if key not in known)
+    return problems
 
 
 def status() -> dict[str, Any]:
