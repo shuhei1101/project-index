@@ -1,0 +1,278 @@
+# 単体テスト（Red）: テストコードの commit d14adbdf
+
+## 失敗の理由
+
+- tests/unit/project_index/shared/test_yaml_plain.py: `shared/yaml_plain.py` が無いため、読み込みで失敗する。ランナーの全件実行はこの読み込みの失敗で中断するため、test_sqlite_rows.py は手元で個別に実行した
+- test_sqlite_rows.py の 4 件: `read_rows` の引数 `previous` と、`sqlite_rows` が使用する `dump_plain` が無いため失敗する
+
+## 実装の前から成功したテスト
+
+test_rows_same_as_first_read の 7 件と test_rows_when_value_type_changed は、ファイルが変わるたびに全ての行の文書を作り直す今の振る舞い（`src/project_index/features/documents/sqlite_rows.py` の `SqliteRowCache.rows` と `read_rows`。commit 552c341b）で成功する。再利用を追加した後も結果が変わらないことを確認するテストである。
+
+## コマンド（ランナー。テスト実行方法 TL-1 の run_runner）
+
+gh workflow run test.yml --ref fix/documents/reuse-unchanged-sqlite-rows -f layer=unit
+
+run: https://github.com/shuhei1101/project-index/actions/runs/51571083452
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2795 items / 1 error
+
+==================================== ERRORS ====================================
+_____ ERROR collecting tests/unit/project_index/shared/test_yaml_plain.py ______
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/shared/test_yaml_plain.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_yaml_plain.py:11: in <module>
+    from project_index.shared import yaml_plain as yaml_plain_module
+E   ImportError: cannot import name 'yaml_plain' from 'project_index.shared' (/home/runner/work/project-index/project-index/src/project_index/shared/__init__.py)
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/shared/test_yaml_plain.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 3.27s ===============================
+result: completed failure
+
+## コマンド（手元の個別実行）
+
+uv run pytest -v tests/unit/project_index/features/documents/test_sqlite_rows.py
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/tmp-pr449-red/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/tmp-pr449-red
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 33 items
+
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_file_signature_changes_with_wal PASSED [  3%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_file_signature_when_missing PASSED [  6%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_file_signature_when_unreadable PASSED [  9%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_read_rows PASSED [ 12%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_read_rows_when_over_limit PASSED [ 15%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_read_rows_when_integer_id PASSED [ 18%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_read_rows_when_duplicate_id PASSED [ 21%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_read_rows_when_bad_json PASSED [ 24%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_read_rows_when_unopenable[missing] PASSED [ 27%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_read_rows_when_unopenable[not_sqlite] PASSED [ 30%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_read_rows_read_only PASSED [ 33%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_reuse_when_unchanged FAILED [ 36%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_reload_when_changed[rollback] PASSED [ 39%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_reload_when_changed[wal] PASSED [ 42%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_reload_when_definition_changed FAILED [ 45%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_when_other_source FAILED [ 48%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_when_file_appears PASSED [ 51%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_when_reloaded_released PASSED [ 54%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_when_one_row_changed FAILED [ 57%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_same_as_first_read[insert_between] PASSED [ 60%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_same_as_first_read[delete_between] PASSED [ 63%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_same_as_first_read[reorder] PASSED [ 66%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_same_as_first_read[bad_json] PASSED [ 69%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_same_as_first_read[duplicate_same_values] PASSED [ 72%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_same_as_first_read[duplicate_other_values] PASSED [ 75%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_same_as_first_read[over_limit] PASSED [ 78%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_when_value_type_changed PASSED [ 81%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_drop_unit PASSED [ 84%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_inspect_table_violations PASSED [ 87%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_inspect_table_warnings PASSED [ 90%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_inspect_table_when_id_column_missing PASSED [ 93%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_read_rows_when_id_column_missing PASSED [ 96%]
+tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_reload_when_written_while_reading PASSED [100%]
+
+=================================== FAILURES ===================================
+________________________ test_rows_reuse_when_unchanged ________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3007/test_rows_reuse_when_unchanged0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74bb3afeef70>
+
+    def test_rows_reuse_when_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """ファイルが変わらなければ読み直さない（正常系）。"""
+        # 準備
+        (tmp_path / "data").mkdir()
+        _create_notes(tmp_path / "data/notes.db", [_N1])
+        calls: list[str] = []
+        original = sqlite_rows_module.read_rows
+    
+        def counting(
+            source_root: Path,
+            source_id: str,
+            table: DocumentTable,
+            previous: SqliteRows | None = None,
+        ) -> SqliteRows:
+            calls.append(table.id)
+            return original(source_root, source_id, table, previous)
+    
+        monkeypatch.setattr(sqlite_rows_module, "read_rows", counting)
+        cache = SqliteRowCache(CacheLedger())
+        table = _notes_table()
+        # 実行
+>       first = cache.rows(tmp_path, "sample", table)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/documents/test_sqlite_rows.py:277: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/project_index/features/documents/sqlite_rows.py:258: in rows
+    result = read_rows(source_root, source_id, table)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_root = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3007/test_rows_reuse_when_unchanged0')
+source_id = 'sample'
+table = DocumentTable(id='notes_db', paths=[], schema_path=None, title=None, enabled=True, validators=[], converter=None, writ...liteColumn(name='aliases', type='json', description='別名'), SqliteColumn(name='state', type='text', description='状態')]))
+previous = None
+
+    def counting(
+        source_root: Path,
+        source_id: str,
+        table: DocumentTable,
+        previous: SqliteRows | None = None,
+    ) -> SqliteRows:
+        calls.append(table.id)
+>       return original(source_root, source_id, table, previous)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: read_rows() takes 3 positional arguments but 4 were given
+
+tests/unit/project_index/features/documents/test_sqlite_rows.py:271: TypeError
+___________________ test_rows_reload_when_definition_changed ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3007/test_rows_reload_when_definiti0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74bb3ae75910>
+
+    def test_rows_reload_when_definition_changed(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """署名が同じでも行の定義が違えば読み直す（正常系）。"""
+        # 準備
+        (tmp_path / "data").mkdir()
+        _create_notes(tmp_path / "data/notes.db", [_N1, _N2])
+        calls: list[str | None] = []
+        original = sqlite_rows_module.read_rows
+    
+        def counting(
+            source_root: Path,
+            source_id: str,
+            table: DocumentTable,
+            previous: SqliteRows | None = None,
+        ) -> SqliteRows:
+            calls.append(table.sqlite.where if table.sqlite else None)
+            return original(source_root, source_id, table, previous)
+    
+        monkeypatch.setattr(sqlite_rows_module, "read_rows", counting)
+        cache = SqliteRowCache(CacheLedger())
+        game = _notes_table(where="id = 'n1'")
+        talk = _notes_table(where="id = 'n2'")
+        # 実行
+        results = [
+>           cache.rows(tmp_path, "sample", game),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            cache.rows(tmp_path, "sample", talk),
+            cache.rows(tmp_path, "sample", game),
+            cache.rows(tmp_path, "sample", talk),
+        ]
+
+tests/unit/project_index/features/documents/test_sqlite_rows.py:333: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/project_index/features/documents/sqlite_rows.py:258: in rows
+    result = read_rows(source_root, source_id, table)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_root = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3007/test_rows_reload_when_definiti0')
+source_id = 'sample'
+table = DocumentTable(id='notes_db', paths=[], schema_path=None, title=None, enabled=True, validators=[], converter=None, writ...liteColumn(name='aliases', type='json', description='別名'), SqliteColumn(name='state', type='text', description='状態')]))
+previous = None
+
+    def counting(
+        source_root: Path,
+        source_id: str,
+        table: DocumentTable,
+        previous: SqliteRows | None = None,
+    ) -> SqliteRows:
+        calls.append(table.sqlite.where if table.sqlite else None)
+>       return original(source_root, source_id, table, previous)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: read_rows() takes 3 positional arguments but 4 were given
+
+tests/unit/project_index/features/documents/test_sqlite_rows.py:325: TypeError
+_________________________ test_rows_when_other_source __________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3007/test_rows_when_other_source0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74bb3ae76a40>
+
+    def test_rows_when_other_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """配信元の ID が違えば別に読む（正常系）。"""
+        # 準備
+        (tmp_path / "data").mkdir()
+        _create_notes(tmp_path / "data/notes.db", [_N1])
+        calls: list[str] = []
+        original = sqlite_rows_module.read_rows
+    
+        def counting(
+            source_root: Path,
+            source_id: str,
+            table: DocumentTable,
+            previous: SqliteRows | None = None,
+        ) -> SqliteRows:
+            calls.append(source_id)
+            return original(source_root, source_id, table, previous)
+    
+        monkeypatch.setattr(sqlite_rows_module, "read_rows", counting)
+        cache = SqliteRowCache(CacheLedger())
+        table = _notes_table()
+        # 実行
+>       cache.rows(tmp_path, "a", table)
+
+tests/unit/project_index/features/documents/test_sqlite_rows.py:364: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/project_index/features/documents/sqlite_rows.py:258: in rows
+    result = read_rows(source_root, source_id, table)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_root = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3007/test_rows_when_other_source0')
+source_id = 'a'
+table = DocumentTable(id='notes_db', paths=[], schema_path=None, title=None, enabled=True, validators=[], converter=None, writ...liteColumn(name='aliases', type='json', description='別名'), SqliteColumn(name='state', type='text', description='状態')]))
+previous = None
+
+    def counting(
+        source_root: Path,
+        source_id: str,
+        table: DocumentTable,
+        previous: SqliteRows | None = None,
+    ) -> SqliteRows:
+        calls.append(source_id)
+>       return original(source_root, source_id, table, previous)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: read_rows() takes 3 positional arguments but 4 were given
+
+tests/unit/project_index/features/documents/test_sqlite_rows.py:358: TypeError
+________________________ test_rows_when_one_row_changed ________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3007/test_rows_when_one_row_changed0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x74bb3acf15b0>
+
+    def test_rows_when_one_row_changed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """値が変わっていない行の文書を再利用し、変わった行のみ作成する（正常系）。"""
+        # 準備
+        (tmp_path / "data").mkdir()
+        db = tmp_path / "data/notes.db"
+        _create_notes(db, [_N1, _N2])
+        cache = SqliteRowCache(CacheLedger())
+        table = _notes_table()
+        first = cache.rows(tmp_path, "sample", table)
+        _execute(db, "UPDATE notes SET title = '書き換えた' WHERE id = 'n1'")
+        calls: list[object] = []
+>       original = sqlite_rows_module.dump_plain
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'project_index.features.documents.sqlite_rows' has no attribute 'dump_plain'
+
+tests/unit/project_index/features/documents/test_sqlite_rows.py:425: AttributeError
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_reuse_when_unchanged
+FAILED tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_reload_when_definition_changed
+FAILED tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_when_other_source
+FAILED tests/unit/project_index/features/documents/test_sqlite_rows.py::test_rows_when_one_row_changed
+========================= 4 failed, 29 passed in 0.99s =========================
