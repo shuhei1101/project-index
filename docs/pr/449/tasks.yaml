@@ -50,10 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T10:38:44.844929+00:00'
   - process: インターフェース定義設計
-    status: skipped
-    reason: 入出力を変えず、IF-2 の制約「SQLite の表の読み込みの時機」（ファイルが変わったときだけ行を読み直す）も変わらないため対象外
+    status: done
     updated_by: planner
-    updated_at: '2026-12-24T10:38:44.844929+00:00'
+    updated_at: '2026-12-24T10:51:33.319779+00:00'
+    note: IF-2・IF-24。SQLite の表の行の version の定義のみを実装に合わせる。返却する値は変えない
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・使用する場面を変えないため対象外
@@ -80,13 +80,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T10:38:44.844929+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-237・MOD-449-1・MOD-108
-  - process: ドキュメント修正
     status: done
-    note: docs/pr/files.yml
+    note: MOD-237・MOD-449-1・MOD-108
     updated_by: planner
-    updated_at: '2026-12-24T10:39:38.219795+00:00'
+    updated_at: '2026-12-24T10:50:48.534844+00:00'
+  - process: ドキュメント修正
+    status: todo
+    note: docs/pr/files.yml・src/files.yaml・tests/files.yaml（src と tests の行は、実装とテストのファイルを作成した後に追加する）
+    updated_by: planner
+    updated_at: '2026-12-24T10:50:48.534844+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

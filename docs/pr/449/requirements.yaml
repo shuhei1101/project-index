@@ -13,7 +13,9 @@ docs:
   - page: docs/module/MOD-237.py.yaml
     new: false
     change: 再読み込みで、値が変わっていない行の文書と警告を再利用する処理と、単体テストを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T10:50:47.243137+00:00'
   - page: docs/pr/files.yml
     new: false
     change: 'PR #449 の PR ドキュメントの行を追加する'
@@ -23,23 +25,27 @@ docs:
   - page: docs/module/MOD-449-1.py.yaml
     new: true
     change: 素の値の辞書を dump_roundtrip と同じ文字列にする、軽い YAML の書き出しを新規作成する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T10:50:47.243137+00:00'
   - page: docs/module/MOD-108.yaml
     new: false
     change: 共通の分類のファイルの一覧に、軽い YAML の書き出しを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T10:50:47.243137+00:00'
   - page: docs/module/index.yaml
     new: false
     change: MOD-449-1 の行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T10:50:47.243137+00:00'
   - page: docs/library/LIB-4.yaml
     new: false
     change: 使用する API に、スカラーの型の解決（YAML.resolver）を追加する
-    status: todo
-  - page: docs/nonfunctional/NFR-1.yaml
-    new: false
-    change: SQLite の表の読み込みの所要時間を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T10:50:47.243137+00:00'
   - page: src/files.yaml
     new: false
     change: 軽い YAML の書き出しのファイルの行を追加する
@@ -48,4 +54,22 @@ docs:
     new: false
     change: 軽い YAML の書き出しの単体テストの行を追加する
     status: todo
+  - page: docs/interface/IF-2.yaml
+    new: false
+    change: SQLite の表の行の version の定義を、実装と同じ本文のハッシュに合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T10:51:32.657995+00:00'
+  - page: docs/interface/IF-24.yaml
+    new: false
+    change: SQLite の表の行の version の定義を、実装と同じ本文のハッシュに合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T10:51:32.657995+00:00'
+  - page: docs/module/MOD-30.py.yaml
+    new: false
+    change: SQLite の表の行の version の求め方を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T10:51:32.657995+00:00'
 scope_out: []
