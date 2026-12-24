@@ -386,3 +386,32 @@ def test_defs_ref_name_when_not_definition(ref: object) -> None:
     result = defs_ref_name(ref)
     # 検証
     assert result is None
+
+
+@pytest.mark.parametrize(
+    ("name", "root_ref", "inner_ref"),
+    [
+        pytest.param(
+            "ノード",
+            "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89",
+            "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89",
+            id="encoded",
+        ),
+        pytest.param("ノード", "#/$defs/ノード", "#/$defs/%E3%83%8E%E3%83%BC%E3%83%89", id="mixed"),
+        pytest.param("a/b", "#/$defs/a~1b", "#/$defs/a~1b", id="slash"),
+        pytest.param("a~b", "#/$defs/a~0b", "#/$defs/a~0b", id="tilde"),
+    ],
+)
+def test_resolve_schema_refs_when_cycle_escaped(name: str, root_ref: str, inner_ref: str) -> None:
+    """URL エンコード・エスケープした参照の循環（正常系）。"""
+    # 準備
+    definition: YamlObject = {"properties": {"children": {"items": {"$ref": inner_ref}}}}
+    schema: YamlObject = {
+        "$defs": {name: definition},
+        "properties": {"root": {"$ref": root_ref}},
+    }
+    # 実行
+    result = resolve_schema_refs(schema, PurePosixPath("rule.schema.yaml"), read=lambda _: None)
+    # 検証
+    assert dig(result, "$defs", name) == definition
+    assert dig(result, "properties", "root") == definition

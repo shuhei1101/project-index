@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
+
 from project_index.features.search.fields import known_fields
 from project_index.features.sources.config_rows import columns_schema
 from project_index.features.sources.types import DocumentTable, SqliteColumn, SqliteTable
@@ -127,3 +129,65 @@ def test_columns_schema_when_same_definition_name() -> None:
     assert outside_refs(result) == []
     assert {"tree.name", "tree.children[].name", "menu.children[].label"} <= set(fields)
     assert {"tree.label", "tree.children[].children[].name"}.isdisjoint(fields)
+
+
+@pytest.mark.parametrize(
+    ("column", "name", "ref", "shown", "hidden"),
+    [
+        pytest.param(
+            "木",
+            "node",
+            "#/$defs/node",
+            "木.children[].name",
+            "木.children[].children[].name",
+            id="japanese-column",
+        ),
+        pytest.param(
+            "my col",
+            "node",
+            "#/$defs/node",
+            "my col.children[].name",
+            "my col.children[].children[].name",
+            id="space-in-column",
+        ),
+        pytest.param(
+            "tree",
+            "ノード",
+            "#/$defs/ノード",
+            "tree.children[].name",
+            "tree.children[].children[].name",
+            id="japanese-definition",
+        ),
+        pytest.param(
+            "tree",
+            "a/b",
+            "#/$defs/a~1b",
+            "tree.children[].name",
+            "tree.children[].children[].name",
+            id="slash-in-definition",
+        ),
+    ],
+)
+def test_columns_schema_when_escaped_name(
+    column: str, name: str, ref: str, shown: str, hidden: str
+) -> None:
+    """URL エンコード・エスケープの対象の文字を含む、列名と定義の名前（正常系）。"""
+    # 準備
+    declaration: YamlObject = {
+        "$ref": ref,
+        "$defs": {
+            name: {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "children": {"type": "array", "items": {"$ref": ref}},
+                },
+            }
+        },
+    }
+    table = _json_table(**{column: declaration})
+    # 実行
+    fields = known_fields([columns_schema(table)])
+    # 検証
+    assert shown in fields
+    assert hidden not in fields
