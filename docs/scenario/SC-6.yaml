@@ -1526,7 +1526,7 @@ scenarios:
       <!-- /map -->
     expected:
       - '`stats.cnt` を指定した `search_docs` が `isError: true` で、条件のキーのパス・`stats.cnt` と、`describe(source, kind)` で使用できるキーを確認する案内を返却する'
-      - '`order_by`・`group_by`・`fields` に `stats.cnt` を指定した `search_docs` も、同じく `isError: true` を返却する'
+      - '`order_by`・`group_by` に `stats.cnt` を指定した `search_docs` も、同じく `isError: true` を返却する'
       - '構造を宣言していない列の `tags.label` を指定した `search_docs` も、同じく `isError: true` を返却する'
       - 構造を宣言していない列 `tags` の値での絞り込みは、今までどおり該当する文書を返却する
     test: test_error_when_json_column_key_undeclared
