@@ -458,7 +458,7 @@ classes:
           type: YamlObject
           description: JSON Schema
         process: |-
-          1. `source.table(kind)` で行を引く。`sqlite` を持つ行は、`source.schemas` の配信元の組み立てで作った列の説明のスキーマを返却して終える（呼び出しごとに作り直さない）
+          1. `source.table(kind)` で行を引く。`sqlite` を持つ行は、`source.schemas` の配信元の組み立てで作った列の説明のスキーマを返却して終える（呼び出しごとに作り直さない）。要求の中で `config` を差し替える処理は、`schemas` のその行の分も差し替える（[配信元の設定の照合](id:MOD-260#classes[CommitDocumentsRun].methods[prepare_source_config])）
           2. 起動時のスキーマを `caches.schemas.startup_schema(target.source, 行)` で得る。起動時のスキーマは `target.source`（ワークツリーでは、ワークツリーの設定で作り直した配信元）が設定を読んだときに解いたスキーマ
           3. `target.ref` と `target.worktree` がどちらも `None` の場合と、行の `schema_path` が `SchemaRef` の場合、手順 2 のスキーマを返却する（読む場所によらず参照したリビジョンのスキーマ）
           4. `target.ref` がある場合、`caches.schemas.revision_schema` の結果を返却する。指定するのは次の 4 つ

@@ -837,7 +837,7 @@ response:
   - name: columns[].json.schema
     type: dict
     description: 宣言した JSON 列の構造（`sqlite.columns[].json.schema`）
-    notes: '構造を宣言した JSON 列のみ。宣言の無い列は `json` のキーを持たない。`format: markdown` には出さない'
+    notes: '構造を宣言した JSON 列のみ。宣言の無い列は `json` のキーを持たない。`format: json` は、宣言の中の空の値（`{}`・`[]`・空の文字列）と `null` のキーを持たない（`properties: {a: {}}` の `a` など。`json.fields[]` には `a` を含める）。`format: markdown` には出さない'
   - name: columns[].json.fields[].name
     type: str
     description: '`search_docs` の `filter`・`order_by`・`group_by`・`fields` に指定できる、JSON 列内のキーのパス。並びは宣言の順。キーを持たない宣言（文字列の配列など）は、`format: json` で `fields` のキーを持たない'

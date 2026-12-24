@@ -2,7 +2,8 @@ id: MOD-451-1
 visibility: internal
 title: json_columns.py
 lead: SQLite の JSON 列の構造の宣言について、参照先の確認と、列ごとの定義の名前の付け替えを受け持ち、配信元の json_columns.py を修正する際に参照する。
-test_files: []
+test_files:
+  - tests/unit/project_index/features/sources/test_json_columns.py
 functions:
   - name: outside_refs
     title: 宣言の外を指す参照

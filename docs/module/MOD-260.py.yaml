@@ -7,6 +7,8 @@ tags:
   - name: action:書き込み
   - name: action:コミット
   - name: scope:書き込み
+  - name: topic:設定
+  - name: topic:sqlite
 classes:
   - name: CommitDocumentsRun
     title: 書き込みの API の 1 回の書き込み
@@ -103,6 +105,11 @@ classes:
         returns:
           type: Target
           description: 書く場所の project-index.yaml とバージョンを照合して検査し、書き換えた後の設定の書く場所を返却する
+        process: |-
+          1. 書く場所の `project-index.yaml` を読み、最初の書く場所の内容を、書き換えられないキーを比べる相手として保持する
+          2. 内容のハッシュが `expected_version` と違えば `VersionMismatchError` を送出する
+          3. 書き換えた後の内容を検査し、秘密の値の書き換えを断る
+          4. `config` を書き換えた後の設定に差し替えた配信元を持つ書く場所を返却する。`schemas` は、`sqlite` を持つ行の分を、書き換えた後の設定から [列の説明のスキーマ](id:MOD-267#functions[columns_schema]) で作り直して差し替える（文書のストアが `schemas` から返却するため、`config` と一致させる）。それ以外の種類の分は変えない
       - name: reload_after_push
         title: プッシュの後の再読み込み
         summary: 配信元の設定をプッシュしたときだけ配信元を再読み込みし、成否を返却する（失敗してもコミットは戻さない）
