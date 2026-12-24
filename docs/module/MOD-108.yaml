@@ -86,6 +86,7 @@ notes:
     | [schema_check.py](id:MOD-102) | JSON Schema の違反を、項目のパスつきの `Violation` にする |
     | [version.py](id:MOD-103) | 動いているプロセスが起動した時点の project-index のバージョン |
     | [yaml_io.py](id:MOD-104) | YAML の読み込みと、往復編集の読み書き |
+    | [yaml_plain.py](id:MOD-449-1) | 素の値の辞書の、往復編集の書き出しと同じ文字列への書き出し |
     | [exit_codes.py](id:MOD-352-1) | `project-index` のコマンドが返却する終了コード |
     | [schema_refs.py](id:MOD-352-3) | JSON Schema の `$ref` の参照先の中身での置き換え |
     | [schema_merge.py](id:MOD-400-1) | JSON Schema を検査の合否を変えずに 1 つに合わせる処理と、合わせたスキーマからの項目のスキーマの取得 |

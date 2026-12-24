@@ -26,6 +26,9 @@ catalogs:
       - name: YAML(typ="safe")
         kind: クラス
         purpose: 素の値で読み込む。`pure=False` で ruamel.yaml.clib の C の解析を使用し、読めないときだけ `pure=True` で読み直す
+      - name: YAML.resolver
+        kind: 属性
+        purpose: 引用符なしの文字列が、数値・真偽値・日付などの別の型として読み込まれるかを、書き出しの前に判定する（`resolve`）
 lead: コメント・キーの順序・引用符を保ったまま YAML を読み込み・書き込みする ruamel.yaml の利用方法を定め、文書や設定の YAML の読み込み・書き込みを修正するときに参照する。
 tags:
   - name: topic:ライブラリ
