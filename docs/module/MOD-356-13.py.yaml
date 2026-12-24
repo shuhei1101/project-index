@@ -246,7 +246,7 @@ functions:
         summary: JSON 列の構造の誤った宣言を違反にする
         condition: '`parametrize` で、`type: text` の列と `type` を省いた列の `json.schema`、宣言が `{type: count}`、宣言が `{$ref: "#/$defs/none"}`、宣言が `{$ref: other.yaml}`、`json: {}`、`json: {schema: []}`、`json` に知らないキー `extra` を並べる'
         mock: なし
-        expected: 順に、`columns[0].json`（2 件とも）・`columns[0].json.schema`（5 件とも）・`columns[0].json` のパスの違反 1 件
+        expected: 順に、`columns[0].json`（2 件とも）・`columns[0].json.schema`（5 件とも）・`columns[0].json.extra` のパスの違反 1 件
       - name: test_check_source_config_when_json_column_invalid
         case: 異常
         summary: JSON 列の構造の誤った宣言の及ぶ範囲を分ける

@@ -29,6 +29,7 @@ from project_index.features.sources.types import (
 from project_index.integrations.git import GitError
 from project_index.shared.errors import Violation
 from project_index.shared.narrowing import as_yaml_list
+from tests.conftest import dig
 from tests.unit.project_index.conftest import git_timeout
 
 if TYPE_CHECKING:
@@ -417,8 +418,8 @@ def test_source_schema_json_when_metadata() -> None:
     ]
     assert row["required"] == ["id"]
     assert row["properties"]["sqlite"]["required"] == ["file", "table", "columns"]
-    column = row["properties"]["sqlite"]["properties"]["columns"]["items"]
-    assert column["properties"]["json"]["required"] == ["schema"]
+    column = dig(row, "properties", "sqlite", "properties", "columns", "items")
+    assert dig(column, "properties", "json", "required") == ["schema"]
 
 
 def test_validate_source_config_when_nav_filter(source_root: Path) -> None:
@@ -863,7 +864,7 @@ def test_validate_source_config_when_json_column(source_root: Path) -> None:
         ),
         pytest.param(
             {"type": "json", "json": {"schema": {}, "extra": 1}},
-            "json",
+            "json.extra",
             "知らないキー",
             id="unknown-key",
         ),
