@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from project_index.features.documents.types import Document
+    from project_index.shared.json_types import YamlObject
 
 
 def _create_notes(
@@ -260,9 +261,14 @@ def test_rows_reuse_when_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     calls: list[str] = []
     original = sqlite_rows_module.read_rows
 
-    def counting(source_root: Path, source_id: str, table: DocumentTable) -> SqliteRows:
+    def counting(
+        source_root: Path,
+        source_id: str,
+        table: DocumentTable,
+        previous: SqliteRows | None = None,
+    ) -> SqliteRows:
         calls.append(table.id)
-        return original(source_root, source_id, table)
+        return original(source_root, source_id, table, previous)
 
     monkeypatch.setattr(sqlite_rows_module, "read_rows", counting)
     cache = SqliteRowCache(CacheLedger())
@@ -309,9 +315,14 @@ def test_rows_reload_when_definition_changed(
     calls: list[str | None] = []
     original = sqlite_rows_module.read_rows
 
-    def counting(source_root: Path, source_id: str, table: DocumentTable) -> SqliteRows:
+    def counting(
+        source_root: Path,
+        source_id: str,
+        table: DocumentTable,
+        previous: SqliteRows | None = None,
+    ) -> SqliteRows:
         calls.append(table.sqlite.where if table.sqlite else None)
-        return original(source_root, source_id, table)
+        return original(source_root, source_id, table, previous)
 
     monkeypatch.setattr(sqlite_rows_module, "read_rows", counting)
     cache = SqliteRowCache(CacheLedger())
@@ -337,9 +348,14 @@ def test_rows_when_other_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     calls: list[str] = []
     original = sqlite_rows_module.read_rows
 
-    def counting(source_root: Path, source_id: str, table: DocumentTable) -> SqliteRows:
+    def counting(
+        source_root: Path,
+        source_id: str,
+        table: DocumentTable,
+        previous: SqliteRows | None = None,
+    ) -> SqliteRows:
         calls.append(source_id)
-        return original(source_root, source_id, table)
+        return original(source_root, source_id, table, previous)
 
     monkeypatch.setattr(sqlite_rows_module, "read_rows", counting)
     cache = SqliteRowCache(CacheLedger())
@@ -385,6 +401,133 @@ def test_rows_when_reloaded_released(tmp_path: Path) -> None:
     second = cache.rows(tmp_path, "sample", table)
     # 検証
     assert ledger.total == document_weight(second.documents[0])
+
+
+def _execute(db: Path, statement: str) -> None:
+    """別の接続で 1 文を実行して書き込む。"""
+    writer = sqlite3.connect(db)
+    writer.execute(statement)
+    writer.commit()
+    writer.close()
+
+
+def test_rows_when_one_row_changed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """値が変わっていない行の文書を再利用し、変わった行のみ作成する（正常系）。"""
+    # 準備
+    (tmp_path / "data").mkdir()
+    db = tmp_path / "data/notes.db"
+    _create_notes(db, [_N1, _N2])
+    cache = SqliteRowCache(CacheLedger())
+    table = _notes_table()
+    first = cache.rows(tmp_path, "sample", table)
+    _execute(db, "UPDATE notes SET title = '書き換えた' WHERE id = 'n1'")
+    calls: list[object] = []
+    original = sqlite_rows_module.dump_plain
+
+    def recording(data: YamlObject) -> str:
+        calls.append(data["id"])
+        return original(data)
+
+    monkeypatch.setattr(sqlite_rows_module, "dump_plain", recording)
+    # 実行
+    second = cache.rows(tmp_path, "sample", table)
+    # 検証
+    assert calls == ["n1"]
+    assert second.documents[0].metadata["name"] == "書き換えた"
+    assert second.documents[1] is first.documents[1]
+
+
+_BAD = ("n3", "t3", "s3", "not json", "[]", "active")
+_N4 = ("n4", "t4", "s4", "[]", "[]", "active")
+
+
+@pytest.mark.parametrize(
+    ("rows", "overrides", "statement"),
+    [
+        pytest.param(
+            [_N1, _N2],
+            {},
+            "INSERT INTO notes VALUES ('n10', 't', 's', '[]', '[]', 'active')",
+            id="insert_between",
+        ),
+        pytest.param([_N1, _N2, _N4], {}, "DELETE FROM notes WHERE id = 'n2'", id="delete_between"),
+        pytest.param(
+            [_N1, _N2, _N4],
+            {"order_by": "title ASC"},
+            "UPDATE notes SET title = 'zz' WHERE id = 'n4'",
+            id="reorder",
+        ),
+        pytest.param(
+            [_N1, _BAD, _N4], {}, "UPDATE notes SET title = 'x' WHERE id = 'n1'", id="bad_json"
+        ),
+        pytest.param(
+            [_N1, _N2, _N2, _N4],
+            {},
+            "UPDATE notes SET title = 'x' WHERE id = 'n1'",
+            id="duplicate_same_values",
+        ),
+        pytest.param(
+            [_N1, _N2, ("n2", "別の行", "s", "[]", "[]", "active"), _N4],
+            {},
+            "UPDATE notes SET title = 'x' WHERE id = 'n1'",
+            id="duplicate_other_values",
+        ),
+        pytest.param(
+            [_N1, _N2],
+            {"limit": 2},
+            "INSERT INTO notes VALUES ('n10', 't', 's', '[]', '[]', 'active')",
+            id="over_limit",
+        ),
+    ],
+)
+def test_rows_same_as_first_read(
+    tmp_path: Path,
+    rows: list[tuple[str, str, str, str, str, str]],
+    overrides: dict[str, object],
+    statement: str,
+) -> None:
+    """再利用した結果が、全ての行を作成した結果と一致する（正常系）。"""
+    # 準備
+    (tmp_path / "data").mkdir()
+    db = tmp_path / "data/notes.db"
+    _create_notes(db, rows)
+    cache = SqliteRowCache(CacheLedger())
+    table = _notes_table(**overrides)
+    cache.rows(tmp_path, "sample", table)
+    _execute(db, statement)
+    # 実行
+    result = cache.rows(tmp_path, "sample", table)
+    # 検証
+    expected = read_rows(tmp_path, "sample", table)
+    assert result.documents == expected.documents
+    assert result.omitted == expected.omitted
+    assert result.warnings == expected.warnings
+
+
+def test_rows_when_value_type_changed(tmp_path: Path) -> None:
+    """等しい値でも型が変わった行は作成し直す（正常系）。"""
+    # 準備
+    (tmp_path / "data").mkdir()
+    db = tmp_path / "data/notes.db"
+    _execute(db, "CREATE TABLE scores (id TEXT, score)")
+    _execute(db, "INSERT INTO scores VALUES ('n1', 1)")
+    table = _notes_table(
+        table="scores",
+        columns=[
+            SqliteColumn(name="id", description="ID"),
+            SqliteColumn(name="score", description="点数"),
+        ],
+    )
+    table = table.model_copy(update={"metadata": {}})
+    cache = SqliteRowCache(CacheLedger())
+    first = cache.rows(tmp_path, "sample", table)
+    _execute(db, "UPDATE scores SET score = 1.0")
+    # 実行
+    second = cache.rows(tmp_path, "sample", table)
+    # 検証
+    assert first.documents[0].body == "id: n1\nscore: 1\n"
+    assert second.documents[0].body == "id: n1\nscore: 1.0\n"
+    assert second.documents[0].version != first.documents[0].version
 
 
 def test_drop_unit(tmp_path: Path) -> None:

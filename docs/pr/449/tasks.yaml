@@ -85,10 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T10:50:48.534844+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: docs/pr/files.yml・src/files.yaml・tests/files.yaml（src と tests の行は、実装とテストのファイルを作成した後に追加する）
+    status: done
+    note: docs/pr/files.yml（src/files.yaml と tests/files.yaml の行は、実装の工程の関連ドキュメントの修正で追加する）
     updated_by: planner
-    updated_at: '2026-12-24T10:50:48.534844+00:00'
+    updated_at: '2026-12-24T11:00:35.623834+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
