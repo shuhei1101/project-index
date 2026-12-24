@@ -1133,7 +1133,7 @@ def test_normal_when_json_column_schema_violations(
     no_schema = env.call_admin(
         "check_project",
         path=str(worktree),
-        config=sample_config_text(good_row + no_schema_row),
+        config=sample_config_text(good_row + bad_row + no_schema_row),
         format="json",
     )
     # 検証
@@ -1156,6 +1156,6 @@ def test_normal_when_json_column_schema_violations(
         (2, "bad_json")
     ]
     [violation] = objects(no_schema.data["violations"])
-    assert violation["path"] == "documents[2].sqlite.columns[1].json.schema"
+    assert violation["path"] == "documents[3].sqlite.columns[1].json.schema"
     assert violation["rule"] == "必須のキーが無い"
     assert "excluded_rows" not in no_schema.data
