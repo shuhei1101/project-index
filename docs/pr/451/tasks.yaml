@@ -45,11 +45,13 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T12:03:02.669384+00:00'
   - process: データ設計
-    status: todo
+    status: done
     note: 設定の設計書 CFG-1 に、json の列の構造を宣言するキーを追加する
+    updated_by: planner
+    updated_at: '2026-12-24T12:17:05.304481+00:00'
   - process: インターフェース定義設計
     status: todo
-    note: IF-1・IF-2・IF-12。IF-24・IF-25・IF-28 は変更の要否を確認する
+    note: IF-1・IF-2・IF-12・IF-15（行に閉じる違反の例）。IF-24・IF-25・IF-28 は変更の要否を確認する
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・使用する場面を変えないため対象外（describe と search_docs の説明文は変更後も正しい）
