@@ -1460,10 +1460,10 @@ scenarios:
         description: なし（実環境で実行。`cwd` はテストが引数に入れる）
         notes: '-'
       - name: SQLite のデータベース
-        description: 正常シナリオ（SQLite の表の行を引く）と同じ `data/notes.db` の表 `notes` に、JSON オブジェクトの列 `stats`（キー `count`・`projects`）と、JSON オブジェクト配列の列 `actions`（要素のキー `issue.number`）を加えたもの
-        notes: '`n1` は `stats` が `{"count": 9, "projects": ["game"]}`・`actions` が `[{"issue": {"number": 12}}]`、`n2` は `stats` が `{"count": 10, "projects": ["game", "talk"]}`・`actions` が `[]`。9 と 10 は、文字列順と数値順が逆になる値'
+        description: 正常シナリオ（SQLite の表の行を引く）と同じ `data/notes.db` の表 `notes` に、JSON オブジェクトの列 `stats`（キー `count`・`projects`）と、JSON オブジェクト配列の列 `actions`（要素のキー `issue.number`）と、文字列の JSON 配列の列 `labels` を加えたもの
+        notes: '`n1` は `stats` が `{"count": 9, "projects": ["game"]}`・`actions` が `[{"issue": {"number": 12}}]`・`labels` が `["draft"]`、`n2` は `stats` が `{"count": 10, "projects": ["game", "talk"]}`・`actions` が `[]`・`labels` が `["done"]`。9 と 10 は、文字列順と数値順が逆になる値'
       - name: 文書の行
-        description: 正常シナリオ（SQLite の表の行を引く）と同じ行 `notes_db` に列 `stats`・`actions` を加え、2 つの列内の構造（キーと型）を宣言したもの。`stats.count` と `actions[].issue.number` は整数、`stats.projects` は文字列の配列
+        description: 正常シナリオ（SQLite の表の行を引く）と同じ行 `notes_db` に列 `stats`・`actions`・`labels` を加え、`stats` と `actions` の構造（キーと型）を宣言したもの。`labels` の構造は宣言しない。`stats.count` と `actions[].issue.number` は整数、`stats.projects` は文字列の配列
         notes: 宣言するキーの名前と構造はデータ設計の設定で決める
       - name: project-index
         description: sample を配信している project-index
@@ -1491,7 +1491,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`describe(source: sample, kind: notes_db)` が、`stats.count`・`stats.projects`・`actions[].issue.number` のパスと型を、`search_docs` に指定する書式で返却する'
+      - '`describe(source: sample, kind: notes_db)` が、`format: markdown` と `format: json` のどちらでも、`stats.count`・`stats.projects`・`actions[].issue.number` のパスと型を、`search_docs` に指定する書式で返却する'
       - '`stats.count` が 10 以上の `search_docs` が `n2` の 1 件のみを返却する'
       - '`stats.projects` が `talk` の `search_docs` が `n2` の 1 件のみを返却する'
       - '`actions[].issue.number` があることを条件にした `search_docs` が `n1` の 1 件のみを返却する'
@@ -1506,7 +1506,7 @@ scenarios:
         notes: '-'
       - name: 文書の行
         description: 正常シナリオ（JSON 列内のキーで検索する）と同じ `data/notes.db` と行 `notes_db`
-        notes: '`stats` の宣言に無いキー `stats.cnt` と、構造を宣言していない JSON 列 `tags` のキー `tags.label` を指定する'
+        notes: '`stats` の宣言に無いキー `stats.cnt` と、構造を宣言していない JSON 列 `labels` のキー `labels.name` を指定する'
       - name: project-index
         description: sample を配信している project-index
         notes: '`cwd` は sample のクローン本体'
@@ -1527,8 +1527,8 @@ scenarios:
     expected:
       - '`stats.cnt` を指定した `search_docs` が `isError: true` で、条件のキーのパス・`stats.cnt` と、`describe(source, kind)` で使用できるキーを確認する案内を返却する'
       - '`order_by`・`group_by` に `stats.cnt` を指定した `search_docs` も、同じく `isError: true` を返却する'
-      - '構造を宣言していない列の `tags.label` を指定した `search_docs` も、同じく `isError: true` を返却する'
-      - 構造を宣言していない列 `tags` の値での絞り込みは、今までどおり該当する文書を返却する
+      - '構造を宣言していない列の `labels.name` を指定した `search_docs` も、同じく `isError: true` を返却する'
+      - 構造を宣言していない列 `labels` が `draft` の `search_docs` は、今までどおり `n1` の 1 件のみを返却する
     test: test_error_when_json_column_key_undeclared
 lead: エージェントが文書の MCP で、作業場所から使用できる配信元の文書を探して参照するシナリオを定め、調査の流れを変えるときに参照する。
 tags:
