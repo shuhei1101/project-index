@@ -80,11 +80,13 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T12:03:02.669384+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-71・MOD-267・MOD-19 と、宣言の検査を追加する部品
+    status: done
+    note: MOD-19・MOD-20・MOD-22・MOD-29・MOD-52・MOD-71・MOD-121・MOD-267・MOD-352-3・MOD-356-13・MOD-356-14・MOD-451-1（新規）
+    updated_by: planner
+    updated_at: '2026-12-24T12:31:19.742061+00:00'
   - process: ドキュメント修正
     status: todo
-    note: guide-source-sqlite・docs/pr/files.yml
+    note: guide-source-sqlite・docs/pr/files.yml（src/files.yaml と tests/files.yaml の行は、実装の工程の関連ドキュメントの修正で追加する）
   - process: 単体テスト作成
     status: todo
   - process: 実装

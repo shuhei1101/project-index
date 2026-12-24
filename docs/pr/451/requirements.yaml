@@ -31,6 +31,20 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-24T12:03:57.019691+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: MOD-451-1 の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:31:26.319029+00:00'
+  - page: src/files.yaml
+    new: false
+    change: json_columns.py の行を追加する
+    status: todo
+  - page: tests/files.yaml
+    new: false
+    change: test_json_columns.py の行を追加する
+    status: todo
 scope_out:
   - item: metadata（共通のキーと列の対応）で、json の列の中のキーを指すこと
     reason: 要望に含まれず、共通のキーは列の単位で対応付けられるため対応しない
