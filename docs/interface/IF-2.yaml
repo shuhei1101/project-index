@@ -1352,7 +1352,7 @@ flows:
         description: 'sample の行 `notes_db`。`stats`・`actions`・`tree`・`menu` の `json.schema` を宣言し、`labels` は宣言しない'
         notes: '`stats` は `{type: object, properties: {count: {type: integer}, projects: {type: array, items: {type: string}}}}`、`actions` は `{type: array, items: {type: object, properties: {issue: {type: object, properties: {number: {type: integer}}}}}}`。`tree` と `menu` は、どちらも同じ名前の定義 `$defs.node` を持ち、`{$ref: "#/$defs/node"}` で指す。定義は自分自身の配列 `children` を持ち、`tree` は文字列のキー `name`、`menu` は文字列のキー `label` を持つ'
       - name: 入力
-        description: '`stats.count` が `gte` で `10`・`stats.projects` が `eq` で `talk`・`actions[].issue.number` が `exists`・`order_by: [{field: stats.count, direction: desc}]` と `fields: [stats.count]`・`group_by: stats.projects`・`tree.children[].name` が `eq` で `leaf`・`menu.children[].label` が `eq` で `sub`・`labels` が `eq` で `draft`'
+        description: '`stats.count` が `gte` で `10`・`stats.projects` が `eq` で `talk`・`actions[].issue.number` が `exists`・`filter`（`kind` が `eq` で `notes_db`）を加えた `order_by: [{field: stats.count, direction: desc}]` と `fields: [stats.count]`・`filter`（`kind` が `eq` で `notes_db`）を加えた `group_by: stats.projects`・`tree.children[].name` が `eq` で `leaf`・`menu.children[].label` が `eq` で `sub`・`labels` が `eq` で `draft`'
     flow: |-
       <!-- map: {"title": "正常系（JSON 列内のキー）"} -->
 
@@ -1374,7 +1374,7 @@ flows:
       - '`stats.count` の `gte` `10` が `n2` の 1 件のみを返却する。文字列の `many` を持つ `n3` は該当せず、エラー・`notes` にもならない'
       - '`stats.projects` の `eq` `talk` が `n2` の 1 件のみを返却する'
       - '`actions[].issue.number` の `exists` が `n1` の 1 件のみを返却する'
-      - '`stats.count` の降順の並びで、`n2` が `n1` より前になり、`fields` の `stats.count` が `n1` で `9`、`n2` で `10`、`n3` で `many` になる'
+      - '`stats.count` の降順の並びが `n3`・`n2`・`n1` の順になり、`fields` の `stats.count` が `n1` で `9`、`n2` で `10`、`n3` で `many` になる'
       - '`group_by: stats.projects` が `game` 2・`talk` 1・（なし）1 を返却する'
       - '`tree.children[].name` の `eq` `leaf` と、`menu.children[].label` の `eq` `sub` が、それぞれ `n1` の 1 件のみを返却する'
       - '構造を宣言していない `labels` の `eq` `draft` が、`n1` の 1 件のみを返却する'
@@ -2503,7 +2503,7 @@ constraints:
     notes: ファイルを開けない行は文書を持たず、`notes` に行の id と理由を付ける
   - item: JSON 列内のキー
     constraint: '`documents[].sqlite.columns[]` の `json.schema` で宣言した構造のキーは、列名から始まるパス（`stats.count`・`actions[].issue.number`）の項目として、`filter`・`order_by`・`group_by`・`fields` で使用できる。パスと型は、制約「配列の中のオブジェクトのキー」「スキーマの合成と循環する参照の先のキー」と同じ規則で決定し、`$defs` の定義は宣言した列の中でのみ参照する。構造を宣言していない JSON 列は、列全体の値のみを項目にする'
-    notes: 行の値は宣言で検査しない。宣言と型が異なる値は `gt`・`gte`・`lt`・`lte` の条件に該当せず、宣言したキーを持たない行は値が無い項目として扱う。行のデータはアプリが管理し、`integer` などの列の型も値を検査しないため、違反・警告にしない
+    notes: 行の値は宣言で検査しない。`gt`・`gte`・`lt`・`lte` は、ほかの種類の項目と同じく値を項目の型へ変換して比較し（数値の項目の文字列 `"12"` は 12 として比較する）、変換できない値（数値の項目の `many` など）は該当しない。並べ替えでは、文字列の値は昇順で数値の後、降順で数値の前に並ぶ。宣言したキーを持たない行は値が無い項目として扱う。行のデータはアプリが管理し、`integer` などの列の型も値を検査しないため、違反・警告にしない
   - item: SQLite の表の読み込みの時機
     constraint: 呼び出しごとに、`sqlite.file` と `{file}-wal` の更新日時（ナノ秒）とサイズを前回読んだ時点と比べ、変わったときだけ行を読み直す。変わっていなければ読んだ行を使い回す
   - item: SQLite の行のリビジョン
