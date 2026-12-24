@@ -270,7 +270,7 @@ def test_render_describe_markdown_when_metadata_only_kinds() -> None:
 
 def test_render_describe_markdown_when_sqlite_kind() -> None:
     """SQLite の表の行の種類の列の表と対象外の旨（正常系）。"""
-    from project_index.features.sources.types import SqliteColumn
+    from project_index.features.describe.types import ColumnGuide
 
     # 準備
     kind = KindSchemaResult(
@@ -279,8 +279,8 @@ def test_render_describe_markdown_when_sqlite_kind() -> None:
         schema_text="",
         schema={"type": "object"},
         columns=[
-            SqliteColumn(name="id", description="ID"),
-            SqliteColumn(name="tags", type="json", description="タグ"),
+            ColumnGuide(name="id", type="text", description="ID"),
+            ColumnGuide(name="tags", type="json", description="タグ"),
         ],
     )
     guide = SourceGuideResult(
@@ -300,3 +300,68 @@ def test_render_describe_markdown_when_sqlite_kind() -> None:
     )
     assert "```yaml" not in kind_markdown
     assert "| notes_db | メモ（SQLite の表の行・読み取り専用） |" in guide_markdown
+
+
+def test_render_describe_markdown_when_json_fields() -> None:
+    """JSON 列内のキーの表（正常系）。"""
+    from project_index.features.describe.types import ColumnGuide, JsonColumnGuide, JsonField
+
+    # 準備
+    declared = KindSchemaResult(
+        source_id="sample",
+        kind="notes_db",
+        schema_text="",
+        schema={"type": "object"},
+        columns=[
+            ColumnGuide(
+                name="stats",
+                type="json",
+                description="統計",
+                json=JsonColumnGuide(
+                    schema={}, fields=[JsonField(name="stats.count", type="number")]
+                ),
+            ),
+            ColumnGuide(
+                name="actions",
+                type="json",
+                description="操作",
+                json=JsonColumnGuide(
+                    schema={}, fields=[JsonField(name="actions[].issue.number", type="number")]
+                ),
+            ),
+            ColumnGuide(name="labels", type="json", description="ラベル"),
+        ],
+    )
+    empty = KindSchemaResult(
+        source_id="sample",
+        kind="notes_db",
+        schema_text="",
+        schema={"type": "object"},
+        columns=[
+            ColumnGuide(
+                name="stats",
+                type="json",
+                description="統計",
+                json=JsonColumnGuide(schema={}, fields=[]),
+            ),
+            ColumnGuide(name="labels", type="json", description="ラベル"),
+        ],
+    )
+    # 実行
+    declared_markdown = render_describe_markdown(declared)
+    empty_markdown = render_describe_markdown(empty)
+    # 検証
+    assert declared_markdown.endswith(
+        "| labels | json | ラベル |\n"
+        "\n"
+        "JSON 列内のキー（search_docs の項目に指定できます）\n"
+        "\n"
+        "| 項目 | 型 |\n"
+        "| --- | --- |\n"
+        "| stats.count | number |\n"
+        "| actions[].issue.number | number |\n"
+        "\n"
+        "SQLite の表の行の種類です。write_docs・delete_docs と list_changes の対象外です。\n"
+    )
+    assert "JSON 列内のキー" not in empty_markdown
+    assert "| 項目 | 型 |" not in empty_markdown

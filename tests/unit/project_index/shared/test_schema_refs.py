@@ -343,3 +343,46 @@ def test_resolve_schema_refs_when_on_read(
         root / "別.schema.yaml",
         root / "無い.schema.yaml",
     }
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param("node", id="plain"),
+        pytest.param("a/b", id="slash"),
+        pytest.param("a~b", id="tilde"),
+        pytest.param("日本語", id="japanese"),
+        pytest.param("0.tree.node", id="dotted"),
+    ],
+)
+def test_defs_ref_name(name: str) -> None:
+    """定義を指す参照から名前を取り出す（正常系）。"""
+    from project_index.shared.schema_refs import defs_ref, defs_ref_name
+
+    # 準備
+    ref = defs_ref(name)
+    # 実行
+    result = defs_ref_name(ref)
+    # 検証
+    assert result == name
+
+
+@pytest.mark.parametrize(
+    "ref",
+    [
+        pytest.param("#", id="root"),
+        pytest.param("#/properties/x", id="property"),
+        pytest.param("#/$defs/node/properties/x", id="inside-definition"),
+        pytest.param("other.yaml#/$defs/node", id="definition-in-file"),
+        pytest.param(1, id="number"),
+        pytest.param(None, id="none"),
+    ],
+)
+def test_defs_ref_name_when_not_definition(ref: object) -> None:
+    """定義そのものを指さない値（正常系）。"""
+    from project_index.shared.schema_refs import defs_ref_name
+
+    # 実行
+    result = defs_ref_name(ref)
+    # 検証
+    assert result is None

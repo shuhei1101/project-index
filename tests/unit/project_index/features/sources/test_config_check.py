@@ -417,6 +417,8 @@ def test_source_schema_json_when_metadata() -> None:
     ]
     assert row["required"] == ["id"]
     assert row["properties"]["sqlite"]["required"] == ["file", "table", "columns"]
+    column = row["properties"]["sqlite"]["properties"]["columns"]["items"]
+    assert column["properties"]["json"]["required"] == ["schema"]
 
 
 def test_validate_source_config_when_nav_filter(source_root: Path) -> None:
@@ -794,6 +796,116 @@ def test_validate_source_config_when_sqlite_invalid(
     )
     # 検証
     assert [v.path for v in result] == [path]
+
+
+def _json_column_row(row_id: str, **column: YamlValue) -> YamlObject:
+    """列 `stats` を 1 つ持つ SQLite の行を返す。"""
+    columns: YamlValue = [{"name": "stats", "description": "統計", **column}]
+    return {"id": row_id, "sqlite": {**_SQLITE, "columns": columns}}
+
+
+def test_validate_source_config_when_json_column(source_root: Path) -> None:
+    """JSON 列の構造の宣言を受け付ける（正常系）。"""
+    # 準備
+    declaration: YamlObject = {
+        "$ref": "#/$defs/node",
+        "$defs": {"node": {"properties": {"children": {"items": {"$ref": "#/$defs/node"}}}}},
+    }
+    value = _config_value(
+        documents=[_json_column_row("notes_db", type="json", json={"schema": declaration})]
+    )
+    # 実行
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
+    # 検証
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    ("column", "path", "rule"),
+    [
+        pytest.param(
+            {"type": "text", "json": {"schema": {}}},
+            "json",
+            "type が json の列だけに記載できます",
+            id="text",
+        ),
+        pytest.param(
+            {"json": {"schema": {}}},
+            "json",
+            "type が json の列だけに記載できます",
+            id="type-omitted",
+        ),
+        pytest.param(
+            {"type": "json", "json": {"schema": {"type": "count"}}},
+            "json.schema",
+            "スキーマが正しくありません",
+            id="schema",
+        ),
+        pytest.param(
+            {"type": "json", "json": {"schema": {"$ref": "#/$defs/none"}}},
+            "json.schema",
+            "$ref は宣言の $defs にある定義だけを指せます: #/$defs/none",
+            id="missing-definition",
+        ),
+        pytest.param(
+            {"type": "json", "json": {"schema": {"$ref": "other.yaml"}}},
+            "json.schema",
+            "$ref は宣言の $defs にある定義だけを指せます: other.yaml",
+            id="file",
+        ),
+        pytest.param(
+            {"type": "json", "json": {}}, "json.schema", "必須のキーが無い", id="schema-omitted"
+        ),
+        pytest.param(
+            {"type": "json", "json": {"schema": []}}, "json.schema", "object", id="not-object"
+        ),
+        pytest.param(
+            {"type": "json", "json": {"schema": {}, "extra": 1}},
+            "json",
+            "知らないキー",
+            id="unknown-key",
+        ),
+    ],
+)
+def test_validate_source_config_when_json_column_invalid(
+    source_root: Path, column: YamlObject, path: str, rule: str
+) -> None:
+    """JSON 列の構造の誤った宣言を違反にする（異常系）。"""
+    # 準備
+    value = _config_value(documents=[_json_column_row("notes_db", **column)])
+    # 実行
+    result = validate_source_config(
+        value, root=source_root, exclusion_check=search_exclude_violations
+    )
+    # 検証
+    assert [v.path for v in result] == [f"documents[0].sqlite.columns[0].{path}"]
+    assert rule in result[0].rule
+
+
+def test_check_source_config_when_json_column_invalid(source_root: Path) -> None:
+    """JSON 列の構造の誤った宣言の及ぶ範囲を分ける（異常系）。"""
+    # 準備
+    valid: YamlObject = {"id": "valid_db", "sqlite": _SQLITE}
+    wrong_schema = _json_column_row("notes_db", type="json", json={"schema": {"type": "count"}})
+    no_schema = _json_column_row("notes_db", type="json", json={})
+    # 実行
+    row_closed = check_source_config(
+        _config_value(documents=[valid, wrong_schema]),
+        root=source_root,
+        exclusion_check=search_exclude_violations,
+    )
+    source_wide = check_source_config(
+        _config_value(documents=[valid, no_schema]),
+        root=source_root,
+        exclusion_check=search_exclude_violations,
+    )
+    # 検証
+    assert row_closed.source == ()
+    assert list(row_closed.rows) == [1]
+    assert [v.path for v in source_wide.source] == ["documents[1].sqlite.columns[0].json.schema"]
+    assert source_wide.rows == {}
 
 
 @pytest.fixture

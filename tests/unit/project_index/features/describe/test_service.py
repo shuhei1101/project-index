@@ -632,3 +632,89 @@ def test_describe_when_warnings_omitted(
     assert result.warnings_note is not None
     assert result.warnings_note.startswith("ほかの配信元 1 件の注意を省きました。")
     assert result.warnings_omitted_sources == 1
+
+
+JSON_COLUMNS_CONFIG = """\
+name: sample
+documents:
+  - id: notes_db
+    sqlite:
+      file: data/notes.db
+      table: notes
+      columns:
+        - {name: id, description: ID}
+        - {name: title, description: タイトル}
+        - name: stats
+          type: json
+          description: 統計
+          json:
+            schema:
+              type: object
+              properties:
+                count: {type: integer}
+                projects: {type: array, items: {type: string}}
+        - name: actions
+          type: json
+          description: 操作
+          json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  issue:
+                    type: object
+                    properties:
+                      number: {type: integer}
+        - {name: labels, type: json, description: ラベル}
+"""
+
+
+def test_describe_when_json_column_schema(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+) -> None:
+    """構造を宣言した JSON 列の宣言と列内のキーを返す（正常系）。"""
+    from project_index.features.describe.types import JsonField
+
+    # 準備
+    root = tmp_path / "sample"
+    write_files(root, {"project-index.yaml": JSON_COLUMNS_CONFIG})
+    config = root / "project-index.yaml"
+    terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
+    handlers = build_handlers(terminal, load_settings())
+    handlers.reload_sources(terminal)
+    _wait_checked(handlers)
+    # 実行
+    result = describe(
+        DescribeRequest(cwd=str(root), source="sample", kind="notes_db"),
+        registry=handlers.registry,
+        store=handlers.store,
+        terminal=handlers.terminal,
+        checks=handlers.checks,
+    )
+    # 検証
+    assert isinstance(result, KindSchemaResult)
+    assert result.columns is not None
+    guides = {column.name: column.json for column in result.columns}
+    assert guides["stats"] is not None
+    assert guides["stats"].schema == {
+        "type": "object",
+        "properties": {
+            "count": {"type": "integer"},
+            "projects": {"type": "array", "items": {"type": "string"}},
+        },
+    }
+    assert guides["stats"].fields == [
+        JsonField(name="stats.count", type="number"),
+        JsonField(name="stats.projects", type="array"),
+    ]
+    assert guides["actions"] is not None
+    assert guides["actions"].fields == [
+        JsonField(name="actions[].issue", type="object"),
+        JsonField(name="actions[].issue.number", type="number"),
+    ]
+    assert guides["labels"] is None
+    assert guides["title"] is None

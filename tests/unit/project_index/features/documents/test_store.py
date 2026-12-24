@@ -780,6 +780,45 @@ def test_document_store_schema_when_revision_shared_repo(
     assert from_dev["required"] == ["dev"]
 
 
+def test_document_store_schema_when_sqlite(
+    tmp_path: Path,
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_target: Callable[..., Target],
+    document_store: DocumentStore,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """SQLite の表の行は組み立て時のスキーマを返す（正常系）。"""
+    # 準備
+    declaration = {
+        "$ref": "#/$defs/node",
+        "$defs": {"node": {"properties": {"children": {"items": {"$ref": "#/$defs/node"}}}}},
+    }
+    column = {"name": "tree", "type": "json", "description": "木", "json": {"schema": declaration}}
+    table = DocumentTable.model_validate(
+        {"id": "notes_db", "sqlite": {"file": "x.db", "table": "notes", "columns": [column]}}
+    )
+    source = make_served_source(
+        root=tmp_path / "clone", config=make_source_config(documents=[table])
+    )
+    worktree = tmp_path / "wt"
+    targets = [make_target(source), make_target(source, base=worktree, worktree=worktree)]
+    # 実行
+    with caplog.at_level(logging.WARNING):
+        first = [document_store.schema(target, "notes_db") for target in targets]
+        once = len(caplog.records)
+        second = [document_store.schema(target, "notes_db") for target in targets]
+    # 検証
+    assert [
+        "children" in as_yaml_object(dig(s, "properties", "tree", "properties")) for s in first
+    ] == [
+        True,
+        True,
+    ]
+    assert second == first
+    assert len(caplog.records) == once
+
+
 def _row_schema_source(
     root: Path,
     notes_schema: YamlObject,
