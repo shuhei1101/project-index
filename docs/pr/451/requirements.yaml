@@ -42,11 +42,15 @@ docs:
   - page: src/files.yaml
     new: false
     change: json_columns.py の行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:52:43.531643+00:00'
   - page: tests/files.yaml
     new: false
     change: test_json_columns.py の行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:52:43.531643+00:00'
 scope_out:
   - item: metadata（共通のキーと列の対応）で、json の列の中のキーを指すこと
     reason: 要望に含まれず、共通のキーは列の単位で対応付けられるため対応しない
