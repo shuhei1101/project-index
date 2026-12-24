@@ -2096,6 +2096,17 @@ files:
   related:
   - to: MOD-431-1
     type: implements
+- path: project_index/shared/yaml_plain.py
+  name: 素の値の辞書の、往復編集の書き出しと同じ文字列への書き出し
+  description: 素の値の辞書を、往復編集の書き出しと同じ YAML の文字列に短い時間で書き出す処理を受け持ち、共通の yaml_plain.py を修正する際に参照する。
+  tags:
+  - topic:共通
+  - topic:yaml
+  - tool:ruamel.yaml
+  related:
+  - to: MOD-449-1
+    type: implements
+  id: src/project_index/shared/yaml_plain.py
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
   reviewed: []
