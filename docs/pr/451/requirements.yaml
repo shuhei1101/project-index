@@ -24,7 +24,9 @@ docs:
   - page: docs/guide/配信元/guide-source-sqlite.yaml
     new: false
     change: json の列の構造の記載方法と、列の中のキーで検索する方法を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:38:36.796792+00:00'
   - page: docs/pr/files.yml
     new: false
     change: 'PR #451 の PR ドキュメントの行を追加する'
