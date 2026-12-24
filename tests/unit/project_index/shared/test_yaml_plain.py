@@ -150,7 +150,7 @@ def test_dump_plain_when_long_key(
 def test_dump_plain_when_rules_loaded(monkeypatch: pytest.MonkeyPatch) -> None:
     """型の判定の規則を、モジュールの読み込み時に揃える（正常系）。"""
     # 準備
-    module = importlib.reload(yaml_plain_module)
+    importlib.reload(yaml_plain_module)
 
     def fail(*_args: object) -> None:
         message = "規則を追加しました"
@@ -160,7 +160,7 @@ def test_dump_plain_when_rules_loaded(monkeypatch: pytest.MonkeyPatch) -> None:
         "ruamel.yaml.resolver.VersionedResolver.add_version_implicit_resolver", fail
     )
     # 実行
-    result = module.dump_plain({"a": "1"})
+    result = yaml_plain_module.dump_plain({"a": "1"})
     # 検証
     assert result == "a: '1'\n"
 
