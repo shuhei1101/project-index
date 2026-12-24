@@ -1454,6 +1454,82 @@ scenarios:
     test: test_normal_when_other_source_loading
     notes:
       CPU の競合: 読み込みの計算と検索が CPU を取り合う場合の待ち時間は、端末の負荷で変わるため期待値に含めず、実データの計測で確認する。
+  - name: 正常シナリオ（JSON 列内のキーで検索する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。`cwd` はテストが引数に入れる）
+        notes: '-'
+      - name: SQLite のデータベース
+        description: 正常シナリオ（SQLite の表の行を引く）と同じ `data/notes.db` の表 `notes` に、JSON オブジェクトの列 `stats`（キー `count`・`projects`）と、JSON オブジェクト配列の列 `actions`（要素のキー `issue.number`）を加えたもの
+        notes: '`n1` は `stats` が `{"count": 9, "projects": ["game"]}`・`actions` が `[{"issue": {"number": 12}}]`、`n2` は `stats` が `{"count": 10, "projects": ["game", "talk"]}`・`actions` が `[]`。9 と 10 は、文字列順と数値順が逆になる値'
+      - name: 文書の行
+        description: 正常シナリオ（SQLite の表の行を引く）と同じ行 `notes_db` に列 `stats`・`actions` を加え、2 つの列内の構造（キーと型）を宣言したもの。`stats.count` と `actions[].issue.number` は整数、`stats.projects` は文字列の配列
+        notes: 宣言するキーの名前と構造はデータ設計の設定で決める
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`cwd` は sample のクローン本体'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（JSON 列内のキーで検索する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+
+        A->>M: describe(source: sample, kind: notes_db)
+        M-->>A: 列の説明と、宣言した JSON 列内のキーのパス・型
+        A->>M: search_docs(filter: stats.count が 10 以上)
+        M->>M: 宣言の型に従い、数値として比較する
+        M-->>A: n2
+        A->>M: search_docs(filter: actions[].issue.number がある)
+        M-->>A: n1
+        A->>M: search_docs(order_by: stats.count の降順, fields: stats.count)
+        M-->>A: n2・n1 の順の一覧と、それぞれの stats.count
+        A->>M: search_docs(group_by: stats.projects)
+        M-->>A: 値ごとの件数
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`describe(source: sample, kind: notes_db)` が、`stats.count`・`stats.projects`・`actions[].issue.number` のパスと型を、`search_docs` に指定する書式で返却する'
+      - '`stats.count` が 10 以上の `search_docs` が `n2` の 1 件のみを返却する'
+      - '`stats.projects` が `talk` の `search_docs` が `n2` の 1 件のみを返却する'
+      - '`actions[].issue.number` があることを条件にした `search_docs` が `n1` の 1 件のみを返却する'
+      - '`stats.count` の降順の `search_docs` が、数値順の `n2`・`n1` で返却する'
+      - '`fields` に `stats.count` を指定した一覧が、`n1` に 9、`n2` に 10 を返却する'
+      - '`group_by` に `stats.projects` を指定した集計が、`game` を 2 件、`talk` を 1 件と返却する'
+    test: test_normal_when_json_column_keys_searched
+  - name: 異常シナリオ（JSON 列の宣言に無いキーを指定する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行。`cwd` はテストが引数に入れる）
+        notes: '-'
+      - name: 文書の行
+        description: 正常シナリオ（JSON 列内のキーで検索する）と同じ `data/notes.db` と行 `notes_db`
+        notes: '`stats` の宣言に無いキー `stats.cnt` と、構造を宣言していない JSON 列 `tags` のキー `tags.label` を指定する'
+      - name: project-index
+        description: sample を配信している project-index
+        notes: '`cwd` は sample のクローン本体'
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（JSON 列の宣言に無いキーを指定する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant M as 文書の MCP（/mcp）
+
+        A->>M: search_docs(filter: stats.cnt が 10 以上)
+        M->>M: 使用できる項目に stats.cnt が無い
+        M-->>A: エラー（指定したキーと、種類の説明を確認する案内）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`stats.cnt` を指定した `search_docs` が `isError: true` で、条件のキーのパス・`stats.cnt` と、`describe(source, kind)` で使用できるキーを確認する案内を返却する'
+      - '`order_by`・`group_by`・`fields` に `stats.cnt` を指定した `search_docs` も、同じく `isError: true` を返却する'
+      - '構造を宣言していない列の `tags.label` を指定した `search_docs` も、同じく `isError: true` を返却する'
+      - 構造を宣言していない列 `tags` の値での絞り込みは、今までどおり該当する文書を返却する
+    test: test_error_when_json_column_key_undeclared
 lead: エージェントが文書の MCP で、作業場所から使用できる配信元の文書を探して参照するシナリオを定め、調査の流れを変えるときに参照する。
 tags:
   - name: topic:クエリ
@@ -1462,6 +1538,9 @@ tags:
   - name: topic:エージェント
   - name: tool:mcp
   - name: topic:キャッシュ
+  - name: topic:sqlite
+  - name: topic:json
+  - name: action:絞り込み
 primary_actor: エージェント（Claude Code）
 stakeholders:
   - name: エージェント（Claude Code）
