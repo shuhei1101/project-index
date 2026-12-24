@@ -166,7 +166,7 @@ classes:
           - name: test_rows_same_as_first_read
             case: 正常
             summary: 再利用した結果が、全ての行を作成した結果と一致する
-            condition: '`parametrize` で、1 回目の後の変更を並べる。並びの途中の行の追加・途中の行の削除・`order_by` の列の値の変更による並びの入れ替え・JSON として読み込めない列を持つ行がある状態でのほかの行の変更・`limit` を超える行の追加'
+            condition: '`parametrize` で、1 回目の後の変更を並べる。並びの途中の行の追加・途中の行の削除・`order_by` の列の値の変更による並びの入れ替え・JSON として読み込めない列を持つ行がある状態でのほかの行の変更・ID が重なる行（同じ値・異なる値）がある状態でのほかの行の変更・`limit` を超える行の追加'
             mock: なし（一時フォルダの SQLite のファイル）
             expected: 2 回目の `documents`（`record_index` を含む）・`omitted`・`warnings` が、`read_rows` を前回の結果なしで呼んだ結果と等しい
           - name: test_rows_when_value_type_changed
@@ -281,11 +281,12 @@ functions:
       2. `id` に対応する列が `columns[]` に無ければ、警告にして空で返す。`file:{path}?mode=ro` の URI で `sqlite3.connect(uri=True)` し、開けなければ `sqlite3.Error` の理由を警告にして空で返す
       3. `columns[]` の列を識別子として引用した `SELECT`、`where`・`order_by`（既定は `id` に対応する列の昇順）・`LIMIT {limit + 1}` で読む
       4. `limit` を超えたときは `SELECT COUNT(*)` で `where` に該当する行の数を数え、`omitted` にする
-      5. 行ごとに、列の値の組の [値の型を区別するハッシュ](id:MOD-100#functions[typed_hash]) を求める。`previous` に同じ ID の文書があり、`states` のハッシュが等しければ、手順 6〜8 の作成をせずに、その文書と警告を再利用する。`record_index` が今の並びの番号と違えば、番号のみを差し替えた文書にする
-      6. 列の型が `json` の値を `json.loads` し、読めない値は空にして警告する
-      7. 行ごとに `columns[]` の並びの辞書を作り、`metadata` の対応で共通のメタデータを取り（空の配列の値はそのキーを持たない）、`table.column("id")` の列の値を `str()` して文書の ID にする（重なる ID は最初の行だけを残して警告する）
-      8. 本文は辞書を [素の値の辞書の書き出し](id:MOD-449-1#functions[dump_plain]) で YAML にした文字列、`version` は本文のハッシュにする
-      9. 行ごとの `RowState` を `states` に入れる。ID が重なる行の警告は、再利用によらず毎回の並びから求める。接続は閉じてから返す。署名は読む前と閉じた後に取り、違いが「読む前は `-wal` が無く、閉じた後に大きさ 0 の `-wal` ができた」だけ（本体のファイルの署名は同じ）のときは閉じた後の署名を、それ以外は読む前の署名を持つ（WAL のモードのファイルは読み取り専用の接続でも空の `-wal` を作り、読んでいる間の書き込みは次の呼び出しで読み直すため）
+      5. 行ごとに、`table.column("id")` の列の値を `str()` して文書の ID にする（重なる ID は最初の行だけを残して警告し、2 件目からの行には手順 6〜9 を行わない。再利用によらず、毎回の並びから判定する）
+      6. 列の値の組の [値の型を区別するハッシュ](id:MOD-100#functions[typed_hash]) を求める。`previous` に同じ ID の文書があり、`states` のハッシュが等しければ、手順 7〜9 の作成をせずに、その文書と警告を再利用する。`record_index` が今の並びの番号と違えば、番号のみを差し替えた文書にする
+      7. 列の型が `json` の値を `json.loads` し、読めない値は空にして警告する
+      8. `columns[]` の並びの辞書を作り、`metadata` の対応で共通のメタデータを取る（空の配列の値はそのキーを持たない）
+      9. 本文は辞書を [素の値の辞書の書き出し](id:MOD-449-1#functions[dump_plain]) で YAML にした文字列、`version` は本文のハッシュにする
+      10. 行ごとの `RowState` を `states` に入れる。接続は閉じてから返す。署名は読む前と閉じた後に取り、違いが「読む前は `-wal` が無く、閉じた後に大きさ 0 の `-wal` ができた」だけ（本体のファイルの署名は同じ）のときは閉じた後の署名を、それ以外は読む前の署名を持つ（WAL のモードのファイルは読み取り専用の接続でも空の `-wal` を作り、読んでいる間の書き込みは次の呼び出しで読み直すため）
     unit_tests:
       - name: test_read_rows
         case: 正常

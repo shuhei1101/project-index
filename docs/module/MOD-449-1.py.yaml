@@ -4,28 +4,6 @@ title: yaml_plain.py
 lead: 素の値の辞書を、往復編集の書き出しと同じ YAML の文字列に短い時間で書き出す処理を受け持ち、共通の yaml_plain.py を修正する際に参照する。
 test_files:
   - tests/unit/project_index/shared/test_yaml_plain.py
-constants:
-  - name: KEY_LENGTH_LIMIT
-    title: キーの長さの上限
-    container: project_index/shared/yaml_plain.py
-    usecase: 共通
-    summary: 1 行のキーとして書き出す文字数の上限（この値未満を書き出す）
-    value: '128'
-    reason: ruamel.yaml が、この長さ以上のキーを `? ` で始まる別の書式で書き出すため
-  - name: CACHED_TEXT_LENGTH
-    title: 結果を保持する文字列の長さ
-    container: project_index/shared/yaml_plain.py
-    usecase: 共通
-    summary: 1 行の文字列の書式の判定結果を保持する文字数の上限
-    value: '40'
-    reason: 繰り返し出現するのは、キー・タグ・状態・日時などの短い文字列のため。長い本文は保持せず、メモリを使用しない
-  - name: CACHED_TEXT_COUNT
-    title: 結果を保持する件数
-    container: project_index/shared/yaml_plain.py
-    usecase: 共通
-    summary: 1 行の文字列の書式の判定結果を保持する件数の上限
-    value: '4096'
-    reason: 1 件は最大でも約 0.4 KB のため、上限まで保持しても 2 MB に収まる
 functions:
   - name: dump_plain
     title: 素の値の辞書の書き出し
@@ -51,14 +29,14 @@ functions:
       1. 辞書を上からたどり、1 つの値ごとに行を組み立てる。字下げは `YAML_INDENT` に合わせる
          - 空の辞書は `{}`、空の配列は `[]`、`None` は値なし、真偽値は `true`・`false`、整数は 10 進数、実数は `repr` にする
          - 改行を含む文字列は、ブロックのリテラルにする。末尾の改行が無ければ `|-`、1 つなら `|`
-         - 改行を含まない文字列は、引用符なし・一重引用符・二重引用符のどれかにする。引用符なしにするのは、YAML の指示子（先頭の記号・`: `・` #` など）と先頭・末尾の空白を持たず、ruamel.yaml の `YAML.resolver` が文字列と解決する場合のみ。それ以外は、`'` を含めば二重引用符（`\` と `"` をエスケープする）、含まなければ一重引用符にする
+         - 改行を含まない文字列は、引用符なし・一重引用符・二重引用符のどれかにする。引用符なしにするのは、YAML の指示子（先頭の記号・`: `・` #` など）と先頭・末尾の空白を持たず、ruamel.yaml の `YAML.resolver`（モジュールの読み込み時に規則を揃えたもの）が文字列と解決する場合のみ。それ以外は、`'` を含めば二重引用符（`\` と `"` をエスケープする）、含まなければ一重引用符にする
       2. 次のどれかがある場合は、組み立てた行を捨て、辞書の全体を [往復編集の書き出し](id:MOD-104#functions[dump_roundtrip]) で書き出す
          - `str`・`int`・`float`・`bool`・`None`・`dict`・`list` 以外の型の値（派生した型を含む）
          - 指数表記になる実数・無限大・非数
          - 改行以外の制御文字など、二重引用符のエスケープが必要な文字と、改行として扱われる `U+0085`・`U+2028`・`U+2029`
          - 空白か改行で始まる、または改行 2 つ以上で終わる、改行を含む文字列
          - 書き出すと `YAML_WIDTH` を超えて折り返される、改行を含まない文字列
-         - 引用符なしで書き出せないか、`KEY_LENGTH_LIMIT` 以上の長さのキー
+         - 引用符なしで書き出せないか、123 文字以上のキー
          - 配列の中の `None` と、配列の直下の空でない配列
          - 同じ配列・辞書のオブジェクトの 2 回目の出現（アンカーとエイリアスで書き出されるため）
          - 最上位が空の辞書
@@ -72,7 +50,7 @@ functions:
       - name: test_dump_plain_when_unsupported
         case: 正常
         summary: 書式を確定できない値は、往復編集の書き出しに任せる
-        condition: '`parametrize` で、手順 2 の条件ごとに 1 つ以上の値を並べる（日付・`1e20`・タブを含む文字列・`U+2028` を含む文字列・`" x\ny"`・`"x\n\n"`・空白を含む 5,000 文字の 1 行・`"1"` のキー・128 文字のキー・`[None]`・`[["x"]]`・同じ配列を 2 つのキーに持つ辞書・空の辞書）'
+        condition: '`parametrize` で、手順 2 の条件ごとに 1 つ以上の値を並べる（日付・`1e20`・タブを含む文字列・`U+2028` を含む文字列・`" x\ny"`・`"x\n\n"`・空白を含む 5,000 文字の 1 行・`"1"` のキー・123 文字のキー・`[None]`・`[["x"]]`・同じ配列を 2 つのキーに持つ辞書・空の辞書）'
         mock: '`dump_roundtrip`（呼び出しを記録して本物を呼ぶ）'
         expected: '`dump_roundtrip` の呼び出しが 1 回で、その結果と同じ文字列'
       - name: test_dump_plain_when_random_values
@@ -81,6 +59,18 @@ functions:
         condition: 固定した種の乱数で作る 2,000 件の辞書。文字列は、YAML の指示子・引用符・空白・改行・制御文字・全角文字・絵文字・型を持つ単語（`true`・`null`・日付・数値）をつないで作り、配列と辞書の入れ子を含める
         mock: なし
         expected: 全ての件で `dump_roundtrip(CommentedMap(値))` と等しい
+      - name: test_dump_plain_when_long_key
+        case: 正常
+        summary: 1 行で書き出せる長さのキーのみを自分で書き出す
+        condition: '`parametrize` で、122 文字のキーと 123 文字のキーを、最上位の辞書と配列の中の辞書のそれぞれに持つ値を並べる'
+        mock: '`dump_roundtrip`（呼び出しを記録して本物を呼ぶ）'
+        expected: どちらも往復編集の書き出しと同じ文字列で、`dump_roundtrip` の呼び出しが 122 文字では 0 回、123 文字では 1 回
+      - name: test_dump_plain_when_rules_loaded
+        case: 正常
+        summary: 型の判定の規則を、モジュールの読み込み時に揃える
+        condition: 'モジュールを読み込み直した後に、`{"a": "1"}` を指定する'
+        mock: 読み込み直した後に、ruamel.yaml の規則を追加するメソッド（`VersionedResolver.add_version_implicit_resolver`）を、例外を送出する関数に差し替える
+        expected: "例外を送出せず、`a: '1'` に改行 1 つを続けた文字列"
 notes:
   往復編集の書き出しと分ける理由: '`dump_roundtrip` は、コメント・引用符の保持のために ruamel.yaml の Python 実装で 1 文字ずつ書式を判定し、文書 1 件に約 1〜2 ミリ秒かかる。コメントと引用符を持たない素の値のみを、文字列の検索と正規表現でまとめて判定する。'
   型の宣言: '`YAML.resolver` を使用するため、`typings/ruamel/yaml/main.pyi` に型の宣言を追加する。'
@@ -88,7 +78,17 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `dump_plain`（素の値の辞書の書き出し） | 書き出し・dump・to_yaml・Representer | [往復編集の書き出し](id:MOD-104#functions[dump_roundtrip])（コメント・引用符・元の字下げを保つ）、`describe` と文書の MCP の結果の YAML の書き出し（`YAML(typ="safe")`。書式が異なる） | 別途新規作成する。`dump_roundtrip` に組み込むと、往復編集の値と素の値で処理を切り替える分岐が増える。書式を確定できない値では `dump_roundtrip` を使用し、書式の知識は `YAML_INDENT`・`YAML_WIDTH`・`YAML.resolver` を参照する |
-    | `KEY_LENGTH_LIMIT`・`CACHED_TEXT_LENGTH`・`CACHED_TEXT_COUNT` | 上限・キーの長さ・lru・maxsize | なし（`YAML_WIDTH` は行の幅で意味が異なる） | 新規作成する。使用するのはこのファイルのみのため、ファイル先頭の定数にする |
+  固定値: |-
+    | 値 | 用途 | 導き方 |
+    | --- | --- | --- |
+    | 123 | キーを 1 行で書き出す文字数の上限（この値未満を書き出す） | ruamel.yaml の上限 128 から、キーの長さに加えて数えられるタグ `!!str` の 5 文字を引いた値。この値以上のキーは、`? ` で始まる別の書式になる |
+    | 40 | 1 行の文字列の書式の判定結果を保持する文字数の上限 | 繰り返し出現するのは、キー・タグ・状態・日時などの短い文字列のため。長い本文は保持せず、メモリを使用しない |
+    | 4096 | 判定結果を保持する件数の上限 | 1 件は最大でも約 0.4 KB のため、上限まで保持しても 2 MB に収まる |
+
+    どれも使用するのは 1 か所のため、判定フローチャート『設定値の置き場所』のとおり、使用する箇所で名前を付ける。
+  並行の呼び出し: |-
+    `YAML.resolver` は、最初の `resolve` で判定の規則を 1 件ずつ追加するため、追加の途中で別のスレッドが呼ぶと、規則が揃う前の状態で判定する。
+    モジュールで 1 つ持ち、モジュールの読み込み時に `resolve` を 1 回呼んで規則を揃える。その後の `resolve` は参照のみになる。
 tags:
   - name: topic:yaml
     main: true
