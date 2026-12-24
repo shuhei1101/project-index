@@ -175,6 +175,12 @@ classes:
             condition: 型の無い列の値を、整数の `1` から実数の `1.0` に書き換えて 2 回呼ぶ
             mock: なし
             expected: 2 回目の文書の本文のその列が `1.0` で、`version` が変わる
+          - name: test_rows_when_reused_released
+            case: 正常
+            summary: 文書を再利用した後も、台帳の合計が今の文書の大きさと一致する
+            condition: 3 行の表で、`parametrize` で 1 回目の後の変更を並べる。1 行のみの書き換え（同じオブジェクトの再利用）・並びの途中の行の追加（`record_index` のみを差し替えた文書）
+            mock: なし（一時フォルダの SQLite のファイル）
+            expected: '`ledger.total` が、2 回目の全ての文書の `document_weight` の合計と等しい'
       - name: drop_unit
         title: 単位の破棄
         summary: 1 つの行の読んだ結果を捨てる
@@ -336,6 +342,12 @@ functions:
         condition: '`metadata: {name: title}`・`columns` が `title` だけの行'
         mock: なし
         expected: '`documents` が空で、`warnings` に `id` の列が無い旨の 1 件'
+      - name: test_read_rows_when_typical_values
+        case: 正常
+        summary: 実データに近い値の行を、往復編集の書き出しを使用せずに文書にする
+        condition: 複数行の本文・JSON の配列と辞書・日時・引用符が要る文字列を持つ 2 行
+        mock: yaml_plain.py の `dump_roundtrip`（呼び出しを記録する）
+        expected: 文書が 2 件で、`dump_roundtrip` の呼び出しが 0 回
   - name: inspect_table
     title: 表と列の確認
     kind: 関数
