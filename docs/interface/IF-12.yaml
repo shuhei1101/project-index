@@ -675,6 +675,45 @@ flows:
       - '`warnings[]` に `notes_db` の配信しない行の数 1 がある'
       - '`data/notes.db` のバイト列は変わらない'
     test: test_normal_when_sqlite_row_violations
+  - name: 正常系（JSON 列の構造の宣言に違反がある）
+    summary: JSON 列の構造の誤った宣言を、列のキーのパスと理由つきの違反にする
+    setup:
+      - name: Mock
+        description: なし
+      - name: SQLite のデータベース
+        description: sample のクローン本体の `data/notes.db`（表 `notes` に列 `id`・`title`・`stats`・`actions`・`labels`・`tree`）
+      - name: 行
+        description: '違反の無い宣言を持つ行 `good_json` と、次の列を持つ行 `bad_json`。`type: text` の列 `title` に `json.schema` を宣言する・`stats` の宣言が `{type: count}`・`actions` の宣言が宣言内に無い定義を指す `{$ref: "#/$defs/none"}`・`labels` の宣言がファイルを指す `{$ref: other.yaml}`'
+        notes: '`good_json` は、`tree` の宣言に自分自身へ戻る `$defs` の定義を持つ'
+      - name: 入力
+        description: '1 回目は sample のワークツリーのパス、2 回目は `json: {}` の列を持つ行を加えた `config`'
+    flow: |-
+      <!-- map: {"title": "正常系（JSON 列の構造の宣言に違反がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as check_project
+
+        C->>T: path: sample のワークツリー
+        T->>T: 起動と同じ関数で、列の型・JSON Schema としての正しさ・$ref の参照先を確認する
+        T-->>C: violations[] と、配信で除外する行 bad_json
+        C->>T: config（json に schema が無い列）
+        T-->>C: violations[]（配信元を配信しない違反）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '1 回目の `violations[]` に、`documents[{bad_json の番号}].sqlite.columns[{title の番号}].json` と、宣言できるのは `type: json` の列のみである理由がある'
+      - '1 回目の `violations[]` に、`stats`・`actions`・`labels` の列の `json.schema` のパスと、それぞれの理由（JSON Schema として正しくない・`$ref` が宣言内の `$defs` を指していない）がある'
+      - 1 回目の配信で除外する行が `bad_json` の 1 件で、`good_json` の違反が無い
+      - '2 回目の `violations[]` に、`json.schema` のパスと必須のキーが無い理由があり、配信で除外する行が空'
+    test: test_normal_when_json_column_schema_violations
+    refs:
+      - to: SC-10
+        item: scenarios[異常シナリオ（JSON 列の構造宣言が誤っている）]
+        type: references
+        when: このインターフェースの入出力やフローを変えるときに、シナリオ『設定・スクリプトを変える』の対応する流れと期待値を確認する。
   - name: 正常系（行に閉じる違反がある）
     summary: 行に閉じる違反を違反として返却し、配信で除外する行を添える
     setup:
@@ -797,6 +836,9 @@ tags:
   - name: tool:mcp
   - name: topic:メタデータ
   - name: topic:ナビゲーション
+  - name: topic:sqlite
+  - name: topic:json
+  - name: topic:スキーマ
 aliases:
   - 'check_project'
 identifier: check_project
@@ -811,6 +853,8 @@ callers:
   - SC-10#scenarios[異常シナリオ（paths_base と paths が範囲の外を指す）]
   - SC-10#scenarios[異常シナリオ（直コミットの設定が検証に通らない）]
   - SC-10#scenarios[正常シナリオ（共通のキーの値が型に合わない文書がある）]
+  - SC-10#scenarios[正常シナリオ（JSON 列の構造を宣言する）]
+  - SC-10#scenarios[異常シナリオ（JSON 列の構造宣言が誤っている）]
 exclusivity: '読み取りだけで排他しない（`readOnlyHint: true`）'
 request:
   - name: path
@@ -985,6 +1029,9 @@ constraints:
   - item: SQLite の行の検証
     constraint: '`documents[].sqlite` を持つ行は、ファイルの有無・表かビューの有無・`columns[]` と `metadata` が指す列の有無・ファイルの行のキー（`paths[]`・`schema`・`records` など）との併記を違反にし、`where` に該当する行が `limit` を超えることと `id` の列の値の重なりを警告にする。ファイルは配信元のフォルダ（クローン本体）のものを読み取り専用で開く'
     notes: ワークツリーのパスを渡しても、ファイルはクローン本体のものを確認する
+  - item: JSON 列の構造の宣言の検証
+    constraint: '`documents[].sqlite.columns[]` の `json` を `type: json` 以外の列に記載した場合は `documents[{番号}].sqlite.columns[{番号}].json` の違反にする。`json.schema` が JSON Schema（Draft 2020-12）として正しくない場合と、`json.schema` の中の `$ref` が宣言内にある定義を指す `#/$defs/{名前}` でない場合は、`documents[{番号}].sqlite.columns[{番号}].json.schema` の違反にする。どれも [起動](id:IF-15) の制約「行に閉じる違反」に該当する'
+    notes: '`json.schema` の欠落と、オブジェクトでない `json`・`json.schema` は、配信元の設定のスキーマの違反にする。起動・`reload` の検証も同じ関数を使用する'
   - item: nav の auto の folder_depth
     constraint: "`folder_depth` は 1 以上の整数のみを受け付け、それ以外の値を違反にする。`group_by` が `'@folder'` でない `auto` の `folder_depth` は、違反・警告にしない"
   - item: 一時的な失敗

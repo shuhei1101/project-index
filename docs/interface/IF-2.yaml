@@ -1340,6 +1340,83 @@ flows:
       - '`worktree` にワークツリー x を指定しても、クローン本体の `data/notes.db` の `n1` を返却する'
       - '`data/notes.db` のバイト列は変わらない'
     test: test_normal_when_sqlite_rows
+  - name: 正常系（JSON 列内のキー）
+    summary: 構造を宣言した JSON 列内のキーで、絞り込み・数値の比較・並べ替え・集計・項目の指定をする
+    setup:
+      - name: Mock
+        description: なし
+      - name: SQLite のデータベース
+        description: '`data/notes.db` の表 `notes` に、JSON の文字列の列 `stats`・`actions`・`labels`・`tree`・`menu` を持つ行 `n1`・`n2`・`n3`'
+        notes: '`n1` は `stats: {"count": 9, "projects": ["game"]}`・`actions: [{"issue": {"number": 12}}]`・`labels: ["draft"]`・`tree: {"name": "root", "children": [{"name": "leaf"}]}`・`menu: {"label": "top", "children": [{"label": "sub"}]}`、`n2` は `stats: {"count": 10, "projects": ["game", "talk"]}`・`actions: []`・`labels: ["done"]`、`n3` は `stats: {"count": "many"}` で、記載の無い列は `NULL`'
+      - name: 文書の行
+        description: 'sample の行 `notes_db`。`stats`・`actions`・`tree`・`menu` の `json.schema` を宣言し、`labels` は宣言しない'
+        notes: '`stats` は `{type: object, properties: {count: {type: integer}, projects: {type: array, items: {type: string}}}}`、`actions` は `{type: array, items: {type: object, properties: {issue: {type: object, properties: {number: {type: integer}}}}}}`。`tree` と `menu` は、どちらも同じ名前の定義 `$defs.node` を持ち、`{$ref: "#/$defs/node"}` で指す。定義は自分自身の配列 `children` を持ち、`tree` は文字列のキー `name`、`menu` は文字列のキー `label` を持つ'
+      - name: 入力
+        description: '`stats.count` が `gte` で `10`・`stats.projects` が `eq` で `talk`・`actions[].issue.number` が `exists`・`order_by: [{field: stats.count, direction: desc}]` と `fields: [stats.count]`・`group_by: stats.projects`・`tree.children[].name` が `eq` で `leaf`・`menu.children[].label` が `eq` で `sub`・`labels` が `eq` で `draft`'
+    flow: |-
+      <!-- map: {"title": "正常系（JSON 列内のキー）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+        participant DB as SQLite のデータベース
+
+        C->>T: filter: stats.count gte 10
+        T->>T: 宣言した構造のキーを、使える項目に含める
+        T-->>DB: 表 notes の行を読む
+        T->>T: 宣言の型に従い、数値として比べる
+        T-->>C: n2
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`stats.count` の `gte` `10` が `n2` の 1 件のみを返却する。文字列の `many` を持つ `n3` は該当せず、エラー・`notes` にもならない'
+      - '`stats.projects` の `eq` `talk` が `n2` の 1 件のみを返却する'
+      - '`actions[].issue.number` の `exists` が `n1` の 1 件のみを返却する'
+      - '`stats.count` の降順の並びで、`n2` が `n1` より前になり、`fields` の `stats.count` が `n1` で `9`、`n2` で `10`、`n3` で `many` になる'
+      - '`group_by: stats.projects` が `game` 2・`talk` 1・（なし）1 を返却する'
+      - '`tree.children[].name` の `eq` `leaf` と、`menu.children[].label` の `eq` `sub` が、それぞれ `n1` の 1 件のみを返却する'
+      - '構造を宣言していない `labels` の `eq` `draft` が、`n1` の 1 件のみを返却する'
+    test: test_normal_when_json_column_keys
+    refs:
+      - to: SC-6
+        item: scenarios[正常シナリオ（JSON 列内のキーで検索する）]
+        type: references
+        when: このインターフェースの入出力やフローを変えるときに、シナリオ『エージェントが調べる』の対応する流れと期待値を確認する。
+  - name: 異常系（JSON 列の宣言に無いキー・InvalidArgumentError）
+    summary: JSON 列の宣言に無いキーと、構造を宣言していない列内のキーを、知らない項目として断る
+    setup:
+      - name: Mock
+        description: なし
+      - name: 文書の行
+        description: 正常系（JSON 列内のキー）と同じ `data/notes.db` と行 `notes_db`
+      - name: 入力
+        description: '`stats.cnt` を指定した `filter`・`order_by`・`group_by` の 3 回と、`labels.name`・`tree.label` を指定した `filter` の 2 回'
+    flow: |-
+      <!-- map: {"title": "異常系（JSON 列の宣言に無いキー・InvalidArgumentError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+
+        C->>T: filter（field: stats.cnt）
+        T->>T: 項目を、宣言した構造を含む列のスキーマと照らす
+        T-->>C: isError（項目のパス・知らない項目・describe の案内）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`stats.cnt` を指定した 3 回が、それぞれ `isError: true` で、`filter.field`・`order_by[0].field`・`group_by` のパスと、`知らない項目です（stats.cnt）` と、`describe(source, kind)` の案内を返却する'
+      - '`labels.name` を指定した `filter` が、同じく `isError: true` を返却する'
+      - '`menu` の宣言のみが持つキーを指す `tree.label` の `filter` が、同じく `isError: true` を返却する'
+    test: test_error_when_json_column_key_undeclared
+    refs:
+      - to: SC-6
+        item: scenarios[異常シナリオ（JSON 列の宣言に無いキーを指定する）]
+        type: references
+        when: このインターフェースの入出力やフローを変えるときに、シナリオ『エージェントが調べる』の対応する流れと期待値を確認する。
   - name: 正常系（SQLite のファイルが変わった）
     summary: アプリが SQLite の行を書き換えた後の次の取得で、読み込み直した行を返却する
     setup:
@@ -1898,6 +1975,9 @@ tags:
   - name: action:絞り込み
   - name: tool:mcp
   - name: topic:関連
+  - name: topic:sqlite
+  - name: topic:json
+  - name: topic:スキーマ
 aliases:
   - 'search_docs'
 identifier: search_docs
@@ -1916,6 +1996,9 @@ callers:
   - SC-6#scenarios[正常シナリオ（内容が同じ文書を持つ別のワークツリーを指す）]
   - SC-6#scenarios[正常シナリオ（ほかの配信元の読み込み中に検索する）]
   - SC-16#scenarios[正常シナリオ（再起動の直後に検索・書き込みする）]
+  - SC-6#scenarios[正常シナリオ（JSON 列内のキーで検索する）]
+  - SC-6#scenarios[異常シナリオ（JSON 列の宣言に無いキーを指定する）]
+  - SC-10#scenarios[正常シナリオ（JSON 列の構造を宣言する）]
 exclusivity: '読み取りだけで排他しない（`readOnlyHint: true` で並列に呼ばれる）'
 request:
   - name: source
@@ -2418,6 +2501,9 @@ constraints:
   - item: SQLite の表の行
     constraint: '`documents[].sqlite` を持つ行は、配信元のフォルダ（Git の配信元はクローン本体）の `sqlite.file` を読み取り専用（`mode=ro` の URI）で開き、`where`・`order_by`・`limit` で行を読む。`worktree`・`cwd` がワークツリーを指しても同じファイルを開く。文書の ID は共通のキー `id` に対応する列の値を文字列にしたもの（整数の列は `str()` の値）。本文は `columns[]` の列をその並びで持つ YAML、`version` は本文のハッシュ'
     notes: ファイルを開けない行は文書を持たず、`notes` に行の id と理由を付ける
+  - item: JSON 列内のキー
+    constraint: '`documents[].sqlite.columns[]` の `json.schema` で宣言した構造のキーは、列名から始まるパス（`stats.count`・`actions[].issue.number`）の項目として、`filter`・`order_by`・`group_by`・`fields` で使用できる。パスと型は、制約「配列の中のオブジェクトのキー」「スキーマの合成と循環する参照の先のキー」と同じ規則で決定し、`$defs` の定義は宣言した列の中でのみ参照する。構造を宣言していない JSON 列は、列全体の値のみを項目にする'
+    notes: 行の値は宣言で検査しない。宣言と型が異なる値は `gt`・`gte`・`lt`・`lte` の条件に該当せず、宣言したキーを持たない行は値が無い項目として扱う。行のデータはアプリが管理し、`integer` などの列の型も値を検査しないため、違反・警告にしない
   - item: SQLite の表の読み込みの時機
     constraint: 呼び出しごとに、`sqlite.file` と `{file}-wal` の更新日時（ナノ秒）とサイズを前回読んだ時点と比べ、変わったときだけ行を読み直す。変わっていなければ読んだ行を使い回す
   - item: SQLite の行のリビジョン
