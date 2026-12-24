@@ -103,6 +103,8 @@ notes:
     | --- | --- | --- | --- |
     | `outside_refs`（宣言の外を指す参照） | $ref・unresolved・missing・参照先・解けない | [スキーマの参照の解決](id:MOD-352-3#functions[resolve_schema_refs])（解けない `$ref` を残して警告のログを出す） | 別途新規作成する。`resolve_schema_refs` は解決したスキーマを返却し、解けない参照を呼び出し側へ返却しない。ファイルを指す参照も受け付けるため、宣言の決まりと異なる |
     | `hoist_definitions`（定義の移動） | $defs・hoist・rename・定義・移動・付け替え | スキーマの参照の解決の `_Resolver._hoist`（別のファイルの中で循環する定義を最上位の `$defs` へ加える） | 別途新規作成する。`_hoist` は参照をたどる途中の状態を持つ処理の一部で、入力がファイルのパスと JSON Pointer のため、列の宣言に適用できない |
+    | 内部の関数 `_refs`（`$ref` の収集） | $ref・walk・leaves・再帰 | [match_text.py](id:MOD-422-1) の `string_leaves`（値の文字列を全て集め、キーを返却しない） | 別途新規作成する。キーが `$ref` の値のみを集める |
+    | 内部の関数 `_renamed`（`$ref` の置き換え） | rename・replace・$ref・付け替え | スキーマの参照の解決の `_Resolver.resolve`（`$ref` を参照先の中身に置き換える） | 別途新規作成する。参照先の中身に展開せず、`$ref` の値のみを置き換える |
 tags:
   - name: topic:配信元
     main: true

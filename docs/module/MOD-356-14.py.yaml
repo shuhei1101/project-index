@@ -130,6 +130,8 @@ notes:
     | `_checked` | [service.py](id:MOD-70) の `_checked` | 既存を移動する | service.py を 400 行未満にするため、受け持つことごとのファイルへ移す |
     | `seed_schema_results`・`take_schema_results` | `_checked`（プロセスの中のみで使い回す検査結果） | 既存を広げる | 検証の関数の引数に保存先を加えず、既にある辞書の前後で保存した結果を出し入れする。検査の経路（組み立て・再読み込み・検査のツール）を変えない |
     | `row_violations` | [service.py](id:MOD-70) の `_row_violations` | 既存を移動する | service.py を 400 行未満にするため移し、ほかのファイルから使用するので公開の名前にする |
+    | 内部の関数 `_json_column_violations`（探した単語: json・column・sqlite・violations） | [SQLite の表の行の違反](id:MOD-267#functions[sqlite_row_violations])（`sqlite.file` のパスのみを検査する） | 別途新規作成する | 宣言の検査は `_check_schema` を使用する。config_rows.py に加えると、このファイルとの参照が循環する |
+    | 内部の関数 `_declaration_violations`（探した単語: check_schema・$ref・宣言） | `_check_schema`・`_check_schema_file` | 別途新規作成する | `_check_schema` を呼び、合格した宣言のみ参照先を検査する。`_check_schema` は `$ref` の範囲を限定しない種類のスキーマも検査するため、広げない |
   単体テスト: このファイルの関数は [配信元の設定の検証](id:MOD-356-13) の部品で、単体テストは配信元の設定の検証の単体テスト（`tests/unit/project_index/features/sources/test_config_check.py`）で確認する
 visibility: internal
 tags:

@@ -120,3 +120,9 @@ functions:
         mock: なし
         expected: 表の後に `注意:` の行があり、`- ` で始まる行が無く、`{案内}` の行がある
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 内部の関数 `_json_field_lines`（JSON 列内のキーの表の行） | lines・rows・表・fields | このファイルの `_outside_rows`・`_direct_commit_lines`（それぞれ配信元の一覧・直コミットの案内の行を作る） | 別途新規作成する。表の列と、0 件の場合に何も出さない扱いが異なる。セルの文字列は既存の `_cell` を使用する |
+    | `JSON_FIELDS_LINE`（JSON 列内のキーの見出しの行） | LINE・NOTE・HEADING・見出し | このファイルの `SQLITE_SCHEMA_NOTE`・`DIRECT_COMMIT_HEADING` | 別途新規作成する。同じ文言の定数が無い |

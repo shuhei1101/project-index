@@ -220,3 +220,8 @@ refs:
     type: requires
     when: インターフェース定義『配信元の説明』の入出力を変えるときに、この設計書の関数と型を合わせる。
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 内部の関数 `_column_guides`（列ごとの案内の作成） | columns・guide・列の説明・known_fields | [使える項目](id:MOD-52#functions[known_fields])（全ての項目のパスと型を返却する）・[列の説明のスキーマ](id:MOD-267#functions[columns_schema])（JSON Schema を返却する） | 別途新規作成する。`known_fields` の結果を列ごとに分け、宣言とまとめる処理が無い |

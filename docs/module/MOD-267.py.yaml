@@ -194,6 +194,12 @@ functions:
         condition: '`tree` と `menu`（どちらも json）が、中身の異なる同じ名前の定義 `$defs.node` を持ち、宣言の最上位の `$ref` で指す。`node` は自分自身の配列 `children` を持つ'
         mock: なし
         expected: 最上位の `$defs` が `0.tree.node`・`1.menu.node` を持ち、全ての `$ref` の参照先がある。`known_fields` の結果に `tree.children[].name`・`menu.children[].label` があり、`tree.label`・`tree.children[].children[].name` が無い
+      - name: test_columns_schema_when_escaped_name
+        case: 正常
+        summary: URL エンコード・エスケープの対象の文字を含む、列名と定義の名前
+        condition: '`parametrize` で、列名と定義の名前の組 `木`・`node`、`my col`・`node`、`tree`・`ノード`、`tree`・`a/b` を並べる。定義は自分自身の配列 `children` を持ち、宣言の最上位の `$ref` で指す'
+        mock: なし
+        expected: '`known_fields` の結果に `{列名}.children[].name` があり、`{列名}.children[].children[].name` が無い'
 visibility: internal
 tags:
   - name: topic:配信元

@@ -64,6 +64,7 @@ functions:
       2. 値を先頭からたどり、`$ref` を持つオブジェクトは、解いた参照先の中身と、中の `$ref` を解いた `$ref` 以外のキーを、[参照先と同じ階層のキーの合わせ](id:MOD-400-1#functions[merge_ref_siblings])で合わせたものに置き換える
       3. 最上位の `$defs` は参照先として残し、各定義 `{名前}` の中の `$ref` を、たどっている途中の `$ref` に `{base}#/$defs/{名前}` を入れた状態から解く（自分自身へ戻る `#/$defs/{名前}` は解かずに残り、ほかのファイルを指す相対パスの `$ref` は解ける）
       4. たどっている途中の `$ref` に戻る（循環する）場合、その `$ref` は解かずに残し、`$ref` 以外のキーは中の `$ref` を解いて同じ階層に残す
+         - 循環は、参照先のファイルと、JSON Pointer の区切りごとに URL エンコードを戻してエスケープした表記で判定する（`#/$defs/%E6%9C%A8` と `#/$defs/木` は同じ参照先）。手順 3 の `{名前}` も同じ表記にする
          - `[warning]` スキーマの循環する参照を解かずに残した（ファイル・`$ref`）。手順 3 で `$defs` の定義を解く途中の循環では出さない
          - 参照先が `base` で、`$ref` がファイルのパスを持つ（別のファイルから `base` へ戻る）場合、その `$ref` を `#{参照先の JSON Pointer}` に書き換える
          - 参照先が `base` と別のファイルの場合、その `$ref` を、参照先の定義を最上位の `$defs` へ加えた名前を指す `#/$defs/{名前}` に書き換える
@@ -146,6 +147,12 @@ functions:
         condition: '`properties.a` が `共通.schema.yaml#/$defs/x`、`共通.schema.yaml` の `x` が `別.schema.yaml#/$defs/y`、`properties.b` が無い `無い.schema.yaml#/$defs/z` を指す'
         mock: なし（`tmp_path`）
         expected: '`on_read` が受け取ったパスの集合が、`共通.schema.yaml`・`別.schema.yaml`・`無い.schema.yaml` の絶対パスと一致する'
+      - name: test_resolve_schema_refs_when_cycle_escaped
+        case: 正常
+        summary: URL エンコード・エスケープした参照の循環
+        condition: '`parametrize` で、`properties.root` と `$defs.{名前}.properties.children.items` が同じ定義を指す `$ref` を並べる。名前が `ノード` で両方をエンコードした `$ref`、`ノード` で `root` のみエンコードしない `$ref`、`a/b`（`a~1b`）、`a~b`（`a~0b`）'
+        mock: なし
+        expected: '`$defs.{名前}` は変わらず、`properties.root` が定義の中身と等しい（`children.items` は `$ref` のまま残り、もう 1 段展開しない）'
   - name: defs_ref
     title: 定義を指す参照
     kind: 関数
@@ -208,6 +215,9 @@ notes:
     | `resolve_schema_refs` の `on_read`（読み込む参照先のパスの通知） | 参照先・パス・read・on_read・missing | `read`（リポジトリの直下からのパスで中身を返却する。参照先のパスの解き方が変わり、リポジトリの外の参照先を読まない） | 既存の関数を広げる（ディスクから読む場合の解き方を変えず、読み込むパスのみを通知する引数を追加する） |
     | `defs_ref_name`（定義の名前） | $defs・DEFS_REF_PREFIX・unquote・JSON Pointer・名前 | [fields.py](id:MOD-52) の `_defs_target`（`$ref` の接頭辞の確認と名前の復元をインラインで持つ） | 既存を移動する。検索と、[JSON 列の宣言](id:MOD-451-1) の処理が同じ知識を使用するため、`$ref` を扱う共通のファイルへ移し、`_defs_target` もこの関数を呼ぶ |
     | `defs_ref`（定義を指す参照） | _defs_ref・quote・エスケープ | このファイルの `_defs_ref` | 既存を広げる。ほかのファイルから使用するため、公開の名前にする |
+    | `DEFS_REF_PREFIX`（定義を指す参照の接頭辞） | $defs・prefix・接頭辞 | [fields.py](id:MOD-52) の `DEFS_REF_PREFIX` | 既存を移動する。`defs_ref` と `defs_ref_name` の両方が使用する |
+    | 内部の関数 `_escape`・`_unescape`（JSON Pointer の区切りの変換） | ~1・~0・quote・unquote・エスケープ | このファイルの `_pointer` と `_defs_ref` のインラインの処理 | 既存を関数に切り出す。定義の名前の変換・参照先のたどり・循環の判定の 3 か所が同じ知識を使用する |
+    | 内部の関数 `_identity`（参照先の表記の統一） | identity・循環・正規化・visited | このファイルの `_resolve_ref`・`_resolve_defs` のインラインの文字列 | 既存を関数に切り出す。2 か所の表記が異なると循環を判定できないため、1 つの関数で作る |
     | `ReadText` | ReadText・read_text・読み取り | 配信元の service.py の `ReadText`（同じ形の型の別名） | 新規作成する。配信元の service.py は配信元の分類にあり、共通から参照できない |
 tags:
   - name: topic:スキーマ
