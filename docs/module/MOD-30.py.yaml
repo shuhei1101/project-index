@@ -98,7 +98,7 @@ data_models:
         title: バージョン
         type: str
         access: 公開
-        description: ファイル 1 つの文書はファイルの内容の『内容のハッシュ』、`records` の要素は要素の『値のハッシュ』
+        description: ファイル 1 つの文書はファイルの内容の『内容のハッシュ』、`records` の要素は要素の『値のハッシュ』、SQLite の表の行は本文の『内容のハッシュ』
       - name: created
         title: 作成日時
         type: datetime | None

@@ -26,6 +26,9 @@ catalogs:
       - name: YAML(typ="safe")
         kind: クラス
         purpose: 素の値で読み込む。`pure=False` で ruamel.yaml.clib の C の解析を使用し、読めないときだけ `pure=True` で読み直す
+      - name: YAML.resolver
+        kind: 属性
+        purpose: 引用符なしの文字列が、数値・真偽値・日付などの別の型として読み込まれるかを、書き出しの前に判定する（`resolve`）
 lead: コメント・キーの順序・引用符を保ったまま YAML を読み込み・書き込みする ruamel.yaml の利用方法を定め、文書や設定の YAML の読み込み・書き込みを修正するときに参照する。
 tags:
   - name: topic:ライブラリ
@@ -40,8 +43,8 @@ official_url: https://sourceforge.net/p/ruamel-yaml/code/
 docs_url: https://yaml.dev/doc/ruamel.yaml/
 verification:
   state: 済
-  date: '2026-10-27'
-  detail: Python 3.14 で `YAML()`（rt）に `preserve_quotes = True` と `indent(mapping=2, sequence=4, offset=2)` を設定し、コメント・クォートつきの `sources[]` の値を 1 つ書き換えて、他の行のコメントとクォートが残ることと、書き換えずに書き戻すと入力と一致することを確かめた
+  date: '2026-12-24'
+  detail: Python 3.14 で `YAML()`（rt）に `preserve_quotes = True` と `indent(mapping=2, sequence=4, offset=2)` を設定し、コメント・クォートつきの `sources[]` の値を 1 つ書き換えて、他の行のコメントとクォートが残ることと、書き換えずに書き戻すと入力と一致することを確かめた（2026-10-27）。`YAML.resolver` の `resolve` で引用符の要否を判定した書き出しの試作が、実データ 6,328 件とランダムな値 8,000 件で rt の書き出しと一致すること、文字列のキーが 122 文字までは 1 行、123 文字から `? ` の書式になること、最初の `resolve` で規則が追加され、その後は変わらないことを確かめた（2026-12-24）
 selection:
   candidates: ruamel.yaml 0.19.1・StrictYAML 1.7.3 を比べた（[案のレビュー](https://github.com/shuhei1101/project-index/pull/12#discussion_r4389749135)）。
   decision: 書き戻してもコメントを保てるのは ruamel.yaml だけのため。
@@ -55,4 +58,8 @@ limitations:
     content: SourceForge で行われ、GitHub のリポジトリは無い
   - item: C 実装のローダー
     content: '`ruamel.yaml.clib` ではコメントが残らない'
+  - item: 規則の遅延読み込み
+    content: '`YAML.resolver` は、最初の `resolve` で型の判定の規則を 1 件ずつ追加する。複数のスレッドで共有する場合は、共有の前に `resolve` を 1 回呼んで規則を揃える'
+  - item: 1 行で書き出すキーの長さ
+    content: キーの文字数とタグの文字数（文字列は `!!str` の 5 文字）の和が 128 以上のキーは、`? ` で始まる書式で書き出す
 visibility: internal

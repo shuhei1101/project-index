@@ -2251,6 +2251,17 @@ files:
   related:
   - to: scripts/restart_check.py
     type: tests
+- path: unit/project_index/shared/test_yaml_plain.py
+  name: 素の値の辞書の書き出しの単体テスト
+  description: 共通の yaml_plain.py の単体テストを受け持ち、共通の yaml_plain.py のテストを修正する際に参照する。
+  tags:
+  - topic:共通
+  - topic:yaml
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/yaml_plain.py
+    type: tests
+  id: tests/unit/project_index/shared/test_yaml_plain.py
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
   reviewed: []

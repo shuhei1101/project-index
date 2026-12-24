@@ -39,6 +39,24 @@ data_models:
         title: 読んだときの署名
         type: SqliteSignature | None
         description: ファイルを開けなかったときは `None`
+      - name: states
+        title: 行の状態
+        type: dict[str, RowState]
+        description: 文書の ID → 次の読み込みで再利用するための行の状態。ファイルを読み込めなかった場合は空
+  - name: RowState
+    title: 前回の行の状態
+    container: project_index/features/documents/sqlite_rows.py
+    summary: 次の読み込みで文書を再利用するかの判定に使用する、1 行の値のハッシュと警告
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。文書は持たない（[SQLite の表の行の読み込みの結果](id:MOD-237#data_models[SqliteRows]) の `documents` から ID で引く。台帳が共有する文書に置き換えた後の 1 つのみを保持するため）。'
+    properties:
+      - name: value_hash
+        title: 値のハッシュ
+        type: str
+        description: SQLite から取得した列の値の組の [値の型を区別するハッシュ](id:MOD-100#functions[typed_hash])
+      - name: warnings
+        title: 警告
+        type: tuple[str, ...]
+        description: JSON として読み込めない列の警告。文書を再利用した読み込みでも返却する
 classes:
   - name: SqliteRowCache
     title: SQLite の表の行のキャッシュ
@@ -95,7 +113,7 @@ classes:
           1. `file_signature` で今の署名を取る（ファイルが無ければ `None`）
           2. `table` の `sqlite`・`metadata`・`alias_type` と id から行の定義のハッシュを求める
           3. `_lock` を取り、（`source_id`、id とハッシュ）の `_entries` の署名が今の署名と等しく `None` でなければ、`ledger.use` で `sqlite` の単位を最後に使用したものにして、その結果を返す
-          4. 等しくなければ `read_rows` で読み直し、`ledger.hold` に単位（`root` は配信元のフォルダ、`key` は行の id と行の定義のハッシュ）と文書を指定し、返却された文書に置き換えた結果で、そのキーの `_entries` を置き換えて返す。前の結果の文書は `ledger.release` で解放する
+          4. 等しくなければ、そのキーの前の結果（無ければ `None`）を `previous` に指定した `read_rows` で読み直し、`ledger.hold` に単位（`root` は配信元のフォルダ、`key` は行の id と行の定義のハッシュ）と文書を指定し、返却された文書に置き換えた結果で、そのキーの `_entries` を置き換えて返す。前の結果の文書は `ledger.release` で解放する
         unit_tests:
           - name: test_rows_reuse_when_unchanged
             case: 正常
@@ -139,6 +157,30 @@ classes:
             condition: 1 行のみを書き換えて 2 回呼ぶ
             mock: なし（一時フォルダの SQLite のファイル）
             expected: '`ledger.total` が、書き換えた後の行の文書の大きさと等しい'
+          - name: test_rows_when_one_row_changed
+            case: 正常
+            summary: 値が変わっていない行の文書を再利用し、変わった行のみ作成する
+            condition: '`n1`・`n2` を読み込んだ後に `n1` の `title` のみを書き換えて、もう一度呼ぶ'
+            mock: '`dump_plain`（呼び出しを記録して本物を呼ぶ）'
+            expected: 2 回目の `dump_plain` の呼び出しが 1 回で、`n2` の文書が 1 回目と同じオブジェクト、`n1` の `name` が書き換えた値
+          - name: test_rows_same_as_first_read
+            case: 正常
+            summary: 再利用した結果が、全ての行を作成した結果と一致する
+            condition: '`parametrize` で、1 回目の後の変更を並べる。並びの途中の行の追加・途中の行の削除・`order_by` の列の値の変更による並びの入れ替え・JSON として読み込めない列を持つ行がある状態でのほかの行の変更・ID が重なる行（同じ値・異なる値）がある状態でのほかの行の変更・`limit` を超える行の追加'
+            mock: なし（一時フォルダの SQLite のファイル）
+            expected: 2 回目の `documents`（`record_index` を含む）・`omitted`・`warnings` が、`read_rows` を前回の結果なしで呼んだ結果と等しい
+          - name: test_rows_when_value_type_changed
+            case: 正常
+            summary: 等しい値でも型が変わった行は作成し直す
+            condition: 型の無い列の値を、整数の `1` から実数の `1.0` に書き換えて 2 回呼ぶ
+            mock: なし
+            expected: 2 回目の文書の本文のその列が `1.0` で、`version` が変わる
+          - name: test_rows_when_reused_released
+            case: 正常
+            summary: 文書を再利用した後も、台帳の合計が今の文書の大きさと一致する
+            condition: 3 行の表で、`parametrize` で 1 回目の後の変更を並べる。1 行のみの書き換え（同じオブジェクトの再利用）・並びの途中の行の追加（`record_index` のみを差し替えた文書）
+            mock: なし（一時フォルダの SQLite のファイル）
+            expected: '`ledger.total` が、2 回目の全ての文書の `document_weight` の合計と等しい'
       - name: drop_unit
         title: 単位の破棄
         summary: 1 つの行の読んだ結果を捨てる
@@ -230,6 +272,13 @@ functions:
         required: true
         passing: positional
         description: '`sqlite` を持つ行'
+      - name: previous
+        title: 前回の結果
+        type: SqliteRows | None
+        required: false
+        default: None
+        passing: positional
+        description: 同じ配信元と行の定義の、前回の読み込みの結果。値が変わっていない行の文書を再利用する。`None` は全ての行の文書を作成する
     returns:
       type: SqliteRows
       description: 文書・配信しなかった行の数・警告・読んだときの署名
@@ -238,9 +287,12 @@ functions:
       2. `id` に対応する列が `columns[]` に無ければ、警告にして空で返す。`file:{path}?mode=ro` の URI で `sqlite3.connect(uri=True)` し、開けなければ `sqlite3.Error` の理由を警告にして空で返す
       3. `columns[]` の列を識別子として引用した `SELECT`、`where`・`order_by`（既定は `id` に対応する列の昇順）・`LIMIT {limit + 1}` で読む
       4. `limit` を超えたときは `SELECT COUNT(*)` で `where` に該当する行の数を数え、`omitted` にする
-      5. 列の型が `json` の値を `json.loads` し、読めない値は空にして警告する
-      6. 行ごとに `columns[]` の並びの辞書を作り、`metadata` の対応で共通のメタデータを取り（空の配列の値はそのキーを持たない）、`table.column("id")` の列の値を `str()` して文書の ID にする（重なる ID は最初の行だけを残して警告する）
-      7. 本文は辞書を YAML にした文字列、`version` は本文のハッシュにする。接続は閉じてから返す。署名は読む前と閉じた後に取り、違いが「読む前は `-wal` が無く、閉じた後に大きさ 0 の `-wal` ができた」だけ（本体のファイルの署名は同じ）のときは閉じた後の署名を、それ以外は読む前の署名を持つ（WAL のモードのファイルは読み取り専用の接続でも空の `-wal` を作り、読んでいる間の書き込みは次の呼び出しで読み直すため）
+      5. 行ごとに、`table.column("id")` の列の値を `str()` して文書の ID にする（重なる ID は最初の行だけを残して警告し、2 件目からの行には手順 6〜9 を行わない。再利用によらず、毎回の並びから判定する）
+      6. 列の値の組の [値の型を区別するハッシュ](id:MOD-100#functions[typed_hash]) を求める。`previous` に同じ ID の文書があり、`states` のハッシュが等しければ、手順 7〜9 の作成をせずに、その文書と警告を再利用する。`record_index` が今の並びの番号と違えば、番号のみを差し替えた文書にする
+      7. 列の型が `json` の値を `json.loads` し、読めない値は空にして警告する
+      8. `columns[]` の並びの辞書を作り、`metadata` の対応で共通のメタデータを取る（空の配列の値はそのキーを持たない）
+      9. 本文は辞書を [素の値の辞書の書き出し](id:MOD-449-1#functions[dump_plain]) で YAML にした文字列、`version` は本文のハッシュにする
+      10. 行ごとの `RowState` を `states` に入れる。接続は閉じてから返す。署名は読む前と閉じた後に取り、違いが「読む前は `-wal` が無く、閉じた後に大きさ 0 の `-wal` ができた」だけ（本体のファイルの署名は同じ）のときは閉じた後の署名を、それ以外は読む前の署名を持つ（WAL のモードのファイルは読み取り専用の接続でも空の `-wal` を作り、読んでいる間の書き込みは次の呼び出しで読み直すため）
     unit_tests:
       - name: test_read_rows
         case: 正常
@@ -290,6 +342,12 @@ functions:
         condition: '`metadata: {name: title}`・`columns` が `title` だけの行'
         mock: なし
         expected: '`documents` が空で、`warnings` に `id` の列が無い旨の 1 件'
+      - name: test_read_rows_when_typical_values
+        case: 正常
+        summary: 実データに近い値の行を、往復編集の書き出しを使用せずに文書にする
+        condition: 複数行の本文・JSON の配列と辞書・日時・引用符が要る文字列を持つ 2 行
+        mock: yaml_plain.py の `dump_roundtrip`（呼び出しを記録する）
+        expected: 文書が 2 件で、`dump_roundtrip` の呼び出しが 0 回
   - name: inspect_table
     title: 表と列の確認
     kind: 関数
@@ -364,6 +422,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `drop_unit`（1 つの行の読んだ結果の破棄） | 破棄・drop・clear | なし（要素を捨てる処理を持たない） | 新規作成する |
+    | `RowState`（前回の行の状態） | 前回・ハッシュ・状態・再利用・origin | [文書の解析結果](id:MOD-422-2#data_models[DocumentOrigin])（内容の SHA を鍵にして保存先と共有する、配信元のファイルの解析結果） | 別に新規作成する。SQLite の表の行は保存先に保存せず、警告を合わせて持つ必要がある |
 visibility: internal
 tags:
   - name: topic:sqlite

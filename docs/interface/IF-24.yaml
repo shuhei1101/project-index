@@ -426,7 +426,7 @@ response:
     description: 本文のファイルのパス（管理用の YAML の行の文書だけ）
   - name: documents[].version
     type: str
-    description: 文書のバージョン。YAML の文書はファイルの内容のハッシュ、行の文書は行の値のハッシュで、内容が変わると変わる
+    description: 文書のバージョン。YAML の文書はファイルの内容のハッシュ、行の文書は行の値のハッシュ（SQLite の表の行は本文のハッシュ）で、内容が変わると変わる
     notes: 文書の書き込み（`write_docs`）の `expected_version` と同じ値
   - name: documents[].value
     type: dict | None
