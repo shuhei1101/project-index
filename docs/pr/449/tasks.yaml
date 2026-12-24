@@ -81,7 +81,7 @@ tasks:
     updated_at: '2026-12-24T10:38:44.844929+00:00'
   - process: モジュール構成設計
     status: todo
-    note: MOD-237
+    note: MOD-237・MOD-449-1・MOD-108
   - process: ドキュメント修正
     status: done
     note: docs/pr/files.yml
