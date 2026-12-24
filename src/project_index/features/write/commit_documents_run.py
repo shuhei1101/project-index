@@ -15,6 +15,7 @@ from project_index.features.access.types import Target
 from project_index.features.access.workplace import base_of
 from project_index.features.changes.compare import diff_lines
 from project_index.features.documents.store import DocumentStore
+from project_index.features.sources.config_rows import columns_schema
 from project_index.features.sources.types import (
     ServedSource,
     SourceConfig,
@@ -163,10 +164,15 @@ class CommitDocumentsRun:
             request.content, current=self.config_current, root=target.base
         )
         _check_source_config_secrets(self.config_current, value)
-        return dataclasses.replace(
-            target,
-            source=dataclasses.replace(target.source, config=SourceConfig.model_validate(value)),
+        config = SourceConfig.model_validate(value)
+        # SQLite の表の行のスキーマは、書き換えた後の列の説明から作り直して設定と一致させる
+        sqlite_schemas = {
+            row.id: columns_schema(row) for row in config.documents if row.sqlite is not None
+        }
+        source = dataclasses.replace(
+            target.source, config=config, schemas={**target.source.schemas, **sqlite_schemas}
         )
+        return dataclasses.replace(target, source=source)
 
     def reload_after_push(self, reload_sources: Callable[[], object]) -> bool | None:
         """配信元の設定をプッシュしたときだけ配信元を再読み込みし、成否を返す（失敗してもコミットは戻さない）。"""

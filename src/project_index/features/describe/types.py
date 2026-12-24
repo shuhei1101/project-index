@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from project_index.features.access.types import CWD_DESCRIPTION, Workplace
 from project_index.features.history.types import WorktreeInfo
-from project_index.features.sources.types import SqliteColumn
+from project_index.features.search.fields import FieldType
 from project_index.shared.json_types import YamlObject
 from project_index.shared.source_access import SourceAccess
 
@@ -120,6 +120,35 @@ class SourceGuideResult:
 
 
 @dataclass(frozen=True)
+class JsonField:
+    """`search_docs` の項目に指定できる JSON 列内のキー 1 件。"""
+
+    # 列名から始まるパス（`actions[].issue.number`）
+    name: str
+    type: FieldType
+
+
+@dataclass(frozen=True)
+class JsonColumnGuide:
+    """構造を宣言した JSON 列の、宣言と列内のキー。"""
+
+    # `sqlite.columns[].json.schema` の値そのまま
+    schema: YamlObject
+    fields: list[JsonField]
+
+
+@dataclass(frozen=True)
+class ColumnGuide:
+    """SQLite の表の行の種類の `columns[]` の 1 要素。"""
+
+    name: str
+    type: Literal["text", "integer", "real", "json"]
+    description: str
+    # 構造を宣言した JSON 列のみが持つ
+    json: JsonColumnGuide | None = None
+
+
+@dataclass(frozen=True)
 class KindSchemaResult:
     """`source`・`kind` の結果。"""
 
@@ -129,5 +158,5 @@ class KindSchemaResult:
     schema: YamlObject
     metadata: dict[str, str] = field(default_factory=dict[str, str])
     outside_scope: bool = False
-    # `sqlite` を持つ行の `sqlite.columns`（`schema_text` は空、`schema` は列の説明のスキーマ）
-    columns: list[SqliteColumn] | None = None
+    # `sqlite` を持つ行の列の説明（`schema_text` は空、`schema` は列の説明のスキーマ）
+    columns: list[ColumnGuide] | None = None

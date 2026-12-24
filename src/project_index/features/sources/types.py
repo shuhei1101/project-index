@@ -29,15 +29,26 @@ type ExclusionCheck = Callable[[object, str, YamlObject], list[Violation]]
 SQLITE_ROW_LIMIT = 1000
 
 
+class JsonColumn(BaseModel):
+    """`documents[].sqlite.columns[].json` の値。"""
+
+    model_config = ConfigDict(frozen=True, validate_by_name=True, serialize_by_alias=True)
+
+    # 列の値の構造を宣言する JSON Schema（読み込んだ辞書のまま）。`BaseModel.schema` と重なるため名前を分ける
+    definition: YamlObject = Field(alias="schema")
+
+
 class SqliteColumn(BaseModel):
     """`documents[].sqlite.columns[]` の 1 要素。"""
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, validate_by_name=True, serialize_by_alias=True)
 
     name: str
     # `json` は JSON の文字列を配列・オブジェクトにして持つ
     type: Literal["text", "integer", "real", "json"] = "text"
     description: str
+    # `type` が `json` の列のみが持つ。`BaseModel.json` と重なるため名前を分ける
+    json_options: JsonColumn | None = Field(default=None, alias="json")
 
 
 class SqliteTable(BaseModel):

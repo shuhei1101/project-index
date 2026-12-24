@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from project_index.features.describe.types import (
+    ColumnGuide,
     DirectCommitGuide,
     KindSchemaResult,
     OutsideSource,
@@ -26,6 +27,10 @@ SQLITE_KIND_NOTE = "（SQLite の表の行・読み取り専用）"
 SQLITE_SCHEMA_NOTE = (
     "SQLite の表の行の種類です。write_docs・delete_docs と list_changes の対象外です。"
 )
+
+
+# JSON 列内のキーの表の前に置く行
+JSON_FIELDS_LINE = "JSON 列内のキー（search_docs の項目に指定できます）"
 
 
 def _cell(text: str) -> str:
@@ -144,6 +149,23 @@ def _tail_lines(result: SourceGuideResult) -> list[str]:
     return lines
 
 
+def _json_field_lines(columns: list[ColumnGuide]) -> list[str]:
+    """全ての列の JSON 列内のキーをまとめた表の行を作る（キーが無ければ空）。"""
+    fields = [
+        field for column in columns if column.json is not None for field in column.json.fields
+    ]
+    if not fields:
+        return []
+    return [
+        "",
+        JSON_FIELDS_LINE,
+        "",
+        "| 項目 | 型 |",
+        "| --- | --- |",
+        *(f"| {_cell(field.name)} | {field.type} |" for field in fields),
+    ]
+
+
 def _kind_schema(result: KindSchemaResult, head: list[str]) -> list[str]:
     """共通のキーと列名の対応と、種類のスキーマの行を作る。"""
     lines = list(head)
@@ -160,7 +182,7 @@ def _kind_schema(result: KindSchemaResult, head: list[str]) -> list[str]:
             f"| {_cell(column.name)} | {column.type} | {_cell(column.description)} |"
             for column in result.columns
         )
-        lines.extend(["", SQLITE_SCHEMA_NOTE])
+        lines.extend([*_json_field_lines(result.columns), "", SQLITE_SCHEMA_NOTE])
         return lines
     lines.append(f"```yaml\n{result.schema_text.rstrip(chr(10))}\n```")
     return lines

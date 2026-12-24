@@ -15,8 +15,11 @@ from project_index.features.access.workplace import (
     outside_readable_sources,
 )
 from project_index.features.describe.types import (
+    ColumnGuide,
     DescribeRequest,
     DirectCommitGuide,
+    JsonColumnGuide,
+    JsonField,
     KindSchemaResult,
     KindSummary,
     OutsideSource,
@@ -25,6 +28,7 @@ from project_index.features.describe.types import (
 )
 from project_index.features.describe.warnings import collect_warnings, excluded_row_warnings
 from project_index.features.history.query import list_refs, list_worktrees
+from project_index.features.search.fields import known_fields
 from project_index.shared.errors import InvalidArgumentError, Violation
 from project_index.shared.paths import normalize_path
 
@@ -34,6 +38,7 @@ if TYPE_CHECKING:
     from project_index.features.documents.store import DocumentStore
     from project_index.features.settings.types import TerminalConfig
     from project_index.features.sources.registry import SourceRegistry
+    from project_index.features.sources.types import SqliteColumn
     from project_index.shared.json_types import YamlObject
 
 
@@ -146,6 +151,29 @@ def _source_guide(
     )
 
 
+def _column_guides(columns: list[SqliteColumn], schema: YamlObject) -> list[ColumnGuide]:
+    """列の説明に、構造を宣言した JSON 列の宣言と列内のキーを添える。"""
+    fields = known_fields([schema])
+    return [
+        ColumnGuide(
+            name=column.name,
+            type=column.type,
+            description=column.description,
+            json=None
+            if column.json_options is None
+            else JsonColumnGuide(
+                schema=column.json_options.definition,
+                fields=[
+                    JsonField(name=path, type=field_type)
+                    for path, field_type in fields.items()
+                    if path.startswith((f"{column.name}.", f"{column.name}[]"))
+                ],
+            ),
+        )
+        for column in columns
+    ]
+
+
 def _kind_schema(store: DocumentStore, target: Target, kind: str) -> KindSchemaResult:
     """種類のスキーマを、スキーマのファイルの文字列とともに返す。"""
     table = target.source.table(kind)
@@ -159,7 +187,7 @@ def _kind_schema(store: DocumentStore, target: Target, kind: str) -> KindSchemaR
             schema=schema,
             metadata=dict(table.metadata),
             outside_scope=target.outside_scope,
-            columns=list(table.sqlite.columns),
+            columns=_column_guides(table.sqlite.columns, schema),
         )
     schema_text = ""
     # ほかの配信元のリビジョンを指す行は、`$ref` まで解いたスキーマを YAML にして返す

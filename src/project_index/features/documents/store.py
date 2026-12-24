@@ -25,7 +25,6 @@ from project_index.features.documents.sqlite_documents import (
     with_sqlite_rows,
 )
 from project_index.features.history.query import commit_date, resolve_ref
-from project_index.features.sources.config_rows import columns_schema
 from project_index.shared.background import BackgroundGate
 
 if TYPE_CHECKING:
@@ -164,9 +163,9 @@ class DocumentStore:
         """読む場所に合わせた種類のスキーマを返却する。"""
         source = target.source
         table = source.table(kind)
-        # SQLite の表の行: 列の説明から作ったスキーマ
+        # SQLite の表の行: 配信元の組み立てで列の説明から作ったスキーマ
         if table.sqlite is not None:
-            return columns_schema(table)
+            return source.schemas[kind]
         # 起動時のスキーマを使う: クローン本体を読むときと、ほかの配信元のリビジョンを指す行
         if (target.ref is None and target.worktree is None) or not isinstance(
             table.schema_path, str

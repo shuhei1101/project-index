@@ -19,6 +19,9 @@ if TYPE_CHECKING:
 
 type ReadText = Callable[[str], str | None]
 
+# 最上位の `$defs` の定義を指す `$ref` の接頭辞
+DEFS_REF_PREFIX = "#/$defs/"
+
 logger = logging.getLogger(__name__)
 
 
@@ -65,7 +68,7 @@ def _pointer(document: object, fragment: str) -> object:
     """JSON Pointer（`/$defs/x`）でたどる。"""
     current = document
     for raw in [part for part in fragment.split("/") if part]:
-        key = unquote(raw).replace("~1", "/").replace("~0", "~")
+        key = _unescape(raw)
         if is_list(current):
             try:
                 current = current[int(key)]
@@ -98,9 +101,23 @@ def _relative_name(base: PurePath, target: PurePath, fragment: str, *, posix: bo
     return f"{relative}#{fragment}"
 
 
-def _defs_ref(name: str) -> str:
+def _unescape(token: str) -> str:
+    """JSON Pointer の 1 つの区切りの、URL エンコードとエスケープを戻す。"""
+    return unquote(token).replace("~1", "/").replace("~0", "~")
+
+
+def defs_ref(name: str) -> str:
     """最上位の `$defs` の名前を指す `$ref` を作る（JSON Pointer の区切りとしてエスケープし、URL エンコードする）。"""
-    return "#/$defs/" + quote(name.replace("~", "~0").replace("/", "~1"), safe="")
+    return DEFS_REF_PREFIX + quote(name.replace("~", "~0").replace("/", "~1"), safe="")
+
+
+def defs_ref_name(ref: object) -> str | None:
+    """最上位の `$defs` の定義を指す `$ref` の値から、定義の名前を取り出す。"""
+    if not isinstance(ref, str) or not ref.startswith(DEFS_REF_PREFIX):
+        return None
+    token = ref.removeprefix(DEFS_REF_PREFIX)
+    # 定義の中をさらに指す JSON Pointer は、定義そのものを指さない
+    return None if "/" in token else _unescape(token)
 
 
 class _Resolver:
@@ -229,7 +246,7 @@ class _Resolver:
             # 別のファイルの中の循環: 参照先の定義を最上位の `$defs` へ加えた名前を指す
             target_doc = document if not location else self._load(target_path)
             name = self._hoist(identity, target_path, fragment, target_doc)
-            return {**siblings, "$ref": _defs_ref(name)}
+            return {**siblings, "$ref": defs_ref(name)}
         try:
             target_doc = document if not location else self._load(target_path)
             target = _pointer(target_doc, fragment)
