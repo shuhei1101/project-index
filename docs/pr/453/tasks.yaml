@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T03:20:41.648104+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: LIB-7、CFG-1、ガイド『Project Index を導入する』、mdmark.config.yaml、mdmark-version.ini
+    updated_by: planner
+    updated_at: '2026-12-25T03:27:06.820345+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: 既定値の記載箇所の一致は既存の test_load_terminal_config_when_mdmark_ref_omitted が検査し、追加・変更するテストが無いため対象外。全件の実行は実装の工程で行う

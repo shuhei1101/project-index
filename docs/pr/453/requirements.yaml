@@ -18,15 +18,21 @@ docs:
   - page: docs/library/LIB-7.yaml
     new: false
     change: mdmark のバージョン・固定方法・コマンドの一覧・動作確認の記載を v0.17.2 の内容に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T03:27:06.478264+00:00'
   - page: docs/config/CFG-1.yaml
     new: false
     change: mdmark_ref の既定値を v0.17.2 に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T03:27:06.478264+00:00'
   - page: docs/guide/導入/guide-setup-install.yaml
     new: false
     change: mdmark の CLI の導入方法にある既定のバージョンを v0.17.2 に修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-25T03:27:06.478264+00:00'
 scope_out:
   - item: 端末の mdmark プラグイン（project の範囲）の更新と、常駐サーバー（unit mdmark-mcp）の再起動
     reason: project-index は mdmark の CLI のみを使用し、プラグインと常駐サーバーに依存しない。どちらも端末で共通のもので、v0.17.2 への更新は shuhei1101/mindstella#1059 と shuhei1101/dev-docs#533 の反映作業が実施する
