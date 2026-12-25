@@ -12,6 +12,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import shared  # noqa: E402
 
+# 適用で呼ぶ管理の MCP のツール（どちらも引数なし）。前から順に呼ぶ
+TOOLS = ("update", "restart")
+
 # 受け付ける引数は、無し（本番）か --dry-run のみ
 args = sys.argv[1:]
 if args not in ([], ["--dry-run"]):
@@ -40,6 +43,22 @@ print("前提確認: ok")
 print(f"稼働中のプロセス: pid {status['pid']}・起動した commit {running}")
 print(f"クローンの HEAD: {head}")
 print(f"リモートの develop: {remote}")
+# 適用で呼ぶツールの引数の照合: 更新前のサーバーの --dry-run のみ、不一致を missing にして続ける
+try:
+    schemas = shared.retry(shared.tool_schemas)
+    checked = {name: shared.argument_problems(schemas, name, {}) for name in TOOLS}
+except Exception as error:  # noqa: BLE001
+    print("引数の照合: failed")
+    print(f"POST {shared.ADMIN_MCP} tools/list / import jsonschema: {error!r}")
+    sys.exit(1)
+tolerated = bool(args) and running != remote
+for name, problems in checked.items():
+    outcome = "ok" if not problems else "missing" if tolerated else "failed"
+    print(f"{name} の引数の照合: {outcome}")
+    for problem in problems:
+        print(f"  {problem}")
+if any(checked.values()) and not tolerated:
+    sys.exit(1)
 if running == remote:
     print("稼働中のプロセスが更新前か: ok（更新済み）")
     print("索引のサーバーの更新と再起動: skipped")
@@ -63,7 +82,7 @@ shared.BEFORE_FILE.write_text(json.dumps(before, ensure_ascii=False, indent=2), 
 print("再起動の前の状態の記録: changed")
 # update・restart は冪等でないため再試行しない。応答の前に打ち切った場合も、
 # 再実行が稼働中のプロセスの commit から続きを判定する
-for name in ("update", "restart"):
+for name in TOOLS:
     try:
         result = shared.call_tool(name, timeout=shared.TOTAL_SEC)
     except Exception as error:  # noqa: BLE001

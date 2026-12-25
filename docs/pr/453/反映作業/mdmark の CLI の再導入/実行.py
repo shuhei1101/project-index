@@ -27,13 +27,30 @@ except Exception as error:  # noqa: BLE001
     print(f"status / git show / mdmark --version: {error}")
     sys.exit(1)
 # 更新前のコードの update は、更新前の既定値で再導入する
-if tracked != shared.EXPECTED_VERSION:
-    print("前提確認: failed")
+stale = tracked != shared.EXPECTED_VERSION
+# 前に並ぶ「索引のサーバーの更新と再起動」で満たされる前提のため、--dry-run のみ missing にして続ける
+print(f"前提確認: {'ok' if not stale else 'missing' if args else 'failed'}")
+if stale:
     print(
         f"起動した commit {running} の既定の参照が {tracked}。先に「索引のサーバーの更新と再起動」を実行する"
     )
+    if not args:
+        sys.exit(1)
+
+# 適用で呼ぶツールの引数の照合: 更新前のサーバーの --dry-run のみ、不一致を missing にして続ける
+try:
+    schemas = shared.retry(shared.tool_schemas)
+    problems = shared.argument_problems(schemas, "update", {})
+except Exception as error:  # noqa: BLE001
+    print("引数の照合: failed")
+    print(f"POST {shared.ADMIN_MCP} tools/list / import jsonschema: {error!r}")
     sys.exit(1)
-print("前提確認: ok")
+tolerated = bool(args) and stale
+print(f"update の引数の照合: {'ok' if not problems else 'missing' if tolerated else 'failed'}")
+for problem in problems:
+    print(f"  {problem}")
+if problems and not tolerated:
+    sys.exit(1)
 
 # 計画（--dry-run もここを通る）
 print(f"mdmark の CLI: {current} → {shared.EXPECTED_VERSION}")
