@@ -1,0 +1,104 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 既存コードから設計書を作成する依頼ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: テストコードの空行のみを修正し、振る舞いを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を持たない変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を持たない変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: テストコードの空行のみを修正し、振る舞いを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を持たない変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データ構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: インターフェースを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェントと MCP サーバーを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM 呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: 精度評価の対象になる LLM の出力を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面部品を持たない変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を持たない変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: モジュール構成を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: ドキュメント修正
+    status: skipped
+    reason: 更新するドキュメントが無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: 単体テスト作成
+    status: skipped
+    reason: テストケースを追加・変更しないため対象外（空行の削除は実装の工程で行う）
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
+  - process: 実装
+    status: todo
+    note: tests/unit/project_index/features/sources/test_json_columns.py の関数内 import 2 行の間にある空行を削除する
+  - process: 結合テスト作成
+    status: skipped
+    reason: 結合テストを追加・変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-25T03:44:12.960906+00:00'
