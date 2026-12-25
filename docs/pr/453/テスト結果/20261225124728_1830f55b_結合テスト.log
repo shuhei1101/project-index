@@ -1,0 +1,53 @@
+実行: https://github.com/shuhei1101/project-index/actions/runs/51719249016 a041a95b57f1b12451e7d07cc99cf22ffa303098
+$ bash run.sh integration 2040 "tests/integration/server/test_update.py"
+# run.sh の内容（TP-1 の TL-2 の run_runner の層・上限・パスを引数にしたもの）
+#   #!/bin/bash
+#   # usage: layer limit [paths]
+#   layer=$1; limit=$2; paths=${3:-}
+#   args=(-f layer=$layer); [ -n "$paths" ] && args+=(-f "paths=$paths")
+#   run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" "${args[@]}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && echo "$run_url" >&2 && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+#     end=$(($(date +%s) + limit))
+#     while :; do
+#       left=$((end - $(date +%s)))
+#       timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+#       result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+#       case "$result" in completed*) break ;; esac
+#       if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が $limit 秒で終わりません" >&2; exit 1; fi
+#       sleep 30
+#     done
+#     dir="/tmp/test-log-$run_id"
+#     n=0
+#     until rm -rf "$dir" && timeout -k 30 120 gh run download "$run_id" -n test-log -D "$dir"; do
+#       n=$((n+1)); if [ $n -ge 3 ]; then break; fi; sleep 30
+#     done
+#     if [ $n -lt 3 ]; then cat "$dir/test.log" || exit 1
+#     else
+#       log=$(timeout -k 30 120 gh run view "$run_id" --log-failed)
+#       if [ -z "$log" ]; then echo "実行 $run_id のログを取得できません" >&2; exit 1; fi
+#       printf '%s\n' "$log"
+#     fi
+#     [ "$result" = "completed success" ]
+#   )
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 12 items
+
+tests/integration/server/test_update.py::test_normal PASSED              [  8%]
+tests/integration/server/test_update.py::test_normal_when_up_to_date PASSED [ 16%]
+tests/integration/server/test_update.py::test_normal_when_running_process_stale PASSED [ 25%]
+tests/integration/server/test_update.py::test_normal_when_migration_needed PASSED [ 33%]
+tests/integration/server/test_update.py::test_error_when_pull_fails PASSED [ 41%]
+tests/integration/server/test_update.py::test_error_when_restart_in_progress PASSED [ 50%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_absent PASSED [ 58%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_reinstall_fails PASSED [ 66%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_shadowed PASSED [ 75%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_version_unsupported PASSED [ 83%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_version_unavailable PASSED [ 91%]
+tests/integration/server/test_update.py::test_error_when_terminal_config_invalid PASSED [100%]
+
+======================== 12 passed in 71.86s (0:01:11) =========================
+rc=0
