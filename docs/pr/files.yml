@@ -2938,3 +2938,9 @@ files:
   tags:
   - topic:pr
   - pr:451
+- path: 453/README.md
+  name: 'PR #453 目次と概要'
+  description: 'PR #453「mdmark v0.17.2 の配布物へ追従する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:453
