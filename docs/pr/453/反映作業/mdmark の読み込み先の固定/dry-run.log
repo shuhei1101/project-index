@@ -1,0 +1,16 @@
+前提確認: ok（/home/shuhei2441/repo/project-index/.claude/worktrees/chore-mdmark-follow-v0-17-2）
+対象のバージョン: ok（v0.17.2）
+--- mdmark.config.yaml
++++ mdmark.config.yaml
+@@ -1,4 +1,4 @@
+-version: v0.17.1
++version: v0.17.2
+ map:
+   kinds:
+     external:
+--- mdmark-version.ini
++++ mdmark-version.ini
+@@ -1 +1 @@
+-v0.17.1
++v0.17.2
+読み込み先の固定: changed（2 ファイル）

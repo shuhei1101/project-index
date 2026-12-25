@@ -184,7 +184,7 @@ properties:
   mdmark_ref:
     type: string
     title: mdmark の参照
-    description: 管理の MCP の `update` が mdmark の CLI を入れ直す参照（ブランチ・`v{MAJOR}.{MINOR}.{PATCH}` のタグ・commit の SHA）。既定は `v0.17.1`。
+    description: 管理の MCP の `update` が mdmark の CLI を入れ直す参照（ブランチ・`v{MAJOR}.{MINOR}.{PATCH}` のタグ・commit の SHA）。既定は `v0.17.2`。
     pattern: ^[A-Za-z0-9][A-Za-z0-9._/-]*$
     examples:
       - develop
