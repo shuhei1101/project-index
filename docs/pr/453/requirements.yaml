@@ -28,6 +28,9 @@ docs:
     change: mdmark の CLI の導入方法にある既定のバージョンを v0.17.2 に修正する
     status: todo
 scope_out:
-  - item: 端末の mdmark の常駐サーバー（unit mdmark-mcp）と ~/.config/mdmark/settings.yaml の更新
-    reason: project-index は mdmark の CLI のみを使用し、常駐サーバーに依存しない。unit と設定は端末で共通のもので、v0.17.1 では shuhei1101/gui-support#319 の反映作業が更新したため、このリポジトリでは対応しない
+  - item: 端末の mdmark プラグイン（project の範囲）の更新と、常駐サーバー（unit mdmark-mcp）の再起動
+    reason: project-index は mdmark の CLI のみを使用し、プラグインと常駐サーバーに依存しない。どちらも端末で共通のもので、v0.17.2 への更新は shuhei1101/mindstella#1059 と shuhei1101/dev-docs#533 の反映作業が実施する
+    plan: none
+  - item: 端末の mdmark の設定（~/.config/mdmark/settings.yaml）の version の更新
+    reason: 常駐サーバーの設定で、project-index は使用しない。確認時点の値は v0.17.1 で、更新要否の確認は shuhei1101/gui-support#327 の受付の判断に挙がっている
     plan: none
