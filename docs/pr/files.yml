@@ -2938,3 +2938,9 @@ files:
   tags:
   - topic:pr
   - pr:451
+- path: 455/README.md
+  name: 'PR #455 目次と概要'
+  description: 'PR #455「test_json_columns.py の import の並びの lint 違反（ruff I001）を解消する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:455
