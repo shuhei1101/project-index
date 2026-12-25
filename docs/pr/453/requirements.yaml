@@ -40,3 +40,6 @@ scope_out:
   - item: 端末の mdmark の設定（~/.config/mdmark/settings.yaml）の version の更新
     reason: 常駐サーバーの設定で、project-index は使用しない。確認時点の値は v0.17.1 で、更新要否の確認は shuhei1101/gui-support#327 の受付の判断に挙がっている
     plan: none
+  - item: tests/unit/project_index/features/sources/test_json_columns.py の import の並びの lint 違反（ruff I001）の修正
+    reason: 規約『スタイル』（ruff による検査）に違反しているが、develop に元からある違反で、今回の要望に含まれず、この作業 PR はファイルを変更しない
+    plan: '#454'
