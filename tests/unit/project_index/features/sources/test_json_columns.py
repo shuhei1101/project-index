@@ -103,7 +103,6 @@ def test_hoist_definitions_when_no_defs() -> None:
 def test_hoist_definitions_when_escaped_name() -> None:
     """区切りの文字を含む名前の定義（正常系）。"""
     from project_index.features.sources.json_columns import hoist_definitions
-
     from project_index.shared.schema_refs import defs_ref_name
 
     # 準備
