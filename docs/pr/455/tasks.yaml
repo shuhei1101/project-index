@@ -95,8 +95,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-25T03:44:12.960906+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: tests/unit/project_index/features/sources/test_json_columns.py の関数内 import 2 行の間にある空行を削除する
+    updated_by: planner
+    updated_at: '2026-12-25T03:48:01.887452+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: 結合テストを追加・変更しないため対象外
