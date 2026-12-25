@@ -2962,3 +2962,21 @@ files:
   tags:
   - topic:pr
   - pr:455
+- path: 453/プラグイン.mark.md
+  name: 'PR #453 プラグインの計画書'
+  description: 'PR #453「mdmark v0.17.2 の配布物へ追従する」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:453
+- path: 453/索引のサーバー.mark.md
+  name: 'PR #453 索引のサーバーの計画書'
+  description: 'PR #453「mdmark v0.17.2 の配布物へ追従する」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:453
+- path: 453/要件.mark.md
+  name: 'PR #453 要件と変更箇所の由来'
+  description: 'PR #453「mdmark v0.17.2 の配布物へ追従する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:453
