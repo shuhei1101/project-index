@@ -2980,3 +2980,9 @@ files:
   tags:
   - topic:pr
   - pr:453
+- path: 457/README.md
+  name: 'PR #457 目次と概要'
+  description: 'PR #457「非機能要件『書き込みの API の応答の上限』48 秒の根拠を、呼び出し側の待ち以外から導く」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:457
