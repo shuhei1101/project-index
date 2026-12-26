@@ -2,7 +2,9 @@ docs:
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
     change: NFR-22 の外側の待ち・内訳・根拠を Claude Code の MCP の待ち時間 60 秒から導く記載にし、aituber の待ちを 49 秒に修正する。NFR-23 の再決定の条件と source_kind を NFR-22 に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T15:59:31.552067+00:00'
 scope_out:
   - item: NFR-10『文書の MCP の応答の上限』の変更
     reason: 60 秒は Claude Code の MCP の待ち時間で、aituber の設定に依存しないため対応しない
