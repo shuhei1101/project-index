@@ -51,7 +51,7 @@ tasks:
     updated_at: '2026-12-26T15:57:41.685933+00:00'
   - process: インターフェース定義設計
     status: skipped
-    reason: インターフェースを変えないため対象外
+    reason: 入出力と動作を変えないため対象外（IF-38 の補足にある呼び出し側の待ち時間の記載は、『ドキュメント修正』で修正する）
     updated_by: planner
     updated_at: '2026-12-26T15:57:41.685933+00:00'
   - process: エージェント・MCP サーバー設計
@@ -86,7 +86,7 @@ tasks:
     updated_at: '2026-12-26T15:57:41.685933+00:00'
   - process: ドキュメント修正
     status: done
-    note: docs/nonfunctional/NFR-1.yaml の NFR-22・NFR-23
+    note: docs/nonfunctional/NFR-1.yaml の NFR-22・NFR-23 と、docs/interface/IF-38.yaml の制約「期限に収まる件数」の補足
     updated_by: planner
     updated_at: '2026-12-26T15:59:36.299793+00:00'
   - process: 単体テスト作成

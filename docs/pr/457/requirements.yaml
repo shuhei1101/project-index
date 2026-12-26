@@ -5,6 +5,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-26T15:59:31.552067+00:00'
+  - page: docs/interface/IF-38.yaml
+    new: false
+    change: 制約「期限に収まる件数」の補足にある呼び出し側の待ち時間を、固定の 60 秒から、応答の上限に余裕を加えた値に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-26T16:05:15.976524+00:00'
 scope_out:
   - item: NFR-10『文書の MCP の応答の上限』の変更
     reason: 60 秒は Claude Code の MCP の待ち時間で、aituber の設定に依存しないため対応しない
