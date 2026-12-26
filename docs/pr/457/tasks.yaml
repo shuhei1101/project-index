@@ -95,8 +95,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-26T15:57:41.685933+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: src/project_index/server/routes/write.py のコメントのみ
+    updated_by: planner
+    updated_at: '2026-12-26T16:10:44.164651+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: コメントのみの変更で、動作が変わらないため対象外
