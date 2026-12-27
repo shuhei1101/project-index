@@ -910,7 +910,7 @@ def test_normal_when_unlink_with_sqlite_rows(
     assert unlinked.data["unlinked"] == [{"id": "doc-1", "version": content_hash(doc_1_text)}]
     assert not deleted.is_error
     assert not doc_1.exists()
-    assert deleted.data["unlinked"] == []
+    assert "unlinked" not in deleted.data
     assert (db.read_bytes(), worktree_db.read_bytes()) == (db_before, db_before)
     assert "to: doc-1\n" in note.text
     assert "to: doc-2\n" in note.text
