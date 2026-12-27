@@ -9,18 +9,19 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from project_index.features.documents.loader import documents_from_text
+from project_index.features.documents.types import Document
 from project_index.features.sources.types import DocumentTable
 from project_index.features.validation.markdown import MarkdownCheck
 from project_index.features.write import document_check as document_check_module
 from project_index.features.write.session import WriteSession
 from project_index.shared.deadline import Deadline
+from tests.unit.project_index.conftest import notes_db_table
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
     from pathlib import Path
 
     from project_index.features.access.types import Target
-    from project_index.features.documents.types import Document
     from project_index.features.sources.types import ServedSource, SourceConfig
     from project_index.features.validation.service import DocumentChecker
     from project_index.shared.errors import Violation
@@ -53,6 +54,9 @@ TERMS = DocumentTable(
     records="terms",
     writable=True,
 )
+
+# SQLite の表の行を、読み取り専用の文書にする行
+NOTES_DB = notes_db_table()
 
 
 class FakeChecker:
@@ -100,6 +104,25 @@ def append_element(
     return document
 
 
+def sqlite_document(doc_id: str, to: str) -> Document:
+    """`related` が `to` を指す、SQLite の表の行の文書を返す。"""
+    data: YamlObject = {"id": doc_id, "related": [{"to": to, "type": "references"}]}
+    return Document(
+        id=doc_id,
+        kind=NOTES_DB.id,
+        source_id="sample",
+        path="data/notes.db",
+        record_index=0,
+        data=data,
+        body="",
+        body_path=None,
+        metadata={**data, "name": doc_id},
+        version="000000",
+        created=None,
+        updated=None,
+    )
+
+
 @pytest.fixture
 def make_session(
     tmp_path: Path,
@@ -108,20 +131,25 @@ def make_session(
     make_target: Callable[..., Target],
     write_files: Callable[[Path, dict[str, str]], None],
 ) -> Callable[..., WriteSession]:
-    """種類の行（省くと rules と files）のファイルを書き、その文書を持つ作業状態を作る関数を返す。"""
+    """種類の行（省くと rules と files）のファイルを書き、その文書と SQLite の行の文書を持つ作業状態を作る関数を返す。"""
 
     def _make(
-        files: dict[str, str], tables: Sequence[DocumentTable] = (RULES, FILES)
+        files: dict[str, str],
+        tables: Sequence[DocumentTable] = (RULES, FILES),
+        sqlite_rows: Sequence[Document] = (),
     ) -> WriteSession:
         root = tmp_path / "sample"
         write_files(root, files)
-        source = make_served_source(root=root, config=make_source_config(documents=list(tables)))
+        source = make_served_source(
+            root=root, config=make_source_config(documents=[*tables, NOTES_DB])
+        )
         documents: list[Document] = []
         for path, text in files.items():
             for table in tables:
                 if fnmatch(path, table.paths[0]):
                     found, _ = documents_from_text(text, root, path, table, source_id="sample")
                     documents.extend(found)
+        documents.extend(sqlite_rows)
 
         def load(_target: object) -> SimpleNamespace:
             return SimpleNamespace(documents=documents)

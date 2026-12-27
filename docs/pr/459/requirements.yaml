@@ -1,0 +1,60 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: 文書の改名で参照元が追随することと、参照を除外する削除の結果が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 手元のセッションの直コミットで、改名と削除の結果が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: 画面のサーバーの直コミットで、改名と削除の結果が変わらないことを確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-6.yaml
+    new: false
+    change: 制約「改名の参照元」に、`documents[].sqlite` を持つ種類の文書は読み込まず、書き換えない旨を追記し、SQLite の行を持つ配信元で改名する正常系を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T12:58:50.501277+00:00'
+  - page: docs/interface/IF-7.yaml
+    new: false
+    change: '`on_referenced: unlink` で SQLite の行の参照を読み込まず、書き換えない制約と、SQLite の行から参照される文書を削除する正常系を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T12:58:50.501277+00:00'
+  - page: docs/module/MOD-251.py.yaml
+    new: false
+    change: '`rewrite_referrers` の処理に SQLite の種類の除外を追記し、単体テストを追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T13:08:40.329788+00:00'
+  - page: docs/module/MOD-255.py.yaml
+    new: false
+    change: '`apply_deletes` の処理に、参照を除外する対象からの SQLite の種類の除外を追記し、単体テストを追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T13:08:40.329788+00:00'
+  - page: docs/guide/配信元/guide-source-sqlite.yaml
+    new: false
+    change: 文書の改名と削除で SQLite の行の参照は書き換わらず、データを持つアプリで修正する旨を追記する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T12:58:50.501277+00:00'
+  - page: docs/pr/files.yml
+    new: false
+    change: 'PR #459 の PR ドキュメントの行を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T12:55:51.205505+00:00'
+scope_out:
+  - item: '`replace_text` の対象からの SQLite の種類の除外'
+    reason: '`is_writable` の判定で除外済みのため対応しない'
+    plan: none
+  - item: 改名・削除の結果に、SQLite の行に残る参照を返却する
+    reason: 要望に含まれない。残る参照は `search_docs` の `related` の条件で検索できるため対応しない
+    plan: none

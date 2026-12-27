@@ -517,7 +517,6 @@ flows:
     expected:
       - '`isError: true` で、`targets[1]` の位置と、種類 `notes_db` が読み取り専用であることを返却する'
       - 文書 1 のファイルも `data/notes.db` も変わらない
-      - 'ほかの文書の削除で `on_referenced: unlink` を指定しても、SQLite の行の文書の参照は書き換えない'
     test: test_error_when_sqlite_kind_deleted
   - name: 異常系（本文の直コミットを断る種類の本文のファイルを削除する・ValidationFailedError）
     summary: '`body: false` の種類の、本文のファイルを持つ行を消す `commit` を断る'
@@ -587,12 +586,52 @@ flows:
       - y の `search_docs` が n1・n2 を返却し、`path` が y のパスの `文書を読み込んだ` のログの `parsed` が 0
       - 削除の直後（続く `search_docs` の前）に、保存先のファイルの解析結果が、書き換えた管理用の YAML の 1 件のみ増える
     test: test_normal_when_parse_result_kept
+  - name: 正常系（SQLite の行から参照される文書を削除する）
+    summary: '`on_referenced: unlink` で、SQLite の行から参照される文書を削除し、SQLite の行にある参照は書き換えない'
+    setup:
+      - name: Mock
+        description: なし
+      - name: SQLite の行の文書
+        description: 文書の検索の正常系（SQLite の表の行）と同じ `data/notes.db` と行 `notes_db` を持つ sample。表 `notes` に JSON の列 `related` を加え、`n1` の `related` が文書 1 と文書 2 を指す
+        notes: '`data/notes.db` は Git 管理外で、クローン本体のみに配置する'
+      - name: 参照されている文書
+        description: ワークツリー x の文書 1 と文書 2。文書 1 の `related` が文書 2 を指す
+      - name: 入力
+        description: '1 回目は `targets` に文書 1 を指定し、`on_referenced` は既定。2 回目は `targets` に文書 2、`on_referenced: unlink`。3 回目は `data/notes.db` をワークツリー x にも配置し、`targets` に文書 1、`on_referenced: unlink`'
+    flow: |-
+      <!-- map: {"title": "正常系（SQLite の行から参照される文書を削除する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as delete_docs
+        participant WT as ワークツリー x
+
+        C->>T: targets: 文書 1
+        T-->>C: isError（参照元の n1）
+        C->>T: targets: 文書 2, on_referenced: unlink
+        T->>T: 参照を書き換える対象から n1 を除外する
+        T->>WT: 文書 1 を書き換え、文書 2 のファイルを削除する
+        T-->>C: deleted と参照を除外した文書 1
+        C->>T: targets: 文書 1, on_referenced: unlink
+        T->>WT: 文書 1 のファイルを削除する
+        T-->>C: deleted
+      ```
+
+      <!-- /map -->
+    expected:
+      - '1 回目は `isError: true` で、`DocumentReferencedError` が参照元の `n1` を返却し、文書 1 のファイルが残る'
+      - 2 回目の後、文書 2 のファイルが無く、文書 1 の `related` に文書 2 が無い。`unlinked` は文書 1 のみを持つ
+      - 3 回目の後、文書 1 のファイルが無く、参照を除外した文書が無いため `unlinked` を返却しない
+      - クローン本体とワークツリー x の `data/notes.db` は変わらず、`n1` の `related` は文書 1 と文書 2 を指したままになる
+    test: test_normal_when_unlink_with_sqlite_rows
 lead: 文書を物理削除し、`related` からの参照を拒否するか除外する `delete_docs` の入出力を定め、`delete_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: action:削除
   - name: tool:mcp
+  - name: topic:sqlite
 aliases:
   - 'delete_docs'
 identifier: delete_docs
@@ -816,6 +855,9 @@ constraints:
   - item: 解析結果の登録
     constraint: '`write_docs` と同じ。削除で書き換えたファイル（`records` の種類の管理用の YAML と、`on_referenced: unlink` で書き換えた文書）の解析結果を登録する。削除した文書の解析結果は、保存先から削除しない'
     notes: 同じ内容の文書を、ほかのワークツリーとリビジョンが使用するため残す。使用されなくなった解析結果は、容量の上限を超えたときに削除される。登録できない場合の結合テストは [文書の書き込み](id:IF-6) が持つ
+  - item: SQLite の行からの参照
+    constraint: '`documents[].sqlite` を持つ種類の文書は、`on_referenced: fail` では参照元として扱い、削除を `DocumentReferencedError` で拒否する。`on_referenced: unlink` では、ファイルを読み込まず、参照を書き換えずに対象の文書を削除し、`unlinked` にも含めない'
+    notes: SQLite の行に残る参照は、データを持つアプリで修正する
 refs:
   - to: SC-7
     item: scenarios[正常シナリオ（参照も外して消す）]

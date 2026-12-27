@@ -4,6 +4,7 @@ import datetime
 import json
 import logging
 import os
+import shutil
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -33,7 +34,9 @@ from tests.integration.server.conftest import (
     loaded_counts,
     lock_parse_store,
     metadata_only_config,
+    related_notes_files,
     store_logs,
+    write_related_notes_db,
 )
 
 if TYPE_CHECKING:
@@ -6014,3 +6017,61 @@ def test_error_when_reference_to_renamed_id_remains(
     assert (docs / "doc-2.yaml").read_text(encoding="utf-8") == second_before
     assert (docs / "doc-3.yaml").read_text(encoding="utf-8") == third_before
     assert not (docs / "doc-9.yaml").exists()
+
+
+def test_normal_when_rename_with_sqlite_rows(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_doc_text: Callable[..., str],
+) -> None:
+    """SQLite の行を持つ配信元でも `rename` が成功し、YAML の参照元のみを書き換える（正常系）。"""
+    # 準備
+    related = [{"to": "doc-2", "type": "references"}]
+    files = related_notes_files(
+        **{"docs/doc-1.yaml": sample_doc_text("doc-1", "文書 1", related=related)}
+    )
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    db = write_related_notes_db(source.folder, "doc-2", "doc-9")
+    db_before = db.read_bytes()
+    worktree_db = worktree / "data" / "notes.db"
+    docs = worktree / "docs"
+    # 実行
+    first = env.call(
+        "write_docs",
+        cwd=str(source.folder),
+        worktree=str(worktree),
+        operations=[_rename("doc-2", _version(docs / "doc-2.yaml"), new_id="doc-9")],
+    )
+    first_related = load_yaml((docs / "doc-1.yaml").read_text(encoding="utf-8"))["related"]
+    # DB ファイルがワークツリーにもある状態で、worktree を省いて改名する
+    worktree_db.parent.mkdir()
+    shutil.copy(db, worktree_db)
+    second = env.call(
+        "write_docs",
+        cwd=str(worktree),
+        operations=[_rename("doc-9", _version(docs / "doc-9.yaml"), new_id="doc-10")],
+    )
+    note = env.call(
+        "search_docs",
+        cwd=str(worktree),
+        filter={"field": "id", "op": "eq", "values": ["n1"]},
+        view="full",
+    )
+    # 検証
+    assert first.data["applied"] is True
+    assert [
+        (dig(item, "id"), dig(item, "status")) for item in as_yaml_list(first.data["results"])
+    ] == [("doc-9", "renamed"), ("doc-1", "updated")]
+    assert first_related == [{"to": "doc-9", "type": "references"}]
+    assert second.data["applied"] is True
+    assert [
+        (dig(item, "id"), dig(item, "status")) for item in as_yaml_list(second.data["results"])
+    ] == [("doc-10", "renamed"), ("doc-1", "updated")]
+    assert load_yaml((docs / "doc-1.yaml").read_text(encoding="utf-8"))["related"] == [
+        {"to": "doc-10", "type": "references"}
+    ]
+    assert (db.read_bytes(), worktree_db.read_bytes()) == (db_before, db_before)
+    assert "to: doc-2\n" in note.text
+    assert "to: doc-9\n" in note.text
+    assert "to: doc-10" not in note.text

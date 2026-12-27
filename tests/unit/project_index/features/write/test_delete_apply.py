@@ -8,8 +8,12 @@ import pytest
 
 from project_index.features.write.delete_apply import apply_deletes, remove_documents
 from project_index.features.write.types import DeleteRequest, DeleteTarget
-from project_index.shared.errors import WriteDeadlineExceededError
-from tests.unit.project_index.features.write.conftest import FakeChecker, expire_when
+from project_index.shared.errors import DocumentReferencedError, WriteDeadlineExceededError
+from tests.unit.project_index.features.write.conftest import (
+    FakeChecker,
+    expire_when,
+    sqlite_document,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -133,3 +137,44 @@ def test_apply_deletes_when_deadline_passed_in_unlinks(
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
         apply_deletes(session, cast("DocumentChecker", FakeChecker()), request)
     assert list(session.pending) == ["rules/b.yaml"]
+
+
+def test_apply_deletes_when_sqlite_referrer(make_session: Callable[..., WriteSession]) -> None:
+    """SQLite の種類の参照元は、ファイルを読み込まず、参照を除外しない（正常系）。"""
+    # 準備
+    session = make_session(
+        {
+            "rules/a.yaml": "id: a\nname: A\n",
+            "rules/b.yaml": "id: b\nname: B\nrelated:\n  - to: a\n    type: references\n",
+        },
+        sqlite_rows=[sqlite_document("n1", "a")],
+    )
+    request = DeleteRequest(
+        targets=[DeleteTarget(id="a", expected_version=session.docs["a"].version)],
+        on_referenced="unlink",
+    )
+    # 実行
+    deleted = apply_deletes(session, cast("DocumentChecker", FakeChecker()), request)
+    # 検証
+    assert [document.id for document in deleted.accepted] == ["a"]
+    assert [doc_id for doc_id, _ in deleted.unlinked] == ["b"]
+    assert deleted.unlink_plan == {"b": {"a"}}
+    assert list(session.pending) == ["rules/b.yaml"]
+
+
+def test_apply_deletes_when_sqlite_referrer_and_fail(
+    make_session: Callable[..., WriteSession],
+) -> None:
+    """`on_referenced: fail` では、SQLite の種類の参照元がある文書の削除を拒否する（異常系）。"""
+    # 準備
+    session = make_session(
+        {"rules/a.yaml": "id: a\nname: A\n"}, sqlite_rows=[sqlite_document("n1", "a")]
+    )
+    request = DeleteRequest(
+        targets=[DeleteTarget(id="a", expected_version=session.docs["a"].version)],
+        on_referenced="fail",
+    )
+    # 実行・検証
+    with pytest.raises(DocumentReferencedError, match="n1 から参照されています") as raised:
+        apply_deletes(session, cast("DocumentChecker", FakeChecker()), request)
+    assert raised.value.referrers == ["n1"]

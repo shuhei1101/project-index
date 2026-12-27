@@ -3437,6 +3437,42 @@ flows:
       - '`isError: true` で `ValidationFailedError`、違反は添字 1 の 1 件のみ'
       - ワークツリー x の文書 2・文書 3 が変わらず、`docs/doc-9.yaml` が無い
     test: test_error_when_reference_to_renamed_id_remains
+  - name: 正常系（SQLite の行を持つ配信元で文書を改名する）
+    summary: SQLite の行を持つ配信元でも `rename` が成功し、YAML の参照元のみを書き換える
+    setup:
+      - name: Mock
+        description: なし
+      - name: SQLite の行の文書
+        description: 文書の検索の正常系（SQLite の表の行）と同じ `data/notes.db` と行 `notes_db` を持つ sample。表 `notes` に JSON の列 `related` を加え、`n1` の `related` が `doc-2` と `doc-9` の 2 件を指す
+        notes: '`data/notes.db` は Git 管理外で、クローン本体のみに配置する'
+      - name: 参照されている文書
+        description: ワークツリー x の文書 2。文書 1 の `related` が文書 2 を指す
+      - name: 入力
+        description: 1 回目は `worktree` にワークツリー x を指定し、`doc-2` を `doc-9` へ改名する。2 回目は `data/notes.db` をワークツリー x にも配置し、`worktree` を省いて `cwd` をワークツリー x にし、`doc-9` を `doc-10` へ改名する
+    flow: |-
+      <!-- map: {"title": "正常系（SQLite の行を持つ配信元で文書を改名する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as write_docs
+        participant WT as ワークツリー x
+
+        C->>T: rename doc-2 → doc-9（worktree を指定）
+        T->>T: 種類 notes_db の文書を参照元の候補から除外する
+        T->>WT: 文書 2 を改名し、文書 1 を書き換える
+        T-->>C: renamed と文書 1 の updated
+        C->>T: rename doc-9 → doc-10（worktree を省略）
+        T->>WT: 文書を改名し、文書 1 を書き換える
+        T-->>C: renamed と文書 1 の updated
+      ```
+
+      <!-- /map -->
+    expected:
+      - '2 回とも `applied: true` で、`results` は改名した文書の `status: renamed` と文書 1 の `status: updated` の 2 行のみを持ち、`n1` の行を持たない'
+      - 文書 1 の `related` の `to` が、1 回目の後に `doc-9`、2 回目の後に `doc-10` になる
+      - クローン本体とワークツリー x の `data/notes.db` は変わらず、`n1` の `related` は `doc-2` と `doc-9` を指したままになる
+    test: test_normal_when_rename_with_sqlite_rows
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -3449,6 +3485,7 @@ tags:
   - name: action:置換
   - name: topic:id
   - name: action:改名
+  - name: topic:sqlite
 aliases:
   - 'write_docs'
 identifier: write_docs
@@ -3949,8 +3986,8 @@ constraints:
     constraint: 1 ファイル 1 文書は、改名後のパスに YAML を作成して改名前のファイルを削除する。`records`・`body_file` の行の文書は、管理用の YAML の要素の `body_file` の列を管理用の YAML のフォルダからの相対で書き換え、本文のファイルを移す。移すファイルの内容は変えない
     notes: どちらも、全ての検査に合格してから一時ファイルを経由して置き換える。project-index は `git mv` しない
   - item: 改名の参照元
-    constraint: "同じ配信元の全ての文書から、次の箇所を書き換える。(1) 種類の行の `metadata.related` の列の、`source` を持たず `to` が旧 ID の行の `to`。(2) 文字列の値の全体が `{旧 ID}#{項目のパス}` の値の ID の部分。(3) 文字列の値の中の `id:{旧 ID}` のうち、直後が `#`・`)`・`\"`・`'`・空白・文字列の末尾のものの ID の部分（Markdown のリンク・mermaid の `click` の `href`）。(4) パスが変わるとき、文字列の値の全体と Markdown のリンクの先のうち、その文書のファイルのフォルダから解くと改名前のパスになる値を、同じフォルダから改名後のパスを指す相対の値（`index.yaml` の `page: IF-6.yaml` など）。(5) `records`・`body_file` の行の文書の、拡張子が `.md` の本文のファイルの、(3) の `id:{旧 ID}` と、本文のファイルのフォルダから解くと改名前のパスになる Markdown のリンクの先。本文のファイルの箇所は `references[].path` を `@body` にする"
-    notes: 拡張子が `.md` でない本文のファイル（コード・スキーマ・画像など）は読まず、書き換えない。本文のファイルの中のリンクでない文と、改名した文書自身の本文のファイルと、ほかの配信元からの参照は書き換えない。同じ本文のファイルを複数の要素が指すときは、管理用の YAML で先に並ぶ要素の文書の行で 1 回だけ書き換える。本文のファイルは検査と mdmark の点検に通さない（制約の「本文のファイルの検査」）。書き換えた参照元の文書も検査と mdmark の点検に合格させる
+    constraint: "同じ配信元の全ての文書（`documents[].sqlite` を持つ種類の文書を除く）から、次の箇所を書き換える。(1) 種類の行の `metadata.related` の列の、`source` を持たず `to` が旧 ID の行の `to`。(2) 文字列の値の全体が `{旧 ID}#{項目のパス}` の値の ID の部分。(3) 文字列の値の中の `id:{旧 ID}` のうち、直後が `#`・`)`・`\"`・`'`・空白・文字列の末尾のものの ID の部分（Markdown のリンク・mermaid の `click` の `href`）。(4) パスが変わるとき、文字列の値の全体と Markdown のリンクの先のうち、その文書のファイルのフォルダから解くと改名前のパスになる値を、同じフォルダから改名後のパスを指す相対の値（`index.yaml` の `page: IF-6.yaml` など）。(5) `records`・`body_file` の行の文書の、拡張子が `.md` の本文のファイルの、(3) の `id:{旧 ID}` と、本文のファイルのフォルダから解くと改名前のパスになる Markdown のリンクの先。本文のファイルの箇所は `references[].path` を `@body` にする"
+    notes: 拡張子が `.md` でない本文のファイル（コード・スキーマ・画像など）は読まず、書き換えない。本文のファイルの中のリンクでない文と、改名した文書自身の本文のファイルと、ほかの配信元からの参照は書き換えない。同じ本文のファイルを複数の要素が指すときは、管理用の YAML で先に並ぶ要素の文書の行で 1 回だけ書き換える。本文のファイルは検査と mdmark の点検に通さない（制約の「本文のファイルの検査」）。書き換えた参照元の文書も検査と mdmark の点検に合格させる。`documents[].sqlite` を持つ種類の文書は読み取り専用のため、ファイルを読み込まず、改名前の ID を指していても書き換えない
   - item: 一括置換の対象
     constraint: '`filter` に該当する文書の、文字列の値（配列の要素・辞書の値の配下を含む）の `old` を全て `new` にする。`records`・`body_file` の行の文書のうち本文のファイルの拡張子が `.md` の文書は、本文のファイルの `old` も全て `new` にし、件数をその文書の `count` に含める。`fields` を指定したときは、`@body` を含むときだけ本文のファイルを置換する。辞書のキー・文字列でない値・種類の行の ID の列と `body_file` の列・拡張子が `.md` でない本文のファイルは置換しない'
     notes: '`old` を含まない文書は書き換えず、検査しない。同じ本文のファイルを複数の要素が指すときは、管理用の YAML で先に並ぶ要素の文書で 1 回だけ置換して数える。置換した文書が 1 件も無いときは `results` に行を返却せず正常終了する'

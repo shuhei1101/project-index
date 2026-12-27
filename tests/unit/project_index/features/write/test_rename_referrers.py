@@ -10,7 +10,11 @@ import pytest
 from project_index.features.write.rename_plan import RenamePlan
 from project_index.features.write.rename_referrers import rewrite_referrers
 from project_index.shared.errors import WriteDeadlineExceededError
-from tests.unit.project_index.features.write.conftest import FakeChecker, expire_when
+from tests.unit.project_index.features.write.conftest import (
+    FakeChecker,
+    expire_when,
+    sqlite_document,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -61,3 +65,18 @@ def test_rewrite_referrers_when_deadline_passed_in_records(
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
         rewrite_referrers(session, cast("DocumentChecker", checker), PLAN, 0, NOW)
     assert checker.checked == ["f1"]
+
+
+def test_rewrite_referrers_when_sqlite_rows(make_session: Callable[..., WriteSession]) -> None:
+    """SQLite の種類の文書は、ファイルを読み込まず、書き換えない（正常系）。"""
+    # 準備
+    session = make_session(
+        {"rules/a.yaml": "id: a\nname: A\nrelated:\n  - to: old-id\n    type: references\n"},
+        sqlite_rows=[sqlite_document("n1", "old-id")],
+    )
+    # 実行
+    results = rewrite_referrers(session, cast("DocumentChecker", FakeChecker()), PLAN, 0, NOW)
+    # 検証
+    assert [item.id for item, _ in results] == ["a"]
+    assert list(session.pending) == ["rules/a.yaml"]
+    assert session.docs["n1"].metadata["related"] == [{"to": "old-id", "type": "references"}]
