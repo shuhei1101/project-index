@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-27T12:55:00.394661+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-6・IF-7
+    updated_by: planner
+    updated_at: '2026-12-27T12:58:51.475768+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・使用する場面を変えないため対象外
@@ -81,8 +83,10 @@ tasks:
     status: todo
     note: MOD-251・MOD-255
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: docs/guide/配信元/guide-source-sqlite.yaml
+    updated_by: planner
+    updated_at: '2026-12-27T12:58:59.030796+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
