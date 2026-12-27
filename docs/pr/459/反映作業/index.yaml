@@ -1,0 +1,29 @@
+索引のサーバーの更新と再起動:
+  説明: 稼働中の索引のサーバー（待ち受け 127.0.0.1:8786）は develop の worktree のコードで動いており、マージしたコードを再起動するまで読み込まない。再起動の前に serving の配信元と除外された documents の行を /tmp/project-index-pr459-before.json に記録し、管理の MCP の update で develop の worktree をマージ後の commit へ早送りして再起動する。切り戻しは、変更を戻す PR をマージした後に同じ作業を実行する
+  タグ: [再起動]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: project-index serve（127.0.0.1:8786）
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: 管理の MCP の status が返却する稼働中の commit が develop の worktree の HEAD と一致し、その commit がこの作業 PR の変更を含み、loading が false で、再起動の前に serving だった配信元が全て serving で、除外された documents の行が再起動の前より増えていない。再起動の前の記録が無い場合（先にほかの作業が同じサーバーを再起動し、実行が skipped で終わった場合）は、commit と loading のみを確認する
+  状態: skipped
+連絡ボードの暫定手順の削除:
+  説明: 索引のサーバーの更新と再起動の後に、ai-monitor の配信元で write_docs の rename が dry_run で成功することを確認し、AI Monitor の連絡ボードから、改名を git mv で行う暫定手順の行（ID 344「`write_docs` の `rename` で文書を改名できない」）を削除する。切り戻しは、同じタイトル・内容・適用先（ai-monitor の planner）の行を再度追加する
+  タグ: [連絡ボード]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: rename の dry_run が失敗した場合は行を削除せず、依頼元へ返却する
+  確認方法: ai-monitor の配信元で write_docs の rename が dry_run で成功し、連絡ボードの ai-monitor・planner に適用する行に ID 344 が無い
+  状態: skipped
