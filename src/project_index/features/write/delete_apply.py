@@ -130,7 +130,7 @@ def _remove_bodies(session: WriteSession, documents: list[Document]) -> None:
 def _delete_target(
     session: WriteSession, item: DeleteTarget, leaving: set[str], on_referenced: str
 ) -> tuple[Document, list[Document]]:
-    """消す文書と、その文書を参照している文書を返す（消せなければ例外を送る）。"""
+    """消す文書と、参照を外す文書を返す（消せなければ例外を送る）。"""
     source = session.target.source
     document = session.docs.get(item.id)
     if document is None:
@@ -151,7 +151,10 @@ def _delete_target(
             referrers=[referrer.id for referrer in referrers],
             next_steps=["on_referenced に unlink を指定すると、参照も除外して削除できます"],
         )
-    return document, referrers
+    # SQLite の表の行の文書は読み取り専用のため、参照を外す文書に含めない
+    return document, [
+        referrer for referrer in referrers if source.table(referrer.kind).sqlite is None
+    ]
 
 
 def _apply_unlinks(
@@ -226,9 +229,6 @@ def apply_deletes(
             )
             continue
         for referrer in referrers:
-            # SQLite の表の行の文書: 読み取り専用のため、参照を書き換えずに残す
-            if session.target.source.table(referrer.kind).sqlite is not None:
-                continue
             unlink_plan.setdefault(referrer.id, set()).add(item.id)
         accepted.append(document)
         results.append(WriteResultItem(index=index, id=item.id, status="deleted"))
