@@ -587,7 +587,7 @@ flows:
       - 削除の直後（続く `search_docs` の前）に、保存先のファイルの解析結果が、書き換えた管理用の YAML の 1 件のみ増える
     test: test_normal_when_parse_result_kept
   - name: 正常系（SQLite の行から参照される文書を削除する）
-    summary: '`on_referenced: unlink` で、SQLite の行から参照される文書を削除し、SQLite の行の参照は書き換えない'
+    summary: '`on_referenced: unlink` で、SQLite の行から参照される文書を削除し、SQLite の行にある参照は書き換えない'
     setup:
       - name: Mock
         description: なし

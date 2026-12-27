@@ -3443,7 +3443,7 @@ flows:
       - name: Mock
         description: なし
       - name: SQLite の行の文書
-        description: 文書の検索の正常系（SQLite の表の行）と同じ `data/notes.db` と行 `notes_db` を持つ sample。表 `notes` に JSON の列 `related` を加え、`n1` の `related` が文書 2 を指す
+        description: 文書の検索の正常系（SQLite の表の行）と同じ `data/notes.db` と行 `notes_db` を持つ sample。表 `notes` に JSON の列 `related` を加え、`n1` の `related` が `doc-2` と `doc-9` の 2 件を指す
         notes: '`data/notes.db` は Git 管理外で、クローン本体のみに配置する'
       - name: 参照されている文書
         description: ワークツリー x の文書 2。文書 1 の `related` が文書 2 を指す
@@ -3471,7 +3471,7 @@ flows:
     expected:
       - '2 回とも `applied: true` で、`results` は改名した文書の `status: renamed` と文書 1 の `status: updated` の 2 行のみを持ち、`n1` の行を持たない'
       - 文書 1 の `related` の `to` が、1 回目の後に `doc-9`、2 回目の後に `doc-10` になる
-      - クローン本体とワークツリー x の `data/notes.db` は変わらず、`n1` の `related` は `doc-2` を指したままになる
+      - クローン本体とワークツリー x の `data/notes.db` は変わらず、`n1` の `related` は `doc-2` と `doc-9` を指したままになる
     test: test_normal_when_rename_with_sqlite_rows
 lead: 文書の作成・部分更新・置き換え・改名・複数の文書の文字列の一括置換を検査に合格させてから書き込む `write_docs` の入出力を定め、`write_docs` を修正するときに参照する。
 tags:
