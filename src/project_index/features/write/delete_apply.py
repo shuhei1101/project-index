@@ -226,6 +226,9 @@ def apply_deletes(
             )
             continue
         for referrer in referrers:
+            # SQLite の表の行の文書: 読み取り専用のため、参照を書き換えずに残す
+            if session.target.source.table(referrer.kind).sqlite is not None:
+                continue
             unlink_plan.setdefault(referrer.id, set()).add(item.id)
         accepted.append(document)
         results.append(WriteResultItem(index=index, id=item.id, status="deleted"))

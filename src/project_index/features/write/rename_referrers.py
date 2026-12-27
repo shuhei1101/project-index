@@ -96,13 +96,18 @@ def rewrite_referrers(
 ) -> list[tuple[WriteResultItem, DocumentTable]]:
     """同じ配信元のほかの文書の、改名前の ID・パスを指す箇所を書き換える。
 
+    SQLite の表の行の文書は読み取り専用のため、ファイルを読み込まず、書き換えない。
     ファイルの文字列か `.md` の本文が改名前の ID・ファイル名を含む文書だけを読み込み、
     `records` の行のファイルは 1 回だけ読み込んで、全ての要素の書き換えを当ててから 1 回だけ書き出す。
     """
     done: list[tuple[WriteResultItem, DocumentTable]] = []
     scan = _ReferrerScan(rename_needles(plan))
+    source = session.target.source
     for doc_id in list(session.docs):
         document = session.docs.get(doc_id)
+        # SQLite の表の行の文書: パスが DB ファイルを指すため、文字列として読み込む前に除外する
+        if document is not None and source.table(document.kind).sqlite is not None:
+            continue
         # 改名前の ID もファイル名も含まない文書は、YAML として読み込まない
         if document is None or doc_id == plan.new_id or not scan.is_candidate(session, document):
             continue
