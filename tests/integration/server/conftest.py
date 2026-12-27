@@ -1897,6 +1897,26 @@ def write_notes_db(
     return path
 
 
+def related_notes_files(**overrides: str) -> dict[str, str]:
+    """YAML の種類 `sample` と、JSON の列 `related` を持つ SQLite の表の行 `notes_db` の配信元のファイル一式を返す。"""
+    row = NOTES_DB_ROW.format(limit="").replace(
+        "    metadata: ",
+        "        - {name: related, type: json, description: 関連}\n    metadata: ",
+    )
+    files = {"project-index.yaml": sample_config(row), ".gitignore": "data/\n", **overrides}
+    return sample_files(**files)
+
+
+def write_related_notes_db(folder: Path, *targets: str) -> Path:
+    """`data/notes.db` の表 `notes` に列 `related` を加え、`n1` の値で `targets` を指して、そのパスを返す。"""
+    path = write_notes_db(folder)
+    related = json.dumps([{"to": target, "type": "references"} for target in targets])
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute("ALTER TABLE notes ADD COLUMN related TEXT DEFAULT '[]'")
+        connection.execute("UPDATE notes SET related = ? WHERE id = 'n1'", (related,))
+    return path
+
+
 def _node_schema(field: str) -> YamlObject:
     """文字列のキー `field` と、自分自身の配列 `children` を持つ定義 `node` を指す宣言を返す。"""
     return {

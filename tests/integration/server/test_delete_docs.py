@@ -2,12 +2,18 @@ from __future__ import annotations
 
 import json
 import logging
+import shutil
 from typing import TYPE_CHECKING
 
 from project_index.shared.hashing import content_hash, value_hash
 from project_index.shared.narrowing import as_yaml_list
 from tests.conftest import dig, load_yaml, objects
-from tests.integration.server.conftest import loaded_counts, read_parse_store
+from tests.integration.server.conftest import (
+    loaded_counts,
+    read_parse_store,
+    related_notes_files,
+    write_related_notes_db,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -847,3 +853,64 @@ def test_normal_when_parse_result_kept(
     counts = loaded_counts(caplog, path=str(y))
     assert counts.rows == 1
     assert counts.parsed == 0
+
+
+def test_normal_when_unlink_with_sqlite_rows(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
+    sample_doc_text: Callable[..., str],
+) -> None:
+    """`on_referenced: unlink` で、SQLite の行から参照される文書を削除し、SQLite の行にある参照は書き換えない（正常系）。"""
+    # 準備
+    files = related_notes_files(
+        **{"docs/doc-1.yaml": sample_doc_text("doc-1", "文書 1", related=[REFERENCING])}
+    )
+    source, env, worktree = _setup(make_source, make_server, add_worktree, files)
+    db = write_related_notes_db(source.folder, "doc-1", "doc-2")
+    db_before = db.read_bytes()
+    worktree_db = worktree / "data" / "notes.db"
+    doc_1 = worktree / "docs" / "doc-1.yaml"
+    doc_2 = worktree / "docs" / "doc-2.yaml"
+    common = {"cwd": str(source.folder), "worktree": str(worktree)}
+    # 実行
+    refused = env.call(
+        "delete_docs", **common, targets=[{"id": "doc-1", "expected_version": _version(doc_1)}]
+    )
+    doc_1_remained = doc_1.is_file()
+    unlinked = env.call(
+        "delete_docs",
+        **common,
+        targets=[{"id": "doc-2", "expected_version": _version(doc_2)}],
+        on_referenced="unlink",
+    )
+    doc_1_text = doc_1.read_text(encoding="utf-8")
+    # DB ファイルがワークツリーにもある状態で、SQLite の行だけが参照する文書を削除する
+    worktree_db.parent.mkdir()
+    shutil.copy(db, worktree_db)
+    deleted = env.call(
+        "delete_docs",
+        **common,
+        targets=[{"id": "doc-1", "expected_version": content_hash(doc_1_text)}],
+        on_referenced="unlink",
+    )
+    note = env.call(
+        "search_docs",
+        **common,
+        filter={"field": "id", "op": "eq", "values": ["n1"]},
+        view="full",
+    )
+    # 検証
+    assert refused.is_error is True
+    assert refused.text.startswith("DocumentReferencedError")
+    assert "n1" in refused.text
+    assert doc_1_remained
+    assert not doc_2.exists()
+    assert not load_yaml(doc_1_text).get("related")
+    assert unlinked.data["unlinked"] == [{"id": "doc-1", "version": content_hash(doc_1_text)}]
+    assert not deleted.is_error
+    assert not doc_1.exists()
+    assert deleted.data["unlinked"] == []
+    assert (db.read_bytes(), worktree_db.read_bytes()) == (db_before, db_before)
+    assert "to: doc-1\n" in note.text
+    assert "to: doc-2\n" in note.text
