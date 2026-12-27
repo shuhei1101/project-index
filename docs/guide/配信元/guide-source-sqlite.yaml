@@ -5,7 +5,7 @@ description: アプリが SQLite に持つ表かビューの行を、読み取�
 status: current
 visibility: public
 rev: 1
-last_reviewed: '2026-12-24'
+last_reviewed: '2026-12-27'
 lead: アプリが SQLite に保存した表かビューの行を、読み取り専用の文書として検索できるようにします。
 mechanism:
   diagram: |-
@@ -133,6 +133,10 @@ tips:
       `reload` は不要です。
       ブランチを指定した検索でも、SQLite の行は今の内容になります。
       変更の一覧（`list_changes`）の対象には含まれません。
+  - title: 文書の改名・削除と、SQLite の行にある参照
+    body: |-
+      文書を改名・削除しても、その文書を指す SQLite の行の参照は書き換わりません。
+      データを持つアプリで修正してください。
 troubleshooting:
   - problem: ファイル・表・列の違反が表示される
     solution: ファイルの場所か、表・列の名前に誤りがある。Git の配信元ではクローン本体のファイルを参照するため、クローン本体にファイルがあることも確認する
