@@ -30,11 +30,15 @@ docs:
   - page: docs/module/MOD-251.py.yaml
     new: false
     change: '`rewrite_referrers` の処理に SQLite の種類の除外を追記し、単体テストを追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T13:08:40.329788+00:00'
   - page: docs/module/MOD-255.py.yaml
     new: false
     change: '`apply_deletes` の処理に、参照を除外する対象からの SQLite の種類の除外を追記し、単体テストを追加する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-27T13:08:40.329788+00:00'
   - page: docs/guide/配信元/guide-source-sqlite.yaml
     new: false
     change: 文書の改名と削除で SQLite の行の参照は書き換わらず、データを持つアプリで修正する旨を追記する
