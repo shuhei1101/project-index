@@ -622,7 +622,7 @@ flows:
     expected:
       - '1 回目は `isError: true` で、`DocumentReferencedError` が参照元の `n1` を返却し、文書 1 のファイルが残る'
       - 2 回目の後、文書 2 のファイルが無く、文書 1 の `related` に文書 2 が無い。`unlinked` は文書 1 のみを持つ
-      - 3 回目の後、文書 1 のファイルが無く、`unlinked` は空になる
+      - 3 回目の後、文書 1 のファイルが無く、参照を除外した文書が無いため `unlinked` を返却しない
       - クローン本体とワークツリー x の `data/notes.db` は変わらず、`n1` の `related` は文書 1 と文書 2 を指したままになる
     test: test_normal_when_unlink_with_sqlite_rows
 lead: 文書を物理削除し、`related` からの参照を拒否するか除外する `delete_docs` の入出力を定め、`delete_docs` を修正するときに参照する。
