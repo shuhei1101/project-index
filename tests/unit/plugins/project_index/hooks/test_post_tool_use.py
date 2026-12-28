@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 import io
 import json
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -201,14 +202,19 @@ def test_query_notice_when_timeout(
     load_hook: Callable[[str], ModuleType],
     context_server: Callable[..., AbstractContextManager[ReceivedBodies]],
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     """打ち切ったら None（異常系）。"""
     # 準備
     hook = load_hook("post_tool_use")
-    monkeypatch.setattr(hook, "NOTICE_TIMEOUT_SEC", 0.2)
-    with context_server({"additional_context": "遅い文面"}, hold_sec=2.0) as server:
+    config = tmp_path / "settings.yaml"
+    config.write_text("timeouts:\n  hook_request_sec: 1\n", encoding="utf-8")
+    monkeypatch.setenv("PROJECT_INDEX_CONFIG", str(config))
+    started = time.monotonic()
+    with context_server({"additional_context": "遅い文面"}, hold_sec=3.0) as server:
         monkeypatch.setenv("PROJECT_INDEX_PORT", str(server.port))
         # 実行
         result = hook.query_notice({"session_id": "s1"}, ["/repo/docs/a.md"])
     # 検証
     assert result is None
+    assert time.monotonic() - started < 3

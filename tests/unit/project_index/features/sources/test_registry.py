@@ -6,7 +6,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -18,6 +18,12 @@ from project_index.features.sources import retry_queue as retry_queue_module
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.sources.types import ServedSource
 from project_index.shared.background import BackgroundGate
+from project_index.shared.deadline import (
+    RequestLimits,
+    current_request_limits,
+    request_limits,
+    start_deadline,
+)
 from project_index.shared.errors import SourceNotServedError, UnknownSourceError, Violation
 
 if TYPE_CHECKING:
@@ -259,6 +265,44 @@ def test_source_registry_get_when_default_ref_moved_with_on_rebuilt(
     registry.get("a")
     # 検証
     assert rebuilt == [first]
+
+
+def test_source_registry_get_when_rebuild_in_request(
+    git_repo: Callable[..., Path],
+    commit_all: Callable[..., str],
+    sample_files: dict[str, str],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """組み立て直しを要求の応答の上限で止めない（正常系）。"""
+    # 準備
+    root = git_repo(sample_files)
+    terminal = make_terminal_config(
+        sources=[make_entry(str(root / "project-index.yaml"), source_id="a")]
+    )
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
+    registry.reload(terminal)
+    commit_all(root, {"docs/rule/doc-3.yaml": "id: doc-3\nname: 文書 3\n"})
+    observed: list[RequestLimits | None] = []
+    original = registry_module.load_source
+
+    def recording(*args: object, **kwargs: object) -> LoadResult:
+        observed.append(current_request_limits())
+        return cast("Callable[..., LoadResult]", original)(*args, **kwargs)
+
+    monkeypatch.setattr(registry_module, "load_source", recording)
+    limits = RequestLimits(
+        source_load=start_deadline("source_load_sec"),
+        respond_by=start_deadline("docs_mcp_response_sec"),
+    )
+    # 実行
+    with request_limits(limits):
+        registry.get("a")
+        after = current_request_limits()
+    # 検証
+    assert observed == [None]
+    assert after is limits
 
 
 def test_source_registry_refresh_later(

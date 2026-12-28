@@ -132,5 +132,5 @@ def test_source_worktree_branches_when_temporary(
 
     monkeypatch.setattr(direct_commit_config_module, "worktree_heads", timed_out)
     # 実行・検証
-    with pytest.raises(GitError, match="8 秒を超えた"):
+    with pytest.raises(GitError, match=r"timeouts\.git_sec を超えた"):
         source_worktree_branches(source)

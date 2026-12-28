@@ -21,7 +21,7 @@ def test_temporary_violation() -> None:
     assert result.path == "sources[0]"
     assert (
         result.rule
-        == "一時的な理由で読み込みに失敗しました（git rev-parse --show-toplevel: 8 秒を超えたため止めました）"
+        == "一時的な理由で読み込みに失敗しました（git rev-parse --show-toplevel: 30 秒・設定のキー timeouts.git_sec を超えたため止めました）"
     )
     assert result.fix == ""
 

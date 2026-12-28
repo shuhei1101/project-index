@@ -426,7 +426,7 @@ def test_read_default_ref_config_when_temporary(
     write_files(root, {"project-index.yaml": "name: sample\n"})
     calls = time_out_git(lambda args, _cwd: part in " ".join(args))
     # 実行・検証
-    with pytest.raises(GitError, match="8 秒を超えた"):
+    with pytest.raises(GitError, match=r"timeouts\.git_sec を超えた"):
         read_default_ref_config(root / "project-index.yaml")
     assert len(calls) == 1
 

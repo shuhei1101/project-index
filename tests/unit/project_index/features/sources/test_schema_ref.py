@@ -231,7 +231,7 @@ def test_read_schema_ref_when_temporary(
     ref = SchemaRef(source="schemas", path="schemas/note.schema.yaml", ref="v1")
     calls = time_out_git(lambda args, _cwd: part in " ".join(args))
     # 実行・検証
-    with pytest.raises(GitError, match="8 秒を超えた"):
+    with pytest.raises(GitError, match=r"timeouts\.git_sec を超えた"):
         read_schema_ref(ref, lookup=lookup)
     assert len(calls) == 1
     monkeypatch.undo()

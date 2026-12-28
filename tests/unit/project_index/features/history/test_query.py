@@ -521,7 +521,7 @@ def test_export_paths_at(
     # 検証
     assert content == 'print("develop")\n'
     assert not exported.exists()
-    assert archive_timeouts == [20]
+    assert archive_timeouts == [60]
 
 
 def _every_call(_args: Sequence[str], _cwd: Path) -> bool:
@@ -540,7 +540,7 @@ def test_resolve_ref_when_temporary(
     root = git_repo({"a.yaml": "a: 1\n"}, branch="main")
     time_out_git(_every_call)
     # 実行・検証
-    with pytest.raises(GitError, match="8 秒を超えた"):
+    with pytest.raises(GitError, match=r"timeouts\.git_sec を超えた"):
         resolve_ref(root, ref, date_base="main")
 
 
@@ -555,5 +555,5 @@ def test_read_file_at_when_temporary(
     head = run_git(root, "rev-parse", "HEAD").strip()
     time_out_git(_every_call)
     # 実行・検証
-    with pytest.raises(GitError, match="8 秒を超えた"):
+    with pytest.raises(GitError, match=r"timeouts\.git_sec を超えた"):
         read_file_at(root, head, "a.yaml")

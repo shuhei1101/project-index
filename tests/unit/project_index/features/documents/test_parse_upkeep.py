@@ -6,7 +6,6 @@ import threading
 from contextlib import closing
 from typing import TYPE_CHECKING
 
-from project_index.features.documents import parse_store as parse_store_module
 from project_index.features.documents import parse_upkeep as parse_upkeep_module
 from project_index.features.documents.parse_database import ParseDatabase, WaitBudget
 from project_index.features.documents.parse_store import ParseStore
@@ -156,11 +155,11 @@ def test_parse_upkeep_run_once_when_reopened(
 
 
 def test_parse_upkeep_run_once_when_schema_results_not_saved(
-    tmp_path: Path, make_parse_store: Callable[..., ParseStore], monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, make_parse_store: Callable[..., ParseStore], set_timeouts: Callable[..., None]
 ) -> None:
     """保存できなかったスキーマの検査結果を、次の間隔で保存する（正常系）。"""
     # 準備
-    monkeypatch.setattr(parse_store_module, "UPKEEP_WAIT_SEC", 0.01)
+    set_timeouts(parse_store_upkeep_sec=1)
     store = make_parse_store()
     taken: list[dict[str, str | None]] = [{"0a": None}, {"0b": "違反"}]
     upkeep = ParseUpkeep(

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
@@ -9,6 +10,8 @@ from mcp.types import CallToolResult, TextContent
 
 from project_index.features.admin.types import CheckProjectRequest, CheckProjectResult
 from project_index.features.lifecycle.control import RestartControl
+from project_index.features.search.exclusion import search_exclude_violations
+from project_index.features.sources.registry import SourceRegistry
 from project_index.server.mcp import admin as admin_module
 from project_index.server.mcp.admin import ADMIN_TOOLS, build_admin_mcp
 from project_index.server.mcp.result import tool_prompt_id
@@ -131,3 +134,23 @@ def test_admin_tool_register(make_mcp_handlers: Callable[..., Handlers]) -> None
     # 検証
     assert [tool.name for tool in tools] == [row.name]
     assert tools[0].annotations == row.annotations
+
+
+def test_admin_tool_register_when_loading_timeout(
+    make_mcp_handlers: Callable[..., Handlers], set_timeouts: Callable[..., None]
+) -> None:
+    """配信元の読み込みが上限までに終わらなければ、読み込み中のエラーを返却する（異常系）。"""
+    # 準備
+    set_timeouts(admin_mcp_source_load_sec=1)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
+    mcp = build_admin_mcp(make_mcp_handlers(registry=registry))
+    started = time.monotonic()
+    # 実行
+    result = asyncio.run(mcp.call_tool("check_project", {"path": "/tmp/a"}))
+    # 検証
+    assert time.monotonic() - started < 3
+    assert isinstance(result, CallToolResult)
+    assert result.is_error is True
+    assert isinstance(result.content[0], TextContent)
+    assert "SourceLoadingError" in result.content[0].text
+    assert "timeouts.admin_mcp_source_load_sec" in result.content[0].text

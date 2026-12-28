@@ -89,7 +89,7 @@ def test_check_markdown_when_timeout(fake_mdmark: Callable[[str], Path], tmp_pat
     # 準備
     fake_mdmark("import time\ntime.sleep(5)")
     # 実行・検証
-    with pytest.raises(MdmarkUnavailableError, match="制限時間") as exc_info:
+    with pytest.raises(MdmarkUnavailableError, match=r"timeouts\.script_sec") as exc_info:
         check_markdown("x", cwd=tmp_path, timeout_sec=0.2)
     assert exc_info.value.continuable is False
 

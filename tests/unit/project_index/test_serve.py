@@ -245,7 +245,7 @@ def test_run_serve_when_restart(serve_settings: Path, monkeypatch: pytest.Monkey
     run_serve(argparse.Namespace())
     # 検証
     assert executed == [(sys.executable, [sys.executable, "-m", "project_index", "serve"])]
-    assert configs[0]["timeout_graceful_shutdown"] == 30 * 1.5
+    assert configs[0]["timeout_graceful_shutdown"] == 108
 
 
 def test_run_serve_when_stopped(serve_settings: Path, monkeypatch: pytest.MonkeyPatch) -> None:

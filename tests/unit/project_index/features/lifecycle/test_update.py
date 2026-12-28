@@ -1,14 +1,12 @@
 from __future__ import annotations
 
 import logging
-import subprocess
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from project_index.features.lifecycle.control import RestartControl
-from project_index.features.lifecycle.types import COMMAND_TIMEOUT_SEC, MDMARK_CHECK_TIMEOUT_SEC
 from project_index.features.lifecycle.update import (
     _find_mdmark_mismatch,
     _reinstall_mdmark,
@@ -25,34 +23,18 @@ from project_index.shared.child_process import (
 from project_index.shared.errors import RestartInProgressError, UpdateFailedError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     import uvicorn
+    from project_index.shared.timeouts import TimeoutName
 
 
-type Response = tuple[int, str, str] | BaseException
-
-
-def _ok(stdout: str = "") -> Response:
-    """終了コード 0 の応答を作る。"""
-    return (0, stdout, "")
-
-
-class FakeRun:
-    """呼ばれたコマンドを記録し、決めた応答を順に返す `subprocess.run` の偽物。"""
-
-    def __init__(self, *responses: Response) -> None:
-        self.responses = list(responses)
-        self.calls: list[list[str]] = []
-        self.kwargs: list[dict[str, object]] = []
-
-    def __call__(self, argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        self.calls.append(list(argv))
-        self.kwargs.append(kwargs)
-        response = self.responses.pop(0)
-        if isinstance(response, BaseException):
-            raise response
-        return subprocess.CompletedProcess(argv, response[0], response[1], response[2])
+def _failed(stderr: str) -> ScriptFailedError:
+    """終了コードが 1 の失敗を作る。"""
+    return ScriptFailedError(
+        ["x"], f"終了コード 1 で終わりました。\n{stderr}", exit_code=1, stderr=stderr
+    )
 
 
 class FakeTool:
@@ -91,13 +73,8 @@ def control() -> RestartControl:
     return result
 
 
-def _install(monkeypatch: pytest.MonkeyPatch, fake: FakeRun) -> None:
-    """更新が呼ぶ `subprocess.run` を偽物に差し替える。"""
-    monkeypatch.setattr("project_index.features.lifecycle.update.subprocess.run", fake)
-
-
 def _install_tool(monkeypatch: pytest.MonkeyPatch, fake: FakeTool) -> None:
-    """`npm`・`mdmark` を実行する `run_script` を偽物に差し替える。"""
+    """更新のコマンドを実行する `run_script` を偽物に差し替える。"""
     monkeypatch.setattr("project_index.features.lifecycle.update.run_script", fake)
 
 
@@ -115,11 +92,7 @@ def test_update_clone(
 ) -> None:
     """取り込んで移し替えが要らなければ再起動を要求する（正常系）。"""
     # 準備
-    fake = FakeRun(_ok("aaa\n"), _ok(), _ok("bbb\n"), _ok(), _ok(""))
-    tool = FakeTool("", "/usr/local\n")
-    # 呼んだ順を確かめるため、2 つの偽物で記録先を共有する
-    tool.calls = fake.calls
-    _install(monkeypatch, fake)
+    tool = FakeTool("aaa\n", "", "bbb\n", "", "", "", "/usr/local\n")
     _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
     # 実行
@@ -130,19 +103,19 @@ def test_update_clone(
     assert result.migration_needed is False
     assert result.restarting is True
     assert control.requested is True
-    assert fake.calls[:4] == [
+    assert tool.calls[:4] == [
         ["git", "rev-parse", "HEAD"],
         ["git", "pull", "--ff-only"],
         ["git", "rev-parse", "HEAD"],
         ["uv", "sync"],
     ]
-    assert fake.calls[4][0] == str(clone / ".venv" / "bin" / "python")
-    assert fake.calls[4][1:] == ["-m", "project_index", "migrate", "--plan"]
-    assert fake.calls[5:] == [
+    assert tool.calls[4][0] == str(clone / ".venv" / "bin" / "python")
+    assert tool.calls[4][1:] == ["-m", "project_index", "migrate", "--plan"]
+    assert tool.calls[5:] == [
         ["npm", "install", "-g", "https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0"],
         ["npm", "prefix", "-g"],
     ]
-    assert {call["cwd"] for call in [*fake.kwargs, *tool.kwargs]} == {clone}
+    assert {call["cwd"] for call in tool.kwargs} == {clone}
     assert result.mdmark is not None
     assert result.mdmark.reinstalled is True
 
@@ -152,9 +125,7 @@ def test_update_clone_when_up_to_date(monkeypatch: pytest.MonkeyPatch, clone: Pa
     # 準備
     control = RestartControl(running_commit="aaa")
     control.attach(cast("uvicorn.Server", SimpleNamespace(should_exit=False)))
-    fake = FakeRun(_ok("aaa\n"), _ok(), _ok("aaa\n"))
-    tool = FakeTool("", "/usr/local\n")
-    _install(monkeypatch, fake)
+    tool = FakeTool("aaa\n", "", "aaa\n", "", "/usr/local\n")
     _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
     # 実行
@@ -163,8 +134,8 @@ def test_update_clone_when_up_to_date(monkeypatch: pytest.MonkeyPatch, clone: Pa
     assert result.updated is False
     assert result.restarting is False
     assert result.version == result.previous_version
-    assert ["uv", "sync"] not in fake.calls
-    assert tool.calls == [
+    assert ["uv", "sync"] not in tool.calls
+    assert tool.calls[3:] == [
         ["npm", "install", "-g", "https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0"],
         ["npm", "prefix", "-g"],
     ]
@@ -180,9 +151,7 @@ def test_update_clone_when_running_process_stale(
     # 準備
     control = RestartControl(running_commit="a")
     control.attach(cast("uvicorn.Server", SimpleNamespace(should_exit=False)))
-    fake = FakeRun(_ok("b\n"), _ok(), _ok("b\n"), _ok(), _ok(""))
-    tool = FakeTool("", "/usr/local\n")
-    _install(monkeypatch, fake)
+    tool = FakeTool("b\n", "", "b\n", "", "", "", "/usr/local\n")
     _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
     caplog.set_level(logging.INFO, logger="project_index.features.lifecycle.update")
@@ -195,8 +164,8 @@ def test_update_clone_when_running_process_stale(
     assert result.commit == "b"
     assert result.version == "0.3.0"
     assert control.requested is True
-    assert ["uv", "sync"] in fake.calls
-    assert fake.calls[4][1:] == ["-m", "project_index", "migrate", "--plan"]
+    assert ["uv", "sync"] in tool.calls
+    assert tool.calls[4][1:] == ["-m", "project_index", "migrate", "--plan"]
     assert any(
         "a" in record.getMessage() and "b" in record.getMessage() and record.levelno == logging.INFO
         for record in caplog.records
@@ -209,9 +178,7 @@ def test_update_clone_when_running_commit_unknown(
 ) -> None:
     """起動した commit が無ければ取り込んだかだけで決める（正常系）。"""
     # 準備
-    fake = FakeRun(_ok("aaa\n"), _ok(), _ok("aaa\n"))
-    tool = FakeTool("", "/usr/local\n")
-    _install(monkeypatch, fake)
+    tool = FakeTool("aaa\n", "", "aaa\n", "", "/usr/local\n")
     _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
     # 実行
@@ -220,7 +187,7 @@ def test_update_clone_when_running_commit_unknown(
     assert result.updated is False
     assert result.restarting is False
     assert result.previous_commit is None
-    assert ["uv", "sync"] not in fake.calls
+    assert ["uv", "sync"] not in tool.calls
 
 
 def test_update_clone_when_migration_needed(
@@ -228,9 +195,7 @@ def test_update_clone_when_migration_needed(
 ) -> None:
     """移し替えが要れば再起動しない（正常系）。"""
     # 準備
-    fake = FakeRun(_ok("aaa\n"), _ok(), _ok("bbb\n"), _ok(), _ok("2: rename a to b\n"))
-    tool = FakeTool("", "/usr/local\n")
-    _install(monkeypatch, fake)
+    tool = FakeTool("aaa\n", "", "bbb\n", "", "2: rename a to b\n", "", "/usr/local\n")
     _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
     # 実行
@@ -239,7 +204,7 @@ def test_update_clone_when_migration_needed(
     assert result.migration_needed is True
     assert result.restarting is False
     assert control.requested is False
-    assert tool.calls == [
+    assert tool.calls[5:] == [
         ["npm", "install", "-g", "https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0"],
         ["npm", "prefix", "-g"],
     ]
@@ -250,13 +215,13 @@ def test_update_clone_when_in_progress(
 ) -> None:
     """再起動を要求済みなら断る（異常系）。"""
     # 準備
-    fake = FakeRun()
-    _install(monkeypatch, fake)
+    tool = FakeTool()
+    _install_tool(monkeypatch, tool)
     control.request()
     # 実行・検証
     with pytest.raises(RestartInProgressError):
         update_clone(clone, control=control, mdmark_ref="v0.13.0")
-    assert fake.calls == []
+    assert tool.calls == []
 
 
 def test_update_clone_when_up_to_date_then_again(
@@ -264,8 +229,8 @@ def test_update_clone_when_up_to_date_then_again(
 ) -> None:
     """新しい commit が無くて返した後にもう一度呼べる（正常系）。"""
     # 準備
-    fake = FakeRun(_ok("aaa\n"), _ok(), _ok("aaa\n"), _ok("aaa\n"), _ok(), _ok("aaa\n"))
-    _install(monkeypatch, fake)
+    tool = FakeTool("aaa\n", "", "aaa\n", "aaa\n", "", "aaa\n")
+    _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, None)
     update_clone(clone, control=control, mdmark_ref="v0.13.0")
     # 実行
@@ -279,14 +244,8 @@ def test_update_clone_when_failed_then_again(
 ) -> None:
     """取り込みに失敗した後にもう一度呼べる（異常系）。"""
     # 準備
-    fake = FakeRun(
-        _ok("aaa\n"),
-        (1, "", "Not possible to fast-forward"),
-        _ok("aaa\n"),
-        _ok(),
-        _ok("aaa\n"),
-    )
-    _install(monkeypatch, fake)
+    tool = FakeTool("aaa\n", _failed("Not possible to fast-forward"), "aaa\n", "", "aaa\n")
+    _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, None)
     with pytest.raises(UpdateFailedError):
         update_clone(clone, control=control, mdmark_ref="v0.13.0")
@@ -301,60 +260,67 @@ def test_update_clone_when_pull_fails(
 ) -> None:
     """取り込みに失敗したら mdmark を入れ直さない（異常系）。"""
     # 準備
-    fake = FakeRun(_ok("aaa\n"), (1, "", "Not possible to fast-forward"))
-    tool = FakeTool()
-    _install(monkeypatch, fake)
+    tool = FakeTool("aaa\n", _failed("Not possible to fast-forward"))
     _install_tool(monkeypatch, tool)
     _install_mdmark(monkeypatch, "/usr/local/bin/mdmark")
     # 実行・検証
     with pytest.raises(UpdateFailedError, match="git pull --ff-only"):
         update_clone(clone, control=control, mdmark_ref="v0.13.0")
-    assert fake.calls == [["git", "rev-parse", "HEAD"], ["git", "pull", "--ff-only"]]
-    assert tool.calls == []
+    assert tool.calls == [["git", "rev-parse", "HEAD"], ["git", "pull", "--ff-only"]]
 
 
-def test_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """標準出力を返す（正常系）。"""
+@pytest.mark.parametrize(
+    ("limit_name", "expected"),
+    [
+        pytest.param("git_sec", (90, "timeouts.git_sec"), id="git"),
+        pytest.param("update_command_sec", (150, "timeouts.update_command_sec"), id="update"),
+    ],
+)
+def test_run(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    set_timeouts: Callable[..., None],
+    limit_name: TimeoutName,
+    expected: tuple[int, str],
+) -> None:
+    """標準出力を返却する（正常系）。"""
     # 準備
-    fake = FakeRun(_ok("abc"))
-    _install(monkeypatch, fake)
+    set_timeouts(git_sec=90, update_command_sec=150)
+    tool = FakeTool("abc")
+    _install_tool(monkeypatch, tool)
     # 実行
-    result = _run(["git", "status"], cwd=tmp_path)
+    result = _run(["git", "status"], cwd=tmp_path, limit_name=limit_name)
     # 検証
     assert result == "abc"
-    assert fake.kwargs[0]["timeout"] == COMMAND_TIMEOUT_SEC
+    assert (tool.kwargs[0]["timeout_sec"], tool.kwargs[0]["limit_key"]) == expected
 
 
-def test_run_when_failed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """終了コードが 0 以外（異常系）。"""
+@pytest.mark.parametrize(
+    ("error", "stderr"),
+    [
+        pytest.param(
+            _failed("Not possible to fast-forward"), "Not possible to fast-forward", id="failed"
+        ),
+        pytest.param(ScriptTimeoutError(["git"], "制限時間を超えました。"), "", id="timeout"),
+        pytest.param(ScriptNotFoundError(["git"], "見つかりません"), "", id="not_found"),
+    ],
+)
+def test_run_when_failed(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    error: Exception,
+    stderr: str,
+) -> None:
+    """失敗をログに残して伝える（異常系）。"""
     # 準備
-    fake = FakeRun((1, "", "Not possible to fast-forward"))
-    _install(monkeypatch, fake)
+    _install_tool(monkeypatch, FakeTool(error))
     # 実行・検証
-    with pytest.raises(UpdateFailedError) as exc_info:
-        _run(["git", "pull", "--ff-only"], cwd=tmp_path)
+    with pytest.raises(UpdateFailedError, match="git pull --ff-only") as exc_info:
+        _run(["git", "pull", "--ff-only"], cwd=tmp_path, limit_name="update_command_sec")
     assert exc_info.value.command == ["git", "pull", "--ff-only"]
-    assert exc_info.value.stderr == "Not possible to fast-forward"
-
-
-def test_run_when_timeout(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """打ち切る（異常系）。"""
-    # 準備
-    fake = FakeRun(subprocess.TimeoutExpired(["uv", "sync"], COMMAND_TIMEOUT_SEC))
-    _install(monkeypatch, fake)
-    # 実行・検証
-    with pytest.raises(UpdateFailedError):
-        _run(["uv", "sync"], cwd=tmp_path)
-
-
-def test_run_when_not_found(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """コマンドが無い（異常系）。"""
-    # 準備
-    fake = FakeRun(FileNotFoundError("uv"))
-    _install(monkeypatch, fake)
-    # 実行・検証
-    with pytest.raises(UpdateFailedError):
-        _run(["uv", "sync"], cwd=tmp_path)
+    assert exc_info.value.stderr == stderr
+    assert [record.levelno for record in caplog.records] == [logging.ERROR]
 
 
 def test_reinstall_mdmark(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -374,7 +340,7 @@ def test_reinstall_mdmark(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> No
         ["npm", "install", "-g", "https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0"],
         ["npm", "prefix", "-g"],
     ]
-    assert tool.kwargs[0]["timeout_sec"] == COMMAND_TIMEOUT_SEC
+    assert tool.kwargs[0]["limit_key"] == "timeouts.update_command_sec"
 
 
 def test_reinstall_mdmark_when_absent(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -469,7 +435,7 @@ def test_find_mdmark_mismatch_when_same_version(
     # 検証
     assert result is None
     assert [call[-1] for call in tool.calls[1:]] == ["--version", "--version"]
-    assert {call["timeout_sec"] for call in tool.kwargs[1:]} == {MDMARK_CHECK_TIMEOUT_SEC}
+    assert {call["limit_key"] for call in tool.kwargs[1:]} == {"timeouts.update_check_sec"}
 
 
 def test_find_mdmark_mismatch_when_version_unavailable(
@@ -515,19 +481,22 @@ def test_run_tool_when_not_found(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     _install_tool(monkeypatch, tool)
     # 実行・検証
     with pytest.raises(UpdateFailedError, match=r"^npm prefix -g: .*見つかりません"):
-        _run_tool(["npm", "prefix", "-g"], cwd=tmp_path, timeout_sec=5)
+        _run_tool(["npm", "prefix", "-g"], cwd=tmp_path, limit_name="update_check_sec")
 
 
 def test_run_tool_when_timeout(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """打ち切る（異常系）。"""
     # 準備
     tool = FakeTool(
-        ScriptTimeoutError(["npm"], "制限時間（5 秒）を超えたため、スクリプトを止めました。")
+        ScriptTimeoutError(
+            ["npm"],
+            "制限時間（10 秒・設定のキー timeouts.update_check_sec）を超えたため、スクリプトを止めました。",
+        )
     )
     _install_tool(monkeypatch, tool)
     # 実行・検証
-    with pytest.raises(UpdateFailedError, match="制限時間（5 秒）を超えた"):
-        _run_tool(["npm", "prefix", "-g"], cwd=tmp_path, timeout_sec=5)
+    with pytest.raises(UpdateFailedError, match=r"10 秒・設定のキー timeouts\.update_check_sec"):
+        _run_tool(["npm", "prefix", "-g"], cwd=tmp_path, limit_name="update_check_sec")
 
 
 def test_run_tool_when_os_error(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -537,7 +506,7 @@ def test_run_tool_when_os_error(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     _install_tool(monkeypatch, tool)
     # 実行・検証
     with pytest.raises(UpdateFailedError, match=r"^npm prefix -g: Permission denied$"):
-        _run_tool(["npm", "prefix", "-g"], cwd=tmp_path, timeout_sec=5)
+        _run_tool(["npm", "prefix", "-g"], cwd=tmp_path, limit_name="update_check_sec")
 
 
 def test_run_tool_when_failed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -552,6 +521,6 @@ def test_run_tool_when_failed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -
     _install_tool(monkeypatch, tool)
     # 実行・検証
     with pytest.raises(UpdateFailedError, match=r"^npm install -g x: 終了コード 1") as exc_info:
-        _run_tool(["npm", "install", "-g", "x"], cwd=tmp_path, timeout_sec=5)
+        _run_tool(["npm", "install", "-g", "x"], cwd=tmp_path, limit_name="update_check_sec")
     assert "npm error code ENOTFOUND" in exc_info.value.message
     assert exc_info.value.stderr == stderr

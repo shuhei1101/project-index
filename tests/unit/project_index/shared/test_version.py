@@ -4,9 +4,10 @@ import logging
 import subprocess
 from typing import TYPE_CHECKING, cast
 
-from project_index.shared.version import HEAD_READ_TIMEOUT_SEC, read_head
+from project_index.shared.version import read_head
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     import pytest
@@ -70,10 +71,16 @@ def test_read_head_when_git_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert result is None
 
 
-def test_read_head_when_timeout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_read_head_when_timeout(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    set_timeouts: Callable[..., None],
+) -> None:
     """打ち切ったら None（正常系）。"""
     # 準備
     timeouts: list[object] = []
+    set_timeouts(git_sec=90)
 
     def slow(argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         timeouts.append(kwargs.get("timeout"))
@@ -84,4 +91,5 @@ def test_read_head_when_timeout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     result = read_head(tmp_path)
     # 検証
     assert result is None
-    assert timeouts == [HEAD_READ_TIMEOUT_SEC]
+    assert timeouts == [90]
+    assert "timeouts.git_sec" in caplog.text

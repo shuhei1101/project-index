@@ -1,9 +1,16 @@
 from __future__ import annotations
 
+import subprocess
+import sys
 import threading
-from typing import TYPE_CHECKING
+import time
+from typing import TYPE_CHECKING, cast
 
+import pytest
+
+from project_index.features.history import blob as blob_module
 from project_index.features.history.blob import BlobReader
+from project_index.integrations.git import GitError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -111,3 +118,43 @@ def test_blob_reader_read_text_when_not_utf8(
     reader.close()
     # 検証
     assert result is None
+
+
+def test_blob_reader_read_bytes_when_timeout(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    set_timeouts: Callable[..., None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """応答しない子プロセスを上限で止める（異常系）。"""
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n"})
+    blob = _blob(run_git, root, "a.yaml")
+    set_timeouts(git_sec=1)
+    processes: list[subprocess.Popen[bytes]] = []
+    real_popen = subprocess.Popen
+
+    def recording_popen(*args: object, **kwargs: object) -> subprocess.Popen[bytes]:
+        process = cast("Callable[..., subprocess.Popen[bytes]]", real_popen)(*args, **kwargs)
+        processes.append(process)
+        return process
+
+    monkeypatch.setattr(subprocess, "Popen", recording_popen)
+    reader = BlobReader(root)
+    started = time.monotonic()
+    # 実行
+    with monkeypatch.context() as patch:
+        silent = [sys.executable, "-c", "import sys; [None for _ in sys.stdin]"]
+        patch.setattr(blob_module, "_COMMAND", silent)
+        with pytest.raises(GitError, match=r"timeouts\.git_sec") as exc_info:
+            reader.read_bytes(blob)
+    elapsed = time.monotonic() - started
+    stopped = [process.poll() for process in processes]
+    second = reader.read_bytes(blob)
+    reader.close()
+    # 検証
+    assert exc_info.value.timed_out is True
+    assert elapsed < 3
+    assert len(stopped) == 1
+    assert stopped[0] is not None
+    assert second == b"a: 1\n"

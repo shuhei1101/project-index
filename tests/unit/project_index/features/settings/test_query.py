@@ -5,9 +5,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from project_index.shared.timeouts import Timeouts
 
 from project_index.features.settings.query import (
     UNKNOWN_KEY_REASON,
+    _timeout_violations,
     load_terminal_config,
     log_unknown_keys,
     read_settings_file,
@@ -198,7 +200,7 @@ def test_load_terminal_config_when_schema_invalid(tmp_path: Path) -> None:
 def _valid_settings() -> dict[str, object]:
     """必須のキーだけを持つ端末の設定の値を返す。"""
     return {
-        "version": "1",
+        "version": "2",
         "clone": "/tmp/clone",
         "sources": [{"config": "/tmp/a/project-index.yaml"}],
     }
@@ -262,7 +264,7 @@ def test_validate_terminal_config_when_newer_version() -> None:
     """新しいバージョンの設定（正常系）。"""
     # 準備
     value = _valid_settings()
-    value["version"] = "2"
+    value["version"] = "3"
     # 実行
     result = validate_terminal_config(value)
     # 検証
@@ -453,3 +455,70 @@ def test_load_terminal_config_when_port_env_invalid(
     with pytest.raises(TerminalConfigInvalidError) as exc_info:
         load_terminal_config(path, settings=settings)
     assert exc_info.value.message == "PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（abc）"
+
+
+def test_load_terminal_config_when_timeouts_set(tmp_path: Path) -> None:
+    """記載した上限のみを変える（正常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "2"\nclone: /tmp/clone\ntimeouts: {git_sec: 90}\n', encoding="utf-8")
+    # 実行
+    result = load_terminal_config(path, settings=load_settings())
+    # 検証
+    assert result.timeouts == Timeouts(git_sec=90)
+    assert result.unknown_keys == []
+
+
+@pytest.mark.parametrize(
+    ("timeouts", "path_of_violation"),
+    [
+        pytest.param("{git_sec: 0}", "timeouts.git_sec", id="out_of_range"),
+        pytest.param("{unknown_sec: 1}", "timeouts", id="unknown_key"),
+    ],
+)
+def test_load_terminal_config_when_timeouts_invalid(
+    tmp_path: Path, timeouts: str, path_of_violation: str
+) -> None:
+    """範囲外の値と知らないキー（異常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text(f'version: "2"\nclone: /tmp/clone\ntimeouts: {timeouts}\n', encoding="utf-8")
+    # 実行・検証
+    with pytest.raises(TerminalConfigInvalidError) as exc_info:
+        load_terminal_config(path, settings=load_settings())
+    assert [v.path for v in exc_info.value.violations] == [path_of_violation]
+
+
+@pytest.mark.parametrize(
+    "timeouts",
+    [
+        pytest.param(Timeouts(), id="default"),
+        pytest.param(
+            Timeouts(docs_mcp_response_sec=48, docs_mcp_write_deadline_sec=32, source_load_sec=22),
+            id="boundary",
+        ),
+    ],
+)
+def test_timeout_violations(timeouts: Timeouts) -> None:
+    """既定値と境界の値は違反しない（正常系）。"""
+    # 実行
+    result = _timeout_violations(timeouts)
+    # 検証
+    assert result == []
+
+
+def test_timeout_violations_when_exceeded() -> None:
+    """範囲を超えたキーを全て返却する（異常系）。"""
+    # 準備
+    value = _valid_settings()
+    value["timeouts"] = {"docs_mcp_response_sec": 48, "write_api_response_sec": 30}
+    # 実行
+    result = validate_terminal_config(value)
+    # 検証
+    assert [v.path for v in result] == [
+        "timeouts.docs_mcp_write_deadline_sec",
+        "timeouts.source_load_sec",
+        "timeouts.write_api_write_deadline_sec",
+    ]
+    for violation, values in zip(result, [("60", "48"), ("50", "48"), ("32", "30")], strict=True):
+        assert all(f"{number} 秒" in violation.rule for number in values)

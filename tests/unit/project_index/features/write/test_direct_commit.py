@@ -30,7 +30,13 @@ from project_index.shared.commit_errors import (
     UncommittedChangesError,
     UnpushedCommitsError,
 )
-from project_index.shared.deadline import CallLimits, Deadline
+from project_index.shared.deadline import (
+    CallLimits,
+    Deadline,
+    RequestLimits,
+    request_limits,
+    start_deadline,
+)
 from project_index.shared.errors import WriteDeadlineExceededError
 
 if TYPE_CHECKING:
@@ -41,6 +47,9 @@ WRITE_DEADLINE_SEC = 32
 
 
 RESPOND_BY_SEC = 48
+
+
+RESPOND_KEY = "timeouts.docs_mcp_response_sec"
 
 
 @dataclass(frozen=True)
@@ -107,14 +116,20 @@ def limits() -> CallLimits:
     """書き込みの期限と応答の上限を今から数える期限を返す。"""
     started = time.monotonic()
     return CallLimits(
-        write_deadline=Deadline(limit_sec=WRITE_DEADLINE_SEC, started=started),
-        respond_by=Deadline(limit_sec=RESPOND_BY_SEC, started=started),
+        write_deadline=Deadline(
+            limit_sec=WRITE_DEADLINE_SEC,
+            key="timeouts.docs_mcp_write_deadline_sec",
+            started=started,
+        ),
+        respond_by=Deadline(limit_sec=RESPOND_BY_SEC, key=RESPOND_KEY, started=started),
     )
 
 
 def _deadline(limit_sec: float) -> Deadline:
     """今から数える書き込みの期限を返す。"""
-    return Deadline(limit_sec=limit_sec, started=time.monotonic())
+    return Deadline(
+        limit_sec=limit_sec, key="timeouts.docs_mcp_write_deadline_sec", started=time.monotonic()
+    )
 
 
 def _record_git(
@@ -123,11 +138,17 @@ def _record_git(
     """git の引数を記録して本物を呼ぶ偽物にし、`timed_out` のサブコマンドは期限で止めた失敗にする。"""
     calls: list[list[str]] = []
 
-    def fake(args: list[str], *, cwd: Path, timeout: float | None = None) -> str | bytes:
+    def fake(
+        args: list[str],
+        *,
+        cwd: Path,
+        timeout: float | None = None,
+        limit_key: str = "timeouts.git_sec",
+    ) -> str | bytes:
         calls.append(list(args))
         if args[0] == timed_out:
             raise GitError(list(args), -1, "10 秒を超えたため止めました", timed_out=True)
-        return git_module.run_git(args, cwd=cwd, timeout=timeout)
+        return git_module.run_git(args, cwd=cwd, timeout=timeout, limit_key=limit_key)
 
     monkeypatch.setattr(direct_commit_module, "run_git", fake)
     return calls
@@ -308,7 +329,7 @@ def test_push_commit(
     # 準備
     sha = commit_all(remote.develop, {"docs/n1.yaml": "id: n1\n"})
     # 実行
-    result = push_commit(plan, sha, timeout=10)
+    result = push_commit(plan, sha, timeout=10, limit_key=RESPOND_KEY)
     # 検証
     assert result.state == "pushed"
     assert run_git(remote.bare, "rev-parse", "develop").strip() == sha
@@ -322,7 +343,7 @@ def test_push_commit_when_rejected(
     _install_hook(remote, "pre-receive", "echo 'denied by policy' >&2\nexit 1")
     sha = commit_all(remote.develop, {"docs/n1.yaml": "id: n1\n"})
     # 実行
-    result = push_commit(plan, sha, timeout=10)
+    result = push_commit(plan, sha, timeout=10, limit_key=RESPOND_KEY)
     # 検証
     assert result.state == "rejected"
     assert result.reason != ""
@@ -336,7 +357,7 @@ def test_push_commit_when_delivered_but_failed(
     _install_hook(remote, "post-receive", "sleep 5")
     sha = commit_all(remote.develop, {"docs/n1.yaml": "id: n1\n"})
     # 実行
-    result = push_commit(plan, sha, timeout=1)
+    result = push_commit(plan, sha, timeout=1, limit_key=RESPOND_KEY)
     # 検証
     assert result.state == "pushed"
     assert run_git(remote.bare, "rev-parse", "develop").strip() == sha
@@ -354,7 +375,7 @@ def test_push_commit_when_unreachable(
     run_git(remote.clone, "remote", "set-url", "--push", "origin", str(tmp_path / "missing.git"))
     sha = commit_all(remote.develop, {"docs/n1.yaml": "id: n1\n"})
     # 実行
-    result = push_commit(plan, sha, timeout=10)
+    result = push_commit(plan, sha, timeout=10, limit_key=RESPOND_KEY)
     # 検証
     assert result.state == "failed"
 
@@ -367,7 +388,7 @@ def test_push_commit_when_no_time(
     remote_head = run_git(remote.bare, "rev-parse", "develop").strip()
     sha = commit_all(remote.develop, {"docs/n1.yaml": "id: n1\n"})
     # 実行
-    result = push_commit(plan, sha, timeout=0)
+    result = push_commit(plan, sha, timeout=0, limit_key=RESPOND_KEY)
     # 検証
     assert result.state == "failed"
     assert run_git(remote.bare, "rev-parse", "develop").strip() == remote_head
@@ -390,6 +411,26 @@ def test_rollback(remote: Remote, plan: CommitPlan, run_git: Callable[..., str])
     assert not (remote.develop / "docs" / "n1.yaml").exists()
     assert (remote.develop / "docs" / "a.yaml").read_text(encoding="utf-8") == "id: a\n"
     assert run_git(remote.develop, "diff", "--cached", "--name-only").split() == ["memo.txt"]
+
+
+def test_rollback_when_respond_by_passed(
+    remote: Remote, plan: CommitPlan, run_git: Callable[..., str]
+) -> None:
+    """応答の上限を過ぎても元へ戻す（正常系）。"""
+    # 準備
+    base = run_git(remote.develop, "rev-parse", "HEAD").strip()
+    (remote.develop / "docs" / "a.yaml").write_text("id: a2\n", encoding="utf-8")
+    run_git(remote.develop, "commit", "-am", "x")
+    passed = RequestLimits(
+        source_load=start_deadline("source_load_sec"),
+        respond_by=Deadline(limit_sec=1, key=RESPOND_KEY, started=0, clock=lambda: 10),
+    )
+    # 実行
+    with request_limits(passed):
+        rollback(plan, base, ["docs/a.yaml"])
+    # 検証
+    assert run_git(remote.develop, "rev-parse", "HEAD").strip() == base
+    assert (remote.develop / "docs" / "a.yaml").read_text(encoding="utf-8") == "id: a\n"
 
 
 def test_rollback_when_many(
@@ -535,7 +576,12 @@ def test_run_direct_commit_when_rejected_after_deadline(
     base = run_git(remote.develop, "rev-parse", "HEAD").strip()
     now = [0.0]
     expiring = CallLimits(
-        write_deadline=Deadline(limit_sec=WRITE_DEADLINE_SEC, started=0, clock=lambda: now[0]),
+        write_deadline=Deadline(
+            limit_sec=WRITE_DEADLINE_SEC,
+            key="timeouts.docs_mcp_write_deadline_sec",
+            started=0,
+            clock=lambda: now[0],
+        ),
         respond_by=limits.respond_by,
     )
     calls: list[int] = []

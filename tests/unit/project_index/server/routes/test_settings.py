@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import time
 from typing import TYPE_CHECKING, cast
 
 import httpx
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -27,8 +29,6 @@ from project_index.shared.settings import load_settings
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
-
-    import pytest
 
     from project_index.features.settings.types import SourceStatus
     from project_index.server.deps import Handlers
@@ -534,3 +534,49 @@ def test_build_settings_router_when_on_conflict(
     assert response.status_code == 200
     assert body["sources"][1]["directCommit"]["scope"] == ["/tmp/work/**"]
     assert "onConflict" not in body["sources"][1]["directCommit"]
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        pytest.param("GET", "/settings/sources", None, id="get"),
+        pytest.param("PUT", "/settings/sources", {"sources": []}, id="put"),
+        pytest.param(
+            "POST",
+            "/settings/sources",
+            {"source": {"id": "c", "config": ["/tmp/c/project-index.yaml"]}},
+            id="post",
+        ),
+        pytest.param("PATCH", "/settings/sources/a", {"enabled": False}, id="patch"),
+        pytest.param("DELETE", "/settings/sources/a?expectedVersion=a1b2c3", None, id="delete"),
+    ],
+)
+def test_build_settings_router_when_loading_timeout(
+    tmp_path: Path,
+    make_handlers: Callable[..., Handlers],
+    make_terminal_config: Callable[..., TerminalConfig],
+    set_timeouts: Callable[..., None],
+    method: str,
+    path: str,
+    body: YamlObject | None,
+) -> None:
+    """配信元の読み込みが上限までに終わらなければ 503（異常系）。"""
+    # 準備
+    settings = tmp_path / "settings.yaml"
+    settings.write_text(SETTINGS, encoding="utf-8")
+    set_timeouts(source_load_sec=1)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
+    app = FastAPI()
+    register_error_handlers(app)
+    app.state.handlers = make_handlers(
+        terminal=make_terminal_config(file=settings), registry=registry
+    )
+    app.include_router(build_settings_router())
+    json = None if body is None else {"expectedVersion": "a1b2c3", **body}
+    started = time.monotonic()
+    # 実行
+    response = TestClient(app).request(method, path, json=json)
+    # 検証
+    assert time.monotonic() - started < 3
+    assert response.status_code == 503
+    assert settings.read_text(encoding="utf-8") == SETTINGS
