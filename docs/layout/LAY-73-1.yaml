@@ -351,7 +351,7 @@ entries:
           command: CMD-1#categories[ビルド・生成]
   - type: folder
     name: scripts
-    contents: 配信元 project-index の変換のスクリプト（文書の YAML を Markdown にする）と、再起動の前後で配信元の状態を比べる確認のスクリプト
+    contents: 配信元 project-index の変換のスクリプト（文書の YAML を Markdown にする）と、再起動の前に配信元の設定を検査し、再起動の前後で配信元の状態を比べる確認のスクリプト
     content_types: [source]
     naming:
       - '{kind}_markdown.py'
