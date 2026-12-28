@@ -1886,6 +1886,16 @@ files:
   related:
   - to: MOD-356-39
     type: implements
+- path: project_index/shared/timeouts.py
+  name: 端末の設定の待ち時間の上限と、時間切れの表示の文面
+  description: 端末の設定の待ち時間の上限の値と、時間切れの表示の文面を受け持ち、共通の timeouts.py を修正するときに参照する。
+  tags:
+  - topic:共通
+  - topic:タイムアウト
+  - topic:設定
+  related:
+  - to: MOD-461-1
+    type: implements
 - path: project_index/shared/use_order.py
   name: ディスクのキャッシュのパスを使用した順に並べる記録
   description: ディスクのキャッシュのパスを使用した順に並べる記録を受け持ち、共通の use_order.py を修正するときに参照する。
@@ -1904,8 +1914,8 @@ files:
   - to: MOD-236-1
     type: implements
 - path: project_index/shared/deadline.py
-  name: 1 回のツールの呼び出しの期限
-  description: 1 回のツールの呼び出しの期限を受け持ち、共通の deadline.py を修正するときに参照する。
+  name: 1 回のツールの呼び出しの期限と、要求ごとの待ちの上限
+  description: 1 回のツールの呼び出しの期限と、要求ごとの待ちの上限を受け持ち、共通の deadline.py を修正するときに参照する。
   tags:
   - topic:共通
   related:

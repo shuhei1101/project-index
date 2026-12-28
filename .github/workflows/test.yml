@@ -25,7 +25,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ fromJSON('{"unit":5,"integration":29}')[inputs.layer] }}
+    timeout-minutes: ${{ fromJSON('{"unit":5,"integration":15}')[inputs.layer] }}
     steps:
       - name: ブランチを取得する
         uses: actions/checkout@v7
@@ -42,8 +42,8 @@ jobs:
           PATHS: ${{ inputs.paths }}
         run: |
           case "$LAYER" in
-            unit) limit=20 ;;
-            integration) limit=203 ;;
+            unit) limit=30 ;;
+            integration) limit=120 ;;
           esac
           : > test.log
           # paths のノード ID の [{id}] をパス名の展開で置き換えさせない
