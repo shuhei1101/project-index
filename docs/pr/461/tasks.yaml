@@ -81,8 +81,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T06:12:16.544220+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: NFR-1・CFG-1 の値は設計書が参照するため、PoC 検証の後の最初の設計の工程で確定する。TP-1 と guide-document-write は実装と合わせて修正する
+    updated_by: planner
+    updated_at: '2026-12-28T06:30:55.614531+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

@@ -75,11 +75,15 @@ docs:
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: run_runner の待ちの上限を test.yml の変更後の値から再導出する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:30:54.676823+00:00'
   - page: docs/guide/文書の検索と書き込み/guide-document-write.yaml
     new: false
     change: 時間切れになった場合に、エラーが示す設定のキーで上限を変更する対処を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:30:54.676823+00:00'
 scope_out:
   - item: aituber の書き込みの API の待ち（49 秒）の変更
     reason: 別のリポジトリの設定で、aituber の点検の Issue shuhei1101/aituber#902 が対象にする。この PR は応答の上限 48 秒を維持するため、影響しない
