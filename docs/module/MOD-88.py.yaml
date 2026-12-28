@@ -243,7 +243,7 @@ functions:
       description: 解いたコマンド（先頭を絶対パスにしたもの）
     process: |-
       1. `run` が空の場合、`ScriptNotFoundError` を送る
-      2. 先頭が `/` を含む場合は `cwd` からのパスとして、含まない場合は `shutil.which` で解き、見つからなければサーバーを動かしている Python の環境の `bin`（`Path(sys.executable).parent`）で解き直す。それでも見つからなければ `ScriptNotFoundError` を送る（子プロセスの PATH は変えない）
+      2. 先頭が `/` を含む場合は `cwd` からのパスとして（シンボリックリンクはたどらない。仮想環境の `bin/python` は、リンク先を実行すると仮想環境のパッケージを import できない）、含まない場合は `shutil.which` で解き、見つからなければサーバーを動かしている Python の環境の `bin`（`Path(sys.executable).parent`）で解き直す。それでも見つからなければ `ScriptNotFoundError` を送る（子プロセスの PATH は変えない）
       3. 2 つ目以降の引数のうち、拡張子（`.py`・`.sh`・`.js`・`.ts`）を持ち `cwd` からの相対パスに見えるものが無い場合、`ScriptNotFoundError` を送る
       4. 先頭を解いた絶対パスにしたコマンドを返す
     exceptions:
@@ -291,6 +291,12 @@ functions:
         mock: '`monkeypatch` で `PATH` を空のフォルダだけにし、`sys.executable` を一時フォルダの `bin/python` にする'
         expected: 先頭が一時フォルダの `bin/project-index`、後ろが `prompt-doc`
         exception: '-'
+      - name: test_check_runnable_when_symlink
+        case: 正常
+        summary: 仮想環境の Python のリンクをたどらない
+        condition: '`.venv/bin/python` が `sys.executable` へのシンボリックリンクで、絶対パスと `cwd` からの相対パスを指定する'
+        mock: なし（一時フォルダ）
+        expected: どちらも、先頭が `.venv/bin/python` の絶対パス
   - name: stop_process
     title: 子プロセスの停止
     kind: 関数
