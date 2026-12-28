@@ -109,3 +109,9 @@ scope_out:
   - item: aituber の設計書・テストのコメントにある旧キー名 `script_timeout_sec` の更新
     reason: 別のリポジトリの記載で、この PR のキーの移動が確定した後に更新する。既定値は 30 秒のまま変わらず、動作には影響しない
     plan: shuhei1101/aituber#908
+  - item: knowledge の設定・設計書にある旧キー名 `script_timeout_sec`・`write_deadline_sec` の更新と、期限から導いた値の再確認
+    reason: 別のリポジトリの記載で、この PR のキーの移動が確定した後に更新する。書き込みの API の期限は 32 秒のまま変わらず、動作には影響しない
+    plan: shuhei1101/knowledge#812
+  - item: rule-inject の設計書にある旧キー名 `script_timeout_sec` の更新
+    reason: 別のリポジトリの記載で、この PR のキーの移動が確定した後に更新する。既定値は 30 秒のまま変わらず、動作には影響しない
+    plan: shuhei1101/rule-inject#298
