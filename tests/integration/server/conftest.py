@@ -57,8 +57,8 @@ if TYPE_CHECKING:
 LOCAL_BASE_URL = "http://127.0.0.1:8786"
 # 読み込みを止めた配信元の合図を待つ上限と、読み込みのスレッドの終わりを待つ上限
 LOADING_WAIT_SEC = 60
-# 裏の検査とリビジョンの書き出しが済むのを待つ上限
-BACKGROUND_WAIT_SEC = 30
+# 裏の検査とリビジョンの書き出しが済むのを待つ上限（内側の git archive の上限の 60 秒の 1.5 倍）
+BACKGROUND_WAIT_SEC = 90
 MCP_HEADERS = {
     "Accept": "application/json, text/event-stream",
     "Content-Type": "application/json",
