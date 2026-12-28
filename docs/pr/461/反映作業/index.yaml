@@ -13,7 +13,7 @@
   確認方法: 導入済みのプラグインの .mcp.json の 2 つの行に timeout があり、導入済みのプラグインを読み込んだ claude -p が、環境変数 PROJECT_INDEX_PORT で指した一時の MCP サーバーの、待ち 80 秒のツールの応答を受け取る
   状態: skipped
 索引のサーバーの更新と設定の移し替えと再起動:
-  説明: '稼働中の索引のサーバー（待ち受け 127.0.0.1:8786）は develop の worktree のコードで動いており、マージしたコードを再起動するまで読み込まない。管理の MCP の update で develop の worktree をマージ後の commit へ早送りし、project-index migrate で端末の設定（~/.config/project-index/settings.yaml）を version 2 へ移し替えてから再起動する。起動済みのセッションの待ち時間は 60 秒のままのため、再起動の前に timeouts へ変更前の値（docs_mcp_response_sec: 48・docs_mcp_write_deadline_sec: 32・worktree_load_sec: 22）を記載し、応答と書き込みの成否の不一致を防ぐ。端末の設定は、書き換える前にバックアップを取得する。切り戻しは、バックアップから端末の設定を戻し、変更を戻す PR をマージした後に更新と再起動を実行する'
+  説明: '稼働中の索引のサーバー（待ち受け 127.0.0.1:8786）は develop の worktree のコードで動いており、マージしたコードを再起動するまで読み込まない。管理の MCP の update で develop の worktree をマージ後の commit へ早送りし、project-index migrate で端末の設定（~/.config/project-index/settings.yaml）を version 2 へ移し替えてから再起動する。起動済みのセッションの待ち時間は 60 秒のままのため、再起動の前に timeouts へ変更前の値（docs_mcp_response_sec: 48・docs_mcp_write_deadline_sec: 32・source_load_sec: 22）を記載し、応答と書き込みの成否の不一致を防ぐ。端末の設定は、書き換える前にバックアップを取得する。切り戻しは、バックアップから端末の設定を戻し、変更を戻す PR をマージした後に更新と再起動を実行する'
   タグ: [再起動, 設定]
   実行者: planner
   時期: マージの後
@@ -28,7 +28,7 @@
   確認方法: 管理の MCP の status が返却する稼働中の commit が develop の worktree の HEAD と一致し、loading が false で、再起動の前に serving だった配信元が全て serving である。端末の設定の version が 2 で、timeouts に変更前の値の 3 つのキーがある
   状態: skipped
 変更前の待ちの値の削除と再起動:
-  説明: 端末の設定の timeouts から、変更前の値の 3 つのキー（docs_mcp_response_sec・docs_mcp_write_deadline_sec・worktree_load_sec）を削除して索引のサーバーを再起動し、既定値の 90 秒・60 秒・50 秒を有効にする。プラグインの更新より前に起動した Claude Code のセッションが残っている間は実行しない。端末の設定は、書き換える前にバックアップを取得する。切り戻しは、3 つのキーを再び記載して再起動する
+  説明: 端末の設定の timeouts から、変更前の値の 3 つのキー（docs_mcp_response_sec・docs_mcp_write_deadline_sec・source_load_sec）を削除して索引のサーバーを再起動し、既定値の 90 秒・60 秒・50 秒を有効にする。プラグインの更新より前に起動した Claude Code のセッションが残っている間は実行しない。端末の設定は、書き換える前にバックアップを取得する。切り戻しは、3 つのキーを再び記載して再起動する
   タグ: [再起動, 設定]
   実行者: tester
   時期: master へ入った後
