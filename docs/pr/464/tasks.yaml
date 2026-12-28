@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T10:29:02.492831+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: CMD-1（手順は記載済み。確認した記録を、実装の後に `record` を実行して更新する）
+    status: done
+    note: LAY-73-1・files.yaml・tests/files.yaml は設計の工程で修正済み。CMD-1 の確認した記録は、実装の工程で `record` を実行して更新する
+    updated_by: planner
+    updated_at: '2026-12-28T10:38:54.958050+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
