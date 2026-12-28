@@ -154,6 +154,15 @@ def pending_paths(session: WriteSession, plan: CommitPlan) -> list[str]:
     ]
 
 
+def _generator_limit(timeout_sec: float, limits: CallLimits) -> tuple[float, str]:
+    """プッシュと戻しの時間を残した、生成に使える時間と、原因の設定のキーを求める。"""
+    available = limits.respond_by.remaining() - DIRECT_COMMIT_PUSH_SEC - DIRECT_COMMIT_MARGIN_SEC
+    # 応答の上限までの時間のほうが短い: 時間切れの原因を応答の上限にする
+    if available < timeout_sec:
+        return available, limits.respond_by.key
+    return timeout_sec, timeout_limit("script_sec")[1]
+
+
 def run_commit_generators(
     target: Target,
     tables: list[DocumentTable],
@@ -169,13 +178,7 @@ def run_commit_generators(
                 continue
             done.add(generator_id)
             # プッシュと戻しの時間を残した、生成に使える時間
-            limit, key = timeout_sec, timeout_limit("script_sec")[1]
-            available = (
-                limits.respond_by.remaining() - DIRECT_COMMIT_PUSH_SEC - DIRECT_COMMIT_MARGIN_SEC
-            )
-            # 応答の上限までの時間のほうが短い: 時間切れの原因を応答の上限にする
-            if available < limit:
-                limit, key = available, limits.respond_by.key
+            limit, key = _generator_limit(timeout_sec, limits)
             if limit <= 0:
                 raise DirectCommitGeneratorError(
                     message=f"書き込み後の生成 {generator_id} を動かす時間が残っていません",

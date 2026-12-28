@@ -344,7 +344,7 @@ def test_document_checker_check_when_script_timed_out(
     make_document: Callable[..., Document],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """`script_timeout_sec` で止めたスクリプトは違反（正常系）。"""
+    """`timeouts.script_sec` で止めたスクリプトは違反（正常系）。"""
     # 準備
     clock = _Clock(0)
 
