@@ -290,3 +290,5 @@ tags:
   - name: topic:端末
   - name: action:読み込み
   - name: scope:配信元
+test_files:
+  - tests/unit/project_index/features/sources/test_row_waiters.py

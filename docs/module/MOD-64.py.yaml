@@ -228,7 +228,7 @@ functions:
         summary: 範囲外の値と知らないキー
         condition: '`timeouts: {git_sec: 0}` と `timeouts: {unknown_sec: 1}`'
         mock: なし（一時フォルダ）
-        expected: '`TerminalConfigInvalidError` の違反のパスが、それぞれ `timeouts.git_sec` と `timeouts`'
+        expected: '`TerminalConfigInvalidError` の違反のパスが、それぞれ `timeouts.git_sec` と `timeouts.unknown_sec`'
         exception: スキーマに違反する
   - name: validate_terminal_config
     title: 端末の設定の検証

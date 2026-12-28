@@ -97,6 +97,18 @@ classes:
         type: bool
         access: 公開
         description: '`timed_out` か `resource_shortage` が `True` か（プロパティ）。再試行で解消し得る失敗を、git が 0 以外で終わった失敗と区別する'
+      - name: limit_sec
+        title: 適用した上限
+        type: float
+        access: 公開
+        default: '0'
+        description: 時間切れの際に適用していた待ち時間の上限の秒数。応答の上限の残りに収めた場合は、その秒数
+      - name: limit_key
+        title: 適用した上限の設定のキー
+        type: str
+        access: 公開
+        default: '""'
+        description: '`limit_sec` の原因の設定のキー（`timeouts.git_sec` など）'
 constants:
   - name: GIT_ENV
     title: git の環境変数

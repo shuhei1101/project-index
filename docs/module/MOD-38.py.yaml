@@ -71,6 +71,13 @@ functions:
         mock: 手順の配置先
         expected: '`MigrationFailedError`'
         exception: 操作が選択肢の外
+      - name: test_load_steps_when_invalid_move
+        case: 異常
+        summary: 移す先を持たないか 2 階層でない移動
+        condition: '`op: move` の行の `to` が無い・`t`（パラメータ）'
+        mock: 手順の配置先
+        expected: '`MigrationFailedError`'
+        exception: 操作が選択肢の外
   - name: apply_step
     title: 手順の適用
     kind: 関数

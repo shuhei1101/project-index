@@ -206,3 +206,5 @@ tags:
     main: true
   - name: topic:設定
   - name: scope:共通
+test_files:
+  - tests/unit/project_index/shared/test_timeouts.py
