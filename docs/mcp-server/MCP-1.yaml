@@ -78,6 +78,11 @@ notes:
     端末の設定に無い配信元の ID を `source` に指定すると、どのツールも `UnknownSourceError` を返却する。
     ほかのエラーでない例外（`GitError` など）で処理を終えられないと、どのツールも `UnexpectedError: {例外の型}: {内容}` を返却し、例外のトレースバックをサーバーのログに残す。
     ほかのエラーの発生条件は、ツールごとのインターフェース定義の例外に記載する。
+  待ち時間の上限: |-
+    プラグインの `.mcp.json` の `timeout` を 120000（120 秒）にする。Claude Code の対話セッションが、呼び出しをバックグラウンドへ移すまでの時間と同じ値である。
+    サーバーは、安全率 20% を差し引いた 96 秒以下の値を設定できる、端末の設定の `timeouts.docs_mcp_response_sec`（既定 90 秒）までに応答する。
+    `.mcp.json` は端末の設定を参照できないため、設定できる範囲の最大を 96 秒にしている。
+    `timeout` の変更は、起動済みのセッションでは `/reload-plugins` か再起動の後に有効になる。`/mcp reconnect` では有効にならない。
 refs:
   - to: IF-20
     type: references
@@ -94,3 +99,4 @@ tags:
   - name: topic:ツール
   - name: topic:ポート
   - name: topic:環境変数
+  - name: topic:タイムアウト
