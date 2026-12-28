@@ -100,9 +100,12 @@ scope_out:
   - item: テストの実行を観測基盤へ送信する変更
     reason: 'Issue #185 が TP-1 の別の箇所を対象にしている'
     plan: '#185'
-  - item: ai-monitor の設計書・テストのコメントと、aituber のテストのコメントにある旧キー名 `script_timeout_sec` の更新
-    reason: 別のリポジトリの記載で、この PR のキーの移動が確定した後に更新する。既定値は 30 秒のまま変わらず、動作には影響しない
-    plan: to_file
   - item: dev-docs の project-index のクライアントの型への `SourceLoadingError`（503）の追加
     reason: この PR で追加する応答を前提にする。追加前も dev-docs と aituber は 503 を失敗として扱うが、dev-docs の直コミットの画面に読み込み中である理由が表示されない
-    plan: to_file
+    plan: shuhei1101/dev-docs#549
+  - item: ai-monitor の設計書・テストのコメントにある旧キー名 `script_timeout_sec` の更新
+    reason: 別のリポジトリの記載で、この PR のキーの移動が確定した後に更新する。既定値は 30 秒のまま変わらず、動作には影響しない
+    plan: shuhei1101/ai-monitor#4249
+  - item: aituber の設計書・テストのコメントにある旧キー名 `script_timeout_sec` の更新
+    reason: 別のリポジトリの記載で、この PR のキーの移動が確定した後に更新する。既定値は 30 秒のまま変わらず、動作には影響しない
+    plan: shuhei1101/aituber#908
