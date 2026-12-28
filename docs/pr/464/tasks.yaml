@@ -80,11 +80,13 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T10:21:54.314230+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-440-4
+    updated_by: planner
+    updated_at: '2026-12-28T10:29:02.492831+00:00'
   - process: ドキュメント修正
     status: todo
-    note: CMD-1・LAY-73-1・files.yaml・tests/files.yaml
+    note: CMD-1（手順は記載済み。確認した記録を、実装の後に `record` を実行して更新する）
   - process: 単体テスト作成
     status: todo
   - process: 実装
