@@ -1,0 +1,16 @@
+$ python3 docs/pr/461/反映作業/変更前の待ちの値の削除と再起動/疎通確認.py
+管理の MCP の status: ok
+クローンの HEAD: ok
+リモートの develop: ok
+端末の設定の検証: ok
+終了コード: 0
+
+$ python3 docs/pr/461/反映作業/変更前の待ちの値の削除と再起動/確認.py
+変更前の待ちの値: ok（残っているキー []）
+クローンの HEAD: failed（fcabcda8f1de1e8a1ab355e5a9991ed4bc4dac6c）
+src/project_index/shared/timeouts.py の変更が無い（マージした変更を取り込んでいない）
+終了コード: 1
+
+$ python3 docs/pr/461/反映作業/変更前の待ちの値の削除と再起動/切り戻し-import.py
+終了コード: 0
+

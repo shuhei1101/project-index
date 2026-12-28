@@ -1,0 +1,41 @@
+==> 置き換えた箇所
+/home/shuhei2441/.config/project-index/settings.yaml -> /tmp/tmp.CXs0siZmjo/settings.yaml（前の作業の適用の後の内容）
+~/.config/project-index/bk -> /tmp/tmp.CXs0siZmjo/bk
+/tmp/project-index-pr461-before.json -> /tmp/tmp.CXs0siZmjo/before.json
+管理の MCP の status・tools/list -> 組み立てた応答
+管理の MCP の update・restart -> 何もしない（update は migration_needed: true・restarting: false を返却する）
+クローンの HEAD・リモートの develop・変更の有無 -> 組み立てた値
+再起動の後の配信元の状態の確認 -> 何もしない
+起動済みのセッションの確認 -> 該当なしの応答
+==> 複製に加えた別の作業のバックアップ
+settings.yaml.bak-20990101-000000
+settings.yaml.bak-20990101-000000-pr999
+==> 実行
+前提確認: ok
+restart の引数の照合: ok
+--- /tmp/tmp.CXs0siZmjo/settings.yaml
++++ /tmp/tmp.CXs0siZmjo/settings.yaml
+@@ -3,6 +3,2 @@
+ clone: /home/shuhei2441/repo/project-index/.claude/worktrees/develop
+-timeouts:
+-  docs_mcp_response_sec: 48
+-  docs_mcp_write_deadline_sec: 32
+-  source_load_sec: 22
+ sources:
+再起動の前の状態の記録: changed（配信中の配信元 0 件）
+変更前の待ちの値の削除: changed（バックアップ /tmp/tmp.CXs0siZmjo/bk/settings.yaml.bak-20261228-161250-pr461）
+restart: {"restarting": true}
+索引のサーバーの再起動: changed
+終了コード: 0
+==> 確認
+変更前の待ちの値: ok（残っているキー []）
+再起動の後の配信元の状態: ok（置き換え）
+終了コード: 0
+==> 切り戻し
+退避したファイル: ok（/tmp/tmp.CXs0siZmjo/bk/settings.yaml.bak-20261228-161250-pr461）
+変更前の待ちの値の書き戻し: changed
+restart: {"restarting": true}
+索引のサーバーの再起動: changed
+終了コード: 0
+==> 切り戻しの後の比較
+端末の設定の全体: ok（適用前と一致）
