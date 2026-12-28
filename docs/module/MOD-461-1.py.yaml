@@ -42,7 +42,7 @@ functions:
     process: |-
       1. `_current` を `timeouts` にする
 
-      起動で 1 回のみ呼ぶ（[サーバーの起動](id:MOD-89#functions[run_serve])）。呼ぶ前は `Timeouts()`（既定値）を使用する。
+      1 つのプロセスで 1 回のみ呼ぶ（[サーバーの起動](id:MOD-89#functions[run_serve]) と、再起動の確認のスクリプトの [再起動で読み込む状態](id:MOD-440-4#functions[planned_status])）。呼ぶ前は `Timeouts()`（既定値）を使用する。
     unit_tests:
       - name: test_configure_timeouts
         case: 正常

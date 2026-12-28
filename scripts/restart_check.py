@@ -1,7 +1,8 @@
-"""索引のサーバーの再起動の前の状態を記録し、再起動の後に悪化した配信元を失敗にする。
+"""索引のサーバーの再起動の前に配信元の設定を検査して状態を記録し、再起動の後に悪化した配信元を失敗にする。
 
-# 再起動の前に、配信中の配信元と除外した行の種類を記録する
-python3 scripts/restart_check.py record /tmp/before.json
+# 再起動の前に、配信元の設定を検査し、配信中の配信元と除外した行の種類を記録する
+# （再起動の後のコードを持つチェックアウトの直下で実行する）
+uv run python scripts/restart_check.py record /tmp/before.json
 # 再起動の後に、記録した状態から悪化していないことを確認する（上限まで待つ）
 python3 scripts/restart_check.py verify /tmp/before.json --commit {再起動の後の commit}
 """
@@ -59,6 +60,37 @@ def fetch_status() -> dict[str, object]:
     return cast("dict[str, object]", message["result"]["structuredContent"])
 
 
+def planned_status() -> dict[str, object]:
+    """起動と同じ処理で端末の設定の配信元を読み込み、`status` の応答と同じキーの状態を返却する。"""
+    # `verify` と、このファイルを import するスクリプトを標準ライブラリのみで動かすため、ここで import する
+    from project_index.features.search.exclusion import search_exclude_violations
+    from project_index.features.settings.query import load_terminal_config
+    from project_index.features.sources.registry import SourceRegistry
+    from project_index.shared.settings import load_settings
+    from project_index.shared.timeouts import configure_timeouts
+
+    # 端末の設定と、git などの待ち時間の上限を、起動と同じ値にする
+    settings = load_settings()
+    terminal = load_terminal_config(settings.config_file, settings=settings)
+    configure_timeouts(terminal.timeouts)
+    # 全ての行を読み込む（一時的に失敗した行の再試行は待たない）
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
+    registry.load(terminal)
+    return {
+        "sources": [
+            {
+                "id": source.id,
+                "status": source.status,
+                "errors": [f"{error.path}: {error.rule}" for error in source.errors],
+                "excluded_rows": [
+                    {"kind": row.kind, "errors": list(row.errors)} for row in source.excluded_rows
+                ],
+            }
+            for source in registry.statuses()
+        ]
+    }
+
+
 def _rows(value: Mapping[str, object], key: str) -> list[Mapping[str, object]]:
     """応答の配列のキーの値を返却する（空の配列はキーが無い）。"""
     return cast("list[Mapping[str, object]]", value.get(key, []))
@@ -113,7 +145,7 @@ def _problems(before: Mapping[str, list[str]], commit: str) -> list[str]:
 
 
 def _record(file: Path) -> int:
-    """再起動の前の状態をファイルに記録する。"""
+    """配信元の設定を検査し、再起動の前の状態をファイルに記録する。"""
     try:
         status = fetch_status()
     except FETCH_ERRORS as error:
@@ -122,7 +154,13 @@ def _record(file: Path) -> int:
     if status.get("loading"):
         print("起動の読み込みが終わっていないため記録しない")
         return 1
-    file.write_text(json.dumps(baseline(status), ensure_ascii=False, indent=2), encoding="utf-8")
+    before = baseline(status)
+    # 再起動すると配信が止まるか、除外の行が増える配信元がある: 記録せずに再起動を止めさせる
+    if problems := regressions(before, planned_status()):
+        print("再起動すると悪化する配信元があるため記録しない")
+        print("\n".join(problems))
+        return 1
+    file.write_text(json.dumps(before, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"記録した: {file}")
     return 0
 
@@ -142,10 +180,10 @@ def _verify(file: Path, commit: str) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """`record` で再起動の前の状態を記録し、`verify` で再起動の後の状態と比べる。"""
+    """`record` で配信元の設定を検査して再起動の前の状態を記録し、`verify` で再起動の後の状態と比べる。"""
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    record = commands.add_parser("record", help="再起動の前の状態を記録する")
+    record = commands.add_parser("record", help="配信元の設定を検査し、再起動の前の状態を記録する")
     record.add_argument("file", type=Path)
     verify = commands.add_parser("verify", help="再起動の後の状態を記録と比べる")
     verify.add_argument("file", type=Path)

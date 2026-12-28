@@ -2272,12 +2272,13 @@ files:
     type: tests
 - path: unit/scripts/test_restart_check.py
   name: 再起動の確認の単体テスト
-  description: '`scripts/restart_check.py` の単体テストを受け持ち、再起動の前後の状態の比較のテストを修正するときに参照する。'
+  description: '`scripts/restart_check.py` の単体テストを受け持ち、再起動の前の設定の検査と、再起動の前後の状態の比較のテストを修正するときに参照する。'
   tags:
   - topic:スクリプト
   - action:再起動
   - topic:単体テスト
   - tool:pytest
+  - topic:設定
   related:
   - to: scripts/restart_check.py
     type: tests
