@@ -192,7 +192,7 @@ functions:
     container: project_index/features/write/commit_checks.py
     usecase: 直コミット
     role: サービス
-    summary: 直コミットの `after_write` の生成を実行し、実行できない・失敗したら送出する
+    summary: 直コミットの `after_write` の生成を実行し、実行できない・失敗したら送出する。制限時間の原因の設定のキーを、スクリプトの実行に指定する
     scope: public
     args:
       - name: target

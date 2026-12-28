@@ -141,8 +141,8 @@ classes:
         process: |-
           1. 書き出し先があれば更新日時を今にし、使用した順の記録に入れて（`_order.touch`）返す
           2. commit ごとの排他を取り、取った後にもう一度書き出し先を確かめる
-          3. `{commit}.tmp` を空にして作り、`git archive --format=tar {commit}` を `timeout=GIT_ARCHIVE_TIMEOUT_SEC` で呼び、出力を `tarfile`（`filter="data"`）で展開する（gitの実行）
-             - `GitError` が待ち時間の上限を超えたもの（`timed_out`）の場合、`{commit}.tmp` を削除して `RevisionExportTimeoutError`（`operation="revision_export"`・`commit`・`limit_sec=GIT_ARCHIVE_TIMEOUT_SEC`）を送る
+          3. `{commit}.tmp` を空にして作り、`git archive --format=tar {commit}` を端末の設定の `timeouts.git_archive_sec` の秒数とキーを上限にして呼び、出力を `tarfile`（`filter="data"`）で展開する（gitの実行）
+             - `GitError` が待ち時間の上限を超えたもの（`timed_out`）の場合、`{commit}.tmp` を削除して `RevisionExportTimeoutError`（`operation="revision_export"`・`commit`・`limit_sec`・`limit_key`。どちらも `GitError` が持つ、適用した上限）を送る
           4. `{commit}.tmp` を `{commit}` に名前を変え、更新日時を今にして使用した順の記録に入れる（`_order.touch`）
              - `[info]` リビジョンを書き出した（リポジトリ・commit・ファイル数）
           5. 今書き出したものを残して、上限を超えた書き出しの裏の削除を予約する（裏の削除の予約。削除を待たない）
@@ -154,7 +154,7 @@ classes:
             notes: '`{commit}.tmp` を削除してから伝える'
           - name: RevisionExportTimeoutError
             condition: '`git archive` が待ち時間の上限を超えた（`GitError` の `timed_out`）'
-            message: リビジョンの書き出し（{commit}）が {limit_sec} 秒を超えたため止めました
+            message: リビジョンの書き出し（{commit}）が上限（{limit_sec} 秒・設定のキー {limit_key}）を超えたため止めました
             notes: '`{commit}.tmp` を削除してから送る'
         unit_tests:
           - name: test_snapshot_store_checkout
@@ -168,7 +168,7 @@ classes:
             summary: 2 回目は git を呼ばない
             condition: 同じ commit で 2 回
             mock: gitの実行（呼ばれた回数を数える包み）
-            expected: '`git archive` は 1 回だけで、指定した `timeout` が `GIT_ARCHIVE_TIMEOUT_SEC`'
+            expected: '`git archive` は 1 回だけで、指定した `timeout` が `git_archive_sec` の値'
           - name: test_snapshot_store_checkout_when_concurrent
             case: 正常
             summary: 同時の書き出しは 1 回
@@ -186,7 +186,7 @@ classes:
             summary: 待ち時間の上限を超えたら止めた処理と理由を送る
             condition: 1 つの commit を持つ一時リポジトリ
             mock: gitの実行（`archive` のとき `timed_out` の `GitError` を送る）
-            expected: '`RevisionExportTimeoutError`（`operation` が `revision_export`、`commit` が渡した commit、`limit_sec` が `GIT_ARCHIVE_TIMEOUT_SEC`）。`{commit}` も `{commit}.tmp` も残らない'
+            expected: '`RevisionExportTimeoutError`（`operation` が `revision_export`、`commit` が渡した commit、`limit_sec`・`limit_key` が `GitError` の値）。`{commit}` も `{commit}.tmp` も残らない'
             exception: '`git archive` が待ち時間の上限を超えた'
           - name: test_snapshot_store_checkout_when_over_keep_same_mtime
             case: 正常

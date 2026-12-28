@@ -216,7 +216,7 @@ data_models:
           description: '-'
         process: |-
           1. `description` を `handlers.prompts.render(tool_prompt_id(ADMIN_MCP_SERVER, self.name))` にして、`annotations` の注釈でツールを `mcp` に登録する。引数は `request` の要求のモデルのフィールドをキーワード引数で受ける
-          2. ツールは、引数で `request` の要求のモデルを作り、`waits_loaded` が `True` なら `await handlers.registry.wait_loaded()` で配信元の読み込みを待ってから、`call(handlers, 要求)` を 管理の MCP の実行スロット（`handlers.slots.run_admin`） で呼び、`render` で結果をツールの結果にする
+          2. ツールは、手順の全体を [要求の待ちの上限の範囲](id:MOD-129#functions[request_limits])（`source_load` は `admin_mcp_source_load_sec` の期限、`respond_by` は `None`）の中で実行する。引数で `request` の要求のモデルを作り、`waits_loaded` が `True` なら `await handlers.registry.wait_loaded()` で配信元の読み込みを待ってから、`call(handlers, 要求)` を 管理の MCP の実行スロット（`handlers.slots.run_admin`） で呼び、`render` で結果をツールの結果にする
              - `ProjectIndexError` と `pydantic.ValidationError` はツールのエラーの変換の結果を返す。それ以外の例外は `[error]` ツールの処理に失敗した（ツール名・例外）を書いて MCP の既定に任せる
         unit_tests:
           - name: test_admin_tool_register
@@ -225,3 +225,9 @@ data_models:
             condition: 表の 1 行の `register` を空の `MCPServer` に呼び、`list_tools` を呼ぶ
             mock: 配線済みの関数（偽物）
             expected: その行の `name` と `annotations` のツールが 1 つ並ぶ
+          - name: test_admin_tool_register_when_loading_timeout
+            case: 異常
+            summary: 配信元の読み込みが上限までに終わらなければ、読み込み中のエラーを返却する
+            condition: '`admin_mcp_source_load_sec: 1` を設定し、`SourceRegistry(loading=True)` のまま `check_project` を呼ぶ'
+            mock: なし
+            expected: '3 秒以内に `isError: true` で、`SourceLoadingError` と `timeouts.admin_mcp_source_load_sec` を含む'

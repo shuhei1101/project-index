@@ -108,7 +108,21 @@ classes:
              - どれも渡さない場合、待たずに戻る
           3. 動いているイベントループで Future を作り、`_lock` を持って待つ行から読み込みの済んだ行を除く。残りが無ければ戻る。残りがあれば、残りの行を `_requested` に足し（既にある行は足さない）、`_waiters` に入れる
           4. `_on_waiting` があれば呼ぶ
-          5. Future を await する。取り消された場合、`_waiters` から外して送り直す
+          5. Future を、[配信元の読み込みの待ちの期限](id:MOD-129#functions[source_load_deadline]) の残りの時間まで await する
+             - 期限を過ぎた場合、`_waiters` から除外し、読み込みは止めずに `SourceLoadingError`（`sources` は読み込みの済んでいない行の ID。`id` を持たない行は `config`。`limit_sec`・`limit_key` は期限の値）を送信する
+             - 取り消された場合、`_waiters` から外して送り直す
+        exceptions:
+          - name: SourceLoadingError
+            condition: 配信元の読み込みの待ちの期限までに、待つ行の読み込みが終わらない
+            message: '`配信元 {ID の並び} を読み込み中です（上限 {秒数} 秒・設定のキー {キー}）`'
+        unit_tests:
+          - name: test_row_waiters_wait_for_when_timeout
+            case: 異常
+            summary: 期限までに終わらない読み込みを待ち続けない
+            condition: 行 a が読み込みを終えないまま、残り 0.1 秒の `source_load` を持つ要求の範囲の中で `wait_for(ids=["a"])`。その後に a を済ませ、再度呼ぶ
+            mock: なし
+            expected: 1 回目は `SourceLoadingError` で、`sources` が `["a"]`、`limit_sec`・`limit_key` が期限の値。待ち手が残らない。2 回目はすぐ戻る
+            exception: 配信元の読み込みの待ちの期限までに、待つ行の読み込みが終わらない
       - name: start
         title: 行の差し替え
         summary: 読み込む行を差し替え、行ごとの読み込みの済みと読み始めたマーカーを作り直す
@@ -228,7 +242,19 @@ classes:
           description: なし
         process: |-
           1. `source_id` を指す行（`wait_for` の手順 2 と同じ決め方）に読み込みの済んでいない行が無ければ戻る
-          2. `_lock` を持ってその行を `_requested` に足し、行の `_rows_done` を待つ（スレッドを止める）
+          2. `_lock` を持ってその行を `_requested` に足し、行の `_rows_done` を、[配信元の読み込みの待ちの期限](id:MOD-129#functions[source_load_deadline]) の残りの時間まで待つ（スレッドを止める）。期限を過ぎた場合は、`wait_for` と同じ `SourceLoadingError` を送信する
+        exceptions:
+          - name: SourceLoadingError
+            condition: 配信元の読み込みの待ちの期限までに、行の読み込みが終わらない
+            message: 指す行の待ちと同じ
+        unit_tests:
+          - name: test_row_waiters_wait_id_when_timeout
+            case: 異常
+            summary: 期限までに終わらない読み込みを待ち続けない
+            condition: 行 a が読み込みを終えないまま、残り 0.1 秒の `source_load` を持つ要求の範囲の中で `wait_id("a")`
+            mock: なし
+            expected: '`SourceLoadingError` で、`sources` が `["a"]`'
+            exception: 配信元の読み込みの待ちの期限までに、行の読み込みが終わらない
       - name: loading_statuses
         title: 読み込み中を含めた状態
         summary: 読み込みの済んだ行の状態と、読み込みが終わっていない行の `loading` を `sources[]` の順に返却する

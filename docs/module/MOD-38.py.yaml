@@ -46,7 +46,7 @@ functions:
       1. `importlib.resources.files("project_index") / MIGRATIONS_DIR / kind` の直下のフォルダのうち、名前が整数で `mine` より大きく `current` 以下のものを整数の順に並べる
          - フォルダが無い場合、空を返す
       2. 各フォルダの `STEPS_FILE` を読み、`steps` の行ごとに `MigrationStep` を作る（`load_yaml`）
-         - `op` が選択肢の外、`rename`・`lift` に `to` が無い、`lift` に `take` が無い場合、`MigrationFailedError` を送出する
+         - `op` が選択肢の外、`rename`・`lift`・`move` に `to` が無い、`move` の `to` が 2 階層でない、`lift` に `take` が無い場合、`MigrationFailedError` を送出する
     exceptions:
       - name: MigrationFailedError
         condition: 手順のファイルが読めない、`op` が選択肢の外、`rename`・`lift` に `to` が無い、`lift` に `take` が無い
@@ -106,10 +106,11 @@ functions:
          - `add` の場合、キーが無ければ `value` を末尾に追加する
          - `delete` の場合、キーがあれば削除する。`value` があるときは値が `value` と等しいときだけ削除する
          - `lift` の場合、値が `match` に当たる辞書なら、親の辞書を持つ辞書の `to` に値の `take` を置き、キーを削除する。親の辞書が空になったら親の辞書も削除する。`to` が既にあれば `MigrationFailedError` を送出する
+         - `move` の場合、キーがあれば、同じ親の下の `to` のオブジェクト（無ければ移すキーの位置に作る）の末尾へ、値とコメントを移す。`to` のキーが既にあるか、オブジェクトの位置に辞書でない値があれば `MigrationFailedError` を送出する
          - `unwrap` の場合、値が `match` に当たる辞書なら、値を辞書の `take` の値（無ければキー名）に置き換える
     exceptions:
       - name: MigrationFailedError
-        condition: '`rename`・`lift` の `to` が既にある'
+        condition: '`rename`・`lift`・`move` の `to` が既にある'
         message: '`{バージョン}: {path} を {to} に改名できません（{to} があります）`'
     unit_tests:
       - name: test_apply_step_when_rename
@@ -162,14 +163,32 @@ functions:
         mock: なし
         expected: '`MigrationFailedError`'
         exception: 改名先がある
+      - name: test_apply_step_when_move
+        case: 正常
+        summary: キーをコメントごと別のオブジェクトの中へ移す
+        condition: 'コメント付きの `a: 1` と `b: 2` に、`a` → `t.x`・`b` → `t.y`・無いキー `c` → `t.z` を順に適用する'
+        mock: なし
+        expected: '`t` が `{x: 1, y: 2}` になり、`a`・`b`・`t.z` が無く、コメントが残る'
+      - name: test_apply_step_when_move_conflicts
+        case: 異常
+        summary: 移す先が既にある
+        condition: '`a: 1` と `t: {x: 3}`、`a: 1` と `t: 5` に、`a` → `t.x` を適用する（パラメータ）'
+        mock: なし
+        expected: '`MigrationFailedError` の文に `a` と `t.x`'
+        exception: '`rename`・`lift`・`move` の `to` が既にある'
 notes:
   移し替えの手順のファイル: |-
     ```text
     src/project_index/migrations/
     ├── settings/{バージョン}/steps.yaml   # 端末の設定をそのバージョンへ上げる手順
+    │   └── 2/steps.yaml                  # script_timeout_sec → timeouts.script_sec、write_deadline_sec → timeouts.docs_mcp_write_deadline_sec、worktree_load_wait_sec → timeouts.source_load_sec の移動
     └── project-index/{バージョン}/steps.yaml   # 配信元の設定をそのバージョンへ上げる手順
         ├── 2/steps.yaml                  # documents[].type: yaml の削除 → metadata.alias_type（type: custom）を行の alias_type へ引き上げ → metadata.*（type: ref）を列名へ取り出し
         └── 3/steps.yaml                  # tags（タグのマスター）の削除（value を持たない delete。破壊的）
     ```
   決まり: ファイルには書かない。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 操作 `move` | rename・lift・移動・入れ子 | `rename`（同じ親の中の改名）・`lift`（上の階層への引き上げ） | 別に新規作成する。下の階層への移動は無く、`rename` を広げると `to` の意味が 2 つになる |
 visibility: internal

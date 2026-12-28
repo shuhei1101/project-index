@@ -556,3 +556,5 @@ items:
     summary: 素の値の辞書の、往復編集の書き出しと同じ文字列への書き出し。
   - page: MOD-451-1.py.yaml
     summary: SQLite の JSON 列の構造の宣言の、参照先の確認と定義の名前の付け替え。
+  - page: MOD-461-1.py.yaml
+    summary: 端末の設定の待ち時間の上限の値と、時間切れの表示の文面。

@@ -81,12 +81,12 @@ functions:
     required: true
     passing: keyword
     description: '`repo` で git を呼び、`branch` の `origin/{branch}` と比べる'
-  - name: timeout
-    title: 制限時間
-    type: float
+  - name: deadline
+    title: 期限
+    type: Deadline
     required: true
     passing: keyword
-    description: 書き込みの期限までの残りの秒数
+    description: 書き込みの期限。残りの時間とキーを git の制限時間にする
   returns:
     type: str
     description: '`baseCommit` を解いた 40 桁の SHA'
@@ -204,12 +204,12 @@ functions:
     required: true
     passing: keyword
     description: ブランチの名前の時刻
-  - name: timeout
-    title: 制限時間
-    type: float
+  - name: deadline
+    title: 期限
+    type: Deadline
     required: true
     passing: keyword
-    description: '`worktree add` と `write_once` の前の git の 1 回の呼び出しの制限時間。書き込みの期限までの残りの秒数'
+    description: '書き込みの期限。`worktree add` と `write_once` の前の git の 1 回の呼び出しの制限時間を、残りの時間とキーにする'
   - name: respond_by
     title: 応答の上限
     type: Deadline
@@ -223,7 +223,7 @@ functions:
     1. `{state_dir}/conflicts` の下に一時フォルダを作り、`worktree add --detach {一時フォルダ} {base_sha}` を `plan.repo` で呼ぶ（gitの実行）
     2. `plan.base` の `plan.worktree` からの相対パスを一時フォルダに重ねたフォルダを `write_once` に指定して呼ぶ。例外はそのまま送る（手順 5 の削除はする）
     3. `commit` が `False` の場合、手順 5 へ進んで `None` を返す
-    4. 一時フォルダで `add -A`・`commit -m {plan.message}` を呼び（作ったばかりの一時のワークツリーの変更は、書き込みと削除と生成物だけ）、`rev-parse HEAD` でコミットを求める。`branch {衝突したときのブランチの名前} {コミット}` を `plan.repo` で呼ぶ（衝突したときのブランチの名前）。この手順と手順 5 の git は、呼ぶ直前の `respond_by.remaining()` − `DIRECT_COMMIT_MARGIN_SEC` で呼ぶ
+    4. 一時フォルダで `add -A`・`commit -m {plan.message}` を呼び（作ったばかりの一時のワークツリーの変更は、書き込みと削除と生成物だけ）、`rev-parse HEAD` でコミットを求める。`branch {衝突したときのブランチの名前} {コミット}` を `plan.repo` で呼ぶ（衝突したときのブランチの名前）。この手順と手順 5 の git は、呼ぶ直前の `respond_by.remaining()` − `DIRECT_COMMIT_MARGIN_SEC` と `respond_by.key` で呼ぶ
     5. 成功しても失敗しても、`worktree remove --force {一時フォルダ}` を呼ぶ。失敗した場合は一時フォルダを削除して `worktree prune` を呼ぶ
        - `[warning]` 一時のワークツリーを削除できなかった（パス・原因）
     6. ブランチの名前とコミットを返す
@@ -252,7 +252,7 @@ functions:
   - name: test_keep_in_branch_when_write_deadline_passed
     case: 正常
     summary: 書き込みの期限の直前に検査が終わってもブランチを残す
-    condition: '`timeout` を 1、`respond_by` を 60 秒 にし、`write_once` が 1 秒眠ってから n2 を書く'
+    condition: '`deadline` の残りを 1 秒、`respond_by` を 60 秒 にし、`write_once` が 1 秒眠ってから n2 を書く'
     mock: なし（一時フォルダの git）
     expected: ブランチの名前とコミットを返し、ブランチの変更が n2
 - name: run_conflict_script
@@ -289,13 +289,19 @@ functions:
     type: float
     required: true
     passing: keyword
-    description: 応答の上限までの残りと `script_timeout_sec` の短い方
+    description: 応答の上限までの残りと `timeouts.script_sec` の短い方
+  - name: limit_key
+    title: 制限時間の設定のキー
+    type: str
+    required: true
+    passing: keyword
+    description: '`timeout_sec` の原因のキー'
   returns:
     type: ScriptRunResult
     description: 終了コード・制限時間で止めたか・標準出力と標準エラー出力の末尾 `SCRIPT_OUTPUT_TAIL_CHARS` 文字
   process: |-
     1. `timeout_sec` が 0 以下の場合、実行せずに `exit_code` を `None`・`timed_out` を `True` にして返す
-    2. `env` のコピーに `SCRIPT_TIMEOUT_ENV` をキー、`timeout_sec` を `str` にした値を値にして加え、`script.command` を `cwd`・そのコピー・`timeout_sec` で実行する（スクリプトの実行）
+    2. `env` のコピーに `SCRIPT_TIMEOUT_ENV` をキー、`timeout_sec` を `str` にした値を値にして加え、`script.command` を `cwd`・そのコピー・`timeout_sec`・`limit_key` で実行する（スクリプトの実行）
        - 成功した場合、`exit_code` を 0 にする
        - `ScriptFailedError` の場合、例外の `exit_code`・`stdout`・`stderr` を入れる
          - `[warning]` 衝突したときのスクリプトが失敗した（コマンド・終了コード）
@@ -352,4 +358,4 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `SCRIPT_TIMEOUT_ENV`（衝突したときのスクリプトへ制限時間を指定する環境変数の名前） | PROJECT_INDEX_SCRIPT_TIMEOUT_SEC・_ENV・環境変数・制限時間・timeout | `COMMIT_ENV`（`convert/service.py`）・`VALIDATE_ON_ENV`（`validation/service.py`）・`PROMPTS_DIR_ENV`（`prompt_doc/runtime.py`）・`script_timeout_sec`（端末の設定） | 別に新規作成する（候補の `*_ENV` は変換・検査・プロンプトへ指定する別の値で、`script_timeout_sec` は制限時間の上限の設定で環境変数の名前ではない。名前は既存の `{値}_ENV` にそろえ、使用する `run_conflict_script` と同じ `conflict.py` に配置する） |
+    | `SCRIPT_TIMEOUT_ENV`（衝突したときのスクリプトへ制限時間を指定する環境変数の名前） | PROJECT_INDEX_SCRIPT_TIMEOUT_SEC・_ENV・環境変数・制限時間・timeout | `COMMIT_ENV`（`convert/service.py`）・`VALIDATE_ON_ENV`（`validation/service.py`）・`PROMPTS_DIR_ENV`（`prompt_doc/runtime.py`）・`timeouts.script_sec`（端末の設定） | 別に新規作成する（候補の `*_ENV` は変換・検査・プロンプトへ指定する別の値で、`timeouts.script_sec` は制限時間の上限の設定で環境変数の名前ではない。名前は既存の `{値}_ENV` にそろえ、使用する `run_conflict_script` と同じ `conflict.py` に配置する） |

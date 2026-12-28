@@ -23,8 +23,8 @@ data_models:
         description: 手順を当てた後の `version`（手順のフォルダ名）
       - name: op
         title: 操作
-        type: Literal['rename', 'add', 'delete', 'lift', 'unwrap']
-        description: キーの改名・既定値つきの追加・削除・値の引き上げ・値の取り出し
+        type: Literal['rename', 'add', 'delete', 'lift', 'unwrap', 'move']
+        description: キーの改名・既定値つきの追加・削除・値の引き上げ・値の取り出し・別のオブジェクトの中への移動
       - name: path
         title: キーのパス
         type: str
@@ -33,7 +33,7 @@ data_models:
         title: 新しいキー
         type: str | None
         default: None
-        description: '`rename` では同じ親の下のキー名、`lift` では親の辞書を持つ辞書の下のキー名'
+        description: '`rename` では同じ親の下のキー名、`lift` では親の辞書を持つ辞書の下のキー名、`move` では同じ親の下の `{オブジェクト}.{キー}`'
       - name: value
         title: 値
         type: YamlValue

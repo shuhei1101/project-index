@@ -4,12 +4,6 @@ lead: PostToolUse のフックを受け持ち、ツール実行後のフック�
 test_files:
   - tests/unit/plugins/project_index/hooks/test_post_tool_use.py
 constants:
-  - name: NOTICE_TIMEOUT_SEC
-    title: 問い合わせの打ち切り
-    container: hooks/post_tool_use.py
-    usecase: 書き込みの後の通知
-    summary: '`POST /_admin/post-write` を待つ秒数'
-    value: '3'
   - name: SKIPPED_TOOL_PREFIXES
     title: 問い合わせないツール
     container: hooks/post_tool_use.py
@@ -152,7 +146,7 @@ functions:
       type: str | None
       description: 文面。失敗したときは `None`
     process: |-
-      1. `http://127.0.0.1:{接続先のポート}/_admin/post-write`（接続先のポートは [terminal_settings.py](id:MOD-240#functions[connect_port])） に JSON（`session_id`・`agent_id`（あれば）・`paths`）を `urllib.request` で送信し、`NOTICE_TIMEOUT_SEC` で打ち切る
+      1. `http://127.0.0.1:{接続先のポート}/_admin/post-write`（接続先のポートは [terminal_settings.py](id:MOD-240#functions[connect_port])） に JSON（`session_id`・`agent_id`（あれば）・`paths`）を `urllib.request` で送信し、[フックの待ち時間の上限](id:MOD-240#functions[hook_timeout]) の `hook_request_sec` で打ち切る
       2. 200 の応答の JSON の `additional_context` が文字列なら返す
          - 接続できない・打ち切った・200 以外・JSON が読めない場合、`None` を返す
     unit_tests:
@@ -165,7 +159,7 @@ functions:
       - name: test_query_notice_when_timeout
         case: 異常
         summary: 打ち切ったら None
-        condition: '`NOTICE_TIMEOUT_SEC` より長く応答しない HTTP サーバー（テストは `NOTICE_TIMEOUT_SEC` を短くする）'
+        condition: '端末の設定の `timeouts.hook_request_sec` を 1 にし、3 秒応答しない HTTP サーバー'
         mock: なし
         expected: '`None` を返す'
 refs:

@@ -6,6 +6,7 @@ tags:
     main: true
   - name: action:実行
   - name: scope:共通
+  - name: topic:タイムアウト
 test_files:
   - tests/unit/project_index/shared/test_child_process.py
 data_models:
@@ -75,12 +76,6 @@ constants:
     usecase: 共通
     summary: 失敗の原因に載せる標準エラーの末尾の行数
     value: '5'
-  - name: KILL_GRACE_SEC
-    title: 止めるときの猶予
-    container: project_index/shared/child_process.py
-    usecase: 共通
-    summary: 制限時間を超えたスクリプトに SIGTERM を送ってから SIGKILL まで待つ秒数
-    value: '2'
 functions:
   - name: run_script
     title: スクリプトの実行
@@ -124,7 +119,7 @@ functions:
         type: float
         required: true
         passing: keyword
-        description: 端末の設定の `script_timeout_sec`
+        description: 端末の設定の `timeouts.script_sec`。`update` は更新のコマンドの上限
       - name: env
         title: 環境変数
         type: Mapping[str, str | None] | None
@@ -139,6 +134,13 @@ functions:
         default: None
         passing: keyword
         description: 例外の `run` とログに表示するコマンド。`None` なら `run`
+      - name: limit_key
+        title: 制限時間の設定のキー
+        type: str
+        required: false
+        default: '"timeouts.script_sec"'
+        passing: keyword
+        description: 時間切れの表示に使用する、`timeout_sec` の原因のキー
     args_example: |-
       ```python
       run_script(["uv", "run", "python", "scripts/arch_to_md.py"], cwd=root, stdin=text, timeout_sec=30)
@@ -148,9 +150,10 @@ functions:
       description: 終了コード 0 で終えたときの出力
     process: |-
       1. 『実行できるかの確かめ』でコマンドを解く（実行できるかの確かめ）
-      2. `subprocess.Popen` を `shell=False`・`cwd`・新しいプロセスグループと、`env` がある場合は[子プロセスの環境変数](id:MOD-347-3#functions[child_process_env])で `env` を重ねた環境（値が `None` のキーを除く）で起動し、`stdin` を UTF-8 で渡して `timeout_sec` まで待つ
-         - 制限時間を超えた場合、プロセスグループに SIGTERM を送り、`KILL_GRACE_SEC` 秒待って残っていれば SIGKILL を送ってから `ScriptTimeoutError` を送る
-           - `[warning]` スクリプトを制限時間で止めた（コマンド・`cwd`・秒数）
+      2. `subprocess.Popen` を `shell=False`・`cwd`・新しいプロセスグループと、`env` がある場合は[子プロセスの環境変数](id:MOD-347-3#functions[child_process_env])で `env` を重ねた環境（値が `None` のキーを除く）で起動し、`stdin` を UTF-8 で渡して、`timeout_sec` と `limit_key` を [処理の待ちの上限](id:MOD-129#functions[wait_limit]) に指定した秒数まで待つ
+         - 制限時間を超えた場合、子プロセスの停止（`stop_process`）を呼んでから `ScriptTimeoutError` を送る
+           - `[warning]` スクリプトを制限時間で止めた（コマンド・`cwd`・上限の表示）
+         - 終了した場合、所要時間を [長い待ちの記録](id:MOD-461-1#functions[log_long_wait]) に指定する（上限は `timeout_sec`、キーは `limit_key`）
       3. 終了コードが 0 以外の場合、終了コードと標準出力と標準エラー出力を持たせた `ScriptFailedError` を送る
       4. 標準出力と標準エラーを `ScriptResult` にして返す
 
@@ -161,7 +164,7 @@ functions:
         message: '`コマンド {run[0]} が見つかりません`'
       - name: ScriptTimeoutError
         condition: 制限時間を超えた
-        message: '`制限時間（{timeout_sec} 秒）を超えたため、スクリプトを止めました。`'
+        message: '`制限時間（{上限の表示}）を超えたため、スクリプトを止めました。`（[上限の表示](id:MOD-461-1#functions[limit_text])。例: `1 秒・設定のキー timeouts.script_sec`）'
       - name: ScriptFailedError
         condition: 終了コードが 0 以外
         message: '`終了コード {code} で終わりました。\n{標準エラーの末尾}`'
@@ -183,7 +186,7 @@ functions:
         summary: 制限時間を超える
         condition: '`time.sleep(5)` するコマンドを `timeout_sec=0.2` で'
         mock: なし
-        expected: '`ScriptTimeoutError` で、子プロセスが残らない'
+        expected: '`ScriptTimeoutError` で、子プロセスが残らない。例外の文に `0.2 秒・設定のキー timeouts.script_sec` がある'
         exception: 制限時間を超えた
       - name: test_run_script_when_failed
         case: 異常
@@ -206,6 +209,13 @@ functions:
         mock: なし
         expected: '`ScriptFailedError` の `run` が `["python3", "scripts/fail.py"]`'
         exception: 終了コードが 0 以外
+      - name: test_run_script_when_respond_by
+        case: 異常
+        summary: 応答の上限の残りで止める
+        condition: '`respond_by` の残りが 0.2 秒の要求の範囲の中で、`time.sleep(5)` するコマンドを `timeout_sec=30` で'
+        mock: なし
+        expected: '`ScriptTimeoutError` の文に `timeouts.docs_mcp_response_sec` がある'
+        exception: 制限時間を超えた
   - name: check_runnable
     title: 実行できるかの確かめ
     kind: 関数
@@ -281,4 +291,50 @@ functions:
         mock: '`monkeypatch` で `PATH` を空のフォルダだけにし、`sys.executable` を一時フォルダの `bin/python` にする'
         expected: 先頭が一時フォルダの `bin/project-index`、後ろが `prompt-doc`
         exception: '-'
+  - name: stop_process
+    title: 子プロセスの停止
+    kind: 関数
+    container: project_index/shared/child_process.py
+    usecase: 共通
+    role: 外部実行
+    summary: 子プロセスに終了を要求し、上限までに終了しなければ強制終了して回収する
+    scope: public
+    thread_safe: true
+    side_effects: プロセスグループへシグナルを送信し、パイプを閉じる
+    args:
+      - name: process
+        title: 子プロセス
+        type: subprocess.Popen[bytes]
+        required: true
+        passing: positional
+        description: '`start_new_session=True` で起動した子プロセス'
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. 上限を、`process_stop_sec` を [処理の待ちの上限](id:MOD-129#functions[wait_limit]) に指定した秒数にする
+      2. プロセスグループに SIGTERM を送信し、上限まで待つ
+      3. 残っていれば SIGKILL を送信し、`process_stop_sec` まで待つ
+         - 終了しない場合、待ち続けずに次へ進む（ディスクの入出力で止まったプロセスは、入出力が終わるまで強制終了できない）
+           - `[warning]` 子プロセスが強制終了に応答しない（PID・[上限の表示](id:MOD-461-1#functions[limit_text])）
+      4. 標準入力・標準出力・標準エラーのパイプを閉じる（出力は読み取らない。別のセッションに移った孫プロセスがパイプを持っていても待たない）
+    unit_tests:
+      - name: test_stop_process
+        case: 正常
+        summary: 終了の要求で終了する
+        condition: '`time.sleep(5)` する子プロセス'
+        mock: なし（実際の子プロセス）
+        expected: 1 秒以内に戻り、`returncode` が SIGTERM
+      - name: test_stop_process_when_term_ignored
+        case: 正常
+        summary: 終了の要求を受け付けなければ強制終了する
+        condition: SIGTERM を無視する子プロセス。`process_stop_sec` は 1
+        mock: なし（実際の子プロセス）
+        expected: 1 秒以上後に戻り、`returncode` が SIGKILL
+      - name: test_stop_process_when_not_killed
+        case: 正常
+        summary: 強制終了に応答しない子プロセスを待ち続けない
+        condition: '`wait` が常に `TimeoutExpired` を送出する'
+        mock: 子プロセス（偽物）・`os.killpg`
+        expected: 例外を送出せずに戻り、`[warning]` に PID と `timeouts.process_stop_sec` がある
 visibility: internal

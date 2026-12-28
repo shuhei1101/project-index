@@ -9,31 +9,18 @@ tags:
   - name: scope:書き込み
 test_files:
   - tests/unit/project_index/features/write/test_commit_target.py
-constants:
-  - name: DEFAULT_WRITE_DEADLINE_SEC
-    title: 既定の書き込みの期限
-    container: project_index/features/write/commit_target.py
-    usecase: 直コミット
-    summary: 既定の書き込みの期限（秒）
-    value: '32'
-  - name: DEFAULT_RESPOND_BY_SEC
-    title: 既定の応答の上限
-    container: project_index/features/write/commit_target.py
-    usecase: 直コミット
-    summary: 既定の応答の上限（秒）
-    value: '48'
 functions:
   - name: default_limits
-    title: 既定の呼び出しの期限
+    title: 期限を省いた呼び出しの期限
     kind: 関数
     container: project_index/features/write/commit_target.py
     usecase: 直コミット
     role: サービス
-    summary: 直コミットの期限を、既定値で今から数える
+    summary: 期限を指定しない呼び出しの期限を、端末の設定の値で今から数える
     scope: public
     returns:
       type: CallLimits
-      description: 直コミットの期限を、既定値で今から数える
+      description: '`write_deadline` が `docs_mcp_write_deadline_sec`、`respond_by` が `docs_mcp_response_sec` の期限（[期限の開始](id:MOD-129#functions[start_deadline])）'
   - name: commit_branch_lock
     title: コミットするブランチの排他
     kind: 関数
@@ -57,31 +44,13 @@ functions:
         description: 書く場所
       - name: limits
         title: 呼び出しの期限
-        type: CallLimits | None
+        type: CallLimits
         required: true
         passing: positional
         description: 呼び出しの期限
     returns:
       type: contextlib.AbstractContextManager[None]
       description: コミットするブランチのワークツリーへ書くときだけ、リポジトリの排他を返却する
-  - name: remaining_sec
-    title: 書き込みの期限までの残り
-    kind: 関数
-    container: project_index/features/write/commit_target.py
-    usecase: 直コミット
-    role: サービス
-    summary: 書き込みの期限までの残りの秒数（期限を持たない呼び出しは None）
-    scope: public
-    args:
-      - name: limits
-        title: 呼び出しの期限
-        type: CallLimits | None
-        required: true
-        passing: positional
-        description: 呼び出しの期限
-    returns:
-      type: float | None
-      description: 書き込みの期限までの残りの秒数（期限を持たない呼び出しは None）
   - name: write_lock_keys
     title: 書き込みの排他のキーの解決
     kind: 関数

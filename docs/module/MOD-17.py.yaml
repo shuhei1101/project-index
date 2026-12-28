@@ -50,7 +50,7 @@ classes:
         title: 制限時間
         type: float
         access: 公開
-        description: 端末の設定の `script_timeout_sec`
+        description: 端末の設定の `timeouts.script_sec`
       - name: _order
         title: 使用した順の記録
         type: UseOrder

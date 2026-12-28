@@ -82,20 +82,20 @@ classes:
             required: true
             passing: positional
             description: 書く配信元
-          - name: timeout
-            title: 待ち時間の上限
-            type: float | None
-            required: false
+          - name: deadline
+            title: 期限
+            type: Deadline
+            required: true
             default: None
-            passing: keyword
-            description: 書き込みの期限までの残りの秒数。`None` は待ち続ける
+            passing: positional
+            description: 呼び出しの書き込みの期限。残りの時間まで待つ
         returns:
           type: ContextManager[None]
           description: 抜けるときに放す
         process: |-
           1. `_guard` の中で配信元の排他を引く（無ければ作る）
-          2. `acquire(timeout=...)` で握る（リポジトリごとの排他.握ると同じ待ち方）
-             - 握れない場合、`WriteDeadlineExceededError` を送る。`next_steps` は同じ配信元への書き込みが終わってから再実行する旨
+          2. `acquire(timeout=deadline.remaining())` で握る（リポジトリごとの排他.握ると同じ待ち方）
+             - 握れない場合、`deadline.exceeded` の `WriteDeadlineExceededError` を送信する。`next_steps` は同じ配信元への書き込みが終わってから再実行する旨
         unit_tests:
           - name: test_source_locks_hold
             case: 正常
@@ -106,9 +106,9 @@ classes:
           - name: test_source_locks_hold_when_timeout
             case: 異常
             summary: 待ち時間の上限を超える
-            condition: 片方が握ったまま、もう片方が `timeout=0.1`
+            condition: 片方が握ったまま、もう片方が残り 0.1 秒の期限で握る
             mock: なし
-            expected: '`WriteDeadlineExceededError`'
+            expected: '`WriteDeadlineExceededError` で、`deadline_sec`・`limit_key` が期限の `limit_sec`・`key`'
             exception: 待ち時間の上限までに握れない
         exceptions:
           - name: WriteDeadlineExceededError
@@ -147,24 +147,24 @@ classes:
             required: true
             passing: positional
             description: '`git rev-parse --git-common-dir` の絶対パス'
-          - name: timeout
-            title: 待ち時間の上限
-            type: float | None
-            required: false
+          - name: deadline
+            title: 期限
+            type: Deadline
+            required: true
             default: None
-            passing: keyword
-            description: 書き込みの期限までの残りの秒数。`None` は待ち続ける
+            passing: positional
+            description: 呼び出しの書き込みの期限。残りの時間まで待つ
         returns:
           type: ContextManager[None]
           description: 抜けるときに放す
         process: |-
           1. `_guard` の中でリポジトリの排他を引く（無ければ作る）
-          2. `acquire(timeout=...)` で握る
-             - 握れない場合、`WriteDeadlineExceededError` を送信する
+          2. `acquire(timeout=deadline.remaining())` で握る
+             - 握れない場合、`deadline.exceeded` の `WriteDeadlineExceededError` を送信する。`next_steps` は同じ配信元への書き込みが終わってから再実行する旨
         exceptions:
           - name: WriteDeadlineExceededError
             condition: 待ち時間の上限までに握れない
-            message: 既存と同じ
+            message: '[期限の超過の作成](id:MOD-129#data_models[Deadline].methods[exceeded]) のまま'
         unit_tests:
           - name: test_repository_locks_hold
             case: 正常
@@ -175,7 +175,7 @@ classes:
           - name: test_repository_locks_hold_when_timeout
             case: 異常
             summary: 待ち時間の上限を超える
-            condition: 片方が握ったまま、もう片方が `timeout=0.1`
+            condition: 片方が握ったまま、もう片方が残り 0.1 秒の期限で握る
             mock: なし
             expected: '`WriteDeadlineExceededError`'
             exception: 待ち時間の上限までに握れない

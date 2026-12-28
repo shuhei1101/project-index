@@ -228,7 +228,7 @@ functions:
     container: project_index/features/write/dispatch.py
     usecase: 書き込み
     role: サービス
-    summary: '`after_write` の生成を、ID の重なりを除いて順に動かす（応答の上限までの時間で切る）'
+    summary: '`after_write` の生成を、ID の重なりを除いて順に動かす（応答の上限までの時間で切る。制限時間の原因の設定のキーを、スクリプトの実行に指定する）'
     scope: public
     args:
       - name: target
@@ -254,7 +254,7 @@ functions:
         type: float
         required: true
         passing: positional
-        description: スクリプトの制限時間（秒）
+        description: 端末の設定の `timeouts.script_sec`
       - name: respond_by
         title: 応答の上限の期限
         type: Deadline | None
@@ -280,6 +280,12 @@ functions:
         mock: リビジョンを指定したスクリプトの実行（受け取った `at` を記録する）
         expected: '`at` が `None`'
         exception: '-'
+      - name: test_run_generators_when_respond_by_shorter
+        case: 正常
+        summary: 応答の上限の残りで止める場合は、応答の上限のキーを指定する
+        condition: '`timeout_sec=30` で、`respond_by` の残りの時間が 5 秒'
+        mock: リビジョンを指定したスクリプトの実行（受け取った引数を記録する）・時計（偽物）
+        expected: 制限時間が 5 で、`limit_key` が `timeouts.docs_mcp_response_sec`
   - name: check_before_write
     title: 書き込みの期限の確認
     kind: 関数
@@ -291,7 +297,7 @@ functions:
     args:
       - name: limits
         title: 呼び出しの期限
-        type: CallLimits | None
+        type: CallLimits
         required: true
         passing: positional
         description: 呼び出しの期限

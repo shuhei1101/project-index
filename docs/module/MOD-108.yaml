@@ -71,7 +71,8 @@ notes:
     | [child_process.py](id:MOD-88) | 子プロセスの制限時間つきの実行と、実行できるかの確認 |
     | [origin.py](id:MOD-96) | 端末の設定の API への、ブラウザからの別のオリジンの書き込みの確認 |
     | [api_model.py](id:MOD-97) | 読み取り API の DTO の基底（キーは camelCase） |
-    | [deadline.py](id:MOD-129) | 1 回のツールの呼び出しの書き込みの期限・応答の上限と、取り消しの合図 |
+    | [deadline.py](id:MOD-129) | 1 回のツールの呼び出しの書き込みの期限・応答の上限と、要求ごとの待ちの上限 |
+    | [timeouts.py](id:MOD-461-1) | 端末の設定の待ち時間の上限の値と、時間切れの表示の文面 |
     | [background.py](id:MOD-147-1) | 要求の応答中に裏の検査と書き出しが使用する時間を抑える関所 |
     | [runtime.py](id:MOD-236-1) | 文書の MCP・読み取り API と管理の MCP の専用の実行スロットと、稼働中の記録 |
     | [memory.py](id:MOD-405-3) | プロセスの RSS の取得と、解放済みの領域の OS への返却 |

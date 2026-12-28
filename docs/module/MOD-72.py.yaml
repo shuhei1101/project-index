@@ -230,7 +230,7 @@ functions:
         type: float
         required: true
         passing: keyword
-        description: 端末の設定の `script_timeout_sec`
+        description: 端末の設定の `timeouts.script_sec`
       - name: stopped
         title: 止めた理由
         type: str | None

@@ -154,30 +154,18 @@ data_models:
         access: 公開
         default: '7'
         description: この日数を過ぎた会話の記録を消す
-      - name: script_timeout_sec
-        title: スクリプトの制限時間
-        type: int
+      - name: timeouts
+        title: 待ち時間の上限
+        type: Timeouts
         access: 公開
-        default: 非機能要件の `script_timeout` の決定値
-        description: 検査・変換・生成のスクリプト 1 回の上限（秒）
+        default: Timeouts()
+        description: '[待ち時間の上限](id:MOD-461-1#data_models[Timeouts])。記載の無いキーは既定値になる'
       - name: unknown_keys
         title: 最上位の知らないキー
         type: list[str]
         access: 公開
         default: '[]'
         description: スキーマの `properties` に無い最上位のキー（ファイルの順）。値は持たない
-      - name: write_deadline_sec
-        title: 書き込みの期限
-        type: int
-        access: 公開
-        default: 非機能要件の `write_deadline` の決定値
-        description: 文書の MCP の書き込み・削除で、要求を受けてから作業ツリーのファイルを置き換え始めてよい上限（秒）。1 以上
-      - name: worktree_load_wait_sec
-        title: ワークツリーの読み込みを待つ上限
-        type: int
-        access: 公開
-        default: 非機能要件の `worktree_load_wait` の決定値
-        description: '`search_docs` がワークツリーの読み込みを待つ上限（秒）。1 以上'
       - name: mdmark_ref
         title: mdmark の参照
         type: str

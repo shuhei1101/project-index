@@ -40,7 +40,7 @@ functions:
       type: fastapi.APIRouter
       description: 5 つのルートを持つルーター
     process: |-
-      1. 全てのルートは、先頭で `await handlers.registry.wait_loaded()` を呼び、配信元の初回の読み込みが終わるまで待つ（起動.待ち受けまでの順番）
+      1. 全てのルートは、処理の全体を [要求の待ちの上限の範囲](id:MOD-129#functions[request_limits])（`source_load` は `source_load_sec` の期限、`respond_by` は `None`）の中で実行し、先頭で `await handlers.registry.wait_loaded()` を呼び、配信元の初回の読み込みが終わるまで待つ（起動.待ち受けまでの順番）。上限までに終わらない場合の `SourceLoadingError` は、例外の変換で 503 の problem+json になり、端末の設定を書き換えない
       2. GET `/settings/sources` は、排他を取らずに `handlers.terminal.file` を 1 回だけ読んで本文と内容のバージョンを求め（端末の設定の内容の読み込み）、同じ本文を端末の設定の読み込みに `text` で渡して行にする。`handlers.terminal.file` を `settings_path` にし、`sources[]` の各行に、`config`（行に `id` があれば `id` も）が同じ配信元の状態の `id`・`status`・`errors`・`config_version` を重ねた（行の `config`・`enabled`・`scope`・`outside_read` はそのまま返す。行の `direct_commit` は端末の設定 / types.py の『応答の直コミットを呼べる作業場所の作成』（`SettingsSourceDirectCommit.from_domain`）で応答の構造にする。記載していない行は `None` で、`direct_commit.on_conflict` は含めない）（1 つの状態は 1 行にだけ重ねる。当たる状態が無い行は `status` を `pending_reload`・`id` を行の `id` にする） `SettingsSourcesView` を、内容のバージョンを `version` にして返す（配信元の一覧.状態の一覧）。`warnings` は再読み込みした端末の設定の知らないキーの警告（知らないキーの警告）
       3. PUT `/settings/sources` は、同じオリジンの確認を依存に持ち（同じオリジンの確認）、本文を `SettingsSourcesRequest` で受けて『配信元の保存』を `expected_version`・`reload=handlers.reload_sources`・`lock=handlers.settings_lock`・`source_id_of=entry_source_id` で 文書の MCP の実行スロット（`handlers.slots.run_docs`） で呼び、`SettingsSourcesWriteResponse` を返す（配信元の保存）。`warnings` は保存の後の `handlers.terminal`（再読み込みで差し替わる）の知らないキーの警告
          - `TerminalConfigInvalidError` は例外の変換で 422、`SettingsVersionMismatchError` は 409 の problem+json になる
@@ -129,6 +129,12 @@ functions:
         condition: GET `/settings/sources`、ファイルの sample の行に `direct_commit.scope` と `direct_commit.on_conflict.command`
         mock: なし（一時フォルダの settings.yaml）
         expected: 200 で、sample の行の `directCommit` に `scope` があり、`onConflict` のキーが無い
+      - name: test_build_settings_router_when_loading_timeout
+        case: 異常
+        summary: 配信元の読み込みが上限までに終わらなければ 503
+        condition: '`source_load_sec: 1` を設定し、registry が `loading=True` のまま GET・PUT・POST・PATCH・DELETE を送信する（パラメータ）'
+        mock: 配線済みの関数（偽物。registry は `SourceRegistry(loading=True)`）
+        expected: 3 秒以内に 503 で、端末の設定のファイルが変わらない
 refs:
   - to: IF-30
     type: requires

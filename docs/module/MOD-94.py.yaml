@@ -66,12 +66,6 @@ constants:
     usecase: 共通
     summary: 文書の MCP の instructions 全体の字数の上限（インターフェース定義『起動』の制約「MCP の文の出どころ」）
     value: '4096'
-  - name: TOOL_RESPONSE_LIMIT_SEC
-    title: 文書の MCP の応答の上限
-    container: project_index/server/mcp/docs.py
-    usecase: 共通
-    summary: 要求を受けてから応答を返すまでの上限（秒）。書き込み後の生成の制限時間を切り詰める
-    value: 非機能要件の `tool_response_limit` の決定値
 classes:
   - name: DocsMCPServer
     title: 接続ごとに instructions を描く文書の MCP
@@ -243,9 +237,9 @@ functions:
       - name: test_build_docs_mcp_when_limits
         case: 正常
         summary: 書き込みに呼び出しの期限を渡す
-        condition: '`write_deadline_sec=32` の端末の設定で `write_docs` を呼ぶ'
-        mock: '`write_docs`（受けた `limits` を記録する偽物）'
-        expected: '`limits.write_deadline.limit_sec` が 32、`limits.respond_by.limit_sec` が `TOOL_RESPONSE_LIMIT_SEC`'
+        condition: '`timeouts` の `docs_mcp_write_deadline_sec: 32`・`docs_mcp_response_sec: 48`・`source_load_sec: 20` を持つ端末の設定で `write_docs` を呼ぶ'
+        mock: '`write_docs`（受けた `limits` と、呼ばれた時の `current_request_limits()` を記録する偽物）'
+        expected: '`limits.write_deadline.limit_sec` が 32、`limits.respond_by.limit_sec` が 48。要求の待ちの上限の `source_load.limit_sec` が 20、`respond_by` が `limits.respond_by` と同じ'
       - name: test_build_docs_mcp_when_foreground
         case: 正常
         summary: サービスの処理の間だけ要求の応答中になる
@@ -356,7 +350,7 @@ functions:
         type: Handlers
         required: true
         passing: injected
-        description: '`registry`・`store`・`terminal.worktree_load_wait_sec` を使う'
+        description: '`registry`・`store` を使う'
       - name: loads
         title: 読み込み中のタスク
         type: dict[Path, asyncio.Future[object]]
@@ -369,17 +363,17 @@ functions:
     process: |-
       1. `request.ref` がある場合、何もしない
       2. 文書の MCP の実行スロット（`handlers.slots.run_docs`） で、ワークツリーの設定を再読み込みせずに（`reload_worktree=False`）場所を解く。`SearchRequest` は権限と作業場所の『読む場所の解決』を `source`・`worktree`・`cwd`・`outside_scope` で、`WriteRequest`・`DeleteRequest` は『書く場所の解決』を `source`・`worktree`・`cwd` で呼ぶ。場所を解けない（`ProjectIndexError`）、場所が 1 つでない、または `worktree` が `None` なら何もしない（解けないときは、サービスが同じ解決で同じエラーを返す）
-      3. `loads` にそのワークツリーの終わっていないタスクが無ければ、次を 文書の MCP の実行スロット（`handlers.slots.run_docs`） で行うタスクを作って入れ、終わったら `loads` から除くコールバックを付ける。タスクの中は要求の記録の範囲（`handlers.slots.request("worktree_load", sources=[場所の配信元の ID])`）に入り、時間切れで呼び出し元が先に返っても、読み込みの記録を別の 1 行で残す。続けて裏の処理の関所の応答中（`handlers.gate.foreground()`）に入り、読み込みの間は、起動時の設定の読み込みのうち要求が待っていない行と、裏の検査を休ませる
+      3. `loads` にそのワークツリーの終わっていないタスクが無ければ、次を 文書の MCP の実行スロット（`handlers.slots.run_docs`） で行うタスクを作って入れ、終わったら `loads` から除くコールバックを付ける。タスクの中は要求の記録の範囲（`handlers.slots.request("worktree_load", sources=[場所の配信元の ID])`）に入り、時間切れで呼び出し元が先に返っても、読み込みの記録を別の 1 行で残す。結果をほかの要求も使用するため、[要求の待ちの上限の範囲](id:MOD-129#functions[request_limits]) に `None` を指定し、呼び出した要求の応答の上限で止めない。続けて裏の処理の関所の応答中（`handlers.gate.foreground()`）に入り、読み込みの間は、起動時の設定の読み込みのうち要求が待っていない行と、裏の検査を休ませる
          - 手順 2 と同じ解決を、ワークツリーの設定を再読み込みして（`reload_worktree=True`）呼び直す（設定が変わっていなければ配信元の『作業場所の配信元の読み込み』のキャッシュで返る）
          - 文書のストア.ワークツリーを読み込んだかが `False` なら、解き直した場所で文書のストア.文書を集める（`load`）を呼ぶ
-      4. `async with asyncio.timeout(handlers.terminal.worktree_load_wait_sec)` の中でタスクを `asyncio.shield` で包んで await する
-         - `TimeoutError` の場合、タスクは止めずに `WorktreeLoadingError`（`worktree` はワークツリーのパス）を送る
-           - `[info]` ワークツリーを読み込み中のため待たずに返した（配信元・ワークツリー・秒数）
+      4. `async with asyncio.timeout({残りの時間})` の中で（[配信元の読み込みの待ちの期限](id:MOD-129#functions[source_load_deadline]) の残り。配信元の行の読み込みの待ちと同じ期限を使用するため、2 つの待ちの合計が上限に収まる）タスクを `asyncio.shield` で包んで await する
+         - `TimeoutError` の場合、タスクは止めずに `WorktreeLoadingError`（`worktree` はワークツリーのパス、`limit_sec`・`limit_key` は期限の値）を送る
+           - `[info]` ワークツリーを読み込み中のため待たずに返した（配信元・ワークツリー・[上限の表示](id:MOD-461-1#functions[limit_text])）
          - タスクが送った例外はそのまま伝わる
     exceptions:
       - name: WorktreeLoadingError
-        condition: 初めての読み込みが `worktree_load_wait_sec` までに終わらない
-        message: '`{ワークツリーのパス} を読み込み中です`'
+        condition: 初めての読み込みが、配信元の読み込みの待ちの期限までに終わらない
+        message: '`{ワークツリーのパス} を読み込み中です（上限 {秒数} 秒・設定のキー {キー}）`'
     unit_tests:
       - name: test_ensure_worktree
         case: 正常
@@ -396,17 +390,17 @@ functions:
       - name: test_ensure_worktree_when_slow
         case: 異常
         summary: 上限までに終わらない読み込み
-        condition: '`worktree_load_wait_sec=1`、`load` が外から合図するまで終わらない。同じワークツリーの要求を 2 つ続けて送り、合図した後に 3 つ目を送る'
+        condition: '`source_load` の残りが 1 秒の要求の範囲の中で、`load` が外から合図するまで終わらない。同じワークツリーの要求を 2 つ続けて送信し、合図した後に 3 つ目を送信する'
         mock: 文書のストア（`load` を合図まで止める偽物）
-        expected: 1 つ目と 2 つ目が `WorktreeLoadingError`、`load` は 1 回だけ呼ばれる。3 つ目は何も送らない
-        exception: 初めての読み込みが `worktree_load_wait_sec` までに終わらない
+        expected: 1 つ目と 2 つ目が `WorktreeLoadingError` で、文に `timeouts.source_load_sec`、`load` は 1 回だけ呼ばれ、呼ばれた時の `current_request_limits()` が `None`。3 つ目は何も送らない
+        exception: 初めての読み込みが、配信元の読み込みの待ちの期限までに終わらない
       - name: test_ensure_worktree_when_write
         case: 異常
         summary: 書き込みでも初めての読み込みを上限まで待つ
-        condition: '`worktree_load_wait_sec=1`、`load` が外から合図するまで終わらない。ワークツリー x を指す `WriteRequest`'
+        condition: '`source_load` の残りが 1 秒の要求の範囲の中で、`load` が外から合図するまで終わらない。ワークツリー x を指す `WriteRequest`'
         mock: 文書のストア（`load` を合図まで止める偽物）
         expected: '`WorktreeLoadingError`、`load` に渡った場所が書く場所の解決の結果'
-        exception: 初めての読み込みが `worktree_load_wait_sec` までに終わらない
+        exception: 初めての読み込みが、配信元の読み込みの待ちの期限までに終わらない
       - name: test_ensure_worktree_when_unresolved
         case: 正常
         summary: 場所を解けない要求は待たずにサービスへ渡す
@@ -416,7 +410,7 @@ functions:
       - name: test_ensure_worktree_when_reload_slow
         case: 異常
         summary: ワークツリーの設定の再読み込みも待ちの上限の内で待つ
-        condition: '`worktree_load_wait_sec=1`、読む場所の解決が `reload_worktree=True` のときだけ外から合図するまで終わらない。ワークツリー x を指す `SearchRequest`'
+        condition: '`source_load` の残りが 1 秒の要求の範囲の中で、読む場所の解決が `reload_worktree=True` のときだけ外から合図するまで終わらない。ワークツリー x を指す `SearchRequest`'
         mock: 権限と作業場所の『読む場所の解決』（`reload_worktree` を記録する偽物）、文書のストア（`has_worktree` が `False`）
         expected: 上限の 1 秒で `WorktreeLoadingError` を送り、解決が `reload_worktree=False`・`True` の順に呼ばれる
       - name: test_ensure_worktree_when_foreground

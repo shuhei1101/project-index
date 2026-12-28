@@ -202,7 +202,7 @@ classes:
         process: |-
           1. `_closing` を真にする（空きを待っていた依頼が、戻された枠で新規の受け渡しを始めない）
           2. `_tasks` のタスクを取り消し、終わりを待つ
-          3. 全ての枠の子プロセスを `kill` し、終了を待って回収する（再起動の `os.execv` の後に、回収されないプロセスを残さない）
+          3. 全ての枠の子プロセスを `kill` し、終了を端末の設定の `timeouts.process_stop_sec` まで待って回収する。超えた場合は `[warning]` 子プロセスが強制終了に応答しない（PID・[上限の表示](id:MOD-461-1#functions[limit_text])）を記録し、待たずに枠を空にする。判定の失敗の後の回収も同じにする（再起動の `os.execv` の後に、回収されないプロセスを残さない）
         unit_tests:
           - name: test_judge_pool_close
             case: 正常
