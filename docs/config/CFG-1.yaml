@@ -512,7 +512,7 @@ settings:
     required: false
     default: '50'
     allowed: 1 以上で、`timeouts.docs_mcp_response_sec` ÷ 1.5 − 10 以下の整数
-    description: 要求が、配信元の読み込みと、初めて指されたワークツリーの読み込みを待つ時間の合計の上限（秒）。超えたら読み込み中であることを返却し、読み込みは続ける
+    description: 管理の MCP 以外の要求が、配信元の読み込みと、初めて指されたワークツリーの読み込みを待つ時間の合計の上限（秒）。超えたら読み込み中であることを返却し、読み込みは続ける
     reload: restart
     visibility: user
     status: planned
@@ -1430,3 +1430,16 @@ settings:
     reload: immediate
     visibility: user
     status: planned
+  - key: timeouts.admin_mcp_source_load_sec
+    title: 管理の MCP が配信元の読み込みを待つ上限
+    file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
+    type: int
+    required: false
+    default: '600'
+    allowed: 1〜600 の整数
+    description: 管理の MCP の `reload`・`update`・`check_project`・`try_convert`・`write_nav` が、全ての配信元の読み込みを待つ上限（秒）。範囲の最大は、プラグインの `.mcp.json` の管理の MCP の `timeout` に収まる値
+    reload: restart
+    visibility: user
+    status: planned
+    notes:
+      既定値の根拠: 全ての配信元の読み込みの実測の最長 60 秒の 10 倍で、規約『資源値の決め方』の、長い処理の完了を待つ場合の下限値の 10 分と一致する

@@ -246,6 +246,9 @@ exceptions:
   - name: ConfigParseError
     condition: '`project-index.yaml` か `config` が YAML として読めない'
     notes: '`isError: true` で読めなかった行・列・理由を返す'
+  - name: SourceLoadingError
+    condition: 配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった
+    notes: '`isError: true`。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ'
 constraints:
   - item: 注釈
     constraint: '`readOnlyHint: true`'

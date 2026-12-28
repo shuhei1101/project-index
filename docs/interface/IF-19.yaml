@@ -319,7 +319,7 @@ constraints:
     notes: 'shuhei1101/dev-docs#9 の PoC のとおり'
   - item: 記録の削除の依頼
     constraint: '`source` が `clear`・`compact` で `session_id` があるときだけ、`urllib.request` で `POST /_admin/session-start` に JSON（`session_id`・`agent_id`・`reason` に `source`）を 1 回送信し、端末の設定の `timeouts.hook_request_sec` の秒数で打ち切る。`startup`・`resume`・`fork` では HTTP の要求を送信しない'
-    notes: サーバーはメモリの記録を削除するだけで配信元を読まないため、文脈の描画の 11 秒を引き継がない仮の値。規約『資源の値の決め方』の下流を待つタイムアウトとして、実装の後に応答の時間を測って決め直す
+    notes: 上限の既定の 60 秒は、規約『資源値の決め方』の、ネットワークの応答を待つ場合の下限値
   - item: タイムアウト
     constraint: '`hooks.json` の `timeout` は 120 秒'
     notes: 内側の待ちの上限の合計に 50% を加えた値（規約『資源値の決め方』の入れ子の待ち）。`timeouts.hook_connect_sec` と `timeouts.hook_request_sec` の範囲の最大の合計 80 秒から導く。範囲を変えたら合わせて再決定する

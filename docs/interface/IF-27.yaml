@@ -127,6 +127,9 @@ status_codes:
   - code: '404'
     condition: 配信元が無い・配信していない、当たるフォルダが 0 個か 2 個以上、ID の形式に当たらない
     notes: '`missing`（`source`・`not_served`・`doc`）。`doc` のときは `reason`（`not_found`・`ambiguous`）、`ambiguous` は `folders` に当たったフォルダ'
+  - code: '503'
+    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
+    notes: '[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」'
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`）
 constraints:
   - item: リビジョン

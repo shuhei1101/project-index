@@ -73,6 +73,9 @@ status_codes:
   - code: '422'
     condition: ファイルの大きさが上限を超える
     notes: '`title` が `FileTooLargeError`。`limitBytes`・`sizeBytes`'
+  - code: '503'
+    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
+    notes: '[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」'
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`limitBytes`・`sizeBytes`・`errors[]`）
 constraints:
   - item: 返却する範囲

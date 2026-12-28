@@ -234,6 +234,9 @@ status_codes:
     condition: '`q` が空か 200 文字を超える'
   - code: '404'
     condition: 配信元が無い・配信していない、または `ref` を解決できない
+  - code: '503'
+    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
+    notes: '[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」'
 error_format: RFC 9457 の `application/problem+json`（`type`・`title`・`status`・`detail`）。拡張メンバーは camelCase（`nextSteps`・`errors[]`）。検証の違反は `errors[]` に `{path, reason}` で並べる
 constraints:
   - item: 件数

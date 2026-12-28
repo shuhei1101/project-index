@@ -143,7 +143,7 @@ requirements:
       - part: アプリの決定値
         value: '90'
         notes: 120 × 0.8 = 96 を、区切りのよい値に切り下げる
-    rationale: 時間切れの後もサーバーは処理を続けるため、クライアントが時間切れにする前に応答を返却する。バックグラウンドへ移ると、エージェントが書き込みの結果を受け取る前に次の操作へ進めるため、移る前に応答する。書き込みの期限・書き込み後の生成の制限時間・ワークツリーの読み込みを待つ上限は、この値から差し引いて決める。端末の設定の `timeouts.docs_mcp_response_sec` で変えられる
+    rationale: 時間切れの後もサーバーは処理を続けるため、クライアントが時間切れにする前に応答を返却する。バックグラウンドへ移ると、エージェントが書き込みの結果を受け取る前に次の操作へ進めるため、移る前に応答する。書き込みの期限・書き込み後の生成の制限時間・配信元とワークツリーの読み込みを待つ上限は、この値から差し引いて決める。端末の設定の `timeouts.docs_mcp_response_sec` で変えられる
     overflow: 上限を過ぎた応答は、Claude Code の側で時間切れになる。書き込みは期限を過ぎたらファイルを置き換えずに時間切れを返却し、読み取りはワークツリーの読み込み中である旨を返却する
     verification:
       device: WSL2 の Ubuntu（Windows 11）
@@ -173,8 +173,8 @@ requirements:
     rationale: 置き換えを始めた後は最後まで書き込むため、検査と置き換えの開始を期限までに収め、応答の上限を外側の待ちとする入れ子の待ち（規約『資源の値の決め方』）で導く。端末の設定の `timeouts.docs_mcp_write_deadline_sec` で変えられる
     overflow: 期限を過ぎたら、ファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する
   - id: NFR-12
-    name: ワークツリーの読み込みを待つ上限
-    english_name: worktree_load_wait
+    name: 配信元とワークツリーの読み込みを待つ上限
+    english_name: source_load_wait
     category: 可用性
     external_constraint: 文書の MCP の応答の上限 90 秒
     source_kind: 実行基盤の制限
@@ -196,7 +196,7 @@ requirements:
         value: '50'
         notes: (50 + 10) × 1.5 = 90
     rationale: 配信元の読み込みを待つ時間も含めた合計の上限にする。読み込みを待った後に検索して応答を組み立てるため、読み込みの待ちと検索を内側の待ち、応答の上限を外側の待ちとする入れ子の待ち（規約『資源の値の決め方』）で導く。端末の設定の `timeouts.source_load_sec` で変えられる
-    overflow: 上限までに読み込みが終了しなければ `WorktreeLoadingError` を返却し、読み込みは続ける。次の呼び出しは同じ読み込みの終了を待つ
+    overflow: 上限までに読み込みが終了しなければ、配信元の読み込みでは `SourceLoadingError`、ワークツリーの読み込みでは `WorktreeLoadingError` を返却し、読み込みは続ける。次の呼び出しは同じ読み込みの終了を待つ
   - id: NFR-13
     name: 同時に読み込む行の数
     english_name: load_workers

@@ -216,6 +216,9 @@ status_codes:
   - code: '404'
     condition: 配信元が無い・配信していない
     notes: '`missing`（`source`・`not_served`）と値、配信していない配信元は `errors[]` に外した理由'
+  - code: '503'
+    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
+    notes: '[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」'
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`）
 constraints:
   - item: 返すキー

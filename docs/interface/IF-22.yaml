@@ -127,10 +127,13 @@ response_example: |-
 status_codes:
   - code: '200'
     condition: 返した（配信元が 0 件でも 200）
+  - code: '503'
+    condition: '`include_loading` を指定しないか `false` の場合に、配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）'
+    notes: '[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」。`include_loading` が `true` の場合は待たないため返却しない'
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`）
 constraints:
   - item: 読み込み中
-    constraint: '`include_loading` が `false` のときは、全ての行の読み込みが終わるまで待ってから返す。`true` のときは待たずに、読み込みが終わっていない行を `loading` で端末の設定の順に並べて返す。`id` を持たない行は読み込むまで ID が決まらないため、`sources[{n}]` の ID で返す'
+    constraint: '`include_loading` が `false` のときは、全ての行の読み込みが終わるのを、[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」まで待ってから返す。`true` のときは待たずに、読み込みが終わっていない行を `loading` で端末の設定の順に並べて返す。`id` を持たない行は読み込むまで ID が決まらないため、`sources[{n}]` の ID で返す'
   - item: 認可
     constraint: 制限なし（`127.0.0.1` でだけ待ち受ける）
     decided_by: NFR-1#requirements[通信]

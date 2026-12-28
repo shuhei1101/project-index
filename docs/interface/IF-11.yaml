@@ -470,6 +470,9 @@ exceptions:
   - name: TerminalConfigInvalidError
     condition: '`update` を呼んだ時点で端末の設定のファイルが無い・YAML として読めない・スキーマに違反する（`mdmark_ref` のパターン違反を含む）'
     notes: '`isError: true` で違反を返す。`git pull` の前に止め、クローンに触らず再起動もしない'
+  - name: SourceLoadingError
+    condition: 配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった
+    notes: '`isError: true`。クローンを更新せず、再起動もしない。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ'
 constraints:
   - item: クローンの場所
     constraint: 端末の設定の `clone`
