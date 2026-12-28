@@ -291,7 +291,7 @@ constraints:
     constraint: テンプレートの本文の `{{ 変数 }}` と、例の描画結果の変数の値を `data-hint`（変数のパス・説明・型・例）付きの要素にし、描画結果の値はマーカーで囲む
     notes: mdmark は埋め込みの HTML の `style`・`tabindex` を落とすため、見た目は dev-docs の文書の画面の CSS で当てる
   - item: タイムアウト
-    constraint: '`script_timeout_sec` の中で終わる'
+    constraint: '`timeouts.script_sec` の中で終わる'
     decided_by: NFR-1#requirements[スクリプトの制限時間]
   - item: HTML のエスケープ
     constraint: 埋め込みの HTML に入れるテンプレートの本文・描画結果の文字列・`data-hint` の値は、HTML としてエスケープしてから要素を挟む。字数は、エスケープとマーカーを入れる前の描画結果で数える

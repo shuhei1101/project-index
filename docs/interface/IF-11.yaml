@@ -134,7 +134,7 @@ flows:
       - name: Mock
         description: なし
       - name: 処理中の要求
-        description: '`script_timeout_sec` の間眠る変換スクリプトを持つ配信元で `try_convert` を呼び、続けて `restart` を呼んでおく'
+        description: '`timeouts.script_sec` の間眠る変換スクリプトを持つ配信元で `try_convert` を呼び、続けて `restart` を呼んでおく'
         notes: 停止の待ちを長くするため
     flow: |-
       <!-- map: {"title": "異常系（再起動の途中で呼ばれる・RestartInProgressError）"} -->
@@ -462,8 +462,8 @@ exceptions:
   - name: なし（正常終了）
     condition: 新しい commit が無く起動した commit とクローンの HEAD が同じ、または依存を入れ直せた
   - name: UpdateFailedError
-    condition: '`git pull --ff-only`・`uv sync`・`migrate --plan` のどれかが 0 以外で終わったか、300 秒で打ち切った'
-    notes: '`isError: true` で失敗したコマンドと stderr を返す。再起動しない'
+    condition: '`git pull --ff-only`・`uv sync`・`migrate --plan` のどれかが 0 以外で終わったか、待ちの上限で打ち切った'
+    notes: '`isError: true` で失敗したコマンドと stderr を返す。打ち切ったときは、上限値と設定のキーを返す。再起動しない'
   - name: RestartInProgressError
     condition: 再起動か更新がまだ終わっていない
     notes: '`isError: true`'
@@ -477,18 +477,18 @@ constraints:
     constraint: '`uv sync` の後に `{clone}/.venv/bin/python -m project_index migrate --plan` を実行し、当てる手順があれば要るとする'
     notes: 新しいバージョンのコードで判定するため、動いているプロセスでは判定しない
   - item: コマンドのタイムアウト
-    constraint: '`git pull`・`uv sync`・`migrate --plan` はそれぞれ 300 秒で打ち切り、`UpdateFailedError` にする'
-    notes: 未実測。結合テストで測って見直す
+    constraint: '`git pull`・`uv sync`・`migrate --plan` はそれぞれ端末の設定の `timeouts.update_command_sec`、`git rev-parse` は `timeouts.git_sec` で打ち切り、`UpdateFailedError` にする'
+    notes: 実測が無いため、規約『資源値の決め方』の長い処理の下限値を既定値にする
   - item: 作業ツリーの変更
     constraint: クローンに commit していない変更があって `git pull --ff-only` が失敗したときも、変更に触らず `UpdateFailedError` を返す
   - item: mdmark の CLI の入れ直し
     constraint: '`git pull --ff-only` が成功した後（新しい commit が無いとき・移し替えが要るときも含む）、`PATH` に `mdmark` があれば `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{mdmark_ref}` を実行する。失敗しても `UpdateFailedError` にせず、`mdmark.error` に入れて更新と再起動を続ける'
-    notes: '`mdmark_ref` は `update` を呼んだ時点で端末の設定のファイルを再読み込みした値（`reload` は要らない）。無ければ既定の参照。タイムアウトは `git pull` と同じ 300 秒'
+    notes: '`mdmark_ref` は `update` を呼んだ時点で端末の設定のファイルを再読み込みした値（`reload` は要らない）。無ければ既定の参照。待ちの上限は `git pull` と同じ'
   - item: 起動し直すかの判定
     constraint: '`git pull --ff-only` の後のクローンの HEAD（`commit`）を、稼働中のプロセスが起動した時点のクローンの HEAD（`previous_commit`）と比べ、違えば `uv sync` と `migrate --plan` を実行して、移し替えが要らなければ起動し直す。取り込む commit が無いのに起動し直すときは、`previous_commit` と `commit` を INFO のログに出す。`previous_commit` が `null` のときは、`updated` が `true` のときだけ起動し直す'
     notes: マージの後のローカルの最新化でクローンが先に fast-forward されていても、稼働中のプロセスへ新しいコードを効かせるため
   - item: mdmark の CLI の入れ直しの成否
     constraint: '`npm install -g` が終了コード 0 で終わった後、`{npm prefix -g の出力}/bin/mdmark` と、`PATH` で見つかる `mdmark` が、シンボリックリンクを解いて同じファイルを指すかを確認する。同じファイルなら、`--version` を実行せずに `mdmark.reinstalled` を `true` にする。違うファイルなら、2 つの `--version` の標準出力を比べ、一致するときだけ `true` にする。`npm prefix -g` が失敗したとき・配置先に `mdmark` が無いとき・違うファイルで `--version` が一致しないか失敗したときは、理由を `mdmark.error` に入れて更新と再起動を続ける。`PATH` で見つかる `mdmark` は書き換えない'
-    notes: '`mdmark --version` は配布物を作成した元の commit を返却するため、`mdmark_ref` とは比べない。`--version` は v0.14.0 より前の CLI に無いため、同じファイルなら実行しない。`npm prefix -g` と `--version` のタイムアウトはそれぞれ 5 秒（停止の検知のみが役割のため、実測の最大 0.49 秒の 10 倍から導いた値）'
+    notes: '`mdmark --version` は配布物を作成した元の commit を返却するため、`mdmark_ref` とは比べない。`--version` は v0.14.0 より前の CLI に無いため、同じファイルなら実行しない。`npm prefix -g` と `--version` の待ちの上限はそれぞれ `timeouts.update_check_sec`（実測の最大 0.49 秒の 10 倍より長い、規約『資源値の決め方』の下限値を既定値にする）'
 test_file: tests/integration/server/test_update.py
 visibility: internal

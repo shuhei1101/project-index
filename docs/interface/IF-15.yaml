@@ -1904,6 +1904,33 @@ flows:
       - 合図の後の `status` が書き換えた後の状態のままになる（削除は sample が無い・無効は `disabled`・`config` の変更は変更後の設定で `serving`）
       - 合図の後も、変更前の設定の文書を `search_docs` が返却しない
     test: test_normal_when_row_changed_during_retry
+  - name: 異常系（待ちの上限の組み合わせが違反する・TerminalConfigInvalidError）
+    summary: '`timeouts` の、ほかのキーを使用した範囲を満たさないと、関係する 2 つのキーと値を出して待ち受けずに終わる'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 端末の設定
+        description: '`timeouts` に `docs_mcp_response_sec: 48`・`write_api_response_sec: 30` のみを記載する'
+        notes: 期限と読み込みの待ちの 3 つのキーは既定値になり、どれも範囲を満たさない
+    flow: |-
+      <!-- map: {"title": "異常系（待ちの上限の組み合わせが違反する・TerminalConfigInvalidError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as クライアント
+        participant T as project-index serve
+
+        U->>T: project-index serve
+        T->>T: 記載の無いキーに既定値を入れ、キーの組み合わせを検証する
+        T-->>U: 違反を標準エラーに出して終わる
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 2 で、ポートを待ち受けない
+      - 標準エラーに、`timeouts.docs_mcp_write_deadline_sec`・`timeouts.source_load_sec`・`timeouts.write_api_write_deadline_sec` の違反が全て並ぶ
+      - それぞれの違反に、関係する 2 つのキーと、適用される値がある
+    test: test_error_when_timeout_combination_invalid
 lead: 端末の設定を読み、検証に合格した配信元を 1 プロセス・1 ポートで配信する `project-index serve` の入出力を定め、起動を修正するときに参照する。
 tags:
   - name: topic:サーバー
@@ -2026,6 +2053,9 @@ exceptions:
   - name: SourceNotServedError
     condition: ある行の読み込みが例外で止まった後に、その行の配信元を指す要求が届いた
     notes: 起動は止めず、要求に返す。残りの行は読み込み続ける。一時的な失敗の場合は、メッセージに自動で再試行することを含める
+  - name: SourceLoadingError
+    condition: 要求が待つ配信元の読み込みが、制約「配信元の読み込みを待つ上限」までに終了しなかった
+    notes: 起動は止めず、要求に返却する。読み取り API・端末の設定の API・書き込みの API は 503 の problem+json にする。読み込み中の配信元の ID（`id` を持たない行は `sources[{n}]`）・上限値・設定のキーと、時間を空けて再実行することを添える
 constraints:
   - item: 待ち受けのアドレス
     constraint: '`127.0.0.1`'
@@ -2067,7 +2097,7 @@ constraints:
     decided_by: NFR-1#requirements[起動から接続を受け付けるまでの時間]
     notes: MCP の初期化・ツールの一覧、管理の MCP の `status`、`POST /_admin/session-start` は読み込みを待たずに答える（`status` は読み込み中であることを返す）。ある行の読み込みが例外で止まったときの扱いは、配信元の読み込みの単位の notes
   - item: 配信元の読み込みの単位
-    constraint: 配信元は端末の設定の行ごとに、同時に読み込む行の数まで並列に読み込み、読み込み終えた行から配信を始める。読み込みの遅い行は、ほかの行の読み込みを止めない。文書の MCP と読み取り API の要求は、要求が指す配信元の行の読み込みだけを待つ。待っている要求が指す行は、まだ読み始めていない行のうち端末の設定の順より先に読み始める。検査は全ての行を読み込んだ後に行ごとに実行し、行の読み込みも要求も検査を待たない
+    constraint: 配信元は端末の設定の行ごとに、同時に読み込む行の数まで並列に読み込み、読み込み終えた行から配信を始める。読み込みの遅い行は、ほかの行の読み込みを止めない。文書の MCP と読み取り API の要求は、要求が指す配信元の行の読み込みだけを、制約「配信元の読み込みを待つ上限」まで待つ。待っている要求が指す行は、まだ読み始めていない行のうち端末の設定の順より先に読み始める。検査は全ての行を読み込んだ後に行ごとに実行し、行の読み込みも要求も検査を待たない
     notes: 指す配信元は、`source` の ID（`"*"` は全ての行）、`source` を省いたときは作業場所が端末の設定の `scope` に該当する行（どの行の `scope` にも該当しないときは全ての行。ワークツリーの照合は配信元を読み込むまでできない）。ID を持たない行は、読み込むまで ID が決まらないため、ID で指す要求はその行の読み込みも待つ。`describe` の作業範囲の外の一覧と、画面の設定の API、管理の MCP の `status` 以外のツールは全ての行の読み込みを待つ。`status` の `loading` は全ての行を読み込むまで `true` で、`sync` は検査が済んだ行から埋まる。ある行の読み込みが例外で止まったときはエラーログに残し、その行を配信しないままその行の待ちを解いて、残りの行を読み込み続ける。その行は `status` で `not_served`（`errors` に読み込みの失敗の理由）になり、その行を指す要求は `SourceNotServedError` を返す。`id` を持たない行は ID が決まらないため `sources[{n}]` の ID で `not_served` にする
   - item: ほかの配信元のスキーマの参照
     constraint: '`documents[].schema` でほかの配信元を指す行は、配信元の検査の制約「ほかの配信元のスキーマの参照」のとおりに読む'
@@ -2191,6 +2221,14 @@ constraints:
       | 結果が設定の違反になる | 違反の扱い（配信しない、または行の除外）にして、再試行を中止する |
       | 結果が行のみに及ぶ失敗になる | 配信していない配信元は、その行を除外して配信を始める。配信中の配信元は、前に除外した行の一部が復帰し、新しく除外する行が無い場合のみ差し替える。どちらも再試行を続ける |
     notes: 読み込みを始めた時点の端末の設定の行と、結果を反映する時点の行を比べ、異なれば結果を破棄する
+  - item: 配信元の読み込みを待つ上限
+    constraint: 配信元の読み込みを待つ全ての要求（文書の MCP・管理の MCP・読み取り API・端末の設定の API・書き込みの API）は、端末の設定の `timeouts.source_load_sec` まで待つ。書き込みの API は、書き込みの期限までの残りの時間との短い方にする。終了しなければ `SourceLoadingError` にし、読み込みは止めずに続ける。読み込みの最中にほかの行の配信元を待つ処理も、同じ上限まで待つ
+    decided_by: NFR-1#requirements[ワークツリーの読み込みを待つ上限]
+  - item: git の待ちの上限
+    constraint: git の 1 回の呼び出しは端末の設定の `timeouts.git_sec`、リビジョンの書き出しと取り出しの `git archive` は `timeouts.git_archive_sec` で止める。応答の上限を持つ要求（文書の MCP・書き込みの API）の処理の中では、応答の上限までの残りの時間との短い方で止める。裏の処理と配信元の読み込みには、待っている要求の応答の上限を適用しない
+    notes: 要求が時間切れになっても、続く要求が同じ読み込みの結果を使用できるようにするため
+  - item: 時間切れの表示
+    constraint: 時間切れのエラーと警告のログに、上限値（秒）と、上限を変更する端末の設定のキーを入れる。応答の上限か書き込みの期限までの残りの時間で止めた場合は、残りの秒数と、止める原因になった上限か期限のキーを入れる
 refs:
   - to: SC-4
     item: scenarios[正常シナリオ]

@@ -822,7 +822,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 3 回の呼び出しがどれも `isError` でなく、端末の設定の `worktree_load_wait_sec`（既定）の内に返却される
+      - 3 回の呼び出しがどれも `isError` でなく、端末の設定の `timeouts.source_load_sec`（既定）の内に返却される
       - サーバーのログの `文書を読み込んだ` の行のうち、`place` が `worktree` で `path` がワークツリー y のパスのものが、3 回の呼び出しの後も 1 行だけ
       - 3 回目の文書 1 が、ワークツリー y の `name` を返却する
       - ワークツリー y の文書 2 のファイルを書き換えた後の呼び出しは、書き換えた文書 2 を返却する
@@ -831,7 +831,7 @@ flows:
     summary: ワークツリーの読み込みが待ちの上限までに終了しなければ、読み込みを続けたまま読み込み中である旨を返却する
     setup:
       - name: Mock
-        description: project-index を起動する環境の `PATH` の先頭に、作業場所がワークツリー y の中のときだけ 3 秒待ってから本物の `git` を実行する `git` のスクリプトを配置する。端末の設定の `worktree_load_wait_sec` を 1 にする
+        description: project-index を起動する環境の `PATH` の先頭に、作業場所がワークツリー y の中のときだけ 3 秒待ってから本物の `git` を実行する `git` のスクリプトを配置する。端末の設定の `timeouts.source_load_sec` を 1 にする
       - name: ワークツリー
         description: 正常系（作った直後のワークツリー）と同じワークツリー y
       - name: 入力
@@ -847,8 +847,8 @@ flows:
 
         C->>T: worktree: y
         T->>WT: 読み込みを始める
-        T->>T: worktree_load_wait_sec までに読み込みが終了しない
-        T-->>C: isError（読み込み中。時間を空けて同じ呼び出しを送信すること）
+        T->>T: timeouts.source_load_sec までに読み込みが終了しない
+        T-->>C: isError（読み込み中・上限値・設定のキー。時間を空けて同じ呼び出しを送信すること）
         T->>WT: 読み込みを続ける
         C->>T: 同じ呼び出し
         T-->>C: ワークツリーの文書 1
@@ -856,7 +856,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - '1 回目が、送信してから 3 秒の内に `isError: true` で、`WorktreeLoadingError`、ワークツリー y のパス、読み込み中であることと、時間を空けて同じ呼び出しを送信する次の手を返却する'
+      - '1 回目が、送信してから 3 秒の内に `isError: true` で、`WorktreeLoadingError`、ワークツリー y のパス、読み込み中であることと、上限値（1 秒）・設定のキー `timeouts.source_load_sec` と、時間を空けて同じ呼び出しを送信する次の手を返却する'
       - 読み込み中の応答は、クローン本体の文書 1 を返却しない
       - 読み込み中の応答の後、同じ呼び出しが 30 秒の内にワークツリー y の文書 1 を返却する
       - サーバーのログの `文書を読み込んだ` の行のうち、`place` が `worktree` で `path` がワークツリー y のパスのものが 1 行だけ（読み込み中の呼び出しごとに読み込みを始め直していない）
@@ -1967,6 +1967,37 @@ flows:
       - 再び起動した後の呼び出しが、1 回目と同じ内容と並び順を返却する
       - 再び起動した後の、`path` が x のパスの `文書を読み込んだ` のログの `parsed` が 0
     test: test_normal_when_parse_result_save_deferred
+  - name: 異常系（配信元の読み込み中・SourceLoadingError）
+    summary: 要求が指す配信元の行の読み込みが待ちの上限までに終了しなければ、読み込みを続けたまま読み込み中である旨を返却する
+    setup:
+      - name: Mock
+        description: sample の行の読み込みを、テストが合図を出すまで止まるものに差し替える。端末の設定の `timeouts.source_load_sec` を 1 にする
+      - name: 入力
+        description: '`source` に sample、`view: summary`。1 回目の応答の後に合図を出し、行の読み込みの終了を `status` で確認してから同じ呼び出しを送信する'
+    flow: |-
+      <!-- map: {"title": "異常系（配信元の読み込み中・SourceLoadingError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as search_docs
+        participant L as 配信元の行の読み込み
+
+        L->>L: sample を読み込み始める
+        C->>T: source: sample
+        T->>T: timeouts.source_load_sec までに読み込みが終了しない
+        T-->>C: isError（読み込み中・上限値・設定のキー。時間を空けて同じ呼び出しを送信すること）
+        L->>L: 読み込みを続けて終える
+        C->>T: 同じ呼び出し
+        T-->>C: sample の文書
+      ```
+
+      <!-- /map -->
+    expected:
+      - '1 回目が、送信してから 3 秒の内に `isError: true` で、`SourceLoadingError`、読み込み中の配信元の ID `sample`、上限値（1 秒）・設定のキー `timeouts.source_load_sec` と、時間を空けて同じ呼び出しを送信する次の手を返却する'
+      - 合図の後の同じ呼び出しが sample の文書を返却する
+      - sample の行の読み込みは 1 回のみ（待ちの上限を過ぎても読み込みを始め直さない）
+    test: test_error_when_source_loading
 lead: '条件に該当する文書の取得・一覧・件数・集計を返却する `search_docs` の入出力を定め、`search_docs` を修正するときに参照する。'
 tags:
   - name: topic:クエリ
@@ -2410,14 +2441,17 @@ exceptions:
   - name: RefNotFoundError
     condition: '`ref` を commit に解決できない'
   - name: WorktreeLoadingError
-    condition: '`worktree` か `cwd` が指すワークツリーの読み込みが、端末の設定の `worktree_load_wait_sec` までに終了しなかった'
-    notes: ワークツリーのパスと、時間を空けて同じ呼び出しを送信することを添える。読み込みは止めずに続ける。導入・更新の直後など、解析結果がまだ保存されていない場合に発生しやすい
+    condition: '`worktree` か `cwd` が指すワークツリーの読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった'
+    notes: ワークツリーのパスと、上限値・設定のキー `timeouts.source_load_sec` と、時間を空けて同じ呼び出しを送信することを添える。読み込みは止めずに続ける。導入・更新の直後など、解析結果がまだ保存されていない場合に発生しやすい
   - name: UnexpectedError
     condition: '`ProjectIndexError` でない例外（`GitError` など）で処理を終了できなかった'
     notes: 例外の型と内容を返却する。サーバーのログには例外のトレースバックを残す
   - name: ValidationFailedError
     condition: '`worktree` か `cwd` が指すワークツリーの配信元の設定が検証に通らない'
     notes: 違反ごとのパス・決まりを添える。クローン本体の設定で集め直さない（書き込みと同じ扱い）
+  - name: SourceLoadingError
+    condition: 要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった
+    notes: 読み込み中の配信元の ID と、上限値・設定のキーと、時間を空けて同じ呼び出しを送信することを添える。読み込みは止めずに続ける
 constraints:
   - item: 件数
     constraint: '`limit` は最大 100'
@@ -2467,7 +2501,7 @@ constraints:
     constraint: ワークツリーの設定・ファイルの一覧・本文のパス・スキーマの参照の解決をワークツリーごとに保持し、同じワークツリーを指す 2 回目以降の呼び出しで再度読み込まない。ワークツリーのファイルが変わったら、次の呼び出しで変わった分だけを再度読み込む。読み込みを終えたら、[起動](id:IF-15) の制約「読み込みの記録」のログを出す
     notes: ファイルが変わったかの確認の方法はモジュール構成で決める
   - item: ワークツリーの読み込みの待ち
-    constraint: ワークツリーの読み込みを、要求を受けてから端末の設定の `worktree_load_wait_sec`（既定は [非機能要件](id:NFR-1) のワークツリーの読み込みを待つ上限）まで待つ。終了しなければ `WorktreeLoadingError` を返却し、読み込みは止めずに続ける。読み込み中のワークツリーを指す後続の呼び出しは、同じ読み込みの終了を待つ
+    constraint: 要求が指す配信元の行の読み込みと、続くワークツリーの読み込みを、要求を受けてから合計で端末の設定の `timeouts.source_load_sec`（既定は [非機能要件](id:NFR-1) のワークツリーの読み込みを待つ上限）まで待つ。終了しなければ、行の読み込みでは `SourceLoadingError`、ワークツリーの読み込みでは `WorktreeLoadingError` を返却し、読み込みは止めずに続ける。読み込み中のワークツリーを指す後続の呼び出しは、同じ読み込みの終了を待つ
     notes: クローン本体の文書をワークツリーの文書の代わりに返却しない
   - item: 想定外の例外
     constraint: '`ProjectIndexError` でない例外は、`UnexpectedError: {例外の型}: {内容}` を本文にした `isError: true` の応答にする。`Error executing tool` だけの応答にしない'

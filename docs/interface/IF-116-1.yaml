@@ -36,11 +36,11 @@ constraints:
     constraint: 並列にせず、1 回の pytest で回す
     notes: 'テスト実行方法の結合テスト（バック）の層は `parallel: false`'
   - item: 無出力の時間
-    constraint: step「層の全件を回す」で、`test.log` の大きさが変わらない時間が上限を超えたら pytest を止めて失敗で終える。上限は `unit` は 20 秒、`integration` は 203 秒
-    notes: 手元で測った出力の間隔の最長（`unit` 2.0 秒・`integration` 20.3 秒）の 10 倍
+    constraint: step「層の全件を回す」で、`test.log` の大きさが変わらない時間が上限を超えたら pytest を止めて失敗で終える。上限は `unit` は 30 秒、`integration` は 300 秒
+    notes: 手元で測った出力の間隔の最長（`unit` 2.0 秒・`integration` 20.3 秒）の 10 倍を、区切りのよい値に切り上げた値
   - item: タイムアウト
-    constraint: ジョブの `timeout-minutes` を、`unit` は 5 分、`integration` は 29 分にする
-    notes: 無出力の時間の外側の止め役。手元の全件実行の実測（`unit` 29 秒・`integration` 169 秒）の 10 倍を分に切り上げた値で、GitHub Actions の 1 ジョブの上限（360 分）より短い
+    constraint: ジョブの `timeout-minutes` を、`unit` は 10 分、`integration` は 30 分にする
+    notes: 無出力の時間の外側の止め役。手元の全件実行の実測（`unit` 29 秒・`integration` 169 秒）の 10 倍と 10 分の長い方を、区切りのよい値に切り上げた値で、GitHub Actions の 1 ジョブの上限（360 分）より短い
 overall_flow: |-
   <!-- map -->
 
@@ -174,7 +174,7 @@ flows:
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
         description: '`tests/unit/` の中身を、何も出力せずに 60 秒待つテスト 1 件だけに差し替えたブランチ'
-        notes: '`layer: unit`（上限 20 秒）'
+        notes: '`layer: unit`（上限 30 秒）'
     flow: |-
       <!-- map -->
 
@@ -241,7 +241,7 @@ notes:
     | ログを成果物に上げる | `if: always()` で `actions/upload-artifact` により `test.log` を成果物 `test-log` に上げる |
   タイムアウトの決め方: |-
     判定フローチャート『タイムアウトの決め方』では、自分の処理の完了を待つだけで進み具合の出力（pytest の `-v` のテスト 1 件ごとの行）があるため、無出力の時間で止まったことを検知する（制約の「無出力の時間」）。
-    ジョブの `timeout-minutes` は、無出力の時間の外側の止め役として、実測の 10 倍で決める。
+    ジョブの `timeout-minutes` は、無出力の時間の外側の止め役として、実測の 10 倍と 10 分の長い方で決める。
 
     | 実測 | 値 |
     | --- | --- |

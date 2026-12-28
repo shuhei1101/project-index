@@ -885,6 +885,9 @@ exceptions:
   - name: KindNotServedError
     condition: '`kind` が行に閉じる違反で除外した行の種類を指した'
     notes: 除外した行の違反したキーのパスと理由を返却する。種類を持たないときの `UnknownKindError` と分ける
+  - name: SourceLoadingError
+    condition: 要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった
+    notes: 添える内容は [文書の検索](id:IF-2) と同じ
 constraints:
   - item: 注釈
     constraint: '`readOnlyHint: true`'

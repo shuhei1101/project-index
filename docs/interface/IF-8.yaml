@@ -443,7 +443,7 @@ constraints:
   - item: 実行中の要求
     constraint: 文書の MCP・読み取り API・書き込みの後の通知の判定の要求を、要求を受けてから応答するまで並べる。管理の MCP の要求は含めない
   - item: 一時的な失敗の理由
-    constraint: 一時的な失敗の `sources[].errors[]` と `sources[].excluded_rows[].errors[]` の理由は、`一時的な理由で読み込みに失敗しました（{失敗の内容}）。自動で再試行します` にする。失敗の内容には、時間切れになった git の引数と上限の秒数を入れる。配信元に及ぶ失敗のキーのパスは `sources[{番号}]`、行のみに及ぶ失敗は `documents[{番号}].schema` にする
+    constraint: 一時的な失敗の `sources[].errors[]` と `sources[].excluded_rows[].errors[]` の理由は、`一時的な理由で読み込みに失敗しました（{失敗の内容}）。自動で再試行します` にする。失敗の内容には、時間切れになった git の引数と、上限の秒数と設定のキーを入れる。配信元に及ぶ失敗のキーのパスは `sources[{番号}]`、行のみに及ぶ失敗は `documents[{番号}].schema` にする
     notes: '`status` の値は増やさない。`not_served` を参照する dev-docs の画面のサーバーなどは、理由の文面で再試行中であることを確認できる。文書の MCP・読み取り API が返却する `SourceNotServedError` と除外した行の理由も同じ文面になる'
 test_file: tests/integration/server/test_get_status.py
 visibility: internal

@@ -824,7 +824,7 @@ flows:
       <!-- /map -->
     expected:
       - '`violations` が 1 件で、sample の呼び出しの時間切れではパスが `config[0]`、shared の呼び出しの時間切れではパスが `documents[1].schema` になる'
-      - 理由に、時間切れになった git の引数と上限の秒数があり、末尾が `もう一度検査してください` になる
+      - 理由に、時間切れになった git の引数と、上限の秒数と設定のキーがあり、末尾が `もう一度検査してください` になる
       - Git の作業ツリーでないことや、参照先のリビジョン・ファイルが無いことの違反と、`script_errors` が無い
       - 配信中の sample の `status` が検査の前と変わらず、`retry_reason` のキーを持たない
     test: test_normal_when_git_times_out
@@ -986,7 +986,7 @@ constraints:
   - item: 件数の内訳
     constraint: 先頭 50 件まで返し、件数は全件を数える
   - item: タイムアウト
-    constraint: スクリプトの確かめは `script_timeout_sec` で打ち切り、`script_errors` に入れる
+    constraint: スクリプトの確かめは `timeouts.script_sec` で打ち切り、`script_errors` に入れる
   - item: 除外の条件
     constraint: バイナリ・空のファイル・`*.local.*` の名前のファイルを `unindexed_files` に数えない。起動時の警告・状態の取得・`project-index files` も同じ判定を使う
     notes: 見分け方はモジュール構成『文書のストア / indexable.py』の `is_excluded_file`。配信元固有の除外は `documents[].exclude[]`
