@@ -21,10 +21,12 @@ from project_index.features.write.types import (
     DeleteRequest,
     WriteRequest,
 )
-from project_index.server.mcp.docs_tools import DOCS_TOOLS, TOOL_RESPONSE_LIMIT_SEC
+from project_index.server.mcp.docs_tools import DOCS_TOOLS
 from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID
+from project_index.shared.deadline import request_limits, source_load_deadline
 from project_index.shared.errors import ProjectIndexError, WorktreeLoadingError
 from project_index.shared.narrowing import is_list
+from project_index.shared.timeouts import limit_text
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -44,7 +46,6 @@ INSTRUCTIONS_MAX_CHARS = 4096
 __all__ = [
     "DOCS_MCP_NAME",
     "INSTRUCTIONS_MAX_CHARS",
-    "TOOL_RESPONSE_LIMIT_SEC",
     "DocsMCPServer",
     "build_docs_mcp",
 ]
@@ -122,7 +123,9 @@ async def _load_worktree_recorded(
 ) -> object:
     """ワークツリーの読み込みを、呼び出し元と別の要求の記録の範囲で動かす（時間切れの後も 1 行残す）。"""
     # 呼び出し元が待つのをやめた後も要求の応答中として数え、要求が待っていない行の読み込みを休ませる
+    # 結果をほかの要求も使用するため、呼び出した要求の応答の上限で止めない
     with (
+        request_limits(None),
         handlers.slots.request("worktree_load", sources=[source_id]),
         handlers.gate.foreground(),
     ):
@@ -160,21 +163,25 @@ async def _ensure_worktree(
                 del loads[root]
 
         task.add_done_callback(forget)
-    wait_sec = handlers.terminal.worktree_load_wait_sec
+    # 配信元の行の読み込みと同じ期限で待ち、2 つの待ちの合計を上限に収める
+    deadline = source_load_deadline()
     try:
-        async with asyncio.timeout(wait_sec):
+        async with asyncio.timeout(deadline.remaining()):
             await asyncio.shield(task)
     except TimeoutError:
         # 読み込みは止めずに続け、次の要求で同じ読み込みの終わりを待つ
+        limit = limit_text(deadline.limit_sec, deadline.key)
         logger.info(
-            "ワークツリーを読み込み中のため待たずに返した（%s・%s・%s 秒）",
+            "ワークツリーを読み込み中のため待たずに返した（%s・%s・%s）",
             target.source.id,
             root,
-            wait_sec,
+            limit,
         )
         raise WorktreeLoadingError(
-            message=f"{root} を読み込み中です",
+            message=f"{root} を読み込み中です（上限 {limit}）",
             worktree=str(root),
+            limit_sec=deadline.limit_sec,
+            limit_key=deadline.key,
             next_steps=["時間を空けて同じ呼び出しを再実行してください"],
         ) from None
 

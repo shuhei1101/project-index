@@ -39,6 +39,7 @@ from project_index.features.search.search_exclude import exclusion_flags
 from project_index.features.settings.types import SettingsSourcesResponse
 from project_index.server.deps import HandlersDep
 from project_index.server.error_handlers import PROBLEM_RESPONSES, problem_of
+from project_index.shared.deadline import RequestLimits, request_limits, start_deadline
 from project_index.shared.errors import (
     DecisionNotFoundError,
     DocumentNotFoundError,
@@ -84,13 +85,18 @@ def _not_found_fields(
     return None
 
 
+def _load_limits() -> RequestLimits:
+    """配信元の読み込みの待ちだけを持つ、要求の待ちの上限を作る。"""
+    return RequestLimits(source_load=start_deadline("source_load_sec"))
+
+
 async def _run[T](
     handlers: Handlers, source: str, value: str, work: Callable[[], T]
 ) -> T | Response:
     """配信元の読み込みを待って処理を実行スロットで呼び、見つからなかったものを 404 にする。"""
     # 要求 1 回を要求の記録の範囲にする（ルートの名前はサービスの関数の名前から取る）
     route_name = getattr(getattr(work, "func", work), "__name__", "read").lstrip("_")
-    with handlers.slots.request(route_name, sources=[source]):
+    with request_limits(_load_limits()), handlers.slots.request(route_name, sources=[source]):
         # 読み込みを待つ間も要求の応答中として数え、要求が待っていない行の読み込みを休ませる
         with handlers.gate.foreground():
             await handlers.registry.wait_for(ids=[source])
@@ -193,7 +199,8 @@ def build_read_router() -> APIRouter:
     ) -> SettingsSourcesResponse:
         if include_loading:
             return SettingsSourcesResponse.from_statuses(handlers.registry.statuses_with_loading())
-        await handlers.registry.wait_loaded()
+        with request_limits(_load_limits()):
+            await handlers.registry.wait_loaded()
         return SettingsSourcesResponse.from_statuses(handlers.registry.statuses())
 
     @router.get(

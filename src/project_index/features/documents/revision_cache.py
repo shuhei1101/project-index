@@ -16,13 +16,14 @@ from project_index.features.documents.indexable import is_walked
 from project_index.features.documents.loader import collect_files
 from project_index.features.documents.parse_build import with_dates
 from project_index.features.documents.parse_database import WaitBudget
-from project_index.features.documents.parse_reader import LOAD_WAIT_SEC, ReadItem
+from project_index.features.documents.parse_reader import ReadItem
 from project_index.features.documents.parsed import ParsedFile
 from project_index.features.documents.types import Document, LoadProblem
 from project_index.features.history.blob import BlobReader
 from project_index.features.history.types import SYMLINK_MODE
 from project_index.integrations.git import run_git
 from project_index.shared.lru import LruDict
+from project_index.shared.timeouts import current_timeouts
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -144,7 +145,7 @@ class RevisionCache:
             [ReadItem(path, table, hashed) for path in pending],
             contents,
             source_id=source.id,
-            wait=WaitBudget(LOAD_WAIT_SEC),
+            wait=WaitBudget(current_timeouts().parse_store_load_sec),
         )
         for (path, key), file in zip(pending.items(), files_read, strict=True):
             found[path] = self._hold(key, _to_cached(path, file, contents, dates))

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from importlib import resources
 from typing import TYPE_CHECKING, cast
 
@@ -18,6 +19,7 @@ from project_index.shared.narrowing import is_dict, is_list
 from project_index.shared.paths import normalize_path
 from project_index.shared.schema_check import schema_violations
 from project_index.shared.settings import SettingsEnvInvalidError, load_settings
+from project_index.shared.timeouts import Timeouts
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
@@ -26,10 +28,18 @@ if TYPE_CHECKING:
 
     from project_index.shared.json_types import YamlObject
     from project_index.shared.settings import Settings
+    from project_index.shared.timeouts import TimeoutName
 
 SETTINGS_SCHEMA = "schemas/settings.schema.yaml"
-SETTINGS_VERSION = "1"
+SETTINGS_VERSION = "2"
 UNKNOWN_KEY_REASON = "project-index が知らないキーです。値は使用せず、ファイルに残します"
+
+# 応答の上限を、書き込みの期限と読み込みの待ちの何倍以上にするか
+_RESPONSE_FACTOR = 1.5
+# 読み込みの待ちの後に、書き込みの期限までに残す秒数
+_SOURCE_LOAD_MARGIN_SEC = 10
+# 書き込みの API の書き込みの期限の後に、生成・コミット・プッシュ・照合と応答の組み立てに残す秒数
+_WRITE_API_MARGIN_SEC = 16
 
 logger = get_logger(__name__)
 
@@ -50,6 +60,10 @@ def validate_terminal_config(value: object) -> list[Violation]:
     if is_list(sources):
         violations.extend(_duplicate_ids(sources))
         violations.extend(_empty_globs(sources))
+    # スキーマの違反がある上限は、組み合わせを確認しない
+    timeouts = value.get("timeouts", {})
+    if not any(item.path.split(".")[0] == "timeouts" for item in violations):
+        violations.extend(_timeout_violations(Timeouts.model_validate(timeouts)))
     # 参照できるバージョンより新しい設定
     version = value.get("version")
     if isinstance(version, str) and version.isdigit() and int(version) > int(SETTINGS_VERSION):
@@ -97,6 +111,33 @@ def _empty_globs(sources: list[object]) -> list[Violation]:
                 if glob == ""
             )
     return violations
+
+
+def _timeout_violations(timeouts: Timeouts) -> list[Violation]:
+    """ほかのキーを使用した範囲を満たさない待ちの上限の違反を集める。"""
+    docs_max = timeouts.docs_mcp_response_sec / _RESPONSE_FACTOR
+    # 確認するキー → （相手のキー, 相手の値から求めた最大）
+    limits: dict[TimeoutName, tuple[TimeoutName, float]] = {
+        "docs_mcp_write_deadline_sec": ("docs_mcp_response_sec", docs_max),
+        "source_load_sec": ("docs_mcp_response_sec", docs_max - _SOURCE_LOAD_MARGIN_SEC),
+        "write_api_write_deadline_sec": (
+            "write_api_response_sec",
+            timeouts.write_api_response_sec - _WRITE_API_MARGIN_SEC,
+        ),
+    }
+    values = timeouts.model_dump()
+    return [
+        Violation(
+            path=f"timeouts.{name}",
+            rule=(
+                f"{values[name]} 秒は、timeouts.{other}（{values[other]} 秒）から求めた上限の "
+                f"{math.floor(maximum)} 秒を超えています"
+            ),
+            fix="どちらかのキーの値を変更してください",
+        )
+        for name, (other, maximum) in limits.items()
+        if values[name] > maximum
+    ]
 
 
 def read_settings_file(path: Path) -> tuple[str, str]:
@@ -177,9 +218,7 @@ def load_terminal_config(
             "snapshot_keep",
             "cache_max_gb",
             "parse_store_max_gb",
-            "script_timeout_sec",
-            "write_deadline_sec",
-            "worktree_load_wait_sec",
+            "timeouts",
             "mdmark_ref",
         )
         if key in data

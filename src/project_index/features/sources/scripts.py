@@ -60,6 +60,7 @@ def run_script_at(
     stdin: str = "",
     args: Sequence[str] = (),
     timeout_sec: float,
+    limit_key: str = "timeouts.script_sec",
     at: tuple[Path, str] | None = None,
     env: Mapping[str, str | None] | None = None,
 ) -> ScriptResult:
@@ -72,6 +73,7 @@ def run_script_at(
             stdin=stdin,
             args=args,
             timeout_sec=timeout_sec,
+            limit_key=limit_key,
             env=env,
             label=run,
         )

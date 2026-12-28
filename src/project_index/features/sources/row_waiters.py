@@ -8,13 +8,17 @@ import threading
 from typing import TYPE_CHECKING
 
 from project_index.features.settings.types import SourceStatus
+from project_index.shared.deadline import source_load_deadline
+from project_index.shared.errors import SourceLoadingError
 from project_index.shared.paths import match_glob, normalize_path
+from project_index.shared.timeouts import limit_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Sequence
 
     from project_index.features.settings.types import SourceEntry
     from project_index.shared.background import BackgroundGate
+    from project_index.shared.deadline import Deadline
 
 # 待っている行が None の待ち手は、全ての行の読み込み（_ready）を待つ
 type _Waiter = tuple[asyncio.AbstractEventLoop, asyncio.Future[None], frozenset[int] | None]
@@ -52,6 +56,7 @@ class RowWaiters:
         """要求が指す配信元の行の読み込みだけを、スレッドを持たずに待つ。"""
         if self._ready.is_set() or (ids is None and cwd is None and not every):
             return
+        deadline = source_load_deadline()
         loop = asyncio.get_running_loop()
         future: asyncio.Future[None] = loop.create_future()
         with self._lock:
@@ -70,11 +75,40 @@ class RowWaiters:
         if self._on_waiting is not None:
             self._on_waiting()
         try:
-            await future
+            async with asyncio.timeout(deadline.remaining()):
+                await future
+        except TimeoutError:
+            # 読み込みは止めずに続け、待っている行の並びからも除外しない
+            self._forget(waiter)
+            raise self._loading_error(pending, deadline) from None
         except asyncio.CancelledError:
-            with self._lock, contextlib.suppress(ValueError):
-                self._waiters.remove(waiter)
+            self._forget(waiter)
             raise
+
+    def _forget(self, waiter: _Waiter) -> None:
+        """待つのをやめた待ち手を除外する。"""
+        with self._lock, contextlib.suppress(ValueError):
+            self._waiters.remove(waiter)
+
+    def _loading_error(self, rows: frozenset[int] | None, deadline: Deadline) -> SourceLoadingError:
+        """読み込みの済んでいない行の ID（`id` が無ければ `config`）を並べたエラーを作る（送らない）。"""
+        with self._lock:
+            indexes = range(len(self._rows)) if rows is None else sorted(rows)
+            sources = [
+                self._rows[index].id or ", ".join(self._rows[index].config)
+                for index in indexes
+                if not self._rows_done[index].is_set()
+            ]
+        return SourceLoadingError(
+            message=(
+                f"配信元 {', '.join(sources)} を読み込み中です"
+                f"（上限 {limit_text(deadline.limit_sec, deadline.key)}）"
+            ),
+            next_steps=["時間を空けて同じ呼び出しを再実行してください"],
+            sources=sources,
+            limit_sec=deadline.limit_sec,
+            limit_key=deadline.key,
+        )
 
     def start(self, rows: Sequence[SourceEntry], *, started: bool) -> None:
         """読み込む行を差し替え、行ごとの読み込みの済みと読み始めたマーカーを作り直す。"""
@@ -142,8 +176,10 @@ class RowWaiters:
                 index for index in self._id_rows(source_id) if not self._rows_done[index].is_set()
             )
             self._request(pending)
+        deadline = source_load_deadline()
         for index in sorted(pending):
-            self._rows_done[index].wait()
+            if not self._rows_done[index].wait(timeout=deadline.remaining()):
+                raise self._loading_error(pending, deadline)
 
     def loading_statuses(self, statuses: list[SourceStatus]) -> list[SourceStatus]:
         """読み込みの済んだ行の状態と、読み込みが終わっていない行の `loading` を `sources[]` の順に返す。"""

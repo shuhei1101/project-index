@@ -21,6 +21,7 @@ from project_index.features.write.types import CommitResult
 from project_index.shared.errors import (
     ProjectIndexError,
 )
+from project_index.shared.timeouts import timeout_limit
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -155,11 +156,14 @@ def finish_commit_documents(
     if pending.conflicted is not None:
         script = None
         if run.source.direct_commit_on_conflict is not None:
+            script_sec, script_key = run.timeout_sec, timeout_limit("script_sec")[1]
+            limit_sec, limit_key = run.limits.respond_by.limited(script_sec, script_key)
             script = run_conflict_script(
                 run.source.direct_commit_on_conflict,
                 cwd=main_clone(run.plan),
                 env=run.conflict_env(pending.kept),
-                timeout_sec=min(run.limits.respond_by.remaining(), run.timeout_sec),
+                timeout_sec=limit_sec,
+                limit_key=limit_key,
             )
         return run.finish_conflict(pending.kept, pending.conflicted, script)
     # プッシュした: 配信元の設定を書き換えたときは、排他を放した後に配信元を再読み込みする

@@ -11,7 +11,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from project_index.shared.errors import WriteDeadlineExceededError
 from project_index.shared.runtime import current_record
 
 if TYPE_CHECKING:
@@ -24,27 +23,11 @@ SOURCE_NEXT_STEP = "同じ配信元への書き込みが終わってから再実
 REPOSITORY_NEXT_STEP = "同じリポジトリへの直コミットが終わってから再実行してください"
 
 
-def _deadline_exceeded(waited: float, next_step: str) -> WriteDeadlineExceededError:
-    """排他を待ち時間の上限までに握れなかったときの期限の超過を作る。"""
-    rounded = round(waited, 1)
-    return WriteDeadlineExceededError(
-        message=(
-            f"書き込みの期限（残り {rounded:g} 秒）を超えたため、"
-            f"ファイルを書き換えずに止めました（経過 {rounded:g} 秒）"
-        ),
-        deadline_sec=rounded,
-        elapsed_sec=rounded,
-        next_steps=[next_step],
-    )
-
-
 @contextmanager
-def _hold_lock(lock: threading.Lock, timeout: float | None, next_step: str) -> Generator[None]:
-    """上限まで待って握り、抜けるときに放す。"""
-    # 上限が無ければ待ち続け、あれば上限までに握れなければ期限の超過にする
-    acquired = lock.acquire() if timeout is None else lock.acquire(timeout=max(0.0, timeout))
-    if not acquired:
-        raise _deadline_exceeded(timeout or 0, next_step)
+def _hold_lock(lock: threading.Lock, deadline: Deadline, next_step: str) -> Generator[None]:
+    """書き込みの期限までの残りの時間だけ待って握り、抜けるときに放す。"""
+    if not lock.acquire(timeout=deadline.remaining()):
+        raise deadline.exceeded(next_step)
     try:
         yield
     finally:
@@ -58,11 +41,11 @@ class SourceLocks:
         self._locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
 
-    def hold(self, source_id: str, *, timeout: float | None = None) -> AbstractContextManager[None]:
-        """配信元の排他を、待ち時間の上限つきで握るコンテキストマネージャを返す。"""
+    def hold(self, source_id: str, deadline: Deadline) -> AbstractContextManager[None]:
+        """配信元の排他を、期限までの残りの時間だけ待って握るコンテキストマネージャを返す。"""
         with self._guard:
             lock = self._locks.setdefault(source_id, threading.Lock())
-        return _hold_lock(lock, timeout, SOURCE_NEXT_STEP)
+        return _hold_lock(lock, deadline, SOURCE_NEXT_STEP)
 
 
 class RepositoryLocks:
@@ -72,11 +55,11 @@ class RepositoryLocks:
         self._locks: dict[Path, threading.Lock] = {}
         self._guard = threading.Lock()
 
-    def hold(self, repo: Path, *, timeout: float | None = None) -> AbstractContextManager[None]:
-        """リポジトリの排他を、待ち時間の上限つきで握るコンテキストマネージャを返す。"""
+    def hold(self, repo: Path, deadline: Deadline) -> AbstractContextManager[None]:
+        """リポジトリの排他を、期限までの残りの時間だけ待って握るコンテキストマネージャを返す。"""
         with self._guard:
             lock = self._locks.setdefault(repo, threading.Lock())
-        return _hold_lock(lock, timeout, REPOSITORY_NEXT_STEP)
+        return _hold_lock(lock, deadline, REPOSITORY_NEXT_STEP)
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,16 +91,15 @@ class WriteGates:
         gates.append(self._sources.setdefault(keys.source_id, asyncio.Lock()))
         held: list[asyncio.Lock] = []
         waited_from = time.monotonic()
-        remaining = deadline.remaining()
         try:
             try:
-                async with asyncio.timeout(remaining):
+                async with asyncio.timeout(deadline.remaining()):
                     for gate in gates:
                         await gate.acquire()
                         held.append(gate)
             except TimeoutError:
                 # 期限までに握れない: 書き込みの期限の超過にする（握った分は finally で放す）
-                raise _deadline_exceeded(remaining, SOURCE_NEXT_STEP) from None
+                raise deadline.exceeded(SOURCE_NEXT_STEP) from None
             record = current_record()
             if record is not None:
                 record.add_lock_wait(time.monotonic() - waited_from)

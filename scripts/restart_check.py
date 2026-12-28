@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 # 確認する索引のサーバーの管理の MCP
 ADMIN_MCP = f"http://127.0.0.1:{os.environ.get('PROJECT_INDEX_PORT', '8786')}/_admin/mcp/"
 # `status` の 1 回の応答を待つ秒数の上限
-STATUS_TIMEOUT_SEC = 40
+STATUS_TIMEOUT_SEC = 60
 # `verify` が合格を待つ秒数の上限
 WAIT_SEC = 200
 # `verify` が状態を取得する間隔の秒数

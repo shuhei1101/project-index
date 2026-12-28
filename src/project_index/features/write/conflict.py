@@ -51,7 +51,7 @@ CONFLICT_ERRORS = (
 )
 
 
-def verify_base_commit(base_commit: str, *, plan: CommitPlan, timeout: float) -> str:
+def verify_base_commit(base_commit: str, *, plan: CommitPlan, deadline: Deadline) -> str:
     """`baseCommit` がクローンにあり、コミットするブランチの祖先であることを確認して 40 桁の SHA を返す。"""
     # クローンにコミットがあるか
     try:
@@ -59,7 +59,8 @@ def verify_base_commit(base_commit: str, *, plan: CommitPlan, timeout: float) ->
             run_git(
                 ["rev-parse", "--verify", "--quiet", f"{base_commit}^{{commit}}"],
                 cwd=plan.worktree,
-                timeout=timeout,
+                timeout=deadline.remaining(),
+                limit_key=deadline.key,
             )
         ).strip()
     except GitError as error:
@@ -74,7 +75,8 @@ def verify_base_commit(base_commit: str, *, plan: CommitPlan, timeout: float) ->
         run_git(
             ["merge-base", "--is-ancestor", sha, f"{REMOTE}/{plan.branch}"],
             cwd=plan.worktree,
-            timeout=timeout,
+            timeout=deadline.remaining(),
+            limit_key=deadline.key,
         )
     except GitError as error:
         if error.returncode != 1:
@@ -102,7 +104,7 @@ def keep_in_branch(
     state_dir: Path,
     commit: bool,
     now: datetime,
-    timeout: float,
+    deadline: Deadline,
     respond_by: Deadline,
 ) -> tuple[str, str] | None:
     """編集を始めたときのコミットの一時のワークツリーで書き込みを当ててコミットし、そのコミットにブランチを作る。"""
@@ -113,7 +115,8 @@ def keep_in_branch(
         run_git(
             ["worktree", "add", "--detach", str(folder), base_sha],
             cwd=plan.worktree,
-            timeout=timeout,
+            timeout=deadline.remaining(),
+            limit_key=deadline.key,
         )
         # ワークツリーの中の配信元のフォルダを、一時のワークツリーに重ねる
         source_folder = folder / plan.base.relative_to(plan.worktree)
@@ -122,13 +125,30 @@ def keep_in_branch(
         if not commit:
             return None
         # 作ったばかりの一時のワークツリーの変更は、書き込みと削除と生成物だけなので全てをコミットする
-        run_git(["add", "-A"], cwd=folder, timeout=_commit_timeout(respond_by))
-        run_git(["commit", "-m", plan.message], cwd=folder, timeout=_commit_timeout(respond_by))
+        run_git(
+            ["add", "-A"], cwd=folder, timeout=_commit_timeout(respond_by), limit_key=respond_by.key
+        )
+        run_git(
+            ["commit", "-m", plan.message],
+            cwd=folder,
+            timeout=_commit_timeout(respond_by),
+            limit_key=respond_by.key,
+        )
         sha = str(
-            run_git(["rev-parse", "HEAD"], cwd=folder, timeout=_commit_timeout(respond_by))
+            run_git(
+                ["rev-parse", "HEAD"],
+                cwd=folder,
+                timeout=_commit_timeout(respond_by),
+                limit_key=respond_by.key,
+            )
         ).strip()
         branch = conflict_branch_name(sha, now=now)
-        run_git(["branch", branch, sha], cwd=plan.worktree, timeout=_commit_timeout(respond_by))
+        run_git(
+            ["branch", branch, sha],
+            cwd=plan.worktree,
+            timeout=_commit_timeout(respond_by),
+            limit_key=respond_by.key,
+        )
         return branch, sha
     finally:
         _remove_worktree(plan, folder, respond_by)
@@ -146,15 +166,26 @@ def _remove_worktree(plan: CommitPlan, folder: Path, respond_by: Deadline) -> No
             ["worktree", "remove", "--force", str(folder)],
             cwd=plan.worktree,
             timeout=_commit_timeout(respond_by),
+            limit_key=respond_by.key,
         )
     except GitError as error:
         logger.warning("一時のワークツリーを削除できなかった（%s・%s）", folder, error)
         shutil.rmtree(folder, ignore_errors=True)
-        run_git(["worktree", "prune"], cwd=plan.worktree, timeout=_commit_timeout(respond_by))
+        run_git(
+            ["worktree", "prune"],
+            cwd=plan.worktree,
+            timeout=_commit_timeout(respond_by),
+            limit_key=respond_by.key,
+        )
 
 
 def run_conflict_script(
-    script: OnConflictScript, *, cwd: Path, env: Mapping[str, str], timeout_sec: float
+    script: OnConflictScript,
+    *,
+    cwd: Path,
+    env: Mapping[str, str],
+    timeout_sec: float,
+    limit_key: str,
 ) -> ScriptRunResult:
     """端末の設定の衝突したときのスクリプトを実行し、終了コードと出力の末尾を返す。"""
     # 応答の上限までに時間が残っていない: 実行しない
@@ -167,6 +198,7 @@ def run_conflict_script(
             cwd=cwd,
             env={**env, SCRIPT_TIMEOUT_ENV: str(timeout_sec)},
             timeout_sec=timeout_sec,
+            limit_key=limit_key,
         )
     except ScriptFailedError as error:
         # 終了コードが 0 以外: ブランチは残したまま、終了コードと出力を返す

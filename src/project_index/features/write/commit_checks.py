@@ -15,6 +15,7 @@ from project_index.features.write.secrets import secret_findings
 from project_index.shared.child_process import ScriptError, run_script
 from project_index.shared.commit_errors import DirectCommitGeneratorError
 from project_index.shared.errors import Violation
+from project_index.shared.timeouts import timeout_limit
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -168,10 +169,13 @@ def run_commit_generators(
                 continue
             done.add(generator_id)
             # プッシュと戻しの時間を残した、生成に使える時間
-            limit = min(
-                timeout_sec,
-                limits.respond_by.remaining() - DIRECT_COMMIT_PUSH_SEC - DIRECT_COMMIT_MARGIN_SEC,
+            limit, key = timeout_sec, timeout_limit("script_sec")[1]
+            available = (
+                limits.respond_by.remaining() - DIRECT_COMMIT_PUSH_SEC - DIRECT_COMMIT_MARGIN_SEC
             )
+            # 応答の上限までの時間のほうが短い: 時間切れの原因を応答の上限にする
+            if available < limit:
+                limit, key = available, limits.respond_by.key
             if limit <= 0:
                 raise DirectCommitGeneratorError(
                     message=f"書き込み後の生成 {generator_id} を動かす時間が残っていません",
@@ -195,6 +199,7 @@ def run_commit_generators(
                     cwd=target.config_base,
                     args=[str(path) for path in paths],
                     timeout_sec=limit,
+                    limit_key=key,
                 )
             except ScriptError as error:
                 raise DirectCommitGeneratorError(

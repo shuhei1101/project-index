@@ -37,8 +37,6 @@ logger = logging.getLogger(__name__)
 
 # 保存先からの取得と保存をまとめるファイルの数
 READ_BATCH = 200
-# 読み込みと登録が、保存先のロックを待つ秒数の合計
-LOAD_WAIT_SEC = 0.5
 
 # 値か本文の取得元。大きいほうを文書の取得元に数える
 _STORED = 1

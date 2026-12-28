@@ -53,7 +53,7 @@ def _convert_once(handlers: Handlers, target: Target, documents: list[Document])
     """配信中の変換のキャッシュを汚さないよう、使い捨てのフォルダをキャッシュのフォルダにして変換する。"""
     with tempfile.TemporaryDirectory() as directory:
         converter = ConvertService(
-            Path(directory), handlers.store, handlers.terminal.script_timeout_sec
+            Path(directory), handlers.store, handlers.terminal.timeouts.script_sec
         )
         converted = [converter.convert(target, document) for document in documents]
     for item in converted:

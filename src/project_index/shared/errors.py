@@ -317,6 +317,7 @@ class WriteDeadlineExceededError(ProjectIndexError):
     status: ClassVar[int] = 504
     deadline_sec: float = 0
     elapsed_sec: float = 0
+    limit_key: str = ""
 
 
 @dataclass(kw_only=True)
@@ -325,6 +326,18 @@ class WorktreeLoadingError(ProjectIndexError):
 
     status: ClassVar[int] = 503
     worktree: str = ""
+    limit_sec: float = 0
+    limit_key: str = ""
+
+
+@dataclass(kw_only=True)
+class SourceLoadingError(ProjectIndexError):
+    """配信元の読み込み中（読み込みは続けている）。"""
+
+    status: ClassVar[int] = 503
+    sources: list[str] = field(default_factory=list[str])
+    limit_sec: float = 0
+    limit_key: str = ""
 
 
 @dataclass(kw_only=True)
@@ -335,3 +348,4 @@ class RevisionExportTimeoutError(ProjectIndexError):
     operation: str = "revision_export"
     commit: str = ""
     limit_sec: float = 0
+    limit_key: str = ""

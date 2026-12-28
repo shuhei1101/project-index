@@ -52,7 +52,12 @@ from project_index.server.mcp.result import (
     tool_prompt_id,
     tool_unexpected_error,
 )
-from project_index.shared.deadline import CallLimits, Deadline
+from project_index.shared.deadline import (
+    CallLimits,
+    RequestLimits,
+    request_limits,
+    start_deadline,
+)
 from project_index.shared.errors import ProjectIndexError
 from project_index.shared.narrowing import is_list
 
@@ -64,9 +69,6 @@ if TYPE_CHECKING:
     from project_index.shared.runtime import RequestRecord
 
 logger = logging.getLogger(__name__)
-
-# 要求を受けてから応答を返すまでの上限（秒）。Claude Code の HTTP の要求の待ち時間 60 秒の 8 割
-TOOL_RESPONSE_LIMIT_SEC = 48
 
 type DescribeResult = SourceListResult | SourceGuideResult | KindSchemaResult
 
@@ -107,13 +109,15 @@ class DocsTool[RequestT: BaseModel, ResultT]:
             # 期限は要求を受けた時刻から数える
             started = time.monotonic()
             limits = CallLimits(
-                write_deadline=Deadline(
-                    limit_sec=handlers.terminal.write_deadline_sec, started=started
-                ),
-                respond_by=Deadline(limit_sec=TOOL_RESPONSE_LIMIT_SEC, started=started),
+                write_deadline=start_deadline("docs_mcp_write_deadline_sec", started=started),
+                respond_by=start_deadline("docs_mcp_response_sec", started=started),
+            )
+            waits = RequestLimits(
+                source_load=start_deadline("source_load_sec", started=started),
+                respond_by=limits.respond_by,
             )
             # ツールの呼び出し 1 回を要求の記録の範囲にし、記録の行を 1 行にする
-            with handlers.slots.request(self.name) as record:
+            with request_limits(waits), handlers.slots.request(self.name) as record:
                 return await self._call(mcp, handlers, record, arguments, limits)
 
         tool.__signature__ = _signature(self.request)
@@ -284,7 +288,7 @@ def _write(handlers: Handlers, request: WriteRequest, limits: CallLimits) -> Wri
         seen=handlers.seen,
         locks=handlers.locks,
         repo_locks=handlers.repo_locks,
-        timeout_sec=handlers.terminal.script_timeout_sec,
+        timeout_sec=handlers.terminal.timeouts.script_sec,
         limits=limits,
     )
     return _recheck_after(result, request.cwd, handlers)
@@ -299,7 +303,7 @@ def _delete(handlers: Handlers, request: DeleteRequest, limits: CallLimits) -> D
         checker=handlers.checker,
         locks=handlers.locks,
         repo_locks=handlers.repo_locks,
-        timeout_sec=handlers.terminal.script_timeout_sec,
+        timeout_sec=handlers.terminal.timeouts.script_sec,
         limits=limits,
     )
     return _recheck_after(result, request.cwd, handlers)

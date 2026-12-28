@@ -46,6 +46,7 @@ from project_index.server.mcp.result import (
     tool_error,
     tool_prompt_id,
 )
+from project_index.shared.deadline import RequestLimits, request_limits, start_deadline
 from project_index.shared.errors import ProjectIndexError
 
 if TYPE_CHECKING:
@@ -110,10 +111,12 @@ class AdminTool[RequestT: BaseModel, ResultT]:
         async def tool(**arguments: object) -> CallToolResult:
             try:
                 request = self.request(**arguments)
-                if self.waits_loaded:
-                    await handlers.registry.wait_loaded()
-                # 文書の MCP の実行スロットが埋まっていても待たない、管理の MCP の専用の実行スロット
-                result = await handlers.slots.run_admin(self.call, handlers, request)
+                limits = RequestLimits(source_load=start_deadline("admin_mcp_source_load_sec"))
+                with request_limits(limits):
+                    if self.waits_loaded:
+                        await handlers.registry.wait_loaded()
+                    # 文書の MCP の実行スロットが埋まっていても待たない、管理の MCP の専用の実行スロット
+                    result = await handlers.slots.run_admin(self.call, handlers, request)
                 fmt: Literal["markdown", "json"] = getattr(request, "format", "json")
                 return to_tool_result(result, fmt, self.render)
             except (ProjectIndexError, ValidationError) as error:

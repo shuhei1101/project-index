@@ -91,8 +91,8 @@ def commit_locks(
 ) -> Generator[None]:
     """リポジトリの排他、配信元の排他の順に握る。"""
     with (
-        repo_locks.hold(plan.repo, timeout=limits.write_deadline.remaining()),
-        locks.hold(plan.source_id, timeout=limits.write_deadline.remaining()),
+        repo_locks.hold(plan.repo, limits.write_deadline),
+        locks.hold(plan.source_id, limits.write_deadline),
     ):
         yield
 

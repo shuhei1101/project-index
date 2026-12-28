@@ -191,7 +191,7 @@ class CommitDocumentsRun:
             self.base_sha = verify_base_commit(
                 self.request.base_commit,
                 plan=self.plan,
-                timeout=self.limits.write_deadline.remaining(),
+                deadline=self.limits.write_deadline,
             )
 
     def write_pending(self, session: WriteSession, committed: CommittedDocuments) -> list[Path]:
@@ -227,7 +227,7 @@ class CommitDocumentsRun:
                 state_dir=self.state_dir,
                 commit=write,
                 now=self.now,
-                timeout=self.limits.write_deadline.remaining(),
+                deadline=self.limits.write_deadline,
                 respond_by=self.limits.respond_by,
             )
         except WriteDeadlineExceededError:

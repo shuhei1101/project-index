@@ -64,7 +64,7 @@ def check_markdown(text: str, *, cwd: Path, timeout_sec: float) -> list[MdmarkFi
         msg = "mdmark の CLI が PATH に見つかりません"
         raise MdmarkUnavailableError(msg, continuable=False) from error
     except ScriptTimeoutError as error:
-        msg = f"mdmark の点検が制限時間（{timeout_sec} 秒）を超えました"
+        msg = f"mdmark の点検が制限時間を超えました: {error}"
         raise MdmarkUnavailableError(msg, continuable=False) from error
     except ScriptFailedError as error:
         findings = parse_check_output(error.stdout)
