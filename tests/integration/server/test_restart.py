@@ -12,7 +12,7 @@ import httpx
 from project_index.shared.narrowing import as_yaml_list, as_yaml_object
 from project_index.shared.runtime import DOCS_WORKERS
 from tests.conftest import dig
-from tests.integration.server.conftest import started_judges, wait_judges_reaped
+from tests.integration.server.conftest import SHORT_TIMEOUTS, started_judges, wait_judges_reaped
 
 if TYPE_CHECKING:
     import subprocess
@@ -131,7 +131,7 @@ def test_error_when_restart_in_progress(
         **{"project-index.yaml": SLOW_CONFIG, "scripts/sleepy.py": SLEEPY},
     )
     slow = make_source("slow", files, git=False)
-    settings = write_settings(slow, extra="script_timeout_sec: 4")
+    settings = write_settings(slow, extra=SHORT_TIMEOUTS)
     state_dir = settings.parent / "state"
     port = free_port()
     process = start_serve(settings, port)
@@ -186,12 +186,10 @@ exec "{git}" "$@"
 # status が応答する上限（SC-16 の期待値）
 STATUS_LIMIT_SEC = 5
 # restart が応答する上限（非機能要件『文書の MCP の応答の上限』）
-RESTART_LIMIT_SEC = 48
-# このテストの端末の設定の script_timeout_sec
-CLOGGED_SCRIPT_TIMEOUT_SEC = 2
+RESTART_LIMIT_SEC = 90
 # restart の応答から待ち受け直すまでの上限（IF-10 の期待値）:
-# 停止の待ちの上限（script_timeout_sec × 1.5 = 3 秒）+ 非機能要件『起動から接続を受け付けるまでの時間』（20 秒）
-RELISTEN_LIMIT_SEC = CLOGGED_SCRIPT_TIMEOUT_SEC * 1.5 + 20
+# 停止の待ちの上限（17 秒 × 1.2 の切り上げ = 21 秒）+ 非機能要件『起動から接続を受け付けるまでの時間』（20 秒）
+RELISTEN_LIMIT_SEC = 21 + 20
 
 
 def test_normal_when_docs_mcp_clogged(
@@ -225,7 +223,7 @@ def test_normal_when_docs_mcp_clogged(
     wrapper.chmod(0o755)
     settings = write_settings(
         sample,
-        extra=f"script_timeout_sec: {CLOGGED_SCRIPT_TIMEOUT_SEC}\nworktree_load_wait_sec: 1",
+        extra=SHORT_TIMEOUTS,
     )
     state_dir = settings.parent / "state"
     port = free_port()

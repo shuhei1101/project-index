@@ -318,23 +318,23 @@ def test_normal_when_retry_waiting(
     reason = str(sources["stopped"]["retry_reason"])
     assert "sources[0]" in error
     assert "git rev-parse --show-toplevel" in error
-    assert "秒を超えたため止めました" in error
+    assert "timeouts.git_sec を超えたため止めました" in error
     assert "自動で再試行します" in error
     assert "sources[0]" in reason
     assert "git rev-parse --show-toplevel" in reason
-    assert "秒を超えたため止めました" in reason
+    assert "timeouts.git_sec を超えたため止めました" in reason
     assert "自動で再試行します" in reason
     assert sources["partial"]["status"] == "serving"
     [row] = objects(sources["partial"]["excluded_rows"])
     [row_error] = strings(row["errors"])
     row_reason = str(sources["partial"]["retry_reason"])
     assert "documents[1].schema" in row_error
-    assert "秒を超えたため止めました" in row_error
+    assert "timeouts.git_sec を超えたため止めました" in row_error
     assert "documents[1].schema" in row_reason
-    assert "秒を超えたため止めました" in row_reason
+    assert "timeouts.git_sec を超えたため止めました" in row_reason
     assert sources["stale"]["status"] == "serving"
     assert "excluded_rows" not in sources["stale"]
-    assert "秒を超えたため止めました" in str(sources["stale"]["retry_reason"])
+    assert "timeouts.git_sec を超えたため止めました" in str(sources["stale"]["retry_reason"])
     assert "retry_reason" not in sources["sample"]
     assert "retry_reason" not in sources["broken"]
     table = markdown.text.split("再試行中の配信元:")[1].strip().splitlines()[2:]

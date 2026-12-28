@@ -1754,7 +1754,7 @@ def test_normal_when_new_worktree(
     )
     caplog.set_level(logging.INFO)
     common = {"cwd": str(source.folder), "worktree": str(worktree)}
-    wait_sec = env.handlers.terminal.worktree_load_wait_sec
+    wait_sec = env.handlers.terminal.timeouts.source_load_sec
     # 実行
     timings: list[float] = []
     started = time.monotonic()
@@ -1796,7 +1796,7 @@ def test_error_when_worktree_loading(
     """ワークツリーの読み込みが待ちの上限までに終了しなければ、読み込みを続けたまま読み込み中である旨を返却する（異常系）。"""
     # 準備
     source = make_source("sample")
-    env = make_server(source, settings_extra="worktree_load_wait_sec: 1\n")
+    env = make_server(source, settings_extra="timeouts: {source_load_sec: 1}\n")
     worktree = add_worktree(source.folder, "y")
     (worktree / "docs" / "doc-1.yaml").write_text(
         sample_doc_text("doc-1", "ワークツリーの名前"), encoding="utf-8"

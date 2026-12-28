@@ -1070,7 +1070,7 @@ def test_normal_when_git_times_out(
     [violation] = objects(result.data["violations"])
     assert violation["path"] == path
     assert option in str(violation["rule"])
-    assert "秒を超えたため止めました" in str(violation["rule"])
+    assert "timeouts.git_sec を超えたため止めました" in str(violation["rule"])
     assert str(violation["rule"]).endswith("もう一度検査してください")
     assert "script_errors" not in result.data
     assert after == before

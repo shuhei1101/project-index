@@ -17,6 +17,7 @@ from project_index.features.settings.types import TerminalConfig
 from project_index.shared.narrowing import as_yaml_object
 from project_index.shared.version import RUNNING_VERSION
 from tests.conftest import dig
+from tests.integration.server.conftest import SHORT_TIMEOUTS
 
 if TYPE_CHECKING:
     import subprocess
@@ -341,8 +342,8 @@ def test_normal_when_migration_needed(
     project_index_clone.push_upstream(
         {
             **project_index_clone.bump_version(NEXT_VERSION),
-            SETTINGS_QUERY: query.replace('SETTINGS_VERSION = "1"', 'SETTINGS_VERSION = "2"'),
-            "src/project_index/migrations/settings/2/steps.yaml": MIGRATION_STEPS,
+            SETTINGS_QUERY: query.replace('SETTINGS_VERSION = "2"', 'SETTINGS_VERSION = "3"'),
+            "src/project_index/migrations/settings/3/steps.yaml": MIGRATION_STEPS,
         },
         "migration",
     )
@@ -421,7 +422,7 @@ def test_error_when_restart_in_progress(
     # 準備
     files = sample_file_set(**{"project-index.yaml": SLOW_CONFIG, "scripts/sleepy.py": SLEEPY})
     slow = make_source("slow", files, git=False)
-    settings = write_settings(slow, extra="script_timeout_sec: 4")
+    settings = write_settings(slow, extra=SHORT_TIMEOUTS)
     state_dir = settings.parent / "state"
     port = free_port()
     process = start_serve_from_clone(project_index_clone.clone, settings, port)

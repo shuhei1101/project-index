@@ -227,7 +227,7 @@ def test_normal_when_reload_fails_transiently(
     assert "removed" not in result.data
     assert "not_served" not in result.data
     assert reloaded["sample"]["status"] == "serving"
-    assert "秒を超えたため止めました" in str(reloaded["sample"]["retry_reason"])
+    assert "timeouts.git_sec を超えたため止めました" in str(reloaded["sample"]["retry_reason"])
     assert not found.is_error
     assert "doc-1" in found.text
     assert [dig(item, "description") for item in as_yaml_list(dig(described.data, "sources"))] == [

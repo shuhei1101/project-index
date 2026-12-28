@@ -2307,7 +2307,7 @@ def test_error_when_write_deadline_exceeded(
     # 準備
     source = make_source("sample", _slow_validator_files(sample_file_set, 4))
     worktree = add_worktree(source.folder, "x")
-    env = make_server(source, settings_extra="write_deadline_sec: 2\n")
+    env = make_server(source, settings_extra="timeouts: {docs_mcp_write_deadline_sec: 2}\n")
     target = worktree / "docs" / "doc-1.yaml"
     before_text = target.read_text(encoding="utf-8")
     before = _version(target)
@@ -2343,11 +2343,11 @@ def test_error_when_validator_timed_out(
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
-    """`validators[]` のスクリプトが `script_timeout_sec` を超えたら止め、止めたスクリプトの ID を違反として返却する（異常系）。"""
+    """`validators[]` のスクリプトが `timeouts.script_sec` を超えたら止め、止めたスクリプトの ID を違反として返却する（異常系）。"""
     # 準備
     source = make_source("sample", _slow_validator_files(sample_file_set, 5))
     worktree = add_worktree(source.folder, "x")
-    env = make_server(source, settings_extra="script_timeout_sec: 1\n")
+    env = make_server(source, settings_extra="timeouts: {script_sec: 1}\n")
     target = worktree / "docs" / "doc-1.yaml"
     before_text = target.read_text(encoding="utf-8")
     # 実行
@@ -5371,7 +5371,7 @@ def test_error_when_source_lock_wait_exceeds_deadline(
     # 準備
     source = make_source("sample", _slow_generator_files(sample_file_set, 4))
     worktree = add_worktree(source.folder, "x")
-    env = make_server(source, settings_extra="write_deadline_sec: 2\n")
+    env = make_server(source, settings_extra="timeouts: {docs_mcp_write_deadline_sec: 2}\n")
     doc_1 = worktree / "docs" / "doc-1.yaml"
     doc_2 = worktree / "docs" / "doc-2.yaml"
     doc_2_before = doc_2.read_text(encoding="utf-8")
@@ -5421,7 +5421,7 @@ def test_error_when_source_lock_waiters_exceed_execution_slots(
     )
     worktree = add_worktree(source.folder, "x")
     other_worktree = add_worktree(other.folder, "x")
-    env = make_server(source, other, settings_extra="write_deadline_sec: 2\n")
+    env = make_server(source, other, settings_extra="timeouts: {docs_mcp_write_deadline_sec: 2}\n")
     doc_1 = worktree / "docs" / "doc-1.yaml"
     doc_2 = worktree / "docs" / "doc-2.yaml"
     doc_2_before = doc_2.read_text(encoding="utf-8")
