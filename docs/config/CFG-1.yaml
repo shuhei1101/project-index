@@ -17,7 +17,7 @@ tags:
   - name: topic:タイムアウト
 files:
   - file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
-    manages: 端末の設定（配信元の一覧と権限（直コミットを呼べる作業場所と、作業場所を持たない書き込みの API から直コミットできる種類と配信元の設定の直コミットの許可・書き込みの API が衝突したときに実行するスクリプト `sources[].direct_commit` を含む）・`state_dir`・`log_dir`・`log_level`・`port`・`bind`・`seen_retention_days`・`snapshot_max_gb`・`snapshot_retention_days`・`snapshot_keep`・`cache_max_gb`・`parse_store_max_gb`・`script_timeout_sec`・`write_deadline_sec`・`worktree_load_wait_sec`・`mdmark_ref`）
+    manages: 端末の設定（配信元の一覧と権限（直コミットを呼べる作業場所と、作業場所を持たない書き込みの API から直コミットできる種類と配信元の設定の直コミットの許可・書き込みの API が衝突したときに実行するスクリプト `sources[].direct_commit` を含む）・`state_dir`・`log_dir`・`log_level`・`port`・`bind`・`seen_retention_days`・`snapshot_max_gb`・`snapshot_retention_days`・`snapshot_keep`・`cache_max_gb`・`parse_store_max_gb`・`timeouts.script_sec`・`timeouts.docs_mcp_write_deadline_sec`・`timeouts.worktree_load_sec`・`mdmark_ref`）
     notes: git 管理外。場所は環境変数 `PROJECT_INDEX_CONFIG` で上書きする。型は [端末の設定の型](id:MOD-67) の `TerminalConfig`
   - file: project-index.yaml
     manages: 配信元の設定（文書の範囲・種類・参照するブランチ・検査と変換と生成のスクリプト・`nav`・`decisions`・`github`・直コミットを許可する種類・配信元の設定の直コミットの許可・コミットするブランチ `direct_commit`・読み取り専用で配信する SQLite の表 `documents[].sqlite`）
@@ -48,7 +48,7 @@ notes:
     | `XDG_CONFIG_HOME` | `~/.config` | `PROJECT_INDEX_CONFIG` が無い場合に端末の設定を探すフォルダの親。相対パスは未設定として扱う |
     | `PROJECT_INDEX_PROMPTS_DIR` | クローンの直下の `content/prompts/` | 文書の MCP の instructions・2 つの MCP のツールの description・書き込みの後の通知のプロンプトの YAML を読み込むフォルダ |
     | `XDG_STATE_HOME` | `~/.local/state` | `PROJECT_INDEX_STATE_DIR` と `state_dir` が無い場合の状態の配置先の親。相対パスは未設定として扱う |
-  設定の検証: どちらの設定もスキーマを project-index が持ち、起動時と再読み込みのときに検証する。`settings[]` に無いキーと、存在しない ID への参照は違反にする。ただし端末の設定の最上位の無いキーは違反にせず、値を使用せずにファイルに残し、キーのパスを警告として返却する（`sources[]` の行と `scope` の無いキーは違反）。`id` は配信元の設定の中で一意にする
+  設定の検証: どちらの設定もスキーマを project-index が持ち、起動時と再読み込みのときに検証する。`settings[]` に無いキーと、存在しない ID への参照は違反にする。ただし端末の設定の最上位の無いキーは違反にせず、値を使用せずにファイルに残し、キーのパスを警告として返却する（`sources[]` の行と `scope` の無いキーは違反）。`id` は配信元の設定の中で一意にする。`timeouts` の無いキーも違反にする。`timeouts` の、ほかのキーを使用した範囲は、記載の無いキーに既定値を入れた後に判定し、満たさない場合は、関係する 2 つのキーと値を示す違反にして起動を止める。プラグインのフックは、参照できない値と範囲外の値では既定値を使用し、セッションを止めない
   作業場所の glob: '`scope.read`・`scope.write`・`direct_commit.scope`・`direct_commit.kinds` のパスは作業場所と照合する。`/**` を付けないパスはそのフォルダのみに該当し、`/**` を付けると中のフォルダにも該当する'
   配信元の設定のパス: 配信元の設定のパスは、全て配信元のフォルダ（先頭の設定ファイルのフォルダ）からの相対にする。ただし `documents[].paths[]` と返却する文書のパスは、`paths_base` を記載した配信元では基準のフォルダからの相対にする
   設定のマージ: |-
@@ -143,7 +143,7 @@ notes:
     | `metadata` の列の欠け | `metadata` に記載した列が無い文書。記載していないキーは数えない。`**.` で始まる列は、取り出した結果が空の文書も数えない |
     | 索引に無いファイル | 管理用の YAML のフォルダの配下のファイルのうち、`files[]` に無いもの。管理用の YAML 自身・「管理用の YAML に載せるファイル」の除外の条件に該当するファイル・行の `exclude[]` に該当するファイル・ほかの行の `paths[]` に該当するファイル・より深いフォルダにあるほかの管理用の YAML のフォルダの配下のファイルは数えない。Git の配信元（`storage.type` が `git`）では、Git が無視するファイルも数えない |
     | ファイルが無い行 | `files[].path` が指すファイルが無い行 |
-  スクリプトのコマンド: '`run` の先頭のコマンドは、`/` を含めば配信元のフォルダからのパス、含まなければ PATH から探し、PATH に無ければ project-index を実行している Python の環境の `bin` から探す。1 回ごとに `script_timeout_sec` の制限時間を適用する'
+  スクリプトのコマンド: '`run` の先頭のコマンドは、`/` を含めば配信元のフォルダからのパス、含まなければ PATH から探し、PATH に無ければ project-index を実行している Python の環境の `bin` から探す。1 回ごとに `timeouts.script_sec` の制限時間を適用する'
   バージョンの比較: '`version` を project-index が参照できるバージョンと比べ、結果を `current`（同じ）・`old`（古い）・`newer`（新しい）で管理の MCP の `status`・`check_project` に出す。`old` は [設定の移し替え](id:IF-16) で移し替え、`newer` は移し替えずに project-index を更新する。端末の設定が `newer` の場合は、違反にして起動を止める'
   雛形: |-
     | ファイル | 内容 |
@@ -159,7 +159,7 @@ notes:
     端末の設定
 
     ```yaml
-    version: "1"
+    version: "2"
     clone: /home/me/repo/project-index
     timeouts:
       git_sec: 90
@@ -373,7 +373,7 @@ settings:
     type: list[str]
     required: true
     allowed: 1 要素以上。先頭は絶対パスか PATH にあるコマンド
-    description: '`on_conflict` を記載したときに実行するコマンドと引数の並び。シェルを経由せずに実行し、クローン本体を作業ディレクトリにする。環境変数 `PROJECT_INDEX_SOURCE`（配信元の ID）・`PROJECT_INDEX_CONFLICT_BRANCH`（残したブランチ）・`PROJECT_INDEX_CONFLICT_COMMIT`（残したコミットの SHA）・`PROJECT_INDEX_BASE_COMMIT`・`PROJECT_INDEX_TARGET_BRANCH`（コミットするブランチ）・`PROJECT_INDEX_COMMIT_MESSAGE`・`PROJECT_INDEX_SCRIPT_TIMEOUT_SEC`（制限時間の秒数。小数を含む）を加える。制限時間は、書き込みの API の応答の上限までの残りと `script_timeout_sec` の短い方にする'
+    description: '`on_conflict` を記載したときに実行するコマンドと引数の並び。シェルを経由せずに実行し、クローン本体を作業ディレクトリにする。環境変数 `PROJECT_INDEX_SOURCE`（配信元の ID）・`PROJECT_INDEX_CONFLICT_BRANCH`（残したブランチ）・`PROJECT_INDEX_CONFLICT_COMMIT`（残したコミットの SHA）・`PROJECT_INDEX_BASE_COMMIT`・`PROJECT_INDEX_TARGET_BRANCH`（コミットするブランチ）・`PROJECT_INDEX_COMMIT_MESSAGE`・`PROJECT_INDEX_SCRIPT_TIMEOUT_SEC`（制限時間の秒数。小数を含む）を加える。制限時間は、書き込みの API の応答の上限までの残りと `timeouts.script_sec` の短い方にする'
     missing: '`on_conflict` を記載して `command` が無いときは `sources[{番号}].direct_commit.on_conflict.command` の違反にし、起動時の検証でその配信元を配信しない'
     reload: reload
     visibility: user
@@ -483,7 +483,7 @@ settings:
         item: requirements[キャッシュのメモリの上限]
         type: references
         when: 既定値の根拠と、上限を超えたときの扱いを確認する際に参照する。
-  - key: script_timeout_sec
+  - key: timeouts.script_sec
     title: スクリプトの制限時間
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: int
@@ -493,23 +493,23 @@ settings:
     description: 検査・変換・生成のスクリプト 1 回の制限時間（秒）。超えたスクリプトは止めて失敗として返却する
     reload: restart
     visibility: user
-  - key: write_deadline_sec
+  - key: timeouts.docs_mcp_write_deadline_sec
     title: 書き込みの期限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: int
     required: false
     default: '60'
-    allowed: 1 以上で、`timeouts.docs_mcp_response_sec` より小さい整数
+    allowed: 1 以上で、`timeouts.docs_mcp_response_sec` ÷ 1.5 以下の整数
     description: 文書の MCP の書き込み・削除で、要求を受けてからファイルを書き換え始めてよい上限（秒）
     reload: restart
     visibility: user
-  - key: worktree_load_wait_sec
+  - key: timeouts.worktree_load_sec
     title: ワークツリーの読み込みを待つ上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: int
     required: false
     default: '50'
-    allowed: 1 以上で、`timeouts.docs_mcp_response_sec` より小さい整数
+    allowed: 1 以上で、`timeouts.docs_mcp_response_sec` ÷ 1.5 − 10 以下の整数
     description: 文書の MCP が、初めて指されたワークツリーの読み込みを待つ上限（秒）
     reload: restart
     visibility: user
@@ -1300,7 +1300,7 @@ settings:
     type: int
     required: false
     default: '90'
-    allowed: 1〜96 の整数
+    allowed: 17〜96 の整数
     description: 文書の MCP が、要求を受けてから応答を返却するまでの上限（秒）。範囲の最大は、プラグインの `.mcp.json` の `timeout` の 120 秒から安全率 20% を差し引いた値
     reload: restart
     visibility: user
@@ -1310,7 +1310,7 @@ settings:
     type: int
     required: false
     default: '48'
-    allowed: 1 以上の整数
+    allowed: 17 以上の整数
     description: 書き込みの API が、要求を受けてから応答を返却するまでの上限（秒）。延長する場合は、呼び出し側の待ちも延長する
     reload: restart
     visibility: user
@@ -1320,7 +1320,7 @@ settings:
     type: int
     required: false
     default: '32'
-    allowed: 1 以上で、`timeouts.write_api_response_sec` より小さい整数
+    allowed: 1 以上で、`timeouts.write_api_response_sec` − 16 以下の整数
     description: 書き込みの API で、要求を受けてからファイルを書き換え始めてよい上限（秒）
     reload: restart
     visibility: user

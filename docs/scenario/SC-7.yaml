@@ -485,7 +485,7 @@ scenarios:
         description: なし（実環境で実行。端末の設定で書き込みの期限を短くする）
       - name: 遅い検査のスクリプト
         description: sample の種類の `validators[]` に、書き込みの期限より長く待ってから違反なしで終了するスクリプトを配置する
-        notes: 待つ時間は `script_timeout_sec` より短い
+        notes: 待つ時間は `timeouts.script_sec` より短い
       - name: project-index
         description: sample を配信している project-index
         notes: '`worktree` にワークツリー x のパス。文書 1 の `update` 1 件'
@@ -506,7 +506,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`isError: true` で、書き込みの期限（上限値と設定のキー `write_deadline_sec`）を超えたことと、ファイルを書き換えていないことを返却する'
+      - '`isError: true` で、書き込みの期限（上限値と設定のキー `timeouts.docs_mcp_write_deadline_sec`）を超えたことと、ファイルを書き換えていないことを返却する'
       - 応答は書き込みの期限から数秒の内に返却される
       - 検査のスクリプトが終了した後も、ワークツリー x の文書 1 は書き換わらない
       - 続けての `search_docs` が書き込み前の `version` を返却する
@@ -514,7 +514,7 @@ scenarios:
   - name: 異常シナリオ（検査のスクリプトが制限時間を超える）
     setup:
       - name: Mock
-        description: なし（実環境で実行。端末の設定の `script_timeout_sec` を 1 にする）
+        description: なし（実環境で実行。端末の設定の `timeouts.script_sec` を 1 にする）
       - name: 止まらない検査のスクリプト
         description: sample の種類の `validators[]` に、5 秒待ってから終了するスクリプトを配置する
       - name: project-index
@@ -535,7 +535,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`isError: true` で、添字 0 の違反として、検査のスクリプトの ID と、制限時間（1 秒・設定のキー `script_timeout_sec`）を超えたため止めたことを返却する'
+      - '`isError: true` で、添字 0 の違反として、検査のスクリプトの ID と、制限時間（1 秒・設定のキー `timeouts.script_sec`）を超えたため止めたことを返却する'
       - '`Error executing tool` だけの応答にならない'
       - ワークツリー x の文書 1 は書き換わらない
     test: test_error_when_validator_timed_out

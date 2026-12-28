@@ -12,12 +12,12 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-3.yaml
     impact: run_only
-    detail: 更新の処理ごとの待ちの上限が延びる
+    detail: 更新の処理ごとの待ちの上限が延びる。端末の設定の移し替えは、既存のシナリオ「端末の設定が古くなる」の流れのまま使用する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-4.yaml
     impact: changed
-    detail: 時間切れの記録に、上限を変更する設定を加える。リビジョンの書き出しが上限を超えた場合の流れを見直す
+    detail: 時間切れの記録と状態の理由に、上限値と上限を変更する設定を加える。準備で、端末の設定により上限を短くする
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-6.yaml
@@ -90,3 +90,6 @@ scope_out:
   - item: テストの実行を観測基盤へ送信する変更
     reason: 'Issue #185 が TP-1 の別の箇所を対象にしている'
     plan: '#185'
+  - item: ai-monitor の設計書・テストのコメントと、aituber のテストのコメントにある旧キー名 `script_timeout_sec` の更新
+    reason: 別のリポジトリの記載で、この PR のキーの移動が確定した後に更新する。既定値は 30 秒のまま変わらず、動作には影響しない
+    plan: to_file
