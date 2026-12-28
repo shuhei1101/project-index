@@ -39,6 +39,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-28T10:22:30.504442+00:00'
+  - page: docs/module/MOD-461-1.py.yaml
+    new: false
+    change: '`configure_timeouts` の呼び出し元に、再起動の確認のスクリプトを追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T10:34:47.495238+00:00'
 scope_out:
   - item: 管理の MCP の `restart`・`update` に、設定の違反で再起動を拒否する処理を追加する
     reason: 要望は反映作業の確認のスクリプトを対象にしている。`restart` は応答しないサーバーの復旧にも使用するため、設定の違反で拒否すると復旧できなくなる
