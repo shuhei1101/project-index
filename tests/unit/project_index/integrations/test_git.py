@@ -68,7 +68,7 @@ def git_editor(monkeypatch: pytest.MonkeyPatch) -> Callable[[int], None]:
 
 
 def _group_exited(pgid: int) -> bool:
-    """プロセスグループの全てのプロセスが終わったかを、2 秒まで待って返す。"""
+    """プロセスグループの全てのプロセスが終わったかを、10 秒まで待って返す。"""
     until = time.monotonic() + 10
     while time.monotonic() < until:
         try:
@@ -89,7 +89,8 @@ def test_run_git_when_timeout(
     # 準備
     root = git_repo({"a.yaml": "a: 1\n"})
     set_timeouts(git_sec=1)
-    git_editor(5)
+    # 停止されずに残った場合に、終了の待ちの 10 秒より長く動き続ける秒数
+    git_editor(30)
     started: list[subprocess.Popen[bytes]] = []
     real_popen = subprocess.Popen
 
