@@ -154,7 +154,6 @@ functions:
     container: scripts/restart_check.py
     usecase: project-index を起動し直す
     role: 読み込み
-    status: planned
     summary: 起動と同じ処理で端末の設定の配信元を読み込み、`status` の応答と同じキーの状態を返却する
     scope: public
     thread_safe: true
