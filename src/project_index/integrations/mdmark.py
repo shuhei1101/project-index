@@ -56,10 +56,14 @@ def parse_check_output(stdout: str) -> list[MdmarkFinding] | None:
     return findings
 
 
-def check_markdown(text: str, *, cwd: Path, timeout_sec: float) -> list[MdmarkFinding]:
+def check_markdown(
+    text: str, *, cwd: Path, timeout_sec: float, limit_key: str = "timeouts.script_sec"
+) -> list[MdmarkFinding]:
     """Markdown の文字列を `mdmark check --text -` に通し、ずれの並びを返す。"""
     try:
-        run_script(MDMARK_CHECK_RUN, cwd=cwd, stdin=text, timeout_sec=timeout_sec)
+        run_script(
+            MDMARK_CHECK_RUN, cwd=cwd, stdin=text, timeout_sec=timeout_sec, limit_key=limit_key
+        )
     except ScriptNotFoundError as error:
         msg = "mdmark の CLI が PATH に見つかりません"
         raise MdmarkUnavailableError(msg, continuable=False) from error

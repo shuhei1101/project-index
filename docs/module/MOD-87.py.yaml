@@ -122,6 +122,13 @@ functions:
         required: true
         passing: keyword
         description: 端末の設定の `timeouts.script_sec`
+      - name: limit_key
+        title: 制限時間の設定のキー
+        type: str
+        required: false
+        default: '"timeouts.script_sec"'
+        passing: keyword
+        description: '`timeout_sec` の原因のキー。[スクリプトの実行](id:MOD-88#functions[run_script]) に指定する'
     args_example: |-
       ```python
       findings = check_markdown(body, cwd=target.base, timeout_sec=30)
@@ -130,7 +137,7 @@ functions:
       type: list[MdmarkFinding]
       description: ずれ。0 件なら空の並び（種類で絞らない）
     process: |-
-      1. `MDMARK_CHECK_RUN` をスクリプトの実行（`cwd`・`stdin=text`・`timeout_sec`）で動かす（スクリプトの実行）
+      1. `MDMARK_CHECK_RUN` をスクリプトの実行（`cwd`・`stdin=text`・`timeout_sec`・`limit_key`）で動かす（スクリプトの実行）
          - `ScriptNotFoundError` の場合、`MdmarkUnavailableError`（`continuable=False`）を送る
          - `ScriptTimeoutError` の場合、`MdmarkUnavailableError`（`continuable=False`）を送る
          - `ScriptFailedError` の場合、標準出力を点検の出力の解釈にかける。`None` なら `MdmarkUnavailableError`（`continuable=True`）を送る

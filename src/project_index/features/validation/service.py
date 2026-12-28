@@ -27,6 +27,7 @@ from project_index.features.validation.scripts import (
 from project_index.shared.child_process import ScriptError
 from project_index.shared.errors import Violation
 from project_index.shared.hashing import value_hash
+from project_index.shared.timeouts import timeout_limit
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
@@ -126,13 +127,16 @@ class DocumentChecker:
         # 書き込みの期限がある: 過ぎていれば動かさず、制限時間を残りの時間で切る
         if deadline is not None:
             deadline.check()
-        timeout_sec = self.timeout_sec if deadline is None else deadline.cap(self.timeout_sec)
+        limit, key = self.timeout_sec, timeout_limit("script_sec")[1]
+        if deadline is not None:
+            limit, key = deadline.limited(limit, key)
         try:
             result = run_script_at(
                 entry.run,
                 cwd=target.config_base,
                 stdin=stdin,
-                timeout_sec=timeout_sec,
+                timeout_sec=limit,
+                limit_key=key,
                 at=script_at(target),
                 env=env,
             )

@@ -19,6 +19,7 @@ from project_index.integrations.mdmark import (
 )
 from project_index.shared.errors import Violation
 from project_index.shared.schema_check import SchemaValidator, format_path, iter_validation_errors
+from project_index.shared.timeouts import timeout_limit
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Mapping
@@ -118,7 +119,8 @@ def _check_within(
     # 過ぎていれば呼ばない
     deadline.check()
     try:
-        findings = check_markdown(text, cwd=cwd, timeout_sec=deadline.cap(timeout_sec))
+        limit, key = deadline.limited(timeout_sec, timeout_limit("script_sec")[1])
+        findings = check_markdown(text, cwd=cwd, timeout_sec=limit, limit_key=key)
     except MdmarkUnavailableError:
         # 期限で止めた点検は、点検できなかったキーではなく期限の超過にする
         deadline.check()
