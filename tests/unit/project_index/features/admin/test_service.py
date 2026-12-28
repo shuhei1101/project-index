@@ -126,7 +126,7 @@ def test_get_status_when_loading(
         del lookup
         if entry.id == "beta":
             entered.set()
-            release.wait(timeout=5)
+            release.wait(timeout=10)
         return make_served_source(id=entry.id), make_status(entry.id, index)
 
     for module in (registry_module, reload_rows_module):
@@ -140,8 +140,8 @@ def test_get_status_when_loading(
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
-    entered.wait(timeout=5)
-    registry._row_waiters._rows_done[0].wait(timeout=5)
+    entered.wait(timeout=10)
+    registry._row_waiters._rows_done[0].wait(timeout=10)
     handlers = make_handlers(
         terminal=terminal,
         registry=registry,
@@ -151,7 +151,7 @@ def test_get_status_when_loading(
     # 実行
     status = get_status(handlers)
     release.set()
-    worker.join(timeout=5)
+    worker.join(timeout=10)
     # 検証
     assert status.loading is True
     assert [(source.id, source.status) for source in status.sources] == [

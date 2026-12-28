@@ -36,6 +36,7 @@ from tests.integration.server.conftest import (
     metadata_only_config,
     related_notes_files,
     store_logs,
+    wait_for,
     write_related_notes_db,
 )
 
@@ -5388,7 +5389,8 @@ def test_error_when_source_lock_wait_exceeds_deadline(
             operations=[_update("doc-1", _version(doc_1), set={"name": "A の名前"})],
             **common,
         )
-        time.sleep(0.5)
+        # A が排他を握り、生成のスクリプトを実行し始めるまで待つ
+        wait_for(lambda: "A の名前" in doc_1.read_text(encoding="utf-8"), "A が書き込まなかった")
         call_b = pool.submit(
             _timed_call,
             env,
@@ -5441,7 +5443,8 @@ def test_error_when_source_lock_waiters_exceed_execution_slots(
             operations=[_update("doc-1", _version(doc_1), set={"name": "A の名前"})],
             **sample,
         )
-        time.sleep(0.5)
+        # A が排他を握り、生成のスクリプトを実行し始めるまで待つ
+        wait_for(lambda: "A の名前" in doc_1.read_text(encoding="utf-8"), "A が書き込まなかった")
         calls_w = [
             pool.submit(
                 _timed_call,

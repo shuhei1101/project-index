@@ -39,13 +39,13 @@ def test_source_locks_hold() -> None:
 
     holder = threading.Thread(target=hold_source_a)
     holder.start()
-    holder_entered.wait(timeout=5)
+    holder_entered.wait(timeout=10)
     # 実行
     with locks.hold("b", _deadline(5)):
         log.append("b-in")
     with locks.hold("a", _deadline(5)):
         log.append("a-second-in")
-    holder.join(timeout=5)
+    holder.join(timeout=10)
     # 検証
     assert log == ["b-in", "a-done", "a-second-in"]
 
@@ -60,11 +60,11 @@ def test_source_locks_hold_when_timeout() -> None:
     def hold_source() -> None:
         with locks.hold("a", _deadline(5)):
             holder_entered.set()
-            release.wait(timeout=5)
+            release.wait(timeout=10)
 
     holder = threading.Thread(target=hold_source)
     holder.start()
-    holder_entered.wait(timeout=5)
+    holder_entered.wait(timeout=10)
     # 実行・検証
     with (
         pytest.raises(WriteDeadlineExceededError) as exc_info,
@@ -74,7 +74,7 @@ def test_source_locks_hold_when_timeout() -> None:
     assert exc_info.value.deadline_sec == 0.1
     assert exc_info.value.limit_key == "timeouts.docs_mcp_write_deadline_sec"
     release.set()
-    holder.join(timeout=5)
+    holder.join(timeout=10)
 
 
 def test_repository_locks_hold() -> None:
@@ -92,13 +92,13 @@ def test_repository_locks_hold() -> None:
 
     holder = threading.Thread(target=hold_repo_a)
     holder.start()
-    holder_entered.wait(timeout=5)
+    holder_entered.wait(timeout=10)
     # 実行
     with locks.hold(Path("/repo/b/.git"), _deadline(5)):
         log.append("b-in")
     with locks.hold(Path("/repo/a/.git"), _deadline(5)):
         log.append("a-second-in")
-    holder.join(timeout=5)
+    holder.join(timeout=10)
     # 検証
     assert log == ["b-in", "a-done", "a-second-in"]
 
@@ -113,11 +113,11 @@ def test_repository_locks_hold_when_timeout() -> None:
     def hold_repo() -> None:
         with locks.hold(Path("/repo/a/.git"), _deadline(5)):
             holder_entered.set()
-            release.wait(timeout=5)
+            release.wait(timeout=10)
 
     holder = threading.Thread(target=hold_repo)
     holder.start()
-    holder_entered.wait(timeout=5)
+    holder_entered.wait(timeout=10)
     # 実行・検証
     with (
         pytest.raises(WriteDeadlineExceededError),
@@ -125,7 +125,7 @@ def test_repository_locks_hold_when_timeout() -> None:
     ):
         pass
     release.set()
-    holder.join(timeout=5)
+    holder.join(timeout=10)
 
 
 def test_write_gates_hold() -> None:

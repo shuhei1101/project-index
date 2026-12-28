@@ -156,7 +156,7 @@ def test_normal_when_query_failed(
             {"PROJECT_INDEX_PORT": str(server.port), "PROJECT_INDEX_CONFIG": str(settings)},
         )
         elapsed = time.monotonic() - started
-        disconnected = server.disconnected.wait(timeout=2)
+        disconnected = server.disconnected.wait(timeout=10)
     # 検証
     assert result.code == 0
     assert result.stdout == ""

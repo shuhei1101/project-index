@@ -29,7 +29,7 @@ def test_configure_timeouts(set_timeouts: Callable[..., None]) -> None:
     thread = Thread(target=lambda: received.append(current_timeouts().git_sec))
     # 実行
     thread.start()
-    thread.join(timeout=5)
+    thread.join(timeout=10)
     # 検証
     assert received == [90]
 

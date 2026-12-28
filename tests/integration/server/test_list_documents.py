@@ -607,3 +607,26 @@ def test_normal_when_search_excluded(
     assert excluded["a1"] is False
     assert excluded["a2"] is True
     assert [row["id"] for row in documents if row["excluded"]] == ["a2"]
+
+
+def test_error_when_source_loading(
+    make_source: Callable[..., SourceSpec], make_loading_server: Callable[..., LoadingServerEnv]
+) -> None:
+    """配信元の読み込みが待ちの上限までに終了しなければ、503 を返却する（異常系）。"""
+    # 準備
+    loading = make_loading_server(
+        make_source("sample"), settings_extra="timeouts: {source_load_sec: 1}\n"
+    )
+    client = loading.env.client
+    # 実行
+    first = client.get("/sources/sample/docs")
+    loading.finish()
+    second = client.get("/sources/sample/docs")
+    # 検証
+    assert first.status_code == 503
+    assert first.headers["content-type"].startswith("application/problem+json")
+    assert (
+        "配信元 sample を読み込み中です（上限 1 秒・設定のキー timeouts.source_load_sec）"
+        in first.text
+    )
+    assert second.status_code == 200

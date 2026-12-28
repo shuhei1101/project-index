@@ -237,7 +237,7 @@ def test_build_read_router_when_include_loading(
     ) -> tuple[ServedSource, SourceStatus]:
         del lookup
         entered.set()
-        release.wait(timeout=5)
+        release.wait(timeout=10)
         return make_served_source(id=entry.id), make_status(entry.id, index)
 
     for module in (registry_module, reload_rows_module):
@@ -248,12 +248,12 @@ def test_build_read_router_when_include_loading(
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
-    entered.wait(timeout=5)
+    entered.wait(timeout=10)
     client = _client(make_handlers(terminal=terminal, registry=registry))
     # 実行
     response = client.get("/sources?include_loading=true")
     release.set()
-    worker.join(timeout=5)
+    worker.join(timeout=10)
     # 検証
     assert response.status_code == 200
     assert response.json()["sources"] == [

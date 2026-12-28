@@ -1189,9 +1189,9 @@ def make_loading_server(
         settings_path.write_text(
             _settings_text(tmp_path, state_dir, list(specs), settings_extra), encoding="utf-8"
         )
-        handlers = build_handlers(
-            load_terminal_config(settings_path, settings=load_settings()), load_settings()
-        )
+        terminal = load_terminal_config(settings_path, settings=load_settings())
+        configure_timeouts(terminal.timeouts)
+        handlers = build_handlers(terminal, load_settings())
         thread = start_loading(handlers)
         stack.callback(handlers.store.caches.budget.stop)
         client = stack.enter_context(
@@ -1223,6 +1223,7 @@ def make_loading_server(
             loading.finish()
             # 裏の検査・書き出し・書き出しの削除のスレッドを、後のテストの差し替えに触れる前に終える
             loading.env.wait_background()
+    configure_timeouts(Timeouts())
 
 
 @pytest.fixture

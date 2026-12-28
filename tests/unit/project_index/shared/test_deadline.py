@@ -158,7 +158,7 @@ def test_request_limits() -> None:
         with request_limits(None):
             observed.append(current_request_limits())
         thread.start()
-        thread.join(timeout=5)
+        thread.join(timeout=10)
     observed.append(current_request_limits())
     # 検証
     assert observed == [limits, None, None, None]

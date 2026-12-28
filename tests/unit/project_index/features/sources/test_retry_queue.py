@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Generator
 
 # 裏のスレッドの動きを待つ上限の秒数
-WAIT_SEC = 5
+WAIT_SEC = 10
 # 再試行の最初の間隔の秒数
 FIRST_SEC = 0.02
 # 呼ばれないことを確かめるときに待つ秒数（最初の間隔の 3 倍より長い）

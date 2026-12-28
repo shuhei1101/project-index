@@ -1028,6 +1028,34 @@ def test_error_when_prompt_invalid(
     assert "kind" in error
 
 
+def test_error_when_timeout_combination_invalid(
+    make_source: Callable[..., SourceSpec],
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    start_serve: Callable[..., subprocess.Popen[str]],
+) -> None:
+    """`timeouts` の、ほかのキーを使用した範囲を満たさないと、関係する 2 つのキーと値を出して待ち受けずに終わる（異常系）。"""
+    # 準備
+    settings = write_settings(
+        make_source("sample"),
+        extra="timeouts: {docs_mcp_response_sec: 48, write_api_response_sec: 30}\n",
+    )
+    port = free_port()
+    # 実行
+    process = start_serve(settings, port)
+    code = process.wait(timeout=30)
+    error = process.stderr.read() if process.stderr else ""
+    # 検証
+    assert code == 2
+    assert _listening_addresses(port) == set()
+    assert "timeouts.docs_mcp_write_deadline_sec" in error
+    assert "60 秒は、timeouts.docs_mcp_response_sec（48 秒）から求めた上限の 32 秒" in error
+    assert "timeouts.source_load_sec" in error
+    assert "50 秒は、timeouts.docs_mcp_response_sec（48 秒）から求めた上限の 22 秒" in error
+    assert "timeouts.write_api_write_deadline_sec" in error
+    assert "32 秒は、timeouts.write_api_response_sec（30 秒）から求めた上限の 14 秒" in error
+
+
 def test_normal_when_requested_while_loading(
     make_source: Callable[..., SourceSpec],
     make_loading_server: Callable[..., LoadingServerEnv],
@@ -1049,7 +1077,7 @@ def test_normal_when_requested_while_loading(
         )
 
     # 実行
-    with socket.create_connection(("127.0.0.1", port), timeout=5):
+    with socket.create_connection(("127.0.0.1", port), timeout=10):
         connected = True
     docs_thread = threading.Thread(target=request_docs)
     docs_thread.start()

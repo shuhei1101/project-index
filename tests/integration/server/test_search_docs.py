@@ -40,7 +40,12 @@ if TYPE_CHECKING:
     from project_index.features.sources.types import DocumentTable
     from project_index.shared.errors import Violation
     from project_index.shared.json_types import YamlObject, YamlValue
-    from tests.integration.server.conftest import ServerEnv, ServerRun, ToolResult
+    from tests.integration.server.conftest import (
+        LoadingServerEnv,
+        ServerEnv,
+        ServerRun,
+        ToolResult,
+    )
 
 FILES_SCHEMA = Path(__file__).parents[3] / "templates" / "files.schema.yaml"
 BROKEN_CONFIG = "name: broken\ndocuments:\n  - id: sample\n    schema: schemas/sample.schema.yaml\n"
@@ -1826,6 +1831,36 @@ def test_error_when_worktree_loading(
     assert "ワークツリーの名前" in loaded.text
     assert waited < 30
     assert len(loaded_logs(caplog, worktree)) == 1
+
+
+def test_error_when_source_loading(
+    make_source: Callable[..., SourceSpec], make_loading_server: Callable[..., LoadingServerEnv]
+) -> None:
+    """要求が指す配信元の行の読み込みが待ちの上限までに終了しなければ、読み込みを続けたまま読み込み中である旨を返却する（異常系）。"""
+    # 準備
+    source = make_source("sample")
+    loading = make_loading_server(source, settings_extra="timeouts: {source_load_sec: 1}\n")
+    env = loading.env
+    arguments = {"cwd": str(source.folder), "source": "sample", "view": "summary"}
+    # 実行
+    started = time.monotonic()
+    first = env.call("search_docs", **arguments)
+    elapsed = time.monotonic() - started
+    loading.finish()
+    status = env.call_admin("status", format="json")
+    second = env.call("search_docs", **arguments)
+    # 検証
+    assert first.is_error is True
+    assert first.text.startswith(
+        "SourceLoadingError: 配信元 sample を読み込み中です"
+        "（上限 1 秒・設定のキー timeouts.source_load_sec）"
+    )
+    assert "時間を空けて同じ呼び出しを再実行してください" in first.text
+    assert elapsed < 3
+    assert status.data["loading"] is False
+    assert second.is_error is False
+    assert "文書 1" in second.text
+    assert loading.order == ["sample"]
 
 
 def test_error_when_unexpected(

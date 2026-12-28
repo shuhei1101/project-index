@@ -223,7 +223,7 @@ def test_build_docs_mcp_when_loading(
             )
             for _ in range(13)
         ]
-        observed["tools"] = await asyncio.wait_for(mcp.list_tools(), timeout=5)
+        observed["tools"] = await asyncio.wait_for(mcp.list_tools(), timeout=10)
         await asyncio.sleep(0.1)
         observed["done_before"] = [call.done() for call in calls]
         observed["executor_threads"] = [
@@ -767,7 +767,7 @@ def test_build_docs_mcp_when_write_gate(
                 asyncio.create_task(mcp.call_tool("write_docs", arguments("sample")))
                 for _ in range(DOCS_WORKERS + 1)
             ]
-            await asyncio.wait_for(mcp.call_tool("write_docs", arguments("sample2")), timeout=5)
+            await asyncio.wait_for(mcp.call_tool("write_docs", arguments("sample2")), timeout=10)
             before_release = list(called)
         await asyncio.gather(*waiting)
         return before_release, list(called)

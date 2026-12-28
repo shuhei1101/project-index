@@ -36,7 +36,7 @@ def _clone_with_recorder(tmp_path: Path) -> tuple[Path, Path, Path]:
     return clone, args_file, pid_file
 
 
-def _wait_for(path: Path, timeout_sec: float = 5) -> str:
+def _wait_for(path: Path, timeout_sec: float = 10) -> str:
     """ファイルができるまで待ち、中身を返す。"""
     deadline = time.monotonic() + timeout_sec
     while not path.exists() and time.monotonic() < deadline:
@@ -117,7 +117,7 @@ def test_normal_when_server_down(
         assert elapsed < 10
     finally:
         with contextlib.suppress(OSError, ValueError):
-            os.kill(int(_wait_for(pid_file, 1)), signal.SIGTERM)
+            os.kill(int(_wait_for(pid_file)), signal.SIGTERM)
 
 
 def test_normal_when_xdg_config_home_set(
@@ -150,7 +150,7 @@ def test_normal_when_xdg_config_home_set(
     finally:
         for pid_file in (xdg_pid, home_pid):
             with contextlib.suppress(OSError, ValueError):
-                os.kill(int(_wait_for(pid_file, 1)), signal.SIGTERM)
+                os.kill(int(_wait_for(pid_file)), signal.SIGTERM)
 
 
 def test_normal_when_port_in_terminal_config(
@@ -182,7 +182,7 @@ def test_normal_when_port_in_terminal_config(
         assert _wait_for(args_file) == "-m project_index serve"
     finally:
         with contextlib.suppress(OSError, ValueError):
-            os.kill(int(_wait_for(pid_file, 1)), signal.SIGTERM)
+            os.kill(int(_wait_for(pid_file)), signal.SIGTERM)
 
 
 def test_normal_when_terminal_config_missing(

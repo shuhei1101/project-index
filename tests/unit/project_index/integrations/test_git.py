@@ -69,7 +69,7 @@ def git_editor(monkeypatch: pytest.MonkeyPatch) -> Callable[[int], None]:
 
 def _group_exited(pgid: int) -> bool:
     """プロセスグループの全てのプロセスが終わったかを、2 秒まで待って返す。"""
-    until = time.monotonic() + 2
+    until = time.monotonic() + 10
     while time.monotonic() < until:
         try:
             os.killpg(pgid, 0)

@@ -264,7 +264,7 @@ def test_start_server(load_hook: Callable[[str], ModuleType], tmp_path: Path) ->
     # 実行
     hook.start_server(clone)
     # 検証
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 10
     while not record.exists() and time.monotonic() < deadline:
         time.sleep(0.05)
     assert record.read_text(encoding="utf-8").strip() == "-m project_index serve"

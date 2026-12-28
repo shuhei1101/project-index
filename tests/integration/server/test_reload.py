@@ -3,6 +3,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 import threading
+import time
 from typing import TYPE_CHECKING
 
 from project_index.features.describe import source_checks as source_checks_module
@@ -19,7 +20,12 @@ if TYPE_CHECKING:
     from project_index.features.documents.store import DocumentStore
     from project_index.features.documents.types import SyncReport
     from project_index.features.sources.types import ServedSource
-    from tests.integration.server.conftest import ServerEnv, SourceSpec, TimeOutGit
+    from tests.integration.server.conftest import (
+        LoadingServerEnv,
+        ServerEnv,
+        SourceSpec,
+        TimeOutGit,
+    )
 
 # 止めた検査の合図を待つ上限
 CHECK_WAIT_SEC = 30
@@ -234,3 +240,29 @@ def test_normal_when_reload_fails_transiently(
         "書き換えた説明"
     ]
     assert after["status"] == "serving"
+
+
+def test_error_when_source_loading(
+    make_source: Callable[..., SourceSpec], make_loading_server: Callable[..., LoadingServerEnv]
+) -> None:
+    """配信元の読み込みが管理の MCP の上限までに終了しなければ、再読み込みせずに読み込み中である旨を返却する（異常系）。"""
+    # 準備
+    loading = make_loading_server(
+        make_source("sample"),
+        settings_extra="timeouts: {admin_mcp_source_load_sec: 3, source_load_sec: 1}\n",
+    )
+    env = loading.env
+    # 実行
+    started = time.monotonic()
+    first = env.call_admin("reload")
+    elapsed = time.monotonic() - started
+    loading.finish()
+    second = env.call_admin("reload")
+    # 検証
+    assert first.is_error
+    assert first.text.startswith(
+        "SourceLoadingError: 配信元 sample を読み込み中です"
+        "（上限 3 秒・設定のキー timeouts.admin_mcp_source_load_sec）"
+    )
+    assert elapsed >= 3
+    assert not second.is_error
