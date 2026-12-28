@@ -68,6 +68,7 @@ classes:
              - 見出しが `{blob} missing` の場合、`None` を返す
           4. 大きさの分のバイト列と、続く改行 1 つを読む
              - 手順 3・4 の読み取りは、標準出力のファイル記述子の `select.poll` で読み取れるまで待つ。1 往復の上限は、`git_sec` を [処理の待ちの上限](id:MOD-129#functions[wait_limit]) に指定した秒数にする。超えた場合は、子プロセスを止めて、やり直さずに `timed_out=True` の `GitError` を送る
+               - `[warning]` git が待ち時間の上限を超えた（引数・`cwd`・[上限の表示](id:MOD-461-1#functions[limit_text])）
           5. 手順 3・4 で子プロセスが終わった（`BrokenPipeError`・見出しが空）場合、子プロセスを止めて手順 2 から 1 回だけやり直す。やり直しも失敗したら `GitError` を送る
           6. バイト列を返す
         exceptions:
@@ -107,7 +108,7 @@ classes:
             summary: 応答しない子プロセスを上限で止める
             condition: '`git_sec=1` を設定し、標準入力を読んで何も出力しないコマンドで読む。続けて、本物のコマンドに戻して読む'
             mock: 起動するコマンド（`_COMMAND`）
-            expected: 1 回目は 3 秒以内に `timed_out` が `True` の `GitError` で、子プロセスが残らない。2 回目は内容を返却する
+            expected: 1 回目は 3 秒以内に `timed_out` が `True` の `GitError` で、子プロセスが残らず、警告のログに `timeouts.git_sec` がある。2 回目は内容を返却する
             exception: 1 往復が上限までに終わらない
       - name: read_text
         title: blobの文字列

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import logging
 import os
 import select
 import subprocess
@@ -19,6 +20,8 @@ from project_index.shared.timeouts import limit_text, timeout_limit
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 # 1 回の読み取りで受け取るバイト数の上限
 _READ_CHUNK = 65536
@@ -133,10 +136,17 @@ class BlobReader:
             # 応答しない子プロセスは強制終了し、次の読み取りで起動し直す
             self._process = None
             stop_process(process)
+            text = limit_text(seconds, key)
+            logger.warning(
+                "git が待ち時間の上限を超えた（引数: %s・cwd: %s・%s）",
+                _COMMAND[1:],
+                self.repo_root,
+                text,
+            )
             raise GitError(
                 _COMMAND[1:],
                 -1,
-                f"{limit_text(seconds, key)} を超えたため止めました",
+                f"{text} を超えたため止めました",
                 timed_out=True,
                 limit_sec=seconds,
                 limit_key=key,
