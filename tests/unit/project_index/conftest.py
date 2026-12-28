@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from project_index.shared.timeouts import Timeouts, configure_timeouts
 
 from project_index.features.access.types import Target
 from project_index.features.convert.service import ConvertService
@@ -139,6 +138,7 @@ def time_out_git(monkeypatch: pytest.MonkeyPatch) -> TimeOutGit:
 @pytest.fixture
 def set_timeouts() -> Generator[Callable[..., None]]:
     """プロセスの待ち時間の上限を差し替える関数を返し、テストの後に既定値へ戻す。"""
+    from project_index.shared.timeouts import Timeouts, configure_timeouts
 
     def _set(**values: float) -> None:
         configure_timeouts(Timeouts.model_validate(values))
