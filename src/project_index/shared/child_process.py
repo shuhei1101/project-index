@@ -75,7 +75,8 @@ def check_runnable(run: Sequence[str], *, cwd: Path) -> list[str]:
         raise ScriptNotFoundError(command, "コマンドが空です")
     head = command[0]
     # `/` を含む先頭は cwd からのパス、含まないときは PATH から引く
-    resolved = str((cwd / head).resolve()) if "/" in head and (cwd / head).exists() else None
+    # （仮想環境の Python はリンクの先を実行すると環境が変わるため、リンクはたどらない）
+    resolved = os.path.abspath(cwd / head) if "/" in head and (cwd / head).exists() else None
     if resolved is None and "/" not in head:
         # PATH に無ければ、サーバーを動かしている Python の環境の bin から引く（子プロセスの PATH は変えない）
         resolved = shutil.which(head) or shutil.which(head, path=str(Path(sys.executable).parent))
