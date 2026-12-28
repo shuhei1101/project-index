@@ -173,25 +173,26 @@ functions:
         case: 正常
         summary: 配信できる配信元と違反のある配信元の状態を返却する
         condition: '`PROJECT_INDEX_CONFIG` が指す端末の設定に、検証に通る a と、`search_exclude` を最上位に持つ b（どちらも `storage.type` が `disk`）'
-        mock: なし（一時フォルダ）
+        mock: なし（一時フォルダ。テストの後に待ち時間の上限を既定値へ戻す）
         expected: 'a が `serving`、b が `not_served` で、b の `errors` に `search_exclude: 知らないキー` がある'
       - name: test_planned_status_when_row_excluded
         case: 正常
         summary: 除外する行の種類と理由を返却する
         condition: '`documents[]` の 1 行のみが、無いスキーマのファイルを指す a'
-        mock: なし（一時フォルダ）
+        mock: なし（一時フォルダ。テストの後に待ち時間の上限を既定値へ戻す）
         expected: a が `serving` で、`excluded_rows` にその行の `kind` と理由がある
       - name: test_planned_status_when_default_ref
         case: 正常
         summary: '`default_ref` のリビジョンの設定を読み込む'
         condition: Git の一時リポジトリの a で、`default_ref` の commit の設定に違反があり、作業ツリーの設定には違反が無い
-        mock: なし（一時フォルダで `git init`）
+        mock: なし（一時フォルダで `git init`。テストの後に待ち時間の上限を既定値へ戻す）
         expected: a が `not_served`
     callees:
       - MOD-347-2#functions[load_settings]
       - MOD-64#functions[load_terminal_config]
       - MOD-461-1#functions[configure_timeouts]
       - MOD-69#classes[SourceRegistry].methods[load]
+    side_effects: プロセスの待ち時間の上限を、端末の設定の値に差し替える
 constants:
   - name: ADMIN_MCP
     title: 管理の MCP のアドレス

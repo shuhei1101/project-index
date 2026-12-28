@@ -78,7 +78,7 @@ categories:
       python3 scripts/restart_check.py verify {記録のファイル} --commit {再起動の後の commit}
       ```
 
-      再起動する作業 PR の反映作業は、再起動の前に 3、確認で 4 を実行する。
+      再起動する作業 PR の反映作業は、再起動の前（端末の設定か配信元の設定を書き換える場合は、書き換えの後）に 3、確認で 4 を実行する。
       3 の代わりに `restart_check.py` の `baseline` を呼び出すと、設定が検査されない。
     effects: 端末の設定の `state_dir` に会話の記録・リビジョンの書き出し・ログを記録する
     verification:
