@@ -40,7 +40,7 @@ constraints:
     notes: 手元で測った出力の間隔の最長（`unit` 2.0 秒・`integration` 20.3 秒）に、ランナーとの差を見込んだ余裕を加えた値
   - item: タイムアウト
     constraint: ジョブの `timeout-minutes` を、`unit` は 5 分、`integration` は 15 分にする
-    notes: 無出力の時間の外側の止め役。手元の全件実行の実測（`unit` 29 秒・`integration` 169 秒）に、準備の step とランナーとの差を見込んだ余裕を加えた値で、GitHub Actions の 1 ジョブの上限（360 分）より短い
+    notes: 無出力の時間の外側の止め役。`integration` は、ランナーで成功した実行の所要時間の最長 453 秒（直近 60 件。準備の step を含む）の約 2 倍にする。`unit` は、手元の全件実行の実測 29 秒に、準備の step とランナーとの差を見込んだ余裕を加えた値にする。GitHub Actions の 1 ジョブの上限（360 分）より短い
 overall_flow: |-
   <!-- map -->
 
