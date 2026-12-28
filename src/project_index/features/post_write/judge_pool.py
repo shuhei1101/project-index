@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from project_index.features.post_write.types import JudgeFailedError, JudgeReply
 from project_index.shared.runtime import current_record
+from project_index.shared.timeouts import limit_text, timeout_limit
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine, Sequence
@@ -187,7 +188,17 @@ async def _discard(slot: _Slot) -> int | None:
     if process.returncode is None:
         with contextlib.suppress(ProcessLookupError):
             process.kill()
-    # 残りの出力を読み捨てて、パイプを閉じる
-    await process.communicate()
+    seconds, key = timeout_limit("process_stop_sec")
+    try:
+        # 残りの出力を読み捨てて、パイプを閉じる
+        async with asyncio.timeout(seconds):
+            await process.communicate()
+    except TimeoutError:
+        # 強制終了に応答しない: 待たずに枠を空にする
+        logger.warning(
+            "子プロセスが強制終了に応答しない（PID: %s・%s）",
+            process.pid,
+            limit_text(seconds, key),
+        )
     slot.process = None
     return process.returncode

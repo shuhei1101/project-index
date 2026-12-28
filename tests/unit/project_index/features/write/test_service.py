@@ -2209,8 +2209,18 @@ def test_write_docs_when_tags_are_objects(make_env: Callable[..., WriteEnv]) -> 
 def _limits(write_remaining: float, respond_remaining: float = 48) -> CallLimits:
     """残りの時間を決めた呼び出しの期限を作る（時計は 0 のまま進まない）。"""
     return CallLimits(
-        write_deadline=Deadline(limit_sec=write_remaining, started=0, clock=lambda: 0),
-        respond_by=Deadline(limit_sec=respond_remaining, started=0, clock=lambda: 0),
+        write_deadline=Deadline(
+            limit_sec=write_remaining,
+            key="timeouts.docs_mcp_write_deadline_sec",
+            started=0,
+            clock=lambda: 0,
+        ),
+        respond_by=Deadline(
+            limit_sec=respond_remaining,
+            key="timeouts.docs_mcp_response_sec",
+            started=0,
+            clock=lambda: 0,
+        ),
     )
 
 
@@ -2987,14 +2997,16 @@ def test_write_docs_when_commit_branch_worktree(
     )
     started = time.monotonic()
     limits = CallLimits(
-        write_deadline=Deadline(limit_sec=0.2, started=started),
-        respond_by=Deadline(limit_sec=48, started=started),
+        write_deadline=Deadline(
+            limit_sec=0.2, key="timeouts.docs_mcp_write_deadline_sec", started=started
+        ),
+        respond_by=Deadline(limit_sec=48, key="timeouts.docs_mcp_response_sec", started=started),
     )
     operation = UpdateOp(
         op="update", id="doc-1", expected_version=content_hash(DOC_1), set={"name": "待つ"}
     )
     # 実行・検証
-    with env.repo_locks.hold(repo), pytest.raises(WriteDeadlineExceededError):
+    with env.repo_locks.hold(repo, limits.respond_by), pytest.raises(WriteDeadlineExceededError):
         env.write(operations=[operation], limits=limits)
     assert (commit_env.develop / "docs/rule/doc-1.yaml").read_text(encoding="utf-8") == DOC_1
 
@@ -3013,7 +3025,7 @@ def test_write_docs_when_other_worktree(
         op="update", id="doc-1", expected_version=content_hash(DOC_1), set={"name": "待たない"}
     )
     # 実行
-    with env.repo_locks.hold(repo):
+    with env.repo_locks.hold(repo, _limits(32).write_deadline):
         result = env.write(operations=[operation])
     # 検証
     assert result.applied is True

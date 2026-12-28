@@ -36,6 +36,7 @@ from tests.integration.server.conftest import (
     metadata_only_config,
     related_notes_files,
     store_logs,
+    wait_for,
     write_related_notes_db,
 )
 
@@ -2307,7 +2308,7 @@ def test_error_when_write_deadline_exceeded(
     # 準備
     source = make_source("sample", _slow_validator_files(sample_file_set, 4))
     worktree = add_worktree(source.folder, "x")
-    env = make_server(source, settings_extra="write_deadline_sec: 2\n")
+    env = make_server(source, settings_extra="timeouts: {docs_mcp_write_deadline_sec: 2}\n")
     target = worktree / "docs" / "doc-1.yaml"
     before_text = target.read_text(encoding="utf-8")
     before = _version(target)
@@ -2330,7 +2331,10 @@ def test_error_when_write_deadline_exceeded(
     )
     # 検証
     assert result.is_error is True
-    assert result.text.startswith("WriteDeadlineExceededError: 書き込みの期限（2 秒）を超えたため")
+    assert result.text.startswith(
+        "WriteDeadlineExceededError: 書き込みの期限"
+        "（2 秒・設定のキー timeouts.docs_mcp_write_deadline_sec）を超えたため"
+    )
     assert "ファイルを書き換えずに止めました" in result.text
     assert elapsed < 3
     assert target.read_text(encoding="utf-8") == before_text
@@ -2343,11 +2347,11 @@ def test_error_when_validator_timed_out(
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
 ) -> None:
-    """`validators[]` のスクリプトが `script_timeout_sec` を超えたら止め、止めたスクリプトの ID を違反として返却する（異常系）。"""
+    """`validators[]` のスクリプトが `timeouts.script_sec` を超えたら止め、止めたスクリプトの ID を違反として返却する（異常系）。"""
     # 準備
     source = make_source("sample", _slow_validator_files(sample_file_set, 5))
     worktree = add_worktree(source.folder, "x")
-    env = make_server(source, settings_extra="script_timeout_sec: 1\n")
+    env = make_server(source, settings_extra="timeouts: {script_sec: 1}\n")
     target = worktree / "docs" / "doc-1.yaml"
     before_text = target.read_text(encoding="utf-8")
     # 実行
@@ -2362,7 +2366,7 @@ def test_error_when_validator_timed_out(
     assert result.text.startswith("ValidationFailedError:")
     assert not result.text.startswith("Error executing tool")
     assert (
-        "slow: 検査を実行できませんでした（制限時間（1 秒）を超えたため、スクリプトを止めました。）"
+        "slow: 検査を実行できませんでした（制限時間（1 秒・設定のキー timeouts.script_sec）を超えたため、スクリプトを止めました。）"
         in result.text
     )
     assert target.read_text(encoding="utf-8") == before_text
@@ -5371,7 +5375,7 @@ def test_error_when_source_lock_wait_exceeds_deadline(
     # 準備
     source = make_source("sample", _slow_generator_files(sample_file_set, 4))
     worktree = add_worktree(source.folder, "x")
-    env = make_server(source, settings_extra="write_deadline_sec: 2\n")
+    env = make_server(source, settings_extra="timeouts: {docs_mcp_write_deadline_sec: 2}\n")
     doc_1 = worktree / "docs" / "doc-1.yaml"
     doc_2 = worktree / "docs" / "doc-2.yaml"
     doc_2_before = doc_2.read_text(encoding="utf-8")
@@ -5385,7 +5389,8 @@ def test_error_when_source_lock_wait_exceeds_deadline(
             operations=[_update("doc-1", _version(doc_1), set={"name": "A の名前"})],
             **common,
         )
-        time.sleep(0.5)
+        # A が排他を握り、生成のスクリプトを実行し始めるまで待つ
+        wait_for(lambda: "A の名前" in doc_1.read_text(encoding="utf-8"), "A が書き込まなかった")
         call_b = pool.submit(
             _timed_call,
             env,
@@ -5421,7 +5426,7 @@ def test_error_when_source_lock_waiters_exceed_execution_slots(
     )
     worktree = add_worktree(source.folder, "x")
     other_worktree = add_worktree(other.folder, "x")
-    env = make_server(source, other, settings_extra="write_deadline_sec: 2\n")
+    env = make_server(source, other, settings_extra="timeouts: {docs_mcp_write_deadline_sec: 2}\n")
     doc_1 = worktree / "docs" / "doc-1.yaml"
     doc_2 = worktree / "docs" / "doc-2.yaml"
     doc_2_before = doc_2.read_text(encoding="utf-8")
@@ -5438,7 +5443,8 @@ def test_error_when_source_lock_waiters_exceed_execution_slots(
             operations=[_update("doc-1", _version(doc_1), set={"name": "A の名前"})],
             **sample,
         )
-        time.sleep(0.5)
+        # A が排他を握り、生成のスクリプトを実行し始めるまで待つ
+        wait_for(lambda: "A の名前" in doc_1.read_text(encoding="utf-8"), "A が書き込まなかった")
         calls_w = [
             pool.submit(
                 _timed_call,

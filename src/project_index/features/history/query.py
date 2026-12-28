@@ -24,9 +24,10 @@ from project_index.features.history.types import (
     TreeEntry,
     WorktreeInfo,
 )
-from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC, GitError, run_git
+from project_index.integrations.git import GitError, run_git
 from project_index.shared.errors import RefNotFoundError
 from project_index.shared.paths import match_glob
+from project_index.shared.timeouts import timeout_limit
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Sequence
@@ -324,12 +325,14 @@ def list_worktrees(source: ServedSource) -> list[WorktreeInfo]:
 @contextmanager
 def export_paths_at(repo: Path, commit: str, paths: Sequence[str]) -> Generator[Path]:
     """commit のリビジョンのフォルダを一時フォルダへ取り出し、抜けるときに削除する。"""
+    archive_sec, archive_key = timeout_limit("git_archive_sec")
     with tempfile.TemporaryDirectory() as directory:
         output = run_git(
             ["archive", "--format=tar", commit, "--", *paths],
             cwd=repo,
             binary=True,
-            timeout=GIT_ARCHIVE_TIMEOUT_SEC,
+            timeout=archive_sec,
+            limit_key=archive_key,
         )
         data = output if isinstance(output, bytes) else output.encode("utf-8")
         with tarfile.open(fileobj=io.BytesIO(data)) as archive:

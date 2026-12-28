@@ -29,7 +29,7 @@ from project_index.features.write.source_config import (
 )
 from project_index.integrations.git import GitError, run_git
 from project_index.shared.commit_errors import DirectCommitNotPermittedError
-from project_index.shared.deadline import CallLimits, Deadline
+from project_index.shared.deadline import CallLimits, start_deadline
 from project_index.shared.errors import (
     ValidationFailedError,
     Violation,
@@ -58,17 +58,13 @@ from project_index.features.write.commit_checks import (
     secret_violations,
 )
 
-# 呼び出しが期限を渡さないとき（文書の MCP の外からの呼び出し）の書き込みの期限と応答の上限の既定値
-DEFAULT_WRITE_DEADLINE_SEC = 32
-DEFAULT_RESPOND_BY_SEC = 48
-
 
 def default_limits() -> CallLimits:
-    """直コミットの期限を、既定値で今から数える。"""
+    """期限を指定しない呼び出しの期限を、端末の設定の値で今から数える。"""
     started = time.monotonic()
     return CallLimits(
-        write_deadline=Deadline(limit_sec=DEFAULT_WRITE_DEADLINE_SEC, started=started),
-        respond_by=Deadline(limit_sec=DEFAULT_RESPOND_BY_SEC, started=started),
+        write_deadline=start_deadline("docs_mcp_write_deadline_sec", started=started),
+        respond_by=start_deadline("docs_mcp_response_sec", started=started),
     )
 
 
@@ -90,14 +86,14 @@ def _worktree_branch(worktree: Path) -> str | None:
 
 
 def commit_branch_lock(
-    repo_locks: RepositoryLocks, target: Target, limits: CallLimits | None
+    repo_locks: RepositoryLocks, target: Target, limits: CallLimits
 ) -> contextlib.AbstractContextManager[None]:
     """コミットするブランチのワークツリーへ書くときだけ、リポジトリの排他を返す。"""
     repo = _commit_branch_repo(target)
     # コミットするブランチ・上書きできるブランチを指すワークツリーでなければ握らない
     if repo is None:
         return contextlib.nullcontext()
-    return repo_locks.hold(repo, timeout=remaining_sec(limits))
+    return repo_locks.hold(repo, limits.write_deadline)
 
 
 def _commit_branch_repo(target: Target) -> Path | None:
@@ -112,11 +108,6 @@ def _commit_branch_repo(target: Target) -> Path | None:
     ):
         return None
     return _git_common_dir(target.worktree)
-
-
-def remaining_sec(limits: CallLimits | None) -> float | None:
-    """書き込みの期限までの残りの秒数（期限を持たない呼び出しは None）。"""
-    return None if limits is None else limits.write_deadline.remaining()
 
 
 def write_lock_keys(

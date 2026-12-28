@@ -137,7 +137,7 @@ constraints:
     constraint: '`permissionDecision` に `allow` を返す。設定の deny・ask のルールは、フックの返却によらず評価される'
     notes: 'auto モードでは、`permissionDecision` なしで `updatedInput` を返すと書き換えた呼び出しが拒否されうる（https://code.claude.com/docs/en/hooks）。当てるツールが文書の MCP のツールだけなので、`allow` で省く確認もそのツールに限られる'
   - item: タイムアウト
-    constraint: '`hooks.json` の `timeout` は 5 秒'
-    notes: 外への通信が無く Python の起動だけで終わるため
+    constraint: '`hooks.json` の `timeout` は 10 秒'
+    notes: 外への通信が無く Python の起動だけで終わるため、規約『資源値の決め方』の下限値を使用する
 test_file: tests/integration/plugin/test_pre_tool_use.py
 visibility: internal

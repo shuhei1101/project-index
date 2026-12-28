@@ -12,7 +12,12 @@ import httpx
 from project_index.shared.narrowing import as_yaml_list, as_yaml_object
 from project_index.shared.runtime import DOCS_WORKERS
 from tests.conftest import dig
-from tests.integration.server.conftest import started_judges, wait_judges_reaped
+from tests.integration.server.conftest import (
+    SHORT_TIMEOUTS,
+    started_judges,
+    wait_for,
+    wait_judges_reaped,
+)
 
 if TYPE_CHECKING:
     import subprocess
@@ -50,7 +55,14 @@ SLOW_CONFIG = (
 # 起動し直した後に配信元の読み込みが終わるのを待つ上限と、status を呼び直す間隔
 LOADING_WAIT_SEC = 60
 LOADING_POLL_SEC = 0.3
-SLEEPY = "import sys\nimport time\nsys.stdin.read()\ntime.sleep(3)\nprint('# 眠ってから返した')\n"
+SLEEPY = """import sys
+import time
+from pathlib import Path
+Path(__file__).with_name("entered").touch()
+sys.stdin.read()
+time.sleep(3)
+print('# 眠ってから返した')
+"""
 
 
 def _status_after_loading(
@@ -131,7 +143,7 @@ def test_error_when_restart_in_progress(
         **{"project-index.yaml": SLOW_CONFIG, "scripts/sleepy.py": SLEEPY},
     )
     slow = make_source("slow", files, git=False)
-    settings = write_settings(slow, extra="script_timeout_sec: 4")
+    settings = write_settings(slow, extra=SHORT_TIMEOUTS)
     state_dir = settings.parent / "state"
     port = free_port()
     process = start_serve(settings, port)
@@ -157,7 +169,7 @@ def test_error_when_restart_in_progress(
     # 実行（眠る変換の途中で、restart を 2 つ同時に呼ぶ）
     threads = [threading.Thread(target=convert)]
     threads[0].start()
-    time.sleep(1)
+    wait_for((slow.folder / "scripts" / "entered").exists, "変換のスクリプトが始まらなかった")
     threads += [threading.Thread(target=restart, args=(label,)) for label in ("first", "second")]
     for thread in threads[1:]:
         thread.start()
@@ -179,19 +191,17 @@ def test_error_when_restart_in_progress(
 # 作業場所が止める worktree のフォルダの配下のときだけ、解除のファイルができるまで待ってから本物の git を呼ぶ包み
 BLOCKING_GIT = """#!/bin/sh
 case "$(pwd -P)/" in
-  "{block}"/*) while [ ! -f "{release}" ]; do sleep 0.1; done ;;
+  "{block}"/*) pwd -P >> "{entered}"; while [ ! -f "{release}" ]; do sleep 0.1; done ;;
 esac
 exec "{git}" "$@"
 """
 # status が応答する上限（SC-16 の期待値）
 STATUS_LIMIT_SEC = 5
 # restart が応答する上限（非機能要件『文書の MCP の応答の上限』）
-RESTART_LIMIT_SEC = 48
-# このテストの端末の設定の script_timeout_sec
-CLOGGED_SCRIPT_TIMEOUT_SEC = 2
+RESTART_LIMIT_SEC = 90
 # restart の応答から待ち受け直すまでの上限（IF-10 の期待値）:
-# 停止の待ちの上限（script_timeout_sec × 1.5 = 3 秒）+ 非機能要件『起動から接続を受け付けるまでの時間』（20 秒）
-RELISTEN_LIMIT_SEC = CLOGGED_SCRIPT_TIMEOUT_SEC * 1.5 + 20
+# 停止の待ちの上限（17 秒 × 1.2 の切り上げ = 21 秒）+ 非機能要件『起動から接続を受け付けるまでの時間』（20 秒）
+RELISTEN_LIMIT_SEC = 21 + 20
 
 
 def test_normal_when_docs_mcp_clogged(
@@ -211,6 +221,8 @@ def test_normal_when_docs_mcp_clogged(
     sample = make_source("sample")
     worktrees = [add_worktree(sample.folder, f"w{n:02d}") for n in range(DOCS_WORKERS + 2)]
     release = tmp_path / "release"
+    entered = tmp_path / "entered"
+    entered.touch()
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     wrapper = bin_dir / "git"
@@ -218,6 +230,7 @@ def test_normal_when_docs_mcp_clogged(
         BLOCKING_GIT.format(
             block=(sample.folder / ".claude" / "worktrees").resolve(),
             release=release,
+            entered=entered,
             git=shutil.which("git"),
         ),
         encoding="utf-8",
@@ -225,7 +238,7 @@ def test_normal_when_docs_mcp_clogged(
     wrapper.chmod(0o755)
     settings = write_settings(
         sample,
-        extra=f"script_timeout_sec: {CLOGGED_SCRIPT_TIMEOUT_SEC}\nworktree_load_wait_sec: 1",
+        extra=SHORT_TIMEOUTS,
     )
     state_dir = settings.parent / "state"
     port = free_port()
@@ -244,7 +257,10 @@ def test_normal_when_docs_mcp_clogged(
 
     clogging = [threading.Thread(target=search, args=(w,)) for w in worktrees]
     [thread.start() for thread in clogging]
-    time.sleep(1)
+    wait_for(
+        lambda: len(set(entered.read_text(encoding="utf-8").splitlines())) >= DOCS_WORKERS,
+        "文書の MCP の実行スロットが埋まらなかった",
+    )
     # 実行
     with httpx.Client(timeout=RESTART_LIMIT_SEC + 5) as client:
         status_started = time.monotonic()

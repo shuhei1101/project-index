@@ -91,7 +91,12 @@ class FakeChecker:
 
 def expire_when(session: WriteSession, expired: Callable[[], bool]) -> None:
     """`expired` が真になった時点で過ぎる、書き込みの期限を作業状態に付ける。"""
-    session.deadline = Deadline(limit_sec=32, started=0, clock=lambda: 100 if expired() else 0)
+    session.deadline = Deadline(
+        limit_sec=32,
+        key="timeouts.docs_mcp_write_deadline_sec",
+        started=0,
+        clock=lambda: 100 if expired() else 0,
+    )
 
 
 def append_element(

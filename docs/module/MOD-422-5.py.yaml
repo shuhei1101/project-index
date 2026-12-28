@@ -131,7 +131,7 @@ classes:
           - name: test_parse_upkeep_run_once_when_schema_results_not_saved
             case: 正常
             summary: 保存できなかったスキーマの検査結果を、次の間隔で保存する
-            condition: 別の接続がロックを持つ間に呼び、解放の後に再び呼ぶ。`take_schema_results` は、1 回目と 2 回目に違う結果を返却する。`UPKEEP_WAIT_SEC` を短い値にする
+            condition: 別の接続がロックを持つ間に呼び、解放の後に再び呼ぶ。`take_schema_results` は、1 回目と 2 回目に違う結果を返却する。`parse_store_upkeep_sec` を 1 にする
             mock: なし（`tmp_path`）
             expected: 1 回目の後は保存先に検査結果が無く、2 回目の後に両方の結果がある
       - name: stop

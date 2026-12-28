@@ -22,6 +22,7 @@ from project_index.shared.commit_errors import (
     UncommittedChangesError,
     UnpushedCommitsError,
 )
+from project_index.shared.deadline import request_limits
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -56,12 +57,17 @@ class PushOutcome:
 def sync_worktree(plan: CommitPlan, *, deadline: Deadline) -> str:
     """リモートのブランチを取得して早送りで取り込み、HEAD がリモートの追跡ブランチと同じことを確かめる。"""
     # 書き込みの期限を過ぎていれば取得を始めない
-    timeout = deadline.remaining()
-    if timeout <= 0:
+    seconds = deadline.remaining()
+    if seconds <= 0:
         raise deadline.exceeded(RETRY_LATER_STEP)
     remote_ref = f"{REMOTE}/{plan.branch}"
     try:
-        run_git(["fetch", REMOTE, plan.branch], cwd=plan.worktree, timeout=timeout)
+        run_git(
+            ["fetch", REMOTE, plan.branch],
+            cwd=plan.worktree,
+            timeout=seconds,
+            limit_key=deadline.key,
+        )
     except GitError as error:
         # 書き込みの期限で取得を止めた（リモートの障害と分ける）
         if error.timed_out:
@@ -129,7 +135,7 @@ def commit_written(
     return _head(plan), paths
 
 
-def push_commit(plan: CommitPlan, sha: str, *, timeout: float) -> PushOutcome:
+def push_commit(plan: CommitPlan, sha: str, *, timeout: float, limit_key: str) -> PushOutcome:
     """コミットをプッシュし、断られた以外の失敗はリモートを取得し直して届いたかを照合する。"""
     # 時間が残っていなければプッシュを始めない
     if timeout <= 0:
@@ -139,6 +145,7 @@ def push_commit(plan: CommitPlan, sha: str, *, timeout: float) -> PushOutcome:
             ["push", "--porcelain", REMOTE, f"HEAD:refs/heads/{plan.branch}"],
             cwd=plan.worktree,
             timeout=timeout,
+            limit_key=limit_key,
         )
     except GitError as error:
         rejected = [line for line in error.stdout.splitlines() if line.startswith("!")]
@@ -152,6 +159,13 @@ def push_commit(plan: CommitPlan, sha: str, *, timeout: float) -> PushOutcome:
 
 def rollback(plan: CommitPlan, base: str, paths: list[str]) -> None:
     """作ったコミットを取り消し、書き込んだファイルと生成物を書き込みの前の内容に戻す。"""
+    # 応答の上限を過ぎても、途中で止めずに元へ戻す
+    with request_limits(None):
+        _restore(plan, base, paths)
+
+
+def _restore(plan: CommitPlan, base: str, paths: list[str]) -> None:
+    """HEAD とファイルを基点に戻す。"""
     # HEAD だけを戻し、他の未コミットの変更とステージは残す
     if _head(plan) != base:
         run_git(["reset", "--soft", base], cwd=plan.worktree)
@@ -201,7 +215,10 @@ def run_direct_commit(
             rollback(plan, base, touched)
             raise
         outcome = push_commit(
-            plan, sha, timeout=limits.respond_by.remaining() - DIRECT_COMMIT_MARGIN_SEC
+            plan,
+            sha,
+            timeout=limits.respond_by.remaining() - DIRECT_COMMIT_MARGIN_SEC,
+            limit_key=limits.respond_by.key,
         )
         match outcome.state:
             # 届いた

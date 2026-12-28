@@ -18,6 +18,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Generator
     from pathlib import Path
 
+from project_index.shared.timeouts import current_timeouts
+
 logger = logging.getLogger(__name__)
 
 # テーブルの構造・保存する値・解析と正規化の処理の結果が変わる変更で増やす
@@ -26,8 +28,6 @@ STORE_FORMAT = "1"
 IDLE_CONNECTIONS = 4
 # 空き領域の 1 回の返却のページの数
 VACUUM_PAGES = 2000
-# 裏の保存・更新・削除が、1 回のトランザクションでロックを待つ秒数
-UPKEEP_WAIT_SEC = 5
 STORE_SCHEMA = """
 CREATE TABLE meta (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE parsed_bodies (
@@ -195,7 +195,7 @@ class ParseDatabase:
             # 1 行ずつページを返却するため、最後の行まで進める
             result = self.write(
                 lambda connection, _: connection.execute(vacuum).fetchall(),
-                WaitBudget(UPKEEP_WAIT_SEC),
+                WaitBudget(current_timeouts().parse_store_upkeep_sec),
             )
             remaining = self._free_pages()
             # 書き込めないか、減らない: 次の間隔で再び行う

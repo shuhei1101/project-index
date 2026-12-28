@@ -128,5 +128,5 @@ def test_check_scripts_at_when_temporary(
 
     monkeypatch.setattr(script_check_module, "file_entry", timed_out)
     # 実行・検証
-    with pytest.raises(GitError, match="8 秒を超えた"):
+    with pytest.raises(GitError, match=r"timeouts\.git_sec を超えた"):
         check_scripts_at(config, root, root, head)

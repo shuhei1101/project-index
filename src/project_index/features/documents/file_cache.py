@@ -19,10 +19,11 @@ from project_index.features.documents.file_contents import (
 from project_index.features.documents.loader import collect_files
 from project_index.features.documents.parse_build import with_dates
 from project_index.features.documents.parse_database import WaitBudget
-from project_index.features.documents.parse_reader import LOAD_WAIT_SEC, ReadItem
+from project_index.features.documents.parse_reader import ReadItem
 from project_index.features.documents.parsed import LoadCounts, ParsedFile
 from project_index.features.documents.types import Document, LoadProblem
 from project_index.shared.runtime import current_record
+from project_index.shared.timeouts import current_timeouts
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
@@ -230,7 +231,7 @@ class FileCache:
             [item.item for item in pending],
             contents,
             source_id=unit.source,
-            wait=WaitBudget(LOAD_WAIT_SEC),
+            wait=WaitBudget(current_timeouts().parse_store_load_sec),
         )
         counts.add(read_counts)
         return {

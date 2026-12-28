@@ -12,18 +12,6 @@ tags:
 test_files:
   - tests/unit/plugins/project_index/hooks/test_session_start.py
 constants:
-  - name: CONNECT_TIMEOUT_SEC
-    title: 接続の打ち切り
-    container: hooks/session_start.py
-    usecase: 起動
-    summary: ポートへの TCP 接続を打ち切る秒数
-    value: '0.5'
-  - name: FORGET_TIMEOUT_SEC
-    title: 記録の削除の依頼の打ち切り
-    container: hooks/session_start.py
-    usecase: 起動
-    summary: '`POST /_admin/session-start` を打ち切る秒数（実装の後に応答の時間を測って決め直す）'
-    value: '3'
   - name: FORGET_REASONS
     title: 記録の削除を依頼する理由
     container: hooks/session_start.py
@@ -53,9 +41,9 @@ functions:
     process: |-
       1. stdin を JSON として読み、`session_id`・`cwd`・`source`・`agent_id` を取る。ポートは接続先のポート（[terminal_settings.py](id:MOD-240#functions[connect_port])）
          - JSON として読めない場合、何も出さず 0 を返す
-      2. ポートにつながるか確かめる（待ち受けの確かめ）
+      2. ポートにつながるか確かめる（待ち受けの確かめ。待ち受けと記録の削除の依頼に指定する秒数は、[フックの待ち時間の上限](id:MOD-240#functions[hook_timeout]) の `hook_connect_sec` と `hook_request_sec`）
       3. つながる場合、`source` が `FORGET_REASONS` で `session_id` があるときだけ記録の削除を依頼する（記録の削除の依頼。`reason` に `source`）。依頼しないときと依頼が成功したときは文を作らない
-         - `TimeoutError`、または `reason` が `TimeoutError` の `urllib.error.URLError` の場合、`project-index の返却済みの記録を削除できませんでした（{FORGET_TIMEOUT_SEC} 秒で打ち切りました）。前に返却した文書は repeat_seen: true で再取得できます。` を `additionalContext` にする
+         - `TimeoutError`、または `reason` が `TimeoutError` の `urllib.error.URLError` の場合、`project-index の返却済みの記録を削除できませんでした（{秒数} 秒で打ち切りました。設定のキー timeouts.hook_request_sec）。前に返却した文書は repeat_seen: true で再取得できます。` を `additionalContext` にする
          - そのほかの `OSError`・`ValueError` の場合、`project-index の返却済みの記録を削除できませんでした（{理由}）。前に返却した文書は repeat_seen: true で再取得できます。` を `additionalContext` にする
       4. つながらない場合、端末の設定（[端末の設定のパス](id:MOD-240#functions[config_path])）のトップレベルの `clone` の値（[トップレベルの値の読み取り](id:MOD-240#functions[top_level_value])）の `~` を展開してクローンにし、サーバーを起動し（サーバーの起動）、`RECONNECT_GUIDE` を `additionalContext` にする
          - 端末の設定・`clone`・`{clone}/.venv/bin/python` のどれかが無い場合、`project-index を起動できませんでした（{無いもののパス}）。/project-index:global-setup で端末の設定を作ってください。` を `additionalContext` にする
@@ -91,7 +79,7 @@ functions:
         summary: 記録の削除を依頼できなければ repeat_seen を案内する
         condition: 'stdin に `source: compact` と `session_id` の JSON'
         mock: 待ち受けの確かめ（`True`）・記録の削除の依頼（`TimeoutError` を送出する）
-        expected: '0 を返し、`additionalContext` に `3 秒で打ち切りました` と `repeat_seen: true` の案内'
+        expected: '0 を返し、`additionalContext` に `10 秒で打ち切りました`・`timeouts.hook_request_sec` と `repeat_seen: true` の案内'
       - name: test_main_when_input_unparsable
         case: 異常
         summary: 読めない入力では何も出さない
@@ -120,11 +108,17 @@ functions:
         required: true
         passing: positional
         description: サーバーのポート
+      - name: timeout_sec
+        title: 上限
+        type: float
+        required: true
+        passing: positional
+        description: 接続を待つ秒数
     returns:
       type: bool
       description: つながれば `True`
     process: |-
-      1. `socket.create_connection(("127.0.0.1", port), timeout=CONNECT_TIMEOUT_SEC)` でつなぎ、すぐに閉じて `True` を返す
+      1. `socket.create_connection(("127.0.0.1", port), timeout=timeout_sec)` でつなぎ、すぐに閉じて `True` を返す
          - `OSError` の場合、`False` を返す
     unit_tests:
       - name: test_is_listening
@@ -203,11 +197,17 @@ functions:
         required: true
         passing: positional
         description: '`session_id`・`agent_id`（あれば）・`reason`'
+      - name: timeout_sec
+        title: 上限
+        type: float
+        required: true
+        passing: positional
+        description: 応答を待つ秒数
     returns:
       type: None
       description: なし
     process: |-
-      1. `urllib.request.Request` で `http://127.0.0.1:{port}/_admin/session-start` に `Content-Type: application/json` で本文を POST し、`timeout=FORGET_TIMEOUT_SEC` で開く
+      1. `urllib.request.Request` で `http://127.0.0.1:{port}/_admin/session-start` に `Content-Type: application/json` で本文を POST し、`timeout=timeout_sec` で開く
       2. 応答を JSON として読む
          - 200 以外は `urllib.error.HTTPError`、打ち切りは `TimeoutError` のまま伝える
          - 応答が JSON の辞書でない場合、`ValueError` を送出する
@@ -216,7 +216,7 @@ functions:
         condition: つながらない・200 以外を返した（`HTTPError`）
         message: urllib の理由
       - name: TimeoutError
-        condition: '`FORGET_TIMEOUT_SEC` で返らない'
+        condition: '`timeout_sec` で返らない'
         message: urllib の理由
       - name: ValueError
         condition: 応答が JSON の辞書でない
@@ -230,8 +230,8 @@ functions:
         expected: 例外を送出せず、サーバーが受けた本文が渡した `payload`
       - name: test_request_forget_when_timeout
         case: 異常
-        summary: '`FORGET_TIMEOUT_SEC` で打ち切る'
-        condition: '`FORGET_TIMEOUT_SEC` を 1 に差し替え、2 秒応答しない HTTP サーバー'
+        summary: '`timeout_sec` で打ち切る'
+        condition: '`timeout_sec=1` で、2 秒応答しない HTTP サーバー'
         mock: 応答しない HTTP サーバー
         expected: 2 秒以内に `TimeoutError`
         exception: TimeoutError

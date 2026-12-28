@@ -39,7 +39,7 @@ functions:
         type: float
         required: true
         passing: keyword
-        description: 端末の設定の `script_timeout_sec`
+        description: 端末の設定の `timeouts.script_sec`
       - name: at
         title: スクリプトのリビジョン
         type: tuple[Path, str] | None
@@ -61,6 +61,13 @@ functions:
         default: ()
         passing: keyword
         description: スクリプトの実行にそのまま指定する、コマンドの後ろに付ける引数（生成に指定する文書のパス）。置き換えの対象にしない
+      - name: limit_key
+        title: 制限時間の設定のキー
+        type: str
+        required: false
+        default: '"timeouts.script_sec"'
+        passing: keyword
+        description: '`timeout_sec` の原因のキー。[スクリプトの実行](id:MOD-88#functions[run_script]) に指定する'
     returns:
       type: ScriptResult
       description: 終了コード 0 で終えたときの出力

@@ -93,6 +93,15 @@ def _push_change(remote: Remote, run_git: Callable[..., str], name: str, content
     return run_git(remote.develop, "rev-parse", "HEAD").strip()
 
 
+def _deadline(limit_sec: float) -> Deadline:
+    """今から数える書き込みの期限を返す。"""
+    return Deadline(
+        limit_sec=limit_sec,
+        key="timeouts.write_api_write_deadline_sec",
+        started=time.monotonic(),
+    )
+
+
 def _write_n2(folder: Path) -> list[Path]:
     """配信元のフォルダの n2 を書き換え、書いたファイルを返す。"""
     target = folder / "docs" / "n2.yaml"
@@ -106,7 +115,7 @@ def test_verify_base_commit(remote: Remote, plan: CommitPlan, run_git: Callable[
     first = run_git(remote.develop, "rev-parse", "HEAD").strip()
     _push_change(remote, run_git, "docs/n1.yaml", "id: n1\nname: 新しい 1\n")
     # 実行
-    result = verify_base_commit(first[:7], plan=plan, timeout=10)
+    result = verify_base_commit(first[:7], plan=plan, deadline=_deadline(10))
     # 検証
     assert result == first
 
@@ -117,7 +126,7 @@ def test_verify_base_commit_when_not_found(plan: CommitPlan) -> None:
     missing = "0123456789abcdef0123456789abcdef01234567"
     # 実行・検証
     with pytest.raises(BaseCommitUnusableError, match=missing) as info:
-        verify_base_commit(missing, plan=plan, timeout=10)
+        verify_base_commit(missing, plan=plan, deadline=_deadline(10))
     assert info.value.reason == "not_found"
 
 
@@ -132,7 +141,7 @@ def test_verify_base_commit_when_not_ancestor(
     side = run_git(remote.clone, "rev-parse", "HEAD").strip()
     # 実行・検証
     with pytest.raises(BaseCommitUnusableError, match="develop") as info:
-        verify_base_commit(side, plan=plan, timeout=10)
+        verify_base_commit(side, plan=plan, deadline=_deadline(10))
     assert info.value.reason == "not_ancestor"
 
 
@@ -163,8 +172,10 @@ def test_keep_in_branch(
         state_dir=state_dir,
         commit=True,
         now=now,
-        timeout=10,
-        respond_by=Deadline(limit_sec=60, started=time.monotonic()),
+        deadline=_deadline(10),
+        respond_by=Deadline(
+            limit_sec=60, key="timeouts.docs_mcp_response_sec", started=time.monotonic()
+        ),
     )
     # 検証
     assert result is not None
@@ -204,8 +215,10 @@ def test_keep_in_branch_when_write_fails(
             state_dir=state_dir,
             commit=True,
             now=datetime(2026, 11, 23, tzinfo=UTC),
-            timeout=10,
-            respond_by=Deadline(limit_sec=60, started=time.monotonic()),
+            deadline=_deadline(10),
+            respond_by=Deadline(
+                limit_sec=60, key="timeouts.docs_mcp_response_sec", started=time.monotonic()
+            ),
         )
     assert run_git(remote.clone, "branch", "--list", "project-index/*") == branches_before
     assert list((state_dir / "conflicts").iterdir()) == []
@@ -233,8 +246,10 @@ def test_keep_in_branch_when_dry_run(
         state_dir=tmp_path / "state",
         commit=False,
         now=datetime(2026, 11, 23, tzinfo=UTC),
-        timeout=10,
-        respond_by=Deadline(limit_sec=60, started=time.monotonic()),
+        deadline=_deadline(10),
+        respond_by=Deadline(
+            limit_sec=60, key="timeouts.docs_mcp_response_sec", started=time.monotonic()
+        ),
     )
     # 検証
     assert result is None
@@ -262,8 +277,10 @@ def test_keep_in_branch_when_write_deadline_passed(
         state_dir=tmp_path / "state",
         commit=True,
         now=datetime(2026, 11, 23, tzinfo=UTC),
-        timeout=1,
-        respond_by=Deadline(limit_sec=60, started=time.monotonic()),
+        deadline=_deadline(1),
+        respond_by=Deadline(
+            limit_sec=60, key="timeouts.docs_mcp_response_sec", started=time.monotonic()
+        ),
     )
     # 検証
     assert result is not None
@@ -293,7 +310,9 @@ def test_run_conflict_script(tmp_path: Path) -> None:
         ]
     )
     # 実行
-    result = run_conflict_script(script, cwd=tmp_path, env=ENV, timeout_sec=10)
+    result = run_conflict_script(
+        script, cwd=tmp_path, env=ENV, timeout_sec=10, limit_key="timeouts.script_sec"
+    )
     # 検証
     assert result.exit_code == 0
     assert result.timed_out is False
@@ -312,7 +331,9 @@ def test_run_conflict_script_when_timeout_env(tmp_path: Path) -> None:
     )
     env = dict(ENV)
     # 実行
-    result = run_conflict_script(script, cwd=tmp_path, env=env, timeout_sec=12.5)
+    result = run_conflict_script(
+        script, cwd=tmp_path, env=env, timeout_sec=12.5, limit_key="timeouts.script_sec"
+    )
     # 検証
     assert result.exit_code == 0
     assert result.stdout == "12.5"
@@ -330,7 +351,9 @@ def test_run_conflict_script_when_failed(tmp_path: Path) -> None:
         ]
     )
     # 実行
-    result = run_conflict_script(script, cwd=tmp_path, env=ENV, timeout_sec=10)
+    result = run_conflict_script(
+        script, cwd=tmp_path, env=ENV, timeout_sec=10, limit_key="timeouts.script_sec"
+    )
     # 検証
     assert result.exit_code == 3
     assert result.timed_out is False
@@ -342,7 +365,9 @@ def test_run_conflict_script_when_timeout(tmp_path: Path) -> None:
     # 準備
     script = OnConflictScript(command=[sys.executable, "-c", "import time; time.sleep(5)"])
     # 実行
-    result = run_conflict_script(script, cwd=tmp_path, env=ENV, timeout_sec=0.5)
+    result = run_conflict_script(
+        script, cwd=tmp_path, env=ENV, timeout_sec=0.5, limit_key="timeouts.script_sec"
+    )
     # 検証
     assert result.exit_code is None
     assert result.timed_out is True
@@ -359,7 +384,9 @@ def test_run_conflict_script_when_no_time(tmp_path: Path, monkeypatch: pytest.Mo
     monkeypatch.setattr(conflict, "run_script", record)
     script = OnConflictScript(command=[sys.executable, "-c", "print('x')"])
     # 実行
-    result = run_conflict_script(script, cwd=tmp_path, env=ENV, timeout_sec=0)
+    result = run_conflict_script(
+        script, cwd=tmp_path, env=ENV, timeout_sec=0, limit_key="timeouts.script_sec"
+    )
     # 検証
     assert result.exit_code is None
     assert result.timed_out is True
@@ -371,7 +398,9 @@ def test_run_conflict_script_when_not_found(tmp_path: Path) -> None:
     # 準備
     script = OnConflictScript(command=["project-index-no-such-command"])
     # 実行
-    result = run_conflict_script(script, cwd=tmp_path, env=ENV, timeout_sec=10)
+    result = run_conflict_script(
+        script, cwd=tmp_path, env=ENV, timeout_sec=10, limit_key="timeouts.script_sec"
+    )
     # 検証
     assert result.exit_code is None
     assert result.timed_out is False

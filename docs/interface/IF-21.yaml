@@ -155,7 +155,7 @@ constraints:
   - item: 記録の削除
     constraint: '`reason` が `clear`・`compact` のときだけ、返却済みの記録と通知済みの記録を削除する。`startup`・`resume`・`fork` では削除しない'
   - item: タイムアウト
-    constraint: 制限なし（呼ぶ側のフックが `FORGET_TIMEOUT_SEC` 秒で打ち切る）
+    constraint: 制限なし（呼ぶ側のフックが `timeouts.hook_request_sec` 秒で打ち切る）
   - item: 配信元の読み込みの間
     constraint: 配信元の読み込みを待たずに答える（起動の待ち受けまでの順番）
 status_codes:

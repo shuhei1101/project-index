@@ -193,7 +193,7 @@ def test_background_gate_yield_unit_when_idle() -> None:
     """応答中でなければ 2 本の 1 件が重なって進む（正常系）。"""
     # 準備
     gate, _, slept = _gate()
-    both_inside = threading.Barrier(2, timeout=5)
+    both_inside = threading.Barrier(2, timeout=10)
     finished: list[str] = []
 
     def work(name: str) -> None:
@@ -274,7 +274,7 @@ def test_background_gate_unit_when_urgent_while_waiting() -> None:
     def hold() -> None:
         with gate.background(), gate.unit():
             holding.set()
-            finished.wait(timeout=5)
+            finished.wait(timeout=10)
 
     def work() -> None:
         with gate.background(), gate.unit(urgent=lambda: True):
@@ -282,7 +282,7 @@ def test_background_gate_unit_when_urgent_while_waiting() -> None:
 
     holder = threading.Thread(target=hold)
     holder.start()
-    holding.wait(timeout=5)
+    holding.wait(timeout=10)
     # 実行
     _run_in_thread(work)
     holder.join(timeout=10)

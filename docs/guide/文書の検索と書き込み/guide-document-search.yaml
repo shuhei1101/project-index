@@ -99,10 +99,14 @@ tips:
 troubleshooting:
   - problem: 検索結果が 0 件になる
     solution: 条件が狭いか、作業場所と別の配信元にある。使用されているタグを確認して条件を変更するか、配信元を指定する
-  - problem: '`WorktreeLoadingError` が表示される'
-    solution: ワークツリーを初めて読み込む処理が続いている。導入・更新の直後など、解析結果がまだ保存されていない場合に発生しやすい。時間を空けて、もう一度依頼する
+  - problem: '`SourceLoadingError` か `WorktreeLoadingError` が表示される'
+    solution: サーバーが配信元を読み込んでいるか、ワークツリーを初めて読み込む処理が続いている。サーバーの再起動・導入・更新の直後など、読み込みの途中か、解析結果がまだ保存されていない場合に発生しやすい。時間を空けて、もう一度依頼する
   - problem: 本文の途中に「残り」の文字数が表示される
     solution: 文字数の上限で省略されている。セクションか行の範囲を指定して依頼する
+  - problem: 時間切れのエラーに、設定のキー `timeouts.git_sec` か `timeouts.git_archive_sec` が表示される
+    solution: git の処理か、過去のリビジョンの書き出しが、待ち時間の上限を超えている。端末の負荷が高い場合は、下がってからもう一度依頼する。繰り返す場合は、端末の設定（`~/.config/project-index/settings.yaml`）で、表示されたキーの値を延長してサーバーを再起動する。指定できる範囲は [設定](id:CFG-1) を参照する
+  - problem: 時間切れのエラーに、設定のキー `timeouts.docs_mcp_response_sec` が表示される
+    solution: 1 回の依頼の処理が、応答の上限を超えている。条件を絞るか、端末の負荷が下がってからもう一度依頼する。このキーは、既定値が指定できる範囲の最大に近いため、値の延長では解消しない
 tags:
   - name: scope:使い方
   - name: topic:文書
@@ -118,3 +122,4 @@ tags:
   - name: tool:mcp
   - name: action:検索
   - name: action:絞り込み
+  - name: topic:タイムアウト

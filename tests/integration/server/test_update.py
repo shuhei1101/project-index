@@ -17,6 +17,7 @@ from project_index.features.settings.types import TerminalConfig
 from project_index.shared.narrowing import as_yaml_object
 from project_index.shared.version import RUNNING_VERSION
 from tests.conftest import dig
+from tests.integration.server.conftest import SHORT_TIMEOUTS, wait_for
 
 if TYPE_CHECKING:
     import subprocess
@@ -40,7 +41,14 @@ SLOW_CONFIG = (
     "  - id: sleepy\n"
     "    run: [python3, scripts/sleepy.py]\n"
 )
-SLEEPY = "import sys\nimport time\nsys.stdin.read()\ntime.sleep(3)\nprint('# 眠ってから返した')\n"
+SLEEPY = """import sys
+import time
+from pathlib import Path
+Path(__file__).with_name("entered").touch()
+sys.stdin.read()
+time.sleep(3)
+print('# 眠ってから返した')
+"""
 UPDATE_CALL = json.dumps(
     {
         "jsonrpc": "2.0",
@@ -341,8 +349,8 @@ def test_normal_when_migration_needed(
     project_index_clone.push_upstream(
         {
             **project_index_clone.bump_version(NEXT_VERSION),
-            SETTINGS_QUERY: query.replace('SETTINGS_VERSION = "1"', 'SETTINGS_VERSION = "2"'),
-            "src/project_index/migrations/settings/2/steps.yaml": MIGRATION_STEPS,
+            SETTINGS_QUERY: query.replace('SETTINGS_VERSION = "2"', 'SETTINGS_VERSION = "3"'),
+            "src/project_index/migrations/settings/3/steps.yaml": MIGRATION_STEPS,
         },
         "migration",
     )
@@ -421,7 +429,7 @@ def test_error_when_restart_in_progress(
     # 準備
     files = sample_file_set(**{"project-index.yaml": SLOW_CONFIG, "scripts/sleepy.py": SLEEPY})
     slow = make_source("slow", files, git=False)
-    settings = write_settings(slow, extra="script_timeout_sec: 4")
+    settings = write_settings(slow, extra=SHORT_TIMEOUTS)
     state_dir = settings.parent / "state"
     port = free_port()
     process = start_serve_from_clone(project_index_clone.clone, settings, port)
@@ -444,11 +452,10 @@ def test_error_when_restart_in_progress(
     converting = threading.Thread(target=convert)
     # 実行（眠る変換の途中で、update の要求を送りかけたまま restart を呼び、残りを送る）
     converting.start()
-    time.sleep(1)
+    wait_for((slow.folder / "scripts" / "entered").exists, "変換のスクリプトが始まらなかった")
     sock, rest = _slow_update(port)
     with httpx.Client(timeout=30) as client:
         call_tool(client, port, "/_admin/mcp/", "restart")
-    time.sleep(0.3)
     sock.sendall(rest)
     result = _read_result(sock)
     sock.close()

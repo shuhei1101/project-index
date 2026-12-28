@@ -99,7 +99,7 @@ def test_run_migrate_when_current(
 ) -> None:
     """同じバージョンなら何もしない（正常系）。"""
     # 準備
-    settings = _write_settings_file(tmp_path, monkeypatch, SETTINGS_V1)
+    settings = _write_settings_file(tmp_path, monkeypatch, SETTINGS_V1.replace('"1"', '"2"'))
     # 実行
     code = run_migrate(_migrate_args())
     # 検証

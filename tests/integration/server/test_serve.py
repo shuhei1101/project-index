@@ -32,7 +32,6 @@ from project_index.features.changes.types import ChangesRequest
 from project_index.features.describe.types import DescribeRequest
 from project_index.features.documents import cache_budget as cache_budget_module
 from project_index.features.documents.cache_ledger import CacheLedger
-from project_index.features.history import query as history_query_module
 from project_index.features.history import snapshot as snapshot_module
 from project_index.features.post_write.judge_pool import JudgePool
 from project_index.features.prompt_doc.runtime import DEFAULT_PROMPTS_DIR, PromptSet, load_prompts
@@ -40,7 +39,6 @@ from project_index.features.related.types import RelatedRequest
 from project_index.features.search.types import MatchWordsRequest, SearchRequest
 from project_index.features.sources import registry as registry_module
 from project_index.features.write.types import DeleteRequest, WriteRequest
-from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC
 from project_index.server import lifespan as lifespan_module
 from project_index.server.app import build_app
 from project_index.server.mcp.admin import NoArguments
@@ -1030,6 +1028,34 @@ def test_error_when_prompt_invalid(
     assert "kind" in error
 
 
+def test_error_when_timeout_combination_invalid(
+    make_source: Callable[..., SourceSpec],
+    write_settings: Callable[..., Path],
+    free_port: Callable[[], int],
+    start_serve: Callable[..., subprocess.Popen[str]],
+) -> None:
+    """`timeouts` の、ほかのキーを使用した範囲を満たさないと、関係する 2 つのキーと値を出して待ち受けずに終わる（異常系）。"""
+    # 準備
+    settings = write_settings(
+        make_source("sample"),
+        extra="timeouts: {docs_mcp_response_sec: 48, write_api_response_sec: 30}\n",
+    )
+    port = free_port()
+    # 実行
+    process = start_serve(settings, port)
+    code = process.wait(timeout=30)
+    error = process.stderr.read() if process.stderr else ""
+    # 検証
+    assert code == 2
+    assert _listening_addresses(port) == set()
+    assert "timeouts.docs_mcp_write_deadline_sec" in error
+    assert "60 秒は、timeouts.docs_mcp_response_sec（48 秒）から求めた上限の 32 秒" in error
+    assert "timeouts.source_load_sec" in error
+    assert "50 秒は、timeouts.docs_mcp_response_sec（48 秒）から求めた上限の 22 秒" in error
+    assert "timeouts.write_api_write_deadline_sec" in error
+    assert "32 秒は、timeouts.write_api_response_sec（30 秒）から求めた上限の 14 秒" in error
+
+
 def test_normal_when_requested_while_loading(
     make_source: Callable[..., SourceSpec],
     make_loading_server: Callable[..., LoadingServerEnv],
@@ -1051,7 +1077,7 @@ def test_normal_when_requested_while_loading(
         )
 
     # 実行
-    with socket.create_connection(("127.0.0.1", port), timeout=5):
+    with socket.create_connection(("127.0.0.1", port), timeout=10):
         connected = True
     docs_thread = threading.Thread(target=request_docs)
     docs_thread.start()
@@ -1530,7 +1556,7 @@ def test_normal_when_background_export_times_out(
     assert failed == [commit]
     assert len(stopped) == 1
     assert commit in stopped[0]
-    assert f"{GIT_ARCHIVE_TIMEOUT_SEC:g} 秒" in stopped[0]
+    assert "60 秒・設定のキー timeouts.git_archive_sec" in stopped[0]
     assert [
         (dig(item, "id"), dig(item, "status")) for item in as_yaml_list(dig(status.data, "sources"))
     ] == [("sample", "serving")]
@@ -2532,11 +2558,9 @@ def test_normal_when_scripts_checked_without_archive(
         "broken",
         sample_files(**{"project-index.yaml": sample_config(NO_SCRIPT_EXTRA, name="broken")}),
     )
-    put_git(tmp_path / "bin", '[ "$1" = archive ] && sleep 2', monkeypatch)
-    monkeypatch.setattr(snapshot_module, "GIT_ARCHIVE_TIMEOUT_SEC", 0.2)
-    monkeypatch.setattr(history_query_module, "GIT_ARCHIVE_TIMEOUT_SEC", 0.2)
+    put_git(tmp_path / "bin", '[ "$1" = archive ] && sleep 4', monkeypatch)
     # 実行
-    run = start_run(sample, broken)
+    run = start_run(sample, broken, settings_extra="timeouts: {git_archive_sec: 1}\n")
     served = _source_status(run, "sample")
     excluded = _source_status(run, "broken")
     # 検証
@@ -2658,7 +2682,7 @@ def test_normal_when_source_recovered_after_git_timeout(
     # 検証
     assert failed.is_error
     assert failed.text.startswith("SourceNotServedError")
-    assert "秒を超えたため止めました" in failed.text
+    assert "timeouts.git_sec を超えたため止めました" in failed.text
     assert "自動で再試行します" in failed.text
     assert not found.is_error
     assert "doc-1" in found.text

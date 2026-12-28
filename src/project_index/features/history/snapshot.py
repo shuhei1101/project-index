@@ -13,9 +13,10 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC, GitError, run_git
+from project_index.integrations.git import GitError, run_git
 from project_index.shared.background import BackgroundGate
 from project_index.shared.errors import RevisionExportTimeoutError
+from project_index.shared.timeouts import limit_text, timeout_limit
 from project_index.shared.use_order import UseOrder
 
 if TYPE_CHECKING:
@@ -152,12 +153,14 @@ class SnapshotStore:
             temp = repo_dir / f"{commit}.tmp"
             shutil.rmtree(temp, ignore_errors=True)
             temp.mkdir(parents=True)
+            archive_sec, archive_key = timeout_limit("git_archive_sec")
             try:
                 data = run_git(
                     ["archive", "--format=tar", commit],
                     cwd=repo_root,
                     binary=True,
-                    timeout=GIT_ARCHIVE_TIMEOUT_SEC,
+                    timeout=archive_sec,
+                    limit_key=archive_key,
                 )
                 if not isinstance(data, bytes):
                     msg = "git archive の出力がバイト列ではありません"
@@ -170,12 +173,14 @@ class SnapshotStore:
                 if error.timed_out:
                     raise RevisionExportTimeoutError(
                         message=(
-                            f"リビジョンの書き出し（{commit}）が "
-                            f"{GIT_ARCHIVE_TIMEOUT_SEC:g} 秒を超えたため止めました"
+                            f"リビジョンの書き出し（{commit}）が"
+                            f"上限（{limit_text(error.limit_sec, error.limit_key)}）を"
+                            "超えたため止めました"
                         ),
                         next_steps=["時間を空けて同じ呼び出しを再実行してください"],
                         commit=commit,
-                        limit_sec=GIT_ARCHIVE_TIMEOUT_SEC,
+                        limit_sec=error.limit_sec,
+                        limit_key=error.limit_key,
                     ) from error
                 raise
             temp.rename(target)

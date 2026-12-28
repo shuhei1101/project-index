@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import functools
-from collections.abc import Sequence
+from collections.abc import AsyncGenerator, Sequence
 from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
@@ -36,6 +36,7 @@ from project_index.features.sources.service import entry_source_id
 from project_index.server.deps import HandlersDep
 from project_index.server.error_handlers import PROBLEM_RESPONSES
 from project_index.server.origin import require_same_origin
+from project_index.shared.deadline import RequestLimits, request_limits, start_deadline
 
 if TYPE_CHECKING:
     from project_index.server.deps import Handlers
@@ -120,9 +121,19 @@ def _settings_view(handlers: Handlers) -> SettingsSourcesView:
     )
 
 
+async def _limit_source_load() -> AsyncGenerator[None]:
+    """ルートの処理の全体を、配信元の読み込みの待ちの上限の範囲にする。"""
+    with request_limits(RequestLimits(source_load=start_deadline("source_load_sec"))):
+        yield
+
+
 def build_settings_router() -> APIRouter:
     """端末の設定の取得・保存・1 行の追加・変更・削除のルートを持つルーターを作る。"""
-    router = APIRouter(tags=["settings"], responses=PROBLEM_RESPONSES)
+    router = APIRouter(
+        tags=["settings"],
+        dependencies=[Depends(_limit_source_load)],
+        responses=PROBLEM_RESPONSES,
+    )
 
     @router.get("/settings/sources", name="get_settings_sources")
     async def get_sources(handlers: HandlersDep) -> SettingsSourcesView:

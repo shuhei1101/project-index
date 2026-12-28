@@ -56,6 +56,7 @@ from project_index.shared.commit_errors import (
     DirectCommitNotPermittedError,
     SourceConfigNotPermittedError,
 )
+from project_index.shared.deadline import Deadline
 from project_index.shared.errors import (
     ValidationFailedError,
     VersionMismatchError,
@@ -952,6 +953,13 @@ def _commit_documents_locked(commit_env: CommitEnv, **request: object) -> Commit
     )
 
 
+def _expired() -> Deadline:
+    """残りの時間が無い書き込みの期限を返す（空いている排他だけを握れる）。"""
+    return Deadline(
+        limit_sec=0, started=0, key="timeouts.write_api_write_deadline_sec", clock=lambda: 0
+    )
+
+
 def test_commit_documents_locked(
     make_commit_env: Callable[..., CommitEnv], run_git: Callable[..., str]
 ) -> None:
@@ -965,7 +973,7 @@ def test_commit_documents_locked(
     # 検証
     assert pending.commit is not None
     assert pending.conflicted is None
-    with env.repo_locks.hold(repo, timeout=0), env.locks.hold("sample", timeout=0):
+    with env.repo_locks.hold(repo, _expired()), env.locks.hold("sample", _expired()):
         pass
 
 
@@ -983,7 +991,7 @@ def test_finish_commit_documents_when_conflict(
     original = commit_documents_module.run_conflict_script
 
     def recording(*args: object, **kwargs: object) -> object:
-        with env.locks.hold("sample", timeout=0):
+        with env.locks.hold("sample", _expired()):
             held.append(True)
         return cast("Callable[..., object]", original)(*args, **kwargs)
 

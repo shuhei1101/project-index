@@ -30,12 +30,18 @@ from project_index.features.sources import retry_queue as retry_queue_module
 from project_index.features.sources import row_check as row_check_module
 from project_index.features.sources.registry import SourceRegistry
 from project_index.integrations import git as git_module
-from project_index.integrations.git import GIT_TIMEOUT_SEC, GitError
+from project_index.integrations.git import GitError
 from project_index.main import build_handlers, start_loading
 from project_index.server.app import build_app
 from project_index.server.deps import Handlers
 from project_index.shared.json_types import YamlObject
 from project_index.shared.settings import load_settings
+from project_index.shared.timeouts import (
+    Timeouts,
+    configure_timeouts,
+    limit_text,
+    timeout_limit,
+)
 from tests.conftest import objects
 
 if TYPE_CHECKING:
@@ -51,8 +57,8 @@ if TYPE_CHECKING:
 LOCAL_BASE_URL = "http://127.0.0.1:8786"
 # 読み込みを止めた配信元の合図を待つ上限と、読み込みのスレッドの終わりを待つ上限
 LOADING_WAIT_SEC = 60
-# 裏の検査とリビジョンの書き出しが済むのを待つ上限
-BACKGROUND_WAIT_SEC = 30
+# 裏の検査とリビジョンの書き出しが済むのを待つ上限（内側の git archive の上限の 60 秒の 1.5 倍）
+BACKGROUND_WAIT_SEC = 90
 MCP_HEADERS = {
     "Accept": "application/json, text/event-stream",
     "Content-Type": "application/json",
@@ -705,10 +711,17 @@ def _direct_commit_option_lines(spec: SourceSpec) -> list[str]:
     return lines
 
 
+# 停止の待ちを短くする端末の設定（応答の上限を最小の 17 秒にし、それに合わせてほかの上限を収める）
+SHORT_TIMEOUTS = (
+    "timeouts: {docs_mcp_response_sec: 17, docs_mcp_write_deadline_sec: 11, source_load_sec: 1, "
+    "write_api_response_sec: 17, write_api_write_deadline_sec: 1, script_sec: 4}"
+)
+
+
 def _settings_text(root: Path, state_dir: Path, specs: list[SourceSpec], extra: str) -> str:
     """端末の設定の YAML を組み立てる。"""
     lines = [
-        'version: "1"',
+        'version: "2"',
         f"clone: {root / 'clone'}",
         f"state_dir: {state_dir}",
         extra.rstrip("\n"),
@@ -912,13 +925,21 @@ def time_out_git(monkeypatch: pytest.MonkeyPatch) -> TimeOutGit:
             timeouts.start()
 
         def run_git(
-            args: Sequence[str], *, cwd: Path, binary: bool = False, timeout: float | None = None
+            args: Sequence[str],
+            *,
+            cwd: Path,
+            binary: bool = False,
+            timeout: float | None = None,
+            limit_key: str = "timeouts.git_sec",
         ) -> str | bytes:
             if timeouts.active.is_set() and matches(list(args), cwd):
                 timeouts.calls.append(GitCall(list(args), cwd, threading.current_thread().name))
-                message = f"{GIT_TIMEOUT_SEC} 秒を超えたため止めました"
-                raise GitError(list(args), -1, message, timed_out=True)
-            return real(args, cwd=cwd, binary=binary, timeout=timeout)
+                seconds, key = timeout_limit("git_sec")
+                message = f"{limit_text(seconds, key)} を超えたため止めました"
+                raise GitError(
+                    list(args), -1, message, timed_out=True, limit_sec=seconds, limit_key=key
+                )
+            return real(args, cwd=cwd, binary=binary, timeout=timeout, limit_key=limit_key)
 
         for module in (git_module, history_query_module):
             monkeypatch.setattr(module, "run_git", run_git)
@@ -976,6 +997,7 @@ def make_server(tmp_path: Path) -> Iterator[Callable[..., ServerEnv]]:
             _settings_text(tmp_path, state_dir, list(specs), settings_extra), encoding="utf-8"
         )
         terminal = load_terminal_config(settings_path, settings=load_settings())
+        configure_timeouts(terminal.timeouts)
         handlers = build_handlers(terminal, load_settings())
         handlers.reload_sources(terminal)
         app = build_app(handlers)
@@ -1000,6 +1022,7 @@ def make_server(tmp_path: Path) -> Iterator[Callable[..., ServerEnv]]:
         for env in created:
             env.stop_retries()
             env.wait_background()
+        configure_timeouts(Timeouts())
 
 
 @dataclass
@@ -1044,9 +1067,9 @@ def start_run(
         settings_path.write_text(
             _settings_text(tmp_path, state_dir, list(specs), settings_extra), encoding="utf-8"
         )
-        handlers = build_handlers(
-            load_terminal_config(settings_path, settings=load_settings()), load_settings()
-        )
+        terminal = load_terminal_config(settings_path, settings=load_settings())
+        configure_timeouts(terminal.timeouts)
+        handlers = build_handlers(terminal, load_settings())
         handlers.store.caches.upkeep.interval = interval
         stack = ExitStack()
         stack.callback(handlers.store.caches.budget.stop)
@@ -1076,6 +1099,7 @@ def start_run(
     yield _start
     for run in runs:
         run.stop()
+    configure_timeouts(Timeouts())
 
 
 @dataclass
@@ -1165,9 +1189,9 @@ def make_loading_server(
         settings_path.write_text(
             _settings_text(tmp_path, state_dir, list(specs), settings_extra), encoding="utf-8"
         )
-        handlers = build_handlers(
-            load_terminal_config(settings_path, settings=load_settings()), load_settings()
-        )
+        terminal = load_terminal_config(settings_path, settings=load_settings())
+        configure_timeouts(terminal.timeouts)
+        handlers = build_handlers(terminal, load_settings())
         thread = start_loading(handlers)
         stack.callback(handlers.store.caches.budget.stop)
         client = stack.enter_context(
@@ -1199,6 +1223,7 @@ def make_loading_server(
             loading.finish()
             # 裏の検査・書き出し・書き出しの削除のスレッドを、後のテストの差し替えに触れる前に終える
             loading.env.wait_background()
+    configure_timeouts(Timeouts())
 
 
 @pytest.fixture
@@ -1605,7 +1630,12 @@ def time_out_archive(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[str]
         }
 
         def run(
-            args: list[str], *, cwd: Path, binary: bool = False, timeout: float | None = None
+            args: list[str],
+            *,
+            cwd: Path,
+            binary: bool = False,
+            timeout: float | None = None,
+            limit_key: str = "timeouts.git_sec",
         ) -> str | bytes:
             # 書き出しの対象の commit で、失敗させる回数が残っているときだけ時間切れにする
             if (
@@ -1615,8 +1645,15 @@ def time_out_archive(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[str]
                 and (times is None or len(failed) < times)
             ):
                 failed.append(args[-1])
-                raise GitError(list(args), -9, "", timed_out=True)
-            return original(args, cwd=cwd, binary=binary, timeout=timeout)
+                raise GitError(
+                    list(args),
+                    -1,
+                    "",
+                    timed_out=True,
+                    limit_sec=timeout or 0,
+                    limit_key=limit_key,
+                )
+            return original(args, cwd=cwd, binary=binary, timeout=timeout, limit_key=limit_key)
 
         monkeypatch.setattr(snapshot_module, "run_git", run)
         return failed

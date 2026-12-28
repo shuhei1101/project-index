@@ -570,6 +570,9 @@ status_codes:
   - code: '400'
     condition: '`expectedVersion` が無い'
     notes: 要求の型の検証の失敗。起動の『例外の変換の登録』が `InvalidArgumentError` の problem+json にし、`errors[]` にキーのパスと理由を並べる
+  - code: '503'
+    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
+    notes: 何も書き込まない。[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`）。検証の違反は `errors[]` に `{path, reason}` で並べる（`path` は `sources[1].id` の形）
 constraints:
   - item: オリジンの確認

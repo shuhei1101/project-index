@@ -110,6 +110,12 @@ troubleshooting:
     solution: 検査に時間がかかり、書き込みの期限を過ぎている。文書は書き換わっていない。1 回の件数を減らして、もう一度依頼する
   - problem: Markdown の点検が実行されなかったと表示される
     solution: mdmark の CLI が無い。書き込みは完了している。点検する場合は、CLI を入れる（[Project Index を導入する](id:guide-setup-install)）
+  - problem: '`SourceLoadingError` か `WorktreeLoadingError` が表示される'
+    solution: サーバーが配信元を読み込んでいる。文書は書き換わっていない。読み込みは続いているため、時間を空けてもう一度依頼する
+  - problem: 時間切れのエラーに、設定のキー `timeouts.git_sec`・`timeouts.git_archive_sec`・`timeouts.script_sec` のどれかが表示される
+    solution: git か検査のスクリプトが、待ち時間の上限を超えている。端末の負荷が高い場合は、下がってからもう一度依頼する。繰り返す場合は、端末の設定（`~/.config/project-index/settings.yaml`）で、表示されたキーの値を延長してサーバーを再起動する。指定できる範囲は [設定](id:CFG-1) を参照する
+  - problem: 時間切れのエラーに、`timeouts.docs_mcp_` で始まる設定のキーが表示される
+    solution: 1 回の依頼の処理が、応答の上限か書き込みの期限を超えている。1 回の件数を減らすか、端末の負荷が下がってからもう一度依頼する。このキーは、既定値が指定できる範囲の最大に近いため、値の延長では解消しない
 tags:
   - name: scope:使い方
   - name: topic:文書
@@ -127,3 +133,4 @@ tags:
   - name: action:削除
   - name: action:改名
   - name: action:置換
+  - name: topic:タイムアウト

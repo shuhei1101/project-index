@@ -40,6 +40,18 @@ constants:
     usecase: 共通
     summary: 設定の置き場の親から端末の設定までの相対パス
     value: '"project-index/settings.yaml"'
+  - name: TIMEOUTS_KEY
+    title: 待ち時間の上限のキー
+    container: hooks/terminal_settings.py
+    usecase: 共通
+    summary: 端末の設定の、待ち時間の上限を持つトップレベルのキー
+    value: '"timeouts"'
+  - name: HOOK_TIMEOUTS
+    title: フックの待ち時間の上限の既定値と最大
+    container: hooks/terminal_settings.py
+    usecase: 共通
+    summary: フックが使用する待ち時間の上限のキーごとの、既定値と最大の秒数（最小はどれも 1）
+    value: '{"hook_connect_sec": (3, 5), "hook_request_sec": (10, 20)}'
 functions:
   - name: config_path
     title: 端末の設定のパス
@@ -174,16 +186,116 @@ functions:
         condition: '`PROJECT_INDEX_PORT=abc` と `port: x` の端末の設定、`PROJECT_INDEX_PORT=abc` と無い端末の設定'
         mock: なし
         expected: どちらも `8786`
+  - name: nested_value
+    title: 1 段下の値の読み取り
+    kind: 関数
+    container: hooks/terminal_settings.py
+    usecase: 共通
+    role: 解決
+    summary: 端末の設定の、トップレベルのキーの 1 段下の値を読み取る
+    scope: public
+    is_async: false
+    args:
+      - name: config
+        title: 端末の設定
+        type: Path
+        required: true
+        passing: positional
+        description: 端末の設定のパス（`~` を展開済み）
+      - name: parent
+        title: 親のキー
+        type: str
+        required: true
+        passing: positional
+        description: トップレベルのキー（`timeouts`）
+      - name: key
+        title: キー
+        type: str
+        required: true
+        passing: positional
+        description: 親のキーの下のキー
+    returns:
+      type: str | None
+      description: 値の文字列。ファイルかキーが無いか値が空なら `None`
+    process: |-
+      1. ファイルを UTF-8 で読み込む
+         - `OSError` の場合、`None` を返却する
+      2. 行頭が `{parent}:` の最初の行の値を参照する
+         - 値が `{` で始まる場合、`}` までを `,` で分け、`{key}:` の項目の値にする
+         - 値が無い場合、次の行から字下げの無い行の前までで、最初に字下げが `{key}:` に続く行の値にする（空の行とコメントの行は飛ばす。最初の子の字下げより深い行は該当しない）
+      3. `#` 以降のコメントと前後の空白・引用符を除いて返却する。値が無いか空なら `None` を返却する
+    unit_tests:
+      - name: test_nested_value
+        case: 正常
+        summary: 2 つの記載方法のどちらからも取得する
+        condition: '`timeouts:` の下に `  hook_request_sec: 5  # 秒` を字下げした設定と、`timeouts: {hook_connect_sec: 3, hook_request_sec: 5}` の設定（パラメータ）'
+        mock: なし（一時フォルダ）
+        expected: どちらも `"5"`
+      - name: test_nested_value_when_missing
+        case: 正常
+        summary: 該当する行が無い
+        condition: '`timeouts` の無い設定・ほかのキーの下に `hook_request_sec` を持つ設定・無いファイル（パラメータ）'
+        mock: なし（一時フォルダ）
+        expected: どれも `None`
+  - name: hook_timeout
+    title: フックの待ち時間の上限
+    kind: 関数
+    container: hooks/terminal_settings.py
+    usecase: 共通
+    role: 解決
+    summary: フックが使用する待ち時間の上限を、端末の設定か既定値から決める
+    scope: public
+    is_async: false
+    args:
+      - name: env
+        title: 環境変数
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: '`os.environ`'
+      - name: key
+        title: キー
+        type: Literal['hook_connect_sec', 'hook_request_sec']
+        required: true
+        passing: positional
+        description: '`HOOK_TIMEOUTS` のキー'
+    returns:
+      type: int
+      description: 秒数
+    process: |-
+      1. 端末の設定のパスの `timeouts.{key}` の値（1 段下の値の読み取り）が、1 以上で最大以下の整数として解釈できれば返却する
+      2. それ以外は既定値を返却する（範囲外の値はサーバーの起動が違反として止めるため、フックは既定値で続ける）
+    unit_tests:
+      - name: test_hook_timeout
+        case: 正常
+        summary: 端末の設定の値を優先する
+        condition: '`timeouts: {hook_request_sec: 5}` の設定で、2 つのキーを指定する'
+        mock: なし（一時フォルダ）
+        expected: '`hook_request_sec` が 5、`hook_connect_sec` が 3'
+      - name: test_hook_timeout_when_invalid
+        case: 正常
+        summary: 解釈できない値と範囲外の値は既定値
+        condition: '`hook_request_sec` が `x`・`0`・`21` の設定（パラメータ）'
+        mock: なし（一時フォルダ）
+        expected: どれも 10
+      - name: test_hook_timeout_when_server_rules
+        case: 正常
+        summary: 既定値と最大がサーバーと一致する
+        condition: '`HOOK_TIMEOUTS` の全てのキー'
+        mock: なし
+        expected: 既定値がサーバーの `Timeouts` の既定値と、最大が同梱したスキーマの `maximum` と等しい
 notes:
-  受け持つこと: SessionStart・PostToolUse のフックが共通に使用する、端末の設定の場所とポートの規則と既定値。標準ライブラリだけで動かす
+  受け持つこと: SessionStart・PostToolUse のフックが共通に使用する、端末の設定の場所・ポート・待ち時間の上限の規則と既定値。標準ライブラリだけで動かす
   読み込み方: フックは `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/{フック}.py` で起動し、`sys.path` の先頭がフックのフォルダになるため、このファイルを同じフォルダのモジュールとして import する
-  サーバーとの一致: 原本はサーバーの [settings.py](id:MOD-347-2)（`PORT_ENV`・`CONFIG_ENV`・`XDG_CONFIG_HOME_ENV`・`DEFAULT_CONFIG_HOME`・`CONFIG_FILE` と、`Settings.config_file`・`Settings.port` の既定）。単体テスト `test_config_path_when_server_rules` で、定数の値と、複数の環境変数での `config_path` と `Settings.config_file` の結果が一致することを確認する
+  サーバーとの一致: 原本はサーバーの [settings.py](id:MOD-347-2)（`PORT_ENV`・`CONFIG_ENV`・`XDG_CONFIG_HOME_ENV`・`DEFAULT_CONFIG_HOME`・`CONFIG_FILE` と、`Settings.config_file`・`Settings.port` の既定）。単体テスト `test_config_path_when_server_rules` で、定数の値と、複数の環境変数での `config_path` と `Settings.config_file` の結果が一致することを確認する。待ち時間の上限の原本は [timeouts.py](id:MOD-461-1) で、`test_hook_timeout_when_server_rules` で確認する
   再利用と新規作成の判定: |-
     | 候補 | 既存 | 判定 | 理由 |
     | --- | --- | --- | --- |
     | `config_path` | [session_start.py](id:MOD-5) の `config_path` | 既存を広げる（共通の配置先へ移動する） | 同じ役割を PostToolUse のフックも使用するため、フックの共通のモジュールへ移動する |
     | `top_level_value` | [session_start.py](id:MOD-5) の `read_clone` | 既存を広げる（共通の配置先へ移動する） | `clone` と `port` の 2 つのキーで同じ行の読み込みを使用するため、キーを引数にして移動する |
     | `connect_port` | サーバーの [settings.py](id:MOD-347-2) の `Settings.port` | 別に新規作成する | フックはサーバーのパッケージを import できない（標準ライブラリだけで動かす）。規則の一致は単体テストで確認する |
+    | `nested_value` | このファイルの `top_level_value` | 別に新規作成する | `top_level_value` は字下げした行を除外する規則で、`clone`・`port` が別のキーの下の同じ名前を拾わないことを保証している |
+    | `hook_timeout`・`HOOK_TIMEOUTS` | サーバーの [timeouts.py](id:MOD-461-1) の `Timeouts` | 別に新規作成する | フックはサーバーのパッケージを import できない |
     | 定数 | サーバーの [settings.py](id:MOD-347-2) の定数 | 別に新規作成する | 同上 |
 visibility: internal
 tags:
@@ -193,3 +305,4 @@ tags:
   - name: topic:端末
   - name: topic:ポート
   - name: scope:プラグイン
+  - name: topic:タイムアウト

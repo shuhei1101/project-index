@@ -353,7 +353,7 @@ classes:
         description: '`load` の間にまだ読み込んでいない行の ID を引いた場合、その行の読み込みを待つ（スレッドを止める）。非同期の入口は先に `wait_for` で待ち、イベントループのスレッドで止まらないようにする'
         process: |-
           1. 読み込み中で、ID が `_snapshot` に無い場合、`_row_waiters.wait_id(ID)` を呼ぶ
-          2. 待たずに `_snapshot` を 1 回だけ読み、配信中にあれば、設定の commit を持つ配信元は `default_ref` を commit に解いて比べる。違う場合、`_reload_lock` を取ってその行だけを配信元の読み込みで再読み込みし、`_snapshot` のその配信元と状態を差し替え、`_reload_lock` を持ったまま `_on_rebuilt` を新しい配信元で呼んでから返す（`[info]` default_ref が進んだので配信元を組み立て直した（ID・前と後の commit））。同じなら配信中の配信元を返す
+          2. 待たずに `_snapshot` を 1 回だけ読み、配信中にあれば、設定の commit を持つ配信元は `default_ref` を commit に解いて比べる。違う場合、`_reload_lock` を取ってその行だけを配信元の読み込みで再読み込みし（結果をほかの要求も使用するため、[要求の待ちの上限の範囲](id:MOD-129#functions[request_limits]) に `None` を指定した中で呼び、呼び出した要求の応答の上限で止めない）、`_snapshot` のその配信元と状態を差し替え、`_reload_lock` を持ったまま `_on_rebuilt` を新しい配信元で呼んでから返す（`[info]` default_ref が進んだので配信元を組み立て直した（ID・前と後の commit））。同じなら配信中の配信元を返す
              - 状態が `retry_reason` を持つ配信元は、commit を確認せずに配信中の配信元を返却する（次の再試行が最新の commit を読む）。`_reload_lock` を取った後にも再度確認し、待っていた要求が続けて読み込まないようにする
              - `_reload_lock` を取った後に ID が配信中に無い場合（待つ間に、ほかの要求の組み立て直しが設定の違反になった・行が削除された）は、受け取った古い配信元を返却せず、ロックを離してから手順 1 からやり直す（手順 3・4 の例外になる）
              - 読み込んだ結果は [前の設定での配信の維持](id:MOD-352-7#functions[settle_row]) に適用してから差し替える（[行の差し替え](id:MOD-352-7#functions[place_row])）。`retry_reason` を持つ場合は `_retries.add` を呼び、前の配信元を返却する（`[warning]` default_ref の更新の読み込みに一時的に失敗した（ID・理由））
@@ -366,6 +366,9 @@ classes:
           - name: UnknownSourceError
             condition: 端末の設定に無い ID
             message: '`配信元 {id} はありません`'
+          - name: SourceLoadingError
+            condition: 読み込んでいない行の読み込みが、配信元の読み込みの待ちの期限までに終わらない
+            message: '[行の読み込みの待ち](id:MOD-356-18#classes[RowWaiters]) のまま'
         unit_tests:
           - name: test_source_registry_get
             case: 正常
@@ -420,6 +423,12 @@ classes:
             condition: 2 つのスレッドから同時に `get("a")` を呼び、両方が commit の違いを確認してから組み立て直しへ進む。組み立て直しの読み込みは設定の違反になる
             mock: default_ref の今の commit（2 つの要求がそろうまで待つ偽物）・配信元の読み込み（偽物）
             expected: どちらの要求も `SourceNotServedError` を送出し、組み立て直しの読み込みは 1 回のみ
+          - name: test_source_registry_get_when_rebuild_in_request
+            case: 正常
+            summary: 組み立て直しを要求の応答の上限で止めない
+            condition: '`default_ref` が進んだ配信元を、`respond_by` を持つ要求の範囲の中で `get("a")`'
+            mock: 配信元の読み込み（呼ばれた時の `current_request_limits()` を記録する偽物）
+            expected: 記録した値が `None` で、戻った後の `current_request_limits()` は要求の値
       - name: refresh_later
         title: 裏での確認の実行
         kind: メソッド

@@ -6,20 +6,22 @@ import errno
 import logging
 import os
 import subprocess
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from project_index.shared.child_env import child_process_env
+from project_index.shared.child_process import stop_process
+from project_index.shared.deadline import wait_limit
 from project_index.shared.paths import normalize_path
+from project_index.shared.timeouts import limit_text, log_long_wait, timeout_limit
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
 logger = logging.getLogger(__name__)
 
-GIT_TIMEOUT_SEC = 8
 GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0"}
-GIT_ARCHIVE_TIMEOUT_SEC = 20
 STDERR_TAIL_LINES = 5
 # git を起動できない `OSError` のうち、一時的な失敗にするエラー番号（端末の資源の不足）
 RESOURCE_ERRNOS = (errno.EAGAIN, errno.ENOMEM, errno.EMFILE, errno.ENFILE)
@@ -37,6 +39,8 @@ class GitError(Exception):
         stderr: str,
         *,
         timed_out: bool = False,
+        limit_sec: float = 0,
+        limit_key: str = "",
         resource_shortage: bool = False,
         stdout: str = "",
     ) -> None:
@@ -45,6 +49,9 @@ class GitError(Exception):
         self.returncode = returncode
         self.stderr = stderr
         self.timed_out = timed_out
+        # 時間切れのときに適用していた、待ち時間の上限の秒数と設定のキー
+        self.limit_sec = limit_sec
+        self.limit_key = limit_key
         # 端末の資源の不足で git を起動できなかったか
         self.resource_shortage = resource_shortage
         # 失敗した呼び出しの標準出力（`push --porcelain` の参照の行を読む）
@@ -61,52 +68,74 @@ def _tail(text: str) -> str:
     return "\n".join(text.strip().splitlines()[-STDERR_TAIL_LINES:])
 
 
-def run_git(
-    args: Sequence[str], *, cwd: Path, binary: bool = False, timeout: float | None = None
-) -> str | bytes:
-    """git を子プロセスで 1 回呼び、標準出力を返す。"""
-    # 待ち時間の上限は、指定が無ければ git の呼び出しに共通の上限にする
-    limit = GIT_TIMEOUT_SEC if timeout is None else timeout
-    command = ["git", *args]
+def _timeout_error(args: list[str], cwd: Path, seconds: float, key: str) -> GitError:
+    """上限で止めたことを警告のログに残し、時間切れの例外を作る（送らない）。"""
+    text = limit_text(seconds, key)
+    logger.warning("git が待ち時間の上限を超えた（引数: %s・cwd: %s・%s）", args, cwd, text)
+    return GitError(
+        args,
+        -1,
+        f"{text} を超えたため止めました",
+        timed_out=True,
+        limit_sec=seconds,
+        limit_key=key,
+    )
+
+
+def _start(command: list[str], cwd: Path) -> subprocess.Popen[bytes]:
+    """git を新しいセッションで起動し、端末の資源の不足による失敗を `GitError` にする。"""
     try:
-        completed = subprocess.run(  # noqa: S603
+        return subprocess.Popen(  # noqa: S603
             command,
             cwd=cwd,
             env=child_process_env(GIT_ENV),
             stdin=subprocess.DEVNULL,
-            capture_output=True,
-            timeout=limit,
-            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
         )
-    except subprocess.TimeoutExpired as error:
-        # 待ち時間の上限を超えたときは run が子プロセスを止めてからここへ来る
-        logger.warning(
-            "git が待ち時間の上限を超えた（引数: %s・cwd: %s・%s 秒）",
-            list(args),
-            cwd,
-            limit,
-        )
-        raise GitError(
-            list(args),
-            -1,
-            f"{limit} 秒を超えたため止めました",
-            timed_out=True,
-        ) from error
     except OSError as error:
         # フォルダが無いなど、資源の不足でない失敗はそのまま送る
         if error.errno not in RESOURCE_ERRNOS:
             raise
-        logger.warning("git を起動できなかった（引数: %s・cwd: %s・%s）", list(args), cwd, error)
+        args = command[1:]
+        logger.warning("git を起動できなかった（引数: %s・cwd: %s・%s）", args, cwd, error)
         raise GitError(
-            list(args), -1, f"起動できませんでした（{error}）", resource_shortage=True
+            args, -1, f"起動できませんでした（{error}）", resource_shortage=True
         ) from error
-    if completed.returncode != 0:
-        stderr = completed.stderr.decode("utf-8", errors="replace")
-        stdout = completed.stdout.decode("utf-8", errors="replace")
-        raise GitError(list(args), completed.returncode, _tail(stderr), stdout=stdout)
+
+
+def run_git(
+    args: Sequence[str],
+    *,
+    cwd: Path,
+    binary: bool = False,
+    timeout: float | None = None,
+    limit_key: str = "timeouts.git_sec",
+) -> str | bytes:
+    """git を子プロセスで 1 回呼び、標準出力を返す。"""
+    # 待ち時間の上限は、指定が無ければ git の呼び出しに共通の上限にする
+    limit = timeout_limit("git_sec") if timeout is None else (timeout, limit_key)
+    # 応答の上限を持つ要求の中では、上限までの残りの時間に収める
+    seconds, key = wait_limit(*limit)
+    # 残りの時間が無い: 起動しない
+    if seconds <= 0:
+        raise _timeout_error(list(args), cwd, seconds, key)
+    started = time.monotonic()
+    process = _start(["git", *args], cwd)
+    try:
+        stdout_bytes, stderr_bytes = process.communicate(timeout=seconds)
+    except subprocess.TimeoutExpired as error:
+        stop_process(process)
+        raise _timeout_error(list(args), cwd, seconds, key) from error
+    log_long_wait(f"git {' '.join(args)}", time.monotonic() - started, limit[1], limit[0])
+    if process.returncode != 0:
+        stderr = stderr_bytes.decode("utf-8", errors="replace")
+        stdout = stdout_bytes.decode("utf-8", errors="replace")
+        raise GitError(list(args), process.returncode, _tail(stderr), stdout=stdout)
     if binary:
-        return completed.stdout
-    return completed.stdout.decode("utf-8")
+        return stdout_bytes
+    return stdout_bytes.decode("utf-8")
 
 
 def repo_root(path: Path) -> Path | None:

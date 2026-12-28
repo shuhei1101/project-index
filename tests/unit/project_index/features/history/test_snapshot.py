@@ -112,7 +112,7 @@ def test_snapshot_store_checkout_when_cached(
     assert [call for call in archive_calls if call[0] == "archive"] == [
         ["archive", "--format=tar", commit]
     ]
-    assert archive_timeouts == [20]
+    assert archive_timeouts == [60]
 
 
 def test_snapshot_store_checkout_when_concurrent(
@@ -233,7 +233,14 @@ def _timing_out_archive(monkeypatch: pytest.MonkeyPatch, commits: set[str]) -> N
     def timing_out(args: Sequence[str], **kwargs: object) -> object:
         values = list(args)
         if values[:1] == ["archive"] and values[-1] in commits:
-            raise GitError(values, -1, "20 秒を超えたため止めました", timed_out=True)
+            raise GitError(
+                values,
+                -1,
+                "5 秒・設定のキー timeouts.docs_mcp_response_sec を超えたため止めました",
+                timed_out=True,
+                limit_sec=5,
+                limit_key="timeouts.docs_mcp_response_sec",
+            )
         return cast("Callable[..., object]", real)(args, **kwargs)
 
     monkeypatch.setattr(snapshot_module, "run_git", timing_out)
@@ -246,7 +253,6 @@ def test_snapshot_store_checkout_when_timed_out(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """待ち時間の上限を超えたら止めた処理と理由を送る（異常系）。"""
-    from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC
     from project_index.shared.errors import RevisionExportTimeoutError
 
     # 準備
@@ -259,7 +265,9 @@ def test_snapshot_store_checkout_when_timed_out(
         store.checkout(root, commit)
     assert caught.value.operation == "revision_export"
     assert caught.value.commit == commit
-    assert caught.value.limit_sec == GIT_ARCHIVE_TIMEOUT_SEC
+    assert caught.value.limit_sec == 5
+    assert caught.value.limit_key == "timeouts.docs_mcp_response_sec"
+    assert "5 秒・設定のキー timeouts.docs_mcp_response_sec" in str(caught.value)
     assert not list((tmp_path / "snapshots").glob(f"*/{commit}"))
     assert not list((tmp_path / "snapshots").glob(f"*/{commit}.tmp"))
 

@@ -1,0 +1,22 @@
+前提確認: ok
+稼働中のプロセス: pid 66402・起動した commit fcabcda8f1de1e8a1ab355e5a9991ed4bc4dac6c
+クローンの HEAD: fcabcda8f1de1e8a1ab355e5a9991ed4bc4dac6c
+リモートの develop: fcabcda8f1de1e8a1ab355e5a9991ed4bc4dac6c
+update の引数の照合: ok
+restart の引数の照合: ok
+稼働中のプロセスが更新前か: ok（更新済み）
+移し替えた端末の設定の検証: ok
+--- /home/shuhei2441/.config/project-index/settings.yaml
++++ /home/shuhei2441/.config/project-index/settings.yaml
+@@ -1,4 +1,8 @@
+ # 端末の設定の雛形。/project-index:global-setup が `clone` を書き換えて ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml にする
+-version: '1'
++version: "2"
+ clone: /home/shuhei2441/repo/project-index/.claude/worktrees/develop
++timeouts:
++  docs_mcp_response_sec: 48
++  docs_mcp_write_deadline_sec: 32
++  source_load_sec: 22
+ sources:
+端末の設定の移し替え: changed
+索引のサーバーの更新と再起動: changed

@@ -290,10 +290,10 @@ def test_document_checker_check_when_deadline_capped(
     """期限までの残りの時間でスクリプトを止める（異常系）。"""
     # 準備
     clock = _Clock(0)
-    received: list[float] = []
+    received: list[object] = []
 
     def stopping(run: Sequence[str], **kwargs: object) -> ScriptResult:
-        received.append(cast("float", kwargs["timeout_sec"]))
+        received.append((kwargs["timeout_sec"], kwargs["limit_key"]))
         clock.now = 3
         raise ScriptTimeoutError(
             list(run), "制限時間（2 秒）を超えたため、スクリプトを止めました。"
@@ -304,11 +304,13 @@ def test_document_checker_check_when_deadline_capped(
         [ScriptEntry(id="v", run=_script([]), on=["write"])], row_validators=["v"]
     )
     checker = DocumentChecker(_checker({}).store, timeout_sec=30)
-    deadline = Deadline(limit_sec=2, started=0, clock=clock)
+    deadline = Deadline(
+        limit_sec=2, key="timeouts.docs_mcp_write_deadline_sec", started=0, clock=clock
+    )
     # 実行・検証
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
         checker.check(target, make_document(), on="write", deadline=deadline)
-    assert received == [2]
+    assert received == [(2, "timeouts.docs_mcp_write_deadline_sec")]
 
 
 def test_document_checker_check_when_deadline_passed(
@@ -328,7 +330,9 @@ def test_document_checker_check_when_deadline_passed(
     target = make_checked_target(
         [ScriptEntry(id="v", run=_script([]), on=["write"])], row_validators=["v"]
     )
-    deadline = Deadline(limit_sec=0, started=0, clock=_Clock(0))
+    deadline = Deadline(
+        limit_sec=0, key="timeouts.docs_mcp_write_deadline_sec", started=0, clock=_Clock(0)
+    )
     # 実行・検証
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
         _checker({}).check(target, make_document(), on="write", deadline=deadline)
@@ -340,7 +344,7 @@ def test_document_checker_check_when_script_timed_out(
     make_document: Callable[..., Document],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """`script_timeout_sec` で止めたスクリプトは違反（正常系）。"""
+    """`timeouts.script_sec` で止めたスクリプトは違反（正常系）。"""
     # 準備
     clock = _Clock(0)
 
@@ -355,7 +359,9 @@ def test_document_checker_check_when_script_timed_out(
         [ScriptEntry(id="v", run=_script([]), on=["write"])], row_validators=["v"]
     )
     checker = DocumentChecker(_checker({}).store, timeout_sec=1)
-    deadline = Deadline(limit_sec=30, started=0, clock=clock)
+    deadline = Deadline(
+        limit_sec=30, key="timeouts.docs_mcp_write_deadline_sec", started=0, clock=clock
+    )
     # 実行
     result = checker.check(target, make_document(), on="write", deadline=deadline)
     # 検証
@@ -771,7 +777,9 @@ def test_document_checker_check_delete_when_deadline_passed(
     target = make_checked_target(
         [ScriptEntry(id="d", run=_script([]), on=["delete"])], row_validators=["d"]
     )
-    deadline = Deadline(limit_sec=0, started=0, clock=_Clock(0))
+    deadline = Deadline(
+        limit_sec=0, key="timeouts.docs_mcp_write_deadline_sec", started=0, clock=_Clock(0)
+    )
     # 実行・検証
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
         _checker({}).check_delete(target, make_document(), delete_ids=["a"], deadline=deadline)
@@ -972,7 +980,9 @@ def test_document_checker_check_batch_when_deadline_passed(
     target = make_batch_target(
         ScriptEntry(id="batch", run=_script([]), on=["write"], input="documents")
     )
-    deadline = Deadline(limit_sec=0, started=0, clock=_Clock(0))
+    deadline = Deadline(
+        limit_sec=0, key="timeouts.docs_mcp_write_deadline_sec", started=0, clock=_Clock(0)
+    )
     # 実行・検証
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
         _checker({}).check_batch(target, [make_document()], on="write", deadline=deadline)

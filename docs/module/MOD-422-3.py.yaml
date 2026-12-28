@@ -245,7 +245,7 @@ classes:
           type: bool
           description: 全て返却し、`-wal` を切り詰めたか。`False` は、次の間隔で再び行う
         process: |-
-          1. `freelist_count` が 0 になるまで、`PRAGMA incremental_vacuum(VACUUM_PAGES)` を 1 回ずつ『書き込み』で実行する（残り時間は 1 回ごとに `UPKEEP_WAIT_SEC`）。`done` 以外が返却されるか、`freelist_count` が減らなければ `False` を返却する
+          1. `freelist_count` が 0 になるまで、`PRAGMA incremental_vacuum(VACUUM_PAGES)` を 1 回ずつ『書き込み』で実行する（残り時間は 1 回ごとに端末の設定の `timeouts.parse_store_upkeep_sec`）。`done` 以外が返却されるか、`freelist_count` が減らなければ `False` を返却する
           2. トランザクションの外で `PRAGMA wal_checkpoint(TRUNCATE)` を実行する。読み取り中の接続があり切り詰められない場合（結果の `busy` が 1）と、失敗した場合は `False` を返却する
           3. `True` を返却する
         unit_tests:
@@ -329,12 +329,6 @@ constants:
     usecase: 共通
     summary: 空き領域の 1 回の返却のページの数。1 回の所要時間は最大 0.07 秒（`DATA-422-1` の補足「容量の確認と縮小」の計測）で、解析結果の登録を待つ上限の 0.5 秒に収まる
     value: '2000'
-  - name: UPKEEP_WAIT_SEC
-    title: 裏の処理がロックを待つ秒数
-    container: project_index/features/documents/parse_database.py
-    usecase: 共通
-    summary: 裏の保存・更新・削除が、1 回のトランザクションでロックを待つ秒数。応答を待つ利用者がいないため、1 回の保存でロックを持つ時間の最大 0.155 秒（NFR-35 の計測）の 10 倍を超える値にし、超えたら次の間隔で再び行う
-    value: '5'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |

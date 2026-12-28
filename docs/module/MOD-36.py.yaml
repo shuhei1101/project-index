@@ -154,54 +154,37 @@ functions:
         required: true
         passing: keyword
         description: クローン
+      - name: limit_name
+        title: 上限の名前
+        type: TimeoutName
+        required: true
+        passing: keyword
+        description: '`git rev-parse` は `git_sec`、`git pull`・`uv sync`・`migrate --plan` は `update_command_sec`'
     returns:
       type: str
       description: 標準出力
     process: |-
-      1. `subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=COMMAND_TIMEOUT_SEC)` を実行する
-         - コマンドが見つからない場合、`UpdateFailedError` を送出する
-         - 打ち切った場合、`UpdateFailedError` を送出する
-         - 終了コードが 0 以外の場合、`UpdateFailedError` を送出する
-           - `[ERROR]` 更新のコマンドが失敗した（コマンド・終了コード・stderr の末尾）
-      2. 標準出力を返す
+      1. ツールの実行（`_run_tool`）を、`argv`・`cwd`・`limit_name` で呼ぶ
+         - `UpdateFailedError` の場合、`[ERROR]` 更新のコマンドが失敗した（例外の文）を記録し、そのまま送出する
+      2. 標準出力を返却する
     exceptions:
       - name: UpdateFailedError
-        condition: コマンドが見つからない
-        message: '`{コマンド}: コマンドが見つかりません`'
-      - name: UpdateFailedError
-        condition: '`COMMAND_TIMEOUT_SEC` を超えた'
-        message: '`{コマンド}: {秒数} 秒で打ち切りました`'
-      - name: UpdateFailedError
-        condition: 終了コードが 0 以外
-        message: '`{コマンド}: 終了コード {コード}`（`command`・`stderr` を持つ）'
+        condition: コマンドが見つからない・上限を超えた・終了コードが 0 以外
+        message: ツールの実行のメッセージ
     unit_tests:
       - name: test_run
         case: 正常
-        summary: 標準出力を返す
-        condition: 終了コード 0、標準出力 `abc`
-        mock: '`subprocess.run`'
-        expected: '`abc`。`timeout` に `COMMAND_TIMEOUT_SEC` が渡る'
+        summary: 標準出力を返却する
+        condition: '`limit_name` を `git_sec` と `update_command_sec` にし、`run_script` が標準出力 `abc` を返却する'
+        mock: '`run_script`'
+        expected: '`abc`。`run_script` の `timeout_sec`・`limit_key` が、それぞれの設定の値とキー'
       - name: test_run_when_failed
         case: 異常
-        summary: 終了コードが 0 以外
-        condition: '`git pull --ff-only` が終了コード 1、stderr `Not possible to fast-forward`'
-        mock: '`subprocess.run`'
-        expected: '`UpdateFailedError` で `command` が `git pull --ff-only`、`stderr` がその文'
-        exception: 終了コードが 0 以外
-      - name: test_run_when_timeout
-        case: 異常
-        summary: 打ち切る
-        condition: '`subprocess.run` が `TimeoutExpired` を送出する'
-        mock: '`subprocess.run`'
-        expected: '`UpdateFailedError`'
-        exception: 打ち切り
-      - name: test_run_when_not_found
-        case: 異常
-        summary: コマンドが無い
-        condition: '`subprocess.run` が `FileNotFoundError` を送出する'
-        mock: '`subprocess.run`'
-        expected: '`UpdateFailedError`'
-        exception: コマンドが見つからない
+        summary: 失敗をログに残して伝える
+        condition: '`run_script` が `ScriptFailedError`・`ScriptTimeoutError`・`ScriptNotFoundError` を送出する（パラメータ）'
+        mock: '`run_script`'
+        expected: '`UpdateFailedError` で、ERROR のログが 1 行出る。終了コードが 0 以外の場合は `stderr` を持つ'
+        exception: コマンドが見つからない・上限を超えた・終了コードが 0 以外
   - name: _reinstall_mdmark
     title: mdmark の CLI の入れ直し
     kind: 関数
@@ -232,7 +215,7 @@ functions:
     process: |-
       1. `shutil.which("mdmark")` で `PATH` の mdmark の CLI を探す
          - 無い場合、`None` を返却する
-      2. `["npm", "install", "-g", f"{MDMARK_PACKAGE}/{mdmark_ref}"]` を `COMMAND_TIMEOUT_SEC` で実行する（ツールの実行）
+      2. `["npm", "install", "-g", f"{MDMARK_PACKAGE}/{mdmark_ref}"]` を `update_command_sec` で実行する（ツールの実行）
          - `[INFO]` mdmark の CLI を入れ直す（mdmark_ref）
       3. 使用される CLI と入れ直した CLI の違いを `error` にする（使用される CLI の違いの確認。違いが無ければ `None`）
       4. 手順 2・3 が `UpdateFailedError` を送出した場合、そのメッセージを `error` にする
@@ -244,7 +227,7 @@ functions:
         summary: 参照を付けて入れ直す
         condition: '`shutil.which("mdmark")` が `{一時フォルダ}/bin/mdmark` を返却し、`npm prefix -g` がその一時フォルダを返却する。`mdmark_ref` が `v0.13.0`'
         mock: '`run_script`・`shutil.which`'
-        expected: '`ref` が `v0.13.0`・`reinstalled` が `True`・`error` が `None`。`run_script` の 1 回目の引数が `["npm", "install", "-g", "https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0"]`、`timeout_sec` が `COMMAND_TIMEOUT_SEC`。`--version` を実行しない'
+        expected: '`ref` が `v0.13.0`・`reinstalled` が `True`・`error` が `None`。`run_script` の 1 回目の引数が `["npm", "install", "-g", "https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.13.0"]`、`limit_key` が `timeouts.update_command_sec`。`--version` を実行しない'
       - name: test_reinstall_mdmark_when_absent
         case: 正常
         summary: mdmark の CLI が無ければ入れ直さない
@@ -288,7 +271,7 @@ functions:
       type: str | None
       description: 違いの理由。同じ CLI なら `None`
     process: |-
-      1. `npm prefix -g` を `MDMARK_CHECK_TIMEOUT_SEC` で実行し（ツールの実行）、前後の空白を除いた出力の `bin/mdmark` を npm グローバル配置先の CLI にする
+      1. `npm prefix -g` を `update_check_sec` で実行し（ツールの実行）、前後の空白を除いた出力の `bin/mdmark` を npm グローバル配置先の CLI にする
       2. `shutil.which("mdmark")` で `PATH` の CLI を探し直す
          - 無い場合、配置先のパスと `PATH` に見つからないことを理由にして返却する
       3. 2 つのパスを `Path.resolve()` で解き、同じファイルなら `None` を返却する
@@ -311,7 +294,7 @@ functions:
         summary: 違うファイルでもバージョンが一致すれば違いにしない
         condition: 2 つの `mdmark` が違うファイルで、`--version` がどちらも `v0.15.0`
         mock: '`run_script`・`shutil.which`'
-        expected: '`None`。`--version` の `timeout_sec` が `MDMARK_CHECK_TIMEOUT_SEC`'
+        expected: '`None`。`--version` の `limit_key` が `timeouts.update_check_sec`'
       - name: test_find_mdmark_mismatch_when_version_unavailable
         case: 正常
         summary: バージョンを取得できなければ違いにする
@@ -355,7 +338,7 @@ functions:
       type: str | None
       description: 前後の空白を除いた標準出力。v0.13.0 以前の CLI・起動できない CLI は `None`
     process: |-
-      1. `[path, "--version"]` を `MDMARK_CHECK_TIMEOUT_SEC` で実行し（ツールの実行）、前後の空白を除いた標準出力を返却する
+      1. `[path, "--version"]` を `update_check_sec` で実行し（ツールの実行）、前後の空白を除いた標準出力を返却する
          - `UpdateFailedError` の場合、`None` を返却する
            - `[WARNING]` mdmark のバージョンを取得できない（path・理由）
     callees:
@@ -366,7 +349,7 @@ functions:
     container: project_index/features/lifecycle/update.py
     usecase: 更新
     role: 実行
-    summary: '`npm`・`mdmark` のコマンドを実行し、失敗を `UpdateFailedError` に変換する'
+    summary: 'コマンドを実行し、失敗を `UpdateFailedError` に変換する'
     scope: internal
     is_async: false
     thread_safe: true
@@ -384,17 +367,17 @@ functions:
         required: true
         passing: keyword
         description: クローン
-      - name: timeout_sec
-        title: 打ち切りの秒数
-        type: float
+      - name: limit_name
+        title: 上限の名前
+        type: TimeoutName
         required: true
         passing: keyword
-        description: コマンドを打ち切るまでの秒数
+        description: '[待ち時間の上限の名前](id:MOD-461-1#enums[TimeoutName])'
     returns:
       type: str
       description: 標準出力
     process: |-
-      1. [スクリプトの実行](id:MOD-88#functions[run_script])を `argv`・`cwd`・`timeout_sec` で呼び、標準出力を返却する
+      1. [スクリプトの実行](id:MOD-88#functions[run_script])を `argv`・`cwd` と、`limit_name` の [上限の秒数とキー](id:MOD-461-1#functions[timeout_limit])（`timeout_sec`・`limit_key`）で呼び、標準出力を返却する
          - `ScriptError`（コマンドが無い・打ち切り・終了コードが 0 以外）と `OSError`（実行の権限が無い 等）の場合、`UpdateFailedError` を送出する
          - 理由は、`ScriptFailedError` なら `終了コード {exit_code}` と `stderr` の末尾 `STDERR_TAIL_CHARS` 文字を改行でつないだ文、それ以外は例外の文にする
     exceptions:
@@ -414,7 +397,7 @@ functions:
         summary: 打ち切る
         condition: '`run_script` が `ScriptTimeoutError` を送出する'
         mock: '`run_script`'
-        expected: '`UpdateFailedError` のメッセージに制限時間を超えたことが入る'
+        expected: '`UpdateFailedError` のメッセージに、`run_script` が作った上限の表示が入る'
         exception: '`run_script` が `ScriptError` か `OSError` を送出した'
       - name: test_run_tool_when_os_error
         case: 異常

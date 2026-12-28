@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
     from project_index.shared.json_types import YamlObject, YamlValue
 
-OPERATIONS = ("rename", "add", "delete", "lift", "unwrap")
+OPERATIONS = ("rename", "add", "delete", "lift", "unwrap", "move")
 ARRAY_SUFFIX = "[]"
 WILDCARD = "*"
 
@@ -68,8 +68,12 @@ def _step_of(row: object, label: str, version: str) -> MigrationStep:
     if not is_dict(row) or op not in OPERATIONS:
         msg = f"{label}: op は {'・'.join(OPERATIONS)} のどれかです"
         raise MigrationFailedError(msg)
-    if op in ("rename", "lift") and not row.get("to"):
+    if op in ("rename", "lift", "move") and not row.get("to"):
         msg = f"{label}: {op} には to が要ります（{row.get('path')}）"
+        raise MigrationFailedError(msg)
+    # 移動の移す先は `{オブジェクト}.{キー}` の 2 階層
+    if op == "move" and str(row.get("to")).count(".") != 1:
+        msg = f"{label}: move の to は {{オブジェクト}}.{{キー}} です（{row.get('path')}）"
         raise MigrationFailedError(msg)
     if op == "lift" and not row.get("take"):
         msg = f"{label}: lift には take が要ります（{row.get('path')}）"
@@ -163,6 +167,25 @@ def _unwrap(parent: CommentedMap, step: MigrationStep, key: str) -> None:
         parent[key] = value.get(step.take, key) if step.take is not None else key
 
 
+def _move(parent: CommentedMap, step: MigrationStep, key: str) -> None:
+    """値とコメントを、同じ親の下の `to` のオブジェクト（無ければ作る）の末尾へ移す。"""
+    group, name = cast("str", step.to).split(".")
+    target = parent.get(group)
+    # 移す先のキーがあるか、オブジェクトの位置に別の値がある
+    if group in parent and (not isinstance(target, CommentedMap) or name in target):
+        msg = f"{step.version}: {step.path} を {step.to} に移せません（{group} に値があります）"
+        raise MigrationFailedError(msg)
+    position = list(parent).index(key)
+    comment = cast("object", parent.ca.items.pop(key, None))
+    value = cast("object", parent.pop(key))
+    if not isinstance(target, CommentedMap):
+        target = CommentedMap()
+        parent.insert(position, group, target)
+    target[name] = value
+    if comment is not None:
+        target.ca.items[name] = comment
+
+
 def _apply_key(parent: _Parent, step: MigrationStep, key: str) -> None:
     """親の辞書の 1 つのキーに操作を当てる。"""
     node = parent.node
@@ -183,6 +206,8 @@ def _apply_key(parent: _Parent, step: MigrationStep, key: str) -> None:
             _lift(parent, step, key)
         case "unwrap":
             _unwrap(node, step, key)
+        case "move":
+            _move(node, step, key)
         case _:
             assert_never(step.op)
 

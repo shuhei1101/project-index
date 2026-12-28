@@ -3598,6 +3598,7 @@
             "urn:project-index:error:SourceConfigNotPermittedError": "#/components/schemas/SourceConfigNotPermittedErrorProblem",
             "urn:project-index:error:SourceConfigSplitError": "#/components/schemas/SourceConfigSplitErrorProblem",
             "urn:project-index:error:SourceFileNotFoundError": "#/components/schemas/SourceFileNotFoundErrorProblem",
+            "urn:project-index:error:SourceLoadingError": "#/components/schemas/SourceLoadingErrorProblem",
             "urn:project-index:error:SourceNotReadableError": "#/components/schemas/SourceNotReadableErrorProblem",
             "urn:project-index:error:SourceNotServedError": "#/components/schemas/SourceNotServedErrorProblem",
             "urn:project-index:error:SourceNotWritableError": "#/components/schemas/SourceNotWritableErrorProblem",
@@ -3713,6 +3714,9 @@
           },
           {
             "$ref": "#/components/schemas/SourceFileNotFoundErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/SourceLoadingErrorProblem"
           },
           {
             "$ref": "#/components/schemas/SourceNotReadableErrorProblem"
@@ -4469,6 +4473,11 @@
             "default": 0,
             "title": "Limitsec",
             "type": "number"
+          },
+          "limitKey": {
+            "default": "",
+            "title": "Limitkey",
+            "type": "string"
           }
         },
         "required": [
@@ -5800,6 +5809,62 @@
         "title": "SourceFileNotFoundErrorProblem",
         "type": "object"
       },
+      "SourceLoadingErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:SourceLoadingError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array",
+            "default": []
+          },
+          "limitSec": {
+            "default": 0,
+            "title": "Limitsec",
+            "type": "number"
+          },
+          "limitKey": {
+            "default": "",
+            "title": "Limitkey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "SourceLoadingErrorProblem",
+        "type": "object"
+      },
       "SourceNav": {
         "additionalProperties": false,
         "description": "配信元の設定の `nav`。キーは配信元の設定のまま snake_case にする。",
@@ -7084,6 +7149,16 @@
             "default": "",
             "title": "Worktree",
             "type": "string"
+          },
+          "limitSec": {
+            "default": 0,
+            "title": "Limitsec",
+            "type": "number"
+          },
+          "limitKey": {
+            "default": "",
+            "title": "Limitkey",
+            "type": "string"
           }
         },
         "required": [
@@ -7183,6 +7258,11 @@
             "default": 0,
             "title": "Elapsedsec",
             "type": "number"
+          },
+          "limitKey": {
+            "default": "",
+            "title": "Limitkey",
+            "type": "string"
           }
         },
         "required": [

@@ -7,6 +7,7 @@ tags:
   - name: topic:リビジョン
   - name: tool:git
   - name: scope:履歴
+  - name: topic:タイムアウト
 test_files:
   - tests/unit/project_index/integrations/test_git.py
 diagrams:
@@ -96,15 +97,19 @@ classes:
         type: bool
         access: 公開
         description: '`timed_out` か `resource_shortage` が `True` か（プロパティ）。再試行で解消し得る失敗を、git が 0 以外で終わった失敗と区別する'
+      - name: limit_sec
+        title: 適用した上限
+        type: float
+        access: 公開
+        default: '0'
+        description: 時間切れの際に適用していた待ち時間の上限の秒数。応答の上限の残りに収めた場合は、その秒数
+      - name: limit_key
+        title: 適用した上限の設定のキー
+        type: str
+        access: 公開
+        default: '""'
+        description: '`limit_sec` の原因の設定のキー（`timeouts.git_sec` など）'
 constants:
-  - name: GIT_TIMEOUT_SEC
-    title: git の待ち時間の上限
-    container: project_index/integrations/git.py
-    usecase: 共通
-    summary: git を 1 回呼んで待つ秒数の上限（`timeout` を指定しない呼び出し）
-    value: '8'
-    notes:
-      導き方: 規約『資源の値の決め方』の下流を待つタイムアウト。project-index のクローン（WSL の `/mnt/c` の下）で各 30 回測った最長は `git archive HEAD` が 5.2 秒、`git log --name-status -n 500` が 4.4 秒。最長を p99.9 の代わりに置き、その 50% の余裕を足して切り上げた。実装後に p99.9 を測り直す。端末の負荷が高い間（load average 14〜16・8 コア）に、配信元の文書を読み込む経路の git を各 30 回測った最長（中央値）は、`git log --format=%x00%cI --name-only --no-renames {commit}` が 1.7 秒（0.6 秒）、`git ls-tree -r -z --full-tree {commit}` が 1.2 秒（0.4 秒）、`git rev-parse --verify --quiet {ref}^{commit}` が 0.2 秒（0.1 秒）。最長に 50% の余裕を追加しても 8 秒に収まる
   - name: GIT_ENV
     title: git の環境変数
     container: project_index/integrations/git.py
@@ -117,14 +122,6 @@ constants:
         value: '"C"'
       - key: GIT_OPTIONAL_LOCKS
         value: '"0"'
-  - name: GIT_ARCHIVE_TIMEOUT_SEC
-    title: git archive の待ち時間の上限
-    container: project_index/integrations/git.py
-    usecase: 共通
-    summary: リビジョンの書き出し・取り出しの `git archive` を待つ秒数の上限
-    value: '20'
-    notes:
-      導き方: 規約『資源の値の決め方』の下流を待つタイムアウト。端末の負荷が高い間（load average 15〜21・8 コア）に project-index のクローン（WSL の `/mnt/c` の下）で `git archive --format=tar {develop の commit}` を 30 回測った最長は 12.3 秒（中央値 7.5 秒）。最長を p99.9 の代わりにし、その 50% の余裕を追加して切り上げた。外側の待ちは Claude Code の MCP のツールの呼び出しの時間切れ 1 分。内側の待ちが最も重なる `list_changes` の区間指定（`from`・`to` のどちらも書き出していない commit）では、`git archive` 2 回（20 秒 × 2）と `resolve_ref`・`file_dates`・`ls-tree` の各 `GIT_TIMEOUT_SEC` の上限の合計が 1 分を超えうる。超えた呼び出しは Claude Code の側で失敗になり、書き出し済みの commit は再実行で書き出さない
   - name: RESOURCE_ERRNOS
     title: 端末の資源の不足のエラー番号
     container: project_index/integrations/git.py
@@ -167,16 +164,24 @@ functions:
         required: false
         default: None
         passing: keyword
-        description: git を待つ秒数の上限。`None` で `GIT_TIMEOUT_SEC`
+        description: git を待つ秒数の上限。`None` なら端末の設定の `timeouts.git_sec`
+      - name: limit_key
+        title: 上限の設定のキー
+        type: str
+        required: false
+        default: '"timeouts.git_sec"'
+        passing: keyword
+        description: '`timeout` を指定する場合の、原因のキー'
     returns:
       type: str | bytes
       description: 標準出力（`binary` が `False` なら UTF-8 で読んだ文字列）
     process: |-
-      1. 待ち時間の上限を `timeout`（`None` の場合は `GIT_TIMEOUT_SEC`）にする
-      2. `["git", *args]` を `subprocess.run(cwd=cwd, env=child_process_env(GIT_ENV), stdin=DEVNULL, capture_output=True, timeout={上限})` で実行する（[子プロセスの環境変数](id:MOD-347-3#functions[child_process_env])）
-         - `subprocess.TimeoutExpired` の場合（`subprocess.run` が子プロセスを止める）、`timed_out=True` の `GitError` を送る
-         - `[warning]` git が待ち時間の上限を超えた（引数・`cwd`・秒数）
+      1. 上限を `timeout` と `limit_key`（`timeout` が `None` の場合は [上限の秒数とキー](id:MOD-461-1#functions[timeout_limit]) の `git_sec`）にし、[処理の待ちの上限](id:MOD-129#functions[wait_limit]) に指定して、応答の上限の残りに収める。秒数が 0 の場合は、起動せずに `timed_out=True` の `GitError` を送信する
+      2. `["git", *args]` を `subprocess.Popen(cwd=cwd, env=child_process_env(GIT_ENV), stdin=DEVNULL, stdout=PIPE, stderr=PIPE, start_new_session=True)` で起動し、`communicate` で上限まで待つ（[子プロセスの環境変数](id:MOD-347-3#functions[child_process_env])）
+         - `subprocess.TimeoutExpired` の場合、[子プロセスの停止](id:MOD-88#functions[stop_process]) を呼んでから、`timed_out=True` の `GitError` を送る
+         - `[warning]` git が待ち時間の上限を超えた（引数・`cwd`・[上限の表示](id:MOD-461-1#functions[limit_text])）
          - 起動の `OSError` の `errno` が `RESOURCE_ERRNOS` にある場合、`resource_shortage=True` の `GitError` を送出する。それ以外の `OSError`（フォルダが無いなど）はそのまま送出する
+         - 終了した場合、所要時間を [長い待ちの記録](id:MOD-461-1#functions[log_long_wait]) に指定する（応答の上限の残りに収める前の上限とキー）
       3. 終了コードが 0 以外の場合、`GitError` を送る
       4. 標準出力を返す
     exceptions:
@@ -185,7 +190,7 @@ functions:
         message: '`git {args}: {標準エラーの末尾}`'
       - name: GitError
         condition: '待ち時間の上限を超える'
-        message: '`git {args}: {上限} 秒を超えたため止めました`'
+        message: '`git {args}: {上限の表示}を超えたため止めました`（例: `30 秒・設定のキー timeouts.git_sec を超えたため止めました`）'
       - name: GitError
         condition: 端末の資源の不足で git を起動できない
         message: '`git {args}: 起動できませんでした（{OSError の本文}）`'
@@ -206,9 +211,9 @@ functions:
       - name: test_run_git_when_timeout
         case: 異常
         summary: 待ち時間の上限を超える
-        condition: '`GIT_TIMEOUT_SEC` を `0.1` に monkeypatch し、`GIT_EDITOR` で 1 秒止まる `["commit", "--allow-empty"]`'
+        condition: '`git_sec=1` を設定し、`GIT_EDITOR` で 5 秒止まる `["commit", "--allow-empty"]`'
         mock: なし
-        expected: '`GitError` の `timed_out` が `True`、git のプロセスが残らない'
+        expected: '`GitError` の `timed_out` が `True`、文に `1 秒・設定のキー timeouts.git_sec`。git とエディターのプロセスが残らない'
         exception: '待ち時間の上限を超える'
       - name: test_run_git_when_timeout_given
         case: 異常
@@ -220,10 +225,17 @@ functions:
       - name: test_run_git_when_resource_shortage
         case: 異常
         summary: 端末の資源の不足を一時的な失敗にする
-        condition: '`subprocess.run` が `errno` に `EAGAIN`・`ENOMEM`・`EMFILE`・`ENFILE` を持つ `OSError` を送出する（パラメータ）'
-        mock: '`subprocess.run`'
+        condition: '`subprocess.Popen` が `errno` に `EAGAIN`・`ENOMEM`・`EMFILE`・`ENFILE` を持つ `OSError` を送出する（パラメータ）'
+        mock: '`subprocess.Popen`'
         expected: '`GitError` の `resource_shortage` と `temporary` が `True`'
         exception: 端末の資源の不足で git を起動できない
+      - name: test_run_git_when_respond_by
+        case: 異常
+        summary: 応答の上限の前に止め、`index.lock` を残さない
+        condition: '`respond_by` の残りが 4 秒の要求の範囲の中で、`GIT_EDITOR` で 10 秒止まる `["commit", "--allow-empty"]`'
+        mock: なし
+        expected: '4 秒以内に `GitError` になり、`timed_out` が `True`、文に `timeouts.docs_mcp_response_sec`。`index.lock` が残らない'
+        exception: 待ち時間の上限を超える
   - name: repo_root
     title: リポジトリの直下
     kind: 関数

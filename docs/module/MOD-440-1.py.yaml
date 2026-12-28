@@ -44,9 +44,9 @@ functions:
       - name: test_temporary_violation
         case: 正常
         summary: git の引数と上限の秒数を理由に含める
-        condition: 引数が `["rev-parse", "--show-toplevel"]`、標準エラーが `8 秒を超えたため止めました` の時間切れの `GitError`
+        condition: 引数が `["rev-parse", "--show-toplevel"]`、標準エラーが `30 秒・設定のキー timeouts.git_sec を超えたため止めました` の時間切れの `GitError`
         mock: なし
-        expected: '`rule` が `一時的な理由で読み込みに失敗しました（git rev-parse --show-toplevel: 8 秒を超えたため止めました）`、`fix` が空'
+        expected: '`rule` が `一時的な理由で読み込みに失敗しました（git rev-parse --show-toplevel: 30 秒・設定のキー timeouts.git_sec を超えたため止めました）`、`fix` が空'
   - name: with_note
     title: 一時的な失敗の案内の追加
     kind: 関数

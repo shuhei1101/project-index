@@ -230,7 +230,7 @@ functions:
         type: float
         required: true
         passing: keyword
-        description: 端末の設定の `script_timeout_sec`
+        description: 端末の設定の `timeouts.script_sec`
       - name: stopped
         title: 止めた理由
         type: str | None
@@ -252,7 +252,7 @@ functions:
       1. `values` を順に回す
          - `stopped` がある場合、mdmark を呼ばずに（パス, `stopped`）を点検できなかったキーにする
          - `deadline` がある場合、呼ぶ前に『期限』.期限の確認を呼ぶ
-         - Markdownの点検（`cwd`・制限時間。`deadline` があれば『期限』.制限時間の切り詰めに `timeout_sec` を渡した値、無ければ `timeout_sec`）を呼び、種類が `BLOCKING_KINDS` のずれを、`path` がそのパス、`rule` が `mdmark の {種類}（{行} 行目）`、`fix` が内容の違反にする。ほかの種類のずれは捨てる
+         - Markdownの点検（`cwd`・制限時間。`deadline` があれば [短い方の上限](id:MOD-129#data_models[Deadline].methods[limited]) に `timeout_sec` と `timeouts.script_sec` を指定した秒数とキー、無ければ `timeout_sec`）を呼び、種類が `BLOCKING_KINDS` のずれを、`path` がそのパス、`rule` が `mdmark の {種類}（{行} 行目）`、`fix` が内容の違反にする。ほかの種類のずれは捨てる
          - `MdmarkUnavailableError` の場合、（パス, `reason`）を点検できなかったキーにする。`continuable` が `False` なら `stopped` を `reason` にする
            - `[info]` mdmark で点検できなかった（パス・理由）
          - `deadline` がある場合、呼んだ後（`MdmarkUnavailableError` のときも）に『期限』.期限の確認を呼ぶ。残りの時間で mdmark を止めたときは、点検できなかったキーではなく `WriteDeadlineExceededError` が伝わる
@@ -287,7 +287,7 @@ functions:
         summary: 期限までの残りの時間で mdmark を止める
         condition: '`timeout_sec=30`、残りの時間が 2 秒の `deadline`。mdmark の点検が時計を 3 秒進めて制限時間を超えた `MdmarkUnavailableError` を送る'
         mock: mdmark の点検（受けた制限時間を記録する偽物）・時計（偽物）
-        expected: '`WriteDeadlineExceededError`。mdmark の点検に渡った制限時間が 2'
+        expected: '`WriteDeadlineExceededError`。mdmark の点検に渡った制限時間が 2 で、キーが期限の `key`'
         exception: '`deadline` があり、mdmark を動かす前か動かした後に期限を過ぎている'
     exceptions:
       - name: WriteDeadlineExceededError

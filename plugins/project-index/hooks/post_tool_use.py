@@ -13,10 +13,8 @@ import sys
 import urllib.request
 from typing import cast
 
-from terminal_settings import connect_port
+from terminal_settings import connect_port, hook_timeout
 
-# `POST /_admin/post-write` を待つ秒数
-NOTICE_TIMEOUT_SEC = 3
 # 管理用の YAML を自分で扱う文書の MCP と、管理の MCP のツールの名前の接頭辞
 SKIPPED_TOOL_PREFIXES = (
     "mcp__plugin_project-index_project-index__",
@@ -64,6 +62,7 @@ def collect_paths(tool_name: str, tool_input: dict[str, object], cwd: str) -> li
 def query_notice(event: dict[str, object], paths: list[str]) -> str | None:
     """`POST /_admin/post-write` に送信し、返った文面を返す（失敗したときは None）。"""
     port = connect_port(os.environ)
+    timeout_sec = hook_timeout(os.environ, "hook_request_sec")
     payload: dict[str, object] = {"session_id": event["session_id"], "paths": paths}
     # サブエージェントのときだけ agent_id を送信する
     if event.get("agent_id"):
@@ -75,7 +74,7 @@ def query_notice(event: dict[str, object], paths: list[str]) -> str | None:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=NOTICE_TIMEOUT_SEC) as response:  # noqa: S310
+        with urllib.request.urlopen(request, timeout=timeout_sec) as response:  # noqa: S310
             body = json.load(response)
     # 接続できない・打ち切った・200 以外・JSON が読めない: 通知しない
     except (OSError, ValueError) as _error:

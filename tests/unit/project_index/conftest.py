@@ -39,7 +39,7 @@ from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Generator, Sequence
 
     from project_index.features.prompt_doc.runtime import PromptSet
     from project_index.server.deps import Handlers
@@ -97,7 +97,14 @@ type TimeOutGit = Callable[[GitMatch], list[list[str]]]
 
 def git_timeout(*args: str) -> GitError:
     """待ち時間の上限を超えた git の例外を作る。"""
-    return GitError(list(args), -1, "8 秒を超えたため止めました", timed_out=True)
+    return GitError(
+        list(args),
+        -1,
+        "30 秒・設定のキー timeouts.git_sec を超えたため止めました",
+        timed_out=True,
+        limit_sec=30,
+        limit_key="timeouts.git_sec",
+    )
 
 
 @pytest.fixture
@@ -109,18 +116,35 @@ def time_out_git(monkeypatch: pytest.MonkeyPatch) -> TimeOutGit:
         calls: list[list[str]] = []
 
         def run_git(
-            args: Sequence[str], *, cwd: Path, binary: bool = False, timeout: float | None = None
+            args: Sequence[str],
+            *,
+            cwd: Path,
+            binary: bool = False,
+            timeout: float | None = None,
+            limit_key: str = "timeouts.git_sec",
         ) -> str | bytes:
             if matches(args, cwd):
                 calls.append(list(args))
                 raise git_timeout(*args)
-            return real(args, cwd=cwd, binary=binary, timeout=timeout)
+            return real(args, cwd=cwd, binary=binary, timeout=timeout, limit_key=limit_key)
 
         for module in (git_module, query_module):
             monkeypatch.setattr(module, "run_git", run_git)
         return calls
 
     return _time_out
+
+
+@pytest.fixture
+def set_timeouts() -> Generator[Callable[..., None]]:
+    """プロセスの待ち時間の上限を差し替える関数を返し、テストの後に既定値へ戻す。"""
+    from project_index.shared.timeouts import Timeouts, configure_timeouts
+
+    def _set(**values: float) -> None:
+        configure_timeouts(Timeouts.model_validate(values))
+
+    yield _set
+    configure_timeouts(Timeouts())
 
 
 @pytest.fixture
@@ -131,7 +155,7 @@ def make_terminal_config(tmp_path: Path) -> Callable[..., TerminalConfig]:
         state_dir = cast("Path", overrides.pop("state_dir", tmp_path / "state"))
         values: dict[str, object] = {
             "file": tmp_path / "settings.yaml",
-            "version": "1",
+            "version": "2",
             "clone": tmp_path / "clone",
             "state_dir": state_dir,
             "log_dir": state_dir / "logs",

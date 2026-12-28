@@ -717,7 +717,7 @@ scenarios:
         notes: id `sample`。`default_ref` は `main`
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
-        notes: '`sources` に sample の 1 行。`state_dir` は空のフォルダ'
+        notes: '`sources` に sample の 1 行。`state_dir` は空のフォルダ。`git archive` の待ち時間の上限を短くする'
     flow: |-
       <!-- map: {"title": "異常シナリオ（裏のリビジョンの書き出しが上限を超える）"} -->
 
@@ -744,7 +744,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 警告のログに、止めた git の引数（`main` の commit）と上限の秒数が 1 行残る
+      - 警告のログに、止めた git の引数（`main` の commit）と、上限の秒数と設定のキー `timeouts.git_archive_sec` が 1 行残る
       - 裏の書き出しを止めた後も、sample は配信中のままで、管理の MCP の `status` は裏の書き出しの最中でないことを返却する
       - その後の文書の取得は、書き出さずに commit の blob から 200 を返却し、ログの `リビジョンを書き出した` を出さない
       - その後の最初の単語での検索は、書き出さずに commit の blob から 200 を返却し、ログの `リビジョンを書き出した` を出さない
@@ -1202,7 +1202,7 @@ scenarios:
         notes: id `notes`。sample とは別のフォルダ
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
-        notes: '`sources` に sample と notes の 2 行'
+        notes: '`sources` に sample と notes の 2 行。git の待ち時間の上限を短くする'
     flow: |-
       <!-- map: {"title": "正常シナリオ（一時的に読み込みに失敗した配信元が自動で配信に戻る）"} -->
 
@@ -1226,7 +1226,7 @@ scenarios:
       <!-- /map -->
     expected:
       - sample の読み込みに失敗している間も、読み取り API の notes の文書の取得が 200 を返却する
-      - 失敗の後の `status` で、sample が配信していない状態になり、理由に git の時間切れと、自動で再試行することが含まれる
+      - 失敗の後の `status` で、sample が配信していない状態になり、理由に git の時間切れ（上限値と設定のキー `timeouts.git_sec`）と、自動で再試行することが含まれる
       - sample を、Git でない配信元や、設定が無い配信元として扱わない
       - 解除のファイルを配置した後、`reload` も再起動も実行せずに、`status` で sample が配信中になる
       - '配信に戻った後の `search_docs(source: sample)` が、`default_ref` の文書を返却する'
@@ -1243,7 +1243,7 @@ scenarios:
         notes: id `sample`。起動して配信中
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
-        notes: '`sources` に sample の 1 行'
+        notes: '`sources` に sample の 1 行。git の待ち時間の上限を短くする'
     flow: |-
       <!-- map: {"title": "正常シナリオ（稼働中の組み立て直しが一時的に失敗しても配信を続ける）"} -->
 
@@ -1268,7 +1268,7 @@ scenarios:
       - '組み立て直しに失敗した後の `describe(source: sample)` がエラーにならず、前の設定の種類の一覧（`kind_a` のみ）を返却する'
       - 失敗の後も、`status` で sample が配信中のままになる
       - '待機のファイルを削除した後、`reload` を実行せずに、`describe(source: sample)` の種類の一覧に `kind_a`・`kind_b` が載る'
-      - 警告のログに、sample の組み立て直しの失敗と git の時間切れが残る
+      - 警告のログに、sample の組み立て直しの失敗と git の時間切れ（上限値と設定のキー `timeouts.git_sec`）が残る
     test: test_normal_when_served_while_rebuild_fails_transiently
   - name: 正常シナリオ（スキーマの参照の時間切れで除外した行が自動で配信に戻る）
     setup:
@@ -1283,7 +1283,7 @@ scenarios:
         notes: id `sample`。`documents[0]`（種類 `rules`）は自分のフォルダのスキーマ、`documents[1]`（種類 `specs`）は shared のスキーマをタグで参照する。それぞれの種類の文書を 1 件ずつ持つ
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
-        notes: '`sources` に sample と shared の 2 行。shared の行は無効にする'
+        notes: '`sources` に sample と shared の 2 行。shared の行は無効にする。git の待ち時間の上限を短くする'
     flow: |-
       <!-- map: {"title": "正常シナリオ（スキーマの参照の時間切れで除外した行が自動で配信に戻る）"} -->
 
@@ -1307,7 +1307,7 @@ scenarios:
       <!-- /map -->
     expected:
       - スキーマを参照できない間も、読み取り API の sample の `rules` の文書の取得が 200 を返却する
-      - 失敗の後の `status` で、sample が配信中になり、警告に除外した行（`documents[1]`・種類 `specs`）と、git の時間切れと、自動で再試行することが含まれる
+      - 失敗の後の `status` で、sample が配信中になり、警告に除外した行（`documents[1]`・種類 `specs`）と、git の時間切れ（上限値と設定のキー `timeouts.git_sec`）と、自動で再試行することが含まれる
       - 解除のファイルを配置した後、`reload` も再起動も実行せずに、`status` の sample の警告から除外した行が無くなる
       - その後の読み取り API の sample の `rules` と `specs` の文書の取得が、どちらも 200 を返却する
     test: test_normal_when_excluded_row_recovered_after_schema_timeout

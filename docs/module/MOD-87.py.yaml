@@ -121,7 +121,14 @@ functions:
         type: float
         required: true
         passing: keyword
-        description: 端末の設定の `script_timeout_sec`
+        description: 端末の設定の `timeouts.script_sec`
+      - name: limit_key
+        title: 制限時間の設定のキー
+        type: str
+        required: false
+        default: '"timeouts.script_sec"'
+        passing: keyword
+        description: '`timeout_sec` の原因のキー。[スクリプトの実行](id:MOD-88#functions[run_script]) に指定する'
     args_example: |-
       ```python
       findings = check_markdown(body, cwd=target.base, timeout_sec=30)
@@ -130,7 +137,7 @@ functions:
       type: list[MdmarkFinding]
       description: ずれ。0 件なら空の並び（種類で絞らない）
     process: |-
-      1. `MDMARK_CHECK_RUN` をスクリプトの実行（`cwd`・`stdin=text`・`timeout_sec`）で動かす（スクリプトの実行）
+      1. `MDMARK_CHECK_RUN` をスクリプトの実行（`cwd`・`stdin=text`・`timeout_sec`・`limit_key`）で動かす（スクリプトの実行）
          - `ScriptNotFoundError` の場合、`MdmarkUnavailableError`（`continuable=False`）を送る
          - `ScriptTimeoutError` の場合、`MdmarkUnavailableError`（`continuable=False`）を送る
          - `ScriptFailedError` の場合、標準出力を点検の出力の解釈にかける。`None` なら `MdmarkUnavailableError`（`continuable=True`）を送る
@@ -142,7 +149,7 @@ functions:
         message: '`mdmark の CLI が PATH に見つかりません`'
       - name: MdmarkUnavailableError
         condition: 制限時間を超えた
-        message: '`mdmark の点検が制限時間（{timeout_sec} 秒）を超えました`'
+        message: '`mdmark の点検が制限時間を超えました: {ScriptTimeoutError の文}`'
       - name: MdmarkUnavailableError
         condition: 終了コード 1 で、最後の行が `ずれ {件数} 件` でない
         message: '`mdmark の点検が結果を出さずに終了コード {code} で終わりました: {標準エラーの末尾}`'
@@ -171,7 +178,7 @@ functions:
         summary: 制限時間を超える
         condition: '`sleep 5` するスクリプトを `timeout_sec=0.2` で'
         mock: '`monkeypatch` で `PATH` を一時フォルダにする'
-        expected: '`MdmarkUnavailableError` で、`continuable` が `False`'
+        expected: '`MdmarkUnavailableError` で、`continuable` が `False`。文に `timeouts.script_sec` がある'
         exception: 制限時間を超えた
       - name: test_check_markdown_when_no_summary
         case: 異常

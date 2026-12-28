@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import errno
 import logging
+import math
 import os
 import socket
 import sys
@@ -30,6 +31,7 @@ from project_index.server.mcp.prompt_ids import mcp_prompt_ids
 from project_index.shared.background import BackgroundGate
 from project_index.shared.runtime import ExecutionSlots
 from project_index.shared.settings import Settings, SettingsEnvInvalidError, load_settings
+from project_index.shared.timeouts import configure_timeouts
 from project_index.shared.version import read_head
 from project_index.shared.yaml_io import c_loader_available
 
@@ -38,6 +40,7 @@ if TYPE_CHECKING:
 
     # 部品は build_handlers の中で import するため、Handlers の型の注釈だけで参照する
     from project_index.features.sources.types import ServedSource
+    from project_index.shared.timeouts import Timeouts
 
 
 from project_index.features.search.exclusion import search_exclude_violations
@@ -88,6 +91,14 @@ def _report_port(bind: str, port: int) -> None:
     )
 
 
+def _shutdown_wait_sec(timeouts: Timeouts) -> int:
+    """処理中の要求を待つ上限を、最も長い要求の上限から決める。"""
+    longest = max(
+        timeouts.docs_mcp_response_sec, timeouts.write_api_response_sec, timeouts.script_sec
+    )
+    return math.ceil(longest * SHUTDOWN_WAIT_FACTOR)
+
+
 def run_serve(args: argparse.Namespace) -> int:
     """端末の設定を読み、配信元を配線して待ち受け、停止の合図まで動く。"""
     import uvicorn
@@ -104,6 +115,7 @@ def run_serve(args: argparse.Namespace) -> int:
     except TerminalConfigInvalidError as error:
         _report_invalid(error)
         return EXIT_CONFIG_INVALID
+    configure_timeouts(terminal.timeouts)
     port = terminal.listen_port
     log_handlers = setup_logging(terminal.log_dir, level=terminal.log_level)
     log_unknown_keys(terminal)
@@ -128,8 +140,7 @@ def run_serve(args: argparse.Namespace) -> int:
                 host=terminal.bind,
                 port=port,
                 log_config=None,
-                # 処理中の要求を待つ上限（スクリプトの実行が一番長い要求になる）
-                timeout_graceful_shutdown=int(terminal.script_timeout_sec * SHUTDOWN_WAIT_FACTOR),
+                timeout_graceful_shutdown=_shutdown_wait_sec(terminal.timeouts),
             )
         )
         handlers.restart.attach(server)
@@ -243,9 +254,9 @@ def build_handlers(terminal: TerminalConfig, settings: Settings) -> Handlers:
         parse_store=parse_store,
         parse_store_max_bytes=int(terminal.parse_store_max_gb * _BYTES_PER_GB),
     )
-    converter = ConvertService(state_dir / "converted", store, terminal.script_timeout_sec)
+    converter = ConvertService(state_dir / "converted", store, terminal.timeouts.script_sec)
     seen = SeenStore(state_dir / "seen.sqlite3", terminal.seen_retention_days)
-    checker = DocumentChecker(store, terminal.script_timeout_sec)
+    checker = DocumentChecker(store, terminal.timeouts.script_sec)
     checks = SourceChecks(on_checked=log_source_check, gate=gate)
 
     def on_rebuilt(source: ServedSource) -> None:

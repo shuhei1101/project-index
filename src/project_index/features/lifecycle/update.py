@@ -4,24 +4,23 @@ from __future__ import annotations
 
 import logging
 import shutil
-import subprocess
 import tomllib
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from project_index.features.lifecycle.types import (
-    COMMAND_TIMEOUT_SEC,
-    MDMARK_CHECK_TIMEOUT_SEC,
     MDMARK_PACKAGE,
     MdmarkReinstallResult,
     UpdateResult,
 )
 from project_index.shared.child_process import ScriptError, ScriptFailedError, run_script
 from project_index.shared.errors import RestartInProgressError, UpdateFailedError
+from project_index.shared.timeouts import timeout_limit
 from project_index.shared.version import RUNNING_VERSION
 
 if TYPE_CHECKING:
     from project_index.features.lifecycle.control import RestartControl
+    from project_index.shared.timeouts import TimeoutName
 
 logger = logging.getLogger(__name__)
 
@@ -30,42 +29,21 @@ STDERR_TAIL_CHARS = 500
 VERSION_UNAVAILABLE = "取得できません"
 
 
-def _run(argv: list[str], *, cwd: Path) -> str:
-    """クローンで 1 つのコマンドを打ち切りつきで実行し、標準出力を返す。"""
-    command = " ".join(argv)
+def _run(argv: list[str], *, cwd: Path, limit_name: TimeoutName) -> str:
+    """更新のコマンドを実行して標準出力を返却し、失敗をログに残す。"""
     try:
-        result = subprocess.run(  # noqa: S603
-            argv, cwd=cwd, capture_output=True, text=True, timeout=COMMAND_TIMEOUT_SEC
-        )
-    except FileNotFoundError as error:
-        raise UpdateFailedError(
-            message=f"{command}: コマンドが見つかりません", command=argv
-        ) from error
-    except subprocess.TimeoutExpired as error:
-        raise UpdateFailedError(
-            message=f"{command}: {COMMAND_TIMEOUT_SEC} 秒で打ち切りました", command=argv
-        ) from error
-    # 終了コードが 0 以外
-    if result.returncode != 0:
-        logger.error(
-            "更新のコマンドが失敗した（%s・終了コード %s・%s）",
-            command,
-            result.returncode,
-            result.stderr[-STDERR_TAIL_CHARS:],
-        )
-        raise UpdateFailedError(
-            message=f"{command}: 終了コード {result.returncode}",
-            command=argv,
-            stderr=result.stderr,
-        )
-    return result.stdout
+        return _run_tool(argv, cwd=cwd, limit_name=limit_name)
+    except UpdateFailedError as error:
+        logger.error("更新のコマンドが失敗した（%s）", error.message)  # noqa: TRY400
+        raise
 
 
-def _run_tool(argv: list[str], *, cwd: Path, timeout_sec: float) -> str:
-    """`npm`・`mdmark` のコマンドを実行し、失敗を `UpdateFailedError` に変換する。"""
+def _run_tool(argv: list[str], *, cwd: Path, limit_name: TimeoutName) -> str:
+    """コマンドを実行し、失敗を `UpdateFailedError` に変換する。"""
     command = " ".join(argv)
+    seconds, key = timeout_limit(limit_name)
     try:
-        return run_script(argv, cwd=cwd, timeout_sec=timeout_sec).stdout
+        return run_script(argv, cwd=cwd, timeout_sec=seconds, limit_key=key).stdout
     except ScriptFailedError as error:
         # 終了コードが 0 以外: 原因の行が残るように、標準エラーの末尾を理由に入れる
         tail = error.stderr[-STDERR_TAIL_CHARS:]
@@ -82,9 +60,7 @@ def _run_tool(argv: list[str], *, cwd: Path, timeout_sec: float) -> str:
 def _mdmark_version(path: Path, *, cwd: Path) -> str | None:
     """mdmark の CLI の `--version` の出力を返却する（取得できなければ `None`）。"""
     try:
-        return _run_tool(
-            [str(path), "--version"], cwd=cwd, timeout_sec=MDMARK_CHECK_TIMEOUT_SEC
-        ).strip()
+        return _run_tool([str(path), "--version"], cwd=cwd, limit_name="update_check_sec").strip()
     except UpdateFailedError as error:
         # `--version` を持たない v0.13.0 以前の CLI か、起動できない CLI
         logger.warning("mdmark のバージョンを取得できない（%s・%s）", path, error.message)
@@ -93,7 +69,7 @@ def _mdmark_version(path: Path, *, cwd: Path) -> str | None:
 
 def _find_mdmark_mismatch(*, cwd: Path) -> str | None:
     """`PATH` で使用される mdmark の CLI が、npm グローバル配置先の CLI と違えば理由を返却する。"""
-    prefix = _run_tool(["npm", "prefix", "-g"], cwd=cwd, timeout_sec=MDMARK_CHECK_TIMEOUT_SEC)
+    prefix = _run_tool(["npm", "prefix", "-g"], cwd=cwd, limit_name="update_check_sec")
     installed = Path(prefix.strip()) / "bin" / "mdmark"
     found = shutil.which("mdmark")
     # 入れ直した後に PATH から見つからない
@@ -121,7 +97,7 @@ def _reinstall_mdmark(mdmark_ref: str, *, cwd: Path) -> MdmarkReinstallResult | 
     argv = ["npm", "install", "-g", f"{MDMARK_PACKAGE}/{mdmark_ref}"]
     logger.info("mdmark の CLI を入れ直す（%s）", mdmark_ref)
     try:
-        _run_tool(argv, cwd=cwd, timeout_sec=COMMAND_TIMEOUT_SEC)
+        _run_tool(argv, cwd=cwd, limit_name="update_command_sec")
         error = _find_mdmark_mismatch(cwd=cwd)
     except UpdateFailedError as failure:
         # 入れ直しに失敗しても更新は続ける
@@ -148,10 +124,10 @@ def _update(clone: Path, control: RestartControl, mdmark_ref: str) -> UpdateResu
     """更新の本体（`update_lock` を取った中で呼ぶ）。"""
     previous_version = RUNNING_VERSION
     previous_commit = control.running_commit
-    before = _run(["git", "rev-parse", "HEAD"], cwd=clone).strip()
+    before = _run(["git", "rev-parse", "HEAD"], cwd=clone, limit_name="git_sec").strip()
     logger.info("クローンを更新する（%s）", clone)
-    _run(["git", "pull", "--ff-only"], cwd=clone)
-    commit = _run(["git", "rev-parse", "HEAD"], cwd=clone).strip()
+    _run(["git", "pull", "--ff-only"], cwd=clone, limit_name="update_command_sec")
+    commit = _run(["git", "rev-parse", "HEAD"], cwd=clone, limit_name="git_sec").strip()
     updated = before != commit
     # 起動した commit が分かれば、クローンの HEAD と違うかで起動し直すかを決める
     needs_restart = commit != previous_commit if previous_commit is not None else updated
@@ -172,12 +148,16 @@ def _update(clone: Path, control: RestartControl, mdmark_ref: str) -> UpdateResu
             previous_commit,
             commit,
         )
-    _run(["uv", "sync"], cwd=clone)
+    _run(["uv", "sync"], cwd=clone, limit_name="update_command_sec")
     with (clone / "pyproject.toml").open("rb") as file:
         version = str(tomllib.load(file)["project"]["version"])
     # 新しいコードで移し替えの要否を確かめる
     python = clone / ".venv" / "bin" / "python"
-    plan = _run([str(python), "-m", "project_index", "migrate", "--plan"], cwd=clone)
+    plan = _run(
+        [str(python), "-m", "project_index", "migrate", "--plan"],
+        cwd=clone,
+        limit_name="update_command_sec",
+    )
     migration_needed = bool(plan.strip())
     mdmark = _reinstall_mdmark(mdmark_ref, cwd=clone)
     if migration_needed:

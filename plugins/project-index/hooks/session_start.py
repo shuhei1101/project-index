@@ -17,12 +17,8 @@ import urllib.request
 from pathlib import Path
 from typing import cast
 
-from terminal_settings import config_path, connect_port, top_level_value
+from terminal_settings import config_path, connect_port, hook_timeout, top_level_value
 
-# ポートへの TCP 接続を打ち切る秒数
-CONNECT_TIMEOUT_SEC = 0.5
-# `POST /_admin/session-start` を打ち切る秒数（実装の後に応答の時間を測って決め直す）
-FORGET_TIMEOUT_SEC = 3
 # 返却済みの記録の削除を依頼する `source`
 FORGET_REASONS = frozenset({"clear", "compact"})
 # 起動したときに文脈に入れる文
@@ -32,10 +28,10 @@ RECONNECT_GUIDE = (
 )
 
 
-def is_listening(port: int) -> bool:
+def is_listening(port: int, timeout_sec: float) -> bool:
     """`127.0.0.1:{port}` に TCP でつながるかを返す。"""
     try:
-        socket.create_connection(("127.0.0.1", port), timeout=CONNECT_TIMEOUT_SEC).close()
+        socket.create_connection(("127.0.0.1", port), timeout=timeout_sec).close()
     except OSError:
         return False
     return True
@@ -56,7 +52,7 @@ def start_server(clone: Path) -> None:
     )
 
 
-def request_forget(port: int, payload: dict[str, str]) -> None:
+def request_forget(port: int, payload: dict[str, str], timeout_sec: float) -> None:
     """`POST /_admin/session-start` を 1 回呼ぶ。"""
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}/_admin/session-start",
@@ -64,7 +60,7 @@ def request_forget(port: int, payload: dict[str, str]) -> None:
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=FORGET_TIMEOUT_SEC) as response:  # noqa: S310
+    with urllib.request.urlopen(request, timeout=timeout_sec) as response:  # noqa: S310
         body = json.load(response)
     if not isinstance(body, dict):
         msg = "応答を読み込めません"
@@ -104,14 +100,19 @@ def _forget_context(port: int, event: dict[str, object]) -> str | None:
     payload = {"session_id": str(session_id), "reason": reason}
     if event.get("agent_id"):
         payload["agent_id"] = str(event["agent_id"])
+    timeout_sec = hook_timeout(os.environ, "hook_request_sec")
     try:
-        request_forget(port, payload)
+        request_forget(port, payload, timeout_sec)
     except (OSError, ValueError) as error:
         # 打ち切ったとき: 理由の代わりに打ち切った秒数を入れる
         timed_out = isinstance(error, TimeoutError) or (
             isinstance(error, urllib.error.URLError) and isinstance(error.reason, TimeoutError)
         )
-        detail = f"{FORGET_TIMEOUT_SEC} 秒で打ち切りました" if timed_out else str(error)
+        detail = (
+            f"{timeout_sec} 秒で打ち切りました。設定のキー timeouts.hook_request_sec"
+            if timed_out
+            else str(error)
+        )
         return (
             f"project-index の返却済みの記録を削除できませんでした（{detail}）。"
             "前に返却した文書は repeat_seen: true で再取得できます。"
@@ -123,7 +124,7 @@ def _context(event: dict[str, object]) -> str | None:
     """フックの入力から、セッションの文脈に入れる文を決める（入れないときは `None`）。"""
     port = connect_port(os.environ)
     # 待ち受けているサーバーには、記録の削除だけを依頼する
-    if is_listening(port):
+    if is_listening(port, hook_timeout(os.environ, "hook_connect_sec")):
         return _forget_context(port, event)
     # 落ちているサーバーは、端末の設定のクローンで起動する
     config = config_path(os.environ)

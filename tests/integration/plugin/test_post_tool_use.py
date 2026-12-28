@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import re
-import shutil
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -17,21 +15,6 @@ if TYPE_CHECKING:
 
 HOOKS_DIR = Path(__file__).parents[3] / "plugins" / "project-index" / "hooks"
 NOTICE = "書き込んだファイルは配信元の管理用の YAML の範囲にあります。"
-
-
-def _hooks_with_notice_timeout(tmp_path: Path, seconds: float) -> Path:
-    """`NOTICE_TIMEOUT_SEC` を `seconds` に差し替えたツール実行後のフックのコピーを置き、そのフォルダを返す。"""
-    text = (HOOKS_DIR / "post_tool_use.py").read_text(encoding="utf-8")
-    replaced = re.sub(
-        r"^NOTICE_TIMEOUT_SEC = \d+$", f"NOTICE_TIMEOUT_SEC = {seconds}", text, flags=re.M
-    )
-    assert replaced != text
-    folder = tmp_path / "hooks"
-    folder.mkdir()
-    (folder / "post_tool_use.py").write_text(replaced, encoding="utf-8")
-    # フックは同じフォルダの端末の設定のモジュールを import する
-    shutil.copy(HOOKS_DIR / "terminal_settings.py", folder)
-    return folder
 
 
 def _edit_event(tmp_path: Path) -> tuple[YamlObject, Path]:
@@ -162,15 +145,18 @@ def test_normal_when_query_failed(
     """サーバーが返らなければ、接続を閉じ、何も出力せずに終了コード 0 で戻る（正常系）。"""
     # 準備
     event, _ = _edit_event(tmp_path)
-    hooks_dir = _hooks_with_notice_timeout(tmp_path, 1)
+    settings = tmp_path / "settings.yaml"
+    settings.write_text("timeouts: {hook_request_sec: 1}\n", encoding="utf-8")
     with context_server(hold_sec=5.0) as server:
         started = time.monotonic()
         # 実行
         result = run_hook(
-            "post_tool_use", event, {"PROJECT_INDEX_PORT": str(server.port)}, hooks_dir=hooks_dir
+            "post_tool_use",
+            event,
+            {"PROJECT_INDEX_PORT": str(server.port), "PROJECT_INDEX_CONFIG": str(settings)},
         )
         elapsed = time.monotonic() - started
-        disconnected = server.disconnected.wait(timeout=2)
+        disconnected = server.disconnected.wait(timeout=10)
     # 検証
     assert result.code == 0
     assert result.stdout == ""

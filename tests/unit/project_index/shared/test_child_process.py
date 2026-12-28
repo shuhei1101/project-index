@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import logging
 import os
+import signal
+import subprocess
 import sys
+import time
 from pathlib import Path
-from typing import TYPE_CHECKING
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -13,6 +18,13 @@ from project_index.shared.child_process import (
     ScriptTimeoutError,
     check_runnable,
     run_script,
+    stop_process,
+)
+from project_index.shared.deadline import (
+    Deadline,
+    RequestLimits,
+    request_limits,
+    start_deadline,
 )
 
 if TYPE_CHECKING:
@@ -63,7 +75,7 @@ def test_run_script_when_timeout(tmp_path: Path) -> None:
     )
     run = [sys.executable, "-c", code]
     # 実行・検証
-    with pytest.raises(ScriptTimeoutError):
+    with pytest.raises(ScriptTimeoutError, match=r"1 秒・設定のキー timeouts\.script_sec"):
         run_script(run, cwd=tmp_path, timeout_sec=1.0)
     pid = int((tmp_path / "pid").read_text(encoding="utf-8"))
     with pytest.raises(ProcessLookupError):
@@ -127,6 +139,20 @@ def test_check_runnable_when_server_env(tmp_path: Path, monkeypatch: pytest.Monk
     assert result == [str(command), "prompt-doc"]
 
 
+def test_check_runnable_when_symlink(tmp_path: Path) -> None:
+    """仮想環境の Python のリンクをたどらない（正常系）。"""
+    # 準備
+    link = tmp_path / ".venv" / "bin" / "python"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(sys.executable)
+    # 実行
+    absolute = check_runnable([str(link), "-m", "x"], cwd=tmp_path)
+    relative = check_runnable([".venv/bin/python", "-m", "x"], cwd=tmp_path)
+    # 検証
+    assert absolute == [str(link), "-m", "x"]
+    assert relative == [str(link), "-m", "x"]
+
+
 def test_check_runnable_when_empty(tmp_path: Path) -> None:
     """コマンドが空（異常系）。"""
     # 実行・検証
@@ -147,3 +173,92 @@ def test_check_runnable_when_script_missing(tmp_path: Path) -> None:
     with pytest.raises(ScriptNotFoundError) as exc_info:
         check_runnable(["python3", "scripts/none.py"], cwd=tmp_path)
     assert "scripts/none.py" in exc_info.value.reason
+
+
+def test_run_script_when_respond_by(tmp_path: Path) -> None:
+    """応答の上限の前に止め、終了の処理を完了させる（異常系）。"""
+    # 準備
+    code = (
+        "import pathlib, signal, sys, time\n"
+        "def stop(*_):\n"
+        "    time.sleep(1)\n"
+        "    pathlib.Path('stopped').write_text('ok')\n"
+        "    sys.exit(0)\n"
+        "signal.signal(signal.SIGTERM, stop)\n"
+        "time.sleep(10)\n"
+    )
+    started = time.monotonic()
+    limits = RequestLimits(
+        source_load=start_deadline("source_load_sec"),
+        respond_by=Deadline(limit_sec=4, started=started, key="timeouts.docs_mcp_response_sec"),
+    )
+    # 実行・検証
+    with (
+        request_limits(limits),
+        pytest.raises(ScriptTimeoutError, match=r"timeouts\.docs_mcp_response_sec"),
+    ):
+        run_script([sys.executable, "-c", code], cwd=tmp_path, timeout_sec=30)
+    assert time.monotonic() - started < 4
+    assert (tmp_path / "stopped").read_text(encoding="utf-8") == "ok"
+
+
+def _start(code: str) -> subprocess.Popen[bytes]:
+    """新しいセッションの Python の子プロセスを起動し、準備を知らせる 1 行を待つ。"""
+    process = subprocess.Popen(
+        [sys.executable, "-c", code], stdout=subprocess.PIPE, start_new_session=True
+    )
+    assert process.stdout is not None
+    process.stdout.readline()
+    return process
+
+
+def test_stop_process() -> None:
+    """終了の要求で終了する（正常系）。"""
+    # 準備
+    process = _start("import time; print('ready', flush=True); time.sleep(5)")
+    started = time.monotonic()
+    # 実行
+    stop_process(process)
+    # 検証
+    assert time.monotonic() - started < 1
+    assert process.returncode == -signal.SIGTERM
+
+
+def test_stop_process_when_term_ignored(set_timeouts: Callable[..., None]) -> None:
+    """終了の要求を受け付けなければ強制終了する（正常系）。"""
+    # 準備
+    set_timeouts(process_stop_sec=1)
+    process = _start(
+        "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+        "print('ready', flush=True); time.sleep(10)"
+    )
+    started = time.monotonic()
+    # 実行
+    stop_process(process)
+    # 検証
+    assert time.monotonic() - started >= 1
+    assert process.returncode == -signal.SIGKILL
+
+
+def test_stop_process_when_not_killed(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """強制終了に応答しない子プロセスを待ち続けない（正常系）。"""
+    # 準備
+    caplog.set_level(logging.WARNING, logger="project_index.shared.child_process")
+    signals: list[int] = []
+
+    def wait(timeout: float | None = None) -> int:
+        raise subprocess.TimeoutExpired(["x"], timeout or 0)
+
+    def killpg(_pid: int, number: int) -> None:
+        signals.append(number)
+
+    monkeypatch.setattr(os, "killpg", killpg)
+    process = SimpleNamespace(pid=4321, wait=wait, stdin=None, stdout=None, stderr=None)
+    # 実行
+    stop_process(cast("subprocess.Popen[bytes]", process))
+    # 検証
+    assert signals == [signal.SIGTERM, signal.SIGKILL]
+    assert "4321" in caplog.text
+    assert "timeouts.process_stop_sec" in caplog.text

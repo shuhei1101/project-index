@@ -1407,6 +1407,15 @@ files:
   related:
   - to: src/project_index/features/sources/retry_queue.py
     type: tests
+- path: unit/project_index/features/sources/test_row_waiters.py
+  name: 配信元の行の読み込みの待ちの単体テスト
+  description: 配信元の row_waiters.py の単体テストを受け持ち、配信元の行の読み込みの待ちのテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/row_waiters.py
+    type: tests
 - path: unit/project_index/features/sources/test_temporary.py
   name: 一時的な失敗の違反の単体テスト
   description: 配信元の temporary.py の単体テストを受け持ち、一時的な失敗の理由の文面のテストを修正するときに参照する。
@@ -2079,6 +2088,15 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/shared/schema_refs.py
+    type: tests
+- path: unit/project_index/shared/test_timeouts.py
+  name: 待ち時間の上限の単体テスト
+  description: 共通の timeouts.py の単体テストを受け持ち、待ち時間の上限のテストを修正するときに参照する。
+  tags:
+  - topic:共通
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/timeouts.py
     type: tests
 - path: unit/project_index/shared/test_version.py
   name: 動いているプロセスが起動した時点の project-index のバージョンの単体テスト

@@ -72,7 +72,7 @@ data_models:
              - 今のツールの説明（`search_docs`・`write_docs`・`list_changes` の引数の説明の文と `trace_related` の説明を含む）は、削らずに各ツールの YAML へ移す
              - 引数の型の誤り・`Literal` に無い値は、SDK が関数を呼ぶ前に `isError` の結果にする。入力のスキーマに無いキーは SDK が捨てる
           2. ツールは次の順で処理する。手順の全体を、要求の記録の範囲（`handlers.slots.request(ツール名)`）の中で行い、記録の配信元（`record.sources`）を、引数の `source` が ID ならその ID の 1 件、ID の並びならその並び（`"*"` を含むなら、配信元の読み込みを待った後の配信中の配信元の ID）、`source` を持たなければ空にして、記録の行はツールごとに 1 行にする
-             - 要求を受けた時刻を `time.monotonic()` で記録し、呼び出しの期限（`write_deadline` は `limit_sec` が `handlers.terminal.write_deadline_sec`、`respond_by` は `TOOL_RESPONSE_LIMIT_SEC`）を作る
+             - 要求を受けた時刻を `time.monotonic()` で記録し、呼び出しの期限（`write_deadline` は `docs_mcp_write_deadline_sec`、`respond_by` は `docs_mcp_response_sec` の [期限の開始](id:MOD-129#functions[start_deadline])）を作る。続く処理の全体を、[要求の待ちの上限の範囲](id:MOD-129#functions[request_limits])（`source_load` は `source_load_sec` の期限、`respond_by` は同じ応答の上限）の中で実行する
              - 引数で要求のモデル（`SearchRequest` など）を作る
              - 要求が指す配信元の行の読み込みだけを、`mcp` の配信元の読み込みの待ち（[文書の MCP の待ち](id:MOD-241#classes[DocsWaits]).`wait_sources`）で待つ（初期化とツールの一覧は待たない）。待つ間も裏の処理の関所の要求の応答中（`handlers.gate.foreground`）の中にいて、要求が待っていない行の読み込みを休ませる
              - `prepares_worktree` が `True` の場合、`mcp` のワークツリーの読み込みの待ち（`prepare_worktree`）を await する。`mcp` が文書の MCP の待ちを満たさないときは、要求を処理する前に `TypeError` を送出する
@@ -108,10 +108,10 @@ constants:
         value: 注釈 `readOnlyHint=True`、要求 `RelatedRequest`、呼び出し 関連のたどり（`registry`・`store`・`seen`）、描画 `render_related_markdown(result)`
         description: インターフェース定義『関連のたどり』
       - key: write_docs
-        value: 注釈 `readOnlyHint=False`・`destructiveHint=False`、要求 `WriteRequest`、呼び出し 文書の書き込み（`registry`・`store`・`checker`・`seen`・`locks`・`repo_locks`・`timeout_sec=handlers.terminal.script_timeout_sec`・`limits`）の結果を書き込みの後の検査の流し直しへ指定する、描画 `None`、`prepares_worktree=True`・`locks_write=True`
+        value: 注釈 `readOnlyHint=False`・`destructiveHint=False`、要求 `WriteRequest`、呼び出し 文書の書き込み（`registry`・`store`・`checker`・`seen`・`locks`・`repo_locks`・`timeout_sec=handlers.terminal.timeouts.script_sec`・`limits`）の結果を書き込みの後の検査の流し直しへ指定する、描画 `None`、`prepares_worktree=True`・`locks_write=True`
         description: インターフェース定義『文書の書き込み』
       - key: delete_docs
-        value: 注釈 `readOnlyHint=False`・`destructiveHint=True`、要求 `DeleteRequest`、呼び出し 文書の削除（`registry`・`store`・`checker`・`locks`・`repo_locks`・`timeout_sec=handlers.terminal.script_timeout_sec`・`limits`）の結果を書き込みの後の検査の流し直しへ指定する、描画 `None`、`prepares_worktree=True`・`locks_write=True`
+        value: 注釈 `readOnlyHint=False`・`destructiveHint=True`、要求 `DeleteRequest`、呼び出し 文書の削除（`registry`・`store`・`checker`・`locks`・`repo_locks`・`timeout_sec=handlers.terminal.timeouts.script_sec`・`limits`）の結果を書き込みの後の検査の流し直しへ指定する、描画 `None`、`prepares_worktree=True`・`locks_write=True`
         description: インターフェース定義『文書の削除』
       - key: list_match_words
         value: 注釈 `readOnlyHint=True`、要求 `MatchWordsRequest`、呼び出し 用語の一覧（`registry`・`store`）、描画 `render_match_words_markdown(result)`

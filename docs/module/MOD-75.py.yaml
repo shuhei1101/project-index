@@ -68,7 +68,7 @@ classes:
         title: 制限時間
         type: float
         access: 公開
-        description: 端末の設定の `script_timeout_sec`
+        description: 端末の設定の `timeouts.script_sec`
       - name: _read_cache
         title: 読み取りの結果
         type: LruDict[tuple[str, str, str, str, str, str, str], list[Violation]]
@@ -146,7 +146,7 @@ classes:
              - 行の `input` が `documents` の場合、`_run_batch` を要素 1 件の文書の並びで呼び、位置 0 の違反にする（読み取りのキャッシュは `input: document` の行と同じ）
              - `on` が `read` の場合、`_read_key`（`stamps` を渡す）で作ったキーで `_read_cache` にキャッシュがあればそれを使う
              - `deadline` がある場合、動かす前に『期限』.期限の確認を呼ぶ（過ぎていれば `WriteDeadlineExceededError` が伝わる）
-             - 配信元の scripts.py の『リビジョンのスクリプトの実行』（`run_script_at`）を `cwd=target.config_base`（設定ファイルのフォルダ）・`stdin`（`body`）・制限時間（`deadline` があれば『期限』.制限時間の切り詰めに `timeout_sec` を渡した値、無ければ `timeout_sec`）・`at` で呼び（`at` は `target.worktree` が `None` で `source.config_commit` がある場合に（`source.main_root`, `source.config_commit`））、『検査の出力の解釈』で違反にする
+             - 配信元の scripts.py の『リビジョンのスクリプトの実行』（`run_script_at`）を `cwd=target.config_base`（設定ファイルのフォルダ）・`stdin`（`body`）・制限時間（`deadline` があれば [短い方の上限](id:MOD-129#data_models[Deadline].methods[limited]) に `timeout_sec` と `timeouts.script_sec` を指定した秒数とキー、無ければ `timeout_sec`）・`at` で呼び（`at` は `target.worktree` が `None` で `source.config_commit` がある場合に（`source.main_root`, `source.config_commit`））、『検査の出力の解釈』で違反にする
              - `ScriptError` の場合、`path` が `$`、`rule` が `{id}: 検査を実行できませんでした（{メッセージ}）` の違反にする（キャッシュしない）
              - `deadline` がある場合、動かした後（`ScriptError` のときも）に『期限』.期限の確認を呼ぶ。残りの時間でスクリプトを止めたときは、違反ではなく `WriteDeadlineExceededError` が伝わる
           5. 違反を返す
@@ -191,7 +191,7 @@ classes:
             summary: 期限までの残りの時間でスクリプトを止める
             condition: '`timeout_sec=30`、残りの時間が 2 秒の `deadline`。スクリプトの実行が時計を 3 秒進めて `ScriptTimeoutError` を送る'
             mock: スクリプトの実行（受けた制限時間を記録する偽物）・時計（偽物）
-            expected: '`WriteDeadlineExceededError`。スクリプトの実行に渡った制限時間が 2'
+            expected: '`WriteDeadlineExceededError`。スクリプトの実行に渡った制限時間が 2 で、キーが期限の `key`'
             exception: '`deadline` があり、検査のスクリプトを動かす前か動かした後に期限を過ぎている'
           - name: test_document_checker_check_when_deadline_passed
             case: 異常
@@ -202,7 +202,7 @@ classes:
             exception: '`deadline` があり、検査のスクリプトを動かす前か動かした後に期限を過ぎている'
           - name: test_document_checker_check_when_script_timed_out
             case: 正常
-            summary: '`script_timeout_sec` で止めたスクリプトは違反'
+            summary: '`timeouts.script_sec` で止めたスクリプトは違反'
             condition: '`timeout_sec=1`、残りの時間が 30 秒の `deadline`。スクリプトの実行が時計を 1 秒進めて `ScriptTimeoutError("制限時間（1 秒）を超えたため、スクリプトを止めました。")` を送る'
             mock: スクリプトの実行（送る偽物）・時計（偽物）
             expected: '違反 1 件、`rule` が `{id}: 検査を実行できませんでした（制限時間（1 秒）を超えたため、スクリプトを止めました。）`'

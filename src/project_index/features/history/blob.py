@@ -3,27 +3,74 @@
 from __future__ import annotations
 
 import contextlib
+import logging
+import os
+import select
 import subprocess
 import threading
+import time
 import weakref
 from typing import TYPE_CHECKING
 
 from project_index.integrations.git import GIT_ENV, GitError
 from project_index.shared.child_env import child_process_env
+from project_index.shared.child_process import stop_process
+from project_index.shared.deadline import Deadline, stop_limits, wait_limit
+from project_index.shared.timeouts import limit_text, timeout_limit
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-# 標準入力を閉じた `git cat-file --batch` の終わりを待つ秒数（標準入力を閉じると次の行を読まずに終わる）
-BLOB_READER_STOP_SEC = 5
+logger = logging.getLogger(__name__)
 
-__all__ = ["BLOB_READER_STOP_SEC", "BlobReader"]
+# 1 回の読み取りで受け取るバイト数の上限
+_READ_CHUNK = 65536
 
 _COMMAND = ["git", "cat-file", "--batch"]
 
 
 class _ProcessExitedError(Exception):
     """1 往復の途中で `git cat-file --batch` が終わったこと。"""
+
+
+class _ResponseReader:
+    """1 往復の応答を、上限までに届いた分だけ標準出力から読み取る。"""
+
+    def __init__(self, descriptor: int, deadline: Deadline) -> None:
+        self._descriptor = descriptor
+        self._deadline = deadline
+        self._poll = select.poll()
+        self._poll.register(descriptor, select.POLLIN)
+        # 読み取ったが、まだ取り出していない分
+        self._buffer = bytearray()
+
+    def line(self) -> bytes:
+        """改行までを取り出す（改行は除く）。"""
+        while (end := self._buffer.find(b"\n")) < 0:
+            self._fill()
+        return self._take(end + 1)[:-1]
+
+    def exactly(self, size: int) -> bytes:
+        """指定したバイト数を取り出す。"""
+        while len(self._buffer) < size:
+            self._fill()
+        return self._take(size)
+
+    def _take(self, size: int) -> bytes:
+        """読み取った分の先頭を取り出す。"""
+        data = bytes(self._buffer[:size])
+        del self._buffer[:size]
+        return data
+
+    def _fill(self) -> None:
+        """読み取れるまで待って追加する（上限を超えたら `TimeoutError`）。"""
+        if not self._poll.poll(self._deadline.remaining() * 1000):
+            raise TimeoutError
+        data = os.read(self._descriptor, _READ_CHUNK)
+        # 空: 子プロセスが終わっている
+        if not data:
+            raise _ProcessExitedError
+        self._buffer += data
 
 
 class BlobReader:
@@ -71,25 +118,41 @@ class BlobReader:
         stdin, stdout = process.stdin, process.stdout
         if stdin is None or stdout is None:
             raise _ProcessExitedError
+        # 応答の上限を持つ要求の中では、上限までの残りの時間に収める
+        seconds, key = wait_limit(*timeout_limit("git_sec"))
+        deadline = Deadline(limit_sec=seconds, started=time.monotonic(), key=key)
+        reader = _ResponseReader(stdout.fileno(), deadline)
         try:
             stdin.write(f"{blob}\n".encode())
             stdin.flush()
-            header = stdout.readline()
-        except (BrokenPipeError, OSError) as error:
+            fields = reader.line().decode().split()
+            # `{SHA} missing`: リポジトリに無い SHA
+            if len(fields) < 3 or fields[1] == "missing":  # noqa: PLR2004
+                return None
+            data = reader.exactly(int(fields[2]))
+            # 内容の後の改行を読み捨てる
+            reader.exactly(1)
+        except TimeoutError as error:
+            # 応答しない子プロセスは強制終了し、次の読み取りで起動し直す
+            self._process = None
+            stop_process(process)
+            text = limit_text(seconds, key)
+            logger.warning(
+                "git が待ち時間の上限を超えた（引数: %s・cwd: %s・%s）",
+                _COMMAND[1:],
+                self.repo_root,
+                text,
+            )
+            raise GitError(
+                _COMMAND[1:],
+                -1,
+                f"{text} を超えたため止めました",
+                timed_out=True,
+                limit_sec=seconds,
+                limit_key=key,
+            ) from error
+        except OSError as error:
             raise _ProcessExitedError from error
-        # 見出しが空: 子プロセスが終わっている
-        if not header:
-            raise _ProcessExitedError
-        fields = header.decode().split()
-        # `{SHA} missing`: リポジトリに無い SHA
-        if len(fields) < 3 or fields[1] == "missing":  # noqa: PLR2004
-            return None
-        size = int(fields[2])
-        data = stdout.read(size)
-        # 内容の後の改行を読み捨てる
-        stdout.read(1)
-        if len(data) != size:
-            raise _ProcessExitedError
         return data
 
     def _running(self) -> subprocess.Popen[bytes]:
@@ -103,6 +166,7 @@ class BlobReader:
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
+                start_new_session=True,
             )
             # 読み取りが捨てられたときも子プロセスを止める
             weakref.finalize(self, _terminate, self._process)
@@ -117,15 +181,14 @@ class BlobReader:
 
 
 def _terminate(process: subprocess.Popen[bytes]) -> None:
-    """子プロセスの標準入力を閉じて終わりを待ち（上限を超えたら kill）、標準出力を閉じる。"""
+    """子プロセスの標準入力を閉じて終わりを待ち（上限を超えたら止める）、標準出力を閉じる。"""
     # 既に終わった子プロセスのパイプは閉じられない
     with contextlib.suppress(OSError):
         if process.stdin is not None:
             process.stdin.close()
     try:
-        process.wait(timeout=BLOB_READER_STOP_SEC)
+        process.wait(timeout=stop_limits()[0])
     except subprocess.TimeoutExpired:
-        process.kill()
-        process.wait()
+        stop_process(process)
     if process.stdout is not None:
         process.stdout.close()

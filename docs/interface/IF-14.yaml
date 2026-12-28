@@ -326,6 +326,9 @@ exceptions:
   - name: ConfigParseError
     condition: '`project-index.yaml` が YAML として読めない'
     notes: '`isError: true` で行と理由を返す'
+  - name: SourceLoadingError
+    condition: 配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった
+    notes: '`isError: true`。何も書き込まない。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ'
 constraints:
   - item: 書き換える範囲
     constraint: '`nav` のキーだけを書き換え、ほかのキーとコメントはそのまま残す'
@@ -336,7 +339,7 @@ constraints:
   - item: 反映
     constraint: 配信中の配信元には、`default_ref` へ commit された後の要求から入る
   - item: タイムアウト
-    constraint: 制限なし
+    constraint: 配信元の読み込みの待ちは [起動](id:IF-15) の制約「配信元の読み込みを待つ上限」に従い、書き込みは制限なし
   - item: 項目の指し方
     constraint: 項目はタブの名前と group の名前でだけ指し、添字では指さない。同じ `operations` の前の `add`・`remove` で並びが変わっても指す先はずれない
   - item: 重ねた設定

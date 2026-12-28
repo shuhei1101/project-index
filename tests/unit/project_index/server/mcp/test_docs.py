@@ -21,9 +21,15 @@ from project_index.main import build_handlers
 from project_index.server.mcp import docs as docs_module
 from project_index.server.mcp import docs_tools as docs_tools_module
 from project_index.server.mcp.docs import INSTRUCTIONS_MAX_CHARS, DocsMCPServer, build_docs_mcp
-from project_index.server.mcp.docs_tools import DOCS_TOOLS, TOOL_RESPONSE_LIMIT_SEC
+from project_index.server.mcp.docs_tools import DOCS_TOOLS
 from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID, tool_prompt_id
-from project_index.shared.deadline import Deadline
+from project_index.shared.deadline import (
+    Deadline,
+    RequestLimits,
+    current_request_limits,
+    request_limits,
+    start_deadline,
+)
 from project_index.shared.errors import UnknownKindError, WorktreeLoadingError
 from project_index.shared.runtime import DOCS_WORKERS
 from project_index.shared.settings import load_settings
@@ -217,7 +223,7 @@ def test_build_docs_mcp_when_loading(
             )
             for _ in range(13)
         ]
-        observed["tools"] = await asyncio.wait_for(mcp.list_tools(), timeout=5)
+        observed["tools"] = await asyncio.wait_for(mcp.list_tools(), timeout=10)
         await asyncio.sleep(0.1)
         observed["done_before"] = [call.done() for call in calls]
         observed["executor_threads"] = [
@@ -443,27 +449,33 @@ def test_build_docs_mcp_when_unexpected_error(
 
 def test_build_docs_mcp_when_limits(
     make_mcp_handlers: Callable[..., Handlers],
-    make_terminal_config: Callable[..., TerminalConfig],
+    set_timeouts: Callable[..., None],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """書き込みに呼び出しの期限を渡す（正常系）。"""
     # 準備
     received: list[CallLimits] = []
+    request_waits: list[RequestLimits | None] = []
 
     def recording_write_docs(request: WriteRequest, **kwargs: object) -> WriteResult:
         received.append(cast("CallLimits", kwargs["limits"]))
+        request_waits.append(current_request_limits())
         return WriteResult(applied=False, results=[])
 
     monkeypatch.setattr(docs_tools_module, "write_docs", recording_write_docs)
     monkeypatch.setattr(docs_tools_module, "write_lock_keys", _fixed_lock_keys)
-    handlers = make_mcp_handlers(terminal=make_terminal_config(write_deadline_sec=32))
+    set_timeouts(docs_mcp_write_deadline_sec=32, docs_mcp_response_sec=48, source_load_sec=20)
+    handlers = make_mcp_handlers()
     mcp = build_docs_mcp(handlers)
     arguments: YamlObject = {"operations": [{"op": "create", "kind": "x", "data": {}}]}
     # 実行
     asyncio.run(mcp.call_tool("write_docs", arguments))
     # 検証
     assert received[0].write_deadline.limit_sec == 32
-    assert received[0].respond_by.limit_sec == TOOL_RESPONSE_LIMIT_SEC
+    assert received[0].respond_by.limit_sec == 48
+    assert request_waits[0] is not None
+    assert request_waits[0].source_load.limit_sec == 20
+    assert request_waits[0].respond_by is received[0].respond_by
 
 
 def _worktree_target(
@@ -480,13 +492,15 @@ def _worktree_target(
 def _fake_store(*, loaded: bool, release: threading.Event | None = None) -> SimpleNamespace:
     """読み込み済みかを決めた文書のストアの偽物（`load` の呼び出しを記録し、`release` まで止まる）。"""
     calls: list[object] = []
+    limits: list[RequestLimits | None] = []
 
     def load(target: Target) -> None:
         calls.append(target)
+        limits.append(current_request_limits())
         if release is not None:
             release.wait(timeout=10)
 
-    return SimpleNamespace(has_worktree=_answer(loaded), load=load, calls=calls)
+    return SimpleNamespace(has_worktree=_answer(loaded), load=load, calls=calls, limits=limits)
 
 
 def _answer(value: bool) -> Callable[[object], bool]:
@@ -578,10 +592,17 @@ def test_ensure_worktree_when_loaded(
     assert store.calls == []
 
 
+def _short_load() -> RequestLimits:
+    """配信元の読み込みの待ちの残りが 1 秒の、要求の待ちの上限を作る。"""
+    return RequestLimits(
+        source_load=Deadline(limit_sec=1, started=time.monotonic(), key="timeouts.source_load_sec"),
+        respond_by=start_deadline("docs_mcp_response_sec"),
+    )
+
+
 def test_ensure_worktree_when_slow(
     tmp_path: Path,
     make_mcp_handlers: Callable[..., Handlers],
-    make_terminal_config: Callable[..., TerminalConfig],
     make_served_source: Callable[..., ServedSource],
     make_target: Callable[..., Target],
     monkeypatch: pytest.MonkeyPatch,
@@ -592,35 +613,39 @@ def test_ensure_worktree_when_slow(
     monkeypatch.setattr(docs_module, "resolve_read_targets", _returning([target]), raising=False)
     release = threading.Event()
     store = _fake_store(loaded=False, release=release)
-    handlers = make_mcp_handlers(
-        store=store, terminal=make_terminal_config(worktree_load_wait_sec=1)
-    )
+    handlers = make_mcp_handlers(store=store)
     loads: dict[Path, asyncio.Future[object]] = {}
     request = SearchRequest(source="sample")
     ensure = docs_module._ensure_worktree
 
+    async def call() -> BaseException | None:
+        with request_limits(_short_load()):
+            result = await asyncio.gather(ensure(request, handlers, loads), return_exceptions=True)
+        return result[0]
+
     async def scenario() -> list[BaseException | None]:
-        first = await asyncio.gather(ensure(request, handlers, loads), return_exceptions=True)
-        second = await asyncio.gather(ensure(request, handlers, loads), return_exceptions=True)
+        first = await call()
+        second = await call()
         release.set()
         await asyncio.gather(*loads.values(), return_exceptions=True)
         store.has_worktree = _answer(True)
-        third = await asyncio.gather(ensure(request, handlers, loads), return_exceptions=True)
-        return [first[0], second[0], third[0]]
+        third = await call()
+        return [first, second, third]
 
     # 実行
     results = asyncio.run(scenario())
     # 検証
     assert isinstance(results[0], WorktreeLoadingError)
     assert isinstance(results[1], WorktreeLoadingError)
+    assert "timeouts.source_load_sec" in str(results[0])
     assert results[2] is None
     assert store.calls == [target]
+    assert store.limits == [None]
 
 
 def test_ensure_worktree_when_write(
     tmp_path: Path,
     make_mcp_handlers: Callable[..., Handlers],
-    make_terminal_config: Callable[..., TerminalConfig],
     make_served_source: Callable[..., ServedSource],
     make_target: Callable[..., Target],
     monkeypatch: pytest.MonkeyPatch,
@@ -631,9 +656,7 @@ def test_ensure_worktree_when_write(
     monkeypatch.setattr(docs_module, "resolve_write_target", _returning(target), raising=False)
     release = threading.Event()
     store = _fake_store(loaded=False, release=release)
-    handlers = make_mcp_handlers(
-        store=store, terminal=make_terminal_config(worktree_load_wait_sec=1)
-    )
+    handlers = make_mcp_handlers(store=store)
     loads: dict[Path, asyncio.Future[object]] = {}
     request = WriteRequest(operations=[])
     ensure = docs_module._ensure_worktree
@@ -645,7 +668,8 @@ def test_ensure_worktree_when_write(
         return result[0]
 
     # 実行
-    result = asyncio.run(scenario())
+    with request_limits(_short_load()):
+        result = asyncio.run(scenario())
     # 検証
     assert isinstance(result, WorktreeLoadingError)
     assert store.calls == [target]
@@ -654,7 +678,6 @@ def test_ensure_worktree_when_write(
 def test_ensure_worktree_when_reload_slow(
     tmp_path: Path,
     make_mcp_handlers: Callable[..., Handlers],
-    make_terminal_config: Callable[..., TerminalConfig],
     make_served_source: Callable[..., ServedSource],
     make_target: Callable[..., Target],
     monkeypatch: pytest.MonkeyPatch,
@@ -674,9 +697,7 @@ def test_ensure_worktree_when_reload_slow(
 
     monkeypatch.setattr(docs_module, "resolve_read_targets", slow_reload, raising=False)
     store = _fake_store(loaded=False)
-    handlers = make_mcp_handlers(
-        store=store, terminal=make_terminal_config(worktree_load_wait_sec=1)
-    )
+    handlers = make_mcp_handlers(store=store)
     loads: dict[Path, asyncio.Future[object]] = {}
     ensure = docs_module._ensure_worktree
 
@@ -691,7 +712,8 @@ def test_ensure_worktree_when_reload_slow(
         return result[0], elapsed
 
     # 実行
-    result, elapsed = asyncio.run(scenario())
+    with request_limits(_short_load()):
+        result, elapsed = asyncio.run(scenario())
     # 検証
     assert isinstance(result, WorktreeLoadingError)
     assert elapsed < 3
@@ -735,12 +757,17 @@ def test_build_docs_mcp_when_write_gate(
 
     async def scenario() -> tuple[list[str], list[str]]:
         held = WriteLockKeys(repo=None, source_id="sample")
-        async with gates.hold(held, Deadline(limit_sec=30, started=time.monotonic())):
+        async with gates.hold(
+            held,
+            Deadline(
+                limit_sec=30, key="timeouts.docs_mcp_write_deadline_sec", started=time.monotonic()
+            ),
+        ):
             waiting = [
                 asyncio.create_task(mcp.call_tool("write_docs", arguments("sample")))
                 for _ in range(DOCS_WORKERS + 1)
             ]
-            await asyncio.wait_for(mcp.call_tool("write_docs", arguments("sample2")), timeout=5)
+            await asyncio.wait_for(mcp.call_tool("write_docs", arguments("sample2")), timeout=10)
             before_release = list(called)
         await asyncio.gather(*waiting)
         return before_release, list(called)

@@ -306,12 +306,6 @@ constants:
     usecase: 共通
     summary: 保存先からの取得と保存をまとめるファイルの数。裏の検査が、要求の応答中に続けて使用する時間を抑える
     value: '200'
-  - name: LOAD_WAIT_SEC
-    title: 読み込みと登録がロックを待つ秒数
-    container: project_index/features/documents/parse_reader.py
-    usecase: 共通
-    summary: '[解析結果の登録を待つ上限](id:NFR-1#requirements[解析結果の登録を待つ上限]) の決定値'
-    value: '0.5'
 notes:
   メモリの共有: |-
     保持している解析結果は弱参照で引く。

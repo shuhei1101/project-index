@@ -250,6 +250,9 @@ exceptions:
     notes: 今の作業場所から使える配信元の一覧を添える
   - name: SourceNotServedError
     condition: '起動時の検証で外したか `enabled: false` の配信元を指した'
+  - name: SourceLoadingError
+    condition: 要求が指す配信元の行の読み込みが、端末の設定の `timeouts.source_load_sec` までに終了しなかった
+    notes: 添える内容は [文書の検索](id:IF-2) と同じ
 constraints:
   - item: 注釈
     constraint: '`readOnlyHint: true`'

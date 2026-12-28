@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from typing import TYPE_CHECKING, cast
 
 import pytest
@@ -236,7 +237,7 @@ def test_build_read_router_when_include_loading(
     ) -> tuple[ServedSource, SourceStatus]:
         del lookup
         entered.set()
-        release.wait(timeout=5)
+        release.wait(timeout=10)
         return make_served_source(id=entry.id), make_status(entry.id, index)
 
     for module in (registry_module, reload_rows_module):
@@ -247,14 +248,32 @@ def test_build_read_router_when_include_loading(
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
-    entered.wait(timeout=5)
+    entered.wait(timeout=10)
     client = _client(make_handlers(terminal=terminal, registry=registry))
     # 実行
     response = client.get("/sources?include_loading=true")
     release.set()
-    worker.join(timeout=5)
+    worker.join(timeout=10)
     # 検証
     assert response.status_code == 200
     assert response.json()["sources"] == [
         {"id": "slow", "status": "loading", "errors": [], "configVersion": None}
     ]
+
+
+def test_build_read_router_when_loading_timeout(
+    make_handlers: Callable[..., Handlers], set_timeouts: Callable[..., None]
+) -> None:
+    """配信元の読み込みが上限までに終わらなければ 503（異常系）。"""
+    # 準備
+    set_timeouts(source_load_sec=1)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
+    client = _client(make_handlers(registry=registry))
+    started = time.monotonic()
+    # 実行
+    response = client.get("/sources/sample/docs")
+    # 検証
+    assert time.monotonic() - started < 3
+    assert response.status_code == 503
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert "timeouts.source_load_sec" in response.json()["detail"]

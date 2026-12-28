@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -223,16 +223,18 @@ def test_check_markdown_values_when_deadline_capped(
     """期限までの残りの時間で mdmark を止める（異常系）。"""
     # 準備
     clock = _Clock(0)
-    received: list[float] = []
+    received: list[object] = []
 
     def _fake(text: str, **kwargs: object) -> list[MdmarkFinding]:
-        received.append(cast("float", kwargs["timeout_sec"]))
+        received.append((kwargs["timeout_sec"], kwargs["limit_key"]))
         clock.now = 3
         raise MdmarkUnavailableError(reason="制限時間を超えました", continuable=False)
 
     monkeypatch.setattr(markdown_module, "check_markdown", _fake)
-    deadline = Deadline(limit_sec=2, started=0, clock=clock)
+    deadline = Deadline(
+        limit_sec=2, key="timeouts.docs_mcp_write_deadline_sec", started=0, clock=clock
+    )
     # 実行・検証
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
         check_markdown_values({"a": "x"}, cwd=tmp_path, timeout_sec=30, deadline=deadline)
-    assert received == [2]
+    assert received == [(2, "timeouts.docs_mcp_write_deadline_sec")]

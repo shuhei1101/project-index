@@ -10,6 +10,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from project_index.features.search.exclusion import search_exclude_violations
+from project_index.features.sources.registry import SourceRegistry
 from project_index.features.write.commit_types import CommitDocumentsResult
 from project_index.features.write.locks import WriteLockKeys
 from project_index.features.write.source_config import SourceConfigFile
@@ -318,3 +320,25 @@ def test_build_write_router_when_write_gate(
     assert held == [(keys, 32)]
     assert events == ["gate-in", "locked", "gate-out", "finish:pending"]
     assert time.monotonic() - started < 5
+
+
+def test_build_write_router_when_loading_timeout(
+    make_handlers: Callable[..., Handlers],
+    set_timeouts: Callable[..., None],
+    received: list[CommitDocumentsRequest],
+) -> None:
+    """配信元の読み込みを、書き込みの期限を超えて待たない（異常系）。"""
+    # 準備
+    set_timeouts(source_load_sec=50, write_api_response_sec=17, write_api_write_deadline_sec=1)
+    registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
+    client = _client(make_handlers(registry=registry))
+    body = {"deletes": [{"id": "doc-1", "expectedVersion": "a1b2c3"}], "message": "docs: 削除する"}
+    started = time.monotonic()
+    # 実行
+    response = client.post("/sources/sample/commits", json=body)
+    # 検証
+    assert time.monotonic() - started < 3
+    assert response.status_code == 503
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert "timeouts.write_api_write_deadline_sec" in response.json()["detail"]
+    assert received == []

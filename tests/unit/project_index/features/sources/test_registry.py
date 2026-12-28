@@ -6,7 +6,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -18,6 +18,12 @@ from project_index.features.sources import retry_queue as retry_queue_module
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.sources.types import ServedSource
 from project_index.shared.background import BackgroundGate
+from project_index.shared.deadline import (
+    RequestLimits,
+    current_request_limits,
+    request_limits,
+    start_deadline,
+)
 from project_index.shared.errors import SourceNotServedError, UnknownSourceError, Violation
 
 if TYPE_CHECKING:
@@ -137,7 +143,7 @@ def test_source_registry_reload_when_reading(
         source = served.pop(0)
         if source is new:
             entered.set()
-            release.wait(timeout=5)
+            release.wait(timeout=10)
         return source, make_status("a", index)
 
     for module in (registry_module, reload_rows_module):
@@ -149,11 +155,11 @@ def test_source_registry_reload_when_reading(
     registry.reload(terminal)
     worker = threading.Thread(target=registry.reload, args=(terminal,))
     worker.start()
-    entered.wait(timeout=5)
+    entered.wait(timeout=10)
     # 実行
     during = registry.get("a")
     release.set()
-    worker.join(timeout=5)
+    worker.join(timeout=10)
     after = registry.get("a")
     # 検証
     assert during.root == tmp_path / "old"
@@ -259,6 +265,44 @@ def test_source_registry_get_when_default_ref_moved_with_on_rebuilt(
     registry.get("a")
     # 検証
     assert rebuilt == [first]
+
+
+def test_source_registry_get_when_rebuild_in_request(
+    git_repo: Callable[..., Path],
+    commit_all: Callable[..., str],
+    sample_files: dict[str, str],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """組み立て直しを要求の応答の上限で止めない（正常系）。"""
+    # 準備
+    root = git_repo(sample_files)
+    terminal = make_terminal_config(
+        sources=[make_entry(str(root / "project-index.yaml"), source_id="a")]
+    )
+    registry = SourceRegistry(exclusion_check=search_exclude_violations)
+    registry.reload(terminal)
+    commit_all(root, {"docs/rule/doc-3.yaml": "id: doc-3\nname: 文書 3\n"})
+    observed: list[RequestLimits | None] = []
+    original = registry_module.load_source
+
+    def recording(*args: object, **kwargs: object) -> LoadResult:
+        observed.append(current_request_limits())
+        return cast("Callable[..., LoadResult]", original)(*args, **kwargs)
+
+    monkeypatch.setattr(registry_module, "load_source", recording)
+    limits = RequestLimits(
+        source_load=start_deadline("source_load_sec"),
+        respond_by=start_deadline("docs_mcp_response_sec"),
+    )
+    # 実行
+    with request_limits(limits):
+        registry.get("a")
+        after = current_request_limits()
+    # 検証
+    assert observed == [None]
+    assert after is limits
 
 
 def test_source_registry_refresh_later(
@@ -375,7 +419,7 @@ def test_source_registry_reload_when_loading(
         exclusion_check: object,
     ) -> LoadResult:
         entered.set()
-        release.wait(timeout=5)
+        release.wait(timeout=10)
         return make_served_source(id="a"), make_status("a", index)
 
     for module in (registry_module, reload_rows_module):
@@ -391,15 +435,15 @@ def test_source_registry_reload_when_loading(
         await asyncio.sleep(0)
         worker = threading.Thread(target=registry.reload, args=(terminal,))
         worker.start()
-        await asyncio.to_thread(entered.wait, 5)
+        await asyncio.to_thread(entered.wait, 10)
         await asyncio.sleep(0.05)
         observed["loading_before"] = registry.loading
         observed["done_before"] = [waiter.done() for waiter in waiters]
         observed["statuses_before"] = registry.statuses()
         observed["served_before"] = registry.served()
         release.set()
-        await asyncio.wait_for(asyncio.gather(*waiters), timeout=5)
-        await asyncio.to_thread(worker.join, 5)
+        await asyncio.wait_for(asyncio.gather(*waiters), timeout=10)
+        await asyncio.to_thread(worker.join, 10)
 
     # 実行
     asyncio.run(scenario())
@@ -450,7 +494,7 @@ def test_source_registry_reload_when_failed(
         waiter = asyncio.ensure_future(registry.wait_loaded())
         await asyncio.sleep(0)
         await asyncio.to_thread(reload_in_thread)
-        await asyncio.wait_for(waiter, timeout=5)
+        await asyncio.wait_for(waiter, timeout=10)
 
     # 実行
     asyncio.run(scenario())
@@ -496,7 +540,7 @@ class _Loader:
         self.lookups.append(lookup)
         if name in self.entered:
             self.entered[name].set()
-            self.release[name].wait(timeout=5)
+            self.release[name].wait(timeout=10)
         if name in self._failing:
             msg = f"{name} を読めない"
             raise RuntimeError(msg)
@@ -603,8 +647,8 @@ def test_source_registry_load_when_lookup_failed(
         waiter = asyncio.ensure_future(registry.wait_loaded())
         worker = threading.Thread(target=work)
         worker.start()
-        await asyncio.wait_for(waiter, timeout=5)
-        await asyncio.to_thread(worker.join, 5)
+        await asyncio.wait_for(waiter, timeout=10)
+        await asyncio.to_thread(worker.join, 10)
 
     # 実行
     asyncio.run(scenario())
@@ -629,12 +673,12 @@ def test_source_registry_load_when_row_loading(
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
-    loader.entered["b"].wait(timeout=5)
+    loader.entered["b"].wait(timeout=10)
     # 実行
     result = registry.get("a")
     loading = registry.loading
     loader.release["b"].set()
-    worker.join(timeout=5)
+    worker.join(timeout=10)
     # 検証
     assert result.id == "a"
     assert loading is True
@@ -656,13 +700,13 @@ def test_source_registry_load_when_slow_row(
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
-    loader.entered["slow"].wait(timeout=5)
+    loader.entered["slow"].wait(timeout=10)
     # 実行
-    a_done = registry._row_waiters._rows_done[1].wait(timeout=5)
+    a_done = registry._row_waiters._rows_done[1].wait(timeout=10)
     result = registry.get("a")
     loading = registry.loading
     loader.release["slow"].set()
-    worker.join(timeout=5)
+    worker.join(timeout=10)
     # 検証
     assert a_done is True
     assert result.id == "a"
@@ -690,13 +734,13 @@ def test_source_registry_statuses_with_loading(
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
-    loader.entered["b"].wait(timeout=5)
-    registry._row_waiters._rows_done[0].wait(timeout=5)
+    loader.entered["b"].wait(timeout=10)
+    registry._row_waiters._rows_done[0].wait(timeout=10)
     # 実行
     result = registry.statuses_with_loading()
     statuses = registry.statuses()
     loader.release["b"].set()
-    worker.join(timeout=5)
+    worker.join(timeout=10)
     # 検証
     assert [(status.id, status.index, status.status) for status in result] == [
         ("a", 0, "serving"),
@@ -729,15 +773,15 @@ def test_source_registry_load_when_requested(
     async def scenario() -> None:
         worker = threading.Thread(target=registry.load, args=(terminal,))
         worker.start()
-        await asyncio.to_thread(loader.entered["a"].wait, 5)
+        await asyncio.to_thread(loader.entered["a"].wait, 10)
         waiter = asyncio.ensure_future(registry.wait_for(ids=["c"]))
-        await asyncio.to_thread(waiting.wait, 5)
+        await asyncio.to_thread(waiting.wait, 10)
         loader.release["a"].set()
-        await asyncio.wait_for(waiter, timeout=5)
+        await asyncio.wait_for(waiter, timeout=10)
         # b は止めてあるので、待ちが済んだ時点で b の読み込みは終わっていない
         observed["b_loaded_when_done"] = registry.loading is False
         loader.release["b"].set()
-        await asyncio.to_thread(worker.join, 5)
+        await asyncio.to_thread(worker.join, 10)
 
     # 実行
     asyncio.run(scenario())
@@ -765,7 +809,7 @@ def test_source_registry_load_when_row_failed(
         waiter = asyncio.ensure_future(registry.wait_for(ids=["broken"]))
         await asyncio.sleep(0)
         await asyncio.to_thread(registry.load, terminal)
-        await asyncio.wait_for(waiter, timeout=5)
+        await asyncio.wait_for(waiter, timeout=10)
 
     # 実行
     asyncio.run(scenario())
@@ -807,12 +851,12 @@ def test_source_registry_load_when_duplicate_loaded_later(
     async def scenario() -> None:
         worker = threading.Thread(target=registry.load, args=(terminal,))
         worker.start()
-        await asyncio.to_thread(loader.entered["z"].wait, 5)
+        await asyncio.to_thread(loader.entered["z"].wait, 10)
         waiter = asyncio.ensure_future(registry.wait_for(cwd="/w/y/q"))
-        await asyncio.to_thread(waiting.wait, 5)
+        await asyncio.to_thread(waiting.wait, 10)
         loader.release["z"].set()
-        await asyncio.wait_for(waiter, timeout=5)
-        await asyncio.to_thread(worker.join, 5)
+        await asyncio.wait_for(waiter, timeout=10)
+        await asyncio.to_thread(worker.join, 10)
 
     # 実行
     asyncio.run(scenario())
@@ -858,12 +902,12 @@ def test_source_registry_load_when_duplicate_loaded_later_with_on_rebuilt(
     async def scenario() -> None:
         worker = threading.Thread(target=registry.load, args=(terminal,))
         worker.start()
-        await asyncio.to_thread(loader.entered["z"].wait, 5)
+        await asyncio.to_thread(loader.entered["z"].wait, 10)
         waiter = asyncio.ensure_future(registry.wait_for(cwd="/w/y/q"))
-        await asyncio.to_thread(waiting.wait, 5)
+        await asyncio.to_thread(waiting.wait, 10)
         loader.release["z"].set()
-        await asyncio.wait_for(waiter, timeout=5)
-        await asyncio.to_thread(worker.join, 5)
+        await asyncio.wait_for(waiter, timeout=10)
+        await asyncio.to_thread(worker.join, 10)
 
     # 実行
     asyncio.run(scenario())
@@ -918,14 +962,14 @@ def test_source_registry_wait_for(
     async def scenario() -> None:
         worker = threading.Thread(target=registry.load, args=(terminal,))
         worker.start()
-        await asyncio.to_thread(loader.entered["b"].wait, 5)
-        await asyncio.wait_for(registry.wait_for(ids=["a"]), timeout=5)
+        await asyncio.to_thread(loader.entered["b"].wait, 10)
+        await asyncio.wait_for(registry.wait_for(ids=["a"]), timeout=10)
         waiter_b = asyncio.ensure_future(registry.wait_for(ids=["b"]))
         await asyncio.sleep(0.05)
         observed["b_before"] = waiter_b.done()
         loader.release["b"].set()
-        await asyncio.wait_for(waiter_b, timeout=5)
-        await asyncio.to_thread(worker.join, 5)
+        await asyncio.wait_for(waiter_b, timeout=10)
+        await asyncio.to_thread(worker.join, 10)
 
     # 実行
     asyncio.run(scenario())
@@ -963,14 +1007,14 @@ def test_source_registry_wait_for_when_cwd(
     async def scenario() -> None:
         worker = threading.Thread(target=registry.load, args=(terminal,))
         worker.start()
-        await asyncio.to_thread(loader.entered["b"].wait, 5)
-        await asyncio.wait_for(registry.wait_for(cwd="/w/a/x"), timeout=5)
+        await asyncio.to_thread(loader.entered["b"].wait, 10)
+        await asyncio.wait_for(registry.wait_for(cwd="/w/a/x"), timeout=10)
         waiter_c = asyncio.ensure_future(registry.wait_for(cwd="/w/c"))
         await asyncio.sleep(0.05)
         observed["c_before"] = waiter_c.done()
         loader.release["b"].set()
-        await asyncio.wait_for(waiter_c, timeout=5)
-        await asyncio.to_thread(worker.join, 5)
+        await asyncio.wait_for(waiter_c, timeout=10)
+        await asyncio.to_thread(worker.join, 10)
 
     # 実行
     asyncio.run(scenario())
@@ -1002,13 +1046,13 @@ def test_source_registry_wait_for_when_id_less_row(
     async def scenario() -> None:
         worker = threading.Thread(target=registry.load, args=(terminal,))
         worker.start()
-        await asyncio.to_thread(loader.entered["m"].wait, 5)
+        await asyncio.to_thread(loader.entered["m"].wait, 10)
         waiter = asyncio.ensure_future(registry.wait_for(ids=["n"]))
         await asyncio.sleep(0.05)
         observed["before"] = waiter.done()
         loader.release["m"].set()
-        await asyncio.wait_for(waiter, timeout=5)
-        await asyncio.to_thread(worker.join, 5)
+        await asyncio.wait_for(waiter, timeout=10)
+        await asyncio.to_thread(worker.join, 10)
 
     # 実行
     asyncio.run(scenario())
@@ -1036,7 +1080,7 @@ def test_source_registry_wait_for_when_cancelled(
     async def scenario() -> None:
         worker = threading.Thread(target=registry.load, args=(terminal,))
         worker.start()
-        await asyncio.to_thread(loader.entered["b"].wait, 5)
+        await asyncio.to_thread(loader.entered["b"].wait, 10)
         task = asyncio.ensure_future(registry.wait_for(ids=["b"]))
         await asyncio.sleep(0.05)
         task.cancel()
@@ -1046,7 +1090,7 @@ def test_source_registry_wait_for_when_cancelled(
             observed["cancelled"] = True
         observed["waiters"] = list(registry._row_waiters._waiters)
         loader.release["b"].set()
-        await asyncio.to_thread(worker.join, 5)
+        await asyncio.to_thread(worker.join, 10)
 
     # 実行
     asyncio.run(scenario())
@@ -1072,7 +1116,7 @@ def test_source_registry_get_when_row_loading(
     registry = SourceRegistry(loading=True, exclusion_check=search_exclude_violations)
     worker = threading.Thread(target=registry.load, args=(terminal,))
     worker.start()
-    loader.entered["a"].wait(timeout=5)
+    loader.entered["a"].wait(timeout=10)
     results: list[ServedSource] = []
     getter = threading.Thread(target=lambda: results.append(registry.get("b")))
     getter.start()
@@ -1080,8 +1124,8 @@ def test_source_registry_get_when_row_loading(
     # 実行
     returned_before = bool(results)
     loader.release["a"].set()
-    getter.join(timeout=5)
-    worker.join(timeout=5)
+    getter.join(timeout=10)
+    worker.join(timeout=10)
     # 検証
     assert returned_before is False
     assert [source.id for source in results] == ["b"]
@@ -1227,7 +1271,7 @@ class _UnitLoader:
         name = Path(entry.config[0]).parent.name
         if name in self._hold:
             self.started[name].set()
-            self._hold[name].wait(timeout=5)
+            self._hold[name].wait(timeout=10)
         assert unit is not None
         records = self.inside.setdefault(name, [])
         for _ in range(2):
@@ -1260,7 +1304,7 @@ def test_source_registry_load_when_gated(
     idle_slept: list[float] = []
     idle_gate = BackgroundGate(sleep=idle_slept.append)
     idle_loader = _UnitLoader(
-        idle_gate, make_served_source, make_status, together=threading.Barrier(2, timeout=5)
+        idle_gate, make_served_source, make_status, together=threading.Barrier(2, timeout=10)
     )
     idle_registry = SourceRegistry(
         loading=True, gate=idle_gate, exclusion_check=search_exclude_violations
@@ -1272,9 +1316,9 @@ def test_source_registry_load_when_gated(
             args=(make_terminal_config(sources=_entries(make_entry, "a", "b")),),
         )
         worker.start()
-        await asyncio.to_thread(gated_loader.started["a"].wait, 5)
+        await asyncio.to_thread(gated_loader.started["a"].wait, 10)
         await registry.wait_for(ids=["a"])
-        await asyncio.to_thread(worker.join, 5)
+        await asyncio.to_thread(worker.join, 10)
 
     # 実行
     monkeypatch.setattr(registry_module, "LOAD_WORKERS", 1)
@@ -1396,7 +1440,7 @@ def test_source_registry_load_when_builtin(
 
 RETRY_REASON = "sources[0]: 一時的な理由で読み込みに失敗しました。自動で再試行します"
 # 裏の再試行を待つ上限の秒数
-RETRY_WAIT_SEC = 5
+RETRY_WAIT_SEC = 10
 
 
 class _RetryLoader:

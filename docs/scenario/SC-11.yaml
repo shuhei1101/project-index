@@ -279,7 +279,7 @@ scenarios:
         description: 正常シナリオと同じ配信元
         notes: id `sample`。文書 1 を変えた commit が `main` の最新
       - name: project-index
-        description: 状態のフォルダ（`state_dir`）を空にし、sample を端末の設定に並べて起動した project-index
+        description: 状態のフォルダ（`state_dir`）を空にし、sample を端末の設定に並べ、`git archive` の待ち時間の上限を短くして起動した project-index
         notes: 管理の MCP の `status` で、`main` の裏の書き出しが済んだことを確認してから始める
     flow: |-
       <!-- map: {"title": "異常シナリオ（リビジョンの書き出しが上限を超える）"} -->

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from itertools import batched
 from typing import TYPE_CHECKING
 
-from project_index.features.documents.parse_database import UPKEEP_WAIT_SEC, WaitBudget
+from project_index.features.documents.parse_database import WaitBudget
 from project_index.features.documents.parse_rows import (
     TABLES,
     RowInsert,
@@ -37,6 +37,7 @@ from project_index.features.documents.parsed import (
 )
 from project_index.features.documents.types import LoadProblem
 from project_index.shared.json_types import YamlObject
+from project_index.shared.timeouts import current_timeouts
 
 if TYPE_CHECKING:
     import sqlite3
@@ -192,7 +193,7 @@ class ParseStore:
         alive = [item for item in (ref() for ref in pending) if item is not None]
         files = [item for item in alive if isinstance(item, ParsedFile)]
         bodies = [item for item in alive if isinstance(item, ParsedBody)]
-        self.save(files, bodies, WaitBudget(UPKEEP_WAIT_SEC), defer=True)
+        self.save(files, bodies, WaitBudget(current_timeouts().parse_store_upkeep_sec), defer=True)
 
     def unmatched_documents(self, rows: Sequence[RowRef], word: str) -> set[RowRef]:
         """照合用の文字列に単語を含まないと確認した文書の行を返却する。"""
@@ -234,7 +235,7 @@ class ParseStore:
                 rows,
             )
 
-        result = self.database.write(run, WaitBudget(UPKEEP_WAIT_SEC))
+        result = self.database.write(run, WaitBudget(current_timeouts().parse_store_upkeep_sec))
         if result == "done":
             self._mark_changed()
         return result
@@ -368,7 +369,7 @@ class ParseStore:
         """1 つのトランザクションで最終使用日時を更新する。"""
         return self.database.write(
             lambda connection, generation: touch_rows(connection, table, rows, before, generation),
-            WaitBudget(UPKEEP_WAIT_SEC),
+            WaitBudget(current_timeouts().parse_store_upkeep_sec),
         )
 
     def _oldest(self, excess: int) -> tuple[int, list[tuple[Table, int]]]:
@@ -394,4 +395,4 @@ class ParseStore:
                 targets = [RowRef(expected, row_id) for name, row_id in rows if name == table]
                 delete_rows(connection, table, targets, generation)
 
-        return self.database.write(run, WaitBudget(UPKEEP_WAIT_SEC))
+        return self.database.write(run, WaitBudget(current_timeouts().parse_store_upkeep_sec))

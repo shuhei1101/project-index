@@ -31,6 +31,7 @@ from project_index.shared.errors import (
     ValidationFailedError,
     WriteDeadlineExceededError,
 )
+from project_index.shared.timeouts import timeout_limit
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -70,7 +71,9 @@ def run_generators(
             if generator_id in done:
                 continue
             done.add(generator_id)
-            limit = timeout_sec if respond_by is None else respond_by.cap(timeout_sec)
+            limit, key = timeout_sec, timeout_limit("script_sec")[1]
+            if respond_by is not None:
+                limit, key = respond_by.limited(limit, key)
             # 応答の上限まで時間が無い: 生成を動かさない（書き込みの結果は変えない）
             if limit <= 0:
                 logger.warning(
@@ -86,6 +89,7 @@ def run_generators(
                     cwd=target.config_base,
                     args=[str(path) for path in paths],
                     timeout_sec=limit,
+                    limit_key=key,
                     at=script_at(target),
                 )
             except (ScriptError, KeyError) as error:
@@ -97,10 +101,9 @@ def run_generators(
                 )
 
 
-def check_before_write(limits: CallLimits | None) -> None:
+def check_before_write(limits: CallLimits) -> None:
     """ファイルを置き換える前に書き込みの期限を確かめる（過ぎていれば何も書かずに超過を送る）。"""
-    if limits is not None:
-        limits.write_deadline.check()
+    limits.write_deadline.check()
 
 
 def atomic_error(failures: list[tuple[int, ProjectIndexError]]) -> ProjectIndexError:

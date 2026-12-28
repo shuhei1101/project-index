@@ -8,6 +8,7 @@ tags:
   - name: action:取得
   - name: tool:mdmark
   - name: scope:端末の設定
+  - name: topic:タイムアウト
 test_files:
   - tests/unit/project_index/features/settings/test_query.py
 diagrams:
@@ -41,7 +42,7 @@ constants:
     container: project_index/features/settings/query.py
     usecase: 端末の設定
     summary: このサーバーが参照できる端末の設定の `version`
-    value: '"1"'
+    value: '"2"'
   - name: UNKNOWN_KEY_REASON
     title: 知らないキーの警告の理由
     container: project_index/features/settings/query.py
@@ -91,7 +92,7 @@ functions:
       4. 最上位の知らないキーを集める（最上位の知らないキー）
       5. 検証した本文の辞書で [設定の読み込み](id:MOD-347-2#functions[load_settings]) を呼び、環境変数 → 本文 → 既定の順に重ねた設定を作る
          - `SettingsEnvInvalidError` の場合、その `violations` を違反、最初の `rule` を本文にした `TerminalConfigInvalidError` を送る（起動は違反ごとに `{ファイル}: {パス}: {理由}` を出す）
-      6. `TerminalConfig` を作る。`unknown_keys` に手順 4 のキーを入れ、`listen_port`・`state_dir`・`log_level` は手順 5 の設定の `port`・`resolved_state_dir`・`log_level` にする。`log_dir` は『パスの正規化』にかけ、無ければ `{state_dir}/logs` にする
+      6. `TerminalConfig` を作る。`unknown_keys` に手順 4 のキーを入れ、`listen_port`・`state_dir`・`log_level` は手順 5 の設定の `port`・`resolved_state_dir`・`log_level` にする。`log_dir` は『パスの正規化』にかけ、無ければ `{state_dir}/logs` にする。`timeouts` は本文の値から `Timeouts` を作る
     exceptions:
       - name: TerminalConfigInvalidError
         condition: ファイルが無い
@@ -216,6 +217,19 @@ functions:
         mock: なし（一時フォルダ）
         expected: '`TerminalConfigInvalidError` の違反のパスが `parse_store_max_gb`'
         exception: '`parse_store_max_gb` が範囲外'
+      - name: test_load_terminal_config_when_timeouts_set
+        case: 正常
+        summary: 記載した上限のみを変える
+        condition: '`timeouts: {git_sec: 90}` を持つ設定'
+        mock: なし（一時フォルダ）
+        expected: '`timeouts.git_sec` が 90 で、ほかの値は既定値。`unknown_keys` に `timeouts` を含まない'
+      - name: test_load_terminal_config_when_timeouts_invalid
+        case: 異常
+        summary: 範囲外の値と知らないキー
+        condition: '`timeouts: {git_sec: 0}` と `timeouts: {unknown_sec: 1}`'
+        mock: なし（一時フォルダ）
+        expected: '`TerminalConfigInvalidError` の違反のパスが、それぞれ `timeouts.git_sec` と `timeouts.unknown_sec`'
+        exception: スキーマに違反する
   - name: validate_terminal_config
     title: 端末の設定の検証
     kind: 関数
@@ -239,7 +253,8 @@ functions:
       1. `SETTINGS_SCHEMA` を読み、スキーマの違反を全て集める（スキーマの違反）。スキーマは最上位の知らないキーを違反にしない（`sources[]` の行と `scope` は違反にする）
       2. `sources[].id` が行の間で重なる場合、後の行の `sources[{n}].id` に重複の違反を加える（`id` を省いた行はここでは比べず、配信元の読み込みで比べる）
       3. `scope.read`・`scope.write` に空の文字列がある場合、その要素のパスに違反を加える
-      4. `version` が `SETTINGS_VERSION` より新しい場合、`version` に「このサーバーより新しい設定」の違反を加える
+      4. `timeouts` の記載の無いキーに [待ち時間の上限](id:MOD-461-1#data_models[Timeouts]) の既定値を入れ、ほかのキーを使用した範囲（待ちの上限の組み合わせの確認）の違反を加える。`timeouts` のスキーマの違反がある場合は確認しない
+      5. `version` が `SETTINGS_VERSION` より新しい場合、`version` に「このサーバーより新しい設定」の違反を加える
     unit_tests:
       - name: test_validate_terminal_config
         case: 正常
@@ -404,4 +419,41 @@ functions:
         mock: なし（一時フォルダ）
         expected: '`FileNotFoundError`'
         exception: '`path` が無い'
+  - name: _timeout_violations
+    title: 待ちの上限の組み合わせの確認
+    kind: 関数
+    container: project_index/features/settings/query.py
+    usecase: 起動
+    role: 検証
+    summary: ほかのキーを使用した範囲を満たさない待ちの上限の違反を集める
+    scope: internal
+    args:
+      - name: timeouts
+        title: 待ち時間の上限
+        type: Timeouts
+        required: true
+        passing: positional
+        description: 既定値を入れた値
+    returns:
+      type: list[Violation]
+      description: 違反の並び。無ければ空
+    process: |-
+      1. 次の 3 つを全て確認し、超えたキーごとに `Violation` を作る（範囲の式は [設定](id:CFG-1) と同じ）
+         - `docs_mcp_write_deadline_sec` が `docs_mcp_response_sec` ÷ 1.5 以下
+         - `source_load_sec` が `docs_mcp_response_sec` ÷ 1.5 − 10 以下
+         - `write_api_write_deadline_sec` が `write_api_response_sec` − 16 以下
+      2. `path` は `timeouts.{キー}`、`rule` は `{値} 秒は、timeouts.{相手のキー}（{相手の値} 秒）から求めた上限の {最大} 秒を超えています`、`fix` は `どちらかのキーの値を変更してください` にする
+    unit_tests:
+      - name: test_timeout_violations
+        case: 正常
+        summary: 既定値と境界の値は違反しない
+        condition: '既定値と、`docs_mcp_response_sec: 48`・`docs_mcp_write_deadline_sec: 32`・`source_load_sec: 22`'
+        mock: なし
+        expected: どちらも空
+      - name: test_timeout_violations_when_exceeded
+        case: 異常
+        summary: 範囲を超えたキーを全て返却する
+        condition: '`docs_mcp_response_sec: 48`・`write_api_response_sec: 30` のみを記載する'
+        mock: なし
+        expected: '`docs_mcp_write_deadline_sec`・`source_load_sec`・`write_api_write_deadline_sec` の違反が 1 つずつあり、`rule` に 2 つの値がある'
 visibility: internal

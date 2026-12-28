@@ -1,0 +1,48 @@
+==> 置き換えた箇所
+/home/shuhei2441/.config/project-index/settings.yaml -> /tmp/tmp.lex8A3ZHzM/settings.yaml
+~/.config/project-index/bk -> /tmp/tmp.lex8A3ZHzM/bk
+/tmp/project-index-pr461-before.json -> /tmp/tmp.lex8A3ZHzM/before.json
+管理の MCP の status・tools/list -> 組み立てた応答
+管理の MCP の update・restart -> 何もしない（update は migration_needed: true・restarting: false を返却する）
+クローンの HEAD・リモートの develop・変更の有無 -> 組み立てた値
+再起動の後の配信元の状態の確認 -> 何もしない
+==> 複製に加えた別の作業のバックアップ
+settings.yaml.bak-20990101-000000
+settings.yaml.bak-20990101-000000-pr999
+==> 実行
+前提確認: ok
+稼働中のプロセス: pid 1・起動した commit old
+クローンの HEAD: new
+リモートの develop: new
+update の引数の照合: ok
+restart の引数の照合: ok
+稼働中のプロセスが更新前か: ok（更新前）
+移し替えた端末の設定の検証: ok
+--- /tmp/tmp.lex8A3ZHzM/settings.yaml
++++ /tmp/tmp.lex8A3ZHzM/settings.yaml
+@@ -1,4 +1,8 @@
+ # 端末の設定の雛形。/project-index:global-setup が `clone` を書き換えて ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml にする
+-version: '1'
++version: "2"
+ clone: /home/shuhei2441/repo/project-index/.claude/worktrees/develop
++timeouts:
++  docs_mcp_response_sec: 48
++  docs_mcp_write_deadline_sec: 32
++  source_load_sec: 22
+ sources:
+再起動の前の状態の記録: changed（配信中の配信元 0 件）
+update: {"migration_needed": true, "restarting": false}
+端末の設定の移し替え: changed（バックアップ /tmp/tmp.lex8A3ZHzM/bk/settings.yaml.bak-20261228-161240-pr461）
+restart: {"restarting": true}
+索引のサーバーの更新と再起動: changed
+終了コード: 0
+==> 確認
+端末の設定: ok（version 2・timeouts {'docs_mcp_response_sec': '48', 'docs_mcp_write_deadline_sec': '32', 'source_load_sec': '22'}）
+再起動の後の配信元の状態: ok（置き換え）
+終了コード: 0
+==> 切り戻し
+退避したファイル: ok（/tmp/tmp.lex8A3ZHzM/bk/settings.yaml.bak-20261228-161240-pr461）
+端末の設定の書き戻し: changed
+終了コード: 0
+==> 切り戻しの後の比較
+端末の設定の全体: ok（適用前と一致）

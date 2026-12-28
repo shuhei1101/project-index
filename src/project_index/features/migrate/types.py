@@ -25,7 +25,7 @@ class MigrationStep:
     """`steps.yaml` の 1 行。"""
 
     version: str
-    op: Literal["rename", "add", "delete", "lift", "unwrap"]
+    op: Literal["rename", "add", "delete", "lift", "unwrap", "move"]
     path: str
     description: str
     to: str | None = None

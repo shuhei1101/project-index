@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+
+from project_index.shared.timeouts import Timeouts
+from tests.conftest import dig, load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -173,3 +177,100 @@ def test_config_path_when_server_rules(
         server.CONFIG_FILE,
     )
     assert Settings.model_fields["port"].default == hook.DEFAULT_PORT
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param(
+            "timeouts:\n  # 待ち\n  hook_connect_sec: 3\n  hook_request_sec: 5  # 秒\nport: 1\n",
+            id="block",
+        ),
+        pytest.param("timeouts: {hook_connect_sec: 3, hook_request_sec: 5}\n", id="flow"),
+    ],
+)
+def test_nested_value(load_hook: Callable[[str], ModuleType], tmp_path: Path, text: str) -> None:
+    """2 つの記載方法のどちらからも取得する（正常系）。"""
+    # 準備
+    hook = load_hook("terminal_settings")
+    config = tmp_path / "settings.yaml"
+    config.write_text(text, encoding="utf-8")
+    # 実行
+    result = hook.nested_value(config, "timeouts", "hook_request_sec")
+    # 検証
+    assert result == "5"
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        pytest.param("settings.yaml", "version: '2'\n", id="no_parent"),
+        pytest.param(
+            "settings.yaml", "timeouts:\nother:\n  hook_request_sec: 5\n", id="other_parent"
+        ),
+        pytest.param("missing.yaml", "timeouts: {hook_request_sec: 5}\n", id="no_file"),
+    ],
+)
+def test_nested_value_when_missing(
+    load_hook: Callable[[str], ModuleType], tmp_path: Path, name: str, text: str
+) -> None:
+    """該当する行が無い（正常系）。"""
+    # 準備
+    hook = load_hook("terminal_settings")
+    (tmp_path / "settings.yaml").write_text(text, encoding="utf-8")
+    # 実行
+    result = hook.nested_value(tmp_path / name, "timeouts", "hook_request_sec")
+    # 検証
+    assert result is None
+
+
+def test_hook_timeout(load_hook: Callable[[str], ModuleType], tmp_path: Path) -> None:
+    """端末の設定の値を優先する（正常系）。"""
+    # 準備
+    hook = load_hook("terminal_settings")
+    config = tmp_path / "settings.yaml"
+    config.write_text("timeouts: {hook_request_sec: 5}\n", encoding="utf-8")
+    env = {"PROJECT_INDEX_CONFIG": str(config)}
+    # 実行
+    request_sec = hook.hook_timeout(env, "hook_request_sec")
+    connect_sec = hook.hook_timeout(env, "hook_connect_sec")
+    # 検証
+    assert request_sec == 5
+    assert connect_sec == 3
+
+
+@pytest.mark.parametrize("value", ["x", "0", "21"])
+def test_hook_timeout_when_invalid(
+    load_hook: Callable[[str], ModuleType], tmp_path: Path, value: str
+) -> None:
+    """解釈できない値と範囲外の値は既定値（正常系）。"""
+    # 準備
+    hook = load_hook("terminal_settings")
+    config = tmp_path / "settings.yaml"
+    config.write_text(f"timeouts:\n  hook_request_sec: {value}\n", encoding="utf-8")
+    # 実行
+    result = hook.hook_timeout({"PROJECT_INDEX_CONFIG": str(config)}, "hook_request_sec")
+    # 検証
+    assert result == 10
+
+
+def test_hook_timeout_when_server_rules(load_hook: Callable[[str], ModuleType]) -> None:
+    """既定値と最大がサーバーと一致する（正常系）。"""
+    # 準備
+    hook = load_hook("terminal_settings")
+    schema = load_yaml(
+        (resources.files("project_index") / "schemas" / "settings.schema.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    defaults = Timeouts().model_dump()
+    # 実行
+    result = hook.HOOK_TIMEOUTS
+    # 検証
+    assert result == {
+        key: (
+            defaults[key],
+            dig(schema, "properties", "timeouts", "properties", key, "maximum"),
+        )
+        for key in ("hook_connect_sec", "hook_request_sec")
+    }

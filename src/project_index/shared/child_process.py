@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import shutil
 import signal
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 from project_index.shared.child_env import child_process_env
+from project_index.shared.deadline import stop_limits, wait_limit
+from project_index.shared.timeouts import limit_text, log_long_wait, timeout_limit
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -20,7 +24,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 STDERR_TAIL_LINES = 5
-KILL_GRACE_SEC = 2
 SCRIPT_SUFFIXES = (".py", ".sh", ".js", ".ts")
 
 
@@ -72,7 +75,8 @@ def check_runnable(run: Sequence[str], *, cwd: Path) -> list[str]:
         raise ScriptNotFoundError(command, "コマンドが空です")
     head = command[0]
     # `/` を含む先頭は cwd からのパス、含まないときは PATH から引く
-    resolved = str((cwd / head).resolve()) if "/" in head and (cwd / head).exists() else None
+    # （仮想環境の Python はリンクの先を実行すると環境が変わるため、リンクはたどらない）
+    resolved = os.path.abspath(cwd / head) if "/" in head and (cwd / head).exists() else None
     if resolved is None and "/" not in head:
         # PATH に無ければ、サーバーを動かしている Python の環境の bin から引く（子プロセスの PATH は変えない）
         resolved = shutil.which(head) or shutil.which(head, path=str(Path(sys.executable).parent))
@@ -89,20 +93,33 @@ def check_runnable(run: Sequence[str], *, cwd: Path) -> list[str]:
     return [resolved, *command[1:]]
 
 
-def _stop(process: subprocess.Popen[bytes]) -> None:
-    """プロセスグループに SIGTERM を送り、猶予の後に残っていれば SIGKILL を送る。"""
-    try:
-        os.killpg(process.pid, signal.SIGTERM)
-    except ProcessLookupError:
-        return
-    try:
-        process.wait(timeout=KILL_GRACE_SEC)
-    except subprocess.TimeoutExpired:
+def stop_process(process: subprocess.Popen[bytes]) -> None:
+    """子プロセスに終了を要求し、上限までに終了しなければ強制終了して回収する。
+
+    `process` は `start_new_session=True` で起動した子プロセス。
+    """
+    grace_sec, collect_sec = stop_limits()
+    for number, seconds in ((signal.SIGTERM, grace_sec), (signal.SIGKILL, collect_sec)):
+        # グループの全てが終わっていれば、シグナルを送信せずに回収する
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(process.pid, number)
         try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            return
-        process.wait()
+            process.wait(timeout=seconds)
+        except subprocess.TimeoutExpired:
+            continue
+        break
+    else:
+        # ディスクの入出力で止まったプロセスは、入出力が終わるまで強制終了できない
+        logger.warning(
+            "子プロセスが強制終了に応答しない（PID: %s・%s）",
+            process.pid,
+            limit_text(collect_sec, timeout_limit("process_stop_sec")[1]),
+        )
+    # 別のセッションに移った孫プロセスがパイプを持つ場合があるため、出力は読み取らずに閉じる
+    for pipe in (process.stdin, process.stdout, process.stderr):
+        if pipe is not None:
+            with contextlib.suppress(OSError):
+                pipe.close()
 
 
 def run_script(
@@ -112,11 +129,13 @@ def run_script(
     stdin: str = "",
     args: Sequence[str] = (),
     timeout_sec: float,
+    limit_key: str = "timeouts.script_sec",
     env: Mapping[str, str | None] | None = None,
     label: Sequence[str] | None = None,
 ) -> ScriptResult:
     """コマンドを `cwd` で動かし、制限時間を超えたら止める。
 
+    `limit_key` は時間切れの表示に使用する、`timeout_sec` の原因の設定のキー。
     `label` は例外の `run` とログに表示するコマンド。`None` なら `run`。
     """
     return _run(
@@ -125,7 +144,7 @@ def run_script(
         cwd=cwd,
         stdin=stdin,
         args=args,
-        timeout_sec=timeout_sec,
+        limit=(timeout_sec, limit_key),
         env=_child_env(env),
     )
 
@@ -138,6 +157,13 @@ def _child_env(env: Mapping[str, str | None] | None) -> dict[str, str] | None:
     return child_process_env(env)
 
 
+def _timeout_error(run: list[str], cwd: Path, seconds: float, key: str) -> ScriptTimeoutError:
+    """制限時間で止めたことを警告のログに残し、時間切れの例外を作る（送らない）。"""
+    text = limit_text(seconds, key)
+    logger.warning("スクリプトを制限時間で止めた（コマンド: %s・cwd: %s・%s）", run, cwd, text)
+    return ScriptTimeoutError(run, f"制限時間（{text}）を超えたため、スクリプトを止めました。")
+
+
 def _run(
     resolved: list[str],
     run: list[str],
@@ -145,12 +171,18 @@ def _run(
     cwd: Path,
     stdin: str,
     args: Sequence[str],
-    timeout_sec: float,
+    limit: tuple[float, str],
     env: dict[str, str] | None,
 ) -> ScriptResult:
     """置き換えたコマンドを動かす。"""
     command = check_runnable(resolved, cwd=cwd)
     full = [*command, *args]
+    # 応答の上限を持つ要求の中では、上限までの残りの時間に収める
+    seconds, key = wait_limit(*limit)
+    # 残りの時間が無い: 起動しない
+    if seconds <= 0:
+        raise _timeout_error(run, cwd, seconds, key)
+    started = time.monotonic()
     process = subprocess.Popen(  # noqa: S603
         full,
         cwd=cwd,
@@ -161,19 +193,11 @@ def _run(
         start_new_session=True,
     )
     try:
-        stdout, stderr = process.communicate(stdin.encode("utf-8"), timeout=timeout_sec)
+        stdout, stderr = process.communicate(stdin.encode("utf-8"), timeout=seconds)
     except subprocess.TimeoutExpired as error:
-        _stop(process)
-        process.communicate()
-        logger.warning(
-            "スクリプトを制限時間で止めた（コマンド: %s・cwd: %s・%s 秒）",
-            list(run),
-            cwd,
-            timeout_sec,
-        )
-        raise ScriptTimeoutError(
-            list(run), f"制限時間（{timeout_sec} 秒）を超えたため、スクリプトを止めました。"
-        ) from error
+        stop_process(process)
+        raise _timeout_error(run, cwd, seconds, key) from error
+    log_long_wait(" ".join(run), time.monotonic() - started, limit[1], limit[0])
     out_text = stdout.decode("utf-8", errors="replace")
     err_text = stderr.decode("utf-8", errors="replace")
     if process.returncode != 0:

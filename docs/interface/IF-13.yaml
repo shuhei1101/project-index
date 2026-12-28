@@ -235,7 +235,7 @@ exceptions:
     condition: '`file` の文書の種類が `converters[]` を指さない'
     notes: 変換しない種類の値は、[文書の取得](id:IF-25) で確認する
   - name: ConvertScriptError
-    condition: 変換スクリプトが 0 以外で終わった、または `script_timeout_sec` を超えた
+    condition: 変換スクリプトが 0 以外で終わった、または `timeouts.script_sec` を超えた
     notes: '`isError: true` で終了コードと stderr を返す'
   - name: ConfigNotFoundError
     condition: '`path` に `project-index.yaml` も `dev-docs.yaml` も無く、`config` も渡していない'
@@ -246,6 +246,9 @@ exceptions:
   - name: ConfigParseError
     condition: '`project-index.yaml` か `config` が YAML として読めない'
     notes: '`isError: true` で読めなかった行・列・理由を返す'
+  - name: SourceLoadingError
+    condition: 配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった
+    notes: '`isError: true`。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ'
 constraints:
   - item: 注釈
     constraint: '`readOnlyHint: true`'
@@ -254,7 +257,7 @@ constraints:
   - item: パス
     constraint: '`file` が配信元のフォルダの外を指したら `DocumentNotFoundError`'
   - item: タイムアウト
-    constraint: 変換スクリプトは `script_timeout_sec`
+    constraint: 変換スクリプトは `timeouts.script_sec`
   - item: 設定の探し方
     constraint: '`path` がフォルダのときは `project-index.yaml` を探し、無ければ `dev-docs.yaml` を探す（今の各リポジトリが `project-index.yaml` へ改名するまでの移行の間）'
 test_file: tests/integration/server/test_try_convert.py

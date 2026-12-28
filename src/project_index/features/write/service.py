@@ -31,7 +31,6 @@ from project_index.features.write.commit_run import delete_with_commit, write_wi
 from project_index.features.write.commit_target import (
     commit_branch_lock,
     default_limits,
-    remaining_sec,
 )
 from project_index.features.write.delete_apply import apply_deletes, remove_documents
 from project_index.features.write.dispatch import (
@@ -65,6 +64,7 @@ def write_docs(
 ) -> WriteResult:
     """`write_docs` の要求を処理して書き込みの結果を返す。"""
     now = now or datetime.now(UTC)
+    limits = limits or default_limits()
     check_operations(request.operations)
     # 直コミット: 取り込み・書き込み・コミット・プッシュを 1 つの排他の中で進める
     if request.commit is not None:
@@ -79,7 +79,7 @@ def write_docs(
             repo_locks=repo_locks,
             timeout_sec=timeout_sec,
             now=now,
-            limits=limits or default_limits(),
+            limits=limits,
         )
     target = resolve_write_target(
         registry=registry, source=request.source, worktree=request.worktree, cwd=request.cwd
@@ -88,11 +88,9 @@ def write_docs(
     key = SessionKey.of(request.session_id, request.agent_id)
     with (
         commit_branch_lock(repo_locks, target, limits),
-        locks.hold(source.id, timeout=remaining_sec(limits)),
+        locks.hold(source.id, limits.write_deadline),
     ):
-        session = WriteSession(
-            store, target, deadline=None if limits is None else limits.write_deadline
-        )
+        session = WriteSession(store, target, deadline=limits.write_deadline)
         # まとめて当てる要求: SQLite の表の行の種類への操作があれば、適用する前に断る
         if request.atomic:
             check_read_only(source, session.docs, request.operations)
@@ -117,7 +115,7 @@ def write_docs(
             unique_tables(applied.tables),
             touched,
             timeout_sec,
-            None if limits is None else limits.respond_by,
+            limits.respond_by,
         )
         seen.record_activity(key, source.id, [i for i in applied.ids if i], "edited")
         return WriteResult(applied=True, results=results)
@@ -135,6 +133,7 @@ def delete_docs(
     limits: CallLimits | None = None,
 ) -> DeleteResult:
     """`delete_docs` の要求を処理して削除の結果を返す。"""
+    limits = limits or default_limits()
     if not 1 <= len(request.targets) <= OPERATIONS_MAX:
         raise invalid_argument(
             [
@@ -156,7 +155,7 @@ def delete_docs(
             locks=locks,
             repo_locks=repo_locks,
             timeout_sec=timeout_sec,
-            limits=limits or default_limits(),
+            limits=limits,
         )
     target = resolve_write_target(
         registry=registry, source=request.source, worktree=request.worktree, cwd=request.cwd
@@ -164,11 +163,9 @@ def delete_docs(
     source = target.source
     with (
         commit_branch_lock(repo_locks, target, limits),
-        locks.hold(source.id, timeout=remaining_sec(limits)),
+        locks.hold(source.id, limits.write_deadline),
     ):
-        session = WriteSession(
-            store, target, deadline=None if limits is None else limits.write_deadline
-        )
+        session = WriteSession(store, target, deadline=limits.write_deadline)
         # SQLite の表の行の文書を消す対象があれば、消す前に断る
         check_read_only_deletes(source, session.docs, request.targets)
         deleted = apply_deletes(session, checker, request)
@@ -182,6 +179,6 @@ def delete_docs(
             unique_tables([source.table(d.kind) for d in deleted.accepted]),
             touched,
             timeout_sec,
-            None if limits is None else limits.respond_by,
+            limits.respond_by,
         )
         return DeleteResult(applied=True, results=deleted.results, unlinked=deleted.unlinked)

@@ -251,6 +251,36 @@ flows:
       - 終了コード 4 で stderr に `documents[1].type`・`documents[1].defaults`・`documents[2].metadata.tags` の違反と、`/project-index:setup` で管理用の YAML へ移す案内を出す
       - '`project-index.yaml` の中身が適用前と同じ（`documents[0]` も書き換わらない）'
     test: test_error_when_source_config_unmigratable
+  - name: 正常系（待ちの上限のキーを移す）
+    summary: '`version` 1 の端末の設定の待ちの上限 3 つを、値を変えずに `timeouts` の中へ移す'
+    setup:
+      - name: Mock
+        description: なし（パッケージに同梱した手順を使用する）。端末の設定は一時フォルダに配置し `PROJECT_INDEX_CONFIG` で指す
+      - name: 端末の設定
+        description: '`version: "1"` で、最上位に `script_timeout_sec: 20`・`write_deadline_sec: 40`・`worktree_load_wait_sec: 30` を持つ'
+        notes: '`write_deadline_sec` の行にコメントを付ける'
+    flow: |-
+      <!-- map: {"title": "正常系（待ちの上限のキーを移す）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant M as project-index migrate
+        participant F as 端末の設定
+
+        C->>M: フラグなし
+        M->>F: バックアップを取る
+        M->>F: 3 つのキーを timeouts の中へ移し、version を書き換える
+        M-->>C: 当てた手順とバックアップのパス（終了コード 0）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コード 0 で、端末の設定の `version` が `"2"` になる
+      - '`timeouts` が `script_sec: 20`・`docs_mcp_write_deadline_sec: 40`・`source_load_sec: 30` を持ち、最上位に移す前の 3 つのキーが無い'
+      - ほかのキーの値と、付けたコメントが残る
+      - '3 つのキーを持たない `version: "1"` の設定では、`version` のみが変わり、`timeouts` を作らない'
+    test: test_normal_when_timeout_keys_moved
 lead: 端末の設定か配信元の設定の `version` を比べて移し替えの手順を適用する `project-index migrate` の入出力を定め、設定の移し替えを修正するときに参照する。
 tags:
   - name: topic:設定
@@ -339,5 +369,8 @@ constraints:
   - item: 配信元の設定の 2 → 3 の手順
     constraint: 最上位の `tags`（タグのマスター）を、`value` を持たない `delete` で削除する。値を捨てる破壊的な手順で、`--allow-destructive` が要る。マスターのファイルは削除しない
     notes: '破壊的かは手順で決まるため、`tags` を持たない設定でも `version: "2"` 以前から移すには `--allow-destructive` が要る'
+  - item: 端末の設定の 1 → 2 の手順
+    constraint: 最上位の `script_timeout_sec` を `timeouts.script_sec`、`write_deadline_sec` を `timeouts.docs_mcp_write_deadline_sec`、`worktree_load_wait_sec` を `timeouts.source_load_sec` へ、値を変えずに移す。無いキーは何もしない。`timeouts` が無ければ作り、移す先のキーが既にある場合は MigrationFailed にする。破壊的ではない
+    notes: 移した値が `timeouts` の範囲を満たさない場合も、新しい設定の検証の違反として MigrationFailed になる
 test_file: tests/integration/server/test_migrate.py
 visibility: internal

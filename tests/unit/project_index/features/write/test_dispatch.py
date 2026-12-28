@@ -21,6 +21,7 @@ from project_index.features.write.operations import CreateOp, RenameOp, ReplaceO
 from project_index.features.write.session import WriteSession
 from project_index.features.write.types import WriteResultItem
 from project_index.shared.child_process import ScriptResult
+from project_index.shared.deadline import Deadline
 from project_index.shared.errors import (
     ValidationFailedError,
     Violation,
@@ -116,6 +117,36 @@ def test_run_generators_when_worktree(
     run_generators(target, [_table()], [Path("docs/rule/doc-1.yaml")], timeout_sec=10)
     # 検証
     assert recorded_ats == [None]
+
+
+def test_run_generators_when_respond_by_shorter(
+    generator_source: ServedSource,
+    make_target: Callable[..., Target],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """応答の上限の残りで止める場合は、応答の上限のキーを指定する（正常系）。"""
+    # 準備
+    received: list[dict[str, object]] = []
+
+    def recording(_run: Sequence[str], **kwargs: object) -> ScriptResult:
+        received.append(kwargs)
+        return ScriptResult(stdout="", stderr="")
+
+    monkeypatch.setattr(dispatch_module, "run_script_at", recording)
+    respond_by = Deadline(
+        limit_sec=5, started=0, key="timeouts.docs_mcp_response_sec", clock=lambda: 0
+    )
+    # 実行
+    run_generators(
+        make_target(generator_source),
+        [_table()],
+        [Path("docs/rule/doc-1.yaml")],
+        timeout_sec=30,
+        respond_by=respond_by,
+    )
+    # 検証
+    assert received[0]["timeout_sec"] == 5
+    assert received[0]["limit_key"] == "timeouts.docs_mcp_response_sec"
 
 
 # apply_operations（まとめての入力の検査）

@@ -25,6 +25,7 @@ from project_index.features.sources.row_waiters import RowWaiters
 from project_index.features.sources.schema_ref import terminal_lookup
 from project_index.features.sources.service import load_source
 from project_index.shared.background import BackgroundGate
+from project_index.shared.deadline import request_limits
 from project_index.shared.errors import (
     ProjectIndexError,
     SourceNotServedError,
@@ -279,14 +280,14 @@ class SourceRegistry:
         raise UnknownSourceError(message=f"配信元 {source_id} はありません", source_id=source_id)
 
     def _refresh(self, source: ServedSource) -> ServedSource:
-        """`default_ref` が進んでいれば、その配信元だけを組み立て直して差し替える。"""
+        """`default_ref` が進んでいれば、その配信元だけを組み立て直して差し替える（要求の応答の上限で止めない）。"""
         # 再試行中の配信元は commit を確認しない（次の再試行が最新の commit を読む）
         if source.config_commit is None or self._retrying(source.id):
             return source
         current = current_commit(source)
         if current is None or current == source.config_commit:
             return source
-        with self._reload_lock:
+        with self._reload_lock, request_limits(None):
             latest = self._snapshot[0].get(source.id)
             served = None if latest is None else self._rebuild(latest, current)
         # 配信を停止した（待つ間にほかの要求が停止した場合を含む）: 今の状態の例外にする

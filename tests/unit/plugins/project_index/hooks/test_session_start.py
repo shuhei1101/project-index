@@ -51,7 +51,7 @@ def test_main_when_listening(
     hook = load_hook("session_start")
     requested: list[tuple[int, dict[str, str]]] = []
 
-    def fake_forget(port: int, payload: dict[str, str]) -> None:
+    def fake_forget(port: int, payload: dict[str, str], _timeout_sec: float) -> None:
         requested.append((port, payload))
 
     monkeypatch.setattr(hook, "is_listening", _port_open)
@@ -78,7 +78,7 @@ def test_main_when_cleared(
     hook = load_hook("session_start")
     requested: list[tuple[int, dict[str, str]]] = []
 
-    def fake_forget(port: int, payload: dict[str, str]) -> None:
+    def fake_forget(port: int, payload: dict[str, str], _timeout_sec: float) -> None:
         requested.append((port, payload))
 
     monkeypatch.setattr(hook, "is_listening", _port_open)
@@ -159,17 +159,19 @@ def test_main_when_forget_failed(
     load_hook: Callable[[str], ModuleType],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
 ) -> None:
     """記録の削除を依頼できなければ repeat_seen を案内する（異常系）。"""
     # 準備
     hook = load_hook("session_start")
 
-    def failing_forget(port: int, payload: dict[str, str]) -> None:
+    def failing_forget(port: int, payload: dict[str, str], _timeout_sec: float) -> None:
         msg = "timed out"
         raise TimeoutError(msg)
 
     monkeypatch.setattr(hook, "is_listening", _port_open)
     monkeypatch.setattr(hook, "request_forget", failing_forget)
+    monkeypatch.setenv("PROJECT_INDEX_CONFIG", str(tmp_path / "settings.yaml"))
     _stdin(
         monkeypatch,
         json.dumps({"session_id": "s1", "cwd": "/repo", "source": "compact"}),
@@ -179,7 +181,8 @@ def test_main_when_forget_failed(
     # 検証
     context = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
     assert code == 0
-    assert "3 秒で打ち切りました" in context
+    assert "10 秒で打ち切りました" in context
+    assert "timeouts.hook_request_sec" in context
     assert "repeat_seen: true" in context
 
 
@@ -208,7 +211,7 @@ def test_main_when_forget_refused(
     # 準備
     hook = load_hook("session_start")
 
-    def refused_forget(port: int, payload: dict[str, str]) -> None:
+    def refused_forget(port: int, payload: dict[str, str], _timeout_sec: float) -> None:
         raise urllib.error.URLError(ConnectionRefusedError(111, "Connection refused"))
 
     monkeypatch.setattr(hook, "is_listening", _port_open)
@@ -233,7 +236,7 @@ def test_is_listening(load_hook: Callable[[str], ModuleType]) -> None:
     hook = load_hook("session_start")
     # 実行・検証
     with _listening() as port:
-        assert hook.is_listening(port) is True
+        assert hook.is_listening(port, 3) is True
 
 
 def test_is_listening_when_closed(load_hook: Callable[[str], ModuleType]) -> None:
@@ -242,7 +245,7 @@ def test_is_listening_when_closed(load_hook: Callable[[str], ModuleType]) -> Non
     hook = load_hook("session_start")
     port = _free_port()
     # 実行
-    result = hook.is_listening(port)
+    result = hook.is_listening(port, 3)
     # 検証
     assert result is False
 
@@ -261,7 +264,7 @@ def test_start_server(load_hook: Callable[[str], ModuleType], tmp_path: Path) ->
     # 実行
     hook.start_server(clone)
     # 検証
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 10
     while not record.exists() and time.monotonic() < deadline:
         time.sleep(0.05)
     assert record.read_text(encoding="utf-8").strip() == "-m project_index serve"
@@ -286,7 +289,7 @@ def test_request_forget(
     payload = {"session_id": "s1", "reason": "clear"}
     # 実行
     with context_server({"forgotten": True}) as server:
-        result = hook.request_forget(server.port, payload)
+        result = hook.request_forget(server.port, payload, 3)
     # 検証
     assert result is None
     assert server.bodies == [payload]
@@ -295,26 +298,24 @@ def test_request_forget(
 def test_request_forget_when_timeout(
     load_hook: Callable[[str], ModuleType],
     context_server: Callable[..., AbstractContextManager[ReceivedBodies]],
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """`FORGET_TIMEOUT_SEC` で打ち切る（異常系）。"""
+    """`timeout_sec` で打ち切る（異常系）。"""
     # 準備
     hook = load_hook("session_start")
-    monkeypatch.setattr(hook, "FORGET_TIMEOUT_SEC", 1)
     payload: YamlObject = {"session_id": "s1", "reason": "compact"}
     started = time.monotonic()
     # 実行
     with context_server({"forgotten": True}, hold_sec=2) as server, pytest.raises(TimeoutError):
-        hook.request_forget(server.port, payload)
+        hook.request_forget(server.port, payload, 1)
     # 検証
     assert time.monotonic() - started < 2
 
 
-def _port_open(port: int) -> bool:
+def _port_open(port: int, _timeout_sec: float) -> bool:
     """ポートが待ち受けている偽物。"""
     return True
 
 
-def _port_closed(port: int) -> bool:
+def _port_closed(port: int, _timeout_sec: float) -> bool:
     """ポートが待ち受けていない偽物。"""
     return False

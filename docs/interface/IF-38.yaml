@@ -207,6 +207,9 @@ status_codes:
   notes: 書き込んだファイルと生成物を戻した後に返却する
 - code: '504'
   condition: 書き込みの期限を過ぎた（`WriteDeadlineExceededError`。リモートからの取得を期限で止めた場合を含む）
+- code: '503'
+  condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
+  notes: 何も書き込まない。[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`・`kinds`・`reason` など）。応答のスキーマは制約「problem+json のスキーマ」、例外ごとの拡張メンバーと型は補足「problem+json の拡張メンバー」
 constraints:
 - item: オリジンの確認
@@ -225,7 +228,7 @@ constraints:
 - item: バージョンの照合
   constraint: 取得と取り込みの後のワークツリーの文書のバージョンと、`writes[].expected_version`・`deletes[].expectedVersion` を照合する
 - item: 書き込みの期限
-  constraint: '要求を受けてから書き込みの API の書き込みの期限までに、検査とファイルの置き換えの開始を終える。衝突したときの一時のワークツリーでの検査のやり直しと書き込みの開始もこの期限の中に収める。過ぎたときの扱いは [文書の書き込み](id:IF-6) の制約「書き込みの期限」と同じ'
+  constraint: '要求を受けてから書き込みの API の書き込みの期限（端末の設定の `timeouts.write_api_write_deadline_sec`）までに、検査とファイルの置き換えの開始を終える。衝突したときの一時のワークツリーでの検査のやり直しと書き込みの開始もこの期限の中に収める。過ぎたときの扱いは [文書の書き込み](id:IF-6) の制約「書き込みの期限」と同じ'
   decided_by: NFR-1#requirements[書き込みの API の書き込みの期限]
 - item: JSON のキー
   constraint: 要求と応答のキーは camelCase。`writes[]` の操作のキーは `write_docs` の `operations[]` のキーのまま
@@ -238,7 +241,7 @@ constraints:
 - item: 衝突したときの断る理由
   constraint: '`baseCommit` の一時のワークツリーでも合格しない要求は、今のブランチで断ったエラーと `errors[]` で断る（一時のワークツリーの違反は返却しない）'
 - item: 衝突したときのスクリプト
-  constraint: 端末の設定の `sources[].direct_commit.on_conflict.command` を、ブランチを作って排他を放した後に、シェルを経由せずクローン本体を作業ディレクトリにして実行する。環境変数 `PROJECT_INDEX_SOURCE`（配信元の ID）・`PROJECT_INDEX_CONFLICT_BRANCH`・`PROJECT_INDEX_CONFLICT_COMMIT`・`PROJECT_INDEX_BASE_COMMIT`・`PROJECT_INDEX_TARGET_BRANCH`（コミットするブランチ）・`PROJECT_INDEX_COMMIT_MESSAGE`・`PROJECT_INDEX_SCRIPT_TIMEOUT_SEC`（スクリプトを止めるまでの秒数。次の文の制限時間と同じ値で、小数を含む）を加え、ほかはサーバーのプロセスの環境変数を引き継ぐ。制限時間は、要求を受けてから書き込みの API の応答の上限までの残りの時間と、端末の設定の `script_timeout_sec` の短い方にする。終了コードが 0 以外でも、制限時間で止めても、ブランチは削除せずに 200 で結果を返却する
+  constraint: 端末の設定の `sources[].direct_commit.on_conflict.command` を、ブランチを作って排他を放した後に、シェルを経由せずクローン本体を作業ディレクトリにして実行する。環境変数 `PROJECT_INDEX_SOURCE`（配信元の ID）・`PROJECT_INDEX_CONFLICT_BRANCH`・`PROJECT_INDEX_CONFLICT_COMMIT`・`PROJECT_INDEX_BASE_COMMIT`・`PROJECT_INDEX_TARGET_BRANCH`（コミットするブランチ）・`PROJECT_INDEX_COMMIT_MESSAGE`・`PROJECT_INDEX_SCRIPT_TIMEOUT_SEC`（スクリプトを止めるまでの秒数。次の文の制限時間と同じ値で、小数を含む）を加え、ほかはサーバーのプロセスの環境変数を引き継ぐ。制限時間は、要求を受けてから書き込みの API の応答の上限（端末の設定の `timeouts.write_api_response_sec`）までの残りの時間と、端末の設定の `timeouts.script_sec` の短い方にする。終了コードが 0 以外でも、制限時間で止めても、ブランチは削除せずに 200 で結果を返却する
   decided_by: NFR-1#requirements[書き込みの API の応答の上限]
 - item: 試しに書くときの衝突
   constraint: '`dryRun: true` で衝突したときも一時のワークツリーで許可と検査をやり直し、合格すれば `conflict` を `branch`・`commit`・`script` が `null` で返却する。ブランチを作らず、スクリプトを実行しない'
@@ -593,7 +596,7 @@ flows:
   - ブランチの先頭のコミットの親が `baseCommit`、説明が `message`、変更は n1・n2 のファイルと生成物だけ
   - リモートの `develop` は先の書き換えのコミットのままで、リモートにブランチは無い。develop のワークツリーは変わらない
   - '`git worktree list` に一時のワークツリーが無く、フォルダも無い'
-  - スクリプトが書き出したファイルに `PROJECT_INDEX_SOURCE=sample` と、ブランチの名前・コミットの SHA と、0 より大きく端末の設定の `script_timeout_sec` 以下の `PROJECT_INDEX_SCRIPT_TIMEOUT_SEC` がある
+  - スクリプトが書き出したファイルに `PROJECT_INDEX_SOURCE=sample` と、ブランチの名前・コミットの SHA と、0 より大きく端末の設定の `timeouts.script_sec` 以下の `PROJECT_INDEX_SCRIPT_TIMEOUT_SEC` がある
   test: test_normal_when_conflict_kept_in_branch
 - name: 正常系（衝突してスクリプトの指定が無い）
   summary: '`on_conflict` の無い配信元はブランチを残すだけにする'
