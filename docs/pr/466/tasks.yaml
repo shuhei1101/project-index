@@ -95,8 +95,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T11:03:40.329153+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: 'tests/unit/project_index/features/lifecycle/test_update.py の if TYPE_CHECKING: で、import uvicorn と from project_index.shared.timeouts import TimeoutName の間に空行を追加する'
+    updated_by: planner
+    updated_at: '2026-12-28T11:07:14.349568+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: 結合テストを追加・変更しないため対象外
