@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from importlib import resources
 from threading import Thread
-from typing import TYPE_CHECKING, get_args
+from typing import TYPE_CHECKING, cast, get_args
 
 from project_index.shared.timeouts import (
     TimeoutName,
@@ -13,7 +13,6 @@ from project_index.shared.timeouts import (
     log_long_wait,
     timeout_limit,
 )
-
 from tests.conftest import dig, load_yaml
 
 if TYPE_CHECKING:
@@ -44,12 +43,13 @@ def test_current_timeouts_when_not_configured() -> None:
         )
     )
     properties = dig(schema, "properties", "timeouts", "properties")
+    names = get_args(cast("object", TimeoutName.__value__))
     # 実行
     result = current_timeouts()
     # 検証
     assert result == Timeouts()
     assert isinstance(properties, dict)
-    assert set(Timeouts.model_fields) == set(get_args(TimeoutName.__value__)) == set(properties)
+    assert set(Timeouts.model_fields) == set(names) == set(properties)
 
 
 def test_timeout_limit(set_timeouts: Callable[..., None]) -> None:

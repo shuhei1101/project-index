@@ -547,7 +547,7 @@ def test_build_settings_router_when_on_conflict(
             {"source": {"id": "c", "config": ["/tmp/c/project-index.yaml"]}},
             id="post",
         ),
-        pytest.param("PATCH", "/settings/sources/a", {"enabled": False}, id="patch"),
+        pytest.param("PATCH", "/settings/sources/a", {"source": {"enabled": False}}, id="patch"),
         pytest.param("DELETE", "/settings/sources/a?expectedVersion=a1b2c3", None, id="delete"),
     ],
 )

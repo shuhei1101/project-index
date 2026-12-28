@@ -231,7 +231,9 @@ def test_check_markdown_values_when_deadline_capped(
         raise MdmarkUnavailableError(reason="制限時間を超えました", continuable=False)
 
     monkeypatch.setattr(markdown_module, "check_markdown", _fake)
-    deadline = Deadline(limit_sec=2, started=0, clock=clock)
+    deadline = Deadline(
+        limit_sec=2, key="timeouts.docs_mcp_write_deadline_sec", started=0, clock=clock
+    )
     # 実行・検証
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
         check_markdown_values({"a": "x"}, cwd=tmp_path, timeout_sec=30, deadline=deadline)

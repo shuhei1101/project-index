@@ -112,7 +112,7 @@ def test_snapshot_store_checkout_when_cached(
     assert [call for call in archive_calls if call[0] == "archive"] == [
         ["archive", "--format=tar", commit]
     ]
-    assert archive_timeouts == [20]
+    assert archive_timeouts == [60]
 
 
 def test_snapshot_store_checkout_when_concurrent(

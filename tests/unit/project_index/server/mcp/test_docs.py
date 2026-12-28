@@ -618,18 +618,22 @@ def test_ensure_worktree_when_slow(
     request = SearchRequest(source="sample")
     ensure = docs_module._ensure_worktree
 
+    async def call() -> BaseException | None:
+        with request_limits(_short_load()):
+            result = await asyncio.gather(ensure(request, handlers, loads), return_exceptions=True)
+        return result[0]
+
     async def scenario() -> list[BaseException | None]:
-        first = await asyncio.gather(ensure(request, handlers, loads), return_exceptions=True)
-        second = await asyncio.gather(ensure(request, handlers, loads), return_exceptions=True)
+        first = await call()
+        second = await call()
         release.set()
         await asyncio.gather(*loads.values(), return_exceptions=True)
         store.has_worktree = _answer(True)
-        third = await asyncio.gather(ensure(request, handlers, loads), return_exceptions=True)
-        return [first[0], second[0], third[0]]
+        third = await call()
+        return [first, second, third]
 
     # 実行
-    with request_limits(_short_load()):
-        results = asyncio.run(scenario())
+    results = asyncio.run(scenario())
     # 検証
     assert isinstance(results[0], WorktreeLoadingError)
     assert isinstance(results[1], WorktreeLoadingError)

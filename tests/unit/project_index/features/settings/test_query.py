@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from project_index.shared.timeouts import Timeouts
 
 from project_index.features.settings.query import (
     UNKNOWN_KEY_REASON,
@@ -19,6 +18,7 @@ from project_index.features.settings.query import (
 )
 from project_index.features.settings.types import TerminalConfig, TerminalConfigInvalidError
 from project_index.shared.settings import load_settings
+from project_index.shared.timeouts import Timeouts
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -473,7 +473,7 @@ def test_load_terminal_config_when_timeouts_set(tmp_path: Path) -> None:
     ("timeouts", "path_of_violation"),
     [
         pytest.param("{git_sec: 0}", "timeouts.git_sec", id="out_of_range"),
-        pytest.param("{unknown_sec: 1}", "timeouts", id="unknown_key"),
+        pytest.param("{unknown_sec: 1}", "timeouts.unknown_sec", id="unknown_key"),
     ],
 )
 def test_load_terminal_config_when_timeouts_invalid(

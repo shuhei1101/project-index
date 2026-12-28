@@ -144,7 +144,9 @@ def test_write_pending_when_registered(
     """書き込んだ後に解析結果を登録する（正常系）。"""
     # 準備
     session.pending = {"a.yaml": "id: a\n"}
-    session.deadline = Deadline(limit_sec=32, started=0, clock=lambda: 31.8)
+    session.deadline = Deadline(
+        limit_sec=32, key="timeouts.docs_mcp_write_deadline_sec", started=0, clock=lambda: 31.8
+    )
     calls: list[tuple[str, list[Path]]] = []
     waits: list[float] = []
 
