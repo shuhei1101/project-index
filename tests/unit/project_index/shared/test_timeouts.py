@@ -49,7 +49,7 @@ def test_current_timeouts_when_not_configured() -> None:
     # 検証
     assert result == Timeouts()
     assert isinstance(properties, dict)
-    assert set(Timeouts.model_fields) == set(get_args(TimeoutName)) == set(properties)
+    assert set(Timeouts.model_fields) == set(get_args(TimeoutName.__value__)) == set(properties)
 
 
 def test_timeout_limit(set_timeouts: Callable[..., None]) -> None:
