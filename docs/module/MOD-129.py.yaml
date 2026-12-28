@@ -234,6 +234,7 @@ notes:
     | --- | --- | --- | --- |
     | 期限の超過の作成（`Deadline.exceeded`） | 期限の超過・WriteDeadlineExceededError・deadline_exceeded・経過 | このファイルの `Deadline.check`（同じ例外を作って送る）、[locks.py](id:MOD-82) の `_deadline_exceeded`（排他を待った秒数から作る） | `Deadline.check` の例外を作る部分を切り出し、次の手順の文面を引数にして広げる。排他は `Deadline` を受け取るため、`_deadline_exceeded` を削除して `Deadline.exceeded` を使用する |
     | `Deadline.limited`・`wait_limit` | 短い方・cap・min・remaining | `Deadline.cap`（秒数のみを返却する） | 別に新規作成する。原因の設定のキーも返却し、入力と戻り値が異なる |
+    | `stop_limits`・`STOP_RESERVE_SEC`・`TERM_GRACE_SEC` | 猶予・SIGTERM・KILL_GRACE・終了 | [child_process.py](id:MOD-88) の `KILL_GRACE_SEC`（固定の 2 秒で、応答の上限を考慮しない） | 既存を広げる（要求の期限を持つファイルへ移す） |
     | `start_deadline` | Deadline・limit_sec・started | 文書の MCP・書き込みの API・`default_limits` の、`Deadline` を直接作る 3 か所 | 既存を広げる（共通の配置先へ移す） |
     | `RequestLimits`・`request_limits`・`current_request_limits`・`source_load_deadline` | 要求・文脈・ContextVar・上限 | [runtime.py](id:MOD-236-1) の `RequestRecord`・`current_record`（要求の記録で、裏の読み込みも自分の記録を持つ） | 別に新規作成する。読み込みを要求の上限から外す範囲が、記録の範囲と異なる |
 functions:
@@ -321,7 +322,7 @@ functions:
     container: project_index/shared/deadline.py
     usecase: 共通
     role: ユーティリティ
-    summary: 処理の上限を、今の要求の応答の上限までの残りの時間に収めて返却する
+    summary: 処理の上限を、今の要求の応答の上限までの残りの時間から終了の処理の時間を差し引いた範囲に収めて返却する
     scope: public
     thread_safe: true
     args:
@@ -342,14 +343,14 @@ functions:
       description: 適用する秒数と、その原因の設定のキー
     process: |-
       1. 今の要求の待ちの上限が無いか `respond_by` が `None` なら、引数をそのまま返却する
-      2. `respond_by.limited(seconds, key)` を返却する
+      2. `respond_by` の残りの時間から `STOP_RESERVE_SEC` を差し引いた秒数（0 より小さい場合は 0）が `seconds` より短ければ、その秒数と `respond_by.key` を返却する。それ以外は引数をそのまま返却する
     unit_tests:
       - name: test_wait_limit
         case: 正常
-        summary: 応答の上限の残りに収める
-        condition: 要求の外と、`respond_by` の残りが 5 秒の範囲の中で、60 秒・`timeouts.git_sec` を指定する
+        summary: 応答の上限の残りから、終了の処理の時間を差し引く
+        condition: 要求の外と、`respond_by` の残りが 5 秒と 1 秒の範囲の中で、60 秒・`timeouts.git_sec` を指定する
         mock: 時計（偽物）
-        expected: '`(60, "timeouts.git_sec")` と `(5, "timeouts.docs_mcp_response_sec")`'
+        expected: '順に `(60, "timeouts.git_sec")`・`(2, "timeouts.docs_mcp_response_sec")`・`(0, "timeouts.docs_mcp_response_sec")`'
   - name: source_load_deadline
     title: 配信元の読み込みの待ちの期限
     kind: 関数
@@ -372,3 +373,40 @@ functions:
         condition: 要求の範囲の中と外で呼ぶ
         mock: なし
         expected: 範囲の中は指定した期限と同じオブジェクト、外は `key` が `timeouts.source_load_sec` の新しい期限
+  - name: stop_limits
+    title: 終了の待ちの上限
+    kind: 関数
+    container: project_index/shared/deadline.py
+    usecase: 共通
+    role: ユーティリティ
+    summary: 子プロセスの SIGTERM の後と、SIGKILL の後に待つ秒数を返却する
+    scope: public
+    thread_safe: true
+    returns:
+      type: tuple[float, float]
+      description: SIGTERM の後の猶予と、SIGKILL の後の回収の上限
+    process: |-
+      1. 今の要求の待ちの上限が無いか `respond_by` が `None` なら、どちらも `process_stop_sec` にする
+      2. それ以外は、回収の上限を `STOP_RESERVE_SEC` − `TERM_GRACE_SEC` にし、猶予を、`respond_by` の残りの時間から回収の上限を差し引いた秒数と `TERM_GRACE_SEC` の長い方にする。猶予は `process_stop_sec` を超えない
+    unit_tests:
+      - name: test_stop_limits
+        case: 正常
+        summary: 要求の中では、残りの時間に収めて最小の猶予を確保する
+        condition: 要求の外と、`respond_by` の残りが 60 秒・6 秒・3 秒・0 秒の範囲の中で呼ぶ。`process_stop_sec` は 10
+        mock: 時計（偽物）
+        expected: 順に `(10, 10)`・`(10, 1)`・`(5, 1)`・`(2, 1)`・`(2, 1)`
+constants:
+  - name: STOP_RESERVE_SEC
+    title: 終了の処理に残す秒数
+    container: project_index/shared/deadline.py
+    usecase: 共通
+    summary: 応答の上限を持つ要求の中で、止めた子プロセスの終了の処理のために、上限の前に残す秒数
+    value: '3'
+    reason: SIGTERM の後の猶予の 2 秒（`TERM_GRACE_SEC`）と、強制終了の後の回収の 1 秒の合計
+  - name: TERM_GRACE_SEC
+    title: 要求の中の終了の猶予
+    container: project_index/shared/deadline.py
+    usecase: 共通
+    summary: 応答の上限を持つ要求の中で、SIGTERM の後に確保する最小の猶予の秒数
+    value: '2'
+    reason: 書き込みの API の応答の上限を延長できないため、`timeouts.process_stop_sec` の 10 秒より短くする

@@ -257,8 +257,8 @@ constraints:
     constraint: '`urllib.request` で `http://127.0.0.1:{接続先のポート}/_admin/post-write` に JSON（`session_id`・`agent_id`・`paths`）を 1 回送信し、端末の設定の `timeouts.hook_request_sec` の秒数で打ち切る。打ち切ったら接続を閉じる'
     notes: サーバーは、接続の切断でフックが打ち切ったことを判定する
   - item: タイムアウト
-    constraint: '`hooks.json` の `timeout` は 90 秒'
-    notes: '`timeouts.hook_request_sec` の範囲の最大の 60 秒に 50% を加えた値（規約『資源値の決め方』の入れ子の待ち）。範囲を変えたら合わせて再決定する'
+    constraint: '`hooks.json` の `timeout` は 30 秒'
+    notes: '`timeouts.hook_request_sec` の範囲の最大の 20 秒に 50% を加えた値（規約『資源値の決め方』の入れ子の待ち）。範囲を変えたら合わせて再決定する'
   - item: 接続先のポート
     constraint: '[セッション開始のフック](id:IF-19) の `接続先のポート`・`端末の設定のパス` と同じ規則で決める。端末の設定は、トップレベルの `port:` の行と、[セッション開始のフック](id:IF-19) の制約「待ちの上限の読み込み」のキーだけを読む'
 test_file: tests/integration/plugin/test_post_tool_use.py

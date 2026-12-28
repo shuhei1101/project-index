@@ -167,7 +167,7 @@ functions:
         summary: 再起動の要求で同じプロセスを置き換える
         condition: 配信できる配信元 1 つの端末の設定。`uvicorn.Server.run` の中で `handlers.restart.request()` を呼ぶ
         mock: '`uvicorn.Server.run`（`started` を `True` にして再起動を要求して戻る）・`os.execv`（呼ばれた引数を記録する偽物）'
-        expected: '`os.execv` が `sys.executable` と `[sys.executable, "-m", "project_index", "serve"]` で 1 回呼ばれる。`uvicorn.Config` の `timeout_graceful_shutdown` が 既定の設定で 135（90 の 1.5 倍）'
+        expected: '`os.execv` が `sys.executable` と `[sys.executable, "-m", "project_index", "serve"]` で 1 回呼ばれる。`uvicorn.Config` の `timeout_graceful_shutdown` が 既定の設定で 108（90 の 1.2 倍）'
       - name: test_run_serve_when_stopped
         case: 正常
         summary: 再起動の要求が無い停止は os._exit で終える

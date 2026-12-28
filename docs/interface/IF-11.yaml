@@ -481,7 +481,7 @@ constraints:
     notes: 新しいバージョンのコードで判定するため、動いているプロセスでは判定しない
   - item: コマンドのタイムアウト
     constraint: '`git pull`・`uv sync`・`migrate --plan` はそれぞれ端末の設定の `timeouts.update_command_sec`、`git rev-parse` は `timeouts.git_sec` で打ち切り、`UpdateFailedError` にする'
-    notes: 実測が無いため、規約『資源値の決め方』の長い処理の下限値を既定値にする
+    notes: 既定値は、キャッシュの無い状態を含む実測の最大値（`npm install` 30.5 秒・`uv sync` 3.2 秒・`migrate --plan` 2.7 秒・`git pull` 1.9 秒）に、ネットワークと負荷による遅延を見込んだ余裕を加えて決める
   - item: 作業ツリーの変更
     constraint: クローンに commit していない変更があって `git pull --ff-only` が失敗したときも、変更に触らず `UpdateFailedError` を返す
   - item: mdmark の CLI の入れ直し
@@ -492,6 +492,6 @@ constraints:
     notes: マージの後のローカルの最新化でクローンが先に fast-forward されていても、稼働中のプロセスへ新しいコードを効かせるため
   - item: mdmark の CLI の入れ直しの成否
     constraint: '`npm install -g` が終了コード 0 で終わった後、`{npm prefix -g の出力}/bin/mdmark` と、`PATH` で見つかる `mdmark` が、シンボリックリンクを解いて同じファイルを指すかを確認する。同じファイルなら、`--version` を実行せずに `mdmark.reinstalled` を `true` にする。違うファイルなら、2 つの `--version` の標準出力を比べ、一致するときだけ `true` にする。`npm prefix -g` が失敗したとき・配置先に `mdmark` が無いとき・違うファイルで `--version` が一致しないか失敗したときは、理由を `mdmark.error` に入れて更新と再起動を続ける。`PATH` で見つかる `mdmark` は書き換えない'
-    notes: '`mdmark --version` は配布物を作成した元の commit を返却するため、`mdmark_ref` とは比べない。`--version` は v0.14.0 より前の CLI に無いため、同じファイルなら実行しない。`npm prefix -g` と `--version` の待ちの上限はそれぞれ `timeouts.update_check_sec`（実測の最大 0.49 秒の 10 倍より長い、規約『資源値の決め方』の下限値を既定値にする）'
+    notes: '`mdmark --version` は配布物を作成した元の commit を返却するため、`mdmark_ref` とは比べない。`--version` は v0.14.0 より前の CLI に無いため、同じファイルなら実行しない。`npm prefix -g` と `--version` の待ちの上限はそれぞれ `timeouts.update_check_sec`（実測の最大は 0.49 秒で、規約『資源値の決め方』の下限値の 10 秒を既定値にする）'
 test_file: tests/integration/server/test_update.py
 visibility: internal

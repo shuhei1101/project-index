@@ -135,8 +135,8 @@ exceptions:
     notes: '`isError: true`'
 constraints:
   - item: 停止の待ち
-    constraint: 処理中の要求を待つ上限は、`timeouts.docs_mcp_response_sec`・`timeouts.write_api_response_sec`・`timeouts.script_sec` のうち最も長い値の 1.5 倍。過ぎたら残りの要求を切って止める
-    notes: 応答の上限を持つ要求と、変換のスクリプトを実行する読み取り API の要求を、応答まで待つため。余裕は規約『資源値の決め方』の既定値の 50%
+    constraint: 処理中の要求を待つ上限は、`timeouts.docs_mcp_response_sec`・`timeouts.write_api_response_sec`・`timeouts.script_sec` のうち最も長い値の 1.2 倍。過ぎたら残りの要求を切って止める
+    notes: 要求はそれぞれの上限までに応答するため、最も長い上限に安全率 20% を加えた値にする。上限を超えた要求を待ち続けると、再起動が遅れる
   - item: 起動し直す方法
     constraint: uvicorn の停止の後、`os.execv(sys.executable, [sys.executable, "-m", "project_index", "serve"])` で同じプロセスを置き換える
     notes: SessionStart のフックで切り離して起動したプロセスのまま続くため、親を持たないまま残らない。文書の MCP・読み取り API の専用の実行スロットに終わらないスレッドが残っていても、その終了を待たずに置き換える（『起動』の文書の MCP・読み取り API の実行スロット）。起動し直した後は『起動』の待ち受けまでの順番に従い、配信元を読む前に待ち受ける

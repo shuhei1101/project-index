@@ -340,6 +340,8 @@ functions:
       type: None
       description: '-'
     process: |-
+      全体を、[要求の待ちの上限の範囲](id:MOD-129#functions[request_limits]) に `None` を指定した中で実行する（応答の上限を過ぎても、途中で止めずに元へ戻す）。
+
       1. HEAD が `base` と違う場合、`reset --soft {base}` で HEAD だけを戻す（他の未コミットの変更とステージは残る）
       2. `paths` が空の場合、ここで終わる
       3. 基点にあるパス（`_paths_at`）で、`paths` を基点にあるものと無いものに分ける
@@ -372,6 +374,12 @@ functions:
         condition: '`paths` が空で、`memo.txt` に未コミットの変更がある'
         mock: なし
         expected: HEAD が基点で、`memo.txt` は変更のまま
+      - name: test_rollback_when_respond_by_passed
+        case: 正常
+        summary: 応答の上限を過ぎても元へ戻す
+        condition: '`respond_by` の残りが 0 の要求の範囲の中で、書き換えてコミットしたファイルを戻す'
+        mock: なし
+        expected: HEAD が基点で、ファイルが基点の内容
   - name: run_direct_commit
     title: 直コミットを進める
     kind: 関数

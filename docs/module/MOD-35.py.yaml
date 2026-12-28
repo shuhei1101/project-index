@@ -95,7 +95,7 @@ constants:
     container: project_index/features/lifecycle/types.py
     usecase: 再起動
     summary: 処理中の要求を待つ上限を、最も長い要求の上限の何倍にするか
-    value: '1.5'
+    value: '1.2'
   - name: SERVE_ARGV
     title: 起動し直すコマンドの引数
     container: project_index/features/lifecycle/types.py

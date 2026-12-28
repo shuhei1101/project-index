@@ -1336,41 +1336,47 @@ settings:
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: int
     required: false
-    default: '60'
+    default: '30'
     allowed: 1 以上の整数
     description: git の 1 回の呼び出しを待つ上限（秒）。応答の上限を持つ要求の中では、上限までの残りの時間との短い方で止める
     reload: restart
     visibility: user
     status: planned
+    notes:
+      既定値の根拠: 実測の最長 4.4 秒に、負荷が高い場合の遅延を見込んだ余裕を加えた値
   - key: timeouts.git_archive_sec
     title: リビジョンの書き出しの待ち時間の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: int
     required: false
-    default: '600'
+    default: '60'
     allowed: 1 以上の整数
     description: リビジョンの書き出しと取り出しの `git archive` を待つ上限（秒）。応答の上限を持つ要求の中では、上限までの残りの時間との短い方で止める
     reload: restart
     visibility: user
     status: planned
+    notes:
+      既定値の根拠: 負荷が高い場合に、変更前の上限の 20 秒を超えた記録が 2 件あるため、その 3 倍にした値。負荷が低い場合の実測は 1.1 秒以下
   - key: timeouts.update_command_sec
     title: 更新のコマンドの待ち時間の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: int
     required: false
-    default: '600'
-    allowed: 1〜600 の整数
+    default: '120'
+    allowed: 1〜240 の整数
     description: 管理の MCP の `update` が実行する `git pull`・`uv sync`・`migrate --plan`・`npm install` のそれぞれを待つ上限（秒）。範囲の最大は、プラグインの `.mcp.json` の管理の MCP の `timeout` に収まる値
     reload: restart
     visibility: user
     status: planned
+    notes:
+      既定値の根拠: 最も長い `npm install` の実測の最大 30.5 秒（キャッシュなし）の約 4 倍
   - key: timeouts.update_check_sec
     title: 更新の確認のコマンドの待ち時間の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: int
     required: false
     default: '10'
-    allowed: 1〜60 の整数
+    allowed: 1〜30 の整数
     description: 管理の MCP の `update` が実行する `npm prefix -g`・`mdmark --version` のそれぞれを待つ上限（秒）
     reload: restart
     visibility: user
@@ -1382,7 +1388,7 @@ settings:
     required: false
     default: '10'
     allowed: 1 以上の整数
-    description: 終了を要求した子プロセスを、強制終了するまでに待つ上限（秒）
+    description: 終了を要求した子プロセスを、強制終了するまでに待つ上限（秒）。応答の上限を持つ要求の中では、上限までの残りの時間に収める
     reload: restart
     visibility: user
     status: planned
@@ -1413,33 +1419,37 @@ settings:
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: int
     required: false
-    default: '10'
-    allowed: 1〜20 の整数
+    default: '3'
+    allowed: 1〜5 の整数
     description: プラグインのフックが、索引のサーバーのポートへの接続を待つ上限（秒）。範囲の最大は、`hooks.json` の `timeout` に収まる値
     reload: immediate
     visibility: user
     status: planned
+    notes:
+      既定値の根拠: 同じ端末への接続の 2,000 回の実測の最大は 0.016 秒。接続の失敗を未起動と判定してサーバーを起動するため、負荷による遅延を見込んだ値にする
   - key: timeouts.hook_request_sec
     title: フックの応答の待ち時間の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: int
     required: false
-    default: '60'
-    allowed: 1〜60 の整数
+    default: '10'
+    allowed: 1〜20 の整数
     description: プラグインのフックが、索引のサーバーの応答を待つ上限（秒）。範囲の最大は、`hooks.json` の `timeout` に収まる値
     reload: immediate
     visibility: user
     status: planned
+    notes:
+      既定値の根拠: '`POST /_admin/post-write` の 834 件の実測の最大 2.97 秒の約 3 倍。サーバーが応答しない間、ツールの呼び出しのたびにエージェントが止まるため、ネットワークの応答の下限値の 60 秒は使用しない'
   - key: timeouts.admin_mcp_source_load_sec
     title: 管理の MCP が配信元の読み込みを待つ上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
     type: int
     required: false
-    default: '600'
-    allowed: 1〜600 の整数
+    default: '120'
+    allowed: 1〜240 の整数
     description: 管理の MCP の `reload`・`update`・`check_project`・`try_convert`・`write_nav` が、全ての配信元の読み込みを待つ上限（秒）。範囲の最大は、プラグインの `.mcp.json` の管理の MCP の `timeout` に収まる値
     reload: restart
     visibility: user
     status: planned
     notes:
-      既定値の根拠: 全ての配信元の読み込みの実測の最長 60 秒の 10 倍で、規約『資源値の決め方』の、長い処理の完了を待つ場合の下限値の 10 分と一致する
+      既定値の根拠: 全ての配信元の読み込みの実測の最長 60 秒の 2 倍。下限値の 10 分は、読み込みが止まった場合に待つ時間として長すぎるため使用しない

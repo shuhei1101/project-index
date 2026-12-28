@@ -45,7 +45,7 @@ requirements:
     value: '30'
     unit: 秒
     overflow: 制限時間を超えたスクリプトを止め、検査・変換の失敗として返す
-    rationale: 検査・変換・生成のスクリプトは配信元の利用者が書くため、外部の上限は無い。終了を待つ上限のため、規約『資源値の決め方』の下限値の 10 秒以上にする。所要時間の実測が無いため、下限値を満たす 30 秒を使用し、計測した最大値の 10 倍と比べて再決定する。端末の設定の `timeouts.script_sec` で変えられる
+    rationale: 検査・変換・生成のスクリプトは配信元の利用者が書くため、外部の上限は無い。終了を待つ上限のため、規約『資源値の決め方』の下限値の 10 秒以上にする。所要時間の実測が無いため、下限値を満たす 30 秒を使用し、計測の後に、実測に対する余裕と、止まった場合に待つ時間が妥当かを確認して再決定する。端末の設定の `timeouts.script_sec` で変えられる
   - id: NFR-5
     name: 検索の件数の上限
     english_name: search_limit
@@ -434,7 +434,7 @@ requirements:
     name: 書き込みの後の通知の判定の子プロセスの数
     english_name: post_write_judge_processes
     category: 可用性
-    external_constraint: ツール実行後のフックが `POST /_admin/post-write` の応答を待つ上限 60 秒（端末の設定の `timeouts.hook_request_sec`）。過ぎると接続を切断し、何も出力せずに終える
+    external_constraint: ツール実行後のフックが `POST /_admin/post-write` の応答を待つ上限 10 秒（端末の設定の `timeouts.hook_request_sec`）。過ぎると接続を切断し、何も出力せずに終える
     source_kind: 外部 API の制限
     source: IF-36#flows[正常系（問い合わせに失敗した）]
     value: '2'
@@ -596,7 +596,7 @@ requirements:
     name: 書き込みの後の通知が届かなかった割合
     english_name: post_write_missed_ratio
     category: 可用性
-    external_constraint: ツール実行後のフックが `POST /_admin/post-write` の応答を待つ上限 60 秒（端末の設定の `timeouts.hook_request_sec`）。過ぎると接続を切断し、何も出力せずに終える
+    external_constraint: ツール実行後のフックが `POST /_admin/post-write` の応答を待つ上限 10 秒（端末の設定の `timeouts.hook_request_sec`）。過ぎると接続を切断し、何も出力せずに終える
     source_kind: 外部 API の制限
     source: IF-36#flows[正常系（問い合わせに失敗した）]
     value: '0.1'
@@ -687,7 +687,7 @@ requirements:
     name: 配信元の読み込みの再試行の間隔
     english_name: source_retry_interval
     category: 可用性
-    external_constraint: git の呼び出しの待ち時間の上限 60 秒
+    external_constraint: git の呼び出しの待ち時間の上限 30 秒
     source_kind: 実行基盤の制限
     value: 10（最初）〜 160（最大）
     unit: 秒

@@ -51,7 +51,7 @@ constants:
     container: hooks/terminal_settings.py
     usecase: 共通
     summary: フックが使用する待ち時間の上限のキーごとの、既定値と最大の秒数（最小はどれも 1）
-    value: '{"hook_connect_sec": (10, 20), "hook_request_sec": (60, 60)}'
+    value: '{"hook_connect_sec": (3, 5), "hook_request_sec": (10, 20)}'
 functions:
   - name: config_path
     title: 端末の設定のパス
@@ -271,13 +271,13 @@ functions:
         summary: 端末の設定の値を優先する
         condition: '`timeouts: {hook_request_sec: 5}` の設定で、2 つのキーを指定する'
         mock: なし（一時フォルダ）
-        expected: '`hook_request_sec` が 5、`hook_connect_sec` が 10'
+        expected: '`hook_request_sec` が 5、`hook_connect_sec` が 3'
       - name: test_hook_timeout_when_invalid
         case: 正常
         summary: 解釈できない値と範囲外の値は既定値
-        condition: '`hook_request_sec` が `x`・`0`・`61` の設定（パラメータ）'
+        condition: '`hook_request_sec` が `x`・`0`・`21` の設定（パラメータ）'
         mock: なし（一時フォルダ）
-        expected: どれも 60
+        expected: どれも 10
       - name: test_hook_timeout_when_server_rules
         case: 正常
         summary: 既定値と最大がサーバーと一致する

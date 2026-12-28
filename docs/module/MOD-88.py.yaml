@@ -150,7 +150,7 @@ functions:
       description: 終了コード 0 で終えたときの出力
     process: |-
       1. 『実行できるかの確かめ』でコマンドを解く（実行できるかの確かめ）
-      2. `subprocess.Popen` を `shell=False`・`cwd`・新しいプロセスグループと、`env` がある場合は[子プロセスの環境変数](id:MOD-347-3#functions[child_process_env])で `env` を重ねた環境（値が `None` のキーを除く）で起動し、`stdin` を UTF-8 で渡して、`timeout_sec` と `limit_key` を [処理の待ちの上限](id:MOD-129#functions[wait_limit]) に指定した秒数まで待つ
+      2. `subprocess.Popen` を `shell=False`・`cwd`・新しいプロセスグループと、`env` がある場合は[子プロセスの環境変数](id:MOD-347-3#functions[child_process_env])で `env` を重ねた環境（値が `None` のキーを除く）で起動し、`stdin` を UTF-8 で渡して、`timeout_sec` と `limit_key` を [処理の待ちの上限](id:MOD-129#functions[wait_limit]) に指定した秒数まで待つ。秒数が 0 の場合は、起動せずに `ScriptTimeoutError` を送信する
          - 制限時間を超えた場合、子プロセスの停止（`stop_process`）を呼んでから `ScriptTimeoutError` を送る
            - `[warning]` スクリプトを制限時間で止めた（コマンド・`cwd`・上限の表示）
          - 終了した場合、所要時間を [長い待ちの記録](id:MOD-461-1#functions[log_long_wait]) に指定する（上限は `timeout_sec`、キーは `limit_key`）
@@ -211,10 +211,10 @@ functions:
         exception: 終了コードが 0 以外
       - name: test_run_script_when_respond_by
         case: 異常
-        summary: 応答の上限の残りで止める
-        condition: '`respond_by` の残りが 0.2 秒の要求の範囲の中で、`time.sleep(5)` するコマンドを `timeout_sec=30` で'
+        summary: 応答の上限の前に止め、終了の処理を完了させる
+        condition: '`respond_by` の残りが 4 秒の要求の範囲の中で、`time.sleep(10)` し、SIGTERM を受けると 1 秒後に一時ファイルを書いて終了するコマンドを `timeout_sec=30` で'
         mock: なし
-        expected: '`ScriptTimeoutError` の文に `timeouts.docs_mcp_response_sec` がある'
+        expected: '4 秒以内に `ScriptTimeoutError` になり、文に `timeouts.docs_mcp_response_sec` がある。一時ファイルがある'
         exception: 制限時間を超えた
   - name: check_runnable
     title: 実行できるかの確かめ
@@ -312,9 +312,9 @@ functions:
       type: None
       description: なし
     process: |-
-      1. 上限を、`process_stop_sec` を [処理の待ちの上限](id:MOD-129#functions[wait_limit]) に指定した秒数にする
-      2. プロセスグループに SIGTERM を送信し、上限まで待つ
-      3. 残っていれば SIGKILL を送信し、`process_stop_sec` まで待つ
+      1. 猶予と回収の上限を [終了の待ちの上限](id:MOD-129#functions[stop_limits]) から取得する
+      2. プロセスグループに SIGTERM を送信し、猶予まで待つ
+      3. 残っていれば SIGKILL を送信し、回収の上限まで待つ
          - 終了しない場合、待ち続けずに次へ進む（ディスクの入出力で止まったプロセスは、入出力が終わるまで強制終了できない）
            - `[warning]` 子プロセスが強制終了に応答しない（PID・[上限の表示](id:MOD-461-1#functions[limit_text])）
       4. 標準入力・標準出力・標準エラーのパイプを閉じる（出力は読み取らない。別のセッションに移った孫プロセスがパイプを持っていても待たない）

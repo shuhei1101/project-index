@@ -79,7 +79,7 @@ functions:
         summary: 記録の削除を依頼できなければ repeat_seen を案内する
         condition: 'stdin に `source: compact` と `session_id` の JSON'
         mock: 待ち受けの確かめ（`True`）・記録の削除の依頼（`TimeoutError` を送出する）
-        expected: '0 を返し、`additionalContext` に `60 秒で打ち切りました`・`timeouts.hook_request_sec` と `repeat_seen: true` の案内'
+        expected: '0 を返し、`additionalContext` に `10 秒で打ち切りました`・`timeouts.hook_request_sec` と `repeat_seen: true` の案内'
       - name: test_main_when_input_unparsable
         case: 異常
         summary: 読めない入力では何も出さない
