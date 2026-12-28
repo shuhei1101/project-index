@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     import uvicorn
+
     from project_index.shared.timeouts import TimeoutName
 
 
