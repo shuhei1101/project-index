@@ -717,7 +717,7 @@ scenarios:
         notes: id `sample`。`default_ref` は `main`
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
-        notes: '`sources` に sample の 1 行。`state_dir` は空のフォルダ'
+        notes: '`sources` に sample の 1 行。`state_dir` は空のフォルダ。`git archive` の待ち時間の上限を短くする'
     flow: |-
       <!-- map: {"title": "異常シナリオ（裏のリビジョンの書き出しが上限を超える）"} -->
 
@@ -744,7 +744,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 警告のログに、止めた git の引数（`main` の commit）と上限の秒数が 1 行残る
+      - 警告のログに、止めた git の引数（`main` の commit）と、上限の秒数と設定のキー `timeouts.git_archive_sec` が 1 行残る
       - 裏の書き出しを止めた後も、sample は配信中のままで、管理の MCP の `status` は裏の書き出しの最中でないことを返却する
       - その後の文書の取得は、書き出さずに commit の blob から 200 を返却し、ログの `リビジョンを書き出した` を出さない
       - その後の最初の単語での検索は、書き出さずに commit の blob から 200 を返却し、ログの `リビジョンを書き出した` を出さない
@@ -1202,7 +1202,7 @@ scenarios:
         notes: id `notes`。sample とは別のフォルダ
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
-        notes: '`sources` に sample と notes の 2 行'
+        notes: '`sources` に sample と notes の 2 行。git の待ち時間の上限を短くする'
     flow: |-
       <!-- map: {"title": "正常シナリオ（一時的に読み込みに失敗した配信元が自動で配信に戻る）"} -->
 
@@ -1243,7 +1243,7 @@ scenarios:
         notes: id `sample`。起動して配信中
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
-        notes: '`sources` に sample の 1 行'
+        notes: '`sources` に sample の 1 行。git の待ち時間の上限を短くする'
     flow: |-
       <!-- map: {"title": "正常シナリオ（稼働中の組み立て直しが一時的に失敗しても配信を続ける）"} -->
 
@@ -1283,7 +1283,7 @@ scenarios:
         notes: id `sample`。`documents[0]`（種類 `rules`）は自分のフォルダのスキーマ、`documents[1]`（種類 `specs`）は shared のスキーマをタグで参照する。それぞれの種類の文書を 1 件ずつ持つ
       - name: 端末の設定
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
-        notes: '`sources` に sample と shared の 2 行。shared の行は無効にする'
+        notes: '`sources` に sample と shared の 2 行。shared の行は無効にする。git の待ち時間の上限を短くする'
     flow: |-
       <!-- map: {"title": "正常シナリオ（スキーマの参照の時間切れで除外した行が自動で配信に戻る）"} -->
 

@@ -843,21 +843,21 @@ scenarios:
 
         A->>M: search_docs(worktree: y)
         M->>M: ワークツリーの読み込みが上限までに終了しない
-        M-->>A: エラー（読み込み中。時間を空けて同じ呼び出しを送信すること）
+        M-->>A: エラー（読み込み中・上限値・設定のキー。時間を空けて同じ呼び出しを送信すること）
         A->>M: 時間を空けて同じ search_docs
         M-->>A: ワークツリーの文書
       ```
 
       <!-- /map -->
     expected:
-      - '1 回目は読み取りの上限から数秒の内に、`isError: true` で読み込み中であることと、時間を空けて同じ呼び出しを送信する次の手を返却する'
+      - '1 回目は読み取りの上限から数秒の内に、`isError: true` で読み込み中であることと、上限値・設定のキー `worktree_load_wait_sec` と、時間を空けて同じ呼び出しを送信する次の手を返却する'
       - 読み込み中の応答は、クローン本体の文書をワークツリーの文書として返却しない
       - 読み込みが終了した後の同じ呼び出しは、ワークツリー y の文書を返却する
     test: test_error_when_worktree_loading_slow
   - name: 異常シナリオ（git の実行が失敗する）
     setup:
       - name: Mock
-        description: project-index を起動する環境の `PATH` の先頭に、`archive` の呼び出しだけ git の待ち時間の上限より長く待つ `git` のスクリプトを配置する
+        description: project-index を起動する環境の `PATH` の先頭に、`archive` の呼び出しだけ git の待ち時間の上限より長く待つ `git` のスクリプトを配置し、端末の設定で `git archive` の待ち時間の上限を短くする
       - name: project-index
         description: sample を配信している project-index
         notes: '`ref` に sample の過去の commit を指定する'
@@ -871,12 +871,12 @@ scenarios:
 
         A->>M: search_docs(ref: 過去の commit)
         M->>M: リビジョンの書き出しの git が待ち時間の上限で止まる
-        M-->>A: エラー（止まった git のコマンドと理由）
+        M-->>A: エラー（止まった git のコマンド・理由・上限値・設定のキー）
       ```
 
       <!-- /map -->
     expected:
-      - '`isError: true` で、止まった git のコマンドと、待ち時間の上限を超えたことを返却する'
+      - '`isError: true` で、止まった git のコマンドと、待ち時間の上限（上限値と設定のキー `timeouts.git_archive_sec`）を超えたことを返却する'
       - '`Error executing tool` だけの応答にならない'
     test: test_error_when_git_failed
   - name: 正常シナリオ（disk の配信元をどの作業場所からも同じ内容で参照する）

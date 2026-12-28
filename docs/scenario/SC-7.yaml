@@ -501,12 +501,12 @@ scenarios:
         A->>M: write_docs(worktree: x, operations: update 文書 1)
         M->>M: 変更を適用した文書を validators で検査する
         M->>M: 書き込みの期限を過ぎたので、置き換える前に止める
-        M-->>A: エラー（時間切れ。書き込んでいない）
+        M-->>A: エラー（時間切れ・上限値・設定のキー。書き込んでいない）
       ```
 
       <!-- /map -->
     expected:
-      - '`isError: true` で、書き込みの期限を超えたことと、ファイルを書き換えていないことを返却する'
+      - '`isError: true` で、書き込みの期限（上限値と設定のキー `write_deadline_sec`）を超えたことと、ファイルを書き換えていないことを返却する'
       - 応答は書き込みの期限から数秒の内に返却される
       - 検査のスクリプトが終了した後も、ワークツリー x の文書 1 は書き換わらない
       - 続けての `search_docs` が書き込み前の `version` を返却する
@@ -530,12 +530,12 @@ scenarios:
 
         A->>M: write_docs(operations: update 文書 1)
         M->>M: 検査のスクリプトを 1 秒で止める
-        M-->>A: エラー（添字 0・スクリプトの ID・制限時間を超えたこと）
+        M-->>A: エラー（添字 0・スクリプトの ID・制限時間を超えたこと・設定のキー）
       ```
 
       <!-- /map -->
     expected:
-      - '`isError: true` で、添字 0 の違反として、検査のスクリプトの ID と、制限時間（1 秒）を超えたため止めたことを返却する'
+      - '`isError: true` で、添字 0 の違反として、検査のスクリプトの ID と、制限時間（1 秒・設定のキー `script_timeout_sec`）を超えたため止めたことを返却する'
       - '`Error executing tool` だけの応答にならない'
       - ワークツリー x の文書 1 は書き換わらない
     test: test_error_when_validator_timed_out

@@ -196,7 +196,7 @@ scenarios:
         description: なし（実環境で実行）
       - name: project-index
         description: 1 回目の Edit の直前にプロセスを一時停止（`SIGSTOP`）し、フックが待つ上限を過ぎて Edit の結果が返った後に再開（`SIGCONT`）する
-        notes: 停止している間の接続は OS が受け付けるため、フックの要求は再開の後に project-index へ届く。2 回目の Edit は再開の後に行う
+        notes: 端末の設定で、フックが索引のサーバーの応答を待つ上限を短くする。停止している間の接続は OS が受け付けるため、フックの要求は再開の後に project-index へ届く。2 回目の Edit は再開の後に行う
       - name: サンプルの配信元
         description: 正常シナリオと同じ sample
     flow: |-
