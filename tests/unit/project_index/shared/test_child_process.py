@@ -139,6 +139,20 @@ def test_check_runnable_when_server_env(tmp_path: Path, monkeypatch: pytest.Monk
     assert result == [str(command), "prompt-doc"]
 
 
+def test_check_runnable_when_symlink(tmp_path: Path) -> None:
+    """仮想環境の Python のリンクをたどらない（正常系）。"""
+    # 準備
+    link = tmp_path / ".venv" / "bin" / "python"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(sys.executable)
+    # 実行
+    results = [
+        check_runnable([head, "-m", "x"], cwd=tmp_path) for head in (str(link), ".venv/bin/python")
+    ]
+    # 検証
+    assert results == [[str(link), "-m", "x"]] * 2
+
+
 def test_check_runnable_when_empty(tmp_path: Path) -> None:
     """コマンドが空（異常系）。"""
     # 実行・検証
