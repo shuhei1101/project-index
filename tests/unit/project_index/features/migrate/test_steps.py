@@ -203,10 +203,10 @@ def test_apply_step_when_move() -> None:
     """キーをコメントごと別のオブジェクトの中へ移す（正常系）。"""
     # 準備
     data = load_roundtrip("name: x\na: 1  # 一つ目\nb: 2  # 二つ目\nlast: y\n")
-    steps = [_step("move", key, to=to) for key, to in (("a", "t.x"), ("b", "t.y"), ("c", "t.z"))]
     # 実行
-    for step in steps:
-        apply_step(data, step)
+    apply_step(data, _step("move", "a", to="t.x"))
+    apply_step(data, _step("move", "b", to="t.y"))
+    apply_step(data, _step("move", "c", to="t.z"))
     # 検証
     text = dump_roundtrip(data)
     assert list(data) == ["name", "t", "last"]
@@ -232,15 +232,14 @@ def test_apply_step_when_move_conflicts(text: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "to", [pytest.param(None, id="missing"), pytest.param("t", id="one_level")]
+    "target", [pytest.param({}, id="missing"), pytest.param({"to": "t"}, id="one_level")]
 )
-def test_load_steps_when_invalid_move(write_steps: Callable[..., None], to: str | None) -> None:
+def test_load_steps_when_invalid_move(
+    write_steps: Callable[..., None], target: dict[str, str]
+) -> None:
     """移す先を持たないか 2 階層でない移動（異常系）。"""
     # 準備
-    step: YamlObject = {"op": "move", "path": "a", "description": "移す"}
-    if to is not None:
-        step["to"] = to
-    write_steps("settings", "2", [step])
+    write_steps("settings", "2", [{"op": "move", "path": "a", "description": "移す", **target}])
     # 実行・検証
     with pytest.raises(MigrationFailedError, match=r"2/steps\.yaml"):
         load_steps("settings", mine="1", current="2")

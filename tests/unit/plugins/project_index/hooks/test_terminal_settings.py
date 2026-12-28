@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from project_index.shared.timeouts import Timeouts
 
+from project_index.shared.timeouts import Timeouts
 from tests.conftest import dig, load_yaml
 
 if TYPE_CHECKING:
@@ -202,24 +202,24 @@ def test_nested_value(load_hook: Callable[[str], ModuleType], tmp_path: Path, te
 
 
 @pytest.mark.parametrize(
-    "text",
+    ("name", "text"),
     [
-        pytest.param("version: '2'\n", id="no_parent"),
-        pytest.param("timeouts:\nother:\n  hook_request_sec: 5\n", id="other_parent"),
-        pytest.param(None, id="no_file"),
+        pytest.param("settings.yaml", "version: '2'\n", id="no_parent"),
+        pytest.param(
+            "settings.yaml", "timeouts:\nother:\n  hook_request_sec: 5\n", id="other_parent"
+        ),
+        pytest.param("missing.yaml", "timeouts: {hook_request_sec: 5}\n", id="no_file"),
     ],
 )
 def test_nested_value_when_missing(
-    load_hook: Callable[[str], ModuleType], tmp_path: Path, text: str | None
+    load_hook: Callable[[str], ModuleType], tmp_path: Path, name: str, text: str
 ) -> None:
     """該当する行が無い（正常系）。"""
     # 準備
     hook = load_hook("terminal_settings")
-    config = tmp_path / "settings.yaml"
-    if text is not None:
-        config.write_text(text, encoding="utf-8")
+    (tmp_path / "settings.yaml").write_text(text, encoding="utf-8")
     # 実行
-    result = hook.nested_value(config, "timeouts", "hook_request_sec")
+    result = hook.nested_value(tmp_path / name, "timeouts", "hook_request_sec")
     # 検証
     assert result is None
 
@@ -232,9 +232,11 @@ def test_hook_timeout(load_hook: Callable[[str], ModuleType], tmp_path: Path) ->
     config.write_text("timeouts: {hook_request_sec: 5}\n", encoding="utf-8")
     env = {"PROJECT_INDEX_CONFIG": str(config)}
     # 実行
-    results = [hook.hook_timeout(env, key) for key in ("hook_request_sec", "hook_connect_sec")]
+    request_sec = hook.hook_timeout(env, "hook_request_sec")
+    connect_sec = hook.hook_timeout(env, "hook_connect_sec")
     # 検証
-    assert results == [5, 3]
+    assert request_sec == 5
+    assert connect_sec == 3
 
 
 @pytest.mark.parametrize("value", ["x", "0", "21"])

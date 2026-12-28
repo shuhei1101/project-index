@@ -520,5 +520,8 @@ def test_timeout_violations_when_exceeded() -> None:
         "timeouts.source_load_sec",
         "timeouts.write_api_write_deadline_sec",
     ]
-    for violation, values in zip(result, [("60", "48"), ("50", "48"), ("32", "30")], strict=True):
-        assert all(f"{number} 秒" in violation.rule for number in values)
+    assert [v.rule for v in result] == [
+        "60 秒は、timeouts.docs_mcp_response_sec（48 秒）から求めた上限の 32 秒を超えています",
+        "50 秒は、timeouts.docs_mcp_response_sec（48 秒）から求めた上限の 22 秒を超えています",
+        "32 秒は、timeouts.write_api_response_sec（30 秒）から求めた上限の 14 秒を超えています",
+    ]

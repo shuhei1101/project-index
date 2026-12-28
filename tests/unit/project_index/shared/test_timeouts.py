@@ -65,12 +65,11 @@ def test_timeout_limit(set_timeouts: Callable[..., None]) -> None:
 def test_limit_text() -> None:
     """秒数を丸めてキーを添える（正常系）。"""
     # 実行
-    results = [limit_text(seconds, "timeouts.git_sec") for seconds in (3.24, 60)]
+    rounded = limit_text(3.24, "timeouts.git_sec")
+    whole = limit_text(60, "timeouts.git_sec")
     # 検証
-    assert results == [
-        "3.2 秒・設定のキー timeouts.git_sec",
-        "60 秒・設定のキー timeouts.git_sec",
-    ]
+    assert rounded == "3.2 秒・設定のキー timeouts.git_sec"
+    assert whole == "60 秒・設定のキー timeouts.git_sec"
 
 
 def test_log_long_wait(caplog: pytest.LogCaptureFixture) -> None:
@@ -78,8 +77,8 @@ def test_log_long_wait(caplog: pytest.LogCaptureFixture) -> None:
     # 準備
     caplog.set_level(logging.INFO, logger="project_index.shared.timeouts")
     # 実行
-    for elapsed in (15, 15.1):
-        log_long_wait("git status", elapsed, "timeouts.git_sec", 30)
+    log_long_wait("git status", 15, "timeouts.git_sec", 30)
+    log_long_wait("git status", 15.1, "timeouts.git_sec", 30)
     # 検証
     messages = [record.getMessage() for record in caplog.records]
     assert len(messages) == 1

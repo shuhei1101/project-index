@@ -127,9 +127,11 @@ def test_deadline_limited() -> None:
         limit_sec=32, started=10, key="timeouts.docs_mcp_response_sec", clock=_clock(20)
     )
     # 実行
-    results = [deadline.limited(seconds, "timeouts.git_sec") for seconds in (60, 10)]
+    longer = deadline.limited(60, "timeouts.git_sec")
+    shorter = deadline.limited(10, "timeouts.git_sec")
     # 検証
-    assert results == [(22, "timeouts.docs_mcp_response_sec"), (10, "timeouts.git_sec")]
+    assert longer == (22, "timeouts.docs_mcp_response_sec")
+    assert shorter == (10, "timeouts.git_sec")
 
 
 def test_start_deadline(set_timeouts: Callable[..., None]) -> None:
@@ -162,19 +164,21 @@ def test_request_limits() -> None:
     assert observed == [limits, None, None, None]
 
 
-def test_wait_limit() -> None:
+@pytest.mark.parametrize(
+    ("limits", "expected"),
+    [
+        pytest.param(None, (60, "timeouts.git_sec"), id="outside"),
+        pytest.param(_limits(5), (2, "timeouts.docs_mcp_response_sec"), id="5_sec_left"),
+        pytest.param(_limits(1), (0, "timeouts.docs_mcp_response_sec"), id="1_sec_left"),
+    ],
+)
+def test_wait_limit(limits: RequestLimits | None, expected: tuple[float, str]) -> None:
     """応答の上限の残りから、終了の処理の時間を差し引く（正常系）。"""
     # 実行
-    results = [wait_limit(60, "timeouts.git_sec")]
-    for remaining in (5, 1):
-        with request_limits(_limits(remaining)):
-            results.append(wait_limit(60, "timeouts.git_sec"))
+    with request_limits(limits):
+        result = wait_limit(60, "timeouts.git_sec")
     # 検証
-    assert results == [
-        (60, "timeouts.git_sec"),
-        (2, "timeouts.docs_mcp_response_sec"),
-        (0, "timeouts.docs_mcp_response_sec"),
-    ]
+    assert result == expected
 
 
 def test_source_load_deadline() -> None:
@@ -191,14 +195,24 @@ def test_source_load_deadline() -> None:
     assert outside.key == "timeouts.source_load_sec"
 
 
-def test_stop_limits(set_timeouts: Callable[..., None]) -> None:
+@pytest.mark.parametrize(
+    ("limits", "expected"),
+    [
+        pytest.param(None, (10, 10), id="outside"),
+        pytest.param(_limits(60), (10, 1), id="60_sec_left"),
+        pytest.param(_limits(6), (5, 1), id="6_sec_left"),
+        pytest.param(_limits(3), (2, 1), id="3_sec_left"),
+        pytest.param(_limits(0), (2, 1), id="0_sec_left"),
+    ],
+)
+def test_stop_limits(
+    set_timeouts: Callable[..., None], limits: RequestLimits | None, expected: tuple[float, float]
+) -> None:
     """要求の中では、残りの時間に収めて最小の猶予を確保する（正常系）。"""
     # 準備
     set_timeouts(process_stop_sec=10)
     # 実行
-    results = [stop_limits()]
-    for remaining in (60, 6, 3, 0):
-        with request_limits(_limits(remaining)):
-            results.append(stop_limits())
+    with request_limits(limits):
+        result = stop_limits()
     # 検証
-    assert results == [(10, 10), (10, 1), (5, 1), (2, 1), (2, 1)]
+    assert result == expected

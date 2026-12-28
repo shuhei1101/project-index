@@ -125,6 +125,7 @@ def test_blob_reader_read_bytes_when_timeout(
     run_git: Callable[..., str],
     set_timeouts: Callable[..., None],
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """応答しない子プロセスを上限で止める（異常系）。"""
     # 準備
@@ -154,6 +155,8 @@ def test_blob_reader_read_bytes_when_timeout(
     reader.close()
     # 検証
     assert exc_info.value.timed_out is True
+    assert "git が待ち時間の上限を超えた" in caplog.text
+    assert "1 秒・設定のキー timeouts.git_sec" in caplog.text
     assert elapsed < 3
     assert len(stopped) == 1
     assert stopped[0] is not None

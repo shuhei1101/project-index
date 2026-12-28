@@ -146,11 +146,11 @@ def test_check_runnable_when_symlink(tmp_path: Path) -> None:
     link.parent.mkdir(parents=True)
     link.symlink_to(sys.executable)
     # 実行
-    results = [
-        check_runnable([head, "-m", "x"], cwd=tmp_path) for head in (str(link), ".venv/bin/python")
-    ]
+    absolute = check_runnable([str(link), "-m", "x"], cwd=tmp_path)
+    relative = check_runnable([".venv/bin/python", "-m", "x"], cwd=tmp_path)
     # 検証
-    assert results == [[str(link), "-m", "x"]] * 2
+    assert absolute == [str(link), "-m", "x"]
+    assert relative == [str(link), "-m", "x"]
 
 
 def test_check_runnable_when_empty(tmp_path: Path) -> None:
