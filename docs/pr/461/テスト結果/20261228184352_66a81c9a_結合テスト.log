@@ -1,0 +1,1785 @@
+GitHub Actions が利用制限中（2027-01-01 まで）でジョブが開始されないため、実行範囲の表の結合テストを手元で実行した。対象の commit は 66a81c9a。
+並列数は 1（層が並列に対応していないため）。ファイルごとに、空きメモリが 9,491 MB（残するメモリ 20% + 固定 2.5 GB + 1 並列 0.5 GB）以上になってから開始した。
+$ uv run pytest tests/integration/plugin/test_post_tool_use.py -v --durations=3
+メモリの待ち 8 秒・load average: 34.71, 116.21, 122.77
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 6 items
+
+tests/integration/plugin/test_post_tool_use.py::test_normal PASSED       [ 16%]
+tests/integration/plugin/test_post_tool_use.py::test_normal_when_port_in_terminal_config PASSED [ 33%]
+tests/integration/plugin/test_post_tool_use.py::test_normal_when_mcp_tool PASSED [ 50%]
+tests/integration/plugin/test_post_tool_use.py::test_normal_when_tool_not_queried PASSED [ 66%]
+tests/integration/plugin/test_post_tool_use.py::test_normal_when_query_failed PASSED [ 83%]
+tests/integration/plugin/test_post_tool_use.py::test_normal_when_input_unparsable PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.61s call     tests/integration/plugin/test_post_tool_use.py::test_normal_when_query_failed
+0.58s call     tests/integration/plugin/test_post_tool_use.py::test_normal_when_mcp_tool
+0.56s call     tests/integration/plugin/test_post_tool_use.py::test_normal
+============================== 6 passed in 44.54s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/plugin/test_session_start.py -v --durations=3
+メモリの待ち 175 秒・load average: 40.83, 75.15, 104.47
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 7 items
+
+tests/integration/plugin/test_session_start.py::test_normal_when_server_listening PASSED [ 14%]
+tests/integration/plugin/test_session_start.py::test_normal_when_cleared PASSED [ 28%]
+tests/integration/plugin/test_session_start.py::test_normal_when_server_down PASSED [ 42%]
+tests/integration/plugin/test_session_start.py::test_normal_when_xdg_config_home_set PASSED [ 57%]
+tests/integration/plugin/test_session_start.py::test_normal_when_port_in_terminal_config PASSED [ 71%]
+tests/integration/plugin/test_session_start.py::test_normal_when_terminal_config_missing PASSED [ 85%]
+tests/integration/plugin/test_session_start.py::test_normal_when_forget_failed PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.64s call     tests/integration/plugin/test_session_start.py::test_normal_when_forget_failed
+0.63s call     tests/integration/plugin/test_session_start.py::test_normal_when_server_listening
+0.58s call     tests/integration/plugin/test_session_start.py::test_normal_when_port_in_terminal_config
+============================== 7 passed in 27.87s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_add_settings_source.py -v --durations=3
+メモリの待ち 4 秒・load average: 42.70, 71.78, 102.25
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 10 items
+
+tests/integration/server/test_add_settings_source.py::test_normal PASSED [ 10%]
+tests/integration/server/test_add_settings_source.py::test_error_when_same_id_exists PASSED [ 20%]
+tests/integration/server/test_add_settings_source.py::test_error_when_schema_invalid PASSED [ 30%]
+tests/integration/server/test_add_settings_source.py::test_error_when_version_outdated PASSED [ 40%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_unknown_top_level_key_kept PASSED [ 50%]
+tests/integration/server/test_add_settings_source.py::test_error_when_version_missing PASSED [ 60%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_storage_given PASSED [ 70%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_direct_commit_given PASSED [ 80%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_other_worktree_loaded PASSED [ 90%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_other_source_waiting_retry PASSED [100%]
+
+============================= slowest 3 durations ==============================
+2.28s call     tests/integration/server/test_add_settings_source.py::test_normal_when_other_source_waiting_retry
+1.58s call     tests/integration/server/test_add_settings_source.py::test_normal
+1.51s call     tests/integration/server/test_add_settings_source.py::test_normal_when_other_worktree_loaded
+============================= 10 passed in 15.39s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_check_project.py -v --durations=3
+メモリの待ち 13 秒・load average: 39.42, 67.82, 99.80
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 33 items
+
+tests/integration/server/test_check_project.py::test_normal PASSED       [  3%]
+tests/integration/server/test_check_project.py::test_normal_when_files_excluded PASSED [  6%]
+tests/integration/server/test_check_project.py::test_normal_when_file_belongs_to_other_row PASSED [  9%]
+tests/integration/server/test_check_project.py::test_normal_when_rows_share_file PASSED [ 12%]
+tests/integration/server/test_check_project.py::test_normal_when_ids_overlap PASSED [ 15%]
+tests/integration/server/test_check_project.py::test_normal_when_common_key_type_mismatch PASSED [ 18%]
+tests/integration/server/test_check_project.py::test_normal_when_nested_index_and_exclude_path PASSED [ 21%]
+tests/integration/server/test_check_project.py::test_normal_when_related_unresolved PASSED [ 24%]
+tests/integration/server/test_check_project.py::test_normal_when_records_schema_mismatch PASSED [ 27%]
+tests/integration/server/test_check_project.py::test_normal_when_config_has_violations PASSED [ 30%]
+tests/integration/server/test_check_project.py::test_normal_when_config_legacy PASSED [ 33%]
+tests/integration/server/test_check_project.py::test_normal_when_legacy_config_name PASSED [ 36%]
+tests/integration/server/test_check_project.py::test_error_when_config_not_found PASSED [ 39%]
+tests/integration/server/test_check_project.py::test_error_when_config_unparsable PASSED [ 42%]
+tests/integration/server/test_check_project.py::test_normal_when_alias_and_nav_checked PASSED [ 45%]
+tests/integration/server/test_check_project.py::test_normal_when_schema_from_other_source PASSED [ 48%]
+tests/integration/server/test_check_project.py::test_normal_when_schema_ref_not_found PASSED [ 51%]
+tests/integration/server/test_check_project.py::test_normal_when_paths_base_or_paths_out_of_range PASSED [ 54%]
+tests/integration/server/test_check_project.py::test_normal_when_disk_storage PASSED [ 57%]
+tests/integration/server/test_check_project.py::test_normal_when_local_files_excluded PASSED [ 60%]
+tests/integration/server/test_check_project.py::test_normal_when_git_file_and_ignored_files PASSED [ 63%]
+tests/integration/server/test_check_project.py::test_normal_when_direct_commit_checked[type] PASSED [ 66%]
+tests/integration/server/test_check_project.py::test_normal_when_direct_commit_checked[missing-kind] PASSED [ 69%]
+tests/integration/server/test_check_project.py::test_normal_when_direct_commit_checked[body-type] PASSED [ 72%]
+tests/integration/server/test_check_project.py::test_normal_when_direct_commit_checked[missing-object-kind] PASSED [ 75%]
+tests/integration/server/test_check_project.py::test_normal_when_search_exclude_invalid PASSED [ 78%]
+tests/integration/server/test_check_project.py::test_normal_when_row_violation PASSED [ 81%]
+tests/integration/server/test_check_project.py::test_normal_when_sqlite_row_violations PASSED [ 84%]
+tests/integration/server/test_check_project.py::test_normal_when_folder_depth_invalid PASSED [ 87%]
+tests/integration/server/test_check_project.py::test_normal_when_git_times_out[top_level] PASSED [ 90%]
+tests/integration/server/test_check_project.py::test_normal_when_git_times_out[main_repo] PASSED [ 93%]
+tests/integration/server/test_check_project.py::test_normal_when_git_times_out[schema_ref] PASSED [ 96%]
+tests/integration/server/test_check_project.py::test_normal_when_json_column_schema_violations PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.37s call     tests/integration/server/test_check_project.py::test_normal_when_folder_depth_invalid
+1.19s call     tests/integration/server/test_check_project.py::test_normal_when_local_files_excluded
+1.10s call     tests/integration/server/test_check_project.py::test_normal_when_git_file_and_ignored_files
+============================= 33 passed in 31.02s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_commit_documents.py -v --durations=3
+メモリの待ち 0 秒・load average: 36.92, 64.04, 97.36
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 35 items
+
+tests/integration/server/test_commit_documents.py::test_normal PASSED    [  2%]
+tests/integration/server/test_commit_documents.py::test_normal_when_dry_run PASSED [  5%]
+tests/integration/server/test_commit_documents.py::test_error_when_write_api_not_allowed PASSED [  8%]
+tests/integration/server/test_commit_documents.py::test_error_when_disallowed_kind_rewritten PASSED [ 11%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[set-body] PASSED [ 14%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[rename-referrer] PASSED [ 17%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[delete] PASSED [ 20%]
+tests/integration/server/test_commit_documents.py::test_error_when_validation_failed PASSED [ 22%]
+tests/integration/server/test_commit_documents.py::test_error_when_version_conflict PASSED [ 25%]
+tests/integration/server/test_commit_documents.py::test_error_when_cross_origin PASSED [ 28%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_not_found PASSED [ 31%]
+tests/integration/server/test_commit_documents.py::test_error_when_sqlite_kind_included PASSED [ 34%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_kept_in_branch PASSED [ 37%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_without_script PASSED [ 40%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_script_failed PASSED [ 42%]
+tests/integration/server/test_commit_documents.py::test_normal_when_item_versions PASSED [ 45%]
+tests/integration/server/test_commit_documents.py::test_error_when_base_commit_unusable PASSED [ 48%]
+tests/integration/server/test_commit_documents.py::test_error_when_invalid_at_base_commit PASSED [ 51%]
+tests/integration/server/test_commit_documents.py::test_normal_when_source_config_written PASSED [ 54%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_not_allowed[config0-None-sources[].direct_commit.write_api_config] PASSED [ 57%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_not_allowed[config1-True-direct_commit.config] PASSED [ 60%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[[python3, scripts/list.py]-[sh, -c, id]-sourceConfig.generators] PASSED [ 62%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[  branch: develop\n-  branch: master\n-sourceConfig.direct_commit] PASSED [ 65%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[nav:\n-worktrees: [./other/*]\nnav:\n-sourceConfig.worktrees] PASSED [ 68%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_invalid PASSED [ 71%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_split PASSED [ 74%]
+tests/integration/server/test_commit_documents.py::test_normal_when_replace_content PASSED [ 77%]
+tests/integration/server/test_commit_documents.py::test_error_when_replace_content_unparseable PASSED [ 80%]
+tests/integration/server/test_commit_documents.py::test_normal_when_bulk_written PASSED [ 82%]
+tests/integration/server/test_commit_documents.py::test_error_when_bulk_validation_failed PASSED [ 85%]
+tests/integration/server/test_commit_documents.py::test_normal_when_bulk_records_created PASSED [ 88%]
+tests/integration/server/test_commit_documents.py::test_error_when_bulk_records_validation_failed PASSED [ 91%]
+tests/integration/server/test_commit_documents.py::test_error_when_too_many_operations PASSED [ 94%]
+tests/integration/server/test_commit_documents.py::test_error_when_bulk_push_rejected PASSED [ 97%]
+tests/integration/server/test_commit_documents.py::test_normal_when_create_records_without_id_key PASSED [100%]
+
+============================= slowest 3 durations ==============================
+15.87s call     tests/integration/server/test_commit_documents.py::test_normal_when_bulk_written
+14.48s call     tests/integration/server/test_commit_documents.py::test_normal_when_bulk_records_created
+13.77s call     tests/integration/server/test_commit_documents.py::test_error_when_bulk_push_rejected
+======================== 35 passed in 93.92s (0:01:33) =========================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_delete_docs.py -v --durations=3
+メモリの待ち 5 秒・load average: 36.88, 56.48, 91.25
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 22 items
+
+tests/integration/server/test_delete_docs.py::test_normal PASSED         [  4%]
+tests/integration/server/test_delete_docs.py::test_normal_when_unlink PASSED [  9%]
+tests/integration/server/test_delete_docs.py::test_normal_when_dry_run PASSED [ 13%]
+tests/integration/server/test_delete_docs.py::test_error_when_referenced PASSED [ 18%]
+tests/integration/server/test_delete_docs.py::test_error_when_version_mismatch PASSED [ 22%]
+tests/integration/server/test_delete_docs.py::test_error_when_source_not_writable PASSED [ 27%]
+tests/integration/server/test_delete_docs.py::test_error_when_target_is_clone PASSED [ 31%]
+tests/integration/server/test_delete_docs.py::test_error_when_delete_not_allowed PASSED [ 36%]
+tests/integration/server/test_delete_docs.py::test_error_when_document_not_found PASSED [ 40%]
+tests/integration/server/test_delete_docs.py::test_normal_when_unlink_quotes_preserved PASSED [ 45%]
+tests/integration/server/test_delete_docs.py::test_normal_when_body_file PASSED [ 50%]
+tests/integration/server/test_delete_docs.py::test_normal_when_body_file_absent PASSED [ 54%]
+tests/integration/server/test_delete_docs.py::test_error_when_disk_storage_delete_not_allowed PASSED [ 59%]
+tests/integration/server/test_delete_docs.py::test_normal_when_unlink_nested_related PASSED [ 63%]
+tests/integration/server/test_delete_docs.py::test_normal_when_direct_commit PASSED [ 68%]
+tests/integration/server/test_delete_docs.py::test_error_when_direct_commit_body_delete_not_allowed PASSED [ 72%]
+tests/integration/server/test_delete_docs.py::test_error_when_direct_commit_kind_not_allowed PASSED [ 77%]
+tests/integration/server/test_delete_docs.py::test_error_when_delete_validator_fails PASSED [ 81%]
+tests/integration/server/test_delete_docs.py::test_error_when_delete_validator_fails_retry PASSED [ 86%]
+tests/integration/server/test_delete_docs.py::test_error_when_sqlite_kind_deleted PASSED [ 90%]
+tests/integration/server/test_delete_docs.py::test_normal_when_parse_result_kept PASSED [ 95%]
+tests/integration/server/test_delete_docs.py::test_normal_when_unlink_with_sqlite_rows PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.62s call     tests/integration/server/test_delete_docs.py::test_normal_when_direct_commit
+1.34s call     tests/integration/server/test_delete_docs.py::test_normal_when_unlink_with_sqlite_rows
+1.17s call     tests/integration/server/test_delete_docs.py::test_error_when_direct_commit_kind_not_allowed
+============================= 22 passed in 23.65s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_delete_settings_source.py -v --durations=3
+メモリの待ち 13 秒・load average: 32.08, 52.59, 88.29
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 8 items
+
+tests/integration/server/test_delete_settings_source.py::test_normal PASSED [ 12%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_version_outdated PASSED [ 25%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_row_not_found PASSED [ 37%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_version_missing PASSED [ 50%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_cross_origin PASSED [ 62%]
+tests/integration/server/test_delete_settings_source.py::test_normal_when_unknown_top_level_key_kept PASSED [ 75%]
+tests/integration/server/test_delete_settings_source.py::test_normal_when_other_worktree_loaded PASSED [ 87%]
+tests/integration/server/test_delete_settings_source.py::test_normal_when_folder_added_with_other_id PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.03s call     tests/integration/server/test_delete_settings_source.py::test_normal_when_other_worktree_loaded
+0.98s call     tests/integration/server/test_delete_settings_source.py::test_error_when_version_missing
+0.95s call     tests/integration/server/test_delete_settings_source.py::test_normal_when_folder_added_with_other_id
+============================== 8 passed in 7.20s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_describe.py -v --durations=3
+メモリの待ち 0 秒・load average: 29.84, 51.44, 87.53
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 21 items
+
+tests/integration/server/test_describe.py::test_normal PASSED            [  4%]
+tests/integration/server/test_describe.py::test_normal_when_warned PASSED [  9%]
+tests/integration/server/test_describe.py::test_normal_when_no_source_available PASSED [ 14%]
+tests/integration/server/test_describe.py::test_normal_when_rechecked_after_write PASSED [ 19%]
+tests/integration/server/test_describe.py::test_normal_when_source PASSED [ 23%]
+tests/integration/server/test_describe.py::test_normal_when_kind PASSED  [ 28%]
+tests/integration/server/test_describe.py::test_error_when_source_not_readable PASSED [ 33%]
+tests/integration/server/test_describe.py::test_error_when_source_not_served PASSED [ 38%]
+tests/integration/server/test_describe.py::test_error_when_unknown_kind PASSED [ 42%]
+tests/integration/server/test_describe.py::test_normal_when_document_row_excluded PASSED [ 47%]
+tests/integration/server/test_describe.py::test_error_when_kind_excluded PASSED [ 52%]
+tests/integration/server/test_describe.py::test_normal_when_outside_scope PASSED [ 57%]
+tests/integration/server/test_describe.py::test_error_when_outside_read_disabled PASSED [ 61%]
+tests/integration/server/test_describe.py::test_normal_when_outside_list PASSED [ 66%]
+tests/integration/server/test_describe.py::test_normal_when_source_when_changed PASSED [ 71%]
+tests/integration/server/test_describe.py::test_normal_when_refs_and_worktrees PASSED [ 76%]
+tests/integration/server/test_describe.py::test_normal_when_kind_from_other_source PASSED [ 80%]
+tests/integration/server/test_describe.py::test_normal_when_disk_storage PASSED [ 85%]
+tests/integration/server/test_describe.py::test_normal_when_direct_commit_workplace PASSED [ 90%]
+tests/integration/server/test_describe.py::test_normal_when_sqlite_kind PASSED [ 95%]
+tests/integration/server/test_describe.py::test_normal_when_json_column_schema_declared PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.72s call     tests/integration/server/test_describe.py::test_normal_when_source_when_changed
+1.63s call     tests/integration/server/test_describe.py::test_normal_when_warned
+1.58s call     tests/integration/server/test_describe.py::test_error_when_outside_read_disabled
+============================= 21 passed in 24.64s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_get_decision.py -v --durations=3
+メモリの待ち 306 秒・load average: 37.96, 42.87, 72.31
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 3 items
+
+tests/integration/server/test_get_decision.py::test_normal PASSED        [ 33%]
+tests/integration/server/test_get_decision.py::test_error_when_not_unique PASSED [ 66%]
+tests/integration/server/test_get_decision.py::test_error_when_id_invalid PASSED [100%]
+
+============================= slowest 3 durations ==============================
+0.70s call     tests/integration/server/test_get_decision.py::test_normal
+0.70s call     tests/integration/server/test_get_decision.py::test_error_when_id_invalid
+0.66s call     tests/integration/server/test_get_decision.py::test_error_when_not_unique
+============================== 3 passed in 5.09s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_get_document.py -v --durations=3
+メモリの待ち 0 秒・load average: 39.25, 42.98, 72.02
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 12 items
+
+tests/integration/server/test_get_document.py::test_normal PASSED        [  8%]
+tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [ 16%]
+tests/integration/server/test_get_document.py::test_normal_when_document_only_in_revision PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [ 33%]
+tests/integration/server/test_get_document.py::test_normal_when_id_given PASSED [ 41%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_kind PASSED [ 50%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_given_commit PASSED [ 58%]
+tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [ 66%]
+tests/integration/server/test_get_document.py::test_normal_when_revision_export_times_out PASSED [ 75%]
+tests/integration/server/test_get_document.py::test_normal_when_disk_storage PASSED [ 83%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_script_changed PASSED [ 91%]
+tests/integration/server/test_get_document.py::test_normal_when_json_column_schema_declared PASSED [100%]
+
+============================= slowest 3 durations ==============================
+0.96s call     tests/integration/server/test_get_document.py::test_normal_when_document_only_in_revision
+0.95s call     tests/integration/server/test_get_document.py::test_normal_when_converter_script_changed
+0.86s call     tests/integration/server/test_get_document.py::test_normal_when_converter_kind
+============================== 12 passed in 9.70s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_get_file.py -v --durations=3
+メモリの待ち 0 秒・load average: 39.29, 42.88, 71.68
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 7 items
+
+tests/integration/server/test_get_file.py::test_normal PASSED            [ 14%]
+tests/integration/server/test_get_file.py::test_normal_when_ref_given PASSED [ 28%]
+tests/integration/server/test_get_file.py::test_normal_when_content_type_by_extension PASSED [ 42%]
+tests/integration/server/test_get_file.py::test_normal_when_disk_storage PASSED [ 57%]
+tests/integration/server/test_get_file.py::test_error_when_not_found PASSED [ 71%]
+tests/integration/server/test_get_file.py::test_error_when_symlink PASSED [ 85%]
+tests/integration/server/test_get_file.py::test_error_when_too_large PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.02s call     tests/integration/server/test_get_file.py::test_error_when_not_found
+1.00s call     tests/integration/server/test_get_file.py::test_error_when_symlink
+0.81s call     tests/integration/server/test_get_file.py::test_error_when_too_large
+============================== 7 passed in 5.62s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_get_settings_sources.py -v --durations=3
+メモリの待ち 5 秒・load average: 40.78, 42.99, 71.25
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 7 items
+
+tests/integration/server/test_get_settings_sources.py::test_normal PASSED [ 14%]
+tests/integration/server/test_get_settings_sources.py::test_normal_when_source_not_served PASSED [ 28%]
+tests/integration/server/test_get_settings_sources.py::test_normal_when_pending_reload PASSED [ 42%]
+tests/integration/server/test_get_settings_sources.py::test_normal_when_outside_read_false PASSED [ 57%]
+tests/integration/server/test_get_settings_sources.py::test_normal_when_unknown_top_level_key PASSED [ 71%]
+tests/integration/server/test_get_settings_sources.py::test_normal_when_storage_given PASSED [ 85%]
+tests/integration/server/test_get_settings_sources.py::test_normal_when_direct_commit_given PASSED [100%]
+
+============================= slowest 3 durations ==============================
+0.93s call     tests/integration/server/test_get_settings_sources.py::test_normal_when_outside_read_false
+0.84s call     tests/integration/server/test_get_settings_sources.py::test_normal_when_direct_commit_given
+0.83s call     tests/integration/server/test_get_settings_sources.py::test_normal_when_source_not_served
+============================== 7 passed in 5.71s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_get_source_config.py -v --durations=3
+メモリの待ち 0 秒・load average: 41.38, 43.06, 70.97
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 5 items
+
+tests/integration/server/test_get_source_config.py::test_normal PASSED   [ 20%]
+tests/integration/server/test_get_source_config.py::test_normal_when_schemas_requested PASSED [ 40%]
+tests/integration/server/test_get_source_config.py::test_normal_when_metadata_only_kinds PASSED [ 60%]
+tests/integration/server/test_get_source_config.py::test_error_when_source_not_found PASSED [ 80%]
+tests/integration/server/test_get_source_config.py::test_normal_when_revision_export_times_out PASSED [100%]
+
+============================= slowest 3 durations ==============================
+0.83s call     tests/integration/server/test_get_source_config.py::test_normal
+0.60s call     tests/integration/server/test_get_source_config.py::test_error_when_source_not_found
+0.56s call     tests/integration/server/test_get_source_config.py::test_normal_when_metadata_only_kinds
+============================== 5 passed in 3.30s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_get_status.py -v --durations=3
+メモリの待ち 0 秒・load average: 40.63, 42.87, 70.76
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 8 items
+
+tests/integration/server/test_get_status.py::test_normal PASSED          [ 12%]
+tests/integration/server/test_get_status.py::test_normal_when_loading PASSED [ 25%]
+tests/integration/server/test_get_status.py::test_normal_when_checking PASSED [ 37%]
+tests/integration/server/test_get_status.py::test_normal_when_reload_checking PASSED [ 50%]
+tests/integration/server/test_get_status.py::test_normal_when_exporting PASSED [ 62%]
+tests/integration/server/test_get_status.py::test_normal_when_requests_running PASSED [ 75%]
+tests/integration/server/test_get_status.py::test_normal_when_document_row_excluded PASSED [ 87%]
+tests/integration/server/test_get_status.py::test_normal_when_retry_waiting PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.02s call     tests/integration/server/test_get_status.py::test_normal_when_retry_waiting
+0.96s call     tests/integration/server/test_get_status.py::test_normal_when_exporting
+0.73s call     tests/integration/server/test_get_status.py::test_normal_when_document_row_excluded
+============================== 8 passed in 5.98s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_list_changes.py -v --durations=3
+メモリの待ち 0 秒・load average: 38.49, 42.34, 70.29
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 13 items
+
+tests/integration/server/test_list_changes.py::test_normal PASSED        [  7%]
+tests/integration/server/test_list_changes.py::test_normal_when_range_by_date_and_branch PASSED [ 15%]
+tests/integration/server/test_list_changes.py::test_normal_when_since_last_read PASSED [ 23%]
+tests/integration/server/test_list_changes.py::test_error_when_ref_not_found PASSED [ 30%]
+tests/integration/server/test_list_changes.py::test_error_when_last_read_not_found PASSED [ 38%]
+tests/integration/server/test_list_changes.py::test_error_when_invalid_argument PASSED [ 46%]
+tests/integration/server/test_list_changes.py::test_error_when_source_not_readable PASSED [ 53%]
+tests/integration/server/test_list_changes.py::test_normal_when_contains PASSED [ 61%]
+tests/integration/server/test_list_changes.py::test_normal_when_outside_scope PASSED [ 69%]
+tests/integration/server/test_list_changes.py::test_normal_when_disk_storage PASSED [ 76%]
+tests/integration/server/test_list_changes.py::test_error_when_range_given_to_disk_source PASSED [ 84%]
+tests/integration/server/test_list_changes.py::test_normal_when_search_excluded PASSED [ 92%]
+tests/integration/server/test_list_changes.py::test_normal_when_sqlite_rows_excluded PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.75s call     tests/integration/server/test_list_changes.py::test_normal_when_contains
+0.93s call     tests/integration/server/test_list_changes.py::test_normal_when_search_excluded
+0.89s call     tests/integration/server/test_list_changes.py::test_normal_when_outside_scope
+============================= 13 passed in 11.04s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_list_decisions.py -v --durations=3
+メモリの待ち 0 秒・load average: 39.18, 42.31, 69.83
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 3 items
+
+tests/integration/server/test_list_decisions.py::test_normal PASSED      [ 33%]
+tests/integration/server/test_list_decisions.py::test_normal_when_no_decision_folder PASSED [ 66%]
+tests/integration/server/test_list_decisions.py::test_error_when_source_not_found PASSED [100%]
+
+============================= slowest 3 durations ==============================
+0.55s call     tests/integration/server/test_list_decisions.py::test_error_when_source_not_found
+0.55s call     tests/integration/server/test_list_decisions.py::test_normal
+0.54s call     tests/integration/server/test_list_decisions.py::test_normal_when_no_decision_folder
+============================== 3 passed in 1.74s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_list_documents.py -v --durations=3
+メモリの待ち 0 秒・load average: 39.18, 42.31, 69.83
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 13 items
+
+tests/integration/server/test_list_documents.py::test_normal PASSED      [  7%]
+tests/integration/server/test_list_documents.py::test_normal_when_values_requested PASSED [ 15%]
+tests/integration/server/test_list_documents.py::test_normal_when_common_keys_requested PASSED [ 23%]
+tests/integration/server/test_list_documents.py::test_normal_when_ref_given PASSED [ 30%]
+tests/integration/server/test_list_documents.py::test_error_when_not_found PASSED [ 38%]
+tests/integration/server/test_list_documents.py::test_normal_when_revision_export_times_out PASSED [ 46%]
+tests/integration/server/test_list_documents.py::test_normal_when_disk_storage PASSED [ 53%]
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 61%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [ 69%]
+tests/integration/server/test_list_documents.py::test_normal_when_same_commit_listed_twice PASSED [ 76%]
+tests/integration/server/test_list_documents.py::test_normal_when_yaml_unreadable_by_c PASSED [ 84%]
+tests/integration/server/test_list_documents.py::test_normal_when_search_excluded PASSED [ 92%]
+tests/integration/server/test_list_documents.py::test_error_when_source_loading PASSED [100%]
+
+============================= slowest 3 durations ==============================
+6.26s call     tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading
+4.07s call     tests/integration/server/test_list_documents.py::test_normal_when_background_check_running
+1.68s call     tests/integration/server/test_list_documents.py::test_error_when_source_loading
+============================= 13 passed in 19.53s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_list_match_words.py -v --durations=3
+メモリの待ち 0 秒・load average: 36.58, 41.49, 68.83
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 6 items
+
+tests/integration/server/test_list_match_words.py::test_normal PASSED    [ 16%]
+tests/integration/server/test_list_match_words.py::test_normal_when_no_alias_type PASSED [ 33%]
+tests/integration/server/test_list_match_words.py::test_error_when_source_not_readable PASSED [ 50%]
+tests/integration/server/test_list_match_words.py::test_error_when_source_not_served PASSED [ 66%]
+tests/integration/server/test_list_match_words.py::test_normal_when_sqlite_rows PASSED [ 83%]
+tests/integration/server/test_list_match_words.py::test_normal_when_search_excluded PASSED [100%]
+
+============================= slowest 3 durations ==============================
+0.84s call     tests/integration/server/test_list_match_words.py::test_normal_when_search_excluded
+0.73s call     tests/integration/server/test_list_match_words.py::test_normal_when_sqlite_rows
+0.64s call     tests/integration/server/test_list_match_words.py::test_normal
+============================== 6 passed in 4.05s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_list_refs.py -v --durations=3
+メモリの待ち 19 秒・load average: 32.57, 40.16, 67.66
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 4 items
+
+tests/integration/server/test_list_refs.py::test_normal PASSED           [ 25%]
+tests/integration/server/test_list_refs.py::test_normal_when_non_git_source PASSED [ 50%]
+tests/integration/server/test_list_refs.py::test_error_when_source_not_found PASSED [ 75%]
+tests/integration/server/test_list_refs.py::test_normal_when_disk_storage PASSED [100%]
+
+============================= slowest 3 durations ==============================
+0.64s call     tests/integration/server/test_list_refs.py::test_normal
+0.55s call     tests/integration/server/test_list_refs.py::test_normal_when_disk_storage
+0.55s call     tests/integration/server/test_list_refs.py::test_normal_when_non_git_source
+============================== 4 passed in 2.35s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_list_sources.py -v --durations=3
+メモリの待ち 0 秒・load average: 33.00, 40.13, 67.50
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 3 items
+
+tests/integration/server/test_list_sources.py::test_normal PASSED        [ 33%]
+tests/integration/server/test_list_sources.py::test_normal_when_no_source PASSED [ 66%]
+tests/integration/server/test_list_sources.py::test_normal_when_include_loading PASSED [100%]
+
+============================= slowest 3 durations ==============================
+0.76s call     tests/integration/server/test_list_sources.py::test_normal_when_include_loading
+0.65s call     tests/integration/server/test_list_sources.py::test_normal
+0.41s call     tests/integration/server/test_list_sources.py::test_normal_when_no_source
+============================== 3 passed in 2.32s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_migrate.py -v --durations=3
+メモリの待ち 0 秒・load average: 35.09, 40.44, 67.46
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 10 items
+
+tests/integration/server/test_migrate.py::test_normal PASSED             [ 10%]
+tests/integration/server/test_migrate.py::test_normal_when_record_only PASSED [ 20%]
+tests/integration/server/test_migrate.py::test_normal_when_source_config PASSED [ 30%]
+tests/integration/server/test_migrate.py::test_error_when_source_config_unmigratable PASSED [ 40%]
+tests/integration/server/test_migrate.py::test_error_when_config_invalid PASSED [ 50%]
+tests/integration/server/test_migrate.py::test_error_when_step_fails PASSED [ 60%]
+tests/integration/server/test_migrate.py::test_error_when_destructive_step_blocked PASSED [ 70%]
+tests/integration/server/test_migrate.py::test_error_when_config_newer PASSED [ 80%]
+tests/integration/server/test_migrate.py::test_normal_when_terminal_config_has_unknown_top_level_key PASSED [ 90%]
+tests/integration/server/test_migrate.py::test_normal_when_timeout_keys_moved PASSED [100%]
+
+============================= slowest 3 durations ==============================
+0.11s call     tests/integration/server/test_migrate.py::test_normal_when_timeout_keys_moved
+0.07s call     tests/integration/server/test_migrate.py::test_normal
+0.06s call     tests/integration/server/test_migrate.py::test_normal_when_terminal_config_has_unknown_top_level_key
+============================== 10 passed in 0.54s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_patch_settings_source.py -v --durations=3
+メモリの待ち 0 秒・load average: 36.28, 40.60, 67.36
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items
+
+tests/integration/server/test_patch_settings_source.py::test_normal PASSED [  9%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_row_without_id PASSED [ 18%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_version_outdated PASSED [ 27%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_row_not_found PASSED [ 36%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_schema_invalid PASSED [ 45%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_cross_origin PASSED [ 54%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_argument_invalid PASSED [ 63%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_unknown_top_level_key_kept PASSED [ 72%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_storage_changed PASSED [ 81%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_direct_commit_changed PASSED [ 90%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_other_worktree_loaded PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.02s call     tests/integration/server/test_patch_settings_source.py::test_normal_when_direct_commit_changed
+0.94s call     tests/integration/server/test_patch_settings_source.py::test_normal_when_other_worktree_loaded
+0.83s call     tests/integration/server/test_patch_settings_source.py::test_error_when_row_not_found
+============================= 11 passed in 13.77s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_post_write.py -v --durations=3
+メモリの待ち 0 秒・load average: 36.35, 40.39, 66.87
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 15 items
+
+tests/integration/server/test_post_write.py::test_normal PASSED          [  6%]
+tests/integration/server/test_post_write.py::test_normal_when_no_row PASSED [ 13%]
+tests/integration/server/test_post_write.py::test_normal_when_actions_mixed PASSED [ 20%]
+tests/integration/server/test_post_write.py::test_normal_when_source_has_aliases_and_rule_index PASSED [ 26%]
+tests/integration/server/test_post_write.py::test_normal_when_path_not_notified PASSED [ 33%]
+tests/integration/server/test_post_write.py::test_normal_when_loading PASSED [ 40%]
+tests/integration/server/test_post_write.py::test_error_when_input_invalid PASSED [ 46%]
+tests/integration/server/test_post_write.py::test_normal_when_docs_slots_full PASSED [ 53%]
+tests/integration/server/test_post_write.py::test_normal_when_judges_busy PASSED [ 60%]
+tests/integration/server/test_post_write.py::test_normal_when_disconnected PASSED [ 66%]
+tests/integration/server/test_post_write.py::test_normal_when_disconnected_before_received PASSED [ 73%]
+tests/integration/server/test_post_write.py::test_normal_when_judge_exited PASSED [ 80%]
+tests/integration/server/test_post_write.py::test_normal_when_judge_failed[exited] PASSED [ 86%]
+tests/integration/server/test_post_write.py::test_normal_when_judge_failed[raised] PASSED [ 93%]
+tests/integration/server/test_post_write.py::test_normal_when_same_path_in_parallel PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.95s call     tests/integration/server/test_post_write.py::test_normal_when_disconnected_before_received
+1.77s call     tests/integration/server/test_post_write.py::test_normal_when_judge_failed[exited]
+1.59s call     tests/integration/server/test_post_write.py::test_normal_when_judges_busy
+============================= 15 passed in 19.37s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_put_settings_sources.py -v --durations=3
+メモリの待ち 47 秒・load average: 35.46, 39.26, 64.42
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 14 items
+
+tests/integration/server/test_put_settings_sources.py::test_normal PASSED [  7%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_disabled PASSED [ 14%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_deleted PASSED [ 21%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_added_source_invalid PASSED [ 28%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_cross_origin PASSED [ 35%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_schema_invalid PASSED [ 42%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unsent_keys_kept PASSED [ 50%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_sent_keys_override PASSED [ 57%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_version_matched PASSED [ 64%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_version_outdated PASSED [ 71%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unknown_top_level_key_kept PASSED [ 78%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_version_missing PASSED [ 85%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unsent_storage_kept PASSED [ 92%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unsent_direct_commit_kept PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.20s call     tests/integration/server/test_put_settings_sources.py::test_normal
+1.11s call     tests/integration/server/test_put_settings_sources.py::test_normal_when_version_matched
+1.10s call     tests/integration/server/test_put_settings_sources.py::test_error_when_version_outdated
+============================= 14 passed in 12.77s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_reload.py -v --durations=3
+メモリの待ち 0 秒・load average: 35.56, 39.08, 63.96
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 7 items
+
+tests/integration/server/test_reload.py::test_normal PASSED              [ 14%]
+tests/integration/server/test_reload.py::test_normal_when_source_becomes_invalid PASSED [ 28%]
+tests/integration/server/test_reload.py::test_error_when_terminal_config_invalid PASSED [ 42%]
+tests/integration/server/test_reload.py::test_normal_when_terminal_config_has_unknown_top_level_key PASSED [ 57%]
+tests/integration/server/test_reload.py::test_normal_when_reloaded_before_checks_finish PASSED [ 71%]
+tests/integration/server/test_reload.py::test_normal_when_reload_fails_transiently PASSED [ 85%]
+tests/integration/server/test_reload.py::test_error_when_source_loading PASSED [100%]
+
+============================= slowest 3 durations ==============================
+3.50s call     tests/integration/server/test_reload.py::test_error_when_source_loading
+1.03s call     tests/integration/server/test_reload.py::test_normal_when_reload_fails_transiently
+0.87s call     tests/integration/server/test_reload.py::test_normal_when_reloaded_before_checks_finish
+============================== 7 passed in 7.84s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_restart.py -v --durations=3
+メモリの待ち 0 秒・load average: 35.65, 39.00, 63.66
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 3 items
+
+tests/integration/server/test_restart.py::test_normal PASSED             [ 33%]
+tests/integration/server/test_restart.py::test_error_when_restart_in_progress PASSED [ 66%]
+tests/integration/server/test_restart.py::test_normal_when_docs_mcp_clogged PASSED [100%]
+
+============================= slowest 3 durations ==============================
+26.75s call     tests/integration/server/test_restart.py::test_normal_when_docs_mcp_clogged
+7.18s call     tests/integration/server/test_restart.py::test_error_when_restart_in_progress
+3.29s call     tests/integration/server/test_restart.py::test_normal
+============================== 3 passed in 38.21s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_search_docs.py -v --durations=3
+メモリの待ち 344 秒・load average: 38.39, 39.60, 54.97
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 68 items
+
+tests/integration/server/test_search_docs.py::test_normal PASSED         [  1%]
+tests/integration/server/test_search_docs.py::test_normal_when_full PASSED [  2%]
+tests/integration/server/test_search_docs.py::test_normal_when_snippets PASSED [  4%]
+tests/integration/server/test_search_docs.py::test_normal_when_count_grouped PASSED [  5%]
+tests/integration/server/test_search_docs.py::test_normal_when_ordered_and_limited PASSED [  7%]
+tests/integration/server/test_search_docs.py::test_normal_when_source_all PASSED [  8%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree PASSED [ 10%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_adds_row PASSED [ 11%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_metadata_changed PASSED [ 13%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_validator_changed PASSED [ 14%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_config_invalid PASSED [ 16%]
+tests/integration/server/test_search_docs.py::test_normal_when_seen PASSED [ 17%]
+tests/integration/server/test_search_docs.py::test_normal_when_files_index PASSED [ 19%]
+tests/integration/server/test_search_docs.py::test_normal_when_body_file_absent PASSED [ 20%]
+tests/integration/server/test_search_docs.py::test_normal_when_file_unreadable PASSED [ 22%]
+tests/integration/server/test_search_docs.py::test_error_when_source_not_readable PASSED [ 23%]
+tests/integration/server/test_search_docs.py::test_error_when_source_not_served PASSED [ 25%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_not_matched PASSED [ 26%]
+tests/integration/server/test_search_docs.py::test_error_when_invalid_argument PASSED [ 27%]
+tests/integration/server/test_search_docs.py::test_error_when_ref_not_found PASSED [ 29%]
+tests/integration/server/test_search_docs.py::test_normal_when_excluded_name PASSED [ 30%]
+tests/integration/server/test_search_docs.py::test_normal_when_ordered_by_matches PASSED [ 32%]
+tests/integration/server/test_search_docs.py::test_normal_when_part_of_body PASSED [ 33%]
+tests/integration/server/test_search_docs.py::test_normal_when_metadata_mapped PASSED [ 35%]
+tests/integration/server/test_search_docs.py::test_normal_when_outside_scope PASSED [ 36%]
+tests/integration/server/test_search_docs.py::test_error_when_outside_read_disabled PASSED [ 38%]
+tests/integration/server/test_search_docs.py::test_normal_when_term PASSED [ 39%]
+tests/integration/server/test_search_docs.py::test_normal_when_tags_are_objects PASSED [ 41%]
+tests/integration/server/test_search_docs.py::test_normal_when_array_item_keys PASSED [ 42%]
+tests/integration/server/test_search_docs.py::test_normal_when_relative_ref_in_defs PASSED [ 44%]
+tests/integration/server/test_search_docs.py::test_normal_when_cyclic_ref_in_other_file PASSED [ 45%]
+tests/integration/server/test_search_docs.py::test_normal_when_ref_has_sibling_keywords PASSED [ 47%]
+tests/integration/server/test_search_docs.py::test_normal_when_other_default_ref_moved PASSED [ 48%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_schema_ref_target_changed PASSED [ 50%]
+tests/integration/server/test_search_docs.py::test_normal_when_committed_after_loaded PASSED [ 51%]
+tests/integration/server/test_search_docs.py::test_normal_when_schema_ref_unresolvable PASSED [ 52%]
+tests/integration/server/test_search_docs.py::test_normal_when_new_worktree PASSED [ 54%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_loading PASSED [ 55%]
+tests/integration/server/test_search_docs.py::test_error_when_source_loading PASSED [ 57%]
+tests/integration/server/test_search_docs.py::test_error_when_unexpected PASSED [ 58%]
+tests/integration/server/test_search_docs.py::test_normal_when_disk_storage PASSED [ 60%]
+tests/integration/server/test_search_docs.py::test_error_when_ref_given_to_disk_source PASSED [ 61%]
+tests/integration/server/test_search_docs.py::test_normal_when_builtin_source_read PASSED [ 63%]
+tests/integration/server/test_search_docs.py::test_normal_when_direct_commit_workplace PASSED [ 64%]
+tests/integration/server/test_search_docs.py::test_normal_when_schema_composition_keys PASSED [ 66%]
+tests/integration/server/test_search_docs.py::test_normal_when_many_worktrees_loaded PASSED [ 67%]
+tests/integration/server/test_search_docs.py::test_normal_when_search_excluded PASSED [ 69%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_rows PASSED [ 70%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_file_changed PASSED [ 72%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_rows_with_ref PASSED [ 73%]
+tests/integration/server/test_search_docs.py::test_normal_when_random_order PASSED [ 75%]
+tests/integration/server/test_search_docs.py::test_normal_when_exclude_seen PASSED [ 76%]
+tests/integration/server/test_search_docs.py::test_error_when_invalid_random_order PASSED [ 77%]
+tests/integration/server/test_search_docs.py::test_normal_when_kind_excluded PASSED [ 79%]
+tests/integration/server/test_search_docs.py::test_normal_when_related_shrunk PASSED [ 80%]
+tests/integration/server/test_search_docs.py::test_normal_when_same_content_in_other_worktree PASSED [ 82%]
+tests/integration/server/test_search_docs.py::test_normal_when_narrowed_by_match_text[word] PASSED [ 83%]
+tests/integration/server/test_search_docs.py::test_normal_when_narrowed_by_match_text[pattern] PASSED [ 85%]
+tests/integration/server/test_search_docs.py::test_normal_when_narrowed_by_match_text[group] PASSED [ 86%]
+tests/integration/server/test_search_docs.py::test_normal_when_parse_result_deleted PASSED [ 88%]
+tests/integration/server/test_search_docs.py::test_normal_when_other_source_loading PASSED [ 89%]
+tests/integration/server/test_search_docs.py::test_normal_when_parse_result_save_deferred PASSED [ 91%]
+tests/integration/server/test_search_docs.py::test_normal_when_json_column_keys PASSED [ 92%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[filter] PASSED [ 94%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[order-by] PASSED [ 95%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[group-by] PASSED [ 97%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[undeclared-column] PASSED [ 98%]
+tests/integration/server/test_search_docs.py::test_error_when_json_column_key_undeclared[other-column] PASSED [100%]
+
+============================= slowest 3 durations ==============================
+23.52s call     tests/integration/server/test_search_docs.py::test_normal_when_narrowed_by_match_text[word]
+15.70s call     tests/integration/server/test_search_docs.py::test_error_when_worktree_loading
+4.35s call     tests/integration/server/test_search_docs.py::test_normal_when_many_worktrees_loaded
+======================== 68 passed in 108.47s (0:01:48) ========================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_search_page.py -v --durations=3
+メモリの待ち 20 秒・load average: 43.41, 41.15, 53.46
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 5 items
+
+tests/integration/server/test_search_page.py::test_normal PASSED         [ 20%]
+tests/integration/server/test_search_page.py::test_error_when_query_invalid PASSED [ 40%]
+tests/integration/server/test_search_page.py::test_error_when_not_found PASSED [ 60%]
+tests/integration/server/test_search_page.py::test_normal_when_revision_export_times_out PASSED [ 80%]
+tests/integration/server/test_search_page.py::test_normal_when_search_excluded PASSED [100%]
+
+============================= slowest 3 durations ==============================
+0.71s call     tests/integration/server/test_search_page.py::test_normal
+0.59s call     tests/integration/server/test_search_page.py::test_error_when_not_found
+0.58s call     tests/integration/server/test_search_page.py::test_normal_when_revision_export_times_out
+============================== 5 passed in 3.18s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_serve.py -v --durations=3
+メモリの待ち 0 秒・load average: 42.26, 40.95, 53.33
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 73 items
+
+tests/integration/server/test_serve.py::test_normal PASSED               [  1%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_path_without_slash PASSED [  2%]
+tests/integration/server/test_serve.py::test_normal_when_configs_merged PASSED [  4%]
+tests/integration/server/test_serve.py::test_normal_when_config_version_old PASSED [  5%]
+tests/integration/server/test_serve.py::test_normal_when_source_invalid PASSED [  6%]
+tests/integration/server/test_serve.py::test_normal_when_schema_from_other_source PASSED [  8%]
+tests/integration/server/test_serve.py::test_normal_when_metadata_out_of_sync PASSED [  9%]
+tests/integration/server/test_serve.py::test_normal_when_source_config_legacy PASSED [ 10%]
+tests/integration/server/test_serve.py::test_error_when_terminal_config_invalid PASSED [ 12%]
+tests/integration/server/test_serve.py::test_normal_when_logging_json_lines PASSED [ 13%]
+tests/integration/server/test_serve.py::test_normal_when_log_level_set PASSED [ 15%]
+tests/integration/server/test_serve.py::test_error_when_port_in_use PASSED [ 16%]
+tests/integration/server/test_serve.py::test_normal_when_config_read_from_default_ref PASSED [ 17%]
+tests/integration/server/test_serve.py::test_normal_when_alias_and_nav_warned PASSED [ 19%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_text_from_prompts PASSED [ 20%]
+tests/integration/server/test_serve.py::test_normal_when_source_guide_listed PASSED [ 21%]
+tests/integration/server/test_serve.py::test_normal_when_source_guide_exceeds_limit PASSED [ 23%]
+tests/integration/server/test_serve.py::test_normal_when_source_guide_changed_before_connect PASSED [ 24%]
+tests/integration/server/test_serve.py::test_error_when_prompt_invalid PASSED [ 26%]
+tests/integration/server/test_serve.py::test_error_when_timeout_combination_invalid PASSED [ 27%]
+tests/integration/server/test_serve.py::test_normal_when_requested_while_loading PASSED [ 28%]
+tests/integration/server/test_serve.py::test_normal_when_other_source_loading PASSED [ 30%]
+tests/integration/server/test_serve.py::test_normal_when_requested_source_loaded_first PASSED [ 31%]
+tests/integration/server/test_serve.py::test_normal_when_slow_source_not_blocking PASSED [ 32%]
+tests/integration/server/test_serve.py::test_error_when_source_load_failed PASSED [ 34%]
+tests/integration/server/test_serve.py::test_normal_when_ignored_config_first PASSED [ 35%]
+tests/integration/server/test_serve.py::test_normal_when_first_config_not_committed PASSED [ 36%]
+tests/integration/server/test_serve.py::test_normal_when_xdg_dirs_set PASSED [ 38%]
+tests/integration/server/test_serve.py::test_normal_when_paths_base_set PASSED [ 39%]
+tests/integration/server/test_serve.py::test_normal_when_terminal_config_has_unknown_top_level_key PASSED [ 41%]
+tests/integration/server/test_serve.py::test_normal_when_default_ref_exported_in_background PASSED [ 42%]
+tests/integration/server/test_serve.py::test_normal_when_snapshots_pruned_on_start PASSED [ 43%]
+tests/integration/server/test_serve.py::test_normal_when_background_export_times_out PASSED [ 45%]
+tests/integration/server/test_serve.py::test_normal_when_disk_storage PASSED [ 46%]
+tests/integration/server/test_serve.py::test_normal_when_git_storage_outside_work_tree PASSED [ 47%]
+tests/integration/server/test_serve.py::test_normal_when_builtin_source_added PASSED [ 49%]
+tests/integration/server/test_serve.py::test_normal_when_builtin_source_registered PASSED [ 50%]
+tests/integration/server/test_serve.py::test_normal_when_builtin_source_unavailable PASSED [ 52%]
+tests/integration/server/test_serve.py::test_normal_when_direct_commit_config_invalid PASSED [ 53%]
+tests/integration/server/test_serve.py::test_normal_when_search_exclude_invalid PASSED [ 54%]
+tests/integration/server/test_serve.py::test_normal_when_document_row_invalid PASSED [ 56%]
+tests/integration/server/test_serve.py::test_normal_when_sqlite_file_unopenable PASSED [ 57%]
+tests/integration/server/test_serve.py::test_normal_when_cache_evicted_over_memory_limit PASSED [ 58%]
+tests/integration/server/test_serve.py::test_normal_when_cache_limit_adjusted_by_rss PASSED [ 60%]
+tests/integration/server/test_serve.py::test_normal_when_single_cache_unit_exceeds_memory_limit PASSED [ 61%]
+tests/integration/server/test_serve.py::test_normal_when_stopped PASSED  [ 63%]
+tests/integration/server/test_serve.py::test_normal_when_killed PASSED   [ 64%]
+tests/integration/server/test_serve.py::test_normal_when_parse_results_reused PASSED [ 65%]
+tests/integration/server/test_serve.py::test_normal_when_parse_store_version_mismatch[format] PASSED [ 67%]
+tests/integration/server/test_serve.py::test_normal_when_parse_store_version_mismatch[unicode] PASSED [ 68%]
+tests/integration/server/test_serve.py::test_normal_when_parse_store_version_mismatch[ruamel.yaml] PASSED [ 69%]
+tests/integration/server/test_serve.py::test_normal_when_parse_store_broken[starting] PASSED [ 71%]
+tests/integration/server/test_serve.py::test_normal_when_parse_store_broken[running] PASSED [ 72%]
+tests/integration/server/test_serve.py::test_normal_when_parse_store_over_limit PASSED [ 73%]
+tests/integration/server/test_serve.py::test_normal_when_parse_store_unavailable PASSED [ 75%]
+tests/integration/server/test_serve.py::test_normal_when_schema_check_reused PASSED [ 76%]
+tests/integration/server/test_serve.py::test_normal_when_scripts_checked_without_archive PASSED [ 78%]
+tests/integration/server/test_serve.py::test_normal_when_source_recovered_after_git_timeout[top_level-omitted] PASSED [ 79%]
+tests/integration/server/test_serve.py::test_normal_when_source_recovered_after_git_timeout[top_level-git] PASSED [ 80%]
+tests/integration/server/test_serve.py::test_normal_when_source_recovered_after_git_timeout[top_level_of_default_ref-omitted] PASSED [ 82%]
+tests/integration/server/test_serve.py::test_normal_when_source_recovered_after_git_timeout[top_level_of_default_ref-git] PASSED [ 83%]
+tests/integration/server/test_serve.py::test_normal_when_source_recovered_after_git_timeout[commit-omitted] PASSED [ 84%]
+tests/integration/server/test_serve.py::test_normal_when_source_recovered_after_git_timeout[commit-git] PASSED [ 86%]
+tests/integration/server/test_serve.py::test_normal_when_source_recovered_after_git_timeout[config_content-omitted] PASSED [ 87%]
+tests/integration/server/test_serve.py::test_normal_when_source_recovered_after_git_timeout[config_content-git] PASSED [ 89%]
+tests/integration/server/test_serve.py::test_normal_when_source_recovered_after_git_timeout[script_entry-omitted] PASSED [ 90%]
+tests/integration/server/test_serve.py::test_normal_when_source_recovered_after_git_timeout[script_entry-git] PASSED [ 91%]
+tests/integration/server/test_serve.py::test_normal_when_excluded_row_recovered_after_schema_timeout PASSED [ 93%]
+tests/integration/server/test_serve.py::test_normal_when_rebuild_fails_transiently PASSED [ 94%]
+tests/integration/server/test_serve.py::test_normal_when_retry_finds_violation PASSED [ 95%]
+tests/integration/server/test_serve.py::test_normal_when_row_changed_during_retry[delete] PASSED [ 97%]
+tests/integration/server/test_serve.py::test_normal_when_row_changed_during_retry[disable] PASSED [ 98%]
+tests/integration/server/test_serve.py::test_normal_when_row_changed_during_retry[config] PASSED [100%]
+
+============================= slowest 3 durations ==============================
+5.81s call     tests/integration/server/test_serve.py::test_normal_when_xdg_dirs_set
+4.97s call     tests/integration/server/test_serve.py::test_normal_when_rebuild_fails_transiently
+3.53s call     tests/integration/server/test_serve.py::test_normal_when_parse_store_over_limit
+======================== 73 passed in 126.14s (0:02:06) ========================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_session_start.py -v --durations=3
+メモリの待ち 170 秒・load average: 41.61, 41.60, 49.92
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 4 items
+
+tests/integration/server/test_session_start.py::test_normal_when_cleared PASSED [ 25%]
+tests/integration/server/test_session_start.py::test_normal_when_not_forget_reason PASSED [ 50%]
+tests/integration/server/test_session_start.py::test_normal_when_loading PASSED [ 75%]
+tests/integration/server/test_session_start.py::test_error_when_input_invalid PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.41s call     tests/integration/server/test_session_start.py::test_normal_when_cleared
+1.11s call     tests/integration/server/test_session_start.py::test_normal_when_not_forget_reason
+0.62s call     tests/integration/server/test_session_start.py::test_error_when_input_invalid
+============================== 4 passed in 4.20s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_trace_related.py -v --durations=3
+メモリの待ち 0 秒・load average: 40.31, 41.32, 49.74
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 13 items
+
+tests/integration/server/test_trace_related.py::test_normal PASSED       [  7%]
+tests/integration/server/test_trace_related.py::test_normal_when_direction_in PASSED [ 15%]
+tests/integration/server/test_trace_related.py::test_normal_when_code_paths PASSED [ 23%]
+tests/integration/server/test_trace_related.py::test_normal_when_suggest PASSED [ 30%]
+tests/integration/server/test_trace_related.py::test_normal_when_seen PASSED [ 38%]
+tests/integration/server/test_trace_related.py::test_error_when_document_not_found PASSED [ 46%]
+tests/integration/server/test_trace_related.py::test_error_when_invalid_argument PASSED [ 53%]
+tests/integration/server/test_trace_related.py::test_error_when_source_not_readable PASSED [ 61%]
+tests/integration/server/test_trace_related.py::test_normal_when_outside_scope PASSED [ 69%]
+tests/integration/server/test_trace_related.py::test_normal_when_disk_storage PASSED [ 76%]
+tests/integration/server/test_trace_related.py::test_normal_when_nested_related PASSED [ 84%]
+tests/integration/server/test_trace_related.py::test_normal_when_worktree_metadata_changed PASSED [ 92%]
+tests/integration/server/test_trace_related.py::test_normal_when_search_excluded PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.07s call     tests/integration/server/test_trace_related.py::test_error_when_document_not_found
+0.88s call     tests/integration/server/test_trace_related.py::test_normal_when_outside_scope
+0.79s call     tests/integration/server/test_trace_related.py::test_normal
+============================= 13 passed in 11.48s ==============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_try_convert.py -v --durations=3
+メモリの待ち 0 秒・load average: 42.92, 41.88, 49.79
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 7 items
+
+tests/integration/server/test_try_convert.py::test_normal PASSED         [ 14%]
+tests/integration/server/test_try_convert.py::test_error_when_document_not_found PASSED [ 28%]
+tests/integration/server/test_try_convert.py::test_error_when_converter_not_defined PASSED [ 42%]
+tests/integration/server/test_try_convert.py::test_error_when_convert_script_fails PASSED [ 57%]
+tests/integration/server/test_try_convert.py::test_error_when_config_not_found PASSED [ 71%]
+tests/integration/server/test_try_convert.py::test_error_when_invalid_config PASSED [ 85%]
+tests/integration/server/test_try_convert.py::test_error_when_config_parse_error PASSED [100%]
+
+============================= slowest 3 durations ==============================
+0.59s call     tests/integration/server/test_try_convert.py::test_normal
+0.58s call     tests/integration/server/test_try_convert.py::test_error_when_invalid_config
+0.44s call     tests/integration/server/test_try_convert.py::test_error_when_converter_not_defined
+============================== 7 passed in 3.24s ===============================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_update.py -v --durations=3
+メモリの待ち 0 秒・load average: 41.89, 41.69, 49.68
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 12 items
+
+tests/integration/server/test_update.py::test_normal PASSED              [  8%]
+tests/integration/server/test_update.py::test_normal_when_up_to_date PASSED [ 16%]
+tests/integration/server/test_update.py::test_normal_when_running_process_stale PASSED [ 25%]
+tests/integration/server/test_update.py::test_normal_when_migration_needed PASSED [ 33%]
+tests/integration/server/test_update.py::test_error_when_pull_fails PASSED [ 41%]
+tests/integration/server/test_update.py::test_error_when_restart_in_progress PASSED [ 50%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_absent PASSED [ 58%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_reinstall_fails PASSED [ 66%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_shadowed PASSED [ 75%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_version_unsupported PASSED [ 83%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_version_unavailable PASSED [ 91%]
+tests/integration/server/test_update.py::test_error_when_terminal_config_invalid PASSED [100%]
+
+============================= slowest 3 durations ==============================
+9.91s call     tests/integration/server/test_update.py::test_normal
+8.96s call     tests/integration/server/test_update.py::test_normal_when_migration_needed
+8.13s call     tests/integration/server/test_update.py::test_error_when_restart_in_progress
+======================== 12 passed in 112.16s (0:01:52) ========================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_write_docs.py -v --durations=3
+メモリの待ち 0 秒・load average: 26.55, 36.44, 46.86
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 132 items
+
+tests/integration/server/test_write_docs.py::test_normal PASSED          [  0%]
+tests/integration/server/test_write_docs.py::test_normal_when_create PASSED [  1%]
+tests/integration/server/test_write_docs.py::test_normal_when_kind_added_in_worktree PASSED [  2%]
+tests/integration/server/test_write_docs.py::test_normal_when_schema_ref_changed_in_worktree PASSED [  3%]
+tests/integration/server/test_write_docs.py::test_normal_when_operations_combined PASSED [  3%]
+tests/integration/server/test_write_docs.py::test_normal_when_dry_run PASSED [  4%]
+tests/integration/server/test_write_docs.py::test_normal_when_not_atomic PASSED [  5%]
+tests/integration/server/test_write_docs.py::test_normal_when_non_git_source PASSED [  6%]
+tests/integration/server/test_write_docs.py::test_normal_when_non_git_source_without_dates PASSED [  6%]
+tests/integration/server/test_write_docs.py::test_error_when_validation_failed PASSED [  7%]
+tests/integration/server/test_write_docs.py::test_error_when_source_not_writable PASSED [  8%]
+tests/integration/server/test_write_docs.py::test_error_when_target_is_clone PASSED [  9%]
+tests/integration/server/test_write_docs.py::test_error_when_target_is_clone_and_config_in_worktree PASSED [  9%]
+tests/integration/server/test_write_docs.py::test_error_when_version_mismatch PASSED [ 10%]
+tests/integration/server/test_write_docs.py::test_normal_when_text_edits_ref_path PASSED [ 11%]
+tests/integration/server/test_write_docs.py::test_error_when_text_edits_ref_path_unresolved[no_x_key] PASSED [ 12%]
+tests/integration/server/test_write_docs.py::test_error_when_text_edits_ref_path_unresolved[missing] PASSED [ 12%]
+tests/integration/server/test_write_docs.py::test_error_when_text_edits_ref_path_unresolved[order] PASSED [ 13%]
+tests/integration/server/test_write_docs.py::test_error_when_text_edits_ref_path_unresolved[no_key] PASSED [ 14%]
+tests/integration/server/test_write_docs.py::test_error_when_text_edits_ref_path_unresolved[unbalanced_brackets] PASSED [ 15%]
+tests/integration/server/test_write_docs.py::test_normal_when_add_to_ref_path PASSED [ 15%]
+tests/integration/server/test_write_docs.py::test_normal_when_set_ref_path PASSED [ 16%]
+tests/integration/server/test_write_docs.py::test_normal_when_remove_from_x_key PASSED [ 17%]
+tests/integration/server/test_write_docs.py::test_error_when_unknown_kind PASSED [ 18%]
+tests/integration/server/test_write_docs.py::test_error_when_kind_excluded PASSED [ 18%]
+tests/integration/server/test_write_docs.py::test_error_when_document_not_found PASSED [ 19%]
+tests/integration/server/test_write_docs.py::test_error_when_invalid_argument PASSED [ 20%]
+tests/integration/server/test_write_docs.py::test_error_when_source_not_served PASSED [ 21%]
+tests/integration/server/test_write_docs.py::test_error_when_worktree_not_matched PASSED [ 21%]
+tests/integration/server/test_write_docs.py::test_error_when_placement_excluded PASSED [ 22%]
+tests/integration/server/test_write_docs.py::test_error_when_placement_undecided PASSED [ 23%]
+tests/integration/server/test_write_docs.py::test_normal_when_metadata_mapped PASSED [ 24%]
+tests/integration/server/test_write_docs.py::test_normal_when_tool_description PASSED [ 25%]
+tests/integration/server/test_write_docs.py::test_normal_when_tags_are_objects PASSED [ 25%]
+tests/integration/server/test_write_docs.py::test_normal_when_quotes_preserved PASSED [ 26%]
+tests/integration/server/test_write_docs.py::test_normal_when_indent_preserved PASSED [ 27%]
+tests/integration/server/test_write_docs.py::test_normal_when_mdmark_unavailable PASSED [ 28%]
+tests/integration/server/test_write_docs.py::test_error_when_mdmark_warning PASSED [ 28%]
+tests/integration/server/test_write_docs.py::test_normal_when_relative_ref_in_defs PASSED [ 29%]
+tests/integration/server/test_write_docs.py::test_normal_when_ref_has_sibling_keywords PASSED [ 30%]
+tests/integration/server/test_write_docs.py::test_error_when_ref_sibling_keyword_violated PASSED [ 31%]
+tests/integration/server/test_write_docs.py::test_normal_when_cyclic_ref_in_other_file PASSED [ 31%]
+tests/integration/server/test_write_docs.py::test_error_when_schema_ref_unresolvable PASSED [ 32%]
+tests/integration/server/test_write_docs.py::test_error_when_write_deadline_exceeded PASSED [ 33%]
+tests/integration/server/test_write_docs.py::test_error_when_validator_timed_out PASSED [ 34%]
+tests/integration/server/test_write_docs.py::test_normal_when_batch_validator PASSED [ 34%]
+tests/integration/server/test_write_docs.py::test_error_when_batch_validator_failed PASSED [ 35%]
+tests/integration/server/test_write_docs.py::test_normal_when_body_file PASSED [ 36%]
+tests/integration/server/test_write_docs.py::test_normal_when_body_file_absent PASSED [ 37%]
+tests/integration/server/test_write_docs.py::test_error_when_body_without_body_file PASSED [ 37%]
+tests/integration/server/test_write_docs.py::test_error_when_body_file_outside_source PASSED [ 38%]
+tests/integration/server/test_write_docs.py::test_error_when_body_not_accepted PASSED [ 39%]
+tests/integration/server/test_write_docs.py::test_normal_when_existing_body_file_adopted PASSED [ 40%]
+tests/integration/server/test_write_docs.py::test_error_when_existing_body_file_not_adoptable PASSED [ 40%]
+tests/integration/server/test_write_docs.py::test_normal_when_disk_storage PASSED [ 41%]
+tests/integration/server/test_write_docs.py::test_error_when_recursive_metadata_key_written PASSED [ 42%]
+tests/integration/server/test_write_docs.py::test_normal_when_rename PASSED [ 43%]
+tests/integration/server/test_write_docs.py::test_normal_when_rename_path_only PASSED [ 43%]
+tests/integration/server/test_write_docs.py::test_normal_when_rename_body_file PASSED [ 44%]
+tests/integration/server/test_write_docs.py::test_error_when_rename_id_exists PASSED [ 45%]
+tests/integration/server/test_write_docs.py::test_error_when_rename_path_invalid[outside_paths] PASSED [ 46%]
+tests/integration/server/test_write_docs.py::test_error_when_rename_path_invalid[exists] PASSED [ 46%]
+tests/integration/server/test_write_docs.py::test_normal_when_create_with_new_path PASSED [ 47%]
+tests/integration/server/test_write_docs.py::test_error_when_create_path_invalid[outside_paths] PASSED [ 48%]
+tests/integration/server/test_write_docs.py::test_error_when_create_path_invalid[excluded] PASSED [ 49%]
+tests/integration/server/test_write_docs.py::test_error_when_create_path_invalid[exists] PASSED [ 50%]
+tests/integration/server/test_write_docs.py::test_error_when_create_path_invalid[parent] PASSED [ 50%]
+tests/integration/server/test_write_docs.py::test_error_when_create_path_invalid[absolute] PASSED [ 51%]
+tests/integration/server/test_write_docs.py::test_normal_when_create_records_with_new_path PASSED [ 52%]
+tests/integration/server/test_write_docs.py::test_normal_when_not_atomic_records PASSED [ 53%]
+tests/integration/server/test_write_docs.py::test_normal_when_create_records_without_id_key[with_ids_format] PASSED [ 53%]
+tests/integration/server/test_write_docs.py::test_normal_when_create_records_without_id_key[without_ids_format] PASSED [ 54%]
+tests/integration/server/test_write_docs.py::test_error_when_create_records_id_not_allowed PASSED [ 55%]
+tests/integration/server/test_write_docs.py::test_error_when_create_records_path_invalid[outside_paths] PASSED [ 56%]
+tests/integration/server/test_write_docs.py::test_error_when_create_records_path_invalid[excluded] PASSED [ 56%]
+tests/integration/server/test_write_docs.py::test_error_when_create_records_path_invalid[absent] PASSED [ 57%]
+tests/integration/server/test_write_docs.py::test_error_when_create_records_path_invalid[parent] PASSED [ 58%]
+tests/integration/server/test_write_docs.py::test_error_when_rename_path_outside_source[parent] PASSED [ 59%]
+tests/integration/server/test_write_docs.py::test_error_when_rename_path_outside_source[parent_after_normalize] PASSED [ 59%]
+tests/integration/server/test_write_docs.py::test_error_when_rename_path_outside_source[absolute] PASSED [ 60%]
+tests/integration/server/test_write_docs.py::test_normal_when_replace_text PASSED [ 61%]
+tests/integration/server/test_write_docs.py::test_error_when_replace_text_validation_failed PASSED [ 62%]
+tests/integration/server/test_write_docs.py::test_error_when_builtin_source_written PASSED [ 62%]
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit PASSED [ 63%]
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit_keeps_other_changes PASSED [ 64%]
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit_branch_overridden PASSED [ 65%]
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit_remote_ahead PASSED [ 65%]
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit_push_rejected_once PASSED [ 66%]
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit_dry_run PASSED [ 67%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_not_configured[absent] PASSED [ 68%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_not_configured[missing-kind] PASSED [ 68%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_not_configured[disk] PASSED [ 69%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_kind_not_allowed PASSED [ 70%]
+tests/integration/server/test_write_docs.py::test_normal_when_direct_commit_metadata_only PASSED [ 71%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_body_not_allowed[set-body] PASSED [ 71%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_body_not_allowed[text-edits-body] PASSED [ 72%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_body_not_allowed[rename-new-path] PASSED [ 73%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_body_not_allowed[rename-referrer] PASSED [ 74%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_body_not_allowed[replace-text] PASSED [ 75%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_rewrites_other_kind PASSED [ 75%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_contains_secret[github-token] PASSED [ 76%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_contains_secret[email-address] PASSED [ 77%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_not_permitted[other-folder] PASSED [ 78%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_not_permitted[scope-write] PASSED [ 78%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_not_permitted[kind-glob] PASSED [ 79%]
+tests/integration/server/test_write_docs.py::test_error_when_branch_not_allowed PASSED [ 80%]
+tests/integration/server/test_write_docs.py::test_error_when_commit_worktree_not_found PASSED [ 81%]
+tests/integration/server/test_write_docs.py::test_error_when_unpushed_commits PASSED [ 81%]
+tests/integration/server/test_write_docs.py::test_error_when_uncommitted_changes PASSED [ 82%]
+tests/integration/server/test_write_docs.py::test_error_when_fetch_failed PASSED [ 83%]
+tests/integration/server/test_write_docs.py::test_error_when_push_rejected PASSED [ 84%]
+tests/integration/server/test_write_docs.py::test_error_when_push_failed PASSED [ 84%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_invalid_arguments[not-atomic] PASSED [ 85%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_invalid_arguments[worktree] PASSED [ 86%]
+tests/integration/server/test_write_docs.py::test_error_when_direct_commit_generator_failed PASSED [ 87%]
+tests/integration/server/test_write_docs.py::test_normal_when_operation_skipped PASSED [ 87%]
+tests/integration/server/test_write_docs.py::test_error_when_sqlite_kind_written PASSED [ 88%]
+tests/integration/server/test_write_docs.py::test_error_when_source_lock_wait_exceeds_deadline PASSED [ 89%]
+tests/integration/server/test_write_docs.py::test_error_when_source_lock_waiters_exceed_execution_slots PASSED [ 90%]
+tests/integration/server/test_write_docs.py::test_normal_when_flow_style_preserved PASSED [ 90%]
+tests/integration/server/test_write_docs.py::test_error_when_flow_mapping_entry_without_value PASSED [ 91%]
+tests/integration/server/test_write_docs.py::test_error_when_flow_mapping_split_key_remains PASSED [ 92%]
+tests/integration/server/test_write_docs.py::test_normal_when_replace_content PASSED [ 93%]
+tests/integration/server/test_write_docs.py::test_error_when_replace_content_unparseable PASSED [ 93%]
+tests/integration/server/test_write_docs.py::test_error_when_replace_content_invalid_argument PASSED [ 94%]
+tests/integration/server/test_write_docs.py::test_normal_when_worktree_not_loaded PASSED [ 95%]
+tests/integration/server/test_write_docs.py::test_normal_when_parse_result_not_registered PASSED [ 96%]
+tests/integration/server/test_write_docs.py::test_normal_when_renamed_ids_given PASSED [ 96%]
+tests/integration/server/test_write_docs.py::test_normal_when_updated_then_renamed PASSED [ 97%]
+tests/integration/server/test_write_docs.py::test_normal_when_some_renames_failed PASSED [ 98%]
+tests/integration/server/test_write_docs.py::test_error_when_reference_to_renamed_id_remains PASSED [ 99%]
+tests/integration/server/test_write_docs.py::test_normal_when_rename_with_sqlite_rows PASSED [100%]
+
+============================= slowest 3 durations ==============================
+6.61s call     tests/integration/server/test_write_docs.py::test_error_when_write_deadline_exceeded
+5.03s call     tests/integration/server/test_write_docs.py::test_error_when_source_lock_waiters_exceed_execution_slots
+4.83s call     tests/integration/server/test_write_docs.py::test_error_when_source_lock_wait_exceeds_deadline
+======================= 132 passed in 142.20s (0:02:22) ========================
+終了の状態: 0
+$ uv run pytest tests/integration/server/test_write_nav.py -v --durations=3
+メモリの待ち 0 秒・load average: 37.06, 35.98, 45.10
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 8 items
+
+tests/integration/server/test_write_nav.py::test_normal PASSED           [ 12%]
+tests/integration/server/test_write_nav.py::test_normal_when_filter_matches_nothing PASSED [ 25%]
+tests/integration/server/test_write_nav.py::test_error_when_nav_invalid PASSED [ 37%]
+tests/integration/server/test_write_nav.py::test_error_when_tab_missing PASSED [ 50%]
+tests/integration/server/test_write_nav.py::test_error_when_config_missing PASSED [ 62%]
+tests/integration/server/test_write_nav.py::test_error_when_config_unparsable PASSED [ 75%]
+tests/integration/server/test_write_nav.py::test_error_when_item_not_group PASSED [ 87%]
+tests/integration/server/test_write_nav.py::test_normal_when_group_by_folder PASSED [100%]
+
+============================= slowest 3 durations ==============================
+0.86s call     tests/integration/server/test_write_nav.py::test_normal
+0.73s call     tests/integration/server/test_write_nav.py::test_error_when_config_unparsable
+0.67s call     tests/integration/server/test_write_nav.py::test_normal_when_group_by_folder
+============================== 8 passed in 5.24s ===============================
+終了の状態: 0
+==== 全ファイル終了
+
+==== 参考: 1 回目の実行（289b5ffc。端末のスワップが枯渇し、ロードアベレージが 209 に達したため、54% の時点で中断した）
+$ uv run pytest tests/integration/plugin/test_post_tool_use.py tests/integration/plugin/test_session_start.py tests/integration/server/test_add_settings_source.py tests/integration/server/test_check_project.py tests/integration/server/test_commit_documents.py tests/integration/server/test_delete_docs.py tests/integration/server/test_delete_settings_source.py tests/integration/server/test_describe.py tests/integration/server/test_get_decision.py tests/integration/server/test_get_document.py tests/integration/server/test_get_file.py tests/integration/server/test_get_settings_sources.py tests/integration/server/test_get_source_config.py tests/integration/server/test_get_status.py tests/integration/server/test_list_changes.py tests/integration/server/test_list_decisions.py tests/integration/server/test_list_documents.py tests/integration/server/test_list_match_words.py tests/integration/server/test_list_refs.py tests/integration/server/test_list_sources.py tests/integration/server/test_migrate.py tests/integration/server/test_patch_settings_source.py tests/integration/server/test_post_write.py tests/integration/server/test_put_settings_sources.py tests/integration/server/test_reload.py tests/integration/server/test_restart.py tests/integration/server/test_search_docs.py tests/integration/server/test_search_page.py tests/integration/server/test_serve.py tests/integration/server/test_session_start.py tests/integration/server/test_trace_related.py tests/integration/server/test_try_convert.py tests/integration/server/test_update.py tests/integration/server/test_write_docs.py tests/integration/server/test_write_nav.py -v --durations=25
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 608 items
+
+tests/integration/plugin/test_post_tool_use.py::test_normal PASSED       [  0%]
+tests/integration/plugin/test_post_tool_use.py::test_normal_when_port_in_terminal_config PASSED [  0%]
+tests/integration/plugin/test_post_tool_use.py::test_normal_when_mcp_tool PASSED [  0%]
+tests/integration/plugin/test_post_tool_use.py::test_normal_when_tool_not_queried PASSED [  0%]
+tests/integration/plugin/test_post_tool_use.py::test_normal_when_query_failed PASSED [  0%]
+tests/integration/plugin/test_post_tool_use.py::test_normal_when_input_unparsable PASSED [  0%]
+tests/integration/plugin/test_session_start.py::test_normal_when_server_listening PASSED [  1%]
+tests/integration/plugin/test_session_start.py::test_normal_when_cleared PASSED [  1%]
+tests/integration/plugin/test_session_start.py::test_normal_when_server_down PASSED [  1%]
+tests/integration/plugin/test_session_start.py::test_normal_when_xdg_config_home_set PASSED [  1%]
+tests/integration/plugin/test_session_start.py::test_normal_when_port_in_terminal_config PASSED [  1%]
+tests/integration/plugin/test_session_start.py::test_normal_when_terminal_config_missing PASSED [  1%]
+tests/integration/plugin/test_session_start.py::test_normal_when_forget_failed PASSED [  2%]
+tests/integration/server/test_add_settings_source.py::test_normal PASSED [  2%]
+tests/integration/server/test_add_settings_source.py::test_error_when_same_id_exists PASSED [  2%]
+tests/integration/server/test_add_settings_source.py::test_error_when_schema_invalid PASSED [  2%]
+tests/integration/server/test_add_settings_source.py::test_error_when_version_outdated PASSED [  2%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_unknown_top_level_key_kept PASSED [  2%]
+tests/integration/server/test_add_settings_source.py::test_error_when_version_missing PASSED [  3%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_storage_given PASSED [  3%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_direct_commit_given PASSED [  3%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_other_worktree_loaded PASSED [  3%]
+tests/integration/server/test_add_settings_source.py::test_normal_when_other_source_waiting_retry PASSED [  3%]
+tests/integration/server/test_check_project.py::test_normal PASSED       [  3%]
+tests/integration/server/test_check_project.py::test_normal_when_files_excluded PASSED [  4%]
+tests/integration/server/test_check_project.py::test_normal_when_file_belongs_to_other_row PASSED [  4%]
+tests/integration/server/test_check_project.py::test_normal_when_rows_share_file PASSED [  4%]
+tests/integration/server/test_check_project.py::test_normal_when_ids_overlap PASSED [  4%]
+tests/integration/server/test_check_project.py::test_normal_when_common_key_type_mismatch PASSED [  4%]
+tests/integration/server/test_check_project.py::test_normal_when_nested_index_and_exclude_path PASSED [  4%]
+tests/integration/server/test_check_project.py::test_normal_when_related_unresolved PASSED [  5%]
+tests/integration/server/test_check_project.py::test_normal_when_records_schema_mismatch PASSED [  5%]
+tests/integration/server/test_check_project.py::test_normal_when_config_has_violations PASSED [  5%]
+tests/integration/server/test_check_project.py::test_normal_when_config_legacy PASSED [  5%]
+tests/integration/server/test_check_project.py::test_normal_when_legacy_config_name PASSED [  5%]
+tests/integration/server/test_check_project.py::test_error_when_config_not_found PASSED [  5%]
+tests/integration/server/test_check_project.py::test_error_when_config_unparsable PASSED [  6%]
+tests/integration/server/test_check_project.py::test_normal_when_alias_and_nav_checked PASSED [  6%]
+tests/integration/server/test_check_project.py::test_normal_when_schema_from_other_source PASSED [  6%]
+tests/integration/server/test_check_project.py::test_normal_when_schema_ref_not_found PASSED [  6%]
+tests/integration/server/test_check_project.py::test_normal_when_paths_base_or_paths_out_of_range PASSED [  6%]
+tests/integration/server/test_check_project.py::test_normal_when_disk_storage PASSED [  6%]
+tests/integration/server/test_check_project.py::test_normal_when_local_files_excluded PASSED [  7%]
+tests/integration/server/test_check_project.py::test_normal_when_git_file_and_ignored_files PASSED [  7%]
+tests/integration/server/test_check_project.py::test_normal_when_direct_commit_checked[type] PASSED [  7%]
+tests/integration/server/test_check_project.py::test_normal_when_direct_commit_checked[missing-kind] PASSED [  7%]
+tests/integration/server/test_check_project.py::test_normal_when_direct_commit_checked[body-type] PASSED [  7%]
+tests/integration/server/test_check_project.py::test_normal_when_direct_commit_checked[missing-object-kind] PASSED [  7%]
+tests/integration/server/test_check_project.py::test_normal_when_search_exclude_invalid PASSED [  8%]
+tests/integration/server/test_check_project.py::test_normal_when_row_violation PASSED [  8%]
+tests/integration/server/test_check_project.py::test_normal_when_sqlite_row_violations PASSED [  8%]
+tests/integration/server/test_check_project.py::test_normal_when_folder_depth_invalid PASSED [  8%]
+tests/integration/server/test_check_project.py::test_normal_when_git_times_out[top_level] PASSED [  8%]
+tests/integration/server/test_check_project.py::test_normal_when_git_times_out[main_repo] PASSED [  8%]
+tests/integration/server/test_check_project.py::test_normal_when_git_times_out[schema_ref] PASSED [  9%]
+tests/integration/server/test_check_project.py::test_normal_when_json_column_schema_violations PASSED [  9%]
+tests/integration/server/test_commit_documents.py::test_normal PASSED    [  9%]
+tests/integration/server/test_commit_documents.py::test_normal_when_dry_run PASSED [  9%]
+tests/integration/server/test_commit_documents.py::test_error_when_write_api_not_allowed PASSED [  9%]
+tests/integration/server/test_commit_documents.py::test_error_when_disallowed_kind_rewritten PASSED [  9%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[set-body] PASSED [ 10%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[rename-referrer] PASSED [ 10%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[delete] PASSED [ 10%]
+tests/integration/server/test_commit_documents.py::test_error_when_validation_failed PASSED [ 10%]
+tests/integration/server/test_commit_documents.py::test_error_when_version_conflict PASSED [ 10%]
+tests/integration/server/test_commit_documents.py::test_error_when_cross_origin PASSED [ 10%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_not_found PASSED [ 11%]
+tests/integration/server/test_commit_documents.py::test_error_when_sqlite_kind_included PASSED [ 11%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_kept_in_branch PASSED [ 11%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_without_script PASSED [ 11%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_script_failed PASSED [ 11%]
+tests/integration/server/test_commit_documents.py::test_normal_when_item_versions PASSED [ 11%]
+tests/integration/server/test_commit_documents.py::test_error_when_base_commit_unusable PASSED [ 12%]
+tests/integration/server/test_commit_documents.py::test_error_when_invalid_at_base_commit PASSED [ 12%]
+tests/integration/server/test_commit_documents.py::test_normal_when_source_config_written PASSED [ 12%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_not_allowed[config0-None-sources[].direct_commit.write_api_config] PASSED [ 12%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_not_allowed[config1-True-direct_commit.config] PASSED [ 12%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[[python3, scripts/list.py]-[sh, -c, id]-sourceConfig.generators] PASSED [ 12%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[  branch: develop\n-  branch: master\n-sourceConfig.direct_commit] PASSED [ 12%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[nav:\n-worktrees: [./other/*]\nnav:\n-sourceConfig.worktrees] PASSED [ 13%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_invalid PASSED [ 13%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_split PASSED [ 13%]
+tests/integration/server/test_commit_documents.py::test_normal_when_replace_content PASSED [ 13%]
+tests/integration/server/test_commit_documents.py::test_error_when_replace_content_unparseable PASSED [ 13%]
+tests/integration/server/test_commit_documents.py::test_normal_when_bulk_written PASSED [ 13%]
+tests/integration/server/test_commit_documents.py::test_error_when_bulk_validation_failed PASSED [ 14%]
+tests/integration/server/test_commit_documents.py::test_normal_when_bulk_records_created PASSED [ 14%]
+tests/integration/server/test_commit_documents.py::test_error_when_bulk_records_validation_failed PASSED [ 14%]
+tests/integration/server/test_commit_documents.py::test_error_when_too_many_operations PASSED [ 14%]
+tests/integration/server/test_commit_documents.py::test_error_when_bulk_push_rejected PASSED [ 14%]
+tests/integration/server/test_commit_documents.py::test_normal_when_create_records_without_id_key PASSED [ 14%]
+tests/integration/server/test_delete_docs.py::test_normal PASSED         [ 15%]
+tests/integration/server/test_delete_docs.py::test_normal_when_unlink PASSED [ 15%]
+tests/integration/server/test_delete_docs.py::test_normal_when_dry_run PASSED [ 15%]
+tests/integration/server/test_delete_docs.py::test_error_when_referenced PASSED [ 15%]
+tests/integration/server/test_delete_docs.py::test_error_when_version_mismatch PASSED [ 15%]
+tests/integration/server/test_delete_docs.py::test_error_when_source_not_writable PASSED [ 15%]
+tests/integration/server/test_delete_docs.py::test_error_when_target_is_clone PASSED [ 16%]
+tests/integration/server/test_delete_docs.py::test_error_when_delete_not_allowed PASSED [ 16%]
+tests/integration/server/test_delete_docs.py::test_error_when_document_not_found PASSED [ 16%]
+tests/integration/server/test_delete_docs.py::test_normal_when_unlink_quotes_preserved PASSED [ 16%]
+tests/integration/server/test_delete_docs.py::test_normal_when_body_file PASSED [ 16%]
+tests/integration/server/test_delete_docs.py::test_normal_when_body_file_absent PASSED [ 16%]
+tests/integration/server/test_delete_docs.py::test_error_when_disk_storage_delete_not_allowed PASSED [ 17%]
+tests/integration/server/test_delete_docs.py::test_normal_when_unlink_nested_related PASSED [ 17%]
+tests/integration/server/test_delete_docs.py::test_normal_when_direct_commit PASSED [ 17%]
+tests/integration/server/test_delete_docs.py::test_error_when_direct_commit_body_delete_not_allowed PASSED [ 17%]
+tests/integration/server/test_delete_docs.py::test_error_when_direct_commit_kind_not_allowed PASSED [ 17%]
+tests/integration/server/test_delete_docs.py::test_error_when_delete_validator_fails PASSED [ 17%]
+tests/integration/server/test_delete_docs.py::test_error_when_delete_validator_fails_retry PASSED [ 18%]
+tests/integration/server/test_delete_docs.py::test_error_when_sqlite_kind_deleted PASSED [ 18%]
+tests/integration/server/test_delete_docs.py::test_normal_when_parse_result_kept PASSED [ 18%]
+tests/integration/server/test_delete_docs.py::test_normal_when_unlink_with_sqlite_rows PASSED [ 18%]
+tests/integration/server/test_delete_settings_source.py::test_normal PASSED [ 18%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_version_outdated PASSED [ 18%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_row_not_found PASSED [ 19%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_version_missing PASSED [ 19%]
+tests/integration/server/test_delete_settings_source.py::test_error_when_cross_origin PASSED [ 19%]
+tests/integration/server/test_delete_settings_source.py::test_normal_when_unknown_top_level_key_kept PASSED [ 19%]
+tests/integration/server/test_delete_settings_source.py::test_normal_when_other_worktree_loaded PASSED [ 19%]
+tests/integration/server/test_delete_settings_source.py::test_normal_when_folder_added_with_other_id PASSED [ 19%]
+tests/integration/server/test_describe.py::test_normal PASSED            [ 20%]
+tests/integration/server/test_describe.py::test_normal_when_warned PASSED [ 20%]
+tests/integration/server/test_describe.py::test_normal_when_no_source_available PASSED [ 20%]
+tests/integration/server/test_describe.py::test_normal_when_rechecked_after_write PASSED [ 20%]
+tests/integration/server/test_describe.py::test_normal_when_source PASSED [ 20%]
+tests/integration/server/test_describe.py::test_normal_when_kind PASSED  [ 20%]
+tests/integration/server/test_describe.py::test_error_when_source_not_readable PASSED [ 21%]
+tests/integration/server/test_describe.py::test_error_when_source_not_served PASSED [ 21%]
+tests/integration/server/test_describe.py::test_error_when_unknown_kind PASSED [ 21%]
+tests/integration/server/test_describe.py::test_normal_when_document_row_excluded PASSED [ 21%]
+tests/integration/server/test_describe.py::test_error_when_kind_excluded PASSED [ 21%]
+tests/integration/server/test_describe.py::test_normal_when_outside_scope PASSED [ 21%]
+tests/integration/server/test_describe.py::test_normal_when_outside_scope ERROR [ 21%]
+tests/integration/server/test_describe.py::test_error_when_outside_read_disabled PASSED [ 22%]
+tests/integration/server/test_describe.py::test_normal_when_outside_list PASSED [ 22%]
+tests/integration/server/test_describe.py::test_normal_when_source_when_changed PASSED [ 22%]
+tests/integration/server/test_describe.py::test_normal_when_refs_and_worktrees PASSED [ 22%]
+tests/integration/server/test_describe.py::test_normal_when_kind_from_other_source PASSED [ 22%]
+tests/integration/server/test_describe.py::test_normal_when_disk_storage PASSED [ 22%]
+tests/integration/server/test_describe.py::test_normal_when_direct_commit_workplace PASSED [ 23%]
+tests/integration/server/test_describe.py::test_normal_when_sqlite_kind PASSED [ 23%]
+tests/integration/server/test_describe.py::test_normal_when_json_column_schema_declared PASSED [ 23%]
+tests/integration/server/test_get_decision.py::test_normal PASSED        [ 23%]
+tests/integration/server/test_get_decision.py::test_error_when_not_unique PASSED [ 23%]
+tests/integration/server/test_get_decision.py::test_error_when_id_invalid PASSED [ 23%]
+tests/integration/server/test_get_document.py::test_normal PASSED        [ 24%]
+tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [ 24%]
+tests/integration/server/test_get_document.py::test_normal_when_document_only_in_revision PASSED [ 24%]
+tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [ 24%]
+tests/integration/server/test_get_document.py::test_normal_when_id_given PASSED [ 24%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_kind PASSED [ 24%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_given_commit PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_normal_when_revision_export_times_out PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_normal_when_disk_storage PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_script_changed PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_normal_when_json_column_schema_declared PASSED [ 25%]
+tests/integration/server/test_get_file.py::test_normal PASSED            [ 25%]
+tests/integration/server/test_get_file.py::test_normal_when_ref_given PASSED [ 26%]
+tests/integration/server/test_get_file.py::test_normal_when_content_type_by_extension PASSED [ 26%]
+tests/integration/server/test_get_file.py::test_normal_when_disk_storage PASSED [ 26%]
+tests/integration/server/test_get_file.py::test_error_when_not_found PASSED [ 26%]
+tests/integration/server/test_get_file.py::test_error_when_symlink PASSED [ 26%]
+tests/integration/server/test_get_file.py::test_error_when_too_large PASSED [ 26%]
+tests/integration/server/test_get_settings_sources.py::test_normal PASSED [ 27%]
+tests/integration/server/test_get_settings_sources.py::test_normal_when_source_not_served PASSED [ 27%]
+tests/integration/server/test_get_settings_sources.py::test_normal_when_pending_reload PASSED [ 27%]
+tests/integration/server/test_get_settings_sources.py::test_normal_when_outside_read_false PASSED [ 27%]
+tests/integration/server/test_get_settings_sources.py::test_normal_when_unknown_top_level_key PASSED [ 27%]
+tests/integration/server/test_get_settings_sources.py::test_normal_when_storage_given PASSED [ 27%]
+tests/integration/server/test_get_settings_sources.py::test_normal_when_direct_commit_given PASSED [ 28%]
+tests/integration/server/test_get_source_config.py::test_normal PASSED   [ 28%]
+tests/integration/server/test_get_source_config.py::test_normal_when_schemas_requested PASSED [ 28%]
+tests/integration/server/test_get_source_config.py::test_normal_when_metadata_only_kinds PASSED [ 28%]
+tests/integration/server/test_get_source_config.py::test_error_when_source_not_found PASSED [ 28%]
+tests/integration/server/test_get_source_config.py::test_normal_when_revision_export_times_out PASSED [ 28%]
+tests/integration/server/test_get_status.py::test_normal PASSED          [ 29%]
+tests/integration/server/test_get_status.py::test_normal_when_loading PASSED [ 29%]
+tests/integration/server/test_get_status.py::test_normal_when_checking PASSED [ 29%]
+tests/integration/server/test_get_status.py::test_normal_when_reload_checking PASSED [ 29%]
+tests/integration/server/test_get_status.py::test_normal_when_exporting PASSED [ 29%]
+tests/integration/server/test_get_status.py::test_normal_when_requests_running PASSED [ 29%]
+tests/integration/server/test_get_status.py::test_normal_when_document_row_excluded PASSED [ 30%]
+tests/integration/server/test_get_status.py::test_normal_when_retry_waiting PASSED [ 30%]
+tests/integration/server/test_list_changes.py::test_normal PASSED        [ 30%]
+tests/integration/server/test_list_changes.py::test_normal_when_range_by_date_and_branch PASSED [ 30%]
+tests/integration/server/test_list_changes.py::test_normal_when_since_last_read PASSED [ 30%]
+tests/integration/server/test_list_changes.py::test_error_when_ref_not_found PASSED [ 30%]
+tests/integration/server/test_list_changes.py::test_error_when_last_read_not_found PASSED [ 31%]
+tests/integration/server/test_list_changes.py::test_error_when_invalid_argument PASSED [ 31%]
+tests/integration/server/test_list_changes.py::test_error_when_source_not_readable PASSED [ 31%]
+tests/integration/server/test_list_changes.py::test_normal_when_contains PASSED [ 31%]
+tests/integration/server/test_list_changes.py::test_normal_when_outside_scope PASSED [ 31%]
+tests/integration/server/test_list_changes.py::test_normal_when_disk_storage PASSED [ 31%]
+tests/integration/server/test_list_changes.py::test_error_when_range_given_to_disk_source PASSED [ 32%]
+tests/integration/server/test_list_changes.py::test_normal_when_search_excluded PASSED [ 32%]
+tests/integration/server/test_list_changes.py::test_normal_when_sqlite_rows_excluded PASSED [ 32%]
+tests/integration/server/test_list_decisions.py::test_normal PASSED      [ 32%]
+tests/integration/server/test_list_decisions.py::test_normal_when_no_decision_folder PASSED [ 32%]
+tests/integration/server/test_list_decisions.py::test_error_when_source_not_found PASSED [ 32%]
+tests/integration/server/test_list_documents.py::test_normal PASSED      [ 33%]
+tests/integration/server/test_list_documents.py::test_normal_when_values_requested PASSED [ 33%]
+tests/integration/server/test_list_documents.py::test_normal_when_common_keys_requested PASSED [ 33%]
+tests/integration/server/test_list_documents.py::test_normal_when_ref_given PASSED [ 33%]
+tests/integration/server/test_list_documents.py::test_error_when_not_found PASSED [ 33%]
+tests/integration/server/test_list_documents.py::test_normal_when_revision_export_times_out PASSED [ 33%]
+tests/integration/server/test_list_documents.py::test_normal_when_disk_storage PASSED [ 34%]
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 34%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [ 34%]
+tests/integration/server/test_list_documents.py::test_normal_when_same_commit_listed_twice PASSED [ 34%]
+tests/integration/server/test_list_documents.py::test_normal_when_yaml_unreadable_by_c PASSED [ 34%]
+tests/integration/server/test_list_documents.py::test_normal_when_search_excluded PASSED [ 34%]
+tests/integration/server/test_list_documents.py::test_error_when_source_loading PASSED [ 35%]
+tests/integration/server/test_list_match_words.py::test_normal PASSED    [ 35%]
+tests/integration/server/test_list_match_words.py::test_normal_when_no_alias_type PASSED [ 35%]
+tests/integration/server/test_list_match_words.py::test_error_when_source_not_readable PASSED [ 35%]
+tests/integration/server/test_list_match_words.py::test_error_when_source_not_served PASSED [ 35%]
+tests/integration/server/test_list_match_words.py::test_normal_when_sqlite_rows PASSED [ 35%]
+tests/integration/server/test_list_match_words.py::test_normal_when_search_excluded PASSED [ 36%]
+tests/integration/server/test_list_refs.py::test_normal PASSED           [ 36%]
+tests/integration/server/test_list_refs.py::test_normal_when_non_git_source PASSED [ 36%]
+tests/integration/server/test_list_refs.py::test_error_when_source_not_found PASSED [ 36%]
+tests/integration/server/test_list_refs.py::test_normal_when_disk_storage PASSED [ 36%]
+tests/integration/server/test_list_sources.py::test_normal PASSED        [ 36%]
+tests/integration/server/test_list_sources.py::test_normal_when_no_source PASSED [ 37%]
+tests/integration/server/test_list_sources.py::test_normal_when_include_loading PASSED [ 37%]
+tests/integration/server/test_migrate.py::test_normal PASSED             [ 37%]
+tests/integration/server/test_migrate.py::test_normal_when_record_only PASSED [ 37%]
+tests/integration/server/test_migrate.py::test_normal_when_source_config PASSED [ 37%]
+tests/integration/server/test_migrate.py::test_error_when_source_config_unmigratable PASSED [ 37%]
+tests/integration/server/test_migrate.py::test_error_when_config_invalid PASSED [ 37%]
+tests/integration/server/test_migrate.py::test_error_when_step_fails PASSED [ 38%]
+tests/integration/server/test_migrate.py::test_error_when_destructive_step_blocked PASSED [ 38%]
+tests/integration/server/test_migrate.py::test_error_when_config_newer PASSED [ 38%]
+tests/integration/server/test_migrate.py::test_normal_when_terminal_config_has_unknown_top_level_key PASSED [ 38%]
+tests/integration/server/test_migrate.py::test_normal_when_timeout_keys_moved PASSED [ 38%]
+tests/integration/server/test_patch_settings_source.py::test_normal PASSED [ 38%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_row_without_id PASSED [ 39%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_version_outdated PASSED [ 39%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_row_not_found PASSED [ 39%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_schema_invalid PASSED [ 39%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_cross_origin PASSED [ 39%]
+tests/integration/server/test_patch_settings_source.py::test_error_when_argument_invalid PASSED [ 39%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_unknown_top_level_key_kept PASSED [ 40%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_storage_changed PASSED [ 40%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_direct_commit_changed PASSED [ 40%]
+tests/integration/server/test_patch_settings_source.py::test_normal_when_other_worktree_loaded PASSED [ 40%]
+tests/integration/server/test_post_write.py::test_normal PASSED          [ 40%]
+tests/integration/server/test_post_write.py::test_normal_when_no_row PASSED [ 40%]
+tests/integration/server/test_post_write.py::test_normal_when_actions_mixed PASSED [ 41%]
+tests/integration/server/test_post_write.py::test_normal_when_source_has_aliases_and_rule_index PASSED [ 41%]
+tests/integration/server/test_post_write.py::test_normal_when_path_not_notified PASSED [ 41%]
+tests/integration/server/test_post_write.py::test_normal_when_loading PASSED [ 41%]
+tests/integration/server/test_post_write.py::test_error_when_input_invalid PASSED [ 41%]
+tests/integration/server/test_post_write.py::test_normal_when_docs_slots_full PASSED [ 41%]
+tests/integration/server/test_post_write.py::test_normal_when_judges_busy PASSED [ 42%]
+tests/integration/server/test_post_write.py::test_normal_when_disconnected PASSED [ 42%]
+tests/integration/server/test_post_write.py::test_normal_when_disconnected_before_received PASSED [ 42%]
+tests/integration/server/test_post_write.py::test_normal_when_judge_exited PASSED [ 42%]
+tests/integration/server/test_post_write.py::test_normal_when_judge_failed[exited] PASSED [ 42%]
+tests/integration/server/test_post_write.py::test_normal_when_judge_failed[raised] PASSED [ 42%]
+tests/integration/server/test_post_write.py::test_normal_when_same_path_in_parallel PASSED [ 43%]
+tests/integration/server/test_put_settings_sources.py::test_normal PASSED [ 43%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_disabled PASSED [ 43%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_source_deleted PASSED [ 43%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_added_source_invalid PASSED [ 43%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_cross_origin PASSED [ 43%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_schema_invalid PASSED [ 44%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unsent_keys_kept PASSED [ 44%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_sent_keys_override PASSED [ 44%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_version_matched PASSED [ 44%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_version_outdated PASSED [ 44%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unknown_top_level_key_kept PASSED [ 44%]
+tests/integration/server/test_put_settings_sources.py::test_error_when_version_missing PASSED [ 45%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unsent_storage_kept PASSED [ 45%]
+tests/integration/server/test_put_settings_sources.py::test_normal_when_unsent_direct_commit_kept PASSED [ 45%]
+tests/integration/server/test_reload.py::test_normal PASSED              [ 45%]
+tests/integration/server/test_reload.py::test_normal_when_source_becomes_invalid PASSED [ 45%]
+tests/integration/server/test_reload.py::test_error_when_terminal_config_invalid PASSED [ 45%]
+tests/integration/server/test_reload.py::test_normal_when_terminal_config_has_unknown_top_level_key PASSED [ 46%]
+tests/integration/server/test_reload.py::test_normal_when_reloaded_before_checks_finish PASSED [ 46%]
+tests/integration/server/test_reload.py::test_normal_when_reload_fails_transiently PASSED [ 46%]
+tests/integration/server/test_reload.py::test_error_when_source_loading PASSED [ 46%]
+tests/integration/server/test_restart.py::test_normal PASSED             [ 46%]
+tests/integration/server/test_restart.py::test_error_when_restart_in_progress PASSED [ 46%]
+tests/integration/server/test_restart.py::test_normal_when_docs_mcp_clogged PASSED [ 47%]
+tests/integration/server/test_search_docs.py::test_normal PASSED         [ 47%]
+tests/integration/server/test_search_docs.py::test_normal_when_full PASSED [ 47%]
+tests/integration/server/test_search_docs.py::test_normal_when_snippets PASSED [ 47%]
+tests/integration/server/test_search_docs.py::test_normal_when_count_grouped PASSED [ 47%]
+tests/integration/server/test_search_docs.py::test_normal_when_ordered_and_limited PASSED [ 47%]
+tests/integration/server/test_search_docs.py::test_normal_when_source_all PASSED [ 48%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree PASSED [ 48%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_adds_row PASSED [ 48%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_metadata_changed PASSED [ 48%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_validator_changed PASSED [ 48%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_config_invalid PASSED [ 48%]
+tests/integration/server/test_search_docs.py::test_normal_when_seen PASSED [ 49%]
+tests/integration/server/test_search_docs.py::test_normal_when_files_index PASSED [ 49%]
+tests/integration/server/test_search_docs.py::test_normal_when_body_file_absent PASSED [ 49%]
+tests/integration/server/test_search_docs.py::test_normal_when_file_unreadable PASSED [ 49%]
+tests/integration/server/test_search_docs.py::test_error_when_source_not_readable PASSED [ 49%]
+tests/integration/server/test_search_docs.py::test_error_when_source_not_served PASSED [ 49%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_not_matched PASSED [ 50%]
+tests/integration/server/test_search_docs.py::test_error_when_invalid_argument PASSED [ 50%]
+tests/integration/server/test_search_docs.py::test_error_when_ref_not_found PASSED [ 50%]
+tests/integration/server/test_search_docs.py::test_normal_when_excluded_name PASSED [ 50%]
+tests/integration/server/test_search_docs.py::test_normal_when_ordered_by_matches PASSED [ 50%]
+tests/integration/server/test_search_docs.py::test_normal_when_part_of_body PASSED [ 50%]
+tests/integration/server/test_search_docs.py::test_normal_when_metadata_mapped PASSED [ 50%]
+tests/integration/server/test_search_docs.py::test_normal_when_outside_scope PASSED [ 51%]
+tests/integration/server/test_search_docs.py::test_error_when_outside_read_disabled PASSED [ 51%]
+tests/integration/server/test_search_docs.py::test_normal_when_term PASSED [ 51%]
+tests/integration/server/test_search_docs.py::test_normal_when_tags_are_objects PASSED [ 51%]
+tests/integration/server/test_search_docs.py::test_normal_when_array_item_keys PASSED [ 51%]
+tests/integration/server/test_search_docs.py::test_normal_when_relative_ref_in_defs PASSED [ 51%]
+tests/integration/server/test_search_docs.py::test_normal_when_cyclic_ref_in_other_file PASSED [ 52%]
+tests/integration/server/test_search_docs.py::test_normal_when_ref_has_sibling_keywords PASSED [ 52%]
+tests/integration/server/test_search_docs.py::test_normal_when_other_default_ref_moved PASSED [ 52%]
+tests/integration/server/test_search_docs.py::test_normal_when_worktree_schema_ref_target_changed PASSED [ 52%]
+tests/integration/server/test_search_docs.py::test_normal_when_committed_after_loaded PASSED [ 52%]
+tests/integration/server/test_search_docs.py::test_normal_when_schema_ref_unresolvable PASSED [ 52%]
+tests/integration/server/test_search_docs.py::test_normal_when_new_worktree PASSED [ 53%]
+tests/integration/server/test_search_docs.py::test_error_when_worktree_loading PASSED [ 53%]
+tests/integration/server/test_search_docs.py::test_error_when_source_loading PASSED [ 53%]
+tests/integration/server/test_search_docs.py::test_error_when_unexpected PASSED [ 53%]
+tests/integration/server/test_search_docs.py::test_normal_when_disk_storage PASSED [ 53%]
+tests/integration/server/test_search_docs.py::test_error_when_ref_given_to_disk_source PASSED [ 53%]
+tests/integration/server/test_search_docs.py::test_normal_when_builtin_source_read PASSED [ 54%]
+tests/integration/server/test_search_docs.py::test_normal_when_direct_commit_workplace PASSED [ 54%]
+tests/integration/server/test_search_docs.py::test_normal_when_schema_composition_keys PASSED [ 54%]
+tests/integration/server/test_search_docs.py::test_normal_when_many_worktrees_loaded PASSED [ 54%]
+tests/integration/server/test_search_docs.py::test_normal_when_search_excluded PASSED [ 54%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_rows PASSED [ 54%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_file_changed PASSED [ 55%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_rows_with_ref PASSED [ 55%]
+tests/integration/server/test_search_docs.py::test_normal_when_random_order PASSED [ 55%]
+tests/integration/server/test_search_docs.py::test_normal_when_exclude_seen PASSED [ 55%]
+tests/integration/server/test_search_docs.py::test_error_when_invalid_random_order PASSED [ 55%]
+tests/integration/server/test_search_docs.py::test_normal_when_kind_excluded 
+
+==================================== ERRORS ====================================
+_____________ ERROR at teardown of test_normal_when_outside_scope ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-6570/test_normal_when_outside_scope0')
+
+    @pytest.fixture
+    def make_server(tmp_path: Path) -> Iterator[Callable[..., ServerEnv]]:
+        """端末の設定を書いてアプリを起動し、HTTP のテストのクライアントを持つ環境を作る関数を返す。
+    
+        後片付けで、作った環境の裏の処理が済むまで待ってからクライアントを閉じ、後のテストへ漏らさない。
+        """
+        stack = ExitStack()
+        created: list[ServerEnv] = []
+    
+        def _make(*specs: SourceSpec, settings_extra: str = "") -> ServerEnv:
+            state_dir = tmp_path / "state"
+            settings_path = tmp_path / "settings.yaml"
+            settings_path.write_text(
+                _settings_text(tmp_path, state_dir, list(specs), settings_extra), encoding="utf-8"
+            )
+            terminal = load_terminal_config(settings_path, settings=load_settings())
+            configure_timeouts(terminal.timeouts)
+            handlers = build_handlers(terminal, load_settings())
+            handlers.reload_sources(terminal)
+            app = build_app(handlers)
+            client = stack.enter_context(
+                TestClient(app, base_url=LOCAL_BASE_URL, raise_server_exceptions=False)
+            )
+            env = ServerEnv(
+                root=tmp_path,
+                settings_path=settings_path,
+                state_dir=state_dir,
+                handlers=handlers,
+                client=client,
+                folders={spec.id: spec.folder for spec in specs},
+                settings_extra=settings_extra,
+            )
+            created.append(env)
+            return env
+    
+        with stack:
+            yield _make
+            # 裏の再試行・検査・書き出し・書き出しの削除のスレッドを、後のテストの差し替えに触れる前に終える
+            for env in created:
+                env.stop_retries()
+>               env.wait_background()
+
+tests/integration/server/conftest.py:1024: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ServerEnv(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-6570/test_normal_when_outside_scope0'), settings_path=Posix... 'other': PosixPath('/tmp/pytest-of-shuhei2441/pytest-6570/test_normal_when_outside_scope0/other')}, settings_extra='')
+
+    def wait_background(self) -> None:
+        """裏の検査・リビジョンの書き出し・書き出しの削除が済むまで待つ（上限を超えたら AssertionError）。"""
+        deadline = time.monotonic() + BACKGROUND_WAIT_SEC
+        snapshots = self.handlers.snapshots
+        while self.handlers.checks.checking or snapshots.exporting or snapshots.pruning:
+            if time.monotonic() > deadline:
+                message = (
+                    "裏の検査・リビジョンの書き出し・書き出しの削除が上限の時間までに済まなかった"
+                )
+>               raise AssertionError(message)
+E               AssertionError: 裏の検査・リビジョンの書き出し・書き出しの削除が上限の時間までに済まなかった
+
+tests/integration/server/conftest.py:195: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:39 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-6570/test_normal_when_outside_scope0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-6570/test_normal_when_outside_scope0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:364 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-6570/test_normal_when_outside_scope0/clone/project-index.yaml がありません）
+INFO     project_index.features.access.service:service.py:81 作業範囲の外を読んだ（cwd: /tmp/pytest-of-shuhei2441/pytest-6570/test_normal_when_outside_scope0/sample・配信元: other）
+INFO     project_index.shared.runtime:runtime.py:207 要求を処理した（tool=describe source=other executor=docs slot_wait=0.002 lock_wait=0.000 elapsed=0.209 scanned=0 outcome=ok）
+INFO     httpx2:_client.py:1084 HTTP Request: POST http://127.0.0.1:8786/mcp/ "HTTP/1.1 200 OK"
+INFO     mcp.server.streamable_http:streamable_http.py:855 Terminating session: None
+INFO     project_index.features.access.service:service.py:81 作業範囲の外を読んだ（cwd: /tmp/pytest-of-shuhei2441/pytest-6570/test_normal_when_outside_scope0/sample・配信元: other）
+INFO     project_index.shared.runtime:runtime.py:207 要求を処理した（tool=describe source=other executor=docs slot_wait=0.001 lock_wait=0.000 elapsed=0.049 scanned=0 outcome=ok）
+INFO     httpx2:_client.py:1084 HTTP Request: POST http://127.0.0.1:8786/mcp/ "HTTP/1.1 200 OK"
+INFO     mcp.server.streamable_http:streamable_http.py:855 Terminating session: None
+INFO     project_index.shared.runtime:runtime.py:207 要求を処理した（tool=describe source=sample executor=docs slot_wait=0.000 lock_wait=0.000 elapsed=0.019 scanned=0 outcome=ok）
+INFO     httpx2:_client.py:1084 HTTP Request: POST http://127.0.0.1:8786/mcp/ "HTTP/1.1 200 OK"
+INFO     mcp.server.streamable_http:streamable_http.py:855 Terminating session: None
+INFO     project_index.shared.runtime:runtime.py:207 要求を処理した（tool=describe source=None executor=docs slot_wait=0.000 lock_wait=0.000 elapsed=0.030 scanned=0 outcome=ok）
+INFO     httpx2:_client.py:1084 HTTP Request: POST http://127.0.0.1:8786/mcp/ "HTTP/1.1 200 OK"
+INFO     mcp.server.streamable_http:streamable_http.py:855 Terminating session: None
+============================= slowest 25 durations =============================
+262.06s call     tests/integration/server/test_search_docs.py::test_normal_when_direct_commit_workplace
+151.62s call     tests/integration/server/test_search_docs.py::test_normal_when_many_worktrees_loaded
+74.69s call     tests/integration/server/test_search_docs.py::test_error_when_worktree_loading
+58.71s teardown tests/integration/server/test_describe.py::test_normal_when_outside_scope
+53.63s call     tests/integration/server/test_describe.py::test_normal_when_outside_scope
+36.48s call     tests/integration/server/test_search_docs.py::test_error_when_source_loading
+30.49s call     tests/integration/server/test_search_docs.py::test_error_when_ref_given_to_disk_source
+29.03s call     tests/integration/server/test_search_docs.py::test_normal_when_disk_storage
+28.82s call     tests/integration/server/test_search_docs.py::test_error_when_unexpected
+28.10s teardown tests/integration/server/test_search_docs.py::test_normal_when_new_worktree
+23.96s call     tests/integration/server/test_search_docs.py::test_normal_when_builtin_source_read
+22.11s call     tests/integration/server/test_commit_documents.py::test_error_when_bulk_push_rejected
+19.93s call     tests/integration/server/test_describe.py::test_error_when_kind_excluded
+19.50s call     tests/integration/server/test_commit_documents.py::test_normal_when_bulk_written
+19.20s teardown tests/integration/server/test_describe.py::test_error_when_kind_excluded
+18.13s call     tests/integration/server/test_commit_documents.py::test_normal_when_bulk_records_created
+13.24s call     tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading
+7.57s teardown tests/integration/server/test_search_docs.py::test_error_when_source_loading
+7.55s call     tests/integration/server/test_restart.py::test_normal_when_docs_mcp_clogged
+7.23s call     tests/integration/server/test_restart.py::test_error_when_restart_in_progress
+7.06s call     tests/integration/server/test_commit_documents.py::test_error_when_bulk_records_validation_failed
+6.29s call     tests/integration/server/test_list_documents.py::test_normal_when_background_check_running
+5.91s call     tests/integration/server/test_restart.py::test_normal
+5.57s call     tests/integration/server/test_search_docs.py::test_normal_when_schema_composition_keys
+5.56s call     tests/integration/server/test_commit_documents.py::test_error_when_bulk_validation_failed
+=========================== short test summary info ============================
+ERROR tests/integration/server/test_describe.py::test_normal_when_outside_scope
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! KeyboardInterrupt !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+/home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/lib/python3.14/site-packages/ruamel/yaml/main.py:461: KeyboardInterrupt
+(to show a full traceback on KeyboardInterrupt use --full-trace)
+================== 339 passed, 1 error in 1364.35s (0:22:44) ===================
+終了の状態: 2
+
+==== 参考: 1 回目で ERROR になったファイルの再実行 1（289b5ffc）
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 21 items
+
+tests/integration/server/test_describe.py::test_normal PASSED            [  4%]
+tests/integration/server/test_describe.py::test_normal_when_warned PASSED [  9%]
+tests/integration/server/test_describe.py::test_normal_when_no_source_available PASSED [ 14%]
+tests/integration/server/test_describe.py::test_normal_when_rechecked_after_write PASSED [ 19%]
+tests/integration/server/test_describe.py::test_normal_when_source PASSED [ 23%]
+tests/integration/server/test_describe.py::test_normal_when_kind PASSED  [ 28%]
+tests/integration/server/test_describe.py::test_error_when_source_not_readable PASSED [ 33%]
+tests/integration/server/test_describe.py::test_error_when_source_not_served PASSED [ 38%]
+tests/integration/server/test_describe.py::test_error_when_unknown_kind PASSED [ 42%]
+tests/integration/server/test_describe.py::test_normal_when_document_row_excluded PASSED [ 47%]
+tests/integration/server/test_describe.py::test_error_when_kind_excluded PASSED [ 52%]
+tests/integration/server/test_describe.py::test_normal_when_outside_scope PASSED [ 57%]
+tests/integration/server/test_describe.py::test_error_when_outside_read_disabled PASSED [ 61%]
+tests/integration/server/test_describe.py::test_normal_when_outside_list PASSED [ 66%]
+tests/integration/server/test_describe.py::test_normal_when_source_when_changed PASSED [ 71%]
+tests/integration/server/test_describe.py::test_normal_when_refs_and_worktrees PASSED [ 76%]
+tests/integration/server/test_describe.py::test_normal_when_kind_from_other_source PASSED [ 80%]
+tests/integration/server/test_describe.py::test_normal_when_disk_storage PASSED [ 85%]
+tests/integration/server/test_describe.py::test_normal_when_direct_commit_workplace PASSED [ 90%]
+tests/integration/server/test_describe.py::test_normal_when_sqlite_kind PASSED [ 95%]
+tests/integration/server/test_describe.py::test_normal_when_json_column_schema_declared PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.59s call     tests/integration/server/test_describe.py::test_normal_when_rechecked_after_write
+1.55s call     tests/integration/server/test_describe.py::test_normal_when_warned
+1.52s call     tests/integration/server/test_describe.py::test_normal_when_source_when_changed
+======================== 21 passed in 83.18s (0:01:23) =========================
+
+==== 参考: 1 回目で ERROR になったファイルの再実行 2（289b5ffc）
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 21 items
+
+tests/integration/server/test_describe.py::test_normal PASSED            [  4%]
+tests/integration/server/test_describe.py::test_normal_when_warned PASSED [  9%]
+tests/integration/server/test_describe.py::test_normal_when_no_source_available PASSED [ 14%]
+tests/integration/server/test_describe.py::test_normal_when_rechecked_after_write PASSED [ 19%]
+tests/integration/server/test_describe.py::test_normal_when_source PASSED [ 23%]
+tests/integration/server/test_describe.py::test_normal_when_kind PASSED  [ 28%]
+tests/integration/server/test_describe.py::test_error_when_source_not_readable PASSED [ 33%]
+tests/integration/server/test_describe.py::test_error_when_source_not_served PASSED [ 38%]
+tests/integration/server/test_describe.py::test_error_when_unknown_kind PASSED [ 42%]
+tests/integration/server/test_describe.py::test_normal_when_document_row_excluded PASSED [ 47%]
+tests/integration/server/test_describe.py::test_error_when_kind_excluded PASSED [ 52%]
+tests/integration/server/test_describe.py::test_normal_when_outside_scope PASSED [ 57%]
+tests/integration/server/test_describe.py::test_error_when_outside_read_disabled PASSED [ 61%]
+tests/integration/server/test_describe.py::test_normal_when_outside_list PASSED [ 66%]
+tests/integration/server/test_describe.py::test_normal_when_source_when_changed PASSED [ 71%]
+tests/integration/server/test_describe.py::test_normal_when_refs_and_worktrees PASSED [ 76%]
+tests/integration/server/test_describe.py::test_normal_when_kind_from_other_source PASSED [ 80%]
+tests/integration/server/test_describe.py::test_normal_when_disk_storage PASSED [ 85%]
+tests/integration/server/test_describe.py::test_normal_when_direct_commit_workplace PASSED [ 90%]
+tests/integration/server/test_describe.py::test_normal_when_sqlite_kind PASSED [ 95%]
+tests/integration/server/test_describe.py::test_normal_when_json_column_schema_declared PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.45s call     tests/integration/server/test_describe.py::test_normal_when_warned
+1.22s call     tests/integration/server/test_describe.py::test_normal_when_source_when_changed
+1.20s call     tests/integration/server/test_describe.py::test_error_when_outside_read_disabled
+============================= 21 passed in 21.84s ==============================
+
+==== 参考: 1 回目で ERROR になったファイルの再実行 3（289b5ffc）
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-timeout-align-with-resource-value-rule
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 21 items
+
+tests/integration/server/test_describe.py::test_normal PASSED            [  4%]
+tests/integration/server/test_describe.py::test_normal_when_warned PASSED [  9%]
+tests/integration/server/test_describe.py::test_normal_when_no_source_available PASSED [ 14%]
+tests/integration/server/test_describe.py::test_normal_when_rechecked_after_write PASSED [ 19%]
+tests/integration/server/test_describe.py::test_normal_when_source PASSED [ 23%]
+tests/integration/server/test_describe.py::test_normal_when_kind PASSED  [ 28%]
+tests/integration/server/test_describe.py::test_error_when_source_not_readable PASSED [ 33%]
+tests/integration/server/test_describe.py::test_error_when_source_not_served PASSED [ 38%]
+tests/integration/server/test_describe.py::test_error_when_unknown_kind PASSED [ 42%]
+tests/integration/server/test_describe.py::test_normal_when_document_row_excluded PASSED [ 47%]
+tests/integration/server/test_describe.py::test_error_when_kind_excluded PASSED [ 52%]
+tests/integration/server/test_describe.py::test_normal_when_outside_scope PASSED [ 57%]
+tests/integration/server/test_describe.py::test_error_when_outside_read_disabled PASSED [ 61%]
+tests/integration/server/test_describe.py::test_normal_when_outside_list PASSED [ 66%]
+tests/integration/server/test_describe.py::test_normal_when_source_when_changed PASSED [ 71%]
+tests/integration/server/test_describe.py::test_normal_when_refs_and_worktrees PASSED [ 76%]
+tests/integration/server/test_describe.py::test_normal_when_kind_from_other_source PASSED [ 80%]
+tests/integration/server/test_describe.py::test_normal_when_disk_storage PASSED [ 85%]
+tests/integration/server/test_describe.py::test_normal_when_direct_commit_workplace PASSED [ 90%]
+tests/integration/server/test_describe.py::test_normal_when_sqlite_kind PASSED [ 95%]
+tests/integration/server/test_describe.py::test_normal_when_json_column_schema_declared PASSED [100%]
+
+============================= slowest 3 durations ==============================
+1.27s call     tests/integration/server/test_describe.py::test_normal_when_source_when_changed
+1.09s call     tests/integration/server/test_describe.py::test_error_when_outside_read_disabled
+1.06s call     tests/integration/server/test_describe.py::test_normal_when_warned
+============================= 21 passed in 18.40s ==============================
