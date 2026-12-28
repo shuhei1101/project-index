@@ -84,6 +84,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-28T06:30:54.676823+00:00'
+  - page: docs/guide/文書の検索と書き込み/guide-document-search.yaml
+    change: 読み込み中のエラーと時間切れのエラーの対処を、書き込みの手順書と同じ基準で追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:35:27.242828+00:00'
 scope_out:
   - item: aituber の書き込みの API の待ち（49 秒）の変更
     reason: 別のリポジトリの設定で、aituber の点検の Issue shuhei1101/aituber#902 が対象にする。この PR は応答の上限 48 秒を維持するため、影響しない
