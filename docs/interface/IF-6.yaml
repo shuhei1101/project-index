@@ -2560,7 +2560,7 @@ flows:
         description: sample の種類の `generators[]` に、4 秒待ってから終了するスクリプトを配置する
         notes: 生成は、書き込みの期限を過ぎても文書の MCP の応答の上限まで排他を握ったまま動く
       - name: 入力
-        description: 呼び出し A はワークツリー x の文書 1 の `update` 1 件。呼び出し B は A を送信した 0.5 秒後に送信する、ワークツリー x の文書 2 の `update` 1 件
+        description: 呼び出し A はワークツリー x の文書 1 の `update` 1 件。呼び出し B は、A が文書 1 を書き込んだ後（生成のスクリプトの実行中）に送信する、ワークツリー x の文書 2 の `update` 1 件
     flow: |-
       <!-- map: {"title": "異常系（同じ配信元の排他を書き込みの期限までに握れない・WriteDeadlineExceededError）"} -->
 
@@ -2597,7 +2597,7 @@ flows:
       - name: 遅い生成のスクリプト
         description: sample の種類の `generators[]` に、4 秒待ってから終了するスクリプトを配置する。sample2 の配信元には配置しない
       - name: 入力
-        description: 呼び出し A は sample のワークツリー x の文書 1 の `update` 1 件。A を送信した 0.5 秒後に、sample のワークツリー x への `update` を文書の MCP の実行スロットの本数 + 1 件（呼び出しの群 W）、続けて sample2 への `update` 1 件（呼び出し C）と `search_docs` 1 件（呼び出し D）を並べて送信する
+        description: 呼び出し A は sample のワークツリー x の文書 1 の `update` 1 件。A が文書 1 を書き込んだ後（生成のスクリプトの実行中）に、sample のワークツリー x への `update` を文書の MCP の実行スロットの本数 + 1 件（呼び出しの群 W）、続けて sample2 への `update` 1 件（呼び出し C）と `search_docs` 1 件（呼び出し D）を並べて送信する
         notes: 実行スロットの本数は非機能要件の文書の MCP の実行スロットの本数を実行環境で求めた値
     flow: |-
       <!-- map: {"title": "異常系（同じ配信元の排他を待つ書き込みが実行スロットの本数を超える・WriteDeadlineExceededError）"} -->
