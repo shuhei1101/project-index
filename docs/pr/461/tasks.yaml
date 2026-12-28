@@ -77,7 +77,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-28T04:54:16.272952+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:12:16.544220+00:00'
   - process: ドキュメント修正
     status: todo
     note: NFR-1・CFG-1 の値は設計書が参照するため、PoC 検証の後の最初の設計の工程で確定する。TP-1 と guide-document-write は実装と合わせて修正する
