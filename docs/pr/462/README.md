@@ -1,0 +1,1 @@
+# PoC: プラグインの .mcp.json の timeout で Claude Code の待ち時間を延長できるかを検証する
