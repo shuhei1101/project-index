@@ -493,6 +493,7 @@ settings:
     description: 検査・変換・生成のスクリプト 1 回の制限時間（秒）。超えたスクリプトは止めて失敗として返却する
     reload: restart
     visibility: user
+    status: planned
   - key: timeouts.docs_mcp_write_deadline_sec
     title: 書き込みの期限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -503,6 +504,7 @@ settings:
     description: 文書の MCP の書き込み・削除で、要求を受けてからファイルを書き換え始めてよい上限（秒）
     reload: restart
     visibility: user
+    status: planned
   - key: timeouts.worktree_load_sec
     title: ワークツリーの読み込みを待つ上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -513,6 +515,7 @@ settings:
     description: 文書の MCP が、初めて指されたワークツリーの読み込みを待つ上限（秒）
     reload: restart
     visibility: user
+    status: planned
   - key: mdmark_ref
     title: mdmark の参照
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -1294,6 +1297,7 @@ settings:
     description: 処理と応答を待つ上限。時間切れのエラーと警告のログに、上限値とキーを表示する
     reload: restart
     visibility: user
+    status: planned
   - key: timeouts.docs_mcp_response_sec
     title: 文書の MCP の応答の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -1304,6 +1308,7 @@ settings:
     description: 文書の MCP が、要求を受けてから応答を返却するまでの上限（秒）。範囲の最大は、プラグインの `.mcp.json` の `timeout` の 120 秒から安全率 20% を差し引いた値
     reload: restart
     visibility: user
+    status: planned
   - key: timeouts.write_api_response_sec
     title: 書き込みの API の応答の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -1314,6 +1319,7 @@ settings:
     description: 書き込みの API が、要求を受けてから応答を返却するまでの上限（秒）。延長する場合は、呼び出し側の待ちも延長する
     reload: restart
     visibility: user
+    status: planned
   - key: timeouts.write_api_write_deadline_sec
     title: 書き込みの API の書き込みの期限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -1324,6 +1330,7 @@ settings:
     description: 書き込みの API で、要求を受けてからファイルを書き換え始めてよい上限（秒）
     reload: restart
     visibility: user
+    status: planned
   - key: timeouts.git_sec
     title: git の待ち時間の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -1334,6 +1341,7 @@ settings:
     description: git の 1 回の呼び出しを待つ上限（秒）。応答の上限を持つ要求の中では、上限までの残りの時間との短い方で止める
     reload: restart
     visibility: user
+    status: planned
   - key: timeouts.git_archive_sec
     title: リビジョンの書き出しの待ち時間の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -1344,6 +1352,7 @@ settings:
     description: リビジョンの書き出しと取り出しの `git archive` を待つ上限（秒）。応答の上限を持つ要求の中では、上限までの残りの時間との短い方で止める
     reload: restart
     visibility: user
+    status: planned
   - key: timeouts.update_command_sec
     title: 更新のコマンドの待ち時間の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -1354,6 +1363,7 @@ settings:
     description: 管理の MCP の `update` が実行する `git pull`・`uv sync`・`migrate --plan`・`npm install` のそれぞれを待つ上限（秒）。範囲の最大は、プラグインの `.mcp.json` の管理の MCP の `timeout` に収まる値
     reload: restart
     visibility: user
+    status: planned
   - key: timeouts.update_check_sec
     title: 更新の確認のコマンドの待ち時間の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -1364,6 +1374,7 @@ settings:
     description: 管理の MCP の `update` が実行する `npm prefix -g`・`mdmark --version` のそれぞれを待つ上限（秒）
     reload: restart
     visibility: user
+    status: planned
   - key: timeouts.process_stop_sec
     title: 子プロセスの終了の待ち時間の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -1374,6 +1385,7 @@ settings:
     description: 終了を要求した子プロセスを、強制終了するまでに待つ上限（秒）
     reload: restart
     visibility: user
+    status: planned
   - key: timeouts.parse_store_load_sec
     title: 解析結果の登録を待つ上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -1384,6 +1396,7 @@ settings:
     description: 要求の処理が、解析結果の保存先のロックを待つ時間の合計の上限（秒）。超えたら登録を省いて応答する
     reload: restart
     visibility: user
+    status: planned
   - key: timeouts.parse_store_upkeep_sec
     title: 解析結果の保存先の手入れの待ち時間の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -1394,6 +1407,7 @@ settings:
     description: 裏の保存・更新・削除が、1 回のトランザクションで保存先のロックを待つ上限（秒）
     reload: restart
     visibility: user
+    status: planned
   - key: timeouts.hook_connect_sec
     title: フックの接続の待ち時間の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -1404,6 +1418,7 @@ settings:
     description: プラグインのフックが、索引のサーバーのポートへの接続を待つ上限（秒）。範囲の最大は、`hooks.json` の `timeout` に収まる値
     reload: immediate
     visibility: user
+    status: planned
   - key: timeouts.hook_request_sec
     title: フックの応答の待ち時間の上限
     file: ${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml
@@ -1414,3 +1429,4 @@ settings:
     description: プラグインのフックが、索引のサーバーの応答を待つ上限（秒）。範囲の最大は、`hooks.json` の `timeout` に収まる値
     reload: immediate
     visibility: user
+    status: planned
