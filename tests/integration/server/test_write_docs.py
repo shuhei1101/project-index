@@ -2330,7 +2330,10 @@ def test_error_when_write_deadline_exceeded(
     )
     # 検証
     assert result.is_error is True
-    assert result.text.startswith("WriteDeadlineExceededError: 書き込みの期限（2 秒）を超えたため")
+    assert result.text.startswith(
+        "WriteDeadlineExceededError: 書き込みの期限"
+        "（2 秒・設定のキー timeouts.docs_mcp_write_deadline_sec）を超えたため"
+    )
     assert "ファイルを書き換えずに止めました" in result.text
     assert elapsed < 3
     assert target.read_text(encoding="utf-8") == before_text
@@ -2362,7 +2365,7 @@ def test_error_when_validator_timed_out(
     assert result.text.startswith("ValidationFailedError:")
     assert not result.text.startswith("Error executing tool")
     assert (
-        "slow: 検査を実行できませんでした（制限時間（1 秒）を超えたため、スクリプトを止めました。）"
+        "slow: 検査を実行できませんでした（制限時間（1 秒・設定のキー timeouts.script_sec）を超えたため、スクリプトを止めました。）"
         in result.text
     )
     assert target.read_text(encoding="utf-8") == before_text

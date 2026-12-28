@@ -290,10 +290,10 @@ def test_document_checker_check_when_deadline_capped(
     """期限までの残りの時間でスクリプトを止める（異常系）。"""
     # 準備
     clock = _Clock(0)
-    received: list[float] = []
+    received: list[object] = []
 
     def stopping(run: Sequence[str], **kwargs: object) -> ScriptResult:
-        received.append(cast("float", kwargs["timeout_sec"]))
+        received.append((kwargs["timeout_sec"], kwargs["limit_key"]))
         clock.now = 3
         raise ScriptTimeoutError(
             list(run), "制限時間（2 秒）を超えたため、スクリプトを止めました。"
@@ -310,7 +310,7 @@ def test_document_checker_check_when_deadline_capped(
     # 実行・検証
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
         checker.check(target, make_document(), on="write", deadline=deadline)
-    assert received == [2]
+    assert received == [(2, "timeouts.docs_mcp_write_deadline_sec")]
 
 
 def test_document_checker_check_when_deadline_passed(
