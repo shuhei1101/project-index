@@ -1,7 +1,5 @@
 """`/clear`・圧縮の後の、返却済みの記録の削除。"""
 
-from __future__ import annotations
-
 import logging
 from typing import TYPE_CHECKING
 

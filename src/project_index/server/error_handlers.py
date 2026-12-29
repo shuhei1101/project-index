@@ -1,7 +1,5 @@
 """例外から RFC 9457 の problem+json への変換。"""
 
-from __future__ import annotations
-
 import dataclasses
 import functools
 import importlib

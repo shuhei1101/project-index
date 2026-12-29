@@ -1,7 +1,5 @@
 """動いているプロセスが起動した時点の project-index のバージョンと、クローンの HEAD の読み取り。"""
 
-from __future__ import annotations
-
 import logging
 import subprocess
 from importlib.metadata import version

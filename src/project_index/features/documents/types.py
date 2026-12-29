@@ -1,7 +1,5 @@
 """文書と読み込みの結果の型。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal

@@ -1,7 +1,5 @@
 """子プロセスの制限時間つきの実行と、実行できるかの確認。"""
 
-from __future__ import annotations
-
 import contextlib
 import logging
 import os

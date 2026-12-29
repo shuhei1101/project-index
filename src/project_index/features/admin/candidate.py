@@ -1,7 +1,5 @@
 """配信元の設定のファイルの検索と、端末の設定によらない配信元の組み立て。"""
 
-from __future__ import annotations
-
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING

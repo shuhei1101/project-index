@@ -1,7 +1,5 @@
 """`project-index serve` のログの出力先（標準エラーと、回転するログのファイル）の設定。"""
 
-from __future__ import annotations
-
 import logging
 import sys
 from logging.handlers import RotatingFileHandler

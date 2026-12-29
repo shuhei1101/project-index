@@ -1,7 +1,5 @@
 """`documents[].schema` でほかの配信元のリビジョンのスキーマを指す参照と、その読み取り。"""
 
-from __future__ import annotations
-
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass

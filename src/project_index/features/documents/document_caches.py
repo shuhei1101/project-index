@@ -1,7 +1,5 @@
 """文書のストアのキャッシュを 1 つにまとめ、台帳と上限につなぐ。"""
 
-from __future__ import annotations
-
 import sys
 from typing import TYPE_CHECKING, assert_never
 

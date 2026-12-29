@@ -1,7 +1,5 @@
 """`project-index prompt-doc` の処理（標準入力を変換して標準出力に出し、失敗を終了コードにする）。"""
 
-from __future__ import annotations
-
 import sys
 from typing import TYPE_CHECKING
 

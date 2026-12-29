@@ -1,7 +1,5 @@
 """git の時間切れなどの一時的な失敗の違反と、理由の文面の組み立て。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 

@@ -1,7 +1,5 @@
 """作業ツリーのファイルか commit の blob の、内容の SHA と内容の取得。"""
 
-from __future__ import annotations
-
 import time
 from typing import TYPE_CHECKING, Protocol
 

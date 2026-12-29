@@ -3,8 +3,6 @@
 サーバーが起動のときに読むプロンプトの違反の型も持つ。
 """
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal

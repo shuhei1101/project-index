@@ -1,7 +1,5 @@
 """新しい文書の配置先。"""
 
-from __future__ import annotations
-
 import posixpath
 import re
 from typing import TYPE_CHECKING

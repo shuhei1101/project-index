@@ -1,7 +1,5 @@
 """書き込みの API が衝突したときの、編集を始めたときのコミットの確認・ブランチへのコミット・スクリプトの実行。"""
 
-from __future__ import annotations
-
 import logging
 import shutil
 import tempfile

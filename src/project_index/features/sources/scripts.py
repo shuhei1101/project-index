@@ -1,7 +1,5 @@
 """配信元のスクリプトをリビジョンから取り出して動かす処理と、スクリプトのフォルダの状態のハッシュ。"""
 
-from __future__ import annotations
-
 import logging
 import os
 from contextlib import ExitStack, contextmanager

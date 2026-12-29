@@ -1,7 +1,5 @@
 """検索の続きの位置。"""
 
-from __future__ import annotations
-
 import base64
 import binascii
 import json

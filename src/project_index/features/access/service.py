@@ -1,7 +1,5 @@
 """作業場所からの権限の判定と、読み書きする場所の解決。"""
 
-from __future__ import annotations
-
 import logging
 from typing import TYPE_CHECKING
 

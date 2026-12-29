@@ -42,6 +42,11 @@ target-version = "py314"
 # 配布元からコピーした反映作業のスクリプトは修正しない
 extend-exclude = ["docs/pr/80/反映作業", "docs/pr/96/反映作業", "docs/pr/106/しきい値の測定", "docs/pr/113/しきい値の測定"]
 
+[tool.ruff.per-file-target-version]
+# 端末の `python3` で起動するため、Python 3.12 でも読み込める注釈と構文にする
+"plugins/project-index/hooks/*.py" = "py312"
+"scripts/restart_check.py" = "py312"
+
 [tool.ruff.lint]
 # PLC2701・PLW1514 は preview の規則のため、preview のうち select に書いた規則だけを有効にする
 preview = true

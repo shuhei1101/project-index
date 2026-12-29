@@ -1,7 +1,5 @@
 """配信元の `decisions.folders` からの、設計書の `decisions` の検討事項の文書の検索。"""
 
-from __future__ import annotations
-
 import re
 from collections import Counter
 from typing import TYPE_CHECKING

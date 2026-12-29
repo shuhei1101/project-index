@@ -1,7 +1,5 @@
 """配信元ごとの検査の結果。"""
 
-from __future__ import annotations
-
 import logging
 import threading
 from collections import deque

@@ -1,7 +1,5 @@
 """変更の結果の Markdown。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.search.render import EXCLUDED_COLUMN, EXCLUDED_MARK, OUTSIDE_SCOPE_LINE

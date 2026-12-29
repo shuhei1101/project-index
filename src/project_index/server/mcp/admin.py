@@ -1,7 +1,5 @@
 """管理の MCP の組み立て。"""
 
-from __future__ import annotations
-
 import inspect
 import logging
 from collections.abc import Callable

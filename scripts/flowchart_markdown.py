@@ -5,8 +5,6 @@ Usage:
 uv run --frozen python scripts/flowchart_markdown.py < docs/flowchart/flowchart-document-edit.yaml
 """
 
-from __future__ import annotations
-
 import argparse
 import io
 import sys

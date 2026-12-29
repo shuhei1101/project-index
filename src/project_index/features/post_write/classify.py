@@ -1,7 +1,5 @@
 """書き込んだ 1 つのパスの、管理用の YAML の範囲と行の有無の判定（親のフォルダのみから決める）。"""
 
-from __future__ import annotations
-
 import os
 import posixpath
 from pathlib import Path

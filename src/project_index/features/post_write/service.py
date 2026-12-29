@@ -1,7 +1,5 @@
 """書き込んだパスごとの判定の依頼の作成と、判定の結果からの通知と文面の作成。"""
 
-from __future__ import annotations
-
 import logging
 from pathlib import Path
 from typing import TYPE_CHECKING

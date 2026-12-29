@@ -1,7 +1,5 @@
 """文書の MCP のツールの表（名前・注釈・要求のモデル・サービスの呼び出し・描画）。"""
 
-from __future__ import annotations
-
 import inspect
 import logging
 import time

@@ -1,7 +1,5 @@
 """アウトラインと次の段階へ進む理由の型。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Literal

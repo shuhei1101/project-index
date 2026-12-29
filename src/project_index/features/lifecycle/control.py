@@ -1,7 +1,5 @@
 """再起動の要求を受けて uvicorn を止める制御。"""
 
-from __future__ import annotations
-
 import logging
 import os
 import threading

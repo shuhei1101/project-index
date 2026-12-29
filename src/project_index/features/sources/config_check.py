@@ -1,7 +1,5 @@
 """配信元の設定の検査。"""
 
-from __future__ import annotations
-
 import contextlib
 import json
 import re

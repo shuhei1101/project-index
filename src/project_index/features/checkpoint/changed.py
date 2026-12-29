@@ -1,7 +1,5 @@
 """確認の時点の読み取りと、中身が変わったファイルの一覧。"""
 
-from __future__ import annotations
-
 import hashlib
 import logging
 from datetime import UTC, datetime

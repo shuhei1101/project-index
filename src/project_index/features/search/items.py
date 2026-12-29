@@ -1,7 +1,5 @@
 """検索の結果の要素の組み立てと、文字数の上限に合わせたページの切り出し。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal, assert_never
 

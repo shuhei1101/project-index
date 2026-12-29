@@ -1,7 +1,5 @@
 """リビジョンの解決・一覧・変わったファイル・ファイルの日時。"""
 
-from __future__ import annotations
-
 import functools
 import io
 import logging

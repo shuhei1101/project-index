@@ -1,7 +1,5 @@
 """読み取り API・端末の設定の API・書き込みの API の OpenAPI の作成。"""
 
-from __future__ import annotations
-
 import json
 from typing import TYPE_CHECKING, TypeAliasType, cast, get_args
 

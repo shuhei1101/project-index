@@ -1,7 +1,5 @@
 """本文のファイルの確認と、作る・書き換える本文のファイルの決定。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.field_paths import get_field

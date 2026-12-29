@@ -1,7 +1,5 @@
 """項目のパスの解釈と、項目の値の取得。"""
 
-from __future__ import annotations
-
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING

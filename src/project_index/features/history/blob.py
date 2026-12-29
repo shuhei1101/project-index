@@ -1,7 +1,5 @@
 """commit のファイルの blob の内容の、書き出さない読み取り。"""
 
-from __future__ import annotations
-
 import contextlib
 import logging
 import os

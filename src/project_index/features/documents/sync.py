@@ -1,7 +1,5 @@
 """配信元のメタデータのずれの確認。"""
 
-from __future__ import annotations
-
 import posixpath
 from typing import TYPE_CHECKING
 

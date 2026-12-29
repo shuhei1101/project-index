@@ -1,7 +1,5 @@
 """エイリアスのキーの検証と、照合する語の一覧。"""
 
-from __future__ import annotations
-
 import functools
 from importlib import resources
 from typing import TYPE_CHECKING, cast

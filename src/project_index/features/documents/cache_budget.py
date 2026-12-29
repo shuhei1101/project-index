@@ -1,7 +1,5 @@
 """文書のキャッシュのメモリの上限の判定・破棄・補正。"""
 
-from __future__ import annotations
-
 import logging
 import threading
 import time

@@ -1,7 +1,5 @@
 """複数の文書の検査のスクリプトと mdmark の点検を、並べて起動する。"""
 
-from __future__ import annotations
-
 from functools import partial
 from typing import TYPE_CHECKING
 

@@ -1,7 +1,5 @@
 """検索の結果の並べ替えと集計。"""
 
-from __future__ import annotations
-
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 

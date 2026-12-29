@@ -1,13 +1,9 @@
 """フックが接続先のポートと端末の設定のパスを決める規則と既定値（サーバーの端末の設定と同じ規則）。"""
 
-from __future__ import annotations
-
 import os
+from collections.abc import Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping
+from typing import Literal
 
 PORT_ENV = "PROJECT_INDEX_PORT"
 CONFIG_ENV = "PROJECT_INDEX_CONFIG"

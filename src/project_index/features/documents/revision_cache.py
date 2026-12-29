@@ -1,7 +1,5 @@
 """リビジョンのファイルごとの読み込みの結果と、commit のファイルの一覧のキャッシュ。"""
 
-from __future__ import annotations
-
 import dataclasses
 import posixpath
 import threading

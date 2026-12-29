@@ -7,8 +7,6 @@ uv run python scripts/restart_check.py record /tmp/before.json
 python3 scripts/restart_check.py verify /tmp/before.json --commit {再起動の後の commit}
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import os
@@ -17,12 +15,12 @@ import sys
 import time
 import traceback
 import urllib.request
+from collections.abc import Mapping
 from http.client import HTTPException
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     from http.client import HTTPResponse
 
 # 確認する索引のサーバーの管理の MCP

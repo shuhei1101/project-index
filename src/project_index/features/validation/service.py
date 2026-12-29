@@ -1,7 +1,5 @@
 """文書の検査をまとめて通す。"""
 
-from __future__ import annotations
-
 import logging
 import threading
 from collections import OrderedDict

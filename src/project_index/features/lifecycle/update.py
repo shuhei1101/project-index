@@ -1,7 +1,5 @@
 """クローンの更新と、移し替えの要否の確かめ。"""
 
-from __future__ import annotations
-
 import logging
 import shutil
 import tomllib

@@ -1,7 +1,5 @@
 """文書のキャッシュが保持している文書の共有・大きさの見積もり・使用した順の台帳。"""
 
-from __future__ import annotations
-
 import sys
 import threading
 from collections import OrderedDict

@@ -1,7 +1,5 @@
 """管理の MCP の `write_nav` の中身。"""
 
-from __future__ import annotations
-
 import json
 import tempfile
 from collections.abc import Mapping

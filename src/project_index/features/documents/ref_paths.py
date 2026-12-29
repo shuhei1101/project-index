@@ -1,7 +1,5 @@
 """参照の型の項目のパスの解決と、配列の x-key の取得。"""
 
-from __future__ import annotations
-
 import re
 from typing import TYPE_CHECKING
 

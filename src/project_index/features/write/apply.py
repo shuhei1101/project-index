@@ -1,7 +1,5 @@
 """項目の操作を当てる。"""
 
-from __future__ import annotations
-
 import copy
 from typing import TYPE_CHECKING, cast
 

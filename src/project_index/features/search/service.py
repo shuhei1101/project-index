@@ -1,7 +1,5 @@
 """`search_docs` の処理。"""
 
-from __future__ import annotations
-
 import dataclasses
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING

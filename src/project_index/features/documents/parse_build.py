@@ -1,7 +1,5 @@
 """ファイルの内容からの解析結果の作成と、解析結果からの文書の組み立て。"""
 
-from __future__ import annotations
-
 import dataclasses
 import itertools
 import posixpath

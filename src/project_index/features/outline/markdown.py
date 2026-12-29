@@ -1,7 +1,5 @@
 """Markdown のアウトラインの取り出し。"""
 
-from __future__ import annotations
-
 import re
 
 from project_index.features.outline.types import ExistingDescription, MarkdownOutline

@@ -1,7 +1,5 @@
 """検索する配信元の文書の読み込み。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.aliases import collect_aliases, term_ids

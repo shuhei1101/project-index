@@ -1,7 +1,5 @@
 """再起動と更新の結果の型と定数。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 
 # 処理中の要求を待つ上限を、最も長い要求の上限の何倍にするか

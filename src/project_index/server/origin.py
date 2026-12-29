@@ -1,7 +1,5 @@
 """端末の設定の API への、ブラウザからの別のオリジンの書き込みの確認。"""
 
-from __future__ import annotations
-
 from fastapi import Request
 
 from project_index.shared.errors import CrossOriginError

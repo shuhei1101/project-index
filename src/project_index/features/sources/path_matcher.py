@@ -1,7 +1,5 @@
 """文書の行の `paths`・`exclude` と、ファイルのパスの照合。"""
 
-from __future__ import annotations
-
 import functools
 import glob
 import re

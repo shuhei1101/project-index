@@ -1,7 +1,5 @@
 """解析結果の保存先の、間隔ごとの保存・最終使用日時の更新・容量の確認。"""
 
-from __future__ import annotations
-
 import logging
 import threading
 import time

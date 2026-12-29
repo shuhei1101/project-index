@@ -1,7 +1,5 @@
 """`converters[]` の実行と結果のキャッシュ。"""
 
-from __future__ import annotations
-
 import hashlib
 import logging
 from typing import TYPE_CHECKING

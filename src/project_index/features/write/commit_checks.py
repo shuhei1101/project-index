@@ -1,7 +1,5 @@
 """直コミットで書き換わる文書の本文・秘密の確認と、書いたファイルの集計。"""
 
-from __future__ import annotations
-
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING

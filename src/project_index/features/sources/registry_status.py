@@ -1,7 +1,5 @@
 """配信元の一覧の行の差し替えと、ID の重なる行の除外、一時的な失敗のときの前の設定での配信の維持。"""
 
-from __future__ import annotations
-
 import dataclasses
 from dataclasses import dataclass
 

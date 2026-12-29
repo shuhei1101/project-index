@@ -1,7 +1,5 @@
 """配信元の設定と配信中の配信元の型。"""
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath

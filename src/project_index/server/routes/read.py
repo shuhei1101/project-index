@@ -1,7 +1,5 @@
 """読み取り API のルート（`/sources` の下）。"""
 
-from __future__ import annotations
-
 from datetime import UTC, datetime
 from functools import partial
 from typing import TYPE_CHECKING, Annotated

@@ -1,7 +1,5 @@
 """`describe` の処理。"""
 
-from __future__ import annotations
-
 from io import StringIO
 from typing import TYPE_CHECKING
 

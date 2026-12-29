@@ -1,7 +1,5 @@
 """サーバーが起動のときに読むプロンプトの YAML の検査と描画（画面用のマーカーは付けない）。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast

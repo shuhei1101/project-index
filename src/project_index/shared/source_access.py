@@ -1,7 +1,5 @@
 """作業場所から使える配信元と権限の型。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass, field
 from typing import Literal
 

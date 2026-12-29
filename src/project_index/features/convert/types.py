@@ -1,7 +1,5 @@
 """変換の結果と変換の失敗の型。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from typing import Literal
 

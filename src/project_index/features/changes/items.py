@@ -1,7 +1,5 @@
 """変更の一覧の要素の組み立て。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Literal

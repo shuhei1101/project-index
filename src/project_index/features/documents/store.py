@@ -1,7 +1,5 @@
 """文書のキャッシュと ID の引き当て。"""
 
-from __future__ import annotations
-
 import functools
 import logging
 import sys

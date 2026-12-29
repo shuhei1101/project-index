@@ -1,7 +1,5 @@
 """一時的に読み込みに失敗した配信元の行を、間隔を空けて裏で再試行する待ち行列。"""
 
-from __future__ import annotations
-
 import logging
 import random
 import threading

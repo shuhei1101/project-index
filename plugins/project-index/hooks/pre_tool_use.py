@@ -5,8 +5,6 @@ Usage:
 python3 pre_tool_use.py
 """
 
-from __future__ import annotations
-
 import json
 import sys
 from typing import cast

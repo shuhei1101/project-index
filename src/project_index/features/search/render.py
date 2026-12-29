@@ -1,7 +1,5 @@
 """検索の結果の Markdown。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.search.types import RELATED_FIELD

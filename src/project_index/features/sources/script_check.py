@@ -1,7 +1,5 @@
 """配信元の設定の scripts のフォルダの検査。"""
 
-from __future__ import annotations
-
 import posixpath
 import tempfile
 from pathlib import Path, PurePosixPath

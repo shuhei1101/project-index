@@ -1,7 +1,5 @@
 """直コミットのブランチとワークツリーの解決と、コミットする前の作業ツリーの確認。"""
 
-from __future__ import annotations
-
 import fnmatch
 import hashlib
 from dataclasses import dataclass

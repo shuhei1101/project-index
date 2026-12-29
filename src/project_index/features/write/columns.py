@@ -1,7 +1,5 @@
 """書き込みの操作のキーの、種類の列名への変換。"""
 
-from __future__ import annotations
-
 import copy
 import re
 from typing import TYPE_CHECKING

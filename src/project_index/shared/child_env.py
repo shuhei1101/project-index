@@ -1,7 +1,5 @@
 """git と配信元のスクリプトの子プロセスへ引き継ぐ環境変数の組み立て。"""
 
-from __future__ import annotations
-
 import os
 from typing import TYPE_CHECKING
 

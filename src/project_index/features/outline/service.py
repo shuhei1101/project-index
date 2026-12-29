@@ -1,7 +1,5 @@
 """アウトラインの対象の選択・読み取り・次の段階へ進む判定・1 行の JSON。"""
 
-from __future__ import annotations
-
 import dataclasses
 import json
 from enum import Enum

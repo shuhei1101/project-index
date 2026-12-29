@@ -1,7 +1,5 @@
 """JSON Schema の違反を、項目のパスつきの `Violation` にする。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Protocol, cast
 
 from jsonschema import Draft202012Validator

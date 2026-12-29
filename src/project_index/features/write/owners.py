@@ -1,7 +1,5 @@
 """書き込むファイルを、文書でない配信元のファイル（設定・スクリプト・スキーマ）が持つかの判定。"""
 
-from __future__ import annotations
-
 import posixpath
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING

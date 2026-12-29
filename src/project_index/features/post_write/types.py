@@ -1,7 +1,5 @@
 """`POST /_admin/post-write` の本文・応答・判定の依頼の型と、通知の文面のプロンプトの ID・ルールの索引のファイル名。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal

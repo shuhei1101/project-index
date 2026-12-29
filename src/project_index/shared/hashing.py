@@ -1,7 +1,5 @@
 """内容のハッシュ（文書のバージョンと、解析結果の鍵）。"""
 
-from __future__ import annotations
-
 import hashlib
 import json
 from datetime import date

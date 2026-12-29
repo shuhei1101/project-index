@@ -1,7 +1,5 @@
 """保存した照合用の文字列での、条件に該当しうる文書の候補の絞り込み。"""
 
-from __future__ import annotations
-
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 

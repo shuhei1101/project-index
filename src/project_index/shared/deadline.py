@@ -1,7 +1,5 @@
 """1 回のツールの呼び出しの期限と、要求ごとの待ちの上限。"""
 
-from __future__ import annotations
-
 import contextlib
 import logging
 import time

@@ -1,7 +1,5 @@
 """要求の応答中に、裏の検査と書き出しが使用する時間を抑える関所。"""
 
-from __future__ import annotations
-
 import contextlib
 import threading
 import time

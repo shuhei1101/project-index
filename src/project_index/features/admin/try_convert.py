@@ -1,7 +1,5 @@
 """管理の MCP の try_convert の中身。"""
 
-from __future__ import annotations
-
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING

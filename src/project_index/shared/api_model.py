@@ -1,7 +1,5 @@
 """読み取り API と端末の設定の API の DTO の基底。"""
 
-from __future__ import annotations
-
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 

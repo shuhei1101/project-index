@@ -1,7 +1,5 @@
 """`project-index serve` の処理と部品の配線。"""
 
-from __future__ import annotations
-
 import errno
 import logging
 import math

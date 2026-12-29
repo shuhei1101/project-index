@@ -1,7 +1,5 @@
 """読み取り API の検索。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.pages import page_path

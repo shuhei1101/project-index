@@ -1,7 +1,5 @@
 """会話キーごとの、書き込みの後の通知をしたパスの記録。"""
 
-from __future__ import annotations
-
 import threading
 from typing import TYPE_CHECKING
 

@@ -1,7 +1,5 @@
 """本文が指すファイルと取り出し方の型。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from enum import StrEnum
 

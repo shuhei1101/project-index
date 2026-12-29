@@ -1,7 +1,5 @@
 """`POST /_admin/post-write` のルート。"""
 
-from __future__ import annotations
-
 import asyncio
 from typing import Annotated
 

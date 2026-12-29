@@ -1,7 +1,5 @@
 """作業場所からの権限と読み書きの場所の型。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from pathlib import Path
 

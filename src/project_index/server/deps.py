@@ -1,7 +1,5 @@
 """配線済みの関数の型と、ルートがそれを受け取る依存の注入。"""
 
-from __future__ import annotations
-
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass

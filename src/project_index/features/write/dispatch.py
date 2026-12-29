@@ -1,7 +1,5 @@
 """操作の並びの適用と、書き込みの後の生成・期限・読み取り専用の種類の確認。"""
 
-from __future__ import annotations
-
 import logging
 from dataclasses import dataclass, field
 from functools import partial

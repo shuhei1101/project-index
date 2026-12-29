@@ -1,7 +1,5 @@
 """書き込みの API の操作と設定ファイルの書き込みの適用と確認。"""
 
-from __future__ import annotations
-
 import dataclasses
 from dataclasses import dataclass
 from typing import TYPE_CHECKING

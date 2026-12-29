@@ -1,7 +1,5 @@
 """環境変数と端末の設定の値を、環境変数 → 端末の設定の本文 → 既定の順に重ねる Settings。"""
 
-from __future__ import annotations
-
 import os
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, ClassVar, Literal, override

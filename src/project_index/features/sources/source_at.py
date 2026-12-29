@@ -1,7 +1,5 @@
 """配信中の配信元の設定を、作業ツリーかワークツリーの同じ場所から再読み込みする処理とそのキャッシュ。"""
 
-from __future__ import annotations
-
 import dataclasses
 import threading
 from collections import Counter

@@ -1,7 +1,5 @@
 """文書のファイルの収集と、内容の文字列からの文書の作成。"""
 
-from __future__ import annotations
-
 import posixpath
 from typing import TYPE_CHECKING
 

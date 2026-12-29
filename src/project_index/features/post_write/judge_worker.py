@@ -1,7 +1,5 @@
 """判定の子プロセスのエントリーポイント（標準入力の依頼を 1 行ずつ判定し、標準出力へ結果を 1 行ずつ返却する）。"""
 
-from __future__ import annotations
-
 import sys
 import traceback
 from typing import TYPE_CHECKING

@@ -1,7 +1,5 @@
 """1 回の書き込みの検査の結果と、後でまとめて実行する検査の保持。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 

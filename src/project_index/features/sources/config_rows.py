@@ -1,7 +1,5 @@
 """配信元の設定の `documents[]` の行とテーブルの行に閉じる検査と、`sqlite` を持つ行の列の説明のスキーマ。"""
 
-from __future__ import annotations
-
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, cast
 

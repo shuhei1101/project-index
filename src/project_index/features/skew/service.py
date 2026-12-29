@@ -1,7 +1,5 @@
 """管理用の YAML と行の案の読み込み・description の類似度・偏りの洗い出しと JSON への変換。"""
 
-from __future__ import annotations
-
 import dataclasses
 import json
 import os

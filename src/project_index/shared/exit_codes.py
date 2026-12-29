@@ -1,7 +1,5 @@
 """`project-index` のコマンドが返す終了コード。"""
 
-from __future__ import annotations
-
 # 端末の設定が無い・違反するとき
 EXIT_CONFIG_INVALID = 2
 # ポートで待ち受けられないとき

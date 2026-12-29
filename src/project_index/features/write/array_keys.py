@@ -1,7 +1,5 @@
 """書き込みの操作の配列のキーの展開。"""
 
-from __future__ import annotations
-
 import copy
 from typing import TYPE_CHECKING, cast
 

@@ -1,7 +1,5 @@
 """解析結果の行の取得・保存・照合。"""
 
-from __future__ import annotations
-
 import threading
 import time
 import weakref

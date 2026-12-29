@@ -1,7 +1,5 @@
 """JSON Schema を検査の合否を変えずに 1 つに合わせる処理と、合わせたスキーマから項目のスキーマを取得する処理。"""
 
-from __future__ import annotations
-
 from functools import reduce
 from typing import TYPE_CHECKING, Literal
 

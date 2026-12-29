@@ -1,7 +1,5 @@
 """管理の MCP の check_project の中身。"""
 
-from __future__ import annotations
-
 from dataclasses import replace
 from typing import TYPE_CHECKING
 

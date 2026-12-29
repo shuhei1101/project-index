@@ -1,7 +1,5 @@
 """配信元の設定の search_exclude の検査と、文書の除外の判定。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from pydantic import TypeAdapter, ValidationError

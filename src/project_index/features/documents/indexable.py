@@ -1,7 +1,5 @@
 """たどるフォルダと、管理用の YAML に載せるファイルの判定。"""
 
-from __future__ import annotations
-
 import os
 from fnmatch import fnmatch
 from pathlib import Path, PurePosixPath

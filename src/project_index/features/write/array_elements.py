@@ -1,7 +1,5 @@
 """列名が `[]`・`[{キー}]` を含む共通のキーへの操作を、オブジェクトの配列の要素へ当てる処理。"""
 
-from __future__ import annotations
-
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING

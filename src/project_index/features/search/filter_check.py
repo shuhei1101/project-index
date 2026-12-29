@@ -1,7 +1,5 @@
 """検索の条件の検査。"""
 
-from __future__ import annotations
-
 import difflib
 import re
 from datetime import UTC, datetime

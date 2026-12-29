@@ -1,7 +1,5 @@
 """`rename` の操作の計画（改名後の ID とパス）と、改名した文書の内容・本文。"""
 
-from __future__ import annotations
-
 import posixpath
 import urllib.parse
 from dataclasses import dataclass

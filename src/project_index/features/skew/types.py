@@ -1,7 +1,5 @@
 """数える行・ほぼ同じ description の組・偏ったタグ・結果と入力を読めない例外の型。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 

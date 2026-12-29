@@ -1,7 +1,5 @@
 """集めた文書からの、読み込みの結果の組み立て。"""
 
-from __future__ import annotations
-
 import logging
 from typing import TYPE_CHECKING
 

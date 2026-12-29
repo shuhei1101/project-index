@@ -1,7 +1,5 @@
 """削除の対象の確認と参照の除外、文書の削除。"""
 
-from __future__ import annotations
-
 import dataclasses
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast

@@ -1,7 +1,5 @@
 """共通のキーの値の型の判定と、型に合わない共通のキーの同期のずれの行。"""
 
-from __future__ import annotations
-
 from operator import itemgetter
 from types import MappingProxyType
 from typing import TYPE_CHECKING, cast

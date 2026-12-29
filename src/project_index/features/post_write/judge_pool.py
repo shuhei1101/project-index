@@ -1,7 +1,5 @@
 """判定の子プロセスの起動・依頼の受け渡し・再起動・終了。"""
 
-from __future__ import annotations
-
 import asyncio
 import contextlib
 import logging

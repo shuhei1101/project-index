@@ -1,7 +1,5 @@
 """Git の配信元のファイルの日時のキャッシュ。"""
 
-from __future__ import annotations
-
 import threading
 from typing import TYPE_CHECKING
 

@@ -1,7 +1,5 @@
 """索引のサーバーのエラーの階層。"""
 
-from __future__ import annotations
-
 from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from pathlib import Path
 from typing import ClassVar, Literal

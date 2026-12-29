@@ -1,7 +1,5 @@
 """SQLite の JSON 列の構造の宣言の、参照先の確認と定義の名前の付け替え。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, cast
 
 from project_index.shared.narrowing import as_yaml_object, is_dict, is_list

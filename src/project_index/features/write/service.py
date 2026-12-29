@@ -1,7 +1,5 @@
 """`write_docs`・`delete_docs` の処理。"""
 
-from __future__ import annotations
-
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 

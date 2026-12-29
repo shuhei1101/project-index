@@ -1,7 +1,5 @@
 """`nav` の `auto` の当たる文書の数・`filter` の検証・警告。"""
 
-from __future__ import annotations
-
 import json
 import logging
 from datetime import UTC, date, datetime
