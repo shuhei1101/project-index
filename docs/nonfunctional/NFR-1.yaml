@@ -707,5 +707,26 @@ requirements:
         notes: 複数の配信元の再試行の時刻をずらす。上限を超えないように、短くする方向のみにする
     measurement: 時計と乱数を差し替え、失敗を続けた配信元の再試行の時刻の差を確認する
     overflow: 最大の間隔でも失敗が続く場合は、`status` の `retry_reason` と警告のログに理由を記録し、最大の間隔で再試行を続ける
+  - id: NFR-37
+    name: 書き込みの検査の同時起動数
+    english_name: write_check_concurrency
+    category: 性能
+    external_constraint: PC の CPU 8 コアを、複数の常駐サービスとエージェントの作業で共有する
+    source_kind: PC 性能
+    value: '4'
+    unit: 本
+    overflow: 4 本とも実行中の場合は、終了を待って次を起動する。待つ間に書き込みの期限を過ぎたら、残りを起動せずに `WriteDeadlineExceededError` を返却する
+    measurement: 負荷平均 20 前後の状態で、配信元 ai-monitor の検査のスクリプト 16 回と mdmark の点検 16 回を、同時に起動する数を 1・2・4・8 に変えて実行し、全ての終了までの時間を測る
+    breakdown:
+      - part: 検査のスクリプト 16 回
+        value: 14.7 / 7.8 / 5.5 / 5.3 秒
+        notes: 同時に 1 / 2 / 4 / 8 本。4 本で頭打ちになる
+      - part: mdmark の点検 16 回
+        value: 6.9 / 4.3 / 4.1 / 2.3 秒
+        notes: 同時に 1 / 2 / 4 / 8 本
+      - part: アプリの決定値
+        value: '4'
+        notes: コアの数の半分
+    rationale: 検査のスクリプトの所要時間は CPU の処理が大半のため、コアの数より多く並べても短くならず、ほかの作業の CPU を占有する。1 回の所要時間が長い検査のスクリプトが 4 本で頭打ちになるため、4 本にする
 id: NFR-1
 visibility: internal
