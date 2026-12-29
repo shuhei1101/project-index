@@ -190,6 +190,8 @@ notes:
     | [apply.py](id:MOD-80)・[array_elements.py](id:MOD-270) | 項目の操作の適用と、オブジェクトの配列の要素への書き戻し |
     | [dispatch.py](id:MOD-254) | `op` ごとの適用への振り分けと、書き込みの前後の確認 |
     | [batch_check.py](id:MOD-440-3) | まとめての入力の検査と、検査に指定する改名前の ID の決定 |
+    | [check_state.py](id:MOD-468-3) | 検査の結果と、後でまとめて実行する検査の保持 |
+    | [content_check.py](id:MOD-468-4)・[content_check_worker.py](id:MOD-468-5) | `replace` の `content` の構文の、子プロセスでの並列の確認 |
     | [op_create.py](id:MOD-248)・[op_update.py](id:MOD-249)・[op_rename.py](id:MOD-252)・[op_replace_text.py](id:MOD-253) | `op` ごとの適用 |
     | [rename_plan.py](id:MOD-250)・[rename_referrers.py](id:MOD-251) | `rename` の計画と参照元の書き換え |
     | [session.py](id:MOD-244)・[document_check.py](id:MOD-245)・[body.py](id:MOD-247)・[owners.py](id:MOD-246) | 作業状態・検査と記録・本文のファイル・ファイルの持ち主の、`op` に共通の処理 |

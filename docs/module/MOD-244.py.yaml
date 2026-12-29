@@ -29,10 +29,6 @@ data_models:
         title: 本文のファイルのパス → 本文
         type: dict[str, str | None]
         description: 本文のファイルのパス → 本文
-      - name: markdown_stopped
-        title: Markdown の点検を止めた理由
-        type: str | None
-        description: Markdown の点検を止めた理由
       - name: appends
         title: 追加する要素
         type: dict[tuple[str, str], tuple[YamlObject, ...]]
@@ -74,21 +70,11 @@ classes:
         type: dict[str, DocumentTable]
         default: dict[str, DocumentTable]()
         description: 種類の行の並び
-      - name: markdown_stopped
-        title: Markdown の点検を止めた理由
-        type: str | None
-        default: None
-        description: Markdown の点検を止めた理由
       - name: deadline
         title: 書き込みの期限
         type: Deadline | None
         default: None
         description: 書き込みの期限
-      - name: check_results
-        title: 文書ごとの検査の結果
-        type: dict[str, tuple[list[Violation], list[UncheckedKey]]]
-        default: dict[str, tuple[list[Violation], list[UncheckedKey]]]()
-        description: '[検査と記録](id:MOD-245#functions[check_and_commit]) の入力のハッシュ → 違反と点検できなかったキー。`snapshot`・`restore` の対象にしない（`atomic` でない適用し直しの周回で使い回す）'
       - name: file_ids
         title: ファイルと種類 → 文書の ID
         type: dict[tuple[str, str], list[str]]
@@ -99,6 +85,11 @@ classes:
         type: RecordAppends
         default: RecordAppends()
         description: '`records` の配列へ追加する要素のうち、`pending` へまとめていないもの。`docs` には、保持した要素の文書も入る'
+      - name: checks
+        title: 検査の状態
+        type: CheckState
+        default: CheckState()
+        description: '[検査の状態](id:MOD-468-3#data_models[CheckState])。`snapshot`・`restore` の対象にしない（適用し直しの周回で使い回す）'
     kind: クラス
     methods:
       - name: source_id
@@ -314,7 +305,7 @@ classes:
           type: None
           description: なし
         process: |-
-          1. `docs`・`pending`・`bodies` と追加する要素（`appends.elements`）を控えの辞書のコピーにし、`markdown_stopped` を控えの値にする（後の `commit` が控えを変えないため、同じ控えへ何度でも戻せる）
+          1. `docs`・`pending`・`bodies` と追加する要素（`appends.elements`）を控えの辞書のコピーにする（`checks` は戻さない。後の `commit` が控えを変えないため、同じ控えへ何度でも戻せる）
           2. `file_ids` を戻した `docs` から作成する
         unit_tests:
           - name: test_restore_when_twice

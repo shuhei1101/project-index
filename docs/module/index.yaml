@@ -558,3 +558,13 @@ items:
     summary: SQLite の JSON 列の構造の宣言の、参照先の確認と定義の名前の付け替え。
   - page: MOD-461-1.py.yaml
     summary: 端末の設定の待ち時間の上限の値と、時間切れの表示の文面。
+  - page: MOD-468-1.py.yaml
+    summary: 書き込みの検査の同時起動数の制限と、検査の並列の実行。
+  - page: MOD-468-2.py.yaml
+    summary: 複数の文書の検査のスクリプトと mdmark の点検を並べて起動する処理。
+  - page: MOD-468-3.py.yaml
+    summary: 1 回の書き込みの検査の結果と、後でまとめて実行する検査の保持。
+  - page: MOD-468-4.py.yaml
+    summary: '`replace` の `content` の構文を、子プロセスで並べて確認する処理。'
+  - page: MOD-468-5.py.yaml
+    summary: '`content` の並びを読み込み、誤りを返却する子プロセスのエントリーポイント。'

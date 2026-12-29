@@ -293,4 +293,34 @@ functions:
       - name: WriteDeadlineExceededError
         condition: '`deadline` があり、mdmark を動かす前か動かした後に期限を過ぎている'
         message: 『期限』.期限の確認のまま
+  - name: uses_markdown
+    title: Markdown のキーの有無
+    kind: 関数
+    container: project_index/features/validation/markdown.py
+    usecase: 書き込み
+    role: 判定
+    summary: スキーマが Markdown のキーを宣言できるかを返却する
+    description: '`False` の種類は、値の抽出（文書のスキーマの照合）を省ける。'
+    scope: public
+    thread_safe: true
+    args:
+      - name: schema
+        title: スキーマ
+        type: YamlMapping
+        required: true
+        passing: positional
+        description: 文書に当てるスキーマ
+    returns:
+      type: bool
+      description: Markdown のキーを持つ可能性があれば `True`
+    process: |-
+      1. スキーマの全ての要素を再帰してたどる
+      2. `contentMediaType` が `MARKDOWN_MEDIA_TYPE` の辞書か、スキーマの外のファイルを指す `$ref`・`$dynamicRef`（`#` で始まらない値）があれば `True`、無ければ `False` を返却する
+    unit_tests:
+      - name: test_uses_markdown
+        case: 正常
+        summary: 入れ子の宣言と、外のファイルの参照を検出する
+        condition: parametrize で、`$defs` の中の宣言・`items` の中の宣言・外のファイルを指す `$ref`・別のメディアタイプのみ・宣言の無いスキーマ
+        mock: なし
+        expected: 前の 3 つは `True`、後の 2 つは `False`
 visibility: internal

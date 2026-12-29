@@ -86,14 +86,15 @@ functions:
       type: AppliedOperations
       description: 操作を順に適用する。失敗した操作は `failed` の行にして次へ進む
     process: |-
-      1. 作業状態の控え（`WriteSession.snapshot`）を取る
-      2. 操作ごとに、[期限の確認](id:MOD-244#classes[WriteSession].methods[check_deadline]) をし、作業状態の控えを取ってから [操作 1 件の適用](id:MOD-254#functions[apply_one]) を呼ぶ。失敗した操作は控えへ戻して `failed` の行にし、次へ進む。除外する操作（手順 4）は適用せず、まとめての入力の検査の違反の `failed` の行にする
-      3. 後の操作が同じファイルに当たるときは、適用した後の内容に重ねる
-      4. 成功した操作の結果の行ごとに、（操作の添字, `session.docs` の文書）を文書の ID で記録する（後の操作が同じ文書を書き換えたら後の操作で上書きする）。手順 1 の控えの文書の ID・適用した後の `session.docs`・結果の行から [改名前の ID](id:MOD-440-3#functions[renamed_ids]) を求め、記録した文書を [まとめての入力の検査](id:MOD-440-3#functions[batch_failures]) にかける（適用し直すたびに求め直す）
+      1. [操作の content の確認](id:MOD-468-4#functions[record_content_errors]) を呼び、作業状態の控え（`WriteSession.snapshot`）を取る
+      2. 1 周の適用では、操作ごとに、[期限の確認](id:MOD-244#classes[WriteSession].methods[check_deadline]) をし、作業状態の控えを取ってから [操作 1 件の適用](id:MOD-254#functions[apply_one]) を呼ぶ。失敗した操作は控えへ戻して `failed` の行にし、次へ進む。除外する操作（手順 5）は適用せず、まとめての入力の検査の違反の `failed` の行にする。後の操作が同じファイルに当たるときは、適用した後の内容に重ねる
+      3. `session.checks.deferring` を `True` にして 1 周適用し、`False` に戻してから [後で実行する検査の実行](id:MOD-468-3#functions[run_pending_checks]) を呼ぶ。失敗した操作が登録した検査も実行する（同じ操作の先の文書の違反を、適用し直しで先に返却するため）
+      4. 手順 3 で違反があった場合、手順 1 の控えへ戻し、`deferring` が `False` のまま 1 周適用し直す。内容が同じ文書は記録した結果を使用し、内容が変わった文書のみをその場で検査して、違反した操作を取り消してから次の操作へ進む
+      5. 成功した操作の結果の行ごとに、（操作の添字, `session.docs` の文書）を文書の ID で記録する（後の操作が同じ文書を書き換えたら後の操作で上書きする）。手順 1 の控えの文書の ID・適用した後の `session.docs`・結果の行から [改名前の ID](id:MOD-440-3#functions[renamed_ids]) を求め、記録した文書を [まとめての入力の検査](id:MOD-440-3#functions[batch_failures]) にかける（適用し直すたびに求め直す）
          - 違反が無い場合、[全てのファイルの保持した要素のまとめ](id:MOD-419-1#functions[merge_all_record_appends]) を実行し、結果を返却する。`atomic` で失敗した操作がある場合は、書き込まないためまとめない
          - `atomic` の場合、違反のあった操作を `failures` に加え、結果の行を `failed` に置き換えて返却する
-         - `atomic` でない場合、作業状態を手順 1 の控えへ戻し、違反のあった操作を除外して手順 2 から適用し直す（新規の違反が出なくなるまで繰り返す。内容が前の周回と同じ文書の文書ごとの検査は、[検査と記録](id:MOD-245#functions[check_and_commit]) が記録した結果を使用する）
-      5. `WriteDeadlineExceededError` は `failed` の行にせず、`atomic` によらずそのまま送出する（何も書かない）
+         - `atomic` でない場合、作業状態を手順 1 の控えへ戻し、違反のあった操作を除外して、`deferring` が `False` のまま 1 周適用し直す（新規の違反が出なくなるまで繰り返す）
+      6. `WriteDeadlineExceededError` は `failed` の行にせず、`atomic` によらずそのまま送出する（何も書かない）
     unit_tests:
       - name: test_apply_operations_when_batch_validator
         case: 正常
@@ -166,6 +167,27 @@ functions:
         condition: '`atomic=False`。a から b、c から d への `rename` のうち、b が検査の違反になる'
         mock: 文書の検査（1 回目のみ b を違反にする偽物）
         expected: 1 回目は `["a", "c"]`、適用し直した 2 回目は `["c"]` を受け取る
+      - name: test_apply_operations_when_checks_deferred
+        case: 正常
+        summary: 違反が無ければ、操作の適用を 1 周で終える
+        condition: 3 件の `update`
+        mock: 文書の検査（偽物）・`check_scripts`・`check_markdown_documents`（呼び出しを記録する偽物）・`apply_one`（回数を数える）
+        expected: '`check_scripts` が 3 件の文書で 1 回呼ばれ、`apply_one` が 3 回。点検できなかったキーが結果の行に入る'
+        exception: '-'
+      - name: test_apply_operations_when_deferred_violation
+        case: 正常
+        summary: 違反した操作を取り消し、後の操作を取り消した状態に適用する
+        condition: 同じ文書への `update` 3 件と別の文書への `update` 1 件を `atomic=False`。添字 0 の内容がスクリプトの違反になる
+        mock: 文書の検査（内容で違反を決める偽物。起動した文書を記録する）
+        expected: 添字 0 のみが `failed`。別の文書の検査は 1 回のみで、同じ文書の添字 1・添字 2 は取り消した状態の内容で再度検査される。`docs` に添字 0 の値が残らない
+        exception: '-'
+      - name: test_apply_operations_when_deferred_violations_many
+        case: 正常
+        summary: 違反の数によらず、操作の適用が 2 周で終わる
+        condition: 10 件の `update` のうち 5 件がスクリプトの違反（`atomic` は parametrize）
+        mock: 文書の検査（偽物）・`apply_one`（回数を数える）
+        expected: '`apply_one` が 20 回で、`failures` が 5 件の添字の順。スクリプトの起動は文書ごとに 1 回'
+        exception: '-'
   - name: apply_one
     title: 操作 1 件の適用
     kind: 関数
@@ -428,4 +450,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `apply_operations` の `atomic` | atomic・まとめて・失敗・やり直し | [delete_apply.py](id:MOD-255) の削除の時点の検査の繰り返し（違反の出た文書を除いて検査し直す） | 既存を広げる（`apply_operations` に引数を追加する。削除の繰り返しとは対象が操作と文書で違うため共有しない） |
+    | 内部の関数 `_apply_all` | 操作の適用・適用し直し | `_apply_each`（1 周の適用） | 別に新規作成する。手順 3・4（1 周目と、違反がある場合の 1 件ずつの適用し直し）をまとめ、1 周の適用は `_apply_each` を使用する |
     | 内部の関数 `_apply_each`・`_append_failure`・`_mark_failed` | 操作の適用・失敗の行・まとめての検査 | `apply_operations` の中の処理（`failed` の行の組み立て） | `apply_operations` の中の処理を切り出す（手順 2〜4 を周回ごとに繰り返すため。`failed` の行の組み立ては `_append_failure` で共有する） |

@@ -22,12 +22,19 @@ diagrams:
         n5["スクリプトの実行"]
         n6["検査の出力の解釈"]
         n7["違反"]
+        n8["検査のスクリプトの並列の実行"]
+        n9["Markdownの値の並列の点検"]
+        n10["検査の枠"]
         n1 -.-> n2
         n1 -.-> n3
         n1 -.-> n4
         n1 -.->|"validators[]"| n5
         n1 -.-> n6
         n1 -.->|"返す"| n7
+        n8 -.->|"文書と検査ごと"| n1
+        n9 -.->|"スキーマ"| n1
+        n9 -.-> n10
+        n1 -.-> n10
         click n1 "id:MOD-75#classes[DocumentChecker]"
         click n2 "id:MOD-73#functions[check_schema]"
         click n3 "id:MOD-73#functions[check_id_format]"
@@ -35,6 +42,9 @@ diagrams:
         click n5 "id:MOD-88#functions[run_script]"
         click n6 "id:MOD-74#functions[parse_validator_output]"
         click n7 "id:MOD-98#data_models[Violation]"
+        click n8 "id:MOD-468-2#functions[check_scripts]"
+        click n9 "id:MOD-468-2#functions[check_markdown_documents]"
+        click n10 "id:MOD-468-1#classes[CheckSlots]"
       ```
 
       <!-- /map -->
