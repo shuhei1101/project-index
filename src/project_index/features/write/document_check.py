@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from ruamel.yaml.comments import CommentedMap
 
 from project_index.features.documents.field_write import set_field
+from project_index.features.write.check_state import PendingCheck
 from project_index.features.write.hints import attach_schema_hints
 from project_index.shared.errors import (
     ValidationFailedError,
@@ -129,10 +130,17 @@ def _checked(
     previous: YamlMapping | None,
 ) -> list[UncheckedKey]:
     """文書を検査し、違反があれば送出する（点検できなかった Markdown のキーを返す）。"""
-    cached = session.check_results.get(key)
-    # 同じ入力の検査の結果がある（`atomic` でない適用し直しの周回）: 検査を再び起動しない
+    cached = session.checks.results.get(key)
+    # 同じ入力の検査の結果がある（適用し直しの周回）: 検査を再び起動しない
     if cached is not None:
         violations, unchecked = list(cached[0]), list(cached[1])
+    # スクリプトを使用しない検査に違反が無い: スクリプトと mdmark の点検は、全ての操作の後に並べて起動する
+    elif session.checks.deferring and not (
+        checker.check_rules(session.target, document, new=new) or flow_violations()
+    ):
+        pending = PendingCheck(key=key, document=document, previous=previous, unchecked=[])
+        session.checks.pending.append(pending)
+        return pending.unchecked
     else:
         violations, unchecked = _check_document(
             session, checker, document, key, flow_violations, new=new, previous=previous
@@ -173,23 +181,19 @@ def _check_document(
         *flow_violations(),
     ]
     unchecked: list[UncheckedKey] = []
-    stopped = False
     # 検査に通った文書だけ、変えた Markdown の値を mdmark の点検に通す
     if not violations:
         markdown = checker.check_markdown(
             session.target,
             document,
             previous=previous,
-            stopped=session.markdown_stopped,
+            stopped=session.checks.markdown_stopped,
             deadline=session.deadline,
         )
-        session.markdown_stopped = markdown.stopped
-        stopped = markdown.stopped is not None
+        session.checks.markdown_stopped = markdown.stopped
         violations = markdown.violations
         unchecked = markdown.unchecked
-    # mdmark を止めた結果は、次の周回で点検し直すため記録しない
-    if not stopped:
-        session.check_results[key] = (list(violations), list(unchecked))
+    session.checks.results[key] = (list(violations), list(unchecked))
     return violations, unchecked
 
 

@@ -70,6 +70,21 @@ def _update_content(
     return document.path, finish_write(table, new_content, container, document, text)
 
 
+def _content_error(error: YamlLoadError) -> ValidationFailedError:
+    """`content` を YAML として読み込めないときの例外を作る。"""
+    position = (
+        f"{error.line} 行目 {error.column} 列目: "
+        if error.line is not None and error.column is not None
+        else ""
+    )
+    return ValidationFailedError(
+        message="検査に通らない操作があります: 1 件",
+        violations=[
+            Violation(path="content", rule=f"YAML として読み込めない（{position}{error.reason}）")
+        ],
+    )
+
+
 def _content_text(
     table: DocumentTable,
     document: Document,
@@ -77,6 +92,7 @@ def _content_text(
     *,
     now: datetime,
     dates: bool,
+    errors: dict[str, YamlLoadError | None],
 ) -> str:
     """`replace` の `content` を、書き込むファイルの内容にする。"""
     if table.records is not None:
@@ -92,22 +108,18 @@ def _content_text(
                 )
             ]
         )
+    recorded = errors.get(content)
+    if recorded is not None:
+        raise _content_error(recorded)
+    # 読み込めると確認済みで、読み込んだ値も使用しない: 読み込み直さない
+    if content in errors and not dates:
+        return content
     try:
         loaded = load_roundtrip(content, file=document.path)
     except YamlLoadError as error:
-        position = (
-            f"{error.line} 行目 {error.column} 列目: "
-            if error.line is not None and error.column is not None
-            else ""
-        )
-        raise ValidationFailedError(
-            message="検査に通らない操作があります: 1 件",
-            violations=[
-                Violation(
-                    path="content", rule=f"YAML として読み込めない（{position}{error.reason}）"
-                )
-            ],
-        ) from error
+        errors[content] = error
+        raise _content_error(error) from error
+    errors[content] = None
     if not dates:
         return content
     stamp_dates(loaded, "replace", now, document.data)
@@ -132,7 +144,14 @@ def _replace_content(
         raise not_found_error(session.source_id, [operation.id], list(session.docs))
     table = writable_table(session.target.source.table(existing.kind), "id")
     check_version(existing, operation.expected_version, last_read=last_reads.get(existing.id))
-    text = _content_text(table, existing, content, now=now, dates=writes_dates(session, table))
+    text = _content_text(
+        table,
+        existing,
+        content,
+        now=now,
+        dates=writes_dates(session, table),
+        errors=session.checks.content_errors,
+    )
     new_document, unchecked = check_and_commit(
         session,
         checker,

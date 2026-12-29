@@ -324,3 +324,8 @@ functions:
         mock: なし
         expected: 前の 3 つは `True`、後の 2 つは `False`
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `uses_markdown`・内部の関数 `_declares_markdown` | contentMediaType・宣言・スキーマをたどる | `markdown_values`（文書の値とスキーマを照合する） | 別に新規作成する。文書を使用せずに、スキーマのみを種類ごとに 1 回判定する |

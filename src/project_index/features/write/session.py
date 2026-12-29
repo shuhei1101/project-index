@@ -18,7 +18,7 @@ from project_index.features.documents.types import Document
 from project_index.features.sources.types import (
     DocumentTable,
 )
-from project_index.features.validation.markdown import UncheckedKey
+from project_index.features.write.check_state import CheckState
 from project_index.features.write.record_appends import (
     RecordAppends,
     merge_record_appends,
@@ -82,13 +82,8 @@ class Snapshot:
     docs: dict[str, Document]
     pending: dict[str, str | None]
     bodies: dict[str, str | None]
-    markdown_stopped: str | None
     # `records` の配列へ追加する、まだ `pending` へまとめていない要素
     appends: dict[tuple[str, str], tuple[YamlObject, ...]]
-
-
-# 文書ごとの検査の結果（違反と点検できなかったキー）
-type CheckResult = tuple[list[Violation], list[UncheckedKey]]
 
 
 @dataclass
@@ -102,13 +97,10 @@ class WriteSession:
     # 本文のファイルの新しい内容（`None` は消す）。管理用の YAML より先に書く
     bodies: dict[str, str | None] = field(default_factory=dict[str, str | None])
     tables: dict[str, DocumentTable] = field(default_factory=dict[str, DocumentTable])
-    # mdmark の CLI が無い・制限時間を超えたときの理由。後の操作の点検を飛ばす
-    markdown_stopped: str | None = None
     # 書き込みの期限（文書の MCP から呼ばれたときだけ）。検査と点検の制限時間を切る
     deadline: Deadline | None = None
-    # 検査と記録の入力のハッシュ → 違反と点検できなかったキー。`snapshot`・`restore` の対象にしない
-    # （`atomic` でない適用し直しの周回で使い回す）
-    check_results: dict[str, CheckResult] = field(default_factory=dict[str, "CheckResult"])
+    # 検査の結果と実行の方法。`snapshot`・`restore` の対象にしない（適用し直しの周回で使い回す）
+    checks: CheckState = field(default_factory=CheckState)
     # (ファイルのパス, 種類の ID) → `docs` にある文書の ID。差し替える文書を全件をたどらずに引く
     file_ids: dict[tuple[str, str], list[str]] = field(
         default_factory=dict[tuple[str, str], list[str]]
@@ -210,7 +202,6 @@ class WriteSession:
             docs=dict(self.docs),
             pending=dict(self.pending),
             bodies=dict(self.bodies),
-            markdown_stopped=self.markdown_stopped,
             appends=dict(self.appends.elements),
         )
 
@@ -220,7 +211,6 @@ class WriteSession:
         self.file_ids = _ids_by_file(self.docs)
         self.pending = dict(snapshot.pending)
         self.bodies = dict(snapshot.bodies)
-        self.markdown_stopped = snapshot.markdown_stopped
         self.appends.elements = dict(snapshot.appends)
 
     def write_pending(self) -> list[Path]:

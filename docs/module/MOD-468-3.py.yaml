@@ -128,6 +128,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `CheckState` | 検査の結果・check_results・markdown_stopped・作業状態 | [WriteSession](id:MOD-244#classes[WriteSession]) の `check_results`・`markdown_stopped` | 既存の 2 つを移動してまとめる。session.py が行数の基準（400 行）に近く、項目を追加できないため |
+    | 型の別名 `CheckResult` | 検査の結果・違反と点検できなかったキー | session.py の `CheckResult` | 既存を移動する |
     | `PendingCheck`・`run_pending_checks` | 後で実行・まとめて・pending | [batch_check.py](id:MOD-440-3) の `batch_failures`（文書ごとに最後の内容のみを、1 回の起動へまとめる） | 別に新規作成する。操作ごとの内容を検査し、違反の有無のみを返却する点が異なる |
 refs:
   - to: IF-6

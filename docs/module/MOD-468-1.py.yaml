@@ -37,7 +37,7 @@ classes:
         process: |-
           1. `deadline` が `None` の場合、枠を確保せずに処理へ進む（以降の手順は実行しない）
           2. [期限の確認](id:MOD-129#data_models[Deadline].methods[check]) をする
-          3. 期限までの残りの時間を上限に枠を待つ。確保できなければ、`時間を置いてから再実行してください` を次の手順にした期限の超過を送出する
+          3. 期限までの残りの時間を上限に枠を待つ。確保できなければ、`RETRY_STEP` を次の手順にした期限の超過を送出する
           4. 枠を得た後に、期限を再度確認する。過ぎていれば枠を解放して超過を送出する
           5. 処理が終わるか例外が出たら、枠を解放する
         exceptions:
@@ -121,12 +121,19 @@ constants:
     usecase: 書き込み
     summary: 同時に起動する検査の子プロセスの数（非機能要件『書き込みの検査の同時起動数』）
     value: '4'
+  - name: RETRY_STEP
+    title: 枠を待つ間に期限を過ぎた場合の次の手順
+    container: project_index/features/validation/check_slots.py
+    usecase: 書き込み
+    summary: 枠を確保できずに期限を過ぎた例外に添える、次の手順の文面
+    value: '"時間を置いてから再実行してください"'
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `CheckSlots` | 枠・スロット・同時実行・Semaphore・排他 | [runtime.py](id:MOD-236-1) の実行スロット（イベントループで待つ）、[locks.py](id:MOD-82) の配信元ごとの排他（1 つずつ通す）、[judge_pool.py](id:MOD-417-2) の判定の枠（常駐の子プロセスを持つ） | 別に新規作成する。どれも、スレッドの中で期限まで待つ複数の枠ではない |
     | `run_parallel` | 並列・ThreadPoolExecutor・executor.map | [files.py](id:MOD-99) の `replace_files`（ファイルの置き換えの並列）、配信元の行の読み込みの並列 | 別に新規作成する。文脈の引き継ぎと、例外の後の取り消しを持つ既存が無い |
+    | `RETRY_STEP` | 次の手順・再実行・時間を置いて | [session.py](id:MOD-244) の `SPLIT_OR_RETRY_STEP`（件数を分ける案内を含む） | 別に新規作成する。枠の待ちは、件数を分けても解消しない |
     | `CHECK_CONCURRENCY` | 同時起動数・並列数 | `JUDGE_PROCESSES`・ファイルの置き換えの並列数 | 別に新規作成する。導出元の計測が異なる |
 refs:
   - to: IF-6

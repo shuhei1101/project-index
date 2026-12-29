@@ -18,6 +18,7 @@ from project_index.integrations.mdmark import (
     check_markdown,
 )
 from project_index.shared.errors import Violation
+from project_index.shared.narrowing import is_dict, is_list
 from project_index.shared.schema_check import SchemaValidator, format_path, iter_validation_errors
 from project_index.shared.timeouts import timeout_limit
 
@@ -57,6 +58,25 @@ class MarkdownCheck:
     unchecked: list[UncheckedKey]
     # CLI が無い・制限時間を超えたときの理由。同じ書き込みの後の文書へ引き継ぐ
     stopped: str | None = None
+
+
+def uses_markdown(schema: YamlMapping) -> bool:
+    """スキーマが Markdown のキーを宣言できるかを返却する（外のファイルの参照は、宣言できるものとする）。"""
+    return _declares_markdown(schema)
+
+
+def _declares_markdown(value: object) -> bool:
+    """スキーマの要素 1 つと、その中の全ての要素を再帰してたどる。"""
+    if is_list(value):
+        return any(_declares_markdown(item) for item in value)
+    if not is_dict(value):
+        return False
+    if value.get(MEDIA_TYPE_KEYWORD) == MARKDOWN_MEDIA_TYPE:
+        return True
+    references = (value.get("$ref"), value.get("$dynamicRef"))
+    if any(isinstance(to, str) and not to.startswith("#") for to in references):
+        return True
+    return any(_declares_markdown(item) for item in value.values())
 
 
 def _mark_markdown(

@@ -146,6 +146,8 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `check_scripts` | 検査・複数の文書・validators | `DocumentChecker` の `check`（文書 1 件）・`check_batch`（1 回の起動へまとめる） | 別に新規作成する。文書ごとの起動を並べる処理で、起動と違反の解釈は `run_validator` を使用する。service.py が行数の基準（400 行）に近いため、ファイルを分ける |
+    | 内部の関数 `_write_validators` | 書き込みの時点・input・行の絞り込み | [service.py](id:MOD-75) の `_batch_positions`（`input: documents` の行を集める）・`check` の中の絞り込み | 別に新規作成する。起動する前に、文書ごとの検査の ID を並べる |
+    | 内部のクラス `_MarkdownRun` | 止めた理由・共有 | `CheckState` の `markdown_stopped`（書き込み全体の理由） | 別に新規作成する。並べて起動する値の間で、止めた理由を共有する |
     | `check_markdown_documents` | 点検・Markdown・mdmark | `DocumentChecker` の `check_markdown`（文書 1 件）・`check_markdown_values` | 別に新規作成する。値ごとの点検と理由の扱いは `check_markdown_values` を使用する |
 refs:
   - to: IF-6

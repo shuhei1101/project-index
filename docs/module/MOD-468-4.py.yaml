@@ -146,6 +146,7 @@ notes:
     | --- | --- | --- | --- |
     | `check_contents` | YAML の確認・load_roundtrip・子プロセス・並列 | [op_update.py](id:MOD-249) の `_content_text`（1 件を直接読み込む）、[judge_pool.py](id:MOD-417-2)（常駐の子プロセス） | 別に新規作成する。読み込みの処理は `load_roundtrip` を使用する。件数の多い要求のみで使用し、起動は 1 回 0.04 秒のため、常駐させない |
     | `record_content_errors` | content・操作の並び・確認 | [dispatch.py](id:MOD-254) の `apply_operations` | 別に新規作成する。dispatch.py が行数の基準（400 行）に近いため、対象の選択をこのファイルに配置する |
+    | 内部の関数 `_groups`・`_check_group` と型 `_LoadError` | 分割・組・子プロセスの出力の検証 | 該当なし | `check_contents` の手順 2〜5 を切り出す |
     | `CONTENT_CHECK_COMMAND` | 起動のコマンド・sys.executable | [judge_pool.py](id:MOD-417-2) の `_COMMAND`（別のモジュールを起動する） | 別に新規作成する。起動するモジュールが異なる |
     | `CONTENT_CHECK_MIN_CHARS` | 下限・文字数 | 該当なし | 別に新規作成する |
 refs:

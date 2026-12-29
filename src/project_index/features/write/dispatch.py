@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from functools import partial
 from typing import TYPE_CHECKING, assert_never
 
 from project_index.features.access.types import Target, script_at
@@ -12,6 +13,8 @@ from project_index.features.sources.types import (
     DocumentTable,
     ServedSource,
 )
+from project_index.features.write.check_state import run_pending_checks
+from project_index.features.write.content_check import record_content_errors
 from project_index.features.write.operations import (
     CreateOp,
     RenameOp,
@@ -225,16 +228,23 @@ def apply_operations(
     *,
     atomic: bool = True,
 ) -> AppliedOperations:
-    """操作を順に当て、全ての操作の後にまとめての入力の検査を実行する。失敗した操作は `failed` の行にして次へ進む。
+    """操作を順に当て、全ての操作の後に検査を並べて実行する。失敗した操作は `failed` の行にして次へ進む。
 
     `atomic` でないときは、まとめての入力の検査に合格しない操作を除いて適用し直す。
     """
+    record_content_errors(session, checker, operations)
     initial = session.snapshot()
     excluded: dict[int, ValidationFailedError] = {}
+    apply_pass = partial(_apply_each, session, checker, operations, last_reads, now)
+    # 1 周目は、スクリプトと mdmark の点検を後に回し、全ての操作の後に並べて起動する
+    session.checks.deferring = True
+    applied, written = apply_pass(excluded=excluded)
+    session.checks.deferring = False
+    if run_pending_checks(session.checks, checker, session.target, deadline=session.deadline):
+        # 違反がある: 最初の状態から 1 件ずつ、違反した操作を取り消しながら適用し直す
+        session.restore(initial)
+        applied, written = apply_pass(excluded=excluded)
     while True:
-        applied, written = _apply_each(
-            session, checker, operations, last_reads, now, excluded=excluded
-        )
         renamed = renamed_ids(applied.results, initial.docs, session.docs)
         found = batch_failures(session, checker, written, renamed)
         if not found:
@@ -248,6 +258,7 @@ def apply_operations(
         # 違反のあった操作を除外して、最初の状態から適用し直す
         session.restore(initial)
         excluded.update(found)
+        applied, written = apply_pass(excluded=excluded)
 
 
 def _apply_each(

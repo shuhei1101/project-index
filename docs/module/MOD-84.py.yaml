@@ -315,16 +315,16 @@ functions:
       - name: test_write_docs_when_mdmark_warning
         case: 異常
         summary: Markdown の値に書き方の警告がある
-        condition: '`body` が `contentMediaType: text/markdown` の種類。`atomic: true` で 0 番目は `name` の `set`、1 番目は `body` の `set`。文書の検査.Markdownの値を点検するが 1 番目に `diagram_invalid` の違反を返す'
-        mock: '`DocumentChecker.check_markdown`（0 番目は空、1 番目は違反）・作業場所の配信元の読み込み（受け取った配信元を返す偽物）'
+        condition: '`body` が `contentMediaType: text/markdown` の種類。`atomic: true` で 0 番目は `name` の `set`、1 番目は `body` の `set`。Markdown の値の並列の点検が 1 番目に `diagram_invalid` の違反を返却する'
+        mock: '`check_markdown_documents`（0 番目は空、1 番目は違反）・作業場所の配信元の読み込み（受け取った配信元を返す偽物）'
         expected: '`ValidationFailedError` の違反の `path` が `operations[1].body`、どのファイルも変わらない'
         exception: '`atomic` で検査に通らない操作がある'
       - name: test_write_docs_when_mdmark_unavailable
         case: 正常
         summary: mdmark を使えない
-        condition: '`body` の `set` を 2 件。1 件目の点検が `stopped` に R を入れて点検できなかったキーを返す'
-        mock: '`DocumentChecker.check_markdown`（受けた `stopped` を記録する）・作業場所の配信元の読み込み（受け取った配信元を返す偽物）'
-        expected: '`applied` が `True`、両方の行の `unchecked` が `body`（理由 R）、2 件目の呼び出しの `stopped` が R'
+        condition: '`body` の `set` を 2 件。Markdown の値の並列の点検が、2 件とも `stopped` に R を入れて点検できなかったキーを返却する'
+        mock: '`check_markdown_documents`（受けた `stopped` と操作の前の内容を記録する）・作業場所の配信元の読み込み（受け取った配信元を返す偽物）'
+        expected: '`applied` が `True`、両方の行の `unchecked` が `body`（理由 R）、点検が 2 件をまとめて 1 回呼ばれる'
         exception: '-'
       - name: test_write_docs_when_tags_are_objects
         case: 正常
@@ -343,8 +343,8 @@ functions:
       - name: test_write_docs_when_deadline_passed_not_atomic
         case: 異常
         summary: '`atomic: false` でも期限の超過は全体を止める'
-        condition: '`atomic: false` で 2 件の `set`。文書の検査.検査するが 1 件目で `WriteDeadlineExceededError` を送る'
-        mock: '`DocumentChecker.check`（1 件目で送る偽物）・作業場所の配信元の読み込み（受け取った配信元を返す偽物）'
+        condition: '`atomic: false` で 2 件の `set`。検査のスクリプトの並列の実行が `WriteDeadlineExceededError` を送出する'
+        mock: '`check_scripts`（送出する偽物）・作業場所の配信元の読み込み（受け取った配信元を返す偽物）'
         expected: '`WriteDeadlineExceededError`、`failed` の行を返さず、どのファイルも変わらない'
         exception: 検査の前後か、ファイルを置き換える前に `limits.write_deadline` を過ぎている
       - name: test_write_docs_when_no_time_for_generators
