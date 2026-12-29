@@ -11,7 +11,6 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from project_index.features.validation.check_slots import CheckSlots
 
 from project_index.features.documents.store import DocumentStore
 from project_index.features.history.snapshot import SnapshotStore
@@ -22,6 +21,7 @@ from project_index.features.sources.types import (
     SourceConfig,
 )
 from project_index.features.validation import service as service_module
+from project_index.features.validation.check_slots import CheckSlots
 from project_index.features.validation.markdown import MarkdownCheck
 from project_index.features.validation.service import DocumentChecker
 from project_index.shared.child_process import ScriptResult, ScriptTimeoutError

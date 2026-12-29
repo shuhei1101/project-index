@@ -77,6 +77,10 @@ runtime-evaluated-base-classes = [
 ]
 runtime-evaluated-decorators = ["dataclasses.dataclass", "pydantic.dataclasses.dataclass"]
 
+[tool.ruff.lint.isort]
+# 指定が無いと、まだ無いモジュールの import をサードパーティと判定し、モジュールの追加後もキャッシュの合格を返却する
+known-first-party = ["project_index", "tests"]
+
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "asyncio.gather".msg = "asyncio.TaskGroup を使用する"
 "asyncio.wait_for".msg = "asyncio.timeout を使用する"

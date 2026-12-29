@@ -8,15 +8,15 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
+
+from project_index.features.sources.types import DocumentTable, ScriptEntry
+from project_index.features.validation import parallel_checks as parallel_module
+from project_index.features.validation import service as service_module
 from project_index.features.validation.check_slots import CHECK_CONCURRENCY
 from project_index.features.validation.parallel_checks import (
     check_markdown_documents,
     check_scripts,
 )
-
-from project_index.features.sources.types import DocumentTable, ScriptEntry
-from project_index.features.validation import parallel_checks as parallel_module
-from project_index.features.validation import service as service_module
 from project_index.features.validation.service import DocumentChecker
 from project_index.integrations.mdmark import MdmarkFinding, MdmarkUnavailableError
 from project_index.shared.child_process import ScriptResult

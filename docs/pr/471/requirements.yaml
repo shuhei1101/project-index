@@ -1,0 +1,14 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: run_only
+    detail: pyproject.toml の検査の設定を変えるため、利用者の入れ方で入れて接続できることを確認する
+    depends_on: []
+scope_out:
+  - item: knowledge の規約『pyproject.toml 標準テンプレート』の雛形への known-first-party の追加
+    reason: 別のリポジトリの規約のため、この作業 PR には含めない。実装の合格後に、knowledge の develop へ直コミットして対応済み（shuhei1101/knowledge の commit 0476a30dd996099bc6e5af03cbfe226ee07be3f6）
+    plan: none
+  - item: Python の 517 ファイルにある from __future__ import annotations の削除
+    reason: knowledge の規約『pyproject.toml 標準テンプレート』の「最低ラインは 3.14」から外れているが、今回の要望に含まれない
+    plan: '#472'
+docs: []

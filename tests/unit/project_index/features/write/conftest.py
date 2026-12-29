@@ -7,11 +7,11 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from project_index.features.validation.check_slots import CheckSlots
 
 from project_index.features.documents.loader import documents_from_text
 from project_index.features.documents.types import Document
 from project_index.features.sources.types import DocumentTable
+from project_index.features.validation.check_slots import CheckSlots
 from project_index.features.validation.markdown import MarkdownCheck
 from project_index.features.write import document_check as document_check_module
 from project_index.features.write.session import WriteSession
