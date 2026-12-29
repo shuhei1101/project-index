@@ -2,9 +2,9 @@ docs:
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: TL-1・TL-2 の run_all・run_one.command を `uv run --with-editable {observability のクローン} pytest` に書き換え、`{observability のクローン}` の置き換え方と、クローンが無い環境では `uv run pytest` で回してよいことを prerequisites に書く
-    status: done
+    status: todo
     updated_by: planner
-    updated_at: '2026-11-18T01:25:28.958807+00:00'
+    updated_at: '2026-12-29T06:40:33.944499+00:00'
 scope_out:
   - item: TL-1・TL-2 の run_runner（GitHub Actions のランナーでの実行）と `.github/workflows/test.yml` の送信
     reason: ランナーからは手元の観測基盤へ届かず、依存を変えない要望の範囲に入らない
@@ -15,3 +15,6 @@ scope_out:
   - item: TL-6 lint の送信
     reason: pytest を回さないため pytest のプラグインの対象にならない
     plan: none
+  - item: observability のガイド『他のリポジトリのテストの実行を送信する』にあるクローンのパスの例の修正
+    reason: 例の `~/repo/observability`（master）に pytest のプラグインが無く、テストの実行が送信されない不具合。observability のリポジトリの文書で、今回の要望に含まれないため、https://github.com/shuhei1101/observability/issues/181 に起票した
+    plan: shuhei1101/observability#181
