@@ -3124,3 +3124,9 @@ files:
   tags:
   - topic:pr
   - pr:471
+- path: 473/README.md
+  name: 'PR #473 目次と概要'
+  description: 'PR #473「Python のファイルから `from __future__ import annotations` を削除し、再発を検査で防ぐ」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:473

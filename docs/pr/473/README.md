@@ -1,0 +1,1 @@
+# Python のファイルから `from __future__ import annotations` を削除し、再発を検査で防ぐ
