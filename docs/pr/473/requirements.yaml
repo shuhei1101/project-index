@@ -24,10 +24,20 @@ use_cases:
     impact: run_only
     detail: 再起動の前後を確認するスクリプトを変更する。流れと結果は変わらない
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: run_only
+    detail: 文書の MCP の呼び出しに作業場所とセッションを入れるフックを変更する。流れと結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: 文書の MCP の呼び出しに作業場所とセッションを入れるフックを変更する。流れと結果は変わらない
+    depends_on: []
 docs:
   - page: docs/test-procedure/TP-1.yaml
     new: false
-    change: 単体テストの層の説明に、from __future__ import annotations の再発の検査を追加する
+    change: 単体テストの層の説明に from __future__ import annotations の再発の検査を、lint の層の説明に、端末の python3 で動くファイルを Python 3.12 として検査することを追加する
     status: todo
 scope_out:
   - item: docs/pr/ の過去の作業 PR のスクリプトにある from __future__ import annotations の削除
