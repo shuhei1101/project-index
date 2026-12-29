@@ -83,8 +83,11 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T04:55:21.550034+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: skipped
     note: 負荷平均 30 以上の計測の後に、非機能要件と設定の設計書の値を確定する
+    reason: 更新ドキュメントの 2 行は、値が実装後の負荷平均 30 以上の計測で定まる。実装の工程の「関連ドキュメントの修正」で修正するため、独立した工程では実施しない
+    updated_by: planner
+    updated_at: '2026-12-29T05:03:47.435070+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

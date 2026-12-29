@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from project_index.features.sources.types import DocumentTable
-from project_index.features.validation.markdown import MarkdownCheck
+from project_index.features.validation.markdown import MarkdownCheck, UncheckedKey
 from project_index.features.write import document_check as document_check_module
 from project_index.features.write.document_check import check_and_commit
 from project_index.features.write.session import WriteSession
@@ -58,8 +58,18 @@ def _empty_schema(_target: object, _kind: str) -> YamlObject:
 class _FakeChecker:
     """`check`・`check_markdown` の呼び出しを数え、決めた違反を返却する文書の検査の偽物。"""
 
-    def __init__(self, violations: list[Violation] | None = None) -> None:
+    def __init__(
+        self,
+        violations: list[Violation] | None = None,
+        *,
+        rules: list[Violation] | None = None,
+        markdown: MarkdownCheck | None = None,
+    ) -> None:
         self.violations = violations or []
+        self.rules = rules or []
+        self.markdown = markdown or MarkdownCheck(violations=[], unchecked=[], stopped=None)
+        # `check_markdown` が受けた、止めた理由
+        self.stopped: list[object] = []
         self.checks = 0
         self.markdowns = 0
         self.store = SimpleNamespace(row_schema=_empty_schema)
@@ -68,12 +78,18 @@ class _FakeChecker:
         self.checks += 1
         return list(self.violations)
 
+    def check_rules(self, *args: object, **kwargs: object) -> list[Violation]:
+        return list(self.rules)
+
     def check_markdown(self, *args: object, **kwargs: object) -> MarkdownCheck:
         self.markdowns += 1
-        return MarkdownCheck(violations=[], unchecked=[], stopped=None)
+        self.stopped.append(kwargs["stopped"])
+        return self.markdown
 
 
-def _check(session: WriteSession, checker: _FakeChecker, text: str = TEXT) -> object:
+def _check(
+    session: WriteSession, checker: _FakeChecker, text: str = TEXT
+) -> tuple[Document, list[UncheckedKey]]:
     return check_and_commit(
         session,
         cast("DocumentChecker", checker),
@@ -155,6 +171,65 @@ def test_check_and_commit_when_split_flow_key(session: WriteSession) -> None:
     with pytest.raises(ValidationFailedError) as exc_info:
         _check(session, _FakeChecker(), "id: a\nmeta: {a: 1, b}\n")
     assert [violation.path for violation in exc_info.value.violations] == ["meta.b"]
+
+
+def test_check_and_commit_when_deferring(session: WriteSession) -> None:
+    """スクリプトと mdmark の点検を後に回す（正常系）。"""
+    # 準備
+    checker = _FakeChecker()
+    session.checks.deferring = True
+    # 実行
+    document, unchecked = _check(session, checker)
+    # 検証
+    assert (checker.checks, checker.markdowns) == (0, 0)
+    assert [item.document for item in session.checks.pending] == [document]
+    assert session.checks.pending[0].unchecked is unchecked
+    assert session.pending[PATH] == TEXT
+
+
+def test_check_and_commit_when_deferring_rule_violation(session: WriteSession) -> None:
+    """スキーマの違反がある文書は、その場でスクリプトまで検査する（異常系）。"""
+    # 準備
+    rule = Violation(path="name", rule="スキーマ")
+    script = Violation(path="name", rule="スクリプト")
+    checker = _FakeChecker([rule, script], rules=[rule])
+    session.checks.deferring = True
+    # 実行・検証
+    with pytest.raises(ValidationFailedError, match="検査に通らない操作があります: 2 件") as raised:
+        _check(session, checker)
+    assert [violation.rule for violation in raised.value.violations] == ["スキーマ", "スクリプト"]
+    assert session.checks.pending == []
+
+
+STOPPED = MarkdownCheck(
+    violations=[], unchecked=[UncheckedKey(path="body", reason="止めた")], stopped="止めた"
+)
+
+
+def test_check_and_commit_when_markdown_stopped(session: WriteSession) -> None:
+    """mdmark を止めた結果も使い回す（正常系）。"""
+    # 準備
+    checker = _FakeChecker(markdown=STOPPED)
+    before = session.snapshot()
+    # 実行
+    _, first = _check(session, checker)
+    session.restore(before)
+    _, second = _check(session, checker)
+    # 検証
+    assert checker.markdowns == 1
+    assert first == second == STOPPED.unchecked
+
+
+def test_check_and_commit_when_markdown_stopped_before(session: WriteSession) -> None:
+    """mdmark を止めた理由を、後の文書の点検へ引き継ぐ（正常系）。"""
+    # 準備
+    checker = _FakeChecker(markdown=STOPPED)
+    # 実行
+    _check(session, checker)
+    _check(session, checker, "id: a\nname: B\n")
+    # 検証
+    assert checker.stopped == [None, "止めた"]
+    assert session.checks.markdown_stopped == "止めた"
 
 
 LISTS = "lists/index.yaml"

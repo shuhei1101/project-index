@@ -11,6 +11,7 @@ from project_index.features.validation.markdown import (
     changed_markdown,
     check_markdown_values,
     markdown_values,
+    uses_markdown,
 )
 from project_index.integrations.mdmark import MdmarkFinding, MdmarkUnavailableError
 from project_index.shared.deadline import Deadline
@@ -238,3 +239,25 @@ def test_check_markdown_values_when_deadline_capped(
     with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
         check_markdown_values({"a": "x"}, cwd=tmp_path, timeout_sec=30, deadline=deadline)
     assert received == [(2, "timeouts.docs_mcp_write_deadline_sec")]
+
+
+@pytest.mark.parametrize(
+    ("schema", "expected"),
+    [
+        pytest.param({"$defs": {"md": MARKDOWN}}, True, id="defs"),
+        pytest.param({"properties": {"a": {"items": MARKDOWN}}}, True, id="items"),
+        pytest.param({"properties": {"a": {"$ref": "other.yaml#/$defs/md"}}}, True, id="outer_ref"),
+        pytest.param(
+            {"properties": {"a": {"contentMediaType": "text/html"}, "b": {"$ref": "#/$defs/x"}}},
+            False,
+            id="other_media_type",
+        ),
+        pytest.param({"properties": {"a": {"type": "string"}}}, False, id="none"),
+    ],
+)
+def test_uses_markdown(schema: YamlObject, expected: bool) -> None:  # noqa: FBT001
+    """入れ子の宣言と、外のファイルの参照を検出する（正常系）。"""
+    # 実行
+    result = uses_markdown(schema)
+    # 検証
+    assert result is expected

@@ -15,6 +15,8 @@ from project_index.features.sources.types import (
     ServedSource,
     SourceConfig,
 )
+from project_index.features.validation.markdown import MarkdownCheck, UncheckedKey
+from project_index.features.write import check_state as check_state_module
 from project_index.features.write import dispatch as dispatch_module
 from project_index.features.write.dispatch import apply_operations, run_generators
 from project_index.features.write.operations import CreateOp, RenameOp, ReplaceOp, UpdateOp
@@ -297,6 +299,166 @@ def test_apply_operations_when_reapplied_twice(
         "b": "旧",
         "c": "旧",
     }
+
+
+class _Scripts:
+    """検査のスクリプトの偽物。`description` が NG の文書に違反を返却し、起動した文書の内容を記録する。"""
+
+    def __init__(self) -> None:
+        # 並べて起動した呼び出しごとの、文書の本文
+        self.batches: list[list[str]] = []
+        # その場で検査した文書の本文
+        self.inline: list[str] = []
+
+    def violations(self, document: Document) -> list[Violation]:
+        ng = document.data.get("description") == "NG"
+        return [Violation(path="description", rule="NG")] if ng else []
+
+    def check_scripts(
+        self, _checker: object, _target: object, documents: Sequence[Document], **_kwargs: object
+    ) -> list[list[Violation]]:
+        self.batches.append([document.body for document in documents])
+        return [self.violations(document) for document in documents]
+
+    def check(self, _target: object, document: Document, **_kwargs: object) -> list[Violation]:
+        self.inline.append(document.body)
+        return self.violations(document)
+
+
+def _no_violations(*_args: object, **_kwargs: object) -> list[Violation]:
+    return []
+
+
+@pytest.fixture
+def scripts(monkeypatch: pytest.MonkeyPatch) -> _Scripts:
+    """並列の検査を偽物に差し替える（Markdown の値は、点検できなかったキー `body` を返却する）。"""
+    scripts = _Scripts()
+
+    def fake_markdown(
+        _checker: object, _target: object, items: Sequence[object], **_kwargs: object
+    ) -> list[MarkdownCheck]:
+        unchecked = [UncheckedKey(path="body", reason="止めた")]
+        return [MarkdownCheck(violations=[], unchecked=unchecked) for _ in items]
+
+    monkeypatch.setattr(check_state_module, "check_scripts", scripts.check_scripts)
+    monkeypatch.setattr(check_state_module, "check_markdown_documents", fake_markdown)
+    return scripts
+
+
+@pytest.fixture
+def script_checker(scripts: _Scripts, monkeypatch: pytest.MonkeyPatch) -> DocumentChecker:
+    """スキーマの違反が無く、その場の検査で偽物のスクリプトを使用する文書の検査を返却する。"""
+    checker = FakeChecker()
+    monkeypatch.setattr(checker, "check_rules", _no_violations)
+    monkeypatch.setattr(checker, "check", scripts.check)
+    return cast("DocumentChecker", checker)
+
+
+@pytest.fixture
+def applied_indexes(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """操作 1 件の適用の呼び出しの添字を記録する並びを返却する。"""
+    indexes: list[int] = []
+    real = cast(
+        "Callable[..., list[tuple[WriteResultItem, DocumentTable]]]", dispatch_module.apply_one
+    )
+
+    def recording(
+        session: WriteSession,
+        checker: DocumentChecker,
+        operation: Operation,
+        index: int,
+        *args: object,
+    ) -> list[tuple[WriteResultItem, DocumentTable]]:
+        indexes.append(index)
+        return real(session, checker, operation, index, *args)
+
+    monkeypatch.setattr(dispatch_module, "apply_one", recording)
+    return indexes
+
+
+def _described(doc_id: str) -> str:
+    return f"id: {doc_id}\nname: 旧\ndescription: 旧\n"
+
+
+def _describe(doc_id: str, **values: str) -> UpdateOp:
+    """呼び出しの前の値が「旧」の項目を書き換える操作。"""
+    return UpdateOp(
+        op="update",
+        id=doc_id,
+        expected_version=dict.fromkeys(values, value_hash("旧")),
+        set=dict(values),
+    )
+
+
+def test_apply_operations_when_checks_deferred(
+    make_session: Callable[[dict[str, str]], WriteSession],
+    scripts: _Scripts,
+    script_checker: DocumentChecker,
+    applied_indexes: list[int],
+) -> None:
+    """違反が無ければ、操作の適用を 1 周で終える（正常系）。"""
+    # 準備
+    session = make_session({f"rules/{doc_id}.yaml": _described(doc_id) for doc_id in BATCH_IDS})
+    operations: list[Operation] = [_describe(doc_id, name="新") for doc_id in BATCH_IDS]
+    # 実行
+    applied = apply_operations(session, script_checker, operations, {}, NOW)
+    # 検証
+    assert applied.failures == []
+    assert applied_indexes == [0, 1, 2]
+    assert [len(batch) for batch in scripts.batches] == [3]
+    assert scripts.inline == []
+    assert [[key.path for key in item.unchecked] for item in applied.results] == [["body"]] * 3
+
+
+def test_apply_operations_when_deferred_violation(
+    make_session: Callable[[dict[str, str]], WriteSession],
+    scripts: _Scripts,
+    script_checker: DocumentChecker,
+) -> None:
+    """違反した操作を取り消し、後の操作を取り消した状態に適用する（正常系）。"""
+    # 準備
+    session = make_session({"rules/a.yaml": _described("a"), "rules/b.yaml": _described("b")})
+    operations: list[Operation] = [
+        _describe("a", description="NG"),
+        _describe("a", name="新"),
+        _describe("b", name="新"),
+        _describe("a", description="良"),
+    ]
+    # 実行
+    applied = apply_operations(session, script_checker, operations, {}, NOW, atomic=False)
+    # 検証
+    statuses = {item.index: item.status for item in applied.results}
+    assert statuses == {0: "failed", 1: "updated", 2: "updated", 3: "updated"}
+    assert [len(batch) for batch in scripts.batches] == [3]
+    assert len(scripts.inline) == 2
+    assert all(body.startswith("id: a\n") and "NG" not in body for body in scripts.inline)
+    data = session.docs["a"].data
+    assert (data["name"], data["description"]) == ("新", "良")
+
+
+@pytest.mark.parametrize("atomic", [True, False])
+def test_apply_operations_when_deferred_violations_many(
+    make_session: Callable[[dict[str, str]], WriteSession],
+    scripts: _Scripts,
+    script_checker: DocumentChecker,
+    applied_indexes: list[int],
+    atomic: bool,  # noqa: FBT001
+) -> None:
+    """違反の数によらず、操作の適用が 2 周で終わる（正常系）。"""
+    # 準備
+    ids = [f"d{number}" for number in range(10)]
+    session = make_session({f"rules/{doc_id}.yaml": _described(doc_id) for doc_id in ids})
+    violating = [_describe(doc_id, description="NG") for doc_id in ids[:5]]
+    passing = [_describe(doc_id, description="良") for doc_id in ids[5:]]
+    # 実行
+    applied = apply_operations(
+        session, script_checker, [*violating, *passing], {}, NOW, atomic=atomic
+    )
+    # 検証
+    assert len(applied_indexes) == 20
+    assert [index for index, _ in applied.failures] == [0, 1, 2, 3, 4]
+    assert [len(batch) for batch in scripts.batches] == [10]
+    assert scripts.inline == []
 
 
 LISTS = "lists/index.yaml"
