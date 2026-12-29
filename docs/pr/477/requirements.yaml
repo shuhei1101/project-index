@@ -11,3 +11,4 @@ scope_out:
   - item: SC-11 の E2E テストの作成
     reason: E2E テストの実行方法（TP-1 の TL-3）が未確定で、要望は既存の結合テスト 2 件の修正のため
     plan: none
+docs: []
