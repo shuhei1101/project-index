@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T09:01:10.101717+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-24 の 2 つのシナリオの準備にある合図の時期と件数
+    updated_by: planner
+    updated_at: '2026-12-29T09:47:34.601170+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェントと MCP サーバーを変えないため対象外
