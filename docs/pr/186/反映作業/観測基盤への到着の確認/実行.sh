@@ -1,7 +1,7 @@
 #!/bin/bash
 set -u
 
-OBS="$HOME/repo/observability"
+OBS="$HOME/repo/observability/.claude/worktrees/develop"
 CMD=(uv run --with-editable "$OBS" pytest tests/unit/)
 
 # 前提確認

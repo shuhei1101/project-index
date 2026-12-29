@@ -1,7 +1,7 @@
 #!/bin/bash
 set -u
 
-OBS="$HOME/repo/observability"
+OBS="$HOME/repo/observability/.claude/worktrees/develop"
 rc=0
 
 if grep -q '^observability_test_runs = ' "$OBS/pyproject.toml" 2>/dev/null; then

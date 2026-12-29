@@ -1,0 +1,12 @@
+$ bash docs/pr/186/反映作業/観測基盤への到着の確認/疎通確認.sh
+observability のクローンの pytest のプラグイン: ok
+収集のコレクター 127.0.0.1:14317: ok
+観測基盤の Collector 127.0.0.1:4317: ok
+Prometheus 127.0.0.1:9090: ok
+終了コード: 0
+
+$ bash docs/pr/186/反映作業/観測基盤への到着の確認/確認.sh
+Prometheus の系列: failed
+curl -sS -m 5 -G http://127.0.0.1:9090/api/v1/query --data-urlencode query=test_session_duration_seconds{repository="project-index"}
+{"status":"success","data":{"resultType":"vector","result":[]}}
+終了コード: 1

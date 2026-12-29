@@ -133,4 +133,4 @@ id: TP-1
 visibility: internal
 prerequisites:
   - Python 3.14 と uv（`uv sync` で開発の依存を入れておく）
-  - '`run_all`・`run_one` の `{observability のクローン}` は observability のクローンのパス（例: `~/repo/observability`）にする。observability の pytest のプラグインがテストの実行を観測基盤へ送信する。クローンが無い環境では `uv run pytest` で回す'
+  - '`run_all`・`run_one` の `{observability のクローン}` は observability のクローンのパス（例: develop の worktree の `~/repo/observability/.claude/worktrees/develop`）にする。observability の pytest のプラグインがテストの実行を観測基盤へ送信する。クローンが無い環境では `uv run pytest` で回す'

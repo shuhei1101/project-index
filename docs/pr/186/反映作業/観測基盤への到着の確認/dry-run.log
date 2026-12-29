@@ -1,2 +1,3 @@
-前提確認: failed
-grep '^observability_test_runs = ' /home/shuhei2441/repo/observability/pyproject.toml
+前提確認: ok
+実行するコマンド: uv run --with-editable /home/shuhei2441/repo/observability/.claude/worktrees/develop pytest tests/unit/
+単体テストの実行と送信: changed
