@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T08:12:32.802589+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-440-2・MOD-5・MOD-88 の単体テストの行
+    updated_by: planner
+    updated_at: '2026-12-29T08:14:54.169914+00:00'
   - process: ドキュメント修正
     status: skipped
     reason: モジュール構成のほかに更新するページが無いため対象外
