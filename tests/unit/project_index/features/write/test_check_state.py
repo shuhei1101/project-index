@@ -5,10 +5,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from project_index.features.write.check_state import CheckState, PendingCheck, run_pending_checks
 
 from project_index.features.validation.markdown import MarkdownCheck, UncheckedKey
 from project_index.features.write import check_state as check_state_module
+from project_index.features.write.check_state import CheckState, PendingCheck, run_pending_checks
 from project_index.shared.errors import Violation
 from tests.unit.project_index.features.write.conftest import FakeChecker
 

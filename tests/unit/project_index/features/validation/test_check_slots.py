@@ -8,12 +8,12 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
 import pytest
+
 from project_index.features.validation.check_slots import (
     CHECK_CONCURRENCY,
     CheckSlots,
     run_parallel,
 )
-
 from project_index.shared.deadline import (
     Deadline,
     RequestLimits,
