@@ -33,11 +33,15 @@ docs:
   - page: docs/nonfunctional/NFR-1.yaml
     new: false
     change: 書き込みの検査の同時起動数 NFR-37 を追加する。NFR-22・NFR-23 の値を負荷平均 30 以上の計測から再決定し、NFR-15・NFR-16 を再導出し、NFR-27 に負荷平均 30 以上の計測値を加える
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T05:51:33.107868+00:00'
   - page: docs/config/CFG-1.yaml
     new: false
     change: 書き込みの API の 2 つの上限の既定値と範囲を、非機能要件の変更後の値に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T05:51:33.107868+00:00'
 scope_out:
   - item: aituber の書き込みの API の待ち（49 秒）と、接続の待ち時間の延長
     reason: 別のリポジトリの設定で、shuhei1101/aituber#909 が対象にする
