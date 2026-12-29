@@ -242,5 +242,5 @@ refs:
 notes:
   決まり: |-
     ポートにつながらなければ `project-index serve` を切り離して起動し、つながれば文脈を入れず、`/clear`・圧縮のときだけ `POST /_admin/session-start` で返却済みの記録の削除を依頼する。
-    Python 3.14 の標準ライブラリだけで書き、どの失敗でも終了コード 0 で戻る。
+    [セッション開始のフック](id:IF-19) の制約「言語」に従って記載し、どの失敗でも終了コード 0 で戻る。
 visibility: internal

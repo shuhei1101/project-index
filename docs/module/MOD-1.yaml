@@ -54,5 +54,19 @@ notes:
 
     下の層が上の層の処理を使用するときは、下の層の `types.py` に関数の型エイリアスを配置し、上の層から注入する。
     複数の機能を呼ぶ HTTP のルーターは `server/routes/` に配置する。
+  Python のバージョン: |-
+    `src/`・`tests/`・`scripts/`・`plugins/` の `.py` は Python 3.14 で動かし、`from __future__ import annotations` を使用しない。
+    単体テスト `tests/unit/project_index/test_future_import.py` が、4 つのフォルダの全ての `.py` を `ast` で解析し、この import を持つファイルがあれば失敗する。
+
+    端末の `python3` で起動する次のファイルは、Python 3.12 でも動かす（[セッション開始のフック](id:IF-19) の制約「言語」）。
+    `pyproject.toml` の `[tool.ruff.per-file-target-version]` で `py312` を指定し、lint で注釈と構文を検査する。
+
+    - `plugins/project-index/hooks/*.py`
+    - `scripts/restart_check.py`
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `test_future_import.py` | `__future__`・import・検査・行数・一致・`ast` | `test_module_lines.py`（`src/project_index` の行数を基準と比べる）・`test_module_docs.py`（設計書と定義を比べる） | 別に新規作成する。検査する内容と対象のフォルダが異なる |
+    | import を持つかの判定 | `ImportFrom`・`ast.walk`・`ast.parse` | `features/outline/code.py` の `outline_python`（関数・クラス・import 先のモジュール名を取り出す） | 別に新規作成する。`outline_python` は import した名前（`annotations`）を返却せず、構文エラーのソースを空の結果にする |
 id: MOD-1
 visibility: internal

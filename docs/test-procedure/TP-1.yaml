@@ -16,7 +16,7 @@ layers:
       ```bash
       uv run --with-editable {observability のクローン} pytest tests/unit/
       ```
-    description: pytest で実行する。プロセスの外のもの（ネットワーク・常駐のサーバー）に依存しない。モジュールの行数（`test_module_lines.py`）と設計書との一致（`test_module_docs.py`）と、配置した OpenAPI との一致（`test_openapi.py`）の検査もこの層で実行する。`scripts/` のスクリプトのテスト（`tests/unit/scripts/`）は、`pyproject.toml` の `pythonpath` でスクリプトをモジュールとして import する。
+    description: pytest で実行する。プロセスの外のもの（ネットワーク・常駐のサーバー）に依存しない。モジュールの行数（`test_module_lines.py`）と設計書との一致（`test_module_docs.py`）と、配置した OpenAPI との一致（`test_openapi.py`）と、`from __future__ import annotations` が無いこと（`test_future_import.py`）の検査もこの層で実行する。`scripts/` のスクリプトのテスト（`tests/unit/scripts/`）は、`pyproject.toml` の `pythonpath` でスクリプトをモジュールとして import する。
     prerequisites:
       - 外部依存なし
     run_one:
@@ -124,6 +124,7 @@ layers:
       ```
     description: |-
       ruff で linter・formatter の check を、basedpyright（strict と knowledge の規約『スタイル』の『型検査で止めるもの』の設定）で型検査を、complexipy で cognitive complexity を、import-linter で依存の向きの契約（`[tool.importlinter]`）を検査する。型検査と cognitive complexity はプロジェクト全体に回す。
+      端末の `python3` で起動するファイル（プラグインのフックと `scripts/restart_check.py`）は、ruff が Python 3.12 の注釈と構文として検査する（`[tool.ruff.per-file-target-version]`）。
       型検査は、ベースラインのコピーへ今の違反を書き出し、コミットしたベースラインと違えば失敗する（ベースラインに無い違反と、減った違反の書き出し漏れのどちらでも失敗する）。
     prerequisites:
       - 検査の設定は `pyproject.toml` が持つ

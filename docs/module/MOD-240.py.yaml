@@ -285,7 +285,7 @@ functions:
         mock: なし
         expected: 既定値がサーバーの `Timeouts` の既定値と、最大が同梱したスキーマの `maximum` と等しい
 notes:
-  受け持つこと: SessionStart・PostToolUse のフックが共通に使用する、端末の設定の場所・ポート・待ち時間の上限の規則と既定値。標準ライブラリだけで動かす
+  受け持つこと: SessionStart・PostToolUse のフックが共通に使用する、端末の設定の場所・ポート・待ち時間の上限の規則と既定値。[セッション開始のフック](id:IF-19) の制約「言語」に従う
   読み込み方: フックは `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/{フック}.py` で起動し、`sys.path` の先頭がフックのフォルダになるため、このファイルを同じフォルダのモジュールとして import する
   サーバーとの一致: 原本はサーバーの [settings.py](id:MOD-347-2)（`PORT_ENV`・`CONFIG_ENV`・`XDG_CONFIG_HOME_ENV`・`DEFAULT_CONFIG_HOME`・`CONFIG_FILE` と、`Settings.config_file`・`Settings.port` の既定）。単体テスト `test_config_path_when_server_rules` で、定数の値と、複数の環境変数での `config_path` と `Settings.config_file` の結果が一致することを確認する。待ち時間の上限の原本は [timeouts.py](id:MOD-461-1) で、`test_hook_timeout_when_server_rules` で確認する
   再利用と新規作成の判定: |-
