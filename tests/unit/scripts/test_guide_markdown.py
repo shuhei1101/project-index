@@ -1,7 +1,5 @@
 """scripts/guide_markdown.py の単体テスト。"""
 
-from __future__ import annotations
-
 import io
 from typing import TYPE_CHECKING
 

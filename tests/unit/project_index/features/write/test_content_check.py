@@ -1,7 +1,5 @@
 """content の構文の並列の確認の単体テスト。"""
 
-from __future__ import annotations
-
 import json
 from typing import TYPE_CHECKING, cast
 

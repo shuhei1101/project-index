@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from project_index.features.outline.code import (
     outline_package_json,
     outline_python,

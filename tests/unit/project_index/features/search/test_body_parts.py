@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from project_index.features.search.body_parts import join_ranges, select_ranges
 from project_index.features.search.types import BodyRange, LineRange
 

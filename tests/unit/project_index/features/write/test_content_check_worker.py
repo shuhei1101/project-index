@@ -1,7 +1,5 @@
 """content の確認の子プロセスのエントリーポイントの単体テスト。"""
 
-from __future__ import annotations
-
 import io
 import json
 from typing import cast

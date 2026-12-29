@@ -1,7 +1,5 @@
 """後で実行する検査の保持と実行の単体テスト。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, cast
 
 import pytest

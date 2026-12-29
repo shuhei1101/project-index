@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import dataclasses
 import sqlite3
 import sys

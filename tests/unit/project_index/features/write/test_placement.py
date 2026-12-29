@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import pytest
 
 from project_index.features.sources.types import DocumentTable

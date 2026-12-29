@@ -1,7 +1,5 @@
 """複数の文書の検査の並列の起動の単体テスト。"""
 
-from __future__ import annotations
-
 import threading
 import time
 from types import SimpleNamespace

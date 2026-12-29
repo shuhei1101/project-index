@@ -1,7 +1,5 @@
 """書き換えた文書のまとめての検査と、改名前の ID の決定の単体テスト。"""
 
-from __future__ import annotations
-
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 

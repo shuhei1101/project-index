@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from pathlib import Path
 
 from project_index.shared.paths import match_glob, normalize_path

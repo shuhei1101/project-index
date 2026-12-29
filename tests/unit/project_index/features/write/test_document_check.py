@@ -1,7 +1,5 @@
 """書き換えた文書の検査と記録の単体テスト。"""
 
-from __future__ import annotations
-
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 

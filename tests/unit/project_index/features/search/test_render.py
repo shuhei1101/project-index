@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from project_index.features.search.render import render_search_markdown
 from project_index.features.search.types import (
     BodyRange,

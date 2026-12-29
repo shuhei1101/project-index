@@ -1,7 +1,5 @@
 """書き込みの API の件数の確認の単体テスト。"""
 
-from __future__ import annotations
-
 import pytest
 
 from project_index.features.write.commit_documents_apply import check_commit_documents_size

@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from project_index.features.outline.markdown import outline_markdown
 
 

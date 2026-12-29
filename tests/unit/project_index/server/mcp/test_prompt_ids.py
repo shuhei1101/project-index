@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from project_index.server.mcp.admin import ADMIN_TOOLS
 from project_index.server.mcp.docs_tools import DOCS_TOOLS
 from project_index.server.mcp.prompt_ids import mcp_prompt_ids

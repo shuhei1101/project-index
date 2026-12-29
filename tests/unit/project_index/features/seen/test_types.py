@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from project_index.features.seen.types import SessionKey
 
 

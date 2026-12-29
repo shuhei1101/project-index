@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from project_index.features.write.ids import generate_id
 
 

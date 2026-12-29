@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, cast
 
 from project_index.features.validation.rules import check_id_format, check_schema

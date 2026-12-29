@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.read.search import SNIPPETS_PER_DOC, search_words
