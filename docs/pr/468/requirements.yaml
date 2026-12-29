@@ -41,7 +41,7 @@ docs:
 scope_out:
   - item: aituber の書き込みの API の待ち（49 秒）と、接続の待ち時間の延長
     reason: 別のリポジトリの設定で、shuhei1101/aituber#909 が対象にする
-    plan: none
+    plan: shuhei1101/aituber#909
   - item: 端末の設定にある文書の MCP の移行中の値（32 秒など）の削除
     reason: 'PR #461 の反映作業『変更前の待ちの値の削除と再起動』が、master へ入った後に実行する'
     plan: none

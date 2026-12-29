@@ -2,9 +2,22 @@
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+# スクリプトを叩くブランチのリポジトリの直下
+ROOT = Path(__file__).resolve().parents[5]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import restart_check  # noqa: E402
+
+CLONE = "/home/shuhei2441/repo/project-index/.claude/worktrees/develop"
+# git の 1 回の上限。手元の参照のみのため、規約『資源値の決め方』の下限値を使用する
+GIT_TIMEOUT_SEC = 10
+# この作業 PR が追加したファイル（稼働中の commit がマージした変更を含むかの判定に使用する）
+ADDED_FILE = "docs/pr/468/反映作業/index.yaml"
 SETTINGS = Path("/home/shuhei2441/.config/project-index/settings.yaml")
 LOG_DIR = Path("/home/shuhei2441/.local/state/project-index/logs")
 # 変更前の値として端末の設定に記載したキー
@@ -29,6 +42,20 @@ LIMIT_KEYS = re.compile(
 OLD_DEADLINE_SEC = 32
 REQUIRED = 100
 
+try:
+    commit = str(restart_check.fetch_status()["commit"])
+    command = ["git", "-C", CLONE, "ls-tree", "--name-only", commit, "--", ADDED_FILE]
+    merged = subprocess.run(
+        command, capture_output=True, text=True, timeout=GIT_TIMEOUT_SEC, check=True
+    ).stdout.strip()
+except (*restart_check.FETCH_ERRORS, subprocess.SubprocessError) as error:
+    print("稼働中の commit: failed")
+    print(f"{restart_check.ADMIN_MCP} / git -C {CLONE} ls-tree: {error}")
+    sys.exit(1)
+print(f"稼働中の commit: {'ok' if merged else 'failed'}（{commit}）")
+if not merged:
+    print("稼働中のサーバーがマージした変更を含まない")
+    sys.exit(1)
 if INTERIM.search(SETTINGS.read_text(encoding="utf-8")):
     print("端末の設定: failed（変更前の値のキーが残っている）")
     sys.exit(1)
@@ -44,7 +71,10 @@ for file in LOG_DIR.glob("project-index.log*"):
 rows.sort()
 starts = [index for index, (_, message) in enumerate(rows) if message.startswith(STARTED)]
 # 起動の行がローテーションで消えていれば、残っているログは全て稼働中のプロセスの記録
-target = rows[starts[-1] if starts else 0 :]
+first = starts[-1] if starts else 0
+# 稼働中のプロセスより前の起動は、起動した commit を参照できないため数えない
+excluded = sum(1 for _, message in rows[:first] if WRITES.search(message))
+target = rows[first:]
 writes = [(ts, found, message) for ts, message in target if (found := WRITES.search(message))]
 exceeded = [
     f"  {ts} {message}"
@@ -56,6 +86,7 @@ exceeded = [
     if found["outcome"] != "ok" and float(found["elapsed"]) >= OLD_DEADLINE_SEC
 ]
 print(f"集計した期間: {target[0][0]} 〜 {target[-1][0]}" if target else "記録なし")
+print(f"起動の数: 1 回・除外した記録: {excluded} 件（稼働中のプロセスより前の起動）")
 print(f"期限の超過: {len(exceeded)} 件")
 print("\n".join(exceeded))
 if len(writes) < REQUIRED:
