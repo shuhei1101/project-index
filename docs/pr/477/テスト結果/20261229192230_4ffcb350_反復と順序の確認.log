@@ -1,0 +1,2170 @@
+2 つのテストの、反復・負荷・順序・不具合の検知の確認。
+条件は、pytest の -p で読み込む次のファイルで作成した。300 文字を超える行は省略した。
+
+---- late_hold.py ----
+"""応答の保留の開始を、起動の 3 秒後まで遅らせる。"""
+import threading, time
+_start = threading.Thread.start
+def start(self):
+    if getattr(self._target, "__name__", "") == "list_docs":
+        time.sleep(3)
+    _start(self)
+threading.Thread.start = start
+
+---- late_background.py ----
+"""large の裏の処理の開始を、文書の一覧の要求の開始まで遅らせる。"""
+import threading
+from project_index.features.describe import source_checks
+from project_index.features.sources import registry
+_requested = threading.Event()
+_start = threading.Thread.start
+def start(self):
+    if getattr(self._target, "__name__", "") == "list_docs":
+        _requested.set()
+    _start(self)
+threading.Thread.start = start
+_check, _load = source_checks.check_sync, registry.load_source
+def check(store, source):
+    if source.id == "large":
+        _requested.wait(60)
+    return _check(store, source)
+def load(entry, **kwargs):
+    if entry.id == "large" and threading.current_thread().name.startswith("project-index-loading"):
+        _requested.wait(60)
+    return _load(entry, **kwargs)
+source_checks.check_sync, registry.load_source = check, load
+def pytest_runtest_setup(item):
+    _requested.clear()
+
+---- late_background_1500ms.py ----
+"""large の裏の処理の開始を、文書の一覧の要求の開始の 1.5 秒後まで遅らせる。"""
+import threading, time
+from project_index.features.describe import source_checks
+from project_index.features.sources import registry
+_requested = threading.Event()
+_start = threading.Thread.start
+def start(self):
+    if getattr(self._target, "__name__", "") == "list_docs":
+        _requested.set()
+    _start(self)
+threading.Thread.start = start
+_check, _load = source_checks.check_sync, registry.load_source
+def check(store, source):
+    if source.id == "large":
+        _requested.wait(60); time.sleep(1.5)
+    return _check(store, source)
+def load(entry, **kwargs):
+    if entry.id == "large" and threading.current_thread().name.startswith("project-index-loading"):
+        _requested.wait(60); time.sleep(1.5)
+    return _load(entry, **kwargs)
+source_checks.check_sync, registry.load_source = check, load
+def pytest_runtest_setup(item):
+    _requested.clear()
+
+---- share_one.py ----
+"""休まない不具合を模す: BACKGROUND_SHARE を 1.0 にする。"""
+from project_index.shared import background
+background.BACKGROUND_SHARE = 1.0
+
+==== 単独の反復（2 つのテストを 20 回ずつ） ====
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 27.26 28.14 31.12
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpTMCdo0/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 4.14s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 26.84 28.04 31.07
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpn6hIpg/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 7.05s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 25.69 27.76 30.94
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpqpztuN/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.99s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 25.72 27.73 30.92
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpJAJSot/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 5.83s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 24.78 27.46 30.79
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpXIS3eM/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.61s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 24.55 27.37 30.75
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpgsjDrq/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 5.43s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 24.91 27.39 30.74
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpB8dHoh/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.79s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 25.13 27.36 30.69
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpyCRiwt/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 6.09s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 25.20 27.34 30.67
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpEvL9kv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.52s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 25.08 27.23 30.59
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpDWWmMp/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 6.30s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 24.59 27.10 30.53
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpuIuNPd/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.73s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 24.76 27.04 30.48
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpRHzEmn/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 7.81s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 24.20 26.85 30.38
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmp9VkiQx/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 4.06s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 23.46 26.65 30.29
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpSMX6Au/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 5.10s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 23.34 26.57 30.25
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpcujkol/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.23s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 22.83 26.41 30.18
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpWqtAkV/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 5.65s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 23.59 26.45 30.15
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpSN2mbT/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.67s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 23.46 26.38 30.10
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmphTEwG5/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 6.36s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 24.40 26.48 30.10
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpxkNStb/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 5.50s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 24.41 26.41 30.04
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpyxXUf7/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 6.80s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 25.54 26.58 30.05
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpdkseAM/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 5.36s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 25.82 26.61 30.03
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpw4rLar/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 7.17s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 26.16 26.66 30.00
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpNuCHUK/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 5.25s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 26.59 26.73 29.99
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpRInLFn/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 4.55s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 26.78 26.77 29.99
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpzzT2yQ/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.23s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 27.93 27.03 30.03
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmp3Z4pta/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 5.37s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 28.02 27.06 30.03
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpiPxcPd/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.68s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 27.94 27.06 30.01
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpJ3ZgDY/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 6.49s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 28.34 27.17 30.02
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmp8mL2XZ/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.74s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 30.15 27.57 30.13
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpsTkDiS/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 8.87s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 30.99 27.88 30.19
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpXOgWTM/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.76s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 30.19 27.77 30.14
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpWOWqzI/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 6.40s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 31.54 28.14 30.24
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpGsm5vG/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.23s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 31.09 28.10 30.21
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmppjRZKK/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 5.86s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 30.14 28.00 30.16
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpKqvomJ/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.38s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 29.41 27.88 30.11
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpe7hHSM/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 4.48s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 29.62 27.95 30.12
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpr7F4uM/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.72s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 30.68 28.22 30.18
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpPI3E6Z/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 6.49s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running -v
+負荷平均: 30.20 28.20 30.15
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmphOfSpI/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [100%]
+
+============================== 1 passed in 3.76s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 30.18 28.23 30.15
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpDk6bRN/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 1 passed in 6.87s ===============================
+終了コード: 0
+
+==== CPU を使用する 8 プロセスを追加（10 回） ====
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 30.83 28.43 30.20
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmppE2srQ/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 10.43s ==============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 33.26 29.10 30.39
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpbcbkX6/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 16.11s ==============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 34.51 29.64 30.54
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpQsjL37/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 16.05s ==============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 39.84 31.27 31.05
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmp8kJNSg/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 17.37s ==============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 43.54 32.90 31.60
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpjbQcEh/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 12.00s ==============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 42.70 33.39 31.80
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpKsF9xt/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 17.52s ==============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 40.79 33.70 31.94
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpRG1s1Q/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 11.76s ==============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 41.74 34.28 32.16
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmp6Eyihf/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 11.54s ==============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 42.17 34.84 32.39
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpz4lr5m/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 18.60s ==============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 40.53 35.02 32.51
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmptvuGHm/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 13.19s ==============================
+終了コード: 0
+
+==== 保留の開始を起動の 3 秒後まで遅らせる（3 回） ====
+$ uv run --with-editable {observability のクローン} pytest -p late_hold tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 41.41 35.53 32.73
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmphjQpJb/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 14.24s ==============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest -p late_hold tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 37.19 34.89 32.57
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpdPSI5F/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 16.24s ==============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest -p late_hold tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 35.12 34.56 32.51
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpp6FCtV/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 14.87s ==============================
+終了コード: 0
+
+==== large の裏の処理の開始を要求の開始まで遅らせる: 修正後（3 回） ====
+$ uv run --with-editable {observability のクローン} pytest -p late_background tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 32.83 34.08 32.38
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmp1k0SPj/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 8.09s ===============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest -p late_background tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 37.20 34.99 32.70
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmp3XdTl1/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 10.50s ==============================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest -p late_background tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 37.59 35.18 32.80
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpoL5vGn/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+============================== 2 passed in 11.31s ==============================
+終了コード: 0
+
+==== 同じ条件: 修正前（3 回）。最初の記録が 1 秒以内に始まったため、失敗しない ====
+$ uv run --with-editable {observability のクローン} pytest -p late_background tests/integration/server/test_zz_old.py -k background_check_running or other_sources_loading -v
+負荷平均: 57.19 41.45 35.11
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpmWgkDW/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 13 items / 11 deselected / 2 selected
+
+tests/integration/server/test_zz_old.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_zz_old.py::test_normal_when_other_sources_loading PASSED [100%]
+
+====================== 2 passed, 11 deselected in 10.36s =======================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest -p late_background tests/integration/server/test_zz_old.py -k background_check_running or other_sources_loading -v
+負荷平均: 59.45 42.46 35.51
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmp4KGbHv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 13 items / 11 deselected / 2 selected
+
+tests/integration/server/test_zz_old.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_zz_old.py::test_normal_when_other_sources_loading PASSED [100%]
+
+====================== 2 passed, 11 deselected in 14.80s =======================
+終了コード: 0
+$ uv run --with-editable {observability のクローン} pytest -p late_background tests/integration/server/test_zz_old.py -k background_check_running or other_sources_loading -v
+負荷平均: 55.69 42.70 35.74
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpdQxl71/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 13 items / 11 deselected / 2 selected
+
+tests/integration/server/test_zz_old.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_zz_old.py::test_normal_when_other_sources_loading PASSED [100%]
+
+====================== 2 passed, 11 deselected in 26.41s =======================
+終了コード: 0
+
+==== large の裏の処理の開始を要求の開始の 1.5 秒後まで遅らせる: 修正前の origin/develop（3 回） ====
+$ uv run pytest -p late_background_1500ms tests/integration/server/test_list_documents.py -k 'background_check_running or other_sources_loading' -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /tmp/old476/.venv/bin/python
+rootdir: /tmp/old476
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 13 items / 11 deselected / 2 selected
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running FAILED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading FAILED [100%]
+
+=================================== FAILURES ===================================
+__________________ test_normal_when_background_check_running ___________________
+
+make_source = <function make_source.<locals>._make at 0x7e654534d7a0>
+make_server = <function make_server.<locals>._make at 0x7e654534d9b0>
+write_settings = <function write_settings.<locals>._write at 0x7e654534dbc0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e6545462fd0>
+
+    def test_normal_when_background_check_running(
+        make_source: Callable[..., SourceSpec],
+        make_server: Callable[..., ServerEnv],
+        write_settings: Callable[..., Path],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """応答の最中は、裏の検査が休みを挟んで進む（正常系）。"""
+        # 準備
+        per_file = _check_seconds_per_file(make_source, write_settings)
+        # 合図までの 1 秒に 1 割の速さで読む分を引いても、合図の後に 1 秒以上残る件数
+        count = math.ceil(2 * SIGNAL_AFTER_SEC / per_file)
+        large = make_source("large", large_files(count), git=False)
+        entered = threading.Event()
+        release = threading.Event()
+        reads: list[float] = []
+        real_list_documents = route_module.list_documents
+        real_parse_text = parse_reader_module.parse_text
+    
+        def held_list_documents(target: Target, **kwargs: object) -> object:
+            # sample の一覧だけを、合図まで応答の最中に保つ
+            if target.source.id == "sample":
+                entered.set()
+                release.wait(timeout=BACKGROUND_WAIT_SEC)
+            return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
+    
+        def recorded_parse_text(
+            text: str, key: ParsedFileKey, *args: object, **kwargs: object
+        ) -> object:
+            # 裏の検査が large の文書のファイルを解析した時刻を記録する
+            if threading.current_thread().name == CHECK_THREAD and key.source_id == "large":
+                reads.append(time.perf_counter())
+            return cast("Callable[..., object]", real_parse_text)(text, key, *args, **kwargs)
+    
+        monkeypatch.setattr(route_module, "list_documents", held_list_documents)
+        monkeypatch.setattr(parse_reader_module, "parse_text", recorded_parse_text)
+        # large を先に並べ、起動の直後の裏の検査で先に検査させる
+        env = make_server(large, make_source("sample", main_files(), branch="main"))
+        # sample の default_ref の裏の書き出しを済ませ、応答の最中に休むのを裏の検査だけにする
+        _wait_exported(env)
+        responses: list[tuple[int, YamlValue]] = []
+    
+        def list_docs() -> None:
+            response = env.client.get("/sources/sample/docs")
+            responses.append((response.status_code, response.json()))
+    
+        request = threading.Thread(target=list_docs)
+        # 実行
+        request.start()
+        reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
+        held_from = time.perf_counter()
+        time.sleep(max(0.0, (reads[0] if reads else held_from) + SIGNAL_AFTER_SEC - held_from))
+        released_at = time.perf_counter()
+        release.set()
+        request.join(timeout=BACKGROUND_WAIT_SEC)
+        env.wait_background()
+        # 検証
+        held = [at for at in reads if held_from <= at <= released_at]
+        after = [at for at in reads if at > released_at]
+        checked = env.handlers.checks.get("large")
+        # 休まない検査の結果（要求のスレッドで流すため、関所は休まない）
+        [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
+        unpaused = check_sync(env.handlers.store, served)
+        assert reached
+        assert [status for status, _ in responses] == [200]
+        assert len(reads) == count
+        # 応答の最中も止まらずに進み、合図の後も検査が続いた
+>       assert held
+E       assert []
+
+tests/integration/server/test_list_documents.py:391: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7735/test_normal_when_background_ch0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7735/test_normal_when_background_ch0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7735/test_normal_when_background_ch0/clone/project-index.yaml がありません）
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7735/test_normal_when_background_ch0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7735/test_normal_when_background_ch0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7735/test_normal_when_background_ch0/clone/project-index.yaml がありません）
+____________________ test_normal_when_other_sources_loading ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-7735/test_normal_when_other_sources0')
+write_files = <function write_files.<locals>._write at 0x7e65453e1220>
+make_source = <function make_source.<locals>._make at 0x7e65453e1fe0>
+make_loading_server = <function make_loading_server.<locals>._make at 0x7e65447296f0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e65453dc180>
+
+    def test_normal_when_other_sources_loading(
+        tmp_path: Path,
+        write_files: Callable[..., None],
+        make_source: Callable[..., SourceSpec],
+        make_loading_server: Callable[..., LoadingServerEnv],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """応答の最中は、要求が指さない配信元の行の読み込みが休みを挟んで進む（正常系）。"""
+        # 準備
+        per_row = _validation_seconds_per_row(tmp_path, write_files)
+        # 合図までの 1 秒に 1 割の速さで進む分を引いても、合図の後に 1 秒以上残る行の数
+        rows = math.ceil(2 * SIGNAL_AFTER_SEC / per_row)
+        large = make_source("large", many_rows_files(rows), git=False)
+        sample = make_source("sample", main_files(), branch="main")
+        entered = threading.Event()
+        release = threading.Event()
+        checks: list[float] = []
+        real_list_documents = route_module.list_documents
+        real_schema_violation = row_check_module._schema_violation
+    
+        def held_list_documents(target: Target, **kwargs: object) -> object:
+            # sample の一覧だけを、合図まで応答の最中に保つ
+            if target.source.id == "sample":
+                entered.set()
+                release.wait(timeout=BACKGROUND_WAIT_SEC)
+            return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
+    
+        def recorded_schema_violation(
+            read_text: ReadText, read_ref: ReadRef, index: int, value: object
+        ) -> Violation | None:
+            # large の文書の行ごとのスキーマの検証を実行した時刻を記録する
+            if value == LARGE_ROW_SCHEMA:
+                checks.append(time.perf_counter())
+            return real_schema_violation(read_text, read_ref, index, value)
+    
+        monkeypatch.setattr(route_module, "list_documents", held_list_documents)
+        monkeypatch.setattr(row_check_module, "_schema_violation", recorded_schema_violation)
+        # large を先に並べ、起動の読み込みを合図で止めずに始める
+        loading = make_loading_server(large, sample, blocked=())
+        env = loading.env
+        responses: list[tuple[int, YamlValue]] = []
+    
+        def list_docs() -> None:
+            response = env.client.get("/sources/sample/docs")
+            responses.append((response.status_code, response.json()))
+    
+        request = threading.Thread(target=list_docs)
+        # 実行
+        request.start()
+        reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
+        held_from = time.perf_counter()
+        time.sleep(max(0.0, (checks[0] if checks else held_from) + SIGNAL_AFTER_SEC - held_from))
+        released_at = time.perf_counter()
+        release.set()
+        request.join(timeout=BACKGROUND_WAIT_SEC)
+        loading.thread.join(timeout=BACKGROUND_WAIT_SEC)
+        # 検証
+        held = [at for at in checks if held_from <= at <= released_at]
+        after = [at for at in checks if at > released_at]
+        [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
+        entry = load_terminal_config(env.settings_path, settings=load_settings()).sources[0]
+        # 休まずに読み込んだときの配信元（関所を渡さないので休まない）
+        unpaused, _ = load_source(entry, index=0, exclusion_check=search_exclude_violations)
+        assert reached
+        assert [status for status, _ in responses] == [200]
+        assert [dig(row, "kind") for row in as_yaml_list(dig(responses[0][1], "documents"))] == [
+            "design",
+            "design",
+            "notes",
+        ]
+        # 応答の最中も止まらずに進み、合図の後も読み込みが続いた
+>       assert held
+E       assert []
+
+tests/integration/server/test_list_documents.py:502: AssertionError
+----------------------------- Captured stdout call -----------------------------
+large
+sample
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7735/test_normal_when_other_sources0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7735/test_normal_when_other_sources0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7735/test_normal_when_other_sources0/clone/project-index.yaml がありません）
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_list_documents.py::test_normal_when_background_check_running
+FAILED tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading
+====================== 2 failed, 11 deselected in 14.51s =======================
+終了コード: 1
+$ uv run pytest -p late_background_1500ms tests/integration/server/test_list_documents.py -k 'background_check_running or other_sources_loading' -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /tmp/old476/.venv/bin/python
+rootdir: /tmp/old476
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 13 items / 11 deselected / 2 selected
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running FAILED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading FAILED [100%]
+
+=================================== FAILURES ===================================
+__________________ test_normal_when_background_check_running ___________________
+
+make_source = <function make_source.<locals>._make at 0x72c892c457a0>
+make_server = <function make_server.<locals>._make at 0x72c892c459b0>
+write_settings = <function write_settings.<locals>._write at 0x72c892c45bc0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72c892d5afd0>
+
+    def test_normal_when_background_check_running(
+        make_source: Callable[..., SourceSpec],
+        make_server: Callable[..., ServerEnv],
+        write_settings: Callable[..., Path],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """応答の最中は、裏の検査が休みを挟んで進む（正常系）。"""
+        # 準備
+        per_file = _check_seconds_per_file(make_source, write_settings)
+        # 合図までの 1 秒に 1 割の速さで読む分を引いても、合図の後に 1 秒以上残る件数
+        count = math.ceil(2 * SIGNAL_AFTER_SEC / per_file)
+        large = make_source("large", large_files(count), git=False)
+        entered = threading.Event()
+        release = threading.Event()
+        reads: list[float] = []
+        real_list_documents = route_module.list_documents
+        real_parse_text = parse_reader_module.parse_text
+    
+        def held_list_documents(target: Target, **kwargs: object) -> object:
+            # sample の一覧だけを、合図まで応答の最中に保つ
+            if target.source.id == "sample":
+                entered.set()
+                release.wait(timeout=BACKGROUND_WAIT_SEC)
+            return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
+    
+        def recorded_parse_text(
+            text: str, key: ParsedFileKey, *args: object, **kwargs: object
+        ) -> object:
+            # 裏の検査が large の文書のファイルを解析した時刻を記録する
+            if threading.current_thread().name == CHECK_THREAD and key.source_id == "large":
+                reads.append(time.perf_counter())
+            return cast("Callable[..., object]", real_parse_text)(text, key, *args, **kwargs)
+    
+        monkeypatch.setattr(route_module, "list_documents", held_list_documents)
+        monkeypatch.setattr(parse_reader_module, "parse_text", recorded_parse_text)
+        # large を先に並べ、起動の直後の裏の検査で先に検査させる
+        env = make_server(large, make_source("sample", main_files(), branch="main"))
+        # sample の default_ref の裏の書き出しを済ませ、応答の最中に休むのを裏の検査だけにする
+        _wait_exported(env)
+        responses: list[tuple[int, YamlValue]] = []
+    
+        def list_docs() -> None:
+            response = env.client.get("/sources/sample/docs")
+            responses.append((response.status_code, response.json()))
+    
+        request = threading.Thread(target=list_docs)
+        # 実行
+        request.start()
+        reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
+        held_from = time.perf_counter()
+        time.sleep(max(0.0, (reads[0] if reads else held_from) + SIGNAL_AFTER_SEC - held_from))
+        released_at = time.perf_counter()
+        release.set()
+        request.join(timeout=BACKGROUND_WAIT_SEC)
+        env.wait_background()
+        # 検証
+        held = [at for at in reads if held_from <= at <= released_at]
+        after = [at for at in reads if at > released_at]
+        checked = env.handlers.checks.get("large")
+        # 休まない検査の結果（要求のスレッドで流すため、関所は休まない）
+        [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
+        unpaused = check_sync(env.handlers.store, served)
+        assert reached
+        assert [status for status, _ in responses] == [200]
+        assert len(reads) == count
+        # 応答の最中も止まらずに進み、合図の後も検査が続いた
+>       assert held
+E       assert []
+
+tests/integration/server/test_list_documents.py:391: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7737/test_normal_when_background_ch0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7737/test_normal_when_background_ch0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7737/test_normal_when_background_ch0/clone/project-index.yaml がありません）
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7737/test_normal_when_background_ch0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7737/test_normal_when_background_ch0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7737/test_normal_when_background_ch0/clone/project-index.yaml がありません）
+____________________ test_normal_when_other_sources_loading ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-7737/test_normal_when_other_sources0')
+write_files = <function write_files.<locals>._write at 0x72c892c45430>
+make_source = <function make_source.<locals>._make at 0x72c890dfb690>
+make_loading_server = <function make_loading_server.<locals>._make at 0x72c890dfbcc0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72c892cd4180>
+
+    def test_normal_when_other_sources_loading(
+        tmp_path: Path,
+        write_files: Callable[..., None],
+        make_source: Callable[..., SourceSpec],
+        make_loading_server: Callable[..., LoadingServerEnv],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """応答の最中は、要求が指さない配信元の行の読み込みが休みを挟んで進む（正常系）。"""
+        # 準備
+        per_row = _validation_seconds_per_row(tmp_path, write_files)
+        # 合図までの 1 秒に 1 割の速さで進む分を引いても、合図の後に 1 秒以上残る行の数
+        rows = math.ceil(2 * SIGNAL_AFTER_SEC / per_row)
+        large = make_source("large", many_rows_files(rows), git=False)
+        sample = make_source("sample", main_files(), branch="main")
+        entered = threading.Event()
+        release = threading.Event()
+        checks: list[float] = []
+        real_list_documents = route_module.list_documents
+        real_schema_violation = row_check_module._schema_violation
+    
+        def held_list_documents(target: Target, **kwargs: object) -> object:
+            # sample の一覧だけを、合図まで応答の最中に保つ
+            if target.source.id == "sample":
+                entered.set()
+                release.wait(timeout=BACKGROUND_WAIT_SEC)
+            return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
+    
+        def recorded_schema_violation(
+            read_text: ReadText, read_ref: ReadRef, index: int, value: object
+        ) -> Violation | None:
+            # large の文書の行ごとのスキーマの検証を実行した時刻を記録する
+            if value == LARGE_ROW_SCHEMA:
+                checks.append(time.perf_counter())
+            return real_schema_violation(read_text, read_ref, index, value)
+    
+        monkeypatch.setattr(route_module, "list_documents", held_list_documents)
+        monkeypatch.setattr(row_check_module, "_schema_violation", recorded_schema_violation)
+        # large を先に並べ、起動の読み込みを合図で止めずに始める
+        loading = make_loading_server(large, sample, blocked=())
+        env = loading.env
+        responses: list[tuple[int, YamlValue]] = []
+    
+        def list_docs() -> None:
+            response = env.client.get("/sources/sample/docs")
+            responses.append((response.status_code, response.json()))
+    
+        request = threading.Thread(target=list_docs)
+        # 実行
+        request.start()
+        reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
+        held_from = time.perf_counter()
+        time.sleep(max(0.0, (checks[0] if checks else held_from) + SIGNAL_AFTER_SEC - held_from))
+        released_at = time.perf_counter()
+        release.set()
+        request.join(timeout=BACKGROUND_WAIT_SEC)
+        loading.thread.join(timeout=BACKGROUND_WAIT_SEC)
+        # 検証
+        held = [at for at in checks if held_from <= at <= released_at]
+        after = [at for at in checks if at > released_at]
+        [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
+        entry = load_terminal_config(env.settings_path, settings=load_settings()).sources[0]
+        # 休まずに読み込んだときの配信元（関所を渡さないので休まない）
+        unpaused, _ = load_source(entry, index=0, exclusion_check=search_exclude_violations)
+        assert reached
+        assert [status for status, _ in responses] == [200]
+        assert [dig(row, "kind") for row in as_yaml_list(dig(responses[0][1], "documents"))] == [
+            "design",
+            "design",
+            "notes",
+        ]
+        # 応答の最中も止まらずに進み、合図の後も読み込みが続いた
+>       assert held
+E       assert []
+
+tests/integration/server/test_list_documents.py:502: AssertionError
+----------------------------- Captured stdout call -----------------------------
+large
+sample
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7737/test_normal_when_other_sources0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7737/test_normal_when_other_sources0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7737/test_normal_when_other_sources0/clone/project-index.yaml がありません）
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_list_documents.py::test_normal_when_background_check_running
+FAILED tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading
+======================= 2 failed, 11 deselected in 9.98s =======================
+終了コード: 1
+$ uv run pytest -p late_background_1500ms tests/integration/server/test_list_documents.py -k 'background_check_running or other_sources_loading' -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /tmp/old476/.venv/bin/python
+rootdir: /tmp/old476
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 13 items / 11 deselected / 2 selected
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running FAILED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading FAILED [100%]
+
+=================================== FAILURES ===================================
+__________________ test_normal_when_background_check_running ___________________
+
+make_source = <function make_source.<locals>._make at 0x75b305c357a0>
+make_server = <function make_server.<locals>._make at 0x75b305c359b0>
+write_settings = <function write_settings.<locals>._write at 0x75b305c35bc0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x75b305d4afd0>
+
+    def test_normal_when_background_check_running(
+        make_source: Callable[..., SourceSpec],
+        make_server: Callable[..., ServerEnv],
+        write_settings: Callable[..., Path],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """応答の最中は、裏の検査が休みを挟んで進む（正常系）。"""
+        # 準備
+        per_file = _check_seconds_per_file(make_source, write_settings)
+        # 合図までの 1 秒に 1 割の速さで読む分を引いても、合図の後に 1 秒以上残る件数
+        count = math.ceil(2 * SIGNAL_AFTER_SEC / per_file)
+        large = make_source("large", large_files(count), git=False)
+        entered = threading.Event()
+        release = threading.Event()
+        reads: list[float] = []
+        real_list_documents = route_module.list_documents
+        real_parse_text = parse_reader_module.parse_text
+    
+        def held_list_documents(target: Target, **kwargs: object) -> object:
+            # sample の一覧だけを、合図まで応答の最中に保つ
+            if target.source.id == "sample":
+                entered.set()
+                release.wait(timeout=BACKGROUND_WAIT_SEC)
+            return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
+    
+        def recorded_parse_text(
+            text: str, key: ParsedFileKey, *args: object, **kwargs: object
+        ) -> object:
+            # 裏の検査が large の文書のファイルを解析した時刻を記録する
+            if threading.current_thread().name == CHECK_THREAD and key.source_id == "large":
+                reads.append(time.perf_counter())
+            return cast("Callable[..., object]", real_parse_text)(text, key, *args, **kwargs)
+    
+        monkeypatch.setattr(route_module, "list_documents", held_list_documents)
+        monkeypatch.setattr(parse_reader_module, "parse_text", recorded_parse_text)
+        # large を先に並べ、起動の直後の裏の検査で先に検査させる
+        env = make_server(large, make_source("sample", main_files(), branch="main"))
+        # sample の default_ref の裏の書き出しを済ませ、応答の最中に休むのを裏の検査だけにする
+        _wait_exported(env)
+        responses: list[tuple[int, YamlValue]] = []
+    
+        def list_docs() -> None:
+            response = env.client.get("/sources/sample/docs")
+            responses.append((response.status_code, response.json()))
+    
+        request = threading.Thread(target=list_docs)
+        # 実行
+        request.start()
+        reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
+        held_from = time.perf_counter()
+        time.sleep(max(0.0, (reads[0] if reads else held_from) + SIGNAL_AFTER_SEC - held_from))
+        released_at = time.perf_counter()
+        release.set()
+        request.join(timeout=BACKGROUND_WAIT_SEC)
+        env.wait_background()
+        # 検証
+        held = [at for at in reads if held_from <= at <= released_at]
+        after = [at for at in reads if at > released_at]
+        checked = env.handlers.checks.get("large")
+        # 休まない検査の結果（要求のスレッドで流すため、関所は休まない）
+        [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
+        unpaused = check_sync(env.handlers.store, served)
+        assert reached
+        assert [status for status, _ in responses] == [200]
+        assert len(reads) == count
+        # 応答の最中も止まらずに進み、合図の後も検査が続いた
+>       assert held
+E       assert []
+
+tests/integration/server/test_list_documents.py:391: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7739/test_normal_when_background_ch0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7739/test_normal_when_background_ch0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7739/test_normal_when_background_ch0/clone/project-index.yaml がありません）
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7739/test_normal_when_background_ch0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7739/test_normal_when_background_ch0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7739/test_normal_when_background_ch0/clone/project-index.yaml がありません）
+____________________ test_normal_when_other_sources_loading ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-7739/test_normal_when_other_sources0')
+write_files = <function write_files.<locals>._write at 0x75b305cd1c70>
+make_source = <function make_source.<locals>._make at 0x75b305cd24b0>
+make_loading_server = <function make_loading_server.<locals>._make at 0x75b305cd2820>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x75b305cc8180>
+
+    def test_normal_when_other_sources_loading(
+        tmp_path: Path,
+        write_files: Callable[..., None],
+        make_source: Callable[..., SourceSpec],
+        make_loading_server: Callable[..., LoadingServerEnv],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """応答の最中は、要求が指さない配信元の行の読み込みが休みを挟んで進む（正常系）。"""
+        # 準備
+        per_row = _validation_seconds_per_row(tmp_path, write_files)
+        # 合図までの 1 秒に 1 割の速さで進む分を引いても、合図の後に 1 秒以上残る行の数
+        rows = math.ceil(2 * SIGNAL_AFTER_SEC / per_row)
+        large = make_source("large", many_rows_files(rows), git=False)
+        sample = make_source("sample", main_files(), branch="main")
+        entered = threading.Event()
+        release = threading.Event()
+        checks: list[float] = []
+        real_list_documents = route_module.list_documents
+        real_schema_violation = row_check_module._schema_violation
+    
+        def held_list_documents(target: Target, **kwargs: object) -> object:
+            # sample の一覧だけを、合図まで応答の最中に保つ
+            if target.source.id == "sample":
+                entered.set()
+                release.wait(timeout=BACKGROUND_WAIT_SEC)
+            return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
+    
+        def recorded_schema_violation(
+            read_text: ReadText, read_ref: ReadRef, index: int, value: object
+        ) -> Violation | None:
+            # large の文書の行ごとのスキーマの検証を実行した時刻を記録する
+            if value == LARGE_ROW_SCHEMA:
+                checks.append(time.perf_counter())
+            return real_schema_violation(read_text, read_ref, index, value)
+    
+        monkeypatch.setattr(route_module, "list_documents", held_list_documents)
+        monkeypatch.setattr(row_check_module, "_schema_violation", recorded_schema_violation)
+        # large を先に並べ、起動の読み込みを合図で止めずに始める
+        loading = make_loading_server(large, sample, blocked=())
+        env = loading.env
+        responses: list[tuple[int, YamlValue]] = []
+    
+        def list_docs() -> None:
+            response = env.client.get("/sources/sample/docs")
+            responses.append((response.status_code, response.json()))
+    
+        request = threading.Thread(target=list_docs)
+        # 実行
+        request.start()
+        reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
+        held_from = time.perf_counter()
+        time.sleep(max(0.0, (checks[0] if checks else held_from) + SIGNAL_AFTER_SEC - held_from))
+        released_at = time.perf_counter()
+        release.set()
+        request.join(timeout=BACKGROUND_WAIT_SEC)
+        loading.thread.join(timeout=BACKGROUND_WAIT_SEC)
+        # 検証
+        held = [at for at in checks if held_from <= at <= released_at]
+        after = [at for at in checks if at > released_at]
+        [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
+        entry = load_terminal_config(env.settings_path, settings=load_settings()).sources[0]
+        # 休まずに読み込んだときの配信元（関所を渡さないので休まない）
+        unpaused, _ = load_source(entry, index=0, exclusion_check=search_exclude_violations)
+        assert reached
+        assert [status for status, _ in responses] == [200]
+        assert [dig(row, "kind") for row in as_yaml_list(dig(responses[0][1], "documents"))] == [
+            "design",
+            "design",
+            "notes",
+        ]
+        # 応答の最中も止まらずに進み、合図の後も読み込みが続いた
+>       assert held
+E       assert []
+
+tests/integration/server/test_list_documents.py:502: AssertionError
+----------------------------- Captured stdout call -----------------------------
+large
+sample
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7739/test_normal_when_other_sources0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7739/test_normal_when_other_sources0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7739/test_normal_when_other_sources0/clone/project-index.yaml がありません）
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_list_documents.py::test_normal_when_background_check_running
+FAILED tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading
+====================== 2 failed, 11 deselected in 11.99s =======================
+終了コード: 1
+
+==== 同じ条件: 修正後（3 回） ====
+$ uv run pytest -p late_background_1500ms tests/integration/server/test_list_documents.py -k 'background_check_running or other_sources_loading' -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing/.venv/bin/python
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 13 items / 11 deselected / 2 selected
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+====================== 2 passed, 11 deselected in 12.37s =======================
+終了コード: 0
+$ uv run pytest -p late_background_1500ms tests/integration/server/test_list_documents.py -k 'background_check_running or other_sources_loading' -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing/.venv/bin/python
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 13 items / 11 deselected / 2 selected
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+====================== 2 passed, 11 deselected in 12.12s =======================
+終了コード: 0
+$ uv run pytest -p late_background_1500ms tests/integration/server/test_list_documents.py -k 'background_check_running or other_sources_loading' -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing/.venv/bin/python
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 13 items / 11 deselected / 2 selected
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [100%]
+
+====================== 2 passed, 11 deselected in 12.11s =======================
+終了コード: 0
+
+==== BACKGROUND_SHARE を 1.0 にする（3 回。失敗することを確認する） ====
+$ uv run --with-editable {observability のクローン} pytest -p share_one tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 45.43 36.99 33.43
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpFX1Gc3/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running FAILED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading FAILED [100%]
+
+=================================== FAILURES ===================================
+__________________ test_normal_when_background_check_running ___________________
+
+make_source = <function make_source.<locals>._make at 0x71fcdc7678a0>
+make_server = <function make_server.<locals>._make at 0x71fcdc767ab0>
+write_settings = <function write_settings.<locals>._write at 0x71fcdc767cc0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x71fcdc89dcd0>
+
+    def test_normal_when_background_check_running(
+        make_source: Callable[..., SourceSpec],
+        make_server: Callable[..., ServerEnv],
+        write_settings: Callable[..., Path],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """応答の最中は、裏の検査が休みを挟んで進む（正常系）。"""
+        # 準備
+        per_file = _check_seconds_per_file(make_source, write_settings)
+        # 合図までに読み込む分を除いても、休まずに約 1 秒かかる分が残る件数
+        count = math.ceil(AFTER_SIGNAL_SEC / per_file) + HELD_RECORDS
+        large = make_source("large", large_files(count), git=False)
+        entered = threading.Event()
+        release = threading.Event()
+        reads: list[float] = []
+        real_list_documents = route_module.list_documents
+        real_parse_text = parse_reader_module.parse_text
+    
+        def held_list_documents(target: Target, **kwargs: object) -> object:
+            # sample の一覧だけを、合図まで応答の最中に保つ
+            if target.source.id == "sample":
+                entered.set()
+                release.wait(timeout=BACKGROUND_WAIT_SEC)
+            return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
+    
+        def delayed_check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
+            # large の裏の検査は、sample の一覧が応答の最中になるまで始めない
+            if source.id == "large":
+                entered.wait(timeout=BACKGROUND_WAIT_SEC)
+            return check_sync(store, source)
+    
+        def recorded_parse_text(
+            text: str, key: ParsedFileKey, *args: object, **kwargs: object
+        ) -> object:
+            # 裏の検査が large の文書のファイルを解析した時刻を記録する
+            if threading.current_thread().name == CHECK_THREAD and key.source_id == "large":
+                reads.append(time.perf_counter())
+            return cast("Callable[..., object]", real_parse_text)(text, key, *args, **kwargs)
+    
+        monkeypatch.setattr(route_module, "list_documents", held_list_documents)
+        monkeypatch.setattr(source_checks_module, "check_sync", delayed_check_sync)
+        monkeypatch.setattr(parse_reader_module, "parse_text", recorded_parse_text)
+        # large を先に並べ、起動の直後の裏の検査で先に検査させる
+        env = make_server(large, make_source("sample", main_files(), branch="main"))
+        # sample の default_ref の裏の書き出しを済ませ、応答の最中に休むのを裏の検査だけにする
+        _wait_exported(env)
+        responses: list[tuple[int, YamlValue]] = []
+    
+        def list_docs() -> None:
+            response = env.client.get("/sources/sample/docs")
+            responses.append((response.status_code, response.json()))
+    
+        request = threading.Thread(target=list_docs)
+        # 実行
+        request.start()
+        reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
+        held_from = time.perf_counter()
+        progressed = _wait_held_records(reads, held_from)
+        released_at = time.perf_counter()
+        release.set()
+        request.join(timeout=BACKGROUND_WAIT_SEC)
+        env.wait_background()
+        # 検証
+        held = [at for at in reads if held_from <= at <= released_at]
+        after = [at for at in reads if at > released_at]
+        checked = env.handlers.checks.get("large")
+        # 休まない検査の結果（要求のスレッドで流すため、関所は休まない）
+        [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
+        unpaused = check_sync(env.handlers.store, served)
+        assert reached
+        assert [status for status, _ in responses] == [200]
+        assert len(reads) == count
+        # 応答の最中も止まらずに進み、合図の後も検査が続いた
+        assert progressed, (
+            f"応答の最中に進んだ件数が {len(held)} 件で、"
+            f"{HELD_RECORDS_WAIT_SEC} 秒以内に {HELD_RECORDS} 件に達しなかった"
+        )
+        assert after
+>       assert _median_interval(held) >= MIN_INTERVAL_RATIO * _median_interval(after)
+E       assert 0.0006513780681416392 >= (8 * 0.0002694790018722415)
+E        +  where 0.0006513780681416392 = _median_interval([789223.588318933, 789223.589045651, 789223.592705034, 789223.595028872, 789223.595329597, 789223.595668558, ...])
+E        +  and   0.0002694790018722415 = _median_interval([789223.767045929, 789223.775003486, 789223.775420721, 789223.777371002, 789223.778066324, 789223.778587305, ...])
+
+tests/integration/server/test_list_documents.py:431: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7724/test_normal_when_background_ch0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7724/test_normal_when_background_ch0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7724/test_normal_when_background_ch0/clone/project-index.yaml がありません）
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7724/test_normal_when_background_ch0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7724/test_normal_when_background_ch0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7724/test_normal_when_background_ch0/clone/project-index.yaml がありません）
+____________________ test_normal_when_other_sources_loading ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-7724/test_normal_when_other_sources0')
+write_files = <function write_files.<locals>._write at 0x71fcdc79e980>
+make_source = <function make_source.<locals>._make at 0x71fcdc767530>
+make_loading_server = <function make_loading_server.<locals>._make at 0x71fcda75a140>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x71fcdbb08050>
+
+    def test_normal_when_other_sources_loading(
+        tmp_path: Path,
+        write_files: Callable[..., None],
+        make_source: Callable[..., SourceSpec],
+        make_loading_server: Callable[..., LoadingServerEnv],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """応答の最中は、要求が指さない配信元の行の読み込みが休みを挟んで進む（正常系）。"""
+        # 準備
+        per_row = _validation_seconds_per_row(tmp_path, write_files)
+        # 合図までに進む分を除いても、休まずに約 1 秒かかる分が残る行の数
+        rows = math.ceil(AFTER_SIGNAL_SEC / per_row) + HELD_RECORDS
+        large = make_source("large", many_rows_files(rows), git=False)
+        sample = make_source("sample", main_files(), branch="main")
+        entered = threading.Event()
+        release = threading.Event()
+        checks: list[float] = []
+        real_list_documents = route_module.list_documents
+        real_schema_violation = row_check_module._schema_violation
+    
+        def held_list_documents(target: Target, **kwargs: object) -> object:
+            # sample の一覧だけを、合図まで応答の最中に保つ
+            if target.source.id == "sample":
+                entered.set()
+                release.wait(timeout=BACKGROUND_WAIT_SEC)
+            return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
+    
+        def recorded_schema_violation(
+            read_text: ReadText, read_ref: ReadRef, index: int, value: object
+        ) -> Violation | None:
+            # large の文書の行ごとのスキーマの検証を実行した時刻を記録する
+            if value == LARGE_ROW_SCHEMA:
+                checks.append(time.perf_counter())
+            return real_schema_violation(read_text, read_ref, index, value)
+    
+        monkeypatch.setattr(route_module, "list_documents", held_list_documents)
+        monkeypatch.setattr(row_check_module, "_schema_violation", recorded_schema_violation)
+        # large を先に並べ、large の読み込みだけを止めて起動する
+        loading = make_loading_server(large, sample, blocked=("large",))
+        env = loading.env
+        responses: list[tuple[int, YamlValue]] = []
+    
+        def list_docs() -> None:
+            response = env.client.get("/sources/sample/docs")
+            responses.append((response.status_code, response.json()))
+    
+        request = threading.Thread(target=list_docs)
+        # 実行
+        request.start()
+        reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
+        held_from = time.perf_counter()
+        # large の読み込みは、sample の一覧が応答の最中になってから始める
+        loading.release.set()
+        progressed = _wait_held_records(checks, held_from)
+        released_at = time.perf_counter()
+        release.set()
+        request.join(timeout=BACKGROUND_WAIT_SEC)
+        loading.thread.join(timeout=BACKGROUND_WAIT_SEC)
+        # 検証
+        held = [at for at in checks if held_from <= at <= released_at]
+        after = [at for at in checks if at > released_at]
+        [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
+        entry = load_terminal_config(env.settings_path, settings=load_settings()).sources[0]
+        # 休まずに読み込んだときの配信元（関所を渡さないので休まない）
+        unpaused, _ = load_source(entry, index=0, exclusion_check=search_exclude_violations)
+        assert reached
+        assert [status for status, _ in responses] == [200]
+        assert [dig(row, "kind") for row in as_yaml_list(dig(responses[0][1], "documents"))] == [
+            "design",
+            "design",
+            "notes",
+        ]
+        # 応答の最中も止まらずに進み、合図の後も読み込みが続いた
+        assert progressed, (
+            f"応答の最中に進んだ件数が {len(held)} 件で、"
+            f"{HELD_RECORDS_WAIT_SEC} 秒以内に {HELD_RECORDS} 件に達しなかった"
+        )
+        assert after
+>       assert _median_interval(held) >= MIN_INTERVAL_RATIO * _median_interval(after)
+E       assert 0.0004237870452925563 >= (8 * 0.0003200519713573158)
+E        +  where 0.0004237870452925563 = _median_interval([789226.007348998, 789226.008015774, 789226.008750372, 789226.009191924, 789226.009831588, 789226.010330115, ...])
+E        +  and   0.0003200519713573158 = _median_interval([789226.095624689, 789226.096006931, 789226.098326829, 789226.098799818, 789226.099212919, 789226.101764413, ...])
+
+tests/integration/server/test_list_documents.py:545: AssertionError
+----------------------------- Captured stdout call -----------------------------
+large
+sample
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7724/test_normal_when_other_sources0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7724/test_normal_when_other_sources0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7724/test_normal_when_other_sources0/clone/project-index.yaml がありません）
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_list_documents.py::test_normal_when_background_check_running
+FAILED tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading
+============================== 2 failed in 10.66s ==============================
+終了コード: 1
+$ uv run --with-editable {observability のクローン} pytest -p share_one tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 53.13 39.10 34.17
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpL1rQZp/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running FAILED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading FAILED [100%]
+
+=================================== FAILURES ===================================
+__________________ test_normal_when_background_check_running ___________________
+
+make_source = <function make_source.<locals>._make at 0x7b65ae1678a0>
+make_server = <function make_server.<locals>._make at 0x7b65ae167ab0>
+write_settings = <function write_settings.<locals>._write at 0x7b65ae167cc0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7b65ae29dcd0>
+
+    def test_normal_when_background_check_running(
+        make_source: Callable[..., SourceSpec],
+        make_server: Callable[..., ServerEnv],
+        write_settings: Callable[..., Path],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """応答の最中は、裏の検査が休みを挟んで進む（正常系）。"""
+        # 準備
+        per_file = _check_seconds_per_file(make_source, write_settings)
+        # 合図までに読み込む分を除いても、休まずに約 1 秒かかる分が残る件数
+        count = math.ceil(AFTER_SIGNAL_SEC / per_file) + HELD_RECORDS
+        large = make_source("large", large_files(count), git=False)
+        entered = threading.Event()
+        release = threading.Event()
+        reads: list[float] = []
+        real_list_documents = route_module.list_documents
+        real_parse_text = parse_reader_module.parse_text
+    
+        def held_list_documents(target: Target, **kwargs: object) -> object:
+            # sample の一覧だけを、合図まで応答の最中に保つ
+            if target.source.id == "sample":
+                entered.set()
+                release.wait(timeout=BACKGROUND_WAIT_SEC)
+            return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
+    
+        def delayed_check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
+            # large の裏の検査は、sample の一覧が応答の最中になるまで始めない
+            if source.id == "large":
+                entered.wait(timeout=BACKGROUND_WAIT_SEC)
+            return check_sync(store, source)
+    
+        def recorded_parse_text(
+            text: str, key: ParsedFileKey, *args: object, **kwargs: object
+        ) -> object:
+            # 裏の検査が large の文書のファイルを解析した時刻を記録する
+            if threading.current_thread().name == CHECK_THREAD and key.source_id == "large":
+                reads.append(time.perf_counter())
+            return cast("Callable[..., object]", real_parse_text)(text, key, *args, **kwargs)
+    
+        monkeypatch.setattr(route_module, "list_documents", held_list_documents)
+        monkeypatch.setattr(source_checks_module, "check_sync", delayed_check_sync)
+        monkeypatch.setattr(parse_reader_module, "parse_text", recorded_parse_text)
+        # large を先に並べ、起動の直後の裏の検査で先に検査させる
+        env = make_server(large, make_source("sample", main_files(), branch="main"))
+        # sample の default_ref の裏の書き出しを済ませ、応答の最中に休むのを裏の検査だけにする
+        _wait_exported(env)
+        responses: list[tuple[int, YamlValue]] = []
+    
+        def list_docs() -> None:
+            response = env.client.get("/sources/sample/docs")
+            responses.append((response.status_code, response.json()))
+    
+        request = threading.Thread(target=list_docs)
+        # 実行
+        request.start()
+        reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
+        held_from = time.perf_counter()
+        progressed = _wait_held_records(reads, held_from)
+        released_at = time.perf_counter()
+        release.set()
+        request.join(timeout=BACKGROUND_WAIT_SEC)
+        env.wait_background()
+        # 検証
+        held = [at for at in reads if held_from <= at <= released_at]
+        after = [at for at in reads if at > released_at]
+        checked = env.handlers.checks.get("large")
+        # 休まない検査の結果（要求のスレッドで流すため、関所は休まない）
+        [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
+        unpaused = check_sync(env.handlers.store, served)
+        assert reached
+        assert [status for status, _ in responses] == [200]
+        assert len(reads) == count
+        # 応答の最中も止まらずに進み、合図の後も検査が続いた
+        assert progressed, (
+            f"応答の最中に進んだ件数が {len(held)} 件で、"
+            f"{HELD_RECORDS_WAIT_SEC} 秒以内に {HELD_RECORDS} 件に達しなかった"
+        )
+        assert after
+>       assert _median_interval(held) >= MIN_INTERVAL_RATIO * _median_interval(after)
+E       assert 0.0003857749979943037 >= (8 * 0.00023087096633389592)
+E        +  where 0.0003857749979943037 = _median_interval([789238.08839154, 789238.089587154, 789238.091420321, 789238.092417012, 789238.093645313, 789238.096754698, ...])
+E        +  and   0.00023087096633389592 = _median_interval([789238.177084074, 789238.178020694, 789238.178733153, 789238.179686741, 789238.180567077, 789238.181649175, ...])
+
+tests/integration/server/test_list_documents.py:431: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7725/test_normal_when_background_ch0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7725/test_normal_when_background_ch0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7725/test_normal_when_background_ch0/clone/project-index.yaml がありません）
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7725/test_normal_when_background_ch0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7725/test_normal_when_background_ch0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7725/test_normal_when_background_ch0/clone/project-index.yaml がありません）
+____________________ test_normal_when_other_sources_loading ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-7725/test_normal_when_other_sources0')
+write_files = <function write_files.<locals>._write at 0x7b65ac15a400>
+make_source = <function make_source.<locals>._make at 0x7b65ac15a980>
+make_loading_server = <function make_loading_server.<locals>._make at 0x7b65ac15ba00>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7b65ad51c050>
+
+    def test_normal_when_other_sources_loading(
+        tmp_path: Path,
+        write_files: Callable[..., None],
+        make_source: Callable[..., SourceSpec],
+        make_loading_server: Callable[..., LoadingServerEnv],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """応答の最中は、要求が指さない配信元の行の読み込みが休みを挟んで進む（正常系）。"""
+        # 準備
+        per_row = _validation_seconds_per_row(tmp_path, write_files)
+        # 合図までに進む分を除いても、休まずに約 1 秒かかる分が残る行の数
+        rows = math.ceil(AFTER_SIGNAL_SEC / per_row) + HELD_RECORDS
+        large = make_source("large", many_rows_files(rows), git=False)
+        sample = make_source("sample", main_files(), branch="main")
+        entered = threading.Event()
+        release = threading.Event()
+        checks: list[float] = []
+        real_list_documents = route_module.list_documents
+        real_schema_violation = row_check_module._schema_violation
+    
+        def held_list_documents(target: Target, **kwargs: object) -> object:
+            # sample の一覧だけを、合図まで応答の最中に保つ
+            if target.source.id == "sample":
+                entered.set()
+                release.wait(timeout=BACKGROUND_WAIT_SEC)
+            return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
+    
+        def recorded_schema_violation(
+            read_text: ReadText, read_ref: ReadRef, index: int, value: object
+        ) -> Violation | None:
+            # large の文書の行ごとのスキーマの検証を実行した時刻を記録する
+            if value == LARGE_ROW_SCHEMA:
+                checks.append(time.perf_counter())
+            return real_schema_violation(read_text, read_ref, index, value)
+    
+        monkeypatch.setattr(route_module, "list_documents", held_list_documents)
+        monkeypatch.setattr(row_check_module, "_schema_violation", recorded_schema_violation)
+        # large を先に並べ、large の読み込みだけを止めて起動する
+        loading = make_loading_server(large, sample, blocked=("large",))
+        env = loading.env
+        responses: list[tuple[int, YamlValue]] = []
+    
+        def list_docs() -> None:
+            response = env.client.get("/sources/sample/docs")
+            responses.append((response.status_code, response.json()))
+    
+        request = threading.Thread(target=list_docs)
+        # 実行
+        request.start()
+        reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
+        held_from = time.perf_counter()
+        # large の読み込みは、sample の一覧が応答の最中になってから始める
+        loading.release.set()
+        progressed = _wait_held_records(checks, held_from)
+        released_at = time.perf_counter()
+        release.set()
+        request.join(timeout=BACKGROUND_WAIT_SEC)
+        loading.thread.join(timeout=BACKGROUND_WAIT_SEC)
+        # 検証
+        held = [at for at in checks if held_from <= at <= released_at]
+        after = [at for at in checks if at > released_at]
+        [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
+        entry = load_terminal_config(env.settings_path, settings=load_settings()).sources[0]
+        # 休まずに読み込んだときの配信元（関所を渡さないので休まない）
+        unpaused, _ = load_source(entry, index=0, exclusion_check=search_exclude_violations)
+        assert reached
+        assert [status for status, _ in responses] == [200]
+        assert [dig(row, "kind") for row in as_yaml_list(dig(responses[0][1], "documents"))] == [
+            "design",
+            "design",
+            "notes",
+        ]
+        # 応答の最中も止まらずに進み、合図の後も読み込みが続いた
+        assert progressed, (
+            f"応答の最中に進んだ件数が {len(held)} 件で、"
+            f"{HELD_RECORDS_WAIT_SEC} 秒以内に {HELD_RECORDS} 件に達しなかった"
+        )
+        assert after
+>       assert _median_interval(held) >= MIN_INTERVAL_RATIO * _median_interval(after)
+E       assert 0.00021656148601323366 >= (8 * 0.00035235704854130745)
+E        +  where 0.00021656148601323366 = _median_interval([789240.526016204, 789240.532777464, 789240.533219561, 789240.533904139, 789240.534592762, 789240.535041251, ...])
+E        +  and   0.00035235704854130745 = _median_interval([789240.589362231, 789240.589788791, 789240.590226642, 789240.590600874, 789240.591978123, 789240.592492845, ...])
+
+tests/integration/server/test_list_documents.py:545: AssertionError
+----------------------------- Captured stdout call -----------------------------
+large
+sample
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7725/test_normal_when_other_sources0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7725/test_normal_when_other_sources0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7725/test_normal_when_other_sources0/clone/project-index.yaml がありません）
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_list_documents.py::test_normal_when_background_check_running
+FAILED tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading
+============================== 2 failed in 12.77s ==============================
+終了コード: 1
+$ uv run --with-editable {observability のクローン} pytest -p share_one tests/integration/server/test_list_documents.py::test_normal_when_background_check_running tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading -v
+負荷平均: 55.50 40.32 34.65
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmpVcYGKZ/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-test-list-documents-signal-timing
+configfile: pyproject.toml
+plugins: observability-tools-0.1.5, anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running FAILED [ 50%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading FAILED [100%]
+
+=================================== FAILURES ===================================
+__________________ test_normal_when_background_check_running ___________________
+
+make_source = <function make_source.<locals>._make at 0x7243706638a0>
+make_server = <function make_server.<locals>._make at 0x724370663ab0>
+write_settings = <function write_settings.<locals>._write at 0x724370663cc0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x724370799cd0>
+
+    def test_normal_when_background_check_running(
+        make_source: Callable[..., SourceSpec],
+        make_server: Callable[..., ServerEnv],
+        write_settings: Callable[..., Path],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """応答の最中は、裏の検査が休みを挟んで進む（正常系）。"""
+        # 準備
+        per_file = _check_seconds_per_file(make_source, write_settings)
+        # 合図までに読み込む分を除いても、休まずに約 1 秒かかる分が残る件数
+        count = math.ceil(AFTER_SIGNAL_SEC / per_file) + HELD_RECORDS
+        large = make_source("large", large_files(count), git=False)
+        entered = threading.Event()
+        release = threading.Event()
+        reads: list[float] = []
+        real_list_documents = route_module.list_documents
+        real_parse_text = parse_reader_module.parse_text
+    
+        def held_list_documents(target: Target, **kwargs: object) -> object:
+            # sample の一覧だけを、合図まで応答の最中に保つ
+            if target.source.id == "sample":
+                entered.set()
+                release.wait(timeout=BACKGROUND_WAIT_SEC)
+            return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
+    
+        def delayed_check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
+            # large の裏の検査は、sample の一覧が応答の最中になるまで始めない
+            if source.id == "large":
+                entered.wait(timeout=BACKGROUND_WAIT_SEC)
+            return check_sync(store, source)
+    
+        def recorded_parse_text(
+            text: str, key: ParsedFileKey, *args: object, **kwargs: object
+        ) -> object:
+            # 裏の検査が large の文書のファイルを解析した時刻を記録する
+            if threading.current_thread().name == CHECK_THREAD and key.source_id == "large":
+                reads.append(time.perf_counter())
+            return cast("Callable[..., object]", real_parse_text)(text, key, *args, **kwargs)
+    
+        monkeypatch.setattr(route_module, "list_documents", held_list_documents)
+        monkeypatch.setattr(source_checks_module, "check_sync", delayed_check_sync)
+        monkeypatch.setattr(parse_reader_module, "parse_text", recorded_parse_text)
+        # large を先に並べ、起動の直後の裏の検査で先に検査させる
+        env = make_server(large, make_source("sample", main_files(), branch="main"))
+        # sample の default_ref の裏の書き出しを済ませ、応答の最中に休むのを裏の検査だけにする
+        _wait_exported(env)
+        responses: list[tuple[int, YamlValue]] = []
+    
+        def list_docs() -> None:
+            response = env.client.get("/sources/sample/docs")
+            responses.append((response.status_code, response.json()))
+    
+        request = threading.Thread(target=list_docs)
+        # 実行
+        request.start()
+        reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
+        held_from = time.perf_counter()
+        progressed = _wait_held_records(reads, held_from)
+        released_at = time.perf_counter()
+        release.set()
+        request.join(timeout=BACKGROUND_WAIT_SEC)
+        env.wait_background()
+        # 検証
+        held = [at for at in reads if held_from <= at <= released_at]
+        after = [at for at in reads if at > released_at]
+        checked = env.handlers.checks.get("large")
+        # 休まない検査の結果（要求のスレッドで流すため、関所は休まない）
+        [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
+        unpaused = check_sync(env.handlers.store, served)
+        assert reached
+        assert [status for status, _ in responses] == [200]
+        assert len(reads) == count
+        # 応答の最中も止まらずに進み、合図の後も検査が続いた
+        assert progressed, (
+            f"応答の最中に進んだ件数が {len(held)} 件で、"
+            f"{HELD_RECORDS_WAIT_SEC} 秒以内に {HELD_RECORDS} 件に達しなかった"
+        )
+        assert after
+>       assert _median_interval(held) >= MIN_INTERVAL_RATIO * _median_interval(after)
+E       assert 0.0006019020220264792 >= (8 * 0.00022400496527552605)
+E        +  where 0.0006019020220264792 = _median_interval([789254.224618948, 789254.232018014, 789254.233524873, 789254.233840233, 789254.234650945, 789254.235040292, ...])
+E        +  and   0.00022400496527552605 = _median_interval([789254.378419664, 789254.378897277, 789254.379409646, 789254.379832979, 789254.382392114, 789254.38275781, ...])
+
+tests/integration/server/test_list_documents.py:431: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7726/test_normal_when_background_ch0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7726/test_normal_when_background_ch0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7726/test_normal_when_background_ch0/clone/project-index.yaml がありません）
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7726/test_normal_when_background_ch0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7726/test_normal_when_background_ch0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7726/test_normal_when_background_ch0/clone/project-index.yaml がありません）
+____________________ test_normal_when_other_sources_loading ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-7726/test_normal_when_other_sources0')
+write_files = <function write_files.<locals>._write at 0x72437069a980>
+make_source = <function make_source.<locals>._make at 0x7243705407d0>
+make_loading_server = <function make_loading_server.<locals>._make at 0x7243705403b0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72436fa34050>
+
+    def test_normal_when_other_sources_loading(
+        tmp_path: Path,
+        write_files: Callable[..., None],
+        make_source: Callable[..., SourceSpec],
+        make_loading_server: Callable[..., LoadingServerEnv],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """応答の最中は、要求が指さない配信元の行の読み込みが休みを挟んで進む（正常系）。"""
+        # 準備
+        per_row = _validation_seconds_per_row(tmp_path, write_files)
+        # 合図までに進む分を除いても、休まずに約 1 秒かかる分が残る行の数
+        rows = math.ceil(AFTER_SIGNAL_SEC / per_row) + HELD_RECORDS
+        large = make_source("large", many_rows_files(rows), git=False)
+        sample = make_source("sample", main_files(), branch="main")
+        entered = threading.Event()
+        release = threading.Event()
+        checks: list[float] = []
+        real_list_documents = route_module.list_documents
+        real_schema_violation = row_check_module._schema_violation
+    
+        def held_list_documents(target: Target, **kwargs: object) -> object:
+            # sample の一覧だけを、合図まで応答の最中に保つ
+            if target.source.id == "sample":
+                entered.set()
+                release.wait(timeout=BACKGROUND_WAIT_SEC)
+            return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
+    
+        def recorded_schema_violation(
+            read_text: ReadText, read_ref: ReadRef, index: int, value: object
+        ) -> Violation | None:
+            # large の文書の行ごとのスキーマの検証を実行した時刻を記録する
+            if value == LARGE_ROW_SCHEMA:
+                checks.append(time.perf_counter())
+            return real_schema_violation(read_text, read_ref, index, value)
+    
+        monkeypatch.setattr(route_module, "list_documents", held_list_documents)
+        monkeypatch.setattr(row_check_module, "_schema_violation", recorded_schema_violation)
+        # large を先に並べ、large の読み込みだけを止めて起動する
+        loading = make_loading_server(large, sample, blocked=("large",))
+        env = loading.env
+        responses: list[tuple[int, YamlValue]] = []
+    
+        def list_docs() -> None:
+            response = env.client.get("/sources/sample/docs")
+            responses.append((response.status_code, response.json()))
+    
+        request = threading.Thread(target=list_docs)
+        # 実行
+        request.start()
+        reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
+        held_from = time.perf_counter()
+        # large の読み込みは、sample の一覧が応答の最中になってから始める
+        loading.release.set()
+        progressed = _wait_held_records(checks, held_from)
+        released_at = time.perf_counter()
+        release.set()
+        request.join(timeout=BACKGROUND_WAIT_SEC)
+        loading.thread.join(timeout=BACKGROUND_WAIT_SEC)
+        # 検証
+        held = [at for at in checks if held_from <= at <= released_at]
+        after = [at for at in checks if at > released_at]
+        [served] = [source for source in env.handlers.registry.served() if source.id == "large"]
+        entry = load_terminal_config(env.settings_path, settings=load_settings()).sources[0]
+        # 休まずに読み込んだときの配信元（関所を渡さないので休まない）
+        unpaused, _ = load_source(entry, index=0, exclusion_check=search_exclude_violations)
+        assert reached
+        assert [status for status, _ in responses] == [200]
+        assert [dig(row, "kind") for row in as_yaml_list(dig(responses[0][1], "documents"))] == [
+            "design",
+            "design",
+            "notes",
+        ]
+        # 応答の最中も止まらずに進み、合図の後も読み込みが続いた
+        assert progressed, (
+            f"応答の最中に進んだ件数が {len(held)} 件で、"
+            f"{HELD_RECORDS_WAIT_SEC} 秒以内に {HELD_RECORDS} 件に達しなかった"
+        )
+        assert after
+>       assert _median_interval(held) >= MIN_INTERVAL_RATIO * _median_interval(after)
+E       assert 0.0003367809113115072 >= (8 * 0.0003382809809409082)
+E        +  where 0.0003367809113115072 = _median_interval([789257.172788457, 789257.17342398, 789257.173667581, 789257.173896048, 789257.174104737, 789257.174305431, ...])
+E        +  and   0.0003382809809409082 = _median_interval([789257.312521617, 789257.313014979, 789257.313380963, 789257.313804872, 789257.314200999, 789257.314505866, ...])
+
+tests/integration/server/test_list_documents.py:545: AssertionError
+----------------------------- Captured stdout call -----------------------------
+large
+sample
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:37 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-7726/test_normal_when_other_sources0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-7726/test_normal_when_other_sources0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:362 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-7726/test_normal_when_other_sources0/clone/project-index.yaml がありません）
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_list_documents.py::test_normal_when_background_check_running
+FAILED tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading
+============================== 2 failed in 8.81s ===============================
+終了コード: 1

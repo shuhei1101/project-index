@@ -100,5 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T09:01:10.101717+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     note: test_list_documents.py の 2 つのテストの待ち方を変更する。単体テストの全件と lint もこの工程で実行する
+    updated_by: planner
+    updated_at: '2026-12-29T10:22:33.057191+00:00'
