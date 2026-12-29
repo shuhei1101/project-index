@@ -45,3 +45,6 @@ scope_out:
   - item: docs/pr/ の過去の作業 PR のスクリプトにある from __future__ import annotations の削除
     reason: 実行済みの反映作業と測定の記録で、今後実行しないため変更しない
     plan: none
+  - item: 単体テスト test_retry_queue_replace_when_running が、端末の負荷が高い場合に失敗することの修正
+    reason: 実時間の上限を検証する既存のテストの問題で、今回の要望に含まれない
+    plan: '#474'
