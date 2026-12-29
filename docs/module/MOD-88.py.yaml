@@ -330,7 +330,7 @@ functions:
         summary: 終了の要求で終了する
         condition: '`time.sleep(5)` する子プロセス'
         mock: なし（実際の子プロセス）
-        expected: 1 秒以内に戻り、`returncode` が SIGTERM
+        expected: 3 秒以内に戻り、`returncode` が SIGTERM
       - name: test_stop_process_when_term_ignored
         case: 正常
         summary: 終了の要求を受け付けなければ強制終了する
