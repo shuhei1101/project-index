@@ -305,7 +305,7 @@ exceptions:
     notes: '終了コード 0 で、理由と `repeat_seen: true` で再取得できる案内を文脈に入れる。打ち切ったときは打ち切った秒数と設定のキーも入れる'
 constraints:
   - item: 言語
-    constraint: Python 3.14 の標準ライブラリだけ。`uv` を前提にしない
+    constraint: Python 3.14 の標準ライブラリだけ。`uv` を前提にしない。`hooks.json` は PATH の `python3` で起動するため、Python 3.12 でも読み込める文法と注釈にする（注釈の型は実行時に import する）
   - item: 接続の確かめ
     constraint: '`127.0.0.1` の接続先のポートへの TCP 接続を、端末の設定の `timeouts.hook_connect_sec` の秒数で打ち切る'
   - item: 端末の設定のパス
