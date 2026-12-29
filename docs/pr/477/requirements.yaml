@@ -1,0 +1,13 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: changed
+    detail: ほかの配信元の読み込みの最中に開くシナリオの準備で、応答を再開させる時期の記載を変更する。流れと期待値は変えない
+    depends_on: []
+scope_out:
+  - item: 裏の処理を休ませる関所（src/project_index/shared/background.py）の変更
+    reason: 保留を続けると裏の処理の記録が増えることを起点 Issue のレビューで確認済みで、製品の不具合ではない
+    plan: none
+  - item: SC-11 の E2E テストの作成
+    reason: E2E テストの実行方法（TP-1 の TL-3）が未確定で、要望は既存の結合テスト 2 件の修正のため
+    plan: none
