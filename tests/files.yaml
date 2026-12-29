@@ -2186,6 +2186,16 @@ files:
   related:
   - to: src/project_index/commands.py
     type: tests
+- path: unit/project_index/test_future_import.py
+  name: '`from __future__ import annotations` が無いことの単体テスト'
+  description: '`src`・`tests`・`scripts`・`plugins` の `.py` が `from __future__ import annotations` を持たないことを確認する単体テストを受け持ち、検査の対象のフォルダを変更するときに参照する。'
+  tags:
+  - topic:パッケージ
+  - topic:import
+  - tool:pytest
+  related:
+  - to: MOD-1
+    type: tests
 - path: unit/project_index/test_main.py
   name: '`project-index` コマンドの引数の組み立てと mainの単体テスト'
   description: '`project-index` のサブコマンドごとの引数の組み立てと `--version`・`--help`・引数なしの終了を確認する単体テストを受け持ち、コマンドの引数を追加・変更するときに参照する。'
