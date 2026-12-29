@@ -1053,7 +1053,7 @@ def test_error_when_timeout_combination_invalid(
     assert "timeouts.source_load_sec" in error
     assert "50 秒は、timeouts.docs_mcp_response_sec（48 秒）から求めた上限の 22 秒" in error
     assert "timeouts.write_api_write_deadline_sec" in error
-    assert "32 秒は、timeouts.write_api_response_sec（30 秒）から求めた上限の 14 秒" in error
+    assert "54 秒は、timeouts.write_api_response_sec（30 秒）から求めた上限の 14 秒" in error
 
 
 def test_normal_when_requested_while_loading(

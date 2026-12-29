@@ -88,8 +88,8 @@ def test_deadline_check_when_passed() -> None:
     assert "32 秒・設定のキー timeouts.docs_mcp_write_deadline_sec" in str(exc_info.value)
 
 
-def test_deadline_exceeded() -> None:
-    """次の手順と経過した秒数を持つ例外を作る（正常系）。"""
+def test_deadline_exceeded(caplog: pytest.LogCaptureFixture) -> None:
+    """次の手順と経過した秒数を持つ例外を作り、ログに残す（正常系）。"""
     # 準備
     deadline = Deadline(
         limit_sec=32, started=10, key="timeouts.docs_mcp_write_deadline_sec", clock=_clock(43)
@@ -103,6 +103,9 @@ def test_deadline_exceeded() -> None:
     assert result.limit_key == "timeouts.docs_mcp_write_deadline_sec"
     assert "timeouts.docs_mcp_write_deadline_sec" in result.message
     assert result.next_steps == ["時間を置いてから再実行してください"]
+    assert [record.getMessage() for record in caplog.records] == [
+        "書き込みの期限を超えた（32 秒・設定のキー timeouts.docs_mcp_write_deadline_sec・経過 33 秒）"
+    ]
 
 
 def _limits(respond_remaining: float | None = None) -> RequestLimits:

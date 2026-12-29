@@ -46,9 +46,9 @@ class Timeouts(BaseModel):
     # 文書の MCP が、要求を受けてから応答を返却するまで
     docs_mcp_response_sec: int = Field(default=90, ge=17, le=96)
     # 書き込みの API が、要求を受けてから応答を返却するまで
-    write_api_response_sec: int = Field(default=48, ge=17)
+    write_api_response_sec: int = Field(default=70, ge=17)
     # 書き込みの API で、要求を受けてからファイルを書き換え始めてよい上限
-    write_api_write_deadline_sec: int = Field(default=32, ge=1)
+    write_api_write_deadline_sec: int = Field(default=54, ge=1)
     # git のコマンド 1 回
     git_sec: int = Field(default=30, ge=1)
     # リビジョンを書き出す `git archive` 1 回

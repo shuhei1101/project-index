@@ -523,5 +523,5 @@ def test_timeout_violations_when_exceeded() -> None:
     assert [v.rule for v in result] == [
         "60 秒は、timeouts.docs_mcp_response_sec（48 秒）から求めた上限の 32 秒を超えています",
         "50 秒は、timeouts.docs_mcp_response_sec（48 秒）から求めた上限の 22 秒を超えています",
-        "32 秒は、timeouts.write_api_response_sec（30 秒）から求めた上限の 14 秒を超えています",
+        "54 秒は、timeouts.write_api_response_sec（30 秒）から求めた上限の 14 秒を超えています",
     ]

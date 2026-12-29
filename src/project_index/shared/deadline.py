@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import logging
 import time
 from collections.abc import Callable
 from contextvars import ContextVar
@@ -16,6 +17,8 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
     from project_index.shared.timeouts import TimeoutName
+
+logger = logging.getLogger(__name__)
 
 # 応答の上限を持つ要求の中で、止めた子プロセスの終了の処理のために、上限の前に残す秒数
 STOP_RESERVE_SEC = 3
@@ -55,8 +58,13 @@ class Deadline:
         raise self.exceeded(next_step)
 
     def exceeded(self, next_step: str) -> WriteDeadlineExceededError:
-        """書き込みの期限の超過の例外を、次の手順の文面を添えて作る（送らない）。"""
+        """書き込みの期限の超過の例外を、次の手順の文面を添えて作り、ログに残す（送らない）。"""
         elapsed = round(self.clock() - self.started, 1)
+        logger.warning(
+            "書き込みの期限を超えた（%s・経過 %g 秒）",
+            limit_text(self.limit_sec, self.key),
+            elapsed,
+        )
         return WriteDeadlineExceededError(
             message=(
                 f"書き込みの期限（{limit_text(self.limit_sec, self.key)}）を超えたため、"
