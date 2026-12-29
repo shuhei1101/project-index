@@ -2191,7 +2191,7 @@ files:
   description: '`src`・`tests`・`scripts`・`plugins` の `.py` が `from __future__ import annotations` を持たないことを確認する単体テストを受け持ち、検査の対象のフォルダを変更するときに参照する。'
   tags:
   - topic:パッケージ
-  - topic:import
+  - topic:バージョン
   - tool:pytest
   related:
   - to: MOD-1
