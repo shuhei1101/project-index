@@ -1,7 +1,5 @@
 """管理の MCP の `status`・`reload`・`check_project`・`try_convert`・`write_nav` の要求と結果の型。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal

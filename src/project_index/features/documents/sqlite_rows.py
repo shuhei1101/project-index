@@ -1,7 +1,5 @@
 """SQLite の表の行を読み取り専用で読んで文書にし、ファイルが変わったときだけ読み直す。"""
 
-from __future__ import annotations
-
 import json
 import sqlite3
 import threading

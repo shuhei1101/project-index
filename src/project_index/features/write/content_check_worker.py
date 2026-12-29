@@ -1,7 +1,5 @@
 """標準入力の content の並びを読み込み、読み込みの誤りを標準出力へ返却する子プロセスのエントリーポイント。"""
 
-from __future__ import annotations
-
 import json
 import sys
 from typing import TYPE_CHECKING, cast

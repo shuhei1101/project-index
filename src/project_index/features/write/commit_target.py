@@ -1,7 +1,5 @@
 """直コミットの書き込む先と排他、書き換わる文書の種類の確認。"""
 
-from __future__ import annotations
-
 import contextlib
 import fnmatch
 import time

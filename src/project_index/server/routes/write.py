@@ -1,7 +1,5 @@
 """画面のサーバーが呼ぶ書き込みの API（`POST /sources/{source}/commits`）のルート。"""
 
-from __future__ import annotations
-
 import functools
 import time
 from typing import TYPE_CHECKING

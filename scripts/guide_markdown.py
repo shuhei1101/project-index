@@ -5,8 +5,6 @@ Usage:
 uv run --frozen python scripts/guide_markdown.py < docs/guide/導入/guide-setup-install.yaml
 """
 
-from __future__ import annotations
-
 import argparse
 import io
 import sys

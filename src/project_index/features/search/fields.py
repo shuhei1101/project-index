@@ -1,7 +1,5 @@
 """検索で使う項目の値と使える項目。"""
 
-from __future__ import annotations
-
 import re
 from datetime import date, datetime
 from types import MappingProxyType

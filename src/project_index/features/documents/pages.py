@@ -1,7 +1,5 @@
 """文書のページのパスと、ページの文書の特定と、無い ID の例外。"""
 
-from __future__ import annotations
-
 import difflib
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING

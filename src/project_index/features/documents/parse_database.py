@@ -1,7 +1,5 @@
 """解析結果の保存先のファイルの作成・再作成・接続・ロックの待ち・大きさの縮小。"""
 
-from __future__ import annotations
-
 import contextlib
 import logging
 import math

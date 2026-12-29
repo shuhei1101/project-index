@@ -1,7 +1,5 @@
 """端末の設定の API からの端末の設定の保存と、1 行ずつの追加・変更・削除。"""
 
-from __future__ import annotations
-
 import json
 import logging
 from collections.abc import Mapping

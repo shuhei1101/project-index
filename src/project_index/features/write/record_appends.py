@@ -1,7 +1,5 @@
 """`records` の配列へ追加する要素の保持と、ファイル全体の内容への 1 回でのまとめ。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 

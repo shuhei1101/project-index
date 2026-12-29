@@ -1,7 +1,5 @@
 """直コミットの取得・コミット・プッシュ・照合・戻し。"""
 
-from __future__ import annotations
-
 import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, assert_never

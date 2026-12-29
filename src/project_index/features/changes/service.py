@@ -1,7 +1,5 @@
 """`list_changes` の処理。"""
 
-from __future__ import annotations
-
 import re
 from dataclasses import replace
 from typing import TYPE_CHECKING

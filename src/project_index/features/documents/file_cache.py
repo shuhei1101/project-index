@@ -1,7 +1,5 @@
 """作業ツリーのファイルごとの読み込みの結果のキャッシュ。"""
 
-from __future__ import annotations
-
 import dataclasses
 import hashlib
 import threading

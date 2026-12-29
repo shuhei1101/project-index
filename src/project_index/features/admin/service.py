@@ -1,7 +1,5 @@
 """管理の MCP の `status`・`reload`・`check_project`・`try_convert`・`write_nav` の中身。"""
 
-from __future__ import annotations
-
 import logging
 import os
 from typing import TYPE_CHECKING

@@ -1,7 +1,5 @@
 """読み取り API が読む場所。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.access.types import Target

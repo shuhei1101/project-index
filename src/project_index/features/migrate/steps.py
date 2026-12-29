@@ -1,7 +1,5 @@
 """パッケージに入れた移し替えの手順を読み、メモリの上の YAML に当てる。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from importlib import resources
 from typing import TYPE_CHECKING, Literal, assert_never, cast

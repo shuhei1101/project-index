@@ -1,7 +1,5 @@
 """読み取り API・端末の設定の API・文書の MCP・管理の MCP・セッションの開始・書き込みの後の通知を 1 つのアプリにまとめる。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from fastapi import FastAPI

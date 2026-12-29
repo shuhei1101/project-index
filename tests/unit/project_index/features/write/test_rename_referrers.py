@@ -1,7 +1,5 @@
 """改名した文書の参照元の書き換えの単体テスト。"""
 
-from __future__ import annotations
-
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, cast
 

@@ -1,7 +1,5 @@
 """`trace_related` の処理。"""
 
-from __future__ import annotations
-
 import posixpath
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal

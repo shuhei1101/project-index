@@ -1,7 +1,5 @@
 """`write_docs` の操作の `op` ごとのモデルと、件数と `op` ごとの必須のキーの確認。"""
 
-from __future__ import annotations
-
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Annotated, Literal, assert_never

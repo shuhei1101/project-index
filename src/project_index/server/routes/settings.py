@@ -1,7 +1,5 @@
 """端末の設定の取得・保存と、1 行ずつの追加・変更・削除のルート。"""
 
-from __future__ import annotations
-
 import functools
 from collections.abc import AsyncGenerator, Sequence
 from typing import TYPE_CHECKING, Annotated

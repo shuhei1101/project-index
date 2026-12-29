@@ -1,7 +1,5 @@
 """git の子プロセスでの実行。"""
 
-from __future__ import annotations
-
 import errno
 import logging
 import os

@@ -1,7 +1,5 @@
 """保存先の行の値の作成・復元と、行の追加・取得・更新・削除の SQL。"""
 
-from __future__ import annotations
-
 import json
 import pickle
 import time

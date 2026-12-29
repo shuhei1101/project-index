@@ -1,7 +1,5 @@
 """JSON Schema の `$ref` を参照先の中身で置き換える処理。"""
 
-from __future__ import annotations
-
 import logging
 import os.path
 import posixpath

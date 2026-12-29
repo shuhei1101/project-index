@@ -1,7 +1,5 @@
 """`validators[]` の入力の組み立てと出力の解釈。"""
 
-from __future__ import annotations
-
 import json
 from typing import TYPE_CHECKING
 

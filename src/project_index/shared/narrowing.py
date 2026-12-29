@@ -1,7 +1,5 @@
 """YAML・JSON から読んだ型の決まっていない値を、辞書・配列として絞り込む。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, TypeIs, cast
 
 if TYPE_CHECKING:

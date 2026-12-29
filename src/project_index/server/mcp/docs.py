@@ -1,7 +1,5 @@
 """文書の MCP の組み立て。"""
 
-from __future__ import annotations
-
 import asyncio
 import functools
 import logging

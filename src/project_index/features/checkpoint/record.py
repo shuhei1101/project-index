@@ -1,7 +1,5 @@
 """管理用の YAML への確認の時点の記録。"""
 
-from __future__ import annotations
-
 import hashlib
 from typing import TYPE_CHECKING
 

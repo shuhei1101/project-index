@@ -1,7 +1,5 @@
 """内容の比較。"""
 
-from __future__ import annotations
-
 import difflib
 import unicodedata
 from typing import TYPE_CHECKING

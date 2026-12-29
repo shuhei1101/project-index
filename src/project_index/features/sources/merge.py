@@ -1,7 +1,5 @@
 """配信元の設定の YAML のマージ。"""
 
-from __future__ import annotations
-
 import copy
 from typing import TYPE_CHECKING, cast
 

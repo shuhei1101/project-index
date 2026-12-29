@@ -1,7 +1,5 @@
 """`ref` を持つ読む場所で、commit を書き出さず全文書も読み込まずに文書のページの文書を引き当てる。"""
 
-from __future__ import annotations
-
 import posixpath
 import time
 from typing import TYPE_CHECKING

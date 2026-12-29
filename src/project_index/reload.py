@@ -1,7 +1,5 @@
 """配信元の再読み込みと、配信元の内容をキャッシュした部品のキャッシュの破棄・裏の検査と書き出し。"""
 
-from __future__ import annotations
-
 import logging
 from typing import TYPE_CHECKING
 

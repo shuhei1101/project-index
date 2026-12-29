@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.search.fields import field_values, heading_lines, known_fields

@@ -1,7 +1,5 @@
 """引数なしの `describe` に添える警告。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, assert_never
 
 from project_index.features.admin.service import version_state

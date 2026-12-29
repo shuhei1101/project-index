@@ -1,7 +1,5 @@
 """書き込みの作業状態（作業中の文書・変更を当てるファイル・本文）と、作業状態の上の共通の処理。"""
 
-from __future__ import annotations
-
 import dataclasses
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal, assert_never

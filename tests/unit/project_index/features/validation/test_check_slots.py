@@ -1,7 +1,5 @@
 """検査の枠と、検査の並列の実行の単体テスト。"""
 
-from __future__ import annotations
-
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor

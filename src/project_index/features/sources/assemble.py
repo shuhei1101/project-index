@@ -1,7 +1,5 @@
 """配信元の設定の読み込みと、配信元の組み立て。"""
 
-from __future__ import annotations
-
 import contextlib
 import os
 from pathlib import Path, PurePosixPath

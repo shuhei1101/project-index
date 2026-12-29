@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from project_index.features.read.types import (
     DocumentCommonKeys,
     DocumentListItem,

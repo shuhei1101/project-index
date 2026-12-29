@@ -1,7 +1,5 @@
 """検索の照合で比べる文字列の正規化と、値の中の文字列の取り出し。"""
 
-from __future__ import annotations
-
 import unicodedata
 
 from project_index.shared.narrowing import is_dict, is_list

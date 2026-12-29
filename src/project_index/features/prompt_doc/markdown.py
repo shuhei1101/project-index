@@ -1,7 +1,5 @@
 """プロンプトの YAML を、変数の表・テンプレート・例の組のセクションを持つ mdmark の Markdown にする。"""
 
-from __future__ import annotations
-
 import html
 import re
 from typing import TYPE_CHECKING

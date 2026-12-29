@@ -1,7 +1,5 @@
 """アプリの寿命。"""
 
-from __future__ import annotations
-
 import asyncio
 import logging
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager, suppress

@@ -1,7 +1,5 @@
 """ログを JSON Lines の 1 行にするフォーマッタと、モジュールごとのロガーの取得。"""
 
-from __future__ import annotations
-
 import json
 import logging
 from datetime import UTC, datetime

@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from project_index.features.sources.temporary import (
     RETRY_NOTE,
     TemporaryViolation,

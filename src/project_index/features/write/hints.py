@@ -1,7 +1,5 @@
 """`write_docs` のスキーマの違反に、違反した項目のスキーマの説明を添える。"""
 
-from __future__ import annotations
-
 import ast
 from contextlib import suppress
 from typing import TYPE_CHECKING, cast

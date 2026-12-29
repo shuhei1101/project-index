@@ -1,7 +1,5 @@
 """`POST /_admin/session-start` のルート。"""
 
-from __future__ import annotations
-
 import functools
 from typing import Annotated
 

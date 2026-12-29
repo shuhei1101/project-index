@@ -1,7 +1,5 @@
 """本文と文字列の項目の一部の置き換え。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, cast
 
 from project_index.features.documents.field_paths import get_field

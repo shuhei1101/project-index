@@ -1,7 +1,5 @@
 """`records` の配列へ追加する要素の保持とまとめの単体テスト。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 import pytest

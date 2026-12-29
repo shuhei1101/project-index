@@ -1,7 +1,5 @@
 """文書のメタデータの解決と、参照の欠けの確認。"""
 
-from __future__ import annotations
-
 from pathlib import PurePosixPath
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, cast

@@ -1,7 +1,5 @@
 """説明の Markdown。"""
 
-from __future__ import annotations
-
 from project_index.features.describe.types import (
     ColumnGuide,
     DirectCommitGuide,

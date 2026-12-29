@@ -1,7 +1,5 @@
 """上限つきで、最も前に使用したキーから捨てる辞書。"""
 
-from __future__ import annotations
-
 from collections import OrderedDict
 from typing import TYPE_CHECKING
 

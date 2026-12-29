@@ -1,7 +1,5 @@
 """`rename` の改名後のパスと、参照元の旧 ID・旧パスを指す箇所の書き換え。"""
 
-from __future__ import annotations
-
 import posixpath
 import re
 from typing import TYPE_CHECKING, cast

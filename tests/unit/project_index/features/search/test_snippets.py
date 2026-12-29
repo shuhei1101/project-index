@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from project_index.features.search.snippets import count_matches, find_snippets, snippet_lines
 from project_index.features.search.types import BodyRange, Condition, Snippet, SnippetLine
 

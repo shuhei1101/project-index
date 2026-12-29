@@ -1,7 +1,5 @@
 """`write_nav` の操作 1 件を、`nav` の複製のタブと group に当てる処理。"""
 
-from __future__ import annotations
-
 import copy
 from typing import TYPE_CHECKING, assert_never
 

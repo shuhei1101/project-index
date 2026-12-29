@@ -1,7 +1,5 @@
 """`write_docs`・`delete_docs` の直コミット。"""
 
-from __future__ import annotations
-
 import contextlib
 import dataclasses
 from typing import TYPE_CHECKING

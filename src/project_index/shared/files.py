@@ -1,7 +1,5 @@
 """一時ファイルからのファイルの置き換えと、ファイルの変更を判定する値の取得。"""
 
-from __future__ import annotations
-
 import os
 import shutil
 import tempfile

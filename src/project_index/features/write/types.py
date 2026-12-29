@@ -1,7 +1,5 @@
 """書き込みと削除の要求・結果の型。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass, field
 from typing import Literal
 

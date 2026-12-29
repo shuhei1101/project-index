@@ -1,7 +1,5 @@
 """書き換えた文書の検査と、通ったときの記録。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from ruamel.yaml.comments import CommentedMap

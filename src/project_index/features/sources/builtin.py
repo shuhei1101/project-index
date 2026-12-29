@@ -1,7 +1,5 @@
 """クローンの手順書・エージェントフロー・判定フローチャートを組み込みの配信元にする。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, cast
 
 from project_index.features.sources.assemble import assemble_values

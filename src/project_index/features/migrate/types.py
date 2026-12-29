@@ -1,7 +1,5 @@
 """設定の移し替えの手順・対象・例外の型と終了コード。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Literal

@@ -1,7 +1,5 @@
 """配信元ごとの排他と、リポジトリごとの排他と、実行スロットの外で待つ書き込みの関所。"""
 
-from __future__ import annotations
-
 import asyncio
 import contextlib
 import threading

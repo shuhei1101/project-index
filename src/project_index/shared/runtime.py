@@ -1,7 +1,5 @@
 """文書の MCP・読み取り API・管理の MCP の専用の実行スロットと、稼働中の記録。"""
 
-from __future__ import annotations
-
 import asyncio
 import concurrent.futures
 import contextlib

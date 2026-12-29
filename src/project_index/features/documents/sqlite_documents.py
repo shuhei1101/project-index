@@ -1,7 +1,5 @@
 """SQLite の表を指す行の文書の取得と、ファイルの行の結果へのつなぎ。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.types import LoadProblem, LoadResult

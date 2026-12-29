@@ -1,7 +1,5 @@
 """配信元が起動時に読んだ行のスキーマと、`records` の行のスキーマ。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, cast
 
 from project_index.shared.narrowing import is_dict

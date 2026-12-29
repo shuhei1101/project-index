@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import pytest
 
 # A-42 の例 2（kind: llm）。言語は en・ja、例の組は no-logs

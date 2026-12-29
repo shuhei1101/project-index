@@ -1,7 +1,5 @@
 """`ids.format` からの ID の作成。"""
 
-from __future__ import annotations
-
 import re
 import unicodedata
 from typing import TYPE_CHECKING

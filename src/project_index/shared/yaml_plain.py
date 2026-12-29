@@ -1,7 +1,5 @@
 """素の値の辞書の、往復編集の書き出しと同じ YAML の文字列への書き出し。"""
 
-from __future__ import annotations
-
 import re
 from functools import lru_cache
 from typing import TYPE_CHECKING

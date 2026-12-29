@@ -1,7 +1,5 @@
 """`rename` の操作の適用。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.pages import not_found_error

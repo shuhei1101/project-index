@@ -1,7 +1,5 @@
 """書き込みの API が配信元の設定（project-index.yaml）を直コミットで書き換えるときの許可・原本・検査。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, cast
 

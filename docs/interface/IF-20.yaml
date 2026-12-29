@@ -127,7 +127,7 @@ exceptions:
     notes: 何も出さず終了コード 0 で戻り、入力を変えない
 constraints:
   - item: 言語
-    constraint: Python 3.14 の標準ライブラリだけ
+    constraint: '[セッション開始のフック](id:IF-19) の制約「言語」と同じ'
   - item: 当てるツール
     constraint: 文書の MCP（`project-index`）のツールだけ。管理の MCP（`project-index-admin`）のツールには当てない
   - item: 上書き

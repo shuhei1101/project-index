@@ -1,7 +1,5 @@
 """条件に当たった文書と、その無作為の並び・この会話で返却済みの文書の除外。"""
 
-from __future__ import annotations
-
 import hashlib
 import secrets
 from dataclasses import dataclass

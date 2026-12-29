@@ -1,7 +1,5 @@
 """配信元の設定の direct_commit の検査と、直コミットの設定の組み立て。"""
 
-from __future__ import annotations
-
 import dataclasses
 import logging
 from typing import TYPE_CHECKING

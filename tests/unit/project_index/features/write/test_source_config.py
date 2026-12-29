@@ -1,7 +1,5 @@
 """書き込みの source_config.py の単体テスト。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 import pytest

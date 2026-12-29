@@ -1,7 +1,5 @@
 """`replace_text` の文書の配下の文字列の値の置換。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, cast
 
 from project_index.features.documents.field_paths import get_field

@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import logging
 from importlib import resources
 from threading import Thread

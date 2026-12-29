@@ -1,7 +1,5 @@
 """2 つの MCP が描画するプロンプトの ID の並び。"""
 
-from __future__ import annotations
-
 from project_index.server.mcp.admin import ADMIN_TOOLS
 from project_index.server.mcp.docs_tools import DOCS_TOOLS
 from project_index.server.mcp.result import (

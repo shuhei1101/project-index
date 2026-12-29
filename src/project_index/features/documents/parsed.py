@@ -1,7 +1,5 @@
 """ファイル・文書・本文の解析結果と、その鍵の型。"""
 
-from __future__ import annotations
-
 import hashlib
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal

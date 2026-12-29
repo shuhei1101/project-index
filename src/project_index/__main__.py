@@ -1,7 +1,5 @@
 """project-index コマンドの入口。"""
 
-from __future__ import annotations
-
 import argparse
 import sys
 from importlib.metadata import version

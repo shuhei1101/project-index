@@ -1,7 +1,5 @@
 """`project-index migrate` の対象の決定・手順の一覧・適用。"""
 
-from __future__ import annotations
-
 import logging
 from typing import TYPE_CHECKING, assert_never, cast
 

@@ -1,7 +1,5 @@
 """変更の一覧の比べる前と後の文書の組み立て。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 

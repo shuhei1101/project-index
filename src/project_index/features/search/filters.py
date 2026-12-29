@@ -1,7 +1,5 @@
 """検索の条件の確かめと照合。"""
 
-from __future__ import annotations
-
 import operator
 import re
 import unicodedata

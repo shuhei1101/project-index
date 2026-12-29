@@ -1,7 +1,5 @@
 """プロンプトの部品を Jinja2 で描画する（変数の値にパスを持たせ、描画結果の値を区切りで囲む）。"""
 
-from __future__ import annotations
-
 import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING

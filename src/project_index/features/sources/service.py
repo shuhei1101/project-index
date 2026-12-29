@@ -1,7 +1,5 @@
 """配信元の読み込みと検証。"""
 
-from __future__ import annotations
-
 import contextlib
 import logging
 from contextlib import AbstractContextManager

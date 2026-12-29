@@ -1,7 +1,5 @@
 """書き込みの API の 1 回の直コミットの手順。"""
 
-from __future__ import annotations
-
 import dataclasses
 import functools
 import logging

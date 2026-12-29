@@ -1,7 +1,5 @@
 """読み取り API の配信元の設定・文書の一覧・文書の取得・検討事項の取得。"""
 
-from __future__ import annotations
-
 import dataclasses
 import logging
 from collections import defaultdict

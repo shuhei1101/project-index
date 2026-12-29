@@ -1,7 +1,5 @@
 """書き換えた文書をまとめての入力の検査にかける処理と、検査に指定する改名前の ID の決定。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.shared.errors import ValidationFailedError, Violation

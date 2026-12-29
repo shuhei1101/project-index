@@ -1,7 +1,5 @@
 """書き込みの検査の同時起動数の制限と、検査の並列の実行。"""
 
-from __future__ import annotations
-
 import contextlib
 import contextvars
 import threading

@@ -1,7 +1,5 @@
 """書き込みの単体テストが共有する、文書を持つ作業状態と文書の検査の偽物。"""
 
-from __future__ import annotations
-
 from fnmatch import fnmatch
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast

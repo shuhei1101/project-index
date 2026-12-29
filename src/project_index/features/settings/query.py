@@ -1,7 +1,5 @@
 """端末の設定の読み込み。"""
 
-from __future__ import annotations
-
 import math
 from importlib import resources
 from typing import TYPE_CHECKING, cast

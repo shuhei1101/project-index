@@ -1,7 +1,5 @@
 """リビジョンを丸ごと読み込んだ結果と、文書のページの索引のキャッシュ。"""
 
-from __future__ import annotations
-
 import threading
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING

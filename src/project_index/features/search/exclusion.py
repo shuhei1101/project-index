@@ -1,7 +1,5 @@
 """文書の行の `search_exclude` を、行のスキーマから作った項目で検査する。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.search.fields import known_fields

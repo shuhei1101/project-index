@@ -1,7 +1,5 @@
 """`replace` の `content` の構文を、子プロセスで並べて確認する。"""
 
-from __future__ import annotations
-
 import json
 import logging
 import sys

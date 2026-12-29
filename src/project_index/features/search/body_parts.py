@@ -1,7 +1,5 @@
 """本文の一部（sections・lines）の切り出し。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.search.fields import heading_lines

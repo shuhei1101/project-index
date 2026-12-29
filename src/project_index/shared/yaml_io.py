@@ -1,7 +1,5 @@
 """YAML の読み込みと往復編集の読み書き。"""
 
-from __future__ import annotations
-
 import contextlib
 import importlib
 import re

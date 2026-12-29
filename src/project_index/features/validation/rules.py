@@ -1,7 +1,5 @@
 """文書の検査の決まり。"""
 
-from __future__ import annotations
-
 import ast
 import re
 from typing import TYPE_CHECKING, cast

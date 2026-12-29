@@ -5,8 +5,6 @@ Usage:
 python3 post_tool_use.py
 """
 
-from __future__ import annotations
-
 import json
 import os
 import sys

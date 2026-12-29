@@ -1,7 +1,5 @@
 """書き込みの API の直コミットと配信元の設定の書き込みの入出力の型。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 

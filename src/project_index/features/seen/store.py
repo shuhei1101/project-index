@@ -1,7 +1,5 @@
 """会話ごとの記録の SQLite への読み書き。"""
 
-from __future__ import annotations
-
 import contextlib
 import sqlite3
 import threading

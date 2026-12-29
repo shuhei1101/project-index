@@ -1,7 +1,5 @@
 """`rename` の操作で、改名した文書を参照する文書の参照の書き換え。"""
 
-from __future__ import annotations
-
 import posixpath
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING

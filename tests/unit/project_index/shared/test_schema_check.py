@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, cast
 
 from jsonschema import Draft202012Validator

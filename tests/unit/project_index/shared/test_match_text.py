@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from datetime import date
 
 from project_index.shared.match_text import (

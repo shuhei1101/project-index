@@ -1,7 +1,5 @@
 """YAML・JSON から読み込んだ値の型。"""
 
-from __future__ import annotations
-
 from collections.abc import Mapping
 from datetime import date, datetime
 

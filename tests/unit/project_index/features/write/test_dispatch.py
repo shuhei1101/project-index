@@ -1,7 +1,5 @@
 """操作の振り分けと書き込みの前後の確認の単体テスト。"""
 
-from __future__ import annotations
-
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace

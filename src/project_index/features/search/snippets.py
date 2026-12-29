@@ -1,7 +1,5 @@
 """抜粋の検索と、一致した箇所の抜き出し。"""
 
-from __future__ import annotations
-
 import unicodedata
 from bisect import bisect_right
 from itertools import accumulate

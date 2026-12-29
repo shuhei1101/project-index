@@ -1,7 +1,5 @@
 """端末の設定の行の読み直しと、行 1 つの読み込み。"""
 
-from __future__ import annotations
-
 import dataclasses
 import logging
 from dataclasses import dataclass

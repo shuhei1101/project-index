@@ -1,7 +1,5 @@
 """配信元の一覧と再読み込み。"""
 
-from __future__ import annotations
-
 import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor

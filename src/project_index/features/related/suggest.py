@@ -1,7 +1,5 @@
 """関連の候補の選択。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Literal
 
 from project_index.features.related.types import SUGGEST_COUNT, Suggestion

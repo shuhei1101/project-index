@@ -1,7 +1,5 @@
 """`filter` の `kind` の条件が、行に閉じる違反で除外した行の種類を指すときの通知。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.search.types import Condition

@@ -1,7 +1,5 @@
 """保持している解析結果・保存した解析結果・ファイルの解析の順の読み込みと、読み込みの記録。"""
 
-from __future__ import annotations
-
 import logging
 import threading
 from dataclasses import dataclass, field

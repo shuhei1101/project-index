@@ -1,7 +1,5 @@
 """直コミットと配信元の設定の書き込みで送る例外。"""
 
-from __future__ import annotations
-
 from dataclasses import dataclass, field
 from typing import ClassVar, Literal
 

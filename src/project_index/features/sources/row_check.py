@@ -1,7 +1,5 @@
 """配信元の設定の documents の行の検査。"""
 
-from __future__ import annotations
-
 import threading
 from importlib import metadata
 from typing import TYPE_CHECKING, cast

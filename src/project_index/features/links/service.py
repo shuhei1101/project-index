@@ -1,7 +1,5 @@
 """本文のリンクとパスの取り出しと、実在するファイルへの解決・1 行の JSON への変換。"""
 
-from __future__ import annotations
-
 import json
 import posixpath
 import re

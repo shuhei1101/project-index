@@ -1,7 +1,5 @@
 """端末の設定の待ち時間の上限の値と、時間切れの表示の文面。"""
 
-from __future__ import annotations
-
 import logging
 from typing import Literal, cast
 

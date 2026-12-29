@@ -1,7 +1,5 @@
 """`replace_text` の操作の適用。"""
 
-from __future__ import annotations
-
 import dataclasses
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING

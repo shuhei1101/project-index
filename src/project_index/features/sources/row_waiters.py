@@ -1,7 +1,5 @@
 """端末の設定の行ごとの読み込みの進み具合と、読み込みを待つ要求。"""
 
-from __future__ import annotations
-
 import asyncio
 import contextlib
 import threading

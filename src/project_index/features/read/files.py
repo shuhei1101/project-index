@@ -1,7 +1,5 @@
 """配信元のファイルの中身の取得。"""
 
-from __future__ import annotations
-
 import mimetypes
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING

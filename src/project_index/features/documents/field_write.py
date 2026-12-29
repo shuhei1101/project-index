@@ -1,7 +1,5 @@
 """項目の値の設定と削除と、配列の項目の解決。"""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from project_index.features.documents.field_paths import (

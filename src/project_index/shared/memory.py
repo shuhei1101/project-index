@@ -1,7 +1,5 @@
 """プロセスの RSS の取得と、解放済みの領域の OS への返却。"""
 
-from __future__ import annotations
-
 import ctypes
 import os
 

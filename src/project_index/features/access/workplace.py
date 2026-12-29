@@ -1,7 +1,5 @@
 """作業場所から使用できる配信元と権限。"""
 
-from __future__ import annotations
-
 import fnmatch
 from typing import TYPE_CHECKING
 
