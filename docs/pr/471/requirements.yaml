@@ -8,4 +8,7 @@ scope_out:
   - item: knowledge の規約『pyproject.toml 標準テンプレート』の雛形への known-first-party の追加
     reason: 雛形にも指定が無く、ほかの Python のリポジトリでも同じ見逃しが起こりうる。別のリポジトリの変更で、記載する値は今回の設定がレビューで確定した後に決定するため、今回は対応しない
     plan: to_file
+  - item: Python の 517 ファイルにある from __future__ import annotations の削除
+    reason: knowledge の規約『pyproject.toml 標準テンプレート』の「最低ラインは 3.14」から外れているが、今回の要望に含まれない
+    plan: '#472'
 docs: []
