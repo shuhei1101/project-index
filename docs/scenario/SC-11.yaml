@@ -461,8 +461,8 @@ scenarios:
       - name: project-index
         description: 状態のフォルダを空にし、large・sample の順に端末の設定に並べて起動した project-index
       - name: Mock
-        description: sample の文書の一覧の処理を、テストが合図を出すまで止まるものに差し替える（応答の最中の状態を保つ）。large の行の読み込みの文書の行ごとの検証を実行した時刻を記録する包みを配置する。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を呼ぶ
-        notes: 合図は、large の検証が始まってから 1 秒の後に出す。sample の読み込みとそのほかの処理は差し替えない
+        description: sample の文書の一覧の処理を、テストが合図を出すまで止まるものに差し替える（応答の最中の状態を保つ）。large の読み込みは、sample の文書の一覧が応答の最中になるまで始めない。large の行の読み込みの文書の行ごとの検証を実行した時刻を記録する包みを配置する。dev-docs の画面のサーバーの代わりにテストのコードが読み取り API を呼ぶ
+        notes: 合図は、応答の最中に large の検証が 100 件進んだ後に出す。sample の読み込みとそのほかの処理は差し替えない
     flow: |-
       <!-- map: {"title": "正常シナリオ（ほかの配信元の読み込みの最中に開く）"} -->
 
@@ -472,8 +472,9 @@ scenarios:
         participant PI as project-index（読み取り API）
         participant SRC as large・sample
 
-        PI->>SRC: 起動の後に、large と sample を裏で読み込み始める
+        PI->>SRC: 起動の後に、sample を裏で読み込む
         DD->>PI: sample の文書の一覧を取得する（リビジョンを省く。合図まで応答の最中になる）
+        PI->>SRC: large を裏で読み込み始める
         PI->>PI: 応答の最中は large の行の読み込みを休みを挟んで進める
         DD->>PI: テストが合図を出す
         PI-->>DD: sample の文書の一覧
@@ -484,7 +485,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 応答の最中に large の文書の行の検証が 1 秒あたりに進んだ数が、合図の後の 2 割以下
+      - 応答の最中に large の文書の行の検証が 1 件進む間隔の中央値が、合図の後の 5 倍以上
       - 応答の最中も、large の文書の行の検証が 1 件以上進む（止まらない）
       - 合図の後に sample の文書の一覧が 200 を返却し、large の読み込みが済むと large と sample が配信中になる
     test: test_normal_when_opened_while_other_sources_loading
