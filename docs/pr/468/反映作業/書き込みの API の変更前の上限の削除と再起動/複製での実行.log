@@ -1,0 +1,39 @@
+==> 置き換えた箇所
+/home/shuhei2441/.config/project-index/settings.yaml -> /tmp/tmpjj0_68bs/settings.yaml（前の作業の適用の後の内容）
+~/.config/project-index/bk -> /tmp/tmpjj0_68bs/bk
+/tmp/project-index-pr468-before.json -> /tmp/tmpjj0_68bs/before.json
+管理の MCP の status・tools/list -> 組み立てた応答
+管理の MCP の update・restart -> 何もしない（restarting: true を返却する）
+クローンの HEAD・リモートの develop・変更の有無 -> 組み立てた値
+再起動の後の配信元の状態の確認 -> 何もしない
+aituber の待ちの確認 -> 不足なしの応答
+==> 複製に加えた別の作業のバックアップ
+settings.yaml.bak-20990101-000000
+settings.yaml.bak-20990101-000000-pr999
+==> 実行
+前提確認: ok
+restart の引数の照合: ok
+--- /tmp/tmpjj0_68bs/settings.yaml
++++ /tmp/tmpjj0_68bs/settings.yaml
+@@ -4,4 +4,2 @@
+ timeouts:
+-  write_api_response_sec: 48
+-  write_api_write_deadline_sec: 32
+   docs_mcp_response_sec: 48
+再起動の前の状態の記録: changed（配信中の配信元 0 件）
+変更前の上限の削除: changed（バックアップ /tmp/tmpjj0_68bs/bk/settings.yaml.bak-20261229-144945-pr468）
+restart: {"restarting": true}
+索引のサーバーの再起動: changed
+終了コード: 0
+==> 確認
+変更前の上限: ok（残っているキー []）
+再起動の後の配信元の状態: ok（置き換え）
+終了コード: 0
+==> 切り戻し
+退避したファイル: ok（/tmp/tmpjj0_68bs/bk/settings.yaml.bak-20261229-144945-pr468）
+変更前の上限の書き戻し: changed
+restart: {"restarting": true}
+索引のサーバーの再起動: changed
+終了コード: 0
+==> 切り戻しの後の比較
+端末の設定の全体: ok（適用前と一致）

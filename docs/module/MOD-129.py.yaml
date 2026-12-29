@@ -133,7 +133,7 @@ data_models:
       - name: exceeded
         title: 期限の超過の作成
         kind: メソッド
-        summary: 書き込みの期限の超過の例外を、次の手順の文面を添えて作る（送出しない）
+        summary: 書き込みの期限の超過の例外を、次の手順の文面を添えて作り、ログに残す（送出しない）
         scope: public
         thread_safe: true
         args:
@@ -146,14 +146,16 @@ data_models:
         returns:
           type: WriteDeadlineExceededError
           description: '`deadline_sec`・`elapsed_sec`・`next_steps` を持つ例外'
-        process: 1. `deadline_sec=limit_sec`、`elapsed_sec=clock() - started` を小数点 1 桁に丸めた値、`limit_key=key`、`next_steps=[next_step]`、メッセージを `書き込みの期限（{limit_sec} 秒・設定のキー {key}）を超えたため、ファイルを書き換えずに止めました（経過 {elapsed_sec} 秒）` にした `WriteDeadlineExceededError` を返却する
+        process: |-
+          1. `deadline_sec=limit_sec`、`elapsed_sec=clock() - started` を小数点 1 桁に丸めた値、`limit_key=key`、`next_steps=[next_step]`、メッセージを `書き込みの期限（{limit_sec} 秒・設定のキー {key}）を超えたため、ファイルを書き換えずに止めました（経過 {elapsed_sec} 秒）` にした `WriteDeadlineExceededError` を返却する
+             - `[warning]` 書き込みの期限を超えた（上限の秒数・設定のキー・経過した秒数）。文書の MCP の要求の記録は、期限の超過を `outcome=ok` で残すため、超過の件数はこの行で数える
         unit_tests:
           - name: test_deadline_exceeded
             case: 正常
             summary: 次の手順と経過した秒数を持つ例外を作る
             condition: '`started=10`・`limit_sec=32`・`key="timeouts.docs_mcp_write_deadline_sec"`、`clock` が 43 を返す期限で `exceeded("時間を置いてから再実行してください")`'
             mock: 時計（偽物）
-            expected: '`WriteDeadlineExceededError` の `deadline_sec` が 32、`elapsed_sec` が 33、`limit_key` が指定したキーで文にも入り、`next_steps` が渡した文面の 1 件'
+            expected: '`WriteDeadlineExceededError` の `deadline_sec` が 32、`elapsed_sec` が 33、`limit_key` が指定したキーで文にも入り、`next_steps` が渡した文面の 1 件。上限・キー・経過した秒数の warning のログが 1 件'
       - name: limited
         title: 短い方の上限
         kind: メソッド
@@ -409,4 +411,4 @@ constants:
     usecase: 共通
     summary: 応答の上限を持つ要求の中で、SIGTERM の後に確保する最小の猶予の秒数
     value: '2'
-    reason: 書き込みの API の応答の上限を延長できないため、`timeouts.process_stop_sec` の 10 秒より短くする
+    reason: 応答の上限の前に終了の処理を終えるため、`timeouts.process_stop_sec` の 10 秒より短くする

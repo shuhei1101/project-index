@@ -29,17 +29,19 @@ INTERIM = re.compile(
 # 起動の始めに 1 回だけ出る行。最後の行を、稼働中のプロセスの起動とみなす
 STARTED = "古い会話の記録を削除した"
 WRITES = re.compile(
-    r"tool=(?P<tool>write_docs|delete_docs|commit_documents) .*"
-    r"elapsed=(?P<elapsed>[\d.]+) .*outcome=(?P<outcome>\w+)"
+    r"tool=(?:write_docs|delete_docs|commit_documents) .*elapsed=[\d.]+ .*outcome=\w+"
 )
-TIMED_OUT = ("git が待ち時間の上限を超えた", "スクリプトを制限時間で止めた")
+# 期限の超過は、文書の MCP の要求の記録では outcome=ok になるため、超過の行で数える
+TIMED_OUT = (
+    "書き込みの期限を超えた",
+    "git が待ち時間の上限を超えた",
+    "スクリプトを制限時間で止めた",
+)
 # 書き込みの期限と応答の上限のキー。スクリプト 1 回・git 1 回の上限による時間切れは対象にしない
 LIMIT_KEYS = re.compile(
     r"timeouts\.(?:docs_mcp_response|docs_mcp_write_deadline"
     r"|write_api_response|write_api_write_deadline)_sec"
 )
-# 新しい期限の下限（変更前の値）。これ以上かかって失敗した要求を、期限の超過とみなす
-OLD_DEADLINE_SEC = 32
 REQUIRED = 100
 
 try:
@@ -75,15 +77,11 @@ first = starts[-1] if starts else 0
 # 稼働中のプロセスより前の起動は、起動した commit を参照できないため数えない
 excluded = sum(1 for _, message in rows[:first] if WRITES.search(message))
 target = rows[first:]
-writes = [(ts, found, message) for ts, message in target if (found := WRITES.search(message))]
+writes = [message for _, message in target if WRITES.search(message)]
 exceeded = [
     f"  {ts} {message}"
     for ts, message in target
     if message.startswith(TIMED_OUT) and LIMIT_KEYS.search(message)
-] + [
-    f"  {ts} {message}"
-    for ts, found, message in writes
-    if found["outcome"] != "ok" and float(found["elapsed"]) >= OLD_DEADLINE_SEC
 ]
 print(f"集計した期間: {target[0][0]} 〜 {target[-1][0]}" if target else "記録なし")
 print(f"起動の数: 1 回・除外した記録: {excluded} 件（稼働中のプロセスより前の起動）")
