@@ -3094,3 +3094,15 @@ files:
   tags:
   - topic:pr
   - pr:468
+- path: 186/README.md
+  name: 'PR #186 目次と概要'
+  description: 'PR #186「手元のテストの実行を observability の pytest のプラグインで観測基盤へ送信する」の目次と概要を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:186
+- path: 186/要件.md
+  name: 'PR #186 要件と変更箇所の由来'
+  description: 'PR #186「手元のテストの実行を observability の pytest のプラグインで観測基盤へ送信する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:186
