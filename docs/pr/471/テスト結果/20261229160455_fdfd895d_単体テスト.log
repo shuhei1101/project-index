@@ -1,3 +1,8 @@
+対象の commit: fdfd895d
+
+ランナーで実行していない理由: GitHub Actions が利用制限中で、ジョブが開始されない（2027-01-01 まで）。
+TP-1 の TL-1 の全件実行（run_all）を手元で実行した。
+
 $ uv run --with-editable /home/shuhei2441/repo/observability/.claude/worktrees/develop pytest -v tests/unit/
    Building project-index @ file:///home/shuhei2441/repo/project-index/.claude/worktrees/refactor-lint-import-order-first-party
       Built project-index @ file:///home/shuhei2441/repo/project-index/.claude/worktrees/refactor-lint-import-order-first-party

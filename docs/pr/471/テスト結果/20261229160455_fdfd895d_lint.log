@@ -6541,3 +6541,21 @@ Contracts: 3 kept, 0 broken.
 $ uv run ruff check . --no-cache
 All checks passed!
 終了コード: 0
+
+==== 要件 2 点目の確認（モジュールを除外した一時フォルダ） ====
+$ D=$(mktemp -d); K=$(mktemp -d); R="$PWD/.venv/bin/ruff"
+$ git archive fdfd895d | tar x -C "$D"
+$ "$R" --version
+$ for p in src/project_index tests/integration/server/test_list_documents.py; do
+$   mv "$D/$p" "$K/x"
+$   echo "--- $p を除外"; (cd "$D"; "$R" check . --no-cache; echo "終了コード: $?")
+$   mv "$K/x" "$D/$p"
+$ done
+$ rm -rf "${D:?}" "${K:?}"
+ruff 0.17.4
+--- src/project_index を除外
+All checks passed!
+終了コード: 0
+--- tests/integration/server/test_list_documents.py を除外
+All checks passed!
+終了コード: 0
