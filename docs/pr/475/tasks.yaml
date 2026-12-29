@@ -90,10 +90,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T08:12:32.802589+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T08:27:15.335927+00:00'
   - process: 実装
-    status: todo
+    status: skipped
     note: src と plugins のコードは変更しない。単体テストの全件と lint を実行する
+    reason: 変更した単体テストは、作業ブランチに既にある振る舞い（7c83c5b1 の RetryQueue._work、8da5db53 の request_forget・stop_process）で全て pass し、src と plugins に変更する箇所が無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:27:15.335927+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: 結合テストの上限は設計書・設定の値に基づくか、余裕が足りているため、追加・変更しない
