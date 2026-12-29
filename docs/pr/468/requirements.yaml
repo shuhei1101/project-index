@@ -1,0 +1,50 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 文書を書き込む処理の内部が変わるため、全体の流れの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: 起動時に検証する上限の既定値が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: 複数の文書を検査する順序が変わる。検査の合否と結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 直コミットでの検査の順序と、プッシュに残す時間が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: run_only
+    detail: 停止時に処理中の要求を待つ時間は応答の上限から求めるため、上限の変更に伴って変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: 大量の文書の書き込みの所要時間と上限が変わる。流れと結果は変わらない
+    depends_on: []
+docs:
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: NFR-22・NFR-23 の値を負荷平均 30 以上の計測から再決定し、NFR-15・NFR-16 を再導出し、NFR-27 に負荷平均 30 以上の計測値を加える
+    status: todo
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: 書き込みの API の 2 つの上限の既定値と範囲を、非機能要件の変更後の値に合わせる
+    status: todo
+scope_out:
+  - item: aituber の書き込みの API の待ち（49 秒）と、接続の待ち時間の延長
+    reason: 別のリポジトリの設定で、shuhei1101/aituber#909 が対象にする
+    plan: none
+  - item: 端末の設定にある文書の MCP の移行中の値（32 秒など）の削除
+    reason: 'PR #461 の反映作業『変更前の待ちの値の削除と再起動』が、master へ入った後に実行する'
+    plan: none
+  - item: '配信元 ai-monitor の検査 ai-monitor-checks の input: documents への対応'
+    reason: 別のリポジトリの設定とスクリプトの変更で、この PR の変更が無くても成り立つ
+    plan: shuhei1101/ai-monitor#4254
