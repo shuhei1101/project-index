@@ -11,10 +11,14 @@ from pathlib import Path
 AITUBER = Path("/home/shuhei2441/repo/aituber/.claude/worktrees/develop")
 AITUBER_SETTINGS = Path("/home/shuhei2441/.config/aituber/settings.yaml")
 AITUBER_PORT = 8785
+# aituber が、サーバーに反映した commit を記録する tmux の環境変数
+AITUBER_SESSION = "aituber-server"
+AITUBER_COMMIT_VARIABLE = "AITUBER_RESTARTED_COMMIT"
 AITUBER_WORKSPACES = Path("/home/shuhei2441/.local/share/aituber/workspaces")
 DEV_DOCS = Path("/home/shuhei2441/repo/dev-docs/.claude/worktrees/develop")
 DEV_DOCS_SETTINGS = Path("/home/shuhei2441/.config/dev-docs/settings.yaml")
 DEV_DOCS_PORT = 8781
+DEV_DOCS_LOG = Path("/home/shuhei2441/.local/state/dev-docs/logs/dev-docs.log")
 # 書き込みの API の新しい応答の上限の既定値
 NEW_RESPONSE_SEC = 70
 # 接続の定義が timeout を持たない場合の、Claude Code の要求の待ち時間
@@ -97,27 +101,63 @@ def _run(*command: str) -> str:
     ).stdout
 
 
-def _started(pid: str) -> float:
-    """プロセスの起動の時刻。"""
-    return time.time() - int(_run("ps", "-o", "etimes=", "-p", pid))
+def _listening_pid(port: int) -> str | None:
+    """待ち受けているプロセスの pid（無ければ None）。"""
+    found = re.search(r"pid=(\d+)", _run("ss", "-ltnpH", f"sport = :{port}"))
+    return found[1] if found else None
 
 
 def _stamp(moment: float) -> str:
     return time.strftime("%Y-%m-%d %H:%M:%S %Z", time.localtime(moment))
 
 
-def _not_restarted(name: str, port: int, files: tuple[Path, ...]) -> list[str]:
-    """待ちの値を持つファイルが、待ち受けているプロセスの起動の後に変わっていれば並べる。"""
-    listening = re.search(r"pid=(\d+)", _run("ss", "-ltnpH", f"sport = :{port}"))
-    if listening is None:
-        return [f"{name} のプロセスが 127.0.0.1:{port} で待ち受けていない"]
-    started = _started(listening[1])
+def _changed_after(name: str, started: float, files: tuple[Path, ...]) -> list[str]:
+    """起動の後に変わった、待ちの値を持つファイルを並べる。"""
     return [
-        f"{name} の稼働中のプロセス（起動 {_stamp(started)}）が、{file} の変更"
+        f"{name} の稼働中のサーバー（起動 {_stamp(started)}）が、{file} の変更"
         f"（{_stamp(file.stat().st_mtime)}）を読み込んでいない"
         for file in files
         if file.is_file() and file.stat().st_mtime > started
     ]
+
+
+def _stale_aituber() -> list[str]:
+    """aituber の稼働中のサーバーに反映されていない、待ちの値を並べる。"""
+    pid = _listening_pid(AITUBER_PORT)
+    if pid is None:
+        return [f"aituber のサーバーが 127.0.0.1:{AITUBER_PORT} で待ち受けていない"]
+    recorded = _run(
+        "tmux", "show-environment", "-t", f"={AITUBER_SESSION}", AITUBER_COMMIT_VARIABLE
+    )
+    commit = recorded.strip().partition("=")[2]
+    if not commit:
+        return ["aituber のサーバーに反映した commit の記録が無い"]
+    defaults = "config/defaults.yaml"
+    reflected = _run("git", "-C", str(AITUBER), "show", f"{commit}:{defaults}")
+    section = _section(reflected, "project_index")
+    if section != _section(_read(AITUBER / defaults), "project_index"):
+        return [
+            f"aituber のサーバーに反映した commit {commit} の {defaults} の待ちが、現在と異なる"
+        ]
+    # aituber の再起動はプロセスを新規に起動するため、起動の時刻で比べられる
+    started = time.time() - int(_run("ps", "-o", "etimes=", "-p", pid))
+    return _changed_after("aituber", started, (AITUBER_SETTINGS,))
+
+
+def _stale_dev_docs() -> list[str]:
+    """dev-docs の稼働中のサーバーに反映されていない、待ちの値を並べる。"""
+    pid = _listening_pid(DEV_DOCS_PORT)
+    if pid is None:
+        return [f"dev-docs のサーバーが 127.0.0.1:{DEV_DOCS_PORT} で待ち受けていない"]
+    # 自身を置き換えて再起動し、プロセスの起動の時刻が変わらないため、ログの起動の行で確認する
+    starts = re.findall(
+        rf"^(\S+ \S+),\d+ .*Started server process \[{pid}\]", _read(DEV_DOCS_LOG), re.MULTILINE
+    )
+    if not starts:
+        return [f"{DEV_DOCS_LOG} に、稼働中のサーバー（pid {pid}）の起動の記録が無い"]
+    started = time.mktime(time.strptime(starts[-1], "%Y-%m-%d %H:%M:%S"))
+    client = DEV_DOCS / "src/dev_docs/integrations/project_index/client.py"
+    return _changed_after("dev-docs", started, (client, DEV_DOCS_SETTINGS))
 
 
 def _old_sessions() -> list[str]:
@@ -149,14 +189,4 @@ def short_waits(settings: str) -> list[str]:
     # 値が足りない間は、値を変更した後の再起動を確認しない
     if short:
         return short
-    return [
-        *_not_restarted(
-            "aituber", AITUBER_PORT, (AITUBER / "config/defaults.yaml", AITUBER_SETTINGS)
-        ),
-        *_not_restarted(
-            "dev-docs",
-            DEV_DOCS_PORT,
-            (DEV_DOCS / "src/dev_docs/integrations/project_index/client.py", DEV_DOCS_SETTINGS),
-        ),
-        *_old_sessions(),
-    ]
+    return [*_stale_aituber(), *_stale_dev_docs(), *_old_sessions()]

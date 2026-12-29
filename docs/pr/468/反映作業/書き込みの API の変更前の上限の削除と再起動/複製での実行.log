@@ -1,7 +1,7 @@
 ==> 置き換えた箇所
-/home/shuhei2441/.config/project-index/settings.yaml -> /tmp/tmpadltjwnl/settings.yaml（前の作業の適用の後の内容）
-~/.config/project-index/bk -> /tmp/tmpadltjwnl/bk
-/tmp/project-index-pr468-before.json -> /tmp/tmpadltjwnl/before.json
+/home/shuhei2441/.config/project-index/settings.yaml -> /tmp/tmpaeebqd4d/settings.yaml（前の作業の適用の後の内容）
+~/.config/project-index/bk -> /tmp/tmpaeebqd4d/bk
+/tmp/project-index-pr468-before.json -> /tmp/tmpaeebqd4d/before.json
 管理の MCP の status・tools/list -> 組み立てた応答
 管理の MCP の update・restart -> 何もしない（restarting: true を返却する）
 クローンの HEAD・リモートの develop・変更の有無 -> 組み立てた値
@@ -13,15 +13,15 @@ settings.yaml.bak-20990101-000000-pr999
 ==> 実行
 前提確認: ok
 restart の引数の照合: ok
---- /tmp/tmpadltjwnl/settings.yaml
-+++ /tmp/tmpadltjwnl/settings.yaml
+--- /tmp/tmpaeebqd4d/settings.yaml
++++ /tmp/tmpaeebqd4d/settings.yaml
 @@ -4,4 +4,2 @@
  timeouts:
 -  write_api_response_sec: 48
 -  write_api_write_deadline_sec: 32
    docs_mcp_response_sec: 48
 再起動の前の状態の記録: changed（配信中の配信元 0 件）
-変更前の上限の削除: changed（バックアップ /tmp/tmpadltjwnl/bk/settings.yaml.bak-20261229-150028-pr468）
+変更前の上限の削除: changed（バックアップ /tmp/tmpaeebqd4d/bk/settings.yaml.bak-20261229-150214-pr468）
 restart: {"restarting": true}
 索引のサーバーの再起動: changed
 終了コード: 0
@@ -30,7 +30,7 @@ restart: {"restarting": true}
 再起動の後の配信元の状態: ok（置き換え）
 終了コード: 0
 ==> 切り戻し
-退避したファイル: ok（/tmp/tmpadltjwnl/bk/settings.yaml.bak-20261229-150028-pr468）
+退避したファイル: ok（/tmp/tmpaeebqd4d/bk/settings.yaml.bak-20261229-150214-pr468）
 変更前の上限の書き戻し: changed
 restart: {"restarting": true}
 索引のサーバーの再起動: changed
