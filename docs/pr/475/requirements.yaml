@@ -1,0 +1,9 @@
+scope_out:
+  - item: 設計書・設定の値に基づく実時間の上限の変更（結合テストの test_post_tool_use.py・test_session_start.py の 2 秒、test_restart.py、test_search_docs.py、test_write_docs.py と、単体テストの test_secrets.py）
+    reason: 非機能要件・シナリオ・インターフェース定義・設定の値への適合を確認する検証のため、値を広げない
+    plan: none
+  - item: 上限までの余裕が 2 秒以上あるテストの変更
+    reason: 起点 Issue で観測した遅れ（約 1.7 秒）を上回る余裕があり、変更しなくても同じ遅れでは失敗しない
+    plan: none
+use_cases: []
+docs: []

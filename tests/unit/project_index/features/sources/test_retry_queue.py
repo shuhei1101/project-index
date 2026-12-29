@@ -200,7 +200,14 @@ def test_retry_queue_replace_when_running(
 ) -> None:
     """実行中に入れ替えた行の間隔を最初に戻す（正常系）。"""
     # 準備
-    monkeypatch.setattr(retry_queue_module, "RETRY_FIRST_SEC", 0.2)
+    intervals: list[float] = []
+    real_due = retry_queue_module._due
+
+    def recording_due(interval: float) -> float:
+        intervals.append(interval)
+        return real_due(interval)
+
+    monkeypatch.setattr(retry_queue_module, "_due", recording_due)
     runs = _HeldRuns([True, False])
     queue = make_queue(runs)
     queue.add(0)
@@ -212,7 +219,9 @@ def test_retry_queue_replace_when_running(
     runs.wait(2)
     # 検証
     assert runs.calls == [0, 0]
-    assert 0.2 <= runs.times[1] - replaced < 0.4
+    # 実行中の結果を入れ替えた後の項目に反映すると、2 倍の間隔が 3 件目に加わる
+    assert intervals == [FIRST_SEC, FIRST_SEC]
+    assert runs.times[1] - replaced >= FIRST_SEC
 
 
 def test_retry_queue_stop(make_queue: Callable[..., RetryQueue]) -> None:

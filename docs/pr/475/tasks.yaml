@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 既存コードから設計書を作成する依頼ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 間隔を記録する検証方法は、起点 Issue の受付判断で一時フォルダの実行により確認済みで、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 単体テストの検証方法のみを変更し、振る舞いを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を持たない変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を持たない変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 単体テストの検証方法のみを変更し、振る舞いを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を持たない変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データ構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: インターフェースを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェントと MCP サーバーを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM 呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: 精度評価の対象になる LLM の出力を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面部品を持たない変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を持たない変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-440-2・MOD-5・MOD-88 の単体テストの行
+    updated_by: planner
+    updated_at: '2026-12-29T08:14:54.169914+00:00'
+  - process: ドキュメント修正
+    status: skipped
+    reason: モジュール構成のほかに更新するページが無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T08:27:15.335927+00:00'
+  - process: 実装
+    status: skipped
+    note: src と plugins のコードは変更しない。単体テストの全件と lint を実行する
+    reason: 変更した単体テストは、作業ブランチに既にある振る舞い（7c83c5b1 の RetryQueue._work、8da5db53 の request_forget・stop_process）で全て pass し、src と plugins に変更する箇所が無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-29T08:27:15.335927+00:00'
+  - process: 結合テスト作成
+    status: skipped
+    reason: 結合テストの上限は設計書・設定の値に基づくか、余裕が足りているため、追加・変更しない
+    updated_by: planner
+    updated_at: '2026-12-29T08:12:32.802589+00:00'

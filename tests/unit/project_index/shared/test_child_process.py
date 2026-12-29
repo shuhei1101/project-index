@@ -218,7 +218,7 @@ def test_stop_process() -> None:
     # 実行
     stop_process(process)
     # 検証
-    assert time.monotonic() - started < 1
+    assert time.monotonic() - started < 3
     assert process.returncode == -signal.SIGTERM
 
 

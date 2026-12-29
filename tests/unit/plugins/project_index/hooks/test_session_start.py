@@ -303,10 +303,10 @@ def test_request_forget_when_timeout(
     payload: YamlObject = {"session_id": "s1", "reason": "compact"}
     started = time.monotonic()
     # 実行
-    with context_server({"forgotten": True}, hold_sec=2) as server, pytest.raises(TimeoutError):
+    with context_server({"forgotten": True}, hold_sec=5) as server, pytest.raises(TimeoutError):
         hook.request_forget(server.port, payload, 1)
     # 検証
-    assert time.monotonic() - started < 2
+    assert time.monotonic() - started < 3
 
 
 def _port_open(port: int, _timeout_sec: float) -> bool:

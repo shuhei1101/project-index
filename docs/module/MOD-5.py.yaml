@@ -231,9 +231,9 @@ functions:
       - name: test_request_forget_when_timeout
         case: 異常
         summary: '`timeout_sec` で打ち切る'
-        condition: '`timeout_sec=1` で、2 秒応答しない HTTP サーバー'
+        condition: '`timeout_sec=1` で、5 秒応答しない HTTP サーバー'
         mock: 応答しない HTTP サーバー
-        expected: 2 秒以内に `TimeoutError`
+        expected: 3 秒以内に `TimeoutError`
         exception: TimeoutError
 refs:
   - to: IF-19
