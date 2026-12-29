@@ -1,0 +1,35 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 全てのモジュールの先頭を変更するため、全体の流れの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: run_only
+    detail: 利用者の入れ方で入れて接続できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: run_only
+    detail: セッションの開始時にサーバーを起動するフックを変更する。流れと結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-14.yaml
+    impact: run_only
+    detail: 書き込みの後に通知するフックを変更する。流れと結果は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: run_only
+    detail: 再起動の前後を確認するスクリプトを変更する。流れと結果は変わらない
+    depends_on: []
+docs:
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: 単体テストの層の説明に、from __future__ import annotations の再発の検査を追加する
+    status: todo
+scope_out:
+  - item: docs/pr/ の過去の作業 PR のスクリプトにある from __future__ import annotations の削除
+    reason: 実行済みの反映作業と測定の記録で、今後実行しないため変更しない
+    plan: none
