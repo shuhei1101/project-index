@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T07:23:07.751289+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     note: IF-19・IF-20・IF-36 の実行環境の制約を、3.12 でも読み込める記載方法に統一する
+    updated_by: planner
+    updated_at: '2026-12-29T07:25:13.393162+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェントと MCP サーバーを変えないため対象外
