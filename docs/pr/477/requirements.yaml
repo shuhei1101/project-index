@@ -2,7 +2,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-11.yaml
     impact: changed
-    detail: ほかの配信元の読み込みの最中に開くシナリオの準備で、応答を再開させる時期の記載を変更する。流れと期待値は変えない
+    detail: ほかの配信元の読み込みの最中に開くシナリオの、読み込みを始める順序・応答を再開させる時期・速さの比較方法を変更する。利用者から見える動作は変えない
     depends_on: []
 scope_out:
   - item: 裏の処理を休ませる関所（src/project_index/shared/background.py）の変更
