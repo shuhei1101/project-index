@@ -3112,3 +3112,15 @@ files:
   tags:
   - topic:pr
   - pr:471
+- path: 471/索引のサーバー.mark.md
+  name: 'PR #471 索引のサーバーの計画書'
+  description: 'PR #471「単体テスト 5 ファイルの import の並びの lint 違反を解消し、モジュールの有無で判定が変わらないようにする」の索引のサーバーの計画書を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:471
+- path: 471/要件.mark.md
+  name: 'PR #471 要件'
+  description: 'PR #471「単体テスト 5 ファイルの import の並びの lint 違反を解消し、モジュールの有無で判定が変わらないようにする」の要件を記載し、その変更の経緯や判断を調べる場合に参照する。'
+  tags:
+  - topic:pr
+  - pr:471
