@@ -6,10 +6,10 @@ import json
 from typing import TYPE_CHECKING, cast
 
 import pytest
-from project_index.features.validation.check_slots import CheckSlots
-from project_index.features.write.content_check import check_contents, record_content_errors
 
+from project_index.features.validation.check_slots import CheckSlots
 from project_index.features.write import content_check as content_check_module
+from project_index.features.write.content_check import check_contents, record_content_errors
 from project_index.features.write.operations import ReplaceOp, UpdateOp
 from project_index.shared.child_process import ScriptFailedError, ScriptResult
 from project_index.shared.deadline import Deadline
@@ -62,7 +62,7 @@ def worker_calls(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
     calls: list[list[str]] = []
 
     def fake(_run: Sequence[str], *, stdin: str, **_kwargs: object) -> ScriptResult:
-        contents = json.loads(stdin)
+        contents = cast("list[str]", json.loads(stdin))
         calls.append(contents)
         return ScriptResult(stdout=json.dumps([None] * len(contents)), stderr="")
 
@@ -107,7 +107,7 @@ def test_check_contents_when_worker_failed(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(content_check_module, "CONTENT_CHECK_MIN_CHARS", 1)
 
     def fake(run: Sequence[str], *, stdin: str, **_kwargs: object) -> ScriptResult:
-        contents = json.loads(stdin)
+        contents = cast("list[str]", json.loads(stdin))
         if "b: 1" in contents:
             raise ScriptFailedError(list(run), "失敗")
         return ScriptResult(stdout=json.dumps([None] * len(contents)), stderr="")
