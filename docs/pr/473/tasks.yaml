@@ -80,11 +80,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T07:23:07.751289+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-1・MOD-4・MOD-5・MOD-177・MOD-240・MOD-440-4 のルールと単体テストを更新する
+    updated_by: planner
+    updated_at: '2026-12-29T07:36:03.448522+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: docs/test-procedure/TP-1.yaml
+    updated_by: planner
+    updated_at: '2026-12-29T07:36:03.448522+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

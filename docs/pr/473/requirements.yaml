@@ -38,7 +38,9 @@ docs:
   - page: docs/test-procedure/TP-1.yaml
     new: false
     change: 単体テストの層の説明に from __future__ import annotations の再発の検査を、lint の層の説明に、端末の python3 で動くファイルを Python 3.12 として検査することを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T07:36:02.352576+00:00'
 scope_out:
   - item: docs/pr/ の過去の作業 PR のスクリプトにある from __future__ import annotations の削除
     reason: 実行済みの反映作業と測定の記録で、今後実行しないため変更しない
