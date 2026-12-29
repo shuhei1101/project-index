@@ -10,7 +10,9 @@ functions:
     usecase: 書き込み
     role: 検証
     summary: '`content` の並びを子プロセスに分けて読み込み、内容ごとの読み込みの誤りを返却する'
-    description: 往復編集の読み込みは純 Python の CPU の処理のため、スレッドでは短縮できない。確認の処理（`load_roundtrip`）は変えないため、判定の結果も変わらない。
+    description: |-
+      往復編集の読み込みは純 Python の CPU の処理のため、スレッドでは短縮できない。確認の処理（`load_roundtrip`）は変えないため、判定の結果も変わらない。
+      `ProcessPoolExecutor` は、実行中の処理を期限で止められないため使用しない。
     scope: public
     thread_safe: true
     side_effects: 子プロセスを起動する
