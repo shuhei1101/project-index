@@ -2,17 +2,21 @@ from __future__ import annotations
 
 import json
 import os
+import select
 import socket
 import subprocess
 import sys
 import threading
+import time
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+from project_index.shared.json_types import YamlObject
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
@@ -29,9 +33,9 @@ class HookRun:
     stderr: str
 
     @property
-    def output(self) -> dict[str, Any]:
+    def output(self) -> YamlObject:
         """標準出力を JSON として読んだ値を返す。"""
-        value: dict[str, Any] = json.loads(self.stdout)
+        value: YamlObject = json.loads(self.stdout)
         return value
 
 
@@ -44,7 +48,7 @@ def run_hook() -> Callable[..., HookRun]:
 
     def _run(
         name: str,
-        event: dict[str, Any] | str,
+        event: YamlObject | str,
         env: dict[str, str],
         *,
         hooks_dir: Path = HOOKS_DIR,
@@ -76,21 +80,36 @@ def free_port() -> Callable[[], int]:
     return _find
 
 
+def _wait_closed(connection: socket.socket, released: threading.Event, limit_sec: float) -> bool:
+    """接続の相手が閉じるまで待ち、閉じたかを返す（`released` か上限で打ち切る）。"""
+    deadline = time.monotonic() + limit_sec
+    while not released.is_set() and time.monotonic() < deadline:
+        readable, _, _ = select.select([connection], [], [], 0.05)
+        # 本文は受け取り終えているため、読み取れるのは相手が閉じたときのみ
+        if readable:
+            return True
+    return False
+
+
 @dataclass
 class ContextServer:
     """`POST /_admin/session-start` を真似る HTTP サーバーのポートと、受けた本文・パス。"""
 
     port: int
-    bodies: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    bodies: list[YamlObject] = field(default_factory=list[YamlObject])
     paths: list[str] = field(default_factory=list[str])
+    # 応答の前に、呼び出し元が接続を切断したことを検知すると立つ
+    disconnected: threading.Event = field(default_factory=threading.Event)
 
 
 @pytest.fixture
 def context_server() -> Callable[..., AbstractContextManager[ContextServer]]:
-    """決めた応答を返す HTTP サーバーを一時のポートで立てる関数を返す。"""
+    """決めた応答（省くと `{"forgotten": true}`）を返す HTTP サーバーを一時のポートで立てる関数を返す。"""
 
     @contextmanager
-    def _serve(*, hold_sec: float = 0.0) -> Generator[ContextServer]:
+    def _serve(
+        *, hold_sec: float = 0.0, response: YamlObject | None = None
+    ) -> Generator[ContextServer]:
         released = threading.Event()
         holder: list[ContextServer] = []
 
@@ -99,10 +118,12 @@ def context_server() -> Callable[..., AbstractContextManager[ContextServer]]:
                 length = int(self.headers.get("Content-Length", "0"))
                 holder[0].bodies.append(json.loads(self.rfile.read(length)))
                 holder[0].paths.append(self.path)
-                # 応答しない設定のときは、テストが終わるまで待つ
-                if hold_sec:
-                    released.wait(hold_sec)
-                payload = json.dumps({"forgotten": True}).encode("utf-8")
+                # 応答しない設定のときは、呼び出し元の切断かテストの終了まで待つ
+                if hold_sec and _wait_closed(
+                    cast("socket.socket", self.connection), released, hold_sec
+                ):
+                    holder[0].disconnected.set()
+                payload = json.dumps(response or {"forgotten": True}).encode("utf-8")
                 try:
                     self.send_response(200)
                     self.send_header("Content-Type", "application/json")
@@ -113,7 +134,7 @@ def context_server() -> Callable[..., AbstractContextManager[ContextServer]]:
                     # フックが打ち切って閉じた接続への書き込み
                     return
 
-            def log_message(self, format: str, *args: Any) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 return
 
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)

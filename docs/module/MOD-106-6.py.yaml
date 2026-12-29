@@ -1,5 +1,5 @@
 id: MOD-106-6
-title: 索引のサーバー / アウトライン / service.py
+title: service.py
 lead: アウトラインを取り出す対象の選択・読み取り・次の段階へ進む判定と、1 行の JSON への変換を受け持ち、アウトラインの service.py を修正するときに参照する。
 constants:
   - name: MIN_HEADINGS
@@ -251,6 +251,7 @@ tags:
   - name: topic:アウトライン
     main: true
   - name: topic:メタデータ
+  - name: scope:アウトライン
 test_files:
   - tests/unit/project_index/features/outline/test_service.py
 visibility: internal

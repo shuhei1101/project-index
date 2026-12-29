@@ -320,6 +320,8 @@ scenarios:
         description: 同じ repo の `content/node-docs/edge/project-index.yaml`
         notes: '`paths_base: ../../../..`（repo の直下より上）'
     flow: |-
+      <!-- map: {"title": "異常シナリオ（paths_base と paths が範囲の外を指す）"} -->
+
       ```mermaid
       sequenceDiagram
         actor A as 利用者・エージェント
@@ -330,6 +332,8 @@ scenarios:
         A->>AD: check_project（edge の設定ファイルのパス）
         AD-->>A: 違反（キーのパスと理由）
       ```
+
+      <!-- /map -->
     expected:
       - brain の `check_project` が、`paths_base` と設定ファイルのフォルダかそれより上のフォルダを指す必要がある理由、`documents[0].paths[2]` と基準のフォルダの外を指している理由を並べて返却する
       - edge の `check_project` が、`paths_base` とリポジトリの外を指している理由を返却する
@@ -345,6 +349,8 @@ scenarios:
         description: '`PROJECT_INDEX_CONFIG` が指す `settings.yaml`'
         notes: '`sources` に sample の 1 行。配信中に、最上位へ project-index が知らないキー `mindstella` を追加し、sample の `project-index.yaml` の `description` を書き換えておく'
     flow: |-
+      <!-- map: {"title": "正常シナリオ（端末の設定の最上位に知らないキーがある状態で再読み込みする）"} -->
+
       ```mermaid
       sequenceDiagram
         actor A as 利用者・エージェント
@@ -357,6 +363,8 @@ scenarios:
         A->>DM: describe
         DM-->>A: 新しい description と、知らないキーの警告
       ```
+
+      <!-- /map -->
     expected:
       - '`reload` がエラーにならず、sample を再読み込みした配信元として返却する'
       - '`reload` の後の `describe` が書き換えた `description` を返却し、引数なしの `describe()` の警告に `mindstella` が載る'
@@ -373,6 +381,8 @@ scenarios:
         description: 配信中の配信元 sample（Git 管理外のフォルダ。管理用の YAML に無いファイル 1 件）
         notes: '`project-index.yaml` の `description` を書き換えておく'
     flow: |-
+      <!-- map: {"title": "正常シナリオ（再読み込みの検査が済む前に再読み込みする）"} -->
+
       ```mermaid
       sequenceDiagram
         actor A as 利用者・エージェント
@@ -393,6 +403,8 @@ scenarios:
         A->>DM: describe
         DM-->>A: 2 回目に書き換えた description
       ```
+
+      <!-- /map -->
     expected:
       - 2 回目の `reload` が、1 回目の検査が合図で止まっている間に応答する
       - 合図の前の `status` が再読み込みの最中であることを返却する
@@ -431,12 +443,208 @@ scenarios:
       - '`storage.type: disk` と設定のファイルの絶対パスを指定した `check_project` が、`default_ref` に設定が無い違反を出さずに違反 0 件を返却する'
       - '`reload` の後の `describe` が書き換えた `description` を返却する'
     test: test_normal_when_disk_storage_reloaded
+  - name: 異常シナリオ（直コミットの設定が検証に通らない）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: サンプルの配信元
+        description: 配信中の配信元 sample（git リポジトリ）。種類 `note` を持ち、`develop` を指すワークツリー `.claude/worktrees/develop` を持たない
+        notes: 直コミットの設定で、sample に無い種類 `meme` の直コミットを許可し、コミットするブランチを `develop` にしておく
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（直コミットの設定が検証に通らない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as 利用者・エージェント
+        participant AD as 管理の MCP
+        participant DM as 文書の MCP
+
+        A->>AD: check_project（sample のパス）
+        AD-->>A: 違反（直コミットを許可する種類 meme が無い）と警告（develop を指すワークツリーが無い）
+        A->>AD: reload
+        AD-->>A: sample を配信中として返す
+        A->>DM: search_docs（source: sample）
+        DM-->>A: 文書
+        A->>DM: write_docs（source: sample, kind: note, commit）
+        DM-->>A: エラー（直コミットの設定に違反がある）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`check_project` が、直コミットを許可する種類 `meme` が sample の種類に無いことを、キーのパスと理由つきの違反で返却する'
+      - '`check_project` が、コミットするブランチ `develop` を指すワークツリーが sample の `worktrees` に無いことを警告で返却する'
+      - '`reload` の後も sample は配信中で、文書を `search_docs` で参照できる。`commit` を指定した `write_docs` は、直コミットの設定に違反があることを理由に断られ、sample のファイルは変わらない'
+    test: test_error_when_direct_commit_config_invalid
+  - name: 正常シナリオ（SQLite の表を指す行を追加する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: SQLite のデータベース
+        description: エージェントが調べるの正常シナリオ（SQLite の表の行を引く）と同じ `data/notes.db` を sample のクローン本体に配置する
+      - name: 追加する行
+        description: sample のワークツリーの `project-index.yaml` に追加した行 `notes_db`
+        notes: 追加した `project-index.yaml` を `default_ref` へ commit してから `reload` する
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（SQLite の表を指す行を追加する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant AM as 管理の MCP（/admin/mcp）
+        participant M as 文書の MCP（/mcp）
+
+        A->>AM: check_project(ワークツリーのパス)
+        AM->>AM: SQLite のファイル・表・列の対応を確認する
+        AM-->>A: 違反なし
+        A->>AM: reload()
+        AM-->>A: sample を再読み込みした
+        A->>M: search_docs(filter: kind が notes_db)
+        M-->>A: n1 と n2
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`check_project` が行 `notes_db` の違反を返却しない'
+      - '`reload` の後の `search_docs` が `n1` と `n2` を返却する'
+      - project-index を起動し直していない
+    test: test_normal_when_sqlite_row_added
+  - name: 異常シナリオ（SQLite の行が無い表か列を指す）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: SQLite のデータベース
+        description: エージェントが調べるの正常シナリオ（SQLite の表の行を引く）と同じ `data/notes.db`
+      - name: 誤った行
+        description: sample のワークツリーの `project-index.yaml` の行 `notes_db` に、無い表 `memos` を指す設定と、共通のキー `name` の対応に無い列 `heading` を記載した設定
+        notes: 設定ごとに `check_project` を呼ぶ
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（SQLite の行が無い表か列を指す）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant AM as 管理の MCP（/admin/mcp）
+
+        A->>AM: check_project(ワークツリーのパス)
+        AM->>AM: data/notes.db に表 memos が無い・表 notes に列 heading が無い
+        AM-->>A: 違反（行のキーのパスと理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 無い表を指す設定で、`check_project` が行 `notes_db` の表のキーのパスと、表かビューが無い理由を違反として返却する
+      - 無い列を指す設定で、`check_project` が対応のキーのパスと、列が無い理由を違反として返却する
+      - SQLite のファイルが無い設定も、ファイルのキーのパスと理由を違反として返却する
+      - '`data/notes.db` の中身は変わらない'
+    test: test_error_when_sqlite_table_or_column_missing
+  - name: 正常シナリオ（共通のキーの値が型に合わない文書がある）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: サンプルの配信元
+        description: 配信中の配信元 sample（Git 管理外のフォルダ）。文書 1 の `name` を数値の `2024`、文書 2 の `tags` を文字列の `x` にし、ほかの文書の共通のキーは型に合う
+        notes: '`project-index.yaml` は変えない'
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（共通のキーの値が型に合わない文書がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as 利用者・エージェント
+        participant AD as 管理の MCP
+        participant DM as 文書の MCP
+
+        A->>AD: reload
+        AD->>AD: 裏で再読み込みした配信元の共通のキーの値を型と照合する
+        A->>AD: status（再読み込みが済むまで繰り返す）
+        AD-->>A: sample の型に合わない共通のキーの件数
+        A->>AD: check_project（sample のパス）
+        AD-->>A: 違反 0 件と、型に合わない共通のキーの件数と、文書とキーの並び
+        A->>DM: search_docs（source: sample, filter: id が文書 1）
+        DM-->>A: 文書 1
+      ```
+
+      <!-- /map -->
+    expected:
+      - 再読み込みが済んだ後の `status` の sample の同期のずれに、型に合わない共通のキーの件数 2 がある
+      - '`check_project` が違反 0 件で、索引の同期の件数に型に合わない共通のキーの件数 2 と、内訳に文書 1 の `name`・文書 2 の `tags` を返却する'
+      - 型に合わない共通のキーを持つ文書も、`search_docs` で検索・参照できる
+      - ほかの同期のずれの件数（管理用の YAML に無いファイル・ID が重なる文書など）は 0 のまま変わらない
+    test: test_normal_when_common_key_type_mismatch
+  - name: 正常シナリオ（JSON 列の構造を宣言する）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: 配信中の行
+        description: エージェントが調べるの正常シナリオ（JSON 列内のキーで検索する）と同じ `data/notes.db` を指し、列 `stats`・`actions` の構造を宣言していない行 `notes_db`
+      - name: 追加する宣言
+        description: sample のワークツリーの `project-index.yaml` で、行 `notes_db` に追加した列 `stats` の構造宣言
+        notes: 追加した `project-index.yaml` を `default_ref` へ commit してから `reload` する
+    flow: |-
+      <!-- map: {"title": "正常シナリオ（JSON 列の構造を宣言する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant AM as 管理の MCP（/admin/mcp）
+        participant M as 文書の MCP（/mcp）
+
+        A->>AM: check_project(ワークツリーのパス)
+        AM->>AM: 宣言が JSON 列にあり、JSON Schema として正しいかを確認する
+        AM-->>A: 違反なし
+        A->>M: search_docs(filter: stats.count が 10 以上)
+        M-->>A: エラー（使用できる項目に stats.count が無い）
+        A->>AM: reload()
+        AM-->>A: sample を再読み込みした
+        A->>M: search_docs(filter: stats.count が 10 以上)
+        M-->>A: n2
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`check_project` が行 `notes_db` の違反を返却しない'
+      - '`reload` の前は `stats.count` を指定した `search_docs` が `isError: true` を返却し、`reload` の後は `n2` を返却する'
+      - project-index を再起動していない
+    test: test_normal_when_json_column_schema_declared
+  - name: 異常シナリオ（JSON 列の構造宣言が誤っている）
+    setup:
+      - name: Mock
+        description: なし（実環境で実行）
+      - name: 配信中の行
+        description: 正常シナリオ（JSON 列の構造を宣言する）と同じ、列 `stats`・`actions` の構造を宣言していない行 `notes_db`
+      - name: 誤った宣言
+        description: sample のワークツリーの `project-index.yaml` の行 `notes_db` で、JSON でない列 `title` に構造を宣言した設定と、列 `stats` の構造を JSON Schema として誤った内容（`type` に無い型名 `count`）で宣言した設定
+        notes: 設定ごとに `check_project` を呼ぶ
+    flow: |-
+      <!-- map: {"title": "異常シナリオ（JSON 列の構造宣言が誤っている）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        actor A as エージェント
+        participant AM as 管理の MCP（/admin/mcp）
+        participant M as 文書の MCP（/mcp）
+
+        A->>AM: check_project(ワークツリーのパス)
+        AM->>AM: JSON でない列に宣言がある・宣言が JSON Schema として誤っている
+        AM-->>A: 違反（列のキーのパスと理由）
+        A->>M: search_docs(filter: kind が notes_db)
+        M-->>A: 変える前の設定での n1 と n2
+      ```
+
+      <!-- /map -->
+    expected:
+      - JSON でない列に宣言した設定で、`check_project` が行 `notes_db` の列のキーのパスと、宣言できるのは JSON 列のみである理由を違反として返却する
+      - JSON Schema として誤った宣言の設定で、`check_project` が宣言のキーのパスと、誤りの理由を違反として返却する
+      - '`check_project` の後の `search_docs` が、変える前の設定での `n1` と `n2` を返却する'
+    test: test_error_when_json_column_schema_invalid
 lead: 利用者かエージェントが配信元の設定・スキーマ・スクリプトを変え、管理の MCP で確認してから `reload` で配信に入れるシナリオを定め、設定の変更の流れを変えるときに参照する。
 tags:
   - name: topic:設定
     main: true
   - name: topic:スクリプト
   - name: action:変更
+  - name: topic:sqlite
+  - name: topic:json
+  - name: action:検査
 primary_actor: 利用者・エージェント（Claude Code）
 stakeholders:
   - name: 利用者

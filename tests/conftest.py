@@ -2,13 +2,17 @@ from __future__ import annotations
 
 import os
 import subprocess
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
+from project_index.shared.yaml_io import load_yaml as load_yaml_value
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
+
+    from project_index.shared.json_types import YamlObject, YamlValue
 
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "tester",
@@ -18,6 +22,41 @@ GIT_ENV = {
     "GIT_CONFIG_GLOBAL": "/dev/null",
     "GIT_CONFIG_SYSTEM": "/dev/null",
 }
+
+
+def dig(value: object, *keys: str | int) -> YamlValue:
+    """YAML の値を辞書のキーと配列の位置でたどった値を返す（たどれなければ KeyError・IndexError）。"""
+    # テストが指定するのは YAML から読んだ値
+    current = cast("YamlValue", value)
+    for key in keys:
+        match current, key:
+            case list(), int():
+                current = current[key]
+            case dict(), str():
+                current = current[key]
+            case _:
+                raise KeyError(key)
+    return current
+
+
+def objects(value: object) -> list[YamlObject]:
+    """要素がマッピングと分かっている YAML の配列を返す。"""
+    return cast("list[YamlObject]", value)
+
+
+def strings(value: object) -> list[str]:
+    """要素が文字列と分かっている YAML の配列を返す。"""
+    return cast("list[str]", value)
+
+
+def contents(value: object) -> str | list[YamlValue] | YamlObject:
+    """`in` で調べる YAML の値（文字列・配列・マッピングのどれか）を返す。"""
+    return cast("str | list[YamlValue] | YamlObject", value)
+
+
+def load_yaml(text: str) -> YamlObject:
+    """最上位がマッピングと分かっている YAML の文字列を読む。"""
+    return cast("YamlObject", load_yaml_value(text))
 
 
 @pytest.fixture

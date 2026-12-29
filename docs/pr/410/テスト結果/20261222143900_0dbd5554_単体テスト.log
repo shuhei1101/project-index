@@ -1,0 +1,107 @@
+Red の確認（指摘の修正の前。テストコードの commit 0dbd5554。手元での個別実行）
+
+$ uv run pytest -v tests/unit/project_index/features/write/test_session.py tests/unit/project_index/features/write/test_dispatch.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-bulk-commit-api/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-bulk-commit-api
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 18 items
+
+tests/unit/project_index/features/write/test_session.py::test_check_version_when_fields PASSED [  5%]
+tests/unit/project_index/features/write/test_session.py::test_check_version_when_mismatch PASSED [ 11%]
+tests/unit/project_index/features/write/test_session.py::test_write_pending PASSED [ 16%]
+tests/unit/project_index/features/write/test_session.py::test_write_pending_when_body_fails PASSED [ 22%]
+tests/unit/project_index/features/write/test_session.py::test_commit PASSED [ 27%]
+tests/unit/project_index/features/write/test_session.py::test_commit_when_deleted PASSED [ 33%]
+tests/unit/project_index/features/write/test_session.py::test_commit_when_restored PASSED [ 38%]
+tests/unit/project_index/features/write/test_session.py::test_commit_when_id_changes PASSED [ 44%]
+tests/unit/project_index/features/write/test_session.py::test_check_deadline PASSED [ 50%]
+tests/unit/project_index/features/write/test_session.py::test_check_deadline_when_passed PASSED [ 55%]
+tests/unit/project_index/features/write/test_session.py::test_restore_when_twice FAILED [ 61%]
+tests/unit/project_index/features/write/test_dispatch.py::test_run_generators_when_config_commit PASSED [ 66%]
+tests/unit/project_index/features/write/test_dispatch.py::test_run_generators_when_worktree PASSED [ 72%]
+tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_batch_validator PASSED [ 77%]
+tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_batch_violation_atomic PASSED [ 83%]
+tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_batch_violation_not_atomic PASSED [ 88%]
+tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_deadline_passed PASSED [ 94%]
+tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_reapplied_twice FAILED [100%]
+
+=================================== FAILURES ===================================
+___________________________ test_restore_when_twice ____________________________
+
+make_session = <function make_session.<locals>._make at 0x71d4271f07d0>
+
+    def test_restore_when_twice(make_session: Callable[[dict[str, str]], WriteSession]) -> None:
+        """同じ控えへ 2 回戻しても、控えの内容になる（正常系）。"""
+        # 準備
+        session = make_session(A_AND_B)
+        snapshot = session.snapshot()
+        session.commit("rules/a.yaml", "id: x\nname: X\n", RULES)
+        session.restore(snapshot)
+        session.commit("rules/b.yaml", "id: y\nname: Y\n", RULES)
+        session.bodies["files/f1.md"] = "1\n"
+        # 実行
+        session.restore(snapshot)
+        # 検証
+>       assert list(session.docs) == ["a", "b"]
+E       AssertionError: assert ['a', 'y'] == ['a', 'b']
+E         
+E         At index 1 diff: 'y' != 'b'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               'a',
+E         -     'b',...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/features/write/test_session.py:228: AssertionError
+__________________ test_apply_operations_when_reapplied_twice __________________
+
+make_session = <function make_session.<locals>._make at 0x71d427054040>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x71d4271e2170>
+
+    def test_apply_operations_when_reapplied_twice(
+        make_session: Callable[[dict[str, str]], WriteSession], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """適用し直しが 2 回起きても、合格した操作のみを残す（正常系）。"""
+        # 準備
+        session = make_session(
+            {f"rules/{doc_id}.yaml": f"id: {doc_id}\nname: 旧\n" for doc_id in BATCH_IDS}
+        )
+        violating, calls = _batch_checker(lambda count: {1: {"b"}, 2: {"c"}}.get(count, set()))
+        checker = FakeChecker()
+        monkeypatch.setattr(checker, "check_batch", violating.check_batch)
+        operations = [
+            ReplaceOp(
+                op="replace",
+                id=doc_id,
+                expected_version=session.docs[doc_id].version,
+                content=f"id: {doc_id}\nname: 新\n",
+            )
+            for doc_id in BATCH_IDS
+        ]
+        # 実行
+        applied = apply_operations(
+            session, cast("DocumentChecker", checker), list(operations), {}, NOW, atomic=False
+        )
+        # 検証
+>       assert calls == [["a", "b", "c"], ["a", "c"], ["a"]]
+E       AssertionError: assert [['a', 'b', 'c'], ['a', 'c']] == [['a', 'b', '..., 'c'], ['a']]
+E         
+E         Right contains one more item: ['a']
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               [
+E                   'a',...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/features/write/test_dispatch.py:254: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/features/write/test_session.py::test_restore_when_twice
+FAILED tests/unit/project_index/features/write/test_dispatch.py::test_apply_operations_when_reapplied_twice
+========================= 2 failed, 16 passed in 0.42s =========================

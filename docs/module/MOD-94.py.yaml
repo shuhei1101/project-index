@@ -1,78 +1,58 @@
 id: MOD-94
-title: 索引のサーバー / 文書のMCP / docs.py
+title: docs.py
 lead: 文書の MCP の組み立て（ツールの登録）を受け持ち、文書の MCP の docs.py を修正するときに参照する。
 tags:
   - name: tool:mcp
     main: true
   - name: topic:ツール
+  - name: scope:文書のMCP
 test_files:
   - tests/unit/project_index/server/mcp/test_docs.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の MCP の組み立て ..> ツールの結果
-        文書の MCP の組み立て ..> ツールのエラーの変換
-        文書の MCP の組み立て ..> 文書の検索
-        文書の MCP の組み立て ..> 文書の書き込み
-        文書の MCP の組み立て ..> 文書の削除
-        文書の MCP の組み立て ..> 変更の一覧
-        文書の MCP の組み立て ..> 関連のたどり
-        文書の MCP の組み立て ..> 配信元の説明
-        文書の MCP の組み立て ..> 接続ごとに instructions を描く文書の MCP
-        文書の MCP の組み立て ..> 文書の MCP の instructions の描画
-        文書の MCP の instructions の描画 ..> 配信元の一覧 : 配信中・裏での確認の実行
-        class 接続ごとに instructions を描く文書の MCP {
-          +初期化(名前・instructions の描画)
-        }
-        class 文書の MCP の instructions の描画 {
-          <<function>>
-        }
-        class 配信元の一覧 {
-          <<class>>
-        }
-        click 配信元の一覧 href "id:MOD-69#classes[SourceRegistry]"
-        文書の MCP の組み立て ..> ツールのプロンプトの ID
-        class ツールのプロンプトの ID {
-          <<function>>
-        }
-        class 文書の MCP の組み立て {
-          <<function>>
-        }
-        class ツールの結果 {
-          <<function>>
-        }
-        class ツールのエラーの変換 {
-          <<function>>
-        }
-        class 文書の検索 {
-          <<function>>
-        }
-        class 文書の書き込み {
-          <<function>>
-        }
-        class 文書の削除 {
-          <<function>>
-        }
-        class 変更の一覧 {
-          <<function>>
-        }
-        class 関連のたどり {
-          <<function>>
-        }
-        class 配信元の説明 {
-          <<function>>
-        }
-        click ツールのプロンプトの ID href "id:MOD-95#functions[tool_prompt_id]"
-        click ツールの結果 href "id:MOD-95#functions[to_tool_result]"
-        click ツールのエラーの変換 href "id:MOD-95#functions[tool_error]"
-        click 文書の検索 href "id:MOD-55#functions[search_docs]"
-        click 文書の書き込み href "id:MOD-84#functions[write_docs]"
-        click 文書の削除 href "id:MOD-84#functions[delete_docs]"
-        click 変更の一覧 href "id:MOD-14#functions[list_changes]"
-        click 関連のたどり href "id:MOD-47#functions[trace_related]"
-        click 配信元の説明 href "id:MOD-20#functions[describe]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の MCP の組み立て"]
+        n2["ツールの結果"]
+        n3["ツールのエラーの変換"]
+        n4["文書の検索"]
+        n5["文書の書き込み"]
+        n6["文書の削除"]
+        n7["変更の一覧"]
+        n8["関連のたどり"]
+        n9["配信元の説明"]
+        n10["接続ごとに instructions を描く文書の MCP<br>初期化(名前・instructions の描画)"]
+        n11["文書の MCP の instructions の描画"]
+        n12["配信元の一覧"]
+        n13["ツールのプロンプトの ID"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n1 -.-> n6
+        n1 -.-> n7
+        n1 -.-> n8
+        n1 -.-> n9
+        n1 -.-> n10
+        n1 -.-> n11
+        n11 -.->|"配信中・裏での確認の実行"| n12
+        n1 -.-> n13
+        click n2 "id:MOD-95#functions[to_tool_result]"
+        click n3 "id:MOD-95#functions[tool_error]"
+        click n4 "id:MOD-55#functions[search_docs]"
+        click n5 "id:MOD-84#functions[write_docs]"
+        click n6 "id:MOD-84#functions[delete_docs]"
+        click n7 "id:MOD-14#functions[list_changes]"
+        click n8 "id:MOD-47#functions[trace_related]"
+        click n9 "id:MOD-20#functions[describe]"
+        click n12 "id:MOD-69#classes[SourceRegistry]"
+        click n13 "id:MOD-95#functions[tool_prompt_id]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: DOCS_MCP_NAME
     title: 文書の MCP の名前
@@ -86,12 +66,6 @@ constants:
     usecase: 共通
     summary: 文書の MCP の instructions 全体の字数の上限（インターフェース定義『起動』の制約「MCP の文の出どころ」）
     value: '4096'
-  - name: TOOL_RESPONSE_LIMIT_SEC
-    title: 文書の MCP の応答の上限
-    container: project_index/server/mcp/docs.py
-    usecase: 共通
-    summary: 要求を受けてから応答を返すまでの上限（秒）。書き込み後の生成の制限時間を切り詰める
-    value: 非機能要件の `tool_response_limit` の決定値
 classes:
   - name: DocsMCPServer
     title: 接続ごとに instructions を描く文書の MCP
@@ -146,6 +120,54 @@ classes:
             mock: instructions の描画（偽物）
             expected: 1 回目の `server/discover` の `instructions` が `"v2"`、2 回目が `"v3"`。`supported_versions`・`capabilities` は既定の処理と同じ
             exception: '-'
+      - name: wait_sources
+        title: 配信元の読み込みの待ち
+        kind: メソッド
+        summary: 要求が指す配信元の行の読み込みだけを待つ（[文書の MCP の待ち](id:MOD-241#classes[DocsWaits])）
+        scope: public
+        is_async: true
+        args:
+          - name: request
+            title: 要求
+            type: BaseModel
+            required: true
+            passing: positional
+            description: ツールの要求のモデル
+          - name: handlers
+            title: 配線済みの関数
+            type: Handlers
+            required: true
+            passing: positional
+            description: 起動の『配線済みの関数』
+        returns:
+          type: None
+          description: '-'
+        process: 1. `await handlers.registry.wait_for(**_wait_target(request))` で、指す配信元の決定の行の読み込みだけを待つ
+      - name: prepare_worktree
+        title: ワークツリーの読み込みの待ち
+        kind: メソッド
+        summary: 要求が指すワークツリーの初めての読み込みを上限まで待つ（[文書の MCP の待ち](id:MOD-241#classes[DocsWaits])）
+        scope: public
+        is_async: true
+        args:
+          - name: request
+            title: 要求
+            type: BaseModel
+            required: true
+            passing: positional
+            description: ツールの要求のモデル
+          - name: handlers
+            title: 配線済みの関数
+            type: Handlers
+            required: true
+            passing: positional
+            description: 起動の『配線済みの関数』
+        returns:
+          type: None
+          description: '-'
+        process: |-
+          1. 要求が `SearchRequest`・`WriteRequest`・`DeleteRequest` の場合、インスタンスが持つワークツリーのパスごとの読み込み中のタスクの辞書を指定して、ワークツリーの読み込みの待ち（`_ensure_worktree`）を await する
+          2. それ以外は何もしない
 functions:
   - name: build_docs_mcp
     title: 文書の MCP の組み立て
@@ -153,7 +175,7 @@ functions:
     container: project_index/server/mcp/docs.py
     usecase: 共通
     role: 入口
-    summary: 7 つのツールを持つ文書の MCP を作る
+    summary: 文書の MCP のツールの表のツールを持つ文書の MCP を作る
     scope: public
     args:
       - name: handlers
@@ -167,27 +189,15 @@ functions:
       description: 文書の MCP（`stateless_http`・`json_response` はアプリの組み立てが `streamable_http_app()` の引数で渡す）
     process: |-
       1. `DocsMCPServer(DOCS_MCP_NAME, instructions=functools.partial(_docs_instructions, handlers))` を作る（接続ごとに instructions を描く文書の MCP）
-      2. `DOCS_TOOL_NAMES` のツールを、`description` を `handlers.prompts.render(tool_prompt_id("docs", 名前))` にして `TOOL_ANNOTATIONS` の注釈で登録する。引数はインターフェース定義の `request` をキーワード引数で受ける（`list_changes` の `from` は `from_: Annotated[str | None, Field(validation_alias="from")]` で受け、ツールの入力のスキーマでは `from` を出す。`alias` は関数の呼び出しで `TypeError` になるため使わない）
-         - 要求のモデルのフィールドが `description` を持つ場合、その説明を入力のスキーマの項目の説明に出す（`Annotated[型, Field(description=...)]`）
-         - 今のツールの説明（`search_docs`・`write_docs`・`list_changes` の引数の説明の文と `trace_related` の説明を含む）は、削らずに各ツールの YAML へ移す
-         - 引数の型の誤り・`Literal` に無い値は、SDK が関数を呼ぶ前に `isError` の結果にする。入力のスキーマに無いキーは SDK が捨てる
-      3. 各ツールは次の順で処理する
-         - 要求を受けた時刻を `time.monotonic()` で記録し、呼び出しの期限（`write_deadline` は `limit_sec` が `handlers.terminal.write_deadline_sec`、`respond_by` は `TOOL_RESPONSE_LIMIT_SEC`）を作る
-         - 引数で要求のモデル（`SearchRequest` など）を作る
-         - 要求が指す配信元を決め（指す配信元の決定）、`await handlers.registry.wait_for(...)` でその行の読み込みだけを待つ（初期化とツールの一覧は待たない）。待つ間も裏の処理の関所の要求の応答中（`handlers.gate.foreground`）の中にいて、要求が待っていない行の読み込みを休ませる
-         - `search_docs`・`write_docs`・`delete_docs` の場合、ワークツリーの読み込みの待ちを await する
-         - サービスを、裏の処理の関所の要求の応答中（`handlers.gate.foreground`）の中で `asyncio.to_thread` で呼ぶ（引数は `handlers` の属性。`write_docs`・`delete_docs` は `limits` に呼び出しの期限）
-         - `write_docs`・`delete_docs` の結果の `applied` が `True` の場合、`cwd` から書ける配信元を裏で検査し直す（配信元の検査のキャッシュ.裏での検査の流し直し）
-         - 結果をツールの結果にする（`write_docs`・`delete_docs` の `render` は `None`。`search_docs` は `functools.partial(render_search_markdown, source_label=result.source_label)`、`list_changes` は `functools.partial(render_changes_markdown, source_label=request.source or "作業中の配信元")`、`list_match_words` は用語の一覧の文を渡す）
-         - `ProjectIndexError` と `pydantic.ValidationError` はツールのエラーの変換の `CallToolResult(is_error=True)` をそのまま返す。それ以外の例外（`asyncio.CancelledError` を除く）は `[error]` ツールの処理に失敗した（ツール名・例外のトレースバック）を書き、想定外の例外の変換の結果を返す
-      4. 作った MCP を返す
+      2. [文書の MCP のツールの表](id:MOD-241#constants[DOCS_TOOLS]) の行ごとに、行のツールの登録（`行.register(mcp, handlers)`）を呼ぶ
+      3. 作った MCP を返す
     unit_tests:
       - name: test_build_docs_mcp
         case: 正常
         summary: ツールと注釈
         condition: '`list_tools` を呼ぶ'
         mock: 配線済みの関数（偽物）
-        expected: 7 つのツールが並び、`list_match_words` の `readOnlyHint` が `True`、`delete_docs` の `destructiveHint` が `True`、`search_docs` の `readOnlyHint` が `True`
+        expected: '`DOCS_TOOLS` の行の数のツールが表の順に並び、`list_match_words` の `readOnlyHint` が `True`、`delete_docs` の `destructiveHint` が `True`、`search_docs` の `readOnlyHint` が `True`'
       - name: test_build_docs_mcp_when_call
         case: 正常
         summary: サービスへの受け渡し
@@ -205,7 +215,7 @@ functions:
         summary: ツールの説明をプロンプトの YAML から描画する
         condition: '`list_tools` を呼ぶ'
         mock: 配線済みの関数（偽物。`prompts` は同梱した YAML を読んだ一式）
-        expected: '7 つのツールの説明がそれぞれ `prompts.render(tool_prompt_id("docs", 名前))` と同じ。`search_docs` の説明に `not`・`glob`・`@matches`・`sections`・`lines`・`describe(source, kind)`・`group_by: tags`、`list_changes` の説明に `contains`、`write_docs` の説明に `describe(source, kind)`、`trace_related` の説明に `implements` があり、入力のスキーマの `sections`・`lines`・`contains` の項目が `description` を持つ'
+        expected: '全てのツールの説明がそれぞれ `prompts.render(tool_prompt_id(DOCS_MCP_SERVER, 名前))` と同じ。`search_docs` の説明に `not`・`glob`・`@matches`・`sections`・`lines`・`describe(source, kind)`・`group_by: tags`、`list_changes` の説明に `contains`、`write_docs` の説明に `describe(source, kind)`、`trace_related` の説明に `implements` があり、入力のスキーマの `sections`・`lines`・`contains` の項目が `description` を持つ'
       - name: test_build_docs_mcp_when_instructions
         case: 正常
         summary: instructions をプロンプトの YAML から描画する
@@ -227,15 +237,21 @@ functions:
       - name: test_build_docs_mcp_when_limits
         case: 正常
         summary: 書き込みに呼び出しの期限を渡す
-        condition: '`write_deadline_sec=32` の端末の設定で `write_docs` を呼ぶ'
-        mock: '`write_docs`（受けた `limits` を記録する偽物）'
-        expected: '`limits.write_deadline.limit_sec` が 32、`limits.respond_by.limit_sec` が `TOOL_RESPONSE_LIMIT_SEC`'
+        condition: '`timeouts` の `docs_mcp_write_deadline_sec: 32`・`docs_mcp_response_sec: 48`・`source_load_sec: 20` を持つ端末の設定で `write_docs` を呼ぶ'
+        mock: '`write_docs`（受けた `limits` と、呼ばれた時の `current_request_limits()` を記録する偽物）'
+        expected: '`limits.write_deadline.limit_sec` が 32、`limits.respond_by.limit_sec` が 48。要求の待ちの上限の `source_load.limit_sec` が 20、`respond_by` が `limits.respond_by` と同じ'
       - name: test_build_docs_mcp_when_foreground
         case: 正常
         summary: サービスの処理の間だけ要求の応答中になる
         condition: '`search_docs` のサービスを、呼ばれたときの `handlers.gate.active` を記録する偽物にしてツールを呼ぶ'
         mock: 文書の検索（偽物）
         expected: 記録した `active` が `True`、結果を受けた後の `handlers.gate.active` が `False`
+      - name: test_build_docs_mcp_when_write_gate
+        case: 正常
+        summary: 書き込みの関所を待つ間は実行スロットを持たない
+        condition: 書き込みの関所で配信元 sample を握ったまま、sample への `write_docs` を実行スロットの本数 + 1 件呼び、続けて sample2 への `write_docs` を呼ぶ
+        mock: '`write_lock_keys`・`write_docs`（すぐ結果を返す偽物）'
+        expected: sample2 への呼び出しは sample の関所を放す前に結果を返し、sample への呼び出しは `write_docs` の偽物を関所を放すまで呼ばない
   - name: _docs_instructions
     title: 文書の MCP の instructions の描画
     kind: 関数
@@ -299,7 +315,7 @@ functions:
         passing: positional
         description: 文書の MCP のツールの要求のモデル（`source`・`cwd`・`worktree`・`outside_scope` を持つものだけを見る）
     returns:
-      type: dict[str, Any]
+      type: _WaitTarget
       description: 指す行の待ちのキーワード引数（`ids`・`cwd`・`every` のどれか 1 つ）
     process: |-
       1. `source` が `"*"` か、並びが `"*"` を含む場合、`every=True`
@@ -334,10 +350,10 @@ functions:
         type: Handlers
         required: true
         passing: injected
-        description: '`registry`・`store`・`terminal.worktree_load_wait_sec` を使う'
+        description: '`registry`・`store` を使う'
       - name: loads
         title: 読み込み中のタスク
-        type: dict[Path, asyncio.Task[object]]
+        type: dict[Path, asyncio.Future[object]]
         required: true
         passing: injected
         description: 文書の MCP の組み立てが 1 つ作り、ワークツリーのパスごとに読み込みのタスクを持つ（イベントループの中だけで触る）
@@ -346,18 +362,18 @@ functions:
       description: '-'
     process: |-
       1. `request.ref` がある場合、何もしない
-      2. `asyncio.to_thread` で、ワークツリーの設定を再読み込みせずに（`reload_worktree=False`）場所を解く。`SearchRequest` は権限と作業場所の『読む場所の解決』を `source`・`worktree`・`cwd`・`outside_scope` で、`WriteRequest`・`DeleteRequest` は『書く場所の解決』を `source`・`worktree`・`cwd` で呼ぶ。場所を解けない（`ProjectIndexError`）、場所が 1 つでない、または `worktree` が `None` なら何もしない（解けないときは、サービスが同じ解決で同じエラーを返す）
-      3. `loads` にそのワークツリーの終わっていないタスクが無ければ、次を `asyncio.to_thread` で行うタスクを作って入れ、終わったら `loads` から除くコールバックを付ける
+      2. 文書の MCP の実行スロット（`handlers.slots.run_docs`） で、ワークツリーの設定を再読み込みせずに（`reload_worktree=False`）場所を解く。`SearchRequest` は権限と作業場所の『読む場所の解決』を `source`・`worktree`・`cwd`・`outside_scope` で、`WriteRequest`・`DeleteRequest` は『書く場所の解決』を `source`・`worktree`・`cwd` で呼ぶ。場所を解けない（`ProjectIndexError`）、場所が 1 つでない、または `worktree` が `None` なら何もしない（解けないときは、サービスが同じ解決で同じエラーを返す）
+      3. `loads` にそのワークツリーの終わっていないタスクが無ければ、次を 文書の MCP の実行スロット（`handlers.slots.run_docs`） で行うタスクを作って入れ、終わったら `loads` から除くコールバックを付ける。タスクの中は要求の記録の範囲（`handlers.slots.request("worktree_load", sources=[場所の配信元の ID])`）に入り、時間切れで呼び出し元が先に返っても、読み込みの記録を別の 1 行で残す。結果をほかの要求も使用するため、[要求の待ちの上限の範囲](id:MOD-129#functions[request_limits]) に `None` を指定し、呼び出した要求の応答の上限で止めない。続けて裏の処理の関所の応答中（`handlers.gate.foreground()`）に入り、読み込みの間は、起動時の設定の読み込みのうち要求が待っていない行と、裏の検査を休ませる
          - 手順 2 と同じ解決を、ワークツリーの設定を再読み込みして（`reload_worktree=True`）呼び直す（設定が変わっていなければ配信元の『作業場所の配信元の読み込み』のキャッシュで返る）
          - 文書のストア.ワークツリーを読み込んだかが `False` なら、解き直した場所で文書のストア.文書を集める（`load`）を呼ぶ
-      4. `async with asyncio.timeout(handlers.terminal.worktree_load_wait_sec)` の中でタスクを `asyncio.shield` で包んで await する
-         - `TimeoutError` の場合、タスクは止めずに `WorktreeLoadingError`（`worktree` はワークツリーのパス）を送る
-           - `[info]` ワークツリーを読み込み中のため待たずに返した（配信元・ワークツリー・秒数）
+      4. `async with asyncio.timeout({残りの時間})` の中で（[配信元の読み込みの待ちの期限](id:MOD-129#functions[source_load_deadline]) の残り。配信元の行の読み込みの待ちと同じ期限を使用するため、2 つの待ちの合計が上限に収まる）タスクを `asyncio.shield` で包んで await する
+         - `TimeoutError` の場合、タスクは止めずに `WorktreeLoadingError`（`worktree` はワークツリーのパス、`limit_sec`・`limit_key` は期限の値）を送る
+           - `[info]` ワークツリーを読み込み中のため待たずに返した（配信元・ワークツリー・[上限の表示](id:MOD-461-1#functions[limit_text])）
          - タスクが送った例外はそのまま伝わる
     exceptions:
       - name: WorktreeLoadingError
-        condition: 初めての読み込みが `worktree_load_wait_sec` までに終わらない
-        message: '`{ワークツリーのパス} を読み込み中です`'
+        condition: 初めての読み込みが、配信元の読み込みの待ちの期限までに終わらない
+        message: '`{ワークツリーのパス} を読み込み中です（上限 {秒数} 秒・設定のキー {キー}）`'
     unit_tests:
       - name: test_ensure_worktree
         case: 正常
@@ -374,17 +390,17 @@ functions:
       - name: test_ensure_worktree_when_slow
         case: 異常
         summary: 上限までに終わらない読み込み
-        condition: '`worktree_load_wait_sec=1`、`load` が外から合図するまで終わらない。同じワークツリーの要求を 2 つ続けて送り、合図した後に 3 つ目を送る'
+        condition: '`source_load` の残りが 1 秒の要求の範囲の中で、`load` が外から合図するまで終わらない。同じワークツリーの要求を 2 つ続けて送信し、合図した後に 3 つ目を送信する'
         mock: 文書のストア（`load` を合図まで止める偽物）
-        expected: 1 つ目と 2 つ目が `WorktreeLoadingError`、`load` は 1 回だけ呼ばれる。3 つ目は何も送らない
-        exception: 初めての読み込みが `worktree_load_wait_sec` までに終わらない
+        expected: 1 つ目と 2 つ目が `WorktreeLoadingError` で、文に `timeouts.source_load_sec`、`load` は 1 回だけ呼ばれ、呼ばれた時の `current_request_limits()` が `None`。3 つ目は何も送らない
+        exception: 初めての読み込みが、配信元の読み込みの待ちの期限までに終わらない
       - name: test_ensure_worktree_when_write
         case: 異常
         summary: 書き込みでも初めての読み込みを上限まで待つ
-        condition: '`worktree_load_wait_sec=1`、`load` が外から合図するまで終わらない。ワークツリー x を指す `WriteRequest`'
+        condition: '`source_load` の残りが 1 秒の要求の範囲の中で、`load` が外から合図するまで終わらない。ワークツリー x を指す `WriteRequest`'
         mock: 文書のストア（`load` を合図まで止める偽物）
         expected: '`WorktreeLoadingError`、`load` に渡った場所が書く場所の解決の結果'
-        exception: 初めての読み込みが `worktree_load_wait_sec` までに終わらない
+        exception: 初めての読み込みが、配信元の読み込みの待ちの期限までに終わらない
       - name: test_ensure_worktree_when_unresolved
         case: 正常
         summary: 場所を解けない要求は待たずにサービスへ渡す
@@ -394,9 +410,15 @@ functions:
       - name: test_ensure_worktree_when_reload_slow
         case: 異常
         summary: ワークツリーの設定の再読み込みも待ちの上限の内で待つ
-        condition: '`worktree_load_wait_sec=1`、読む場所の解決が `reload_worktree=True` のときだけ外から合図するまで終わらない。ワークツリー x を指す `SearchRequest`'
+        condition: '`source_load` の残りが 1 秒の要求の範囲の中で、読む場所の解決が `reload_worktree=True` のときだけ外から合図するまで終わらない。ワークツリー x を指す `SearchRequest`'
         mock: 権限と作業場所の『読む場所の解決』（`reload_worktree` を記録する偽物）、文書のストア（`has_worktree` が `False`）
         expected: 上限の 1 秒で `WorktreeLoadingError` を送り、解決が `reload_worktree=False`・`True` の順に呼ばれる
+      - name: test_ensure_worktree_when_foreground
+        case: 正常
+        summary: 読み込みの間は要求の応答中になる
+        condition: 読み込んでいないワークツリー x を指す要求
+        mock: 文書のストア（`load` が呼ばれた時点の `handlers.gate.active` を記録する偽物）
+        expected: 記録した `active` が `True` で、終了後は `False`
 refs:
   - to: IF-2
     type: requires
@@ -417,6 +439,27 @@ refs:
     type: requires
     when: インターフェース定義『配信元の説明』の入出力を変えるときに、この設計書の関数と型を合わせる。
 notes:
-  instructions のプロンプトの変数: '`content/prompts/mcp/docs/instructions.yaml` は `vars` に `sources`（`id`・`when` を持つ辞書の並び）と `omitted`（載せなかった件数）を持ち、条件 `sources or omitted` の部品で、配信元と使う場面の一覧（`` `{id}`: {when} `` の行）と、`omitted` が 1 以上のときの載せなかった件数と `describe(outside_scope: true)` の案内（作業場所から使える配信元と作業範囲の外で参照できる配信元の使う場面を引ける）を描く。コードは文を持たない'
-  trace_related のツールの説明: '`content/prompts/mcp/docs/tools/trace-related.yaml` は「起点の文書やコードのパスから、related をたどって関連する文書を返す。設計書を起点に direction: in で呼ぶと、via.type が implements の文書がその設計書を実装するコード、コードを起点にすると tests の文書がそのテストになる。」を持つ（インターフェース定義『関連のたどり』の `direction` の補足）'
+  instructions のプロンプトの変数: '`content/prompts/mcp/project-index/instructions.yaml` は `vars` に `sources`（`id`・`when` を持つ辞書の並び）と `omitted`（載せなかった件数）を持ち、条件 `sources or omitted` の部品で、配信元と使う場面の一覧（`` `{id}`: {when} `` の行）と、`omitted` が 1 以上のときの載せなかった件数と `describe(outside_scope: true)` の案内（作業場所から使える配信元と作業範囲の外で参照できる配信元の使う場面を引ける）を描く。コードは文を持たない'
+  trace_related のツールの説明: '`content/prompts/mcp/project-index/tools/trace-related.yaml` は「起点の文書やコードのパスから、related をたどって関連する文書を返す。設計書を起点に direction: in で呼ぶと、via.type が implements の文書がその設計書を実装するコード、コードを起点にすると tests の文書がそのテストになる。」を持つ（インターフェース定義『関連のたどり』の `direction` の補足）'
 visibility: internal
+data_models:
+  - name: _WaitTarget
+    title: 指す行の待ちの引数
+    container: project_index/server/mcp/docs.py
+    usecase: 共通
+    role: TypedDict
+    summary: 配信元の行の読み込みの待ち（`SourceRegistry.wait_for`）のキーワード引数
+    description: '`total=False` の `TypedDict`。`ids`・`cwd`・`every` のどれか 1 つを持つ。'
+    properties:
+      - name: ids
+        title: 配信元の ID
+        type: list[str]
+        description: 待つ配信元の ID の並び
+      - name: cwd
+        title: 作業場所
+        type: str
+        description: 作業場所から使える配信元を待つときの作業場所
+      - name: every
+        title: 全て
+        type: bool
+        description: 全ての配信元を待つとき `True`

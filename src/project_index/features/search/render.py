@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from project_index.features.search.types import RELATED_FIELD
 from project_index.shared.narrowing import is_list
 
 if TYPE_CHECKING:
@@ -16,6 +17,11 @@ SNIPPET_SEPARATOR = "--"
 HIT_MARK = ":"
 CONTEXT_MARK = "-"
 OUTSIDE_SCOPE_LINE = "作業範囲の外（参考）"
+
+
+# `search_exclude` に該当する文書の列名と印
+EXCLUDED_COLUMN = "除外"
+EXCLUDED_MARK = "✓"
 
 
 def _title(name: str) -> str:
@@ -32,18 +38,34 @@ def _cell(value: object) -> str:
     return str(value).replace("|", "\\|").replace("\n", "<br>")
 
 
+def _values(item: SearchItem) -> dict[str, object]:
+    """項目の値を、縮めた関連を `{ID}, {ID}（{件数} 件）` の 1 つの値にして返す。"""
+    if item.related_count is None:
+        return item.values
+    ids = _cell(item.values.get(RELATED_FIELD))
+    return {**item.values, RELATED_FIELD: f"{ids}（{item.related_count} 件）"}
+
+
 def _table(result: SearchResult) -> list[str]:
     """項目を列にした表を作る。"""
     has_source = any(item.source for item in result.items)
     columns = ["id", *(["source"] if has_source else [])]
     for item in result.items:
         columns.extend(name for name in item.values if name not in columns)
+    # `search_exclude` に該当する文書を返したときだけ、除外の列を末尾に足す
+    if any(item.excluded for item in result.items):
+        columns.append(EXCLUDED_COLUMN)
     lines = [
         f"| {' | '.join(_title(name) for name in columns)} |",
         f"| {' | '.join('---' for _ in columns)} |",
     ]
     for item in result.items:
-        cells = {"id": item.id, "source": item.source, **item.values}
+        cells = {
+            "id": item.id,
+            "source": item.source,
+            **_values(item),
+            EXCLUDED_COLUMN: EXCLUDED_MARK if item.excluded else None,
+        }
         lines.append(f"| {' | '.join(_cell(cells.get(name)) for name in columns)} |")
     return lines
 
@@ -82,7 +104,7 @@ def _full(item: SearchItem, *, outside_scope: bool = False) -> list[str]:
     body = item.values.get(BODY_FIELD)
     lines.extend(
         f"- {_title(name)}: {_cell(value)}"
-        for name, value in item.values.items()
+        for name, value in _values(item).items()
         if name != BODY_FIELD
     )
     if item.snippets:
@@ -95,25 +117,43 @@ def _full(item: SearchItem, *, outside_scope: bool = False) -> list[str]:
     return lines
 
 
-def render_search_markdown(result: SearchResult, *, source_label: str) -> str:
-    """`format: markdown` の本文を作る。"""
+def _head(result: SearchResult, source_label: str) -> str:
+    """件数の行を作る。"""
     head = f"{source_label}: 該当 {result.total_count} 件・返却した {result.returned} 件"
     if result.per_source:
         counts = "・".join(f"{name} {count} 件" for name, count in result.per_source.items())
         head += f"（{counts}）"
-    lines = [*([OUTSIDE_SCOPE_LINE] if result.outside_scope else []), head, ""]
+    # 無作為の並びは、同じ順を取り直せるように種を出す
+    if result.seed is not None:
+        head += f"・種 {result.seed}"
+    return head
+
+
+def _items_lines(result: SearchResult) -> list[str]:
+    """返却する文書の行を作る（`view: full` は文書ごと、それ以外は表）。"""
+    if not result.items:
+        return []
+    if result.view != "full":
+        return [*_table(result), ""]
+    lines: list[str] = []
+    for item in result.items:
+        lines.extend(_full(item, outside_scope=result.outside_scope))
+        lines.append("")
+    return lines
+
+
+def render_search_markdown(result: SearchResult, *, source_label: str) -> str:
+    """`format: markdown` の本文を作る。"""
+    lines = [
+        *([OUTSIDE_SCOPE_LINE] if result.outside_scope else []),
+        _head(result, source_label),
+        "",
+    ]
     if result.groups:
         lines.extend(["| 値 | 件数 |", "| --- | --- |"])
         lines.extend(f"| {_cell(group.value)} | {group.count} |" for group in result.groups)
         lines.append("")
-    if result.items:
-        if result.view == "full":
-            for item in result.items:
-                lines.extend(_full(item, outside_scope=result.outside_scope))
-                lines.append("")
-        else:
-            lines.extend(_table(result))
-            lines.append("")
+    lines.extend(_items_lines(result))
     lines.extend(f"> {note}" for note in result.notes)
     if result.next_cursor:
         lines.append(f"続き: cursor={result.next_cursor}")

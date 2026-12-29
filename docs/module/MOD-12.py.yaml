@@ -1,39 +1,35 @@
 id: MOD-12
-title: 索引のサーバー / 変更 / compare.py
+title: compare.py
 lead: 変わったキー・差分の行・語の出現数の比べ方を受け持ち、変更の compare.py を修正するときに参照する。
 tags:
   - name: topic:差分
     main: true
   - name: action:比較
   - name: tool:git
+  - name: scope:変更
 test_files:
   - tests/unit/project_index/features/changes/test_compare.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        変更の一覧 ..> 変わったキー
-        変更の一覧 ..> 差分の行
-        変更の一覧 ..> 語の出現数 : contains
-        語の出現数 ..> 正規表現の組み立て
-        class 変更の一覧 {
-          <<function>>
-        }
-        class 変わったキー {
-          <<function>>
-        }
-        class 差分の行 {
-          <<function>>
-        }
-        class 語の出現数 {
-          <<function>>
-        }
-        class 正規表現の組み立て {
-          <<function>>
-        }
-        click 変更の一覧 href "id:MOD-14#functions[list_changes]"
-        click 正規表現の組み立て href "id:MOD-53#functions[compile_regex]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["変更の一覧"]
+        n2["変わったキー"]
+        n3["差分の行"]
+        n4["語の出現数"]
+        n5["正規表現の組み立て"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.->|"contains"| n4
+        n4 -.-> n5
+        click n1 "id:MOD-14#functions[list_changes]"
+        click n5 "id:MOD-53#functions[compile_regex]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: changed_keys
     title: 変わったキー
@@ -47,13 +43,13 @@ functions:
     args:
       - name: before
         title: 前
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 前の内容（足した文書は空）
       - name: after
         title: 後
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 後の内容（消した文書は空）
@@ -65,7 +61,7 @@ functions:
         passing: keyword
         description: '`diff.ignore_keys`。最上位のキーの名前'
     returns:
-      type: dict[str, tuple[Any, Any]]
+      type: dict[str, tuple[object, object]]
       description: キーのパス → (前の値, 後の値)。パスの出る順
     process: |-
       1. 辞書は両方のキーの和を、後の内容の順（前にだけあるキーは末尾）でたどる。`ignore` の最上位のキーは飛ばす
@@ -165,5 +161,4 @@ functions:
         condition: '`"廃止予定\n廃止の予定\n廃止予定"` と `{value: 廃止.定, regex: true}`'
         mock: なし
         expected: '2'
-    status: planned
 visibility: internal

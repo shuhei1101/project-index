@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from fastapi import FastAPI
 
 from project_index.server.lifespan import build_lifespan
+from project_index.shared.runtime import CacheUsage, ExecutionSlots
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
@@ -26,7 +27,7 @@ def _fake_mcp(name: str, events: list[str]) -> SimpleNamespace:
 
 
 def test_build_lifespan() -> None:
-    """MCP のセッションの管理を動かす（正常系）。"""
+    """MCP のセッションの管理と判定の子プロセスを動かす（正常系）。"""
     # 準備
     events: list[str] = []
 
@@ -34,19 +35,40 @@ def test_build_lifespan() -> None:
         events.append("purge")
         return 0
 
-    seen = SimpleNamespace(purge_expired=purge_expired)
-    mcps = [_fake_mcp("docs", events), _fake_mcp("admin", events)]
-    lifespan = build_lifespan(mcps, seen=seen)  # type: ignore[arg-type]
+    async def close() -> None:
+        events.append("judges.close")
 
-    async def scenario() -> list[str]:
+    seen = SimpleNamespace(purge_expired=purge_expired)
+    judges = SimpleNamespace(start=lambda: events.append("judges.start"), close=close)
+    mcps = [_fake_mcp("docs", events), _fake_mcp("admin", events)]
+    usage = CacheUsage(total_mb=0, limit_mb=0, rows=[])
+    lifespan = build_lifespan(
+        mcps,  # pyright: ignore[reportArgumentType]
+        seen=seen,  # pyright: ignore[reportArgumentType]
+        slots=ExecutionSlots(),
+        read_cache=lambda: usage,
+        judges=judges,  # pyright: ignore[reportArgumentType]
+    )
+
+    def recording_tasks() -> set[str]:
+        return {t.get_coro().__qualname__ for t in asyncio.all_tasks()}  # pyright: ignore[reportOptionalMemberAccess]
+
+    async def scenario() -> tuple[list[str], set[str], set[str]]:
         async with lifespan(FastAPI()):
-            return list(events)
+            inside_events = list(events)
+            inside_tasks = recording_tasks()
+        return inside_events, inside_tasks, recording_tasks()
 
     # 実行
-    inside = asyncio.run(scenario())
+    inside, tasks_inside, tasks_after = asyncio.run(scenario())
     # 検証
     assert inside.count("docs.enter") == 1
     assert inside.count("admin.enter") == 1
     assert inside.count("purge") == 1
+    assert inside.count("judges.start") == 1
+    assert "judges.close" not in inside
+    assert "record_periodically" in tasks_inside
     assert "docs.exit" in events
     assert "admin.exit" in events
+    assert events.count("judges.close") == 1
+    assert "record_periodically" not in tasks_after

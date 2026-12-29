@@ -1,0 +1,104 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: following
+    detail: 引数なしの describe の警告に除外した行が載る期待値を、既定で作業中の配信元に絞る振る舞いに追随させる
+    depends_on:
+      - docs/scenario/SC-6.yaml
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: changed
+    detail: 'エージェントが引数なしの describe で受け取る注意が、作業中の配信元の分を配信元ごとに 1 行にまとめたものと配信元によらない注意になり、詳細は warnings: full で受け取る'
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: following
+    detail: '起動後の開けない SQLite の行の注意は、既定では作業中の配信元の行に件数のみが出て、行の id・パス・理由は warnings: full で受け取る。設定のバージョンが更新前の配信元を通知する経路を、作業中の配信元の注意と warnings: full の警告に合わせる。端末の設定の知らないキーは配信元によらない注意で、既定でも出る'
+    depends_on:
+      - docs/scenario/SC-6.yaml
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: reload の後に載る端末の設定の知らないキーは配信元によらない注意で、既定でも出るためシナリオの記述は変えない。注意の絞り方の変更が壊しうるため実行の対象にする
+    depends_on:
+      - docs/scenario/SC-6.yaml
+scope_out:
+  - item: 注意に並ぶ各配信元の同期のずれ・nav の警告そのものの解消
+    reason: 要望は注意の出し方で、各配信元の設定・管理用の YAML の修正は要望に含まれない
+    plan: none
+  - item: MCP の instructions への引数 warnings の記載
+    reason: instructions は毎回のコンテキストに載るため記載しない（Issue の要望）
+    plan: none
+docs:
+  - page: docs/interface/IF-1.yaml
+    new: false
+    change: 引数 warnings（summary・full・none）と、出力 warnings の作業中の配信元への絞り方・配信元ごとのまとめ方・出さなかった配信元の案内を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:01:57.672534+00:00'
+  - page: docs/module/MOD-23.py.yaml
+    new: false
+    change: 警告を作業中の配信元に絞り配信元ごとに 1 行へまとめる処理と、full の 1 件 1 行の処理を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:13:46.820140+00:00'
+  - page: docs/module/MOD-20.py.yaml
+    new: false
+    change: 引数 warnings に応じて警告を求める流れを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:13:46.820140+00:00'
+  - page: docs/module/MOD-19.py.yaml
+    new: false
+    change: 注意の末尾の案内の行を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:13:46.820140+00:00'
+  - page: docs/module/MOD-22.py.yaml
+    new: false
+    change: DescribeRequest の引数 warnings と、結果の出さなかった配信元の数を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:13:46.820140+00:00'
+  - page: content/prompts/mcp/project-index/tools/describe.yaml
+    new: false
+    change: '引数なしの注意を既定で作業中の配信元に絞ってまとめることと、warnings: full・check_project での詳細の取得方法を記載する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:20:24.356864+00:00'
+  - page: docs/guide/文書のMCP.md
+    new: false
+    change: describe セクションの warnings[] の説明に、引数 warnings と既定の絞り方・まとめ方・案内を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:20:24.356864+00:00'
+  - page: docs/guide/配信元を配信する.md
+    new: false
+    change: '除外した行を引数なしの describe で確かめられるという記載を、既定では作業中の配信元の件数だけが出て、詳細は warnings: full・check_project で取得する振る舞いに合わせる。端末の設定の知らないキーは配信元によらない注意のため、表記を確認する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:20:24.356864+00:00'
+  - page: docs/guide/設定.md
+    new: false
+    change: 'documents[].sqlite.file・documents[].sqlite.limit の describe() の注意で通知するという記載を、既定では作業中の配信元の件数だけが出て、詳細は warnings: full・check_project で取得する振る舞いに合わせる'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:20:24.356864+00:00'
+  - page: docs/interface/IF-15.yaml
+    new: false
+    change: '正常系（SQLite のファイルを開けない）の期待値を、describe(warnings: full) で行の詳細、引数なしは件数の 1 行に合わせ、describe を呼ぶ作業場所を記載する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:45:30.058244+00:00'
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: 'documents[].sqlite.file・documents[].sqlite.limit の通知を describe(warnings: full) とし、引数なしは作業中の配信元の件数のみとする'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:45:30.058244+00:00'
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: 'SQLite の行の上限の通知を describe(warnings: full) とし、引数なしは作業中の配信元の件数のみとする'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:45:30.058244+00:00'

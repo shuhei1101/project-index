@@ -1,0 +1,8 @@
+summary: Project Index の導入・更新と、設定の移し替え
+items:
+  - page: guide-setup-install.yaml
+    summary: プラグインを入れ、スキルで端末の設定とサーバーを用意する
+  - page: guide-setup-update.yaml
+    summary: クローンを最新にして再起動し、動作中のバージョンを確認する
+  - page: guide-setup-migrate-settings.yaml
+    summary: 古い端末の設定と配信元の設定を、今のバージョンに合わせる

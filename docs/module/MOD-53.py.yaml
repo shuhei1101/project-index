@@ -1,118 +1,48 @@
 id: MOD-53
-title: 索引のサーバー / 検索 / filters.py
-lead: 条件の木の確かめと照合・語の照合・正規表現・比べる値の解釈を受け持ち、検索の filters.py を修正するときに参照する。
+title: filters.py
+lead: 条件の照合・語の照合・正規表現・比べる値の解釈を受け持ち、検索の filters.py を修正するときに参照する。
 tags:
   - name: topic:クエリ
     main: true
   - name: action:検索
   - name: action:絞り込み
   - name: topic:フィルター
+  - name: topic:正規表現
+  - name: action:照合
+  - name: scope:検索
 test_files:
   - tests/unit/project_index/features/search/test_filters.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の検索 ..> 条件の確かめ
-        文書の検索 ..> 条件の照合
-        条件の確かめ ..> 使える項目
-        条件の照合 ..> 項目の値
-        条件の照合 ..> 比べる値の解釈
-        条件の照合 ..> 正規表現の組み立て
-        条件の確かめ ..> 正規表現の組み立て
-        抜粋の検索 ..> 正規表現の組み立て
-        当たった行の数 ..> 正規表現の組み立て
-        class 文書の検索 {
-          <<function>>
-        }
-        class 条件の確かめ {
-          <<function>>
-        }
-        class 条件の照合 {
-          <<function>>
-        }
-        class 使える項目 {
-          <<function>>
-        }
-        class 項目の値 {
-          <<function>>
-        }
-        class 比べる値の解釈 {
-          <<function>>
-        }
-        class 正規表現の組み立て {
-          <<function>>
-        }
-        class 抜粋の検索 {
-          <<function>>
-        }
-        class 当たった行の数 {
-          <<function>>
-        }
-        click 文書の検索 href "id:MOD-55#functions[search_docs]"
-        click 使える項目 href "id:MOD-52#functions[known_fields]"
-        click 項目の値 href "id:MOD-52#functions[field_values]"
-        click 抜粋の検索 href "id:MOD-56#functions[find_snippets]"
-        click 当たった行の数 href "id:MOD-56#functions[count_matches]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の検索"]
+        n2["条件の照合"]
+        n3["項目の値"]
+        n4["比べる値の解釈"]
+        n5["正規表現の組み立て"]
+        n6["条件の確かめ"]
+        n7["抜粋の検索"]
+        n8["当たった行の数"]
+        n1 -.-> n2
+        n2 -.-> n3
+        n2 -.-> n4
+        n2 -.-> n5
+        n6 -.-> n5
+        n7 -.-> n5
+        n8 -.-> n5
+        click n1 "id:MOD-55#functions[search_docs]"
+        click n3 "id:MOD-52#functions[field_values]"
+        click n6 "id:MOD-356-32#functions[check_filter]"
+        click n7 "id:MOD-56#functions[find_snippets]"
+        click n8 "id:MOD-56#functions[count_matches]"
+      ```
+
+      <!-- /map -->
 functions:
-  - name: check_filter
-    title: 条件の確かめ
-    kind: 関数
-    container: project_index/features/search/filters.py
-    usecase: 検索
-    role: 検証
-    summary: 条件・並べ替え・集計の項目と値、本文の範囲の引数が使えるかを確かめる
-    scope: public
-    thread_safe: true
-    args:
-      - name: request
-        title: 検索の要求
-        type: SearchRequest
-        required: true
-        passing: positional
-        description: 確かめる要求
-      - name: fields
-        title: 使える項目
-        type: Mapping[str, str]
-        required: true
-        passing: positional
-        description: 使える項目の結果
-    returns:
-      type: list[Violation]
-      description: 違反。項目のパスは引数のパス（`filter.and[1].field`・`filter.not.field`）
-    process: |-
-      1. 条件の木を `and`・`or`・`not` の下までたどり、`field` が `fields` に無い・`exists` 以外で `values` が空・`regex` が正規表現にならない（正規表現の組み立て）・`gt` などで値が項目の型に合わない（比べる値の解釈）を違反にする。`fix` には近い項目（`difflib.get_close_matches`）か期待する型
-      2. `field` が `@matches` の条件を違反にする（`rule`: `@matches は条件に使用できません`、`fix`: `fields か order_by に指定してください`）
-      3. `Group` が `and`・`or`・`not` のうち 1 つだけを持たないものを違反にする（`rule`: `and・or・not のどれか 1 つだけを持ってください`）
-      4. `order_by[].field` が `fields` に無いもの、`group_by` が `fields` に無いか `@matches` のものを違反にする
-      5. `sections` と `lines` を両方持つ場合、`sections` のパスで違反にする（`rule`: `sections と lines は同時に指定できません`）
-      6. `view` が `full` 以外で `sections`・`lines` を持つ場合、そのパスで違反にする（`rule`: `view: full のときだけ指定できます`）
-    unit_tests:
-      - name: test_check_filter_when_group_keys
-        case: 異常
-        summary: 束のキーが 2 つ
-        condition: '`{and: [{field: name, op: eq, values: [a]}], not: {field: tags, op: eq, values: [x]}}`'
-        mock: なし
-        expected: 違反が 1 件で、`path` が `filter`、`rule` が `and・or・not のどれか 1 つだけを持ってください`
-      - name: test_check_filter_when_not_child
-        case: 異常
-        summary: '`not` の下の知らない項目'
-        condition: '`{not: {field: nmae, op: eq, values: [x]}}`'
-        mock: なし
-        expected: 違反の `path` が `filter.not.field`
-      - name: test_check_filter_when_matches
-        case: 異常
-        summary: '`@matches` を条件に使う'
-        condition: '`filter: {field: "@matches", op: gt, values: ["1"]}` と、`order_by: [{field: "@matches"}]` だけの要求'
-        mock: なし
-        expected: 1 つ目は違反の `path` が `filter.field`、2 つ目は違反が無い
-      - name: test_check_filter_when_body_range
-        case: 異常
-        summary: 本文の範囲の引数の組み合わせ
-        condition: '`view: full` で `sections: [a]` と `lines: {offset: 1}` を両方と、`view: summary` で `sections: [a]`'
-        mock: なし
-        expected: '1 つ目は違反の `path` が `sections`、2 つ目は `path` が `sections` で `rule` が `view: full のときだけ指定できます`'
   - name: parse_compare_value
     title: 比べる値の解釈
     kind: 関数
@@ -131,7 +61,7 @@ functions:
         description: 条件の値
       - name: field_type
         title: 項目の型
-        type: str
+        type: FieldType
         required: true
         passing: positional
         description: 使える項目の型
@@ -142,7 +72,7 @@ functions:
         passing: keyword
         description: '`today`・`-7d` の基準'
     returns:
-      type: 'datetime | float | str'
+      type: datetime | float | str
       description: '`date` は `datetime`（UTC）、`number` は `float`、それ以外は文字列'
     process: |-
       1. `date` の場合、`today` は今日の 0 時、`-{n}d`・`+{n}d` は今日から `n` 日、それ以外は `datetime.fromisoformat`（タイムゾーンが無ければ UTC）
@@ -190,7 +120,7 @@ functions:
         description: 判定する文書
       - name: fields
         title: 使える項目
-        type: Mapping[str, str]
+        type: Mapping[str, FieldType]
         required: true
         passing: keyword
         description: 値を解釈する型
@@ -214,7 +144,7 @@ functions:
       1. `Group` は `all_of` なら全て、`any_of` ならどれかが当たるとき、`not_` なら中が当たらないとき `True`
       2. `Condition` は項目の値（`columns` を指定する）を引き、`values` の各値と比べる（`match` が `any` ならどれか、`all` なら全て）
          - `exists`・`not_exists` は値の並びが空でないか
-         - `eq`・`ne`・`prefix`・`suffix`・`contains`・`not_contains` は、値の並びのどれかとの文字列の比較（`case_sensitive` が `False` なら両方を NFKC と `casefold`）。`ne`・`not_contains` は値の並びのどれとも当たらないとき `True`
+         - `eq`・`ne`・`prefix`・`suffix`・`contains`・`not_contains` は、値の並びのどれかとの文字列の比較（`case_sensitive` が `False` なら両方を [照合用の正規化](id:MOD-422-1#functions[normalize_text])）。`ne`・`not_contains` は値の並びのどれとも当たらないとき `True`
          - `regex` は正規表現の組み立ての `search`。`case_sensitive` が `False` なら文書の値を NFKC にして比べる（パターンには正規化をかけない）
          - `glob` は値の並びのどれかに `PurePosixPath(値).full_match(パターン)` を当てる（`**` は `/` をまたぎ、`*`・`?` はまたがない）。`case_sensitive` が `False` なら値とパターンの両方を NFKC と `casefold` にしてから当てる
          - `gt`・`gte`・`lt`・`lte` は比べる値の解釈で型をそろえて比べ、解釈できない文書の値は当たらない
@@ -324,4 +254,79 @@ functions:
         condition: '`compile_regex("^b", case_sensitive=False)` と `compile_regex("^B", case_sensitive=True)` を `a\nb` に `search`'
         mock: なし
         expected: 1 つ目が当たり、2 つ目は当たらない
+  - name: walk_conditions
+    title: 条件の木のたどり
+    kind: 関数
+    container: project_index/features/search/filters.py
+    usecase: 共通
+    summary: 条件の木をたどり、(引数のパス, 節) を上から並べる
+    scope: public
+    is_async: false
+    args:
+      - name: node
+        title: 条件の木
+        type: Condition | Group
+        required: true
+        passing: positional
+        description: たどる条件か束
+      - name: path
+        title: 引数のパス
+        type: str
+        required: true
+        passing: positional
+        description: 木の根の引数のパス
+    returns:
+      type: list[tuple[str, Condition | Group]]
+      description: 条件の木をたどり、(引数のパス, 節) を上から並べる
+    process: 1. 条件の木をたどり、(引数のパス, 節) を上から並べる。
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `RANDOM_FIELD`（`order_by` だけの計算項目 `@random`） | @random・計算項目・COMPUTED_FIELDS・MATCHES | `MATCHES_FIELD`（`filters.py`）・`COMPUTED_FIELDS`（`fields.py`） | 別に新規作成する（`COMPUTED_FIELDS` は文書の値を持つ項目で `fields`・`filter` に使用でき、`@random` は文書の値を持たず `order_by` にだけ指定できるため意味が違う。`MATCHES_FIELD` と同じ `filters.py` に配置する） |
+    | `_parse_date`・`_as_number`・`_folded`・`_test_text`（項目の型と `op` の `match` の各分岐から切り出した日付の解釈・数への変換・大文字小文字のそろえ・文字列の演算子の判定） | 日付・today・RELATIVE_DAYS・float・数・fold・normalize・TEXT_CHECKS | `_midnight`・`normalize`・`TEXT_CHECKS`（`filters.py`）、`as_datetime`（`fields.py`） | 既存を使用する。切り出した関数は `_midnight`・`normalize`・`TEXT_CHECKS` を呼ぶだけで、元の `parse_compare_value`・`_comparable`・`_test` の処理を `match` の分岐ごとに分けたもの。同じ処理を持つ既存の関数は無い |
+    | `ValueOp`（`exists`・`not_exists` を除く演算子） | op・Literal・NO_VALUE_OPS・COMPARE_OPS・演算子 | `Condition.op`（`search/types.py` の引数の中の `Literal`）・`NO_VALUE_OPS`（`filter_check.py` のタプル）・`COMPARE_OPS`（タプル） | 別途新規作成する。`Condition.op` は `exists`・`not_exists` を含み、タプルは型として使用できない。`_match_condition` の `match` が `exists`・`not_exists` を分けた残りをこの型で `_test` へ渡し、判定を 1 か所にまとめる |
+enums:
+  - name: ValueOp
+    title: 比べる値を持つ演算子
+    container: project_index/features/search/filters.py
+    usecase: 共通
+    summary: '`Condition.op` のうち `exists`・`not_exists` を除く演算子（`Literal`）。条件 1 つの照合が `exists`・`not_exists` を分けた残りを比べる値ごとの判定へ渡すときの型で、判定は `match` と `assert_never` で網羅する'
+    values:
+      - value: eq
+        title: 一致
+        description: 等しい
+      - value: ne
+        title: 不一致
+        description: eq の否定
+      - value: prefix
+        title: 前方一致
+        description: 前方一致
+      - value: suffix
+        title: 後方一致
+        description: 後方一致
+      - value: contains
+        title: 含む
+        description: 部分一致
+      - value: not_contains
+        title: 含まない
+        description: contains の否定
+      - value: regex
+        title: 正規表現
+        description: 各行に適用する正規表現
+      - value: glob
+        title: glob
+        description: 値全体に適用する glob
+      - value: gt
+        title: より大きい
+        description: 項目の型で比べる
+      - value: gte
+        title: 以上
+        description: 項目の型で比べる
+      - value: lt
+        title: より小さい
+        description: 項目の型で比べる
+      - value: lte
+        title: 以下
+        description: 項目の型で比べる

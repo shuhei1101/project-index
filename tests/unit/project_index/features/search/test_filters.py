@@ -6,20 +6,23 @@ from typing import TYPE_CHECKING
 import pytest
 
 from project_index.features.search.filters import (
-    check_filter,
     compile_regex,
     match_filter,
     parse_compare_value,
 )
-from project_index.features.search.types import Condition, Group, LineRange, OrderKey, SearchRequest
+from project_index.features.search.types import Condition, Group
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from project_index.features.documents.types import Document
+    from project_index.features.search.fields import FieldType
+
 
 TODAY = date(2026, 10, 28)
-FIELDS = {
+
+
+FIELDS: dict[str, FieldType] = {
     "tags": "array",
     "name": "string",
     "updated": "date",
@@ -163,65 +166,6 @@ def test_match_filter_when_glob(make_document: Callable[..., Document]) -> None:
     assert star_nested is False
     assert upper_direct is True
     assert upper_nested is True
-
-
-def test_check_filter_when_group_keys() -> None:
-    """束のキーが 2 つ（異常系）。"""
-    # 準備
-    node = Group.model_validate(
-        {
-            "and": [{"field": "name", "op": "eq", "values": ["a"]}],
-            "not": {"field": "tags", "op": "eq", "values": ["x"]},
-        }
-    )
-    request = SearchRequest(filter=node)
-    # 実行
-    violations = check_filter(request, FIELDS)
-    # 検証
-    assert [(violation.path, violation.rule) for violation in violations] == [
-        ("filter", "and・or・not のどれか 1 つだけを持ってください")
-    ]
-
-
-def test_check_filter_when_not_child() -> None:
-    """`not` の下の知らない項目（異常系）。"""
-    # 準備
-    node = Group.model_validate({"not": {"field": "nmae", "op": "eq", "values": ["x"]}})
-    request = SearchRequest(filter=node)
-    # 実行
-    violations = check_filter(request, FIELDS)
-    # 検証
-    assert [violation.path for violation in violations] == ["filter.not.field"]
-
-
-def test_check_filter_when_matches() -> None:
-    """`@matches` を条件に使う（異常系）。"""
-    # 準備
-    in_filter = SearchRequest(filter=Condition(field="@matches", op="gt", values=["1"]))
-    in_order_by = SearchRequest(order_by=[OrderKey(field="@matches")])
-    # 実行
-    filter_violations = check_filter(in_filter, FIELDS)
-    order_by_violations = check_filter(in_order_by, FIELDS)
-    # 検証
-    assert [violation.path for violation in filter_violations] == ["filter.field"]
-    assert order_by_violations == []
-
-
-def test_check_filter_when_body_range() -> None:
-    """本文の範囲の引数の組み合わせ（異常系）。"""
-    # 準備
-    both = SearchRequest(view="full", sections=["a"], lines=LineRange(offset=1))
-    not_full = SearchRequest(view="summary", sections=["a"])
-    # 実行
-    both_violations = check_filter(both, FIELDS)
-    not_full_violations = check_filter(not_full, FIELDS)
-    # 検証
-    assert [(violation.path, violation.rule) for violation in both_violations] == [
-        ("sections", "sections と lines は同時に指定できません")
-    ]
-    assert [(violation.path, violation.rule) for violation in not_full_violations] == [
-        ("sections", "view: full のときだけ指定できます")
-    ]
 
 
 def test_compile_regex() -> None:

@@ -1,34 +1,32 @@
 id: MOD-73
-title: 索引のサーバー / 検査 / rules.py
+title: rules.py
 lead: スキーマ・ID の形・関連の種類の検査を受け持ち、検査の rules.py を修正するときに参照する。
 tags:
   - name: action:検査
     main: true
   - name: topic:スキーマ
   - name: tool:jsonschema
+  - name: scope:検査
 test_files:
   - tests/unit/project_index/features/validation/test_rules.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の検査 ..> スキーマの検査
-        文書の検査 ..> IDの形の検査
-        文書の検査 ..> 関連の種類の検査
-        class 文書の検査 {
-          <<class>>
-        }
-        class スキーマの検査 {
-          <<function>>
-        }
-        class IDの形の検査 {
-          <<function>>
-        }
-        class 関連の種類の検査 {
-          <<function>>
-        }
-        click 文書の検査 href "id:MOD-75#classes[DocumentChecker]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の検査"]
+        n2["スキーマの検査"]
+        n3["IDの形の検査"]
+        n4["関連の種類の検査"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        click n1 "id:MOD-75#classes[DocumentChecker]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: SLUG_PATTERN
     title: slug の形
@@ -49,13 +47,13 @@ functions:
     args:
       - name: data
         title: 内容
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 文書の内容
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 文書のストアの『種類のスキーマ』。空の辞書は検査しない
@@ -172,7 +170,7 @@ functions:
     args:
       - name: metadata
         title: メタデータ
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: 文書のメタデータ

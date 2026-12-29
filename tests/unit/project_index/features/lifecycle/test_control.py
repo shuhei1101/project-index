@@ -2,17 +2,20 @@ from __future__ import annotations
 
 import os
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from project_index.features.lifecycle.control import RestartControl
 from project_index.shared.errors import RestartInProgressError
 
+if TYPE_CHECKING:
+    import uvicorn
 
-def _stub_server() -> Any:
+
+def _stub_server() -> uvicorn.Server:
     """`should_exit` だけを持つ uvicorn のサーバーのスタブを作る。"""
-    return cast("Any", SimpleNamespace(should_exit=False))
+    return cast("uvicorn.Server", SimpleNamespace(should_exit=False))
 
 
 def test_attach() -> None:

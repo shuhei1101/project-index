@@ -1,0 +1,155 @@
+単体テスト（Red）: ccf58f1b（close の修正の前）。追加した test_judge_pool_close_when_waiting のみが fail する。ほかの 12 件は、3e85b74c で実装済みの振る舞いで pass する
+$ uv run pytest tests/unit/project_index/features/post_write/test_judge_pool.py -v
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/fix-post-write-check-written-path-only/.venv/bin/python
+rootdir: /tmp/red417c
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 13 items
+
+tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_start PASSED [  7%]
+tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_judge PASSED [ 15%]
+tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_judge_when_busy PASSED [ 23%]
+tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_judge_when_cancelled_while_waiting PASSED [ 30%]
+tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_judge_when_cancelled_while_judging PASSED [ 38%]
+tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_judge_when_exited PASSED [ 46%]
+tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_judge_when_exited_while_judging PASSED [ 53%]
+tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_judge_when_failed PASSED [ 61%]
+tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_judge_when_exit_unnoticed PASSED [ 69%]
+tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_judge_when_reply_invalid[too_long] PASSED [ 76%]
+tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_judge_when_reply_invalid[not_json] PASSED [ 84%]
+tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_close PASSED [ 92%]
+tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_close_when_waiting FAILED [100%]
+
+=================================== FAILURES ===================================
+______________________ test_judge_pool_close_when_waiting ______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-602/test_judge_pool_close_when_wai0')
+make_task = <function make_task.<locals>._make at 0x757b8e9a7cc0>
+
+    def test_judge_pool_close_when_waiting(tmp_path: Path, make_task: Callable[..., JudgeTask]) -> None:
+        """空きを待つ依頼が残っていても、子プロセスを残さない（正常系）。"""
+        # 準備
+        task = make_task(tmp_path, "docs/a.md")
+    
+        async def scenario() -> tuple[int, list[BaseException | None]]:
+            async with _pool(size=1, command=_fake(tmp_path, GATED)) as pool:
+                judging = asyncio.create_task(pool.judge(task))
+                await _until(lambda: len(_entered(tmp_path)) == 1)
+                waiting = [asyncio.create_task(pool.judge(task)) for _ in range(2)]
+                await asyncio.sleep(0.05)
+                pid = _processes(pool)[0].pid
+                # 実行
+                await pool.close()
+                await asyncio.wait([judging, *waiting])
+                return pid, [item.exception() for item in waiting]
+    
+>       pid, errors = asyncio.run(scenario())
+                      ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/post_write/test_judge_pool.py:389: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/unit/project_index/features/post_write/test_judge_pool.py:385: in scenario
+    await pool.close()
+src/project_index/features/post_write/judge_pool.py:94: in close
+    await _discard(slot)
+src/project_index/features/post_write/judge_pool.py:183: in _discard
+    await process.communicate()
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/subprocess.py:201: in communicate
+    stdin, stdout, stderr = await tasks.gather(stdin, stdout, stderr)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/subprocess.py:181: in _read_stream
+    output = await stream.read()
+             ^^^^^^^^^^^^^^^^^^^
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/streams.py:723: in read
+    block = await self.read(self._limit)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/streams.py:730: in read
+    await self._wait_for_data('read')
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <StreamReader eof transport=<_UnixReadPipeTransport closed fd=17 closed>>
+func_name = 'read'
+
+    async def _wait_for_data(self, func_name):
+        """Wait until feed_data() or feed_eof() is called.
+    
+        If stream was paused, automatically resume it.
+        """
+        # StreamReader uses a future to link the protocol feed_data() method
+        # to a read coroutine. Running two read coroutines at the same time
+        # would have an unexpected behaviour. It would not possible to know
+        # which coroutine would get the next data.
+        if self._waiter is not None:
+>           raise RuntimeError(
+                f'{func_name}() called while another coroutine is '
+                f'already waiting for incoming data')
+E           RuntimeError: read() called while another coroutine is already waiting for incoming data
+
+/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/streams.py:525: RuntimeError
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/features/post_write/test_judge_pool.py::test_judge_pool_close_when_waiting
+========================= 1 failed, 12 passed in 2.74s =========================
+Task exception was never retrieved
+future: <Task finished name='Task-163' coro=<JudgePool.judge() done, defined at /tmp/red417c/src/project_index/features/post_write/judge_pool.py:66> exception=RuntimeError('read() called while another coroutine is already waiting for incoming data')>
+Traceback (most recent call last):
+  File "/tmp/red417c/src/project_index/features/post_write/judge_pool.py", line 117, in _exchange
+    reply = await self._request(slot, task.model_dump_json().encode() + b"\n")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/red417c/src/project_index/features/post_write/judge_pool.py", line 134, in _request
+    await _discard(slot)
+  File "/tmp/red417c/src/project_index/features/post_write/judge_pool.py", line 183, in _discard
+    await process.communicate()
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/subprocess.py", line 201, in communicate
+    stdin, stdout, stderr = await tasks.gather(stdin, stdout, stderr)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/subprocess.py", line 181, in _read_stream
+    output = await stream.read()
+             ^^^^^^^^^^^^^^^^^^^
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/streams.py", line 723, in read
+    block = await self.read(self._limit)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/streams.py", line 730, in read
+    await self._wait_for_data('read')
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/streams.py", line 525, in _wait_for_data
+    raise RuntimeError(
+        f'{func_name}() called while another coroutine is '
+        f'already waiting for incoming data')
+RuntimeError: read() called while another coroutine is already waiting for incoming data
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/tmp/red417c/src/project_index/features/post_write/judge_pool.py", line 77, in judge
+    answer = await asyncio.shield(self._create_task(self._exchange(slot, task)))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/red417c/src/project_index/features/post_write/judge_pool.py", line 123, in _exchange
+    await _discard(slot)
+  File "/tmp/red417c/src/project_index/features/post_write/judge_pool.py", line 183, in _discard
+    await process.communicate()
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/subprocess.py", line 201, in communicate
+    stdin, stdout, stderr = await tasks.gather(stdin, stdout, stderr)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/subprocess.py", line 181, in _read_stream
+    output = await stream.read()
+             ^^^^^^^^^^^^^^^^^^^
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/streams.py", line 723, in read
+    block = await self.read(self._limit)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/streams.py", line 730, in read
+    await self._wait_for_data('read')
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/streams.py", line 525, in _wait_for_data
+    raise RuntimeError(
+        f'{func_name}() called while another coroutine is '
+        f'already waiting for incoming data')
+RuntimeError: read() called while another coroutine is already waiting for incoming data

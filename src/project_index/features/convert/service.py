@@ -8,19 +8,16 @@ from typing import TYPE_CHECKING
 
 from project_index.features.access.types import Target, script_at
 from project_index.features.convert.types import Converted, ConvertFailure
-from project_index.integrations.scripts import (
-    ScriptError,
-    ScriptFailedError,
-    ScriptTimeoutError,
-    run_script,
-    script_stamp,
-)
+from project_index.features.sources.scripts import run_script_at, script_stamp
+from project_index.shared.child_process import ScriptError, ScriptFailedError, ScriptTimeoutError
 from project_index.shared.errors import ConverterNotDefinedError
 from project_index.shared.files import replace_file
 from project_index.shared.hashing import value_hash
+from project_index.shared.use_order import UseOrder
 from project_index.shared.version import RUNNING_VERSION
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from pathlib import Path
 
     from project_index.features.documents.store import DocumentStore
@@ -32,7 +29,7 @@ CONVERT_CACHE_KEEP = 2000
 # converters[] のスクリプトへ、参照しているリビジョンを解いた commit を指定する環境変数の名前
 COMMIT_ENV = "PROJECT_INDEX_COMMIT"
 
-__all__ = ["COMMIT_ENV", "CONVERT_CACHE_KEEP", "ConvertService", "run_script"]
+__all__ = ["COMMIT_ENV", "CONVERT_CACHE_KEEP", "ConvertService", "run_script_at"]
 
 
 class ConvertService:
@@ -42,6 +39,8 @@ class ConvertService:
         self.cache_dir = cache_dir
         self.store = store
         self.timeout_sec = timeout_sec
+        # キャッシュのファイルをこのプロセスで使用した順（削除する順を決める）
+        self._order = UseOrder()
 
     def _cache_path(
         self, target: Target, document: Document, converter: str, run: list[str]
@@ -66,16 +65,17 @@ class ConvertService:
             script_state,
         )
         name = hashlib.sha256("\0".join(parts).encode("utf-8")).hexdigest()[:32]
-        return self.cache_dir / f"{name}.md"
+        return self.cache_dir / f"{_source_prefix(target.source.id)}-{name}.md"
 
-    def _prune(self) -> None:
-        """キャッシュが `CONVERT_CACHE_KEEP` を超えたら、更新日時が古いものから消す。"""
+    def _prune(self, current: Path) -> None:
+        """キャッシュが `CONVERT_CACHE_KEEP` を超えたら、使用した順の古いものから消す（今のものは残す）。"""
         files = [item for item in self.cache_dir.glob("*.md") if item.is_file()]
         excess = len(files) - CONVERT_CACHE_KEEP
         if excess <= 0:
             return
-        for item in sorted(files, key=lambda file: file.stat().st_mtime)[:excess]:
+        for item in self._order.oldest_first(item for item in files if item != current)[:excess]:
             item.unlink(missing_ok=True)
+            self._order.forget(item)
 
     def _run_converter(
         self, target: Target, document: Document, converter: str
@@ -84,10 +84,11 @@ class ConvertService:
         entry = target.source.script("converters", converter)
         cache = self._cache_path(target, document, converter, entry.run) if entry.cache else None
         if cache is not None and cache.is_file():
+            self._order.touch(cache)
             return cache.read_text(encoding="utf-8")
         script = " ".join(entry.run)
         try:
-            result = run_script(
+            result = run_script_at(
                 entry.run,
                 cwd=target.config_base,
                 stdin=document.body,
@@ -115,7 +116,8 @@ class ConvertService:
         if cache is not None:
             self.cache_dir.mkdir(parents=True, exist_ok=True)
             replace_file(cache, result.stdout)
-            self._prune()
+            self._order.touch(cache)
+            self._prune(cache)
         return result.stdout
 
     def convert(self, target: Target, document: Document) -> Converted:
@@ -134,8 +136,26 @@ class ConvertService:
 
     def clear(self) -> None:
         """`cache_dir` のキャッシュを全て消す。"""
+        self._order.clear()
         if not self.cache_dir.is_dir():
             return
         for item in self.cache_dir.iterdir():
             if item.is_file():
                 item.unlink(missing_ok=True)
+
+    def retain_sources(self, kept: Collection[str]) -> None:
+        """指定した配信元以外の変換の結果のファイルを消す（保存中の一時ファイルは残す）。"""
+        if not self.cache_dir.is_dir():
+            return
+        prefixes = {_source_prefix(source_id) for source_id in kept}
+        for item in list(self.cache_dir.glob("*.md")):
+            # 配信元の接頭辞の無い名前のファイルも消す
+            if item.name.partition("-")[0] not in prefixes:
+                item.unlink(missing_ok=True)
+                self._order.forget(item)
+
+
+def _source_prefix(source_id: str) -> str:
+    """変換の結果のファイル名の先頭に付ける、配信元の ID のハッシュを返却する。"""
+    # 配信元の ID は区切りの `-` を含むため、そのままは使用しない
+    return hashlib.sha256(source_id.encode("utf-8")).hexdigest()[:16]

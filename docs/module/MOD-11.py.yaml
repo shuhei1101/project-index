@@ -1,18 +1,19 @@
 id: MOD-11
-title: 索引のサーバー / 管理の操作 / types.py
+title: types.py
 lead: 管理の MCP の `status`・`reload`・`check_project`・`try_convert` の要求と結果の型を受け持ち、管理の操作の types.py を修正するときに参照する。
 tags:
   - name: tool:mcp
     main: true
   - name: action:管理
   - name: topic:型ヒント
+  - name: scope:管理の操作
 data_models:
   - name: SyncCounts
     title: 索引の同期の件数
     container: project_index/features/admin/types.py
     usecase: 共通
     role: DTO
-    summary: 文書のストアの『メタデータのずれ』の 6 つの並びの件数
+    summary: 文書のストアの『メタデータのずれ』の 7 つの並びの件数
     description: '`dataclass(frozen=True)`。`of(report)` で `SyncReport` から作る。'
     properties:
       - name: missing_refs
@@ -39,6 +40,28 @@ data_models:
         title: 重なった ID
         type: int
         description: '`SyncReport.duplicate_ids` の件数'
+      - name: mismatched_common_keys
+        title: 型に合わない共通のキー
+        type: int
+        description: '`SyncReport.mismatched_common_keys` の件数'
+    methods:
+      - name: of
+        title: 同期のずれの内訳から作る
+        kind: メソッド
+        role: 変換
+        summary: '`SyncReport` の並びの件数から作る（`@classmethod`）'
+        scope: public
+        args:
+          - name: report
+            title: 同期のずれ
+            type: SyncReport
+            required: true
+            passing: positional
+            description: 索引の同期の結果
+        returns:
+          type: Self
+          description: 並びごとの件数
+        process: 1. 並びごとの件数を数えて返却する
   - name: SyncItem
     title: 同期のずれの内訳
     container: project_index/features/admin/types.py
@@ -49,7 +72,7 @@ data_models:
     properties:
       - name: kind
         title: 種類
-        type: Literal['missing_refs', 'unindexed_files', 'missing_body_files', 'unresolved_related', 'duplicate_files', 'duplicate_ids']
+        type: Literal['missing_refs', 'unindexed_files', 'missing_body_files', 'unresolved_related', 'duplicate_files', 'duplicate_ids', 'mismatched_common_keys']
         description: どの並びのずれか
       - name: path
         title: パス
@@ -87,6 +110,18 @@ data_models:
         title: 索引の同期の件数
         type: SyncCounts | None
         description: 配信中のときだけ
+      - name: excluded_rows
+        title: 除外した行
+        type: list[ExcludedRowItem]
+        access: 公開
+        default: '[]'
+        description: '`serving` のとき、行に閉じる違反で配信から除外した行。空のとき `format: json` はキーを持たない'
+      - name: retry_reason
+        title: 再試行の理由
+        type: str | None
+        access: 公開
+        default: None
+        description: '自動の再試行を待っているときの最後の失敗の理由。`None` のとき `format: json` はキーを持たない'
   - name: TerminalState
     title: 端末の設定の状態
     container: project_index/features/admin/types.py
@@ -145,6 +180,16 @@ data_models:
         type: bool
         default: 'False'
         description: 裏のリビジョンの書き出しが済んでいない間は `True`
+      - name: running
+        title: 実行中の要求
+        type: list[RunningRequest]
+        default: '[]'
+        description: 文書の MCP・読み取り API・書き込みの後の通知の判定の終わっていない要求（経過秒の長い順）。`field(default_factory=list)`
+      - name: commit
+        title: 起動した commit
+        type: str | None
+        default: None
+        description: 動いているプロセスが起動した時点の端末の設定の `clone` の HEAD。読めなかったときは `None`
   - name: NotServedItem
     title: 配信していない配信元
     container: project_index/features/admin/types.py
@@ -280,6 +325,12 @@ data_models:
         access: 公開
         description: エイリアスのスキーマの取り込み元のタグ
         default: '""'
+      - name: excluded_rows
+        title: 除外する行
+        type: list[ExcludedRowItem]
+        access: 公開
+        default: '[]'
+        description: '起動・`reload` で配信から除外する行。配信元に及ぶ違反があれば空。空のとき `format: json` はキーを持たない'
   - name: TryConvertRequest
     title: 試しの変換の要求
     container: project_index/features/admin/types.py
@@ -361,7 +412,7 @@ data_models:
       - name: items
         title: 内訳
         type: list[SyncItem]
-        description: '`missing_refs`・`unindexed_files`・`missing_body_files`・`unresolved_related`・`duplicate_files`・`duplicate_ids` の順に並べ、先頭 `SYNC_ITEMS_LIMIT` 件まで'
+        description: '`missing_refs`・`unindexed_files`・`missing_body_files`・`unresolved_related`・`duplicate_files`・`duplicate_ids`・`mismatched_common_keys` の順に並べ、先頭 `SYNC_ITEMS_LIMIT` 件まで'
   - name: FormatRequest
     title: 返却する形式の指定
     container: project_index/features/admin/types.py
@@ -401,7 +452,7 @@ data_models:
         description: タブの中の `group` の名前。入れ子は ` > ` で区切る。`None` はタブそのもの
       - name: value
         title: 中身
-        type: dict[str, Any] | None
+        type: YamlObject | None
         access: 公開
         default: None
         description: タブか項目の中身（`nav` と同じ書式）。`add`・`update` で必須
@@ -457,6 +508,29 @@ data_models:
         type: list[Violation]
         access: 公開
         description: '`count` が 0 の `auto` の警告（nav の警告と同じ文）'
+  - name: ExcludedRowItem
+    title: 除外した行の項目
+    container: project_index/features/admin/types.py
+    usecase: 配信元の検査
+    role: DTO
+    summary: '`status`・`check_project` が返却する、行に閉じる違反で配信から除外する `documents[]` の行'
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: index
+        title: 行の番号
+        type: int
+        access: 公開
+        description: '`documents[]` の行の番号（0 始まり）'
+      - name: kind
+        title: 種類
+        type: str
+        access: 公開
+        description: 行の種類の ID
+      - name: errors
+        title: 理由
+        type: list[str]
+        access: 公開
+        description: '`{キーのパス}: {理由}`'
 enums:
   - name: VersionState
     title: 設定のバージョンの新旧

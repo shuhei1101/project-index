@@ -1,5 +1,5 @@
 id: MOD-125
-title: 索引のサーバー / 読み取り API / service.py
+title: service.py
 lead: 読み取り API の配信元の設定・文書の一覧・文書の取得・検討事項の取得を受け持ち、読み取り API の service.py を修正するときに参照する。
 tags:
   - name: topic:api
@@ -7,53 +7,47 @@ tags:
   - name: topic:エンドポイント
   - name: action:読み取り
   - name: tool:fastapi
+  - name: scope:読み取り API
 test_files:
   - tests/unit/project_index/features/read/test_service.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        読み取り API の入口 ..> 配信元の設定の取得
-        読み取り API の入口 ..> 文書の一覧
-        読み取り API の入口 ..> 文書の取得
-        読み取り API の入口 ..> 検討事項の ID の一覧
-        読み取り API の入口 ..> 検討事項の文書の取得
-        文書の取得 ..> 文書のページの特定
-        文書の取得 ..> 変換
-        検討事項の ID の一覧 ..> 検討事項の文書を探す
-        検討事項の文書の取得 ..> 検討事項の文書を探す
-        class 読み取り API の入口 {
-          <<function>>
-        }
-        class 配信元の設定の取得 {
-          <<function>>
-        }
-        class 文書の一覧 {
-          <<function>>
-        }
-        class 文書の取得 {
-          <<function>>
-        }
-        class 検討事項の ID の一覧 {
-          <<function>>
-        }
-        class 検討事項の文書の取得 {
-          <<function>>
-        }
-        class 文書のページの特定 {
-          <<function>>
-        }
-        class 変換 {
-          <<class>>
-        }
-        class 検討事項の文書を探す {
-          <<function>>
-        }
-        click 読み取り API の入口 href "id:MOD-126#functions[build_read_router]"
-        click 文書のページの特定 href "id:MOD-77#functions[find_page]"
-        click 変換 href "id:MOD-17#classes[ConvertService]"
-        click 検討事項の文書を探す href "id:MOD-16#functions[find_decisions]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["読み取り API の入口"]
+        n2["配信元の設定の取得"]
+        n3["文書の一覧"]
+        n4["文書の取得"]
+        n5["検討事項の ID の一覧"]
+        n6["検討事項の文書の取得"]
+        n7["共通のキーの変換"]
+        n8["文書のページの特定"]
+        n9["変換"]
+        n10["リビジョンのファイルの日時"]
+        n11["検討事項の文書を探す"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n1 -.-> n6
+        n3 -.-> n7
+        n4 -.-> n7
+        n4 -.-> n8
+        n4 -.-> n9
+        n4 -.-> n10
+        n5 -.-> n11
+        n6 -.-> n11
+        click n1 "id:MOD-126#functions[build_read_router]"
+        click n8 "id:MOD-29#classes[DocumentStore]"
+        click n9 "id:MOD-17#classes[ConvertService]"
+        click n10 "id:MOD-29#classes[DocumentStore].methods[file_updated]"
+        click n11 "id:MOD-16#functions[find_decisions]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: get_source_config
     title: 配信元の設定の取得
@@ -61,7 +55,7 @@ functions:
     container: project_index/features/read/service.py
     usecase: 配信元の設定の取得
     role: サービス
-    summary: 配信元の設定のうち、`nav`・`documents[]`（スクリプトのコマンドを除く）・`decisions.folders`・`github`・`diff` と、求めたときだけ行ごとの種類のスキーマを返す
+    summary: 配信元の設定のうち、`nav`・`documents[]`（スクリプトのコマンドを除く）・`decisions.folders`・`github`・`diff`・本文の直コミットを断る種類と、求めたときだけ行ごとの種類のスキーマを返す
     scope: public
     args:
       - name: target
@@ -88,10 +82,11 @@ functions:
       description: 配信元の設定の応答
     process: |-
       1. 重ねた後の配信元の設定（`target.source.config`）から `nav`・`documents`・`decisions`・`github` を取り出す
-      2. `documents[]` の各行から `validators`・`converters`・`generators` のコマンドを除く
-      3. `decisions` が無ければ `{folders: []}` にする
-      4. `diff` に `{ignore_keys: 配信元の設定の diff_ignore_keys}` を入れる
-      5. `schemas` が `True` の場合、有効な `documents[]` の行ごとに `store.row_schema(target, 行の id)` を行の id をキーにして入れる。`False` なら `None` にする
+      2. `documents[]` の各行を `SourceDocumentRow.from_domain` で既定値を埋めた応答の行にする（行は `validators`・`converters`・`generators` のコマンドを持たない）
+      3. `decisions` に `SourceDecisions(folders=配信元の設定の decision_folders)` を入れる
+      4. `diff` に `SourceDiff(ignore_keys=配信元の設定の diff_ignore_keys)` を入れる
+      5. `direct_commit` に、配信元の設定の `direct_commit` の `metadata_only_kinds` を絞らずにコピーした `SourceConfigDirectCommit` を入れる。`direct_commit` が `None` の配信元は空の並びにする
+      6. `schemas` が `True` の場合、有効な `documents[]` の行ごとに `store.row_schema(target, 行の id)` を行の id をキーにして入れる。`False` なら `None` にする
     unit_tests:
       - name: test_get_source_config
         case: 正常
@@ -117,6 +112,12 @@ functions:
         condition: '`decisions` の無い配信元'
         mock: なし
         expected: '`decisions.folders` が空'
+      - name: test_get_source_config_when_metadata_only_kinds
+        case: 正常
+        summary: 本文の直コミットを断る種類を記載の順に返却する
+        condition: '`direct_commit.kinds[]` に `note`・`{id: spec, body: false}`・`{id: memo, body: false}` を持ち、端末の設定の `sources[].direct_commit` を持たない配信元と、`direct_commit` を持たない配信元'
+        mock: なし（一時フォルダの配信元）
+        expected: 前者の `direct_commit.metadata_only_kinds` が `["spec", "memo"]`、後者が `[]`
   - name: list_documents
     title: 文書の一覧
     kind: 関数
@@ -156,8 +157,8 @@ functions:
       type: DocumentListResponse
       description: 文書の一覧の応答
     process: |-
-      1. `store.load(target, from_blobs=True)` で、リビジョンを書き出さずに文書を読み込む
-      2. 文書ごとに `id`・`path`・`kind`・メタデータ（`name`・`description`・`tags`・`visibility`）・`body_path`・`version` と、`values` が `True` のときだけ `value`（文書の `data`）、`common_keys` が `True` のときだけ `common_keys`（文書の `metadata`）を `DocumentListEntry` にする
+      1. `store.load(target)` で、リビジョンを書き出さずに文書を読み込む
+      2. 配信中の配信元の設定の `documents[]` から、行の `id` → `title` の辞書を 1 回だけ作る。文書ごとに `id`・`path`・`kind`・`kind_title`（辞書のその文書の `kind` の値。無ければ `None`）・メタデータ（`name`・`description`・`tags`・`visibility`）・`body_path`・`version` と、`values` が `True` のときだけ `value`（文書の `data`）、`common_keys` が `True` のときだけ `common_keys`（文書の `metadata` を共通のキーの変換にかけた値）を `DocumentListEntry` にする。`excluded` には、除外の判定（`exclusion_flags(target, documents, store=store, today=今日, schema_target=target から ref を外した場所)`）のその文書の値を入れる（一覧からは除かない）。種類のスキーマは起動時のスキーマを使用し、リビジョンを書き出さない
       3. `documents[]` の行の順、行の中はパスの順に並べ、`ref` に解決したリビジョンの名前を入れて返す
     unit_tests:
       - name: test_list_documents
@@ -178,6 +179,30 @@ functions:
         condition: 種類 `design` の行が `metadata`（`related` を列名 `links` から取る）と `alias_type` を持つ配信元で、`common_keys` が `True`
         mock: なし（一時フォルダの配信元）
         expected: YAML の文書の `common_keys` が文書の `metadata` と同じで、`related` に `links` の値、`alias_type` に行の値を持ち、`value` が `None`
+      - name: test_list_documents_when_search_excluded
+        case: 正常
+        summary: 除く条件に該当する文書も並べて excluded を付ける
+        condition: '行 `assets`（`metadata: {status: state}`・`search_exclude: {field: status, op: eq, values: [inactive]}`）の `a1`（`state: active`）・`a2`（`state: inactive`）と、種類 `design` の YAML 1 件'
+        mock: なし（一時フォルダの配信元）
+        expected: 3 件が並び、`a2` の `excluded` だけが `True`
+      - name: test_list_documents_when_ref_and_search_excluded
+        case: 正常
+        summary: リビジョンを指しても書き出さずに excluded を付ける
+        condition: '`test_list_documents_when_search_excluded` と同じ配信元で、`ref` を持つ読み取りの場所を指定する'
+        mock: '`store.load`（`ref` を外した場所の読み込みの結果を返す）・`store.snapshots.checkout`（呼ばれたら失敗する偽物）'
+        expected: '`a2` の `excluded` だけが `True` で、`checkout` を呼ばない'
+      - name: test_list_documents_when_common_keys_mismatch
+        case: 異常
+        summary: 型に合わない共通のキーを持つ文書があっても一覧を返却する
+        condition: '`name: 2024` の YAML の文書と、型に合う文書を持つ配信元で、`common_keys` が `True`'
+        mock: なし（`caplog` で警告を取る）
+        expected: '2 件とも返却し、`name: 2024` の文書の `common_keys` が `name` を記載しておらず、その文書のパスと `name` を含む警告が出る'
+      - name: test_list_documents_kind_title
+        case: 正常
+        summary: 種類の行の title を表示名に入れる
+        condition: '種類 `design` の行が `title: 設計書` を持ち、`files.yaml` を指す行が `title` を持たない配信元'
+        mock: なし（一時フォルダの配信元）
+        expected: 種類 `design` の要素の `kind_title` が `設計書`、`files.yaml` の行の文書の `kind_title` が `None`
   - name: get_document
     title: 文書の取得
     kind: 関数
@@ -222,12 +247,16 @@ functions:
       type: DocumentValueResponse
       description: 文書の取得の応答
     process: |-
-      1. `store.load(target)` の文書から、`path` の文書を引く（文書のページの特定。文書のファイル、無ければ本文のファイルが `path` と同じ最初の文書。`doc_id` を指したときは、そのうち文書の ID が `doc_id` と同じ文書）
+      1. 文書のストアの『文書のページの特定』（`store.find_page(target, path, doc_id=doc_id)`）で `path` の文書を引く（文書のファイル、無ければ本文のファイルが `path` と同じ最初の文書。`doc_id` を指したときは、そのうち文書の ID が `doc_id` と同じ文書）。`ref` のある読む場所では、保持した読み込みの結果の索引か候補のファイルの blob で引き、commit を書き出さず配信元の全ての文書を照合しない。文書が無い場合だけ、読めなかったファイルの理由を `store.load(target)` の `problems` から引く（`ref` の無い読む場所で読み込みを 2 回走らせない。`ref` のある読む場所では commit を書き出さず、`find_page` が全文書を blob から読み込んだ結果を使い回す）
          - 無い場合、`DocumentNotFoundError` を送出する
-      2. 文書の値・種類のスキーマ（`store.row_schema(target, kind)` の `$ref` を解いた形）・メタデータ（`common_keys` に文書の `metadata` を入れる）・本文と本文のファイルのパス（管理用の YAML の行の文書だけ）を集める
+         - 読めなかったファイルがある場合、`value` を `None`、ファイルのパスと行と列を `conversion_error` に、文書のストアの『読む場所のファイルの文字列』（`store.file_text(target, ファイルのパス)`。`ref` のある読む場所では commit の blob から読み込む）を `content` に（読み込めない・UTF-8 でないファイルは `None`）入れ、`updated_at` を手順 5 の取り方でそのファイルのパスから入れて返却する
+      2. 文書の値・種類のスキーマ（`store.row_schema(target, kind)` の `$ref` を解いた形）・メタデータ（`common_keys` に文書の `metadata` を共通のキーの変換にかけた値、`kind_title` に配信中の配信元の設定の文書の種類の行（`source.table(document.kind)`）の `title` を入れる。`ref` を指しても配信中の設定を参照する）・本文と本文のファイルのパス（管理用の YAML の行の文書だけ）を集める
+         - 1 ファイル 1 文書の行の文書（`document.record_index` が `None`）は、読み込んだファイルの内容（`document.body`）を `content` に入れる。`records` の行・SQLite の表の行の文書は `None`
          - YAML として読み込めない文書は、`value` を `None` にし、ファイルのパスと行と列を `conversion_error` に入れる
       3. 文書の種類の行が `converter` を持つ場合だけ、`converter.convert(target, document)` の `markdown` か `failure` を入れる
-      4. `updated_at` に、Git の配信元はそのリビジョンでファイルを最後に変えた commit の日時、Git 管理外の配信元はファイルの更新日時を入れる
+      4. `value` が `dict` のとき、最上位のキーごとに `value_hash(value[キー])` を `item_versions` に入れる（書き込みの照合と同じ計算）
+      5. `updated_at` に、文書の `updated` を入れる。無ければ、文書のストアの『リビジョンのファイルの日時』（`store.file_updated(target, 本文のファイルのパスか文書のファイルのパス)`）を入れる
+         - それも `None` の場合（Git の管理外の配信元）だけ、読むフォルダのファイルの更新日時を入れる。`target.ref` のある読む場所では作業ツリーのファイルを `stat` しない
     exceptions:
       - name: DocumentNotFoundError
         condition: '`path` の文書が無い'
@@ -239,19 +268,19 @@ functions:
         summary: 値とスキーマを返し、変換しない
         condition: '`converters[]` を指さない種類の YAML の文書'
         mock: なし（一時フォルダの配信元）
-        expected: '`value` が YAML の値、`schema` が種類のスキーマ、`metadata.common_keys` が文書の `metadata`、`markdown` が `None` で、`ConvertService.convert` を呼ばない'
+        expected: '`value` が YAML の値、`schema` が種類のスキーマ、`metadata.common_keys` が文書の `metadata`、`markdown` が `None` で、`ConvertService.convert` を呼ばない。`content` がファイルの本文と同じ文字列'
       - name: test_get_document_when_body_path
         case: 正常
         summary: 本文のファイルのパスで引く
         condition: '`files.yaml` の行が `guide.md` を本文に持つ配信元で、`path` が `guide.md`'
         mock: なし
-        expected: '`value` が行の値、`body` が `guide.md` の本文、`body_path` が `guide.md`'
+        expected: '`value` が行の値、`body` が `guide.md` の本文、`body_path` が `guide.md`、`content` が `None`'
       - name: test_get_document_when_doc_id
         case: 正常
         summary: 文書の ID で行の文書を選ぶ
         condition: '`terms.yaml` に `body_file` の無い行 `term-1`・`term-2` を持つ配信元で、`path` が `terms.yaml`・`doc_id` が `term-2`'
         mock: なし
-        expected: '`value` が `term-2` の行の値、`metadata.id` が `term-2`'
+        expected: '`value` が `term-2` の行の値、`metadata.id` が `term-2`、`content` が `None`'
       - name: test_get_document_when_converter
         case: 正常
         summary: converters[] を指す種類はスクリプトの Markdown を返す
@@ -263,7 +292,7 @@ functions:
         summary: YAML を読み込めない文書
         condition: 読み込めない YAML の文書
         mock: なし
-        expected: '`value` が `None` で、`conversion_error` にファイルのパスと行と列'
+        expected: '`value` が `None` で、`conversion_error` にファイルのパスと行と列、`content` がファイルの本文'
       - name: test_get_document_when_not_found
         case: 異常
         summary: 無いパス
@@ -278,6 +307,42 @@ functions:
         mock: なし
         expected: '`DocumentNotFoundError`'
         exception: 文書が無い
+      - name: test_get_document_when_sqlite_row
+        case: 正常
+        summary: SQLite の行の文書の schema を列の説明から作る
+        condition: '`doc_id` に `n1` を渡す'
+        mock: なし
+        expected: '`value` が列の値、`schema` が `columns_schema` の結果、`content` が `None`'
+      - name: test_get_document_item_versions
+        case: 正常
+        summary: 最上位のキーごとのバージョンを返却する
+        condition: '`id`・`title`・`description` を持つ YAML の文書'
+        mock: なし
+        expected: '`item_versions` が 3 つのキーを持ち、各値が `value_hash(value[キー])` と一致する'
+      - name: test_get_document_when_ref_and_no_dates
+        case: 正常
+        summary: 日時を持たないリビジョンの文書を作業ツリーで stat しない
+        condition: '`ref` を持つ読む場所で、`updated` が `None` の文書 `design/D-9.yaml`（作業ツリーに無い）'
+        mock: '`store.find_page`（その文書を返す）・`store.file_updated`（日時 T を返す）'
+        expected: '`updated_at` が T で、`FileNotFoundError` を送出しない'
+      - name: test_get_document_when_ref_and_yaml_broken
+        case: 正常
+        summary: リビジョンにだけある読み込めない YAML
+        condition: '`ref` を持つ読む場所で、`store.load` の `problems` に `design/broken.yaml` の読めなかった理由（作業ツリーに無い）'
+        mock: '`store.find_page`（`None` を返す）・`store.load`・`store.file_updated`（日時 T を返す）・`store.file_text`（`design/broken.yaml` の本文を返却する）'
+        expected: '`conversion_error` にファイルのパスと行と列、`updated_at` が T、`content` が `store.file_text` の返却した `design/broken.yaml` の本文'
+      - name: test_get_document_when_not_utf8
+        case: 正常
+        summary: UTF-8 で読めないファイルの取得
+        condition: 読めなかったファイルが UTF-8 でないバイト列を持つ
+        mock: なし
+        expected: '`value` が `None` で、`conversion_error` にファイルのパス、`content` が `None`'
+      - name: test_get_document_kind_title
+        case: 正常
+        summary: 配信中の設定の種類の行の title を表示名に入れる
+        condition: '種類 `design` の行が `title: 設計書` を持つ配信元の YAML の文書と、`title` を持たない `files.yaml` の行の文書 `guide.md`'
+        mock: なし（一時フォルダの配信元）
+        expected: YAML の文書の `metadata.kind_title` が `設計書`、`guide.md` の `metadata.kind_title` が `None`
   - name: list_decisions
     title: 検討事項の ID の一覧
     kind: 関数
@@ -289,7 +354,7 @@ functions:
     args:
       - name: source
         title: 配信元
-        type: Source
+        type: ServedSource
         required: true
         passing: positional
         description: 読み取りの場所が解決した配信元
@@ -317,7 +382,7 @@ functions:
     args:
       - name: source
         title: 配信元
-        type: Source
+        type: ServedSource
         required: true
         passing: positional
         description: 読み取りの場所が解決した配信元
@@ -362,6 +427,47 @@ functions:
         mock: なし
         expected: '`DecisionNotFoundError` で、ファイルを読まない'
         exception: 形式に当たらない
+  - name: common_keys_of
+    title: 共通のキーの変換
+    kind: 関数
+    container: project_index/features/read/service.py
+    usecase: 読み取り API
+    role: 変換
+    summary: 文書の `metadata` のうち、宣言した型に合う値だけを文書の共通のキーにする
+    scope: public
+    args:
+      - name: metadata
+        title: メタデータ
+        type: Mapping[str, object]
+        required: true
+        passing: positional
+        description: 文書のストアが読み込んだ文書の `metadata`（`resolve_metadata` の結果）
+      - name: path
+        title: 文書のパス
+        type: str
+        required: true
+        passing: keyword
+        description: 警告に記録する文書のファイルのパス
+    returns:
+      type: DocumentCommonKeys
+      description: 型に合うキーだけを記載した文書の共通のキー
+    process: |-
+      1. 型に合わない共通のキー（文書のストアの `mismatched_common_keys`）で、`metadata` のうち宣言した型に合わないキーと値の型の名前を求める（配信元の検査の型に合わない共通のキーと同じ判定）
+      2. 合わないキーは除き、モジュールの logger の `warning` に文書のパス・キー・値の型の名前を出す
+      3. 合うキーだけの辞書を `DocumentCommonKeys.model_validate` して返却する（除いたキーは記載していないキーになり、応答に出ない）
+    unit_tests:
+      - name: test_common_keys_of
+        case: 正常
+        summary: 型に合う値をそのまま共通のキーにする
+        condition: '`{"id": "a", "name": "n", "tags": ["x", {"name": "y"}], "port": 8080}`'
+        mock: なし
+        expected: '`model_dump(exclude_unset=True)` が入力と同じで、警告を出さない'
+      - name: test_common_keys_of_when_mismatch
+        case: 異常
+        summary: 型に合わない値を除いて警告する
+        condition: '`{"id": "a", "name": 2024, "tags": "x", "port": "8080"}` と `path="docs/a.yaml"`'
+        mock: なし（`caplog` で警告を取る）
+        expected: '`model_dump(exclude_unset=True)` が `{"id": "a"}` で、`docs/a.yaml` と `name`・`tags`・`port` を含む警告が 3 件出る'
 refs:
   - to: IF-23
     type: requires

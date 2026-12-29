@@ -1,0 +1,4 @@
+summary: 会話で伝えた指摘の登録
+items:
+  - page: guide-feedback-register.yaml
+    summary: 指摘をルール・用語・文書として登録し、次の会話で参照させる

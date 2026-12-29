@@ -1,11 +1,12 @@
 id: MOD-124
-title: 索引のサーバー / 配信元 / schema_ref.py
+title: schema_ref.py
 lead: '`documents[].schema` でほかの配信元のリビジョンのスキーマを指す参照の型と、その読み取りを受け持ち、配信元の schema_ref.py を修正するときに参照する。'
 tags:
   - name: topic:配信元
     main: true
   - name: action:読み込み
   - name: action:配信
+  - name: scope:配信元
 classes:
   - name: SchemaRef
     title: ほかの配信元のスキーマの参照
@@ -40,7 +41,7 @@ classes:
     properties:
       - name: schema
         title: スキーマ
-        type: dict[str, Any]
+        type: YamlObject
         access: 公開
         description: '`$ref` を同じ commit のファイルで解いたスキーマ'
       - name: commit
@@ -48,6 +49,11 @@ classes:
         type: str
         access: 公開
         description: '`ref` を解いた commit'
+      - name: schema_hash
+        title: スキーマのハッシュ
+        type: str
+        access: 公開
+        description: '`schema` の [値の型を区別するハッシュ](id:MOD-100#functions[typed_hash])。`cached_property` で、同じスキーマを指す行の間で 1 回のみ求める'
   - name: SchemaRefError
     title: 参照先のスキーマを読めない
     container: project_index/features/sources/schema_ref.py
@@ -139,6 +145,7 @@ functions:
          - `_resolved` を (`ref.source`, リポジトリの直下, 解いた commit, `ref.path`) で引き、当たればその `RefSchema` を返す（手順 4・5 をしない）
       4. その commit の `ref.path` を読む（`read_file_at`）。無い・YAML として読めない・辞書でないなら `SchemaRefError`（`{ref} に {path} がありません` か `{path} を読み込めません`）
       5. `resolve_schema_refs` に、基準を `ref.path`、読み取りを同じ commit のファイルを読む関数にして渡し、`$ref` を解く。解けない `$ref` があれば `SchemaRefError`（`{ref} に {$ref の参照先} がありません`）
+         - 手順 2〜5 の git の一時的な失敗（`temporary` が `True` の `GitError`）は、`SchemaRefError` に変換せずそのまま送出する
       6. `RefSchema` を手順 3 の組で `_resolved` に入れて返す（`SchemaRefError` は入れない）
     exceptions:
       - name: SchemaRefError
@@ -164,6 +171,12 @@ functions:
         condition: test_read_schema_ref と同じリポジトリで `v1` を 2 回読み、ブランチ `main` を指す参照を読んだ後、`main` に `note.schema.yaml` を書き換えた commit を積んでもう 1 回読む
         mock: 履歴の『リビジョンのファイル』（本物を包んで呼ばれた回数を記録する）
         expected: '`v1` の 2 回目はリビジョンのファイルが呼ばれず同じスキーマ。`main` の 2 回目は積んだ commit と書き換えたスキーマを返す'
+      - name: test_read_schema_ref_when_temporary
+        case: 異常
+        summary: 時間切れを参照先が無い違反にしない
+        condition: 時間切れにする呼び出しを、リポジトリの直下・リビジョンの解決・ファイルの内容の順に変える（パラメータ）。その後に差し替えを戻してもう一度読む
+        mock: gitの実行（指定した呼び出しのみ `timed_out=True` の `GitError` を送出する偽物）
+        expected: 1 回目は `SchemaRefError` ではなく `GitError` を送出し、2 回目はスキーマを返却する（失敗を保持しない）
 refs:
   - to: IF-12
     item: constraints[ほかの配信元のスキーマの参照]
@@ -179,3 +192,10 @@ constants:
     usecase: 起動
     summary: (参照先の配信元の ID, リポジトリの直下, 解いた commit, パス) → 読んだ `RefSchema` のモジュールの辞書。行の読み込みと組み立て直しをまたいで使い回す。commit の中身は変わらないので捨てない。読み書きはモジュールの `threading.Lock` の中で行い、ファイルの読み取りはロックの外で行う
     value: '{}'
+notes:
+  再利用と新規作成の判定: |-
+    `flowchart-reuse-choice` で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `RefSchema.schema_hash` | スキーマのハッシュ・hash・cached | 共通の hashing.py の [値の型を区別するハッシュ](id:MOD-100#functions[typed_hash])・[値のハッシュ](id:MOD-100#functions[value_hash])（6 桁に切り詰める） | ハッシュの計算は既存の `typed_hash` を使用する。求めた値を保持するプロパティのみを新規作成する。同じスキーマを指す行ごとに求め直さないため |

@@ -1,0 +1,26 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: changed
+    detail: 成果物の種類ごとにファイルを分けて要素を持つ種類で、要素を追加するファイルを指定して文書を作成する流れと、指定したファイルが配置先に当たらないときに断る流れを追加し、断る流れから要素を持つ種類の指定を断る記述を除く
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: changed
+    detail: 直コミットで、要素を追加するファイルを指定して要素を持つ種類の文書を作成し、コミットしてプッシュする流れを追加する
+    depends_on:
+      - docs/scenario/SC-7.yaml
+docs:
+  - page: docs/guide/文書のMCP.md
+    new: false
+    change: '`new_path` の引数の説明と `create` の注意・InvalidArgumentError の条件から、`records` を持つ行の `create` の `new_path` を断る記述を除き、要素を追加する管理用の YAML を選ぶ説明に書き換える'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-06T11:11:01.421229+00:00'
+scope_out:
+  - item: まだ無い管理用の YAML を `new_path` で指して新しく作る `create`
+    reason: 要望は既にある管理用の YAML への追加だけで、無いファイルを指す `new_path` は違反にすると完了条件で定めている
+    plan: none
+  - item: AI Monitor のレビュー観点を直コミットで追加するスキル
+    reason: 利用する側の作業で、shuhei1101/ai-monitor#3943 が作る
+    plan: none

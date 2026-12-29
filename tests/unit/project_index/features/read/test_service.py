@@ -1,25 +1,37 @@
 from __future__ import annotations
 
+import dataclasses
+import logging
+from datetime import datetime
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
 
+from project_index.features.documents.types import LoadProblem, LoadResult
 from project_index.features.read.paths import read_target
 from project_index.features.read.service import (
+    common_keys_of,
     get_decision,
     get_document,
     get_source_config,
     list_decisions,
     list_documents,
 )
-from project_index.features.sources.types import DocumentTable, ScriptEntry
+from project_index.features.sources.types import DirectCommitConfig, DocumentTable, ScriptEntry
 from project_index.shared.errors import DecisionNotFoundError, DocumentNotFoundError
+from project_index.shared.hashing import value_hash
+from tests.conftest import dig
+from tests.unit.project_index.conftest import notes_db_table
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from project_index.features.access.types import Target
+    from project_index.features.documents.types import Document
+
+REVISION_TIME = datetime.fromisoformat("2026-10-04T12:00:00+09:00")
 
 NOTES_TABLES = [
     DocumentTable(id="rules", paths=["docs/*.yaml"], schema_path="schemas/rule.schema.yaml"),
@@ -92,6 +104,16 @@ SCHEMA_FILES = {
     "files.yaml": "files:\n  - path: guide.md\n",
     "guide.md": "# Guide\n",
 }
+# 種類 design の行だけが表示名を持つ（files_guide の行は title を持たない）
+TITLED_TABLES = [
+    DocumentTable(
+        id="design",
+        paths=["design/*.yaml"],
+        schema_path="schemas/design.schema.yaml",
+        title="設計書",
+    ),
+    SCHEMA_TABLES[1],
+]
 
 
 def _target(env: SimpleNamespace) -> Target:
@@ -131,7 +153,7 @@ def test_get_source_config_when_no_decisions(
     # 実行
     response = get_source_config(_target(env), store=env.handlers.store)
     # 検証
-    assert response.decisions == {"folders": []}
+    assert response.decisions.model_dump() == {"folders": []}
 
 
 @pytest.mark.parametrize(
@@ -152,7 +174,37 @@ def test_get_source_config_when_diff(
     # 実行
     response = get_source_config(_target(env), store=env.handlers.store)
     # 検証
-    assert response.diff == expected
+    assert response.diff.model_dump() == expected
+
+
+@pytest.mark.parametrize(
+    ("direct_commit", "expected"),
+    [
+        pytest.param(
+            DirectCommitConfig(
+                branch="main",
+                kinds=["note", "spec", "memo"],
+                metadata_only_kinds=["spec", "memo"],
+            ),
+            ["spec", "memo"],
+            id="metadata_only",
+        ),
+        pytest.param(None, [], id="no_direct_commit"),
+    ],
+)
+def test_get_source_config_when_metadata_only_kinds(
+    make_view_env: Callable[..., SimpleNamespace],
+    direct_commit: DirectCommitConfig | None,
+    expected: list[str],
+) -> None:
+    """本文の直コミットを断る種類を記載の順に返却する（正常系）。"""
+    # 準備（端末の設定の sources[].direct_commit は持たない配信元）
+    env = make_view_env(direct_commit=direct_commit)
+    # 実行
+    response = get_source_config(_target(env), store=env.handlers.store)
+    # 検証
+    assert response.direct_commit.metadata_only_kinds == expected
+    assert response.model_dump(by_alias=True)["directCommit"] == {"metadataOnlyKinds": expected}
 
 
 def test_get_source_config_when_schemas(make_view_env: Callable[..., SimpleNamespace]) -> None:
@@ -180,7 +232,7 @@ def test_get_source_config_when_schemas(make_view_env: Callable[..., SimpleNames
     assert response.schemas is not None
     assert list(response.schemas) == ["design", "files_guide"]
     assert response.schemas["design"] == env.handlers.store.row_schema(target, "design")
-    assert response.schemas["design"]["properties"]["title"] == {"type": "string"}
+    assert dig(response.schemas, "design", "properties", "title") == {"type": "string"}
     assert response.schemas["files_guide"] == env.handlers.store.row_schema(target, "files_guide")
 
 
@@ -224,11 +276,150 @@ def test_list_documents_when_common_keys(make_view_env: Callable[..., SimpleName
     response = list_documents(target, store=env.handlers.store, common_keys=True)
     # 検証
     item = response.documents[0]
-    assert item.common_keys == metadata
     assert item.common_keys is not None
-    assert item.common_keys["related"] == [{"to": "D-2"}]
-    assert item.common_keys["alias_type"] == "term"
+    assert item.common_keys.model_dump(exclude_unset=True) == metadata
+    assert item.common_keys.related == [{"to": "D-2"}]
+    assert item.common_keys.alias_type == "term"
     assert item.value is None
+
+
+def test_list_documents_kind_title(make_view_env: Callable[..., SimpleNamespace]) -> None:
+    """種類の行の title を表示名に入れる（正常系）。"""
+    # 準備
+    env = make_view_env(SCHEMA_FILES, tables=TITLED_TABLES)
+    # 実行
+    response = list_documents(_target(env), store=env.handlers.store)
+    # 検証
+    assert [(item.kind, item.kind_title) for item in response.documents] == [
+        ("design", "設計書"),
+        ("files_guide", None),
+    ]
+
+
+ASSET_TABLES = [
+    DocumentTable(
+        id="assets",
+        paths=["assets/*.yaml"],
+        schema_path="schemas/rule.schema.yaml",
+        metadata={"status": "state"},
+        search_exclude={"field": "status", "op": "eq", "values": ["inactive"]},
+    ),
+    DocumentTable(id="design", paths=["docs/*.yaml"], schema_path="schemas/rule.schema.yaml"),
+]
+ASSET_FILES = {
+    "schemas/rule.schema.yaml": "type: object\n",
+    "assets/a1.yaml": "id: a1\nname: A1\nstate: active\n",
+    "assets/a2.yaml": "id: a2\nname: A2\nstate: inactive\n",
+    "docs/a.yaml": "id: a\nname: A\n",
+}
+
+
+def test_list_documents_when_search_excluded(
+    make_view_env: Callable[..., SimpleNamespace],
+) -> None:
+    """除く条件に該当する文書も並べて excluded を付ける（正常系）。"""
+    # 準備
+    env = make_view_env(ASSET_FILES, tables=ASSET_TABLES)
+    # 実行
+    response = list_documents(_target(env), store=env.handlers.store)
+    # 検証
+    assert [item.id for item in response.documents] == ["a1", "a2", "a"]
+    assert [item.excluded for item in response.documents] == [False, True, False]
+
+
+def test_list_documents_when_ref_and_search_excluded(
+    make_view_env: Callable[..., SimpleNamespace], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """リビジョンを指しても書き出さずに excluded を付ける（正常系）。"""
+    # 準備
+    env = make_view_env(ASSET_FILES, tables=ASSET_TABLES)
+    store = env.handlers.store
+    startup = _target(env)
+    loaded = store.load(startup)
+    target = dataclasses.replace(startup, ref="main")
+
+    def _load(*_args: object, **_kwargs: object) -> object:
+        return loaded
+
+    monkeypatch.setattr(store, "load", _load)
+
+    def _checkout(*_args: object, **_kwargs: object) -> object:
+        msg = "リビジョンを書き出した"
+        raise AssertionError(msg)
+
+    monkeypatch.setattr(store.snapshots, "checkout", _checkout)
+    # 実行
+    response = list_documents(target, store=store)
+    # 検証
+    assert [item.excluded for item in response.documents] == [False, True, False]
+
+
+MISMATCH_TABLES = [
+    DocumentTable(id="rules", paths=["docs/*.yaml"], schema_path="schemas/rule.schema.yaml"),
+]
+MISMATCH_FILES = {
+    "schemas/rule.schema.yaml": "type: object\n",
+    "docs/a.yaml": "id: a\nname: 2024\n",
+    "docs/b.yaml": "id: b\nname: B\n",
+}
+
+
+def test_list_documents_when_common_keys_mismatch(
+    make_view_env: Callable[..., SimpleNamespace], caplog: pytest.LogCaptureFixture
+) -> None:
+    """型に合わない共通のキーを持つ文書があっても一覧を返却する（異常系）。"""
+    # 準備
+    env = make_view_env(MISMATCH_FILES, tables=MISMATCH_TABLES)
+    caplog.set_level(logging.WARNING)
+    # 実行
+    response = list_documents(_target(env), store=env.handlers.store, common_keys=True)
+    # 検証
+    assert [item.id for item in response.documents] == ["a", "b"]
+    first = response.documents[0].common_keys
+    assert first is not None
+    assert first.model_dump(exclude_unset=True) == {"id": "a"}
+    second = response.documents[1].common_keys
+    assert second is not None
+    assert second.model_dump(exclude_unset=True) == {"id": "b", "name": "B"}
+    assert len(caplog.records) == 1
+    assert "docs/a.yaml" in caplog.records[0].getMessage()
+    assert "name" in caplog.records[0].getMessage()
+
+
+def test_common_keys_of(caplog: pytest.LogCaptureFixture) -> None:
+    """型に合う値をそのまま共通のキーにする（正常系）。"""
+    # 準備
+    metadata = {"id": "a", "name": "n", "tags": ["x", {"name": "y"}], "port": 8080}
+    caplog.set_level(logging.WARNING)
+    # 実行
+    result = common_keys_of(metadata, path="docs/a.yaml")
+    # 検証
+    assert result.model_dump(exclude_unset=True) == {
+        "id": "a",
+        "name": "n",
+        "tags": ["x", {"name": "y"}],
+        "port": 8080,
+    }
+    assert caplog.records == []
+
+
+def test_common_keys_of_when_mismatch(caplog: pytest.LogCaptureFixture) -> None:
+    """型に合わない値を除いて警告する（異常系）。"""
+    # 準備
+    metadata = {"id": "a", "name": 2024, "tags": "x", "port": "8080"}
+    caplog.set_level(logging.WARNING)
+    # 実行
+    result = common_keys_of(metadata, path="docs/a.yaml")
+    # 検証
+    assert result.model_dump(exclude_unset=True) == {"id": "a"}
+    messages = [record.getMessage() for record in caplog.records]
+    assert len(messages) == 3
+    assert all("docs/a.yaml" in message for message in messages)
+    assert ["name" in messages[0], "tags" in messages[1], "port" in messages[2]] == [
+        True,
+        True,
+        True,
+    ]
 
 
 def test_get_document(
@@ -251,9 +442,31 @@ def test_get_document(
     assert response.value == {"id": "a", "name": "A"}
     assert response.model_dump(by_alias=True)["schema"] == {"type": "object"}
     assert response.metadata is not None
-    assert response.metadata.common_keys == {"id": "a", "name": "A"}
+    assert response.metadata.common_keys is not None
+    assert response.metadata.common_keys.model_dump(exclude_unset=True) == {"id": "a", "name": "A"}
     assert response.markdown is None
     assert calls == []
+    assert response.content == "id: a\nname: A\n"
+
+
+def test_get_document_item_versions(make_view_env: Callable[..., SimpleNamespace]) -> None:
+    """最上位のキーごとのバージョンを返却する（正常系）。"""
+    # 準備
+    files = {
+        "schemas/rule.schema.yaml": "type: object\n",
+        "docs/a.yaml": "id: a\ntitle: タイトル\ndescription: 説明\n",
+    }
+    env = make_view_env(files, tables=NOTES_TABLES[:1], schemas={"rules": {"type": "object"}})
+    # 実行
+    response = get_document(
+        _target(env), "docs/a.yaml", store=env.handlers.store, converter=env.handlers.converter
+    )
+    # 検証
+    assert response.item_versions == {
+        "id": value_hash("a"),
+        "title": value_hash("タイトル"),
+        "description": value_hash("説明"),
+    }
 
 
 def test_get_document_when_body_path(make_view_env: Callable[..., SimpleNamespace]) -> None:
@@ -268,6 +481,26 @@ def test_get_document_when_body_path(make_view_env: Callable[..., SimpleNamespac
     assert response.value == {"path": "guide.md"}
     assert response.body == "# Guide\n"
     assert response.body_path == "notes/guide.md"
+    assert response.content is None
+
+
+def test_get_document_kind_title(make_view_env: Callable[..., SimpleNamespace]) -> None:
+    """配信中の設定の種類の行の title を表示名に入れる（正常系）。"""
+    # 準備
+    env = make_view_env(SCHEMA_FILES, tables=TITLED_TABLES)
+    target = _target(env)
+    # 実行
+    titled = get_document(
+        target, "design/d-1.yaml", store=env.handlers.store, converter=env.handlers.converter
+    )
+    untitled = get_document(
+        target, "guide.md", store=env.handlers.store, converter=env.handlers.converter
+    )
+    # 検証
+    assert titled.metadata is not None
+    assert titled.metadata.kind_title == "設計書"
+    assert untitled.metadata is not None
+    assert untitled.metadata.kind_title is None
 
 
 def test_get_document_when_doc_id(make_view_env: Callable[..., SimpleNamespace]) -> None:
@@ -286,6 +519,7 @@ def test_get_document_when_doc_id(make_view_env: Callable[..., SimpleNamespace])
     assert response.value == {"id": "term-2", "name": "beta"}
     assert response.metadata is not None
     assert response.metadata.id == "term-2"
+    assert response.content is None
 
 
 def test_get_document_when_converter(
@@ -321,6 +555,98 @@ def test_get_document_when_yaml_broken(make_view_env: Callable[..., SimpleNamesp
     assert error is not None
     assert error.file == "docs/a.yaml"
     assert error.line is not None
+    assert response.content == "a: [1\n"
+
+
+def test_get_document_when_not_utf8(make_view_env: Callable[..., SimpleNamespace]) -> None:
+    """UTF-8 で読めないファイルの取得（正常系）。"""
+    # 準備
+    env = make_view_env({"docs/a.yaml": ""})
+    (env.root / "docs" / "a.yaml").write_bytes(b"a: \xff\n")
+    # 実行
+    response = get_document(
+        _target(env), "docs/a.yaml", store=env.handlers.store, converter=env.handlers.converter
+    )
+    # 検証
+    error = response.conversion_error
+    assert response.value is None
+    assert error is not None
+    assert error.file == "docs/a.yaml"
+    assert response.content is None
+
+
+def test_get_document_when_ref_and_no_dates(
+    make_view_env: Callable[..., SimpleNamespace],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """日時を持たないリビジョンの文書を作業ツリーで stat しない（正常系）。"""
+    # 準備（作業ツリーに design/D-9.yaml は無い）
+    env = make_view_env(NOTES_FILES, tables=NOTES_TABLES, schemas={"rules": {"type": "object"}})
+    target = dataclasses.replace(_target(env), ref="feature")
+    document = make_document(id="D-9", path="design/D-9.yaml", data={"id": "D-9"}, updated=None)
+    store = env.handlers.store
+
+    def find_page(*_args: object, **_kwargs: object) -> Document:
+        return document
+
+    def row_schema(*_args: object) -> dict[str, object]:
+        return {"type": "object"}
+
+    def file_updated(*_args: object) -> datetime:
+        return REVISION_TIME
+
+    monkeypatch.setattr(store, "find_page", find_page)
+    monkeypatch.setattr(store, "row_schema", row_schema)
+    monkeypatch.setattr(store, "file_updated", file_updated)
+    # 実行
+    response = get_document(
+        target, "design/D-9.yaml", store=store, converter=env.handlers.converter
+    )
+    # 検証
+    assert response.updated_at == REVISION_TIME
+    assert response.value == {"id": "D-9"}
+
+
+def test_get_document_when_ref_and_yaml_broken(
+    make_view_env: Callable[..., SimpleNamespace],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """リビジョンにだけある読み込めない YAML（正常系）。"""
+    # 準備（作業ツリーに design/broken.yaml は無い）
+    env = make_view_env(NOTES_FILES, tables=NOTES_TABLES, schemas={"rules": {"type": "object"}})
+    target = dataclasses.replace(_target(env), ref="feature")
+    problem = LoadProblem(
+        path="design/broken.yaml", reason="unreadable", detail="broken", line=1, column=4
+    )
+    store = env.handlers.store
+
+    def find_page(*_args: object, **_kwargs: object) -> None:
+        return None
+
+    def load(*_args: object, **_kwargs: object) -> LoadResult:
+        return LoadResult(problems=[problem])
+
+    def file_updated(*_args: object) -> datetime:
+        return REVISION_TIME
+
+    def file_text(*_args: object) -> str:
+        return "id: [D-1\n"
+
+    monkeypatch.setattr(store, "find_page", find_page)
+    monkeypatch.setattr(store, "load", load)
+    monkeypatch.setattr(store, "file_updated", file_updated)
+    monkeypatch.setattr(store, "file_text", file_text)
+    # 実行
+    response = get_document(
+        target, "design/broken.yaml", store=store, converter=env.handlers.converter
+    )
+    # 検証
+    error = response.conversion_error
+    assert error is not None
+    assert (error.file, error.line, error.column) == ("design/broken.yaml", 1, 4)
+    assert response.updated_at == REVISION_TIME
+    assert response.content == "id: [D-1\n"
 
 
 def test_get_document_when_not_found(make_view_env: Callable[..., SimpleNamespace]) -> None:
@@ -410,3 +736,33 @@ def test_get_document_when_doc_id_not_found(
             store=env.handlers.store,
             converter=env.handlers.converter,
         )
+
+
+def test_get_document_when_sqlite_row(
+    make_view_env: Callable[..., SimpleNamespace], make_notes_db: Callable[..., Path]
+) -> None:
+    """SQLite の行の文書の schema を列の説明から作る（正常系）。"""
+    from project_index.features.sources.config_rows import columns_schema
+
+    # 準備
+    table = notes_db_table()
+    env = make_view_env(tables=[table])
+    make_notes_db(env.root)
+    # 実行
+    response = get_document(
+        _target(env),
+        "data/notes.db",
+        doc_id="n1",
+        store=env.handlers.store,
+        converter=env.handlers.converter,
+    )
+    # 検証
+    assert response.value == {
+        "id": "n1",
+        "title": "ゲーム実況 1",
+        "summary": "今日の目標 1",
+        "tags": ["game"],
+        "aliases": ["実況"],
+    }
+    assert response.model_dump(by_alias=True)["schema"] == columns_schema(table)
+    assert response.content is None

@@ -6,7 +6,8 @@ tags:
   - name: topic:lint
   - name: tool:uv
   - name: tool:ruff
-  - name: tool:pyright
+  - name: tool:basedpyright
+  - name: action:再起動
 categories:
   - name: 環境構築（クローン直後）
     commands: |-
@@ -61,11 +62,34 @@ categories:
       ```bash
       tmux kill-session -t project-index
       ```
+
+      3. 稼働中の索引のサーバーを再起動する前に、配信中の配信元の設定を検査し、配信中の配信元と除外した行の種類を記録する（再起動の後のコードを持つチェックアウトの直下で実行する）
+
+      ```bash
+      uv run python scripts/restart_check.py record {記録のファイル}
+      ```
+
+      再起動で配信が止まる配信元か、除外の行が増える配信元があれば、ID と理由を出し、記録せずに終了コード 1 で終わる。
+      この場合は再起動せず、配信元の設定を修正してから再実行する。理由が一時的な失敗の場合は、修正せずに再実行する。
+
+      4. 再起動した後に、配信しなくなった配信元と、増えた除外の行が無いことを確認する（合格しなければ上限まで待ち、理由を出して終了コード 1 で終わる）
+
+      ```bash
+      python3 scripts/restart_check.py verify {記録のファイル} --commit {再起動の後の commit}
+      ```
+
+      再起動する作業 PR の反映作業は、再起動の前（端末の設定か配信元の設定を書き換える場合は、書き換えの後）に 3、確認で 4 を実行する。
+      3 の代わりに `restart_check.py` の `baseline` を呼び出すと、設定が検査されない。
     effects: 端末の設定の `state_dir` に会話の記録・リビジョンの書き出し・ログを記録する
     verification:
       state: 済
-      date: '2026-11-12'
-      detail: 作業 PR の worktree で配信元 `ai-monitor` を持つ端末の設定とポート 8796 で起動し、`/sources` が `serving` を返却して `/mcp` の `search_docs` が応えること、停止でポートが閉じることを確認した
+      date: '2026-12-28'
+      detail: 作業 PR の worktree で配信元 `ai-monitor` を持つ端末の設定とポート 8796 で起動し、`/sources` が `serving` を返却して `/mcp` の `search_docs` が応えること、停止でポートが閉じることを確認した（2026-11-12）。3 と 4 は稼働中の索引のサーバー（ポート 8786）に対して実行し、4 が稼働中の commit で終了コード 0、異なる commit で終了コード 1 になることを確認した。再起動は実行していない（2026-12-23）。3 の設定の検査は、稼働中の端末の設定で終了コード 0、配信元 1 件に違反のある一時の端末の設定で終了コード 1 になり、ID と理由が出て記録のファイルが作られないことを確認した（2026-12-28）
+    refs:
+      - to: MOD-440-4
+        item: functions[main]
+        type: references
+        when: 再起動の確認のコマンドを変えるときに、引数と終了コードを確認する。
   - name: テスト
     refs:
       - to: TP-1
@@ -78,24 +102,23 @@ categories:
         type: references
         when: この分類のコマンドを実行・追加するときに、テストの層ごとの前提と実行方法を確認する。
   - name: ビルド・生成
-    prerequisites:
-      - AI Monitor のクローンがある（`uv` で AI Monitor の依存を入れてある）
     commands: |-
-      1. `docs/` のフォルダの目次の原本（`index.yaml`）か `docs/guide/files.yml` を変えたら、目次の `README.md` と Pages のナビゲーション（`docs/_theme/_data/nav.project.yml`）を AI Monitor の公開ドキュメントの書き出しで再作成し、原本と一緒に commit する
+      1. 配信元の設定のスキーマの原本（`src/project_index/schemas/project-index.schema.yaml`）を変えたら、配布する `schemas/project-index.schema.json` を再作成し、原本と一緒に commit する（コマンドは `refs` の『配布のスキーマの生成』）
 
-      ```bash
-      cd {AI Monitor のクローン} && PYTHONPATH=src uv run python -m ai_monitor.design_docs publish --root {project-index の作業ツリー}
-      ```
-
-      2. 配信元の設定のスキーマの原本（`src/project_index/schemas/project-index.schema.yaml`）を変えたら、配布する `schemas/project-index.schema.json` を再作成し、原本と一緒に commit する（コマンドは `refs` の『配布のスキーマの生成』）
+      2. 読み取り API・端末の設定の API・書き込みの API のルート・要求と応答のモデルを変えたら、`schemas/openapi.json` を再作成し、コードと一緒に commit する（コマンドは `refs` の『OpenAPI の生成』）
     refs:
-      - to: MOD-70
+      - to: MOD-356-13
         item: functions[source_schema_json]
         type: references
         when: 配布のスキーマを生成するコマンドを変えるときに、生成する関数の出力を確認する。
+      - to: MOD-272
+        item: functions[openapi_json]
+        type: references
+        when: OpenAPI を生成するコマンドを変えるときに、生成する関数の出力を確認する。
     verification:
-      state: 未確認
-      detail: 1 は、AI Monitor が配信元の設定を `dev-docs.yaml` の名前でだけ読み込み、`project-index.yaml` のこのリポジトリでは `No such file or directory` で止まるため確認していない（shuhei1101/ai-monitor#3441 で修正する）。2 の『配布のスキーマの生成』のコマンドは作業 PR の worktree で実行し、終了コード 0 で、出力が commit 済みの `schemas/project-index.schema.json` と一致した（2026-11-14）
+      state: 済
+      detail: 作業 PR の worktree で実行した。1 と 2 は、出力が commit 済みの `schemas/project-index.schema.json`・`schemas/openapi.json` と一致した
+      date: '2026-12-22'
   - name: 取り込み前の検査
     refs:
       - to: TP-1
@@ -119,10 +142,18 @@ categories:
       ```bash
       uv run project-index files --root {配信元のフォルダ} --paths {範囲の glob}
       ```
+
+      3. 400 行以上のモジュールを分けて行数が減ったら、行数の基準（`tests/unit/project_index/module_lines_baseline.json`）のその行を減った行数へ更新し（400 行未満になったら行を削除し）、修正と一緒に commit する
+
+      4. 型検査の既存の違反を修正したら、ベースライン（`.basedpyright/baseline.json`）を書き出して修正と一緒に commit する。ruff の既存の違反を修正したら、`pyproject.toml` の `per-file-ignores` からそのファイルの規則を削除する
+
+      ```bash
+      uv run basedpyright --writebaseline
+      ```
     verification:
       state: 済
-      date: '2026-11-12'
-      detail: 作業 PR の worktree で `migrate --plan --source dev-docs.yaml` が終了コード 0 で終わり、`files --root docs/guide --paths "*.md"` がファイル名を出すことを確認した
+      date: '2026-12-18'
+      detail: 作業 PR の worktree で `migrate --plan --source dev-docs.yaml` が終了コード 0 で終わり、`files --root docs/guide --paths "*.md"` がファイル名を出すことを確認した（2026-11-12）。3 は更新の後に `test_module_lines.py` が通ることを確認した（2026-12-08）。4 は作業 PR の worktree で実行し、ベースラインが書き出され、その後の `uv run basedpyright` が 0 errors で終わることを確認した（2026-12-18）
 id: CMD-1
 visibility: internal
 prerequisites:

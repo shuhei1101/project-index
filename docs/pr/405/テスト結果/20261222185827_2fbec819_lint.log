@@ -1,0 +1,33 @@
+$ uv run ruff check .
+All checks passed!
+$ uv run ruff format --check .
+1106 files already formatted
+$ uv run basedpyright --writebaseline --baselinefile {baseline のコピー}（続けて diff）
+updated undefined with 873 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+$ uv run complexipy src tests -q
+$ uv run lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 256 files, 1017 dependencies.
+--------------------------------------
+
+パッケージ全体の依存の向き KEPT
+features の中の依存の向き KEPT
+integrations の独立 KEPT
+
+Contracts: 3 kept, 0 broken.
+exit 0

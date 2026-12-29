@@ -8,7 +8,7 @@ from collections import deque
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from project_index.features.documents.store import DocumentStore, check_sync
+from project_index.features.documents.sync import check_sync
 from project_index.features.documents.types import SyncReport
 from project_index.features.read.nav import nav_warnings
 from project_index.shared.background import BackgroundGate
@@ -17,6 +17,7 @@ from project_index.shared.errors import Violation
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
+    from project_index.features.documents.store import DocumentStore
     from project_index.features.sources.types import ServedSource
 
 logger = logging.getLogger(__name__)

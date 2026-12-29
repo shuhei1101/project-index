@@ -1,0 +1,13 @@
+steps:
+  - op: move
+    path: script_timeout_sec
+    to: timeouts.script_sec
+    description: script_timeout_sec を timeouts.script_sec へ移す
+  - op: move
+    path: write_deadline_sec
+    to: timeouts.docs_mcp_write_deadline_sec
+    description: write_deadline_sec を timeouts.docs_mcp_write_deadline_sec へ移す
+  - op: move
+    path: worktree_load_wait_sec
+    to: timeouts.source_load_sec
+    description: worktree_load_wait_sec を timeouts.source_load_sec へ移す

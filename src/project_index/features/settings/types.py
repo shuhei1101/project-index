@@ -2,15 +2,53 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import ClassVar, Literal
+from typing import Annotated, ClassVar, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from project_index.features.sources.types import SourceStatus, StorageType
 from project_index.shared.api_model import ApiModel
 from project_index.shared.errors import ProjectIndexError, Violation
+from project_index.shared.settings import LogLevel
+from project_index.shared.timeouts import Timeouts
+
+type SourceStatusKind = Literal["serving", "not_served", "disabled", "loading"]
+
+# 配信元の読み書きの方法（`git` は default_ref から参照、`disk` は登録したフォルダのファイルを参照する）
+type StorageType = Literal["git", "disk"]
+
+# 端末の設定の 1 行が指す配信元の ID を返す（決定できなければ `None`）
+type SourceIdOf = Callable[[SourceEntry], str | None]
+
+
+@dataclass(frozen=True)
+class SourceStatus:
+    """端末の設定の 1 行が配信中か、外したならその理由。"""
+
+    id: str
+    index: int
+    status: SourceStatusKind
+    errors: list[Violation] = field(default_factory=list[Violation])
+    config_version: tuple[str, str] | None = None
+    config: tuple[str, ...] = ()
+    # `serving` のとき、行に閉じる違反で除外した行
+    excluded_rows: tuple[ExcludedRow, ...] = ()
+    # 自動の再試行の対象になっているときの、最後の一時的な失敗の理由（`{キーのパス}: {理由}`）
+    retry_reason: str | None = None
+
+
+@dataclass(frozen=True)
+class ExcludedRow:
+    """行に閉じる違反で配信から除外した `documents[]` の 1 行。"""
+
+    # `documents[]` の行の番号（0 始まり。除外する前の番号）
+    index: int
+    # 行の `id`
+    kind: str
+    # 違反ごとに `{キーのパス}: {理由}`
+    errors: tuple[str, ...]
 
 
 class SourceScope(BaseModel):
@@ -30,6 +68,33 @@ class SourceStorage(BaseModel):
     type: StorageType
 
 
+class OnConflictScript(BaseModel):
+    """端末の設定の `sources[].direct_commit.on_conflict`。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # コマンドと引数の並び。シェルを経由せずに実行する
+    command: list[Annotated[str, Field(min_length=1)]] = Field(min_length=1)
+
+
+class SourceDirectCommit(BaseModel):
+    """端末の設定の `sources[].direct_commit`。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # 直コミットを許可した全ての種類の呼べる作業場所の glob。既定はどの作業場所からも呼べない
+    scope: list[str] = Field(default_factory=list[str])
+    # 種類の ID → glob。記載した種類は `scope` の代わりに使用する
+    kinds: dict[str, list[str]] = Field(default_factory=dict[str, list[str]])
+    # 作業場所を持たない書き込みの API から直コミットできる種類の ID。既定はどの種類もできない
+    write_api_kinds: list[str] = Field(default_factory=list[str])
+    # 作業場所を持たない書き込みの API から配信元の設定を直コミットできるか。既定はできない
+    write_api_config: bool = False
+    # 書き込みの API が衝突して修正をブランチに残した後に実行するスクリプト。
+    # 端末の設定のファイルからだけ読み、端末の設定の API は受け取ったら断り、取得の応答は持たない
+    on_conflict: OnConflictScript | None = None
+
+
 class SourceEntry(BaseModel):
     """端末の設定の `sources[]` の 1 行。"""
 
@@ -42,6 +107,8 @@ class SourceEntry(BaseModel):
     outside_read: bool = True
     # 省くと、配信元のフォルダが Git の作業ツリーの中なら git、外なら disk として扱う
     storage: SourceStorage | None = None
+    # 配信元の設定の `direct_commit` が無い配信元では使用しない
+    direct_commit: SourceDirectCommit = SourceDirectCommit()
 
     @field_validator("config", mode="before")
     @classmethod
@@ -60,6 +127,8 @@ class SourcePatch(BaseModel):
     scope: SourceScope | None = None
     outside_read: bool | None = None
     storage: SourceStorage | None = None
+    # scope・kinds を、SourceDirectCommit の model_fields_set で別々に重ねる
+    direct_commit: SourceDirectCommit | None = None
 
     @field_validator("config", mode="before")
     @classmethod
@@ -78,17 +147,28 @@ class TerminalConfig(BaseModel):
     clone: Path
     state_dir: Path
     log_dir: Path
+    # 待ち受けのポートの決定値（PROJECT_INDEX_PORT → port → 8786）
+    listen_port: int
+    # 出力するログのレベルの下限（PROJECT_INDEX_LOG_LEVEL → log_level → INFO）
+    log_level: LogLevel
     port: int = 8786
     bind: str = "127.0.0.1"
     sources: list[SourceEntry] = Field(default_factory=list[SourceEntry])
     seen_retention_days: int = 7
-    script_timeout_sec: int = 30
-    # 書き込み・削除で、要求を受けてからファイルを書き換え始めてよい上限（秒）
-    write_deadline_sec: int = 32
-    # 初めて指されたワークツリーの読み込みを待つ上限（秒）
-    worktree_load_wait_sec: int = 22
+    # リビジョンの書き出し全体の容量の上限（GB。1 GB = 1024^3 バイト）
+    snapshot_max_gb: float = 10
+    # 最後に使用してからこの日数を過ぎたリビジョンの書き出しを削除する
+    snapshot_retention_days: int = 7
+    # repo ごとに残すリビジョンの書き出しの数
+    snapshot_keep: int = 20
+    # 文書のキャッシュ全体が使用するメモリの上限（GB。1 GB = 1024^3 バイト）
+    cache_max_gb: float = 2
+    # 解析結果の保存先の容量の上限（GB。1 GB = 1024^3 バイト）
+    parse_store_max_gb: float = 5
+    # 処理と応答を待つ上限
+    timeouts: Timeouts = Field(default_factory=Timeouts)
     # `update` が mdmark の CLI を入れ直す参照（ブランチ・タグ・commit の SHA）
-    mdmark_ref: str = "develop"
+    mdmark_ref: str = "v0.17.2"
     # スキーマの properties に無い最上位のキー（ファイルの順）。値は持たない
     unknown_keys: list[str] = Field(default_factory=list[str])
 
@@ -234,6 +314,33 @@ class SettingsSourceAddResponse(ApiModel):
     warnings: list[SettingsWarning] = Field(default_factory=list[SettingsWarning])
 
 
+class SettingsSourceDirectCommit(ApiModel):
+    """端末の設定の取得の `sources[].directCommit`（衝突したときのスクリプトを除く）。"""
+
+    scope: list[str]
+    kinds: dict[str, list[str]]
+    write_api_kinds: list[str]
+    write_api_config: bool
+
+    @classmethod
+    def from_domain(cls, direct_commit: SourceDirectCommit) -> Self | None:
+        """端末の設定の行の `direct_commit` から応答の構造を作る。"""
+        # 何も記載していない行（全て空で配信元の設定も直コミットできない）は応答に出さない
+        if not (
+            direct_commit.scope
+            or direct_commit.kinds
+            or direct_commit.write_api_kinds
+            or direct_commit.write_api_config
+        ):
+            return None
+        return cls(
+            scope=list(direct_commit.scope),
+            kinds={kind: list(globs) for kind, globs in direct_commit.kinds.items()},
+            write_api_kinds=list(direct_commit.write_api_kinds),
+            write_api_config=direct_commit.write_api_config,
+        )
+
+
 class SettingsSourceRow(ApiModel):
     """端末の設定の取得の `sources[]` の 1 行（行の値に配信元の状態を重ねたもの）。"""
 
@@ -247,6 +354,10 @@ class SettingsSourceRow(ApiModel):
     outside_read: bool
     # 書いていない行は JSON にキーを出さない
     storage: SourceStorage | None = Field(default=None, exclude_if=lambda value: value is None)
+    # 何も記載していない行は None にし、JSON にキーを出さない
+    direct_commit: SettingsSourceDirectCommit | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class SettingsSourcesView(ApiModel):

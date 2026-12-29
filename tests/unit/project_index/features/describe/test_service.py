@@ -3,13 +3,14 @@ from __future__ import annotations
 import dataclasses
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
 from project_index.features.describe.service import describe
 from project_index.features.describe.source_checks import SourceChecks
 from project_index.features.describe.types import (
+    CollectedWarnings,
     DescribeRequest,
     KindSchemaResult,
     OutsideSource,
@@ -19,15 +20,24 @@ from project_index.features.describe.types import (
 from project_index.features.documents.store import DocumentStore
 from project_index.features.history.snapshot import SnapshotStore
 from project_index.features.settings.types import SourceEntry, TerminalConfig
-from project_index.features.sources.types import DocumentTable, ServedSource, SourceConfig
-from project_index.main import Handlers, build_handlers
+from project_index.features.sources.types import (
+    DirectCommitConfig,
+    DocumentTable,
+    ServedSource,
+    SourceConfig,
+)
+from project_index.main import build_handlers
 from project_index.shared.errors import UnknownKindError, ValidationFailedError
+from project_index.shared.narrowing import as_yaml_object
+from project_index.shared.settings import load_settings
+from tests.conftest import dig
 
 if TYPE_CHECKING:
     import threading
     from collections.abc import Callable, Sequence
 
     from project_index.features.sources.registry import SourceRegistry
+    from project_index.server.deps import Handlers
 
 SCHEMA_TEXT = "description: 規約の文書\ntype: object\n"
 # 偽の配信元では警告を求めないので、端末の設定はどの値でもよい
@@ -37,6 +47,8 @@ TERMINAL = TerminalConfig(
     clone=Path("/w/clone"),
     state_dir=Path("/w/state"),
     log_dir=Path("/w/state/logs"),
+    listen_port=8786,
+    log_level="INFO",
 )
 
 
@@ -44,7 +56,13 @@ TERMINAL = TerminalConfig(
 def no_warnings(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
     """偽の配信元で警告を求めないよう、本物の配信元を使うテスト以外では警告の収集を空にする。"""
     # 本物の配信元を使用するテスト以外か（keywords はテスト関数の名前を持つ）
-    if "test_describe_when_warned" not in request.keywords:
+    real = {
+        "test_describe_when_warned",
+        "test_describe_when_sqlite_kind",
+        "test_describe_when_warnings_full",
+        "test_describe_when_warnings_omitted",
+    }
+    if not real & set(request.keywords):
         monkeypatch.setattr(
             "project_index.features.describe.service.collect_warnings", _no_warnings
         )
@@ -82,11 +100,11 @@ def folder_source(
 
 
 def _describe(
-    source_registry: SourceRegistry, store: DocumentStore, cwd: Path, **request: Any
+    source_registry: SourceRegistry, store: DocumentStore, cwd: Path, **request: object
 ) -> SourceListResult | SourceGuideResult | KindSchemaResult:
     """作業場所 `cwd` から `describe` を呼ぶ。"""
     return describe(
-        DescribeRequest(cwd=str(cwd), **request),
+        DescribeRequest.model_validate({"cwd": str(cwd), **request}),
         registry=source_registry,
         store=store,
         terminal=TERMINAL,
@@ -120,6 +138,8 @@ def test_describe(
     ]
     assert result.outside_sources is None
     assert result.warnings == []
+    assert result.warnings_note is None
+    assert result.warnings_omitted_sources is None
 
 
 def test_describe_when_source_when_listed(
@@ -132,8 +152,8 @@ def test_describe_when_source_when_listed(
     # 準備
     sample = dataclasses.replace(
         folder_source,
-        config=dataclasses.replace(
-            folder_source.config, when=["規約を確かめるとき", "設計書を書く前"]
+        config=folder_source.config.model_copy(
+            update={"when": ["規約を確かめるとき", "設計書を書く前"]}
         ),
     )
     notes = make_served_source(
@@ -197,11 +217,11 @@ def test_describe_when_warned(
     make_terminal_config: Callable[..., TerminalConfig],
     make_entry: Callable[..., SourceEntry],
 ) -> None:
-    """使える配信元の警告を添える（正常系）。"""
+    """既定の `summary` で作業中の配信元の警告を 1 行にまとめて添える（正常系）。"""
     # 準備
     config = make_source_dir("sample", unindexed=1)
     terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.reload_sources(terminal)
     _wait_checked(handlers)
     # 実行
@@ -214,8 +234,11 @@ def test_describe_when_warned(
     )
     # 検証
     assert isinstance(result, SourceListResult)
-    assert len(result.warnings) == 1
-    assert result.warnings[0].startswith("sample: 管理用の YAML に無いファイルが 1 件あります")
+    assert result.warnings == ["sample: 管理用の YAML に無いファイル 1"]
+    assert result.warnings_note == (
+        "1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます"
+    )
+    assert result.warnings_omitted_sources is None
 
 
 def test_describe_when_outside_list(
@@ -279,6 +302,44 @@ def test_describe_when_source(
     assert isinstance(result, SourceGuideResult)
     assert result.instructions == "着手前に規約を引く"
     assert [(kind.id, kind.description) for kind in result.kinds] == [("rules", "規約の文書")]
+
+
+def test_describe_when_metadata_only_kinds(
+    tmp_path: Path,
+    store: DocumentStore,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_registry: Callable[..., SourceRegistry],
+) -> None:
+    """本文の直コミットを断る種類を返す（正常系）。"""
+    # 準備
+    root = tmp_path / "sample"
+    write_files(root, {"schemas/rule.schema.yaml": SCHEMA_TEXT})
+    tables = [
+        DocumentTable(id=kind, paths=[f"{kind}/*.yaml"], schema_path="schemas/rule.schema.yaml")
+        for kind in ("note", "files")
+    ]
+    config = make_source_config(
+        documents=tables,
+        direct_commit=DirectCommitConfig(
+            branch="develop", kinds=["note", "files"], metadata_only_kinds=["files"]
+        ),
+    )
+    source = make_served_source(
+        id="sample",
+        root=root,
+        config=config,
+        schemas={"note": {"type": "object"}, "files": {"type": "object"}},
+        direct_commit_scope=[str(root)],
+    )
+    # 実行
+    result = _describe(make_registry(source), store, root, source="sample")
+    # 検証
+    assert isinstance(result, SourceGuideResult)
+    assert result.direct_commit is not None
+    assert result.direct_commit.kinds == ["note", "files"]
+    assert result.direct_commit.metadata_only_kinds == ["files"]
 
 
 def test_describe_when_kind(
@@ -394,9 +455,9 @@ def test_describe_when_refs_and_worktrees(
     assert result.worktrees[0].branch == "feat/x"
 
 
-def _no_warnings(*args: Any, **kwargs: Any) -> list[str]:
+def _no_warnings(*args: object, **kwargs: object) -> CollectedWarnings:
     """警告を集めない偽物。"""
-    return []
+    return CollectedWarnings()
 
 
 def _wait_checked(handlers: Handlers) -> None:
@@ -405,3 +466,255 @@ def _wait_checked(handlers: Handlers) -> None:
     while handlers.checks.checking or handlers.snapshots.exporting:
         assert time.monotonic() < deadline, "待ち時間の上限を超えた"
         time.sleep(0.05)
+
+
+def test_describe_when_sqlite_kind(
+    make_sqlite_source_dir: Callable[..., Path],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+) -> None:
+    """SQLite の行の種類はスキーマの代わりに列の説明を返し、開けない行と上限の超過を警告する（正常系）。"""
+    # 準備
+    config = make_sqlite_source_dir()
+    terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
+    handlers = build_handlers(terminal, load_settings())
+    handlers.reload_sources(terminal)
+    _wait_checked(handlers)
+    cwd = str(config.parent)
+    # 実行
+    kind = describe(
+        DescribeRequest(cwd=cwd, source="sample", kind="notes_db"),
+        registry=handlers.registry,
+        store=handlers.store,
+        terminal=handlers.terminal,
+        checks=handlers.checks,
+    )
+    listed = describe(
+        DescribeRequest(cwd=cwd, warnings="full"),
+        registry=handlers.registry,
+        store=handlers.store,
+        terminal=handlers.terminal,
+        checks=handlers.checks,
+    )
+    guide = describe(
+        DescribeRequest(cwd=cwd, source="sample"),
+        registry=handlers.registry,
+        store=handlers.store,
+        terminal=handlers.terminal,
+        checks=handlers.checks,
+    )
+    # 検証
+    assert isinstance(guide, SourceGuideResult)
+    assert [(k.id, k.sqlite) for k in guide.kinds] == [
+        ("rules", False),
+        ("notes_db", True),
+        ("missing_db", True),
+    ]
+    assert isinstance(kind, KindSchemaResult)
+    assert kind.columns is not None
+    assert [(c.name, c.type) for c in kind.columns] == [
+        ("id", "text"),
+        ("title", "text"),
+        ("summary", "text"),
+        ("tags", "json"),
+        ("aliases", "json"),
+    ]
+    assert kind.schema_text == ""
+    assert list(as_yaml_object(dig(kind.schema, "properties"))) == [
+        "id",
+        "title",
+        "summary",
+        "tags",
+        "aliases",
+    ]
+    assert isinstance(listed, SourceListResult)
+    assert len(listed.warnings) == 2
+    assert listed.warnings[0].startswith("sample: notes_db: ")
+    assert "1" in listed.warnings[0]
+    assert listed.warnings[1].startswith("sample: missing_db: ")
+    assert "data/missing.db" in listed.warnings[1]
+
+
+MISSING_FILES_CONFIG = (
+    "name: notes\n"
+    "documents:\n"
+    "  - id: src\n"
+    "    paths: [src/files.yaml]\n"
+    "    schema: schemas/files.schema.yaml\n"
+    "    records: files\n"
+    "    body_file: path\n"
+)
+
+
+def _notes_with_missing_file(
+    root: Path, write_files: Callable[[Path, dict[str, str]], None]
+) -> Path:
+    """ファイルが無い行を 1 件持つ配信元 notes を作り、`project-index.yaml` のパスを返す。"""
+    write_files(
+        root,
+        {
+            "project-index.yaml": MISSING_FILES_CONFIG,
+            "schemas/files.schema.yaml": "title: file\ntype: object\n",
+            "src/files.yaml": "files:\n  - path: x.py\n",
+        },
+    )
+    return root / "project-index.yaml"
+
+
+def test_describe_when_warnings_full(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_source_dir: Callable[..., Path],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+) -> None:
+    """`warnings: full` で使える配信元の全ての警告を 1 件 1 行で添える（正常系）。"""
+    # 準備
+    config = make_source_dir("sample", unindexed=1)
+    notes = _notes_with_missing_file(tmp_path / "notes", write_files)
+    terminal = make_terminal_config(
+        sources=[
+            make_entry(str(config), source_id="sample"),
+            make_entry(str(notes), source_id="notes", scope={"read": [str(config.parent)]}),
+        ]
+    )
+    handlers = build_handlers(terminal, load_settings())
+    handlers.reload_sources(terminal)
+    _wait_checked(handlers)
+    # 実行
+    result = describe(
+        DescribeRequest(cwd=str(config.parent), warnings="full"),
+        registry=handlers.registry,
+        store=handlers.store,
+        terminal=handlers.terminal,
+        checks=handlers.checks,
+    )
+    # 検証
+    assert isinstance(result, SourceListResult)
+    assert len(result.warnings) == 2
+    assert result.warnings[0].startswith("sample: 管理用の YAML に無いファイルが 1 件あります")
+    assert result.warnings[1].startswith("notes: ファイルが無い行が 1 件あります")
+    assert result.warnings_note is None
+    assert result.warnings_omitted_sources is None
+
+
+def test_describe_when_warnings_omitted(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_source_dir: Callable[..., Path],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+) -> None:
+    """既定の `summary` で作業中でない配信元の警告を省き、省いた数を返す（正常系）。"""
+    # 準備
+    config = make_source_dir("sample")
+    notes = _notes_with_missing_file(tmp_path / "notes", write_files)
+    terminal = make_terminal_config(
+        sources=[
+            make_entry(str(config), source_id="sample"),
+            make_entry(str(notes), source_id="notes", scope={"read": [str(config.parent)]}),
+        ]
+    )
+    handlers = build_handlers(terminal, load_settings())
+    handlers.reload_sources(terminal)
+    _wait_checked(handlers)
+    # 実行
+    result = describe(
+        DescribeRequest(cwd=str(config.parent)),
+        registry=handlers.registry,
+        store=handlers.store,
+        terminal=handlers.terminal,
+        checks=handlers.checks,
+    )
+    # 検証
+    assert isinstance(result, SourceListResult)
+    assert result.warnings == []
+    assert result.warnings_note is not None
+    assert result.warnings_note.startswith("ほかの配信元 1 件の注意を省きました。")
+    assert result.warnings_omitted_sources == 1
+
+
+JSON_COLUMNS_CONFIG = """\
+name: sample
+documents:
+  - id: notes_db
+    sqlite:
+      file: data/notes.db
+      table: notes
+      columns:
+        - {name: id, description: ID}
+        - {name: title, description: タイトル}
+        - name: stats
+          type: json
+          description: 統計
+          json:
+            schema:
+              type: object
+              properties:
+                count: {type: integer}
+                projects: {type: array, items: {type: string}}
+        - name: actions
+          type: json
+          description: 操作
+          json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  issue:
+                    type: object
+                    properties:
+                      number: {type: integer}
+        - {name: labels, type: json, description: ラベル}
+"""
+
+
+def test_describe_when_json_column_schema(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_terminal_config: Callable[..., TerminalConfig],
+    make_entry: Callable[..., SourceEntry],
+) -> None:
+    """構造を宣言した JSON 列の宣言と列内のキーを返す（正常系）。"""
+    from project_index.features.describe.types import JsonField
+
+    # 準備
+    root = tmp_path / "sample"
+    write_files(root, {"project-index.yaml": JSON_COLUMNS_CONFIG})
+    config = root / "project-index.yaml"
+    terminal = make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
+    handlers = build_handlers(terminal, load_settings())
+    handlers.reload_sources(terminal)
+    _wait_checked(handlers)
+    # 実行
+    result = describe(
+        DescribeRequest(cwd=str(root), source="sample", kind="notes_db"),
+        registry=handlers.registry,
+        store=handlers.store,
+        terminal=handlers.terminal,
+        checks=handlers.checks,
+    )
+    # 検証
+    assert isinstance(result, KindSchemaResult)
+    assert result.columns is not None
+    guides = {column.name: column.json for column in result.columns}
+    assert guides["stats"] is not None
+    assert guides["stats"].schema == {
+        "type": "object",
+        "properties": {
+            "count": {"type": "integer"},
+            "projects": {"type": "array", "items": {"type": "string"}},
+        },
+    }
+    assert guides["stats"].fields == [
+        JsonField(name="stats.count", type="number"),
+        JsonField(name="stats.projects", type="array"),
+    ]
+    assert guides["actions"] is not None
+    assert guides["actions"].fields == [
+        JsonField(name="actions[].issue", type="object"),
+        JsonField(name="actions[].issue.number", type="number"),
+    ]
+    assert guides["labels"] is None
+    assert guides["title"] is None

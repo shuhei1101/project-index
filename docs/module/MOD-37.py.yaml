@@ -1,11 +1,12 @@
 id: MOD-37
-title: 索引のサーバー / 設定の移し替え / service.py
+title: service.py
 lead: '`project-index migrate` の対象と適用する手順を決め、バックアップを取ってから 1 回だけ書き込む処理を受け持ち、設定の移し替えの service.py を修正するときに参照する。'
 tags:
   - name: topic:設定
     main: true
   - name: topic:バージョン
   - name: action:移行
+  - name: scope:設定の移し替え
 test_files:
   - tests/unit/project_index/features/migrate/test_service.py
 functions:
@@ -26,19 +27,19 @@ functions:
         required: true
         passing: positional
         description: '`--source` の値'
-      - name: env
-        title: 環境変数
-        type: Mapping[str, str]
+      - name: settings
+        title: 設定
+        type: Settings
         required: true
         passing: keyword
-        description: '`PROJECT_INDEX_CONFIG` を引く'
+        description: 起点で作った [設定](id:MOD-347-2#data_models[Settings])。端末の設定の場所を引く
     returns:
       type: MigrationTarget
       description: 移し替えの対象
     process: |-
       1. `source` に応じて分ける
          - ある場合、`kind` を `project-index`、`file` を `source` を正規化したパス、`current` を `SOURCE_CONFIG_VERSION` にする
-         - 無い場合、`kind` を `settings`、`file` を `config_path(env)`、`current` を `SETTINGS_VERSION` にする
+         - 無い場合、`kind` を `settings`、`file` を `settings.config_file`、`current` を `SETTINGS_VERSION` にする
     unit_tests:
       - name: test_resolve_target
         case: 正常
@@ -168,7 +169,7 @@ functions:
          - 違う場合、`MigrationFailedError` を送出する
       3. 手順を順に当てる（手順の適用）
       4. `version` を `target.current` にする
-      5. 新しいスキーマで検証する（`settings` は `validate_terminal_config`、`project-index` は `validate_source_config`）
+      5. 新しいスキーマで検証する（`settings` は `validate_terminal_config`、`project-index` は `exclusion_check` を検索 / exclusion.py の `search_exclude_violations` にした `validate_source_config`）
          - 違反がある場合、`MigrationFailedError` を送出する（ファイルには書かない）。`project-index` は末尾に `手順で移せない設定です。/project-index:setup で移し替えてください` の行を置く
       6. ファイルを再読み込みしてハッシュを比べる
          - 変わっている場合、`MigrationFailedError` を送出する

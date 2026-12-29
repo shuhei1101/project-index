@@ -12,6 +12,15 @@ files:
   tags:
   - topic:テスト補助
   - tool:pytest
+- path: integration/plugin/test_post_tool_use.py
+  name: ツール実行後のフックの結合テスト
+  description: '`hooks/post_tool_use.py` の結合テストを受け持ち、ツール実行後のフックの振る舞いのテストを修正するときに参照する。'
+  tags:
+  - topic:結合テスト
+  - tool:pytest
+  related:
+  - to: IF-36
+    type: tests
 - path: integration/plugin/test_pre_tool_use.py
   name: ツール実行前のフックの結合テスト
   description: '`hooks/pre_tool_use.py` の結合テストを受け持ち、ツール実行前のフックの振る舞いのテストを修正するときに参照する。'
@@ -72,6 +81,15 @@ files:
   related:
   - to: IF-106-3
     type: tests
+- path: integration/server/test_commit_documents.py
+  name: 画面のサーバーからの直コミットの書き込みの結合テスト
+  description: 書き込みの API（`POST /sources/{source}/commits`）の結合テストを受け持ち、画面のサーバーからの直コミットの書き込みの振る舞いのテストを修正するときに参照する。
+  tags:
+  - topic:結合テスト
+  - tool:pytest
+  related:
+  - to: IF-38
+    type: tests
 - path: integration/server/test_delete_docs.py
   name: 文書の削除の結合テスト
   description: '`delete_docs` の結合テストを受け持ち、文書の削除の振る舞いのテストを修正するときに参照する。'
@@ -126,6 +144,16 @@ files:
   related:
   - to: IF-25
     type: tests
+- path: integration/server/test_get_file.py
+  name: ファイルの中身の取得の結合テスト
+  description: '`get_file` の結合テストを受け持ち、ファイルの中身の取得の振る舞いのテストを修正するときに参照する。'
+  tags:
+  - topic:結合テスト
+  - topic:ファイル
+  - tool:pytest
+  related:
+  - to: IF-385-1
+    type: tests
 - path: integration/server/test_get_settings_sources.py
   name: 端末の設定の取得の結合テスト
   description: '`GET /settings/sources` が端末の設定の行に配信元の状態を重ね、再読み込みしていない行・読み書きの方法・作業範囲の外の行・知らないキーを返却することを確認する結合テストを受け持ち、端末の設定の取得の応答を変えるときに参照する。'
@@ -143,6 +171,15 @@ files:
   - tool:pytest
   related:
   - to: IF-23
+    type: tests
+- path: integration/server/test_get_source_config_file.py
+  name: 配信元の設定の原本の取得の結合テスト
+  description: '`get_source_config_file` の結合テストを受け持ち、配信元の設定の原本の取得の振る舞いのテストを修正するときに参照する。'
+  tags:
+  - topic:結合テスト
+  - tool:pytest
+  related:
+  - to: IF-39
     type: tests
 - path: integration/server/test_get_status.py
   name: 状態の取得の結合テスト
@@ -242,6 +279,15 @@ files:
   - tool:pytest
   related:
   - to: IF-33
+    type: tests
+- path: integration/server/test_post_write.py
+  name: 書き込みの後の通知の判定の結合テスト
+  description: '`post_post_write` の結合テストを受け持ち、書き込みの後の通知の判定の振る舞いのテストを修正するときに参照する。'
+  tags:
+  - topic:結合テスト
+  - tool:pytest
+  related:
+  - to: IF-35
     type: tests
 - path: integration/server/test_prompt_doc.py
   name: プロンプトの文書の変換の結合テスト
@@ -375,6 +421,16 @@ files:
   tags:
   - topic:テスト補助
   - tool:pytest
+- path: unit/plugins/project_index/hooks/test_post_tool_use.py
+  name: PostToolUse のフックの単体テスト
+  description: ツール実行後のフックの post_tool_use.py の単体テストを受け持ち、ツール実行後のフックの post_tool_use.py のテストを修正するときに参照する。
+  tags:
+  - topic:フック
+  - topic:通知
+  - tool:pytest
+  related:
+  - to: plugins/project-index/hooks/post_tool_use.py
+    type: tests
 - path: unit/plugins/project_index/hooks/test_pre_tool_use.py
   name: PreToolUse のフックの単体テスト
   description: ツール実行前のフックの pre_tool_use.py の単体テストを受け持ち、ツール実行前のフックの pre_tool_use.py のテストを修正するときに参照する。
@@ -392,6 +448,16 @@ files:
   - tool:pytest
   related:
   - to: plugins/project-index/hooks/session_start.py
+    type: tests
+- path: unit/plugins/project_index/hooks/test_terminal_settings.py
+  name: フックの端末の設定の場所とポートの規則の単体テスト
+  description: フックの端末の設定の terminal_settings.py の単体テストを受け持ち、フックの端末の設定の terminal_settings.py のテストを修正するときに参照する。
+  tags:
+  - topic:フック
+  - topic:端末の設定
+  - tool:pytest
+  related:
+  - to: plugins/project-index/hooks/terminal_settings.py
     type: tests
 - path: unit/project_index/conftest.py
   name: 索引のサーバーの単体テストの共通の準備
@@ -417,6 +483,39 @@ files:
   related:
   - to: src/project_index/features/access/types.py
     type: tests
+- path: unit/project_index/features/access/test_workplace.py
+  name: 作業場所からの使用できる配信元と権限の単体テスト
+  description: 権限と作業場所の workplace.py の単体テストを受け持ち、権限と作業場所の workplace.py のテストを修正するときに参照する。
+  tags:
+  - topic:権限と作業場所
+  - tool:pytest
+  related:
+  - to: src/project_index/features/access/workplace.py
+    type: tests
+- path: unit/project_index/features/admin/conftest.py
+  name: 管理の単体テストの共通の準備
+  description: 部品を本物で配線した配線済みの関数を作る関数と共通のスキーマを受け持ち、管理の単体テストの準備を修正するときに参照する。
+  tags:
+  - topic:テスト補助
+  - tool:pytest
+- path: unit/project_index/features/admin/test_candidate.py
+  name: 配信元の設定のファイルの検索と、端末の設定によらない配信元の組み立ての単体テスト
+  description: 管理の candidate.py の単体テストを受け持ち、管理の candidate.py のテストを修正するときに参照する。
+  tags:
+  - topic:管理
+  - tool:pytest
+  related:
+  - to: src/project_index/features/admin/candidate.py
+    type: tests
+- path: unit/project_index/features/admin/test_check_project.py
+  name: 管理の MCP の `check_project` の中身の単体テスト
+  description: 管理の check_project.py の単体テストを受け持ち、管理の check_project.py のテストを修正するときに参照する。
+  tags:
+  - topic:管理
+  - tool:pytest
+  related:
+  - to: src/project_index/features/admin/check_project.py
+    type: tests
 - path: unit/project_index/features/admin/test_render.py
   name: '管理の MCP の `format: markdown` の応答の文の単体テスト'
   description: '`status`・`reload`・`check_project`・`write_nav` の応答の Markdown の行と表を確認する単体テストを受け持ち、管理の MCP の Markdown の応答の文を変えるときに参照する。'
@@ -434,6 +533,24 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/admin/service.py
+    type: tests
+- path: unit/project_index/features/admin/test_try_convert.py
+  name: 管理の MCP の `try_convert` の中身の単体テスト
+  description: 管理の try_convert.py の単体テストを受け持ち、管理の try_convert.py のテストを修正するときに参照する。
+  tags:
+  - topic:管理
+  - tool:pytest
+  related:
+  - to: src/project_index/features/admin/try_convert.py
+    type: tests
+- path: unit/project_index/features/admin/test_write_nav.py
+  name: 管理の MCP の write_nav の単体テスト
+  description: 管理の write_nav.py の単体テストを受け持ち、管理の write_nav.py のテストを修正するときに参照する。
+  tags:
+  - topic:管理
+  - tool:pytest
+  related:
+  - to: src/project_index/features/admin/write_nav.py
     type: tests
 - path: unit/project_index/features/changes/test_compare.py
   name: 変わったキー・差分の行・語の出現数の比べ方の単体テスト
@@ -543,6 +660,63 @@ files:
   related:
   - to: src/project_index/features/documents/aliases.py
     type: tests
+- path: unit/project_index/features/documents/test_cache_ledger.py
+  name: キャッシュの文書の共有・大きさの見積もり・使用した順の台帳の単体テスト
+  description: 文書のストアの cache_ledger.py の単体テストを受け持ち、文書のストアの cache_ledger.py のテストを修正する際に参照する。
+  tags:
+  - topic:文書のストア
+  - topic:キャッシュ
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/cache_ledger.py
+    type: tests
+- path: unit/project_index/features/documents/test_cache_budget.py
+  name: キャッシュのメモリの上限の判定・破棄・補正の単体テスト
+  description: 文書のストアの cache_budget.py の単体テストを受け持ち、文書のストアの cache_budget.py のテストを修正する際に参照する。
+  tags:
+  - topic:文書のストア
+  - topic:キャッシュ
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/cache_budget.py
+    type: tests
+- path: unit/project_index/features/documents/test_document_caches.py
+  name: 文書のストアの全てのキャッシュのまとめと、単位の破棄・内訳の集計の単体テスト
+  description: 文書のストアの document_caches.py の単体テストを受け持ち、文書のストアの document_caches.py のテストを修正する際に参照する。
+  tags:
+  - topic:文書のストア
+  - topic:キャッシュ
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/document_caches.py
+    type: tests
+- path: unit/project_index/features/documents/test_common_keys.py
+  name: 共通のキーの値の型の判定と、型に合わない共通のキーの同期のずれの行の単体テスト
+  description: 文書のストアの common_keys.py の単体テストを受け持ち、文書のストアの common_keys.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/common_keys.py
+    type: tests
+- path: unit/project_index/features/documents/test_field_paths.py
+  name: 項目のパスの解釈と、項目の値の取得の単体テスト
+  description: 文書のストアの field_paths.py の単体テストを受け持ち、文書のストアの field_paths.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/field_paths.py
+    type: tests
+- path: unit/project_index/features/documents/test_field_write.py
+  name: 項目の値の設定と削除の単体テスト
+  description: 文書のストアの field_write.py の単体テストを受け持ち、文書のストアの field_write.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/field_write.py
+    type: tests
 - path: unit/project_index/features/documents/test_fields.py
   name: 項目のパスの解釈と、項目の値の取得・設定・削除・メタデータの解決の単体テスト
   description: 文書のストアの fields.py の単体テストを受け持ち、文書のストアの fields.py のテストを修正するときに参照する。
@@ -570,6 +744,24 @@ files:
   related:
   - to: src/project_index/features/documents/loader.py
     type: tests
+- path: unit/project_index/features/documents/test_pages.py
+  name: 文書のページのパスと、パスや ID からの文書の引き当ての単体テスト
+  description: 文書のストアの pages.py の単体テストを受け持ち、文書のストアの pages.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/pages.py
+    type: tests
+- path: unit/project_index/features/documents/test_ref_paths.py
+  name: 参照の型の項目のパスの解決と、配列の項目の解決の単体テスト
+  description: 文書のストアの ref_paths.py の単体テストを受け持ち、文書のストアの ref_paths.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/ref_paths.py
+    type: tests
 - path: unit/project_index/features/documents/test_schema.py
   name: 種類のスキーマの `$ref` の解決と、`records` の行のスキーマの単体テスト
   description: 文書のストアの schema.py の単体テストを受け持ち、文書のストアの schema.py のテストを修正するときに参照する。
@@ -579,6 +771,94 @@ files:
   related:
   - to: src/project_index/features/documents/schema.py
     type: tests
+- path: unit/project_index/features/documents/test_sqlite_rows.py
+  name: SQLite の表の行の読み込み・読み直し・表と列の確認の単体テスト
+  description: 文書のストアの sqlite_rows.py の単体テストを受け持ち、文書のストアの sqlite_rows.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - topic:sqlite
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/sqlite_rows.py
+    type: tests
+- path: unit/project_index/features/documents/conftest.py
+  name: 文書のストアの単体テストの共通の準備
+  description: 解析結果の保存先と、内容を解析したファイルの解析結果を作るフィクスチャを受け持ち、文書のストアの単体テストの準備を修正するときに参照する。
+  tags:
+  - topic:テスト補助
+  - tool:pytest
+- path: unit/project_index/features/documents/test_parsed.py
+  name: 解析結果の鍵のハッシュの単体テスト
+  description: 文書のストアの parsed.py の単体テストを受け持ち、文書のストアの parsed.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/parsed.py
+    type: tests
+- path: unit/project_index/features/documents/test_parse_database.py
+  name: 解析結果の保存先のファイルの作成・再作成・読み書き・縮小の単体テスト
+  description: 文書のストアの parse_database.py の単体テストを受け持ち、文書のストアの parse_database.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/parse_database.py
+    type: tests
+- path: unit/project_index/features/documents/test_parse_store.py
+  name: 解析結果の保存・取得・照合・削除の単体テスト
+  description: 文書のストアの parse_store.py の単体テストを受け持ち、文書のストアの parse_store.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/parse_store.py
+    type: tests
+- path: unit/project_index/features/documents/test_parse_upkeep.py
+  name: 解析結果の保存先の間隔ごとの保存・更新・容量の確認の単体テスト
+  description: 文書のストアの parse_upkeep.py の単体テストを受け持ち、文書のストアの parse_upkeep.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/parse_upkeep.py
+    type: tests
+- path: unit/project_index/features/documents/test_parse_build.py
+  name: 内容の解析と、解析結果からの文書の組み立ての単体テスト
+  description: 文書のストアの parse_build.py の単体テストを受け持ち、文書のストアの parse_build.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/parse_build.py
+    type: tests
+- path: unit/project_index/features/documents/test_parse_reader.py
+  name: 保持・保存・解析の順の読み込みと、読み込みの記録の単体テスト
+  description: 文書のストアの parse_reader.py の単体テストを受け持ち、文書のストアの parse_reader.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/parse_reader.py
+    type: tests
+- path: unit/project_index/features/documents/test_file_contents.py
+  name: 作業ツリーの内容の SHA と内容の取得の単体テスト
+  description: 文書のストアの file_contents.py の単体テストを受け持ち、文書のストアの file_contents.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/file_contents.py
+    type: tests
+- path: unit/project_index/features/documents/test_revision_pages.py
+  name: 書き出さずに文書のページの文書を引き当てる処理の単体テスト
+  description: 文書のストアの revision_pages.py の単体テストを受け持ち、文書のストアの revision_pages.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/revision_pages.py
+    type: tests
 - path: unit/project_index/features/documents/test_store.py
   name: 文書のキャッシュ・ID の引き当て・種類のスキーマ・文書の場所と、メタデータのずれの確かめの単体テスト
   description: 文書のストアの store.py の単体テストを受け持ち、文書のストアの store.py のテストを修正するときに参照する。
@@ -587,6 +867,24 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/documents/store.py
+    type: tests
+- path: unit/project_index/features/documents/test_sync.py
+  name: メタデータのずれの確かめの単体テスト
+  description: 文書のストアの sync.py の単体テストを受け持ち、文書のストアの sync.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のストア
+  - tool:pytest
+  related:
+  - to: src/project_index/features/documents/sync.py
+    type: tests
+- path: unit/project_index/features/history/test_blob.py
+  name: commit のファイルの blob の内容を、書き出さずに 1 本の `git cat-file --batch` から読む処理の単体テスト
+  description: 履歴の blob.py の単体テストを受け持ち、履歴の blob.py のテストを修正するときに参照する。
+  tags:
+  - topic:履歴
+  - tool:pytest
+  related:
+  - to: src/project_index/features/history/blob.py
     type: tests
 - path: unit/project_index/features/history/test_query.py
   name: git によるリビジョンの解決・一覧・変わったファイル・ファイルの日時・ワークツリーの一覧の単体テスト
@@ -678,6 +976,57 @@ files:
   related:
   - to: src/project_index/features/outline/service.py
     type: tests
+- path: unit/project_index/features/post_write/conftest.py
+  name: 書き込みの後の通知の単体テストの共通の準備
+  description: 判定の依頼と配信元のファイルのフィクスチャを受け持ち、書き込みの後の通知の単体テストの準備を修正する際に参照する。
+  tags:
+  - topic:テスト補助
+  - tool:pytest
+- path: unit/project_index/features/post_write/test_classify.py
+  name: 書き込んだ 1 つのパスの範囲と行の有無の判定の単体テスト
+  description: 書き込みの後の通知の classify.py の単体テストを受け持ち、書き込みの後の通知の classify.py のテストを修正する際に参照する。
+  tags:
+  - topic:通知
+  - tool:pytest
+  related:
+  - to: src/project_index/features/post_write/classify.py
+    type: tests
+- path: unit/project_index/features/post_write/test_judge_pool.py
+  name: 判定の子プロセスの一式の単体テスト
+  description: 書き込みの後の通知の judge_pool.py の単体テストを受け持ち、書き込みの後の通知の judge_pool.py のテストを修正する際に参照する。
+  tags:
+  - topic:通知
+  - tool:pytest
+  related:
+  - to: src/project_index/features/post_write/judge_pool.py
+    type: tests
+- path: unit/project_index/features/post_write/test_judge_worker.py
+  name: 判定の子プロセスのエントリーポイントの単体テスト
+  description: 書き込みの後の通知の judge_worker.py の単体テストを受け持ち、書き込みの後の通知の judge_worker.py のテストを修正する際に参照する。
+  tags:
+  - topic:通知
+  - tool:pytest
+  related:
+  - to: src/project_index/features/post_write/judge_worker.py
+    type: tests
+- path: unit/project_index/features/post_write/test_notified.py
+  name: 書き込みの後の通知をしたパスの記録の単体テスト
+  description: 書き込みの後の通知の notified.py の単体テストを受け持ち、書き込みの後の通知の notified.py のテストを修正するときに参照する。
+  tags:
+  - topic:通知
+  - tool:pytest
+  related:
+  - to: src/project_index/features/post_write/notified.py
+    type: tests
+- path: unit/project_index/features/post_write/test_service.py
+  name: 書き込んだパスごとの判定の依頼と通知の文面の作成の単体テスト
+  description: 書き込みの後の通知の service.py の単体テストを受け持ち、書き込みの後の通知の service.py のテストを修正するときに参照する。
+  tags:
+  - topic:通知
+  - tool:pytest
+  related:
+  - to: src/project_index/features/post_write/service.py
+    type: tests
 - path: unit/project_index/features/prompt_doc/conftest.py
   name: プロンプトの文書の変換の単体テストの共通の準備
   description: 変換するプロンプトの YAML の見本のフィクスチャを受け持ち、プロンプトの文書の変換の単体テストの準備を修正するときに参照する。
@@ -720,12 +1069,15 @@ files:
   related:
   - to: src/project_index/features/prompt_doc/runtime.py
     type: tests
-- path: unit/project_index/features/read/conftest.py
-  name: 読み取り API の単体テストの共通の準備
-  description: 読み取り API の表示の環境を作るフィクスチャを受け持ち、読み取り API の単体テストの準備を修正するときに参照する。
+- path: unit/project_index/features/prompt_doc/test_traced.py
+  name: 変数の値の出どころの追跡と、Jinja2 の環境の組み立ての単体テスト
+  description: プロンプトの文書の変換の traced.py の単体テストを受け持ち、プロンプトの文書の変換の traced.py のテストを修正するときに参照する。
   tags:
-  - topic:テスト補助
+  - topic:プロンプトの文書の変換
   - tool:pytest
+  related:
+  - to: src/project_index/features/prompt_doc/traced.py
+    type: tests
 - path: unit/project_index/features/read/test_nav.py
   name: '`nav` の `auto` に該当する文書の数・`filter` の検証・警告（管理の MCP と配信元の説明が使う）の単体テスト'
   description: 読み取り APIの nav.py の単体テストを受け持ち、読み取り APIの nav.py のテストを修正するときに参照する。
@@ -735,6 +1087,16 @@ files:
   related:
   - to: src/project_index/features/read/nav.py
     type: tests
+- path: unit/project_index/features/read/test_files.py
+  name: 配信元のファイルの中身の取得の単体テスト
+  description: 読み取り APIの files.py の単体テストを受け持ち、読み取り APIの files.py のテストを修正するときに参照する。
+  tags:
+  - topic:読み取りAPI
+  - topic:ファイル
+  - tool:pytest
+  related:
+  - to: src/project_index/features/read/files.py
+    type: tests
 - path: unit/project_index/features/read/test_paths.py
   name: 文書のページのパスと、読み取り API が読む場所の単体テスト
   description: 読み取り APIの paths.py の単体テストを受け持ち、読み取り APIの paths.py のテストを修正するときに参照する。
@@ -743,15 +1105,6 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/read/paths.py
-    type: tests
-- path: unit/project_index/features/read/test_route.py
-  name: 読み取り API のルーター（`/sources` の下）の単体テスト
-  description: 読み取り APIの route.py の単体テストを受け持ち、読み取り APIの route.py のテストを修正するときに参照する。
-  tags:
-  - topic:読み取りAPI
-  - tool:pytest
-  related:
-  - to: src/project_index/features/read/route.py
     type: tests
 - path: unit/project_index/features/read/test_search.py
   name: 語での検索の単体テスト
@@ -770,6 +1123,15 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/read/service.py
+    type: tests
+- path: unit/project_index/features/read/test_types.py
+  name: 読み取り API の応答のモデル（nav・共通のキー・文書の行）の単体テスト
+  description: 読み取り APIの types.py の単体テストを受け持ち、読み取り APIの types.py のテストを修正するときに参照する。
+  tags:
+  - topic:読み取りAPI
+  - tool:pytest
+  related:
+  - to: src/project_index/features/read/types.py
     type: tests
 - path: unit/project_index/features/related/test_graph.py
   name: 関連の取り出しとたどりの単体テスト
@@ -816,6 +1178,25 @@ files:
   related:
   - to: src/project_index/features/search/cursor.py
     type: tests
+- path: unit/project_index/features/search/test_excluded_kinds.py
+  name: 除外した種類の通知の単体テスト
+  description: 検索の excluded_kinds.py の単体テストを受け持ち、検索の excluded_kinds.py のテストを修正するときに参照する。
+  tags:
+  - topic:検索
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/features/search/excluded_kinds.py
+    type: tests
+- path: unit/project_index/features/search/test_exclusion.py
+  name: 文書の行の除く条件の検査の単体テスト
+  description: 検索の exclusion.py の単体テストを受け持ち、検索の exclusion.py のテストを修正するときに参照する。
+  tags:
+  - topic:検索
+  - tool:pytest
+  related:
+  - to: src/project_index/features/search/exclusion.py
+    type: tests
 - path: unit/project_index/features/search/test_fields.py
   name: 項目の値・計算項目・使える項目・見出しの行の単体テスト
   description: 検索の fields.py の単体テストを受け持ち、検索の fields.py のテストを修正するときに参照する。
@@ -824,6 +1205,15 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/search/fields.py
+    type: tests
+- path: unit/project_index/features/search/test_filter_check.py
+  name: 条件の木の確認の単体テスト
+  description: 検索の filter_check.py の単体テストを受け持ち、検索の filter_check.py のテストを修正するときに参照する。
+  tags:
+  - topic:検索
+  - tool:pytest
+  related:
+  - to: src/project_index/features/search/filter_check.py
     type: tests
 - path: unit/project_index/features/search/test_filters.py
   name: 条件の木の確かめと照合・語の照合・正規表現・比べる値の解釈の単体テスト
@@ -834,6 +1224,15 @@ files:
   related:
   - to: src/project_index/features/search/filters.py
     type: tests
+- path: unit/project_index/features/search/test_narrow.py
+  name: 保存した文字列での候補の絞り込みの単体テスト
+  description: 検索の narrow.py の単体テストを受け持ち、検索の narrow.py のテストを修正するときに参照する。
+  tags:
+  - topic:検索
+  - tool:pytest
+  related:
+  - to: src/project_index/features/search/narrow.py
+    type: tests
 - path: unit/project_index/features/search/test_render.py
   name: '`search_docs` の結果の Markdownの単体テスト'
   description: '`search_docs` の件数・一覧・本文・該当した行の Markdown を確認する単体テストを受け持ち、文書の検索の表示を変えるときに参照する。'
@@ -842,6 +1241,15 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/search/render.py
+    type: tests
+- path: unit/project_index/features/search/test_search_exclude.py
+  name: '`search_exclude` の条件の確認と照合の単体テスト'
+  description: 検索の search_exclude.py の単体テストを受け持ち、検索の search_exclude.py のテストを修正するときに参照する。
+  tags:
+  - topic:検索
+  - tool:pytest
+  related:
+  - to: src/project_index/features/search/search_exclude.py
     type: tests
 - path: unit/project_index/features/search/test_service.py
   name: '`search_docs` の条件の木・並べ替え・集計・量の上限の単体テスト'
@@ -888,15 +1296,6 @@ files:
   related:
   - to: src/project_index/features/seen/types.py
     type: tests
-- path: unit/project_index/features/session_start/test_route.py
-  name: '`POST /_admin/session-start` のルートの単体テスト'
-  description: セッションの開始の route.py の単体テストを受け持ち、セッションの開始の route.py のテストを修正するときに参照する。
-  tags:
-  - topic:セッションの開始
-  - tool:pytest
-  related:
-  - to: src/project_index/features/session_start/route.py
-    type: tests
 - path: unit/project_index/features/session_start/test_service.py
   name: '`/clear`・圧縮の後に、その会話の返却済みの記録を削除する処理の単体テスト'
   description: セッションの開始の service.py の単体テストを受け持ち、セッションの開始の service.py のテストを修正するときに参照する。
@@ -914,15 +1313,6 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/settings/query.py
-    type: tests
-- path: unit/project_index/features/settings/test_route.py
-  name: 端末の設定のルーター（`GET`・`PUT`・`POST /settings/sources`）の単体テスト
-  description: 端末の設定の route.py の単体テストを受け持ち、端末の設定の route.py のテストを修正するときに参照する。
-  tags:
-  - topic:端末の設定
-  - tool:pytest
-  related:
-  - to: src/project_index/features/settings/route.py
     type: tests
 - path: unit/project_index/features/settings/test_service.py
   name: '`sources[]` の保存の単体テスト'
@@ -942,6 +1332,42 @@ files:
   related:
   - to: src/project_index/features/skew/service.py
     type: tests
+- path: unit/project_index/features/sources/conftest.py
+  name: 配信元の単体テストの共通の準備
+  description: クローンした配信元とワークツリーと paths_base の配信元のフィクスチャを受け持ち、配信元の単体テストの準備を修正するときに参照する。
+  tags:
+  - topic:テスト補助
+  - tool:pytest
+- path: unit/project_index/features/sources/test_assemble.py
+  name: 設定の YAML の読み込みと配信元の組み立ての単体テスト
+  description: 配信元の assemble.py の単体テストを受け持ち、配信元の assemble.py のテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/assemble.py
+    type: tests
+- path: unit/project_index/features/sources/test_config_rows.py
+  name: 配信元の設定の行に閉じる検査と列の説明のスキーマの単体テスト
+  description: 配信元の config_rows.py の単体テストを受け持ち、配信元の config_rows.py のテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/config_rows.py
+    type: tests
+- path: unit/project_index/features/sources/test_json_columns.py
+  name: SQLite の JSON 列の構造の宣言の参照先の確認と、定義の名前の付け替えの単体テスト
+  description: 配信元の json_columns.py の単体テストを受け持ち、配信元の json_columns.py のテストを修正する際に参照する。
+  tags:
+  - topic:配信元
+  - topic:スキーマ
+  - topic:sqlite
+  - topic:json
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/json_columns.py
+    type: tests
 - path: unit/project_index/features/sources/test_merge.py
   name: 設定の YAML のマージの単体テスト
   description: 配信元の merge.py の単体テストを受け持ち、配信元の merge.py のテストを修正するときに参照する。
@@ -960,6 +1386,74 @@ files:
   related:
   - to: src/project_index/features/sources/registry.py
     type: tests
+- path: unit/project_index/features/sources/test_registry_status.py
+  name: 配信元の一覧の行の差し替えの単体テスト
+  description: 配信元の registry_status.py の単体テストを受け持ち、行の差し替えと前の設定での配信の維持のテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - topic:単体テスト
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/registry_status.py
+    type: tests
+- path: unit/project_index/features/sources/test_retry_queue.py
+  name: 再試行の待ち行列の単体テスト
+  description: 配信元の retry_queue.py の単体テストを受け持ち、再試行の間隔・順・取り消しのテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - action:再試行
+  - topic:単体テスト
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/retry_queue.py
+    type: tests
+- path: unit/project_index/features/sources/test_row_waiters.py
+  name: 配信元の行の読み込みの待ちの単体テスト
+  description: 配信元の row_waiters.py の単体テストを受け持ち、配信元の行の読み込みの待ちのテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/row_waiters.py
+    type: tests
+- path: unit/project_index/features/sources/test_temporary.py
+  name: 一時的な失敗の違反の単体テスト
+  description: 配信元の temporary.py の単体テストを受け持ち、一時的な失敗の理由の文面のテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - topic:エラー
+  - topic:単体テスト
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/temporary.py
+    type: tests
+- path: unit/project_index/features/sources/test_builtin.py
+  name: クローンのガイドを組み込みの配信元にする処理の単体テスト
+  description: 配信元の builtin.py の単体テストを受け持ち、配信元の builtin.py のテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/builtin.py
+    type: tests
+- path: unit/project_index/features/sources/test_config_check.py
+  name: 配信元の設定の検証と、違反の範囲ごとの分類の単体テスト
+  description: 配信元の config_check.py の単体テストを受け持ち、配信元の config_check.py のテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/config_check.py
+    type: tests
+- path: unit/project_index/features/sources/test_direct_commit_config.py
+  name: 端末の設定の直コミットの確認と、直コミットの作業場所の付与の単体テスト
+  description: 配信元の direct_commit_config.py の単体テストを受け持ち、配信元の direct_commit_config.py のテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/direct_commit_config.py
+    type: tests
 - path: unit/project_index/features/sources/test_schema_ref.py
   name: '`documents[].schema` でほかの配信元のリビジョンのスキーマを指す参照の型と、その読み取りの単体テスト'
   description: 配信元の schema_ref.py の単体テストを受け持ち、配信元の schema_ref.py のテストを修正するときに参照する。
@@ -968,6 +1462,24 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/sources/schema_ref.py
+    type: tests
+- path: unit/project_index/features/sources/test_script_check.py
+  name: 配信元のスクリプトのファイルの確認の単体テスト
+  description: 配信元の script_check.py の単体テストを受け持ち、配信元の script_check.py のテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/script_check.py
+    type: tests
+- path: unit/project_index/features/sources/test_scripts.py
+  name: 配信元のスクリプトのリビジョンからの実行とスクリプトの状態の単体テスト
+  description: 配信元の scripts.py の単体テストを受け持ち、配信元の scripts.py のテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/scripts.py
     type: tests
 - path: unit/project_index/features/sources/test_service.py
   name: 配信元の設定の読み込みと検証、スクリプトとバージョンの確かめの単体テスト
@@ -978,6 +1490,15 @@ files:
   related:
   - to: src/project_index/features/sources/service.py
     type: tests
+- path: unit/project_index/features/sources/test_source_at.py
+  name: 作業場所の配信元の再読み込みの単体テスト
+  description: 配信元の source_at.py の単体テストを受け持ち、配信元の source_at.py のテストを修正するときに参照する。
+  tags:
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/source_at.py
+    type: tests
 - path: unit/project_index/features/sources/test_types.py
   name: 配信元の設定・文書の行・スクリプト・配信中の配信元・状態の型の単体テスト
   description: 配信元の types.py の単体テストを受け持ち、配信元の types.py のテストを修正するときに参照する。
@@ -987,6 +1508,16 @@ files:
   related:
   - to: src/project_index/features/sources/types.py
     type: tests
+- path: unit/project_index/features/validation/test_check_slots.py
+  name: 検査の枠と、検査の並列の実行の単体テスト
+  description: 検査の同時起動数の制限と並列の実行の単体テストを受け持ち、検査の check_slots.py のテストを修正する際に参照する。
+  tags:
+  - topic:検査
+  - topic:並列
+  - tool:pytest
+  related:
+  - to: src/project_index/features/validation/check_slots.py
+    type: tests
 - path: unit/project_index/features/validation/test_markdown.py
   name: スキーマで Markdown と宣言したキーのうち操作で変えた値を mdmark で点検し、描画時の記載方法の警告を違反にする処理の単体テスト
   description: 検査の markdown.py の単体テストを受け持ち、検査の markdown.py のテストを修正するときに参照する。
@@ -995,6 +1526,16 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/validation/markdown.py
+    type: tests
+- path: unit/project_index/features/validation/test_parallel_checks.py
+  name: 複数の文書の検査の並列の起動の単体テスト
+  description: 検査のスクリプトと mdmark の点検の並列の起動の単体テストを受け持ち、検査の parallel_checks.py のテストを修正する際に参照する。
+  tags:
+  - topic:検査
+  - topic:並列
+  - tool:pytest
+  related:
+  - to: src/project_index/features/validation/parallel_checks.py
     type: tests
 - path: unit/project_index/features/validation/test_rules.py
   name: スキーマ・ID の形・関連の種類の検査の単体テスト
@@ -1023,6 +1564,13 @@ files:
   related:
   - to: src/project_index/features/validation/service.py
     type: tests
+- path: unit/project_index/features/write/conftest.py
+  name: 書き込みの単体テストの共通の準備
+  description: 文書を持つ作業状態と文書の検査の偽物を受け持ち、書き込みの単体テストの共通の準備を修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - topic:テスト補助
+  - tool:pytest
 - path: unit/project_index/features/write/test_apply.py
   name: 項目の操作の適用と、共通のキーの列名への読み替えの単体テスト
   description: 書き込みの apply.py の単体テストを受け持ち、書き込みの apply.py のテストを修正するときに参照する。
@@ -1031,6 +1579,168 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/write/apply.py
+    type: tests
+- path: unit/project_index/features/write/test_array_keys.py
+  name: 配列の要素の指定の展開の単体テスト
+  description: 書き込みの array_keys.py の単体テストを受け持ち、書き込みの array_keys.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/array_keys.py
+    type: tests
+- path: unit/project_index/features/write/test_check_state.py
+  name: 後で実行する検査の保持と実行の単体テスト
+  description: 1 回の書き込みの検査の結果と、後でまとめて実行する検査の単体テストを受け持ち、書き込みの check_state.py のテストを修正する際に参照する。
+  tags:
+  - topic:書き込み
+  - topic:検査
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/check_state.py
+    type: tests
+- path: unit/project_index/features/write/test_columns.py
+  name: 共通のキーの列名への読み替えと、指定したキーへの戻しの単体テスト
+  description: 書き込みの columns.py の単体テストを受け持ち、書き込みの columns.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/columns.py
+    type: tests
+- path: unit/project_index/features/write/test_commit_documents.py
+  name: 直コミットの書き込みとコミットの単体テスト
+  description: 書き込みの commit_documents.py の単体テストを受け持ち、書き込みの commit_documents.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/commit_documents.py
+    type: tests
+- path: unit/project_index/features/write/test_commit_documents_apply.py
+  name: 書き込みの API の件数の確認の単体テスト
+  description: 書き込みの commit_documents_apply.py の単体テストを受け持ち、書き込みの commit_documents_apply.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/commit_documents_apply.py
+    type: tests
+- path: unit/project_index/features/write/test_commit_plan.py
+  name: 直コミットの書き込む先の決定と、書き込む前の変更の確認の単体テスト
+  description: 書き込みの commit_plan.py の単体テストを受け持ち、書き込みの commit_plan.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/commit_plan.py
+    type: tests
+- path: unit/project_index/features/write/test_commit_target.py
+  name: 直コミットの書き込みのロックのキーの単体テスト
+  description: 書き込みの commit_target.py の単体テストを受け持ち、書き込みの commit_target.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/commit_target.py
+    type: tests
+- path: unit/project_index/features/write/test_conflict.py
+  name: 書き込みの API が衝突したときのブランチへのコミットとスクリプトの実行の単体テスト
+  description: 書き込みの conflict.py の単体テストを受け持ち、書き込みの conflict.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/conflict.py
+    type: tests
+- path: unit/project_index/features/write/test_content_check.py
+  name: content の構文の並列の確認の単体テスト
+  description: '`replace` の `content` の構文を子プロセスで確認する処理の単体テストを受け持ち、書き込みの content_check.py のテストを修正する際に参照する。'
+  tags:
+  - topic:書き込み
+  - topic:yaml
+  - topic:並列
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/content_check.py
+    type: tests
+- path: unit/project_index/features/write/test_content_check_worker.py
+  name: content の確認の子プロセスのエントリーポイントの単体テスト
+  description: '`content` の並びを読み込んで誤りを返却する子プロセスの単体テストを受け持ち、書き込みの content_check_worker.py のテストを修正する際に参照する。'
+  tags:
+  - topic:書き込み
+  - topic:yaml
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/content_check_worker.py
+    type: tests
+- path: unit/project_index/features/write/test_delete_apply.py
+  name: 削除の適用の単体テスト
+  description: 書き込みの delete_apply.py の単体テストを受け持ち、書き込みの delete_apply.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/delete_apply.py
+    type: tests
+- path: unit/project_index/features/write/test_direct_commit.py
+  name: 直コミットの書き込む先の決定と、取得・確認・コミット・プッシュ・照合・戻しの単体テスト
+  description: 書き込みの direct_commit.py の単体テストを受け持ち、書き込みの direct_commit.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/direct_commit.py
+    type: tests
+- path: unit/project_index/features/write/test_batch_check.py
+  name: まとめての検査と改名前の ID の単体テスト
+  description: 書き込みの batch_check.py の単体テストを受け持ち、まとめての検査と改名前の ID の決定のテストを修正するときに参照する。
+  tags:
+  - action:書き込み
+  - action:検査
+  - topic:単体テスト
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/batch_check.py
+    type: tests
+- path: unit/project_index/features/write/test_dispatch.py
+  name: 書き込みの後の生成を動かすスクリプトの取り出し元の単体テスト
+  description: 書き込みの dispatch.py の単体テストを受け持ち、書き込みの dispatch.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/dispatch.py
+    type: tests
+- path: unit/project_index/features/write/test_op_update.py
+  name: '`update`・`replace` の操作の適用の単体テスト'
+  description: '`update`・`replace` の操作の適用の単体テストを受け持ち、書き込みの op_update.py のテストを修正する際に参照する。'
+  tags:
+  - topic:書き込み
+  - topic:yaml
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/op_update.py
+    type: tests
+- path: unit/project_index/features/write/test_source_config.py
+  name: 書き込みの API が配信元の設定を直コミットで書き換えるときの許可・原本の取得・書き換えられないキー・検査の単体テスト
+  description: 書き込みの source_config.py の単体テストを受け持ち、書き込みの source_config.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - topic:設定
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/source_config.py
+    type: tests
+- path: unit/project_index/features/write/test_document_check.py
+  name: 書き換えた文書と追加する要素の検査と記録の単体テスト
+  description: 書き込みの document_check.py の単体テストを受け持ち、書き込みの document_check.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - topic:検査
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/document_check.py
     type: tests
 - path: unit/project_index/features/write/test_hints.py
   name: '`write_docs` のスキーマの違反に、違反した項目のスキーマの説明を添える処理の単体テスト'
@@ -1059,6 +1769,24 @@ files:
   related:
   - to: src/project_index/features/write/locks.py
     type: tests
+- path: unit/project_index/features/write/test_op_replace_text.py
+  name: replace_text の操作の適用の単体テスト
+  description: 書き込みの op_replace_text.py の単体テストを受け持ち、書き込みの op_replace_text.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/op_replace_text.py
+    type: tests
+- path: unit/project_index/features/write/test_operations.py
+  name: '`write_docs` の操作のモデルと引数の検査の単体テスト'
+  description: 書き込みの operations.py の単体テストを受け持ち、書き込みの operations.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/operations.py
+    type: tests
 - path: unit/project_index/features/write/test_placement.py
   name: 新しい文書の配置先の単体テスト
   description: 書き込みの placement.py の単体テストを受け持ち、書き込みの placement.py のテストを修正するときに参照する。
@@ -1067,6 +1795,16 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/write/placement.py
+    type: tests
+- path: unit/project_index/features/write/test_record_appends.py
+  name: 配列へ追加する要素の保持とまとめの単体テスト
+  description: 書き込みの record_appends.py の単体テストを受け持ち、書き込みの record_appends.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - topic:性能
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/record_appends.py
     type: tests
 - path: unit/project_index/features/write/test_references.py
   name: '`rename` の改名後のパスと、参照元の旧 ID・旧パスを指す箇所の書き換えの単体テスト'
@@ -1077,6 +1815,15 @@ files:
   related:
   - to: src/project_index/features/write/references.py
     type: tests
+- path: unit/project_index/features/write/test_rename_referrers.py
+  name: 改名した文書の参照元の書き換えの単体テスト
+  description: 書き込みの rename_referrers.py の単体テストを受け持ち、書き込みの rename_referrers.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/rename_referrers.py
+    type: tests
 - path: unit/project_index/features/write/test_replace.py
   name: '`replace_text` の文書の配下の文字列の値の置換の単体テスト'
   description: 書き込みの replace.py の単体テストを受け持ち、書き込みの replace.py のテストを修正するときに参照する。
@@ -1086,6 +1833,15 @@ files:
   related:
   - to: src/project_index/features/write/replace.py
     type: tests
+- path: unit/project_index/features/write/test_secrets.py
+  name: 直コミットで書き込む値の秘密の値の照合の単体テスト
+  description: 書き込みの secrets.py の単体テストを受け持ち、書き込みの secrets.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/secrets.py
+    type: tests
 - path: unit/project_index/features/write/test_service.py
   name: '`write_docs`・`delete_docs` の操作の適用・検査・書き換えと、バージョンの確かめの単体テスト'
   description: 書き込みの service.py の単体テストを受け持ち、書き込みの service.py のテストを修正するときに参照する。
@@ -1094,6 +1850,24 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/features/write/service.py
+    type: tests
+- path: unit/project_index/features/write/test_session.py
+  name: 書き込みのバージョンの確かめの単体テスト
+  description: 書き込みの session.py の単体テストを受け持ち、書き込みの session.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/session.py
+    type: tests
+- path: unit/project_index/features/write/test_text_edits.py
+  name: 文字列の項目の置き換えと本文の適用の単体テスト
+  description: 書き込みの text_edits.py の単体テストを受け持ち、書き込みの text_edits.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/features/write/text_edits.py
     type: tests
 - path: unit/project_index/integrations/test_git.py
   name: git の実行と、リポジトリの直下の解決の単体テスト
@@ -1113,15 +1887,6 @@ files:
   related:
   - to: src/project_index/integrations/mdmark.py
     type: tests
-- path: unit/project_index/integrations/test_scripts.py
-  name: '`validators[]`・`converters[]`・`generators[]` のスクリプトの制限時間つきの実行と、実行できるかの確かめの単体テスト'
-  description: スクリプトの実行の scripts.py の単体テストを受け持ち、スクリプトの実行の scripts.py のテストを修正するときに参照する。
-  tags:
-  - topic:スクリプトの実行
-  - tool:pytest
-  related:
-  - to: src/project_index/integrations/scripts.py
-    type: tests
 - path: unit/project_index/server/mcp/test_admin.py
   name: 管理の MCP の組み立て（ツールの登録）の単体テスト
   description: 文書のMCPの admin.py の単体テストを受け持ち、文書のMCPの admin.py のテストを修正するときに参照する。
@@ -1140,14 +1905,77 @@ files:
   related:
   - to: src/project_index/server/mcp/docs.py
     type: tests
+- path: unit/project_index/server/mcp/test_docs_tools.py
+  name: 文書の MCP のツールの表と登録の単体テスト
+  description: 文書のMCPの docs_tools.py の単体テストを受け持ち、文書のMCPの docs_tools.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のMCP
+  - tool:pytest
+  related:
+  - to: src/project_index/server/mcp/docs_tools.py
+    type: tests
+- path: unit/project_index/server/mcp/test_prompt_ids.py
+  name: 2 つの MCP のプロンプトの ID の単体テスト
+  description: 文書のMCPの prompt_ids.py の単体テストを受け持ち、文書のMCPの prompt_ids.py のテストを修正するときに参照する。
+  tags:
+  - topic:文書のMCP
+  - tool:pytest
+  related:
+  - to: src/project_index/server/mcp/prompt_ids.py
+    type: tests
 - path: unit/project_index/server/mcp/test_result.py
-  name: ツールの結果・エラーの変換と、2 つの MCP のツール名とプロンプトの IDの単体テスト
+  name: ツールの結果・エラーの変換の単体テスト
   description: 文書のMCPの result.py の単体テストを受け持ち、文書のMCPの result.py のテストを修正するときに参照する。
   tags:
   - topic:文書のMCP
   - tool:pytest
   related:
   - to: src/project_index/server/mcp/result.py
+    type: tests
+- path: unit/project_index/server/routes/test_post_write.py
+  name: '`POST /_admin/post-write` のルートの単体テスト'
+  description: 起動の routes/post_write.py の単体テストを受け持ち、起動の routes/post_write.py のテストを修正するときに参照する。
+  tags:
+  - topic:通知
+  - tool:pytest
+  related:
+  - to: src/project_index/server/routes/post_write.py
+    type: tests
+- path: unit/project_index/server/routes/test_read.py
+  name: 読み取り API のルーター（`/sources` の下）の単体テスト
+  description: 起動の routes/read.py の単体テストを受け持ち、起動の routes/read.py のテストを修正するときに参照する。
+  tags:
+  - topic:読み取りAPI
+  - tool:pytest
+  related:
+  - to: src/project_index/server/routes/read.py
+    type: tests
+- path: unit/project_index/server/routes/test_session_start.py
+  name: '`POST /_admin/session-start` のルートの単体テスト'
+  description: 起動の routes/session_start.py の単体テストを受け持ち、起動の routes/session_start.py のテストを修正するときに参照する。
+  tags:
+  - topic:セッションの開始
+  - tool:pytest
+  related:
+  - to: src/project_index/server/routes/session_start.py
+    type: tests
+- path: unit/project_index/server/routes/test_settings.py
+  name: 端末の設定のルーター（`GET`・`PUT`・`POST /settings/sources`）の単体テスト
+  description: 起動の routes/settings.py の単体テストを受け持ち、起動の routes/settings.py のテストを修正するときに参照する。
+  tags:
+  - topic:端末の設定
+  - tool:pytest
+  related:
+  - to: src/project_index/server/routes/settings.py
+    type: tests
+- path: unit/project_index/server/routes/test_write.py
+  name: 画面のサーバーが呼ぶ書き込みの API のルートの単体テスト
+  description: 起動の routes/write.py の単体テストを受け持ち、起動の routes/write.py のテストを修正するときに参照する。
+  tags:
+  - topic:書き込み
+  - tool:pytest
+  related:
+  - to: src/project_index/server/routes/write.py
     type: tests
 - path: unit/project_index/server/test_app.py
   name: ルートと MCP のマウントをまとめたアプリの組み立ての単体テスト
@@ -1157,6 +1985,15 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/server/app.py
+    type: tests
+- path: unit/project_index/server/test_deps.py
+  name: ルートが配線済みの関数を受け取る依存の注入の単体テスト
+  description: 起動の deps.py の単体テストを受け持ち、起動の deps.py のテストを修正するときに参照する。
+  tags:
+  - topic:起動
+  - tool:pytest
+  related:
+  - to: src/project_index/server/deps.py
     type: tests
 - path: unit/project_index/server/test_error_handlers.py
   name: 例外の problem+json への変換の単体テスト
@@ -1176,6 +2013,16 @@ files:
   related:
   - to: src/project_index/server/lifespan.py
     type: tests
+- path: unit/project_index/server/test_openapi.py
+  name: 読み取り API・端末の設定の API の OpenAPI の作成と、配置した OpenAPI との一致の単体テスト
+  description: 起動の openapi.py の単体テストを受け持ち、起動の openapi.py のテストや配置した OpenAPI を修正するときに参照する。
+  tags:
+  - topic:起動
+  - tool:openapi
+  - tool:pytest
+  related:
+  - to: src/project_index/server/openapi.py
+    type: tests
 - path: unit/project_index/server/test_origin.py
   name: 端末の設定の API への、ブラウザからの別のオリジンの書き込みの確認の単体テスト
   description: 共通の origin.py の単体テストを受け持ち、共通の origin.py のテストを修正するときに参照する。
@@ -1193,6 +2040,24 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/shared/background.py
+    type: tests
+- path: unit/project_index/shared/test_child_process.py
+  name: 子プロセスの制限時間つきの実行と、実行できるかの確認の単体テスト
+  description: 共通の child_process.py の単体テストを受け持ち、共通の child_process.py のテストを修正するときに参照する。
+  tags:
+  - topic:共通
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/child_process.py
+    type: tests
+- path: unit/project_index/shared/test_runtime.py
+  name: 実行スロットと稼働中の記録の単体テスト
+  description: 共通の runtime.py の単体テストを受け持ち、共通の runtime.py のテストを修正するときに参照する。
+  tags:
+  - topic:共通
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/runtime.py
     type: tests
 - path: unit/project_index/shared/test_deadline.py
   name: 1 回のツールの呼び出しの期限の単体テスト
@@ -1230,6 +2095,15 @@ files:
   related:
   - to: src/project_index/shared/hashing.py
     type: tests
+- path: unit/project_index/shared/test_match_text.py
+  name: 照合で比べる文字列の正規化と、文字列の取り出しの単体テスト
+  description: 共通の match_text.py の単体テストを受け持ち、共通の match_text.py のテストを修正するときに参照する。
+  tags:
+  - topic:共通
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/match_text.py
+    type: tests
 - path: unit/project_index/shared/test_narrowing.py
   name: YAML・JSON から読んだ値の辞書・配列への絞り込みの単体テスト
   description: 共通の narrowing.py の単体テストを受け持ち、共通の narrowing.py のテストを修正するときに参照する。
@@ -1257,6 +2131,43 @@ files:
   related:
   - to: src/project_index/shared/schema_check.py
     type: tests
+- path: unit/project_index/shared/test_schema_merge.py
+  name: 検査の合否を変えずに JSON Schema を合わせる処理の単体テスト
+  description: 共通の schema_merge.py の単体テストを受け持ち、共通の schema_merge.py のテストを修正する際に参照する。
+  tags:
+  - topic:共通
+  - topic:スキーマ
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/schema_merge.py
+    type: tests
+- path: unit/project_index/shared/test_schema_refs.py
+  name: JSON Schema の `$ref` の参照先の中身での置き換えの単体テスト
+  description: 共通の schema_refs.py の単体テストを受け持ち、共通の schema_refs.py のテストを修正するときに参照する。
+  tags:
+  - topic:共通
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/schema_refs.py
+    type: tests
+- path: unit/project_index/shared/test_timeouts.py
+  name: 待ち時間の上限の単体テスト
+  description: 共通の timeouts.py の単体テストを受け持ち、待ち時間の上限のテストを修正するときに参照する。
+  tags:
+  - topic:共通
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/timeouts.py
+    type: tests
+- path: unit/project_index/shared/test_version.py
+  name: 動いているプロセスが起動した時点の project-index のバージョンの単体テスト
+  description: 共通の version.py の単体テストを受け持ち、共通の version.py のテストを修正するときに参照する。
+  tags:
+  - topic:共通
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/version.py
+    type: tests
 - path: unit/project_index/shared/test_yaml_io.py
   name: YAML の読み込みと、往復編集の読み書きの単体テスト
   description: 共通の yaml_io.py の単体テストを受け持ち、共通の yaml_io.py のテストを修正するときに参照する。
@@ -1265,6 +2176,15 @@ files:
   - tool:pytest
   related:
   - to: src/project_index/shared/yaml_io.py
+    type: tests
+- path: unit/project_index/test_commands.py
+  name: '`migrate`・`files`・`outline`・`changed`・`checkpoint`・`links`・`skew` の実行の単体テスト'
+  description: 起動の commands.py の単体テストを受け持ち、起動の commands.py のテストを修正するときに参照する。
+  tags:
+  - topic:起動
+  - tool:pytest
+  related:
+  - to: src/project_index/commands.py
     type: tests
 - path: unit/project_index/test_main.py
   name: '`project-index` コマンドの引数の組み立てと mainの単体テスト'
@@ -1275,15 +2195,165 @@ files:
   related:
   - to: src/project_index/__main__.py
     type: tests
+- path: unit/project_index/test_module_docs.py
+  name: モジュール構成の設計書と実装の定義の一致の単体テスト
+  description: '`docs/module/*.py.yaml` の要素と `src/` のファイルを `ast` で解析した定義を比べる単体テストを受け持ち、照合の決まりを修正するときに参照する。'
+  tags:
+  - topic:パッケージ
+  - topic:設計書
+  - tool:pytest
+  related:
+  - to: MOD-1
+    type: tests
+- path: unit/project_index/test_module_lines.py
+  name: モジュールの行数の単体テスト
+  description: '`src/project_index` の `.py` の行数を基準のファイルと比べる単体テストを受け持ち、行数の上限や基準の扱いを修正するときに参照する。'
+  tags:
+  - topic:パッケージ
+  - tool:pytest
+  related:
+  - to: MOD-1
+    type: tests
+- path: unit/project_index/test_reload.py
+  name: 配信元の再読み込みの単体テスト
+  description: 起動の reload.py の単体テストを受け持ち、起動の reload.py のテストを修正するときに参照する。
+  tags:
+  - topic:起動
+  - topic:配信元
+  - tool:pytest
+  related:
+  - to: src/project_index/reload.py
+    type: tests
 - path: unit/project_index/test_serve.py
-  name: '`project-index serve`・`project-index migrate` の部品の配線と、配信元の再読み込みの単体テスト'
-  description: '`serve`・`migrate`・`changed`・`checkpoint` の実行と、部品の配線・配信元の再読み込み・待ち受けのポートの検査を確認する単体テストを受け持ち、起動と配線を変えるときに参照する。'
+  name: '`project-index serve` の部品の配線と待ち受けの単体テスト'
+  description: '`serve` の部品の配線・待ち受けのポートの検査を確認する単体テストを受け持ち、起動と配線を変えるときに参照する。'
   tags:
   - topic:起動
   - tool:pytest
   related:
   - to: src/project_index/main.py
     type: tests
+- path: unit/project_index/shared/test_logger.py
+  name: JSON Lines のフォーマッタとロガーの取得の単体テスト
+  description: 共通の logger.py の単体テストを受け持ち、共通の logger.py のテストを修正するときに参照する。
+  tags:
+  - topic:ログ
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/logger.py
+    type: tests
+- path: unit/project_index/shared/test_settings.py
+  name: 環境変数と端末の設定を重ねる Settings の単体テスト
+  description: 共通の settings.py の単体テストを受け持ち、共通の settings.py のテストを修正するときに参照する。
+  tags:
+  - topic:設定
+  - topic:環境変数
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/settings.py
+    type: tests
+- path: unit/project_index/shared/test_child_env.py
+  name: 子プロセスへ引き継ぐ環境変数の単体テスト
+  description: 共通の child_env.py の単体テストを受け持ち、共通の child_env.py のテストを修正するときに参照する。
+  tags:
+  - topic:環境変数
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/child_env.py
+    type: tests
+- path: unit/project_index/shared/test_memory.py
+  name: RSS の取得と、解放済みの領域の OS への返却の単体テスト
+  description: 共通の memory.py の単体テストを受け持ち、共通の memory.py のテストを修正する際に参照する。
+  tags:
+  - topic:共通
+  - topic:メモリ
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/memory.py
+    type: tests
+- path: unit/project_index/shared/test_lru.py
+  name: 件数の上限を超えたら使用した順の古いキーから捨てる辞書の単体テスト
+  description: 共通の lru.py の単体テストを受け持ち、共通の lru.py のテストを修正するときに参照する。
+  tags:
+  - topic:共通
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/lru.py
+    type: tests
+- path: unit/project_index/shared/test_use_order.py
+  name: ディスクのキャッシュのパスを使用した順に並べる記録の単体テスト
+  description: 共通の use_order.py の単体テストを受け持ち、共通の use_order.py のテストを修正するときに参照する。
+  tags:
+  - topic:共通
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/use_order.py
+    type: tests
+- path: unit/project_index/test_serve_logging.py
+  name: serve のログの出力先の設定の単体テスト
+  description: 起動の serve_logging.py の単体テストを受け持ち、ログの設定と後片付けのテストを修正するときに参照する。
+  tags:
+  - topic:ログ
+  - tool:pytest
+  related:
+  - to: src/project_index/serve_logging.py
+    type: tests
+- path: unit/project_index/features/sources/test_path_matcher.py
+  name: 文書の行の `paths`・`exclude` と、ファイルのパスの照合の単体テスト
+  description: 配信元の path_matcher.py の単体テストを受け持ち、配信元の path_matcher.py のテストを修正する際に参照する。
+  tags:
+  - topic:配信元
+  - topic:パス
+  - topic:正規表現
+  - tool:pytest
+  related:
+  - to: src/project_index/features/sources/path_matcher.py
+    type: tests
+- path: unit/scripts/test_flowchart_markdown.py
+  name: 判定フローチャートの変換の単体テスト
+  description: '`scripts/flowchart_markdown.py` の単体テストを受け持ち、判定フローチャートの表示のテストを修正するときに参照する。'
+  tags:
+  - topic:判定フローチャート
+  - topic:スクリプト
+  - topic:単体テスト
+  - tool:pytest
+  related:
+  - to: scripts/flowchart_markdown.py
+    type: tests
+- path: unit/scripts/test_guide_markdown.py
+  name: 手順書の変換の単体テスト
+  description: '`scripts/guide_markdown.py` の単体テストを受け持ち、手順書の表示のテストを修正するときに参照する。'
+  tags:
+  - topic:手順書
+  - topic:スクリプト
+  - topic:単体テスト
+  - tool:pytest
+  related:
+  - to: scripts/guide_markdown.py
+    type: tests
+- path: unit/scripts/test_restart_check.py
+  name: 再起動の確認の単体テスト
+  description: '`scripts/restart_check.py` の単体テストを受け持ち、再起動の前の設定の検査と、再起動の前後の状態の比較のテストを修正するときに参照する。'
+  tags:
+  - topic:スクリプト
+  - action:再起動
+  - topic:単体テスト
+  - tool:pytest
+  - topic:設定
+  related:
+  - to: scripts/restart_check.py
+    type: tests
+- path: unit/project_index/shared/test_yaml_plain.py
+  name: 素の値の辞書の書き出しの単体テスト
+  description: 共通の yaml_plain.py の単体テストを受け持ち、共通の yaml_plain.py のテストを修正する際に参照する。
+  tags:
+  - topic:共通
+  - topic:yaml
+  - tool:pytest
+  related:
+  - to: src/project_index/shared/yaml_plain.py
+    type: tests
+  id: tests/unit/project_index/shared/test_yaml_plain.py
 checkpoint:
   commit: b993fd808f7e5508c0f2e02101c1f615d2b4674b
   reviewed: []

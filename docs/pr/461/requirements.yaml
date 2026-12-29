@@ -1,0 +1,117 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 導入から更新までの流れは変わらないが、全ての待ちの上限が変わるため回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: run_only
+    detail: プラグインの接続の設定とフックの待ちが変わるため、導入と接続を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 更新の処理ごとの待ちの上限が延びる。端末の設定の移し替えは、既存のシナリオ「端末の設定が古くなる」の流れのまま使用する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: changed
+    detail: 時間切れの記録と状態の理由に、上限値と上限を変更する設定を加える。準備で、端末の設定により上限を短くする
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: changed
+    detail: 読み込みを待つ上限と、上限を超えた場合に返却する内容を見直す
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: changed
+    detail: 書き込みの期限・検査の制限時間を超えた場合の応答に、上限を変更する設定を加える
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 設定の確認で実行するスクリプトの時間切れの内容が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: changed
+    detail: リビジョンの書き出しが上限を超えるシナリオの準備で、端末の設定により上限を短くする
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-14.yaml
+    impact: changed
+    detail: 通知が時間切れになるシナリオの準備で、端末の設定により待つ上限を短くする
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 取り込みとプッシュを待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: run_only
+    detail: 停止時に処理中の要求を待つ上限が変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: 応答の上限は変わらないが、内側の処理の待ちが変わる
+    depends_on: []
+docs:
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: 応答の上限・書き込みの期限・ワークツリーの読み込みの待ち・スクリプトの制限時間・プッシュの時間と余裕・解析結果の登録の待ちを新基準で再導出し、フックの待ちと git の待ちを外部の制約にする項目を変更後の値に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:18:17.544209+00:00'
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: 上書きできない実行時の待ちに端末の設定のキーを追加し、既存のキーの既定値と範囲を更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T05:18:17.544209+00:00'
+  - page: docs/test-procedure/TP-1.yaml
+    new: false
+    change: run_runner の待ちの上限を test.yml の変更後の値から再導出する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:30:54.676823+00:00'
+  - page: docs/guide/文書の検索と書き込み/guide-document-write.yaml
+    new: false
+    change: 時間切れになった場合に、エラーが示す設定のキーで上限を変更する対処を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:30:54.676823+00:00'
+  - page: docs/guide/文書の検索と書き込み/guide-document-search.yaml
+    change: 読み込み中のエラーと時間切れのエラーの対処を、書き込みの手順書と同じ基準で追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T06:35:27.242828+00:00'
+    new: false
+scope_out:
+  - item: aituber の書き込みの API の待ち（49 秒）の変更
+    reason: 別のリポジトリの設定で、aituber の点検の Issue shuhei1101/aituber#902 が対象にする。この PR は応答の上限 48 秒を維持するため、影響しない
+    plan: none
+  - item: dev-docs の書き込みの API の待ち（72 秒）の変更
+    reason: 別のリポジトリの設定で、dev-docs の点検の Issue shuhei1101/dev-docs#547 が対象にする。この PR は応答の上限 48 秒を維持するため、影響しない
+    plan: none
+  - item: テストの実行を観測基盤へ送信する変更
+    reason: 'Issue #185 が TP-1 の別の箇所を対象にしている'
+    plan: '#185'
+  - item: dev-docs の project-index のクライアントの型への `SourceLoadingError`（503）の追加
+    reason: この PR で追加する応答を前提にする。追加前も dev-docs と aituber は 503 を失敗として扱うが、dev-docs の直コミットの画面に読み込み中である理由が表示されない
+    plan: shuhei1101/dev-docs#549
+  - item: ai-monitor の設計書・テストのコメントにある旧キー名 `script_timeout_sec` の更新
+    reason: 別のリポジトリの記載で、この PR のキーの移動が確定した後に更新する。既定値は 30 秒のまま変わらず、動作には影響しない
+    plan: shuhei1101/ai-monitor#4249
+  - item: aituber の設計書・テストのコメントにある旧キー名 `script_timeout_sec` の更新
+    reason: 別のリポジトリの記載で、この PR のキーの移動が確定した後に更新する。既定値は 30 秒のまま変わらず、動作には影響しない
+    plan: shuhei1101/aituber#908
+  - item: knowledge の設定・設計書にある旧キー名 `script_timeout_sec`・`write_deadline_sec` の更新と、期限から導いた値の再確認
+    reason: 別のリポジトリの記載で、この PR のキーの移動が確定した後に更新する。書き込みの API の期限は 32 秒のまま変わらず、動作には影響しない
+    plan: shuhei1101/knowledge#812
+  - item: rule-inject の設計書にある旧キー名 `script_timeout_sec` の更新
+    reason: 別のリポジトリの記載で、この PR のキーの移動が確定した後に更新する。既定値は 30 秒のまま変わらず、動作には影響しない
+    plan: shuhei1101/rule-inject#298

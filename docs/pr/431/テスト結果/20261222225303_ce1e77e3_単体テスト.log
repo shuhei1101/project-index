@@ -1,0 +1,114 @@
+# 単体テスト（実装の前・Red）
+# ランナーで回せなかった理由: workflow の起動で GitHub API のレート制限（HTTP 403）を受けた。手元の全件実行に切り替えた
+# fail の原因: path_matcher.py と DocumentTable.path_matcher が無いことのみ
+# 実装の前から pass したテストのうち、この作業 PR で追加したもの: test_document_table_excludes_when_not_normalized・test_document_table_matches_when_not_normalized（各 3 件）
+# 振る舞いを持つコード: src/project_index/features/sources/types.py の DocumentTable.excludes・matches（7a959441 (#141)・c19c617d (#15)）。PurePosixPath がパスを正規化する
+$ gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit
+HTTP 403: API rate limit exceeded for user ID 131288584. If you reach out to GitHub Support for help, please include the request ID 2B62:C0FC7:736BE0:B9603D:6B2A809C and timestamp 2026-12-22 13:52:28 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (https://api.github.com/repos/shuhei1101/project-index/actions/workflows/test.yml)
+
+$ uv run pytest tests/unit/ -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-compile-path-matching/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-compile-path-matching
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2401 items / 1 error
+
+==================================== ERRORS ====================================
+_ ERROR collecting tests/unit/project_index/features/sources/test_path_matcher.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-compile-path-matching/tests/unit/project_index/features/sources/test_path_matcher.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_path_matcher.py:7: in <module>
+    from project_index.features.sources.path_matcher import compile_path_matcher, normalize_match_path
+E   ModuleNotFoundError: No module named 'project_index.features.sources.path_matcher'
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/sources/test_path_matcher.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 2.23s ===============================
+
+$ uv run pytest tests/unit/project_index/features/sources/test_types.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-compile-path-matching/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-compile-path-matching
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 19 items
+
+tests/unit/project_index/features/sources/test_types.py::test_served_source_table PASSED [  5%]
+tests/unit/project_index/features/sources/test_types.py::test_served_source_table_when_unknown PASSED [ 10%]
+tests/unit/project_index/features/sources/test_types.py::test_document_table_excludes PASSED [ 15%]
+tests/unit/project_index/features/sources/test_types.py::test_document_table_excludes_when_path_pattern PASSED [ 21%]
+tests/unit/project_index/features/sources/test_types.py::test_document_table_excludes_when_not_normalized[double-slash] PASSED [ 26%]
+tests/unit/project_index/features/sources/test_types.py::test_document_table_excludes_when_not_normalized[leading-dot] PASSED [ 31%]
+tests/unit/project_index/features/sources/test_types.py::test_document_table_excludes_when_not_normalized[trailing-slash] PASSED [ 36%]
+tests/unit/project_index/features/sources/test_types.py::test_document_table_column PASSED [ 42%]
+tests/unit/project_index/features/sources/test_types.py::test_document_table_matches PASSED [ 47%]
+tests/unit/project_index/features/sources/test_types.py::test_document_table_matches_when_excluded PASSED [ 52%]
+tests/unit/project_index/features/sources/test_types.py::test_document_table_matches_when_outside_paths PASSED [ 57%]
+tests/unit/project_index/features/sources/test_types.py::test_document_table_matches_when_not_normalized[double-slash] PASSED [ 63%]
+tests/unit/project_index/features/sources/test_types.py::test_document_table_matches_when_not_normalized[leading-dot] PASSED [ 68%]
+tests/unit/project_index/features/sources/test_types.py::test_document_table_matches_when_not_normalized[trailing-slash] PASSED [ 73%]
+tests/unit/project_index/features/sources/test_types.py::test_document_table_path_matcher_when_paths_replaced FAILED [ 78%]
+tests/unit/project_index/features/sources/test_types.py::test_served_source_config_root[below] PASSED [ 84%]
+tests/unit/project_index/features/sources/test_types.py::test_served_source_config_root[same] PASSED [ 89%]
+tests/unit/project_index/features/sources/test_types.py::test_served_source_config_path[below] PASSED [ 94%]
+tests/unit/project_index/features/sources/test_types.py::test_served_source_config_path[same] PASSED [100%]
+
+=================================== FAILURES ===================================
+_____________ test_document_table_path_matcher_when_paths_replaced _____________
+
+    def test_document_table_path_matcher_when_paths_replaced() -> None:
+        """`model_copy` で差し替えた `paths` で照合する（正常系）。"""
+        # 準備
+        table = DocumentTable(
+            id="notes",
+            paths=["docs/*.md"],
+            schema_path="schemas/rule.schema.yaml",
+        )
+        # 実行
+>       before = table.path_matcher.matches("docs/a.md")
+                 ^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/sources/test_types.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = DocumentTable(id='notes', paths=['docs/*.md'], schema_path='schemas/rule.schema.yaml', title=None, enabled=True, valid...rds=None, body_file=None, write_dates=True, metadata={}, exclude=[], alias_type=None, search_exclude=None, sqlite=None)
+item = 'path_matcher'
+
+    def __getattr__(self, item: str) -> Any:
+        private_attributes = object.__getattribute__(self, '__private_attributes__')
+        if item in private_attributes:
+            attribute = private_attributes[item]
+            if hasattr(attribute, '__get__'):
+                return attribute.__get__(self, type(self))  # type: ignore
+    
+            try:
+                # Note: self.__pydantic_private__ cannot be None if self.__private_attributes__ has items
+                return self.__pydantic_private__[item]  # type: ignore
+            except KeyError as exc:
+                raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}') from exc
+        else:
+            # `__pydantic_extra__` can fail to be set if the model is not yet fully initialized.
+            # See `BaseModel.__repr_args__` for more details
+            try:
+                pydantic_extra = object.__getattribute__(self, '__pydantic_extra__')
+            except AttributeError:
+                pydantic_extra = None
+    
+            if pydantic_extra and item in pydantic_extra:
+                return pydantic_extra[item]
+            else:
+                if hasattr(self.__class__, item):
+                    return super().__getattribute__(item)  # Raises AttributeError if appropriate
+                else:
+                    # this is the current error
+>                   raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E                   AttributeError: 'DocumentTable' object has no attribute 'path_matcher'
+
+.venv/lib/python3.14/site-packages/pydantic/main.py:1110: AttributeError
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/features/sources/test_types.py::test_document_table_path_matcher_when_paths_replaced
+========================= 1 failed, 18 passed in 1.47s =========================

@@ -1,0 +1,6 @@
+confirmations:
+  - topic: ルール索引を配信する設定（rule_index の行）の dev-docs の画面で進めてよいか
+    decision: 'この画面で進める（推奨案 A）。サイドバーの項目の追加は #403 で決める'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/project-index/pull/401#discussion_r5010426650

@@ -1,0 +1,1281 @@
+$ run_runner（TL-1。layer=unit）
+https://github.com/shuhei1101/project-index/actions/runs/51000559818
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2238 items / 8 errors
+
+==================================== ERRORS ====================================
+_ ERROR collecting tests/unit/project_index/features/documents/test_cache_budget.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_cache_budget.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_cache_budget.py:10: in <module>
+    from project_index.features.documents.cache_budget import CacheBudget
+E   ModuleNotFoundError: No module named 'project_index.features.documents.cache_budget'
+_ ERROR collecting tests/unit/project_index/features/documents/test_cache_ledger.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_cache_ledger.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_cache_ledger.py:6: in <module>
+    from project_index.features.documents.cache_ledger import (
+E   ModuleNotFoundError: No module named 'project_index.features.documents.cache_ledger'
+_ ERROR collecting tests/unit/project_index/features/documents/test_revision_pages.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_revision_pages.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_revision_pages.py:8: in <module>
+    from project_index.features.documents.cache_ledger import CacheLedger
+E   ModuleNotFoundError: No module named 'project_index.features.documents.cache_ledger'
+_ ERROR collecting tests/unit/project_index/features/documents/test_sqlite_rows.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/documents/test_sqlite_rows.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_sqlite_rows.py:10: in <module>
+    from project_index.features.documents.cache_ledger import CacheLedger, document_weight
+E   ModuleNotFoundError: No module named 'project_index.features.documents.cache_ledger'
+_ ERROR collecting tests/unit/project_index/features/sources/test_source_at.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/sources/test_source_at.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_source_at.py:15: in <module>
+    from project_index.features.sources.source_at import (
+E   ImportError: cannot import name 'prune_source_at' from 'project_index.features.sources.source_at' (/home/runner/work/project-index/project-index/src/project_index/features/sources/source_at.py)
+______ ERROR collecting tests/unit/project_index/server/test_lifespan.py _______
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/server/test_lifespan.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/test_lifespan.py:11: in <module>
+    from project_index.shared.runtime import CacheUsage, ExecutionSlots
+E   ImportError: cannot import name 'CacheUsage' from 'project_index.shared.runtime' (/home/runner/work/project-index/project-index/src/project_index/shared/runtime.py)
+_______ ERROR collecting tests/unit/project_index/shared/test_memory.py ________
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/shared/test_memory.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_memory.py:6: in <module>
+    from project_index.shared.memory import read_rss_bytes, trim_free_memory
+E   ModuleNotFoundError: No module named 'project_index.shared.memory'
+_______ ERROR collecting tests/unit/project_index/shared/test_runtime.py _______
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/shared/test_runtime.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_runtime.py:11: in <module>
+    from project_index.shared.runtime import (
+E   ImportError: cannot import name 'CacheUsage' from 'project_index.shared.runtime' (/home/runner/work/project-index/project-index/src/project_index/shared/runtime.py)
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/documents/test_cache_budget.py
+ERROR tests/unit/project_index/features/documents/test_cache_ledger.py
+ERROR tests/unit/project_index/features/documents/test_revision_pages.py
+ERROR tests/unit/project_index/features/documents/test_sqlite_rows.py
+ERROR tests/unit/project_index/features/sources/test_source_at.py
+ERROR tests/unit/project_index/server/test_lifespan.py
+ERROR tests/unit/project_index/shared/test_memory.py
+ERROR tests/unit/project_index/shared/test_runtime.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 8 errors during collection !!!!!!!!!!!!!!!!!!!!
+============================== 8 errors in 5.16s ===============================
+
+# ランナーは収集のエラーで中断するため、収集できたテストの結果を手元で確認した
+$ uv run pytest tests/unit/ --continue-on-collection-errors
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 2238 items / 8 errors
+
+tests/unit/plugins/project_index/hooks/test_post_tool_use.py ........... [  0%]
+                                                                         [  0%]
+tests/unit/plugins/project_index/hooks/test_pre_tool_use.py ....         [  0%]
+tests/unit/plugins/project_index/hooks/test_session_start.py ........... [  1%]
+..                                                                       [  1%]
+tests/unit/plugins/project_index/hooks/test_terminal_settings.py ....... [  1%]
+....                                                                     [  1%]
+tests/unit/project_index/features/access/test_service.py ............... [  2%]
+.................                                                        [  3%]
+tests/unit/project_index/features/access/test_types.py ...               [  3%]
+tests/unit/project_index/features/access/test_workplace.py ............. [  3%]
+...............                                                          [  4%]
+tests/unit/project_index/features/admin/test_candidate.py .....          [  4%]
+tests/unit/project_index/features/admin/test_check_project.py .......... [  5%]
+.....                                                                    [  5%]
+tests/unit/project_index/features/admin/test_render.py ................. [  6%]
+                                                                         [  6%]
+tests/unit/project_index/features/admin/test_service.py ................ [  6%]
+                                                                         [  6%]
+tests/unit/project_index/features/admin/test_try_convert.py ......       [  7%]
+tests/unit/project_index/features/admin/test_write_nav.py ........       [  7%]
+tests/unit/project_index/features/changes/test_compare.py .....          [  7%]
+tests/unit/project_index/features/changes/test_render.py .....           [  7%]
+tests/unit/project_index/features/changes/test_service.py .............. [  8%]
+...                                                                      [  8%]
+tests/unit/project_index/features/checkpoint/test_changed.py ........... [  9%]
+.                                                                        [  9%]
+tests/unit/project_index/features/checkpoint/test_record.py .....        [  9%]
+tests/unit/project_index/features/convert/test_decisions.py ...          [  9%]
+tests/unit/project_index/features/convert/test_service.py ............   [ 10%]
+tests/unit/project_index/features/describe/test_render.py ............   [ 10%]
+tests/unit/project_index/features/describe/test_service.py ............. [ 11%]
+...                                                                      [ 11%]
+tests/unit/project_index/features/describe/test_source_checks.py ....... [ 11%]
+.                                                                        [ 11%]
+tests/unit/project_index/features/describe/test_warnings.py ...........  [ 12%]
+tests/unit/project_index/features/documents/test_aliases.py ............ [ 12%]
+                                                                         [ 12%]
+tests/unit/project_index/features/documents/test_common_keys.py ...      [ 12%]
+tests/unit/project_index/features/documents/test_document_caches.py FF   [ 13%]
+tests/unit/project_index/features/documents/test_field_paths.py ........ [ 13%]
+...........                                                              [ 13%]
+tests/unit/project_index/features/documents/test_field_write.py ........ [ 14%]
+............                                                             [ 14%]
+tests/unit/project_index/features/documents/test_fields.py ............  [ 15%]
+tests/unit/project_index/features/documents/test_indexable.py .......... [ 15%]
+......                                                                   [ 16%]
+tests/unit/project_index/features/documents/test_loader.py ............. [ 16%]
+....................                                                     [ 17%]
+tests/unit/project_index/features/documents/test_pages.py ......         [ 17%]
+tests/unit/project_index/features/documents/test_ref_paths.py .......... [ 18%]
+................                                                         [ 18%]
+tests/unit/project_index/features/documents/test_schema.py ......        [ 19%]
+tests/unit/project_index/features/documents/test_store.py ..F........... [ 19%]
+......................................................FFFFF              [ 22%]
+tests/unit/project_index/features/documents/test_sync.py ............... [ 23%]
+                                                                         [ 23%]
+tests/unit/project_index/features/history/test_blob.py .....             [ 23%]
+tests/unit/project_index/features/history/test_query.py ................ [ 24%]
+........                                                                 [ 24%]
+tests/unit/project_index/features/history/test_snapshot.py ............. [ 25%]
+.....                                                                    [ 25%]
+tests/unit/project_index/features/lifecycle/test_control.py ...          [ 25%]
+tests/unit/project_index/features/lifecycle/test_update.py ............. [ 25%]
+............                                                             [ 26%]
+tests/unit/project_index/features/links/test_service.py ................ [ 27%]
+.                                                                        [ 27%]
+tests/unit/project_index/features/migrate/test_service.py .............. [ 27%]
+                                                                         [ 27%]
+tests/unit/project_index/features/migrate/test_steps.py ...........      [ 28%]
+tests/unit/project_index/features/outline/test_code.py .....             [ 28%]
+tests/unit/project_index/features/outline/test_markdown.py ......        [ 28%]
+tests/unit/project_index/features/outline/test_service.py ............   [ 29%]
+tests/unit/project_index/features/post_write/test_notified.py ...        [ 29%]
+tests/unit/project_index/features/post_write/test_service.py ........... [ 30%]
+.....                                                                    [ 30%]
+tests/unit/project_index/features/prompt_doc/test_cli.py ..              [ 30%]
+tests/unit/project_index/features/prompt_doc/test_markdown.py .......... [ 30%]
+..........                                                               [ 31%]
+tests/unit/project_index/features/prompt_doc/test_render.py ............ [ 31%]
+.....                                                                    [ 31%]
+tests/unit/project_index/features/prompt_doc/test_runtime.py ........... [ 32%]
+.                                                                        [ 32%]
+tests/unit/project_index/features/prompt_doc/test_traced.py .....        [ 32%]
+tests/unit/project_index/features/read/test_files.py ................... [ 33%]
+........                                                                 [ 33%]
+tests/unit/project_index/features/read/test_nav.py ........              [ 34%]
+tests/unit/project_index/features/read/test_paths.py ..                  [ 34%]
+tests/unit/project_index/features/read/test_search.py ....               [ 34%]
+tests/unit/project_index/features/read/test_service.py ................. [ 35%]
+................                                                         [ 36%]
+tests/unit/project_index/features/read/test_types.py ....                [ 36%]
+tests/unit/project_index/features/related/test_graph.py ....             [ 36%]
+tests/unit/project_index/features/related/test_service.py .........      [ 36%]
+tests/unit/project_index/features/related/test_suggest.py .              [ 36%]
+tests/unit/project_index/features/search/test_body_parts.py ....         [ 37%]
+tests/unit/project_index/features/search/test_cursor.py ......           [ 37%]
+tests/unit/project_index/features/search/test_excluded_kinds.py ...      [ 37%]
+tests/unit/project_index/features/search/test_exclusion.py .             [ 37%]
+tests/unit/project_index/features/search/test_fields.py ............     [ 38%]
+tests/unit/project_index/features/search/test_filter_check.py ......     [ 38%]
+tests/unit/project_index/features/search/test_filters.py ...........     [ 38%]
+tests/unit/project_index/features/search/test_render.py ........         [ 39%]
+tests/unit/project_index/features/search/test_search_exclude.py ........ [ 39%]
+                                                                         [ 39%]
+tests/unit/project_index/features/search/test_service.py ............... [ 40%]
+..................                                                       [ 40%]
+tests/unit/project_index/features/search/test_snippets.py ........       [ 41%]
+tests/unit/project_index/features/search/test_terms.py .....             [ 41%]
+tests/unit/project_index/features/seen/test_store.py .......             [ 41%]
+tests/unit/project_index/features/seen/test_types.py .                   [ 41%]
+tests/unit/project_index/features/session_start/test_service.py ....     [ 42%]
+tests/unit/project_index/features/settings/test_query.py F.FF........... [ 42%]
+............                                                             [ 43%]
+tests/unit/project_index/features/settings/test_service.py ............. [ 43%]
+..........................                                               [ 45%]
+tests/unit/project_index/features/skew/test_service.py ............      [ 45%]
+tests/unit/project_index/features/sources/test_assemble.py ............. [ 46%]
+.                                                                        [ 46%]
+tests/unit/project_index/features/sources/test_builtin.py ....           [ 46%]
+tests/unit/project_index/features/sources/test_config_check.py ......... [ 46%]
+..................................                                       [ 48%]
+tests/unit/project_index/features/sources/test_config_rows.py .          [ 48%]
+tests/unit/project_index/features/sources/test_direct_commit_config.py . [ 48%]
+....                                                                     [ 48%]
+tests/unit/project_index/features/sources/test_merge.py ....             [ 48%]
+tests/unit/project_index/features/sources/test_registry.py ............. [ 49%]
+.........................                                                [ 50%]
+tests/unit/project_index/features/sources/test_schema_ref.py ........    [ 50%]
+tests/unit/project_index/features/sources/test_script_check.py ..        [ 50%]
+tests/unit/project_index/features/sources/test_scripts.py .....          [ 51%]
+tests/unit/project_index/features/sources/test_service.py .............. [ 51%]
+.........                                                                [ 52%]
+tests/unit/project_index/features/sources/test_types.py ............     [ 52%]
+tests/unit/project_index/features/validation/test_markdown.py .......... [ 53%]
+..                                                                       [ 53%]
+tests/unit/project_index/features/validation/test_rules.py .........     [ 53%]
+tests/unit/project_index/features/validation/test_scripts.py ..........  [ 54%]
+tests/unit/project_index/features/validation/test_service.py ........... [ 54%]
+..................                                                       [ 55%]
+tests/unit/project_index/features/write/test_apply.py .................. [ 56%]
+......                                                                   [ 56%]
+tests/unit/project_index/features/write/test_array_keys.py ............. [ 57%]
+.........                                                                [ 57%]
+tests/unit/project_index/features/write/test_columns.py ........         [ 57%]
+tests/unit/project_index/features/write/test_commit_documents.py ....... [ 58%]
+.................                                                        [ 58%]
+tests/unit/project_index/features/write/test_commit_documents_apply.py . [ 58%]
+.                                                                        [ 58%]
+tests/unit/project_index/features/write/test_commit_plan.py ..........   [ 59%]
+tests/unit/project_index/features/write/test_commit_target.py ...        [ 59%]
+tests/unit/project_index/features/write/test_conflict.py ..............  [ 60%]
+tests/unit/project_index/features/write/test_delete_apply.py .....       [ 60%]
+tests/unit/project_index/features/write/test_direct_commit.py .......... [ 60%]
+...............                                                          [ 61%]
+tests/unit/project_index/features/write/test_dispatch.py .......         [ 61%]
+tests/unit/project_index/features/write/test_document_check.py .....     [ 62%]
+tests/unit/project_index/features/write/test_hints.py .....              [ 62%]
+tests/unit/project_index/features/write/test_ids.py ..                   [ 62%]
+tests/unit/project_index/features/write/test_locks.py .......            [ 62%]
+tests/unit/project_index/features/write/test_op_replace_text.py .        [ 62%]
+tests/unit/project_index/features/write/test_operations.py ........      [ 63%]
+tests/unit/project_index/features/write/test_placement.py .............. [ 63%]
+..........                                                               [ 64%]
+tests/unit/project_index/features/write/test_references.py ........      [ 64%]
+tests/unit/project_index/features/write/test_rename_referrers.py ..      [ 64%]
+tests/unit/project_index/features/write/test_replace.py .....            [ 64%]
+tests/unit/project_index/features/write/test_secrets.py ................ [ 65%]
+                                                                         [ 65%]
+tests/unit/project_index/features/write/test_service.py ................ [ 66%]
+........................................................................ [ 69%]
+.............................                                            [ 70%]
+tests/unit/project_index/features/write/test_session.py ...........      [ 71%]
+tests/unit/project_index/features/write/test_source_config.py .......... [ 71%]
+...                                                                      [ 71%]
+tests/unit/project_index/features/write/test_text_edits.py .......       [ 72%]
+tests/unit/project_index/integrations/test_git.py ..............         [ 72%]
+tests/unit/project_index/integrations/test_mdmark.py .......             [ 73%]
+tests/unit/project_index/server/mcp/test_admin.py .....                  [ 73%]
+tests/unit/project_index/server/mcp/test_docs.py ......................  [ 74%]
+tests/unit/project_index/server/mcp/test_docs_tools.py ...               [ 74%]
+tests/unit/project_index/server/mcp/test_prompt_ids.py .                 [ 74%]
+tests/unit/project_index/server/mcp/test_result.py ..........            [ 74%]
+tests/unit/project_index/server/routes/test_post_write.py ....           [ 75%]
+tests/unit/project_index/server/routes/test_read.py .........            [ 75%]
+tests/unit/project_index/server/routes/test_session_start.py ..          [ 75%]
+tests/unit/project_index/server/routes/test_settings.py .............    [ 76%]
+tests/unit/project_index/server/routes/test_write.py ........            [ 76%]
+tests/unit/project_index/server/test_app.py ..........                   [ 76%]
+tests/unit/project_index/server/test_deps.py .                           [ 76%]
+tests/unit/project_index/server/test_error_handlers.py ..............    [ 77%]
+tests/unit/project_index/server/test_openapi.py ........                 [ 77%]
+tests/unit/project_index/server/test_origin.py .....                     [ 78%]
+tests/unit/project_index/shared/test_background.py ..........            [ 78%]
+tests/unit/project_index/shared/test_child_env.py ...                    [ 78%]
+tests/unit/project_index/shared/test_child_process.py ...........        [ 79%]
+tests/unit/project_index/shared/test_deadline.py ......                  [ 79%]
+tests/unit/project_index/shared/test_errors.py ..                        [ 79%]
+tests/unit/project_index/shared/test_files.py ......                     [ 79%]
+tests/unit/project_index/shared/test_hashing.py ..                       [ 79%]
+tests/unit/project_index/shared/test_logger.py ....                      [ 80%]
+tests/unit/project_index/shared/test_lru.py F.FFFFF                      [ 80%]
+tests/unit/project_index/shared/test_narrowing.py .............          [ 81%]
+tests/unit/project_index/shared/test_paths.py .....                      [ 81%]
+tests/unit/project_index/shared/test_schema_check.py ...............     [ 81%]
+tests/unit/project_index/shared/test_schema_merge.py ................... [ 82%]
+.........................                                                [ 83%]
+tests/unit/project_index/shared/test_schema_refs.py .............        [ 84%]
+tests/unit/project_index/shared/test_settings.py .....................   [ 85%]
+tests/unit/project_index/shared/test_use_order.py .......                [ 85%]
+tests/unit/project_index/shared/test_version.py ....                     [ 85%]
+tests/unit/project_index/shared/test_yaml_io.py ..................       [ 86%]
+tests/unit/project_index/test_commands.py .......................        [ 87%]
+tests/unit/project_index/test_main.py ...............                    [ 88%]
+tests/unit/project_index/test_module_docs.py ........................... [ 89%]
+......................FF................................................ [ 92%]
+.......F..........................F........FFFF.FF..........FFFF........ [ 96%]
+................................................F.......                 [ 98%]
+tests/unit/project_index/test_module_lines.py ...                        [ 98%]
+tests/unit/project_index/test_reload.py ..........                       [ 99%]
+tests/unit/project_index/test_serve.py ..........F...FF..                [ 99%]
+tests/unit/project_index/test_serve_logging.py .                         [100%]
+
+==================================== ERRORS ====================================
+_ ERROR collecting tests/unit/project_index/features/documents/test_cache_budget.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_budget.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_cache_budget.py:10: in <module>
+    from project_index.features.documents.cache_budget import CacheBudget
+E   ModuleNotFoundError: No module named 'project_index.features.documents.cache_budget'
+_ ERROR collecting tests/unit/project_index/features/documents/test_cache_ledger.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_cache_ledger.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_cache_ledger.py:6: in <module>
+    from project_index.features.documents.cache_ledger import (
+E   ModuleNotFoundError: No module named 'project_index.features.documents.cache_ledger'
+_ ERROR collecting tests/unit/project_index/features/documents/test_revision_pages.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_revision_pages.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_revision_pages.py:8: in <module>
+    from project_index.features.documents.cache_ledger import CacheLedger
+E   ModuleNotFoundError: No module named 'project_index.features.documents.cache_ledger'
+_ ERROR collecting tests/unit/project_index/features/documents/test_sqlite_rows.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/documents/test_sqlite_rows.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/documents/test_sqlite_rows.py:10: in <module>
+    from project_index.features.documents.cache_ledger import CacheLedger, document_weight
+E   ModuleNotFoundError: No module named 'project_index.features.documents.cache_ledger'
+_ ERROR collecting tests/unit/project_index/features/sources/test_source_at.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/features/sources/test_source_at.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_source_at.py:15: in <module>
+    from project_index.features.sources.source_at import (
+E   ImportError: cannot import name 'prune_source_at' from 'project_index.features.sources.source_at' (/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/src/project_index/features/sources/source_at.py)
+______ ERROR collecting tests/unit/project_index/server/test_lifespan.py _______
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/server/test_lifespan.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/test_lifespan.py:11: in <module>
+    from project_index.shared.runtime import CacheUsage, ExecutionSlots
+E   ImportError: cannot import name 'CacheUsage' from 'project_index.shared.runtime' (/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/src/project_index/shared/runtime.py)
+_______ ERROR collecting tests/unit/project_index/shared/test_memory.py ________
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_memory.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_memory.py:6: in <module>
+    from project_index.shared.memory import read_rss_bytes, trim_free_memory
+E   ModuleNotFoundError: No module named 'project_index.shared.memory'
+_______ ERROR collecting tests/unit/project_index/shared/test_runtime.py _______
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/tests/unit/project_index/shared/test_runtime.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_runtime.py:11: in <module>
+    from project_index.shared.runtime import (
+E   ImportError: cannot import name 'CacheUsage' from 'project_index.shared.runtime' (/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/src/project_index/shared/runtime.py)
+=================================== FAILURES ===================================
+__________________________ test_document_caches_usage __________________________
+
+document_store = <project_index.features.documents.store.DocumentStore object at 0x78d0d2ec6f30>
+revision_target = Target(source=ServedSource(id='sample', root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_document_caches_usag..., ref='develop', worktree=None, access='write', outside_scope=False, commit='b7332e176d80bf35be6d8d4a3497dc26de6a9c04')
+make_target = <function make_target.<locals>._make at 0x78d0d5309220>
+
+    def test_document_caches_usage(
+        document_store: DocumentStore, revision_target: Target, make_target: Callable[..., Target]
+    ) -> None:
+        """種類と配信元ごとの行と、大きさを見積もらない種類の行（正常系）。"""
+        # 準備
+        root = revision_target.source.root
+        document_store.load(make_target(revision_target.source, base=root, worktree=root))
+        document_store.schema(revision_target, "rules")
+        # 実行
+>       result = document_store.caches.usage()
+                 ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'DocumentStore' object has no attribute 'caches'
+
+tests/unit/project_index/features/documents/test_document_caches.py:63: AttributeError
+__________________________ test_document_caches_prune __________________________
+
+document_store = <project_index.features.documents.store.DocumentStore object at 0x78d0d2ec7430>
+revision_target = Target(source=ServedSource(id='sample', root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_document_caches_prun..., ref='develop', worktree=None, access='write', outside_scope=False, commit='b7332e176d80bf35be6d8d4a3497dc26de6a9c04')
+
+    def test_document_caches_prune(document_store: DocumentStore, revision_target: Target) -> None:
+        """文書を保持していない commit のスキーマを削除する（正常系）。"""
+        # 準備
+>       caches = document_store.caches
+                 ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'DocumentStore' object has no attribute 'caches'
+
+tests/unit/project_index/features/documents/test_document_caches.py:80: AttributeError
+_________________ test_document_store_load_when_table_changed __________________
+
+document_store = <project_index.features.documents.store.DocumentStore object at 0x78d0d2c860d0>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_document_store_load_when_1')
+write_files = <function write_files.<locals>._write at 0x78d0d2b2c3b0>
+make_source_config = <function make_source_config.<locals>._make at 0x78d0d2b2c670>
+make_served_source = <function make_served_source.<locals>._make at 0x78d0d2b2d2d0>
+make_target = <function make_target.<locals>._make at 0x78d0d2b2c460>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78d0d5295cc0>
+
+    def test_document_store_load_when_table_changed(
+        document_store: DocumentStore,
+        tmp_path: Path,
+        write_files: Callable[[Path, dict[str, str]], None],
+        make_source_config: Callable[..., SourceConfig],
+        make_served_source: Callable[..., ServedSource],
+        make_target: Callable[..., Target],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """行の定義が変わると再読み込みする（正常系）。"""
+        # 準備
+        root = tmp_path / "ws"
+        write_files(
+            root,
+            {
+                "rules/a.yaml": "id: a\nname: A\nrefs:\n  - to: b\n    type: references\n",
+                "rules/b.yaml": "id: b\nname: B\n",
+            },
+        )
+        before = DocumentTable(
+            id="rules", paths=["rules/*.yaml"], schema_path="schemas/rule.schema.yaml"
+        )
+        after = DocumentTable(
+            id="rules",
+            paths=["rules/*.yaml"],
+            schema_path="schemas/rule.schema.yaml",
+            metadata={"related": "refs"},
+        )
+        before_target = make_target(
+            make_served_source(root=root, config=make_source_config(documents=[before]))
+        )
+        after_target = make_target(
+            make_served_source(root=root, config=make_source_config(documents=[after]))
+        )
+        calls: list[str] = []
+        real = loader_module.load_file
+    
+        def recording(root: Path, path: str, *args: object, **kwargs: object) -> object:
+            calls.append(path)
+            return cast("Callable[..., object]", real)(root, path, *args, **kwargs)
+    
+        monkeypatch.setattr(file_cache_module, "load_file", recording)
+        document_store.load(before_target)
+        calls.clear()
+        # 実行
+        result = document_store.load(after_target)
+        # 検証
+        assert "rules/a.yaml" in calls
+        assert result.documents[0].id == "a"
+        assert result.documents[0].metadata["related"] == [{"to": "b", "type": "references"}]
+        a_keys = [
+>           key for key in document_store.caches.files._files if key[0] == root / "rules" / "a.yaml"
+                           ^^^^^^^^^^^^^^^^^^^^^
+        ]
+E       AttributeError: 'DocumentStore' object has no attribute 'caches'
+
+tests/unit/project_index/features/documents/test_store.py:242: AttributeError
+________________ test_document_store_load_when_cache_over_limit ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_document_store_load_when_24')
+make_repo_target = <function make_repo_target.<locals>._make at 0x78d0d2af4a90>
+
+    def test_document_store_load_when_cache_over_limit(
+        tmp_path: Path, make_repo_target: Callable[[str], Target]
+    ) -> None:
+        """上限を超えたら、最も前に使用した配信元のリビジョンの文書を破棄する（正常系）。"""
+        # 準備
+        a, b, c = make_repo_target("a"), make_repo_target("b"), make_repo_target("c")
+        # 文書 1 件は 7 KB 前後: 配信元 2 つ（4 件）は収まり、3 つ（6 件）は収まらない
+>       store = DocumentStore(SnapshotStore(tmp_path / "snapshots"), cache_max_bytes=36_000)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DocumentStore.__init__() got an unexpected keyword argument 'cache_max_bytes'
+
+tests/unit/project_index/features/documents/test_store.py:1998: TypeError
+________________ test_document_store_load_when_worktree_evicted ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_document_store_load_when_25')
+worktree_target = Target(source=ServedSource(id='sample', root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_document_store_load_...est-482/test_document_store_load_when_25/clone/.claude/worktrees/x'), access='write', outside_scope=False, commit=None)
+make_repo_target = <function make_repo_target.<locals>._make at 0x78d0d2af5bc0>
+
+    def test_document_store_load_when_worktree_evicted(
+        tmp_path: Path, worktree_target: Target, make_repo_target: Callable[[str], Target]
+    ) -> None:
+        """破棄したワークツリーは、次の読み込みで初めての読み込みとして再読み込みする（正常系）。"""
+        # 準備
+        other = make_repo_target("other")
+>       store = DocumentStore(SnapshotStore(tmp_path / "snapshots"), cache_max_bytes=16_000)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DocumentStore.__init__() got an unexpected keyword argument 'cache_max_bytes'
+
+tests/unit/project_index/features/documents/test_store.py:2018: TypeError
+______ test_document_store_load_when_shared_between_worktree_and_revision ______
+
+document_store = <project_index.features.documents.store.DocumentStore object at 0x78d0d2ab4f50>
+make_repo_target = <function make_repo_target.<locals>._make at 0x78d0d55368d0>
+make_target = <function make_target.<locals>._make at 0x78d0d5534460>
+
+    def test_document_store_load_when_shared_between_worktree_and_revision(
+        document_store: DocumentStore,
+        make_repo_target: Callable[[str], Target],
+        make_target: Callable[..., Target],
+    ) -> None:
+        """ワークツリーとリビジョンで内容が同じ文書を共有する（正常系）。"""
+        # 準備
+        revision = make_repo_target("sample")
+        root = revision.source.root
+        worktree = make_target(revision.source, base=root, worktree=root)
+        first = document_store.load(worktree)
+>       before = document_store.caches.ledger.total
+                 ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'DocumentStore' object has no attribute 'caches'
+
+tests/unit/project_index/features/documents/test_store.py:2042: AttributeError
+_______________ test_document_store_load_when_evicted_while_used _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_document_store_load_when_27')
+make_repo_target = <function make_repo_target.<locals>._make at 0x78d0d55349e0>
+
+    def test_document_store_load_when_evicted_while_used(
+        tmp_path: Path, make_repo_target: Callable[[str], Target]
+    ) -> None:
+        """破棄した後も、使用中の結果は変わらない（正常系）。"""
+        # 準備
+        a, b = make_repo_target("a"), make_repo_target("b")
+>       store = DocumentStore(SnapshotStore(tmp_path / "snapshots"), cache_max_bytes=20_000)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: DocumentStore.__init__() got an unexpected keyword argument 'cache_max_bytes'
+
+tests/unit/project_index/features/documents/test_store.py:2058: TypeError
+______________ test_document_store_find_page_when_sqlite_row_used ______________
+
+git_repo = <function git_repo.<locals>._create at 0x78d0d5534ca0>
+run_git = <function run_git.<locals>._run at 0x78d0d5535590>
+make_notes_db = <function make_notes_db.<locals>._make at 0x78d0d55364b0>
+make_source_config = <function make_source_config.<locals>._make at 0x78d0d55366c0>
+make_served_source = <function make_served_source.<locals>._make at 0x78d0d5535380>
+make_target = <function make_target.<locals>._make at 0x78d0d5535f30>
+document_store = <project_index.features.documents.store.DocumentStore object at 0x78d0d2ab7890>
+
+    def test_document_store_find_page_when_sqlite_row_used(
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        make_notes_db: Callable[..., Path],
+        make_source_config: Callable[..., SourceConfig],
+        make_served_source: Callable[..., ServedSource],
+        make_target: Callable[..., Target],
+        document_store: DocumentStore,
+    ) -> None:
+        """SQLite の表の行を参照した後に、文書を最後に使用したものにする（正常系）。"""
+        # 準備
+        root = git_repo({"rules/a.yaml": "id: a\nname: A\n"})
+        make_notes_db(root)
+        source = make_served_source(
+            root=root,
+            is_git=True,
+            repo_root=root,
+            config=make_source_config(documents=[RULES_TABLE, notes_db_table()], default_ref="develop"),
+        )
+        target = make_target(source, ref=run_git(root, "rev-parse", "HEAD").strip())
+        # 実行
+        result = document_store.find_page(target, "data/notes.db", doc_id="n1")
+        # 検証
+        assert result is not None
+        assert result.id == "n1"
+>       last = document_store.caches.ledger.last()
+               ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'DocumentStore' object has no attribute 'caches'
+
+tests/unit/project_index/features/documents/test_store.py:2094: AttributeError
+__________________________ test_load_terminal_config ___________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_load_terminal_config0')
+
+    def test_load_terminal_config(tmp_path: Path) -> None:
+        """既定値を埋める（正常系）。"""
+        # 準備
+        path = tmp_path / "settings.yaml"
+        path.write_text(
+            'version: "1"\nclone: /tmp/clone\nsources:\n  - config: /tmp/a/project-index.yaml\n',
+            encoding="utf-8",
+        )
+        # 実行
+        result = load_terminal_config(path, settings=load_settings())
+        # 検証
+        assert result.port == 8786
+        assert result.bind == "127.0.0.1"
+        assert result.sources[0].config == ["/tmp/a/project-index.yaml"]
+        assert result.log_dir == result.state_dir / "logs"
+        assert result.snapshot_max_gb == 10
+        assert result.snapshot_retention_days == 7
+        assert result.snapshot_keep == 20
+>       assert result.cache_max_gb == 2
+               ^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/settings/test_query.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_load_terminal_config0/settings.yaml'), versio...eep=20, script_timeout_sec=30, write_deadline_sec=32, worktree_load_wait_sec=22, mdmark_ref='develop', unknown_keys=[])
+item = 'cache_max_gb'
+
+    def __getattr__(self, item: str) -> Any:
+        private_attributes = object.__getattribute__(self, '__private_attributes__')
+        if item in private_attributes:
+            attribute = private_attributes[item]
+            if hasattr(attribute, '__get__'):
+                return attribute.__get__(self, type(self))  # type: ignore
+    
+            try:
+                # Note: self.__pydantic_private__ cannot be None if self.__private_attributes__ has items
+                return self.__pydantic_private__[item]  # type: ignore
+            except KeyError as exc:
+                raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}') from exc
+        else:
+            # `__pydantic_extra__` can fail to be set if the model is not yet fully initialized.
+            # See `BaseModel.__repr_args__` for more details
+            try:
+                pydantic_extra = object.__getattribute__(self, '__pydantic_extra__')
+            except AttributeError:
+                pydantic_extra = None
+    
+            if pydantic_extra and item in pydantic_extra:
+                return pydantic_extra[item]
+            else:
+                if hasattr(self.__class__, item):
+                    return super().__getattribute__(item)  # Raises AttributeError if appropriate
+                else:
+                    # this is the current error
+>                   raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E                   AttributeError: 'TerminalConfig' object has no attribute 'cache_max_gb'
+
+.venv/lib/python3.14/site-packages/pydantic/main.py:1110: AttributeError
+________________ test_load_terminal_config_when_cache_limit_set ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_load_terminal_config_when1')
+
+    def test_load_terminal_config_when_cache_limit_set(tmp_path: Path) -> None:
+        """キャッシュのメモリの上限を読み込む（正常系）。"""
+        # 準備
+        path = tmp_path / "settings.yaml"
+        path.write_text('version: "1"\nclone: /tmp/clone\ncache_max_gb: 0.5\n', encoding="utf-8")
+        # 実行
+        result = load_terminal_config(path, settings=load_settings())
+        # 検証
+>       assert result.cache_max_gb == 0.5
+               ^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/settings/test_query.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_load_terminal_config_when1/settings.yaml'), v..._timeout_sec=30, write_deadline_sec=32, worktree_load_wait_sec=22, mdmark_ref='develop', unknown_keys=['cache_max_gb'])
+item = 'cache_max_gb'
+
+    def __getattr__(self, item: str) -> Any:
+        private_attributes = object.__getattribute__(self, '__private_attributes__')
+        if item in private_attributes:
+            attribute = private_attributes[item]
+            if hasattr(attribute, '__get__'):
+                return attribute.__get__(self, type(self))  # type: ignore
+    
+            try:
+                # Note: self.__pydantic_private__ cannot be None if self.__private_attributes__ has items
+                return self.__pydantic_private__[item]  # type: ignore
+            except KeyError as exc:
+                raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}') from exc
+        else:
+            # `__pydantic_extra__` can fail to be set if the model is not yet fully initialized.
+            # See `BaseModel.__repr_args__` for more details
+            try:
+                pydantic_extra = object.__getattribute__(self, '__pydantic_extra__')
+            except AttributeError:
+                pydantic_extra = None
+    
+            if pydantic_extra and item in pydantic_extra:
+                return pydantic_extra[item]
+            else:
+                if hasattr(self.__class__, item):
+                    return super().__getattribute__(item)  # Raises AttributeError if appropriate
+                else:
+                    # this is the current error
+>                   raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E                   AttributeError: 'TerminalConfig' object has no attribute 'cache_max_gb'
+
+.venv/lib/python3.14/site-packages/pydantic/main.py:1110: AttributeError
+______________ test_load_terminal_config_when_cache_limit_invalid ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_load_terminal_config_when2')
+
+    def test_load_terminal_config_when_cache_limit_invalid(tmp_path: Path) -> None:
+        """0 以下のキャッシュのメモリの上限を断る（異常系）。"""
+        # 準備
+        path = tmp_path / "settings.yaml"
+        path.write_text('version: "1"\nclone: /tmp/clone\ncache_max_gb: 0\n', encoding="utf-8")
+        # 実行・検証
+>       with pytest.raises(TerminalConfigInvalidError) as exc_info:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE TerminalConfigInvalidError
+
+tests/unit/project_index/features/settings/test_query.py:84: Failed
+______________________________ test_lru_dict_get _______________________________
+
+    def test_lru_dict_get() -> None:
+        """取得したキーを最後に使用したキーにする（正常系）。"""
+        # 準備
+        lru: LruDict[str, int] = LruDict(keep=2)
+        lru.put("a", 1)
+        lru.put("b", 2)
+        # 実行
+        value = lru.get("a")
+        dropped = lru.put("c", 3)
+        # 検証
+        assert value == 1
+>       assert dropped == [("b", 2)]
+E       AssertionError: assert ['b'] == [('b', 2)]
+E         
+E         At index 0 diff: 'b' != ('b', 2)
+E         Use -v to get more diff
+
+tests/unit/project_index/shared/test_lru.py:17: AssertionError
+______________________________ test_lru_dict_put _______________________________
+
+    def test_lru_dict_put() -> None:
+        """上限を超えたら最も前に使用したキーを捨てる（正常系）。"""
+        # 準備
+        lru: LruDict[str, int] = LruDict(keep=2)
+        lru.put("a", 1)
+        lru.put("b", 2)
+        # 実行
+        dropped = lru.put("c", 3)
+        # 検証
+>       assert dropped == [("a", 1)]
+E       AssertionError: assert ['a'] == [('a', 1)]
+E         
+E         At index 0 diff: 'a' != ('a', 1)
+E         Use -v to get more diff
+
+tests/unit/project_index/shared/test_lru.py:39: AssertionError
+________________________ test_lru_dict_put_when_present ________________________
+
+    def test_lru_dict_put_when_present() -> None:
+        """既にあるキーは置き換えて最後に使用したキーにする（正常系）。"""
+        # 準備
+        lru: LruDict[str, int] = LruDict(keep=2)
+        lru.put("a", 1)
+        lru.put("b", 2)
+        # 実行
+        replaced = lru.put("a", 10)
+        dropped = lru.put("c", 3)
+        # 検証
+        assert replaced == []
+        assert lru.get("a") == 10
+>       assert dropped == [("b", 2)]
+E       AssertionError: assert ['b'] == [('b', 2)]
+E         
+E         At index 0 diff: 'b' != ('b', 2)
+E         Use -v to get more diff
+
+tests/unit/project_index/shared/test_lru.py:57: AssertionError
+____________________________ test_lru_dict_contains ____________________________
+
+    def test_lru_dict_contains() -> None:
+        """有無の確認では使用した順を変えない（正常系）。"""
+        # 準備
+        lru: LruDict[str, int] = LruDict(keep=2)
+        lru.put("a", 1)
+        lru.put("b", 2)
+        # 実行
+        present = "a" in lru
+        dropped = lru.put("c", 3)
+        # 検証
+        assert present is True
+>       assert dropped == [("a", 1)]
+E       AssertionError: assert ['a'] == [('a', 1)]
+E         
+E         At index 0 diff: 'a' != ('a', 1)
+E         Use -v to get more diff
+
+tests/unit/project_index/shared/test_lru.py:71: AssertionError
+______________________________ test_lru_dict_iter ______________________________
+
+    def test_lru_dict_iter() -> None:
+        """キーを使用した順に返却し、使用した順を変えない（正常系）。"""
+        # 準備
+        lru: LruDict[str, int] = LruDict(keep=2)
+        lru.put("a", 1)
+        lru.put("b", 2)
+        # 実行
+>       keys = list(lru)
+               ^^^^^^^^^
+E       TypeError: 'LruDict' object is not iterable
+
+tests/unit/project_index/shared/test_lru.py:81: TypeError
+_____________________________ test_lru_dict_values _____________________________
+
+    def test_lru_dict_values() -> None:
+        """値を使用した順に返却し、使用した順を変えない（正常系）。"""
+        # 準備
+        lru: LruDict[str, int] = LruDict(keep=2)
+        lru.put("a", 1)
+        lru.put("b", 2)
+        # 実行
+>       values = list(lru.values())
+                      ^^^^^^^^^^
+E       AttributeError: 'LruDict' object has no attribute 'values'
+
+tests/unit/project_index/shared/test_lru.py:95: AttributeError
+_____________________ test_module_docs[MOD-236-1.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-236-1.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       assert ['project_ind...', 'slots']）"] == []
+E         
+E         Left contains 3 more items, first extra item: 'project_index/shared/runtime.py: CacheUsageRow が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+______________________ test_module_docs[MOD-237.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-237.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind..._unit が実装に無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/sqlite_rows.py: SqliteRowCache.drop_unit が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-352-4.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-352-4.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...ounts が実装に無い'] == []
+E         
+E         Left contains 2 more items, first extra item: 'project_index/features/sources/source_at.py: prune_source_at が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-3.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-356-3.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind..._unit が実装に無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/revision_cache.py: RevisionCache.drop_unit が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-39.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-356-39.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...alues が実装に無い'] == []
+E         
+E         Left contains 2 more items, first extra item: 'project_index/shared/lru.py: LruDict.__iter__ が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-4.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-356-4.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind..._unit が実装に無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/file_cache.py: FileCache.drop_unit が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-5.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-356-5.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind..._unit が実装に無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/worktree_walks.py: WorktreeWalks.drop_unit が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-6.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-356-6.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...mmits が実装に無い'] == []
+E         
+E         Left contains 2 more items, first extra item: 'project_index/features/documents/revision_loads.py: RevisionLoads.drop_unit が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-8.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-356-8.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...count が実装に無い'] == []
+E         
+E         Left contains 2 more items, first extra item: 'project_index/features/documents/schema_cache.py: SchemaCache.prune が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-9.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-356-9.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind..._unit が実装に無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/dates_cache.py: FileDatesCache.drop_unit が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-405-1.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-405-1.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/cache_ledger.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-405-2.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-405-2.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/cache_budget.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-405-3.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-405-3.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/shared/memory.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-405-4.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-405-4.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/document_caches.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-92.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/fix-documents-limit-cache-memory/docs/module/MOD-92.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       assert ["project_ind...', 'slots']）"] == []
+E         
+E         Left contains one more item: "project_index/server/lifespan.py: build_lifespan: 引数の名前が違う（設計書 ['mcps', 'read_cache', 'seen', 'slots']・実装 ['mcps', 'seen', 'slots']）"
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________________ test_build_handlers ______________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_build_handlers0')
+write_files = <function write_files.<locals>._write at 0x78d0d0717a00>
+sample_files = {'project-index.yaml': 'name: sample\ndocuments:\n  - id: rules\n    paths: [docs/rule/*.yaml]\n    schema: schemas/ru...d: [id, name]\n', 'docs/rule/doc-1.yaml': 'id: doc-1\nname: 文書 1\n', 'docs/rule/doc-2.yaml': 'id: doc-2\nname: 文書 2\n'}
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x78d0d0671640>
+make_entry = <function make_entry.<locals>._make at 0x78d0d06722a0>
+
+    def test_build_handlers(
+        tmp_path: Path,
+        write_files: Callable[[Path, dict[str, str]], None],
+        sample_files: dict[str, str],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+    ) -> None:
+        """部品を作り配信元は読まない（正常系）。"""
+        # 準備
+        write_files(tmp_path / "ok", sample_files)
+        write_files(
+            tmp_path / "broken",
+            {
+                "project-index.yaml": (
+                    "name: broken\ndocuments:\n  - id: rules\n    schema: schemas/rule.schema.yaml\n"
+                )
+            },
+        )
+        state_dir = tmp_path / "new-state"
+        terminal = make_terminal_config(
+            state_dir=state_dir,
+            sources=[
+                make_entry(str(tmp_path / "ok" / "project-index.yaml")),
+                make_entry(str(tmp_path / "broken" / "project-index.yaml")),
+            ],
+        )
+        # 実行
+        handlers = build_handlers(terminal, load_settings())
+        loading = handlers.registry.loading
+        statuses_before = handlers.registry.statuses()
+        handlers.reload_sources(terminal)
+        # 検証
+        assert state_dir.is_dir()
+        assert loading is True
+        assert statuses_before == []
+        assert len(handlers.registry.served()) == 1
+        assert len(handlers.registry.statuses()) == 2
+        assert "session-context" not in handlers.prompts.prompts
+        assert "mcp/project-index/instructions" in handlers.prompts.prompts
+        assert handlers.snapshots.keep == 20
+        assert handlers.snapshots.retention_days == 7
+        assert handlers.snapshots.max_bytes == 10 * 1024**3
+>       assert handlers.store.caches.budget.limit_bytes == 2 * 1024**3
+               ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'DocumentStore' object has no attribute 'caches'
+
+tests/unit/project_index/test_serve.py:413: AttributeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-482/test_build_handlers0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_build_handlers0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:325 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-482/test_build_handlers0/clone/project-index.yaml がありません）
+ERROR    project_index.features.sources.service:service.py:69 sources[1]: documents[0].paths: 必須のキーが無い
+INFO     project_index.features.sources.registry:registry.py:172 配信元を再読み込みした（配信中: ['sample']・外した数: 1）
+______________________________ test_start_loading ______________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_start_loading0')
+write_files = <function write_files.<locals>._write at 0x78d0d0699900>
+sample_files = {'project-index.yaml': 'name: sample\ndocuments:\n  - id: rules\n    paths: [docs/rule/*.yaml]\n    schema: schemas/ru...d: [id, name]\n', 'docs/rule/doc-1.yaml': 'id: doc-1\nname: 文書 1\n', 'docs/rule/doc-2.yaml': 'id: doc-2\nname: 文書 2\n'}
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x78d0d0699430>
+make_entry = <function make_entry.<locals>._make at 0x78d0d0698510>
+capsys = <_pytest.capture.CaptureFixture object at 0x78d0d11536d0>
+
+    def test_start_loading(
+        tmp_path: Path,
+        write_files: Callable[[Path, dict[str, str]], None],
+        sample_files: dict[str, str],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """裏で配信元を読み ID を出す（正常系）。"""
+        # 準備
+        write_files(tmp_path / "ws", sample_files)
+        terminal = make_terminal_config(
+            sources=[make_entry(str(tmp_path / "ws" / "project-index.yaml"))]
+        )
+        handlers = build_handlers(terminal, load_settings())
+>       starts = _recording_budget_start(handlers)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/test_serve.py:565: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_start_loading0/settings.yam...nSlots object at 0x78d0d107fc50>, write_gates=<project_index.features.write.locks.WriteGates object at 0x78d0d04f9070>)
+
+    def _recording_budget_start(handlers: Handlers) -> list[bool]:
+        """キャッシュの上限の補正の開始を、スレッドを起こさない記録に差し替える（検査が始まっていたかを記録する）。"""
+        starts: list[bool] = []
+    
+        def start(ready: Callable[[], bool]) -> threading.Thread:
+            checks = handlers.checks
+            starts.append(checks.checking or checks.get("sample") is not None)
+            return threading.Thread()
+    
+>       handlers.store.caches.budget.start = start
+        ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'DocumentStore' object has no attribute 'caches'
+
+tests/unit/project_index/test_serve.py:546: AttributeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-482/test_start_loading0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_start_loading0/clone')）
+________________________ test_start_loading_when_failed ________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_start_loading_when_failed0')
+write_files = <function write_files.<locals>._write at 0x78d0d06990c0>
+sample_files = {'project-index.yaml': 'name: sample\ndocuments:\n  - id: rules\n    paths: [docs/rule/*.yaml]\n    schema: schemas/ru...d: [id, name]\n', 'docs/rule/doc-1.yaml': 'id: doc-1\nname: 文書 1\n', 'docs/rule/doc-2.yaml': 'id: doc-2\nname: 文書 2\n'}
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x78d0d0698040>
+make_entry = <function make_entry.<locals>._make at 0x78d0d069a8d0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x78d0d08e8050>
+
+    def test_start_loading_when_failed(
+        tmp_path: Path,
+        write_files: Callable[[Path, dict[str, str]], None],
+        sample_files: dict[str, str],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """読み込みの例外をログに書いて待ちを解く（異常系）。"""
+        # 準備
+        write_files(tmp_path / "ws", sample_files)
+        terminal = make_terminal_config(
+            sources=[make_entry(str(tmp_path / "ws" / "project-index.yaml"))]
+        )
+        handlers = build_handlers(terminal, load_settings())
+    
+        def failing_refresh(store: DocumentStore, source: ServedSource) -> SourceCheck:
+            msg = "検査に失敗した"
+            raise RuntimeError(msg)
+    
+        handlers.checks.refresh = failing_refresh
+>       starts = _recording_budget_start(handlers)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/test_serve.py:600: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_start_loading_when_failed0/...nSlots object at 0x78d0d12d4af0>, write_gates=<project_index.features.write.locks.WriteGates object at 0x78d0d07264b0>)
+
+    def _recording_budget_start(handlers: Handlers) -> list[bool]:
+        """キャッシュの上限の補正の開始を、スレッドを起こさない記録に差し替える（検査が始まっていたかを記録する）。"""
+        starts: list[bool] = []
+    
+        def start(ready: Callable[[], bool]) -> threading.Thread:
+            checks = handlers.checks
+            starts.append(checks.checking or checks.get("sample") is not None)
+            return threading.Thread()
+    
+>       handlers.store.caches.budget.start = start
+        ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'DocumentStore' object has no attribute 'caches'
+
+tests/unit/project_index/test_serve.py:546: AttributeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-482/test_start_loading_when_failed0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-482/test_start_loading_when_failed0/clone')）
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/documents/test_cache_budget.py
+ERROR tests/unit/project_index/features/documents/test_cache_ledger.py
+ERROR tests/unit/project_index/features/documents/test_revision_pages.py
+ERROR tests/unit/project_index/features/documents/test_sqlite_rows.py
+ERROR tests/unit/project_index/features/sources/test_source_at.py
+ERROR tests/unit/project_index/server/test_lifespan.py
+ERROR tests/unit/project_index/shared/test_memory.py
+ERROR tests/unit/project_index/shared/test_runtime.py
+FAILED tests/unit/project_index/features/documents/test_document_caches.py::test_document_caches_usage
+FAILED tests/unit/project_index/features/documents/test_document_caches.py::test_document_caches_prune
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_table_changed
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_cache_over_limit
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_worktree_evicted
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_shared_between_worktree_and_revision
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_load_when_evicted_while_used
+FAILED tests/unit/project_index/features/documents/test_store.py::test_document_store_find_page_when_sqlite_row_used
+FAILED tests/unit/project_index/features/settings/test_query.py::test_load_terminal_config
+FAILED tests/unit/project_index/features/settings/test_query.py::test_load_terminal_config_when_cache_limit_set
+FAILED tests/unit/project_index/features/settings/test_query.py::test_load_terminal_config_when_cache_limit_invalid
+FAILED tests/unit/project_index/shared/test_lru.py::test_lru_dict_get - Asser...
+FAILED tests/unit/project_index/shared/test_lru.py::test_lru_dict_put - Asser...
+FAILED tests/unit/project_index/shared/test_lru.py::test_lru_dict_put_when_present
+FAILED tests/unit/project_index/shared/test_lru.py::test_lru_dict_contains - ...
+FAILED tests/unit/project_index/shared/test_lru.py::test_lru_dict_iter - Type...
+FAILED tests/unit/project_index/shared/test_lru.py::test_lru_dict_values - At...
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-236-1.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-237.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-352-4.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-3.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-39.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-4.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-5.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-6.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-8.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-9.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-405-1.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-405-2.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-405-3.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-405-4.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-92.py.yaml]
+FAILED tests/unit/project_index/test_serve.py::test_build_handlers - Attribut...
+FAILED tests/unit/project_index/test_serve.py::test_start_loading - Attribute...
+FAILED tests/unit/project_index/test_serve.py::test_start_loading_when_failed
+============ 35 failed, 2203 passed, 8 errors in 116.03s (0:01:56) =============
+
+# fail 35 件・収集のエラー 8 件は、全て実装（台帳・上限・メモリ・document_caches.py・put の戻り値・cache_max_gb など）が無いことによる。追加したテストに、実装の前から pass したものは無い

@@ -1,29 +1,49 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from project_index.features.access.types import Target
+from project_index.features.convert.service import ConvertService
+from project_index.features.documents.store import DocumentStore
 from project_index.features.documents.types import Document
+from project_index.features.history import query as query_module
+from project_index.features.history.snapshot import SnapshotStore
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.query import load_terminal_config
-from project_index.features.settings.types import SourceEntry, SourceScope, TerminalConfig
+from project_index.features.settings.types import (
+    SourceEntry,
+    SourceScope,
+    SourceStatus,
+    TerminalConfig,
+)
+from project_index.features.sources.config_rows import columns_schema
 from project_index.features.sources.registry import SourceRegistry
 from project_index.features.sources.types import (
+    DirectCommitConfig,
     DocumentTable,
     ScriptEntry,
     ServedSource,
     SourceConfig,
-    SourceStatus,
 )
-from project_index.main import Handlers, build_handlers
+from project_index.integrations import git as git_module
+from project_index.integrations.git import GitError
+from project_index.main import build_handlers
 from project_index.shared.errors import UnknownSourceError
+from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Generator, Sequence
+
+    from project_index.features.prompt_doc.runtime import PromptSet
+    from project_index.server.deps import Handlers
+    from project_index.shared.json_types import YamlObject
 
 SAMPLE_SCHEMA = (
     "title: rule\n"
@@ -43,6 +63,22 @@ SAMPLE_CONFIG = (
 )
 
 
+SETTINGS_ENV_NAMES = (
+    "PROJECT_INDEX_CONFIG",
+    "PROJECT_INDEX_PORT",
+    "PROJECT_INDEX_STATE_DIR",
+    "PROJECT_INDEX_LOG_LEVEL",
+    "PROJECT_INDEX_PROMPTS_DIR",
+)
+
+
+@pytest.fixture(autouse=True)
+def _clean_settings_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """開発の端末の環境変数が Settings に入らないよう、Settings が参照する環境変数を空にする。"""
+    for name in SETTINGS_ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture
 def sample_files() -> dict[str, str]:
     """検証を通る最小の配信元のファイル一式（設定・スキーマ・文書 2 件）を返す。"""
@@ -54,21 +90,80 @@ def sample_files() -> dict[str, str]:
     }
 
 
+type GitMatch = Callable[[Sequence[str], Path], bool]
+# 該当する git の呼び出しを時間切れにし、その引数の並びを返却する関数
+type TimeOutGit = Callable[[GitMatch], list[list[str]]]
+
+
+def git_timeout(*args: str) -> GitError:
+    """待ち時間の上限を超えた git の例外を作る。"""
+    return GitError(
+        list(args),
+        -1,
+        "30 秒・設定のキー timeouts.git_sec を超えたため止めました",
+        timed_out=True,
+        limit_sec=30,
+        limit_key="timeouts.git_sec",
+    )
+
+
+@pytest.fixture
+def time_out_git(monkeypatch: pytest.MonkeyPatch) -> TimeOutGit:
+    """指定した git の呼び出しのみを時間切れにする関数を返す（時間切れにした呼び出しの引数の並びを返却する）。"""
+    real = git_module.run_git
+
+    def _time_out(matches: GitMatch) -> list[list[str]]:
+        calls: list[list[str]] = []
+
+        def run_git(
+            args: Sequence[str],
+            *,
+            cwd: Path,
+            binary: bool = False,
+            timeout: float | None = None,
+            limit_key: str = "timeouts.git_sec",
+        ) -> str | bytes:
+            if matches(args, cwd):
+                calls.append(list(args))
+                raise git_timeout(*args)
+            return real(args, cwd=cwd, binary=binary, timeout=timeout, limit_key=limit_key)
+
+        for module in (git_module, query_module):
+            monkeypatch.setattr(module, "run_git", run_git)
+        return calls
+
+    return _time_out
+
+
+@pytest.fixture
+def set_timeouts() -> Generator[Callable[..., None]]:
+    """プロセスの待ち時間の上限を差し替える関数を返し、テストの後に既定値へ戻す。"""
+    from project_index.shared.timeouts import Timeouts, configure_timeouts
+
+    def _set(**values: float) -> None:
+        configure_timeouts(Timeouts.model_validate(values))
+
+    yield _set
+    configure_timeouts(Timeouts())
+
+
 @pytest.fixture
 def make_terminal_config(tmp_path: Path) -> Callable[..., TerminalConfig]:
     """端末の設定を作る関数を返す。"""
 
-    def _make(**overrides: Any) -> TerminalConfig:
-        state_dir = overrides.pop("state_dir", tmp_path / "state")
-        values: dict[str, Any] = {
+    def _make(**overrides: object) -> TerminalConfig:
+        state_dir = cast("Path", overrides.pop("state_dir", tmp_path / "state"))
+        values: dict[str, object] = {
             "file": tmp_path / "settings.yaml",
-            "version": "1",
+            "version": "2",
             "clone": tmp_path / "clone",
             "state_dir": state_dir,
             "log_dir": state_dir / "logs",
+            "listen_port": 8786,
+            "log_level": "INFO",
         }
         values.update(overrides)
-        return TerminalConfig(**values)
+        return cast("Callable[..., TerminalConfig]", TerminalConfig)(**values)
 
     return _make
 
@@ -78,11 +173,13 @@ def make_entry() -> Callable[..., SourceEntry]:
     """端末の設定の `sources[]` の行を作る関数を返す。"""
 
     def _make(
-        config: str | list[str], *, source_id: str | None = None, **overrides: Any
+        config: str | list[str], *, source_id: str | None = None, **overrides: object
     ) -> SourceEntry:
         paths = [config] if isinstance(config, str) else config
         scope = overrides.pop("scope", SourceScope())
-        return SourceEntry(id=source_id, config=paths, scope=scope, **overrides)
+        return SourceEntry.model_validate(
+            {"id": source_id, "config": paths, "scope": scope, **overrides}
+        )
 
     return _make
 
@@ -91,8 +188,8 @@ def make_entry() -> Callable[..., SourceEntry]:
 def make_source_config() -> Callable[..., SourceConfig]:
     """配信元の設定を作る関数を返す。"""
 
-    def _make(**overrides: Any) -> SourceConfig:
-        values: dict[str, Any] = {
+    def _make(**overrides: object) -> SourceConfig:
+        values: dict[str, object] = {
             "name": "sample",
             "documents": [
                 DocumentTable(
@@ -103,7 +200,7 @@ def make_source_config() -> Callable[..., SourceConfig]:
             ],
         }
         values.update(overrides)
-        return SourceConfig(**values)
+        return cast("Callable[..., SourceConfig]", SourceConfig)(**values)
 
     return _make
 
@@ -114,9 +211,9 @@ def make_served_source(
 ) -> Callable[..., ServedSource]:
     """配信中の配信元を作る関数を返す。"""
 
-    def _make(**overrides: Any) -> ServedSource:
-        root = overrides.pop("root", tmp_path / "sample")
-        values: dict[str, Any] = {
+    def _make(**overrides: object) -> ServedSource:
+        root = cast("Path", overrides.pop("root", tmp_path / "sample"))
+        values: dict[str, object] = {
             "id": "sample",
             "root": root,
             "config_files": [root / "project-index.yaml"],
@@ -129,7 +226,11 @@ def make_served_source(
             "schemas": {},
         }
         values.update(overrides)
-        return ServedSource(**values)
+        # SQLite の表の行のスキーマは、配信元の組み立てと同じく列の説明から作る
+        config = cast("SourceConfig", values["config"])
+        rows = {row.id: columns_schema(row) for row in config.documents if row.sqlite is not None}
+        values["schemas"] = {**rows, **cast("dict[str, YamlObject]", values["schemas"])}
+        return cast("Callable[..., ServedSource]", ServedSource)(**values)
 
     return _make
 
@@ -139,9 +240,9 @@ def make_status() -> Callable[..., SourceStatus]:
     """配信元の状態を作る関数を返す。"""
 
     def _make(
-        source_id: str, index: int, status: str = "serving", **overrides: Any
+        source_id: str, index: int, status: str = "serving", **overrides: object
     ) -> SourceStatus:
-        return SourceStatus(id=source_id, index=index, status=status, **overrides)  # type: ignore[arg-type]
+        return SourceStatus(id=source_id, index=index, status=status, **overrides)  # pyright: ignore[reportArgumentType]
 
     return _make
 
@@ -157,48 +258,58 @@ def make_script() -> Callable[..., ScriptEntry]:
 
 
 @pytest.fixture
-def make_handlers(make_terminal_config: Callable[..., TerminalConfig]) -> Callable[..., Any]:
+def make_handlers(make_terminal_config: Callable[..., TerminalConfig]) -> Callable[..., Handlers]:
     """指定した部品だけ偽物にした配線済みの関数を作る関数を返す。"""
     import dataclasses
     import threading
 
-    from project_index.main import Handlers
+    from project_index.features.lifecycle.control import RestartControl
+    from project_index.features.write.locks import WriteGates
+    from project_index.server.deps import Handlers
     from project_index.shared.background import BackgroundGate
+    from project_index.shared.runtime import ExecutionSlots
 
-    def _make(**overrides: Any) -> Handlers:
-        values: dict[str, Any] = {field.name: None for field in dataclasses.fields(Handlers)}
+    def _make(**overrides: object) -> Handlers:
+        values: dict[str, object] = {field.name: None for field in dataclasses.fields(Handlers)}
         values.update(
             {
                 "terminal": make_terminal_config(),
                 "settings_lock": threading.Lock(),
                 "reload_sources": _no_reload,
                 "gate": BackgroundGate(),
+                "slots": ExecutionSlots(),
+                "write_gates": WriteGates(),
+                "restart": RestartControl(),
             }
         )
         values.update(overrides)
-        return Handlers(**values)
+        return cast("Callable[..., Handlers]", Handlers)(**values)
 
     return _make
 
 
 @pytest.fixture
-def bundled_prompts() -> Any:
+def bundled_prompts() -> PromptSet:
     """同梱したプロンプトの YAML を、サーバーが描画する全ての ID で読んだ一式を返す。"""
     from project_index.features.prompt_doc.runtime import DEFAULT_PROMPTS_DIR, load_prompts
-    from project_index.server.mcp.result import mcp_prompt_ids
+    from project_index.server.mcp.prompt_ids import mcp_prompt_ids
 
     return load_prompts(DEFAULT_PROMPTS_DIR, required=mcp_prompt_ids())
 
 
 @pytest.fixture
 def make_mcp_handlers(
-    make_handlers: Callable[..., Any], bundled_prompts: Any
-) -> Callable[..., Any]:
+    make_handlers: Callable[..., Handlers], bundled_prompts: PromptSet
+) -> Callable[..., Handlers]:
     """同梱したプロンプトの一式を持たせ、指定した部品だけ偽物にした配線済みの関数を作る関数を返す。"""
 
-    def _make(**overrides: Any) -> Any:
+    def _make(**overrides: object) -> Handlers:
         return make_handlers(
-            **{"prompts": bundled_prompts, "registry": SourceRegistry(), **overrides}
+            **{
+                "prompts": bundled_prompts,
+                "registry": SourceRegistry(exclusion_check=search_exclude_violations),
+                **overrides,
+            }
         )
 
     return _make
@@ -208,7 +319,7 @@ class FakeRegistry(SourceRegistry):
     """決めた配信元を返す配信元の一覧の偽物。"""
 
     def __init__(self, sources: list[ServedSource]) -> None:
-        super().__init__()
+        super().__init__(exclusion_check=search_exclude_violations)
         self._sources = sources
 
     def served(self) -> list[ServedSource]:
@@ -243,8 +354,8 @@ def make_registry() -> Callable[..., FakeRegistry]:
 def make_target() -> Callable[..., Target]:
     """読み書きの場所を作る関数を返す。"""
 
-    def _make(source: ServedSource, **overrides: Any) -> Target:
-        values: dict[str, Any] = {
+    def _make(source: ServedSource, **overrides: object) -> Target:
+        values: dict[str, object] = {
             "source": source,
             "base": source.root,
             "ref": None,
@@ -252,7 +363,7 @@ def make_target() -> Callable[..., Target]:
             "access": "write",
         }
         values.update(overrides)
-        return Target(**values)
+        return cast("Callable[..., Target]", Target)(**values)
 
     return _make
 
@@ -261,8 +372,8 @@ def make_target() -> Callable[..., Target]:
 def make_document() -> Callable[..., Document]:
     """文書を作る関数を返す。"""
 
-    def _make(**overrides: Any) -> Document:
-        values: dict[str, Any] = {
+    def _make(**overrides: object) -> Document:
+        values: dict[str, object] = {
             "id": "doc-1",
             "kind": "rules",
             "source_id": "sample",
@@ -277,7 +388,7 @@ def make_document() -> Callable[..., Document]:
             "updated": None,
         }
         values.update(overrides)
-        return Document(**values)
+        return cast("Callable[..., Document]", Document)(**values)
 
     return _make
 
@@ -344,8 +455,8 @@ def make_source_dir(
 def write_settings(tmp_path: Path) -> Callable[..., Path]:
     """端末の設定をファイルに書き、そのパスを返す関数を返す（JSON は YAML として解析できる）。"""
 
-    def _write(sources: list[dict[str, Any]], **top: Any) -> Path:
-        values: dict[str, Any] = {
+    def _write(sources: list[YamlObject], **top: object) -> Path:
+        values: dict[str, object] = {
             "version": "1",
             "clone": str(tmp_path / "clone"),
             "state_dir": str(tmp_path / "state"),
@@ -363,9 +474,9 @@ def write_settings(tmp_path: Path) -> Callable[..., Path]:
 def make_real_handlers() -> Callable[[Path], Handlers]:
     """端末の設定のファイルを読み、部品を本物で配線した配線済みの関数を作る関数を返す。"""
 
-    def _make(settings: Path) -> Handlers:
-        terminal = load_terminal_config(settings)
-        handlers = build_handlers(terminal)
+    def _make(settings_path: Path) -> Handlers:
+        terminal = load_terminal_config(settings_path, settings=load_settings())
+        handlers = build_handlers(terminal, load_settings())
         handlers.reload_sources(terminal)
         return handlers
 
@@ -391,7 +502,7 @@ def migrations_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def write_steps(migrations_root: Path) -> Callable[..., None]:
     """移し替えの手順のファイル（`{kind}/{バージョン}/steps.yaml`）を書く関数を返す。"""
 
-    def _write(kind: str, version: str, steps: list[dict[str, Any]]) -> None:
+    def _write(kind: str, version: str, steps: list[YamlObject]) -> None:
         target = migrations_root / kind / version / "steps.yaml"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps({"steps": steps}, ensure_ascii=False), encoding="utf-8")
@@ -407,6 +518,7 @@ def settings_version_2(monkeypatch: pytest.MonkeyPatch) -> None:
         "project_index.features.migrate.service.SETTINGS_VERSION",
         "project_index.features.admin.service.SETTINGS_VERSION",
         "project_index.main.SETTINGS_VERSION",
+        "project_index.commands.SETTINGS_VERSION",
     ):
         monkeypatch.setattr(target, "2", raising=False)
 
@@ -517,9 +629,9 @@ def make_records_nav_source_dir(
     def _make(
         field: str,
         field_type: str,
-        values: dict[str, Any],
+        values: YamlObject,
         *,
-        nav_filter: dict[str, Any] | None = None,
+        nav_filter: YamlObject | None = None,
         metadata: dict[str, str] | None = None,
     ) -> Path:
         root = tmp_path / "sample"
@@ -548,3 +660,169 @@ def make_records_nav_source_dir(
 def _no_reload(terminal: object) -> list[object]:
     """配信元を再読み込みしない偽物。"""
     return []
+
+
+NOTES_DB_ROWS = [
+    ("n1", "ゲーム実況 1", "今日の目標 1", '["game"]', '["実況"]'),
+    ("n2", "雑談 1", "今日の目標 2", '["talk"]', "[]"),
+]
+
+
+@pytest.fixture
+def make_notes_db() -> Callable[..., Path]:
+    """配信元のフォルダの `data/notes.db` に表 `notes`（`n1`・`n2`）を作る関数を返す。"""
+
+    def _make(root: Path, rows: list[tuple[str, str, str, str, str]] | None = None) -> Path:
+        path = root / "data" / "notes.db"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(path)
+        conn.execute(
+            "CREATE TABLE notes (id TEXT, title TEXT, summary TEXT, tags TEXT, aliases TEXT)"
+        )
+        conn.executemany(
+            "INSERT INTO notes VALUES (?, ?, ?, ?, ?)", NOTES_DB_ROWS if rows is None else rows
+        )
+        conn.commit()
+        conn.close()
+        return path
+
+    return _make
+
+
+def notes_db_table(**sqlite_overrides: object) -> DocumentTable:
+    """`data/notes.db` の表 `notes` を指す行 `notes_db` を返す。"""
+    from project_index.features.sources.types import SqliteColumn, SqliteTable
+
+    values: dict[str, object] = {
+        "file": "data/notes.db",
+        "table": "notes",
+        "columns": [
+            SqliteColumn(name="id", description="ID"),
+            SqliteColumn(name="title", description="タイトル"),
+            SqliteColumn(name="summary", description="要約"),
+            SqliteColumn(name="tags", type="json", description="タグ"),
+            SqliteColumn(name="aliases", type="json", description="別名"),
+        ],
+    }
+    values.update(sqlite_overrides)
+    table_id = str(values.pop("table_id", "notes_db"))
+    return DocumentTable(
+        id=table_id,
+        paths=[],
+        schema_path=None,
+        sqlite=cast("Callable[..., SqliteTable]", SqliteTable)(**values),
+        metadata={"name": "title", "description": "summary"},
+    )
+
+
+NOTES_DB_CONFIG_ROW = (
+    "  - id: notes_db\n"
+    "    sqlite:\n"
+    "      file: data/notes.db\n"
+    "      table: notes\n"
+    "      columns:\n"
+    "        - {name: id, description: ID}\n"
+    "        - {name: title, description: タイトル}\n"
+    "        - {name: summary, description: 要約}\n"
+    "        - {name: tags, type: json, description: タグ}\n"
+    "        - {name: aliases, type: json, description: 別名}\n"
+    "    metadata: {name: title, description: summary}\n"
+)
+
+
+SQLITE_SOURCE_CONFIG = (
+    "documents:\n"
+    "  - id: rules\n"
+    "    paths: [docs/rule/*.yaml]\n"
+    "    schema: schemas/rule.schema.yaml\n"
+    + NOTES_DB_CONFIG_ROW.replace("      table: notes\n", "      table: notes\n      limit: 1\n")
+    + "  - id: missing_db\n"
+    "    sqlite:\n"
+    "      file: data/missing.db\n"
+    "      table: notes\n"
+    "      columns:\n"
+    "        - {name: id, description: ID}\n"
+)
+
+
+@pytest.fixture
+def make_sqlite_source_dir(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_notes_db: Callable[..., Path],
+) -> Callable[..., Path]:
+    """YAML の行 `rules`・`limit: 1` の行 `notes_db`（2 行）・ファイルの無い行 `missing_db` を持つ配信元を作り、`project-index.yaml` のパスを返す関数を返す。"""
+
+    def _make(name: str = "sample") -> Path:
+        root = tmp_path / name
+        write_files(
+            root,
+            {
+                "project-index.yaml": f"name: {name}\n" + SQLITE_SOURCE_CONFIG,
+                "schemas/rule.schema.yaml": SAMPLE_SCHEMA,
+                "docs/rule/doc-1.yaml": "id: doc-1\nname: 文書 1\n",
+            },
+        )
+        make_notes_db(root)
+        return root / "project-index.yaml"
+
+    return _make
+
+
+@pytest.fixture
+def make_view_env(
+    tmp_path: Path,
+    write_files: Callable[[Path, dict[str, str]], None],
+    make_source_config: Callable[..., SourceConfig],
+    make_served_source: Callable[..., ServedSource],
+    make_registry: Callable[..., FakeRegistry],
+    make_handlers: Callable[..., Handlers],
+) -> Callable[..., SimpleNamespace]:
+    """文書を置いた配信元 sample と、実物の部品をまとめた配線済みの関数を作る関数を返す。
+
+    返す値は handlers（配線済みの関数）・source（配信元）・root（配信元のフォルダ）を持つ。
+    """
+
+    def _make(
+        files: dict[str, str] | None = None,
+        *,
+        root: Path | None = None,
+        converters: list[ScriptEntry] | None = None,
+        converter_timeout: float = 10,
+        tables: list[DocumentTable] | None = None,
+        nav: YamlObject | None = None,
+        extra_sources: list[ServedSource] | None = None,
+        decision_folders: list[str] | None = None,
+        diff_ignore_keys: list[str] | None = None,
+        direct_commit: DirectCommitConfig | None = None,
+        **source_overrides: object,
+    ) -> SimpleNamespace:
+        if root is None:
+            root = tmp_path / "sample"
+            default_files = {"docs/a.yaml": "id: a\nname: A\n", "docs/b.yaml": "id: b\nname: B\n"}
+            write_files(root, files or default_files)
+        row = DocumentTable(
+            id="rules",
+            paths=["docs/*.yaml"],
+            schema_path="schemas/rule.schema.yaml",
+            converter="c" if converters else None,
+        )
+        config = make_source_config(
+            documents=tables or [row],
+            converters=converters or [],
+            nav=nav,
+            decision_folders=decision_folders or [],
+            direct_commit=direct_commit,
+            **({} if diff_ignore_keys is None else {"diff_ignore_keys": diff_ignore_keys}),
+        )
+        source = make_served_source(id="sample", root=root, config=config, **source_overrides)
+        store = DocumentStore(SnapshotStore(tmp_path / "snapshots"))
+        handlers = make_handlers(
+            registry=make_registry(source, *(extra_sources or [])),
+            store=store,
+            snapshots=store.snapshots,
+            converter=ConvertService(tmp_path / "converted", store, converter_timeout),
+        )
+        return SimpleNamespace(handlers=handlers, source=source, root=root)
+
+    return _make

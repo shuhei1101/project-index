@@ -1,0 +1,11 @@
+前提確認: ok
+稼働中のプロセス: pid 66402・起動した commit 016d0f3445a4c438332961385ecc43db4f98070a
+クローンの HEAD: b9c519522620545e08f305516fc6714120b1006d
+リモートの develop: b9c519522620545e08f305516fc6714120b1006d
+update の引数の照合: ok
+restart の引数の照合: ok
+稼働中のプロセスが更新前か: ok（更新前）
+記録する状態: 配信中の配信元 33 件・除外した行 0 件 → /tmp/project-index-pr459-before.json
+適用: 状態を記録し、update を 1 回呼び、restarting: false で移し替えも要らなければ restart を呼ぶ
+再起動の前の状態の記録: changed
+索引のサーバーの更新と再起動: changed

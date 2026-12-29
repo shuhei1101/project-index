@@ -7,8 +7,9 @@ from bisect import bisect_right
 from itertools import accumulate
 from typing import TYPE_CHECKING
 
-from project_index.features.search.filters import compile_regex, normalize
+from project_index.features.search.filters import compile_regex
 from project_index.features.search.types import BodyRange, Condition, Snippet, SnippetLine
+from project_index.shared.match_text import normalize_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -54,7 +55,7 @@ def _same(text: str) -> str:
 
 def _text_hits(lines: list[str], condition: Condition) -> set[int]:
     """`eq`・`prefix`・`suffix`・`contains` の条件に値を含む行の番号（0 始まり）を集める。"""
-    fold: Callable[[str], str] = _same if condition.case_sensitive else normalize
+    fold: Callable[[str], str] = _same if condition.case_sensitive else normalize_text
     wanted = [fold(value) for value in condition.values]
     return {index for index, line in enumerate(lines) if any(word in fold(line) for word in wanted)}
 

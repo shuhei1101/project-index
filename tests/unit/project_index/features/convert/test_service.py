@@ -4,7 +4,7 @@ import os
 import sys
 from dataclasses import replace
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -17,27 +17,28 @@ from project_index.features.sources.types import (
     ServedSource,
     SourceConfig,
 )
-from project_index.integrations.scripts import ScriptResult
+from project_index.shared.child_process import ScriptResult
 from project_index.shared.errors import ConverterNotDefinedError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
     from pathlib import Path
 
     from project_index.features.access.types import Target
+    from project_index.shared.json_types import YamlObject
 
 
-def _service(tmp_path: Path, schema: dict[str, Any], timeout_sec: float = 10) -> ConvertService:
+def _service(tmp_path: Path, schema: YamlObject, timeout_sec: float = 10) -> ConvertService:
     """決めたスキーマを返す文書のストアの偽物で、変換を作る。"""
 
-    def fixed_schema(target: object, kind: str) -> dict[str, Any]:
+    def fixed_schema(target: object, kind: str) -> YamlObject:
         return schema
 
     def empty_load(target: object) -> LoadResult:
         return LoadResult()
 
     store = SimpleNamespace(schema=fixed_schema, row_schema=fixed_schema, load=empty_load)
-    return ConvertService(tmp_path / "converted", store, timeout_sec)  # type: ignore[arg-type]
+    return ConvertService(tmp_path / "converted", store, timeout_sec)  # pyright: ignore[reportArgumentType]
 
 
 @pytest.fixture
@@ -78,11 +79,11 @@ def test_convert_service_convert_when_converter_not_defined(
     # 準備
     calls: list[list[str]] = []
 
-    def fake_run_script(run: Any, **kwargs: Any) -> ScriptResult:
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
         calls.append(list(run))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", fake_run_script)
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
     target = make_converted_target(converter=None, converters=[])
     service = _service(tmp_path, {})
     document = make_document()
@@ -102,11 +103,11 @@ def test_convert_service_convert_when_converter(
     # 準備
     calls: list[list[str]] = []
 
-    def fake_run_script(run: Any, **kwargs: Any) -> ScriptResult:
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
         calls.append(list(run))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", fake_run_script)
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
     target = make_converted_target(
         converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
     )
@@ -131,11 +132,11 @@ def test_convert_service_convert_when_cache_disabled(
     # 準備
     calls: list[list[str]] = []
 
-    def fake_run_script(run: Any, **kwargs: Any) -> ScriptResult:
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
         calls.append(list(run))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", fake_run_script)
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
     target = make_converted_target(
         converter="c",
         converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"], cache=False)],
@@ -162,11 +163,11 @@ def test_convert_service_convert_when_project_index_updated(
     # 準備
     calls: list[list[str]] = []
 
-    def fake_run_script(run: Any, **kwargs: Any) -> ScriptResult:
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
         calls.append(list(run))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", fake_run_script)
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
     target = make_converted_target(
         converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
     )
@@ -204,11 +205,11 @@ def test_convert_service_convert_when_commit(
     # 準備
     envs: list[object] = []
 
-    def fake_run_script(run: Any, **kwargs: Any) -> ScriptResult:
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
         envs.append(kwargs.get("env"))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", fake_run_script)
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
     target = replace(
         make_converted_target(
             converter="c",
@@ -318,11 +319,11 @@ def test_convert_service_convert_when_config_commit_changed(
     # 準備
     ats: list[object] = []
 
-    def fake_run_script(run: Any, **kwargs: Any) -> ScriptResult:
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
         ats.append(kwargs.get("at"))
         return ScriptResult(stdout="# 変換した\n", stderr="")
 
-    monkeypatch.setattr(service_module, "run_script", fake_run_script)
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
     base = make_converted_target(
         converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
     )
@@ -352,6 +353,112 @@ def test_convert_service_convert_when_config_commit_changed(
         (root, "1111111111111111111111111111111111111111"),
         (root, "2222222222222222222222222222222222222222"),
     ]
+
+
+def test_convert_service_convert_when_over_keep(
+    tmp_path: Path,
+    make_converted_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """キャッシュが上限を超えたら、使用した順の古いものから削除する（正常系）。"""
+
+    # 準備
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
+        return ScriptResult(stdout="# 変換した\n", stderr="")
+
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
+    monkeypatch.setattr(service_module, "CONVERT_CACHE_KEEP", 2)
+    target = make_converted_target(
+        converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
+    )
+    service = _service(tmp_path, {})
+    cache_dir = tmp_path / "converted"
+    document_a = make_document(id="doc-a", version="aaaaaa")
+    document_b = make_document(id="doc-b", version="bbbbbb")
+    document_c = make_document(id="doc-c", version="cccccc")
+    service.convert(target, document_a)
+    [a_file] = cache_dir.glob("*.md")
+    service.convert(target, document_b)
+    [b_file] = set(cache_dir.glob("*.md")) - {a_file}
+    os.utime(a_file, ns=(1_000_000_000, 1_000_000_000))
+    os.utime(b_file, ns=(2_000_000_000, 2_000_000_000))
+    service.convert(target, document_a)
+    # 実行
+    service.convert(target, document_c)
+    # 検証
+    assert a_file.exists()
+    assert not b_file.exists()
+    assert len(list(cache_dir.glob("*.md"))) == 2
+
+
+def test_convert_service_clear(
+    tmp_path: Path,
+    make_converted_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """キャッシュのファイルを削除し、次の変換でスクリプトを実行する（正常系）。"""
+    # 準備
+    calls: list[list[str]] = []
+
+    def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
+        calls.append(list(run))
+        return ScriptResult(stdout="# 変換した\n", stderr="")
+
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
+    target = make_converted_target(
+        converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
+    )
+    service = _service(tmp_path, {})
+    document = make_document()
+    service.convert(target, document)
+    # 実行
+    service.clear()
+    files_after_clear = list((tmp_path / "converted").glob("**/*.*"))
+    service.convert(target, document)
+    # 検証
+    assert files_after_clear == []
+    assert len(calls) == 2
+
+
+def test_convert_service_retain_sources(
+    tmp_path: Path,
+    make_converted_target: Callable[..., Target],
+    make_document: Callable[..., Document],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """残す配信元の結果は使い回し、ほかは再び変換する（正常系）。"""
+    # 準備
+    calls: list[str] = []
+
+    def fake_run_script(run: Sequence[str], *, stdin: str, **kwargs: object) -> ScriptResult:
+        calls.append(stdin)
+        return ScriptResult(stdout="# 変換した\n", stderr="")
+
+    monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
+    target = make_converted_target(
+        converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
+    )
+    targets = {name: replace(target, source=replace(target.source, id=name)) for name in ("a", "b")}
+    # スクリプトの標準入力（本文）で、どちらの配信元の変換かを見分ける
+    documents = {name: make_document(source_id=name, body=name) for name in targets}
+    cache_dir = tmp_path / "converted"
+    _service(tmp_path, {}).convert(targets["a"], documents["a"])
+    [kept] = cache_dir.iterdir()
+    _service(tmp_path, {}).convert(targets["b"], documents["b"])
+    saving = cache_dir / f".{kept.name}.x.tmp"
+    saving.write_text("", encoding="utf-8")
+    (cache_dir / "0123456789abcdef.md").write_text("", encoding="utf-8")
+    service = _service(tmp_path, {})
+    # 実行
+    service.retain_sources({"a"})
+    remaining = set(cache_dir.iterdir())
+    for name, document in documents.items():
+        service.convert(targets[name], document)
+    # 検証
+    assert remaining == {kept, saving}
+    assert sorted(calls) == ["a", "b", "b"]
 
 
 # 本文の `body` と、`x-heading: 処理の流れ` の `flow` を持つスキーマ

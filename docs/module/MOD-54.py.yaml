@@ -1,5 +1,5 @@
 id: MOD-54
-title: 索引のサーバー / 検索 / render.py
+title: render.py
 lead: '`search_docs` の結果の Markdown を受け持ち、検索の render.py を修正するときに参照する。'
 tags:
   - name: topic:クエリ
@@ -7,22 +7,23 @@ tags:
   - name: action:検索
   - name: action:絞り込み
   - name: action:描画
+  - name: scope:検索
 test_files:
   - tests/unit/project_index/features/search/test_render.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        検索の結果の Markdown ..> 検索の結果
-        class 検索の結果 {
-          +総件数: int
-          +文書: list
-        }
-        class 検索の結果の Markdown {
-          <<function>>
-        }
-        click 検索の結果 href "id:MOD-58#data_models[SearchResult]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["検索の結果の Markdown"]
+        n2["検索の結果<br>総件数: int<br>文書: list"]
+        n1 -.-> n2
+        click n2 "id:MOD-58#data_models[SearchResult]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: render_search_markdown
     title: 検索の結果の Markdown
@@ -51,10 +52,11 @@ functions:
       description: Markdown
     process: |-
       1. `outside_scope` が `True` なら先頭に `作業範囲の外（参考）` の行を置く
-      2. 次の行に `{配信元}: 該当 {total_count} 件・返却した {returned} 件` を置く（複数の配信元は配信元ごとの件数も添える）
+      2. 次の行に `{配信元}: 該当 {total_count} 件・返却した {returned} 件` を置く（複数の配信元は配信元ごとの件数も添える。`seed` があれば後ろに `・種 {seed}` を追加する）
       3. `groups` があれば `| 値 | 件数 |` の表を置く
-      4. `view` が `full` の場合、文書ごとに `<document path="{path}" scope="{scope}">`（`path` が `None` なら属性の無い `<document>`。`outside_scope` が `True` なら `outside_scope="true"` の属性を加える）と `</document>` で包み、中に項目の箇条書きと本文を置く。`total_lines` を持つ文書は、`<document>` の前の行に `{id}: {start_line}-{end_line} 行目 / 全 {total_lines} 行` を置く（範囲が複数なら `{start_line}-{end_line} 行目` を `・` で並べ、空なら `{id}: 返却する行なし / 全 {total_lines} 行`）。抜粋は、当たった行を `{行番号}:{行}`、前後の行を `{行番号}-{行}` で出し、抜粋の間に `--` の行を置く。それ以外は項目を列にした表にする（列名は項目の名前。`@chars` は `chars`）
-      5. `notes` があれば末尾に `> ` の行で並べ、`next_cursor` があれば `続き: cursor={next_cursor}` を置く
+      4. `view` が `full` の場合、文書ごとに `<document path="{path}" scope="{scope}">`（`path` が `None` なら属性の無い `<document>`。`outside_scope` が `True` なら `outside_scope="true"` の属性を加える）と `</document>` で包み、中に項目の箇条書きと本文を置く。`total_lines` を持つ文書は、`<document>` の前の行に `{id}: {start_line}-{end_line} 行目 / 全 {total_lines} 行` を置く（範囲が複数なら `{start_line}-{end_line} 行目` を `・` で並べ、空なら `{id}: 返却する行なし / 全 {total_lines} 行`）。抜粋は、当たった行を `{行番号}:{行}`、前後の行を `{行番号}-{行}` で出し、抜粋の間に `--` の行を置く。それ以外は項目を列にした表にする（列名は項目の名前。`@chars` は `chars`。`excluded` が `True` の文書があれば `除外` の列を加え、その行に ✓ を出す）
+      5. `related_count` を持つ文書の `related` は、表のセルと箇条書きの両方で `{ID}, {ID}（{related_count} 件）` の 1 つの値にする
+      6. `notes` があれば末尾に `> ` の行で並べ、`next_cursor` があれば `続き: cursor={next_cursor}` を置く
     unit_tests:
       - name: test_render_search_markdown
         case: 正常
@@ -88,5 +90,25 @@ functions:
         condition: '`outside_scope: true` の `view: full` の結果'
         mock: なし
         expected: 先頭の行が `作業範囲の外（参考）`、`<document>` に `outside_scope="true"`
+        exception: '-'
+      - name: test_render_search_markdown_when_excluded
+        case: 正常
+        summary: 除外の列
+        condition: '`excluded` が `True` の文書と `None` の文書'
+        mock: なし
+        expected: '`除外` の列があり、前の文書の行だけ ✓'
+        exception: '-'
+      - name: test_render_search_markdown_when_seed
+        case: 正常
+        summary: 無作為の並びの種
+        condition: '`seed: 7`・`total_count: 6`・`returned: 2` の結果と、`seed` が `None` の結果'
+        mock: なし
+        expected: '前者は先頭の行が `sample: 該当 6 件・返却した 2 件・種 7`、後者は `・種` を持たない'
+      - name: test_render_search_markdown_when_related_shrunk
+        case: 正常
+        summary: 縮めた関連の表記
+        condition: '`values` の `related` が `["b", "c"]`・`related_count: 3` の項目を `view: summary` と `view: full` で描く'
+        mock: なし
+        expected: '表の `related` のセルと `<document>` の中の行がそれぞれ `b, c（3 件）` と `- related: b, c（3 件）`'
         exception: '-'
 visibility: internal

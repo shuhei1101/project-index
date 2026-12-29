@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -11,10 +11,14 @@ from project_index.features.prompt_doc.runtime import (
     prompts_dir,
 )
 from project_index.features.prompt_doc.types import PromptInvalidError
-from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID, mcp_prompt_ids
+from project_index.server.mcp.prompt_ids import mcp_prompt_ids
+from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from project_index.shared.json_types import YamlObject, YamlValue
 
 # 本文に置かない言い回し
 FORBIDDEN_WORDS = ("MUST", "必ず", "禁止")
@@ -22,9 +26,9 @@ FORBIDDEN_WORDS = ("MUST", "必ず", "禁止")
 INSTRUCTIONS_MAX_CHARS = 4096
 
 
-def _prompt(prompt_id: str, **overrides: Any) -> dict[str, Any]:
+def _prompt(prompt_id: str, **overrides: YamlValue) -> YamlObject:
     """検査を通る最小のプロンプトの値を返す。"""
-    value: dict[str, Any] = {
+    value: YamlObject = {
         "id": prompt_id,
         "name": f"{prompt_id} の名前",
         "description": f"{prompt_id} の説明",
@@ -36,7 +40,7 @@ def _prompt(prompt_id: str, **overrides: Any) -> dict[str, Any]:
     return value
 
 
-def _write(directory: Path, relative: str, value: dict[str, Any] | str) -> Path:
+def _write(directory: Path, relative: str, value: YamlObject | str) -> Path:
     """プロンプトの YAML を書く（JSON は YAML として解析できる）。"""
     path = directory / relative
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -94,19 +98,20 @@ def test_prompt_set_render_when_lang_missing(tmp_path: Path) -> None:
 def test_prompts_dir() -> None:
     """既定の配置先（正常系）。"""
     # 準備
-    env: dict[str, str] = {}
+    settings = load_settings()
     # 実行
-    result = prompts_dir(env)
+    result = prompts_dir(settings)
     # 検証
     assert result == DEFAULT_PROMPTS_DIR
 
 
-def test_prompts_dir_when_env(tmp_path: Path) -> None:
+def test_prompts_dir_when_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """環境変数で差し替える（正常系）。"""
     # 準備
-    env = {"PROJECT_INDEX_PROMPTS_DIR": str(tmp_path)}
+    monkeypatch.setenv("PROJECT_INDEX_PROMPTS_DIR", str(tmp_path))
+    settings = load_settings()
     # 実行
-    result = prompts_dir(env)
+    result = prompts_dir(settings)
     # 検証
     assert result == tmp_path.resolve()
 

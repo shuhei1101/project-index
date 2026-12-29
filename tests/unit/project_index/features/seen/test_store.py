@@ -130,3 +130,21 @@ def test_seen_store_purge_expired(seen_store: SeenStore) -> None:
     assert removed > 1
     assert seen_store.returned(SessionKey("old"), "sample", "body", versions) == set()
     assert seen_store.returned(SessionKey("new"), "sample", "body", versions) == {"doc-1"}
+
+
+def test_seen_store_returned_when_before(
+    seen_store: SeenStore, make_document: Callable[..., Document]
+) -> None:
+    """時刻より前の記録だけ（正常系）。"""
+    # 準備
+    key = SessionKey("s1")
+    seen_store.mark_returned(key, "sample", "body", [make_document(id="doc-1", version="v1")])
+    before = datetime.now(UTC)
+    seen_store.mark_returned(key, "sample", "body", [make_document(id="doc-2", version="v1")])
+    versions = {"doc-1": "v1", "doc-2": "v1"}
+    # 実行
+    limited = seen_store.returned(key, "sample", "body", versions, before=before)
+    unlimited = seen_store.returned(key, "sample", "body", versions)
+    # 検証
+    assert limited == {"doc-1"}
+    assert unlimited == {"doc-1", "doc-2"}

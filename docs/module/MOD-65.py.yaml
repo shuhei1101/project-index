@@ -1,61 +1,55 @@
 id: MOD-65
-title: 索引のサーバー / 端末の設定 / route.py
-lead: 端末の設定のルーター（`GET`・`PUT`・`POST /settings/sources` と `PATCH`・`DELETE /settings/sources/{id}`）を受け持ち、端末の設定の route.py を修正するときに参照する。
+title: routes/settings.py
+lead: 端末の設定のルーター（`GET`・`PUT`・`POST /settings/sources` と `PATCH`・`DELETE /settings/sources/{id}`）を受け持ち、起動の routes/settings.py を修正するときに参照する。
 tags:
   - name: topic:設定
     main: true
   - name: topic:端末
   - name: topic:ルート
   - name: tool:fastapi
+  - name: scope:起動
 test_files:
-  - tests/unit/project_index/features/settings/test_route.py
+  - tests/unit/project_index/server/routes/test_settings.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        端末の設定の入口 ..> 配信元の保存 : PUT
-        端末の設定の入口 ..> 同じオリジンの確認 : PUT の前
-        class 端末の設定の入口 {
-          <<function>>
-        }
-        class 配信元の保存 {
-          <<function>>
-        }
-        class 同じオリジンの確認 {
-          <<function>>
-        }
-        click 配信元の保存 href "id:MOD-66#functions[save_sources]"
-        click 同じオリジンの確認 href "id:MOD-96#functions[require_same_origin]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["端末の設定の入口"]
+        n2["配信元の保存"]
+        n3["同じオリジンの確認"]
+        n1 -.->|"PUT"| n2
+        n1 -.->|"PUT の前"| n3
+        click n2 "id:MOD-66#functions[save_sources]"
+        click n3 "id:MOD-96#functions[require_same_origin]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: build_settings_router
     title: 端末の設定の入口
     kind: 関数
-    container: project_index/features/settings/route.py
+    container: project_index/server/routes/settings.py
     usecase: 共通
     role: 入口
     summary: 端末の設定の取得・保存・1 行の追加・変更・削除のルートを持つ `APIRouter` を作る
     scope: public
-    args:
-      - name: handlers
-        title: 配線済みの関数
-        type: Handlers
-        required: true
-        passing: positional
-        description: 起動の『配線済みの関数』。端末の設定・配信元の状態・`reload_sources`・`settings_lock` を引く
     returns:
       type: fastapi.APIRouter
       description: 5 つのルートを持つルーター
     process: |-
-      1. 全てのルートは、先頭で `await handlers.registry.wait_loaded()` を呼び、配信元の初回の読み込みが終わるまで待つ（起動.待ち受けまでの順番）
-      2. GET `/settings/sources` は、排他を取らずに `handlers.terminal.file` を 1 回だけ読んで本文と内容のバージョンを求め（端末の設定の内容の読み込み）、同じ本文を端末の設定の読み込みに `text` で渡して行にする。`handlers.terminal.file` を `settings_path` にし、`sources[]` の各行に、`config`（行に `id` があれば `id` も）が同じ配信元の状態の `id`・`status`・`errors`・`config_version` を重ねた（行の `config`・`enabled`・`scope`・`outside_read` はそのまま返す）（1 つの状態は 1 行にだけ重ねる。当たる状態が無い行は `status` を `pending_reload`・`id` を行の `id` にする） `SettingsSourcesView` を、内容のバージョンを `version` にして返す（配信元の一覧.状態の一覧）。`warnings` は再読み込みした端末の設定の知らないキーの警告（知らないキーの警告）
-      3. PUT `/settings/sources` は、同じオリジンの確認を依存に持ち（同じオリジンの確認）、本文を `SettingsSourcesRequest` で受けて『配信元の保存』を `expected_version`・`reload=handlers.reload_sources`・`lock=handlers.settings_lock` で `asyncio.to_thread` で呼び、`SettingsSourcesWriteResponse` を返す（配信元の保存）。`warnings` は保存の後の `handlers.terminal`（再読み込みで差し替わる）の知らないキーの警告
+      1. 全てのルートは、処理の全体を [要求の待ちの上限の範囲](id:MOD-129#functions[request_limits])（`source_load` は `source_load_sec` の期限、`respond_by` は `None`）の中で実行し、先頭で `await handlers.registry.wait_loaded()` を呼び、配信元の初回の読み込みが終わるまで待つ（起動.待ち受けまでの順番）。上限までに終わらない場合の `SourceLoadingError` は、例外の変換で 503 の problem+json になり、端末の設定を書き換えない
+      2. GET `/settings/sources` は、排他を取らずに `handlers.terminal.file` を 1 回だけ読んで本文と内容のバージョンを求め（端末の設定の内容の読み込み）、同じ本文を端末の設定の読み込みに `text` で渡して行にする。`handlers.terminal.file` を `settings_path` にし、`sources[]` の各行に、`config`（行に `id` があれば `id` も）が同じ配信元の状態の `id`・`status`・`errors`・`config_version` を重ねた（行の `config`・`enabled`・`scope`・`outside_read` はそのまま返す。行の `direct_commit` は端末の設定 / types.py の『応答の直コミットを呼べる作業場所の作成』（`SettingsSourceDirectCommit.from_domain`）で応答の構造にする。記載していない行は `None` で、`direct_commit.on_conflict` は含めない）（1 つの状態は 1 行にだけ重ねる。当たる状態が無い行は `status` を `pending_reload`・`id` を行の `id` にする） `SettingsSourcesView` を、内容のバージョンを `version` にして返す（配信元の一覧.状態の一覧）。`warnings` は再読み込みした端末の設定の知らないキーの警告（知らないキーの警告）
+      3. PUT `/settings/sources` は、同じオリジンの確認を依存に持ち（同じオリジンの確認）、本文を `SettingsSourcesRequest` で受けて『配信元の保存』を `expected_version`・`reload=handlers.reload_sources`・`lock=handlers.settings_lock`・`source_id_of=entry_source_id` で 文書の MCP の実行スロット（`handlers.slots.run_docs`） で呼び、`SettingsSourcesWriteResponse` を返す（配信元の保存）。`warnings` は保存の後の `handlers.terminal`（再読み込みで差し替わる）の知らないキーの警告
          - `TerminalConfigInvalidError` は例外の変換で 422、`SettingsVersionMismatchError` は 409 の problem+json になる
-      4. POST `/settings/sources` は、同じオリジンの確認を依存に持ち、本文を `SettingsSourceAddRequest` で受けて『配信元の 1 行の追加』を `expected_version`・`reload=handlers.reload_changed`・`lock=handlers.settings_lock` で `asyncio.to_thread` で呼ぶ。`added` は 201、`exists` は 409 で `SettingsSourceAddResponse` を返す。`warnings` は PUT と同じ
-      5. PATCH `/settings/sources/{source_id}` は、同じオリジンの確認を依存に持ち、本文を `SettingsSourcePatchRequest` で受けて『配信元の 1 行の変更』を `reload=handlers.reload_changed`・`lock=handlers.settings_lock` で `asyncio.to_thread` で呼び、200 で `SettingsSourcesWriteResponse` を返す。`warnings` は PUT と同じ
+      4. POST `/settings/sources` は、同じオリジンの確認を依存に持ち、本文を `SettingsSourceAddRequest` で受けて『配信元の 1 行の追加』を `expected_version`・`reload=handlers.reload_changed`・`lock=handlers.settings_lock`・`source_id_of=entry_source_id` で 文書の MCP の実行スロット（`handlers.slots.run_docs`） で呼ぶ。`added` は 201、`exists` は 409 で `SettingsSourceAddResponse` を返す。`warnings` は PUT と同じ
+      5. PATCH `/settings/sources/{source_id}` は、同じオリジンの確認を依存に持ち、本文を `SettingsSourcePatchRequest` で受けて『配信元の 1 行の変更』を `reload=handlers.reload_changed`・`lock=handlers.settings_lock`・`source_id_of=entry_source_id` で 文書の MCP の実行スロット（`handlers.slots.run_docs`） で呼び、200 で `SettingsSourcesWriteResponse` を返す。`warnings` は PUT と同じ
          - `SourceRowNotFoundError` は例外の変換で 404 の problem+json になる
-      6. DELETE `/settings/sources/{source_id}` は、同じオリジンの確認を依存に持ち、クエリ `expectedVersion`（必須）を受けて『配信元の 1 行の削除』を `reload=handlers.reload_changed`・`lock=handlers.settings_lock` で `asyncio.to_thread` で呼び、200 で `SettingsSourcesWriteResponse` を返す。`warnings` は PUT と同じ
-      7. ルーターは `APIRouter(tags=["settings"])` にする。各ルートの `name`（`operation_id` は渡さず、アプリの組み立てが operationId を `settings-{name}` にする）は、GET が `get_settings_sources`、PUT が `put_settings_sources`、POST が `add_settings_source`、PATCH が `patch_settings_source`、DELETE が `delete_settings_source`
+      6. DELETE `/settings/sources/{source_id}` は、同じオリジンの確認を依存に持ち、クエリ `expectedVersion`（必須）を受けて『配信元の 1 行の削除』を `reload=handlers.reload_changed`・`lock=handlers.settings_lock`・`source_id_of=entry_source_id` で 文書の MCP の実行スロット（`handlers.slots.run_docs`） で呼び、200 で `SettingsSourcesWriteResponse` を返す。`warnings` は PUT と同じ
+      7. ルーターは `APIRouter(tags=["settings"], responses=PROBLEM_RESPONSES)` にする（[失敗の応答の宣言](id:MOD-91#constants[PROBLEM_RESPONSES])）。各ルートの `name`（`operation_id` は渡さず、アプリの組み立てが operationId を `settings-{name}` にする）は、GET が `get_settings_sources`、PUT が `put_settings_sources`、POST が `add_settings_source`、PATCH が `patch_settings_source`、DELETE が `delete_settings_source`
+      8. 各ルートは配線済みの関数を引数 `handlers: HandlersDep`（[配線済みの関数の依存](id:MOD-271#constants[HandlersDep])）で受け取る
     unit_tests:
       - name: test_build_settings_router_when_get
         case: 正常
@@ -123,6 +117,24 @@ functions:
         condition: PUT・POST `/settings/sources` を `Origin` なしで、`expectedVersion` を含めずに送る
         mock: 配線済みの関数（`save_sources`・`add_source` の呼ばれた数を数える偽物）
         expected: どちらも 400 で `errors[]` に `expectedVersion` があり、`save_sources`・`add_source` は呼ばれない
+      - name: test_build_settings_router_when_direct_commit
+        case: 正常
+        summary: direct_commit を持つ行だけに directCommit を返す
+        condition: GET `/settings/sources`、ファイルは `direct_commit.scope` を持つ extra と、`direct_commit` を持たない sample の 2 行
+        mock: 配線済みの関数（偽物。端末の設定は一時フォルダのファイル）
+        expected: 200 で、extra の行の `directCommit.scope` がファイルの値で `directCommit.kinds` が空。sample の行に `directCommit` のキーが無い
+      - name: test_build_settings_router_when_on_conflict
+        case: 正常
+        summary: 衝突したときのスクリプトの指定を返さない
+        condition: GET `/settings/sources`、ファイルの sample の行に `direct_commit.scope` と `direct_commit.on_conflict.command`
+        mock: なし（一時フォルダの settings.yaml）
+        expected: 200 で、sample の行の `directCommit` に `scope` があり、`onConflict` のキーが無い
+      - name: test_build_settings_router_when_loading_timeout
+        case: 異常
+        summary: 配信元の読み込みが上限までに終わらなければ 503
+        condition: '`source_load_sec: 1` を設定し、registry が `loading=True` のまま GET・PUT・POST・PATCH・DELETE を送信する（パラメータ）'
+        mock: 配線済みの関数（偽物。registry は `SourceRegistry(loading=True)`）
+        expected: 3 秒以内に 503 で、端末の設定のファイルが変わらない
 refs:
   - to: IF-30
     type: requires

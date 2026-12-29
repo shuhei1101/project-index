@@ -5,6 +5,8 @@ tags:
     main: true
   - name: topic:architecture
   - name: topic:境界
+  - name: topic:api
+  - name: tool:openapi
 overview:
   direction: LR
   nodes:
@@ -32,6 +34,9 @@ overview:
     - id: GIT
       label: git
       kind: external
+    - id: RMT
+      label: リモートのリポジトリ
+      kind: external
   edges:
     - from: CC
       to: PLG
@@ -50,13 +55,16 @@ overview:
       label: 読み取り
     - from: SRV
       to: STATE
-      label: 会話記録
+      label: 会話記録・解析結果
     - from: SRV
       to: REPO
       label: ファイル
     - from: SRV
       to: GIT
       label: リビジョン
+    - from: GIT
+      to: RMT
+      label: 取得・プッシュ
   frame:
     label: project-index
     nodes:
@@ -71,12 +79,12 @@ repository:
 subsystems:
   - name: 索引のサーバー
     scope: server
-    role: 配信元を読み込んで索引にし、文書の MCP・管理の MCP・読み取りAPI で問い合わせと書き込みを受け付け、端末の設定の API で端末の設定の配信元を保存する
+    role: 配信元を読み込んで索引にし、文書の MCP・管理の MCP・読み取りAPI で問い合わせと書き込みを受け付け、端末の設定の API で端末の設定の配信元を保存し、フックから問い合わせを受けて書き込みの後の通知を判定する
     runtime: Python 3.14
     runs_on: 手元の端末で常駐する（待ち受けのポートは環境変数 `PROJECT_INDEX_PORT`、既定 8786）
   - name: プラグイン
     scope: plugin
-    role: Claude Code のセッションへ MCP の接続を配り、SessionStart・PreToolUse のフックと global-setup・setup のスキルを持つ
+    role: Claude Code のセッションへ MCP の接続を配り、SessionStart・PreToolUse・PostToolUse のフックと global-setup・setup・feedback のスキルを持つ
     runtime: Python 3.14
     runs_on: Claude Code のセッションの中
 external_systems:
@@ -87,14 +95,26 @@ external_systems:
     notes:
       事前確認: 不要。受ける側で、こちらから費用や時間のかかる処理を始めない
   - name: dev-docs の画面のサーバー
-    purpose: 配信元の一覧と状態・配信元の設定・文書の一覧と文書・検討事項の ID の一覧と文書・語での検索・リビジョンの一覧を読み取りAPI で返却し、端末の設定の配信元を端末の設定の API で取得・保存・1 行ずつ追加・変更・削除する
+    purpose: 配信元の一覧と状態・配信元の設定・文書の一覧と文書・検討事項の ID の一覧と文書・語での検索・リビジョンの一覧・配信元のファイルの中身を読み取りAPI で返却し、端末の設定の配信元を端末の設定の API で取得・保存・1 行ずつ追加・変更・削除し、画面で溜めた文書の書き込みと削除を書き込みの API で 1 つの直コミットにする
     direction: 受信のみ
     protocol: HTTP（REST）
     notes:
       事前確認: 不要。受ける側で、こちらから費用や時間のかかる処理を始めない
-      契約: 入出力は読み取り API と端末の設定の API のインターフェース定義（[配信元の一覧と状態](id:IF-22) など）が持つ
+      契約: 入出力は読み取り API・端末の設定の API・書き込みの API（[画面のサーバーからの直コミットの書き込み](id:IF-38)）のインターフェース定義（[配信元の一覧と状態](id:IF-22) など）が持つ
+      接続: '`http://127.0.0.1:{ポート}`。ポートは MCP と同じで、環境変数 `PROJECT_INDEX_PORT`、端末の設定の `port`、既定の 8786 の順に決める。`127.0.0.1` でだけ待ち受け、認証は持たない'
+      応答の形式: JSON のキーは camelCase にし、パス・クエリのパラメータ名は変えない。エラーは RFC 9457 の `application/problem+json` で返却し、404 は `missing`（`source`・`not_served`・`ref`・`doc`・`file`）に見つからなかったものを入れる
+      OpenAPI: |-
+        3 つの API の入出力は、OpenAPI の文書 `schemas/openapi.json` に配置する。稼働中のサーバーは OpenAPI（`/openapi.json`・`/docs`）を公開しない。別のリポジトリは、commit かタグで固定した `https://raw.githubusercontent.com/shuhei1101/project-index/{commit かタグ}/schemas/openapi.json` を取り込む
+
+        | 項目 | 内容 |
+        | --- | --- |
+        | `info.version` | 契約を壊す変更（ルート・キーの削除、型の変更）のときだけ上げる |
+        | operationId | `{タグ}-{名前}`（`read-list_documents` など） |
+        | 既定値 | 応答のスキーマは、配列・辞書の空の既定値を含めて、モデルの既定値を `default` に持つ |
+        | 失敗の応答 | `4XX`・`5XX` は `ProblemDetail`。構造は [画面のサーバーからの直コミットの書き込み](id:IF-38) の制約「problem+json のスキーマ」のとおり |
+        | 端末の設定の行の `direct_commit` | 要求は snake_case のキーの `SourceDirectCommit`、`GET /settings/sources` の応答は camelCase のキーの `SettingsSourceDirectCommit` |
   - name: git
-    purpose: 配信元のリビジョンの解決と、過去のリビジョンのファイルの書き出し
+    purpose: 配信元のリビジョンの解決と、過去のリビジョンのファイルの書き出し。直コミットの取得・早送りの取り込み・コミット・プッシュ・戻し
     direction: 双方向
     protocol: 子プロセスの CLI
     notes:
@@ -105,5 +125,12 @@ external_systems:
     protocol: 子プロセスのコマンド
     notes:
       事前確認: 要。実行する前に、残りの制限時間が足りるかを確認し、足りなければ始めない
+  - name: リモートのリポジトリ
+    purpose: 直コミットで、コミットするブランチを取得し、作ったコミットをプッシュする
+    direction: 双方向
+    protocol: git の子プロセス経由（配信元の `origin` の URL。認証は索引のサーバーを動かしている利用者の Git の設定）
+    notes:
+      事前確認: 要。取得の前に、直コミットの設定・呼べる作業場所・コミットするブランチのワークツリーと、書き込みの期限までの残りの時間を確認し、どれかが欠ければ通信を始めない
+      契約: 入出力は [文書の書き込み](id:IF-6) の直コミットの制約が持つ
 id: ARCH-1
 visibility: internal

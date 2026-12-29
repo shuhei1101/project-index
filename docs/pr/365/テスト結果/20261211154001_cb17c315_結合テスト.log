@@ -1,0 +1,81 @@
+# 結合テスト（TL-2、表の範囲）: commit cb17c315
+
+$ gh workflow run test.yml ... -f layer=integration -f paths="tests/integration/server/test_get_document.py tests/integration/server/test_try_convert.py tests/integration/server/test_update.py"（TL-2 run_runner）
+https://github.com/shuhei1101/project-index/actions/runs/48729851860
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 27 items
+
+tests/integration/server/test_get_document.py::test_normal PASSED        [  3%]
+tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [  7%]
+tests/integration/server/test_get_document.py::test_normal_when_document_only_in_revision PASSED [ 11%]
+tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [ 14%]
+tests/integration/server/test_get_document.py::test_normal_when_id_given PASSED [ 18%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_kind PASSED [ 22%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_given_commit PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [ 29%]
+tests/integration/server/test_get_document.py::test_error_when_revision_export_times_out PASSED [ 33%]
+tests/integration/server/test_get_document.py::test_normal_when_disk_storage PASSED [ 37%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_script_changed PASSED [ 40%]
+tests/integration/server/test_try_convert.py::test_normal PASSED         [ 44%]
+tests/integration/server/test_try_convert.py::test_error_when_document_not_found PASSED [ 48%]
+tests/integration/server/test_try_convert.py::test_error_when_converter_not_defined PASSED [ 51%]
+tests/integration/server/test_try_convert.py::test_error_when_convert_script_fails PASSED [ 55%]
+tests/integration/server/test_try_convert.py::test_error_when_config_not_found PASSED [ 59%]
+tests/integration/server/test_try_convert.py::test_error_when_invalid_config PASSED [ 62%]
+tests/integration/server/test_try_convert.py::test_error_when_config_parse_error PASSED [ 66%]
+tests/integration/server/test_update.py::test_normal PASSED              [ 70%]
+tests/integration/server/test_update.py::test_normal_when_up_to_date PASSED [ 74%]
+tests/integration/server/test_update.py::test_normal_when_running_process_stale PASSED [ 77%]
+tests/integration/server/test_update.py::test_normal_when_migration_needed PASSED [ 81%]
+tests/integration/server/test_update.py::test_error_when_pull_fails PASSED [ 85%]
+tests/integration/server/test_update.py::test_error_when_restart_in_progress PASSED [ 88%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_absent PASSED [ 92%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_reinstall_fails PASSED [ 96%]
+tests/integration/server/test_update.py::test_error_when_terminal_config_invalid PASSED [100%]
+
+======================== 27 passed in 66.31s (0:01:06) =========================
+
+## 手元（WSL）の個別実行（#360 の終了の条件。TL-2 run_one）
+$ uv run pytest -v tests/integration/server/test_get_document.py tests/integration/server/test_try_convert.py tests/integration/server/test_update.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 27 items
+
+tests/integration/server/test_get_document.py::test_normal PASSED        [  3%]
+tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [  7%]
+tests/integration/server/test_get_document.py::test_normal_when_document_only_in_revision PASSED [ 11%]
+tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [ 14%]
+tests/integration/server/test_get_document.py::test_normal_when_id_given PASSED [ 18%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_kind PASSED [ 22%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_given_commit PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [ 29%]
+tests/integration/server/test_get_document.py::test_error_when_revision_export_times_out PASSED [ 33%]
+tests/integration/server/test_get_document.py::test_normal_when_disk_storage PASSED [ 37%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_script_changed PASSED [ 40%]
+tests/integration/server/test_try_convert.py::test_normal PASSED         [ 44%]
+tests/integration/server/test_try_convert.py::test_error_when_document_not_found PASSED [ 48%]
+tests/integration/server/test_try_convert.py::test_error_when_converter_not_defined PASSED [ 51%]
+tests/integration/server/test_try_convert.py::test_error_when_convert_script_fails PASSED [ 55%]
+tests/integration/server/test_try_convert.py::test_error_when_config_not_found PASSED [ 59%]
+tests/integration/server/test_try_convert.py::test_error_when_invalid_config PASSED [ 62%]
+tests/integration/server/test_try_convert.py::test_error_when_config_parse_error PASSED [ 66%]
+tests/integration/server/test_update.py::test_normal PASSED              [ 70%]
+tests/integration/server/test_update.py::test_normal_when_up_to_date PASSED [ 74%]
+tests/integration/server/test_update.py::test_normal_when_running_process_stale PASSED [ 77%]
+tests/integration/server/test_update.py::test_normal_when_migration_needed PASSED [ 81%]
+tests/integration/server/test_update.py::test_error_when_pull_fails PASSED [ 85%]
+tests/integration/server/test_update.py::test_error_when_restart_in_progress PASSED [ 88%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_absent PASSED [ 92%]
+tests/integration/server/test_update.py::test_normal_when_mdmark_reinstall_fails PASSED [ 96%]
+tests/integration/server/test_update.py::test_error_when_terminal_config_invalid PASSED [100%]
+
+============================= 27 passed in 52.92s ==============================

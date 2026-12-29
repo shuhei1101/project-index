@@ -1,5 +1,5 @@
 id: MOD-58
-title: 索引のサーバー / 検索 / types.py
+title: types.py
 lead: '`search_docs`・用語の一覧の要求と結果の型を受け持ち、検索の types.py を修正するときに参照する。'
 tags:
   - name: topic:クエリ
@@ -7,29 +7,26 @@ tags:
   - name: action:検索
   - name: action:絞り込み
   - name: topic:型ヒント
+  - name: scope:検索
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の検索 ..> 続きの位置
-        文書の検索 ..> 検索の結果 : 返す
-        検索の結果の Markdown ..> 検索の結果
-        class 文書の検索 {
-          <<function>>
-        }
-        class 続きの位置 {
-          <<function>>
-        }
-        class 検索の結果 {
-          +総件数: int
-          +文書: list
-        }
-        class 検索の結果の Markdown {
-          <<function>>
-        }
-        click 文書の検索 href "id:MOD-55#functions[search_docs]"
-        click 検索の結果の Markdown href "id:MOD-54#functions[render_search_markdown]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の検索"]
+        n2["続きの位置"]
+        n3["検索の結果<br>総件数: int<br>文書: list"]
+        n4["検索の結果の Markdown"]
+        n1 -.-> n2
+        n1 -.->|"返す"| n3
+        n4 -.-> n3
+        click n1 "id:MOD-55#functions[search_docs]"
+        click n4 "id:MOD-54#functions[render_search_markdown]"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: Condition
     title: 条件
@@ -195,6 +192,7 @@ data_models:
         access: 公開
         default: '[]'
         description: 返す項目に加える
+        notes: 説明は `Field(description=...)` で入力のスキーマに出し、`related` を指定すると関連の要素ごとの `to`・`type`・`when`・`item` を返却することを含める
       - name: exclude_fields
         title: 除く項目
         type: list[str]
@@ -297,6 +295,24 @@ data_models:
         access: 公開
         default: None
         description: '本文から返却する行の範囲。`view: full` のときだけ。`sections` と同時に指定できない'
+      - name: include_excluded
+        title: 除いた文書も返すか
+        type: bool
+        access: 公開
+        default: 'False'
+        description: '`True` のとき、文書の行の `search_exclude` に該当する文書も返す'
+      - name: seed
+        title: 無作為の並びの種
+        type: int | None
+        access: 公開
+        default: None
+        description: '`order_by: [{field: @random}]` の種（0〜4294967295。範囲は`check_filter` の手順 7で違反にする）。`None` はサーバーが決める'
+      - name: exclude_seen
+        title: 返却済みを除く
+        type: bool
+        access: 公開
+        default: 'False'
+        description: '`True` で、この会話で同じバージョンの本文を返却済みの文書を一覧・件数・集計から除く'
   - name: SearchItem
     title: 検索の結果の文書
     container: project_index/features/search/types.py
@@ -317,7 +333,7 @@ data_models:
         description: 複数の配信元を指したときだけ
       - name: values
         title: 項目
-        type: dict[str, Any]
+        type: dict[str, object]
         access: 公開
         description: 返す項目 → 値（長い文字列は末尾を切って `…（残り {n} 文字）` を付けたもの）。`body` は返却済みなら `SEEN_MARK`
       - name: snippets
@@ -350,6 +366,18 @@ data_models:
         access: 公開
         default: None
         description: 本文の全体の行数（行の分割の数）。`ranges` と同じ条件で持つ
+      - name: excluded
+        title: 除く条件に該当するか
+        type: bool | None
+        access: 公開
+        default: None
+        description: '`include_excluded` が `True` の呼び出しで、`search_exclude` に該当する文書だけ `True`'
+      - name: related_count
+        title: 関連の数
+        type: int | None
+        access: 公開
+        default: None
+        description: '`values` の `related` を参照先の ID の配列に縮めた場合のみ、`related` の要素の数'
   - name: GroupCount
     title: 集計の行
     container: project_index/features/search/types.py
@@ -433,6 +461,24 @@ data_models:
         access: 公開
         default: 'False'
         description: 読んだ場所のどれかの `outside_scope` が `True`
+      - name: excluded_count
+        title: 除いた件数
+        type: int | None
+        access: 公開
+        default: None
+        description: '`include_excluded` が `False` で、条件に当たったうち `search_exclude` に該当して除いた件数。1 件以上のときだけ持つ'
+      - name: seed
+        title: 無作為の並びの種
+        type: int | None
+        access: 公開
+        default: None
+        description: '`order_by` が `@random` のときに並べた種'
+      - name: seen_excluded_count
+        title: 返却済みとして除いた件数
+        type: int | None
+        access: 公開
+        default: None
+        description: '`exclude_seen` で除いた件数。1 件以上のときだけ持つ'
   - name: SnippetLine
     title: 抜粋の行
     container: project_index/features/search/types.py
@@ -489,7 +535,6 @@ data_models:
         access: 公開
         default: None
         description: 返却する行の数。`None` は本文の末尾まで。`Field(ge=1)`
-    status: planned
   - name: BodyRange
     title: 本文の範囲
     container: project_index/features/search/types.py
@@ -508,7 +553,6 @@ data_models:
         type: int
         access: 公開
         description: 本文の行番号（1 始まり、この行を含む）
-    status: planned
   - name: Heading
     title: 見出しの行
     container: project_index/features/search/types.py
@@ -532,7 +576,6 @@ data_models:
         type: str
         access: 公開
         description: '`#` と前後の空白、末尾の閉じの `#` を除いた文字列'
-    status: planned
   - name: MatchWordsRequest
     title: 用語の一覧の要求
     container: project_index/features/search/types.py
@@ -564,6 +607,12 @@ data_models:
         access: 公開
         default: None
         description: セッションの作業場所（フックが入れる）。ツールの入力のスキーマの説明に `CWD_DESCRIPTION`（[権限と作業場所の types.py](id:MOD-8)）を持つ
+      - name: include_excluded
+        title: 除いた文書の単語も返却するか
+        type: bool
+        access: 公開
+        default: 'False'
+        description: '`True` のとき、文書の行の `search_exclude` に該当する文書の単語も返却する。説明は `Field(description=...)` で入力のスキーマに出す'
   - name: MatchWordsResult
     title: 用語の一覧の結果
     container: project_index/features/search/types.py
@@ -578,6 +627,12 @@ data_models:
         access: 公開
         default: '[]'
         description: 照合する語の一覧の結果
+      - name: excluded_count
+        title: 除いた件数
+        type: int | None
+        access: 公開
+        default: None
+        description: '`search_exclude` に該当して除いた文書の件数。1 件以上除いたときだけ値を持つ'
 constants:
   - name: LIMIT_DEFAULT
     title: 件数の既定
@@ -621,4 +676,10 @@ constants:
     usecase: 検索
     summary: '`view: summary` で返す項目（`id`・`source` の後ろに並べる）'
     value: '("kind", "name", "description", "@chars", "version")'
+  - name: RELATED_FIELD
+    title: 関連の項目
+    container: project_index/features/search/types.py
+    usecase: 検索
+    summary: '既定で参照先の ID と件数に縮める共通のメタデータのキー。`view: summary` では `SUMMARY_FIELDS` の後ろに並べる'
+    value: '"related"'
 visibility: internal

@@ -1,0 +1,20 @@
+$ python3 docs/pr/461/反映作業/プラグインの更新/疎通確認.py
+プラグインの導入先: ok（2 件）
+claude の CLI: ok
+終了コード: 0
+
+$ python3 docs/pr/461/反映作業/プラグインの更新/確認.py
+user・fcabcda8f1de・/home/shuhei2441/.claude/plugins/cache/project-index/project-index/fcabcda8f1de: failed
+  .mcp.json project-index の timeout が None（120000 ではない）
+  .mcp.json project-index-admin の timeout が None（300000 ではない）
+  hooks.json SessionStart の timeout が 6（40 ではない）
+  hooks.json PreToolUse の timeout が 5（10 ではない）
+  hooks.json PostToolUse の timeout が 5（30 ではない）
+project・0d800fa5476d・/home/shuhei2441/.claude-sub6/plugins/cache/project-index/project-index/0d800fa5476d: failed
+  .mcp.json project-index の timeout が None（120000 ではない）
+  .mcp.json project-index-admin の timeout が None（300000 ではない）
+  hooks.json SessionStart の timeout が 6（40 ではない）
+  hooks.json PreToolUse の timeout が 5（10 ではない）
+  hooks.json PostToolUse の timeout が 5（30 ではない）
+終了コード: 1
+

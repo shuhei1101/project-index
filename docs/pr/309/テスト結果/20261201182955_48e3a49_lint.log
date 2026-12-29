@@ -1,0 +1,66 @@
+# 単体テスト作成の lint（TP-1 の lint 層。全件をまとめて回すと pyright でメモリが足りず強制終了したため、検査ごとに回した）
+
+$ uv run ruff check .
+All checks passed!
+
+$ uv run ruff format --check .
+785 files already formatted
+
+$ uv run complexipy src tests
+
+All functions are within the allowed complexity.
+────────────────────────── 🎉 Analysis completed! 🎉 ───────────────────────────
+
+$ uv run pyright
+/home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/docs/pr/290/反映作業/端末の設定の直コミットの許可の登録/common.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/docs/pr/290/反映作業/端末の設定の直コミットの許可の登録/common.py:60:12 - warning: Import "yaml" could not be resolved from source (reportMissingModuleSource)
+/home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_cursor.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_cursor.py:8:50 - error: "cursor_extras" is unknown import symbol (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_cursor.py:8:50 - error: Type of "cursor_extras" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_cursor.py:35:5 - error: Type of "cursor" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_cursor.py:35:37 - error: No parameter named "extras" (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_cursor.py:37:5 - error: Type of "extras" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_cursor.py:38:28 - error: Argument type is unknown
+    Argument corresponds to parameter "cursor" in function "decode_cursor" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_cursor.py:49:5 - error: Type of "extras" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_cursor.py:52:45 - error: No parameter named "extras" (reportCallIssue)
+/home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_filters.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_filters.py:491:41 - error: No parameter named "seed" (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_filters.py:493:73 - error: No parameter named "seed" (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_filters.py:494:74 - error: No parameter named "seed" (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_filters.py:495:65 - error: No parameter named "seed" (reportCallIssue)
+/home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_render.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_render.py:157:83 - error: No parameter named "seed" (reportCallIssue)
+/home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:805:12 - error: Type of "seed" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:805:18 - error: Cannot access attribute "seed" for class "SearchResult"
+    Attribute "seed" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:817:16 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:824:13 - error: No parameter named "new_seed" (reportCallIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:832:12 - error: Type of "seed" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:832:18 - error: Cannot access attribute "seed" for class "SearchResult"
+    Attribute "seed" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:836:12 - error: Type of "seed" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:836:19 - error: Cannot access attribute "seed" for class "SearchResult"
+    Attribute "seed" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:872:12 - error: Type of "seen_excluded_count" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:872:20 - error: Cannot access attribute "seen_excluded_count" for class "SearchResult"
+    Attribute "seen_excluded_count" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:880:12 - error: Type of "seen_excluded_count" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:880:17 - error: Cannot access attribute "seen_excluded_count" for class "SearchResult"
+    Attribute "seen_excluded_count" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:882:12 - error: Type of "seen_excluded_count" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:882:26 - error: Cannot access attribute "seen_excluded_count" for class "SearchResult"
+    Attribute "seen_excluded_count" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:884:12 - error: Type of "seen_excluded_count" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/search/test_service.py:884:24 - error: Cannot access attribute "seen_excluded_count" for class "SearchResult"
+    Attribute "seen_excluded_count" is unknown (reportAttributeAccessIssue)
+/home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/seen/test_store.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/seen/test_store.py:146:5 - error: Type of "limited" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/tests/unit/project_index/features/seen/test_store.py:146:68 - error: No parameter named "before" (reportCallIssue)
+31 errors, 1 warning, 0 informations
+exit=1
+
+## 判定
+- ruff・complexipy は違反なし
+- pyright の違反 31 件は全て未実装の extras・cursor_extras・seed・exclude_seen・seen_excluded_count・new_seed・before によるもの（単体テスト作成で残してよい違反）。warning 1 件は docs/pr/290 の既存の反映作業のスクリプト

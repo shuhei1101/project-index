@@ -1,0 +1,21 @@
+$ gh workflow run test.yml --ref design/prompt-doc/required-cell-check-mark -f layer=integration -f paths="tests/integration/server/test_prompt_doc.py"（TP-1 の TL-2 の run_runner）
+実行: https://github.com/shuhei1101/project-index/actions/runs/50085599799（commit 7287f62d）
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 8 items
+
+tests/integration/server/test_prompt_doc.py::test_normal PASSED          [ 12%]
+tests/integration/server/test_prompt_doc.py::test_normal_when_single_language PASSED [ 25%]
+tests/integration/server/test_prompt_doc.py::test_normal_when_example_invalid PASSED [ 37%]
+tests/integration/server/test_prompt_doc.py::test_normal_when_hook_text_too_long PASSED [ 50%]
+tests/integration/server/test_prompt_doc.py::test_normal_when_part_syntax_invalid PASSED [ 62%]
+tests/integration/server/test_prompt_doc.py::test_error_when_yaml_unreadable PASSED [ 75%]
+tests/integration/server/test_prompt_doc.py::test_error_when_required_key_missing PASSED [ 87%]
+tests/integration/server/test_prompt_doc.py::test_normal_when_each PASSED [100%]
+
+============================== 8 passed in 0.16s ===============================

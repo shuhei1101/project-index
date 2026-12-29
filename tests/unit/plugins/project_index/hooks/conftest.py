@@ -2,17 +2,20 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 import threading
 from contextlib import AbstractContextManager, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
     from types import ModuleType
+
+    from project_index.shared.json_types import YamlObject
 
 HOOKS_DIR = Path(__file__).parents[5] / "plugins" / "project-index" / "hooks"
 
@@ -22,6 +25,9 @@ def load_hook() -> Callable[[str], ModuleType]:
     """プラグインのフックのファイルを、ファイル名からモジュールとして読む関数を返す。"""
 
     def _load(name: str) -> ModuleType:
+        # フックは同じフォルダのモジュールを import するため、起動時と同じくフックのフォルダを先頭に入れる
+        if str(HOOKS_DIR) not in sys.path:
+            sys.path.insert(0, str(HOOKS_DIR))
         spec = importlib.util.spec_from_file_location(f"hook_{name}", HOOKS_DIR / f"{name}.py")
         assert spec is not None
         assert spec.loader is not None
@@ -37,7 +43,7 @@ class ReceivedBodies:
 
     def __init__(self, port: int) -> None:
         self.port = port
-        self.bodies: list[dict[str, Any]] = []
+        self.bodies: list[YamlObject] = []
 
 
 @pytest.fixture
@@ -46,7 +52,7 @@ def context_server() -> Callable[..., AbstractContextManager[ReceivedBodies]]:
 
     @contextmanager
     def _serve(
-        response: dict[str, Any] | None = None, *, hold_sec: float = 0.0
+        response: YamlObject | None = None, *, hold_sec: float = 0.0
     ) -> Generator[ReceivedBodies]:
         released = threading.Event()
         received: list[ReceivedBodies] = []
@@ -69,7 +75,7 @@ def context_server() -> Callable[..., AbstractContextManager[ReceivedBodies]]:
                     # 呼び出し側が打ち切って閉じた接続への書き込み
                     return
 
-            def log_message(self, format: str, *args: Any) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 return
 
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)

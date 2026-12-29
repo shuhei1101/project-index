@@ -1,0 +1,17 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: 衝突したときのスクリプトが受け取る値が 1 つ増える。シナリオの流れと期待値は変わらないが、衝突したときのスクリプトの実行を壊しうる
+    depends_on: []
+docs:
+  - page: docs/guide/設定.md
+    new: false
+    change: '`sources[].direct_commit.on_conflict.command` の行の環境変数の一覧に `PROJECT_INDEX_SCRIPT_TIMEOUT_SEC`（スクリプトを止めるまでの秒数）を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-06T04:22:47.288701+00:00'
+scope_out:
+  - item: AI Monitor の `python -m ai_monitor.direct_commit_conflict`（IF-3943-1）が `PROJECT_INDEX_SCRIPT_TIMEOUT_SEC` を全体の期限にする変更
+    reason: 利用する側のリポジトリの変更で、要望に含まれない
+    plan: none

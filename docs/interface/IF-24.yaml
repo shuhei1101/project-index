@@ -10,7 +10,7 @@ flows:
       - name: Mock
         description: なし（一時フォルダに配信元を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
       - name: サンプルの配信元
-        description: 種類 `design` の YAML 2 件（1 件目だけが `visibility` を持つ）と、管理用の YAML `files.yaml` の行の文書 1 件を `main` に持つ sample
+        description: '種類 `design` の YAML 2 件（1 件目だけが `visibility` を持つ）と、管理用の YAML `files.yaml` の行の文書 1 件を `main` に持つ sample。種類 `design` の `documents[]` の行は `title: 設計書` を持ち、`files.yaml` を指す種類の行は `title` を持たない'
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -26,9 +26,10 @@ flows:
       <!-- /map -->
     expected:
       - 200 で、`ref` が `main`、`documents` に 3 件が並ぶ
-      - 各要素が `id`・`path`・`kind`・`name`・`description`・`tags`・`visibility` を持ち、行の文書は `bodyPath` を持つ
+      - 各要素が `id`・`path`・`kind`・`kindTitle`・`name`・`description`・`tags`・`visibility` を持ち、行の文書は `bodyPath` を持つ
       - '`visibility` は文書の `visibility` の値で、文書が持たなければ `null`'
       - 各要素が `version` を持つ
+      - '`kindTitle` が、種類 `design` の要素は行の `title`（`設計書`）、`files.yaml` の行の文書は `null`'
     test: test_normal
   - name: 正常系（値を求める）
     summary: '`values` を指したときだけ、各文書の値を返す'
@@ -135,6 +136,8 @@ flows:
       - name: サンプルの配信元
         description: 正常系（リビジョンを指す）と同じ sample
     flow: |-
+      <!-- map: {"title": "正常系（リビジョンの書き出しが上限を超える commit を指す）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -144,6 +147,8 @@ flows:
         E->>E: 書き出さずに、親の commit のファイルを blob から読み込む
         E-->>C: 200 親の commit の文書の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 200 で、`documents` が正常系（リビジョンを指す）と同じ親の commit の文書の一覧
       - 包みの git の `archive` を文書の一覧の要求の中で呼ばない
@@ -185,6 +190,8 @@ flows:
       - name: サンプルの配信元
         description: 正常系と同じ sample
     flow: |-
+      <!-- map: {"title": "正常系（裏の検査の最中に応答する）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -198,6 +205,8 @@ flows:
         E-->>C: 200 文書の一覧
         B->>B: 休みを挟まずに検査を済ませる
       ```
+
+      <!-- /map -->
     expected:
       - 応答の最中に裏の検査が 1 秒あたりに読み込んだファイルの数が、合図の後の 2 割以下
       - 応答の最中も、裏の検査が読み込んだファイルの数が 1 件以上増える（止まらない）
@@ -223,6 +232,8 @@ flows:
       - name: サンプルの配信元
         description: 正常系と同じ sample。端末の設定で large の後に並べる
     flow: |-
+      <!-- map: {"title": "正常系（ほかの配信元の読み込みの最中に応答する）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -236,6 +247,8 @@ flows:
         E-->>C: 200 文書の一覧
         L->>L: 休みを挟まずに large を読み込み終える
       ```
+
+      <!-- /map -->
     expected:
       - 応答の最中に large の文書の行の検証が 1 秒あたりに進んだ数が、合図の後の 2 割以下
       - 応答の最中も、large の文書の行の検証が 1 件以上進む（止まらない）
@@ -258,6 +271,8 @@ flows:
       - name: サンプルの配信元
         description: 正常系と同じ sample
     flow: |-
+      <!-- map: {"title": "正常系（同じ commit を 2 回取得する）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -268,6 +283,8 @@ flows:
         C->>E: GET /sources/sample/docs?values=true（同じ commit）
         E-->>C: 200 文書の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 2 回とも 200 で、同じ `documents` を返す
       - 2 回目の要求の中の、文書の行のパターンとファイルの照合の呼び出しが 0 回
@@ -281,6 +298,8 @@ flows:
       - name: サンプルの配信元
         description: '正常系と同じ sample。`files.yaml` の行に flow の中の `:` を含む plain scalar（`tags: [scope:a, topic:b]`）を持たせる'
     flow: |-
+      <!-- map: {"title": "正常系（C の読み込みで読めない YAML を含む）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -290,10 +309,68 @@ flows:
         E->>E: C で読めない files.yaml を pure で読み直す
         E-->>C: 200 文書の一覧
       ```
+
+      <!-- /map -->
     expected:
       - 200 で、`files.yaml` の行の文書の `tags` が `scope:a`・`topic:b`
       - '`documents` の各要素の `value` が、pure の読み込みだけで読んだときと同じ'
     test: test_normal_when_yaml_unreadable_by_c
+  - name: 正常系（既定の検索から除く文書）
+    summary: '行の `search_exclude` に該当する文書も一覧に含め、該当する文書に `excluded: true` を付けて返却する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 文書
+        description: 'sample の `assets/` に `a1.yaml`（id `a1`・`state: active`）・`a2.yaml`（id `a2`・`state: inactive`）'
+      - name: 文書の行
+        description: '行 `assets`（`paths: [assets/*.yaml]`・`metadata: {status: state}`・`search_exclude: {field: status, op: eq, values: [inactive]}`）'
+    flow: |-
+      <!-- map: {"title": "正常系（既定の検索から除く文書）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /sources/{source}/docs
+
+        C->>E: GET /sources/sample/docs
+        E-->>C: 200 a1（excluded: false）・a2（excluded: true）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 200 で、`documents` に `a1` と `a2` が並ぶ
+      - '`a2` の `excluded` が `true`、`a1` と `search_exclude` を持たない行の文書の `excluded` が `false`'
+    test: test_normal_when_search_excluded
+    refs:
+      - to: SC-11
+        item: scenarios[正常シナリオ（既定の検索から除く条件に該当する文書を参照する）]
+        type: references
+        when: このインターフェースのフローを変えるときに、シナリオの対応する流れと期待値を確認する。
+  - name: 異常系（配信元の読み込み中・503）
+    summary: 配信元の読み込みが待ちの上限までに終了しなければ、503 を返却する
+    setup:
+      - name: Mock
+        description: sample の行の読み込みを、テストが合図を出すまで止まるものに差し替える。端末の設定の `timeouts.source_load_sec` を 1 にする
+    flow: |-
+      <!-- map: {"title": "異常系（配信元の読み込み中・503）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /sources/{source}/docs
+        participant L as 配信元の行の読み込み
+
+        L->>L: sample を読み込み始める
+        C->>E: GET /sources/sample/docs
+        E->>E: 待ちの上限までに読み込みが終了しない
+        E-->>C: 503（読み込み中の配信元・上限値・設定のキー）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 503 の problem+json で、読み込み中の配信元の ID `sample`、上限値（1 秒）、設定のキー `timeouts.source_load_sec` がある
+      - 合図の後、読み込みが終了してからの同じ要求が 200 を返却する
+    test: test_error_when_source_loading
 lead: 指定のリビジョンの文書の一覧を返却する読み取り API の入出力を定め、文書の一覧を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -310,6 +387,11 @@ callers:
   - SC-11#scenarios[正常シナリオ（配信元を読み込んだ直後に開く）]
   - SC-11#scenarios[正常シナリオ（裏の書き出しの最中に開く）]
   - SC-4#scenarios[異常シナリオ（裏のリビジョンの書き出しが上限を超える）]
+  - SC-4#scenarios[正常シナリオ（前回の起動で保存した解析結果を再利用する）]
+  - SC-4#scenarios[正常シナリオ（解析結果の保存先の形式が古い）]
+  - SC-4#scenarios[正常シナリオ（解析結果の保存先が破損している）]
+  - SC-4#scenarios[正常シナリオ（解析結果の保存先が大きさの上限を超える）]
+  - SC-4#scenarios[異常シナリオ（解析結果を保存できない）]
 exclusivity: 読み取りだけで排他しない
 request:
   - name: source
@@ -369,7 +451,7 @@ response:
     description: 本文のファイルのパス（管理用の YAML の行の文書だけ）
   - name: documents[].version
     type: str
-    description: 文書のバージョン。YAML の文書はファイルの内容のハッシュ、行の文書は行の値のハッシュで、内容が変わると変わる
+    description: 文書のバージョン。YAML の文書はファイルの内容のハッシュ、行の文書は行の値のハッシュ（SQLite の表の行は本文のハッシュ）で、内容が変わると変わる
     notes: 文書の書き込み（`write_docs`）の `expected_version` と同じ値
   - name: documents[].value
     type: dict | None
@@ -379,11 +461,19 @@ response:
     type: dict | None
     description: 共通のキーの値。配信元の設定の行の `metadata` の列名の対応で文書から取った値と、行の `alias_type`。`name` は無いときの既定を入れた値
     notes: '`common_keys` が `true` のときだけ入れ、それ以外は `null`。値の無いキーは持たない'
+  - name: documents[].excluded
+    type: bool
+    description: 配信元の設定の `documents[].search_exclude` に該当する文書か
+    notes: 該当する文書は `true`、それ以外の文書と `search_exclude` を持たない行の文書は `false`。`search_docs` の `items[].excluded` と同じ判定
+  - name: documents[].kindTitle
+    type: str | None
+    description: 種類の表示名（配信中の配信元の設定の `documents[]` の行の `title`）
+    notes: 行が `title` を持たなければ `null`
 response_example: |-
   ```json
   {"ref": "main", "documents": [
-    {"id": "D-1", "path": "design/D-1.yaml", "kind": "design", "name": "タスクの保存", "description": "タスクの保存と取得", "tags": ["topic:task"], "visibility": "internal", "bodyPath": null, "version": "3f2a9c", "value": {"id": "D-1", "title": "タスクの保存", "links": [{"to": "D-2"}], "visibility": "internal"}, "commonKeys": {"id": "D-1", "name": "タスクの保存", "related": [{"to": "D-2"}], "alias_type": "term", "visibility": "internal"}},
-    {"id": "guide.md", "path": "files.yaml", "kind": "files_guide", "name": "使い方", "description": null, "tags": [], "visibility": "public", "bodyPath": "guide.md", "version": "8b41d0", "value": {"path": "guide.md", "name": "使い方", "visibility": "public"}, "commonKeys": {"name": "使い方", "path": "guide.md", "visibility": "public"}}
+    {"id": "D-1", "path": "design/D-1.yaml", "kind": "design", "kindTitle": "設計書", "name": "タスクの保存", "description": "タスクの保存と取得", "tags": ["topic:task"], "visibility": "internal", "bodyPath": null, "version": "3f2a9c", "value": {"id": "D-1", "title": "タスクの保存", "links": [{"to": "D-2"}], "visibility": "internal"}, "commonKeys": {"id": "D-1", "name": "タスクの保存", "related": [{"to": "D-2"}], "alias_type": "term", "visibility": "internal"}},
+    {"id": "guide.md", "path": "files.yaml", "kind": "files_guide", "kindTitle": null, "name": "使い方", "description": null, "tags": [], "visibility": "public", "bodyPath": "guide.md", "version": "8b41d0", "value": {"path": "guide.md", "name": "使い方", "visibility": "public"}, "commonKeys": {"name": "使い方", "path": "guide.md", "visibility": "public"}}
   ]}
   ```
 status_codes:
@@ -392,6 +482,9 @@ status_codes:
   - code: '404'
     condition: 配信元が無い・配信していない、リビジョンを解決できない
     notes: '`missing`（`source`・`not_served`・`ref`）と値'
+  - code: '503'
+    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
+    notes: '[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」'
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`）
 constraints:
   - item: 並び
@@ -406,7 +499,13 @@ constraints:
   - item: disk の配信元
     constraint: '端末の設定の行が `storage.type: disk` の配信元は、`ref` を無視して登録したフォルダの文書を返し、応答の `ref` を空にする'
   - item: リビジョンの読み込み
-    constraint: commit を状態のフォルダへ書き出さずに、commit のファイルの一覧（`ls-tree`）と、変わったファイルの blob の内容（`cat-file --batch`）から読み込む。同じ commit の 2 回目は、ファイルと文書の行のパターンの照合の結果を使い回す
-    notes: 文書の取得・語での検索・配信元の設定の取得は今どおり書き出しを読む。書き出しの最中でも、文書の一覧はその終了を待たない
+    constraint: commit を状態のフォルダへ書き出さずに、commit のファイルの一覧（`ls-tree`）の SHA で [解析結果の保存先](id:DATA-422-1) を検索し、保存先に無いファイルのみ、blob の内容（`cat-file --batch`）から読み込んで解析し、保存先へ保存する。同じ commit の 2 回目は、ファイルと文書の行のパターンの照合の結果を使い回す
+    notes: 同じ commit と文書の行の定義の読み込みの結果は、書き出しから読んだか blob から読んだかによらず、文書の取得・語での検索と共有する（文書のストアのリビジョンの読み込みの結果）。種類のスキーマと配信元の設定の取得も、書き出しを使用せずに commit の blob から読む。書き出しの最中でも、文書の一覧はその終了を待たない
+  - item: SQLite の表の行
+    constraint: '`documents[].sqlite` を持つ行の文書も一覧に含める。`ref` によらず今の `sqlite.file` の行を返却し、`documents[].path` は `sqlite.file` の配信元のフォルダからのパス、`documents[].value` は `columns[]` の列の値にする'
+  - item: 既定の検索から除く文書
+    constraint: 文書の行の `search_exclude` に該当する文書も一覧から除かず、`excluded` を `true` にして返却する。条件の照合は `search_docs` の既定の検索から除く判定と同じ関数で行う
+  - item: 種類の表示名
+    constraint: '`kindTitle` は [文書の取得](id:IF-25) の制約「種類の表示名」と同じ値を返却する（`ref` を指したときも配信中の設定を参照し、`title` が無ければ `null`）'
 test_file: tests/integration/server/test_list_documents.py
 visibility: internal

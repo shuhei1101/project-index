@@ -1,0 +1,45 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: none
+    detail: 流れは変わらず、図の形式のみを修正する（4 図）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: none
+    detail: 流れは変わらず、図の形式のみを修正する（1 図）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: none
+    detail: 流れは変わらず、図の形式のみを修正する（3 図）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: none
+    detail: 流れは変わらず、図の形式のみを修正する（6 図）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-12.yaml
+    impact: none
+    detail: 流れは変わらず、図の形式のみを修正する（1 図）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: none
+    detail: 流れは変わらず、図の形式のみを修正する（1 図）
+    depends_on: []
+scope_out:
+  - item: docs/pr/ の PR ドキュメントにある図
+    reason: 過去の作業の記録で、設計書のスキーマの対象でないため対応しない
+    plan: none
+  - item: 図の多い文書の描画が完了するまでの時間の短縮
+    reason: '不具合: IF-15（58 図）の描画に約 40 秒かかる。develop でも同じで、画面側の不具合のため、今回の要望に含まれない。shuhei1101/dev-docs#500 に起票した'
+    plan: shuhei1101/dev-docs#500
+  - item: 構成図のラベルの `<br>` での改行
+    reason: '不具合: mdmark の表示側で、`<br>` が改行にならず空白で表示される。設計書はスキーマの決まりどおり記載しており、今回の要望に含まれない'
+    plan: shuhei1101/mdmark#1018
+  - item: 構成図の依存の矢印 `-.->` の点線での表示
+    reason: '不具合: dev-docs の `map.lines` に `-.->` が無く、実線で表示される。設計書はスキーマの決まりどおり記載しており、今回の要望に含まれない'
+    plan: shuhei1101/dev-docs#501
+docs: []

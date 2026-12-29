@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -15,19 +15,21 @@ from project_index.features.migrate.types import (
     MigrationStep,
     MigrationTarget,
 )
+from project_index.shared.settings import load_settings
 from project_index.shared.yaml_io import load_roundtrip, load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
 
 SETTINGS_V1 = 'version: "1"\nclone: /x\nlog_dir: /logs\n'
 NOW = datetime(2026, 10, 29, 12, 0, 0, tzinfo=UTC)
 BACKUP_NAME = "settings.yaml.bak-20261029T120000"
 
 
-def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
+def _step(op: str, path: str, **overrides: object) -> MigrationStep:
     """手順 1 つを作る。"""
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "version": "2",
         "op": op,
         "path": path,
@@ -36,7 +38,7 @@ def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
         "description": "手順",
     }
     values.update(overrides)
-    return MigrationStep(**values)
+    return cast("Callable[..., MigrationStep]", MigrationStep)(**values)
 
 
 @pytest.fixture
@@ -52,10 +54,12 @@ def _target(file: Path, current: str = "2") -> MigrationTarget:
     return MigrationTarget(kind="settings", file=file, current=current)
 
 
-def test_resolve_target() -> None:
+def test_resolve_target(monkeypatch: pytest.MonkeyPatch) -> None:
     """端末の設定を対象にする（正常系）。"""
+    # 準備
+    monkeypatch.setenv("PROJECT_INDEX_CONFIG", "/tmp/s.yaml")
     # 実行
-    target = resolve_target(None, env={"PROJECT_INDEX_CONFIG": "/tmp/s.yaml"})
+    target = resolve_target(None, settings=load_settings())
     # 検証
     assert target.kind == "settings"
     assert target.file == Path("/tmp/s.yaml")
@@ -66,7 +70,7 @@ def test_resolve_target_when_source(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     # 準備
     monkeypatch.setenv("HOME", str(tmp_path))
     # 実行
-    target = resolve_target("~/repo/a/project-index.yaml", env={})
+    target = resolve_target("~/repo/a/project-index.yaml", settings=load_settings())
     # 検証
     assert target.kind == "project-index"
     assert target.file == tmp_path / "repo" / "a" / "project-index.yaml"

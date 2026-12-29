@@ -1,5 +1,5 @@
 id: MOD-59
-title: 索引のサーバー / 会話の記録 / store.py
+title: store.py
 lead: 会話キーごとの返却済み・前回読んだ内容・閲覧と編集の SQLite への記録と読み出しを受け持ち、会話の記録の store.py を修正するときに参照する。
 tags:
   - name: topic:会話
@@ -7,42 +7,29 @@ tags:
   - name: action:記録
   - name: topic:履歴
   - name: topic:データストア
+  - name: scope:会話の記録
 test_files:
   - tests/unit/project_index/features/seen/test_store.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        会話の記録 ..> 会話キー : 受ける
-        会話の記録 ..> 前回読んだ内容 : 返す
-        会話の記録 ..> 閲覧と編集 : 返す
-        class 会話の記録 {
-          +返却済み(会話キー, 配信元, 種類, バージョン) set
-          +返したことを記録する(会話キー, 配信元, 種類, 文書) None
-          +前回読んだ内容(会話キー, 配信元, ID) dict
-          +閲覧と編集を記録する(会話キー, 配信元, ID, 種類) None
-          +閲覧と編集(会話キー, 配信元) list
-          +会話の記録を消す(会話キー) int
-          +古い記録の削除() int
-        }
-        class 会話キー {
-          +セッションの ID: str
-          +エージェントの ID: str
-        }
-        class 前回読んだ内容 {
-          +ID: str
-          +バージョン: str
-          +内容: str
-        }
-        class 閲覧と編集 {
-          +ID: str
-          +種類: str
-          +日時: datetime
-        }
-        click 会話キー href "id:MOD-60#data_models[SessionKey]"
-        click 前回読んだ内容 href "id:MOD-60#data_models[LastRead]"
-        click 閲覧と編集 href "id:MOD-60#data_models[Activity]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["会話の記録<br>返却済み(会話キー, 配信元, 種類, バージョン) set<br>返したことを記録する(会話キー, 配信元, 種類, 文書) None<br>前回読んだ内容(会話キー, 配信元, ID) dict<br>閲覧と編集を記録する(会話キー, 配信元, ID, 種類) None<br>閲覧と編集(会話キー, 配信元) list<br>会話の記録を消す(会話キー) int<br>古い記録の削除() int"]
+        n2["会話キー<br>セッションの ID: str<br>エージェントの ID: str"]
+        n3["前回読んだ内容<br>ID: str<br>バージョン: str<br>内容: str"]
+        n4["閲覧と編集<br>ID: str<br>種類: str<br>日時: datetime"]
+        n1 -.->|"受ける"| n2
+        n1 -.->|"返す"| n3
+        n1 -.->|"返す"| n4
+        click n2 "id:MOD-60#data_models[SessionKey]"
+        click n3 "id:MOD-60#data_models[LastRead]"
+        click n4 "id:MOD-60#data_models[Activity]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: SeenStore
     title: 会話の記録
@@ -108,12 +95,19 @@ classes:
             required: true
             passing: positional
             description: 文書の ID → 今のバージョン
+          - name: before
+            title: この時刻より前
+            type: datetime | None
+            required: false
+            default: None
+            passing: keyword
+            description: 返却した時刻がこの時刻より前の記録だけを対象にする（`search_docs` の返却済みの除外の続きの取得）
         returns:
           type: set[str]
           description: 記録のバージョンが今のバージョンと同じ ID
         process: |-
           1. `key` が `None` なら空の集合を返す
-          2. `returned` から、会話キー・配信元・種類が同じで `doc_id` が `versions` にある行を引き、`version` が同じ ID を返す
+          2. `returned` から、会話キー・配信元・種類が同じで `doc_id` が `versions` にある行を引き、`version` が同じ ID を返す。`before` がある場合、`at` が `before` より前（`at < before`）の行だけを対象にする
         unit_tests:
           - name: test_seen_store_returned
             case: 正常
@@ -127,6 +121,12 @@ classes:
             condition: '`SessionKey("s1")` で記録し、`SessionKey("s1", "a1")` と `SessionKey("s2")` と `None` で引く'
             mock: なし
             expected: どれも空の集合
+          - name: test_seen_store_returned_when_before
+            case: 正常
+            summary: 時刻より前の記録だけ
+            condition: '`doc-1@v1` を記録し、時刻 T を取ってから `doc-2@v1` を記録し、`before=T` で引く'
+            mock: なし（一時フォルダの SQLite）
+            expected: '`{"doc-1"}`。`before` を省くと `{"doc-1", "doc-2"}`'
       - name: mark_returned
         title: 返したことを記録する
         summary: 返した文書のバージョンを記録し、本文なら内容と閲覧も記録する

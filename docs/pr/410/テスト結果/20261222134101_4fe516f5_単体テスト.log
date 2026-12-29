@@ -1,0 +1,584 @@
+Red の確認（実装の前。テストコードの commit 4fe516f5）
+
+## ランナーでの全件実行
+$ gh workflow run test.yml -f layer=unit
+https://github.com/shuhei1101/project-index/actions/runs/50973656572
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2238 items / 2 errors
+
+==================================== ERRORS ====================================
+___ ERROR collecting tests/unit/project_index/features/write/test_session.py ___
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_session.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_session.py:15: in <module>
+    from project_index.shared.files import replace_files
+E   ImportError: cannot import name 'replace_files' from 'project_index.shared.files' (/home/runner/work/project-index/project-index/src/project_index/shared/files.py)
+________ ERROR collecting tests/unit/project_index/shared/test_files.py ________
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/shared/test_files.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_files.py:10: in <module>
+    from project_index.shared.files import replace_file, replace_files
+E   ImportError: cannot import name 'replace_files' from 'project_index.shared.files' (/home/runner/work/project-index/project-index/src/project_index/shared/files.py)
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/write/test_session.py
+ERROR tests/unit/project_index/shared/test_files.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+============================== 2 errors in 3.06s ===============================
+
+## 手元での個別実行（収集の失敗 2 件で全件が止まるため、変更したテストのファイルを続けて実行した）
+$ uv run pytest -v --continue-on-collection-errors tests/unit/project_index/shared/test_files.py tests/unit/project_index/shared/test_deadline.py tests/unit/project_index/server/routes/test_write.py tests/unit/project_index/features/write/test_commit_documents_apply.py
+tests/unit/project_index/features/write/test_direct_commit.py
+tests/unit/project_index/features/write/test_document_check.py
+tests/unit/project_index/features/write/test_operations.py
+tests/unit/project_index/features/write/test_session.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-bulk-commit-api/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-bulk-commit-api
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 54 items / 2 errors
+
+tests/unit/project_index/shared/test_deadline.py::test_deadline_remaining PASSED [  1%]
+tests/unit/project_index/shared/test_deadline.py::test_deadline_remaining_when_passed PASSED [  3%]
+tests/unit/project_index/shared/test_deadline.py::test_deadline_cap PASSED [  5%]
+tests/unit/project_index/shared/test_deadline.py::test_deadline_check PASSED [  7%]
+tests/unit/project_index/shared/test_deadline.py::test_deadline_check_when_passed PASSED [  9%]
+tests/unit/project_index/shared/test_deadline.py::test_deadline_exceeded FAILED [ 11%]
+tests/unit/project_index/server/routes/test_write.py::test_build_write_router PASSED [ 12%]
+tests/unit/project_index/server/routes/test_write.py::test_build_write_router_when_cross_origin PASSED [ 14%]
+tests/unit/project_index/server/routes/test_write.py::test_build_write_router_when_empty PASSED [ 16%]
+tests/unit/project_index/server/routes/test_write.py::test_build_write_router_when_service_error PASSED [ 18%]
+tests/unit/project_index/server/routes/test_write.py::test_build_write_router_when_limits FAILED [ 20%]
+tests/unit/project_index/server/routes/test_write.py::test_build_write_router_when_source_config_file PASSED [ 22%]
+tests/unit/project_index/server/routes/test_write.py::test_build_write_router_when_source_config_not_permitted PASSED [ 24%]
+tests/unit/project_index/server/routes/test_write.py::test_build_write_router_when_write_gate FAILED [ 25%]
+tests/unit/project_index/features/write/test_commit_documents_apply.py::test_check_commit_documents_size FAILED [ 27%]
+tests/unit/project_index/features/write/test_commit_documents_apply.py::test_check_commit_documents_size_when_too_many FAILED [ 29%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_sync_worktree FAILED [ 31%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_sync_worktree_when_unpushed FAILED [ 33%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_sync_worktree_when_fetch_failed FAILED [ 35%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_sync_worktree_when_overwritten FAILED [ 37%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_sync_worktree_when_fetch_deadline FAILED [ 38%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_sync_worktree_when_deadline_passed FAILED [ 40%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_commit_written PASSED [ 42%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_commit_written_when_staged_other PASSED [ 44%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_commit_written_when_generator_touched_dirty PASSED [ 46%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_commit_written_when_special_characters FAILED [ 48%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_push_commit PASSED [ 50%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_push_commit_when_rejected PASSED [ 51%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_push_commit_when_delivered_but_failed PASSED [ 53%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_push_commit_when_unreachable PASSED [ 55%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_push_commit_when_no_time PASSED [ 57%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_rollback PASSED [ 59%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_rollback_when_many FAILED [ 61%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_rollback_when_special_characters FAILED [ 62%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_rollback_when_no_paths PASSED [ 64%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_run_direct_commit PASSED [ 66%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_run_direct_commit_when_rejected_once PASSED [ 68%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_run_direct_commit_when_rejected_twice PASSED [ 70%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_run_direct_commit_when_rejected_after_deadline PASSED [ 72%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_run_direct_commit_when_write_failed PASSED [ 74%]
+tests/unit/project_index/features/write/test_direct_commit.py::test_run_direct_commit_when_push_failed PASSED [ 75%]
+tests/unit/project_index/features/write/test_document_check.py::test_check_and_commit_when_same_input PASSED [ 77%]
+tests/unit/project_index/features/write/test_document_check.py::test_check_and_commit_when_same_input_violation PASSED [ 79%]
+tests/unit/project_index/features/write/test_document_check.py::test_check_and_commit_when_text_differs PASSED [ 81%]
+tests/unit/project_index/features/write/test_document_check.py::test_check_and_commit_when_no_flow FAILED [ 83%]
+tests/unit/project_index/features/write/test_document_check.py::test_check_and_commit_when_split_flow_key PASSED [ 85%]
+tests/unit/project_index/features/write/test_operations.py::test_check_operations PASSED [ 87%]
+tests/unit/project_index/features/write/test_operations.py::test_check_operations_when_missing PASSED [ 88%]
+tests/unit/project_index/features/write/test_operations.py::test_check_operations_when_too_many PASSED [ 90%]
+tests/unit/project_index/features/write/test_operations.py::test_check_operations_when_maximum FAILED [ 92%]
+tests/unit/project_index/features/write/test_operations.py::test_operation_when_key_not_allowed PASSED [ 94%]
+tests/unit/project_index/features/write/test_operations.py::test_check_operations_when_replace_content PASSED [ 96%]
+tests/unit/project_index/features/write/test_operations.py::test_check_operations_when_replace_data_and_content PASSED [ 98%]
+tests/unit/project_index/features/write/test_operations.py::test_operation_when_content_not_replace PASSED [100%]
+
+==================================== ERRORS ====================================
+________ ERROR collecting tests/unit/project_index/shared/test_files.py ________
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-bulk-commit-api/tests/unit/project_index/shared/test_files.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_files.py:10: in <module>
+    from project_index.shared.files import replace_file, replace_files
+E   ImportError: cannot import name 'replace_files' from 'project_index.shared.files' (/home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-bulk-commit-api/src/project_index/shared/files.py)
+___ ERROR collecting tests/unit/project_index/features/write/test_session.py ___
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-bulk-commit-api/tests/unit/project_index/features/write/test_session.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_session.py:15: in <module>
+    from project_index.shared.files import replace_files
+E   ImportError: cannot import name 'replace_files' from 'project_index.shared.files' (/home/shuhei2441/repo/project-index/.claude/worktrees/chore-write-bulk-commit-api/src/project_index/shared/files.py)
+=================================== FAILURES ===================================
+____________________________ test_deadline_exceeded ____________________________
+
+    def test_deadline_exceeded() -> None:
+        """次の手順と経過した秒数を持つ例外を作る（正常系）。"""
+        # 準備
+        deadline = Deadline(limit_sec=32, started=10, clock=_clock(43))
+        # 実行
+>       result = deadline.exceeded("時間を置いてから再実行してください")
+                 ^^^^^^^^^^^^^^^^^
+E       AttributeError: 'Deadline' object has no attribute 'exceeded'
+
+tests/unit/project_index/shared/test_deadline.py:75: AttributeError
+_____________________ test_build_write_router_when_limits ______________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x733cd3c292d0>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x733cd3c29e80>
+make_entry = <function make_entry.<locals>._make at 0x733cd3c28670>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x733cd3cb2dd0>
+
+    def test_build_write_router_when_limits(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """書き込みの API の期限で呼ぶ（正常系）。"""
+        # 準備
+        limits: list[CallLimits] = []
+    
+        def fake(_request: CommitDocumentsRequest, **parts: object) -> CommitDocumentsResult:
+            limits.append(cast("CallLimits", dig(parts, "limits")))
+            return CommitDocumentsResult(applied=False, writes=[], deletes=[], commit=None)
+    
+        _patch_commit(monkeypatch, fake)
+        client = _client(_handlers(make_source_dir, make_terminal_config, make_entry))
+        body = {
+            "writes": [{"op": "create", "kind": "rules", "data": {"id": "doc-9", "name": "文書 9"}}],
+            "message": "docs: 更新する",
+        }
+        # 実行
+        response = client.post("/sources/sample/commits", json=body)
+        # 検証
+        assert response.status_code == 200
+>       assert limits[0].write_deadline.limit_sec == 32
+E       assert 20 == 32
+E        +  where 20 = Deadline(limit_sec=20, started=136779.781862628, clock=<built-in function monotonic>).limit_sec
+E        +    where Deadline(limit_sec=20, started=136779.781862628, clock=<built-in function monotonic>) = CallLimits(write_deadline=Deadline(limit_sec=20, started=136779.781862628, clock=<built-in function monotonic>), respond_by=Deadline(limit_sec=36, started=136779.781862628, clock=<built-in function monotonic>)).write_deadline
+
+tests/unit/project_index/server/routes/test_write.py:216: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-208/test_build_write_router_when_l0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_build_write_router_when_l0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:325 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-208/test_build_write_router_when_l0/clone/project-index.yaml がありません）
+___________________ test_build_write_router_when_write_gate ____________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x733cd3c07740>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x733cd209a770>
+make_entry = <function make_entry.<locals>._make at 0x733cd209a8d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x733cd205d550>
+
+    def test_build_write_router_when_write_gate(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """書き込みの関所を通ってから呼ぶ（正常系）。"""
+        # 準備
+        handlers = _handlers(make_source_dir, make_terminal_config, make_entry)
+        events: list[str] = []
+        held: list[tuple[WriteLockKeys, float]] = []
+        keys = WriteLockKeys(repo=None, source_id="sample")
+    
+        class RecordingGates:
+            @contextlib.asynccontextmanager
+            async def hold(self, given: WriteLockKeys, deadline: Deadline) -> AsyncGenerator[None]:
+                held.append((given, deadline.limit_sec))
+                events.append("gate-in")
+                yield
+                events.append("gate-out")
+    
+        def fake_keys(_request: CommitDocumentsRequest, **_parts: object) -> WriteLockKeys:
+            return keys
+    
+        def fake_locked(_request: CommitDocumentsRequest, **_parts: object) -> str:
+            events.append("locked")
+            return "pending"
+    
+        def fake_finish(pending: str, **_parts: object) -> CommitDocumentsResult:
+            events.append(f"finish:{pending}")
+            return CommitDocumentsResult(applied=False, writes=[], deletes=[], commit=None)
+    
+        monkeypatch.setattr(route_module, "write_lock_keys", fake_keys)
+        monkeypatch.setattr(route_module, "commit_documents_locked", fake_locked)
+        monkeypatch.setattr(route_module, "finish_commit_documents", fake_finish)
+        client = _client(dataclasses.replace(handlers, write_gates=RecordingGates()))
+        body = {"deletes": [{"id": "doc-1", "expectedVersion": "a1b2c3"}], "message": "docs: 消す"}
+        started = time.monotonic()
+        # 実行
+        response = client.post("/sources/sample/commits", json=body)
+        # 検証
+        assert response.status_code == 200
+>       assert held == [(keys, 32)]
+E       AssertionError: assert [(WriteLockKe...sample'), 20)] == [(WriteLockKe...sample'), 32)]
+E         
+E         At index 0 diff: (WriteLockKeys(repo=None, source_id='sample'), 20) != (WriteLockKeys(repo=None, source_id='sample'), 32)
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               (
+E                   WriteLockKeys(...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/server/routes/test_write.py:318: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-208/test_build_write_router_when_w0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_build_write_router_when_w0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:325 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-208/test_build_write_router_when_w0/clone/project-index.yaml がありません）
+_______________________ test_check_commit_documents_size _______________________
+
+    def test_check_commit_documents_size() -> None:
+        """合計が上限までの要求を通す（正常系）。"""
+        # 準備
+        request = _request(writes=999, deletes=1)
+        # 実行・検証
+>       check_commit_documents_size(request)
+
+tests/unit/project_index/features/write/test_commit_documents_apply.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = CommitDocumentsRequest(source='sample', commit=CommitSpec(message='docs: 更新する', branch=None), writes=[UpdateOp(op='upd...eleteTarget(id='b', expected_version='v1')], on_referenced='fail', dry_run=False, base_commit=None, source_config=None)
+
+    def check_commit_documents_size(request: CommitDocumentsRequest) -> None:
+        """書き込みと削除の件数の合計と、書き込みの操作の必須のキーを確かめる。"""
+        total = len(request.writes) + len(request.deletes)
+        # 配信元の設定の書き換えだけの要求は、書き込みと削除が 0 件でもよい
+        least = 0 if request.source_config is not None else 1
+        if not least <= total <= OPERATIONS_MAX:
+>           raise invalid_argument(
+                [
+                    Violation(
+                        path="writes",
+                        rule=f"writes と deletes の合計を 1〜{OPERATIONS_MAX} 件にしてください（今: {total} 件）",
+                        fix="操作を分けて呼んでください",
+                    )
+                ]
+            )
+E           project_index.shared.errors.InvalidArgumentError: 引数が正しくありません: 1 件
+
+src/project_index/features/write/commit_documents_apply.py:55: InvalidArgumentError
+________________ test_check_commit_documents_size_when_too_many ________________
+
+    def test_check_commit_documents_size_when_too_many() -> None:
+        """合計が上限を超える要求を断る（異常系）。"""
+        # 準備
+        request = _request(writes=1000, deletes=1)
+        # 実行・検証
+        with pytest.raises(InvalidArgumentError, match="引数が正しくありません") as exc_info:
+            check_commit_documents_size(request)
+        assert [violation.path for violation in exc_info.value.violations] == ["writes"]
+>       assert "1〜1000 件" in exc_info.value.violations[0].rule
+E       AssertionError: assert '1〜1000 件' in 'writes と deletes の合計を 1〜50 件にしてください（今: 1001 件）'
+E        +  where 'writes と deletes の合計を 1〜50 件にしてください（今: 1001 件）' = Violation(path='writes', rule='writes と deletes の合計を 1〜50 件にしてください（今: 1001 件）', fix='操作を分けて呼んでください', index=None, doc=None).rule
+
+tests/unit/project_index/features/write/test_commit_documents_apply.py:41: AssertionError
+______________________________ test_sync_worktree ______________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree0')
+remote = Remote(bare=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree0/remote.git'), clone=PosixPath('/tmp/py...ees/develop'), data=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree0/clone/.claude/worktrees/data'))
+plan = CommitPlan(source_id='sample', branch='develop', worktree=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_wo...ote を追加する', base=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree0/clone/.claude/worktrees/develop'))
+run_git = <function run_git.<locals>._run at 0x733cd0753a00>
+
+    def test_sync_worktree(
+        tmp_path: Path, remote: Remote, plan: CommitPlan, run_git: Callable[..., str]
+    ) -> None:
+        """先に進んだリモートを取り込む（正常系）。"""
+        # 準備
+        _push_from_other_clone(tmp_path, remote, run_git, {"other.txt": "other\n"})
+        remote_head = run_git(remote.bare, "rev-parse", "develop").strip()
+        # 実行
+>       result = sync_worktree(plan, deadline=_deadline(10))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: sync_worktree() got an unexpected keyword argument 'deadline'
+
+tests/unit/project_index/features/write/test_direct_commit.py:164: TypeError
+_______________________ test_sync_worktree_when_unpushed _______________________
+
+remote = Remote(bare=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree_when_unpush0/remote.git'), clone=PosixP...), data=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree_when_unpush0/clone/.claude/worktrees/data'))
+plan = CommitPlan(source_id='sample', branch='develop', worktree=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_wo...base=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree_when_unpush0/clone/.claude/worktrees/develop'))
+commit_all = <function commit_all.<locals>._commit at 0x733cd0650930>
+run_git = <function run_git.<locals>._run at 0x733cd0650720>
+
+    def test_sync_worktree_when_unpushed(
+        remote: Remote, plan: CommitPlan, commit_all: Callable[..., str], run_git: Callable[..., str]
+    ) -> None:
+        """未プッシュのコミット（異常系）。"""
+        # 準備
+        local = commit_all(remote.develop, {"local.txt": "local\n"})
+        # 実行・検証
+        with pytest.raises(UnpushedCommitsError, match="先行 1"):
+>           sync_worktree(plan, deadline=_deadline(10))
+E           TypeError: sync_worktree() got an unexpected keyword argument 'deadline'
+
+tests/unit/project_index/features/write/test_direct_commit.py:178: TypeError
+_____________________ test_sync_worktree_when_fetch_failed _____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree_when_fetch_0')
+remote = Remote(bare=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree_when_fetch_0/remote.git'), clone=PosixP...), data=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree_when_fetch_0/clone/.claude/worktrees/data'))
+plan = CommitPlan(source_id='sample', branch='develop', worktree=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_wo...base=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree_when_fetch_0/clone/.claude/worktrees/develop'))
+run_git = <function run_git.<locals>._run at 0x733cd06509e0>
+
+    def test_sync_worktree_when_fetch_failed(
+        tmp_path: Path, remote: Remote, plan: CommitPlan, run_git: Callable[..., str]
+    ) -> None:
+        """リモートに接続できない（異常系）。"""
+        # 準備
+        run_git(remote.clone, "remote", "set-url", "origin", str(tmp_path / "missing.git"))
+        # 実行・検証
+        with pytest.raises(FetchFailedError, match="取得できません"):
+>           sync_worktree(plan, deadline=_deadline(10))
+E           TypeError: sync_worktree() got an unexpected keyword argument 'deadline'
+
+tests/unit/project_index/features/write/test_direct_commit.py:190: TypeError
+_____________________ test_sync_worktree_when_overwritten ______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree_when_overwr0')
+remote = Remote(bare=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree_when_overwr0/remote.git'), clone=PosixP...), data=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree_when_overwr0/clone/.claude/worktrees/data'))
+plan = CommitPlan(source_id='sample', branch='develop', worktree=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_wo...base=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree_when_overwr0/clone/.claude/worktrees/develop'))
+run_git = <function run_git.<locals>._run at 0x733cd0651430>
+
+    def test_sync_worktree_when_overwritten(
+        tmp_path: Path, remote: Remote, plan: CommitPlan, run_git: Callable[..., str]
+    ) -> None:
+        """未コミットの変更が取り込む変更と重なる（異常系）。"""
+        # 準備
+        _push_from_other_clone(tmp_path, remote, run_git, {"memo.txt": "remote\n"})
+        (remote.develop / "memo.txt").write_text("local\n", encoding="utf-8")
+        # 実行・検証
+        with pytest.raises(UncommittedChangesError, match=r"memo\.txt"):
+>           sync_worktree(plan, deadline=_deadline(10))
+E           TypeError: sync_worktree() got an unexpected keyword argument 'deadline'
+
+tests/unit/project_index/features/write/test_direct_commit.py:202: TypeError
+____________________ test_sync_worktree_when_fetch_deadline ____________________
+
+plan = CommitPlan(source_id='sample', branch='develop', worktree=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_wo...base=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree_when_fetch_1/clone/.claude/worktrees/develop'))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x733cd0767dd0>
+
+    def test_sync_worktree_when_fetch_deadline(
+        plan: CommitPlan, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """取得を書き込みの期限で止めた（異常系）。"""
+        # 準備
+        calls = _record_git(monkeypatch, timed_out="fetch")
+        # 実行・検証
+        with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限") as exc_info:
+>           sync_worktree(plan, deadline=_deadline(10))
+E           TypeError: sync_worktree() got an unexpected keyword argument 'deadline'
+
+tests/unit/project_index/features/write/test_direct_commit.py:213: TypeError
+___________________ test_sync_worktree_when_deadline_passed ____________________
+
+plan = CommitPlan(source_id='sample', branch='develop', worktree=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_wo...base=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_sync_worktree_when_deadli0/clone/.claude/worktrees/develop'))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x733cd063b8c0>
+
+    def test_sync_worktree_when_deadline_passed(
+        plan: CommitPlan, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """取得の前に書き込みの期限を過ぎている（異常系）。"""
+        # 準備
+        calls = _record_git(monkeypatch)
+        # 実行・検証
+        with pytest.raises(WriteDeadlineExceededError, match="書き込みの期限"):
+>           sync_worktree(plan, deadline=_deadline(0))
+E           TypeError: sync_worktree() got an unexpected keyword argument 'deadline'
+
+tests/unit/project_index/features/write/test_direct_commit.py:226: TypeError
+_________________ test_commit_written_when_special_characters __________________
+
+remote = Remote(bare=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_commit_written_when_speci0/remote.git'), clone=PosixP...), data=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_commit_written_when_speci0/clone/.claude/worktrees/data'))
+plan = CommitPlan(source_id='sample', branch='develop', worktree=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_commit_...base=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_commit_written_when_speci0/clone/.claude/worktrees/develop'))
+commit_all = <function commit_all.<locals>._commit at 0x733cd06c4460>
+run_git = <function run_git.<locals>._run at 0x733cd0653b60>
+
+    def test_commit_written_when_special_characters(
+        remote: Remote,
+        plan: CommitPlan,
+        commit_all: Callable[..., str],
+        run_git: Callable[..., str],
+    ) -> None:
+        """パターンの文字を含むパスを、ファイル名としてコミットする（正常系）。"""
+        # 準備
+        commit_all(remote.develop, {"docs/a1.yaml": "id: a1\n"})
+        (remote.develop / "docs" / "a1.yaml").write_text("id: changed\n", encoding="utf-8")
+        before = snapshot_dirty(plan)
+        note = remote.develop / "docs" / "a[1].yaml"
+        note.write_text("id: n1\n", encoding="utf-8")
+        # 実行
+        sha, _ = commit_written(plan, before, [note])
+        # 検証
+        committed = run_git(remote.develop, "show", "--name-only", "--format=", sha).split()
+>       assert committed == ["docs/a[1].yaml"]
+E       AssertionError: assert ['docs/a1.yam...cs/a[1].yaml'] == ['docs/a[1].yaml']
+E         
+E         At index 0 diff: 'docs/a1.yaml' != 'docs/a[1].yaml'
+E         Left contains one more item: 'docs/a[1].yaml'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E         +     'docs/a1.yaml',
+E               'docs/a[1].yaml',
+E           ]
+
+tests/unit/project_index/features/write/test_direct_commit.py:300: AssertionError
+___________________________ test_rollback_when_many ____________________________
+
+remote = Remote(bare=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_rollback_when_many0/remote.git'), clone=PosixPath('/t...evelop'), data=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_rollback_when_many0/clone/.claude/worktrees/data'))
+plan = CommitPlan(source_id='sample', branch='develop', worktree=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_rollbac...追加する', base=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_rollback_when_many0/clone/.claude/worktrees/develop'))
+commit_all = <function commit_all.<locals>._commit at 0x733cd06c5a60>
+run_git = <function run_git.<locals>._run at 0x733cd06c4ca0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x733cd063be70>
+
+    def test_rollback_when_many(
+        remote: Remote,
+        plan: CommitPlan,
+        commit_all: Callable[..., str],
+        run_git: Callable[..., str],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """件数によらず、git を決まった回数だけ呼ぶ（正常系）。"""
+        # 準備
+        existing = [f"docs/old{index:02}.yaml" for index in range(20)]
+        created = [f"docs/new{index:02}.yaml" for index in range(20)]
+        base = commit_all(remote.develop, dict.fromkeys(existing, "id: old\n"))
+        commit_all(remote.develop, dict.fromkeys([*existing, *created], "id: changed\n"))
+        calls = _record_git(monkeypatch)
+        # 実行
+        rollback(plan, base, [*existing, *created])
+        # 検証
+        restored = {(remote.develop / path).read_text(encoding="utf-8") for path in existing}
+        assert restored == {"id: old\n"}
+        assert [path for path in created if (remote.develop / path).exists()] == []
+        assert run_git(remote.develop, "rev-parse", "HEAD").strip() == base
+        assert run_git(remote.develop, "status", "--porcelain").strip() == ""
+        subcommands = [name for call in calls for name in call if name in {"ls-tree", "checkout", "rm"}]
+>       assert sorted(subcommands) == ["checkout", "ls-tree", "rm"]
+E       AssertionError: assert ['checkout', ...heckout', ...] == ['checkout', 'ls-tree', 'rm']
+E         
+E         At index 1 diff: 'checkout' != 'ls-tree'
+E         Left contains 37 more items, first extra item: 'checkout'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               'checkout',...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/features/write/test_direct_commit.py:418: AssertionError
+____________________ test_rollback_when_special_characters _____________________
+
+remote = Remote(bare=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_rollback_when_special_cha0/remote.git'), clone=PosixP...), data=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_rollback_when_special_cha0/clone/.claude/worktrees/data'))
+plan = CommitPlan(source_id='sample', branch='develop', worktree=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_rollbac...base=PosixPath('/tmp/pytest-of-shuhei2441/pytest-208/test_rollback_when_special_cha0/clone/.claude/worktrees/develop'))
+commit_all = <function commit_all.<locals>._commit at 0x733cd06c6820>
+run_git = <function run_git.<locals>._run at 0x733cd06c5380>
+
+    def test_rollback_when_special_characters(
+        remote: Remote, plan: CommitPlan, commit_all: Callable[..., str], run_git: Callable[..., str]
+    ) -> None:
+        """パターンの文字と日本語を含むパスを、ファイル名として戻す（正常系）。"""
+        # 準備
+        base = commit_all(
+            remote.develop,
+            {
+                "docs/a[1].yaml": "id: old\n",
+                "docs/日本.yaml": "id: old\n",
+                "docs/a1.yaml": "id: old\n",
+            },
+        )
+        commit_all(remote.develop, {"docs/a[1].yaml": "id: new\n", "docs/日本.yaml": "id: new\n"})
+        (remote.develop / "docs" / "a1.yaml").write_text("id: changed\n", encoding="utf-8")
+        # 実行
+        rollback(plan, base, ["docs/a[1].yaml", "docs/日本.yaml"])
+        # 検証
+        docs = remote.develop / "docs"
+        assert run_git(remote.develop, "rev-parse", "HEAD").strip() == base
+        assert (docs / "a[1].yaml").read_text(encoding="utf-8") == "id: old\n"
+        assert (docs / "日本.yaml").read_text(encoding="utf-8") == "id: old\n"
+>       assert (docs / "a1.yaml").read_text(encoding="utf-8") == "id: changed\n"
+E       AssertionError: assert 'id: old\n' == 'id: changed\n'
+E         
+E         - id: changed
+E         + id: old
+
+tests/unit/project_index/features/write/test_direct_commit.py:443: AssertionError
+______________________ test_check_and_commit_when_no_flow ______________________
+
+session = WriteSession(store=namespace(load=<function session.<locals>.load at 0x733cd06e5430>), target=Target(source=ServedSour...': 'id: a\nname: A\n'}, bodies={}, tables={}, markdown_stopped=None, deadline=None, check_results={'440c1d': ([], [])})
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x733cd06b2900>
+
+    def test_check_and_commit_when_no_flow(
+        session: WriteSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """フロー形式の括弧が無い内容は、構文の解析を省く（正常系）。"""
+        # 準備
+        calls: list[str] = []
+    
+        def fake(text: str, **_kwargs: object) -> list[object]:
+            calls.append(text)
+            return []
+    
+        monkeypatch.setattr(document_check_module, "flow_entries_without_value", fake)
+        (session.target.base / PATH).write_text("id: a\nname: 前\n", encoding="utf-8")
+        # 実行
+        _check(session, _FakeChecker())
+        # 検証
+>       assert calls == []
+E       AssertionError: assert ['id: a\nname...a\nname: 前\n'] == []
+E         
+E         Left contains 2 more items, first extra item: 'id: a\nname: A\n'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'id: a\n'...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/features/write/test_document_check.py:144: AssertionError
+______________________ test_check_operations_when_maximum ______________________
+
+    def test_check_operations_when_maximum() -> None:
+        """呼び出し元の件数の上限で判定する（正常系）。"""
+        # 準備
+        operations: list[Operation] = [UpdateOp(op="update", id="a", expected_version="v1")] * (
+            OPERATIONS_MAX + 1
+        )
+        # 実行・検証
+>       check_operations(operations, maximum=OPERATIONS_MAX + 1)
+E       TypeError: check_operations() got an unexpected keyword argument 'maximum'
+
+tests/unit/project_index/features/write/test_operations.py:83: TypeError
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/shared/test_files.py
+ERROR tests/unit/project_index/features/write/test_session.py
+FAILED tests/unit/project_index/shared/test_deadline.py::test_deadline_exceeded
+FAILED tests/unit/project_index/server/routes/test_write.py::test_build_write_router_when_limits
+FAILED tests/unit/project_index/server/routes/test_write.py::test_build_write_router_when_write_gate
+FAILED tests/unit/project_index/features/write/test_commit_documents_apply.py::test_check_commit_documents_size
+FAILED tests/unit/project_index/features/write/test_commit_documents_apply.py::test_check_commit_documents_size_when_too_many
+FAILED tests/unit/project_index/features/write/test_direct_commit.py::test_sync_worktree
+FAILED tests/unit/project_index/features/write/test_direct_commit.py::test_sync_worktree_when_unpushed
+FAILED tests/unit/project_index/features/write/test_direct_commit.py::test_sync_worktree_when_fetch_failed
+FAILED tests/unit/project_index/features/write/test_direct_commit.py::test_sync_worktree_when_overwritten
+FAILED tests/unit/project_index/features/write/test_direct_commit.py::test_sync_worktree_when_fetch_deadline
+FAILED tests/unit/project_index/features/write/test_direct_commit.py::test_sync_worktree_when_deadline_passed
+FAILED tests/unit/project_index/features/write/test_direct_commit.py::test_commit_written_when_special_characters
+FAILED tests/unit/project_index/features/write/test_direct_commit.py::test_rollback_when_many
+FAILED tests/unit/project_index/features/write/test_direct_commit.py::test_rollback_when_special_characters
+FAILED tests/unit/project_index/features/write/test_document_check.py::test_check_and_commit_when_no_flow
+FAILED tests/unit/project_index/features/write/test_operations.py::test_check_operations_when_maximum
+=================== 16 failed, 38 passed, 2 errors in 8.78s ====================
+
+## 実装の前から pass した新しいテスト（作業ブランチに既にある振る舞い）
+- test_rollback_when_no_paths: rollback はパスごとの繰り返しで、パスが無ければ reset の後に終わる（direct_commit.py。テストより前の commit 207e3f47）
+- test_run_direct_commit_when_rejected_after_deadline: 断られて取り消した後に期限を過ぎていれば、やり直さない（direct_commit.py。同上）
+- test_check_and_commit_when_split_flow_key: フロー形式で分かれたキーを違反にする（document_check.py。同上）

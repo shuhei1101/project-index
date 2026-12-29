@@ -1,20 +1,16 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 
 from project_index.__main__ import main
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from project_index.shared.narrowing import as_yaml_object
+from tests.conftest import dig, load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
-
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
 
 
 SETTINGS_V1 = 'version: "1"\nclone: /x\nlog_dir: /logs\n'
@@ -107,14 +103,14 @@ def test_normal_when_source_config(tmp_path: Path, settings_file: Path) -> None:
     code = main(["migrate", "--source", str(config), "--allow-destructive"])
     # 検証
     value = load_yaml(config.read_text(encoding="utf-8"))
-    row = value["documents"][0]
+    row = as_yaml_object(dig(value, "documents", 0))
     assert code == 0
     assert value["version"] == "3"
     assert "tags" not in value
     assert (folder / "tags.yaml").exists()
     assert "type" not in row
-    assert row["metadata"] == {"name": "title"}
-    assert row["alias_type"] == "term"
+    assert dig(row, "metadata") == {"name": "title"}
+    assert dig(row, "alias_type") == "term"
     assert settings_file.read_text(encoding="utf-8") == SETTINGS_V1
 
 
@@ -265,4 +261,44 @@ def test_normal_when_terminal_config_has_unknown_top_level_key(
         "clone": "/x",
         "state_dir": "/logs",
         "mindstella": {"threads": 3},
+    }
+
+
+SETTINGS_V1_TIMEOUTS = """version: "1"
+clone: /x
+port: 8123
+script_timeout_sec: 20
+write_deadline_sec: 40  # 書き込みが遅い端末のため延長
+worktree_load_wait_sec: 30
+"""
+
+
+def test_normal_when_timeout_keys_moved(
+    tmp_path: Path, settings_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`version` 1 の端末の設定の待ちの上限 3 つを、値を変えずに `timeouts` の中へ移す（正常系）。"""
+    # 準備
+    settings_file.write_text(SETTINGS_V1_TIMEOUTS, encoding="utf-8")
+    without_keys = tmp_path / "without-keys" / "settings.yaml"
+    without_keys.parent.mkdir()
+    without_keys.write_text('version: "1"\nclone: /x\nport: 8123\n', encoding="utf-8")
+    # 実行
+    code = main(["migrate"])
+    monkeypatch.setenv("PROJECT_INDEX_CONFIG", str(without_keys))
+    without_keys_code = main(["migrate"])
+    # 検証
+    after = settings_file.read_text(encoding="utf-8")
+    assert code == 0
+    assert load_yaml(after) == {
+        "version": "2",
+        "clone": "/x",
+        "port": 8123,
+        "timeouts": {"script_sec": 20, "docs_mcp_write_deadline_sec": 40, "source_load_sec": 30},
+    }
+    assert "# 書き込みが遅い端末のため延長" in after
+    assert without_keys_code == 0
+    assert load_yaml(without_keys.read_text(encoding="utf-8")) == {
+        "version": "2",
+        "clone": "/x",
+        "port": 8123,
     }

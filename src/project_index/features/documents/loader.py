@@ -1,22 +1,21 @@
-"""文書のファイルの収集と読み込み。"""
+"""文書のファイルの収集と、内容の文字列からの文書の作成。"""
 
 from __future__ import annotations
 
 import posixpath
-from datetime import date, datetime, time
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING
 
-from project_index.features.documents.fields import get_field, resolve_metadata
+from project_index.features.documents.file_contents import WorktreeContents, decode_text
 from project_index.features.documents.indexable import is_excluded_file, walk_files
-from project_index.features.documents.types import Document, LoadProblem
-from project_index.shared.hashing import content_hash, value_hash
-from project_index.shared.narrowing import is_dict, is_list
-from project_index.shared.yaml_io import YamlLoadError, dump_roundtrip, load_yaml
+from project_index.features.documents.parse_build import build_documents, parse_text, with_dates
+from project_index.features.documents.parsed import ParsedBody, ParsedFileKey
+from project_index.shared.hashing import blob_sha
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
     from pathlib import Path
 
+    from project_index.features.documents.types import Document, LoadProblem
     from project_index.features.history.types import FileDates
     from project_index.features.sources.types import DocumentTable
 
@@ -26,106 +25,13 @@ def collect_files(
 ) -> list[str]:
     """文書の行に当たるファイルを配信元の直下から集める。
 
-    `files` は呼び出し元が `walk_files(root)` でたどったパスで、渡されたらフォルダをたどらない。
+    `files` は呼び出し元が `walk_files(root)` か commit のファイルの一覧で得た正規化済みのパスで、
+    渡されたらフォルダをたどらない。
     """
     candidates = walk_files(root) if files is None else files
-    return sorted({path for path in candidates if table.matches(path)})
-
-
-def _as_datetime(value: object) -> datetime | None:
-    """ISO 8601 の文字列・日時・日付を日時にする。"""
-    if isinstance(value, datetime):
-        return value
-    if isinstance(value, date):
-        # 日付だけの値は、その日の 0 時（端末のタイムゾーン）にする
-        return datetime.combine(value, time.min).astimezone()
-    if isinstance(value, str):
-        try:
-            return datetime.fromisoformat(value)
-        except ValueError:
-            return None
-    return None
-
-
-def _timestamps(data: Mapping[str, Any], key: str, file_dates: FileDates | None) -> datetime | None:
-    """git の日時、無ければ内容の項目の日時を返す。"""
-    if file_dates is not None:
-        return file_dates.created if key == "created" else file_dates.updated
-    return _as_datetime(data.get(key))
-
-
-def resolve_body_path(path: str, value: object) -> str | None:
-    """`body_file` の列の値を管理用の YAML のフォルダから解き、配信元の直下からのパスを返す。"""
-    if not isinstance(value, str) or not value:
-        return None
-    relative = posixpath.normpath(posixpath.join(posixpath.dirname(path), value))
-    if relative == ".." or relative.startswith(("../", "/")):
-        return None
-    return relative
-
-
-def _body_file(
-    root: Path,
-    path: str,
-    value: object,
-    read_body: Callable[[str], str | None] | None = None,
-) -> tuple[str, str] | None:
-    """`body_file` が指すファイルの `root` からのパスと内容を返す（無い・外を指すなら `None`）。"""
-    relative = resolve_body_path(path, value)
-    if relative is None:
-        return None
-    if read_body is not None:
-        # 内容は呼び出し元の読み方（commit のファイルなど）で読む
-        content = read_body(relative)
-        return None if content is None else (relative, content)
-    target = root / relative
-    try:
-        if not target.resolve().is_relative_to(root.resolve()) or not target.is_file():
-            return None
-        return relative, target.read_text(encoding="utf-8")
-    except OSError, UnicodeDecodeError:
-        return None
-
-
-def _build(
-    *,
-    data: dict[str, Any],
-    body: str,
-    body_path: str | None,
-    index: int | None,
-    version: str,
-    path: str,
-    table: DocumentTable,
-    source_id: str,
-    dates: Mapping[str, FileDates],
-    fallback_id: str,
-) -> Document:
-    """内容・本文・バージョンから 1 件の文書を作る。"""
-    key_path = body_path or path
-    metadata = resolve_metadata(data, table)
-    document_id = str(metadata["id"]) if metadata.get("id") is not None else fallback_id
-    if not metadata.get("name"):
-        # `records` の要素で `body_file` が無ければ、指すファイルが無いので ID にする
-        metadata["name"] = (
-            document_id
-            if index is not None and body_path is None
-            else posixpath.splitext(posixpath.basename(key_path))[0]
-        )
-    file_dates = dates.get(key_path)
-    return Document(
-        id=document_id,
-        kind=table.id,
-        source_id=source_id,
-        path=path,
-        record_index=index,
-        data=data,
-        body=body,
-        body_path=body_path,
-        metadata=metadata,
-        version=version,
-        created=_timestamps(data, "created", file_dates),
-        updated=_timestamps(data, "updated", file_dates),
-    )
+    # パスは正規化済みのため、パスごとの正規化を省いて照合する
+    matcher = table.path_matcher
+    return sorted({path for path in candidates if matcher.matches(path)})
 
 
 def documents_from_text(
@@ -137,114 +43,43 @@ def documents_from_text(
     source_id: str,
     dates: Mapping[str, FileDates] | None = None,
     read_body: Callable[[str], str | None] | None = None,
+    first_index: int = 0,
 ) -> tuple[list[Document], list[LoadProblem]]:
-    """1 つのファイルの内容の文字列を、文書の行に従って 1 件以上の文書にする。"""
-    dates = dates or {}
-    common: dict[str, Any] = {"path": path, "table": table, "source_id": source_id, "dates": dates}
+    """1 つのファイルの内容の文字列を、文書の行に従って 1 件以上の文書にする。
+
+    `records` の配列の一部だけを持つ内容では、最初の要素のファイル全体での番号を `first_index` に渡す。
+    """
+    # 改行を LF に統一し、ファイルから読んだ文書と同じ本文にする
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    key = ParsedFileKey(
+        source_id=source_id,
+        path=path,
+        content_sha=_text_sha(text),
+        # この解析結果は保存も共有もしないため、行の定義を区別しない
+        table_hash="",
+    )
+    parsed = parse_text(text, key, table, first_index=first_index)
+
+    def body_of(body_path: str) -> ParsedBody | None:
+        body = _read_text(root, body_path) if read_body is None else read_body(body_path)
+        return None if body is None else ParsedBody(_text_sha(body), body)
+
+    documents, problems = build_documents(parsed, table, body_of)
+    return [with_dates(document, dates or {}) for document in documents], problems
+
+
+def _text_sha(text: str) -> str:
+    """文字列を UTF-8 にした内容の SHA を返却する。"""
+    return blob_sha(text.encode("utf-8", "surrogatepass"))
+
+
+def _read_text(root: Path, path: str) -> str | None:
+    """`root` の本文のファイルを読む（無い・外を指す・UTF-8 で読めないなら `None`）。"""
+    data = WorktreeContents(root, use_index=False).read_body(path)
     try:
-        loaded = load_yaml(text, file=path)
-    except YamlLoadError as error:
-        return [], [
-            LoadProblem(
-                path=path,
-                reason="unreadable",
-                detail=str(error),
-                line=error.line,
-                column=error.column,
-            )
-        ]
-    if not is_dict(loaded):
-        return [], [
-            LoadProblem(path=path, reason="not_mapping", detail="最上位が辞書ではありません")
-        ]
-    # YAML から読んだ辞書のキーは文字列として扱う
-    data = cast("dict[str, Any]", loaded)
-    if table.records is None:
-        return [
-            _build(
-                data=data,
-                body=text,
-                body_path=None,
-                index=None,
-                version=content_hash(text),
-                fallback_id=path,
-                **common,
-            )
-        ], []
-    return _record_documents(data, table.records, root, common, read_body)
-
-
-def _record_documents(
-    loaded: dict[str, Any],
-    records_key: str,
-    root: Path,
-    common: dict[str, Any],
-    read_body: Callable[[str], str | None] | None,
-) -> tuple[list[Document], list[LoadProblem]]:
-    """`records` の配列の要素ごとに文書を作る。"""
-    path: str = common["path"]
-    table: DocumentTable = common["table"]
-    records = get_field(loaded, records_key)
-    documents: list[Document] = []
-    problems: list[LoadProblem] = []
-    for index, record in enumerate(records if is_list(records) else []):
-        if not is_dict(record):
-            problems.append(
-                LoadProblem(
-                    path=path,
-                    reason="not_mapping",
-                    detail=f"{records_key}[{index}] が辞書ではありません",
-                )
-            )
-            continue
-        data = cast("dict[str, Any]", record)
-        body_path: str | None = None
-        if table.body_file is not None:
-            value = get_field(data, table.body_file)
-            found = _body_file(root, path, value, read_body)
-            if found is None:
-                problems.append(
-                    LoadProblem(
-                        path=path,
-                        reason="missing_body_file",
-                        detail=f"{records_key}[{index}] の {table.body_file}（{value}）が指すファイルがありません",
-                    )
-                )
-                continue
-            body_path, body = found
-            fallback_id = body_path
-        else:
-            body = dump_roundtrip(record)  # type: ignore[arg-type]
-            fallback_id = f"{path}#{index}"
-        documents.append(
-            _build(
-                data=data,
-                body=body,
-                body_path=body_path,
-                index=index,
-                # 本文のファイルを持つ要素は、本文だけが変わってもバージョンが変わる
-                version=value_hash(record if body_path is None else [record, body]),
-                fallback_id=fallback_id,
-                **common,
-            )
-        )
-    return documents, problems
-
-
-def load_file(
-    root: Path,
-    path: str,
-    table: DocumentTable,
-    *,
-    source_id: str,
-    dates: Mapping[str, FileDates] | None = None,
-) -> tuple[list[Document], list[LoadProblem]]:
-    """1 つのファイルを読み、文書の行に従って 1 件以上の文書にする。"""
-    try:
-        text = (root / path).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as error:
-        return [], [LoadProblem(path=path, reason="unreadable", detail=str(error))]
-    return documents_from_text(text, root, path, table, source_id=source_id, dates=dates)
+        return None if data is None else decode_text(data)
+    except UnicodeDecodeError:
+        return None
 
 
 def unindexed_files(
@@ -263,7 +98,8 @@ def unindexed_files(
     行の `exclude` に当たるファイルと、除外の条件に当たるファイルと、`others` のどれかの行の文書になるファイルと、
     `nested_dirs`（より深いフォルダの管理用の YAML のフォルダ）の配下のファイルと、
     `ignored`（Git が無視するパス。`/` で終わる値はフォルダ）に当たるファイルは数えない。
-    `files` は呼び出し元が `walk_files(root)` でたどったパスで、渡されたらフォルダをたどらない。
+    `files` は呼び出し元が `walk_files(root)` でたどったパスか、書き込んだ 1 件のパスで、
+    どちらも正規化済みに限る。渡されたらフォルダをたどらない。
     """
     start = posixpath.dirname(index_path) or "."
     candidates: Iterable[str]
@@ -280,15 +116,19 @@ def unindexed_files(
     nested_prefixes = tuple(f"{folder}/" for folder in nested_dirs)
     # Git が無視するパス: `/` で終わる値はフォルダの配下、それ以外は同じパスに当てる
     ignored_prefixes = tuple(path for path in ignored if path.endswith("/"))
-    ignored_files = {path for path in ignored if not path.endswith("/")}
+    # `/` で終わる値はファイルのパスと一致しないため、フォルダの値を含めたまま照合する
+    ignored_files = set(ignored)
+    # パスは正規化済みのため、パスごとの正規化を省いて照合する
+    matcher = table.path_matcher
+    other_matchers = [other.path_matcher for other in others]
     return sorted(
         path
         for path in candidates
         if path not in excluded
-        and not table.excludes(path)
+        and not matcher.excludes(path)
         and not is_excluded_file(root, path)
         # ほかの行の文書として配信するファイルは、管理用の YAML に記載しない
-        and not any(other.matches(path) for other in others)
+        and not any(other.matches(path) for other in other_matchers)
         # より深いフォルダの管理用の YAML の範囲は、その管理用の YAML の側で数える
         and not path.startswith(nested_prefixes)
         # Git の配信元で Git が無視するファイルは、配信できないため記載しない

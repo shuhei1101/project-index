@@ -1,0 +1,26 @@
+confirmations:
+  - topic: 端末に手で配置した mdmark の CLI の扱い
+    decision: 2 つとも同じ場所の .bak-{日時} へ退避し、npm install -g の配置先の CLI を使用する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/project-index/pull/411#discussion_r5011459126
+  - topic: 「コード」「用語集」のタブの削除と、2 つのタブの文書の移動先
+    decision: 2 つのタブを削除し、文書はどのタブにも並べない（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/project-index/pull/411#discussion_r5011459619
+  - topic: 「プロンプト」を独立したタブとして残すか
+    decision: 残さず、どのタブにも並べない（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/project-index/pull/411#discussion_r5011460080
+  - topic: ルール索引のエントリを「規約」のタブに並べるか
+    decision: 並べず、「規約」のタブを作らない（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/project-index/pull/411#discussion_r5011460723
+  - topic: 開発ドキュメントのタブとサイドバーの画面
+    decision: 投稿した画面のまま進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/project-index/pull/411#discussion_r5011925949

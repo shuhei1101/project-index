@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import re
-from typing import Any
 
 import pytest
 
+from project_index.features.prompt_doc import types as types_module
 from project_index.features.prompt_doc.markdown import (
     convert_prompt,
     example_body,
@@ -22,13 +22,8 @@ from project_index.features.prompt_doc.types import (
     RenderedExample,
     RenderedMessage,
 )
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
-
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
-
+from project_index.shared.narrowing import as_yaml_object
+from tests.conftest import dig, load_yaml
 
 # 描画結果の変数の値を囲む区切り（`VALUE_MARK_PATTERN` が当てる私用領域の文字）
 MARK_START = ""
@@ -36,9 +31,9 @@ MARK_SEP = ""
 MARK_END = ""
 
 
-def _doc(**overrides: Any) -> PromptDoc:
+def _doc(**overrides: object) -> PromptDoc:
     """変換に使うキーだけを持つプロンプトを作る。"""
-    data: dict[str, Any] = {"name": "N", "kind": "llm", "lang": "en", "vars": {}, "parts": []}
+    data: dict[str, object] = {"name": "N", "kind": "llm", "lang": "en", "vars": {}, "parts": []}
     data.update(overrides)
     return PromptDoc.model_validate(data)
 
@@ -108,7 +103,7 @@ def test_prompt_to_markdown_when_part_syntax_invalid(reflection_yaml: str) -> No
     """構文の誤った部品だけを注意書きにする（正常系）。"""
     # 準備
     data = load_yaml(reflection_yaml)
-    data["parts"][3]["texts"][0]["text"] = "{% if logs %}\n- {{ logs }}\n"
+    as_yaml_object(dig(data, "parts", 3, "texts", 0))["text"] = "{% if logs %}\n- {{ logs }}\n"
     doc = PromptDoc.model_validate(data)
     # 実行
     result = prompt_to_markdown(doc)
@@ -118,6 +113,26 @@ def test_prompt_to_markdown_when_part_syntax_invalid(reflection_yaml: str) -> No
     assert "[!CAUTION]" in _section(result, "### ログが無い")
     assert "[!CAUTION]" not in _section(result, "### role")
     assert "traits[].name" in _section(result, "## 変数")
+
+
+def test_prompt_to_markdown_when_each() -> None:
+    """x-each の部品のバッジ（正常系）。"""
+    # 準備
+    doc = _doc(
+        parts=[
+            {
+                "id": "past-request",
+                "role": "user",
+                "x-each": {"var": "history", "as": "item"},
+                "texts": [{"lang": "en", "text": "{{ item.request }}"}],
+            }
+        ],
+        vars={"history": {"type": "array", "example": []}},
+    )
+    # 実行
+    markdown = prompt_to_markdown(doc)
+    # 検証
+    assert "`badge:x-each: history as item`" in _section(markdown, "### past-request")
 
 
 def test_var_table() -> None:
@@ -138,6 +153,20 @@ def test_var_table() -> None:
     assert result[0] == "| 変数 | 型 | 必須 | 例 | 説明 | 出典 |"
     assert "[{name: 好奇心}]" in result[2]
     assert "traits[].name" in result[3]
+
+
+def test_var_table_when_required() -> None:
+    """必須の列を ✓ と空欄にする（正常系）。"""
+    # 準備
+    vars_ = {
+        "name": PromptVar.model_validate({"type": "string", "required": True}),
+        "note": PromptVar.model_validate({"type": "string"}),
+    }
+    # 実行
+    result = var_table(vars_)
+    # 検証
+    assert "| `name` | string | ✓ | - | - | - |" in result
+    assert "| `note` | string |  | - | - | - |" in result
 
 
 def test_template_html() -> None:
@@ -170,6 +199,21 @@ def test_template_html_when_loop_variable() -> None:
     result = template_html("{% for t in traits %}{{ t.name }}{% endfor %}", paths=paths)
     # 検証
     assert '<span data-hint="特性の名前（型: string、例: 好奇心）">{{ t.name }}</span>' in result
+
+
+def test_template_html_when_each() -> None:
+    """x-each の要素の名前を配列の要素のパスに読み替える（正常系）。"""
+    # 準備
+    paths = {
+        "history[].request": PromptVar.model_validate(
+            {"type": "string", "description": "依頼", "example": "挨拶して"}
+        )
+    }
+    each = types_module.PromptEach.model_validate({"var": "history", "as": "item"})
+    # 実行
+    result = template_html("{{ item.request }}", paths=paths, each=each)
+    # 検証
+    assert '<span data-hint="依頼（型: string、例: 挨拶して）">{{ item.request }}</span>' in result
 
 
 def test_template_html_when_html_in_text() -> None:

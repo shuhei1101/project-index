@@ -1,20 +1,22 @@
 id: MOD-171-1
-title: 索引のサーバー / 履歴 / blob.py
+title: blob.py
 lead: commit のファイルの blob の内容を、書き出さずに 1 本の `git cat-file --batch` から読む処理を受け持ち、履歴の blob.py を修正するときに参照する。
 test_files:
   - tests/unit/project_index/features/history/test_blob.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書のストア ..> blobの読み取り : 文書の一覧
-        class blobの読み取り {
-          +blobの内容(blob) bytes
-          +blobの文字列(blob) str
-          +止める()
-        }
-        click 文書のストア href "id:MOD-29#classes[DocumentStore]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書のストア"]
+        n2["blobの読み取り<br>blobの内容(blob) bytes<br>blobの文字列(blob) str<br>止める()"]
+        n1 -.->|"文書の一覧"| n2
+        click n1 "id:MOD-29#classes[DocumentStore]"
+      ```
+
+      <!-- /map -->
 classes:
   - name: BlobReader
     title: blobの読み取り
@@ -61,16 +63,21 @@ classes:
           description: blob の内容。リポジトリに無い SHA は `None`
         process: |-
           1. `_lock` を取る
-          2. 子プロセスが無いか終わっていれば、`git cat-file --batch` を `repo_root` で起動する（標準入力と標準出力をパイプにし、標準エラーは捨てる）
+          2. 子プロセスが無いか終わっていれば、`git cat-file --batch` を `repo_root` で起動する（環境変数は [子プロセスの環境変数](id:MOD-347-3#functions[child_process_env]) に `GIT_ENV` を重ねたもの。標準入力と標準出力をパイプにし、標準エラーは捨てる。`start_new_session=True`）
           3. `{blob}\n` を書いて送り、1 行の見出し（`{SHA} {種類} {大きさ}`）を読む
              - 見出しが `{blob} missing` の場合、`None` を返す
           4. 大きさの分のバイト列と、続く改行 1 つを読む
+             - 手順 3・4 の読み取りは、標準出力のファイル記述子の `select.poll` で読み取れるまで待つ。1 往復の上限は、`git_sec` を [処理の待ちの上限](id:MOD-129#functions[wait_limit]) に指定した秒数にする。超えた場合は、子プロセスを止めて、やり直さずに `timed_out=True` の `GitError` を送る
+               - `[warning]` git が待ち時間の上限を超えた（引数・`cwd`・[上限の表示](id:MOD-461-1#functions[limit_text])）
           5. 手順 3・4 で子プロセスが終わった（`BrokenPipeError`・見出しが空）場合、子プロセスを止めて手順 2 から 1 回だけやり直す。やり直しも失敗したら `GitError` を送る
           6. バイト列を返す
         exceptions:
           - name: GitError
             condition: 起動し直した子プロセスも見出しを返さずに終わる
             message: '`git cat-file --batch が終了しました`'
+          - name: GitError
+            condition: 1 往復が上限までに終わらない
+            message: '`git cat-file --batch: {上限の表示}を超えたため止めました`'
         unit_tests:
           - name: test_blob_reader_read_bytes
             case: 正常
@@ -96,6 +103,13 @@ classes:
             condition: 内容の違う blob 20 個を 4 スレッドから 5 回ずつ読む
             mock: なし
             expected: 全ての読み取りが、渡した blob の内容を返す
+          - name: test_blob_reader_read_bytes_when_timeout
+            case: 異常
+            summary: 応答しない子プロセスを上限で止める
+            condition: '`git_sec=1` を設定し、標準入力を読んで何も出力しないコマンドで読む。続けて、本物のコマンドに戻して読む'
+            mock: 起動するコマンド（`_COMMAND`）
+            expected: 1 回目は 3 秒以内に `timed_out` が `True` の `GitError` で、子プロセスが残らず、警告のログに `timeouts.git_sec` がある。2 回目は内容を返却する
+            exception: 1 往復が上限までに終わらない
       - name: read_text
         title: blobの文字列
         kind: メソッド
@@ -134,15 +148,8 @@ classes:
           type: None
           description: なし
         process: |-
-          1. `_lock` を取り、子プロセスがあれば標準入力を閉じて `wait` する（`BLOB_READER_STOP_SEC` を超えたら `kill`）
+          1. `_lock` を取り、子プロセスがあれば標準入力を閉じて `process_stop_sec` まで `wait` する（超えたら [子プロセスの停止](id:MOD-88#functions[stop_process])）
           2. 子プロセスを `None` にする
-constants:
-  - name: BLOB_READER_STOP_SEC
-    title: 子プロセスの終わりを待つ時間
-    container: project_index/features/history/blob.py
-    usecase: 読み取り
-    summary: 標準入力を閉じた `git cat-file --batch` の終わりを待つ秒数。標準入力を閉じると次の行を読まずに終わるため、すぐ終わる
-    value: '5'
 refs:
   - to: IF-24
     item: constraints[リビジョンの読み込み]
@@ -154,3 +161,5 @@ tags:
     main: true
   - name: topic:リビジョン
   - name: tool:git
+  - name: scope:履歴
+  - name: topic:タイムアウト

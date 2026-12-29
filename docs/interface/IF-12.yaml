@@ -259,6 +259,9 @@ flows:
         description: '`a.py` の行が `related: [{to: src/b.py, type: tests}, {to: src/z.py, type: tests}, {to: other-doc, type: tests, source: other}]` を持つ'
         notes: '`src/z.py` だけがどの文書の ID にも当たらない。`source` を持つ関連は照合しない'
     flow: |-
+      <!-- map: {"title": "正常系（どの文書にも該当しない関連）"} -->
+
+      ```mermaid
       sequenceDiagram
         participant C as クライアント
         participant T as check_project
@@ -269,6 +272,9 @@ flows:
         T->>T: 全ての文書の ID の集合を作る
         T->>T: source を持たない related[].to を ID の集合と照合する
         T-->>C: 同期の件数と内訳
+      ```
+
+      <!-- /map -->
     expected:
       - '`sync.unresolved_related` が 1'
       - '`sync.items` に `src: src/a.py: src/z.py` があり、`src/b.py`・`other-doc` の関連を含まない'
@@ -342,6 +348,8 @@ flows:
       - name: 範囲の中の配信元
         description: '同じ repo の `content/node-docs/ok/project-index.yaml`。`paths_base: ../../..`（repo の直下）で、`paths[]` は基準のフォルダの中だけ'
     flow: |-
+      <!-- map: {"title": "正常系（paths_base と paths が範囲の外を指す）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -357,6 +365,8 @@ flows:
         C->>T: path（ok の設定ファイル）
         T-->>C: violations が空
       ```
+
+      <!-- /map -->
     expected:
       - 'brain の `violations` に、`paths_base`（設定ファイルのフォルダかそれより上のフォルダを指す必要がある）と `documents[0].paths[2]`（基準のフォルダの外を指している）が理由と一緒にある'
       - 'edge の `violations` に、`paths_base`（リポジトリの外を指している）が理由と一緒にある'
@@ -578,12 +588,257 @@ flows:
       - '`sync.unindexed_files` が 1 で、`sync.items` が `docs/new.md` だけ'
       - '`sync.items` に `.git`・`.pytest_cache/x`・`dist/app.js` が無い'
     test: test_normal_when_git_file_and_ignored_files
+  - name: 正常系（直コミットの設定を検査する）
+    summary: 直コミットの設定の型の誤りと許可する種類の実在を違反、コミットするブランチのワークツリーが無いことを警告として返す
+    setup:
+      - name: Mock
+        description: なし
+      - name: config
+        description: '1 回目は `direct_commit.kinds` が文字列の YAML の文字列、2 回目は `direct_commit: {branch: develop, kinds: [note, meme]}` の YAML の文字列、3 回目は `direct_commit: {branch: develop, kinds: [note, {id: files, body: "false"}]}` の YAML の文字列、4 回目は `direct_commit: {branch: develop, kinds: [note, {id: memo, body: false}]}` の YAML の文字列'
+        notes: '`documents[]` に `meme`・`memo` は無く、`files` はある。sample に `develop` を指すワークツリーは無い'
+    flow: |-
+      <!-- map: {"title": "正常系（直コミットの設定を検査する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as check_project
+        participant F as 配信元のフォルダ
+
+        C->>T: path・config
+        T->>T: direct_commit をスキーマで検証する
+        T->>T: kinds の ID を documents の ID と照合する
+        T-->>F: direct_commit.branch を指すワークツリーを探す
+        T-->>C: violations・warnings
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の `violations` に `direct_commit.kinds` の型の違反がある
+      - 2 回目の `violations` に `direct_commit.kinds[1]` があり、`rule` に `meme` が `documents[]` に無く直コミットを断ることがある
+      - 2 回目の `warnings` に `direct_commit.branch` があり、`rule` に `develop` を指すワークツリーが無く直コミットを断ることがある
+      - 3 回目の `violations` に `direct_commit.kinds[1].body` の型の違反（真偽値でない）がある。4 回目の `violations` に `direct_commit.kinds[1]` があり、`rule` に `memo` が `documents[]` に無く直コミットを断ることがある
+    test: test_normal_when_direct_commit_checked
+  - name: 正常系（既定の検索から除く条件に違反がある）
+    summary: '`search_docs` の `filter` に無い比べ方と、比べられない項目を持つ `search_exclude` を違反として返却する'
+    setup:
+      - name: Mock
+        description: なし
+      - name: config
+        description: '`documents[0].search_exclude` が `{field: status, op: like, values: [inactive]}`、`documents[1].search_exclude` が `{field: body, op: contains, values: [廃止]}` の YAML の文字列'
+    flow: |-
+      <!-- map: {"title": "正常系（既定の検索から除く条件に違反がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as check_project
+
+        C->>T: path・config
+        T-->>C: violations
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`violations` に `documents[0].search_exclude` と、比べ方 `like` を使用できない理由がある'
+      - '`violations` に `documents[1].search_exclude` と、`body` を比べられない理由がある'
+    test: test_normal_when_search_exclude_invalid
+  - name: 正常系（SQLite の行に違反がある）
+    summary: SQLite の表を指す行のファイル・表・列の欠けを違反にし、上限を超えた行を警告にする
+    setup:
+      - name: Mock
+        description: なし
+      - name: SQLite のデータベース
+        description: sample のクローン本体の `data/notes.db`（表 `notes` に 2 行）
+      - name: 行
+        description: '無い表 `memos` を指す行 `memos_db`・`metadata` の `name` に表に無い列 `heading` を指す行 `bad_column`・置かない `data/missing.db` を指す行 `missing_db`・`paths[]` と `sqlite` を両方持つ行 `both`・`limit: 1` の行 `notes_db`'
+    flow: |-
+      <!-- map: {"title": "正常系（SQLite の行に違反がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as check_project
+        participant DB as SQLite のデータベース
+
+        C->>T: path: sample のワークツリー
+        T-->>DB: 読み取り専用で開き、表・ビューと列の一覧と行の数を読む
+        T-->>C: violations[] と warnings[]
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`violations[]` に `documents[{memos_db の番号}].sqlite.table`（表かビューが無い）がある'
+      - '`violations[]` に `documents[{bad_column の番号}].metadata.name`（列 `heading` が無い）がある'
+      - '`violations[]` に `documents[{missing_db の番号}].sqlite.file`（ファイルが無い）がある'
+      - '`violations[]` に `documents[{both の番号}]`（`sqlite` とファイルの行のキーを一緒に持てない）がある'
+      - '`warnings[]` に `notes_db` の配信しない行の数 1 がある'
+      - '`data/notes.db` のバイト列は変わらない'
+    test: test_normal_when_sqlite_row_violations
+  - name: 正常系（JSON 列の構造の宣言に違反がある）
+    summary: JSON 列の構造の誤った宣言を、列のキーのパスと理由つきの違反にする
+    setup:
+      - name: Mock
+        description: なし
+      - name: SQLite のデータベース
+        description: sample のクローン本体の `data/notes.db`（表 `notes` に列 `id`・`title`・`stats`・`actions`・`labels`・`tree`）
+      - name: 行
+        description: '違反の無い宣言を持つ行 `good_json` と、次の列を持つ行 `bad_json`。`type: text` の列 `title` に `json.schema` を宣言する・`stats` の宣言が `{type: count}`・`actions` の宣言が宣言内に無い定義を指す `{$ref: "#/$defs/none"}`・`labels` の宣言がファイルを指す `{$ref: other.yaml}`'
+        notes: '`good_json` は、`tree` の宣言に自分自身へ戻る `$defs` の定義を持つ'
+      - name: 入力
+        description: '1 回目は sample のワークツリーのパス、2 回目は `json: {}` の列を持つ行を加えた `config`'
+    flow: |-
+      <!-- map: {"title": "正常系（JSON 列の構造の宣言に違反がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as check_project
+
+        C->>T: path: sample のワークツリー
+        T->>T: 起動と同じ関数で、列の型・JSON Schema としての正しさ・$ref の参照先を確認する
+        T-->>C: violations[] と、配信で除外する行 bad_json
+        C->>T: config（json に schema が無い列）
+        T-->>C: violations[]（配信元を配信しない違反）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '1 回目の `violations[]` に、`documents[{bad_json の番号}].sqlite.columns[{title の番号}].json` と、宣言できるのは `type: json` の列のみである理由がある'
+      - '1 回目の `violations[]` に、`stats`・`actions`・`labels` の列の `json.schema` のパスと、それぞれの理由（JSON Schema として正しくない・`$ref` が宣言内の `$defs` を指していない）がある'
+      - 1 回目の配信で除外する行が `bad_json` の 1 件で、`good_json` の違反が無い
+      - '2 回目の `violations[]` に、`json.schema` のパスと必須のキーが無い理由があり、配信で除外する行が空'
+    test: test_normal_when_json_column_schema_violations
+    refs:
+      - to: SC-10
+        item: scenarios[異常シナリオ（JSON 列の構造宣言が誤っている）]
+        type: references
+        when: このインターフェースの入出力やフローを変えるときに、シナリオ『設定・スクリプトを変える』の対応する流れと期待値を確認する。
+  - name: 正常系（行に閉じる違反がある）
+    summary: 行に閉じる違反を違反として返却し、配信で除外する行を添える
+    setup:
+      - name: Mock
+        description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
+      - name: 配信元
+        description: '`documents[0]`（種類 `rules`）は正しいスキーマ、`documents[1]`（種類 `specs`）の `schema` は YAML として読み込めないファイルを指すフォルダ'
+    flow: |-
+      <!-- map: {"title": "正常系（行に閉じる違反がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as check_project
+
+        C->>T: path
+        T->>T: 起動と同じ関数で検証し、違反を行に閉じるものと配信元に及ぶものに分ける
+        T-->>C: violations・excluded_rows
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`violations` に `documents[1].schema` と読み込めない理由がある'
+      - '`excluded_rows` に `index: 1`・`kind: specs` と同じ理由の要素がある'
+      - 同じフォルダに `documents[0].paths` が無い違反も加えると、`excluded_rows` が空になる
+    test: test_normal_when_row_violation
+  - name: 正常系（共通のキーの値が型に合わない）
+    summary: 共通のキーの値が宣言した型に合わない文書とキーを、同期の件数と内訳で返却する
+    setup:
+      - name: Mock
+        description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
+      - name: 配信元
+        description: '検証に通る sample。行 `rules`（`paths: [docs/*.yaml]`）を持つ'
+      - name: 範囲のファイル
+        description: '`docs/a.yaml`（`id: a`・`name: 2024`）・`docs/b.yaml`（`id: b`・`tags: x`・`port: "8080"`）・`docs/c.yaml`（`id: c`。共通のキーが全て型に合う）を配置する'
+        notes: '`port` の文字列 `"8080"` は数値に変えず、型に合わないものとして数える'
+    flow: |-
+      <!-- map: {"title": "正常系（共通のキーの値が型に合わない）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as check_project
+        participant F as 配信元のフォルダ
+
+        C->>T: path
+        T-->>F: 文書を読む
+        T->>T: 文書ごとに共通のキーの値を宣言した型と照合する
+        T-->>C: 同期の件数と内訳
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`sync.mismatched_common_keys` が 3'
+      - '`sync.items` に `mismatched_common_keys` の `rules: a: name（int）`・`rules: b: tags（str）`・`rules: b: port（str）` がこの順にあり、`c` の文書を含まない'
+      - '`violations` が空で、ほかの同期の件数は 0'
+    test: test_normal_when_common_key_type_mismatch
+  - name: 正常系（nav の auto の folder_depth に違反がある）
+    summary: 1 以上の整数でない `folder_depth` を、入れ子の項目を含めて違反として返却する
+    setup:
+      - name: Mock
+        description: なし（一時フォルダに配信元を作り、project-index のアプリをテストのクライアントで呼ぶ）
+      - name: config
+        description: "検証に通る sample の設定の `nav` に、`auto` が `{document: sample, group_by: '@folder', folder_depth: {値}}` の項目を並べた YAML の文字列"
+        notes: タブ 1 つの `items` に、`folder_depth` が `0`・`1.5`・`"2"`・`true`・`1` の項目をこの順に並べ、最後に `items` の中の `auto` の `folder_depth` が `-1` の `group` の項目を配置する
+    flow: |-
+      <!-- map: {"title": "正常系（nav の auto の folder_depth に違反がある）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as check_project
+
+        C->>T: path・config
+        T->>T: nav の auto の folder_depth をスキーマで検証する
+        T-->>C: violations
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`violations` に `nav.tabs[0].items[0].auto.folder_depth`〜`nav.tabs[0].items[3].auto.folder_depth` の 4 件と、`nav.tabs[0].items[5].items[0].auto.folder_depth` がそれぞれ理由と一緒にある'
+      - '`folder_depth` が `1` の `nav.tabs[0].items[4]` の違反が無い'
+    test: test_normal_when_folder_depth_invalid
+  - name: 正常系（検査中に git が時間切れになる）
+    summary: git の時間切れを、設定の誤りではなく一時的な失敗の違反として返却する
+    setup:
+      - name: Mock
+        description: git の呼び出し（`run_git`）を、指定した呼び出しのみ時間切れの例外を送出するものに差し替える
+        notes: '時間切れにする呼び出しをパラメータにする: sample のリポジトリの直下・sample のメインのリポジトリと、shared のフォルダでの呼び出し（スキーマの参照）'
+      - name: 配信元
+        description: 違反の無い git リポジトリの sample。`documents[1]` は shared のスキーマを参照する
+        notes: 端末の設定は sample と shared の 2 行
+    flow: |-
+      <!-- map: {"title": "正常系（検査中に git が時間切れになる）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as check_project
+        participant G as git
+
+        C->>T: path
+        T->>G: リポジトリの直下とスキーマの参照先を確認する
+        G-->>T: 時間切れ
+        T-->>C: violations（一時的な失敗）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`violations` が 1 件で、sample の呼び出しの時間切れではパスが `config[0]`、shared の呼び出しの時間切れではパスが `documents[1].schema` になる'
+      - 理由に、時間切れになった git の引数と、上限の秒数と設定のキーがあり、末尾が `もう一度検査してください` になる
+      - Git の作業ツリーでないことや、参照先のリビジョン・ファイルが無いことの違反と、`script_errors` が無い
+      - 配信中の sample の `status` が検査の前と変わらず、`retry_reason` のキーを持たない
+    test: test_normal_when_git_times_out
 lead: 配信元の設定・管理用の YAML・スクリプトを検証する管理の MCP の `check_project` の入出力を定め、`check_project` を修正するときに参照する。
 tags:
   - name: action:検査
     main: true
   - name: topic:配信元
   - name: tool:mcp
+  - name: topic:メタデータ
+  - name: topic:ナビゲーション
+  - name: topic:sqlite
+  - name: topic:json
+  - name: topic:スキーマ
 aliases:
   - 'check_project'
 identifier: check_project
@@ -596,6 +851,10 @@ callers:
   - SC-5#scenarios[正常シナリオ（除外の条件と関連の候補）]
   - SC-10#scenarios[正常シナリオ（エイリアスのキーと nav の条件を点検する）]
   - SC-10#scenarios[異常シナリオ（paths_base と paths が範囲の外を指す）]
+  - SC-10#scenarios[異常シナリオ（直コミットの設定が検証に通らない）]
+  - SC-10#scenarios[正常シナリオ（共通のキーの値が型に合わない文書がある）]
+  - SC-10#scenarios[正常シナリオ（JSON 列の構造を宣言する）]
+  - SC-10#scenarios[異常シナリオ（JSON 列の構造宣言が誤っている）]
 exclusivity: '読み取りだけで排他しない（`readOnlyHint: true`）'
 request:
   - name: path
@@ -657,13 +916,13 @@ response:
     description: 終了コードと stderr の要約
   - name: sync.missing_refs
     type: int
-    description: '種類の行の `metadata` に書いた列が無い文書の件数'
+    description: '種類の行の `metadata` に書いた列が無い文書の件数。`**.` で始まる列（どの深さの列もまとめて取り出す対応）は、取り出した結果が空の文書も数えない'
   - name: sync.unindexed_files
     type: int
     description: 管理用の YAML に無いファイルの件数。除外の条件（バイナリ・空のファイル・`*.local.*` の名前のファイル）に当たるファイルと、Git の配信元で Git が無視するファイルは数えない
   - name: sync.missing_body_files
     type: int
-    description: ファイルが無い行の件数
+    description: ファイルが無い行の件数。`body_file` の列の値があって指すファイルが無いか配信元の外を指す要素を数え、列が無いか値が `null`・空の文字列の要素は数えない
   - name: sync.items[]
     type: list[SyncItem]
     description: 件数の内訳（種類とパス）
@@ -693,6 +952,14 @@ response:
     type: int
     description: ID が先の文書と重なり、配信から除外した文書の件数
     notes: '`sync.items[]` の要素は `{文書の id}: {先の文書の行の id}（{ファイル}）・{除外した文書の行の id}（{ファイル}）`（除外した文書のパスの順）'
+  - name: excluded_rows[]
+    type: list[ExcludedRow]
+    description: 起動・`reload` で配信から除外する `documents[]` の行（行に閉じる違反を持つ行）の番号・種類・理由
+    notes: '各行の理由は `violations` にもある。SQLite のファイル・表・列の欠けの行は、起動で除外しないので含めない。配信元を配信しない違反（[起動](id:IF-15) の制約「行に閉じる違反」に該当しない違反）が 1 件でもあれば空。空のとき `format: json` はキーを持たない。markdown は違反の表の後に、配信ではこの行だけを除外することを出す'
+  - name: sync.mismatched_common_keys
+    type: int
+    description: 共通のキーの値が宣言した型に合わない、文書とキーの組の件数。型の判定は、読み取り API が文書の共通のキーから値を除く判定と同じ（文字列を数値に変えない）
+    notes: '`sync.items[]` の要素は `{行の id}: {文書の id}: {キー}（{値の型}）`（文書のパスの順。同じ文書の中は共通のキーの宣言の順（`METADATA_FIELD_TYPES`））。文書は配信から除外せず、読み取り API はそのキーだけを除いて返却する'
 response_example: |-
   ```markdown
   /home/u/repo/sample（登録済み: sample）
@@ -711,6 +978,9 @@ exceptions:
   - name: ConfigParseError
     condition: '`project-index.yaml` か `config` が YAML として読めない'
     notes: '`isError: true` で行と理由を返す'
+  - name: SourceLoadingError
+    condition: 配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった
+    notes: '`isError: true`。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ'
 constraints:
   - item: 注釈
     constraint: '`readOnlyHint: true`'
@@ -719,7 +989,7 @@ constraints:
   - item: 件数の内訳
     constraint: 先頭 50 件まで返し、件数は全件を数える
   - item: タイムアウト
-    constraint: スクリプトの確かめは `script_timeout_sec` で打ち切り、`script_errors` に入れる
+    constraint: スクリプトの確かめは `timeouts.script_sec` で打ち切り、`script_errors` に入れる
   - item: 除外の条件
     constraint: バイナリ・空のファイル・`*.local.*` の名前のファイルを `unindexed_files` に数えない。起動時の警告・状態の取得・`project-index files` も同じ判定を使う
     notes: 見分け方はモジュール構成『文書のストア / indexable.py』の `is_excluded_file`。配信元固有の除外は `documents[].exclude[]`
@@ -757,5 +1027,18 @@ constraints:
   - item: Git が無視するファイル
     constraint: 'Git の配信元（端末の設定の `storage.type` が `git`）では、読む作業ツリーで Git が無視するファイル（`.gitignore`・`info/exclude`・グローバルの除外）を `unindexed_files` に数えない。起動時の警告・状態の取得も同じ判定を使う。`storage.type: disk` と Git 管理外の配信元では数える。`project-index files` と文書の収集は Git の無視を参照しない'
     notes: 無視の一覧を git から取れないときは除かずに数え、違反・警告にしない
+  - item: 既定の検索から除く条件の検証
+    constraint: '`documents[].search_exclude` を `search_docs` の `filter` と同じ構造（`and`・`or`・`not` と条件）として検証する。`op` が比べ方の一覧に無い・`exists`・`not_exists` 以外で `values` が無い・`field` が共通のメタデータのキーと行の種類の項目のどれでもない（`body`・`*`・計算項目を含む）条件を、`documents[{番号}].search_exclude` の違反にする'
+  - item: SQLite の行の検証
+    constraint: '`documents[].sqlite` を持つ行は、ファイルの有無・表かビューの有無・`columns[]` と `metadata` が指す列の有無・ファイルの行のキー（`paths[]`・`schema`・`records` など）との併記を違反にし、`where` に該当する行が `limit` を超えることと `id` の列の値の重なりを警告にする。ファイルは配信元のフォルダ（クローン本体）のものを読み取り専用で開く'
+    notes: ワークツリーのパスを渡しても、ファイルはクローン本体のものを確認する
+  - item: JSON 列の構造の宣言の検証
+    constraint: '`documents[].sqlite.columns[]` の `json` を `type: json` 以外の列に記載した場合は `documents[{番号}].sqlite.columns[{番号}].json` の違反にする。`json.schema` が JSON Schema（Draft 2020-12）として正しくない場合と、`json.schema` の中の `$ref` が宣言内にある定義を指す `#/$defs/{名前}` でない場合は、`documents[{番号}].sqlite.columns[{番号}].json.schema` の違反にする。どれも [起動](id:IF-15) の制約「行に閉じる違反」に該当する'
+    notes: '`json.schema` の欠落と、オブジェクトでない `json`・`json.schema` は、配信元の設定のスキーマの違反にする。起動・`reload` の検証も同じ関数を使用する'
+  - item: nav の auto の folder_depth
+    constraint: "`folder_depth` は 1 以上の整数のみを受け付け、それ以外の値を違反にする。`group_by` が `'@folder'` でない `auto` の `folder_depth` は、違反・警告にしない"
+  - item: 一時的な失敗
+    constraint: '[起動](id:IF-15) の制約「一時的な失敗の判別」に該当する失敗は、違反にし、理由を [状態の取得](id:IF-8) の制約「一時的な失敗の理由」の文面の末尾を `もう一度検査してください` に替えたものにする。キーのパスは、配信元に及ぶ失敗は `config[0]`、行のみに及ぶ失敗は `documents[{番号}].schema` にする。設定の誤り（ファイルが無い・リビジョンを解決できないなど）の違反にしない'
+    notes: '`check_project` は結果を配信中の配信元に反映しないため、自動では再試行しない。端末の設定に無いフォルダも検査し、行の番号を持たないため、配信元に及ぶ失敗のキーのパスに `sources[{番号}]` を使用しない'
 test_file: tests/integration/server/test_check_project.py
 visibility: internal

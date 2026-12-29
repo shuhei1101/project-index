@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import copy
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+
+    from project_index.shared.json_types import YamlObject
 
 TABLE_KEYS = frozenset({"documents", "validators", "converters", "generators"})
 
@@ -46,9 +48,9 @@ def _merge_dict[K](
     return result
 
 
-def merge_configs(values: Sequence[dict[str, Any]]) -> dict[str, Any]:
+def merge_configs(values: Sequence[YamlObject]) -> YamlObject:
     """配信元の設定の YAML の値を上から順に重ねる。"""
-    result: dict[str, Any] = copy.deepcopy(values[0])
+    result: dict[str, object] = copy.deepcopy(dict[str, object](values[0]))
     for value in values[1:]:
         result = _merge_dict(result, value, top=True)
-    return result
+    return cast("YamlObject", result)

@@ -1,0 +1,32 @@
+docs:
+  - page: docs/guide/CLI.md
+    new: false
+    change: 表の必須の列の、必須でない行の - を空欄にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:54:48.889301+00:00'
+  - page: docs/guide/設定.md
+    new: false
+    change: 表の必須の列の、必須でない行の - を空欄にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:54:48.889301+00:00'
+  - page: docs/guide/管理のMCP.md
+    new: false
+    change: 表の必須の列の、必須でない行の - を空欄にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:54:48.889301+00:00'
+  - page: docs/guide/文書のMCP.md
+    new: false
+    change: commit のキーの表の必須の列の、必須でない行の - を空欄にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:54:48.889301+00:00'
+scope_out:
+  - item: 変数の表の型・例・説明・出典の列と変数のヒントの説明文の、値が無いときの -
+    reason: 真偽の値ではなく値が無いことの表示で、規約『表し方の優先順位』の真偽の値の決まりに該当しない
+    plan: none
+  - item: docs/guide/ の表の既定の列の -
+    reason: 真偽の値ではなく既定の値が無いことの表示で、規約の真偽の値の決まりに該当しない
+    plan: none

@@ -7,64 +7,55 @@ import json
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Literal, Protocol, cast
 
-from mcp.types import CallToolResult, TextContent, ToolAnnotations
-from pydantic import ValidationError
+from mcp.types import CallToolResult, TextContent
+from pydantic import BaseModel, ValidationError
 from ruamel.yaml import YAML
 
 from project_index.features.changes.types import ChangesResult, ContainsChange
+from project_index.features.describe.types import KindSummary
 from project_index.features.related.types import RelatedItem
 from project_index.features.search.types import SearchItem, SnippetLine
 from project_index.features.write.types import DeleteResult
+from project_index.shared.json_types import YamlObject
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from _typeshed import DataclassInstance
+    from mcp.server.mcpserver import MCPServer
+    from mcp.types import ToolAnnotations
 
+    from project_index.server.deps import Handlers
     from project_index.shared.errors import ProjectIndexError
 
-TOOL_ANNOTATIONS = {
-    "search_docs": ToolAnnotations(read_only_hint=True),
-    "describe": ToolAnnotations(read_only_hint=True),
-    "list_changes": ToolAnnotations(read_only_hint=True),
-    "trace_related": ToolAnnotations(read_only_hint=True),
-    "write_docs": ToolAnnotations(read_only_hint=False, destructive_hint=False),
-    "delete_docs": ToolAnnotations(read_only_hint=False, destructive_hint=True),
-    "list_match_words": ToolAnnotations(read_only_hint=True),
-    "status": ToolAnnotations(read_only_hint=True),
-    "reload": ToolAnnotations(read_only_hint=False, destructive_hint=False),
-    "restart": ToolAnnotations(read_only_hint=False, destructive_hint=True),
-    "update": ToolAnnotations(read_only_hint=False, destructive_hint=True),
-    "check_project": ToolAnnotations(read_only_hint=True),
-    "try_convert": ToolAnnotations(read_only_hint=True),
-    "write_nav": ToolAnnotations(read_only_hint=False, destructive_hint=False),
-}
 
-# 文書の MCP が登録するツールの名前（登録の順）
-DOCS_TOOL_NAMES = (
-    "search_docs",
-    "describe",
-    "list_changes",
-    "trace_related",
-    "write_docs",
-    "delete_docs",
-    "list_match_words",
-)
-# 管理の MCP が登録するツールの名前（登録の順）
-ADMIN_TOOL_NAMES = (
-    "status",
-    "reload",
-    "restart",
-    "update",
-    "check_project",
-    "try_convert",
-    "write_nav",
-)
+class ToolRow(Protocol):
+    """文書の MCP・管理の MCP のツールの表の行が満たす型（要求と結果の型の異なる行を 1 つの表に並べる）。"""
+
+    @property
+    def name(self) -> str:
+        """ツール名。"""
+        ...
+
+    @property
+    def annotations(self) -> ToolAnnotations:
+        """ツールの注釈。"""
+        ...
+
+    def register(self, mcp: MCPServer, handlers: Handlers) -> None:
+        """行のツールを MCP に登録する。"""
+        ...
+
+
+# 文書の MCP のサーバー名（プラグインの `.mcp.json` のキー）
+DOCS_MCP_SERVER = "project-index"
+# 管理の MCP のサーバー名（プラグインの `.mcp.json` のキー）
+ADMIN_MCP_SERVER = "project-index-admin"
 # 文書の MCP の instructions を描画するプロンプトの ID
-DOCS_INSTRUCTIONS_PROMPT_ID = "mcp/docs/instructions"
+DOCS_INSTRUCTIONS_PROMPT_ID = f"mcp/{DOCS_MCP_SERVER}/instructions"
 
 
 def tool_prompt_id(server: str, tool: str) -> str:
@@ -72,19 +63,10 @@ def tool_prompt_id(server: str, tool: str) -> str:
     return f"mcp/{server}/tools/{tool.replace('_', '-')}"
 
 
-def mcp_prompt_ids() -> list[str]:
-    """2 つの MCP が描画するプロンプトの ID を並べる。"""
-    return [
-        DOCS_INSTRUCTIONS_PROMPT_ID,
-        *(tool_prompt_id("docs", name) for name in DOCS_TOOL_NAMES),
-        *(tool_prompt_id("admin", name) for name in ADMIN_TOOL_NAMES),
-    ]
-
-
 DESCRIBE_HINT = "describe で使用方法（使用できる配信元・種類・スキーマ）を確認してください"
 
 
-def _fields(value: DataclassInstance) -> dict[str, Any]:
+def _fields(value: DataclassInstance) -> YamlObject:
     """dataclass のフィールドを、JSON に出さない内部のフィールドを除いて辞書にする。"""
     return {
         item.name: getattr(value, item.name)
@@ -138,24 +120,45 @@ def _snippet_line(value: SnippetLine) -> object:
     return {"line": value.line, "text": value.text, "hit": value.hit}
 
 
-# 形を変えて出す結果の型と、その変換
-_SHAPES: tuple[tuple[type[Any], Callable[[Any], object]], ...] = (
-    (ChangesResult, _changes),
-    (RelatedItem, _related),
-    (DeleteResult, _deleted),
-    (ContainsChange, _contains),
-    (SearchItem, _search_item),
-    (SnippetLine, _snippet_line),
-)
+def _kind_summary(value: KindSummary) -> object:
+    """種類の一覧の 1 行。SQLite の表の行の種類でなければ `sqlite` のキーを持たない。"""
+    data = _plain(_fields(value))
+    if not value.sqlite and is_dict(data):
+        data.pop("sqlite", None)
+    return data
+
+
+def _shaped(value: object) -> tuple[bool, object]:
+    """形を変えて出す結果の型なら、変換した値を返す（`(変換したか, 値)`）。"""
+    match value:
+        case ChangesResult():
+            return True, _changes(value)
+        case RelatedItem():
+            return True, _related(value)
+        case DeleteResult():
+            return True, _deleted(value)
+        case ContainsChange():
+            return True, _contains(value)
+        case SearchItem():
+            return True, _search_item(value)
+        case SnippetLine():
+            return True, _snippet_line(value)
+        case KindSummary():
+            return True, _kind_summary(value)
+        case _:
+            return False, None
 
 
 def _plain(value: object) -> object:
     """結果を JSON にできる辞書・配列・文字列にする（`None` と空の値は落とす）。"""
-    for kind, shape in _SHAPES:
-        if isinstance(value, kind):
-            return shape(value)
+    shaped, converted = _shaped(value)
+    if shaped:
+        return converted
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         return _plain(_fields(value))
+    # pydantic のモデル（SQLite の列の説明など）: 辞書にしてから直す
+    if isinstance(value, BaseModel):
+        return _plain(value.model_dump())
     if is_dict(value):
         return _plain_dict(value)
     if is_list(value) or isinstance(value, tuple):

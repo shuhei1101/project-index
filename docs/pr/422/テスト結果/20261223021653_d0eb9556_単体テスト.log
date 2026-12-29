@@ -1,0 +1,765 @@
+# 単体テスト（Red。実装の前）
+
+- 対象の commit: d0eb9556
+- fail と収集のエラーは、全て実装が無いことによる（新しいモジュール・関数・引数・設定のキー・ログが無い。test_module_docs は、設計書の要素がコードに無い）
+- 追加したテストのうち、実装の前から pass したもの:
+  - tests/unit/project_index/features/sources/test_script_check.py::test_check_scripts_at_when_symlink
+    振る舞い: src/project_index/features/sources/script_check.py の check_scripts_at（取り出したフォルダでリンク先の有無を確認する）。commit 3e0a22cf（#356）
+
+$ uv run pytest tests/unit/（収集のエラーで止まるため、-v --continue-on-collection-errors を加えて実行した）
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/.venv/bin/python
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2127 items / 7 errors
+
+tests/unit/project_index/features/settings/test_query.py::test_load_terminal_config FAILED [ 32%]
+tests/unit/project_index/features/settings/test_query.py::test_load_terminal_config_when_parse_store_limit_set FAILED [ 32%]
+tests/unit/project_index/features/settings/test_query.py::test_load_terminal_config_when_parse_store_limit_invalid FAILED [ 32%]
+tests/unit/project_index/features/sources/test_script_check.py::test_check_scripts_at FAILED [ 44%]
+tests/unit/project_index/features/write/test_session.py::test_write_pending_when_registered FAILED [ 67%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-100.py.yaml] FAILED [ 86%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-27.py.yaml] FAILED [ 90%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-29.py.yaml] FAILED [ 91%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-14.py.yaml] FAILED [ 92%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-3.py.yaml] FAILED [ 93%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-4.py.yaml] FAILED [ 93%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-1.py.yaml] FAILED [ 94%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-2.py.yaml] FAILED [ 94%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-3.py.yaml] FAILED [ 94%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-4.py.yaml] FAILED [ 95%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-5.py.yaml] FAILED [ 95%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-6.py.yaml] FAILED [ 95%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-7.py.yaml] FAILED [ 95%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-8.py.yaml] FAILED [ 95%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-9.py.yaml] FAILED [ 95%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-53.py.yaml] FAILED [ 95%]
+tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-86.py.yaml] FAILED [ 97%]
+tests/unit/project_index/test_serve.py::test_build_handlers_when_parse_store_unavailable FAILED [ 99%]
+
+==================================== ERRORS ====================================
+_________ ERROR collecting tests/unit/project_index/features/documents _________
+tests/unit/project_index/features/documents/conftest.py:6: in <module>
+    from project_index.features.documents.parse_build import parse_text
+E   ModuleNotFoundError: No module named 'project_index.features.documents.parse_build'
+___ ERROR collecting tests/unit/project_index/features/search/test_narrow.py ___
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/tests/unit/project_index/features/search/test_narrow.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/search/test_narrow.py:9: in <module>
+    from project_index.features.documents.parse_build import build_documents, parse_text
+E   ModuleNotFoundError: No module named 'project_index.features.documents.parse_build'
+__ ERROR collecting tests/unit/project_index/features/search/test_service.py ___
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/tests/unit/project_index/features/search/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/search/test_service.py:10: in <module>
+    from project_index.features.documents.parse_database import ParseDatabase
+E   ModuleNotFoundError: No module named 'project_index.features.documents.parse_database'
+_ ERROR collecting tests/unit/project_index/features/sources/test_config_check.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/tests/unit/project_index/features/sources/test_config_check.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_config_check.py:20: in <module>
+    from project_index.features.sources.row_check import seed_schema_results, take_schema_results
+E   ImportError: cannot import name 'seed_schema_results' from 'project_index.features.sources.row_check' (/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/src/project_index/features/sources/row_check.py)
+______ ERROR collecting tests/unit/project_index/integrations/test_git.py ______
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/tests/unit/project_index/integrations/test_git.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/integrations/test_git.py:10: in <module>
+    from project_index.integrations.git import (
+E   ImportError: cannot import name 'clean_blobs' from 'project_index.integrations.git' (/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/src/project_index/integrations/git.py)
+_______ ERROR collecting tests/unit/project_index/shared/test_hashing.py _______
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/tests/unit/project_index/shared/test_hashing.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_hashing.py:7: in <module>
+    from project_index.shared.hashing import blob_sha, content_hash, typed_hash, value_hash
+E   ImportError: cannot import name 'blob_sha' from 'project_index.shared.hashing' (/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/src/project_index/shared/hashing.py)
+_____ ERROR collecting tests/unit/project_index/shared/test_match_text.py ______
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/tests/unit/project_index/shared/test_match_text.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_match_text.py:5: in <module>
+    from project_index.shared.match_text import (
+E   ModuleNotFoundError: No module named 'project_index.shared.match_text'
+=================================== FAILURES ===================================
+__________________________ test_load_terminal_config ___________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1351/test_load_terminal_config0')
+
+    def test_load_terminal_config(tmp_path: Path) -> None:
+        """既定値を埋める（正常系）。"""
+        # 準備
+        path = tmp_path / "settings.yaml"
+        path.write_text(
+            'version: "1"\nclone: /tmp/clone\nsources:\n  - config: /tmp/a/project-index.yaml\n',
+            encoding="utf-8",
+        )
+        # 実行
+        result = load_terminal_config(path, settings=load_settings())
+        # 検証
+        assert result.port == 8786
+        assert result.bind == "127.0.0.1"
+        assert result.sources[0].config == ["/tmp/a/project-index.yaml"]
+        assert result.log_dir == result.state_dir / "logs"
+        assert result.snapshot_max_gb == 10
+        assert result.snapshot_retention_days == 7
+        assert result.snapshot_keep == 20
+        assert result.cache_max_gb == 2
+>       assert result.parse_store_max_gb == 5
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/settings/test_query.py:52: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-1351/test_load_terminal_config0/settings.yaml'), versi...x_gb=2, script_timeout_sec=30, write_deadline_sec=32, worktree_load_wait_sec=22, mdmark_ref='v0.16.0', unknown_keys=[])
+item = 'parse_store_max_gb'
+
+    def __getattr__(self, item: str) -> Any:
+        private_attributes = object.__getattribute__(self, '__private_attributes__')
+        if item in private_attributes:
+            attribute = private_attributes[item]
+            if hasattr(attribute, '__get__'):
+                return attribute.__get__(self, type(self))  # type: ignore
+    
+            try:
+                # Note: self.__pydantic_private__ cannot be None if self.__private_attributes__ has items
+                return self.__pydantic_private__[item]  # type: ignore
+            except KeyError as exc:
+                raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}') from exc
+        else:
+            # `__pydantic_extra__` can fail to be set if the model is not yet fully initialized.
+            # See `BaseModel.__repr_args__` for more details
+            try:
+                pydantic_extra = object.__getattribute__(self, '__pydantic_extra__')
+            except AttributeError:
+                pydantic_extra = None
+    
+            if pydantic_extra and item in pydantic_extra:
+                return pydantic_extra[item]
+            else:
+                if hasattr(self.__class__, item):
+                    return super().__getattribute__(item)  # Raises AttributeError if appropriate
+                else:
+                    # this is the current error
+>                   raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E                   AttributeError: 'TerminalConfig' object has no attribute 'parse_store_max_gb'
+
+.venv/lib/python3.14/site-packages/pydantic/main.py:1110: AttributeError
+_____________ test_load_terminal_config_when_parse_store_limit_set _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1351/test_load_terminal_config_when4')
+
+    def test_load_terminal_config_when_parse_store_limit_set(tmp_path: Path) -> None:
+        """解析結果の保存先の容量の上限を読み込む（正常系）。"""
+        # 準備
+        path = tmp_path / "settings.yaml"
+        path.write_text('version: "1"\nclone: /tmp/clone\nparse_store_max_gb: 0.5\n', encoding="utf-8")
+        # 実行
+        result = load_terminal_config(path, settings=load_settings())
+        # 検証
+>       assert result.parse_store_max_gb == 0.5
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/settings/test_query.py:128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-1351/test_load_terminal_config_when4/settings.yaml'), ...ut_sec=30, write_deadline_sec=32, worktree_load_wait_sec=22, mdmark_ref='v0.16.0', unknown_keys=['parse_store_max_gb'])
+item = 'parse_store_max_gb'
+
+    def __getattr__(self, item: str) -> Any:
+        private_attributes = object.__getattribute__(self, '__private_attributes__')
+        if item in private_attributes:
+            attribute = private_attributes[item]
+            if hasattr(attribute, '__get__'):
+                return attribute.__get__(self, type(self))  # type: ignore
+    
+            try:
+                # Note: self.__pydantic_private__ cannot be None if self.__private_attributes__ has items
+                return self.__pydantic_private__[item]  # type: ignore
+            except KeyError as exc:
+                raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}') from exc
+        else:
+            # `__pydantic_extra__` can fail to be set if the model is not yet fully initialized.
+            # See `BaseModel.__repr_args__` for more details
+            try:
+                pydantic_extra = object.__getattribute__(self, '__pydantic_extra__')
+            except AttributeError:
+                pydantic_extra = None
+    
+            if pydantic_extra and item in pydantic_extra:
+                return pydantic_extra[item]
+            else:
+                if hasattr(self.__class__, item):
+                    return super().__getattribute__(item)  # Raises AttributeError if appropriate
+                else:
+                    # this is the current error
+>                   raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E                   AttributeError: 'TerminalConfig' object has no attribute 'parse_store_max_gb'
+
+.venv/lib/python3.14/site-packages/pydantic/main.py:1110: AttributeError
+___________ test_load_terminal_config_when_parse_store_limit_invalid ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1351/test_load_terminal_config_when5')
+
+    def test_load_terminal_config_when_parse_store_limit_invalid(tmp_path: Path) -> None:
+        """0 以下の容量の上限を断る（異常系）。"""
+        # 準備
+        path = tmp_path / "settings.yaml"
+        path.write_text('version: "1"\nclone: /tmp/clone\nparse_store_max_gb: 0\n', encoding="utf-8")
+        # 実行・検証
+>       with pytest.raises(TerminalConfigInvalidError) as exc_info:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE TerminalConfigInvalidError
+
+tests/unit/project_index/features/settings/test_query.py:138: Failed
+____________________________ test_check_scripts_at _____________________________
+
+git_repo = <function git_repo.<locals>._create at 0x72dcb7704a90>
+run_git = <function run_git.<locals>._run at 0x72dcb78e83b0>
+write_files = <function write_files.<locals>._write at 0x72dcb78e9170>
+make_source_config = <function make_source_config.<locals>._make at 0x72dcb7704250>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72dcb7cbc440>
+
+    def test_check_scripts_at(
+        git_repo: Callable[..., Path],
+        run_git: Callable[..., str],
+        write_files: Callable[[Path, dict[str, str]], None],
+        make_source_config: Callable[..., SourceConfig],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """commit にあるスクリプトのみを有りとする（正常系）。"""
+        # 準備
+        root = git_repo({"scripts/c.py": "print('x')\n"})
+        head = run_git(root, "rev-parse", "HEAD").strip()
+        write_files(root, {"scripts/new.py": "print('y')\n"})
+        config = make_source_config(
+            converters=[
+                ScriptEntry(id="c", run=["python3", "scripts/c.py"]),
+                ScriptEntry(id="new", run=["python3", "scripts/new.py"]),
+            ]
+        )
+        exports: list[object] = []
+        real = query_module.export_paths_at
+    
+        def recording(*args: object) -> object:
+            exports.append(args)
+            return real(*args)  # pyright: ignore[reportArgumentType]
+    
+        for module in (query_module, script_check_module):
+            monkeypatch.setattr(module, "export_paths_at", recording, raising=False)
+        # 実行
+        result = check_scripts_at(config, root, root, head)
+        # 検証
+        assert [violation.path for violation in result] == ["converters[1]"]
+>       assert exports == []
+E       AssertionError: assert [(PosixPath('... ['scripts'])] == []
+E         
+E         Left contains one more item: (PosixPath('/tmp/pytest-of-shuhei2441/pytest-1351/test_check_scripts_at0/repo'), 'c9addd8ce5e491d13086ce0d615f1f3185c9590b', ['scripts'])
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     (...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/features/sources/test_script_check.py:81: AssertionError
+______________________ test_write_pending_when_registered ______________________
+
+session = WriteSession(store=namespace(load=<function session.<locals>.load at 0x72dcb8324670>, invalidate=<function test_write_...red.<locals>.<lambda> at 0x72dcb8325010>), check_results={}, file_ids={}, appends=RecordAppends(elements={}, bases={}))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72dcb74ac590>
+
+    def test_write_pending_when_registered(
+        session: WriteSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """書き込んだ後に解析結果を登録する（正常系）。"""
+        # 準備
+        session.pending = {"a.yaml": "id: a\n"}
+        session.deadline = Deadline(limit_sec=32, started=0, clock=lambda: 31.8)
+        calls: list[tuple[str, list[Path]]] = []
+        waits: list[float] = []
+    
+        def invalidate(paths: list[Path]) -> None:
+            calls.append(("invalidate", list(paths)))
+    
+        def register(_target: object, paths: list[Path], *, wait_sec: float) -> None:
+            calls.append(("register", list(paths)))
+            waits.append(wait_sec)
+    
+        monkeypatch.setattr(session.store, "invalidate", invalidate)
+        monkeypatch.setattr(session.store, "register", register)
+        # 実行
+        session.write_pending()
+        # 検証
+        path = session.target.base / "a.yaml"
+>       assert calls == [("invalidate", [path]), ("register", [path])]
+E       AssertionError: assert [('invalidate...le/a.yaml')])] == [('invalidate...le/a.yaml')])]
+E         
+E         Right contains one more item: ('register', [PosixPath('/tmp/pytest-of-shuhei2441/pytest-1351/test_write_pending_when_regist0/sample/a.yaml')])
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               (
+E                   'invalidate',...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/features/write/test_session.py:164: AssertionError
+______________________ test_module_docs[MOD-100.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-100.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind..._hash が実装に無い'] == []
+E         
+E         Left contains 2 more items, first extra item: 'project_index/shared/hashing.py: blob_sha が実装に無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/shared/hashing.py: blob_sha が実装に無い',
+E         +     'project_index/shared/hashing.py: typed_hash が実装に無い',
+E         + ]
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-27.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-27.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...file が設計書に無い'] == []
+E         
+E         Left contains 3 more items, first extra item: 'project_index/features/documents/loader.py: resolve_body_path が設計書に無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/documents/loader.py: resolve_body_path が設計書に無い',...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-29.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-29.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       assert ["project_ind...ister が実装に無い'] == []
+E         
+E         Left contains 2 more items, first extra item: "project_index/features/documents/store.py: DocumentStore.load: 引数の名前が違う（設計書 ['files', 'kinds', 'target']・実装 ['files', 'from_blobs', 'kinds', 'target']）"
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/documents/store.py: DocumentStore.load: '...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-14.py.yaml] _____________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-356-14.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...sults が実装に無い'] == []
+E         
+E         Left contains 2 more items, first extra item: 'project_index/features/sources/row_check.py: seed_schema_results が実装に無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/sources/row_check.py: seed_schema_results が実装に無い',
+E         +     'project_index/features/sources/row_check.py: take_schema_results が実装に無い',
+E         + ]
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-3.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-356-3.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       assert ['project_ind...', 'table']）"] == []
+E         
+E         Left contains 2 more items, first extra item: 'project_index/features/documents/revision_cache.py: CachedRevisionFile が実装に無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/documents/revision_cache.py: CachedRevisionFile '...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-356-4.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-356-4.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...ables が実装に無い'] == []
+E         
+E         Left contains 4 more items, first extra item: 'project_index/features/documents/file_cache.py: CachedFile が実装に無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/documents/file_cache.py: CachedFile が実装に無い',...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-422-1.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-422-1.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/shared/match_text.py: 実装のファイルが無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/shared/match_text.py: 実装のファイルが無い',
+E         + ]
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-422-2.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-422-2.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/parsed.py: 実装のファイルが無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/documents/parsed.py: 実装のファイルが無い',
+E         + ]
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-422-3.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-422-3.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/parse_database.py: 実装のファイルが無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/documents/parse_database.py: 実装のファイルが無い',
+E         + ]
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-422-4.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-422-4.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/parse_store.py: 実装のファイルが無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/documents/parse_store.py: 実装のファイルが無い',
+E         + ]
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-422-5.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-422-5.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/parse_upkeep.py: 実装のファイルが無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/documents/parse_upkeep.py: 実装のファイルが無い',
+E         + ]
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-422-6.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-422-6.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/parse_build.py: 実装のファイルが無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/documents/parse_build.py: 実装のファイルが無い',
+E         + ]
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-422-7.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-422-7.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/parse_reader.py: 実装のファイルが無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/documents/parse_reader.py: 実装のファイルが無い',
+E         + ]
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-422-8.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-422-8.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/documents/file_contents.py: 実装のファイルが無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/documents/file_contents.py: 実装のファイルが無い',
+E         + ]
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_____________________ test_module_docs[MOD-422-9.py.yaml] ______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-422-9.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/search/narrow.py: 実装のファイルが無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/search/narrow.py: 実装のファイルが無い',
+E         + ]
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-53.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-53.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...lize が設計書に無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/search/filters.py: normalize が設計書に無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/features/search/filters.py: normalize が設計書に無い',
+E         + ]
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-86.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-documents-persistent-document-index/docs/module/MOD-86.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...blobs が実装に無い'] == []
+E         
+E         Left contains one more item: 'project_index/integrations/git.py: clean_blobs が実装に無い'
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     'project_index/integrations/git.py: clean_blobs が実装に無い',
+E         + ]
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________ test_build_handlers_when_parse_store_unavailable _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1351/test_build_handlers_when_parse0')
+write_files = <function write_files.<locals>._write at 0x72dca4421010>
+sample_files = {'project-index.yaml': 'name: sample\ndocuments:\n  - id: rules\n    paths: [docs/rule/*.yaml]\n    schema: schemas/ru...d: [id, name]\n', 'docs/rule/doc-1.yaml': 'id: doc-1\nname: 文書 1\n', 'docs/rule/doc-2.yaml': 'id: doc-2\nname: 文書 2\n'}
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x72dca4421d20>
+make_entry = <function make_entry.<locals>._make at 0x72dca4421bc0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x72dca45c1e80>
+
+    def test_build_handlers_when_parse_store_unavailable(
+        tmp_path: Path,
+        write_files: Callable[[Path, dict[str, str]], None],
+        sample_files: dict[str, str],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """保存先を開けなくても部品を作る（正常系）。"""
+        # 準備
+        write_files(tmp_path / "ok", sample_files)
+        state_dir = tmp_path / "state"
+        (state_dir / "parse-store.sqlite3").mkdir(parents=True)
+        terminal = make_terminal_config(
+            state_dir=state_dir, sources=[make_entry(str(tmp_path / "ok" / "project-index.yaml"))]
+        )
+        # 実行
+        handlers = build_handlers(terminal, load_settings())
+        handlers.reload_sources(terminal)
+        # 検証
+        assert len(handlers.registry.served()) == 1
+>       assert "解析結果を保存できない" in caplog.text
+E       assert '解析結果を保存できない' in "WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-1351/test_build_handlers_when_parse0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-1351/test_build_handlers_when_parse0/clone')）\nWARNING  project_index.features.sources.registry:registry.py:325 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-1351/test_build_handlers_when_parse0/clone/project-index.yaml がありません）\nINFO     project_index.features.sources.registry:registry.py:172 配信元を再読み込みした（配信中: ['sample']・外した数: 0）\n"
+E        +  where "WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-1351/test_build_handlers_when_parse0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-1351/test_build_handlers_when_parse0/clone')）\nWARNING  project_index.features.sources.registry:registry.py:325 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-1351/test_build_handlers_when_parse0/clone/project-index.yaml がありません）\nINFO     project_index.features.sources.registry:registry.py:172 配信元を再読み込みした（配信中: ['sample']・外した数: 0）\n" = <_pytest.logging.LogCaptureFixture object at 0x72dca45c1e80>.text
+
+tests/unit/project_index/test_serve.py:441: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-1351/test_build_handlers_when_parse0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-1351/test_build_handlers_when_parse0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:325 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-1351/test_build_handlers_when_parse0/clone/project-index.yaml がありません）
+INFO     project_index.features.sources.registry:registry.py:172 配信元を再読み込みした（配信中: ['sample']・外した数: 0）
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/documents - ModuleNotFoundError: No m...
+ERROR tests/unit/project_index/features/search/test_narrow.py
+ERROR tests/unit/project_index/features/search/test_service.py
+ERROR tests/unit/project_index/features/sources/test_config_check.py
+ERROR tests/unit/project_index/integrations/test_git.py
+ERROR tests/unit/project_index/shared/test_hashing.py
+ERROR tests/unit/project_index/shared/test_match_text.py
+FAILED tests/unit/project_index/features/settings/test_query.py::test_load_terminal_config
+FAILED tests/unit/project_index/features/settings/test_query.py::test_load_terminal_config_when_parse_store_limit_set
+FAILED tests/unit/project_index/features/settings/test_query.py::test_load_terminal_config_when_parse_store_limit_invalid
+FAILED tests/unit/project_index/features/sources/test_script_check.py::test_check_scripts_at
+FAILED tests/unit/project_index/features/write/test_session.py::test_write_pending_when_registered
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-100.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-27.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-29.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-14.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-3.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-356-4.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-1.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-2.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-3.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-4.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-5.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-6.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-7.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-8.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-422-9.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-53.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-86.py.yaml]
+FAILED tests/unit/project_index/test_serve.py::test_build_handlers_when_parse_store_unavailable
+================== 23 failed, 2104 passed, 7 errors in 57.59s ==================
+
+（PASSED の行は省いた）

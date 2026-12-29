@@ -1,11 +1,12 @@
 id: MOD-9
-title: 索引のサーバー / 管理 / render.py
+title: render.py
 lead: '管理の MCP の `format: markdown` の応答の文を組み立てる処理を受け持ち、管理の render.py を修正するときに参照する。'
 tags:
   - name: tool:mcp
     main: true
   - name: action:管理
   - name: action:描画
+  - name: scope:管理
 test_files:
   - tests/unit/project_index/features/admin/test_render.py
 functions:
@@ -39,12 +40,15 @@ functions:
       | broken | not_served（documents[0].paths: 必須のキーが無い） | - | - |
       ```
     process: |-
-      1. 1 行目に `{address} project-index {version}（pid {pid}）`、2 行目に `端末の設定: {file}（{version_state}）` を置く
+      1. 1 行目に `{address} project-index {version}（pid {pid}）`（`commit` があれば `（pid {pid}・commit {commit の先頭 7 文字}）`）、2 行目に `端末の設定: {file}（{version_state}）` を置く
       2. 配信元ごとに表の行を作る（配信元の行）
          - `loading` が `True` の場合、表の代わりに `配信元: 読み込み中（読み込みが終わっていない配信元を指す文書の MCP の呼び出しは待たされます）` を置く
          - `checking` が `True` の場合、表の前に `検査: 検査中（索引の同期の件数は検査が済んだ後に出ます）` を置く
          - `exporting` が `True` の場合、表の前に `リビジョンの書き出し: 書き出し中（書き出し中のリビジョンを読む要求は待たされます）` を置く
          - 配信元が 0 件の場合、表の代わりに `配信元: なし` を置く
+      3. `running` が 1 件以上の場合、配信元の表の後に空行・`実行中の要求:`・空行と、列をツール・配信元（`sources` を `・` でつなぐ。空なら `-`）・実行スロット・状態・経過秒（小数 1 桁）にした表を配置する
+      4. `excluded_rows` を持つ配信元が 1 件以上の場合、配信元の表の後に空行・`除外した行:`・空行と、列を配信元・行・種類・理由（`errors` を `<br>` でつなぐ）にした表を配置する
+      5. `retry_reason` を持つ配信元が 1 件以上の場合、空行・`再試行中の配信元:`・空行と、列を配信元・状態・理由にした表を配置する
     unit_tests:
       - name: test_render_status
         case: 正常
@@ -70,6 +74,24 @@ functions:
         condition: '`checking` と `exporting` が `True`、`sources` に sample の 1 行'
         mock: なし
         expected: 検査中の行と書き出し中の行が表の前にあり、sample の行がある
+      - name: test_render_status_when_running
+        case: 正常
+        summary: 実行中の要求の表を配置する
+        condition: '`running` が `write_docs`（`sources` が `["a", "b"]`・`seconds` が 12.34）と `search_docs`（`sources` が空）の 2 件'
+        mock: なし
+        expected: 配信元の表の後に `実行中の要求:` と、`| write_docs | a・b | docs | running | 12.3 |` と配信元が `-` の行を持つ表がある。`running` が空なら `実行中の要求:` が無い
+      - name: test_render_status_when_commit
+        case: 正常
+        summary: 起動した commit を 1 行目に添える
+        condition: '`commit` が `5fd0f9a` で始まる 40 桁の SHA の `ServerStatus`'
+        mock: なし
+        expected: 1 行目が `（pid {pid}・commit 5fd0f9a）` で終わる
+      - name: test_render_status_when_retrying
+        case: 正常
+        summary: 再試行中の配信元の表
+        condition: '`retry_reason` を持つ `not_served` と `serving`、持たない `serving`'
+        mock: なし
+        expected: 「再試行中の配信元」の表が前の 2 行のみを持つ
     callees:
       - '#functions[_source_row]'
   - name: render_reload
@@ -151,6 +173,7 @@ functions:
       1. 1 行目に `{path}`。`registered_id` があれば `（登録済み: {id}）`、無ければ `（未登録）` を続ける
       2. `設定のバージョン: {config_version}（{version_state}）` を置く。読めなければ `-`
       3. `違反` を置く。あれば件数を書き、`- {path}: {rule}`（`doc` があれば `- {doc}: {path}: {rule}`）を並べる。続けて `警告` があれば件数と同じ書式の内訳を並べる。`alias_schema_version` が空でなければ `エイリアスのスキーマ: {alias_schema_version}` を置く
+         - `excluded_rows` があれば、違反の内訳の後に `配信では次の行だけを除外します` の行と、行ごとに `- documents[{index}]（{kind}）` を並べる
       4. `missing_paths`・`script_errors` があれば、`無いパス`・`スクリプトの失敗` の件数と内訳を並べる
       5. `sync` があれば `索引の同期` に 0 でない件数を並べ、`- {kind}: {path}` の内訳を続ける。全て 0 なら `索引の同期: ずれなし`。内訳が件数より少なければ `（先頭 {件数} 件）` を添える
     unit_tests:
@@ -178,6 +201,12 @@ functions:
         condition: '登録済み・違反なし・`duplicate_ids` が 1 件（`a: rules（docs/a.yaml）・rules（docs/b.yaml）`）'
         mock: なし
         expected: '「索引の同期: ID が重なる文書 1 件」と内訳の行を並べる'
+      - name: test_render_check_when_common_key_mismatch
+        case: 正常
+        summary: 型に合わない共通のキーの件数と内訳を並べる
+        condition: '登録済み・違反なし・`mismatched_common_keys` が 1 件（`rules: b: port（str）`）'
+        mock: なし
+        expected: '「索引の同期: 型に合わない共通のキー 1 件」と `- mismatched_common_keys: rules: b: port（str）` を並べる'
   - name: _source_row
     title: 配信元の行
     kind: 関数
@@ -201,7 +230,7 @@ functions:
     process: |-
       1. 状態を書く。`not_served` は `errors` を `、` でつないで括弧で添える
       2. 設定のバージョンは `{config_version}（{version_state}）`、無ければ `-`
-      3. 索引の同期は `SyncCounts` の全ての件数（`duplicate_files`・`duplicate_ids` を含む）の合計。`serving` で `sync` が無ければ `検査中`、それ以外で `sync` が無ければ `-`
+      3. 索引の同期は `SyncCounts` の全ての件数（`duplicate_files`・`duplicate_ids`・`mismatched_common_keys` を含む）の合計。`serving` で `sync` が無ければ `検査中`、それ以外で `sync` が無ければ `-`
     unit_tests:
       - name: test_source_row
         case: 正常

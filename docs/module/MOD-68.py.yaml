@@ -1,5 +1,5 @@
 id: MOD-68
-title: 索引のサーバー / 配信元 / merge.py
+title: merge.py
 lead: 設定の YAML のマージを受け持ち、配信元の merge.py を修正するときに参照する。
 tags:
   - name: topic:配信元
@@ -7,21 +7,23 @@ tags:
   - name: action:読み込み
   - name: action:配信
   - name: action:統合
+  - name: scope:配信元
 test_files:
   - tests/unit/project_index/features/sources/test_merge.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        配信元の読み込み ..> 設定のマージ : config の並び
-        class 配信元の読み込み {
-          <<function>>
-        }
-        class 設定のマージ {
-          <<function>>
-        }
-        click 配信元の読み込み href "id:MOD-70#functions[load_source]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["配信元の読み込み"]
+        n2["設定のマージ"]
+        n1 -.->|"config の並び"| n2
+        click n1 "id:MOD-70#functions[load_source]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: TABLE_KEYS
     title: テーブルのキー
@@ -42,12 +44,12 @@ functions:
     args:
       - name: values
         title: 設定の値
-        type: Sequence[dict[str, Any]]
+        type: Sequence[YamlObject]
         required: true
         passing: positional
         description: '`sources[].config` の順に読んだ値'
     returns:
-      type: dict[str, Any]
+      type: YamlObject
       description: 重ねた値（引数は書き換えない）
     process: |-
       1. 先頭の値の深いコピーを結果にし、続く値を順に重ねる

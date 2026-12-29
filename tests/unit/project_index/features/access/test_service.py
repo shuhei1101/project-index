@@ -2,23 +2,16 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from project_index.features.access import service as service_module
 from project_index.features.access.service import (
-    access_of,
-    available_sources,
-    current_source,
-    describe_workplace,
-    find_worktree,
-    outside_readable_sources,
     resolve_read_targets,
     resolve_write_target,
 )
-from project_index.features.access.types import SourceAccess
 from project_index.features.history.types import ResolvedRef
 from project_index.features.sources.types import DocumentTable
 from project_index.shared.errors import (
@@ -36,6 +29,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from project_index.features.sources.types import ServedSource, SourceConfig
+    from tests.unit.project_index.conftest import FakeRegistry
+
 
 WORKTREE_GLOBS = ["/r/.claude/worktrees/*"]
 
@@ -54,192 +49,9 @@ def sample(make_served_source: Callable[..., ServedSource]) -> ServedSource:
     )
 
 
-def test_find_worktree(sample: ServedSource) -> None:
-    """ワークツリーの中のフォルダ（正常系）。"""
-    # 実行
-    result = find_worktree(sample, Path("/r/.claude/worktrees/x/docs"))
-    # 検証
-    assert result == Path("/r/.claude/worktrees/x")
-
-
-def test_find_worktree_when_outside_repo(
-    make_served_source: Callable[..., ServedSource],
+def test_resolve_read_targets(
+    sample: ServedSource, make_registry: Callable[..., FakeRegistry]
 ) -> None:
-    """リポジトリの外のワークツリー（正常系）。"""
-    # 準備
-    source = make_served_source(worktree_globs=["/repo/aituber-develop"])
-    # 実行
-    result = find_worktree(source, Path("/repo/aituber-develop/src"))
-    # 検証
-    assert result == Path("/repo/aituber-develop")
-
-
-def test_find_worktree_when_clone(sample: ServedSource) -> None:
-    """クローン本体（正常系）。"""
-    # 実行
-    result = find_worktree(sample, Path("/r/docs"))
-    # 検証
-    assert result is None
-
-
-def test_access_of_when_write(sample: ServedSource) -> None:
-    """読み書き（正常系）。"""
-    # 実行
-    result = access_of(sample, Path("/r"))
-    # 検証
-    assert result == "write"
-
-
-def test_access_of_when_read(make_served_source: Callable[..., ServedSource]) -> None:
-    """読み取りだけ（正常系）。"""
-    # 準備
-    source = make_served_source(scope_read=["/a/**"], scope_write=[])
-    # 実行
-    result = access_of(source, Path("/a/b"))
-    # 検証
-    assert result == "read"
-
-
-def test_access_of_when_worktree(sample: ServedSource) -> None:
-    """ワークツリーは配信元のフォルダとみなす（正常系）。"""
-    # 実行
-    result = access_of(sample, Path("/r/.claude/worktrees/x"))
-    # 検証
-    assert result == "write"
-
-
-def test_access_of_when_none(sample: ServedSource) -> None:
-    """当たらない（正常系）。"""
-    # 実行
-    outside = access_of(sample, Path("/other"))
-    without_cwd = access_of(sample, None)
-    # 検証
-    assert outside is None
-    assert without_cwd is None
-
-
-def test_current_source(make_served_source: Callable[..., ServedSource]) -> None:
-    """一番深い配信元（正常系）。"""
-    # 準備
-    shallow = make_served_source(id="a", root=Path("/r"))
-    deep = make_served_source(id="b", root=Path("/r/tmp/ws"))
-    # 実行
-    result = current_source([shallow, deep], Path("/r/tmp/ws/x"))
-    # 検証
-    assert result == (deep, None)
-
-
-def test_current_source_when_worktree(sample: ServedSource) -> None:
-    """ワークツリーの中（正常系）。"""
-    # 実行
-    result = current_source([sample], Path("/r/.claude/worktrees/x/docs"))
-    # 検証
-    assert result == (sample, Path("/r/.claude/worktrees/x"))
-
-
-def test_current_source_when_none(sample: ServedSource) -> None:
-    """どの配信元の中でもない（正常系）。"""
-    # 実行
-    result = current_source([sample], Path("/other"))
-    # 検証
-    assert result is None
-
-
-def test_available_sources(
-    make_served_source: Callable[..., ServedSource],
-    make_source_config: Callable[..., SourceConfig],
-    make_registry: Callable[..., Any],
-) -> None:
-    """権限と作業中を付ける（正常系）。"""
-    # 準備
-    sample = make_served_source(
-        id="sample",
-        root=Path("/w/sample"),
-        scope_write=["/w/sample"],
-        config=make_source_config(description="サンプル"),
-    )
-    notes = make_served_source(
-        id="notes",
-        root=Path("/w/notes"),
-        scope_read=["/w/sample"],
-        scope_write=[],
-        config=make_source_config(description="メモ"),
-    )
-    other = make_served_source(
-        id="other", root=Path("/w/other"), scope_read=["/zzz"], scope_write=[]
-    )
-    registry = make_registry(sample, notes, other)
-    # 実行
-    result = available_sources("/w/sample", registry=registry)
-    # 検証
-    assert result == [
-        SourceAccess(source_id="sample", access="write", current=True, description="サンプル"),
-        SourceAccess(source_id="notes", access="read", current=False, description="メモ"),
-    ]
-
-
-def test_available_sources_when_no_cwd(
-    sample: ServedSource, make_registry: Callable[..., Any]
-) -> None:
-    """作業場所が無い（正常系）。"""
-    # 準備
-    registry = make_registry(sample)
-    # 実行
-    result = available_sources(None, registry=registry)
-    # 検証
-    assert result == []
-
-
-def test_outside_readable_sources(
-    make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
-) -> None:
-    """scope に当たらず outside_read が真の配信元だけを並べる（正常系）。"""
-    # 準備
-    sample = make_served_source(id="sample", root=Path("/w/sample"), scope_write=["/w/sample"])
-    notes = make_served_source(
-        id="notes", root=Path("/w/notes"), scope_read=["/w/sample"], scope_write=[]
-    )
-    other = make_served_source(
-        id="other", root=Path("/w/other"), scope_read=["/zzz"], scope_write=[], outside_read=True
-    )
-    closed = make_served_source(
-        id="closed", root=Path("/w/closed"), scope_read=["/yyy"], scope_write=[], outside_read=False
-    )
-    registry = make_registry(sample, notes, other, closed)
-    # 実行
-    result = outside_readable_sources("/w/sample", registry=registry)
-    # 検証
-    assert [item.id for item in result] == ["other"]
-
-
-def test_outside_readable_sources_when_no_cwd(
-    make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
-) -> None:
-    """作業場所が無い（正常系）。"""
-    # 準備
-    other = make_served_source(
-        id="other", root=Path("/w/other"), scope_read=["/zzz"], scope_write=[], outside_read=True
-    )
-    # 実行
-    result = outside_readable_sources(None, registry=make_registry(other))
-    # 検証
-    assert [item.id for item in result] == ["other"]
-
-
-def test_describe_workplace(sample: ServedSource, make_registry: Callable[..., Any]) -> None:
-    """ワークツリーの中（正常系）。"""
-    # 準備
-    registry = make_registry(sample)
-    # 実行
-    result = describe_workplace("/r/.claude/worktrees/x/docs", registry=registry)
-    # 検証
-    assert result.source_id == "sample"
-    assert result.worktree == Path("/r/.claude/worktrees/x")
-
-
-def test_resolve_read_targets(sample: ServedSource, make_registry: Callable[..., Any]) -> None:
     """作業中の配信元は作業ツリーを読む（正常系）。"""
     # 準備
     registry = make_registry(sample)
@@ -258,7 +70,7 @@ RESOLVED_COMMIT = "0123456789abcdef0123456789abcdef01234567"
 def test_resolve_read_targets_when_other_source(
     sample: ServedSource,
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """作業中でない Git の配信元は既定のリビジョン（正常系）。"""
@@ -274,7 +86,7 @@ def test_resolve_read_targets_when_other_source(
     registry = make_registry(sample, notes)
     calls: list[tuple[Path, str, str]] = []
 
-    def fake_resolve_ref(repo_root: Path, ref: str, *, date_base: str, **_: Any) -> ResolvedRef:
+    def fake_resolve_ref(repo_root: Path, ref: str, *, date_base: str, **_: object) -> ResolvedRef:
         calls.append((repo_root, ref, date_base))
         return ResolvedRef(
             input=ref,
@@ -294,7 +106,7 @@ def test_resolve_read_targets_when_other_source(
 def test_resolve_read_targets_when_ref_not_found(
     sample: ServedSource,
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """解けない ref（異常系）。"""
@@ -309,7 +121,7 @@ def test_resolve_read_targets_when_ref_not_found(
     )
     registry = make_registry(sample, notes)
 
-    def fake_resolve_ref(repo_root: Path, ref: str, *, date_base: str, **_: Any) -> ResolvedRef:
+    def fake_resolve_ref(repo_root: Path, ref: str, *, date_base: str, **_: object) -> ResolvedRef:
         raise RefNotFoundError(
             message=f"ref={ref} を commit に解決できません", argument="ref", value=ref
         )
@@ -322,7 +134,7 @@ def test_resolve_read_targets_when_ref_not_found(
 
 def test_resolve_read_targets_when_worktree_cwd(
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """ワークツリーの中から読む（正常系）。"""
@@ -337,7 +149,7 @@ def test_resolve_read_targets_when_worktree_cwd(
     )
     registry = make_registry(source)
 
-    def keep_source(item: ServedSource, _root: Path) -> ServedSource:
+    def keep_source(item: ServedSource, _root: Path, *, exclusion_check: object) -> ServedSource:
         # 配信元はメモリ上の設定で作るため、ワークツリーの設定の再読み込みは受け取った配信元のまま返す
         return item
 
@@ -351,7 +163,7 @@ def test_resolve_read_targets_when_worktree_cwd(
 
 def test_resolve_read_targets_when_reload_disabled(
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """再読み込みしないときは配信中の配信元のまま（正常系）。"""
@@ -367,7 +179,7 @@ def test_resolve_read_targets_when_reload_disabled(
     registry = make_registry(source)
     calls: list[Path] = []
 
-    def record_load(item: ServedSource, root: Path) -> ServedSource:
+    def record_load(item: ServedSource, root: Path, *, exclusion_check: object) -> ServedSource:
         calls.append(root)
         return item
 
@@ -385,7 +197,7 @@ def test_resolve_read_targets_when_reload_disabled(
 def test_resolve_read_targets_when_worktree_reloads_config(
     make_served_source: Callable[..., ServedSource],
     make_source_config: Callable[..., SourceConfig],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """ワークツリーの設定で作り直した配信元を持たせる（正常系）。"""
@@ -412,7 +224,9 @@ def test_resolve_read_targets_when_worktree_reloads_config(
     )
     calls: list[Path] = []
 
-    def fake_load_source_at(item: ServedSource, root: Path) -> ServedSource:
+    def fake_load_source_at(
+        item: ServedSource, root: Path, *, exclusion_check: object
+    ) -> ServedSource:
         calls.append(root)
         return reloaded
 
@@ -430,7 +244,7 @@ def test_resolve_read_targets_when_worktree_reloads_config(
 
 def test_resolve_read_targets_when_worktree_config_invalid(
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """ワークツリーの設定が検証に通らない（異常系）。"""
@@ -445,7 +259,9 @@ def test_resolve_read_targets_when_worktree_config_invalid(
     )
     registry = make_registry(source)
 
-    def fake_load_source_at(item: ServedSource, root: Path) -> ServedSource:
+    def fake_load_source_at(
+        item: ServedSource, root: Path, *, exclusion_check: object
+    ) -> ServedSource:
         raise ValidationFailedError(
             message="sample: documents[0].typo: 知らないキー",
             violations=[Violation(path="documents[0].typo", rule="知らないキー")],
@@ -462,7 +278,7 @@ def test_resolve_read_targets_when_worktree_config_invalid(
 def test_resolve_read_targets_when_all(
     sample: ServedSource,
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
 ) -> None:
     """`*` は参照できる配信元だけ（正常系）。"""
     # 準備
@@ -478,7 +294,7 @@ def test_resolve_read_targets_when_all(
 def test_resolve_read_targets_when_not_readable(
     sample: ServedSource,
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
 ) -> None:
     """権限が無い（異常系）。"""
     # 準備
@@ -491,7 +307,7 @@ def test_resolve_read_targets_when_not_readable(
 
 
 def test_resolve_read_targets_when_worktree_not_matched(
-    sample: ServedSource, make_registry: Callable[..., Any]
+    sample: ServedSource, make_registry: Callable[..., FakeRegistry]
 ) -> None:
     """ワークツリーに当たらない（異常系）。"""
     # 準備
@@ -503,7 +319,7 @@ def test_resolve_read_targets_when_worktree_not_matched(
 
 
 def test_resolve_read_targets_when_ref_on_folder(
-    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., Any]
+    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., FakeRegistry]
 ) -> None:
     """Git の管理外に ref（異常系）。"""
     # 準備
@@ -518,13 +334,15 @@ def test_resolve_read_targets_when_ref_on_folder(
 
 
 def test_resolve_write_target(
-    sample: ServedSource, make_registry: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+    sample: ServedSource,
+    make_registry: Callable[..., FakeRegistry],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """ワークツリーへ書く（正常系）。"""
     # 準備
     registry = make_registry(sample)
 
-    def keep_source(source: ServedSource, _root: Path) -> ServedSource:
+    def keep_source(source: ServedSource, _root: Path, *, exclusion_check: object) -> ServedSource:
         return source
 
     monkeypatch.setattr(service_module, "load_source_at", keep_source)
@@ -536,14 +354,16 @@ def test_resolve_write_target(
 
 
 def test_resolve_write_target_when_reload_disabled(
-    sample: ServedSource, make_registry: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+    sample: ServedSource,
+    make_registry: Callable[..., FakeRegistry],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """再読み込みしないときは配信中の配信元のまま（正常系）。"""
     # 準備
     registry = make_registry(sample)
     calls: list[Path] = []
 
-    def record_load(source: ServedSource, root: Path) -> ServedSource:
+    def record_load(source: ServedSource, root: Path, *, exclusion_check: object) -> ServedSource:
         calls.append(root)
         return source
 
@@ -562,7 +382,7 @@ def test_resolve_write_target_when_reload_disabled(
 
 
 def test_resolve_write_target_when_folder(
-    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., Any]
+    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., FakeRegistry]
 ) -> None:
     """Git の管理外はフォルダへ書く（正常系）。"""
     # 準備
@@ -576,7 +396,7 @@ def test_resolve_write_target_when_folder(
 
 
 def test_resolve_write_target_when_read_only(
-    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., Any]
+    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., FakeRegistry]
 ) -> None:
     """読み取りだけ（異常系）。"""
     # 準備
@@ -591,7 +411,7 @@ def test_resolve_write_target_when_read_only(
 
 
 def test_resolve_write_target_when_clone(
-    sample: ServedSource, make_registry: Callable[..., Any]
+    sample: ServedSource, make_registry: Callable[..., FakeRegistry]
 ) -> None:
     """クローン本体へは書かない（異常系）。"""
     # 準備
@@ -603,7 +423,7 @@ def test_resolve_write_target_when_clone(
 
 
 def test_resolve_write_target_when_clone_and_config_in_worktree(
-    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., Any]
+    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., FakeRegistry]
 ) -> None:
     """設定をワークツリーから読む配信元でも、クローン本体のパスを返す（異常系）。"""
     # 準備
@@ -627,7 +447,7 @@ def test_resolve_write_target_when_clone_and_config_in_worktree(
 def test_resolve_read_targets_when_outside_scope(
     sample: ServedSource,
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """作業範囲の外を参考に読む（正常系）。"""
@@ -650,7 +470,9 @@ def test_resolve_read_targets_when_outside_scope(
 
 
 def test_resolve_read_targets_when_outside_scope_in_scope(
-    sample: ServedSource, make_registry: Callable[..., Any], caplog: pytest.LogCaptureFixture
+    sample: ServedSource,
+    make_registry: Callable[..., FakeRegistry],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """scope に当たる配信元には付けない（正常系）。"""
     # 準備
@@ -668,7 +490,7 @@ def test_resolve_read_targets_when_outside_scope_in_scope(
 def test_resolve_read_targets_when_outside_scope_all(
     sample: ServedSource,
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
 ) -> None:
     """`*` には効かない（正常系）。"""
     # 準備
@@ -685,7 +507,7 @@ def test_resolve_read_targets_when_outside_scope_all(
 def test_resolve_read_targets_when_outside_read_disabled(
     sample: ServedSource,
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
 ) -> None:
     """外から読むのを断る配信元（異常系）。"""
     # 準備
@@ -702,7 +524,7 @@ def test_resolve_read_targets_when_outside_read_disabled(
 def test_resolve_read_targets_when_not_readable_guides_outside(
     sample: ServedSource,
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
 ) -> None:
     """外から参照できることを案内する（異常系）。"""
     # 準備
@@ -716,25 +538,10 @@ def test_resolve_read_targets_when_not_readable_guides_outside(
     assert len([step for step in exc_info.value.next_steps if "outside_scope: true" in step]) == 1
 
 
-def test_current_source_when_paths_base_set(
-    make_served_source: Callable[..., ServedSource],
-) -> None:
-    """基準のフォルダが上でも設定ファイルのフォルダで判定する（正常系）。"""
-    # 準備
-    brain = make_served_source(
-        id="brain", root=Path("/r"), config_dir=PurePosixPath("content/node-docs/brain")
-    )
-    repo = make_served_source(id="repo", root=Path("/r"))
-    # 実行
-    result = current_source([brain, repo], Path("/r"))
-    # 検証
-    assert result == (repo, None)
-
-
 def test_resolve_write_target_when_worktree_config(
     sample: ServedSource,
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """ワークツリーの設定で再読み込みした配信元を使う（正常系）。"""
@@ -743,7 +550,9 @@ def test_resolve_write_target_when_worktree_config(
     reloaded = make_served_source(id="sample", root=Path("/r/.claude/worktrees/x"))
     calls: list[tuple[ServedSource, Path]] = []
 
-    def fake_load_source_at(source: ServedSource, root: Path) -> ServedSource:
+    def fake_load_source_at(
+        source: ServedSource, root: Path, *, exclusion_check: object
+    ) -> ServedSource:
         calls.append((source, root))
         return reloaded
 
@@ -759,7 +568,7 @@ def test_resolve_write_target_when_worktree_config(
 
 def test_resolve_write_target_when_folder_not_reloaded(
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Git の管理外は再読み込みしない（正常系）。"""
@@ -767,7 +576,9 @@ def test_resolve_write_target_when_folder_not_reloaded(
     notes = make_served_source(id="notes", root=Path("/n"), is_git=False, scope_write=["/c"])
     registry = make_registry(notes)
 
-    def fail_load_source_at(source: ServedSource, root: Path) -> ServedSource:
+    def fail_load_source_at(
+        source: ServedSource, root: Path, *, exclusion_check: object
+    ) -> ServedSource:
         pytest.fail(f"load_source_at が呼ばれた: {source.id} {root}")
 
     monkeypatch.setattr(service_module, "load_source_at", fail_load_source_at)
@@ -778,14 +589,18 @@ def test_resolve_write_target_when_folder_not_reloaded(
 
 
 def test_resolve_write_target_when_worktree_config_invalid(
-    sample: ServedSource, make_registry: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+    sample: ServedSource,
+    make_registry: Callable[..., FakeRegistry],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """ワークツリーの設定が検証に通らない（異常系）。"""
     # 準備
     registry = make_registry(sample)
     error = ValidationFailedError(message="sample: project-index.yaml: required")
 
-    def fake_load_source_at(source: ServedSource, root: Path) -> ServedSource:
+    def fake_load_source_at(
+        source: ServedSource, root: Path, *, exclusion_check: object
+    ) -> ServedSource:
         raise error
 
     monkeypatch.setattr(service_module, "load_source_at", fake_load_source_at)
@@ -798,7 +613,7 @@ def test_resolve_write_target_when_worktree_config_invalid(
 
 
 def test_resolve_read_targets_when_disk_storage_worktree_cwd(
-    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., Any]
+    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., FakeRegistry]
 ) -> None:
     """disk の配信元はワークツリーに読み替えない（正常系）。"""
     # 準備
@@ -830,7 +645,7 @@ def test_resolve_read_targets_when_disk_storage_worktree_cwd(
 )
 def test_resolve_read_targets_when_disk_storage_ref(
     make_served_source: Callable[..., ServedSource],
-    make_registry: Callable[..., Any],
+    make_registry: Callable[..., FakeRegistry],
     ref: str | None,
     worktree: str | None,
 ) -> None:
@@ -848,7 +663,7 @@ def test_resolve_read_targets_when_disk_storage_ref(
 
 
 def test_resolve_write_target_when_disk_storage(
-    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., Any]
+    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., FakeRegistry]
 ) -> None:
     """disk の配信元はクローン本体へ書く（正常系）。"""
     # 準備
@@ -870,7 +685,7 @@ def test_resolve_write_target_when_disk_storage(
 
 
 def test_resolve_write_target_when_disk_storage_worktree(
-    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., Any]
+    make_served_source: Callable[..., ServedSource], make_registry: Callable[..., FakeRegistry]
 ) -> None:
     """disk の配信元に worktree を渡す（異常系）。"""
     # 準備
@@ -883,3 +698,53 @@ def test_resolve_write_target_when_disk_storage_worktree(
         resolve_write_target(
             registry=registry, source="company", worktree="/r/.claude/worktrees/x", cwd="/r"
         )
+
+
+def test_resolve_read_targets_when_builtin_outside(
+    sample: ServedSource,
+    make_served_source: Callable[..., ServedSource],
+    make_registry: Callable[..., FakeRegistry],
+) -> None:
+    """組み込みの配信元を作業範囲の外として参照する（正常系）。"""
+    # 準備
+    builtin = make_served_source(
+        id="project-index",
+        root=Path("/clone"),
+        scope_read=[],
+        scope_write=[],
+        outside_read=True,
+        builtin=True,
+    )
+    registry = make_registry(sample)
+    registry._builtin = builtin
+    # 実行
+    result = resolve_read_targets(
+        registry=registry, source="project-index", cwd="/r", outside_scope=True
+    )
+    every = resolve_read_targets(registry=registry, source="*", cwd="/r", outside_scope=True)
+    # 検証
+    assert [(target.source.id, target.outside_scope, target.access) for target in result] == [
+        ("project-index", True, "read")
+    ]
+    assert [target.source.id for target in every] == ["sample"]
+
+
+def test_resolve_write_target_when_builtin(
+    make_served_source: Callable[..., ServedSource],
+    make_registry: Callable[..., FakeRegistry],
+) -> None:
+    """組み込みの配信元には書き込めない（異常系）。"""
+    # 準備
+    builtin = make_served_source(
+        id="project-index",
+        root=Path("/clone"),
+        scope_read=[],
+        scope_write=[],
+        outside_read=True,
+        builtin=True,
+    )
+    registry = make_registry()
+    registry._builtin = builtin
+    # 実行・検証
+    with pytest.raises(SourceNotWritableError, match="project-index"):
+        resolve_write_target(registry=registry, source="project-index", cwd="/clone")

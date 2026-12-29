@@ -1,0 +1,173 @@
+id: MOD-356-9
+title: dates_cache.py
+lead: Git の配信元のファイルの日時のキャッシュを受け持ち、文書のストアの dates_cache.py を修正するときに参照する。
+classes:
+  - name: FileDatesCache
+    title: ファイルの日時のキャッシュ
+    container: project_index/features/documents/dates_cache.py
+    usecase: 共通
+    role: キャッシュ
+    summary: Git の配信元のファイルの日時を、作業ツリー・commit・配信元の `root` ごとにキャッシュする
+    kind: クラス
+    properties:
+      - name: _lock
+        title: 排他
+        type: threading.Lock
+        access: 内部 (_)
+        description: '`_dates` の読み書きを守る（git の起動はロックの外で行う）'
+      - name: _dates
+        title: 日時のキャッシュ
+        type: dict[tuple[Path, str, str], tuple[CacheUnit, dict[str, FileDates]]]
+        access: 内部 (_)
+        description: (作業ツリー, 解いた commit, 配信元の `root` の `repo_root` からの相対パス) → 大きさを数える単位（`dates`）と、配信元の直下からのパスに直した履歴の『ファイルの日時』の結果。commit が変わればキーが変わり、同じリポジトリの `root` の違う配信元を分ける
+      - name: ledger
+        title: キャッシュの台帳
+        type: CacheLedger
+        access: 公開
+        description: 初期化の引数 `ledger` で受け取る（文書のストアの [キャッシュの台帳](id:MOD-405-1#classes[CacheLedger])）
+    methods:
+      - name: dates
+        title: ファイルの日時
+        summary: Git の配信元のファイルの日時を、配信元の直下からのパスで返却する
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: target
+            title: 読む場所
+            type: Target
+            required: true
+            passing: positional
+            description: 読む場所
+          - name: revision
+            title: commit
+            type: str | None
+            required: true
+            passing: positional
+            description: 読む場所の commit。`None` なら作業ツリーの `HEAD`
+        returns:
+          type: dict[str, FileDates]
+          description: 配信元の直下からのパス → 日時。Git でない配信元と commit の無いリポジトリは空
+        process: |-
+          1. 作業ツリー（ワークツリーか `repo_root`）・commit（`revision`。`None` は作業ツリーの `HEAD` を解いた SHA）・配信元の `root` の `repo_root` からの相対パスで `_dates` を引き、あれば `ledger.use` で `dates` の単位を最後に使用したものにして返却する
+          2. 無ければ、作業ツリーと commit で履歴の『ファイルの日時』を呼び、配信元の直下からのパスに直してキャッシュして返却する。キャッシュする際は、`_lock` の中で `ledger.set_extra` に、ファイルの数と、ファイルの数 × `DATE_ENTRY_BYTES` × `RSS_FACTOR` を指定し、`ledger.use` で最後に使用したものにする
+      - name: clear
+        title: 全ての破棄
+        summary: 日時のキャッシュを全て捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        returns:
+          type: None
+          description: なし
+        process: 1. `_dates` を空にし、それぞれの単位の `ledger.set_extra` を 0 にする
+      - name: path_dates
+        title: 絞ったパスのファイルの日時
+        summary: 指定したパスのファイルの日時のみを、配信元の直下からのパスで返却する（commit から辿れる全履歴のファイルの日時を計算しない）
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: target
+            title: 読む場所
+            type: Target
+            required: true
+            passing: positional
+            description: 読む場所
+          - name: revision
+            title: commit
+            type: str
+            required: true
+            passing: positional
+            description: 読む場所の commit
+          - name: paths
+            title: パス
+            type: Sequence[str]
+            required: true
+            passing: positional
+            description: 配信元の直下からのファイルのパス
+        returns:
+          type: dict[str, FileDates]
+          description: 配信元の直下からのパス → 日時。`paths` のファイルのみを持つ。Git でない配信元と `paths` が空の場合は空
+        process: |-
+          1. `dates` と同じキーで `_dates` を引き、あれば `ledger.use` で単位を最後に使用したものにし、`paths` のファイルのみを取り出して返却する
+          2. 無ければ、履歴の『ファイルの日時』を `pathspec` に `paths` を `repo_root` からのパスにした並びを指定して呼び、配信元の直下からのパスにして返却する。結果は `_dates` に入れない（`_dates` は commit の全てのファイルの日時を持つ）
+      - name: drop_unit
+        title: 単位の破棄
+        summary: 1 つの commit のファイルの日時を捨てる
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        args:
+          - name: unit
+            title: 単位
+            type: CacheUnit
+            required: true
+            passing: positional
+            description: 破棄する単位
+        returns:
+          type: int
+          description: 合計から減ったバイト数
+        process: |-
+          1. `_lock` の中で、`unit.root` と `unit.key`（commit と相対パス）のキーを `_dates` から除き、`ledger.set_extra` を 0 にする
+
+          台帳が返却したバイト数の和を返却する
+notes:
+  配置: 文書のストアのキャッシュのうち、履歴の日時だけを持つため
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `FileDatesCache`（Git の配信元のファイルの日時のキャッシュ） | 日時・dates・FileDates・lru_cache・キャッシュ | store.py の `_dates` と処理。[ファイルの日時](id:MOD-31#functions[file_dates])は git を起動して日時を求める関数で、結果を持たない。同じファイルの `_commit_date` の `functools.lru_cache` は commit 1 つの日時の記憶で、作業ツリー・配信元の `root` ごとのファイルの日時を持たない | 既存を移動する（store.py の状態と処理を、履歴の日時だけを持つクラスへ分ける） |
+    | `date_stamps`・`DateStamps`（日時の照合の値） | 日時・照合・stamps・FileDates | revision_cache.py の `_date_stamps`・`_DateStamps`（リビジョンのファイルの結果の照合） | 既存を移動する（作業ツリーとリビジョンの両方の照合が使用するため、公開にして移す） |
+    | `path_dates`（絞ったパスのファイルの日時） | pathspec・日時・file_dates | `dates`（commit の全てのファイルの日時を計算して保持する）・[ファイルの日時](id:MOD-31#functions[file_dates]) の `pathspec` | 既存を広げる（`file_dates` の `pathspec` をパスの並びにし、保持した全ての日時があれば使用するメソッドを追加する） |
+    | `drop_unit`（commit の日時の破棄） | 破棄・drop・clear | `clear`（全て捨てる） | 新規作成する（1 つの commit のみを捨てる処理が無い） |
+  単体テスト: このファイルのクラスは [文書のストア](id:MOD-29#classes[DocumentStore]) の内部の状態で、単体テストは文書のストアの単体テスト（`tests/unit/project_index/features/documents/test_store.py`）で確認する
+visibility: internal
+tags:
+  - name: topic:キャッシュ
+    main: true
+  - name: topic:文書
+  - name: topic:データストア
+  - name: topic:履歴
+  - name: tool:git
+  - name: scope:文書のストア
+function_types:
+  - name: DateStamps
+    title: 日時の照合の値の型
+    container: project_index/features/documents/dates_cache.py
+    usecase: 共通
+    role: 型の別名
+    summary: '`tuple[tuple[str, FileDates | None], ...]` の別名で、(配信元の直下からのパス, 日時) のパスの順の並び'
+functions:
+  - name: date_stamps
+    title: 日時の照合の値
+    kind: 関数
+    container: project_index/features/documents/dates_cache.py
+    usecase: 共通
+    role: 変換
+    summary: ファイルと、文書が指す本文のファイルの (パス, 日時) を、パスの順に返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: path
+        title: ファイル
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の直下からのパス
+      - name: documents
+        title: 文書
+        type: Sequence[Document]
+        required: true
+        passing: positional
+        description: ファイルから読み込んだ文書
+      - name: dates
+        title: ファイルの日時
+        type: dict[str, FileDates]
+        required: true
+        passing: positional
+        description: 配信元の直下からのパス → 日時
+    returns:
+      type: DateStamps
+      description: ファイルの結果の照合に使用する値。日時の無いパスは `None`
+    process: 1. `path` と、`documents` の `body_path`（`None` を除く）の重複しないパスを並べ、それぞれの `dates` の値と組にして返却する

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -50,6 +50,10 @@ class ChangesRequest(BaseModel):
             "作業範囲の外（参考）として参照する（source が ID 1 つのときだけ有効）"
         ),
     )
+    include_excluded: bool = Field(
+        default=False,
+        description="true のとき、配信元の設定の search_exclude に該当する文書の変更も返却する",
+    )
     session_id: str | None = None
     agent_id: str | None = None
     contains: ContainsQuery | None = Field(
@@ -93,13 +97,17 @@ class ChangeItem:
     source: str | None
     change: Literal["added", "modified", "deleted", "unchanged"]
     keys: list[str]
-    values: dict[str, tuple[Any, Any]] = field(default_factory=dict[str, tuple[Any, Any]])
+    values: dict[str, tuple[object, object]] = field(
+        default_factory=dict[str, tuple[object, object]]
+    )
     diff: str | None = None
     # 変わった文書の今の場所と返した範囲。`to` を渡した呼び出しと `deleted` では `None`
     path: str | None = None
     scope: Literal["section", "summary"] | None = None
     # 語の出現数が変わった区間の古い順。`contains` を渡したときだけ持つ
     contains_changes: list[ContainsChange] | None = None
+    # `include_excluded` の呼び出しで、存在する区間の端の全てで `search_exclude` に該当する文書だけ `True`
+    excluded: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -114,3 +122,5 @@ class ChangesResult:
     truncated: bool = False
     notes: list[str] = field(default_factory=list[str])
     outside_scope: bool = False
+    # `search_exclude` に該当して除いた件数（1 件以上除いたときだけ）
+    excluded_count: int | None = None

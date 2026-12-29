@@ -1,0 +1,61 @@
+$ bash run.sh  # gh と sleep をスタブに差し替え、TP-1 の TL-1・TL-2 の run_runner を場面ごとに実行する。Git のフォルダの外で実行したため、git branch のエラーが stderr に出る
+run(){ name=$1; lim=$2; exp=$3; shift 3
+ for l in unit integration; do
+ export S=$(mktemp -d); sed -E "s/\+ (600|2040)\)/+ $lim)/" $l.sh > $S/c.sh
+ out=$(env CONC=success "$@" "PATH=/tmp/pr436/stub:$PATH" bash $S/c.sh 2>$S/err); rc=$?
+ [ $rc = $exp ] && r=OK || r=NG
+ echo "[$r] $name / $l: 終了コード $rc（期待 $exp） watch=$(grep -c 'run watch' $S/calls) sleep30=$(grep -c 'sleep 30' $S/calls) download=$(grep -c download $S/calls) stdout=[$out] stderr=[$(grep -v 404 $S/err | tr '\n' ' ')]"; done; }
+run 途中停止なし・success 600 0
+run 監視が2回停止 600 0 WATCH=2
+run 監視が2回停止・状態の取得が3回失敗 600 0 WATCH=2 VIEWFAIL=3
+run 結論failure 600 1 CONC=failure
+run 監視が1回停止・結論failure 600 1 WATCH=1 CONC=failure
+run 成果物の取得が2回失敗 600 0 DL=2
+run 成果物なし・failure 600 1 DL=9 CONC=failure FAILED=failedlog
+run 成果物なし・cancelled 600 1 DL=9 CONC=cancelled FAILED=failedlog
+run 成果物なし・success 600 1 DL=9
+run 上限の超過 3 1 NEVER=1
+run 監視が戻らない 3 1 WATCH=hang
+--- スタブの gh
+#!/bin/bash
+# 環境変数: WATCH=停止させる回数|hang, VIEWFAIL=view の失敗回数, NEVER=1, CONC, DL=取得の失敗回数, FAILED=--log-failed の出力
+echo "gh $*" >> $S/calls
+cnt(){ c=$(cat $S/$1 2>/dev/null || echo 0); echo $((c+1)) > $S/$1; echo $((c+1)); }
+case "$1 $2" in
+ "workflow run") echo "https://github.com/o/r/actions/runs/999";;
+ "api "*) exit 0;;
+ "run watch") [ "$WATCH" = hang ] && exec /bin/sleep 100; i=$(cnt w); [ $i -le ${WATCH:-0} ] && { echo "HTTP 404" >&2; exit 1; }; [ $CONC = success ];;
+ "run view") case "$*" in
+   *--log-failed*) printf '%s' "$FAILED";;
+   *) i=$(cnt v); [ $i -le ${VIEWFAIL:-0} ] && exit 1; w=$(cat $S/w 2>/dev/null || echo 0)
+      if [ -n "$NEVER" ] || [ "$WATCH" = hang ] || [ $w -le ${WATCH:-0} ]; then echo "in_progress "; else echo "completed $CONC"; fi;; esac;;
+ "run download") i=$(cnt d); d="${@: -1}"; mkdir -p $d; [ $i -le ${DL:-0} ] && { echo partial > $d/test.log; exit 1; }; echo "FULL LOG" > $d/test.log;;
+esac
+--- スタブの sleep
+#!/bin/bash
+echo "sleep $1" >> $S/calls
+[ -n "$NEVER" ] && exec /bin/sleep 1
+exit 0
+--- 出力
+[OK] 途中停止なし・success / unit: 終了コード 0（期待 0） watch=1 sleep30=0 download=1 stdout=[FULL LOG] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 途中停止なし・success / integration: 終了コード 0（期待 0） watch=1 sleep30=0 download=1 stdout=[FULL LOG] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 監視が2回停止 / unit: 終了コード 0（期待 0） watch=3 sleep30=2 download=1 stdout=[FULL LOG] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 監視が2回停止 / integration: 終了コード 0（期待 0） watch=3 sleep30=2 download=1 stdout=[FULL LOG] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 監視が2回停止・状態の取得が3回失敗 / unit: 終了コード 0（期待 0） watch=4 sleep30=3 download=1 stdout=[FULL LOG] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 監視が2回停止・状態の取得が3回失敗 / integration: 終了コード 0（期待 0） watch=4 sleep30=3 download=1 stdout=[FULL LOG] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 結論failure / unit: 終了コード 1（期待 1） watch=1 sleep30=0 download=1 stdout=[FULL LOG] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 結論failure / integration: 終了コード 1（期待 1） watch=1 sleep30=0 download=1 stdout=[FULL LOG] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 監視が1回停止・結論failure / unit: 終了コード 1（期待 1） watch=2 sleep30=1 download=1 stdout=[FULL LOG] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 監視が1回停止・結論failure / integration: 終了コード 1（期待 1） watch=2 sleep30=1 download=1 stdout=[FULL LOG] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 成果物の取得が2回失敗 / unit: 終了コード 0（期待 0） watch=1 sleep30=2 download=3 stdout=[FULL LOG] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 成果物の取得が2回失敗 / integration: 終了コード 0（期待 0） watch=1 sleep30=2 download=3 stdout=[FULL LOG] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 成果物なし・failure / unit: 終了コード 1（期待 1） watch=1 sleep30=2 download=3 stdout=[failedlog] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 成果物なし・failure / integration: 終了コード 1（期待 1） watch=1 sleep30=2 download=3 stdout=[failedlog] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 成果物なし・cancelled / unit: 終了コード 1（期待 1） watch=1 sleep30=2 download=3 stdout=[failedlog] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 成果物なし・cancelled / integration: 終了コード 1（期待 1） watch=1 sleep30=2 download=3 stdout=[failedlog] stderr=[fatal: not a git repository (or any of the parent directories): .git ]
+[OK] 成果物なし・success / unit: 終了コード 1（期待 1） watch=1 sleep30=2 download=3 stdout=[] stderr=[fatal: not a git repository (or any of the parent directories): .git 実行 999 のログを取得できません ]
+[OK] 成果物なし・success / integration: 終了コード 1（期待 1） watch=1 sleep30=2 download=3 stdout=[] stderr=[fatal: not a git repository (or any of the parent directories): .git 実行 999 のログを取得できません ]
+[OK] 上限の超過 / unit: 終了コード 1（期待 1） watch=6 sleep30=5 download=0 stdout=[] stderr=[fatal: not a git repository (or any of the parent directories): .git 実行 999 が 600 秒で終わりません ]
+[OK] 上限の超過 / integration: 終了コード 1（期待 1） watch=4 sleep30=3 download=0 stdout=[] stderr=[fatal: not a git repository (or any of the parent directories): .git 実行 999 が 2040 秒で終わりません ]
+[OK] 監視が戻らない / unit: 終了コード 1（期待 1） watch=1 sleep30=0 download=0 stdout=[] stderr=[fatal: not a git repository (or any of the parent directories): .git 実行 999 が 600 秒で終わりません ]
+[OK] 監視が戻らない / integration: 終了コード 1（期待 1） watch=1 sleep30=0 download=0 stdout=[] stderr=[fatal: not a git repository (or any of the parent directories): .git 実行 999 が 2040 秒で終わりません ]

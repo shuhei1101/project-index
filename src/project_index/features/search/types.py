@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -17,6 +17,8 @@ MAX_CHARS_LIMIT = 40000
 FIELD_CHARS_DEFAULT = 2000
 FIELD_CHARS_FULL = 10000
 SUMMARY_FIELDS = ("kind", "name", "description", "@chars", "version")
+# 既定で参照先の ID と件数に縮める共通のメタデータのキー
+RELATED_FIELD = "related"
 
 
 class Condition(BaseModel):
@@ -123,7 +125,12 @@ class SearchRequest(BaseModel):
         description="alias_type を持つ行の文書のうち、name か aliases がこの単語に一致する文書だけに絞る",
     )
     view: Literal["ids", "summary", "full", "count"] = "summary"
-    fields: list[str] = Field(default_factory=list[str])
+    fields: list[str] = Field(
+        default_factory=list[str],
+        description=(
+            "返す項目に加える項目。related を指定すると、関連の要素ごとの to・type・when・item を返却する"
+        ),
+    )
     exclude_fields: list[str] = Field(default_factory=list[str])
     order_by: list[OrderKey] | None = None
     group_by: str | None = None
@@ -134,6 +141,14 @@ class SearchRequest(BaseModel):
     max_chars_per_field: int | None = None
     snippets: Snippets | None = None
     repeat_seen: bool = False
+    seed: int | None = Field(
+        default=None,
+        description="order_by: [{field: @random}] の種（0〜4294967295）。省くとサーバーが決める",
+    )
+    exclude_seen: bool = Field(
+        default=False,
+        description="true のとき、この会話で本文を返却済みの文書を一覧・件数・集計から除く",
+    )
     format: Literal["markdown", "json"] = "markdown"
     cwd: str | None = Field(default=None, description=CWD_DESCRIPTION)
     outside_scope: bool = Field(
@@ -142,6 +157,10 @@ class SearchRequest(BaseModel):
             "true のとき、scope に該当しない配信元を outside_read が真なら"
             "作業範囲の外（参考）として参照する（source が ID 1 つのときだけ有効）"
         ),
+    )
+    include_excluded: bool = Field(
+        default=False,
+        description="true のとき、配信元の設定の search_exclude に該当する文書も返却する",
     )
     session_id: str | None = None
     agent_id: str | None = None
@@ -205,7 +224,7 @@ class SearchItem:
 
     id: str
     source: str | None
-    values: dict[str, Any]
+    values: dict[str, object]
     snippets: list[Snippet] = field(default_factory=list[Snippet])
     # 文書の場所と返した範囲。`ref` を渡した呼び出し・返却済み・本文を扱わない view では `None`
     path: str | None = None
@@ -214,6 +233,10 @@ class SearchItem:
     ranges: list[BodyRange] | None = None
     # 本文の全体の行数（`ranges` と同じ条件で持つ）
     total_lines: int | None = None
+    # `include_excluded` の呼び出しで、`search_exclude` に該当する文書だけ `True`
+    excluded: bool | None = None
+    # `related` を参照先の ID の配列に縮めた場合のみ、`related` の要素の数
+    related_count: int | None = None
 
 
 @dataclass(frozen=True)
@@ -240,6 +263,12 @@ class SearchResult:
     # Markdown の先頭に出す配信元の ID。JSON には出さない
     source_label: str = field(default="", metadata={"internal": True})
     outside_scope: bool = False
+    # `search_exclude` に該当して除いた件数（1 件以上除いたときだけ）
+    excluded_count: int | None = None
+    # 無作為の並びに使用した種（`order_by` が `@random` のときだけ）
+    seed: int | None = None
+    # この会話で本文を返却済みとして除いた件数（`exclude_seen` で 1 件以上除いたときだけ）
+    seen_excluded_count: int | None = None
 
 
 class MatchWordsRequest(BaseModel):
@@ -251,6 +280,10 @@ class MatchWordsRequest(BaseModel):
     worktree: str | None = None
     format: Literal["markdown", "json"] = "markdown"
     cwd: str | None = Field(default=None, description=CWD_DESCRIPTION)
+    include_excluded: bool = Field(
+        default=False,
+        description="true のとき、配信元の設定の search_exclude に該当する文書の語も返却する",
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -258,3 +291,5 @@ class MatchWordsResult:
     """照合する語の並び。"""
 
     words: list[MatchWord] = field(default_factory=list[MatchWord])
+    # `search_exclude` に該当して除いた文書の件数（1 件以上除いたときだけ）
+    excluded_count: int | None = None

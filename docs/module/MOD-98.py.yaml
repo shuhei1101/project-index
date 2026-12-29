@@ -1,28 +1,36 @@
 id: MOD-98
-title: 索引のサーバー / 共通 / errors.py
+title: errors.py
 lead: '`ProjectIndexError` と、MCP・読み取り API が返すエラーの階層を受け持ち、共通の errors.py を修正するときに参照する。'
 tags:
   - name: topic:ユーティリティ
     main: true
   - name: topic:例外
+  - name: scope:共通
 test_files:
   - tests/unit/project_index/shared/test_errors.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        索引のサーバーのエラー <|-- 読めない配信元
-        索引のサーバーのエラー <|-- 書き込めない配信元
-        索引のサーバーのエラー <|-- 配信していない配信元
-        索引のサーバーのエラー <|-- 引数の誤り
-        索引のサーバーのエラー <|-- 検査の不合格
-        索引のサーバーのエラー <|-- バージョンの不一致
-        class 索引のサーバーのエラー {
-          +エラーの名前: str
-          +本文: str
-          +次の手: list
-        }
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["索引のサーバーのエラー<br>エラーの名前: str<br>本文: str<br>次の手: list"]
+        n2["読めない配信元"]
+        n3["書き込めない配信元"]
+        n4["配信していない配信元"]
+        n5["引数の誤り"]
+        n6["検査の不合格"]
+        n7["バージョンの不一致"]
+        n2 -->|"継承"| n1
+        n3 -->|"継承"| n1
+        n4 -->|"継承"| n1
+        n5 -->|"継承"| n1
+        n6 -->|"継承"| n1
+        n7 -->|"継承"| n1
+      ```
+
+      <!-- /map -->
 data_models:
   - name: Violation
     title: 違反
@@ -73,7 +81,7 @@ classes:
     inherits: Exception
     description: |-
       文書の MCP はこの例外を `isError: true` の本文に、読み取り API は RFC 9457 の problem+json に変換する（文書の MCP の『ツールのエラーの変換』・起動の『例外の変換の登録』）。
-      下の表の子クラスはどれもこの基底を継承し、プロパティを足さない限り `name` と `message` だけを持つ。
+      下の表の子クラスと、直コミットのエラー（[commit_errors.py](id:MOD-356-34)）はどれもこの基底を継承し、プロパティを足さない限り `name` と `message` だけを持つ。
 
       | 子クラス | 論理名 | 追加のプロパティ | HTTP |
       | --- | --- | --- | --- |
@@ -87,11 +95,15 @@ classes:
       | `NavInvalidError` | 画面の構成の違反 | `violations: list[Violation]` | 400 |
       | `RefNotFoundError` | 無いリビジョン | `argument: str`・`value: str` | 404 |
       | `UnknownKindError` | 知らない種類 | `kinds: list[str]` | 400 |
+      | `KindNotServedError` | 除外した行の種類 | `kind: str`・`violations: list[Violation]`（除外した行の違反したキーのパスと理由） | 400 |
       | `DocumentNotFoundError` | 無い文書 | `missing: list[str]`・`candidates: dict[str, list[str]]` | 404 |
+      | `SourceFileNotFoundError` | 無いファイル（ファイルの中身の取得） | `path: str` | 404 |
+      | `FileTooLargeError` | 大きさの上限を超えるファイル | `path: str`・`limit_bytes: int`・`size_bytes: int` | 422 |
       | `ValidationFailedError` | 検査の不合格 | `violations: list[Violation]` | 422 |
-      | `VersionMismatchError` | バージョンの不一致 | `doc_id: str`・`current: str`・`diff: str` | 409 |
+      | `VersionMismatchError` | バージョンの不一致 | `doc_id: str`・`current: str`・`diff: str`・`violations: list[Violation]`（配信元の設定のバージョンの不一致だけがパス `sourceConfig` の違反を持つ） | 409 |
       | `DocumentReferencedError` | 参照されている | `doc_id: str`・`referrers: list[str]` | 409 |
       | `DeleteNotAllowedError` | 削除を許していない種類 | `kind: str` | 403 |
+      | `ReadOnlyKindError` | SQLite の表の行の種類への操作 | `kind: str`・`positions: list[str]` | 403 |
       | `LastReadNotFoundError` | 前回読んだ記録が無い | - | 400 |
       | `CrossOriginError` | 別のオリジンからの要求 | - | 403 |
       | `ConfigNotFoundError` | 配信元の設定が無い | `path: str` | 404 |
@@ -101,13 +113,14 @@ classes:
       | `DecisionNotFoundError` | 検討事項の文書が 1 つに決まらない | `reason: Literal['not_found', 'ambiguous']`・`folders: list[str]` | 404 |
       | `RestartInProgressError` | 再起動か更新の途中 | - | 409 |
       | `UpdateFailedError` | 更新のコマンドの失敗 | `command: list[str]`・`stderr: str` | 500 |
-      | `WriteDeadlineExceededError` | 書き込みの期限の超過 | `deadline_sec: float`・`elapsed_sec: float` | 504 |
-      | `WorktreeLoadingError` | ワークツリーの読み込み中 | `worktree: str` | 503 |
-      | `RevisionExportTimeoutError` | リビジョンの書き出しの待ち時間の超過 | `operation: str`・`commit: str`・`limit_sec: float` | 504 |
+      | `WriteDeadlineExceededError` | 書き込みの期限の超過 | `deadline_sec: float`・`elapsed_sec: float`・`limit_key: str` | 504 |
+      | `WorktreeLoadingError` | ワークツリーの読み込み中 | `worktree: str`・`limit_sec: float`・`limit_key: str` | 503 |
+      | `SourceLoadingError` | 配信元の読み込み中 | `sources: list[str]`・`limit_sec: float`・`limit_key: str` | 503 |
+      | `RevisionExportTimeoutError` | リビジョンの書き出しの待ち時間の超過 | `operation: str`・`commit: str`・`limit_sec: float`・`limit_key: str` | 504 |
 
       `SourceAccess` は権限と作業場所の『使える配信元』。
-      `WriteDeadlineExceededError` の `next_steps` は「検査のスクリプトの所要時間を確認してから再実行してください」、`WorktreeLoadingError` の `message` は `{worktree} を読み込み中です`、`next_steps` は「時間を空けて同じ呼び出しを再実行してください」。
-      `RevisionExportTimeoutError` の `operation` は `revision_export`、`message` は `リビジョンの書き出し（{commit}）が {limit_sec} 秒を超えたため止めました`、`next_steps` は「時間を空けて同じ呼び出しを再実行してください」。
+      `WriteDeadlineExceededError` の `next_steps` は「検査のスクリプトの所要時間を確認してから再実行してください」、`WorktreeLoadingError` の `message` は `{worktree} を読み込み中です（上限 {limit_sec} 秒・設定のキー {limit_key}）`、`SourceLoadingError` の `message` は `配信元 {sources} を読み込み中です（上限 {limit_sec} 秒・設定のキー {limit_key}）`、どちらも `next_steps` は「時間を空けて同じ呼び出しを再実行してください」。
+      `RevisionExportTimeoutError` の `operation` は `revision_export`、`message` は `リビジョンの書き出し（{commit}）が上限（{limit_sec} 秒・設定のキー {limit_key}）を超えたため止めました`、`next_steps` は「時間を空けて同じ呼び出しを再実行してください」。
     properties:
       - name: name
         title: エラーの名前
@@ -137,7 +150,7 @@ classes:
         summary: 子クラスが持つ追加のプロパティを辞書で返す
         scope: public
         returns:
-          type: dict[str, Any]
+          type: dict[str, object]
           description: 追加のプロパティ名 → 値。`Violation` と `SourceAccess` は辞書にする
         process: |-
           1. `dataclasses.fields` で子クラスの追加のプロパティを並べ、名前 → 値の辞書にして返す

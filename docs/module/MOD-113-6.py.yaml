@@ -1,5 +1,5 @@
 id: MOD-113-6
-title: 索引のサーバー / メタデータの偏り / service.py
+title: service.py
 lead: 管理用の YAML と行の案の読み込み・`description` の類似度・偏りの洗い出しと JSON への変換を受け持ち、メタデータの偏りの service.py を修正するときに参照する。
 constants:
   - name: SIMILARITY_THRESHOLD
@@ -253,6 +253,7 @@ tags:
   - name: topic:メタデータ
     main: true
   - name: topic:タグ
+  - name: scope:メタデータの偏り
 test_files:
   - tests/unit/project_index/features/skew/test_service.py
 visibility: internal

@@ -1,40 +1,36 @@
 id: MOD-50
-title: 索引のサーバー / 検索 / body_parts.py
+title: body_parts.py
 lead: 本文の切り出しを受け持ち、検索の body_parts.py を修正するときに参照する。
 tags:
   - name: topic:クエリ
     main: true
   - name: action:検索
   - name: action:絞り込み
+  - name: scope:検索
 test_files:
   - tests/unit/project_index/features/search/test_body_parts.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の検索 ..> 本文の範囲の選択 : sections・lines
-        文書の検索 ..> 範囲の本文
-        本文の範囲の選択 ..> 見出しの行
-        本文の範囲の選択 ..> 行の分割
-        class 文書の検索 {
-          <<function>>
-        }
-        class 行の分割 {
-          <<function>>
-        }
-        class 見出しの行 {
-          <<function>>
-        }
-        class 本文の範囲の選択 {
-          <<function>>
-        }
-        class 範囲の本文 {
-          <<function>>
-        }
-        click 文書の検索 href "id:MOD-55#functions[search_docs]"
-        click 行の分割 href "id:MOD-56#functions[split_lines]"
-        click 見出しの行 href "id:MOD-52#functions[heading_lines]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の検索"]
+        n2["本文の範囲の選択"]
+        n3["範囲の本文"]
+        n4["見出しの行"]
+        n5["行の分割"]
+        n1 -.->|"sections・lines"| n2
+        n1 -.-> n3
+        n2 -.-> n4
+        n2 -.-> n5
+        click n1 "id:MOD-55#functions[search_docs]"
+        click n4 "id:MOD-52#functions[heading_lines]"
+        click n5 "id:MOD-56#functions[split_lines]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: select_ranges
     title: 本文の範囲の選択
@@ -90,7 +86,6 @@ functions:
         condition: '`sections=["無い見出し"]`'
         mock: なし
         expected: '`[]`'
-    status: planned
   - name: join_ranges
     title: 範囲の本文
     kind: 関数
@@ -124,5 +119,4 @@ functions:
         condition: '`["a", "b", "c", "d"]` に `[BodyRange(1, 1), BodyRange(3, 4)]`'
         mock: なし
         expected: '`"a\nc\nd"`'
-    status: planned
 visibility: internal

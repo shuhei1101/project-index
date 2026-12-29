@@ -1,0 +1,103 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T03:27:10.407191+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T03:27:10.407191+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T03:27:10.407191+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: '取得元を変えた npm install -g の成功は Issue #404 の判断で、同じ URL の中身が変わったときの入れ直しは受付の調査で実測済みで、未検証の技術機構に依存しないため対象外'
+    updated_by: planner
+    updated_at: '2026-12-22T03:27:10.407191+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: SC-1 の利用者の流れを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T03:27:10.407191+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 既存の dev-docs の画面のタブとサイドバーの項目を設定で変えるのみのため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T03:27:10.407191+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面も画面遷移も増減しないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T03:27:10.407191+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-7 に ID のキーを持たない records の要素の追加、SC-3 に入れ直しの成否の判定、SC-2 に CLI の入れ方のコマンドの変更を記載する
+    updated_by: planner
+    updated_at: '2026-12-22T03:34:19.328407+00:00'
+  - process: モック作成
+    status: skipped
+    reason: タブの構成は規約と利用者の確認で決まり、仕上がりは dev-docs の画面のスクリーンショットで確認するため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T03:27:10.407191+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T03:27:10.407191+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-6・IF-38・IF-11 を修正する
+    updated_by: planner
+    updated_at: '2026-12-22T04:01:27.215801+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP サーバーとエージェントの構成を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T03:27:10.407191+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: done
+    note: skill-global-setup の mdmark の CLI の入れ方のコマンドを修正する
+    updated_by: planner
+    updated_at: '2026-12-22T04:12:25.982879+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: 精度評価の対象になる LLM のノードを変えないため対象外（精度評価をするか）
+    updated_by: planner
+    updated_at: '2026-12-22T03:27:10.407191+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T03:27:10.407191+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: project-index は画面を持たず、dev-docs の画面の設計も変えないため対象外（画面設計要否）
+    updated_by: planner
+    updated_at: '2026-12-22T03:27:10.407191+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-248・MOD-243・MOD-83・MOD-35・MOD-36 と、単体テストを持つ MOD-84、分類の構成図を持つ MOD-114 を修正する
+    updated_by: planner
+    updated_at: '2026-12-22T04:20:16.301747+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: project-index.yaml の nav.tabs、LIB-7、ガイド『文書のMCP』『project-indexを入れる』、docs/pr/files.yml
+    updated_by: planner
+    updated_at: '2026-12-22T04:43:18.062206+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:37:05.152087+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:44:45.496245+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:04:38.823748+00:00'

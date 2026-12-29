@@ -1,14 +1,22 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+import dataclasses
+from typing import TYPE_CHECKING
+
+from tests.integration.server.conftest import note_direct_commit_files
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
+
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
 
 BROKEN_CONFIG = "name: broken\ndocuments:\n  - id: sample\n    schema: schemas/sample.schema.yaml\n"
 
 
-def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]) -> None:
+def test_normal(
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
     """配信元の一覧を配信中で返す（正常系）。"""
     # 準備
     source = make_source("sample")
@@ -32,8 +40,8 @@ def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]
 
 
 def test_normal_when_source_not_served(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -62,7 +70,7 @@ def test_normal_when_source_not_served(
 
 
 def test_normal_when_pending_reload(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """手で直して再読み込みしていない行を pending_reload で返す（正常系）。"""
     # 準備
@@ -84,7 +92,7 @@ def test_normal_when_pending_reload(
 
 
 def test_normal_when_outside_read_false(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """端末の設定の outside_read を行の outsideRead で返す（正常系）。"""
     # 準備
@@ -102,7 +110,7 @@ def test_normal_when_outside_read_false(
 
 
 def test_normal_when_unknown_top_level_key(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """端末の設定の最上位の知らないキーを、配信元の一覧と一緒に警告で返す（正常系）。"""
     # 準備
@@ -122,7 +130,7 @@ def test_normal_when_unknown_top_level_key(
 
 
 def test_normal_when_storage_given(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """storage を持つ行だけに storage.type を返す（正常系）。"""
     # 準備
@@ -134,3 +142,30 @@ def test_normal_when_storage_given(
     assert response.status_code == 200
     assert rows["company"]["storage"] == {"type": "disk"}
     assert "storage" not in rows["sample"]
+
+
+def test_normal_when_direct_commit_given(
+    tmp_path: Path, make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
+    """direct_commit を持つ行だけに directCommit を返却する（正常系）。"""
+    # 準備
+    work = tmp_path / "work"
+    note = tmp_path / "note"
+    extra = dataclasses.replace(
+        make_source("extra", note_direct_commit_files("extra")),
+        direct_commit_scope=[work],
+        direct_commit_kinds={"note": [note]},
+    )
+    env = make_server(make_source("sample"), extra)
+    # 実行
+    response = env.client.get("/settings/sources")
+    # 検証
+    rows = {row["id"]: row for row in response.json()["sources"]}
+    assert response.status_code == 200
+    assert rows["extra"]["directCommit"] == {
+        "scope": [str(work)],
+        "kinds": {"note": [str(note)]},
+        "writeApiKinds": [],
+        "writeApiConfig": False,
+    }
+    assert "directCommit" not in rows["sample"]

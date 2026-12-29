@@ -4,18 +4,22 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from project_index.features.read.types import NavAutoCount
-from project_index.features.sources.types import ServedSource, SourceStatusKind, StorageType
+from project_index.features.settings.types import SourceStatusKind, StorageType
+from project_index.features.sources.types import ServedSource
 from project_index.shared.errors import Violation
+from project_index.shared.json_types import YamlObject
+from project_index.shared.runtime import RunningRequest
 
 if TYPE_CHECKING:
     from typing import Self
 
     from project_index.features.documents.types import SyncReport
+    from project_index.features.settings.types import ExcludedRow
 
 # `check_project` が返す同期のずれの内訳の件数
 SYNC_ITEMS_LIMIT = 50
@@ -26,7 +30,7 @@ type VersionState = Literal["current", "old", "newer"]
 
 @dataclass(frozen=True)
 class SyncCounts:
-    """文書のストアの『メタデータのずれ』の 6 つの並びの件数。"""
+    """文書のストアの『メタデータのずれ』の 7 つの並びの件数。"""
 
     missing_refs: int
     unindexed_files: int
@@ -34,6 +38,7 @@ class SyncCounts:
     unresolved_related: int
     duplicate_files: int = 0
     duplicate_ids: int = 0
+    mismatched_common_keys: int = 0
 
     @classmethod
     def of(cls, report: SyncReport) -> Self:
@@ -45,6 +50,7 @@ class SyncCounts:
             unresolved_related=len(report.unresolved_related),
             duplicate_files=len(report.duplicate_files),
             duplicate_ids=len(report.duplicate_ids),
+            mismatched_common_keys=len(report.mismatched_common_keys),
         )
 
 
@@ -59,8 +65,25 @@ class SyncItem:
         "unresolved_related",
         "duplicate_files",
         "duplicate_ids",
+        "mismatched_common_keys",
     ]
     path: str
+
+
+@dataclass(frozen=True)
+class ExcludedRowItem:
+    """`status`・`check_project` が返却する、行に閉じる違反で配信から除外する `documents[]` の行。"""
+
+    # `documents[]` の行の番号（0 始まり）
+    index: int
+    kind: str
+    # `{キーのパス}: {理由}`
+    errors: list[str]
+
+    @classmethod
+    def of(cls, row: ExcludedRow) -> Self:
+        """配信元の除外した行から作る。"""
+        return cls(index=row.index, kind=row.kind, errors=list(row.errors))
 
 
 @dataclass(frozen=True)
@@ -73,6 +96,10 @@ class SourceState:
     config_version: str | None
     version_state: VersionState | None
     sync: SyncCounts | None
+    # `serving` のとき、行に閉じる違反で配信から除外した行
+    excluded_rows: list[ExcludedRowItem] = field(default_factory=list[ExcludedRowItem])
+    # 自動の再試行を待っているときの、最後の失敗の理由
+    retry_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -98,6 +125,10 @@ class ServerStatus:
     checking: bool = False
     # 裏のリビジョンの書き出しが済んでいないとき True
     exporting: bool = False
+    # 文書の MCP・読み取り API・書き込みの後の通知の判定の終わっていない要求（経過秒の長い順）
+    running: list[RunningRequest] = field(default_factory=list[RunningRequest])
+    # 動いているプロセスが起動した時点の端末の設定の clone の HEAD（読めなかったときは None）
+    commit: str | None = None
 
 
 @dataclass(frozen=True)
@@ -166,6 +197,8 @@ class CheckProjectResult:
     sync: CheckSync | None
     warnings: list[Violation] = field(default_factory=list[Violation])
     alias_schema_version: str = ""
+    # 起動・`reload` で配信から除外する行。配信元に及ぶ違反があれば空
+    excluded_rows: list[ExcludedRowItem] = field(default_factory=list[ExcludedRowItem])
 
 
 class TryConvertRequest(BaseModel):
@@ -220,7 +253,7 @@ class NavOperation(BaseModel):
         default=None,
         description="タブの中の `group` の名前。入れ子は ` > ` で区切る。省くとタブそのもの",
     )
-    value: dict[str, Any] | None = Field(
+    value: YamlObject | None = Field(
         default=None,
         description="タブか項目の中身（`nav` と同じ書式）。`add`・`update` で必須",
     )

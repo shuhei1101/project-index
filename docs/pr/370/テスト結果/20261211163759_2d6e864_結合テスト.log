@@ -1,0 +1,105 @@
+## run_runner（TL-2、https://github.com/shuhei1101/project-index/actions/runs/48737768696）
+$ gh workflow run test.yml --ref bug/read-api/openapi-response-mismatch -f layer=integration -f paths="tests/integration/server/test_get_document.py tests/integration/server/test_commit_documents.py" （TP-1 の run_runner）
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 39 items
+
+tests/integration/server/test_get_document.py::test_normal PASSED        [  2%]
+tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [  5%]
+tests/integration/server/test_get_document.py::test_normal_when_document_only_in_revision PASSED [  7%]
+tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [ 10%]
+tests/integration/server/test_get_document.py::test_normal_when_id_given PASSED [ 12%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_kind PASSED [ 15%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_given_commit PASSED [ 17%]
+tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [ 20%]
+tests/integration/server/test_get_document.py::test_error_when_revision_export_times_out PASSED [ 23%]
+tests/integration/server/test_get_document.py::test_normal_when_disk_storage PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_script_changed PASSED [ 28%]
+tests/integration/server/test_commit_documents.py::test_normal PASSED    [ 30%]
+tests/integration/server/test_commit_documents.py::test_normal_when_dry_run PASSED [ 33%]
+tests/integration/server/test_commit_documents.py::test_error_when_write_api_not_allowed PASSED [ 35%]
+tests/integration/server/test_commit_documents.py::test_error_when_disallowed_kind_rewritten PASSED [ 38%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[set-body] PASSED [ 41%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[rename-referrer] PASSED [ 43%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[delete] PASSED [ 46%]
+tests/integration/server/test_commit_documents.py::test_error_when_validation_failed PASSED [ 48%]
+tests/integration/server/test_commit_documents.py::test_error_when_version_conflict PASSED [ 51%]
+tests/integration/server/test_commit_documents.py::test_error_when_cross_origin PASSED [ 53%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_not_found PASSED [ 56%]
+tests/integration/server/test_commit_documents.py::test_error_when_sqlite_kind_included PASSED [ 58%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_kept_in_branch PASSED [ 61%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_without_script PASSED [ 64%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_script_failed PASSED [ 66%]
+tests/integration/server/test_commit_documents.py::test_normal_when_item_versions PASSED [ 69%]
+tests/integration/server/test_commit_documents.py::test_error_when_base_commit_unusable PASSED [ 71%]
+tests/integration/server/test_commit_documents.py::test_error_when_invalid_at_base_commit PASSED [ 74%]
+tests/integration/server/test_commit_documents.py::test_normal_when_source_config_written PASSED [ 76%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_not_allowed[config0-None-sources[].direct_commit.write_api_config] PASSED [ 79%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_not_allowed[config1-True-direct_commit.config] PASSED [ 82%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[[python3, scripts/list.py]-[sh, -c, id]-sourceConfig.generators] PASSED [ 84%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[  branch: develop\n-  branch: master\n-sourceConfig.direct_commit] PASSED [ 87%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[nav:\n-worktrees: [./other/*]\nnav:\n-sourceConfig.worktrees] PASSED [ 89%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_invalid PASSED [ 92%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_split PASSED [ 94%]
+tests/integration/server/test_commit_documents.py::test_normal_when_replace_content PASSED [ 97%]
+tests/integration/server/test_commit_documents.py::test_error_when_replace_content_unparseable PASSED [100%]
+
+============================= 39 passed in 12.61s ==============================
+
+## 手元の個別実行（同じ範囲。TL-2 をランナーで初めて回したため）
+$ uv run pytest -v tests/integration/server/test_get_document.py tests/integration/server/test_commit_documents.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-read-api-openapi-response-mismatch/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-read-api-openapi-response-mismatch
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 39 items
+
+tests/integration/server/test_get_document.py::test_normal PASSED        [  2%]
+tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [  5%]
+tests/integration/server/test_get_document.py::test_normal_when_document_only_in_revision PASSED [  7%]
+tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [ 10%]
+tests/integration/server/test_get_document.py::test_normal_when_id_given PASSED [ 12%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_kind PASSED [ 15%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_given_commit PASSED [ 17%]
+tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [ 20%]
+tests/integration/server/test_get_document.py::test_error_when_revision_export_times_out PASSED [ 23%]
+tests/integration/server/test_get_document.py::test_normal_when_disk_storage PASSED [ 25%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_script_changed PASSED [ 28%]
+tests/integration/server/test_commit_documents.py::test_normal PASSED    [ 30%]
+tests/integration/server/test_commit_documents.py::test_normal_when_dry_run PASSED [ 33%]
+tests/integration/server/test_commit_documents.py::test_error_when_write_api_not_allowed PASSED [ 35%]
+tests/integration/server/test_commit_documents.py::test_error_when_disallowed_kind_rewritten PASSED [ 38%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[set-body] PASSED [ 41%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[rename-referrer] PASSED [ 43%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[delete] PASSED [ 46%]
+tests/integration/server/test_commit_documents.py::test_error_when_validation_failed PASSED [ 48%]
+tests/integration/server/test_commit_documents.py::test_error_when_version_conflict PASSED [ 51%]
+tests/integration/server/test_commit_documents.py::test_error_when_cross_origin PASSED [ 53%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_not_found PASSED [ 56%]
+tests/integration/server/test_commit_documents.py::test_error_when_sqlite_kind_included PASSED [ 58%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_kept_in_branch PASSED [ 61%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_without_script PASSED [ 64%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_script_failed PASSED [ 66%]
+tests/integration/server/test_commit_documents.py::test_normal_when_item_versions PASSED [ 69%]
+tests/integration/server/test_commit_documents.py::test_error_when_base_commit_unusable PASSED [ 71%]
+tests/integration/server/test_commit_documents.py::test_error_when_invalid_at_base_commit PASSED [ 74%]
+tests/integration/server/test_commit_documents.py::test_normal_when_source_config_written PASSED [ 76%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_not_allowed[config0-None-sources[].direct_commit.write_api_config] PASSED [ 79%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_not_allowed[config1-True-direct_commit.config] PASSED [ 82%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[[python3, scripts/list.py]-[sh, -c, id]-sourceConfig.generators] PASSED [ 84%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[  branch: develop\n-  branch: master\n-sourceConfig.direct_commit] PASSED [ 87%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[nav:\n-worktrees: [./other/*]\nnav:\n-sourceConfig.worktrees] PASSED [ 89%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_invalid PASSED [ 92%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_split PASSED [ 94%]
+tests/integration/server/test_commit_documents.py::test_normal_when_replace_content PASSED [ 97%]
+tests/integration/server/test_commit_documents.py::test_error_when_replace_content_unparseable PASSED [100%]
+
+============================== 39 passed in 9.28s ==============================
+
+## skip の件数: ランナー 0 件・手元 0 件（一致）

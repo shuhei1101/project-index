@@ -1,5 +1,5 @@
 id: MOD-78
-title: 索引のサーバー / 読み取り API / search.py
+title: search.py
 lead: 語での検索を受け持ち、読み取り API の search.py を修正するときに参照する。
 tags:
   - name: topic:api
@@ -7,31 +7,32 @@ tags:
   - name: topic:エンドポイント
   - name: action:読み取り
   - name: tool:fastapi
+  - name: scope:読み取り API
 test_files:
   - tests/unit/project_index/features/read/test_search.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        読み取り API の入口 ..> 語での検索
-        語での検索 ..> 語の照合
-        語での検索 ..> 一致した箇所の抜き出し
-        class 読み取り API の入口 {
-          <<function>>
-        }
-        class 語での検索 {
-          <<function>>
-        }
-        class 語の照合 {
-          <<function>>
-        }
-        class 一致した箇所の抜き出し {
-          <<function>>
-        }
-        click 読み取り API の入口 href "id:MOD-126#functions[build_read_router]"
-        click 語の照合 href "id:MOD-53#functions[match_words]"
-        click 一致した箇所の抜き出し href "id:MOD-56#functions[snippet_lines]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["読み取り API の入口"]
+        n2["語での検索"]
+        n3["語の照合"]
+        n4["一致した箇所の抜き出し"]
+        n5["当たった行の数"]
+        n1 -.-> n2
+        n2 -.-> n3
+        n2 -.-> n4
+        n2 -.-> n5
+        click n1 "id:MOD-126#functions[build_read_router]"
+        click n3 "id:MOD-53#functions[match_words]"
+        click n4 "id:MOD-56#functions[snippet_lines]"
+        click n5 "id:MOD-56#functions[count_matches]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: SEARCH_QUERY_MAX
     title: 検索の語の文字数の上限
@@ -86,13 +87,27 @@ functions:
         required: true
         passing: positional
         description: 1〜`SEARCH_LIMIT_MAX`
+      - name: excluded
+        title: 除外の判定
+        type: Sequence[bool] | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`documents` と同じ順の、`search_exclude` に該当するかの並び（`exclusion_flags` の結果）。`None` は全て該当しない'
+      - name: include_excluded
+        title: 除いた文書も返却するか
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: '`True` のとき、該当する文書も `excluded: True` を付けて返却する'
     returns:
       type: SearchResult
       description: 文書のページのパスの昇順
     process: |-
       1. `q` を NFKC と `casefold` をして空白で分ける
-      2. 語の照合に当たる文書を文書のページのパスの昇順に並べ、総件数を数える
-      3. 先頭から `limit` 件を、文書のページのパス・文書の ID・文書のファイルのパス（`path`）・名前と、本文の一致した箇所の抜き出し（前後 1 行、`SNIPPETS_PER_DOC` 件）つきで返す
+      2. 語の照合に当たる文書を文書のページのパスの昇順に並べる。`excluded` で該当する文書は、`include_excluded` が `False` なら除いて件数を数え、`True` なら残す。残した文書の総件数を数える
+      3. 先頭から `limit` 件を、文書のページのパス・文書の ID・文書のファイルのパス（`path`）・名前と、本文の一致した箇所の抜き出し（前後 1 行、`SNIPPETS_PER_DOC` 件）と、本文の一致した行の数（抜き出しと同じ `body` の `contains` に語を並べた条件で、全ての行を数える）つきで返す。残した文書の `excluded` は該当する文書を `True`、それ以外を `False` にし、除いた件数（0 件を含む）を `excluded_count` に入れる
     unit_tests:
       - name: test_search_words
         case: 正常
@@ -106,4 +121,16 @@ functions:
         condition: '`q="beta"`、`path` が `terms.yaml` で `body_path` の無い行の文書 `term-1`（alpha）・`term-2`（beta）'
         mock: なし
         expected: '`items[0]` の `id` が `term-2`、`file_path` が `terms.yaml`、`path` が `terms/term-2`'
+      - name: test_search_words_when_excluded
+        case: 正常
+        summary: 除く文書を既定で除き、指定で excluded を付けて返却する
+        condition: '`q="夕焼け"`、どちらも夕焼けを含む文書 `a1`・`a2`、`excluded=[False, True]`。`include_excluded` が `False` と `True`'
+        mock: なし
+        expected: '`False` は `total_count` が 1・`items` が `a1`・`excluded_count` が 1。`True` は `total_count` が 2、`a1` の `excluded` が `False`・`a2` の `excluded` が `True`、`excluded_count` が 0'
+      - name: test_search_words_when_many_matches
+        case: 正常
+        summary: 一致した行の数を snippets の上限に関わらず数える
+        condition: '`q="foo bar"`、本文の 5 行が foo か bar を含み（1 行は両方を含む）、各行の間にどちらも含まない行を 2 行ずつ挟む文書と、名前だけが foo bar を含む文書'
+        mock: なし
+        expected: 本文の文書は `snippets` が `SNIPPETS_PER_DOC` 件で `match_count` が 5。名前だけの文書は `match_count` が 0
 visibility: internal

@@ -1,0 +1,52 @@
+id: LIB-347-1
+title: pydantic-settings
+kind: ライブラリ
+lead: 環境変数・設定ファイル・引数などのソースを優先順位つきで重ね、型と検証つきの設定のオブジェクトを作る pydantic の拡張。
+visibility: internal
+version:
+  current: 2.16.4
+  latest: 2.16.4
+  checked_on: '2026-12-11'
+  source: pyproject.toml・uv.lock
+  pinning: pyproject.toml の `pydantic-settings[yaml]>=2.16.4`
+catalogs:
+  - name: API
+    version: 2.16.4
+    entries:
+      - name: BaseSettings
+        kind: クラス
+        purpose: 環境変数と設定の値を型つきのフィールドにし、既定値をフィールドに持つ
+      - name: SettingsConfigDict(extra="ignore", case_sensitive=True)
+        kind: 設定
+        purpose: 知らないキーで止めず、環境変数名を大文字だけで照合して設定ファイルの小文字のキーと取り違えない
+      - name: settings_customise_sources
+        kind: クラスメソッド
+        purpose: 環境変数のソースを、init の引数のソースより先に並べて優先する
+      - name: Field(validation_alias=AliasChoices(...))
+        kind: 関数
+        purpose: 環境変数名と設定ファイルのキーのどちらからも同じフィールドへ値を入れる
+purl: pkg:pypi/pydantic-settings
+upstream: pydantic/pydantic-settings
+dependency_scope: 必須
+adoption: 採用
+license: MIT
+official_url: https://github.com/pydantic/pydantic-settings
+docs_url: https://docs.pydantic.dev/latest/concepts/pydantic_settings/
+verification:
+  state: 済
+  date: '2026-12-11'
+  detail: 'PoC PR #348 で、Python 3.14・pydantic 2.14 に 2.16.4 を入れ、環境変数だけで端末の設定の場所を決める 1 段目と、検証した本文の辞書を init の引数にして環境変数を優先する 2 段目で、場所・ポート・状態の置き場・ログのレベルの優先順位、`PROJECT_INDEX_PORT` の違反のメッセージ、スキーマの違反と知らないキーが今の `load_terminal_config` と一致することを pytest の 12 件で確認した。ソースの順を入れ替えると優先順位の 3 件が落ちることも確認した'
+install: |-
+  ```bash
+  uv add 'pydantic-settings[yaml]>=2.16.4'
+  ```
+limitations:
+  - item: YAML のソース
+    content: '`YamlConfigSettingsSource` はファイルを参照し直すため使用しない。設定ファイルの本文は 1 回だけ参照し、検証した辞書を init の引数で指定する'
+  - item: 環境変数の大文字と小文字
+    content: '`case_sensitive=True` は大文字と小文字を区別するだけで、`validation_alias` に並べた名前は全て環境変数として照合する（`AliasChoices("PROJECT_INDEX_PORT", "port")` は小文字の環境変数 `port` にも一致する）。`validation_alias` が無いフィールドは、フィールド名の小文字のまま照合するため大文字の環境変数（`XDG_CONFIG_HOME`）を参照しない。各フィールドの `validation_alias` は環境変数の名前 1 つだけにし、設定ファイルのキーは init に指定する前にその名前へ読み替える（2026-12-10 に reviewer が 2.16.4 で確認）'
+tags:
+  - name: topic:ライブラリ
+  - name: tool:pydantic
+  - name: topic:設定
+  - name: topic:環境変数

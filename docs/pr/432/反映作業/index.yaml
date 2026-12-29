@@ -1,0 +1,29 @@
+GitHub Pages の配信の停止:
+  説明: GitHub Pages のサイトを GitHub の API で削除し、公開サイト（https://shuhei1101.github.io/project-index/）の配信を停止する。マージの後に停止すると、除外の設定が無い `docs/` がビルドされて内部の文書が公開サイトに出るため、マージの前に実施する。切り戻しでは、develop に `docs/_config.yml` があることを確認してから、配信元を develop の `docs/` にしてサイトを再作成する。`docs/_config.yml` が無ければ、再作成せずに失敗にする。マージの後に戻す場合は、公開サイトのファイルを削除した変更を先に develop で取り消す
+  タグ: [公開サイト, 設定の変更]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: GitHub Pages の配信の停止/疎通確認.sh
+  実行: GitHub Pages の配信の停止/実行.sh
+  確認: GitHub Pages の配信の停止/確認.sh
+  切り戻し: GitHub Pages の配信の停止/切り戻し.sh
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 'GitHub の API `repos/shuhei1101/project-index/pages` が 404 を返す'
+  状態: done
+索引のサーバーの更新と再起動:
+  説明: 稼働中の索引のサーバー（待ち受け 127.0.0.1:8786）は develop の worktree のコードで動いており、マージしたコードと通知のプロンプトを起動し直すまで読み込まない。起動し直すまで、書き込みの後の通知は削除済みの文書を案内する。管理の MCP の update で develop の worktree をマージ後の commit へ早送りして起動し直す。切り戻しは、変更を戻す PR をマージした後に同じ作業を実行する
+  タグ: [再起動]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: project-index serve（127.0.0.1:8786）
+  可逆: true
+  疎通確認: 索引のサーバーの更新と再起動/疎通確認.py
+  実行: 索引のサーバーの更新と再起動/実行.py
+  確認: 索引のサーバーの更新と再起動/確認.py
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 管理の MCP の status が返却する稼働中の commit が、develop の worktree の HEAD と一致し、その commit の content/prompts/hooks/post-write-notice.yaml に flowchart-metadata-draft がある
+  状態: skipped

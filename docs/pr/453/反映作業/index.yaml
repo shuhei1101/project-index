@@ -1,0 +1,59 @@
+mdmark の読み込み先の固定:
+  説明: 作業 PR の worktree で、mdmark.config.yaml の version と mdmark-version.ini を、追従バージョン.txt に記載した v0.17.2 へ書き換える。jsDelivr・github の参照は 0 件のため、変更対象はこの 2 ファイルのみである。書き換えは Git の作業ツリーの変更のため、git restore で戻せる。配布元の作業は https://github.com/shuhei1101/mdmark/tree/v0.17.2/docs/pr/959/%E5%8F%8D%E6%98%A0%E4%BD%9C%E6%A5%AD/mdmark%20%E3%81%AE%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF%E5%85%88%E3%81%AE%E5%9B%BA%E5%AE%9A
+  タグ: [配布先, 読み込み先]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: mdmark の読み込み先の固定/疎通確認.py
+  実行: mdmark の読み込み先の固定/実行.py
+  確認: mdmark の読み込み先の固定/確認.py
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: 作業ブランチの mdmark-version.ini の 1 行目と mdmark.config.yaml の version が v0.17.2 で、v0.17.2 以外を指す mdmark の参照が 0 行である
+  確認の範囲: 目的の全て
+  状態: done
+公開関数の呼び出しの書き換え:
+  説明: 作業 PR の worktree で、mdmark の公開関数を位置引数で呼んでいる箇所を一覧にする。dry-run の結果は 0 行で、書き換え対象が無いことの確認になる。配布元の作業は https://github.com/shuhei1101/mdmark/tree/v0.17.2/docs/pr/959/%E5%8F%8D%E6%98%A0%E4%BD%9C%E6%A5%AD/%E5%85%AC%E9%96%8B%E9%96%A2%E6%95%B0%E3%81%AE%E5%91%BC%E3%81%B3%E5%87%BA%E3%81%97%E3%81%AE%E6%9B%B8%E3%81%8D%E6%8F%9B%E3%81%88
+  タグ: [配布先, 公開関数]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: 公開関数の呼び出しの書き換え/疎通確認.py
+  実行: 公開関数の呼び出しの書き換え/実行.py
+  確認: 公開関数の呼び出しの書き換え/確認.py
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: 作業ブランチで、一覧にするスクリプトが位置引数の呼び出しを 0 行と出力する
+  状態: done
+索引のサーバーの更新と再起動:
+  説明: 稼働中の索引のサーバー（待ち受け 127.0.0.1:8786）は develop の worktree のコードで動いており、マージした既定値を再起動するまで読み込まない。再起動の前に serving の配信元と除外された documents の行を /tmp/project-index-pr453-before.json に記録し、管理の MCP の update で develop の worktree をマージ後の commit へ早送りして再起動する。切り戻しは、変更を戻す PR をマージした後に同じ作業を実行する。update は、サーバーが動いているクローンと、端末で共通の npm グローバル配置先の CLI を書き換える。project-index の起動の指定（ポート・端末の設定・状態のフォルダ）に npm の配置先を分けるものが無いため、隔てた一時の常駐サーバーで update・restart を呼ぶ確認は省く
+  タグ: [再起動]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: project-index serve（127.0.0.1:8786）
+  可逆: true
+  疎通確認: 索引のサーバーの更新と再起動/疎通確認.py
+  実行: 索引のサーバーの更新と再起動/実行.py
+  確認: 索引のサーバーの更新と再起動/確認.py
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: 管理の MCP の status が返却する稼働中の commit が develop の worktree の HEAD と一致し、loading が false で、再起動の前に serving だった配信元が全て serving で、除外された documents の行が再起動の前より増えていない。再起動の前の記録が無い場合（先にほかの作業が同じサーバーを再起動し、実行が skipped で終わった場合）は、commit と loading のみを確認する
+  状態: skipped
+mdmark の CLI の再導入:
+  説明: 索引のサーバーの更新と再起動の後に、管理の MCP の update を再度呼び、端末の mdmark の CLI をマージ後の既定の参照で再導入する。再起動の前の update は、更新前のコードの既定値（v0.17.1）で再導入するためである。先にほかの配布先の作業が v0.17.2 で再導入していた場合は、何もしない。切り戻しは、npm install -g に v0.17.1 の tar.gz を指定して実行する。update は、サーバーが動いているクローンと、端末で共通の npm グローバル配置先の CLI を書き換える。project-index の起動の指定（ポート・端末の設定・状態のフォルダ）に npm の配置先を分けるものが無いため、隔てた一時の常駐サーバーで update を呼ぶ確認は省く
+  タグ: [端末の設定, CLI]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: mdmark の CLI の再導入/疎通確認.py
+  実行: mdmark の CLI の再導入/実行.py
+  確認: mdmark の CLI の再導入/確認.py
+  切り戻し: mdmark の CLI の再導入/切り戻し.py
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: PATH の mdmark の --version の出力の全体が v0.17.2 と一致する
+  確認の範囲: 目的の全て
+  状態: skipped

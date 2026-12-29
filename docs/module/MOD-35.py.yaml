@@ -1,5 +1,5 @@
 id: MOD-35
-title: 索引のサーバー / 再起動と更新 / types.py
+title: types.py
 lead: 管理の MCP の `restart`・`update` の結果の型と定数を受け持ち、再起動と更新の types.py を修正するときに参照する。
 tags:
   - name: topic:サーバー
@@ -8,6 +8,8 @@ tags:
   - name: action:再起動
   - name: tool:git
   - name: topic:型ヒント
+  - name: tool:mdmark
+  - name: scope:再起動と更新
 data_models:
   - name: RestartResult
     title: 再起動の結果
@@ -53,7 +55,15 @@ data_models:
       - name: restarting
         title: 起動し直すか
         type: bool
-        description: '`updated` で `migration_needed` でなければ `True`'
+        description: 起動し直す判定（`previous_commit` があれば `commit` と違うか、無ければ `updated`）が真で、`migration_needed` でなければ `True`
+      - name: previous_commit
+        title: 起動した commit
+        type: str | None
+        description: 動いているプロセスが起動した時点のクローンの HEAD（`RestartControl.running_commit`）
+      - name: commit
+        title: 取り込んだ後の commit
+        type: str
+        description: '`git pull --ff-only` の後のクローンの HEAD'
       - name: mdmark
         title: mdmark の CLI の入れ直し
         type: MdmarkReinstallResult | None
@@ -74,24 +84,18 @@ data_models:
       - name: reinstalled
         title: 入れ直せたか
         type: bool
-        description: '`npm install -g` が終了コード 0 で終わったら `True`'
+        description: '`npm install -g` が終了コード 0 で終わり、npm グローバル配置先の `mdmark` と `PATH` の `mdmark` が同じファイルか、`--version` が一致したら `True`'
       - name: error
         title: 入れ直せなかった理由
         type: str | None
-        description: 実行したコマンドと、終了コード・打ち切り・コマンドが無いこと・標準エラーの末尾。`reinstalled` が `True` のときは `None`
+        description: 実行したコマンドと、終了コード・打ち切り・コマンドが無いこと・標準エラーの末尾。使用される `mdmark` が入れ直した `mdmark` と違うときは、2 つのパスとバージョン。`reinstalled` が `True` のときは `None`
 constants:
-  - name: COMMAND_TIMEOUT_SEC
-    title: 更新のコマンドの打ち切り
-    container: project_index/features/lifecycle/types.py
-    usecase: 更新
-    summary: '`git pull`・`uv sync`・`migrate --plan` それぞれの打ち切りの秒数（未実測。結合テストで測って見直す）'
-    value: '300'
   - name: SHUTDOWN_WAIT_FACTOR
     title: 停止の待ちの倍率
     container: project_index/features/lifecycle/types.py
     usecase: 再起動
-    summary: 処理中の要求を待つ上限を `script_timeout_sec` の何倍にするか
-    value: '1.5'
+    summary: 処理中の要求を待つ上限を、最も長い要求の上限の何倍にするか
+    value: '1.2'
   - name: SERVE_ARGV
     title: 起動し直すコマンドの引数
     container: project_index/features/lifecycle/types.py
@@ -102,6 +106,6 @@ constants:
     title: mdmark の配布元
     container: project_index/features/lifecycle/types.py
     usecase: 更新
-    summary: '`npm install -g` に渡す mdmark の配布元（`#` の後ろに `mdmark_ref` をつなぐ）'
-    value: '"github:shuhei1101/mdmark"'
+    summary: '`npm install -g` に渡す mdmark の配布元（GitHub が参照ごとに配布する tar.gz。`/` の後ろに `mdmark_ref` をつなぐ）'
+    value: '"https://codeload.github.com/shuhei1101/mdmark/tar.gz"'
 visibility: internal

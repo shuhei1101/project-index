@@ -4,14 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-# `git pull`・`uv sync`・`migrate --plan` それぞれの打ち切りの秒数
-COMMAND_TIMEOUT_SEC = 300
-# 処理中の要求を待つ上限を `script_timeout_sec` の何倍にするか
-SHUTDOWN_WAIT_FACTOR = 1.5
+# 処理中の要求を待つ上限を、最も長い要求の上限の何倍にするか
+SHUTDOWN_WAIT_FACTOR = 1.2
 # `os.execv` に渡す `sys.executable` の後ろの引数
 SERVE_ARGV = ("-m", "project_index", "serve")
-# `npm install -g` に渡す mdmark の配布元（`#` の後ろに `mdmark_ref` をつなぐ）
-MDMARK_PACKAGE = "github:shuhei1101/mdmark"
+# `npm install -g` に渡す mdmark の配布元（GitHub が参照ごとに配布する tar.gz。`/` の後ろに `mdmark_ref` をつなぐ）
+MDMARK_PACKAGE = "https://codeload.github.com/shuhei1101/mdmark/tar.gz"
 
 
 @dataclass(frozen=True)
@@ -40,4 +38,6 @@ class UpdateResult:
     updated: bool
     migration_needed: bool
     restarting: bool
+    previous_commit: str | None
+    commit: str
     mdmark: MdmarkReinstallResult | None = None

@@ -2,20 +2,27 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.routing import APIRoute
+from fastapi import FastAPI
+from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 
+from project_index.features.post_write.judge_pool import JudgePool
 from project_index.server import app as app_module
-from project_index.server.app import build_app, route_operation_id
+from project_index.server.app import build_app, include_routers, route_operation_id
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
     from starlette.types import Message, Receive, Scope, Send
+
+    from project_index.features.settings.types import TerminalConfig
+    from project_index.server.deps import Handlers
+    from project_index.shared.json_types import YamlObject
+    from tests.unit.project_index.conftest import FakeRegistry
 
 LOCAL_BASE_URL = "http://127.0.0.1:8786"
 MCP_HEADERS = {
@@ -61,9 +68,9 @@ def _pass_through(scope: Scope) -> list[Scope]:
 
 def test_build_app(
     tmp_path: Path,
-    make_mcp_handlers: Callable[..., Any],
-    make_registry: Callable[..., Any],
-    make_terminal_config: Callable[..., Any],
+    make_mcp_handlers: Callable[..., Handlers],
+    make_registry: Callable[..., FakeRegistry],
+    make_terminal_config: Callable[..., TerminalConfig],
 ) -> None:
     """入口を全て持つ（正常系）。"""
     # 準備（配信元が空の端末の設定を置く）
@@ -97,12 +104,14 @@ def test_build_app(
 
 
 def test_build_app_when_mcp_without_slash(
-    make_mcp_handlers: Callable[..., Any], make_registry: Callable[..., Any]
+    make_mcp_handlers: Callable[..., Handlers], make_registry: Callable[..., FakeRegistry]
 ) -> None:
     """スラッシュ無しの MCP のパスへの POST をリダイレクトせずに MCP が受ける（正常系）。"""
-    # 準備
+    # 準備（寿命に入っても、判定の子プロセスは起動しない）
     handlers = make_mcp_handlers(
-        registry=make_registry(), seen=SimpleNamespace(purge_expired=lambda: 0)
+        registry=make_registry(),
+        seen=SimpleNamespace(purge_expired=lambda: 0),
+        judges=JudgePool(size=0),
     )
     app = build_app(handlers)
     with TestClient(app, base_url=LOCAL_BASE_URL, follow_redirects=False) as client:
@@ -144,7 +153,7 @@ def test_slashless_mcp_path_middleware() -> None:
         pytest.param({"type": "lifespan"}, id="lifespan"),
     ],
 )
-def test_slashless_mcp_path_middleware_when_other_path(scope: dict[str, Any]) -> None:
+def test_slashless_mcp_path_middleware_when_other_path(scope: YamlObject) -> None:
     """他のパスと HTTP でない要求はそのまま渡す（正常系）。"""
     # 実行
     received = _pass_through(scope)
@@ -170,3 +179,32 @@ def test_route_operation_id_when_no_tag() -> None:
     result = route_operation_id(route)
     # 検証
     assert result == "x"
+
+
+def _route_methods(app: FastAPI) -> set[tuple[str, str]]:
+    """アプリに登録したルートのパスとメソッドの組を返却する。"""
+    # include したルーターは app.routes に展開されないため、ルートごとに展開する
+    return {
+        (context.path, method)
+        for context in iter_route_contexts(app.routes)
+        if isinstance(context.original_route, APIRoute) and context.path is not None
+        for method in context.methods or set()
+    }
+
+
+def test_include_routers() -> None:
+    """配線済みの関数を持たないアプリに全てのルートを登録する（正常系）。"""
+    # 準備
+    app = FastAPI()
+    # 実行
+    include_routers(app)
+    # 検証
+    assert {
+        ("/sources/{source}/docs/{path:path}", "GET"),
+        ("/settings/sources", "GET"),
+        ("/settings/sources", "PUT"),
+        ("/settings/sources", "POST"),
+        ("/sources/{source}/commits", "POST"),
+        ("/_admin/session-start", "POST"),
+        ("/_admin/post-write", "POST"),
+    } <= _route_methods(app)

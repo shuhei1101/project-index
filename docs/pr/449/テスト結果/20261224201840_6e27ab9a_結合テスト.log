@@ -1,0 +1,26 @@
+$ テスト実行方法 TL-2 の run_runner
+gh workflow run test.yml --ref fix/documents/reuse-unchanged-sqlite-rows -f layer=integration -f paths="tests/integration/server/test_search_docs.py::test_normal_when_sqlite_rows tests/integration/server/test_search_docs.py::test_normal_when_sqlite_file_changed tests/integration/server/test_search_docs.py::test_normal_when_sqlite_rows_with_ref tests/integration/server/test_list_match_words.py::test_normal_when_sqlite_rows tests/integration/server/test_describe.py::test_normal_when_sqlite_kind tests/integration/server/test_check_project.py::test_normal_when_sqlite_row_violations tests/integration/server/test_list_changes.py::test_normal_when_sqlite_rows_excluded tests/integration/server/test_write_docs.py::test_error_when_sqlite_kind_written tests/integration/server/test_delete_docs.py::test_error_when_sqlite_kind_deleted tests/integration/server/test_commit_documents.py::test_error_when_sqlite_kind_included tests/integration/server/test_serve.py::test_normal_when_sqlite_file_unopenable"
+
+run: https://github.com/shuhei1101/project-index/actions/runs/51573734406
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 11 items
+
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_rows PASSED [  9%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_file_changed PASSED [ 18%]
+tests/integration/server/test_search_docs.py::test_normal_when_sqlite_rows_with_ref PASSED [ 27%]
+tests/integration/server/test_list_match_words.py::test_normal_when_sqlite_rows PASSED [ 36%]
+tests/integration/server/test_describe.py::test_normal_when_sqlite_kind PASSED [ 45%]
+tests/integration/server/test_check_project.py::test_normal_when_sqlite_row_violations PASSED [ 54%]
+tests/integration/server/test_list_changes.py::test_normal_when_sqlite_rows_excluded PASSED [ 63%]
+tests/integration/server/test_write_docs.py::test_error_when_sqlite_kind_written PASSED [ 72%]
+tests/integration/server/test_delete_docs.py::test_error_when_sqlite_kind_deleted PASSED [ 81%]
+tests/integration/server/test_commit_documents.py::test_error_when_sqlite_kind_included PASSED [ 90%]
+tests/integration/server/test_serve.py::test_normal_when_sqlite_file_unopenable PASSED [100%]
+
+============================== 11 passed in 4.31s ==============================
+result: completed success

@@ -1,0 +1,77 @@
+# 結合テスト（回した commit 996da791。計画書の結合テストの実行範囲の表の範囲）
+
+$ gh workflow run test.yml --ref chore/describe/summarize-warnings -f layer=integration -f paths="tests/integration/server/test_describe.py tests/integration/server/test_serve.py tests/integration/server/test_reload.py::test_normal_when_terminal_config_has_unknown_top_level_key" （TP-1 の TL-2 の run_runner）
+https://github.com/shuhei1101/project-index/actions/runs/50299187679
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 62 items
+
+tests/integration/server/test_describe.py::test_normal PASSED            [  1%]
+tests/integration/server/test_describe.py::test_normal_when_warned PASSED [  3%]
+tests/integration/server/test_describe.py::test_normal_when_no_source_available PASSED [  4%]
+tests/integration/server/test_describe.py::test_normal_when_rechecked_after_write PASSED [  6%]
+tests/integration/server/test_describe.py::test_normal_when_source PASSED [  8%]
+tests/integration/server/test_describe.py::test_normal_when_kind PASSED  [  9%]
+tests/integration/server/test_describe.py::test_error_when_source_not_readable PASSED [ 11%]
+tests/integration/server/test_describe.py::test_error_when_source_not_served PASSED [ 12%]
+tests/integration/server/test_describe.py::test_error_when_unknown_kind PASSED [ 14%]
+tests/integration/server/test_describe.py::test_normal_when_document_row_excluded PASSED [ 16%]
+tests/integration/server/test_describe.py::test_error_when_kind_excluded PASSED [ 17%]
+tests/integration/server/test_describe.py::test_normal_when_outside_scope PASSED [ 19%]
+tests/integration/server/test_describe.py::test_error_when_outside_read_disabled PASSED [ 20%]
+tests/integration/server/test_describe.py::test_normal_when_outside_list PASSED [ 22%]
+tests/integration/server/test_describe.py::test_normal_when_source_when_changed PASSED [ 24%]
+tests/integration/server/test_describe.py::test_normal_when_refs_and_worktrees PASSED [ 25%]
+tests/integration/server/test_describe.py::test_normal_when_kind_from_other_source PASSED [ 27%]
+tests/integration/server/test_describe.py::test_normal_when_disk_storage PASSED [ 29%]
+tests/integration/server/test_describe.py::test_normal_when_direct_commit_workplace PASSED [ 30%]
+tests/integration/server/test_describe.py::test_normal_when_sqlite_kind PASSED [ 32%]
+tests/integration/server/test_serve.py::test_normal PASSED               [ 33%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_path_without_slash PASSED [ 35%]
+tests/integration/server/test_serve.py::test_normal_when_configs_merged PASSED [ 37%]
+tests/integration/server/test_serve.py::test_normal_when_config_version_old PASSED [ 38%]
+tests/integration/server/test_serve.py::test_normal_when_source_invalid PASSED [ 40%]
+tests/integration/server/test_serve.py::test_normal_when_schema_from_other_source PASSED [ 41%]
+tests/integration/server/test_serve.py::test_normal_when_metadata_out_of_sync PASSED [ 43%]
+tests/integration/server/test_serve.py::test_normal_when_source_config_legacy PASSED [ 45%]
+tests/integration/server/test_serve.py::test_error_when_terminal_config_invalid PASSED [ 46%]
+tests/integration/server/test_serve.py::test_normal_when_logging_json_lines PASSED [ 48%]
+tests/integration/server/test_serve.py::test_normal_when_log_level_set PASSED [ 50%]
+tests/integration/server/test_serve.py::test_error_when_port_in_use PASSED [ 51%]
+tests/integration/server/test_serve.py::test_normal_when_config_read_from_default_ref PASSED [ 53%]
+tests/integration/server/test_serve.py::test_normal_when_alias_and_nav_warned PASSED [ 54%]
+tests/integration/server/test_serve.py::test_normal_when_mcp_text_from_prompts PASSED [ 56%]
+tests/integration/server/test_serve.py::test_normal_when_source_guide_listed PASSED [ 58%]
+tests/integration/server/test_serve.py::test_normal_when_source_guide_exceeds_limit PASSED [ 59%]
+tests/integration/server/test_serve.py::test_normal_when_source_guide_changed_before_connect PASSED [ 61%]
+tests/integration/server/test_serve.py::test_error_when_prompt_invalid PASSED [ 62%]
+tests/integration/server/test_serve.py::test_normal_when_requested_while_loading PASSED [ 64%]
+tests/integration/server/test_serve.py::test_normal_when_other_source_loading PASSED [ 66%]
+tests/integration/server/test_serve.py::test_normal_when_requested_source_loaded_first PASSED [ 67%]
+tests/integration/server/test_serve.py::test_normal_when_slow_source_not_blocking PASSED [ 69%]
+tests/integration/server/test_serve.py::test_error_when_source_load_failed PASSED [ 70%]
+tests/integration/server/test_serve.py::test_normal_when_ignored_config_first PASSED [ 72%]
+tests/integration/server/test_serve.py::test_normal_when_first_config_not_committed PASSED [ 74%]
+tests/integration/server/test_serve.py::test_normal_when_xdg_dirs_set PASSED [ 75%]
+tests/integration/server/test_serve.py::test_normal_when_paths_base_set PASSED [ 77%]
+tests/integration/server/test_serve.py::test_normal_when_terminal_config_has_unknown_top_level_key PASSED [ 79%]
+tests/integration/server/test_serve.py::test_normal_when_default_ref_exported_in_background PASSED [ 80%]
+tests/integration/server/test_serve.py::test_normal_when_snapshots_pruned_on_start PASSED [ 82%]
+tests/integration/server/test_serve.py::test_normal_when_background_export_times_out PASSED [ 83%]
+tests/integration/server/test_serve.py::test_normal_when_disk_storage PASSED [ 85%]
+tests/integration/server/test_serve.py::test_normal_when_git_storage_outside_work_tree PASSED [ 87%]
+tests/integration/server/test_serve.py::test_normal_when_builtin_source_added PASSED [ 88%]
+tests/integration/server/test_serve.py::test_normal_when_builtin_source_registered PASSED [ 90%]
+tests/integration/server/test_serve.py::test_normal_when_builtin_source_unavailable PASSED [ 91%]
+tests/integration/server/test_serve.py::test_normal_when_direct_commit_config_invalid PASSED [ 93%]
+tests/integration/server/test_serve.py::test_normal_when_search_exclude_invalid PASSED [ 95%]
+tests/integration/server/test_serve.py::test_normal_when_document_row_invalid PASSED [ 96%]
+tests/integration/server/test_serve.py::test_normal_when_sqlite_file_unopenable PASSED [ 98%]
+tests/integration/server/test_reload.py::test_normal_when_terminal_config_has_unknown_top_level_key PASSED [100%]
+
+============================= 62 passed in 40.01s ==============================
+exit=0

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from project_index.features.documents.fields import get_field
+from project_index.features.documents.field_paths import get_field
 from project_index.shared.narrowing import is_dict, is_list
 
 if TYPE_CHECKING:
@@ -20,13 +20,13 @@ def _replace_slot(
     new: str,
 ) -> int:
     """入れ物の 1 つの値を置換するか、配下をたどって、置換の件数を返す。"""
-    value = cast("object", container[key])  # type: ignore[index]
+    value = cast("object", container[key])  # pyright: ignore[reportArgumentType, reportCallIssue]
     if isinstance(value, str):
         found = value.count(old)
         if found:
             replaced = value.replace(old, new)
             kind = type(value)
-            container[key] = replaced if kind is str else kind(replaced)  # type: ignore[index]
+            container[key] = replaced if kind is str else kind(replaced)  # pyright: ignore[reportArgumentType, reportCallIssue]
         return found
     return _replace_node(value, old, new)
 

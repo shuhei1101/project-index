@@ -1,0 +1,508 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-6.yaml
+    impact: changed
+    detail: 新規のワークツリーと再起動の後でも、読み込みの完了を待たずに検索の結果を受け取る
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: changed
+    detail: 新規のワークツリーと再起動の後でも、読み込みの完了を待たずに書き込む
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-4.yaml
+    impact: changed
+    detail: 起動の後に、前回までに保存した解析の結果を使用する。保存した結果が旧形式か破損している場合は再作成する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: changed
+    detail: 再起動の後に、保存した解析の結果を使用して、読み込みの完了を待たずに検索・書き込みができる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 参照・書き込み・設定の変更・更新を通した流れが変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-9.yaml
+    impact: run_only
+    detail: 変更の検知の方法が変わるため、直接編集した後の参照が編集後の内容を返却することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-8.yaml
+    impact: run_only
+    detail: 変わった文書の一覧が、変更前と同じ結果になることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: run_only
+    detail: 設定・スキーマを変えた後に、変更前の定義で保存した結果を返却しないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: changed
+    detail: 書き出しが上限を超える commit を指した単語での検索が、リビジョンを書き出さずに結果を返却する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 直コミットの後の参照が、コミットした内容を返却することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: まとめて書き込んだ後の参照が、書き込んだ内容を返却することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: run_only
+    detail: 更新で保存の形式が変わった後も、配信が続くことを確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-2.yaml
+    new: false
+    change: 解析結果の再利用・候補の絞り込み・文書の日時の制約と正常系を追加し、読み込みの記録の期待値を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:39.706916+00:00'
+  - page: docs/interface/IF-6.yaml
+    new: false
+    change: 書き込んだ文書の解析結果の登録の制約と正常系を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:39.706916+00:00'
+  - page: docs/interface/IF-7.yaml
+    new: false
+    change: 解析結果の登録の制約と正常系を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:39.706916+00:00'
+  - page: docs/interface/IF-15.yaml
+    new: false
+    change: 解析の結果の保存・削除・再作成と、起動時の検査の結果の保存を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:39.706916+00:00'
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: 待ち時間の目標値・保存先の容量の上限・解析結果の登録を待つ上限を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:39.706916+00:00'
+  - page: docs/config/CFG-1.yaml
+    new: false
+    change: 状態のフォルダに保存した解析の結果を追加し、大きさの上限のキーを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/architecture/ARCH-1.yaml
+    new: false
+    change: 状態のフォルダの用途に、保存した解析の結果を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/library/LIB-10.yaml
+    new: false
+    change: SQLite への書き込みと、保存した文字列の照合（instr）の利用方法を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: project-index.yaml
+    new: false
+    change: データの設計書を配信する種類の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/module/MOD-113.yaml
+    new: false
+    change: 解析の結果の保存と読み込みを受け持つファイルの分担を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-27.py.yaml
+    new: false
+    change: 文書の作成を parse_build.py に分け、使用しなくなる load_file を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-29.py.yaml
+    new: false
+    change: 解析結果の読み込みに変更し、書き込んだファイルの登録を追加する。リビジョンは書き出さずに読む
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-356-3.py.yaml
+    new: false
+    change: リビジョンのファイルごとの結果を、保存した結果から取得するように変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-356-4.py.yaml
+    new: false
+    change: 作業ツリーのファイルごとの結果を、内容をキーにして取得し、commit が進んだ後に日時を付け直すように変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-356-5.py.yaml
+    new: false
+    change: 読み込みのログを、件数を持つ記録に置き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-405-4.py.yaml
+    new: false
+    change: 解析の結果の保存先を、キャッシュのまとめに加える（台帳・破棄・補正は変更しない）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-116.yaml
+    new: false
+    change: 保存した文字列での候補の絞り込みを受け持つファイルの分担を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-55.py.yaml
+    new: false
+    change: 照合の前に、保存した文字列での候補の絞り込みを呼ぶ処理を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-53.py.yaml
+    new: false
+    change: 正規化の関数を共通の分類に移動する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-89.py.yaml
+    new: false
+    change: 解析の結果の保存先を配線する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-356-14.py.yaml
+    new: false
+    change: スキーマ自体の検査の結果の保存と取得を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-356-15.py.yaml
+    new: false
+    change: スクリプトの有無の確認を、git archive を起動せずに指すファイルのみで行うように変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-244.py.yaml
+    new: false
+    change: ファイルを書き込んだ後に、解析結果の登録を呼ぶ処理を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/glossary/GLO-1.yaml
+    new: false
+    change: 用語「解析結果の保存先」を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:40:10.477713+00:00'
+  - page: docs/data/DATA-422-1.yaml
+    new: true
+    change: ファイルの解析結果の項目・鍵と、保存先の共通の決まりを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/data/DATA-422-2.yaml
+    new: true
+    change: 文書の解析結果の項目・鍵を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/data/DATA-422-3.yaml
+    new: true
+    change: 本文の項目・鍵を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/data/DATA-422-4.yaml
+    new: true
+    change: スキーマの検査結果の項目・鍵を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/data/index.yaml
+    new: true
+    change: データの設計書の目次を作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/index.yaml
+    new: false
+    change: データの設計書のフォルダの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/layout/LAY-73-1.yaml
+    new: false
+    change: データの設計書のフォルダを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:56:36.843631+00:00'
+  - page: docs/module/MOD-67.py.yaml
+    new: false
+    change: 端末の設定の型に、解析結果の保存先の容量の上限のキーを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/module/MOD-64.py.yaml
+    new: false
+    change: 端末の設定の読み込みの単体テストに、解析結果の保存先の容量の上限のキーを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:23.600030+00:00'
+  - page: docs/interface/IF-24.yaml
+    new: false
+    change: リビジョンの読み込みの制約に、保存した解析結果の使用を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:45.870290+00:00'
+  - page: docs/interface/IF-25.yaml
+    new: false
+    change: リビジョンの文書 1 件の読み込みの制約に、保存した解析結果の使用を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:13:45.870290+00:00'
+  - page: docs/interface/IF-8.yaml
+    new: false
+    change: 呼び出し元に、保存した解析結果を再利用するシナリオを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:21:07.016513+00:00'
+  - page: docs/interface/IF-10.yaml
+    new: false
+    change: 呼び出し元に、再起動の直後に検索・書き込みするシナリオを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:21:07.016513+00:00'
+  - page: docs/interface/IF-38.yaml
+    new: false
+    change: 副作用と直コミットの流れの制約に、解析結果の登録を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:21:07.016513+00:00'
+  - page: docs/er/ER-422-1.yaml
+    new: true
+    change: 解析結果の保存先のテーブルを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/er/index.yaml
+    new: true
+    change: ER 図の目次を作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-1.py.yaml
+    new: true
+    change: 照合で比べる文字列の正規化を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-2.py.yaml
+    new: true
+    change: 解析結果の型を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-3.py.yaml
+    new: true
+    change: 保存先のファイルの扱いを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-4.py.yaml
+    new: true
+    change: 解析結果の取得・保存・照合を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-5.py.yaml
+    new: true
+    change: 保存先の手入れを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-6.py.yaml
+    new: true
+    change: 内容の解析と文書の組み立てを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-7.py.yaml
+    new: true
+    change: 解析結果の読み込みを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-8.py.yaml
+    new: true
+    change: ファイルの内容の取得を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-422-9.py.yaml
+    new: true
+    change: 検索の候補の絞り込みを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: 新規のモジュール構成の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-24.py.yaml
+    new: false
+    change: 正規化の関数を共通のものに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-25.py.yaml
+    new: false
+    change: 構成図の呼び出し元を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-30.py.yaml
+    new: false
+    change: 文書に解析結果、読み込みの結果に件数を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-52.py.yaml
+    new: false
+    change: 文字列の葉の取り出しを共通のものに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-86.py.yaml
+    new: false
+    change: 変更の無いファイルの SHA の取得を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-100.py.yaml
+    new: false
+    change: 内容の SHA と、値の型を区別するハッシュを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-108.yaml
+    new: false
+    change: ファイルの分担に match_text.py を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-125.py.yaml
+    new: false
+    change: 文書の読み込みの引数の変更に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-356-30.py.yaml
+    new: false
+    change: 正規化の関数を共通のものに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/module/MOD-388-1.py.yaml
+    new: false
+    change: リビジョンの行の読み込みの引数の変更に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:44:41.474113+00:00'
+  - page: docs/interface/IF-32.yaml
+    new: false
+    change: develop の取り込みの後に、読み込みの記録の期待値を「文書を読み込んだ」のログに修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:53:57.258140+00:00'
+  - page: docs/interface/IF-33.yaml
+    new: false
+    change: develop の取り込みの後に、読み込みの記録の期待値を「文書を読み込んだ」のログに修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:53:57.258140+00:00'
+  - page: docs/interface/IF-34.yaml
+    new: false
+    change: develop の取り込みの後に、読み込みの記録の期待値を「文書を読み込んだ」のログに修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:53:57.258140+00:00'
+  - page: docs/module/MOD-422-10.py.yaml
+    new: true
+    change: 解析結果の保存先の行の値と SQL を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:33.609181+00:00'
+  - page: docs/module/MOD-422-11.py.yaml
+    new: true
+    change: 読み込みの結果の組み立てを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:33.609181+00:00'
+  - page: docs/module/MOD-94.py.yaml
+    new: false
+    change: ワークツリーの読み込みの間を、要求の応答中として数える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:12:07.207442+00:00'
+  - page: docs/module/MOD-124.py.yaml
+    new: false
+    change: 読んだスキーマにハッシュを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:12:07.207442+00:00'
+  - page: docs/module/MOD-147-1.py.yaml
+    new: false
+    change: 要求が待ち始めた 1 件の休みを終える引数を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:12:07.207442+00:00'
+  - page: docs/module/MOD-356-18.py.yaml
+    new: false
+    change: 要求が待ち始めた行の休みを終える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:12:07.207442+00:00'
+  - page: docs/interface/IF-28.yaml
+    change: リビジョンを書き出さずに検索するため、書き出しが上限を超えた場合の 504 を削除し、正常系に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:24:30.953316+00:00'
+  - page: docs/module/MOD-33.py.yaml
+    change: シンボリックリンクのモードの定数を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:34:27.829477+00:00'
+  - page: docs/guide/配信元/guide-source-verify.yaml
+    new: false
+    change: 応答が遅い場合に確認するログに、文書の読み込みと解析結果の保存先の記録を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T22:41:54.343700+00:00'
+  - page: docs/guide/文書の検索と書き込み/guide-document-search.yaml
+    new: false
+    change: WorktreeLoadingError の対処に、解析結果がまだ保存されていない場合に発生しやすいことを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T22:41:54.343700+00:00'
+scope_out:
+  - item: Rust などへの書き直し
+    reason: Issue で見送りと決めている。同じ内容を何度も解析する構造を修正すれば、重い処理は C で実装された SQLite に任せられる
+    plan: none
+  - item: 書き込みの API で records の種類へ多数の要素を追加する時間の短縮
+    reason: 原因が書き込みの処理にあり、ワークツリーの読み込みの待ちとは別の事象のため
+    plan: '#416'
+  - item: 書き込みの後の通知の判定の時間の短縮
+    reason: 'PR #417 で修正済みのため'
+    plan: none

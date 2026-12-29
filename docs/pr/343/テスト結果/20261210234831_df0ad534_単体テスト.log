@@ -1,0 +1,1673 @@
+........................................................................ [  3%]
+........................................................................ [  7%]
+........................................................................ [ 11%]
+........................................................................ [ 15%]
+........................................................................ [ 18%]
+........................................................................ [ 22%]
+........................................................................ [ 26%]
+........................................................................ [ 30%]
+...........................................................FFFF......... [ 34%]
+........................................................................ [ 37%]
+FFFFFFFF................................................................ [ 41%]
+............................................................FF.......... [ 45%]
+............................FFFFFFFFFFFFF............................... [ 49%]
+........................................................................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 60%]
+........................................................................ [ 64%]
+........................................................................ [ 68%]
+..................................................FFFFFFFF.............. [ 72%]
+........................................................................ [ 75%]
+........................................................................ [ 79%]
+........................................................................ [ 83%]
+........................................................................ [ 87%]
+...............................................................FF....... [ 91%]
+........F....F............................................FF............ [ 94%]
+.........................F...F..............F............FF............. [ 98%]
+.........................                                                [100%]
+==================================== ERRORS ====================================
+___ ERROR collecting tests/unit/project_index/features/read/test_service.py ____
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/tests/unit/project_index/features/read/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/read/test_service.py:13: in <module>
+    from project_index.features.read.service import (
+E   ImportError: cannot import name 'common_keys_of' from 'project_index.features.read.service' (/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/src/project_index/features/read/service.py)
+____ ERROR collecting tests/unit/project_index/features/read/test_types.py _____
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/tests/unit/project_index/features/read/test_types.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/read/test_types.py:3: in <module>
+    from project_index.features.read.types import (
+E   ImportError: cannot import name 'DocumentCommonKeys' from 'project_index.features.read.types' (/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/src/project_index/features/read/types.py)
+_________ ERROR collecting tests/unit/project_index/server/test_app.py _________
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/tests/unit/project_index/server/test_app.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/test_app.py:13: in <module>
+    from project_index.server.app import build_app, include_routers, route_operation_id
+E   ImportError: cannot import name 'include_routers' from 'project_index.server.app' (/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/src/project_index/server/app.py)
+________ ERROR collecting tests/unit/project_index/server/test_deps.py _________
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/tests/unit/project_index/server/test_deps.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/test_deps.py:8: in <module>
+    from project_index.server.deps import HandlersDep
+E   ModuleNotFoundError: No module named 'project_index.server.deps'
+___ ERROR collecting tests/unit/project_index/server/test_error_handlers.py ____
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/tests/unit/project_index/server/test_error_handlers.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/test_error_handlers.py:11: in <module>
+    from project_index.server.error_handlers import ProblemDetail, problem_of, register_error_handlers
+E   ImportError: cannot import name 'ProblemDetail' from 'project_index.server.error_handlers' (/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/src/project_index/server/error_handlers.py)
+_______ ERROR collecting tests/unit/project_index/server/test_openapi.py _______
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/tests/unit/project_index/server/test_openapi.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/test_openapi.py:9: in <module>
+    from project_index.server.openapi import build_openapi, is_contract_route, openapi_json
+E   ModuleNotFoundError: No module named 'project_index.server.openapi'
+=================================== FAILURES ===================================
+_________________________ test_build_post_write_router _________________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x73206342e610>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x73206342f110>
+make_entry = <function make_entry.<locals>._make at 0x73206342ee50>
+
+    def test_build_post_write_router(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+    ) -> None:
+        """本文を検証して通知を返す（正常系）。"""
+        # 準備
+        handlers, root = _handlers(make_source_dir, make_terminal_config, make_entry, loaded=True)
+>       client = _client(handlers)
+                 ^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/post_write/test_route.py:57: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router0/se...nSlots object at 0x732060bcb1b0>, write_gates=<project_index.features.write.locks.WriteGates object at 0x732061967e90>)
+
+    def _client(handlers: Handlers) -> TestClient:
+        """書き込みの後の通知のルーターだけを載せたクライアントを返す。"""
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_post_write_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_post_write_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/post_write/test_route.py:28: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router0/clone/project-index.yaml がありません）
+__________________ test_build_post_write_router_when_loading ___________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x73206349a090>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x732063499fe0>
+make_entry = <function make_entry.<locals>._make at 0x73206349a770>
+
+    def test_build_post_write_router_when_loading(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+    ) -> None:
+        """読み込み中は通知しない（正常系）。"""
+        # 準備
+        handlers, root = _handlers(make_source_dir, make_terminal_config, make_entry, loaded=False)
+>       client = _client(handlers)
+                 ^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/post_write/test_route.py:75: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router_w0/...nSlots object at 0x732060cf7430>, write_gates=<project_index.features.write.locks.WriteGates object at 0x732060dc5610>)
+
+    def _client(handlers: Handlers) -> TestClient:
+        """書き込みの後の通知のルーターだけを載せたクライアントを返す。"""
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_post_write_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_post_write_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/post_write/test_route.py:28: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.reload:reload.py:123 sample: 管理用の YAML に無いファイル 1 件: src: src/u0.py
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router_w0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router_w0/clone')）
+__________________ test_build_post_write_router_when_invalid ___________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x7320634fb110>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7320634fb5e0>
+make_entry = <function make_entry.<locals>._make at 0x7320634fb7f0>
+
+    def test_build_post_write_router_when_invalid(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+    ) -> None:
+        """入力の違反を 422 で返す（異常系）。"""
+        # 準備
+        handlers, _ = _handlers(make_source_dir, make_terminal_config, make_entry, loaded=True)
+>       client = _client(handlers)
+                 ^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/post_write/test_route.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router_w1/...nSlots object at 0x732060cf68f0>, write_gates=<project_index.features.write.locks.WriteGates object at 0x732060ea9af0>)
+
+    def _client(handlers: Handlers) -> TestClient:
+        """書き込みの後の通知のルーターだけを載せたクライアントを返す。"""
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_post_write_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_post_write_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/post_write/test_route.py:28: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router_w1/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router_w1/clone')）
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router_w1/clone/project-index.yaml がありません）
+_________________ test_build_post_write_router_when_slots_full _________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x7320633fc9e0>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7320633fd0c0>
+make_entry = <function make_entry.<locals>._make at 0x7320633fd430>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x732063813690>
+
+    def test_build_post_write_router_when_slots_full(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """判定の実行スロットが埋まっていれば通知しない（正常系）。"""
+        # 準備
+        handlers, root = _handlers(make_source_dir, make_terminal_config, make_entry, loaded=True)
+        called: list[object] = []
+    
+        async def full(func: object, *args: object) -> None:
+            called.append(func)
+    
+        monkeypatch.setattr(handlers.slots, "try_run_post_write", full, raising=False)
+>       client = _client(handlers)
+                 ^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/post_write/test_route.py:118: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router_w2/...nSlots object at 0x732060c2ca50>, write_gates=<project_index.features.write.locks.WriteGates object at 0x732062aba930>)
+
+    def _client(handlers: Handlers) -> TestClient:
+        """書き込みの後の通知のルーターだけを載せたクライアントを返す。"""
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_post_write_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_post_write_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/post_write/test_route.py:28: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.reload:reload.py:123 sample: 管理用の YAML に無いファイル 1 件: src: src/u0.py
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router_w2/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router_w2/clone')）
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_post_write_router_w2/clone/project-index.yaml がありません）
+____________________________ test_build_read_router ____________________________
+
+make_view_env = <function make_view_env.<locals>._make at 0x732062b0c040>
+
+    def test_build_read_router(make_view_env: Callable[..., SimpleNamespace]) -> None:
+        """8 つのルートが応える（正常系）。"""
+        # 準備
+        env = make_view_env(
+            {
+                "schemas/rule.schema.yaml": "type: object\n",
+                "docs/a.yaml": "id: a\nname: A\n",
+                "tmp/a/.mindstella/docs/D-1.md": "# D-1\n",
+            },
+            decision_folders=["tmp/a"],
+        )
+>       client = _client(env.handlers)
+                 ^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/read/test_route.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_read_router0/settings...nSlots object at 0x732062a95e50>, write_gates=<project_index.features.write.locks.WriteGates object at 0x732062b091f0>)
+
+    def _client(handlers: Any) -> TestClient:
+        """読み取り API のルーターと例外の変換を載せたアプリのテスト用のクライアントを作る。"""
+        app = FastAPI()
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_read_router())
+                           ^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_read_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/read/test_route.py:31: TypeError
+____________________ test_build_read_router_when_foreground ____________________
+
+make_view_env = <function make_view_env.<locals>._make at 0x7320619a14e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7320637c7380>
+
+    def test_build_read_router_when_foreground(
+        make_view_env: Callable[..., SimpleNamespace], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """サービスの処理の間だけ要求の応答中になる（正常系）。"""
+        # 準備
+        env = make_view_env()
+        seen: list[bool] = []
+        original = route_module.list_documents
+    
+        def recording_list_documents(*args: Any, **kwargs: Any) -> Any:
+            seen.append(env.handlers.gate.active)
+            return original(*args, **kwargs)
+    
+        monkeypatch.setattr(route_module, "list_documents", recording_list_documents)
+>       client = _client(env.handlers)
+                 ^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/read/test_route.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_read_router_when_fo0/...nSlots object at 0x732062a477f0>, write_gates=<project_index.features.write.locks.WriteGates object at 0x732060a9ef90>)
+
+    def _client(handlers: Any) -> TestClient:
+        """読み取り API のルーターと例外の変換を載せたアプリのテスト用のクライアントを作る。"""
+        app = FastAPI()
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_read_router())
+                           ^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_read_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/read/test_route.py:31: TypeError
+_____________________ test_build_read_router_when_queries ______________________
+
+make_view_env = <function make_view_env.<locals>._make at 0x7320619a2cf0>
+
+    def test_build_read_router_when_queries(make_view_env: Callable[..., SimpleNamespace]) -> None:
+        """追加したクエリを service に渡す（正常系）。"""
+        # 準備
+        env = make_view_env(
+            {
+                "schemas/rule.schema.yaml": "type: object\n",
+                "schemas/terms.schema.yaml": "type: object\n",
+                "docs/a.yaml": "id: a\nname: A\n",
+                "terms.yaml": "terms:\n  - id: term-1\n    name: alpha\n  - id: term-2\n    name: beta\n",
+            },
+            tables=[
+                DocumentTable(
+                    id="rules", paths=["docs/*.yaml"], schema_path="schemas/rule.schema.yaml"
+                ),
+                DocumentTable(
+                    id="terms",
+                    paths=["terms.yaml"],
+                    schema_path="schemas/terms.schema.yaml",
+                    records="terms",
+                ),
+            ],
+            schemas={"rules": {"type": "object"}, "terms": {"type": "object"}},
+        )
+>       client = _client(env.handlers)
+                 ^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/read/test_route.py:116: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_read_router_when_qu0/...nSlots object at 0x732062a47390>, write_gates=<project_index.features.write.locks.WriteGates object at 0x732060a9cbf0>)
+
+    def _client(handlers: Any) -> TestClient:
+        """読み取り API のルーターと例外の変換を載せたアプリのテスト用のクライアントを作る。"""
+        app = FastAPI()
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_read_router())
+                           ^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_read_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/read/test_route.py:31: TypeError
+_________________ test_build_read_router_when_include_excluded _________________
+
+make_view_env = <function make_view_env.<locals>._make at 0x7320619faae0>
+
+    def test_build_read_router_when_include_excluded(
+        make_view_env: Callable[..., SimpleNamespace],
+    ) -> None:
+        """語での検索に include_excluded を指定する（正常系）。"""
+        # 準備
+        env = make_view_env(
+            {
+                "schemas/rule.schema.yaml": "type: object\n",
+                "assets/a1.yaml": "id: a1\nname: A1\nstatus: active\nnote: 夕焼け\n",
+                "assets/a2.yaml": "id: a2\nname: A2\nstatus: inactive\nnote: 夕焼け\n",
+            },
+            tables=[
+                DocumentTable(
+                    id="assets",
+                    paths=["assets/*.yaml"],
+                    schema_path="schemas/rule.schema.yaml",
+                    search_exclude={"field": "status", "op": "eq", "values": ["inactive"]},
+                )
+            ],
+        )
+>       client = _client(env.handlers)
+                 ^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/read/test_route.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_read_router_when_in0/...nSlots object at 0x732062a47930>, write_gates=<project_index.features.write.locks.WriteGates object at 0x732060eab650>)
+
+    def _client(handlers: Any) -> TestClient:
+        """読み取り API のルーターと例外の変換を載せたアプリのテスト用のクライアントを作る。"""
+        app = FastAPI()
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_read_router())
+                           ^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_read_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/read/test_route.py:31: TypeError
+________________ test_build_read_router_when_not_found[source] _________________
+
+make_view_env = <function make_view_env.<locals>._make at 0x7320619e6610>
+git_repo = <function git_repo.<locals>._create at 0x7320619e61f0>
+path = '/sources/unknown/docs', missing = 'source'
+
+    @pytest.mark.parametrize(
+        ("path", "missing"),
+        [
+            pytest.param("/sources/unknown/docs", "source", id="source"),
+            pytest.param("/sources/sample/docs?ref=no-such", "ref", id="ref"),
+            pytest.param("/sources/sample/docs/no/such.yaml", "doc", id="doc"),
+        ],
+    )
+    def test_build_read_router_when_not_found(
+        make_view_env: Callable[..., SimpleNamespace],
+        git_repo: Callable[..., Path],
+        path: str,
+        missing: str,
+    ) -> None:
+        """無い配信元・リビジョン・文書を 404 にする（異常系）。"""
+        # 準備（リビジョンを解決できる git の配信元）
+        root = git_repo({"docs/a.yaml": "id: a\nname: A\n"}, name="sample")
+        env = make_view_env(root=root, is_git=True, repo_root=root)
+>       client = _client(env.handlers)
+                 ^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/read/test_route.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_read_router_when_no0/...nSlots object at 0x732062a47430>, write_gates=<project_index.features.write.locks.WriteGates object at 0x732060eab230>)
+
+    def _client(handlers: Any) -> TestClient:
+        """読み取り API のルーターと例外の変換を載せたアプリのテスト用のクライアントを作る。"""
+        app = FastAPI()
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_read_router())
+                           ^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_read_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/read/test_route.py:31: TypeError
+__________________ test_build_read_router_when_not_found[ref] __________________
+
+make_view_env = <function make_view_env.<locals>._make at 0x7320619e7740>
+git_repo = <function git_repo.<locals>._create at 0x7320619e5dd0>
+path = '/sources/sample/docs?ref=no-such', missing = 'ref'
+
+    @pytest.mark.parametrize(
+        ("path", "missing"),
+        [
+            pytest.param("/sources/unknown/docs", "source", id="source"),
+            pytest.param("/sources/sample/docs?ref=no-such", "ref", id="ref"),
+            pytest.param("/sources/sample/docs/no/such.yaml", "doc", id="doc"),
+        ],
+    )
+    def test_build_read_router_when_not_found(
+        make_view_env: Callable[..., SimpleNamespace],
+        git_repo: Callable[..., Path],
+        path: str,
+        missing: str,
+    ) -> None:
+        """無い配信元・リビジョン・文書を 404 にする（異常系）。"""
+        # 準備（リビジョンを解決できる git の配信元）
+        root = git_repo({"docs/a.yaml": "id: a\nname: A\n"}, name="sample")
+        env = make_view_env(root=root, is_git=True, repo_root=root)
+>       client = _client(env.handlers)
+                 ^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/read/test_route.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_read_router_when_no1/...nSlots object at 0x732063282e90>, write_gates=<project_index.features.write.locks.WriteGates object at 0x732062a9b710>)
+
+    def _client(handlers: Any) -> TestClient:
+        """読み取り API のルーターと例外の変換を載せたアプリのテスト用のクライアントを作る。"""
+        app = FastAPI()
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_read_router())
+                           ^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_read_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/read/test_route.py:31: TypeError
+__________________ test_build_read_router_when_not_found[doc] __________________
+
+make_view_env = <function make_view_env.<locals>._make at 0x732061883d70>
+git_repo = <function git_repo.<locals>._create at 0x7320618838a0>
+path = '/sources/sample/docs/no/such.yaml', missing = 'doc'
+
+    @pytest.mark.parametrize(
+        ("path", "missing"),
+        [
+            pytest.param("/sources/unknown/docs", "source", id="source"),
+            pytest.param("/sources/sample/docs?ref=no-such", "ref", id="ref"),
+            pytest.param("/sources/sample/docs/no/such.yaml", "doc", id="doc"),
+        ],
+    )
+    def test_build_read_router_when_not_found(
+        make_view_env: Callable[..., SimpleNamespace],
+        git_repo: Callable[..., Path],
+        path: str,
+        missing: str,
+    ) -> None:
+        """無い配信元・リビジョン・文書を 404 にする（異常系）。"""
+        # 準備（リビジョンを解決できる git の配信元）
+        root = git_repo({"docs/a.yaml": "id: a\nname: A\n"}, name="sample")
+        env = make_view_env(root=root, is_git=True, repo_root=root)
+>       client = _client(env.handlers)
+                 ^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/read/test_route.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_read_router_when_no2/...nSlots object at 0x732062af04b0>, write_gates=<project_index.features.write.locks.WriteGates object at 0x732061965eb0>)
+
+    def _client(handlers: Any) -> TestClient:
+        """読み取り API のルーターと例外の変換を載せたアプリのテスト用のクライアントを作る。"""
+        app = FastAPI()
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_read_router())
+                           ^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_read_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/read/test_route.py:31: TypeError
+_________________ test_build_read_router_when_include_loading __________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x732063901f60>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7320618828d0>
+make_entry = <function make_entry.<locals>._make at 0x732061883320>
+make_served_source = <function make_served_source.<locals>._make at 0x732062aae4b0>
+make_status = <function make_status.<locals>._make at 0x732062aadf30>
+make_handlers = <function make_handlers.<locals>._make at 0x732062aae090>
+
+    def test_build_read_router_when_include_loading(
+        monkeypatch: pytest.MonkeyPatch,
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        make_served_source: Callable[..., ServedSource],
+        make_status: Callable[..., SourceStatus],
+        make_handlers: Callable[..., Any],
+    ) -> None:
+        """include_loading で読み込みを待たずに返す（正常系）。"""
+        # 準備
+        entered = threading.Event()
+        release = threading.Event()
+    
+        def load_source(
+            entry: SourceEntry, *, index: int, lookup: object, unit: object = None
+        ) -> tuple[Any, Any]:
+            del lookup
+            entered.set()
+            release.wait(timeout=5)
+            return make_served_source(id=entry.id), make_status(entry.id, index)
+    
+        monkeypatch.setattr(registry_module, "load_source", load_source)
+        terminal = make_terminal_config(
+            sources=[make_entry("/tmp/slow/project-index.yaml", source_id="slow")]
+        )
+        registry = SourceRegistry(loading=True)
+        worker = threading.Thread(target=registry.load, args=(terminal,))
+        worker.start()
+        entered.wait(timeout=5)
+>       client = _client(make_handlers(terminal=terminal, registry=registry))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/read/test_route.py:223: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_read_router_when_in1/...nSlots object at 0x732062af3250>, write_gates=<project_index.features.write.locks.WriteGates object at 0x732061964650>)
+
+    def _client(handlers: Any) -> TestClient:
+        """読み取り API のルーターと例外の変換を載せたアプリのテスト用のクライアントを作る。"""
+        app = FastAPI()
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_read_router())
+                           ^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_read_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/read/test_route.py:31: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_read_router_when_in1/clone/project-index.yaml がありません）
+_______________________ test_build_session_start_router ________________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x732062d69b10>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x732062d5af00>
+make_entry = <function make_entry.<locals>._make at 0x732062d5a140>
+
+    def test_build_session_start_router(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+    ) -> None:
+        """本文を検証して記録を削除する（正常系）。"""
+        # 準備
+>       client, _ = _client(make_source_dir, make_terminal_config, make_entry)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/session_start/test_route.py:50: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x732062d69b10>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x732062d5af00>
+make_entry = <function make_entry.<locals>._make at 0x732062d5a140>
+
+    def _client(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+    ) -> tuple[TestClient, Path]:
+        """配信元 1 つの配線済みの関数でルーターを載せたクライアントと、配信元のフォルダを返す。"""
+        config = make_source_dir("sample")
+        handlers = _loaded_handlers(
+            make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
+        )
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_session_start_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_session_start_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/session_start/test_route.py:39: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_session_start_route0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_session_start_route0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_session_start_route0/clone/project-index.yaml がありません）
+_________________ test_build_session_start_router_when_invalid _________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x7320636f7a00>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7320636f77f0>
+make_entry = <function make_entry.<locals>._make at 0x7320636f7320>
+
+    def test_build_session_start_router_when_invalid(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+    ) -> None:
+        """入力の違反を 422 で返す（異常系）。"""
+        # 準備
+>       client, _ = _client(make_source_dir, make_terminal_config, make_entry)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/session_start/test_route.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x7320636f7a00>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7320636f77f0>
+make_entry = <function make_entry.<locals>._make at 0x7320636f7320>
+
+    def _client(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+    ) -> tuple[TestClient, Path]:
+        """配信元 1 つの配線済みの関数でルーターを載せたクライアントと、配信元のフォルダを返す。"""
+        config = make_source_dir("sample")
+        handlers = _loaded_handlers(
+            make_terminal_config(sources=[make_entry(str(config), source_id="sample")])
+        )
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_session_start_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_session_start_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/session_start/test_route.py:39: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_session_start_route1/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_session_start_route1/clone')）
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_session_start_route1/clone/project-index.yaml がありません）
+_____________________ test_build_settings_router_when_get ______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_settings_router_whe0')
+write_files = <function write_files.<locals>._write at 0x732063743740>
+make_handlers = <function make_handlers.<locals>._make at 0x732063743060>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x732063743270>
+make_status = <function make_status.<locals>._make at 0x732063743110>
+
+    def test_build_settings_router_when_get(
+        tmp_path: Path,
+        write_files: Callable[[Path, dict[str, str]], None],
+        make_handlers: Callable[..., Any],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_status: Callable[..., SourceStatus],
+    ) -> None:
+        """行に状態を重ねる（正常系）。"""
+        # 準備
+        write_files(tmp_path, {"settings.yaml": SETTINGS + "    outside_read: false\n"})
+        statuses = [
+            make_status("a", 0, config=("/tmp/a/project-index.yaml",)),
+            make_status(
+                "b",
+                1,
+                "not_served",
+                config=("/tmp/b/project-index.yaml",),
+                errors=[Violation(path="documents[0].paths", rule="必須のキーが無い")],
+            ),
+        ]
+        terminal = make_terminal_config(file=tmp_path / "settings.yaml")
+        handlers = make_handlers(terminal=terminal, registry=FakeRegistry(statuses))
+        app = FastAPI()
+        app.state.handlers = handlers
+>       app.include_router(build_settings_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_settings_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/settings/test_route.py:79: TypeError
+________________ test_build_settings_router_when_pending_reload ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_settings_router_whe1')
+write_files = <function write_files.<locals>._write at 0x7320637419b0>
+make_handlers = <function make_handlers.<locals>._make at 0x732063741850>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7320637417a0>
+make_status = <function make_status.<locals>._make at 0x732063741640>
+
+    def test_build_settings_router_when_pending_reload(
+        tmp_path: Path,
+        write_files: Callable[[Path, dict[str, str]], None],
+        make_handlers: Callable[..., Any],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_status: Callable[..., SourceStatus],
+    ) -> None:
+        """再読み込みしていない行を pending_reload で返す（正常系）。"""
+        # 準備
+        settings = (
+            'version: "1"\n'
+            "clone: /tmp/clone\n"
+            "sources:\n"
+            "  - id: b\n"
+            "    config: /tmp/b/project-index.yaml\n"
+            "  - id: a\n"
+            "    config: /tmp/a/project-index.yaml\n"
+            "  - id: fresh\n"
+            "    config: /tmp/fresh/project-index.yaml\n"
+        )
+        write_files(tmp_path, {"settings.yaml": settings})
+        statuses = [
+            make_status("a", 0, config=("/tmp/a/project-index.yaml",)),
+            make_status("b", 1, config=("/tmp/b/project-index.yaml",)),
+        ]
+        terminal = make_terminal_config(file=tmp_path / "settings.yaml")
+        handlers = make_handlers(terminal=terminal, registry=FakeRegistry(statuses))
+        app = FastAPI()
+        app.state.handlers = handlers
+>       app.include_router(build_settings_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_settings_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/settings/test_route.py:127: TypeError
+_____________________ test_build_settings_router_when_put ______________________
+
+make_handlers = <function make_handlers.<locals>._make at 0x73206372bc10>
+make_status = <function make_status.<locals>._make at 0x73206372bcc0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7320601931c0>
+
+    def test_build_settings_router_when_put(
+        make_handlers: Callable[..., Any],
+        make_status: Callable[..., SourceStatus],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """保存して状態を返す（正常系）。"""
+        # 準備
+        saved: list[list[SourceEntry]] = []
+        versions: list[str] = []
+    
+        def fake_save_sources(sources: list[SourceEntry], **kwargs: Any) -> SourceWriteResult:
+            saved.append(list(sources))
+            versions.append(kwargs["expected_version"])
+            return SourceWriteResult(statuses=[make_status("a", 0)], version="d4e5f6")
+    
+        monkeypatch.setattr(route_module, "save_sources", fake_save_sources)
+        handlers = make_handlers(settings_lock=threading.Lock(), registry=SourceRegistry())
+        app = FastAPI()
+        app.state.handlers = handlers
+>       app.include_router(build_settings_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_settings_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/settings/test_route.py:160: TypeError
+_____________________ test_build_settings_router_when_post _____________________
+
+make_handlers = <function make_handlers.<locals>._make at 0x7320638dfed0>
+make_status = <function make_status.<locals>._make at 0x7320638dfd70>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x732060193d90>
+
+    def test_build_settings_router_when_post(
+        make_handlers: Callable[..., Any],
+        make_status: Callable[..., SourceStatus],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """1 行を追加して 201、同じ id は 409（正常系）。"""
+        # 準備
+        results = [
+            SourceAddResult(
+                result="added", same=None, statuses=[make_status("a", 0)], version="d4e5f6"
+            ),
+            SourceAddResult(result="exists", same=True, statuses=[], version="a1b2c3"),
+        ]
+    
+        def fake_add_source(source: SourceEntry, **kwargs: Any) -> SourceAddResult:
+            return results.pop(0)
+    
+        monkeypatch.setattr(route_module, "add_source", fake_add_source)
+        handlers = make_handlers(settings_lock=threading.Lock(), registry=SourceRegistry())
+        app = FastAPI()
+        app.state.handlers = handlers
+>       app.include_router(build_settings_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_settings_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/settings/test_route.py:196: TypeError
+___________________ test_build_settings_router_when_loading ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_settings_router_whe4')
+write_files = <function write_files.<locals>._write at 0x7320638dcd50>
+make_source_dir = <function make_source_dir.<locals>._make at 0x7320638dcbf0>
+make_handlers = <function make_handlers.<locals>._make at 0x7320638bb7f0>
+
+    def test_build_settings_router_when_loading(
+        tmp_path: Path,
+        write_files: Callable[[Path, dict[str, str]], None],
+        make_source_dir: Callable[..., Path],
+        make_handlers: Callable[..., Any],
+    ) -> None:
+        """読み込みが終わるまで待ってから行に状態を重ねる（正常系）。"""
+        # 準備
+        config = make_source_dir("sample")
+        settings = f'version: "1"\nclone: /tmp/clone\nsources:\n  - id: sample\n    config: {config}\n'
+        write_files(tmp_path, {"settings.yaml": settings})
+        terminal = load_terminal_config(tmp_path / "settings.yaml")
+        registry = SourceRegistry(loading=True)
+        handlers = make_handlers(terminal=terminal, registry=registry)
+        app = FastAPI()
+        app.state.handlers = handlers
+>       app.include_router(build_settings_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_settings_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/settings/test_route.py:229: TypeError
+_________________ test_build_settings_router_when_get_version __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_settings_router_whe5')
+write_files = <function write_files.<locals>._write at 0x7320638b9590>
+make_handlers = <function make_handlers.<locals>._make at 0x7320638b8eb0>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7320638b90c0>
+
+    def test_build_settings_router_when_get_version(
+        tmp_path: Path,
+        write_files: Callable[[Path, dict[str, str]], None],
+        make_handlers: Callable[..., Any],
+        make_terminal_config: Callable[..., TerminalConfig],
+    ) -> None:
+        """取得に内容のバージョンを返す（正常系）。"""
+        # 準備
+        write_files(tmp_path, {"settings.yaml": 'version: "1"\nclone: /tmp/clone\n'})
+        terminal = make_terminal_config(file=tmp_path / "settings.yaml")
+        handlers = make_handlers(terminal=terminal, registry=FakeRegistry([]))
+        app = FastAPI()
+        app.state.handlers = handlers
+>       app.include_router(build_settings_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_settings_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/settings/test_route.py:264: TypeError
+____________________ test_build_settings_router_when_patch _____________________
+
+make_handlers = <function make_handlers.<locals>._make at 0x7320638a7690>
+make_status = <function make_status.<locals>._make at 0x7320638a7480>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73206014b000>
+
+    def test_build_settings_router_when_patch(
+        make_handlers: Callable[..., Any],
+        make_status: Callable[..., SourceStatus],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """1 行を変更して状態と内容のバージョンを返す（正常系）。"""
+        # 準備
+        received: list[tuple[str, SourcePatch, str]] = []
+    
+        def fake_patch_source(
+            source_id: str, patch: SourcePatch, *, expected_version: str, **kwargs: Any
+        ) -> SourceWriteResult:
+            received.append((source_id, patch, expected_version))
+            return SourceWriteResult(statuses=[make_status("extra", 0)], version="d4e5f6")
+    
+        monkeypatch.setattr(route_module, "patch_source", fake_patch_source)
+        handlers = make_handlers(registry=SourceRegistry())
+        app = FastAPI()
+        app.state.handlers = handlers
+>       app.include_router(build_settings_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_settings_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/settings/test_route.py:292: TypeError
+____________________ test_build_settings_router_when_delete ____________________
+
+make_handlers = <function make_handlers.<locals>._make at 0x7320638a5bc0>
+make_status = <function make_status.<locals>._make at 0x7320638a5c70>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73206014b7e0>
+
+    def test_build_settings_router_when_delete(
+        make_handlers: Callable[..., Any],
+        make_status: Callable[..., SourceStatus],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """1 行を削除して状態と内容のバージョンを返す（正常系）。"""
+        # 準備
+        received: list[tuple[str, str]] = []
+    
+        def fake_delete_source(
+            source_id: str, *, expected_version: str, **kwargs: Any
+        ) -> SourceWriteResult:
+            received.append((source_id, expected_version))
+            return SourceWriteResult(statuses=[make_status("sample", 0)], version="d4e5f6")
+    
+        monkeypatch.setattr(route_module, "delete_source", fake_delete_source)
+        handlers = make_handlers(registry=SourceRegistry())
+        app = FastAPI()
+        app.state.handlers = handlers
+>       app.include_router(build_settings_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_settings_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/settings/test_route.py:325: TypeError
+____________ test_build_settings_router_when_delete_without_version ____________
+
+make_handlers = <function make_handlers.<locals>._make at 0x73206382aae0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73206014bf50>
+
+    def test_build_settings_router_when_delete_without_version(
+        make_handlers: Callable[..., Any],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """削除に expectedVersion が無い（異常系）。"""
+        # 準備
+        received: list[str] = []
+    
+        def fake_delete_source(source_id: str, **kwargs: Any) -> SourceWriteResult:
+            received.append(source_id)
+            return SourceWriteResult(statuses=[], version="d4e5f6")
+    
+        monkeypatch.setattr(route_module, "delete_source", fake_delete_source)
+        handlers = make_handlers(registry=SourceRegistry())
+        app = FastAPI()
+        app.state.handlers = handlers
+>       app.include_router(build_settings_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_settings_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/settings/test_route.py:352: TypeError
+____________ test_build_settings_router_when_write_without_version _____________
+
+make_handlers = <function make_handlers.<locals>._make at 0x732063828720>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x732060149860>
+
+    def test_build_settings_router_when_write_without_version(
+        make_handlers: Callable[..., Any],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """保存・1 行の追加に expectedVersion が無い（異常系）。"""
+        # 準備
+        calls: list[str] = []
+    
+        def fake_save_sources(sources: list[SourceEntry], **kwargs: Any) -> SourceWriteResult:
+            calls.append("save_sources")
+            return SourceWriteResult(statuses=[], version="d4e5f6")
+    
+        def fake_add_source(source: SourceEntry, **kwargs: Any) -> SourceAddResult:
+            calls.append("add_source")
+            return SourceAddResult(result="added", same=None, statuses=[], version="d4e5f6")
+    
+        monkeypatch.setattr(route_module, "save_sources", fake_save_sources)
+        monkeypatch.setattr(route_module, "add_source", fake_add_source)
+        handlers = make_handlers(settings_lock=threading.Lock(), registry=SourceRegistry())
+        app = FastAPI()
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_settings_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_settings_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/settings/test_route.py:383: TypeError
+____________ test_build_settings_router_when_unknown_top_level_key _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_settings_router_whe10')
+write_files = <function write_files.<locals>._write at 0x73206384a8d0>
+make_handlers = <function make_handlers.<locals>._make at 0x73206384a1f0>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x73206384a400>
+make_status = <function make_status.<locals>._make at 0x73206384a2a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x732060149f60>
+
+    def test_build_settings_router_when_unknown_top_level_key(
+        tmp_path: Path,
+        write_files: Callable[[Path, dict[str, str]], None],
+        make_handlers: Callable[..., Any],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_status: Callable[..., SourceStatus],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """取得と書き換えの応答に知らないキーの警告を返す（正常系）。"""
+        # 準備
+        write_files(tmp_path, {"settings.yaml": "mindstella:\n  threads: 3\n" + SETTINGS})
+        statuses = [make_status("a", 0, config=("/tmp/a/project-index.yaml",))]
+    
+        def fake_save_sources(sources: list[SourceEntry], **kwargs: Any) -> SourceWriteResult:
+            return SourceWriteResult(statuses=statuses, version="d4e5f6")
+    
+        def fake_add_source(source: SourceEntry, **kwargs: Any) -> SourceAddResult:
+            return SourceAddResult(result="added", same=None, statuses=statuses, version="d4e5f6")
+    
+        def fake_patch_source(source_id: str, patch: SourcePatch, **kwargs: Any) -> SourceWriteResult:
+            return SourceWriteResult(statuses=statuses, version="d4e5f6")
+    
+        def fake_delete_source(source_id: str, **kwargs: Any) -> SourceWriteResult:
+            return SourceWriteResult(statuses=statuses, version="d4e5f6")
+    
+        monkeypatch.setattr(route_module, "save_sources", fake_save_sources)
+        monkeypatch.setattr(route_module, "add_source", fake_add_source)
+        monkeypatch.setattr(route_module, "patch_source", fake_patch_source)
+        monkeypatch.setattr(route_module, "delete_source", fake_delete_source)
+        terminal = make_terminal_config(file=tmp_path / "settings.yaml", unknown_keys=["mindstella"])
+        handlers = make_handlers(
+            terminal=terminal, settings_lock=threading.Lock(), registry=FakeRegistry(statuses)
+        )
+        app = FastAPI()
+        app.state.handlers = handlers
+>       app.include_router(build_settings_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_settings_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/settings/test_route.py:432: TypeError
+________________ test_build_settings_router_when_direct_commit _________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_settings_router_whe11')
+write_files = <function write_files.<locals>._write at 0x732063865f30>
+make_handlers = <function make_handlers.<locals>._make at 0x732063865dd0>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x732063865fe0>
+make_status = <function make_status.<locals>._make at 0x732063865900>
+
+    def test_build_settings_router_when_direct_commit(
+        tmp_path: Path,
+        write_files: Callable[[Path, dict[str, str]], None],
+        make_handlers: Callable[..., Any],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_status: Callable[..., SourceStatus],
+    ) -> None:
+        """direct_commit を持つ行だけに directCommit を返す（正常系）。"""
+        # 準備
+        write_files(
+            tmp_path,
+            {"settings.yaml": SETTINGS + "    direct_commit:\n      scope: [/tmp/work/**]\n"},
+        )
+        statuses = [
+            make_status("a", 0, config=("/tmp/a/project-index.yaml",)),
+            make_status("b", 1, config=("/tmp/b/project-index.yaml",)),
+        ]
+        terminal = make_terminal_config(file=tmp_path / "settings.yaml")
+        handlers = make_handlers(terminal=terminal, registry=FakeRegistry(statuses))
+        app = FastAPI()
+        app.state.handlers = handlers
+>       app.include_router(build_settings_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_settings_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/settings/test_route.py:473: TypeError
+_________________ test_build_settings_router_when_on_conflict __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_settings_router_whe12')
+write_files = <function write_files.<locals>._write at 0x732063803530>
+make_handlers = <function make_handlers.<locals>._make at 0x732063803270>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7320638033d0>
+make_status = <function make_status.<locals>._make at 0x732063803060>
+
+    def test_build_settings_router_when_on_conflict(
+        tmp_path: Path,
+        write_files: Callable[[Path, dict[str, str]], None],
+        make_handlers: Callable[..., Any],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_status: Callable[..., SourceStatus],
+    ) -> None:
+        """衝突したときのスクリプトの指定を返さない（正常系）。"""
+        # 準備
+        direct_commit = (
+            "    direct_commit:\n"
+            "      scope: [/tmp/work/**]\n"
+            "      on_conflict:\n"
+            "        command: [/tmp/bin/notify]\n"
+        )
+        write_files(tmp_path, {"settings.yaml": SETTINGS + direct_commit})
+        statuses = [
+            make_status("a", 0, config=("/tmp/a/project-index.yaml",)),
+            make_status("b", 1, config=("/tmp/b/project-index.yaml",)),
+        ]
+        terminal = make_terminal_config(file=tmp_path / "settings.yaml")
+        handlers = make_handlers(terminal=terminal, registry=FakeRegistry(statuses))
+        app = FastAPI()
+        app.state.handlers = handlers
+>       app.include_router(build_settings_router())
+                           ^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_settings_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/settings/test_route.py:513: TypeError
+___________________________ test_build_write_router ____________________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x73206662fd70>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x732066690250>
+make_entry = <function make_entry.<locals>._make at 0x7320600900f0>
+received = []
+
+    def test_build_write_router(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        received: list[CommitDocumentsRequest],
+    ) -> None:
+        """書き込みと削除を 1 回で受けて結果を camelCase で返す（正常系）。"""
+        # 準備
+>       client = _client(_handlers(make_source_dir, make_terminal_config, make_entry))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_route.py:99: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router0/setting...nSlots object at 0x732060081f90>, write_gates=<project_index.features.write.locks.WriteGates object at 0x732062a75190>)
+
+    def _client(handlers: Handlers) -> TestClient:
+        """書き込みの API のルーターだけを載せたクライアントを返す。"""
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_write_router())
+                           ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_write_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/write/test_route.py:56: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router0/clone/project-index.yaml がありません）
+__________________ test_build_write_router_when_cross_origin ___________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x7320640ea350>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7320640ea140>
+make_entry = <function make_entry.<locals>._make at 0x7320600c97a0>
+received = []
+
+    def test_build_write_router_when_cross_origin(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        received: list[CommitDocumentsRequest],
+    ) -> None:
+        """別のオリジンの要求を断る（異常系）。"""
+        # 準備
+>       client = _client(_handlers(make_source_dir, make_terminal_config, make_entry))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_route.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_c0/...nSlots object at 0x7320600c5130>, write_gates=<project_index.features.write.locks.WriteGates object at 0x7320600e1c70>)
+
+    def _client(handlers: Handlers) -> TestClient:
+        """書き込みの API のルーターだけを載せたクライアントを返す。"""
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_write_router())
+                           ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_write_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/write/test_route.py:56: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_c0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_c0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_c0/clone/project-index.yaml がありません）
+______________________ test_build_write_router_when_empty ______________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x7320600c9c70>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7320600c9a60>
+make_entry = <function make_entry.<locals>._make at 0x7320600c9900>
+received = []
+
+    def test_build_write_router_when_empty(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        received: list[CommitDocumentsRequest],
+    ) -> None:
+        """書き込みと削除が両方とも空の要求を断る（異常系）。"""
+        # 準備
+>       client = _client(_handlers(make_source_dir, make_terminal_config, make_entry))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_route.py:150: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_e0/...nSlots object at 0x732060104190>, write_gates=<project_index.features.write.locks.WriteGates object at 0x73206010b110>)
+
+    def _client(handlers: Handlers) -> TestClient:
+        """書き込みの API のルーターだけを載せたクライアントを返す。"""
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_write_router())
+                           ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_write_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/write/test_route.py:56: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_e0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_e0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_e0/clone/project-index.yaml がありません）
+__________________ test_build_write_router_when_service_error __________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x7320600f7110>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7320600c9dd0>
+make_entry = <function make_entry.<locals>._make at 0x7320600ac1a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7320600e7a10>
+
+    def test_build_write_router_when_service_error(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """サービスの例外をエラーの status にする（異常系）。"""
+    
+        # 準備
+        def refuse(_request: CommitDocumentsRequest, **_parts: Any) -> CommitDocumentsResult:
+            raise DirectCommitNotPermittedError(
+                message="書き込みの API から sample の直コミットはできません",
+                source_id="sample",
+                kinds=["rules"],
+            )
+    
+        _patch_commit(monkeypatch, refuse)
+>       client = _client(_handlers(make_source_dir, make_terminal_config, make_entry))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_route.py:176: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_s0/...nSlots object at 0x732060106fd0>, write_gates=<project_index.features.write.locks.WriteGates object at 0x7320600b5250>)
+
+    def _client(handlers: Handlers) -> TestClient:
+        """書き込みの API のルーターだけを載せたクライアントを返す。"""
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_write_router())
+                           ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_write_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/write/test_route.py:56: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_s0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_s0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_s0/clone/project-index.yaml がありません）
+_____________________ test_build_write_router_when_limits ______________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x7320600ac510>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7320600ac5c0>
+make_entry = <function make_entry.<locals>._make at 0x7320621397a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7320600e7540>
+
+    def test_build_write_router_when_limits(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """書き込みの API の期限で呼ぶ（正常系）。"""
+        # 準備
+        limits: list[Any] = []
+    
+        def fake(_request: CommitDocumentsRequest, **parts: Any) -> CommitDocumentsResult:
+            limits.append(parts["limits"])
+            return CommitDocumentsResult(applied=False, writes=[], deletes=[], commit=None)
+    
+        _patch_commit(monkeypatch, fake)
+>       client = _client(_handlers(make_source_dir, make_terminal_config, make_entry))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_route.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_l0/...nSlots object at 0x732062132030>, write_gates=<project_index.features.write.locks.WriteGates object at 0x7320601013d0>)
+
+    def _client(handlers: Handlers) -> TestClient:
+        """書き込みの API のルーターだけを載せたクライアントを返す。"""
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_write_router())
+                           ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_write_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/write/test_route.py:56: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_l0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_l0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_l0/clone/project-index.yaml がありません）
+_______________ test_build_write_router_when_source_config_file ________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x732062139b10>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x73206214aa30>
+make_entry = <function make_entry.<locals>._make at 0x73206214af00>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x732062141f60>
+
+    def test_build_write_router_when_source_config_file(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """配信元の設定の原本を camelCase で返す（正常系）。"""
+    
+        # 準備
+        def fake(_source: ServedSource) -> SourceConfigFile:
+            return SourceConfigFile(
+                content="name: sample\n",
+                version="a1b2c3",
+                branch="develop",
+                protected_keys=["validators", "converters", "generators", "direct_commit", "worktrees"],
+            )
+    
+        monkeypatch.setattr(route_module, "read_source_config_file", fake)
+>       client = _client(_handlers(make_source_dir, make_terminal_config, make_entry))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_route.py:231: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_s1/...nSlots object at 0x73206214cff0>, write_gates=<project_index.features.write.locks.WriteGates object at 0x7320600fe810>)
+
+    def _client(handlers: Handlers) -> TestClient:
+        """書き込みの API のルーターだけを載せたクライアントを返す。"""
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_write_router())
+                           ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_write_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/write/test_route.py:56: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_s1/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_s1/clone')）
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_s1/clone/project-index.yaml がありません）
+___________ test_build_write_router_when_source_config_not_permitted ___________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x73206216c1a0>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x73206216c3b0>
+make_entry = <function make_entry.<locals>._make at 0x73206216c5c0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x732062143310>
+
+    def test_build_write_router_when_source_config_not_permitted(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """許可が無ければ 403（異常系）。"""
+    
+        # 準備
+        def refuse(_source: ServedSource) -> SourceConfigFile:
+            raise SourceConfigNotPermittedError(
+                message="sample は書き込みの API から配信元の設定を直コミットできません",
+                source_id="sample",
+                missing=["write_api_config"],
+            )
+    
+        monkeypatch.setattr(route_module, "read_source_config_file", refuse)
+>       client = _client(_handlers(make_source_dir, make_terminal_config, make_entry))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_route.py:261: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_s2/...nSlots object at 0x73206213c2d0>, write_gates=<project_index.features.write.locks.WriteGates object at 0x73206219fbf0>)
+
+    def _client(handlers: Handlers) -> TestClient:
+        """書き込みの API のルーターだけを載せたクライアントを返す。"""
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_write_router())
+                           ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_write_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/write/test_route.py:56: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_s2/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_s2/clone')）
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_s2/clone/project-index.yaml がありません）
+___________________ test_build_write_router_when_write_gate ____________________
+
+make_source_dir = <function make_source_dir.<locals>._make at 0x7320621b1590>
+make_terminal_config = <function make_terminal_config.<locals>._make at 0x7320621b19b0>
+make_entry = <function make_entry.<locals>._make at 0x7320621b1bc0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x732062143230>
+
+    def test_build_write_router_when_write_gate(
+        make_source_dir: Callable[..., Path],
+        make_terminal_config: Callable[..., TerminalConfig],
+        make_entry: Callable[..., SourceEntry],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """書き込みの関所を通ってから呼ぶ（正常系）。"""
+        # 準備
+        handlers = _handlers(make_source_dir, make_terminal_config, make_entry)
+        events: list[str] = []
+        held: list[tuple[WriteLockKeys, float]] = []
+        keys = WriteLockKeys(repo=None, source_id="sample")
+    
+        class RecordingGates:
+            @contextlib.asynccontextmanager
+            async def hold(self, given: WriteLockKeys, deadline: Any) -> AsyncGenerator[None]:
+                held.append((given, deadline.limit_sec))
+                events.append("gate-in")
+                yield
+                events.append("gate-out")
+    
+        def fake_keys(_request: CommitDocumentsRequest, **_parts: Any) -> WriteLockKeys:
+            return keys
+    
+        def fake_locked(_request: CommitDocumentsRequest, **_parts: Any) -> str:
+            events.append("locked")
+            return "pending"
+    
+        def fake_finish(pending: str, **_parts: Any) -> CommitDocumentsResult:
+            events.append(f"finish:{pending}")
+            return CommitDocumentsResult(applied=False, writes=[], deletes=[], commit=None)
+    
+        monkeypatch.setattr(route_module, "write_lock_keys", fake_keys)
+        monkeypatch.setattr(route_module, "commit_documents_locked", fake_locked)
+        monkeypatch.setattr(route_module, "finish_commit_documents", fake_finish)
+>       client = _client(dataclasses.replace(handlers, write_gates=RecordingGates()))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/project_index/features/write/test_route.py:304: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+handlers = Handlers(terminal=TerminalConfig(file=PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_w0/...ex.features.write.test_route.test_build_write_router_when_write_gate.<locals>.RecordingGates object at 0x7320621ddfd0>)
+
+    def _client(handlers: Handlers) -> TestClient:
+        """書き込みの API のルーターだけを載せたクライアントを返す。"""
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        register_error_handlers(app)
+        app.state.handlers = handlers
+>       app.include_router(build_write_router())
+                           ^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_write_router() missing 1 required positional argument: 'handlers'
+
+tests/unit/project_index/features/write/test_route.py:56: TypeError
+------------------------------ Captured log call -------------------------------
+WARNING  project_index.shared.version:version.py:34 クローンの HEAD を読めない（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_w0/clone・[Errno 2] No such file or directory: PosixPath('/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_w0/clone')）
+WARNING  project_index.features.sources.registry:registry.py:547 組み込みの配信元を加えなかった（/tmp/pytest-of-shuhei2441/pytest-641/test_build_write_router_when_w0/clone/project-index.yaml がありません）
+______________________ test_module_docs[MOD-125.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/docs/module/MOD-125.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...ys_of が実装に無い'] == []
+E         
+E         Left contains one more item: 'project_index/features/read/service.py: common_keys_of が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+______________________ test_module_docs[MOD-126.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/docs/module/MOD-126.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       assert ["project_ind...'handlers']）"] == []
+E         
+E         Left contains one more item: "project_index/features/read/route.py: build_read_router: 引数の名前が違う（設計書 []・実装 ['handlers']）"
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+______________________ test_module_docs[MOD-176.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/docs/module/MOD-176.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       assert ["project_ind...'handlers']）"] == []
+E         
+E         Left contains one more item: "project_index/features/post_write/route.py: build_post_write_router: 引数の名前が違う（設計書 []・実装 ['handlers']）"
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+______________________ test_module_docs[MOD-183.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/docs/module/MOD-183.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       assert ["project_ind...'handlers']）"] == []
+E         
+E         Left contains one more item: "project_index/features/write/route.py: build_write_router: 引数の名前が違う（設計書 []・実装 ['handlers']）"
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+______________________ test_module_docs[MOD-271.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/docs/module/MOD-271.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/server/deps.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+______________________ test_module_docs[MOD-272.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/docs/module/MOD-272.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...: 実装のファイルが無い'] == []
+E         
+E         Left contains one more item: 'project_index/server/openapi.py: 実装のファイルが無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-61.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/docs/module/MOD-61.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       assert ["project_ind...'handlers']）"] == []
+E         
+E         Left contains one more item: "project_index/features/session_start/route.py: build_session_start_router: 引数の名前が違う（設計書 []・実装 ['handlers']）"
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-65.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/docs/module/MOD-65.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       assert ["project_ind...'handlers']）"] == []
+E         
+E         Left contains one more item: "project_index/features/settings/route.py: build_settings_router: 引数の名前が違う（設計書 []・実装 ['handlers']）"
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-79.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/docs/module/MOD-79.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind... が実装に無い', ...] == []
+E         
+E         Left contains 10 more items, first extra item: 'project_index/features/read/types.py: SourceDocumentRow が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-90.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/docs/module/MOD-90.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...uters が実装に無い'] == []
+E         
+E         Left contains one more item: 'project_index/server/app.py: include_routers が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+_______________________ test_module_docs[MOD-91.py.yaml] _______________________
+
+doc_path = PosixPath('/home/shuhei2441/repo/project-index/.claude/worktrees/feat-server-openapi-contract/docs/module/MOD-91.py.yaml')
+
+    @pytest.mark.parametrize("doc_path", _doc_paths(), ids=lambda path: path.name)
+    def test_module_docs(doc_path: Path) -> None:
+        """設計書の要素と実装の定義が一致する（正常系）。"""
+        # 実行
+        errors = _doc_errors(doc_path)
+        # 検証
+>       assert errors == []
+E       AssertionError: assert ['project_ind...Error が実装に無い'] == []
+E         
+E         Left contains 2 more items, first extra item: 'project_index/server/error_handlers.py: ProblemDetail が実装に無い'
+E         Use -v to get more diff
+
+tests/unit/project_index/test_module_docs.py:252: AssertionError
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/read/test_service.py
+ERROR tests/unit/project_index/features/read/test_types.py
+ERROR tests/unit/project_index/server/test_app.py
+ERROR tests/unit/project_index/server/test_deps.py
+ERROR tests/unit/project_index/server/test_error_handlers.py
+ERROR tests/unit/project_index/server/test_openapi.py
+FAILED tests/unit/project_index/features/post_write/test_route.py::test_build_post_write_router
+FAILED tests/unit/project_index/features/post_write/test_route.py::test_build_post_write_router_when_loading
+FAILED tests/unit/project_index/features/post_write/test_route.py::test_build_post_write_router_when_invalid
+FAILED tests/unit/project_index/features/post_write/test_route.py::test_build_post_write_router_when_slots_full
+FAILED tests/unit/project_index/features/read/test_route.py::test_build_read_router
+FAILED tests/unit/project_index/features/read/test_route.py::test_build_read_router_when_foreground
+FAILED tests/unit/project_index/features/read/test_route.py::test_build_read_router_when_queries
+FAILED tests/unit/project_index/features/read/test_route.py::test_build_read_router_when_include_excluded
+FAILED tests/unit/project_index/features/read/test_route.py::test_build_read_router_when_not_found[source]
+FAILED tests/unit/project_index/features/read/test_route.py::test_build_read_router_when_not_found[ref]
+FAILED tests/unit/project_index/features/read/test_route.py::test_build_read_router_when_not_found[doc]
+FAILED tests/unit/project_index/features/read/test_route.py::test_build_read_router_when_include_loading
+FAILED tests/unit/project_index/features/session_start/test_route.py::test_build_session_start_router
+FAILED tests/unit/project_index/features/session_start/test_route.py::test_build_session_start_router_when_invalid
+FAILED tests/unit/project_index/features/settings/test_route.py::test_build_settings_router_when_get
+FAILED tests/unit/project_index/features/settings/test_route.py::test_build_settings_router_when_pending_reload
+FAILED tests/unit/project_index/features/settings/test_route.py::test_build_settings_router_when_put
+FAILED tests/unit/project_index/features/settings/test_route.py::test_build_settings_router_when_post
+FAILED tests/unit/project_index/features/settings/test_route.py::test_build_settings_router_when_loading
+FAILED tests/unit/project_index/features/settings/test_route.py::test_build_settings_router_when_get_version
+FAILED tests/unit/project_index/features/settings/test_route.py::test_build_settings_router_when_patch
+FAILED tests/unit/project_index/features/settings/test_route.py::test_build_settings_router_when_delete
+FAILED tests/unit/project_index/features/settings/test_route.py::test_build_settings_router_when_delete_without_version
+FAILED tests/unit/project_index/features/settings/test_route.py::test_build_settings_router_when_write_without_version
+FAILED tests/unit/project_index/features/settings/test_route.py::test_build_settings_router_when_unknown_top_level_key
+FAILED tests/unit/project_index/features/settings/test_route.py::test_build_settings_router_when_direct_commit
+FAILED tests/unit/project_index/features/settings/test_route.py::test_build_settings_router_when_on_conflict
+FAILED tests/unit/project_index/features/write/test_route.py::test_build_write_router
+FAILED tests/unit/project_index/features/write/test_route.py::test_build_write_router_when_cross_origin
+FAILED tests/unit/project_index/features/write/test_route.py::test_build_write_router_when_empty
+FAILED tests/unit/project_index/features/write/test_route.py::test_build_write_router_when_service_error
+FAILED tests/unit/project_index/features/write/test_route.py::test_build_write_router_when_limits
+FAILED tests/unit/project_index/features/write/test_route.py::test_build_write_router_when_source_config_file
+FAILED tests/unit/project_index/features/write/test_route.py::test_build_write_router_when_source_config_not_permitted
+FAILED tests/unit/project_index/features/write/test_route.py::test_build_write_router_when_write_gate
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-125.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-126.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-176.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-183.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-271.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-272.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-61.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-65.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-79.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-90.py.yaml]
+FAILED tests/unit/project_index/test_module_docs.py::test_module_docs[MOD-91.py.yaml]
+46 failed, 1851 passed, 6 errors in 43.34s
+exit=1

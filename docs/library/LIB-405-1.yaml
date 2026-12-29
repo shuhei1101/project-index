@@ -1,0 +1,45 @@
+id: LIB-405-1
+title: ctypes
+kind: 標準ライブラリ
+lead: C の共有ライブラリの関数を Python から呼ぶ標準ライブラリ。読み込み済みの C ライブラリの関数も呼べる。
+version:
+  current: Python 3.14.3 同梱（glibc 2.39）
+  latest: Python 3.14.3 同梱
+  checked_on: '2026-12-22'
+  source: pyproject.toml の requires-python
+  pinning: 標準ライブラリのため、Python のバージョンで決まる。glibc は OS のバージョンで決まる
+catalogs:
+  - name: API
+    version: '3.14'
+    entries:
+      - name: ctypes.CDLL
+        kind: クラス
+        purpose: '`None` を指定し、プロセスに読み込み済みの C ライブラリを開く'
+      - name: malloc_trim
+        kind: 関数
+        purpose: glibc の関数。解放済みの領域を OS に返却する。引数 0 は、残す領域を最小にする
+purl: pkg:generic/python-stdlib/ctypes
+dependency_scope: 必須
+adoption: 採用
+used_in:
+  - src/project_index/shared/memory.py
+upstream: python/cpython
+license: PSF-2.0
+official_url: https://docs.python.org/3/library/ctypes.html
+docs_url: https://man7.org/linux/man-pages/man3/malloc_trim.3.html
+verification:
+  state: 済
+  date: '2026-12-22'
+  detail: Python 3.14.3・glibc 2.39 で、`ctypes.CDLL(None).malloc_trim(0)` が 1 を返却すること。キャッシュを破棄して `gc.collect()` を実行した後の RSS が、呼び出しで 3,677 MB から 1,553 MB に減ること。1 回の所要時間が最大 1.2 秒（30 分の負荷の 74 回、8 コアにロードアベレージ 20 前後）であることを確認した
+limitations:
+  - item: 返却されない領域
+    content: Python の小さなオブジェクトの領域（pymalloc）は、1 つの領域（1 MB）の全てが空くまで返却されない。キャッシュを全て破棄しても、増えた分の 62〜66% のみが返却された
+  - item: 使用できる環境
+    content: '`malloc_trim` は glibc の関数で、macOS・musl・Windows には無い'
+  - item: ほかのスレッドへの影響
+    content: 実行の間は割り当ての領域の排他を取るため、ほかのスレッドのメモリの確保が待たされる
+tags:
+  - name: topic:ライブラリ
+  - name: topic:メモリ
+  - name: tool:ctypes
+visibility: internal

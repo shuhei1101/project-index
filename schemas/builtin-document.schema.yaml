@@ -1,0 +1,11 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: 組み込みの配信元の文書
+description: 組み込みの配信元が配信する手順書・エージェントフロー・判定フローチャートの、`id` のみを必須にするスキーマ。各行の knowledge のスキーマの代わりに使用する。
+type: object
+required:
+  - id
+properties:
+  id:
+    type: string
+    title: ID
+    description: 文書の ID。

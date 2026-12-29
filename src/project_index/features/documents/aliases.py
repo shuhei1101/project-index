@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import functools
-import unicodedata
 from importlib import resources
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from project_index.features.documents.types import (
     AliasCollection,
@@ -14,13 +13,16 @@ from project_index.features.documents.types import (
     MatchWord,
 )
 from project_index.shared.errors import Violation
-from project_index.shared.narrowing import is_dict, is_list
+from project_index.shared.match_text import normalize_text
+from project_index.shared.narrowing import as_optional_str, as_yaml_object, is_dict, is_list
 from project_index.shared.yaml_io import load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from project_index.features.documents.types import AliasType
     from project_index.features.sources.types import ServedSource
+    from project_index.shared.json_types import YamlObject
 
 ALIAS_SCHEMA_PATH = "schemas/aliases.schema.yaml"
 ALIAS_SOURCE_PATH = "schemas/aliases.source.yaml"
@@ -39,18 +41,18 @@ ALIAS_LIST_KEYS = ("aliases", "avoid")
 ENTRY_KEYS = ("id", "name", "aliases", "description", "avoid")
 
 
-def _read(path: str) -> dict[str, Any]:
+def _read(path: str) -> YamlObject:
     """配布に同梱した、最上位が辞書の YAML のファイルを読む。"""
     value = load_yaml(resources.files("project_index").joinpath(path).read_text(encoding="utf-8"))
     if not is_dict(value):
         msg = f"{path} の最上位が辞書ではありません"
         raise TypeError(msg)
     # YAML から読んだ辞書のキーは文字列として扱う
-    return cast("dict[str, Any]", value)
+    return cast("YamlObject", value)
 
 
 @functools.cache
-def alias_schema() -> dict[str, Any]:
+def alias_schema() -> YamlObject:
     """同梱した alias-inject のエイリアスのスキーマを返す。"""
     return _read(ALIAS_SCHEMA_PATH)
 
@@ -62,7 +64,10 @@ def alias_schema_version() -> str:
 
 def _alias_keys() -> list[str]:
     """スキーマの `metadata` のキー（エイリアスのキー）。"""
-    return list(alias_schema()["$defs"]["alias"]["properties"]["metadata"]["properties"])
+    node = alias_schema()
+    for key in ("$defs", "alias", "properties", "metadata", "properties"):
+        node = as_yaml_object(node.get(key))
+    return list(node)
 
 
 def _empty(value: object) -> bool:
@@ -148,8 +153,9 @@ def collect_aliases(source: ServedSource, documents: Sequence[Document]) -> Alia
                 id=document.id,
                 name=str(metadata["name"]),
                 aliases=_as_list(metadata.get("aliases", [])),
-                description=metadata.get("description"),
-                alias_type=metadata["alias_type"],
+                description=as_optional_str(metadata.get("description")),
+                # 検証を通った文書の `alias_type` は、行の `alias_type` の値
+                alias_type=cast("AliasType", metadata["alias_type"]),
                 avoid=None if avoid is None else _as_list(avoid),
                 extra={
                     key: metadata[key]
@@ -170,12 +176,7 @@ def match_words(entries: Sequence[AliasEntry]) -> list[MatchWord]:
     return words
 
 
-def _normalize(text: str) -> str:
-    """条件の比較と同じ正規化（NFKC と `casefold`）。"""
-    return unicodedata.normalize("NFKC", text).casefold()
-
-
 def term_ids(entries: Sequence[AliasEntry], term: str) -> set[str]:
     """`name` か `aliases` が用語に一致するエイリアスの文書の ID を返す。"""
-    target = _normalize(term)
-    return {word.id for word in match_words(entries) if _normalize(word.word) == target}
+    target = normalize_text(term)
+    return {word.id for word in match_words(entries) if normalize_text(word.word) == target}

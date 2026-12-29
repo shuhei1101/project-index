@@ -1,0 +1,210 @@
+id: MOD-461-1
+title: timeouts.py
+lead: 端末の設定の待ち時間の上限の値と、時間切れの表示の文面を受け持ち、共通の timeouts.py を修正するときに参照する。
+data_models:
+  - name: Timeouts
+    title: 待ち時間の上限
+    container: project_index/shared/timeouts.py
+    usecase: 共通
+    role: DTO
+    summary: 端末の設定の `timeouts` の値
+    description: |-
+      `pydantic.BaseModel`（`frozen=True`・`extra="forbid"`）。[端末の設定](id:MOD-67#data_models[TerminalConfig]) が `timeouts` に持つ。
+      フィールドの名前・型・既定値・範囲・意味は [設定](id:CFG-1) の `timeouts.*` と同じにする。`hook_connect_sec`・`hook_request_sec` はフックのみが使用し、サーバーは値の検証のみを行う。
+enums:
+  - name: TimeoutName
+    title: 待ち時間の上限の名前
+    container: project_index/shared/timeouts.py
+    usecase: 共通
+    summary: '`Timeouts` のフィールド名の `Literal`'
+    description: 値は `Timeouts` のフィールド名と同じにする。一致は単体テストで確認する。
+functions:
+  - name: configure_timeouts
+    title: 待ち時間の上限の設定
+    kind: 関数
+    container: project_index/shared/timeouts.py
+    usecase: 共通
+    role: ユーティリティ
+    summary: プロセスで使用する待ち時間の上限を差し替える
+    scope: public
+    thread_safe: true
+    side_effects: モジュールの変数 `_current` を差し替える
+    args:
+      - name: timeouts
+        title: 待ち時間の上限
+        type: Timeouts
+        required: true
+        passing: positional
+        description: 端末の設定の `timeouts`
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `_current` を `timeouts` にする
+
+      1 つのプロセスで 1 回のみ呼ぶ（[サーバーの起動](id:MOD-89#functions[run_serve]) と、再起動の確認のスクリプトの [再起動で読み込む状態](id:MOD-440-4#functions[planned_status])）。呼ぶ前は `Timeouts()`（既定値）を使用する。
+    unit_tests:
+      - name: test_configure_timeouts
+        case: 正常
+        summary: 差し替えた値を別のスレッドからも取得できる
+        condition: '`git_sec=90` の `Timeouts` を設定し、別のスレッドで `current_timeouts()` を呼ぶ'
+        mock: なし（テストの後に既定値へ戻す）
+        expected: '`git_sec` が 90'
+  - name: current_timeouts
+    title: 今の待ち時間の上限
+    kind: 関数
+    container: project_index/shared/timeouts.py
+    usecase: 共通
+    role: ユーティリティ
+    summary: プロセスで使用する待ち時間の上限を返却する
+    scope: public
+    thread_safe: true
+    returns:
+      type: Timeouts
+      description: '`configure_timeouts` で設定した値。設定する前は既定値'
+    process: 1. `_current` を返却する
+    unit_tests:
+      - name: test_current_timeouts_when_not_configured
+        case: 正常
+        summary: 設定する前は既定値
+        condition: '`configure_timeouts` を呼ばずに呼ぶ'
+        mock: なし
+        expected: 既定の `Timeouts()` と一致する。フィールド名が、`TimeoutName` の値と、同梱したスキーマの `timeouts` の `properties` のどちらとも一致する
+  - name: timeout_limit
+    title: 上限の秒数とキー
+    kind: 関数
+    container: project_index/shared/timeouts.py
+    usecase: 共通
+    role: ユーティリティ
+    summary: 名前の指す上限の秒数と、設定のキーを返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: name
+        title: 名前
+        type: TimeoutName
+        required: true
+        passing: positional
+        description: '`Timeouts` のフィールド名'
+    returns:
+      type: tuple[float, str]
+      description: 秒数と、`timeouts.{name}`
+    process: 1. `current_timeouts()` の `name` の値と、`timeouts.{name}` を返却する
+    unit_tests:
+      - name: test_timeout_limit
+        case: 正常
+        summary: 秒数とキーを返却する
+        condition: '`git_sec=90` を設定し、`git_sec` を指定する'
+        mock: なし
+        expected: '`(90, "timeouts.git_sec")`'
+  - name: limit_text
+    title: 上限の表示
+    kind: 関数
+    container: project_index/shared/timeouts.py
+    usecase: 共通
+    role: ユーティリティ
+    summary: 時間切れのエラーとログに入れる、上限の秒数と設定のキーの文面を作る
+    scope: public
+    thread_safe: true
+    args:
+      - name: seconds
+        title: 秒数
+        type: float
+        required: true
+        passing: positional
+        description: 適用した上限。期限までの残りで止めた場合は、残りの秒数
+      - name: key
+        title: 設定のキー
+        type: str
+        required: true
+        passing: positional
+        description: 止める原因になった上限のキー（`timeouts.git_sec` など）
+    returns:
+      type: str
+      description: '`{秒数} 秒・設定のキー {キー}`。秒数は小数点 1 桁に丸める'
+    process: 1. 秒数を小数点 1 桁に丸めて `:g` で表し、キーとつないで返却する
+    unit_tests:
+      - name: test_limit_text
+        case: 正常
+        summary: 秒数を丸めてキーを添える
+        condition: '`3.24` と `timeouts.git_sec`、`60` と `timeouts.git_sec`'
+        mock: なし
+        expected: '`3.2 秒・設定のキー timeouts.git_sec` と `60 秒・設定のキー timeouts.git_sec`'
+  - name: log_long_wait
+    title: 長い待ちの記録
+    kind: 関数
+    container: project_index/shared/timeouts.py
+    usecase: 共通
+    role: ユーティリティ
+    summary: 上限に対して長くかかった処理の所要時間をログに残す
+    scope: public
+    thread_safe: true
+    side_effects: ログを書く
+    args:
+      - name: target
+        title: 対象
+        type: str
+        required: true
+        passing: positional
+        description: 待った処理（コマンドの文字列など）
+      - name: elapsed
+        title: 所要時間
+        type: float
+        required: true
+        passing: positional
+        description: 処理の開始から終了までの秒数
+      - name: key
+        title: 設定のキー
+        type: str
+        required: true
+        passing: positional
+        description: 処理の種類の上限のキー
+      - name: seconds
+        title: 上限
+        type: float
+        required: true
+        passing: positional
+        description: 処理の種類の上限の秒数（応答の上限の残りに収める前の値）
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `elapsed` が `seconds` に `LONG_WAIT_RATIO` を掛けた値以下なら何もしない
+      2. `[info]` 上限に対して長くかかった（対象・設定のキー・上限の秒数・所要時間）
+    unit_tests:
+      - name: test_log_long_wait
+        case: 正常
+        summary: 上限の半分を超えた場合のみ記録する
+        condition: 上限が 30 秒で、所要時間が 15 秒と 15.1 秒
+        mock: なし（ログを取得する）
+        expected: 15.1 秒の呼び出しのみが 1 行を残し、設定のキー・30・15.1 を含む
+constants:
+  - name: LONG_WAIT_RATIO
+    title: 記録する所要時間の割合
+    container: project_index/shared/timeouts.py
+    usecase: 共通
+    summary: 所要時間をログに残す、上限に対する割合
+    value: '0.5'
+    reason: 上限は、実測の最大に余裕を加えた値にする。上限の半分を超えた記録は、余裕が 2 倍を下回ったことを表すため、上限を見直す対象にする。全件を記録すると、文書ごとに実行する検査のログが増える
+notes:
+  プロセスの変数で持つ理由: |-
+    git の呼び出し（12 ファイル・47 か所）と子プロセスの停止は、要求の処理と裏のスレッドの両方から呼ばれる。
+    値は起動の後に変わらない（`reload` が `restart`）ため、全ての呼び出し元に引数を追加せず、起動で 1 回設定する変数にする。
+    検査・変換・生成のスクリプトの制限時間は、今の引数（`timeout_sec`）のまま渡す。
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `Timeouts`・`TimeoutName` | timeouts・待ち時間・上限・TIMEOUT_SEC | 端末の設定の `script_timeout_sec` など 3 つのフィールドと、ファイルごとの定数 | 既存を広げる。1 つの型にまとめ、フィールドと定数を削除する |
+    | `configure_timeouts`・`current_timeouts` | current・configure・ContextVar・設定の取得 | [settings.py](id:MOD-347-2) の `load_settings`（起動の引数で渡す）、[runtime.py](id:MOD-236-1) の `current_record`（要求ごとの値） | 別に新規作成する。プロセスで 1 つの値を持つ仕組みは無い |
+    | `limit_text`・`timeout_limit` | 秒を超えた・打ち切り・制限時間・設定のキー | git.py・child_process.py・mdmark.py・deadline.py・snapshot.py・update.py の、それぞれの文面 | 既存を広げる（共通の配置先へ移す） |
+    | `log_long_wait`・`LONG_WAIT_RATIO` | 所要時間・elapsed・遅い | [runtime.py](id:MOD-236-1) の要求の記録（要求ごとの時間で、子プロセスごとの時間を持たない） | 別に新規作成する |
+visibility: internal
+tags:
+  - name: topic:タイムアウト
+    main: true
+  - name: topic:設定
+  - name: scope:共通
+test_files:
+  - tests/unit/project_index/shared/test_timeouts.py

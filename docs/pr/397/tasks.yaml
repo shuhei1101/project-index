@@ -1,0 +1,103 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T11:39:07.575053+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 既存の設計書（IF-1・MOD-19〜23）が対象箇所を持つため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T11:39:07.575053+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T11:39:07.575053+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 既存の describe の出力の絞り方・まとめ方で、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T11:39:07.575053+00:00'
+  - process: 複合ユースケース設計
+    status: done
+    note: SC-1 の引数なしの describe の警告の期待値（除外した行）が既定の絞り方で変わるかを確認する
+    updated_by: planner
+    updated_at: '2026-12-18T11:42:01.519232+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を持たない MCP ツールの出力の変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T11:39:07.575053+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を持たない MCP ツールの出力の変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T11:39:07.575053+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-4・SC-6・SC-10 の引数なしの describe の警告の期待値を確認し、表記が変わる箇所を追随させる
+    updated_by: planner
+    updated_at: '2026-12-18T11:51:10.868234+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を持たない MCP ツールの出力の変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T11:39:07.575053+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T11:39:07.575053+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-1 に引数 warnings・出力 warnings の絞り方とまとめ方・案内を追加する
+    updated_by: planner
+    updated_at: '2026-12-18T12:01:56.972639+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: 既存の MCP ツールへの引数の追加で、MCP サーバーとエージェントの構成を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T11:39:07.575053+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T11:39:07.575053+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T11:39:07.575053+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面を持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T11:39:07.575053+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T11:39:07.575053+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-19・MOD-20・MOD-22・MOD-23 を修正する
+    updated_by: planner
+    updated_at: '2026-12-18T12:13:45.212854+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: docs/guide/文書のMCP.md の describe の warnings の記載
+    updated_by: planner
+    updated_at: '2026-12-18T12:20:26.936727+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:28:22.990303+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:38:26.234789+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T12:54:59.768048+00:00'

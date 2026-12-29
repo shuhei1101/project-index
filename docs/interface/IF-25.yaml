@@ -11,6 +11,7 @@ flows:
         description: なし（一時フォルダに配信元を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
       - name: サンプルの配信元
         description: 種類 `design`（`converters[]` を指さない）の YAML の文書 `design/D-1.yaml` を `main` に持つ sample
+        notes: '`D-1.yaml` はコメントの行と引用符で囲んだ値を持ち、キーを `title`・`id` の順に記載する。種類 `design` の `documents[]` の行は `title: 設計書` を持つ'
     flow: |-
       <!-- map: {"title": "正常系"} -->
 
@@ -28,11 +29,14 @@ flows:
       <!-- /map -->
     expected:
       - 200 で、`value` が YAML を読み込んだ値、`schema` が種類 `design` のスキーマ（`$ref` を解いた形）
-      - '`metadata` が `id`・`kind`・`name`・`description`・`tags`・`visibility` を持つ'
+      - '`metadata` が `id`・`kind`・`kindTitle`・`name`・`description`・`tags`・`visibility` を持つ'
       - '`visibility` は文書の `visibility` の値で、文書が持たなければ `null`'
       - '`metadata.commonKeys` が、文書の一覧（`common_keys=true`）の同じ文書の `commonKeys` と同じ値'
       - '`markdown`・`conversionError`・`body`・`bodyPath` が `null`'
       - '`updatedAt` が文書を最後に変えた commit の日時'
+      - '`itemVersions` が `value` の最上位のキーごとの `value_hash` を持ち、`title` の値が書き込みの照合の `title` の項目のバージョンと一致する'
+      - '`content` が `design/D-1.yaml` のファイルの本文と一致する文字列で、コメントの行・引用符・キーの順を持つ'
+      - '`metadata.kindTitle` が種類 `design` の `documents[]` の行の `title`（`設計書`）で、文書の一覧の同じ文書の `kindTitle` と同じ値'
     test: test_normal
   - name: 正常系（リビジョンを指す）
     summary: '`ref` の文書の値を返す'
@@ -40,7 +44,7 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: 正常系と同じ sample。最新の commit で `design/D-1.yaml` の `title` を変えた
+        description: 正常系と同じ sample。最新の commit で `design/D-1.yaml` の `title` と、`project-index.yaml` の種類 `design` の行の `title`（親の commit では `設計`、最新では `設計書`）を変えた。配信中の配信元の設定は最新の commit のもの
     flow: |-
       <!-- map: {"title": "正常系（リビジョンを指す）"} -->
 
@@ -56,6 +60,8 @@ flows:
       <!-- /map -->
     expected:
       - 200 で、`ref` が親の commit、`value.title` が変える前の値
+      - '`content` が親の commit の `design/D-1.yaml` のファイルの本文'
+      - '`metadata.kindTitle` が配信中の配信元の設定の行の `title`（`設計書`）で、親の commit の設定の `設計` ではない'
     test: test_normal_when_ref_given
   - name: 正常系（本文のファイルのパスで引く）
     summary: 管理用の YAML の行の文書を、本文のファイルのパスで引く
@@ -63,7 +69,7 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: '`files.yaml` の行（`path: guide.md`）が Markdown `guide.md` を本文に持つ sample'
+        description: '`files.yaml` の行（`path: guide.md`）が Markdown `guide.md` を本文に持つ sample。`files.yaml` を指す種類の行は `title` を持たない'
     flow: |-
       <!-- map: {"title": "正常系（本文のファイルのパスで引く）"} -->
 
@@ -79,6 +85,8 @@ flows:
       <!-- /map -->
     expected:
       - 200 で、`value` が `files.yaml` の行の値、`body` が `guide.md` の本文の文字列、`bodyPath` が `guide.md`
+      - '`content` が `null`'
+      - '`metadata.kindTitle` が `null`（`files.yaml` を指す種類の行が `title` を持たない）'
     test: test_normal_when_body_path_given
   - name: 正常系（文書の ID で行の文書を選ぶ）
     summary: 1 つの管理用の YAML の中の行の文書を、文書の ID で 1 つに選ぶ
@@ -86,7 +94,7 @@ flows:
       - name: Mock
         description: なし
       - name: サンプルの配信元
-        description: '`body_file` の無い `records` の行 `term-1`・`term-2` をこの順で持つ管理用の YAML `terms.yaml` を持つ sample'
+        description: '`body_file` の無い `records` の行 `term-1`・`term-2` をこの順で持つ管理用の YAML `terms.yaml` を持つ sample。`terms.yaml` を指す種類の行は `title: 用語` を持つ'
     flow: |-
       <!-- map: {"title": "正常系（文書の ID で行の文書を選ぶ）"} -->
 
@@ -104,7 +112,38 @@ flows:
       - 200 で、`value` が `term-2` の行の値、`metadata.id` が `term-2`
       - '`schema` が `records` の要素 1 つのスキーマで、ファイル全体のスキーマの最上位の `$defs` を持つ'
       - '`id` を省いた `GET /sources/sample/docs/terms.yaml` は、最初の行の `term-1` を返す'
+      - '`content` が `null`'
+      - '`metadata.kindTitle` が `terms.yaml` を指す種類の行の `title`（`用語`）'
     test: test_normal_when_id_given
+  - name: 正常系（JSON 列の構造を宣言した SQLite の行）
+    summary: SQLite の行の文書のスキーマに、宣言した JSON 列の構造を含める
+    setup:
+      - name: Mock
+        description: なし
+      - name: サンプルの配信元
+        description: '[文書の検索](id:IF-2) の正常系（JSON 列内のキー）と同じ `data/notes.db` と行 `notes_db` を持つ sample'
+        notes: '`tree` と `menu` は、どちらも自分自身へ戻る同じ名前の定義 `$defs.node` を宣言に持つ'
+    flow: |-
+      <!-- map: {"title": "正常系（JSON 列の構造を宣言した SQLite の行）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /sources/{source}/docs/{path}
+
+        C->>E: GET /sources/sample/docs/data/notes.db?id=n1
+        E->>E: columns[] から、宣言した構造を含むスキーマを作る
+        E-->>C: 200 n1 の行の値とスキーマ
+      ```
+
+      <!-- /map -->
+    expected:
+      - '200 で、`value` が `n1` の列の値'
+      - '`schema.properties.stats` が、宣言した `type`・`properties` と、列の説明の `title` を持つ'
+      - '`schema.properties.labels` が、列の説明の `title` のみを持つ'
+      - '`schema` の最上位の `$defs` が `tree` と `menu` の定義を別々の名前で持ち、`schema` の中の全ての `$ref` の参照先がある'
+      - '`schema` が JSON Schema（Draft 2020-12）として正しい'
+    test: test_normal_when_json_column_schema_declared
   - name: 正常系（変換のスクリプトを指す種類）
     summary: '`converters[]` を指す種類は、スクリプトが出した Markdown を返す'
     setup:
@@ -163,28 +202,32 @@ flows:
       - 無い文書は 404 で `missing` が `doc`
       - '`path` の文書に `id` が一致する文書が無いときは 404 で `missing` が `doc`'
     test: test_error_when_not_found
-  - name: 異常系（リビジョンの書き出しが上限を超える・504）
-    summary: 指したリビジョンの書き出しが上限を超えたとき、止めた処理と理由を返す
+  - name: 正常系（リビジョンの書き出しが上限を超える commit を指す）
+    summary: 文書の取得はリビジョンを書き出さずに commit の blob を読み込むため、書き出しが上限を超える commit でも文書を返却する
     setup:
       - name: Mock
         description: git の実行を、`archive` の引数が親の commit のときだけ待ち時間の上限を超えたときと同じ失敗（`GitError` の `timed_out`）を返すものに差し替える
       - name: サンプルの配信元
         description: 正常系（リビジョンを指す）と同じ sample
     flow: |-
+      <!-- map: {"title": "正常系（リビジョンの書き出しが上限を超える commit を指す）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
         participant E as GET /sources/{source}/docs/{path}
 
         C->>E: GET /sources/sample/docs/{文書 1 のパス}?ref={親の commit}
-        E->>E: 親の commit の書き出しが上限を超えて止まる
-        E-->>C: 504 problem+json
+        E->>E: 書き出さずに、親の commit の文書 1 と種類のスキーマのファイルを blob から読み込む
+        E-->>C: 200 親の commit の文書 1
       ```
+
+      <!-- /map -->
     expected:
-      - 504 で、`title` が `RevisionExportTimeoutError`、`operation` が `revision_export`、`commit` が親の commit、`limitSec` が `git archive` の待ち時間の上限
-      - '`detail` に、止めた処理がリビジョンの書き出しであることと上限の秒数がある'
-      - 状態のフォルダに書き出しの途中のフォルダが残らない
-    test: test_error_when_revision_export_times_out
+      - 200 で、`value`・`schema`・`content` が正常系（リビジョンを指す）と同じ親の commit の値
+      - '差し替えた git の `archive` を文書の取得の要求の中で呼ばない'
+      - 状態のフォルダに親の commit の書き出しができない
+    test: test_normal_when_revision_export_times_out
     refs:
       - to: SC-11
         item: scenarios[異常シナリオ（リビジョンの書き出しが上限を超える）]
@@ -285,12 +328,49 @@ flows:
       - 3 回目は 200 で `markdown` が `# v2`
       - '`reload` も再起動も呼ばない'
     test: test_normal_when_converter_script_changed
+  - name: 正常系（リビジョンにだけある文書）
+    summary: 作業ツリーに無く、指したリビジョンのマージ commit で追加した文書を、そのマージ commit の日時で返却する
+    setup:
+      - name: Mock
+        description: なし（一時フォルダに Git の配信元を作り、project-index のアプリを HTTP のテストのクライアントで呼ぶ）
+      - name: サンプルの配信元
+        description: 正常系と同じ sample。`main` からブランチ `feature` を分けた後、`feature` の commit で `design/D-1.yaml` を変え、`main` にも commit を 1 つ追加する。続けて `feature` に `main` をマージした commit で、`design/D-9.yaml` と YAML として読み込めない `design/broken.yaml` を追加する
+        notes: 作業ツリーは `main` のままで、`D-9.yaml`・`broken.yaml` は作業ツリーにもマージ commit のどちらの親にも無い。`D-1.yaml` はマージ commit で中身が変わらず、最初の親と同じで 2 つ目の親と異なる
+    flow: |-
+      <!-- map: {"title": "正常系（リビジョンにだけある文書）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as GET /sources/{source}/docs/{path}
+
+        C->>E: GET /sources/sample/docs/design/D-9.yaml?ref=feature
+        E-->>C: 200 feature の値
+        C->>E: GET /sources/sample/docs/design/broken.yaml?ref=feature
+        E-->>C: 200 conversionError
+        C->>E: GET /sources/sample/docs/design/D-1.yaml?ref=feature
+        E-->>C: 200 feature で変えた commit の日時
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`D-9.yaml` は 200 で、`value` が `feature` の値、`updatedAt` がマージ commit の日時'
+      - '`broken.yaml` は 200 で、`conversionError` にファイルのパスと行と列、`updatedAt` がマージ commit の日時'
+      - '`D-1.yaml?ref=feature` は 200 で、`updatedAt` がマージ commit ではなく `feature` で `D-1.yaml` を変えた commit の日時'
+      - どの取得も作業ツリーのファイルを参照しない
+      - '`broken.yaml` の `content` が、`feature` の `broken.yaml` のファイルの本文'
+    test: test_normal_when_document_only_in_revision
 lead: 指定のリビジョンの文書の値・種類のスキーマ・メタデータ・変換の結果を返却する読み取り API の入出力を定め、文書の取得を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: topic:api
   - name: action:読み取り
+  - name: topic:本文
+  - name: topic:yaml
+  - name: topic:sqlite
+  - name: topic:json
+  - name: topic:スキーマ
 identifier: get_document
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
 idempotent: true
@@ -352,7 +432,7 @@ response:
     notes: '`records` の行の文書は要素 1 つのスキーマに、ファイル全体のスキーマの最上位の `$defs` を加えたもの'
   - name: metadata
     type: DocumentMetadata
-    description: '`id`・`kind`・`name`・`description`・`tags`・`visibility` と、共通のキーの値 `commonKeys`（文書の一覧の `documents[].commonKeys` と同じ値）'
+    description: '`id`・`kind`・種類の表示名 `kindTitle`・`name`・`description`・`tags`・`visibility` と、共通のキーの値 `commonKeys`（文書の一覧の `documents[].commonKeys` と同じ値）'
     notes: '`commonKeys` は常に入れる'
   - name: body
     type: str | None
@@ -370,12 +450,20 @@ response:
     type: str
     format: date-time
     description: 文書のファイルの更新日時。Git の配信元はそのリビジョンでファイルを最後に変えた commit の日時
+  - name: itemVersions
+    type: dict[str, str]
+    description: '`value` の最上位のキーごとの項目のバージョン。書き込みの API と `write_docs` の `expected_version` の辞書にそのまま指定できる。`value` が `null` のときは空'
+  - name: content
+    type: str | None
+    description: 文書のファイルの本文の文字列（1 ファイル 1 文書の行の YAML の文書だけ）
+    notes: '`records` の行の文書・管理用の YAML の行の文書・SQLite の表の行は `null`。YAML として読み込めないファイルも返却する'
 response_example: |-
   ```json
   {"source": "sample", "ref": "main", "path": "design/D-1.yaml",
    "value": {"id": "D-1", "title": "タスクの保存", "links": [{"to": "D-2"}], "visibility": "internal"},
    "schema": {"type": "object", "required": ["id", "title"]},
-   "metadata": {"id": "D-1", "kind": "design", "name": "タスクの保存", "description": null, "tags": [], "visibility": "internal", "commonKeys": {"id": "D-1", "name": "タスクの保存", "related": [{"to": "D-2"}], "alias_type": "term", "visibility": "internal"}},
+   "metadata": {"id": "D-1", "kind": "design", "kindTitle": "設計書", "name": "タスクの保存", "description": null, "tags": [], "visibility": "internal", "commonKeys": {"id": "D-1", "name": "タスクの保存", "related": [{"to": "D-2"}], "alias_type": "term", "visibility": "internal"}},
+   "content": "title: タスクの保存\nid: D-1\nlinks:\n  - to: D-2\nvisibility: internal\n",
    "body": null, "bodyPath": null, "markdown": null, "conversionError": null,
    "updatedAt": "2026-11-12T10:30:00+09:00"}
   ```
@@ -385,9 +473,9 @@ status_codes:
   - code: '404'
     condition: 配信元が無い・配信していない、リビジョンを解決できない、文書が無い
     notes: '`missing`（`source`・`not_served`・`ref`・`doc`）と値、配信していない配信元は `errors[]` に外した理由'
-  - code: '504'
-    condition: リビジョンの書き出し（`git archive`）が待ち時間の上限を超えて止まった
-    notes: '`title` が `RevisionExportTimeoutError`。`operation`（`revision_export`）・`commit`・`limitSec`'
+  - code: '503'
+    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
+    notes: '[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」'
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`）
 constraints:
   - item: 変換の分担
@@ -413,5 +501,23 @@ constraints:
   - item: 変換のスクリプトのリビジョン
     constraint: Git の配信元の `converters[]` のスクリプトは、環境変数 `PROJECT_INDEX_COMMIT` に応答の `ref` を解いた commit の SHA（40 文字）を受け取る。disk の配信元と Git の管理外の配信元では、`PROJECT_INDEX_COMMIT` を持たない。どちらもサーバーのプロセスの環境変数 `PROJECT_INDEX_COMMIT` は引き継がず、ほかの環境変数は引き継ぐ
     notes: 'スクリプトを動かす場所は変えない。本文以外のファイルは `git show {commit}:{path}` でそのリビジョンから参照する。キャッシュのキーに commit を含めないため、本文以外のファイルを参照する変換は `cache: false` にする'
+  - item: 要求ごとの処理の量
+    constraint: 同じ配信元・同じ commit・同じ文書の行の定義の読み込みの結果と、文書のファイルのパス・本文のファイルのパスの索引を使い回し、要求ごとに配信元の全てのファイルを照合しない。リビジョンの解決は要求ごとに git を 1 回だけ呼び、commit の日時は commit ごとに 1 回だけ取得する
+    notes: commit の中身は変わらないため、使い回した結果は応答を変えない。`default_ref` が進んだら、進んだ後の commit で読み込み直す
+    decided_by: NFR-1#requirements[負荷の高い間の文書 1 件の取得の所要時間]
+  - item: SQLite の表の行
+    constraint: '`documents[].sqlite` を持つ行の文書は、`id` で引く。`ref` によらず今の `sqlite.file` の行を返却し、`value` は `columns[]` の列の値、`schema` は `columns[]` から作る JSON Schema（列ごとの `title` に `description`）にする。`json.schema` を宣言した列は、宣言した構造を含める。宣言の `$defs` の定義は、列ごとに重ならない名前で最上位の `$defs` に移し、`$ref` を移した先に合わせる。変換は既定の変換'
+  - item: 項目ごとのバージョン
+    constraint: '`value` の最上位のキーごとに、書き込みの照合（[文書の書き込み](id:IF-6) の `expected_version` の辞書）と同じ `value_hash` の計算で返却する。入れ子の項目のバージョンは返却しない'
+  - item: ファイルの本文
+    constraint: '`content` は、[文書の書き込み](id:IF-6) の制約「本文の文字列の置き換え」が `replace` の `content` を受ける文書と同じ文書だけに入れる。`value` を作るために読み込んだリビジョンのファイルの内容を、読み込み・書き出しを挟まずに文字列のまま返却する'
+    notes: '`replace` の `content` にそのまま指定できる。`body` は管理用の YAML の行の本文のファイルの文字列で、`content` と別のもの'
+  - item: 種類の表示名
+    constraint: '`metadata.kindTitle` は、文書の `kind` に該当する配信中の配信元の設定の `documents[]` の行の `title` を返却する。行が `title` を持たなければ `null` を返却し、既定の名前を補わない。`ref` を指したときも、指した commit の `project-index.yaml` でなく配信中の設定を参照する'
+    notes: 文書の一覧の `documents[].kindTitle` と、[配信元の設定の取得](id:IF-23) の `documents[].title` と同じ値
+  - item: リビジョンの文書 1 件の読み込み
+    constraint: Git の配信元で `ref` を指した取得は、commit を状態のフォルダへ書き出さずに、commit のファイルの一覧（`ls-tree`）から文書の引き当てに要るファイル（`path` のファイルと、本文のファイルを持つ行の管理用の YAML）、種類のスキーマのファイルと `$ref` の参照先のファイルのみを選び、blob（`cat-file --batch`）から読み込む。選んだファイルの解析結果が [解析結果の保存先](id:DATA-422-1) にある場合は、blob を読み込まずに使用する。commit の全文書の読み込みは、文書が無い場合（YAML として読み込めないファイルかを確認する）のみ行い、これも blob から読み込む。YAML として読み込めないファイルの `content` に返却する本文も、そのファイルの blob から読み込む。応答の後に裏で全文書を読み込まない
+    notes: 書き出しを使用しないため、504（`RevisionExportTimeoutError`）を返却しない。全文書が要るほかの要求（文書の一覧・語での検索・文書の MCP）は、その要求が来た時に読み込む。`converters[]` のスクリプトを動かす場所は変えない。文書の日時は、読み込むファイルに絞って求める。配信元に同じ ID の文書（配信元の検査の違反）がある場合、どちらを返却するかは、同じ commit の全文書の読み込みの有無によって変わり、保証しない
+    decided_by: NFR-1#requirements[初めての commit の文書 1 件の取得の所要時間]
 test_file: tests/integration/server/test_get_document.py
 visibility: internal

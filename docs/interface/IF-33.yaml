@@ -17,6 +17,7 @@ callers:
   - SC-12#scenarios[正常シナリオ（1 行を変更する）]
   - SC-12#scenarios[異常シナリオ（指した行が無い）]
   - SC-12#scenarios[正常シナリオ（端末の設定の最上位に知らないキーがある）]
+  - SC-12#scenarios[正常シナリオ（直コミットを呼べる作業場所を持つ行を書き込む）]
 exclusivity: 端末の設定の保存と同じ排他ロックの中で、内容のバージョンの照合・行の検索・検証・書き込み・再読み込みを行う
 request:
   - name: id
@@ -67,6 +68,30 @@ request:
     default: なし（今の値を残す）
     location: body
     description: 配信元の読み書きの方法
+  - name: source.direct_commit.scope
+    type: list[str]
+    required: false
+    default: なし（今の値を残す）
+    location: body
+    description: 直コミットを許可した全ての種類の直コミットを呼べる作業場所の glob
+  - name: source.direct_commit.kinds
+    type: dict[str, list[str]]
+    required: false
+    default: なし（今の値を残す）
+    location: body
+    description: 種類の ID → その種類の直コミットを呼べる作業場所の glob。送信したときは `kinds` を丸ごと置き換える
+  - name: source.direct_commit.write_api_kinds
+    type: list[str]
+    required: false
+    default: なし（今の値を残す）
+    location: body
+    description: 書き込みの API から直コミットできる種類の ID の並び。送信したときは `write_api_kinds` を丸ごと置き換える
+  - name: source.direct_commit.write_api_config
+    type: bool
+    required: false
+    default: なし（今の値を残す）
+    location: body
+    description: 書き込みの API から配信元の設定を直コミットできるか
 request_example: |-
   ```json
   {"expectedVersion": "a1b2c3", "source": {"outside_read": false}}
@@ -112,6 +137,9 @@ status_codes:
   - code: '400'
     condition: '`expectedVersion` が無い、`source` に `id` か知らないキーがある'
     notes: 要求の型の検証の失敗。起動の『例外の変換の登録』が `InvalidArgumentError` の problem+json にし、`errors[]` にキーのパスと理由を並べる
+  - code: '503'
+    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
+    notes: 何も書き込まない。[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`・`current`）
 constraints:
   - item: オリジンの確認
@@ -125,7 +153,7 @@ constraints:
   - item: 書き込みの範囲
     constraint: '`settings.yaml` の指した 1 行だけを書き換え、ほかの行・他のキー・コメントを保つ。一時ファイルに書いてから置き換える'
   - item: 再読み込みの範囲
-    constraint: 変更した行の配信元だけを再読み込みし、ほかの配信元は再読み込みしない
+    constraint: 変更した行の配信元だけを再読み込みし、ほかの配信元は再読み込みしない（再試行中の配信元は、[起動](id:IF-15) の制約「再試行中の契機」のとおり再度読み込む）。変更した行の配信元の読み込み済みの内容は破棄し、ほかの配信元の読み込み済みの文書・スキーマ・検査と変換の結果は破棄しない
   - item: 認可
     constraint: 制限なし（`127.0.0.1` でだけ待ち受ける）
     decided_by: NFR-1#requirements[通信]
@@ -136,6 +164,8 @@ constraints:
   - item: 配信元の ID が変わる変更
     constraint: '`id` を省いた行の `config` を、配信元の設定の `name` がパスの `id` と違う設定へ変える要求は 422 で断る'
     notes: 差し替えるときは、端末の設定の配信元の 1 行の削除と追加を呼ぶ。再読み込みの範囲を 1 つの配信元に保ち、ID の重なりを起こさない
+  - item: 衝突したときのスクリプト
+    constraint: 送信した行に `direct_commit.on_conflict` があれば、`source.direct_commit.on_conflict` を送信できないキーとして 422 で断り、ファイルを書き換えない。書き換えるときは、行の `direct_commit.on_conflict` をそのまま残す
 flows:
   - name: 正常系
     summary: 指した行の送信したキーだけを変更し、その配信元だけを再読み込みする
@@ -394,6 +424,79 @@ flows:
       - '`settings.yaml` の sample の行に `storage.type: disk` が入り、ほかのキーは変わらない'
       - '再起動せずに `/sources/sample/refs` が `git: false` を返す'
     test: test_normal_when_storage_changed
+  - name: 正常系（直コミットの作業場所の一部を変更する）
+    summary: '`direct_commit` の送信したキーだけを重ね、送信しなかったキーは今の値を残す'
+    setup:
+      - name: Mock
+        description: なし
+      - name: 端末の設定
+        description: '`sources` に sample と extra（`direct_commit.scope`）の 2 行'
+      - name: 入力
+        description: 取得した `version` と、`direct_commit.kinds`（`note` の glob）だけの `source`
+        notes: パスの `id` は `extra`
+    flow: |-
+      <!-- map: {"title": "正常系（直コミットの作業場所の一部を変更する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as PATCH /settings/sources/extra
+        participant CF as 端末の設定
+
+        C->>E: expectedVersion, source: direct_commit.kinds だけ
+        E->>CF: extra の行の direct_commit.kinds だけを書き換える
+        E->>E: extra の配信元だけを再読み込みする
+        E-->>C: 200
+      ```
+
+      <!-- /map -->
+    expected:
+      - 200 で、`sources` に extra が `serving` で並ぶ
+      - '`settings.yaml` の extra の行に送信した `direct_commit.kinds.note` が入り、`direct_commit.scope` は変わらない'
+      - '`GET /settings/sources` が返却する extra の行の `directCommit` が、変えていない `scope` と送信した `kinds` を持つ'
+    test: test_normal_when_direct_commit_changed
+  - name: 正常系（ほかの配信元のワークツリーを読み込み済み）
+    summary: 配信元のフォルダを変更すると変更後のスキーマで検査した文書を返却し、読み込み済みのほかの配信元のワークツリーは再び読み込まない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 端末の設定
+        description: '`sources` に sample と extra の 2 行'
+      - name: ワークツリー
+        description: '`git worktree add` で作った sample の `.claude/worktrees/y`。変更の前に `search_docs` で 1 回読み込む'
+      - name: 変更後のフォルダ
+        description: 'extra と行の定義と文書が同じで、スキーマの `name` に `maxLength: 1` を加えた別のフォルダ。extra とこのフォルダは、どちらも Git の管理外にする'
+        notes: '変更の前に、extra の文書 1 も `view: full` の `search_docs` で読み込み、変更前のスキーマを保持させる'
+      - name: 入力
+        description: 取得した `version` と、`config` を変更後のフォルダの設定にした `source`
+        notes: パスの `id` は `extra`
+    flow: |-
+      <!-- map: {"title": "正常系（ほかの配信元のワークツリーを読み込み済み）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant E as PATCH /settings/sources/extra
+        participant CF as 端末の設定
+        participant WT as ワークツリー y
+
+        C->>E: expectedVersion, source: config
+        E->>CF: extra の行のみを書き換える
+        E->>E: extra の配信元のみを再読み込みする
+        E-->>C: 200（version・配信元ごとの状態）
+        C->>E: search_docs で extra の文書 1（view: full）
+        E-->>C: 変更後のフォルダの文書 1 と、変更後のスキーマの違反
+        C->>E: search_docs で worktree: y
+        WT-->>E: 変わったファイルの有無
+        E-->>C: 読み込み済みの y の文書
+      ```
+
+      <!-- /map -->
+    expected:
+      - 変更の後の `search_docs` が、変更後のフォルダの文書 1 を返却し、`notes` に `name` が `maxLength` に反する違反がある
+      - サーバーのログの `文書を読み込んだ` の行のうち、`place` が `worktree` で `path` がワークツリー y のパスのものが、変更の後の `search_docs` の後も 1 行のみ
+      - 変更の後の `search_docs` が、変更の前と同じ y の文書を返却する
+    test: test_normal_when_other_worktree_loaded
 test_file: tests/integration/server/test_patch_settings_source.py
 id: IF-33
 visibility: internal

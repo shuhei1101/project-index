@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.__main__ import main
 
@@ -11,8 +11,10 @@ if TYPE_CHECKING:
 
     import pytest
 
+    from project_index.shared.json_types import YamlObject
 
-def _lines(output: str) -> list[dict[str, Any]]:
+
+def _lines(output: str) -> list[YamlObject]:
     """1 行 1 ファイルの JSON を読む。"""
     return [json.loads(line) for line in output.splitlines()]
 

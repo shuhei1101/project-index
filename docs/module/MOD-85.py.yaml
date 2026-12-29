@@ -1,5 +1,5 @@
 id: MOD-85
-title: 索引のサーバー / 書き込み / types.py
+title: types.py
 lead: '`write_docs`・`delete_docs` の要求と結果の型を受け持ち、書き込みの types.py を修正するときに参照する。'
 tags:
   - name: topic:文書
@@ -8,139 +8,8 @@ tags:
   - name: action:検証
   - name: tool:ruamel.yaml
   - name: topic:型ヒント
+  - name: scope:書き込み
 data_models:
-  - name: TextEdit
-    title: 文字列の置き換え
-    container: project_index/features/write/types.py
-    usecase: 書き込み
-    role: DTO
-    summary: 文字列の項目の一部を置き換える操作
-    description: '`pydantic.BaseModel`（`extra="forbid"`）。'
-    properties:
-      - name: field
-        title: 項目
-        type: str
-        access: 公開
-        description: 文字列の項目のパス
-      - name: old
-        title: 置き換える前
-        type: str
-        access: 公開
-        description: 空の文字列は受けない
-      - name: new
-        title: 置き換えた後
-        type: str
-        access: 公開
-        description: 置き換えた後の文字列
-      - name: replace_all
-        title: 全て置き換えるか
-        type: bool
-        access: 公開
-        default: 'False'
-        description: '`False` のときは `old` が 1 か所だけ一致すること'
-  - name: Operation
-    title: 書き込みの操作
-    container: project_index/features/write/types.py
-    usecase: 書き込み
-    role: DTO
-    summary: '`write_docs` の `operations` の 1 件'
-    description: '`pydantic.BaseModel`（`extra="forbid"`）。`op` ごとの必須のキーは書き込みが確かめ、添字つきの違反にする。'
-    properties:
-      - name: op
-        title: 操作
-        type: Literal['create', 'update', 'replace', 'rename', 'replace_text']
-        access: 公開
-        description: 作る・部分更新・置き換え・改名・一括置換
-      - name: kind
-        title: 種類
-        type: str | None
-        access: 公開
-        default: None
-        description: '`create` で必須'
-      - name: id
-        title: 文書の ID
-        type: str | None
-        access: 公開
-        default: None
-        description: '`update`・`replace`・`rename` で必須。`create` で省くと `ids.format` から作る'
-      - name: expected_version
-        title: 読んだときのバージョン
-        type: str | dict[str, str] | None
-        access: 公開
-        default: None
-        description: '`update`・`replace`・`rename` で必須。`update` は項目のパス → 値のハッシュも受ける'
-      - name: data
-        title: 全項目
-        type: dict[str, Any] | None
-        access: 公開
-        default: None
-        description: '`create`・`replace` で必須'
-      - name: set
-        title: 入れる値
-        type: dict[str, Any]
-        access: 公開
-        default: '{}'
-        description: 項目のパス → 値（`update` だけ）
-      - name: unset
-        title: 消す項目
-        type: list[str]
-        access: 公開
-        default: '[]'
-        description: '`update` だけ'
-      - name: add_to
-        title: 配列への追加
-        type: dict[str, list[Any]]
-        access: 公開
-        default: '{}'
-        description: '`update` だけ'
-      - name: remove_from
-        title: 配列からの削除
-        type: dict[str, list[Any]]
-        access: 公開
-        default: '{}'
-        description: '`update` だけ'
-      - name: text_edits
-        title: 文字列の置き換え
-        type: list[TextEdit]
-        access: 公開
-        default: '[]'
-        description: '`update` だけ'
-      - name: new_id
-        title: 改名後の ID
-        type: str | None
-        access: 公開
-        default: None
-        description: '`rename` だけ。`new_id`・`new_path` の少なくとも 1 つが必須'
-      - name: new_path
-        title: 改名後のパス
-        type: str | None
-        access: 公開
-        default: None
-        description: '`rename` だけ。配信元の直下からのパス'
-      - name: filter
-        title: 置換する文書の条件
-        type: Condition | Group | None
-        access: 公開
-        default: None
-        description: '`replace_text` で必須。型は [検索の types.py](id:MOD-58) の条件の木'
-      - name: old
-        title: 置換する前
-        type: str | None
-        access: 公開
-        default: None
-        description: '`replace_text` で必須。空の文字列は受けない'
-      - name: new
-        title: 置換した後
-        type: str | None
-        access: 公開
-        default: None
-        description: '`replace_text` で必須'
-      - name: fields
-        title: 置換する項目
-        type: list[str] | None
-        access: 公開
-        default: None
-        description: '`replace_text` だけ。`None` は全ての項目'
   - name: WriteRequest
     title: 書き込みの要求
     container: project_index/features/write/types.py
@@ -165,7 +34,7 @@ data_models:
         title: 操作
         type: list[Operation]
         access: 公開
-        description: 並べた順に当てる
+        description: 並べた順に当てる。要素は [書き込みの操作](id:MOD-243#data_models[Operation])
       - name: atomic
         title: まとめて書くか
         type: bool
@@ -196,6 +65,12 @@ data_models:
         access: 公開
         default: None
         description: フックが入れる
+      - name: commit
+        title: コミットの指定
+        type: CommitSpec | None
+        access: 公開
+        default: None
+        description: 直コミット。`None` はコミットとプッシュをしない
   - name: WriteViolation
     title: 書き込みの違反
     container: project_index/features/write/types.py
@@ -206,7 +81,7 @@ data_models:
     properties:
       - name: schema
         title: スキーマの説明
-        type: dict[str, Any] | None
+        type: dict[str, object] | None
         access: 公開
         default: None
         description: 違反した項目のスキーマの定義から取り出した `title`・`description`・`x-rules`・`examples`・`x-bad-examples` のうち持つもの
@@ -281,6 +156,12 @@ data_models:
         access: 公開
         default: None
         description: '`replace_text` の行だけ'
+      - name: skipped
+        title: 何もしなかった操作
+        type: list[SkippedOperation]
+        access: 公開
+        default: '[]'
+        description: 何もしなかった `unset` の要素・`remove_from` のキーの項目のパスと理由（IF-6 の制約「何もしなかった操作の返却」）。`failed` では空。空の並びは JSON に出さない
   - name: WriteResult
     title: 書き込みの結果
     container: project_index/features/write/types.py
@@ -299,6 +180,12 @@ data_models:
         type: list[WriteResultItem]
         access: 公開
         description: '`operations` の順'
+      - name: commit
+        title: コミットの結果
+        type: CommitResult | None
+        access: 公開
+        default: None
+        description: '`commit` を指定し `dry_run: false` で書き込んだときだけ'
   - name: DeleteTarget
     title: 消す文書
     container: project_index/features/write/types.py
@@ -366,6 +253,12 @@ data_models:
         access: 公開
         default: None
         description: セッションの作業場所（フックが入れる）。ツールの入力のスキーマの説明に `CWD_DESCRIPTION`（[権限と作業場所の types.py](id:MOD-8)）を持つ
+      - name: commit
+        title: コミットの指定
+        type: CommitSpec | None
+        access: 公開
+        default: None
+        description: '`WriteRequest` と同じ'
   - name: DeleteResult
     title: 削除の結果
     container: project_index/features/write/types.py
@@ -390,6 +283,12 @@ data_models:
         access: 公開
         default: '[]'
         description: (ID, 外した後のバージョン)。JSON では `{id, version}`
+      - name: commit
+        title: コミットの結果
+        type: CommitResult | None
+        access: 公開
+        default: None
+        description: '`WriteResult` と同じ'
   - name: ReferenceChange
     title: 書き換えた参照
     container: project_index/features/write/types.py
@@ -413,11 +312,105 @@ data_models:
         type: str
         access: 公開
         description: 書き換えた後の値
-constants:
-  - name: OPERATIONS_MAX
-    title: 1 回の操作の上限
+  - name: CommitSpec
+    title: コミットの指定
+    container: project_index/features/write/types.py
+    usecase: 直コミット
+    role: DTO
+    summary: '`write_docs`・`delete_docs` の `commit`'
+    description: '`pydantic.BaseModel`（`extra="forbid"`）。キーの意味はインターフェース定義『文書の書き込み』の `request` の `commit`。'
+    properties:
+      - name: message
+        title: コミットの説明
+        type: str
+        access: 公開
+        description: 空白だけの値は `field_validator` で断る
+      - name: branch
+        title: コミットするブランチ
+        type: str | None
+        access: 公開
+        default: None
+        description: '`None` は `direct_commit.branch`'
+  - name: CommitResult
+    title: コミットの結果
+    container: project_index/features/write/types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 直コミットでプッシュしたコミット
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: sha
+        title: SHA
+        type: str
+        access: 公開
+        description: プッシュしたコミットの SHA（40 桁）
+      - name: branch
+        title: ブランチ
+        type: str
+        access: 公開
+        description: プッシュしたブランチ
+      - name: retried
+        title: やり直したか
+        type: bool
+        access: 公開
+        description: プッシュが 1 回断られ、取得からやり直したか
+  - name: SkippedOperation
+    title: 何もしなかった操作
     container: project_index/features/write/types.py
     usecase: 書き込み
-    summary: '`operations`・`targets` の件数の上限'
-    value: '50'
+    role: DTO
+    summary: 違反にせず何もしなかった `unset` の要素・`remove_from` のキー 1 件
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: path
+        title: 項目のパス
+        type: str
+        access: 公開
+        description: '`unset.{要素}`・`remove_from.{キー}`。要素とキーは指定したままの文字列（共通のキーを列名へ読み替える前）'
+      - name: reason
+        title: 理由
+        type: str
+        access: 公開
+        description: '`項目がありません`・`{値} の要素がありません`'
+  - name: SourceConfigWrite
+    title: 配信元の設定の書き換え
+    container: project_index/features/write/types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 書き込みの API の `sourceConfig`
+    description: '`pydantic.BaseModel`（`extra="forbid"`、`CommitDocumentsBody` と同じ camelCase）。'
+    properties:
+      - name: content
+        title: 書き換えた後の内容
+        type: str
+        access: 公開
+        description: '`content`。空の文字列は受けない'
+      - name: expected_version
+        title: 読んだときのバージョン
+        type: str
+        access: 公開
+        description: '`expectedVersion`'
+  - name: SourceConfigResult
+    title: 配信元の設定の書き換えの結果
+    container: project_index/features/write/types.py
+    usecase: 直コミット
+    role: DTO
+    summary: 配信元の設定の書き換えのバージョン・差分・再読み込み
+    description: '`dataclass(frozen=True)`。応答では `SourceConfigSummary`（`version`・`diff`・`reloaded`）にする。'
+    properties:
+      - name: version
+        title: バージョン
+        type: str
+        access: 公開
+        description: 書き込んだ後の `content_hash`
+      - name: diff
+        title: 差分
+        type: str
+        access: 公開
+        description: '`project-index.yaml` の差分'
+      - name: reloaded
+        title: 再読み込みしたか
+        type: bool
+        access: 公開
+        description: プッシュした後に配信元を再読み込みしたとき `True`
 visibility: internal

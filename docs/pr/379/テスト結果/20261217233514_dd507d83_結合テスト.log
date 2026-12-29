@@ -1,0 +1,36 @@
+$ gh workflow run test.yml --ref feat/read/document-kind-title -f layer=integration -f paths="tests/integration/server/test_get_document.py tests/integration/server/test_list_documents.py"（TP-1 の TL-2 の run_runner）
+https://github.com/shuhei1101/project-index/actions/runs/50077211177
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 23 items
+
+tests/integration/server/test_get_document.py::test_normal PASSED        [  4%]
+tests/integration/server/test_get_document.py::test_normal_when_ref_given PASSED [  8%]
+tests/integration/server/test_get_document.py::test_normal_when_document_only_in_revision PASSED [ 13%]
+tests/integration/server/test_get_document.py::test_normal_when_body_path_given PASSED [ 17%]
+tests/integration/server/test_get_document.py::test_normal_when_id_given PASSED [ 21%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_kind PASSED [ 26%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_given_commit PASSED [ 30%]
+tests/integration/server/test_get_document.py::test_error_when_not_found PASSED [ 34%]
+tests/integration/server/test_get_document.py::test_error_when_revision_export_times_out PASSED [ 39%]
+tests/integration/server/test_get_document.py::test_normal_when_disk_storage PASSED [ 43%]
+tests/integration/server/test_get_document.py::test_normal_when_converter_script_changed PASSED [ 47%]
+tests/integration/server/test_list_documents.py::test_normal PASSED      [ 52%]
+tests/integration/server/test_list_documents.py::test_normal_when_values_requested PASSED [ 56%]
+tests/integration/server/test_list_documents.py::test_normal_when_common_keys_requested PASSED [ 60%]
+tests/integration/server/test_list_documents.py::test_normal_when_ref_given PASSED [ 65%]
+tests/integration/server/test_list_documents.py::test_error_when_not_found PASSED [ 69%]
+tests/integration/server/test_list_documents.py::test_normal_when_revision_export_times_out PASSED [ 73%]
+tests/integration/server/test_list_documents.py::test_normal_when_disk_storage PASSED [ 78%]
+tests/integration/server/test_list_documents.py::test_normal_when_background_check_running PASSED [ 82%]
+tests/integration/server/test_list_documents.py::test_normal_when_other_sources_loading PASSED [ 86%]
+tests/integration/server/test_list_documents.py::test_normal_when_same_commit_listed_twice PASSED [ 91%]
+tests/integration/server/test_list_documents.py::test_normal_when_yaml_unreadable_by_c PASSED [ 95%]
+tests/integration/server/test_list_documents.py::test_normal_when_search_excluded PASSED [100%]
+
+============================= 23 passed in 16.48s ==============================
+exit=0

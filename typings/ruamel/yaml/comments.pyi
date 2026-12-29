@@ -1,3 +1,4 @@
+# pyright: reportExplicitAny=false
 # ruamel.yaml の CommentedMap は型引数を持たず、値が Unknown になるため、使用する分だけ型を宣言する
 from typing import Any
 

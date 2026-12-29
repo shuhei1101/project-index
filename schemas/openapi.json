@@ -1,0 +1,7324 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "project-index",
+    "version": "1"
+  },
+  "paths": {
+    "/sources": {
+      "get": {
+        "tags": [
+          "read"
+        ],
+        "summary": "List Sources",
+        "operationId": "read-list_sources",
+        "parameters": [
+          {
+            "name": "include_loading",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Loading"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsSourcesResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources/{source}/config": {
+      "get": {
+        "tags": [
+          "read"
+        ],
+        "summary": "Get Source Config",
+        "operationId": "read-get_source_config",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "schemas",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Schemas"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceConfigResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources/{source}/docs": {
+      "get": {
+        "tags": [
+          "read"
+        ],
+        "summary": "List Documents",
+        "operationId": "read-list_documents",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "values",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Values"
+            }
+          },
+          {
+            "name": "common_keys",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Common Keys"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentListResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources/{source}/docs/{path}": {
+      "get": {
+        "tags": [
+          "read"
+        ],
+        "summary": "Get Document",
+        "operationId": "read-get_document",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentValueResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources/{source}/decisions": {
+      "get": {
+        "tags": [
+          "read"
+        ],
+        "summary": "List Decisions",
+        "operationId": "read-list_decisions",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionListResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources/{source}/decisions/{decision_id}": {
+      "get": {
+        "tags": [
+          "read"
+        ],
+        "summary": "Get Decision",
+        "operationId": "read-get_decision",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources/{source}/search": {
+      "get": {
+        "tags": [
+          "read"
+        ],
+        "summary": "Search Words",
+        "operationId": "read-search_words",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "include_excluded",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Excluded"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResult"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources/{source}/refs": {
+      "get": {
+        "tags": [
+          "read"
+        ],
+        "summary": "List Refs",
+        "operationId": "read-list_refs",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "commits",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 0,
+              "default": 20,
+              "title": "Commits"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefsResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources/{source}/files/{path}": {
+      "get": {
+        "tags": [
+          "read"
+        ],
+        "summary": "Get File",
+        "operationId": "read-get_file",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ファイルのバイト列（`Content-Type` は拡張子から決める）",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/sources": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Settings Sources",
+        "operationId": "settings-get_settings_sources",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsSourcesView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Put Settings Sources",
+        "operationId": "settings-put_settings_sources",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsSourcesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsSourcesWriteResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Add Settings Source",
+        "operationId": "settings-add_settings_source",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsSourceAddRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsSourceAddResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/sources/{source_id}": {
+      "patch": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Patch Settings Source",
+        "operationId": "settings-patch_settings_source",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsSourcePatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsSourcesWriteResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Delete Settings Source",
+        "operationId": "settings-delete_settings_source",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "expectedVersion",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Expectedversion"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsSourcesWriteResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources/{source}/commits": {
+      "post": {
+        "tags": [
+          "write"
+        ],
+        "summary": "Commit Documents",
+        "operationId": "write-commit_documents",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitDocumentsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitDocumentsResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources/{source}/config/file": {
+      "get": {
+        "tags": [
+          "write"
+        ],
+        "summary": "Get Source Config File",
+        "operationId": "write-get_source_config_file",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceConfigFileResponse"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "要求の誤り（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "サーバーの失敗（problem+json）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BaseCommitUnusableErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:BaseCommitUnusableError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "baseCommit": {
+            "default": "",
+            "title": "Basecommit",
+            "type": "string"
+          },
+          "reason": {
+            "default": "not_found",
+            "enum": [
+              "not_found",
+              "not_ancestor"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "BaseCommitUnusableErrorProblem",
+        "type": "object"
+      },
+      "BranchNotAllowedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:BranchNotAllowedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "branch": {
+            "default": "",
+            "title": "Branch",
+            "type": "string"
+          },
+          "allowed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "BranchNotAllowedErrorProblem",
+        "type": "object"
+      },
+      "CommitDeleteTarget": {
+        "additionalProperties": false,
+        "description": "書き込みの API の本文の `deletes` の 1 件。",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "title": "Expectedversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion"
+        ],
+        "title": "CommitDeleteTarget",
+        "type": "object"
+      },
+      "CommitDocumentsBody": {
+        "additionalProperties": false,
+        "description": "`POST /sources/{source}/commits` の本文。",
+        "properties": {
+          "writes": {
+            "items": {
+              "$ref": "#/components/schemas/Operation"
+            },
+            "title": "Writes",
+            "type": "array",
+            "default": []
+          },
+          "deletes": {
+            "items": {
+              "$ref": "#/components/schemas/CommitDeleteTarget"
+            },
+            "title": "Deletes",
+            "type": "array",
+            "default": []
+          },
+          "onReferenced": {
+            "default": "fail",
+            "enum": [
+              "fail",
+              "unlink"
+            ],
+            "title": "Onreferenced",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Branch"
+          },
+          "dryRun": {
+            "default": false,
+            "title": "Dryrun",
+            "type": "boolean"
+          },
+          "baseCommit": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-fA-F]{7,40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Basecommit"
+          },
+          "sourceConfig": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceConfigWrite"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "CommitDocumentsBody",
+        "type": "object"
+      },
+      "CommitDocumentsItem": {
+        "description": "書き込みの API の応答の `results[]` の 1 件。",
+        "properties": {
+          "kind": {
+            "enum": [
+              "write",
+              "delete"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version"
+          },
+          "diff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Diff"
+          }
+        },
+        "required": [
+          "kind",
+          "index",
+          "id",
+          "status"
+        ],
+        "title": "CommitDocumentsItem",
+        "type": "object"
+      },
+      "CommitDocumentsResponse": {
+        "description": "`POST /sources/{source}/commits` の応答。",
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CommitDocumentsItem"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "unlinked": {
+            "items": {
+              "$ref": "#/components/schemas/UnlinkedDocument"
+            },
+            "title": "Unlinked",
+            "type": "array"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommitSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conflict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConflictSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "sourceConfig": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceConfigSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "applied",
+          "results",
+          "unlinked",
+          "commit"
+        ],
+        "title": "CommitDocumentsResponse",
+        "type": "object"
+      },
+      "CommitItem": {
+        "description": "最近の commit 1 件。",
+        "properties": {
+          "commit": {
+            "title": "Commit",
+            "type": "string"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "commit",
+          "date",
+          "subject"
+        ],
+        "title": "CommitItem",
+        "type": "object"
+      },
+      "CommitSummary": {
+        "description": "書き込みの API の応答の `commit`。",
+        "properties": {
+          "sha": {
+            "title": "Sha",
+            "type": "string"
+          },
+          "branch": {
+            "title": "Branch",
+            "type": "string"
+          },
+          "retried": {
+            "title": "Retried",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sha",
+          "branch",
+          "retried"
+        ],
+        "title": "CommitSummary",
+        "type": "object"
+      },
+      "CommitWorktreeNotFoundErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:CommitWorktreeNotFoundError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "branch": {
+            "default": "",
+            "title": "Branch",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "CommitWorktreeNotFoundErrorProblem",
+        "type": "object"
+      },
+      "Condition": {
+        "additionalProperties": false,
+        "description": "1 つの項目を比べる条件。",
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "op": {
+            "description": "比べ方。regex は値の各行に適用する（^・$ は各行の先頭・末尾。値全体の先頭・末尾は \\A・\\Z）。glob は値全体に適用し、** は / をまたぎ、*・? は / をまたがない",
+            "enum": [
+              "eq",
+              "ne",
+              "prefix",
+              "suffix",
+              "contains",
+              "not_contains",
+              "regex",
+              "glob",
+              "gt",
+              "gte",
+              "lt",
+              "lte",
+              "exists",
+              "not_exists"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Values",
+            "type": "array",
+            "default": []
+          },
+          "match": {
+            "default": "any",
+            "enum": [
+              "any",
+              "all"
+            ],
+            "title": "Match",
+            "type": "string"
+          },
+          "case_sensitive": {
+            "default": false,
+            "description": "False は NFKC と casefold をした後に比べる（regex はパターンに正規化をかけず、re.IGNORECASE と NFKC にした値で比べる）",
+            "title": "Case Sensitive",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "field",
+          "op"
+        ],
+        "title": "Condition",
+        "type": "object"
+      },
+      "ConfigNotFoundErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:ConfigNotFoundError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "path": {
+            "default": "",
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "ConfigNotFoundErrorProblem",
+        "type": "object"
+      },
+      "ConfigParseErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:ConfigParseError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Line"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Column"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "ConfigParseErrorProblem",
+        "type": "object"
+      },
+      "ConflictError": {
+        "description": "書き込みの API の応答の `conflict.errors[]` の 1 件（problem+json の `errors[]` と同じ構造）。",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "fix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fix"
+          }
+        },
+        "required": [
+          "path",
+          "reason"
+        ],
+        "title": "ConflictError",
+        "type": "object"
+      },
+      "ConflictSummary": {
+        "description": "書き込みの API の応答の `conflict`。",
+        "properties": {
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "baseCommit": {
+            "title": "Basecommit",
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictError"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "script": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScriptSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "branch",
+          "commit",
+          "baseCommit",
+          "errors",
+          "script"
+        ],
+        "title": "ConflictSummary",
+        "type": "object"
+      },
+      "ConversionError": {
+        "description": "文書の取得の `conversionError`（変換の失敗と同じフィールド）。",
+        "properties": {
+          "reason": {
+            "enum": [
+              "timeout",
+              "exit",
+              "not_runnable",
+              "invalid_yaml"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "script": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Script"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "File"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Line"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Column"
+          }
+        },
+        "required": [
+          "reason",
+          "kind",
+          "detail"
+        ],
+        "title": "ConversionError",
+        "type": "object"
+      },
+      "ConvertScriptErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:ConvertScriptError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "script": {
+            "default": "",
+            "title": "Script",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "ConvertScriptErrorProblem",
+        "type": "object"
+      },
+      "ConverterNotDefinedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:ConverterNotDefinedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "kind": {
+            "default": "",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "ConverterNotDefinedErrorProblem",
+        "type": "object"
+      },
+      "CreateOp": {
+        "additionalProperties": false,
+        "description": "`op` が `create` の `operations` の 1 件。",
+        "properties": {
+          "op": {
+            "const": "create",
+            "title": "Op",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kind"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YamlObject"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "new_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "New Path"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "CreateOp",
+        "type": "object"
+      },
+      "CrossOriginErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:CrossOriginError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "CrossOriginErrorProblem",
+        "type": "object"
+      },
+      "DecisionItem": {
+        "description": "検討事項の ID の一覧の 1 件。",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "folders": {
+            "title": "Folders",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "folders"
+        ],
+        "title": "DecisionItem",
+        "type": "object"
+      },
+      "DecisionListResponse": {
+        "description": "GET `/sources/{source}/decisions` の応答。",
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionItem"
+            },
+            "title": "Decisions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "decisions"
+        ],
+        "title": "DecisionListResponse",
+        "type": "object"
+      },
+      "DecisionNotFoundErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:DecisionNotFoundError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "reason": {
+            "default": "not_found",
+            "enum": [
+              "not_found",
+              "ambiguous"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "folders": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Folders",
+            "type": "array",
+            "default": []
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "const": "doc",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Missing"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "DecisionNotFoundErrorProblem",
+        "type": "object"
+      },
+      "DecisionResponse": {
+        "description": "GET `/sources/{source}/decisions/{id}` の応答。",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "folder",
+          "body"
+        ],
+        "title": "DecisionResponse",
+        "type": "object"
+      },
+      "DeleteNotAllowedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:DeleteNotAllowedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "kind": {
+            "default": "",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "DeleteNotAllowedErrorProblem",
+        "type": "object"
+      },
+      "DirectCommitGeneratorErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:DirectCommitGeneratorError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "script": {
+            "default": "",
+            "title": "Script",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "DirectCommitGeneratorErrorProblem",
+        "type": "object"
+      },
+      "DirectCommitNotConfiguredErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:DirectCommitNotConfiguredError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "sourceId": {
+            "default": "",
+            "title": "Sourceid",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "DirectCommitNotConfiguredErrorProblem",
+        "type": "object"
+      },
+      "DirectCommitNotPermittedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:DirectCommitNotPermittedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "sourceId": {
+            "default": "",
+            "title": "Sourceid",
+            "type": "string"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kinds",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "DirectCommitNotPermittedErrorProblem",
+        "type": "object"
+      },
+      "DocumentCommonKeys": {
+        "description": "文書の一覧・文書の取得の `common_keys`。キーは `METADATA_KEYS` の名前のまま snake_case にする。",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tags"
+          },
+          "main_tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Main Tags"
+          },
+          "related": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Related"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status"
+          },
+          "alias_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Alias Type"
+          },
+          "aliases": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Aliases"
+          },
+          "command": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Command"
+          },
+          "cwd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cwd"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Url"
+          },
+          "avoid": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Avoid"
+          },
+          "skill": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Skill"
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tool"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Path"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Port"
+          },
+          "replacement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Replacement"
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Visibility"
+          }
+        },
+        "title": "DocumentCommonKeys",
+        "type": "object"
+      },
+      "DocumentListEntry": {
+        "description": "文書の一覧の 1 件。文書の取得のメタデータに無いバージョンと値を持つ。",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "kindTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kindtitle"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array",
+            "default": []
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Visibility"
+          },
+          "bodyPath": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Bodypath"
+          },
+          "commonKeys": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentCommonKeys"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YamlObject"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "excluded": {
+            "default": false,
+            "title": "Excluded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "kind",
+          "name",
+          "version"
+        ],
+        "title": "DocumentListEntry",
+        "type": "object"
+      },
+      "DocumentListItem": {
+        "description": "文書の一覧の 1 件と、文書の取得のメタデータ。",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "kindTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kindtitle"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array",
+            "default": []
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Visibility"
+          },
+          "bodyPath": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Bodypath"
+          },
+          "commonKeys": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentCommonKeys"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "kind",
+          "name"
+        ],
+        "title": "DocumentListItem",
+        "type": "object"
+      },
+      "DocumentListResponse": {
+        "description": "GET `/sources/{source}/docs` の応答。",
+        "properties": {
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentListEntry"
+            },
+            "title": "Documents",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ref",
+          "documents"
+        ],
+        "title": "DocumentListResponse",
+        "type": "object"
+      },
+      "DocumentNotFoundErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:DocumentNotFoundError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "const": "doc",
+                "type": "string"
+              }
+            ],
+            "title": "Missing",
+            "default": []
+          },
+          "candidates": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Candidates",
+            "type": "object",
+            "default": {}
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "DocumentNotFoundErrorProblem",
+        "type": "object"
+      },
+      "DocumentReferencedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:DocumentReferencedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "docId": {
+            "default": "",
+            "title": "Docid",
+            "type": "string"
+          },
+          "referrers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Referrers",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "DocumentReferencedErrorProblem",
+        "type": "object"
+      },
+      "DocumentValueResponse": {
+        "description": "GET `/sources/{source}/docs/{path}` の応答。",
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YamlObject"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "schema": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YamlObject"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentListItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Body"
+          },
+          "bodyPath": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Bodypath"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Content"
+          },
+          "markdown": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Markdown"
+          },
+          "conversionError": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversionError"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          },
+          "itemVersions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Itemversions",
+            "type": "object",
+            "default": {}
+          }
+        },
+        "required": [
+          "source",
+          "ref",
+          "path",
+          "value",
+          "schema",
+          "metadata",
+          "updatedAt"
+        ],
+        "title": "DocumentValueResponse",
+        "type": "object"
+      },
+      "FetchFailedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:FetchFailedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "stderr": {
+            "default": "",
+            "title": "Stderr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "FetchFailedErrorProblem",
+        "type": "object"
+      },
+      "FileTooLargeErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:FileTooLargeError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "path": {
+            "default": "",
+            "title": "Path",
+            "type": "string"
+          },
+          "limitBytes": {
+            "default": 0,
+            "title": "Limitbytes",
+            "type": "integer"
+          },
+          "sizeBytes": {
+            "default": 0,
+            "title": "Sizebytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "FileTooLargeErrorProblem",
+        "type": "object"
+      },
+      "GitHubTarget": {
+        "description": "配信元の設定の `github`（起票先）。",
+        "properties": {
+          "repository": {
+            "title": "Repository",
+            "type": "string"
+          },
+          "issueLabels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Issuelabels",
+            "type": "array"
+          }
+        },
+        "required": [
+          "repository",
+          "issueLabels"
+        ],
+        "title": "GitHubTarget",
+        "type": "object"
+      },
+      "Group": {
+        "additionalProperties": false,
+        "description": "条件を AND・OR でまとめるか、否定する。",
+        "properties": {
+          "and": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Condition"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Group"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "And"
+          },
+          "or": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Condition"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Group"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Or"
+          },
+          "not": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition"
+              },
+              {
+                "$ref": "#/components/schemas/Group"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "中の条件か束に該当しない文書に該当する。and・or の中にも配置できる",
+            "title": "Not"
+          }
+        },
+        "title": "Group",
+        "type": "object"
+      },
+      "HttpErrorProblem": {
+        "additionalProperties": false,
+        "description": "ルートの無いパスなど、`HTTPException` の problem+json の本文。",
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:HttpError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "HttpErrorProblem",
+        "type": "object"
+      },
+      "InvalidArgumentErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:InvalidArgumentError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemViolation"
+            },
+            "title": "Violations",
+            "type": "array",
+            "default": []
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProblemFieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errors"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "InvalidArgumentErrorProblem",
+        "type": "object"
+      },
+      "JsonColumn": {
+        "description": "`documents[].sqlite.columns[].json` の値。",
+        "properties": {
+          "schema": {
+            "$ref": "#/components/schemas/YamlObject"
+          }
+        },
+        "required": [
+          "schema"
+        ],
+        "title": "JsonColumn",
+        "type": "object"
+      },
+      "JsonValue": {},
+      "KindNotServedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:KindNotServedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemViolation"
+            },
+            "title": "Violations",
+            "type": "array",
+            "default": []
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProblemFieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errors"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "kind"
+        ],
+        "title": "KindNotServedErrorProblem",
+        "type": "object"
+      },
+      "LastReadNotFoundErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:LastReadNotFoundError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "LastReadNotFoundErrorProblem",
+        "type": "object"
+      },
+      "NavInvalidErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:NavInvalidError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemViolation"
+            },
+            "title": "Violations",
+            "type": "array",
+            "default": []
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProblemFieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errors"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "NavInvalidErrorProblem",
+        "type": "object"
+      },
+      "OnConflictScript": {
+        "additionalProperties": false,
+        "description": "端末の設定の `sources[].direct_commit.on_conflict`。",
+        "properties": {
+          "command": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Command",
+            "type": "array"
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "title": "OnConflictScript",
+        "type": "object"
+      },
+      "Operation": {
+        "discriminator": {
+          "mapping": {
+            "create": "#/components/schemas/CreateOp",
+            "rename": "#/components/schemas/RenameOp",
+            "replace": "#/components/schemas/ReplaceOp",
+            "replace_text": "#/components/schemas/ReplaceTextOp",
+            "update": "#/components/schemas/UpdateOp"
+          },
+          "propertyName": "op"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CreateOp"
+          },
+          {
+            "$ref": "#/components/schemas/UpdateOp"
+          },
+          {
+            "$ref": "#/components/schemas/ReplaceOp"
+          },
+          {
+            "$ref": "#/components/schemas/RenameOp"
+          },
+          {
+            "$ref": "#/components/schemas/ReplaceTextOp"
+          }
+        ]
+      },
+      "ProblemDetail": {
+        "description": "problem+json の本文（例外ごとのモデルを `type` で判別する）。",
+        "discriminator": {
+          "mapping": {
+            "urn:project-index:error:BaseCommitUnusableError": "#/components/schemas/BaseCommitUnusableErrorProblem",
+            "urn:project-index:error:BranchNotAllowedError": "#/components/schemas/BranchNotAllowedErrorProblem",
+            "urn:project-index:error:CommitWorktreeNotFoundError": "#/components/schemas/CommitWorktreeNotFoundErrorProblem",
+            "urn:project-index:error:ConfigNotFoundError": "#/components/schemas/ConfigNotFoundErrorProblem",
+            "urn:project-index:error:ConfigParseError": "#/components/schemas/ConfigParseErrorProblem",
+            "urn:project-index:error:ConvertScriptError": "#/components/schemas/ConvertScriptErrorProblem",
+            "urn:project-index:error:ConverterNotDefinedError": "#/components/schemas/ConverterNotDefinedErrorProblem",
+            "urn:project-index:error:CrossOriginError": "#/components/schemas/CrossOriginErrorProblem",
+            "urn:project-index:error:DecisionNotFoundError": "#/components/schemas/DecisionNotFoundErrorProblem",
+            "urn:project-index:error:DeleteNotAllowedError": "#/components/schemas/DeleteNotAllowedErrorProblem",
+            "urn:project-index:error:DirectCommitGeneratorError": "#/components/schemas/DirectCommitGeneratorErrorProblem",
+            "urn:project-index:error:DirectCommitNotConfiguredError": "#/components/schemas/DirectCommitNotConfiguredErrorProblem",
+            "urn:project-index:error:DirectCommitNotPermittedError": "#/components/schemas/DirectCommitNotPermittedErrorProblem",
+            "urn:project-index:error:DocumentNotFoundError": "#/components/schemas/DocumentNotFoundErrorProblem",
+            "urn:project-index:error:DocumentReferencedError": "#/components/schemas/DocumentReferencedErrorProblem",
+            "urn:project-index:error:FetchFailedError": "#/components/schemas/FetchFailedErrorProblem",
+            "urn:project-index:error:FileTooLargeError": "#/components/schemas/FileTooLargeErrorProblem",
+            "urn:project-index:error:HttpError": "#/components/schemas/HttpErrorProblem",
+            "urn:project-index:error:InvalidArgumentError": "#/components/schemas/InvalidArgumentErrorProblem",
+            "urn:project-index:error:KindNotServedError": "#/components/schemas/KindNotServedErrorProblem",
+            "urn:project-index:error:LastReadNotFoundError": "#/components/schemas/LastReadNotFoundErrorProblem",
+            "urn:project-index:error:NavInvalidError": "#/components/schemas/NavInvalidErrorProblem",
+            "urn:project-index:error:PushFailedError": "#/components/schemas/PushFailedErrorProblem",
+            "urn:project-index:error:PushRejectedError": "#/components/schemas/PushRejectedErrorProblem",
+            "urn:project-index:error:ReadOnlyKindError": "#/components/schemas/ReadOnlyKindErrorProblem",
+            "urn:project-index:error:RefNotFoundError": "#/components/schemas/RefNotFoundErrorProblem",
+            "urn:project-index:error:RestartInProgressError": "#/components/schemas/RestartInProgressErrorProblem",
+            "urn:project-index:error:RevisionExportTimeoutError": "#/components/schemas/RevisionExportTimeoutErrorProblem",
+            "urn:project-index:error:SettingsEnvInvalidError": "#/components/schemas/SettingsEnvInvalidErrorProblem",
+            "urn:project-index:error:SettingsVersionMismatchError": "#/components/schemas/SettingsVersionMismatchErrorProblem",
+            "urn:project-index:error:SourceConfigNotPermittedError": "#/components/schemas/SourceConfigNotPermittedErrorProblem",
+            "urn:project-index:error:SourceConfigSplitError": "#/components/schemas/SourceConfigSplitErrorProblem",
+            "urn:project-index:error:SourceFileNotFoundError": "#/components/schemas/SourceFileNotFoundErrorProblem",
+            "urn:project-index:error:SourceLoadingError": "#/components/schemas/SourceLoadingErrorProblem",
+            "urn:project-index:error:SourceNotReadableError": "#/components/schemas/SourceNotReadableErrorProblem",
+            "urn:project-index:error:SourceNotServedError": "#/components/schemas/SourceNotServedErrorProblem",
+            "urn:project-index:error:SourceNotWritableError": "#/components/schemas/SourceNotWritableErrorProblem",
+            "urn:project-index:error:SourceRowNotFoundError": "#/components/schemas/SourceRowNotFoundErrorProblem",
+            "urn:project-index:error:TargetIsCloneError": "#/components/schemas/TargetIsCloneErrorProblem",
+            "urn:project-index:error:TerminalConfigInvalidError": "#/components/schemas/TerminalConfigInvalidErrorProblem",
+            "urn:project-index:error:UncommittedChangesError": "#/components/schemas/UncommittedChangesErrorProblem",
+            "urn:project-index:error:UnknownKindError": "#/components/schemas/UnknownKindErrorProblem",
+            "urn:project-index:error:UnknownSourceError": "#/components/schemas/UnknownSourceErrorProblem",
+            "urn:project-index:error:UnpushedCommitsError": "#/components/schemas/UnpushedCommitsErrorProblem",
+            "urn:project-index:error:UpdateFailedError": "#/components/schemas/UpdateFailedErrorProblem",
+            "urn:project-index:error:ValidationFailedError": "#/components/schemas/ValidationFailedErrorProblem",
+            "urn:project-index:error:VersionMismatchError": "#/components/schemas/VersionMismatchErrorProblem",
+            "urn:project-index:error:WorktreeLoadingError": "#/components/schemas/WorktreeLoadingErrorProblem",
+            "urn:project-index:error:WorktreeNotMatchedError": "#/components/schemas/WorktreeNotMatchedErrorProblem",
+            "urn:project-index:error:WriteDeadlineExceededError": "#/components/schemas/WriteDeadlineExceededErrorProblem"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/BaseCommitUnusableErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/BranchNotAllowedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/CommitWorktreeNotFoundErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/ConfigNotFoundErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/ConfigParseErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/ConvertScriptErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/ConverterNotDefinedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/CrossOriginErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/DecisionNotFoundErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/DeleteNotAllowedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/DirectCommitGeneratorErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/DirectCommitNotConfiguredErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/DirectCommitNotPermittedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/DocumentNotFoundErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/DocumentReferencedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/FetchFailedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/FileTooLargeErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/InvalidArgumentErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/KindNotServedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/LastReadNotFoundErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/NavInvalidErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/PushFailedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/PushRejectedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/ReadOnlyKindErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/RefNotFoundErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/RestartInProgressErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/RevisionExportTimeoutErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/SettingsEnvInvalidErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/SettingsVersionMismatchErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/SourceConfigNotPermittedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/SourceConfigSplitErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/SourceFileNotFoundErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/SourceLoadingErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/SourceNotReadableErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/SourceNotServedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/SourceNotWritableErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/SourceRowNotFoundErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/TargetIsCloneErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/TerminalConfigInvalidErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/UncommittedChangesErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/UnknownKindErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/UnknownSourceErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/UnpushedCommitsErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/UpdateFailedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/ValidationFailedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/VersionMismatchErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/WorktreeLoadingErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/WorktreeNotMatchedErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/WriteDeadlineExceededErrorProblem"
+          },
+          {
+            "$ref": "#/components/schemas/HttpErrorProblem"
+          }
+        ],
+        "title": "ProblemDetail"
+      },
+      "ProblemFieldError": {
+        "description": "problem+json の `errors[]` の 1 件。",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "fix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fix"
+          }
+        },
+        "required": [
+          "path",
+          "reason"
+        ],
+        "title": "ProblemFieldError",
+        "type": "object"
+      },
+      "ProblemSourceAccess": {
+        "properties": {
+          "sourceId": {
+            "title": "Sourceid",
+            "type": "string"
+          },
+          "access": {
+            "enum": [
+              "read",
+              "write",
+              "commit"
+            ],
+            "title": "Access",
+            "type": "string"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "when": {
+            "items": {
+              "type": "string"
+            },
+            "title": "When",
+            "type": "array",
+            "default": []
+          },
+          "directCommitKinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Directcommitkinds",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "sourceId",
+          "access",
+          "current",
+          "description"
+        ],
+        "title": "ProblemSourceAccess",
+        "type": "object"
+      },
+      "ProblemViolation": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "fix": {
+            "default": "",
+            "title": "Fix",
+            "type": "string"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Index"
+          },
+          "doc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Doc"
+          }
+        },
+        "required": [
+          "path",
+          "rule"
+        ],
+        "title": "ProblemViolation",
+        "type": "object"
+      },
+      "PushFailedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:PushFailedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "stderr": {
+            "default": "",
+            "title": "Stderr",
+            "type": "string"
+          },
+          "unknown": {
+            "default": false,
+            "title": "Unknown",
+            "type": "boolean"
+          },
+          "commit": {
+            "default": "",
+            "title": "Commit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "PushFailedErrorProblem",
+        "type": "object"
+      },
+      "PushRejectedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:PushRejectedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "PushRejectedErrorProblem",
+        "type": "object"
+      },
+      "ReadOnlyKindErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:ReadOnlyKindError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "kind": {
+            "default": "",
+            "title": "Kind",
+            "type": "string"
+          },
+          "positions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Positions",
+            "type": "array",
+            "default": []
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProblemFieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errors"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "ReadOnlyKindErrorProblem",
+        "type": "object"
+      },
+      "RefItem": {
+        "description": "ブランチかタグ 1 つ。",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "commit": {
+            "title": "Commit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "commit"
+        ],
+        "title": "RefItem",
+        "type": "object"
+      },
+      "RefNotFoundErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:RefNotFoundError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "argument": {
+            "default": "",
+            "title": "Argument",
+            "type": "string"
+          },
+          "value": {
+            "default": "",
+            "title": "Value",
+            "type": "string"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "const": "ref",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Missing"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "RefNotFoundErrorProblem",
+        "type": "object"
+      },
+      "RefsResponse": {
+        "description": "GET `/sources/{source}/refs` の応答。",
+        "properties": {
+          "git": {
+            "title": "Git",
+            "type": "boolean"
+          },
+          "defaultRef": {
+            "title": "Defaultref",
+            "type": "string"
+          },
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/RefItem"
+            },
+            "title": "Branches",
+            "type": "array",
+            "default": []
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/RefItem"
+            },
+            "title": "Tags",
+            "type": "array",
+            "default": []
+          },
+          "commits": {
+            "items": {
+              "$ref": "#/components/schemas/CommitItem"
+            },
+            "title": "Commits",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "git",
+          "defaultRef"
+        ],
+        "title": "RefsResponse",
+        "type": "object"
+      },
+      "RenameOp": {
+        "additionalProperties": false,
+        "description": "`op` が `rename` の `operations` の 1 件。",
+        "properties": {
+          "op": {
+            "const": "rename",
+            "title": "Op",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Version"
+          },
+          "new_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "New Id"
+          },
+          "new_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "New Path"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "RenameOp",
+        "type": "object"
+      },
+      "ReplaceOp": {
+        "additionalProperties": false,
+        "description": "`op` が `replace` の `operations` の 1 件。",
+        "properties": {
+          "op": {
+            "const": "replace",
+            "title": "Op",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Version"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YamlObject"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Content"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "ReplaceOp",
+        "type": "object"
+      },
+      "ReplaceTextOp": {
+        "additionalProperties": false,
+        "description": "`op` が `replace_text` の `operations` の 1 件。",
+        "properties": {
+          "op": {
+            "const": "replace_text",
+            "title": "Op",
+            "type": "string"
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition"
+              },
+              {
+                "$ref": "#/components/schemas/Group"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Filter"
+          },
+          "old": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Old"
+          },
+          "new": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "New"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fields"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "ReplaceTextOp",
+        "type": "object"
+      },
+      "RestartInProgressErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:RestartInProgressError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "RestartInProgressErrorProblem",
+        "type": "object"
+      },
+      "RevisionExportTimeoutErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:RevisionExportTimeoutError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "operation": {
+            "default": "revision_export",
+            "title": "Operation",
+            "type": "string"
+          },
+          "commit": {
+            "default": "",
+            "title": "Commit",
+            "type": "string"
+          },
+          "limitSec": {
+            "default": 0,
+            "title": "Limitsec",
+            "type": "number"
+          },
+          "limitKey": {
+            "default": "",
+            "title": "Limitkey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "RevisionExportTimeoutErrorProblem",
+        "type": "object"
+      },
+      "SchemaRef": {
+        "additionalProperties": false,
+        "description": "`documents[].schema` のオブジェクトの書き方（ほかの配信元のスキーマの参照）。",
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "path",
+          "ref"
+        ],
+        "title": "SchemaRef",
+        "type": "object"
+      },
+      "ScriptSummary": {
+        "description": "書き込みの API の応答の `conflict.script`。",
+        "properties": {
+          "exitCode": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exitcode"
+          },
+          "timedOut": {
+            "title": "Timedout",
+            "type": "boolean"
+          },
+          "stdout": {
+            "title": "Stdout",
+            "type": "string"
+          },
+          "stderr": {
+            "title": "Stderr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exitCode",
+          "timedOut",
+          "stdout",
+          "stderr"
+        ],
+        "title": "ScriptSummary",
+        "type": "object"
+      },
+      "SearchItem": {
+        "description": "語での検索の結果の文書。",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "filePath": {
+            "title": "Filepath",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "snippets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Snippets",
+            "type": "array"
+          },
+          "matchCount": {
+            "title": "Matchcount",
+            "type": "integer"
+          },
+          "excluded": {
+            "default": false,
+            "title": "Excluded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "id",
+          "filePath",
+          "name",
+          "snippets",
+          "matchCount"
+        ],
+        "title": "SearchItem",
+        "type": "object"
+      },
+      "SearchResult": {
+        "description": "GET `/sources/{source}/search` の応答。",
+        "properties": {
+          "totalCount": {
+            "title": "Totalcount",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SearchItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "excludedCount": {
+            "default": 0,
+            "title": "Excludedcount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "totalCount",
+          "items"
+        ],
+        "title": "SearchResult",
+        "type": "object"
+      },
+      "SettingsEnvInvalidErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:SettingsEnvInvalidError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemViolation"
+            },
+            "title": "Violations",
+            "type": "array",
+            "default": []
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProblemFieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errors"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "SettingsEnvInvalidErrorProblem",
+        "type": "object"
+      },
+      "SettingsSourceAddRequest": {
+        "additionalProperties": false,
+        "description": "POST `/settings/sources` の本文。",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/SourceEntry"
+          },
+          "expectedVersion": {
+            "title": "Expectedversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "expectedVersion"
+        ],
+        "title": "SettingsSourceAddRequest",
+        "type": "object"
+      },
+      "SettingsSourceAddResponse": {
+        "description": "POST `/settings/sources` の応答。",
+        "properties": {
+          "result": {
+            "enum": [
+              "added",
+              "exists"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "same": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Same"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsSourceStatus"
+            },
+            "title": "Sources",
+            "type": "array",
+            "default": []
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsWarning"
+            },
+            "title": "Warnings",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "result",
+          "version"
+        ],
+        "title": "SettingsSourceAddResponse",
+        "type": "object"
+      },
+      "SettingsSourceDirectCommit": {
+        "description": "端末の設定の取得の `sources[].directCommit`（衝突したときのスクリプトを除く）。",
+        "properties": {
+          "scope": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scope",
+            "type": "array"
+          },
+          "kinds": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Kinds",
+            "type": "object"
+          },
+          "writeApiKinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Writeapikinds",
+            "type": "array"
+          },
+          "writeApiConfig": {
+            "title": "Writeapiconfig",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scope",
+          "kinds",
+          "writeApiKinds",
+          "writeApiConfig"
+        ],
+        "title": "SettingsSourceDirectCommit",
+        "type": "object"
+      },
+      "SettingsSourcePatchRequest": {
+        "additionalProperties": false,
+        "description": "PATCH `/settings/sources/{id}` の本文。",
+        "properties": {
+          "expectedVersion": {
+            "title": "Expectedversion",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourcePatch"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "source"
+        ],
+        "title": "SettingsSourcePatchRequest",
+        "type": "object"
+      },
+      "SettingsSourceRow": {
+        "description": "端末の設定の取得の `sources[]` の 1 行（行の値に配信元の状態を重ねたもの）。",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "config": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Config",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/SourceScope"
+          },
+          "status": {
+            "enum": [
+              "serving",
+              "not_served",
+              "disabled",
+              "pending_reload"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/SourceViolation"
+            },
+            "title": "Errors",
+            "type": "array",
+            "default": []
+          },
+          "configVersion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceConfigVersion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "outsideRead": {
+            "title": "Outsideread",
+            "type": "boolean"
+          },
+          "storage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceStorage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "directCommit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettingsSourceDirectCommit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "id",
+          "config",
+          "enabled",
+          "scope",
+          "status",
+          "outsideRead"
+        ],
+        "title": "SettingsSourceRow",
+        "type": "object"
+      },
+      "SettingsSourceStatus": {
+        "description": "再読み込みした後の配信元 1 つの状態。",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "serving",
+              "not_served",
+              "disabled",
+              "loading"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/SourceViolation"
+            },
+            "title": "Errors",
+            "type": "array",
+            "default": []
+          },
+          "configVersion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceConfigVersion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "SettingsSourceStatus",
+        "type": "object"
+      },
+      "SettingsSourcesRequest": {
+        "additionalProperties": false,
+        "description": "PUT `/settings/sources` の本文。",
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEntry"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "expectedVersion": {
+            "title": "Expectedversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sources",
+          "expectedVersion"
+        ],
+        "title": "SettingsSourcesRequest",
+        "type": "object"
+      },
+      "SettingsSourcesResponse": {
+        "description": "再読み込みした後の配信元ごとの状態。",
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsSourceStatus"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsWarning"
+            },
+            "title": "Warnings",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "title": "SettingsSourcesResponse",
+        "type": "object"
+      },
+      "SettingsSourcesView": {
+        "description": "GET `/settings/sources` の応答。",
+        "properties": {
+          "settingsPath": {
+            "title": "Settingspath",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsSourceRow"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsWarning"
+            },
+            "title": "Warnings",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "settingsPath",
+          "sources",
+          "version"
+        ],
+        "title": "SettingsSourcesView",
+        "type": "object"
+      },
+      "SettingsSourcesWriteResponse": {
+        "description": "PUT `/settings/sources` と PATCH・DELETE `/settings/sources/{id}` の応答。",
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsSourceStatus"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsWarning"
+            },
+            "title": "Warnings",
+            "type": "array",
+            "default": []
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sources",
+          "version"
+        ],
+        "title": "SettingsSourcesWriteResponse",
+        "type": "object"
+      },
+      "SettingsVersionMismatchErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:SettingsVersionMismatchError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "current": {
+            "default": "",
+            "title": "Current",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "SettingsVersionMismatchErrorProblem",
+        "type": "object"
+      },
+      "SettingsWarning": {
+        "description": "端末の設定の API の応答の `warnings[]` の 1 件。",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "reason"
+        ],
+        "title": "SettingsWarning",
+        "type": "object"
+      },
+      "SourceConfigDirectCommit": {
+        "description": "配信元の設定の取得の `directCommit`（配信元の設定の `direct_commit` のうち画面のサーバーが使用する値）。",
+        "properties": {
+          "metadataOnlyKinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Metadataonlykinds",
+            "type": "array",
+            "default": []
+          }
+        },
+        "title": "SourceConfigDirectCommit",
+        "type": "object"
+      },
+      "SourceConfigFileResponse": {
+        "description": "`GET /sources/{source}/config/file` の応答。",
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "branch": {
+            "title": "Branch",
+            "type": "string"
+          },
+          "protectedKeys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Protectedkeys",
+            "type": "array"
+          }
+        },
+        "required": [
+          "content",
+          "version",
+          "branch",
+          "protectedKeys"
+        ],
+        "title": "SourceConfigFileResponse",
+        "type": "object"
+      },
+      "SourceConfigNotPermittedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:SourceConfigNotPermittedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "sourceId": {
+            "default": "",
+            "title": "Sourceid",
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "enum": [
+                "write_api_config",
+                "direct_commit.config"
+              ],
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "SourceConfigNotPermittedErrorProblem",
+        "type": "object"
+      },
+      "SourceConfigResponse": {
+        "description": "GET `/sources/{source}/config` の応答。",
+        "properties": {
+          "nav": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceNav"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/SourceDocumentRow"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "decisions": {
+            "$ref": "#/components/schemas/SourceDecisions"
+          },
+          "github": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GitHubTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "diff": {
+            "$ref": "#/components/schemas/SourceDiff"
+          },
+          "directCommit": {
+            "$ref": "#/components/schemas/SourceConfigDirectCommit"
+          },
+          "schemas": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/YamlObject"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Schemas"
+          }
+        },
+        "required": [
+          "nav",
+          "documents",
+          "decisions",
+          "github",
+          "diff",
+          "directCommit"
+        ],
+        "title": "SourceConfigResponse",
+        "type": "object"
+      },
+      "SourceConfigSplitErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:SourceConfigSplitError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "sourceId": {
+            "default": "",
+            "title": "Sourceid",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "SourceConfigSplitErrorProblem",
+        "type": "object"
+      },
+      "SourceConfigSummary": {
+        "description": "書き込みの API の応答の `sourceConfig`。",
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "diff": {
+            "title": "Diff",
+            "type": "string"
+          },
+          "reloaded": {
+            "title": "Reloaded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "diff",
+          "reloaded"
+        ],
+        "title": "SourceConfigSummary",
+        "type": "object"
+      },
+      "SourceConfigVersion": {
+        "description": "設定のバージョンとサーバーが読み込めるバージョン。",
+        "properties": {
+          "config": {
+            "title": "Config",
+            "type": "string"
+          },
+          "server": {
+            "title": "Server",
+            "type": "string"
+          }
+        },
+        "required": [
+          "config",
+          "server"
+        ],
+        "title": "SourceConfigVersion",
+        "type": "object"
+      },
+      "SourceConfigWrite": {
+        "additionalProperties": false,
+        "description": "書き込みの API の `sourceConfig`（配信元の設定の書き換え）。",
+        "properties": {
+          "content": {
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "title": "Expectedversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content",
+          "expectedVersion"
+        ],
+        "title": "SourceConfigWrite",
+        "type": "object"
+      },
+      "SourceDecisions": {
+        "description": "配信元の設定の取得の `decisions`。",
+        "properties": {
+          "folders": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Folders",
+            "type": "array"
+          }
+        },
+        "title": "SourceDecisions",
+        "type": "object"
+      },
+      "SourceDiff": {
+        "description": "配信元の設定の取得の `diff`。",
+        "properties": {
+          "ignore_keys": {
+            "default": [
+              "updated"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Ignore Keys",
+            "type": "array"
+          }
+        },
+        "title": "SourceDiff",
+        "type": "object"
+      },
+      "SourceDirectCommit": {
+        "additionalProperties": false,
+        "description": "端末の設定の `sources[].direct_commit`。",
+        "properties": {
+          "scope": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scope",
+            "type": "array",
+            "default": []
+          },
+          "kinds": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Kinds",
+            "type": "object",
+            "default": {}
+          },
+          "write_api_kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Write Api Kinds",
+            "type": "array",
+            "default": []
+          },
+          "write_api_config": {
+            "default": false,
+            "title": "Write Api Config",
+            "type": "boolean"
+          },
+          "on_conflict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OnConflictScript"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "title": "SourceDirectCommit",
+        "type": "object"
+      },
+      "SourceDocumentRow": {
+        "description": "配信元の設定の取得の `documents[]` の 1 件。キーは配信元の設定のまま snake_case にする。",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "paths": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/SchemaRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Schema"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Title"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "validators": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Validators",
+            "type": "array"
+          },
+          "converter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Converter"
+          },
+          "writable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Writable"
+          },
+          "after_write": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "After Write",
+            "type": "array"
+          },
+          "search": {
+            "default": true,
+            "title": "Search",
+            "type": "boolean"
+          },
+          "records": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Records"
+          },
+          "body_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Body File"
+          },
+          "write_dates": {
+            "default": true,
+            "title": "Write Dates",
+            "type": "boolean"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Metadata",
+            "type": "object"
+          },
+          "exclude": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Exclude",
+            "type": "array"
+          },
+          "alias_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Alias Type"
+          },
+          "search_exclude": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YamlObject"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "sqlite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqliteTable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "SourceDocumentRow",
+        "type": "object"
+      },
+      "SourceEntry": {
+        "additionalProperties": false,
+        "description": "端末の設定の `sources[]` の 1 行。",
+        "properties": {
+          "config": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Config",
+            "type": "array"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/SourceScope",
+            "default": {
+              "read": [],
+              "write": null
+            }
+          },
+          "outside_read": {
+            "default": true,
+            "title": "Outside Read",
+            "type": "boolean"
+          },
+          "storage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceStorage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "direct_commit": {
+            "$ref": "#/components/schemas/SourceDirectCommit",
+            "default": {
+              "scope": [],
+              "kinds": {},
+              "write_api_kinds": [],
+              "write_api_config": false,
+              "on_conflict": null
+            }
+          }
+        },
+        "required": [
+          "config"
+        ],
+        "title": "SourceEntry",
+        "type": "object"
+      },
+      "SourceFileNotFoundErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:SourceFileNotFoundError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "path": {
+            "default": "",
+            "title": "Path",
+            "type": "string"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "const": "file",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Missing"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "SourceFileNotFoundErrorProblem",
+        "type": "object"
+      },
+      "SourceLoadingErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:SourceLoadingError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array",
+            "default": []
+          },
+          "limitSec": {
+            "default": 0,
+            "title": "Limitsec",
+            "type": "number"
+          },
+          "limitKey": {
+            "default": "",
+            "title": "Limitkey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "SourceLoadingErrorProblem",
+        "type": "object"
+      },
+      "SourceNav": {
+        "additionalProperties": false,
+        "description": "配信元の設定の `nav`。キーは配信元の設定のまま snake_case にする。",
+        "properties": {
+          "tabs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SourceNavTab"
+            },
+            "title": "Tabs",
+            "type": "array"
+          }
+        },
+        "title": "SourceNav",
+        "type": "object"
+      },
+      "SourceNavAuto": {
+        "description": "配信元の設定の `nav` の項目の `auto`。",
+        "properties": {
+          "document": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Document"
+          },
+          "group_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Group By"
+          },
+          "folder_depth": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Folder Depth"
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition"
+              },
+              {
+                "$ref": "#/components/schemas/Group"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Filter"
+          }
+        },
+        "title": "SourceNavAuto",
+        "type": "object"
+      },
+      "SourceNavItem": {
+        "additionalProperties": true,
+        "description": "配信元の設定の `nav.tabs[].items[]`（入れ子を含む）の 1 件。",
+        "properties": {
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SourceNavItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Items"
+          },
+          "auto": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceNavAuto"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "title": "SourceNavItem",
+        "type": "object"
+      },
+      "SourceNavTab": {
+        "additionalProperties": false,
+        "description": "配信元の設定の `nav.tabs[]` の 1 件。",
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SourceNavItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "title",
+          "items"
+        ],
+        "title": "SourceNavTab",
+        "type": "object"
+      },
+      "SourceNotReadableErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:SourceNotReadableError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "available": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemSourceAccess"
+            },
+            "title": "Available",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "SourceNotReadableErrorProblem",
+        "type": "object"
+      },
+      "SourceNotServedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:SourceNotServedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemViolation"
+            },
+            "title": "Violations",
+            "type": "array",
+            "default": []
+          },
+          "disabled": {
+            "default": false,
+            "title": "Disabled",
+            "type": "boolean"
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProblemFieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errors"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "const": "not_served",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Missing"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "SourceNotServedErrorProblem",
+        "type": "object"
+      },
+      "SourceNotWritableErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:SourceNotWritableError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "available": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemSourceAccess"
+            },
+            "title": "Available",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "SourceNotWritableErrorProblem",
+        "type": "object"
+      },
+      "SourcePatch": {
+        "additionalProperties": false,
+        "description": "1 行の変更で重ねるキー（送ったキーだけが `model_fields_set` に入る）。",
+        "properties": {
+          "config": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Config"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Enabled"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceScope"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "outside_read": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Outside Read"
+          },
+          "storage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceStorage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "direct_commit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceDirectCommit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "title": "SourcePatch",
+        "type": "object"
+      },
+      "SourceRowNotFoundErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:SourceRowNotFoundError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "sourceId": {
+            "default": "",
+            "title": "Sourceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "SourceRowNotFoundErrorProblem",
+        "type": "object"
+      },
+      "SourceScope": {
+        "additionalProperties": false,
+        "description": "`sources[].scope` の `read`・`write`。",
+        "properties": {
+          "read": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Read",
+            "type": "array",
+            "default": []
+          },
+          "write": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Write"
+          }
+        },
+        "title": "SourceScope",
+        "type": "object"
+      },
+      "SourceStorage": {
+        "additionalProperties": false,
+        "description": "`sources[].storage`。",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/StorageType"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "SourceStorage",
+        "type": "object"
+      },
+      "SourceViolation": {
+        "description": "検証で除外した理由 1 件。",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "reason"
+        ],
+        "title": "SourceViolation",
+        "type": "object"
+      },
+      "SqliteColumn": {
+        "description": "`documents[].sqlite.columns[]` の 1 要素。",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "default": "text",
+            "enum": [
+              "text",
+              "integer",
+              "real",
+              "json"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "json": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JsonColumn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ],
+        "title": "SqliteColumn",
+        "type": "object"
+      },
+      "SqliteTable": {
+        "description": "`documents[].sqlite` の値。",
+        "properties": {
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          },
+          "where": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Where"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Order By"
+          },
+          "limit": {
+            "default": 1000,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/SqliteColumn"
+            },
+            "title": "Columns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "file",
+          "table",
+          "columns"
+        ],
+        "title": "SqliteTable",
+        "type": "object"
+      },
+      "StorageType": {
+        "enum": [
+          "git",
+          "disk"
+        ],
+        "type": "string"
+      },
+      "TargetIsCloneErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:TargetIsCloneError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "clone": {
+            "default": "",
+            "title": "Clone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "TargetIsCloneErrorProblem",
+        "type": "object"
+      },
+      "TerminalConfigInvalidErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:TerminalConfigInvalidError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "file": {
+            "default": ".",
+            "title": "File",
+            "type": "string"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemViolation"
+            },
+            "title": "Violations",
+            "type": "array",
+            "default": []
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProblemFieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errors"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "TerminalConfigInvalidErrorProblem",
+        "type": "object"
+      },
+      "TextEdit": {
+        "additionalProperties": false,
+        "description": "文字列の項目の一部を置き換える操作。",
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "old": {
+            "title": "Old",
+            "type": "string"
+          },
+          "new": {
+            "title": "New",
+            "type": "string"
+          },
+          "replace_all": {
+            "default": false,
+            "title": "Replace All",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "field",
+          "old",
+          "new"
+        ],
+        "title": "TextEdit",
+        "type": "object"
+      },
+      "UncommittedChangesErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:UncommittedChangesError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paths",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "UncommittedChangesErrorProblem",
+        "type": "object"
+      },
+      "UnknownKindErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:UnknownKindError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kinds",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "UnknownKindErrorProblem",
+        "type": "object"
+      },
+      "UnknownSourceErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:UnknownSourceError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "sourceId": {
+            "default": "",
+            "title": "Sourceid",
+            "type": "string"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "const": "source",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Missing"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "UnknownSourceErrorProblem",
+        "type": "object"
+      },
+      "UnlinkedDocument": {
+        "description": "書き込みの API の応答の `unlinked[]` の 1 件。",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "UnlinkedDocument",
+        "type": "object"
+      },
+      "UnpushedCommitsErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:UnpushedCommitsError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "worktree": {
+            "default": "",
+            "title": "Worktree",
+            "type": "string"
+          },
+          "ahead": {
+            "default": 0,
+            "title": "Ahead",
+            "type": "integer"
+          },
+          "behind": {
+            "default": 0,
+            "title": "Behind",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "UnpushedCommitsErrorProblem",
+        "type": "object"
+      },
+      "UpdateFailedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:UpdateFailedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "command": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Command",
+            "type": "array",
+            "default": []
+          },
+          "stderr": {
+            "default": "",
+            "title": "Stderr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "UpdateFailedErrorProblem",
+        "type": "object"
+      },
+      "UpdateOp": {
+        "additionalProperties": false,
+        "description": "`op` が `update` の `operations` の 1 件。",
+        "properties": {
+          "op": {
+            "const": "update",
+            "title": "Op",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Version"
+          },
+          "set": {
+            "$ref": "#/components/schemas/YamlObject",
+            "default": {}
+          },
+          "unset": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unset",
+            "type": "array",
+            "default": []
+          },
+          "add_to": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/YamlValue"
+              },
+              "type": "array"
+            },
+            "title": "Add To",
+            "type": "object",
+            "default": {}
+          },
+          "remove_from": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/YamlValue"
+              },
+              "type": "array"
+            },
+            "title": "Remove From",
+            "type": "object",
+            "default": {}
+          },
+          "text_edits": {
+            "items": {
+              "$ref": "#/components/schemas/TextEdit"
+            },
+            "title": "Text Edits",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "UpdateOp",
+        "type": "object"
+      },
+      "ValidationFailedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:ValidationFailedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemViolation"
+            },
+            "title": "Violations",
+            "type": "array",
+            "default": []
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProblemFieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errors"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "ValidationFailedErrorProblem",
+        "type": "object"
+      },
+      "VersionMismatchErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:VersionMismatchError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "docId": {
+            "default": "",
+            "title": "Docid",
+            "type": "string"
+          },
+          "current": {
+            "default": "",
+            "title": "Current",
+            "type": "string"
+          },
+          "diff": {
+            "default": "",
+            "title": "Diff",
+            "type": "string"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemViolation"
+            },
+            "title": "Violations",
+            "type": "array",
+            "default": []
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProblemFieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errors"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "VersionMismatchErrorProblem",
+        "type": "object"
+      },
+      "WorktreeLoadingErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:WorktreeLoadingError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "worktree": {
+            "default": "",
+            "title": "Worktree",
+            "type": "string"
+          },
+          "limitSec": {
+            "default": 0,
+            "title": "Limitsec",
+            "type": "number"
+          },
+          "limitKey": {
+            "default": "",
+            "title": "Limitkey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "WorktreeLoadingErrorProblem",
+        "type": "object"
+      },
+      "WorktreeNotMatchedErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:WorktreeNotMatchedError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "given": {
+            "default": "",
+            "title": "Given",
+            "type": "string"
+          },
+          "patterns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Patterns",
+            "type": "array",
+            "default": []
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "WorktreeNotMatchedErrorProblem",
+        "type": "object"
+      },
+      "WriteDeadlineExceededErrorProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "urn:project-index:error:WriteDeadlineExceededError",
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "nextSteps": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextsteps",
+            "type": "array"
+          },
+          "deadlineSec": {
+            "default": 0,
+            "title": "Deadlinesec",
+            "type": "number"
+          },
+          "elapsedSec": {
+            "default": 0,
+            "title": "Elapsedsec",
+            "type": "number"
+          },
+          "limitKey": {
+            "default": "",
+            "title": "Limitkey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "WriteDeadlineExceededErrorProblem",
+        "type": "object"
+      },
+      "YamlObject": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/YamlValue"
+        },
+        "type": "object"
+      },
+      "YamlValue": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "format": "date",
+            "type": "string"
+          },
+          {
+            "format": "date-time",
+            "type": "string"
+          },
+          {
+            "items": {
+              "$ref": "#/components/schemas/YamlValue"
+            },
+            "type": "array"
+          },
+          {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/YamlValue"
+            },
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    }
+  }
+}

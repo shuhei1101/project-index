@@ -1,0 +1,454 @@
+id: MOD-254
+title: dispatch.py
+lead: 操作を種類ごとの適用へ振り分けて順に適用する処理と、書き込みの前後の確認を受け持ち、書き込みの dispatch.py を修正するときに参照する。
+tags:
+  - name: topic:文書
+    main: true
+  - name: action:書き込み
+  - name: scope:書き込み
+data_models:
+  - name: AppliedOperations
+    title: 操作を順に適用した結果
+    container: project_index/features/write/dispatch.py
+    usecase: 書き込み
+    role: 値
+    summary: 操作を順に適用した結果（行・失敗・書いた文書の ID と種類の行）
+    description: '`@dataclass`。'
+    properties:
+      - name: results
+        title: 結果の行
+        type: list[WriteResultItem]
+        default: list[WriteResultItem]()
+        description: 結果の行
+      - name: failures
+        title: 失敗した操作の（添字・例外）の並び
+        type: list[tuple[int, ProjectIndexError]]
+        default: list[tuple[int, ProjectIndexError]]()
+        description: 失敗した操作の（添字・例外）の並び
+      - name: ids
+        title: 書いた文書の ID
+        type: list[str]
+        default: list[str]()
+        description: 書いた文書の ID
+      - name: tables
+        title: 種類の行の並び
+        type: list[DocumentTable]
+        default: list[DocumentTable]()
+        description: 種類の行の並び
+functions:
+  - name: apply_operations
+    title: 操作の適用
+    kind: 関数
+    container: project_index/features/write/dispatch.py
+    usecase: 書き込み
+    role: サービス
+    summary: 操作を順に適用する。失敗した操作は `failed` の行にして次へ進む
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: 文書の検査
+      - name: operations
+        title: 操作の並び
+        type: list[Operation]
+        required: true
+        passing: positional
+        description: 操作の並び
+      - name: last_reads
+        title: 文書の ID → 前回参照したときの記録
+        type: Mapping[str, LastRead]
+        required: true
+        passing: positional
+        description: 文書の ID → 前回参照したときの記録
+      - name: now
+        title: 今の時刻
+        type: datetime
+        required: true
+        passing: positional
+        description: 今の時刻
+      - name: atomic
+        title: まとめて適用するか
+        type: bool
+        required: false
+        default: 'True'
+        passing: keyword
+        description: '`False` のとき、まとめての入力の検査に合格しない操作を `failed` にし、残りの操作で適用し直す'
+    returns:
+      type: AppliedOperations
+      description: 操作を順に適用する。失敗した操作は `failed` の行にして次へ進む
+    process: |-
+      1. [操作の content の確認](id:MOD-468-4#functions[record_content_errors]) を呼び、作業状態の控え（`WriteSession.snapshot`）を取る
+      2. 1 周の適用では、操作ごとに、[期限の確認](id:MOD-244#classes[WriteSession].methods[check_deadline]) をし、作業状態の控えを取ってから [操作 1 件の適用](id:MOD-254#functions[apply_one]) を呼ぶ。失敗した操作は控えへ戻して `failed` の行にし、次へ進む。除外する操作（手順 5）は適用せず、まとめての入力の検査の違反の `failed` の行にする。後の操作が同じファイルに当たるときは、適用した後の内容に重ねる
+      3. `session.checks.deferring` を `True` にして 1 周適用し、`False` に戻してから [後で実行する検査の実行](id:MOD-468-3#functions[run_pending_checks]) を呼ぶ。失敗した操作が登録した検査も実行する（同じ操作の先の文書の違反を、適用し直しで先に返却するため）
+      4. 手順 3 で違反があった場合、手順 1 の控えへ戻し、`deferring` が `False` のまま 1 周適用し直す。内容が同じ文書は記録した結果を使用し、内容が変わった文書のみをその場で検査して、違反した操作を取り消してから次の操作へ進む
+      5. 成功した操作の結果の行ごとに、（操作の添字, `session.docs` の文書）を文書の ID で記録する（後の操作が同じ文書を書き換えたら後の操作で上書きする）。手順 1 の控えの文書の ID・適用した後の `session.docs`・結果の行から [改名前の ID](id:MOD-440-3#functions[renamed_ids]) を求め、記録した文書を [まとめての入力の検査](id:MOD-440-3#functions[batch_failures]) にかける（適用し直すたびに求め直す）
+         - 違反が無い場合、[全てのファイルの保持した要素のまとめ](id:MOD-419-1#functions[merge_all_record_appends]) を実行し、結果を返却する。`atomic` で失敗した操作がある場合は、書き込まないためまとめない
+         - `atomic` の場合、違反のあった操作を `failures` に加え、結果の行を `failed` に置き換えて返却する
+         - `atomic` でない場合、作業状態を手順 1 の控えへ戻し、違反のあった操作を除外して、`deferring` が `False` のまま 1 周適用し直す（新規の違反が出なくなるまで繰り返す）
+      6. `WriteDeadlineExceededError` は `failed` の行にせず、`atomic` によらずそのまま送出する（何も書かない）
+    unit_tests:
+      - name: test_apply_operations_when_batch_validator
+        case: 正常
+        summary: まとめての入力の検査を全ての操作の後に 1 回実行する
+        condition: 3 件の `update` を `atomic=True`
+        mock: 文書の検査（`check_batch` の呼び出しを記録し、違反なしを返却する偽物）
+        expected: '`check_batch` が 1 回、3 件の文書で呼ばれ、`failures` が空'
+        exception: '-'
+      - name: test_apply_operations_when_batch_violation_atomic
+        case: 正常
+        summary: '`atomic` は違反のあった操作を失敗にする'
+        condition: 3 件の `update` を `atomic=True`。`check_batch` が添字 1 の操作の文書に違反を返却する
+        mock: 文書の検査（偽物）
+        expected: '`failures` が添字 1 の `ValidationFailedError` 1 件で、結果の行の添字 1 が `failed`'
+        exception: '-'
+      - name: test_apply_operations_when_batch_violation_not_atomic
+        case: 正常
+        summary: '`atomic` でなければ違反のあった操作を除いて適用し直す'
+        condition: 3 件の `update` を `atomic=False`。`check_batch` が 1 回目だけ添字 1 の操作の文書に違反を返却する
+        mock: 文書の検査（偽物）
+        expected: '`check_batch` が 2 回呼ばれ、2 回目は 2 件。結果の行は添字 0・2 が `updated`、添字 1 が `failed` で、作業状態に添字 1 の書き換えが残らない'
+        exception: '-'
+      - name: test_apply_operations_when_deadline_passed
+        case: 異常
+        summary: 操作の途中で書き込みの期限を過ぎたら、残りの操作を適用せずに止める
+        condition: 3 件の `update`。書き込みの期限は、1 件目の適用の後に残りの時間が 0 になる
+        mock: 文書の検査（偽物）・時計（偽物）
+        expected: '`WriteDeadlineExceededError` が伝わり、2 件目と 3 件目が適用されない'
+        exception: '-'
+      - name: test_apply_operations_when_reapplied_twice
+        case: 正常
+        summary: 適用し直しが 2 回起きても、合格した操作のみを残す
+        condition: a・b・c の 3 件の `replace` を `atomic=False`。`check_batch` が 1 回目に b、2 回目に c の違反を返却する
+        mock: 文書の検査（偽物）
+        expected: '`check_batch` が a・b・c、a・c、a の順に呼ばれる。結果の行は a が `replaced`、b と c が `failed` で、`docs` と `pending` に a の書き換えのみが残る'
+        exception: '-'
+      - name: test_apply_operations_when_records_created
+        case: 正常
+        summary: 同じ管理用の YAML への追加は、件数によらず全体の読み込みと書き出しが 1 回ずつになる
+        condition: 要素 2 件のファイルへの `create` 3 件と 30 件（parametrize）
+        mock: 文書の検査（偽物）・`load_roundtrip` と `dump_roundtrip`（ファイル全体の呼び出しを記録する）
+        expected: 全体の読み込みと書き出しが 1 回ずつで、`pending` の配列に追加した要素が指定の順で並ぶ
+      - name: test_apply_operations_when_records_not_atomic
+        case: 正常
+        summary: 失敗した操作の要素を残さず、後の要素の番号を詰める
+        condition: ID の列を持たない種類への `create`・違反になる `create`・既にある要素の `update`・`create` を `atomic=False`
+        mock: 文書の検査（添字 1 の要素に違反を返却する偽物）
+        expected: '`pending` の配列が、更新した要素・添字 0・添字 3 の順で、追加した要素の ID の番号が 1・2'
+      - name: test_apply_operations_when_records_failed_atomic
+        case: 正常
+        summary: '`atomic` で失敗があれば、ファイル全体を書き出さない'
+        condition: 同じファイルへの `create` 3 件を `atomic=True`。添字 1 が違反になる
+        mock: 文書の検査（偽物）・`dump_roundtrip`（ファイル全体の呼び出しを記録する）
+        expected: '`failures` が添字 1 の 1 件で、全体の書き出しが 0 回'
+      - name: test_apply_operations_when_records_update_failed
+        case: 正常
+        summary: 保持した要素をまとめた後の操作が失敗しても、追加した要素のみを残す
+        condition: parametrize で、`create`・同じファイルの既にある要素への違反になる `update`・`create` の 3 件と、最後の `create` を除いた 2 件を、それぞれ `atomic=False` で適用する
+        mock: 文書の検査（添字 1 の要素に違反を返却する偽物）
+        expected: '`failures` が添字 1 の 1 件。`pending` の配列が、3 件では既存の要素（変更なし）・添字 0・添字 2 の順、2 件では既存の要素（変更なし）・添字 0 の順になる'
+      - name: test_apply_operations_when_updated_and_renamed
+        case: 正常
+        summary: 書き換えた後に改名した文書を、改名後の要素 1 件のみで検査する
+        condition: 文書 a の `update` と、a から b への `rename`
+        mock: 文書の検査（受け取った文書と `renamed_ids` を記録する偽物）
+        expected: 検査が b の 1 件と、改名前の ID `["a"]` を受け取る
+      - name: test_apply_operations_when_rename_not_atomic
+        case: 正常
+        summary: 除外した改名の ID を指定しない
+        condition: '`atomic=False`。a から b、c から d への `rename` のうち、b が検査の違反になる'
+        mock: 文書の検査（1 回目のみ b を違反にする偽物）
+        expected: 1 回目は `["a", "c"]`、適用し直した 2 回目は `["c"]` を受け取る
+      - name: test_apply_operations_when_checks_deferred
+        case: 正常
+        summary: 違反が無ければ、操作の適用を 1 周で終える
+        condition: 3 件の `update`
+        mock: 文書の検査（偽物）・`check_scripts`・`check_markdown_documents`（呼び出しを記録する偽物）・`apply_one`（回数を数える）
+        expected: '`check_scripts` が 3 件の文書で 1 回呼ばれ、`apply_one` が 3 回。点検できなかったキーが結果の行に入る'
+        exception: '-'
+      - name: test_apply_operations_when_deferred_violation
+        case: 正常
+        summary: 違反した操作を取り消し、後の操作を取り消した状態に適用する
+        condition: 同じ文書への `update` 3 件と別の文書への `update` 1 件を `atomic=False`。添字 0 の内容がスクリプトの違反になる
+        mock: 文書の検査（内容で違反を決める偽物。起動した文書を記録する）
+        expected: 添字 0 のみが `failed`。別の文書の検査は 1 回のみで、同じ文書の添字 1・添字 2 は取り消した状態の内容で再度検査される。`docs` に添字 0 の値が残らない
+        exception: '-'
+      - name: test_apply_operations_when_deferred_violations_many
+        case: 正常
+        summary: 違反の数によらず、操作の適用が 2 周で終わる
+        condition: 10 件の `update` のうち 5 件がスクリプトの違反（`atomic` は parametrize）
+        mock: 文書の検査（偽物）・`apply_one`（回数を数える）
+        expected: '`apply_one` が 20 回で、`failures` が 5 件の添字の順。スクリプトの起動は文書ごとに 1 回'
+        exception: '-'
+  - name: apply_one
+    title: 操作 1 件の適用
+    kind: 関数
+    container: project_index/features/write/dispatch.py
+    usecase: 書き込み
+    role: サービス
+    summary: 操作 1 件を適用して検査し、通れば記録する（結果の行は、書き換えた文書ごと）
+    scope: public
+    args:
+      - name: session
+        title: 書き込みの作業状態
+        type: WriteSession
+        required: true
+        passing: positional
+        description: 書き込みの作業状態
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: 文書の検査
+      - name: operation
+        title: 操作 1 件
+        type: Operation
+        required: true
+        passing: positional
+        description: 操作 1 件
+      - name: index
+        title: 操作の添字
+        type: int
+        required: true
+        passing: positional
+        description: 操作の添字
+      - name: last_reads
+        title: 文書の ID → 前回参照したときの記録
+        type: Mapping[str, LastRead]
+        required: true
+        passing: positional
+        description: 文書の ID → 前回参照したときの記録
+      - name: created_ids
+        title: 同じ要求で作った文書の ID
+        type: set[str]
+        required: true
+        passing: positional
+        description: 同じ要求で作った文書の ID
+      - name: now
+        title: 今の時刻
+        type: datetime
+        required: true
+        passing: positional
+        description: 今の時刻
+    returns:
+      type: list[tuple[WriteResultItem, DocumentTable]]
+      description: 操作 1 件を適用して検査し、通れば記録する（結果の行は、書き換えた文書ごと）
+    process: |-
+      1. `match operation` で `op` ごとの適用へ振り分け、`case _` は `assert_never(operation)` にする（`op` を追加したときに振り分けの漏れを型検査で検知する）。`CreateOp` は [作成の適用](id:MOD-248#functions[apply_create])、`UpdateOp`・`ReplaceOp` は [部分更新・置き換えの適用](id:MOD-249#functions[apply_update])、`RenameOp` は [改名の適用](id:MOD-252#functions[apply_rename])、`ReplaceTextOp` は [一括置換の適用](id:MOD-253#functions[apply_replace_text])
+  - name: run_generators
+    title: 書き込みの後の生成
+    kind: 関数
+    container: project_index/features/write/dispatch.py
+    usecase: 書き込み
+    role: サービス
+    summary: '`after_write` の生成を、ID の重なりを除いて順に動かす（応答の上限までの時間で切る。制限時間の原因の設定のキーを、スクリプトの実行に指定する）'
+    scope: public
+    args:
+      - name: target
+        title: 書く場所
+        type: Target
+        required: true
+        passing: positional
+        description: 書く場所
+      - name: tables
+        title: 種類の行の並び
+        type: list[DocumentTable]
+        required: true
+        passing: positional
+        description: 種類の行の並び
+      - name: paths
+        title: ワークツリーの直下からのパス
+        type: list[Path]
+        required: true
+        passing: positional
+        description: ワークツリーの直下からのパス
+      - name: timeout_sec
+        title: スクリプトの制限時間（秒）
+        type: float
+        required: true
+        passing: positional
+        description: 端末の設定の `timeouts.script_sec`
+      - name: respond_by
+        title: 応答の上限の期限
+        type: Deadline | None
+        required: false
+        default: None
+        passing: positional
+        description: 応答の上限の期限
+    returns:
+      type: None
+      description: なし
+    unit_tests:
+      - name: test_run_generators_when_config_commit
+        case: 正常
+        summary: クローン本体の書く場所は commit のスクリプトで生成を動かす
+        condition: '`main_root`・`config_commit` を持つ配信元で、`worktree` が `None` の書く場所に、`after_write` が生成 1 つの種類の行を指定する'
+        mock: リビジョンを指定したスクリプトの実行（受け取った `at` を記録する）
+        expected: '`at` が `(main_root, config_commit)`'
+        exception: '-'
+      - name: test_run_generators_when_worktree
+        case: 正常
+        summary: ワークツリーの書く場所は作業ツリーのスクリプトで生成を動かす
+        condition: '`test_run_generators_when_config_commit` と同じ配信元で、`worktree` を持つ書く場所を指定する'
+        mock: リビジョンを指定したスクリプトの実行（受け取った `at` を記録する）
+        expected: '`at` が `None`'
+        exception: '-'
+      - name: test_run_generators_when_respond_by_shorter
+        case: 正常
+        summary: 応答の上限の残りで止める場合は、応答の上限のキーを指定する
+        condition: '`timeout_sec=30` で、`respond_by` の残りの時間が 5 秒'
+        mock: リビジョンを指定したスクリプトの実行（受け取った引数を記録する）・時計（偽物）
+        expected: 制限時間が 5 で、`limit_key` が `timeouts.docs_mcp_response_sec`
+  - name: check_before_write
+    title: 書き込みの期限の確認
+    kind: 関数
+    container: project_index/features/write/dispatch.py
+    usecase: 書き込み
+    role: 検証
+    summary: ファイルを置き換える前に書き込みの期限を確認する（過ぎていれば何も書かずに超過を送出する）
+    scope: public
+    args:
+      - name: limits
+        title: 呼び出しの期限
+        type: CallLimits
+        required: true
+        passing: positional
+        description: 呼び出しの期限
+    returns:
+      type: None
+      description: なし
+  - name: atomic_error
+    title: まとめて書く要求の失敗
+    kind: 関数
+    container: project_index/features/write/dispatch.py
+    usecase: 書き込み
+    role: サービス
+    summary: まとめて適用する要求で失敗した操作があるときに送出する例外を作る
+    scope: public
+    args:
+      - name: failures
+        title: 失敗した操作の（添字・例外）の並び
+        type: list[tuple[int, ProjectIndexError]]
+        required: true
+        passing: positional
+        description: 失敗した操作の（添字・例外）の並び
+    returns:
+      type: ProjectIndexError
+      description: まとめて適用する要求で失敗した操作があるときに送出する例外を作る
+  - name: check_read_only
+    title: 読み取り専用の種類の確認
+    kind: 関数
+    container: project_index/features/write/dispatch.py
+    usecase: 書き込み
+    role: 検証
+    summary: SQLite の表の行の種類を指す操作があれば、適用する前に断る
+    scope: public
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 配信元
+      - name: docs
+        title: 文書の ID → 文書
+        type: Mapping[str, Document]
+        required: true
+        passing: positional
+        description: 文書の ID → 文書
+      - name: operations
+        title: 操作の並び
+        type: Sequence[Operation]
+        required: true
+        passing: positional
+        description: 操作の並び
+      - name: name
+        title: 項目名
+        type: str
+        required: false
+        default: "'operations'"
+        passing: positional
+        description: 項目名
+    returns:
+      type: None
+      description: なし
+  - name: check_read_only_deletes
+    title: 読み取り専用の文書の削除の確認
+    kind: 関数
+    container: project_index/features/write/dispatch.py
+    usecase: 書き込み
+    role: 検証
+    summary: SQLite の表の行の文書を削除する対象があれば、削除する前に断る
+    scope: public
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 配信元
+      - name: docs
+        title: 文書の ID → 文書
+        type: Mapping[str, Document]
+        required: true
+        passing: positional
+        description: 文書の ID → 文書
+      - name: targets
+        title: 削除の対象
+        type: Sequence[DeleteTarget]
+        required: true
+        passing: positional
+        description: 削除の対象
+      - name: name
+        title: 項目名
+        type: str
+        required: false
+        default: "'targets'"
+        passing: positional
+        description: 項目名
+    returns:
+      type: None
+      description: なし
+  - name: sqlite_documents
+    title: SQLite の表の行の文書
+    kind: 関数
+    container: project_index/features/write/dispatch.py
+    usecase: 書き込み
+    role: サービス
+    summary: 配信元の SQLite の表の行の文書を ID で引く辞書を返却する（取得・取り込みの前に断るために使う）
+    scope: public
+    args:
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        required: true
+        passing: positional
+        description: 文書のストア
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 配信元
+    returns:
+      type: dict[str, Document]
+      description: 配信元の SQLite の表の行の文書を ID で引く辞書を返却する（取得・取り込みの前に断るために使う）
+visibility: internal
+test_files:
+  - tests/unit/project_index/features/write/test_dispatch.py
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `apply_operations` の `atomic` | atomic・まとめて・失敗・やり直し | [delete_apply.py](id:MOD-255) の削除の時点の検査の繰り返し（違反の出た文書を除いて検査し直す） | 既存を広げる（`apply_operations` に引数を追加する。削除の繰り返しとは対象が操作と文書で違うため共有しない） |
+    | 内部の関数 `_apply_all` | 操作の適用・適用し直し | `_apply_each`（1 周の適用） | 別に新規作成する。手順 3・4（1 周目と、違反がある場合の 1 件ずつの適用し直し）をまとめ、1 周の適用は `_apply_each` を使用する |
+    | 内部の関数 `_apply_each`・`_append_failure`・`_mark_failed` | 操作の適用・失敗の行・まとめての検査 | `apply_operations` の中の処理（`failed` の行の組み立て） | `apply_operations` の中の処理を切り出す（手順 2〜4 を周回ごとに繰り返すため。`failed` の行の組み立ては `_append_failure` で共有する） |

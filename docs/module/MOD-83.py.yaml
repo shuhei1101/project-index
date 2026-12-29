@@ -1,5 +1,5 @@
 id: MOD-83
-title: 索引のサーバー / 書き込み / placement.py
+title: placement.py
 lead: 新しい文書の配置先を受け持ち、書き込みの placement.py を修正するときに参照する。
 tags:
   - name: topic:文書
@@ -7,21 +7,30 @@ tags:
   - name: action:書き込み
   - name: action:検証
   - name: tool:ruamel.yaml
+  - name: scope:書き込み
 test_files:
   - tests/unit/project_index/features/write/test_placement.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の書き込み ..> 新しい文書の配置先
-        class 文書の書き込み {
-          <<function>>
-        }
-        class 新しい文書の配置先 {
-          <<function>>
-        }
-        click 文書の書き込み href "id:MOD-84#functions[write_docs]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の書き込み"]
+        n2["新しい文書の配置先"]
+        n3["要素の追加先"]
+        n4["指定した文書の配置先"]
+        n5["指定したパスの正規化"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n4 -.-> n5
+        click n1 "id:MOD-84#functions[write_docs]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: new_document_path
     title: 新しい文書の配置先
@@ -29,7 +38,7 @@ functions:
     container: project_index/features/write/placement.py
     usecase: 書き込み
     role: 判定
-    summary: '`create` の文書を書くファイルを、文書の行の `paths` の先頭から決める'
+    summary: '`records` を持たない種類の `create` の文書を書くファイルを、文書の行の `paths` の先頭から決める'
     scope: public
     thread_safe: true
     args:
@@ -38,7 +47,7 @@ functions:
         type: DocumentTable
         required: true
         passing: positional
-        description: 作る種類の行
+        description: 作る種類の行（`records` を持たない行）
       - name: doc_id
         title: 文書の ID
         type: str
@@ -46,13 +55,12 @@ functions:
         passing: positional
         description: 作る文書の ID
     returns:
-      type: tuple[str, bool]
-      description: (配信元の直下からのパス, `records` の配列へ足すか)
+      type: str
+      description: 配信元の直下からのパス
     process: |-
-      1. `records` がある場合、`paths[0]` が glob を含まなければ `(paths[0], True)` とし、含めば違反にする
-      2. `records` が無い場合、`paths[0]` の最後の段の `*` を `doc_id` に置き換え、`**/` を除いたパスにする（例 `docs/**/*.yaml` → `docs/{doc_id}.yaml`）。glob を含まないパスは違反にする
-      3. 決めたパスに文書の行.除外の名前に当たるかが `True` なら違反にする。当たらなければ返す
-      4. 違反は `path` が `operations[{i}].kind` の `InvalidArgumentError` で送る。配置先を決められないときは `fix` が `documents[].paths の先頭を glob にしてください`、除外の名前に当たるときは `rule` が `配置先 {パス} が {kind} の exclude に該当します`、`fix` が `id を変えるか、documents[].exclude から削除してください`
+      1. `paths[0]` の最後の段の `*` を `doc_id` に置き換え、`**/` を除いたパスにする（例 `docs/**/*.yaml` → `docs/{doc_id}.yaml`）。glob を含まないパスと、置き換えた後のファイル名に glob（`*`・`?`・`[`）が残るパス（例 `docs/*-*.yaml`）は違反にする
+      2. 決めたパスに文書の行.除外の名前に当たるかが `True` なら違反にする。続けて文書の行.この行の文書になるかが `False`（`**` 以外の glob を含むフォルダの階層を取り除いて `paths` のどれにも当たらない。例 `docs/*/README.md` → `docs/README.md`）なら違反にする。どちらも当てはまらなければ返す
+      3. 違反は `path` が `operations[{i}].kind` の `InvalidArgumentError` で送る。配置先を決められないときは `rule` が `{kind} の新しい文書の配置先を決められません`、`fix` が、先頭が glob を含まないときは `documents[].paths の先頭を glob にしてください`、ファイル名に glob が残るときは `documents[].paths の先頭のファイル名の glob を * の 1 つだけにしてください`、決めたパスが `paths` に当たらないときは `documents[].paths の先頭のフォルダの階層の glob を ** にしてください`、除外の名前に当たるときは `rule` が `配置先 {パス} が {kind} の exclude に該当します`、`fix` が `id を変えるか、documents[].exclude から削除してください`
     exceptions:
       - name: InvalidArgumentError
         condition: 配置先を決められない
@@ -64,19 +72,203 @@ functions:
       - name: test_new_document_path
         case: 正常
         summary: glob から決める
-        condition: '`paths: [docs/**/*.yaml]` と `paths: [data/list.yaml]`・`records: items`'
+        condition: '`paths: [docs/**/*.yaml]` で `doc_id` が `sample-doc`'
         mock: なし
-        expected: '`("docs/sample-doc.yaml", False)` と `("data/list.yaml", True)`'
+        expected: '`"docs/sample-doc.yaml"`'
       - name: test_new_document_path_when_excluded
         case: 異常
         summary: 配置先が除外の名前に当たる
         condition: '`paths: [docs/rule/*.yaml]`・`exclude: [index.yaml]` で `doc_id` が `index`'
         mock: なし
         expected: '`InvalidArgumentError` の違反の `path` が `kind`、`rule` に `docs/rule/index.yaml` を含む'
-      - name: test_new_document_path_when_records_excluded
+      - name: test_new_document_path_when_no_glob
         case: 異常
-        summary: 管理用の YAML の名前が除外の名前に当たる
+        summary: records を持たない行で先頭が glob を含まないため配置先を決められない
+        condition: '`paths: [docs/list.yaml]`'
+        mock: なし
+        expected: '`InvalidArgumentError` の違反の `path` が `kind`、`fix` が `documents[].paths の先頭を glob にしてください`'
+      - name: test_new_document_path_when_filename_glob_remains
+        case: 異常
+        summary: records を持たない行で置き換えた後のファイル名に glob が残るため配置先を決められない
+        condition: '`paths: [docs/*-*.yaml]`'
+        mock: なし
+        expected: '`InvalidArgumentError` の違反の `path` が `kind`、`fix` が `documents[].paths の先頭のファイル名の glob を * の 1 つだけにしてください`'
+      - name: test_new_document_path_when_recursive_folder
+        case: 正常
+        summary: フォルダの階層が `**` だけで `paths` に当たる配置先は、ID がファイル名に入らなくても返却する
+        condition: '`paths: [docs/**/index.yaml]`'
+        mock: なし
+        expected: '`"docs/index.yaml"`'
+      - name: test_new_document_path_when_outside_paths
+        case: 異常
+        summary: records を持たない行で決めたパスが paths に当たらないため配置先を決められない
+        condition: '`paths: [docs/*/README.md]` と `paths: [docs/*/*.yaml]`'
+        mock: なし
+        expected: どちらも `InvalidArgumentError` の違反の `path` が `kind`、`fix` が `documents[].paths の先頭のフォルダの階層の glob を ** にしてください`
+  - name: requested_document_path
+    title: 指定した文書の配置先
+    kind: 関数
+    container: project_index/features/write/placement.py
+    usecase: 書き込み
+    role: 判定
+    summary: '`create` の `new_path` を正規化し、文書の行の文書になるパスかを確認して配置先（`records` を持つ行は要素を追加する管理用の YAML）にする'
+    scope: public
+    thread_safe: true
+    args:
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: 作る種類の行
+      - name: new_path
+        title: 指定したパス
+        type: str
+        required: true
+        passing: positional
+        description: '`create` の `new_path`（配信元の直下からのパス）'
+    returns:
+      type: tuple[str, bool]
+      description: (正規化した配信元の直下からのパス, `records` の配列へ足すか)
+    process: |-
+      1. 指定したパスの正規化で `new_path` を正規化する（配信元の外部を指すなら違反。`**` で始まる `paths` は外部を指すパスにも該当するため、文書の行.この行の文書になるかより先に確認する）
+      2. 正規化したパスが文書の行.この行の文書になるかが `False`（`paths` に該当しないか `exclude` に該当する）なら違反にする。当てはまらなければ `(正規化したパス, records があるか)` を返却する
+      3. 違反は `path` が `operations[{i}].new_path` の `InvalidArgumentError` で送信する（添字は書き込みが付ける）。配信元の外部を指すときは指定したパスの正規化の違反をそのまま送信する。`paths`・`exclude` の違反は `rule` が `new_path（{正規化したパス}）が {kind} の paths に該当しないか exclude に該当します`、`fix` が `{kind} の documents[].paths に該当するパスを指定してください`（`rename` の `new_path` の違反と同じ文言）。ファイルがあるかは確認しない（書き込みが確認する）
+    exceptions:
+      - name: InvalidArgumentError
+        condition: 正規化したパスが `paths` に該当しないか `exclude` に該当する
+        message: '`new_path（{パス}）が {kind} の paths に該当しないか exclude に該当します`'
+      - name: InvalidArgumentError
+        condition: 正規化したパスが絶対パスか `..` の部分を持つ
+        message: '`new_path（{パス}）が配信元の外を指します`'
+    unit_tests:
+      - name: test_requested_document_path
+        case: 正常
+        summary: 指定したパスを正規化して返却する
+        condition: '`paths: [chars/*/*.yaml]`・`exclude: [chars/*/definition.yaml]` で `new_path` が `chars/c1/./a1.yaml`'
+        mock: なし
+        expected: '`("chars/c1/a1.yaml", False)`'
+      - name: test_requested_document_path_when_outside_paths
+        case: 異常
+        summary: paths に該当しない・exclude に該当するパスを断る
+        condition: 同じ行で `new_path` が `other/a2.yaml`・`chars/c1/definition.yaml`
+        mock: なし
+        expected: どれも `InvalidArgumentError` の違反の `path` が `new_path`、`rule` に正規化したパスと `paths に該当しないか exclude に該当します` を含む
+      - name: test_requested_document_path_when_records
+        case: 正常
+        summary: records を持つ行は、要素を追加する管理用の YAML のパスを正規化して返却する
+        condition: '`paths: [aspects/common.yaml, aspects/*.yaml]`・`exclude: [aspects/draft.yaml]`・`records: items` で `new_path` が `aspects/./extra.yaml`'
+        mock: なし
+        expected: '`("aspects/extra.yaml", True)`'
+      - name: test_requested_document_path_when_outside_source
+        case: 異常
+        summary: paths が ** で始まる行でも、配信元の外を指すパスを断る
+        condition: '`paths: [**/*.yaml]` で `new_path` が `../outside/a2.yaml`・`chars/../../outside/a2.yaml`・`/tmp/a2.yaml`'
+        mock: なし
+        expected: どれも `InvalidArgumentError` の違反の `path` が `new_path`、`rule` に `配信元の外を指します`、`fix` が `配信元の直下からのパスを指定してください`
+      - name: test_requested_document_path_when_records_outside_paths
+        case: 異常
+        summary: records を持つ行でも、paths に該当しない・exclude に該当するパスを断る
+        condition: '`paths: [aspects/common.yaml, aspects/*.yaml]`・`exclude: [aspects/draft.yaml]`・`records: items` で `new_path` が `other/x.yaml`・`aspects/draft.yaml`'
+        mock: なし
+        expected: どちらも `InvalidArgumentError` の違反の `path` が `new_path`、`rule` に正規化したパスと `paths に該当しないか exclude に該当します` を含む
+  - name: normalized_new_path
+    title: 指定したパスの正規化
+    kind: 関数
+    container: project_index/features/write/placement.py
+    usecase: 書き込み
+    role: 判定
+    summary: '`create`・`rename` の `new_path` を正規化し、配信元の外部を指すパスを断る'
+    scope: public
+    thread_safe: true
+    args:
+      - name: new_path
+        title: 指定したパス
+        type: str
+        required: true
+        passing: positional
+        description: '`create`・`rename` の `new_path`（配信元の直下からのパス）'
+    returns:
+      type: str
+      description: 正規化した配信元の直下からのパス
+    process: |-
+      1. `new_path` を `posixpath.normpath` で正規化する
+      2. 正規化したパスが絶対パスか、`/` で区切った部分に `..` を持つなら、`path` が `new_path`、`rule` が `new_path（{指定した new_path}）が配信元の外を指します`、`fix` が `配信元の直下からのパスを指定してください` の `InvalidArgumentError` で送信する（添字は書き込みが付ける。`rename` の本文のファイルの違反と同じ文言）
+      3. 当てはまらなければ正規化したパスを返却する。文書の行の `paths`・`exclude`・既にあるファイルは確認しない（呼ぶ側が確認する）
+    exceptions:
+      - name: InvalidArgumentError
+        condition: 正規化したパスが絶対パスか `..` の部分を持つ
+        message: '`new_path（{パス}）が配信元の外を指します`'
+    unit_tests:
+      - name: test_normalized_new_path
+        case: 正常
+        summary: 配信元の中を指すパスを正規化して返却する
+        condition: '`new_path` が `chars/c1/./a1.yaml`・`chars/x/../a1.yaml`'
+        mock: なし
+        expected: '`"chars/c1/a1.yaml"` と `"chars/a1.yaml"`'
+      - name: test_normalized_new_path_when_outside_source
+        case: 異常
+        summary: 配信元の外部を指すパスを断る
+        condition: '`new_path` が `../outside/a1.yaml`・`chars/../../outside/a1.yaml`・`/tmp/a1.yaml`'
+        mock: なし
+        expected: どれも `InvalidArgumentError` の違反の `path` が `new_path`、`rule` が `new_path（{指定した値}）が配信元の外を指します`、`fix` が `配信元の直下からのパスを指定してください`
+  - name: new_record_path
+    title: 要素の追加先
+    kind: 関数
+    container: project_index/features/write/placement.py
+    usecase: 書き込み
+    role: 判定
+    summary: '`records` を持つ種類の `create` が要素を追加する管理用の YAML を、文書の行の `paths` の先頭から決める'
+    scope: public
+    thread_safe: true
+    args:
+      - name: table
+        title: 文書の行
+        type: DocumentTable
+        required: true
+        passing: positional
+        description: 作る種類の行（`records` を持つ行）
+    returns:
+      type: str
+      description: 管理用の YAML の配信元の直下からのパス
+    process: |-
+      1. `paths` が空か、`paths[0]` が glob を含む場合、配置先を決められない違反にする
+      2. `paths[0]` に文書の行.除外の名前に当たるかが `True` の場合、違反にする
+      3. `paths[0]` を返却する
+      4. 違反は `path` が `operations[{i}].kind` の `InvalidArgumentError` で送出する。配置先を決められない違反は、`rule` が `{kind} の新しい文書の配置先を決められません`、`fix` が `documents[].paths の先頭を glob を含まない 1 つのファイルにしてください`。除外の名前に該当する違反は、`rule` が `配置先 {パス} が {kind} の exclude に該当します`、`fix` が `id を変えるか、documents[].exclude から削除してください`
+    exceptions:
+      - name: InvalidArgumentError
+        condition: 配置先を決められない
+        message: '`{kind} の新しい文書の配置先を決められません`'
+      - name: InvalidArgumentError
+        condition: 管理用の YAML の名前が `exclude` に該当する
+        message: '`配置先 {パス} が {kind} の exclude に該当します`'
+    unit_tests:
+      - name: test_new_record_path
+        case: 正常
+        summary: paths の先頭のファイルを返却する
+        condition: '`paths: [data/list.yaml, data/*.yaml]`・`records: items`'
+        mock: なし
+        expected: '`"data/list.yaml"`'
+      - name: test_new_record_path_when_excluded
+        case: 異常
+        summary: 管理用の YAML の名前が除外の名前に該当する
         condition: '`paths: [src/files.yaml]`・`records: files`・`body_file: path`・`exclude: [files.yaml]`'
         mock: なし
         expected: '`InvalidArgumentError` の違反の `path` が `kind`、`rule` に `src/files.yaml` を含む'
+        exception: 管理用の YAML の名前が `exclude` に該当する
+      - name: test_new_record_path_when_glob
+        case: 異常
+        summary: 先頭が glob のため配置先を決められない
+        condition: '`paths: [data/*.yaml]`・`records: items`'
+        mock: なし
+        expected: '`InvalidArgumentError` の違反の `path` が `kind`、`fix` が `documents[].paths の先頭を glob を含まない 1 つのファイルにしてください`'
+        exception: 配置先を決められない
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    flowchart-reuse-choice で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `new_record_path` | 配置先・追加先・records・path | `new_document_path`（ID から決める 1 ファイル 1 文書の配置先）・`requested_document_path`（`new_path` の指定があるときの配置先） | 別に新規作成する。要素の追加先は文書の ID に依存せず、`new_document_path` に含めると使用しない引数と分岐が残る |

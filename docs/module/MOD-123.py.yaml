@@ -1,5 +1,5 @@
 id: MOD-123
-title: 索引のサーバー / 書き込み / hints.py
+title: hints.py
 lead: '`write_docs` のスキーマの違反に、違反した項目のスキーマの説明を添える処理を受け持ち、書き込みの hints.py を修正するときに参照する。'
 tags:
   - name: topic:文書
@@ -7,6 +7,7 @@ tags:
   - name: action:書き込み
   - name: action:検証
   - name: tool:ruamel.yaml
+  - name: scope:書き込み
 constants:
   - name: HINT_KEYS
     title: 添えるスキーマのキー
@@ -32,13 +33,13 @@ functions:
         description: 文書の検査.検査するの違反
       - name: schema
         title: スキーマ
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: keyword
         description: 文書に当てたスキーマ（文書のストア.文書に当てるスキーマ。`$ref` を解いたもの）
       - name: data
         title: 文書の内容
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: keyword
         description: 検査した文書の `data`
@@ -76,6 +77,12 @@ functions:
         condition: '`ids.format` と `validators[]` の違反'
         mock: なし
         expected: どれも `schema` を持たない
+      - name: test_attach_schema_hints_when_merged_ref
+        case: 正常
+        summary: '`$ref` と同じ階層のキーの違反'
+        condition: '[参照先と同じ階層のキーの合わせ](id:MOD-400-1#functions[merge_ref_siblings])で合わせた、`allOf` の要素に `pattern` を持つ項目 `code`（`description` は同じ階層の値）に、その `pattern` に合わない値'
+        mock: なし
+        expected: '`code` の違反の `schema` が同じ階層の `description` を持つ'
 refs:
   - to: IF-6
     item: constraints[違反へ添えるスキーマの説明]

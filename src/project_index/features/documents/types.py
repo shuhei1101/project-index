@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Literal
+from typing import Literal
 
+from project_index.features.documents.parsed import DocumentOrigin, LoadCounts
 from project_index.shared.errors import Violation
+from project_index.shared.json_types import YamlObject, YamlValue
 
 AliasType = Literal["term", "doc", "command", "url", "skill", "tool", "path", "env", "avoid"]
+# 文書にできなかった理由の種類
+LoadReason = Literal["unreadable", "duplicate_id", "missing_body_file", "not_mapping"]
 
 
 @dataclass(frozen=True)
@@ -20,13 +24,15 @@ class Document:
     source_id: str
     path: str
     record_index: int | None
-    data: dict[str, Any]
+    data: YamlObject
     body: str
     body_path: str | None
-    metadata: dict[str, Any]
+    metadata: YamlObject
     version: str
     created: datetime | None
     updated: datetime | None
+    # 文書を作った値と本文。SQLite の表の行の文書は `None`
+    origin: DocumentOrigin | None = field(default=None, compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -34,7 +40,7 @@ class LoadProblem:
     """文書にできなかったファイルと理由。"""
 
     path: str
-    reason: Literal["unreadable", "duplicate_id", "missing_body_file", "not_mapping"]
+    reason: LoadReason
     detail: str
     line: int | None = None
     column: int | None = None
@@ -55,6 +61,10 @@ class SyncReport:
     duplicate_files: list[str] = field(default_factory=list[str])
     # ID が先の文書と重なり除外した文書（`{文書の id}: {先の行の id}（{ファイル}）・{除外した行の id}（{ファイル}）`）
     duplicate_ids: list[str] = field(default_factory=list[str])
+    # 値が宣言した型に合わない共通のキー（`{行の id}: {文書の id}: {キー}（{値の型}）`）。文書のパス・宣言の順
+    mismatched_common_keys: list[str] = field(default_factory=list[str])
+    # `{行の id}: {理由}` の並び。SQLite の表の行の表と列の確認の違反と警告
+    sqlite_warnings: list[str] = field(default_factory=list[str])
 
 
 @dataclass(frozen=True)
@@ -65,6 +75,8 @@ class LoadResult:
     problems: list[LoadProblem] = field(default_factory=list[LoadProblem])
     # 先の文書と ID が重なり `documents` から除いた文書（行の順）
     duplicates: list[Document] = field(default_factory=list[Document])
+    # この読み込みで新たに読み込んだ文書の、取得元ごとの件数
+    counts: LoadCounts = field(default_factory=LoadCounts)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -77,7 +89,7 @@ class AliasEntry:
     description: str | None = None
     alias_type: AliasType
     avoid: list[str] | None = None
-    extra: dict[str, Any] = field(default_factory=dict[str, Any])
+    extra: YamlObject = field(default_factory=dict[str, YamlValue])
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -87,6 +99,8 @@ class MatchWord:
     word: str
     id: str
     kind: Literal["name", "alias"]
+    # `list_match_words` が `include_excluded` で返却した `search_exclude` に該当する文書の語だけ `True`
+    excluded: bool | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

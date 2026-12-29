@@ -1,5 +1,5 @@
 id: MOD-31
-title: 索引のサーバー / 履歴 / query.py
+title: query.py
 lead: git によるリビジョンの解決・一覧・変わったファイル・ファイルの日時・ワークツリーの一覧を受け持ち、履歴の query.py を修正するときに参照する。
 tags:
   - name: topic:履歴
@@ -7,58 +7,41 @@ tags:
   - name: topic:リビジョン
   - name: tool:git
   - name: action:取得
+  - name: scope:履歴
 test_files:
   - tests/unit/project_index/features/history/test_query.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        リビジョンの解決 ..> gitの実行
-        リビジョンの一覧 ..> gitの実行
-        変わったファイル ..> gitの実行
-        区間の commit ..> gitの実行
-        ファイルの日時 ..> gitの実行
-        一緒に変わったファイル ..> gitの実行
-        リビジョンのファイル ..> gitの実行
-        リビジョンの解決 ..> 解いたリビジョン : 返す
-        区間の commit ..> 区間の commit と親 : 返す
-        class gitの実行 {
-          <<function>>
-        }
-        class リビジョンの解決 {
-          <<function>>
-        }
-        class リビジョンの一覧 {
-          <<function>>
-        }
-        class 変わったファイル {
-          <<function>>
-        }
-        class 区間の commit {
-          <<function>>
-        }
-        class ファイルの日時 {
-          <<function>>
-        }
-        class 一緒に変わったファイル {
-          <<function>>
-        }
-        class リビジョンのファイル {
-          <<function>>
-        }
-        class 解いたリビジョン {
-          +渡した値: str
-          +commit: str
-          +日時: datetime
-        }
-        class 区間の commit と親 {
-          +commit: str
-          +親: str
-        }
-        click gitの実行 href "id:MOD-86#functions[run_git]"
-        click 解いたリビジョン href "id:MOD-33#data_models[ResolvedRef]"
-        click 区間の commit と親 href "id:MOD-33#data_models[CommitStep]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["リビジョンの解決"]
+        n2["gitの実行"]
+        n3["リビジョンの一覧"]
+        n4["変わったファイル"]
+        n5["区間の commit"]
+        n6["ファイルの日時"]
+        n7["一緒に変わったファイル"]
+        n8["リビジョンのファイル"]
+        n9["解いたリビジョン<br>渡した値: str<br>commit: str<br>日時: datetime"]
+        n10["区間の commit と親<br>commit: str<br>親: str"]
+        n1 -.-> n2
+        n3 -.-> n2
+        n4 -.-> n2
+        n5 -.-> n2
+        n6 -.-> n2
+        n7 -.-> n2
+        n8 -.-> n2
+        n1 -.->|"返す"| n9
+        n5 -.->|"返す"| n10
+        click n2 "id:MOD-86#functions[run_git]"
+        click n9 "id:MOD-33#data_models[ResolvedRef]"
+        click n10 "id:MOD-33#data_models[CommitStep]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: SHORT_SHA_LENGTH
     title: 短縮した commit の桁数
@@ -72,6 +55,12 @@ constants:
     usecase: 共通
     summary: 一緒に変わったファイルを数えるときにたどる、対象のファイルを変えた最近の commit の数
     value: '50'
+  - name: COMMIT_DATE_KEEP
+    title: 保持する commit の日時の数
+    container: project_index/features/history/query.py
+    usecase: 共通
+    summary: リビジョンの解決が保持する (`repo_root`, commit) → 日時の数。配信元の数（17）× 配信元ごとに保持するリビジョンの読み込みの数（文書のストアの `REVISION_LOAD_KEEP` 4）の 68 を超える 2 のべき乗。要素は数十バイトで、メモリは考えなくてよい
+    value: '128'
 functions:
   - name: resolve_ref
     title: リビジョンの解決
@@ -115,8 +104,8 @@ functions:
       1. `ref` が ISO 8601 の日付か日時（`datetime.fromisoformat` で解析できる。タイムゾーンが無ければ端末のタイムゾーン、日付だけならその日の終わり）の場合、`rev-list -1 --before={日時} {date_base}` でその時点の最後の commit にする
          - 空の場合（それより前に commit が無い）、`RefNotFoundError` を送る
       2. それ以外は `rev-parse --verify --quiet {ref}^{commit}` で解く
-         - `GitError` の場合、`RefNotFoundError` を送る
-      3. `show -s --format=%cI {commit}` で日時を引き、`ResolvedRef` を返す
+         - `GitError` の場合、`RefNotFoundError` を送る。ただし `temporary` が `True` の場合（手順 1 の呼び出しを含む）は、無いリビジョンと区別するためそのまま送出する
+      3. commit の日時を、(`repo_root`, commit) ごとに保持した日時（`functools.lru_cache(maxsize=COMMIT_DATE_KEEP)` の内部の関数）から引く。無ければ `show -s --format=%cI {commit}` で引いて保持する。`ResolvedRef` を返す（commit の日時は変わらないので、同じ commit は要求ごとに git を 1 回だけ呼ぶ）
     exceptions:
       - name: RefNotFoundError
         condition: commit に解けない・その日時より前に commit が無い
@@ -149,6 +138,18 @@ functions:
         mock: なし
         expected: '`RefNotFoundError`'
         exception: その日時より前に commit が無い
+      - name: test_resolve_ref_when_date_cached
+        case: 正常
+        summary: 同じ commit の日時は 2 回目から git で引かない
+        condition: '`main` に commit 1 つの一時リポジトリで、`main` を 2 回解く'
+        mock: git の実行（本物を包んで引数を記録する）
+        expected: 2 回とも同じ `commit` と `date` で、`show` の呼び出しは 1 回だけ、`rev-parse` は 2 回
+      - name: test_resolve_ref_when_temporary
+        case: 異常
+        summary: 時間切れを無いリビジョンにしない
+        condition: ブランチ `main` と、日付の `2026-10-03`
+        mock: gitの実行（`timed_out=True` の `GitError` を送出する偽物）
+        expected: どちらも `RefNotFoundError` ではなく `GitError` を送出する
   - name: list_refs
     title: リビジョンの一覧
     kind: 関数
@@ -312,16 +313,16 @@ functions:
         description: たどる始点（リビジョンを読むときはその commit）
       - name: pathspec
         title: 絞るパス
-        type: str | None
+        type: Sequence[str] | None
         required: false
         default: None
         passing: keyword
-        description: 配信元の直下
+        description: 絞るパスの並び（`repo_root` からのパス。配信元の直下や、文書 1 件の取得の候補のファイル）
     returns:
       type: dict[str, FileDates]
       description: リポジトリの直下からのパス → 日時。commit されていないファイルは含まない
     process: |-
-      1. `log --format=%x00%cI --name-only --no-renames {commit} [-- {pathspec}]` を呼ぶ
+      1. `log --format=%x00%cI --name-only --no-renames --diff-merges=dense-combined {commit} [-- {pathspec の各要素}]` を呼ぶ（マージ commit は、全ての親と異なるファイルだけをその commit で変えたファイルとして出す。どれかの親と同じファイルは、その親の側で変えた commit の日時のままにする）
       2. 新しい commit から順に読み、パスごとに最初に現れた日時を `updated`、最後に現れた日時を `created` にする
       3. 辞書を返す
     unit_tests:
@@ -331,6 +332,18 @@ functions:
         condition: '`a.yaml` を 10-01 に追加し 10-05 に変えた。`b.yaml` は 10-03 に追加だけ'
         mock: なし（`GIT_COMMITTER_DATE` を渡す）
         expected: '`a.yaml` が `created` 10-01・`updated` 10-05、`b.yaml` がどちらも 10-03'
+      - name: test_file_dates_when_merge
+        case: 正常
+        summary: マージ commit で追加したファイルと、片方の親だけで変えたファイル
+        condition: '`main` から `feature` を分け、10-02 に `feature` で `b.yaml` を変え、10-03 に `main` で `c.yaml` を追加し、10-04 に `feature` へ `main` をマージした commit でどちらの親にも無い `m.yaml` を追加する。`commit` は `feature`'
+        mock: なし（`GIT_COMMITTER_DATE` を渡す）
+        expected: '`m.yaml` が `created`・`updated` とも 10-04、`b.yaml` の `updated` が 10-02、`c.yaml` の `updated` が 10-03'
+      - name: test_file_dates_when_pathspec
+        case: 正常
+        summary: 絞ったパスのファイルのみ
+        condition: '`test_file_dates` と同じ履歴で、`pathspec` に `["a.yaml"]` を指定する'
+        mock: なし（`GIT_COMMITTER_DATE` を渡す）
+        expected: '`a.yaml` のみを持ち、`created` 10-01・`updated` 10-05'
   - name: co_changed_files
     title: 一緒に変わったファイル
     kind: 関数
@@ -407,7 +420,7 @@ functions:
       description: ファイルの中身。その commit に無ければ `None`
     process: |-
       1. `show {commit}:{path}` を `binary=True` で呼び、UTF-8 で読んで返す
-         - `GitError` の場合、`None` を返す
+         - `GitError` の場合、`None` を返す。ただし `temporary` が `True` の場合は、無いファイルと区別するためそのまま送出する
     unit_tests:
       - name: test_read_file_at
         case: 正常
@@ -421,6 +434,12 @@ functions:
         condition: 後で追加したファイルを最初の commit で
         mock: なし
         expected: '`None`'
+      - name: test_read_file_at_when_temporary
+        case: 異常
+        summary: 時間切れを無いファイルにしない
+        condition: commit にあるファイル
+        mock: gitの実行（`timed_out=True` の `GitError` を送出する偽物）
+        expected: '`GitError` を送出する'
   - name: export_paths_at
     title: リビジョンのフォルダの取り出し
     kind: 関数
@@ -455,7 +474,7 @@ functions:
       description: 取り出した一時フォルダ（リポジトリの直下と同じ相対パスでファイルを置く）
     process: |-
       1. `tempfile.TemporaryDirectory` を作る
-      2. `archive --format=tar {commit} -- {paths}` を `binary=True`・`timeout=GIT_ARCHIVE_TIMEOUT_SEC` で呼び、`tarfile` の `filter="data"` で一時フォルダへ展開する
+      2. `archive --format=tar {commit} -- {paths}` を `binary=True`・端末の設定の `timeouts.git_archive_sec` の秒数とキーを上限にして呼び、`tarfile` の `filter="data"` で一時フォルダへ展開する
       3. 一時フォルダを渡し、抜けるときに削除する
     unit_tests:
       - name: test_export_paths_at
@@ -463,7 +482,7 @@ functions:
         summary: commit のフォルダを取り出す
         condition: '`scripts/a.py` を commit した後に作業ツリーで書き換えた一時リポジトリ'
         mock: gitの実行（呼び出しを記録する包み）。一時フォルダで `git init`
-        expected: 取り出した `scripts/a.py` が commit の内容で、抜けた後に一時フォルダが無く、`git archive` に指定した `timeout` が `GIT_ARCHIVE_TIMEOUT_SEC`
+        expected: 取り出した `scripts/a.py` が commit の内容で、抜けた後に一時フォルダが無く、`git archive` に指定した `timeout` が `git_archive_sec` の値
         exception: '-'
   - name: list_commits
     title: 区間の commit
@@ -517,7 +536,93 @@ functions:
         condition: ブランチの commit を `--no-ff` でマージした区間
         mock: なし（一時フォルダの git リポジトリ）
         expected: ブランチの commit を含み、マージ commit を含まない
-    status: planned
+  - name: commit_date
+    title: commit の日時
+    kind: 関数
+    container: project_index/features/history/query.py
+    usecase: 共通
+    role: 読み取り
+    summary: 解いた commit の日時を、commit ごとに git を 1 回だけ呼んで返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: repo_root
+        title: リポジトリの直下
+        type: Path
+        required: true
+        passing: positional
+        description: クローンの直下
+      - name: commit
+        title: commit
+        type: str
+        required: true
+        passing: positional
+        description: 解いた commit の SHA
+    returns:
+      type: datetime
+      description: commit の日時
+    process: 1. リビジョンの解決の手順 3 と同じ、(`repo_root`, commit) ごとに保持した日時（`functools.lru_cache(maxsize=COMMIT_DATE_KEEP)` の内部の関数）を返却する。無ければ `show -s --format=%cI {commit}` で検索して保持する（`rev-parse` は呼ばない）
+    unit_tests:
+      - name: test_commit_date
+        case: 正常
+        summary: 同じ commit は 2 回目から git を呼ばない
+        condition: '`GIT_COMMITTER_DATE` を 2026-10-01 にした commit 1 つの一時リポジトリで、その SHA を 2 回渡す'
+        mock: git の実行（本物を包んで引数を記録する）
+        expected: 2 回とも 2026-10-01 で、`show` は 1 回だけ、`rev-parse` は 0 回
+  - name: file_entry
+    title: commit のファイルの項目
+    kind: 関数
+    container: project_index/features/history/query.py
+    usecase: 読み取り
+    role: 読み取り
+    summary: commit の木から 1 つのパスの項目を、シンボリックリンクを解かずに返却する
+    scope: public
+    thread_safe: true
+    args:
+      - name: work_root
+        title: 作業ツリー
+        type: Path
+        required: true
+        passing: positional
+        description: git を実行する作業ツリー
+      - name: commit
+        title: commit
+        type: str
+        required: true
+        passing: positional
+        description: 調べる commit
+      - name: path
+        title: パス
+        type: str
+        required: true
+        passing: positional
+        description: リポジトリの直下からのパス
+    returns:
+      type: TreeEntry | None
+      description: 項目。その commit に無いパスと、途中の区切りがフォルダでない（シンボリックリンクを含む）パスは `None`
+    process: |-
+      1. `-c core.quotepath=off ls-tree -l -z {commit} -- {path}` を呼ぶ
+      2. 出力が空なら `None` を返却する
+      3. 最初の項目を `{モード} {種類} {SHA} {大きさ}\t{パス}` で分け、パスが `path` と一致しなければ `None`、一致すれば `TreeEntry` を返却する（大きさが `-` なら `None`）
+    unit_tests:
+      - name: test_file_entry
+        case: 正常
+        summary: ファイルの項目を返却する
+        condition: '`a/b.png`（10 バイト）を commit した commit'
+        mock: なし
+        expected: '`mode` が `100644`、`kind` が `blob`、`size` が 10'
+      - name: test_file_entry_when_symlink
+        case: 正常
+        summary: シンボリックリンクを解かない
+        condition: ファイルのリンク `a/link.png` と、フォルダ `a` を指すリンク `d` を経由した `d/b.png`
+        mock: なし
+        expected: '`a/link.png` は `mode` が `120000`、`d/b.png` は `None`'
+      - name: test_file_entry_when_missing
+        case: 正常
+        summary: 無いパスとフォルダ
+        condition: 無いパス `x.png` とフォルダ `a`
+        mock: なし
+        expected: '`x.png` は `None`、`a` は `kind` が `tree` で `size` が `None`'
 refs:
   - to: IF-29
     type: requires

@@ -114,6 +114,9 @@ status_codes:
     condition: 返した（`decisions.folders` を持たない配信元は空の一覧）
   - code: '404'
     condition: 配信元が無い・配信していない
+  - code: '503'
+    condition: 配信元の読み込みが、待ちの上限までに終了しなかった（`SourceLoadingError`）
+    notes: '[起動](id:IF-15) の制約「配信元の読み込みを待つ上限」'
 error_format: RFC 9457 の `application/problem+json`。拡張メンバーは camelCase（`nextSteps`・`errors[]`）
 constraints:
   - item: ID の形式

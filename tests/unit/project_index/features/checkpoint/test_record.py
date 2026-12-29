@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 from ruamel.yaml import YAML
@@ -12,10 +12,13 @@ from project_index.features.checkpoint.types import (
     FilesYamlNotFoundError,
     ReviewedFileNotFoundError,
 )
+from tests.conftest import dig
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
+
+    from project_index.shared.json_types import YamlObject
 
 FILES_YAML = "# 管理用の YAML\nfiles:\n  - path: src/tasks.py  # タスク\n    name: タスク\n"
 
@@ -36,11 +39,11 @@ def test_record_checkpoint(
     )
     # 検証
     text = (repo / "files.yaml").read_text(encoding="utf-8")
-    data: dict[str, Any] = YAML(typ="safe").load(text)  # pyright: ignore[reportAssignmentType]
+    data: YamlObject = YAML(typ="safe").load(text)  # pyright: ignore[reportAssignmentType]
     digest = hashlib.sha256(b"a = 2\n").hexdigest()
     assert result.commit == head
-    assert data["checkpoint"]["commit"] == head
-    assert data["checkpoint"]["reviewed"] == [{"path": "src/tasks.py", "sha256": digest}]
+    assert dig(data, "checkpoint", "commit") == head
+    assert dig(data, "checkpoint", "reviewed") == [{"path": "src/tasks.py", "sha256": digest}]
     assert text.startswith(FILES_YAML)
 
 
@@ -56,7 +59,7 @@ def test_record_checkpoint_when_outside_git(
     # 実行
     record_checkpoint(tmp_path, "files.yaml", now=datetime(2026, 11, 17, tzinfo=UTC))
     # 検証
-    data: dict[str, Any] = YAML(typ="safe").load(  # pyright: ignore[reportAssignmentType]
+    data: YamlObject = YAML(typ="safe").load(  # pyright: ignore[reportAssignmentType]
         (tmp_path / "files.yaml").read_text(encoding="utf-8")
     )
     assert data["checkpoint"] == {"checked_at": "2026-11-17T00:00:00+00:00"}

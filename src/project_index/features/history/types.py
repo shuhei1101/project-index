@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
+
+from pydantic import BaseModel, Field
+
+# `git ls-tree` のシンボリックリンクのモード
+SYMLINK_MODE = "120000"
 
 
 @dataclass(frozen=True)
@@ -33,15 +38,14 @@ class CommitSummary:
     subject: str
 
 
-@dataclass(frozen=True)
-class RefList:
+class RefList(BaseModel):
     """リビジョンの一覧。"""
 
     git: bool
     default_ref: str
-    branches: list[NamedRef] = field(default_factory=list[NamedRef])
-    tags: list[NamedRef] = field(default_factory=list[NamedRef])
-    commits: list[CommitSummary] = field(default_factory=list[CommitSummary])
+    branches: list[NamedRef] = Field(default_factory=list[NamedRef])
+    tags: list[NamedRef] = Field(default_factory=list[NamedRef])
+    commits: list[CommitSummary] = Field(default_factory=list[CommitSummary])
 
 
 @dataclass(frozen=True)
@@ -68,6 +72,18 @@ class FileDates:
 
     created: datetime
     updated: datetime
+
+
+@dataclass(frozen=True)
+class TreeEntry:
+    """commit の木の 1 つの項目（`git ls-tree -l` の 1 行）。"""
+
+    # `100644`・`100755`・`SYMLINK_MODE`・`040000`（フォルダ）など
+    mode: str
+    kind: Literal["blob", "tree", "commit"]
+    sha: str
+    # blob の大きさ（バイト）。blob でない項目は None
+    size: int | None
 
 
 @dataclass(frozen=True)

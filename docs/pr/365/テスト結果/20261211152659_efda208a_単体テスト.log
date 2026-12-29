@@ -1,0 +1,205 @@
+# 単体テスト（Red）: commit efda208a
+
+## ランナーでの全件実行（TL-1 run_runner）
+$ gh workflow run test.yml --ref bug/tests/flaky-snapshot-prune-and-update-restart -f layer=unit ...
+https://github.com/shuhei1101/project-index/actions/runs/48728291699
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2068 items / 1 error
+
+==================================== ERRORS ====================================
+______ ERROR collecting tests/unit/project_index/shared/test_use_order.py ______
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/shared/test_use_order.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/shared/test_use_order.py:6: in <module>
+    from project_index.shared.use_order import UseOrder
+E   ModuleNotFoundError: No module named 'project_index.shared.use_order'
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/shared/test_use_order.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 4.75s ===============================
+
+## 手元の個別実行（収集で止まった use_order 以外の 2 ファイルの fail の内訳）
+$ uv run pytest -v tests/unit/project_index/features/history/test_snapshot.py tests/unit/project_index/features/convert/test_service.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/bug-tests-flaky-snapshot-prune-and-update-restart
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 23 items
+
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout PASSED [  4%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_cached PASSED [  8%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_concurrent PASSED [ 13%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep PASSED [ 17%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before] FAILED [ 21%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same] FAILED [ 26%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_previous_process PASSED [ 30%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_timed_out PASSED [ 34%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_later PASSED [ 39%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_later_when_timed_out PASSED [ 43%]
+tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_later_when_foreground PASSED [ 47%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_converter_not_defined PASSED [ 52%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_converter PASSED [ 56%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_cache_disabled PASSED [ 60%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_project_index_updated PASSED [ 65%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_commit[commit] PASSED [ 69%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_commit[no_commit] PASSED [ 73%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_timeout PASSED [ 78%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_default_ref PASSED [ 82%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_script_changed PASSED [ 86%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_config_commit_changed PASSED [ 91%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_over_keep FAILED [ 95%]
+tests/unit/project_index/features/convert/test_service.py::test_convert_service_clear PASSED [100%]
+
+=================================== FAILURES ===================================
+________ test_snapshot_store_checkout_when_over_keep_same_mtime[before] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1311/test_snapshot_store_checkout_w3')
+git_repo = <function git_repo.<locals>._create at 0x717f0afa6a30>
+commit_all = <function commit_all.<locals>._commit at 0x717f0afa7a00>
+run_git = <function run_git.<locals>._run at 0x717f0afa7690>
+first_ns = 2000000000, second_ns = 1000000000
+
+    @pytest.mark.parametrize(
+        ("first_ns", "second_ns"),
+        [
+            pytest.param(2_000_000_000, 1_000_000_000, id="before"),
+            pytest.param(1_000_000_000, 1_000_000_000, id="same"),
+        ],
+    )
+    def test_snapshot_store_checkout_when_over_keep_same_mtime(
+        tmp_path: Path,
+        git_repo: Callable[..., Path],
+        commit_all: Callable[..., str],
+        run_git: Callable[..., str],
+        first_ns: int,
+        second_ns: int,
+    ) -> None:
+        """更新日時が同じか前後しても、今のものの 1 つ前を残す（正常系）。"""
+        # 準備
+        root = git_repo({"a.yaml": "a: 1\n"})
+        first = run_git(root, "rev-parse", "HEAD").strip()
+        second = commit_all(root, {"a.yaml": "a: 2\n"})
+        third = commit_all(root, {"a.yaml": "a: 3\n"})
+        store = SnapshotStore(tmp_path / "snapshots", keep=2)
+        first_dir = store.checkout(root, first)
+        second_dir = store.checkout(root, second)
+        os.utime(first_dir, ns=(first_ns, first_ns))
+        os.utime(second_dir, ns=(second_ns, second_ns))
+        # 実行
+        third_dir = store.checkout(root, third)
+        # 検証
+>       assert not first_dir.exists()
+E       AssertionError: assert not True
+E        +  where True = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1311/test_snapshot_store_checkout_w3/snapshots/3a6cd8897ae9/05c690fda115b6cc85055ae81cf24a4102c4d9fa').exists
+
+tests/unit/project_index/features/history/test_snapshot.py:166: AssertionError
+_________ test_snapshot_store_checkout_when_over_keep_same_mtime[same] _________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1311/test_snapshot_store_checkout_w4')
+git_repo = <function git_repo.<locals>._create at 0x717f0afa6350>
+commit_all = <function commit_all.<locals>._commit at 0x717f0afa6090>
+run_git = <function run_git.<locals>._run at 0x717f0afa6610>
+first_ns = 1000000000, second_ns = 1000000000
+
+    @pytest.mark.parametrize(
+        ("first_ns", "second_ns"),
+        [
+            pytest.param(2_000_000_000, 1_000_000_000, id="before"),
+            pytest.param(1_000_000_000, 1_000_000_000, id="same"),
+        ],
+    )
+    def test_snapshot_store_checkout_when_over_keep_same_mtime(
+        tmp_path: Path,
+        git_repo: Callable[..., Path],
+        commit_all: Callable[..., str],
+        run_git: Callable[..., str],
+        first_ns: int,
+        second_ns: int,
+    ) -> None:
+        """更新日時が同じか前後しても、今のものの 1 つ前を残す（正常系）。"""
+        # 準備
+        root = git_repo({"a.yaml": "a: 1\n"})
+        first = run_git(root, "rev-parse", "HEAD").strip()
+        second = commit_all(root, {"a.yaml": "a: 2\n"})
+        third = commit_all(root, {"a.yaml": "a: 3\n"})
+        store = SnapshotStore(tmp_path / "snapshots", keep=2)
+        first_dir = store.checkout(root, first)
+        second_dir = store.checkout(root, second)
+        os.utime(first_dir, ns=(first_ns, first_ns))
+        os.utime(second_dir, ns=(second_ns, second_ns))
+        # 実行
+        third_dir = store.checkout(root, third)
+        # 検証
+>       assert not first_dir.exists()
+E       AssertionError: assert not True
+E        +  where True = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1311/test_snapshot_store_checkout_w4/snapshots/31082b88f745/05c690fda115b6cc85055ae81cf24a4102c4d9fa').exists
+
+tests/unit/project_index/features/history/test_snapshot.py:166: AssertionError
+_________________ test_convert_service_convert_when_over_keep __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1311/test_convert_service_convert_w10')
+make_converted_target = <function make_converted_target.<locals>._make at 0x717f0ae12140>
+make_document = <function make_document.<locals>._make at 0x717f0ae126c0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x717f0ae06270>
+
+    def test_convert_service_convert_when_over_keep(
+        tmp_path: Path,
+        make_converted_target: Callable[..., Target],
+        make_document: Callable[..., Document],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """キャッシュが上限を超えたら、使用した順の古いものから削除する（正常系）。"""
+        # 準備
+        def fake_run_script(run: Sequence[str], **kwargs: object) -> ScriptResult:
+            return ScriptResult(stdout="# 変換した\n", stderr="")
+    
+        monkeypatch.setattr(service_module, "run_script_at", fake_run_script)
+        monkeypatch.setattr(service_module, "CONVERT_CACHE_KEEP", 2)
+        target = make_converted_target(
+            converter="c", converters=[ScriptEntry(id="c", run=["python3", "scripts/c.py"])]
+        )
+        service = _service(tmp_path, {})
+        cache_dir = tmp_path / "converted"
+        document_a = make_document(id="doc-a", version="aaaaaa")
+        document_b = make_document(id="doc-b", version="bbbbbb")
+        document_c = make_document(id="doc-c", version="cccccc")
+        service.convert(target, document_a)
+        [a_file] = cache_dir.glob("*.md")
+        service.convert(target, document_b)
+        [b_file] = set(cache_dir.glob("*.md")) - {a_file}
+        os.utime(a_file, ns=(1_000_000_000, 1_000_000_000))
+        os.utime(b_file, ns=(2_000_000_000, 2_000_000_000))
+        service.convert(target, document_a)
+        # 実行
+        service.convert(target, document_c)
+        # 検証
+>       assert a_file.exists()
+E       AssertionError: assert False
+E        +  where False = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1311/test_convert_service_convert_w10/converted/f7cbff2cbf3e314d6457231b4d8c8812.md').exists
+
+tests/unit/project_index/features/convert/test_service.py:389: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[before]
+FAILED tests/unit/project_index/features/history/test_snapshot.py::test_snapshot_store_checkout_when_over_keep_same_mtime[same]
+FAILED tests/unit/project_index/features/convert/test_service.py::test_convert_service_convert_when_over_keep
+========================= 3 failed, 20 passed in 1.41s =========================
+
+## 実装の前から pass したテスト
+- test_snapshot_store_checkout_when_over_keep / test_snapshot_store_checkout_when_over_keep_previous_process: 更新日時の古い順に削除する振る舞いが src/project_index/features/history/snapshot.py の SnapshotStore._prune（c19c617d）にある。前のプロセスの書き出しは更新日時の順のまま扱う設計のため、実装の後も同じ振る舞いで pass する
+- test_convert_service_clear: cache_dir のファイルを削除する振る舞いが src/project_index/features/convert/service.py の ConvertService.clear（c19c617d）にある。_order.clear の追加はこのテストの結果を変えない
+
+## fail の理由
+- tests/unit/project_index/shared/test_use_order.py: project_index.shared.use_order が無い（収集の失敗）
+- test_snapshot_store_checkout_when_over_keep_same_mtime[before]・[same]: 使用した順の記録（UseOrder）が無く、更新日時で 2 つ目を削除する
+- test_convert_service_convert_when_over_keep: キャッシュを使用したときに使用した順を記録せず、更新日時で A を削除する

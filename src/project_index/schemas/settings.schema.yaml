@@ -81,6 +81,49 @@ properties:
             type:
               enum: [git, disk]
               title: 種類
+        direct_commit:
+          type: object
+          title: 直コミットを呼べる作業場所と書き込みの API から直コミットできる種類
+          additionalProperties: false
+          properties:
+            scope:
+              type: array
+              title: 呼べる作業場所
+              items:
+                type: string
+            kinds:
+              type: object
+              title: 種類ごとの呼べる作業場所
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+            write_api_kinds:
+              type: array
+              title: 書き込みの API から直コミットできる種類
+              items:
+                type: string
+            write_api_config:
+              type: boolean
+              title: 書き込みの API から配信元の設定を直コミットできるか
+            on_conflict:
+              type: object
+              title: 衝突したときのスクリプト
+              additionalProperties: false
+              required: [command]
+              properties:
+                command:
+                  type: array
+                  title: 実行するコマンド
+                  minItems: 1
+                  items:
+                    type: string
+                    minLength: 1
+  log_level:
+    type: string
+    title: ログのレベル
+    description: 出力するログのレベルの下限。環境変数 `PROJECT_INDEX_LOG_LEVEL` が優先する。
+    enum: [DEBUG, INFO, WARNING, ERROR, CRITICAL]
   state_dir:
     type: string
     title: 状態の配置先
@@ -93,25 +136,183 @@ properties:
     type: integer
     title: 返却済みの記録の保持日数
     minimum: 1
-  script_timeout_sec:
+  snapshot_max_gb:
+    type: number
+    title: リビジョンの書き出しの容量の上限
+    description: '`{state_dir}/snapshots` 全体の容量の上限（GB。1 GB = 1024^3 バイト）。'
+    exclusiveMinimum: 0
+  snapshot_retention_days:
     type: integer
-    title: スクリプトの制限時間
-    description: 検査・変換・生成のスクリプト 1 回の上限（秒）。
+    title: リビジョンの書き出しの期限
+    description: 最後に使用してからこの日数を過ぎたリビジョンの書き出しを削除する。
     minimum: 1
-  write_deadline_sec:
+  snapshot_keep:
     type: integer
-    title: 書き込みの期限
-    description: 文書の MCP の書き込み・削除で、要求を受けてからファイルを書き換え始めてよい上限（秒）。
+    title: repo ごとに残すリビジョンの書き出しの数
     minimum: 1
-  worktree_load_wait_sec:
-    type: integer
-    title: ワークツリーの読み込みを待つ上限
-    description: 文書の MCP が、初めて指されたワークツリーの読み込みを待つ上限（秒）。
-    minimum: 1
+  cache_max_gb:
+    type: number
+    title: キャッシュのメモリの上限
+    description: 文書のキャッシュ全体が使用するメモリの上限（GB。1 GB = 1024^3 バイト）。
+    exclusiveMinimum: 0
+    examples:
+      - 2
+      - 0.5
+  parse_store_max_gb:
+    type: number
+    title: 解析結果の保存先の容量の上限
+    description: 解析結果の保存先（`{state_dir}/parse-store.sqlite3`）の大きさの上限（GB。1 GB = 1024^3 バイト）。
+    exclusiveMinimum: 0
+    examples:
+      - 5
+      - 0.5
+  timeouts:
+    type: object
+    title: 待ち時間の上限
+    description: 処理と応答を待つ上限。時間切れのエラーと警告のログに、上限値とキーを表示する。
+    additionalProperties: false
+    examples:
+      - git_sec: 90
+        script_sec: 60
+    properties:
+      script_sec:
+        type: integer
+        title: スクリプトの制限時間
+        description: 検査・変換・生成のスクリプト 1 回の上限（秒）。
+        minimum: 1
+        examples:
+          - 30
+          - 60
+      docs_mcp_write_deadline_sec:
+        type: integer
+        title: 書き込みの期限
+        description: 文書の MCP の書き込み・削除で、要求を受けてからファイルを書き換え始めてよい上限（秒）。`docs_mcp_response_sec` ÷ 1.5 以下にする。
+        minimum: 1
+        examples:
+          - 60
+          - 40
+      source_load_sec:
+        type: integer
+        title: 配信元とワークツリーの読み込みを待つ上限
+        description: 管理の MCP 以外の要求が、配信元の読み込みと、初めて指されたワークツリーの読み込みを待つ時間の合計の上限（秒）。`docs_mcp_response_sec` ÷ 1.5 − 10 以下にする。
+        minimum: 1
+        examples:
+          - 50
+          - 30
+      docs_mcp_response_sec:
+        type: integer
+        title: 文書の MCP の応答の上限
+        description: 文書の MCP が、要求を受けてから応答を返却するまでの上限（秒）。
+        minimum: 17
+        maximum: 96
+        examples:
+          - 90
+          - 96
+      write_api_response_sec:
+        type: integer
+        title: 書き込みの API の応答の上限
+        description: 書き込みの API が、要求を受けてから応答を返却するまでの上限（秒）。延長する場合は、呼び出し側の待ちも延長する。
+        minimum: 17
+        examples:
+          - 70
+          - 48
+      write_api_write_deadline_sec:
+        type: integer
+        title: 書き込みの API の書き込みの期限
+        description: 書き込みの API で、要求を受けてからファイルを書き換え始めてよい上限（秒）。`write_api_response_sec` − 16 以下にする。
+        minimum: 1
+        examples:
+          - 54
+          - 32
+      git_sec:
+        type: integer
+        title: git の待ち時間の上限
+        description: git のコマンド 1 回の上限（秒）。
+        minimum: 1
+        examples:
+          - 30
+          - 90
+      git_archive_sec:
+        type: integer
+        title: リビジョンの書き出しの上限
+        description: リビジョンのファイルを取り出す `git archive` 1 回の上限（秒）。
+        minimum: 1
+        examples:
+          - 60
+          - 120
+      update_command_sec:
+        type: integer
+        title: 更新のコマンドの上限
+        description: 管理の MCP の `update` が実行する `git pull`・`uv sync`・`npm install` など、1 回の上限（秒）。
+        minimum: 1
+        maximum: 240
+        examples:
+          - 120
+          - 180
+      update_check_sec:
+        type: integer
+        title: 更新の確認の上限
+        description: 管理の MCP の `update` が実行する mdmark の CLI の確認 1 回の上限（秒）。
+        minimum: 1
+        maximum: 30
+        examples:
+          - 10
+          - 20
+      process_stop_sec:
+        type: integer
+        title: 子プロセスの終了を待つ上限
+        description: 子プロセスに終了を要求した後と、強制終了した後に、それぞれ終了を待つ上限（秒）。
+        minimum: 1
+        examples:
+          - 10
+          - 15
+      parse_store_load_sec:
+        type: number
+        title: 解析結果の保存先の読み書きを待つ上限
+        description: 要求の処理の中で、解析結果の保存先のロックを待つ上限（秒）。
+        exclusiveMinimum: 0
+        examples:
+          - 0.5
+          - 1
+      parse_store_upkeep_sec:
+        type: integer
+        title: 解析結果の保存先の更新を待つ上限
+        description: 裏の保存・更新・削除が、解析結果の保存先のロックを待つ上限（秒）。
+        minimum: 1
+        examples:
+          - 10
+          - 20
+      hook_connect_sec:
+        type: integer
+        title: フックの接続の上限
+        description: プラグインのフックが、サーバーへの接続を待つ上限（秒）。
+        minimum: 1
+        maximum: 5
+        examples:
+          - 3
+          - 5
+      hook_request_sec:
+        type: integer
+        title: フックの問い合わせの上限
+        description: プラグインのフックが、サーバーの応答を待つ上限（秒）。
+        minimum: 1
+        maximum: 20
+        examples:
+          - 10
+          - 15
+      admin_mcp_source_load_sec:
+        type: integer
+        title: 管理の MCP が配信元の読み込みを待つ上限
+        description: 管理の MCP のツールが、配信元の読み込みを待つ上限（秒）。
+        minimum: 1
+        maximum: 240
+        examples:
+          - 120
+          - 180
   mdmark_ref:
     type: string
     title: mdmark の参照
-    description: 管理の MCP の `update` が mdmark の CLI を入れ直す参照（ブランチ・`v{MAJOR}.{MINOR}.{PATCH}` のタグ・commit の SHA）。既定は `develop`。
+    description: 管理の MCP の `update` が mdmark の CLI を入れ直す参照（ブランチ・`v{MAJOR}.{MINOR}.{PATCH}` のタグ・commit の SHA）。既定は `v0.17.2`。
     pattern: ^[A-Za-z0-9][A-Za-z0-9._/-]*$
     examples:
       - develop

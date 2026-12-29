@@ -1,50 +1,69 @@
 id: MOD-52
-title: 索引のサーバー / 検索 / fields.py
+title: fields.py
 lead: 項目の値・計算項目・使える項目・見出しの行を受け持ち、検索の fields.py を修正するときに参照する。
 tags:
   - name: topic:クエリ
     main: true
   - name: action:検索
   - name: action:絞り込み
+  - name: topic:型ヒント
+  - name: scope:検索
+  - name: topic:スキーマ
 test_files:
   - tests/unit/project_index/features/search/test_fields.py
 diagrams:
-  - name: 全体
+  - name: 使える項目
     diagram: |-
-      classDiagram
-        direction TD
-        条件の確かめ ..> 使える項目
-        条件の照合 ..> 項目の値
-        本文の範囲の選択 ..> 見出しの行
-        nav の警告 ..> 行の metadata の項目
-        class 条件の確かめ {
-          <<function>>
-        }
-        class 条件の照合 {
-          <<function>>
-        }
-        class 使える項目 {
-          <<function>>
-        }
-        class 項目の値 {
-          <<function>>
-        }
-        class 見出しの行 {
-          <<function>>
-        }
-        class 本文の範囲の選択 {
-          <<function>>
-        }
-        class nav の警告 {
-          <<function>>
-        }
-        class 行の metadata の項目 {
-          <<function>>
-        }
-        click 条件の確かめ href "id:MOD-53#functions[check_filter]"
-        click 条件の照合 href "id:MOD-53#functions[match_filter]"
-        click 本文の範囲の選択 href "id:MOD-50#functions[select_ranges]"
-        click nav の警告 href "id:MOD-76#functions[nav_warnings]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["条件の確かめ"]
+        n2["使える項目"]
+        n1 -.-> n2
+        click n1 "id:MOD-356-32#functions[check_filter]"
+      ```
+
+      <!-- /map -->
+  - name: 項目の値
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["条件の照合"]
+        n2["項目の値"]
+        n1 -.-> n2
+        click n1 "id:MOD-53#functions[match_filter]"
+      ```
+
+      <!-- /map -->
+  - name: 見出しの行
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["本文の範囲の選択"]
+        n2["見出しの行"]
+        n1 -.-> n2
+        click n1 "id:MOD-50#functions[select_ranges]"
+      ```
+
+      <!-- /map -->
+  - name: 行の metadata の項目
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["nav の警告"]
+        n2["行の metadata の項目"]
+        n1 -.-> n2
+        click n1 "id:MOD-76#functions[nav_warnings]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: COMPUTED_FIELDS
     title: 計算項目
@@ -89,7 +108,7 @@ functions:
         default: '{}'
         description: 文書の行の `metadata`（共通のキー → 列名）
     returns:
-      type: list[Any]
+      type: list[object]
       description: 値の並び。配列の項目は要素、値が無ければ空
     process: |-
       1. 項目で引き方を決める
@@ -97,11 +116,11 @@ functions:
          - `created`・`updated` の場合、文書の日時（無ければ空）
          - メタデータのキー（`METADATA_KEYS`）の場合、`document.metadata`
          - `body` の場合、本文
-         - `*` の場合、`data` の全ての文字列の葉と本文
+         - `*` の場合、`data` の全ての [文字列の葉](id:MOD-422-1#functions[string_leaves]) と本文
          - `@chars` は本文の文字数、`@path` は `document.path`（`records` の行は `{path}#{record_index}`）、`@sections` は Markdownの本文かが `True` の文書なら本文の見出しの文字列、それ以外は `data` の最上位のキーの並び
          - `@matches` は条件で決まり文書だけでは決まらないので、値を持たない（文書の検索が当たった行の数で数える）
          - `columns` のキーで `METADATA_KEYS` に無い場合、`data` から対応付けた列（`columns[項目]`）を項目の取得で取得する
-         - それ以外は `data` を項目の取得で引く
+         - それ以外は `data` を項目の取得で引く（`a[].b` は要素ごとの値の配列）
       2. 値が配列なら要素を、`None` なら空、それ以外は 1 要素の並びを返す
     unit_tests:
       - name: test_field_values
@@ -116,6 +135,12 @@ functions:
         condition: '`data.section: 使い方`、`columns: {category: section, name: title}`、`document.metadata.name: a`、項目 `category` と `name`'
         mock: なし
         expected: '`category` が `[使い方]`、`name` が `[a]`（`METADATA_KEYS` のキーは `document.metadata` のまま）'
+      - name: test_field_values_when_array_item_keys
+        case: 正常
+        summary: 配列の中のオブジェクトのキーの値
+        condition: '`data.uses: [{id: compare}, {id: list}, {name: x}]`、項目 `uses[].id`'
+        mock: なし
+        expected: '`[compare, list]`（`id` を持たない要素は入らない）'
   - name: known_fields
     title: 使える項目
     kind: 関数
@@ -128,17 +153,56 @@ functions:
     args:
       - name: schemas
         title: 種類のスキーマ
-        type: Iterable[Mapping[str, Any]]
+        type: Iterable[YamlMapping]
         required: true
         passing: positional
         description: 読む文書に当てるスキーマ（`records` の行は 1 行のスキーマ）
     returns:
-      type: dict[str, str]
+      type: dict[str, FieldType]
       description: 項目のパス → 型（`string`・`number`・`boolean`・`array`・`object`・`date`）
     process: |-
-      1. `id`・`kind`・`created`・`updated`・`METADATA_KEYS`・`body`・`*`・`COMPUTED_FIELDS` を入れる
-      2. スキーマの `properties` を再帰でたどり、`a.b` のパスと `type`（`format: date`・`date-time` は `date`）を足す。配列の要素の `properties` は `a.b` の形で足す
+      1. `id`・`kind`・`created`・`updated`・`METADATA_FIELD_TYPES`（キーごとの型のまま）・`body`・`*`・`COMPUTED_FIELDS` を入れる
+      2. スキーマの `properties` を再帰でたどり、`a.b` のパスと `type`（`format: date`・`date-time` は `date`）を足す。配列の `items` の `properties` は `a[].b` のパスで追加し（入れ子の配列は `a[].b[].c`）、`a.b` のパスでは追加しない。最上位のスキーマの `items` は `[]` を付けずにたどる
+         - `allOf`・`anyOf`・`oneOf` の各要素は、それらを持つスキーマと同じパスの接頭辞でたどる（要素の `type` は、それらを持つスキーマのパスの型に使用しない）
+         - `$ref` が最上位の `$defs` を指す（`#/$defs/{名前}`。名前は [定義の名前](id:MOD-352-3#functions[defs_ref_name]) で取り出す）スキーマは、たどっているスキーマ自身の最上位の `$defs`（別の種類のスキーマの `$defs` は参照しない）のその定義を同じパスの接頭辞でたどる。たどっている途中の定義へ戻る `$ref` と、最上位の `$defs` を指さない `$ref`・`$defs` に無い名前を指す `$ref` はたどらない
       3. 型の食い違う同じパスは `string` にする
+    unit_tests:
+      - name: test_known_fields_when_array_items
+        case: 正常
+        summary: 配列の中のオブジェクトのキー
+        condition: 'スキーマが `uses: {type: array, items: {type: object, properties: {id: {type: string}, refs: {type: array, items: {type: object, properties: {to: {type: string}}}}}}}` と `category: {type: object, properties: {id: {type: string}}}` を持つ'
+        mock: なし
+        expected: '`uses` が `array`、`uses[].id` が `string`、`uses[].refs[].to` が `string`、`category.id` が `string`。`uses.id`・`uses.refs.to` が無い'
+      - name: test_known_fields_when_composition
+        case: 正常
+        summary: allOf・anyOf・oneOf の要素のキー
+        condition: 'スキーマが最上位の `allOf: [{properties: {top: {type: string}}}]`、`a: {allOf: [{type: object, properties: {x: {type: string}}}]}`、`b: {anyOf: [{type: object, properties: {y: {type: number}}}, {type: "null"}]}`、`c: {oneOf: [{type: object, properties: {z: {type: string}}}, {type: string}]}`、`d: {anyOf: [{type: object, properties: {v: {type: string}}}, {type: object, properties: {v: {type: number}}}]}` を持つ'
+        mock: なし
+        expected: '`top`・`a.x`・`c.z` が `string`、`b.y` が `number`、`d.v` が `string`（要素ごとに型が食い違う）。`a`・`b`・`c` は `type` を持たないので `string`'
+      - name: test_known_fields_when_recursive_ref
+        case: 正常
+        summary: 循環して最上位の $defs を指して残った参照
+        condition: "スキーマが `tree: {type: object, properties: {name: {type: string}, children: {type: array, items: {$ref: '#/$defs/node'}}}}` と `$defs.node: {type: object, properties: {name: {type: string}, children: {type: array, items: {$ref: '#/$defs/node'}}}}` を持つ（`$ref` を解決した後の形状）"
+        mock: なし
+        expected: '`tree.name`・`tree.children[].name` が `string`、`tree.children`・`tree.children[].children` が `array`。`tree.children[].children[].name` が無い'
+      - name: test_known_fields_when_unresolvable_ref
+        case: 正常
+        summary: たどらない参照
+        condition: "スキーマが `x: {$ref: 'other.schema.yaml#/$defs/a'}` と `y: {$ref: '#/$defs/missing'}` を持ち、`$defs` に `missing` が無い"
+        mock: なし
+        expected: '`x`・`y` が `string` で、`x.` と `y.` で始まる項目が無い。例外を送出しない'
+      - name: test_known_fields_metadata_types
+        case: 正常
+        summary: 共通のキーの型
+        condition: スキーマが `properties` を持たない
+        mock: なし
+        expected: 共通のキーの型が `METADATA_FIELD_TYPES` と同じで、`tags`・`main_tags`・`related`・`aliases`・`avoid` が `array`、`port` が `number`
+      - name: test_known_fields_when_merged_ref
+        case: 正常
+        summary: '`allOf` の要素の項目が `true` の場合も、最上位の項目の型を維持する'
+        condition: 'スキーマが `properties: {a: {type: integer}}` と `allOf: [{properties: {a: true, b: {type: string}}}]` を持つ'
+        mock: なし
+        expected: '`a` が `number`、`b` が `string`'
   - name: heading_lines
     title: 見出しの行
     kind: 関数
@@ -169,7 +233,6 @@ functions:
         condition: '`["# a", "", "## b ##", "```", "## c", "```", "### d"]`'
         mock: なし
         expected: '`Heading(1, 1, "a")`・`Heading(3, 2, "b")`・`Heading(7, 3, "d")`（`c` を含まない）'
-    status: planned
   - name: as_datetime
     title: 日時への変換
     kind: 関数
@@ -208,18 +271,18 @@ functions:
     args:
       - name: fields
         title: 使える項目
-        type: Mapping[str, str]
+        type: Mapping[str, FieldType]
         required: true
         passing: positional
         description: 使える項目の結果
       - name: rows
         title: 文書の行と行の使える項目
-        type: Iterable[tuple[DocumentTable, Mapping[str, str]]]
+        type: Iterable[tuple[DocumentTable, Mapping[str, FieldType]]]
         required: true
         passing: positional
         description: 有効な `documents[]` の行と、その行の文書に当てるスキーマだけで作った使える項目の組
     returns:
-      type: dict[str, str]
+      type: dict[str, FieldType]
       description: 項目のパス → 型。`fields` の複製にキーを加えたもの
     process: |-
       1. `fields` を複製する
@@ -240,3 +303,37 @@ functions:
         mock: なし
         expected: '`order` が `string`（先の行 A の型。行 B の `section: number` は使用しない）'
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "plain"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `FieldType`（使える項目の型の `Literal`） | `FieldType`・`field_type`・`項目の型`・`SCHEMA_TYPES`・`Literal["string"` | 文書のストア / fields.py の `MetadataFieldType`（`string`・`array`・`number`）と `SCHEMA_TYPES`（集合） | 別途新規作成する。`MetadataFieldType` はメタデータのキーの型で `date`・`boolean`・`object` を持たず、広げるとメタデータのキーに取りえない値が入る。`SCHEMA_TYPES` は削除し、スキーマの `type` から `FieldType` への対応を `match` で持つ |
+
+    <!-- /table -->
+enums:
+  - name: FieldType
+    title: 項目の型
+    container: project_index/features/search/fields.py
+    usecase: 共通
+    summary: 使える項目の型（`Literal`）。値で分ける処理は `match` と `assert_never` で網羅する
+    values:
+      - value: string
+        title: 文字列
+        description: 文字列として比べる
+      - value: number
+        title: 数
+        description: 数として比べる（スキーマの `integer` を含む）
+      - value: boolean
+        title: 真偽値
+        description: 真偽値
+      - value: array
+        title: 配列
+        description: 要素ごとに比べる
+      - value: object
+        title: オブジェクト
+        description: オブジェクト
+      - value: date
+        title: 日付
+        description: 日時として比べる（スキーマの `format` が `date`・`date-time`）

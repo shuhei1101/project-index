@@ -1,0 +1,42 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: none
+    detail: エージェントがルール索引のエントリを検査つきで書き込めるようになるが、書き込みの流れは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: none
+    detail: 画面から直コミットできる種類にルール索引のエントリが加わるが、書き込みの流れは変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-10.yaml
+    impact: none
+    detail: 配信元の設定に行と検査を追加して確認する流れに沿って作業するが、流れそのものは変えない
+    depends_on: []
+docs:
+  - page: project-index.yaml
+    new: false
+    change: ルール索引を配信する行 rule_index とエントリの検査 rule_index_entry を追加し、direct_commit.kinds に rule_index を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:19:16.836744+00:00'
+  - page: docs/pr/files.yml
+    new: false
+    change: 'PR #401 の PR ドキュメントの行を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:19:16.836744+00:00'
+scope_out:
+  - item: nav（画面のタブとサイドバー）へのルール索引の項目の追加
+    reason: 要望に含まれず、rules.yaml にエントリが無いため並べる文書が無い
+    plan: '#403'
+  - item: 会話の指摘を登録するスキルの雛形（templates/feedback）への同じ検査の追加
+    reason: 要望はこのリポジトリの配信元の設定が対象で、雛形は rule-inject が入っていない端末でも使用するため、検査のコマンドを前提にできない
+    plan: none
+  - item: write_docs の create によるルール索引のエントリの追加
+    reason: create が要素に id を加え、id を許可しない索引のスキーマの違反になる。書き込みの処理の不具合で、配信元の設定では解消できない
+    plan: '#402'
+  - item: nav.tabs の構成と並びの規約への適合（「コード」と「用語集」のタブ）
+    reason: 規約『開発ドキュメントのナビゲーション』の tab-02（タブは 5 つのみ）に反するが、今回の要望に含まれない
+    plan: '#403'

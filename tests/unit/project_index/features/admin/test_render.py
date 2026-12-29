@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+from typing import TYPE_CHECKING
 
 from project_index.features.admin.render import (
     _source_row,
@@ -19,7 +20,11 @@ from project_index.features.admin.types import (
     SyncItem,
     TerminalState,
 )
+from project_index.shared import runtime
 from project_index.shared.errors import Violation
+
+if TYPE_CHECKING:
+    from project_index.shared.json_types import YamlObject
 
 
 def _serving(source_id: str, sync: tuple[int, int, int] = (0, 0, 0)) -> SourceState:
@@ -77,6 +82,71 @@ def test_render_status() -> None:
         "| sample | serving | 1（current） | 0 |",
         "| broken | not_served（documents[0].paths: 必須のキーが無い） | - | - |",
     ]
+
+
+def test_render_status_when_commit() -> None:
+    """起動した commit を 1 行目に添える（正常系）。"""
+    # 準備
+    status = ServerStatus(
+        address="http://127.0.0.1:8786/",
+        version="0.2.0",
+        pid=4242,
+        terminal=TerminalState(
+            file="/home/u/.config/project-index/settings.yaml", version_state="current"
+        ),
+        sources=[],
+        commit="5fd0f9a0123456789abcdef0123456789abcdef0",
+    )
+    # 実行
+    result = render_status(status)
+    # 検証
+    assert result.splitlines()[0] == (
+        "http://127.0.0.1:8786/ project-index 0.2.0（pid 4242・commit 5fd0f9a）"
+    )
+
+
+def test_render_status_when_running() -> None:
+    """実行中の要求の表を配置する（正常系）。"""
+    # 準備
+    base = ServerStatus(
+        address="http://127.0.0.1:8786/",
+        version="0.2.0",
+        pid=4242,
+        terminal=TerminalState(
+            file="/home/u/.config/project-index/settings.yaml", version_state="current"
+        ),
+        sources=[_serving("sample")],
+    )
+    status = dataclasses.replace(
+        base,
+        running=[
+            runtime.RunningRequest(
+                tool="write_docs",
+                sources=["a", "b"],
+                executor="docs",
+                state="running",
+                seconds=12.34,
+            ),
+            runtime.RunningRequest(
+                tool="search_docs", sources=[], executor="docs", state="waiting", seconds=1.0
+            ),
+        ],
+    )
+    # 実行
+    result = render_status(status)
+    idle = render_status(base)
+    # 検証
+    lines = result.splitlines()
+    assert lines[5:] == [
+        "",
+        "実行中の要求:",
+        "",
+        "| ツール | 配信元 | 実行スロット | 状態 | 経過秒 |",
+        "| --- | --- | --- | --- | --- |",
+        "| write_docs | a・b | docs | running | 12.3 |",
+        "| search_docs | - | docs | waiting | 1.0 |",
+    ]
+    assert "実行中の要求:" not in idle
 
 
 def test_render_status_when_no_sources() -> None:
@@ -242,6 +312,35 @@ def test_render_check_when_duplicate_ids() -> None:
     ]
 
 
+def test_render_check_when_common_key_mismatch() -> None:
+    """型に合わない共通のキーの件数と内訳を並べる（正常系）。"""
+    # 準備
+    check = CheckProjectResult(
+        path="/home/u/repo/sample",
+        registered_id="sample",
+        config_version="1",
+        version_state="current",
+        violations=[],
+        missing_paths=[],
+        script_errors=[],
+        sync=CheckSync(
+            missing_refs=0,
+            unindexed_files=0,
+            missing_body_files=0,
+            unresolved_related=0,
+            mismatched_common_keys=1,
+            items=[SyncItem(kind="mismatched_common_keys", path="rules: b: port（str）")],
+        ),
+    )
+    # 実行
+    result = render_check(check)
+    # 検証
+    assert result.splitlines()[3:] == [
+        "索引の同期: 型に合わない共通のキー 1 件",
+        "- mismatched_common_keys: rules: b: port（str）",
+    ]
+
+
 def test_render_check_when_items_truncated() -> None:
     """内訳を切ったことを示す（正常系）。"""
     # 準備
@@ -309,7 +408,7 @@ def test_render_write_nav() -> None:
     from project_index.features.read.types import NavAutoCount
 
     # 準備
-    none_filter = {"field": "tags", "op": "eq", "values": ["none"]}
+    none_filter: YamlObject = {"field": "tags", "op": "eq", "values": ["none"]}
     nav = "tabs:\n  - title: mcp\n  - title: none\n"
     write_result = WriteNavResult(
         path="/home/u/repo/sample/project-index.yaml",
@@ -370,3 +469,34 @@ def test_render_status_when_checking_and_exporting() -> None:
         == "リビジョンの書き出し: 書き出し中（書き出し中のリビジョンを読む要求は待たされます）"
     )
     assert any(line.startswith("| sample |") for line in lines[4:])
+
+
+def test_render_status_when_retrying() -> None:
+    """再試行中の配信元の表（正常系）。"""
+    # 準備
+    status = ServerStatus(
+        address="http://127.0.0.1:8786/",
+        version="0.2.0",
+        pid=4242,
+        terminal=TerminalState(file="/tmp/settings.yaml", version_state="current"),
+        sources=[
+            dataclasses.replace(
+                _not_served("a", ["sources[0]: 時間切れ"]), retry_reason="sources[0]: 時間切れ"
+            ),
+            dataclasses.replace(_serving("b"), retry_reason="documents[1].schema: 時間切れ"),
+            _serving("c"),
+        ],
+    )
+    # 実行
+    lines = render_status(status).splitlines()
+    # 検証
+    start = lines.index("再試行中の配信元:")
+    assert lines[start - 1 :] == [
+        "",
+        "再試行中の配信元:",
+        "",
+        "| 配信元 | 状態 | 理由 |",
+        "| --- | --- | --- |",
+        "| a | not_served | sources[0]: 時間切れ |",
+        "| b | serving | documents[1].schema: 時間切れ |",
+    ]

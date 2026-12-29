@@ -1,0 +1,75 @@
+id: MCP-2
+title: 管理の MCP
+lead: project-index の状態の確認・設定の再読み込み・再起動・更新と、配信元の設定の検査・試しの変換・画面の構成の書き込みをする。
+server: project-index-admin
+repository: shuhei1101/project-index
+connection:
+  type: http
+  url: http://127.0.0.1:{PROJECT_INDEX_PORT}/_admin/mcp
+tools:
+  - name: status
+    interface: IF-8#
+  - name: reload
+    interface: IF-9#
+  - name: restart
+    interface: IF-10#
+  - name: update
+    interface: IF-11#
+  - name: check_project
+    interface: IF-12#
+  - name: try_convert
+    interface: IF-13#
+  - name: write_nav
+    interface: IF-14#
+notes:
+  接続: プラグインの `.mcp.json` が配る。接続先のポートは [文書の MCP](id:MCP-1) と同じ `PROJECT_INDEX_PORT` で決定する。`127.0.0.1` だけで待ち受け、作業場所では絞らない。instructions は持たない。
+  ツールの種類: |-
+    `status`・`check_project`・`try_convert` は `readOnlyHint: true` を持つ。
+    `reload`・`write_nav` は `destructiveHint: false`、`restart`・`update` は `destructiveHint: true` を持つ。
+  引数と返却の形式: |-
+    [文書の MCP](id:MCP-1) のフックが入れる `cwd`・`session_id`・`agent_id` は、管理の MCP のツールには入らない。
+    `status`・`reload`・`check_project`・`write_nav` は引数 `format`（既定 `markdown`）を持つ。
+    `restart`・`update`・`try_convert` は `format` を持たず、常に JSON を返却する。
+    JSON の返却とエラーの形式は、文書の MCP と同じにする。
+    ただし、ほかのエラーでない例外は `UnexpectedError` にせず、サーバーのログに残してから、MCP の SDK のエラーの応答に任せる。
+  実行スロットと制限時間: |-
+    文書の MCP・読み取り API と別の実行スロットで動かすため、文書の MCP の要求が詰まっている間も `status`・`restart` は応答する。
+    サーバーは、ツール全体のタイムアウトを設けない。配信元の読み込みの待ちは `timeouts.admin_mcp_source_load_sec`、配信元のスクリプトは `timeouts.script_sec`、`update` が実行するコマンドは [更新](id:IF-11) の制約の秒数で打ち切る。
+  設定のバージョンの比較: |-
+    `status`・`check_project` は、設定の `version` を project-index が参照できるバージョンと比べて、次の値を返却する。
+
+    | 値 | 意味 | 利用者の対処 |
+    | --- | --- | --- |
+    | `current` | 同じ | なし |
+    | `old` | 設定が古い | [設定の移し替え](id:IF-16) を実行する |
+    | `newer` | 設定が新しい | project-index を [更新](id:IF-11) する |
+  呼び出し側の待ち時間の上限: |-
+    プラグインの `.mcp.json` の `timeout` を 300000（5 分）にする。順に待つ処理が最も多い `update` の、処理全体の実測から導く。
+    内側の上限を合計すると、障害に気づくまでの時間が長くなるため、合計しない。
+
+    | 処理 | 実測の最大（秒） |
+    | --- | --- |
+    | 配信元の読み込み | 60 |
+    | `git pull` | 1.9 |
+    | `uv sync`（キャッシュなし） | 3.2 |
+    | `migrate --plan` | 2.7 |
+    | `npm install`（キャッシュなし） | 30.5 |
+    | 合計 | 98.3 |
+
+    1 つのコマンドが止まり、`timeouts.update_command_sec` の既定の 120 秒で打ち切られた場合も、ほかの処理の実測を加えた 188 秒で応答する。
+    この値に余裕 50% を加えた 282 秒を、区切りのよい 300 秒に切り上げる。
+    `timeouts.admin_mcp_source_load_sec` と `timeouts.update_command_sec` の範囲の最大は、300 秒から安全率 20% を差し引いた 240 秒にする。
+    呼び出し側が時間切れになってもサーバーは処理を続けるため、結果は `status` で確認する。
+    120 秒を超えた呼び出しは、対話セッションではバックグラウンドへ移り、完了後に結果が会話へ届く。
+refs:
+  - to: CFG-1
+    type: references
+    when: 待ち受けのポートの環境変数を変えるとき。
+visibility: internal
+tags:
+  - name: topic:管理
+    main: true
+  - name: tool:mcp
+  - name: topic:サーバー
+  - name: topic:ツール
+  - name: topic:タイムアウト

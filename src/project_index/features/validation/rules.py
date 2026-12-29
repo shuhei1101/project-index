@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import ast
 import re
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 from jsonschema import FormatChecker
 from jsonschema.validators import Draft202012Validator, validator_for
@@ -12,12 +12,18 @@ from referencing.exceptions import Unresolvable
 
 from project_index.shared.errors import Violation
 from project_index.shared.narrowing import is_dict, is_list
-from project_index.shared.schema_check import format_path
+from project_index.shared.schema_check import (
+    SchemaValidator,
+    format_path,
+    iter_validation_errors,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
     from jsonschema.exceptions import ValidationError
+
+    from project_index.shared.json_types import YamlMapping
 
 SLUG_PATTERN = "[a-z0-9]+(?:-[a-z0-9]+)*"
 
@@ -44,9 +50,7 @@ def _schema_fix(error: ValidationError) -> str:
     return ""
 
 
-def check_schema(
-    data: Mapping[str, Any], schema: Mapping[str, Any], *, schema_file: str
-) -> list[Violation]:
+def check_schema(data: YamlMapping, schema: YamlMapping, *, schema_file: str) -> list[Violation]:
     """文書の内容を種類の JSON Schema で検査する。"""
     if not schema:
         return []
@@ -59,7 +63,7 @@ def check_schema(
                 rule=error.message,
                 fix=_schema_fix(error),
             )
-            for error in validator.iter_errors(dict(data))
+            for error in iter_validation_errors(cast("SchemaValidator", validator), data)
         ]
     except Unresolvable as error:
         # 検査の途中で解決できない `$ref` に到達した: 参照とスキーマのファイルを違反 1 件にする
@@ -114,7 +118,7 @@ def _listed(value: object) -> str:
     return ", ".join(map(str, value)) if is_list(value) else str(value)
 
 
-def check_related(metadata: Mapping[str, Any], types: Sequence[str]) -> list[Violation]:
+def check_related(metadata: YamlMapping, types: Sequence[str]) -> list[Violation]:
     """メタデータの `related` の各行が `to` と `related.types` の語の `type` を持つかを確かめる。"""
     if "related" not in metadata:
         return []

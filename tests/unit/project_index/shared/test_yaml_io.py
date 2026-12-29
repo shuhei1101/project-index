@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
 from ruamel.yaml.comments import CommentedMap
@@ -8,9 +8,11 @@ from ruamel.yaml.parser import Parser
 
 from project_index.shared import yaml_io as yaml_io_module
 from project_index.shared.yaml_io import (
+    FlowEntryWithoutValue,
     YamlLoadError,
     c_loader_available,
     dump_roundtrip,
+    flow_entries_without_value,
     load_roundtrip,
     load_yaml,
 )
@@ -143,7 +145,7 @@ def test_load_yaml_when_c(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[str] = []
     real: Callable[..., None] = vars(Parser)["__init__"]
 
-    def counting(self: Parser, *args: Any, **kwargs: Any) -> None:
+    def counting(self: Parser, *args: object, **kwargs: object) -> None:
         calls.append("parser")
         real(self, *args, **kwargs)
 
@@ -161,3 +163,108 @@ def test_c_loader_available() -> None:
     result = yaml_io_module.c_loader_available()
     # 検証
     assert result is True
+
+
+def test_dump_roundtrip_when_flow_style_preserved() -> None:
+    """変えていないフロー形式のコレクションを元の文字列のまま書く（正常系）。"""
+    # 準備
+    original = "a: 1\nitems: [{title: 導入, note: 母が 2,000 万円}]\nparts: [{title: 導入}]\nq: {k: v, z: }\n"
+    doc = load_roundtrip(original)
+    doc["a"] = 2
+    # 実行
+    result = dump_roundtrip(doc, original=original)
+    # 検証
+    assert result == (
+        "a: 2\nitems: [{title: 導入, note: 母が 2,000 万円}]\nparts: [{title: 導入}]\nq: {k: v, z: }\n"
+    )
+
+
+def test_dump_roundtrip_when_flow_value_changed() -> None:
+    """値を変えたフロー形式のコレクションだけを書き直す（正常系）。"""
+    # 準備
+    original = "tags: [a, b]\nparts: [{title: 導入}]\n"
+    doc = load_roundtrip(original)
+    doc["tags"].append("c")
+    # 実行
+    result = dump_roundtrip(doc, original=original)
+    # 検証
+    assert result == "tags: [a, b, c]\nparts: [{title: 導入}]\n"
+
+
+def test_dump_roundtrip_when_flow_text_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+    """元の文字列と同じフロー形式のコレクションは、値を読まずに残す（正常系）。"""
+    # 準備
+    original = "a: 1\ntags: [x, y]\nparts: {k: v}\n"
+    doc = load_roundtrip(original)
+    doc["a"] = 2
+    calls: list[str] = []
+
+    def recording(text: str, *, file: str | None = None) -> object:
+        calls.append(text)
+        return load_yaml(text, file=file)
+
+    monkeypatch.setattr(yaml_io_module, "load_yaml", recording)
+    # 実行
+    result = dump_roundtrip(doc, original=original)
+    # 検証
+    assert result == "a: 2\ntags: [x, y]\nparts: {k: v}\n"
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("original", "expected"),
+    [
+        pytest.param(
+            "a: 1\ntags: &t [x ,y]\nother: *t\n",
+            "a: 2\ntags: &t [x ,y]\nother: *t\n",
+            id="same_length",
+        ),
+        pytest.param(
+            "a: 1\ntags: &t [x,y,z]\nother: *t\n",
+            "a: 2\ntags: &t [x,y,z]\nother: *t\n",
+            id="different_length",
+        ),
+    ],
+)
+def test_dump_roundtrip_when_flow_aliased(original: str, expected: str) -> None:
+    """別の項目がエイリアスで参照するフロー形式のコレクションを、1 回だけ元の文字列に戻す（正常系）。"""
+    # 準備
+    doc = load_roundtrip(original)
+    doc["a"] = 2
+    # 実行
+    result = dump_roundtrip(doc, original=original)
+    # 検証
+    assert result == expected
+
+
+def test_flow_entries_without_value() -> None:
+    """`,` で分かれたキーを見つける（正常系）。"""
+    # 準備
+    text = "items: [{title: 導入, note: 母が 2,000 万円を失った}]\n"
+    # 実行
+    result = flow_entries_without_value(text)
+    # 検証
+    assert len(result) == 1
+    assert isinstance(result[0], FlowEntryWithoutValue)
+    assert result[0].path == ("items", 0, "000 万円を失った")
+    assert result[0].line == 1
+
+
+def test_flow_entries_without_value_when_null_written() -> None:
+    """`:` を付けた値の無いエントリと引用符つきの値は集めない（正常系）。"""
+    # 準備
+    text = 'q: {k: v, z: , y: null}\nitems: [{note: "2,000 円"}]\nblock:\n  z:\n'
+    # 実行
+    result = flow_entries_without_value(text)
+    # 検証
+    assert result == []
+
+
+def test_flow_entries_without_value_when_syntax_error() -> None:
+    """構文の誤り（異常系）。"""
+    # 準備
+    text = "a: {b\n"
+    # 実行・検証
+    with pytest.raises(YamlLoadError) as exc_info:
+        flow_entries_without_value(text, file="x.yaml")
+    assert exc_info.value.file == "x.yaml"

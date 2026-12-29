@@ -7,9 +7,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from project_index.shared.json_types import YamlObject, YamlValue
 
 VarType = Literal["string", "integer", "number", "boolean", "array", "object"]
 Role = Literal["system", "user", "assistant"]
@@ -25,7 +27,7 @@ class PromptVar(BaseModel):
     required: bool = False
     description: str = ""
     # 無いことと `example: null` は `model_fields_set` で分ける
-    example: Any = None
+    example: YamlValue = None
     source: str | None = None
     items: PromptVar | None = None
     properties: dict[str, PromptVar] = Field(default_factory=dict)
@@ -40,6 +42,17 @@ class PromptText(BaseModel):
     text: str
 
 
+class PromptEach(BaseModel):
+    """部品の `x-each` の 1 件。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    # 繰り返す配列の変数の名前
+    var: str
+    # 要素を `when` と本文に指定する名前（キー `as` は Python の予約語のため別名で受け取る）
+    as_: str = Field(alias="as")
+
+
 class PromptPart(BaseModel):
     """`parts` の 1 件。"""
 
@@ -50,6 +63,8 @@ class PromptPart(BaseModel):
     tags: list[str] = Field(default_factory=list[str])
     # Jinja2 の式。偽なら部品を使わない
     when: str | None = None
+    # 配列の要素ごとに部品を繰り返す（キー `x-each`）
+    each: PromptEach | None = Field(default=None, alias="x-each")
     texts: list[PromptText] = Field(min_length=1)
 
 
@@ -59,7 +74,7 @@ class PromptExample(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     name: str
-    values: dict[str, Any] = Field(default_factory=dict[str, Any])
+    values: YamlObject = Field(default_factory=dict[str, YamlValue])
 
 
 class PromptDoc(BaseModel):
@@ -74,7 +89,7 @@ class PromptDoc(BaseModel):
     # 注入する言語
     lang: str
     tags: list[str] = Field(default_factory=list[str])
-    output: Any = None
+    output: YamlValue = None
     vars: dict[str, PromptVar] = Field(default_factory=dict[str, PromptVar])
     parts: list[PromptPart]
     examples: list[PromptExample] = Field(default_factory=list[PromptExample])

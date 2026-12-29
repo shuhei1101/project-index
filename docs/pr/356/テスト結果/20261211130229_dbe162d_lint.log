@@ -1,0 +1,34 @@
+$ (rc=0; uv run ruff check . || rc=1; uv run ruff format --check . || rc=1; uv run basedpyright || rc=1; uv run complexipy src tests || rc=1; uv run lint-imports || rc=1; exit $rc)
+# commit: dbe162d2
+All checks passed!
+969 files already formatted
+0 errors, 0 warnings, 0 notes
+tests/unit/project_index/test_serve_logging.py
+    test_setup_logging_writes_json_lines 0  ✅  PASSED  
+
+All functions are within the allowed complexity.
+────────────────────────── 🎉 Analysis completed! 🎉 ───────────────────────────
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 245 files, 972 dependencies.
+-------------------------------------
+
+パッケージ全体の依存の向き KEPT
+features の中の依存の向き KEPT
+integrations の独立 KEPT
+
+Contracts: 3 kept, 0 broken.
+exit=0

@@ -1,35 +1,33 @@
 id: MOD-66
-title: 索引のサーバー / 端末の設定 / service.py
+title: service.py
 lead: '`sources[]` の保存と、1 行ずつの追加・変更・削除を受け持ち、端末の設定の service.py を修正するときに参照する。'
 tags:
   - name: topic:設定
     main: true
   - name: topic:端末
+  - name: scope:端末の設定
 test_files:
   - tests/unit/project_index/features/settings/test_service.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        端末の設定の入口 ..> 配信元の保存 : PUT
-        配信元の保存 ..> 端末の設定の検証 : 書く前
-        配信元の保存 ..> 配信元の再読み込み : 書いた後
-        class 端末の設定の入口 {
-          <<function>>
-        }
-        class 配信元の保存 {
-          <<function>>
-        }
-        class 端末の設定の検証 {
-          <<function>>
-        }
-        class 配信元の再読み込み {
-          <<function>>
-        }
-        click 端末の設定の入口 href "id:MOD-65#functions[build_settings_router]"
-        click 端末の設定の検証 href "id:MOD-64#functions[validate_terminal_config]"
-        click 配信元の再読み込み href "id:MOD-89#functions[reload_sources]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["端末の設定の入口"]
+        n2["配信元の保存"]
+        n3["端末の設定の検証"]
+        n4["配信元の再読み込み"]
+        n1 -.->|"PUT"| n2
+        n2 -.->|"書く前"| n3
+        n2 -.->|"書いた後"| n4
+        click n1 "id:MOD-65#functions[build_settings_router]"
+        click n3 "id:MOD-64#functions[validate_terminal_config]"
+        click n4 "id:MOD-263#functions[reload_sources]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: save_sources
     title: 配信元の保存
@@ -72,16 +70,22 @@ functions:
         required: true
         passing: keyword
         description: '今の内容のバージョンと照合する'
+      - name: source_id_of
+        title: 行の配信元の ID の解決
+        type: SourceIdOf
+        required: true
+        passing: injected
+        description: 配信元 / service.py の `entry_source_id`
     returns:
       type: SourceWriteResult
       description: 再読み込みした後の配信元ごとの状態と、書き換えた後の端末の設定の内容のバージョン
     process: |-
       1. `lock` を取る
       2. 端末の設定の本文と内容のバージョンを読み（端末の設定の内容の読み込み）、内容のバージョンを照合する（内容のバージョンの照合）
-      3. 本文を往復編集の形で読み（往復編集の読み込み）、送られた行ごとに、ファイルの `sources` から配信元の ID（配信元の『行の配信元の ID』。`id`、無ければ設定の `name`）が同じ行を探す
-         - 見つかった場合、送られた行に含めなかったキー（`SourceEntry` の `model_fields_set` に無い `enabled`・`outside_read`・`storage` と、`scope` を含めなかった行か `SourceScope` の `model_fields_set` に無い `scope.read`・`scope.write`）を、見つかった行の値で埋める
+      3. 送られた行の `direct_commit` の `model_fields_set` に `on_conflict` がある場合、ファイルを書かずに違反のパス `sources[{番号}].direct_commit.on_conflict` の `TerminalConfigInvalidError` を送る。本文を往復編集の形で読み（往復編集の読み込み）、送られた行ごとに、ファイルの `sources` から配信元の ID（配信元の『行の配信元の ID』。`id`、無ければ設定の `name`）が同じ行を探す
+         - 見つかった場合、送られた行に含めなかったキー（`SourceEntry` の `model_fields_set` に無い `enabled`・`outside_read`・`storage` と、`scope` を含めなかった行か `SourceScope` の `model_fields_set` に無い `scope.read`・`scope.write` と、`direct_commit` を含めなかった行か `SourceDirectCommit` の `model_fields_set` に無い `direct_commit.scope`・`direct_commit.kinds`・`direct_commit.write_api_kinds`・`direct_commit.write_api_config`）を、見つかった行の値で埋める。`direct_commit.on_conflict` は常に見つかった行の値を残す
          - ID が求まらない行と、同じ ID の行が無い行は埋めない（既定値のまま）。ファイルの行のうち `SourceEntry` として読めない行（スキーマに通らない行）は探す対象から除く
-      4. `sources` だけを埋めた後の行に置き換える。`config` は要素の数によらず配列で書く。既定値と同じキー（`enabled: true`・`outside_read: true`・空の `scope.read` など）は書かない
+      4. `sources` だけを埋めた後の行に置き換える。`config` は要素の数によらず配列で書く。既定値と同じキー（`enabled: true`・`outside_read: true`・空の `scope.read` など）は書かない。`direct_commit` は空でない `scope`・`kinds`・`write_api_kinds` と真の `write_api_config` だけを書き、全て空か偽の行には `direct_commit` を書かない
       5. 置き換えた値を検証する（端末の設定の検証）
          - 違反がある場合、ファイルを書かずに `TerminalConfigInvalidError` を送る
       6. 一時ファイルに書いてから置き換える（往復編集の書き出し・ファイルの置き換え。往復編集の書き出しの `original` は手順 2 で読んだ本文）
@@ -177,6 +181,31 @@ functions:
         condition: '`sources:` の直下に `- ` を字下げ無しで sample の 1 行を並べる `settings.yaml` に、同じ sample の 1 行を保存する'
         mock: 配信元の再読み込み（偽物）
         expected: 保存した `settings.yaml` が保存の前の文字列と一致する
+      - name: test_save_sources_when_unsent_direct_commit
+        case: 正常
+        summary: 送らなかった direct_commit のキーをファイルの同じ配信元の行の値で埋める
+        condition: ファイルの extra の行に `direct_commit.scope` と `direct_commit.kinds.note`。送る sample の行は `direct_commit` を持たず、extra の行は `direct_commit.scope` だけを別の glob で持つ
+        mock: 配信元の再読み込み（偽物）
+        expected: ファイルの extra の行の `direct_commit.scope` が送った値で、`direct_commit.kinds.note` が元のまま。sample の行に `direct_commit` が無い
+      - name: test_save_sources_when_direct_commit_partial
+        case: 正常
+        summary: direct_commit の既定値のキーを書かない
+        condition: '`direct_commit.scope` だけを持ち `kinds` が空の行と、`scope`・`kinds` がどちらも空の `direct_commit` を持つ行'
+        mock: 配信元の再読み込み（偽物）
+        expected: 1 行目は `direct_commit` に `scope` だけがあり `kinds` が無い。2 行目に `direct_commit` が無い
+      - name: test_save_sources_when_on_conflict_sent
+        case: 異常
+        summary: 衝突したときのスクリプトの指定を送られたら断る
+        condition: 送る sample の行に `direct_commit.on_conflict.command`
+        mock: なし（一時フォルダの settings.yaml）
+        expected: '`TerminalConfigInvalidError` で違反のパスが `sources[0].direct_commit.on_conflict`。ファイルは変わらない'
+        exception: 衝突したときのスクリプトの指定を送られた
+      - name: test_save_sources_when_on_conflict_kept
+        case: 正常
+        summary: ファイルの衝突したときのスクリプトの指定を残す
+        condition: ファイルの sample の行に `direct_commit.on_conflict.command`。送る sample の行は `scope.read` だけを変える
+        mock: なし（一時フォルダの settings.yaml）
+        expected: ファイルの sample の行の `direct_commit.on_conflict.command` が元のまま
   - name: add_source
     title: 配信元の 1 行の追加
     kind: 関数
@@ -218,13 +247,19 @@ functions:
         required: true
         passing: keyword
         description: '今の内容のバージョンと照合する'
+      - name: source_id_of
+        title: 行の配信元の ID の解決
+        type: SourceIdOf
+        required: true
+        passing: injected
+        description: 配信元 / service.py の `entry_source_id`
     returns:
       type: SourceAddResult
       description: '`added` と再読み込みした後の状態か、`exists` と内容が同じか。どちらも端末の設定の内容のバージョンを持つ'
     process: |-
       1. `lock` を取る
       2. 端末の設定の本文と内容のバージョンを読み（端末の設定の内容の読み込み）、内容のバージョンを照合する（内容のバージョンの照合）
-      3. 本文を往復編集の形で読み（往復編集の読み込み）、`sources` に、配信元の ID（配信元の『行の配信元の ID』。`id`、無ければ設定の `name`）が `source` と同じ行があるかを探す。`source` の ID が求まらないときは探さない
+      3. `source.direct_commit` の `model_fields_set` に `on_conflict` がある場合、ファイルを書かずに違反のパス `source.direct_commit.on_conflict` の `TerminalConfigInvalidError` を送る。本文を往復編集の形で読み（往復編集の読み込み）、`sources` に、配信元の ID（配信元の『行の配信元の ID』。`id`、無ければ設定の `name`）が `source` と同じ行があるかを探す。`source` の ID が求まらないときは探さない
          - ある場合、既定値と同じ値を書いたキーと書かないキーを同じとみなして行を比べ、`exists` と内容が同じか（`same`）と今の内容のバージョンを返す（ファイルは書かない）
       4. `sources` の末尾に行を加える。書き方は配信元の保存と同じ（`config` は配列、既定値と同じキーは書かない）
       5. 加えた値を検証する（端末の設定の検証）
@@ -291,6 +326,19 @@ functions:
         mock: '`reload`（呼ばれた数を数える）'
         expected: '`SettingsVersionMismatchError` で、ファイルは変わらず、`reload` は呼ばれない'
         exception: 内容のバージョンが今と違う
+      - name: test_add_source_when_direct_commit
+        case: 正常
+        summary: direct_commit を持つ行を追加し、同じ id の比較にも含める
+        condition: '`sources` に sample の 1 行の設定に `direct_commit.scope` を持つ extra を追加し、続けて同じ行と `direct_commit.scope` だけが違う行を追加する'
+        mock: '`reload`（状態を返す偽物）'
+        expected: 1 回目は `added` で、ファイルの extra の行に `direct_commit.scope` があり `kinds` が無い。2 回目は `exists`・`same` が `True`、3 回目は `exists`・`same` が `False`
+      - name: test_add_source_when_on_conflict_sent
+        case: 異常
+        summary: 衝突したときのスクリプトの指定を含む行を断る
+        condition: 追加する行に `direct_commit.on_conflict.command`
+        mock: なし（一時フォルダの settings.yaml）
+        expected: '`TerminalConfigInvalidError` で違反のパスが `source.direct_commit.on_conflict`。ファイルは変わらない'
+        exception: 衝突したときのスクリプトの指定を送られた
   - name: patch_source
     title: 配信元の 1 行の変更
     kind: 関数
@@ -338,15 +386,21 @@ functions:
         required: true
         passing: injected
         description: 配信元の保存と同じ排他
+      - name: source_id_of
+        title: 行の配信元の ID の解決
+        type: SourceIdOf
+        required: true
+        passing: injected
+        description: 配信元 / service.py の `entry_source_id`
     returns:
       type: SourceWriteResult
       description: 再読み込みした後の配信元ごとの状態と、書き換えた後の内容のバージョン
     process: |-
       1. `lock` を取る
       2. 端末の設定の本文と内容のバージョンを読み（端末の設定の内容の読み込み）、内容のバージョンを照合する（内容のバージョンの照合）
-      3. 本文を往復編集の形で読み（往復編集の読み込み）、`sources` から配信元の ID（配信元の『行の配信元の ID』）が `source_id` の最初の行を探す。`SourceEntry` として読めない行は探す対象から除く
+      3. `patch.direct_commit` の `model_fields_set` に `on_conflict` がある場合、ファイルを書かずに違反のパス `source.direct_commit.on_conflict` の `TerminalConfigInvalidError` を送る。本文を往復編集の形で読み（往復編集の読み込み）、`sources` から配信元の ID（配信元の『行の配信元の ID』）が `source_id` の最初の行を探す。`SourceEntry` として読めない行は探す対象から除く
          - 無い場合、`SourceRowNotFoundError` を送る
-      4. 見つけた行に、`patch` の `model_fields_set` にあるキーだけを重ねる。`scope` は `read`・`write` を `SourceScope` の `model_fields_set` で別々に重ねる
+      4. 見つけた行に、`patch` の `model_fields_set` にあるキーだけを重ねる。`scope` は `read`・`write` を `SourceScope` の `model_fields_set` で、`direct_commit` は `scope`・`kinds`・`write_api_kinds`・`write_api_config` を `SourceDirectCommit` の `model_fields_set` で別々に重ねる
       5. 見つけた行が `id` を省いていて、重ねた後の行の配信元の ID が `source_id` と違う場合、ファイルを書かずに `TerminalConfigInvalidError`（違反のパス `source.config`）を送る
       6. 見つけた行の位置だけを、重ねた後の行に置き換える。書き方は配信元の保存と同じ
       7. 置き換えた値を検証する（端末の設定の検証）
@@ -417,6 +471,19 @@ functions:
         mock: '`reload`（呼ばれた数を数える）'
         expected: '`TerminalConfigInvalidError` で、ファイルは変わらず、`reload` は呼ばれない'
         exception: 置き換えた後がスキーマに通らない
+      - name: test_patch_source_when_direct_commit_kinds
+        case: 正常
+        summary: direct_commit の送ったキーだけを重ねる
+        condition: ファイルの extra の行に `direct_commit.scope`。`direct_commit.kinds`（`note` の glob）だけの変更
+        mock: '`reload`（偽物）'
+        expected: ファイルの extra の行に `direct_commit.kinds.note` が入り、`direct_commit.scope` は元のまま
+      - name: test_patch_source_when_on_conflict_sent
+        case: 異常
+        summary: 衝突したときのスクリプトの指定の変更を断る
+        condition: 変更に `direct_commit.on_conflict.command`
+        mock: なし（一時フォルダの settings.yaml）
+        expected: '`TerminalConfigInvalidError` で違反のパスが `source.direct_commit.on_conflict`。ファイルは変わらない'
+        exception: 衝突したときのスクリプトの指定を送られた
   - name: delete_source
     title: 配信元の 1 行の削除
     kind: 関数
@@ -458,6 +525,12 @@ functions:
         required: true
         passing: injected
         description: 配信元の保存と同じ排他
+      - name: source_id_of
+        title: 行の配信元の ID の解決
+        type: SourceIdOf
+        required: true
+        passing: injected
+        description: 配信元 / service.py の `entry_source_id`
     returns:
       type: SourceWriteResult
       description: 削除した後の配信元ごとの状態と、書き換えた後の内容のバージョン

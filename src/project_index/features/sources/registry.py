@@ -2,31 +2,43 @@
 
 from __future__ import annotations
 
-import asyncio
-import contextlib
-import dataclasses
 import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
-from project_index.features.history.query import resolve_ref
-from project_index.features.sources.schema_ref import SchemaRefLookup, terminal_lookup
+from project_index.features.sources.builtin import load_builtin_source
+from project_index.features.sources.registry_status import (
+    SourceRows,
+    place_row,
+    row_at,
+    settle_row,
+)
+from project_index.features.sources.reload_rows import (
+    current_commit,
+    load_row,
+    previous_rows,
+    rebuild_rows,
+)
+from project_index.features.sources.retry_queue import RetryQueue
+from project_index.features.sources.row_waiters import RowWaiters
+from project_index.features.sources.schema_ref import terminal_lookup
 from project_index.features.sources.service import load_source
-from project_index.features.sources.types import ServedSource, SourceStatus
 from project_index.shared.background import BackgroundGate
+from project_index.shared.deadline import request_limits
 from project_index.shared.errors import (
     ProjectIndexError,
     SourceNotServedError,
     UnknownSourceError,
-    Violation,
 )
-from project_index.shared.paths import match_glob, normalize_path
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Sequence
+    from collections.abc import Callable, Sequence
 
-    from project_index.features.settings.types import SourceEntry, TerminalConfig
+    from project_index.features.settings.types import SourceEntry, SourceStatus, TerminalConfig
+    from project_index.features.sources.reload_rows import LoadedRow, RebuiltRows
+    from project_index.features.sources.schema_ref import SchemaRefLookup
+    from project_index.features.sources.types import ExclusionCheck, ServedSource
 
 logger = logging.getLogger(__name__)
 
@@ -34,9 +46,6 @@ __all__ = ["LOAD_WORKERS", "SourceRegistry", "load_source"]
 
 # 起動の後の `load` が同時に読み込む行の数の上限（非機能要件の同時に読み込む行の数）
 LOAD_WORKERS = 10
-
-
-type _Waiter = tuple[asyncio.AbstractEventLoop, asyncio.Future[None], frozenset[int] | None]
 
 
 class SourceRegistry:
@@ -49,34 +58,34 @@ class SourceRegistry:
         loading: bool = False,
         on_waiting: Callable[[], None] | None = None,
         gate: BackgroundGate | None = None,
+        exclusion_check: ExclusionCheck,
     ) -> None:
+        # 文書の行の `search_exclude` の検査。配信元の読み込みと、作業場所の配信元の読み込みへ指定する
+        self.exclusion_check = exclusion_check
         self._snapshot: tuple[dict[str, ServedSource], list[SourceStatus]] = ({}, [])
         self._reload_lock = threading.Lock()
         self._entries: dict[str, tuple[SourceEntry, int]] = {}
         # 最後に再読み込みした端末の設定から作った、参照先の配信元の引き当て
         self._lookup: SchemaRefLookup | None = None
         self._on_rebuilt = on_rebuilt
-        self._ready = threading.Event()
-        if not loading:
-            self._ready.set()
-        # 待ち手の行が None のときは、全ての行の読み込み（_ready）を待つ
-        self._waiters: list[_Waiter] = []
-        self._waiters_lock = threading.Lock()
-        self._rows: list[SourceEntry] = []
-        self._rows_done: list[threading.Event] = []
-        self._rows_started: list[bool] = []
-        self._requested: list[int] = []
-        self._on_waiting = on_waiting
+        # 行ごとの読み込みの進み具合と、読み込みを待つ要求
+        self._row_waiters = RowWaiters(loading=loading, on_waiting=on_waiting)
         # 起動の読み込みで、要求が待っていない行を要求の応答中に休ませる関所
         self.gate = gate if gate is not None else BackgroundGate()
         # 裏のスレッドで default_ref の commit を確認している配信元の ID
         self._refreshing: set[str] = set()
         self._refreshing_lock = threading.Lock()
+        # 最後に読み込んだ端末の設定から作った組み込みの配信元（加えないときは None）
+        self._builtin: ServedSource | None = None
+        # 一時的に失敗した行の再試行
+        self._retries = RetryQueue(self._retry_row)
+        # 端末の設定の行を読み直すたびに増やす世代（再試行の読み込みの間に行が変わったかの確認に使用する）
+        self._generation = 0
 
     @property
     def loading(self) -> bool:
         """全ての行の初回の読み込みが終わっていなければ `True`。"""
-        return not self._ready.is_set()
+        return self._row_waiters.loading
 
     async def wait_loaded(self) -> None:
         """全ての行の初回の読み込みが終わるまで、スレッドを持たずに待つ。"""
@@ -90,101 +99,18 @@ class SourceRegistry:
         every: bool = False,
     ) -> None:
         """要求が指す配信元の行の読み込みだけを、スレッドを持たずに待つ。"""
-        if self._ready.is_set() or (ids is None and cwd is None and not every):
-            return
-        loop = asyncio.get_running_loop()
-        future: asyncio.Future[None] = loop.create_future()
-        with self._waiters_lock:
-            if self._ready.is_set():
-                return
-            pending: frozenset[int] | None = None
-            # 行が決まる前（load の前）は、全ての行の読み込みを待つ
-            if self._rows_done:
-                rows = range(len(self._rows)) if every else self._target_rows(ids, cwd)
-                pending = frozenset(index for index in rows if not self._rows_done[index].is_set())
-                if not pending:
-                    return
-                self._request(pending)
-            waiter: _Waiter = (loop, future, pending)
-            self._waiters.append(waiter)
-        if self._on_waiting is not None:
-            self._on_waiting()
-        try:
-            await future
-        except asyncio.CancelledError:
-            with self._waiters_lock, contextlib.suppress(ValueError):
-                self._waiters.remove(waiter)
-            raise
-
-    def _target_rows(self, ids: Sequence[str] | None, cwd: str | None) -> list[int]:
-        """ID か作業場所が指す行の位置を返す（`_waiters_lock` の中で呼ぶ）。"""
-        if ids is not None:
-            found: set[int] = set()
-            for source_id in ids:
-                found.update(self._id_rows(source_id))
-            return sorted(found)
-        if cwd is None:
-            return []
-        path = normalize_path(cwd)
-        matched = [
-            index
-            for index, entry in enumerate(self._rows)
-            if match_glob(path, [*(entry.scope.write or []), *entry.scope.read])
-        ]
-        # ワークツリーの照合は設定を読み込むまでできないため、当たる行が無ければ全ての行
-        return matched or list(range(len(self._rows)))
-
-    def _id_rows(self, source_id: str) -> list[int]:
-        """ID を指す行の位置。その ID の行が無ければ、ID を持たない行の全て。"""
-        rows = [index for index, entry in enumerate(self._rows) if entry.id == source_id]
-        if rows:
-            return rows
-        return [index for index, entry in enumerate(self._rows) if entry.id is None]
-
-    def _request(self, rows: frozenset[int]) -> None:
-        """待っている行を、先に読み込む行の並びの後ろへ足す（`_waiters_lock` の中で呼ぶ）。"""
-        for index in sorted(rows):
-            if index not in self._requested:
-                self._requested.append(index)
-
-    def _finish_waiters(self, *, every: bool) -> None:
-        """待っている行が全て済んだ待ち手（`every` なら全て）の Future を済ませる。"""
-        with self._waiters_lock:
-            finished = [
-                waiter
-                for waiter in self._waiters
-                if every
-                or (
-                    waiter[2] is not None
-                    and all(self._rows_done[index].is_set() for index in waiter[2])
-                )
-            ]
-            self._waiters = [waiter for waiter in self._waiters if waiter not in finished]
-        for loop, future, _ in finished:
-            if loop.is_closed():
-                continue
-            with contextlib.suppress(RuntimeError):
-                loop.call_soon_threadsafe(_finish, future)
-
-    def _release_waiters(self) -> None:
-        """全ての行と読み込みの済みを立て、待っている待ち手を全て済ませる。"""
-        for done in self._rows_done:
-            done.set()
-        self._ready.set()
-        self._finish_waiters(every=True)
+        await self._row_waiters.wait_for(ids=ids, cwd=cwd, every=every)
 
     def load(self, terminal: TerminalConfig) -> None:
         """起動のときに、端末の設定の行を 1 つずつ読み込み、読み込み終えた行から配信する。"""
-        with self._waiters_lock:
-            self._rows = list(terminal.sources)
-            self._rows_done = [threading.Event() for _ in self._rows]
-            self._rows_started = [False for _ in self._rows]
+        self._row_waiters.start(terminal.sources, started=False)
         try:
+            self._builtin = self._load_builtin(terminal)
             # ほかの配信元のスキーマの参照先は端末の設定から引き、行の読み込みを待たない
             lookup = terminal_lookup(terminal)
             with self._reload_lock:
                 self._lookup = lookup
-            workers = min(LOAD_WORKERS, len(self._rows))
+            workers = min(LOAD_WORKERS, len(terminal.sources))
             if workers:
                 with ThreadPoolExecutor(
                     max_workers=workers, thread_name_prefix="project-index-loading"
@@ -199,226 +125,142 @@ class SourceRegistry:
                 sum(1 for status in statuses if status.status == "not_served"),
             )
         finally:
-            self._release_waiters()
+            self._row_waiters.release()
 
     def _load_rows(self, lookup: SchemaRefLookup) -> None:
         """読み始めていない行が無くなるまで、次の行を選んで読み込む（読み込みのスレッドの 1 つ）。"""
-        while (index := self._next_row()) is not None:
-            entry = self._rows[index]
-            served, status = self._load_row(entry, index, lookup, self._row_unit(index))
-            self._publish(entry, index, served, status)
-            self._rows_done[index].set()
-            self._finish_waiters(every=False)
+        rows = self._row_waiters.rows()
+        while (index := self._row_waiters.next_row()) is not None:
+            entry = rows[index]
+            unit = self._row_waiters.row_unit(index, self.gate)
+            loaded = load_row(entry, index, lookup, unit, self.exclusion_check)
+            with self._reload_lock:
+                self._put_row(entry, index, loaded)
+                if loaded[1].retry_reason is not None:
+                    self._retries.add(index)
+            self._row_waiters.finish_row(index)
 
-    def _next_row(self) -> int | None:
-        """次に読み込む行を選び、読み始めた印を付ける。待っている要求が指す行を先にし、無ければ位置の順。"""
-        with self._waiters_lock:
-            candidates: list[int] = [*self._requested, *range(len(self._rows))]
-            for index in candidates:
-                if not self._rows_started[index]:
-                    self._rows_started[index] = True
-                    return index
-        return None
+    def _rows(self) -> SourceRows:
+        """今の一覧の、配信中の配信元・行の対応・状態の組を返す。"""
+        return SourceRows(self._snapshot[0], self._entries, self._snapshot[1])
 
-    def _row_unit(self, index: int) -> Callable[[], contextlib.AbstractContextManager[None]]:
-        """行の読み込みの 1 件を包む文脈を返す関数を作る（要求が待つ行は休ませない）。"""
+    def _put_row(
+        self, entry: SourceEntry, index: int, loaded: LoadedRow, *, rebuilt: bool = False
+    ) -> ServedSource | None:
+        """読み込んだ行を今の一覧に反映し、採用した配信元を返す（`_reload_lock` の中で呼ぶ）。
 
-        @contextlib.contextmanager
-        def unit() -> Generator[None]:
-            with self._waiters_lock:
-                requested = index in self._requested
-            # 要求が待っている行: 休まずに読み込む
-            if requested:
-                yield
-                return
-            # 要求が待っていない行: 要求の応答中だけ 1 件ずつ進めて休む
-            with self.gate.background(), self.gate.yield_unit():
-                yield
+        `rebuilt` は、新しい配信元を採用したときに、組み立て直した後の処理を呼ぶか。
+        """
+        served, status = settle_row(*row_at(self._rows(), index), *loaded)
+        rows, dropped = place_row(self._rows(), entry, index, served, status)
+        self._entries = rows.entries
+        self._snapshot = (rows.sources, rows.statuses)
+        # 差し替えた配信元か除外した行の文書をキャッシュに残さないよう、新しい配信元で破棄させる
+        adopted = served is not None and served is loaded[0]
+        if served is not None and adopted and (rebuilt or dropped) and self._on_rebuilt is not None:
+            self._on_rebuilt(served)
+        return served
 
-        return unit
-
-    @staticmethod
-    def _load_row(
-        entry: SourceEntry,
-        index: int,
-        lookup: SchemaRefLookup,
-        unit: Callable[[], contextlib.AbstractContextManager[None]],
-    ) -> tuple[ServedSource | None, SourceStatus]:
-        """行を読む。例外のときは、その行を配信しない状態にする。"""
-        try:
-            return load_source(entry, index=index, lookup=lookup, unit=unit)
-        except Exception as error:
-            logger.exception("配信元の行の読み込みに失敗した（sources[%s]）", index)
-            return None, SourceStatus(
-                id=entry.id or f"sources[{index}]",
-                index=index,
-                status="not_served",
-                config=tuple(entry.config),
-                errors=[
-                    Violation(
-                        path=f"sources[{index}]",
-                        rule=f"読み込みに失敗しました（{type(error).__name__}: {error}）",
-                        fix="エラーログを確かめ、reload で再読み込みしてください",
-                    )
-                ],
-            )
-
-    def _publish(
-        self,
-        entry: SourceEntry,
-        index: int,
-        served: ServedSource | None,
-        status: SourceStatus,
-    ) -> None:
-        """読み込んだ行を今の組に加え、組を入れ替える。"""
+    def _retry_row(self, index: int) -> bool:
+        """一時的に失敗した行を再度読み込んで一覧に反映し、再試行を続けるかを返す。"""
         with self._reload_lock:
-            current, current_statuses = self._snapshot
-            sources = dict(current)
-            entries = dict(self._entries)
-            statuses = [item for item in current_statuses if item.index != index]
-            replaced: ServedSource | None = None
-            if served is not None and served.id in entries:
-                other_entry, other = entries[served.id]
-                if other < index:
-                    # 先の位置の行が配信中なので、この行を外す
-                    status = _duplicate_status(served.id, index, entry)
-                    served = None
-                else:
-                    # 後の位置の行が先に読み込まれていたので、その行を外す
-                    statuses = _drop_row(served.id, other, other_entry, sources, entries, statuses)
-                    replaced = served
-            if served is not None:
-                sources[served.id] = served
-                entries[served.id] = (entry, index)
-            statuses.append(status)
-            statuses.sort(key=lambda item: item.index)
-            self._entries = entries
-            self._snapshot = (sources, statuses)
-            # 除外した行の文書をキャッシュに残さないよう、入れ替えた配信元でキャッシュを破棄させる
-            if replaced is not None and self._on_rebuilt is not None:
-                self._on_rebuilt(replaced)
+            generation = self._generation
+            rows = self._row_waiters.rows()
+            _, status = row_at(self._rows(), index)
+            lookup = self._lookup
+        # 待つ間に行が変わり、再試行の対象でなくなった
+        if lookup is None or index >= len(rows) or status is None or status.retry_reason is None:
+            return False
+        unit = self._row_waiters.row_unit(index, self.gate)
+        # 読み込みの間はロックを持たず、ほかの契機と要求を待たせない
+        served, status = load_row(rows[index], index, lookup, unit, self.exclusion_check)
+        with self._reload_lock:
+            # 読み込みの間に行を読み直した: 結果を破棄する（再試行の対象は、新しい一覧から決めてある）
+            if self._generation != generation:
+                return False
+            self._put_row(rows[index], index, (served, status), rebuilt=True)
+        if status.retry_reason is not None:
+            logger.warning(
+                "配信元の再試行に一時的に失敗した（%s・%s）", status.id, status.retry_reason
+            )
+        elif served is not None:
+            logger.info("一時的に失敗した配信元を配信に戻した（%s）", status.id)
+        return status.retry_reason is not None
+
+    def stop_retries(self) -> None:
+        """待っている再試行を取り消し、裏のスレッドを終える。"""
+        self._retries.stop()
 
     def reload(self, terminal: TerminalConfig) -> list[SourceStatus]:
         """端末の設定の全行を再読み込みし、一覧を差し替える。"""
         try:
-            return self._reload(terminal)
+            with self._reload_lock:
+                builtin = self._load_builtin(terminal)
+                # ほかの配信元のスキーマの参照先は、再読み込みする端末の設定から引く
+                lookup = terminal_lookup(terminal)
+                rebuilt = rebuild_rows(
+                    terminal,
+                    lookup,
+                    self.exclusion_check,
+                    previous_rows(self._row_waiters.rows(), self._rows()),
+                    reuse=False,
+                )
+                self._replace(terminal, lookup, builtin, rebuilt)
+                logger.info(
+                    "配信元を再読み込みした（配信中: %s・外した数: %s）",
+                    list(rebuilt.sources),
+                    sum(1 for status in rebuilt.statuses if status.status == "not_served"),
+                )
+                return rebuilt.statuses
         finally:
-            self._release_waiters()
-
-    def _reload(self, terminal: TerminalConfig) -> list[SourceStatus]:
-        """全行を読み、一覧を差し替える（例外のときは差し替えない）。"""
-        with self._reload_lock:
-            sources: dict[str, ServedSource] = {}
-            statuses: list[SourceStatus] = []
-            entries: dict[str, tuple[SourceEntry, int]] = {}
-            # ほかの配信元のスキーマの参照先は、再読み込みする端末の設定から引く
-            lookup = terminal_lookup(terminal)
-            for index, entry in enumerate(terminal.sources):
-                served, status = load_source(entry, index=index, lookup=lookup)
-                # 配信する配信元の ID が先の行と重なるときは、後の行を外す
-                if served is not None and served.id in sources:
-                    status = _duplicate_status(served.id, index, entry)
-                    served = None
-                if served is not None:
-                    sources[served.id] = served
-                    entries[served.id] = (entry, index)
-                statuses.append(status)
-            self._entries = entries
-            self._lookup = lookup
-            self._snapshot = (sources, statuses)
-            with self._waiters_lock:
-                self._rows = list(terminal.sources)
-                self._rows_done = [threading.Event() for _ in self._rows]
-                self._rows_started = [True for _ in self._rows]
-            logger.info(
-                "配信元を再読み込みした（配信中: %s・外した数: %s）",
-                list(sources),
-                sum(1 for status in statuses if status.status == "not_served"),
-            )
-            return statuses
+            self._row_waiters.release()
 
     def reload_changed(self, terminal: TerminalConfig) -> list[SourceStatus]:
         """前に読んだ行と同じ行は今の配信元を使い回し、変わった行だけを読み込んで一覧を差し替える。"""
         try:
-            return self._reload_changed(terminal)
+            with self._reload_lock:
+                builtin = self._load_builtin(terminal)
+                lookup = terminal_lookup(terminal)
+                rebuilt = rebuild_rows(
+                    terminal,
+                    lookup,
+                    self.exclusion_check,
+                    previous_rows(self._row_waiters.rows(), self._rows()),
+                )
+                self._replace(terminal, lookup, builtin, rebuilt)
+                logger.info(
+                    "変わった行の配信元を再読み込みした（読んだ行: %s・配信中: %s）",
+                    rebuilt.loaded,
+                    list(rebuilt.sources),
+                )
+                return rebuilt.statuses
         finally:
-            self._release_waiters()
+            self._row_waiters.release()
 
-    def _previous_rows(self) -> list[tuple[SourceEntry, ServedSource | None, SourceStatus]]:
-        """前に読んだ行ごとに、行と配信中の配信元（無ければ None）と状態を並べる。"""
-        sources, statuses = self._snapshot
-        by_index = {status.index: status for status in statuses}
-        rows: list[tuple[SourceEntry, ServedSource | None, SourceStatus]] = []
-        for index, entry in enumerate(self._rows):
-            status = by_index.get(index)
-            if status is None:
-                continue
-            owner = self._entries.get(status.id)
-            served = sources.get(status.id) if owner is not None and owner[1] == index else None
-            rows.append((entry, served, status))
-        return rows
-
-    def _reload_changed(self, terminal: TerminalConfig) -> list[SourceStatus]:
-        """変わった行だけを読み、一覧を差し替える（例外のときは差し替えない）。"""
-        with self._reload_lock:
-            previous = self._previous_rows()
-            used: set[int] = set()
-            sources: dict[str, ServedSource] = {}
-            statuses: list[SourceStatus] = []
-            entries: dict[str, tuple[SourceEntry, int]] = {}
-            loaded: list[int] = []
-            lookup = terminal_lookup(terminal)
-            for index, entry in enumerate(terminal.sources):
-                reused = self._reuse(previous, used, entry)
-                # 前に読んだ同じ値の行があり、配信中か無効: 配信元と状態を使い回して位置だけ替える
-                if reused is not None:
-                    served, old = reused
-                    status = dataclasses.replace(old, index=index)
-                else:
-                    # 変わった行か、配信していなかった行: 読み込む
-                    served, status = load_source(entry, index=index, lookup=lookup)
-                    loaded.append(index)
-                # 配信する配信元の ID が先の行と重なるときは、後の行を外す
-                if served is not None and served.id in sources:
-                    status = _duplicate_status(served.id, index, entry)
-                    served = None
-                if served is not None:
-                    sources[served.id] = served
-                    entries[served.id] = (entry, index)
-                statuses.append(status)
-            self._entries = entries
-            self._lookup = lookup
-            self._snapshot = (sources, statuses)
-            with self._waiters_lock:
-                self._rows = list(terminal.sources)
-                self._rows_done = [threading.Event() for _ in self._rows]
-                self._rows_started = [True for _ in self._rows]
-            logger.info(
-                "変わった行の配信元を再読み込みした（読んだ行: %s・配信中: %s）",
-                loaded,
-                list(sources),
-            )
-            return statuses
-
-    @staticmethod
-    def _reuse(
-        previous: list[tuple[SourceEntry, ServedSource | None, SourceStatus]],
-        used: set[int],
-        entry: SourceEntry,
-    ) -> tuple[ServedSource | None, SourceStatus] | None:
-        """前に読んだ行のうち、値が同じで使っていない行の配信元と状態を返す（`not_served` は使い回さない）。"""
-        for position, (old_entry, served, status) in enumerate(previous):
-            if position in used or old_entry != entry:
-                continue
-            if status.status == "not_served":
-                return None
-            used.add(position)
-            return served, status
-        return None
+    def _replace(
+        self,
+        terminal: TerminalConfig,
+        lookup: SchemaRefLookup,
+        builtin: ServedSource | None,
+        rebuilt: RebuiltRows,
+    ) -> None:
+        """読み直した行で一覧を差し替える（`_reload_lock` の中で呼ぶ）。"""
+        self._entries = rebuilt.entries
+        self._lookup = lookup
+        self._snapshot = (rebuilt.sources, rebuilt.statuses)
+        # 組み込みの配信元も、一覧と同じ時点で入れ替える（例外のときはどちらも差し替えない）
+        self._builtin = builtin
+        self._row_waiters.start(terminal.sources, started=True)
+        self._generation += 1
+        # 待っている再試行を取り消し、新しい一覧で一時的に失敗した行だけを対象にする
+        self._retries.replace(
+            status.index for status in rebuilt.statuses if status.retry_reason is not None
+        )
 
     def get(self, source_id: str) -> ServedSource:
         """配信中の配信元を ID で引く。読み込んでいない行の ID は、その行の読み込みを待つ。"""
-        self._wait_row(source_id)
+        if source_id not in self._snapshot[0]:
+            self._row_waiters.wait_id(source_id)
         sources, statuses = self._snapshot
         if source_id in sources:
             return self._refresh(sources[source_id])
@@ -437,62 +279,48 @@ class SourceRegistry:
                 )
         raise UnknownSourceError(message=f"配信元 {source_id} はありません", source_id=source_id)
 
-    def _wait_row(self, source_id: str) -> None:
-        """`load` の間に、まだ読み込んでいない行の ID を引いた場合、その行の読み込みを待つ。"""
-        if self._ready.is_set() or source_id in self._snapshot[0]:
-            return
-        with self._waiters_lock:
-            if not self._rows_done:
-                return
-            pending = frozenset(
-                index for index in self._id_rows(source_id) if not self._rows_done[index].is_set()
-            )
-            self._request(pending)
-        for index in sorted(pending):
-            self._rows_done[index].wait()
-
-    def _current_commit(self, source: ServedSource) -> str | None:
-        """配信元の `default_ref` の今の commit。解けなければ `None`。"""
-        if source.repo_root is None:
-            return None
-        default_ref = source.config.default_ref
-        try:
-            return resolve_ref(source.repo_root, default_ref, date_base=default_ref).commit
-        except ProjectIndexError:
-            return None
-
     def _refresh(self, source: ServedSource) -> ServedSource:
-        """`default_ref` が進んでいれば、その配信元だけを組み立て直して差し替える。"""
-        if source.config_commit is None:
+        """`default_ref` が進んでいれば、その配信元だけを組み立て直して差し替える（要求の応答の上限で止めない）。"""
+        # 再試行中の配信元は commit を確認しない（次の再試行が最新の commit を読む）
+        if source.config_commit is None or self._retrying(source.id):
             return source
-        current = self._current_commit(source)
+        current = current_commit(source)
         if current is None or current == source.config_commit:
             return source
-        with self._reload_lock:
-            sources, statuses = self._snapshot
-            latest = sources.get(source.id, source)
-            if latest.config_commit == current or source.id not in self._entries:
-                return latest
-            entry, index = self._entries[source.id]
-            served, status = load_source(entry, index=index, lookup=self._lookup)
-            next_sources = dict(sources)
-            if served is None:
-                next_sources.pop(source.id, None)
-            else:
-                next_sources[source.id] = served
-            next_statuses = [status if item.index == index else item for item in statuses]
-            self._snapshot = (next_sources, next_statuses)
+        with self._reload_lock, request_limits(None):
+            latest = self._snapshot[0].get(source.id)
+            served = None if latest is None else self._rebuild(latest, current)
+        # 配信を停止した（待つ間にほかの要求が停止した場合を含む）: 今の状態の例外にする
+        return self.get(source.id) if served is None else served
+
+    def _rebuild(self, source: ServedSource, current: str) -> ServedSource | None:
+        """配信中の配信元を `default_ref` の今の commit で組み立て直す（`_reload_lock` の中で呼ぶ）。"""
+        # 待つ間にほかの要求が組み立て直したか、一時的に失敗した: 続けて読み込まない
+        if source.config_commit == current or self._retrying(source.id):
+            return source
+        entry, index = self._entries[source.id]
+        loaded, status = load_source(
+            entry, index=index, lookup=self._lookup, exclusion_check=self.exclusion_check
+        )
+        served = self._put_row(entry, index, (loaded, status), rebuilt=True)
+        reason = status.retry_reason
+        if reason is not None:
+            self._retries.add(index)
+            logger.warning(
+                "default_ref の更新の読み込みに一時的に失敗した（%s・%s）", source.id, reason
+            )
+        else:
             logger.info(
                 "default_ref が進んだので配信元を組み立て直した（%s・%s → %s）",
                 source.id,
                 source.config_commit,
                 current,
             )
-            if served is not None and self._on_rebuilt is not None:
-                self._on_rebuilt(served)
-        if served is None:
-            return self.get(source.id)
         return served
+
+    def _retrying(self, source_id: str) -> bool:
+        """配信元が再試行の対象か。"""
+        return any(item.id == source_id and item.retry_reason for item in self._snapshot[1])
 
     def refresh_later(self, source_ids: Sequence[str]) -> list[threading.Thread]:
         """配信元ごとの `default_ref` の確認と組み立て直しを裏のスレッドで実行し、待たずに戻る。"""
@@ -529,6 +357,30 @@ class SourceRegistry:
             with self._refreshing_lock:
                 self._refreshing.discard(source_id)
 
+    def _load_builtin(self, terminal: TerminalConfig) -> ServedSource | None:
+        """端末の設定から組み込みの配信元を作る。加えなかった理由があれば警告を書く。"""
+        builtin, reason = load_builtin_source(terminal, exclusion_check=self.exclusion_check)
+        if reason is not None:
+            logger.warning("組み込みの配信元を加えなかった（%s）", reason)
+        return builtin
+
+    def docs_served(self) -> list[ServedSource]:
+        """配信中の配信元に、組み込みの配信元を末尾に加えて返す（文書の MCP が使用する）。"""
+        served = self.served()
+        builtin = self._builtin
+        # 組み込みの配信元があり、同じ ID の配信元が配信中に無い: 末尾に加える
+        if builtin is not None and all(source.id != builtin.id for source in served):
+            return [*served, builtin]
+        return served
+
+    def get_for_docs(self, source_id: str) -> ServedSource:
+        """配信中の配信元か組み込みの配信元を ID で引く（文書の MCP が使用する）。"""
+        builtin = self._builtin
+        # 組み込みの配信元の ID: 組み込みの配信元を返す（端末の設定に同じ ID の行があれば作らない）
+        if builtin is not None and builtin.id == source_id:
+            return builtin
+        return self.get(source_id)
+
     def served(self) -> list[ServedSource]:
         """配信中の配信元を `sources[]` の順に返す。"""
         sources, statuses = self._snapshot
@@ -544,56 +396,4 @@ class SourceRegistry:
 
     def statuses_with_loading(self) -> list[SourceStatus]:
         """読み込みの済んだ行の状態と、読み込みが終わっていない行の `loading` を `sources[]` の順に返す。"""
-        with self._waiters_lock:
-            rows = list(self._rows)
-        by_index = {status.index: status for status in self._snapshot[1]}
-        return [
-            by_index.get(index)
-            or SourceStatus(
-                id=entry.id or f"sources[{index}]",
-                index=index,
-                status="loading",
-                config=tuple(entry.config),
-            )
-            for index, entry in enumerate(rows)
-        ]
-
-
-def _drop_row(
-    source_id: str,
-    index: int,
-    entry: SourceEntry,
-    sources: dict[str, ServedSource],
-    entries: dict[str, tuple[SourceEntry, int]],
-    statuses: list[SourceStatus],
-) -> list[SourceStatus]:
-    """配信中の行を ID の重複で除外し、その行の状態を重複の違反に差し替えた状態の並びを返却する。"""
-    del sources[source_id]
-    del entries[source_id]
-    return [
-        _duplicate_status(source_id, index, entry) if item.index == index else item
-        for item in statuses
-    ]
-
-
-def _duplicate_status(source_id: str, index: int, entry: SourceEntry) -> SourceStatus:
-    """配信する配信元の ID が他の行と重なる行の状態。"""
-    return SourceStatus(
-        id=source_id,
-        index=index,
-        status="not_served",
-        config=tuple(entry.config),
-        errors=[
-            Violation(
-                path=f"sources[{index}].id",
-                rule=f"{source_id} は既に使用されています",
-                fix="sources[].id を別の値にしてください",
-            )
-        ],
-    )
-
-
-def _finish(future: asyncio.Future[None]) -> None:
-    """済んでいない Future を済ませる。"""
-    if not future.done():
-        future.set_result(None)
+        return self._row_waiters.loading_statuses(self._snapshot[1])

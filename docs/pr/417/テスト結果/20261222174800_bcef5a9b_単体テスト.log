@@ -1,0 +1,116 @@
+単体テスト（Red）: 実装の前のテストコード bcef5a9b
+
+===== 1. 全件実行（ランナー）: TL-1 の run_runner
+収集の時点で、実装の無い名前（JudgeTask・JudgeFailedError・judge_pool）の ImportError で止まる。
+features/post_write の下のテストは、共通の準備（conftest.py）が JudgeTask を使用するため、全て同じ理由で動かない。
+
+https://github.com/shuhei1101/project-index/actions/runs/51014494838
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2243 items / 3 errors
+
+==================================== ERRORS ====================================
+________ ERROR collecting tests/unit/project_index/features/post_write _________
+tests/unit/project_index/features/post_write/conftest.py:7: in <module>
+    from project_index.features.post_write.types import JudgeTask
+E   ImportError: cannot import name 'JudgeTask' from 'project_index.features.post_write.types' (/home/runner/work/project-index/project-index/src/project_index/features/post_write/types.py)
+__ ERROR collecting tests/unit/project_index/server/routes/test_post_write.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/server/routes/test_post_write.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/routes/test_post_write.py:13: in <module>
+    from project_index.features.post_write.types import JudgeFailedError, Notice
+E   ImportError: cannot import name 'JudgeFailedError' from 'project_index.features.post_write.types' (/home/runner/work/project-index/project-index/src/project_index/features/post_write/types.py)
+_________ ERROR collecting tests/unit/project_index/server/test_app.py _________
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/server/test_app.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/test_app.py:12: in <module>
+    from project_index.features.post_write.judge_pool import JudgePool
+E   ModuleNotFoundError: No module named 'project_index.features.post_write.judge_pool'
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/post_write - ImportError: cannot import name 'JudgeTask' from 'project_index.features.post_write.types' (/home/runner/work/project-index/project-index/src/project_index/features/post_write/types.py)
+ERROR tests/unit/project_index/server/routes/test_post_write.py
+ERROR tests/unit/project_index/server/test_app.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 3 errors during collection !!!!!!!!!!!!!!!!!!!!
+============================== 3 errors in 4.96s ===============================
+
+
+===== 2. 収集を通る変更したファイルの個別実行（手元）
+$ uv run pytest tests/unit/project_index/server/test_lifespan.py tests/unit/project_index/shared/test_runtime.py -v
+pass したテストは、今回変更していない既存のテスト（shared/runtime.py の要求の記録と文書の MCP の実行スロット。origin/develop の時点で振る舞いを持つ）のみである。
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/fix-post-write-check-written-path-only/.venv/bin/python
+rootdir: /tmp/red417b
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 13 items
+
+tests/unit/project_index/server/test_lifespan.py::test_build_lifespan FAILED [  7%]
+tests/unit/project_index/shared/test_runtime.py::test_execution_slots_request PASSED [ 15%]
+tests/unit/project_index/shared/test_runtime.py::test_execution_slots_request_when_cancelled PASSED [ 23%]
+tests/unit/project_index/shared/test_runtime.py::test_execution_slots_request_when_outcome_set FAILED [ 30%]
+tests/unit/project_index/shared/test_runtime.py::test_execution_slots_run_docs PASSED [ 38%]
+tests/unit/project_index/shared/test_runtime.py::test_execution_slots_run_docs_when_raised PASSED [ 46%]
+tests/unit/project_index/shared/test_runtime.py::test_execution_slots_run_docs_when_full PASSED [ 53%]
+tests/unit/project_index/shared/test_runtime.py::test_execution_slots_run_docs_when_cancelled_while_waiting PASSED [ 61%]
+tests/unit/project_index/shared/test_runtime.py::test_execution_slots_run_admin_when_docs_full PASSED [ 69%]
+tests/unit/project_index/shared/test_runtime.py::test_execution_slots_running PASSED [ 76%]
+tests/unit/project_index/shared/test_runtime.py::test_current_record_when_outside PASSED [ 84%]
+tests/unit/project_index/shared/test_runtime.py::test_read_rss_mb PASSED [ 92%]
+tests/unit/project_index/shared/test_runtime.py::test_record_periodically PASSED [100%]
+
+=================================== FAILURES ===================================
+_____________________________ test_build_lifespan ______________________________
+
+    def test_build_lifespan() -> None:
+        """MCP のセッションの管理と判定の子プロセスを動かす（正常系）。"""
+        # 準備
+        events: list[str] = []
+    
+        def purge_expired() -> int:
+            events.append("purge")
+            return 0
+    
+        async def close() -> None:
+            events.append("judges.close")
+    
+        seen = SimpleNamespace(purge_expired=purge_expired)
+        judges = SimpleNamespace(start=lambda: events.append("judges.start"), close=close)
+        mcps = [_fake_mcp("docs", events), _fake_mcp("admin", events)]
+>       lifespan = build_lifespan(
+            mcps,  # pyright: ignore[reportArgumentType]
+            seen=seen,  # pyright: ignore[reportArgumentType]
+            slots=ExecutionSlots(),
+            judges=judges,  # pyright: ignore[reportArgumentType]
+        )
+E       TypeError: build_lifespan() got an unexpected keyword argument 'judges'
+
+tests/unit/project_index/server/test_lifespan.py:44: TypeError
+________________ test_execution_slots_request_when_outcome_set _________________
+
+caplog = <_pytest.logging.LogCaptureFixture object at 0x77a07906efd0>
+
+    def test_execution_slots_request_when_outcome_set(caplog: pytest.LogCaptureFixture) -> None:
+        """記録に入れた結果をログに残す（正常系）。"""
+        # 準備
+        caplog.set_level(logging.INFO)
+        slots = ExecutionSlots()
+        # 実行
+        with slots.request("post_write", executor="post_write") as record:
+>           record.outcome = "error"
+            ^^^^^^^^^^^^^^
+E           AttributeError: 'RequestRecord' object has no attribute 'outcome' and no __dict__ for setting new attributes
+
+tests/unit/project_index/shared/test_runtime.py:120: AttributeError
+------------------------------ Captured log call -------------------------------
+INFO     project_index.shared.runtime:runtime.py:184 要求を処理した（tool=post_write source=None executor=post_write slot_wait=0.000 lock_wait=0.000 elapsed=0.000 scanned=0 outcome=error）
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/server/test_lifespan.py::test_build_lifespan
+FAILED tests/unit/project_index/shared/test_runtime.py::test_execution_slots_request_when_outcome_set
+========================= 2 failed, 11 passed in 0.74s =========================

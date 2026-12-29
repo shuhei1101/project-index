@@ -68,6 +68,8 @@ flows:
       - name: 端末の設定
         description: sample の 1 行で起動した後、最上位に知らないキー `mindstella` を追加し、sample の `project-index.yaml` の `description` を書き換える
     flow: |-
+      <!-- map: {"title": "正常系（端末の設定の最上位に知らないキーがある）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -80,9 +82,11 @@ flows:
         T->>T: 配信元の一覧を差し替える
         T-->>C: added・removed・not_served
       ```
+
+      <!-- /map -->
     expected:
       - '`isError` を返却せず、`not_served` が空'
-      - '再読み込みした後の `describe(source: sample)` が書き換えた `description` を返却する'
+      - '再読み込みした後の引数なしの `describe()` の `sources[]` で、sample が書き換えた `description` を持つ'
       - 引数なしの `describe()` の `warnings` に、知らないキーのパス `mindstella` を持つ 1 件がある
       - 警告のログに、端末の設定のファイルと知らないキーのパス `mindstella` がある
     test: test_normal_when_terminal_config_has_unknown_top_level_key
@@ -121,6 +125,8 @@ flows:
       - name: 配信元
         description: Git 管理外の sample の 1 行（管理用の YAML に無いファイル 1 件）
     flow: |-
+      <!-- map: {"title": "正常系（前の再読み込みの検査が済む前に再読み込みする）"} -->
+
       ```mermaid
       sequenceDiagram
         participant C as クライアント
@@ -135,6 +141,8 @@ flows:
         C->>T: 1 回目の検査に合図を出す
         T->>T: 1 回目の検査の結果を捨てる
       ```
+
+      <!-- /map -->
     expected:
       - 2 回目の `reload` が、1 回目の検査が合図で止まっている間に応答する
       - 検査が済んだ後の `status` の sample の `sync.unindexed_files` が 1 で、1 回目の検査の結果（5）で上書きされない
@@ -144,12 +152,70 @@ flows:
         item: scenarios[正常シナリオ（再読み込みの検査が済む前に再読み込みする）]
         type: references
         when: このインターフェースの入出力やフローを変えるときに、シナリオ『設定・スクリプトを変える』の対応する流れと期待値を確認する。
+  - name: 正常系（配信中の配信元の再読み込みが一時的に失敗する）
+    summary: 時間切れになった配信元は前の設定で配信を続け、自動の再試行で更新後の設定に差し替える
+    setup:
+      - name: Mock
+        description: git の呼び出し（`run_git`）を、起動の後から合図を出すまで、sample フォルダでの、リポジトリの直下を求める呼び出しのみ時間切れの例外を送出するものに差し替える。再試行の間隔は短い値に差し替える
+        notes: 合図は `threading.Event`
+      - name: 配信元
+        description: git リポジトリの sample と notes を配信した後、sample の `default_ref` に `description` を書き換える commit をする
+    flow: |-
+      <!-- map: {"title": "正常系（配信中の配信元の再読み込みが一時的に失敗する）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as reload
+
+        C->>T: 引数なし
+        T->>T: sample の読み込みが時間切れになり、前の設定での配信を続ける
+        T-->>C: not_served は空・sources の sample に retry_reason
+        C->>T: 合図を出す
+        T->>T: 裏で sample を再度読み込み、差し替える
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError` を返却せず、`removed` と `not_served` が空で、`sources[]` の sample が `serving` と `retry_reason` を持つ'
+      - '合図の前の `search_docs(source: sample)` が文書を返却する'
+      - '合図の後、`reload` を再度呼ばずに、引数なしの `describe()` の `sources[]` で sample が書き換えた `description` を持ち、`status` の sample に `retry_reason` のキーが無い'
+    test: test_normal_when_reload_fails_transiently
+  - name: 異常系（配信元の読み込み中・SourceLoadingError）
+    summary: 配信元の読み込みが管理の MCP の上限までに終了しなければ、再読み込みせずに読み込み中である旨を返却する
+    setup:
+      - name: Mock
+        description: sample の行の読み込みを、テストが合図を出すまで止まるものに差し替える
+      - name: 端末の設定
+        description: '`timeouts.admin_mcp_source_load_sec` を 3、`timeouts.source_load_sec` を 1 にする'
+    flow: |-
+      <!-- map: {"title": "異常系（配信元の読み込み中・SourceLoadingError）"} -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as クライアント
+        participant T as reload
+        participant L as 配信元の行の読み込み
+
+        L->>L: sample を読み込み始める
+        C->>T: 引数なし
+        T->>T: timeouts.admin_mcp_source_load_sec までに読み込みが終了しない
+        T-->>C: isError（読み込み中の配信元・上限値・設定のキー）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`isError: true` で、`SourceLoadingError`、読み込み中の配信元の ID `sample`、上限値（3 秒）、設定のキー `timeouts.admin_mcp_source_load_sec` を返却する'
+      - 応答までの時間が 3 秒以上になる（`timeouts.source_load_sec` の 1 秒を適用しない）
+      - 合図の後、読み込みが終了してからの同じ呼び出しが `isError` を返却しない
+    test: test_error_when_source_loading
 lead: 端末の設定と配信元の設定を再読み込みする管理の MCP の `reload` の入出力を定め、`reload` を修正するときに参照する。
 tags:
   - name: topic:設定
     main: true
   - name: action:再読み込み
   - name: tool:mcp
+  - name: action:再試行
 identifier: reload
 permissions: なし（`127.0.0.1` でだけ待ち受ける）
 idempotent: true
@@ -195,6 +261,9 @@ exceptions:
   - name: TerminalConfigInvalidError
     condition: 端末の設定が無い・スキーマに違反する（最上位の知らないキーは違反にしない）
     notes: '`isError: true` で違反を全て返す。配信元の一覧は再読み込みする前のまま'
+  - name: SourceLoadingError
+    condition: 配信元の読み込みが、端末の設定の `timeouts.admin_mcp_source_load_sec` までに終了しなかった
+    notes: '`isError: true`。再読み込みしない。添える内容は [起動](id:IF-15) の `SourceLoadingError` と同じ'
 constraints:
   - item: セッション
     constraint: 再読み込みの前後で `/mcp`・`/_admin/mcp` の接続を切らない
@@ -204,6 +273,9 @@ constraints:
     constraint: 起動の制約「端末の設定の知らないキー」と同じ。再読み込みした端末の設定の知らないキーで、引数なしの `describe` の警告を置き換える
     notes: '`reload` の応答には記載しない'
   - item: タイムアウト
-    constraint: 制限なし（スクリプトの確かめは配信元ごとに `script_timeout_sec` で打ち切る）。応答は配信元の一覧を差し替えた時点で返し、検査とリビジョンの書き出しは待たない
+    constraint: 配信元の読み込みの待ちは [起動](id:IF-15) の制約「配信元の読み込みを待つ上限」に従い、再読み込みは制限なし（スクリプトの確かめは配信元ごとに `timeouts.script_sec` で打ち切る）。応答は配信元の一覧を差し替えた時点で返し、検査とリビジョンの書き出しは待たない
+  - item: 一時的な失敗
+    constraint: '[起動](id:IF-15) の制約「一時的な失敗の範囲」「配信元の読み込みの再試行」と同じ。再読み込みの前に同じ値の行で配信中だった配信元が一時的に失敗した場合は、前の設定での配信を続け、`not_served` に含めず、`sources[].retry_reason` で返却する。配信していなかった配信元と、値が変わった行の配信元は `not_served` に含める'
+    notes: 応答は再試行を待たない。前の設定での配信を続ける配信元も、文書・検査・変換のキャッシュは破棄する
 test_file: tests/integration/server/test_reload.py
 visibility: internal

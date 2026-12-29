@@ -1,0 +1,151 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 画面のサーバーからの書き込みを含む全体の流れが、変更で壊れないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: changed
+    detail: 1,000 件の文書の作成・置き換えを 1 回の要求で送信し、1 つのコミットにまとめて登録できる。1 件でも検査に合格しなければ、どの文書も書き込まない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: run_only
+    detail: エージェントの書き込みも同じ検査とファイルの置き換えを使用するため、変更で壊れないことを確認する。1 回の件数の上限は変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 手元のセッションの直コミットも同じ取り消しの処理を使用するため、変更で壊れないことを確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-38.yaml
+    new: false
+    change: 書き込みの API の件数の上限 1,000 件・期限に収まる保証の範囲・プッシュが断られた後のやり直しが期限を過ぎた場合の扱い・ほかの書き込みが待つ場合の扱いを制約に追加し、1,000 件の正常系と、検査の不合格・件数の超過の異常系を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:55:41.844790+00:00'
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: NFR-7 の対象を write_docs・delete_docs に限り、書き込みの API の件数の上限を追加する。NFR-22 の外側の待ちを dev-docs 72 秒・aituber 60 秒に修正し、応答の上限と NFR-23 の書き込みの期限を再導出する。NFR-15 に 1,000 件の計測値を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:55:41.844790+00:00'
+  - page: docs/module/MOD-183.py.yaml
+    new: false
+    change: 書き込みの期限と応答の上限の値を変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/module/MOD-261.py.yaml
+    new: false
+    change: 件数の確認の上限を、書き込みの API の上限に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/module/MOD-259.py.yaml
+    new: false
+    change: 件数の合計の確認に、書き込みの API の上限を使用する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/module/MOD-243.py.yaml
+    new: false
+    change: 操作の件数の確認を、呼び出し元ごとの上限で判定できるようにする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/module/MOD-244.py.yaml
+    new: false
+    change: 本文のファイル、管理用の YAML の順を保ち、ファイルを並列に置き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/module/MOD-99.py.yaml
+    new: false
+    change: 複数のファイルを並列に置き換える処理を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/module/MOD-245.py.yaml
+    new: false
+    change: フロー形式の括弧が無い文字列の構文解析を省く条件を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/module/MOD-178.py.yaml
+    new: false
+    change: 取り消しの git の呼び出しをパスのまとまりごとにまとめ、取得を書き込みの期限で止めた場合に WriteDeadlineExceededError を送信し、コミットと取り消しのパスをファイル名として扱う
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/guide/HTTPのAPI.md
+    new: false
+    change: 書き込みの API の件数の上限と、応答を待つ時間の目安を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:27:51.203599+00:00'
+  - page: docs/interface/IF-6.yaml
+    new: false
+    change: 直コミットのやり直しの間に書き込みの期限を過ぎた場合のエラーを修正し、取得を期限で止めた場合を WriteDeadlineExceededError にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:02:45.252706+00:00'
+  - page: docs/guide/文書のMCP.md
+    new: false
+    change: 直コミットの再試行の説明と、エラーの表にある WriteDeadlineExceededError・PushRejectedError の条件を、IF-6 の変更に合わせて修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:27:51.203599+00:00'
+  - page: docs/module/MOD-129.py.yaml
+    new: false
+    change: 書き込みの期限の超過の例外を、次の手順の文面を指定して作成するメソッドを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/module/MOD-84.py.yaml
+    new: false
+    change: ファイルの書き込みで使用する処理を、複数のファイルの置き換えに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/module/MOD-114.yaml
+    new: false
+    change: 構成図のファイルの置き換えを、複数のファイルの置き換えに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:11:17.488276+00:00'
+  - page: docs/module/MOD-254.py.yaml
+    change: 操作ごとに書き込みの期限を確認し、期限を過ぎたら残りの操作を適用せずに止める
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:05:50.265208+00:00'
+  - page: docs/module/MOD-251.py.yaml
+    change: 改名の参照元の書き換えの途中で、書き込みの期限を確認する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:13:14.985534+00:00'
+  - page: docs/module/MOD-253.py.yaml
+    change: replace_text の対象の文書ごとに、書き込みの期限を確認する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:13:14.985534+00:00'
+  - page: docs/module/MOD-255.py.yaml
+    change: 削除の対象・参照元・本文のファイルごとに、書き込みの期限を確認する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:13:14.985534+00:00'
+scope_out:
+  - item: write_docs・delete_docs の件数の上限の拡張
+    reason: 要望は書き込みの API のみ。文書の MCP の応答の上限 48 秒は Claude Code の制限から決まり、延長できない
+    plan: none
+  - item: aituber のアセット一括登録・修正
+    reason: aituber のリポジトリの変更で、shuhei1101/aituber#675 が対応する
+    plan: none
+  - item: 常駐サーバーのメモリの上限
+    reason: この PR は 1,000 件の処理中の使用量の計測と記録のみを対象にし、上限は別の Issue で対応する
+    plan: '#399'
+  - item: 直コミットの後の最初の要求が、ワークツリーの全ての文書を読み込み直す待ち
+    reason: コミットしたブランチが進むたびに配信元を組み立て直し、キャッシュを捨てる今の動作による（実測 5〜9.8 秒）。書き込みの API に限らず、検索と件数の少ない書き込みにも影響するため、ワークツリーの読み込みの待ちを扱う別の Issue で対応する
+    plan: '#413'

@@ -4,52 +4,29 @@ from __future__ import annotations
 
 import asyncio
 import functools
-import inspect
 import logging
-import time
-from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING, Annotated, Any, Literal
+from collections.abc import Callable
+from typing import TYPE_CHECKING, TypedDict
 
 from mcp.server.mcpserver import MCPServer
-from mcp.types import CallToolResult, DiscoverResult, RequestParams
-from pydantic import BaseModel, Field, ValidationError
+from mcp.types import DiscoverResult, RequestParams
+from pydantic import BaseModel
 
 from project_index.features.access.service import (
-    available_sources,
     resolve_read_targets,
     resolve_write_target,
 )
-from project_index.features.changes.render import render_changes_markdown
-from project_index.features.changes.service import list_changes
-from project_index.features.changes.types import ChangesRequest
-from project_index.features.describe.render import render_describe_markdown
-from project_index.features.describe.service import describe
-from project_index.features.describe.types import DescribeRequest
-from project_index.features.related.render import render_related_markdown
-from project_index.features.related.service import trace_related
-from project_index.features.related.types import RelatedRequest
-from project_index.features.search.render import render_search_markdown
-from project_index.features.search.service import search_docs
-from project_index.features.search.terms import list_match_words, render_match_words_markdown
-from project_index.features.search.types import MatchWordsRequest, SearchRequest
-from project_index.features.write.service import delete_docs, write_docs
+from project_index.features.search.types import SearchRequest
 from project_index.features.write.types import (
     DeleteRequest,
-    DeleteResult,
     WriteRequest,
-    WriteResult,
 )
-from project_index.server.mcp.result import (
-    DOCS_INSTRUCTIONS_PROMPT_ID,
-    TOOL_ANNOTATIONS,
-    to_tool_result,
-    tool_error,
-    tool_prompt_id,
-    tool_unexpected_error,
-)
-from project_index.shared.deadline import CallLimits, Deadline
+from project_index.server.mcp.docs_tools import DOCS_TOOLS
+from project_index.server.mcp.result import DOCS_INSTRUCTIONS_PROMPT_ID
+from project_index.shared.deadline import request_limits, source_load_deadline
 from project_index.shared.errors import ProjectIndexError, WorktreeLoadingError
 from project_index.shared.narrowing import is_list
+from project_index.shared.timeouts import limit_text
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -59,117 +36,30 @@ if TYPE_CHECKING:
     from mcp.server.models import InitializationOptions
 
     from project_index.features.access.types import Target
-    from project_index.main import Handlers
-    from project_index.shared.background import BackgroundGate
+    from project_index.server.deps import Handlers
 
 logger = logging.getLogger(__name__)
 
 DOCS_MCP_NAME = "project-index"
 # 文書の MCP の instructions 全体の字数の上限
 INSTRUCTIONS_MAX_CHARS = 4096
-# 要求を受けてから応答を返すまでの上限（秒）。Claude Code の HTTP の要求の待ち時間 60 秒の 8 割
-TOOL_RESPONSE_LIMIT_SEC = 48
-
 __all__ = [
     "DOCS_MCP_NAME",
     "INSTRUCTIONS_MAX_CHARS",
-    "TOOL_RESPONSE_LIMIT_SEC",
     "DocsMCPServer",
     "build_docs_mcp",
-    "delete_docs",
-    "describe",
-    "list_changes",
-    "list_match_words",
-    "search_docs",
-    "trace_related",
-    "write_docs",
 ]
 
 
-def _signature(model: type[BaseModel]) -> inspect.Signature:
-    """要求のモデルのフィールドを、ツールの入力のスキーマにするキーワード引数にする。"""
-    parameters: list[inspect.Parameter] = []
-    for name, info in model.model_fields.items():
-        annotation: Any = info.annotation
-        extras: dict[str, Any] = {}
-        if info.alias:
-            # `from` は Python の予約語なので、属性は `from_`・入力のスキーマでは `from` にする
-            extras["validation_alias"] = info.alias
-        if info.description:
-            # 要求のモデルのフィールドの説明を、入力のスキーマの項目の説明に出す
-            extras["description"] = info.description
-        if extras:
-            annotation = Annotated[annotation, Field(**extras)]
-        default = (
-            inspect.Parameter.empty
-            if info.is_required()
-            else info.get_default(call_default_factory=True)
-        )
-        parameters.append(
-            inspect.Parameter(
-                name, inspect.Parameter.KEYWORD_ONLY, default=default, annotation=annotation
-            )
-        )
-    return inspect.Signature(parameters, return_annotation=CallToolResult)
+class _WaitTarget(TypedDict, total=False):
+    """配信元の行の読み込みの待ちの引数。"""
+
+    ids: list[str]
+    cwd: str
+    every: bool
 
 
-def _register(
-    mcp: MCPServer,
-    name: str,
-    description: str,
-    model: type[BaseModel],
-    call: Callable[[Any, CallLimits], Any],
-    render: Callable[[Any, Any], str] | None,
-    *,
-    wait_sources: Callable[[BaseModel], Awaitable[None]],
-    write_deadline_sec: float,
-    gate: BackgroundGate,
-    prepare: Callable[[BaseModel], Awaitable[None]] | None = None,
-) -> None:
-    """要求のモデルを引数に持つツールを 1 つ登録する（呼ぶ前に要求が指す配信元の読み込みを待つ）。"""
-
-    async def tool(**arguments: object) -> CallToolResult:
-        # 期限は要求を受けた時刻から数える
-        started = time.monotonic()
-        limits = CallLimits(
-            write_deadline=Deadline(limit_sec=write_deadline_sec, started=started),
-            respond_by=Deadline(limit_sec=TOOL_RESPONSE_LIMIT_SEC, started=started),
-        )
-        try:
-            request = model(**arguments)
-            # 読み込みを待つ間も要求の応答中として数え、要求が待っていない行の読み込みを休ませる
-            with gate.foreground():
-                await wait_sources(request)
-            # ワークツリーの初めての読み込みを上限まで待つ（search_docs・write_docs・delete_docs）
-            if prepare is not None:
-                await prepare(request)
-            # サービスの処理の間は要求の応答中として数え、裏の検査と書き出しを休ませる
-            with gate.foreground():
-                result = await asyncio.to_thread(call, request, limits)
-            fmt: Literal["markdown", "json"] = getattr(request, "format", "json")
-            # 描画を持つツール: 要求を添えて Markdown にする
-            renderer: Callable[[Any], str] | None = None
-            if render is not None:
-                bound = render
-
-                def render_with_request(value: object) -> str:
-                    return bound(value, request)
-
-                renderer = render_with_request
-
-            return to_tool_result(result, fmt, renderer)
-        except (ProjectIndexError, ValidationError) as error:
-            return tool_error(error)
-        except Exception as error:
-            logger.exception("ツールの処理に失敗した（%s）", name)
-            return tool_unexpected_error(error)
-
-    tool.__signature__ = _signature(model)  # type: ignore[attr-defined]
-    tool.__doc__ = description
-    mcp.tool(name=name, description=description, annotations=TOOL_ANNOTATIONS[name])(tool)
-
-
-def _wait_target(request: BaseModel) -> dict[str, Any]:
+def _wait_target(request: BaseModel) -> _WaitTarget:
     """要求のモデルから、待つ配信元の行を決める指す行の待ちの引数を作る。"""
     source: object = getattr(request, "source", None)
     if source == "*" or (is_list(source) and "*" in source):
@@ -177,12 +67,12 @@ def _wait_target(request: BaseModel) -> dict[str, Any]:
     if isinstance(source, str):
         return {"ids": [source]}
     if is_list(source):
-        return {"ids": list(source)}
+        return {"ids": [str(item) for item in source]}
     # 作業範囲の外の一覧は、全ての配信元の説明を並べる
     if getattr(request, "outside_scope", False):
         return {"every": True}
-    cwd = getattr(request, "worktree", None) or getattr(request, "cwd", None)
-    return {"cwd": cwd} if cwd else {}
+    cwd: object = getattr(request, "worktree", None) or getattr(request, "cwd", None)
+    return {"cwd": str(cwd)} if cwd else {}
 
 
 def _worktree_target(
@@ -228,6 +118,20 @@ def _load_worktree(
     return handlers.store.load(target)
 
 
+async def _load_worktree_recorded(
+    request: SearchRequest | WriteRequest | DeleteRequest, handlers: Handlers, source_id: str
+) -> object:
+    """ワークツリーの読み込みを、呼び出し元と別の要求の記録の範囲で動かす（時間切れの後も 1 行残す）。"""
+    # 呼び出し元が待つのをやめた後も要求の応答中として数え、要求が待っていない行の読み込みを休ませる
+    # 結果をほかの要求も使用するため、呼び出した要求の応答の上限で止めない
+    with (
+        request_limits(None),
+        handlers.slots.request("worktree_load", sources=[source_id]),
+        handlers.gate.foreground(),
+    ):
+        return await handlers.slots.run_docs(_load_worktree, request, handlers)
+
+
 async def _ensure_worktree(
     request: SearchRequest | WriteRequest | DeleteRequest,
     handlers: Handlers,
@@ -238,7 +142,9 @@ async def _ensure_worktree(
         return
     try:
         # 待つワークツリーを決めるだけなので、ワークツリーの設定は再読み込みしない
-        target = await asyncio.to_thread(_worktree_target, request, handlers, reload_worktree=False)
+        target = await handlers.slots.run_docs(
+            functools.partial(_worktree_target, request, handlers, reload_worktree=False)
+        )
     except ProjectIndexError:
         # 解けない要求は、サービスが同じ解決で同じエラーを返す
         return
@@ -249,7 +155,7 @@ async def _ensure_worktree(
     # 同じワークツリーの読み込みは 1 つだけ動かし、後の要求は同じ読み込みを待つ
     if task is None or task.done():
         # 設定の再読み込みと文書の読み込みを、待ちの上限の内で待つ 1 つのタスクにする
-        task = asyncio.ensure_future(asyncio.to_thread(_load_worktree, request, handlers))
+        task = asyncio.ensure_future(_load_worktree_recorded(request, handlers, target.source.id))
         loads[root] = task
 
         def forget(done: asyncio.Future[object], root: Path = root) -> None:
@@ -257,37 +163,27 @@ async def _ensure_worktree(
                 del loads[root]
 
         task.add_done_callback(forget)
-    wait_sec = handlers.terminal.worktree_load_wait_sec
+    # 配信元の行の読み込みと同じ期限で待ち、2 つの待ちの合計を上限に収める
+    deadline = source_load_deadline()
     try:
-        async with asyncio.timeout(wait_sec):
+        async with asyncio.timeout(deadline.remaining()):
             await asyncio.shield(task)
     except TimeoutError:
         # 読み込みは止めずに続け、次の要求で同じ読み込みの終わりを待つ
+        limit = limit_text(deadline.limit_sec, deadline.key)
         logger.info(
-            "ワークツリーを読み込み中のため待たずに返した（%s・%s・%s 秒）",
+            "ワークツリーを読み込み中のため待たずに返した（%s・%s・%s）",
             target.source.id,
             root,
-            wait_sec,
+            limit,
         )
         raise WorktreeLoadingError(
-            message=f"{root} を読み込み中です",
+            message=f"{root} を読み込み中です（上限 {limit}）",
             worktree=str(root),
+            limit_sec=deadline.limit_sec,
+            limit_key=deadline.key,
             next_steps=["時間を空けて同じ呼び出しを再実行してください"],
         ) from None
-
-
-def _recheck_after[R: (WriteResult, DeleteResult)](
-    result: R, cwd: str | None, handlers: Handlers
-) -> R:
-    """書き込み・削除を当てたとき、作業場所から書ける配信元を裏で検査し直して結果を返す。"""
-    if result.applied:
-        sources = [
-            handlers.registry.get(item.source_id)
-            for item in available_sources(cwd, registry=handlers.registry)
-            if item.access == "write"
-        ]
-        handlers.checks.refresh_later(handlers.store, sources)
-    return result
 
 
 class DocsMCPServer(MCPServer):
@@ -295,6 +191,8 @@ class DocsMCPServer(MCPServer):
 
     def __init__(self, name: str, *, instructions: Callable[[], str]) -> None:
         super().__init__(name, instructions=instructions())
+        # ワークツリーのパスごとの読み込み中のタスク（イベントループの中だけで触る）
+        self._loads: dict[Path, asyncio.Future[object]] = {}
         server = self._lowlevel_server
         create = server.create_initialization_options
         discover = server._handle_discover  # pyright: ignore[reportPrivateUsage]
@@ -302,20 +200,29 @@ class DocsMCPServer(MCPServer):
         # mcp は接続ごとに instructions を作るフックを持たず、どちらの経路も属性を読む
         def create_with_instructions(
             notification_options: NotificationOptions | None = None,
-            experimental_capabilities: dict[str, dict[str, Any]] | None = None,
-            extensions: dict[str, dict[str, Any]] | None = None,
+            experimental_capabilities: dict[str, dict[str, object]] | None = None,
+            extensions: dict[str, dict[str, object]] | None = None,
         ) -> InitializationOptions:
             server.instructions = instructions()
             return create(notification_options, experimental_capabilities, extensions)
 
         async def discover_with_instructions(
-            ctx: ServerRequestContext[Any], params: RequestParams
+            ctx: ServerRequestContext[object], params: RequestParams
         ) -> DiscoverResult:
             server.instructions = instructions()
             return await discover(ctx, params)
 
         setattr(server, "create_initialization_options", create_with_instructions)  # noqa: B010
         server.add_request_handler("server/discover", RequestParams, discover_with_instructions)
+
+    async def wait_sources(self, request: BaseModel, handlers: Handlers) -> None:
+        """要求が指す配信元の行の読み込みだけを待つ（指す配信元の決定）。"""
+        await handlers.registry.wait_for(**_wait_target(request))
+
+    async def prepare_worktree(self, request: BaseModel, handlers: Handlers) -> None:
+        """要求が指すワークツリーの初めての読み込みを上限まで待つ（ワークツリーの読み込みの待ち）。"""
+        if isinstance(request, SearchRequest | WriteRequest | DeleteRequest):
+            await _ensure_worktree(request, handlers, self._loads)
 
 
 def _docs_instructions(handlers: Handlers) -> str:
@@ -339,124 +246,8 @@ def _docs_instructions(handlers: Handlers) -> str:
 
 
 def build_docs_mcp(handlers: Handlers) -> MCPServer:
-    """7 つのツールを持つ文書の MCP を作る。"""
+    """文書の MCP のツールの表のツールを持つ文書の MCP を作る。"""
     mcp = DocsMCPServer(DOCS_MCP_NAME, instructions=functools.partial(_docs_instructions, handlers))
-    timeout = handlers.terminal.script_timeout_sec
-    register = functools.partial(
-        _register,
-        wait_sources=lambda request: handlers.registry.wait_for(**_wait_target(request)),
-        write_deadline_sec=handlers.terminal.write_deadline_sec,
-        gate=handlers.gate,
-    )
-    # ワークツリーのパスごとの読み込み中のタスク（イベントループの中だけで触る）
-    loads: dict[Path, asyncio.Future[object]] = {}
-
-    async def ensure_worktree(request: BaseModel) -> None:
-        if isinstance(request, SearchRequest | WriteRequest | DeleteRequest):
-            await _ensure_worktree(request, handlers, loads)
-
-    register(
-        mcp,
-        "search_docs",
-        handlers.prompts.render(tool_prompt_id("docs", "search_docs")),
-        SearchRequest,
-        lambda request, limits: search_docs(
-            request,
-            registry=handlers.registry,
-            store=handlers.store,
-            checker=handlers.checker,
-            seen=handlers.seen,
-        ),
-        lambda result, request: render_search_markdown(result, source_label=result.source_label),
-        prepare=ensure_worktree,
-    )
-    register(
-        mcp,
-        "describe",
-        handlers.prompts.render(tool_prompt_id("docs", "describe")),
-        DescribeRequest,
-        lambda request, limits: describe(
-            request,
-            registry=handlers.registry,
-            store=handlers.store,
-            terminal=handlers.terminal,
-            checks=handlers.checks,
-        ),
-        lambda result, request: render_describe_markdown(result),
-    )
-    register(
-        mcp,
-        "list_changes",
-        handlers.prompts.render(tool_prompt_id("docs", "list_changes")),
-        ChangesRequest,
-        lambda request, limits: list_changes(
-            request, registry=handlers.registry, store=handlers.store, seen=handlers.seen
-        ),
-        lambda result, request: render_changes_markdown(
-            result, source_label=str(request.source or "作業中の配信元")
-        ),
-    )
-    register(
-        mcp,
-        "trace_related",
-        handlers.prompts.render(tool_prompt_id("docs", "trace_related")),
-        RelatedRequest,
-        lambda request, limits: trace_related(
-            request, registry=handlers.registry, store=handlers.store, seen=handlers.seen
-        ),
-        lambda result, request: render_related_markdown(result),
-    )
-    register(
-        mcp,
-        "write_docs",
-        handlers.prompts.render(tool_prompt_id("docs", "write_docs")),
-        WriteRequest,
-        lambda request, limits: _recheck_after(
-            write_docs(
-                request,
-                registry=handlers.registry,
-                store=handlers.store,
-                checker=handlers.checker,
-                seen=handlers.seen,
-                locks=handlers.locks,
-                timeout_sec=timeout,
-                limits=limits,
-            ),
-            request.cwd,
-            handlers,
-        ),
-        None,
-        prepare=ensure_worktree,
-    )
-    register(
-        mcp,
-        "delete_docs",
-        handlers.prompts.render(tool_prompt_id("docs", "delete_docs")),
-        DeleteRequest,
-        lambda request, limits: _recheck_after(
-            delete_docs(
-                request,
-                registry=handlers.registry,
-                store=handlers.store,
-                checker=handlers.checker,
-                locks=handlers.locks,
-                timeout_sec=timeout,
-                limits=limits,
-            ),
-            request.cwd,
-            handlers,
-        ),
-        None,
-        prepare=ensure_worktree,
-    )
-    register(
-        mcp,
-        "list_match_words",
-        handlers.prompts.render(tool_prompt_id("docs", "list_match_words")),
-        MatchWordsRequest,
-        lambda request, limits: list_match_words(
-            request, registry=handlers.registry, store=handlers.store
-        ),
-        lambda result, request: render_match_words_markdown(result),
-    )
+    for row in DOCS_TOOLS:
+        row.register(mcp, handlers)
     return mcp

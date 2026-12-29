@@ -1,0 +1,50 @@
+# 実測: SQLite の表の行の読み込みの時間
+
+- データ: 稼働中の plan.db（読み取り専用）のフィードバックの記録を、ID を変えて 2,000 件・20,000 件に増やした 9 列の表
+- 測定: 1 回ごとに `SqliteRowCache` を作り、「保持した文書なし」は最初の `rows`、「1 行のみ変わった後」は中央の 1 行の title を書き換えた後の `rows`
+- 括弧の値: 全ての文書の ID・並びの番号・version・本文のハッシュ（変更前と変更後で同じ回の値が一致すれば、結果が同じ）
+- 同じ端末で、変更前・変更後の順に続けて実行した
+
+ 20:03:24 up 3 days, 23:22,  2 users,  load average: 2.49, 3.61, 5.26
+== 変更前（d14adbdf。sqlite_rows.py は develop と同じ）2,000 件
+1 回目: 件数 2000・本文 1666146 字・保持した文書なし 1.823 秒（aade673f7805）・1 行のみ変わった後 1.794 秒（09226b0090f8）
+2 回目: 件数 2000・本文 1666035 字・保持した文書なし 1.944 秒（09226b0090f8）・1 行のみ変わった後 1.907 秒（60405fa66b16）
+3 回目: 件数 2000・本文 1666035 字・保持した文書なし 1.788 秒（60405fa66b16）・1 行のみ変わった後 1.871 秒（b4f54359c23f）
+== 変更後（06667af6）2,000 件
+1 回目: 件数 2000・本文 1666146 字・保持した文書なし 0.180 秒（aade673f7805）・1 行のみ変わった後 0.042 秒（09226b0090f8）
+2 回目: 件数 2000・本文 1666035 字・保持した文書なし 0.177 秒（09226b0090f8）・1 行のみ変わった後 0.061 秒（60405fa66b16）
+3 回目: 件数 2000・本文 1666035 字・保持した文書なし 0.234 秒（60405fa66b16）・1 行のみ変わった後 0.050 秒（b4f54359c23f）
+== 変更後 20,000 件
+1 回目: 件数 20000・本文 16681056 字・保持した文書なし 1.708 秒（9802ae2cb561）・1 行のみ変わった後 0.554 秒（683b7b73b970）
+2 回目: 件数 20000・本文 16680978 字・保持した文書なし 2.641 秒（683b7b73b970）・1 行のみ変わった後 0.721 秒（059623624ede）
+3 回目: 件数 20000・本文 16680978 字・保持した文書なし 2.035 秒（059623624ede）・1 行のみ変わった後 0.653 秒（73c4b52b4f99）
+ 20:03:46 up 3 days, 23:23,  2 users,  load average: 3.85, 3.84, 5.31
+
+## 20,000 件のみを別のプロセスで続けて 3 回（保持した文書なし）
+
+1.81 秒・1.81 秒・1.78 秒（CPU 時間 1.80 秒・1.80 秒・1.78 秒）
+
+## 測定に使用したスクリプト
+
+"""SQLite の表の行の読み込みの時間を測る。引数: DB のフォルダ・件数・変更の後の再読み込みを測るか。"""
+import os,pathlib,shutil,sqlite3,sys,time
+from project_index.features.documents.cache_ledger import CacheLedger
+from project_index.features.documents.sqlite_rows import SqliteRowCache
+from project_index.features.sources.types import DocumentTable,SqliteColumn,SqliteTable
+import hashlib
+src=pathlib.Path(sys.argv[1]);n=int(sys.argv[2])
+root=src.parent/f"run-{os.getpid()}";root.mkdir();shutil.copy(src/f"n{n}.db",root/"t.db")
+names=["id","title","content","created_at","updated_at","occurrences","responses","tags","status"]
+t=DocumentTable(id="t",paths=[],schema_path=None,sqlite=SqliteTable(file="t.db",table="t",limit=n,columns=[SqliteColumn(name=x,description=x,type="json" if x in names[5:8] else "text") for x in names]),metadata={"name":"title","description":"content"},alias_type=None)
+digest=lambda r:hashlib.sha256(repr([(d.id,d.record_index,d.version,d.body) for d in r.documents]).encode()).hexdigest()[:12]
+for i in range(3):
+    cache=SqliteRowCache(CacheLedger())
+    a=time.perf_counter();r=cache.rows(root,"s",t);b=time.perf_counter()
+    c=sqlite3.connect(root/"t.db");c.execute("update t set title=? where rowid=?",(f"changed {i}",n//2));c.commit();c.close()
+    e=time.perf_counter();r2=cache.rows(root,"s",t);f=time.perf_counter()
+    print(f"{i+1} 回目: 件数 {len(r.documents)}・本文 {sum(len(d.body) for d in r.documents)} 字・保持した文書なし {b-a:.3f} 秒（{digest(r)}）・1 行のみ変わった後 {f-e:.3f} 秒（{digest(r2)}）")
+shutil.rmtree(root)
+
+## 書き出しの結果の照合（dump_plain と dump_roundtrip。違いは全て 0 件）
+
+ランダムな値 12,000 件・折り返しの幅の前後 864 件・キーの長さの前後 54 件・plan.db の 6 表 11,948 件

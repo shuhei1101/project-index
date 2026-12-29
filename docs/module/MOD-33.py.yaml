@@ -1,5 +1,5 @@
 id: MOD-33
-title: 索引のサーバー / 履歴 / types.py
+title: types.py
 lead: リビジョン・変わったファイル・ファイルの日時・commit・ワークツリーの型を受け持ち、履歴の types.py を修正するときに参照する。
 tags:
   - name: topic:履歴
@@ -7,30 +7,34 @@ tags:
   - name: topic:リビジョン
   - name: tool:git
   - name: topic:型ヒント
+  - name: scope:履歴
 diagrams:
-  - name: 全体
+  - name: リビジョン
     diagram: |-
-      classDiagram
-        direction TD
-        リビジョンの解決 ..> 解いたリビジョン : 返す
-        区間の commit ..> 区間の commit と親 : 返す
-        class リビジョンの解決 {
-          <<function>>
-        }
-        class 区間の commit {
-          <<function>>
-        }
-        class 解いたリビジョン {
-          +渡した値: str
-          +commit: str
-          +日時: datetime
-        }
-        class 区間の commit と親 {
-          +commit: str
-          +親: str
-        }
-        click リビジョンの解決 href "id:MOD-31#functions[resolve_ref]"
-        click 区間の commit href "id:MOD-31#functions[list_commits]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["リビジョンの解決"]
+        n2["解いたリビジョン<br>渡した値: str<br>commit: str<br>日時: datetime"]
+        n1 -.->|"返す"| n2
+        click n1 "id:MOD-31#functions[resolve_ref]"
+      ```
+
+      <!-- /map -->
+  - name: commit
+    diagram: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["区間の commit"]
+        n2["区間の commit と親<br>commit: str<br>親: str"]
+        n1 -.->|"返す"| n2
+        click n1 "id:MOD-31#functions[list_commits]"
+      ```
+
+      <!-- /map -->
 data_models:
   - name: ResolvedRef
     title: 解いたリビジョン
@@ -152,7 +156,6 @@ data_models:
         type: datetime
         access: 公開
         description: 最初の親の commit の日時
-    status: planned
   - name: WorktreeInfo
     title: ワークツリーの情報
     container: project_index/features/history/types.py
@@ -170,4 +173,87 @@ data_models:
         type: str | None
         access: 公開
         description: checkout しているブランチ。detached HEAD は `None`
+  - name: NamedRef
+    title: 名前の付いたリビジョン
+    container: project_index/features/history/types.py
+    usecase: リビジョンの一覧
+    role: DTO
+    summary: ブランチかタグの名前と commit
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: name
+        title: 名前
+        type: str
+        access: 公開
+        description: ブランチかタグの名前
+      - name: commit
+        title: commit
+        type: str
+        access: 公開
+        description: 指す commit の SHA
+  - name: CommitSummary
+    title: commit の概要
+    container: project_index/features/history/types.py
+    usecase: リビジョンの一覧
+    role: DTO
+    summary: 最近の commit 1 つ
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: commit
+        title: commit
+        type: str
+        access: 公開
+        description: commit の SHA
+      - name: date
+        title: 日時
+        type: str
+        access: 公開
+        description: commit の日時（ISO 8601）
+      - name: subject
+        title: 件名
+        type: str
+        access: 公開
+        description: commit のメッセージの 1 行目
+  - name: TreeEntry
+    title: commit のファイルの項目
+    container: project_index/features/history/types.py
+    usecase: 読み取り
+    role: DTO
+    summary: commit の木の 1 つの項目のモード・種類・SHA・大きさ
+    description: '`dataclass(frozen=True)`。`git ls-tree -l` の 1 行。'
+    properties:
+      - name: mode
+        title: モード
+        type: str
+        access: 公開
+        description: '`100644`・`100755`・`120000`（シンボリックリンク）・`040000`（フォルダ）など'
+      - name: kind
+        title: 種類
+        type: Literal['blob', 'tree', 'commit']
+        access: 公開
+        description: '`blob`（ファイル）・`tree`（フォルダ）・`commit`（サブモジュール）'
+      - name: sha
+        title: SHA
+        type: str
+        access: 公開
+        description: 項目のオブジェクトの SHA
+      - name: size
+        title: 大きさ
+        type: int | None
+        access: 公開
+        description: blob の大きさ（バイト）。`blob` でない項目は `None`
 visibility: internal
+constants:
+  - name: SYMLINK_MODE
+    title: シンボリックリンクのモード
+    container: project_index/features/history/types.py
+    usecase: 共通
+    summary: '`git ls-tree` が出力する、シンボリックリンクのモード'
+    value: "'120000'"
+notes:
+  再利用と新規作成の判定: |-
+    `flowchart-reuse-choice` と `flowchart-config-location` で判定した。
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `SYMLINK_MODE` | シンボリックリンク・モード・120000 | [revision_cache.py](id:MOD-356-3) と [read/files.py](id:MOD-385-1) の `_SYMLINK_MODE` | 既存を広げる。[script_check.py](id:MOD-356-15) も使用するため、同じ意味の値を、モードを持つ `TreeEntry` と同じファイルの 1 つにまとめる |

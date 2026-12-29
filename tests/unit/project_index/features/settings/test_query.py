@@ -8,115 +8,28 @@ import pytest
 
 from project_index.features.settings.query import (
     UNKNOWN_KEY_REASON,
-    config_path,
-    listen_port,
+    _timeout_violations,
     load_terminal_config,
     log_unknown_keys,
     read_settings_file,
-    state_dir_path,
     unknown_key_warnings,
     unknown_top_level_keys,
     validate_terminal_config,
-    xdg_base_dir,
 )
 from project_index.features.settings.types import TerminalConfig, TerminalConfigInvalidError
+from project_index.shared.settings import load_settings
+from project_index.shared.timeouts import Timeouts
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 
-def test_config_path() -> None:
-    """環境変数の値（正常系）。"""
-    # 準備
-    env = {"PROJECT_INDEX_CONFIG": "/tmp/x/settings.yaml"}
-    # 実行
-    result = config_path(env)
-    # 検証
-    assert result == Path("/tmp/x/settings.yaml")
+REPO_ROOT = Path(__file__).parents[5]
 
 
-def test_config_path_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
-    """環境変数が無い（正常系）。"""
-    # 準備
-    monkeypatch.setenv("HOME", "/home/u")
-    env = {"HOME": "/home/u"}
-    # 実行
-    result = config_path(env)
-    # 検証
-    assert result == Path("/home/u/.config/project-index/settings.yaml")
-
-
-def test_config_path_when_xdg_config_home_set() -> None:
-    """XDG_CONFIG_HOME の下（正常系）。"""
-    # 準備
-    env = {"XDG_CONFIG_HOME": "/tmp/c"}
-    # 実行
-    result = config_path(env)
-    # 検証
-    assert result == Path("/tmp/c/project-index/settings.yaml")
-
-
-def test_xdg_base_dir() -> None:
-    """絶対パスの値（正常系）。"""
-    # 準備
-    env = {"XDG_STATE_HOME": "/tmp/s"}
-    # 実行
-    result = xdg_base_dir(env, "XDG_STATE_HOME", "~/.local/state")
-    # 検証
-    assert result == Path("/tmp/s")
-
-
-@pytest.mark.parametrize("env", [{}, {"XDG_STATE_HOME": ""}, {"XDG_STATE_HOME": "rel"}])
-def test_xdg_base_dir_when_unset_or_relative(
-    env: dict[str, str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """未設定・空の文字列・相対パスは既定（正常系）。"""
-    # 準備
-    monkeypatch.setenv("HOME", "/home/u")
-    # 実行
-    result = xdg_base_dir(env, "XDG_STATE_HOME", "~/.local/state")
-    # 検証
-    assert result == Path("/home/u/.local/state")
-
-
-def test_state_dir_path() -> None:
-    """環境変数が端末の設定より優先（正常系）。"""
-    # 準備
-    env = {"PROJECT_INDEX_STATE_DIR": "/tmp/b", "XDG_STATE_HOME": "/tmp/c"}
-    # 実行
-    result = state_dir_path("/tmp/a", env)
-    # 検証
-    assert result == Path("/tmp/b")
-
-
-def test_state_dir_path_when_config_value() -> None:
-    """端末の設定の値（正常系）。"""
-    # 準備
-    env = {"XDG_STATE_HOME": "/tmp/c"}
-    # 実行
-    result = state_dir_path("/tmp/a", env)
-    # 検証
-    assert result == Path("/tmp/a")
-
-
-def test_state_dir_path_when_xdg_state_home_set() -> None:
-    """XDG_STATE_HOME の下（正常系）。"""
-    # 準備
-    env = {"XDG_STATE_HOME": "/tmp/c"}
-    # 実行
-    result = state_dir_path(None, env)
-    # 検証
-    assert result == Path("/tmp/c/project-index")
-
-
-def test_state_dir_path_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
-    """どれも無い（正常系）。"""
-    # 準備
-    monkeypatch.setenv("HOME", "/home/u")
-    # 実行
-    result = state_dir_path(None, {})
-    # 検証
-    assert result == Path("/home/u/.local/state/project-index")
+def _repo_text(name: str) -> str:
+    """リポジトリの直下からのパスのファイルの本文を返却する。"""
+    return (REPO_ROOT / name).read_text(encoding="utf-8")
 
 
 def test_load_terminal_config(tmp_path: Path) -> None:
@@ -128,15 +41,111 @@ def test_load_terminal_config(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     # 実行
-    result = load_terminal_config(path)
+    result = load_terminal_config(path, settings=load_settings())
     # 検証
     assert result.port == 8786
     assert result.bind == "127.0.0.1"
     assert result.sources[0].config == ["/tmp/a/project-index.yaml"]
     assert result.log_dir == result.state_dir / "logs"
+    assert result.snapshot_max_gb == 10
+    assert result.snapshot_retention_days == 7
+    assert result.snapshot_keep == 20
+    assert result.cache_max_gb == 2
+    assert result.parse_store_max_gb == 5
 
 
-def test_load_terminal_config_when_state_dir_env_set(tmp_path: Path) -> None:
+def test_load_terminal_config_when_mdmark_ref_omitted(tmp_path: Path) -> None:
+    """省いた mdmark の参照の既定値が、既定値を記載したほかのファイルと一致する（正常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "1"\nclone: /tmp/clone\n', encoding="utf-8")
+    version = _repo_text("mdmark-version.ini")
+    schema = _repo_text("src/project_index/schemas/settings.schema.yaml")
+    skill = _repo_text("plugins/project-index/skills/global-setup/SKILL.md")
+    flow = _repo_text("docs/agent-flow/skill-global-setup.yaml")
+    settings_doc = _repo_text("docs/config/CFG-1.yaml")
+    setup_guide = _repo_text("docs/guide/導入/guide-setup-install.yaml")
+    # 実行
+    ref = load_terminal_config(path, settings=load_settings()).mdmark_ref
+    # 検証
+    assert version.splitlines()[0] == ref
+    assert f"commit の SHA）。既定は `{ref}`。" in schema
+    assert f"端末の設定の `mdmark_ref`。無ければ `{ref}`。" in skill
+    assert f"端末の設定の `mdmark_ref`。無ければ `{ref}`。" in flow
+    assert f"    default: {ref}\n    allowed: ブランチ・`v{{MAJOR}}" in settings_doc
+    assert f"既定のバージョンは `{ref}` で、端末の設定にある `mdmark_ref` で" in setup_guide
+    assert f"/mdmark/tar.gz/{ref}\n" in setup_guide
+
+
+def test_load_terminal_config_when_snapshot_limits_set(tmp_path: Path) -> None:
+    """リビジョンの書き出しの上限を読み込む（正常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text(
+        'version: "1"\nclone: /tmp/clone\n'
+        "snapshot_max_gb: 2.5\nsnapshot_retention_days: 3\nsnapshot_keep: 5\n",
+        encoding="utf-8",
+    )
+    # 実行
+    result = load_terminal_config(path, settings=load_settings())
+    # 検証
+    assert result.snapshot_max_gb == 2.5
+    assert result.snapshot_retention_days == 3
+    assert result.snapshot_keep == 5
+    assert not {"snapshot_max_gb", "snapshot_retention_days", "snapshot_keep"} & set(
+        result.unknown_keys
+    )
+
+
+def test_load_terminal_config_when_cache_limit_set(tmp_path: Path) -> None:
+    """キャッシュのメモリの上限を読み込む（正常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "1"\nclone: /tmp/clone\ncache_max_gb: 0.5\n', encoding="utf-8")
+    # 実行
+    result = load_terminal_config(path, settings=load_settings())
+    # 検証
+    assert result.cache_max_gb == 0.5
+    assert "cache_max_gb" not in result.unknown_keys
+
+
+def test_load_terminal_config_when_cache_limit_invalid(tmp_path: Path) -> None:
+    """0 以下のキャッシュのメモリの上限を断る（異常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "1"\nclone: /tmp/clone\ncache_max_gb: 0\n', encoding="utf-8")
+    # 実行・検証
+    with pytest.raises(TerminalConfigInvalidError) as exc_info:
+        load_terminal_config(path, settings=load_settings())
+    assert [v.path for v in exc_info.value.violations] == ["cache_max_gb"]
+
+
+def test_load_terminal_config_when_parse_store_limit_set(tmp_path: Path) -> None:
+    """解析結果の保存先の容量の上限を読み込む（正常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "1"\nclone: /tmp/clone\nparse_store_max_gb: 0.5\n', encoding="utf-8")
+    # 実行
+    result = load_terminal_config(path, settings=load_settings())
+    # 検証
+    assert result.parse_store_max_gb == 0.5
+    assert "parse_store_max_gb" not in result.unknown_keys
+
+
+def test_load_terminal_config_when_parse_store_limit_invalid(tmp_path: Path) -> None:
+    """0 以下の容量の上限を断る（異常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "1"\nclone: /tmp/clone\nparse_store_max_gb: 0\n', encoding="utf-8")
+    # 実行・検証
+    with pytest.raises(TerminalConfigInvalidError) as exc_info:
+        load_terminal_config(path, settings=load_settings())
+    assert [v.path for v in exc_info.value.violations] == ["parse_store_max_gb"]
+
+
+def test_load_terminal_config_when_state_dir_env_set(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """状態の置き場を環境変数で決める（正常系）。"""
     # 準備
     path = tmp_path / "settings.yaml"
@@ -144,9 +153,9 @@ def test_load_terminal_config_when_state_dir_env_set(tmp_path: Path) -> None:
         'version: "1"\nclone: /tmp/clone\nstate_dir: /tmp/a\n',
         encoding="utf-8",
     )
-    env = {"PROJECT_INDEX_STATE_DIR": "/tmp/b"}
+    monkeypatch.setenv("PROJECT_INDEX_STATE_DIR", "/tmp/b")
     # 実行
-    result = load_terminal_config(path, env=env)
+    result = load_terminal_config(path, settings=load_settings())
     # 検証
     assert result.state_dir == Path("/tmp/b")
     assert result.log_dir == Path("/tmp/b/logs")
@@ -158,7 +167,7 @@ def test_load_terminal_config_when_missing(tmp_path: Path) -> None:
     path = tmp_path / "none.yaml"
     # 実行・検証
     with pytest.raises(TerminalConfigInvalidError) as exc_info:
-        load_terminal_config(path)
+        load_terminal_config(path, settings=load_settings())
     assert str(path) in exc_info.value.message
 
 
@@ -169,7 +178,7 @@ def test_load_terminal_config_when_yaml_broken(tmp_path: Path) -> None:
     path.write_text("sources: [\n", encoding="utf-8")
     # 実行・検証
     with pytest.raises(TerminalConfigInvalidError) as exc_info:
-        load_terminal_config(path)
+        load_terminal_config(path, settings=load_settings())
     assert len(exc_info.value.violations) == 1
     assert exc_info.value.violations[0].rule.count(":") >= 1
 
@@ -184,14 +193,14 @@ def test_load_terminal_config_when_schema_invalid(tmp_path: Path) -> None:
     )
     # 実行・検証
     with pytest.raises(TerminalConfigInvalidError) as exc_info:
-        load_terminal_config(path)
+        load_terminal_config(path, settings=load_settings())
     assert sorted(v.path for v in exc_info.value.violations) == ["port", "sources[0].config"]
 
 
 def _valid_settings() -> dict[str, object]:
     """必須のキーだけを持つ端末の設定の値を返す。"""
     return {
-        "version": "1",
+        "version": "2",
         "clone": "/tmp/clone",
         "sources": [{"config": "/tmp/a/project-index.yaml"}],
     }
@@ -234,45 +243,32 @@ def test_validate_terminal_config_when_empty_glob() -> None:
     assert [v.rule for v in result] == ["空の文字列は記載できません"]
 
 
+def test_validate_terminal_config_when_snapshot_limit_invalid() -> None:
+    """リビジョンの書き出しの上限が範囲外（異常系）。"""
+    # 準備
+    value = _valid_settings()
+    value["snapshot_max_gb"] = 0
+    value["snapshot_retention_days"] = 0
+    value["snapshot_keep"] = 0
+    # 実行
+    result = validate_terminal_config(value)
+    # 検証
+    assert sorted(v.path for v in result) == [
+        "snapshot_keep",
+        "snapshot_max_gb",
+        "snapshot_retention_days",
+    ]
+
+
 def test_validate_terminal_config_when_newer_version() -> None:
     """新しいバージョンの設定（正常系）。"""
     # 準備
     value = _valid_settings()
-    value["version"] = "2"
+    value["version"] = "3"
     # 実行
     result = validate_terminal_config(value)
     # 検証
     assert [v.path for v in result] == ["version"]
-
-
-def test_listen_port(make_terminal_config: Callable[..., TerminalConfig]) -> None:
-    """環境変数が優先（正常系）。"""
-    # 準備
-    config = make_terminal_config(port=9000)
-    # 実行
-    result = listen_port(config, {"PROJECT_INDEX_PORT": "9100"})
-    # 検証
-    assert result == 9100
-
-
-def test_listen_port_when_unset(make_terminal_config: Callable[..., TerminalConfig]) -> None:
-    """設定の値（正常系）。"""
-    # 準備
-    config = make_terminal_config(port=9000)
-    # 実行
-    result = listen_port(config, {})
-    # 検証
-    assert result == 9000
-
-
-def test_listen_port_when_invalid(make_terminal_config: Callable[..., TerminalConfig]) -> None:
-    """整数でない（異常系）。"""
-    # 準備
-    config = make_terminal_config(port=9000)
-    # 実行・検証
-    with pytest.raises(TerminalConfigInvalidError) as exc_info:
-        listen_port(config, {"PROJECT_INDEX_PORT": "abc"})
-    assert "PROJECT_INDEX_PORT" in exc_info.value.message
 
 
 def test_load_terminal_config_when_text_given(tmp_path: Path) -> None:
@@ -285,7 +281,7 @@ def test_load_terminal_config_when_text_given(tmp_path: Path) -> None:
     )
     text = 'version: "1"\nclone: /tmp/clone\nsources:\n  - config: /tmp/b/project-index.yaml\n'
     # 実行
-    result = load_terminal_config(path, text=text)
+    result = load_terminal_config(path, settings=load_settings(), text=text)
     # 検証
     assert result.sources[0].config == ["/tmp/b/project-index.yaml"]
     assert result.file == path
@@ -323,7 +319,7 @@ def test_load_terminal_config_when_unknown_top_level_key(tmp_path: Path) -> None
         encoding="utf-8",
     )
     # 実行
-    result = load_terminal_config(path)
+    result = load_terminal_config(path, settings=load_settings())
     # 検証
     assert result.unknown_keys == ["mindstella", "prot"]
     assert result.port == 8786
@@ -340,7 +336,7 @@ def test_load_terminal_config_when_unknown_row_key(tmp_path: Path) -> None:
     )
     # 実行・検証
     with pytest.raises(TerminalConfigInvalidError) as exc_info:
-        load_terminal_config(path)
+        load_terminal_config(path, settings=load_settings())
     assert [v.path for v in exc_info.value.violations] == ["sources[0].enable"]
 
 
@@ -405,13 +401,127 @@ def test_log_unknown_keys(
     assert "mindstella, prot" in warnings[0].getMessage()
 
 
-def test_listen_port_when_unknown_key_like_port(tmp_path: Path) -> None:
+def test_load_terminal_config_when_unknown_key_like_port(tmp_path: Path) -> None:
     """打ち間違いのキーの値を使わない（正常系）。"""
     # 準備
     path = tmp_path / "settings.yaml"
     path.write_text('version: "1"\nclone: /tmp/clone\nprot: 9000\n', encoding="utf-8")
-    config = load_terminal_config(path)
     # 実行
-    result = listen_port(config, {})
+    result = load_terminal_config(path, settings=load_settings())
     # 検証
-    assert result == 8786
+    assert result.listen_port == 8786
+
+
+def test_load_terminal_config_when_env_overrides(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """環境変数が本文より優先（正常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text(
+        'version: "1"\nclone: /tmp/clone\nport: 9000\nlog_level: ERROR\n', encoding="utf-8"
+    )
+    monkeypatch.setenv("PROJECT_INDEX_PORT", "9100")
+    monkeypatch.setenv("PROJECT_INDEX_LOG_LEVEL", "WARNING")
+    # 実行
+    result = load_terminal_config(path, settings=load_settings())
+    # 検証
+    assert result.listen_port == 9100
+    assert result.port == 9000
+    assert result.log_level == "WARNING"
+
+
+def test_load_terminal_config_when_log_level_invalid(tmp_path: Path) -> None:
+    """本文のログのレベルの違反（異常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "1"\nclone: /tmp/clone\nlog_level: VERBOSE\n', encoding="utf-8")
+    # 実行・検証
+    with pytest.raises(TerminalConfigInvalidError) as exc_info:
+        load_terminal_config(path, settings=load_settings())
+    assert [v.path for v in exc_info.value.violations] == ["log_level"]
+
+
+def test_load_terminal_config_when_port_env_invalid(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ポートの環境変数の違反（異常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "1"\nclone: /tmp/clone\n', encoding="utf-8")
+    settings = load_settings()
+    monkeypatch.setenv("PROJECT_INDEX_PORT", "abc")
+    # 実行・検証
+    with pytest.raises(TerminalConfigInvalidError) as exc_info:
+        load_terminal_config(path, settings=settings)
+    assert exc_info.value.message == "PROJECT_INDEX_PORT: 1〜65535 の整数にしてください（abc）"
+
+
+def test_load_terminal_config_when_timeouts_set(tmp_path: Path) -> None:
+    """記載した上限のみを変える（正常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text('version: "2"\nclone: /tmp/clone\ntimeouts: {git_sec: 90}\n', encoding="utf-8")
+    # 実行
+    result = load_terminal_config(path, settings=load_settings())
+    # 検証
+    assert result.timeouts == Timeouts(git_sec=90)
+    assert result.unknown_keys == []
+
+
+@pytest.mark.parametrize(
+    ("timeouts", "path_of_violation"),
+    [
+        pytest.param("{git_sec: 0}", "timeouts.git_sec", id="out_of_range"),
+        pytest.param("{unknown_sec: 1}", "timeouts.unknown_sec", id="unknown_key"),
+    ],
+)
+def test_load_terminal_config_when_timeouts_invalid(
+    tmp_path: Path, timeouts: str, path_of_violation: str
+) -> None:
+    """範囲外の値と知らないキー（異常系）。"""
+    # 準備
+    path = tmp_path / "settings.yaml"
+    path.write_text(f'version: "2"\nclone: /tmp/clone\ntimeouts: {timeouts}\n', encoding="utf-8")
+    # 実行・検証
+    with pytest.raises(TerminalConfigInvalidError) as exc_info:
+        load_terminal_config(path, settings=load_settings())
+    assert [v.path for v in exc_info.value.violations] == [path_of_violation]
+
+
+@pytest.mark.parametrize(
+    "timeouts",
+    [
+        pytest.param(Timeouts(), id="default"),
+        pytest.param(
+            Timeouts(docs_mcp_response_sec=48, docs_mcp_write_deadline_sec=32, source_load_sec=22),
+            id="boundary",
+        ),
+    ],
+)
+def test_timeout_violations(timeouts: Timeouts) -> None:
+    """既定値と境界の値は違反しない（正常系）。"""
+    # 実行
+    result = _timeout_violations(timeouts)
+    # 検証
+    assert result == []
+
+
+def test_timeout_violations_when_exceeded() -> None:
+    """範囲を超えたキーを全て返却する（異常系）。"""
+    # 準備
+    value = _valid_settings()
+    value["timeouts"] = {"docs_mcp_response_sec": 48, "write_api_response_sec": 30}
+    # 実行
+    result = validate_terminal_config(value)
+    # 検証
+    assert [v.path for v in result] == [
+        "timeouts.docs_mcp_write_deadline_sec",
+        "timeouts.source_load_sec",
+        "timeouts.write_api_write_deadline_sec",
+    ]
+    assert [v.rule for v in result] == [
+        "60 秒は、timeouts.docs_mcp_response_sec（48 秒）から求めた上限の 32 秒を超えています",
+        "50 秒は、timeouts.docs_mcp_response_sec（48 秒）から求めた上限の 22 秒を超えています",
+        "54 秒は、timeouts.write_api_response_sec（30 秒）から求めた上限の 14 秒を超えています",
+    ]

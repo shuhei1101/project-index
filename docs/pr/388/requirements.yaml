@@ -1,0 +1,92 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-11.yaml
+    impact: changed
+    detail: ブランチを指定した文書の取得は書き出しを待たずに返却するため、リビジョンの書き出しが上限を超える異常シナリオのエラーを、文書の取得から、書き出しを使用する単語での検索へ移す
+    depends_on: []
+docs:
+  - page: docs/interface/IF-25.yaml
+    new: false
+    change: ref を指定した文書の取得を commit の blob から読み込む制約を追加し、504 の流れを正常系（書き出しが上限を超える commit を指す）へ改め、status_codes から 504 を除外する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:32:44.389589+00:00'
+  - page: docs/nonfunctional/NFR-1.yaml
+    new: false
+    change: 初めての commit の文書 1 件の取得の所要時間（NFR-26。同じ commit の 2 回目に対する比 2 倍以下）と、変更の後の実測を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:32:44.389589+00:00'
+  - page: docs/module/MOD-29.py.yaml
+    new: false
+    change: ref を持つ参照先の find_page に、commit を書き出さず文書のページに該当するファイルのみを blob から取得する経路と、全文書の読み込みを必要な要求まで後回しにする方法を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:22.231757+00:00'
+  - page: docs/module/MOD-356-3.py.yaml
+    new: false
+    change: load_table に一部のファイルの読み込み（partial）を追加し、commit のファイルの文字列を blob から返却する file_text を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:22.231757+00:00'
+  - page: docs/module/MOD-356-6.py.yaml
+    new: false
+    change: 読み込まずに保持した結果を返却する peek を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:22.231757+00:00'
+  - page: docs/module/MOD-388-1.py.yaml
+    new: true
+    change: 候補のファイルのみを blob から読み込んで文書のページの文書を引き当てる revision_pages.py を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:24.410909+00:00'
+  - page: docs/module/MOD-356-8.py.yaml
+    new: false
+    change: revision_schema がスキーマと $ref の参照先を blob から読み込む
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:24.410909+00:00'
+  - page: docs/module/MOD-125.py.yaml
+    new: false
+    change: get_document の読めないファイルの理由と content を、commit を書き出さずに得る
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:24.410909+00:00'
+  - page: docs/module/MOD-113.yaml
+    new: false
+    change: ファイルの分け方に revision_pages.py を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:24.410909+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: MOD-388-1 の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:24.410909+00:00'
+  - page: docs/module/MOD-356-9.py.yaml
+    new: false
+    change: 指定したパスのファイルの日時のみを求める path_dates を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:58:09.878554+00:00'
+  - page: docs/module/MOD-31.py.yaml
+    new: false
+    change: file_dates の pathspec をパスの並びにする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:58:09.878554+00:00'
+  - page: docs/interface/IF-23.yaml
+    new: false
+    change: 種類のスキーマを blob から読み込む制約を追加し、504 の流れを正常系へ改め、status_codes から 504 を除外する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T05:15:22.246054+00:00'
+scope_out:
+  - item: リビジョンの書き出し（state_dir/snapshots）の容量と期限の上限
+    reason: 目的が違う（容量の上限）。同じ snapshot.py を対象にする
+    plan: '#387'
+  - item: CI などで事前に変換した結果を作っておく案
+    reason: 待ちの原因は書き出しと全文書の読み込みで、変換ではないため有効でない（Issue の見送った案）
+    plan: none

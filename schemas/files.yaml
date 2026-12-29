@@ -1,5 +1,14 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/design-schemas/v9.2.0/schemas/knowledge-files.schema.yaml
 files:
+- path: builtin-document.schema.yaml
+  name: 組み込みの配信元の文書のスキーマ
+  description: 組み込みの配信元の手順書・エージェントフロー・判定フローチャートの行に差し替える、`id` のみを必須にするスキーマを受け持ち、組み込みの配信元の文書の検査を修正するときに参照する。
+  tags:
+  - topic:スキーマ
+  - topic:配信元
+  related:
+  - to: MOD-172
+    type: see_also
 - path: common.schema.yaml
   name: プロンプトのスキーマが参照する共通の型
   description: プロンプトのスキーマが `$ref` で参照する ID などの共通の型を受け持ち、setup が配信元へ配置する共通の型を修正するときに参照する。
@@ -8,6 +17,16 @@ files:
   - topic:プロンプト
   related:
   - to: MOD-43
+    type: see_also
+- path: openapi.json
+  name: 読み取り API・端末の設定の API の OpenAPI
+  description: 読み取り API・端末の設定の API の応答の型と既定値を記載した OpenAPI を受け持ち、他のリポジトリが API の型を取り込むときと、OpenAPI を作り直すときに参照する。
+  tags:
+  - topic:スキーマ
+  - topic:api
+  - tool:openapi
+  related:
+  - to: MOD-272
     type: see_also
 - path: project-index.schema.json
   name: 配信元の設定の JSON Schema

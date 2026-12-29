@@ -1,16 +1,18 @@
 id: MOD-88
-title: 索引のサーバー / スクリプトの実行 / scripts.py
-lead: '`validators[]`・`converters[]`・`generators[]` のスクリプトの制限時間つきの実行と、実行できるかの確かめを受け持ち、スクリプトの実行の scripts.py を修正するときに参照する。'
+title: child_process.py
+lead: '子プロセスの制限時間つきの実行と、実行できるかの確かめを受け持ち、共通の child_process.py を修正するときに参照する。'
 tags:
   - name: topic:スクリプト
     main: true
   - name: action:実行
+  - name: scope:共通
+  - name: topic:タイムアウト
 test_files:
-  - tests/unit/project_index/integrations/test_scripts.py
+  - tests/unit/project_index/shared/test_child_process.py
 data_models:
   - name: ScriptResult
     title: スクリプトの結果
-    container: project_index/integrations/scripts.py
+    container: project_index/shared/child_process.py
     usecase: 共通
     role: DTO
     summary: 終了コード 0 で終えたスクリプトの標準出力と標準エラー
@@ -29,7 +31,7 @@ data_models:
 classes:
   - name: ScriptError
     title: スクリプトの失敗
-    container: project_index/integrations/scripts.py
+    container: project_index/shared/child_process.py
     usecase: 共通
     role: 例外
     summary: スクリプトを動かせない・失敗したことを表す基底
@@ -61,24 +63,24 @@ classes:
         access: 公開
         default: '""'
         description: '`ScriptFailedError` だけが持つ。検査のスクリプトは不合格でも標準出力に違反の JSON を出す'
+      - name: stderr
+        title: 標準エラー出力
+        type: str
+        access: 公開
+        default: '""'
+        description: '`ScriptFailedError` だけが持つ。標準エラー出力の全て'
 constants:
   - name: STDERR_TAIL_LINES
     title: 標準エラーの末尾の行数
-    container: project_index/integrations/scripts.py
+    container: project_index/shared/child_process.py
     usecase: 共通
     summary: 失敗の原因に載せる標準エラーの末尾の行数
     value: '5'
-  - name: KILL_GRACE_SEC
-    title: 止めるときの猶予
-    container: project_index/integrations/scripts.py
-    usecase: 共通
-    summary: 制限時間を超えたスクリプトに SIGTERM を送ってから SIGKILL まで待つ秒数
-    value: '2'
 functions:
   - name: run_script
     title: スクリプトの実行
     kind: 関数
-    container: project_index/integrations/scripts.py
+    container: project_index/shared/child_process.py
     usecase: 共通
     role: 外部実行
     summary: コマンドを配信元の直下で動かし、制限時間を超えたら止める
@@ -117,14 +119,7 @@ functions:
         type: float
         required: true
         passing: keyword
-        description: 端末の設定の `script_timeout_sec`
-      - name: at
-        title: スクリプトのリビジョン
-        type: tuple[Path, str] | None
-        required: false
-        default: None
-        passing: keyword
-        description: （リポジトリの直下, commit）。渡すと、`run` のうちそのリビジョンにあるファイルを取り出したものに置き換えて動かす
+        description: 端末の設定の `timeouts.script_sec`。`update` は更新のコマンドの上限
       - name: env
         title: 環境変数
         type: Mapping[str, str | None] | None
@@ -132,6 +127,20 @@ functions:
         default: None
         passing: keyword
         description: サーバーのプロセスの環境変数に重ねる値。値が `None` のキーは子プロセスの環境から除く。`None` ならサーバーの環境をそのまま引き継ぐ
+      - name: label
+        title: 表示するコマンド
+        type: Sequence[str] | None
+        required: false
+        default: None
+        passing: keyword
+        description: 例外の `run` とログに表示するコマンド。`None` なら `run`
+      - name: limit_key
+        title: 制限時間の設定のキー
+        type: str
+        required: false
+        default: '"timeouts.script_sec"'
+        passing: keyword
+        description: 時間切れの表示に使用する、`timeout_sec` の原因のキー
     args_example: |-
       ```python
       run_script(["uv", "run", "python", "scripts/arch_to_md.py"], cwd=root, stdin=text, timeout_sec=30)
@@ -140,20 +149,22 @@ functions:
       type: ScriptResult
       description: 終了コード 0 で終えたときの出力
     process: |-
-      1. `at` がある場合、`run` の要素のうち `cwd` からの相対パスで commit にファイルがあるもののフォルダをリビジョンのフォルダの取り出しで取り出し、その要素を取り出したファイルの絶対パスに置き換える（抜けたら一時フォルダは削除される）。`cwd` は変えない
-      2. 『実行できるかの確かめ』でコマンドを解く（実行できるかの確かめ）
-      3. `subprocess.Popen` を `shell=False`・`cwd`・新しいプロセスグループと、`env` がある場合はサーバーの環境変数に `env` を重ねた環境（値が `None` のキーを除く）で起動し、`stdin` を UTF-8 で渡して `timeout_sec` まで待つ
-         - 制限時間を超えた場合、プロセスグループに SIGTERM を送り、`KILL_GRACE_SEC` 秒待って残っていれば SIGKILL を送ってから `ScriptTimeoutError` を送る
-           - `[warning]` スクリプトを制限時間で止めた（コマンド・`cwd`・秒数）
-      4. 終了コードが 0 以外の場合、`ScriptFailedError` を送る
-      5. 標準出力と標準エラーを `ScriptResult` にして返す
+      1. 『実行できるかの確かめ』でコマンドを解く（実行できるかの確かめ）
+      2. `subprocess.Popen` を `shell=False`・`cwd`・新しいプロセスグループと、`env` がある場合は[子プロセスの環境変数](id:MOD-347-3#functions[child_process_env])で `env` を重ねた環境（値が `None` のキーを除く）で起動し、`stdin` を UTF-8 で渡して、`timeout_sec` と `limit_key` を [処理の待ちの上限](id:MOD-129#functions[wait_limit]) に指定した秒数まで待つ。秒数が 0 の場合は、起動せずに `ScriptTimeoutError` を送信する
+         - 制限時間を超えた場合、子プロセスの停止（`stop_process`）を呼んでから `ScriptTimeoutError` を送る
+           - `[warning]` スクリプトを制限時間で止めた（コマンド・`cwd`・上限の表示）
+         - 終了した場合、所要時間を [長い待ちの記録](id:MOD-461-1#functions[log_long_wait]) に指定する（上限は `timeout_sec`、キーは `limit_key`）
+      3. 終了コードが 0 以外の場合、終了コードと標準出力と標準エラー出力を持たせた `ScriptFailedError` を送る
+      4. 標準出力と標準エラーを `ScriptResult` にして返す
+
+      例外の `run` とログのコマンドは、`label` があれば `label`、無ければ `run` にする。
     exceptions:
       - name: ScriptNotFoundError
         condition: コマンドが見つからない（『実行できるかの確かめ』から伝わる）
         message: '`コマンド {run[0]} が見つかりません`'
       - name: ScriptTimeoutError
         condition: 制限時間を超えた
-        message: '`制限時間（{timeout_sec} 秒）を超えたため、スクリプトを止めました。`'
+        message: '`制限時間（{上限の表示}）を超えたため、スクリプトを止めました。`（[上限の表示](id:MOD-461-1#functions[limit_text])。例: `1 秒・設定のキー timeouts.script_sec`）'
       - name: ScriptFailedError
         condition: 終了コードが 0 以外
         message: '`終了コード {code} で終わりました。\n{標準エラーの末尾}`'
@@ -175,7 +186,7 @@ functions:
         summary: 制限時間を超える
         condition: '`time.sleep(5)` するコマンドを `timeout_sec=0.2` で'
         mock: なし
-        expected: '`ScriptTimeoutError` で、子プロセスが残らない'
+        expected: '`ScriptTimeoutError` で、子プロセスが残らない。例外の文に `0.2 秒・設定のキー timeouts.script_sec` がある'
         exception: 制限時間を超えた
       - name: test_run_script_when_failed
         case: 異常
@@ -184,13 +195,6 @@ functions:
         mock: なし
         expected: '`ScriptFailedError` で、`exit_code` が 1、`reason` に標準エラーの末尾 5 行だけがある'
         exception: 終了コードが 0 以外
-      - name: test_run_script_when_at
-        case: 正常
-        summary: default_ref のスクリプトを動かす
-        condition: '`scripts/a.py` を `print("develop")` で commit した後、作業ツリーで `print("disk")` に書き換え、`at` に commit を渡す'
-        mock: なし（一時フォルダで `git init`）
-        expected: 標準出力が `develop`
-        exception: '-'
       - name: test_run_script_when_env
         case: 正常
         summary: 環境変数を重ねて動かす
@@ -198,10 +202,24 @@ functions:
         mock: '`monkeypatch.setenv` で `A`・`B`'
         expected: 標準出力が `inner none`
         exception: '-'
+      - name: test_run_script_when_label
+        case: 異常
+        summary: 失敗の例外は表示するコマンドを持つ
+        condition: 終了コード 1 で終わるコマンドを `label=["python3", "scripts/fail.py"]` で
+        mock: なし
+        expected: '`ScriptFailedError` の `run` が `["python3", "scripts/fail.py"]`'
+        exception: 終了コードが 0 以外
+      - name: test_run_script_when_respond_by
+        case: 異常
+        summary: 応答の上限の前に止め、終了の処理を完了させる
+        condition: '`respond_by` の残りが 4 秒の要求の範囲の中で、`time.sleep(10)` し、SIGTERM を受けると 1 秒後に一時ファイルを書いて終了するコマンドを `timeout_sec=30` で'
+        mock: なし
+        expected: '4 秒以内に `ScriptTimeoutError` になり、文に `timeouts.docs_mcp_response_sec` がある。一時ファイルがある'
+        exception: 制限時間を超えた
   - name: check_runnable
     title: 実行できるかの確かめ
     kind: 関数
-    container: project_index/integrations/scripts.py
+    container: project_index/shared/child_process.py
     usecase: 起動
     role: 検証
     summary: コマンドの先頭と、配信元の中のスクリプトのファイルがあるかを確かめる（動かさない）
@@ -225,7 +243,7 @@ functions:
       description: 解いたコマンド（先頭を絶対パスにしたもの）
     process: |-
       1. `run` が空の場合、`ScriptNotFoundError` を送る
-      2. 先頭が `/` を含む場合は `cwd` からのパスとして、含まない場合は `shutil.which` で解き、見つからなければサーバーを動かしている Python の環境の `bin`（`Path(sys.executable).parent`）で解き直す。それでも見つからなければ `ScriptNotFoundError` を送る（子プロセスの PATH は変えない）
+      2. 先頭が `/` を含む場合は `cwd` からのパスとして（シンボリックリンクはたどらない。仮想環境の `bin/python` は、リンク先を実行すると仮想環境のパッケージを import できない）、含まない場合は `shutil.which` で解き、見つからなければサーバーを動かしている Python の環境の `bin`（`Path(sys.executable).parent`）で解き直す。それでも見つからなければ `ScriptNotFoundError` を送る（子プロセスの PATH は変えない）
       3. 2 つ目以降の引数のうち、拡張子（`.py`・`.sh`・`.js`・`.ts`）を持ち `cwd` からの相対パスに見えるものが無い場合、`ScriptNotFoundError` を送る
       4. 先頭を解いた絶対パスにしたコマンドを返す
     exceptions:
@@ -273,186 +291,56 @@ functions:
         mock: '`monkeypatch` で `PATH` を空のフォルダだけにし、`sys.executable` を一時フォルダの `bin/python` にする'
         expected: 先頭が一時フォルダの `bin/project-index`、後ろが `prompt-doc`
         exception: '-'
-  - name: script_stamp
-    title: スクリプトの状態
+      - name: test_check_runnable_when_symlink
+        case: 正常
+        summary: 仮想環境の Python のリンクをたどらない
+        condition: '`.venv/bin/python` が `sys.executable` へのシンボリックリンクで、絶対パスと `cwd` からの相対パスを指定する'
+        mock: なし（一時フォルダ）
+        expected: どちらも、先頭が `.venv/bin/python` の絶対パス
+  - name: stop_process
+    title: 子プロセスの停止
     kind: 関数
-    container: project_index/integrations/scripts.py
+    container: project_index/shared/child_process.py
     usecase: 共通
-    role: 状態の取得
-    summary: '`run` が指すファイルのフォルダの配下（`__pycache__` を除く）の `stat` のハッシュを返却する'
+    role: 外部実行
+    summary: 子プロセスに終了を要求し、上限までに終了しなければ強制終了して回収する
     scope: public
     thread_safe: true
-    side_effects: フォルダの配下のファイルの `stat` を取る。`use_git` が真なら git を子プロセスでフォルダごとに 1 回呼ぶ
+    side_effects: プロセスグループへシグナルを送信し、パイプを閉じる
     args:
-      - name: base
-        title: 基準のフォルダ
-        type: Path
+      - name: process
+        title: 子プロセス
+        type: subprocess.Popen[bytes]
         required: true
         passing: positional
-        description: '`run` の相対パスを解くフォルダ（`target.config_base`）'
-      - name: run
-        title: コマンド
-        type: Sequence[str]
-        required: true
-        passing: positional
-        description: 検査・変換の行の `run`
-      - name: use_git
-        title: Git の配信元か
-        type: bool
-        required: true
-        passing: keyword
-        description: '`target.source.is_git`'
+        description: '`start_new_session=True` で起動した子プロセス'
     returns:
-      type: str
-      description: ハッシュ。`run` が作業ツリーのファイルを指さなければ空の文字列
+      type: None
+      description: なし
     process: |-
-      1. `_script_folders` で `run` が指すファイルのフォルダを洗い出す。無ければ空の文字列を返却する
-      2. フォルダごとに `_folder_stamps`（`use_git` を渡す）を呼んで並べ、『値のハッシュ』を返却する
-    notes:
-      フォルダの配下のファイルを見る理由: スクリプトの実行（`run_script` の `at`）は `run` の要素のファイルのフォルダをサブフォルダごと取り出して動かすため、その配下から import するファイルの書き換えでも結果が変わる。`__pycache__` はスクリプトの実行で書かれるため除き、実行のたびに状態が変わらないようにする。
+      1. 猶予と回収の上限を [終了の待ちの上限](id:MOD-129#functions[stop_limits]) から取得する
+      2. プロセスグループに SIGTERM を送信し、猶予まで待つ
+      3. 残っていれば SIGKILL を送信し、回収の上限まで待つ
+         - 終了しない場合、待ち続けずに次へ進む（ディスクの入出力で止まったプロセスは、入出力が終わるまで強制終了できない）
+           - `[warning]` 子プロセスが強制終了に応答しない（PID・[上限の表示](id:MOD-461-1#functions[limit_text])）
+      4. 標準入力・標準出力・標準エラーのパイプを閉じる（出力は読み取らない。別のセッションに移った孫プロセスがパイプを持っていても待たない）
     unit_tests:
-      - name: test_script_stamp_when_script_changed
+      - name: test_stop_process
         case: 正常
-        summary: スクリプトのファイルを書き換えると状態が変わる
-        condition: '`["python3", "scripts/a.py"]` で状態を取り、`scripts/a.py` の内容と更新時刻を変えてもう一度取る（`use_git=False`）'
-        mock: なし（一時フォルダ）
-        expected: 2 つの状態が異なり、どちらも空でない
-        exception: '-'
-      - name: test_script_stamp_when_command_only
+        summary: 終了の要求で終了する
+        condition: '`time.sleep(5)` する子プロセス'
+        mock: なし（実際の子プロセス）
+        expected: 1 秒以内に戻り、`returncode` が SIGTERM
+      - name: test_stop_process_when_term_ignored
         case: 正常
-        summary: 作業ツリーのファイルを指さない `run` は空の文字列
-        condition: '`["project-index", "prompt-doc"]`（基準のフォルダに同じ名前のファイルが無い）'
-        mock: なし（一時フォルダ）
-        expected: 空の文字列
-        exception: '-'
-  - name: _script_folders
-    title: スクリプトのフォルダ
-    container: project_index/integrations/scripts.py
-    usecase: 共通
-    summary: '`run` の要素のうち基準のフォルダから解いてファイルがあるものの、フォルダを返却する'
-    kind: 関数
-    scope: internal
-    args:
-      - name: base
-        title: 基準のフォルダ
-        type: Path
-        required: true
-        passing: positional
-        description: '`run` の相対パスを解くフォルダ'
-      - name: run
-        title: コマンド
-        type: Sequence[str]
-        required: true
-        passing: positional
-        description: 検査・変換の行の `run`
-    returns:
-      type: set[Path]
-      description: フォルダ
-    process: |-
-      1. `run` の要素のうち、`-` で始まるものと絶対パスを除く
-      2. 残りを `base` から解き、ファイルがあればそのフォルダを加える
-  - name: _folder_stamps
-    title: フォルダの配下の状態
-    container: project_index/integrations/scripts.py
-    usecase: 共通
-    summary: フォルダの配下のファイルの (基準のフォルダからの相対パス, 更新時刻, 大きさ) をパスの順に返却する
-    kind: 関数
-    scope: internal
-    side_effects: フォルダの配下のファイルの `stat` を取る
-    args:
-      - name: base
-        title: 基準のフォルダ
-        type: Path
-        required: true
-        passing: positional
-        description: 相対パスの基準
-      - name: folder
-        title: フォルダ
-        type: Path
-        required: true
-        passing: positional
-        description: たどるフォルダ
-      - name: use_git
-        title: Git の配信元か
-        type: bool
-        required: true
-        passing: keyword
-        description: 真なら Git が管理・無視していないファイルだけを走査する
-    returns:
-      type: list[tuple[str, int, int]]
-      description: (相対パス, `st_mtime_ns`, `st_size`) の並び
-    process: |-
-      1. フォルダの配下のファイルを `_folder_files` で列挙する
-         - `use_git` が真の場合、フォルダで `git ls-files -z --cached --others --exclude-standard -- .` を呼ぶ（Git が管理するファイルと、追跡していないが無視していないファイル。`git archive` が取り出す範囲と揃える）
-         - 偽の場合（Git の管理外の配信元）、サブフォルダまでたどる
-         - どちらも `__pycache__` のフォルダの配下は除く
-      2. ファイルごとに (相対パス, `st_mtime_ns`, `st_size`) をパスの順に並べる。`stat` が `OSError`（列挙の後に消えた・リンク先が無い）のファイルは (相対パス, -1, -1) にして続ける
-  - name: _folder_files
-    title: フォルダの配下のファイル
-    container: project_index/integrations/scripts.py
-    usecase: 共通
-    summary: フォルダの配下のファイルを、`__pycache__` の配下を除いてパスの順に返却する
-    kind: 関数
-    scope: internal
-    args:
-      - name: folder
-        title: フォルダ
-        type: Path
-        required: true
-        passing: positional
-        description: 列挙するフォルダ
-      - name: use_git
-        title: Git の配信元か
-        type: bool
-        required: true
-        passing: keyword
-        description: 真なら `_git_files`、偽なら `_walked_files` で列挙する
-    returns:
-      type: list[Path]
-      description: ファイルの絶対パス
-    process: |-
-      1. `use_git` が真なら `_git_files`、偽なら `_walked_files` で列挙する
-         - `_git_files` が `GitError` を送った場合（フォルダが Git のリポジトリの外にある・git が待ち時間の上限を超えた）、WARNING のログを出し、そのフォルダは `_walked_files` で列挙して続ける
-      2. フォルダからの相対パスに `__pycache__` を含むものを除き、パスの順に返却する
-  - name: _git_files
-    title: Git の対象のファイル
-    container: project_index/integrations/scripts.py
-    usecase: 共通
-    summary: Git が管理するファイルと、追跡していないが無視していないファイルを返却する
-    kind: 関数
-    scope: internal
-    side_effects: git を子プロセスで 1 回呼ぶ
-    args:
-      - name: folder
-        title: フォルダ
-        type: Path
-        required: true
-        passing: positional
-        description: git を呼ぶフォルダ
-    returns:
-      type: list[Path]
-      description: ファイルの絶対パス
-    process: |-
-      1. フォルダで `git ls-files -z --cached --others --exclude-standard -- .` を呼ぶ（`GitError` はそのまま伝わり、`_folder_files` が扱う）
-      2. 出力を NUL で分け、フォルダにつないだパスを返却する
-  - name: _walked_files
-    title: たどったファイル
-    container: project_index/integrations/scripts.py
-    usecase: 共通
-    summary: サブフォルダまでたどったファイルを返却する（`__pycache__` のフォルダはたどらない）
-    kind: 関数
-    scope: internal
-    args:
-      - name: folder
-        title: フォルダ
-        type: Path
-        required: true
-        passing: positional
-        description: たどるフォルダ
-    returns:
-      type: list[Path]
-      description: ファイルの絶対パス
-    process: |-
-      1. `os.walk` でサブフォルダまでたどり、`__pycache__` のフォルダはたどらない
-      2. ファイルのパスを返却する
+        summary: 終了の要求を受け付けなければ強制終了する
+        condition: SIGTERM を無視する子プロセス。`process_stop_sec` は 1
+        mock: なし（実際の子プロセス）
+        expected: 1 秒以上後に戻り、`returncode` が SIGKILL
+      - name: test_stop_process_when_not_killed
+        case: 正常
+        summary: 強制終了に応答しない子プロセスを待ち続けない
+        condition: '`wait` が常に `TimeoutExpired` を送出する'
+        mock: 子プロセス（偽物）・`os.killpg`
+        expected: 例外を送出せずに戻り、`[warning]` に PID と `timeouts.process_stop_sec` がある
 visibility: internal

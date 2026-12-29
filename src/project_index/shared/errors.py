@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import dataclasses
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from pathlib import Path
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from project_index.shared.narrowing import is_dict, is_list
+from project_index.shared.source_access import SourceAccess
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -37,21 +37,20 @@ class ProjectIndexError(Exception):
         """クラスの名前（MCP の本文の先頭と problem+json の type の末尾に出す）。"""
         return type(self).__name__
 
-    def details(self) -> dict[str, Any]:
+    def details(self) -> dict[str, object]:
         """子クラスが持つ追加のプロパティを辞書で返す。"""
-        base = {item.name for item in dataclasses.fields(ProjectIndexError)}
-        result: dict[str, Any] = {}
-        for item in dataclasses.fields(self):
-            if item.name in base:
-                continue
-            result[item.name] = _plain(getattr(self, item.name))
-        return result
+        base = {item.name for item in fields(ProjectIndexError)}
+        return {
+            item.name: _plain(getattr(self, item.name))
+            for item in fields(self)
+            if item.name not in base
+        }
 
 
 def _plain(value: object) -> object:
     """違反と権限の dataclass を辞書に、パスを文字列にし、配列と辞書は中身を再帰で直す。"""
-    if dataclasses.is_dataclass(value) and not isinstance(value, type):
-        return dataclasses.asdict(value)
+    if is_dataclass(value) and not isinstance(value, type):
+        return asdict(value)
     if is_list(value):
         return [_plain(item) for item in value]
     if is_dict(value):
@@ -74,7 +73,7 @@ class SourceNotReadableError(ProjectIndexError):
     """読めない配信元。"""
 
     status: ClassVar[int] = 403
-    available: list[Any] = field(default_factory=list[Any])
+    available: list[SourceAccess] = field(default_factory=list[SourceAccess])
 
 
 @dataclass(kw_only=True)
@@ -82,7 +81,7 @@ class SourceNotWritableError(ProjectIndexError):
     """書き込めない配信元。"""
 
     status: ClassVar[int] = 403
-    available: list[Any] = field(default_factory=list[Any])
+    available: list[SourceAccess] = field(default_factory=list[SourceAccess])
 
 
 @dataclass(kw_only=True)
@@ -145,12 +144,39 @@ class UnknownKindError(ProjectIndexError):
 
 
 @dataclass(kw_only=True)
+class KindNotServedError(ProjectIndexError):
+    """除外した行の種類。"""
+
+    status: ClassVar[int] = 400
+    kind: str
+    violations: list[Violation] = field(default_factory=list[Violation])
+
+
+@dataclass(kw_only=True)
 class DocumentNotFoundError(ProjectIndexError):
     """無い文書。"""
 
     status: ClassVar[int] = 404
     missing: list[str] = field(default_factory=list[str])
     candidates: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
+
+
+@dataclass(kw_only=True)
+class SourceFileNotFoundError(ProjectIndexError):
+    """ファイルの中身の取得で、無いファイル・範囲の外部を指すパス・シンボリックリンク。"""
+
+    status: ClassVar[int] = 404
+    path: str = ""
+
+
+@dataclass(kw_only=True)
+class FileTooLargeError(ProjectIndexError):
+    """ファイルの中身の取得で、大きさの上限を超えるファイル。"""
+
+    status: ClassVar[int] = 422
+    path: str = ""
+    limit_bytes: int = 0
+    size_bytes: int = 0
 
 
 @dataclass(kw_only=True)
@@ -169,6 +195,8 @@ class VersionMismatchError(ProjectIndexError):
     doc_id: str = ""
     current: str = ""
     diff: str = ""
+    # 配信元の設定のバージョンの不一致のときだけ、パス sourceConfig の違反を持つ
+    violations: list[Violation] = field(default_factory=list[Violation])
 
 
 @dataclass(kw_only=True)
@@ -186,6 +214,28 @@ class DeleteNotAllowedError(ProjectIndexError):
 
     status: ClassVar[int] = 403
     kind: str = ""
+
+
+@dataclass(kw_only=True)
+class ReadOnlyKindError(ProjectIndexError):
+    """SQLite の表の行の種類への操作（読み取り専用）。"""
+
+    status: ClassVar[int] = 403
+    kind: str = ""
+    # 断った操作の位置（`operations[{番号}]`・`targets[{番号}]`・`writes[{番号}]`・`deletes[{番号}]`）
+    positions: list[str] = field(default_factory=list[str])
+
+    @property
+    def violations(self) -> list[Violation]:
+        """断った操作の位置ごとの違反（problem+json の `errors[]` にする）。"""
+        return [
+            Violation(
+                path=position,
+                rule=f"{self.kind} は SQLite の表の行の種類で、読み取り専用です",
+                fix="SQLite の表の行は、データを持つアプリで書き換えてください",
+            )
+            for position in self.positions
+        ]
 
 
 @dataclass(kw_only=True)
@@ -267,6 +317,7 @@ class WriteDeadlineExceededError(ProjectIndexError):
     status: ClassVar[int] = 504
     deadline_sec: float = 0
     elapsed_sec: float = 0
+    limit_key: str = ""
 
 
 @dataclass(kw_only=True)
@@ -275,6 +326,18 @@ class WorktreeLoadingError(ProjectIndexError):
 
     status: ClassVar[int] = 503
     worktree: str = ""
+    limit_sec: float = 0
+    limit_key: str = ""
+
+
+@dataclass(kw_only=True)
+class SourceLoadingError(ProjectIndexError):
+    """配信元の読み込み中（読み込みは続けている）。"""
+
+    status: ClassVar[int] = 503
+    sources: list[str] = field(default_factory=list[str])
+    limit_sec: float = 0
+    limit_key: str = ""
 
 
 @dataclass(kw_only=True)
@@ -285,3 +348,4 @@ class RevisionExportTimeoutError(ProjectIndexError):
     operation: str = "revision_export"
     commit: str = ""
     limit_sec: float = 0
+    limit_key: str = ""

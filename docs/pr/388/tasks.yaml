@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書（IF-25・MOD-29 など）が既にある
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 'blob から読む経路は #171 で検証・稼働済みで、未検証の技術機構に依存しない'
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 複合ユースケースの流れは変えない
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を持たない索引のサーバーの変更
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を持たない索引のサーバーの変更
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T04:22:47.178219+00:00'
+    note: SC-11 の異常シナリオ（リビジョンの書き出しが上限を超える）
+  - process: モック作成
+    status: skipped
+    reason: 画面を持たない索引のサーバーの変更
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 保存するデータの構造は変えない
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-25・NFR-1（NFR-26）
+    updated_by: planner
+    updated_at: '2026-12-18T04:32:48.014961+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを追加・変更しない
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM を呼び出さない
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を呼び出さない
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を持たない
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を持たない索引のサーバーの変更
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-388-1（新規）・MOD-29・MOD-356-3・MOD-356-6・MOD-356-8・MOD-125・MOD-113
+    updated_by: planner
+    updated_at: '2026-12-18T04:51:11.244586+00:00'
+  - process: ドキュメント修正
+    status: skipped
+    reason: 設計書のほかに更新するページが無い
+    updated_by: planner
+    updated_at: '2026-12-18T04:18:23.901900+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: test_revision_pages.py（新規）・test_store.py・test_query.py・read/test_service.py。Red のログは テスト結果/20261218140352_139b92a_単体テスト.log
+    updated_by: planner
+    updated_at: '2026-12-18T05:04:14.328957+00:00'
+  - process: 実装
+    status: done
+    note: revision_pages.py（新規）・store.py・revision_cache.py・revision_loads.py・schema_cache.py・dates_cache.py・history/query.py・read/service.py。単体 2157 件 pass・lint 違反なし
+    updated_by: planner
+    updated_at: '2026-12-18T05:10:31.660265+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: test_get_document.py・test_get_source_config.py の 504 のテストを正常系へ改めた。実行範囲の 7 ファイルで 123 件 pass
+    updated_by: planner
+    updated_at: '2026-12-18T05:22:54.689227+00:00'

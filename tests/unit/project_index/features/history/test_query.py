@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -16,15 +16,19 @@ from project_index.features.history.query import (
     resolve_ref,
 )
 from project_index.features.history.types import CommitStep, FileChange, FileDates
+from project_index.integrations.git import GitError
 from project_index.shared.errors import RefNotFoundError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from project_index.features.sources.types import ServedSource, SourceConfig
+    from tests.unit.project_index.conftest import TimeOutGit
 
 OCT_01 = "2026-10-01T12:00:00+09:00"
+OCT_02 = "2026-10-02T12:00:00+09:00"
 OCT_03 = "2026-10-03T12:00:00+09:00"
+OCT_04 = "2026-10-04T12:00:00+09:00"
 OCT_05 = "2026-10-05T12:00:00+09:00"
 OCT_07 = "2026-10-07T12:00:00+09:00"
 
@@ -42,6 +46,31 @@ def test_resolve_ref(
     # 検証
     assert result.commit == second
     assert result.input == "main"
+
+
+def test_resolve_ref_when_date_cached(
+    git_repo: Callable[..., Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """同じ commit の日時は 2 回目から git で引かない（正常系）。"""
+    from project_index.features.history import query as query_module
+
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n"}, branch="main")
+    subcommands: list[str] = []
+    real = query_module.run_git
+
+    def recording(args: Sequence[str], **kwargs: object) -> object:
+        subcommands.append(next(iter(args)))
+        return cast("Callable[..., object]", real)(args, **kwargs)
+
+    monkeypatch.setattr(query_module, "run_git", recording)
+    # 実行
+    first = resolve_ref(root, "main", date_base="main")
+    second = resolve_ref(root, "main", date_base="main")
+    # 検証
+    assert (first.commit, first.date) == (second.commit, second.date)
+    assert subcommands.count("show") == 1
+    assert subcommands.count("rev-parse") == 2
 
 
 def test_resolve_ref_when_date(
@@ -196,6 +225,84 @@ def test_file_dates(git_repo: Callable[..., Path], commit_all: Callable[..., str
     )
 
 
+def test_file_dates_when_pathspec(
+    git_repo: Callable[..., Path], commit_all: Callable[..., str]
+) -> None:
+    """絞ったパスのファイルのみ（正常系）。"""
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n"}, date=OCT_01)
+    commit_all(root, {"b.yaml": "b: 1\n"}, date=OCT_03)
+    commit_all(root, {"a.yaml": "a: 2\n"}, date=OCT_05)
+    # 実行
+    result = file_dates(root, pathspec=["a.yaml"])
+    # 検証
+    assert result == {
+        "a.yaml": FileDates(
+            created=datetime.fromisoformat(OCT_01), updated=datetime.fromisoformat(OCT_05)
+        )
+    }
+
+
+def test_file_dates_when_merge(
+    git_repo: Callable[..., Path],
+    commit_all: Callable[..., str],
+    run_git: Callable[..., str],
+    write_files: Callable[[Path, dict[str, str]], None],
+) -> None:
+    """マージ commit で追加したファイルと、片方の親だけで変えたファイル（正常系）。"""
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n", "b.yaml": "b: 1\n"}, branch="main", date=OCT_01)
+    run_git(root, "checkout", "-b", "feature")
+    commit_all(root, {"b.yaml": "b: 2\n"}, date=OCT_02)
+    run_git(root, "checkout", "main")
+    commit_all(root, {"c.yaml": "c: 1\n"}, date=OCT_03)
+    run_git(root, "checkout", "feature")
+    run_git(root, "merge", "--no-ff", "--no-commit", "main")
+    write_files(root, {"m.yaml": "m: 1\n"})
+    run_git(root, "add", "-A")
+    run_git(
+        root,
+        "commit",
+        "-m",
+        "merge",
+        env={"GIT_AUTHOR_DATE": OCT_04, "GIT_COMMITTER_DATE": OCT_04},
+    )
+    # 実行
+    result = file_dates(root, commit="feature")
+    # 検証
+    assert result["m.yaml"] == FileDates(
+        created=datetime.fromisoformat(OCT_04), updated=datetime.fromisoformat(OCT_04)
+    )
+    assert result["b.yaml"].updated == datetime.fromisoformat(OCT_02)
+    assert result["c.yaml"].updated == datetime.fromisoformat(OCT_03)
+
+
+def test_commit_date(
+    git_repo: Callable[..., Path], run_git: Callable[..., str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """同じ commit は 2 回目から git を呼ばない（正常系）。"""
+    from project_index.features.history import query as query_module
+
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n"}, branch="main", date=OCT_01)
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    subcommands: list[str] = []
+    real = query_module.run_git
+
+    def recording(args: Sequence[str], **kwargs: object) -> object:
+        subcommands.append(next(iter(args)))
+        return cast("Callable[..., object]", real)(args, **kwargs)
+
+    monkeypatch.setattr(query_module, "run_git", recording)
+    # 実行
+    first = query_module.commit_date(root, commit)
+    second = query_module.commit_date(root, commit)
+    # 検証
+    assert first == second == datetime.fromisoformat(OCT_01)
+    assert subcommands.count("show") == 1
+    assert subcommands.count("rev-parse") == 0
+
+
 def test_co_changed_files(git_repo: Callable[..., Path], commit_all: Callable[..., str]) -> None:
     """一緒に変わった回数を数える（正常系）。"""
     # 準備
@@ -239,6 +346,60 @@ def test_read_file_at_when_missing(
     result = read_file_at(root, first, "later.yaml")
     # 検証
     assert result is None
+
+
+def test_file_entry(git_repo: Callable[..., Path], run_git: Callable[..., str]) -> None:
+    """ファイルの項目を返却する（正常系）。"""
+    from project_index.features.history import query as query_module
+
+    # 準備
+    root = git_repo({"a/b.png": "0123456789"})
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    # 実行
+    result = query_module.file_entry(root, commit, "a/b.png")
+    # 検証
+    assert result is not None
+    assert (result.mode, result.kind, result.size) == ("100644", "blob", 10)
+
+
+def test_file_entry_when_symlink(
+    git_repo: Callable[..., Path], run_git: Callable[..., str]
+) -> None:
+    """シンボリックリンクを解かない（正常系）。"""
+    from project_index.features.history import query as query_module
+
+    # 準備
+    root = git_repo({"a/b.png": "0123456789"})
+    (root / "a" / "link.png").symlink_to("b.png")
+    (root / "d").symlink_to("a")
+    run_git(root, "add", "-A")
+    run_git(root, "commit", "-m", "links")
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    # 実行
+    link = query_module.file_entry(root, commit, "a/link.png")
+    through = query_module.file_entry(root, commit, "d/b.png")
+    # 検証
+    assert link is not None
+    assert link.mode == "120000"
+    assert through is None
+
+
+def test_file_entry_when_missing(
+    git_repo: Callable[..., Path], run_git: Callable[..., str]
+) -> None:
+    """無いパスとフォルダ（正常系）。"""
+    from project_index.features.history import query as query_module
+
+    # 準備
+    root = git_repo({"a/b.png": "0123456789"})
+    commit = run_git(root, "rev-parse", "HEAD").strip()
+    # 実行
+    missing = query_module.file_entry(root, commit, "x.png")
+    folder = query_module.file_entry(root, commit, "a")
+    # 検証
+    assert missing is None
+    assert folder is not None
+    assert (folder.kind, folder.size) == ("tree", None)
 
 
 def test_list_commits(
@@ -334,11 +495,11 @@ def archive_timeouts(monkeypatch: pytest.MonkeyPatch) -> list[object]:
     timeouts: list[object] = []
     real = query_module.run_git
 
-    def recording(args: Any, **kwargs: Any) -> Any:
+    def recording(args: Sequence[str], **kwargs: object) -> object:
         # git archive の呼び出しだけ、指定した timeout（指定が無ければ None）を記録する
         if list(args)[:1] == ["archive"]:
             timeouts.append(kwargs.get("timeout"))
-        return real(args, **kwargs)
+        return cast("Callable[..., object]", real)(args, **kwargs)
 
     monkeypatch.setattr(query_module, "run_git", recording)
     return timeouts
@@ -360,4 +521,39 @@ def test_export_paths_at(
     # 検証
     assert content == 'print("develop")\n'
     assert not exported.exists()
-    assert archive_timeouts == [20]
+    assert archive_timeouts == [60]
+
+
+def _every_call(_args: Sequence[str], _cwd: Path) -> bool:
+    """全ての git の呼び出しに該当する。"""
+    return True
+
+
+@pytest.mark.parametrize(
+    "ref", [pytest.param("main", id="branch"), pytest.param("2026-10-03", id="date")]
+)
+def test_resolve_ref_when_temporary(
+    git_repo: Callable[..., Path], time_out_git: TimeOutGit, ref: str
+) -> None:
+    """時間切れを無いリビジョンにしない（異常系）。"""
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n"}, branch="main")
+    time_out_git(_every_call)
+    # 実行・検証
+    with pytest.raises(GitError, match=r"timeouts\.git_sec を超えた"):
+        resolve_ref(root, ref, date_base="main")
+
+
+def test_read_file_at_when_temporary(
+    git_repo: Callable[..., Path],
+    run_git: Callable[..., str],
+    time_out_git: TimeOutGit,
+) -> None:
+    """時間切れを無いファイルにしない（異常系）。"""
+    # 準備
+    root = git_repo({"a.yaml": "a: 1\n"})
+    head = run_git(root, "rev-parse", "HEAD").strip()
+    time_out_git(_every_call)
+    # 実行・検証
+    with pytest.raises(GitError, match=r"timeouts\.git_sec を超えた"):
+        read_file_at(root, head, "a.yaml")

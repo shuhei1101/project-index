@@ -1,0 +1,39 @@
+$ gh workflow run test.yml --ref chore/write/conflict-script-timeout-env -f layer=integration -f paths="tests/integration/server/test_commit_documents.py" （run_runner）
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 26 items
+
+tests/integration/server/test_commit_documents.py::test_normal PASSED    [  3%]
+tests/integration/server/test_commit_documents.py::test_normal_when_dry_run PASSED [  7%]
+tests/integration/server/test_commit_documents.py::test_error_when_write_api_not_allowed PASSED [ 11%]
+tests/integration/server/test_commit_documents.py::test_error_when_disallowed_kind_rewritten PASSED [ 15%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[set-body] PASSED [ 19%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[rename-referrer] PASSED [ 23%]
+tests/integration/server/test_commit_documents.py::test_error_when_body_not_allowed[delete] PASSED [ 26%]
+tests/integration/server/test_commit_documents.py::test_error_when_validation_failed PASSED [ 30%]
+tests/integration/server/test_commit_documents.py::test_error_when_version_conflict PASSED [ 34%]
+tests/integration/server/test_commit_documents.py::test_error_when_cross_origin PASSED [ 38%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_not_found PASSED [ 42%]
+tests/integration/server/test_commit_documents.py::test_error_when_sqlite_kind_included PASSED [ 46%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_kept_in_branch PASSED [ 50%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_without_script PASSED [ 53%]
+tests/integration/server/test_commit_documents.py::test_normal_when_conflict_script_failed PASSED [ 57%]
+tests/integration/server/test_commit_documents.py::test_normal_when_item_versions PASSED [ 61%]
+tests/integration/server/test_commit_documents.py::test_error_when_base_commit_unusable PASSED [ 65%]
+tests/integration/server/test_commit_documents.py::test_error_when_invalid_at_base_commit PASSED [ 69%]
+tests/integration/server/test_commit_documents.py::test_normal_when_source_config_written PASSED [ 73%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_not_allowed[config0-None-sources[].direct_commit.write_api_config] PASSED [ 76%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_not_allowed[config1-True-direct_commit.config] PASSED [ 80%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[[python3, scripts/list.py]-[sh, -c, id]-sourceConfig.generators] PASSED [ 84%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[  branch: develop\n-  branch: master\n-sourceConfig.direct_commit] PASSED [ 88%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_protected_key_changed[nav:\n-worktrees: [./other/*]\nnav:\n-sourceConfig.worktrees] PASSED [ 92%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_invalid PASSED [ 96%]
+tests/integration/server/test_commit_documents.py::test_error_when_source_config_split PASSED [100%]
+
+============================== 26 passed in 7.21s ==============================
+RUN_URL=https://github.com/shuhei1101/project-index/actions/runs/47609023531

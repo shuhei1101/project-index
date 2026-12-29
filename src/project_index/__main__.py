@@ -8,17 +8,17 @@ from importlib.metadata import version
 from typing import TYPE_CHECKING
 
 from project_index import DIST_NAME
-from project_index.features.prompt_doc.cli import run_prompt_doc
-from project_index.main import (
+from project_index.commands import (
     run_changed,
     run_checkpoint,
     run_files,
     run_links,
     run_migrate,
     run_outline,
-    run_serve,
     run_skew,
 )
+from project_index.features.prompt_doc.cli import run_prompt_doc
+from project_index.main import run_serve
 
 if TYPE_CHECKING:
     from collections.abc import Callable

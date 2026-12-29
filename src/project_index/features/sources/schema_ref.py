@@ -5,16 +5,19 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from pydantic import BaseModel, ConfigDict
 
-from project_index.features.documents.schema import resolve_schema_refs
 from project_index.features.history.query import read_file_at, resolve_ref
 from project_index.integrations.git import repo_root
 from project_index.shared.errors import RefNotFoundError
+from project_index.shared.hashing import typed_hash
+from project_index.shared.json_types import YamlObject
 from project_index.shared.narrowing import is_dict
+from project_index.shared.schema_refs import resolve_schema_refs
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
@@ -44,8 +47,13 @@ class SchemaRef(BaseModel):
 class RefSchema:
     """参照を解いて読んだスキーマと、読んだ commit。"""
 
-    schema: dict[str, Any]
+    schema: YamlObject
     commit: str
+
+    @cached_property
+    def schema_hash(self) -> str:
+        """スキーマの値の、型を区別するハッシュを返却する（同じスキーマを指す行の間で 1 回のみ求める）。"""
+        return typed_hash(self.schema)
 
 
 class SchemaRefError(Exception):
@@ -107,7 +115,7 @@ def read_schema_ref(ref: SchemaRef, *, lookup: SchemaRefLookup) -> RefSchema:
     return found
 
 
-def _read_at(ref: SchemaRef, top: Path, commit: str) -> dict[str, Any]:
+def _read_at(ref: SchemaRef, top: Path, commit: str) -> YamlObject:
     """commit の `ref.path` のスキーマを読み、同じ commit のファイルで `$ref` を解く。"""
     text = read_file_at(top, commit, ref.path)
     if text is None:
@@ -131,7 +139,7 @@ def _read_at(ref: SchemaRef, top: Path, commit: str) -> dict[str, Any]:
         return found
 
     # YAML から読んだ辞書のキーは文字列として扱う
-    schema = resolve_schema_refs(cast("dict[str, Any]", raw), PurePosixPath(ref.path), read=read)
+    schema = resolve_schema_refs(cast("YamlObject", raw), PurePosixPath(ref.path), read=read)
     # `$ref` の参照先がそのリビジョンに無ければ誤りにする
     if missing:
         msg = f"{ref.ref} に {missing[0]} がありません"

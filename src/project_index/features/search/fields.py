@@ -5,40 +5,38 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Literal
 
-from project_index.features.documents.fields import METADATA_KEYS, get_field, is_markdown_body
+from project_index.features.documents.field_paths import get_field
+from project_index.features.documents.fields import (
+    METADATA_FIELD_TYPES,
+    METADATA_KEYS,
+    is_markdown_body,
+)
 from project_index.features.search.types import Heading
 from project_index.shared.errors import InvalidArgumentError
+from project_index.shared.match_text import string_leaves
 from project_index.shared.narrowing import is_dict, is_list
+from project_index.shared.schema_refs import defs_ref_name
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from project_index.features.documents.types import Document
     from project_index.features.sources.types import DocumentTable
+    from project_index.shared.json_types import YamlMapping
 
 COMPUTED_FIELDS = ("@chars", "@path", "@sections", "@matches")
 DATE_FIELDS = ("created", "updated")
 
-ARRAY_METADATA = ("tags", "related", "aliases", "avoid")
-NUMBER_METADATA = ("port",)
 HEADING = re.compile(r"^\s{0,3}(?P<level>#{1,6})\s+(?P<text>.+?)\s*#*\s*$")
 FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
-SCHEMA_TYPES = {"string", "number", "boolean", "array", "object"}
+# 要素のスキーマを同じパスでたどる合成のキー
+COMPOSITION_KEYS = ("allOf", "anyOf", "oneOf")
+# 使える項目の型（値で分ける処理は match と assert_never で網羅する）
+type FieldType = Literal["string", "number", "boolean", "array", "object", "date"]
 # 行の metadata の対応付けを指定しないときの空の対応
 NO_COLUMNS: Mapping[str, str] = MappingProxyType({})
-
-
-def _leaves(value: object) -> list[str]:
-    """入れ子の値から文字列の葉を集める。"""
-    if isinstance(value, str):
-        return [value]
-    if is_dict(value):
-        return [leaf for item in value.values() for leaf in _leaves(item)]
-    if is_list(value):
-        return [leaf for item in value for leaf in _leaves(item)]
-    return []
 
 
 def heading_lines(lines: Sequence[str]) -> list[Heading]:
@@ -79,7 +77,7 @@ _COMPUTED: dict[str, Callable[[Document], object]] = {
     "created": lambda document: document.created,
     "updated": lambda document: document.updated,
     "body": lambda document: document.body,
-    "*": lambda document: [*_leaves(document.data), document.body],
+    "*": lambda document: [*string_leaves(document.data), document.body],
     "@chars": lambda document: len(document.body),
     "@path": _path,
     "@matches": lambda _: None,
@@ -104,7 +102,7 @@ def _raw_values(document: Document, field: str, columns: Mapping[str, str]) -> o
 
 def field_values(
     document: Document, field: str, *, columns: Mapping[str, str] = NO_COLUMNS
-) -> list[Any]:
+) -> list[object]:
     """文書から項目の値を引き、比べられる値の並びにする。"""
     value = _raw_values(document, field, columns)
     if value is None:
@@ -112,16 +110,15 @@ def field_values(
     return list(value) if is_list(value) else [value]
 
 
-def _base_fields() -> dict[str, str]:
+def _base_fields() -> dict[str, FieldType]:
     """スキーマに依らず使える項目と型。"""
-    fields = {"id": "string", "kind": "string", "created": "date", "updated": "date"}
-    for key in METADATA_KEYS:
-        if key in ARRAY_METADATA:
-            fields[key] = "array"
-        elif key in NUMBER_METADATA:
-            fields[key] = "number"
-        else:
-            fields[key] = "string"
+    fields: dict[str, FieldType] = {
+        "id": "string",
+        "kind": "string",
+        "created": "date",
+        "updated": "date",
+    }
+    fields.update(METADATA_FIELD_TYPES)
     fields.update({"body": "string", "*": "string", "version": "string"})
     fields.update(
         {"@chars": "number", "@path": "string", "@sections": "array", "@matches": "number"}
@@ -129,47 +126,98 @@ def _base_fields() -> dict[str, str]:
     return fields
 
 
-def _schema_type(schema: dict[object, object]) -> str:
+def _schema_type(schema: dict[object, object]) -> FieldType:
     """スキーマの `type` と `format` から項目の型を決める。"""
     if schema.get("format") in ("date", "date-time"):
         return "date"
     declared = schema.get("type")
     if is_list(declared):
         declared = next((item for item in declared if item != "null"), "string")
-    if declared == "integer":
-        return "number"
-    return declared if isinstance(declared, str) and declared in SCHEMA_TYPES else "string"
+    match declared:
+        case "number" | "integer":
+            return "number"
+        case "boolean":
+            return "boolean"
+        case "array":
+            return "array"
+        case "object":
+            return "object"
+        case _:
+            return "string"
 
 
-def _walk(schema: object, prefix: str, fields: dict[str, str]) -> None:
+def _defs_target(
+    schema: dict[object, object], defs: Mapping[object, object], visiting: tuple[str, ...]
+) -> tuple[str, object] | None:
+    """最上位の `$defs` を指して残った `$ref` の、たどる定義の名前と中身を返却する。"""
+    name = defs_ref_name(schema.get("$ref"))
+    # 最上位の定義そのものを指さない参照・たどっている途中の定義へ戻る参照・`$defs` に無い名前は、たどらない
+    if name is None or name in visiting or name not in defs:
+        return None
+    return name, defs[name]
+
+
+def _walk_properties(
+    properties: dict[object, object],
+    prefix: str,
+    fields: dict[str, FieldType],
+    defs: Mapping[object, object],
+    visiting: tuple[str, ...],
+) -> None:
+    """`properties` のキーごとに項目のパスと型を追加し、その中をたどる。"""
+    for key, sub in properties.items():
+        if not is_dict(sub):
+            continue
+        path = f"{prefix}{key}"
+        declared = _schema_type(sub)
+        # 型の食い違う同じパスは string にする
+        fields[path] = declared if fields.get(path, declared) == declared else "string"
+        _walk(sub, f"{path}.", fields, defs, visiting)
+
+
+def _walk(
+    schema: object,
+    prefix: str,
+    fields: dict[str, FieldType],
+    defs: Mapping[object, object],
+    visiting: tuple[str, ...] = (),
+) -> None:
     """スキーマの `properties` を再帰でたどり、項目のパスと型を足す。"""
     if not is_dict(schema):
         return
+    # 循環して最上位の `$defs` を指して残った参照は、参照先の定義を同じパスでたどる
+    target = _defs_target(schema, defs, visiting)
+    if target is not None:
+        name, definition = target
+        _walk(definition, prefix, fields, defs, (*visiting, name))
     properties = schema.get("properties")
     if is_dict(properties):
-        for key, sub in properties.items():
-            if not is_dict(sub):
-                continue
-            path = f"{prefix}{key}"
-            declared = _schema_type(sub)
-            # 型の食い違う同じパスは string にする
-            fields[path] = declared if fields.get(path, declared) == declared else "string"
-            _walk(sub, f"{path}.", fields)
-    _walk(schema.get("items"), prefix, fields)
+        _walk_properties(properties, prefix, fields, defs, visiting)
+    # allOf・anyOf・oneOf の各要素は、それらを持つスキーマと同じパスでたどる
+    for key in COMPOSITION_KEYS:
+        variants = schema.get(key)
+        if is_list(variants):
+            for variant in variants:
+                _walk(variant, prefix, fields, defs, visiting)
+    # 配列の要素のキーは `a[].b` のパスにする（最上位のスキーマの `items` は `[]` を付けない）
+    items_prefix = f"{prefix.removesuffix('.')}[]." if prefix else ""
+    _walk(schema.get("items"), items_prefix, fields, defs, visiting)
 
 
-def known_fields(schemas: Iterable[Mapping[str, Any]]) -> dict[str, str]:
+def known_fields(schemas: Iterable[YamlMapping]) -> dict[str, FieldType]:
     """配信元の種類のスキーマから、条件・並べ替え・集計に使える項目の一覧を作る。"""
     fields = _base_fields()
     for schema in schemas:
-        _walk(dict(schema), "", fields)
+        # 参照先の定義は、たどっているスキーマ自身の最上位の `$defs` だけを参照する
+        defs: object = schema.get("$defs")
+        _walk(dict(schema), "", fields, defs if is_dict(defs) else {})
     return fields
 
 
 def with_metadata_fields(
-    fields: Mapping[str, str],
-    rows: Iterable[tuple[DocumentTable, Mapping[str, str]]],
-) -> dict[str, str]:
+    fields: Mapping[str, FieldType],
+    rows: Iterable[tuple[DocumentTable, Mapping[str, FieldType]]],
+) -> dict[str, FieldType]:
     """使える項目に、文書の行の `metadata` で対応付けたキーを、対応付けた列の型で加える。"""
     result = dict(fields)
     for row, row_fields in rows:

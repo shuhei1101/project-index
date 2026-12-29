@@ -1,0 +1,75 @@
+id: flowchart-metadata-alias
+kind: flowchart
+name: エイリアスの付与 判定フローチャート
+description: 文書にエイリアス（aliases）を付けるかを判定し、管理用の YAML に行を追加した際や、文書が name と違う呼び名で呼ばれているのに気づいた際に参照する。
+status: current
+visibility: internal
+rev: 1
+items:
+  - id: overview
+    name: 概要
+    body: 文書にエイリアス（aliases）を付けるかを判定し、管理用の YAML に行を追加した際や、文書が name と違う呼び名で呼ばれているのに気づいた際に参照する。
+  - id: metadata-alias-flow-01
+    group: エイリアスの付与 判定フローチャート
+    name: 判定フロー
+    body: |-
+      <!-- map: {"title": "エイリアスの付与"} -->
+
+      ```mermaid
+      flowchart TB
+        start(("文書にエイリアスを付けるかを決めたい"))
+        q1{"文書の documents の行が alias_type を持つか"}
+        q2{"本文や会話で、文書を name と違う呼び名で呼んでいるか"}
+        q3{"その呼び名が指すのは文書 1 件か"}
+        q4{"呼び名が、付けない条件に該当するか"}
+        q5{"文書は管理用の YAML の行で、files[].id を持たないか"}
+        a1["files[].id に変わらない ID を入れる"]
+        r1(["エイリアスを付けない"])
+        r2(["その呼び名を aliases に入れる"])
+        r3(["概念・ものの名前として、用語の文書に入れる"])
+        start --> q1
+        q1 -->|NO| r1
+        q1 -->|YES| q2
+        q2 -->|NO| r1
+        q2 -->|YES| q3
+        q3 -->|NO| r3
+        q3 -->|YES| q4
+        q4 -->|YES| r1
+        q4 -->|NO| q5
+        q5 -->|YES| a1
+        q5 -->|NO| r2
+        a1 --> r2
+      ```
+
+      <!-- map-data: {"version": 1, "notes": {"q1": {"annotations": ["metadata-alias-n1"]}, "q2": {"annotations": ["metadata-alias-n2"]}, "q4": {"annotations": ["metadata-alias-n3"]}, "a1": {"annotations": ["metadata-alias-n4"]}, "r2": {"annotations": ["metadata-alias-n5"]}, "r3": {"annotations": ["metadata-alias-n6"]}}} -->
+
+      <!-- /map -->
+
+      ※[metadata-alias-n1]: alias_type: 配信元の設定の `documents[].alias_type`。`alias_type` を持たない行の文書の `aliases` は、`search_docs` の `term`・`list_match_words`・alias-inject の照合のどれにも使用されない
+
+      ※[metadata-alias-n2]: name と違う呼び名: 略称・英語名・改名する前の `name` など、本文や会話でその文書を指す単語として使用された実例のある単語。作成したばかりの文書は、作成のきっかけの会話・Issue で呼んだ名前を実例にする
+
+      ※[metadata-alias-n3]: 付けない条件: 項目『付けない条件』のどれかに該当する呼び名
+
+      ※[metadata-alias-n4]: 変わらない ID: 管理用の YAML の行は、`files[].id` を持つときだけエイリアスとして照合される。ファイルを改名しても変えない ID にする
+
+      ※[metadata-alias-n5]: aliases: エイリアスのキーは alias-inject のスキーマに従う。違反した文書は、`check_project` と起動時に警告され、照合から除外される
+
+      ※[metadata-alias-n6]: 用語の文書: `alias_type` が `term` の行の文書（用語集）。既存の用語の `aliases` に入れるか、1 用語 1 件で新規作成する。配信元に `alias_type` が `term` の行が無ければ、エイリアスを付けない
+  - id: metadata-alias-exclude-01
+    name: 付けない条件
+    body: |-
+      - 別の意味の文章でも使用される一般語（設定・手順など）。特定の文脈でだけその文書を指すなら、文書の照合条件（管理用の YAML の行は `files[].inject_when`）にその文脈を記載し、この条件には該当しないものとして残りの条件を確かめる
+      - 1〜2 文字の単語か、ほかの単語の一部としてよく出る単語
+      - NFKC と `casefold` で `name` かほかの呼び名と同じ単語になる表記の揺れ
+      - ほかの文書の `name` か `aliases` に既にある単語。指す文書を 1 件に決めて片方だけに入れる
+tags:
+  - name: topic:エイリアス
+    main: true
+  - name: topic:判定フローチャート
+  - name: topic:メタデータ
+  - name: topic:用語
+  - name: action:判定
+  - name: action:付与
+aliases:
+  - エイリアスの付与

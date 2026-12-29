@@ -1,291 +1,47 @@
 id: MOD-70
-title: 索引のサーバー / 配信元 / service.py
-lead: 配信元の設定の読み込みと検証、スクリプトとバージョンの確かめを受け持ち、配信元の service.py を修正するときに参照する。
+title: service.py
+lead: 配信元の読み込みを受け持ち、配信元の service.py を修正するときに参照する。
 tags:
   - name: topic:配信元
     main: true
   - name: action:読み込み
   - name: action:配信
+  - name: scope:配信元
 test_files:
   - tests/unit/project_index/features/sources/test_service.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        配信元の一覧 ..> 配信元の読み込み : 行ごとに
-        配信元の読み込み ..> 設定のマージ : config の並び
-        配信元の読み込み ..> 配信元の設定の検証
-        配信元の読み込み ..> スクリプトの確かめ
-        配信元の読み込み ..> 設定のバージョンの比較
-        スクリプトの確かめ ..> 実行できるかの確かめ
-        配信元の読み込み ..> 配信中の配信元 : 作る
-        配信元の読み込み ..> 配信元の状態 : 作る
-        class 配信元の一覧 {
-          +再読み込みする(端末の設定) list
-          +引く(配信元の ID) 配信中の配信元
-          +配信中() list
-          +状態の一覧() list
-        }
-        class 配信元の読み込み {
-          <<function>>
-        }
-        class 設定のマージ {
-          <<function>>
-        }
-        class 配信元の設定の検証 {
-          <<function>>
-        }
-        class スクリプトの確かめ {
-          <<function>>
-        }
-        class 設定のバージョンの比較 {
-          <<function>>
-        }
-        class 実行できるかの確かめ {
-          <<function>>
-        }
-        class 配信中の配信元 {
-          +ID: str
-          +直下: Path
-        }
-        class 配信元の状態 {
-          +状態: str
-          +違反: list
-        }
-        click 配信元の一覧 href "id:MOD-69#classes[SourceRegistry]"
-        click 設定のマージ href "id:MOD-68#functions[merge_configs]"
-        click 実行できるかの確かめ href "id:MOD-88#functions[check_runnable]"
-        click 配信中の配信元 href "id:MOD-71#data_models[ServedSource]"
-        click 配信元の状態 href "id:MOD-71#data_models[SourceStatus]"
-constants:
-  - name: SOURCE_SCHEMA
-    title: 配信元の設定のスキーマ
-    container: project_index/features/sources/service.py
-    usecase: 共通
-    summary: 配布に同梱する配信元の設定のスキーマのパス（`importlib.resources` で引く）
-    value: '"schemas/project-index.schema.yaml"'
-  - name: _checked
-    title: スキーマの検査の結果
-    container: project_index/features/sources/service.py
-    usecase: 起動
-    summary: スキーマの『値のハッシュ』→ Draft 2020-12 の `check_schema` の違反の理由（違反が無ければ `None`）のモジュールの辞書。結果はスキーマの内容だけで決まるので捨てない。読み書きはモジュールの `threading.Lock` の中で行い、`check_schema` はロックの外で呼ぶ
-    value: '{}'
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["配信元の一覧<br>再読み込みする(端末の設定) list<br>引く(配信元の ID) 配信中の配信元<br>配信中() list<br>状態の一覧() list"]
+        n2["配信元の読み込み"]
+        n3["設定のマージ"]
+        n4["配信元の設定の検証"]
+        n5["スクリプトの確かめ"]
+        n6["設定のバージョンの比較"]
+        n7["配信中の配信元<br>ID: str<br>直下: Path"]
+        n8["配信元の状態<br>状態: str<br>違反: list"]
+        n1 -.->|"行ごとに"| n2
+        n2 -.->|"config の並び"| n3
+        n2 -.-> n4
+        n2 -.-> n5
+        n2 -.-> n6
+        n2 -.->|"作る"| n7
+        n2 -.->|"作る"| n8
+        click n1 "id:MOD-69#classes[SourceRegistry]"
+        click n3 "id:MOD-68#functions[merge_configs]"
+        click n4 "id:MOD-356-13#functions[validate_source_config]"
+        click n5 "id:MOD-356-15#functions[check_scripts]"
+        click n6 "id:MOD-356-17#functions[compare_config_version]"
+        click n7 "id:MOD-71#data_models[ServedSource]"
+        click n8 "id:MOD-67#data_models[SourceStatus]"
+      ```
+
+      <!-- /map -->
 functions:
-  - name: validate_source_config
-    title: 配信元の設定の検証
-    kind: 関数
-    container: project_index/features/sources/service.py
-    usecase: 起動
-    role: 検証
-    summary: マージした設定をスキーマ・行の参照・ファイルの有無で確かめ、違反を全て返す
-    scope: public
-    thread_safe: true
-    args:
-      - name: value
-        title: 設定の値
-        type: dict[str, Any]
-        required: true
-        passing: positional
-        description: マージした値
-      - name: root
-        title: 配信元の直下
-        type: Path
-        required: true
-        passing: keyword
-        description: 相対パスを解くフォルダ
-      - name: lookup
-        title: 参照先の配信元の引き当て
-        type: SchemaRefLookup | None
-        required: false
-        default: None
-        passing: keyword
-        description: '`documents[].schema` がオブジェクトの行の参照先を引く。`None` は端末の設定のファイル（`config_path`）を読んで作る（端末の設定からの引き当て）'
-    returns:
-      type: list[Violation]
-      description: 違反の並び。無ければ空
-    process: |-
-      1. `SOURCE_SCHEMA` でスキーマの違反を全て集める（スキーマの違反）。スキーマは最上位に `paths_base`（文字列）を持つ。スキーマの違反があれば、ここで返す
-      2. テーブル（`TABLE_KEYS`）ごとに `id` の重なりを確かめ、後の行の `{テーブル}[{n}].id` に違反を加える
-      3. 行の参照を確かめる。`documents[].validators[]`・`documents[].converter`・`documents[].after_write[]` が、それぞれ `validators[]`・`converters[]`・`generators[]` に無い ID を指す場合、その要素のパスに `存在しない ID` の違反を加える
-      4. `body_file` を `records` なしで書いた行は `documents[{n}].body_file` に違反を加える
-      5. `documents[].schema` のファイルが設定ファイルのフォルダの下に無いか YAML として読めない場合、そのキーに違反を加える（YAMLの読み込み）。スキーマは Draft 2020-12 の `check_schema` も通す
-         - `schema` がオブジェクトの行は、参照先のスキーマの読み取りで読み、`SchemaRefError` は `documents[{n}].schema` の違反（理由は例外の `rule`）にする。読めたスキーマは `check_schema` を通す
-               - `check_schema` の結果（違反の理由か、違反なし）は、スキーマの『値のハッシュ』ごとに `_checked` に持ち、当たれば `check_schema` を呼ばない（行と組み立て直しをまたいで使い回す）
-      6. パス（`documents[].paths[]`・`schema`）が `..` で外（`paths[]` は基準のフォルダ、`schema` は設定ファイルのフォルダ）を指す場合、その要素に違反を加える
-      7. `paths_base` を『paths の基準のフォルダの解決』（`config_root` は `root`、`repo_root` は `root` の履歴の『リポジトリの直下』）にかけ、違反を加える
-      8. 違反を返す
-    unit_tests:
-      - name: test_validate_source_config
-        case: 正常
-        summary: 違反が無い
-        condition: '`name` と yaml の行 1 つ（`schema` のファイルあり）'
-        mock: なし（一時フォルダ）
-        expected: 空
-      - name: test_validate_source_config_when_required_missing
-        case: 正常
-        summary: 必須のキーが無い
-        condition: '`documents[0]` に `paths` が無い'
-        mock: なし
-        expected: '`Violation(path="documents[0].paths", rule="必須のキーが無い")` だけ'
-      - name: test_validate_source_config_when_unknown_key
-        case: 正常
-        summary: 表に無いキー
-        condition: 最上位に `mcp`
-        mock: なし
-        expected: '`mcp` の `知らないキー`'
-      - name: test_validate_source_config_when_duplicate_id
-        case: 正常
-        summary: 行の ID が重なる
-        condition: '`documents` に `id: a` が 2 行'
-        mock: なし
-        expected: '`documents[1].id` の違反'
-      - name: test_validate_source_config_when_dangling_reference
-        case: 正常
-        summary: 無い ID を指す
-        condition: '`documents[0].validators: [nope]`、`validators` は空'
-        mock: なし
-        expected: '`documents[0].validators[0]` の `存在しない ID`'
-      - name: test_validate_source_config_when_schema_missing
-        case: 正常
-        summary: スキーマのファイルが無い
-        condition: '`documents[0].schema: schemas/none.yaml`'
-        mock: なし
-        expected: '`documents[0].schema` の違反'
-      - name: test_validate_source_config_when_schema_broken
-        case: 正常
-        summary: スキーマのファイルを YAML として読み込めない
-        condition: '`schemas/rule.schema.yaml` が `a: [`'
-        mock: なし
-        expected: '`documents[0].schema` の違反で、`rule` が `スキーマを YAML として読み込めない:` で始まる'
-      - name: test_validate_source_config_when_body_file_without_records
-        case: 正常
-        summary: '`records` の無い行が `body_file` を持つ'
-        condition: '`documents[0]` に `body_file: body` があり `records` が無い'
-        mock: なし
-        expected: '`documents[0].body_file` の違反で、`rule` が `records と一緒に記載してください`'
-      - name: test_validate_source_config_when_outside_root
-        case: 正常
-        summary: 配信元の外を指す
-        condition: '`documents[0].paths: [../x/*.md]`'
-        mock: なし
-        expected: '`documents[0].paths[0]` の違反'
-      - name: test_validate_source_config_when_exclude_has_slash
-        case: 正常
-        summary: 除外の名前に `/` を含む値を許す
-        condition: '`documents[0].exclude: [a/README.md]`'
-        mock: なし
-        expected: '違反が無い（`/` を含む値はパスの glob）'
-      - name: test_validate_source_config_when_legacy_keys
-        case: 正常
-        summary: 前の形式のキー
-        condition: '`documents[0]` に `type: yaml`・`defaults: [{paths: [a/**], tags: [x]}]`・`metadata: {name: {type: ref, field: title}}`'
-        mock: なし
-        expected: '`documents[0].type`・`documents[0].defaults` の `知らないキー` と、`documents[0].metadata.name` の違反'
-      - name: test_validate_source_config_when_tag_master
-        case: 正常
-        summary: タグのマスターを書いた
-        condition: '最上位に `tags: tags.yaml`（`tags.yaml` を置く）'
-        mock: なし
-        expected: '`tags` の `知らないキー` だけ'
-      - name: test_validate_source_config_when_nav_filter
-        case: 正常
-        summary: nav の auto の条件
-        condition: '`nav.tabs[0].items[0].auto` が `{filter: {field: tags, op: eq, values: [mcp]}}`（`document` なし）と、`{filter: {field: tags, op: like, values: [mcp]}}`'
-        mock: なし
-        expected: 1 つ目は違反が無く、2 つ目は `nav.tabs[0].items[0].auto.filter` の下のパスの違反
-      - name: test_validate_source_config_when_cache_outside_converters
-        case: 異常
-        summary: converters 以外の行の cache
-        condition: '`validators: [{id: v, run: [python3, scripts/v.py], cache: false}]`'
-        mock: なし
-        expected: '`validators[0].cache` の違反が 1 件'
-      - name: test_validate_source_config_when_paths_outside_base
-        case: 正常
-        summary: paths が基準のフォルダの外
-        condition: '`paths_base: ../..`、`documents[0].paths: [docs/*.yaml, ../outside/*.yaml]`'
-        mock: なし
-        expected: '`documents[0].paths[1]` の違反 1 つで、`rule` が `配信元の外を指しています: ../outside/*.yaml`'
-      - name: test_validate_source_config_when_paths_base_and_paths_invalid
-        case: 正常
-        summary: paths_base と paths の違反を並べる
-        condition: '`root` の下に `sub` がある配信元で、`paths_base: sub`・`documents[0].paths: [docs/*.yaml, ../outside/*.yaml]`'
-        mock: なし（一時フォルダ）
-        expected: '`documents[0].paths[1]` と `paths_base` の 2 つの違反'
-      - name: test_validate_source_config_when_schema_checked_once
-        case: 正常
-        summary: 同じ内容のスキーマの検査を使い回す
-        condition: '内容の同じスキーマを別のファイルで指す文書の行 2 つと、正しくないスキーマ（`type: 1`）を指す行 2 つを持つ設定を、検証した後にもう 1 回検証する'
-        mock: '`Draft202012Validator.check_schema`（本物を包んで呼ばれた回数を記録する）'
-        expected: '`check_schema` が合わせて 2 回だけ呼ばれ、2 回の検証とも正しくないスキーマの 2 行に同じ理由の違反がある'
-  - name: check_scripts
-    title: スクリプトの確かめ
-    kind: 関数
-    container: project_index/features/sources/service.py
-    usecase: 起動
-    role: 検証
-    summary: 検査・変換・生成の行のコマンドを動かさずに確かめる
-    scope: public
-    thread_safe: true
-    args:
-      - name: config
-        title: 配信元の設定
-        type: SourceConfig
-        required: true
-        passing: positional
-        description: 検証を通した設定
-      - name: root
-        title: 配信元の直下
-        type: Path
-        required: true
-        passing: keyword
-        description: コマンドを実行する場所
-    returns:
-      type: list[Violation]
-      description: 確かめられなかった行の違反
-    process: |-
-      1. `validators[]`・`converters[]`・`generators[]` の行ごとに実行できるかを確かめる（実行できるかの確かめ）
-         - `ScriptNotFoundError` の場合、`{テーブル}[{n}]` のパスに、例外の理由を持つ違反を加える
-      2. 違反を返す
-    unit_tests:
-      - name: test_check_scripts
-        case: 正常
-        summary: 全て実行できる
-        condition: '`converters: [{id: c, run: [python3, scripts/c.py]}]`、`scripts/c.py` あり'
-        mock: なし（一時フォルダ）
-        expected: 空
-      - name: test_check_scripts_when_missing
-        case: 正常
-        summary: スクリプトが無い
-        condition: '`converters[0].run: [python3, scripts/none.py]`'
-        mock: なし
-        expected: '`converters[0]` の違反で、理由に `scripts/none.py`'
-  - name: compare_config_version
-    title: 設定のバージョンの比較
-    kind: 関数
-    container: project_index/features/sources/service.py
-    usecase: 起動
-    role: 検証
-    summary: 配信元の設定のバージョンをサーバーの参照できるバージョンと比べる
-    scope: public
-    args:
-      - name: version
-        title: 設定のバージョン
-        type: str
-        required: true
-        passing: positional
-        description: 設定の `version`
-    returns:
-      type: Literal['same', 'older', 'newer']
-      description: 設定のほうが同じ・古い・新しい
-    process: 1. 両方を整数にして `SOURCE_CONFIG_VERSION` と比べ、結果を返す（整数にならない値はスキーマの `pattern` で断っている）
-    unit_tests:
-      - name: test_compare_config_version
-        case: 正常
-        summary: 同じ・古い・新しい
-        condition: '`SOURCE_CONFIG_VERSION` を `"2"` に monkeypatch し、`"2"`・`"1"`・`"3"`'
-        mock: なし
-        expected: '`same`・`older`・`newer`'
   - name: load_source
     title: 配信元の読み込み
     kind: 関数
@@ -314,7 +70,7 @@ functions:
         required: false
         default: None
         passing: keyword
-        description: 再読み込みする端末の設定から作った引き当て（配信元の設定の検証へ渡す。`None` は端末の設定のファイルから作る）
+        description: 再読み込みする端末の設定から作った引き当て（配信元の設定の検証へ渡す。`None` は環境変数だけで作った設定の `config_file` の端末の設定から作る）
       - name: unit
         title: 行の読み込みの 1 件
         type: Callable[[], AbstractContextManager[None]] | None
@@ -322,6 +78,12 @@ functions:
         default: None
         passing: keyword
         description: 文書の行 1 つ分のスキーマの確かめと読み込みを包む文脈を返す関数。配信元の一覧が、要求が待っていない行を裏の処理の関所で休ませるために渡す。`None` は何もしない文脈
+      - name: exclusion_check
+        title: 除く条件の検査
+        type: ExclusionCheck
+        required: true
+        passing: keyword
+        description: '`validate_source_config` へ指定する'
     returns:
       type: tuple[ServedSource | None, SourceStatus]
       description: 配信するときは配信中の配信元と `serving` の状態、配信しないときは `None` と `not_served` か `disabled` の状態
@@ -330,9 +92,10 @@ functions:
       2. `entry.config` の各ファイルを順に読む（YAMLの読み込み）。先頭のファイルは、`entry.storage` が `disk` でない Git の配信元なら『default_ref の設定の読み込み』の内容を読み、commit を設定の commit にする（`ValidationFailedError` は違反を持つ `not_served` を返す）。2 つ目以降のファイルはディスクから読む
          - 無い・読めない・辞書でない場合、`config[{n}]` のパスの違反を持つ `not_served` を返す
       3. 読んだ値をマージする（設定のマージ）。設定ファイルのフォルダは先頭のファイルのフォルダにする
-      4. マージした値を検証する（配信元の設定の検証）。`documents[].schema` の確かめ（検証の手順 5）は、文書の行 1 つごとに `unit` の 1 件の中で行う
-         - 違反がある場合、その違反を持つ `not_served` を返す。設定の `version` を設定のバージョンの比較にかけて `older` なら、エラーログに `project-index migrate --source {先頭の設定のファイル}` で移し替えられることを足す
-      5. `SourceConfig` にする。設定の `enabled` が `False` の場合、`disabled` を返す
+      4. マージした値を検証し、違反を配信元に及ぶものと行に閉じるものに分ける（[配信元の設定の違反の分類](id:MOD-356-13#functions[check_source_config])）。`documents[].schema` の確かめ（検証の手順 5）は、文書の行 1 つごとに `unit` の 1 件の中で行う
+         - 配信元に及ぶ違反がある場合、全ての違反を持つ `not_served` を返す。設定の `version` を設定のバージョンの比較にかけて `older` なら、エラーログに `project-index migrate --source {先頭の設定のファイル}` で移し替えられることを足す
+         - 行に閉じる違反だけの場合、その行を `documents[]` から除外した値で続け、[除外した行の組み立て](id:MOD-356-13#functions[excluded_rows]) の結果を `ServedSource` と `serving` の状態の `excluded_rows` に入れる。`[error]` 行ごとに `{id}: {パス}: {理由}（この行だけを除外して配信を続けます）` を記載する
+      5. `SourceConfig.model_validate` で `SourceConfig` にする。設定の `enabled` が `False` の場合、`disabled` を返す
       6. スクリプトを設定ファイルのフォルダで確かめる（スクリプトの確かめ。設定の commit がある場合は、そのリビジョンにスクリプトのファイルがあるか）
          - 違反がある場合、その違反を持つ `not_served` を返す
       7. 設定のバージョンを比べる（設定のバージョンの比較）
@@ -341,7 +104,11 @@ functions:
          - `[warning]` 配信元の設定のバージョンが古い（ID・設定のバージョン・サーバーが参照できるバージョン）
       8. `entry.storage` が `disk` の場合、Git の作業ツリーとして扱わず、直下とメインのリポジトリを引かない。それ以外は設定ファイルのフォルダが Git の作業ツリーかとその直下を引く（履歴の『リポジトリの直下』）。`entry.storage` が `git` で Git の作業ツリーの外の場合、`sources[{index}].storage.type` に「フォルダが Git の作業ツリーの中にありません」の違反を持つ `not_served` を返す。『paths の基準のフォルダの解決』で `root` を決める（範囲の違反は手順 4 の検証で返している）
       9. 種類ごとのスキーマを設定ファイルのフォルダから、文書の行 1 つごとに `unit` の 1 件の中で読み（設定の commit がある場合はそのリビジョンのファイル。`schema_path` が `SchemaRef` の行は参照先のスキーマの読み取りの結果）、`worktrees` をメインのリポジトリの直下（Git でなければ設定ファイルのフォルダ）からの絶対パスにして、`ServedSource` を作る。`config_dir` は `root` から設定ファイルのフォルダへの相対パス、`scope_write` が無ければ `[str(設定ファイルのフォルダ)]`。ID は `entry.id`、無ければ `config.name`。`outside_read` は `entry.outside_read`、`storage` は `entry.storage` の `type`（省いた行は `None`）。`storage` が `disk` の場合、`worktree_globs` は空にする
-      10. `ServedSource` と `serving` を返す
+      10. 設定に `direct_commit` があれば、ワークツリーのブランチ（`source_worktree_branches`）と `entry.direct_commit.kinds` のキーと `entry.direct_commit.write_api_kinds`・`entry.direct_commit.write_api_config` で直コミットの設定の確認を呼ぶ。違反は `[error]`（配信を続け、直コミットだけを断る）、警告は `[warning]` に書き、`direct_commit_scope` に `entry.direct_commit.scope`、`direct_commit_kinds` に `entry.direct_commit.kinds` のうち `direct_commit.kinds` にある種類、`direct_commit_write_api_kinds` に `entry.direct_commit.write_api_kinds` のうち `direct_commit.kinds` にある種類、`direct_commit_on_conflict` に `entry.direct_commit.on_conflict`、`direct_commit_write_api_config` に `entry.direct_commit.write_api_config` が真で配信元の `direct_commit.config` も真のときだけ `True`、`direct_commit_problems` に違反を入れる
+      11. `ServedSource` と `serving` を返す
+
+      どの手順でも、git の一時的な失敗（`temporary` が `True` の `GitError`）が送出された場合は、`sources[{index}]` の [一時的な失敗の違反](id:MOD-440-1#functions[temporary_violation]) に `RETRY_NOTE` を追加し、違反と `retry_reason` を持つ `not_served` を返却する。ID は `entry.id`、無ければディスクの設定の `name`（行の配信元の ID）、それも無ければ `sources[{index}]`。
+      種類の行のスキーマのみが一時的に失敗した場合は、`ServedSource.retry_reason` を `serving` の状態の `retry_reason` に入れる。
 
       違反で返すときは `[error]` 配信元を配信しない（違反ごとに `{id}: {パス}: {理由}`）を書く。
     unit_tests:
@@ -453,364 +220,30 @@ functions:
         condition: 文書の行 3 つの配信元を、入った回数を数える文脈を返す `unit` で読む
         mock: なし（`tmp_path`）
         expected: '`serving` で、文脈に入った回数が 6（確かめ 3 回と読み込み 3 回）。種類のスキーマが `unit` を渡さないときと同じ'
-  - name: read_default_ref_config
-    title: default_ref の設定の読み込み
-    kind: 関数
-    container: project_index/features/sources/service.py
-    usecase: 起動
-    role: 読み込み
-    summary: ディスクの先頭の設定から `default_ref` を読み、そのリビジョンの先頭の設定の内容と commit を返す
-    scope: public
-    thread_safe: true
-    args:
-      - name: first
-        title: 先頭の設定のファイル
-        type: Path
-        required: true
-        passing: positional
-        description: '`sources[].config` の先頭のファイル'
-    returns:
-      type: tuple[str, str] | None
-      description: （`default_ref` の commit, そのリビジョンの設定の内容）。先頭の設定を無視していれば内容はディスクの設定。Git の作業ツリーでなければ `None`
-    process: |-
-      1. `first` のフォルダのリポジトリの直下を引く（リポジトリの直下）。無ければ `None` を返す
-      2. ディスクの `first` を YAML として読み、`default_ref`（無ければスキーマの既定）を取る
-      3. `default_ref` を commit に解く（リビジョンの解決）。解けない場合、`default_ref` のパスの違反の `ValidationFailedError` を送る
-      4. その commit の `first` の相対パスのファイルを読む（リビジョンのファイル）
-         - 無く、`first` が無視されている場合（無視されているファイル）、ディスクの `first` の内容を使う
-         - 無く、無視されていない場合、`config[0]` のパスの違反の `ValidationFailedError` を送る
-      5. commit と内容を返す
-    exceptions:
-      - name: ValidationFailedError
-        condition: '`default_ref` が解けない、またはそのリビジョンに設定のファイルが無い'
-        message: '`{default_ref} を解けません` / `{default_ref} に {パス} がありません`'
-    unit_tests:
-      - name: test_read_default_ref_config
+      - name: test_load_source_when_on_conflict
         case: 正常
-        summary: 別のブランチを checkout していても default_ref を読む
-        condition: '`develop` に `kind_a` の行を足した設定を commit し、クローン本体は `master` を checkout'
-        mock: なし（一時フォルダで `git init`）
-        expected: '`develop` の commit と、`kind_a` を持つ設定の内容'
-        exception: '-'
-      - name: test_read_default_ref_config_when_not_git
-        case: 正常
-        summary: Git の管理外
-        condition: '`git init` していない一時フォルダの設定'
-        mock: なし
-        expected: '`None`'
-        exception: '-'
-      - name: test_read_default_ref_config_when_ref_missing
+        summary: 衝突したときのスクリプトを配信中の配信元に入れる
+        condition: '配信元の設定に `direct_commit`、端末の設定の行に `direct_commit.on_conflict.command: [notify]`'
+        mock: なし（一時フォルダの配信元）
+        expected: 配信中の配信元の `direct_commit_on_conflict.command` が `[notify]`
+      - name: test_load_source_when_temporary
         case: 異常
-        summary: default_ref が無い
-        condition: '`default_ref: none` の設定'
-        mock: なし
-        expected: '`ValidationFailedError` の違反のパスが `default_ref`'
-        exception: '`default_ref` が解けない'
-      - name: test_read_default_ref_config_when_ignored
-        case: 正常
-        summary: 無視されている先頭の設定はディスクから読む
-        condition: '`develop` に無く `.gitignore` した `project-index.local.yaml`（`default_ref: develop`）'
-        mock: なし（一時フォルダで `git init`）
-        expected: '`develop` の commit と、ディスクの `project-index.local.yaml` の内容'
-        exception: '-'
-      - name: test_read_default_ref_config_when_not_committed
+        summary: 配信元に及ぶ時間切れを、再試行の対象の `not_served` にする
+        condition: 時間切れにする呼び出しを、リポジトリの直下・`default_ref` の commit・設定のファイル・スクリプトの有無・メインのリポジトリ・ワークツリーの一覧の順に変える（パラメータ）。行は `id` を省く
+        mock: gitの実行（指定した呼び出しのみ `timed_out=True` の `GitError` を送出する偽物）
+        expected: '`None` と `not_served`。ID が設定の `name`、違反が `sources[0]` の 1 件で、理由の末尾が `自動で再試行します`、`retry_reason` が `sources[0]: ` で始まる'
+      - name: test_load_source_when_git_storage_temporary
         case: 異常
-        summary: 無視していない先頭の設定が default_ref に無い
-        condition: '`develop` に無く `.gitignore` もしていない `project-index.yaml`'
-        mock: なし（一時フォルダで `git init`）
-        expected: '`ValidationFailedError` の違反のパスが `config[0]` で、`develop に project-index.yaml がありません`'
-        exception: そのリビジョンに設定のファイルが無い
-  - name: load_source_at
-    title: 作業場所の配信元の読み込み
-    kind: 関数
-    container: project_index/features/sources/service.py
-    usecase: 説明
-    role: サービス
-    summary: 配信中の配信元の設定を、作業ツリーかワークツリーの同じ場所から再読み込みした配信元を作る
-    scope: public
-    thread_safe: true
-    args:
-      - name: source
-        title: 配信中の配信元
-        type: ServedSource
-        required: true
-        passing: positional
-        description: 再読み込みする配信元
-      - name: root
-        title: 読む場所の直下
-        type: Path
-        required: true
-        passing: positional
-        description: 作業ツリーかワークツリーの直下
-    returns:
-      type: ServedSource
-      description: '`root` の設定で作った配信元（ID・`scope_read`・`scope_write`・`outside_read` は `source` のまま）'
-    process: |-
-      1. 配信元の ID と `root` のキャッシュがあり、元の配信元が `source` と同じオブジェクトで、記録したファイルの `mtime_ns`・`size` がどれも同じなら、キャッシュの配信元を返す（キャッシュの読み書きはロックで守る）
-      2. `source.config_files` を `source.repo_root`（無ければ `source.root`）からの相対パスにし、`root` の下の同じパスにする
-         - `root` の下の同じパスにファイルが無く、元のファイルが無視されている場合（無視されているファイル）、元のファイル（クローン本体のディスク）を使う
-      3. `source.config_root` の `repo_root`（無ければ `source.root`）からの相対パスを `root` の下につないだフォルダを設定ファイルのフォルダにし、配信元の読み込みの手順 2〜6・8〜9 を、ディスクの設定・スキーマ・スクリプトで（`default_ref` を読まずに）、配信元の読み込みと同じ内部の関数で行う（設定のバージョンは比べない）
-         - 違反がある場合、その違反を持つ `ValidationFailedError` を送る
-      4. 作った配信元を、配信元の ID と `root` をキーに、元の配信元・手順 2 の設定のファイルと作った配信元が読んだスキーマのファイルの `mtime_ns`・`size` と一緒にキャッシュへ入れ、返す。手順 2 でクローン本体のファイルへ切り替えた設定は、`root` の側のパスにファイルが無いことも記録し、手順 1 はそのパスにファイルが現れたらキャッシュを使わない
-    exceptions:
-      - name: ValidationFailedError
-        condition: '`root` の設定が無い・読めない・検証に通らない・スクリプトが無い'
-        message: '違反ごとに `{id}: {パス}: {理由}`（無い設定は `config[{n}]`）'
-    unit_tests:
-      - name: test_load_source_at
+        summary: '`storage.type: git` の行の時間切れを、作業ツリーの外にある違反にしない'
+        condition: '`storage.type` が `git` の行'
+        mock: リポジトリの直下（`timed_out=True` の `GitError` を送出する偽物）
+        expected: 違反のパスが `sources[0]` で、`storage.type` の違反が無い
+      - name: test_load_source_when_schema_temporary
         case: 正常
-        summary: ワークツリーの設定
-        condition: ワークツリーの `project-index.yaml` に `documents` の行を 1 つ足した
-        mock: なし（一時フォルダで `git init` と `git worktree add`）
-        expected: '`config.documents` に足した行があり、`root` がワークツリーの直下、ID はクローン本体の配信元のまま'
-      - name: test_load_source_at_when_config_missing
-        case: 異常
-        summary: 設定のファイルが無い
-        condition: ワークツリーで `project-index.yaml` を削除した
-        mock: なし
-        expected: '`ValidationFailedError` で違反のパスが `config[0]`'
-        exception: 設定が無い
-      - name: test_load_source_at_when_ignored_config
-        case: 正常
-        summary: 無視した先頭の設定はクローン本体のものを使う
-        condition: クローン本体の直下に `.gitignore` した `project-index.local.yaml` を先頭に持つ配信元を、`git worktree add` したワークツリーで再読み込みする
-        mock: なし（一時フォルダで `git init` と `git worktree add`）
-        expected: '`config_files` の先頭がクローン本体の `project-index.local.yaml` で、`root` がワークツリーの直下'
-        exception: '-'
-      - name: test_load_source_at_when_invalid
-        case: 異常
-        summary: 検証に通らない
-        condition: ワークツリーの `documents[0]` に `paths` が無い
-        mock: なし
-        expected: '`ValidationFailedError` で違反が `documents[0].paths`'
-        exception: 検証に通らない
-      - name: test_load_source_at_when_paths_base_set
-        case: 正常
-        summary: ワークツリーでも基準のフォルダを解く
-        condition: '`paths_base: ../../..` の配信元を、`git worktree add` したワークツリーで再読み込みする'
-        mock: なし（一時フォルダで `git init` と `git worktree add`）
-        expected: '`root` がワークツリーの直下、`config_dir` が元の配信元と同じ'
-      - name: test_load_source_at_when_unchanged
-        case: 正常
-        summary: 設定が変わっていなければ作り直さない
-        condition: 同じ配信元とワークツリーで 2 回呼ぶ
-        mock: 配信元の組み立て（本物を包んで呼ばれた回数を記録する）
-        expected: 2 回目は 1 回目と同じオブジェクトを返し、組み立てが 1 回だけ呼ばれる
-        exception: '-'
-      - name: test_load_source_at_when_config_changed
-        case: 正常
-        summary: 設定が変われば作り直す
-        condition: 1 回目の後にワークツリーの `project-index.yaml` に行を足し、もう一度呼ぶ。別の呼び出しでは、元の配信元を再読み込みした別のオブジェクトにして呼ぶ。もう 1 つの呼び出しでは、無視した先頭の設定（`project-index.local.yaml`）がワークツリーに無い状態で 1 回呼び、ワークツリーの同じパスに行を足した設定を置いてもう一度呼ぶ
-        mock: なし（一時フォルダで `git init` と `git worktree add`）
-        expected: どの呼び出しも作り直した配信元を返し、足した行が `config.documents` にある（無視した設定の呼び出しでは、`config_files` の先頭がワークツリーのファイルになる）
-        exception: '-'
-  - name: assemble_source
-    title: 配信元の組み立て
-    kind: 関数
-    container: project_index/features/sources/service.py
-    usecase: 共通
-    role: 読み込み
-    summary: 設定のファイルを読み、マージ・検証・スクリプトの確かめをして配信中の配信元を作る
-    description: 内部の `_assemble` を公開にして名前を変える。端末の設定に無い配信元を管理の MCP の `check_project`・`try_convert` が同じ手順で組み立てるため。
-    scope: public
-    is_async: false
-    thread_safe: true
-    args:
-      - name: files
-        title: 設定のファイル
-        type: list[Path]
-        required: true
-        passing: positional
-        description: マージする順の `project-index.yaml`
-      - name: source_id
-        title: 配信元の ID
-        type: str | None
-        required: true
-        passing: keyword
-        description: '`None` は設定の `name`'
-      - name: scope_read
-        title: 参照できる範囲
-        type: list[str]
-        required: true
-        passing: keyword
-        description: 端末の設定の `scope.read`
-      - name: scope_write
-        title: 書き込みができる範囲
-        type: list[str] | None
-        required: true
-        passing: keyword
-        description: '`None` は配信元のフォルダだけ'
-      - name: outside_read
-        title: 作業範囲の外から参照できるか
-        type: bool
-        required: false
-        default: 'True'
-        passing: keyword
-        description: 端末の設定の `outside_read`
-      - name: root_override
-        title: 配信元のフォルダ
-        type: Path | None
-        default: None
-        passing: keyword
-        description: '`None` は先頭のファイルのフォルダ'
-      - name: lookup
-        title: 参照先の配信元の引き当て
-        type: SchemaRefLookup | None
-        default: None
-        passing: keyword
-        description: 配信元の設定の検証へ渡す（`None` は端末の設定のファイルから作る）
-      - name: storage
-        title: 読み書きの方法
-        type: StorageType | None
-        default: None
-        passing: keyword
-        description: '`disk` は Git を参照せず、`repo_root`・`main_root` を `None`、`worktree_globs` を空にする。`git` で Git の作業ツリーの外なら `storage.type` の違反にする'
-    returns:
-      type: tuple[ServedSource | None, SourceConfig | None, list[Violation]]
-      description: 配信中の配信元・設定・違反。読めないか検証に失敗したら `(None, None, 違反)`、スクリプトの確かめに失敗したら `(None, 設定, 違反)`
-    process: |-
-      1. 設定のファイルを順に読む。無い・読めない・辞書でないファイルは違反にする
-      2. マージして検証する（`merge_configs`・`validate_source_config`）
-      3. 設定を作り、スクリプトを確かめる（`check_scripts`）
-      4. paths の基準のフォルダを解く（『paths の基準のフォルダの解決』。範囲の違反は手順 2 の検証で返している）
-      5. スキーマ・ワークツリーの glob を解いて配信中の配信元を作る
-
-      `root_override` は設定ファイルのフォルダを置き換える（作業ツリー・ワークツリーの同じ場所で再読み込みするとき）。
-    unit_tests:
-      - name: test_assemble_source
-        case: 正常
-        summary: '`root_override` のフォルダを配信元のフォルダにする'
-        condition: 別のフォルダに置いた設定と、配信元のフォルダを指す `root_override`
-        mock: なし（一時ディレクトリ）
-        expected: 配信元の `root` が `root_override`、違反が空
-      - name: test_assemble_source_when_script_missing
-        case: 正常
-        summary: スクリプトの確かめの失敗は設定を残す
-        condition: '`converters[0].run` が無いファイルを指す'
-        mock: なし
-        expected: '`(None, 設定, 違反 1 件)`'
-      - name: test_assemble_source_when_disk_storage
-        case: 正常
-        summary: disk は Git の作業ツリーの中でも Git を参照しない
-        condition: Git のリポジトリの中に commit していない設定とスキーマを置き、`storage="disk"`
-        mock: なし（一時ディレクトリの git リポジトリ）
-        expected: 違反が空で、`is_git` が `False`、`repo_root`・`main_root` が `None`、`worktree_globs` が空、`storage` が `disk`
-      - name: test_assemble_source_when_git_storage_outside_work_tree
-        case: 正常
-        summary: Git の作業ツリーの外に git を指定する
-        condition: Git 管理外のフォルダの設定、`storage="git"`
-        mock: なし（一時ディレクトリ）
-        expected: '`(None, None, 違反 1 件)` で、違反のパスが `storage.type`'
-    callees:
-      - MOD-68#functions[merge_configs]
-      - '#functions[validate_source_config]'
-      - '#functions[check_scripts]'
-  - name: _resolve_paths_base
-    title: paths の基準のフォルダの解決
-    kind: 関数
-    container: project_index/features/sources/service.py
-    usecase: 起動
-    role: 検証
-    summary: '`paths_base` を設定ファイルのフォルダから解き、範囲を確かめて基準のフォルダを返す'
-    scope: internal
-    args:
-      - name: value
-        title: paths の基準のフォルダ
-        type: str | None
-        required: true
-        passing: positional
-        description: 設定の `paths_base`
-      - name: config_root
-        title: 設定ファイルのフォルダ
-        type: Path
-        required: true
-        passing: positional
-        description: 先頭の設定の YAML のフォルダ
-      - name: repo_root
-        title: リポジトリの直下
-        type: Path | None
-        required: true
-        passing: positional
-        description: 設定ファイルのフォルダが Git の作業ツリーの中ならその直下、それ以外は `None`
-    returns:
-      type: tuple[Path, list[Violation]]
-      description: 基準のフォルダと違反の並び（違反があるときの基準のフォルダは `config_root`）
-    process: |-
-      1. `value` が `None` の場合、`config_root` と空の違反を返す
-      2. `config_root / value` を『パスの正規化』にかける
-      3. 範囲を確かめる
-         - フォルダが無い場合、`paths_base` に `フォルダがありません: {value}` の違反を加える
-         - `config_root` が解いたフォルダ自身かその下でない場合（設定ファイルのフォルダの下や横を指す）、`paths_base` に `設定ファイルのフォルダかそれより上のフォルダを指してください: {value}` の違反を加える
-         - `repo_root` があり、解いたフォルダが `repo_root` 自身かその下でない場合、`paths_base` に `リポジトリの外を指しています: {value}` の違反を加える
-      4. 違反があれば `config_root` と違反を、無ければ解いたフォルダと空の違反を返す
-    unit_tests:
-      - name: test_resolve_paths_base
-        case: 正常
-        summary: 上のフォルダを基準にする
-        condition: '`value` が `../..`、`config_root` が `repo/a/b`、`repo_root` が `repo`'
-        mock: なし（一時フォルダ）
-        expected: '`repo` と空の違反'
-      - name: test_resolve_paths_base_when_unset
-        case: 正常
-        summary: 省いた設定
-        condition: '`value` が `None`'
-        mock: なし
-        expected: '`config_root` と空の違反'
-      - name: test_resolve_paths_base_when_below
-        case: 正常
-        summary: 設定ファイルのフォルダの下
-        condition: '`value` が `sub`（`repo/a/b/sub` はある）'
-        mock: なし（一時フォルダ）
-        expected: '`paths_base` の違反 1 つで、`rule` が `設定ファイルのフォルダかそれより上のフォルダを指してください: sub`'
-      - name: test_resolve_paths_base_when_outside_repo
-        case: 正常
-        summary: リポジトリの直下より上
-        condition: '`value` が `../../..`、`repo_root` が `repo`'
-        mock: なし（一時フォルダ）
-        expected: '`paths_base` の違反 1 つで、`rule` が `リポジトリの外を指しています: ../../..`'
-      - name: test_resolve_paths_base_when_not_git
-        case: 正常
-        summary: Git の管理外はリポジトリの範囲を確かめない
-        condition: '`value` が `../..`、`repo_root` が `None`'
-        mock: なし（一時フォルダ）
-        expected: '`config_root` の 2 つ上のフォルダと空の違反'
-      - name: test_resolve_paths_base_when_missing
-        case: 正常
-        summary: 無いフォルダ
-        condition: '`value` が `../none`'
-        mock: なし（一時フォルダ）
-        expected: '`paths_base` の違反に `フォルダがありません: ../none`'
-  - name: source_schema_json
-    title: 配布のスキーマの生成
-    kind: 関数
-    container: project_index/features/sources/service.py
-    usecase: 共通
-    role: 変換
-    summary: 配信元の設定のスキーマを、配布する JSON Schema の文字列にする
-    description: 正本は `SOURCE_SCHEMA`。リポジトリの直下の `schemas/project-index.schema.json` はこの関数の結果を commit したもので、書き直すときは `uv run python -c "from project_index.features.sources.service import source_schema_json; print(source_schema_json(), end='')" > schemas/project-index.schema.json` を流す。
-    scope: public
-    thread_safe: true
-    returns:
-      type: str
-      description: '`SOURCE_SCHEMA` と同じ内容の JSON'
-    process: |-
-      1. `SOURCE_SCHEMA` を読む（YAMLの読み込み）
-      2. `json.dumps(値, ensure_ascii=False, indent=2)` に改行を 1 つ続けた文字列を返す
-
-      `SOURCE_SCHEMA` にキーを加えたときは、配布する `schemas/project-index.schema.json` をこの関数の出力で作り直す（`test_source_schema_json` が一致を確かめる）
-    unit_tests:
-      - name: test_source_schema_json
-        case: 正常
-        summary: 配布のファイルと一致する
-        condition: リポジトリの直下の `schemas/project-index.schema.json`
-        mock: なし
-        expected: ファイルの中身と戻り値が同じ。違うときの失敗のメッセージに書き直しのコマンド
-      - name: test_source_schema_json_when_metadata
-        case: 正常
-        summary: 新しい形式の documents の行
-        condition: 戻り値を JSON として読む
-        mock: なし
-        expected: '`documents.items.properties` が `type`・`defaults` を持たず、`metadata.additionalProperties` が文字列、`alias_type` が `term`・`doc`・`command`・`url`・`skill`・`tool`・`path`・`env`・`avoid` の列挙、`required` が `id`・`paths`・`schema`'
+        summary: スキーマの参照のみの時間切れは、行を除外して配信する
+        condition: 自分のスキーマの行と、shared のスキーマを参照する行 2 つ
+        mock: shared のフォルダでの git の実行（`timed_out=True` の `GitError` を送出し、回数を数える偽物）
+        expected: '`serving` で `excluded_rows` が 2 件、`retry_reason` が `documents[1].schema: ` で始まり、git の呼び出しが 1 回'
   - name: entry_source_id
     title: 行の配信元の ID
     kind: 関数

@@ -1,0 +1,163 @@
+# 単体テスト作成の Red（実装の前）
+$ TMPDIR=/tmp/pr396-tmp uv run pytest -v tests/unit/project_index/features/search/test_service.py tests/unit/project_index/features/search/test_render.py
+# TMPDIR は /tmp/pytest-of-shuhei2441 の所有者が root で pytest の一時フォルダを作れないため指定した
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/repo/project-index/.claude/worktrees/fix-search-shrink-related-output/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/project-index/.claude/worktrees/fix-search-shrink-related-output
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 41 items
+
+tests/unit/project_index/features/search/test_service.py::test_search_docs PASSED [  2%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_full_and_seen PASSED [  4%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_count_grouped PASSED [  7%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_grouped_normalized PASSED [  9%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_grouped_tie PASSED [ 12%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_limited PASSED [ 14%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_order_by_dates PASSED [ 17%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_snippets_regex PASSED [ 19%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_id_values PASSED [ 21%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_id_values_and_order_by PASSED [ 24%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_ordered_by_matches PASSED [ 26%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_matches_under_not PASSED [ 29%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_part_of_body PASSED [ 31%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_part_of_body_with_snippets PASSED [ 34%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_unreadable_file PASSED [ 36%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_problems_grouped PASSED [ 39%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_read_validator PASSED [ 41%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_unknown_field PASSED [ 43%]
+tests/unit/project_index/features/search/test_service.py::test_search_when_records_fields PASSED [ 46%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_sources_all PASSED [ 48%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_location PASSED [ 51%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_term PASSED [ 53%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_search_excluded PASSED [ 56%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_include_excluded PASSED [ 58%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_sqlite_rows_with_ref PASSED [ 60%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_random_order PASSED [ 63%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_random_without_seed PASSED [ 65%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_exclude_seen PASSED [ 68%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_exclude_seen_cursor_changed PASSED [ 70%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_related_shrunk[summary] FAILED [ 73%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_related_shrunk[full] FAILED [ 75%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_related_fields FAILED [ 78%]
+tests/unit/project_index/features/search/test_service.py::test_search_docs_when_related_within_max_chars FAILED [ 80%]
+tests/unit/project_index/features/search/test_render.py::test_render_search_markdown PASSED [ 82%]
+tests/unit/project_index/features/search/test_render.py::test_render_search_markdown_when_full PASSED [ 85%]
+tests/unit/project_index/features/search/test_render.py::test_render_search_markdown_when_snippets PASSED [ 87%]
+tests/unit/project_index/features/search/test_render.py::test_render_search_markdown_when_ranges PASSED [ 90%]
+tests/unit/project_index/features/search/test_render.py::test_render_search_markdown_when_outside_scope PASSED [ 92%]
+tests/unit/project_index/features/search/test_render.py::test_render_search_markdown_when_excluded PASSED [ 95%]
+tests/unit/project_index/features/search/test_render.py::test_render_search_markdown_when_seed PASSED [ 97%]
+tests/unit/project_index/features/search/test_render.py::test_render_search_markdown_when_related_shrunk FAILED [100%]
+
+=================================== FAILURES ===================================
+________________ test_search_docs_when_related_shrunk[summary] _________________
+
+make_env = <function make_env.<locals>._make at 0x7bebb404b7f0>
+view = 'summary'
+
+    @pytest.mark.parametrize(
+        "view", [pytest.param("summary", id="summary"), pytest.param("full", id="full")]
+    )
+    def test_search_docs_when_related_shrunk(make_env: Callable[..., SearchEnv], view: str) -> None:
+        """既定の関連を参照先の ID と件数に縮める（正常系）。"""
+        # 準備
+        env = make_env(RELATED_DOCS)
+        # 実行
+        result = env.search(view=view)
+        # 検証
+        items = {item.id: item for item in result.items}
+>       assert items["a"].values["related"] == ["b", "c"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'related'
+
+tests/unit/project_index/features/search/test_service.py:940: KeyError
+__________________ test_search_docs_when_related_shrunk[full] __________________
+
+make_env = <function make_env.<locals>._make at 0x7bebb40f41a0>, view = 'full'
+
+    @pytest.mark.parametrize(
+        "view", [pytest.param("summary", id="summary"), pytest.param("full", id="full")]
+    )
+    def test_search_docs_when_related_shrunk(make_env: Callable[..., SearchEnv], view: str) -> None:
+        """既定の関連を参照先の ID と件数に縮める（正常系）。"""
+        # 準備
+        env = make_env(RELATED_DOCS)
+        # 実行
+        result = env.search(view=view)
+        # 検証
+        items = {item.id: item for item in result.items}
+>       assert items["a"].values["related"] == ["b", "c"]
+E       AssertionError: assert [{'to': 'b', ... 'when': 'z'}] == ['b', 'c']
+E         
+E         At index 0 diff: {'to': 'b', 'type': 'references', 'when': 'x'} != 'b'
+E         Left contains one more item: {'to': 'c', 'type': 'references', 'when': 'z'}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E         -     'b',...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/unit/project_index/features/search/test_service.py:940: AssertionError
+_____________________ test_search_docs_when_related_fields _____________________
+
+make_env = <function make_env.<locals>._make at 0x7bebb40f56f0>
+
+    def test_search_docs_when_related_fields(make_env: Callable[..., SearchEnv]) -> None:
+        """関連の詳細と除外（正常系）。"""
+        # 準備
+        env = make_env(RELATED_DOCS)
+        # 実行
+        detailed = env.search(view="full", fields=["related"])
+        excluded = env.search(view="full", exclude_fields=["related"])
+        # 検証
+        detailed_a = next(item for item in detailed.items if item.id == "a")
+        assert detailed_a.values["related"] == [
+            {"to": "b", "type": "references", "when": "x"},
+            {"to": "b", "type": "requires", "when": "y"},
+            {"to": "c", "type": "references", "when": "z"},
+        ]
+>       assert detailed_a.related_count is None
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'SearchItem' object has no attribute 'related_count'
+
+tests/unit/project_index/features/search/test_service.py:961: AttributeError
+________________ test_search_docs_when_related_within_max_chars ________________
+
+make_env = <function make_env.<locals>._make at 0x7bebb40f6b90>
+
+    def test_search_docs_when_related_within_max_chars(make_env: Callable[..., SearchEnv]) -> None:
+        """縮めた関連で量を数える（正常系）。"""
+        # 準備
+        env = make_env(_many_related_files(), documents=[_notes_table()])
+        # 実行
+        result = env.search(view="full", limit=20, max_chars=20000)
+        # 検証
+>       assert result.returned == 20
+E       AssertionError: assert 2 == 20
+E        +  where 2 = SearchResult(total_count=20, returned=2, view='full', per_source={}, next_cursor='eyJvIjoyLCJmIjoiOWI4MGU5In0=', truncated=True, notes=['max_chars 20000 で打ち切りました。cursor を指定して続きを取得するか、fields を絞るか view: ids で再取得してください'], groups=[], items=[SearchItem(id='notes/n0.md', source=None, values={'kind': 'notes', 'name': 'n0', 'description': None, '@chars': 301, 'version': '6f354b', 'body': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n', 'related': [{'to': 't0', 'type': 'references', 'when': 'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww', 'item': 'items[0]'}, {'to': 't1', 'type': 'references', 'when': 'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww', 'item': 'items[1]'}, {'to': 't2', 'type': 'references', 'when': 'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww', 'item': 'items...wwwwwwwwwwwwwwwwwwwwwwwwwwwwww', 'item': 'items[39]'}, {'to': 't0', 'type': 'references', 'when': 'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww', 'item': 'items[40]'}, {'to': 't1', 'type': 'references', 'when': 'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww', 'item': 'items[41]'}, {'to': 't2', 'type': 'references', 'when': 'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww', 'item': 'items[42]'}, {'to': 't3', 'type': 'references', 'when': 'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww', 'item': 'items[43]'}, {'to': 't4', 'type': 'references', 'when': 'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww', 'item': 'items[44]'}], 'path': 'n1.md'}, snippets=[], path='/tmp/pr396-tmp/pytest-of-shuhei2441/pytest-0/test_search_docs_when_related_3/sample/notes/n1.md', scope='full', ranges=None, total_lines=None, excluded=None)], source_label='sample', outside_scope=False, excluded_count=None, seed=None, seen_excluded_count=None).returned
+
+tests/unit/project_index/features/search/test_service.py:992: AssertionError
+_______________ test_render_search_markdown_when_related_shrunk ________________
+
+    def test_render_search_markdown_when_related_shrunk() -> None:
+        """縮めた関連の表記（正常系）。"""
+        # 準備
+>       item = SearchItem(
+            id="a",
+            source=None,
+            values={"name": "文書 a", "related": ["b", "c"]},
+            related_count=3,
+        )
+E       TypeError: SearchItem.__init__() got an unexpected keyword argument 'related_count'
+
+tests/unit/project_index/features/search/test_render.py:170: TypeError
+=========================== short test summary info ============================
+FAILED tests/unit/project_index/features/search/test_service.py::test_search_docs_when_related_shrunk[summary]
+FAILED tests/unit/project_index/features/search/test_service.py::test_search_docs_when_related_shrunk[full]
+FAILED tests/unit/project_index/features/search/test_service.py::test_search_docs_when_related_fields
+FAILED tests/unit/project_index/features/search/test_service.py::test_search_docs_when_related_within_max_chars
+FAILED tests/unit/project_index/features/search/test_render.py::test_render_search_markdown_when_related_shrunk
+========================= 5 failed, 36 passed in 1.74s =========================

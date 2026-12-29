@@ -1,0 +1,116 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-7.yaml
+    impact: changed
+    detail: エージェントが、ID のキーを持たない要素の種類（ルール索引のエントリなど）に、ID を指定せずに要素を追加できるようになる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-3.yaml
+    impact: changed
+    detail: 更新で mdmark の CLI の入れ直しが成功し、使用される CLI が新しくならない場合は、入れ直せなかった理由を利用者が受け取る
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-2.yaml
+    impact: changed
+    detail: 導入の最後に案内する mdmark の CLI の入れ方が、成功するコマンドに変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-15.yaml
+    impact: run_only
+    detail: 手元のセッションが直コミットで登録する流れは変わらないが、作成の ID の決め方の変更が壊しうる
+    depends_on:
+      - docs/scenario/SC-7.yaml
+  - kind: single
+    scenario: docs/scenario/SC-17.yaml
+    impact: run_only
+    detail: 画面から直コミットで書き込む流れは変わらないが、作成の ID の決め方の変更が壊しうる
+    depends_on:
+      - docs/scenario/SC-7.yaml
+  - kind: composite
+    scenario: docs/scenario/SC-1.yaml
+    impact: run_only
+    detail: 導入から書き込み・更新までの全体の流れは変わらないが、書き込みと更新の変更が壊しうる
+    depends_on:
+      - docs/scenario/SC-7.yaml
+      - docs/scenario/SC-3.yaml
+      - docs/scenario/SC-2.yaml
+docs:
+  - page: docs/guide/文書のMCP.md
+    new: false
+    change: 操作の id の行と「作成のパス」に、ID のキーを持たない records の種類で id を省いた create の追加先と、追加した要素の ID を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:01:22.787193+00:00'
+  - page: docs/guide/project-indexを入れる.md
+    new: false
+    change: mdmark の CLI の入れ方のコマンドを、codeload の tar.gz を取得元にしたコマンドへ変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:01:22.787193+00:00'
+  - page: docs/library/LIB-7.yaml
+    new: false
+    change: mdmark の CLI の取得元とバージョンの固定の方法を、codeload の tar.gz を取得元にしたコマンドへ変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:01:22.787193+00:00'
+  - page: project-index.yaml
+    new: false
+    change: nav.tabs を、利用者の確認で決定した構成と並びに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:43:16.662723+00:00'
+  - page: docs/pr/files.yml
+    new: false
+    change: 'PR #411 の PR ドキュメントの行を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T03:28:42.824355+00:00'
+  - page: docs/guide/管理のMCP.md
+    new: false
+    change: update の返すフィールドに、記載の無い mdmark（入れ直しの結果）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:01:22.787193+00:00'
+  - page: docs/guide/files.yml
+    new: false
+    change: コアコンセプトの 3 ページの分類を「使い方」に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:00.029280+00:00'
+  - page: docs/guide/index.yaml
+    new: false
+    change: 目次の並びを、変更履歴を先頭、コアコンセプトの 3 ページを導入の手順の後に変更し、README.md・はじめに.md・使い方.md と Pages のナビゲーションを再作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:00.029280+00:00'
+  - page: files.yaml
+    new: false
+    change: project-index.yaml の行にタグ topic:ナビゲーション を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:54:00.029280+00:00'
+  - page: docs/guide/HTTPのAPI.md
+    new: false
+    change: 期限に収まる件数の説明を 1 ファイル 1 文書の種類に限定し、records の種類の要求を分ける件数の目安を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:22:46.183704+00:00'
+scope_out:
+  - item: docs/guide/ の機能ごとのフォルダへの分割と、「リファレンス」の設計書のページへの置き換え
+    reason: 要望はタブの構成と並びのみで、ページの分割と書式の変更を含まない
+    plan: '#412'
+  - item: 書き込みの API の 1 回の要求の件数の上限の拡張
+    reason: '要望に含まれず、同じ設計書 MOD-243 を変更する別の作業 PR #410 で進行中'
+    plan: '#407'
+  - item: templates/feedback/project-index.yaml の「用語集」のタブの変更
+    reason: 会話の指摘の登録先として利用者の端末に書き出す雛形で、開発ドキュメントの配信の設定ではないため、規約の対象にならない
+    plan: none
+  - item: dev-docs のタブをクリックした後、文書の取得を待つ間に画面が切り替わらない事象の修正
+    reason: 索引のサーバーの高負荷で文書の取得に最大 24.7 秒かかったためで、取得を待つ間に前の画面を出し続けるのは dev-docs の設計（KEEP_PREVIOUS_MS）。今回の要望にも含まれない
+    plan: none
+  - item: AI Monitor の公開ドキュメントの書き出し（design_docs publish）が、種類のフォルダの目次 README.md を削除し、docs/_config.yml を書き換えることへの対応
+    reason: 書き出しの仕様が、目次を Git で管理するフォルダ構成（LAY-73-1）と異なる。今回の要望に含まれないため、該当の変更は取り込まない
+    plan: '#415'
+  - item: records の種類の同じファイルへ多数の要素を追加する場合の所要時間の改善
+    reason: id を指定した create でも発生し、今回の変更によるものではない。要望にも含まれない。今回は IF-38 とガイドの記載のみを実測に合わせる
+    plan: '#416'

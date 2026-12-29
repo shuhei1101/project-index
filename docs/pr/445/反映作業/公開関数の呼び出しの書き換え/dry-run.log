@@ -1,0 +1,3 @@
+前提確認: ok（/home/shuhei2441/repo/project-index/.claude/worktrees/chore-mdmark-follow-v0-17-0）
+対象の公開関数: mount, mountView, mountComments, render, renderForMount, setPartModuleLoader, toPureMarkdown
+位置引数の呼び出し: skipped

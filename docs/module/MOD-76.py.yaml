@@ -1,5 +1,5 @@
 id: MOD-76
-title: 索引のサーバー / 読み取り API / nav.py
+title: nav.py
 lead: '`nav` の `auto` に該当する文書の数・`filter` の検証・警告（管理の MCP と配信元の説明が使う）を受け持ち、読み取り API の nav.py を修正するときに参照する。'
 tags:
   - name: topic:api
@@ -7,44 +7,36 @@ tags:
   - name: topic:エンドポイント
   - name: action:読み取り
   - name: tool:fastapi
+  - name: scope:読み取り API
 test_files:
   - tests/unit/project_index/features/read/test_nav.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        画面の構成の書き込み ..> nav の条件の数え
-        画面の構成の書き込み ..> nav の条件の確かめ
-        配信元の検査のキャッシュ ..> nav の警告
-        nav の警告 ..> nav の条件の数え
-        nav の警告 ..> nav の条件の項目
-        画面の構成の書き込み ..> nav の条件の項目
-        nav の条件の項目 ..> 行の metadata の項目
-        class 画面の構成の書き込み {
-          <<function>>
-        }
-        class 配信元の検査のキャッシュ {
-          <<class>>
-        }
-        class nav の条件の数え {
-          <<function>>
-        }
-        class nav の条件の確かめ {
-          <<function>>
-        }
-        class nav の警告 {
-          <<function>>
-        }
-        class nav の条件の項目 {
-          <<function>>
-        }
-        class 行の metadata の項目 {
-          <<function>>
-        }
-        click 画面の構成の書き込み href "id:MOD-10#functions[write_nav]"
-        click 配信元の検査のキャッシュ href "id:MOD-21#classes[SourceChecks]"
-        click 行の metadata の項目 href "id:MOD-52#functions[with_metadata_fields]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["画面の構成の書き込み"]
+        n2["nav の条件の数え"]
+        n3["nav の条件の確かめ"]
+        n4["配信元の検査のキャッシュ"]
+        n5["nav の警告"]
+        n6["nav の条件の項目"]
+        n7["行の metadata の項目"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n4 -.-> n5
+        n5 -.-> n2
+        n5 -.-> n6
+        n1 -.-> n6
+        n6 -.-> n7
+        click n1 "id:MOD-352-6#functions[write_nav]"
+        click n4 "id:MOD-21#classes[SourceChecks]"
+        click n7 "id:MOD-52#functions[with_metadata_fields]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: nav_auto_counts
     title: nav の条件の数え
@@ -58,7 +50,7 @@ functions:
     args:
       - name: nav
         title: 画面の構成
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: '`project-index.yaml` の `nav`'
@@ -70,7 +62,7 @@ functions:
         description: 数える文書
       - name: fields
         title: 使える項目
-        type: Mapping[str, str]
+        type: Mapping[str, FieldType]
         required: true
         passing: keyword
         description: 使える項目（検索）の結果
@@ -93,7 +85,7 @@ functions:
     process: |-
       1. `nav.tabs[]` の `items[]` を、`group` の `items[]` の入れ子までたどって `auto` を集める（キーのパスは `nav.tabs[{i}].items[{j}]...auto`）
       2. `auto` ごとに、タブとサイドバーの組み立てと同じ選び方（`document` と `filter`）で当たる文書を数える。条件の照合には文書の種類（行の ID）の `columns` を指定する
-      3. `NavAutoCount` にして返す
+      3. `NavAutoCount` にして返す（`filter` は `auto.filter` が辞書ならその値、辞書でなければ `None`）
     unit_tests:
       - name: test_nav_auto_counts
         case: 正常
@@ -119,7 +111,7 @@ functions:
     args:
       - name: nav
         title: 画面の構成
-        type: Mapping[str, Any]
+        type: YamlMapping
         required: true
         passing: positional
         description: '`project-index.yaml` の `nav`'
@@ -131,7 +123,7 @@ functions:
         description: 有効な documents の行の ID
       - name: fields
         title: 使える項目
-        type: Mapping[str, str]
+        type: Mapping[str, FieldType]
         required: true
         passing: keyword
         description: 使える項目（検索）の結果
@@ -250,12 +242,46 @@ functions:
         passing: positional
         description: 項目を作る配信元
     returns:
-      type: tuple[dict[str, str], dict[str, dict[str, str]]]
+      type: tuple[dict[str, FieldType], dict[str, dict[str, str]]]
       description: 使える項目と、有効な行の ID → その行の `metadata`
     process: |-
       1. 有効な文書の行ごとに、文書に当てるスキーマ（文書のストア.文書に当てるスキーマ）を読む
       2. 全ての行のスキーマから使える項目（検索）を作り、行の metadata の項目（検索。行と、その行のスキーマだけで作った使える項目の組を指定する）で行の `metadata` のキーを加える
       3. 使える項目と、行の ID → その行の `metadata` を返却する
+  - name: zero_count_warnings
+    title: 0 件の auto の警告
+    kind: 関数
+    container: project_index/features/read/nav.py
+    usecase: 画面の構成
+    role: 変換
+    summary: '`count` が 0 の `auto` を警告にする'
+    scope: public
+    args:
+      - name: counts
+        title: auto の件数
+        type: Sequence[NavAutoCount]
+        required: true
+        passing: positional
+        description: '`auto` ごとの件数'
+    returns:
+      type: list[Violation]
+      description: 警告の並び
+    process: '1. `count` が 0 の要素ごとに、`path` を `{path}.filter`（`filter` が無ければ `path`）、`rule` を `{tab}: 条件 {filter の JSON} に該当する文書がありません` にした `Violation` を並べる'
+    unit_tests:
+      - name: test_zero_count_warnings
+        case: 正常
+        summary: 0 件だけを警告にする
+        condition: '`count` が 0 と 2 の `auto`'
+        mock: なし
+        expected: 0 件の `auto` の 1 件
 notes:
   決まり: タブとサイドバーの組み立ては dev-docs の画面のサーバーが持つ。
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_filter_value` | `as_yaml_object`・`isinstance(raw, dict)`・辞書でなければ | 共通 / narrowing.py の `as_yaml_object`（辞書でなければ空の辞書） | 別途新規作成する: `NavAutoCount.filter` は `filter` の無い `auto` を `None` で表し、nav の警告が `None` かで警告の `path` を変える。空の辞書を返却する `as_yaml_object` では区別できない |
+
+    <!-- /table -->
 visibility: internal

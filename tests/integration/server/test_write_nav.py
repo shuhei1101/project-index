@@ -1,17 +1,15 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from project_index.shared.narrowing import as_yaml_list
+from tests.conftest import dig, load_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
+    from tests.integration.server.conftest import ServerEnv, SourceSpec, ToolResult
 
 
 NAV_CONFIG = (
@@ -57,7 +55,12 @@ NONE_TAB = {
 }
 FOLDERS_TAB = {
     "title": "folders",
-    "items": [{"auto": {"document": "sample", "group_by": "@folder"}}],
+    "items": [{"auto": {"document": "sample", "group_by": "@folder", "folder_depth": 2}}],
+}
+# `folder_depth` が 1 以上の整数でない `auto` を持つタブ
+DEPTH_TAB = {
+    "title": "depth",
+    "items": [{"auto": {"document": "sample", "group_by": "@folder", "folder_depth": 0}}],
 }
 BAD_TAB = {
     "title": "bad",
@@ -83,25 +86,28 @@ def _tagged_files(
 
 
 def _setup(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     files: dict[str, str],
-) -> tuple[Any, Path]:
+) -> tuple[ServerEnv, Path]:
     """ワークツリー x を持つ sample を起動し、環境とワークツリーの project-index.yaml を返す。"""
     source = make_source("sample", files)
     worktree = add_worktree(source.folder, "x")
     return make_server(source), worktree / "project-index.yaml"
 
 
-def _counts(result: Any) -> dict[str, int]:
+def _counts(result: ToolResult) -> dict[str, int]:
     """`counts` を auto のキーのパスと文書の数の対応にする。"""
-    return {item["path"]: item["count"] for item in result.data["counts"]}
+    return {
+        str(dig(item, "path")): int(str(dig(item, "count")))
+        for item in as_yaml_list(dig(result.data, "counts"))
+    }
 
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -128,10 +134,13 @@ def test_normal(
     after_update = load_yaml(text)
     # 検証
     assert not added.is_error
-    assert [tab["title"] for tab in after_add["nav"]["tabs"]] == ["すべて", "mcp"]
+    assert [dig(tab, "title") for tab in as_yaml_list(dig(after_add, "nav", "tabs"))] == [
+        "すべて",
+        "mcp",
+    ]
     assert _counts(added)[NEW_TAB_PATH] == 2
     assert not updated.is_error
-    assert after_update["nav"]["tabs"][1]["items"][0]["auto"]["filter"]["values"] == ["設計"]
+    assert dig(after_update, "nav", "tabs", 1, "items", 0, "auto", "filter", "values") == ["設計"]
     assert _counts(updated)[NEW_TAB_PATH] == 2
     assert text.startswith("# 配信元の設定\n")
     assert after_update["description"] == "サンプルの配信元"
@@ -140,8 +149,8 @@ def test_normal(
 
 
 def test_normal_when_filter_matches_nothing(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -160,20 +169,23 @@ def test_normal_when_filter_matches_nothing(
     # 検証
     written = load_yaml(config.read_text(encoding="utf-8"))
     assert not result.is_error
-    assert [tab["title"] for tab in written["nav"]["tabs"]] == ["すべて", "none"]
+    assert [dig(tab, "title") for tab in as_yaml_list(dig(written, "nav", "tabs"))] == [
+        "すべて",
+        "none",
+    ]
     assert _counts(result)[NEW_TAB_PATH] == 0
-    assert len(result.data["warnings"]) == 1
-    assert "none" in result.data["warnings"][0]["rule"]
+    assert len(as_yaml_list(dig(result.data, "warnings"))) == 1
+    assert "none" in str(dig(result.data, "warnings", 0, "rule"))
 
 
 def test_error_when_nav_invalid(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
-    """check_filter に通らない条件を書かない（異常系）。"""
+    """check_filter に通らない条件と、スキーマに通らない folder_depth を書かない（異常系）。"""
     # 準備
     files = _tagged_files(sample_file_set, sample_doc_text)
     env, config = _setup(make_source, make_server, add_worktree, files)
@@ -184,17 +196,26 @@ def test_error_when_nav_invalid(
         path=str(config.parent),
         operations=[{"op": "add", "tab": "bad", "value": BAD_TAB}],
     )
+    depth = env.call_admin(
+        "write_nav",
+        path=str(config.parent),
+        operations=[{"op": "add", "tab": "depth", "value": DEPTH_TAB}],
+    )
     # 検証
     assert result.is_error
     assert "NavInvalidError" in result.text
     assert "op" in result.text
     assert "like" in result.text
+    assert depth.is_error
+    assert "NavInvalidError" in depth.text
+    assert f"{NEW_TAB_PATH}.folder_depth" in depth.text
+    assert "minimum" in depth.text
     assert config.read_text(encoding="utf-8") == before
 
 
 def test_error_when_tab_missing(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -217,7 +238,7 @@ def test_error_when_tab_missing(
     assert config.read_text(encoding="utf-8") == before
 
 
-def test_error_when_config_missing(tmp_path: Path, make_server: Callable[..., Any]) -> None:
+def test_error_when_config_missing(tmp_path: Path, make_server: Callable[..., ServerEnv]) -> None:
     """project-index.yaml が無いフォルダを断る（異常系）。"""
     # 準備
     env = make_server()
@@ -237,7 +258,7 @@ def test_error_when_config_missing(tmp_path: Path, make_server: Callable[..., An
 
 def test_error_when_config_unparsable(
     tmp_path: Path,
-    make_server: Callable[..., Any],
+    make_server: Callable[..., ServerEnv],
     write_files: Callable[[Path, dict[str, str]], None],
 ) -> None:
     """読めない project-index.yaml を断る（異常系）。"""
@@ -259,8 +280,8 @@ def test_error_when_config_unparsable(
 
 
 def test_error_when_item_not_group(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
@@ -296,7 +317,7 @@ def test_error_when_item_not_group(
     overridden = env.call_admin(
         "write_nav",
         path=str(base),
-        operations=[{"op": "add", "tab": "x", "value": {"title": "x", "items": []}}],
+        operations=[{"op": "add", "tab": "x", "value": {"title": "x", "items": list[object]()}}],
     )
     # 検証
     assert auto_item.is_error
@@ -308,13 +329,13 @@ def test_error_when_item_not_group(
 
 
 def test_normal_when_group_by_folder(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     add_worktree: Callable[..., Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
-    """group_by: '@folder' の auto を検証に通して書き、文書の数を返す（正常系）。"""
+    """group_by: '@folder' と folder_depth を持つ auto を検証に通して書き、文書の数を返す（正常系）。"""
     # 準備
     files = _tagged_files(sample_file_set, sample_doc_text)
     env, config = _setup(make_source, make_server, add_worktree, files)
@@ -328,7 +349,11 @@ def test_normal_when_group_by_folder(
     written = load_yaml(config.read_text(encoding="utf-8"))
     # 検証
     assert not result.is_error
-    assert [tab["title"] for tab in written["nav"]["tabs"]] == ["すべて", "folders"]
-    assert written["nav"]["tabs"][1]["items"][0]["auto"]["group_by"] == "@folder"
+    assert [dig(tab, "title") for tab in as_yaml_list(dig(written, "nav", "tabs"))] == [
+        "すべて",
+        "folders",
+    ]
+    assert dig(written, "nav", "tabs", 1, "items", 0, "auto", "group_by") == "@folder"
+    assert dig(written, "nav", "tabs", 1, "items", 0, "auto", "folder_depth") == 2
     assert _counts(result)[NEW_TAB_PATH] == 3
     assert not result.data.get("warnings")

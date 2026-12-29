@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING
 
 from jsonschema import Draft202012Validator
 from jsonschema import validators as jsonschema_validators
@@ -18,13 +18,16 @@ from project_index.integrations.mdmark import (
     check_markdown,
 )
 from project_index.shared.errors import Violation
-from project_index.shared.schema_check import format_path
+from project_index.shared.narrowing import is_dict, is_list
+from project_index.shared.schema_check import SchemaValidator, format_path, iter_validation_errors
+from project_index.shared.timeouts import timeout_limit
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Mapping
     from pathlib import Path
 
     from project_index.shared.deadline import Deadline
+    from project_index.shared.json_types import YamlMapping, YamlObject
 
 logger = logging.getLogger(__name__)
 
@@ -33,16 +36,8 @@ BLOCKING_KINDS = frozenset({"diagram_invalid", "syntax_warning"})
 MEDIA_TYPE_KEYWORD = "contentMediaType"
 
 
-class _Validator(Protocol):
-    """`extend` で作った検査器のうち使うメソッド。"""
-
-    def iter_errors(self, instance: object) -> Iterator[ValidationError]:
-        """値の誤りを並べる。"""
-        ...
-
-
 # 型スタブの `extend` は型を持たないため、検査器の型を返す関数として読む
-_EXTEND: Callable[..., Callable[[dict[str, Any]], _Validator]] = vars(jsonschema_validators)[
+_EXTEND: Callable[..., Callable[[YamlObject], SchemaValidator]] = vars(jsonschema_validators)[
     "extend"
 ]
 
@@ -65,11 +60,30 @@ class MarkdownCheck:
     stopped: str | None = None
 
 
+def uses_markdown(schema: YamlMapping) -> bool:
+    """スキーマが Markdown のキーを宣言できるかを返却する（外のファイルの参照は、宣言できるものとする）。"""
+    return _declares_markdown(schema)
+
+
+def _declares_markdown(value: object) -> bool:
+    """スキーマの要素 1 つと、その中の全ての要素を再帰してたどる。"""
+    if is_list(value):
+        return any(_declares_markdown(item) for item in value)
+    if not is_dict(value):
+        return False
+    if value.get(MEDIA_TYPE_KEYWORD) == MARKDOWN_MEDIA_TYPE:
+        return True
+    references = (value.get("$ref"), value.get("$dynamicRef"))
+    if any(isinstance(to, str) and not to.startswith("#") for to in references):
+        return True
+    return any(_declares_markdown(item) for item in value.values())
+
+
 def _mark_markdown(
     validator: object,
     value: object,
     instance: object,
-    schema: Mapping[str, Any],
+    schema: YamlMapping,
 ) -> Iterator[ValidationError]:
     """`contentMediaType` が Markdown の文字列の位置に、目印の誤りを出す。"""
     if value == MARKDOWN_MEDIA_TYPE and isinstance(instance, str):
@@ -85,7 +99,7 @@ def _marked(errors: Iterable[ValidationError]) -> Iterator[ValidationError]:
             yield from _marked(error.context)
 
 
-def markdown_values(data: Mapping[str, Any], schema: Mapping[str, Any]) -> dict[str, str]:
+def markdown_values(data: YamlMapping, schema: YamlMapping) -> dict[str, str]:
     """文書の内容のうち、スキーマで Markdown と宣言した文字列の値を項目のパスごとに返す。"""
     if not schema:
         return {}
@@ -97,7 +111,7 @@ def markdown_values(data: Mapping[str, Any], schema: Mapping[str, Any]) -> dict[
     try:
         return {
             format_path(error.absolute_path): str(error.instance)
-            for error in _marked(validator.iter_errors(dict(data)))
+            for error in _marked(iter_validation_errors(validator, data))
         }
     except Unresolvable as error:
         # 解決できない `$ref` はスキーマの検査が違反にするので、Markdown のキーは無いものとする
@@ -106,7 +120,9 @@ def markdown_values(data: Mapping[str, Any], schema: Mapping[str, Any]) -> dict[
 
 
 def changed_markdown(
-    data: Mapping[str, Any], previous: Mapping[str, Any] | None, schema: Mapping[str, Any]
+    data: YamlMapping,
+    previous: YamlMapping | None,
+    schema: YamlMapping,
 ) -> dict[str, str]:
     """操作の前と値が違う Markdown のキーの値を返す（`previous` が `None` なら全て）。"""
     current = markdown_values(data, schema)
@@ -123,7 +139,8 @@ def _check_within(
     # 過ぎていれば呼ばない
     deadline.check()
     try:
-        findings = check_markdown(text, cwd=cwd, timeout_sec=deadline.cap(timeout_sec))
+        limit, key = deadline.limited(timeout_sec, timeout_limit("script_sec")[1])
+        findings = check_markdown(text, cwd=cwd, timeout_sec=limit, limit_key=key)
     except MdmarkUnavailableError:
         # 期限で止めた点検は、点検できなかったキーではなく期限の超過にする
         deadline.check()

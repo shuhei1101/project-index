@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import sys
-from typing import Any, cast
+from typing import cast
 
 # フックの入力から `tool_input` へ上書きで入れるキー
 INJECTED_KEYS = ("cwd", "session_id", "agent_id")
@@ -17,9 +17,10 @@ INJECTED_KEYS = ("cwd", "session_id", "agent_id")
 PERMISSION_DECISION_REASON = "文書の MCP の入力に作業場所とセッションを入れた"
 
 
-def build_updated_input(event: dict[str, Any]) -> dict[str, Any]:
+def build_updated_input(event: dict[str, object]) -> dict[str, object]:
     """`tool_input` のコピーに `INJECTED_KEYS` の値を上書きで入れる。"""
-    updated = dict(event["tool_input"])
+    # `tool_input` は main が辞書であることを確かめた JSON の辞書
+    updated = dict(cast("dict[str, object]", event["tool_input"]))
     for key in INJECTED_KEYS:
         value = event.get(key)
         # 空でない文字列だけを入れる
@@ -41,7 +42,7 @@ def main() -> int:
     if not isinstance(loaded, dict):
         return 0
     # JSON の辞書のキーは文字列
-    event = cast("dict[str, Any]", loaded)
+    event = cast("dict[str, object]", loaded)
     # `tool_input` が辞書でない入力は変えずに戻す
     if not isinstance(event.get("tool_input"), dict):
         return 0

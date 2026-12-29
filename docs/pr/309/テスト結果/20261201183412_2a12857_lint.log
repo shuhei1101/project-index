@@ -1,0 +1,20 @@
+# 実装の lint（TP-1 の lint 層。まとめて回すと pyright でメモリが足りず強制終了するため、検査ごとに回した）
+
+$ uv run ruff check .
+All checks passed!
+
+$ uv run ruff format --check .
+785 files already formatted
+
+$ uv run complexipy src tests
+    test_reload_sources_when_alias_and_nav 8  ✅  PASSED  
+    test_reload_sources_when_out_of_sync 13  ✅  PASSED  
+────────────────────────── 🎉 Analysis completed! 🎉 ───────────────────────────
+
+$ uv run pyright
+/home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/docs/pr/290/反映作業/端末の設定の直コミットの許可の登録/common.py
+  /home/shuhei2441/repo/project-index/.claude/worktrees/feat-search-random-order-exclude-seen/docs/pr/290/反映作業/端末の設定の直コミットの許可の登録/common.py:60:12 - warning: Import "yaml" could not be resolved from source (reportMissingModuleSource)
+0 errors, 1 warning, 0 informations
+exit=0
+
+warning 1 件は docs/pr/290 の既存の反映作業のスクリプトで、作業 PR の変更ファイルではない

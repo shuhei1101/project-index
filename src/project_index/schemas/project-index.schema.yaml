@@ -98,6 +98,49 @@ properties:
         type: array
         items:
           type: string
+  direct_commit:
+    type: object
+    title: 直コミット
+    additionalProperties: false
+    required: [branch]
+    # config: true のときだけ kinds を省ける
+    if:
+      required: [config]
+      properties:
+        config:
+          const: true
+    else:
+      required: [kinds]
+    properties:
+      branch:
+        type: string
+        minLength: 1
+      config:
+        type: boolean
+      branches:
+        type: array
+        items:
+          type: string
+          minLength: 1
+        uniqueItems: true
+      kinds:
+        type: array
+        minItems: 1
+        items:
+          type: [string, object]
+          minLength: 1
+          if:
+            type: object
+          then:
+            additionalProperties: false
+            required: [id]
+            properties:
+              id:
+                type: string
+                minLength: 1
+              body:
+                type: boolean
+        uniqueItems: true
   nav:
     type: object
     title: 画面の構成
@@ -127,8 +170,6 @@ properties:
       additionalProperties: false
       required:
         - id
-        - paths
-        - schema
       properties:
         id:
           type: string
@@ -191,12 +232,16 @@ properties:
             type: string
         search:
           type: boolean
+        search_exclude:
+          type: object
         records:
           type: string
           minLength: 1
         body_file:
           type: string
           minLength: 1
+        write_dates:
+          type: boolean
         metadata:
           type: object
           title: 共通のキーと列名の対応
@@ -205,8 +250,59 @@ properties:
             minLength: 1
         alias_type:
           enum: [term, doc, command, url, skill, tool, path, env, avoid]
+        sqlite:
+          description: この行の文書を、SQLite の表かビューの 1 行 1 件で読み取り専用で配信する。記載した行は paths・exclude・schema・records・body_file・converter・validators・after_write・writable を持てない
+          type: object
+          additionalProperties: false
+          required: [file, table, columns]
+          properties:
+            file:
+              description: データベースのファイルの、配信元のフォルダからの相対パス
+              type: string
+              minLength: 1
+            table:
+              description: 配信する表か SQL のビューの名前
+              type: string
+              minLength: 1
+            where:
+              description: SQL の WHERE 句の条件
+              type: string
+              minLength: 1
+            order_by:
+              description: SQL の ORDER BY 句の列と向き。省くと id に対応する列の昇順
+              type: string
+              minLength: 1
+            limit:
+              description: 配信する行の数の上限
+              type: integer
+              minimum: 1
+            columns:
+              description: 配信する列の並び
+              type: array
+              minItems: 1
+              items:
+                type: object
+                additionalProperties: false
+                required: [name, description]
+                properties:
+                  name:
+                    type: string
+                    minLength: 1
+                  type:
+                    enum: [text, integer, real, json]
+                  description:
+                    type: string
+                  json:
+                    description: type が json の列の設定
+                    type: object
+                    additionalProperties: false
+                    required: [schema]
+                    properties:
+                      schema:
+                        description: 列の値の構造を宣言する JSON Schema。宣言したキーは search_docs の項目に指定できる。$ref は宣言の $defs にある定義のみを指せる
+                        type: object
   validators:
-    $ref: "#/$defs/scripts"
+    $ref: "#/$defs/validators"
   converters:
     $ref: "#/$defs/converters"
   generators:
@@ -232,7 +328,32 @@ $defs:
         on:
           type: array
           items:
-            enum: [read, write]
+            enum: [read, write, delete]
+  validators:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - run
+      properties:
+        id:
+          type: string
+          minLength: 1
+        run:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        on:
+          type: array
+          items:
+            enum: [read, write, delete]
+        input:
+          description: "`documents` の行は、1 回の書き込み・削除で検査する文書をまとめて 1 回だけ起動する"
+          enum: [document, documents]
+          default: document
   converters:
     type: array
     items:
@@ -275,6 +396,12 @@ $defs:
             type: string
             minLength: 1
             description: 項目のパスか、フォルダでグループ化する '@folder'
+          folder_depth:
+            type: integer
+            title: group の階層数の上限
+            minimum: 1
+            description: group_by が '@folder' の場合に作る group の入れ子の階層数の上限。省くと制限しない
+            examples: [2]
           filter:
             $ref: "#/$defs/filter"
   filter:

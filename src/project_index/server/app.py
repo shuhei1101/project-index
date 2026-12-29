@@ -1,4 +1,4 @@
-"""読み取り API・端末の設定の API・文書の MCP・管理の MCP・セッションの開始を 1 つのアプリにまとめる。"""
+"""読み取り API・端末の設定の API・文書の MCP・管理の MCP・セッションの開始・書き込みの後の通知を 1 つのアプリにまとめる。"""
 
 from __future__ import annotations
 
@@ -6,13 +6,15 @@ from typing import TYPE_CHECKING
 
 from fastapi import FastAPI
 
-from project_index.features.read.route import build_read_router
-from project_index.features.session_start.route import build_session_start_router
-from project_index.features.settings.route import build_settings_router
 from project_index.server.error_handlers import register_error_handlers
 from project_index.server.lifespan import build_lifespan
 from project_index.server.mcp.admin import build_admin_mcp
 from project_index.server.mcp.docs import build_docs_mcp
+from project_index.server.routes.post_write import build_post_write_router
+from project_index.server.routes.read import build_read_router
+from project_index.server.routes.session_start import build_session_start_router
+from project_index.server.routes.settings import build_settings_router
+from project_index.server.routes.write import build_write_router
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -20,7 +22,7 @@ if TYPE_CHECKING:
     from fastapi.routing import APIRoute
     from starlette.types import ASGIApp, Receive, Scope, Send
 
-    from project_index.main import Handlers
+    from project_index.server.deps import Handlers
 
 DOCS_MCP_PATH = "/mcp"
 ADMIN_MCP_PATH = "/_admin/mcp"
@@ -49,12 +51,28 @@ def route_operation_id(route: APIRoute) -> str:
     return f"{route.tags[0]}-{route.name}" if route.tags else route.name
 
 
+def include_routers(app: FastAPI) -> None:
+    """読み取り API・端末の設定の API・書き込みの API・セッションの開始・書き込みの後の通知のルーターをアプリに登録する。"""
+    # どのルーターも作るときに配線済みの関数を受け取らず、ルートが要求ごとに `app.state` から受け取る
+    app.include_router(build_read_router())
+    app.include_router(build_settings_router())
+    app.include_router(build_write_router())
+    app.include_router(build_session_start_router())
+    app.include_router(build_post_write_router())
+
+
 def build_app(handlers: Handlers) -> FastAPI:
-    """読み取り API・端末の設定の API・文書の MCP・管理の MCP・セッションの開始を 1 つの FastAPI のアプリにまとめる。"""
+    """読み取り API・端末の設定の API・文書の MCP・管理の MCP・セッションの開始・書き込みの後の通知を 1 つの FastAPI のアプリにまとめる。"""
     docs_mcp = build_docs_mcp(handlers)
     admin_mcp = build_admin_mcp(handlers)
     app = FastAPI(
-        lifespan=build_lifespan([docs_mcp, admin_mcp], seen=handlers.seen),
+        lifespan=build_lifespan(
+            [docs_mcp, admin_mcp],
+            seen=handlers.seen,
+            slots=handlers.slots,
+            read_cache=lambda: handlers.store.caches.usage(),
+            judges=handlers.judges,
+        ),
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
@@ -70,7 +88,5 @@ def build_app(handlers: Handlers) -> FastAPI:
             ),
         )
     app.add_middleware(SlashlessMcpPathMiddleware, paths=(DOCS_MCP_PATH, ADMIN_MCP_PATH))
-    app.include_router(build_read_router(handlers))
-    app.include_router(build_settings_router(handlers))
-    app.include_router(build_session_start_router(handlers))
+    include_routers(app)
     return app

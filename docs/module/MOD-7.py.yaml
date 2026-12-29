@@ -1,347 +1,49 @@
 id: MOD-7
-title: 索引のサーバー / 権限と作業場所 / service.py
-lead: 作業場所からの権限と、MCP の引数からの読み書きする場所の解決を受け持ち、権限と作業場所の service.py を修正するときに参照する。
+title: service.py
+lead: MCP の引数からの読み書きする場所の解決を受け持ち、権限と作業場所の service.py を修正するときに参照する。
 tags:
   - name: topic:権限
     main: true
   - name: topic:スコープ
   - name: topic:worktree
+  - name: scope:権限と作業場所
 test_files:
   - tests/unit/project_index/features/access/test_service.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        読む場所の解決 ..> 作業中の配信元
-        読む場所の解決 ..> 権限の判定
-        読む場所の解決 ..> ワークツリーの解決
-        読む場所の解決 ..> リビジョンの解決
-        書く場所の解決 ..> 作業中の配信元
-        書く場所の解決 ..> 権限の判定
-        書く場所の解決 ..> ワークツリーの解決
-        書く場所の解決 ..> 作業場所の配信元の読み込み
-        使える配信元 ..> 権限の判定
-        作業範囲の外で参照できる配信元 ..> 権限の判定
-        作業場所の説明 ..> 作業中の配信元
-        権限の判定 ..> ワークツリーの解決
-        権限の判定 ..> globの照合
-        読む場所の解決 ..> 読み書きの場所 : 返す
-        書く場所の解決 ..> 読み書きの場所 : 返す
-        class 読む場所の解決 {
-          <<function>>
-        }
-        class 書く場所の解決 {
-          <<function>>
-        }
-        class 使える配信元 {
-          <<function>>
-        }
-        class 作業範囲の外で参照できる配信元 {
-          <<function>>
-        }
-        class 作業場所の説明 {
-          <<function>>
-        }
-        class 作業中の配信元 {
-          <<function>>
-        }
-        class 権限の判定 {
-          <<function>>
-        }
-        class ワークツリーの解決 {
-          <<function>>
-        }
-        class globの照合 {
-          <<function>>
-        }
-        class リビジョンの解決 {
-          <<function>>
-        }
-        class 作業場所の配信元の読み込み {
-          <<function>>
-        }
-        class 読み書きの場所 {
-          +配信元: ServedSource
-          +直下: Path
-          +リビジョン: str
-          +解いた commit: str
-        }
-        click globの照合 href "id:MOD-101#functions[match_glob]"
-        click リビジョンの解決 href "id:MOD-31#functions[resolve_ref]"
-        click 作業場所の配信元の読み込み href "id:MOD-70#functions[load_source_at]"
-        click 読み書きの場所 href "id:MOD-8#data_models[Target]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["読む場所の解決"]
+        n2["作業中の配信元"]
+        n3["権限の判定"]
+        n4["ワークツリーの解決"]
+        n5["リビジョンの解決"]
+        n6["書く場所の解決"]
+        n7["作業場所の配信元の読み込み"]
+        n8["読み書きの場所<br>配信元: ServedSource<br>直下: Path<br>リビジョン: str<br>解いた commit: str"]
+        n1 -.-> n2
+        n1 -.-> n3
+        n1 -.-> n4
+        n1 -.-> n5
+        n6 -.-> n2
+        n6 -.-> n3
+        n6 -.-> n4
+        n6 -.-> n7
+        n1 -.->|"返す"| n8
+        n6 -.->|"返す"| n8
+        click n2 "id:MOD-356-23#functions[current_source]"
+        click n3 "id:MOD-356-23#functions[access_of]"
+        click n4 "id:MOD-356-23#functions[find_worktree]"
+        click n5 "id:MOD-31#functions[resolve_ref]"
+        click n7 "id:MOD-352-4#functions[load_source_at]"
+        click n8 "id:MOD-8#data_models[Target]"
+      ```
+
+      <!-- /map -->
 functions:
-  - name: find_worktree
-    title: ワークツリーの解決
-    kind: 関数
-    container: project_index/features/access/service.py
-    usecase: 共通
-    role: 読み取り
-    summary: パスが配信元のどのワークツリーの中かを返す
-    scope: public
-    thread_safe: true
-    args:
-      - name: source
-        title: 配信元
-        type: ServedSource
-        required: true
-        passing: positional
-        description: 照らす配信元
-      - name: path
-        title: パス
-        type: Path
-        required: true
-        passing: positional
-        description: 正規化したパス（`cwd` か引数 `worktree`）
-    returns:
-      type: Path | None
-      description: 当たったワークツリーの直下。当たらなければ `None`
-    process: |-
-      1. `path` 自身とその親を深いほうから順に、`worktree_globs` のどれかに `fnmatch` で当たるかを確かめ、最初に当たったパスを返す（glob の `*` は `/` をまたがない）
-      2. どれにも当たらなければ `None` を返す
-    unit_tests:
-      - name: test_find_worktree
-        case: 正常
-        summary: ワークツリーの中のフォルダ
-        condition: '`worktree_globs: [/r/.claude/worktrees/*]`、`/r/.claude/worktrees/x/docs`'
-        mock: なし
-        expected: '`Path("/r/.claude/worktrees/x")`'
-      - name: test_find_worktree_when_outside_repo
-        case: 正常
-        summary: リポジトリの外のワークツリー
-        condition: '`worktree_globs` に `/repo/aituber-develop`、`/repo/aituber-develop/src`'
-        mock: なし
-        expected: '`Path("/repo/aituber-develop")`'
-      - name: test_find_worktree_when_clone
-        case: 正常
-        summary: クローン本体
-        condition: '`/r/docs`'
-        mock: なし
-        expected: '`None`'
-  - name: access_of
-    title: 権限の判定
-    kind: 関数
-    container: project_index/features/access/service.py
-    usecase: 共通
-    role: 読み取り
-    summary: 作業場所から配信元への権限を決める
-    scope: public
-    thread_safe: true
-    args:
-      - name: source
-        title: 配信元
-        type: ServedSource
-        required: true
-        passing: positional
-        description: 照らす配信元
-      - name: cwd
-        title: 作業場所
-        type: Path | None
-        required: true
-        passing: positional
-        description: 正規化した作業場所
-    returns:
-      type: AccessLevel | None
-      description: '`write`・`read`、どちらにも当たらなければ `None`'
-    process: |-
-      1. `cwd` が `None` の場合、`None` を返す
-      2. `cwd` が配信元のワークツリーの中なら（ワークツリーの解決）、照らすパスを `config_root`（設定ファイルのフォルダ）に置き換える
-      3. `scope_write` のどれかに当たれば `write`、`scope_read` のどれかに当たれば `read`、どちらにも当たらなければ `None` を返す（globの照合）
-    unit_tests:
-      - name: test_access_of_when_write
-        case: 正常
-        summary: 読み書き
-        condition: '`scope_write: [/r]`、`cwd` が `/r`'
-        mock: なし
-        expected: '`write`'
-      - name: test_access_of_when_read
-        case: 正常
-        summary: 読み取りだけ
-        condition: '`scope_read: [/a/**]`、`cwd` が `/a/b`'
-        mock: なし
-        expected: '`read`'
-      - name: test_access_of_when_worktree
-        case: 正常
-        summary: ワークツリーは配信元のフォルダとみなす
-        condition: '`scope_write: [/r]`、`cwd` が `/r/.claude/worktrees/x`'
-        mock: なし
-        expected: '`write`'
-      - name: test_access_of_when_none
-        case: 正常
-        summary: 当たらない
-        condition: '`cwd` が `/other`、または `None`'
-        mock: なし
-        expected: '`None`'
-  - name: current_source
-    title: 作業中の配信元
-    kind: 関数
-    container: project_index/features/access/service.py
-    usecase: 共通
-    role: 読み取り
-    summary: 作業場所を含む配信元のうち、直下が一番深いものを返す
-    scope: public
-    thread_safe: true
-    args:
-      - name: sources
-        title: 配信中の配信元
-        type: Sequence[ServedSource]
-        required: true
-        passing: positional
-        description: 配信元の一覧.配信中
-      - name: cwd
-        title: 作業場所
-        type: Path | None
-        required: true
-        passing: positional
-        description: 正規化した作業場所
-    returns:
-      type: tuple[ServedSource, Path | None] | None
-      description: 作業中の配信元と、`cwd` が入っているワークツリー。無ければ `None`
-    process: |-
-      1. `cwd` が `None` なら `None` を返す
-      2. 配信元ごとに、`cwd` がワークツリーの中ならそのワークツリーを、そうでなければ `config_root`（設定ファイルのフォルダ）を候補にし、候補が `cwd` 自身かその親なら配信元を拾う
-      3. 拾った配信元のうち候補のパスが一番深い（部品の数が多い）ものを返す。同じ深さは `sources` の先のもの
-    unit_tests:
-      - name: test_current_source
-        case: 正常
-        summary: 一番深い配信元
-        condition: '`root` が `/r` の a と `/r/tmp/ws` の b、`cwd` が `/r/tmp/ws/x`'
-        mock: なし
-        expected: b と `None`
-      - name: test_current_source_when_worktree
-        case: 正常
-        summary: ワークツリーの中
-        condition: a のワークツリー `/r/.claude/worktrees/x` の中の `cwd`
-        mock: なし
-        expected: a と `Path("/r/.claude/worktrees/x")`
-      - name: test_current_source_when_none
-        case: 正常
-        summary: どの配信元の中でもない
-        condition: '`cwd` が `/other`'
-        mock: なし
-        expected: '`None`'
-      - name: test_current_source_when_paths_base_set
-        case: 正常
-        summary: 基準のフォルダが上でも設定ファイルのフォルダで判定する
-        condition: 配信元 brain（`root` が repo の直下、`config_dir` が `content/node-docs/brain`）と配信元 repo（`root` が repo の直下）、`cwd` が repo の直下
-        mock: なし
-        expected: repo を返す（brain の候補は `content/node-docs/brain` で、`cwd` の親でない）
-  - name: available_sources
-    title: 使える配信元
-    kind: 関数
-    container: project_index/features/access/service.py
-    usecase: 共通
-    role: 読み取り
-    summary: 作業場所から使える配信元と権限を並べる
-    scope: public
-    thread_safe: true
-    args:
-      - name: registry
-        title: 配信元の一覧
-        type: SourceRegistry
-        required: true
-        passing: injected
-        description: 配信中の配信元
-      - name: cwd
-        title: 作業場所
-        type: str | None
-        required: true
-        passing: positional
-        description: MCP の引数 `cwd`
-    returns:
-      type: list[SourceAccess]
-      description: '`sources[]` の順。使える配信元が無ければ空'
-    process: |-
-      1. `cwd` を正規化する（パスの正規化）
-      2. 配信中の配信元ごとに権限を決め（権限の判定）、`None` でないものを `SourceAccess` にする。`current` は作業中の配信元か（作業中の配信元）。`description`・`when` は配信元の設定の値
-    unit_tests:
-      - name: test_available_sources
-        case: 正常
-        summary: 権限と作業中を付ける
-        condition: sample（`cwd` を `scope.write` に含む・`root` が `cwd`）と notes（`scope.read` だけ）と other（当たらない）
-        mock: 配信元の一覧（3 つを返す偽物）
-        expected: '`[sample write current, notes read]`'
-      - name: test_available_sources_when_no_cwd
-        case: 正常
-        summary: 作業場所が無い
-        condition: '`cwd` が `None`'
-        mock: 配信元の一覧（偽物）
-        expected: 空
-  - name: outside_readable_sources
-    title: 作業範囲の外で参照できる配信元
-    kind: 関数
-    container: project_index/features/access/service.py
-    usecase: 配信元を調べる
-    role: 読み取り
-    summary: 作業場所の `scope` に当たらず、`outside_read` が真の配信元を並べる
-    scope: public
-    thread_safe: true
-    args:
-      - name: registry
-        title: 配信元の一覧
-        type: SourceRegistry
-        required: true
-        passing: injected
-        description: 配信中の配信元
-      - name: cwd
-        title: 作業場所
-        type: str | None
-        required: true
-        passing: positional
-        description: MCP の引数 `cwd`
-    returns:
-      type: list[ServedSource]
-      description: '`sources[]` の順。当たる配信元が無ければ空'
-    process: |-
-      1. `cwd` を正規化する（パスの正規化）
-      2. 配信中の配信元のうち、権限が `None`（権限の判定）で `outside_read` が真のものを並べる
-    unit_tests:
-      - name: test_outside_readable_sources
-        case: 正常
-        summary: scope に当たらず outside_read が真の配信元だけを並べる
-        condition: 'sample（`cwd` を `scope.write` に含む）・notes（`scope.read` だけ）・other（当たらない・`outside_read: true`）・closed（当たらない・`outside_read: false`）'
-        mock: 配信元の一覧（4 つを返す偽物）
-        expected: '`[other]`'
-      - name: test_outside_readable_sources_when_no_cwd
-        case: 正常
-        summary: 作業場所が無い
-        condition: '`cwd` が `None`、other（`outside_read: true`）'
-        mock: 配信元の一覧（偽物）
-        expected: '`[other]`（どの `scope` にも当たらない）'
-  - name: describe_workplace
-    title: 作業場所の説明
-    kind: 関数
-    container: project_index/features/access/service.py
-    usecase: 配信元を調べる
-    role: 読み取り
-    summary: 作業場所がどの配信元のクローン本体かワークツリーかを返す
-    scope: public
-    thread_safe: true
-    args:
-      - name: registry
-        title: 配信元の一覧
-        type: SourceRegistry
-        required: true
-        passing: injected
-        description: 配信中の配信元
-      - name: cwd
-        title: 作業場所
-        type: str | None
-        required: true
-        passing: positional
-        description: MCP の引数 `cwd`
-    returns:
-      type: Workplace
-      description: 作業場所
-    process: 1. `cwd` を正規化し、作業中の配信元とワークツリーを引いて（作業中の配信元）`Workplace` にする
-    unit_tests:
-      - name: test_describe_workplace
-        case: 正常
-        summary: ワークツリーの中
-        condition: sample のワークツリーの中の `cwd`
-        mock: 配信元の一覧（偽物）
-        expected: '`source_id` が sample、`worktree` がそのワークツリー'
   - name: resolve_read_targets
     title: 読む場所の解決
     kind: 関数
@@ -408,7 +110,7 @@ functions:
       2. 読む配信元を決める
          - `None` の場合、作業中の配信元にする。無ければ使える配信元を添えた `SourceNotReadableError` を送る
          - `*` の場合、権限のある配信中の配信元を全てにする（権限の無い配信元は黙って外す）
-         - ID か配列の場合、それぞれを引き（配信元の一覧.引く。`UnknownSourceError`・`SourceNotServedError` はそのまま伝える）、権限が無ければ `SourceNotReadableError` を送る
+         - ID か配列の場合、それぞれを引き（配信元の一覧.文書の MCP で参照する。組み込みの配信元も参照できる。`UnknownSourceError`・`SourceNotServedError` はそのまま伝える）、権限が無ければ `SourceNotReadableError` を送る
          - ID 1 つで権限が無く、`outside_scope` が `True` で配信元の `outside_read` が真の場合、断らずに `access` を `read`、`outside_scope` を `True` にした場所にし、`[info]` 作業範囲の外を読んだ（`cwd`・配信元の ID）を要求のログに書く
          - `SourceNotReadableError` の `fix` は、ID 1 つの配信元の `outside_read` が真で `outside_scope` を渡していないときだけ、`outside_scope: true` で作業範囲の外（参考）として参照できることを案内する
       3. 配信元が 2 つ以上で `ref` か `worktree` を渡された場合、`InvalidArgumentError` を送る
@@ -416,10 +118,11 @@ functions:
          - 配信元の `storage` が `disk` で `ref` か `worktree` を渡された場合、`InvalidArgumentError` を送る（`disk` の配信元は `worktree_globs` が空のため、`cwd` がワークツリーの中でも `root` を `ref` なしで読む）
          - `worktree` を渡された場合、そのパスがワークツリーに当たらなければ `WorktreeNotMatchedError` を送る。当たればそのワークツリーを `ref` なしで読む
          - `ref` を渡された場合、Git の管理外の配信元なら `InvalidArgumentError` を送る。そうでなければ `root` をその `ref` で読む
+         - 権限が `commit` の場合、`commit_read_worktree` が返すワークツリーを `ref` なしで読む（この行を他の行より先に当てる）
          - どちらも無く、`cwd` が配信元のワークツリーの中の場合、そのワークツリーを `ref` なしで読む
          - どちらも無く、作業中の配信元か Git の管理外の配信元の場合、`root` を `ref` なしで読む
          - それ以外は `root` を `default_ref` で読む
-      5. ワークツリーを `ref` なしで読む場所は、配信元の『作業場所の配信元の読み込み』（`load_source_at`）でそのワークツリーの設定から作り直した配信元を `Target.source` に持たせる。`ValidationFailedError` はそのまま伝える。`reload_worktree` が `False` なら再読み込みせず、配信中の配信元を持たせる
+      5. ワークツリーを `ref` なしで読む場所は、配信元の『作業場所の配信元の読み込み』（`load_source_at`。`exclusion_check` は `registry.exclusion_check`）でそのワークツリーの設定から作り直した配信元を `Target.source` に持たせる。`ValidationFailedError` はそのまま伝える。`reload_worktree` が `False` なら再読み込みせず、配信中の配信元を持たせる
       6. `ref` で読む場所は、`ref` を履歴の『リビジョンの解決』（`date_base` は配信元の `default_ref`）で 1 回だけ解き、解いた commit を `Target.commit` に持たせる。ブランチ名の `ref` も要求ごとに解き直し、要求をまたいで commit をキャッシュしない
       7. `Target` の並びを返す
     exceptions:
@@ -561,6 +264,12 @@ functions:
         mock: 配信元の一覧（偽物）、配信元の『作業場所の配信元の読み込み』（呼ばれた回数を記録する偽物）
         expected: '`Target.source` が配信中の sample のままで、`worktree` がそのワークツリー。読み込みは呼ばれない'
         exception: '-'
+      - name: test_resolve_read_targets_when_builtin_outside
+        case: 正常
+        summary: 組み込みの配信元を作業範囲の外として参照する
+        condition: '`source: project-index`、`outside_scope: True`。`project-index` は組み込みの配信元'
+        mock: なし
+        expected: '`outside_scope` が `True`、`access` が `read` の場所。`source: *` では含まない'
   - name: resolve_write_target
     title: 書く場所の解決
     kind: 関数
@@ -609,14 +318,14 @@ functions:
       type: Target
       description: 書き込む場所（`ref` は常に `None`、`access` は `write`。ワークツリーへ書くときの `source` はそのワークツリーの設定で再読み込みした配信元）
     process: |-
-      1. `cwd` を正規化し、配信元を決める。`None` なら作業中の配信元、無ければ使える配信元を添えた `SourceNotWritableError` を送る
+      1. `cwd` を正規化し、配信元を決める。`None` なら作業中の配信元、ID なら配信元の一覧.文書の MCP で参照した配信元（組み込みの配信元は `scope.write` が空なので手順 2 で断る）、無ければ使える配信元を添えた `SourceNotWritableError` を送る
       2. 権限が `write` でなければ、使える配信元を添えた `SourceNotWritableError` を送る
       3. 書くワークツリーを決める
          - 配信元の `storage` が `disk` で `worktree` を渡された場合、`InvalidArgumentError` を送る（`disk` は `is_git` が偽のため、手順 4 を通らず `root` へ書く）
          - `worktree` を渡された場合、当たらなければ `WorktreeNotMatchedError` を送る
          - 渡されず、`cwd` がワークツリーの中ならそのワークツリー
       4. ワークツリーが無く、配信元が Git の配信元の場合、`clone` にクローン本体（`main_root`、無ければ `repo_root`）を入れた `TargetIsCloneError` を送る
-      5. ワークツリーへ書く場合で `reload_worktree` が `True` なら、配信元をワークツリーの設定で再読み込みする（作業場所の配信元の読み込み）。検証に通らなければ `ValidationFailedError` を送る
+      5. ワークツリーへ書く場合で `reload_worktree` が `True` なら、配信元をワークツリーの設定で再読み込みする（作業場所の配信元の読み込み。`exclusion_check` は `registry.exclusion_check`）。検証に通らなければ `ValidationFailedError` を送る
       6. Git の管理外は登録済みの配信元と `root`、ワークツリーは再読み込みした配信元とその `base` を `Target` にして返す
     exceptions:
       - name: SourceNotWritableError
@@ -707,6 +416,13 @@ functions:
         mock: 配信元の一覧（偽物）、配信元の『作業場所の配信元の読み込み』（呼ばれた回数を記録する偽物）
         expected: '`Target.source` が配信中の sample のままで、`worktree` がそのワークツリー。読み込みは呼ばれない'
         exception: '-'
+      - name: test_resolve_write_target_when_builtin
+        case: 異常
+        summary: 組み込みの配信元には書き込めない
+        condition: '`source: project-index`。`project-index` は組み込みの配信元で、`cwd` はクローンのフォルダ'
+        mock: なし
+        expected: '`SourceNotWritableError`'
+        exception: '`scope.write` が空'
 refs:
   - to: IF-2
     type: requires

@@ -1,33 +1,30 @@
 id: MOD-8
-title: 索引のサーバー / 権限と作業場所 / types.py
-lead: 配信元の権限・作業場所・読み書きする場所・権限のレベルの型を受け持ち、権限と作業場所の types.py を修正するときに参照する。
+title: types.py
+lead: 作業場所・読み書きする場所の型を受け持ち、権限と作業場所の types.py を修正するときに参照する。
 tags:
   - name: topic:権限
     main: true
   - name: topic:スコープ
   - name: topic:worktree
   - name: topic:型ヒント
+  - name: scope:権限と作業場所
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        読む場所の解決 ..> 読み書きの場所 : 返す
-        書く場所の解決 ..> 読み書きの場所 : 返す
-        class 読む場所の解決 {
-          <<function>>
-        }
-        class 書く場所の解決 {
-          <<function>>
-        }
-        class 読み書きの場所 {
-          +配信元: ServedSource
-          +直下: Path
-          +リビジョン: str
-          +解いた commit: str
-        }
-        click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
-        click 書く場所の解決 href "id:MOD-7#functions[resolve_write_target]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["読む場所の解決"]
+        n2["読み書きの場所<br>配信元: ServedSource<br>直下: Path<br>リビジョン: str<br>解いた commit: str"]
+        n3["書く場所の解決"]
+        n1 -.->|"返す"| n2
+        n3 -.->|"返す"| n2
+        click n1 "id:MOD-7#functions[resolve_read_targets]"
+        click n3 "id:MOD-7#functions[resolve_write_target]"
+      ```
+
+      <!-- /map -->
 constants:
   - name: CWD_DESCRIPTION
     title: 作業場所の引数の説明
@@ -37,40 +34,6 @@ constants:
     value: '"作業場所。PreToolUse のフックがセッションの作業場所で上書きするため、指定しても使わない。ワークツリーを指すときは worktree を指定する"'
     reason: フックが上書きする `cwd` をエージェントが指定してワークツリーを指そうとしないよう、全てのツールで同じ文を出す
 data_models:
-  - name: SourceAccess
-    title: 使える配信元
-    container: project_index/features/access/types.py
-    usecase: 共通
-    role: DTO
-    summary: 今の作業場所から使える配信元 1 つと権限
-    description: '`dataclass(frozen=True)`。`describe()` の一覧と、権限のエラーに添える一覧に使う。'
-    properties:
-      - name: source_id
-        title: 配信元の ID
-        type: str
-        access: 公開
-        description: '`sources[].id`'
-      - name: access
-        title: 権限
-        type: AccessLevel
-        access: 公開
-        description: 読み取りか読み書き
-      - name: current
-        title: 作業中か
-        type: bool
-        access: 公開
-        description: 作業中の配信元か
-      - name: description
-        title: 配信元の説明
-        type: str
-        access: 公開
-        description: 配信元の設定の `description`
-      - name: when
-        title: 使う場面
-        type: list[str]
-        access: 公開
-        default: '[]'
-        description: 配信元の設定の `when`
   - name: Workplace
     title: 作業場所
     container: project_index/features/access/types.py
@@ -158,20 +121,33 @@ data_models:
             condition: '`base` が `/wt`、`source.config_dir` が `content/node-docs/brain`'
             mock: なし
             expected: '`Path("/wt/content/node-docs/brain")`'
-enums:
-  - name: AccessLevel
-    title: 権限
-    container: project_index/features/access/types.py
-    usecase: 共通
-    summary: 作業場所からの配信元の権限
-    description: '`Literal` の型エイリアス。'
-    values:
-      - value: read
-        title: 読み取り
-        description: '`scope.read` だけに当たる'
-      - value: write
-        title: 読み書き
-        description: '`scope.write` に当たる（読むこともできる）'
 test_files:
   - tests/unit/project_index/features/access/test_types.py
 visibility: internal
+functions:
+  - name: script_at
+    title: スクリプトを取り出す commit
+    kind: 関数
+    container: project_index/features/access/types.py
+    usecase: 共通
+    role: 解決
+    summary: クローン本体で動かすスクリプトを取り出すクローンと commit を返却する
+    scope: public
+    args:
+      - name: target
+        title: 読む場所
+        type: Target
+        required: true
+        passing: positional
+        description: 解いた読む場所
+    returns:
+      type: tuple[Path, str] | None
+      description: '`(メインのリポジトリの直下, 設定の commit)`。ワークツリーを読む場所か、設定の commit が無ければ `None`'
+    process: "1. `target.worktree` があるか、`source.main_root`・`source.config_commit` のどちらかが `None` なら `None` を返却する\n2. `(source.main_root, source.config_commit)` を返却する"
+    unit_tests:
+      - name: test_script_at
+        case: 正常
+        summary: クローン本体と設定の commit
+        condition: '`main_root` が `/r`、`config_commit` が `abc`、`worktree` が `None` の読む場所と、`worktree` が `/w` の読む場所'
+        mock: なし
+        expected: 前者は `(Path("/r"), "abc")`、後者は `None`

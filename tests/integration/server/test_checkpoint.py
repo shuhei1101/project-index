@@ -2,17 +2,21 @@ from __future__ import annotations
 
 import hashlib
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ruamel.yaml import YAML
 
 from project_index.__main__ import main
+from project_index.shared.narrowing import as_yaml_object
+from tests.conftest import dig
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
     import pytest
+
+    from project_index.shared.json_types import YamlObject
 
 FILES_YAML = "# 管理用の YAML\nfiles:\n  - path: src/tasks.py  # タスク\n    name: タスク\n"
 
@@ -22,7 +26,7 @@ def _checkpoint(root: Path, *extra: str, files_yaml: str = "files.yaml") -> int:
     return main(["checkpoint", "--root", str(root), "--files-yaml", files_yaml, *extra])
 
 
-def _load(path: Path) -> dict[str, Any]:
+def _load(path: Path) -> YamlObject:
     """YAML を読む。"""
     return YAML(typ="safe").load(path.read_text(encoding="utf-8"))  # pyright: ignore[reportReturnType]
 
@@ -45,8 +49,8 @@ def test_normal(
     text = (repo / "files.yaml").read_text(encoding="utf-8")
     data = _load(repo / "files.yaml")
     assert code == 0
-    assert data["checkpoint"]["commit"] == head
-    assert data["checkpoint"]["reviewed"] == [
+    assert dig(data, "checkpoint", "commit") == head
+    assert dig(data, "checkpoint", "reviewed") == [
         {"path": "src/tasks.py", "sha256": hashlib.sha256(b"a = 2\n").hexdigest()}
     ]
     assert text.startswith(FILES_YAML)
@@ -68,10 +72,12 @@ def test_normal_when_outside_git(
     code = _checkpoint(tmp_path)
     # 検証
     capsys.readouterr()
-    checkpoint = _load(tmp_path / "files.yaml")["checkpoint"]
+    checkpoint = as_yaml_object(_load(tmp_path / "files.yaml")["checkpoint"])
     assert code == 0
     assert list(checkpoint) == ["checked_at"]
-    assert datetime.fromisoformat(checkpoint["checked_at"]) >= called.replace(microsecond=0)
+    assert datetime.fromisoformat(str(dig(checkpoint, "checked_at"))) >= called.replace(
+        microsecond=0
+    )
 
 
 def test_error_when_files_yaml_not_found(

@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: observability の TP-49-1 と knowledge の TP-72-1 で動作を確認済みの構成を使用し、未検証の技術に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 利用者の流れを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作と結果を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 保存するデータを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: workflow の入力・制約・フロー（IF-116-1）を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェントと MCP サーバーの構成を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばないため対象外（画面設計要否）
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: クラス・関数の構成を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: docs/test-procedure/TP-1.yaml の TL-1・TL-2 の run_runner と docs/pr/files.yml
+    updated_by: planner
+    updated_at: '2026-12-22T17:56:14.563130+00:00'
+  - process: 単体テスト作成
+    status: skipped
+    reason: ソースコードを変えないため対象外。run_runner の動作は、gh を差し替えた実行と実際のランナーでの実行で確認する
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: 実装
+    status: skipped
+    reason: ソースコードを変えないため対象外。変更はドキュメント修正の工程で実施する
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'
+  - process: 結合テスト作成
+    status: skipped
+    reason: エントリーポイントの動作を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T17:50:34.767417+00:00'

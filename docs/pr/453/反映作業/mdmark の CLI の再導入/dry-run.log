@@ -1,0 +1,5 @@
+前提確認: missing
+起動した commit 73c590cc4f2b336884597bcbba8005c594b836bf の既定の参照が v0.17.1。先に「索引のサーバーの更新と再起動」を実行する
+update の引数の照合: ok
+mdmark の CLI: v0.17.1 → v0.17.2
+mdmark の CLI の再導入: changed

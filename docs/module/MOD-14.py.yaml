@@ -1,82 +1,61 @@
 id: MOD-14
-title: 索引のサーバー / 変更 / service.py
-lead: '`list_changes` の区間か前回読んだ時点からの変わった文書と差分を受け持ち、変更の service.py を修正するときに参照する。'
+title: service.py
+lead: '`list_changes` の起点と、要求の確認・量の上限を受け持ち、変更の service.py を修正するときに参照する。'
 tags:
   - name: topic:差分
     main: true
   - name: action:比較
   - name: tool:git
+  - name: scope:変更
 test_files:
   - tests/unit/project_index/features/changes/test_service.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        変更の一覧 ..> 読む場所の解決
-        変更の一覧 ..> リビジョンの解決 : from・to
-        変更の一覧 ..> 変わったファイル
-        変更の一覧 ..> 区間の commit : contains
-        変更の一覧 ..> リビジョンのファイル
-        変更の一覧 ..> 会話の記録 : 前回読んだ内容
-        変更の一覧 ..> 文字列からの文書の組み立て
-        変更の一覧 ..> 条件の照合
-        変更の一覧 ..> 変わったキー
-        変更の一覧 ..> 差分の行
-        変更の一覧 ..> 語の出現数 : contains
-        変更の一覧 ..> 変更の結果 : 返す
-        class 変更の一覧 {
-          <<function>>
-        }
-        class 読む場所の解決 {
-          <<function>>
-        }
-        class リビジョンの解決 {
-          <<function>>
-        }
-        class 変わったファイル {
-          <<function>>
-        }
-        class 区間の commit {
-          <<function>>
-        }
-        class リビジョンのファイル {
-          <<function>>
-        }
-        class 会話の記録 {
-          <<class>>
-        }
-        class 文字列からの文書の組み立て {
-          <<function>>
-        }
-        class 条件の照合 {
-          <<function>>
-        }
-        class 変わったキー {
-          <<function>>
-        }
-        class 差分の行 {
-          <<function>>
-        }
-        class 語の出現数 {
-          <<function>>
-        }
-        class 変更の結果 {
-          +区間
-          +文書: list
-        }
-        click 読む場所の解決 href "id:MOD-7#functions[resolve_read_targets]"
-        click リビジョンの解決 href "id:MOD-31#functions[resolve_ref]"
-        click 変わったファイル href "id:MOD-31#functions[changed_files]"
-        click 区間の commit href "id:MOD-31#functions[list_commits]"
-        click リビジョンのファイル href "id:MOD-31#functions[read_file_at]"
-        click 会話の記録 href "id:MOD-59#classes[SeenStore]"
-        click 文字列からの文書の組み立て href "id:MOD-27#functions[documents_from_text]"
-        click 条件の照合 href "id:MOD-53#functions[match_filter]"
-        click 変わったキー href "id:MOD-12#functions[changed_keys]"
-        click 差分の行 href "id:MOD-12#functions[diff_lines]"
-        click 語の出現数 href "id:MOD-12#functions[count_occurrences]"
-        click 変更の結果 href "id:MOD-15#data_models[ChangesResult]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["変更の一覧"]
+        n2["読む場所の解決"]
+        n3["リビジョンの解決"]
+        n4["変わったファイル"]
+        n5["区間の commit"]
+        n6["リビジョンのファイル"]
+        n7["会話の記録"]
+        n8["文字列からの文書の組み立て"]
+        n9["条件の照合"]
+        n10["変わったキー"]
+        n11["差分の行"]
+        n12["語の出現数"]
+        n13["変更の結果<br>区間<br>文書: list"]
+        n1 -.-> n2
+        n1 -.->|"from・to"| n3
+        n1 -.-> n4
+        n1 -.->|"contains"| n5
+        n1 -.-> n6
+        n1 -.->|"前回読んだ内容"| n7
+        n1 -.-> n8
+        n1 -.-> n9
+        n1 -.-> n10
+        n1 -.-> n11
+        n1 -.->|"contains"| n12
+        n1 -.->|"返す"| n13
+        click n2 "id:MOD-7#functions[resolve_read_targets]"
+        click n3 "id:MOD-31#functions[resolve_ref]"
+        click n4 "id:MOD-31#functions[changed_files]"
+        click n5 "id:MOD-31#functions[list_commits]"
+        click n6 "id:MOD-31#functions[read_file_at]"
+        click n7 "id:MOD-59#classes[SeenStore]"
+        click n8 "id:MOD-27#functions[documents_from_text]"
+        click n9 "id:MOD-53#functions[match_filter]"
+        click n10 "id:MOD-12#functions[changed_keys]"
+        click n11 "id:MOD-12#functions[diff_lines]"
+        click n12 "id:MOD-12#functions[count_occurrences]"
+        click n13 "id:MOD-15#data_models[ChangesResult]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: list_changes
     title: 変更の一覧
@@ -128,10 +107,11 @@ functions:
          - 出現数が増えたら `added`、減ったら `removed`。文書が無い側の数は 0
       6. ID で突き合わせ、前にだけある文書を `deleted`、後にだけある文書を `added`、両方にあって変わったキー（無視するキーは `diff_ignore_keys`、`body_path` のある文書は `body` も 1 つのキーとして比べる）が空でない文書を `modified` にする。`contains` がある場合は語の増減を持つ文書だけを残し、`added`・`deleted`・`modified` のどれにも当たらない文書を `unchanged` にする
       7. `filter` があれば、後の文書（無ければ前の文書、両方に無ければ語の増減を比べたときに最後に見た文書）を条件の照合にかけ、当たる文書だけを残す（条件の確かめは検索と同じで、使える項目は文書に当てるスキーマ（文書のストア.文書に当てるスキーマ）から作る）
-      8. 配信元の順・`id` の昇順に並べ、検索と同じ `limit` の丸め・続きの位置・`max_chars` の打ち切りをする
-      9. `view` が `full` の場合、前と後の本文の差分の行を入れる
-      10. `to` が無く（終点が今の作業ツリー）、`deleted` でない文書は、`path` を後の文書の場所（文書のストア.文書の場所）にし、`scope` を `view` が `full` なら `section`、それ以外は `summary` にする
-      11. 区間の端を入れて返す
+      8. 文書の行ごとに除く条件の取り出し（検索の filters.py）をし、前と後の文書のうち存在する方の全てが除く条件の照合に該当する文書を、`include_excluded` が `False` なら除いて件数を `excluded_count` にし（1 件以上なら `既定の検索から {件数} 件を除きました。include_excluded: true で取得できます` を `notes` に足す）、`True` なら `excluded` を `True` にする。条件は今の配信元の設定（`worktree` を指したときはそのワークツリーの設定）の行から取り出す
+      9. 配信元の順・`id` の昇順に並べ、検索と同じ `limit` の丸め・続きの位置・`max_chars` の打ち切りをする
+      10. `view` が `full` の場合、前と後の本文の差分の行を入れる
+      11. `to` が無く（終点が今の作業ツリー）、`deleted` でない文書は、`path` を後の文書の場所（文書のストア.文書の場所）にし、`scope` を `view` が `full` なら `section`、それ以外は `summary` にする
+      12. 区間の端を入れて返す
     exceptions:
       - name: RefNotFoundError
         condition: '`from`・`to` を解決できない'
@@ -234,6 +214,26 @@ functions:
         condition: '`records: files`・`body_file: path` の行で `.md` を指す文書 2 件を読んだ後、片方の `.md` の本文だけを書き換えて `from_` を省いて呼ぶ'
         mock: なし（一時ディレクトリの配信元と会話の記録）
         expected: 書き換えた文書だけが `modified` で、変えていない文書は返らない
+      - name: test_list_changes_when_search_excluded
+        case: 正常
+        summary: 存在する端の全てで該当する文書を除く
+        condition: '`search_exclude: {field: status, op: eq, values: [inactive]}` の行で、`inactive` のまま `name` を変えた a2、`active` から `inactive` にした a3、`inactive` で追加した a4、`active` のまま変えた a1'
+        mock: なし
+        expected: 'a1 と a3。`excluded_count: 2`'
+        exception: '-'
+      - name: test_list_changes_when_include_excluded
+        case: 正常
+        summary: 除いた文書も返す
+        condition: '上と同じ区間に `include_excluded: true`'
+        mock: なし
+        expected: 4 件。a2 と a4 だけ `excluded` が `True`
+        exception: '-'
+      - name: test_list_changes_when_sqlite_kind
+        case: 正常
+        summary: SQLite の行の種類を比べる対象から除く
+        condition: 区間の間に YAML の文書 1 と `data/notes.db` の `n1` を書き換える。`filter` なしと `kind` が `notes_db` の 2 通り
+        mock: なし
+        expected: '`filter` なしは文書 1 だけ。`kind` が `notes_db` は `items` が空で `notes` に対象外である旨'
 refs:
   - to: IF-4
     type: requires

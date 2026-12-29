@@ -1,0 +1,21 @@
+# lint（単体テストの作成の時点）
+型検査（basedpyright）は、実装が無いことによる違反のみになるため、実装の後に実行する
+
+All checks passed!
+ruff check exit=0
+1162 files already formatted
+format exit=0
+tests/unit/project_index/test_serve_logging.py
+    test_setup_logging_writes_json_lines 0  ✅  PASSED  
+
+All functions are within the allowed complexity.
+────────────────────────── 🎉 Analysis completed! 🎉 ───────────────────────────
+complexipy exit=0
+Analyzed 258 files, 1033 dependencies.
+--------------------------------------
+
+パッケージ全体の依存の向き KEPT
+features の中の依存の向き KEPT
+integrations の独立 KEPT
+
+Contracts: 3 kept, 0 broken.

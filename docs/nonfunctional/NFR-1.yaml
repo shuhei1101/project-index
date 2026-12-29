@@ -5,6 +5,9 @@ tags:
     main: true
   - name: topic:制約
   - name: topic:性能
+  - name: topic:メモリ
+  - name: topic:キャッシュ
+  - name: topic:タイムアウト
 requirements:
   - id: NFR-1
     name: 対応 OS
@@ -22,7 +25,6 @@ requirements:
     source: shuhei1101/dev-docs の非機能要件『待ち受けのアドレス』
     value: 127.0.0.1
     rationale: 文書の MCP・管理の MCP・読み取り API に認証が無く、書き込みも受けるため、他の端末から届かないアドレスで待ち受ける。dev-docs の画面のサーバーも同じ端末で動き、同じアドレスへつなぐ
-    status: planned
   - id: NFR-3
     name: 待ち受けのポート
     english_name: listen_port
@@ -33,7 +35,6 @@ requirements:
     value: '8786'
     overflow: 使用中のときは起動を止め、ポートと `PROJECT_INDEX_PORT` で変えられることを出す。確かめる時点は起動時
     rationale: 文書の MCP・管理の MCP・読み取り API を 1 つのポートで待ち受ける。`.mcp.json` も同じ値を読むため `PROJECT_INDEX_PORT` で上書きする。dev-docs の画面のサーバーの 8781 と重ならない番号
-    status: planned
   - id: NFR-4
     name: スクリプトの制限時間
     english_name: script_timeout
@@ -44,8 +45,7 @@ requirements:
     value: '30'
     unit: 秒
     overflow: 制限時間を超えたスクリプトを止め、検査・変換の失敗として返す
-    rationale: 検査・変換・生成のスクリプトは配信元の利用者が書くため、外部の上限は無い。dev-docs で使ってきた既定値をそのまま移す。端末の設定の `script_timeout_sec` で変えられる
-    status: planned
+    rationale: 検査・変換・生成のスクリプトは配信元の利用者が書くため、外部の上限は無い。終了を待つ上限のため、規約『資源値の決め方』の下限値の 10 秒以上にする。所要時間の実測が無いため、下限値を満たす 30 秒を使用し、計測の後に、実測に対する余裕と、止まった場合に待つ時間が妥当かを確認して再決定する。端末の設定の `timeouts.script_sec` で変えられる
   - id: NFR-5
     name: 検索の件数の上限
     english_name: search_limit
@@ -56,7 +56,6 @@ requirements:
     unit: 件
     overflow: 100 を超えた値は 100 に丸め、`notes` で知らせる。黙って切り捨てない
     rationale: エージェントの文脈に載せる量を抑えるため。`search_docs`・`list_changes` の `limit` の上限で、既定は 20。dev-docs の値をそのまま移す
-    status: planned
   - id: NFR-6
     name: 結果全体の文字数の上限
     english_name: result_max_chars
@@ -67,7 +66,6 @@ requirements:
     unit: 文字
     overflow: 上限を超える手前で打ち切り、`truncated` と、続きを取る `next_cursor` を返す
     rationale: エージェントの文脈に載せる量を抑えるため。`search_docs`・`list_changes` の `max_chars` の上限で、既定は 20,000。dev-docs の値をそのまま移す
-    status: planned
   - id: NFR-7
     name: 1 回の操作の件数の上限
     english_name: operations_max
@@ -77,8 +75,7 @@ requirements:
     value: '50'
     unit: 件
     overflow: 50 件を超える要求は `InvalidArgumentError` で断り、何も書かない
-    rationale: 1 回の書き込み・削除で配信元の排他を握る時間と、検査の実行の時間を抑えるため。`write_docs` の `operations`・`delete_docs` の `targets` の件数の上限。dev-docs の値をそのまま移す
-    status: planned
+    rationale: 1 回の書き込み・削除で配信元の排他を握る時間と、検査の実行の時間を抑えるため。`write_docs` の `operations`・`delete_docs` の `targets` の件数の上限。書き込みの API の件数の上限は別の項目で定める。dev-docs の値をそのまま移す
   - id: NFR-8
     name: 起動から接続を受け付けるまでの時間
     english_name: listen_start_time
@@ -91,7 +88,6 @@ requirements:
     overflow: 超えても起動は止めない。再起動のスクリプトが 60 秒で打ち切る
     measurement: '`project-index serve` を子プロセスで起動してから、待ち受けのポートへの TCP の接続が通るまでの時間'
     rationale: 待ち受けの前に残るのは import と端末の設定・プロンプトの YAML の読み込みだけで、dev-docs の負荷のある端末の計測で約 8 秒。配信元の読み込みと検査は待ち受けの後に回すため含めない。60 秒に対して計測値の 2 倍強を決定値にする
-    status: planned
     verification:
       device: WSL2 の Ubuntu（Windows 11）
       version: Linux 6.6.87.2-microsoft-standard-WSL2
@@ -127,84 +123,80 @@ requirements:
       version: Linux 6.6.87.2-microsoft-standard-WSL2
       date: '2026-11-12'
       result: 合格
-    status: planned
   - id: NFR-10
     name: 文書の MCP の応答の上限
     english_name: tool_response_limit
     category: 可用性
-    external_constraint: Claude Code の HTTP の MCP サーバーへの要求 1 回の待ち時間 60 秒。サーバーの行の `timeout` と `MCP_TOOL_TIMEOUT` は 60 秒より短い値を 60 秒に切り上げる。待ち時間を過ぎると接続を切り、取り消しの通知を送信しない
+    external_constraint: Claude Code の対話セッションは、MCP のツールの呼び出しが 120 秒を超えると、バックグラウンドのタスクへ移して会話を続ける。HTTP の MCP サーバーへの要求 1 回の待ち時間は既定で 60 秒で、サーバーの行の `timeout` で延長できる。待ち時間を過ぎると接続を切り、取り消しの通知を送信しない
     source_kind: 実行基盤の制限
-    source: https://github.com/shuhei1101/project-index/blob/fix/docs-mcp/timeout-write-and-worktree-read/docs/pr/82/%E7%B4%A2%E5%BC%95%E3%81%AE%E3%82%B5%E3%83%BC%E3%83%90%E3%83%BC.md
-    value: '48'
+    source: https://code.claude.com/docs/en/mcp
+    value: '90'
     unit: 秒
-    measurement: 要求を記録するだけの HTTP の MCP サーバーに 80 秒かかるツールを配置し、Claude Code（`claude -p`）から 1 回呼び、時間切れまでの時間とサーバーが受けた要求を記録する
+    measurement: 要求の受信・応答・切断を記録する HTTP の MCP サーバーを、`timeout` を指定したプラグインの `.mcp.json` で Claude Code に接続し、時間切れとバックグラウンドへの移行までの時間を記録する
     breakdown:
       - part: 外部の上限
-        value: '60'
-        notes: Claude Code 2.1.325 の HTTP の要求の待ち時間の既定値。実測でも約 1 分で `The operation timed out.` になった
+        value: '120'
+        notes: 対話セッションが呼び出しをバックグラウンドへ移すまでの時間。プラグインの `.mcp.json` の `timeout` も同じ 120 秒にする
       - part: 安全率
         value: 20%
         notes: 要求の送受信と端末の負荷で、クライアントが測る時間はサーバーが測る時間より長い
       - part: アプリの決定値
-        value: '48'
-        notes: 60 × 0.8
-    rationale: 時間切れの後もサーバーは処理を続けるため、クライアントが時間切れにする前に応答を返却する。書き込みの期限・書き込み後の生成の制限時間・ワークツリーの読み込みを待つ上限は、この値から差し引いて決める
+        value: '90'
+        notes: 120 × 0.8 = 96 を、区切りのよい値に切り下げる
+    rationale: 時間切れの後もサーバーは処理を続けるため、クライアントが時間切れにする前に応答を返却する。バックグラウンドへ移ると、エージェントが書き込みの結果を受け取る前に次の操作へ進めるため、移る前に応答する。書き込みの期限・書き込み後の生成の制限時間・配信元とワークツリーの読み込みを待つ上限は、この値から差し引いて決める。端末の設定の `timeouts.docs_mcp_response_sec` で変えられる
     overflow: 上限を過ぎた応答は、Claude Code の側で時間切れになる。書き込みは期限を過ぎたらファイルを置き換えずに時間切れを返却し、読み取りはワークツリーの読み込み中である旨を返却する
     verification:
       device: WSL2 の Ubuntu（Windows 11）
-      version: Linux 6.6.87.2-microsoft-standard-WSL2、Claude Code 2.1.325
-      date: '2026-11-15'
+      version: Linux 6.6.87.2-microsoft-standard-WSL2、Claude Code 2.1.358
+      date: '2026-12-28'
       result: 合格
-    status: planned
   - id: NFR-11
     name: 書き込みの期限
     english_name: write_deadline
     category: 可用性
-    external_constraint: 文書の MCP の応答の上限 48 秒
+    external_constraint: 文書の MCP の応答の上限 90 秒
     source_kind: 実行基盤の制限
     source: NFR-1#requirements[文書の MCP の応答の上限]
-    value: '32'
+    value: '60'
     unit: 秒
-    measurement: '`write_deadline_sec` より長く待つ検査のスクリプトを持つ種類へ `write_docs` を送信し、応答までの時間と、ファイルが書き換わっていないことを測る'
+    measurement: '`timeouts.docs_mcp_write_deadline_sec` より長く待つ検査のスクリプトを持つ種類へ `write_docs` を送信し、応答までの時間と、ファイルが書き換わっていないことを測る'
     breakdown:
       - part: 外側の待ち
-        value: '48'
+        value: '90'
         notes: 文書の MCP の応答の上限
       - part: 余裕（置き換え・書き込み後の生成・応答の組み立て）
-        value: '16'
+        value: '30'
         notes: 実測が無いため、内側の待ち（書き込みの期限）の 50%。置き換えから応答までの所要時間を測り、p99.9 で差し替える。生成は応答の上限までの残りの時間を制限時間にするため、余裕が足りなくても応答は上限を超えない
       - part: アプリの決定値
-        value: '32'
-        notes: 32 × 1.5 = 48
-    rationale: 置き換えを始めた後は最後まで書き込むため、検査と置き換えの開始を期限までに収め、応答の上限を外側の待ちとする入れ子の待ち（規約『資源の値の決め方』）で導く。端末の設定の `write_deadline_sec` で変えられる
+        value: '60'
+        notes: 60 × 1.5 = 90
+    rationale: 置き換えを始めた後は最後まで書き込むため、検査と置き換えの開始を期限までに収め、応答の上限を外側の待ちとする入れ子の待ち（規約『資源の値の決め方』）で導く。端末の設定の `timeouts.docs_mcp_write_deadline_sec` で変えられる
     overflow: 期限を過ぎたら、ファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する
-    status: planned
   - id: NFR-12
-    name: ワークツリーの読み込みを待つ上限
-    english_name: worktree_load_wait
+    name: 配信元とワークツリーの読み込みを待つ上限
+    english_name: source_load_wait
     category: 可用性
-    external_constraint: 文書の MCP の応答の上限 48 秒
+    external_constraint: 文書の MCP の応答の上限 90 秒
     source_kind: 実行基盤の制限
     source: NFR-1#requirements[文書の MCP の応答の上限]
-    value: '22'
+    value: '50'
     unit: 秒
     measurement: 読み込みを遅らせたワークツリーを指す `search_docs` を送信し、応答までの時間を測る
     breakdown:
       - part: 外側の待ち
-        value: '48'
+        value: '90'
         notes: 文書の MCP の応答の上限
       - part: 読み込んだ後の検索
         value: '10'
         notes: 作業範囲の外の配信元の検索の所要時間の決定値。読み込んだ後の検索は文書の数によらず数秒
       - part: 余裕（応答の組み立てと端末の負荷）
-        value: '16'
+        value: '30'
         notes: 実測が無いため、内側の待ち（読み込みの待ち + 検索）の 50%。応答の組み立ての所要時間を測り、p99.9 で差し替える
       - part: アプリの決定値
-        value: '22'
-        notes: (22 + 10) × 1.5 = 48
-    rationale: 読み込みを待った後に検索して応答を組み立てるため、読み込みの待ちと検索を内側の待ち、応答の上限を外側の待ちとする入れ子の待ち（規約『資源の値の決め方』）で導く。端末の設定の `worktree_load_wait_sec` で変えられる
-    overflow: 上限までに読み込みが終了しなければ `WorktreeLoadingError` を返却し、読み込みは続ける。次の呼び出しは同じ読み込みの終了を待つ
-    status: planned
+        value: '50'
+        notes: (50 + 10) × 1.5 = 90
+    rationale: 配信元の読み込みを待つ時間も含めた合計の上限にする。読み込みを待った後に検索して応答を組み立てるため、読み込みの待ちと検索を内側の待ち、応答の上限を外側の待ちとする入れ子の待ち（規約『資源の値の決め方』）で導く。端末の設定の `timeouts.source_load_sec` で変えられる
+    overflow: 上限までに読み込みが終了しなければ、配信元の読み込みでは `SourceLoadingError`、ワークツリーの読み込みでは `WorktreeLoadingError` を返却し、読み込みは続ける。次の呼び出しは同じ読み込みの終了を待つ
   - id: NFR-13
     name: 同時に読み込む行の数
     english_name: load_workers
@@ -216,7 +208,6 @@ requirements:
     overflow: 行の数が上回る分は、読み終えたスレッドが続けて読む
     measurement: '#85 と同じ `/mnt/c` の配信元 14 件を、配信元の読み込み（`load_source`）を `ThreadPoolExecutor` で実行し、全ての行の読み込みの時間を測る'
     rationale: スループット × レイテンシ（規約『資源の値の決め方』）で導く。スループットの上限は GIL で進む CPU の部分で決まり、それより多く並べても CPU の待ちが増えるだけになる。同じ 14 件の計測で、スレッド 1 は 58.9 秒・4 は 20.8 秒・8 は 16.9 秒・10 は 14.5 秒・14 は 13.8 秒で、10 で頭打ちに近づく。ext4 の配信元 15 件は CPU の時間が実時間の大半（17.7 秒のうち 14.4 秒）で、スレッドを増やしても短くも長くもならない（1 は 14.6〜16.5 秒、8 は 15.8 秒）
-    status: planned
     breakdown:
       - part: 行ごとの読み込みの時間（レイテンシ）
         value: '4.05'
@@ -261,5 +252,484 @@ requirements:
     rationale: 端末の負荷で秒数が揺れるため、同じ時間帯に測った変更の前の値に対する比で決める。PoC で、取り合いの除去・C の YAML の読み込み・照合とスキーマの使い回しを入れた構成がどの基準も大きな余裕で満たした（dev-docs 0.05 倍・ほかは 0.27〜0.48 倍・ai-monitor 0.31 倍と 0.11 倍）。秒数の上限は決めない
     overflow: 超えても止めない。45 秒を超えた問い合わせは dev-docs の画面の側で打ち切られる
     status: planned
+  - id: NFR-15
+    name: 直コミットの取り込みとプッシュの所要時間の余裕
+    english_name: direct_commit_network_margin
+    category: 可用性
+    external_constraint: 書き込みの API の応答の上限 70 秒
+    source_kind: 実行基盤の制限
+    source: NFR-1#requirements[書き込みの API の応答の上限]
+    value: '8'
+    unit: 秒
+    measurement: プッシュを止めた後に、リモートの追跡ブランチの取得・コミットの取り消し・ファイルの戻し・応答の組み立てを終えるまでの時間を、GitHub のリモートで 10 回測る
+    breakdown:
+      - part: 外側の待ち
+        value: '70'
+        notes: 書き込みの API の応答の上限。文書の MCP の応答の上限より短いため、短い方に合わせる
+      - part: 止めたプッシュの確認（リモートの追跡ブランチの取得）
+        value: '5'
+        notes: 実測が無いため、小さなリポジトリの取得の見込み。測って p99.9 で差し替える
+      - part: 戻しと応答の組み立て
+        value: '3'
+        notes: コミットの取り消しと書き込んだファイルの戻しは手元の git だけで終わる。書き込みの API の件数の上限 1,000 件でも、git の呼び出しをまとめて収める（実測の最大は、新規 1,000 件の取り消しが 1.79 秒、既存の 1,000 件を戻す場合が 0.42 秒。8 コアにロードアベレージ 22〜38 の状態で計測した）
+      - part: アプリの決定値
+        value: '8'
+        notes: 5 + 3
+    rationale: 取得は書き込みの期限の中で止める。プッシュはファイルの置き換えの後に始まるため、応答の上限までの残りの時間から、止めたプッシュの確認と戻しと応答の組み立ての分を除いた時間をプッシュの制限時間にする（規約『資源の値の決め方』の入れ子の待ち）
+    overflow: プッシュを制限時間で止め、リモートにコミットが入っていなければ戻して `PushFailedError` を返却する
+  - id: NFR-16
+    name: 直コミットのプッシュの所要時間
+    english_name: direct_commit_push_time
+    category: 可用性
+    external_constraint: 書き込みの API の応答の上限 70 秒のうち、書き込みの期限 54 秒の後に残る 16 秒
+    source_kind: 実行基盤の制限
+    source: NFR-1#requirements[書き込みの API の書き込みの期限]
+    value: '5'
+    unit: 秒
+    measurement: GitHub のリモートへ、1 ファイルを変えたコミットのプッシュを 10 回行い、それぞれの所要時間を測る
+    breakdown:
+      - part: 書き込みの期限の後に残る時間
+        value: '16'
+        notes: 70 − 54
+      - part: 直コミットの取り込みとプッシュの所要時間の余裕
+        value: '8'
+        notes: NFR-15
+      - part: 生成とコミットに残す時間
+        value: '3'
+        notes: 文書の一覧を書き出す程度の生成と、手元の git のコミット
+      - part: アプリの決定値
+        value: '5'
+        notes: 16 − 8 − 3。実測が無いため、小さなコミットのプッシュの見込みと合うかを測って確認する
+    rationale: プッシュと生成はファイルの置き換えの後に進むため、書き込みの期限の後に残る時間を、生成・プッシュ・余裕で分ける（規約『資源の値の決め方』の入れ子の待ち）。生成の制限時間は、応答の上限までの残りからこの値と余裕を除いた時間
+    overflow: 生成の時間が残らなければ生成を実行せずに戻して `DirectCommitGeneratorError`、プッシュは応答の上限までの残りから余裕を除いた時間で止める
+  - id: NFR-17
+    name: 負荷の高い間の文書 1 件の取得の所要時間
+    english_name: document_get_time_under_load
+    category: 性能
+    external_constraint: dev-docs の画面は文書を差分つきで開くたびに文書 1 件の取得を待つ。ロードアベレージが 8 コアで 15 の間に約 7.8 秒かかった（shuhei1101/project-index#215）
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/project-index/issues/215
+    value: '0.1'
+    unit: 倍（変更の前の計測に対する比）
+    measurement: 配信元 ai-monitor と knowledge だけの端末の設定と空の状態フォルダで、同じプロセスに CPU を使用し続けるスレッドを 8 本立て、`ref` に `c9cd618aa`（shuhei1101/ai-monitor#3693 のブランチ）を指した `docs/data/DATA-3694-1.yaml` と、`ref` を省いた `docs/data/DATA-3430-1.yaml` の文書の取得のサービスと応答の直列化を交互に 4 回ずつ呼び、2 回目以降の中央値を測る。変更の前と後を同じ時間帯に測って比べる
+    breakdown:
+      - part: 変更の前（スレッド 0 本）
+        value: 0.080 秒
+        notes: 読み込みの照合 0.061 秒・リビジョンの解決 0.012 秒・文書の引き当て 0.013 秒
+      - part: 変更の前（スレッド 8 本）
+        value: 17.45 秒
+        notes: 読み込みの照合 13.1 秒・リビジョンの解決 1.12 秒。CPU の時間が 0.1 秒に満たない処理が GIL の取り合いで延びる
+      - part: 試作（スレッド 8 本）
+        value: 0.33 秒
+        notes: 読み込みの結果とパスの索引を使い回した。残りは git の 1 回の呼び出し
+      - part: アプリの決定値
+        value: 0.1 倍以下
+        notes: 試作の 0.02 倍に対して余裕を持たせる
+      - part: 変更の前（スレッド 0 本・交互）
+        value: 1.23〜1.34 秒
+        notes: 読み込みの照合。交互にしないときの 0.061 秒の約 20 倍で、commit が切り替わるたびに照合と読み込み直しが走る。応答は 21,997 バイト（HTTP では 33,837 バイト）で、直列化は 1 ミリ秒に満たない。報告の約 744KB は project-index の応答では再現しない
+      - part: 稼働中のサーバー（交互）
+        value: 8.8 秒 / 0.5 秒
+        notes: '`ref=c9cd618aa` の取得は、ほかの commit の要求を挟んだ後の 1 回目が 8.8 秒、続けた取得が 0.5 秒前後'
+      - part: 変更の前（スレッド 8 本・交互）
+        value: ref あり 504 秒 / ref なし 685 秒
+        notes: origin/develop（c79ecf5）の 2 周目。`timeout 3300` 秒の中で 2 周目まで終えた（1 周目は 44.6 秒 / 367 秒。初回の読み込みの直後で ref ありだけ照合が済んでいた）
+      - part: 変更の後（スレッド 8 本・交互）
+        value: ref あり 0.80 秒 / ref なし 0.48 秒
+        notes: a8bdf97 の 4 周の 2 周目以降の中央値。変更の前に対して 0.0016 倍 / 0.0007 倍で、決定値の 0.1 倍以下を満たす。残りはリビジョンの解決の git の 1 回の呼び出しと応答の組み立て
+    rationale: 同じプロセスの文書の MCP・ワークツリーの読み込み・裏の検査が CPU を使用する間、要求のスレッドは GIL を待つ。待ちは要求の中で Python が進む量に比例するため、要求ごとに配信元の全てのファイルを照合せず、同じ commit の読み込みの結果を使い回して進む量を減らす。端末の負荷で秒数が揺れるため、同じ時間帯に測った変更の前の値に対する比で決める
+    overflow: 超えても止めない。dev-docs の画面の表示が遅れる
+    status: planned
+  - id: NFR-18
+    name: 管理の MCP の実行スロットの数
+    english_name: admin_executor_workers
+    category: 可用性
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '2'
+    unit: 本
+    overflow: 2 本とも使用中のときは、次の管理の MCP の要求は空くまで待つ。文書の MCP・読み取り API の実行スロットは使用しない
+    rationale: '管理の MCP の要求は利用者の手で 1 件ずつ呼ぶため、同時に動くのは長い処理（`check_project`・`update` 等）1 件と、その間の `status`・`restart` 1 件まで。文書の MCP と同じ既定の実行スロットを使用すると、文書の MCP が詰まっている間 `status`・`restart` も待つ（PR #236 の PoC 結果の No.4）'
+  - id: NFR-19
+    name: 稼働中の記録の間隔
+    english_name: runtime_record_interval
+    category: 保守性
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '60'
+    unit: 秒
+    overflow: 記録の 1 行の出力が間隔を超えて遅れたときは、遅れた分を詰めて出さず、次の間隔から出す
+    rationale: '劣化は稼働から数十分〜数時間で表れるため（PR #236 の PoC 結果の No.1）、1 分ごとの記録で始まりを指せる。6 時間で 360 行に収まり、ログの量を抑えられる'
+  - id: NFR-20
+    name: 文書の MCP の実行スロットの数
+    english_name: docs_executor_workers
+    category: 性能
+    external_constraint: Python の GIL（要求の処理の CPU の部分は同時に 1 つしか進まない）
+    source_kind: 実行基盤の制限
+    value: CPU の数 + 4（最大 32）
+    unit: 本
+    overflow: 全て使用中のときは、次の要求は空くまで待つ。待ちの時間は稼働中の記録の要求ごとの行に残る
+    rationale: '今の既定の実行スロット（`asyncio.to_thread`）と同じ本数。PR #236 の PoC では実行スロットは常に埋まっており、GIL のため本数を増やしても CPU の待ちが増えるだけで、減らすと待ちが増える。既定の実行スロットから分けるのは、再起動で `asyncio.Runner.close` が既定の実行スロットのスレッドの終了を最大 300 秒待つため'
+  - id: NFR-21
+    name: SQLite の表から読み込む行の上限の既定
+    english_name: sqlite_row_limit
+    category: 性能
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '1000'
+    unit: 行
+    overflow: '`documents[].sqlite.limit` を記載しない行は、`order_by` の先頭から 1000 行を配信し、配信しなかった行の数を `describe(warnings: full)` の注意と `check_project` の警告で通知する（引数なしの `describe()` は、作業中の配信元の件数のみを出す）。黙って切り捨てない'
+    rationale: 行の多い表（発話・セリフ）を絞り忘れた行でも、索引のサーバーの記憶域と検索の所要時間が膨らまないようにする。今の最大の配信元 ai-monitor（1,212 文書）で作業範囲の外の配信元の検索の所要時間（NFR-9）を満たしているため、同じ桁の行数を既定にする。配信元の設定の `documents[].sqlite.limit` で行ごとに変えられる
+  - id: NFR-22
+    name: 書き込みの API の応答の上限
+    english_name: write_api_response_limit
+    category: 可用性
+    external_constraint: 呼び出し側の待ち。dev-docs の待ち（`timeouts.project_index.write_sec`）・aituber の待ち・aituber を呼ぶ Claude Code の待ち（`.mcp.json` の `timeout`）は、この上限より長くする
+    source_kind: 実行基盤の制限
+    source: NFR-1#requirements[書き込みの API の書き込みの期限]
+    value: '70'
+    unit: 秒
+    measurement: 衝突したときのスクリプトに、制限時間より長く待つスクリプトを指定して衝突する要求を送信し、応答までの時間と `conflict.script.timedOut` を測る
+    breakdown:
+      - part: 書き込みの期限
+        value: '54'
+        notes: 書き込みの API の書き込みの期限
+      - part: 生成とコミット
+        value: '3'
+        notes: 直コミットのプッシュの所要時間の内訳と同じ
+      - part: プッシュ
+        value: '5'
+        notes: 直コミットのプッシュの所要時間
+      - part: 取り込みとプッシュの所要時間の余裕
+        value: '8'
+        notes: 直コミットの取り込みとプッシュの所要時間の余裕
+      - part: アプリの決定値
+        value: '70'
+        notes: 54 + 3 + 5 + 8
+    rationale: 書き始めまでの実測から決めた書き込みの期限に、期限の後に要る時間を加えて導く（規約『資源の値の決め方』の入れ子の待ち）。衝突したときのスクリプトは任意の時間がかかるため、スクリプトの制限時間を上限までの残りの時間で決める。件数の上限の書き込みが収まることは、『書き込みの API の 1 回の操作の件数の上限』の内訳で確認する。呼び出し側が先に待ちを打ち切ると、成功した書き込みを失敗として扱うため、この上限を変える場合は、呼び出し側の待ちを先に延長する。端末の設定の `timeouts.write_api_response_sec` で変えられる
+    overflow: '残りの時間を確認する時点は、生成・プッシュ・スクリプトのそれぞれの開始の前。スクリプトを上限までの残りの時間で止め、ブランチを残したまま `conflict.script.timedOut: true` を返却する'
+  - id: NFR-23
+    name: 書き込みの API の書き込みの期限
+    english_name: write_api_write_deadline
+    category: 可用性
+    external_constraint: 8 コアの PC を複数の常駐サービスとエージェントの作業で共有し、ロードアベレージが 30 を超える時間帯がある
+    source_kind: PC 性能
+    source: NFR-1#requirements[書き込みの API の 1 回の操作の件数の上限]
+    value: '54'
+    unit: 秒
+    measurement: 期限より長く待つ検査のスクリプトを持つ種類へ書き込みの API を送信し、応答までの時間と、ファイルが書き換わっていないことを測る
+    breakdown:
+      - part: 1,000 件の書き始めまでの実測の最大
+        value: '41.3'
+        notes: 『書き込みの API の 1 回の操作の件数の上限』の計測。ロードアベレージ 41〜59、GitHub からの取得 1.94 秒を含む
+      - part: 余裕
+        value: 30%
+        notes: 負荷の変動の分。実測はロードアベレージ 30 を超える状態の値のため、50% にはしない
+      - part: アプリの決定値
+        value: '54'
+        notes: 41.3 × 1.3 を切り上げた値
+    rationale: 端末の負荷が高い場合も件数の上限の書き込みが収まる値を、書き始めまでの実測から決める。応答の上限は、この値に期限の後に要る 16 秒を加えた値にする。衝突したときの一時のワークツリーでの検査のやり直しと書き込みの開始もこの期限の中に収める。端末の設定の `timeouts.write_api_write_deadline_sec` で変えられ、`timeouts.docs_mcp_write_deadline_sec` は文書の MCP の書き込みにだけ使用する。変える場合は、書き込みの API の応答の上限も合わせて再決定する
+    overflow: 残りの時間を確認する時点は、排他の待ち・取得・検査のそれぞれの開始の前と、ファイルの置き換えの前。期限を過ぎたら、ファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する
+  - id: NFR-24
+    name: 書き込みの後の通知の判定の子プロセスの数
+    english_name: post_write_judge_processes
+    category: 可用性
+    external_constraint: ツール実行後のフックが `POST /_admin/post-write` の応答を待つ上限 10 秒（端末の設定の `timeouts.hook_request_sec`）。過ぎると接続を切断し、何も出力せずに終える
+    source_kind: 外部 API の制限
+    source: IF-36#flows[正常系（問い合わせに失敗した）]
+    value: '2'
+    unit: 本
+    overflow: 2 本とも使用中の場合は、空くまで待つ。待っている間にフックが接続を切断した場合は、判定せずに終え、通知済みに記録しない。文書の MCP・読み取り API の実行スロットは使用しない
+    rationale: 本数 = 要求の頻度 × 所要時間 ×（1 + 安全率 20%）（規約『資源の値の決め方』の同時実行数）。所要時間は、検索の計算のスレッド 12 本を同時に動かした別プロセスの計測で、中央値 0.24 秒・90 パーセンタイル 0.59 秒・最大 1.17 秒だった。平均の代わりに大きめの 90 パーセンタイルを使用し、7 件 / 3 秒 × 0.59 秒 × 1.2 = 1.65 を切り上げて 2 本にする。全ての判定に最大の 1.17 秒がかかると仮定し、実際の要求の並び 3,474 件に当てはめると、待ちと処理の合計が 3 秒を超える割合は 1 本で 2.8%、2 本で 0.09% になり、2 本では、待つ上限の 10 秒より短い 3 秒で比べても『書き込みの後の通知が届かなかった割合』の 0.1% に収まる
+    measurement: 稼働中の記録（起動の制約「稼働中の記録」）の `post_write` の行から、要求の頻度のピークと処理の時間の 90 パーセンタイルを出す
+    breakdown:
+      - part: 要求の頻度
+        value: 7 件 / 3 秒
+        notes: 2026-12-22 10:38〜16:15 の稼働中の記録の `post_write` 3,474 件の、任意の 3 秒の間の最大
+      - part: 所要時間
+        value: 0.59 秒
+        notes: 検索の計算のスレッド 12 本を同時に動かした別プロセスの計測 90 件の 90 パーセンタイル（端末の負荷平均 43）
+      - part: 安全率
+        value: 20%
+        notes: 7 件 / 3 秒 × 0.59 秒 × 1.2 = 1.65
+      - part: アプリの決定値
+        value: '2'
+        notes: 1.65 を切り上げ。1 本あたりのメモリは 49 MB
+  - id: NFR-25
+    name: ファイルの中身の取得の大きさの上限
+    english_name: raw_file_max_bytes
+    category: 可用性
+    external_constraint: GitHub は 100 MiB を超えるファイルを持つ push を断る
+    source_kind: 外部 API の制限
+    source: https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
+    value: '104857600'
+    unit: バイト
+    overflow: 中身を読み込む前に大きさを確認し、超えたファイルは中身を読み込まずに 422 の problem+json（`FileTooLargeError`・`limitBytes`・`sizeBytes`）で断る
+    rationale: 1 回の応答でファイルの中身をメモリに読み込んで返却するため、読み込む量に上限を設ける。配信元のリポジトリは GitHub に push するため、Git の配信元の commit のファイルは 100 MiB を超えない。上限を GitHub の上限と同じにすると、Git の配信元のファイルは全て返却でき、断るのは disk の配信元と Git の管理外の配信元の 100 MiB を超えるファイルだけになる。dev-docs の画面のサーバーが問い合わせを打ち切る 45 秒（NFR-22 の外側の待ち）に収まるかは、実装の後に 100 MiB のファイルの取得の所要時間を測って確認する
+    measurement: 100 MiB のファイルを Git の配信元と disk の配信元に配置し、ファイルの中身の取得の所要時間とサーバーのプロセスのメモリの増え方を測る
+    breakdown:
+      - part: 外部の上限
+        value: '104857600'
+        notes: GitHub の 1 ファイルの上限 100 MiB
+      - part: アプリの決定値
+        value: '104857600'
+        notes: 外部の上限を超えるファイルは Git の配信元に入らないため、安全率を差し引かない
+  - id: NFR-26
+    name: 初めての commit の文書 1 件の取得の所要時間
+    english_name: first_commit_document_get_time
+    category: 性能
+    external_constraint: dev-docs の画面は、作業中の PR のブランチの進捗を開くたびに文書 1 件の取得を待つ。push のたびに commit が変わるため初めての commit の扱いになり、約 9 秒かかった（shuhei1101/project-index#386）
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/project-index/issues/386
+    value: '2'
+    unit: 倍（同じ commit の 2 回目の取得に対する比）
+    measurement: 配信元 aituber のみの端末の設定のプロセスと、端末の設定の全ての配信元を配信するプロセスで、aituber の作業ブランチで commit を新規作成し、`ref` にその commit を指して `docs/pr/{番号}/tasks.yaml` と、管理用の YAML の行を `id` で指す `files.yaml`（`id=README.md`）をそれぞれ 2 回続けて取得し、1 回目と 2 回目の所要時間を測る。3 つの commit で繰り返し、比の最大を取る。起動直後の配信元の再読み込み（ログの `project_index.reload`）が終わってから測る
+    breakdown:
+      - part: 変更の前（全配信元のプロセス）
+        value: 8.9〜9.5 秒 / 0.3 秒
+        notes: 1 回目 / 2 回目。約 30 倍
+      - part: 変更の前（aituber のみのプロセス）
+        value: 2.1 秒
+        notes: 1 回目。commit の書き出しが 58%、全文書の照合と読み込みが 42%（py-spy の 10 ms ごとのサンプル）
+      - part: 追加で要る git の処理
+        value: 0.02〜0.17 秒
+        notes: aituber の develop の `git ls-tree -r`（7,454 ファイル）。`git cat-file --batch` の 1 件は 0.01 秒未満
+      - part: アプリの決定値
+        value: 2 倍以下
+        notes: 2 回目の 0.3 秒に、ファイルの一覧の最大 0.17 秒と、文書・スキーマの blob の読み込みを加えても 0.6 秒に収まる
+      - part: 候補のファイルの日時
+        value: 0.01 秒以下
+        notes: '`pathspec` でファイル 1 つに絞ったファイルの日時の `git log`。aituber（1,100 commit）で 0.00 秒、ai-monitor（1,973 commit）で 0.01 秒（3 回とも）。絞らない全履歴は 0.05〜0.06 秒 / 0.14〜0.15 秒で、履歴の長さに比例して増えるため、初めての commit の文書 1 件の取得では使用しない'
+      - part: 候補のファイルの選び方
+        value: 約 2.5 秒
+        notes: commit の全てのファイル（7,454）と文書の行の組へパスのパターンを照合すると、約 21 万回で約 2.5 秒かかる（cProfile）。候補は文字列の比較で選び、パスのパターンは上のフォルダのファイルのみへ照合する
+      - part: 変更の後（全配信元のプロセス）
+        value: 0.035〜0.039 秒 / 0.024〜0.026 秒
+        notes: 1 回目 / 2 回目。最大 1.54 倍。commit の書き出しは 0 回
+      - part: 変更の後（aituber のみのプロセス）
+        value: 0.10〜0.15 秒 / 0.08〜0.12 秒
+        notes: 1 回目 / 2 回目。最大 1.83 倍。commit の書き出しは 0 回
+      - part: 変更の後（`files.yaml` の `id=README.md`・全配信元のプロセス）
+        value: 0.040〜0.046 秒 / 0.026〜0.032 秒
+        notes: 1 回目 / 2 回目。最大 1.64 倍（6 commit）。直下の `files.yaml` は 46 行。再読み込みと重なった 3 回は 2.2〜6.3 倍で、1 回目と 2 回目がともに遅れた（0.44 秒 / 0.20 秒）
+      - part: 変更の後（`files.yaml` の `id=README.md`・aituber のみのプロセス）
+        value: 0.040〜0.069 秒 / 0.027〜0.040 秒
+        notes: 1 回目 / 2 回目。最大 1.77 倍（8 commit）。commit の書き出しは 0 回。同じ端末で全配信元のプロセスが再読み込み中の 1 回は 2.17 倍（0.061 秒 / 0.028 秒）
+    rationale: 1 回目に増えるのは、commit のファイルの一覧と、文書・本文・種類のスキーマのファイルの blob の読み込みと、候補のファイルに絞ったファイルの日時のみで、2 回目の取得と同じ桁に収まる。端末の負荷で秒数が揺れるため、同じプロセスで続けて測った 2 回目に対する比で決める
+    overflow: 超えても止めない。dev-docs の画面の表示が遅れる
+  - id: NFR-27
+    name: 書き込みの API の 1 回の操作の件数の上限
+    english_name: write_api_operations_max
+    category: 性能
+    external_constraint: 書き込みの API の書き込みの期限 54 秒と応答の上限 70 秒
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/project-index/issues/407
+    value: '1000'
+    unit: 件
+    overflow: '`writes` と `deletes` の合計が 1,000 件を超える要求は `InvalidArgumentError` で断り、何も書かない。確認する時点は、要求を受けた後の、リモートからの取得の前。1,000 件までの要求が期限を過ぎたら、ファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する'
+    measurement: 一時の配信元とリモートに対して稼働中のサーバーとは別のプロセスで、1,000 件（合計 192 万文字）の `create` と `replace`（`content`）を 5 回ずつ送信し、ロードアベレージを値と合わせて記録する。負荷は、CPU を使用するプロセスを、計測対象とは別の 8 個の cgroup に分けて起動して作る（稼働中のサーバーと他の作業の配置に合わせる）。同じ負荷で、10 件に 1 件を違反にした 1,000 件の `replace` も送信する。`records` の種類は、1,000 件の `create` を、本文のファイルを持たない種類と持つ種類のそれぞれで、追加先の管理用の YAML が既に持つ要素の件数を変えて 6 回ずつ送信する（1 要素 4 キー）。計測するのは、書き始めまでとプッシュの終了までの所要時間の最大と、RSS の最大値である。GitHub との通信の時間は、aituber の PoC の実測（`fetch` 1.94 秒・1,000 件のプッシュ 3.55 秒）を加える
+    breakdown:
+      - part: 書き始めまで
+        value: 53.7 秒
+        notes: 実測の最大 41.3 秒 × 1.3。aituber のアセット 1,000 件の `replace`（`content`）を、8 コアにロードアベレージ 41〜59 の状態で測った 5 回の最大（GitHub からの取得 1.94 秒を加えた）。`create` の最大は 27.1 秒。書き込みの期限 54 秒に収まる
+      - part: プッシュの終了まで
+        value: 61.5 秒
+        notes: 実測の最大 49.2 秒 × 1.25。同じ計測で、取得 1.94 秒とプッシュ 3.55 秒を加えた。`create` の最大は 33.8 秒。応答の上限 70 秒 − 余裕 8 秒の 62 秒に収まる
+      - part: 違反の返却まで
+        value: 41.5 秒
+        notes: 実測の最大。100 件の違反を含む 1,000 件の `replace` を 3 回。取得 1.94 秒を加えた。書き込みの期限 54 秒に収まる
+      - part: アプリの決定値
+        value: '1000'
+        notes: 要望の件数。どの時間も収まる
+      - part: '`records` の種類の書き始めまで'
+        value: 18.9 秒
+        notes: 実測の最大 12.6 秒 × 1.5。追加先が既に 2 件・500 件・1,000 件の要素を持つ場合の 36 回の最大（8 コアにロードアベレージ 47〜83。GitHub からの取得 1.94 秒を加えた）。書き込みの期限 54 秒に収まる
+      - part: '`records` の種類のプッシュの終了まで'
+        value: 24.5 秒
+        notes: 実測の最大 16.4 秒 × 1.5。同じ計測で、取得 1.94 秒とプッシュ 3.55 秒を加えた。62 秒に収まる
+    rationale: aituber が最大 1,000 件規模のアセットを 1 回の要求・1 つのコミットで登録・修正するための要望の件数。8 コアにロードアベレージ 59 までの負荷で、書き込みの期限と応答の上限に余裕を加えて収まるため、そのまま上限にする。`records` の種類の `create` が収まるのは、追加先の管理用の YAML が既に持つ要素が 1,000 件までの場合である。ファイル全体の読み込みと書き出しの時間が、既に持つ要素の件数に比例して延びる。書き込みの期限が 32 秒の場合の計測では、GitHub からの取得の時間を含めると、3,600 件では 24 回のうち 2 回、5,500 件では 12 回のうち 1 回が 32 秒を過ぎた。2,000 件では、ロードアベレージ 43〜67 で 38 回のうち 3 回が 32 秒を過ぎた。収まることを保証する操作は [画面のサーバーからの直コミットの書き込み](id:IF-38) の制約「期限に収まる件数」のとおり。1,000 件の処理の間は同じ配信元の排他を握り続けるため、ほかの書き込みが期限を過ぎる場合がある（同じく制約「ほかの書き込みの待ち」）。`write_docs`・`delete_docs` は 50 件（1 回の操作の件数の上限）のままにする
+  - id: NFR-28
+    name: キャッシュのメモリの上限
+    english_name: cache_memory_limit
+    category: 性能
+    external_constraint: PC のメモリ 32 GB を、複数の常駐サービスで共有する
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/project-index/pull/405#discussion_r5012126107
+    value: '2'
+    unit: GB
+    overflow: 最も前に使用した単位（ワークツリー・配信元のリビジョン・日時・SQLite の表の行）から、上限以下になるまで破棄し、INFO のログに記録する。破棄したものは次の要求で再読み込みする。残りが 1 単位で上限を超える場合は破棄せずに保持し、警告のログに記録する。確認する時点は、要求が文書を読み込んだ後と、補正の間隔ごと
+    measurement: 本番と同じ配信元の複製に対して稼働中のサーバーとは別のプロセスで、並行する 12 クライアントから、40 のワークツリーと、配信元ごとに 30 の commit の読み取りを 10 分以上送信し、RSS の最大と、文書の MCP の応答の上限を超えた要求の割合を、上限の無い構成と比べる。ロードアベレージを値と合わせて記録する
+    breakdown:
+      - part: キャッシュの上限
+        value: 2 GB
+        notes: 利用者の決定値
+      - part: RSS の増加の許容範囲
+        value: 2.4 GB
+        notes: 2 GB × 1.2（安全率 20%）。起動時の配信元の読み込みが終了した時点からの RSS の増加を、この値以下に収める
+    rationale: 全ての配信元と 4 つのワークツリーを参照する負荷では、プロセス全体が約 1.4 GB で上限に達しない。上限の無い構成では、約 10 分の負荷で 5.5 GB を超えた。試作の計測で、RSS の最大は 2.5 GB、48 秒を超えた要求の割合は 9.0%（上限の無い構成は 9.5%）で、応答は一致した。書き込みの API の 1,000 件の処理で RSS が一時的に 0.33 GB 増えても、補正した上限は約 1.2 GB で、全ての配信元と 4 つのワークツリーを参照する負荷のキャッシュ（最大 0.8 GB。負荷の間の補正した上限は 1.5〜1.7 GB）は収まる。端末の設定の `cache_max_gb` で変えられる
+  - id: NFR-29
+    name: キャッシュの上限の補正の間隔
+    english_name: cache_limit_adjust_interval
+    category: 性能
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '10'
+    unit: 秒
+    overflow: 前回の処理が間隔を超えて続く場合は、終了してから次の間隔を数える
+    measurement: キャッシュを破棄した後の、解放済みの領域の OS への返却（`malloc_trim`）の 1 回の所要時間を測る
+    breakdown:
+      - part: 返却の 1 回の所要時間
+        value: 1.2 秒
+        notes: 上限 2 GB の 30 分の計測（74 回）の最大。8 コアにロードアベレージ 20 前後の状態で計測した
+      - part: アプリの決定値
+        value: '10'
+        notes: 返却に使用する時間を 12% 以下に抑える
+    rationale: 返却の間はほかのスレッドのメモリの確保が待たされるため、続けて実行しない。10 秒の間に増える RSS は、許容範囲（上限の 20%）に収まることを試作の計測で確認した
+  - id: NFR-30
+    name: 補正したキャッシュの上限の下限
+    english_name: cache_limit_floor_ratio
+    category: 性能
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '25'
+    unit: '%'
+    overflow: 補正した上限を、設定した上限の 25% より小さくしない。RSS は許容範囲を超える場合があり、超えたことは稼働中の記録で確認する
+    rationale: キャッシュ以外のメモリが増え続けた場合に、保持がほぼ無くなって全ての要求が再読み込みになることを防ぐ値。計測から導いた値ではない。上限 2 GB の計測では 57〜69% までしか下がらず、この値に達していない
+  - id: NFR-31
+    name: 書き込みの後の通知が届かなかった割合
+    english_name: post_write_missed_ratio
+    category: 可用性
+    external_constraint: ツール実行後のフックが `POST /_admin/post-write` の応答を待つ上限 10 秒（端末の設定の `timeouts.hook_request_sec`）。過ぎると接続を切断し、何も出力せずに終える
+    source_kind: 外部 API の制限
+    source: IF-36#flows[正常系（問い合わせに失敗した）]
+    value: '0.1'
+    unit: '% 以下'
+    rationale: 規約『資源の値の決め方』が許容する誤タイムアウト率 0.1% に合わせる。届かなかった通知が次の書き込みで届くのは、同じセッションで同じファイルをもう一度書き込む場合に限られるため、緩めない。判定を索引のサーバーのプロセスのスレッドで動かすと、検索の計算のスレッド 12 本と重なる計測で 36 件のうち 2 件が 3 秒を超えたため、別のプロセスで動かす（同じ条件で最大 1.17 秒）
+    measurement: 稼働中の記録の `post_write` の行のうち、結果が `cancelled` と `error` の行の合計の割合を出す。1,000 件以上の行で計算する
+    overflow: 応答の前に切断された問い合わせと、判定が失敗した問い合わせの通知は、通知済みに記録せず、同じセッションで同じファイルを次に書き込んだ際に通知する。割合が決定値を超えた場合は、稼働中の記録の待ちと処理の時間から原因を調べ、判定の子プロセスの数を再計算する
+  - id: NFR-32
+    name: 解析結果の保存先の容量の上限
+    english_name: parse_store_max_size
+    category: 性能
+    external_constraint: PC のディスクを、複数の常駐サービスとリポジトリで共有する
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/project-index/pull/422#discussion_r5017468672
+    value: '5'
+    unit: GB
+    overflow: 最後に使用した日時が早い解析結果から、上限以下になるまで削除し、INFO のログに記録する。削除した解析結果は、次に使用するときに再び解析する。確認する時点は、起動時の裏の検査の終了後と、稼働中の記録の間隔ごと
+    measurement: 本番と同じ配信元の複製に対して稼働中のサーバーとは別のプロセスで、全ての配信元と、ai-monitor のワークツリー 30 個を読み込み、`parse-store.sqlite3` と `-wal` の大きさの合計を測る
+    breakdown:
+      - part: 試作の実測
+        value: 2.7 GB
+        notes: ai-monitor のワークツリー 30 個。管理用の YAML をファイル単位で保存した場合の値
+      - part: アプリの決定値
+        value: 5 GB
+        notes: 利用者の決定値。文書の値と本文を分けて保存するため、試作より小さくなる見込み。実装の工程で全ての配信元を計測して確認する
+    rationale: 上限に達すると、使用していない解析結果の削除と再解析が増えるため、試作の実測に余裕を加えた値にする。端末の設定の `parse_store_max_gb` で変えられる
+  - id: NFR-33
+    name: 検索の待ち時間
+    english_name: search_wait_time
+    category: 性能
+    external_constraint: AI Monitor のエージェントは、設計書・規約の参照のたびに検索の応答を待つ
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/project-index/pull/422#discussion_r5017465548
+    value: '3'
+    unit: 秒（90 パーセンタイル）
+    overflow: 超えても止めない。ワークツリーの読み込みが、読み込みを待つ上限までに終了しない場合は `WorktreeLoadingError` を返却する
+    measurement: エージェントの会話記録から `search_docs` の呼び出しと結果の時刻の差を集計し、反映後の 24 時間以上の期間の 90 パーセンタイルを求める
+    breakdown:
+      - part: 変更の前
+        value: 21.2 秒
+        notes: 2026-12-22 の約 13 時間の集計
+      - part: アプリの決定値
+        value: 3 秒
+        notes: 利用者の決定値
+    rationale: エージェントが実際に待つ時間で判定するため、サーバーの処理時間ではなく、呼び出し側の時刻の差を使用する。解析結果が保存先に無い最初の 1 回（導入と、保存の形式の変更の直後）は対象に含めない
+  - id: NFR-34
+    name: 書き込みの待ち時間
+    english_name: write_wait_time
+    category: 性能
+    external_constraint: AI Monitor のエージェントは、設計書の作成・修正のたびに書き込みの応答を待つ
+    source_kind: ユーザー要望
+    source: https://github.com/shuhei1101/project-index/pull/422#discussion_r5017465548
+    value: '10'
+    unit: 秒（90 パーセンタイル）
+    overflow: 超えても止めない。書き込みの期限を過ぎた場合は、何も書かずに `WriteDeadlineExceededError` を返却する
+    measurement: 検索の待ち時間と同じ集計を、`write_docs` で求める
+    breakdown:
+      - part: アプリの決定値
+        value: 10 秒
+        notes: 利用者の決定値。検査のスクリプトの実行を含むため、検索より長くする
+    rationale: 検索の待ち時間と同じく、呼び出し側の時刻の差で判定する。解析結果が保存先に無い最初の 1 回は対象に含めない
+  - id: NFR-35
+    name: 解析結果の登録を待つ上限
+    english_name: parse_store_register_wait
+    category: 性能
+    external_constraint: 書き込みの待ち時間 10 秒・検索の待ち時間 3 秒（どちらも 90 パーセンタイル）
+    source_kind: PC 性能
+    source: NFR-1#requirements[書き込みの待ち時間]
+    value: '0.5'
+    unit: 秒
+    overflow: 登録せずに警告のログに記録し、書き込みは成功として返却する。登録しなかった文書は、次の要求で解析して保存する。検索などの読み込みの後の保存では、残りを保存せずに応答し、稼働中の記録の間隔ごとに裏で保存する
+    measurement: 解析結果を続けて保存する 2 つのスレッドと並行して、文書 1 件の登録を 1,000 回実行し、保存先のロックを待つ時間と登録の時間を測る。ロードアベレージを値と合わせて記録する
+    breakdown:
+      - part: ロックを待つ時間
+        value: 0.24 秒
+        notes: 1,000 回の 99.9 パーセンタイル。1 回の保存を文書 100 件にし、ai-monitor の文書とコード（平均 7.3 KB）で計測した。8 コアにロードアベレージ 32〜41 の状態
+      - part: 登録の時間
+        value: 0.06 秒
+        notes: 同じ計測の 99.9 パーセンタイル
+      - part: 余裕
+        value: 0.15 秒
+        notes: 合計 0.3 秒の 50%
+      - part: アプリの決定値
+        value: 0.5 秒
+        notes: 0.3 × 1.5 = 0.45 を切り上げた
+    rationale: 登録は次の検索を速くするための処理で、待ち続けて書き込みの応答を遅らせない。登録を省いても直ちに応答を返却できるため、規約『資源値の決め方』の下限値の 10 秒より短い値にする。読み込みの後の保存は複数回に分かれるため、1 回の読み込みで待つ時間の合計に同じ値を適用する。ロックを持つ時間を抑えるため、解析結果の保存は文書 100 件ごと、削除の後の空き領域の返却は小分けに実行する
+  - id: NFR-36
+    name: 配信元の読み込みの再試行の間隔
+    english_name: source_retry_interval
+    category: 可用性
+    external_constraint: git の呼び出しの待ち時間の上限 30 秒
+    source_kind: 実行基盤の制限
+    value: 10（最初）〜 160（最大）
+    unit: 秒
+    rationale: 間隔は、規約『資源値の決め方』の「リトライ」の指数バックオフ + ジッターで導く。同じ行の「回数の上限を持つ」には従わず、上限を持たない。呼び出し側が応答を待たない常駐の復帰処理で、上限を設けると、上限の後に利用者の `reload` が必要になるため。負荷は間隔の上限で制限する。規約への例外の追加は [knowledge#776](https://github.com/shuhei1101/knowledge/issues/776) で扱う。同時に実行する数は 1 件にし、負荷が高い間に git の並列の呼び出しを増やさない
+    breakdown:
+      - part: 最初の間隔
+        value: '10'
+        notes: 資源の不足による失敗は直ちに終わるため、短い間隔で復帰させる。同じ配信元の再試行は、前の再試行の終了から 8〜10 秒以上空く。複数の配信元が時間切れになる間は再試行が続くが、同時に実行する数は 1 件のため、git の並列の呼び出しは増えない
+      - part: 倍率
+        value: '2'
+        notes: 失敗のたびに 10・20・40・80・160 と延長し、160 の後は 160 を繰り返す
+      - part: 最大の間隔
+        value: '160'
+        notes: 手動の `reload` までに約 3 分（180 秒）かかった [#435](https://github.com/shuhei1101/project-index/issues/435) の実績より短くする。10 × 2^n で 180 を超えない最大の値
+      - part: ジッター
+        value: 0.8〜1.0 倍
+        notes: 複数の配信元の再試行の時刻をずらす。上限を超えないように、短くする方向のみにする
+    measurement: 時計と乱数を差し替え、失敗を続けた配信元の再試行の時刻の差を確認する
+    overflow: 最大の間隔でも失敗が続く場合は、`status` の `retry_reason` と警告のログに理由を記録し、最大の間隔で再試行を続ける
+  - id: NFR-37
+    name: 書き込みの検査の同時起動数
+    english_name: write_check_concurrency
+    category: 性能
+    external_constraint: PC の CPU 8 コアを、複数の常駐サービスとエージェントの作業で共有する
+    source_kind: PC 性能
+    value: '4'
+    unit: 本（サーバー全体）
+    overflow: 同時に処理する全ての書き込みと削除が、検査のスクリプト・mdmark の点検・`content` の構文の確認の子プロセスで 4 本を共有する。4 本とも実行中の場合は、終了を待って次を起動する。待ちは書き込みの期限に含め、残りの時間は待つ前と起動の直前に確認する。期限を過ぎたら、残りを起動せずに `WriteDeadlineExceededError` を返却する
+    measurement: 8 コアにロードアベレージ 29〜37 の状態で、配信元 ai-monitor の検査のスクリプト 16 回と mdmark の点検 16 回を、同時に起動する数を 1・2・4・8 に変えて実行し、全ての終了までの時間を 3 回ずつ測って中央値を取る
+    breakdown:
+      - part: 検査のスクリプト 16 回
+        value: 16.9 / 12.9 / 9.3 / 7.1 秒
+        notes: 同時に 1 / 2 / 4 / 8 本。ロードアベレージ 20 の別の計測（1 回）では 14.7 / 7.8 / 5.5 / 5.3 秒で、4 本で頭打ちになった
+      - part: mdmark の点検 16 回
+        value: 9.3 / 5.1 / 4.3 / 3.3 秒
+        notes: 同時に 1 / 2 / 4 / 8 本
+      - part: アプリの決定値
+        value: '4'
+        notes: コアの数の半分
+    rationale: 検査のスクリプトの所要時間は CPU の処理が大半のため、並べる数を増やすと、ほかの作業の CPU を占有する。4 本から 8 本へ倍にしても、短縮は 2 割程度にとどまるため、コアの数の半分の 4 本にする。実装の後の `write_docs`（ai-monitor の規約 12 件の試し実行を 2 回ずつ。ロードアベレージ 41〜62）は、2 本が 8.8〜11.2 秒、4 本が 8.4〜10.0 秒、8 本が 8.7〜12.1 秒で、8 本に増やしても短縮しない。1 回の呼び出しごとの上限にすると、同時の書き込みの数に比例して起動数が増え、負荷が高いほど時間切れが増える。そのため、サーバー全体の上限にする
 id: NFR-1
 visibility: internal

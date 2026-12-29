@@ -1,5 +1,5 @@
 id: MOD-113-5
-title: 索引のサーバー / メタデータの偏り / types.py
+title: types.py
 lead: 数える行・ほぼ同じ `description` の組・偏ったタグ・結果と入力を読めない例外の型を受け持ち、メタデータの偏りの types.py を修正するときに参照する。
 data_models:
   - name: MetadataRow
@@ -131,4 +131,5 @@ tags:
   - name: topic:メタデータ
     main: true
   - name: topic:型ヒント
+  - name: scope:メタデータの偏り
 visibility: internal

@@ -1,0 +1,7 @@
+confirmations:
+  - topic: リビジョンの書き出しの容量の上限 snapshot_max_gb と期限 snapshot_retention_days の既定値
+    decision: 容量 10 GB・期限 7 日（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 073f89f6
+    thread: https://github.com/shuhei1101/project-index/pull/389#discussion_r4973727643

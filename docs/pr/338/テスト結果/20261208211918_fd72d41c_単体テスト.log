@@ -1,0 +1,987 @@
+# 単体テスト（Red）: テストコードの commit fd72d41c
+
+## ランナーでの全件実行
+
+$ run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | ...)  # TP-1 TL-1 の run_runner
+実行: https://github.com/shuhei1101/project-index/actions/runs/48058301966
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- /home/runner/work/project-index/project-index/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/project-index/project-index
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 1391 items / 15 errors
+
+==================================== ERRORS ====================================
+_ ERROR collecting tests/unit/project_index/features/search/test_excluded_kinds.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/search/test_excluded_kinds.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/search/test_excluded_kinds.py:6: in <module>
+    from project_index.features.search.excluded_kinds import excluded_kind_notes
+E   ModuleNotFoundError: No module named 'project_index.features.search.excluded_kinds'
+__ ERROR collecting tests/unit/project_index/features/sources/test_service.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/sources/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_service.py:14: in <module>
+    from project_index.features.sources.service import (
+E   ImportError: cannot import name 'ConfigViolations' from 'project_index.features.sources.service' (/home/runner/work/project-index/project-index/src/project_index/features/sources/service.py)
+____ ERROR collecting tests/unit/project_index/features/write/test_apply.py ____
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_apply.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_apply.py:6: in <module>
+    from project_index.features.write.operations import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.operations'
+_ ERROR collecting tests/unit/project_index/features/write/test_commit_documents.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_commit_documents.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_commit_documents.py:10: in <module>
+    from project_index.features.write.commit_documents import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_documents'
+_ ERROR collecting tests/unit/project_index/features/write/test_commit_target.py _
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_commit_target.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_commit_target.py:8: in <module>
+    from project_index.features.write.commit_target import write_lock_keys
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_target'
+_ ERROR collecting tests/unit/project_index/features/write/test_operations.py __
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_operations.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_operations.py:4: in <module>
+    from project_index.features.write.operations import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.operations'
+___ ERROR collecting tests/unit/project_index/features/write/test_service.py ___
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_service.py:11: in <module>
+    from project_index.features.write.operations import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.operations'
+___ ERROR collecting tests/unit/project_index/features/write/test_session.py ___
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/features/write/test_session.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_session.py:7: in <module>
+    from project_index.features.write.session import check_version
+E   ModuleNotFoundError: No module named 'project_index.features.write.session'
+______ ERROR collecting tests/unit/project_index/server/mcp/test_admin.py ______
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/server/mcp/test_admin.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/mcp/test_admin.py:13: in <module>
+    from project_index.server.mcp.admin import ADMIN_TOOLS, build_admin_mcp
+E   ImportError: cannot import name 'ADMIN_TOOLS' from 'project_index.server.mcp.admin' (/home/runner/work/project-index/project-index/src/project_index/server/mcp/admin.py)
+______ ERROR collecting tests/unit/project_index/server/mcp/test_docs.py _______
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/server/mcp/test_docs.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/mcp/test_docs.py:13: in <module>
+    from project_index.server.mcp.docs_tools import DOCS_TOOLS
+E   ModuleNotFoundError: No module named 'project_index.server.mcp.docs_tools'
+___ ERROR collecting tests/unit/project_index/server/mcp/test_docs_tools.py ____
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/server/mcp/test_docs_tools.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/mcp/test_docs_tools.py:7: in <module>
+    from project_index.server.mcp.docs_tools import DOCS_TOOLS, _recheck_after  # pyright: ignore[reportPrivateUsage]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'project_index.server.mcp.docs_tools'
+___ ERROR collecting tests/unit/project_index/server/mcp/test_prompt_ids.py ____
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/server/mcp/test_prompt_ids.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/mcp/test_prompt_ids.py:3: in <module>
+    from project_index.server.mcp.docs_tools import DOCS_TOOLS
+E   ModuleNotFoundError: No module named 'project_index.server.mcp.docs_tools'
+__________ ERROR collecting tests/unit/project_index/test_commands.py __________
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/test_commands.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/test_commands.py:8: in <module>
+    from project_index.commands import (
+E   ModuleNotFoundError: No module named 'project_index.commands'
+____________ ERROR collecting tests/unit/project_index/test_main.py ____________
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/test_main.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/test_main.py:8: in <module>
+    from project_index import commands as commands_module
+E   ImportError: cannot import name 'commands' from 'project_index' (/home/runner/work/project-index/project-index/src/project_index/__init__.py)
+___________ ERROR collecting tests/unit/project_index/test_reload.py ___________
+ImportError while importing test module '/home/runner/work/project-index/project-index/tests/unit/project_index/test_reload.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/test_reload.py:7: in <module>
+    from project_index.reload import (
+E   ModuleNotFoundError: No module named 'project_index.reload'
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/search/test_excluded_kinds.py
+ERROR tests/unit/project_index/features/sources/test_service.py
+ERROR tests/unit/project_index/features/write/test_apply.py
+ERROR tests/unit/project_index/features/write/test_commit_documents.py
+ERROR tests/unit/project_index/features/write/test_commit_target.py
+ERROR tests/unit/project_index/features/write/test_operations.py
+ERROR tests/unit/project_index/features/write/test_service.py
+ERROR tests/unit/project_index/features/write/test_session.py
+ERROR tests/unit/project_index/server/mcp/test_admin.py
+ERROR tests/unit/project_index/server/mcp/test_docs.py
+ERROR tests/unit/project_index/server/mcp/test_docs_tools.py
+ERROR tests/unit/project_index/server/mcp/test_prompt_ids.py
+ERROR tests/unit/project_index/test_commands.py
+ERROR tests/unit/project_index/test_main.py
+ERROR tests/unit/project_index/test_reload.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 15 errors during collection !!!!!!!!!!!!!!!!!!!
+============================== 15 errors in 3.74s ==============================
+
+## 手元の個別実行（収集のエラーの後も続けて、残りのテストの結果を確かめる）
+
+$ uv run pytest tests/unit/ -q -p no:cacheprovider --continue-on-collection-errors
+............................FFFFFFFFFFF................................. [  5%]
+........................................................................ [ 10%]
+........................................................................ [ 15%]
+........................................................................ [ 20%]
+........................................................................ [ 25%]
+........................................................................ [ 31%]
+........................................................................ [ 36%]
+........................................................................ [ 41%]
+..............EEEEE.EE.................................................. [ 46%]
+........................................................................ [ 51%]
+........................................................................ [ 56%]
+........................................................................ [ 62%]
+........................................................................ [ 67%]
+........................................................................ [ 72%]
+........................................................................ [ 77%]
+........................................................................ [ 82%]
+........................................................................ [ 87%]
+.........................................EE............................. [ 93%]
+........................................................................ [ 98%]
+.......................                                                  [100%]
+==================================== ERRORS ====================================
+_ ERROR collecting tests/unit/project_index/features/search/test_excluded_kinds.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/features/search/test_excluded_kinds.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/search/test_excluded_kinds.py:6: in <module>
+    from project_index.features.search.excluded_kinds import excluded_kind_notes
+E   ModuleNotFoundError: No module named 'project_index.features.search.excluded_kinds'
+__ ERROR collecting tests/unit/project_index/features/sources/test_service.py __
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/features/sources/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/sources/test_service.py:14: in <module>
+    from project_index.features.sources.service import (
+E   ImportError: cannot import name 'ConfigViolations' from 'project_index.features.sources.service' (/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/src/project_index/features/sources/service.py)
+____ ERROR collecting tests/unit/project_index/features/write/test_apply.py ____
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/features/write/test_apply.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_apply.py:6: in <module>
+    from project_index.features.write.operations import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.operations'
+_ ERROR collecting tests/unit/project_index/features/write/test_commit_documents.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/features/write/test_commit_documents.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_commit_documents.py:10: in <module>
+    from project_index.features.write.commit_documents import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_documents'
+_ ERROR collecting tests/unit/project_index/features/write/test_commit_target.py _
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/features/write/test_commit_target.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_commit_target.py:8: in <module>
+    from project_index.features.write.commit_target import write_lock_keys
+E   ModuleNotFoundError: No module named 'project_index.features.write.commit_target'
+_ ERROR collecting tests/unit/project_index/features/write/test_operations.py __
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/features/write/test_operations.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_operations.py:4: in <module>
+    from project_index.features.write.operations import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.operations'
+___ ERROR collecting tests/unit/project_index/features/write/test_service.py ___
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/features/write/test_service.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_service.py:11: in <module>
+    from project_index.features.write.operations import (
+E   ModuleNotFoundError: No module named 'project_index.features.write.operations'
+___ ERROR collecting tests/unit/project_index/features/write/test_session.py ___
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/features/write/test_session.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/features/write/test_session.py:7: in <module>
+    from project_index.features.write.session import check_version
+E   ModuleNotFoundError: No module named 'project_index.features.write.session'
+______ ERROR collecting tests/unit/project_index/server/mcp/test_admin.py ______
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/server/mcp/test_admin.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/mcp/test_admin.py:13: in <module>
+    from project_index.server.mcp.admin import ADMIN_TOOLS, build_admin_mcp
+E   ImportError: cannot import name 'ADMIN_TOOLS' from 'project_index.server.mcp.admin' (/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/src/project_index/server/mcp/admin.py)
+______ ERROR collecting tests/unit/project_index/server/mcp/test_docs.py _______
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/server/mcp/test_docs.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/mcp/test_docs.py:13: in <module>
+    from project_index.server.mcp.docs_tools import DOCS_TOOLS
+E   ModuleNotFoundError: No module named 'project_index.server.mcp.docs_tools'
+___ ERROR collecting tests/unit/project_index/server/mcp/test_docs_tools.py ____
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/server/mcp/test_docs_tools.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/mcp/test_docs_tools.py:7: in <module>
+    from project_index.server.mcp.docs_tools import DOCS_TOOLS, _recheck_after  # pyright: ignore[reportPrivateUsage]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'project_index.server.mcp.docs_tools'
+___ ERROR collecting tests/unit/project_index/server/mcp/test_prompt_ids.py ____
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/server/mcp/test_prompt_ids.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/server/mcp/test_prompt_ids.py:3: in <module>
+    from project_index.server.mcp.docs_tools import DOCS_TOOLS
+E   ModuleNotFoundError: No module named 'project_index.server.mcp.docs_tools'
+__________ ERROR collecting tests/unit/project_index/test_commands.py __________
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/test_commands.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/test_commands.py:8: in <module>
+    from project_index.commands import (
+E   ModuleNotFoundError: No module named 'project_index.commands'
+____________ ERROR collecting tests/unit/project_index/test_main.py ____________
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/test_main.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/test_main.py:8: in <module>
+    from project_index import commands as commands_module
+E   ImportError: cannot import name 'commands' from 'project_index' (/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/src/project_index/__init__.py)
+___________ ERROR collecting tests/unit/project_index/test_reload.py ___________
+ImportError while importing test module '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/tests/unit/project_index/test_reload.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests/unit/project_index/test_reload.py:7: in <module>
+    from project_index.reload import (
+E   ModuleNotFoundError: No module named 'project_index.reload'
+____________________ ERROR at setup of test_apply_migration ____________________
+
+name = 'project_index.commands', package = None
+
+    def import_module(name, package=None):
+        """Import a module.
+    
+        The 'package' argument is required when performing a relative import. It
+        specifies the package to use as the anchor point from which to resolve the
+        relative import to an absolute import.
+    
+        """
+        level = 0
+        if name.startswith('.'):
+            if not package:
+                raise TypeError("the 'package' argument is required to perform a "
+                                f"relative import for {name!r}")
+            for character in name:
+                if character != '.':
+                    break
+                level += 1
+>       return _bootstrap._gcd_import(name[level:], package, level)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ModuleNotFoundError: No module named 'project_index.commands'
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: ModuleNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x765997fa8360>
+
+    @pytest.fixture
+    def settings_version_2(monkeypatch: pytest.MonkeyPatch) -> None:
+        """project-index が参照できる端末の設定のバージョンを `2` に差し替える。"""
+        monkeypatch.setattr("project_index.features.settings.query.SETTINGS_VERSION", "2")
+        for target in (
+            "project_index.features.migrate.service.SETTINGS_VERSION",
+            "project_index.features.admin.service.SETTINGS_VERSION",
+            "project_index.main.SETTINGS_VERSION",
+            "project_index.commands.SETTINGS_VERSION",
+        ):
+>           monkeypatch.setattr(target, "2", raising=False)
+E           ImportError: import error in project_index.commands: No module named 'project_index.commands'
+
+tests/unit/project_index/conftest.py:420: ImportError
+______________ ERROR at setup of test_apply_migration_when_record ______________
+
+name = 'project_index.commands', package = None
+
+    def import_module(name, package=None):
+        """Import a module.
+    
+        The 'package' argument is required when performing a relative import. It
+        specifies the package to use as the anchor point from which to resolve the
+        relative import to an absolute import.
+    
+        """
+        level = 0
+        if name.startswith('.'):
+            if not package:
+                raise TypeError("the 'package' argument is required to perform a "
+                                f"relative import for {name!r}")
+            for character in name:
+                if character != '.':
+                    break
+                level += 1
+>       return _bootstrap._gcd_import(name[level:], package, level)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ModuleNotFoundError: No module named 'project_index.commands'
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: ModuleNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x765997f44910>
+
+    @pytest.fixture
+    def settings_version_2(monkeypatch: pytest.MonkeyPatch) -> None:
+        """project-index が参照できる端末の設定のバージョンを `2` に差し替える。"""
+        monkeypatch.setattr("project_index.features.settings.query.SETTINGS_VERSION", "2")
+        for target in (
+            "project_index.features.migrate.service.SETTINGS_VERSION",
+            "project_index.features.admin.service.SETTINGS_VERSION",
+            "project_index.main.SETTINGS_VERSION",
+            "project_index.commands.SETTINGS_VERSION",
+        ):
+>           monkeypatch.setattr(target, "2", raising=False)
+E           ImportError: import error in project_index.commands: No module named 'project_index.commands'
+
+tests/unit/project_index/conftest.py:420: ImportError
+___________ ERROR at setup of test_apply_migration_when_destructive ____________
+
+name = 'project_index.commands', package = None
+
+    def import_module(name, package=None):
+        """Import a module.
+    
+        The 'package' argument is required when performing a relative import. It
+        specifies the package to use as the anchor point from which to resolve the
+        relative import to an absolute import.
+    
+        """
+        level = 0
+        if name.startswith('.'):
+            if not package:
+                raise TypeError("the 'package' argument is required to perform a "
+                                f"relative import for {name!r}")
+            for character in name:
+                if character != '.':
+                    break
+                level += 1
+>       return _bootstrap._gcd_import(name[level:], package, level)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ModuleNotFoundError: No module named 'project_index.commands'
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: ModuleNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7659981a7620>
+
+    @pytest.fixture
+    def settings_version_2(monkeypatch: pytest.MonkeyPatch) -> None:
+        """project-index が参照できる端末の設定のバージョンを `2` に差し替える。"""
+        monkeypatch.setattr("project_index.features.settings.query.SETTINGS_VERSION", "2")
+        for target in (
+            "project_index.features.migrate.service.SETTINGS_VERSION",
+            "project_index.features.admin.service.SETTINGS_VERSION",
+            "project_index.main.SETTINGS_VERSION",
+            "project_index.commands.SETTINGS_VERSION",
+        ):
+>           monkeypatch.setattr(target, "2", raising=False)
+E           ImportError: import error in project_index.commands: No module named 'project_index.commands'
+
+tests/unit/project_index/conftest.py:420: ImportError
+__________ ERROR at setup of test_apply_migration_when_invalid_result __________
+
+name = 'project_index.commands', package = None
+
+    def import_module(name, package=None):
+        """Import a module.
+    
+        The 'package' argument is required when performing a relative import. It
+        specifies the package to use as the anchor point from which to resolve the
+        relative import to an absolute import.
+    
+        """
+        level = 0
+        if name.startswith('.'):
+            if not package:
+                raise TypeError("the 'package' argument is required to perform a "
+                                f"relative import for {name!r}")
+            for character in name:
+                if character != '.':
+                    break
+                level += 1
+>       return _bootstrap._gcd_import(name[level:], package, level)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ModuleNotFoundError: No module named 'project_index.commands'
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: ModuleNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7659981a6b30>
+
+    @pytest.fixture
+    def settings_version_2(monkeypatch: pytest.MonkeyPatch) -> None:
+        """project-index が参照できる端末の設定のバージョンを `2` に差し替える。"""
+        monkeypatch.setattr("project_index.features.settings.query.SETTINGS_VERSION", "2")
+        for target in (
+            "project_index.features.migrate.service.SETTINGS_VERSION",
+            "project_index.features.admin.service.SETTINGS_VERSION",
+            "project_index.main.SETTINGS_VERSION",
+            "project_index.commands.SETTINGS_VERSION",
+        ):
+>           monkeypatch.setattr(target, "2", raising=False)
+E           ImportError: import error in project_index.commands: No module named 'project_index.commands'
+
+tests/unit/project_index/conftest.py:420: ImportError
+_____________ ERROR at setup of test_apply_migration_when_changed ______________
+
+name = 'project_index.commands', package = None
+
+    def import_module(name, package=None):
+        """Import a module.
+    
+        The 'package' argument is required when performing a relative import. It
+        specifies the package to use as the anchor point from which to resolve the
+        relative import to an absolute import.
+    
+        """
+        level = 0
+        if name.startswith('.'):
+            if not package:
+                raise TypeError("the 'package' argument is required to perform a "
+                                f"relative import for {name!r}")
+            for character in name:
+                if character != '.':
+                    break
+                level += 1
+>       return _bootstrap._gcd_import(name[level:], package, level)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ModuleNotFoundError: No module named 'project_index.commands'
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: ModuleNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7659981a5860>
+
+    @pytest.fixture
+    def settings_version_2(monkeypatch: pytest.MonkeyPatch) -> None:
+        """project-index が参照できる端末の設定のバージョンを `2` に差し替える。"""
+        monkeypatch.setattr("project_index.features.settings.query.SETTINGS_VERSION", "2")
+        for target in (
+            "project_index.features.migrate.service.SETTINGS_VERSION",
+            "project_index.features.admin.service.SETTINGS_VERSION",
+            "project_index.main.SETTINGS_VERSION",
+            "project_index.commands.SETTINGS_VERSION",
+        ):
+>           monkeypatch.setattr(target, "2", raising=False)
+E           ImportError: import error in project_index.commands: No module named 'project_index.commands'
+
+tests/unit/project_index/conftest.py:420: ImportError
+______ ERROR at setup of test_apply_migration_when_unknown_top_level_key _______
+
+name = 'project_index.commands', package = None
+
+    def import_module(name, package=None):
+        """Import a module.
+    
+        The 'package' argument is required when performing a relative import. It
+        specifies the package to use as the anchor point from which to resolve the
+        relative import to an absolute import.
+    
+        """
+        level = 0
+        if name.startswith('.'):
+            if not package:
+                raise TypeError("the 'package' argument is required to perform a "
+                                f"relative import for {name!r}")
+            for character in name:
+                if character != '.':
+                    break
+                level += 1
+>       return _bootstrap._gcd_import(name[level:], package, level)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ModuleNotFoundError: No module named 'project_index.commands'
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: ModuleNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7659985d2cf0>
+
+    @pytest.fixture
+    def settings_version_2(monkeypatch: pytest.MonkeyPatch) -> None:
+        """project-index が参照できる端末の設定のバージョンを `2` に差し替える。"""
+        monkeypatch.setattr("project_index.features.settings.query.SETTINGS_VERSION", "2")
+        for target in (
+            "project_index.features.migrate.service.SETTINGS_VERSION",
+            "project_index.features.admin.service.SETTINGS_VERSION",
+            "project_index.main.SETTINGS_VERSION",
+            "project_index.commands.SETTINGS_VERSION",
+        ):
+>           monkeypatch.setattr(target, "2", raising=False)
+E           ImportError: import error in project_index.commands: No module named 'project_index.commands'
+
+tests/unit/project_index/conftest.py:420: ImportError
+_________ ERROR at setup of test_apply_migration_when_indent_preserved _________
+
+name = 'project_index.commands', package = None
+
+    def import_module(name, package=None):
+        """Import a module.
+    
+        The 'package' argument is required when performing a relative import. It
+        specifies the package to use as the anchor point from which to resolve the
+        relative import to an absolute import.
+    
+        """
+        level = 0
+        if name.startswith('.'):
+            if not package:
+                raise TypeError("the 'package' argument is required to perform a "
+                                f"relative import for {name!r}")
+            for character in name:
+                if character != '.':
+                    break
+                level += 1
+>       return _bootstrap._gcd_import(name[level:], package, level)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ModuleNotFoundError: No module named 'project_index.commands'
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: ModuleNotFoundError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76599814ef90>
+
+    @pytest.fixture
+    def settings_version_2(monkeypatch: pytest.MonkeyPatch) -> None:
+        """project-index が参照できる端末の設定のバージョンを `2` に差し替える。"""
+        monkeypatch.setattr("project_index.features.settings.query.SETTINGS_VERSION", "2")
+        for target in (
+            "project_index.features.migrate.service.SETTINGS_VERSION",
+            "project_index.features.admin.service.SETTINGS_VERSION",
+            "project_index.main.SETTINGS_VERSION",
+            "project_index.commands.SETTINGS_VERSION",
+        ):
+>           monkeypatch.setattr(target, "2", raising=False)
+E           ImportError: import error in project_index.commands: No module named 'project_index.commands'
+
+tests/unit/project_index/conftest.py:420: ImportError
+_______________________ ERROR at setup of test_build_app _______________________
+
+    @pytest.fixture
+    def bundled_prompts() -> Any:
+        """同梱したプロンプトの YAML を、サーバーが描画する全ての ID で読んだ一式を返す。"""
+>       from project_index.server.mcp.prompt_ids import mcp_prompt_ids
+E       ModuleNotFoundError: No module named 'project_index.server.mcp.prompt_ids'
+
+tests/unit/project_index/conftest.py:194: ModuleNotFoundError
+___________ ERROR at setup of test_build_app_when_mcp_without_slash ____________
+
+    @pytest.fixture
+    def bundled_prompts() -> Any:
+        """同梱したプロンプトの YAML を、サーバーが描画する全ての ID で読んだ一式を返す。"""
+>       from project_index.server.mcp.prompt_ids import mcp_prompt_ids
+E       ModuleNotFoundError: No module named 'project_index.server.mcp.prompt_ids'
+
+tests/unit/project_index/conftest.py:194: ModuleNotFoundError
+=================================== FAILURES ===================================
+_______________________________ test_config_path _______________________________
+
+load_hook = <function load_hook.<locals>._load at 0x765997215b10>
+
+    def test_config_path(load_hook: Callable[[str], ModuleType]) -> None:
+        """PROJECT_INDEX_CONFIG が優先（正常系）。"""
+        # 準備
+>       hook = load_hook("terminal_settings")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/plugins/project_index/hooks/test_terminal_settings.py:16: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/plugins/project_index/hooks/conftest.py:33: in _load
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7659971835f0>
+path = '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+__________________ test_config_path_when_xdg_config_home_set ___________________
+
+load_hook = <function load_hook.<locals>._load at 0x765997430ca0>
+
+    def test_config_path_when_xdg_config_home_set(load_hook: Callable[[str], ModuleType]) -> None:
+        """XDG_CONFIG_HOME の下（正常系）。"""
+        # 準備
+>       hook = load_hook("terminal_settings")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/plugins/project_index/hooks/test_terminal_settings.py:27: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/plugins/project_index/hooks/conftest.py:33: in _load
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x76599742dc10>
+path = '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+________________ test_config_path_when_unset_or_relative[env0] _________________
+
+load_hook = <function load_hook.<locals>._load at 0x765997431380>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7659974314f0>
+env = {}
+
+    @pytest.mark.parametrize("env", [{}, {"XDG_CONFIG_HOME": ""}, {"XDG_CONFIG_HOME": "rel"}])
+    def test_config_path_when_unset_or_relative(
+        load_hook: Callable[[str], ModuleType],
+        monkeypatch: pytest.MonkeyPatch,
+        env: dict[str, str],
+    ) -> None:
+        """未設定・空の文字列・相対パスは既定（正常系）。"""
+        # 準備
+>       hook = load_hook("terminal_settings")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/plugins/project_index/hooks/test_terminal_settings.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/plugins/project_index/hooks/conftest.py:33: in _load
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x76599742e930>
+path = '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+________________ test_config_path_when_unset_or_relative[env1] _________________
+
+load_hook = <function load_hook.<locals>._load at 0x765997431c70>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76599720f110>
+env = {'XDG_CONFIG_HOME': ''}
+
+    @pytest.mark.parametrize("env", [{}, {"XDG_CONFIG_HOME": ""}, {"XDG_CONFIG_HOME": "rel"}])
+    def test_config_path_when_unset_or_relative(
+        load_hook: Callable[[str], ModuleType],
+        monkeypatch: pytest.MonkeyPatch,
+        env: dict[str, str],
+    ) -> None:
+        """未設定・空の文字列・相対パスは既定（正常系）。"""
+        # 準備
+>       hook = load_hook("terminal_settings")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/plugins/project_index/hooks/test_terminal_settings.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/plugins/project_index/hooks/conftest.py:33: in _load
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x76599742ef90>
+path = '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+________________ test_config_path_when_unset_or_relative[env2] _________________
+
+load_hook = <function load_hook.<locals>._load at 0x7659974324b0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76599720f4d0>
+env = {'XDG_CONFIG_HOME': 'rel'}
+
+    @pytest.mark.parametrize("env", [{}, {"XDG_CONFIG_HOME": ""}, {"XDG_CONFIG_HOME": "rel"}])
+    def test_config_path_when_unset_or_relative(
+        load_hook: Callable[[str], ModuleType],
+        monkeypatch: pytest.MonkeyPatch,
+        env: dict[str, str],
+    ) -> None:
+        """未設定・空の文字列・相対パスは既定（正常系）。"""
+        # 準備
+>       hook = load_hook("terminal_settings")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/plugins/project_index/hooks/test_terminal_settings.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/plugins/project_index/hooks/conftest.py:33: in _load
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x76599742f710>
+path = '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+_____________________________ test_top_level_value _____________________________
+
+load_hook = <function load_hook.<locals>._load at 0x765997432b90>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-165/test_top_level_value0')
+
+    def test_top_level_value(load_hook: Callable[[str], ModuleType], tmp_path: Path) -> None:
+        """引用符とコメントを除く（正常系）。"""
+        # 準備
+>       hook = load_hook("terminal_settings")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/plugins/project_index/hooks/test_terminal_settings.py:54: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/plugins/project_index/hooks/conftest.py:33: in _load
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x76599742fe30>
+path = '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+______________________ test_top_level_value_when_missing _______________________
+
+load_hook = <function load_hook.<locals>._load at 0x765997433270>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-165/test_top_level_value_when_miss0')
+
+    def test_top_level_value_when_missing(
+        load_hook: Callable[[str], ModuleType], tmp_path: Path
+    ) -> None:
+        """行かファイルが無い（正常系）。"""
+        # 準備
+>       hook = load_hook("terminal_settings")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/plugins/project_index/hooks/test_terminal_settings.py:71: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/plugins/project_index/hooks/conftest.py:33: in _load
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x76599742fe90>
+path = '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+________________________ test_connect_port_when_env_set ________________________
+
+load_hook = <function load_hook.<locals>._load at 0x765997433950>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-165/test_connect_port_when_env_set0')
+
+    def test_connect_port_when_env_set(load_hook: Callable[[str], ModuleType], tmp_path: Path) -> None:
+        """環境変数が優先（正常系）。"""
+        # 準備
+>       hook = load_hook("terminal_settings")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/plugins/project_index/hooks/test_terminal_settings.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/plugins/project_index/hooks/conftest.py:33: in _load
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x765997458d10>
+path = '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+____________________ test_connect_port_when_terminal_config ____________________
+
+load_hook = <function load_hook.<locals>._load at 0x7659974a40f0>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-165/test_connect_port_when_termina0')
+
+    def test_connect_port_when_terminal_config(
+        load_hook: Callable[[str], ModuleType], tmp_path: Path
+    ) -> None:
+        """端末の設定の port（正常系）。"""
+        # 準備
+>       hook = load_hook("terminal_settings")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/plugins/project_index/hooks/test_terminal_settings.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/plugins/project_index/hooks/conftest.py:33: in _load
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x765997459430>
+path = '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+______________________ test_connect_port_when_not_integer ______________________
+
+load_hook = <function load_hook.<locals>._load at 0x7659974a4880>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-165/test_connect_port_when_not_int0')
+
+    def test_connect_port_when_not_integer(
+        load_hook: Callable[[str], ModuleType], tmp_path: Path
+    ) -> None:
+        """整数として解釈できない値は無いものとして扱う（正常系）。"""
+        # 準備
+>       hook = load_hook("terminal_settings")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/plugins/project_index/hooks/test_terminal_settings.py:115: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/plugins/project_index/hooks/conftest.py:33: in _load
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x765997459af0>
+path = '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+______________________ test_config_path_when_server_rules ______________________
+
+load_hook = <function load_hook.<locals>._load at 0x7659974a5010>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76599721dac0>
+
+    def test_config_path_when_server_rules(
+        load_hook: Callable[[str], ModuleType], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """サーバーの規則と一致する（正常系）。"""
+        from project_index.features.settings import query
+        from project_index.features.settings.types import TerminalConfig
+    
+        # 準備
+>       hook = load_hook("terminal_settings")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/plugins/project_index/hooks/test_terminal_settings.py:139: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/plugins/project_index/hooks/conftest.py:33: in _load
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x76599745a210>
+path = '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/project-index/.claude/worktrees/refactor-server-tool-table-op-models-and-checks/plugins/project-index/hooks/terminal_settings.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+=========================== short test summary info ============================
+ERROR tests/unit/project_index/features/search/test_excluded_kinds.py
+ERROR tests/unit/project_index/features/sources/test_service.py
+ERROR tests/unit/project_index/features/write/test_apply.py
+ERROR tests/unit/project_index/features/write/test_commit_documents.py
+ERROR tests/unit/project_index/features/write/test_commit_target.py
+ERROR tests/unit/project_index/features/write/test_operations.py
+ERROR tests/unit/project_index/features/write/test_service.py
+ERROR tests/unit/project_index/features/write/test_session.py
+ERROR tests/unit/project_index/server/mcp/test_admin.py
+ERROR tests/unit/project_index/server/mcp/test_docs.py
+ERROR tests/unit/project_index/server/mcp/test_docs_tools.py
+ERROR tests/unit/project_index/server/mcp/test_prompt_ids.py
+ERROR tests/unit/project_index/test_commands.py
+ERROR tests/unit/project_index/test_main.py
+ERROR tests/unit/project_index/test_reload.py
+ERROR tests/unit/project_index/features/migrate/test_service.py::test_apply_migration
+ERROR tests/unit/project_index/features/migrate/test_service.py::test_apply_migration_when_record
+ERROR tests/unit/project_index/features/migrate/test_service.py::test_apply_migration_when_destructive
+ERROR tests/unit/project_index/features/migrate/test_service.py::test_apply_migration_when_invalid_result
+ERROR tests/unit/project_index/features/migrate/test_service.py::test_apply_migration_when_changed
+ERROR tests/unit/project_index/features/migrate/test_service.py::test_apply_migration_when_unknown_top_level_key
+ERROR tests/unit/project_index/features/migrate/test_service.py::test_apply_migration_when_indent_preserved
+ERROR tests/unit/project_index/server/test_app.py::test_build_app - ModuleNot...
+ERROR tests/unit/project_index/server/test_app.py::test_build_app_when_mcp_without_slash
+FAILED tests/unit/plugins/project_index/hooks/test_terminal_settings.py::test_config_path
+FAILED tests/unit/plugins/project_index/hooks/test_terminal_settings.py::test_config_path_when_xdg_config_home_set
+FAILED tests/unit/plugins/project_index/hooks/test_terminal_settings.py::test_config_path_when_unset_or_relative[env0]
+FAILED tests/unit/plugins/project_index/hooks/test_terminal_settings.py::test_config_path_when_unset_or_relative[env1]
+FAILED tests/unit/plugins/project_index/hooks/test_terminal_settings.py::test_config_path_when_unset_or_relative[env2]
+FAILED tests/unit/plugins/project_index/hooks/test_terminal_settings.py::test_top_level_value
+FAILED tests/unit/plugins/project_index/hooks/test_terminal_settings.py::test_top_level_value_when_missing
+FAILED tests/unit/plugins/project_index/hooks/test_terminal_settings.py::test_connect_port_when_env_set
+FAILED tests/unit/plugins/project_index/hooks/test_terminal_settings.py::test_connect_port_when_terminal_config
+FAILED tests/unit/plugins/project_index/hooks/test_terminal_settings.py::test_connect_port_when_not_integer
+FAILED tests/unit/plugins/project_index/hooks/test_terminal_settings.py::test_config_path_when_server_rules
+11 failed, 1371 passed, 24 errors in 28.70s
+
+## 判定
+
+- fail・error は全て実装が無いことによる（project_index.commands・project_index.reload・features/write の operations・session・commit_target・commit_documents・server/mcp の docs_tools・prompt_ids・features/search/excluded_kinds のモジュール、admin.ADMIN_TOOLS・sources.service.ConfigViolations の名前、plugins/project-index/hooks/terminal_settings.py のファイルが無い）
+- 実装の前から pass した新規のテスト（作業ブランチに既にある振る舞い。設計書に単体テストの行だけを追加した関数）:
+  - test_base_of: src/project_index/features/access/service.py:51 の base_of（d1402c9c）
+  - test_script_at: src/project_index/features/access/types.py:60 の script_at（c19c617d）
+  - test_normalize: src/project_index/features/search/filters.py:44 の normalize（c19c617d）
+  - test_zero_count_warnings: src/project_index/features/read/nav.py:170 の zero_count_warnings（c19c617d）
+  - test_problem_of: src/project_index/server/error_handlers.py:60 の problem_of（c19c617d）

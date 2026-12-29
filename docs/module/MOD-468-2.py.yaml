@@ -1,0 +1,166 @@
+id: MOD-468-2
+visibility: internal
+title: parallel_checks.py
+lead: 複数の文書の検査のスクリプトと mdmark の点検を並べて起動する処理を受け持ち、検査の parallel_checks.py を修正する際に参照する。
+functions:
+  - name: check_scripts
+    title: 検査のスクリプトの並列の実行
+    kind: 関数
+    container: project_index/features/validation/parallel_checks.py
+    usecase: 書き込み
+    role: 検証
+    summary: 文書ごとの書き込みの `validators[]` を並べて起動し、文書ごとの違反を返却する
+    scope: public
+    thread_safe: true
+    side_effects: '`validators[]` のスクリプトを動かす'
+    args:
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: スクリプトを 1 つずつ動かす
+      - name: target
+        title: 読み書きの場所
+        type: Target
+        required: true
+        passing: positional
+        description: スクリプトを動かす場所
+      - name: documents
+        title: 文書の並び
+        type: Sequence[Document]
+        required: true
+        passing: positional
+        description: 検査する文書。同じ ID の文書を複数含められる
+      - name: deadline
+        title: 書き込みの期限
+        type: Deadline | None
+        required: true
+        passing: keyword
+        description: '`None` は期限を持たない'
+    returns:
+      type: list[list[Violation]]
+      description: '`documents` の位置ごとの違反。種類の行の `validators` の順に並ぶ'
+    process: |-
+      1. 文書ごとに、種類の行の `validators` のうち、`on` に `write` を持ち `input` が `documents` でないものを並べる。SQLite の表の行は除外する
+      2. （文書, 検査の ID）ごとに [検査のスクリプトの実行](id:MOD-75#classes[DocumentChecker].methods[run_validator]) を呼ぶ処理を作り、[並列の実行](id:MOD-468-1#functions[run_parallel]) で実行する
+      3. 違反を文書の位置ごとにまとめて返却する
+    exceptions:
+      - name: WriteDeadlineExceededError
+        condition: 期限を過ぎた
+        message: 『期限』.期限の確認のまま
+    unit_tests:
+      - name: test_check_scripts
+        case: 正常
+        summary: 文書と検査の順に違反をまとめる
+        condition: 検査 2 つを持つ種類の文書 3 件。1 件目の検査が最も遅く終わる
+        mock: '`run_script_at`（文書ごとに決めた違反を返却する偽物）'
+        expected: 位置ごとの違反が、検査の ID の順に並ぶ
+      - name: test_check_scripts_when_not_target
+        case: 正常
+        summary: まとめての入力・読み取りの時点の検査を起動しない
+        condition: '`input: documents` の検査と `on: [read]` の検査のみを持つ種類の文書'
+        mock: '`run_script_at`（呼ばれた数を数える）'
+        expected: 呼ばれず、違反が空
+      - name: test_check_scripts_when_deadline_passed
+        case: 異常
+        summary: 期限を過ぎたら残りを起動しない
+        condition: 残りの時間が 0 の期限で文書 10 件
+        mock: '`run_script_at`（呼ばれた数を数える）・時計（偽物）'
+        expected: '`WriteDeadlineExceededError` で、1 回も呼ばれない'
+        exception: 期限を過ぎた
+  - name: check_markdown_documents
+    title: Markdown の値の並列の点検
+    kind: 関数
+    container: project_index/features/validation/parallel_checks.py
+    usecase: 書き込み
+    role: 検証
+    summary: 文書ごとの変えた Markdown の値を、並べて mdmark で点検する
+    scope: public
+    thread_safe: true
+    side_effects: mdmark の CLI を値ごとに起動する
+    args:
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: スキーマの取得元・制限時間・検査の枠を持つ
+      - name: target
+        title: 読み書きの場所
+        type: Target
+        required: true
+        passing: positional
+        description: mdmark を動かす場所とスキーマを参照する場所
+      - name: items
+        title: 点検する文書
+        type: Sequence[tuple[Document, YamlMapping | None]]
+        required: true
+        passing: positional
+        description: 文書と、操作の前の内容（`create` は `None`）
+      - name: stopped
+        title: 止めた理由
+        type: str | None
+        required: true
+        passing: keyword
+        description: 同じ呼び出しの前の点検で止めた理由
+      - name: deadline
+        title: 書き込みの期限
+        type: Deadline | None
+        required: true
+        passing: keyword
+        description: '`None` は期限を持たない'
+    returns:
+      type: list[MarkdownCheck]
+      description: '`items` の位置ごとの点検の結果。`stopped` は、全ての点検の後の止めた理由'
+    process: |-
+      1. 種類ごとに 1 回のみ、文書に適用するスキーマが Markdown のキーを持つか（[Markdown のキーの有無](id:MOD-72#functions[uses_markdown])）を求める。持たない種類の文書は、空の結果にする
+      2. 持つ種類の文書ごとに、変えた Markdown の値を求める
+      3. 値ごとの処理を [並列の実行](id:MOD-468-1#functions[run_parallel]) で実行する。処理は [検査の枠](id:MOD-468-1#classes[CheckSlots]) を確保した後に、共有の止めた理由を参照し、値 1 件の `check_markdown_values` を `stopped` に指定して呼ぶ。結果が止めた理由を持てば、共有の止めた理由にする（まだ起動していない値を飛ばし、起動済みの値は点検の結果を使用する）
+      4. 違反と点検できなかったキーを、文書ごとにキーのパスの順でまとめて返却する
+    exceptions:
+      - name: WriteDeadlineExceededError
+        condition: 期限を過ぎた
+        message: 『期限』.期限の確認のまま
+    unit_tests:
+      - name: test_check_markdown_documents
+        case: 正常
+        summary: 違反を文書とキーのパスの順にまとめる
+        condition: Markdown のキーを 2 つ持つ文書 2 件。先のキーほど遅く終わり、全ての値が違反 1 件を持つ
+        mock: '`check_markdown`（値ごとに決めた時間を待つ偽物）'
+        expected: 文書ごとの違反が、キーのパスの順に並ぶ
+      - name: test_check_markdown_documents_when_no_markdown_key
+        case: 正常
+        summary: Markdown のキーを持たない種類は、値を求めない
+        condition: '`contentMediaType` を持たないスキーマの種類の文書 3 件'
+        mock: '`changed_markdown`・`check_markdown`（呼ばれた数を数える）'
+        expected: どちらも呼ばれず、結果が 3 件とも空
+      - name: test_check_markdown_documents_when_stopped_midway
+        case: 正常
+        summary: 止めた後は、起動していない値のみを飛ばす
+        condition: 値 `CHECK_CONCURRENCY` + 2 件。1 件目が、ほかの同時の値の起動を確認してから `MdmarkUnavailableError`（`continuable=False`）を送出する。ほかの同時の値は、1 件目の終了の後に点検を終える
+        mock: '`check_markdown`（イベントで順を決める偽物）'
+        expected: 同時に起動していた値の `unchecked` が空で、1 件目と残りの値が同じ理由の `unchecked` を持つ
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `check_scripts` | 検査・複数の文書・validators | `DocumentChecker` の `check`（文書 1 件）・`check_batch`（1 回の起動へまとめる） | 別に新規作成する。文書ごとの起動を並べる処理で、起動と違反の解釈は `run_validator` を使用する。service.py が行数の基準（400 行）に近いため、ファイルを分ける |
+    | 内部の関数 `_write_validators` | 書き込みの時点・input・行の絞り込み | [service.py](id:MOD-75) の `_batch_positions`（`input: documents` の行を集める）・`check` の中の絞り込み | 別に新規作成する。起動する前に、文書ごとの検査の ID を並べる |
+    | 内部のクラス `_MarkdownRun` | 止めた理由・共有 | `CheckState` の `markdown_stopped`（書き込み全体の理由） | 別に新規作成する。並べて起動する値の間で、止めた理由を共有する |
+    | `check_markdown_documents` | 点検・Markdown・mdmark | `DocumentChecker` の `check_markdown`（文書 1 件）・`check_markdown_values` | 別に新規作成する。値ごとの点検と理由の扱いは `check_markdown_values` を使用する |
+refs:
+  - to: IF-6
+    item: constraints[検査の並列の起動]
+    type: requires
+    when: 起動の並列・違反の順・止めた後の扱いを変える際に、制約と合わせる。
+tags:
+  - name: topic:検査
+    main: true
+  - name: action:書き込み
+  - name: topic:並列
+  - name: topic:markdown
+  - name: tool:mdmark
+  - name: scope:検査
+test_files:
+  - tests/unit/project_index/features/validation/test_parallel_checks.py

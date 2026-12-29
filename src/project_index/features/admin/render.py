@@ -32,6 +32,7 @@ SYNC_LABELS = {
     "unresolved_related": "どの文書にも該当しない関連",
     "duplicate_files": "2 つ以上の行が文書にするファイル",
     "duplicate_ids": "ID が重なる文書",
+    "mismatched_common_keys": "型に合わない共通のキー",
 }
 
 
@@ -53,14 +54,42 @@ def _source_row(state: SourceState) -> str:
             + state.sync.unresolved_related
             + state.sync.duplicate_files
             + state.sync.duplicate_ids
+            + state.sync.mismatched_common_keys
         )
     return f"| {state.id} | {status} | {version} | {sync} |"
 
 
+# 実行中の要求の表の見出し
+RUNNING_HEADER = [
+    "| ツール | 配信元 | 実行スロット | 状態 | 経過秒 |",
+    "| --- | --- | --- | --- | --- |",
+]
+
+
+# 除外した行の表の見出し
+EXCLUDED_HEADER = ["| 配信元 | 行 | 種類 | 理由 |", "| --- | --- | --- | --- |"]
+# 再試行中の配信元の表の見出し
+RETRYING_HEADER = ["| 配信元 | 状態 | 理由 |", "| --- | --- | --- |"]
+EXCLUDED_ROWS_LINE = "配信では次の行だけを除外します"
+
+
+def _retrying_lines(sources: list[SourceState]) -> list[str]:
+    """自動の再試行を待っている配信元があれば、その表の行を返す（無ければ空）。"""
+    retrying = [state for state in sources if state.retry_reason is not None]
+    if not retrying:
+        return []
+    rows = [f"| {item.id} | {item.status} | {item.retry_reason} |" for item in retrying]
+    return ["", "再試行中の配信元:", "", *RETRYING_HEADER, *rows]
+
+
 def render_status(status: ServerStatus) -> str:
     """サーバーの状態を Markdown にする。"""
+    # 起動した commit があれば先頭 7 文字を添える
+    process = f"pid {status.pid}"
+    if status.commit is not None:
+        process += f"・commit {status.commit[:7]}"
     lines = [
-        f"{status.address} project-index {status.version}（pid {status.pid}）",
+        f"{status.address} project-index {status.version}（{process}）",
         f"端末の設定: {status.terminal.file}（{status.terminal.version_state}）",
     ]
     # 裏の検査と書き出しの最中は、表の前にその旨を出す
@@ -74,6 +103,23 @@ def render_status(status: ServerStatus) -> str:
         lines.extend([*TABLE_HEADER, *(_source_row(state) for state in status.sources)])
     else:
         lines.append("配信元: なし")
+    # 終わっていない要求があれば、配信元の表の後に表で出す
+    if status.running:
+        lines.extend(["", "実行中の要求:", "", *RUNNING_HEADER])
+        lines.extend(
+            f"| {item.tool} | {'・'.join(item.sources) or '-'} | {item.executor} "
+            f"| {item.state} | {item.seconds:.1f} |"
+            for item in status.running
+        )
+    # 行に閉じる違反で除外した行があれば、配信元の表の後に表で出す
+    excluded = [(state.id, row) for state in status.sources for row in state.excluded_rows]
+    if excluded:
+        lines.extend(["", "除外した行:", "", *EXCLUDED_HEADER])
+        lines.extend(
+            f"| {source_id} | documents[{row.index}] | {row.kind} | {'<br>'.join(row.errors)} |"
+            for source_id, row in excluded
+        )
+    lines.extend(_retrying_lines(status.sources))
     return "\n".join(lines)
 
 
@@ -123,6 +169,10 @@ def _violation_lines(result: CheckProjectResult) -> list[str]:
     """違反（無ければ「なし」）と警告の件数と行を作る。"""
     lines = [f"違反: {len(result.violations)} 件" if result.violations else "違反: なし"]
     lines.extend(_violation_line(item) for item in result.violations)
+    # 行に閉じる違反は、配信ではその行だけを除外する
+    if result.excluded_rows:
+        lines.append(EXCLUDED_ROWS_LINE)
+        lines.extend(f"- documents[{row.index}]（{row.kind}）" for row in result.excluded_rows)
     if result.warnings:
         lines.append(f"警告: {len(result.warnings)} 件")
         lines.extend(_violation_line(item) for item in result.warnings)
@@ -138,6 +188,7 @@ def _sync_lines(sync: CheckSync) -> list[str]:
         "unresolved_related": sync.unresolved_related,
         "duplicate_files": sync.duplicate_files,
         "duplicate_ids": sync.duplicate_ids,
+        "mismatched_common_keys": sync.mismatched_common_keys,
     }
     gaps = [f"{SYNC_LABELS[kind]} {count} 件" for kind, count in counts.items() if count]
     lines = [f"索引の同期: {'、'.join(gaps) if gaps else 'ずれなし'}"]

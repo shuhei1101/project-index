@@ -24,3 +24,13 @@ items:
   summary: 読み取り API での配信元の一覧・配信元の設定・文書の一覧・文書・検討事項の ID の一覧と文書・検索・リビジョンの一覧の取得
 - page: SC-12.yaml
   summary: 端末の設定の API での配信元の取得と、追加・停止・削除した後の保存・1 行の追加
+- page: SC-13.yaml
+  summary: '`/project-index:feedback` での会話の指摘の検出・抽象化した案と登録先の確認・ルールと用語と文書の登録'
+- page: SC-14.yaml
+  summary: 範囲のファイルを Write・Edit・MCP のツールで書き換えた後の、管理用の YAML・エイリアス・ルールの索引の修正の通知
+- page: SC-15.yaml
+  summary: '手元のセッションの `commit` を指定した `write_docs`・`delete_docs` での、既定のブランチへのコミットとプッシュ'
+- page: SC-16.yaml
+  summary: 管理の MCP の `status`・`restart` での起動し直しと、文書の MCP が詰まっている間の応答
+- page: SC-17.yaml
+  summary: 画面のサーバーの書き込みの API での、複数の文書の書き込みと削除の 1 コミットへのまとめとプッシュ

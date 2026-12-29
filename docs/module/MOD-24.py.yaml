@@ -1,11 +1,12 @@
 id: MOD-24
-title: 索引のサーバー / 文書のストア / aliases.py
+title: aliases.py
 lead: エイリアスのキーの検証と、用語の収集・照合を受け持ち、文書のストアの aliases.py を修正するときに参照する。
 tags:
   - name: topic:文書
     main: true
   - name: topic:キャッシュ
   - name: action:読み込み
+  - name: scope:文書のストア
 test_files:
   - tests/unit/project_index/features/documents/test_aliases.py
 constants:
@@ -25,7 +26,7 @@ constants:
     title: 引用の種類ごとの必須のキー
     container: project_index/features/documents/aliases.py
     usecase: 共通
-    summary: 取り込んだスキーマの `metadata` の各キーの説明に書かれた必須を、引用の種類ごとに並べたもの。`env` の `("url", "port")` は 1 つ以上が必須
+    summary: 取り込んだスキーマの `metadata` の各キーの説明に書かれた必須を、引用の種類（`AliasType`）ごとに並べたもの。スキーマは必須を説明の文でしか持たないため、ここだけに持つ。`env` の `("url", "port")` は 1 つ以上が必須
     value: '{"term": ("id", "name", "description"), "doc": ("id", "name", "description"), "command": ("id", "name", "command"), "url": ("id", "name", "url"), "skill": ("id", "name", "skill"), "tool": ("id", "name", "tool"), "path": ("id", "name", "path"), "env": ("id", "name", ("url", "port")), "avoid": ("id", "name", "replacement")}'
   - name: ALIAS_LIST_KEYS
     title: 文字列か文字列の並びのキー
@@ -33,6 +34,12 @@ constants:
     usecase: 共通
     summary: 値に文字列か文字列の並びを許すエイリアスのキー。返すときは文字列 1 つを要素 1 つの並びにする
     value: ("aliases", "avoid")
+  - name: ENTRY_KEYS
+    title: エイリアスの項目のキー
+    container: project_index/features/documents/aliases.py
+    usecase: 共通
+    summary: '`AliasEntry` の項目に入れるエイリアスのキー。ほかのエイリアスのキーは `extra` に入れる'
+    value: ("id", "name", "aliases", "description", "avoid")
 functions:
   - name: alias_schema
     title: 取り込んだエイリアスのスキーマ
@@ -44,7 +51,7 @@ functions:
     scope: public
     thread_safe: true
     returns:
-      type: dict[str, Any]
+      type: YamlObject
       description: スキーマ（`functools.cache` で 1 回だけ読む）
     process: |-
       1. `importlib.resources.files("project_index") / ALIAS_SCHEMA_PATH` を YAML として読む（YAMLの読み込み）
@@ -56,6 +63,18 @@ functions:
         condition: 引数なし
         mock: なし
         expected: '`$defs.alias.properties.metadata.properties` に `name`・`aliases`・`description`・`avoid`・`replacement` があり、`$defs.alias.properties.alias_type` の `enum` が 9 個'
+      - name: test_alias_schema_matches_alias_type
+        case: 正常
+        summary: 引用の種類がスキーマと一致する
+        condition: '`AliasType` の値と `ALIAS_REQUIRED_KEYS` のキー'
+        mock: なし
+        expected: どちらも同梱したスキーマの `$defs.alias.properties.alias_type` の `enum` と同じ集合
+      - name: test_alias_schema_matches_alias_keys
+        case: 正常
+        summary: エイリアスのキーがスキーマと共通のキーに一致する
+        condition: '`ALIAS_REQUIRED_KEYS` の値のキー・`ALIAS_LIST_KEYS`・`ENTRY_KEYS` と、同梱したスキーマの `$defs.alias.properties.metadata.properties` のキー'
+        mock: なし
+        expected: '`ALIAS_REQUIRED_KEYS`・`ALIAS_LIST_KEYS`・`ENTRY_KEYS` のキーがスキーマのキーに含まれ、スキーマのキーが全て `METADATA_FIELD_TYPES` にあり、`ALIAS_LIST_KEYS` の型が `array`'
   - name: alias_schema_version
     title: エイリアスのスキーマの取り込み元のタグ
     kind: 関数
@@ -228,7 +247,7 @@ functions:
       type: set[str]
       description: 当たった文書の ID
     process: |-
-      1. 用語と各エイリアスの照合する語を、条件の比較と同じ正規化（NFKC と `casefold`）にする
+      1. 用語と各エイリアスの照合する語を、条件の比較と同じ [照合用の正規化](id:MOD-422-1#functions[normalize_text])にする
       2. 完全一致する語を持つエイリアスの `id` を集めて返す
     unit_tests:
       - name: test_term_ids

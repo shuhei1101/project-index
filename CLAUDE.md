@@ -14,7 +14,7 @@
 ## ドキュメント
 
 実体は [docs/](./docs/) にあり、Schema は [schemas/](./schemas/) にある。
-使い方は [guide](./docs/guide/)。
+使い方は [Project Index を導入する](./docs/guide/導入/guide-setup-install.yaml) から始まる機能ごとの手順書、ツール・API・CLI・設定のキーは [docs/interface/](./docs/interface/) と [設定: 索引のサーバー](./docs/config/CFG-1.yaml) にある。
 
 着手前に索引を引いて読む。
 

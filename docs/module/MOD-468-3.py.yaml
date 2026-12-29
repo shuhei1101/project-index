@@ -1,0 +1,145 @@
+id: MOD-468-3
+visibility: internal
+title: check_state.py
+lead: 1 回の書き込みの検査の結果と、後でまとめて実行する検査の保持を受け持ち、書き込みの check_state.py を修正する際に参照する。
+data_models:
+  - name: PendingCheck
+    title: 後で実行する検査
+    container: project_index/features/write/check_state.py
+    usecase: 書き込み
+    role: 値
+    summary: 操作を適用した時点の文書 1 件の、まだ実行していない検査
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: key
+        title: 検査の入力のハッシュ
+        type: str
+        description: '[検査と記録](id:MOD-245#functions[check_and_commit]) の手順 2 のハッシュ'
+      - name: document
+        title: 文書
+        type: Document
+        description: 操作を適用した時点の文書
+      - name: previous
+        title: 操作の前の内容
+        type: YamlMapping | None
+        description: 変えた Markdown の値を求める相手
+      - name: unchecked
+        title: 点検できなかったキー
+        type: list[UncheckedKey]
+        description: 結果の行（`WriteResultItem.unchecked`）と同じ並び。検査の後に、点検できなかったキーを追加する
+  - name: CheckState
+    title: 検査の状態
+    container: project_index/features/write/check_state.py
+    usecase: 書き込み
+    role: 値
+    summary: 1 回の書き込みで使用する、検査の結果と実行の方法
+    description: '`@dataclass`。書き込みの作業状態が 1 つ持つ。`snapshot`・`restore` の対象にしない（再度の適用で、前回の結果を使用する）。'
+    properties:
+      - name: results
+        title: 文書ごとの検査の結果
+        type: dict[str, tuple[list[Violation], list[UncheckedKey]]]
+        default: dict()
+        description: 検査の入力のハッシュ → 違反と点検できなかったキー
+      - name: pending
+        title: 後で実行する検査
+        type: list[PendingCheck]
+        default: list()
+        description: 操作を適用した順の並び
+      - name: deferring
+        title: 後で実行するか
+        type: bool
+        default: 'False'
+        description: '`True` の間は、スクリプトと mdmark の点検を `pending` に加える。`False` の間は、その場で実行する'
+      - name: markdown_stopped
+        title: Markdown の点検を止めた理由
+        type: str | None
+        default: None
+        description: mdmark の CLI が無い・制限時間を超えた場合の理由。同じ呼び出しの後の点検を飛ばす
+      - name: content_errors
+        title: content の構文の誤り
+        type: dict[str, YamlLoadError | None]
+        default: dict()
+        description: '`replace` の `content` → 読み込みの誤り（`None` は読み込める）'
+functions:
+  - name: run_pending_checks
+    title: 後で実行する検査の実行
+    kind: 関数
+    container: project_index/features/write/check_state.py
+    usecase: 書き込み
+    role: サービス
+    summary: 保持した検査を並べて実行して結果を記録し、違反があるかを返却する
+    scope: public
+    side_effects: 検査のスクリプトと mdmark を起動する。`state` の `results`・`pending`・`markdown_stopped` を変更する
+    args:
+      - name: state
+        title: 検査の状態
+        type: CheckState
+        required: true
+        passing: positional
+        description: 保持した検査を持つ状態
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: positional
+        description: 文書の検査
+      - name: target
+        title: 読み書きの場所
+        type: Target
+        required: true
+        passing: positional
+        description: 書き込む場所
+      - name: deadline
+        title: 書き込みの期限
+        type: Deadline | None
+        required: true
+        passing: keyword
+        description: 書き込みの期限
+    returns:
+      type: bool
+      description: 違反が 1 件でもあれば `True`
+    process: |-
+      1. `pending` を取り出して空にする。`results` に結果が無いものを、`key` の重なりを除いて順に並べる
+      2. [検査のスクリプトの並列の実行](id:MOD-468-2#functions[check_scripts]) を呼ぶ
+      3. 違反の無かった文書を [Markdown の値の並列の点検](id:MOD-468-2#functions[check_markdown_documents]) で点検し、止めた理由を `markdown_stopped` に記録する
+      4. 違反と点検できなかったキーを `results` に記録する（mdmark を止めた結果も記録し、再度の適用で起動しない）
+      5. 取り出した全ての検査について、`results` の点検できなかったキーを `unchecked` に追加し、違反があるかを返却する
+    unit_tests:
+      - name: test_run_pending_checks
+        case: 正常
+        summary: 同じ入力を 1 回のみ検査し、点検できなかったキーを結果の行へ入れる
+        condition: 3 件のうち 2 件が同じ `key`。点検できなかったキーを 1 件ずつ返却する
+        mock: '`check_scripts`・`check_markdown_documents`（受けた文書を記録する偽物）'
+        expected: 2 件の文書で 1 回ずつ呼ばれ、3 件の `unchecked` に 1 件ずつ入り、`False` を返却する。`pending` が空になる
+      - name: test_run_pending_checks_when_violation
+        case: 正常
+        summary: スクリプトの違反がある文書は、mdmark で点検しない
+        condition: 2 件のうち 1 件目がスクリプトの違反
+        mock: 同上
+        expected: '`check_markdown_documents` が 2 件目のみを受け取り、`True` を返却する。違反が `results` に記録される'
+      - name: test_run_pending_checks_when_recorded
+        case: 正常
+        summary: 結果がある入力は検査しない
+        condition: '`results` に全ての `key` の結果がある'
+        mock: 同上（呼ばれた数を数える）
+        expected: 起動する文書が無く、記録した違反の有無を返却する
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `CheckState` | 検査の結果・check_results・markdown_stopped・作業状態 | [WriteSession](id:MOD-244#classes[WriteSession]) の `check_results`・`markdown_stopped` | 既存の 2 つを移動してまとめる。session.py が行数の基準（400 行）に近く、項目を追加できないため |
+    | 型の別名 `CheckResult` | 検査の結果・違反と点検できなかったキー | session.py の `CheckResult` | 既存を移動する |
+    | `PendingCheck`・`run_pending_checks` | 後で実行・まとめて・pending | [batch_check.py](id:MOD-440-3) の `batch_failures`（文書ごとに最後の内容のみを、1 回の起動へまとめる） | 別に新規作成する。操作ごとの内容を検査し、違反の有無のみを返却する点が異なる |
+refs:
+  - to: IF-6
+    item: constraints[検査する内容と違反した操作]
+    type: requires
+    when: 検査する内容と、前回の結果の使用の条件を変える際に、制約と合わせる。
+tags:
+  - name: action:書き込み
+    main: true
+  - name: action:検査
+  - name: topic:並列
+  - name: scope:書き込み
+test_files:
+  - tests/unit/project_index/features/write/test_check_state.py

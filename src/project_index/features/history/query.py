@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import io
 import logging
 import re
@@ -20,11 +21,13 @@ from project_index.features.history.types import (
     NamedRef,
     RefList,
     ResolvedRef,
+    TreeEntry,
     WorktreeInfo,
 )
-from project_index.integrations.git import GIT_ARCHIVE_TIMEOUT_SEC, GitError, run_git
+from project_index.integrations.git import GitError, run_git
 from project_index.shared.errors import RefNotFoundError
 from project_index.shared.paths import match_glob
+from project_index.shared.timeouts import timeout_limit
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Sequence
@@ -38,6 +41,8 @@ CO_CHANGE_COMMITS = 50
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}([T ].*)?$")
 QUOTE_OFF = ["-c", "core.quotepath=off"]
 NEXT_STEPS = ["`git log` で確認してください"]
+# リビジョンの解決が保持する (`repo_root`, commit) → 日時の数
+COMMIT_DATE_KEEP = 128
 
 
 def _text(args: Sequence[str], cwd: Path) -> str:
@@ -56,6 +61,20 @@ def _not_found(argument: str, ref: str) -> RefNotFoundError:
     )
 
 
+def _find_commit(repo_root: Path, args: list[str], argument: str, ref: str) -> str:
+    """git の引数で commit を引く（見つからなければ `RefNotFoundError`）。"""
+    try:
+        commit = _text(args, repo_root).strip()
+    except GitError as error:
+        # 一時的な失敗は、無いリビジョンと区別する
+        if error.temporary:
+            raise
+        raise _not_found(argument, ref) from error
+    if not commit:
+        raise _not_found(argument, ref)
+    return commit
+
+
 def resolve_ref(repo_root: Path, ref: str, *, date_base: str, argument: str = "ref") -> ResolvedRef:
     """ブランチ・タグ・commit・日時を commit とその日時に解く。"""
     if DATE_PATTERN.match(ref):
@@ -64,23 +83,25 @@ def resolve_ref(repo_root: Path, ref: str, *, date_base: str, argument: str = "r
         if len(ref) == len("2026-10-03"):
             moment = datetime.combine(moment.date(), time.max)
         stamp = moment.astimezone().isoformat() if moment.tzinfo is None else moment.isoformat()
-        try:
-            commit = _text(["rev-list", "-1", f"--before={stamp}", date_base], repo_root).strip()
-        except GitError as error:
-            raise _not_found(argument, ref) from error
-        if not commit:
-            raise _not_found(argument, ref)
+        args = ["rev-list", "-1", f"--before={stamp}", date_base]
     else:
         if ref.startswith("-"):
             raise _not_found(argument, ref)
-        try:
-            commit = _text(
-                ["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], repo_root
-            ).strip()
-        except GitError as error:
-            raise _not_found(argument, ref) from error
+        args = ["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"]
+    commit = _find_commit(repo_root, args, argument, ref)
+    return ResolvedRef(input=ref, commit=commit, date=_commit_date(repo_root, commit))
+
+
+def commit_date(repo_root: Path, commit: str) -> datetime:
+    """解いた commit の日時を、commit ごとに git を 1 回だけ呼んで返す。"""
+    return _commit_date(repo_root, commit)
+
+
+@functools.lru_cache(maxsize=COMMIT_DATE_KEEP)
+def _commit_date(repo_root: Path, commit: str) -> datetime:
+    """commit の日時を返す（commit の日時は変わらないので、同じ commit は git を 1 回だけ呼ぶ）。"""
     stamp_text = _text(["show", "-s", "--format=%cI", commit], repo_root).strip()
-    return ResolvedRef(input=ref, commit=commit, date=datetime.fromisoformat(stamp_text))
+    return datetime.fromisoformat(stamp_text)
 
 
 def list_refs(source: ServedSource, *, commits: int = 20) -> RefList:
@@ -144,7 +165,7 @@ def changed_files(
         if not status:
             continue
         kind = {"A": "added", "D": "deleted"}.get(status[0], "modified")
-        changes[path] = FileChange(path=path, change=kind)  # type: ignore[arg-type]
+        changes[path] = FileChange(path=path, change=kind)  # pyright: ignore[reportArgumentType]
     # 作業ツリーとの間では、未追跡のファイルも足したものとして加える
     if to_commit is None:
         untracked = ["ls-files", "--others", "--exclude-standard", "-z"]
@@ -157,12 +178,22 @@ def changed_files(
 
 
 def file_dates(
-    work_root: Path, *, commit: str = "HEAD", pathspec: str | None = None
+    work_root: Path, *, commit: str = "HEAD", pathspec: Sequence[str] | None = None
 ) -> dict[str, FileDates]:
     """ファイルごとに最初と最後の commit の日時を 1 回の git で引く。"""
-    args = [*QUOTE_OFF, "log", "--format=%x00%cI", "--name-only", "--no-renames", commit]
+    # マージ commit は、全ての親と異なるファイルだけをその commit で変えたファイルとして出す
+    args = [
+        *QUOTE_OFF,
+        "log",
+        "--format=%x00%cI",
+        "--name-only",
+        "--no-renames",
+        "--diff-merges=dense-combined",
+        commit,
+    ]
+    # 絞るパスの並びがあれば、そのファイルを変えた commit のみをたどる
     if pathspec:
-        args.extend(["--", pathspec])
+        args.extend(["--", *pathspec])
     try:
         output = _text(args, work_root)
     except GitError:
@@ -207,9 +238,34 @@ def read_file_at(work_root: Path, commit: str, path: str) -> str | None:
     """commit のあるファイルを書き出さずに読む。"""
     try:
         output = run_git(["show", f"{commit}:{path}"], cwd=work_root, binary=True)
-    except GitError:
+    except GitError as error:
+        # 一時的な失敗は、無いファイルと区別する
+        if error.temporary:
+            raise
         return None
     return output.decode("utf-8") if isinstance(output, bytes) else output
+
+
+def file_entry(work_root: Path, commit: str, path: str) -> TreeEntry | None:
+    """commit の木から 1 つのパスの項目を、シンボリックリンクを解かずに返却する。"""
+    output = _text([*QUOTE_OFF, "ls-tree", "-l", "-z", commit, "--", path], work_root)
+    # 無いパスと、途中の区切りがフォルダでない（リンクを含む）パスは何も出ない
+    entry = output.split("\0", 1)[0]
+    if not entry:
+        return None
+    meta, name = entry.split("\t", 1)
+    # `path` の配下だけが出たとき（`path` がフォルダで末尾に `/` を付けた場合など）は項目として扱わない
+    if name != path:
+        return None
+    mode, kind, sha, size = meta.split()
+    # blob でない項目の大きさは `-`
+    blob_size = None if size == "-" else int(size)
+    match kind:
+        case "blob" | "tree" | "commit":
+            return TreeEntry(mode=mode, kind=kind, sha=sha, size=blob_size)
+        case _:
+            # git が知らない種類を出したときは項目として扱わない
+            return None
 
 
 def list_commits(work_root: Path, from_commit: str, to_ref: str) -> list[CommitStep]:
@@ -269,12 +325,14 @@ def list_worktrees(source: ServedSource) -> list[WorktreeInfo]:
 @contextmanager
 def export_paths_at(repo: Path, commit: str, paths: Sequence[str]) -> Generator[Path]:
     """commit のリビジョンのフォルダを一時フォルダへ取り出し、抜けるときに削除する。"""
+    archive_sec, archive_key = timeout_limit("git_archive_sec")
     with tempfile.TemporaryDirectory() as directory:
         output = run_git(
             ["archive", "--format=tar", commit, "--", *paths],
             cwd=repo,
             binary=True,
-            timeout=GIT_ARCHIVE_TIMEOUT_SEC,
+            timeout=archive_sec,
+            limit_key=archive_key,
         )
         data = output if isinstance(output, bytes) else output.encode("utf-8")
         with tarfile.open(fileobj=io.BytesIO(data)) as archive:

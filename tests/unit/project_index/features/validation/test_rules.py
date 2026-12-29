@@ -1,10 +1,15 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from project_index.features.validation.rules import (
     check_id_format,
     check_related,
     check_schema,
 )
+
+if TYPE_CHECKING:
+    from project_index.shared.json_types import YamlObject
 
 DEFAULT_TYPES = ["references", "depends_on", "see_also"]
 
@@ -12,7 +17,7 @@ DEFAULT_TYPES = ["references", "depends_on", "see_also"]
 def test_check_schema() -> None:
     """合格（正常系）。"""
     # 準備
-    schema = {"type": "object", "required": ["id"]}
+    schema: YamlObject = {"type": "object", "required": ["id"]}
     # 実行
     result = check_schema({"id": "a"}, schema, schema_file="schemas/note.schema.yaml")
     # 検証
@@ -22,7 +27,7 @@ def test_check_schema() -> None:
 def test_check_schema_when_violations() -> None:
     """違反のパスと直し方（正常系）。"""
     # 準備
-    schema = {
+    schema: YamlObject = {
         "type": "object",
         "required": ["id"],
         "properties": {"items": {"type": "array", "items": {"type": "integer"}}},
@@ -38,7 +43,7 @@ def test_check_schema_when_violations() -> None:
 def test_check_schema_when_unresolvable() -> None:
     """解決できない参照（正常系）。"""
     # 準備
-    schema = {"properties": {"a": {"$ref": "missing.schema.yaml#/$defs/x"}}}
+    schema: YamlObject = {"properties": {"a": {"$ref": "missing.schema.yaml#/$defs/x"}}}
     # 実行
     result = check_schema({"a": 1}, schema, schema_file="schemas/note.schema.yaml")
     # 検証
@@ -84,7 +89,9 @@ def test_check_id_format_when_none() -> None:
 def test_check_related() -> None:
     """知らない種類（正常系）。"""
     # 準備
-    metadata = {"related": [{"to": "a", "type": "references"}, {"to": "b", "type": "blocks"}]}
+    metadata: YamlObject = {
+        "related": [{"to": "a", "type": "references"}, {"to": "b", "type": "blocks"}]
+    }
     # 実行
     result = check_related(metadata, DEFAULT_TYPES)
     # 検証
@@ -96,7 +103,7 @@ def test_check_related() -> None:
 def test_check_related_when_malformed() -> None:
     """行の形の誤り（正常系）。"""
     # 準備
-    metadata = {"related": ["a", {"type": "references"}]}
+    metadata: YamlObject = {"related": ["a", {"type": "references"}]}
     # 実行
     result = check_related(metadata, DEFAULT_TYPES)
     # 検証

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, assert_never, cast
 
 from ruamel.yaml.scalarstring import DoubleQuotedScalarString
 
@@ -19,12 +19,12 @@ from project_index.features.migrate.types import (
     MigrationStep,
     MigrationTarget,
 )
+from project_index.features.search.exclusion import search_exclude_violations
 from project_index.features.settings.query import (
     SETTINGS_VERSION,
-    config_path,
     validate_terminal_config,
 )
-from project_index.features.sources.service import validate_source_config
+from project_index.features.sources.config_check import validate_source_config
 from project_index.features.sources.types import SOURCE_CONFIG_VERSION
 from project_index.shared.files import replace_file
 from project_index.shared.hashing import content_hash
@@ -32,26 +32,27 @@ from project_index.shared.paths import normalize_path
 from project_index.shared.yaml_io import YamlLoadError, dump_roundtrip, load_roundtrip, load_yaml
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     from datetime import datetime
     from pathlib import Path
 
     from ruamel.yaml.comments import CommentedMap
 
     from project_index.shared.errors import Violation
+    from project_index.shared.json_types import YamlObject
+    from project_index.shared.settings import Settings
 
 logger = logging.getLogger(__name__)
 
 SETUP_GUIDE = "手順で移せない設定です。/project-index:setup で移し替えてください"
 
 
-def resolve_target(source: str | None, *, env: Mapping[str, str]) -> MigrationTarget:
+def resolve_target(source: str | None, *, settings: Settings) -> MigrationTarget:
     """`--source` の有無で移し替える設定を決める。"""
     if source is not None:
         return MigrationTarget(
             kind="project-index", file=normalize_path(source), current=SOURCE_CONFIG_VERSION
         )
-    return MigrationTarget(kind="settings", file=config_path(env), current=SETTINGS_VERSION)
+    return MigrationTarget(kind="settings", file=settings.config_file, current=SETTINGS_VERSION)
 
 
 def plan_migration(target: MigrationTarget) -> tuple[CommentedMap, list[MigrationStep]]:
@@ -66,16 +67,20 @@ def plan_migration(target: MigrationTarget) -> tuple[CommentedMap, list[Migratio
         msg = f"{target.file}: version が整数の文字列で記載されていません"
         raise MigrationConfigInvalidError(msg)
     state = version_state(version, target.current)
-    # 新しすぎる設定は移し替えない
-    if state == "newer":
-        msg = (
-            f"{target.file}: 設定のバージョン {version} が project-index で読み込める {target.current}"
-            " より新しい。project-index を更新してください"
-        )
-        raise ConfigNewerError(msg)
-    if state == "current":
-        return data, []
-    return data, load_steps(target.kind, mine=version, current=target.current)
+    match state:
+        # 新しすぎる設定は移し替えない
+        case "newer":
+            msg = (
+                f"{target.file}: 設定のバージョン {version} が project-index で読み込める {target.current}"
+                " より新しい。project-index を更新してください"
+            )
+            raise ConfigNewerError(msg)
+        case "current":
+            return data, []
+        case "old":
+            return data, load_steps(target.kind, mine=version, current=target.current)
+        case _:
+            assert_never(state)
 
 
 def _violations(target: MigrationTarget, value: object) -> list[Violation]:
@@ -83,7 +88,11 @@ def _violations(target: MigrationTarget, value: object) -> list[Violation]:
     if target.kind == "settings":
         return validate_terminal_config(value)
     # 辞書でない値も、配信元の設定のスキーマの検査が違反にする
-    return validate_source_config(cast("dict[str, Any]", value), root=target.file.parent)
+    return validate_source_config(
+        cast("YamlObject", value),
+        root=target.file.parent,
+        exclusion_check=search_exclude_violations,
+    )
 
 
 def apply_migration(

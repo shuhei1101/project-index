@@ -1,6 +1,6 @@
 id: MOD-61
-title: 索引のサーバー / セッションの開始 / route.py
-lead: '`POST /_admin/session-start` のルートを受け持ち、セッションの開始の route.py を修正するときに参照する。'
+title: routes/session_start.py
+lead: '`POST /_admin/session-start` のルートを受け持ち、起動の routes/session_start.py を修正するときに参照する。'
 tags:
   - name: topic:セッション
     main: true
@@ -8,13 +8,14 @@ tags:
   - name: action:削除
   - name: topic:ルート
   - name: tool:fastapi
+  - name: scope:起動
 test_files:
-  - tests/unit/project_index/features/session_start/test_route.py
+  - tests/unit/project_index/server/routes/test_session_start.py
 functions:
   - name: build_session_start_router
     title: セッションの開始のルーター
     kind: 関数
-    container: project_index/features/session_start/route.py
+    container: project_index/server/routes/session_start.py
     usecase: セッションの開始
     role: ルート
     summary: '`POST /_admin/session-start` を持つルーターを作る'
@@ -25,13 +26,6 @@ functions:
     scope: public
     is_async: false
     thread_safe: true
-    args:
-      - name: handlers
-        title: 部品
-        type: Handlers
-        required: true
-        passing: positional
-        description: 起動時に作った部品
     returns:
       type: APIRouter
       description: '`POST /_admin/session-start` を持つルーター'
@@ -39,7 +33,8 @@ functions:
       1. `POST /_admin/session-start` を登録する
       2. 要求ごとに、本文を `SessionStartRequest.model_validate` で検証する
          - 検証に失敗した場合、違反を `{キー}: {理由}` にして `ValidationFailedError` を送出する
-      3. 記録を削除し、応答にする（セッションの開始、`asyncio.to_thread`）
+      3. 記録を削除し、応答にする（セッションの開始、文書の MCP の実行スロット（`handlers.slots.run_docs`））
+      4. 配線済みの関数を引数 `handlers: HandlersDep`（[配線済みの関数の依存](id:MOD-271#constants[HandlersDep])）で受け取る
     exceptions:
       - name: ValidationFailedError
         condition: '`session_id`・`reason` が無い、型が違う、`reason` が選択肢の外'

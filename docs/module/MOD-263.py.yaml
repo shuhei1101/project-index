@@ -1,0 +1,390 @@
+id: MOD-263
+title: reload.py
+lead: 配信元の一覧の再読み込みと、配信元の内容をキャッシュした部品のキャッシュの破棄・裏での検査を受け持ち、起動の reload.py を修正するときに参照する。
+tags:
+  - name: topic:配信元
+    main: true
+  - name: action:読み込み
+  - name: topic:キャッシュ
+  - name: scope:起動
+test_files:
+  - tests/unit/project_index/test_reload.py
+functions:
+  - name: reload_sources
+    title: 配信元の再読み込み
+    kind: 関数
+    container: project_index/reload.py
+    usecase: 端末の設定の保存
+    role: 合成の起点
+    summary: 配信元の一覧を再読み込みし、配信元の内容をキャッシュした部品のキャッシュを捨てる
+    scope: public
+    thread_safe: true
+    side_effects: 配信元の一覧を入れ替え、文書のストア・文書の検査・変換のキャッシュと配信元の検査の結果を捨てる。裏で検査とリビジョンの書き出しを始め、待たない
+    args:
+      - name: terminal
+        title: 端末の設定
+        type: TerminalConfig
+        required: true
+        passing: positional
+        description: 再読み込みする端末の設定
+      - name: registry
+        title: 配信元の一覧
+        type: SourceRegistry
+        required: true
+        passing: injected
+        description: 再読み込みする配信元の一覧
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        required: true
+        passing: injected
+        description: キャッシュを捨てる
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: injected
+        description: キャッシュを捨てる
+      - name: converter
+        title: 変換
+        type: ConvertService
+        required: true
+        passing: injected
+        description: キャッシュを捨てる
+      - name: checks
+        title: 配信元の検査のキャッシュ
+        type: SourceChecks
+        required: true
+        passing: injected
+        description: 配信元の検査の再実行へ渡す
+      - name: snapshots
+        title: リビジョンの書き出し
+        type: SnapshotStore
+        required: true
+        passing: injected
+        description: 配信元の検査の再実行へ渡す
+    returns:
+      type: list[SourceStatus]
+      description: 再読み込みした後の配信元ごとの状態
+    process: |-
+      1. 配信元の一覧を再読み込みする（配信元の一覧.再読み込みする）
+      2. 文書のストア・文書の検査・変換の全てのキャッシュを捨てる（文書のストア.全て捨てる・文書の検査.キャッシュを捨てる・変換.キャッシュを捨てる）
+      3. 配信中の配信元で『配信元の検査の再実行』を呼ぶ（裏の検査と書き出しは待たない）
+      4. 手順 1 の状態を返す
+    unit_tests:
+      - name: test_reload_sources
+        case: 正常
+        summary: 再読み込みしてからキャッシュを捨てる
+        condition: 配信元 1 つの端末の設定
+        mock: 配信元の一覧・文書のストア・文書の検査・変換（呼ばれた順を記録する偽物）
+        expected: '`registry.reload` が端末の設定で 1 回呼ばれた後に `store.clear`・`checker.clear`・`converter.clear` が 1 回ずつ呼ばれ、`reload` の状態を返す'
+      - name: test_reload_sources_when_out_of_sync
+        case: 正常
+        summary: メタデータのずれを警告のログに書く
+        condition: 配信元 `sample` の行 `rules` に `title` の無い文書が 1 件、行 `src` の管理用の YAML に無いファイルが 2 件、ファイルが無い行が 1 件、どの文書にも当たらない `related[].to` が 1 件。配信元 `clean` はずれが無い
+        mock: なし（一時フォルダの配信元と `caplog`）
+        expected: '`checks.checking` が `False` になるまで待った後、`sample` の警告が 4 件（件数と並びの値を含む）、`clean` の警告は無い。両方の配信元が `serving`'
+        exception: '-'
+      - name: test_reload_sources_when_alias_and_nav
+        case: 正常
+        summary: エイリアスのキーと nav の条件の警告
+        condition: 配信元 `sample` の用語の文書 1 件の `aliases` が `3`、`nav` に `auto` の `filter` が `tags が none` のタブ `none`
+        mock: なし（一時フォルダの配信元）
+        expected: 警告のログに違反した文書のパスと `aliases` が文字列か文字列の並びでないことと、タブ `none` の条件が出て、`sample` が `serving`
+        exception: '-'
+  - name: discard_source_caches
+    title: 配信元のキャッシュの破棄
+    kind: 関数
+    container: project_index/reload.py
+    usecase: 共通
+    role: 合成の起点
+    summary: 変わった配信元と、配信していない配信元のキャッシュのみを捨て、変わった配信元の検査とリビジョンの書き出しを裏で始める
+    scope: public
+    thread_safe: true
+    side_effects: 文書のストア・文書の検査・変換のキャッシュのうち残す配信元以外の分と、変わった配信元の検査の結果を捨てる。裏のスレッドを起こす
+    args:
+      - name: sources
+        title: 配信元
+        type: list[ServedSource]
+        required: true
+        passing: positional
+        description: 変わった配信元（新しく読み込んだ・組み立て直した・入れ替えた配信元。組み込みの配信元を含む）
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        required: true
+        passing: injected
+        description: 残す配信元以外のキャッシュを捨てる
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: injected
+        description: 残す配信元以外のキャッシュを捨てる
+      - name: converter
+        title: 変換
+        type: ConvertService
+        required: true
+        passing: injected
+        description: 残す配信元以外のキャッシュを捨てる
+      - name: checks
+        title: 配信元の検査のキャッシュ
+        type: SourceChecks
+        required: true
+        passing: injected
+        description: 検査の結果を持たせる
+      - name: snapshots
+        title: リビジョンの書き出し
+        type: SnapshotStore
+        required: true
+        passing: injected
+        description: 裏で default_ref の commit を書き出す
+      - name: registry
+        title: 配信元の一覧
+        type: SourceRegistry
+        required: true
+        passing: injected
+        description: 残す配信元を求める
+    returns:
+      type: threading.Thread
+      description: 裏の書き出しのスレッド（テストが join する）
+    process: |-
+      1. 残す配信元の ID を求める。`registry.docs_served()`（配信中の配信元と組み込みの配信元）の ID と、`registry.statuses_with_loading()` の状態が `loading` の行の ID から、`sources` の ID を除く
+         - `loading` の行は、起動の読み込みが終わっていない配信元である。前のプロセスが保存した変換の結果を残す。`id` を省いた行は読み込むまで ID が決定しないため対象にできず、変換の結果を次の要求で作り直す
+         - 配信していない配信元（行を削除した・`default_ref` の更新で検証に合格せず除外した）の ID は含まれないため、除外の経路によらず捨てる対象になる
+      2. 文書のストア・文書の検査・変換の `retain_sources` に、残す配信元の ID を指定する
+      3. `sources` から組み込みの配信元（`builtin`）を除いた配信元で『配信元の検査の再実行』を呼び、返ったスレッドを返す
+    unit_tests:
+      - name: test_discard_source_caches_when_loading
+        case: 正常
+        summary: 起動の読み込みが終わっていない配信元も残す
+        condition: 配信中の a・b と、状態が `loading` の c を持つ配信元の一覧で、`sources` に b を指定する
+        mock: 配信元の一覧・文書のストア・文書の検査・変換（指定された ID を記録する偽物）
+        expected: 3 つの `retain_sources` が `{"a", "c"}` で呼ばれる
+  - name: log_source_check
+    title: 配信元の検査の結果のログ
+    kind: 関数
+    container: project_index/reload.py
+    usecase: 共通
+    role: 合成の起点
+    summary: 1 つの配信元の検査の結果のうち、メタデータのずれ・エイリアス・nav の警告をログに書く
+    scope: public
+    thread_safe: true
+    side_effects: メタデータのずれを警告のログに書く
+    args:
+      - name: source
+        title: 配信元
+        type: ServedSource
+        required: true
+        passing: positional
+        description: 検査した配信元
+      - name: check
+        title: 検査の結果
+        type: SourceCheck
+        required: true
+        passing: positional
+        description: 配信元の検査の結果
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. 検査の結果の並び（`missing_refs`・`unindexed_files`・`missing_body_files`・`unresolved_related`・`duplicate_files`・`duplicate_ids`・`mismatched_common_keys`・`sqlite_warnings`）のうち 0 件でないものを、配信元の ID・ずれの種類・件数・並びの値で警告のログに書く。`alias_violations` は文書のパス・キー・理由で、nav の警告（読み取り API）はキーのパスと理由で警告のログに書く
+    unit_tests:
+      - name: test_log_source_check
+        case: 正常
+        summary: ずれのある並びだけを警告のログに書く
+        condition: 管理用の YAML に無いファイル 1 件だけを持つ検査の結果
+        mock: なし（`caplog`）
+        expected: '`warning` の行が 1 件で、配信元の ID・件数 1・ファイルのパスを含む'
+      - name: test_log_source_check_when_duplicate_files
+        case: 正常
+        summary: 重なったファイルを警告のログに書く
+        condition: '`duplicate_files` が `["src/a.py: src・py"]` だけの検査の結果'
+        mock: なし（`caplog`）
+        expected: '`warning` の行が 1 件で、「2 つ以上の行が文書にするファイル」・件数 1・`src/a.py: src・py` を含む'
+      - name: test_log_source_check_when_duplicate_ids
+        case: 正常
+        summary: 重なった ID を警告のログに書く
+        condition: '`duplicate_ids` が `["a: rules（docs/a.yaml）・rules（docs/b.yaml）"]` だけの検査の結果'
+        mock: なし（`caplog`）
+        expected: '`warning` の行が 1 件で、「ID が重なる文書」・件数 1・`a: rules（docs/a.yaml）・rules（docs/b.yaml）` を含む'
+      - name: test_log_source_check_when_sqlite
+        case: 正常
+        summary: SQLite の行の警告を警告のログに書く
+        condition: '`sqlite_warnings` に `notes_db: data/notes.db を開けません（unable to open database file）` の 1 件だけを持つ検査の結果'
+        mock: なし（`caplog`）
+        expected: '`warning` の行が 1 件で、配信元の ID・`notes_db`・`data/notes.db` を含む'
+      - name: test_log_source_check_when_common_key_mismatch
+        case: 正常
+        summary: 型に合わない共通のキーを警告のログに書く
+        condition: '`mismatched_common_keys` が `["sample: doc-1: tags（str）"]` だけの検査の結果'
+        mock: なし（`caplog`）
+        expected: '`warning` の行が 1 件で、「型に合わない共通のキー」・件数 1・`sample: doc-1: tags（str）` を含む'
+  - name: reload_changed_sources
+    title: 変わった配信元の再読み込み
+    kind: 関数
+    container: project_index/reload.py
+    usecase: 端末の設定の配信元の 1 行の追加・変更・削除
+    role: 合成の起点
+    summary: 配信元の一覧の変わった行だけを再読み込みし、変わった配信元と、配信していない配信元のキャッシュのみを捨てる
+    scope: public
+    thread_safe: true
+    side_effects: 配信元の一覧を入れ替え、文書のストア・文書の検査・変換のキャッシュのうち、変わった配信元と配信していない配信元の分を捨てる。再読み込みした配信元のメタデータのずれを警告のログに書く
+    args:
+      - name: terminal
+        title: 端末の設定
+        type: TerminalConfig
+        required: true
+        passing: positional
+        description: 書き換えた後に読んだ端末の設定
+      - name: registry
+        title: 配信元の一覧
+        type: SourceRegistry
+        required: true
+        passing: injected
+        description: 再読み込みする配信元の一覧
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        required: true
+        passing: injected
+        description: キャッシュを捨てる
+      - name: checker
+        title: 文書の検査
+        type: DocumentChecker
+        required: true
+        passing: injected
+        description: キャッシュを捨てる
+      - name: converter
+        title: 変換
+        type: ConvertService
+        required: true
+        passing: injected
+        description: キャッシュを捨てる
+      - name: checks
+        title: 配信元の検査のキャッシュ
+        type: SourceChecks
+        required: true
+        passing: injected
+        description: 配信元のキャッシュの破棄へ渡す
+      - name: snapshots
+        title: リビジョンの書き出し
+        type: SnapshotStore
+        required: true
+        passing: injected
+        description: 配信元のキャッシュの破棄へ渡す
+    returns:
+      type: list[SourceStatus]
+      description: 再読み込みした後の配信元ごとの状態
+    process: |-
+      1. 再読み込みする前の `registry.docs_served()` の配信元（組み込みの配信元を含む）をオブジェクトのまま保持し、配信元の一覧の変わった行を再読み込みする（配信元の一覧.変わった行を再読み込みする）
+      2. 再読み込みした後の `registry.docs_served()` のうち、手順 1 の前と同じオブジェクトでない配信元（新しく読んだ配信元と、毎回作り直す組み込みの配信元）だけで『配信元のキャッシュの破棄』を呼ぶ（裏の検査と書き出しは待たない）
+      3. 手順 1 の状態を返す
+    unit_tests:
+      - name: test_reload_changed_sources
+        case: 正常
+        summary: 変わった行を再読み込みしてから、新しく読んだ配信元だけでキャッシュを捨てる
+        condition: 配信中の a はそのまま、b を新しく読む端末の設定
+        mock: 配信元の一覧・文書のストア・文書の検査・変換・配信元の検査のキャッシュ（呼ばれた順と引数を記録する偽物）。組み込みの配信元は再読み込みのたびに新しいオブジェクトにする
+        expected: '`registry.reload_changed` が 1 回呼ばれた後に `store.retain_sources`・`checker.retain_sources`・`converter.retain_sources` が `{"a"}` で 1 回ずつ呼ばれ、`clear` は呼ばれない。配信元の検査は b だけ。`reload_changed` の状態を返す'
+      - name: test_reload_changed_sources_when_deleted
+        case: 正常
+        summary: 削除した配信元のキャッシュを捨てる
+        condition: 配信中の a・b から b の行を削除した端末の設定
+        mock: '`test_reload_changed_sources` と同じ'
+        expected: 3 つの `retain_sources` が `{"a"}` で呼ばれ、配信元の検査は空
+  - name: check_and_export_later
+    title: 配信元の検査と書き出しの開始
+    kind: 関数
+    container: project_index/reload.py
+    usecase: 共通
+    role: 合成の起点
+    summary: 渡した配信元を裏で検査し、検査の終了を待たずに Git の配信元の default_ref の commit を裏で書き出し、待たずに戻る
+    scope: public
+    thread_safe: true
+    side_effects: 裏のスレッドを起こす
+    args:
+      - name: sources
+        title: 配信元
+        type: list[ServedSource]
+        required: true
+        passing: positional
+        description: 検査して書き出す配信元
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        required: true
+        passing: injected
+        description: 検査が文書を読む
+      - name: checks
+        title: 配信元の検査のキャッシュ
+        type: SourceChecks
+        required: true
+        passing: injected
+        description: 裏で検査する
+      - name: snapshots
+        title: リビジョンの書き出し
+        type: SnapshotStore
+        required: true
+        passing: injected
+        description: 裏で書き出す
+    returns:
+      type: threading.Thread
+      description: 裏の書き出しのスレッド（テストが join する）
+    process: |-
+      1. 渡した配信元を裏で検査し（配信元の検査のキャッシュ.裏での検査の流し直し）、起こしたスレッドを得る
+      2. 渡した配信元のうち `repo_root` と `config_commit` を持つものの `(repo_root, config_commit)` を並べ、検査の終了を待たずに裏で書き出し（リビジョンの書き出し.裏の書き出しの開始）、返ったスレッドを返す
+    unit_tests:
+      - name: test_check_and_export_later
+        case: 正常
+        summary: 裏で検査し、Git の配信元だけを書き出す
+        condition: Git の配信元 a と Git 管理外の配信元 b
+        mock: なし（一時フォルダで `git init`）
+        expected: 返ったスレッドと裏の検査のスレッドを join した後、`checks.get` が a・b の結果を返し、状態のフォルダに a の `config_commit` の書き出しだけがある
+  - name: recheck_sources
+    title: 配信元の検査の再実行
+    kind: 関数
+    container: project_index/reload.py
+    usecase: 共通
+    role: 合成の起点
+    summary: 指定した配信元の検査の結果を捨て、裏で検査とリビジョンの書き出しを始める
+    scope: public
+    thread_safe: true
+    side_effects: 配信元の検査の結果を捨てる。裏のスレッドを起動する
+    args:
+      - name: sources
+        title: 配信元
+        type: list[ServedSource]
+        required: true
+        passing: positional
+        description: 検査して書き出す配信元
+      - name: store
+        title: 文書のストア
+        type: DocumentStore
+        required: true
+        passing: injected
+        description: 検査が文書を読み込む
+      - name: checks
+        title: 配信元の検査のキャッシュ
+        type: SourceChecks
+        required: true
+        passing: injected
+        description: 検査の結果を持たせる
+      - name: snapshots
+        title: リビジョンの書き出し
+        type: SnapshotStore
+        required: true
+        passing: injected
+        description: 裏で default_ref の commit を書き出す
+    returns:
+      type: threading.Thread
+      description: 裏の書き出しのスレッド（テストが join する）
+    process: |-
+      1. 指定した配信元の ID の検査の結果を捨てる（配信元の検査のキャッシュ.結果の破棄）
+      2. 指定した配信元で『配信元の検査と書き出しの開始』を呼び、返ったスレッドを返す
+visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `recheck_sources`（配信元の検査の再実行） | 検査・再実行・forget・check_and_export_later・refresh_later | `discard_source_caches` の手順 2・3（検査の結果の破棄と裏の検査の開始）・`check_and_export_later`（検査の結果を捨てない。起動の読み込みが使用する） | 既存を移動する（全てを捨てる `reload_sources` と一部を捨てる `discard_source_caches` の両方が使用するため、`discard_source_caches` から分ける） |

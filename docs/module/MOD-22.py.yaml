@@ -1,5 +1,5 @@
 id: MOD-22
-title: 索引のサーバー / 説明 / types.py
+title: types.py
 lead: '`describe` の要求と結果の型を受け持ち、説明の types.py を修正するときに参照する。'
 tags:
   - name: topic:配信元
@@ -7,6 +7,9 @@ tags:
   - name: topic:警告
   - name: action:案内
   - name: topic:型ヒント
+  - name: scope:説明
+  - name: topic:sqlite
+  - name: topic:json
 data_models:
   - name: DescribeRequest
     title: 説明の要求
@@ -52,6 +55,12 @@ data_models:
         access: 公開
         default: 'False'
         description: '`True` のとき、`scope` に該当しない配信元を `outside_read` が真なら作業範囲の外（参考）として参照する（`source` が ID 1 つのとき）。`source` を省いたときは、使用できる配信元の一覧に作業範囲の外で参照できる配信元の一覧を加える'
+      - name: warnings
+        title: 注意の量
+        type: WarningsMode
+        access: 公開
+        default: '"summary"'
+        description: 引数なしの一覧に添える注意の量（`source` を省いたときだけ使う）。`Field` の `description` に、既定で作業中の配信元の注意に絞って配信元ごとに 1 行へまとめることと、1 件ごとの詳細とほかの配信元の注意は `full` で取得できることを持つ
   - name: KindSummary
     title: 種類の概要
     container: project_index/features/describe/types.py
@@ -70,6 +79,12 @@ data_models:
         type: str
         access: 公開
         description: スキーマの `description`。無ければ行の `title`、どちらも無ければ空
+      - name: sqlite
+        title: SQLite の表の行か
+        type: bool
+        access: 公開
+        default: 'False'
+        description: '`documents[].sqlite` を持つ行（読み取り専用）の種類か'
   - name: SourceListResult
     title: 使える配信元の一覧
     container: project_index/features/describe/types.py
@@ -100,6 +115,18 @@ data_models:
         access: 公開
         default: '[]'
         description: '警告の収集の結果。`format: json` は空のリストを落とすので、0 件のときは `warnings` のキーを持たない'
+      - name: warnings_note
+        title: 注意の案内
+        type: str | None
+        access: 公開
+        default: None
+        description: '警告の収集の結果の `note`。`format: json` は `None` を落とすので、無いときは `warnings_note` のキーを持たない'
+      - name: warnings_omitted_sources
+        title: 注意を省いた配信元の数
+        type: int | None
+        access: 公開
+        default: None
+        description: '警告の収集の結果の `omitted_sources`。0 件は `None` にして、`format: json` で `warnings_omitted_sources` のキーを持たない'
   - name: OutsideSource
     title: 作業範囲の外で参照できる配信元
     container: project_index/features/describe/types.py
@@ -171,6 +198,18 @@ data_models:
         access: 公開
         description: ワークツリーの一覧。Git でない配信元は `None`
         default: None
+      - name: direct_commit
+        title: 直コミット
+        type: DirectCommitGuide | None
+        access: 公開
+        default: None
+        description: 今の作業場所から直コミットできる種類が 1 つ以上あるときだけ
+      - name: warnings
+        title: 警告
+        type: list[str]
+        access: 公開
+        default: '[]'
+        description: 行に閉じる違反で除外した行ごとの警告（引数なしの警告と同じ文）
   - name: KindSchemaResult
     title: 種類のスキーマ
     container: project_index/features/describe/types.py
@@ -196,7 +235,7 @@ data_models:
         description: スキーマのファイルの内容そのまま（`markdown` で返す）
       - name: schema
         title: スキーマ
-        type: dict[str, Any]
+        type: YamlObject
         access: 公開
         description: 読んだスキーマ（`json` で返す）
       - name: metadata
@@ -210,4 +249,160 @@ data_models:
         access: 公開
         default: 'False'
         description: 読んだ場所の `outside_scope`
+      - name: columns
+        title: 列の説明
+        type: list[ColumnGuide] | None
+        access: 公開
+        default: None
+        description: '`sqlite` を持つ行の列の説明（`sqlite.columns` の順）。持つときは `schema_text` が空の文字列、`schema` が列の説明のスキーマ（`columns_schema`）。`sqlite` を持たない行は `None`'
+  - name: ColumnGuide
+    title: 列の案内
+    container: project_index/features/describe/types.py
+    usecase: 説明
+    role: DTO
+    summary: SQLite の表の行の種類の `columns[]` の 1 要素
+    description: '`dataclass(frozen=True)`。キーの意味はインターフェース定義『配信元の説明』の `response` の `columns[].*`。'
+    properties:
+      - name: name
+        title: 列名
+        type: str
+        access: 公開
+        description: '`sqlite.columns[].name`'
+      - name: type
+        title: 列の型
+        type: Literal["text", "integer", "real", "json"]
+        access: 公開
+        description: '`sqlite.columns[].type`'
+      - name: description
+        title: 列の説明文
+        type: str
+        access: 公開
+        description: '`sqlite.columns[].description`'
+      - name: json
+        title: JSON 列の案内
+        type: JsonColumnGuide | None
+        access: 公開
+        default: None
+        description: 構造を宣言した JSON 列のみが持つ
+  - name: JsonColumnGuide
+    title: JSON 列の案内
+    container: project_index/features/describe/types.py
+    usecase: 説明
+    role: DTO
+    summary: 構造を宣言した JSON 列の、宣言と列内のキー
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: schema
+        title: 宣言した構造
+        type: YamlObject
+        access: 公開
+        description: '`sqlite.columns[].json.schema` の値そのまま'
+      - name: fields
+        title: 列内のキー
+        type: list[JsonField]
+        access: 公開
+        description: 宣言の順。キーを持たない宣言は空
+  - name: JsonField
+    title: JSON 列内のキー
+    container: project_index/features/describe/types.py
+    usecase: 説明
+    role: DTO
+    summary: '`search_docs` の項目に指定できる JSON 列内のキー 1 件'
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: name
+        title: 項目のパス
+        type: str
+        access: 公開
+        description: 列名から始まるパス（`actions[].issue.number`）
+      - name: type
+        title: 項目の型
+        type: FieldType
+        access: 公開
+        description: 検索で値を比べる型（[項目の型](id:MOD-52#enums[FieldType])）
+  - name: DirectCommitGuide
+    title: 直コミットの案内
+    container: project_index/features/describe/types.py
+    usecase: 直コミット
+    role: DTO
+    summary: '`describe(source)` の `direct_commit`'
+    description: '`dataclass(frozen=True)`。キーの意味はインターフェース定義『配信元の説明』の `response` の `direct_commit.*`。'
+    properties:
+      - name: branch
+        title: コミットするブランチ
+        type: str
+        access: 公開
+        description: '`direct_commit.branch`'
+      - name: branches
+        title: 上書きできるブランチ
+        type: list[str]
+        access: 公開
+        description: '`direct_commit.branches`'
+      - name: kinds
+        title: 直コミットできる種類
+        type: list[str]
+        access: 公開
+        description: 今の作業場所から直コミットできる種類（`committable_kinds`）
+      - name: metadata_only_kinds
+        title: 本文の直コミットを断る種類
+        type: list[str]
+        access: 公開
+        default: '[]'
+        description: '`kinds` のうち、配信元の設定の `metadata_only_kinds` にある種類'
+  - name: CollectedWarnings
+    title: 警告の収集の結果
+    container: project_index/features/describe/types.py
+    usecase: 説明
+    role: DTO
+    summary: 引数なしの一覧に添える注意と案内
+    description: '`dataclass(frozen=True)`。'
+    properties:
+      - name: warnings
+        title: 警告
+        type: list[str]
+        access: 公開
+        default: '[]'
+        description: 「注意」に並べる文
+      - name: note
+        title: 案内
+        type: str | None
+        access: 公開
+        default: None
+        description: '`summary` で注意を省いたかまとめたときの案内の文。それ以外は `None`'
+      - name: omitted_sources
+        title: 注意を省いた配信元の数
+        type: int | None
+        access: 公開
+        default: None
+        description: '`summary` で注意を省いた作業中でない配信元の数。0 件と `summary` 以外は `None`'
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ColumnGuide`・`JsonColumnGuide` | columns・列の説明・SqliteColumn | [SQLite の列の説明](id:MOD-71#data_models[SqliteColumn])（設定の検証のモデル） | 別に新規作成する: 設定に無い、列内のキーの一覧を持つ。設定のモデルに加えると、設定のキーと配信元の設定の取得の応答に結果の項目が混ざる |
+    | `JsonField` | field・項目・パス・型 | [使える項目](id:MOD-52#functions[known_fields]) の戻り値（パス → 型の辞書） | 別に新規作成する: 結果の `fields[]` は並びを持つ配列で、辞書のままでは返却できない |
+    | `WarningsMode` | warnings・mode・summary・full・量 | 検索の types.py の `SearchRequest.view`（`summary`・`full`。返す項目の量）、変更の一覧の `ChangesRequest.view` | 別に新規作成する: 値と意味（注意の絞り方）が違う |
+    | `CollectedWarnings` | 警告・注意・案内・note | このファイルの `SourceListResult`（`warnings` を持つ説明の結果）、検索の `excluded_note` の知らせ | 別に新規作成する: 警告の収集の戻り値で、説明の結果の型とは役割が違う |
+    | `DescribeRequest.warnings`・`SourceListResult.warnings_note`・`warnings_omitted_sources` | warnings・note・omitted | `SourceListResult.warnings` | 既存を広げる: 同じ結果に項目を追加する |
+
+    <!-- /table -->
+enums:
+  - name: WarningsMode
+    title: 注意の量
+    container: project_index/features/describe/types.py
+    usecase: 説明
+    summary: 引数なしの一覧に添える注意の量
+    description: '`Literal` の型エイリアス。'
+    values:
+      - value: summary
+        title: まとめる
+        description: 作業中の配信元の注意を配信元ごとに 1 行へまとめ、配信元によらない注意は 1 件 1 行で載せる
+      - value: full
+        title: 全て
+        description: 使える配信元の全ての注意を 1 件 1 行で載せる
+      - value: none
+        title: 出さない
+        description: 注意も案内も載せない

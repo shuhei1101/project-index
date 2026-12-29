@@ -1,17 +1,19 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+import dataclasses
+from typing import TYPE_CHECKING
 
 from project_index.features.settings.query import load_terminal_config
-from project_index.shared.yaml_io import load_yaml as load_yaml_value
+from project_index.shared.narrowing import as_yaml_object
+from project_index.shared.settings import load_settings
+from tests.conftest import dig, load_yaml
+from tests.integration.server.conftest import note_direct_commit_files
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
-
-def load_yaml(text: str) -> Any:
-    """形の分かっている YAML の文字列を読む。"""
-    return load_yaml_value(text)
+    from tests.integration.server.conftest import ServerEnv, SourceSpec
 
 
 ORIGIN = {"Origin": "http://127.0.0.1:8786"}
@@ -19,9 +21,9 @@ SETTINGS_EXTRA = "# 取り込みの保持日数（コメントは保つ）\nseen
 BROKEN_CONFIG = "name: broken\ndocuments:\n  - id: sample\n    schema: schemas/sample.schema.yaml\n"
 
 
-def _row(source: Any, **overrides: Any) -> dict[str, Any]:
+def _row(source: SourceSpec, **overrides: object) -> dict[str, object]:
     """PUT の本文の `sources[]` の 1 行を作る。"""
-    row: dict[str, Any] = {
+    row: dict[str, object] = {
         "id": source.id,
         "config": [str(path) for path in source.config],
         "scope": {"read": [str(path) for path in source.scope_read]},
@@ -30,13 +32,15 @@ def _row(source: Any, **overrides: Any) -> dict[str, Any]:
     return row
 
 
-def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]) -> None:
+def test_normal(
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
     """配信元を追加して保存し、再起動せずに配信する（正常系）。"""
     # 準備
     sample = make_source("sample")
     extra = make_source("extra")
     env = make_server(sample, settings_extra=SETTINGS_EXTRA)
-    sample_before = load_terminal_config(env.settings_path).sources[0]
+    sample_before = load_terminal_config(env.settings_path, settings=load_settings()).sources[0]
     # 実行
     response = env.client.put(
         "/settings/sources",
@@ -55,18 +59,18 @@ def test_normal(make_source: Callable[..., Any], make_server: Callable[..., Any]
         ("sample", "serving"),
         ("extra", "serving"),
     ]
-    saved = load_terminal_config(env.settings_path)
+    saved = load_terminal_config(env.settings_path, settings=load_settings())
     assert [entry.id for entry in saved.sources] == ["sample", "extra"]
     assert saved.sources[0] == sample_before
     assert SETTINGS_EXTRA in text
-    assert load_yaml(text)["sources"][1]["config"] == [str(extra.config[0])]
+    assert dig(load_yaml(text), "sources", 1, "config") == [str(dig(extra.config, 0))]
     assert docs.status_code == 200
     assert "extra" in described.text
     assert response.json()["version"] == env.client.get("/settings/sources").json()["version"]
 
 
 def test_normal_when_source_disabled(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """enabled: false で保存し、配信を止める（正常系）。"""
     # 準備
@@ -95,7 +99,7 @@ def test_normal_when_source_disabled(
 
 
 def test_normal_when_source_deleted(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """行を除いて保存し、配信元のフォルダは残す（正常系）。"""
     # 準備
@@ -122,7 +126,7 @@ def test_normal_when_source_deleted(
 
 
 def test_normal_when_added_source_invalid(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """端末の設定は保存し、再読み込みの検証で配信元を外す（正常系）。"""
     # 準備
@@ -149,7 +153,7 @@ def test_normal_when_added_source_invalid(
 
 
 def test_error_when_cross_origin(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """画面と別のオリジンからの保存を断る（異常系）。"""
     # 準備
@@ -173,7 +177,7 @@ def test_error_when_cross_origin(
 
 
 def test_error_when_schema_invalid(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """スキーマに通らない保存を断り、違反を全て返す（異常系）。"""
     # 準備
@@ -204,14 +208,14 @@ def test_error_when_schema_invalid(
 
 
 def test_normal_when_unsent_keys_kept(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """行に含めなかったキーを、ファイルの同じ配信元の行の今の値で残す（正常系）。"""
     # 準備
     sample = make_source("sample")
     extra = make_source("extra", outside_read=False, scope_write=[make_source("other").folder])
     env = make_server(sample, extra)
-    before = load_terminal_config(env.settings_path).sources[1]
+    before = load_terminal_config(env.settings_path, settings=load_settings()).sources[1]
     # 実行
     response = env.client.put(
         "/settings/sources",
@@ -228,13 +232,13 @@ def test_normal_when_unsent_keys_kept(
         "sample": "disabled",
         "extra": "serving",
     }
-    assert rows[0]["enabled"] is False
-    assert rows[1]["outside_read"] is False
-    assert rows[1]["scope"]["write"] == before.scope.write
+    assert dig(rows, 0, "enabled") is False
+    assert dig(rows, 1, "outside_read") is False
+    assert dig(rows, 1, "scope", "write") == before.scope.write
 
 
 def test_normal_when_sent_keys_override(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """行に含めたキーは、ファイルの同じ配信元の行の値より送信した値で記載する（正常系）。"""
     # 準備
@@ -254,12 +258,12 @@ def test_normal_when_sent_keys_override(
     # 検証
     rows = load_yaml(env.settings_path.read_text(encoding="utf-8"))["sources"]
     assert response.status_code == 200
-    assert "outside_read" not in rows[1]
+    assert "outside_read" not in as_yaml_object(dig(rows, 1))
     assert {row["id"]: row["outsideRead"] for row in listed.json()["sources"]}["extra"] is True
 
 
 def test_normal_when_version_matched(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """取得した内容のバージョンを添えた保存を受ける（正常系）。"""
     # 準備
@@ -276,11 +280,14 @@ def test_normal_when_version_matched(
     # 検証
     assert response.status_code == 200
     assert response.json()["version"] != version
-    assert [entry.id for entry in load_terminal_config(env.settings_path).sources] == ["sample"]
+    assert [
+        entry.id
+        for entry in load_terminal_config(env.settings_path, settings=load_settings()).sources
+    ] == ["sample"]
 
 
 def test_error_when_version_outdated(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """取得した後に書き換えられた端末の設定への保存を断る（異常系）。"""
     # 準備
@@ -313,7 +320,7 @@ UNKNOWN_KEY_EXTRA = "# MindStella の設定\nmindstella:\n  threads: 3  # 同時
 
 
 def test_normal_when_unknown_top_level_key_kept(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """最上位の知らないキーを違反にせずに保存し、ファイルの値とコメントを残して警告で返す（正常系）。"""
     # 準備
@@ -336,7 +343,7 @@ def test_normal_when_unknown_top_level_key_kept(
 
 
 def test_error_when_version_missing(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """内容のバージョンを添えない保存を断る（異常系）。"""
     # 準備
@@ -356,7 +363,7 @@ def test_error_when_version_missing(
 
 
 def test_normal_when_unsent_storage_kept(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """行に含めなかった storage を、ファイルの同じ配信元の行の今の値で残す（正常系）。"""
     # 準備
@@ -376,5 +383,41 @@ def test_normal_when_unsent_storage_kept(
     rows = load_yaml(env.settings_path.read_text(encoding="utf-8"))["sources"]
     assert response.status_code == 200
     assert {row["id"]: row["status"] for row in response.json()["sources"]}["company"] == "serving"
-    assert rows[1]["storage"] == {"type": "disk"}
+    assert dig(rows, 1, "storage") == {"type": "disk"}
     assert env.client.get("/sources/company/refs").json()["git"] is False
+
+
+def test_normal_when_unsent_direct_commit_kept(
+    tmp_path: Path, make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
+    """行に含めなかった direct_commit を、ファイルの同じ配信元の行の今の値で残す（正常系）。"""
+    # 準備
+    work = tmp_path / "work"
+    other = tmp_path / "other"
+    note = tmp_path / "note"
+    sample = make_source("sample")
+    extra = dataclasses.replace(
+        make_source("extra", note_direct_commit_files("extra")),
+        direct_commit_scope=[work],
+        direct_commit_kinds={"note": [note]},
+    )
+    env = make_server(sample, extra)
+    # 実行
+    response = env.client.put(
+        "/settings/sources",
+        json={
+            "expectedVersion": env.client.get("/settings/sources").json()["version"],
+            "sources": [
+                _row(sample, enabled=False),
+                _row(extra, direct_commit={"scope": [str(other)]}),
+            ],
+        },
+        headers=ORIGIN,
+    )
+    # 検証
+    rows = load_yaml(env.settings_path.read_text(encoding="utf-8"))["sources"]
+    statuses = {row["id"]: row["status"] for row in response.json()["sources"]}
+    assert response.status_code == 200
+    assert (statuses["sample"], statuses["extra"]) == ("disabled", "serving")
+    assert dig(rows, 1, "direct_commit") == {"scope": [str(other)], "kinds": {"note": [str(note)]}}
+    assert "direct_commit" not in as_yaml_object(dig(rows, 0))

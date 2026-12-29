@@ -1,0 +1,51 @@
+設計書『テスト実行方法』の lint の層（TL-6）の検査を、同じコマンドのまま並列で実行した（対象の commit: 5894088e）
+
+$ uv run ruff check .
+All checks passed!
+exit 0
+
+$ uv run ruff format --check .
+1028 files already formatted
+exit 0
+
+$ cp .basedpyright/baseline.json "$tmp"; uv run basedpyright --writebaseline --baselinefile "$tmp"; diff -u .basedpyright/baseline.json "$tmp"
+updated undefined with 874 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+exit 0
+baseline diff: なし
+
+$ uv run complexipy src tests（関数ごとの行は省略し、末尾のみ）
+    _join_background_threads 8  ✅  PASSED  
+
+tests/unit/project_index/test_serve_logging.py
+    test_setup_logging_writes_json_lines 0  ✅  PASSED  
+
+All functions are within the allowed complexity.
+────────────────────────── 🎉 Analysis completed! 🎉 ───────────────────────────
+exit 0
+
+$ uv run lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 248 files, 989 dependencies.
+-------------------------------------
+
+パッケージ全体の依存の向き KEPT
+features の中の依存の向き KEPT
+integrations の独立 KEPT
+
+Contracts: 3 kept, 0 broken.
+exit 0

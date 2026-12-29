@@ -8,7 +8,6 @@ import pytest
 from mcp.types import TextContent
 from pydantic import ValidationError
 
-from project_index.features.access.types import SourceAccess
 from project_index.features.changes.types import (
     WORKTREE_LABEL,
     ChangeItem,
@@ -26,6 +25,7 @@ from project_index.features.search.types import (
 from project_index.integrations.git import GitError
 from project_index.server.mcp.result import to_tool_result, tool_error, tool_unexpected_error
 from project_index.shared.errors import SourceNotReadableError
+from project_index.shared.source_access import SourceAccess
 
 
 @dataclass
@@ -188,7 +188,7 @@ def test_tool_error_when_validation() -> None:
     """引数の誤り（正常系）。"""
     # 準備
     with pytest.raises(ValidationError) as exc_info:
-        SearchRequest(limit="x")  # type: ignore[arg-type]
+        SearchRequest(limit="x")  # pyright: ignore[reportArgumentType]
     # 実行
     result = tool_error(exc_info.value)
     # 検証
@@ -207,18 +207,6 @@ def test_tool_prompt_id() -> None:
     result = tool_prompt_id(server, "search_docs")
     # 検証
     assert result == "mcp/docs/tools/search-docs"
-
-
-def test_mcp_prompt_ids() -> None:
-    """instructions と 14 のツール（正常系）。"""
-    from project_index.server.mcp.result import mcp_prompt_ids
-
-    # 準備・実行
-    result = mcp_prompt_ids()
-    # 検証
-    assert len(result) == 15
-    assert result[0] == "mcp/docs/instructions"
-    assert "mcp/admin/tools/check-project" in result
 
 
 def test_tool_unexpected_error() -> None:

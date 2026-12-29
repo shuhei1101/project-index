@@ -1,0 +1,97 @@
+id: guide-setup-update
+kind: guide
+name: Project Index を更新する
+description: 管理の MCP でクローンを最新にしてサーバーを再起動し、動作中のバージョンを確認する手順と、更新が停止した場合の対処を示し、Project Index を新しいバージョンにする際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: Claude Code に依頼して Project Index のクローンを最新にし、サーバーを再起動します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "更新で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        server[Project Index のサーバー]
+        clone[(Project Index のクローン)]
+      end
+
+      remote[(GitHub のリポジトリ)]
+      admin([Project Index の管理者])
+
+      user -->|依頼する| cc
+      cc -->|更新を呼び出す| server
+      server -->|最新にする| clone
+      remote -->|変更を提供する| clone
+      remote ---|変更を公開する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 更新では、コードと依存の更新・設定の確認・再起動を順に実行する
+    - 設定の移し替えが必要な場合は、再起動せずに停止する
+prerequisites:
+  - item: Project Index
+    description: 導入してある（[Project Index を導入する](id:guide-setup-install)）
+steps:
+  - body: |-
+      Claude Code に、更新を依頼する。
+
+      ```text
+      project-index-admin の update で Project Index を更新してください
+      ```
+  - body: |-
+      結果の `migration_needed` を確認する。
+      `true` の場合は、[設定を移し替える](id:guide-setup-migrate-settings) に進む。
+  - body: 結果の `restarting` が `true` の場合は、`/mcp` を実行して `project-index` と `project-index-admin` へ再接続する。
+  - body: |-
+      新しいバージョンで動作し、配信元が `serving` であることを確認する。
+
+      ```text
+      project-index-admin の status で、バージョンと配信元の状態を確認してください
+      ```
+tips:
+  - title: 更新結果の意味
+    body: |-
+      | 結果 | 動作 |
+      | --- | --- |
+      | `restarting: true` | 結果を返却した後に再起動する。新しいコミットが無くても、動作中のコードがクローンより古ければ再起動する |
+      | `restarting: false`・`migration_needed: false` | 既に最新のため、何も変更しない |
+      | `migration_needed: true` | 設定が古いため、再起動しない |
+
+      引数と返却する項目は [更新](id:IF-11) を参照してください。
+  - title: プラグインも更新する
+    body: |-
+      サーバーの更新では、プラグインのスキルとフックは更新されません。
+      端末のシェルで次のコマンドを順に実行してから、Claude Code を再起動してください。
+
+      ```bash
+      claude plugin marketplace update project-index
+      claude plugin update project-index@project-index
+      ```
+troubleshooting:
+  - problem: '`git pull --ff-only` の失敗が表示される'
+    solution: クローンに、コミットしていない変更か独自のコミットがある。クローンは変更されていない。表示された標準エラーのとおり解消してから、もう一度依頼する
+  - problem: '`uv sync` の失敗が表示される'
+    solution: 依存を入れられず、再起動していない。表示された標準エラーのとおり解消してから、もう一度依頼する
+  - problem: '`RestartInProgressError` が表示される'
+    solution: 再起動の途中である。`/mcp` で再接続してから、もう一度依頼する
+  - problem: 更新の後にサーバーへ接続できない
+    solution: 起動に失敗している。Claude Code の新しいセッションを開始すると、フックが起動する。解消しない場合は `${XDG_STATE_HOME:-~/.local/state}/project-index/logs` のログを確認する
+tags:
+  - name: scope:使い方
+  - name: topic:セットアップ
+  - name: topic:バージョン
+    main: true
+  - name: topic:サーバー
+  - name: topic:再起動と更新
+  - name: topic:プラグイン
+  - name: tool:git
+  - name: tool:uv
+  - name: action:更新
+  - name: action:再起動

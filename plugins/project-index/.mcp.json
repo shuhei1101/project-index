@@ -3,11 +3,13 @@
     "project-index": {
       "type": "http",
       "url": "http://127.0.0.1:${PROJECT_INDEX_PORT:-8786}/mcp",
-      "alwaysLoad": true
+      "alwaysLoad": true,
+      "timeout": 120000
     },
     "project-index-admin": {
       "type": "http",
-      "url": "http://127.0.0.1:${PROJECT_INDEX_PORT:-8786}/_admin/mcp"
+      "url": "http://127.0.0.1:${PROJECT_INDEX_PORT:-8786}/_admin/mcp",
+      "timeout": 300000
     }
   }
 }

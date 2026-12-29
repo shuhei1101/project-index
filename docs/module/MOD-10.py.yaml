@@ -1,10 +1,11 @@
 id: MOD-10
-title: 索引のサーバー / 管理 / service.py
-lead: 管理の MCP の `status`・`reload`・`check_project`・`try_convert` の中身を受け持ち、管理の service.py を修正するときに参照する。
+title: service.py
+lead: 管理の MCP の `status`・`reload` の中身を受け持ち、管理の service.py を修正するときに参照する。
 tags:
   - name: tool:mcp
     main: true
   - name: action:管理
+  - name: scope:管理
 test_files:
   - tests/unit/project_index/features/admin/test_service.py
 functions:
@@ -25,20 +26,15 @@ functions:
         required: true
         passing: positional
         description: 起動時に作った部品
-      - name: env
-        title: 環境変数
-        type: Mapping[str, str]
-        required: true
-        passing: keyword
-        description: '`PROJECT_INDEX_PORT` を引く環境変数（入口は `os.environ`）'
     returns:
       type: ServerStatus
       description: サーバーの状態
     process: |-
-      1. アドレスを `http://{terminal.bind}:{ポート}/` にする（待ち受けのポートの決定）
-      2. バージョンを 起動時に読んだ値（動いているバージョン。更新で配布のメタデータが入れ替わっても変わらない）、プロセス ID を `os.getpid()` で得る
+      1. アドレスを `http://{terminal.bind}:{terminal.listen_port}/` にする（`listen_port` は端末の設定の読み込みが `PROJECT_INDEX_PORT` を優先して決めた値）
+      2. バージョンを 起動時に読んだ値（動いているバージョン。更新で配布のメタデータが入れ替わっても変わらない）、プロセス ID を `os.getpid()`、起動した commit を `handlers.restart.running_commit` で得る
       3. 端末の設定の `version` を `SETTINGS_VERSION` と比べる（バージョンの新旧）
-      4. `loading` を配信元の一覧の読み込み中（`registry.loading`）にし、配信元ごとの状態を作る（配信元の状態の一覧）。読み込み中は、状態を `registry.statuses_with_loading()` から作り、`loading` の行は `sync`・設定のバージョンを持たない
+      4. `loading` を配信元の一覧の読み込み中（`registry.loading`）にし、配信元ごとの状態を作る（配信元の状態の一覧）。`serving` の行は、配信元の状態の `excluded_rows` を `ExcludedRowItem` にして `excluded_rows` に入れる。読み込み中は、状態を `registry.statuses_with_loading()` から作り、`loading` の行は `sync`・設定のバージョンを持たない
+      6. `running` を実行スロットの実行中の要求の一覧（`handlers.slots.running()`）にする
       5. `checking` を配信元の検査のキャッシュの検査の最中（`checks.checking`）、`exporting` をリビジョンの書き出しの書き出しの最中（`snapshots.exporting`）にする
     exceptions:
       - name: TerminalConfigInvalidError
@@ -48,13 +44,13 @@ functions:
       - name: test_get_status
         case: 正常
         summary: 配信中・検証で外した・無効の配信元を並べる
-        condition: 配信元 3 つ（`serving` で索引に無いファイル 1 件・`not_served`・`disabled`）、`env` は空
+        condition: 配信元 3 つ（`serving` で索引に無いファイル 1 件・`not_served`・`disabled`）
         mock: なし（一時ディレクトリの配信元）
-        expected: '`address` が `http://127.0.0.1:{port}/`、`sources` が 3 件で `serving` だけ `sync.unindexed_files` が 1（配信元の検査のキャッシュに検査の結果を入れてから呼ぶ）'
+        expected: '`address` が `http://127.0.0.1:{port}/`、`commit` が `handlers.restart.running_commit`、`sources` が 3 件で `serving` だけ `sync.unindexed_files` が 1（配信元の検査のキャッシュに検査の結果を入れてから呼ぶ）'
       - name: test_get_status_when_port_env
         case: 正常
         summary: '`PROJECT_INDEX_PORT` のポートをアドレスに使う'
-        condition: '`env` が `{"PROJECT_INDEX_PORT": "8799"}`'
+        condition: '端末の設定の `listen_port` が 8799（`port` は 8786）の `Handlers`'
         mock: なし
         expected: '`address` が `http://127.0.0.1:8799/`'
       - name: test_get_status_when_loading
@@ -69,6 +65,12 @@ functions:
         condition: '`checks.checking` と `snapshots.exporting` が `True` の `Handlers`'
         mock: 配信元の検査のキャッシュ・リビジョンの書き出し（最中を返す偽物）
         expected: '`checking` と `exporting` が `True`、`loading` が `False`'
+      - name: test_get_status_when_running
+        case: 正常
+        summary: 実行中の要求を返す
+        condition: '`slots.request("write_docs", sources=["sample"])` の範囲の中で呼ぶ'
+        mock: なし
+        expected: '`running` が 1 件で、`tool` が `write_docs`・`sources` が `["sample"]`・`executor` が `docs`'
     callees:
       - '#functions[_source_states]'
       - '#functions[version_state]'
@@ -127,405 +129,6 @@ functions:
         expected: '`sources[]` の `a` の行の `sync` が `None`'
     callees:
       - '#functions[_source_states]'
-  - name: check_project
-    title: 配信元の検査
-    kind: 関数
-    container: project_index/features/admin/service.py
-    usecase: 配信元の検査
-    role: サービス
-    summary: 端末の設定に無い配信元も含め、設定・スクリプト・索引の同期を検査する
-    scope: public
-    is_async: false
-    thread_safe: true
-    args:
-      - name: request
-        title: 要求
-        type: CheckProjectRequest
-        required: true
-        passing: positional
-        description: 配信元の指定
-      - name: handlers
-        title: 部品
-        type: Handlers
-        required: true
-        passing: keyword
-        description: 端末の設定と文書のストアを使う
-    returns:
-      type: CheckProjectResult
-      description: 検査の結果
-    process: |-
-      1. 配信元を読む（検査する配信元の読み込み。`storage` は `request.storage_type`）
-      2. 端末の設定の `sources[]` のうち、`config` の先頭のファイルのフォルダが設定ファイルのフォルダ（`config_root`）と同じ行の ID を `registered_id` にする
-      3. `config_version` があれば新旧を求める（バージョンの新旧）
-      4. 取り得た値に応じて分ける
-         - `violations` がある場合、`missing_paths`・`script_errors` を空、`sync` を `None` にして返す
-         - 配信元を組み立てられた場合、`records` を持つ有効な行ごとに、`$ref` を解いた行のスキーマ（起動時のスキーマ）から records の行の 1 行のスキーマ（`records_item_schema`）を引く。`None` なら `path` が `documents[{番号}].schema`、`rule` が `records: {records} の行のスキーマに properties.{records}.items がありません` の違反を `violations` に入れ、`missing_paths`・`script_errors` を空、`sync` を `None` にして返す
-         - `script_violations` がある場合、`script_errors` に入れ、`sync` を `None` にする
-      5. `documents[].paths[]` のうち、そのパターンだけに絞った行（`exclude` は元の行のまま）で当たるファイルが無いものを `missing_paths` にする（`collect_files`）
-      6. `source` があれば、索引の同期を求めて件数と先頭 `SYNC_ITEMS_LIMIT` 件の内訳にする（`check_sync`）。`alias_violations` を `violations` に加え、nav の警告（読み取り API）を `warnings` にする
-      7. `alias_schema_version` はエイリアスのスキーマの取り込み元のタグ（文書のストア）にする
-    unit_tests:
-      - name: test_check_project
-        case: 正常
-        summary: 違反が無い配信元の同期の件数と内訳を返す
-        condition: 端末の設定に登録済みの配信元。管理用の YAML に無いファイル 1 件
-        mock: なし（一時ディレクトリ）
-        expected: '`registered_id` が登録した ID、`violations` が空、`sync.unindexed_files` が 1 で `sync.items` が 1 件'
-      - name: test_check_project_when_violations
-        case: 正常
-        summary: 違反があれば違反だけを返す
-        condition: '`config` に `documents[0].paths` が無い設定'
-        mock: なし
-        expected: '`violations` が 1 件以上、`sync` が `None`、`missing_paths` が空'
-      - name: test_check_project_when_script_missing
-        case: 正常
-        summary: 動かないスクリプトを `script_errors` に入れる
-        condition: '`converters[0].run` が無いファイルを指す'
-        mock: なし
-        expected: '`script_errors` が 1 件で `script` がそのコマンド、`sync` が `None`'
-      - name: test_check_project_when_missing_paths
-        case: 正常
-        summary: 当たるファイルが無い範囲を返す
-        condition: '`documents[0].paths` が `notes/*.md` で `notes/` が空'
-        mock: なし
-        expected: "`missing_paths` が `['notes/*.md']`"
-      - name: test_check_project_when_items_over_limit
-        case: 正常
-        summary: 内訳を上限で切り、件数は全件を数える
-        condition: 管理用の YAML に無いファイル 51 件
-        mock: なし
-        expected: '`sync.unindexed_files` が 51、`sync.items` が 50 件'
-      - name: test_check_project_when_alias_and_nav
-        case: 正常
-        summary: エイリアスのキーの違反と nav の警告
-        condition: '`alias_type: term` の行の文書 1 件の `aliases` が `3`、`nav` に `auto` の `filter` が `tags が none` のタブ `none`'
-        mock: なし（一時ディレクトリ）
-        expected: '`violations` に `doc` がその文書のパスの違反が 1 件、`warnings` にタブ `none` の警告が 1 件、`alias_schema_version` が `v0.3.0`'
-        exception: '-'
-      - name: test_check_project_when_records_schema_mismatch
-        case: 正常
-        summary: records の行のスキーマが 1 行のスキーマを持たなければ違反にする
-        condition: '`documents[0]` が `records: files` で、`schema` が `properties.files.items` を持たないスキーマ'
-        mock: なし
-        expected: '`violations` が 1 件で `path` が `documents[0].schema`、`sync` が `None`'
-      - name: test_check_project_when_records_schema
-        case: 正常
-        summary: setup が作る組み合わせは違反にしない
-        condition: '`documents[0]` が `records: files` で、`schema` が `templates/files.schema.yaml` のコピー'
-        mock: なし
-        expected: '`violations` が空'
-      - name: test_check_project_when_paths_base_invalid
-        case: 正常
-        summary: paths_base と paths の範囲の違反
-        condition: '`paths_base: sub`（設定ファイルのフォルダの下。`sub` はある）と、`documents[0].paths: [docs/a/*.yaml, docs/b/*.yaml, ../outside/*.yaml]` を持つ設定'
-        mock: 配線済みの関数（偽物）
-        expected: '`violations` に `paths_base` と `documents[0].paths[2]` がそれぞれ理由と一緒にあり、`sync` が `None`'
-      - name: test_check_project_when_disk_storage
-        case: 正常
-        summary: disk を指定して commit していない設定を検査する
-        condition: Git のリポジトリの中に commit していない `project-index.local.yaml` を置き、`path` にその絶対パス、`storage_type="disk"`
-        mock: なし（一時ディレクトリの git リポジトリ）
-        expected: '`violations` が空で、`sync` の件数が 0'
-    callees:
-      - '#functions[_load_candidate]'
-      - '#functions[version_state]'
-  - name: write_nav
-    title: 画面の構成の書き込み
-    kind: 関数
-    container: project_index/features/admin/service.py
-    usecase: 画面の構成の書き込み
-    role: サービス
-    summary: '`project-index.yaml` の `nav` のタブと group をタブ・group の名前で指して追加・修正・削除する'
-    scope: public
-    thread_safe: false
-    side_effects: '`project-index.yaml` の `nav` のキーを書き換える（ほかのキーとコメントは残す）'
-    args:
-      - name: request
-        title: 要求
-        type: WriteNavRequest
-        required: true
-        passing: positional
-        description: 書く配信元と操作
-      - name: handlers
-        title: 部品
-        type: Handlers
-        required: true
-        passing: keyword
-        description: 端末の設定と文書のストアを使う
-    returns:
-      type: WriteNavResult
-      description: 書いた `nav` と条件ごとの文書の数・警告
-    process: |-
-      1. `path` が `.yaml` で終わればそのフォルダ、そうでなければ `path` を `root` にし、設定のファイル（`{root}/CONFIG_FILE`、無ければ `{root}/LEGACY_CONFIG_FILE`）を往復編集で読む（`load_roundtrip`）。どちらも無ければ `ConfigNotFoundError`、YAML として読めなければ `ConfigParseError`
-      2. 端末の設定の `sources[]` のうち `config` の先頭のファイルが同じ `project-index.yaml` の行で、2 つ目以降のファイルが `nav` を持つ場合、`nav` を持つファイルのパスを `rule` に添えた `InvalidArgumentError` を送る（重ねた設定の `nav` が配信に出るため）
-      3. `nav`（無ければ `{tabs: []}`）の複製に操作を順に当てる。タブは `title`、項目は `item` を ` > ` で分けた `group` の名前でたどる
-         - `add` は、`item` が無ければタブの並びの末尾に `value` のタブ、あれば指した group の `items` の末尾に `value` の項目を加える。同じ名前のタブ・group があれば `InvalidArgumentError`
-         - `update` は指したタブか group に `value` のキーだけを重ね、`remove` は指したタブか group を除く
-         - 指したタブ・group が無い、`item` が `group` でない項目に当たる、`add`・`update` で `value` が無い場合、今のタブ・group の名前を添えた `InvalidArgumentError` を送る（`path` は `operations[{n}]`）
-      4. 書いた後の `nav` を検証する。`nav` を置き換えた設定で `SOURCE_SCHEMA` の `nav` の下の違反と、`root` の配信元を組み立てて（`assemble_source`。`lookup` はサーバーの端末の設定から作った引き当て）集めた文書と、nav の条件の項目（読み取り API）で作った使える項目での nav の条件の確かめの違反があれば、`NavInvalidError` を送り、ファイルを書き換えない
-      5. 往復編集の `nav` のキーだけを置き換えて書く（`dump_roundtrip`・`replace_file`。`dump_roundtrip` の `original` は手順 1 で読んだ設定のファイルの文字列）
-      6. nav の条件の数えを 4 の文書と、nav の条件の項目の項目・行の ID → `metadata`（`columns`）で求め、`count` が 0 の `auto` を nav の警告と同じ文の `warnings` にする
-      7. `WriteNavResult` を返す（`nav` は書いた `nav` を YAML にした文字列）
-    exceptions:
-      - name: ConfigNotFoundError
-        condition: '`path` に `project-index.yaml` も `dev-docs.yaml` も無い'
-        message: '`配信元の設定がありません: {path}`'
-      - name: ConfigParseError
-        condition: '`project-index.yaml` が YAML として読めない'
-        message: '`配信元の設定を読み込めません: {path}`'
-      - name: InvalidArgumentError
-        condition: 指したタブ・group が無い・group でない項目を指す・同じ名前がある・`value` が無い・重ねた設定が `nav` を持つ
-        message: '`引数が正しくありません: {違反の数} 件`'
-      - name: NavInvalidError
-        condition: 書いた後の `nav` がスキーマか nav の条件の確かめに通らない
-        message: '`画面の構成が正しくありません: {違反の数} 件`'
-    unit_tests:
-      - name: test_write_nav
-        case: 正常
-        summary: タブを足して group を直す
-        condition: '`nav` にタブ `設計`（group `MCP`）を持つ配信元に、`add`（タブ `mcp`、`value: {title: mcp, items: [{auto: {filter: tags が mcp}}]}`）と `update`（タブ `設計`・`item: MCP`・`value: {title: MCP のツール}`）'
-        mock: なし（一時ディレクトリ）
-        expected: '`project-index.yaml` の `nav` が 2 つのタブで group の名前が `MCP のツール`、ほかのキーとコメントが変わらない。`counts` が 1 件で `count` が `tags: [mcp]` の文書の数'
-        exception: '-'
-      - name: test_write_nav_when_zero_count
-        case: 正常
-        summary: 0 件の条件も書いて警告する
-        condition: '`add` で `auto: {filter: tags が none}` のタブ `none`'
-        mock: なし（一時ディレクトリ）
-        expected: 書いたうえで `warnings` にタブ `none` の警告が 1 件
-        exception: '-'
-      - name: test_write_nav_when_invalid_filter
-        case: 異常
-        summary: 使えない条件
-        condition: '`add` で `auto: {filter: {field: nmae, op: eq, values: [x]}}`'
-        mock: なし（一時ディレクトリ）
-        expected: '`NavInvalidError` の違反の `path` が `nav.tabs[{n}].items[0].auto.filter.field` で、ファイルが変わらない'
-        exception: 書いた後の `nav` が条件の確かめに通らない
-      - name: test_write_nav_when_records_filter
-        case: 正常
-        summary: records の行の 1 行の項目の条件を書ける
-        condition: '行 `notes`（`records: files`、`schema` が `templates/files.schema.yaml` のコピーの `files.items.properties` に `owner: {type: string}` を追加したもの）に要素 `{path: a.md, owner: alice}` を持つ配信元に、`add` で `auto: {document: notes, filter: {field: owner, op: eq, values: [alice]}}` のタブ `files`'
-        mock: なし（一時ディレクトリ）
-        expected: '`NavInvalidError` を送らずに書き、`counts` の `count` が 1、`warnings` が空'
-        exception: '-'
-      - name: test_write_nav_when_missing_tab
-        case: 異常
-        summary: 無いタブ
-        condition: '`remove` でタブ `none`'
-        mock: なし（一時ディレクトリ）
-        expected: '`InvalidArgumentError` の違反の `path` が `operations[0]` で、`fix` に今のタブの名前'
-        exception: 指したタブ・group が無い
-      - name: test_write_nav_when_overlaid_nav
-        case: 異常
-        summary: 重ねた設定が nav を持つ
-        condition: 端末の設定の `sources[].config` が `[project-index.yaml, local.yaml]` で、`local.yaml` が `nav` を持つ
-        mock: なし（一時ディレクトリ）
-        expected: '`InvalidArgumentError`'
-        exception: 重ねた設定が `nav` を持つ
-      - name: test_write_nav_when_indent_preserved
-        case: 正常
-        summary: 設定のファイルの配列の字下げを保つ
-        condition: '`documents:` の直下と `nav.tabs:` の直下に `- ` を字下げ無しで並べる `project-index.yaml` に、`add`（タブ `mcp`、`value: {title: mcp, items: [{auto: {filter: tags が mcp}}]}`）'
-        mock: なし（一時ディレクトリ）
-        expected: '`project-index.yaml` は `nav` の外の行が書き込みの前の文字列と一致し、加えたタブの `- ` が元のタブと同じく字下げ無しで並ぶ'
-        exception: '-'
-      - name: test_write_nav_when_metadata_filter
-        case: 正常
-        summary: 行の metadata で対応付けたキーの条件
-        condition: '行 `notes`（`records: files`、`metadata: {area: section}`、要素 `{path: a.md, section: 使い方}`）を持つ配信元に、`add` で `auto: {document: notes, filter: {field: area, op: eq, values: [使い方]}}` のタブ'
-        mock: なし（一時ディレクトリ）
-        expected: '`NavInvalidError` を送らずに書き、`counts` の `count` が 1、`warnings` が空'
-        exception: '-'
-  - name: try_convert
-    title: 試しの変換
-    kind: 関数
-    container: project_index/features/admin/service.py
-    usecase: 試しの変換
-    role: サービス
-    summary: 指した配信元のファイルを、その種類の `converters[]` のスクリプトで Markdown にする
-    description: 配信中の変換のキャッシュを汚さないよう、一時フォルダをキャッシュのフォルダにした使い捨ての `ConvertService` で変換する。
-    scope: public
-    is_async: false
-    thread_safe: true
-    side_effects: 一時フォルダを作って削除する。変換スクリプトを実行する
-    args:
-      - name: request
-        title: 要求
-        type: TryConvertRequest
-        required: true
-        passing: positional
-        description: 配信元とファイルの指定
-      - name: handlers
-        title: 部品
-        type: Handlers
-        required: true
-        passing: keyword
-        description: 文書のストアと `script_timeout_sec` を使う
-    returns:
-      type: TryConvertResult
-      description: 変換の結果
-    process: |-
-      1. 配信元を読む（検査する配信元の読み込み）
-         - `source` が `None` の場合、`ValidationFailedError` を送出する
-      2. `root / file` を正規化し、`root` の外なら `DocumentNotFoundError` を送出する
-      3. `documents[]` の有効な行のうち `file` がその行の文書になる最初の行を引く（`DocumentTable.matches`）
-         - 当たる行が無い場合、`body_file` を持つ有効な行を上から読み、`body_path` が `file` の文書を持つ最初の行を引く（`DocumentStore.load`）
-         - それでも当たる行が無い場合、`DocumentNotFoundError` を送出する
-      4. その種類の文書を読み、`path` か `body_path` が `file` の文書だけを残す（`DocumentStore.load`）
-         - 残らない場合、`DocumentNotFoundError` を送出する
-      5. 文書の行が `converter` を持たなければ `ConverterNotDefinedError` を送出する
-      6. 一時フォルダをキャッシュのフォルダにした `ConvertService` で文書ごとに変換する（`ConvertService.convert`）
-         - 変換が `failure` を返した場合、`ConvertScriptError` を送出する
-      7. 文書が複数なら Markdown を `\n\n---\n\n` でつなぐ
-      8. `converter` を変換の行の `run` の最後の要素にする
-    exceptions:
-      - name: ValidationFailedError
-        condition: 配信元の設定に違反か動かないスクリプトがある
-        message: '`{パス}: 配信元の設定に違反が {件数} 件あります`（`next_steps` に `check_project` を示す）'
-      - name: DocumentNotFoundError
-        condition: '`file` が配信元の外を指す'
-        message: '`{file}: 配信元の外です`'
-      - name: DocumentNotFoundError
-        condition: どの文書の種類の範囲にも当たらない、またはファイルが無い
-        message: '`{file}: 文書の種類の範囲に該当する文書がありません`'
-      - name: ConverterNotDefinedError
-        condition: '`file` の文書の種類が `converters[]` を指さない'
-        message: '`{種類}: converters[] を指していない種類です`（`next_steps` に読み取り API の文書の取得を示す）'
-      - name: ConvertScriptError
-        condition: 変換スクリプトが 0 以外で終わった、または `script_timeout_sec` を超えた
-        message: '`ConvertFailure` の理由（終了コードと stderr の末尾）'
-    unit_tests:
-      - name: test_try_convert_when_converter_not_defined
-        case: 異常
-        summary: 変換を持たない種類を断る
-        condition: '`body_file` が `docs/a.md` の文書を持つ、`converter` の無い行に当たる `docs/a.md`'
-        mock: なし（一時ディレクトリ）
-        expected: '`ConverterNotDefinedError`'
-        exception: 種類が converters[] を指さない
-      - name: test_try_convert_when_script
-        case: 正常
-        summary: 配信元の変換スクリプトで変換する
-        condition: '`converter` が `python scripts/convert.py` の行に当たる YAML のファイル'
-        mock: なし（一時ディレクトリのスクリプト）
-        expected: '`converter` が `scripts/convert.py`、`markdown` がスクリプトの標準出力。`handlers.converter` のキャッシュのフォルダにファイルが無い'
-      - name: test_try_convert_when_outside
-        case: 異常
-        summary: 配信元の外を指す
-        condition: '`file` が `../other.md`'
-        mock: なし
-        expected: '`DocumentNotFoundError`'
-        exception: 配信元の外
-      - name: test_try_convert_when_not_matched
-        case: 異常
-        summary: どの種類にも当たらない
-        condition: '`file` が `README.txt`'
-        mock: なし
-        expected: '`DocumentNotFoundError`'
-        exception: 当たる文書が無い
-      - name: test_try_convert_when_script_failed
-        case: 異常
-        summary: 変換スクリプトが失敗する
-        condition: 変換スクリプトが終了コード 1 で終わる
-        mock: なし
-        expected: '`ConvertScriptError`'
-        exception: 変換スクリプトの失敗
-      - name: test_try_convert_when_invalid_config
-        case: 異常
-        summary: 配信元の設定が違反する
-        condition: '`config` に `name` が無い設定'
-        mock: なし
-        expected: '`ValidationFailedError`'
-        exception: 配信元の設定の違反
-    callees:
-      - '#functions[_load_candidate]'
-  - name: _load_candidate
-    title: 検査する配信元の読み込み
-    kind: 関数
-    container: project_index/features/admin/service.py
-    usecase: 配信元の検査
-    role: 読み込み
-    summary: パスか書く前の設定の文字列から、端末の設定によらず配信元を組み立てる
-    scope: internal
-    is_async: false
-    thread_safe: true
-    side_effects: '`config` を渡したとき、一時フォルダに `project-index.yaml` を書いて読み、読んだ後に削除する'
-    args:
-      - name: path
-        title: 配信元の場所
-        type: str
-        required: true
-        passing: positional
-        description: 配信元のフォルダか `project-index.yaml` の絶対パス
-      - name: config
-        title: 書く前の設定
-        type: str | None
-        required: true
-        passing: keyword
-        description: '`None` はファイルを読む'
-      - name: storage
-        title: 読み書きの方法
-        type: StorageType | None
-        default: None
-        passing: keyword
-        description: '`assemble_source` へ渡す。`disk` は Git を参照せずに組み立てる'
-    returns:
-      type: CandidateSource
-      description: 検査する配信元
-    process: |-
-      1. `path` が `.yaml` で終わればそのフォルダ、そうでなければ `path` を `root` にし、設定のファイルを `{root}/CONFIG_FILE`、無ければ `{root}/LEGACY_CONFIG_FILE` にする（設定の探し方）
-      2. `config` に応じて設定の文字列を決める
-         - `config` がある場合、`config` を使う
-         - 設定のファイルが無い場合、`ConfigNotFoundError` を送出する
-         - それ以外の場合、設定のファイルを UTF-8 で読む
-      3. 文字列を YAML として読み、辞書なら `version` を文字列にして `config_version` にする（`load_yaml`）
-         - 読めない場合、`ConfigParseError` を送出する
-      4. `config` がある場合、一時フォルダに `project-index.yaml` を書き、そのファイルを読む対象にする
-      5. 配信元を組み立てる（`assemble_source`、`root_override` は `root`、`scope_read` は空、`scope_write` は `None`、`lookup` はサーバーの端末の設定から作った引き当て（端末の設定からの引き当て）、`storage` は引数の `storage`）
-      6. 戻り値を分ける
-         - 設定が `None` の場合、違反を `violations` に入れる
-         - 設定があり配信元が `None` の場合、違反を `script_violations` に入れる
-    exceptions:
-      - name: ConfigNotFoundError
-        condition: '`config` を渡さず、`{root}/project-index.yaml` も `{root}/dev-docs.yaml` も無い'
-        message: '`{パス}: project-index.yaml がありません`（`next_steps` に `/project-index:setup` を示す）'
-      - name: ConfigParseError
-        condition: 設定の文字列が YAML として読めない
-        message: '`YamlLoadError` の行・列・理由'
-    unit_tests:
-      - name: test_load_candidate
-        case: 正常
-        summary: フォルダから設定を読む
-        condition: 検証に通る `project-index.yaml` を置いたフォルダ
-        mock: なし（一時ディレクトリ）
-        expected: '`source.id` が設定の `name`、`source.root` がフォルダ、`violations` が空'
-      - name: test_load_candidate_when_config_text
-        case: 正常
-        summary: 書く前の設定の相対パスを配信元のフォルダから解く
-        condition: '`project-index.yaml` の無いフォルダと、`documents[0].schema` に相対パスを持つ `config`'
-        mock: なし
-        expected: '`source.root` がフォルダ、フォルダに `project-index.yaml` が作られていない'
-      - name: test_load_candidate_when_not_found
-        case: 異常
-        summary: 設定が無い
-        condition: 空のフォルダ、`config` は `None`
-        mock: なし
-        expected: '`ConfigNotFoundError`'
-        exception: 設定が無い
-      - name: test_load_candidate_when_parse_error
-        case: 異常
-        summary: YAML として読めない
-        condition: '`config` が `name: [`'
-        mock: なし
-        expected: '`ConfigParseError`'
-        exception: YAML として読めない
-      - name: test_load_candidate_when_legacy_config
-        case: 正常
-        summary: '移行の間の `dev-docs.yaml` を読む'
-        condition: '`dev-docs.yaml` だけを置いたフォルダ'
-        mock: なし（一時フォルダ）
-        expected: '`dev-docs.yaml` を読んだ配信元を返す。同じフォルダに `project-index.yaml` を置くと `project-index.yaml` を読む'
-    callees:
-      - MOD-70#functions[assemble_source]
   - name: _source_states
     title: 配信元の状態の一覧
     kind: 関数
@@ -550,6 +153,13 @@ functions:
         default: 'True'
         passing: keyword
         description: '`False` のときは検査の結果を参照せず、`serving` の行の `sync` を `None` にする（再読み込みの応答）'
+      - name: loading
+        title: 読み込み中か
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: '`True` のときは `registry.statuses_with_loading()` から行を作り、`loading` の行は `sync`・設定のバージョンを持たない'
     returns:
       type: list[SourceState]
       description: '`sources[]` の順の配信元の状態'
@@ -558,6 +168,7 @@ functions:
          - `serving` の場合、`registry.served()` の同じ ID の配信元（`default_ref` の commit を確かめない） の `config.version` を `config_version` にし、新旧を求め（バージョンの新旧）、`with_sync` が真で `handlers.checks.get(id)` の最後の検査の結果があればその `report` から索引の同期の件数を作る。`with_sync` が偽か検査の結果が無ければ `sync` を `None` にする。配信元のファイルはたどらない（`check_sync` を呼ばない）
          - `not_served` の場合、`errors` を `{path}: {rule}` の文字列にし、他は `None` にする
          - `disabled` の場合、`errors` を空、他は `None` にする
+         - `serving` と `not_served` のどちらも、状態の `retry_reason` を入れる
     unit_tests:
       - name: test_source_states
         case: 正常
@@ -583,6 +194,12 @@ functions:
         condition: '`serving` の 1 行で、配信元の検査のキャッシュに結果がある。`with_sync=False`'
         mock: なし
         expected: '`serving` の行の `sync` が `None`'
+      - name: test_source_states_when_retrying
+        case: 正常
+        summary: 再試行の理由を入れる
+        condition: '`retry_reason` を持つ `serving` と `not_served`、持たない `serving`'
+        mock: 配信元の一覧（決めた状態を返却する偽物）
+        expected: 前の 2 つが理由を持ち、最後は `None`
     callees:
       - '#functions[version_state]'
   - name: version_state
@@ -630,19 +247,6 @@ functions:
         mock: なし
         expected: '`ValueError`'
         exception: 整数にできない
-constants:
-  - name: CONFIG_FILE
-    title: 配信元の設定のファイル名
-    container: project_index/features/admin/service.py
-    usecase: 配信元の検査
-    summary: フォルダを渡したときに探す配信元の設定のファイル名
-    value: '"project-index.yaml"'
-  - name: LEGACY_CONFIG_FILE
-    title: 移行の間の配信元の設定のファイル名
-    container: project_index/features/admin/service.py
-    usecase: 配信元の検査
-    summary: '`CONFIG_FILE` が無いときに探す、今の各リポジトリのファイル名。各リポジトリが改名し終えたら除く'
-    value: '"dev-docs.yaml"'
 notes:
   決まり: 配信中の部品（`Handlers`）を読むだけで、`reload_config` 以外は配信元の状態を変えない。
 visibility: internal

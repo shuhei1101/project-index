@@ -2,14 +2,19 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 from project_index.shared.hashing import content_hash
+from project_index.shared.narrowing import as_yaml_list
+from tests.conftest import contents, dig, objects, strings
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     import pytest
+
+    from tests.integration.server.conftest import DirectCommitSource, ServerEnv, SourceSpec
 
 BROKEN_CONFIG = "name: broken\ndocuments:\n  - id: sample\n    schema: schemas/sample.schema.yaml\n"
 INSTRUCTIONS = "この配信元の文書は、まず概要を読んでから個別の文書を開く。"
@@ -19,6 +24,8 @@ OUTSIDE_HINT = "outside_scope: true"
 OTHER_DESCRIPTION = "別のリポジトリの設計書"
 WARNINGS_LINE = "注意:"
 MEMO_WARNING = "memo: どの文書にも該当しない関連が 1 件"
+OMITTED_NOTE_HEAD = "ほかの配信元 1 件の注意を省きました。"
+DETAIL_NOTE = "1 件ごとの詳細は warnings: full、件数の内訳は check_project で確認できます"
 # 書き込みの後の裏の検査を待つ上限の秒数
 RECHECK_WAIT_SEC = 10
 SAMPLE_WHEN = ("規約を確かめるとき", "設計書を書く前")
@@ -34,8 +41,8 @@ def _when_line(*lines: str) -> str:
 
 
 def test_normal(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -52,7 +59,10 @@ def test_normal(
     # 検証
     assert f"| {'<br>'.join(SAMPLE_WHEN)} |" in result.text
     assert "| notes | read |  |  |" in result.text
-    assert [item.get("when") for item in as_json.data["sources"]] == [list(SAMPLE_WHEN), None]
+    assert [item.get("when") for item in objects(dig(as_json.data, "sources"))] == [
+        list(SAMPLE_WHEN),
+        None,
+    ]
     assert not result.is_error
     assert result.text.startswith(f"作業場所: {sample.folder}")
     assert "sample のクローン本体" in result.text.splitlines()[0]
@@ -62,13 +72,13 @@ def test_normal(
 
 
 def test_normal_when_warned(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_sync_file_set: Callable[..., dict[str, str]],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
-    """引数なしで、使える配信元の一覧に続けて、同期のずれ・古い設定・配信していない配信元の警告を返す（正常系）。"""
+    """引数なしで、使える配信元の一覧に続けて、作業中の配信元の注意を配信元ごとに 1 行へまとめた行と配信元によらない注意を返し、`warnings` で注意の量を切り替える（正常系）。"""
     # 準備
     sample = make_source("sample", sample_sync_file_set(1))
     notes = make_source("notes", git=False, scope_read=[sample.folder])
@@ -83,34 +93,61 @@ def test_normal_when_warned(
     )
     env = make_server(sample, notes, other, old, broken)
     _wait_checked(env)
+    cwd = str(sample.folder)
     # 実行
-    result = env.call("describe", cwd=str(sample.folder))
-    as_json = env.call("describe", cwd=str(sample.folder), format="json")
+    summary = env.call("describe", cwd=cwd)
+    summary_json = env.call("describe", cwd=cwd, format="json")
+    full = env.call("describe", cwd=cwd, warnings="full")
+    full_json = env.call("describe", cwd=cwd, warnings="full", format="json")
+    quiet = env.call("describe", cwd=cwd, warnings="none")
+    quiet_json = env.call("describe", cwd=cwd, warnings="none", format="json")
     # 検証
-    lines = result.text.splitlines()
+    lines = summary.text.splitlines()
     notes_at = lines.index(WARNINGS_LINE)
     warnings = [line for line in lines[notes_at + 1 :] if line.startswith("- ")]
-    assert not result.is_error
+    assert not summary.is_error
     assert notes_at > lines.index(next(line for line in lines if line.startswith("| sample |")))
-    assert any(
-        line.startswith("- sample: 管理用の YAML に無いファイルが 1 件") for line in warnings
-    )
-    assert any(
-        line.startswith("- old: 設定のバージョンが古い") and "project-index migrate" in line
-        for line in warnings
-    )
+    assert "- sample: 管理用の YAML に無いファイル 1" in warnings
     assert any(
         line.startswith("- broken: 配信していません") and "documents[0].paths" in line
         for line in warnings
     )
-    assert all("check_project" in line or "project-index migrate" in line for line in warnings)
-    assert len(as_json.data["warnings"]) == 3
+    assert not [line for line in warnings if line.startswith("- old: ")]
+    assert lines[-1].startswith(OMITTED_NOTE_HEAD)
+    assert "warnings: full" in lines[-1]
+    assert "check_project" in lines[-1]
+    assert len(as_yaml_list(dig(summary_json.data, "warnings"))) == 2
+    assert str(dig(summary_json.data, "warnings_note")).startswith(OMITTED_NOTE_HEAD)
+    assert dig(summary_json.data, "warnings_omitted_sources") == 1
+    full_lines = full.text.splitlines()
+    full_warnings = [
+        line for line in full_lines[full_lines.index(WARNINGS_LINE) + 1 :] if line.startswith("- ")
+    ]
+    assert any(
+        line.startswith("- sample: 管理用の YAML に無いファイルが 1 件") for line in full_warnings
+    )
+    assert any(
+        line.startswith("- old: 設定のバージョンが古い") and "project-index migrate" in line
+        for line in full_warnings
+    )
+    assert any(
+        line.startswith("- broken: 配信していません") and "documents[0].paths" in line
+        for line in full_warnings
+    )
+    assert all("check_project" in line or "project-index migrate" in line for line in full_warnings)
+    assert not [line for line in full_lines if line.startswith(OMITTED_NOTE_HEAD)]
+    assert len(as_yaml_list(dig(full_json.data, "warnings"))) == 3
+    assert "warnings_note" not in full_json.data
+    assert WARNINGS_LINE not in quiet.text.splitlines()
+    assert "warnings" not in quiet_json.data
+    assert "warnings_note" not in quiet_json.data
+    assert "warnings_omitted_sources" not in quiet_json.data
 
 
 def test_normal_when_no_source_available(
-    tmp_path: Any,
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    tmp_path: Path,
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
 ) -> None:
     """どの scope にも当たらない作業場所では、setup の案内と、使える配信元によらない警告を返す（正常系）。"""
     # 準備
@@ -135,12 +172,15 @@ def test_normal_when_no_source_available(
         for line in result.text.splitlines()
     )
     assert "sources" not in body
-    assert len(body["warnings"]) == 1
+    assert len(as_yaml_list(dig(body, "warnings"))) == 1
+    assert result.text.splitlines()[-1].startswith("- broken: 配信していません")
+    assert "warnings_note" not in body
+    assert "warnings_omitted_sources" not in body
 
 
 def test_normal_when_rechecked_after_write(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_doc_text: Callable[..., str],
 ) -> None:
@@ -158,7 +198,7 @@ def test_normal_when_rechecked_after_write(
     env = make_server(sample, memo)
     cwd = str(sample.folder)
     _wait_checked(env)
-    before = env.call("describe", cwd=cwd)
+    before = env.call("describe", cwd=cwd, warnings="full")
     # 実行
     written = env.call(
         "write_docs",
@@ -175,10 +215,10 @@ def test_normal_when_rechecked_after_write(
     )
     # 裏の検査が終わるまで、警告が消えるのを待つ
     deadline = time.monotonic() + RECHECK_WAIT_SEC
-    after = env.call("describe", cwd=cwd)
+    after = env.call("describe", cwd=cwd, warnings="full")
     while MEMO_WARNING in after.text and time.monotonic() < deadline:
         time.sleep(0.1)
-        after = env.call("describe", cwd=cwd)
+        after = env.call("describe", cwd=cwd, warnings="full")
     # 検証
     assert written.data["applied"] is True
     assert MEMO_WARNING in before.text
@@ -186,8 +226,8 @@ def test_normal_when_rechecked_after_write(
 
 
 def test_normal_when_source(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -218,8 +258,8 @@ def test_normal_when_source(
 
 
 def test_normal_when_kind(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
 ) -> None:
@@ -251,14 +291,14 @@ def test_normal_when_kind(
     assert markdown.text.index("| name | title |") < markdown.text.index(schema.strip())
     assert as_json.structured is not None
     assert as_json.structured == as_json.data
-    assert as_json.data["schema"]["properties"]["name"]["type"] == "string"
+    assert dig(as_json.data, "schema", "properties", "name", "type") == "string"
     assert as_json.data["metadata"] == {"name": "title", "description": "meta.summary"}
     assert "共通のキー" not in plain_markdown.text
     assert plain_json.data.get("metadata", {}) == {}
 
 
 def test_error_when_source_not_readable(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """scope に当たらない配信元の説明を断る（異常系）。"""
     # 準備
@@ -289,7 +329,7 @@ def test_error_when_source_not_readable(
 
 
 def test_error_when_source_not_served(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """起動時の検証で外した配信元の説明を断る（異常系）。"""
     # 準備
@@ -310,7 +350,7 @@ def test_error_when_source_not_served(
 
 
 def test_error_when_unknown_kind(
-    make_source: Callable[..., Any], make_server: Callable[..., Any]
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
 ) -> None:
     """配信元に無い kind を断る（異常系）。"""
     # 準備
@@ -325,14 +365,62 @@ def test_error_when_unknown_kind(
     assert "sample" in result.text
 
 
+def test_normal_when_document_row_excluded(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    partial_file_set: Callable[[], dict[str, str]],
+) -> None:
+    """行に閉じる違反で除外した行を、`warnings: full` と source だけの呼び出しの警告に返却し、作業中でない配信元の除外した行は既定の注意に出さない（正常系）。"""
+    # 準備
+    sample = make_source("sample")
+    partial = make_source("partial", partial_file_set(), scope_read=[sample.folder])
+    env = make_server(sample, partial)
+    cwd = str(sample.folder)
+    # 実行
+    summary = env.call("describe", cwd=cwd)
+    listed = env.call("describe", cwd=cwd, warnings="full")
+    listed_json = env.call("describe", cwd=cwd, warnings="full", format="json")
+    described = env.call("describe", cwd=cwd, source="partial", format="json")
+    # 検証
+    expected = "partial: documents[1]（specs）を配信から除外しました（documents[1].schema: "
+    assert "partial:" not in summary.text
+    assert summary.text.splitlines()[-1].startswith(OMITTED_NOTE_HEAD)
+    assert WARNINGS_LINE in listed.text
+    assert expected in listed.text
+    assert [w for w in strings(dig(listed_json.data, "warnings")) if w.startswith(expected)]
+    kinds = [dig(kind, "id") for kind in as_yaml_list(dig(described.data, "kinds"))]
+    assert "rules" in kinds
+    assert "specs" not in kinds
+    assert [w for w in strings(dig(described.data, "warnings")) if w.startswith(expected)]
+
+
+def test_error_when_kind_excluded(
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    partial_file_set: Callable[[], dict[str, str]],
+) -> None:
+    """行に閉じる違反で除外した行の種類を指す kind を、違反したキーのパスと理由を添えて断る（異常系）。"""
+    # 準備
+    sample = make_source("sample")
+    partial = make_source("partial", partial_file_set(), scope_read=[sample.folder])
+    env = make_server(sample, partial)
+    # 実行
+    result = env.call("describe", cwd=str(sample.folder), source="partial", kind="specs")
+    # 検証
+    assert result.is_error
+    assert "KindNotServedError" in result.text
+    assert "specs" in result.text
+    assert "documents[1].schema" in result.text
+
+
 def _outside_logs(caplog: pytest.LogCaptureFixture) -> list[str]:
     """要求のログのうち作業範囲の外を読んだ記録を返す。"""
     return [record.getMessage() for record in caplog.records if OUTSIDE_LOG in record.getMessage()]
 
 
 def test_normal_when_outside_scope(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
     caplog: pytest.LogCaptureFixture,
@@ -367,8 +455,8 @@ def test_normal_when_outside_scope(
 
 
 def test_error_when_outside_read_disabled(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """outside_read: false の配信元は outside_scope: true でも断る（異常系）。"""
@@ -393,8 +481,9 @@ def test_error_when_outside_read_disabled(
 
 
 def test_normal_when_outside_list(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    make_builtin_clone: Callable[[], Path],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
     caplog: pytest.LogCaptureFixture,
@@ -408,6 +497,7 @@ def test_normal_when_outside_list(
     notes = make_source("notes", git=False, scope_read=[sample.folder])
     other = make_source("other", sample_file_set(**{"project-index.yaml": config}))
     closed = make_source("closed", outside_read=False)
+    make_builtin_clone()
     env = make_server(sample, notes, other, closed)
     cwd = str(sample.folder)
     caplog.set_level(logging.INFO)
@@ -426,24 +516,38 @@ def test_normal_when_outside_list(
     assert "| sample |" not in outside
     assert "| notes |" not in outside
     assert "| closed |" not in outside
-    assert as_json.data["outside_sources"] == [
-        {"id": "other", "description": OTHER_DESCRIPTION, "when": list(OTHER_WHEN)}
+    assert "| project-index |" in outside
+    assert [dig(row, "id") for row in as_yaml_list(dig(as_json.data, "outside_sources"))] == [
+        "other",
+        "project-index",
     ]
+    assert dig(as_json.data, "outside_sources", 0) == {
+        "id": "other",
+        "description": OTHER_DESCRIPTION,
+        "when": list(OTHER_WHEN),
+    }
     assert as_json.data["sources"] == plain_json.data["sources"]
+    assert "project-index" not in [
+        dig(row, "source_id") for row in as_yaml_list(dig(plain_json.data, "sources"))
+    ]
     assert logged == []
     assert OUTSIDE_LINE not in listed.text
 
 
-def _sample_when(env: Any, cwd: str, **arguments: Any) -> list[str] | None:
+def _sample_when(env: ServerEnv, cwd: str, **arguments: object) -> list[str] | None:
     """引数なしの一覧（`outside_scope` は引数のまま）の sample の `when` を返す。"""
     data = env.call("describe", cwd=cwd, format="json", **arguments).data
-    rows = [*data["sources"], *data.get("outside_sources", [])]
-    return next(row.get("when") for row in rows if row.get("id", row.get("source_id")) == "sample")
+    rows = [*objects(dig(data, "sources")), *objects(data.get("outside_sources", []))]
+    # `when` は文字列の並びか null
+    return cast(
+        "list[str] | None",
+        next(row.get("when") for row in rows if row.get("id", row.get("source_id")) == "sample"),
+    )
 
 
 def test_normal_when_source_when_changed(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     commit_all: Callable[..., str],
     sample_file_set: Callable[..., dict[str, str]],
     sample_config_text: Callable[..., str],
@@ -479,10 +583,10 @@ def test_normal_when_source_when_changed(
 
 
 def test_normal_when_refs_and_worktrees(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     run_git: Callable[..., str],
-    add_worktree: Callable[..., Any],
+    add_worktree: Callable[..., Path],
 ) -> None:
     """source で、ブランチ・タグとワークツリーの一覧を返す（正常系）。"""
     # 準備
@@ -498,18 +602,20 @@ def test_normal_when_refs_and_worktrees(
     result = env.call("describe", cwd=cwd, source="sample", format="json")
     plain = env.call("describe", cwd=cwd, source="notes", format="json")
     # 検証
-    worktrees = {item["path"]: item.get("branch") for item in result.data["worktrees"]}
-    assert {"develop", "feat/x"} <= set(result.data["refs"]["branches"])
-    assert "v0.1.0" in result.data["refs"]["tags"]
+    worktrees = {
+        dig(item, "path"): item.get("branch") for item in objects(dig(result.data, "worktrees"))
+    }
+    assert {"develop", "feat/x"} <= set(as_yaml_list(dig(result.data, "refs", "branches")))
+    assert "v0.1.0" in contents(dig(result.data, "refs", "tags"))
     assert worktrees == {str(worktree): "feat/x"}
     assert "refs" not in plain.data
     assert "worktrees" not in plain.data
 
 
 def test_normal_when_kind_from_other_source(
-    make_source: Callable[..., Any],
-    make_schemas_source: Callable[..., Any],
-    make_server: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_schemas_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
     ref_config_text: Callable[..., str],
 ) -> None:
     """documents[].schema でほかの配信元を指す種類は、参照したリビジョンのスキーマを $ref を解いて返す（正常系）。"""
@@ -535,13 +641,13 @@ def test_normal_when_kind_from_other_source(
     )
     # 検証
     assert not result.is_error
-    assert result.data["schema"]["properties"]["body"] == {"type": "string"}
+    assert dig(result.data, "schema", "properties", "body") == {"type": "string"}
 
 
 def test_normal_when_disk_storage(
-    make_source: Callable[..., Any],
-    make_server: Callable[..., Any],
-    add_worktree: Callable[..., Any],
+    make_source: Callable[..., SourceSpec],
+    make_server: Callable[..., ServerEnv],
+    add_worktree: Callable[..., Path],
 ) -> None:
     """disk の配信元はブランチ・タグ・ワークツリーを返さない（正常系）。"""
     # 準備
@@ -561,7 +667,7 @@ def test_normal_when_disk_storage(
     assert "company は disk の配信元のため worktree を指定できません" in in_worktree.text
 
 
-def _wait_checked(env: Any) -> None:
+def _wait_checked(env: ServerEnv) -> None:
     """管理の MCP の `status` が `checking: false` を返すまで待つ（上限を超えたら AssertionError）。"""
     deadline = time.monotonic() + RECHECK_WAIT_SEC
     while env.call_admin("status", format="json").data["checking"]:
@@ -569,3 +675,175 @@ def _wait_checked(env: Any) -> None:
             message = "起動の後の裏の検査が上限の時間までに済まなかった"
             raise AssertionError(message)
         time.sleep(0.1)
+
+
+def test_normal_when_direct_commit_workplace(
+    tmp_path: Path,
+    make_direct_commit_source: Callable[..., DirectCommitSource],
+    make_server: Callable[..., ServerEnv],
+) -> None:
+    """直コミットを呼べる作業場所から説明を読む（正常系）。"""
+    # 準備
+    direct = make_direct_commit_source()
+    env = make_server(direct.spec)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    # 実行
+    listed = env.call("describe", cwd=str(direct.local), format="json")
+    guide = env.call("describe", cwd=str(direct.local), source="sample", format="json")
+    guide_text = env.call("describe", cwd=str(direct.local), source="sample")
+    refused = env.call("describe", cwd=str(elsewhere), source="sample")
+    # 検証
+    row = next(
+        item for item in objects(dig(listed.data, "sources")) if dig(item, "source_id") == "sample"
+    )
+    assert dig(row, "access") == "commit"
+    assert dig(row, "direct_commit_kinds") == ["note"]
+    assert dig(guide.data, "direct_commit", "branch") == "develop"
+    assert dig(guide.data, "direct_commit", "kinds") == ["note"]
+    assert "| note |" in guide_text.text
+    assert "直コミット:" in guide_text.text
+    assert refused.is_error
+    assert "SourceNotReadableError" in refused.text
+
+
+MISSING_DB_ROW = (
+    "  - id: missing_db\n"
+    "    sqlite:\n"
+    "      file: data/missing.db\n"
+    "      table: notes\n"
+    "      columns: [{name: id, description: ID}]\n"
+)
+
+
+def test_normal_when_sqlite_kind(
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
+    """SQLite の表を指す行の種類で、スキーマの代わりに列の説明を返却し、開けない行と上限を超えた行を警告する（正常系）。"""
+    from tests.integration.server.conftest import sqlite_files, write_notes_db
+
+    # 準備
+    sample = make_source("sample", sqlite_files(MISSING_DB_ROW, limit=1))
+    write_notes_db(sample.folder)
+    env = make_server(sample)
+    env.wait_background()
+    cwd = str(sample.folder)
+    # 実行
+    kind = env.call("describe", cwd=cwd, source="sample", kind="notes_db")
+    kind_json = env.call("describe", cwd=cwd, source="sample", kind="notes_db", format="json")
+    guide = env.call("describe", cwd=cwd, source="sample", format="json")
+    summary_text = env.call("describe", cwd=cwd)
+    summary = env.call("describe", cwd=cwd, format="json")
+    listed = env.call("describe", cwd=cwd, warnings="full", format="json")
+    # 検証
+    assert "| id | text | ID |" in kind.text
+    assert "| tags | json | タグ |" in kind.text
+    assert "write_docs・delete_docs と list_changes の対象外" in kind.text
+    assert [dig(column, "name") for column in as_yaml_list(dig(kind_json.data, "columns"))] == [
+        "id",
+        "title",
+        "summary",
+        "tags",
+        "aliases",
+    ]
+    assert {
+        dig(item, "id"): item.get("sqlite", False) for item in objects(dig(guide.data, "kinds"))
+    } == {
+        "sample": False,
+        "notes_db": True,
+        "missing_db": True,
+    }
+    assert strings(summary.data["warnings"]) == ["sample: SQLite の行の警告 2"]
+    assert summary.data["warnings_note"] == DETAIL_NOTE
+    summary_lines = summary_text.text.splitlines()
+    assert summary_lines[-1] == DETAIL_NOTE
+    assert not [line for line in summary_lines if line.startswith("ほかの配信元")]
+    assert "warnings_omitted_sources" not in summary.data
+    warnings = strings(listed.data["warnings"])
+    assert any(w.startswith("sample: missing_db: ") and "data/missing.db" in w for w in warnings)
+    assert any(w.startswith("sample: notes_db: ") and "1 行" in w for w in warnings)
+
+
+PLAIN_DB_ROW = (
+    "  - id: plain_db\n"
+    "    sqlite:\n"
+    "      file: data/plain.db\n"
+    "      table: notes\n"
+    "      columns:\n"
+    "        - {name: id, description: ID}\n"
+    "        - {name: labels, type: json, description: ラベル}\n"
+)
+
+
+def test_normal_when_json_column_schema_declared(
+    make_source: Callable[..., SourceSpec], make_server: Callable[..., ServerEnv]
+) -> None:
+    """JSON 列の構造を宣言した種類で、宣言した構造と、`search_docs` に指定できる列内のキーのパスと型を返却する（正常系）。"""
+    from tests.integration.server.conftest import (
+        JSON_COLUMNS,
+        json_columns_row,
+        json_notes_files,
+        write_json_notes_db,
+    )
+
+    # 準備
+    row = json_columns_row(
+        "notes_db", JSON_COLUMNS["stats"], JSON_COLUMNS["actions"], JSON_COLUMNS["labels"]
+    )
+    source = make_source("sample", json_notes_files(row + PLAIN_DB_ROW))
+    write_json_notes_db(source.folder)
+    env = make_server(source)
+    cwd = str(source.folder)
+    # 実行
+    markdown = env.call("describe", cwd=cwd, source="sample", kind="notes_db")
+    result = env.call("describe", cwd=cwd, source="sample", kind="notes_db", format="json")
+    plain = env.call("describe", cwd=cwd, source="sample", kind="plain_db")
+    searched = env.call(
+        "search_docs",
+        cwd=cwd,
+        filter={
+            "or": [
+                {"field": "stats.count", "op": "exists"},
+                {"field": "stats.projects", "op": "exists"},
+                {"field": "actions[].issue", "op": "exists"},
+                {"field": "actions[].issue.number", "op": "exists"},
+            ]
+        },
+        format="json",
+    )
+    # 検証
+    columns = {str(column["name"]): column for column in objects(result.data["columns"])}
+    assert columns["stats"]["json"] == {
+        "schema": {
+            "type": "object",
+            "properties": {
+                "count": {"type": "integer"},
+                "projects": {"type": "array", "items": {"type": "string"}},
+            },
+        },
+        "fields": [
+            {"name": "stats.count", "type": "number"},
+            {"name": "stats.projects", "type": "array"},
+        ],
+    }
+    assert dig(columns["actions"], "json", "fields") == [
+        {"name": "actions[].issue", "type": "object"},
+        {"name": "actions[].issue.number", "type": "number"},
+    ]
+    assert "json" not in columns["labels"]
+    assert "json" not in columns["id"]
+    assert (
+        "| labels | json | ラベル |\n"
+        "\n"
+        "JSON 列内のキー（search_docs の項目に指定できます）\n"
+        "\n"
+        "| 項目 | 型 |\n"
+        "| --- | --- |\n"
+        "| stats.count | number |\n"
+        "| stats.projects | array |\n"
+        "| actions[].issue | object |\n"
+        "| actions[].issue.number | number |\n"
+    ) in markdown.text
+    assert not searched.is_error
+    assert "| labels | json | ラベル |" in plain.text
+    assert "JSON 列内のキー" not in plain.text

@@ -1,0 +1,59 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-16.yaml
+    impact: none
+    detail: 利用者が再起動する流れは変わらない。変更は、開発の反映作業が再起動の前に実行する確認に限られる
+    depends_on: []
+docs:
+  - page: docs/module/MOD-440-4.py.yaml
+    new: false
+    change: '`record` に配信中の配信元の設定の検査を追加し、失敗の条件・使い方・単体テストを記載する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T10:29:00.240126+00:00'
+  - page: docs/dev-command/CMD-1.yaml
+    new: false
+    change: 「起動・停止」の手順 3 に、設定の違反で失敗することと対処を記載し、再起動する反映作業が `record` を実行することを明記する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T10:47:12.617875+00:00'
+  - page: docs/layout/LAY-73-1.yaml
+    new: false
+    change: '`scripts/` の説明にある `restart_check.py` の役割に、再起動の前の設定の検査を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T10:29:00.240126+00:00'
+  - page: files.yaml
+    new: false
+    change: '`scripts/restart_check.py` の行の概要文に、再起動の前の設定の検査を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T10:29:00.240126+00:00'
+  - page: tests/files.yaml
+    new: false
+    change: '`test_restart_check.py` の行の概要文に、設定の検査のテストを追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T10:29:00.240126+00:00'
+  - page: docs/pr/files.yml
+    new: false
+    change: 'PR #464 の PR ドキュメントの行を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T10:22:30.504442+00:00'
+  - page: docs/module/MOD-461-1.py.yaml
+    new: false
+    change: '`configure_timeouts` の呼び出し元に、再起動の確認のスクリプトを追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T10:34:47.495238+00:00'
+scope_out:
+  - item: 管理の MCP の `restart`・`update` に、設定の違反で再起動を拒否する処理を追加する
+    reason: 要望は反映作業の確認のスクリプトを対象にしている。`restart` は応答しないサーバーの復旧にも使用するため、設定の違反で拒否すると復旧できなくなる
+    plan: none
+  - item: '`docs/pr/` にある過去の反映作業のスクリプトの修正'
+    reason: 作業 PR ごとの記録のため修正しない。今後の反映作業には CMD-1 の手順で適用する
+    plan: none
+  - item: '`tests/unit/project_index/features/lifecycle/test_update.py` の import の並びの lint 違反（ruff I001）の修正'
+    reason: develop に既にある違反で、要望に含まれない
+    plan: '#465'

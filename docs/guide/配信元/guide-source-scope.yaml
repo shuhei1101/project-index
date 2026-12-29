@@ -1,0 +1,123 @@
+id: guide-source-scope
+kind: guide
+name: 配信元を使用できる作業場所を設定する
+description: 配信元ごとに、参照・書き込みを許可する作業場所を端末の設定に記載する手順と、作業範囲外・ワークツリーの扱いを示し、別のリポジトリから配信元を使用する際と書き込みを制限する際に参照する。
+status: current
+visibility: public
+rev: 1
+last_reviewed: '2026-12-23'
+lead: 配信元ごとに、文書の参照と書き込みを許可する作業場所を設定します。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "作業場所の設定で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code<br>作業場所]
+        settings[(端末の設定<br>scope)]
+        server[Project Index のサーバー]
+        source[(配信元)]
+      end
+
+      admin([配信元の管理者])
+
+      user -->|作業場所を記載する| settings
+      cc -->|作業場所を伝えて呼び出す| server
+      server -->|許可を確認する| settings
+      server -->|参照・書き込みをする| source
+      source ---|管理する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 作業場所は、Claude Code を実行しているフォルダである。
+      プラグインのフックがサーバーに伝えるため、エージェントは変更できない
+    - どちらの指定にも一致しない作業場所からは、作業範囲の外から参考として参照することのみができる
+prerequisites:
+  - item: 配信元
+    description: 登録してある（[フォルダを配信元に登録する](id:guide-source-register)）
+steps:
+  - body: |-
+      端末の設定 `${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml` で、配信元の `scope` に作業場所を記載する。
+
+      ```yaml
+      sources:
+        - id: knowledge
+          config: /home/me/repo/knowledge/project-index.yaml
+          scope:
+            read: [/home/me/repo/sample/**]
+            write: [/home/me/repo/knowledge]
+      ```
+  - body: |-
+      設定を反映する。
+
+      ```text
+      project-index-admin の reload で設定を読み込んでください
+      ```
+  - body: |-
+      許可した作業場所で Claude Code を起動し、一覧に配信元が表示されることを確認する。
+
+      ```text
+      project-index の describe で、使用できる配信元を一覧にしてください
+      ```
+tips:
+  - title: 作業場所の記載方法
+    body: |-
+      | 記載 | 一致する作業場所 |
+      | --- | --- |
+      | `/home/me/repo/sample` | そのフォルダのみ |
+      | `/home/me/repo/sample/**` | そのフォルダと、その配下のフォルダ |
+
+      `scope.write` に一致する作業場所からは、参照もできます。
+      `scope.write` を省略すると、配信元のフォルダのみになります。
+      意図しない書き込みを防ぐため、`scope.write` は必要な範囲に絞ってください。
+  - title: 作業範囲の外にある配信元を一時的に参照する
+    body: |-
+      `scope` に一致しない配信元も、配信元の ID を指定すると参考として参照できます。
+      書き込みはできません。
+
+      ```text
+      project-index で、作業範囲の外にある配信元 knowledge から、命名規約を検索してください
+      ```
+
+      参照を許可しない配信元には、端末の設定で `outside_read: false` を記載してください。
+      配信元 `project-index` を登録していない端末では、Project Index の手順書を同じ方法で参照できます。
+  - title: ワークツリーで作業する場合
+    body: |-
+      配信元の `worktrees` に一致するワークツリーは、配信元のフォルダと同じ作業場所として扱います。
+      ワークツリーを追加・削除しても、端末の設定を変更する必要はありません。
+
+      Git の配信元では、参照と書き込みの対象は作業中のワークツリーになります。
+      クローン本体で起動した Claude Code から書き込む場合は、対象のワークツリーを指すパスを依頼に含めてください。
+  - title: 参照される内容
+    body: |-
+      | 作業場所と配信元 | 参照される内容 |
+      | --- | --- |
+      | 作業場所を含む配信元 | 作業場所にある今のファイル |
+      | それ以外の Git の配信元 | `default_ref` のブランチ（既定は `develop`） |
+      | Git 管理外の配信元・ローカル運用の配信元 | 登録したフォルダにある今のファイル |
+
+      ブランチ・コミット・タグを指定した検索もできます。
+troubleshooting:
+  - problem: '`SourceNotReadableError` が表示される'
+    solution: 今の作業場所が `scope` に一致しない。表示された使用できる配信元の一覧を確認し、`scope.read` に作業場所を追加するか、作業範囲の外として参照する
+  - problem: '`SourceNotWritableError` が表示される'
+    solution: 今の作業場所が `scope.write` に一致しない。書き込みを許可する場合は、作業場所を追加する
+  - problem: '`TargetIsCloneError` が表示される'
+    solution: Git の配信元では、クローン本体に書き込めない。ワークツリーで作業するか、ワークツリーのパスを指定する
+  - problem: '`WorktreeNotMatchedError` が表示される'
+    solution: 指定したワークツリーが、配信元の `worktrees` に一致しない。リポジトリの外にあるワークツリーは、`worktrees` に絶対パスで記載する
+tags:
+  - name: scope:使い方
+  - name: topic:配信元
+  - name: topic:権限
+    main: true
+  - name: topic:スコープ
+  - name: topic:端末の設定
+  - name: topic:ワークツリー
+  - name: topic:worktree
+  - name: topic:権限と作業場所
+  - name: action:制御

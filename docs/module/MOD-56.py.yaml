@@ -1,5 +1,5 @@
 id: MOD-56
-title: 索引のサーバー / 検索 / snippets.py
+title: snippets.py
 lead: 行の分割・抜粋の検索・当たった行の数・一致した箇所の抜き出しを受け持ち、検索の snippets.py を修正するときに参照する。
 tags:
   - name: topic:クエリ
@@ -7,45 +7,37 @@ tags:
   - name: action:検索
   - name: action:絞り込み
   - name: topic:本文
+  - name: scope:検索
 test_files:
   - tests/unit/project_index/features/search/test_snippets.py
 diagrams:
   - name: 全体
     diagram: |-
-      classDiagram
-        direction TD
-        文書の検索 ..> 抜粋の検索
-        文書の検索 ..> 当たった行の数 : @matches
-        本文の範囲の選択 ..> 行の分割
-        抜粋の検索 ..> 行の分割
-        当たった行の数 ..> 行の分割
-        抜粋の検索 ..> 正規表現の組み立て
-        当たった行の数 ..> 正規表現の組み立て
-        一致した箇所の抜き出し ..> 抜粋の検索
-        class 文書の検索 {
-          <<function>>
-        }
-        class 正規表現の組み立て {
-          <<function>>
-        }
-        class 抜粋の検索 {
-          <<function>>
-        }
-        class 当たった行の数 {
-          <<function>>
-        }
-        class 行の分割 {
-          <<function>>
-        }
-        class 本文の範囲の選択 {
-          <<function>>
-        }
-        class 一致した箇所の抜き出し {
-          <<function>>
-        }
-        click 文書の検索 href "id:MOD-55#functions[search_docs]"
-        click 正規表現の組み立て href "id:MOD-53#functions[compile_regex]"
-        click 本文の範囲の選択 href "id:MOD-50#functions[select_ranges]"
+      <!-- map -->
+
+      ```mermaid
+      flowchart LR
+        n1["文書の検索"]
+        n2["抜粋の検索"]
+        n3["当たった行の数"]
+        n4["本文の範囲の選択"]
+        n5["行の分割"]
+        n6["正規表現の組み立て"]
+        n7["一致した箇所の抜き出し"]
+        n1 -.-> n2
+        n1 -.->|"@matches"| n3
+        n4 -.-> n5
+        n2 -.-> n5
+        n3 -.-> n5
+        n2 -.-> n6
+        n3 -.-> n6
+        n7 -.-> n2
+        click n1 "id:MOD-55#functions[search_docs]"
+        click n4 "id:MOD-50#functions[select_ranges]"
+        click n6 "id:MOD-53#functions[compile_regex]"
+      ```
+
+      <!-- /map -->
 functions:
   - name: snippet_lines
     title: 一致した箇所の抜き出し
@@ -207,7 +199,6 @@ functions:
     process: |-
       1. `\n` で分け、行末の `\r` を除く
       2. 本文が改行で終わる場合、最後の空の要素を除く
-    status: planned
   - name: count_matches
     title: 当たった行の数
     kind: 関数
@@ -247,5 +238,4 @@ functions:
         condition: 任意の本文と空の条件
         mock: なし
         expected: '0'
-    status: planned
 visibility: internal

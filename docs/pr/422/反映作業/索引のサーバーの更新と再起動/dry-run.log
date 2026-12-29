@@ -1,0 +1,7 @@
+前提確認: ok
+稼働中のプロセス: pid 77183・起動した commit 7d20419f26561ef1b1060598561e429961935cc2
+クローンの HEAD: 981bf21018667bf617da6a6b6161faa46d9c82a5
+リモートの develop: 981bf21018667bf617da6a6b6161faa46d9c82a5
+稼働中のプロセスが更新前か: ok（更新前）
+適用: update を 1 回呼び、restarting: false で移し替えも要らなければ restart を呼ぶ
+索引のサーバーの更新と再起動: changed

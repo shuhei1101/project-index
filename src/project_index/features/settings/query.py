@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import logging
-import os
+import math
 from importlib import resources
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from project_index.features.settings.types import (
     SettingsWarning,
@@ -15,63 +14,41 @@ from project_index.features.settings.types import (
 )
 from project_index.shared.errors import Violation
 from project_index.shared.hashing import content_hash
+from project_index.shared.logger import get_logger
 from project_index.shared.narrowing import is_dict, is_list
 from project_index.shared.paths import normalize_path
 from project_index.shared.schema_check import schema_violations
+from project_index.shared.settings import SettingsEnvInvalidError, load_settings
+from project_index.shared.timeouts import Timeouts
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable
     from pathlib import Path
 
-DEFAULT_CONFIG_HOME = "~/.config"
-CONFIG_FILE = "project-index/settings.yaml"
-DEFAULT_STATE_HOME = "~/.local/state"
-STATE_SUBDIR = "project-index"
-XDG_CONFIG_HOME_ENV = "XDG_CONFIG_HOME"
-XDG_STATE_HOME_ENV = "XDG_STATE_HOME"
-CONFIG_ENV = "PROJECT_INDEX_CONFIG"
-PORT_ENV = "PROJECT_INDEX_PORT"
-STATE_DIR_ENV = "PROJECT_INDEX_STATE_DIR"
+    from project_index.shared.json_types import YamlObject
+    from project_index.shared.settings import Settings
+    from project_index.shared.timeouts import TimeoutName
+
 SETTINGS_SCHEMA = "schemas/settings.schema.yaml"
-SETTINGS_VERSION = "1"
+SETTINGS_VERSION = "2"
 UNKNOWN_KEY_REASON = "project-index が知らないキーです。値は使用せず、ファイルに残します"
-PORT_MIN = 1
-PORT_MAX = 65535
 
-logger = logging.getLogger(__name__)
+# 応答の上限を、書き込みの期限と読み込みの待ちの何倍以上にするか
+_RESPONSE_FACTOR = 1.5
+# 読み込みの待ちの後に、書き込みの期限までに残す秒数
+_SOURCE_LOAD_MARGIN_SEC = 10
+# 書き込みの API の書き込みの期限の後に、生成・コミット・プッシュ・照合と応答の組み立てに残す秒数
+_WRITE_API_MARGIN_SEC = 16
 
-
-def xdg_base_dir(env: Mapping[str, str], name: str, default: str) -> Path:
-    """XDG の環境変数の値を、空の文字列か相対パスなら既定に替えて返す。"""
-    value = env.get(name) or ""
-    # XDG Base Directory Specification は相対パスを無効として無視する
-    return normalize_path(value if os.path.isabs(value) else default)
+logger = get_logger(__name__)
 
 
-def config_path(env: Mapping[str, str]) -> Path:
-    """環境変数から端末の設定のパスを決める。"""
-    value = env.get(CONFIG_ENV)
-    if value:
-        return normalize_path(value)
-    return xdg_base_dir(env, XDG_CONFIG_HOME_ENV, DEFAULT_CONFIG_HOME) / CONFIG_FILE
-
-
-def state_dir_path(value: str | None, env: Mapping[str, str]) -> Path:
-    """環境変数と端末の設定の `state_dir` から状態の置き場を決める。"""
-    override = env.get(STATE_DIR_ENV)
-    if override:
-        return normalize_path(override)
-    if value:
-        return normalize_path(value)
-    return xdg_base_dir(env, XDG_STATE_HOME_ENV, DEFAULT_STATE_HOME) / STATE_SUBDIR
-
-
-def _settings_schema() -> dict[str, Any]:
+def _settings_schema() -> YamlObject:
     """配布に同梱した端末の設定のスキーマを読む。"""
     text = resources.files("project_index").joinpath(SETTINGS_SCHEMA).read_text(encoding="utf-8")
     # 同梱したスキーマの最上位は、キーが文字列の辞書
-    return cast("dict[str, Any]", load_yaml(text))
+    return cast("YamlObject", load_yaml(text))
 
 
 def validate_terminal_config(value: object) -> list[Violation]:
@@ -83,6 +60,10 @@ def validate_terminal_config(value: object) -> list[Violation]:
     if is_list(sources):
         violations.extend(_duplicate_ids(sources))
         violations.extend(_empty_globs(sources))
+    # スキーマの違反がある上限は、組み合わせを確認しない
+    timeouts = value.get("timeouts", {})
+    if not any(item.path.split(".")[0] == "timeouts" for item in violations):
+        violations.extend(_timeout_violations(Timeouts.model_validate(timeouts)))
     # 参照できるバージョンより新しい設定
     version = value.get("version")
     if isinstance(version, str) and version.isdigit() and int(version) > int(SETTINGS_VERSION):
@@ -132,6 +113,33 @@ def _empty_globs(sources: list[object]) -> list[Violation]:
     return violations
 
 
+def _timeout_violations(timeouts: Timeouts) -> list[Violation]:
+    """ほかのキーを使用した範囲を満たさない待ちの上限の違反を集める。"""
+    docs_max = timeouts.docs_mcp_response_sec / _RESPONSE_FACTOR
+    # 確認するキー → （相手のキー, 相手の値から求めた最大）
+    limits: dict[TimeoutName, tuple[TimeoutName, float]] = {
+        "docs_mcp_write_deadline_sec": ("docs_mcp_response_sec", docs_max),
+        "source_load_sec": ("docs_mcp_response_sec", docs_max - _SOURCE_LOAD_MARGIN_SEC),
+        "write_api_write_deadline_sec": (
+            "write_api_response_sec",
+            timeouts.write_api_response_sec - _WRITE_API_MARGIN_SEC,
+        ),
+    }
+    values = timeouts.model_dump()
+    return [
+        Violation(
+            path=f"timeouts.{name}",
+            rule=(
+                f"{values[name]} 秒は、timeouts.{other}（{values[other]} 秒）から求めた上限の "
+                f"{math.floor(maximum)} 秒を超えています"
+            ),
+            fix="どちらかのキーの値を変更してください",
+        )
+        for name, (other, maximum) in limits.items()
+        if values[name] > maximum
+    ]
+
+
 def read_settings_file(path: Path) -> tuple[str, str]:
     """`settings.yaml` を 1 回だけ読み、本文と内容のバージョンを返す。"""
     raw = path.read_bytes()
@@ -140,7 +148,8 @@ def read_settings_file(path: Path) -> tuple[str, str]:
 
 def unknown_top_level_keys(value: Iterable[object]) -> list[str]:
     """端末の設定の値の最上位の、スキーマの `properties` に無いキーをファイルの順に返す。"""
-    known = set(_settings_schema()["properties"])
+    properties = _settings_schema().get("properties")
+    known = set(properties) if isinstance(properties, dict) else set[str]()
     return [str(key) for key in value if key not in known]
 
 
@@ -160,7 +169,7 @@ def log_unknown_keys(config: TerminalConfig) -> None:
 
 
 def load_terminal_config(
-    path: Path, *, env: Mapping[str, str] | None = None, text: str | None = None
+    path: Path, *, settings: Settings, text: str | None = None
 ) -> TerminalConfig:
     """`settings.yaml` を読み、スキーマの違反を全て集めてから端末の設定にする。"""
     # 本文を渡されたときはファイルを読まない（内容のバージョンと同じ本文から作る）
@@ -188,10 +197,14 @@ def load_terminal_config(
         )
     # スキーマを通った設定は辞書（空のファイルは空の辞書として扱う）
     data: dict[object, object] = value if is_dict(value) else {}
-    state_value = data.get("state_dir")
-    state_dir = state_dir_path(
-        state_value if isinstance(state_value, str) else None, os.environ if env is None else env
-    )
+    # 環境変数 → 本文 → 既定の順に重ねる（環境変数の違反は端末の設定の違反として送る）
+    try:
+        layered = load_settings({str(key): item for key, item in data.items()})
+    except SettingsEnvInvalidError as error:
+        raise TerminalConfigInvalidError(
+            file=path, message=error.message, violations=error.violations
+        ) from error
+    state_dir = layered.resolved_state_dir
     log_value = data.get("log_dir")
     log_dir = normalize_path(str(log_value)) if "log_dir" in data else state_dir / "logs"
     values = {
@@ -200,9 +213,12 @@ def load_terminal_config(
             "port",
             "bind",
             "seen_retention_days",
-            "script_timeout_sec",
-            "write_deadline_sec",
-            "worktree_load_wait_sec",
+            "snapshot_max_gb",
+            "snapshot_retention_days",
+            "snapshot_keep",
+            "cache_max_gb",
+            "parse_store_max_gb",
+            "timeouts",
             "mdmark_ref",
         )
         if key in data
@@ -215,6 +231,8 @@ def load_terminal_config(
             "clone": normalize_path(str(data["clone"])),
             "state_dir": state_dir,
             "log_dir": log_dir,
+            "listen_port": layered.port,
+            "log_level": layered.log_level,
             "sources": [SourceEntry.model_validate(row) for row in _rows(data.get("sources"))],
             **values,
         }
@@ -224,16 +242,3 @@ def load_terminal_config(
 def _rows(value: object) -> list[object]:
     """`sources` の値を行の並びにする（無ければ空）。"""
     return value if is_list(value) else []
-
-
-def listen_port(config: TerminalConfig, env: Mapping[str, str]) -> int:
-    """`PROJECT_INDEX_PORT` を優先して待ち受けのポートを決める。"""
-    raw = env.get(PORT_ENV)
-    if not raw:
-        return config.port
-    if raw.isdecimal() and PORT_MIN <= int(raw) <= PORT_MAX:
-        return int(raw)
-    raise TerminalConfigInvalidError(
-        file=config.file,
-        message=f"{PORT_ENV}: 1〜65535 の整数にしてください（{raw}）",
-    )

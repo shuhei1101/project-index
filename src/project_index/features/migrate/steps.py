@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from importlib import resources
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Literal, assert_never, cast
 
 from ruamel.yaml.comments import CommentedMap
 
@@ -14,13 +14,15 @@ from project_index.features.migrate.types import (
     MigrationFailedError,
     MigrationStep,
 )
-from project_index.shared.narrowing import is_dict, is_list
+from project_index.shared.narrowing import as_optional_str, is_dict, is_list
 from project_index.shared.yaml_io import YamlLoadError, load_yaml
 
 if TYPE_CHECKING:
     from importlib.resources.abc import Traversable
 
-OPERATIONS = ("rename", "add", "delete", "lift", "unwrap")
+    from project_index.shared.json_types import YamlObject, YamlValue
+
+OPERATIONS = ("rename", "add", "delete", "lift", "unwrap", "move")
 ARRAY_SUFFIX = "[]"
 WILDCARD = "*"
 
@@ -66,8 +68,12 @@ def _step_of(row: object, label: str, version: str) -> MigrationStep:
     if not is_dict(row) or op not in OPERATIONS:
         msg = f"{label}: op は {'・'.join(OPERATIONS)} のどれかです"
         raise MigrationFailedError(msg)
-    if op in ("rename", "lift") and not row.get("to"):
+    if op in ("rename", "lift", "move") and not row.get("to"):
         msg = f"{label}: {op} には to が要ります（{row.get('path')}）"
+        raise MigrationFailedError(msg)
+    # 移動の移す先は `{オブジェクト}.{キー}` の 2 階層
+    if op == "move" and str(row.get("to")).count(".") != 1:
+        msg = f"{label}: move の to は {{オブジェクト}}.{{キー}} です（{row.get('path')}）"
         raise MigrationFailedError(msg)
     if op == "lift" and not row.get("take"):
         msg = f"{label}: lift には take が要ります（{row.get('path')}）"
@@ -78,16 +84,12 @@ def _step_of(row: object, label: str, version: str) -> MigrationStep:
         op=op,
         path=str(row.get("path", "")),
         description=str(row.get("description", "")),
-        to=_optional_str(row.get("to")),
-        value=row.get("value"),
-        match=cast("dict[str, Any]", match) if is_dict(match) else None,
-        take=_optional_str(row.get("take")),
+        to=as_optional_str(row.get("to")),
+        # 手順の YAML から読んだ値
+        value=cast("YamlValue", row.get("value")),
+        match=cast("YamlObject", match) if is_dict(match) else None,
+        take=as_optional_str(row.get("take")),
     )
-
-
-def _optional_str(value: object) -> str | None:
-    """値があれば文字列にする。"""
-    return None if value is None else str(value)
 
 
 @dataclass(frozen=True)
@@ -165,23 +167,49 @@ def _unwrap(parent: CommentedMap, step: MigrationStep, key: str) -> None:
         parent[key] = value.get(step.take, key) if step.take is not None else key
 
 
+def _move(parent: CommentedMap, step: MigrationStep, key: str) -> None:
+    """値とコメントを、同じ親の下の `to` のオブジェクト（無ければ作る）の末尾へ移す。"""
+    group, name = cast("str", step.to).split(".")
+    target = parent.get(group)
+    # 移す先のキーがあるか、オブジェクトの位置に別の値がある
+    if group in parent and (not isinstance(target, CommentedMap) or name in target):
+        msg = f"{step.version}: {step.path} を {step.to} に移せません（{group} に値があります）"
+        raise MigrationFailedError(msg)
+    position = list(parent).index(key)
+    comment = cast("object", parent.ca.items.pop(key, None))
+    value = cast("object", parent.pop(key))
+    if not isinstance(target, CommentedMap):
+        target = CommentedMap()
+        parent.insert(position, group, target)
+    target[name] = value
+    if comment is not None:
+        target.ca.items[name] = comment
+
+
 def _apply_key(parent: _Parent, step: MigrationStep, key: str) -> None:
     """親の辞書の 1 つのキーに操作を当てる。"""
     node = parent.node
-    if step.op == "rename":
-        if key in node:
-            _rename(node, step, key)
-    elif step.op == "add":
-        if key not in node:
+    # add のほかは、キーが無ければ何もしない
+    if key not in node:
+        if step.op == "add":
             node[key] = step.value
-    elif step.op == "delete":
-        if key in node and (step.value is None or node[key] == step.value):
-            del node[key]
-    elif key in node:
-        if step.op == "lift":
+        return
+    match step.op:
+        case "rename":
+            _rename(node, step, key)
+        case "add":
+            pass
+        case "delete":
+            if step.value is None or node[key] == step.value:
+                del node[key]
+        case "lift":
             _lift(parent, step, key)
-        else:
+        case "unwrap":
             _unwrap(node, step, key)
+        case "move":
+            _move(node, step, key)
+        case _:
+            assert_never(step.op)
 
 
 def apply_step(data: CommentedMap, step: MigrationStep) -> None:

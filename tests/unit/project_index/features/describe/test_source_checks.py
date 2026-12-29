@@ -2,21 +2,24 @@ from __future__ import annotations
 
 import threading
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from project_index.features.describe import source_checks as source_checks_module
 from project_index.features.describe.source_checks import SourceChecks
 from project_index.features.documents.types import SyncReport
-from project_index.main import Handlers, build_handlers
+from project_index.main import build_handlers
 from project_index.shared.background import BackgroundGate
+from project_index.shared.settings import load_settings
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     import pytest
 
+    from project_index.features.documents.store import DocumentStore
     from project_index.features.settings.types import SourceEntry, TerminalConfig
     from project_index.features.sources.types import ServedSource
+    from project_index.server.deps import Handlers
 
 
 def _sample(
@@ -28,7 +31,7 @@ def _sample(
     terminal = make_terminal_config(
         sources=[make_entry(str(make_source_dir("sample", unindexed=1)), source_id="sample")]
     )
-    handlers = build_handlers(terminal)
+    handlers = build_handlers(terminal, load_settings())
     handlers.reload_sources(terminal)
     return handlers, handlers.registry.get("sample")
 
@@ -98,7 +101,7 @@ def _gated_check_sync(
     first_started = threading.Event()
     lock = threading.Lock()
 
-    def fake_check_sync(store: Any, source: Any) -> SyncReport:
+    def fake_check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
         with lock:
             calls.append(len(calls) + 1)
             number = len(calls)
@@ -126,7 +129,7 @@ def test_source_checks_refresh_when_older_finished_later(
     first.start()
     first_started.wait(10)
     # 実行
-    checks.refresh(None, source)  # type: ignore[arg-type]
+    checks.refresh(None, source)  # pyright: ignore[reportArgumentType]
     gate.set()
     first.join(timeout=10)
     # 検証
@@ -145,11 +148,11 @@ def test_source_checks_refresh_later_when_running(
     calls, first_started = _gated_check_sync(monkeypatch, gate)
     source = make_served_source(id="sample", root=Path("/w/sample"))
     checks = SourceChecks()
-    threads = checks.refresh_later(None, [source])  # type: ignore[arg-type]
+    threads = checks.refresh_later(None, [source])  # pyright: ignore[reportArgumentType]
     first_started.wait(10)
     # 実行
-    second = checks.refresh_later(None, [source])  # type: ignore[arg-type]
-    third = checks.refresh_later(None, [source])  # type: ignore[arg-type]
+    second = checks.refresh_later(None, [source])  # pyright: ignore[reportArgumentType]
+    third = checks.refresh_later(None, [source])  # pyright: ignore[reportArgumentType]
     gate.set()
     for thread in threads:
         thread.join(timeout=10)
@@ -178,7 +181,7 @@ def test_source_checks_checking(
     source = make_served_source(id="sample", root=Path("/w/sample"))
     checks = SourceChecks()
     # 実行
-    threads = checks.refresh_later(None, [source])  # type: ignore[arg-type]
+    threads = checks.refresh_later(None, [source])  # pyright: ignore[reportArgumentType]
     first_started.wait(10)
     checking_before = checks.checking
     gate.set()
@@ -215,7 +218,7 @@ def _recording_check_sync(
     running = 0
     lock = threading.Lock()
 
-    def fake_check_sync(store: Any, source: Any) -> SyncReport:
+    def fake_check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
         nonlocal running
         with lock:
             running += 1
@@ -247,7 +250,7 @@ def test_source_checks_refresh_later_when_many(
     ]
     checks = SourceChecks(gate=gate)
     # 実行
-    threads = checks.refresh_later(None, sources)  # type: ignore[arg-type]
+    threads = checks.refresh_later(None, sources)  # pyright: ignore[reportArgumentType]
     threads[0].join(timeout=10)
     # 検証
     assert len(threads) == 1

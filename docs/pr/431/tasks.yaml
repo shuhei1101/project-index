@@ -1,0 +1,104 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 'PR #422 の PoC（試作は PR #423）で、照合の結果の一致と短縮を確認済みのため対象外'
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 利用者の流れを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 照合の結果を変えず、シナリオの記述が変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目を変えないため対象外（モック要否）
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 保存するデータの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: ツール・API・コマンドの入出力を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェントと MCP サーバーの構成を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えないため対象外（精度評価をするか）
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を持たないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばないため対象外（画面設計要否）
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:16.431887+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-431-1（path_matcher.py）を追加し、MOD-71・MOD-27・MOD-121 を修正する。照合の結果はワークツリーの間で共有しない
+    updated_by: planner
+    updated_at: '2026-12-22T13:39:47.217540+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: docs/pr/files.yml
+    updated_by: planner
+    updated_at: '2026-12-22T13:29:28.376398+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:53:05.677333+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:00:11.329172+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: 入出力を変えないため、新規のテストは作らず、既存の結合テストを実行範囲の判定に従って実行する
+    updated_by: planner
+    updated_at: '2026-12-22T14:08:32.220940+00:00'

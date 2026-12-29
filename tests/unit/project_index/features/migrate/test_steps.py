@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -11,15 +11,17 @@ from project_index.shared.yaml_io import dump_roundtrip, load_roundtrip
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from project_index.shared.json_types import YamlObject
 
-def _rename_step(version: str = "2") -> dict[str, Any]:
+
+def _rename_step(version: str = "2") -> YamlObject:
     """`steps.yaml` の改名の 1 行を返す。"""
     return {"op": "rename", "path": "a", "to": "b", "description": f"{version} で a を b にする"}
 
 
-def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
+def _step(op: str, path: str, **overrides: object) -> MigrationStep:
     """手順 1 つを作る。"""
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "version": "2",
         "op": op,
         "path": path,
@@ -28,7 +30,7 @@ def _step(op: str, path: str, **overrides: Any) -> MigrationStep:
         "description": "手順",
     }
     values.update(overrides)
-    return MigrationStep(**values)
+    return cast("Callable[..., MigrationStep]", MigrationStep)(**values)
 
 
 def test_load_steps(write_steps: Callable[..., None]) -> None:
@@ -195,3 +197,49 @@ def test_apply_step_when_lift_conflict() -> None:
     # 実行・検証
     with pytest.raises(MigrationFailedError):
         apply_step(data, step)
+
+
+def test_apply_step_when_move() -> None:
+    """キーをコメントごと別のオブジェクトの中へ移す（正常系）。"""
+    # 準備
+    data = load_roundtrip("name: x\na: 1  # 一つ目\nb: 2  # 二つ目\nlast: y\n")
+    # 実行
+    apply_step(data, _step("move", "a", to="t.x"))
+    apply_step(data, _step("move", "b", to="t.y"))
+    apply_step(data, _step("move", "c", to="t.z"))
+    # 検証
+    text = dump_roundtrip(data)
+    assert list(data) == ["name", "t", "last"]
+    assert data["t"] == {"x": 1, "y": 2}
+    assert "x: 1 # 一つ目" in text
+    assert "y: 2 # 二つ目" in text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("a: 1\nt: {x: 3}\n", id="key_exists"),
+        pytest.param("a: 1\nt: 5\n", id="not_object"),
+    ],
+)
+def test_apply_step_when_move_conflicts(text: str) -> None:
+    """移す先が既にある（異常系）。"""
+    # 準備
+    data = load_roundtrip(text)
+    # 実行・検証
+    with pytest.raises(MigrationFailedError, match=r"a .*t\.x"):
+        apply_step(data, _step("move", "a", to="t.x"))
+
+
+@pytest.mark.parametrize(
+    "target", [pytest.param({}, id="missing"), pytest.param({"to": "t"}, id="one_level")]
+)
+def test_load_steps_when_invalid_move(
+    write_steps: Callable[..., None], target: dict[str, str]
+) -> None:
+    """移す先を持たないか 2 階層でない移動（異常系）。"""
+    # 準備
+    write_steps("settings", "2", [{"op": "move", "path": "a", "description": "移す", **target}])
+    # 実行・検証
+    with pytest.raises(MigrationFailedError, match=r"2/steps\.yaml"):
+        load_steps("settings", mine="1", current="2")
