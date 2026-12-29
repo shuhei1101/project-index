@@ -2753,10 +2753,10 @@ def test_error_when_parallel_validators_failed(
     assert load_yaml(third.read_text(encoding="utf-8"))["name"] == "新しい名前 3"
 
 
-# `description` が `NG` の文書に違反を 1 件出す検査のスクリプト
+# `description` が `NG` の文書に違反を 1 件出す検査のスクリプト（見本の文書は値を引用符で囲む）
 NG_DESCRIPTION_SCRIPT = (
     "import json, sys\n"
-    "failed = 'description: NG' in sys.stdin.read().splitlines()\n"
+    "failed = 'description: \"NG\"' in sys.stdin.read().splitlines()\n"
     "found = [{'path': 'description', 'rule': 'NG は使用できない'}] if failed else []\n"
     "print(json.dumps(found))\n"
 )
