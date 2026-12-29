@@ -150,12 +150,17 @@ def _stale_dev_docs() -> list[str]:
     if pid is None:
         return [f"dev-docs のサーバーが 127.0.0.1:{DEV_DOCS_PORT} で待ち受けていない"]
     # 自身を置き換えて再起動し、プロセスの起動の時刻が変わらないため、ログの起動の行で確認する
-    starts = re.findall(
-        rf"^(\S+ \S+),\d+ .*Started server process \[{pid}\]", _read(DEV_DOCS_LOG), re.MULTILINE
-    )
+    # ログは容量の上限で入れ替わるため、入れ替わったファイルも検索する
+    starts = [
+        moment
+        for file in DEV_DOCS_LOG.parent.glob(f"{DEV_DOCS_LOG.name}*")
+        for moment in re.findall(
+            rf"^(\S+ \S+),\d+ .*Started server process \[{pid}\]", _read(file), re.MULTILINE
+        )
+    ]
     if not starts:
-        return [f"{DEV_DOCS_LOG} に、稼働中のサーバー（pid {pid}）の起動の記録が無い"]
-    started = time.mktime(time.strptime(starts[-1], "%Y-%m-%d %H:%M:%S"))
+        return [f"{DEV_DOCS_LOG}* に、稼働中のサーバー（pid {pid}）の起動の記録が無い"]
+    started = time.mktime(time.strptime(max(starts), "%Y-%m-%d %H:%M:%S"))
     client = DEV_DOCS / "src/dev_docs/integrations/project_index/client.py"
     return _changed_after("dev-docs", started, (client, DEV_DOCS_SETTINGS))
 
