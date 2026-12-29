@@ -1,10 +1,13 @@
+import itertools
 import math
+import statistics
 import threading
 import time
 from typing import TYPE_CHECKING, cast
 
 from ruamel.yaml import YAML
 
+from project_index.features.describe import source_checks as source_checks_module
 from project_index.features.documents import file_cache as file_cache_module
 from project_index.features.documents import loader as loader_module
 from project_index.features.documents import parse_reader as parse_reader_module
@@ -31,8 +34,10 @@ if TYPE_CHECKING:
 
     from project_index.features.access.types import Target
     from project_index.features.documents.parsed import ParsedFileKey
+    from project_index.features.documents.store import DocumentStore
+    from project_index.features.documents.types import SyncReport
     from project_index.features.sources.config_check import ReadRef
-    from project_index.features.sources.types import DocumentTable
+    from project_index.features.sources.types import DocumentTable, ServedSource
     from project_index.shared.errors import Violation
     from project_index.shared.json_types import YamlObject, YamlValue
     from project_index.shared.schema_refs import ReadText
@@ -270,8 +275,15 @@ def test_normal_when_disk_storage(
     ]
 
 
-# 裏の検査が始まってから、文書の一覧の応答を返させる合図を出すまでの秒数
-SIGNAL_AFTER_SEC = 1.0
+# 文書の一覧の応答を返させる合図を出すまでに、応答の最中に裏の処理が進む件数
+HELD_RECORDS = 100
+# 応答の最中に裏の処理が HELD_RECORDS 件進むのを待つ上限（計測の最大 5.39 秒の 10 倍を切り上げた値）
+HELD_RECORDS_WAIT_SEC = 60
+# 合図の後に残す裏の処理の、休まずに進めた場合の秒数
+AFTER_SIGNAL_SEC = 1.0
+# 応答の最中に裏の処理が 1 件進む間隔の、合図の後に対する比の下限
+# （1 件の時間の 9 倍休むため約 10 倍になる。計測では、休む場合が 10.33 以上、休まない場合が 5.36 以下）
+MIN_INTERVAL_RATIO = 8
 # 1 件あたりの時間を測る配信元の文書の数
 CALIBRATION_COUNT = 200
 # 裏の検査のスレッドの名前
@@ -322,6 +334,22 @@ def _wait_exported(env: ServerEnv) -> None:
         time.sleep(0.01)
 
 
+def _wait_held_records(records: list[float], held_from: float) -> bool:
+    """応答の最中の記録が `HELD_RECORDS` 件に達するまで待ち、上限までに達したかを返す。"""
+    deadline = time.monotonic() + HELD_RECORDS_WAIT_SEC
+    while time.monotonic() < deadline:
+        # 記録は裏のスレッドが追加するため、コピーして数える
+        if sum(at >= held_from for at in list(records)) >= HELD_RECORDS:
+            return True
+        time.sleep(0.01)
+    return False
+
+
+def _median_interval(times: list[float]) -> float:
+    """記録した時刻の、隣り合う間隔の中央値を求める。"""
+    return statistics.median(later - earlier for earlier, later in itertools.pairwise(times))
+
+
 def test_normal_when_background_check_running(
     make_source: Callable[..., SourceSpec],
     make_server: Callable[..., ServerEnv],
@@ -331,8 +359,8 @@ def test_normal_when_background_check_running(
     """応答の最中は、裏の検査が休みを挟んで進む（正常系）。"""
     # 準備
     per_file = _check_seconds_per_file(make_source, write_settings)
-    # 合図までの 1 秒に 1 割の速さで読む分を引いても、合図の後に 1 秒以上残る件数
-    count = math.ceil(2 * SIGNAL_AFTER_SEC / per_file)
+    # 合図までに読み込む分を除いても、休まずに約 1 秒かかる分が残る件数
+    count = math.ceil(AFTER_SIGNAL_SEC / per_file) + HELD_RECORDS
     large = make_source("large", large_files(count), git=False)
     entered = threading.Event()
     release = threading.Event()
@@ -347,6 +375,12 @@ def test_normal_when_background_check_running(
             release.wait(timeout=BACKGROUND_WAIT_SEC)
         return cast("Callable[..., object]", real_list_documents)(target, **kwargs)
 
+    def delayed_check_sync(store: DocumentStore, source: ServedSource) -> SyncReport:
+        # large の裏の検査は、sample の一覧が応答の最中になるまで始めない
+        if source.id == "large":
+            entered.wait(timeout=BACKGROUND_WAIT_SEC)
+        return check_sync(store, source)
+
     def recorded_parse_text(
         text: str, key: ParsedFileKey, *args: object, **kwargs: object
     ) -> object:
@@ -356,6 +390,7 @@ def test_normal_when_background_check_running(
         return cast("Callable[..., object]", real_parse_text)(text, key, *args, **kwargs)
 
     monkeypatch.setattr(route_module, "list_documents", held_list_documents)
+    monkeypatch.setattr(source_checks_module, "check_sync", delayed_check_sync)
     monkeypatch.setattr(parse_reader_module, "parse_text", recorded_parse_text)
     # large を先に並べ、起動の直後の裏の検査で先に検査させる
     env = make_server(large, make_source("sample", main_files(), branch="main"))
@@ -372,7 +407,7 @@ def test_normal_when_background_check_running(
     request.start()
     reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
     held_from = time.perf_counter()
-    time.sleep(max(0.0, (reads[0] if reads else held_from) + SIGNAL_AFTER_SEC - held_from))
+    progressed = _wait_held_records(reads, held_from)
     released_at = time.perf_counter()
     release.set()
     request.join(timeout=BACKGROUND_WAIT_SEC)
@@ -388,11 +423,12 @@ def test_normal_when_background_check_running(
     assert [status for status, _ in responses] == [200]
     assert len(reads) == count
     # 応答の最中も止まらずに進み、合図の後も検査が続いた
-    assert held
+    assert progressed, (
+        f"応答の最中に進んだ件数が {len(held)} 件で、"
+        f"{HELD_RECORDS_WAIT_SEC} 秒以内に {HELD_RECORDS} 件に達しなかった"
+    )
     assert after
-    held_rate = len(held) / (released_at - held_from)
-    after_rate = len(after) / (after[-1] - released_at)
-    assert held_rate <= 0.2 * after_rate
+    assert _median_interval(held) >= MIN_INTERVAL_RATIO * _median_interval(after)
     assert checked is not None
     assert checked.report == unpaused
 
@@ -438,8 +474,8 @@ def test_normal_when_other_sources_loading(
     """応答の最中は、要求が指さない配信元の行の読み込みが休みを挟んで進む（正常系）。"""
     # 準備
     per_row = _validation_seconds_per_row(tmp_path, write_files)
-    # 合図までの 1 秒に 1 割の速さで進む分を引いても、合図の後に 1 秒以上残る行の数
-    rows = math.ceil(2 * SIGNAL_AFTER_SEC / per_row)
+    # 合図までに進む分を除いても、休まずに約 1 秒かかる分が残る行の数
+    rows = math.ceil(AFTER_SIGNAL_SEC / per_row) + HELD_RECORDS
     large = make_source("large", many_rows_files(rows), git=False)
     sample = make_source("sample", main_files(), branch="main")
     entered = threading.Event()
@@ -465,8 +501,8 @@ def test_normal_when_other_sources_loading(
 
     monkeypatch.setattr(route_module, "list_documents", held_list_documents)
     monkeypatch.setattr(row_check_module, "_schema_violation", recorded_schema_violation)
-    # large を先に並べ、起動の読み込みを合図で止めずに始める
-    loading = make_loading_server(large, sample, blocked=())
+    # large を先に並べ、large の読み込みだけを止めて起動する
+    loading = make_loading_server(large, sample, blocked=("large",))
     env = loading.env
     responses: list[tuple[int, YamlValue]] = []
 
@@ -479,7 +515,9 @@ def test_normal_when_other_sources_loading(
     request.start()
     reached = entered.wait(timeout=BACKGROUND_WAIT_SEC)
     held_from = time.perf_counter()
-    time.sleep(max(0.0, (checks[0] if checks else held_from) + SIGNAL_AFTER_SEC - held_from))
+    # large の読み込みは、sample の一覧が応答の最中になってから始める
+    loading.release.set()
+    progressed = _wait_held_records(checks, held_from)
     released_at = time.perf_counter()
     release.set()
     request.join(timeout=BACKGROUND_WAIT_SEC)
@@ -499,11 +537,12 @@ def test_normal_when_other_sources_loading(
         "notes",
     ]
     # 応答の最中も止まらずに進み、合図の後も読み込みが続いた
-    assert held
+    assert progressed, (
+        f"応答の最中に進んだ件数が {len(held)} 件で、"
+        f"{HELD_RECORDS_WAIT_SEC} 秒以内に {HELD_RECORDS} 件に達しなかった"
+    )
     assert after
-    held_rate = len(held) / (released_at - held_from)
-    after_rate = len(after) / (after[-1] - released_at)
-    assert held_rate <= 0.2 * after_rate
+    assert _median_interval(held) >= MIN_INTERVAL_RATIO * _median_interval(after)
     assert unpaused is not None
     assert served.config == unpaused.config
     assert served.schemas == unpaused.schemas
