@@ -94,7 +94,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T07:43:02.018565+00:00'
   - process: 実装
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-29T07:46:12.299560+00:00'
   - process: 結合テスト作成
     status: todo
-    note: テストケースは追加しない。src と結合テストの全ファイルを変更するため、実行範囲を決めて回帰を確認する
+    note: 既存の結合テストの実行
