@@ -140,3 +140,5 @@ tags:
   - name: action:検査
   - name: topic:並列
   - name: scope:書き込み
+test_files:
+  - tests/unit/project_index/features/write/test_check_state.py

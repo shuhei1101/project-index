@@ -47,7 +47,7 @@ functions:
     process: |-
       1. 重なりを除いた `content` の文字数の合計が `CONTENT_CHECK_MIN_CHARS` 未満の場合、空の辞書を返却する（子プロセスを起動せず、操作の適用の中で確認する）
       2. 文字数の合計がそろうように、`CHECK_CONCURRENCY` 個の組に分ける（合計が最も小さい組へ順に加える）
-      3. 組ごとに、枠を確保して [確認の子プロセス](id:MOD-468-5#functions[check_stream]) を [スクリプトの実行](id:MOD-88#functions[run_script]) で起動する処理を作り、[並列の実行](id:MOD-468-1#functions[run_parallel]) で実行する。制限時間は `timeout_sec` と期限までの残りの短い方にする
+      3. 組ごとに、枠を確保して [確認の子プロセス](id:MOD-468-5#functions[check_stream]) を [スクリプトの実行](id:MOD-88#functions[run_script]) で起動する処理を作り（コマンドは `CONTENT_CHECK_COMMAND`、`cwd` はこのファイルのフォルダ）、[並列の実行](id:MOD-468-1#functions[run_parallel]) で実行する。制限時間は `timeout_sec` と期限までの残りの短い方にする
       4. 標準出力の JSON の配列を、`content` ごとの `YamlLoadError` か `None` にする
       5. 子プロセスが失敗した・出力の件数が一致しない組は、期限を確認した後に警告のログを出し、結果に含めない（操作の適用の中で確認する）
     exceptions:
@@ -133,12 +133,20 @@ constants:
     summary: '`content` の文字数の合計がこれ以上の場合に、子プロセスで確認する'
     description: 8 コア・負荷平均 18 の計測で、13 万文字は直接の読み込みが 0.34 秒・4 プロセスが 0.35 秒で差が無く、141 万文字は 6.58 秒が 2.43 秒になった。差が出る範囲から、区切りのよい値にする。
     value: '200_000'
+  - name: CONTENT_CHECK_COMMAND
+    title: 確認の子プロセスのコマンド
+    container: project_index/features/write/content_check.py
+    usecase: 書き込み
+    summary: 確認の子プロセスを起動するコマンド
+    description: '`-P` で、作業ディレクトリをモジュールの検索先に加えない（作業ディレクトリにある同じ名前のファイルを import しないため）。'
+    value: (sys.executable, "-P", "-m", "project_index.features.write.content_check_worker")
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `check_contents` | YAML の確認・load_roundtrip・子プロセス・並列 | [op_update.py](id:MOD-249) の `_content_text`（1 件を直接読み込む）、[judge_pool.py](id:MOD-417-2)（常駐の子プロセス） | 別に新規作成する。読み込みの処理は `load_roundtrip` を使用する。件数の多い要求のみで使用し、起動は 1 回 0.04 秒のため、常駐させない |
     | `record_content_errors` | content・操作の並び・確認 | [dispatch.py](id:MOD-254) の `apply_operations` | 別に新規作成する。dispatch.py が行数の基準（400 行）に近いため、対象の選択をこのファイルに配置する |
+    | `CONTENT_CHECK_COMMAND` | 起動のコマンド・sys.executable | [judge_pool.py](id:MOD-417-2) の `_COMMAND`（別のモジュールを起動する） | 別に新規作成する。起動するモジュールが異なる |
     | `CONTENT_CHECK_MIN_CHARS` | 下限・文字数 | 該当なし | 別に新規作成する |
 refs:
   - to: IF-6
@@ -153,3 +161,5 @@ tags:
   - name: topic:並列
   - name: topic:性能
   - name: scope:書き込み
+test_files:
+  - tests/unit/project_index/features/write/test_content_check.py

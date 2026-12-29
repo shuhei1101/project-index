@@ -139,3 +139,5 @@ tags:
   - name: action:書き込み
   - name: topic:並列
   - name: scope:検査
+test_files:
+  - tests/unit/project_index/features/validation/test_check_slots.py

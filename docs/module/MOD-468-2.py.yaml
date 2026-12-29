@@ -160,3 +160,5 @@ tags:
   - name: topic:markdown
   - name: tool:mdmark
   - name: scope:検査
+test_files:
+  - tests/unit/project_index/features/validation/test_parallel_checks.py
