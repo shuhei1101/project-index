@@ -95,8 +95,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-29T07:00:51.720667+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: pyproject.toml の [tool.ruff.lint.isort] に known-first-party を追加し、単体テスト 5 ファイルの import の並びを修正する
+    updated_by: planner
+    updated_at: '2026-12-29T07:04:48.399543+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: 結合テストを追加・変更しないため対象外
